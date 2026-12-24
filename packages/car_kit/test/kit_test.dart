@@ -97,7 +97,22 @@ const _slots = <String, (String, List<String>)>{
   'bumperR': ('rear', ['stock', 'diffuser', 'step', 'towHitch']),
   'exhaust': (
     'rear',
-    ['stock', 'singleRound', 'oval', 'twin', 'sideExit', 'highExit'],
+    [
+      'stock',
+      'singleRound',
+      'oval',
+      'twin',
+      'sideExit',
+      'highExit',
+      'quad',
+      'sidePipes',
+      'takeyari',
+      'takeyariTall',
+      'takeyariCross',
+      'takeyariRoof',
+      'takeyariZigzag',
+      'takeyariOrgan',
+    ],
   ),
 };
 

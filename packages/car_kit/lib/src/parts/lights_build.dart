@@ -138,7 +138,7 @@ GlowPieces buildGlow(
       // wheel: the tube stops short of it.)
       final short =
           exhaust &&
-          kit.exhaust == Exhaust.sideExit &&
+          kit.exhaust.atSill &&
           m.find(MountKind.exhaust, side) != null;
       final a = p(0.12), b = p(len - (short ? 0.34 : 0.12));
       _tube(tubes, a, b);
@@ -151,12 +151,20 @@ GlowPieces buildGlow(
       // The rear one kept apart where the tail pipe comes out, round a
       // tow hitch's receiver and between a diffuser's fins.
       final gaps = <(double, double)>[];
-      final pipe = exhaust && kit.exhaust != Exhaust.sideExit
+      final pipe = exhaust && !kit.exhaust.atSill
           ? exhaustInlet(kit, m, modelled: modelled)
           : null;
-      if (pipe != null && kit.exhaust != Exhaust.highExit) {
-        final w = kit.exhaust == Exhaust.twin ? 0.14 : 0.1;
+      if (pipe != null && !kit.exhaust.atCorner) {
+        final w = kit.exhaust == Exhaust.takeyariOrgan
+            ? 0.16
+            : (kit.exhaust.paired ? 0.14 : 0.1);
         gaps.add((pipe.$1.z - w, pipe.$1.z + w));
+        // (Four tips, crossed pipes, organ pipes: the other corner too.)
+        if (kit.exhaust == Exhaust.quad ||
+            kit.exhaust == Exhaust.takeyariCross ||
+            kit.exhaust == Exhaust.takeyariOrgan) {
+          gaps.add((-pipe.$1.z - w, -pipe.$1.z + w));
+        }
       }
       final bumper = m.find(MountKind.bumperR);
       if (bumper is BumperMount) {

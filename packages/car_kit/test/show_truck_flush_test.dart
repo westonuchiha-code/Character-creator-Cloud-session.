@@ -48,6 +48,41 @@ final _cars = <String, Map<String, String>>{
     'aerial': 'whip',
     'cornerLamps': 'amber',
   },
+  // (The show exhausts, test/pipes_test.dart: each form, some with
+  // what they must stand clear of.)
+  'quad': {'engine': 'stockThree', 'exhaust': 'quad', 'bumperR': 'diffuser'},
+  'sidePipes': {
+    'engine': 'stockThree',
+    'exhaust': 'sidePipes',
+    'skirts': 'aero',
+  },
+  'takeyari': {
+    'engine': 'stockThree',
+    'exhaust': 'takeyari',
+    'wing': 'ducktail',
+  },
+  'takeyariTall': {
+    'engine': 'stockThree',
+    'exhaust': 'takeyariTall',
+    'pipeFinish': 'black',
+  },
+  'takeyariCross': {
+    'engine': 'stockThree',
+    'exhaust': 'takeyariCross',
+    'bumperR': 'towHitch',
+  },
+  'takeyariRoof': {
+    'engine': 'stockThree',
+    'exhaust': 'takeyariRoof',
+    'roofRack': 'basket',
+  },
+  'takeyariZigzag': {
+    'engine': 'stockThree',
+    'exhaust': 'takeyariZigzag',
+    'pipeFinish': 'painted',
+    'overfenders': 'bubble',
+  },
+  'takeyariOrgan': {'engine': 'stockThree', 'exhaust': 'takeyariOrgan'},
   'vents': {
     'mirrors': 'fender',
     'bonnet': 'ventedRace',
@@ -68,6 +103,7 @@ const _own = [
   'roof.ladder',
   'guard.',
   'back.paper',
+  'exhaust',
   'mirror.',
   'bonnet.addon',
   'roof.scoop',
@@ -96,6 +132,9 @@ void main() {
         if (e.key == 'box' && d.parts['backFit'] != 'shopBox') continue;
         for (final id in e.value.keys) {
           if (id == 'backFit' || e.key == 'work') continue;
+          // (A show exhaust's company is fitted where the body takes
+          // it; the exhaust itself on every body.)
+          if (e.value.containsKey('exhaust') && id != 'exhaust') continue;
           expect(d.parts[id], e.value[id], reason: '${preset.body} $id');
         }
         final car = await buildCar(d);

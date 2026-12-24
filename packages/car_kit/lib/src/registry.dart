@@ -499,9 +499,19 @@ abstract final class CarKit {
           e.note,
           needs: {
             MountKind.exhaust,
-            if (e == Exhaust.sideExit) MountKind.sill,
-            if (e == Exhaust.highExit) MountKind.arch,
+            if (e.atSill) MountKind.sill,
+            if (e.atCorner) MountKind.arch,
           },
+          // (Side pipes hang where a step bar or a rock slider runs.)
+          combo: e != Exhaust.sidePipes
+              ? null
+              : (d) => switch (SideSkirts.of(d)) {
+                  SideSkirts.stepBar || SideSkirts.rockSliders =>
+                    'Side pipes hang along the sills, where the '
+                        '${SideSkirts.of(d).label.toLowerCase()} run: take those '
+                        'off first',
+                  _ => null,
+                },
           requiresAny: e == Exhaust.stock
               ? const {}
               : {Engine.slot: Engine.burning},
@@ -1164,6 +1174,16 @@ abstract final class CarKit {
   /// Small parts on every body (parts/extras.dart): louvres on the
   /// sides, a whip aerial, indicators in the front bumper's corners.
   static final List<CarSlot> extraSlots = [
+    CarSlot(
+      PipeFinish.slot,
+      'Pipe finish',
+      [
+        for (final v in PipeFinish.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'rear',
+      sparse: true,
+    ),
     CarSlot(
       SideLouvres.slot,
       'Side louvres',

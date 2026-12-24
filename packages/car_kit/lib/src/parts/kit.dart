@@ -225,12 +225,73 @@ enum Exhaust {
   oval('Oval', 'One wide oval tip'),
   twin('Twin', 'Two round tips side by side'),
   sideExit('Side exit', 'Out under the sill, ahead of the rear wheel'),
-  highExit('High exit', 'A stack up the rear corner, clear of water and mud');
+  highExit('High exit', 'A stack up the rear corner, clear of water and mud'),
+  quad('Quad', 'Two round tips under each corner of the tail'),
+  sidePipes(
+    'Side pipes',
+    'A long pipe hung along each sill, its mouth ahead of the rear wheel',
+  ),
+  takeyari(
+    'Takeyari',
+    'Two tall pipes raked back from under the tail, cut at a slant',
+  ),
+  takeyariTall('Takeyari, upright', 'Two pipes straight up past the roof'),
+  takeyariCross(
+    'Takeyari, crossed',
+    'One pipe from each corner, crossing behind the tail',
+  ),
+  takeyariRoof(
+    'Takeyari, over the roof',
+    'Two pipes up the tail and forward over the roof, past the windscreen',
+  ),
+  takeyariZigzag(
+    'Takeyari, lightning',
+    'One pipe zigzagging up the rear corner like a bolt of lightning',
+  ),
+  takeyariOrgan(
+    'Takeyari, organ pipes',
+    'Four stepped pipes leaning out from each corner of the tail',
+  );
 
   const Exhaust(this.label, this.note);
   final String label, note;
   static const slot = 'exhaust';
   static Exhaust of(CarDesign d) => _named(values, d.parts[slot]);
+
+  /// A show exhaust, laid round the car as it is built
+  /// (pipes_build.dart); the others are tips in the tail's cut-out
+  /// (kit_build.dart).
+  bool get custom => index >= quad.index;
+
+  /// Two pipes side by side from one collector across the run's end.
+  bool get paired =>
+      this == twin ||
+      this == quad ||
+      this == takeyari ||
+      this == takeyariTall ||
+      this == takeyariRoof;
+
+  /// Out under the sill, not under the tail.
+  bool get atSill => this == sideExit || this == sidePipes;
+
+  /// Up the rear corner, behind the wheel.
+  bool get atCorner => this == highExit || this == takeyariZigzag;
+
+  /// Pipes standing up past the roof.
+  bool get tall => index >= takeyari.index;
+}
+
+/// What the show exhausts' pipes are finished in ([Exhaust.custom]; a
+/// plain tip is always bright).
+enum PipeFinish {
+  chrome('Bright', 'Polished steel, blued by the heat toward the mouth'),
+  painted('Painted', 'In the accent colour'),
+  black('Black', 'Heat-proof black');
+
+  const PipeFinish(this.label, this.note);
+  final String label, note;
+  static const slot = 'pipeFinish';
+  static PipeFinish of(CarDesign d) => _named(values, d.parts[slot]);
 }
 
 /// A mark painted on a bumper's face.

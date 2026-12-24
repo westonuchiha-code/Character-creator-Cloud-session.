@@ -1942,6 +1942,8 @@ class _Kit {
         m.find(MountKind.exhaust);
     if (mount is! PointMount) return;
     if (!modelled && k.exhaust == Exhaust.stock) return;
+    // (A show exhaust is laid round the car as built: pipes_build.dart.)
+    if (k.exhaust.custom) return;
     final d = mount.facing.normalized();
     final r = mount.size / 2;
     // (A body with no cut-out for it: the pipe hangs under its tail.)
@@ -2089,6 +2091,8 @@ class _Kit {
             skip: const {'-z', '+z'},
           );
         }
+      default:
+        break;
     }
   }
 }

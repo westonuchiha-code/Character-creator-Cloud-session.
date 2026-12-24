@@ -36,7 +36,9 @@ import 'mounts.dart' show ArchMount, CarSide;
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
+import 'parts/kit.dart' show KitSpec, PipeFinish;
 import 'parts/layout.dart';
+import 'parts/pipes_build.dart' show pipeMarkers;
 import 'parts/theatre.dart';
 import 'parts/work_load.dart';
 import 'parts/tyre_sparks.dart';
@@ -802,6 +804,16 @@ Uint8List exportCarGlb(
                 rearRow(m.mounts.cabin).isNotEmpty &&
                 RearCabin.of(m.design) != RearCabin.cargoFloor,
           ),
+        },
+      // A show exhaust: its node, how the pipes are finished and what
+      // they do not go well with (EXPORTS.md, Cars: Show exhausts).
+      if (KitSpec.of(m.design).exhaust.custom &&
+          m.pieces.any((p) => p.name == 'exhaust'))
+        'showExhaust': {
+          'id': KitSpec.of(m.design).exhaust.name,
+          'finish': PipeFinish.of(m.design).name,
+          'node': 'exhaust',
+          'markers': pipeMarkers(KitSpec.of(m.design), m.mounts),
         },
       // A three-wheeler's nose: which wheels it has, what turns with
       // its front wheel, and what it changes (EXPORTS.md, Cars:

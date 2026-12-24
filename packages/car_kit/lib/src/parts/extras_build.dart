@@ -31,16 +31,21 @@ final _up = Vector3(0, 1, 0);
 class ShellProbe {
   /// [pieces] seen along [axis] (0: x, 1: y, 2: z) from its [sign] end.
   /// A point is given by the two other coordinates, in x, y, z order.
+  /// [fitted]: what is fitted on the shell counts too (only the shell's
+  /// own panels otherwise).
   ShellProbe(
     Iterable<CarPiece> pieces,
     this.axis,
     this.sign, {
     bool glass = true,
+    bool fitted = false,
   }) {
     final u = axis == 0 ? 1 : 0, v = axis == 2 ? 1 : 2;
     for (final p in pieces) {
-      if (p.wheel || p.cabin || p.engine || p.ground || p.extra) continue;
-      if (p.bay || p.picture) continue;
+      if (p.ground || p.picture) continue;
+      if (!fitted) {
+        if (p.wheel || p.cabin || p.engine || p.extra || p.bay) continue;
+      }
       if (!glass && p.glass) continue;
       final q = p.mesh.positions, ix = p.mesh.indices;
       final o = [p.position.x, p.position.y, p.position.z];

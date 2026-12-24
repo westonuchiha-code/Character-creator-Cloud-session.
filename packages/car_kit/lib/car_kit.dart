@@ -43,7 +43,7 @@ export 'src/parts/back_fit.dart';
 export 'src/parts/back_fit_build.dart' show BackBuild, buildBack;
 export 'src/parts/back_fit_paint.dart' show paintBack;
 export 'src/parts/engine.dart';
-export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet;
+export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet, tailPipeAt;
 export 'src/parts/engine_picture.dart';
 export 'src/parts/engine_paint.dart' show paintEngine;
 export 'src/parts/interior.dart';
@@ -60,6 +60,8 @@ export 'src/parts/theatre.dart';
 export 'src/parts/extras.dart';
 export 'src/parts/extras_build.dart'
     show ShellProbe, buildExtras, cornerLampTile;
+export 'src/parts/pipes_build.dart'
+    show buildPipes, pipeMarkers, pipeBehind, pipeOver;
 export 'src/parts/work_load.dart';
 export 'src/parts/work_load_build.dart'
     show buildCabGuard, buildPaperLoad, loadTexture;

@@ -42,6 +42,7 @@ import 'parts/kit_build.dart';
 import 'parts/kit_paint.dart';
 import 'parts/layout.dart';
 import 'parts/lights_build.dart';
+import 'parts/pipes_build.dart';
 import 'parts/lights_paint.dart';
 import 'parts/service.dart';
 import 'parts/service_build.dart';
@@ -345,14 +346,32 @@ CarModel _build(CarDesign d, bool fit) {
     modelled: modelled != null,
   );
   paintGlowTiles(page);
+  final guardPieces = buildCabGuard(CabGuard.of(r), mounts);
+  // A show exhaust: laid round everything that is on the car.
+  final pipes = engine.engine.isElectric
+      ? const <CarPiece>[]
+      : buildPipes(
+          kit,
+          PipeFinish.of(r),
+          mounts,
+          skin,
+          shell: shell,
+          around: [
+            ...kitPieces,
+            ...back.pieces,
+            ...theatrePieces,
+            ...guardPieces,
+          ],
+        );
   final pieces = [
     for (final p in shell) p.moved(lift),
     for (final p in kitPieces) p.moved(lift),
+    for (final p in pipes) p.moved(lift),
     for (final p in inside.pieces) p.moved(lift),
     for (final p in buildMeter(service, mounts)) p.moved(lift),
     for (final p in back.pieces) p.moved(lift),
     for (final p in theatrePieces) p.moved(lift),
-    for (final p in buildCabGuard(CabGuard.of(r), mounts)) p.moved(lift),
+    for (final p in guardPieces) p.moved(lift),
     for (final p in nose.isCowl ? clipAhead(under, noseAt) : under)
       p.moved(lift),
     for (final p in nose.isCowl ? clipAhead(glow.body, noseAt) : glow.body)

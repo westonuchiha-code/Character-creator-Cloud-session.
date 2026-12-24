@@ -164,7 +164,11 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Rear',
         'back',
-        (c) => [?_slot(c, 'bumperR', 'back'), ?_slot(c, 'exhaust', 'back')],
+        (c) => [
+          ?_slot(c, 'bumperR', 'back'),
+          ?_slot(c, 'exhaust', 'back'),
+          ?_slot(c, 'pipeFinish', 'back'),
+        ],
       ),
     ],
     const ['rear'],
