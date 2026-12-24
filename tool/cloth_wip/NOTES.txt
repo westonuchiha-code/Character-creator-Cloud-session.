@@ -1,0 +1,43 @@
+CLOTH (master list 3a), Fable agent: where things stand at the PAUSE (2026-12-24)
+
+NOTHING is committed and nothing in the main repo is touched. All work is in my worktree:
+  /tmp/claude-0/s/458543304456/scratchpad/cloth3wt   (detached at c092548)
+  only file changed: packages/character_kit/lib/src/facet/cloth.dart
+  saved copy of the diff: cloth3/cloth3_wip.diff (git apply onto c092548)
+  scratch test (untracked): apps/character_creator/test/_cloth_lab_test.dart (copy in cloth3/)
+cloth.dart still has EXPERIMENT SCAFFOLDING that must go before any commit:
+  import 'dart:io' show Platform; _lab()/_labOn() env knobs (CL_*), the CL_DBG print block.
+
+ROOT FOUND (kick): a point lying on a raised leg was treated as immovable in the sideways pulls, so
+each row (a ring) was dragged whole to the kicked thigh; the standing leg went bare.
+
+WHAT THE WIP DOES (only when one leg is raised high while the other thigh is upright = "shared";
+in every other pose the old sharing is used unchanged, so sit/squat/walk stay as HEAD):
+  1. rows tented over the high leg give sideways (cap 1.12 -> up to 3.0 by "tent");
+  2. cloth round the standing leg is "heavy": it resists being lifted in the pulls (LIFT 0.1);
+  3. reach limit: past the knee, the led front goes only as far as the cloth hanging at the far
+     side lets it (second chain walk; REACH 1.6); on the thigh it always reaches the knee;
+  4. shelf: cloth beside a level leg stays at the leg's widest, so the top-to-side cloth wraps the
+     thigh instead of cutting through it (removes the peak / leg-through-wall);
+  5. final settle of held points to within 2.5 cm of the leg; stronger sag (x3) while shared.
+  Tassets and shirt tails: untouched (ClothCut.tents false).
+
+STATE OF THE KICK: stage sheets cloth3/v8c (4 bases), v9 (other 7 bases): thigh covered to the
+knee, standing leg covered, on all 11. The owner has NOT seen these (he rejected sheet 1, where
+the thigh was bare on Large-small and Extreme tall).
+OPEN at the pause:
+  - last edit (tent no longer scaled by nearness, TENTFROM 0.5) is untested: runs legs_a6 and
+    sheet v12 were going; read cloth3/legs_a6.cmp and cloth3/v12/*.png first.
+  - kick at 60 % (knee bent, coming down) on Large-small / Extreme tall still lifted the skirt to
+    the standing knee in v11; v12 is meant to fix it. Coat kick was not in the shared regime in
+    v11 (tent was scaled by nearness); v12 should fix that too.
+  - skirt_legs_test vs HEAD (cloth2/legs_head.txt; python3 cloth/cmp.py): run a5 = 11 worse /
+    11 better. The worse ones are kicks (0-2 cm -> 2-7 cm: the test counts a knee at the hem as
+    "out"; the picture is the approved-direction look) and 3 run/fleeRun cases (0.5-1.5 -> 2-5 cm)
+    that still need removing: the standing-thigh gate (_standFrom 0.9) lets a little through.
+  - NOT STARTED: .glb sheets and cloth_moves_test (stage/file match, stretch <= 4.5x),
+    kneeling (seiza/dogeza/kneel stand-off 13-23 cm), the 4697327 squat trade (squat is still
+    HEAD: 9.7 cm), docs (cloth_design.md, EXPORTS.md, MANUAL.md), commit.
+TOOLS: cloth3/lab.sh <tag> (env BASES WEAR MOVES DUMP, CL_* knobs) = numbers; cloth3/stage.sh
+<dir> <outfits> <bodies> <moves> [views] = stage sheet; stagehead.sh/labhead.sh = same on HEAD
+(Opus's clothwt); legs.sh <tag> = full skirt_legs_test + compare; ba.py = before/after stack.
