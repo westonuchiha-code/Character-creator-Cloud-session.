@@ -515,3 +515,4 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 9. ANSWERED: outdoor fixes after night, in order, one at a time: wet roads, shadows, skies, backdrops ("Yes").
 10. ANSWERED: tunnel hill "looks okay"; clothing physics restart "Yeah" (Opus started).
 11. ANSWERED: stripe "Yes save the stripe"; new fronts (10m4) next on the same agent.
+12. ANSWERED: smooth tunnel hill "Yes save it"; the same agent then starts night lighting (10j9).
