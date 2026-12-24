@@ -1,0 +1,155 @@
+// A realistic face as it is chosen: the head it starts from (one of the
+// forty whole heads, or one of the bare faces, one a skin tone), then
+// any skin tone, nose, eyes, ears, lips and brows in its place (any with
+// any: the parts take the skin's tone), and whether it has the beard,
+// the moustache and the glasses.
+import 'face_art.dart';
+
+class RFaceLook {
+  const RFaceLook({
+    this.head,
+    this.face = 40,
+    this.shape,
+    this.age = 0.2,
+    this.tone,
+    this.nose,
+    this.eyes,
+    this.ears,
+    this.lips,
+    this.brows,
+    this.beard = false,
+    this.moustache = false,
+    this.glasses = false,
+  });
+
+  /// The bodies' own faces: young whole heads, as the bodies are young.
+  static const man = RFaceLook(head: 20);
+  static const woman = RFaceLook(head: 0);
+
+  /// The whole head it starts from (0..[RFaceArt.heads] - 1: the
+  /// twenty women, then the twenty men), with its own skin, nose, eyes,
+  /// ears, lips and brows; or null: the bare face [face].
+  final int? head;
+
+  /// Without a [head]: the bare face (0..[RFaceArt.tones] - 1), whose
+  /// parts are the sheets' of the same number unless others are chosen.
+  final int face;
+
+  /// A bare face's outline: the whole head (0..[RFaceArt.heads] - 1)
+  /// whose measured shape its head takes (width by height, jaw, chin,
+  /// skull, nose), or null: the body's own head.
+  final int? shape;
+
+  /// How old the skin is, 0 (young: smooth) to 1 (the lines and folds
+  /// of age at their fullest).
+  final double age;
+
+  /// The whole head the head's shape is measured from, if any.
+  int? get outline => head ?? shape;
+
+  /// The skin tone in place of the start's own (0..[RFaceArt.tones] -
+  /// 1), or null.
+  final int? tone;
+
+  /// The parts in place of the start's own (each 0..[RFaceArt.tones] -
+  /// 1 of its sheet), or null. [ears]: on a whole head, the ears of
+  /// another head (0..[RFaceArt.heads] - 1).
+  final int? nose, eyes, ears, lips, brows;
+  final bool beard, moustache, glasses;
+
+  /// The tone of the skin tones' sheet the skin is nearest (a bare
+  /// face's own, or the tone chosen), or null: a whole head's own.
+  int? get skin => tone ?? (head == null ? face : null);
+
+  /// A part's tile: the one chosen, or on a bare face its own.
+  int? part(int? chosen) => chosen ?? (head == null ? face : null);
+
+  RFaceLook copyWith({
+    int? Function()? head,
+    int? face,
+    int? Function()? shape,
+    double? age,
+    int? Function()? tone,
+    int? Function()? nose,
+    int? Function()? eyes,
+    int? Function()? ears,
+    int? Function()? lips,
+    int? Function()? brows,
+    bool? beard,
+    bool? moustache,
+    bool? glasses,
+  }) => RFaceLook(
+    head: head == null ? this.head : head(),
+    face: face ?? this.face,
+    shape: shape == null ? this.shape : shape(),
+    age: age ?? this.age,
+    tone: tone == null ? this.tone : tone(),
+    nose: nose == null ? this.nose : nose(),
+    eyes: eyes == null ? this.eyes : eyes(),
+    ears: ears == null ? this.ears : ears(),
+    lips: lips == null ? this.lips : lips(),
+    brows: brows == null ? this.brows : brows(),
+    beard: beard ?? this.beard,
+    moustache: moustache ?? this.moustache,
+    glasses: glasses ?? this.glasses,
+  );
+
+  String get key =>
+      '$head,$face,$shape,${age.toStringAsFixed(2)},$tone,$nose,$eyes,$ears,$lips,$brows,'
+      '${beard ? 1 : 0}${moustache ? 1 : 0}${glasses ? 1 : 0}';
+
+  Map<String, Object?> toJson() => {
+    'head': ?head,
+    if (head == null) 'face': face,
+    if (head == null) 'shape': ?shape,
+    'age': age,
+    'tone': ?tone,
+    'nose': ?nose,
+    'eyes': ?eyes,
+    'ears': ?ears,
+    'lips': ?lips,
+    'brows': ?brows,
+    if (beard) 'beard': true,
+    if (moustache) 'moustache': true,
+    if (glasses) 'glasses': true,
+  };
+
+  factory RFaceLook.fromJson(Object? j, {RFaceLook or = man}) {
+    if (j is! Map) return or;
+    int? n(String k, [int count = RFaceArt.tones]) {
+      final v = j[k];
+      return v is num ? v.round().clamp(0, count - 1) : null;
+    }
+
+    final head = n('head', RFaceArt.heads);
+    final face = n('face');
+    return RFaceLook(
+      head: head ?? (face == null ? or.head : null),
+      face: face ?? or.face,
+      shape: head != null
+          ? null
+          : face != null
+          ? n('shape', RFaceArt.heads)
+          : or.shape,
+      age: j['age'] is num ? (j['age'] as num).toDouble().clamp(0.0, 1.0) : 0.2,
+      tone: n('tone'),
+      nose: n('nose'),
+      eyes: n('eyes'),
+      ears: n(
+        'ears',
+        head == null && face != null ? RFaceArt.tones : RFaceArt.heads,
+      ),
+      lips: n('lips'),
+      brows: n('brows'),
+      beard: j['beard'] == true,
+      moustache: j['moustache'] == true,
+      glasses: j['glasses'] == true,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) => other is RFaceLook && other.key == key;
+
+  @override
+  int get hashCode => key.hashCode;
+}

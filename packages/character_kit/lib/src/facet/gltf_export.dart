@@ -1312,6 +1312,20 @@ final _faceOrder = [
       f,
 ];
 
+/// The named faces in the order every export writes them (neutral,
+/// blink and the lip-sync mouths first).
+List<FacetFace> get facetFaceOrder => _faceOrder;
+
+/// The file's `extras.faces` (for the other styles' exports: the same
+/// map, so a game drives every style's face the same way).
+Map<String, Object?> facetFacesExtras(
+  Map<String, int> textures,
+  int size,
+  MoodFaceSet moods,
+  FaceSets sets,
+  String name,
+) => _facesExtras(textures, size, moods, sets, name);
+
 /// The file's `extras.faces`: which texture is which face ([textures]:
 /// texture index by picture name, in file order).
 Map<String, Object?> _facesExtras(

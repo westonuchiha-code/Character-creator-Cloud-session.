@@ -123,7 +123,57 @@ class RFigure {
     required this.head,
     required this.jaw,
     required this.neck,
+    this.nose = 1,
+    this.faceWide = 1,
+    this.faceDeep = 1,
   });
+
+  /// This figure with another head on it.
+  RFigure withHead({
+    required List<double> head,
+    required List<double> jaw,
+    required (double, double, double, double, double) neck,
+    required double nose,
+    required double faceWide,
+    required double faceDeep,
+  }) => RFigure(
+    female: female,
+    height: height,
+    headH: headH,
+    neckY: neckY,
+    neckR: neckR,
+    shoulderY: shoulderY,
+    shoulderX: shoulderX,
+    chestY: chestY,
+    spineY: spineY,
+    hipsY: hipsY,
+    legTopY: legTopY,
+    crotchY: crotchY,
+    kneeY: kneeY,
+    ankleY: ankleY,
+    legX: legX,
+    stance: stance,
+    upperArm: upperArm,
+    foreArm: foreArm,
+    handLen: handLen,
+    handW: handW,
+    footLen: footLen,
+    footW: footW,
+    trunk: trunk,
+    trunkRows: trunkRows,
+    forms: forms,
+    hips: hips,
+    chestCut: chestCut,
+    arm: arm,
+    armRoot: armRoot,
+    leg: leg,
+    head: head,
+    jaw: jaw,
+    neck: neck,
+    nose: nose,
+    faceWide: faceWide,
+    faceDeep: faceDeep,
+  );
 
   final bool female;
 
@@ -184,6 +234,11 @@ class RFigure {
   /// height): half width; half depth under the skull and at its foot;
   /// its middle's z under the skull and at its foot.
   final (double, double, double, double, double) neck;
+
+  /// How far the nose stands out (of the figure's own), and how much
+  /// wider and deeper the head is than its pictures have it (a whole
+  /// head's own measure: `RForm.of`).
+  final double nose, faceWide, faceDeep;
 
   /// Where the head's upright line (through the ear holes) stands.
   double get headZ => 0.004;
@@ -320,18 +375,19 @@ class RFigure {
       0.06, 0.1, 0.3, 0.08,
     ],
     jaw: [
-      0.23, 0.272, 0.42, //
-      0.195, 0.264, 0.42,
-      0.165, 0.256, 0.416,
-      0.13, 0.245, 0.408,
-      0.095, 0.226, 0.402,
-      0.06, 0.196, 0.404,
-      0.025, 0.158, 0.39,
-      0, 0.112, 0.335,
-      -0.035, 0.06, 0.235,
-      -0.075, 0.02, 0.13,
+      0.23, 0.276, 0.42, //
+      0.195, 0.27, 0.42,
+      0.165, 0.264, 0.418,
+      0.13, 0.254, 0.412,
+      0.095, 0.236, 0.408,
+      0.06, 0.208, 0.405,
+      0.025, 0.172, 0.39,
+      0, 0.15, 0.345,
+      -0.035, 0.12, 0.25,
+      -0.075, 0.1, 0.18,
+      -0.12, 0.08, 0.14,
     ],
-    neck: (0.225, 0.19, 0.215, -0.06, -0.09),
+    neck: (0.232, 0.186, 0.215, -0.07, -0.092),
   );
 
   static const woman = RFigure(
@@ -442,40 +498,41 @@ class RFigure {
       2.1, 0.098, 0.032, 0.046, 0.029, 0, -0.004,
     ],
     head: [
-      0.985, 0.108, 0.138, 0.148, //
-      0.95, 0.193, 0.245, 0.26,
-      0.905, 0.255, 0.32, 0.34,
-      0.85, 0.3, 0.372, 0.394,
-      0.78, 0.33, 0.405, 0.422,
-      0.7, 0.344, 0.418, 0.432,
-      0.62, 0.348, 0.42, 0.432,
-      0.565, 0.344, 0.418, 0.426,
-      0.52, 0.336, 0.41, 0.414,
-      0.475, 0.326, 0.404, 0.398,
-      0.43, 0.318, 0.408, 0.378,
-      0.385, 0.31, 0.412, 0.354,
-      0.34, 0.298, 0.414, 0.33,
-      0.3, 0.284, 0.414, 0.308,
-      0.265, 0.27, 0.414, 0.29,
-      0.23, 0.256, 0.412, 0.27,
-      0.195, 0.242, 0.41, 0.25,
-      0.165, 0.228, 0.406, 0.23,
-      0.13, 0.208, 0.398, 0.19,
-      0.095, 0.182, 0.39, 0.13,
-      0.06, 0.1, 0.3, 0.08,
+      0.985, 0.098, 0.138, 0.142, //
+      0.95, 0.175, 0.245, 0.25,
+      0.905, 0.231, 0.32, 0.326,
+      0.85, 0.272, 0.372, 0.378,
+      0.78, 0.299, 0.405, 0.405,
+      0.7, 0.313, 0.418, 0.419,
+      0.62, 0.324, 0.42, 0.426,
+      0.565, 0.326, 0.418, 0.424,
+      0.52, 0.323, 0.41, 0.414,
+      0.475, 0.316, 0.404, 0.398,
+      0.43, 0.308, 0.408, 0.378,
+      0.385, 0.301, 0.412, 0.354,
+      0.34, 0.289, 0.414, 0.33,
+      0.3, 0.275, 0.414, 0.308,
+      0.265, 0.262, 0.414, 0.29,
+      0.23, 0.248, 0.412, 0.27,
+      0.195, 0.235, 0.41, 0.25,
+      0.165, 0.221, 0.406, 0.23,
+      0.13, 0.202, 0.398, 0.19,
+      0.095, 0.177, 0.39, 0.13,
+      0.06, 0.097, 0.3, 0.08,
     ],
     jaw: [
-      0.23, 0.256, 0.412, //
-      0.195, 0.242, 0.41,
-      0.165, 0.228, 0.406,
-      0.13, 0.208, 0.396,
-      0.095, 0.182, 0.388,
-      0.06, 0.15, 0.388,
-      0.025, 0.114, 0.372,
-      0, 0.078, 0.32,
-      -0.035, 0.05, 0.225,
-      -0.075, 0.02, 0.125,
+      0.23, 0.248, 0.412, //
+      0.195, 0.238, 0.41,
+      0.165, 0.226, 0.406,
+      0.13, 0.208, 0.398,
+      0.095, 0.184, 0.39,
+      0.06, 0.154, 0.388,
+      0.025, 0.122, 0.374,
+      0, 0.116, 0.33,
+      -0.035, 0.095, 0.24,
+      -0.075, 0.085, 0.17,
+      -0.12, 0.07, 0.135,
     ],
-    neck: (0.2, 0.17, 0.19, -0.058, -0.088),
+    neck: (0.192, 0.16, 0.184, -0.066, -0.09),
   );
 }

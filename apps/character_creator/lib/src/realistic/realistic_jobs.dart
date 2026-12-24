@@ -1,0 +1,57 @@
+// The Realistic Character Creator's work off the UI thread: a realistic
+// design (character_kit's realistic style) built, its moves baked for its
+// own body (realistic_moves.dart) and written as a .glb. The preview is
+// that very file read back, so what the screen shows is what exports.
+import 'dart:typed_data';
+
+import 'package:character_kit/facet.dart' show FacetClip;
+import 'package:character_kit/realistic.dart';
+
+import '../glb_moves.dart' show glbMoveIds;
+import '../realistic_moves.dart';
+
+/// A realistic .glb to make: the design's JSON, the move ids to bake,
+/// whether every face picture goes in, and the pictures' size.
+typedef RealisticGlbJob = (
+  Map<String, Object?> design,
+  List<String> moves,
+  bool faces,
+  int picture,
+);
+
+/// The move ids a realistic export carries: the same as every
+/// character's ([all]: every human move, the dances too).
+List<String> realisticMoveIds({bool all = false}) => glbMoveIds(all: all);
+
+/// What the preview plays.
+const realisticPreviewMove = 'idle';
+
+/// Builds [job]'s design, bakes its moves and exports it (top level, for
+/// `runInBackground`).
+Uint8List realisticGlbJob(RealisticGlbJob job) {
+  final d = RealisticDesign.fromJson(job.$1);
+  final body = RealisticBody.build(d);
+  final clips = <FacetClip>[];
+  if (job.$2.isNotEmpty) {
+    final rig = realisticRig(body);
+    for (final id in job.$2) {
+      clips.add(bakeRealisticClip(id, rig));
+    }
+  }
+  return exportRealisticBody(
+    d,
+    clips: clips,
+    faces: job.$3,
+    picture: job.$4,
+  ).glb;
+}
+
+/// The preview's file: the body with its idle, small pictures, the face
+/// at rest only.
+Uint8List realisticPreviewJob(Map<String, Object?> design) =>
+    realisticGlbJob((design, const [realisticPreviewMove], false, 512));
+
+/// The export: every game move baked ([all]: the dances too), every face
+/// picture, full-size pictures.
+Uint8List realisticExportJob((Map<String, Object?>, bool) job) =>
+    realisticGlbJob((job.$1, realisticMoveIds(all: job.$2), true, 1024));

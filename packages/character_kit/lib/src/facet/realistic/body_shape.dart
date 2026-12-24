@@ -28,11 +28,16 @@ import 'body_figure.dart';
 import 'body_pelvis.dart';
 import 'body_spec.dart';
 import 'body_wear.dart';
+import 'face_light.dart';
+import 'face_heads_shape.g.dart';
+import 'face_art.dart';
+import 'face_paint.dart' show RFaceMap, RFacePainter;
 
 /// The pictures a body's pieces are drawn with: its skin, and what its
 /// underwear is painted on (laid out exactly as the skin's, see-through
-/// where there is no cloth).
-enum RPage { skin, under }
+/// where there is no cloth), and the face's (the front of the head seen
+/// from in front: the picture a game swaps for another expression).
+enum RPage { skin, under, face, glasses, beard }
 
 /// One piece of a body: a mesh of its own in the file.
 class RPart {
@@ -160,6 +165,16 @@ class RSheet {
   /// Its triangles are wound the other way.
   bool flip = false;
 
+  /// Its picture, where it is not the skin's.
+  RPage page = RPage.skin;
+
+  /// Where a corner is in its picture, where that is not laid out by
+  /// rows and columns (the face: seen from in front).
+  (double, double) Function(int i, int j)? place;
+
+  /// Where the corner ([i], [j]) is in its picture.
+  (double, double) uv(int i, int j) => place?.call(i, j) ?? (uAt(j), vAt(i));
+
   int at(int i, int j) => corner[i * cols + j];
 
   double uAt(int j) =>
@@ -182,18 +197,13 @@ const _trunkDeg = <double>[
 /// The head's rows (shares of its height above the chin).
 const _headRows = <double>[
   0.985, 0.95, 0.905, 0.85, 0.78, 0.7, 0.62, 0.565, 0.52, 0.475, 0.43, //
-  0.385, 0.34, 0.3, 0.265, 0.23, 0.195, 0.165, 0.13, 0.095, 0.06, 0.025, 0,
-  -0.035, -0.075,
+  0.39, 0.36, 0.335, 0.31, 0.288, 0.26, 0.23, 0.195, 0.165, 0.13, 0.095,
+  0.06, 0.025, 0, -0.035, -0.075,
 ];
 
 /// The first and last columns of an arm's opening (one side), and how
 /// many rows it is tall.
 const _holeFront = 5, _holeBack = 7, _holeRows = 3;
-
-double _softMax(double a, double b, double k) {
-  final h = math.max(k - (a - b).abs(), 0.0) / k;
-  return math.max(a, b) + h * h * k / 4;
-}
 
 // The far crossing of a ray from the origin toward (s, c) with an
 // ellipse (half width a, half depth d, its middle at z = zc).
@@ -212,7 +222,139 @@ class RForm {
   RForm(this.f);
   final RFigure f;
 
+  static final _forms = <(RealisticSex, int?), RForm>{};
+
+  /// A figure's shape, with its own head or whole head [head] (as that
+  /// head's pictures have it: its width by height, its jaw and chin,
+  /// how deep its skull is in front and behind, how far its nose
+  /// stands out).
+  static RForm of(RealisticSex sex, [int? head]) => _forms[(sex, head)] ??=
+      head == null ? RForm(sex.figure) : RForm(_headed(RForm.of(sex), head));
+
+  static const _wideAt = [
+    0.9, 0.84, 0.78, 0.72, 0.68, 0.26, 0.22, 0.18, 0.14, 0.1, 0.06, 0.03, //
+  ];
+  static const _frontAt = [0.9, 0.8, 0.7, 0.62, 0.2, 0.12, 0.05];
+  static const _backAt = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3];
+
+  static RFigure _headed(RForm base, int head) {
+    final m = rFaceHeadShapes[head];
+    final f = base.f;
+    var o = 2;
+    final kw = <double>[], kf = <double>[], kb = <double>[];
+    for (final h in _wideAt) {
+      final a = h >= 0.23
+          ? rTab(f.head, h, stride: 4)
+          : rTab(f.jaw, h, stride: 3);
+      kw
+        ..add(h)
+        ..add((m[o++] / a).clamp(0.8, 1.7));
+    }
+    for (final h in _frontAt) {
+      kf
+        ..add(h)
+        ..add((m[o++] / base.profile(h).$1).clamp(0.85, 1.3));
+    }
+    var out = 0.0;
+    for (var h = 0.3; h <= 0.42; h += 0.01) {
+      out = math.max(out, base.profile(h).$1);
+    }
+    out -= (base.profile(0.62).$1 + base.profile(0.2).$1) / 2;
+    final noseOut = m[o++];
+    var nose = (noseOut / out).clamp(0.5, 1.3);
+    for (final h in _backAt) {
+      kb
+        ..add(h)
+        ..add((m[o++] / base.profile(h).$2).clamp(0.85, 1.25));
+    }
+    final thick = rTab(kw, 0.14);
+    final (na, nd0, nd1, nz0, nz1) = f.neck;
+    final nw = (1 + 0.7 * (thick - 1)).clamp(0.95, 1.35);
+    final nd = (1 + 0.45 * (thick - 1)).clamp(0.95, 1.25);
+    RFigure made() => f.withHead(
+      head: [
+        for (var i = 0; i < f.head.length; i += 4) ...[
+          f.head[i],
+          f.head[i + 1] * rTab(kw, f.head[i]),
+          f.head[i + 2] * rTab(kf, f.head[i]),
+          f.head[i + 3] * rTab(kb, f.head[i]),
+        ],
+      ],
+      jaw: [
+        for (var i = 0; i < f.jaw.length; i += 3) ...[
+          f.jaw[i],
+          // (Under the chin the floor keeps its own flat run back to
+          // the throat: a broad jaw is no double chin.)
+          f.jaw[i + 1] *
+              (f.jaw[i] < 0
+                  ? rTab(kw, f.jaw[i]).clamp(0.9, 1.12)
+                  : rTab(kw, f.jaw[i])),
+          f.jaw[i + 2] *
+              (f.jaw[i] < 0
+                  ? rTab(kf, f.jaw[i]).clamp(0.9, 1.06)
+                  : rTab(kf, f.jaw[i])),
+        ],
+      ],
+      neck: (na * nw, nd0 * nd, nd1 * nd, nz0, nz1),
+      nose: nose,
+      faceWide: m[0],
+      faceDeep: m[1],
+    );
+    // The head as built is then measured as its pictures were, and
+    // brought to them: its outline from the side (with the nose, the
+    // lips and the chin on it) is the picture's own.
+    for (var pass = 0; pass < 3; pass++) {
+      final form = RForm(made());
+      for (final (i, h) in _frontAt.indexed) {
+        final want = m[14 + i];
+        kf[i * 2 + 1] = (kf[i * 2 + 1] * want / form.profile(h).$1).clamp(
+          0.7,
+          1.4,
+        );
+      }
+      for (final (i, h) in _backAt.indexed) {
+        final want = m[22 + i];
+        kb[i * 2 + 1] = (kb[i * 2 + 1] * want / form.profile(h).$2).clamp(
+          0.7,
+          1.35,
+        );
+      }
+      var now = 0.0;
+      for (var h = 0.3; h <= 0.42; h += 0.01) {
+        now = math.max(now, form.profile(h).$1);
+      }
+      // (The nose stands out of the line from the brow to the mouth.)
+      final under = (form.profile(0.62).$1 + form.profile(0.2).$1) / 2;
+      final wantTip = (m[17] + m[18]) / 2 + noseOut;
+      nose = (nose * (1 + (wantTip - now) / math.max(now - under, 0.03))).clamp(
+        0.35,
+        1.4,
+      );
+    }
+    return made();
+  }
+
+  static final _turnCos = math.cos(RFaceArt.sideTurn * math.pi / 180);
+  static final _turnSin = math.sin(RFaceArt.sideTurn * math.pi / 180);
+
+  /// How far the head stands to the front and to the back of its
+  /// upright line at height [h], seen from the side as the whole
+  /// heads' side pictures are ([RFaceArt.sideTurn]).
+  (double, double) profile(double h) {
+    var hi = -9.0, lo = 9.0;
+    for (var deg = 0.0; deg <= 180; deg += 3) {
+      final (x, z) = headShare(deg, h);
+      final v = z * _turnCos - x.abs() * _turnSin;
+      if (v > hi) hi = v;
+      if (v < lo) lo = v;
+    }
+    return (hi, -lo);
+  }
+
   bool get female => f.female;
+
+  /// The one light the whole head and neck are painted in.
+  late final RHeadLight light = RHeadLight(this);
 
   // ---- the head (shares of its height; z from its upright line)
 
@@ -222,70 +364,121 @@ class RForm {
   (double, double) headRadius(double deg, double h) {
     final th = deg * math.pi / 180;
     final s = math.sin(th).abs(), c = math.cos(th);
-    final upper = h >= 0.23;
-    final a = upper ? rTab(f.head, h, stride: 4) : rTab(f.jaw, h, stride: 3);
-    var r = 0.0;
-    if (c >= 0) {
-      final d = upper
-          ? rTab(f.head, h, stride: 4, col: 2)
-          : rTab(f.jaw, h, stride: 3, col: 2);
-      const n = 2.3;
-      r = 1 / math.pow(math.pow(s / a, n) + math.pow(c / d, n), 1 / n);
-    } else {
-      final d =
-          rTab(f.head, h, stride: 4, col: 3) * rSmooth(-0.04, 0.07, h) + 1e-4;
-      final aa = upper ? a : math.min(a, rTab(f.head, h, stride: 4));
-      const n = 2.1;
-      r = 1 / math.pow(math.pow(s / aa, n) + math.pow(-c / d, n), 1 / n);
+    final ad = math.acos(c.clamp(-1.0, 1.0)) * 180 / math.pi;
+    final j = jawLine(ad);
+    if (h >= j) return (_skull(s, c, h), 1);
+    // Under the jaw and the skull's base the head runs into the neck:
+    // one smooth curve from the head's own edge (at its own slope) in
+    // to the neck's round, with no bump or fold on the way.
+    final span = jawSpan(ad);
+    final n = _neckRound(s, c, h);
+    if (h <= j - span) return (n, 0);
+    const e = 0.004;
+    final rj = _skull(s, c, j);
+    final d0 = rj - _neckRound(s, c, j);
+    // (The head's slope at its edge, less the neck's: never so steep
+    // that the curve would turn back on itself.)
+    var m =
+        -((_skull(s, c, j + e) - rj) / e -
+            (_neckRound(s, c, j) - _neckRound(s, c, j - e)) / e) *
+        span;
+    m = d0 > 0 ? m.clamp(-3 * d0, 0.0) : m.clamp(0.0, -3 * d0);
+    final t = (j - h) / span;
+    final d =
+        d0 * (2 * t * t * t - 3 * t * t + 1) + m * (t * t * t - 2 * t * t + t);
+    return (n + d, rSmooth(1, 0, t));
+  }
+
+  /// Where the head ends and the neck begins, [deg] round from the
+  /// front (0 to 180): under the chin, up the jaw to under the ear,
+  /// along the skull's base to the nape.
+  static double jawLine(double deg) =>
+      0.13 * rSmooth(45, 85, deg) + 0.1 * rSmooth(85, 125, deg);
+
+  /// How far down from [jawLine] the head takes to run into the neck.
+  static double jawSpan(double deg) =>
+      0.04 + 0.085 * rSmooth(40, 85, deg) + 0.105 * rSmooth(80, 120, deg);
+
+  // The face and skull's own round at a height (no neck).
+  double _skull(double s, double c, double h) {
+    // (The skull's table above and the jaw's below are one outline:
+    // each runs into the other about where they meet.)
+    final up = rSmooth(0.2, 0.26, h);
+    double of(int col) {
+      final skull = rTab(f.head, h, stride: 4, col: col);
+      if (up >= 1) return skull;
+      final jaw = rTab(f.jaw, h, stride: 3, col: col);
+      return jaw + (skull - jaw) * up;
     }
-    if (h > 0.34) return (r, 1);
-    // The neck, under the skull and behind the jaw.
+
+    final a = of(1);
+    if (c >= 0) {
+      final d = of(2);
+      const n = 2.3;
+      return 1 / math.pow(math.pow(s / a, n) + math.pow(c / d, n), 1 / n);
+    }
+    final d =
+        rTab(f.head, h, stride: 4, col: 3) * rSmooth(-0.04, 0.07, h) + 1e-4;
+    final aa = math.min(a, rTab(f.head, h, stride: 4));
+    const n = 2.1;
+    return 1 / math.pow(math.pow(s / aa, n) + math.pow(-c / d, n), 1 / n);
+  }
+
+  // The neck's round at a height: set back from the head's upright
+  // line, tapering up from its foot.
+  double _neckRound(double s, double c, double h) {
     final (na, nd0, nd1, nz0, nz1) = f.neck;
     final low = rSmooth(0.24, -0.08, h);
-    final wide = 1 + 0.07 * rSmooth(0.02, -0.09, h);
-    final n =
-        _ellipse(
-          s,
-          c,
-          na * wide,
-          (nd0 + (nd1 - nd0) * low) * wide,
-          nz0 + (nz1 - nz0) * low,
-        ) *
-        rSmooth(0.36, 0.26, h);
-    final both = _softMax(r, n, 0.032);
-    return (both, rSmooth(-0.012, 0.012, r - n));
+    final wide = 0.95 + 0.13 * rSmooth(0.12, -0.09, h);
+    return _ellipse(
+      s,
+      c,
+      na * wide,
+      (nd0 + (nd1 - nd0) * low) * wide,
+      nz0 + (nz1 - nz0) * low,
+    );
   }
 
   /// The face's own forms (out of the head's round, shares of its
   /// height) at [x] from its middle, height [h].
   double faceForms(double x, double h) {
+    x /= f.faceWide;
     final ax = x.abs();
     final fem = female;
     var z = 0.0;
-    // The nose: its ridge from between the brows to the tip, the wings.
+    // (Every form is where the face's picture has it: `RFaceMap`.)
+    // The nose: its ridge from the dip between the eyes out to the tip,
+    // the wings beside it, the nostrils' underside cut back to the lip.
     final nh = rTab(const [
-      0.535, 0, 0.5, 0.012, 0.47, 0.03, 0.43, 0.05, 0.385, 0.07, 0.34, //
-      0.092, 0.3, 0.112, 0.28, 0.096, 0.265, 0.03, 0.25, 0.008, 0.238, 0,
+      0.61, 0, 0.575, 0.004, 0.54, 0.018, 0.5, 0.04, 0.455, 0.062, 0.405, //
+      0.082, 0.365, 0.094, 0.335, 0.096, 0.31, 0.084, 0.288, 0.058, 0.272,
+      0.03, 0.258, 0.008, 0.245, 0,
     ], h);
     final nw = rTab(const [
-      0.53, 0.05, 0.47, 0.04, 0.4, 0.043, 0.34, 0.05, 0.3, 0.056, 0.265, //
-      0.056, 0.24, 0.052,
+      0.6, 0.045, 0.54, 0.036, 0.47, 0.042, 0.405, 0.054, 0.36, 0.07, //
+      0.32, 0.074, 0.29, 0.06,
     ], h);
-    z += nh * (fem ? 0.7 : 0.86) * rBell(x, nw * (fem ? 0.86 : 1));
+    z += nh * f.nose * (fem ? 0.8 : 0.94) * rBell(x, nw * (fem ? 0.86 : 1));
+    // The dip between the eyes, under the brow.
+    z -= (fem ? 0.008 : 0.014) * rBell2(x, h - 0.555, 0.06, 0.03);
     // The brow's ridge, the eye sockets and the eyes in them, the
     // cheekbones.
     z +=
-        (fem ? 0.008 : 0.024) * rBell(h - 0.565, 0.03) * rSmooth(0.3, 0.17, ax);
-    z -= (fem ? 0.026 : 0.034) * rBell2(ax - 0.14, h - 0.488, 0.062, 0.037);
-    z += 0.014 * rBell2(ax - 0.138, h - 0.486, 0.042, 0.027);
-    z += 0.014 * rBell2(ax - 0.215, h - 0.4, 0.07, 0.052);
-    if (fem) z += 0.009 * rBell2(ax - 0.17, h - 0.31, 0.085, 0.07);
+        (fem ? 0.012 : 0.034) *
+        rBell(h - 0.618, 0.034) *
+        rSmooth(0.31, 0.16, ax);
+    z -= (fem ? 0.034 : 0.046) * rBell2(ax - 0.144, h - 0.528, 0.07, 0.04);
+    z += 0.016 * rBell2(ax - 0.142, h - 0.526, 0.042, 0.026);
+    z += (fem ? 0.022 : 0.024) * rBell2(ax - 0.21, h - 0.43, 0.075, 0.055);
+    // (The cheeks fall away under the cheekbones toward the mouth.)
+    z -= (fem ? 0.008 : 0.014) * rBell2(ax - 0.2, h - 0.25, 0.07, 0.07);
+    if (fem) z += 0.008 * rBell2(ax - 0.16, h - 0.33, 0.085, 0.06);
     // The lips, the fold under them and the chin's ball.
-    z += (fem ? 0.028 : 0.022) * rBell2(x, h - 0.226, 0.082, 0.021);
-    z += (fem ? 0.025 : 0.018) * rBell2(x, h - 0.164, 0.066, 0.018);
-    z -= 0.004 * rBell2(x, h - 0.195, 0.09, 0.006);
-    z -= 0.011 * rBell2(x, h - 0.128, 0.072, 0.021);
-    z += (fem ? 0.013 : 0.022) * rBell2(x, h - 0.06, 0.066, 0.04);
+    z += (fem ? 0.017 : 0.026) * rBell2(x, h - 0.232, 0.085, 0.022);
+    z += (fem ? 0.016 : 0.024) * rBell2(x, h - 0.178, 0.07, 0.02);
+    z -= 0.006 * rBell2(x, h - 0.205, 0.095, 0.006);
+    z -= 0.018 * rBell2(x, h - 0.135, 0.075, 0.022);
+    z += (fem ? 0.03 : 0.032) * rBell2(x, h - 0.062, 0.07, 0.042);
     return z;
   }
 
@@ -293,14 +486,22 @@ class RForm {
   /// from the front (positive: the figure's left), and how much of it
   /// is face or skull.
   (V3, double) headPoint(double deg, double h) {
+    final (r, face) = headRadius(deg, h);
+    final (x, z) = headShare(deg, h);
+    final k = f.headH;
+    return ((x * k, f.chinY + h * k, f.headZ + z * k), face);
+  }
+
+  /// The same from the head's upright line, in shares of its height:
+  /// to the figure's left, and to the front.
+  (double, double) headShare(double deg, double h) {
     final th = deg * math.pi / 180;
     final (r, face) = headRadius(deg, h);
     var x = r * math.sin(th), z = r * math.cos(th);
     if (z > 0.12 && face > 0) {
       z += faceForms(x, h) * face * rSmooth(0.12, 0.2, z);
     }
-    final k = f.headH;
-    return ((x * k, f.chinY + h * k, f.headZ + z * k), face);
+    return (x, z);
   }
 
   // ---- the trunk
@@ -462,7 +663,7 @@ class RForm {
 /// A figure's sheets and corners as modelled (the same for a body
 /// however its sliders stand): made once for each of the two.
 class RModel {
-  RModel._(this.sex) : form = RForm(sex.figure) {
+  RModel._(this.sex, this.head) : form = RForm.of(sex, head) {
     _core();
     _legs();
     _arms();
@@ -472,10 +673,21 @@ class RModel {
     _mirror();
   }
 
-  static final _made = <RealisticSex, RModel>{};
-  static RModel of(RealisticSex sex) => _made[sex] ??= RModel._(sex);
+  static final _made = <(RealisticSex, int?), RModel>{};
+
+  /// The figure of [sex], with its own head or whole head [head]
+  /// ([RForm.of]).
+  static RModel of(RealisticSex sex, [int? head]) {
+    final had = _made[(sex, head)];
+    if (had != null) return had;
+    // (A few heads at a time are kept.)
+    final heads = _made.keys.where((k) => k.$2 != null).toList();
+    if (heads.length >= 4) _made.remove(heads.first);
+    return _made[(sex, head)] = RModel._(sex, head);
+  }
 
   final RealisticSex sex;
+  final int? head;
   final RForm form;
   RFigure get f => form.f;
 
@@ -622,6 +834,35 @@ class RModel {
     }
     hs.zones.add(('head', 0, headEnd));
     sheets.add(hs);
+    // The face is a sheet of its own on the same corners again, cut out
+    // of the head's: its picture is the front of the head seen from in
+    // front (`RFaceMap`), the one a game swaps for another expression.
+    hs.hole = (i, j) =>
+        i >= faceRows.$1 &&
+        i < faceRows.$2 &&
+        j >= faceCols.$1 &&
+        j < faceCols.$2;
+    final fs = RSheet(
+      'face',
+      faceRows.$2 - faceRows.$1 + 1,
+      faceCols.$2 - faceCols.$1 + 1,
+      RAtlas.head,
+    )..page = RPage.face;
+    for (var i = 0; i < fs.rows; i++) {
+      for (var j = 0; j < fs.cols; j++) {
+        fs.corner[i * fs.cols + j] =
+            s.corner[(i + faceRows.$1) * cols + j + faceCols.$1];
+      }
+    }
+    fs.place = (i, j) {
+      final at = corners[fs.at(i, j)].at;
+      return (
+        RFaceMap.x(at.$1 / f.headH / f.faceWide) / RFaceArt.tile,
+        RFaceMap.y((at.$2 - f.chinY) / f.headH) / RFaceArt.tile,
+      );
+    };
+    fs.zones.add(('face', 0, fs.rows - 1));
+    sheets.add(fs);
     // Across the pictures: the face gets the most of the head's; the
     // trunk's columns as far apart as they are on the chest.
     for (var j = 0; j < cols; j++) {
@@ -637,6 +878,11 @@ class RModel {
     _spread(hs, 0, headEnd, byColumn: false);
     hs.v[0] = 0;
   }
+
+  /// The head's rows and columns the face is (first, and one past the
+  /// last square): from over the brows to the chin, round to before the
+  /// ears.
+  static const faceRows = (4, 23), faceCols = (6, 18);
 
   // Lays a sheet's rows down its picture as far apart as they are on
   // the skin (and, [byColumn], its columns across it likewise, measured
@@ -1084,26 +1330,44 @@ class RModel {
 
   // ---- the ears
 
+  /// The ear's front edge, out of the head's upright line (to the
+  /// front), a share of the head's height.
+  static const earFront = 0.066;
+
   void _ears() {
     final head = {_j('head'): 1.0};
     final k = f.headH;
     // The rim: (back from the ear's front edge, height, out from the
     // head), shares of the head's height.
+    // (Where the whole heads' side pictures have the ear: about the
+    // head's upright line, from the brow's height to the mouth's.)
     const rim = <(double, double, double)>[
-      (0, 0.5, 0),
-      (-0.03, 0.548, 0.018),
-      (-0.075, 0.562, 0.034),
-      (-0.118, 0.535, 0.044),
-      (-0.135, 0.47, 0.046),
-      (-0.124, 0.4, 0.036),
-      (-0.092, 0.34, 0.022),
-      (-0.05, 0.298, 0.01),
-      (-0.016, 0.292, 0.002),
-      (0, 0.34, 0),
+      (0, 0.495, 0),
+      (-0.033, 0.543, 0.012),
+      (-0.082, 0.557, 0.024),
+      (-0.145, 0.53, 0.04),
+      (-0.17, 0.465, 0.05),
+      (-0.154, 0.395, 0.047),
+      (-0.101, 0.335, 0.036),
+      (-0.055, 0.293, 0.022),
+      (-0.018, 0.287, 0.006),
+      (0, 0.335, 0),
     ];
     V3 at(double back, double h, double out) {
-      final (p, _) = form.headPoint(90 - back * 150, h);
-      return (p.$1 - 0.004 + out * k * 1.05, p.$2, f.headZ + (back - 0.02) * k);
+      // (It stands on the head's skin where the head has it that far
+      // back, whatever the head's own depth.)
+      final z = back + earFront;
+      var lo = 40.0, hi = 150.0;
+      for (var i = 0; i < 18; i++) {
+        final mid = (lo + hi) / 2;
+        if (form.headShare(mid, h).$2 > z) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      final x = form.headShare((lo + hi) / 2, h).$1;
+      return (x * k - 0.004 + out * k * 1.6, f.chinY + h * k, f.headZ + z * k);
     }
 
     for (final face in [0, 1]) {
@@ -1117,7 +1381,7 @@ class RModel {
       sheets.add(s);
       s.flip = face == 1;
       final mid = _new(
-        at(-0.06, 0.44, face == 0 ? 0.014 : 0.004),
+        at(-0.06, 0.485, face == 0 ? 0.014 : 0.004),
         head,
         side: 1,
       );
@@ -1452,7 +1716,7 @@ class RealisticBody {
   });
 
   factory RealisticBody.build(RealisticDesign design) {
-    final model = RModel.of(design.sex);
+    final model = RModel.of(design.sex, design.face.outline);
     final spec = design.spec;
     final (at, nor) = place(model, spec);
     final parts = <RPart>[];
@@ -1479,7 +1743,7 @@ class RealisticBody {
               ? '$zone${side > 0 ? 'L' : 'R'}'
               : zone;
           final part = byZone.putIfAbsent(name, () {
-            final p = RPart('body_$name', RPage.skin, zone: name);
+            final p = RPart('body_$name', s.page, zone: name);
             parts.add(p);
             return p;
           });
@@ -1489,13 +1753,8 @@ class RealisticBody {
           int corner(int i, int j) {
             final n = side < 0 ? model.twin[s.at(i, j)] : s.at(i, j);
             return seen.putIfAbsent(i * s.cols + j, () {
-              return part.add(
-                at[n],
-                nor[n],
-                s.uAt(j),
-                s.vAt(i),
-                model.corners[n].weight,
-              );
+              final (u, v) = s.uv(i, j);
+              return part.add(at[n], nor[n], u, v, model.corners[n].weight);
             });
           }
 
@@ -1533,7 +1792,119 @@ class RealisticBody {
       }
     }
     parts.addAll(wear.values);
+    if (design.face.beard) parts.add(_beard(model, spec));
+    if (design.face.glasses) parts.add(_glasses(model, spec));
     return RealisticBody._(design, model, spec, parts, worn);
+  }
+
+  // The beard's mass: a shell standing off the jaw from behind one ear
+  // round the chin to the other and hanging under it (its picture:
+  // `RFacePainter.beardPicture`, see-through round it and at the
+  // mouth). The skin under it has the beard painted on too.
+  static RPart _beard(RModel model, FacetSpec spec) {
+    final f = model.f;
+    final fit = RFit(f, realisticBase(model.sex), spec);
+    final part = RPart('gear_beard', RPage.beard, slot: 'face');
+    final head = {_j('head'): 1.0};
+    const degs = <double>[0, 12, 25, 38, 52, 68, 86, 106, 128];
+    const rows = <double>[0, 0.13, 0.26, 0.39, 0.52, 0.64, 0.76, 0.88, 1];
+    const turn = RFacePainter.beardTurn;
+    const top = RFacePainter.beardTop, bottom = RFacePainter.beardBottom;
+    final grid = <List<int>>[];
+    for (final t in rows) {
+      final row = <int>[];
+      for (var j = -(degs.length - 1); j < degs.length; j++) {
+        final ad = degs[j.abs()], deg = j < 0 ? -ad : ad;
+        // (It begins under the nose in front, by the ear at the sides.)
+        final from = rTab(const [
+          0, 0.27, 12, 0.28, 25, 0.37, 38, 0.44, 52, 0.48, 128, 0.5, //
+        ], ad);
+        final h = from + (RFacePainter.beardHang(ad) - from) * t;
+        final (p, _) = model.form.headPoint(deg, math.max(h, 0.045));
+        final th = deg * math.pi / 180;
+        // (Thin at its upper edge and behind the jaw, full at the chin.)
+        final off =
+            0.004 +
+            (0.011 + 0.017 * math.cos(th).clamp(0.0, 1.0)) *
+                rSmooth(from, from - 0.14, h) *
+                (0.3 + 0.7 * rSmooth(128, 85, ad));
+        // (Under the chin it hangs, drawing in and back.)
+        final drop = math.max(0.045 - h, 0.0);
+        final k = 1 - 0.3 * rSmooth(0.02, 0.13, drop);
+        final at = fit.place(
+          RCorner((
+            (p.$1 + math.sin(th) * off * f.headH) * k,
+            p.$2 - drop * f.headH,
+            f.headZ +
+                (p.$3 - f.headZ + math.cos(th) * off * f.headH) *
+                    (0.4 + 0.6 * k) -
+                0.2 * drop * f.headH,
+          ), head)..head = 1,
+        );
+        row.add(
+          part.add(
+            at,
+            (math.sin(th), 0, math.cos(th)),
+            (deg + turn) / (2 * turn),
+            (top - h) / (top - bottom),
+            head,
+          ),
+        );
+      }
+      grid.add(row);
+    }
+    for (var i = 0; i + 1 < grid.length; i++) {
+      for (var j = 0; j + 1 < grid[i].length; j++) {
+        final a = grid[i][j], b = grid[i + 1][j];
+        final c = grid[i + 1][j + 1], d = grid[i][j + 1];
+        part.idx.addAll([a, b, c, a, c, d]);
+      }
+    }
+    return part;
+  }
+
+  // The glasses: the frame as a card standing before the eyes (its
+  // picture the glasses' own tile, see-through round the wire), and an
+  // arm back to each ear.
+  static RPart _glasses(RModel model, FacetSpec spec) {
+    final f = model.f;
+    final fit = RFit(f, realisticBase(model.sex), spec);
+    final part = RPart('gear_glasses', RPage.glasses, slot: 'face');
+    final head = {_j('head'): 1.0};
+    V3 at(double hx, double h, double z) => fit.place(
+      RCorner((hx * f.headH, f.chinY + h * f.headH, z), head)..head = 1,
+    );
+    double hx(double tx) => (tx - RFaceMap.midX) / RFaceMap.scale;
+    double hy(double ty) => (RFaceMap.chinY - ty) / RFaceMap.scale;
+    const n = RFaceArt.tile;
+    final z = model.form.headPoint(0, 0.545).$1.$3 + 0.007;
+    // The frame.
+    const x0 = 31.0, x1 = 129.0, y0 = 60.0, y1 = 98.0;
+    final a = part.add(at(hx(x0), hy(y0), z), (0, 0, 1), x0 / n, y0 / n, head);
+    final b = part.add(at(hx(x0), hy(y1), z), (0, 0, 1), x0 / n, y1 / n, head);
+    final c = part.add(at(hx(x1), hy(y1), z), (0, 0, 1), x1 / n, y1 / n, head);
+    final d = part.add(at(hx(x1), hy(y0), z), (0, 0, 1), x1 / n, y0 / n, head);
+    part.idx.addAll([a, b, c, a, c, d]);
+    // The arms: from the frame's ends back over the ears (their picture
+    // a texel of the wire).
+    const wire = (55.5 / n, 67.5 / n);
+    for (final side in const [1.0, -1.0]) {
+      final ear = model.form.headPoint(90, 0.6).$1;
+      final ex = (ear.$1 + 0.003) / f.headH, ez = f.headZ - 0.05 * f.headH;
+      final fx = hx(side > 0 ? 124.5 : 35.5).abs();
+      const t = 0.0045;
+      final p = [
+        at(side * fx, hy(76) + t, z),
+        at(side * fx, hy(76) - t, z),
+        at(side * ex, 0.6 - t, ez),
+        at(side * ex, 0.6 + t, ez),
+      ];
+      final i = [
+        for (final q in p) part.add(q, (side, 0, 0), wire.$1, wire.$2, head),
+      ];
+      part.idx.addAll([i[0], i[1], i[2], i[0], i[2], i[3]]);
+    }
+    return part;
   }
 
   static void _emit(

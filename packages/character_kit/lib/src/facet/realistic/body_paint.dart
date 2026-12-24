@@ -17,6 +17,9 @@ import 'body_figure.dart';
 import 'body_shape.dart';
 import 'body_spec.dart';
 import 'body_wear.dart';
+import 'face_art.dart';
+import 'face_look.dart';
+import 'face_paint.dart';
 
 typedef _Rgb = (double, double, double);
 
@@ -86,6 +89,37 @@ class RSkinTone {
     _c(44, 30, 24),
   );
 
+  /// These paints as the skin whose colour, well lit, is [skin] (a
+  /// face's own: the body is of its face's tone).
+  RSkinTone matched((double, double, double) skin) {
+    final at = _ramp(tones, 0.94);
+    final k = (skin.$1 / at.$1, skin.$2 / at.$2, skin.$3 / at.$3);
+    _Rgb to(_Rgb c) => (
+      (c.$1 * k.$1).clamp(0.0, 1.0),
+      (c.$2 * k.$2).clamp(0.0, 1.0),
+      (c.$3 * k.$3).clamp(0.0, 1.0),
+    );
+    // (Its shade and its light keep the face's own hue for the most
+    // part: a body of the same skin, not a warmer one.)
+    double lum(_Rgb c) => 0.3 * c.$1 + 0.59 * c.$2 + 0.11 * c.$3;
+    _Rgb own(_Rgb c) {
+      final s = to(c), l = lum(s) / lum(skin);
+      return _mix(s, (
+        (skin.$1 * l).clamp(0.0, 1.0),
+        (skin.$2 * l).clamp(0.0, 1.0),
+        (skin.$3 * l).clamp(0.0, 1.0),
+      ), 0.7);
+    }
+
+    return RSkinTone(
+      [for (final t in tones) own(t)],
+      to(blush),
+      to(lip),
+      to(nail),
+      hair,
+    );
+  }
+
   /// Hers: lighter and rosier.
   static final woman = RSkinTone(
     [
@@ -125,13 +159,18 @@ class _At {
 }
 
 class _Painter {
-  _Painter(this.sex, this.stubble)
-    : m = RModel.of(sex),
-      tone = sex == RealisticSex.female ? RSkinTone.woman : RSkinTone.man;
+  _Painter(this.sex, this.stubble, this.look)
+    : m = RModel.of(sex, look.outline),
+      face = RFacePainter.of(look, sex) {
+    tone = (sex == RealisticSex.female ? RSkinTone.woman : RSkinTone.man)
+        .matched(face.skin);
+  }
+  final RFaceLook look;
+  final RFacePainter face;
   final RealisticSex sex;
   final double stubble;
   final RModel m;
-  final RSkinTone tone;
+  late final RSkinTone tone;
   RFigure get f => m.f;
   bool get fem => f.female;
 
@@ -180,9 +219,9 @@ class _Painter {
     final r = p.psi * math.pi / 180;
     switch (p.sheet) {
       case 'core':
-        c = _trunkTint(c, p);
+        c = _necked(_trunkTint(c, p), p);
       case 'head':
-        c = _face(c, p);
+        c = _head(c, p);
       case 'palm':
         // The palm is paler.
         final palm = math.max(0.0, -math.sin(r));
@@ -192,8 +231,10 @@ class _Painter {
       case 'foot':
         c = _foot(c, p);
       case 'earFront':
-        // The ear's own hollow.
-        c = _mix(c, tone.tones[2], 0.5 * rBell(p.row - 0.4, 0.3));
+        c = _ear(p);
+      case 'earBack':
+        final t = face.skin;
+        c = (t.$1 * 0.8, t.$2 * 0.76, t.$3 * 0.74);
     }
     return c;
   }
@@ -257,150 +298,101 @@ class _Painter {
     return c;
   }
 
-  // ---- the face
+  // ---- the head
 
-  _Rgb _face(_Rgb c, _At p) {
-    final x = p.hx, ax = x.abs(), h = p.h;
-    final face = rSmooth(0.02, 0.14, p.hz);
-    // The close crop on the skull: its edge across the brow, back at the
-    // temples, down before the ear, behind it to the nape.
-    final deg = math.atan2(ax, p.hz) * 180 / math.pi;
-    final line = rTab(const [
-      0, 0.79, 22, 0.795, 38, 0.79, 50, 0.74, 60, 0.67, 68, 0.6, 76, 0.55, //
-      82, 0.46, 88, 0.45, 92, 0.56, 106, 0.56, 114, 0.44, 124, 0.3, 140, 0.23,
-      180, 0.2,
-    ], deg);
-    final crop = rSmooth(-0.012, 0.03, h - line);
-    final grain = 0.75 + 0.5 * _noise(ax * 330 + 7, h * 300 + p.hz * 170);
-    c = _mix(
-      c,
-      _mix(tone.hair, c, 0.3),
-      ((fem ? 0.6 : 0.74) * crop * grain).clamp(0.0, 0.9),
-    );
-    if (face <= 0) return c;
-    // Clean features only: the nostrils, the lips, the brows, the eyes.
-    c = _mix(
-      c,
-      tone.tones[1],
-      0.55 * face * rBell2(ax - 0.03, h - 0.258, 0.011, 0.006),
-    );
-    c = _lips(c, x, h, face);
-    c = _brow(c, ax, h, face);
-    return _eye(c, ax, x, h, face);
+  // The head's skin is the face's own pictures (`face_paint.dart`): the
+  // bare face from in front, the back of the head from behind, with the
+  // light the pictures have in them. Under the jaw it runs into the
+  // body's painted skin, which is matched to it.
+  _Rgb _head(_Rgb c, _At p) {
+    var t = face.headSkin(p.hx, p.h, p.hz);
+    final deg = math.atan2(p.hx.abs(), p.hz) * 180 / math.pi;
+    if (!face.hasSide) {
+      // (A fine grain where the skin is the pictures' broad colour
+      // only.)
+      final plain = math.max(RFaceMap.turned(p.hx, p.h), rSmooth(60, 75, deg));
+      final g =
+          1 +
+          0.05 *
+              plain *
+              (_noise(deg * 1.9 * (p.hx < 0 ? -1 : 1) + 40, p.h * 150) +
+                  _noise(deg * 4.1 + 9, p.h * 330) -
+                  1);
+      t = (t.$1 * g, t.$2 * g, t.$3 * g);
+    }
+    // (What of the head's sheet is neck, under the skull and behind
+    // and under the jaw, is the neck's own skin.)
+    final own = m.form.headRadius(deg, p.h).$2;
+    if (face.hasSide) return _mix(_necked(c, p), t, own);
+    return _mix(_necked(c, p), t, own * rSmooth(-0.045, 0.0, p.h));
   }
 
-  _Rgb _lips(_Rgb c, double x, double h, double face) {
-    final ax = x.abs();
-    final half = fem ? 0.092 : 0.094;
-    if (ax > half + 0.02) return c;
-    final e = (ax / half).clamp(0.0, 1.0);
-    // The line between the lips (a little down at the middle, up to the
-    // corners), the upper lip's bow over it, the lower's curve under.
-    final mid = 0.195 - 0.004 * (1 - e * e) + 0.003 * e * e;
-    final bow =
-        (fem ? 0.03 : 0.022) *
-        (1 - math.pow(e, 2.4)) *
-        (1 - 0.16 * rBell(ax, 0.02));
-    final low = (fem ? 0.04 : 0.03) * math.pow(1 - e * e, 0.8);
-    final up =
-        rSmooth(0, 0.004, h - mid) * rSmooth(0.003, -0.003, h - mid - bow);
-    final dn =
-        rSmooth(0, 0.004, mid - h) * rSmooth(0.003, -0.003, mid - h - low);
-    final lip = fem ? tone.lip : _mix(tone.lip, tone.tones[2], 0.45);
-    c = _mix(c, _mix(lip, tone.tones[0], 0.22), (fem ? 0.9 : 0.6) * up * face);
-    // (The lower lip catches the light.)
-    final shine = rBell2(x, h - mid + low * 0.45, 0.03, 0.009);
-    c = _mix(
-      c,
-      _mix(lip, _c(255, 226, 214), 0.3 + 0.35 * shine),
-      (fem ? 0.88 : 0.5) * dn * face,
-    );
-    final gap =
-        rSmooth(0.0042, 0.0012, (h - mid).abs()) *
-        rSmooth(half + 0.006, half - 0.012, ax);
-    return _mix(c, _c(64, 26, 26), 0.85 * gap * face);
+  // The neck: one skin from the jaw to the chest. Under the jaw and the
+  // skull it is the head's own skin in the jaw's shade, and by the
+  // collar the body's own [c]: no band where the head's pictures end.
+  _Rgb _necked(_Rgb c, _At p) {
+    if (p.h > 0.42 || p.h < -0.4) return c;
+    if (face.hasSide) {
+      // (A whole head: the neck is its plain skin in the head's one
+      // light, the body's own by the collar.)
+      final deg = math.atan2(p.hx.abs(), p.hz) * 180 / math.pi;
+      return _mix(
+        face.plainSkin(p.hx, p.h, deg),
+        c,
+        rSmooth(-0.02, -0.36, p.h),
+      );
+    }
+    // (The head's pictures run on down past their rims in the rims'
+    // own broad colour: the jaw's and the nape's shade.)
+    final top = face.headSkin(p.hx, p.h, p.hz, broad: true);
+    final deg = math.atan2(p.hx.abs(), p.hz) * 180 / math.pi;
+    // The jaw's shadow: darkest on the floor under the chin, lighter
+    // down the throat and round to the nape.
+    final k =
+        1 -
+        0.2 * rSmooth(0.13, 0.27, p.hz) * rSmooth(-0.2, -0.03, p.h) -
+        0.13 *
+            rSmooth(0.32, -0.02, p.h) *
+            rSmooth(-0.36, -0.1, p.h) *
+            rSmooth(135, 60, deg);
+    final t = _mix(top, c, rSmooth(0.02, -0.36, p.h));
+    return (t.$1 * k, t.$2 * k, t.$3 * k);
   }
 
-  _Rgb _brow(_Rgb c, double ax, double h, double face) {
-    // From by the nose out past the eye, arched, thinner at its tail.
-    final e = ((ax - 0.045) / 0.2).clamp(0.0, 1.0);
-    final y = fem
-        ? 0.566 + 0.034 * math.sin(e * 2.2) - 0.012 * e
-        : 0.556 + 0.02 * math.sin(e * 2.3) - 0.008 * e;
-    final thick = (fem ? 0.0095 : 0.0155) * (1 - 0.62 * e * e) + 0.002;
-    final on =
-        rSmooth(thick, thick * 0.45, (h - y).abs()) *
-        rSmooth(0.04, 0.06, ax) *
-        rSmooth(0.25, 0.225, ax);
-    final g = 0.7 + 0.5 * _noise(ax * 520 + 3, h * 240);
-    return _mix(c, tone.hair, (0.86 * on * g * face).clamp(0.0, 0.94));
+  // An ear's outer face: an ear seen from the side, in this skin.
+  _Rgb _ear(_At p) {
+    if (face.hasEars) return face.earSkin(p.hx, p.hz, p.h);
+    final t = RFaceArt.earSide;
+    final back = p.hz + 0.02;
+    final s = Float64List(4);
+    t.sample(44.5 + back * 285, 10 + (0.607 - p.h) * 205, s);
+    final k = _earTone;
+    return (
+      (s[0] * k.$1).clamp(0.0, 1.0),
+      (s[1] * k.$2).clamp(0.0, 1.0),
+      (s[2] * k.$3).clamp(0.0, 1.0),
+    );
   }
 
-  _Rgb _eye(_Rgb c, double ax, double x, double h, double face) {
-    const ex = 0.14;
-    final ey = fem ? 0.484 : 0.486;
-    final hw = fem ? 0.072 : 0.066;
-    final dx = ax - ex;
-    if (dx.abs() > hw + 0.04 || (h - ey).abs() > 0.07) return c;
-    // (Toward the nose -1, toward the temple +1.)
-    final e = (dx / hw).clamp(-1.0, 1.0);
-    // The opening: an almond, the outer corner a touch higher, the
-    // upper lid's arch fuller than the lower's.
-    final tilt = (fem ? 0.007 : 0.003) * e;
-    final upper = ey + tilt + (fem ? 0.033 : 0.025) * math.pow(1 - e * e, 0.6);
-    final lower = ey + tilt - (fem ? 0.02 : 0.017) * math.pow(1 - e * e, 0.75);
-    final open =
-        rSmooth(-0.002, 0.002, upper - h) *
-        rSmooth(-0.002, 0.002, h - lower) *
-        rSmooth(hw + 0.002, hw - 0.003, dx.abs());
-    // The white, shaded under the upper lid and into the corners.
-    var w = _c(236, 230, 224);
-    w = _mix(
-      w,
-      _c(150, 130, 128),
-      0.55 * rSmooth(-0.012, 0.004, h - upper + 0.004),
-    );
-    w = _mix(w, _c(176, 150, 146), 0.5 * e.abs() * e.abs() * e.abs());
-    // The iris, a little under the upper lid; its dark ring, the pupil,
-    // the light in it.
-    final ir = fem ? 0.0285 : 0.0245;
-    final iy = ey + tilt + 0.003;
-    final rr = math.sqrt(dx * dx + (h - iy) * (h - iy));
-    final iris = rSmooth(ir, ir - 0.003, rr);
-    final eye = fem ? _c(92, 62, 40) : _c(84, 58, 40);
-    var ic = _mix(
-      eye,
-      _c(170, 124, 76),
-      0.45 * rSmooth(ir * 0.2, ir * 0.9, rr) * rSmooth(0.004, -0.012, h - iy),
-    );
-    ic = _mix(ic, _c(30, 18, 14), rSmooth(ir - 0.006, ir - 0.001, rr) * 0.75);
-    ic = _mix(ic, _c(12, 8, 8), rSmooth(ir * 0.48, ir * 0.36, rr));
-    // (The light sits on the same side in both eyes.)
-    final lx = dx * (x < 0 ? -1 : 1) + 0.007, ly = h - iy - 0.007;
-    ic = _mix(
-      ic,
-      _c(255, 252, 246),
-      rSmooth(0.0052, 0.003, math.sqrt(lx * lx + ly * ly)),
-    );
-    w = _mix(w, ic, iris);
-    c = _mix(c, w, open * face);
-    // The upper lid's dark edge (her lashes heavier, drawn out past the
-    // corner), the fold over it, the lower lid's line.
-    final lash = fem ? 0.0062 : 0.0042;
-    final reach = hw + (fem && dx > 0 ? 0.02 : 0.004);
-    final upperLine =
-        rSmooth(lash, lash * 0.3, (h - upper - lash * 0.4).abs()) *
-        rSmooth(reach, reach - 0.008, dx.abs());
-    c = _mix(c, _c(28, 16, 14), 0.92 * upperLine * face);
-    final lowLine =
-        rSmooth(0.003, 0.0008, (h - lower + 0.0015).abs()) *
-        rSmooth(hw, hw - 0.012, dx.abs());
-    return _mix(
-      c,
-      _mix(tone.tones[1], tone.blush, 0.3),
-      (fem ? 0.62 : 0.5) * lowLine * face,
-    );
-  }
+  late final _Rgb _earTone = () {
+    // (The ear's lit skin in its picture, against this face's.)
+    final t = RFaceArt.earSide;
+    var all = 0.0;
+    for (var i = 0; i < t.w * t.h; i++) {
+      all += t.px[i * 4] + t.px[i * 4 + 1] + t.px[i * 4 + 2];
+    }
+    all /= t.w * t.h;
+    var r = 0.0, g = 0.0, b = 0.0, c = 0;
+    for (var i = 0; i < t.w * t.h; i++) {
+      if (t.px[i * 4] + t.px[i * 4 + 1] + t.px[i * 4 + 2] < all) continue;
+      r += t.px[i * 4];
+      g += t.px[i * 4 + 1];
+      b += t.px[i * 4 + 2];
+      c++;
+    }
+    final side = face.headSkin(0.3, 0.45, 0.0);
+    return (side.$1 * c / r, side.$2 * c / g, side.$3 * c / b);
+  }();
 
   // ---- the cloth
 
@@ -466,8 +458,21 @@ class _Painter {
 /// no cloth). They depend on which body it is and on [stubble] only,
 /// not on the sliders: paint once, export many.
 class RealisticPictures {
-  RealisticPictures(this.sex, this.size, this.stubble, this.skin, this.under);
+  RealisticPictures(
+    this.sex,
+    this.size,
+    this.stubble,
+    this.skin,
+    this.under, {
+    RFaceLook? face,
+  }) : face =
+           face ??
+           (sex == RealisticSex.female ? RFaceLook.woman : RFaceLook.man);
   final RealisticSex sex;
+
+  /// The face whose skin this is (the head's skin is its bare face's,
+  /// the body's is matched to it).
+  final RFaceLook face;
   final int size;
   final double stubble;
   final Uint8List skin, under;
@@ -479,8 +484,10 @@ class RealisticPictures {
     int size = 1024,
     int fine = 2,
     double stubble = 0,
+    RFaceLook? face,
   }) {
-    final p = _Painter(sex, stubble);
+    face ??= sex == RealisticSex.female ? RFaceLook.woman : RFaceLook.man;
+    final p = _Painter(sex, stubble, face);
     final m = p.m;
     final n = size * fine;
     final scale = n / RAtlas.size;
@@ -488,6 +495,7 @@ class RealisticPictures {
     final done = Uint8List(n * n);
     final (_, nor) = RealisticBody.place(m, realisticBase(sex));
     for (final s in m.sheets) {
+      if (s.page != RPage.skin) continue;
       _sheet(p, s, nor, n, scale, skin, under, done);
     }
 
@@ -536,7 +544,7 @@ class RealisticPictures {
       }
     }
     _bleed(outUnder, filled, size);
-    return RealisticPictures(sex, size, stubble, outSkin, outUnder);
+    return RealisticPictures(sex, size, stubble, outSkin, outUnder, face: face);
   }
 
   // Paints one sheet's piece of the pictures.
@@ -619,7 +627,8 @@ class RealisticPictures {
     final rows = Float32List(count), cols = Float32List(count);
     final px = Float32List(count), py = Float32List(count);
     final pz = Float32List(count);
-    final core = s.name == 'core' || s.name == 'head';
+    final core =
+        s.name == 'core' || s.name == 'head' || s.name.startsWith('ear');
     final armTab = <double>[
       for (final (i, t) in RModel.armT.indexed) ...[i + 3.0, t],
     ];

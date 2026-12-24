@@ -13,16 +13,21 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:image/image.dart' as img;
 
 import '../attach_points.dart';
 import '../body.dart' show facetBindJoints;
-import '../gltf_export.dart' show FacetClip;
+import '../face_sets.dart';
+import '../gltf_export.dart' show FacetClip, facetFacesExtras;
 import '../mesh.dart' show facetJoints;
 import '../spec.dart';
 import 'body_figure.dart';
+import 'face_art.dart';
 import 'body_paint.dart';
 import 'body_shape.dart';
 import 'body_spec.dart';
+import 'face_glb.dart';
+import 'face_paint.dart';
 import 'head_glb.dart' show RBin, rPng;
 
 const _parents = {
@@ -87,9 +92,13 @@ Map<String, RealisticBindJoint> realisticBind(FacetSpec s) {
 /// Where a realistic body's attach points are: the same names on the
 /// same joints as every character's ([facetAttachNames]), set on this
 /// body's own head.
-List<AttachPoint> realisticAttachPoints(FacetSpec s, RealisticSex sex) {
+List<AttachPoint> realisticAttachPoints(
+  FacetSpec s,
+  RealisticSex sex, [
+  int? whole,
+]) {
   final at = facetBindJoints(s);
-  final form = RForm(sex.figure);
+  final form = RForm.of(sex, whole);
   final head = at['head']!;
   // A place on the head as modelled, on this body's head.
   Vector3 onHead(V3 p, [double out = 0]) {
@@ -105,7 +114,7 @@ List<AttachPoint> realisticAttachPoints(FacetSpec s, RealisticSex sex) {
   final lobe = form.headPoint(90, 0.3).$1;
   final own = {
     'head_top': onHead((0, form.f.height, form.f.headZ)),
-    'face': onHead(form.headPoint(0, 0.5).$1),
+    'face': onHead(form.headPoint(0, 0.53).$1),
     'ear_L': onHead((lobe.$1, lobe.$2, form.f.headZ - 0.012), 0.004),
     'ear_R': onHead((-lobe.$1, lobe.$2, form.f.headZ - 0.012), 0.004),
   };
@@ -121,6 +130,20 @@ List<AttachPoint> realisticAttachPoints(FacetSpec s, RealisticSex sex) {
               gearScale: a.gearScale,
             ),
   ];
+}
+
+// A PNG of [rgba] without its alpha (a face picture covers all of it).
+Uint8List _pngRgb(Uint8List rgba, int w, int h) {
+  final rgb = Uint8List(w * h * 3);
+  for (var i = 0; i < w * h; i++) {
+    rgb[i * 3] = rgba[i * 4];
+    rgb[i * 3 + 1] = rgba[i * 4 + 1];
+    rgb[i * 3 + 2] = rgba[i * 4 + 2];
+  }
+  return img.encodePng(
+    img.Image.fromBytes(width: w, height: h, bytes: rgb.buffer, numChannels: 3),
+    level: 9,
+  );
 }
 
 /// What a realistic body's export holds.
@@ -143,9 +166,19 @@ class RealisticBodyExport {
 /// take none of the game's. [pictures]: its pictures, if already painted
 /// (for this body and stubble); [picture]: their size otherwise (1024;
 /// 512 for a console of the time).
+///
+/// Its face is a mesh of its own (`body_face`) on the `face` material,
+/// whose picture is the face at rest; with [faces] every other face
+/// picture goes in too, each a named texture to put there in its place,
+/// under the very names every character's export has (blink, the
+/// lip-sync mouths, the named faces, every mood: [faceSets] as there),
+/// then the realistic style's own eyes, mouths and speech mouths, and
+/// the layers they are made of; `extras.faces` says which is which.
 RealisticBodyExport exportRealisticBody(
   RealisticDesign design, {
   List<FacetClip> clips = const [],
+  bool faces = true,
+  FaceSets faceSets = FaceSets.standard,
   bool paintedLight = true,
   int picture = 1024,
   int fine = 2,
@@ -156,13 +189,15 @@ RealisticBodyExport exportRealisticBody(
   final pics =
       pictures != null &&
           pictures.sex == design.sex &&
-          pictures.stubble == design.stubble
+          pictures.stubble == design.stubble &&
+          pictures.face == design.face
       ? pictures
       : RealisticPictures.paint(
           design.sex,
           size: picture,
           fine: fine,
           stubble: design.stubble,
+          face: design.face,
         );
   final bind = realisticBind(s);
   final bin = RBin();
@@ -192,10 +227,103 @@ RealisticBodyExport exportRealisticBody(
         if (paintedLight)
           'extensions': {'KHR_materials_unlit': <String, Object?>{}},
       };
+  // ---- the face's pictures: the face at rest, then every other, each
+  // its own image and texture (ones that come out the same share one).
+  final painter = RFacePainter.of(design.face, design.sex);
+  const side = RFacePainter.size;
+  final faceTextures = <String, int>{};
+  final moodSet = faces ? moodFaceSet(faceSets) : null;
+  {
+    final seen = <Uint8List, int>{};
+    final list = faces
+        ? realisticFaceList(faceSets, moodSet)
+        : [('face_neutral', RFaceParts.rest)];
+    for (final (name, parts) in list) {
+      final px = painter.picture(parts);
+      faceTextures[name] = seen.putIfAbsent(px, () {
+        images.add({
+          'name': name,
+          'mimeType': 'image/png',
+          'bufferView': bin.image(_pngRgb(px, side, side)),
+        });
+        return images.length - 1;
+      });
+    }
+  }
+  // The layers the pictures are made of (for a game that lays any eyes
+  // with any mouth itself), in this face's own colours.
+  final layers = <String, int>{};
+  if (faces) {
+    void layer(String name, Uint8List px, int w) {
+      images.add({
+        'name': name,
+        'mimeType': 'image/png',
+        'bufferView': bin.image(rPng(px, w, w)),
+      });
+      layers[name] = images.length - 1;
+    }
+
+    layer('layer_bare', painter.bare, side);
+    layer('layer_brows', painter.browsLayer, side);
+    final over = painter.overLayer;
+    if (over != null) layer('layer_over', over, side);
+    layer('atlas_eyes', painter.atlas(), side * 4);
+    layer('atlas_mouths', painter.atlas(mouths: RMouthSet.mouths), side * 4);
+    layer('atlas_en', painter.atlas(mouths: RMouthSet.en), side * 4);
+    layer('atlas_ja', painter.atlas(mouths: RMouthSet.ja), side * 4);
+  }
+  final faceMaterial = body.worn.isNotEmpty ? 2 : 1;
   final materials = [
     material('skin', 0),
     if (body.worn.isNotEmpty) material('under', 1, cut: true),
+    material('face', faceTextures['face_neutral']!),
   ];
+  final gearMaterial = <RPage, int>{};
+  if (design.face.beard) {
+    images.add({
+      'name': 'beard',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(
+        rPng(
+          RFacePainter.beardPicture(
+            (deg, h) =>
+                body.model.form.headPoint(deg, h).$1.$1 /
+                body.model.f.headH /
+                body.model.f.faceWide,
+          ),
+          RFacePainter.beardWidth,
+          RFacePainter.beardHeight,
+        ),
+      ),
+    });
+    gearMaterial[RPage.beard] = materials.length;
+    materials.add({
+      ...material('beard', images.length - 1),
+      'alphaMode': 'MASK',
+      'alphaCutoff': 0.5,
+      'doubleSided': true,
+    });
+  }
+  if (design.face.glasses) {
+    gearMaterial[RPage.glasses] = materials.length;
+    images.add({
+      'name': 'glasses',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(
+        rPng(
+          RFacePainter.glassesPicture,
+          RFacePainter.glassesSize,
+          RFacePainter.glassesSize,
+        ),
+      ),
+    });
+    materials.add({
+      ...material('glasses', images.length - 1),
+      'alphaMode': 'MASK',
+      'alphaCutoff': 0.4,
+      'doubleSided': true,
+    });
+  }
 
   // ---- the skeleton: node 0 the figure, then the 17 joints in the
   // skeleton's order.
@@ -265,19 +393,31 @@ RealisticBodyExport exportRealisticBody(
             'WEIGHTS_0': bin.floats(p.weights, 'VEC4'),
           },
           'indices': bin.shorts(p.idx, 'SCALAR', target: 34963),
-          'material': worn ? 1 : 0,
+          'material': switch (p.page) {
+            RPage.face => faceMaterial,
+            RPage.glasses || RPage.beard => gearMaterial[p.page]!,
+            RPage.under => 1,
+            RPage.skin => 0,
+          },
         },
       ],
     });
     final wear = worn
         ? body.worn.firstWhere((w) => 'wear_${w.id}' == p.name)
         : null;
+    final gear = p.page == RPage.glasses || p.page == RPage.beard;
     nodes.add({
       'name': p.name,
       'mesh': meshes.length - 1,
       'skin': 0,
       'extras': {
         if (p.zone != null) 'zone': p.zone,
+        // (The glasses: a piece of their own, to hide or swap.)
+        if (gear) ...{
+          'gear': p.page.name,
+          'slot': p.slot,
+          'depthBias': p.page == RPage.beard ? 0.025 : 0.03,
+        },
         if (wear != null) ...{
           'wear': wear.id,
           'slot': wear.slot,
@@ -296,7 +436,7 @@ RealisticBodyExport exportRealisticBody(
 
   // ---- attach points: empty nodes on the joints.
   final animated = {...nodeOf};
-  for (final a in realisticAttachPoints(s, design.sex)) {
+  for (final a in realisticAttachPoints(s, design.sex, design.face.outline)) {
     animated[a.name] = nodes.length;
     final q = a.rotation;
     nodes.add({
@@ -416,6 +556,46 @@ RealisticBodyExport exportRealisticBody(
             'covers': w.zones,
           },
       ],
+      // The face: the mesh `body_face` on the `face` material; put
+      // another of the face pictures on it to change the expression.
+      'faceMaterial': 'face',
+      'faces': {
+        if (moodSet != null)
+          ...facetFacesExtras(
+            faceTextures,
+            side,
+            moodSet,
+            faceSets,
+            design.name,
+          )
+        else ...{
+          'material': 'face',
+          'default': 'face_neutral',
+          'size': [side, side],
+          'textures': faceTextures,
+        },
+        'node': 'body_face',
+        // The whole head the face starts from, and how old it looks
+        // (young, adult, older, elderly: a marker for a game).
+        if (design.face.head != null)
+          'head': {
+            'index': design.face.head,
+            'age': RFaceArt.headAges[design.face.head!].name,
+          },
+        if (moodSet != null) ...{
+          ...realisticFaceSetsJson(),
+          // The pictures' layers, each laid out as the face's picture
+          // is: `bare` (the face with no eyes, mouth or brows), an eyes
+          // tile, a mouth tile, `brows`, then `over` (what is worn on
+          // it). The atlases are 4 x 4 tiles of the face's size, in the
+          // order of `eyes`, `mouths` and `speech`.
+          'layers': {
+            'order': ['bare', 'mouth', 'eyes', 'brows', 'over'],
+            'tile': [side, side],
+            'textures': layers,
+          },
+        },
+      },
       'attachPoints': facetAttachNames,
       'textureSize': pics.size,
       'paintedLight': paintedLight,

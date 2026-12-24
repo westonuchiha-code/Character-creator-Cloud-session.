@@ -6,6 +6,7 @@
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
 import '../spec.dart';
 import 'body_figure.dart';
+import 'face_look.dart';
 
 /// The two bodies.
 enum RealisticSex {
@@ -50,7 +51,7 @@ FacetSpec _measured(RFigure f) {
   return FacetSpec(
     name: f.female ? 'Woman' : 'Man',
     height: f.height,
-    head: FacetHead(height: f.headH, eyeY: 0.485, mouthY: 0.195, ears: true),
+    head: FacetHead(height: f.headH, eyeY: 0.528, mouthY: 0.204, ears: true),
     palette: _palette,
     hair: HairStyle.bob,
     top: TopStyle.layeredTee,
@@ -139,7 +140,8 @@ class RealisticDesign {
     this.tweaks = const BodyTweaks(),
     this.stubble = 0,
     this.underwear = true,
-  });
+    RFaceLook? face,
+  }) : _face = face; // ignore: prefer_initializing_formals
 
   static const kind = 'character';
   static const model = 'realistic';
@@ -159,6 +161,14 @@ class RealisticDesign {
   /// figure a game dresses, smooth as a doll).
   final bool underwear;
 
+  final RFaceLook? _face;
+
+  /// Its face: which bare face, skin tone, nose, eyes, ears, lips and
+  /// brows of the sheets, and whether it has the beard, the moustache
+  /// and the glasses (as it starts: the body's own).
+  RFaceLook get face =>
+      _face ?? (sex == RealisticSex.female ? RFaceLook.woman : RFaceLook.man);
+
   /// Its measurements, with the sliders applied.
   FacetSpec get spec => realisticSpec(sex, proportions, tweaks);
 
@@ -169,6 +179,7 @@ class RealisticDesign {
     BodyTweaks? tweaks,
     double? stubble,
     bool? underwear,
+    RFaceLook? face,
   }) => RealisticDesign(
     name: name ?? this.name,
     sex: sex ?? this.sex,
@@ -176,6 +187,7 @@ class RealisticDesign {
     tweaks: tweaks ?? this.tweaks,
     stubble: stubble ?? this.stubble,
     underwear: underwear ?? this.underwear,
+    face: face ?? _face,
   );
 
   Map<String, Object?> toJson() => {
@@ -188,6 +200,7 @@ class RealisticDesign {
     if (!tweaks.isIdentity) 'tweaks': tweaks.toJson(),
     if (stubble != 0) 'stubble': stubble,
     if (!underwear) 'underwear': false,
+    if (_face != null) 'face': _face.toJson(),
   };
 
   /// Whether [j] is a realistic character's file.
@@ -200,6 +213,7 @@ class RealisticDesign {
     tweaks: BodyTweaks.fromJson(j['tweaks']),
     stubble: ((j['stubble'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
     underwear: j['underwear'] != false,
+    face: j['face'] is Map ? RFaceLook.fromJson(j['face']) : null,
   );
 }
 

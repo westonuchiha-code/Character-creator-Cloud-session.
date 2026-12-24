@@ -1772,6 +1772,12 @@ class CharacterDesign {
 }
 
 /// [s] with the sliders [p] and the part by part shape [t] applied.
+/// [s] with the body sliders [p] and [t] applied, as a design applies
+/// them to its body type (for bodies that are not of the base set's
+/// parts: the realistic style's).
+FacetSpec proportionedSpec(FacetSpec s, Proportions p, BodyTweaks t) =>
+    _proportioned(s, p, t);
+
 FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
   final k = p.height, w = p.build * p.height;
   // Longer legs lift everything above them.

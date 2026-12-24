@@ -1,0 +1,617 @@
+// The Realistic Character Creator (master list 10n): the Character
+// Creator's second style, opened from the Start menu. Step 1: the man or
+// the woman, the body sliders every character has (Proportions and
+// BodyTweaks, the very ones of the Body › Shape page), a live preview,
+// saved to and loaded from the Asset Locker (kind 'character', model
+// 'realistic') and exported as a .glb with every move baked for its body.
+//
+// A controller: LB and RB flip the pages, up and down move, left and
+// right change a setting, A chooses, Y turns the view, X switches between
+// the whole body and the face, B closes. Fingers and the mouse tap the
+// pages and rows, drag the sliders and the preview.
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_kit/facet.dart'
+    show BodyTweaks, Proportions, clipsSidecarSuffix, glbClipsSidecarBytes;
+import 'package:character_kit/realistic.dart';
+import 'package:flutter/foundation.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
+
+import '../backdrops/backdrop.dart';
+import '../exports.dart';
+import '../look_setting.dart';
+import '../pad_core.dart';
+import '../saves.dart' show PickFrame, pickCreation;
+import '../text_entry.dart';
+import '../theme.dart';
+import '../widgets.dart' show compactUi;
+import 'realistic_jobs.dart';
+import 'realistic_stage.dart';
+
+/// What the Start menu calls it.
+const realisticCreatorName = 'Realistic Character Creator';
+
+/// Shows the Realistic Character Creator ([pad]: the controller's kind,
+/// null for a mouse or fingers), on [start] if given.
+Future<void> openRealistic(
+  BuildContext context, {
+  PadKind? pad,
+  RealisticDesign? start,
+}) => showDialog<void>(
+  context: context,
+  builder: (context) => Theme(
+    data: Cc.theme(),
+    child: RealisticHome(pad: pad, start: start),
+  ),
+);
+
+/// A realistic design as the Asset Locker keeps it.
+Uint8List realisticBytes(RealisticDesign d) =>
+    Uint8List.fromList(utf8.encode(jsonEncode(d.toJson())));
+
+/// Whether [bytes] are a realistic character's file.
+bool isRealisticBytes(List<int> bytes) {
+  try {
+    return RealisticDesign.isRealistic(jsonDecode(utf8.decode(bytes)));
+  } on FormatException {
+    return false;
+  }
+}
+
+/// [bytes] read as a realistic design (a [FormatException] if they are
+/// not one).
+RealisticDesign realisticFromBytes(List<int> bytes) {
+  final j = jsonDecode(utf8.decode(bytes));
+  if (!RealisticDesign.isRealistic(j)) {
+    throw const FormatException('Not a realistic character');
+  }
+  return RealisticDesign.fromJson((j as Map).cast<String, Object?>());
+}
+
+/// The Locker's details of a saved realistic design.
+const realisticLockerExtra = {
+  'kind': RealisticDesign.kind,
+  'model': RealisticDesign.model,
+};
+
+/// The pages, in tab order.
+const realisticPages = ['Body', 'Part by part', 'Save'];
+
+/// A row of a page: a choice or slider changed with left and right, or
+/// an action run with A.
+class RealisticRow {
+  RealisticRow(
+    this.label, {
+    this.value,
+    this.slider,
+    this.onStep,
+    this.run,
+    this.icon,
+  });
+  final String label;
+  final String Function()? value;
+
+  /// A slider's place: its value, ends and what sets it.
+  final ({
+    double value,
+    double min,
+    double max,
+    int steps,
+    ValueChanged<double> set,
+  })?
+  slider;
+  final void Function(int direction)? onStep;
+  final Future<void> Function()? run;
+  final IconData? icon;
+}
+
+class RealisticHome extends StatefulWidget {
+  const RealisticHome({super.key, this.pad, this.start});
+  final PadKind? pad;
+  final RealisticDesign? start;
+
+  @override
+  State<RealisticHome> createState() => RealisticHomeState();
+}
+
+class RealisticHomeState extends State<RealisticHome> {
+  late RealisticDesign design = widget.start ?? const RealisticDesign();
+  int page = 0, at = 0;
+  String message = '';
+  bool busy = false;
+  final cam = RealisticCam();
+  final stageKey = GlobalKey<RealisticStageState>();
+  final _scroll = ScrollController();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void set(RealisticDesign d) => setState(() => design = d);
+
+  // ------------------------------------------------------------ rows
+
+  List<RealisticRow> rowsOf(int page) => switch (page) {
+    0 => _bodyRows(),
+    1 => _partRows(),
+    _ => _saveRows(),
+  };
+
+  List<RealisticRow> get rows => rowsOf(page);
+
+  List<RealisticRow> _bodyRows() {
+    final p = design.proportions;
+    Proportions with_(String k, double v) =>
+        Proportions.fromJson({...p.toJson(), k: (v * 1000).round() / 1000});
+    void sex(int _) => set(
+      design.copyWith(
+        sex: design.sex == RealisticSex.male
+            ? RealisticSex.female
+            : RealisticSex.male,
+      ),
+    );
+    return [
+      RealisticRow(
+        'Body',
+        value: () => design.sex.label,
+        onStep: sex,
+        run: () async => sex(1),
+        icon: Icons.wc,
+      ),
+      for (final (label, key, value) in [
+        ('Height', 'height', p.height),
+        ('Head', 'head', p.head),
+        ('Legs', 'legs', p.legs),
+        ('Shoulders', 'shoulders', p.shoulders),
+        ('Build', 'build', p.build),
+      ])
+        RealisticRow(
+          label,
+          value: () => '${(value * 100).round()}%',
+          slider: (
+            value: value,
+            min: Proportions.min,
+            max: Proportions.max,
+            steps: 20,
+            set: (v) => set(design.copyWith(proportions: with_(key, v))),
+          ),
+        ),
+      RealisticRow(
+        'As measured',
+        icon: Icons.restart_alt,
+        run: () async => set(
+          design.copyWith(
+            proportions: const Proportions(),
+            tweaks: const BodyTweaks(),
+          ),
+        ),
+      ),
+    ];
+  }
+
+  List<RealisticRow> _partRows() {
+    final t = design.tweaks;
+    return [
+      for (final id in BodyTweaks.ids)
+        RealisticRow(
+          BodyTweaks.labels[id]!,
+          value: () {
+            final v = (t[id] * 100).round();
+            return v > 0 ? '+$v' : '$v';
+          },
+          slider: (
+            value: t[id],
+            min: BodyTweaks.min,
+            max: BodyTweaks.max,
+            steps: 20,
+            set: (v) => set(
+              design.copyWith(tweaks: t.withValue(id, (v * 10).round() / 10)),
+            ),
+          ),
+        ),
+      RealisticRow(
+        'Parts as measured',
+        icon: Icons.restart_alt,
+        run: () async => set(design.copyWith(tweaks: const BodyTweaks())),
+      ),
+    ];
+  }
+
+  List<RealisticRow> _saveRows() => [
+    RealisticRow(
+      'Name',
+      value: () => design.name,
+      icon: Icons.edit_outlined,
+      run: rename,
+    ),
+    RealisticRow('Save to Asset Locker', icon: Icons.save_outlined, run: save),
+    RealisticRow(
+      'Load from Asset Locker',
+      icon: Icons.folder_open_outlined,
+      run: load,
+    ),
+    RealisticRow(
+      'Export 3D model (.glb)',
+      icon: Icons.view_in_ar_outlined,
+      run: () => exportGlb(),
+    ),
+    RealisticRow(
+      'Export 3D model, all moves (.glb)',
+      icon: Icons.view_in_ar_outlined,
+      run: () => exportGlb(all: true),
+    ),
+    RealisticRow(
+      'New character',
+      icon: Icons.person_add_alt,
+      run: () async => set(RealisticDesign(sex: design.sex)),
+    ),
+  ];
+
+  // ---------------------------------------------------------- actions
+
+  void _say(String m) {
+    if (mounted) setState(() => message = m);
+  }
+
+  Future<void> _busy(Future<void> Function() work) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await work();
+    } catch (e) {
+      _say('Something went wrong: $e');
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  Future<void> rename() async {
+    final name = await askText(
+      context,
+      title: 'Name',
+      initial: design.name,
+      pad: widget.pad,
+    );
+    if (name == null || name.trim().isEmpty || !mounted) return;
+    set(design.copyWith(name: name.trim()));
+  }
+
+  /// Saves the design to the Asset Locker (its Presets), with a picture.
+  Future<void> save() => _busy(() async {
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) {
+      _say('The Asset Locker is not set up');
+      return;
+    }
+    final thumb = await stageKey.currentState?.picture(256);
+    await locker.save(
+      type: AssetType.preset,
+      name: design.name,
+      bytes: realisticBytes(design),
+      extension: 'json',
+      tags: const ['character', 'character creator', 'realistic'],
+      thumbnail: thumb,
+      extra: realisticLockerExtra,
+    );
+    _say('Saved "${design.name}" (Asset Locker: Presets)');
+  });
+
+  /// Loads a realistic design from the Asset Locker.
+  Future<void> load() async {
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) {
+      _say('The Asset Locker is not set up');
+      return;
+    }
+    if (!mounted) return;
+    final info = await pickCreation(
+      context,
+      locker,
+      pad: widget.pad,
+      kinds: const {RealisticDesign.kind},
+    );
+    if (info == null) return;
+    final bytes = await locker.read(info);
+    if (bytes == null || !mounted) return;
+    loadBytes(bytes);
+  }
+
+  /// [bytes] (a saved design) on show; a base-set character is refused.
+  void loadBytes(List<int> bytes) {
+    try {
+      set(realisticFromBytes(bytes));
+      _say('Loaded "${design.name}"');
+    } on FormatException {
+      _say(
+        'That is a Character Creator (base set) character: '
+        'load it in the Character Creator',
+      );
+    }
+  }
+
+  /// Exports the .glb: the body, its sliders (the design in its extras),
+  /// every game move baked for it ([all]: every dance too), with the
+  /// clips' sidecar beside it.
+  Future<void> exportGlb({bool all = false}) => _busy(() async {
+    _say('Exporting…');
+    final services = Shell.of(context);
+    final glb = await runInBackground(realisticExportJob, (
+      design.toJson(),
+      all,
+    ));
+    if (!mounted) return;
+    final name = Exports.fileName(design.name, 'character');
+    final msg = await Exports.save(
+      services.exporter,
+      '$name.glb',
+      glb,
+      pad: widget.pad != null,
+      mimeType: 'model/gltf-binary',
+      companions: {clipsSidecarSuffix: ?glbClipsSidecarBytes(glb)},
+    );
+    _say(msg ?? '');
+  });
+
+  // ------------------------------------------------------------ input
+
+  void selectPage(int p) {
+    final n = realisticPages.length;
+    setState(() {
+      page = (p % n + n) % n;
+      at = 0;
+    });
+    _reveal();
+  }
+
+  void moveTo(int i) {
+    setState(() => at = i.clamp(0, rows.length - 1));
+    _reveal();
+  }
+
+  void step(int direction) {
+    final r = rows[at];
+    if (r.onStep != null) return r.onStep!(direction);
+    final s = r.slider;
+    if (s == null) return;
+    final by = (s.max - s.min) / s.steps;
+    s.set((s.value + by * direction).clamp(s.min, s.max).toDouble());
+  }
+
+  Future<void> choose() async {
+    final r = rows[at];
+    if (r.run != null) return r.run!();
+    step(1);
+  }
+
+  void _reveal() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!_scroll.hasClients) return;
+    final h = _rowHeight;
+    final top = at * h, view = _scroll.position.viewportDimension;
+    if (top < _scroll.offset) {
+      _scroll.jumpTo(top);
+    } else if (top + h > _scroll.offset + view) {
+      _scroll.jumpTo(top + h - view);
+    }
+  });
+
+  double get _rowHeight => compactUi(context) ? 40 : 54;
+
+  bool onPad(PadButton b) {
+    if (busy && b != PadButton.east) return true;
+    switch (b) {
+      case PadButton.l1:
+        selectPage(page - 1);
+      case PadButton.r1:
+        selectPage(page + 1);
+      case PadButton.up:
+        moveTo(at - 1);
+      case PadButton.down:
+        moveTo(at + 1);
+      case PadButton.left:
+        step(-1);
+      case PadButton.right:
+        step(1);
+      case PadButton.south:
+        unawaited(choose());
+      case PadButton.north:
+        cam.turn(0.785);
+      case PadButton.west:
+        setState(
+          () => cam.shot = cam.shot == RealisticShot.body
+              ? RealisticShot.face
+              : RealisticShot.body,
+        );
+      default:
+        return false;
+    }
+    return true;
+  }
+
+  // ------------------------------------------------------------ build
+
+  @override
+  Widget build(BuildContext context) {
+    final big = !compactUi(context);
+    final settings = Shell.of(context).settings;
+    final list = rows;
+    if (at >= list.length) at = list.length - 1;
+    return PadScope(
+      autofocus: false,
+      onButton: onPad,
+      child: PickFrame(
+        title: realisticCreatorName.toUpperCase(),
+        pad: widget.pad,
+        tabs: realisticPages,
+        tab: page,
+        onTab: selectPage,
+        prompts: [
+          (PadButton.south, list[at].run != null ? 'Choose' : 'Change'),
+          (PadButton.west, cam.shot == RealisticShot.body ? 'Face' : 'Body'),
+          (PadButton.north, 'Turn'),
+          (PadButton.east, 'Close'),
+        ],
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: big ? 360 : 200,
+              child: ListView.builder(
+                key: const Key('realisticRows'),
+                controller: _scroll,
+                itemExtent: _rowHeight,
+                itemCount: list.length,
+                itemBuilder: (context, i) => _Row(
+                  key: ValueKey('realistic ${list[i].label}'),
+                  row: list[i],
+                  on: i == at,
+                  big: big,
+                  onTap: () {
+                    moveTo(i);
+                    if (list[i].run != null && !busy) unawaited(choose());
+                  },
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: ClipRect(
+                      child: RealisticStage(
+                        key: stageKey,
+                        design: design,
+                        cam: cam,
+                        look: savedLook(settings),
+                        backdrop: savedBackdrop(settings),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${design.name}: ${design.sex.label.toLowerCase()}, '
+                    '${(design.spec.height * 100).round()} cm',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Cc.head(big ? 20 : 15, color: Cc.amber),
+                  ),
+                  Text(
+                    busy ? 'Working…' : message,
+                    key: const Key('realisticMessage'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Cc.label(big ? 16 : 12, color: Cc.dim),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The design on show (tests).
+  @visibleForTesting
+  RealisticDesign get shown => design;
+}
+
+class _Row extends StatelessWidget {
+  const _Row({
+    super.key,
+    required this.row,
+    required this.on,
+    required this.big,
+    required this.onTap,
+  });
+  final RealisticRow row;
+  final bool on, big;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = row.slider;
+    final text = Cc.label(big ? 19 : 14, color: on ? Cc.amber : Cc.text);
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        decoration: BoxDecoration(
+          color: on ? Cc.line : null,
+          border: Border(
+            left: BorderSide(
+              color: on ? Cc.amber : Colors.transparent,
+              width: 4,
+            ),
+          ),
+        ),
+        child: Row(
+          children: [
+            if (row.icon != null) ...[
+              Icon(row.icon, size: big ? 22 : 16, color: Cc.dim),
+              const SizedBox(width: 8),
+            ],
+            if (s == null)
+              Expanded(
+                child: Text(
+                  row.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text,
+                ),
+              )
+            else
+              SizedBox(
+                width: big ? 130 : 72,
+                child: Text(
+                  row.label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text,
+                ),
+              ),
+            if (s != null)
+              Expanded(
+                child: SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    thumbShape: RoundSliderThumbShape(
+                      enabledThumbRadius: big ? 8 : 6,
+                    ),
+                    overlayShape: SliderComponentShape.noOverlay,
+                    activeTrackColor: Cc.amber,
+                    inactiveTrackColor: Cc.bevelLo,
+                    thumbColor: on ? Cc.amber : Cc.text,
+                  ),
+                  child: Slider(
+                    value: s.value.clamp(s.min, s.max).toDouble(),
+                    min: s.min,
+                    max: s.max,
+                    divisions: s.steps,
+                    onChanged: s.set,
+                  ),
+                ),
+              ),
+            if (row.value != null)
+              SizedBox(
+                width: s == null ? (big ? 150 : 90) : (big ? 52 : 36),
+                child: Text(
+                  row.value!(),
+                  textAlign: TextAlign.right,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: text,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}

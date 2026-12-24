@@ -186,7 +186,7 @@ void main() {
           expect(idx.every((k) => k < pos.length ~/ 3), isTrue);
         }
         expect(zones, {
-          'head', 'neck', 'chest', 'belly', 'hips', //
+          'head', 'face', 'neck', 'chest', 'belly', 'hips', //
           for (final s in ['L', 'R']) ...[
             'upperArmTop$s', 'upperArmBottom$s', 'foreArm$s', 'hand$s', //
             'thigh$s', 'shinTop$s', 'shinBottom$s', 'foot$s',

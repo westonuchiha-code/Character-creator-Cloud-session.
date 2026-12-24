@@ -14,3 +14,8 @@ export 'body_paint.dart';
 export 'body_shape.dart';
 export 'body_spec.dart';
 export 'body_wear.dart';
+export 'face_art.dart';
+export 'face_light.dart';
+export 'face_look.dart';
+export 'face_paint.dart';
+export 'face_glb.dart';
