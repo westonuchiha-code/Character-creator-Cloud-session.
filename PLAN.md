@@ -514,4 +514,4 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 5. Garage decorations: last, needs the owner's input.
 9. ANSWERED: outdoor fixes after night, in order, one at a time: wet roads, shadows, skies, backdrops ("Yes").
 10. ANSWERED: tunnel hill "looks okay"; clothing physics restart "Yeah" (Opus started).
-11. OPEN: business stripe (10m3 b, japan_stripe.png sent): good to save?
+11. ANSWERED: stripe "Yes save the stripe"; new fronts (10m4) next on the same agent.
