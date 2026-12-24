@@ -151,6 +151,7 @@ bool _takesSnow(String material) =>
         material == 'glass' ||
         material == 'clear' ||
         material == 'backdrop' ||
+        material == haloMaterial ||
         material == snowCapMaterial ||
         material == icicleMaterial ||
         material.startsWith('ground:') ||

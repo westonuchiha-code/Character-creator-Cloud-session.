@@ -27,7 +27,7 @@ RoomDesign _roadSample() {
     outdoor: true,
     sky: 0xFF8CC0EC,
   );
-  return repairRoom(
+  var design = repairRoom(
     d.copyWith(
       terrain: () => RoomTerrain.flat(d),
       streets: const [
@@ -70,6 +70,16 @@ RoomDesign _roadSample() {
       ],
     ),
   );
+  // Lamps along every road, lit from dusk: tall ones over the highway
+  // and the main road, lantern posts on the town street's pavements.
+  for (final (street, type, gap) in const [
+    ('hw', 'sfLampTall', 24.0),
+    ('main', 'sfLampTall', 22.0),
+    ('town', 'sfLampPost', 14.0),
+  ]) {
+    design = lineStreet(design, street, type, gap: gap).$1;
+  }
+  return design;
 }
 
 /// The road system's second sample (master list step 10j2, step 2): a
@@ -186,6 +196,10 @@ RoomDesign _interchange() {
       ],
     ),
   );
+  // Tall lamps along the highway and the road over it, lit from dusk.
+  for (final (street, gap) in const [('hw', 24.0), ('cross', 22.0)]) {
+    design = lineStreet(design, street, 'sfLampTall', gap: gap).$1;
+  }
   return design;
 }
 
@@ -298,6 +312,7 @@ RoomDesign _townStreets() {
     ('north', 'sfLampTall', 20.0, LineSides.both),
     ('east', 'sfLampPost', 14.0, LineSides.both),
     ('west', 'sfUtilityPole', 26.0, LineSides.left),
+    ('west', 'sfLampTall', 26.0, LineSides.right),
     ('south', 'sfLampTall', 26.0, LineSides.left),
   ]) {
     design = lineStreet(design, street, type, gap: gap, sides: sides).$1;

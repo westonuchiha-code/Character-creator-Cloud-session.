@@ -13,7 +13,203 @@
   "fence": 0.0,
   "sky": "#8CC0EC",
   "openings": [],
-  "objects": [],
+  "objects": [
+    {
+      "id": "sfLampTall1",
+      "type": "sfLampTall",
+      "x": 119,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall2",
+      "type": "sfLampTall",
+      "x": 119,
+      "z": 62,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall3",
+      "type": "sfLampTall",
+      "x": 119,
+      "z": 112,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall4",
+      "type": "sfLampTall",
+      "x": 81,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall5",
+      "type": "sfLampTall",
+      "x": 81,
+      "z": 194,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall6",
+      "type": "sfLampTall",
+      "x": 10,
+      "z": 92,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall7",
+      "type": "sfLampTall",
+      "x": 50,
+      "z": 92,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall8",
+      "type": "sfLampTall",
+      "x": 145,
+      "z": 92,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall9",
+      "type": "sfLampTall",
+      "x": 169,
+      "z": 92,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall10",
+      "type": "sfLampTall",
+      "x": 20,
+      "z": 108,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall11",
+      "type": "sfLampTall",
+      "x": 52,
+      "z": 108,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall12",
+      "type": "sfLampTall",
+      "x": 147,
+      "z": 108,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall13",
+      "type": "sfLampTall",
+      "x": 179,
+      "z": 108,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    }
+  ],
   "streets": [
     {
       "id": "hw",

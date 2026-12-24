@@ -120,7 +120,9 @@ List<(double yaw, double pitch)> flushViews({
 const flushRoomPitches = [-0.2, -0.5, -0.85];
 
 /// World bounds of what is visible under [root] (min x, y, z, max x, y,
-/// z), or null when it has no mesh.
+/// z), or null when it has no mesh. A glow (a surface that only adds
+/// its light to what is behind it, as a lamp's halo) is no part of a
+/// thing's size.
 List<double>? visibleBounds(Node root) {
   final b = [
     double.infinity,
@@ -133,7 +135,7 @@ List<double>? visibleBounds(Node root) {
   var any = false;
   root.visit(Matrix4.identity(), (n, world) {
     final m = n.mesh;
-    if (m == null) return;
+    if (m == null || n.material?.clear?.glow == true) return;
     final p = m.positions;
     for (var i = 0; i < p.length; i += 3) {
       final v = world.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));

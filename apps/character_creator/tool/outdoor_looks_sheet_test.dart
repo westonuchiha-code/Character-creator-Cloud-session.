@@ -14,7 +14,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-
 import 'package:car_kit/car_kit.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
@@ -123,7 +122,6 @@ List<PointLight> _lightsOf(Map<String, Object?> j) {
   return out;
 }
 
-
 /// One picture: its file's name, the eye, what it looks at, whether at
 /// night, and the cars in it (place, yaw).
 class _View {
@@ -132,6 +130,9 @@ class _View {
   final Vector3 eye, to;
   final double fov;
   final bool night;
+
+  /// After rain: the area wet, its puddles and shine showing.
+  bool wet = false;
   final cars = <(Vector3, double)>[];
 }
 
@@ -195,40 +196,46 @@ _View _chase(
 
 Future<void> _shots(String area, RoomDesign d, List<_View> views) async {
   if (views.isEmpty) return;
-  final glb = exportRoomGlb(d);
-  final node = (await loadGltfModel(glb, name: 'area')).node;
-  final nightD = withTimeOfDay(d, DayTime.night);
-  Node? nightNode;
-  Map<String, Object?>? nightJ;
+  // (Each look asked for, built once: day or night, dry or wet.)
+  final built = <(bool, bool), (RoomDesign, Node, Map<String, Object?>)>{};
+  var size = 0;
   Directory(_out).createSync(recursive: true);
   for (final v in views) {
-    Scene s;
-    Node shown;
-    if (v.night) {
-      if (nightNode == null) {
-        final g = exportRoomGlb(nightD);
-        nightJ = _json(g);
-        nightNode = (await loadGltfModel(g, name: 'night')).node;
-      }
-      shown = nightNode;
-      s = _sceneOf(nightD)..lights.addAll(_lightsOf(nightJ!));
-    } else {
-      shown = node;
-      s = _sceneOf(d);
+    var look = built[(v.night, v.wet)];
+    if (look == null) {
+      var at = v.wet ? d.copyWith(wet: 1) : d;
+      if (v.night) at = withTimeOfDay(at, DayTime.night);
+      final g = exportRoomGlb(at);
+      if (!v.night && !v.wet) size = g.length;
+      look = built[(v.night, v.wet)] = (
+        at,
+        (await loadGltfModel(g, name: 'area')).node,
+        _json(g),
+      );
     }
+    final (at, shown, j) = look;
+    final s = _sceneOf(at);
+    if (v.night) s.lights.addAll(_lightsOf(j));
     s.root.add(shown);
     for (final (at, yaw) in v.cars) {
       s.root.add(await _car(at, yaw));
     }
     final im = await _shot(s, _look(v.eye, v.to, v.fov), 880, 520);
     final png = await im.toByteData(format: ui.ImageByteFormat.png);
-    File('$_out/${area}_${v.id}.png').writeAsBytesSync(
-      png!.buffer.asUint8List(),
-    );
+    File('$_out/${area}_${v.id}.png')
+        .writeAsBytesSync(png!.buffer.asUint8List());
     s.root.children.clear();
   }
   // ignore: avoid_print
-  print('$area: ${glb.length ~/ 1024} KB');
+  print('$area: ${size ~/ 1024} KB');
+}
+
+/// [v] after rain, its file's name ending `_wet`.
+_View _wet(_View v) {
+  final w = _View('${v.id}_wet', v.eye, v.to, fov: v.fov, night: v.night)
+    ..wet = true;
+  w.cars.addAll(v.cars);
+  return w;
 }
 
 bool _want(String s) => _set == 'all' || _set.split(',').contains(s);
@@ -260,14 +267,16 @@ void main() {
           _chase(f, 'edge_chute_back', 'pass', 158, back: true),
           _chase(f, 'edge_shrine', 'pass', 104),
           _chase(f, 'edge_shrine_night', 'pass', 104, night: true),
+          _wet(_chase(f, 'edge_shrine_night', 'pass', 104, night: true)),
+          _wet(_chase(f, 'edge_shrine', 'pass', 104)),
         ]);
       }
       if (_want('works')) {
         final w = industrialSample;
         final masts = [
-          for (final l in _lightsOf(_json(exportRoomGlb(
-            withTimeOfDay(w, DayTime.night),
-          ))))
+          for (final l in _lightsOf(
+            _json(exportRoomGlb(withTimeOfDay(w, DayTime.night))),
+          ))
             if (l.position.y > 7) l.position,
         ];
         final net = streetNetOf(w);
@@ -280,9 +289,7 @@ void main() {
             if (masts.any(
               (m) => (m.x - x) * (m.x - x) + (m.z - z) * (m.z - z) < 36,
             )) {
-              views.add(
-                _chase(w, 'flood_${st}_$n', st, s - 9, night: true),
-              );
+              views.add(_chase(w, 'flood_${st}_$n', st, s - 9, night: true));
               views.add(_chase(w, 'floodday_${st}_$n', st, s - 9));
               n++;
               s += 12;
@@ -302,6 +309,10 @@ void main() {
           ),
         );
         views.add(_chase(w, 'edge_yard', 'works', 20));
+        views.add(_wet(_chase(w, 'edge_yard', 'works', 20)));
+        views.add(_wet(_chase(w, 'night_pipe', 'works', 34, night: true)));
+        views.add(_chase(w, 'night_dock', 'dock', 14, night: true));
+        views.add(_wet(_chase(w, 'night_dock', 'dock', 14, night: true)));
         await _shots('works', w, views);
       }
       if (_want('townedge')) {
@@ -310,6 +321,10 @@ void main() {
           _chase(d, 'edge_a', 'street1', 10),
           _chase(d, 'edge_b', 'street1', 40, back: true),
           _chase(d, 'night', 'street1', 10, night: true),
+          _chase(d, 'night_b', 'street1', 40, night: true, back: true),
+          _wet(_chase(d, 'edge_a', 'street1', 10)),
+          _wet(_chase(d, 'night', 'street1', 10, night: true)),
+          _wet(_chase(d, 'night_b', 'street1', 40, night: true, back: true)),
         ]);
       }
       if (_want('townstreets')) {
@@ -319,6 +334,11 @@ void main() {
           _chase(d, 'edge_south', 'south', 8),
           _chase(d, 'night_east', 'east', 8, night: true),
           _chase(d, 'night_west', 'west', 8, night: true),
+          _wet(_chase(d, 'edge_south', 'south', 8)),
+          _wet(_chase(d, 'night_east', 'east', 8, night: true)),
+          _wet(_chase(d, 'night_west', 'west', 8, night: true)),
+          _chase(d, 'day_east', 'east', 8),
+          _wet(_chase(d, 'day_east', 'east', 8)),
         ]);
       }
       if (_want('roads')) {
@@ -327,11 +347,19 @@ void main() {
           _chase(d, 'edge_hw', 'hw', 30),
           _chase(d, 'edge_hw_side', 'hw', 60, side: 6.5),
           _chase(d, 'edge_main', 'main', 16),
+          _chase(d, 'night_hw', 'hw', 30, night: true),
+          _chase(d, 'night_main', 'main', 16, night: true),
+          _chase(d, 'night_town', 'town', 12, night: true),
+          _wet(_chase(d, 'night_hw', 'hw', 30, night: true)),
+          _wet(_chase(d, 'night_town', 'town', 12, night: true)),
+          _wet(_chase(d, 'edge_main', 'main', 16)),
         ]);
         final x = interchangeSample;
         await _shots('interchange', x, [
           _chase(x, 'edge_hw', 'hw', 20),
           _chase(x, 'edge_slip', 'nb_off', 14, side: 0.5),
+          _chase(x, 'night_hw', 'hw', 20, night: true),
+          _chase(x, 'night_cross', 'cross', 16, night: true),
         ]);
       }
       if (_want('track')) {
@@ -346,6 +374,17 @@ void main() {
           final len = math.sqrt((bx - ax) * (bx - ax) + (bz - az) * (bz - az));
           views.add(
             _chaseAt(d, 'edge_$k', ax, az, (bx - ax) / len, (bz - az) / len),
+          );
+          views.add(
+            _chaseAt(
+              d,
+              'night_$k',
+              ax,
+              az,
+              (bx - ax) / len,
+              (bz - az) / len,
+              night: true,
+            ),
           );
         }
         await _shots('track', d, views);
@@ -362,6 +401,7 @@ void main() {
         await _shots('beach', d, [
           _chase(d, 'edge_a', 'street1', 10),
           _chase(d, 'edge_b', 'street1', 40, back: true),
+          _chase(d, 'night', 'street1', 10, night: true),
         ]);
       }
       if (_want('snow')) {

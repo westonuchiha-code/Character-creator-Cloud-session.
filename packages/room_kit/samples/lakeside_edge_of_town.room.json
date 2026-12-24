@@ -816,6 +816,126 @@
       "flags": {
         "alt": false
       }
+    },
+    {
+      "id": "sfLampPost1",
+      "type": "sfLampPost",
+      "x": 6,
+      "z": 59,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampPost2",
+      "type": "sfLampPost",
+      "x": 31,
+      "z": 59,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampPost3",
+      "type": "sfLampPost",
+      "x": 56,
+      "z": 59,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampPost4",
+      "type": "sfLampPost",
+      "x": 80,
+      "z": 59,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampPost5",
+      "type": "sfLampPost",
+      "x": 12,
+      "z": 73,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampPost6",
+      "type": "sfLampPost",
+      "x": 37,
+      "z": 73,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampPost7",
+      "type": "sfLampPost",
+      "x": 62,
+      "z": 73,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampPost8",
+      "type": "sfLampPost",
+      "x": 87,
+      "z": 73,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
     }
   ],
   "streets": [

@@ -26,6 +26,7 @@ import 'finishes.dart';
 import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
+import 'night_art.dart';
 import 'nature_photos.dart'
     show
         buildingFinish,
@@ -58,6 +59,7 @@ part 'closure_build.dart';
 part 'edge_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
+part 'halo_build.dart';
 part 'landform_build.dart';
 part 'lining_build.dart';
 part 'openings.dart';
@@ -481,6 +483,33 @@ RoomModel buildRoomModel(
     }
     final l = t.tags.light;
     if (l != null) {
+      // (Outdoors: the halo round its lamp, shown while it is on.)
+      // (Under its glow part where it has one, so in the file it shows
+      // and hides with the glow, as a game switches a light already.)
+      if (d.outdoor) {
+        RoomPart? glow;
+        for (final c in part.children) {
+          if (c.extras['glow'] == true &&
+              c.position.length2 == 0 &&
+              (c.rotation.w - 1).abs() < 1e-9) {
+            glow = c;
+            break;
+          }
+        }
+        (glow ?? part).children.add(
+          _haloPart(
+            o.id,
+            l,
+            o.flag('on'),
+            [
+              for (final v in t.tags.states)
+                if (PlacedObject.glows(v)) v,
+            ],
+            outdoorNight(d),
+            withGlow: glow != null,
+          ),
+        );
+      }
       lights.add(
         RoomLight(
           o.id,
@@ -2761,6 +2790,9 @@ class RoomView {
     if (i >= 0) {
       lights[i].intensity = on ? lightIntensity * model.lights[i].tag.power : 0;
     }
+    for (final n in _named['${id}_halo'] ?? const <Node>[]) {
+      n.visible = on;
+    }
     for (final n in glows ?? const <Node>[]) {
       final name = n.material?.name ?? '';
       final tex = name.contains(':') ? name.split(':').last : null;
@@ -2989,6 +3021,13 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     fogged: false,
     doubleSided: true,
     name: 'backdrop',
+  );
+  // (A light's halo: its colours added over what is behind it.)
+  surfaces[haloMaterial] = Surface(
+    lit: false,
+    clear: haloClear,
+    doubleSided: true,
+    name: haloMaterial,
   );
   surfaces['dim'] = Surface(color: dimColour, name: 'dim');
   // (Puddles: their light in their colours.)

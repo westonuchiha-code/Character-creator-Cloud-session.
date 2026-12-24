@@ -192,6 +192,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         (name.contains(':') ||
             name == 'backdrop' ||
             name == 'dim' ||
+            name == haloMaterial ||
             name == 'puddle')) {
       names.add(name);
       i = names.length - 1;
@@ -267,6 +268,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         bake ||
         (p.material != 'backdrop' &&
             p.material != 'puddle' &&
+            p.material != haloMaterial &&
             p.extras['glow'] != true &&
             !_glowish(p.material) &&
             itemMaterialOf(p.material) == null);
@@ -507,7 +509,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
 
     // (A look it does not show now: hidden, KHR_node_visibility and
     // `extras.visible: false`; not in the size.)
-    final hides = p.extras['visible'] == false || dark;
+    // (A halo under its glow part hides with that part, not by itself.)
+    final withGlow = p.extras['withGlow'] == true;
+    final hides = (p.extras['visible'] == false && !withGlow) || dark;
     final hidden = hiddenIn || hides;
     anyHidden |= hides;
     final materials = switched
@@ -564,6 +568,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     }
     // (A glow part: its materials lit and dark, by index.)
     var extras = p.extras;
+    if (withGlow) extras = {...extras}..remove('visible');
     // (A ground layer under the rest: the floor, a terrain, streets,
     // tracks. engine3d's loader draws it as the Creator does.)
     if (p.layer != 0) extras = {...extras, 'layer': p.layer};
@@ -771,8 +776,23 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         'roughnessFactor': 1,
       },
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
-      if (name == 'glass') 'alphaMode': 'BLEND',
-      if (name == 'glass' || name == 'backdrop') 'doubleSided': true,
+      if (name == 'glass' || name == haloMaterial) 'alphaMode': 'BLEND',
+      if (name == 'glass' || name == 'backdrop' || name == haloMaterial)
+        'doubleSided': true,
+      // (A light's halo: its colours (COLOR_0) added to what is behind
+      // it, as engine3d's glowing clear surfaces are; black adds
+      // nothing.)
+      if (name == haloMaterial)
+        'extras': {
+          'clear': {
+            'tint': haloClear.tint,
+            'cover': haloClear.cover,
+            'edge': haloClear.edge,
+            'shine': haloClear.shine,
+            'glow': true,
+          },
+          'blend': 'add',
+        },
     };
   }
 
