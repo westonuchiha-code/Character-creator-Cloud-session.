@@ -131,6 +131,9 @@ void main() {
     expect(carOpenFor('engine@bay', m), {m.bayAccess: 1});
     expect(carOpenFor('cabin@doors', m).keys, containsAll(['door.right']));
     expect(carOpenFor('full', m), isEmpty);
+    // (The lights on: pop-up lids up over their lamps.)
+    expect(carOpenFor('front@lit', m)[lampLidsId], 1);
+    expect(carLitFor('front@lit'), isTrue);
     expect(carLitFor('front@lit'), isTrue);
     for (final c in carCategories) {
       for (final p in c.pages) {
