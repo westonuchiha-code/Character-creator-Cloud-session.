@@ -138,8 +138,28 @@ void main() {
       2.75,
       pad: PadKind.xbox,
       design: woman,
-      page: 2,
+      page: 3,
       row: 1,
+    );
+    await shot(
+      'realistic_tv_face_beard',
+      const Size(1280, 720),
+      1,
+      pad: PadKind.xbox,
+      design: man.copyWith(
+        face: man.face.copyWith(beard: RBeard.circle, moustache: true),
+      ),
+      page: 2,
+      view: RealisticShot.face,
+    );
+    await shot(
+      'realistic_retroid_face_goatee',
+      const Size(451, 393),
+      2.75,
+      pad: PadKind.xbox,
+      design: man.copyWith(face: man.face.copyWith(beard: RBeard.goatee)),
+      page: 2,
+      view: RealisticShot.face,
     );
     await shot('realistic_phone_body', const Size(390, 844), 2, design: man);
     await t.pumpWidget(const SizedBox());

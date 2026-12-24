@@ -5,6 +5,30 @@
 // the moustache and the glasses.
 import 'face_art.dart';
 
+/// The beard: a few plain styles painted on the chin (with or without
+/// the moustache, which is its own choice).
+enum RBeard {
+  none('None'),
+
+  /// A tuft on the chin, with the patch under the lip.
+  goatee('Goatee'),
+
+  /// The goatee carried up each side of the mouth to where a moustache
+  /// ends.
+  circle('Circle beard'),
+
+  /// Only the small patch under the lip.
+  soulPatch('Soul patch');
+
+  const RBeard(this.label);
+  final String label;
+
+  /// The style a file names (an old file's `true`: the goatee).
+  static RBeard of(Object? j) => j == true
+      ? goatee
+      : values.firstWhere((v) => v.name == j, orElse: () => none);
+}
+
 class RFaceLook {
   const RFaceLook({
     this.head,
@@ -17,7 +41,7 @@ class RFaceLook {
     this.ears,
     this.lips,
     this.brows,
-    this.beard = false,
+    this.beard = RBeard.none,
     this.moustache = false,
     this.glasses = false,
   });
@@ -55,7 +79,8 @@ class RFaceLook {
   /// 1 of its sheet), or null. [ears]: on a whole head, the ears of
   /// another head (0..[RFaceArt.heads] - 1).
   final int? nose, eyes, ears, lips, brows;
-  final bool beard, moustache, glasses;
+  final RBeard beard;
+  final bool moustache, glasses;
 
   /// The tone of the skin tones' sheet the skin is nearest (a bare
   /// face's own, or the tone chosen), or null: a whole head's own.
@@ -75,7 +100,7 @@ class RFaceLook {
     int? Function()? ears,
     int? Function()? lips,
     int? Function()? brows,
-    bool? beard,
+    RBeard? beard,
     bool? moustache,
     bool? glasses,
   }) => RFaceLook(
@@ -96,7 +121,7 @@ class RFaceLook {
 
   String get key =>
       '$head,$face,$shape,${age.toStringAsFixed(2)},$tone,$nose,$eyes,$ears,$lips,$brows,'
-      '${beard ? 1 : 0}${moustache ? 1 : 0}${glasses ? 1 : 0}';
+      '${beard.index}${moustache ? 1 : 0}${glasses ? 1 : 0}';
 
   Map<String, Object?> toJson() => {
     'head': ?head,
@@ -109,7 +134,7 @@ class RFaceLook {
     'ears': ?ears,
     'lips': ?lips,
     'brows': ?brows,
-    if (beard) 'beard': true,
+    if (beard != RBeard.none) 'beard': beard.name,
     if (moustache) 'moustache': true,
     if (glasses) 'glasses': true,
   };
@@ -141,7 +166,7 @@ class RFaceLook {
       ),
       lips: n('lips'),
       brows: n('brows'),
-      beard: j['beard'] == true,
+      beard: RBeard.of(j['beard']),
       moustache: j['moustache'] == true,
       glasses: j['glasses'] == true,
     );

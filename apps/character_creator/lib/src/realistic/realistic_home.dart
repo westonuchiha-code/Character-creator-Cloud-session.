@@ -78,7 +78,7 @@ const realisticLockerExtra = {
 };
 
 /// The pages, in tab order.
-const realisticPages = ['Body', 'Part by part', 'Save'];
+const realisticPages = ['Body', 'Part by part', 'Face', 'Save'];
 
 /// A row of a page: a choice or slider changed with left and right, or
 /// an action run with A.
@@ -139,6 +139,7 @@ class RealisticHomeState extends State<RealisticHome> {
   List<RealisticRow> rowsOf(int page) => switch (page) {
     0 => _bodyRows(),
     1 => _partRows(),
+    2 => _faceRows(),
     _ => _saveRows(),
   };
 
@@ -218,6 +219,34 @@ class RealisticHomeState extends State<RealisticHome> {
         'Parts as measured',
         icon: Icons.restart_alt,
         run: () async => set(design.copyWith(tweaks: const BodyTweaks())),
+      ),
+    ];
+  }
+
+  List<RealisticRow> _faceRows() {
+    final f = design.face;
+    void beard(int d) {
+      const all = RBeard.values;
+      final next = all[(f.beard.index + d + all.length) % all.length];
+      set(design.copyWith(face: f.copyWith(beard: next)));
+    }
+
+    void moustache(int _) =>
+        set(design.copyWith(face: f.copyWith(moustache: !f.moustache)));
+    return [
+      RealisticRow(
+        'Beard',
+        value: () => f.beard.label,
+        onStep: beard,
+        run: () async => beard(1),
+        icon: Icons.face_6_outlined,
+      ),
+      RealisticRow(
+        'Moustache',
+        value: () => f.moustache ? 'On' : 'Off',
+        onStep: moustache,
+        run: () async => moustache(1),
+        icon: Icons.face_6_outlined,
       ),
     ];
   }
@@ -362,8 +391,16 @@ class RealisticHomeState extends State<RealisticHome> {
   void selectPage(int p) {
     final n = realisticPages.length;
     setState(() {
+      final was = page;
       page = (p % n + n) % n;
       at = 0;
+      // (The face's page looks at the face.)
+      final face = realisticPages.indexOf('Face');
+      if (page == face) {
+        cam.shot = RealisticShot.face;
+      } else if (was == face) {
+        cam.shot = RealisticShot.body;
+      }
     });
     _reveal();
   }

@@ -3198,8 +3198,8 @@ on smooth bodies, on the same skeleton, so every move plays on them. It is
 kept separate from the Character Creator: its characters are saved, loaded
 and exported here.
 
-This is its first step: the body. Faces, accessories, shoes, clothes and
-hair are not in the page yet.
+So far: the body, and the beard and moustache. Accessories, shoes,
+clothes and hair are not in the page yet.
 
 The preview on the right is the exported file itself, read back and
 playing its idle, so what you see is what a game gets. Drag it (or **Y**)
@@ -3215,6 +3215,10 @@ A chooses, B closes):
 - **Part by part**: **Neck length, Neck width, Torso width, Torso length,
   Hips, Arm thickness, Arm length, Hand size, Leg thickness, Foot size**
   (-100 to +100). **Parts as measured** puts these back.
+- **Face** (the view goes to the face): **Beard** (None, Goatee, Circle
+  beard, Soul patch) and **Moustache** (Off / On). They are short,
+  trimmed hair painted on the face, and they mix: a circle beard with the
+  moustache joins round the mouth. Any head can have them.
 - **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;
   kind `character`, model `realistic`); **Load from Asset Locker** (only
   realistic characters load here: a Character Creator character is refused

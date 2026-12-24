@@ -332,7 +332,7 @@ class RFacePainter {
   /// skin carried on past their outlines.
   late final RTile front, back;
 
-  // The bare face with the nose (and the beard), under everything else.
+  // The bare face with the nose, under everything else.
   late final RTile _under;
   late final RTile _ownEyes, _ownLips, _brows;
   RTile? _beard, _moustache;
@@ -963,10 +963,7 @@ class RFacePainter {
         ),
       );
     }
-    if (look.beard) {
-      _beard = RFaceArt.of(RFaceSheet.beard, 0);
-      _over(_under, _beard!);
-    }
+    _beard = _beardLayer(look.beard);
     if (look.moustache) _moustache = RFaceArt.of(RFaceSheet.moustache, 0);
     // (What the expression parts are measured against: the skin with
     // nothing of the head's own in their place.)
@@ -1481,6 +1478,7 @@ class RFacePainter {
     final t = _under.copy();
     if (p.mouthSet != RMouthSet.own && _noMouth != null) _over(t, _noMouth!);
     _over(t, mouth(p.mouthSet, p.mouth), flip: p.mouthFlip);
+    if (_beard != null) _beardOn(t);
     if (_moustache != null) _over(t, _moustache!);
     _eyesOn(t, p);
     _marks(t, p);
@@ -1509,15 +1507,19 @@ class RFacePainter {
   /// The face with no eyes, mouth or brows on it (the bare face, the
   /// nose, the beard): what the layers go over.
   Uint8List get bare {
-    final shade = _socket;
-    if (shade == null) return _bytes(_clear);
-    // (The eyes' place in the sockets' own shade, as the eyes are.)
+    final shade = _socket, beard = _beard;
+    if (shade == null && beard == null) return _bytes(_clear);
     final t = _clear.copy();
-    for (var i = 0; i < _n * _n; i++) {
-      for (var c = 0; c < 3; c++) {
-        t.px[i * 4 + c] *= shade[i];
+    if (shade != null) {
+      // (The eyes' place in the sockets' own shade, as the eyes are.)
+      for (var i = 0; i < _n * _n; i++) {
+        for (var c = 0; c < 3; c++) {
+          t.px[i * 4 + c] *= shade[i];
+        }
       }
     }
+    // (The beard is under the mouth's tiles: lips and teeth go over it.)
+    if (beard != null) _over(t, beard);
     return _bytes(t);
   }
 
@@ -1556,7 +1558,8 @@ class RFacePainter {
   /// The side of [glassesPicture].
   static const glassesSize = _n * 4;
 
-  /// What goes over everything (the moustache), or null.
+  /// What goes over everything (the moustache), or null. (A beard is
+  /// in [bare]: the mouth's tiles go over it.)
   Uint8List? get overLayer {
     if (_moustache == null) return null;
     final t = RTile(_n, _n);
@@ -1600,156 +1603,91 @@ class RFacePainter {
 
   final _s = Float64List(4), _s2 = Float64List(4);
 
-  // The beard's dark, middle and light.
-  static final List<(double, double, double)> _beardTones = () {
-    final t = RFaceArt.of(RFaceSheet.beard, 0);
-    final all = <(double, double, double, double)>[];
+  // A beard style's layer (see-through round it): short, trimmed hair
+  // in the moustache tile's own colour (so the two are one growth),
+  // dense in its middle and thinning to skin at its edge. All of it is
+  // on the face's front (nothing of it goes round the jaw), so it is
+  // painted flat and needs no piece of its own.
+  static RTile? _beardLayer(RBeard style) {
+    if (style == RBeard.none) return null;
+    final src = RFaceArt.of(RFaceSheet.moustache, 0);
+    var mr = 0.0, mg = 0.0, mb = 0.0, mw = 0.0;
     for (var i = 0; i < _n * _n; i++) {
-      if (t.px[i * 4 + 3] < 0.95) continue;
-      all.add((
-        _lum(t.px[i * 4], t.px[i * 4 + 1], t.px[i * 4 + 2]),
-        t.px[i * 4],
-        t.px[i * 4 + 1],
-        t.px[i * 4 + 2],
-      ));
+      final a = src.px[i * 4 + 3];
+      if (a < 0.6) continue;
+      mr += src.px[i * 4] * a;
+      mg += src.px[i * 4 + 1] * a;
+      mb += src.px[i * 4 + 2] * a;
+      mw += a;
     }
-    all.sort((a, b) => a.$1.compareTo(b.$1));
-    (double, double, double) at(double f) {
-      final i = (all.length * f).floor();
-      var r = 0.0, g = 0.0, b = 0.0;
-      for (var k = i - 20; k < i + 20; k++) {
-        final e = all[k.clamp(0, all.length - 1)];
-        r += e.$2;
-        g += e.$3;
-        b += e.$4;
+    mr /= mw;
+    mg /= mw;
+    mb /= mw;
+    final t = RTile(_n, _n);
+    for (var y = 112; y < _n; y++) {
+      for (var x = 48; x < 112; x++) {
+        final px = x + 0.5, py = y + 0.5;
+        final dx = (px - 80).abs();
+        // The patch under the lip.
+        final big = style == RBeard.soulPatch;
+        final ex = dx / (big ? 7.0 : 5.0);
+        final ey = (py - (big ? 134.5 : 133.0)) / (big ? 6.4 : 4.0);
+        var a = rSmooth(1.15, 0.5, math.sqrt(ex * ex + ey * ey));
+        if (!big) {
+          // The chin's pad: round its top, to under the chin.
+          final half = 14.0 - 2.0 * rSmooth(140, 131, py);
+          final top = 131.0 + 4.0 * (dx / half) * (dx / half);
+          final pad =
+              rSmooth(half + 1.6, half - 2.2, dx) *
+              rSmooth(top - 1.5, top + 2.5, py) *
+              rSmooth(_n - 2.0, _n - 7.0, py);
+          a = math.max(a, pad);
+        }
+        if (style == RBeard.circle) {
+          // Up each side of the mouth, to where a moustache ends.
+          final rx = dx / 21.5, ry = (py - 123.5) / 17.5;
+          final strip =
+              rSmooth(0.3, 0.1, (math.sqrt(rx * rx + ry * ry) - 1).abs()) *
+              rSmooth(117.0, 121.5, py);
+          a = math.max(a, strip);
+        }
+        if (a <= 0) continue;
+        // (Its edge is hair, not a line: thin there, and uneven.)
+        final hairs = _vnoise(px * 1.7, py * 0.55);
+        a = (a * (1.25 - 0.55 * hairs) * 0.94).clamp(0.0, 0.94);
+        if (a <= 0.01) continue;
+        // (Short hairs: lighter and darker along their run.)
+        final k = 0.78 + 0.42 * _vnoise(px * 2.3 + 40, py * 0.7 + 9);
+        final o = (y * _n + x) * 4;
+        t.px[o] = (mr * k).clamp(0.0, 1.0);
+        t.px[o + 1] = (mg * k).clamp(0.0, 1.0);
+        t.px[o + 2] = (mb * k).clamp(0.0, 1.0);
+        t.px[o + 3] = a;
       }
-      return (r / 40, g / 40, b / 40);
     }
-
-    return [at(0.1), at(0.5), at(0.93)];
-  }();
-
-  // The beard down the jaw's side, [deg] round from the front at height
-  // [h]: strands of its own colours, running down and forward (into
-  // [out]), and how much of it there is (its upper edge, from before
-  // the ear down to the nape, thins out in wisps).
-  static double _strands(double deg, double side, double h, Float64List out) {
-    final line = rTab(const [
-      40, 0.47, 66, 0.45, 84, 0.42, 98, 0.31, 122, 0.13, 142, 0.04, //
-    ], deg);
-    final u = deg * 0.0052 * side, v = h;
-    final across = (u * 0.55 + v * 0.83) * 84;
-    final along = (u * 0.83 - v * 0.55) * 13;
-    final n =
-        0.55 * _vnoise(across, along) +
-        0.3 * _vnoise(across * 2.3 + 11, along * 1.7 + 5) +
-        0.15 * _vnoise(across * 0.4 + 3, along * 0.5);
-    final tones = _beardTones;
-    final k = (((n - 0.5) * 1.8 + 0.5) * 2).clamp(0.0, 1.999);
-    final lo = tones[k.floor()], hi = tones[k.floor() + 1];
-    final f = k - k.floor();
-    out[0] = lo.$1 + (hi.$1 - lo.$1) * f;
-    out[1] = lo.$2 + (hi.$2 - lo.$2) * f;
-    out[2] = lo.$3 + (hi.$3 - lo.$3) * f;
-    return rSmooth(line + 0.035, line - 0.03, h + 0.05 * (n - 0.5));
+    return t;
   }
 
-  /// How far round the head [beardPicture] goes, each way from the
-  /// front (degrees), and the heights (of the head's, above the chin)
-  /// of its top and bottom rows.
-  static const beardTurn = 128.0, beardTop = 0.52, beardBottom = -0.2;
-
-  /// The size of [beardPicture].
-  static const beardWidth = 512, beardHeight = 192;
-
-  /// How low the beard hangs, [deg] round from the front.
-  static double beardHang(double deg) => rTab(const [
-    0, -0.075, 30, -0.07, 55, -0.045, 80, 0.03, 104, 0.1, 128, 0.15, //
-  ], deg.abs());
-
-  /// The beard's own picture, for the beard's mesh (see-through round
-  /// it): the beard unrolled, across from [beardTurn] degrees round on
-  /// the figure's right to as far on its left, down from [beardTop] to
-  /// [beardBottom]. In front it is the beard's tile where the head has
-  /// it ([hx]: how far from the middle the head's skin is at an angle
-  /// and a height, in head heights), on the sides the strands, and
-  /// below the chin it hangs to a fringe.
-  static Uint8List beardPicture(double Function(double deg, double h) hx) {
-    final out = Uint8List(beardWidth * beardHeight * 4);
-    final t = RFaceArt.of(RFaceSheet.beard, 0);
-    final s = Float64List(4), f = Float64List(4);
-    for (var y = 0; y < beardHeight; y++) {
-      final h = beardTop - (beardTop - beardBottom) * (y + 0.5) / beardHeight;
-      for (var x = 0; x < beardWidth; x++) {
-        final deg = beardTurn * (2 * (x + 0.5) / beardWidth - 1);
-        final ad = deg.abs(), side = deg < 0 ? -1.0 : 1.0;
-        final tx = RFaceMap.x(side * hx(ad, math.max(h, 0.045)));
-        final ty = math.min(RFaceMap.y(h), _n - 3.5);
-        // (The strands take over at the side, and wherever a wide head
-        // carries on past the edge of the tile's beard: no bare stripe
-        // between the two.)
-        var a =
-            _strands(ad, side, h, s) *
-            math.max(rSmooth(34, 58, ad), _beardBeyond(tx, ty));
-        t.sample(tx, ty, f);
-        var af = f[3] * rSmooth(72, 56, ad);
-        // (Under the chin, where the tile ends, strands again.)
-        final under = rSmooth(-0.015, -0.055, h);
-        if (under > 0) {
-          _strands(ad, side, h, _hang);
-          for (var c = 0; c < 3; c++) {
-            f[c] += (_hang[c] - f[c]) * under;
-          }
-          af = math.max(af, under * rSmooth(72, 56, ad));
-        }
-        if (af + a > 0) {
-          for (var c = 0; c < 3; c++) {
-            s[c] = (f[c] * af + s[c] * a) / (af + a);
-          }
-        }
-        a = math.max(a, af);
-        // (Its lower edge a fringe.)
-        a *= rSmooth(
-          0,
-          0.04,
-          h -
-              beardHang(ad) +
-              0.07 * (_vnoise(deg * 0.45, 3.5) - 0.5) +
-              0.035 * (_vnoise(deg * 1.9, 9.5) - 0.5),
-        );
-        final o = (y * beardWidth + x) * 4;
-        out[o] = (s[0] * 255).round().clamp(0, 255);
-        out[o + 1] = (s[1] * 255).round().clamp(0, 255);
-        out[o + 2] = (s[2] * 255).round().clamp(0, 255);
-        out[o + 3] = (a * 255).round().clamp(0, 255);
+  // The beard on [on] (a face with its mouth already on it): not over
+  // the lips, the teeth or an open mouth (what there is not the plain
+  // skin).
+  void _beardOn(RTile on) {
+    final b = _beard!;
+    for (var i = 0; i < _n * _n; i++) {
+      var a = b.px[i * 4 + 3];
+      if (a <= 0) continue;
+      var d = 0.0;
+      for (var c = 0; c < 3; c++) {
+        d +=
+            (on.px[i * 4 + c] - _clear.px[i * 4 + c]).abs() /
+            (_clear.px[i * 4 + c] + 0.05);
+      }
+      a *= 1 - rSmooth(0.25, 0.55, d);
+      if (a <= 0) continue;
+      for (var c = 0; c < 3; c++) {
+        on.px[i * 4 + c] += (b.px[i * 4 + c] - on.px[i * 4 + c]) * a;
       }
     }
-    return out;
-  }
-
-  static final _hang = Float64List(4);
-
-  // How far from the middle the beard's tile has beard, row by row (0:
-  // none in that row).
-  static final Float64List _beardExtent = () {
-    final t = RFaceArt.of(RFaceSheet.beard, 0);
-    final out = Float64List(t.h);
-    for (var y = 0; y < t.h; y++) {
-      for (var x = 0; x < t.w; x++) {
-        if (t.px[(y * t.w + x) * 4 + 3] > 0.3) {
-          out[y] = math.max(out[y], (x + 0.5 - RFaceMap.midX).abs());
-        }
-      }
-    }
-    return out;
-  }();
-
-  // How far past the edge of the tile's beard the tile's place ([tx],
-  // [ty]) is, 0 (on it, or in a row with none) to 1.
-  static double _beardBeyond(double tx, double ty) {
-    final e = _beardExtent[ty.round().clamp(0, _beardExtent.length - 1)];
-    if (e <= 0) return 0;
-    return rSmooth(e - 6, e + 2, (tx - RFaceMap.midX).abs());
   }
 
   static double _vhash(int x, int y) {
@@ -2231,48 +2169,6 @@ class RFacePainter {
       }
     }
     if (broad) return (r, g, b);
-    if (_beard != null && deg < 142) {
-      // The beard carries on round the jaw, under the ear to behind it:
-      // past the face's own picture, the band of it down the jaw's side
-      // again.
-      late double x, y, a;
-      if (deg <= 66) {
-        x = RFaceMap.x(hx / _wide).clamp(36.0, 124.0);
-        y = RFaceMap.y(h);
-        _beard!.sample(x, y, _s);
-        a = _s[3];
-        // (A wide head carries on past the edge of the tile's beard:
-        // the strands from there, as on the beard's own picture.)
-        final past = _beardBeyond(RFaceMap.x(hx / _wide), y);
-        if (past > 0) {
-          final sa = _strands(deg, hx < 0 ? -1 : 1, h, _s2) * past;
-          if (sa > 0) {
-            for (var c = 0; c < 3; c++) {
-              _s[c] = (_s[c] * a + _s2[c] * sa) / (a + sa);
-            }
-            a = math.max(a, sa);
-          }
-        }
-      } else {
-        a = _strands(deg, hx < 0 ? -1 : 1, h, _s) * rSmooth(140, 116, deg);
-        // (Where the two meet, the picture's own.)
-        if (deg < 72) {
-          _beard!.sample(
-            RFaceMap.x(hx / _wide).clamp(36.0, 124.0),
-            RFaceMap.y(h),
-            _s2,
-          );
-          final t = (deg - 66) / 6;
-          a = _s2[3] + (a - _s2[3]) * t;
-          for (var c = 0; c < 3; c++) {
-            _s[c] = _s2[c] + (_s[c] - _s2[c]) * t;
-          }
-        }
-      }
-      r += (_s[0] - r) * a;
-      g += (_s[1] - g) * a;
-      b += (_s[2] - b) * a;
-    }
     return (r, g, b);
   }
 }

@@ -1354,6 +1354,7 @@ differs:
 | Materials | `skin`, `under` (what it wears), `face`: unlit (`KHR_materials_unlit`), no vertex colours |
 | Pictures | `extras.textureSize` (1024); the light is painted into them (`extras.paintedLight`) |
 | Face | the mesh `body_face` on the `face` material. `extras.faces` is laid out as a character's (see Faces): `default`, `blink`, `lipSync`, `expressions`, `moods`, `sets`, `timing`, `textures`, plus this style's own `eyes`, `mouths`, `speech`, `blinkChain`, the `head` it started from (with an `age` marker) and `layers` (bare face, mouth, eyes, brows, over) for a game that mixes its own |
+| Beard, moustache, glasses | `extras.design.face`: `beard` (`none`, `goatee`, `circle`, `soulPatch`), `moustache`, `glasses`. The beard and moustache are painted into every face picture, so nothing needs doing to show them; for a game laying the layers itself the beard is in `layer_bare` (mouth tiles go over it) and the moustache is `layer_over` (only in the file when it has one). The glasses are a mesh of their own, `gear_glasses`: hide it to take them off |
 | Design | `extras.design`: the realistic design (sex, the body sliders, the face); `realisticGlbDesign` reads it back. The Asset Locker save is this same JSON (kind `character`, model `realistic`) |
 
 The body sliders (Height, Head, Legs, Shoulders, Build and the ten

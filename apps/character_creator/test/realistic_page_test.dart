@@ -154,7 +154,26 @@ void main() {
     await pad(PadButton.r1);
     expect(page.page, 1);
     await pad(PadButton.right);
+    // The face's page: a beard style and the moustache, looking at the
+    // face; back on another page the view is the body's again.
+    await pad(PadButton.r1);
+    expect(realisticPages[page.page], 'Face');
+    expect(page.cam.shot, RealisticShot.face);
+    expect(page.shown.face.beard, RBeard.none);
+    for (final b in [...RBeard.values.skip(1), RBeard.none]) {
+      await pad(PadButton.right);
+      expect(page.shown.face.beard, b);
+    }
+    await pad(PadButton.left);
+    await pad(PadButton.left);
+    expect(page.shown.face.beard, RBeard.circle);
+    await pad(PadButton.down);
+    await pad(PadButton.south);
+    expect(page.shown.face.moustache, isTrue);
+    await pad(PadButton.l1);
+    expect(page.cam.shot, RealisticShot.body);
     final made = page.shown;
+    expect(made.face.beard, RBeard.circle);
     expect(made.proportions.height, greaterThan(1));
     expect(made.tweaks[BodyTweaks.ids.first], greaterThan(0));
     await shown();
@@ -182,6 +201,10 @@ void main() {
       jsonEncode(realisticGlbDesign(glb)!.toJson()),
       jsonEncode(made.toJson()),
     );
+    final images = [
+      for (final i in (_glbJson(glb)['images'] as List).cast<Map>()) i['name'],
+    ];
+    expect(images, contains('layer_over'), reason: 'the moustache');
     final anims = [
       for (final a in (_glbJson(glb)['animations'] as List).cast<Map>())
         a['name'],
@@ -208,7 +231,7 @@ void main() {
       () => services.locker.read(kept.single),
     ))!;
     expect(isRealisticBytes(bytes), isTrue);
-    page.selectPage(2);
+    page.selectPage(realisticPages.indexOf('Save'));
     page.moveTo(page.rows.indexWhere((r) => r.label == 'New character'));
     await pad(PadButton.south);
     await tester.pump();

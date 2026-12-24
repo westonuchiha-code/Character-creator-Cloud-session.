@@ -31,13 +31,13 @@ import 'body_wear.dart';
 import 'face_light.dart';
 import 'face_heads_shape.g.dart';
 import 'face_art.dart';
-import 'face_paint.dart' show RFaceMap, RFacePainter;
+import 'face_paint.dart' show RFaceMap;
 
 /// The pictures a body's pieces are drawn with: its skin, and what its
 /// underwear is painted on (laid out exactly as the skin's, see-through
 /// where there is no cloth), and the face's (the front of the head seen
 /// from in front: the picture a game swaps for another expression).
-enum RPage { skin, under, face, glasses, beard }
+enum RPage { skin, under, face, glasses }
 
 /// One piece of a body: a mesh of its own in the file.
 class RPart {
@@ -1792,75 +1792,8 @@ class RealisticBody {
       }
     }
     parts.addAll(wear.values);
-    if (design.face.beard) parts.add(_beard(model, spec));
     if (design.face.glasses) parts.add(_glasses(model, spec));
     return RealisticBody._(design, model, spec, parts, worn);
-  }
-
-  // The beard's mass: a shell standing off the jaw from behind one ear
-  // round the chin to the other and hanging under it (its picture:
-  // `RFacePainter.beardPicture`, see-through round it and at the
-  // mouth). The skin under it has the beard painted on too.
-  static RPart _beard(RModel model, FacetSpec spec) {
-    final f = model.f;
-    final fit = RFit(f, realisticBase(model.sex), spec);
-    final part = RPart('gear_beard', RPage.beard, slot: 'face');
-    final head = {_j('head'): 1.0};
-    const degs = <double>[0, 12, 25, 38, 52, 68, 86, 106, 128];
-    const rows = <double>[0, 0.13, 0.26, 0.39, 0.52, 0.64, 0.76, 0.88, 1];
-    const turn = RFacePainter.beardTurn;
-    const top = RFacePainter.beardTop, bottom = RFacePainter.beardBottom;
-    final grid = <List<int>>[];
-    for (final t in rows) {
-      final row = <int>[];
-      for (var j = -(degs.length - 1); j < degs.length; j++) {
-        final ad = degs[j.abs()], deg = j < 0 ? -ad : ad;
-        // (It begins under the nose in front, by the ear at the sides.)
-        final from = rTab(const [
-          0, 0.27, 12, 0.28, 25, 0.37, 38, 0.44, 52, 0.48, 128, 0.5, //
-        ], ad);
-        final h = from + (RFacePainter.beardHang(ad) - from) * t;
-        final (p, _) = model.form.headPoint(deg, math.max(h, 0.045));
-        final th = deg * math.pi / 180;
-        // (Thin at its upper edge and behind the jaw, full at the chin.)
-        final off =
-            0.004 +
-            (0.011 + 0.017 * math.cos(th).clamp(0.0, 1.0)) *
-                rSmooth(from, from - 0.14, h) *
-                (0.3 + 0.7 * rSmooth(128, 85, ad));
-        // (Under the chin it hangs, drawing in and back.)
-        final drop = math.max(0.045 - h, 0.0);
-        final k = 1 - 0.3 * rSmooth(0.02, 0.13, drop);
-        final at = fit.place(
-          RCorner((
-            (p.$1 + math.sin(th) * off * f.headH) * k,
-            p.$2 - drop * f.headH,
-            f.headZ +
-                (p.$3 - f.headZ + math.cos(th) * off * f.headH) *
-                    (0.4 + 0.6 * k) -
-                0.2 * drop * f.headH,
-          ), head)..head = 1,
-        );
-        row.add(
-          part.add(
-            at,
-            (math.sin(th), 0, math.cos(th)),
-            (deg + turn) / (2 * turn),
-            (top - h) / (top - bottom),
-            head,
-          ),
-        );
-      }
-      grid.add(row);
-    }
-    for (var i = 0; i + 1 < grid.length; i++) {
-      for (var j = 0; j + 1 < grid[i].length; j++) {
-        final a = grid[i][j], b = grid[i + 1][j];
-        final c = grid[i + 1][j + 1], d = grid[i][j + 1];
-        part.idx.addAll([a, b, c, a, c, d]);
-      }
-    }
-    return part;
   }
 
   // The glasses: the frame as a card standing before the eyes (its

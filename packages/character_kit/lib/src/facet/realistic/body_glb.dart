@@ -279,31 +279,6 @@ RealisticBodyExport exportRealisticBody(
     material('face', faceTextures['face_neutral']!),
   ];
   final gearMaterial = <RPage, int>{};
-  if (design.face.beard) {
-    images.add({
-      'name': 'beard',
-      'mimeType': 'image/png',
-      'bufferView': bin.image(
-        rPng(
-          RFacePainter.beardPicture(
-            (deg, h) =>
-                body.model.form.headPoint(deg, h).$1.$1 /
-                body.model.f.headH /
-                body.model.f.faceWide,
-          ),
-          RFacePainter.beardWidth,
-          RFacePainter.beardHeight,
-        ),
-      ),
-    });
-    gearMaterial[RPage.beard] = materials.length;
-    materials.add({
-      ...material('beard', images.length - 1),
-      'alphaMode': 'MASK',
-      'alphaCutoff': 0.5,
-      'doubleSided': true,
-    });
-  }
   if (design.face.glasses) {
     gearMaterial[RPage.glasses] = materials.length;
     images.add({
@@ -395,7 +370,7 @@ RealisticBodyExport exportRealisticBody(
           'indices': bin.shorts(p.idx, 'SCALAR', target: 34963),
           'material': switch (p.page) {
             RPage.face => faceMaterial,
-            RPage.glasses || RPage.beard => gearMaterial[p.page]!,
+            RPage.glasses => gearMaterial[p.page]!,
             RPage.under => 1,
             RPage.skin => 0,
           },
@@ -405,7 +380,7 @@ RealisticBodyExport exportRealisticBody(
     final wear = worn
         ? body.worn.firstWhere((w) => 'wear_${w.id}' == p.name)
         : null;
-    final gear = p.page == RPage.glasses || p.page == RPage.beard;
+    final gear = p.page == RPage.glasses;
     nodes.add({
       'name': p.name,
       'mesh': meshes.length - 1,
@@ -413,11 +388,7 @@ RealisticBodyExport exportRealisticBody(
       'extras': {
         if (p.zone != null) 'zone': p.zone,
         // (The glasses: a piece of their own, to hide or swap.)
-        if (gear) ...{
-          'gear': p.page.name,
-          'slot': p.slot,
-          'depthBias': p.page == RPage.beard ? 0.025 : 0.03,
-        },
+        if (gear) ...{'gear': p.page.name, 'slot': p.slot, 'depthBias': 0.03},
         if (wear != null) ...{
           'wear': wear.id,
           'slot': wear.slot,
