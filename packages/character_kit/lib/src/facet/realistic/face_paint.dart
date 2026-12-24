@@ -1036,6 +1036,32 @@ class RFacePainter {
       _over(clear, zone);
     }
     if (eyes != null && head != null) _noEyes = null;
+    // A whole head's eyes lie in its own sockets' shade (deep under a
+    // heavy brow, or open and light): the expression eyes are laid in
+    // that same shade, so the face stays that person's with any eyes.
+    if (head != null && _noEyes != null) {
+      final lit = _blurred(front, 3), flat = _blurred(plain!, 3);
+      final shade = Float32List(_n * _n)..fillRange(0, _n * _n, 1);
+      final zone = _noEyes!;
+      for (var i = 0; i < _n * _n; i++) {
+        final z = zone.px[i * 4 + 3];
+        if (z <= 0) continue;
+        final k =
+            (_lum(lit.px[i * 4], lit.px[i * 4 + 1], lit.px[i * 4 + 2]) /
+                    (_lum(
+                          flat.px[i * 4],
+                          flat.px[i * 4 + 1],
+                          flat.px[i * 4 + 2],
+                        ) +
+                        1e-3))
+                .clamp(0.45, 1.1);
+        shade[i] = 1 + (k - 1) * _socketShare * z;
+        for (var c = 0; c < 3; c++) {
+          zone.px[i * 4 + c] *= shade[i];
+        }
+      }
+      _socket = shade;
+    }
     if (lips != null && head != null) _noMouth = null;
     // The expression eyes are one person's: their skin is brought to
     // this face's (all sixteen by the same measure, taken on the eyes at
@@ -1211,6 +1237,12 @@ class RFacePainter {
   RTile? _side, _earSide, _noEyes, _noMouth, _noBrows;
   late final RTile _clear;
 
+  // How much of a whole head's own eye sockets' shade the expression
+  // eyes are laid in, and that shade (a share of the skin's light at
+  // each place; null: none, the face is not a whole head's own).
+  static const _socketShare = 0.8;
+  Float32List? _socket;
+
   late final ((double, double, double), (double, double, double)) _eyeEdge;
 
   /// Expression eyes [index] (of [realisticEyeNames]) on this face's
@@ -1218,6 +1250,23 @@ class RFacePainter {
   RTile eyes(int index) => _eyes.putIfAbsent(index, () {
     final src = RFaceArt.of(RFaceSheet.labEyes, index);
     final t = _toned(src, _clear, edge: _eyeEdge);
+    // (In the head's own sockets' shade: the skin and the lids wholly,
+    // the white of the eye half, the iris not at all: its colour is
+    // the head's own eyes', measured in that shade already.)
+    final shade = _socket;
+    if (shade != null) {
+      for (var i = 0; i < _n * _n; i++) {
+        if (shade[i] == 1 || t.px[i * 4 + 3] <= 0) continue;
+        final r = src.px[i * 4], g = src.px[i * 4 + 1], b = src.px[i * 4 + 2];
+        final sat = math.max(r, math.max(g, b)) - math.min(r, math.min(g, b));
+        final white =
+            rSmooth(0.42, 0.6, _lum(r, g, b)) * rSmooth(0.3, 0.14, sat);
+        final k = 1 + (shade[i] - 1) * (1 - 0.5 * white);
+        for (var c = 0; c < 3; c++) {
+          t.px[i * 4 + c] *= k;
+        }
+      }
+    }
     for (final (x0, x1) in const [(38, 80), (80, 122)]) {
       final (cx, cy) = _pupil(src, x0, x1);
       double white(int o) {
@@ -1250,7 +1299,12 @@ class RFacePainter {
           final w =
               rSmooth(5.2, 3.6, d) * (1 - white(o)) * rSmooth(0.52, 0.38, l);
           if (w <= 0) continue;
-          final k = (l / _irisLab).clamp(0.0, 2.2);
+          // (Round the pupil it is never darker than most of its own
+          // colour: a blue or a green eye reads as one.)
+          final k = math.max(
+            (l / _irisLab).clamp(0.0, 2.2),
+            0.75 * rSmooth(1.6, 2.4, d),
+          );
           t.px[o] += ((_irisOwn.$1 * k).clamp(0.0, 1.0) - t.px[o]) * w;
           t.px[o + 1] += ((_irisOwn.$2 * k).clamp(0.0, 1.0) - t.px[o + 1]) * w;
           t.px[o + 2] += ((_irisOwn.$3 * k).clamp(0.0, 1.0) - t.px[o + 2]) * w;
@@ -1454,7 +1508,18 @@ class RFacePainter {
 
   /// The face with no eyes, mouth or brows on it (the bare face, the
   /// nose, the beard): what the layers go over.
-  Uint8List get bare => _bytes(_clear);
+  Uint8List get bare {
+    final shade = _socket;
+    if (shade == null) return _bytes(_clear);
+    // (The eyes' place in the sockets' own shade, as the eyes are.)
+    final t = _clear.copy();
+    for (var i = 0; i < _n * _n; i++) {
+      for (var c = 0; c < 3; c++) {
+        t.px[i * 4 + c] *= shade[i];
+      }
+    }
+    return _bytes(t);
+  }
 
   /// The brows at rest, on their own (see-through round them).
   Uint8List get browsLayer => _bytes(_brows);
@@ -1618,12 +1683,15 @@ class RFacePainter {
       for (var x = 0; x < beardWidth; x++) {
         final deg = beardTurn * (2 * (x + 0.5) / beardWidth - 1);
         final ad = deg.abs(), side = deg < 0 ? -1.0 : 1.0;
-        var a = _strands(ad, side, h, s) * rSmooth(34, 58, ad);
-        t.sample(
-          RFaceMap.x(side * hx(ad, math.max(h, 0.045))),
-          math.min(RFaceMap.y(h), _n - 3.5),
-          f,
-        );
+        final tx = RFaceMap.x(side * hx(ad, math.max(h, 0.045)));
+        final ty = math.min(RFaceMap.y(h), _n - 3.5);
+        // (The strands take over at the side, and wherever a wide head
+        // carries on past the edge of the tile's beard: no bare stripe
+        // between the two.)
+        var a =
+            _strands(ad, side, h, s) *
+            math.max(rSmooth(34, 58, ad), _beardBeyond(tx, ty));
+        t.sample(tx, ty, f);
         var af = f[3] * rSmooth(72, 56, ad);
         // (Under the chin, where the tile ends, strands again.)
         final under = rSmooth(-0.015, -0.055, h);
@@ -1660,6 +1728,29 @@ class RFacePainter {
   }
 
   static final _hang = Float64List(4);
+
+  // How far from the middle the beard's tile has beard, row by row (0:
+  // none in that row).
+  static final Float64List _beardExtent = () {
+    final t = RFaceArt.of(RFaceSheet.beard, 0);
+    final out = Float64List(t.h);
+    for (var y = 0; y < t.h; y++) {
+      for (var x = 0; x < t.w; x++) {
+        if (t.px[(y * t.w + x) * 4 + 3] > 0.3) {
+          out[y] = math.max(out[y], (x + 0.5 - RFaceMap.midX).abs());
+        }
+      }
+    }
+    return out;
+  }();
+
+  // How far past the edge of the tile's beard the tile's place ([tx],
+  // [ty]) is, 0 (on it, or in a row with none) to 1.
+  static double _beardBeyond(double tx, double ty) {
+    final e = _beardExtent[ty.round().clamp(0, _beardExtent.length - 1)];
+    if (e <= 0) return 0;
+    return rSmooth(e - 6, e + 2, (tx - RFaceMap.midX).abs());
+  }
 
   static double _vhash(int x, int y) {
     var n = (x * 374761393 + y * 668265263) & 0x7fffffff;
@@ -2150,6 +2241,18 @@ class RFacePainter {
         y = RFaceMap.y(h);
         _beard!.sample(x, y, _s);
         a = _s[3];
+        // (A wide head carries on past the edge of the tile's beard:
+        // the strands from there, as on the beard's own picture.)
+        final past = _beardBeyond(RFaceMap.x(hx / _wide), y);
+        if (past > 0) {
+          final sa = _strands(deg, hx < 0 ? -1 : 1, h, _s2) * past;
+          if (sa > 0) {
+            for (var c = 0; c < 3; c++) {
+              _s[c] = (_s[c] * a + _s2[c] * sa) / (a + sa);
+            }
+            a = math.max(a, sa);
+          }
+        }
       } else {
         a = _strands(deg, hx < 0 ? -1 : 1, h, _s) * rSmooth(140, 116, deg);
         // (Where the two meet, the picture's own.)

@@ -31,6 +31,13 @@ const _size = int.fromEnvironment('SIZE', defaultValue: 1024);
 const _fine = int.fromEnvironment('FINE', defaultValue: 1);
 const _bg = 0xFF2F3A3C;
 
+/// GEARHEADS=23,31,4: more heads for the 'gear' sheet.
+const _gearHeadsText = String.fromEnvironment('GEARHEADS');
+final _gearHeads = [
+  for (final t in _gearHeadsText.split(','))
+    if (int.tryParse(t) != null) int.parse(t),
+];
+
 Map<String, Object?> _json(Uint8List glb) {
   final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
   return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
@@ -162,12 +169,17 @@ void main() {
       const look = FacetLook.clean;
       Directory(_out).createSync(recursive: true);
 
-      Future<_Read> read(RealisticDesign d, {String? file}) async {
+      Future<_Read> read(
+        RealisticDesign d, {
+        String? file,
+        bool faces = true,
+      }) async {
         final t = Stopwatch()..start();
         final e = exportRealisticBody(
           d,
           picture: _size,
           fine: _fine,
+          faces: faces,
           faceSets: FaceSets.small,
         );
         if (file != null) {
@@ -581,6 +593,84 @@ void main() {
           y += w + 26;
         }
         await sheet.save('face_pair');
+      }
+
+      if (which.contains('ears')) {
+        // Every whole head's ear, from the side and from behind the
+        // side, read back from its exported file.
+        const w = 150.0;
+        final sheet = _Sheet(
+          (12 + 10 * (w + 6)).round(),
+          (50 + 8 * (w + 22)).round(),
+          "Every whole head's ear from the exported .glb files: from the "
+          'side, and from the front of the side',
+        );
+        for (var h = 0; h < RFaceArt.heads; h++) {
+          final c = await read(
+            (h < 20 ? woman : man)(RFaceLook(head: h)),
+            faces: false,
+          );
+          for (final (k, yaw) in const [1.5708, 0.9].indexed) {
+            sheet.put(
+              await shot(c, yaw, 450, zoom: 1.15, drop: 0.5),
+              12 + ((h % 5) * 2 + k) * (w + 6),
+              50 + (h ~/ 5) * (w + 22),
+              'head $h',
+              w,
+            );
+          }
+        }
+        await sheet.save('face_ears');
+      }
+
+      if (which.contains('gear')) {
+        // What is worn on the face, close, turned step by step: the
+        // glasses' frame and arms, the beard's edge.
+        const w = 420.0;
+        const yaws = [0.0, 0.35, 0.7, 1.1, 1.5708, 2.2];
+        final rows = [
+          (
+            'the man, beard and glasses',
+            man(
+              RFaceLook.man.copyWith(
+                beard: true,
+                moustache: true,
+                glasses: true,
+              ),
+            ),
+          ),
+          (
+            'the woman, glasses',
+            woman(RFaceLook.woman.copyWith(glasses: true)),
+          ),
+          for (final h in _gearHeads)
+            (
+              'head $h, glasses',
+              (h < 20 ? woman : man)(
+                RFaceLook(head: h, glasses: true, beard: h >= 20),
+              ),
+            ),
+        ];
+        final sheet = _Sheet(
+          (12 + yaws.length * (w + 8)).round(),
+          (50 + rows.length * (w + 26)).round(),
+          'Glasses and beard from the exported .glb files, turned step by step',
+        );
+        var y = 50.0;
+        for (final (label, d) in rows) {
+          final c = await read(d);
+          for (final (k, yaw) in yaws.indexed) {
+            sheet.put(
+              await shot(c, yaw, 840, zoom: 1.25, drop: 0.5),
+              12 + k * (w + 8),
+              y,
+              '$label, ${(yaw * 180 / math.pi).round()}°',
+              w,
+            );
+          }
+          y += w + 26;
+        }
+        await sheet.save('face_gear');
       }
 
       if (which.contains('views')) {

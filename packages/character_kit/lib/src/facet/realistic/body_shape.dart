@@ -1864,8 +1864,11 @@ class RealisticBody {
   }
 
   // The glasses: the frame as a card standing before the eyes (its
-  // picture the glasses' own tile, see-through round the wire), and an
-  // arm back to each ear.
+  // picture the glasses' own tile, see-through round the wire), bent
+  // back a little at each lens as a real frame wraps the face, and an
+  // arm from each end back along the temple, over the ear and down
+  // behind it. The arms follow the head's own skin, so they neither
+  // cut through a wide head nor stand off a narrow one.
   static RPart _glasses(RModel model, FacetSpec spec) {
     final f = model.f;
     final fit = RFit(f, realisticBase(model.sex), spec);
@@ -1877,32 +1880,99 @@ class RealisticBody {
     double hx(double tx) => (tx - RFaceMap.midX) / RFaceMap.scale;
     double hy(double ty) => (RFaceMap.chinY - ty) / RFaceMap.scale;
     const n = RFaceArt.tile;
+    // (It rests on the nose between the eyes.)
     final z = model.form.headPoint(0, 0.545).$1.$3 + 0.007;
-    // The frame.
+    // The frame: the bridge flat, each lens turned back from its inner
+    // edge.
     const x0 = 31.0, x1 = 129.0, y0 = 60.0, y1 = 98.0;
-    final a = part.add(at(hx(x0), hy(y0), z), (0, 0, 1), x0 / n, y0 / n, head);
-    final b = part.add(at(hx(x0), hy(y1), z), (0, 0, 1), x0 / n, y1 / n, head);
-    final c = part.add(at(hx(x1), hy(y1), z), (0, 0, 1), x1 / n, y1 / n, head);
-    final d = part.add(at(hx(x1), hy(y0), z), (0, 0, 1), x1 / n, y0 / n, head);
-    part.idx.addAll([a, b, c, a, c, d]);
-    // The arms: from the frame's ends back over the ears (their picture
-    // a texel of the wire).
+    const in0 = 68.0, in1 = 92.0;
+    const wrap = 6 * math.pi / 180;
+    final cw = math.cos(wrap), sw = math.sin(wrap);
+    // (A place on the frame: across by the tile's x, turned back past
+    // the lens's inner edge.)
+    (double, double) across(double tx) {
+      final past = tx < in0 ? tx - in0 : (tx > in1 ? tx - in1 : 0.0);
+      final edge = tx < in0 ? in0 : (tx > in1 ? in1 : tx);
+      final d = past / RFaceMap.scale;
+      return (hx(edge) + d * cw, z - d.abs() * sw * f.headH);
+    }
+
+    final cols = <(int, int)>[];
+    for (final tx in const [x0, in0, in1, x1]) {
+      final (ax, az) = across(tx);
+      final nx = tx < in0 ? -sw : (tx > in1 ? sw : 0.0);
+      final nz = tx < in0 || tx > in1 ? cw : 1.0;
+      cols.add((
+        part.add(at(ax, hy(y0), az), (nx, 0, nz), tx / n, y0 / n, head),
+        part.add(at(ax, hy(y1), az), (nx, 0, nz), tx / n, y1 / n, head),
+      ));
+    }
+    for (var i = 0; i + 1 < cols.length; i++) {
+      final (a, b) = cols[i];
+      final (d, c) = cols[i + 1];
+      part.idx.addAll([a, b, c, a, c, d]);
+    }
+    // The arms (their picture a texel of the wire).
     const wire = (55.5 / n, 67.5 / n);
+    // (The head's skin, a share of its height out from the middle, at
+    // [zs] of its height before its upright line and [h] above the
+    // chin.)
+    double skin(double zs, double h) {
+      var lo = 0.0, hi = 150.0;
+      for (var i = 0; i < 18; i++) {
+        final mid = (lo + hi) / 2;
+        if (model.form.headShare(mid, h).$2 > zs) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      return model.form.headShare((lo + hi) / 2, h).$1;
+    }
+
+    const t = 0.0045, clear = 0.012;
+    final (endX, endZ) = across(124.5);
+    final z0 = (endZ - f.headZ) / f.headH;
+    // (Over the ear: where its rim leaves the head at the top.)
+    const earZ = RModel.earFront - 0.045, earH = 0.566;
+    const hookZ = RModel.earFront - 0.105, hookH = 0.5;
+    final h0 = hy(76);
+    final path = <(double, double, double)>[];
+    const steps = 7;
+    for (var i = 0; i <= steps; i++) {
+      final u = i / steps;
+      final zs = z0 + (earZ - z0) * u, h = h0 + (earH - h0) * u;
+      // (Straight back from the frame's end, pushed out where the
+      // temple is wider than that.)
+      final x = math.max(endX, skin(zs, h) + clear * rSmooth(0, 0.35, u));
+      path.add((x, h, zs));
+    }
+    path.add((skin(hookZ, hookH) + clear, hookH, hookZ));
     for (final side in const [1.0, -1.0]) {
-      final ear = model.form.headPoint(90, 0.6).$1;
-      final ex = (ear.$1 + 0.003) / f.headH, ez = f.headZ - 0.05 * f.headH;
-      final fx = hx(side > 0 ? 124.5 : 35.5).abs();
-      const t = 0.0045;
-      final p = [
-        at(side * fx, hy(76) + t, z),
-        at(side * fx, hy(76) - t, z),
-        at(side * ex, 0.6 - t, ez),
-        at(side * ex, 0.6 + t, ez),
+      final rows = <(int, int)>[
+        for (final (x, h, zs) in path)
+          (
+            part.add(
+              at(side * x, h + t, f.headZ + zs * f.headH),
+              (side, 0, 0),
+              wire.$1,
+              wire.$2,
+              head,
+            ),
+            part.add(
+              at(side * x, h - t, f.headZ + zs * f.headH),
+              (side, 0, 0),
+              wire.$1,
+              wire.$2,
+              head,
+            ),
+          ),
       ];
-      final i = [
-        for (final q in p) part.add(q, (side, 0, 0), wire.$1, wire.$2, head),
-      ];
-      part.idx.addAll([i[0], i[1], i[2], i[0], i[2], i[3]]);
+      for (var i = 0; i + 1 < rows.length; i++) {
+        final (a, b) = rows[i];
+        final (d, c) = rows[i + 1];
+        part.idx.addAll([a, b, c, a, c, d]);
+      }
     }
     return part;
   }
