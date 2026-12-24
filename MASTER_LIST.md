@@ -358,6 +358,7 @@ Item and Weapon Creators
     low-poly hands can't hold (brass knuckles, bow and arrow would need new hands):
     each family is chosen with the owner. (owner, 2026-12-16)
     Owner, 2026-12-23, verbatim: "For the weapons you're going to have to stop and ask me about them because it's I don't want to make anything too generic I'm going to have to come up with some ideas. The garage decorations are probably also going to have to have some input from me so put those two last and tell me when you're doing them so I can send some photos and stuff and Direction and inspiration and ideas". So weapons and garage decorations come LAST, and only after the owner sends ideas and photos; I tell the owner before starting either.
+    First family chosen (owner, 2026-12-24, verbatim): "I've decided I want to build a paintbrush weapon in the weapon creator, I am going to be sending even more pictures for variety so you can start building it as a weapon Style in the weapon creator". Refs: review/refs/weapons/paintbrush/ (20 so far).
 Monster Creator
 16. **More monster types**, one at a time, the owner picks each (humanoids,
     robots, bugs, birds, snakes, plants, golems...).
