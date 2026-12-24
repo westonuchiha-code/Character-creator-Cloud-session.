@@ -242,6 +242,9 @@ List<CarMount> shellMounts(Shape S) {
         for (final s in rows.reversed) r(s, fz),
       ],
       normal: up,
+      // (Its skin rises to its middle: what stands between the feet's
+      // lines finds it.)
+      crown: [(0, S.roofFall), (fz, 0)],
     ),
   );
   switch (S.rear) {

@@ -17,6 +17,7 @@ import 'model.dart' show carStockGlass;
 import 'mounts.dart';
 import 'paint/finish.dart';
 import 'paint/livery.dart';
+import 'paint/service_crests.dart';
 import 'paint/stickers.dart';
 import 'parts/aero.dart';
 import 'parts/back_fit.dart';
@@ -26,6 +27,7 @@ import 'parts/interior.dart';
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart';
 import 'parts/lights_build.dart';
+import 'parts/service.dart';
 import 'parts/wheels.dart';
 
 /// One choice in a slot.
@@ -237,6 +239,7 @@ abstract final class CarKit {
     CarArea('sides', 'Sides', 'side'),
     CarArea('aero', 'Aero', 'full'),
     CarArea('roof', 'Roof and off-road', 'full'),
+    CarArea('service', 'Taxi and patrol', 'full'),
     CarArea('wheels', 'Wheels', 'wheel'),
     CarArea('interior', 'Interior', 'cabin'),
     CarArea('engine', 'Engine', 'engine'),
@@ -270,6 +273,7 @@ abstract final class CarKit {
     ...kitSlots,
     ...lightSlots,
     ...aeroSlots,
+    ...serviceSlots,
     ...wheelSlots,
     ...interiorSlots,
     ...backSlots,
@@ -778,6 +782,58 @@ abstract final class CarKit {
   static int windowTintOf(CarDesign d) =>
       clearTint(windowTintSlot.valueIn(d))?.color ?? carStockGlass;
 
+  /// The taxi and patrol parts' slots (parts/service.dart): what stands
+  /// on the roof in the rack's place, in an area of their own
+  /// ('service'). Their colours are the channels 'sign', 'signMark',
+  /// 'beacon' and 'beacon2'. Kept by a shuffle of everything (a car
+  /// picked at random is no taxi): shuffled with their own area.
+  static final List<CarSlot> serviceSlots = [
+    CarSlot(
+      RoofSign.slot,
+      'Taxi and patrol',
+      [
+        for (final s in RoofSign.values)
+          CarOption(
+            s.name,
+            s.label,
+            note: s.note,
+            needs: s == RoofSign.none ? const {} : const {MountKind.roof},
+            fit: s == RoofSign.none ? null : fitRoofSign,
+            combo: s == RoofSign.none ? null : roofSignCombo,
+          ),
+      ],
+      area: 'service',
+      keep: true,
+    ),
+    // (A crest on the middle of each front door, painted with the
+    // stickers; a race number has that place first.)
+    CarSlot(
+      StickerSlots.crest,
+      'Door crest',
+      [
+        const CarOption('none', 'None'),
+        for (final s in serviceCrests) CarOption(s.id, s.label, note: s.note),
+      ],
+      area: 'service',
+      keep: true,
+    ),
+    CarSlot(
+      FareMeter.slot,
+      'Fare meter',
+      [
+        for (final v in FareMeter.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == FareMeter.none ? const {} : const {MountKind.cabin},
+          ),
+      ],
+      area: 'service',
+      keep: true,
+    ),
+  ];
+
   /// The livery's, the stickers', the plates' and the wear's slots
   /// (paint/livery.dart, paint/stickers.dart): all painted into the
   /// car's page when it is built. The livery's colours are the channels
@@ -1068,6 +1124,40 @@ abstract final class CarKit {
       0xFFF4F4FF,
       0xFFFF2840,
     ], area: 'lights'),
+    // A taxi sign's lens and its mark; a patrol car's beacons (a bar's
+    // left half and a single beacon, then a bar's right half).
+    CarChannel('sign', 'Taxi sign', ServiceSpec.signStart, [
+      0xFFF2D640,
+      0xFFF4F1E6,
+      0xFF58C878,
+      0xFF38C0D8,
+      0xFFE8742A,
+      0xFFE0408C,
+      0xFFB8A2E0,
+      0xFFB6E04A,
+    ], area: 'service'),
+    CarChannel('signMark', 'Sign mark', ServiceSpec.signMarkStart, [
+      0xFF202226,
+      0xFFC8302C,
+      0xFF1D2B5C,
+      0xFF1E6E64,
+      0xFF5B2E5E,
+      0xFFF4F1E6,
+    ], area: 'service'),
+    CarChannel(
+      'beacon',
+      'Beacon',
+      ServiceSpec.beaconStart,
+      _beaconSwatches,
+      area: 'service',
+    ),
+    CarChannel(
+      'beacon2',
+      'Beacon second colour',
+      ServiceSpec.beaconStart,
+      _beaconSwatches,
+      area: 'service',
+    ),
     CarChannel('camCover', 'Engine cover', 0xFF2A2C30, [
       0xFF2A2C30,
       0xFFC8302C,
@@ -1110,6 +1200,11 @@ abstract final class CarKit {
       0xFF6FD070,
       0xFFB8A2E0,
     ], area: 'engine'),
+  ];
+
+  static const _beaconSwatches = [
+    0xFFD8201C, 0xFF2A62D8, 0xFFF2A018, 0xFF30B050, 0xFFE0408C, //
+    0xFF8A50FF, 0xFFF4F4FF,
   ];
 
   static const _liverySwatches = [

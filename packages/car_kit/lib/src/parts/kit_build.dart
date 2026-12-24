@@ -404,7 +404,10 @@ class _Kit {
     var face = b.stock;
     var fogV = 0.445, fogA = 0.655;
     switch (k.bumperF) {
-      case FrontBumper.stock || FrontBumper.lip || FrontBumper.bullBar:
+      case FrontBumper.stock ||
+          FrontBumper.lip ||
+          FrontBumper.bullBar ||
+          FrontBumper.pushBar:
         if (!own) strips(nose, b, face);
       case FrontBumper.aero:
         // A jaw under the plate, its chin lower and further forward.
@@ -551,6 +554,7 @@ class _Kit {
     if (k.bumperF == FrontBumper.lip) _lip(b);
     if (k.bumperF == FrontBumper.aero) _splitter(b, face);
     if (k.bumperF == FrontBumper.bullBar) _bullBar(b);
+    if (k.bumperF == FrontBumper.pushBar) _pushBar(b);
 
     // Seats for the fog lamps and the pods.
     if (k.bumperF != FrontBumper.rally) {
@@ -806,6 +810,77 @@ class _Kit {
       ring(b.stock.first.out - 0.03, b.y0 - 0.012, 0.012),
     ], _iron);
     _podSeat = b.p(x - 0.012, top + r, 0);
+  }
+
+  /// A patrol car's push bar: two upright plates before the bumper, a
+  /// rubber strip down the front of each, two rails between them and a
+  /// stay from each back under the chin. The uprights stand outside the
+  /// number plate and inside the headlamps, and rise to the headlamps'
+  /// middle.
+  void _pushBar(_Bumper b) {
+    const t = 0.013, deep = 0.05, r = 0.015;
+    final bar = f('pushbar', extra: true);
+    final head = m.find(MountKind.headSocket, CarSide.right);
+    final plate = m.find(MountKind.plateF);
+    final off = b.mount.own ? _shell : 0.0;
+    final x0 = b.outMax + off + 0.03, x1 = x0 + deep;
+    final low = b.y0 - 0.02;
+    var zu = 0.42 * b.halfMax;
+    if (plate is OpeningMount) zu = math.max(zu, plate.width / 2 + 0.03 + t);
+    var top = b.y1 + 0.1;
+    if (head is OpeningMount) {
+      final inner = head.centre.z.abs() - head.width / 2 - 0.012 - t;
+      if (zu <= inner) {
+        top = math.max(top, head.centre.y);
+      } else {
+        // (Before a headlamp: they stop under it.)
+        top = math.min(top, head.centre.y - head.height / 2 - 0.012);
+      }
+    }
+    top = math.max(top, b.y1 + 0.045);
+    for (final side in [1.0, -1.0]) {
+      final zc = side * zu;
+      // An upright: its front corners cut, its back straight.
+      List<Vector3> ring(double z) => [
+        b.p(x0, low, z),
+        b.p(x1 - 0.022, low, z),
+        b.p(x1, low + 0.03, z),
+        b.p(x1, top - 0.036, z),
+        b.p(x1 - 0.028, top, z),
+        b.p(x0, top, z),
+      ];
+      bar.loft([ring(zc - t), ring(zc + t)], _iron, cap: _iron);
+      // Its rubber, standing a little proud.
+      bar.box(
+        b.p(x1 + flushGap, low + 0.042, zc - t + 0.004),
+        b.p(x1 + 0.011, top - 0.048, zc + t - 0.004),
+        _black,
+        skip: {b.sx > 0 ? '-x' : '+x'},
+      );
+      // Its stay, back under the chin.
+      List<Vector3> stay(double out, double y, double th) => [
+        b.p(out, y, zc - t + 0.003),
+        b.p(out, y, zc + t - 0.003),
+        b.p(out, y - th, zc + t - 0.003),
+        b.p(out, y - th, zc - t + 0.003),
+      ];
+      bar.loft([
+        stay(x0 + 0.012, low + 0.034, 0.028),
+        stay(b.stock.first.out - 0.03, b.y0 - 0.012, 0.012),
+      ], _iron);
+    }
+    // The rails between them (they end at the uprights' sides): one at
+    // their top, one at the bumper's.
+    final zin = zu - t - flushGap, xc = x0 + deep * 0.42;
+    final ref = Vector3(b.sx, 0, 0);
+    for (final y in [top - r - 0.004, if (top - b.y1 > 0.085) b.y1 + 0.004]) {
+      bar.loft(
+        _rings([b.p(xc, y, zin), b.p(xc, y, -zin)], ref, _round(r, 6)),
+        _iron,
+        open: 'both',
+      );
+    }
+    _podSeat = b.p(xc, top - 0.004 + flushGap, 0);
   }
 
   /// A winch in a cradle under the plate (a roller fairlead, the hook on

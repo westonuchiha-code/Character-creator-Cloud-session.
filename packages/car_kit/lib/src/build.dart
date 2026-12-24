@@ -38,6 +38,8 @@ import 'parts/kit_build.dart';
 import 'parts/kit_paint.dart';
 import 'parts/lights_build.dart';
 import 'parts/lights_paint.dart';
+import 'parts/service.dart';
+import 'parts/service_build.dart';
 import 'parts/tyres.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
@@ -83,6 +85,7 @@ CarModel _build(CarDesign d, bool fit) {
   ];
   final skin = modelled?.skin() ?? KitSkin.grey;
   final aero = AeroSpec.of(r);
+  final service = ServiceSpec.of(r);
   final engine = EngineSpec.of(r);
   final kitPieces = [
     // (A motor has no tail pipe.)
@@ -90,6 +93,8 @@ CarModel _build(CarDesign d, bool fit) {
     // The sides and aero: what stands on a panel that opens moves with
     // it.
     ...buildAero(aero, mounts, skin, movers: {for (final m in movers) m.id}),
+    // A taxi's sign, a patrol car's light bar: on the roof.
+    ...buildService(service, mounts),
   ];
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).
@@ -123,6 +128,7 @@ CarModel _build(CarDesign d, bool fit) {
   paintWheels(page, wheels, rim: col('rim'), caliper: col('caliper'));
   paintKit(page, kit, accent: col('accent'), greyBox: modelled == null);
   paintAero(page, aero, coat: modelled == null ? null : _coat(r));
+  paintService(page, service);
   // The interior: its parts from the cabin mount, on their own page; the
   // door cards (a modelled body's) panelled in the seat cover.
   final interior = InteriorSpec.of(r);
@@ -155,6 +161,7 @@ CarModel _build(CarDesign d, bool fit) {
     leads: col('plugLeads'),
     accent: col('accent'),
   );
+  paintServiceCabin(cabinPage);
   // In the bay: the modelled engine, or a picture of one in its place.
   final view = BayView.of(r);
   final under = [
@@ -187,6 +194,7 @@ CarModel _build(CarDesign d, bool fit) {
     for (final p in shell) p.moved(lift),
     for (final p in kitPieces) p.moved(lift),
     for (final p in inside.pieces) p.moved(lift),
+    for (final p in buildMeter(service, mounts)) p.moved(lift),
     for (final p in back.pieces) p.moved(lift),
     for (final p in under) p.moved(lift),
     for (final p in glow.body) p.moved(lift),
@@ -273,13 +281,19 @@ CarModel _build(CarDesign d, bool fit) {
     lift: wheels.ride,
     cabinPage: cabinPage,
     cabinPageSize: cabinTexels,
-    litPage: litPage(page.px, kit),
-    litCabinPage: litCabinPage(cabinPage),
+    litPage: litService(litPage(page.px, kit), service),
+    litCabinPage: litServiceCabin(litCabinPage(cabinPage)),
     livery: livery,
     bayPicture: bayPicture,
     bayPictureSize: bayPicture == null ? 0 : bayPictureTexels,
     glowColor: glowColor,
-    lightsData: lightsGameData(pieces, kit: kit, glow: glowColor),
+    lightsData: lightsGameData(
+      pieces,
+      kit: kit,
+      glow: glowColor,
+      service: service,
+    ),
+    service: service,
     interior: interior,
     upholstery: {
       ...upholsteryGameData(interior, cabinColors),

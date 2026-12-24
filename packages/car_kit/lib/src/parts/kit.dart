@@ -23,6 +23,10 @@ enum FrontBumper {
   rally('Rally', 'Square pockets for fog lamps'),
   steelBar('Steel bar', 'A plain chromed girder on brackets'),
   bullBar('Bull bar', 'A steel hoop and lamp guards over the bumper'),
+  pushBar(
+    'Push bar',
+    'Two rubber-faced uprights and two rails before the bumper',
+  ),
   winch('Winch bumper', 'A steel plate bumper with a winch and shackles');
 
   const FrontBumper(this.label, this.note);
@@ -239,7 +243,10 @@ class KitSpec {
   /// The marks on the front bumper's face.
   List<BumperArt> get frontArt => switch (bumperF) {
     // Two intakes with a bar across each, a slot under the plate.
-    FrontBumper.stock || FrontBumper.lip || FrontBumper.bullBar => const [
+    FrontBumper.stock ||
+    FrontBumper.lip ||
+    FrontBumper.bullBar ||
+    FrontBumper.pushBar => const [
       BumperArt(ArtKind.hole, 0.38, 0.9, 0.31, 0.58),
       BumperArt(ArtKind.accent, 0.38, 0.9, 0.415, 0.475),
       BumperArt(ArtKind.hole, 0, 0.54, 0.05, 0.155),

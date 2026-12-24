@@ -46,7 +46,16 @@ CarOption _option(String slot, String id) =>
 const _slots = <String, (String, List<String>)>{
   'bumperF': (
     'front',
-    ['stock', 'lip', 'aero', 'rally', 'steelBar', 'bullBar', 'winch'],
+    [
+      'stock',
+      'lip',
+      'aero',
+      'rally',
+      'steelBar',
+      'bullBar',
+      'pushBar',
+      'winch',
+    ],
   ),
   'grille': (
     'front',
@@ -323,7 +332,14 @@ void main() {
           'exhaust',
         ]),
       );
-      for (final extra in ['lip.front', 'bullbar', 'winch', 'hook', 'pods']) {
+      for (final extra in [
+        'lip.front',
+        'bullbar',
+        'pushbar',
+        'winch',
+        'hook',
+        'pods',
+      ]) {
         expect(n, isNot(contains(extra)));
       }
     });
@@ -334,6 +350,7 @@ void main() {
         ('bumperF', 'aero'): ['splitter', 'splitter.rods'],
         ('bumperF', 'steelBar'): ['bumper.front.bar'],
         ('bumperF', 'bullBar'): ['bullbar'],
+        ('bumperF', 'pushBar'): ['pushbar'],
         ('bumperF', 'winch'): ['winch'],
         ('grille', 'chromeRetro'): ['grille.frame'],
         ('grille', 'delete'): ['grille.plate'],

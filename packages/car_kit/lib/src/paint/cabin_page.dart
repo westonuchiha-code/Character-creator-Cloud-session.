@@ -51,11 +51,15 @@ abstract final class CabinAtlas {
   /// page).
   static const dash = Tex(0, 48, 64, 16);
 
-  /// Free for the steps to come: 64 x 16 beside the dash, 80 x 16 at
-  /// the foot of the engine's tiles ([EngineAtlas]) and two strips left
+  /// A taxi's fare meter: its face (parts/service_build.dart).
+  static const meter = Tex(64, 48, 16, 8);
+
+  /// Free for the steps to come: 48 x 16 and 16 x 8 beside the dash and
+  /// the fare meter's face, 80 x 16 at the foot of the engine's tiles ([EngineAtlas]) and two strips left
   /// in the top right quarter (the rest: [WearAtlas]).
   static const free = [
-    Tex(64, 48, 64, 16),
+    Tex(80, 48, 48, 16),
+    Tex(64, 56, 16, 8),
     Tex(48, 112, 80, 16),
     Tex(160, 88, 48, 8),
     Tex(144, 112, 112, 16),

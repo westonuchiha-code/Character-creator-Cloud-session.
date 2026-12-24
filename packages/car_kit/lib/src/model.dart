@@ -18,6 +18,7 @@ import 'parts/back_fit.dart';
 import 'parts/engine.dart';
 import 'parts/interior.dart';
 import 'parts/interior_wear.dart' show InteriorWearSource;
+import 'parts/service.dart';
 import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
 import 'parts/wheels.dart' show WheelSpec, tyreDrops, tyrePieceOf;
@@ -234,6 +235,7 @@ class CarModel {
     this.litCabinPage,
     this.glowColor = 0xFF40F0FF,
     this.lightsData = const [],
+    this.service = const ServiceSpec(),
     this.livery = const LiverySpec(),
     this.bayPicture,
     this.bayPictureSize = 0,
@@ -308,6 +310,9 @@ class CarModel {
   /// Each light as a game needs it (`lightsGameData`).
   final List<Map<String, Object?>> lightsData;
 
+  /// Its taxi and patrol parts (parts/service.dart).
+  final ServiceSpec service;
+
   /// Its livery, stickers, plates and wear (painted into [page]).
   final LiverySpec livery;
 
@@ -369,6 +374,10 @@ class CarModel {
   /// way it shines and its colour; 'glow': the underglow's kind, the
   /// under-dash glow, their colour).
   ///
+  /// And, on a car that carries them, its taxi or patrol parts
+  /// ('service': the sign's lamp and colours; the beacons' lamps by side,
+  /// their colours, the modes and the flash patterns).
+  ///
   /// And its livery ('livery': the livery's kind and colours, the race
   /// number, the plates' style and text, how worn and how dirty it is).
   ///
@@ -393,6 +402,10 @@ class CarModel {
       'dash': DashGlow.of(design) == DashGlow.on,
       'color': glowColor,
     },
+    'service': ?serviceGameData(service, [
+      for (final p in pieces)
+        if (p.lamp != null) p.name,
+    ]),
     'livery': livery.gameData,
     'tyres': _tyres(WheelSpec.of(design, body)),
     'upholstery': upholstery,

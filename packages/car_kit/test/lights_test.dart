@@ -352,6 +352,12 @@ void main() {
         Atlas.roofLamp,
         Atlas.dash,
         Atlas.glowTube,
+        // (A taxi's sign, a patrol car's beacons.)
+        Atlas.sign,
+        Atlas.signPlain,
+        Atlas.signBand,
+        Atlas.beacon,
+        Atlas.beacon2,
       ];
       var changed = 0;
       for (var y = 0; y < m.pageSize; y++) {

@@ -19,6 +19,7 @@ import 'engine_build.dart' show exhaustInlet;
 import 'kit.dart';
 import 'kit_build.dart' show diffuserFins;
 import 'lights_paint.dart';
+import 'service.dart';
 
 /// A glow tube's radius.
 const glowTubeR = 0.011;
@@ -392,6 +393,7 @@ List<Map<String, Object?>> lightsGameData(
   List<CarPiece> pieces, {
   required KitSpec kit,
   required int glow,
+  ServiceSpec? service,
 }) {
   double r(double v) => (v * 1000).round() / 1000;
   final out = <Map<String, Object?>>[];
@@ -441,6 +443,17 @@ List<Map<String, Object?>> lightsGameData(
         add('underglow', glow);
       case LampKind.dashGlow:
         add('dashGlow', glow);
+      // (A taxi's sign and meter, a patrol car's beacons: their colours
+      // are the design's, in the game data's 'service'.)
+      case LampKind.sign:
+        add('sign', service?.sign ?? headLight);
+      case LampKind.meter:
+        add('meter', meterGlow);
+      case LampKind.beacon:
+        add(
+          'beacon',
+          (lamp.side > 0 ? service?.beacon2 : service?.beacon) ?? tailRed,
+        );
     }
   }
   return out;

@@ -34,6 +34,7 @@ export 'src/paint/finish.dart'
 export 'src/paint/cabin_page.dart' show BackAtlas, EngineAtlas, cabinTexels;
 export 'src/paint/livery.dart';
 export 'src/paint/page.dart' show pageTexels;
+export 'src/paint/service_crests.dart';
 export 'src/paint/stickers.dart';
 export 'src/parts/aero.dart';
 export 'src/parts/aero_build.dart' show buildAero, smokeVisor;
@@ -108,6 +109,16 @@ export 'src/parts/wheels.dart'
         wheelPieceName,
         wheelProblems,
         wheelStatePieces;
+export 'src/parts/service.dart';
+export 'src/parts/service_looks.dart';
+export 'src/parts/service_build.dart'
+    show
+        buildMeter,
+        buildService,
+        litService,
+        litServiceCabin,
+        paintService,
+        paintServiceCabin;
 export 'src/parts/tyres.dart';
 export 'src/pose.dart';
 export 'src/racing_seats.dart' show carRacingSeats;

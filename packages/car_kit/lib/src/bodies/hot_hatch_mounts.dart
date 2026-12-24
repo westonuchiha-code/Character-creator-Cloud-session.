@@ -209,6 +209,9 @@ List<CarMount> hotHatchMounts() {
           for (final s in rows.reversed) r(s, 0.5),
         ],
         normal: up,
+        // (Its skin rises to its middle: what stands between the feet's
+        // lines finds it.)
+        crown: const [(0, 0.008), (0.5, 0)],
       ),
     )
     ..add(

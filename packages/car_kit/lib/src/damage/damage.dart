@@ -237,6 +237,7 @@ String? damagePartOf(CarPiece p, String body) {
   }
   const front = {
     'bullbar',
+    'pushbar',
     'splitter',
     'splitter.rods',
     'lip.front',

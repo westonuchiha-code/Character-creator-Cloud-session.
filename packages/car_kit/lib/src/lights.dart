@@ -66,6 +66,16 @@ enum LampKind {
 
   /// The under-dash glow.
   dashGlow,
+
+  /// A taxi's roof sign (parts/service.dart).
+  sign,
+
+  /// A patrol car's beacon: a light bar's half (by its side) or a single
+  /// beacon (the middle).
+  beacon,
+
+  /// A taxi's fare meter: its display.
+  meter,
 }
 
 /// A lamp piece: what it does, on which side (-1 left, 0 middle, 1
@@ -79,7 +89,8 @@ class CarLamp {
   /// are named by what they do: `light.head.<side>` (a main beam, its
   /// `.high` and `.ind` parts), `light.tail.<side>` (`.ind`, `.rev`),
   /// `light.fog.<side>`, `light.pods`, `light.roof`, `dials` (a body's
-  /// own dash), `dash.dials`, `glow.<where>`, `glow.dash`.
+  /// own dash), `dash.dials`, `glow.<where>`, `glow.dash`, `light.sign`,
+  /// `light.beacon` and `light.beacon.<side>`, `light.meter`.
   static CarLamp? of(String name) {
     final p = name.split('.');
     int side() => p.length > 2
@@ -117,6 +128,12 @@ class CarLamp {
         return CarLamp(LampKind.fog, side());
       case 'roof':
         return const CarLamp(LampKind.roof);
+      case 'sign':
+        return const CarLamp(LampKind.sign);
+      case 'beacon':
+        return CarLamp(LampKind.beacon, side());
+      case 'meter':
+        return const CarLamp(LampKind.meter);
       // (Fairy lights in the back: lit with the dials.)
       case 'fairy':
         return const CarLamp(LampKind.dash);
@@ -165,6 +182,11 @@ class CarLights {
     this.roof = false,
     this.dials = false,
     this.glow = false,
+    this.sign = false,
+    this.meter = false,
+    this.beacon = false,
+    this.beaconLeft = true,
+    this.beaconRight = true,
   });
 
   /// Everything off.
@@ -188,6 +210,16 @@ class CarLights {
 
   /// The underglow and the under-dash glow (where the car has them).
   final bool glow;
+
+  /// A taxi's roof sign lit, and its fare meter's display on.
+  final bool sign, meter;
+
+  /// A patrol car's beacons on. Steady: both halves ([beaconLeft],
+  /// [beaconRight]) lit; flashing: a game sets the halves each step of
+  /// the flash pattern (`BeaconPattern.lights`; in the car's file:
+  /// EXPORTS.md, Cars: Taxi and patrol parts). A single beacon in the
+  /// middle goes with [beaconLeft].
+  final bool beacon, beaconLeft, beaconRight;
 
   /// How bright [lamp] is.
   LampLevel level(CarLamp lamp) {
@@ -219,6 +251,11 @@ class CarLights {
       LampKind.roof => when(roof),
       LampKind.dash => when(on || dials),
       LampKind.glow || LampKind.dashGlow => when(glow),
+      LampKind.sign => when(sign),
+      LampKind.meter => when(meter),
+      LampKind.beacon => when(
+        beacon && (lamp.side > 0 ? beaconRight : beaconLeft),
+      ),
     };
   }
 
@@ -232,6 +269,11 @@ class CarLights {
     bool? roof,
     bool? dials,
     bool? glow,
+    bool? sign,
+    bool? meter,
+    bool? beacon,
+    bool? beaconLeft,
+    bool? beaconRight,
   }) => CarLights(
     beam: beam ?? this.beam,
     brake: brake ?? this.brake,
@@ -242,6 +284,11 @@ class CarLights {
     roof: roof ?? this.roof,
     dials: dials ?? this.dials,
     glow: glow ?? this.glow,
+    sign: sign ?? this.sign,
+    meter: meter ?? this.meter,
+    beacon: beacon ?? this.beacon,
+    beaconLeft: beaconLeft ?? this.beaconLeft,
+    beaconRight: beaconRight ?? this.beaconRight,
   );
 
   Map<String, Object?> toJson() => {
@@ -254,6 +301,14 @@ class CarLights {
     'roof': roof,
     'dials': dials,
     'glow': glow,
+    // (Left out while off: a state saved before them reads the same.)
+    if (sign) 'sign': true,
+    if (meter) 'meter': true,
+    if (beacon) ...{
+      'beacon': true,
+      'beaconLeft': beaconLeft,
+      'beaconRight': beaconRight,
+    },
   };
 
   /// Reads what [toJson] writes; anything missing or unknown is off.
@@ -270,6 +325,11 @@ class CarLights {
       roof: flag('roof'),
       dials: flag('dials'),
       glow: flag('glow'),
+      sign: flag('sign'),
+      meter: flag('meter'),
+      beacon: flag('beacon'),
+      beaconLeft: flag('beaconLeft', true),
+      beaconRight: flag('beaconRight', true),
     );
   }
 
@@ -284,7 +344,12 @@ class CarLights {
       other.fogs == fogs &&
       other.roof == roof &&
       other.dials == dials &&
-      other.glow == glow;
+      other.glow == glow &&
+      other.sign == sign &&
+      other.meter == meter &&
+      other.beacon == beacon &&
+      other.beaconLeft == beaconLeft &&
+      other.beaconRight == beaconRight;
 
   @override
   int get hashCode => Object.hash(
@@ -297,6 +362,11 @@ class CarLights {
     roof,
     dials,
     glow,
+    sign,
+    meter,
+    beacon,
+    beaconLeft,
+    beaconRight,
   );
 }
 

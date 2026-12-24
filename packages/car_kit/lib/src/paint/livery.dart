@@ -13,6 +13,7 @@ import '../design.dart';
 import '../geometry.dart';
 import 'finish.dart';
 import 'page.dart';
+import 'service_crests.dart';
 import 'stickers.dart';
 import 'tiles.dart';
 
@@ -40,7 +41,23 @@ enum Livery {
   swoosh('Swoosh', "A '90s brush sweep rising to the tail", 2),
   heritage('Three bands', 'Three bands along the side, up over the roof', 3),
   checker('Chequered sills', 'Two rows of checks between the wheels', 2),
-  flames('Flames', 'Flames from the nose, licking back', 2);
+  flames('Flames', 'Flames from the nose, licking back', 2),
+  cabBand('Cab band', 'A chequered band right round the car, lined', 2),
+  cabDoors(
+    'Cab panels',
+    'The side between the wheels in a second colour, a stripe at its foot',
+    2,
+  ),
+  patrolHalves(
+    'Patrol two-tone',
+    'The lower body, the bonnet and the tail in a second colour',
+    2,
+  ),
+  patrolBand(
+    'Patrol band',
+    'A wide band along the side, hashed at the tail',
+    2,
+  );
 
   const Livery(this.label, this.note, this.colours);
   final String label, note;
@@ -129,6 +146,7 @@ abstract final class StickerSlots {
   static const banner = 'banner';
   static const rear = 'stickerRear';
   static const window = 'stickerWindow';
+  static const crest = 'doorCrest';
 }
 
 /// The typed words a car carries: their ids.
@@ -149,6 +167,7 @@ class LiverySpec {
     this.bannerText = 'KEI CLUB',
     this.rear = 'none',
     this.window = 'none',
+    this.crest = 'none',
     this.plate = PlateStyle.white,
     this.frontPlate = FrontPlate.fitted,
     this.plateText = '58-21',
@@ -169,6 +188,7 @@ class LiverySpec {
     bannerText: d.texts[CarTexts.banner] ?? 'KEI CLUB',
     rear: d.parts[StickerSlots.rear] ?? 'none',
     window: d.parts[StickerSlots.window] ?? 'none',
+    crest: d.parts[StickerSlots.crest] ?? 'none',
     plate: PlateStyle.of(d),
     frontPlate: FrontPlate.of(d),
     plateText: d.texts[CarTexts.plate] ?? '58-21',
@@ -187,6 +207,10 @@ class LiverySpec {
   /// rear quarters, one on the bonnet, the windscreen's banner, the
   /// back window's and the side windows' stickers.
   final String door, quarter, bonnet, banner, rear, window;
+
+  /// A taxi's or a patrol car's crest on the doors ('none': none;
+  /// paint/service_crests.dart).
+  final String crest;
   final String bannerText;
   final PlateStyle plate;
   final FrontPlate frontPlate;
@@ -439,6 +463,50 @@ class LiveryPaint {
         final edge = reach + tongue * tongue * l * (side ? 0.3 : 0.1) * long;
         if (s > edge) return 0;
         return s > edge - 0.05 - tongue * 0.1 ? 2 : 1;
+      case Livery.cabBand:
+        // Two rows of small checks, a line over and under them.
+        if (top) return 0;
+        const sq = 0.045;
+        final y0 = clear + 0.05, q = h - y0;
+        if (q < -0.022 || q >= sq * 2 + 0.022) return 0;
+        if (q < -0.008 || q >= sq * 2 + 0.008) return 1;
+        if (q < 0 || q >= sq * 2) return 0;
+        final i = ((side ? s : z + f.w2) / sq).floor();
+        return (i + (q / sq).floor()).isEven ? 1 : 2;
+      case Livery.cabDoors:
+        // The doors' skin between the wheels, its ends leaning; a stripe
+        // along its foot.
+        if (!side) return 0;
+        // (Its top: the belt, no higher than it is at the door's front.)
+        final y0 = f.sill + 0.03;
+        final y1 = math.min(f.belt(s), f.belt(fa + arch + 0.3)) - 0.035;
+        if (h < y0 || h > y1) return 0;
+        final lean = (h - y0) * 0.22;
+        final s0 = fa + arch + 0.09 - lean, s1 = ra - arch - 0.09 - lean;
+        if (s < s0 || s > s1) return 0;
+        return h > y0 + 0.05 && h < y0 + 0.085 ? 2 : 1;
+      case Livery.patrolHalves:
+        // Everything under the split line, the bonnet and the tail's top;
+        // a fine line over the split.
+        final split = clear + 0.15;
+        if (top) {
+          final low = f.body.top(s.clamp(0.0, l)) < clear + 0.45;
+          return low && f.body.top(s.clamp(0.0, l)) - f.belt(s) < 0.03 ? 1 : 0;
+        }
+        if (h < split) return 1;
+        return h > split + 0.02 && h < split + 0.036 ? 2 : 0;
+      case Livery.patrolBand:
+        // A wide band at the waist; over the rear wheel it is cut into
+        // leaning bars.
+        if (top) return 0;
+        final y0 = clear + 0.045, y1 = y0 + 0.13;
+        if (h > y1 + 0.016 && h < y1 + 0.03) return 2;
+        if (h < y0 || h > y1) return 0;
+        if (side && s > ra - arch - 0.12) {
+          final q = s - (ra - arch - 0.12) + (h - y0) * 0.7;
+          return (q / 0.075).floor().isEven ? 2 : 1;
+        }
+        return 1;
     }
   }
 }
@@ -559,6 +627,12 @@ void paintStickers(
     for (final (i, id) in row.$2.indexed) {
       if (i < spots.doorRow.length) sides(makerArt(id), spots.doorRow[i]);
     }
+  }
+  // (A taxi's or a patrol car's crest on the door's middle: a race
+  // number has that place first.)
+  if (stickerIn(serviceCrests, spec.crest)?.art case final art?
+      when spec.number == RaceNumber.none) {
+    sides(art, spots.number);
   }
   final quarter = makerStacks[spec.quarter] != null
       ? makerStack(makerStacks[spec.quarter]!.$2)

@@ -86,14 +86,18 @@ abstract final class Atlas {
   static const glowTube = Tex(240, 192, 16, 8);
   static const glowFade = Tex(224, 200, 32, 8);
 
-  /// Free for the steps to come: 64 x 6 under the banner, 8 x 16
-  /// beside the side windows' sticker and the 16 x 16 swatch at
-  /// (224, 240).
-  static const free = [
-    Tex(192, 186, 64, 6),
-    Tex(176, 224, 8, 16),
-    Tex(224, 240, 16, 16),
-  ];
+  /// The taxi and patrol parts' tiles (parts/service_paint.dart): a
+  /// taxi sign's face (its mark), its plain lens and the same with a
+  /// band across it; a beacon's lens in each of its two colours.
+  static const sign = Tex(224, 240, 16, 8);
+  static const beacon = Tex(224, 248, 8, 8);
+  static const beacon2 = Tex(232, 248, 8, 8);
+  static const signPlain = Tex(176, 224, 8, 4);
+  static const signBand = Tex(176, 228, 8, 4);
+
+  /// Free for the steps to come: 64 x 6 under the banner and 8 x 8
+  /// under the taxi sign's lens.
+  static const free = [Tex(192, 186, 64, 6), Tex(176, 232, 8, 8)];
 
   static const _slots = [
     (240, 96), (240, 112), (240, 128), (224, 144), (240, 144), //

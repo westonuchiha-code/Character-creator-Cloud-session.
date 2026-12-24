@@ -89,6 +89,14 @@ const kits = <String, Map<String, String>>{
     'bumperR': 'step',
     'exhaust': 'highExit',
   },
+  // (A patrol car's push bar, the pods on its top rail.)
+  'patrol': {
+    'bumperF': 'pushBar',
+    'towHook': 'steel',
+    'headlights': 'square',
+    'fogLamps': 'rallyPods',
+    'taillights': 'smoked',
+  },
   'low': {
     'bumperF': 'aero',
     'towHook': 'steel',
