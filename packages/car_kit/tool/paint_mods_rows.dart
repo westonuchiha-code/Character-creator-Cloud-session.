@@ -919,4 +919,37 @@ final paintModSheets = [
         ),
     ],
   ),
+  PaintSheet(
+    'paint_bonnet',
+    'Car Creator: the bonnet in the second colour, on all nine bodies',
+    'Second colour: Bonnet. The bonnet alone inside its shut lines; a '
+        'body with no bonnet gets its nose panel under the windscreen.',
+    [
+      PaintRow(
+        'Black bonnet',
+        'The classic: satin black on a bright car.',
+        {'twoTone': 'bonnet'},
+        colorSets: [
+          {'paint': 0xFFE8742A, 'paint2': 0xFF202226},
+          {'paint': 0xFFF4F1E6, 'paint2': 0xFF202226},
+          {'paint': 0xFFF2D640, 'paint2': 0xFF202226},
+          {'paint': 0xFFC8302C, 'paint2': 0xFF202226},
+          {'paint': 0xFF40C8A0, 'paint2': 0xFF202226},
+        ],
+      ),
+      PaintRow(
+        'Two-tone bonnet',
+        'Any second colour.',
+        {'twoTone': 'bonnet'},
+        colorSets: [
+          {'paint': 0xFF2848C8, 'paint2': 0xFFF4F1E6},
+          {'paint': 0xFF202226, 'paint2': 0xFFD8306C},
+          {'paint': 0xFF8FD8E8, 'paint2': 0xFF7030B8},
+          {'paint': 0xFFF8B8D0, 'paint2': 0xFF1E8C8A},
+          {'paint': 0xFFF4F1E6, 'paint2': 0xFFE8742A},
+        ],
+        view: 'top',
+      ),
+    ],
+  ),
 ];

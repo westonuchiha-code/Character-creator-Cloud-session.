@@ -856,6 +856,10 @@ Categories and pages:
   Skid marks); the car's `.glb` says each wheel's `tyre` and `tread`.
 - **Paint**: Colourway, Finish (paint finish, two-tone, trim style),
   Colours (paint, second paint, shift colour, accent, trim, interior).
+  Two-tone says where the second paint goes: Lower sills, One colour,
+  Lower half, Roof, Roof and sills, or **Bonnet** (the bonnet alone,
+  inside its shut lines: a black bonnet or any colour; a body with no
+  bonnet gets its nose panel under the windscreen instead).
   Finishes: Solid, Metallic, Pearl, Candy, **Metal flake** (big flakes
   thick in the paint, glinting silver and two lights of the colour's
   own), **Colour shift** (the body colour low on the sides turns to the

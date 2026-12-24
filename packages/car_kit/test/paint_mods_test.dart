@@ -1071,4 +1071,59 @@ void main() {
       });
     }
   });
+
+  group('the bonnet in the second colour', () {
+    const body = 0xFFF2D640, second = 0xFF2848C8;
+    int near(Uint32List page, Tex t, int c) =>
+        _texels(page, t).where((q) => _dist(q, c) < 90).length;
+
+    test('it is a choice of the second colour', () {
+      expect(CarKit.slot('twoTone')!.option('bonnet'), isNotNull);
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: the bonnet (or the nose panel) alone takes the second '
+          'colour, and the file has it', () {
+        CarDesign car(String tone) => CarKit.repair(
+          CarDesign(
+            parts: {'body': b.id, 'twoTone': tone},
+            colors: const {'paint': body, 'paint2': second},
+          ),
+        );
+        final mono = buildCarModel(car('mono')).page!;
+        final m = buildCarModel(car('bonnet'));
+        final page = m.page!;
+        // The sides and the back are as with one colour.
+        for (final t in [Atlas.sideR, Atlas.sideL, Atlas.back]) {
+          expect(near(page, t, second), near(mono, t, second), reason: b.id);
+        }
+        // A bonnet: on the top's front, its sides alike, the roof left;
+        // none: the nose panel on the front.
+        final front = near(page, Atlas.front, second);
+        final top = near(page, Atlas.top, second);
+        if (b.bonnet) {
+          expect(top, greaterThan(500), reason: b.id);
+          expect(front, near(mono, Atlas.front, second), reason: b.id);
+          const t = Atlas.top;
+          final behind = Tex(t.x + t.w * 0.45, t.y, t.w * 0.55, t.h);
+          expect(near(page, behind, second), 0, reason: b.id);
+          final half = Tex(t.x, t.y, t.w, t.h / 2);
+          final other = Tex(t.x, t.y + t.h / 2, t.w, t.h / 2);
+          expect(
+            near(page, half, second),
+            closeTo(near(page, other, second), 40),
+            reason: b.id,
+          );
+        } else {
+          expect(front, greaterThan(250), reason: b.id);
+          expect(top, near(mono, Atlas.top, second), reason: b.id);
+        }
+        final glb = exportCarGlb(m);
+        _expectPageExported(m, glb, b.id);
+        final paint = glbGameData(glb)['paint']! as Map;
+        expect(paint['twoTone'], 'bonnet');
+        expect(paint['second'], second);
+      });
+    }
+  });
 }

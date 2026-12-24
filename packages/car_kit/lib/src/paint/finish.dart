@@ -54,6 +54,11 @@ enum TwoTone {
   roofSills(
     'Roof and sills',
     'The roof and pillars, and below the bumper line',
+  ),
+  bonnet(
+    'Bonnet',
+    'The bonnet alone, inside its shut lines (a body with none: the nose '
+        'panel under the windscreen)',
   );
 
   const TwoTone(this.label, this.note);

@@ -232,7 +232,11 @@ Uint32List paintHotHatch(CarDesign d) {
     final (_, topH, _) = hatchLiveryFrame.at(PanelFace.top, u, v);
     var c =
         (livery.coat(PanelFace.top, s * _S.ks, topH, z * _S.kz, x, y) ??
-                (roofs ? roofCoat : coat))
+                (roofs
+                    ? roofCoat
+                    : (tone == TwoTone.bonnet && _inside(s, z, bonnet)
+                          ? coat2
+                          : coat)))
             .at(x, y, roofs ? 1 : 0.85);
     if (_outline(s, z, bonnet) < texel * 0.55) return line(c);
     if (s < _S.bonnetS1) {

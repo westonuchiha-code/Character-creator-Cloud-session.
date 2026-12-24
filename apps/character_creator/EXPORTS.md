@@ -2006,7 +2006,8 @@ know is in `gameData`:
 
 - `paint`: `finish` (`solid`, `metallic`, `pearl`, `candy`, `flake`,
   `shift`, `satin`, `matte`, `primer`), `color` and `second` (opaque
-  ARGB numbers) and `twoTone` (where the second colour goes).
+  ARGB numbers) and `twoTone` (where the second colour goes: `sills`,
+  `mono`, `halves`, `roof`, `roofSills`, `bonnet`).
 - **Colour shift** (`finish: shift`): `paint.shift` is the two ends,
   `[body colour, shift colour]`. The file has the turn baked in by the
   way each panel faces (the body colour low on the sides, the shift
