@@ -158,6 +158,7 @@ mistake I can make. It must not happen again.
 - **Every base:** in a creator, every part is made and checked on every base
   (every car body, every character size) from the start.
 - **Fable:** never, unless the owner asks for it. Cheaper models do everything else.
+- **One or two agents at a time (owner, 2026-12-24, verbatim):** "So why are we running so many agents at the same time if we're slowing the machine down that much why aren't we instead one doing one thing after another"; "you can't tell them to f****** pause". Eight at once made each test run take 20-30 minutes and crash on memory. So at most two agents run at once; the rest wait paused (they finish the run in hand, start nothing new, keep their work). I start the next only when one finishes.
 - **Asking for photos (owner, 2026-12-21):** "you have to tell me what it is you need photos of ... I want you to ask me for photos when it's something that I can send you some unique thing I'm not going to really be able to send you unique Road photos." So: name exactly which items I need photos of, and only unique things; plain surfaces (roads, asphalt) come from the Photo World textures and the look we already have.
 - **Photos:** I build objects from the owner's photos. When there are none, I look in
   the Photo World repo (westonuchiha-code/Photo-game) for references; I don't keep
