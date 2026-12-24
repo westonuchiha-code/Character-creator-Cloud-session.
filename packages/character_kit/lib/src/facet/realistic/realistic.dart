@@ -7,6 +7,7 @@ export 'base_shape.dart';
 export 'head_glb.dart';
 export 'head_paint.dart';
 export 'head_shape.dart';
+export 'body_accessories.dart';
 export 'body_figure.dart';
 export 'body_glb.dart';
 export 'body_pelvis.dart';

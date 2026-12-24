@@ -300,6 +300,24 @@ RealisticBodyExport exportRealisticBody(
     });
   }
 
+  // What is worn in the accessory slots: each its own picture and
+  // material.
+  final accessoryMaterial = <RPart, int>{};
+  for (final a in body.accessories) {
+    accessoryMaterial[a.part] = materials.length;
+    images.add({
+      'name': 'accessory_${a.part.name.substring(5)}',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(rPng(a.picture, a.width, a.height)),
+    });
+    materials.add({
+      ...material('accessory_${a.part.name.substring(5)}', images.length - 1),
+      'alphaMode': 'MASK',
+      'alphaCutoff': 0.4,
+      'doubleSided': true,
+    });
+  }
+
   // ---- the skeleton: node 0 the figure, then the 17 joints in the
   // skeleton's order.
   final at = facetBindJoints(s);
@@ -371,6 +389,7 @@ RealisticBodyExport exportRealisticBody(
           'material': switch (p.page) {
             RPage.face => faceMaterial,
             RPage.glasses => gearMaterial[p.page]!,
+            RPage.accessory => accessoryMaterial[p]!,
             RPage.under => 1,
             RPage.skin => 0,
           },
@@ -381,6 +400,9 @@ RealisticBodyExport exportRealisticBody(
         ? body.worn.firstWhere((w) => 'wear_${w.id}' == p.name)
         : null;
     final gear = p.page == RPage.glasses;
+    final acc = p.page == RPage.accessory
+        ? body.accessories.firstWhere((a) => identical(a.part, p))
+        : null;
     nodes.add({
       'name': p.name,
       'mesh': meshes.length - 1,
@@ -389,6 +411,13 @@ RealisticBodyExport exportRealisticBody(
         if (p.zone != null) 'zone': p.zone,
         // (The glasses: a piece of their own, to hide or swap.)
         if (gear) ...{'gear': p.page.name, 'slot': p.slot, 'depthBias': 0.03},
+        // (An accessory: a piece of its own, to hide or swap.)
+        if (acc != null) ...{
+          'accessory': acc.id,
+          'slot': acc.slot,
+          'label': acc.label,
+          'depthBias': 0.03,
+        },
         if (wear != null) ...{
           'wear': wear.id,
           'slot': wear.slot,

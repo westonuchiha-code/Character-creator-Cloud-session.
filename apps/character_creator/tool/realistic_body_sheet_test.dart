@@ -643,6 +643,63 @@ void main() {
       }
     }
 
+    if (which.contains('accessories')) {
+      // The base set's accessories on the realistic heads and bodies:
+      // each from its own exported .glb, from the front and turned.
+      const sets = <(String, Map<String, String>)>[
+        ('snapback', {'head': 'hat_snapback_flat'}),
+        ('beanie', {'head': 'hat_beanie_cuff'}),
+        ('bucket hat', {'head': 'hat_bucket_soft'}),
+        ('fedora', {'head': 'hat_fedora_band'}),
+        ('round glasses', {'face': 'face_round_wood'}),
+        ('square glasses', {'face': 'face_thick_rectangle'}),
+        ('hoops', {'ears': 'ear_big_hoop'}),
+        ('chain', {'neck': 'neck_cuban_chain'}),
+        (
+          'cap, glasses, hoops, medallion',
+          {
+            'head': 'hat_snapback_flat_back',
+            'face': 'face_soft_square_fade',
+            'ears': 'ear_huggie',
+            'neck': 'neck_gold_medallion',
+          },
+        ),
+      ];
+      const w = 230, h = 260;
+      for (final s in sexes) {
+        final sheet = _Sheet(
+          12 + sets.length * (w + 12),
+          50 + 3 * (h + 34),
+          'Realistic ${s.label.toLowerCase()}: accessories, each from its '
+          'own exported .glb',
+        );
+        for (final (i, (label, acc)) in sets.indexed) {
+          final d = of(s).copyWith(accessories: acc);
+          final (node, _, _) = await body(d, file: 'acc_${s.name}_$i');
+          File('$_out/acc_${s.name}_$i.glb').deleteSync();
+          final top = d.spec.height;
+          for (final (k, yaw) in [0.0, 0.8, 1.5708].indexed) {
+            sheet.put(
+              await _shot(
+                r,
+                node,
+                clean,
+                Vector3(0, top - 0.17, 0),
+                0.62,
+                yaw,
+                w,
+                h,
+              ),
+              12.0 + i * (w + 12),
+              50.0 + k * (h + 34),
+              label,
+            );
+          }
+        }
+        await sheet.save('body_${s.name}_5_accessories');
+      }
+    }
+
     if (which.contains('build')) {
       // The bust, the belly and the muscle: each at -1 and +1 beside the
       // body as measured, from the front of the side and from the side.

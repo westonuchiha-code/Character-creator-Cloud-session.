@@ -140,6 +140,7 @@ class RealisticDesign {
     this.tweaks = const BodyTweaks(),
     this.stubble = 0,
     this.underwear = true,
+    this.accessories = const {},
     RFaceLook? face,
   }) : _face = face; // ignore: prefer_initializing_formals
 
@@ -161,6 +162,10 @@ class RealisticDesign {
   /// figure a game dresses, smooth as a doll).
   final bool underwear;
 
+  /// What it wears in the accessory slots (`PartSlot.accessories`): a
+  /// slot's name to the id of one of the base set's accessory parts.
+  final Map<String, String> accessories;
+
   final RFaceLook? _face;
 
   /// Its face: which bare face, skin tone, nose, eyes, ears, lips and
@@ -179,6 +184,7 @@ class RealisticDesign {
     BodyTweaks? tweaks,
     double? stubble,
     bool? underwear,
+    Map<String, String>? accessories,
     RFaceLook? face,
   }) => RealisticDesign(
     name: name ?? this.name,
@@ -187,6 +193,7 @@ class RealisticDesign {
     tweaks: tweaks ?? this.tweaks,
     stubble: stubble ?? this.stubble,
     underwear: underwear ?? this.underwear,
+    accessories: accessories ?? this.accessories,
     face: face ?? _face,
   );
 
@@ -200,6 +207,7 @@ class RealisticDesign {
     if (!tweaks.isIdentity) 'tweaks': tweaks.toJson(),
     if (stubble != 0) 'stubble': stubble,
     if (!underwear) 'underwear': false,
+    if (accessories.isNotEmpty) 'accessories': accessories,
     if (_face != null) 'face': _face.toJson(),
   };
 
@@ -213,45 +221,61 @@ class RealisticDesign {
     tweaks: BodyTweaks.fromJson(j['tweaks']),
     stubble: ((j['stubble'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
     underwear: j['underwear'] != false,
+    accessories: {
+      if (j['accessories'] case final Map m)
+        for (final e in m.entries)
+          if (e.value is String) '${e.key}': e.value as String,
+    },
     face: j['face'] is Map ? RFaceLook.fromJson(j['face']) : null,
   );
 }
 
-FacetSpec _with(FacetSpec s, List<TorsoRing> torso, double shoulderX) =>
-    FacetSpec(
-      name: s.name,
-      height: s.height,
-      head: s.head,
-      palette: s.palette,
-      hair: s.hair,
-      top: s.top,
-      legs: s.legs,
-      shoes: s.shoes,
-      neckY: s.neckY,
-      neckR: s.neckR,
-      shoulderY: s.shoulderY,
-      shoulderX: shoulderX,
-      chestY: s.chestY,
-      spineY: s.spineY,
-      hipsY: s.hipsY,
-      legTopY: s.legTopY,
-      legX: s.legX,
-      kneeY: s.kneeY,
-      ankleY: s.ankleY,
-      upperArm: s.upperArm,
-      foreArm: s.foreArm,
-      handLen: s.handLen,
-      handW: s.handW,
-      torso: torso,
-      arm: s.arm,
-      leg: s.leg,
-      footLen: s.footLen,
-      footW: s.footW,
-      soleH: s.soleH,
-      shoeH: s.shoeH < 0 ? 0 : s.shoeH,
-      headZ: s.headZ,
-      stance: s.stance,
-    );
+/// The body [s] wearing [accessories] (slot name: an accessory's id) and
+/// nothing else: what the base set's accessory parts are built on for a
+/// realistic body.
+FacetSpec realisticWearSpec(FacetSpec s, Map<String, String> accessories) =>
+    _with(s, s.torso, s.shoulderX, accessories: accessories);
+
+FacetSpec _with(
+  FacetSpec s,
+  List<TorsoRing> torso,
+  double shoulderX, {
+  Map<String, String>? accessories,
+}) => FacetSpec(
+  accessories: accessories ?? s.accessories,
+  name: s.name,
+  height: s.height,
+  head: s.head,
+  palette: s.palette,
+  hair: s.hair,
+  top: s.top,
+  legs: s.legs,
+  shoes: s.shoes,
+  neckY: s.neckY,
+  neckR: s.neckR,
+  shoulderY: s.shoulderY,
+  shoulderX: shoulderX,
+  chestY: s.chestY,
+  spineY: s.spineY,
+  hipsY: s.hipsY,
+  legTopY: s.legTopY,
+  legX: s.legX,
+  kneeY: s.kneeY,
+  ankleY: s.ankleY,
+  upperArm: s.upperArm,
+  foreArm: s.foreArm,
+  handLen: s.handLen,
+  handW: s.handW,
+  torso: torso,
+  arm: s.arm,
+  leg: s.leg,
+  footLen: s.footLen,
+  footW: s.footW,
+  soleH: s.soleH,
+  shoeH: s.shoeH < 0 ? 0 : s.shoeH,
+  headZ: s.headZ,
+  stance: s.stance,
+);
 
 /// The body of [sex] with the sliders applied: the base set's own rule
 /// for every joint and limb (`proportionedSpec`), and for the trunk the

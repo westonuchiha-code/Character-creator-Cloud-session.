@@ -31,13 +31,14 @@ import 'body_wear.dart';
 import 'face_light.dart';
 import 'face_heads_shape.g.dart';
 import 'face_art.dart';
+import 'body_accessories.dart';
 import 'face_paint.dart' show RFaceMap;
 
 /// The pictures a body's pieces are drawn with: its skin, and what its
 /// underwear is painted on (laid out exactly as the skin's, see-through
 /// where there is no cloth), and the face's (the front of the head seen
 /// from in front: the picture a game swaps for another expression).
-enum RPage { skin, under, face, glasses }
+enum RPage { skin, under, face, glasses, accessory }
 
 /// One piece of a body: a mesh of its own in the file.
 class RPart {
@@ -1632,6 +1633,9 @@ class RealisticBody {
   /// What it wears, in the order of its pieces.
   final List<RWear> worn;
 
+  /// What it wears in its accessory slots, each a part of [parts].
+  List<RWornAccessory> accessories = const [];
+
   RealisticSex get sex => design.sex;
   int get triangles => parts.fold(0, (a, p) => a + p.triangles);
 
@@ -1801,7 +1805,10 @@ class RealisticBody {
     }
     parts.addAll(wear.values);
     if (design.face.glasses) parts.add(_glasses(model, spec));
-    return RealisticBody._(design, model, spec, parts, worn);
+    final accessories = buildRealisticAccessories(design, model, spec);
+    parts.addAll([for (final a in accessories) a.part]);
+    return RealisticBody._(design, model, spec, parts, worn)
+      ..accessories = accessories;
   }
 
   // The glasses: the frame as a card standing before the eyes (its
