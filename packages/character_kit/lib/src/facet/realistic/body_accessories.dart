@@ -215,15 +215,22 @@ RWornAccessory _piece(
   final yTo = real.chin + to * (real.top - real.chin);
   double ratio(Float64List a, Float64List b) {
     final was = made._at(a, t);
-    return was.abs() < 1e-6 ? 1 : (real._at(b, to) / was).clamp(0.5, 1.6);
+    // (A hat stands a little off the scalp, so the skin never shows
+    // through it.)
+    final k = was.abs() < 1e-6 ? 1.0 : (real._at(b, to) / was).clamp(0.5, 1.6);
+    return hat ? k * 1.05 : k;
   }
 
   final kx = ratio(made.wide, real.wide);
   final kFront = ratio(made.front, real.front);
   final kBack = ratio(made.back, real.back);
+  // (A hat is worn tipped back: level it sat like a plate on this
+  // head, the back of the skull bare under it. Its rim's front stays.)
+  final tilt = hat ? 0.16 : 0.0;
+  final zRim = real._at(real.front, to);
   // (A hat's crown stays tall enough to clear the top of this head.)
   final ky = hat && high > yFrom + 0.02
-      ? math.max(kx, (real.top + 0.008 - yTo) / (high - yFrom))
+      ? math.max(kx, (real.top + 0.02 + tilt * zRim - yTo) / (high - yFrom))
       : kx;
   for (var i = 0; i < n; i++) {
     final weight = <int, double>{};
@@ -236,10 +243,13 @@ RWornAccessory _piece(
     var at = (p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
     final onHead = weight[headJoint] ?? 0;
     if (onHead > 0) {
+      final z = at.$3 >= 0 ? at.$3 * kFront : at.$3 * kBack;
       final moved = (
         at.$1 * kx,
-        yTo + (at.$2 - yFrom) * (at.$2 > yFrom ? ky : kx),
-        at.$3 >= 0 ? at.$3 * kFront : at.$3 * kBack,
+        yTo +
+            (at.$2 - yFrom) * (at.$2 > yFrom ? ky : kx) -
+            tilt * (zRim - z).clamp(0.0, 1.0),
+        z,
       );
       at = (
         at.$1 + (moved.$1 - at.$1) * onHead,
