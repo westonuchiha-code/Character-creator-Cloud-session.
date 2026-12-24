@@ -245,6 +245,9 @@ void main() {
         const heads = [20, 23, 27, 31, 0, 4, 10, 13];
         final refs = <ui.Image>[];
         for (final n in const ['f_heads', 'm_heads']) {
+          // (The owner's sheets are not in git: without them the sheet
+          // is made without that column.)
+          if (_refs.isEmpty || !File('$_refs/$n.png').existsSync()) break;
           final codec = await ui.instantiateImageCodec(
             File('$_refs/$n.png').readAsBytesSync(),
           );
@@ -504,6 +507,9 @@ void main() {
         const w = 300.0;
         final refs = <ui.Image>[];
         for (final n in const ['f_heads', 'm_heads']) {
+          // (The owner's sheets are not in git: without them the sheet
+          // is made without that column.)
+          if (_refs.isEmpty || !File('$_refs/$n.png').existsSync()) break;
           final codec = await ui.instantiateImageCodec(
             File('$_refs/$n.png').readAsBytesSync(),
           );
@@ -546,6 +552,10 @@ void main() {
             "from where the owner's side picture is taken",
             w,
           );
+          if (refs.length < 2) {
+            y += w + 26;
+            continue;
+          }
           final im = refs[ref ~/ 20];
           final k = ref % 20;
           final cw = im.width / 6, ch = im.height / 10;
