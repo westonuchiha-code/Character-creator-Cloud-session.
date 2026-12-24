@@ -510,5 +510,5 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 4. ANSWERED: new fronts + extra parts from 14 face photos approved; start after 10m3 b.
 6. ANSWERED: Japan step c: "Yes", after the new fronts (10m4).
 7. ANSWERED: Japan step d: "Yes", after step c.
-8. Paintbrush-specific moves (two-handed staff swings, painting strokes): wanted?
+8. ANSWERED: paintbrush moves: "Yes" (two-handed staff swings, painting strokes); after the brush build-out.
 5. Garage decorations: last, needs the owner's input.
