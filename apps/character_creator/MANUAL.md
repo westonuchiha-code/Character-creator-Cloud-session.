@@ -551,7 +551,8 @@ character: they only change how it is shown.*
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
-  breaks, Vape puffs (with a vape wand), JRPG world, the JRPG field
+  breaks, Vape puffs (with a vape wand), Paintbrush (with a paintbrush),
+  JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
   over), Climbing and ledges, Grooves and Hip hop steps, and the
@@ -614,6 +615,21 @@ character: they only change how it is shown.*
   attack go, and whether it fits this character (with a sword or
   anything else in the hands, the hand moves are marked, not removed;
   the chest and the mouth still fit). EXPORTS.md, "Energy attacks".
+- **Paintbrush** (its own group; offered with a paintbrush in the right
+  hand, the moves for its size): with a hand brush or a sword-length
+  brush, held in one hand: *stroke across a wall* (right to left at eye
+  level, the head's flat to the wall), *stroke down a wall*, *three
+  dabs* and *flick, paint thrown* (the brush drawn back over the
+  shoulder and whipped forward). With a staff brush, held in two hands:
+  *stroke across a wall* (the staff held like a spear), *two thrusts*
+  (a dab each), *swing* (drawn up across the body, then cut down across
+  the front: a long stroke in the air, and a blow) and *slam* (its head
+  brought down on the ground ahead: a splatter there, and a blow). Each
+  plays once, from the battle stance and back. The brush's tip runs
+  straight along the wall on every body and size, with every brush. The
+  exported `.glb` carries the moves for the brush the character holds,
+  each saying what it paints, when, and where the tip is (EXPORTS.md,
+  "Paintbrush moves"). The portrait poses do not include them.
 - **Emotions** (happy; surprise and wonder; thinking and doubt; tired;
   shy; sad; fear and pain; disgust and anger; will; mischief; deadpan): a
   body pose for every one of the 84 moods, a starting point for a game's
@@ -662,7 +678,8 @@ beside it changing as you paint.
 
 Makes weapons from parts. Any blade fits any guard, grip and pommel.
 
-**Type** (first category): **Blades, Shields or Wands** (vape wands).
+**Type** (first category): **Blades, Shields, Wands** (vape wands) **or
+Brushes** (paintbrushes).
 Picking a type starts from its first ready-made design. Ready-made ones are
 in **Load sword or shield** (Start menu, page 1).
 
@@ -718,6 +735,52 @@ Then one category per part:
     to fit (a fancy mouthpiece finish then shows in broader bands).
   - Review sheets: `flutter test tool/vape_parts_sheet_test.dart
     --dart-define=OUT=<dir>` (the new parts, and held by every body type).
+- **Paintbrush:** Bristles, Paint, Ferrule, Handle, End, Face, Charm. A
+  weapon that paints, held in the right fist like a sword.
+  - **Bristles** (the head): Round pointed, Flat, Angled, Fan, Filbert,
+    Sword striper, Mop, Notched comb, Block, Calligraphy point. Each has
+    **Size**, **Length**, **Fullness** and **Material**. The head decides
+    the kind of stroke the brush leaves in a game.
+  - **Paint** (what it is loaded with): Clean, Dipped tip, Two tones,
+    Rainbow; **How far up** the bristles it goes, **Runs** and **Drops**.
+  - **Ferrule**: Crimped metal, Wound twine, Clear quill, Ornate bands
+    (**Length**, **Bands**).
+  - **Handle**: Plain wood, Lacquered, Bamboo, Carved (with a
+    **Carving** pattern), Glass, Taped. **Length** makes the kind of
+    brush: a short one is a hand brush held like a dagger, a longer one
+    a sword-length brush, the longest a staff brush for two hands (the
+    left hand holds it further up). **Thickness** and **Held how far
+    up** too.
+  - **End**: Plain tip, Hanging loop, Spike, Cap, Tassel.
+  - **Face** (on the ferrule): None, Googly eyes, Sleepy eyes, Button
+    eyes and nose. **Charm**: None, Bead charm, Wrist cord, Flower.
+  - Colours: Main is the bristles' hair, Jewel the paint, Second the
+    second paint and the accents (tape, cord, tassel), Metal the ferrule
+    and fittings, Wrap the handle.
+  - **Ten ready-made brushes** (Start menu → **Load sword or shield** →
+    **Paintbrushes**, or Type → **Brushes**), each with four colourways:
+    **Flat brush** (a studio flat, held like a dagger), **Ink brush** (a
+    long calligraphy brush, sword-length: carved handle, hanging loop),
+    **Giant brush** (swung with both hands: bamboo, twine, a rainbow),
+    **Glass quill** (a glass dip brush: clear handle and quill, two
+    tones), **Fan brush** (a fan on a lacquered handle, a bead hung from
+    it), **House brush** (a decorator's wide block with googly eyes on
+    its ferrule and a taped grip), **Striper** (a sword striper grown to
+    a blade: long hair, a spike at its end), **Comb brush** (a notched
+    comb on a long taped handle), **Deco brush** (a fat little filbert,
+    carved and tasselled, a flower on its handle) and **Mop staff** (a
+    mop on a pole, sleepy-eyed, a spike at the other end). Colourways:
+    Ink, Bubblegum, Lagoon, Studio, Arcade, Sherbet, Bamboo, Hazard,
+    Grape soda, Frost (four of them on each brush).
+  - A character carries a brush in the right hand (Gear page) and gets
+    the **Paintbrush** moves for its size (Moves and poses). The
+    exported brush says where its tip is, how wide its stroke is, what
+    paint it holds and which paint marks suit it; a Game pack with a
+    brush in it also gets the paint marks themselves (strokes, dabs,
+    splatters and drips a game stamps on walls or enemies), in
+    `paint_marks/`. EXPORTS.md, "Paintbrush".
+  - Review sheets: `flutter test tool/paintbrush_sheet_test.dart` and
+    `tool/brush_moves_sheet_test.dart`.
 
 Each part has up to three pages:
 

@@ -2413,11 +2413,238 @@ word the colourway and the type share said once (`Steel pen`, not
 "Steel steel pen"): character_kit's `gearName`.
 
 File extras: `gear` (its name), `kind` (`weapon`), `type` (the design's
-type id), `weaponKind` (`sword`, `shield` or `vape`), `carry`
+type id), `weaponKind` (`sword`, `shield`, `vape` or `brush`: a paintbrush,
+below), `carry`
 (`rightHand` or `leftForearm`), `look`, `units`, `up`, `forward`, `holdNode`
 (`grip` or `strap`), `sizedFor`, `triangles`, `vertices`, `textureSize`,
 `textureSizes` (`gear: [512, 512]`), `textureFilter`, `vertexColors`, `size`, `bounds` (see Size), and `design` (the whole weapon design: it can be rebuilt from the
 .glb alone).
+
+## Paintbrush: `<name>.glb`, `extras.brush`
+
+A paintbrush is a weapon of `weaponKind` **`brush`** (Weapon Creator,
+type "Brushes"; `packages/character_kit/lib/src/facet/weapons_brush.dart`).
+It is exported as any weapon is ("Weapon / shield" above: the same root,
+`mesh_weapon`, `grip` node with `extras.attach: "grip_R"`, materials and
+file extras), held in the right fist like a sword: the handle runs along
+**+Z** through the fist (the origin), the bristles' tip at +Z; a flat
+head is wide along Y and thin along X. `carry` is `rightHand`.
+
+Ten type ids (`type`): `flatBrush`, `inkBrush`, `giantBrush`,
+`glassQuill`, `fanBrush`, `houseBrush`, `striperBrush`, `combBrush`,
+`decoBrush`, `mopStaff`.
+
+A brush's .glb has two more empty nodes under its root:
+
+| Node | Where | `extras` |
+|------|-------|----------|
+| `paint_tip` | the bristles' tip: **where it paints from** | `role: "paintTip"`, `along: "+Z"`, `width` (the head's width, metres), `thickness` |
+| `grip_second` | (a staff brush only) on the handle above the fist: where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
+
+and its file extras have **`brush`**: what it paints with.
+
+| Key | Value |
+|-----|-------|
+| `sizeClass` | `dagger` (a hand brush: under 0.45 m end to tip), `sword` (under 1.05 m) or `staff` (longer: two hands). **This picks which moves a character gets** (below) |
+| `moveSet` | `sword`, or `sword (two-handed)` for a staff |
+| `length` | from the handle's end to the bristles' tip (metres, for Juno) |
+| `tip`, `root` | the bristles' tip and the middle of their root, from the grip (`[x, y, z]`) |
+| `headWidth`, `headThickness`, `headLength` | the bristles at their widest (Y), thickest (X) and their length. A stroke is `headWidth` wide with the brush's flat to the wall, `headThickness` on its edge |
+| `gripRadius`, `handleEnd` | the handle's radius in the fist; where its end is (z, below the grip) |
+| `secondGrip` | (staff only) z of `grip_second` |
+| `paint` | `load` (`none`, `dipped`, `twoTone`, `rainbow`), `colours` (`#rrggbb` list; empty when clean), `ramp` (`none`, `solid`, `twoTone`, `rainbow`: how to colour its marks) and `amount` (how far up the bristles the paint goes) |
+| `stroke` | the kind of stroke its head leaves: `line`, `calligraphy`, `band`, `slant`, `oval`, `ribbon`, `fan`, `comb`, `wash` or `wide` |
+| `strokeWidth` | the same as `headWidth` |
+| `marks` | the paint marks that suit this head, by kind: `{"stroke": […], "dab": […], "splatter": […], "drip": […]}`: ids of marks in `paint_marks/` (below) |
+
+Sizes are for Juno; on another character the brush is scaled by the
+attach node's `gearScale`, as a sword is, and every length above with
+it.
+
+### Paintbrush moves
+
+A character exported **with a brush in its right hand** carries the
+brush moves for that brush's size, in the same `.glb` as its other clips
+(`apps/character_creator/lib/src/moves/moves_brush.dart`, group `paint`,
+scene `battle`). The moves see the brush as a sword in the right fist
+(loadout `sword`; no `@<loadout>` variants). A character without a brush
+has none of them. Each plays once, from the battle stance and back to
+it.
+
+**Clip names by brush size:**
+
+| `sizeClass` | Clip | Seconds | What it paints |
+|-------------|------|---------|----------------|
+| `dagger` or `sword` (one hand) | `brushStroke` | 1.6 | a stroke across a wall, right to left at eye level, the head's flat to the wall |
+| | `brushStrokeDown` | 1.5 | a stroke down a wall, the fore arm level |
+| | `brushDab` | 1.8 | three dabs on a wall |
+| | `brushFlick` | 1.3 | the brush drawn back over the shoulder and whipped forward: the paint flies off it (a splatter) |
+| `staff` (two hands, the left on `grip_second`) | `brushStaffStroke` | 1.8 | a stroke across a wall, the staff held like a spear |
+| | `brushStaffDab` | 1.8 | two thrusts at a wall, a dab each |
+| | `brushStaffSwing` | 1.6 | drawn up across the body, then cut down across the front: a long stroke in the air, and a blow |
+| | `brushStaffSlam` | 1.7 | stood up high, its head brought down on the ground ahead: a splatter there, and a blow |
+
+The brush is put where each move wants it key by key, on the very
+character and with the very brush exported, so the `paint_tip` runs
+straight along the wall through a stroke and meets it at a dab, on a kid
+as on an adult, with a hand brush as with the longest.
+
+The file's **`clipSet.paint`** (only with a brush carried) lists them, so
+a game never hard-codes a name:
+
+```json
+"paint": {"tool": "paint_tip", "hands": 1,
+          "clips": ["brushStroke", "brushStrokeDown", "brushDab", "brushFlick"],
+          "stroke": ["brushStroke", "brushStrokeDown"],
+          "dab": ["brushDab"],
+          "splatter": ["brushFlick"],
+          "attack": []}
+```
+
+`hands` is 2 for a staff brush; `stroke`, `dab` and `splatter` are the
+clips that leave a mark of that kind; `attack` the clips with a blow
+(`brushStaffSwing`, `brushStaffSlam`).
+
+Each clip's **`extras.paint`**:
+
+```json
+"paint": {"tool": "paint_tip", "hands": 1, "sizeClass": "sword",
+          "poseAt": 0.7, "headWidth": 0.05, "fits": true,
+          "marks": [{"kind": "stroke", "surface": "wall",
+                     "from": 0.4, "to": 1.0,
+                     "start": [x, y, z], "end": [x, y, z],
+                     "length": 0.62, "width": 0.05,
+                     "across": [x, y, z], "normal": [0, 0, -1],
+                     "path": [[0.4, x, y, z], [0.4333, x, y, z], …]}]}
+```
+
+- `tool`: `paint_tip`, the node on the brush's own .glb (on the
+  character's `grip_R`) the marks are laid from.
+- `hands`: 1 or 2; with 2, `secondHand: "grip_second"` (the left fist is
+  there, and the clip's `hands.L` is `fist`).
+- `sizeClass`: the brush's; `headWidth`: its head's width on this
+  character (metres).
+- `poseAt`: the moment the pose is at its fullest (for a still);
+  `hitAt`: (the two staff attacks) when the blow lands.
+- `fits`, `why`: the fit marker, below.
+- `marks`: what the clip paints, in order. All points and directions are
+  in **the character's own space** (metres; +y up, +z the way it faces),
+  read off the figure as the clip was baked: turn them by the
+  character's world transform. Every mark has `kind`, `surface` (`wall`:
+  upright, before the character; `ground`; `air`: a swing's trail, to be
+  laid on whatever the tip crosses), `width`, `across` (the way the head
+  is wide) and, on a wall or the ground, `normal` (the surface's own:
+  `[0, 0, -1]` a wall facing the character, `[0, 1, 0]` the ground).
+  - a **`stroke`**: `from` and `to` (seconds: the tip is on the surface
+    between them), `start` and `end` (where the tip is then), `length`,
+    `width` (what the head really lays, turned as it is) and `path`: the
+    tip at every key from start to end, `[t, x, y, z]`, for laying the
+    paint as the tip goes.
+  - a **`dab`** or a **`splatter`**: `t` (seconds), `point` (where the
+    tip is), `axis` (the way the brush points) and `dir` (a splatter:
+    the way its paint flies). A splatter also has **`tipVelocity`**:
+    **the speed the tip arrives with** (`[x, y, z]`, metres a second,
+    measured over the key before the mark): how hard the paint is
+    thrown, and which way, for a game that throws drops itself.
+
+**The three events.** Each clip's `events` list times the same things:
+
+```json
+"events": [{"t": 0.4, "event": "paint", "kind": "stroke", "mark": 0, "at": "paint_tip"},
+           {"t": 1.0, "event": "paintEnd", "mark": 0}]
+```
+
+| `event` | When | Fields |
+|---------|------|--------|
+| `paint` | a mark starts (a stroke's `from`; a dab's or splatter's `t`) | `kind`, `mark` (its index in `paint.marks`), `at: "paint_tip"` |
+| `paintEnd` | a stroke ends (its `to`) | `mark` |
+| `hit` | the blow lands (`hitAt`): `brushStaffSwing` 0.7 s, `brushStaffSlam` 0.8 s | |
+
+(These use the key `event`; the vape and energy cues use `effect`.)
+
+**Fit markers.** Nothing is locked: a clip that did not come out right
+on this body with this brush says so (`fits: false`) with `why`, a list
+of:
+
+| `why` | Meaning |
+|-------|---------|
+| `noBrush` | what is in the right hand is not a brush |
+| `leftHandFull` | a staff move, and the left hand carries something of its own, so it is not on the staff |
+| `leftArmCarries` | the character carries a shield or a second sword |
+| `armShort` | the right arm could not reach where the move sends the grip (over 2 cm off) |
+| `secondHandOff` | the left hand could not reach the second grip (over 2 cm off) |
+| `strokeBent` | a stroke on a wall or the ground strays more than 1.5 cm from a straight line |
+| `tipOffGround` | a ground mark's tip is more than 4 cm off the ground |
+
+**Not in the pose list.** The portrait poses (`clipSet.poses`,
+`glbPoses`) never include a brush move; use a clip's `paint.poseAt` to
+stop it for a still.
+
+**In an equip set** the bare body's clips are made the same way: with a
+brush in the right hand, its brush moves are there with `clipSet.paint`.
+
+### Paint marks: `paint_marks/` in the game pack
+
+The Creator makes the marks; a game stamps them (on walls, on enemies),
+decides how long they stay and how they fade. A game pack that holds a
+paintbrush (on its own, or carried by a character) gets them once, in
+`<pack>/paint_marks/`, and **`pack.json` has `paintMarks`**:
+`{"file": "paint_marks/paint_marks.json", "bytes": …, "files": {<path>:
+<bytes>, …}}` (every file of the folder). Outside a pack:
+character_kit's `exportPaintMarks()` returns the same files by name.
+
+| File | What |
+|------|------|
+| `paint_marks.json` | `kind: "paint_marks"`, `version` 1, `how` (the rules below, in words), `ramps`, `baked`, `heads`, `marks` |
+| `<id>.png` | a mark's **mask**: rgb = the paint's own light and dark (multiply a colour by it), alpha = paint or none (on or off: use an alpha test, `alphaCutoff` 0.5) |
+| `<id>_map.png` | a mark's **map**: red = where across the stroke (which bristle), green = how far along it, blue = how thick the paint lies; the mask's alpha |
+| `ramp_rainbow.png`, `ramp_gold.png` | colour ramps, 64 x 4 |
+| `<id>_rainbow.png`, `<id>_gold.png` | every mark ready-coloured in those two, for a game that does not tint (`baked`) |
+
+The marks (`id`): strokes `line`, `band`, `bandDry`, `bandTorn`, `wide`,
+`impasto`, `fan`, `comb`, `calligraphy`, `bandDouble`, `swoosh`, `wave`,
+`cross`, `circle`; dabs `dab`, `fanDab`, `dot`; splatters `splat`,
+`blot`, `bloom`, `flick`, `specks`; drips `dripThin`, `dripBand`,
+`dripSplat`.
+
+Each entry of `marks`: `id`, `label`, `kind` (`stroke`, `dab`,
+`splatter`, `drip`), `mask`, `map` (file names), `size` (pixels),
+`start` and `end` (u, v; 0 to 1, v down: the brush moves from `start` to
+`end`; a splatter's are its middle; a drip's `start` is where it hangs
+from), `content` (the painted part: u0, v0, u1, v1), `breadth`,
+`advance`, `tiles`, `alphaCutoff`; a splatter also `spread`
+(`coneDegrees`, `count` [least, most], `scale` [of the head's width],
+`distance` [in head widths], `directional`: the picture points along +u,
+turn it to the swing); a drip also `gravity` (`down: [0, 1]`, `anchor`,
+`stretch` [1, 4] and `runs`: each run's `u`, `v0`, `v1`, `width`, the
+part of the picture a game can draw longer as the paint runs).
+
+How a game uses them:
+
+1. **Which mark.** Read the brush's `extras.brush.marks` (or
+   `paint_marks.json`'s `heads[<the brush's stroke>]`): the ids that
+   suit its head, by kind. Pick any of them for a clip's mark of that
+   kind.
+2. **How big.** Scale the picture so that `breadth` of its height is
+   the mark's `width` (the brush's head).
+3. **Where.** A stroke: lay the picture's `start` on the clip mark's
+   `start` and its `end` on the mark's `end` (or along `path`); for a
+   longer stroke lay another, `advance` of the way on (`tiles`: these
+   read as one long stroke end to start). A dab: at `point`. A
+   splatter: at `point`, or thrown along `dir` / `tipVelocity` with
+   `spread`. Drips: turn the picture's +v to the world's down.
+4. **What colour.** The brush's `paint.ramp`: `solid`: its one colour
+   times the mask's rgb. `twoTone`: its two colours side by side, picked
+   by the map's red (under 0.5 the first). `rainbow`: `ramp_rainbow.png`
+   looked up by the map's red, times the mask's rgb (or use the
+   `<id>_rainbow.png` picture as it is). `none`: a clean brush; the game
+   decides (its own colour, or no paint).
+
+Tests: `packages/character_kit/test/brush_test.dart`,
+`apps/character_creator/test/brush_moves_test.dart`,
+`apps/character_creator/test/game_pack_test.dart`. Sheets:
+`apps/character_creator/tool/paintbrush_sheet_test.dart`,
+`tool/brush_moves_sheet_test.dart`.
 
 ## Props: `<name> - prop - <id>.glb`
 
@@ -4141,6 +4368,7 @@ is added to the folder's name rather than writing into another).
   portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
   effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
+  paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
   equip/<name> equip/equip.json and its files   (equip sets)
 ```
 
@@ -4158,6 +4386,7 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `look` | the look every file was made in (`ps1` ... `clean`) |
 | `units`, `up` | `metres`, `+Y` (as every file) |
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
+| `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
 
 Each entry of `things`:
