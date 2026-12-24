@@ -250,11 +250,15 @@ void main() {
               reason: '$w page ${s.name}',
             );
           }
-          // In good condition, the size it was before damage.
+          // In good condition, the size it was before damage (and a
+          // few hundred bytes of game data since: the rims' and the
+          // lettering's colours; the kitted car's picture is busier
+          // too, with a pattern, lettering and a livery's waves on it,
+          // so it packs a little less small).
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 420000 : 700000),
+              lessThan(kind == 'plain' ? 421000 : 720000),
               reason: '$w size',
             );
           }
