@@ -337,6 +337,8 @@ time, in this order; ask the owner for reference photos before each that needs t
 
 10n2. **Extra body sliders for both styles** (owner, 2026-12-24, verbatim: "For the more bodies thing can't we just add sliders so we don't actually have to add more bodies we can just reproportion the bodies we already have?"; then "Yeah let's do extra sliders and anything that can carry over back to the cartoon one let's do that. For instance we could have a breast size later and I don't believe that's in the cartoon one so we could make it work for both."). No new bodies: kids, elders, heavier and muscular builds come from sliders on the two realistic bodies. New sliders (belly, muscle tone, breast size, and whatever else the builds need) work on BOTH the realistic and the cartoon style, and clothes follow them. In the export, with read-back tests. Starts after the realistic faces (same files).
 
+10n3. **Realistic style: accessories, then shoes, then clothes, then hair** (owner, 2026-12-24, verbatim: "Let's save the hair and stuff for later let's go ahead and finish up the things we're doing now and then once everything we're doing now is finished we'll probably start with accessories then do shoes then do clothes and we'll save the hair for the last cuz that'll probably be the most annoying thing to do."). Starts only once everything now running is finished; each step gets the owner's look.
+
 Room Creator
 11. ✅ DONE (owner approved 2026-12-20, 13b53ad: shop, mall, arcade; no inn yet: no reference) **Town interiors**: shop, inn, mall and arcade objects, from Photo World
     references, one batch at a time.
