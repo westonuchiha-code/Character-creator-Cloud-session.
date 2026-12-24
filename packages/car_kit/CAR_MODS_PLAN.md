@@ -242,3 +242,17 @@ These are style only: no brand names, sponsor logos or real decals. Every part i
 - **Woodgrain side panels** (86).
 - **Side vent louvres** behind the doors (81).
 - **Fat rear arches** with side pipes, as a shorty-van look on every body (89).
+
+# Added from photos 95-102 (the final set)
+
+- **Ice cream van kit** (97):
+  - a raised serving box with a side window and a canopy;
+  - painted menu lettering in our fonts;
+  - our own cartoon decals.
+- **Signwriting** (95, 97): hand-painted trade script and an oval badge, in our own fonts and made-up names.
+- **Corrugated (ribbed) side panels** on every body (96).
+- **Twin rear doors with windows**, with roundel race numbers and a ladder-style roof rack (98).
+- **Barn-find patina:** heavy rust, faded paint and rusty steel wheels, as the strongest step of the existing wear (99, 97).
+- **80s van face:** a full-width lamp band with a black lower front and a two-tone lower half (100).
+- **Three-wheel layout** with one front wheel, a roof rack and two-tone (101): the wheel-layout option, on every body.
+- **Narrow microcar look** (102): plain small round lamps and a tiny bumper, as a front option.
