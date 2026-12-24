@@ -541,3 +541,4 @@ FABLE: owner, 2026-12-24, verbatim: "I also approve the use of fable for just al
 Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothes/hair, garage decorations.
 22. ANSWERED: plate fix "Yeah the plates look good, save them"; car agent commits, then Japan step c.
 23. 10m2 taxi/patrol: committed 72772b9 (creator page, EXPORTS, MANUAL); car_kit/car_test/clip_studio/test_track pass. Still to run on a quiet machine: creator export_standard, glb_colour, glb_moves, room_track, triangles, car_pad_test. Worktree scratchpad/wt to remove later.
+24. OWNER (2026-12-24): "So if we have the skirt in the background and then you have one other thing and then I'm doing the posters." So at most THREE agents: skirt (background) + ONE main job + posters (owner's side project). Car agent finishes its fronts commit then stops; main job = realistic heads. Overnight order continues one at a time in that single main slot.
