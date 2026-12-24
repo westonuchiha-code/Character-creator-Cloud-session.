@@ -22,8 +22,9 @@ class PaintRow {
   final List<Map<String, int>> colorSets;
   final List<String> views;
 
-  Map<String, int> colorsFor(int i) =>
-      colorSets.isEmpty ? colors : {...colors, ...colorSets[i % colorSets.length]};
+  Map<String, int> colorsFor(int i) => colorSets.isEmpty
+      ? colors
+      : {...colors, ...colorSets[i % colorSets.length]};
   String viewFor(int i) => views.isEmpty ? view : views[i % views.length];
 }
 
@@ -33,7 +34,17 @@ class PaintSheet {
   final List<PaintRow> rows;
 }
 
-const _mixed = ['', 'side', 'rear', 'top', '', 'rearLeft', 'side', 'top', 'left'];
+const _mixed = [
+  '',
+  'side',
+  'rear',
+  'top',
+  '',
+  'rearLeft',
+  'side',
+  'top',
+  'left',
+];
 
 const paintModSheets = [
   PaintSheet(
@@ -255,7 +266,17 @@ const paintModSheets = [
           {'paint': 0xFFF2D640, 'pattern1': 0xFF202226, 'pattern2': 0xFFC8302C},
           {'paint': 0xFFA8DCC8, 'pattern1': 0xFF5B2E5E, 'pattern2': 0xFFF4F1E6},
         ],
-        views: ['', 'side', 'rear', '', 'side', 'front', '', 'side', 'rearLeft'],
+        views: [
+          '',
+          'side',
+          'rear',
+          '',
+          'side',
+          'front',
+          '',
+          'side',
+          'rearLeft',
+        ],
       ),
       PaintRow(
         'V front',
@@ -396,9 +417,21 @@ const paintModSheets = [
             'brush stroke.',
         {'script': 'hand'},
         colorSets: [
-          {'paint': 0xFF8C2A34, 'lettering1': 0xFFF4ECD2, 'lettering2': 0xFF202226},
-          {'paint': 0xFF1E8C8A, 'lettering1': 0xFFF2D640, 'lettering2': 0xFF1D2B5C},
-          {'paint': 0xFF202226, 'lettering1': 0xFFE0408C, 'lettering2': 0xFF5B2E5E},
+          {
+            'paint': 0xFF8C2A34,
+            'lettering1': 0xFFF4ECD2,
+            'lettering2': 0xFF202226,
+          },
+          {
+            'paint': 0xFF1E8C8A,
+            'lettering1': 0xFFF2D640,
+            'lettering2': 0xFF1D2B5C,
+          },
+          {
+            'paint': 0xFF202226,
+            'lettering1': 0xFFE0408C,
+            'lettering2': 0xFF5B2E5E,
+          },
         ],
         texts: {'script': 'Night Runner'},
         views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
@@ -408,7 +441,11 @@ const paintModSheets = [
         'The other three script styles, turn about.',
         {'script': 'blackletter'},
         colorSets: [
-          {'paint': 0xFF202226, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFFC8302C},
+          {
+            'paint': 0xFF202226,
+            'lettering1': 0xFFF4F1E6,
+            'lettering2': 0xFFC8302C,
+          },
         ],
         texts: {'script': 'Moon Drifters'},
         views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
@@ -418,8 +455,16 @@ const paintModSheets = [
         'Bold capitals, shadowed.',
         {'script': 'comic'},
         colorSets: [
-          {'paint': 0xFFF2D640, 'lettering1': 0xFFC8302C, 'lettering2': 0xFF202226},
-          {'paint': 0xFF38C0D8, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFF1D2B5C},
+          {
+            'paint': 0xFFF2D640,
+            'lettering1': 0xFFC8302C,
+            'lettering2': 0xFF202226,
+          },
+          {
+            'paint': 0xFF38C0D8,
+            'lettering1': 0xFFF4F1E6,
+            'lettering2': 0xFF1D2B5C,
+          },
         ],
         texts: {'script': 'Wild Honey'},
         views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
@@ -429,8 +474,16 @@ const paintModSheets = [
         'Chunky capitals, outlined.',
         {'script': 'arcade'},
         colorSets: [
-          {'paint': 0xFF5B2E5E, 'lettering1': 0xFFB6E04A, 'lettering2': 0xFF141418},
-          {'paint': 0xFFE8742A, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFF202226},
+          {
+            'paint': 0xFF5B2E5E,
+            'lettering1': 0xFFB6E04A,
+            'lettering2': 0xFF141418,
+          },
+          {
+            'paint': 0xFFE8742A,
+            'lettering1': 0xFFF4F1E6,
+            'lettering2': 0xFF202226,
+          },
         ],
         texts: {'script': 'Turbo Cats'},
         views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
@@ -441,8 +494,16 @@ const paintModSheets = [
             'front door.',
         {'signwriting': 'arch'},
         colorSets: [
-          {'paint': 0xFFF4ECD2, 'lettering1': 0xFF8C2A34, 'lettering2': 0xFFD8B04A},
-          {'paint': 0xFF1E5A4A, 'lettering1': 0xFFF2D640, 'lettering2': 0xFF202226},
+          {
+            'paint': 0xFFF4ECD2,
+            'lettering1': 0xFF8C2A34,
+            'lettering2': 0xFFD8B04A,
+          },
+          {
+            'paint': 0xFF1E5A4A,
+            'lettering1': 0xFFF2D640,
+            'lettering2': 0xFF202226,
+          },
         ],
         texts: {'signName': 'Sunny Bakery', 'signLine': 'FRESH EVERY DAY'},
         views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
@@ -452,8 +513,16 @@ const paintModSheets = [
         'The name and the trade in an oval.',
         {'signwriting': 'oval'},
         colorSets: [
-          {'paint': 0xFF2A62D8, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFFC8302C},
-          {'paint': 0xFFF4F1E6, 'lettering1': 0xFFF2D640, 'lettering2': 0xFF1E6E64},
+          {
+            'paint': 0xFF2A62D8,
+            'lettering1': 0xFFF4F1E6,
+            'lettering2': 0xFFC8302C,
+          },
+          {
+            'paint': 0xFFF4F1E6,
+            'lettering1': 0xFFF2D640,
+            'lettering2': 0xFF1E6E64,
+          },
         ],
         texts: {'signName': 'Moss & Son', 'signLine': 'PLUMBERS'},
         views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
@@ -463,8 +532,16 @@ const paintModSheets = [
         'A script name over the trade, in a lined frame.',
         {'signwriting': 'panel'},
         colorSets: [
-          {'paint': 0xFFA8DCC8, 'lettering1': 0xFFF4ECD2, 'lettering2': 0xFF5B2E5E},
-          {'paint': 0xFFE8742A, 'lettering1': 0xFFF2D640, 'lettering2': 0xFF202226},
+          {
+            'paint': 0xFFA8DCC8,
+            'lettering1': 0xFFF4ECD2,
+            'lettering2': 0xFF5B2E5E,
+          },
+          {
+            'paint': 0xFFE8742A,
+            'lettering1': 0xFFF2D640,
+            'lettering2': 0xFF202226,
+          },
         ],
         texts: {'signName': 'Blue Heron', 'signLine': 'FISH & TACKLE'},
         views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
@@ -474,10 +551,115 @@ const paintModSheets = [
         'The name as a heading, then your words one to a line.',
         {'signwriting': 'menu'},
         colorSets: [
-          {'paint': 0xFFF2B8C8, 'lettering1': 0xFFF4F1E6, 'lettering2': 0xFF1E8C8A},
-          {'paint': 0xFFF4ECD2, 'lettering1': 0xFFF2D640, 'lettering2': 0xFFC8302C},
+          {
+            'paint': 0xFFF2B8C8,
+            'lettering1': 0xFFF4F1E6,
+            'lettering2': 0xFF1E8C8A,
+          },
+          {
+            'paint': 0xFFF4ECD2,
+            'lettering1': 0xFFF2D640,
+            'lettering2': 0xFFC8302C,
+          },
         ],
         texts: {'signName': 'Ices', 'signLine': 'CONE, CUP, FLOAT, SUNDAE'},
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+    ],
+  ),
+  PaintSheet(
+    'paint_patina',
+    'Car Creator: barn-find patina on all nine bodies',
+    'The strongest step of Wear: faded chalky paint, rust through the '
+        'panels and in runs under the windows, rusty wheels and a film of '
+        'dust. Painted into the car\'s texture, so it is in the exported '
+        'file.',
+    [
+      PaintRow(
+        'Barn find',
+        'Every colour fades its own way; the rust is where water sat.',
+        {'wear': 'barnFind'},
+        colorSets: [
+          {'paint': 0xFF2E7FB8},
+          {'paint': 0xFFC8302C},
+          {'paint': 0xFFF2D640},
+          {'paint': 0xFF2F7D4F},
+          {'paint': 0xFFE8742A},
+          {'paint': 0xFFF4ECD2},
+          {'paint': 0xFF7030B8},
+          {'paint': 0xFF1E8C8A},
+          {'paint': 0xFFD86A8C},
+        ],
+      ),
+      PaintRow(
+        'Barn find, from the side',
+        'The runs under the windows, the sills and the arches.',
+        {'wear': 'barnFind'},
+        colorSets: [
+          {'paint': 0xFF2E7FB8},
+          {'paint': 0xFFC8302C},
+          {'paint': 0xFFF2D640},
+          {'paint': 0xFF2F7D4F},
+          {'paint': 0xFFE8742A},
+          {'paint': 0xFFF4ECD2},
+          {'paint': 0xFF7030B8},
+          {'paint': 0xFF1E8C8A},
+          {'paint': 0xFFD86A8C},
+        ],
+        view: 'side',
+      ),
+      PaintRow(
+        'Barn find, from above and behind',
+        'Dust and chalk on the roof and bonnet; the tail.',
+        {'wear': 'barnFind'},
+        colorSets: [
+          {'paint': 0xFF2E7FB8},
+          {'paint': 0xFFC8302C},
+          {'paint': 0xFFF2D640},
+          {'paint': 0xFF2F7D4F},
+          {'paint': 0xFFE8742A},
+          {'paint': 0xFFF4ECD2},
+          {'paint': 0xFF7030B8},
+          {'paint': 0xFF1E8C8A},
+          {'paint': 0xFFD86A8C},
+        ],
+        views: [
+          'top',
+          'rear',
+          'top',
+          'rearLeft',
+          'top',
+          'rear',
+          'top',
+          'rearLeft',
+          'top',
+        ],
+      ),
+      PaintRow(
+        'Barn find over a livery and signwriting',
+        'An old works van or racer: the patina goes over everything.',
+        {
+          'wear': 'barnFind',
+          'livery': 'beltStripe',
+          'signwriting': 'arch',
+          'number': 'roundel',
+        },
+        colorSets: [
+          {'paint': 0xFF2E7FB8},
+          {'paint': 0xFFC8302C},
+          {'paint': 0xFFF2D640},
+          {'paint': 0xFF2F7D4F},
+          {'paint': 0xFFE8742A},
+          {'paint': 0xFFF4ECD2},
+          {'paint': 0xFF7030B8},
+          {'paint': 0xFF1E8C8A},
+          {'paint': 0xFFD86A8C},
+        ],
+        texts: {
+          'signName': 'Moss & Son',
+          'signLine': 'PLUMBERS',
+          'number': '7',
+        },
         views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
       ),
     ],

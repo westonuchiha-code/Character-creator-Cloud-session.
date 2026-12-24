@@ -177,8 +177,12 @@ CarModel _build(CarDesign d, bool fit) {
   }
   int col(String id) => CarKit.channel(id)!.valueIn(r);
   paintWheels(page, wheels, rim: col('rim'), caliper: col('caliper'));
+  if (livery.wear == Wear.barnFind) {
+    paintWheelRust(page, wheels.radius, wheels.rimRadius);
+  }
   paintKit(page, kit, accent: col('accent'), greyBox: modelled == null);
   paintAero(page, aero, coat: modelled == null ? null : _coat(r));
+  if (modelled != null && livery.wear == Wear.barnFind) paintBarnTiles(page);
   paintService(page, service);
   // The interior: its parts from the cabin mount, on their own page; the
   // door cards (a modelled body's) panelled in the seat cover.
@@ -451,12 +455,11 @@ double _extraMass(InteriorSpec i) =>
     (i.seats == Seats.racing ? -8 : 0) +
     (i.rear == RearCabin.cargoFloor ? -14 : 0);
 
-Coat _coat(CarDesign d) =>
-    Coat(
-      PaintFinish.of(d),
-      CarKit.channel('paint')!.valueIn(d),
-      shift: CarKit.channel('paintShift')!.valueIn(d),
-    );
+Coat _coat(CarDesign d) => Coat(
+  PaintFinish.of(d),
+  CarKit.channel('paint')!.valueIn(d),
+  shift: CarKit.channel('paintShift')!.valueIn(d),
+);
 
 /// [d] built and put in a scene in one go (on this thread).
 Future<Car> buildCar(CarDesign d, {bool lit = false}) =>

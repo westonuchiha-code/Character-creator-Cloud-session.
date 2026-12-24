@@ -2036,6 +2036,13 @@ know is in `gameData`:
   ARGB numbers). The lettering is painted in the picture on both sides,
   reading the right way on each; the words are in the data so a game can
   show a shop's name in a caption or match a van to its shop.
+- `livery.wear` (`showroom`, `scratched`, `weathered`, `rusty`,
+  `barnFind`, `primerDoor`) and `livery.dirt`: the condition painted in
+  the picture. **Barn find** also rusts the wheels' tiles and fades the
+  small paint tiles (door jambs, painted kit parts), so the whole file
+  is the neglected car. A game that restores a car over time builds the
+  same design at each `wear` step and swaps the picture: the shapes and
+  the mapping are the same at every step.
 - **Metal flake** (`finish: flake`): the flakes are texels of the
   picture; draw it unfiltered (`textureFilter: nearest`) to keep them
   crisp.

@@ -679,7 +679,10 @@ void main() {
         );
       }
 
+      // (A barn find is the one wear that is all over the car, its
+      // wheels and small paint tiles too: paint_mods_test.dart.)
       for (final w in Wear.values.skip(1)) {
+        if (w == Wear.barnFind) continue;
         final page = _page({'wear': w.name});
         final n = _paintRegions.fold(0, (n, t) => n + _diff(plain, page, t));
         expect(n, greaterThan(60), reason: w.name);

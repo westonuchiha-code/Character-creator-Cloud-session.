@@ -153,6 +153,11 @@ enum Wear {
   scratched('Scratched', 'Scuffed corners, stone chips, a few scratches'),
   weathered('Weathered', 'Sun-faded top, chips'),
   rusty('Rusty', 'Rust at the arches, sills and edges'),
+  barnFind(
+    'Barn find',
+    'Left for years: the paint faded and chalky, rust through the panels '
+        'and in runs under the windows, rusty wheels, a film of dust',
+  ),
   primerDoor('Primer door', 'One door from another car, in primer');
 
   const Wear(this.label, this.note);
@@ -1065,6 +1070,189 @@ double _segDist(
   return math.sqrt(qx * qx + qy * qy);
 }
 
+/// A barn find's texel: [c] (the paint at [x], [y] on [face], [s] back,
+/// [h] up, [z] out; [r] its own random number; [rf], [rr] how far it is
+/// from the front and rear hubs) faded, rusted through and dusty.
+int _barnFind(
+  int c,
+  LiveryFrame f,
+  PanelFace face,
+  double s,
+  double h,
+  double z,
+  int x,
+  int y,
+  double r,
+  bool bumper,
+  double rf,
+  double rr,
+) {
+  final body = f.body;
+  final arch = body.archRadius;
+  final hub = body.wheelRadius;
+  final side = face == PanelFace.sideR || face == PanelFace.sideL;
+  final seed = face.index + 1;
+  final a = z.abs();
+  final metal = grain('gunmetal');
+  if (bumper) {
+    // Plastic goes grey and chalky.
+    return mix(desaturate(c, 0.5), 0xFF8C8C88, 0.22 + 0.1 * r);
+  }
+  // The paint: flat and faded everywhere, chalky in patches where the
+  // light came in on it (the top most).
+  final sun = face == PanelFace.top ? 1.0 : (side ? 0.55 : 0.7);
+  final chalk =
+      (_noise(s * 2.2, a * 2.2 + h * 1.6, 17) * 0.65 +
+          _noise(s * 8, a * 8 + h * 5, 18) * 0.35) *
+      sun;
+  c = mix(desaturate(c, 0.38), 0xFFE8E4D8, 0.13);
+  if (chalk > 0.5) {
+    c = mix(desaturate(c, 0.35), 0xFFF2EEE2, 0.24);
+  } else if (chalk > 0.42) {
+    c = mix(c, 0xFFF2EEE2, 0.1);
+  }
+  // Rust: where water sat (the arches, sills, seams, gutters and edges),
+  // and broken through the flat panels in blotches of its own.
+  var wgt = 0.0;
+  final roof = body.roofSpan;
+  if (side) {
+    for (final (rw, reach) in [(rr, 0.16), (rf, 0.13)]) {
+      if (rw > arch - 0.02 && rw < arch + reach && h > hub - 0.08) {
+        wgt = math.max(wgt, 1.0 * (1 - (rw - arch).abs() / reach));
+      }
+    }
+    if (h < f.sill + 0.12) {
+      wgt = math.max(wgt, 0.9 * (1 - (h - f.base) / (f.sill + 0.12 - f.base)));
+    }
+    for (final d in body.doors) {
+      for (final edge in [d.fromS, d.toS]) {
+        if ((s - edge).abs() < 0.035 && h < f.belt(s) - 0.02) {
+          wgt = math.max(wgt, 0.5 + 0.3 * (1 - (h - f.sill) / 0.5));
+        }
+      }
+    }
+    // Runs from the window's foot and the gutter: narrow streaks, each
+    // its own length.
+    final belt = f.belt(s);
+    final col = _hash((s / 0.035).floor(), seed, 211);
+    if (col < 0.3 && h < belt && h > belt - 0.08 - col * 0.9) {
+      wgt = math.max(wgt, 0.62 - (belt - h) * 0.9);
+    }
+    if (s < 0.1 || s > f.length - 0.1) wgt = math.max(wgt, 0.5);
+  } else if (face == PanelFace.top) {
+    if (s < 0.2) wgt = 0.75 * (1 - s / 0.2);
+    if (s > f.length - 0.14) wgt = 0.6;
+    if (a > f.w2 - 0.16) wgt = math.max(wgt, 0.65 * (a - (f.w2 - 0.16)) / 0.1);
+    for (final e in [roof.$1, roof.$2]) {
+      if ((s - e).abs() < 0.08) wgt = math.max(wgt, 0.6);
+    }
+  } else {
+    // The nose and the tail: under the lamps and along the panel's foot.
+    final up = h - f.crease;
+    if (up > 0 && up < 0.16) wgt = 0.7 * (1 - up / 0.16);
+    if (a > f.w2 - 0.12) wgt = math.max(wgt, 0.45);
+  }
+  // (The blotches: a slow noise, so they are few and big.)
+  final blot =
+      _noise(s * 1.7 + 3.1, (side ? h : a) * 2.3 + face.index * 5.7, 23) *
+          0.75 +
+      _noise(s * 6.5, (side ? h : a) * 6.5, 24) * 0.25;
+  if (blot > 0.6) wgt = math.max(wgt, (blot - 0.6) * 4.2);
+  if (wgt > 0) {
+    final n = _noise(x / 2.6, y / 2.6, 90 + seed) * 0.7 + r * 0.3;
+    final k = wgt.clamp(0.0, 1.15);
+    if (n < k * 0.3) {
+      // (Eaten right through: a dark hole in the middle of the worst.)
+      c = k > 0.95 && n < 0.09
+          ? shade(_rustCore, 0.45)
+          : metal.tint(_rustCore, x, y, 0.3);
+    } else if (n < k * 0.58) {
+      c = metal.tint(_rust, x, y, 0.3);
+    } else if (n < k * 0.72) {
+      c = mix(c, _rustEdge, 0.7);
+    } else if (n < k * 0.84) {
+      c = mix(c, _rustEdge, 0.28);
+    }
+  }
+  // Dust: settled thick on everything that looks up, thin on the sides'
+  // shoulders, wiped by nothing.
+  final lie = face == PanelFace.top
+      ? 0.34
+      : (side && h > f.belt(s) - 0.07 ? 0.2 : 0.07);
+  final d = lie * (0.7 + 0.6 * _noise(x / 3.1, y / 3.1, 130 + seed));
+  final step = ((d + (r - 0.5) * 0.1) * 6).floor() / 6;
+  if (step > 0) c = mix(c, _dust, step.clamp(0.0, 0.6));
+  return c;
+}
+
+/// A barn find's wheels: the rims' paint and metal on [page] gone to
+/// rust (the wheel's own tile inside [rim] of its [radius], and the
+/// rims' small tiles), the tyres grey with dust.
+void paintWheelRust(Page page, double radius, double rim) {
+  final metal = grain('gunmetal');
+  int rusted(int c, int x, int y, double k) {
+    final n = _noise(x / 2.1, y / 2.1, 171) * 0.6 + _hash(x, y, 172) * 0.4;
+    if (n < k * 0.45) return metal.tint(_rustCore, x, y, 0.3);
+    if (n < k * 0.85) return metal.tint(_rust, x, y, 0.3);
+    return mix(desaturate(c, 0.5), _rustEdge, 0.45);
+  }
+
+  const t = Atlas.wheel;
+  for (var y = t.y.toInt(); y < t.y + t.h; y++) {
+    for (var x = t.x.toInt(); x < t.x + t.w; x++) {
+      final u = (x + 0.5 - t.x) / t.w, v = (y + 0.5 - t.y) / t.h;
+      final dx = (u - 0.5) * 2 * radius, dy = (0.5 - v) * 2 * radius;
+      final rho = math.sqrt(dx * dx + dy * dy);
+      final i = y * pageTexels + x;
+      if (rho > radius) continue;
+      page.px[i] = to15(
+        rho > rim
+            // (Dust in the tyre's wall, most at its foot.)
+            ? mix(page.px[i], _dust, 0.16 + 0.1 * (0.5 - dy / radius))
+            : rusted(page.px[i], x, y, 0.95),
+      );
+    }
+  }
+  for (final t in [Atlas.rimPaint, Atlas.rimDeep, Atlas.rimLip]) {
+    for (var y = t.y.toInt(); y < t.y + t.h; y++) {
+      for (var x = t.x.toInt(); x < t.x + t.w; x++) {
+        final i = y * pageTexels + x;
+        page.px[i] = to15(rusted(page.px[i], x, y, 0.95));
+      }
+    }
+  }
+}
+
+/// A barn find's small paint tiles on [page] (the door jambs' and the
+/// painted kit's, the bay's, the aero parts'): faded like the body; the
+/// steel ones speckled with rust.
+void paintBarnTiles(Page page) {
+  final metal = grain('gunmetal');
+  for (final (t, steel) in [
+    (Atlas.jamb, true),
+    (Atlas.bay, true),
+    (Atlas.aero, false),
+    (Atlas.rivet, false),
+  ]) {
+    for (var y = t.y.toInt(); y < t.y + t.h; y++) {
+      for (var x = t.x.toInt(); x < t.x + t.w; x++) {
+        final i = y * pageTexels + x;
+        var c = mix(desaturate(page.px[i], 0.42), 0xFFE8E4D8, 0.17);
+        if (steel) {
+          // (Fine speckle: a tile repeats, so no patch to catch the eye.)
+          final n = _hash(x, y, 191);
+          if (n < 0.07) {
+            c = metal.tint(_rust, x, y, 0.3);
+          } else if (n < 0.14) {
+            c = mix(c, _rustEdge, 0.4);
+          }
+        }
+        page.px[i] = to15(c);
+      }
+    }
+  }
+}
+
 const _rustCore = 0xFF4E2C18, _rust = 0xFF8A4A22, _rustEdge = 0xFFB4682C;
 const _dust = 0xFFB4A688, _mud = 0xFF75654A, _mudWet = 0xFF4E4232;
 const _primer = 0xFF8E9092, _plasticBare = 0xFF2A2A2E;
@@ -1217,6 +1405,10 @@ void paintWear(Page page, LiveryFrame f, Wear wear, Dirt dirt) {
               c = mix(c, _rustEdge, 0.28);
             }
           }
+        }
+
+        if (wear == Wear.barnFind) {
+          c = _barnFind(c, f, face, s, h, z, x, y, r, bumper, rf, rr);
         }
 
         // --- Dirt -------------------------------------------------------

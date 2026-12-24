@@ -453,4 +453,110 @@ void main() {
       });
     }
   });
+
+  group('barn-find patina', () {
+    const paint = 0xFF2E7FB8;
+    int sat(int c) {
+      final r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+      final hi = [r, g, b].reduce((a, b) => a > b ? a : b);
+      final lo = [r, g, b].reduce((a, b) => a < b ? a : b);
+      return hi - lo;
+    }
+
+    // (Rust: red well over green, green over blue.)
+    bool rust(int c) {
+      final r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+      return r > g + 25 && g > b + 12 && r > 60;
+    }
+
+    test('is the strongest wear, after Rusty', () {
+      final ids = [for (final o in CarKit.slot('wear')!.options) o.id];
+      expect(ids, contains('barnFind'));
+      expect(ids.indexOf('barnFind'), ids.indexOf('rusty') + 1);
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: faded, rusted through on every face, rusty wheels, '
+          'in the file', () {
+        Uint32List page(String wear) => buildCarModel(
+          _car(b.id, {'wear': wear}, colors: const {'paint': paint}),
+        ).page!;
+        final clean = page('showroom'), rusty = page('rusty');
+        final m = buildCarModel(
+          _car(
+            b.id,
+            const {'wear': 'barnFind'},
+            colors: const {'paint': paint},
+          ),
+        );
+        final barn = m.page!;
+        for (final t in [
+          Atlas.sideR,
+          Atlas.sideL,
+          Atlas.top,
+          Atlas.front,
+          Atlas.back,
+        ]) {
+          final why = '${b.id} $t';
+          final n = t.w * t.h;
+          // More rust than Rusty has, but the paint still most of it.
+          final r = _texels(barn, t).where(rust).length;
+          expect(r, greaterThan(n * 0.04), reason: why);
+          expect(r, lessThan(n * 0.5), reason: why);
+          expect(
+            r,
+            greaterThan(_texels(rusty, t).where(rust).length),
+            reason: why,
+          );
+          // The paint has lost its colour.
+          int total(Uint32List p) => _texels(
+            p,
+            t,
+          ).where((c) => !rust(c)).fold<int>(0, (a, c) => a + sat(c));
+          expect(total(barn), lessThan(total(clean) * 0.8), reason: why);
+        }
+        // The wheels: the rim rusty, the tyre still a tyre.
+        const w = Atlas.wheel;
+        int at(Uint32List p, double u, double v) =>
+            p[(w.y + v * w.h).floor() * pageTexels + (w.x + u * w.w).floor()];
+        var rimRust = 0, rimAll = 0;
+        for (var u = 0.38; u < 0.62; u += 0.02) {
+          for (var v = 0.38; v < 0.62; v += 0.02) {
+            rimAll++;
+            if (rust(at(barn, u, v))) rimRust++;
+          }
+        }
+        expect(rimRust, greaterThan(rimAll * 0.6), reason: b.id);
+        expect(rust(at(barn, 0.5, 0.03)), isFalse, reason: b.id);
+        expect(rust(at(clean, 0.5, 0.5)), isFalse, reason: b.id);
+        // The small paint tiles fade with the body.
+        expect(
+          _texels(barn, Atlas.jamb).fold<int>(0, (a, c) => a + sat(c)),
+          lessThan(
+            _texels(clean, Atlas.jamb).fold<int>(0, (a, c) => a + sat(c)),
+          ),
+          reason: b.id,
+        );
+        final glb = exportCarGlb(m);
+        _expectPageExported(m, glb, b.id);
+        expect((glbGameData(glb)['livery']! as Map)['wear'], 'barnFind');
+      });
+    }
+
+    test('goes over a livery and lettering, which still show', () {
+      final parts = {
+        'livery': 'beltStripe',
+        'signwriting': 'arch',
+        'wear': 'barnFind',
+      };
+      final worn = buildCarModel(_car('keiVan', parts)).page!;
+      final bare = buildCarModel(_car('keiVan', const {'wear': 'barnFind'}))
+          .page!;
+      var differ = 0;
+      for (var i = 0; i < worn.length; i++) {
+        if (worn[i] != bare[i]) differ++;
+      }
+      expect(differ, greaterThan(400));
+    });
+  });
 }

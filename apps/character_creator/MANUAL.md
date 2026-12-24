@@ -1077,7 +1077,11 @@ Categories and pages:
   cut through a letter. **Lettering colour** and **Lettering second
   colour** are the letters' and their shadow's or board's), Stickers
   (door, quarter, bonnet, window, rear), Plates (rear and front plate,
-  banner; you type the words), Wear (wear and dirt).
+  banner; you type the words), Wear (wear and dirt; the strongest wear
+  is **Barn find**: a car left for years, its paint faded and chalky,
+  rust broken through the panels and run down from the windows, the
+  wheels rusty, dust settled on everything that looks up. It goes over
+  any paint, pattern, livery and lettering, on all nine bodies).
 - **Damage** (battle damage, for a game's car health): four stages for
   each part on its own: Good, Beat up (scuffs, scratched paint, small
   dents, chipped glass), Damaged (real dents, cracked glass and lamps, a
