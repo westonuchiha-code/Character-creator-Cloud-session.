@@ -949,9 +949,17 @@ Future<void> _menuPages(
     if (subject == SubjectKind.character) 'Export 3D model with props',
     if (subject == SubjectKind.character) 'Export with separate equipment',
     if (subject == SubjectKind.character) 'Export equip set',
+    // (What a .glb carries: each a setting changed with left and right.)
+    if (subject == SubjectKind.character) 'Faces in .glb',
+    if (subject == SubjectKind.character) 'All loadouts in .glb',
+    if (subject == SubjectKind.monsters) 'Colourways in .glb',
+    if (subject == SubjectKind.cars) 'Damage stages in .glb',
+    if (subject == SubjectKind.character) 'Colour variants in .glb',
     'Export picture',
     if (subject == SubjectKind.character) 'Make portraits',
-    if (subject == SubjectKind.weapons || subject == SubjectKind.items)
+    if (subject == SubjectKind.weapons ||
+        subject == SubjectKind.items ||
+        subject == SubjectKind.character)
       'Make inventory icon',
     'Look', 'Backdrop', 'Camera', 'Text size',
     if (subject == SubjectKind.character) 'Moves and poses',
