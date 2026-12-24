@@ -164,7 +164,7 @@ These are style only: no brand names, sponsor logos or real decals. Every part g
 - **Old 4x4 van** (55, 56; style only):
   - chrome side spears and a strip of small roof windows;
   - modern versions: a full expedition roof rack, a steel bull bar and off-road tyres.
-  - A new body like this would need its own yes.
+  - As parts on the existing Kei Van and Kei 4x4 (no new bodies).
 
 ## More parts
 - **Spare wheel on the nose** of a micro truck (42).
@@ -200,7 +200,7 @@ These are style only: no brand names, sponsor logos or real decals. Every part g
 
 ## More parts
 - **Bus mirrors:** big chrome mirrors on long stalks (64).
-- **Open top:** a convertible version for the sedans and coupes, which needs its own yes as a body option (68, 73).
+- **Open top:** a convertible roof option on the existing bodies (no new bodies) (68, 73).
 - **Door roundels:** round number discs on the doors (68).
 - **Custom van interior** (71):
   - button-tufted padded walls and ceiling;
