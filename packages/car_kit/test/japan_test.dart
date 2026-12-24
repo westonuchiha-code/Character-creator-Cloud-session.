@@ -25,6 +25,8 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
+import 'support/car_cache.dart';
+
 const _front = {
   'grille': 'ribbed',
   'headlights': 'roundPod',
@@ -90,8 +92,8 @@ void main() {
 
     for (final b in carBodies) {
       test('${b.id}: both sides carry it in the .glb, in its colours', () {
-        final m = buildCarModel(striped(b.id));
-        final glb = exportCarGlb(m);
+        final m = sharedCarModel(striped(b.id));
+        final glb = sharedCarGlbOf(m);
         final extras = glbJson(glb)!['extras'] as Map;
         expect(
           (extras['design'] as Map)['parts'],
@@ -143,9 +145,9 @@ void main() {
     }
 
     test('its colours are the design\'s: recoloured, the picture changes', () {
-      final a = buildCarModel(striped('keiVan'));
-      final b = buildCarModel(striped('keiVan', one: 0xFF1E8C8A));
-      final c = buildCarModel(striped('keiVan', two: 0xFFF2D640));
+      final a = sharedCarModel(striped('keiVan'));
+      final b = sharedCarModel(striped('keiVan', one: 0xFF1E8C8A));
+      final c = sharedCarModel(striped('keiVan', two: 0xFFF2D640));
       expect(a.page, isNot(equals(b.page)));
       expect(a.page, isNot(equals(c.page)));
       expect(b.gameData['livery'], containsPair('colors', [0xFF1E8C8A, line]));
@@ -153,11 +155,11 @@ void main() {
       // (nothing new for the draw order to get wrong).
       for (final body in carBodies) {
         final d = striped(body.id);
-        final plain = buildCarModel(
+        final plain = sharedCarModel(
           CarKit.repair(d.copyWith(parts: {...d.parts, 'livery': 'none'})),
         );
         expect(
-          buildCarModel(d).triangleCount,
+          sharedCarModel(d).triangleCount,
           plain.triangleCount,
           reason: body.id,
         );
@@ -170,8 +172,8 @@ void main() {
       for (final e in _front.entries) {
         final o = CarKit.slot(e.key)!.option(e.value)!;
         expect(CarKit.fitProblem(o, b), isNull, reason: '${b.id} ${e.value}');
-        final stock = buildCarModel(_car(b.id));
-        final m = buildCarModel(_car(b.id, {e.key: e.value}));
+        final stock = sharedCarModel(_car(b.id));
+        final m = sharedCarModel(_car(b.id, {e.key: e.value}));
         expect(m.design.parts[e.key], e.value, reason: b.id);
         final names = {for (final p in m.pieces) p.name};
         for (final n in _adds[e.key] ?? const <String>[]) {
@@ -188,7 +190,7 @@ void main() {
       }
       // All three: two round lamps and their indicators, lit as any
       // headlamp is.
-      final m = buildCarModel(_car(b.id, _front));
+      final m = sharedCarModel(_car(b.id, _front));
       for (final side in ['right', 'left']) {
         for (final n in ['light.head.$side', 'light.head.$side.ind']) {
           final p = m.pieces.where((p) => p.name == n);
@@ -200,7 +202,7 @@ void main() {
   });
 
   test('a knocked corner takes its pod with the headlamp', () {
-    final m = buildCarModel(_car('keiTruck', _front));
+    final m = sharedCarModel(_car('keiTruck', _front));
     for (final side in ['right', 'left']) {
       final pod = m.pieces.firstWhere((p) => p.name == 'pod.$side');
       final lamp = m.pieces.firstWhere((p) => p.name == 'lamp.head.$side');
@@ -298,8 +300,8 @@ void main() {
 
   test('the front seats and the driver stay as they were', () {
     for (final b in carBodies) {
-      final stock = buildCarModel(_car(b.id));
-      final m = buildCarModel(
+      final stock = sharedCarModel(_car(b.id));
+      final m = sharedCarModel(
         CarKit.repair(shopLooks.first.applyTo(_car(b.id))),
       );
       final front = [
@@ -322,8 +324,8 @@ void main() {
   for (final b in carBodies) {
     test('${b.id}: the retro front is in the .glb', () {
       final d = CarKit.repair(shopLooks.first.applyTo(_car(b.id)));
-      final m = buildCarModel(d);
-      final json = glbJson(exportCarGlb(m))!;
+      final m = sharedCarModel(d);
+      final json = glbJson(sharedCarGlbOf(m))!;
       final parts = ((json['extras'] as Map)['design'] as Map)['parts'] as Map;
       for (final e in _front.entries) {
         expect(parts, containsPair(e.key, e.value));
@@ -361,8 +363,8 @@ void main() {
           final d = CarKit.repair(
             shopLooks.first.applyTo(_car(b.id, {'drive': drive.name})),
           );
-          final m = buildCarModel(d);
-          final glb = exportCarGlb(m);
+          final m = sharedCarModel(d);
+          final glb = sharedCarGlbOf(m);
           final json = glbJson(glb)!;
           final extras = json['extras'] as Map;
           expect(
@@ -480,7 +482,7 @@ void main() {
   test('every pose that opens everything opens the hatch', () {
     expect(CarPose.allOpen.of(shopHatchId), 1);
     expect(CarPose.shut.of(shopHatchId), 0);
-    final m = buildCarModel(_car('keiTruck', {'backFit': 'shopBox'}));
+    final m = sharedCarModel(_car('keiTruck', {'backFit': 'shopBox'}));
     final mv = m.movers.firstWhere((v) => v.id == shopHatchId);
     expect(mv.angle, shopHatchOpen);
     expect(m.pieces.where((p) => p.mover == shopHatchId).length, 1);
@@ -498,7 +500,7 @@ void main() {
       'kei4x4': kei4x4Shape,
     };
     for (final e in shapes.entries) {
-      final m = buildCarModel(
+      final m = sharedCarModel(
         CarKit.repair(
           CarDesign(
             parts: {'body': e.key, 'twoTone': 'mono', 'paintFinish': 'solid'},

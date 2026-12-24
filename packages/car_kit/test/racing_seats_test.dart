@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vfx_kit/vfx_kit.dart' show racingRigs;
 
 import 'export_designs.dart';
+import 'support/car_cache.dart';
 
 Vector3 _v(Object? l) {
   final n = (l as List).cast<num>();
@@ -98,7 +99,7 @@ void _body(String id) {
   test('$id: its files hold their racing seats', () async {
     final seatsForRigs = {for (final r in racingRigs) r.seat};
     for (final d in designs) {
-      final glb = exportCarGlb(buildCarModel(d));
+      final glb = sharedCarGlbOf(sharedCarModel(d));
       final json = glbJson(glb)!;
       final root = (await loadGltfModel(glb, name: d.name)).node;
       final extras = json['extras']! as Map;
@@ -235,7 +236,7 @@ void _body(String id) {
 
   test('$id: its files say which pieces come off in a wreck', () async {
     for (final d in designs) {
-      final glb = exportCarGlb(buildCarModel(d));
+      final glb = sharedCarGlbOf(sharedCarModel(d));
       final json = glbJson(glb)!;
       final root = (await loadGltfModel(glb, name: d.name)).node;
       final extras = json['extras']! as Map;
