@@ -1242,6 +1242,23 @@ class ClothRig {
         most = ch.fold(most, math.max);
       }
       shared = high * most;
+      if (Platform.environment['CL_DBG'] != null) {
+        var worst = 0.0, wk = 0;
+        for (var k = 1; k <= g.rows; k++) {
+          for (var c = 0; c < g.chains; c++) {
+            if (on[c][k] < 0.5) continue;
+            for (var j = 0; j < g.chains; j++) {
+              if (count[j][k] < 0.5) continue;
+              final (arc, _) = g.arc(c, j, k);
+              if (arc < 1e-6) continue;
+              final r = (first[c][k] - first[j][k]).length / arc;
+              if (r > worst) { worst = r; wk = k; }
+            }
+          }
+        }
+        // ignore: avoid_print
+        print('NEED ${g.panel.name} high ${high.toStringAsFixed(2)} most ${most.toStringAsFixed(2)} ratio ${worst.toStringAsFixed(2)} row $wk/${g.rows}');
+      }
       if (shared > 0) {
         hung = first;
         hangs = count;
@@ -1397,6 +1414,21 @@ class ClothRig {
     ];
     for (var pass = 0; pass < 3; pass++) {
       _pullAcross(g, p, n, last, runs, slips, tents, heavy, shared);
+      // (a link across that the pulls have laid through a leg comes back
+      // out of it: the cloth goes round the leg, not through it)
+      if (_labOn('LASTSEG') && (shared > 0 || _lab('LASTSEGALL', 0) > 0)) {
+        for (var c = 0; c < n; c++) {
+          final c1 = (c + 1) % g.chains;
+          for (var k = 1; k <= g.rows; k++) {
+            shapes.pushSegment(
+              p[c][k],
+              p[c1][k],
+              g.roomAcross[c][k],
+              sides: g.sidesAcross[c][k],
+            );
+          }
+        }
+      }
       for (var c = 0; c < g.chains; c++) {
         for (var k = 1; k <= g.rows; k++) {
           final prev = p[c][k - 1];
@@ -1808,6 +1840,7 @@ final _tentFrom = _lab('TENTFROM', 0.5), _tentOver = _lab('TENTOVER', 0.4);
 final _holdGive = _lab('HOLDGIVE', 0.02);
 final _slide = _lab('SLIDE', 0.15);
 final _standFrom = _lab('STANDFROM', 0.9), _standOver = _lab('STANDOVER', 0.07);
+final _frontFrom = _lab('FRONTFROM', -0.1), _frontOver = _lab('FRONTOVER', 0.3);
 final _peak = _lab('PEAK', 0.025);
 final _shelfReach = _lab('SHELF', 0.06);
 final _sagMore = _lab('SAGX', 2.0);
@@ -2261,10 +2294,29 @@ class _Shapes {
           free = 1 - _fade((bend - 0.5) / 0.4);
         }
       }
-      tent = math.max(
-        tent,
-        _smooth(near / 0.3) * _smooth((s.y - _tentFrom) / _tentOver),
-      );
+      // (a thigh raised high, its foot out in front of its hip, tents
+      // the cloth: the front lifts over it and the rest hangs. With the
+      // shin folded back under it, as a knee driven forward in a run,
+      // the leg is still inside the cloth behind, which follows it)
+      if (_isThigh(c.from)) {
+        var front = 1.0;
+        if (i + 1 < capsules.length) {
+          final flat = Vector3(axis.x, 0, axis.z);
+          if (flat.length2 > 1e-9) {
+            flat.normalize();
+            final reach = (capsules[i + 1].b - c.a).dot(flat);
+            front = _smooth(
+              (reach / math.sqrt(c.len2) - _frontFrom) / _frontOver,
+            );
+          }
+        }
+        tent = math.max(
+          tent,
+          front *
+              _smooth(near / 0.3) *
+              _smooth((s.y - _tentFrom) / _tentOver),
+        );
+      }
       slip += free * up * near;
       past += _smooth((tf - 0.75) / 0.25) * up * near;
       weigh += up * near;
