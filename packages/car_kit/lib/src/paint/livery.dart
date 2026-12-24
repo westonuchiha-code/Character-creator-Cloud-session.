@@ -57,6 +57,12 @@ enum Livery {
     'Patrol band',
     'A wide band along the side, hashed at the tail',
     2,
+  ),
+  businessStripe(
+    'Business stripe',
+    'A shop or trade van\'s broad band along each side from the nose to '
+        'the tail, its front end cut on a slant, a fine line under it',
+    2,
   );
 
   const Livery(this.label, this.note, this.colours);
@@ -507,6 +513,27 @@ class LiveryPaint {
           return (q / 0.075).floor().isEven ? 2 : 1;
         }
         return 1;
+      case Livery.businessStripe:
+        // A broad band along each side under the windows, from behind
+        // the nose's corner to the tail; its front end leans back; a
+        // fine line runs under it.
+        if (!side) return 0;
+        final y0 = clear + 0.05;
+        // (Its top: under the belt, no higher than at the door's front.)
+        final y1 = math.max(
+          y0 + 0.07,
+          math.min(
+            y0 + 0.18,
+            math.min(f.belt(s), f.belt(fa + arch + 0.3)) - 0.045,
+          ),
+        );
+        if (s < 0.07 + (h - y0) * 0.7) return 0;
+        if (h > y0 && h < y1) return 1;
+        // (The line is one row of the page's texels, a row clear of
+        // the band: on every body it is whole and the gap is even.)
+        final row = (f.frame.y1 - f.frame.y0) / Atlas.sideR.h;
+        final under = ((f.frame.y1 - y0) / row + 0.5).floor();
+        return ((f.frame.y1 - h) / row).floor() == under + 1 ? 2 : 0;
     }
   }
 }

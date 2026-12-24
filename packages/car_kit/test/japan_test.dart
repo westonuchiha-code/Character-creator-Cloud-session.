@@ -4,8 +4,11 @@
 // build, and all of it read back from the exported .glb (the nodes, the
 // hatch's node and how it opens, its state and its opening and the room
 // inside in the game data), the front seats left as they were, and the
-// patch of plain paint the panels are painted from.
+// patch of plain paint the panels are painted from. The business stripe
+// (a livery): on every body, in its two colours, read back from the
+// picture in the exported .glb.
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:car_kit/car_kit.dart';
 import 'package:car_kit/src/bodies/gullwing_coupe_shape.dart';
@@ -20,6 +23,7 @@ import 'package:car_kit/src/bodies/tall_wagon_shape.dart';
 import 'package:character_kit/facet.dart' show glbJson;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 
 const _front = {
   'grille': 'ribbed',
@@ -38,8 +42,128 @@ CarDesign _car(String body, [Map<String, String> more = const {}]) =>
 
 List<double> _nums(Object? v) => [for (final x in v! as List) (x as num) * 1.0];
 
+/// The picture named [name] in a .glb, decoded.
+img.Image _glbPicture(Uint8List glb, String name) {
+  final data = ByteData.sublistView(glb);
+  final jsonLength = data.getUint32(12, Endian.little);
+  final json = jsonDecode(utf8.decode(glb.sublist(20, 20 + jsonLength))) as Map;
+  final bin = 20 + jsonLength + 8;
+  final image = (json['images'] as List).cast<Map>().firstWhere(
+    (i) => i['name'] == name,
+  );
+  final view = (json['bufferViews'] as List)[image['bufferView'] as int] as Map;
+  final at = bin + ((view['byteOffset'] as int?) ?? 0);
+  return img.decodePng(glb.sublist(at, at + (view['byteLength'] as int)))!;
+}
+
+int _far(img.Pixel p, int c) =>
+    (p.r.toInt() - (c >> 16 & 255)).abs() +
+    (p.g.toInt() - (c >> 8 & 255)).abs() +
+    (p.b.toInt() - (c & 255)).abs();
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  group('the business stripe', () {
+    const paint = 0xFFF4F1E6, band = 0xFFE8501E, line = 0xFF1D2B5C;
+    CarDesign striped(String body, {int one = band, int two = line}) =>
+        CarKit.repair(
+          CarDesign(
+            parts: {
+              'body': body,
+              'livery': 'businessStripe',
+              'twoTone': 'mono',
+              'paintFinish': 'solid',
+            },
+            colors: {'paint': paint, 'livery1': one, 'livery2': two},
+          ),
+        );
+
+    test('is a livery of two colours, on every body', () {
+      final o = CarKit.slot(Livery.slot)!.option('businessStripe')!;
+      expect(Livery.businessStripe.colours, 2);
+      for (final b in carBodies) {
+        expect(CarKit.fitProblem(o, b), isNull, reason: b.id);
+        expect(striped(b.id).parts['livery'], 'businessStripe', reason: b.id);
+      }
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: both sides carry it in the .glb, in its colours', () {
+        final m = buildCarModel(striped(b.id));
+        final glb = exportCarGlb(m);
+        final extras = glbJson(glb)!['extras'] as Map;
+        expect(
+          (extras['design'] as Map)['parts'],
+          containsPair('livery', 'businessStripe'),
+        );
+        final g = (extras['gameData'] as Map)['livery'] as Map;
+        expect(g['livery'], 'businessStripe');
+        expect(g['colors'], [band, line]);
+        final picture = _glbPicture(glb, 'car');
+        final f = modelledBodies[b.id]!.livery;
+        final p = LiveryPaint(LiverySpec(livery: Livery.businessStripe), f);
+        for (final face in [PanelFace.sideR, PanelFace.sideL]) {
+          final z = face == PanelFace.sideR ? f.w2 : -f.w2;
+          // Points well inside the band, in its line, and over it.
+          final seen = [0, 0, 0], right = [0, 0, 0];
+          for (var s = 0.3; s < f.length - 0.1; s += 0.04) {
+            for (var h = f.base; h < f.belt(s); h += 0.012) {
+              int k(double ds, double dh) =>
+                  p.channel(face, s + ds, h + dh, z, 0, 0);
+              final c = k(0, 0);
+              if (k(0.03, 0) != c || k(-0.03, 0) != c) continue;
+              if (c != 2 && (k(0, 0.03) != c || k(0, -0.03) != c)) continue;
+              final (x, y) = f.texel(face, s, h);
+              final want = [paint, band, line][c];
+              int near(int y) {
+                final px = picture.getPixel(x, y);
+                return [
+                  paint,
+                  band,
+                  line,
+                ].reduce((a, b) => _far(px, a) <= _far(px, b) ? a : b);
+              }
+
+              seen[c]++;
+              // (The fine line is about a texel high: it is in this
+              // row or the one next to it.)
+              final rows = c == 2 ? [y - 1, y, y + 1] : [y];
+              if (rows.any((y) => near(y) == want)) right[c]++;
+            }
+          }
+          // (The rest: the arches, the seams and handles drawn over it.)
+          expect(seen[1], greaterThan(60), reason: '${b.id} $face band');
+          expect(seen[2], greaterThan(10), reason: '${b.id} $face line');
+          expect(right[1] / seen[1], greaterThan(0.75), reason: '${b.id} band');
+          expect(right[2] / seen[2], greaterThan(0.5), reason: '${b.id} line');
+          expect(right[0] / seen[0], greaterThan(0.6), reason: '${b.id} paint');
+        }
+      });
+    }
+
+    test('its colours are the design\'s: recoloured, the picture changes', () {
+      final a = buildCarModel(striped('keiVan'));
+      final b = buildCarModel(striped('keiVan', one: 0xFF1E8C8A));
+      final c = buildCarModel(striped('keiVan', two: 0xFFF2D640));
+      expect(a.page, isNot(equals(b.page)));
+      expect(a.page, isNot(equals(c.page)));
+      expect(b.gameData['livery'], containsPair('colors', [0xFF1E8C8A, line]));
+      // Only paint: on every body the same triangles as the plain car
+      // (nothing new for the draw order to get wrong).
+      for (final body in carBodies) {
+        final d = striped(body.id);
+        final plain = buildCarModel(
+          CarKit.repair(d.copyWith(parts: {...d.parts, 'livery': 'none'})),
+        );
+        expect(
+          buildCarModel(d).triangleCount,
+          plain.triangleCount,
+          reason: body.id,
+        );
+      }
+    });
+  });
 
   test('the retro front goes on every body, each part by itself too', () {
     for (final b in carBodies) {

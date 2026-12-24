@@ -341,6 +341,60 @@ void main() {
           ch: 300,
         );
       }
+      if (want('stripe')) {
+        // (Paint, the band, its fine line: the first is the photo's.)
+        const sets = [
+          (0xFFF4F1E6, 0xFFF0802A, 0xFF5A3A22),
+          (0xFF2BA8A4, 0xFFF4EBD2, 0xFF1D2B5C),
+          (0xFFF2D640, 0xFF5A2DA8, 0xFFF4F1E6),
+          (0xFF1D2B5C, 0xFFF08CB4, 0xFFF2D640),
+          (0xFF9BE0C0, 0xFFD8362A, 0xFF202226),
+          (0xFF202226, 0xFFB6E04A, 0xFFF4F1E6),
+          (0xFFF29CC0, 0xFF1E8C8A, 0xFFF4F1E6),
+          (0xFFF0802A, 0xFFF4F1E6, 0xFF1D2B5C),
+          (0xFF7EC8F0, 0xFF202A5C, 0xFFF2C81E),
+        ];
+        CarDesign Function(CarDesign, int) striped(int shift) => (p, i) {
+          final (paint, band, line) = sets[(i + shift) % sets.length];
+          return _with(p, {
+            'livery': 'businessStripe',
+            'twoTone': 'mono',
+            'paintFinish': 'solid',
+          }).copyWith(
+            colors: {
+              ...p.colors,
+              'paint': paint,
+              'livery1': band,
+              'livery2': line,
+            },
+          );
+        };
+        await _sheet(
+          'japan_stripe.png',
+          'The business stripe (a livery, two colours) on every body (each '
+              'car read back from its exported .glb)',
+          presets,
+          [
+            ('Front corner', striped(0), const {}, _View.wide),
+            ('Side', striped(0), const {}, _View.side),
+            ('Rear corner', striped(0), const {}, _View.rear),
+            (
+              'Kerb side, another colour set',
+              striped(4),
+              const {},
+              _View.hatch,
+            ),
+            (
+              'The photo\'s colours',
+              (p, _) => striped(0)(p, 0),
+              const {},
+              _View.side,
+            ),
+          ],
+          cw: 440,
+          ch: 320,
+        );
+      }
       if (want('combos')) {
         const front = {
           'grille': 'ribbed',
