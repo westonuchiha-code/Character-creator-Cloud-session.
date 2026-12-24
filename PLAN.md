@@ -512,3 +512,4 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 7. ANSWERED: Japan step d: "Yes", after step c.
 8. ANSWERED: paintbrush moves: "Yes" (two-handed staff swings, painting strokes); after the brush build-out.
 5. Garage decorations: last, needs the owner's input.
+9. ANSWERED: outdoor fixes after night, in order, one at a time: wet roads, shadows, skies, backdrops ("Yes").
