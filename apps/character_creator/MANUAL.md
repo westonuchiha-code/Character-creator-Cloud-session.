@@ -216,7 +216,7 @@ right change a setting on the spot; B or Start closes.
   can come back to it.
 - **Effects**: the effects library (section 13).
 - **Game UI**: the game interface kit (section 22).
-- **Poster maker** and **Game pack** (from the Character Creator).
+- **Game pack** (from the Character Creator). The Poster maker is hidden (see section 14).
 
 **Page 2: Save**
 
@@ -2596,6 +2596,8 @@ so every character lines up. They go to the Asset Locker's Pictures (it
 needs the Asset Locker).
 
 ### Poster maker
+
+**Hidden (owner, 2026-12-24):** the Poster maker is no longer on the Start menu. It appears only in a build made with `--dart-define=POSTERS=true`. Posters from photos are made directly with the creators' characters, cars and rooms instead.
 
 Start menu → **Poster maker** (from the Character Creator). Pages are
 stepped with Back and Next.

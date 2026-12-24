@@ -1282,8 +1282,11 @@ List<MenuPage> creatorMenuPages(
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
       const MenuEntry('gameui', Icons.grid_view, 'Game UI'),
-      // (Posters of characters and cars, to the Locker's Pictures.)
-      if (subject == SubjectKind.character)
+      // (Posters of characters and cars, to the Locker's Pictures. Hidden
+      // (owner, 2026-12-24): shown only in a build made with
+      // --dart-define=POSTERS=true.)
+      if (subject == SubjectKind.character &&
+          const bool.fromEnvironment('POSTERS'))
         const MenuEntry(
           'posters',
           Icons.photo_library_outlined,
