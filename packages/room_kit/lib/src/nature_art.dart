@@ -6,6 +6,7 @@ library;
 
 import 'dart:typed_data';
 
+import 'hill_art.dart' show hillTextures;
 import 'nature_photos.dart' show naturePhotoTextures;
 import 'pack_art.dart' show to15;
 import 'skater_art.dart' show RoomTexture;
@@ -141,4 +142,6 @@ final natureTextures = <String, RoomTexture>{
   'nt_rock': RoomTexture.made('nt_rock', 32, 32, _rockArt),
   'nt_frond': RoomTexture.made('nt_frond', 16, 32, _frondArt),
   ...naturePhotoTextures,
+  // (A hillside's cover: grass worn to earth and stones.)
+  ...hillTextures,
 };

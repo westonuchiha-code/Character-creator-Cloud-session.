@@ -1096,7 +1096,15 @@ final industrialObjects = <RoomObjectType>[
     _inYardLight,
     crown: const RoomCrown(-0.9, -0.2, 0.9, 0.5, 8.1),
     tags: const RoomTags(
-      light: LightTag(0, 8.25, 0.45, colour: 0xFFEAF2FF, range: 6, power: 6),
+      light: LightTag(
+        0,
+        8.25,
+        0.45,
+        colour: 0xFFEAF2FF,
+        range: 6,
+        power: 6,
+        beam: 50,
+      ),
     ),
   ),
   RoomObjectType(

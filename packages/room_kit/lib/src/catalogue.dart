@@ -297,8 +297,13 @@ class RideWear {
 double _r4(double v) => (v * 1e4).roundToDouble() / 1e4;
 
 /// A light: where it glows from (object space), its colour and reach,
-/// and how strong it is ([power] times a lamp's: a floodlight high on a
-/// mast, whose pool still shows on the ground under it).
+/// how strong it is ([power] times a lamp's: a floodlight high on a
+/// mast, whose pool still shows on the ground under it), and its beam
+/// ([beam] degrees from straight down to its edge; 0: it shines all
+/// round, as a lamp does). A beamed light throws its light down in a
+/// cone: [beamGain] times as strong inside it, fading to its spill
+/// ([beamSpill]) over the few degrees round its edge, so its pool on
+/// the ground has a shape and an edge.
 class LightTag {
   const LightTag(
     this.x,
@@ -307,9 +312,31 @@ class LightTag {
     this.colour = 0xFFFFE8B0,
     this.range = 4,
     this.power = 1,
+    this.beam = 0,
   });
-  final double x, y, z, range, power;
+  final double x, y, z, range, power, beam;
   final int colour;
+
+  /// How much stronger a beamed light is inside its beam than the same
+  /// light shining all round.
+  static const beamGain = 2.3;
+
+  /// What a beamed light still throws outside its beam (the walls
+  /// beside it, the ground far off): this much of the same light
+  /// shining all round.
+  static const beamSpill = 0.5;
+
+  /// How strongly it lights a point [down] below it (the cosine of the
+  /// angle from straight down to the point: 1 right under it): 1 all
+  /// round with no beam; with one, [beamGain] inside it, fading to
+  /// [beamSpill] from 8 degrees inside its edge to 4 degrees past it.
+  double beamAt(double down) {
+    if (beam <= 0) return 1;
+    final inner = math.cos((beam - 8) * math.pi / 180);
+    final outer = math.cos((beam + 4) * math.pi / 180);
+    final t = ((down - outer) / (inner - outer)).clamp(0.0, 1.0);
+    return beamSpill + (beamGain - beamSpill) * t * t * (3 - 2 * t);
+  }
 
   Map<String, Object?> toJson() => {
     'glow': [x, y, z],
@@ -317,6 +344,7 @@ class LightTag {
         '#${(colour & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
     'range': range,
     if (power != 1) 'power': power,
+    if (beam > 0) 'beam': beam,
   };
 }
 

@@ -20,13 +20,17 @@ part of 'street_objects.dart';
 //                    bushes, a few flowers, along a road's edge under
 //                    the trees
 //   rdTunnelMouth    a road tunnel's mouth: a concrete portal with a
-//                    painted arch band, standing out of the rock it runs
-//                    into: a hump over and beside it whose flanks reach
+//                    painted arch band, standing out of the hill it runs
+//                    into: cut rock beside it, and over it a grass
+//                    bank with bushes lying back to the hill's crest
+//                    (a hump over and beside it whose flanks reach
 //                    2.5 m past the piece's own cells each side, into
-//                    the land the tunnel goes through; 2 m of tunnel
+//                    the land the tunnel goes through); 2 m of tunnel
 //                    behind it
-//   rdTunnelBore     8 m of the tunnel: its lining, the rock over it, a
-//                    row of lamps along its crown (a light)
+//   rdTunnelBore     8 m of the tunnel: its lining, the hill over it
+//                    (grass, bushes and young cedars on top, rock only
+//                    low on its flanks), a row of lamps along its crown
+//                    (a light)
 // The trees' trunks and the rock run 0.8 m into the ground, so on a
 // slope nothing hangs in the air. A tunnel is a mouth, bores, a mouth
 // turned round, on a level straight; a car drives through (the
@@ -221,9 +225,24 @@ const _fmHumpTones = [
   _fmGrass,
 ];
 
-/// The rock over and beside the tunnel from [z0] to [z1]: strata up its
-/// flanks (from 0.8 m under the ground), grass over its top; lumpy
-/// between its ends, which are plain so sections meet.
+/// How far the hill's bank stands over the portal's surround at a
+/// mouth's front: from there it lies back up to its crest.
+const _fmLip = 0.15;
+
+/// The hump's height over [x] (its outline's).
+double _fmHumpAt(double x) {
+  for (var i = 0; i + 1 < _fmHump.length; i++) {
+    final (xa, ya) = _fmHump[i];
+    final (xb, yb) = _fmHump[i + 1];
+    if (x >= xa && x <= xb) return ya + (yb - ya) * (x - xa) / (xb - xa);
+  }
+  return 0;
+}
+
+/// The hill the tunnel runs through from [z0] to [z1]: cut rock in
+/// strata up its flanks (from 0.8 m under the ground), grass over its
+/// shoulders and top; lumpy between its ends, which are plain so
+/// sections meet.
 void _fmHull(ShapeKit k, double z0, double z1) {
   final n = ((z1 - z0) / 2).round().clamp(1, 8);
   Vector3 at(int s, int i) {
@@ -240,8 +259,69 @@ void _fmHull(ShapeKit k, double z0, double z1) {
     );
   }
 
-  final half = _fmHump.length ~/ 2;
-  for (var t = 0; t < half; t++) {
+  // (The way out from the outline at corner [i]: between its two
+  // sides', so the hill's top is lit as one rounded slope.)
+  Vector3 outAt(int i) {
+    Vector3 side(int j) {
+      final (xa, ya) = _fmHump[j];
+      final (xb, yb) = _fmHump[j + 1];
+      return Vector3(ya - yb, xb - xa, 0)..normalize();
+    }
+
+    final a = side(math.max(0, i - 1));
+    final b = side(math.min(_fmHump.length - 2, i));
+    return (a + b)..normalize();
+  }
+
+  // The hill's top and shoulders: one soft slope in the hillside's own
+  // cover (grass worn to earth and stones in soft patches); the strip
+  // under them the bank's, grass above and bare below, so the grass
+  // comes down onto the cut rock unevenly.
+  final top = MeshBuilder(), brow = MeshBuilder();
+  for (var i = 3; i < _fmHump.length - 4; i++) {
+    final isBrow = i == 3 || i == _fmHump.length - 5;
+    final m = isBrow ? brow : top;
+    // (The brow's upper side: the one nearer the middle.)
+    final upper = i == 3 ? i + 1 : i;
+    for (var s = 0; s < n; s++) {
+      final v = <int>[];
+      for (final (ss, ii) in [(s, i), (s, i + 1), (s + 1, i + 1), (s + 1, i)]) {
+        final p = at(ss, ii);
+        final o = outAt(ii);
+        v.add(
+          m.vertex(
+            p.x,
+            p.y,
+            p.z,
+            o.x,
+            o.y,
+            o.z,
+            isBrow ? p.z / 8 : p.x / 8,
+            isBrow ? (ii == upper ? 0.02 : 0.98) : p.z / 8,
+          ),
+        );
+      }
+      // (Wound to face out of the hill.)
+      m
+        ..triangle(v[0], v[2], v[1])
+        ..triangle(v[0], v[3], v[2]);
+    }
+  }
+  k.mesh(
+    top.build(),
+    0xFFFFFFFF,
+    tex: 'nt_hill',
+    alt: 'nt_hill',
+    map: const TexMap.mesh(),
+  );
+  k.mesh(
+    brow.build(),
+    0xFFFFFFFF,
+    tex: 'nt_hillbank',
+    alt: 'nt_hillbank',
+    map: const TexMap.mesh(),
+  );
+  for (var t = 0; t < 3; t++) {
     final g = AgGeo();
     for (final i in [t, _fmHump.length - 2 - t]) {
       final (xa, ya) = _fmHump[i];
@@ -263,27 +343,301 @@ void _fmHull(ShapeKit k, double z0, double z1) {
         );
       }
     }
-    final grass = _fmHumpTones[t] == _fmGrass;
-    _frNature(
-      k,
-      g,
-      Matrix4.identity(),
-      _fmHumpTones[t],
-      grass ? 'nt_leaf' : 'nt_rock',
-    );
+    _frNature(k, g, Matrix4.identity(), _fmHumpTones[t], 'nt_rock');
   }
 }
 
-/// The rock's face at [z] looking +z, round a portal: from the portal's
-/// own outline (its sides and top) out to the hump's.
-AgGeo _fmFlanks(double z) {
+/// How wide the portal's surround is round the arch: a modest collar
+/// of concrete, the hill's bank coming down to it all round.
+const _fmCollar = 0.75;
+
+/// The surround's outer outline, left to right over the top.
+final _fmCollarLine = <(double, double)>[
+  for (final (x, y) in _fmArch)
+    if (y <= 3.2)
+      (x + _fmCollar * x.sign, y)
+    else
+      () {
+        final l = math.sqrt(x * x + (y - 3.2) * (y - 3.2));
+        return (x + x / l * _fmCollar, y + (y - 3.2) / l * _fmCollar);
+      }(),
+];
+
+/// The surround's top over [x] (its shoulder's height past its sides).
+double _fmCollarAt(double x) {
+  final line = [
+    for (final p in _fmCollarLine)
+      if (p.$2 >= 3.2) p,
+  ];
+  if (x <= line.first.$1) return line.first.$2;
+  for (var i = 0; i + 1 < line.length; i++) {
+    final (xa, ya) = line[i];
+    final (xb, yb) = line[i + 1];
+    if (x >= xa && x <= xb && xb > xa) {
+      return ya + (yb - ya) * (x - xa) / (xb - xa);
+    }
+  }
+  return line.last.$2;
+}
+
+/// How high the hill's bank stands at a mouth's front over [x]: just
+/// over the surround ([_fmLip]), and never over the hill itself.
+double _fmBankAt(double x) {
+  // (Its foot uneven: the earth hangs lower here, stands higher there.)
+  final i = (x * 1.2).floor();
+  final f = x * 1.2 - i;
+  final wave = _flHash(i, 57) * (1 - f) + _flHash(i + 1, 57) * f;
+  return math.min(_fmHumpAt(x), _fmCollarAt(x) + _fmLip + 0.45 * wave);
+}
+
+/// Where a mouth's bank and front are cut across: at each corner of the
+/// hill's outline and of the surround's.
+List<double> _fmBankCuts() {
+  final half = _fmCollarLine.last.$1;
+  final xs = <double>{
+    for (final p in _fmHump) p.$1,
+    for (final p in _fmCollarLine) p.$1,
+    -half,
+    half,
+  }.toList()..sort();
+  final cuts = [
+    for (var i = 0; i < xs.length; i++)
+      if (i == 0 || xs[i] - xs[i - 1] > 1e-6) xs[i],
+  ];
+  // (No stretch over half a metre: the bank rolls softly.)
+  return [
+    for (var i = 0; i < cuts.length; i++) ...[
+      if (i > 0)
+        for (var j = 1, n = ((cuts[i] - cuts[i - 1]) / 0.5).ceil(); j < n; j++)
+          cuts[i - 1] + (cuts[i] - cuts[i - 1]) * j / n,
+      cuts[i],
+    ],
+  ];
+}
+
+const _fmEarth = 0xFF9C7A54;
+
+/// The rows a mouth's bank is cut into from the hill behind to its
+/// front.
+const _fmBankRows = 6;
+
+/// Smooth noise over ([x], [z]) metres, a bump about [cell] m across.
+double _fmRoll(double x, double z, double cell, int seed) {
+  final fx = x / cell, fz = z / cell;
+  final ix = fx.floor(), iz = fz.floor();
+  double s(double t) => t * t * (3 - 2 * t);
+  final tx = s(fx - ix), tz = s(fz - iz);
+  double at(int a, int b) => _flHash(a * 31 + b * 57 + seed, seed);
+  final near = at(ix, iz) * (1 - tx) + at(ix + 1, iz) * tx;
+  final far = at(ix, iz + 1) * (1 - tx) + at(ix + 1, iz + 1) * tx;
+  return near * (1 - tz) + far * tz;
+}
+
+/// A point of a mouth's bank over [x], [t] of the way from the hill
+/// behind ([z0], the hill whole) to its front ([z1], just over the
+/// surround): rolling softly between the two, as a hillside does,
+/// swelling here and hollowed there, never in sharp lumps.
+Vector3 _fmBankPoint(double x, double t, double z0, double z1) {
+  final top = _fmHumpAt(x);
+  final z = z0 + (z1 - z0) * t;
+  // (None at its back, where it meets the hill, at its foot, where it
+  // meets its lip over the surround, nor at its sides.)
+  final hold =
+      math.sin(t.clamp(0.0, 1.0) * math.pi) *
+      ((8.0 - x.abs()) / 1.5).clamp(0.0, 1.0);
+  final roll =
+      0.55 * (_fmRoll(x, z, 2.6, 41) - 0.42) +
+      0.2 * (_fmRoll(x, z, 1.1, 43) - 0.5);
+  return Vector3(x, top + (_fmBankAt(x) - top) * t + roll * hold, z);
+}
+
+/// A mouth's hill from [z0] (the hill whole, as the tunnel behind it
+/// has it) to its front at [z1]: a bank lying forward and down to just
+/// over the portal's surround, rolling softly, lit as one slope; grass
+/// at its top, worn to bare earth and stones toward its foot along a
+/// wandering, frayed line (the hillside's own texture, not blocks of
+/// colour); past the surround's sides it comes down onto the hill's cut
+/// rock. So the hill reads as a hillside the road goes into, not a
+/// block with a hole in it.
+void _fmBank(ShapeKit k, double z0, double z1) {
+  final xs = _fmBankCuts();
+  final m = MeshBuilder();
+  Vector3 at(int i, int r) => _fmBankPoint(xs[i], r / _fmBankRows, z0, z1);
+  final index = <List<int>>[];
+  for (var i = 0; i < xs.length; i++) {
+    final row = <int>[];
+    for (var r = 0; r <= _fmBankRows; r++) {
+      final p = at(i, r);
+      // (Its slope there, from its neighbours: lit smoothly across.)
+      final ax =
+          at(math.min(xs.length - 1, i + 1), r) - at(math.max(0, i - 1), r);
+      final ar =
+          at(i, math.min(_fmBankRows, r + 1)) - at(i, math.max(0, r - 1));
+      var nn = ar.cross(ax);
+      if (nn.length < 1e-9) nn = Vector3(0, 1, 1);
+      if (nn.y + nn.z < 0) nn = -nn;
+      nn.normalize();
+      row.add(
+        m.vertex(
+          p.x,
+          p.y,
+          p.z,
+          nn.x,
+          nn.y,
+          nn.z,
+          p.x / 8,
+          0.02 + 0.96 * r / _fmBankRows,
+        ),
+      );
+    }
+    index.add(row);
+  }
+  for (var i = 0; i + 1 < xs.length; i++) {
+    for (var r = 0; r < _fmBankRows; r++) {
+      final a = index[i][r], b = index[i + 1][r];
+      final c = index[i + 1][r + 1], d = index[i][r + 1];
+      // (Wound to face up and forward.)
+      final pa = at(i, r), pb = at(i + 1, r), pd = at(i, r + 1);
+      final face = (pb - pa).cross(pd - pa);
+      if (face.y + face.z >= 0) {
+        m
+          ..triangle(a, b, c)
+          ..triangle(a, c, d);
+      } else {
+        m
+          ..triangle(a, c, b)
+          ..triangle(a, d, c);
+      }
+    }
+  }
+  k.mesh(
+    m.build(),
+    0xFFFFFFFF,
+    tex: 'nt_hillbank',
+    alt: 'nt_hillbank',
+    map: const TexMap.mesh(),
+  );
+}
+
+/// What grows on the hill over the tunnel: low bushes ([bushes]: x, z,
+/// radius, height), rocks showing through ([rocks]: the same) and
+/// young cedars ([cedars]: x, z, height, seed), each
+/// rooted in the hump at its own height ([bank]: on a mouth's bank,
+/// which comes down to the portal's top at z 0.6 from the crest at -1).
+void _fmHumpGrowth(
+  ShapeKit k, {
+  List<(double, double, double, double)> bushes = const [],
+  List<(double, double, double, int)> cedars = const [],
+  List<(double, double, double, double)> rocks = const [],
+  bool bank = false,
+}) {
+  final n = NtKit(k);
+  double ground(double x, double z) => bank
+      ? _fmBankPoint(x, ((z + 1) / 1.6).clamp(0.0, 1.0), -1, 0.6).y
+      : _fmHumpAt(x);
+  // (Rocks showing through: low, squat, sunk in the hill.)
+  for (final (x, z, r, h) in rocks) {
+    final zc = z;
+    final y = ground(x, z) - (bank ? 0.04 : 0.25);
+    final warm = ((x * 10 + z * 3).round()).isEven;
+    n.skin(
+      [
+        NtRing(
+          y - (bank ? 0.04 : 0.14),
+          r * (bank ? 0.6 : 0.9),
+          _fmRockDark,
+          cx: x,
+          cz: zc,
+          tex: 'nt_rock',
+        ),
+        NtRing(
+          y + h * 0.5,
+          r,
+          warm ? _fmRockWarm : _fmRock,
+          cx: x,
+          cz: zc,
+          rough: 0.08,
+          tex: 'nt_rock',
+        ),
+        NtRing(
+          y + h,
+          r * 0.55,
+          _fmRock,
+          cx: x + r * 0.15,
+          cz: zc,
+          turn: 0.5,
+          rough: 0.08,
+          tex: 'nt_rock',
+        ),
+      ],
+      5,
+      seed: (x * 13 + z * 5).round() + 80,
+      apex: y + h * 1.12,
+      smooth: true,
+    );
+  }
+  for (final (x, z, r, h) in bushes) {
+    final zc = z;
+    final y = ground(x, z) - (bank ? 0.0 : 0.12);
+    n.skin(
+      [
+        NtRing(
+          y - (bank ? 0.04 : 0.14),
+          r * (bank ? 0.55 : 0.8),
+          _fmBush,
+          cx: x,
+          cz: zc,
+          tex: 'nt_leaf',
+        ),
+        NtRing(y + h * 0.35, r, _fmBush, cx: x, cz: zc, tex: 'nt_leaf'),
+        NtRing(
+          y + h * 0.8,
+          r * 0.62,
+          _fmFern,
+          cx: x,
+          cz: zc,
+          turn: 0.5,
+          tex: 'nt_leaf',
+        ),
+      ],
+      6,
+      seed: (x * 10 + z * 7).round() + 60,
+      apex: y + h,
+      smooth: true,
+    );
+  }
+  for (final (x, z, h, seed) in cedars) {
+    _frCedarAt(
+      n,
+      x,
+      z,
+      h,
+      seed,
+      spread: 1.25,
+      sides: 5,
+      root: 0.8,
+      base: _fmHumpAt(x) - 0.15,
+    );
+  }
+  n.done();
+}
+
+/// The hill's front at [z] looking +z, round a portal's surround: the
+/// bank's lip of earth over the surround ([rock] false), or the cut
+/// rock beside it, down to under the ground ([rock] true).
+AgGeo _fmFlanks(double z, {required bool rock}) {
   final g = AgGeo();
-  Vector3 inPortal((double, double) p) =>
-      Vector3(p.$1.clamp(-_fmHalf, _fmHalf), math.min(p.$2, _fmTop), z);
-  for (var i = 0; i + 1 < _fmHump.length; i++) {
-    final a = Vector3(_fmHump[i].$1, _fmHump[i].$2, z);
-    final b = Vector3(_fmHump[i + 1].$1, _fmHump[i + 1].$2, z);
-    final c = inPortal(_fmHump[i + 1]), d = inPortal(_fmHump[i]);
+  final half = _fmCollarLine.last.$1;
+  final xs = _fmBankCuts();
+  for (var i = 0; i + 1 < xs.length; i++) {
+    final xa = xs[i], xb = xs[i + 1];
+    final beside = (xa + xb) / 2 < -half || (xa + xb) / 2 > half;
+    if (beside != rock) continue;
+    final a = Vector3(xa, _fmBankAt(xa), z);
+    final b = Vector3(xb, _fmBankAt(xb), z);
+    final c = Vector3(xb, beside ? -0.8 : _fmCollarAt(xb), z);
+    final d = Vector3(xa, beside ? -0.8 : _fmCollarAt(xa), z);
+    if (a.y - d.y < 1e-6 && b.y - c.y < 1e-6) continue;
     g.quad(
       a,
       b,
@@ -299,19 +653,19 @@ AgGeo _fmFlanks(double z) {
   return g;
 }
 
-/// The portal's own thickness from [z0] to [z1]: its two sides and its
-/// top.
+/// The surround's own thickness from [z0] to [z1]: round its outline,
+/// from under the ground.
 AgGeo _fmPortalEdge(double z0, double z1) {
   final g = AgGeo();
-  const corners = [
-    (-_fmHalf, -0.8),
-    (-_fmHalf, _fmTop),
-    (_fmHalf, _fmTop),
-    (_fmHalf, -0.8),
+  final corners = [
+    (_fmCollarLine.first.$1, -0.8),
+    ..._fmCollarLine,
+    (_fmCollarLine.last.$1, -0.8),
   ];
   for (var i = 0; i + 1 < corners.length; i++) {
     final (xa, ya) = corners[i];
     final (xb, yb) = corners[i + 1];
+    if ((xa - xb).abs() + (ya - yb).abs() < 1e-9) continue;
     g.quad(
       Vector3(xa, ya, z0),
       Vector3(xb, yb, z0),
@@ -397,18 +751,78 @@ AgGeo _fmFace(double z, double out, {double band = 0}) {
 
 /// The tunnel's mouth: its portal +z, 2 m of tunnel behind it.
 void _fmTunnelMouth(ShapeKit k) {
-  _geo(k, _fmFace(1.0, 1), Matrix4.identity(), _fmPortal, 'concrete');
+  _geo(
+    k,
+    _fmFace(1.0, 1, band: _fmCollar),
+    Matrix4.identity(),
+    _fmPortal,
+    'concrete',
+  );
   _geo(k, _fmFace(1.02, 1, band: 0.4), Matrix4.identity(), _fmBand, 'enamel');
   _geo(k, _fmPortalEdge(0.6, 1.0), Matrix4.identity(), _fmPortal, 'concrete');
   _fmLiningRun(k, -1, 1);
-  _fmHull(k, -1, 0.6);
-  _frNature(k, _fmFlanks(0.6), Matrix4.identity(), _fmRockDark, 'nt_rock');
+  _fmBank(k, -1, 0.6);
+  _frNature(
+    k,
+    _fmFlanks(0.6, rock: false),
+    Matrix4.identity(),
+    _fmEarth,
+    'nt_rock',
+  );
+  _frNature(
+    k,
+    _fmFlanks(0.6, rock: true),
+    Matrix4.identity(),
+    _fmRockDark,
+    'nt_rock',
+  );
+  // (What grows along the bank's top, where the hill levels: a clump
+  // here, one alone there, big and small. None down the steep bank
+  // itself: what is sunk in a steep slope would draw through it.)
+  _fmHumpGrowth(
+    k,
+    bank: true,
+    bushes: const [
+      (-5.4, -1.0, 0.42, 0.55),
+      (-4.5, -1.0, 0.7, 1.05),
+      (-3.8, -1.0, 0.36, 0.5),
+      (-1.2, -1.0, 0.5, 0.7),
+      (0.7, -1.0, 0.8, 1.15),
+      (1.6, -1.0, 0.38, 0.5),
+      (4.2, -1.0, 0.6, 0.9),
+    ],
+    rocks: const [(2.9, -1.0, 0.5, 0.4), (-2.7, -1.0, 0.36, 0.3)],
+  );
 }
 
 /// 8 m of tunnel along z, lamps along its crown.
 void _fmTunnelBore(ShapeKit k) {
   _fmLiningRun(k, -4, 4);
   _fmHull(k, -4, 4);
+  // (The hill's own cover, as a hillside grows it: young cedars of
+  // every size where they took, off its crest's line; bushes in clumps
+  // and alone; rocks showing through.)
+  _fmHumpGrowth(
+    k,
+    bushes: const [
+      (-5.1, -2.9, 0.75, 1.1),
+      (-4.4, -2.3, 0.45, 0.6),
+      (3.4, -3.3, 0.6, 0.85),
+      (-3.2, 1.2, 0.4, 0.55),
+      (5.2, 0.4, 0.8, 1.15),
+      (4.5, 1.1, 0.42, 0.6),
+      (1.1, 3.3, 0.55, 0.8),
+      (-5.6, 2.7, 0.5, 0.7),
+    ],
+    rocks: const [(0.9, -2.0, 0.7, 0.45), (3.9, 2.6, 0.5, 0.35)],
+    cedars: const [
+      (-2.3, -2.6, 6.2, 71),
+      (-1.2, -1.7, 3.4, 83),
+      (2.7, -0.2, 4.6, 73),
+      (-0.3, 2.4, 5.4, 79),
+      (4.1, -2.2, 3.0, 89),
+    ],
+  );
   for (final z in const [-2.0, 2.0]) {
     _box(k, 0.5, 0.05, 1.2, _fmSodium, 0, 4.955, z, group: 'glow');
   }
@@ -474,7 +888,7 @@ final forestMassObjects = <RoomObjectType>[
     'Forest',
     22,
     4,
-    _fmHumpTop,
+    _fmHumpTop + 0.4,
     _fmTunnelMouth,
   ),
   RoomObjectType(
@@ -483,7 +897,7 @@ final forestMassObjects = <RoomObjectType>[
     'Forest',
     22,
     16,
-    _fmHumpTop,
+    _fmHumpTop + 6.0,
     _fmTunnelBore,
     tags: const RoomTags(
       light: LightTag(0, 4.6, 0, colour: _fmSodium, range: 11),

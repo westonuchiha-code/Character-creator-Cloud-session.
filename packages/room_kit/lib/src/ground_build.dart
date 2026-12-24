@@ -71,8 +71,10 @@ List<RoomPart> _ground(
     final finishes = <String, RoomFinish>{};
     _landformParts(d, finishes, parts);
     _pathParts(d, finishes, parts);
-    _streetParts(d, finishes, parts);
+    final roadsides = <_Roadside>[];
+    _streetParts(d, finishes, parts, roadsides);
     _trackParts(d, finishes, parts);
+    _edgeParts(d, finishes, parts, roadsides);
     _buildingParts(d, finishes, parts);
     for (final e in finishes.entries) {
       if (e.key == 'floor') continue;
@@ -248,8 +250,10 @@ List<RoomPart> _ground(
   finishes.addAll(stepFinish);
 
   _pathParts(d, finishes, parts);
-  _streetParts(d, finishes, parts);
+  final roadsides = <_Roadside>[];
+  _streetParts(d, finishes, parts, roadsides);
   _trackParts(d, finishes, parts);
+  _edgeParts(d, finishes, parts, roadsides);
   _buildingParts(d, finishes, parts);
 
   for (final e in finishes.entries) {
@@ -270,8 +274,11 @@ void _pathParts(
   for (final p in d.paths) {
     final m = groundMaterial(d, p.ground);
     final f = finishes[m] ??= _groundOr(d, p.ground);
-    final mesh = pathMesh(d, p, f.metres);
-    if (mesh == null) continue;
+    final whole = pathMesh(d, p, f.metres);
+    if (whole == null) continue;
+    // (A loose path stops at a road's edge: edge_build.dart.)
+    final mesh = _pathOffRoads(d, p, whole);
+    if (mesh.indices.isEmpty) continue;
     parts.add(
       RoomPart(
         'path_${p.id}',

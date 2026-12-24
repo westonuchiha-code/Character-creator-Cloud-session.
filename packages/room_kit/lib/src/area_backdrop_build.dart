@@ -174,16 +174,63 @@ RoomPart _areaBackdrop(RoomDesign d) {
       teeth: wooded ? 2.6 : 0,
     );
     if (wooded) {
-      // (The wood's own edge, close: dark trunks' shade under a jagged
-      // line of treetops.)
+      // (The wood's own edge, close: the trunks' shade, and before it
+      // its trees, each one standing out of it with a lit side and a
+      // shaded one, near ones and ones behind them: a wood's edge, not
+      // a card cut to a line of treetops.)
       final near = far(tree, 0.18);
+      double edge(double a) =>
+          h * 0.75 * (0.75 + 0.25 * (0.5 + fbm(a, 5, 3.0)));
       ridge(
-        r,
-        (a) => h * 0.75 * (0.75 + 0.25 * (0.5 + fbm(a, 5, 3.0))),
+        r + 2.5,
+        (a) => edge(a) * 0.8,
         shade(0xFF14302E),
-        near,
-        teeth: 3.0,
+        shade(0xFF14302E),
       );
+      final lit = _bdMix(near, 0xFF8CD890, 0.22);
+      final dark = _bdMix(near, 0xFF0A1C1E, 0.38);
+      final count = (2 * math.pi * r / 3.0).round();
+      for (var i = 0; i < count; i++) {
+        final j = (i * 37) % 11 / 11, q = (i * 53) % 7 / 7;
+        final a = (i + 0.5 * (j - 0.5)) / count * 2 * math.pi;
+        // (Every other one a row behind, and taller, over the near
+        // ones' shoulders.)
+        final rr = i.isOdd ? r + 1.8 : r - 0.6 - 0.8 * q;
+        final tall = edge(a) * (i.isOdd ? 1.08 + 0.22 * j : 0.78 + 0.3 * j);
+        final half = (1.9 + 0.7 * q) / r;
+        const tiers = 3;
+        for (var t = 0; t < tiers; t++) {
+          // (Each tier a tent: wide at its foot, drawn up to a point,
+          // the next one's foot hanging over it.)
+          final y0 = lo + tall * (0.22 + 0.24 * t);
+          final y1 = lo + tall * (t == tiers - 1 ? 1.0 : 0.62 + 0.2 * t);
+          final w = half * (1 - 0.26 * t);
+          final out = rr - 1.1 * (1 - 0.25 * t);
+          final ca = math.cos(a), sa = math.sin(a);
+          final v = m._n;
+          void vert(double at, double rad, double y, int c) => m._vert(
+            math.cos(at) * rad,
+            y,
+            math.sin(at) * rad,
+            -ca,
+            0,
+            -sa,
+            0,
+            0,
+            c,
+          );
+          final top = t == tiers - 1 ? _bdMix(lit, 0xFFFFFFFF, 0.08) : lit;
+          vert(a - w, rr, y0, _bdMix(lit, dark, 0.45));
+          vert(a, out, y0, _bdMix(lit, dark, 0.2));
+          vert(a, rr - 0.2, y1, top);
+          vert(a, out, y0, dark);
+          vert(a + w, rr, y0, dark);
+          vert(a, rr - 0.2, y1, _bdMix(dark, lit, 0.3));
+          m
+            .._tri(v, v + 1, v + 2)
+            .._tri(v + 3, v + 4, v + 5);
+        }
+      }
     }
   }
 

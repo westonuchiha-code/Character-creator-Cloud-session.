@@ -37,6 +37,16 @@ int _linear16(double v) {
       .round();
 }
 
+/// The most a ground's lit twin is brighter than the ground's own
+/// picture (EXPORTS.md, "Light pools"): how far over its daytime
+/// brightness a strong light can lift it at night.
+const roomLitGain = 2.5;
+
+/// How strongly an area's lights must light a corner of the ground, all
+/// on at full night (1: as bright as the day's sun makes it), for it to
+/// go to its ground's lit twin.
+const roomLitReach = 0.8;
+
 /// The materials, in the file's order.
 const roomGlbMaterials = [
   'floor',
@@ -156,6 +166,14 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       for (final l in m.lights)
         if (l.on) l,
   ];
+  // (The lights whose pools can lift the ground past its own picture,
+  // lit twins below: every light, on or off, of an area that has a
+  // night: one whose pools are baked in now, or one with a time of day,
+  // whose other times' files must have this one's meshes.)
+  final strong = [
+    if (m.design.outdoor && (pools.isNotEmpty || m.design.time != null))
+      ...m.lights,
+  ];
   double chan(int c, int s) => (c >> s & 0xFF) / 255;
   final nodes = <Map<String, Object?>>[];
   final cameras = <Map<String, Object?>>[];
@@ -179,6 +197,45 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       i = names.length - 1;
     }
     return i < 0 ? names.indexOf('objects') : i;
+  }
+
+  // A ground material's lit twin (`<material>~lit`; the floor's:
+  // `ground:<finish>~lit`): its picture [roomLitGain] times as bright
+  // (less where its own brightest texels leave less room), and that
+  // gain. Null: a material with no picture.
+  final lits = <String, (int, Uint32List, double)>{};
+  final litOf = Map<RoomPart, (int, String, double)>.identity();
+  (String, double)? litTwin(String material) {
+    final name = material == 'floor'
+        ? 'ground:${m.design.floor}~lit'
+        : '$material~lit';
+    if (lits[name] case (_, _, final g)) return (name, g);
+    final t = m.textures[material];
+    if (t == null) return null;
+    final (f, px) = t;
+    final tops = [
+      for (final c in px)
+        math.max(c >> 16 & 0xFF, math.max(c >> 8 & 0xFF, c & 0xFF)),
+    ]..sort();
+    // (Room over its very brightest texel where that leaves a good
+    // deal; else over all but its brightest two hundredth: those few
+    // clip, a speck each.)
+    final most = 255 / math.max(1, tops.last);
+    final top = math.max(1, tops[(tops.length * 0.995).floor()]);
+    final gain = (most >= 1.6 ? most : 255 / top).clamp(1.0, roomLitGain);
+    int up(int v) => math.min(255, (v * gain).round());
+    lits[name] = (
+      f.size,
+      Uint32List.fromList([
+        for (final c in px)
+          (c & 0xFF000000) |
+              up(c >> 16 & 0xFF) << 16 |
+              up(c >> 8 & 0xFF) << 8 |
+              up(c & 0xFF),
+      ]),
+      gain,
+    );
+    return (name, gain);
   }
 
   // [bake]: the light baked in even where the part's own material would
@@ -214,6 +271,54 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             !_glowish(p.material) &&
             itemMaterialOf(p.material) == null);
     final colours = Uint16List(n * 4);
+    // (Ground under a strong light at night: what the light makes of
+    // each corner before it is clamped, for its lit twin below.)
+    final twin = baked && strong.isNotEmpty && at != null && p.layer < 0
+        ? litTwin(material ?? p.material)
+        : null;
+    final raw = twin == null ? null : Float64List(n * 3);
+    // (How strongly the area's lights would light each corner at full
+    // night, all of them on: which corners go to the twin. The same at
+    // every time of day and with the lights off, so every time's file
+    // has the same meshes, corner for corner, and a game can blend
+    // their colours.)
+    final reach = twin == null || at == null ? null : Float64List(n);
+    if (reach != null) {
+      for (var i = 0; i < n; i++) {
+        final nn = world.rotated(
+          Vector3(
+            mesh.normals[i * 3],
+            mesh.normals[i * 3 + 1],
+            mesh.normals[i * 3 + 2],
+          ),
+        );
+        final w = at!.transform3(
+          Vector3(
+            mesh.positions[i * 3],
+            mesh.positions[i * 3 + 1],
+            mesh.positions[i * 3 + 2],
+          ),
+        );
+        var sum = 0.0;
+        for (final l in strong) {
+          if (l.objectId == owner) continue;
+          final r = l.tag.range;
+          final dx = l.position.x - w.x,
+              dy = l.position.y - w.y,
+              dz = l.position.z - w.z;
+          final d2 = dx * dx + dy * dy + dz * dz;
+          if (d2 > 16 * r * r) continue;
+          final dist = math.sqrt(d2) + 1e-6;
+          sum +=
+              math.max(0.0, (nn.x * dx + nn.y * dy + nn.z * dz) / dist) *
+              RoomView.lightIntensity *
+              l.tag.power *
+              l.tag.beamAt(dy / dist) /
+              (1 + d2 / (r * r) * 4);
+        }
+        reach[i] = sum;
+      }
+    }
     for (var i = 0; i < n; i++) {
       final c = cols == null ? 0xFFFFFFFF : cols[i];
       var kr = 1.0, kg = 1.0, kb = 1.0;
@@ -251,6 +356,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
                 math.max(0.0, (nn.x * dx + nn.y * dy + nn.z * dz) / dist) *
                 RoomView.lightIntensity *
                 l.tag.power *
+                l.tag.beamAt(dy / dist) *
                 night /
                 (1 + d2 / (r * r) * 4);
             kr += chan(l.tag.colour, 16) * k;
@@ -262,6 +368,11 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // (A colour [shade] multiplies in before the light is clamped, as
       // the Creator's renderer has it: a dark glow part's dim shade.)
       int ch(int v, double k, int s) => _linear16(v * k * chan(shade, s));
+      if (raw != null) {
+        raw[i * 3] = (c >> 16 & 0xFF) * kr * chan(shade, 16);
+        raw[i * 3 + 1] = (c >> 8 & 0xFF) * kg * chan(shade, 8);
+        raw[i * 3 + 2] = (c & 0xFF) * kb * chan(shade, 0);
+      }
       colours[i * 4] = ch(c >> 16 & 0xFF, kr, 16);
       colours[i * 4 + 1] = ch(c >> 8 & 0xFF, kg, 8);
       colours[i * 4 + 2] = ch(c & 0xFF, kb, 0);
@@ -269,52 +380,89 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     }
     final b = mesh.bounds;
     final big = n > 65535;
+    final position = accessor(
+      view(bytesOf(mesh.positions), target: _arrayBuffer),
+      _float,
+      n,
+      'VEC3',
+      min: [for (final v in Float32List.fromList(b.sublist(0, 3))) v],
+      max: [for (final v in Float32List.fromList(b.sublist(3, 6))) v],
+    );
+    final normal = accessor(
+      view(bytesOf(mesh.normals), target: _arrayBuffer),
+      _float,
+      n,
+      'VEC3',
+    );
+    final uv = accessor(
+      view(bytesOf(mesh.uvs), target: _arrayBuffer),
+      _float,
+      n,
+      'VEC2',
+    );
+    Map<String, Object?> primitive(Uint16List cols, List<int> ix, int mat) => {
+      'attributes': {
+        'POSITION': position,
+        'NORMAL': normal,
+        'TEXCOORD_0': uv,
+        'COLOR_0': accessor(
+          view(bytesOf(cols), target: _arrayBuffer),
+          _ushort,
+          n,
+          'VEC4',
+          normalized: true,
+        ),
+      },
+      'indices': accessor(
+        view(
+          big
+              ? bytesOf(Uint32List.fromList(ix))
+              : bytesOf(Uint16List.fromList(ix)),
+          target: _elementBuffer,
+        ),
+        big ? _uint : _ushort,
+        ix.length,
+        'SCALAR',
+      ),
+      'material': mat,
+    };
+    // The triangles a light lifts past what the ground's own picture can
+    // show (COLOR_0 only darkens a picture: a pool on dark asphalt would
+    // stop at the asphalt's daytime grey, and not read as light): they
+    // go to a mesh of their own in the material's lit twin, the same
+    // picture [gain] times as bright, its colours that much lower, so
+    // the two meet without a seam and the pool has room to shine.
+    var rest = mesh.indices as List<int>;
+    if (twin != null && raw != null) {
+      final (name, gain) = twin;
+      bool over(int v) => reach![v] > roomLitReach;
+      final lit = <int>[], plain = <int>[];
+      final ix = mesh.indices;
+      for (var t = 0; t + 2 < ix.length; t += 3) {
+        (over(ix[t]) || over(ix[t + 1]) || over(ix[t + 2]) ? lit : plain)
+            .addAll([ix[t], ix[t + 1], ix[t + 2]]);
+      }
+      if (lit.isNotEmpty && gain > 1.02) {
+        final cols = Uint16List(n * 4);
+        for (var i = 0; i < n; i++) {
+          for (var k = 0; k < 3; k++) {
+            cols[i * 4 + k] = _linear16(raw[i * 3 + k] / gain);
+          }
+          cols[i * 4 + 3] = 0xFFFF;
+        }
+        meshes.add({
+          'name': '${p.name}_lit',
+          'primitives': [primitive(cols, lit, materialIndex(name))],
+        });
+        litOf[p] = (meshes.length - 1, name, gain);
+        rest = plain;
+        if (rest.isEmpty) return null;
+      }
+    }
     meshes.add({
       'name': bake ? '${p.name}_off' : p.name,
       'primitives': [
-        {
-          'attributes': {
-            'POSITION': accessor(
-              view(bytesOf(mesh.positions), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC3',
-              min: [for (final v in Float32List.fromList(b.sublist(0, 3))) v],
-              max: [for (final v in Float32List.fromList(b.sublist(3, 6))) v],
-            ),
-            'NORMAL': accessor(
-              view(bytesOf(mesh.normals), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC3',
-            ),
-            'TEXCOORD_0': accessor(
-              view(bytesOf(mesh.uvs), target: _arrayBuffer),
-              _float,
-              n,
-              'VEC2',
-            ),
-            'COLOR_0': accessor(
-              view(bytesOf(colours), target: _arrayBuffer),
-              _ushort,
-              n,
-              'VEC4',
-              normalized: true,
-            ),
-          },
-          'indices': accessor(
-            view(
-              big
-                  ? bytesOf(mesh.indices)
-                  : bytesOf(Uint16List.fromList(mesh.indices)),
-              target: _elementBuffer,
-            ),
-            big ? _uint : _ushort,
-            mesh.indices.length,
-            'SCALAR',
-          ),
-          'material': materialIndex(material ?? p.material),
-        },
+        primitive(colours, rest, materialIndex(material ?? p.material)),
       ],
     });
     return meshes.length - 1;
@@ -377,8 +525,37 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       at: at,
       owner: owner,
     );
-    if (mesh != null && !hidden) bound();
+    if (!hidden && (mesh != null || litOf.containsKey(p))) bound();
     final kids = <int>[];
+    // (Its triangles under a strong light: a node of their own under
+    // it, `<name>_lit`, in the lit twin of its material, and of each of
+    // a street's two looks.)
+    if (litOf[p] case (final lm, final name, final gain)) {
+      nodes.add({
+        'name': '${p.name}_lit',
+        'mesh': lm,
+        'extras': {
+          'litOf': p.name,
+          'gain': round4(gain),
+          'material': name,
+          if (p.layer != 0) 'layer': p.layer,
+          for (final k in const ['dry', 'wet'])
+            if (p.extras[k] case final String look)
+              if (litTwin(look) case (final twin, _)) k: twin,
+          if (hidden) 'visible': false,
+        },
+        if (hidden)
+          'extensions': {
+            'KHR_node_visibility': {'visible': false},
+          },
+      });
+      for (final k in const ['dry', 'wet']) {
+        if (p.extras[k] case final String look) {
+          if (litTwin(look) case (final twin, _)) materialIndex(twin);
+        }
+      }
+      kids.add(nodes.length - 1);
+    }
     for (final c in p.children) {
       if (!c.visible || c.stub) continue;
       final i = add(c, world, at, hidden, owner);
@@ -505,8 +682,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
   ];
   // (Each picture once: a texture's 'tex:', 'glow:' and 'dim:' materials
   // share its picture, named 'tex:<id>'; a ground's by its own name.)
-  String pictureOf(String n) =>
-      m.textures.containsKey(n) ? n : 'tex:${n.split(':').last}';
+  String pictureOf(String n) => m.textures.containsKey(n) || lits.containsKey(n)
+      ? n
+      : 'tex:${n.split(':').last}';
   final pictures = [
     ...{for (final n in texNames) pictureOf(n)},
   ];
@@ -519,6 +697,16 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     },
   ];
   for (final n in pictures) {
+    // (A ground's lit twin: its picture, brighter.)
+    if (lits[n] case (final size, final px, _)) {
+      sizes[n] = [size, size];
+      images.add({
+        'name': n,
+        'mimeType': 'image/png',
+        'bufferView': view(argbToPng(px, size, size)),
+      });
+      continue;
+    }
     // (Outdoor ground, 'ground:<finish>': the finish's texture.)
     if (m.textures[n] case (final f, final px)) {
       sizes[n] = [f.size, f.size];

@@ -88,41 +88,61 @@ void _frCedarAt(
   int sides = 6,
   double root = 0,
   double base = 0,
+  bool trunk = true,
 }) {
   final s = h / 13, w = math.sqrt(s);
   NtRing bark(double y, double r, int c) =>
       NtRing(base + y * s, r * w, c, cx: x, cz: z, tex: 'nt_bark');
   // (The crown: a narrow column of drooping sprays, swelling and
   // drawing in up to a rounded tip, as a cedar's; no wide skirts.)
-  NtRing spray(double y, double r, int c, {double turn = 0}) => NtRing(
-    base + y * s,
-    r * w * spread,
-    c,
-    cx: x,
-    cz: z,
-    turn: turn,
-    rough: 0.1,
-    lift: r > 0.6 ? -0.12 : 0.05,
-    tex: 'nt_needle',
-  );
+  // (Its tiers: each swells out and draws well in again under the
+  // next, and stands a little off the trunk's line its own way, so the
+  // sprays' tops catch the light and their undersides the shade: a
+  // crown in layers, not one smooth green shape.)
+  var tier = 0;
+  NtRing spray(double y, double r, int c, {double turn = 0}) {
+    final off = math.min(0.11, 1.12 - r) * (r > 0.45 ? 1.0 : 0.4);
+    final way = _flHash(seed + tier++, 17) * 2 * math.pi;
+    return NtRing(
+      base + y * s,
+      r * w * spread,
+      c,
+      cx: x + math.cos(way) * off * w * spread,
+      cz: z + math.sin(way) * off * w * spread,
+      turn: turn,
+      rough: 0.1,
+      lift: r > 0.6 ? -0.12 : 0.05,
+      tex: 'nt_needle',
+    );
+  }
+
   n.skin(
     [
-      if (root > 0)
-        NtRing(base - root, 0.3 * w, _frBarkDark, cx: x, cz: z, tex: 'nt_bark'),
-      bark(0, 0.36, _frBarkDark),
-      bark(0.45, 0.25, _frBark),
-      bark(2.4, 0.22, _frBarkDark),
-      bark(4.2, 0.2, _frBark),
-      bark(5.6, 0.17, _frBarkDark),
+      if (trunk) ...[
+        if (root > 0)
+          NtRing(
+            base - root,
+            0.3 * w,
+            _frBarkDark,
+            cx: x,
+            cz: z,
+            tex: 'nt_bark',
+          ),
+        bark(0, 0.36, _frBarkDark),
+        bark(0.45, 0.25, _frBark),
+        bark(2.4, 0.22, _frBarkDark),
+        bark(4.2, 0.2, _frBark),
+        bark(5.6, 0.17, _frBarkDark),
+      ],
       spray(5.9, 0.16, _frNeedleDark),
       spray(6.0, 0.95, _frNeedleDark, turn: 0.5),
       spray(7.2, 1.12, _frNeedle),
-      spray(8.0, 0.82, _frNeedleDark, turn: 0.5),
-      spray(8.9, 1.02, _frNeedle),
-      spray(9.8, 0.7, _frNeedleDark, turn: 0.5),
-      spray(10.6, 0.82, _frNeedleLight),
-      spray(11.6, 0.5, _frNeedle, turn: 0.5),
-      spray(12.4, 0.34, _frNeedleLight),
+      spray(8.0, 0.62, _frNeedleDark, turn: 0.5),
+      spray(8.9, 1.0, _frNeedle),
+      spray(9.8, 0.5, _frNeedleDark, turn: 0.5),
+      spray(10.6, 0.8, _frNeedleLight),
+      spray(11.6, 0.36, _frNeedleDark, turn: 0.5),
+      spray(12.4, 0.32, _frNeedleLight),
       NtRing(base + 13 * s, 0, _frNeedleLight, cx: x, cz: z, tex: 'nt_needle'),
     ],
     sides,

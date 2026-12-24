@@ -195,25 +195,28 @@ const _flWood = <(double, double, double, double)>[
   (0.92, 1.5, 0, 0.1),
   (1.3, 2.0, 0, 0.1),
   (1.32, 5.1, 0, 0.06),
-  (1.28, 8.2, 0.2, 0.1),
-  (1.7, 10.4, 0.7, 0.14),
-  (2.5, 11.6, 1.0, 0.2),
-  (3.3, 9.8, 0.6, 0.1),
+  // (From here up it stands back, behind the second row's crowns.)
+  (2.75, 5.5, 0, 0.06),
+  (2.8, 8.4, 0.2, 0.08),
+  (2.95, 10.4, 0.7, 0.1),
+  (3.2, 11.6, 1.0, 0.12),
+  (3.5, 9.8, 0.6, 0.08),
   (3.7, 5.0, 0, 0),
   (3.7, -0.8, 0, 0),
 ];
 // (Each band's tone, and its other tone a metre in two along the line:
-// the trees behind, one beside another.)
+// the wood's own dark, behind the crowns that stand out of it.)
 const _flWoodTones = [
   (_fmBush, _fmBush),
   (_fmFern, _fmFernLight),
   (_fmBush, _fmFern),
   (_flDeep, _fmShade),
+  (_fmShade, _fmShade),
+  (_flDeep, _fmShade),
+  (_flDeepLight, _flDeep),
   (_frNeedleDark, _flDeepLight),
-  (_frNeedle, _frNeedleDark),
-  (_frNeedleLight, _frNeedle),
-  (_frNeedle, _frNeedleDark),
-  (_frNeedleDark, _frNeedleDark),
+  (_frNeedleDark, _flDeep),
+  (_flDeep, _flDeep),
   (_fmShade, _fmShade),
 ];
 const _flTops = [0.0, 1.3, 0.4, 1.8, 0.2, 1.0, 0.6, 1.5];
@@ -252,7 +255,24 @@ void _flCedars(
     );
     final at = arc + _flTreeGap / 2;
     if (at >= a1 - 1e-6) continue;
-    final (ux, uy, uz, ubx, ubz, _) = _flAt(p, at);
+    final (ux, uy, uz, ubx, ubz, uy1) = _flAt(p, at);
+    // (The row behind, between the front one's trees and standing out
+    // of the wood's dark: each one's crown its own shape, further back
+    // or nearer, its tip over the front row's shoulders. The wall has
+    // depth: it is trees one behind another, not one green face.)
+    final deep = 1.45 + 0.25 * _flHash(m, seed + 11);
+    final tall = height * (1.0 + 0.2 * _flHash(m, seed + 12));
+    _frCedarAt(
+      n,
+      ux + ubx * deep,
+      uz + ubz * deep,
+      tall,
+      seed + m * 11 + 5,
+      spread: 0.66,
+      sides: 4,
+      base: uy + (uy1 - uy) * deep / 3.7,
+      trunk: false,
+    );
     final r = 0.26 + 0.12 * _flHash(m, seed + 4);
     final up = 0.5 + 0.3 * _flHash(m, seed + 5);
     final d = 0.04 + 0.1 * _flHash(m, seed + 6);
@@ -301,11 +321,11 @@ void _flCedars(
   for (var r = 0; r + 1 < rows; r++) {
     Vector3 out(int j) {
       final b = Vector3(p[j].bx, 0, p[j].bz);
-      return r < 5
+      return r < 7
           ? (-b + Vector3(0, 0.3, 0))
-          : r < 7
+          : r < 9
           ? Vector3(0, 1, 0) - b * 0.4
-          : b + Vector3(0, r == 7 ? 0.6 : 0, 0);
+          : b + Vector3(0, r == 9 ? 0.6 : 0, 0);
     }
 
     final (tone, other) = _flWoodTones[r];

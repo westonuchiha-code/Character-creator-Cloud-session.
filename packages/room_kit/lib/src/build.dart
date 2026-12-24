@@ -24,6 +24,7 @@ import 'colourways.dart';
 import 'design.dart';
 import 'finishes.dart';
 import 'wet_ground.dart';
+import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'nature_photos.dart'
     show
@@ -54,6 +55,7 @@ part 'battle_build.dart';
 part 'building_breaks.dart';
 part 'building_build.dart';
 part 'closure_build.dart';
+part 'edge_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
 part 'landform_build.dart';

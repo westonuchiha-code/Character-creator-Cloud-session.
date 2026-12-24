@@ -361,8 +361,9 @@ String streetPaintMaterial(int c) =>
 void _streetParts(
   RoomDesign d,
   Map<String, RoomFinish> finishes,
-  List<RoomPart> parts,
-) {
+  List<RoomPart> parts, [
+  List<_Roadside>? roadsides,
+]) {
   if (!d.outdoor || d.streets.isEmpty) return;
   final net = streetNetOf(d);
   if (net.isEmpty) return;
@@ -566,6 +567,8 @@ void _streetParts(
       // road (where there is a pavement and a kerb).
       for (final (a, b) in edge) {
         final mx = (a.$1 + b.$1) / 2, mz = (a.$2 + b.$2) / 2;
+        // (No pavement there: the roadside, edge_build.dart.)
+        if (outer(mx, mz) >= -0.05) roadsides?.add((a, b, k));
         if (outer(mx, mz) >= -0.05 || net.kerbAt(mx, mz) <= 0) continue;
         final n = _down(road, mx, mz);
         final km = groundMat(kerbId);
