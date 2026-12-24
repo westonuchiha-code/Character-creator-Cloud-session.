@@ -273,6 +273,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             p.material != 'puddle' &&
             p.material != haloMaterial &&
             p.material != wetShineMaterial &&
+            p.material != shadowMaterial &&
             p.extras['glow'] != true &&
             !_glowish(p.material) &&
             itemMaterialOf(p.material) == null);
@@ -782,8 +783,23 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         'roughnessFactor': 1,
       },
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
-      if (name == 'glass' || name == haloMaterial || name == wetShineMaterial)
+      if (name == 'glass' ||
+          name == haloMaterial ||
+          name == wetShineMaterial ||
+          name == shadowMaterial)
         'alphaMode': 'BLEND',
+      // (A shadow: what is under it multiplied by its picture, as
+      // engine3d's clear surfaces filter; white changes nothing.)
+      if (name == shadowMaterial)
+        'extras': {
+          'clear': {
+            'tint': shadowClear.tint,
+            'cover': shadowClear.cover,
+            'edge': shadowClear.edge,
+            'shine': shadowClear.shine,
+          },
+          'blend': 'multiply',
+        },
       if (name == 'glass' || name == 'backdrop' || name == haloMaterial)
         'doubleSided': true,
       // (A light's halo: its colours (COLOR_0) added to what is behind

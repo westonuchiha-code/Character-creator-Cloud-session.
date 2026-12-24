@@ -62,6 +62,7 @@ export 'src/pack_art.dart' show packFinishes, packTile, to15;
 export 'src/photo_tiles.dart';
 export 'src/nature_objects.dart';
 export 'src/night_art.dart';
+export 'src/shadow_art.dart';
 export 'src/nature_shapes.dart';
 export 'src/pond_objects.dart';
 export 'src/room_items.dart';

@@ -32,7 +32,11 @@ List<RoomPart> _liningParts(RoomDesign d) {
         RoomPart(
           liningNode(s.id),
           position: Vector3(s.x, 0, s.z),
-          children: p.children,
+          children: [
+            ...p.children,
+            // (The shade along its foot: shadow_build.dart.)
+            if (d.outdoor && hasGround(d)) ?_liningShadow(d, s, l.kind),
+          ],
           extras: {
             'lining': l.id,
             'liningIndex': s.index,

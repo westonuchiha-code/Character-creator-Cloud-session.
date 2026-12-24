@@ -27,6 +27,7 @@ import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
 import 'night_art.dart';
+import 'shadow_art.dart';
 import 'nature_photos.dart'
     show
         buildingFinish,
@@ -60,6 +61,7 @@ part 'edge_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
 part 'halo_build.dart';
+part 'shadow_build.dart';
 part 'wet_shine_build.dart';
 part 'landform_build.dart';
 part 'lining_build.dart';
@@ -481,6 +483,16 @@ RoomModel buildRoomModel(
       root.children.add(_drape(d, part, y));
     } else {
       root.children.add(part);
+      // (Outdoors, standing on the ground: the shadow it stands in.)
+      if (d.outdoor &&
+          wall == null &&
+          t.mount == RoomMount.floor &&
+          !t.cover &&
+          o.level == 0 &&
+          o.on == null &&
+          hasGround(d)) {
+        if (_objectShadow(d, o.id, part) case final s?) part.children.add(s);
+      }
     }
     final l = t.tags.light;
     if (l != null) {
@@ -551,6 +563,13 @@ RoomModel buildRoomModel(
     root.children.add(_areaBackdrop(d));
   }
   if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
+
+  // (The dark band along each building's foot: shadow_build.dart.)
+  if (d.outdoor && hasGround(d)) {
+    for (final b in d.buildings) {
+      if (_buildingShadow(d, b) case final s?) root.children.add(s);
+    }
+  }
 
   // (Puddles after rain: on the streets, tinted by the lights near them;
   // shown when wet, puddle_build.dart.)
@@ -2996,6 +3015,13 @@ Surface? texturedSurface(String material) {
   return _texSurfaces[material] =
       switch (kind) {
         'tex' => Surface(texture: img, name: material),
+        // (A shadow: its picture multiplied into what is under it.)
+        'shade' => Surface(
+          texture: img,
+          lit: false,
+          clear: shadowClear,
+          name: material,
+        ),
         'glow' => Surface(texture: img, lit: false, name: material),
         'dim' => Surface(texture: img, color: dimColour, name: material),
         _ => null,

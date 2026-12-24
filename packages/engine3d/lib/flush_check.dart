@@ -122,7 +122,8 @@ const flushRoomPitches = [-0.2, -0.5, -0.85];
 /// World bounds of what is visible under [root] (min x, y, z, max x, y,
 /// z), or null when it has no mesh. A glow (a surface that only adds
 /// its light to what is behind it, as a lamp's halo) is no part of a
-/// thing's size.
+/// thing's size; nor is a shade (a surface that only darkens what is
+/// behind it: the shadow on the ground under a thing).
 List<double>? visibleBounds(Node root) {
   final b = [
     double.infinity,
@@ -135,7 +136,10 @@ List<double>? visibleBounds(Node root) {
   var any = false;
   root.visit(Matrix4.identity(), (n, world) {
     final m = n.mesh;
-    if (m == null || n.material?.clear?.glow == true) return;
+    if (m == null) return;
+    if (n.material?.clear case final c?) {
+      if (c.glow || (c.cover <= 0 && c.edge <= 0 && c.shine <= 0)) return;
+    }
     final p = m.positions;
     for (var i = 0; i < p.length; i += 3) {
       final v = world.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
