@@ -65,6 +65,8 @@ after it go to the cheaper models.
 
 **FABLE SCOPE (owner, 2026-12-20, verbatim):** "for the future if I approve Fable usage it is only specifically for the task I approve it for and it should not run over to do anything else outside of specifically what I approved it for unless passing it to Opus would somehow be more expensive". The moment the approved task is done (e.g. the wrist looks right), Fable hands off to Opus: tests, cleanup, side issues, related moves and the owner's examples are NOT part of it.
 
+**EVERY STANDING YES EXPIRES (owner, 2026-12-24, verbatim):** "no standing permission I give you for something like pushes or fable usage or anything like that stands forever it's always expires and 12 hours". Any blanket permission (pushes, Fable, anything) ends 12 hours after it was given, or at 8 a.m. the owner's time for an overnight one, whichever comes first. A yes to one push is for that one push.
+
 **No Fable unless the owner asks for it (owner, 2026-12-14).** I never start a
 Fable job on my own. The owner says when to use Fable.
 Why: the owner set up a clear system where Fable, Opus and Sonnet each covered what
