@@ -1832,7 +1832,7 @@ const _stretch = 1.12;
 /// Past this a link across does not go; between the two it gives a share
 /// ([_give]) of what a pull asks each time.
 final _stretchMost = _lab('MOST', 3.0);
-final _tentFrom = _lab('TENTFROM', 0.5), _tentOver = _lab('TENTOVER', 0.4);
+final _tentFrom = _lab('TENTFROM', 1.19), _tentOver = _lab('TENTOVER', 0.21);
 
 /// How freely a point a leg holds goes any way (of a free point's 1), and
 /// how freely it slides along the leg: one that slips, one hooked over a
@@ -2314,7 +2314,10 @@ class _Shapes {
           tent,
           front *
               _smooth(near / 0.3) *
-              _smooth((s.y - _tentFrom) / _tentOver),
+              _smooth(
+                (math.acos((-axis.y).clamp(-1.0, 1.0)) - _tentFrom) /
+                    _tentOver,
+              ),
         );
       }
       slip += free * up * near;
