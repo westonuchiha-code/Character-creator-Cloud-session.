@@ -1357,8 +1357,12 @@ differs:
 | Beard, moustache, glasses | `extras.design.face`: `beard` (`none`, `goatee`, `circle`, `soulPatch`), `moustache`, `glasses`. The beard and moustache are painted into every face picture, so nothing needs doing to show them; for a game laying the layers itself the beard is in `layer_bare` (mouth tiles go over it) and the moustache is `layer_over` (only in the file when it has one). The glasses are a mesh of their own, `gear_glasses`: hide it to take them off |
 | Design | `extras.design`: the realistic design (sex, the body sliders, the face); `realisticGlbDesign` reads it back. The Asset Locker save is this same JSON (kind `character`, model `realistic`) |
 
-The body sliders (Height, Head, Legs, Shoulders, Build and the ten
-part-by-part ones) are baked into the mesh, the joints and every move
+The body sliders (Height, Head, Legs, Shoulders, Build and the thirteen
+part-by-part ones, among them `bust`, `belly` and `muscle`) are in
+`extras.design.tweaks` by id (-1 to 1; only the moved ones), on a base set
+character's file as on a realistic one's
+(`packages/character_kit/test/build_sliders_test.dart` reads both back).
+They are baked into the mesh, the joints and every move
 (`apps/character_creator/test/realistic_page_test.dart` reads the export
 back; `packages/character_kit/test/realistic_body_test.dart` checks the
 file).

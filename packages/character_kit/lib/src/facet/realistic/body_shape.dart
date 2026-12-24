@@ -1489,18 +1489,21 @@ class RFit {
     for (var i = 0; i < base.torso.length; i++) {
       final a = base.torso[i], b = spec.torso[i];
       _wide.addAll([a.y, b.w / a.w]);
-      _deep.addAll([a.y, (b.front + b.back) / (a.front + a.back)]);
+      _deep.addAll([a.y, b.front / a.front]);
+      _back.addAll([a.y, b.back / a.back]);
     }
     // (Above the shoulders, the neck's own thickness.)
     final nk = spec.neckR / base.neckR;
     _wide.addAll([base.neckY + 0.02, nk]);
     _deep.addAll([base.neckY + 0.02, nk]);
+    _back.addAll([base.neckY + 0.02, nk]);
     identity = identical(spec, base);
   }
 
   final RFigure fig;
   final FacetSpec base, spec;
-  final _wide = <double>[], _deep = <double>[];
+  // (By height: the width, the front's depth and the back's.)
+  final _wide = <double>[], _deep = <double>[], _back = <double>[];
   final _armK = <double>[], _legK = <double>[];
   late final bool identity;
 
@@ -1530,8 +1533,13 @@ class RFit {
     return y;
   }
 
-  V3 _trunk(V3 p) =>
-      (p.$1 * rTab(_wide, p.$2), height(p.$2), p.$3 * rTab(_deep, p.$2));
+  V3 _trunk(V3 p) {
+    // (The front and the back each by its own rule, eased across the
+    // body's middle.)
+    final f = rTab(_deep, p.$2), b = rTab(_back, p.$2);
+    final k = f == b ? f : b + (f - b) * rSmooth(-0.02, 0.03, p.$3);
+    return (p.$1 * rTab(_wide, p.$2), height(p.$2), p.$3 * k);
+  }
 
   V3 _head(V3 p) {
     final k = spec.head.height / base.head.height;

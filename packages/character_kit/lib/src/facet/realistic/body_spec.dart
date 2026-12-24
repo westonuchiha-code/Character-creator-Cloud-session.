@@ -279,11 +279,12 @@ FacetSpec realisticSpec(RealisticSex sex, Proportions p, BodyTweaks t) {
                   0.0,
                   1.0,
                 );
+        final m = t.trunkAt(base, r.y);
         return TorsoRing(
           s.torso[i].y,
-          r.w * w * sh * wide,
-          r.front * w * deep,
-          r.back * w * deep,
+          r.w * w * sh * wide * m.wide,
+          r.front * w * deep * m.front,
+          r.back * w * deep * m.back,
           square: r.square,
           z: s.torso[i].z,
         );

@@ -280,8 +280,11 @@ The **Origins** page is where you begin.
 - **Type**: the body type: **Small frame**, **Large frame** or **Mini
   frame** (a short body type), plus the skin rows.
 - **Shape**: five proportions in percent: **Height, Head, Legs,
-  Shoulders, Build**. Under "Part by part" are ten finer sliders, neck down
-  to feet (-10 to +10; 0 is the body type's own). "Parts as measured" resets
+  Shoulders, Build**. Under "Part by part" are thirteen finer sliders, neck
+  down to feet (-10 to +10; 0 is the body type's own). Three of them shape
+  the build: **Bust** (the chest's front fuller or flatter), **Belly**
+  (rounder and wider, or flatter) and **Muscle** (arms, chest, shoulders,
+  neck, thighs and calves thicker or slighter). The clothes follow them. "Parts as measured" resets
   the fine sliders; "As measured" resets everything. While the cursor is on
   Height, a ruler stands beside the character (for example `1.56 m · 5'1"`).
   The camera does not move when you change Height, so you really see the
@@ -3213,7 +3216,8 @@ A chooses, B closes):
   **Height, Head, Legs, Shoulders, Build** (85% to 115%). **As measured**
   puts every slider back.
 - **Part by part**: **Neck length, Neck width, Torso width, Torso length,
-  Hips, Arm thickness, Arm length, Hand size, Leg thickness, Foot size**
+  Bust, Belly, Hips, Arm thickness, Arm length, Hand size, Leg thickness,
+  Foot size, Muscle**
   (-100 to +100). **Parts as measured** puts these back.
 - **Face** (the view goes to the face): **Beard** (None, Goatee, Circle
   beard, Soul patch) and **Moustache** (Off / On). They are short,

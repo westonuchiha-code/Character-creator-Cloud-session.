@@ -643,6 +643,46 @@ void main() {
       }
     }
 
+    if (which.contains('build')) {
+      // The bust, the belly and the muscle: each at -1 and +1 beside the
+      // body as measured, from the front of the side and from the side.
+      for (final s in sexes) {
+        const w = 230, h = 520;
+        final cases = <(String, BodyTweaks)>[
+          ('as measured', const BodyTweaks()),
+          ('bust -1', const BodyTweaks(bust: -1)),
+          ('bust +1', const BodyTweaks(bust: 1)),
+          ('belly -1', const BodyTweaks(belly: -1)),
+          ('belly +1', const BodyTweaks(belly: 1)),
+          ('muscle -1', const BodyTweaks(muscle: -1)),
+          ('muscle +1', const BodyTweaks(muscle: 1)),
+          ('all three +1', const BodyTweaks(bust: 1, belly: 1, muscle: 1)),
+        ];
+        final sheet = _Sheet(
+          12 + cases.length * (w + 12),
+          50 + 2 * (h + 34),
+          'Realistic ${s.label.toLowerCase()}: bust, belly and muscle '
+          'sliders, each from its own exported .glb',
+        );
+        for (final (i, (label, t)) in cases.indexed) {
+          final (node, _, _) = await body(
+            of(s).copyWith(tweaks: t),
+            file: 'build_${s.name}_$i',
+          );
+          File('$_out/build_${s.name}_$i.glb').deleteSync();
+          for (final (k, yaw) in [0.45, 1.5708].indexed) {
+            sheet.put(
+              await _shot(r, node, clean, Vector3(0, 1.02, 0), 2.2, yaw, w, h),
+              12.0 + i * (w + 12),
+              50.0 + k * (h + 34),
+              label,
+            );
+          }
+        }
+        await sheet.save('body_${s.name}_4_build');
+      }
+    }
+
     Future<ui.Image?> ref(String name) async {
       final file = File('$_refs/$name');
       if (_refs.isEmpty || !file.existsSync()) return null;

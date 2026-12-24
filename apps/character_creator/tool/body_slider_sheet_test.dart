@@ -12,6 +12,7 @@
 //   CAST=Juno,Kei,Bo    base characters (the default)
 //   LOOK=ps1            a FacetLook name
 //   ONLY=hips,feet      just these sliders' rows
+//   YAW=1.2             the sliders' rows turned (radians; 0: the front)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -29,6 +30,7 @@ const _outPath = String.fromEnvironment('OUT', defaultValue: 'sliders.png');
 const _cast = String.fromEnvironment('CAST', defaultValue: 'Juno,Kei,Bo');
 const _look = String.fromEnvironment('LOOK', defaultValue: 'ps1');
 const _only = String.fromEnvironment('ONLY');
+const _yaw = String.fromEnvironment('YAW', defaultValue: '0');
 
 const _stageW = 1280, _stageH = 960;
 const _cropW = 400, _cropH = 960;
@@ -121,7 +123,10 @@ void main() {
         maxWidth: _side - 10.0,
       ).paint(canvas, ui.Offset(6, y + 8));
       for (final (i, d) in cast.indexed) {
-        final cam = _camera(d.toSpec(), move == null ? 0 : 0.7);
+        final cam = _camera(
+          d.toSpec(),
+          move == null ? double.parse(_yaw) : 0.7,
+        );
         for (final (k, v) in steps.indexed) {
           final design = d.copyWith(tweaks: tweaks(v));
           expect(design.validate(), isEmpty);
