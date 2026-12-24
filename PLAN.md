@@ -518,3 +518,4 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 12. ANSWERED: smooth tunnel hill "Yes save it"; the same agent then starts night lighting (10j9).
 13. ANSWERED: 10m4 new fronts "Yeah they look good, fix the plate" (car agent, paused; resumes when a slot frees).
 ## Paused (at most two agents at once, owner 2026-12-24): running = faces, clothing physics. Waiting to resume, in order: car fronts (plate fix + commit), outdoor night lighting, realistic app step 1, energy phase 2 commit, paintbrush commit + moves, taxi/police (committed, last test run).
+14. ANSWERED: energy phase 2 "Yeah they look good, shrink the glow" (the big wave's muzzle flare covers the character up close). Agent finished uncommitted; notes scratchpad/energy/NOTES_phase2.txt. Queued (Opus, when a slot frees): shrink the flare, run the unrun tests one at a time, re-make sheets, commit.
