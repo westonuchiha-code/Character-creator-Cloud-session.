@@ -51,10 +51,10 @@ where each is written; every row's section has the details.
 | **Energy attack: real-time or turn-based** | each attack written both ways (`realtime`, `turnBased`); seven colourways | use the one that matches how it plays; set its own three colours (Energy attacks) |
 | **A paintbrush's marks** | several marks a head, each as a mask, a map and ready-tinted pictures | pick any that suit the head; tint or use the baked ones (Paint marks) |
 | **Fire and rim sparks by day or night** | `strength` for `day` and `night`; effects seen from the side and end on | pick one or blend by its clock; pick by where its camera is (Effects) |
-| **Colour variants** | the variants' colours as data beside one model | recolour at load (Colour variants) |
+| **Colour variants** (when exported with them) | several colour sets of one character or monster in the one .glb | pick a set for each NPC or enemy (Colour variants) |
 | **Something that fits badly** (a tall character in a low car, a hand attack with a sword in the hand) | nothing is locked: a fit marker with why | read the marker and offer, adjust or skip (Fit markers) |
 
-A rule of thumb for an AI writing a game from these files: **if a node
+A rule of thumb when writing a game from these files: **if a node
 is hidden in the file (`KHR_node_visibility`, `extras.visible: false`),
 it is another version of something, waiting to be shown; if a node or a
 material's extras name a twin (`wet`, `litNode`, `litOf`, `shownIn`,
