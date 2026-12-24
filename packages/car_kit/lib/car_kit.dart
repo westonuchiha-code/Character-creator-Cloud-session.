@@ -33,6 +33,7 @@ export 'src/paint/finish.dart'
     show Coat, PaintFinish, TrimStyle, TwoTone, bakeFinish, isPaintTexel;
 export 'src/paint/cabin_page.dart' show BackAtlas, EngineAtlas, cabinTexels;
 export 'src/paint/livery.dart';
+export 'src/paint/patterns.dart';
 export 'src/paint/page.dart' show pageTexels;
 export 'src/paint/service_crests.dart';
 export 'src/paint/stickers.dart';

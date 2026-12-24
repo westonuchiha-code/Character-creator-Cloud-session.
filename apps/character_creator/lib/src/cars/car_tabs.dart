@@ -123,6 +123,14 @@ final List<CarCategory> carCategories = [
         ],
       ),
       CarPage(
+        'Pattern',
+        'full',
+        (c) => [
+          ?_slot(c, 'pattern', 'full'),
+          ..._colours(c, const ['pattern1', 'pattern2']),
+        ],
+      ),
+      CarPage(
         'Colours',
         'full',
         (c) => [

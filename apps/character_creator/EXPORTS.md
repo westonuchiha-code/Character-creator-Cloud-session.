@@ -2015,6 +2015,14 @@ know is in `gameData`:
   That is the whole look for a fixed-light game. A game with a shader
   of its own may instead turn between the two colours by the view
   angle; it picks, the file carries both.
+- `livery.pattern` and `livery.patternColors`: the paint pattern's id
+  (`none`, `polkaDots`, `starField`, `stars`, `doorSlash`,
+  `pinstripes`, `scallops`, `lace`, `woodgrain`, `speedLines`, `waves`,
+  `sunset`, `swooshSplit`, `vFront`) and the colours it uses (one or
+  two opaque ARGB numbers). `livery.livery` and `livery.colors` are the
+  livery's, as before (new ids: `lightning`, `diagonalBands`,
+  `sunrise`). Both are already painted in the picture; the ids are for
+  a game that wants to name or sort cars by their paintwork.
 - **Metal flake** (`finish: flake`): the flakes are texels of the
   picture; draw it unfiltered (`textureFilter: nearest`) to keep them
   crisp.

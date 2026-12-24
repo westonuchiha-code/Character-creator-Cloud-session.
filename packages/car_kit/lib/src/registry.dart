@@ -17,6 +17,7 @@ import 'model.dart' show carStockGlass;
 import 'mounts.dart';
 import 'paint/finish.dart';
 import 'paint/livery.dart';
+import 'paint/patterns.dart';
 import 'paint/service_crests.dart';
 import 'paint/stickers.dart';
 import 'parts/aero.dart';
@@ -771,6 +772,18 @@ abstract final class CarKit {
       for (final t in TrimStyle.values)
         CarOption(t.name, t.label, note: t.note),
     ], area: 'paint'),
+    // (Custom paintwork under the livery, in 'pattern1' and 'pattern2':
+    // paint/patterns.dart. A shuffle leaves it plain half the time.)
+    CarSlot(
+      BodyPattern.slot,
+      'Pattern',
+      [
+        for (final p in BodyPattern.values)
+          CarOption(p.name, p.label, note: p.note),
+      ],
+      area: 'paint',
+      sparse: true,
+    ),
     windowTintSlot,
   ];
 
@@ -1006,6 +1019,9 @@ abstract final class CarKit {
     colors: [
       for (final c in ['livery1', 'livery2', 'livery3']) channel(c)!.valueIn(d),
     ],
+    patternColors: [
+      for (final c in ['pattern1', 'pattern2']) channel(c)!.valueIn(d),
+    ],
   );
 
   /// The wheels' slots (parts/wheels.dart): what fits a body's arches is
@@ -1064,6 +1080,20 @@ abstract final class CarKit {
       0xFF8C2A34,
       0xFF1D2B5C,
     ], area: 'paint'),
+    CarChannel(
+      'pattern1',
+      'Pattern colour',
+      0xFFF4F1E6,
+      _patternSwatches,
+      area: 'paint',
+    ),
+    CarChannel(
+      'pattern2',
+      'Pattern second colour',
+      0xFFE0408C,
+      _patternSwatches,
+      area: 'paint',
+    ),
     CarChannel('accent', 'Accent', 0xFFC8302C, [
       0xFFC8302C,
       0xFFF2D640,
@@ -1231,6 +1261,15 @@ abstract final class CarKit {
   static const _beaconSwatches = [
     0xFFD8201C, 0xFF2A62D8, 0xFFF2A018, 0xFF30B050, 0xFFE0408C, //
     0xFF8A50FF, 0xFFF4F4FF,
+  ];
+
+  /// Paint for patterns: brights, pastels, a silver and a gold for
+  /// lines, two woods.
+  static const _patternSwatches = [
+    0xFFF4F1E6, 0xFFE0408C, 0xFFF2D640, 0xFF38C0D8, 0xFFE8742A, //
+    0xFF7848B8, 0xFFB6E04A, 0xFFC8302C, 0xFF1D2B5C, 0xFF202226,
+    0xFFF2B8C8, 0xFFA8DCC8, 0xFFC4C8CC, 0xFFD8B04A, 0xFF7A4A2A,
+    0xFFD8B47A,
   ];
 
   static const _liverySwatches = [

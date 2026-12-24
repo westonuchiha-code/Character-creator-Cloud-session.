@@ -52,6 +52,8 @@ void main() {
         'paint',
         'paint2',
         'paintShift',
+        'pattern1',
+        'pattern2',
         'accent',
         'trim',
         'rim',

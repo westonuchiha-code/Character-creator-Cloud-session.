@@ -133,4 +133,157 @@ void main() {
       });
     }
   });
+
+  group('paint patterns', () {
+    const paint = 0xFF2BA8A4, one = 0xFFF2D640, two = 0xFF5B2E5E;
+    const regions = [
+      Atlas.sideR,
+      Atlas.sideL,
+      Atlas.top,
+      Atlas.front,
+      Atlas.back,
+    ];
+    bool inRegions(int x, int y) => regions.any(
+      (t) => x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h,
+    );
+
+    test('are a slot under Paint with two colours of their own', () {
+      final slot = CarKit.slot('pattern')!;
+      expect(slot.area, 'paint');
+      expect(slot.start, 'none');
+      expect(
+        slot.options.map((o) => o.id),
+        BodyPattern.values.map((p) => p.name),
+      );
+      for (final c in ['pattern1', 'pattern2']) {
+        expect(CarKit.channel(c)!.area, 'paint');
+      }
+      expect(BodyPattern.of(CarKit.start), BodyPattern.none);
+      for (final b in carBodies) {
+        for (final o in slot.options) {
+          expect(CarKit.fitProblem(o, b), isNull, reason: '${b.id} ${o.id}');
+        }
+      }
+    });
+
+    test('a five-pointed star: a point up, notches between', () {
+      expect(inStar(0, 0.9, 1), isTrue);
+      expect(inStar(0, -0.6, 1), isFalse);
+      expect(inStar(0, -0.3, 1), isTrue);
+      expect(inStar(0.9, 0.9, 1), isFalse);
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: every pattern is on the car, the same both sides, '
+          'in its own colours, and in the file', () {
+        final plain = buildCarModel(
+          _car(b.id, const {}, colors: const {'paint': paint}),
+        ).page!;
+        final frame = modelledBodies[b.id]!.livery;
+        for (final p in BodyPattern.values.skip(1)) {
+          final why = '${b.id} ${p.name}';
+          final d = _car(
+            b.id,
+            {'pattern': p.name},
+            colors: const {'paint': paint, 'pattern1': one, 'pattern2': two},
+          );
+          expect(CarKit.validate(d), isEmpty, reason: why);
+          final m = buildCarModel(d);
+          // It changes the body's paint, and nothing else on the page.
+          var changed = 0;
+          for (var y = 0; y < pageTexels; y++) {
+            for (var x = 0; x < pageTexels; x++) {
+              final i = y * pageTexels + x;
+              if (m.page![i] == plain[i]) continue;
+              expect(inRegions(x, y), isTrue, reason: '$why $x,$y');
+              changed++;
+            }
+          }
+          expect(changed, greaterThan(120), reason: why);
+          // Each colour it says it uses is on the car; the sides match.
+          final paintOf = PatternPaint(p, frame, const [
+            one,
+            two,
+          ], PaintFinish.solid);
+          final used = <int>{};
+          for (final face in PanelFace.values) {
+            for (var u = 0.003; u < 1; u += 0.006) {
+              for (var v = 0.004; v < 1; v += 0.011) {
+                final (s, h, z) = frame.at(face, u, v);
+                final k = paintOf.channel(face, s, h, z);
+                used.add(k);
+                if (face == PanelFace.sideR) {
+                  expect(
+                    paintOf.channel(PanelFace.sideL, s, h, -z),
+                    k,
+                    reason: '$why $s $h',
+                  );
+                }
+              }
+            }
+          }
+          expect(
+            used.where((k) => k != 0).length,
+            greaterThanOrEqualTo(p.colours),
+            reason: why,
+          );
+          // The pattern's own colour is on the page.
+          final near = [
+            for (final t in regions) ..._texels(m.page!, t),
+          ].where((c) => _dist(c, one) < 70).length;
+          if (p != BodyPattern.woodgrain) {
+            expect(near, greaterThan(40), reason: why);
+          }
+          // The file: the page as built; the pattern named, its colours.
+          final glb = exportCarGlb(m);
+          _expectPageExported(m, glb, why);
+          final livery = glbGameData(glb)['livery']! as Map;
+          expect(livery['pattern'], p.name, reason: why);
+          expect(
+            livery['patternColors'],
+            [one, two].take(p.colours),
+            reason: why,
+          );
+        }
+      });
+    }
+
+    test('a livery goes over a pattern; a pattern over the two-tone', () {
+      final both = CarKit.liveryOf(
+        _car('keiVan', const {'pattern': 'polkaDots', 'livery': 'beltStripe'}),
+      );
+      final frame = modelledBodies['keiVan']!.livery;
+      final p = LiveryPaint(both, frame);
+      var stripe = 0, dots = 0;
+      for (var u = 0.003; u < 1; u += 0.006) {
+        for (var v = 0.004; v < 1; v += 0.011) {
+          final (s, h, z) = frame.at(PanelFace.sideR, u, v);
+          final inStripe = p.channel(PanelFace.sideR, s, h, z, 0, 0) != 0;
+          final c = p.coat(PanelFace.sideR, s, h, z, 0, 0);
+          if (inStripe) {
+            stripe++;
+            expect(c!.color, isNot(both.patternColors[0]));
+          } else if (c != null) {
+            dots++;
+            expect(c.color, both.patternColors[0] | 0xFF000000);
+          }
+        }
+      }
+      expect(stripe, greaterThan(50));
+      expect(dots, greaterThan(50));
+    });
+
+    test('a shuffle of the paint is valid and often plain', () {
+      var plainOnes = 0;
+      final seen = <String>{};
+      for (var seed = 0; seed < 60; seed++) {
+        final d = CarKit.shuffle(CarKit.start, 'paint', seed);
+        expect(CarKit.validate(d), isEmpty, reason: '$seed');
+        if (d.parts['pattern'] == 'none') plainOnes++;
+        seen.add(d.parts['pattern']!);
+      }
+      expect(plainOnes, greaterThan(15));
+      expect(seen.length, greaterThan(5));
+    });
+  });
 }

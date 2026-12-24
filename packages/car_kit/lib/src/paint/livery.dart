@@ -13,6 +13,7 @@ import '../design.dart';
 import '../geometry.dart';
 import 'finish.dart';
 import 'page.dart';
+import 'patterns.dart';
 import 'service_crests.dart';
 import 'stickers.dart';
 import 'tiles.dart';
@@ -63,6 +64,22 @@ enum Livery {
     'A shop or trade van\'s broad band along each side from the nose to '
         'the tail, its front end cut on a slant, a fine line under it',
     2,
+  ),
+  lightning(
+    'Lightning',
+    'A bolt down each side from the nose to the tail, edged',
+    2,
+  ),
+  diagonalBands(
+    'Diagonal bands',
+    'Three wide bands leaning back up each side and on over the roof',
+    2,
+  ),
+  sunrise(
+    'Sunrise',
+    "A '70s sun rising from the sill between the wheels, ringed in "
+        'three colours',
+    3,
   );
 
   const Livery(this.label, this.note, this.colours);
@@ -181,9 +198,15 @@ class LiverySpec {
     this.dirt = Dirt.clean,
     this.colors = const [0xFF1D2B5C, 0xFFE8742A, 0xFFF2D640],
     this.finish = PaintFinish.solid,
+    this.pattern = BodyPattern.none,
+    this.patternColors = const [0xFFF4F1E6, 0xFFE0408C],
   });
 
-  factory LiverySpec.of(CarDesign d, {List<int>? colors}) => LiverySpec(
+  factory LiverySpec.of(
+    CarDesign d, {
+    List<int>? colors,
+    List<int>? patternColors,
+  }) => LiverySpec(
     livery: Livery.of(d),
     number: RaceNumber.of(d),
     numberText: d.texts[CarTexts.number] ?? '7',
@@ -202,6 +225,8 @@ class LiverySpec {
     dirt: Dirt.of(d),
     colors: colors ?? const [0xFF1D2B5C, 0xFFE8742A, 0xFFF2D640],
     finish: PaintFinish.of(d),
+    pattern: BodyPattern.of(d),
+    patternColors: patternColors ?? const [0xFFF4F1E6, 0xFFE0408C],
   );
 
   final Livery livery;
@@ -229,6 +254,11 @@ class LiverySpec {
   final List<int> colors;
   final PaintFinish finish;
 
+  /// The paint's pattern, under the livery (paint/patterns.dart), and
+  /// its two colours.
+  final BodyPattern pattern;
+  final List<int> patternColors;
+
   /// The banner's picture (null: none).
   Decal? get bannerArt =>
       bannerIds.contains(banner) ? bannerArtOf(banner, bannerText) : null;
@@ -242,6 +272,8 @@ class LiverySpec {
   Map<String, Object?> get gameData => {
     'livery': livery.name,
     'colors': colors.take(livery.colours).toList(),
+    'pattern': pattern.name,
+    'patternColors': patternColors.take(pattern.colours).toList(),
     'number': number == RaceNumber.none ? null : numberText,
     'plate': {
       'style': plate.name,
@@ -334,10 +366,19 @@ class LiveryFrame {
 /// paint's finish) covers a point of the car.
 class LiveryPaint {
   LiveryPaint(this.spec, this.f)
-    : _coats = [for (final c in spec.colors) Coat(spec.finish, c)];
+    : _coats = [for (final c in spec.colors) Coat(spec.finish, c)],
+      pattern = PatternPaint(
+        spec.pattern,
+        f,
+        spec.patternColors,
+        spec.finish,
+      );
   final LiverySpec spec;
   final LiveryFrame f;
   final List<Coat> _coats;
+
+  /// The paint's pattern: under the livery, over the body's paint.
+  final PatternPaint pattern;
 
   bool get isNone => spec.livery == Livery.none;
 
@@ -345,9 +386,11 @@ class LiveryPaint {
   /// (null: the body's own paint). ([x], [y]: its page texel, for a
   /// fade's dither.)
   Coat? coat(PanelFace face, double s, double h, double z, int x, int y) {
-    if (isNone) return null;
-    final k = channel(face, s, h, z, x, y);
-    return k == 0 ? null : _coats[k - 1];
+    if (!isNone) {
+      final k = channel(face, s, h, z, x, y);
+      if (k != 0) return _coats[k - 1];
+    }
+    return pattern.coat(face, s, h, z);
   }
 
   /// Which of the livery's colours covers the point: 1, 2 or 3 (0:
@@ -534,6 +577,65 @@ class LiveryPaint {
         final row = (f.frame.y1 - f.frame.y0) / Atlas.sideR.h;
         final under = ((f.frame.y1 - y0) / row + 0.5).floor();
         return ((f.frame.y1 - h) / row).floor() == under + 1 ? 2 : 0;
+      case Livery.lightning:
+        // A bolt from the nose's shoulder to the tail's foot: long
+        // strokes back and down, short kicks forward, thinning.
+        if (!side) return 0;
+        final y0 = f.sill + 0.03;
+        final room = f.belt(fa + arch + 0.3) - 0.03 - y0;
+        const pts = [
+          (0.07, 0.98),
+          (0.37, 0.6),
+          (0.3, 0.52),
+          (0.64, 0.25),
+          (0.57, 0.17),
+          (0.95, 0.0),
+        ];
+        var best = double.infinity;
+        for (var i = 0; i + 1 < pts.length; i++) {
+          final d = _segDist(
+            s,
+            h,
+            pts[i].$1 * l,
+            y0 + pts[i].$2 * room,
+            pts[i + 1].$1 * l,
+            y0 + pts[i + 1].$2 * room,
+          );
+          if (d < best) best = d;
+        }
+        final half = 0.062 - 0.044 * (s / l);
+        if (best < half) return 1;
+        return best < half + 0.024 ? 2 : 0;
+      case Livery.diagonalBands:
+        // Leaning back as they rise; over the roof they run on straight
+        // across (the roof is one height).
+        if (!side && !top) return 0;
+        final q = s - (h - base) * 0.6 - l * 0.3;
+        if (q < 0 || q > 0.86) return 0;
+        final k = (q / 0.3).floor();
+        if (q - k * 0.3 > 0.2) return 0;
+        return k == 1 ? 2 : 1;
+      case Livery.sunrise:
+        // A half sun on the sill between the wheels, three rings round
+        // it; the outer ring's ends run on along the sill as a line.
+        if (!side) return 0;
+        final y0 = f.sill + 0.02;
+        if (h < y0) return 0;
+        final mid = (fa + ra) / 2;
+        final reach = math.min(
+          f.belt(mid) - 0.04 - y0,
+          (ra - fa) / 2 - arch - 0.06,
+        );
+        final d = math.sqrt((s - mid) * (s - mid) + (h - y0) * (h - y0));
+        final t = d / reach;
+        if (t < 0.4) return 1;
+        if (t < 0.46) return 0;
+        if (t < 0.62) return 2;
+        if (t < 0.68) return 0;
+        if (t < 0.84) return 3;
+        if (t < 0.9) return 0;
+        if (t < 1) return 1;
+        return 0;
     }
   }
 }

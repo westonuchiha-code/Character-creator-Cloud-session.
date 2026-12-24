@@ -857,7 +857,20 @@ Categories and pages:
   own), **Colour shift** (the body colour low on the sides turns to the
   **Shift colour** at the shoulder and on every panel that looks up),
   Satin, Matte and Primer. Every finish is on every body and in the
-  car's `.glb` (EXPORTS.md, Cars: Paint and livery). Also on Colours:
+  car's `.glb` (EXPORTS.md, Cars: Paint and livery). **Pattern** (its
+  own page): custom paintwork under the livery, in the paint's finish
+  and in two colours of its own (**Pattern colour**, **Pattern second
+  colour**): Polka dots, Star field, Star trail (a big star on the
+  bonnet, or on the roof of a body with no bonnet, and a trail shrinking
+  along each side), Door slashes, Pinstripes (coachlines along the
+  shoulder and round the arches, lined panels on the bonnet and roof),
+  Scallops, Lace panels (roof, bonnet and sides), Woodgrain panels (wood
+  along the sides and tail in a pale wood frame; the two colours are the
+  wood's and the frame's), Speed lines (three bright streamline bars),
+  Waves, Sunset bands (five bands graded from one colour to the other),
+  Swoosh two-tone and V front. Each is measured from the body's own
+  lines, so all fit all nine bodies, and a pattern and a livery can be
+  worn together (the livery on top). Also on Colours:
   **Window
   tint**: Stock, or any of the suite's clear colours (the same list as
   glasses lenses and weapon parts). It tints all the window glass; lamp
@@ -1048,7 +1061,9 @@ Categories and pages:
   moves, marked red (EXPORTS.md, Character: Driver moves).
 - **Engine**: Engine (the engine bay: the camera opens the bonnet) and
   Under (skid plates, spare wheel).
-- **Livery**: Livery (pattern, colours, race number), Stickers (door,
+- **Livery**: Livery (pattern, colours, race number; the newest:
+  Lightning, Diagonal bands and Sunrise, a '70s sun rising from the
+  sill), Stickers (door,
   quarter, bonnet, window, rear), Plates (rear and front plate, banner; you
   type the words), Wear (wear and dirt).
 - **Damage** (battle damage, for a game's car health): four stages for
