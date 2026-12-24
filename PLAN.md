@@ -508,7 +508,7 @@ Option the owner mentioned (not preferred): tyre tracks that break up dirt groun
 2. ANSWERED: Japan step b: "Yeah as an option" (started).
 3. ANSWERED: night lighting next ("Sure"): starts when the outdoor fix agent finishes.
 4. ANSWERED: new fronts + extra parts from 14 face photos approved; start after 10m3 b.
-6. Japan step c (three-wheeler micro truck body + art panels, sign topper, decorations): go?
+6. ANSWERED: Japan step c: "Yes", after the new fronts (10m4).
 7. Japan step d (ladder rack, cab guard, tied-down bed load): go?
 8. Paintbrush-specific moves (two-handed staff swings, painting strokes): wanted?
 5. Garage decorations: last, needs the owner's input.
