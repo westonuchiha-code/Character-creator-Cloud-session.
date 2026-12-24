@@ -294,6 +294,7 @@ did and what I do instead.
 - PRs: 1 merge per minute; max 1,000 open PRs per branch. Don't mass-create PRs/issues/comments.
 
 ### Pushing and automation
+- **Check every idea against these rules before saying yes (owner, 2026-12-24, verbatim):** "I gave you the rules for GitHub and you're supposed to be the one following them like I can't retell you the rules for GitHub every time I have an idea if I tell you to do something you need to check it against github's rules". When the owner suggests a way of working (more sessions, more machines, more agents), I say up front what it does to pushes and GitHub activity, before starting it. Cloud sessions run on separate machines and can only hand work back by pushing their own branches: each extra session is an extra push per round. I told the owner the opposite (that I would merge their commits and push once) and that was wrong.
 - Push ONLY when necessary AND with the owner's explicit yes in this session.
 - Every repo (owner, 2026-12-14): push when the owner says yes. Once 15-20 commits
   are waiting, ask "Want me to push?". No daily push limit of our own; stay well
