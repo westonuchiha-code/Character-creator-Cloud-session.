@@ -38,7 +38,7 @@ where each is written; every row's section has the details.
 | **Lamps on or off at dawn** | dawn both ways (`lightsEitherWay: true`): `file` with the lamps on and their pools baked, `fileLightsOff` (`.dawn.lightsoff.glb`) with them off; top-level `lightsOn` says which this file is | use the one it wants, or crossfade from one to the other at the hour it switches them off |
 | **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn` | show one node, hide the other (Room object states). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
 | **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
-| **Dry or wet road** | both looks of every street surface: each street mesh's node extras `dry` and `wet` (two materials, both in the file), the file's `weather.wetMaterials` (dry name to wet name), and the puddles as nodes `puddle_<n>`, hidden when exported dry; `weather.wet` says how wet it was exported | swap each street mesh's material to its `wet` (and each `_lit` child's to its own `wet`), show the puddle nodes; swap back to dry. When and how fast is the game's |
+| **Dry or wet road** | both looks of every street surface: each street mesh's node extras `dry` and `wet` (two materials, both in the file), the file's `weather.wetMaterials` (dry name to wet name), the puddles as nodes `puddle_<n>` and the wet streets' shine as nodes `<street mesh>_shine` (`weather.shine`), all hidden when exported dry; `weather.wet` says how wet it was exported | swap each street mesh's material to its `wet` (and each `_lit` child's to its own `wet`), show the puddle nodes and the shine nodes; swap back to dry. No shine wanted: leave the `wetShine` nodes hidden. When and how fast is the game's |
 | **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
 | **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
 | **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
@@ -3946,7 +3946,29 @@ the middle; a game turning that light off can fade its share) and, near
 a traffic light, `signals` (`{of, signal: red|amber|green, colour,
 pull}`: the lenses' nodes, not baked, as the game lights them; it tints
 the puddle with the lit lens's colour times its pull); checked by
-`packages/room_kit/test/weather_wet_test.dart`), `timeOfDay` (an
+`packages/room_kit/test/weather_wet_test.dart`. The shine of the wet
+streets: `weather.shine` names the film nodes, `<street mesh>_shine`
+(extras `wetShine: true`, `of`: its street mesh), one beside every
+street mesh, set 2 cm over it (its node's translation); material
+`wetshine` (unlit, `alphaMode: BLEND`, `extras.blend: "add"`,
+`extras.clear` `{tint 0, cover 0.3, edge 1, shine 0, glow true}`): its
+`COLOR_0` is added to the road under it, 0.3 of it seen from straight
+above and all of it seen low along the road (cover + edge x (1 -
+|normal . view|)^2), black adding nothing. Its colours are what the wet
+road throws back: the sky's colour everywhere, and each lamp, lit
+window, shop front or sign near as a streak of its own colour down the
+road, long along it; the streaks strong at night, the sky's sheen by
+day. The film is its street's own mesh: its `POSITION`, `NORMAL`,
+`TEXCOORD_0` and indices are the street mesh's own accessors, so the
+file holds them once and the film adds only its `COLOR_0` (a file with
+streets grows by about a tenth). Hidden when exported dry, like the
+puddles: a game shows the film nodes with the wet materials and the
+puddles. Each puddle is dark seen from above and has its own mirror
+inside it, `puddle_<n>_shine` (the same material; it shows and hides
+with its puddle), carrying the colour the puddle throws back (`tint`).
+A game that wants no shine leaves every node with `extras.wetShine`
+hidden (or removes them): nothing else depends on them. Checked by
+`packages/room_kit/test/wet_shine_test.dart`), `timeOfDay` (an
 outdoor area set to a time of day, step 10j4 part 2: `{now, looks}`:
 the time it was exported at, and every time in order of its hour, each
 `{name: dawn|day|dusk|night, hour (6, 12, 18.5, 22: a suggestion; the

@@ -183,6 +183,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
   // (The fixed materials, then one per object texture used: 'tex:<id>',
   // a light's 'glow:<id>', and its 'dim:<id>' (or 'dim') for while it is
   // off.)
+  // (The accessor each list of a mesh is in, by the list itself.)
+  final sharedLists = Map<Object, int>.identity();
   final names = [...roomGlbMaterials];
   int materialIndex(String m) {
     // (Clear plastic exports as the windows' glass.)
@@ -193,6 +195,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             name == 'backdrop' ||
             name == 'dim' ||
             name == haloMaterial ||
+            name == wetShineMaterial ||
             name == 'puddle')) {
       names.add(name);
       i = names.length - 1;
@@ -269,6 +272,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         (p.material != 'backdrop' &&
             p.material != 'puddle' &&
             p.material != haloMaterial &&
+            p.material != wetShineMaterial &&
             p.extras['glow'] != true &&
             !_glowish(p.material) &&
             itemMaterialOf(p.material) == null);
@@ -382,7 +386,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     }
     final b = mesh.bounds;
     final big = n > 65535;
-    final position = accessor(
+    // (Two meshes of the very same lists, as a street and its wet film:
+    // the file holds each list once.)
+    final position = sharedLists[mesh.positions] ??= accessor(
       view(bytesOf(mesh.positions), target: _arrayBuffer),
       _float,
       n,
@@ -390,13 +396,13 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       min: [for (final v in Float32List.fromList(b.sublist(0, 3))) v],
       max: [for (final v in Float32List.fromList(b.sublist(3, 6))) v],
     );
-    final normal = accessor(
+    final normal = sharedLists[mesh.normals] ??= accessor(
       view(bytesOf(mesh.normals), target: _arrayBuffer),
       _float,
       n,
       'VEC3',
     );
-    final uv = accessor(
+    final uv = sharedLists[mesh.uvs] ??= accessor(
       view(bytesOf(mesh.uvs), target: _arrayBuffer),
       _float,
       n,
@@ -415,7 +421,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
           normalized: true,
         ),
       },
-      'indices': accessor(
+      'indices': sharedLists[ix] ??= accessor(
         view(
           big
               ? bytesOf(Uint32List.fromList(ix))
@@ -776,20 +782,25 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         'roughnessFactor': 1,
       },
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
-      if (name == 'glass' || name == haloMaterial) 'alphaMode': 'BLEND',
+      if (name == 'glass' || name == haloMaterial || name == wetShineMaterial)
+        'alphaMode': 'BLEND',
       if (name == 'glass' || name == 'backdrop' || name == haloMaterial)
         'doubleSided': true,
       // (A light's halo: its colours (COLOR_0) added to what is behind
       // it, as engine3d's glowing clear surfaces are; black adds
       // nothing.)
-      if (name == haloMaterial)
+      if (name == haloMaterial || name == wetShineMaterial)
         'extras': {
           'clear': {
-            'tint': haloClear.tint,
-            'cover': haloClear.cover,
-            'edge': haloClear.edge,
-            'shine': haloClear.shine,
-            'glow': true,
+            for (final c in [
+              name == haloMaterial ? haloClear : wetShineClear,
+            ]) ...{
+              'tint': c.tint,
+              'cover': c.cover,
+              'edge': c.edge,
+              'shine': c.shine,
+              'glow': true,
+            },
           },
           'blend': 'add',
         },

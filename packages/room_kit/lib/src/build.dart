@@ -60,6 +60,7 @@ part 'edge_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
 part 'halo_build.dart';
+part 'wet_shine_build.dart';
 part 'landform_build.dart';
 part 'lining_build.dart';
 part 'openings.dart';
@@ -556,6 +557,8 @@ RoomModel buildRoomModel(
   if (d.outdoor && d.streets.isNotEmpty) {
     final puddles = _puddleParts(d, root, lights);
     root.children.addAll(puddles);
+    // (The shine of the wet streets and puddles: wet_shine_build.dart.)
+    final shine = _wetShineParts(d, root, lights);
     final wet = <String, String>{};
     void looks(RoomPart p) {
       if (p.extras case {'dry': final String a, 'wet': final String b}) {
@@ -568,6 +571,7 @@ RoomModel buildRoomModel(
     root.extras['weather'] = {
       'wet': d.rainy ? round4(d.wet) : 0,
       'puddles': [for (final p in puddles) p.name],
+      'shine': shine,
       'wetMaterials': wet,
     };
   }
@@ -3023,6 +3027,12 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     name: 'backdrop',
   );
   // (A light's halo: its colours added over what is behind it.)
+  // (A wet street's shine: added too, most at a low angle.)
+  surfaces[wetShineMaterial] = Surface(
+    lit: false,
+    clear: wetShineClear,
+    name: wetShineMaterial,
+  );
   surfaces[haloMaterial] = Surface(
     lit: false,
     clear: haloClear,
