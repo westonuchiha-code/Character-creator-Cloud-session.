@@ -29,7 +29,8 @@ List<CarPiece> buildAero(
   CarMounts m,
   KitSkin skin, {
   Set<String> movers = const {},
-}) => (_Aero(a, m, skin, movers)..all()).finish();
+  Map<String, (double, double)> lids = const {},
+}) => (_Aero(a, m, skin, movers, lids)..all()).finish();
 
 final _trim = Fitted(Atlas.trim), _black = Fitted(Atlas.well);
 final _chrome = Fitted(Atlas.chrome), _iron = Fitted(Atlas.iron);
@@ -184,11 +185,15 @@ class _Lid {
 }
 
 class _Aero {
-  _Aero(this.a, this.m, this.skin, this.movers);
+  _Aero(this.a, this.m, this.skin, this.movers, this.lids);
   final AeroSpec a;
   final CarMounts m;
   final KitSkin skin;
   final Set<String> movers;
+
+  /// How far along the car each lid that opens reaches (by its mover's
+  /// id: the hatch, a boot lid, the cover over a rear engine).
+  final Map<String, (double, double)> lids;
 
   final _facets = <String, Facets>{};
   final _paint = <String>{};
@@ -978,9 +983,19 @@ class _Aero {
     final front = chain(false), rear = chain(true);
     if (front.length < 2 || rear.length < 2) return;
     final half = math.min(front.last.z, rear.last.z);
-    // It lifts with a hatch that is hinged ahead of it.
+    // It rides on the lid it stands on, whatever that lid is (a hatch,
+    // a boot lid, the cover over a rear engine): the one most of the
+    // deck is part of. Where the body gives no lids' reach: a hatch
+    // that is hinged ahead of it.
     String? mover;
-    if (hatch is DoorMount &&
+    final d0 = deck.outline.map((p) => p.x).reduce(math.min);
+    final d1 = deck.outline.map((p) => p.x).reduce(math.max);
+    for (final MapEntry(key: id, value: (l0, l1)) in lids.entries) {
+      final shared = math.min(d1, l1) - math.max(d0, l0);
+      if (shared >= (d1 - d0) * 0.5 - 1e-6) mover = id;
+    }
+    if (lids.isEmpty &&
+        hatch is DoorMount &&
         (hatch.door == DoorKind.liftgate || hatch.door == DoorKind.bootLid)) {
       final hx = (hatch.hingeFrom.x + hatch.hingeTo.x) / 2;
       final fx = front.fold(0.0, (s, p) => s + p.x) / front.length;

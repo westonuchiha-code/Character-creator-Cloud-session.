@@ -141,7 +141,13 @@ CarModel _build(CarDesign d, bool fit) {
     ...buildKit(kit, mounts, skin, exhaust: !engine.engine.isElectric),
     // The sides and aero: what stands on a panel that opens moves with
     // it.
-    ...buildAero(aero, mounts, skin, movers: {for (final m in movers) m.id}),
+    ...buildAero(
+      aero,
+      mounts,
+      skin,
+      movers: {for (final m in movers) m.id},
+      lids: _lidReach(built),
+    ),
     // A taxi's sign, a patrol car's light bar: on the roof.
     ...buildService(service, mounts),
   ];
@@ -499,3 +505,18 @@ Coat _coat(CarDesign d) => Coat(
 /// [d] built and put in a scene in one go (on this thread).
 Future<Car> buildCar(CarDesign d, {bool lit = false}) =>
     instantiateCar(buildCarModel(d), lit: lit);
+
+/// How far along the car each of [shell]'s lids reaches (by its mover's
+/// id; not the doors): what stands on one rides with it.
+Map<String, (double, double)> _lidReach(List<CarPiece> shell) {
+  final out = <String, (double, double)>{};
+  for (final p in shell) {
+    final id = p.mover;
+    if (id == null || id.startsWith('door') || p.glass) continue;
+    final b = p.mesh.bounds;
+    final lo = b[0] + p.position.x, hi = b[3] + p.position.x;
+    final (a, z) = out[id] ?? (lo, hi);
+    out[id] = (math.min(a, lo), math.max(z, hi));
+  }
+  return out;
+}

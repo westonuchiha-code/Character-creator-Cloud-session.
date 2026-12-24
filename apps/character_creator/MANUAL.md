@@ -891,7 +891,11 @@ Categories and pages:
 - **Front**: bumper, grille, tow hook.
 - **Rear**: bumper, exhaust.
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
-  wing, louvres, finish), Roof (roof rack, snorkel).
+  wing, louvres, finish), Roof (roof rack, snorkel). A rear wing rides
+  on the lid it stands on: it lifts with the hatch on the hatchbacks and
+  vans and with the engine lid on the Retro Coupe; on the Roadster and
+  the Gullwing Coupe it stands on the fixed tail behind the engine
+  cover.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's
