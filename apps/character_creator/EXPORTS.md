@@ -4896,6 +4896,7 @@ is added to the folder's name rather than writing into another).
   effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
   paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
+  energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
   equip/<name> equip/equip.json and its files   (equip sets)
 ```
 
@@ -4914,6 +4915,7 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `units`, `up` | `metres`, `+Y` (as every file) |
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
 | `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
+| `energy` | (when it holds a character, or "Every effect" is ticked) `{file, bytes, files}`: `energy/energy_attacks.json` and every file of `energy/` (path: bytes); see Energy attacks |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
 
 Each entry of `things`:
@@ -5524,8 +5526,15 @@ character fires them with
 are low-poly meshes, not sprites: a game moves and stretches them
 itself. Two halves:
 
-- **the effect pieces**: `<name>.glb` + `<name>.energy.json`, written by
-  vfx_kit's `exportEnergy(dir)` (one piece: `exportEnergyPiece`);
+- **the effect pieces**: `<name>.glb` + `<name>.energy.json`. The app
+  writes them in two places: the Effects screen's **Export all**
+  (`Documents/Character Creator/Effects/energy/`), and every **game
+  pack** that holds a character or has "Every effect" ticked
+  (`<pack>/energy/`, listed in `pack.json`'s `energy`: Game pack). So a
+  pack with a character carries both halves: the clips in the
+  character's `.glb` and the pieces they are played with. In code:
+  vfx_kit's `exportEnergy(dir)` (the files by name: `energyFiles()`; one
+  piece: `exportEnergyPiece`);
 - **the character's clips**: in every character's own `.glb`, with a
   node that says where the attack starts at every moment.
 
@@ -5533,7 +5542,7 @@ Nothing here is a rule. Every number is a start a game can change.
 
 ### The effect pieces: `<name>.glb` + `<name>.energy.json`
 
-`exportEnergy(dir)` writes, into one folder:
+All of them go into one folder (`energy/`):
 
 | File | What |
 |------|------|
@@ -5889,7 +5898,11 @@ not a lock ("Fit markers").
 
 Tests: `packages/vfx_kit/test/energy_test.dart` (the files),
 `apps/character_creator/test/energy_moves_test.dart` (the clips, origins
-and fit read back from the .glb). Sheets:
+and fit read back from the .glb),
+`apps/character_creator/test/game_pack_test.dart` (a pack with a
+character: the clips and the pieces both there, read back) and
+`apps/character_creator/test/effects_page_test.dart` (the Effects
+screen's files read back). Sheets:
 `apps/character_creator/tool/energy_sheet_test.dart`.
 
 ## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`

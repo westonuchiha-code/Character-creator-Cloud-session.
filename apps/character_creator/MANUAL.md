@@ -552,7 +552,7 @@ character: they only change how it is shown.*
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
   breaks, Vape puffs (with a vape wand), Paintbrush (with a paintbrush),
-  JRPG world, the JRPG field
+  Energy, JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
   over), Climbing and ledges, Grooves and Hip hop steps, and the
@@ -592,7 +592,7 @@ character: they only change how it is shown.*
   and tassets drape over the legs and lie on the floor when kneeling, on
   the stage and in the exported `.glb` alike (see Long clothes, under
   Clothes).
-- **Energy attacks** (in the **Actions** group, each labelled
+- **Energy attacks** (their own group, **Energy**, each labelled
   "Energy: …"): nine bare-hand moves for throwing balls of energy and
   firing beams. With both hands, four moves made to be played in a row:
   *charge* (the knees sink, the body turns away and both hands cup a
@@ -609,8 +609,10 @@ character: they only change how it is shown.*
   it: the gathering glow, a ball, a flaming ball, three beams (thin,
   medium, the big wave) and three bursts for where it lands, in seven
   colourways (azure, gold, ember, crimson, violet, jade, rose) or any
-  three colours of a game's own. Any attack can be fired with any of the
-  moves. All nine go into every exported `.glb`, each saying where its
+  three colours of a game's own. Those files are written by the
+  Effects screen's **Export all** (into `Effects/energy`) and go into
+  every game pack that holds a character (in `energy/`). Any attack can
+  be fired with any of the moves. All nine go into every exported `.glb`, each saying where its
   attack starts at every moment, when to start the glow and let the
   attack go, and whether it fits this character (with a sword or
   anything else in the hands, the hand moves are marked, not removed;
@@ -2760,6 +2762,11 @@ Controls: up and down pick, left and right change the tint, Select flips 2D
 and Voxel, A **Export this**, X **Export** the group, Y **Export all**, B
 closes.
 
+**Export all** also writes the energy attacks' pieces (the glow, the
+balls, the beams and the bursts, as `.glb` models with their
+descriptions and the attack table) into `Effects/energy`: what a
+character's Energy moves are played with (EXPORTS.md, "Energy attacks").
+
 Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
 flipbook sheet) and `<name>.vfx.json` (its timing and pivot). They are also
 saved to the Asset Locker's Sprites. In **Voxel** the export follows the
@@ -2934,7 +2941,7 @@ things into one folder a game can load.
    Under **Equip sets**, tick characters to get an equip set each (section
    17, "Equip set"): its outfits are the characters ticked above.
    Above the lists: **Every effect and emote** (the flipbook sheets and
-   their descriptions) and **Portraits of each character packed** (a face
+   their descriptions, and the energy attacks' pieces) and **Portraits of each character packed** (a face
    picture for every basic emotion).
 2. Name the pack.
 3. **Make game pack**.
@@ -2945,6 +2952,8 @@ the props its moves hold (the potion bottle...) and the weapons and shield
 it carries, each as its own `.glb`.
 A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
+A pack with a character (or with every effect ticked) also gets `energy/`:
+the energy attacks' pieces its energy moves are played with.
 
 Where it goes: Windows and Linux: `Documents/Character Creator/<pack>`.
 Android: `Asset Locker/Game packs/<pack>`.

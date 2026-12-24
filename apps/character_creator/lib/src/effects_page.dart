@@ -6,7 +6,9 @@
 // (effects with a voxel version), A exports this one, X the group, Y all,
 // B closes. Exports go to Documents/Character Creator/Effects as
 // `<name>.png` + `<name>.vfx.json`, or in Voxel `<name>.voxel.glb` +
-// `<name>.vox` + `<name>.voxel.json` (EXPORTS.md, "Effects").
+// `<name>.vox` + `<name>.voxel.json` (EXPORTS.md, "Effects"). Exporting
+// all also writes the energy attacks' pieces into `Effects/energy`
+// (EXPORTS.md, "Energy attacks").
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -100,6 +102,13 @@ List<FxItem> effectItems() {
     for (final n in emoteGlyphs.keys) FxItem('emote_$n', 'Emotes'),
   ];
 }
+
+/// The folder, in Effects, the energy attacks' pieces are written to.
+const energyFolder = 'energy';
+
+/// Every energy file by name (vfx_kit's [energyFiles]), for the
+/// background.
+Map<String, Uint8List> energyFilesJob(Object? _) => energyFiles();
 
 /// The tints a tintable effect can be given (null: as authored).
 final effectTints = <String, int?>{'white': null, ...smokeTints};
@@ -430,10 +439,7 @@ class EffectsPageState extends State<EffectsPage>
           exportRacingRig(rig, dir.path);
           for (final e in racingRigEffects(rig)) {
             if (parts.add(e)) {
-              exportEffect(
-                vfxLibrary.firstWhere((x) => x.name == e),
-                dir.path,
-              );
+              exportEffect(vfxLibrary.firstWhere((x) => x.name == e), dir.path);
             }
           }
         }
@@ -468,6 +474,20 @@ class EffectsPageState extends State<EffectsPage>
     return n;
   }
 
+  /// Writes the energy attacks' pieces (each `<name>.glb` +
+  /// `<name>.energy.json`, the texture page, the colourways and
+  /// `energy_attacks.json`: what a character's energy clips are played
+  /// with) into `energy` in [into] (default: [folder]); how many pieces.
+  Future<int> exportEnergyPieces({Directory? into}) async {
+    final dir = Directory(p.join((into ?? await folder()).path, energyFolder));
+    await dir.create(recursive: true);
+    final files = await runInBackground(energyFilesJob, null);
+    for (final e in files.entries) {
+      File(p.join(dir.path, e.key)).writeAsBytesSync(e.value);
+    }
+    return files.keys.where((n) => n.endsWith('.glb')).length;
+  }
+
   void _exportEmote(String name, String dir) {
     final s = emoteSprite(name);
     File(p.join(dir, 'emote_$name.png'))
@@ -477,7 +497,11 @@ class EffectsPageState extends State<EffectsPage>
     );
   }
 
-  Future<void> _export(List<FxItem> list, String what) async {
+  Future<void> _export(
+    List<FxItem> list,
+    String what, {
+    bool energy = false,
+  }) async {
     if (busy) return;
     setState(() {
       busy = true;
@@ -486,7 +510,8 @@ class EffectsPageState extends State<EffectsPage>
     String msg;
     lockerSaved = 0;
     try {
-      final n = await exportList(list);
+      var n = await exportList(list);
+      if (energy) n += await exportEnergyPieces();
       msg =
           'Saved $what ($n) in Documents/${Exports.folderName}/Effects'
           '${lockerSaved > 0 ? ' and the Asset Locker' : ''}';
@@ -502,7 +527,9 @@ class EffectsPageState extends State<EffectsPage>
 
   Future<void> exportSelected() => _export([selected], selected.name);
   Future<void> exportGroup() => _export(shown, effectGroups[group]);
-  Future<void> exportAll() => _export(items, 'everything');
+
+  /// Everything: every effect and emote, and the energy attacks' pieces.
+  Future<void> exportAll() => _export(items, 'everything', energy: true);
 
   // ------------------------------------------------------------- build
 
