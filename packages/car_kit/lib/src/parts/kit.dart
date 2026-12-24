@@ -26,6 +26,15 @@ enum FrontBumper {
     'A deep square bumper in the accent colour, ribbed along its face, '
         'its ends turned round the corners',
   ),
+  overrider(
+    'Chrome blade',
+    'A slim chromed blade on brackets, two upright overriders on it',
+  ),
+  wideMouth(
+    'Wide mouth',
+    'A deep jaw, its mouth open right across: an intercooler\'s core '
+        'shows in it, a brake duct each side',
+  ),
   steelBar('Steel bar', 'A plain chromed girder on brackets'),
   bullBar('Bull bar', 'A steel hoop and lamp guards over the bumper'),
   pushBar(
@@ -42,6 +51,9 @@ enum FrontBumper {
   /// It is made of steel (not painted with the body).
   bool get steel => this == steelBar || this == winch;
 
+  /// A bright bar before a plain valance.
+  bool get bar => this == steelBar || this == overrider;
+
   /// It is moulded in the accent colour (not painted with the body).
   bool get moulded => this == chunky;
 }
@@ -57,6 +69,10 @@ enum Grille {
     'A pressed panel over the nose between the lamps: a raised middle '
         'with louvres, split down its centre, mesh vents over it where '
         'the nose is tall',
+  ),
+  chromeBar(
+    'Chrome bars',
+    'Bright bars in a dark band right across the nose, from lamp to lamp',
   ),
   delete('Delete', 'Smoothed over in the body colour'),
   intercooler('Intercooler', 'No grille: the intercooler\'s core shows');
@@ -77,12 +93,54 @@ enum Headlights {
     'One big round lamp in a chrome ring, standing on a ribbed cheek '
         'panel in its own bucket, a round amber indicator by it',
   ),
+  roundEyes(
+    'Round eyes',
+    'One big round lamp in a deep chrome bezel at each corner of a '
+        'smooth nose, a round amber indicator by it',
+  ),
+  frogEye(
+    'Frog eyes',
+    'Big round lamps in long pods of the body colour, standing high and '
+        'proud of the nose',
+  ),
+  popUp(
+    'Pop-up lids',
+    'The lamps hidden under lids in the body colour: the lids swing up '
+        'to show them (an opening part, \'lamps\')',
+  ),
+  cutIn(
+    'Cut-in',
+    'A round lamp and a small one beside it, sunk in funnels cut into a '
+        'smooth nose',
+  ),
+  boxFour(
+    'Box four',
+    'Two square lamps a side in a black box standing on the nose, an '
+        'amber indicator at its outer end',
+  ),
+  slim('Slim', 'A thin lamp strip right across each corner of a smooth nose'),
   square('Square', 'A square sealed beam, the indicator beside it'),
   slant('Slant', 'The stock lamp under a brow that slopes to the grille');
 
   /// The lamp stands on the nose in a bucket of its own (not set in the
   /// socket).
   bool get pod => this == roundPod;
+
+  /// A whole corner of the nose: a panel over the body's own lamp
+  /// socket, the lamps standing on it (kit_retro.dart, kit_faces.dart).
+  bool get cheek =>
+      this == roundPod ||
+      this == roundEyes ||
+      this == frogEye ||
+      this == boxFour ||
+      this == slim;
+
+  /// Its indicator is a round amber lamp (the second half of the tile).
+  bool get roundIndicator =>
+      this == roundPod || this == roundEyes || this == frogEye || this == cutIn;
+
+  /// Its lamps hide under lids that open.
+  bool get lids => this == popUp;
 
   const Headlights(this.label, this.note);
   final String label, note;
@@ -91,6 +149,11 @@ enum Headlights {
 }
 
 /// What covers the headlights.
+/// The part that opens [Headlights.popUp]'s lids ([CarPose]): both turn
+/// together. How far they swing up (radians).
+const lampLidsId = 'lamps';
+const lampLidsOpen = 1.15;
+
 enum LightCovers {
   none('None', ''),
   clear('Clear', 'A smooth clear cover over the socket'),
@@ -183,6 +246,9 @@ enum ArtKind {
 
   /// A red reflector.
   reflector,
+
+  /// An intercooler's core: fine fins between flat tubes.
+  core,
 }
 
 /// A mark on a bumper's flat face, in the face's own measure, so it
@@ -263,6 +329,13 @@ class KitSpec {
   /// it does not).
   bool get grilleSurround => grille != Grille.delete;
 
+  /// Whether the body paints the dark surround round its lamp sockets
+  /// (not under a whole front: its nose is smooth, in the body colour).
+  bool get lampSurround =>
+      !headlights.cheek &&
+      headlights != Headlights.popUp &&
+      headlights != Headlights.cutIn;
+
   /// The marks on the front bumper's face.
   List<BumperArt> get frontArt => switch (bumperF) {
     // Two intakes with a bar across each, a slot under the plate.
@@ -286,7 +359,17 @@ class KitSpec {
       BumperArt(ArtKind.mesh, 0, 0.4, 0.05, 0.17),
       BumperArt(ArtKind.accent, 0.42, 0.9, 0.86, 0.93),
     ],
-    FrontBumper.steelBar || FrontBumper.winch || FrontBumper.chunky => const [],
+    // The mouth, an intercooler's core in it; a brake duct each side.
+    FrontBumper.wideMouth => const [
+      BumperArt(ArtKind.hole, 0, 0.7, -0.12, 0.5),
+      BumperArt(ArtKind.core, 0, 0.66, -0.08, 0.46),
+      BumperArt(ArtKind.hole, 0.76, 0.93, -0.04, 0.4),
+      BumperArt(ArtKind.accent, 0.76, 0.93, 0.16, 0.21),
+    ],
+    FrontBumper.steelBar ||
+    FrontBumper.overrider ||
+    FrontBumper.winch ||
+    FrontBumper.chunky => const [],
   };
 
   /// The marks on the rear bumper's face.

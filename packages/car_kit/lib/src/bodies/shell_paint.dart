@@ -468,7 +468,9 @@ Uint32List paintShell(Shape S, CarDesign d) {
           a < S.grille.z + 0.024 &&
           h > S.grille.y0 - 0.02 &&
           h < S.grille.y1 + 0.02;
-      if (lamp || (slot && kit.grilleSurround)) return trimAt(x, y);
+      if ((lamp && kit.lampSurround) || (slot && kit.grilleSurround)) {
+        return trimAt(x, y);
+      }
     }
     return c;
   });

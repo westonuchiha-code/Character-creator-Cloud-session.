@@ -114,6 +114,26 @@ const kits = <String, Map<String, String>>{
     'exhaust': 'sideExit',
     'ride': 'slammed',
   },
+  // (The whole fronts; test/faces_flush_test.dart has each on every
+  // body.)
+  'eyes': {
+    'bumperF': 'overrider',
+    'grille': 'chromeBar',
+    'headlights': 'roundEyes',
+  },
+  'frog': {'bumperF': 'overrider', 'grille': 'delete', 'headlights': 'frogEye'},
+  'boxFour': {
+    'bumperF': 'chunky',
+    'grille': 'chromeBar',
+    'headlights': 'boxFour',
+  },
+  'slimFace': {
+    'bumperF': 'wideMouth',
+    'grille': 'delete',
+    'headlights': 'slim',
+  },
+  'lids': {'bumperF': 'wideMouth', 'grille': 'delete', 'headlights': 'popUp'},
+  'cut': {'bumperF': 'aero', 'grille': 'mesh', 'headlights': 'cutIn'},
 };
 
 /// Sides and aero that between them use every option of every aero slot.

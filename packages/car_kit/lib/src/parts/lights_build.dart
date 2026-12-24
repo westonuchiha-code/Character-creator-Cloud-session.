@@ -420,6 +420,9 @@ List<Map<String, Object?>> lightsGameData(
       'position': [r(at.x), r(at.y), r(at.z)],
       'direction': [r(way.x), r(way.y), r(way.z)],
       'color': color,
+      // (Hidden under a lid until the part that opens it is open.)
+      if (kit.headlights.lids && p.name.startsWith('light.head.'))
+        'behind': lampLidsId,
     });
     switch (lamp.kind) {
       case LampKind.head:

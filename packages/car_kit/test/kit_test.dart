@@ -52,6 +52,8 @@ const _slots = <String, (String, List<String>)>{
       'aero',
       'rally',
       'chunky',
+      'overrider',
+      'wideMouth',
       'steelBar',
       'bullBar',
       'pushBar',
@@ -66,6 +68,7 @@ const _slots = <String, (String, List<String>)>{
       'slats',
       'chromeRetro',
       'ribbed',
+      'chromeBar',
       'delete',
       'intercooler',
     ],
@@ -73,7 +76,20 @@ const _slots = <String, (String, List<String>)>{
   'towHook': ('front', ['none', 'strap', 'steel']),
   'headlights': (
     'lights',
-    ['rect', 'roundSingle', 'roundTwin', 'roundPod', 'square', 'slant'],
+    [
+      'rect',
+      'roundSingle',
+      'roundTwin',
+      'roundPod',
+      'roundEyes',
+      'frogEye',
+      'popUp',
+      'cutIn',
+      'boxFour',
+      'slim',
+      'square',
+      'slant',
+    ],
   ),
   'lightCovers': ('lights', ['none', 'clear', 'yellow', 'eyelids']),
   'fogLamps': ('lights', ['none', 'roundYellow', 'square', 'rallyPods']),
@@ -371,6 +387,13 @@ void main() {
         ('headlights', 'slant'): ['brow.right', 'brow.left'],
         ('headlights', 'roundPod'): ['pod.right', 'pod.left'],
         ('grille', 'ribbed'): ['grille.panel'],
+        ('headlights', 'roundEyes'): ['pod.right', 'pod.left'],
+        ('headlights', 'frogEye'): ['pod.right', 'pod.left'],
+        ('headlights', 'boxFour'): ['pod.right', 'light.head.left.high'],
+        ('headlights', 'slim'): ['pod.right', 'pod.left'],
+        ('headlights', 'popUp'): ['lid.head.right', 'lid.head.left'],
+        ('headlights', 'cutIn'): ['pod.right', 'pod.left'],
+        ('bumperF', 'overrider'): ['bumper.front.bar'],
         ('lightCovers', 'clear'): ['cover.head.right', 'cover.head.left'],
         ('lightCovers', 'eyelids'): ['eyelid.right', 'eyelid.left'],
         ('fogLamps', 'roundYellow'): ['fog.right', 'light.fog.right'],
@@ -446,10 +469,10 @@ void main() {
           head.facing.normalized(),
         );
         // The lens' foremost point is behind the socket's mouth (a pod
-        // stands before the nose in a bucket of its own: behind that
-        // bucket's bright rim, as deep).
+        // or a box of lamps stands before the nose on its own panel:
+        // behind its own bright rim, as deep).
         var mouth = 0.0;
-        if (lamps.pod) {
+        if (lamps.cheek) {
           final ring = m.pieces.firstWhere((p) => p.name == 'lamp.head.right');
           mouth = _points(ring).map(out).reduce((a, b) => a > b ? a : b);
           expect(mouth, greaterThan(0), reason: lamps.name);

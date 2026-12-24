@@ -2,6 +2,7 @@
 /// run it off the UI thread (`runInBackground(buildCarModel, design)`).
 library;
 
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart' show Vector3;
@@ -58,6 +59,51 @@ CarModel buildCarModel(CarDesign d) => _build(d, true);
 /// [buildCarModel] builds it.
 CarModel buildCarModelAsAsked(CarDesign d) => _build(d, false);
 
+/// Moves the front plate forward to stand just off the fitted bumper's
+/// skin where that skin crosses it (a deep jaw, a wide mouth).
+void _seatFrontPlate(List<CarPiece> shell, List<CarPiece> kit) {
+  const off = 0.006, edge = 0.004;
+  for (final plate in shell.where((p) => p.name == 'plate.front')) {
+    final v = plate.mesh.positions;
+    if (v.isEmpty) continue;
+    var x = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+    for (var i = 0; i < v.length; i += 3) {
+      x = math.max(x, v[i]);
+      y0 = math.min(y0, v[i + 1]);
+      y1 = math.max(y1, v[i + 1]);
+      z0 = math.min(z0, v[i + 2]);
+      z1 = math.max(z1, v[i + 2]);
+    }
+    var front = -1e9;
+    for (final p in kit.where((p) => p.name == 'bumper.front.nose')) {
+      final q = p.mesh.positions, ix = p.mesh.indices;
+      for (var t = 0; t + 2 < ix.length; t += 3) {
+        var tx = -1e9, ty0 = 1e9, ty1 = -1e9, tz0 = 1e9, tz1 = -1e9;
+        for (var c = 0; c < 3; c++) {
+          final i = ix[t + c] * 3;
+          tx = math.max(tx, q[i] + p.position.x);
+          ty0 = math.min(ty0, q[i + 1] + p.position.y);
+          ty1 = math.max(ty1, q[i + 1] + p.position.y);
+          tz0 = math.min(tz0, q[i + 2] + p.position.z);
+          tz1 = math.max(tz1, q[i + 2] + p.position.z);
+        }
+        if (ty1 > y0 + edge &&
+            ty0 < y1 - edge &&
+            tz1 > z0 + edge &&
+            tz0 < z1 - edge) {
+          front = math.max(front, tx);
+        }
+      }
+    }
+    // (A plate that already stands before the skin keeps its place.)
+    if (front - plate.position.x <= x + 1e-5) continue;
+    final to = front + off - plate.position.x;
+    for (var i = 0; i < v.length; i += 3) {
+      v[i] += to - x;
+    }
+  }
+}
+
 CarModel _build(CarDesign d, bool fit) {
   var r = CarKit.repair(d);
   if (!fit) {
@@ -98,6 +144,9 @@ CarModel _build(CarDesign d, bool fit) {
     // A taxi's sign, a patrol car's light bar: on the roof.
     ...buildService(service, mounts),
   ];
+  // The front plate stands on the bumper that is fitted: before a face
+  // that comes further forward than the stock one, never sunk in it.
+  _seatFrontPlate(shell, kitPieces);
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).
   if (modelled != null) {
@@ -289,6 +338,7 @@ CarModel _build(CarDesign d, bool fit) {
     movers: [
       for (final m in movers) m.moved(lift),
       for (final m in back.movers) m.moved(lift),
+      for (final m in kitMovers(kit, mounts)) m.moved(lift),
     ],
     page: page.px,
     pageSize: pageTexels,

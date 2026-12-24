@@ -17,6 +17,7 @@ import 'engine.dart' show UnderPlan;
 import 'kit.dart';
 
 part 'kit_retro.dart';
+part 'kit_faces.dart';
 
 /// How the kit's painted parts are skinned on a body.
 class KitSkin {
@@ -82,6 +83,12 @@ const diffuserFins = [-0.52, -0.2, 0.2, 0.52];
 
 /// How far a kit bumper stands off a body that draws its own.
 const _shell = 0.008;
+
+/// How the skins that lie on the nose sort (a whole front's panels, the
+/// lamps on them): as if half a metre before it, so that where the
+/// body's own pieces behind the nose order each other in a circle, the
+/// circle is broken among them and not at the skin lying on the nose.
+final _onNose = Vector3(0.5, 0, 0);
 
 /// A flat place on the body: [o] on its surface, [a] across (outboard on
 /// a side mount), [u] up along the surface (it may lean), [n] out of it.
@@ -212,8 +219,20 @@ class _Kit {
   final _facets = <String, Facets>{};
   final _extra = <String>{}, _paint = <String>{};
   final _clear = <String, int>{};
+  final _moves = <String, String>{};
 
-  Facets f(String name, {bool extra = false, bool paint = false, int? clear}) {
+  /// [mover]: the part that opens it turns with. [onNose]: it lies on the
+  /// nose (it sorts before the nose's own panels: [_onNose]).
+  Facets f(
+    String name, {
+    bool extra = false,
+    bool paint = false,
+    int? clear,
+    String? mover,
+    bool onNose = false,
+  }) {
+    if (onNose) f(name).sortBy = _onNose;
+    if (mover != null) _moves[name] = mover;
     if (extra) _extra.add(name);
     if (paint) _paint.add(name);
     if (clear != null) _clear[name] = clear;
@@ -231,6 +250,7 @@ class _Kit {
           glass: _clear.containsKey(e.key),
           tint: _clear[e.key],
           paint: _paint.contains(e.key),
+          mover: _moves[e.key],
         ),
   ];
 
@@ -459,10 +479,32 @@ class _Kit {
           face[tall + 1],
           depth: own ? off - 0.003 : 0.05,
         );
-      case FrontBumper.steelBar:
+      case FrontBumper.wideMouth:
+        // A deep jaw, flat-faced from its chin to over half the way up:
+        // the mouth and the core in it are its art.
+        final jaw = b.outMax + 0.02;
+        face = shell([
+          _Sec(
+            y0 - 0.045,
+            b.stock.first.out + 0.035,
+            b.stock.first.half + 0.012,
+            b.stock.first.end,
+          ),
+          _Sec(y0 - 0.02, jaw, b.at(0.1).half, b.stock.first.end),
+          _Sec(y0 + 0.52 * h, jaw, b.at(0.52).half, b.at(0.52).end),
+          b.at(0.58),
+          for (final s in b.stock)
+            if (s.y > y0 + 0.59 * h) s,
+        ]);
+        strips(nose, b, face);
+        fogV = 0.72;
+      case FrontBumper.steelBar || FrontBumper.overrider:
         // A plain valance set back, a chromed girder before it on two
         // brackets: flat-faced, its edges turned back, its ends capped.
-        const hb = 0.05, deep = 0.055;
+        // (The chrome blade: slimmer, two overriders standing on it.)
+        final blade = k.bumperF == FrontBumper.overrider;
+        final hb = blade ? 0.036 : 0.05;
+        const deep = 0.055;
         final back = b.outMax - 0.095;
         if (!own) {
           face = [
@@ -525,6 +567,29 @@ class _Kit {
                 skip: const {'-x', '+x'},
               );
             }
+          }
+        }
+        if (blade) {
+          // The overriders: upright blocks on the blade's face, a rubber
+          // pad down each.
+          final at = s.out + a0;
+          for (final side in [1.0, -1.0]) {
+            final z = side * 0.36 * s.half;
+            f('bumper.front.bar').box(
+              b.p(at + flushGap, yc - hb - 0.03, z - 0.024),
+              b.p(at + 0.03, yc + hb + 0.04, z + 0.024),
+              _chrome,
+            );
+            f('bumper.front.bar').face(
+              [
+                b.p(at + 0.03 + flushGap, yc + hb + 0.026, z - 0.011),
+                b.p(at + 0.03 + flushGap, yc + hb + 0.026, z + 0.011),
+                b.p(at + 0.03 + flushGap, yc - hb - 0.016, z + 0.011),
+                b.p(at + 0.03 + flushGap, yc - hb - 0.016, z - 0.011),
+              ],
+              _black,
+              toward: mount.outward,
+            );
           }
         }
         fogV = 0.2;
@@ -1172,6 +1237,11 @@ class _Kit {
       _ribbedGrille();
       return;
     }
+    if (k.grille == Grille.chromeBar) {
+      // Bright bars across the nose (kit_faces.dart).
+      _barGrille();
+      return;
+    }
     if (!modelled && (k.grille == Grille.stock || k.grille == Grille.delete)) {
       return;
     }
@@ -1289,7 +1359,7 @@ class _Kit {
             toward: fr.a * -side,
           );
         }
-      case Grille.ribbed:
+      case Grille.ribbed || Grille.chromeBar:
         break;
     }
   }
@@ -1339,6 +1409,7 @@ class _Kit {
     double zLens,
     Cover plate, {
     (Facets, double)? core,
+    Cover? bowl,
   }) {
     final ring = hole.ring();
     // Where a ray from the hole's middle through each of its corners
@@ -1394,7 +1465,7 @@ class _Kit {
           fr.at(inner[j].$1, inner[j].$2, zLens),
           fr.at(inner[i].$1, inner[i].$2, zLens),
         ],
-        _chrome,
+        bowl ?? _chrome,
         toward: (c - mid) + fr.n * (c - mid).length,
       );
     }
@@ -1461,9 +1532,24 @@ class _Kit {
       );
       // The plate's and the lens's planes: in the socket, or in a
       // housing standing on the face.
-      if (head && k.headlights.pod) {
-        // A round lamp in a bucket on a ribbed cheek (kit_retro.dart).
-        _pod(mount, body, lens, ind, glass);
+      if (head && k.headlights.cheek) {
+        for (final on in [body, lens, ind, glass]) {
+          on.sortBy = _onNose;
+        }
+        // A panel over the socket, the lamps standing on it
+        // (kit_retro.dart, kit_faces.dart).
+        switch (k.headlights) {
+          case Headlights.roundEyes:
+            _pod(mount, body, lens, ind, glass, ribs: false, bright: true);
+          case Headlights.frogEye:
+            _pod(mount, body, lens, ind, glass, ribs: false, frog: true);
+          case Headlights.boxFour:
+            _boxLamps(mount, body, lens, ind, glass);
+          case Headlights.slim:
+            _slimLamp(mount, body, lens, ind, glass);
+          case _:
+            _pod(mount, body, lens, ind, glass);
+        }
         continue;
       }
       final z = socket ? -0.006 : 0.03;
@@ -1616,7 +1702,16 @@ class _Kit {
               _Hole(-hw / 2, 0, r, r, 8, bTile),
               to: f('light.head.${side.name}.high'),
             );
-          case Headlights.roundPod:
+          case Headlights.popUp:
+            flat();
+            _lampLid(mount, fr, hw, hh);
+          case Headlights.cutIn:
+            _cutIn(mount, fr, hw, hh, zLens, lens, ind, glass, a, bTile);
+          case Headlights.roundPod ||
+              Headlights.roundEyes ||
+              Headlights.frogEye ||
+              Headlights.boxFour ||
+              Headlights.slim:
             break;
         }
         final zFront = socket ? 0.0 : z;

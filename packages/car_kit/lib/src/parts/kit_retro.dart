@@ -233,10 +233,23 @@ extension _Retro on _Kit {
     to.face(q, const Whole(Atlas.grille), toward: Vector3(1, 0.2, 0));
   }
 
-  /// Where the ribbed panel ends and a lamp's cheek begins, across.
+  /// Where the ribbed panel ends and a lamp's cheek begins, across: at
+  /// the socket's inner edge. (A whole front's cheek is wider, by its
+  /// lamps: it takes some of the grille's width too; a thin strip runs
+  /// on nearly to the middle.)
   double? _cheekEdge() {
     final s = m.find(MountKind.headSocket, CarSide.right);
-    return s is OpeningMount ? s.centre.z - s.width / 2 - 0.006 : null;
+    if (s is! OpeningMount) return null;
+    final edge = s.centre.z - s.width / 2 - 0.006;
+    final g = m.find(MountKind.grille);
+    final gh = g is OpeningMount ? g.width / 2 : edge;
+    return switch (k.headlights) {
+      Headlights.roundEyes ||
+      Headlights.frogEye ||
+      Headlights.boxFour => math.min(edge, math.max(0.62 * gh, edge - 0.085)),
+      Headlights.slim => math.min(edge, math.max(0.3 * gh, 0.085)),
+      _ => edge,
+    };
   }
 
   /// How much of a tall nose's top the vents take.
@@ -251,8 +264,8 @@ extension _Retro on _Kit {
     final nose = _Nose.of(m);
     final zc = _cheekEdge();
     if (nose == null || zc == null || nose.height < 0.08) return;
-    final panel = f('grille.panel', paint: true);
-    final g = f('grille');
+    final panel = f('grille.panel', paint: true, onNose: true);
+    final g = f('grille', onNose: true);
     final paint = _nosePaint;
     const seam = 0.004, lift = 0.009, bevel = 0.012;
     final y0 = nose.y0, y1 = nose.y1;
@@ -374,14 +387,17 @@ extension _Retro on _Kit {
     Facets body,
     Facets lens,
     Facets ind,
-    Facets glass,
-  ) {
+    Facets glass, {
+    bool ribs = true,
+    bool bright = false,
+    bool frog = false,
+  }) {
     final nose = _Nose.of(m);
     final zi = _cheekEdge();
     if (nose == null || zi == null) return;
     final side = mount.side;
     final sg = side.sign;
-    final pod = f('pod.${side.name}', paint: true, extra: true);
+    final pod = f('pod.${side.name}', paint: true, extra: true, onNose: true);
     final paint = _nosePaint;
     final y0 = nose.y0, y1 = nose.y1;
     double zo(double y) => nose.half(y) - 0.006;
@@ -389,14 +405,32 @@ extension _Retro on _Kit {
     // there is room, else beside it (the lamp outboard).
     // (On a low nose it stands up over the nose's top, as a frog-eye
     // does: by up to a third of itself.)
-    const grow = 1.1, ri = 0.022;
+    // ([bright]: a smooth cheek, the bucket chromed. [frog]: a smooth
+    // cheek, a long bucket in the body colour, the lamp as high as the
+    // nose lets it stand.)
+    const ri = 0.022;
+    final grow = frog ? 1.14 : 1.1;
+    final depth = frog ? 0.07 : (bright ? 0.04 : _podDepth);
     final fits = (nose.height - 0.012) / (2 * grow);
-    var r = math.min(0.072, fits);
+    final big = frog ? 0.088 : (bright ? 0.08 : 0.072);
+    var r = math.min(big, fits);
     final under = nose.height - 2 * grow * r >= 0.11;
-    if (!under) r = math.max(r, math.min(0.062, fits * 1.5));
+    if (!under) {
+      r = math.max(
+        r,
+        frog
+            ? math.min(0.08, fits * 1.9)
+            : math.min(bright ? 0.07 : 0.062, fits * (bright ? 1.65 : 1.5)),
+      );
+    }
     final double yl, zl, yi, zn;
     if (under) {
-      yl = mount.centre.y.clamp(y0 + grow * r + 0.075, y1 - grow * r - 0.012);
+      yl = frog
+          ? math.max(
+              y0 + grow * r + 0.075,
+              math.min(y1 - grow * r - 0.012, mount.centre.y + 0.7 * r),
+            )
+          : mount.centre.y.clamp(y0 + grow * r + 0.075, y1 - grow * r - 0.012);
       final w = math.min(zo(yl - r), zo(yl + r)) - zi;
       r = math.min(r, w / 2 / grow - 0.006);
       zl = zi + w / 2;
@@ -407,23 +441,23 @@ extension _Retro on _Kit {
       r = math.min(r, (w0 - 0.012 - 2 * ri - 0.024) / (2 * grow));
       // (Its foot on the nose, over the bumper.)
       final low = y0 + grow * r + 0.004;
-      yl = mount.centre.y.clamp(low, math.max(low, y1 - grow * r - 0.004));
+      yl = frog
+          ? math.max(low, y1 - 0.5 * r)
+          : mount.centre.y.clamp(low, math.max(low, y1 - grow * r - 0.004));
       final w = math.min(zo(yl - r), zo(math.min(y1, yl + r))) - zi;
       zl = zi + w - 0.008 - grow * r;
       zn = (zi + zl - grow * r) / 2;
       yi = yl - 0.25 * r;
     }
     if (r < 0.03) return;
-    // The cheek's plate.
-    _nosePlate(
+    // The cheek's plate (a smooth one: not behind the bucket's foot).
+    _cheekSkin(
       pod,
       nose,
-      y0,
-      y1,
-      (_) => sg * zi,
-      (y) => sg * zo(y),
-      _retroOff,
-      paint,
+      sg,
+      zi,
+      zo,
+      hole: ribs ? null : (yl, zl, 0.68 * grow * r, 0.68 * grow * r),
     );
     // The bucket: from the cheek out to an upright rim.
     final hole = _Hole(0, 0, r, r, 10, _sub(Atlas.head, 0, 0, 16, 16));
@@ -432,7 +466,7 @@ extension _Retro on _Kit {
       front = math.max(front, nose.out(math.min(y1, yl + y)));
     }
     final fr = _Frame.facing(
-      Vector3(front + _retroOff + _podDepth, yl, sg * zl),
+      Vector3(front + _retroOff + depth, yl, sg * zl),
       Vector3(1, 0, 0),
       side: sg,
     );
@@ -445,21 +479,22 @@ extension _Retro on _Kit {
           return nose.at(math.min(p.y, y1), p.z, _retroOff + 0.0008);
         }(),
     ];
-    final mid = fr.at(0, 0, -_podDepth / 2);
+    final mid = fr.at(0, 0, -depth / 2);
     for (var i = 0; i < rim.length; i++) {
       final j = (i + 1) % rim.length;
       final q = [seat[i], seat[j], rim[j], rim[i]];
-      pod.bent(
+      (bright ? body : pod).bent(
         q[0],
         q[1],
         q[2],
         q[3],
-        paint,
+        bright ? _chrome : paint,
         toward: (q[0] + q[2]) / 2.0 - mid,
       );
     }
     // The bright ring, the bowl behind it, the reflector, the glass.
-    const zRing = 0.003, zLens = -0.02, kIn = 0.87, kLens = 0.72;
+    const zRing = 0.003, zLens = -0.02, kLens = 0.72;
+    final kIn = bright ? 0.8 : 0.87;
     final inner = [for (final (x, y) in hole.ring(kIn)) fr.at(x, y, zRing)];
     final back = [for (final (x, y) in hole.ring(kLens)) fr.at(x, y, zLens)];
     final c = fr.at(0, 0, zRing);
@@ -480,7 +515,11 @@ extension _Retro on _Kit {
       lamp: true,
     );
     glass.face(
-      [for (final (x, y) in hole.ring(0.84)) fr.at(x, y, -0.004)],
+      // (Inside the bowl where it is: a narrow bright bowl's is smaller.)
+      [
+        for (final (x, y) in hole.ring(bright ? 0.76 : 0.84))
+          fr.at(x, y, -0.004),
+      ],
       _none,
       toward: fr.n,
     );
@@ -501,22 +540,24 @@ extension _Retro on _Kit {
     );
     // The cheek's ribs, broken round the lamp and the indicator; a tall
     // cheek's vents.
-    final vents = under && y1 - (yl + grow * r) >= 0.2;
-    _ribs(
-      pod,
-      nose,
-      y0 + 0.01,
-      vents ? y1 - _ventBand : y1 - 0.01,
-      (y) => math.min(sg * (zi + 0.016), sg * (zo(y) - 0.016)),
-      (y) => math.max(sg * (zi + 0.016), sg * (zo(y) - 0.016)),
-      _retroOff,
-      paint,
-      stops: [(yl, sg * zl, grow * r + 0.012), (yi, sg * zn, ri + 0.012)],
-    );
+    final vents = ribs && under && y1 - (yl + grow * r) >= 0.2;
+    if (ribs) {
+      _ribs(
+        pod,
+        nose,
+        y0 + 0.01,
+        vents ? y1 - _ventBand : y1 - 0.01,
+        (y) => math.min(sg * (zi + 0.016), sg * (zo(y) - 0.016)),
+        (y) => math.max(sg * (zi + 0.016), sg * (zo(y) - 0.016)),
+        _retroOff,
+        paint,
+        stops: [(yl, sg * zl, grow * r + 0.012), (yi, sg * zn, ri + 0.012)],
+      );
+    }
     if (vents) {
       final ya = y1 - _ventBand + 0.012, yb = y1 - 0.02;
       final zm = (zi + zo(ya)) / 2;
-      final v = f('grille.vent.${side.name}');
+      final v = f('grille.vent.${side.name}', onNose: true);
       _vent(v, nose, ya, yb, sg * (zi + 0.022), sg * (zm - 0.008), _retroOff);
       _vent(
         v,
@@ -533,14 +574,24 @@ extension _Retro on _Kit {
       case LightCovers.none || LightCovers.yellow:
         break;
       case LightCovers.clear:
-        f('cover.head.${side.name}', clear: lensTint, extra: true).face(
+        f(
+          'cover.head.${side.name}',
+          clear: lensTint,
+          extra: true,
+          onNose: true,
+        ).face(
           [for (final (x, y) in hole.ring(0.95)) fr.at(x, y, 0.008)],
           _none,
           toward: fr.n,
         );
       case LightCovers.eyelids:
         // A peak over the top of the rim.
-        final lid = f('eyelid.${side.name}', paint: true, extra: true);
+        final lid = f(
+          'eyelid.${side.name}',
+          paint: true,
+          extra: true,
+          onNose: true,
+        );
         final out = hole.ring(1.07), under = hole.ring(1.015);
         for (var i = 0; i < out.length; i++) {
           final j = (i + 1) % out.length;

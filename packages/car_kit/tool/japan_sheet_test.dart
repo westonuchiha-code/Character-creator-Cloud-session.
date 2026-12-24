@@ -341,6 +341,113 @@ void main() {
           ch: 300,
         );
       }
+      if (want('faces')) {
+        _Cell lamp(String title, String id, [Set<String> open = const {}]) =>
+            (title, (p, _) => _with(p, {'headlights': id}), open, _View.close);
+        await _sheet(
+          'faces_lamps.png',
+          'The new headlights, each alone on every body in its stock paint '
+              '(each car read back from its exported .glb)',
+          presets,
+          [
+            lamp('Round eyes', 'roundEyes'),
+            lamp('Frog eyes', 'frogEye'),
+            lamp('Pop-up lids, shut', 'popUp'),
+            lamp('Pop-up lids, open', 'popUp', const {'lamps'}),
+            lamp('Cut-in', 'cutIn'),
+            lamp('Box four', 'boxFour'),
+            lamp('Slim', 'slim'),
+          ],
+          cw: 360,
+          ch: 270,
+        );
+      }
+      if (want('faceparts')) {
+        _Cell part(String title, Map<String, String> parts, _View view) =>
+            (title, (p, _) => _with(p, parts), const {}, view);
+        await _sheet(
+          'faces_parts.png',
+          'The chrome bar grille and the two new front bumpers, each alone '
+              '(each car read back from its exported .glb)',
+          presets,
+          [
+            part('Chrome bars', {'grille': 'chromeBar'}, _View.close),
+            part('Chrome blade', {'bumperF': 'overrider'}, _View.close),
+            part('Wide mouth', {'bumperF': 'wideMouth'}, _View.close),
+            part('Wide mouth, front', {'bumperF': 'wideMouth'}, _View.front),
+            ('Stock', (p, _) => p, const {}, _View.close),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+      }
+      if (want('facesets')) {
+        const sets = <(String, Map<String, String>, Map<String, int>)>[
+          (
+            'Retro: round eyes, chrome bars, chrome blade',
+            {
+              'headlights': 'roundEyes',
+              'grille': 'chromeBar',
+              'bumperF': 'overrider',
+            },
+            {'paint': 0xFFE9D48A},
+          ),
+          (
+            'Frog eyes, no grille, chrome blade',
+            {
+              'headlights': 'frogEye',
+              'grille': 'delete',
+              'bumperF': 'overrider',
+            },
+            {'paint': 0xFF8CC8E8},
+          ),
+          (
+            'Box four, chrome bars, chunky bumper',
+            {
+              'headlights': 'boxFour',
+              'grille': 'chromeBar',
+              'bumperF': 'chunky',
+            },
+            {'paint': 0xFFD8A21E, 'accent': 0xFF202226},
+          ),
+          (
+            'Slim, no grille, wide mouth',
+            {'headlights': 'slim', 'grille': 'delete', 'bumperF': 'wideMouth'},
+            {'paint': 0xFF2A56C8, 'accent': 0xFF202226},
+          ),
+          (
+            'Pop-up lids (shut), wide mouth',
+            {'headlights': 'popUp', 'grille': 'delete', 'bumperF': 'wideMouth'},
+            {'paint': 0xFFD8362A},
+          ),
+          (
+            'Cut-in, mesh grille, full aero',
+            {'headlights': 'cutIn', 'grille': 'mesh', 'bumperF': 'aero'},
+            {'paint': 0xFFF1EBD8},
+          ),
+        ];
+        await _sheet(
+          'faces_sets.png',
+          'Whole fronts on every body (each car read back from its exported '
+              '.glb)',
+          presets,
+          [
+            for (final (title, parts, colors) in sets)
+              (
+                title,
+                (p, _) => _with(p, {
+                  ...parts,
+                  'twoTone': 'mono',
+                  'livery': 'none',
+                }).copyWith(colors: {...p.colors, ...colors}),
+                const {},
+                _View.close,
+              ),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+      }
       if (want('stripe')) {
         // (Paint, the band, its fine line: the first is the photo's.)
         const sets = [

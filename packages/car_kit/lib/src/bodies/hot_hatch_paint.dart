@@ -290,7 +290,9 @@ Uint32List paintHotHatch(CarDesign d) {
           a < _S.grilleZ + 0.024 &&
           h > _S.grilleY0 - 0.02 &&
           h < _S.grilleY1 + 0.02;
-      if (lamp || (slot && kit.grilleSurround)) return trimAt(x, y);
+      if ((lamp && kit.lampSurround) || (slot && kit.grilleSurround)) {
+        return trimAt(x, y);
+      }
     }
     return c;
   });

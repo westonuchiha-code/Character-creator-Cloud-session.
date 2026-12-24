@@ -159,10 +159,11 @@ void main() {
                     as OpeningMount;
             final n = mount.facing.normalized();
             final c = mount.centre + Vector3(0, m.lift, 0);
-            // (A pod stands before the nose in a bucket of its own: its
-            // lenses are behind that bucket's bright rim, as deep.)
+            // (A pod or a whole front stands before the nose on a panel
+            // of its own: its lenses are behind its own bright rim, as
+            // deep.)
             var rim = 0.0;
-            if (head && h.pod) {
+            if (head && h.cheek) {
               final ring = m.pieces.firstWhere(
                 (x) => x.name == 'lamp.head.${l.side > 0 ? 'right' : 'left'}',
               );

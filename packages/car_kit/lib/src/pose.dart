@@ -32,6 +32,7 @@ class CarPose {
     'hatch': 1,
     engineCover: 1,
     'box.hatch': 1,
+    'lamps': 1,
   });
 
   final Map<String, double> open;

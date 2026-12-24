@@ -122,6 +122,12 @@ class Facets {
   /// paint).
   UvMap Function(Vector3 normal)? byNormal;
 
+  /// Every triangle sorts as if it lay this far from where it is
+  /// ([Mesh.sortOffsets]): a skin lying on a bigger panel sorts before
+  /// it, not by where the two happen to have their middles. (Triangles
+  /// that overlap on screen are still ordered by which is nearer.)
+  Vector3? sortBy;
+
   int get triangleCount => _i.length ~/ 3;
 
   /// The triangles so far, each its three corners.
@@ -365,6 +371,15 @@ class Facets {
     uvs: Float32List.fromList(_uv),
     indices: Uint32List.fromList(_i),
     colors: Uint32List.fromList(_c),
+    sortOffsets: sortBy == null
+        ? null
+        : Float32List.fromList([
+            for (var t = 0; t < _i.length; t += 3) ...[
+              sortBy!.x,
+              sortBy!.y,
+              sortBy!.z,
+            ],
+          ]),
   );
 }
 

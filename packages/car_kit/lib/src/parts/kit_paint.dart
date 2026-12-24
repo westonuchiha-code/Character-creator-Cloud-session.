@@ -81,7 +81,10 @@ void paintKit(
   // --- The headlamp: 32 x 16, its left end outboard. --------------------
   final head = Atlas.head;
   switch (k.headlights) {
-    case Headlights.rect || Headlights.slant:
+    case Headlights.rect ||
+        Headlights.slant ||
+        Headlights.popUp ||
+        Headlights.slim:
       // An indicator at the outer end, a fluted reflector.
       page.fill(head, (x, y, u, v) {
         final tx = x - head.x.toInt(), ty = y - head.y.toInt();
@@ -99,13 +102,19 @@ void paintKit(
     case Headlights.roundSingle ||
         Headlights.roundTwin ||
         Headlights.square ||
-        Headlights.roundPod:
-      final round = k.headlights != Headlights.square;
+        Headlights.boxFour ||
+        Headlights.roundPod ||
+        Headlights.roundEyes ||
+        Headlights.frogEye ||
+        Headlights.cutIn:
+      final round =
+          k.headlights != Headlights.square &&
+          k.headlights != Headlights.boxFour;
       page.fill(head, (x, y, u, v) {
         final tx = x - head.x.toInt(), ty = y - head.y.toInt();
         final second = tx >= 16;
         final lx = tx % 16;
-        if (second && k.headlights.pod) {
+        if (second && k.headlights.roundIndicator) {
           // A round indicator: amber rings, a bright rim.
           final dx = lx - 7.5, dy = ty - 7.5;
           final q = math.sqrt(dx * dx + dy * dy);
@@ -208,6 +217,8 @@ void paintKit(
         return tx.isOdd && ty.isOdd
             ? 0xFF2A2C32
             : chrome.tint(0xFFD0D4D8, x, y, 0.08);
+      case Grille.chromeBar:
+        return _hole;
       case Grille.intercooler:
         // Fine fins between flat tubes.
         final c = chrome.tint(0xFFAAB0B6, x, y, 0.1);
@@ -276,6 +287,8 @@ int? bumperArtAt(
       ArtKind.accent => accent,
       ArtKind.mesh => (x + y) % 3 == 0 ? 0xFF3C4046 : 0xFF0C0C10,
       ArtKind.reflector => _red,
+      ArtKind.core =>
+        y % 3 == 2 ? 0xFF4A4E54 : (x.isEven ? 0xFFAAB0B6 : 0xFF767C82),
     };
   }
   return c;

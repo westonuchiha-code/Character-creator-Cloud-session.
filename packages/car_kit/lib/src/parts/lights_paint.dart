@@ -81,10 +81,17 @@ Uint32List litPage(Uint32List page, KitSpec k) {
   lit.fill(head, (x, y, u, v) {
     final tx = x - hx;
     final amber = switch (k.headlights) {
-      Headlights.rect || Headlights.slant => tx < 9,
+      Headlights.rect ||
+      Headlights.slant ||
+      Headlights.popUp ||
+      Headlights.slim => tx < 9,
       Headlights.roundSingle ||
       Headlights.square ||
-      Headlights.roundPod => tx >= 16,
+      Headlights.roundPod ||
+      Headlights.roundEyes ||
+      Headlights.frogEye ||
+      Headlights.cutIn ||
+      Headlights.boxFour => tx >= 16,
       Headlights.roundTwin => false,
     };
     final c = at(x, y);
