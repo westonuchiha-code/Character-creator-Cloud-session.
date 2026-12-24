@@ -4758,6 +4758,384 @@ Same sidecar format, with `kind: "emote"`, `blend: "alpha"`, `loop: false`,
 Next step: an "Effects" page in the Creator to preview, tune and export
 these (and more effects: flames, lightning, ice).
 
+## Energy attacks
+
+Balls of energy, flaming balls, beams in three sizes, the glow that
+gathers before one is fired and the burst where it lands
+(`packages/vfx_kit/lib/src/energy.dart`), and the nine bare-hand moves a
+character fires them with
+(`apps/character_creator/lib/src/moves/moves_energy.dart`). The effects
+are low-poly meshes, not sprites: a game moves and stretches them
+itself. Two halves:
+
+- **the effect pieces**: `<name>.glb` + `<name>.energy.json`, written by
+  vfx_kit's `exportEnergy(dir)` (one piece: `exportEnergyPiece`);
+- **the character's clips**: in every character's own `.glb`, with a
+  node that says where the attack starts at every moment.
+
+Nothing here is a rule. Every number is a start a game can change.
+
+### The effect pieces: `<name>.glb` + `<name>.energy.json`
+
+`exportEnergy(dir)` writes, into one folder:
+
+| File | What |
+|------|------|
+| `energy_charge.glb` + `.energy.json` | the glow that gathers before an attack (`kind: "charge"`) |
+| `energy_ball.glb` + `.energy.json` | a small ball with a tail (`kind: "ball"`) |
+| `energy_ball_flame.glb` + `.energy.json` | a ball in two crowns of flame, with embers (`kind: "ball"`) |
+| `energy_beam_thin.glb`, `energy_beam_medium.glb`, `energy_beam_wave.glb` + `.energy.json` | the three beams (`kind: "beam"`) |
+| `energy_impact_small.glb`, `energy_impact_medium.glb`, `energy_impact_big.glb` + `.energy.json` | the burst where an attack hits (`kind: "impact"`) |
+| `energy_page.png` | the one texture page, on its own (each .glb also embeds it) |
+| `energy_colourways.json` | the seven ready colourways |
+| `energy_attacks.json` | the attack table: which pieces make which attack, and how to play it |
+
+Axes of every piece: metres, +y up, **+z the way the attack travels**.
+A ball's origin is its middle; a beam's is its start; the charge's is
+the point it gathers on; an impact's is the point hit.
+
+**The .glb.** A small tree of named nodes, each mesh in one of four
+materials, and named animations that key only the nodes' `translation`,
+`rotation` and `scale` (linear, or `STEP` for the flicker: 15 steps a
+second, `stepsPerSecond`). Nothing fades: every piece ends by shrinking
+or thinning to nothing, so a game only has to play the animation. Each
+animation has `extras`: `loop` and `duration` (seconds). Nodes that must
+face the camera have `extras.billboard: true` (also listed in the
+sidecar's `billboards`). Vertices carry `COLOR_0`: a brightness (the same
+value in r, g, b and alpha), to be multiplied in. The texture sampler is
+nearest, clamped.
+
+**The four materials** (all `KHR_materials_unlit`):
+
+| Material | `extras.slot` | `extras.colour` | `extras.blend` | What |
+|----------|---------------|-----------------|----------------|------|
+| `energy_core` | `core` | `core` | `opaque` | the white-hot middle; no texture |
+| `energy_glow` | `glow` | `glow` | `additive` | the glow |
+| `energy_aura` | `aura` | `aura` | `additive` | the outer glow and flames |
+| `energy_spark` | `spark` | `core` | `additive` | crackles of lightning |
+
+The three additive materials are written `alphaMode: BLEND`,
+`doubleSided` and carry **`extras.clear.glow: true`**
+(`"clear": {"glow": true, "tint": 0, "cover": 1, "edge": 0, "shine": 0}`).
+glTF has no additive blend of its own, so this is the mark to read:
+**draw every material whose `extras.blend` is `additive` (or whose
+`extras.clear.glow` is true) with an additive blend**: its colour times
+its texture's alpha times `COLOR_0` is added to what is behind it; black
+adds nothing; it writes no depth. Where shells overlap they add up, which
+is what makes the glow fall off in hard bands and burn out to white in
+the middle, from any side, with no shader. (engine3d reads the same
+`clear.glow`; "See-through parts" has the other `clear` values.) Drawn
+with a plain alpha blend instead the pieces still show, only duller.
+
+**The texture page** (`energy_page.png`, 256 x 128, embedded as the image
+`energy_page`): white, its alpha the brightness, in a few hard levels.
+Top left: a round glow with a four-point flare. Beside it: streaks.
+Under them: plain. The right half: a shock ring in four frames, thick to
+broken. Every piece and every colourway uses this one page.
+
+**Colours.** An attack has three colours: `core` (near white), `glow`
+and `aura`. The texture is white, so recolouring is only setting each
+material's base colour to the colour its `extras.colour` names
+(`energy_spark` uses `core`). Each sidecar gives the colours the file
+was written in (`colours`: `{"core": "#RRGGBB", "glow": …, "aura": …}`)
+and their name (`colourway`). `energy_colourways.json`
+(`format: "energy-colourways/1"`) lists the ready ones under
+`colourways`: `azure`, `gold`, `ember`, `crimson`, `violet`, `jade`,
+`rose`. Pieces are written in `azure`, the flaming ball in `ember`. A
+game may use any three colours of its own.
+
+**The sidecar** (`<name>.energy.json`, `format: "energy-piece/1"`; the
+same object is the .glb's top-level `extras`): `name`, `kind`, `glb`,
+`axes`, `triangles`, `colours`, `colourway`, `materials` (each material's
+`colour` and `blend`), `recolour` (the rule above, in words),
+`billboards`, `stepsPerSecond`, `animations` (`{<name>: {seconds,
+loop}}`), and what belongs to its kind:
+
+| Kind | Root node | Animations | Its own keys |
+|------|-----------|------------|--------------|
+| `charge` | `charge` (the ball: `orb`) | `gather` (1 s, once: grows out of nothing while streaks rush in), `hold` (0.6 s, loop: full), `release` (0.12 s, once: a flash and gone) | `radius` 0.1 (metres as written), `how` (scale the whole piece by the attack's charge radius / `radius`) |
+| `ball` | `ball` (`energy_ball`), `flameball` (`energy_ball_flame`) | `fly` (0.4 s, loop) | `radius` (0.09; flaming 0.16), `hit` (`{"shape": "sphere", "radius": …}`), `speed` (m/s: 16; flaming 12); `energy_ball` also `tail` (`node: "tail"`: its scale z stretches the tail, 1 as drawn, about 7 radii long; 0 hides it on a ball held still. `fly` keys this same scale for the tail's flicker, so set it after the animation is applied, or leave that channel out) |
+| `beam` | `beam` | `flow` (0.4 s, loop: the beam running), `end` (0.24 s, once: it thins to nothing) | `radius`, `hit`, `extendSpeed`, `stretch`, `headLength`, `muzzleRadius` (below) |
+| `impact` | `impact` | `burst` (once: 0.36 s small, 0.48 s medium, 0.72 s big) | `reach` (metres: 0.45, 0.9, 2.0), `hit` (a sphere, radius 0.6 x `reach`), `how` (put it on the point hit, its +z the way the attack was going, play `burst` once and remove it) |
+
+### Stretching a beam
+
+A beam .glb has three parts under its root `beam`:
+
+- `muzzle`: the flare where it starts (stays at the origin);
+- `body`: the beam itself, **1 m long along +z as written**;
+- `head`: the rounded front end, at z = 1 as written.
+
+The sidecar's `stretch` names them (`{"body": "body", "head": "head",
+"how": …}`). For a beam `L` metres long:
+
+1. set node `body`'s **scale z = L** (x and y stay 1);
+2. set node `head`'s **translation z = L**;
+3. leave `muzzle` alone, and keep `flow` playing (it keys other nodes:
+   `body_shape`, `head_shape` and the flare, never `body`'s scale or
+   `head`'s place, so the two do not fight).
+
+When fired, grow `L` from 0 at **`extendSpeed`** metres a second (thin
+44, medium 30, wave 20) until the head meets something or reaches the
+attack's `range`; then hold `L` there, and play the impact piece at the
+head, again and again, for as long as the beam is on. To stop, play
+`end` (0.24 s) and remove the piece.
+
+**Hit shapes.** A beam's `hit` is a capsule:
+`{"shape": "capsule", "radius": …, "from": "the origin", "to": "the head
+node"}`: a line from the piece's origin to the `head` node, `radius`
+thick (1.04 x the beam's `radius`: thin 0.035, medium 0.13, wave 0.4).
+Test it while the beam is on (the attack table suggests every 0.1 s,
+`hitEvery`). A ball's `hit` is a sphere about its middle; an impact's a
+sphere about the point hit. `headLength` and `muzzleRadius` are the
+head's length and the flare's radius in metres, for a game that wants to
+stop the beam a little short of a wall or keep the flare clear of the
+hands.
+
+### The attack table: `energy_attacks.json`
+
+`format: "energy-attacks/1"`. Metres and seconds for a character of
+Juno's size (a character clip's `energy.scale` scales the pieces and the
+distances for other sizes). It has:
+
+- `origins`: where an attack can start: `palms` (between both hands),
+  `palm_R`, `fingertip_R`, `chest_core`, `mouth`;
+- `originNode`: `energy_origin` (the node on the character, below);
+- `poses`: the character clips by origin and role (the same table as a
+  character's `clipSet.energy`, below);
+- `pick`: in words, how a real-time game and a turn-based game use it;
+- `attacks`: five, small to big:
+
+| `id` | `label` | Projectile piece | Impact piece | `chargeScale` | `suits` (best origins; any will do) | `range` |
+|------|---------|------------------|--------------|---------------|-------------------------------------|---------|
+| `ball` | Energy ball | `energy_ball` | `energy_impact_small` | 0.7 | `palm_R`, `fingertip_R`, `palms` | 12 |
+| `flame_ball` | Flaming energy ball | `energy_ball_flame` | `energy_impact_medium` | 1.2 | `palm_R`, `mouth`, `palms` | 12 |
+| `beam_thin` | Thin beam | `energy_beam_thin` | `energy_impact_small` | 0.4 | `fingertip_R`, `palm_R`, `mouth` | 16 |
+| `beam_medium` | Beam | `energy_beam_medium` | `energy_impact_medium` | 1.0 | `palm_R`, `palms`, `chest_core`, `mouth` | 16 |
+| `beam_wave` | Big wave | `energy_beam_wave` | `energy_impact_big` | 1.6 | `palms`, `chest_core`, `mouth` | 24 |
+
+Each attack has `id`, `label`, `kind` (`ball` or `beam`), `pieces`
+(`charge`, `projectile`, `impact`: piece names), `suits`, `chargeScale`
+(scale the charge piece by this) and the same attack written two ways.
+**A game picks the one that matches how it plays; both are always
+there.**
+
+- **`realtime`** (the game moves the parts itself): `chargeSeconds`
+  (`least` and `full`: how long to gather), `radius`, `hit`, `range`
+  (metres), then for a ball `speed` (m/s) and `life` (seconds: `range` /
+  `speed`), for a beam `extendSpeed`, `stretch`, `hitEvery` (0.1 s) and
+  `endSeconds`; and `impact` (`piece`, `seconds`, `hit`).
+- **`turnBased`** (the game plays it through): `distance` (how far the
+  target stands: 5 m as written), `seconds` (the whole length) and
+  `sequence`: steps in order, each with `step`, `at` (seconds from the
+  start), `seconds`, `piece`, `play` (the piece's animation), `where`
+  (`origin`, `target`, or `origin to target`), `pose` (which role of
+  character clip plays: `charge`, `fire`, `hold`, `recoil`) and for the
+  charge `scale` and `then` (the animation to go on with). The steps are
+  `charge`, `fire`, `travel`, then for a beam `sustain` (with `with`: the
+  impact piece played at the target every `every` seconds) and `end`,
+  then `hit`. For another distance, change the `travel` step's `seconds`
+  to distance / speed; any `seconds` can be stretched.
+
+### On the character: the origin nodes
+
+Every character .glb has five empty nodes that mark where energy leaves
+the body, each a child of a joint, each with
+`extras.energyOrigin: "<its name>"`. **A node's +z is the way an attack
+leaves it.**
+
+| Node | Child of | Where | Axes |
+|------|----------|-------|------|
+| `palm_L`, `palm_R` | `handL`, `handR` | the middle of the open palm, on its skin | +z out of the palm, +y to the finger tips |
+| `fingertip_L`, `fingertip_R` | `handL`, `handR` | the tip of the hand | +z on along the fingers, +y out of the back of the hand |
+| `chest_core` | `chest` | just clear of the breastbone | +z forward, +y up |
+
+The file's extras list them: **`energyOrigins`**:
+`["palm_L", "palm_R", "fingertip_L", "fingertip_R", "chest_core"]`. They
+are placed for each body and size, and they are there whether or not a
+game uses the energy clips (a game's own attack can start from them).
+
+There is one more node, and it is the one to use with the clips:
+**`energy_origin`**, a child of `hips`
+(`extras: {"energyOrigin": "energy_origin", "keyed": true}`; the file's
+extras name it in **`energyOriginNode`**). At rest it sits at the
+`chest_core` point. **Every energy clip keys its `translation` and
+`rotation`**, so that at every moment of the clip it is exactly where
+the attack starts, its +z the way the attack goes (+y as near up as that
+leaves):
+
+- origin `palms`: half way between the two palms, moving out ahead of
+  the hands as they turn to face the same way;
+- `palm_R`: a little out from the right palm; `fingertip_R`: a little
+  beyond the finger tips;
+- `chest_core`: the chest point;
+- `mouth`: just in front of the lips, measured on that character's own
+  face (there is no `mouth` node: `energy_origin` is how a game finds
+  it).
+
+So a game needs no table of offsets: **read `energy_origin`'s world
+transform each frame, and put the charge piece, the ball's start or the
+beam's root there, turned the same way.** The keys are in the hips' own
+axes (it is the hips' child), so the world transform is right wherever
+the game has moved or turned the character.
+
+### On the character: the nine clips
+
+In every game export, whatever the character carries (group `energy`,
+scene `battle`; no `@<loadout>` variants). Both hands are a chain of
+four clips played in a row; the other five are each whole in one clip,
+from the battle stance and back to it.
+
+| Clip | Origin | Role | Seconds | Loop | What |
+|------|--------|------|---------|------|------|
+| `energyCharge` | `palms` | `charge` | 1.6 | no | into the coil: the knees sink, the body turns away, both hands cup a growing ball at the hip |
+| `energyFire` | `palms` | `fire` | 0.5 | no | out of the coil: both palms thrust at the enemy; ends braced in the thrust |
+| `energyHold` | `palms` | `hold` | 0.4 | yes | braced in the thrust while the beam runs |
+| `energyRecoil` | `palms` | `recoil` | 0.9 | no | the beam cuts out: kicked back, then to the stance |
+| `energyBlast` | `palm_R` | `attack` | 0.7 | no | a quick small blast off the right palm |
+| `energyHand` | `palm_R` | `attack` | 1.6 | no | a beam off the right palm, the left fist back |
+| `energyFinger` | `fingertip_R` | `attack` | 1.25 | no | a thin beam off the right hand's finger tips |
+| `energyChest` | `chest_core` | `attack` | 1.6 | no | gathered in a crouch, then out of the chest |
+| `energyMouth` | `mouth` | `attack` | 1.6 | no | a breath drawn in, then out of the mouth |
+
+The file's **`clipSet.energy`** lists them by origin and role, so a game
+never hard-codes a clip name (`energy_attacks.json`'s `poses` is the
+same table):
+
+```json
+"energy": {
+  "palms": {"charge": "energyCharge", "fire": "energyFire",
+            "hold": "energyHold", "recoil": "energyRecoil"},
+  "palm_R": {"attack": "energyHand", "quick": "energyBlast"},
+  "fingertip_R": {"attack": "energyFinger"},
+  "chest_core": {"attack": "energyChest"},
+  "mouth": {"attack": "energyMouth"}
+}
+```
+
+Each clip's `extras.energy`:
+
+```json
+"energy": {"origin": "palm_R", "node": "energy_origin", "role": "attack",
+           "gatherAt": 0.1, "releaseAt": 0.62, "hold": [0.74, 1.2],
+           "endAt": 1.2, "poseAt": 0.9, "scale": 1.0, "fits": true}
+```
+
+- `origin`, `role`: as in the table; `node`: always `energy_origin`.
+- Times, seconds into the clip (a key that is missing means "not in this
+  clip"):
+  - `gatherAt`: start the charge piece (`gather`, then `hold`);
+  - `releaseAt`: let the attack go: play the charge's `release` and
+    start the ball or the beam;
+  - `hold`: `[from, to]`: the part of the clip in which a beam can be
+    held. To keep a beam on longer than the clip allows, stop or loop
+    the clip between these two times for as long as the beam runs, then
+    play on;
+  - `endAt`: the beam ends (play its `end`);
+  - `poseAt`: the moment the pose is at its fullest (for a still).
+- `scale`: how big to make the effects on this character (1: Juno's
+  size; a kid is smaller). Multiply the pieces' scale, and the table's
+  distances and radii, by it.
+- `fits` and `why`: the fit mark, below.
+
+The times of every clip:
+
+| Clip | `gatherAt` | `releaseAt` | `hold` | `endAt` | `poseAt` |
+|------|-----------|-------------|--------|---------|----------|
+| `energyCharge` | 0.3 | | 0.9 to 1.6 | | 1.2 |
+| `energyFire` | | 0.2 | 0.34 to 0.5 | | 0.42 |
+| `energyHold` | | | 0 to 0.4 | | 0.2 |
+| `energyRecoil` | | | | 0.04 | 0.16 |
+| `energyBlast` | 0.04 | 0.24 | 0.26 to 0.4 | 0.4 | 0.3 |
+| `energyHand` | 0.1 | 0.62 | 0.74 to 1.2 | 1.2 | 0.9 |
+| `energyFinger` | 0.08 | 0.46 | 0.54 to 0.95 | 0.95 | 0.7 |
+| `energyChest` | 0.1 | 0.66 | 0.78 to 1.2 | 1.2 | 0.95 |
+| `energyMouth` | 0.1 | 0.66 | 0.78 to 1.2 | 1.2 | 0.95 |
+
+Each clip also has the same cues as **`events`** (the list the vape
+spells use), for a game that fires effects from events:
+
+```json
+"events": [{"t": 0.1, "effect": "energyGather", "at": "energy_origin"},
+           {"t": 0.62, "effect": "energyRelease", "at": "energy_origin"},
+           {"t": 1.2, "effect": "energyEnd", "at": "energy_origin"}]
+```
+
+`energyGather` at `gatherAt`, `energyRelease` at `releaseAt`,
+`energyEnd` at `endAt`; a clip has only the ones it has times for.
+
+**Any attack with any clip.** The clips and the attacks are not tied
+together: a game may fire the big wave from the finger tips or a ball
+from the chest. An attack's `suits` only says where it looks best, and
+`quick` (`energyBlast`) is the short clip for a small attack off the
+palm.
+
+### Putting an attack together
+
+Real-time, with a one-clip pose (say `beam_medium` off `energyHand`):
+
+1. play `energyHand`;
+2. at `gatherAt` put `energy_charge` at `energy_origin` (follow the node
+   each frame), scaled by the attack's `chargeScale` x the clip's
+   `scale`; play `gather`, then `hold`;
+3. at `releaseAt` play the charge's `release`, and put
+   `energy_beam_medium` at `energy_origin`, turned the same way; play
+   `flow` and grow its length at `extendSpeed`;
+4. where the head stops, play `energy_impact_medium`'s `burst`;
+5. at `endAt` (or later, having held the clip inside `hold`) play the
+   beam's `end`, then let the clip finish.
+
+With both hands: `energyCharge` (hold it inside its `hold` for as long as
+the player charges, between the attack's `chargeSeconds.least` and
+`full`), `energyFire` (the attack goes at its `releaseAt`), `energyHold`
+looped while a beam runs, `energyRecoil` (the beam ends at its `endAt`).
+A ball needs no `energyHold`: go from `energyFire` to `energyRecoil`.
+
+Turn-based: play the attack's `turnBased.sequence`; each step's `pose`
+names the role of clip to play; with a one-clip pose its own `gatherAt`
+and `releaseAt` time the charge and fire steps.
+
+### Fit marks: `energyFit`
+
+The moves are bare-handed, and nothing is locked: a character carrying a
+sword still has every clip (each with `gear: "stowed"`: see "Gear held
+or stowed"). Instead each clip says whether it came out
+right on this body with what it carries: `extras.energy.fits`, and when
+false `why`, a list of:
+
+| `why` | Meaning |
+|-------|---------|
+| `handsFull` | origin `palms`, and the character carries gear |
+| `rightHandFull` | origin `palm_R` or `fingertip_R`, and the character carries gear |
+| `palmsNotFacing` | charging: the palms do not face each other across the ball |
+| `palmsApart` | the two hands ended up too far apart |
+| `palmsNotForward` | firing with both hands: a palm does not face the enemy |
+| `handNotForward` | the right hand does not point the attack forward |
+| `notForward` | chest or mouth: the attack does not leave forward |
+
+The file's extras sum it up in **`energyFit`**:
+
+```json
+"energyFit": {"profile": "energy/1", "fits": false,
+  "origins": {
+    "palms": {"fits": false,
+              "clips": ["energyCharge", "energyFire", "energyHold", "energyRecoil"],
+              "marked": {"energyCharge": ["handsFull"], …}},
+    "chest_core": {"fits": true, "clips": ["energyChest"], "marked": {}},
+    …}}
+```
+
+`fits` at the top is true only when every origin fits; each origin lists
+its clips and, under `marked`, the ones that do not fit with why. A game
+with a sword-carrying hero reads this and offers the chest and mouth
+attacks (which still fit), or puts the gear away first. It is a marker,
+not a lock ("Fit markers").
+
+Tests: `packages/vfx_kit/test/energy_test.dart` (the files),
+`apps/character_creator/test/energy_moves_test.dart` (the clips, origins
+and fit read back from the .glb). Sheets:
+`apps/character_creator/tool/energy_sheet_test.dart`.
+
 ## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`
 
 Game interface pieces made in code by `packages/game_ui_kit` (Start menu →

@@ -591,6 +591,29 @@ character: they only change how it is shown.*
   and tassets drape over the legs and lie on the floor when kneeling, on
   the stage and in the exported `.glb` alike (see Long clothes, under
   Clothes).
+- **Energy attacks** (in the **Actions** group, each labelled
+  "Energy: …"): nine bare-hand moves for throwing balls of energy and
+  firing beams. With both hands, four moves made to be played in a row:
+  *charge* (the knees sink, the body turns away and both hands cup a
+  growing ball at the hip), *fire with both hands* (both palms thrust at
+  the enemy), *hold the beam* (braced in the thrust, looping while a
+  beam runs) and *recoil* (the beam cuts out: kicked back, then to the
+  stance). Five more are each whole in one move: *quick blast* (a small
+  blast off the right palm), *beam off one hand* (the right palm, the
+  left fist back), *beam off the finger tips* (a thin beam from the
+  right hand), *out of the chest* (gathered in a crouch) and *out of the
+  mouth* (a breath drawn in, then out). The hands are put where they
+  belong on every body and size. The stage shows the body's move only;
+  the glowing effects themselves are separate files a game plays with
+  it: the gathering glow, a ball, a flaming ball, three beams (thin,
+  medium, the big wave) and three bursts for where it lands, in seven
+  colourways (azure, gold, ember, crimson, violet, jade, rose) or any
+  three colours of a game's own. Any attack can be fired with any of the
+  moves. All nine go into every exported `.glb`, each saying where its
+  attack starts at every moment, when to start the glow and let the
+  attack go, and whether it fits this character (with a sword or
+  anything else in the hands, the hand moves are marked, not removed;
+  the chest and the mouth still fit). EXPORTS.md, "Energy attacks".
 - **Emotions** (happy; surprise and wonder; thinking and doubt; tired;
   shy; sad; fear and pain; disgust and anger; will; mischief; deadpan): a
   body pose for every one of the 84 moods, a starting point for a game's
