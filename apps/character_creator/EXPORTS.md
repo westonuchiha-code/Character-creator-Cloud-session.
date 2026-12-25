@@ -1446,7 +1446,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Units / up / facing | metres, +Y up, the car points along **+Z** like every export (its right side is -X); built nose +X in car_kit and turned on the way out |
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
-| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
+| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
 | Measured box | `CarModel.bounds` (in code) is the box round the car as built and shut, bumper to bumper, without door mirrors or bolted-on parts (a bull bar, a wing); every body is the same kei class, so every stock car is 3.395 m long and only the heights differ, and a longer bumper makes it longer. The file's own `bounds` (see Size) is the box round every triangle in it |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
@@ -1980,6 +1980,74 @@ back from the `.glb`, the axes, each tip inside its exhaust node's mouth,
 every tyre, every edge, the skid plate only when fitted, the rigs named
 are vfx_kit's). Review sheet: `apps/character_creator/tool/racing_fx_sheet_test.dart`
 MODE=seats (all nine bodies; every other MODE reads the seats too).
+
+### Cars: Windows
+
+Every door's side window winds down, on all nine bodies (front and rear
+doors, the Kei Van's sliding doors). Each is a part of its own, a node
+named `window.<door>` (`window.door.right`, `window.door.front.left`,
+`window.door.rear.right`...) **under its door's node**, so it goes with
+the door when that opens. Its glass (`glass.<door>`, at every damage
+stage) and a window sticker on it are under the window's node.
+
+| The window node's `extras` | |
+|---|---|
+| `opens: true`, `window: true`, `on` | a part that opens; the door it is on |
+| `slide` | where the node has moved to when fully open (metres, in the door's own space): down into the door, and a little across it |
+| `axis`, `openAngle` | only on a pane that leans too much to fit the door: it also turns about `axis` through the node (its bottom edge) by `openAngle` radians when fully open |
+| `paneHeight`, `drop`, `full` | how tall the pane is, how far down it has gone when fully open, and whether that is all of it. A door too shallow for its whole pane takes what it can (`full: false`): the rest stays up, in the lower part of the opening |
+| `sill` | up from the door's belt (unit, in the door's space, through the node's place when shut) |
+
+**To wind a window**: set the node's translation to its own plus
+`slide` x t and, if it has `axis`, its rotation to `openAngle` x t about
+`axis`, for t from 0 (shut) to 1 (down). Any t between is a window part
+way down; the game picks. With a depth buffer nothing more is needed:
+the pane goes down inside the door, between its card and its skin, and
+the door hides it. A renderer with no depth buffer should not draw what
+is under `sill` (the creator cuts the pane there).
+
+`extras.gameData.windows` lists them, one entry a window:
+
+| Field | |
+|---|---|
+| `id`, `node`, `door`, `side` | the part and its node (the same name), its door, `right` or `left` |
+| `paneHeight`, `drop`, `full` | as on the node |
+| `inCabin` | how far in front of the door's card (inside the cabin) the pane's foot passes on its way down, at most (metres). 0 on most bodies; more where the body's glass stands in from its door card at the belt |
+| `opening` | what is open when the window is down: `corners` (file axes; its foot front and back, then its top back and front), `width`, `height`, `out` (the way out of the car through it) |
+| `leanOut` | whether someone in the seat beside it (`seat`, as the seat is built) can put an arm and their head out: `level`, `arm` and `head` (from which standing height to which, metres; null: no one), `heights` (the smallest and the tallest the Character Creator makes), `conflicts` for the smallest and the tallest |
+
+`leanOut.level` is a marker, never a refusal: `green` an arm and the
+head at every height, `yellow` at some heights (`arm`, `head` say
+which), `red` no one's arm or no one's head. Conflicts:
+`glassEdgeAboveShoulder`, `frameBelowElbow`, `openingTooSmallForArm`,
+`glassEdgeAboveChin`, `frameBelowHead`, `openingTooSmallForHead`,
+`pillarBesideHead`, `noSeatBeside`.
+
+As built (the right side; the left is its mirror; millimetres):
+
+| Body | Window | Pane | Drop | All of it | Opening | In cabin | Level | Arm out | Head out |
+|---|---|---|---|---|---|---|---|---|---|
+| Hot Hatch | `window.door.right` | 469 | 465 | yes | 498 x 457 | 0 | yellow | 1.41 to 2.31 m | 1.3 to 2.23 m |
+| Kei Truck | `window.door.right` | 692 | 364 | no | 824 x 364 | 0 | yellow | 1.99 to 2.31 m | 1.83 to 2.31 m |
+| Kei Van | `window.door.front.right` | 702 | 403 | no | 657 x 403 | 0 | yellow | 2.0 to 2.31 m | 1.84 to 2.31 m |
+| Kei Van | `window.door.rear.right` | 663 | 454 | no | 897 x 454 | 0 | yellow | 1.81 to 2.31 m | 1.67 to 2.31 m |
+| Tall Wagon | `window.door.front.right` | 691 | 614 | no | 469 x 614 | 0 | yellow | 1.48 to 2.31 m | 1.36 to 2.31 m |
+| Tall Wagon | `window.door.rear.right` | 681 | 631 | no | 715 x 631 | 0 | yellow | 1.41 to 2.31 m | 1.3 to 2.31 m |
+| Roadster | `window.door.right` | 277 | 273 | yes | 478 x 268 | 3 | yellow | 1.73 to 2.31 m | 1.6 to 1.76 m |
+| Gullwing Coupe | `window.door.right` | 299 | 295 | yes | 615 x 265 | 3 | yellow | 1.75 to 2.31 m | 1.62 to 1.74 m |
+| Micro Van | `window.door.right` | 618 | 327 | no | 531 x 327 | 0 | yellow | 1.95 to 2.31 m | 1.8 to 2.2 m |
+| Retro Coupe | `window.door.right` | 419 | 415 | yes | 682 x 413 | 19 | yellow | 1.25 to 2.31 m | 1.15 to 1.96 m |
+| Kei 4x4 | `window.door.right` | 525 | 521 | yes | 746 x 521 | 0 | yellow | 1.06 to 2.31 m | 0.98 to 2.15 m |
+
+The Kei Truck's, the Kei Van's and the Micro Van's doors are shallower
+than their tall panes, so about half of each pane goes down.
+
+Checked on every body (`packages/car_kit/test/windows_test.dart`: the
+part on its door, the pane inside the door's hollow all the way down,
+cut at the belt and whole again shut, drawn in order half down and
+down, every damage stage riding it, the node, its `extras` and the game
+data read back from the `.glb`). Review sheet:
+`packages/car_kit/tool/windows_sheet_test.dart`.
 
 ### Cars: Parts that come off
 

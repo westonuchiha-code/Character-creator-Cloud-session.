@@ -49,6 +49,7 @@ import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
 import 'registry.dart';
 import 'seating.dart';
+import 'windows.dart';
 
 /// Builds [d]'s model. A design that does not validate is built as
 /// [CarKit.repair] makes it. (Until a body's panels are modelled it is
@@ -290,7 +291,7 @@ CarModel _build(CarDesign d, bool fit) {
     modelled: modelled != null,
   );
   paintGlowTiles(page);
-  final pieces = [
+  final placed = [
     for (final p in shell) p.moved(lift),
     for (final p in kitPieces) p.moved(lift),
     for (final p in inside.pieces) p.moved(lift),
@@ -304,6 +305,10 @@ CarModel _build(CarDesign d, bool fit) {
     // (Each tyre as the design has it: good, flat or a bare rim.)
     ...buildWheels(wheels, mounts.arches, states: tyreStatesOf(r)),
   ];
+  // The side windows wind down: each door's glass a part of its own, on
+  // its door (windows.dart).
+  final shellMovers = [for (final m in movers) m.moved(lift)];
+  final (pieces, windows) = fitWindows(placed, shellMovers);
   final glowColor = col('glow');
   // The damage the design asks for: each part damaged swapped for its
   // stage's pieces, skinned from its stage's page (damage/damage.dart).
@@ -375,10 +380,12 @@ CarModel _build(CarDesign d, bool fit) {
     damagePages: {for (final s in stages) s: damagePage(page.px, damage, s)},
     mounts: mounts,
     movers: [
-      for (final m in movers) m.moved(lift),
+      ...shellMovers,
+      for (final w in windows) w.mover,
       for (final m in back.movers) m.moved(lift),
       for (final m in kitMovers(kit, mounts)) m.moved(lift),
     ],
+    windows: windows,
     shownWith: kitShownWith(kit),
     page: page.px,
     pageSize: pageTexels,

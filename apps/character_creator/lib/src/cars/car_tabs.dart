@@ -19,6 +19,8 @@ class CarCtx {
     this.onNight,
     this.service = const CarServiceShow(),
     this.onService,
+    this.windows = const {},
+    this.onWindows,
     this.typeText,
     this.pickPicture,
   });
@@ -29,6 +31,11 @@ class CarCtx {
   final ValueChanged<bool>? onNight;
   final CarServiceShow service;
   final ValueChanged<CarServiceShow>? onService;
+
+  /// How far down each side window is shown (by its part, 'window.door.right':
+  /// 0 shut to 1 down; none: shut), and a way to set them.
+  final Map<String, double> windows;
+  final ValueChanged<Map<String, double>>? onWindows;
 
   /// Asks for the words of [t] (null: nothing typed).
   final Future<String?> Function(BuildContext context, CarText t)? typeText;
@@ -82,6 +89,7 @@ final List<CarCategory> carCategories = [
             NoteRow('This body is a grey box at its true size for now.'),
         ],
       ),
+      const CarPage('Windows', 'side', _windows),
     ],
     const ['body'],
   ),
@@ -722,6 +730,47 @@ List<PageRow> _serviceLamps(CarCtx ctx) {
         'A preview: in a game the game switches these, and the car\'s '
         'file carries every flash pattern.',
       ),
+  ];
+}
+
+/// The side windows' switches: all of them, and each one, shut, half
+/// down or down. They show the car as a game may (a game winds them
+/// itself; the car's file carries each window as a part of its own).
+List<PageRow> _windows(CarCtx ctx) {
+  final ids = windowIdsFor(CarKit.bodyOf(ctx.d));
+  const stops = [('Shut', 0.0), ('Half', 0.5), ('Down', 1.0)];
+  double at(String id) => ctx.windows[id] ?? 0;
+  void set(Map<String, double> next) => ctx.onWindows?.call({
+    for (final e in next.entries)
+      if (e.value > 0) e.key: e.value,
+  });
+  return [
+    if (ids.isEmpty)
+      NoteRow('This body has no side windows that wind down.')
+    else ...[
+      ChoiceRow('All windows', [
+        for (final (label, by) in stops)
+          Choice(
+            label,
+            selected: ids.every((id) => at(id) == by),
+            pick: () => set({for (final id in ids) id: by}),
+          ),
+      ], id: 'window:all'),
+      for (final id in ids)
+        ChoiceRow(windowLabel(id), [
+          for (final (label, by) in stops)
+            Choice(
+              label,
+              selected: at(id) == by,
+              pick: () => set({...ctx.windows, id: by}),
+            ),
+        ], id: id),
+      NoteRow(
+        'A preview: in a game the game winds them, and the car\'s file '
+        'carries each window as a part with how far it goes down. A door '
+        'too shallow for its whole pane takes as much as it can.',
+      ),
+    ],
   ];
 }
 

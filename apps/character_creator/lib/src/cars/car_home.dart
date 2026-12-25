@@ -27,6 +27,10 @@ class CarSession {
   /// Lamps page): a preview only, kept while the creator is elsewhere.
   CarServiceShow service = const CarServiceShow();
 
+  /// How far down each side window is shown (the Body category's Windows
+  /// page): a preview only, kept while the creator is elsewhere.
+  Map<String, double> windows = const {};
+
   /// The id of the save the car was loaded from (or last saved as).
   String? savedId;
   CarLibrary? library;
@@ -136,6 +140,8 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
           onNight: setNight,
           service: s.service,
           onService: setService,
+          windows: s.windows,
+          onWindows: setWindows,
           typeText: _typeText,
           pickPicture: _pickWrapPicture,
         );
@@ -151,6 +157,16 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
   void setService(CarServiceShow show) {
     if (show == s.service) return;
     setState(() => s.service = show);
+    sfx.play(Blip.select);
+  }
+
+  /// Shows the side windows as far down as [windows] says.
+  void setWindows(Map<String, double> windows) {
+    if (windows.length == s.windows.length &&
+        windows.entries.every((e) => s.windows[e.key] == e.value)) {
+      return;
+    }
+    setState(() => s.windows = windows);
     sfx.play(Blip.select);
   }
 
@@ -674,6 +690,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
                 view: page.view,
                 night: s.night,
                 service: s.service,
+                windows: s.windows,
               ),
               panel: (compact) => RowPanel(
                 key: ValueKey('car/${category.id}/${page.label}'),

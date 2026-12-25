@@ -210,7 +210,9 @@ String? damagePartOf(CarPiece p, String body) {
     return 'window.rear';
   }
   if (n.startsWith('glass.door.')) {
-    return 'window.door.${n.substring('glass.door.'.length)}';
+    // (A gullwing door's pane in the roof is its window's too.)
+    final rest = n.substring('glass.door.'.length);
+    return 'window.door.${rest.endsWith('.roof') ? rest.substring(0, rest.length - 5) : rest}';
   }
   if (n.startsWith('glass.quarter.')) {
     final s = n.split('.')[2];
@@ -218,7 +220,9 @@ String? damagePartOf(CarPiece p, String body) {
   }
   if (n.startsWith('sticker.window.')) {
     final mover = p.mover;
-    return mover != null && mover.startsWith('door.')
+    return mover != null && mover.startsWith('window.door.')
+        ? mover
+        : mover != null && mover.startsWith('door.')
         ? 'window.$mover'
         : 'window.quarter.${n.split('.').last}';
   }

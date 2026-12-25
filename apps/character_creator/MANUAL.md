@@ -849,6 +849,15 @@ and lean back). Taller people still get in, as they are.
 Categories and pages:
 
 - **Body**: the body, and which side the driver sits (LHD or RHD).
+  **Windows** page: every door's side window winds down. **All
+  windows** or each one, **Shut**, **Half** or **Down**. It is a
+  preview: a game winds them itself, to any amount (the car's file has
+  each window as a part on its door, with how far it goes). The Kei
+  Truck's, Kei Van's and Micro Van's doors are shallower than their tall
+  panes, so about half of each goes down. The file also says, for each
+  window, who can put an arm and their head out of it from the seat
+  beside it (EXPORTS.md, Cars: Windows). A damaged window winds down
+  the same.
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
   Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
   **Rear rims**: Same as the front, or **Their own colour**: the back

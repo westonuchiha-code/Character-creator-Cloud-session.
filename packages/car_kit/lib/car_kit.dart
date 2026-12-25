@@ -136,6 +136,8 @@ export 'src/parts/shop_box.dart'
         shopHatchOpen;
 export 'src/parts/tyres.dart';
 export 'src/pose.dart';
+export 'src/window_fit.dart';
+export 'src/windows.dart';
 export 'src/racing_seats.dart' show carRacingSeats;
 export 'src/registry.dart';
 export 'src/seated_export.dart';
