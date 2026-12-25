@@ -97,7 +97,7 @@ Uint8List _png(Uint32List page, int size) {
         (un((c >> 8) & 0xFF) << 8) |
         un(c & 0xFF);
   }
-  return argbToPng(out, size, size);
+  return argbToPng(out, size, size, smallest: true);
 }
 
 /// [m] as a .glb, its pages filtered as [look] draws them (pure: run it
@@ -263,7 +263,7 @@ Uint8List exportCarGlb(
         images.add({
           'name': picture,
           'mimeType': 'image/png',
-          'bufferView': view(argbToPng(t.pixels, t.w, t.h)),
+          'bufferView': view(argbToPng(t.pixels, t.w, t.h, smallest: true)),
         });
         textures.add({
           'sampler': 0,
@@ -717,7 +717,7 @@ Uint8List exportCarGlb(
       images.add({
         'name': name,
         'mimeType': 'image/png',
-        'bufferView': view(argbToPng(px, w, h)),
+        'bufferView': view(argbToPng(px, w, h, smallest: true)),
       });
       textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
     }
