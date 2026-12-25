@@ -340,6 +340,43 @@ void main() {
     expect(bad, isEmpty, reason: '${bad.length}: ${bad.take(20).join('\n')}');
   }, timeout: const Timeout(Duration(minutes: 20)));
 
+  test('an eye\'s layers draw in order, on every brush and ferrule', () {
+    // (A pupil set to one side of its white, sorted at its own middle,
+    // went behind the white from the other side.)
+    final checker = WeaponChecker();
+    final bad = <String>[];
+    var cases = 0;
+    for (final d in _everyFace()) {
+      final wrong = checker.check(FitCase('', d)).wrong;
+      var px = 0;
+      for (final e in wrong.entries) {
+        if ('brushFace'.allMatches(e.key).length == 2) px += e.value;
+      }
+      cases++;
+      if (px > _maxWrongInFace) bad.add('${_faceLabel(d)}: $px px');
+    }
+    expect(cases, 120);
+    expect(bad, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('no face puts two faces in one plane on any ferrule, read back from '
+      'its .glb', () async {
+    Future<double> cm2(WeaponDesign d) async {
+      final model = await loadGltfModel(exportGearGlb(d)!, name: d.type);
+      return coplanarLayers(model.node).values.fold(0.0, (a, b) => a + b) * 1e4;
+    }
+
+    final bad = <String>[];
+    for (final d in _everyFace()) {
+      final bare = await cm2(
+        d.withPart(weaponPart(WeaponSlot.brushFace, 'none')!),
+      );
+      final more = await cm2(d) - bare;
+      if (more > 0.05) bad.add('${_faceLabel(d)}: ${more.toStringAsFixed(2)}');
+    }
+    expect(bad, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
   test('a brush .glb, read back, has no two faces in one plane', () async {
     final bad = <String>[];
     for (final t in types) {
@@ -525,3 +562,23 @@ void main() {
     expect(exportPaintMarks()['band.png'], files['band.png']);
   });
 }
+
+/// Every brush with every face on every ferrule.
+Iterable<WeaponDesign> _everyFace() sync* {
+  for (final t in weaponTypesOf(WeaponKind.brush)) {
+    for (final face in weaponPartsOf(WeaponSlot.brushFace)) {
+      if (face.id == 'none') continue;
+      for (final ferrule in weaponPartsOf(WeaponSlot.ferrule)) {
+        yield WeaponDesign(t.id).withPart(face).withPart(ferrule);
+      }
+    }
+  }
+}
+
+String _faceLabel(WeaponDesign d) =>
+    '${d.type}, ${d.partAt(WeaponSlot.brushFace)!.id} on '
+    '${d.partAt(WeaponSlot.ferrule)!.id}';
+
+/// The most of an eye's own layers drawn behind the one they stand on, in
+/// pixels over all of the checker's frames.
+const _maxWrongInFace = 75;
