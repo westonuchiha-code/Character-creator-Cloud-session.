@@ -5,6 +5,8 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'paint/stickers.dart' show renamedStickers;
+
 /// Which side the driver sits on. Kei cars are right-hand drive; left-hand
 /// drive mirrors the cabin only (driver's seat, steering wheel, pedals).
 enum Drive {
@@ -208,9 +210,14 @@ class CarDesign {
           if (e.key is String && e.value is String)
             e.key as String: e.value as String,
     };
+    // (Stickers saved under their first ids: the same designs today.)
+    final parts = words(j['parts']);
+    for (final e in renamedStickers.entries) {
+      if (e.value[parts[e.key]] case final now?) parts[e.key] = now;
+    }
     return CarDesign(
       name: j['name'] as String? ?? 'Car',
-      parts: words(j['parts']),
+      parts: parts,
       colors: {
         if (j['colors'] case final Map m)
           for (final e in m.entries)

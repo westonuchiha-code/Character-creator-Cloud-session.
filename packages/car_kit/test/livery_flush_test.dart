@@ -19,7 +19,7 @@ const _limit = 15;
 
 const _all = {
   'banner': 'text',
-  'stickerRear': 'hiRev',
+  'stickerRear': 'stripYellow',
   'stickerWindow': 'cat',
   'livery': 'twinStripes',
   'number': 'roundel',
@@ -35,7 +35,7 @@ final _cars = <String, Map<String, String>>{
     'visors': 'smoke',
     'wing': 'roofLip',
   },
-  'tint': {'banner': 'plain', 'stickerRear': 'kuma', 'stickerWindow': 'die'},
+  'tint': {'banner': 'plain', 'stickerRear': 'bearYellow', 'stickerWindow': 'die'},
 };
 
 void main() {

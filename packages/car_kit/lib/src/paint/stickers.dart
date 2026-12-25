@@ -1,7 +1,10 @@
-/// The cars' stickers: our own made-up parts makers, shops, clubs and
-/// scene shapes, drawn here texel by texel (their words typed in
-/// font_kit's Small font). A sticker keeps its own colours whatever the
-/// car's are. None of them is a real make's name or mark.
+/// The cars' stickers: parts makers' labels, shops' and clubs' strips
+/// and scene shapes, drawn here texel by texel. A sticker keeps its own
+/// colours whatever the car's are. None of them is a real make's name
+/// or mark. Their words are the owner's own ([stickerWords]), spelled
+/// and cased as given: never a made-up word (a sticker that needs a
+/// word gets one from the owner). Latin words are typed in font_kit's
+/// Small font, kana in its Arcade font.
 library;
 
 import 'dart:math' as math;
@@ -107,19 +110,48 @@ class Decal {
 }
 
 final PixelFont _small = buildSmallFont();
+final PixelFont _arcade = buildArcadeFont();
 
-/// How wide [text] is typed in the Small font (texels; its capitals are
-/// seven tall).
-int typedWidth(String text) => _small.measure(text).width;
+/// The owner's words for the stickers, exactly as given (owner,
+/// 2026-12-24).
+const stickerWords = [
+  'Best',
+  'よかった',
+  'ウエスト',
+  'yama',
+  'Okay',
+  'Fart',
+  'butt',
+  'kill',
+  'take',
+  'bong',
+  'wang',
+  'ding',
+  'Bean',
+];
 
-/// [text] typed in the Small font in [color] on [d], its capitals' top
-/// left at ([x], [y]).
+/// Whether [text] has letters the Small font does not draw (kana): it
+/// is then typed in the Arcade font, which does.
+bool _wide(String text) => text.runes.any((r) => r > 0x2FF);
+
+/// How wide [text] is typed (texels; capitals are seven tall): in the
+/// Small font, or the Arcade font where it has kana.
+int typedWidth(String text) =>
+    (_wide(text) ? _arcade : _small).measure(text).width;
+
+/// [text] typed in [color] on [d], its capitals' top left at ([x],
+/// [y]): seven rows from there (a small letter's tail, as of y or g,
+/// hangs two rows below them). Kana are typed in the Arcade font, whose
+/// seven rows of ink stand on the same rows.
 void typeOn(Decal d, String text, int x, int y, int color) {
-  final m = _small.measure(text);
+  final wide = _wide(text);
+  final font = wide ? _arcade : _small;
+  final m = font.measure(text);
   final buf = PixelBuffer(m.width, m.height);
-  _small.draw(buf, text, 0, 0, style: PixelTextStyle(color: color));
-  // (The capitals stand on the baseline: cap height above it.)
-  final top = _small.ascent - _small.capHeight;
+  font.draw(buf, text, 0, 0, style: PixelTextStyle(color: color));
+  // (The capitals stand on the baseline: cap height above it. The
+  // Arcade font's ink starts a row down its cell.)
+  final top = wide ? 1 : _small.ascent - _small.capHeight;
   for (var j = 0; j < buf.height; j++) {
     for (var i = 0; i < buf.width; i++) {
       final c = buf.at(i, j);
@@ -128,7 +160,21 @@ void typeOn(Decal d, String text, int x, int y, int color) {
   }
 }
 
-final PixelFont _arcade = buildArcadeFont();
+/// The rows of [text]'s own ink when typed with its capitals' top at 0
+/// (first, last): 0 to 6 for capitals, to 8 with a tail.
+(int, int) typedRows(String text) {
+  final d = Decal(typedWidth(text) + 2, 16);
+  typeOn(d, text, 0, 4, _k);
+  var lo = 16, hi = -1;
+  for (var y = 0; y < d.h; y++) {
+    for (var x = 0; x < d.w; x++) {
+      if (d.at(x, y) == 0) continue;
+      lo = math.min(lo, y);
+      hi = math.max(hi, y);
+    }
+  }
+  return (lo - 4, hi - 4);
+}
 
 /// [text] (numerals) in the Arcade font, each of its dots two texels
 /// across: black, 16 texels tall.
@@ -158,11 +204,15 @@ Decal arcadeNumerals(String text) {
 }
 
 /// A label: [text] in [ink] on a box of [paper], a texel of margin all
-/// round, [left] texels kept free before the word for a mark.
+/// round, [left] texels kept free before the word for a mark. Nine
+/// texels tall: a word of small letters only (yama) sits lower in it,
+/// so its tails stay inside.
 Decal _label(String text, int paper, int ink, {int left = 0, int right = 0}) {
   final w = typedWidth(text) + 2 + left + right;
   final d = Decal(w, 9)..rect(0, 0, w, 9, paper);
-  typeOn(d, text, 1 + left, 1, ink);
+  final (lo, hi) = typedRows(text);
+  assert(hi - lo < 7, '"$text" is too tall for a label');
+  typeOn(d, text, 1 + left, 1 - lo, ink);
   return d;
 }
 
@@ -510,18 +560,18 @@ final List<Sticker> sceneStickers = [
   ),
 ];
 
-/// The parts makers' labels (all made up): a word and a small mark.
+/// The parts makers' labels: one of the owner's words and a small mark.
 final List<Sticker> makerStickers = [
-  Sticker('zuka', 'Zuka', StickerKind.maker, 'Turbos', () {
-    final d = _label('ZUKA', _r, _w, left: 4);
+  Sticker('turbo', 'Best', StickerKind.maker, 'Turbos', () {
+    final d = _label('Best', _r, _w, left: 4);
     // A slash.
     for (var i = 0; i < 7; i++) {
       d.set(4 - i ~/ 2, 1 + i, _w);
     }
     return d;
   }),
-  Sticker('hoko', 'Hoko', StickerKind.maker, 'Springs', () {
-    final d = _label('HOKO', _y, _k, right: 5);
+  Sticker('spring', 'wang', StickerKind.maker, 'Springs', () {
+    final d = _label('wang', _y, _k, right: 5);
     // A coil.
     for (var i = 0; i < 7; i++) {
       d.set(d.w - 5 + (i.isEven ? 0 : 2), 1 + i, _k);
@@ -532,8 +582,8 @@ final List<Sticker> makerStickers = [
     }
     return d;
   }),
-  Sticker('tekko', 'Tekko', StickerKind.maker, 'Brakes', () {
-    final d = _label('TEKKO', _k, _w, left: 5);
+  Sticker('brake', 'kill', StickerKind.maker, 'Brakes', () {
+    final d = _label('kill', _k, _w, left: 5);
     // A red disc.
     for (var y = 0; y < 9; y++) {
       for (var x = 0; x < 6; x++) {
@@ -542,8 +592,8 @@ final List<Sticker> makerStickers = [
     }
     return d;
   }),
-  Sticker('riku', 'Riku', StickerKind.maker, 'Tyres', () {
-    final d = _label('RIKU', _b, _w, right: 6);
+  Sticker('tyre', 'take', StickerKind.maker, 'Tyres', () {
+    final d = _label('take', _b, _w, right: 6);
     // Tread chevrons.
     for (var y = 1; y < 8; y++) {
       for (final x0 in [d.w - 6, d.w - 3]) {
@@ -552,8 +602,8 @@ final List<Sticker> makerStickers = [
     }
     return d;
   }),
-  Sticker('okta', 'Okta', StickerKind.maker, 'Oil', () {
-    final d = _label('OKTA', _w, _g, left: 5);
+  Sticker('oil', 'Bean', StickerKind.maker, 'Oil', () {
+    final d = _label('Bean', _w, _g, left: 5);
     // A drop.
     for (final (x, y) in const [
       (2, 1),
@@ -574,8 +624,8 @@ final List<Sticker> makerStickers = [
     d.rect(0, 8, d.w, 1, _g);
     return d;
   }),
-  Sticker('piko', 'Piko', StickerKind.maker, 'Audio', () {
-    final d = _label('PIKO', _p, _w, right: 5);
+  Sticker('audio', 'butt', StickerKind.maker, 'Audio', () {
+    final d = _label('butt', _p, _w, right: 5);
     // Sound rings.
     for (var y = 1; y < 8; y++) {
       final dy = (y - 4).abs();
@@ -584,8 +634,8 @@ final List<Sticker> makerStickers = [
     }
     return d;
   }),
-  Sticker('navo', 'Navo', StickerKind.maker, 'Filters', () {
-    final d = _label('NAVO', _o, _k, left: 3, right: 3);
+  Sticker('filter', 'yama', StickerKind.maker, 'Filters', () {
+    final d = _label('yama', _o, _k, left: 3, right: 3);
     // A filter's pleats at each end.
     for (var y = 1; y < 8; y += 2) {
       d.rect(0, y, 3, 1, _k);
@@ -593,8 +643,8 @@ final List<Sticker> makerStickers = [
     }
     return d;
   }),
-  Sticker('vexa', 'Vexa', StickerKind.maker, 'Exhausts', () {
-    final d = _label('VEXA', _v, _y, left: 3, right: 3);
+  Sticker('exhaust', 'Fart', StickerKind.maker, 'Exhausts', () {
+    final d = _label('Fart', _v, _y, left: 3, right: 3);
     for (var y = 2; y < 7; y++) {
       d.set(1, y, _y);
       d.set(d.w - 2, y, _y);
@@ -607,10 +657,10 @@ final List<Sticker> makerStickers = [
 /// (two on the door's foot, the third, the shortest, on the rear
 /// quarter's).
 const makerRows = <String, (String label, List<String> makers)>{
-  'rowTurbo': ('Zuka, Tekko, Riku', ['zuka', 'tekko', 'riku']),
-  'rowStreet': ('Hoko, Piko, Vexa', ['hoko', 'piko', 'vexa']),
-  'rowTrack': ('Okta, Zuka, Navo', ['okta', 'zuka', 'navo']),
-  'rowLoud': ('Vexa, Tekko, Piko', ['vexa', 'tekko', 'piko']),
+  'rowTurbo': ('Best, kill, take', ['turbo', 'brake', 'tyre']),
+  'rowStreet': ('wang, butt, Fart', ['spring', 'audio', 'exhaust']),
+  'rowTrack': ('Bean, Best, yama', ['oil', 'turbo', 'filter']),
+  'rowLoud': ('Fart, kill, butt', ['exhaust', 'brake', 'audio']),
 };
 
 /// The maker's label called [id].
@@ -618,9 +668,9 @@ Decal makerArt(String id) => makerStickers.firstWhere((s) => s.id == id).art;
 
 /// The labels stacked for a rear quarter, by id: two labels each.
 const makerStacks = <String, (String label, List<String> makers)>{
-  'stackTurbo': ('Zuka over Riku', ['zuka', 'riku']),
-  'stackStreet': ('Hoko over Piko', ['hoko', 'piko']),
-  'stackTrack': ('Okta over Navo', ['okta', 'navo']),
+  'stackTurbo': ('Best over take', ['turbo', 'tyre']),
+  'stackStreet': ('wang over butt', ['spring', 'audio']),
+  'stackTrack': ('Bean over yama', ['oil', 'filter']),
 };
 
 /// Makers' labels one over the other, centred.
@@ -646,41 +696,57 @@ void _moon(Decal d, int x0, int y0, int color) {
   }
 }
 
+/// The bear's head of the tuner's sticker: its ears and head, eight
+/// texels wide and seven tall, its eyes cut out.
+void _bear(Decal d, int x0, int y0, int ink, int eyes) {
+  for (var y = 0; y < 7; y++) {
+    for (var x = 0; x < 8; x++) {
+      final head = _disc(x + 0.5, y + 0.5, 4, 4.2, 2.9);
+      final ear =
+          _disc(x + 0.5, y + 0.5, 1.6, 1.5, 1.4) ||
+          _disc(x + 0.5, y + 0.5, 6.4, 1.5, 1.4);
+      if (head || ear) d.set(x0 + x, y0 + y, ink);
+    }
+  }
+  d.set(x0 + 3, y0 + 4, eyes);
+  d.set(x0 + 5, y0 + 4, eyes);
+}
+
 /// The shops' and clubs' stickers for the back window (at most 32 x 16
-/// texels): a word on a strip.
+/// texels): one of the owner's words on a strip.
 final List<Sticker> rearStickers = [
-  Sticker('hiRev', 'Hi-Rev', StickerKind.club, 'Yellow on black', () {
+  Sticker('stripYellow', 'よかった', StickerKind.club, 'Yellow on black', () {
     final d = Decal(32, 12)..rect(0, 0, 32, 12, _k);
-    typeOn(d, 'HI-REV', (32 - typedWidth('HI-REV')) ~/ 2, 2, _y);
+    typeOn(d, 'よかった', (32 - typedWidth('よかった')) ~/ 2, 2, _y);
     d.rect(2, 10, 28, 1, _r);
     return d;
   }),
-  Sticker('toki', 'Toki Auto', StickerKind.shop, 'A shop: white on green', () {
+  Sticker('shopGreen', 'ding', StickerKind.shop, 'A shop: white on green', () {
     // The word on the green, between two white bars.
-    final d = Decal(32, 11)..rect(0, 0, 32, 11, _g);
-    typeOn(d, 'TOKI', 2, 2, _w);
+    final d = Decal(32, 13)..rect(0, 0, 32, 13, _g);
+    typeOn(d, 'ding', 2, 2, _w);
     // A small cog.
     for (var y = 0; y < 7; y++) {
       for (var x = 0; x < 7; x++) {
         final dx = x - 3, dy = y - 3;
         final r2 = dx * dx + dy * dy;
         final tooth = (dx == 0 || dy == 0) && r2 == 9;
-        if ((r2 <= 5 && r2 > 0) || tooth) d.set(23 + x, 2 + y, _y);
+        if ((r2 <= 5 && r2 > 0) || tooth) d.set(23 + x, 3 + y, _y);
       }
     }
     d.rect(0, 0, 32, 1, _w);
-    d.rect(0, 10, 32, 1, _w);
+    d.rect(0, 12, 32, 1, _w);
     return d;
   }),
-  Sticker('yoru', 'Yoru Club', StickerKind.club, 'A night club: a moon', () {
-    final d = Decal(32, 11)..rect(0, 0, 32, 11, _n);
-    _moon(d, 2, 2, _y);
-    typeOn(d, 'YORU', 10, 2, _w);
+  Sticker('moonNavy', 'Okay', StickerKind.club, 'A night club: a moon', () {
+    final d = Decal(32, 13)..rect(0, 0, 32, 13, _n);
+    _moon(d, 2, 3, _y);
+    typeOn(d, 'Okay', 10, 2, _w);
     return d;
   }),
-  Sticker('kei', 'Kei Club', StickerKind.club, 'A star and a word', () {
-    final d = Decal(26, 11)..rect(0, 0, 26, 11, _r);
-    typeOn(d, 'KEI', 2, 2, _w);
+  Sticker('starRed', 'bong', StickerKind.club, 'A star and a word', () {
+    final d = Decal(30, 13)..rect(0, 0, 30, 13, _r);
+    typeOn(d, 'bong', 2, 2, _w);
     // A small star.
     for (final (x, y) in const [
       (3, 0),
@@ -707,70 +773,88 @@ final List<Sticker> rearStickers = [
       (1, 6),
       (5, 6),
     ]) {
-      d.set(17 + x, 2 + y, _y);
+      d.set(21 + x, 3 + y, _y);
     }
     return d;
   }),
   Sticker(
-    'kuma',
-    'Kuma Tune',
+    'bearYellow',
+    'ウエスト',
     StickerKind.shop,
     'A tuner: black on yellow',
     () {
-      final d = Decal(32, 11)..rect(0, 0, 32, 11, _y);
-      typeOn(d, 'KUMA', 2, 2, _k);
-      // A bear's ears and head.
-      for (var y = 0; y < 7; y++) {
-        for (var x = 0; x < 8; x++) {
-          final head = _disc(x + 0.5, y + 0.5, 4, 4.2, 2.9);
-          final ear =
-              _disc(x + 0.5, y + 0.5, 1.6, 1.5, 1.4) ||
-              _disc(x + 0.5, y + 0.5, 6.4, 1.5, 1.4);
-          if (head || ear) d.set(23 + x, 2 + y, _k);
-        }
-      }
-      d.set(26, 6, _y);
-      d.set(28, 6, _y);
+      // The bear over the word.
+      final d = Decal(32, 16)..rect(0, 0, 32, 16, _y);
+      _bear(d, 12, 0, _k, _y);
+      typeOn(d, 'ウエスト', (32 - typedWidth('ウエスト')) ~/ 2, 8, _k);
       return d;
     },
   ),
 ];
 
+/// Ids of stickers and banners as they were first saved (they were
+/// made-up words), by slot: a saved car that names one gets the same
+/// design under its id of today.
+const renamedStickers = <String, Map<String, String>>{
+  'stickerRear': {
+    'hiRev': 'stripYellow',
+    'toki': 'shopGreen',
+    'yoru': 'moonNavy',
+    'kei': 'starRed',
+    'kuma': 'bearYellow',
+  },
+  'banner': {
+    'tokiAuto': 'shopGreen',
+    'kumaTune': 'bearYellow',
+    'yoruClub': 'moonNavy',
+  },
+};
+
 /// The windscreen banners (64 x 10 texels): 'plain' (a dark sun strip),
-/// 'text' (the owner's words) and our own shops' and clubs'.
-const bannerIds = ['plain', 'text', 'tokiAuto', 'kumaTune', 'yoruClub'];
+/// 'text' (the car's own words, typed by whoever makes it) and the
+/// shops' and clubs', each with its sticker's word.
+const bannerIds = ['plain', 'text', 'shopGreen', 'bearYellow', 'moonNavy'];
 
 const bannerLabels = {
   'plain': ('Plain strip', 'A dark sun strip'),
   'text': ('Your words', 'White on a dark strip: type them'),
-  'tokiAuto': ('Toki Auto', 'A shop: white on green'),
-  'kumaTune': ('Kuma Tune', 'A tuner: black on yellow'),
-  'yoruClub': ('Yoru Club', 'A night club: yellow on navy'),
+  'shopGreen': ('ding', 'A shop: white on green'),
+  'bearYellow': ('ウエスト', 'A tuner: black on yellow'),
+  'moonNavy': ('Okay', 'A night club: yellow on navy'),
 };
 
 /// The banner's size in texels.
 const bannerW = 64, bannerH = 10;
 
-/// The banner [id], with [text] where it shows the owner's words.
+/// The banner [id], with [text] where it shows the car's own words.
 Decal bannerArt(String id, String text) {
   final d = Decal(bannerW, bannerH);
-  void centred(String t, int ink) =>
-      typeOn(d, t, (bannerW - typedWidth(t)) ~/ 2, 1, ink);
+  // (A word with a tail sits a row higher, so the tail stays on.)
+  void centred(String t, int ink) => typeOn(
+    d,
+    t,
+    (bannerW - typedWidth(t)) ~/ 2,
+    typedRows(t).$2 > 6 ? 0 : 1,
+    ink,
+  );
   switch (id) {
     case 'text':
       d.rect(0, 0, bannerW, bannerH, _k);
       centred(text, _w);
-    case 'tokiAuto':
+    case 'shopGreen':
       d.rect(0, 0, bannerW, bannerH, _g);
-      centred('TOKI AUTO', _w);
-      d.rect(0, 9, bannerW, 1, _w);
-    case 'kumaTune':
+      centred('ding', _w);
+      d.rect(0, 9, 22, 1, _w);
+      d.rect(bannerW - 22, 9, 22, 1, _w);
+    case 'bearYellow':
       d.rect(0, 0, bannerW, bannerH, _y);
-      centred('KUMA TUNE', _k);
+      centred('ウエスト', _k);
+      _bear(d, 3, 1, _k, _y);
+      _bear(d, bannerW - 11, 1, _k, _y);
       d.rect(0, 9, bannerW, 1, _k);
-    case 'yoruClub':
+    case 'moonNavy':
       d.rect(0, 0, bannerW, bannerH, _n);
-      centred('YORU CLUB', _y);
+      centred('Okay', _y);
       _moon(d, 2, 1, _y);
       _moon(d, bannerW - 8, 1, _y);
     default:

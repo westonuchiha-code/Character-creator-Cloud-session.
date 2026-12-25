@@ -1157,8 +1157,13 @@ Categories and pages:
   too long for a body are set on more lines or in smaller letters, never
   cut through a letter. **Lettering colour** and **Lettering second
   colour** are the letters' and their shadow's or board's), Stickers
-  (door, quarter, bonnet, window, rear), Plates (rear and front plate,
-  banner; you type the words), Wear (wear and dirt; the strongest wear
+  (door, quarter, bonnet, window, rear; the stickers with a word carry
+  the owner's own words, spelled as given: the makers' labels **Best**,
+  **wang**, **kill**, **take**, **Bean**, **butt**, **yama**, **Fart**,
+  and the back window's **よかった**, **ding**, **Okay**, **bong**,
+  **ウエスト**; three of those are windscreen banners too. No sticker
+  has a made-up word; a new word sticker gets its word from the owner),
+  Plates (rear and front plate, banner; you type the words), Wear (wear and dirt; the strongest wear
   is **Barn find**: a car left for years, its paint faded and chalky,
   rust broken through the panels and run down from the windows, the
   wheels rusty, dust settled on everything that looks up. It goes over
