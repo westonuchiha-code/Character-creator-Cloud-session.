@@ -2057,6 +2057,199 @@ void _tube(
   }
 }
 
+// Soft uneven patches (-1 .. 1): a painter's hand is never even.
+double _cloud(double x, double y) {
+  double h(int i, int j) {
+    var n = (i * 374761393 + j * 668265263) & 0x7fffffff;
+    n = ((n ^ (n >> 13)) * 1274126177) & 0x7fffffff;
+    return ((n ^ (n >> 16)) & 0xffff) / 32768.0 - 1;
+  }
+
+  final xi = x.floor(), yi = y.floor();
+  final fx = x - xi, fy = y - yi;
+  final sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  final a = h(xi, yi) + (h(xi + 1, yi) - h(xi, yi)) * sx;
+  final b = h(xi, yi + 1) + (h(xi + 1, yi + 1) - h(xi, yi + 1)) * sx;
+  return a + (b - a) * sy;
+}
+
+// A fold painted on cloth, as one stroke of the brush from ([a0], [b0])
+// to ([a1], [b1]) (round the piece and down it, each 0 .. 1): a lit
+// ridge with its shadow beside it, thin at both ends, a little unsteady.
+class _Fold {
+  const _Fold(this.a0, this.b0, this.a1, this.b1, this.wide, this.strong);
+  final double a0, b0, a1, b1;
+  // (How wide, in metres; how strong: below 0 the shadow is on the
+  // other side.)
+  final double wide, strong;
+}
+
+// What [folds] add to the light at ([a], [b]) on a piece [round] metres
+// round and [long] metres long.
+double _folded(
+  List<_Fold> folds,
+  double a,
+  double b,
+  double round,
+  double long,
+) {
+  var sum = 0.0;
+  for (final f in folds) {
+    var da = a - f.a0;
+    da -= (da - (f.a1 - f.a0) / 2).roundToDouble();
+    final px = da * round, py = (b - f.b0) * long;
+    final lx = (f.a1 - f.a0) * round, ly = (f.b1 - f.b0) * long;
+    final len2 = lx * lx + ly * ly;
+    final t = (px * lx + py * ly) / len2;
+    if (t < 0 || t > 1) continue;
+    final ends = math.sin(math.pi * t);
+    final w = f.wide * (0.4 + 0.6 * ends);
+    final d =
+        (px * ly - py * lx) / math.sqrt(len2) +
+        f.wide * 0.6 * math.sin(t * 8 + f.a0 * 40 + f.b0 * 17);
+    final q = d / w * (f.strong < 0 ? -1 : 1);
+    if (q.abs() > 3.5) continue;
+    sum +=
+        f.strong.abs() *
+        ends *
+        (math.exp(-q * q) - 0.95 * math.exp(-(q - 1.4) * (q - 1.4)));
+  }
+  return sum;
+}
+
+double _bell(double d, double wide) => math.exp(-(d / wide) * (d / wide));
+
+// The T-shirt's painted light. Its body ([sleeve] false): [a] round it
+// (the front's middle three quarters round, the back's a quarter), [b]
+// from the collar down to the hem. A sleeve: [a] round the arm (under
+// it at a half), [b] out to its hem.
+const _teeFolds = [
+  // (Dragged from each armpit in to the chest, and down the sides.)
+  _Fold(0.575, 0.2, 0.69, 0.4, 0.013, 0.13),
+  _Fold(0.56, 0.27, 0.64, 0.5, 0.016, 0.1),
+  _Fold(0.925, 0.2, 0.81, 0.39, 0.013, -0.13),
+  _Fold(0.94, 0.28, 0.87, 0.52, 0.016, -0.1),
+  _Fold(0.55, 0.42, 0.6, 0.7, 0.014, 0.08),
+  _Fold(0.95, 0.44, 0.9, 0.73, 0.014, -0.08),
+  // (Pushed up across the belly, above the waistband.)
+  _Fold(0.62, 0.63, 0.8, 0.68, 0.013, 0.11),
+  _Fold(0.7, 0.77, 0.89, 0.73, 0.012, 0.1),
+  _Fold(0.59, 0.85, 0.76, 0.89, 0.012, 0.1),
+  _Fold(0.78, 0.86, 0.93, 0.83, 0.01, 0.08),
+  // (Behind: off the shoulder blades, and across the small of the back.)
+  _Fold(0.1, 0.2, 0.2, 0.42, 0.015, -0.11),
+  _Fold(0.4, 0.2, 0.3, 0.42, 0.015, 0.11),
+  _Fold(0.13, 0.62, 0.36, 0.67, 0.013, 0.12),
+  _Fold(0.17, 0.74, 0.4, 0.71, 0.012, 0.1),
+  _Fold(0.1, 0.84, 0.3, 0.87, 0.012, 0.09),
+];
+const _sleeveFolds = [
+  _Fold(0.28, 0.3, 0.72, 0.38, 0.008, 0.12),
+  _Fold(0.3, 0.6, 0.68, 0.52, 0.008, 0.1),
+  _Fold(0.62, 0.12, 0.9, 0.5, 0.008, 0.08),
+];
+double _teeLight(double a, double b, {required bool sleeve}) {
+  if (sleeve) {
+    var lit = 1.04 - 0.24 * _bell(a - 0.5, 0.17);
+    lit *= 1 + 0.05 * _cloud(a * 6, b * 4 + 9);
+    lit *= 1 - 0.14 * _bell(b - 0.86, 0.06);
+    return 0.95 * lit * (1 + 1.6 * _folded(_sleeveFolds, a, b, 0.34, 0.2));
+  }
+  final side = math.sin(2 * math.pi * (a - 0.75)); // (0 front and back)
+  final front = math.cos(2 * math.pi * (a - 0.75)); // (1 front, -1 back)
+  // Lit from above: the chest and shoulders bright, the belly under
+  // them in shade, darkest in under the arms and to the hem.
+  var lit = 1.06 - 0.3 * side * side * (0.45 + 0.55 * _bell(b - 0.3, 0.3));
+  lit *= 1.02 - 0.16 * (b < 0.3 ? 0.0 : math.min(1.0, (b - 0.3) / 0.25));
+  if (front > 0) {
+    lit *= 1 - 0.1 * front * _bell(b - 0.43, 0.05); // (under the chest)
+    lit *= 1 + 0.06 * front * _bell(b - 0.26, 0.09);
+  } else {
+    lit *= 1 + 0.07 * front * _bell(a - 0.25, 0.02) * _bell(b - 0.5, 0.3);
+    lit *=
+        1 -
+        0.05 *
+            front *
+            _bell((a - 0.25).abs() - 0.09, 0.05) *
+            _bell(b - 0.24, 0.1);
+  }
+  lit *= 1 - 0.12 * _bell(b - 1.0, 0.07);
+  // (Uneven, as painted: big soft patches and smaller ones.)
+  lit *= 1 + 0.05 * _cloud(a * 5, b * 3) + 0.03 * _cloud(a * 17 + 3, b * 11);
+  return 0.95 * lit * (1 + 1.7 * _folded(_teeFolds, a, b, 1.0, 0.6));
+}
+
+// Jeans' painted light. The seat ([leg] false): [a] round it (the fly
+// three quarters round), [b] from the waistband down. A leg: [a] round
+// it (its front three quarters round, the outside seam a half, the
+// inseam 0), [b] down it: the knee near a quarter, the stack on the
+// shoe from 0.64 to 0.8.
+const _seatFolds = [
+  // (Whiskers: creases fanning from the fly out to each hip.)
+  _Fold(0.72, 0.8, 0.6, 0.42, 0.007, 0.16),
+  _Fold(0.715, 0.9, 0.585, 0.62, 0.007, 0.16),
+  _Fold(0.71, 0.98, 0.59, 0.82, 0.007, 0.14),
+  _Fold(0.78, 0.8, 0.9, 0.42, 0.007, -0.16),
+  _Fold(0.785, 0.9, 0.915, 0.62, 0.007, -0.16),
+  _Fold(0.79, 0.98, 0.91, 0.82, 0.007, -0.14),
+  // (Behind: pulled up under each side of the seat.)
+  _Fold(0.07, 0.95, 0.22, 0.86, 0.009, 0.12),
+  _Fold(0.43, 0.95, 0.28, 0.86, 0.009, -0.12),
+];
+const _legFolds = [
+  // (Dragged from the inseam across the thigh.)
+  _Fold(0.97, 0.02, 0.78, 0.09, 0.009, 0.13),
+  _Fold(0.94, 0.08, 0.72, 0.15, 0.009, 0.1),
+  // (Creased across the knee, and in a honeycomb behind it.)
+  _Fold(0.64, 0.215, 0.86, 0.235, 0.008, 0.13),
+  _Fold(0.66, 0.3, 0.85, 0.28, 0.008, 0.12),
+  _Fold(0.14, 0.2, 0.34, 0.235, 0.007, 0.15),
+  _Fold(0.36, 0.25, 0.15, 0.275, 0.007, 0.15),
+  _Fold(0.14, 0.3, 0.34, 0.33, 0.007, 0.13),
+  // (Hanging off the knee down the shin, and off the calf.)
+  _Fold(0.7, 0.34, 0.84, 0.58, 0.012, 0.1),
+  _Fold(0.62, 0.42, 0.56, 0.62, 0.011, -0.08),
+  _Fold(0.3, 0.4, 0.2, 0.6, 0.012, 0.09),
+  // (The stack: rings of cloth piled on the shoe.)
+  _Fold(0.52, 0.655, 1.0, 0.68, 0.009, 0.17),
+  _Fold(0.02, 0.71, 0.5, 0.69, 0.009, 0.16),
+  _Fold(0.45, 0.745, 0.98, 0.77, 0.009, 0.18),
+  _Fold(0.0, 0.8, 0.55, 0.785, 0.008, 0.15),
+  _Fold(0.5, 0.85, 0.95, 0.84, 0.008, 0.12),
+];
+double _jeansLight(double a, double b, {required bool leg}) {
+  final front = math.cos(2 * math.pi * (a - 0.75));
+  if (!leg) {
+    final side = math.sin(2 * math.pi * (a - 0.75));
+    var lit = 1.02 - 0.12 * side * side;
+    // (In shade in the fork and under the seat behind.)
+    lit *= 1 - 0.2 * _bell(a - 0.75, 0.035) * _bell(b - 1.0, 0.25);
+    if (front < 0) {
+      lit *=
+          1 + 0.12 * _bell((a - 0.25).abs() - 0.1, 0.06) * _bell(b - 0.6, 0.25);
+      lit *= 1 - 0.16 * _bell(a - 0.25, 0.025) * math.min(1.0, b * 1.4);
+      lit *= 1 - 0.14 * _bell(b - 1.0, 0.1);
+    }
+    lit *= 1 + 0.06 * _cloud(a * 7, b * 3 + 5) + 0.03 * _cloud(a * 23, b * 9);
+    return lit * (1 + _folded(_seatFolds, a, b, 1.0, 0.26));
+  }
+  final inner = math.cos(2 * math.pi * a); // (1 at the inseam)
+  // A round leg, lit from in front and above: dark to the inseam and
+  // behind, darker down to the shoe.
+  var lit = 0.97 + 0.07 * front;
+  lit *= 1 - 0.2 * math.max(0.0, inner) * math.max(0.0, inner);
+  lit *= 1 - 0.1 * math.min(1.0, b * 1.2);
+  // (Worn pale on the thigh and the knee; faded on the seat's fold
+  // behind the knee; dirty at the hem.)
+  final onFront = _bell(a - 0.75, 0.12);
+  lit *= 1 + 0.3 * onFront * _bell(b - 0.1, 0.13);
+  lit *= 1 + 0.26 * onFront * _bell(b - 0.255, 0.045);
+  lit *= 1 + 0.1 * _bell(a - 0.25, 0.1) * _bell(b - 0.42, 0.09);
+  lit *= 1 - 0.12 * _bell(b - 0.93, 0.05);
+  lit *= 1 + 0.07 * _cloud(a * 5 + 2, b * 9) + 0.04 * _cloud(a * 15, b * 31);
+  return lit * (1 + _folded(_legFolds, a, b, 0.5, 0.85));
+}
+
 // A cotton or denim picture: [paint] gives each place's shade and
 // whether it takes [trim].
 RWornAccessory _clothPicture(
@@ -2076,6 +2269,10 @@ RWornAccessory _clothPicture(
   // Its metal: a button, rivets, eyelets, a drawstring's tips (the
   // metal to paint a place with, or null).
   V3? Function(double u, double v)? metal,
+  // Painted by hand (its folds and shading in [paint]): the cloth's
+  // thread only a faint grain under the paint, shadows a little cool,
+  // lights and worn places paler.
+  bool painted = false,
 }) {
   const w = 512, h = 512;
   final px = Uint8List(w * h * 4);
@@ -2084,8 +2281,35 @@ RWornAccessory _clothPicture(
       final u = (x + 0.5) / w, v = (y + 0.5) / h;
       var (lit, isTrim) = paint(u, v, x, y);
       final of = isTrim ? trimMaterial : material;
-      if (of != null) lit *= 1 + 0.16 * _weave(of, x, y);
+      if (of != null) lit *= 1 + (painted ? 0.08 : 0.16) * _weave(of, x, y);
       var c = isTrim ? trim : cloth;
+      if (painted && !isTrim) {
+        final grey = (c.$1 + c.$2 + c.$3) / 3;
+        if (lit > 1) {
+          // (Paler, not brighter of the same dye.)
+          final t = math.min(0.75, (lit - 1) * 1.3);
+          c = (
+            c.$1 + (grey - c.$1) * t,
+            c.$2 + (grey - c.$2) * t,
+            c.$3 + (grey - c.$3) * t,
+          );
+          final up = (lit - 1) * 0.6;
+          c = (
+            c.$1 + (1 - c.$1) * up,
+            c.$2 + (1 - c.$2) * up,
+            c.$3 + (1 - c.$3) * up,
+          );
+          lit = 1;
+        } else {
+          // (Shade: deeper, and cooler.)
+          final t = 1 - lit;
+          c = (
+            c.$1 * (1 - 0.34 * t),
+            c.$2 * (1 - 0.16 * t),
+            c.$3 * (1 + 0.06 * t),
+          );
+        }
+      }
       final m = metal?.call(u, v);
       if (m != null) {
         c = _metal(m, x, y);
@@ -2163,10 +2387,10 @@ List<RWornAccessory> _tee(
   const n = 36;
   const trunk = {'hips', 'belly', 'chest'};
   const all = {'hips', 'belly', 'chest', 'neck'};
-  // (A T-shirt has a cut of its own: long and boxy, hanging straight
-  // from the chest and shoulders, with wide open sleeves to the elbow.)
+  // (A T-shirt: fitted, a little long, its sleeves' hems turned in; its
+  // folds and shading are painted on it.)
   final cut = !hood && !long;
-  final hem = sp.hipsY - (cut ? 0.125 : 0.075), topY = sp.shoulderY - 0.045;
+  final hem = sp.hipsY - (cut ? 0.095 : 0.075), topY = sp.shoulderY - 0.045;
   const rows = 9;
   const low = {'hips', 'belly', 'chest', 'thighL', 'thighR'};
   final rings = <(_Ring, V3, Float64List)>[];
@@ -2184,7 +2408,7 @@ List<RWornAccessory> _tee(
     final far = _radii(ring, centre);
     // (Looser to its hem, where it lies over a waistband.)
     // (Enough that a waistband, shorts' or a skirt's, stays under it.)
-    final loose = 0.02 + thick + 0.017 * (1 - r / rows);
+    final loose = (cut ? 0.012 : 0.02) + thick + 0.017 * (1 - r / rows);
     for (var k = 0; k < n; k++) {
       far[k] += loose;
     }
@@ -2204,45 +2428,13 @@ List<RWornAccessory> _tee(
       }
     }
   }
-  if (cut) {
-    // Boxy: as wide as the chest under the arms and a little more, as
-    // deep as the chest or belly at their deepest, all the way down.
-    var across = 0.0, deep = 0.0;
-    for (var r = 0; r <= rows; r++) {
-      for (var k = 0; k < n; k++) {
-        final o = rings[r].$1[k].out, f = rings[r].$3[k];
-        if (r >= rows - 3) across = math.max(across, (o.$1 * f).abs());
-        deep = math.max(deep, (o.$3 * f).abs());
-      }
-    }
-    across += 0.014;
-    for (var r = 0; r <= rows - 1; r++) {
-      // (Full width from under the arms down; coming in to the body at
-      // the shoulders.)
-      final w =
-          const [0.12, 0.45, 0.8][(rows - 1 - r).clamp(0, 2)] +
-          (r < rows - 3 ? 0.2 : 0.0);
-      for (var k = 0; k < n; k++) {
-        final o = rings[r].$1[k].out;
-        // (Front and back it falls from the chest, but not as a box:
-        // part of the way from the body's own depth to its deepest.)
-        var own = 0.0;
-        for (var j = 0; j < n; j++) {
-          own = math.max(own, (rings[r].$1[j].out.$3 * rings[r].$3[j]).abs());
-        }
-        final d = own + (deep - own) * 0.55;
-        final box =
-            1 /
-            math.sqrt(o.$1 * o.$1 / (across * across) + o.$3 * o.$3 / (d * d));
-        final f = rings[r].$3[k];
-        rings[r].$3[k] = math.max(f, f + (box - f) * w);
-      }
-    }
-  }
   // (It hangs: below the chest no narrower than just above.)
   for (var r = rows - 3; r >= 0; r--) {
     for (var k = 0; k < n; k++) {
-      rings[r].$3[k] = math.max(rings[r].$3[k], rings[r + 1].$3[k] * 0.985);
+      rings[r].$3[k] = math.max(
+        rings[r].$3[k],
+        rings[r + 1].$3[k] * (cut ? 0.93 : 0.985),
+      );
     }
   }
   // Over the shoulders, on the skin, to the collar: where the neck has
@@ -2397,7 +2589,7 @@ List<RWornAccessory> _tee(
     for (var r = 0; r <= steps; r++) {
       // (From the shoulder to above the elbow's half; a long one to
       // the wrist.)
-      final t = long ? -0.1 + 1.24 * r / steps : -0.05 + 0.72 * r / steps;
+      final t = long ? -0.1 + 1.24 * r / steps : -0.05 + 0.6 * r / steps;
       final centre = (
         a.$1 + axis.$1 * t,
         a.$2 + axis.$2 * t,
@@ -2423,9 +2615,9 @@ List<RWornAccessory> _tee(
         for (final f in far) {
           arm = math.max(arm, f);
         }
-        final open = arm * (1.0 + 0.22 * r / steps) + 0.004;
+        final open = arm * 0.97;
         // (At its head it lies on the shoulder; a tube from there on.)
-        final tube = math.min(1.0, r / 2);
+        final tube = r < steps - 1 ? 0.0 : (r < steps ? 0.5 : 1.0);
         for (var k = 0; k < far.length; k++) {
           far[k] = math.max(far[k], far[k] + (open - far[k]) * tube);
         }
@@ -2489,6 +2681,11 @@ List<RWornAccessory> _tee(
       ],
       (u, v, x, y) {
         var lit = 0.97 + 0.03 * rnd.nextDouble();
+        if (cut) {
+          lit *= v > 0.3
+              ? _teeLight(u, (v - 0.3) / 0.7, sleeve: false)
+              : _teeLight(u * 2 % 1, v / 0.28, sleeve: true);
+        }
         if (v > 0.3) {
           // The body: the hem's two rows of stitching, the collar's rib.
           // (No painted folds: evenly spaced bands down the cloth read
@@ -2543,8 +2740,6 @@ List<RWornAccessory> _tee(
             if ((out - 0.79).abs() < 0.008 || (out - 0.83).abs() < 0.008) {
               lit *= 0.84;
             }
-            // (In shade under the arm.)
-            lit *= 1 - 0.1 * math.exp(-math.pow((u * 2 % 1 - 0.5) / 0.12, 2));
           } else if (out > 0.86 && out < 0.9) {
             lit *= 0.8;
           }
@@ -2552,6 +2747,7 @@ List<RWornAccessory> _tee(
         return (lit, false);
       },
       material: hood ? 'jersey_brushed_brown' : 'jersey_dark_b',
+      painted: cut,
       trimMaterial: 'rib_navy',
       // (A hoodie: an eyelet where each drawstring comes out, and its
       // tip.)
@@ -2784,7 +2980,7 @@ List<RWornAccessory> _jeans(
     if (ring == null) return const [];
     final far = _radii(ring, centre);
     // (Roomier round the legs' tops, where the thighs move under it.)
-    final room = 0.016 + baggy + (cut ? 0.006 : 0) + 0.004 * (1 - r / rows);
+    final room = 0.016 + baggy + (cut ? 0.002 : 0) + 0.004 * (1 - r / rows);
     for (var k = 0; k < n; k++) {
       far[k] += room;
     }
@@ -2824,29 +3020,29 @@ List<RWornAccessory> _jeans(
     if (verts.length < 8) continue;
     final leg = <(_Ring, V3, Float64List)>[];
     if (cut) {
-      // Jeans' own cut, not the leg's shape pushed out: a wide, straight
-      // leg hanging from the thigh, too long, so it stacks in folds on
-      // the shoe (out, in, out) and ends in a hem over it. The leg
+      // Jeans: a straight leg, easy on the thigh and loose from the knee
+      // down, a little long, so it stacks in folds on the shoe (out,
+      // in, out) and ends in a hem over it. The leg
       // inside only pushes it out where it is wider than the cut.
       final from = sp.legTopY - 0.085, knee = sp.kneeY;
       final rows = <(double, double, double)>[
         // (height, how wide of the thigh's own width, how deep of that)
-        (from, 1.08, 1.0),
-        (from + (knee - from) * 0.33, 1.1, 1.0),
-        (from + (knee - from) * 0.66, 1.07, 1.0),
-        (knee + 0.03, 1.04, 1.0),
-        (knee - 0.04, 1.02, 0.96),
-        (knee + (0.2 - knee) * 0.3, 1.02, 0.95),
-        (knee + (0.2 - knee) * 0.55, 1.02, 0.94),
-        (knee + (0.2 - knee) * 0.8, 1.02, 0.94),
-        (0.2, 1.03, 0.94),
-        (0.152, 1.11, 0.96),
-        (0.118, 0.97, 0.92),
-        (0.088, 1.13, 0.96),
-        (0.062, 1.06, 0.94),
-        (0.05, 1.03, 0.94),
+        (from, 1.02, 1.0),
+        (from + (knee - from) * 0.33, 0.96, 1.0),
+        (from + (knee - from) * 0.66, 0.9, 1.0),
+        (knee + 0.03, 0.85, 1.0),
+        (knee - 0.04, 0.82, 0.97),
+        (knee + (0.2 - knee) * 0.3, 0.8, 0.96),
+        (knee + (0.2 - knee) * 0.55, 0.79, 0.96),
+        (knee + (0.2 - knee) * 0.8, 0.79, 0.96),
+        (0.2, 0.8, 0.96),
+        (0.152, 0.85, 0.97),
+        (0.118, 0.78, 0.95),
+        (0.088, 0.86, 0.97),
+        (0.062, 0.83, 0.96),
+        (0.05, 0.82, 0.96),
         // (The hem, turned in under itself.)
-        (0.053, 0.8, 0.94),
+        (0.053, 0.64, 0.96),
       ];
       var wide = 0.0;
       // (How far the seat's lowest row reaches, sideways and front to
@@ -3014,6 +3210,11 @@ List<RWornAccessory> _jeans(
         }
         // Denim: a slanting weave, worn paler down the thighs' fronts.
         var lit = 0.96 + 0.04 * rnd.nextDouble();
+        if (cut) {
+          lit *= v < 0.3
+              ? _jeansLight(u, v / 0.3, leg: false)
+              : _jeansLight(u * 2 % 1, (v - 0.32) / 0.68, leg: true);
+        }
         bool stitch(double d, double wide) =>
             d.abs() < wide && (x ~/ 3 + y ~/ 3).isEven;
         if (v < 0.3) {
@@ -3022,14 +3223,14 @@ List<RWornAccessory> _jeans(
           final down = v / 0.3;
           final f = u - 0.75;
           final b = u - 0.25; // (round from the back's middle)
-          // (Worn pale in front, as the thighs under it are: no line
-          // where the legs begin.)
           if (cut) {
+            // (Worn pale in front, as the thighs under it are: no line
+            // where the legs begin.)
             lit *=
                 1 +
-                0.2 *
-                    math.exp(-math.pow((f.abs() - 0.125) / 0.065, 2)) *
-                    math.max(0.0, (down - 0.45) / 0.55);
+                0.3 *
+                    _bell(f.abs() - 0.125, 0.06) *
+                    math.max(0.0, (down - 0.5) / 0.5);
           }
           if (down < 0.16) {
             lit *= 0.9;
@@ -3059,15 +3260,6 @@ List<RWornAccessory> _jeans(
               }
             }
           } else {
-            // (Whiskers: pale creases fanning from the fly to each hip.)
-            for (var j = 0; j < 3; j++) {
-              final at = 0.34 + 0.13 * j - 0.9 * (f.abs() - 0.03);
-              if (f.abs() > 0.03 &&
-                  f.abs() < 0.17 &&
-                  (down - at).abs() < 0.012) {
-                lit *= 1.13;
-              }
-            }
             if (stitch(f, 0.003) || stitch(f - 0.025, 0.003) && down < 0.7) {
               return (1.0, true);
             }
@@ -3095,8 +3287,6 @@ List<RWornAccessory> _jeans(
           // Its rows (of fourteen): the knee at 3 to 4, the stack's
           // folds at 9 (out), 10 (in) and 11 (out), the hem at 13,
           // turned in under at 14.
-          double at(double row, double wide) =>
-              math.exp(-math.pow((down - row / 14) / wide, 2).toDouble());
           if (down > 0.95) return (0.45, false); // (inside the hem)
           // The outside seam's two rows of thread; the inseam, plain.
           if (stitch(round - 0.493, 0.004) || stitch(round - 0.507, 0.004)) {
@@ -3105,18 +3295,6 @@ List<RWornAccessory> _jeans(
           if ((round - 0.02).abs() < 0.005 || (round - 0.98).abs() < 0.005) {
             lit *= 0.82;
           }
-          // Worn pale down the thigh's front and on the knee; creased
-          // behind the knee.
-          final front = math.exp(-math.pow((round - 0.75) / 0.13, 2));
-          final back = math.exp(-math.pow((round - 0.25) / 0.1, 2));
-          lit *=
-              1 + 0.2 * front * at(1.3, 0.095) + 0.16 * front * at(3.5, 0.04);
-          lit *=
-              1 +
-              0.1 * back * at(3.6, 0.043) * math.sin(down * 2 * math.pi * 60);
-          // The stack: light on each fold's top, shade in under it.
-          lit *= 1 + 0.07 * at(9, 0.02) + 0.07 * at(11, 0.02);
-          lit *= 1 - 0.2 * at(10, 0.023) - 0.12 * at(12, 0.018);
           // The hem's row of thread.
           if (stitch(down - 0.915, 0.005)) return (1.0, true);
           if (down > 0.915) lit *= 0.92;
@@ -3127,6 +3305,7 @@ List<RWornAccessory> _jeans(
           ? (short ? 'taffeta_smooth' : 'jersey_brushed_brown')
           : (id.contains('black') ? 'denim_black' : 'denim_blue'),
       trimMaterial: soft ? 'rib_navy' : null,
+      painted: cut,
       // (Denim: the waistband's button and a rivet at each end of the
       // pockets' mouths. Soft ones: the drawstring's tips.)
       metal: (u, v) {
