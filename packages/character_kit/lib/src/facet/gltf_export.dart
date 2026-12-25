@@ -37,6 +37,7 @@ import 'hand_shapes.dart';
 import 'layer.dart' show torsoOutlineAt;
 import 'mesh.dart';
 import 'parts.dart';
+import 'png_write.dart';
 import 'spec.dart';
 import 'weapons.dart';
 
@@ -1503,6 +1504,7 @@ bool _hasTransparency(Uint32List argb) {
 }
 
 Uint8List _png(Uint32List argb, int w, int h, {bool smallest = false}) {
+  if (smallest) return pngSmallest(argb, w, h);
   final opaque = !_hasTransparency(argb);
   final image = img.Image(width: w, height: h, numChannels: opaque ? 3 : 4);
   for (var y = 0; y < h; y++) {
@@ -1522,12 +1524,7 @@ Uint8List _png(Uint32List argb, int w, int h, {bool smallest = false}) {
       }
     }
   }
-  final png = img.encodePng(image, level: 9);
-  if (!smallest) return png;
-  // (Rows as they are: flat colours and repeated patterns then pack
-  // smaller than each pixel's difference from its neighbours does.)
-  final plain = img.encodePng(image, level: 9, filter: img.PngFilter.none);
-  return plain.length < png.length ? plain : png;
+  return img.encodePng(image, level: 9);
 }
 
 class _Buffers {

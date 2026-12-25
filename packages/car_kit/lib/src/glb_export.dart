@@ -99,6 +99,10 @@ bool carExports(CarPiece p) => !p.bay && !p.ground;
 int carExportTriangles(CarModel m) =>
     m.pieces.fold(0, (n, p) => n + (carExports(p) ? p.mesh.triangleCount : 0));
 
+/// The sparks' flipbooks as PNGs, by their pixels (tyre_sparks.dart keeps
+/// each one's, never changed).
+final _sparkPng = Expando<Uint8List>('a spark flipbook\'s PNG');
+
 /// [page] (premultiplied) as a straight-alpha PNG.
 Uint8List _png(Uint32List page, int size) {
   final out = Uint32List(page.length);
@@ -746,7 +750,10 @@ Uint8List exportCarGlb(
       images.add({
         'name': name,
         'mimeType': 'image/png',
-        'bufferView': view(argbToPng(px, w, h, smallest: true)),
+        // (The same picture in every car's file: packed once.)
+        'bufferView': view(
+          _sparkPng[px] ??= argbToPng(px, w, h, smallest: true),
+        ),
       });
       textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
     }

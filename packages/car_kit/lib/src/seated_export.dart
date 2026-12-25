@@ -306,13 +306,16 @@ final _driveKept = Expando<Map<List<CarModel>, List<DriverMoveExport>>>(
   'driver moves',
 );
 
-/// A .glb's JSON.
-Map<String, Object?> _json(Uint8List glb) {
+/// A .glb's JSON (read once for each file's bytes: sitting someone in
+/// every seat of a car asks for the same two files' again and again).
+Map<String, Object?> _json(Uint8List glb) => _read[glb] ??= () {
   final bd = ByteData.sublistView(glb);
   final len = bd.getUint32(12, Endian.little);
   return jsonDecode(utf8.decode(Uint8List.sublistView(glb, 20, 20 + len)))
       as Map<String, Object?>;
-}
+}();
+
+final _read = Expando<Map<String, Object?>>('a .glb\'s JSON');
 
 /// Where the car's moving seat pieces were as loaded.
 final _home = Expando<(Vector3, Quaternion)>('seat piece as loaded');
