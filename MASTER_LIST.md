@@ -13,7 +13,7 @@ is built here. References come from the Photo World repo
 
 ## ORDER FROM HERE (owner, 2026-12-25, verbatim: "I'm not will not add anything else for right now just finish all the stuff that's currently running then we'll tackle the six things you just listed and then we'll tie up any Loose Ends we might have and then we might start adding new stuff")
 1. Finish everything running now (car parts 10m5, car paint/windows, lighting, skirt faults, realistic shoes/clothes, posters).
-2. The six left: garage set and decorations (10j3, owner photos first), arcade and lobby objects (14a), more weapon families (15, owner ideas), more monster types (16, owner picks), boss monsters (17), realistic hair (10n3, last).
+2. The six left: garage set and decorations (10j3, owner photos first), arcade and lobby objects (14a, ✅ done), more weapon families (15, owner ideas), more monster types (16, owner picks), boss monsters (17), realistic hair (10n3, last).
 3. Loose ends. 4. Only then new things.
 
 ## Steps
@@ -355,7 +355,7 @@ Room Creator
 Item and Weapon Creators
 14. ✅ DONE (owner approved 2026-12-20) **Chests**: treasure chests, crates, barrels (item_kit lists 'chest' as
     coming; the PC may have it half-done: check first).
-14a. **Arcade and lobby objects from the owner's photos** (owner, 2026-12-23: "Here's some inspiration for items you can add to the room creator"; then "add all of them to the list, you can also make variations of the claw machine if you want"). Refs: review/refs/arcade_machines/ (git-ignored; style only, no real names, logos or game art; cabinet art goes in blank art slots like the existing arcade cabinets). Plain Room Creator models with colourways:
+14a. ✅ DONE (owner approved 2026-12-25; 5e128a6, docs 67c98f7) **Arcade and lobby objects from the owner's photos** (owner, 2026-12-23: "Here's some inspiration for items you can add to the room creator"; then "add all of them to the list, you can also make variations of the claw machine if you want"). Refs: review/refs/arcade_machines/ (git-ignored; style only, no real names, logos or game art; cabinet art goes in blank art slots like the existing arcade cabinets). Plain Room Creator models with colourways:
    a. ATM (tall freestanding, lit screen).
    b. Bill changer (bill slot, coin cup).
    c. Light-gun cabinet with a pump gun on a cable: a plain one and a tall curved-top one.
