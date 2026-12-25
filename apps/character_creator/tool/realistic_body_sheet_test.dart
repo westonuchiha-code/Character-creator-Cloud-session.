@@ -676,7 +676,17 @@ void main() {
           'own exported .glb',
         );
         for (final (i, (label, acc)) in sets.indexed) {
-          final d = of(s).copyWith(accessories: acc);
+          // (BUILD=big or slight: every part-by-part slider at that end.)
+          const build = String.fromEnvironment('BUILD');
+          final d = of(s).copyWith(
+            accessories: acc,
+            tweaks: build.isEmpty
+                ? null
+                : BodyTweaks.fromJson({
+                    for (final id in BodyTweaks.ids)
+                      if (id != 'neckLength') id: build == 'big' ? 1.0 : -1.0,
+                  }),
+          );
           final (node, _, _) = await body(d, file: 'acc_${s.name}_$i');
           File('$_out/acc_${s.name}_$i.glb').deleteSync();
           final top = d.spec.height;
@@ -710,7 +720,10 @@ void main() {
             );
           }
         }
-        await sheet.save('body_${s.name}_5_accessories');
+        await sheet.save(
+          'body_${s.name}_5_accessories'
+          '${const String.fromEnvironment('BUILD').isEmpty ? '' : '_${const String.fromEnvironment('BUILD')}'}',
+        );
       }
     }
 

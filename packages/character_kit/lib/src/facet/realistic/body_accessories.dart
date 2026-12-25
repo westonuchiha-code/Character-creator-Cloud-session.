@@ -1005,11 +1005,23 @@ List<RWornAccessory> _studs(
   V3 setting,
 ) {
   final part = RPart('wear_ears', RPage.accessory, slot: 'ears');
+  // (Only the head above the jaw: a thick neck is wider than the ears.)
+  var top = -double.infinity, chin = double.infinity;
+  for (final p in s.parts) {
+    if (p.zone != 'head' && p.zone != 'face') continue;
+    for (var i = 0; i < p.count; i++) {
+      top = math.max(top, p.pos[i * 3 + 1]);
+      if (p.zone == 'face') chin = math.min(chin, p.pos[i * 3 + 1]);
+    }
+  }
+  if (!top.isFinite || !chin.isFinite) return const [];
+  final floor = chin + (top - chin) * 0.3;
   for (final side in const [1, -1]) {
     var far = 0.0;
     for (final p in s.parts) {
       if (p.zone != 'head') continue;
       for (var i = 0; i < p.count; i++) {
+        if (p.pos[i * 3 + 1] < floor) continue;
         far = math.max(far, p.pos[i * 3] * side);
       }
     }
@@ -1018,6 +1030,7 @@ List<RWornAccessory> _studs(
     for (final p in s.parts) {
       if (p.zone != 'head') continue;
       for (var i = 0; i < p.count; i++) {
+        if (p.pos[i * 3 + 1] < floor) continue;
         if (p.pos[i * 3] * side < far - 0.014) continue;
         if (p.pos[i * 3 + 1] < low) {
           low = p.pos[i * 3 + 1];

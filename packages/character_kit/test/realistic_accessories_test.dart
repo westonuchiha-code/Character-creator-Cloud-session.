@@ -82,8 +82,18 @@ void main() {
           for (final s in body.parts)
             if (s.zone != null) s,
         ];
+        var top = 0.0;
+        for (final s in skin) {
+          for (var k = 0; k < s.count; k++) {
+            if (s.pos[k * 3 + 1] > top) top = s.pos[k * 3 + 1];
+          }
+        }
         for (var i = 0; i < p.count; i++) {
           final x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2];
+          // (Earrings are in the ears, not on a thick neck below them.)
+          if (a.slot == 'ears') {
+            expect(y, greaterThan(top - 0.17), reason: a.id);
+          }
           expect(x.isFinite && y.isFinite && z.isFinite, isTrue, reason: a.id);
           var near = double.infinity;
           for (final s in skin) {
