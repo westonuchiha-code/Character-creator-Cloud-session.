@@ -772,6 +772,81 @@ void main() {
           ch: 300,
         );
       }
+      if (want('nose')) {
+        // What is hung on the nose, each on every body, and damaged.
+        CarDesign Function(CarDesign, int) nose(
+          Map<String, String> parts, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, parts);
+          return stage == null ? d : damagePart(d, 'bumper.front', stage);
+        };
+        const all = {
+          'chin': 'deppa',
+          'canards': 'twin',
+          'oilCooler': 'front',
+          'noseSpare': 'nose',
+        };
+        await _sheet(
+          'mods_nose.png',
+          'Nose parts on every body: six chins, canards, an exposed oil '
+              'cooler, a nose spare; last columns: beat up, damaged and '
+              'wrecked with the front bumper (each car read back from its '
+              'exported .glb)',
+          presets,
+          [
+            (
+              'Splitter on rods',
+              nose({'chin': 'splitter'}),
+              const {},
+              _View.nose,
+            ),
+            ('Deppa shelf', nose({'chin': 'deppa'}), const {}, _View.nose),
+            ('Deppa point', nose({'chin': 'deppaPoint'}), const {}, _View.nose),
+            ('Jaw scoops', nose({'chin': 'jaws'}), const {}, _View.nose),
+            ('Tusk blocks', nose({'chin': 'tusks'}), const {}, _View.nose),
+            (
+              'Billboard nose',
+              nose({'chin': 'billboard'}),
+              const {},
+              _View.nose,
+            ),
+            (
+              'Twin canards, oil cooler',
+              nose({'canards': 'twin', 'oilCooler': 'front'}),
+              const {},
+              _View.nose,
+            ),
+            (
+              'Nose spare, canards',
+              nose({'noseSpare': 'nose', 'canards': 'single'}),
+              const {},
+              _View.nose,
+            ),
+            ('All, side', nose(all), const {}, _View.side),
+            (
+              'All, beat up',
+              nose(all, DamageStage.beatUp),
+              const {},
+              _View.nose,
+            ),
+            (
+              'All, damaged',
+              nose(all, DamageStage.damaged),
+              const {},
+              _View.nose,
+            ),
+            (
+              'All, wrecked',
+              nose(all, DamageStage.wrecked),
+              const {},
+              _View.nose,
+            ),
+          ],
+          cw: 340,
+          ch: 280,
+        );
+      }
       if (want('pipesDamage')) {
         // Every fitted exhaust at each damage stage, on every body.
         for (final stage in DamageStage.values.skip(1)) {

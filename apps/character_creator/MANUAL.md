@@ -943,7 +943,14 @@ Categories and pages:
   tint**: Stock, or any of the suite's clear colours (the same list as
   glasses lenses and weapon parts). It tints all the window glass; lamp
   lenses keep their own. Saved with the car and in its `.glb` glass).
-- **Front**: bumper, grille, tow hook.
+- **Front**: bumper, grille, tow hook, chin, canards, oil cooler, nose
+  spare. **Chin**: a splitter on rods, a long deppa shelf, a pointed
+  deppa, jaw scoops, tusk blocks or a billboard nose (it shows the sign
+  board's words). **Canards**: one or two small wings on each front
+  corner. **Oil cooler**: a cooler before the bumper with its lines.
+  **Nose spare**: a spare wheel on the nose. They fit every body with
+  any front bumper, get damaged with the front bumper, and give way to
+  a three-wheeler nose.
   New whole fronts, on every body: front bumpers **Chrome blade** (a
   slim chromed blade on brackets, two upright overriders on it) and
   **Wide mouth** (a deep jaw, its mouth open right across, an

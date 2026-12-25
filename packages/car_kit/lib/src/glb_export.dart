@@ -38,6 +38,7 @@ import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart' show KitSpec, PipeFinish;
 import 'parts/layout.dart';
+import 'parts/extras.dart' show ExtrasSpec;
 import 'parts/pipes_build.dart' show pipeMarkers;
 import 'parts/theatre.dart';
 import 'parts/work_load.dart';
@@ -828,6 +829,10 @@ Uint8List exportCarGlb(
               .name,
           'markers': pipeMarkers(KitSpec.of(m.design), m.mounts),
         },
+      // What hangs on the nose: each part's nodes, how far a chin
+      // reaches ahead of the bumper, the damage part they go with
+      // (EXPORTS.md, Cars: Nose parts).
+      'noseParts': ?_noseParts(m),
       // A three-wheeler's nose: which wheels it has, what turns with
       // its front wheel, and what it changes (EXPORTS.md, Cars:
       // Three-wheeler nose).
@@ -1473,5 +1478,33 @@ class _TyreExport {
         // is on.
         'place': sparkPlacement(_round(rolling(TyreState.rim))),
       },
+  };
+}
+
+/// [m]'s nose parts for the file's extras (null: none fitted or shown).
+Map<String, Object?>? _noseParts(CarModel m) {
+  final e = ExtrasSpec.of(m.design);
+  List<String> nodes(List<String> starts) => [
+    for (final p in m.pieces)
+      if (starts.any(
+        (s) => (p.base ?? p.name) == s || (p.base ?? p.name).startsWith('$s.'),
+      ))
+        p.name,
+  ];
+  final chin = nodes(const ['chin']),
+      canards = nodes(const ['canard']),
+      cooler = nodes(const ['cooler']),
+      spare = nodes(const ['spare.nose']);
+  if (chin.isEmpty && canards.isEmpty && cooler.isEmpty && spare.isEmpty) {
+    return null;
+  }
+  return {
+    if (chin.isNotEmpty)
+      'chin': {'id': e.chin.name, 'reach': e.chin.reach, 'nodes': chin},
+    if (canards.isNotEmpty) 'canards': {'id': e.canards.name, 'nodes': canards},
+    if (cooler.isNotEmpty)
+      'oilCooler': {'id': e.oilCooler.name, 'nodes': cooler},
+    if (spare.isNotEmpty) 'noseSpare': {'id': e.noseSpare.name, 'nodes': spare},
+    'damagePart': 'bumper.front',
   };
 }

@@ -410,9 +410,11 @@ Map<String, Object?> carRacingSeats(
 
   // ---- the low edges that drag.
   final scrape = <String, Object?>{
+    // (A chin under the bumper is the lip that drags.)
     'frontLip': ?_edge(tree, [
       'bumper.front',
       'bumper.front.nose',
+      'chin',
     ], along: false),
     'rearValance': ?_edge(tree, [
       'bumper.rear',

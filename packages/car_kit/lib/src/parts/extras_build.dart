@@ -17,6 +17,9 @@ import '../paint/page.dart';
 import 'aero.dart';
 import 'extras.dart';
 import 'kit_build.dart' show KitSkin;
+import 'theatre_paint.dart' show signTile;
+
+part 'nose_mods_build.dart';
 
 /// The corner indicators' lens on the page: 8 x 8, under the taxi
 /// sign's lens.
@@ -205,6 +208,7 @@ class _Extras {
     );
   }
 
+  ShellProbe? _noseProbe, _underProbe;
   late final _front = ShellProbe(shell, 0, 1, glass: false);
   late final _top = ShellProbe(shell, 1, 1, glass: false);
   ShellProbe _side(double k, {bool glass = true}) =>
@@ -224,6 +228,7 @@ class _Extras {
     noseVents();
     aerial();
     cornerLamps();
+    noseMods();
   }
 
   // --- Louvres over a cab's back window ------------------------------------

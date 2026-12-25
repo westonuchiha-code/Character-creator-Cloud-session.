@@ -155,7 +155,9 @@ List<Map<String, String>> threeWheelMarkers(CarDesign d, CarMounts m) {
     'frontPartsGiveWay',
     'green',
     'the headlights, grille, front bumper, fog lamps, tow hook, bonnet '
-        'and front plate chosen do not show: the cowl has its own lamps '
+        'and front plate chosen do not show, nor what hangs on the front '
+        'bumper (a chin, canards, an oil cooler, a nose spare): the cowl '
+        'has its own lamps '
         '(a bumper that wraps the flanks behind the nose keeps that part)',
   );
   final bay = m.find(MountKind.engineBay);

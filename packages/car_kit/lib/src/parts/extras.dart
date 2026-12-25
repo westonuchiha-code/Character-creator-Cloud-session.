@@ -60,21 +60,117 @@ enum CornerLamps {
   static CornerLamps of(CarDesign d) => _named(values, d.parts[slot]);
 }
 
-/// The three of them on a design.
+/// What is hung under and before the front bumper (the kaido racers'
+/// long chins, a time-attack car's splitter).
+enum ChinSpoiler {
+  none('None', ''),
+  splitter(
+    'Splitter on rods',
+    'A flat blade under the bumper, held by two rods',
+  ),
+  deppa('Deppa shelf', 'A long flat chin standing far out ahead of the bumper'),
+  deppaPoint('Deppa point', 'A long chin drawn out to a point, like a plough'),
+  jaws('Jaw scoops', 'Two big open scoops ahead of the bumper'),
+  tusks(
+    'Tusk blocks',
+    'Two squared blocks ahead of the bumper, a tusk on each',
+  ),
+  billboard(
+    'Billboard nose',
+    'A big upright board across the nose with the sign board\'s words',
+  );
+
+  const ChinSpoiler(this.label, this.note);
+  final String label, note;
+  static const slot = 'chin';
+  static ChinSpoiler of(CarDesign d) => _named(values, d.parts[slot]);
+
+  /// How far it stands out ahead of the bumper, metres (for a game's
+  /// collision box).
+  double get reach => switch (this) {
+    none => 0,
+    splitter => 0.1,
+    deppa => 0.34,
+    deppaPoint => 0.38,
+    jaws => 0.24,
+    tusks => 0.22,
+    billboard => 0.16,
+  };
+}
+
+/// Small wings on the front bumper's corners.
+enum Canards {
+  none('None', ''),
+  single('Canards', 'A small wing on each front corner'),
+  twin('Twin canards', 'Two small wings, one over the other, on each corner');
+
+  const Canards(this.label, this.note);
+  final String label, note;
+  static const slot = 'canards';
+  static Canards of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// An oil cooler out in the wind.
+enum OilCooler {
+  none('None', ''),
+  front(
+    'Exposed oil cooler',
+    'A small cooler hung before the bumper, its two lines looping up '
+        'into the nose',
+  );
+
+  const OilCooler(this.label, this.note);
+  final String label, note;
+  static const slot = 'oilCooler';
+  static OilCooler of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// A spare wheel carried on the nose.
+enum NoseSpare {
+  none('None', ''),
+  nose('Spare on the nose', 'A small spare wheel carried upright on the nose');
+
+  const NoseSpare(this.label, this.note);
+  final String label, note;
+  static const slot = 'noseSpare';
+  static NoseSpare of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// All of them on a design.
 class ExtrasSpec {
   const ExtrasSpec({
     this.sideLouvres = SideLouvres.none,
     this.aerial = Aerial.none,
     this.cornerLamps = CornerLamps.none,
+    this.chin = ChinSpoiler.none,
+    this.canards = Canards.none,
+    this.oilCooler = OilCooler.none,
+    this.noseSpare = NoseSpare.none,
   });
   factory ExtrasSpec.of(CarDesign d) => ExtrasSpec(
     sideLouvres: SideLouvres.of(d),
     aerial: Aerial.of(d),
     cornerLamps: CornerLamps.of(d),
+    chin: ChinSpoiler.of(d),
+    canards: Canards.of(d),
+    oilCooler: OilCooler.of(d),
+    noseSpare: NoseSpare.of(d),
+  );
+
+  /// This on a three-wheeler's cowl: what hangs on the front bumper
+  /// gives way with it (layout.dart's `frontPartsGiveWay`).
+  ExtrasSpec get onCowl => ExtrasSpec(
+    sideLouvres: sideLouvres,
+    aerial: aerial,
+    cornerLamps: cornerLamps,
   );
   final SideLouvres sideLouvres;
   final Aerial aerial;
   final CornerLamps cornerLamps;
+  final ChinSpoiler chin;
+  final Canards canards;
+  final OilCooler oilCooler;
+  final NoseSpare noseSpare;
 }
 
 /// Whether [m] has a bonnet that a scoop, vents or fender mirrors can

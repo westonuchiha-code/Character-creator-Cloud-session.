@@ -83,6 +83,18 @@ final _cars = <String, Map<String, String>>{
     'overfenders': 'bubble',
   },
   'takeyariOrgan': {'engine': 'stockThree', 'exhaust': 'takeyariOrgan'},
+  // (What is hung on the nose, test/nose_mods_test.dart.)
+  'noseAll': {
+    'chin': 'deppa',
+    'canards': 'twin',
+    'oilCooler': 'front',
+    'noseSpare': 'nose',
+  },
+  'noseBoard': {'chin': 'billboard', 'canards': 'single'},
+  'noseJaws': {'chin': 'jaws'},
+  'noseTusks': {'chin': 'tusks', 'oilCooler': 'front'},
+  'noseSplit': {'chin': 'splitter', 'canards': 'twin'},
+  'nosePoint': {'chin': 'deppaPoint', 'noseSpare': 'nose'},
   'vents': {
     'mirrors': 'fender',
     'bonnet': 'ventedRace',
@@ -111,6 +123,10 @@ const _own = [
   'aerial',
   'lamp.corner',
   'light.corner',
+  'chin',
+  'canard.',
+  'cooler.',
+  'spare.nose',
 ];
 
 bool _isOwn(Node n) => _own.any(n.name.startsWith);

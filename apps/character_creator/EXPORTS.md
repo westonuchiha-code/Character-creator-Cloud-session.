@@ -1753,6 +1753,43 @@ Damage, `exhaust`). Checked on every body
 `show_truck_flush_test.dart`); review sheet:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=pipes.
 
+### Cars: Nose parts
+
+Four slots of parts hung on the front bumper, each on every body and
+with whatever front bumper is fitted (they are laid against the nose as
+built):
+
+- `chin`: `splitter` (a thin blade on two bright rods), `deppa` (a long
+  flat shelf), `deppaPoint` (a shelf drawn to a point), `jaws` (two open
+  scoops), `tusks` (two blocks with a bright tusk each) and `billboard`
+  (a board across the nose with the sign board's words on it: the
+  `sign` slots' text and colours).
+- `canards`: `single` or `twin` small wings on each front corner (on a
+  nose too short before the wheel they sit above the arch).
+- `oilCooler`: `front` (a cooler before the bumper, its two lines
+  looping into the nose).
+- `noseSpare`: `nose` (a spare wheel carried on the nose above the
+  bumper).
+
+In the file: the nodes `chin` (with `chin.rods`, `chin.dark`,
+`chin.tusks` or `chin.words` by form), `canard.right`, `canard.left`,
+`cooler.oil`, `spare.nose` and `spare.nose.post`. The file's extras
+carry `noseParts: {chin: {id, reach, nodes}, canards: {id, nodes},
+oilCooler: {id, nodes}, noseSpare: {id, nodes}, damagePart}` (only what
+is fitted). `reach` is how far the chin stands ahead of the bumper's
+foot in metres (0.1 to 0.38); the nodes' own bounds give the real size
+for a collision box and the ground clearance under a chin.
+
+They take battle damage with the front bumper they hang from
+(`damagePart: bumper.front`): each has that part's beatUp, damaged and
+wrecked nodes (`chin.wrecked`...), switched with it by `setDamage`.
+
+On a three-wheeler's cowl they do not show (the cowl takes the front
+bumper away): `wheelLayout.markers` says so in `frontPartsGiveWay`.
+Checked on every body (`packages/car_kit/test/nose_mods_test.dart`, the
+six nose cars of `show_truck_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=nose.
+
 ### Cars: Interior condition
 
 The inside of every car has four conditions, like the damage stages

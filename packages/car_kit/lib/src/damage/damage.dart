@@ -185,6 +185,9 @@ const _cabOvers = {'keiTruck', 'keiVan'};
 /// The damage part [p] belongs to on the body [body] (null: none: the
 /// roof, the sills, the floor, the wheels, the cabin...).
 String? damagePartOf(CarPiece p, String body) {
+  // (A billboard nose's words: drawn from the cabin's page, moved with
+  // the board they are on.)
+  if (p.name == 'chin.words') return 'bumper.front';
   if (p.wheel || p.cabin || p.engine || p.bay || p.ground || p.picture) {
     return null;
   }
@@ -274,6 +277,16 @@ String? damagePartOf(CarPiece p, String body) {
     'lamp.corner.left',
     'light.corner.right',
     'light.corner.left',
+    // (What is hung on the nose: with the bumper it hangs from.)
+    'chin',
+    'chin.rods',
+    'chin.dark',
+    'chin.tusks',
+    'canard.right',
+    'canard.left',
+    'cooler.oil',
+    'spare.nose',
+    'spare.nose.post',
   };
   if (n == 'bumper.front' ||
       n.startsWith('bumper.front.') ||
@@ -1442,6 +1455,7 @@ class DamagePlan {
     tint: keepTint ? p.tint : tint,
     paint: p.paint,
     plastic: glass == false ? false : p.plastic,
+    engine: p.engine,
     damagePart: part,
     stage: stage,
     base: p.base ?? p.name,

@@ -1185,6 +1185,66 @@ abstract final class CarKit {
       sparse: true,
     ),
     CarSlot(
+      ChinSpoiler.slot,
+      'Chin',
+      [
+        for (final v in ChinSpoiler.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == ChinSpoiler.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'front',
+      sparse: true,
+    ),
+    CarSlot(
+      Canards.slot,
+      'Canards',
+      [
+        for (final v in Canards.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == Canards.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'front',
+      sparse: true,
+    ),
+    CarSlot(
+      OilCooler.slot,
+      'Oil cooler',
+      [
+        for (final v in OilCooler.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == OilCooler.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'front',
+      sparse: true,
+    ),
+    CarSlot(
+      NoseSpare.slot,
+      'Nose spare',
+      [
+        for (final v in NoseSpare.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == NoseSpare.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'front',
+      sparse: true,
+    ),
+    CarSlot(
       SideLouvres.slot,
       'Side louvres',
       [
