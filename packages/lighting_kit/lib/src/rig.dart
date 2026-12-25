@@ -11,6 +11,7 @@ import 'package:engine3d/engine3d.dart';
 import 'anim.dart';
 import 'colour.dart';
 import 'look.dart';
+import 'pool.dart';
 
 /// What a look's own lights stand round: the thing the shot is of. Its
 /// middle, and its radius (half its biggest side).
@@ -69,8 +70,38 @@ class LightRig {
   /// little out of step with the next. They stay the place's: [remove]
   /// gives them their own strength and colour back.
   void adoptLamps(Iterable<PointLight> lamps) {
+    final off = look != null && !look!.lampsOn;
     for (final l in lamps) {
       _lamps.add((l, l.intensity, l.color));
+      // (A look that says the lamps are off: dark under it.)
+      if (off) l.intensity = 0;
+    }
+  }
+
+  final _pools = <(_Live, Node, double)>[];
+  Node? _poolParent;
+
+  /// Lays the pool each of its spotlights throws on the ground at
+  /// [groundY] under [parent] (pool.dart: a beam's round pool on any
+  /// floor, whatever the look), kept in step by [update] and taken away
+  /// by [remove].
+  void addPools(Node parent, {double groundY = 0}) {
+    _poolParent = parent;
+    for (final l in _live) {
+      final light = l.light;
+      if (light is! SpotLight || _pools.any((p) => p.$1 == l)) continue;
+      // (Built as the beam stands at time 0; a sweeping beam's pool is
+      // turned about the light's foot.)
+      final now = light.direction.clone();
+      final at = _turned(l.spec.at, l.frameTurn),
+          aim = _turned(l.spec.aim, l.frameTurn);
+      final d = aim - at;
+      if (d.length2 > 1e-12) light.direction = d.normalized();
+      final node = lightPoolNode(light, groundY: groundY);
+      light.direction = now;
+      if (node == null) continue;
+      parent.add(node);
+      _pools.add((l, node, groundY));
     }
   }
 
@@ -108,8 +139,16 @@ class LightRig {
         );
       }
     }
+    for (final (l, node, groundY) in _pools) {
+      final light = l.light as SpotLight;
+      node.material!.color = poolColour(light, groundY: groundY);
+      node.rotation = Quaternion.axisAngle(
+        Vector3(0, 1, 0),
+        -t * l.spec.spin * 2 * math.pi,
+      );
+    }
     final la = look?.lampAnim;
-    if (la != null) {
+    if (la != null && look!.lampsOn) {
       for (final (i, (l, strength, colour)) in _lamps.indexed) {
         final a = la.shifted(i * 0.381966);
         l
@@ -124,6 +163,10 @@ class LightRig {
   void remove() {
     final own = lights;
     scene.lights.removeWhere(own.contains);
+    for (final (_, node, _) in _pools) {
+      _poolParent?.children.remove(node);
+    }
+    _pools.clear();
     _live.clear();
     for (final (l, strength, colour) in _lamps) {
       l

@@ -123,9 +123,9 @@ const heroRim = LightingLook(
   sun: FarLight(
     name: 'key',
     turn: 180,
-    height: 55,
+    height: 40,
     colour: 0xFF5C6478,
-    intensity: 0.55,
+    intensity: 0.4,
   ),
   more: [
     FarLight(

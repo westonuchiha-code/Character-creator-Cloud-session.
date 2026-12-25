@@ -10,6 +10,7 @@ export 'src/fixtures.dart';
 export 'src/grade.dart';
 export 'src/look.dart';
 export 'src/looks.dart';
+export 'src/pool.dart';
 export 'src/rig.dart';
 export 'src/shadow.dart';
 export 'src/shots.dart';

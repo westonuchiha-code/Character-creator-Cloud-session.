@@ -104,6 +104,9 @@ class _Stage {
   /// box).
   Node? thing;
   (double, double, double, bool)? size;
+
+  /// The height of the ground the spotlights' pools lie on.
+  double groundY = 0;
   double get cameraTurn => turnOf(camera.position, subject.center);
 }
 
@@ -250,9 +253,8 @@ Future<ui.Image> _shot(
       cameraTurn: stage.cameraTurn,
       time: t,
     );
-    if (look.lampsOn || stage.lamps.isEmpty) {
-      rig.adoptLamps(stage.lamps);
-    }
+    rig.adoptLamps(stage.lamps);
+    rig.addPools(stage.scene.root, groundY: stage.groundY);
     rig.update(t);
     final size = stage.size;
     if (size != null) {
@@ -290,6 +292,7 @@ Future<ui.Image> _shot(
       time: t,
       into: rig,
     );
+    rig.addPools(stage.scene.root, groundY: stage.groundY);
   }
   final o = _clean ? RenderOptions.clean : const RenderOptions();
   final raw = await _renderer.renderImage(

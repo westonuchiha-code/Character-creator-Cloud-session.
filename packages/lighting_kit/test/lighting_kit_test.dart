@@ -356,6 +356,72 @@ void main() {
     }
   });
 
+  test('a spotlight\'s pool on the ground: the beam\'s own shape', () {
+    final spot = SpotLight(
+      position: Vector3(2, 3, 1),
+      direction: Vector3(0, -1, 0),
+      color: 0xFFFF8000,
+      intensity: 2,
+      range: 6,
+      inner: 20,
+      outer: 30,
+    );
+    // Straight down: a circle of 3 tan 30 round the light's foot.
+    final ring = poolOutline(
+      spot.position,
+      spot.direction,
+      30,
+      groundY: 0,
+      reach: 9,
+    );
+    for (final (x, z) in ring) {
+      final r = Vector3(x - 2, 0, z - 1).length;
+      expect(r, closeTo(3 * 0.57735, 1e-6));
+    }
+    final node = lightPoolNode(spot)!;
+    expect(node.position, Vector3(2, 0, 1));
+    expect(node.material!.lit, isFalse);
+    expect(node.material!.clear!.glow, isTrue);
+    // White inside the whole beam, black (adds nothing) at its edge.
+    final c = node.mesh!.colors!;
+    expect(c.first, 0xFFFFFFFF);
+    expect(c.last, 0xFF000000);
+    // Its colour: the light's, by its strength on the floor.
+    const k = 2 / (1 + 4 * 0.25) * poolShare;
+    expect(
+      node.material!.color,
+      0xFF000000 | (255 * k).round() << 16 | (128 * k).round() << 8,
+    );
+    // A beam pointing up has none.
+    spot.direction = Vector3(0, 1, 0);
+    expect(lightPoolNode(spot), isNull);
+    // In a rig: there with the look, in step with it, gone with it.
+    final scene = Scene();
+    final rig = applyLook(scene, clubLights)..addPools(scene.root);
+    final pools = scene.root.children.where((n) => n.name == 'light_pool');
+    expect(pools.length, 3);
+    final first = pools.first.material!.color;
+    rig.update(0.6);
+    expect(pools.first.material!.color, isNot(first));
+    rig.remove();
+    expect(scene.root.children, isEmpty);
+  });
+
+  test('a look that says the lamps are off turns a place\'s lamps off', () {
+    final scene = Scene();
+    final lamp = PointLight(position: Vector3.zero(), intensity: 1.3);
+    scene.lights.add(lamp);
+    final rig = applyLook(scene, stageSpotlight)..adoptLamps([lamp]);
+    rig.update(0.5);
+    expect(lamp.intensity, 0);
+    rig.remove();
+    expect(lamp.intensity, 1.3);
+    final on = applyLook(scene, moonlight)..adoptLamps([lamp]);
+    on.update(0.5);
+    expect(lamp.intensity, 1.3);
+    on.remove();
+  });
+
   test('the grade: plain changes nothing, a flashback fades to sepia', () {
     final plain = gradeMatrix(const LookGrade());
     expect(
