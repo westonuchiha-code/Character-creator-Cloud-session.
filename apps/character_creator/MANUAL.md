@@ -967,6 +967,12 @@ Categories and pages:
   car has no exhaust. Exhausts take damage (Damage page, Exhaust).
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
   wing, louvres, finish), Roof (roof rack, snorkel).
+  Seven **show wings** fit every body: Plank spoiler, Whale tail, Tall
+  upright wing, Shark-fin wing, Goal-post wing, Butterfly flaps and Wing
+  on tall stands. They stand on the boot or hatch top, on the Kei
+  Truck's bed rails, or on the roof's back end of a car with side-hung
+  back doors; on a hatch they lift with it. They get damaged with the
+  boot or tailgate.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's

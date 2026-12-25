@@ -83,6 +83,12 @@ final _cars = <String, Map<String, String>>{
     'overfenders': 'bubble',
   },
   'takeyariOrgan': {'engine': 'stockThree', 'exhaust': 'takeyariOrgan'},
+  // (The show wings, test/show_wings_test.dart: with what stands near
+  // them.)
+  'wingStands': {'wing': 'stands'},
+  'wingWhale': {'wing': 'whaleTail', 'louvres': 'slats'},
+  'wingGoal': {'wing': 'goalPost', 'exhaust': 'takeyariTall'},
+  'wingFlaps': {'wing': 'butterfly'},
   // (What is hung on the nose, test/nose_mods_test.dart.)
   'noseAll': {
     'chin': 'deppa',
@@ -123,6 +129,7 @@ const _own = [
   'aerial',
   'lamp.corner',
   'light.corner',
+  'rearWing.show',
   'chin',
   'canard.',
   'cooler.',

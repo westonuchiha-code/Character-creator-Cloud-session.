@@ -1790,6 +1790,35 @@ Checked on every body (`packages/car_kit/test/nose_mods_test.dart`, the
 six nose cars of `show_truck_flush_test.dart`); review sheet:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=nose.
 
+### Cars: Show wings
+
+Seven wings in the `wing` slot beyond the lips and GT wings, each on
+every body: `itappane` (a flat plank on two low risers), `whaleTail` (a
+wide tray between two fins), `tallUpright` (a blade between tall end
+plates), `sharkFin` (a blade on two swept fins), `goalPost` (two posts,
+a plank across), `butterfly` (two tall panels leaning out and back) and
+`stands` (a big blade on tall braced stands). A show wing stands on
+what the body has: its deck (boot lid or hatch top, any width), a
+pickup's bed rails, or the roof's back end over side-hung back doors.
+The aero finish (`aeroFinish`) colours it like the other wings.
+
+In the file: the nodes `rearWing.show` and, where it has stands,
+`rearWing.show.legs`. The file's extras carry `showWing: {id, rise,
+nodes, on, liftsWith, damagePart}`:
+
+- `rise`: how far it stands over what it is on, in metres (0.09 to
+  0.64); the nodes' bounds give the real size for a collision box.
+- `on`: `deck`, `bedRails` or `roof`.
+- `liftsWith`: the mover it swings with (`hatch` on a liftgate or boot
+  lid; null where it stands still). On a hatch the whole wing sits
+  behind the hinge, so it clears the roof when the hatch is open.
+- `damagePart`: `boot`. The wing has the boot's (or tailgate's) beatUp,
+  damaged and wrecked nodes and is switched with it by `setDamage`.
+
+Checked on every body (`packages/car_kit/test/show_wings_test.dart`,
+the four wing cars of `show_truck_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=wings.
+
 ### Cars: Interior condition
 
 The inside of every car has four conditions, like the damage stages

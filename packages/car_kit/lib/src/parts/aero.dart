@@ -91,7 +91,23 @@ enum Wing {
   ducktail('Ducktail', 'A lip that kicks up'),
   gtLow('Low GT wing', 'A blade on two short legs, end plates'),
   gtHigh('High GT wing', 'The blade up in clean air on tall legs'),
-  swanNeck('Swan-neck', 'The legs curve over and hold the blade from above');
+  swanNeck('Swan-neck', 'The legs curve over and hold the blade from above'),
+  itappane('Plank spoiler', 'A flat plank across the tail on two low risers'),
+  whaleTail('Whale tail', 'A wide tray across the whole tail between two fins'),
+  tallUpright(
+    'Tall upright wing',
+    'A blade high over the tail between two tall end plates',
+  ),
+  sharkFin('Shark-fin wing', 'A blade carried high on two swept shark fins'),
+  goalPost('Goal-post wing', 'A tall frame of two posts and a plank across'),
+  butterfly(
+    'Butterfly flaps',
+    'Two tall panels standing up and out at the tail',
+  ),
+  stands(
+    'Wing on tall stands',
+    'A big blade on tall braced stands: over a boot, a hatch or a bed',
+  );
 
   const Wing(this.label, this.note);
   final String label, note;
@@ -100,6 +116,22 @@ enum Wing {
 
   /// It is a blade on legs.
   bool get blade => this == gtLow || this == gtHigh || this == swanNeck;
+
+  /// One of the show wings: it stands on any tail (a deck of any
+  /// width, a pickup's bed rails), parts/aero_build.dart.
+  bool get show => index >= itappane.index;
+
+  /// How far it stands over what it is on (metres; show wings).
+  double get rise => switch (this) {
+    itappane => 0.09,
+    whaleTail => 0.24,
+    tallUpright => 0.5,
+    sharkFin => 0.44,
+    goalPost => 0.64,
+    butterfly => 0.5,
+    stands => 0.62,
+    _ => 0,
+  };
 }
 
 /// The rear window's louvres.
@@ -272,6 +304,20 @@ double deckWidth(CarMounts m) {
     if (p.z > hi) hi = p.z;
   }
   return hi - lo;
+}
+
+/// What a show wing stands on with [m]: the `deck`, a pickup's
+/// `bedRails`, or the `roof`'s back end over side-hung back doors.
+String showWingOn(CarMounts m) {
+  if (m.find(MountKind.deck) is PanelMount) return 'deck';
+  final cargo = m.find(MountKind.cargo);
+  // (A bed: its sides drop.)
+  if (cargo is BoxMount &&
+      cargo.railHeight != null &&
+      m.all.any((x) => x is DoorMount && x.door == DoorKind.dropSide)) {
+    return 'bedRails';
+  }
+  return 'roof';
 }
 
 /// A wing needs a deck wide enough for its legs.

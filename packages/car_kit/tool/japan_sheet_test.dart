@@ -847,6 +847,48 @@ void main() {
           ch: 280,
         );
       }
+      if (want('wings')) {
+        // The show wings, each on every body, and damaged with the boot.
+        CarDesign Function(CarDesign, int) wing(
+          String id, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, {'wing': id});
+          return stage == null ? d : damagePart(d, 'boot', stage);
+        };
+        await _sheet(
+          'mods_wings.png',
+          'Show wings on every body (on a pickup: on the bed\'s rails); '
+              'last columns: beat up, damaged and wrecked with the boot '
+              '(each car read back from its exported .glb)',
+          presets,
+          [
+            for (final w in Wing.values)
+              if (w.show) (w.label, wing(w.name), const {}, _View.rearLeft),
+            ('Tall stands, side', wing('stands'), const {}, _View.side),
+            (
+              'Stands, beat up',
+              wing('stands', DamageStage.beatUp),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Whale tail, damaged',
+              wing('whaleTail', DamageStage.damaged),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Stands, wrecked',
+              wing('stands', DamageStage.wrecked),
+              const {},
+              _View.rearLeft,
+            ),
+          ],
+          cw: 340,
+          ch: 300,
+        );
+      }
       if (want('pipesDamage')) {
         // Every fitted exhaust at each damage stage, on every body.
         for (final stage in DamageStage.values.skip(1)) {

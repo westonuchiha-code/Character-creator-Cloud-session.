@@ -40,7 +40,22 @@ const _slots = <String, (String, List<String>)>{
   'bonnet': ('aero', ['stock', 'scoop', 'twinVents', 'ventedRace', 'pins']),
   'wing': (
     'aero',
-    ['none', 'roofLip', 'ducktail', 'gtLow', 'gtHigh', 'swanNeck'],
+    [
+      'none',
+      'roofLip',
+      'ducktail',
+      'gtLow',
+      'gtHigh',
+      'swanNeck',
+      // (The show wings, test/show_wings_test.dart.)
+      'itappane',
+      'whaleTail',
+      'tallUpright',
+      'sharkFin',
+      'goalPost',
+      'butterfly',
+      'stands',
+    ],
   ),
   'louvres': ('aero', ['none', 'slats']),
   'aeroFinish': ('aero', ['paint', 'black', 'carbon']),

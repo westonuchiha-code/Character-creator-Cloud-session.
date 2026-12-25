@@ -253,6 +253,8 @@ String? damagePartOf(CarPiece p, String body) {
   }
   // (Louvres over a cab's back window, not on a lid: no panel's.)
   if (n == 'louvres' && mover == null) return null;
+  // (A wing on a bed's rails: with the tailgate under it.)
+  if (n.startsWith('rearWing.show')) return 'boot';
   if (n.startsWith('rearWing') || n == 'louvres') {
     return mover == null && body == 'keiTruck' ? null : 'boot';
   }

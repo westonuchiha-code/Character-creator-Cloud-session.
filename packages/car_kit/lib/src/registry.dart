@@ -617,7 +617,8 @@ abstract final class CarKit {
           w,
           w.label,
           w.note,
-          needs: w == Wing.none ? const {} : const {MountKind.deck},
+          // (A show wing stands on any tail: a deck, or a bed's rails.)
+          needs: w == Wing.none || w.show ? const {} : const {MountKind.deck},
           fit: w.blade ? fitWing : null,
         ),
     ], area: 'aero'),

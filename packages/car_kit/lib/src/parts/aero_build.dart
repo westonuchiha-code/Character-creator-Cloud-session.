@@ -969,6 +969,7 @@ class _Aero {
 
   void wing() {
     if (a.wing == Wing.none) return;
+    if (a.wing.show) return showWing();
     final deck = m.find(MountKind.deck);
     if (deck is! PanelMount) return;
     final mx = deck.outline.fold(0.0, (s, p) => s + p.x) / deck.outline.length;
@@ -1113,6 +1114,324 @@ class _Aero {
         ];
         legs.loft([at(neck, -0.004), at(neck, 0.004)], _alloy);
       }
+    }
+  }
+
+  // --- The show wings -----------------------------------------------------
+
+  /// A show wing: on the deck where the body has one (any width), on
+  /// the bed's side rails where it has a bed.
+  void showWing() {
+    final deck = m.find(MountKind.deck);
+    final cargo = m.find(MountKind.cargo);
+    late final List<Vector3> front, rear;
+    late final Vector3 e, nd;
+    String? mover;
+    // (On rails: the feet at the rails, nothing between them.)
+    var rails = false;
+    // (A roof rises to its middle.)
+    var crown = const <(double, double)>[];
+    if (deck is PanelMount) {
+      final mx =
+          deck.outline.fold(0.0, (s, p) => s + p.x) / deck.outline.length;
+      final hatch = m.find(MountKind.hatch);
+      final tail = hatch is DoorMount && hatch.cut.isNotEmpty
+          ? hatch.cut.fold(0.0, (s, p) => s + p.x) / hatch.cut.length
+          : -1.0;
+      e = Vector3(tail <= mx ? -1 : 1, 0, 0);
+      List<Vector3> chain(bool back) => [
+        for (final p in deck.outline)
+          if (((p.x - mx) * e.x > 0) == back) p,
+      ]..sort((p, q) => p.z.compareTo(q.z));
+      front = chain(false);
+      rear = chain(true);
+      nd = deck.normal.normalized();
+      if (hatch is DoorMount &&
+          (hatch.door == DoorKind.liftgate || hatch.door == DoorKind.bootLid)) {
+        final hx = (hatch.hingeFrom.x + hatch.hingeTo.x) / 2;
+        final fx = front.fold(0.0, (s, p) => s + p.x) / front.length;
+        if ((fx - hx) * e.x >= -0.02) mover = hatch.id;
+      }
+    } else if (cargo is BoxMount && showWingOn(m) == 'bedRails') {
+      rails = true;
+      e = Vector3(-1, 0, 0);
+      nd = _up;
+      final y = cargo.railHeight!, z = cargo.max.z + 0.012;
+      final x1 = cargo.min.x + 0.05, x0 = cargo.min.x + 0.3;
+      front = [Vector3(x0, y, -z), Vector3(x0, y, z)];
+      rear = [Vector3(x1, y, -z), Vector3(x1, y, z)];
+    } else {
+      // (Side-hung back doors under a roof: on the roof's back end.)
+      final roof = m.find(MountKind.roof);
+      if (roof is! PanelMount) return;
+      rails = true;
+      crown = roof.crown;
+      e = Vector3(-1, 0, 0);
+      nd = _up;
+      final side = [
+        for (final p in roof.outline)
+          if (p.z > 0) p,
+      ]..sort((p, q) => p.x.compareTo(q.x));
+      if (side.length < 2) return;
+      Vector3 at(double x) {
+        for (var i = 0; i + 1 < side.length; i++) {
+          final p = side[i], q = side[i + 1];
+          if (x <= q.x && q.x - p.x > 1e-9) {
+            return p + (q - p) * ((x - p.x) / (q.x - p.x)).clamp(0.0, 1.0);
+          }
+        }
+        return side.last;
+      }
+
+      final r = at(side.first.x + 0.03), fr = at(side.first.x + 0.29);
+      front = [Vector3(fr.x, fr.y, -fr.z), fr];
+      rear = [Vector3(r.x, r.y, -r.z), r];
+    }
+    if (front.length < 2 || rear.length < 2) return;
+    final half = math.min(front.last.z, rear.last.z);
+    final w = f('rearWing.show', mover: mover, fin: true);
+    final legs = f('rearWing.show.legs', mover: mover);
+    double rise(double z) {
+      if (crown.length < 2) return 0;
+      final q = z.abs();
+      for (var i = 0; i + 1 < crown.length; i++) {
+        final (z0, y0) = crown[i];
+        final (z1, y1) = crown[i + 1];
+        if (q <= z1) return y0 + (y1 - y0) * ((q - z0) / (z1 - z0));
+      }
+      return crown.last.$2;
+    }
+
+    final mid = (_across(front, 0) + _across(rear, 0)) / 2.0 + _up * rise(0);
+    // The feet: where a stand meets the tail at [z], its run along it.
+    final zl = rails ? half : math.min(0.4, half - 0.04);
+    (Vector3, Vector3) feet(double z, double length) {
+      final fr = _across(front, z), rr = _across(rear, z);
+      final cm = (fr + rr) / 2.0;
+      final t = (rr - fr).normalized();
+      final fl = math.min(length / 2, (rr - fr).length / 2 - 0.004);
+      final up = nd * flushGap + _up * rise(z);
+      return (cm - t * fl + up, cm + t * fl + up);
+    }
+
+    // A point over the tail's middle: [x] back, [y] up, at [z].
+    // (On a hatch that lifts, all of it behind the hinge: what is
+    // ahead of it would swing down into the roof.)
+    var shift = 0.0;
+    final hatch = m.find(MountKind.hatch);
+    if (mover != null && hatch is DoorMount) {
+      final hinge = (hatch.hingeFrom.x + hatch.hingeTo.x) / 2;
+      // (Its foremost edge, from the tail's middle.)
+      final ahead = switch (a.wing) {
+        Wing.itappane => -0.06,
+        Wing.whaleTail => -0.11,
+        Wing.tallUpright => -0.13,
+        Wing.sharkFin => -0.1,
+        Wing.goalPost => -0.07,
+        Wing.stands => -0.15,
+        _ => 0.0,
+      };
+      shift = math.max(0.0, 0.035 - ((mid.x - hinge) * e.x + ahead));
+    }
+    Vector3 p(double x, double y, double z) =>
+        mid + e * (x + shift) + _up * y + Vector3(0, 0, z);
+    // A slab between two outlines [dz] apart.
+    void slab(Facets to, List<Vector3> outline, double z, double t, Cover c) {
+      to.loft([
+        [for (final v in outline) Vector3(v.x, v.y, z - t / 2)],
+        [for (final v in outline) Vector3(v.x, v.y, z + t / 2)],
+      ], c);
+    }
+
+    // A blade across at [y]: its section (back from the middle, up).
+    // ([inFins]: its ends stop inside the fins that carry it.)
+    void blade(
+      List<(double, double)> section,
+      double y,
+      double wb, {
+      bool inFins = false,
+    }) {
+      List<Vector3> at(double z) => [
+        for (final (sx, sy) in section) p(sx, y + sy, z),
+      ];
+      // (In short lengths across: each sorts by its own middle against
+      // the roof it swings over with a hatch.)
+      w.loft(
+        [for (var i = -3; i <= 3; i++) at(wb * i / 3)],
+        _fin,
+        open: inFins ? 'both' : '',
+      );
+    }
+
+    const wingSection = [
+      (-0.1, 0.004),
+      (-0.035, 0.018),
+      (0.1, 0.026),
+      (0.1, 0.014),
+      (-0.035, -0.002),
+    ];
+    final h = a.wing.rise;
+    switch (a.wing) {
+      case Wing.itappane:
+        // A flat plank, a little up at the back, on two low risers.
+        blade(
+          const [(-0.06, 0.0), (0.16, 0.03), (0.16, 0.016), (-0.06, -0.014)],
+          h - 0.02,
+          half + 0.03,
+        );
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zl, 0.1);
+          slab(
+            legs,
+            [f0, f1, p(0.09, h - 0.022, 0), p(-0.01, h - 0.03, 0)],
+            k * zl,
+            0.014,
+            _black,
+          );
+        }
+      case Wing.whaleTail:
+        // A wide tray rising to the back, between two fins that stand
+        // on the tail and rise past it.
+        final wb = zl - 0.004;
+        blade(
+          const [
+            (-0.09, 0.0),
+            (0.06, 0.022),
+            (0.2, 0.09),
+            (0.23, 0.13),
+            (0.22, 0.112),
+            (0.18, 0.07),
+            (0.06, 0.004),
+          ],
+          h - 0.14,
+          wb,
+          inFins: true,
+        );
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zl, 0.26);
+          slab(
+            w,
+            [
+              f0,
+              f1,
+              p(0.26, h, 0),
+              p(0.15, h - 0.03, 0),
+              p(-0.11, h - 0.15, 0),
+            ],
+            k * zl,
+            0.014,
+            _fin,
+          );
+        }
+      case Wing.tallUpright:
+        // A blade high up between two tall end plates.
+        final wb = zl - 0.008 - flushGap;
+        blade(wingSection, h - 0.05, wb);
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zl, 0.2);
+          slab(
+            w,
+            [f0, f1, p(0.13, h, 0), p(-0.1, h, 0), p(-0.13, h - 0.1, 0)],
+            k * zl,
+            0.016,
+            _fin,
+          );
+        }
+      case Wing.sharkFin:
+        // A blade carried on two swept fins.
+        blade(wingSection, h - 0.03, half + 0.05);
+        final zf = rails ? half : math.min(0.3, half - 0.06);
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zf, 0.24);
+          slab(
+            legs,
+            [
+              f0,
+              f1,
+              p(0.11, h - 0.012, 0),
+              p(0.02, h - 0.024, 0),
+              p(-0.05, h * 0.5, 0),
+            ],
+            k * zf,
+            0.016,
+            _fin,
+          );
+        }
+      case Wing.goalPost:
+        // Two posts, a plank across their tops, a bar across half way.
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zl, 0.04);
+          final foot = (f0 + f1) / 2.0;
+          legs.bar(foot, p(0.0, h - 0.02, k * zl), 0.03, _alloy, open: 'both');
+        }
+        legs.bar(
+          p(0.0, h * 0.52, -zl + 0.016),
+          p(0.0, h * 0.52, zl - 0.016),
+          0.022,
+          _alloy,
+          open: 'both',
+        );
+        blade(
+          const [(-0.07, 0.0), (0.07, 0.014), (0.07, 0.0), (-0.07, -0.014)],
+          h,
+          zl + 0.05,
+        );
+      case Wing.butterfly:
+        // Two tall panels, leaning out and back from the tail's middle.
+        for (final k in [1.0, -1.0]) {
+          final z0 = k * math.min(0.1, zl * 0.3), z1 = k * zl;
+          final (a0, a1) = feet(z0, 0.03);
+          final (b0, b1) = feet(z1, 0.03);
+          final base0 = (a0 + a1) / 2.0, base1 = (b0 + b1) / 2.0;
+          // (Its top: out and back.)
+          final lean = Vector3(0, 0, k * 0.16) + e * 0.12 + _up * h;
+          final top0 = base0 + lean * 0.72, top1 = base1 + lean;
+          final n = ((base1 - base0).cross(top0 - base0)).normalized() * 0.009;
+          w.loft([
+            [base0 - n, base1 - n, top1 - n, top0 - n],
+            [base0 + n, base1 + n, top1 + n, top0 + n],
+          ], _fin);
+        }
+      case Wing.stands:
+        // A big blade on tall stands, each braced from ahead.
+        final wb = half + 0.07;
+        blade(
+          const [
+            (-0.13, 0.004),
+            (-0.04, 0.022),
+            (0.13, 0.034),
+            (0.13, 0.02),
+            (-0.04, -0.004),
+          ],
+          h - 0.04,
+          wb,
+        );
+        for (final k in [1.0, -1.0]) {
+          slab(
+            w,
+            [
+              p(-0.15, h - 0.09, 0),
+              p(0.15, h - 0.09, 0),
+              p(0.15, h + 0.03, 0),
+              p(-0.08, h + 0.03, 0),
+            ],
+            k * (wb + 0.006),
+            0.01,
+            _fin,
+          );
+          final (f0, f1) = feet(k * zl, 0.26);
+          final top = p(0.02, h - 0.045, k * zl);
+          legs.bar(f1, top, 0.024, _alloy, open: 'both');
+          legs.bar(
+            f0,
+            f1 + (top - f1) * 0.62 - e * 0.012,
+            0.016,
+            _alloy,
+            open: 'both',
+          );
+        }
+      default:
+        return;
     }
   }
 

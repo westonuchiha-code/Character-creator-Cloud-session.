@@ -33,6 +33,7 @@ import 'fit_markers.dart';
 import 'racing_seats.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount, CarSide;
+import 'parts/aero.dart' show AeroSpec, showWingOn;
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
@@ -833,6 +834,9 @@ Uint8List exportCarGlb(
       // reaches ahead of the bumper, the damage part they go with
       // (EXPORTS.md, Cars: Nose parts).
       'noseParts': ?_noseParts(m),
+      // A show wing: its nodes, how far it stands over the tail, what
+      // it stands on and lifts with (EXPORTS.md, Cars: Show wings).
+      'showWing': ?_showWing(m),
       // A three-wheeler's nose: which wheels it has, what turns with
       // its front wheel, and what it changes (EXPORTS.md, Cars:
       // Three-wheeler nose).
@@ -1506,5 +1510,23 @@ Map<String, Object?>? _noseParts(CarModel m) {
       'oilCooler': {'id': e.oilCooler.name, 'nodes': cooler},
     if (spare.isNotEmpty) 'noseSpare': {'id': e.noseSpare.name, 'nodes': spare},
     'damagePart': 'bumper.front',
+  };
+}
+
+/// [m]'s show wing for the file's extras (null: none).
+Map<String, Object?>? _showWing(CarModel m) {
+  final wing = AeroSpec.of(m.design).wing;
+  final pieces = [
+    for (final p in m.pieces)
+      if ((p.base ?? p.name).startsWith('rearWing.show')) p,
+  ];
+  if (!wing.show || pieces.isEmpty) return null;
+  return {
+    'id': wing.name,
+    'rise': wing.rise,
+    'nodes': [for (final p in pieces) p.name],
+    'on': showWingOn(m.mounts),
+    'liftsWith': pieces.first.mover,
+    'damagePart': 'boot',
   };
 }
