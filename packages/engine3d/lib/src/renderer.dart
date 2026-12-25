@@ -232,6 +232,22 @@ class _V {
 
 double _ch(int c, int shift) => ((c >> shift) & 255) / 255;
 
+/// How much of spotlight [l] reaches a corner the light travels to along
+/// (x, y, z) (a unit vector): 1 inside its beam, fading to 0 at its edge.
+double _cone(SpotLight l, double x, double y, double z) {
+  final c = x * l.direction.x + y * l.direction.y + z * l.direction.z;
+  final (ci, co) = spotCosines(l);
+  return ((c - co) / (ci - co)).clamp(0.0, 1.0);
+}
+
+/// The cosines of a spotlight's [SpotLight.inner] and [SpotLight.outer]
+/// angles (the inner kept a little inside the outer).
+(double, double) spotCosines(SpotLight l) {
+  final co = math.cos(l.outer.clamp(0.5, 89.0) * math.pi / 180);
+  final ci = math.cos(l.inner.clamp(0.0, l.outer - 0.25) * math.pi / 180);
+  return (math.max(ci, co + 1e-4), co);
+}
+
 /// Draws scenes as sorted, lit, textured triangles (no depth buffer:
 /// far to near, like the PS1's ordering table).
 class Renderer {
@@ -454,6 +470,9 @@ class Renderer {
     final sr = _ch(scene.sunColor, 16),
         sg = _ch(scene.sunColor, 8),
         sb = _ch(scene.sunColor, 0);
+    final moreN = math.min(scene.moreSuns.length, Scene.maxMoreSuns);
+    final rim = scene.rim;
+    final eye = camera.position;
 
     scene.root.visit(Matrix4.identity(), (node, world) {
       final mesh = node.mesh;
@@ -544,7 +563,15 @@ class Renderer {
         }
         final d = math.max(0.0, -(nx * sun.x + ny * sun.y + nz * sun.z));
         var r = ar + sr * d, g = ag + sg * d, b = ab + sb * d;
-        if (scene.lights.isNotEmpty) {
+        for (var m = 0; m < moreN; m++) {
+          final l = scene.moreSuns[m], ld = l.direction;
+          final k =
+              math.max(0.0, -(nx * ld.x + ny * ld.y + nz * ld.z)) * l.intensity;
+          r += _ch(l.color, 16) * k;
+          g += _ch(l.color, 8) * k;
+          b += _ch(l.color, 0) * k;
+        }
+        if (scene.lights.isNotEmpty || rim != null) {
           final wx = ws[0] * x + ws[4] * y + ws[8] * z + ws[12];
           final wy = ws[1] * x + ws[5] * y + ws[9] * z + ws[13];
           final wz = ws[2] * x + ws[6] * y + ws[10] * z + ws[14];
@@ -553,13 +580,35 @@ class Renderer {
                 dy = l.position.y - wy,
                 dz = l.position.z - wz;
             final dist = math.sqrt(dx * dx + dy * dy + dz * dz) + 1e-6;
-            final k =
+            var k =
                 math.max(0.0, (nx * dx + ny * dy + nz * dz) / dist) *
                 l.intensity /
                 (1 + (dist / l.range) * (dist / l.range) * 4);
+            if (l is SpotLight) {
+              k *= _cone(l, -dx / dist, -dy / dist, -dz / dist);
+            }
             r += _ch(l.color, 16) * k;
             g += _ch(l.color, 8) * k;
             b += _ch(l.color, 0) * k;
+          }
+          if (rim != null) {
+            // Toward the camera from the corner.
+            var ex = eye.x - wx, ey = eye.y - wy, ez = eye.z - wz;
+            final el = math.sqrt(ex * ex + ey * ey + ez * ez) + 1e-9;
+            ex /= el;
+            ey /= el;
+            ez /= el;
+            final f = 1 - (nx * ex + ny * ey + nz * ez).clamp(0.0, 1.0);
+            var k = math.pow(f, rim.power).toDouble() * rim.intensity;
+            if (rim.direction case final rd?) {
+              k *= (-(nx * rd.x + ny * rd.y + nz * rd.z) * 0.7 + 0.3).clamp(
+                0.0,
+                1.0,
+              );
+            }
+            r += _ch(rim.color, 16) * k;
+            g += _ch(rim.color, 8) * k;
+            b += _ch(rim.color, 0) * k;
           }
         }
         lr[i] = r;

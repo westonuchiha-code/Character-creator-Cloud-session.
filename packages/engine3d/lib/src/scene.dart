@@ -128,6 +128,62 @@ class PointLight {
   double intensity;
 }
 
+/// A spotlight: a [PointLight] that only lights inside a cone round
+/// [direction] (the way its light travels), whole within [inner] degrees
+/// of it and fading to nothing at [outer] degrees (both measured from the
+/// middle of the beam).
+class SpotLight extends PointLight {
+  SpotLight({
+    required super.position,
+    required Vector3 direction,
+    super.color,
+    super.range,
+    super.intensity,
+    this.inner = 18,
+    this.outer = 28,
+  }) : direction = direction.normalized();
+
+  /// The way its light travels.
+  Vector3 direction;
+
+  /// The beam's whole part and its edge, degrees from its middle.
+  double inner, outer;
+}
+
+/// A second light from far away (a fill light, a back light, the moon
+/// beside a street's glow): like the sun, without a place.
+class DirectionalLight {
+  DirectionalLight({
+    required Vector3 direction,
+    this.color = 0xFFFFFFFF,
+    this.intensity = 1,
+  }) : direction = direction.normalized();
+
+  /// The way its light travels.
+  Vector3 direction;
+  int color;
+  double intensity;
+}
+
+/// A coloured rim: light along the edges of things, where their surface
+/// turns away from the camera. With a [direction] (the way the light
+/// travels) only the edges that face that light take it (a back light's
+/// outline); without, every edge.
+class RimLight {
+  RimLight({
+    this.color = 0xFFFFFFFF,
+    this.intensity = 1,
+    this.power = 2.5,
+    Vector3? direction,
+  }) : direction = direction?.normalized();
+  int color;
+  double intensity;
+
+  /// How thin the rim is (higher: only the very edge).
+  double power;
+  Vector3? direction;
+}
+
 /// Everything to draw, and how it is lit.
 class Scene {
   Scene({
@@ -144,9 +200,12 @@ class Scene {
     this.fogNear = 12,
     this.fogFar = 40,
     List<PointLight>? lights,
+    List<DirectionalLight>? moreSuns,
+    this.rim,
   }) : root = root ?? Node(name: 'root'),
        sunDirection = (sunDirection ?? Vector3(-0.4, -1, -0.3))..normalize(),
-       lights = lights ?? [];
+       lights = lights ?? [],
+       moreSuns = moreSuns ?? [];
 
   final Node root;
   int sky, ambient;
@@ -174,5 +233,15 @@ class Scene {
 
   /// Fog starts at [fogNear] and hides everything by [fogFar].
   double fogNear, fogFar;
+
+  /// Point lights and spotlights ([SpotLight]).
   final List<PointLight> lights;
+
+  /// Lights from far away beside the sun (fill, back; up to
+  /// [maxMoreSuns] are drawn).
+  final List<DirectionalLight> moreSuns;
+  static const maxMoreSuns = 4;
+
+  /// A coloured rim along things' edges (null: none).
+  RimLight? rim;
 }

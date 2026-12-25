@@ -398,6 +398,11 @@ class _Core {
     'lights',
     'light_pos',
     'light_color',
+    'light_dir',
+    'more_dir',
+    'more_color',
+    'rim_color',
+    'rim_dir',
     'eye_pos',
   ];
 
@@ -409,6 +414,11 @@ class _Core {
     'lights',
     'light_pos',
     'light_color',
+    'light_dir',
+    'more_dir',
+    'more_color',
+    'rim_color',
+    'rim_dir',
     'eye_pos',
   ];
 
@@ -990,27 +1000,38 @@ class _FrameState {
       camera,
       perPixel ? GpuRenderer.maxPixelLights : GpuRenderer.maxLights,
     );
+    final more = math.min(scene.moreSuns.length, Scene.maxMoreSuns);
     put('lights', [
       perPixel ? 0 : lights.length.toDouble(),
       o.lighting ? 1 : 0,
       perPixel ? 1 : 0,
-      0,
+      more.toDouble(),
     ]);
-    for (var i = 0; i < (perPixel ? 0 : lights.length); i++) {
-      final l = lights[i];
-      fi.setAll(core.frameAt['light_pos']! + i * 4, [
-        l.position.x,
-        l.position.y,
-        l.position.z,
-        l.range,
+    if (!perPixel) _putLights(fi, core.frameAt, lights);
+    for (var i = 0; i < more; i++) {
+      final l = scene.moreSuns[i], c = l.color;
+      fi.setAll(core.frameAt['more_dir']! + i * 4, [
+        l.direction.x,
+        l.direction.y,
+        l.direction.z,
+        0,
       ]);
-      final c = l.color;
-      fi.setAll(core.frameAt['light_color']! + i * 4, [
+      fi.setAll(core.frameAt['more_color']! + i * 4, [
         ((c >> 16) & 255) / 255 * l.intensity,
         ((c >> 8) & 255) / 255 * l.intensity,
         (c & 255) / 255 * l.intensity,
         1,
       ]);
+    }
+    if (scene.rim case final rim?) {
+      final c = rim.color, d = rim.direction;
+      put('rim_color', [
+        ((c >> 16) & 255) / 255 * rim.intensity,
+        ((c >> 8) & 255) / 255 * rim.intensity,
+        (c & 255) / 255 * rim.intensity,
+        rim.power,
+      ]);
+      put('rim_dir', [d?.x ?? 0, d?.y ?? 0, d?.z ?? 0, d == null ? 0 : 1]);
     }
     final eye = camera.position;
     put('eye_pos', [eye.x, eye.y, eye.z, 1]);
@@ -1019,9 +1040,18 @@ class _FrameState {
     // The lights again for the fragment shader (lighting per pixel).
     final li = Float32List(core.lightFloats);
     void lput(String name, List<double> v) => li.setAll(core.lightAt[name]!, v);
-    for (final name in ['ambient', 'sun_dir', 'sun_color', 'eye_pos']) {
+    for (final (name, floats) in const [
+      ('ambient', 4),
+      ('sun_dir', 4),
+      ('sun_color', 4),
+      ('eye_pos', 4),
+      ('more_dir', 16),
+      ('more_color', 16),
+      ('rim_color', 4),
+      ('rim_dir', 4),
+    ]) {
       final at = core.frameAt[name]!;
-      lput(name, fi.sublist(at, at + 4));
+      lput(name, fi.sublist(at, at + floats));
     }
     final fogAt = core.frameAt['fog']!;
     lput('fog', fi.sublist(fogAt, fogAt + 4));
@@ -1029,26 +1059,9 @@ class _FrameState {
       perPixel ? lights.length.toDouble() : 0,
       o.lighting ? 1 : 0,
       perPixel ? 1 : 0,
-      0,
+      more.toDouble(),
     ]);
-    if (perPixel) {
-      for (var i = 0; i < lights.length; i++) {
-        final l = lights[i];
-        li.setAll(core.lightAt['light_pos']! + i * 4, [
-          l.position.x,
-          l.position.y,
-          l.position.z,
-          l.range,
-        ]);
-        final c = l.color;
-        li.setAll(core.lightAt['light_color']! + i * 4, [
-          ((c >> 16) & 255) / 255 * l.intensity,
-          ((c >> 8) & 255) / 255 * l.intensity,
-          (c & 255) / 255 * l.intensity,
-          1,
-        ]);
-      }
-    }
+    if (perPixel) _putLights(li, core.lightAt, lights);
     final lightView = host.emplace(ByteData.sublistView(li));
 
     // What to draw: solid parts by layer, see-through ones after.
@@ -1494,6 +1507,35 @@ class _FrameState {
     for (var i = 0; i < keyed.length; i++) {
       list[i] = copy[keyed[i].$2];
     }
+  }
+}
+
+/// Writes [lights] into a uniform block's floats [to] (its members at
+/// [at]): each one's place and range, colour, and beam (a spotlight's
+/// direction and cone; any other lights all round).
+void _putLights(Float32List to, Map<String, int> at, List<PointLight> lights) {
+  for (var i = 0; i < lights.length; i++) {
+    final l = lights[i], c = l.color;
+    to.setAll(at['light_pos']! + i * 4, [
+      l.position.x,
+      l.position.y,
+      l.position.z,
+      l.range,
+    ]);
+    final (inner, outer) = l is SpotLight ? spotCosines(l) : (-1.0, -2.0);
+    to.setAll(at['light_color']! + i * 4, [
+      ((c >> 16) & 255) / 255 * l.intensity,
+      ((c >> 8) & 255) / 255 * l.intensity,
+      (c & 255) / 255 * l.intensity,
+      inner,
+    ]);
+    final d = l is SpotLight ? l.direction : null;
+    to.setAll(at['light_dir']! + i * 4, [
+      d?.x ?? 0,
+      d?.y ?? 0,
+      d?.z ?? 0,
+      outer,
+    ]);
   }
 }
 
