@@ -1264,9 +1264,15 @@ FacetMesh _wristMesh(FacetWristBall w, Map<String, Vector3> at) {
 }
 
 /// PNG of [argb] pixels (square or not), without an alpha channel if it
-/// would be fully opaque anyway.
-Uint8List argbToPng(Uint32List argb, int width, int height) =>
-    _png(argb, width, height);
+/// would be fully opaque anyway. [smallest]: packed both ways a picture
+/// of few flat colours may pack best, and the smaller kept (the same
+/// pixels either way; it takes twice as long).
+Uint8List argbToPng(
+  Uint32List argb,
+  int width,
+  int height, {
+  bool smallest = false,
+}) => _png(argb, width, height, smallest: smallest);
 
 /// The lip-sync mouths, from shut to wide open, with the sounds each is
 /// for (the eyes and brows at rest). The same five the Creator's Mood
@@ -1496,7 +1502,7 @@ bool _hasTransparency(Uint32List argb) {
   return false;
 }
 
-Uint8List _png(Uint32List argb, int w, int h) {
+Uint8List _png(Uint32List argb, int w, int h, {bool smallest = false}) {
   final opaque = !_hasTransparency(argb);
   final image = img.Image(width: w, height: h, numChannels: opaque ? 3 : 4);
   for (var y = 0; y < h; y++) {
@@ -1516,7 +1522,12 @@ Uint8List _png(Uint32List argb, int w, int h) {
       }
     }
   }
-  return img.encodePng(image, level: 9);
+  final png = img.encodePng(image, level: 9);
+  if (!smallest) return png;
+  // (Rows as they are: flat colours and repeated patterns then pack
+  // smaller than each pixel's difference from its neighbours does.)
+  final plain = img.encodePng(image, level: 9, filter: img.PngFilter.none);
+  return plain.length < png.length ? plain : png;
 }
 
 class _Buffers {

@@ -19,7 +19,9 @@ import '../design.dart';
 import '../geometry.dart';
 import '../model.dart';
 import '../mounts.dart';
+import '../paint/livery.dart' show Wear;
 import '../paint/page.dart';
+import '../paint/rim_split.dart';
 
 /// The rim's style.
 enum RimStyle {
@@ -271,6 +273,8 @@ class WheelSpec {
     required this.ride,
     required this.brakes,
     required this.radius,
+    this.rimFront,
+    this.rimRear,
   });
 
   /// [d]'s wheels on [b].
@@ -284,6 +288,11 @@ class WheelSpec {
     final width = mm == null ? b.wheelWidth : mm / 1000;
     final bead = inch * 0.0127;
     final stockLike = size == 'stock' && wid == 'stock';
+    final finish = _enum(RimFinish.values, p[WheelSlots.finish]);
+    final split =
+        RimSplit.of(d) == RimSplit.own &&
+        (finish == RimFinish.painted || finish == RimFinish.polishedLip) &&
+        Wear.of(d) != Wear.barnFind;
     // Bigger rims: lower profiles, the same height near enough (a
     // little more each inch); chunky tyres stand taller; stretched ones
     // are low and pulled over a wide rim.
@@ -299,7 +308,7 @@ class WheelSpec {
     };
     return WheelSpec(
       rim: _enum(RimStyle.values, p[WheelSlots.rim]),
-      finish: _enum(RimFinish.values, p[WheelSlots.finish]),
+      finish: finish,
       tyre: tyre,
       inch: inch,
       width: width,
@@ -308,6 +317,9 @@ class WheelSpec {
       ride: (rideHeights[p[WheelSlots.ride]]?.$2 ?? 0) / 1000,
       brakes: _enum(Brakes.values, p[WheelSlots.brakes]),
       radius: bead + wall,
+      // (Rear rims in a colour of their own: paint/rim_split.dart.)
+      rimFront: split ? d.colors['rim'] ?? 0xFFC4C8CC : null,
+      rimRear: split ? d.colors[RimSplit.channel] ?? 0xFFE8742A : null,
     );
   }
 
@@ -327,7 +339,19 @@ class WheelSpec {
           ride: ride,
           brakes: brakes,
           radius: radius,
+          rimFront: rimFront,
+          rimRear: rimRear,
         );
+
+  /// The front and the rear rims' colours when the rear have their own
+  /// (painted rims, not rusted away; null: all four the rims' colour).
+  final int? rimFront, rimRear;
+
+  /// Whether the lip is polished metal whatever the rims' paint.
+  bool get polishedLip =>
+      finish == RimFinish.polishedLip ||
+      (finish == RimFinish.painted &&
+          (rim == RimStyle.deepDish || rim == RimStyle.mesh));
 
   final RimStyle rim;
   final RimFinish finish;
@@ -688,10 +712,20 @@ List<CarPiece> _statePieces(
   final sign = wheelFace(a);
   final id = wheelIdOf(a);
   final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), a.side.sign * w.camber);
+  final mesh = _tilted(wheelMesh(w, sign, state), tilt);
+  if ((w.rimFront, w.rimRear) case (final front?, final rear?)) {
+    tintRims(
+      mesh,
+      a.axle == Axle.rear ? rear : front,
+      rimBase(front, rear),
+      reach: (w.polishedLip ? w.barrel : w.rimRadius) / w.radius,
+      lip: !w.polishedLip,
+    );
+  }
   return [
     CarPiece(
       wheelPieceName(id, state),
-      _tilted(wheelMesh(w, sign, state), tilt),
+      mesh,
       position: at.clone(),
       wheel: true,
       axle: tilt.rotated(Vector3(0, 0, 1)),

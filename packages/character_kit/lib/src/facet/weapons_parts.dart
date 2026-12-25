@@ -339,6 +339,10 @@ const _presets = <String, _Preset>{
     {'blade': 'spoon', 'guard': 'tsuba', 'grip': 'wrapped', 'pommel': 'disc'},
     {'grip.length': 0.1, 'grip.thick': 0.018, 'grip.bands': 4},
   ),
+  'raceFlag': _Preset(
+    {'blade': 'flag', 'guard': 'collar', 'grip': 'dark', 'pommel': 'cap'},
+    {'grip.length': 0.11, 'grip.thick': 0.015, 'guard.width': 0.6},
+  ),
   'roundShield': _Preset(
     {'shape': 'round', 'face': 'pinwheel', 'rim': 'metal', 'boss': 'stepped'},
     {'rim.band': 0.148837},

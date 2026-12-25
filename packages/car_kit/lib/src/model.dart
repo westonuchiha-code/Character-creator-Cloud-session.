@@ -13,6 +13,8 @@ import 'design.dart';
 import 'geometry.dart';
 import 'lights.dart';
 import 'mounts.dart';
+import 'paint/finish.dart';
+import 'paint/patterns.dart' show SecondFinish;
 import 'paint/livery.dart';
 import 'parts/back_fit.dart';
 import 'parts/engine.dart';
@@ -24,6 +26,9 @@ import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
 import 'parts/wheels.dart' show WheelSpec, tyreDrops, tyrePieceOf;
 import 'pose.dart';
+import 'registry.dart' show CarKit;
+import 'window_fit.dart';
+import 'windows.dart';
 
 /// One piece of a car: a mesh with the light baked into its colours,
 /// placed at [position] in car space.
@@ -145,66 +150,58 @@ class CarPiece {
   late final CarLamp? lamp = dark ? null : CarLamp.of(base ?? name);
 
   /// This piece moved by [by].
-  CarPiece moved(Vector3 by) => CarPiece(
-    name,
-    mesh,
-    position: position + by,
-    wheel: wheel,
-    glass: glass,
-    mover: mover,
-    extra: extra,
-    tint: tint,
-    paint: paint,
-    axle: axle,
-    unsprung: unsprung,
-    kingpin: kingpin == null ? null : kingpin! + by,
-    cabin: cabin,
-    plastic: plastic,
-    engine: engine,
-    bay: bay,
-    ground: ground,
-    picture: picture,
-    damagePart: damagePart,
-    stage: stage,
-    base: base,
-    dark: dark,
-    room: room,
-    wear: wear,
-  );
+  CarPiece moved(Vector3 by) => _copy(by: by);
 
-  /// This piece with [mesh] for its own (cut, reshaped).
-  CarPiece withMesh(Mesh mesh) => CarPiece(
-    name,
-    mesh,
-    position: position,
-    wheel: wheel,
-    glass: glass,
-    mover: mover,
-    extra: extra,
-    tint: tint,
-    paint: paint,
-    axle: axle,
-    unsprung: unsprung,
-    kingpin: kingpin,
-    cabin: cabin,
-    plastic: plastic,
-    engine: engine,
-    bay: bay,
-    ground: ground,
-    picture: picture,
-    damagePart: damagePart,
-    stage: stage,
-    base: base,
-    dark: dark,
-    room: room,
-    wear: wear,
-  );
+  /// This piece riding the part [mover].
+  CarPiece on(String mover) => _copy(mover: mover);
+
+  /// This piece called [name].
+  CarPiece named(String name) => _copy(name: name);
+
+  /// This piece with [mesh] for its own.
+  CarPiece withMesh(Mesh mesh) => _copy(mesh: mesh);
+
+  CarPiece _copy({Vector3? by, String? mover, String? name, Mesh? mesh}) =>
+      CarPiece(
+        name ?? this.name,
+        mesh ?? this.mesh,
+        position: by == null ? position : position + by,
+        wheel: wheel,
+        glass: glass,
+        mover: mover ?? this.mover,
+        extra: extra,
+        tint: tint,
+        paint: paint,
+        axle: axle,
+        unsprung: unsprung,
+        kingpin: kingpin == null || by == null ? kingpin : kingpin! + by,
+        cabin: cabin,
+        plastic: plastic,
+        engine: engine,
+        bay: bay,
+        ground: ground,
+        picture: picture,
+        damagePart: damagePart,
+        stage: stage,
+        base: base,
+        dark: dark,
+        room: room,
+        wear: wear,
+      );
 }
 
 /// A part that opens: every piece of it turns about [pivot] round
 /// [axis], by [angle] (radians) when fully open.
 class CarMover {
-  CarMover(this.id, this.pivot, this.axis, this.angle, {this.slide});
+  CarMover(
+    this.id,
+    this.pivot,
+    this.axis,
+    this.angle, {
+    this.slide,
+    this.on,
+    this.sill,
+  });
 
   /// Its mount's id: 'door.right', 'door.left', 'bonnet', 'hatch'.
   final String id;
@@ -215,9 +212,18 @@ class CarMover {
   /// side and back along it; it does not turn). Null: it turns.
   final Vector3? slide;
 
+  /// The part it is on, and moves with (a window: its door). Null: the
+  /// body. With one, it may both turn and slide.
+  final String? on;
+
+  /// A window that winds down: up from its door's belt (unit, in the
+  /// door's own space, through [pivot]). What of the window is under it
+  /// once it has moved is inside the door.
+  final Vector3? sill;
+
   /// This part moved by [by].
   CarMover moved(Vector3 by) =>
-      CarMover(id, pivot + by, axis, angle, slide: slide);
+      CarMover(id, pivot + by, axis, angle, slide: slide, on: on, sill: sill);
 }
 
 /// A camera shot of a car: looking at [target] across [span] metres, from
@@ -248,6 +254,8 @@ class CarModel {
     required this.pieces,
     required this.mounts,
     this.movers = const [],
+    this.windows = const [],
+    this.shownWith = const {},
     this.page,
     this.pageSize = 0,
     this.glassTint = carStockGlass,
@@ -316,6 +324,15 @@ class CarModel {
 
   /// What opens (empty for a grey box).
   final List<CarMover> movers;
+
+  /// The side windows that wind down (each a part in [movers] too, on
+  /// its door).
+  final List<CarWindow> windows;
+
+  /// Pieces that are inside the body until a part opens (a pop-up
+  /// lamp's box under its lid): by name ([CarPiece.base] or its name),
+  /// the part's id. They are not drawn while that part is shut.
+  final Map<String, String> shownWith;
 
   /// The texture page: ARGB, [pageSize] square (null for a grey box:
   /// plain shaded solids).
@@ -428,6 +445,10 @@ class CarModel {
   /// the lining's and the fit-out's colours, about what it weighs,
   /// whether its fairy lights light, whether it lies over the engine's
   /// lid in a bed's floor, its box).
+  ///
+  /// And the side windows that wind down ('windows': each one's part and
+  /// door, how far its pane goes down, the opening it leaves, whether
+  /// someone beside it can lean out of it: window_fit.dart).
   Map<String, Object?> get gameData => {
     'drive': design.drive.name,
     'seats': [for (final s in seats) s.toJson()],
@@ -442,11 +463,45 @@ class CarModel {
       for (final p in pieces)
         if (p.lamp != null) p.name,
     ]),
+    'paint': paintData,
     'livery': livery.gameData,
     'tyres': _tyres(WheelSpec.of(design, body)),
+    'rims': rimsData,
     'upholstery': upholstery,
     'back': back,
+    'windows': windowsGameData(this),
   };
+
+  /// The paint ('paint'): its finish, its colours (opaque ARGB) and where
+  /// the second one goes; a colour-shift paint's two ends ('shift': the
+  /// page has the turn baked in by the way each panel faces; a game
+  /// with a shader of its own can turn it by the view instead).
+  Map<String, Object?> get paintData {
+    int col(String id) => CarKit.channel(id)!.valueIn(design);
+    final finish = PaintFinish.of(design);
+    return {
+      'finish': finish.name,
+      'color': col('paint'),
+      'twoTone': TwoTone.of(design).name,
+      'second': col('paint2'),
+      if (SecondFinish.of(design) != SecondFinish.same)
+        'secondFinish': SecondFinish.of(design).name,
+      if (finish == PaintFinish.shift)
+        'shift': [col('paint'), col('paintShift')],
+    };
+  }
+
+  /// The rims ('rims'): their finish and their colours front and rear
+  /// (opaque ARGB; the same unless the rear rims have their own).
+  Map<String, Object?> get rimsData {
+    final w = WheelSpec.of(design, body);
+    final all = CarKit.channel('rim')!.valueIn(design);
+    return {
+      'finish': w.finish.name,
+      'front': w.rimFront ?? all,
+      'rear': w.rimRear ?? all,
+    };
+  }
 
   Map<String, Object?> _tyres(WheelSpec w) => {
     'kind': w.tyre.name,
@@ -672,6 +727,16 @@ class Car {
   CarPose _pose = CarPose.shut;
   CarPose get pose => _pose;
 
+  /// Each wound-down window's piece as it was built (what is drawn is
+  /// cut at the door's belt).
+  final _whole = <Node, Mesh?>{};
+
+  /// Where [m]'s node is when shut: its pivot, from the part it is on.
+  Vector3 _restOf(CarMover m) {
+    final on = model.movers.where((o) => o.id == m.on).firstOrNull;
+    return on == null ? m.pivot : m.pivot - on.pivot;
+  }
+
   void _rebake(Node n, Quaternion turn) {
     final m = n.mesh;
     if (m?.colors case final c?) {
@@ -735,16 +800,32 @@ class Car {
   }
 
   void _setMovers() {
+    // (A wound-down window's pieces whole again, to be lit as they turn.)
+    _whole.forEach((n, mesh) => n.mesh = mesh);
     for (final m in model.movers) {
       final node = _movers[m.id];
       if (node == null) continue;
       final open = openOf(m.id);
       final q = Quaternion.axisAngle(m.axis, m.angle * open);
       if (m.slide case final by?) {
-        node.position = m.pivot + by * open;
+        node.position = _restOf(m) + by * open;
       }
       node.rotation = q;
-      _rebake(node, q);
+      // (What is on a part that is on another is lit as both turn it.)
+      if (m.on == null) _rebake(node, q);
+    }
+    // A window wound down: what of it is under the belt is inside its
+    // door, and not drawn.
+    for (final m in model.movers) {
+      if (m.sill == null) continue;
+      final open = openOf(m.id);
+      for (final n in _movers[m.id]?.children ?? const <Node>[]) {
+        final whole = _whole[n] ??= n.mesh;
+        if (whole == null) continue;
+        final cut = windowMeshAt(whole, m, open, at: n.position);
+        n.mesh = cut ?? whole;
+        n.visible = cut != null;
+      }
     }
   }
 
@@ -757,6 +838,9 @@ class Car {
     final bay = pose.of(model.bayAccess) > 0;
     for (final p in model.pieces) {
       if (p.bay) _named[p.name]?.visible = bay;
+      if (model.shownWith[p.base ?? p.name] case final id?) {
+        _named[p.name]?.visible = pose.of(id) > 0;
+      }
     }
   }
 
@@ -958,8 +1042,17 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
 
   final movers = <String, Node>{
     for (final m in model.movers)
-      m.id: root.add(Node(name: m.id, position: m.pivot.clone())),
+      if (m.on == null)
+        m.id: root.add(Node(name: m.id, position: m.pivot.clone())),
   };
+  // (A part on another: under it, placed from its pivot.)
+  for (final m in model.movers) {
+    final on = model.movers.where((o) => o.id == m.on).firstOrNull;
+    if (on == null || movers[on.id] == null) continue;
+    movers[m.id] = movers[on.id]!.add(
+      Node(name: m.id, position: m.pivot - on.pivot),
+    );
+  }
   final wheels = <Node>[];
   final axles = <Vector3>[];
   final steered = <(Node, Vector3, Vector3)>[];
@@ -998,6 +1091,8 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     named[p.name] = n;
     // (The engine bay is shut, the glow off.)
     if (p.bay || p.ground) n.visible = false;
+    // (Inside the body until its part opens.)
+    if (model.shownWith.containsKey(p.base ?? p.name)) n.visible = false;
     if (p.wheel) {
       wheels.add(n);
       axles.add(p.axle);

@@ -20,6 +20,7 @@ import 'paint/finish.dart';
 import 'paint/livery.dart';
 import 'paint/cabin_page.dart';
 import 'paint/page.dart';
+import 'paint/rim_split.dart';
 import 'paint/tiles.dart' show mix;
 import 'parts/aero.dart';
 import 'parts/aero_build.dart';
@@ -58,6 +59,7 @@ import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
 import 'registry.dart';
 import 'seating.dart';
+import 'windows.dart';
 
 /// Builds [d]'s model. A design that does not validate is built as
 /// [CarKit.repair] makes it. (Until a body's panels are modelled it is
@@ -171,7 +173,13 @@ CarModel _build(CarDesign d, bool fit) {
     ...buildKit(kit, mounts, skin, exhaust: !engine.engine.isElectric),
     // The sides and aero: what stands on a panel that opens moves with
     // it.
-    ...buildAero(aero, mounts, skin, movers: {for (final m in movers) m.id}),
+    ...buildAero(
+      aero,
+      mounts,
+      skin,
+      movers: {for (final m in movers) m.id},
+      lids: _lidReach(built),
+    ),
     // A taxi's sign, a patrol car's light bar: on the roof.
     ...buildService(service, mounts),
   ];
@@ -244,7 +252,20 @@ CarModel _build(CarDesign d, bool fit) {
     paintWear(page, modelled.livery, livery.wear, livery.dirt);
   }
   int col(String id) => CarKit.channel(id)!.valueIn(r);
-  paintWheels(page, wheels, rim: col('rim'), caliper: col('caliper'));
+  paintWheels(
+    page,
+    wheels,
+    // (Rear rims of their own colour: the tiles in the colour both are
+    // tinted from, paint/rim_split.dart.)
+    rim: switch ((wheels.rimFront, wheels.rimRear)) {
+      (final front?, final rear?) => rimBase(front, rear),
+      _ => col('rim'),
+    },
+    caliper: col('caliper'),
+  );
+  if (livery.wear == Wear.barnFind) {
+    paintWheelRust(page, wheels.radius, wheels.rimRadius);
+  }
   // (A three-wheeler's own round lamps: the page's lamp is the round
   // one.)
   final lampKit = nose.isCowl
@@ -262,6 +283,7 @@ CarModel _build(CarDesign d, bool fit) {
       : kit;
   paintKit(page, lampKit, accent: col('accent'), greyBox: modelled == null);
   paintAero(page, aero, coat: modelled == null ? null : _coat(r));
+  if (modelled != null && livery.wear == Wear.barnFind) paintBarnTiles(page);
   paintService(page, service);
   if (extras.cornerLamps != CornerLamps.none) paintCornerLamp(page);
   if (extras.lampShow) paintLampShow(page);
@@ -275,12 +297,22 @@ CarModel _build(CarDesign d, bool fit) {
     seat3: col('seat3'),
     accent: col('accent'),
     body: modelled == null ? greyBody : _coat(r).base,
+    curtain: col(Curtains.channel),
   );
+  // (Glass in the sides behind the front doors: where curtains hang.)
+  final sideGlass =
+      modelled == null ||
+      built.any(
+        (p) =>
+            p.name.startsWith('glass.quarter') ||
+            p.name.startsWith('glass.door.rear'),
+      );
   final inside = buildInterior(
     interior,
     mounts,
     shell: modelled == null,
     clearTint: mix(col('accent'), 0xFFFFFFFF, 0.25),
+    sideGlass: sideGlass,
   );
   if (modelled != null) paintDoorCard(page, interior, cabinColors);
   // What fills the back: behind the front seats, or in the bed.
@@ -303,9 +335,17 @@ CarModel _build(CarDesign d, bool fit) {
   // The engine bay and the underside: from the mounts, on the interior
   // parts' page.
   final cabinPage = paintCabin(interior, cabinColors);
+  paintCabinExtras(CabinPage(cabinPage), interior, cabinColors);
   paintBack(CabinPage(cabinPage), lining: col('back'), fit: col('back2'));
   // (Only a car with the box carries its tiles: every other car's page
   // stays as it was.)
+  if (back.place != null && backFit.fitted) {
+    paintFittedBack(
+      CabinPage(cabinPage),
+      lining: col('back'),
+      fit: col('back2'),
+    );
+  }
   if (back.place != null && backFit == BackFit.shopBox) {
     paintShopBox(
       CabinPage(cabinPage),
@@ -374,7 +414,7 @@ CarModel _build(CarDesign d, bool fit) {
             ...guardPieces,
           ],
         );
-  final pieces = [
+  final placed = [
     for (final p in shell) p.moved(lift),
     for (final p in kitPieces) p.moved(lift),
     for (final p in pipes) p.moved(lift),
@@ -394,6 +434,10 @@ CarModel _build(CarDesign d, bool fit) {
     ...buildWheels(wheels, arches, states: tyreStatesOf(r)),
     ...trike.wheel,
   ];
+  // The side windows wind down: each door's glass a part of its own, on
+  // its door (windows.dart).
+  final shellMovers = [for (final m in movers) m.moved(lift)];
+  final (pieces, windows) = fitWindows(placed, shellMovers);
   final glowColor = col('glow');
   // The damage the design asks for: each part damaged swapped for its
   // stage's pieces, skinned from its stage's page (damage/damage.dart).
@@ -466,11 +510,18 @@ CarModel _build(CarDesign d, bool fit) {
     mounts: mounts,
     wheelArches: arches,
     movers: [
-      for (final m in [...movers, ...back.movers, ...kitMovers(kit, mounts)])
+      for (final m in [
+        ...shellMovers,
+        for (final m in back.movers) m.moved(lift),
+        for (final m in kitMovers(kit, mounts)) m.moved(lift),
+      ])
         // (A three-wheeler's nose: what opened ahead of the cabin is
         // gone with it.)
-        if (!nose.isCowl || pieces.any((p) => p.mover == m.id)) m.moved(lift),
+        if (!nose.isCowl || pieces.any((p) => p.mover == m.id)) m,
+      for (final w in windows) w.mover,
     ],
+    windows: windows,
+    shownWith: kitShownWith(kit),
     page: page.px,
     pageSize: pageTexels,
     glassTint: CarKit.windowTintOf(r),
@@ -497,11 +548,18 @@ CarModel _build(CarDesign d, bool fit) {
       kit: kit,
       glow: glowColor,
       service: service,
+      movers: [for (final m in kitMovers(kit, mounts)) m.moved(lift)],
     ),
     service: service,
     interior: interior,
     upholstery: {
       ...upholsteryGameData(interior, cabinColors),
+      ...cabinExtrasGameData(
+        interior,
+        mounts.cabin,
+        cabinColors,
+        sideGlass: sideGlass,
+      ),
       // (How worn the inside is: EXPORTS.md, Cars: Interior condition.)
       'condition': InteriorWear.values[wearStage].name,
     },
@@ -591,9 +649,27 @@ double _extraMass(InteriorSpec i) =>
     (i.seats == Seats.racing ? -8 : 0) +
     (i.rear == RearCabin.cargoFloor ? -14 : 0);
 
-Coat _coat(CarDesign d) =>
-    Coat(PaintFinish.of(d), CarKit.channel('paint')!.valueIn(d));
+Coat _coat(CarDesign d) => Coat(
+  PaintFinish.of(d),
+  CarKit.channel('paint')!.valueIn(d),
+  shift: CarKit.channel('paintShift')!.valueIn(d),
+);
 
 /// [d] built and put in a scene in one go (on this thread).
 Future<Car> buildCar(CarDesign d, {bool lit = false}) =>
     instantiateCar(buildCarModel(d), lit: lit);
+
+/// How far along the car each of [shell]'s lids reaches (by its mover's
+/// id; not the doors): what stands on one rides with it.
+Map<String, (double, double)> _lidReach(List<CarPiece> shell) {
+  final out = <String, (double, double)>{};
+  for (final p in shell) {
+    final id = p.mover;
+    if (id == null || id.startsWith('door') || p.glass) continue;
+    final b = p.mesh.bounds;
+    final lo = b[0] + p.position.x, hi = b[3] + p.position.x;
+    final (a, z) = out[id] ?? (lo, hi);
+    out[id] = (math.min(a, lo), math.max(z, hi));
+  }
+  return out;
+}

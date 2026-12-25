@@ -254,8 +254,11 @@ void main() {
           // numbers record the day's sizes with a small margin: each new
           // slot adds its name to every car's design, and the kitted
           // car fits every part there is at once, so they move when
-          // parts are added; what is checked is that the damage data
-          // stays out, below.)
+          // parts are added; the paint's game data adds a few hundred
+          // bytes (the rims' and the lettering's colours) and the kitted
+          // car's picture is busier, with a pattern, lettering and a
+          // livery's waves on it. What is checked is that the damage
+          // data stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,

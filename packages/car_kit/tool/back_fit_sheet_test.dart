@@ -5,7 +5,10 @@
 //   MODE=probe: the bodies as they are, the back from above.
 //   MODE=early: every fill in the Micro Van and the Kei Truck.
 //   MODE=cars: every body that takes them, each fill it takes.
-//   MODE=new: the newest fills on every body that takes them.
+//   MODE=new: the newest fills on every body that takes them (FITS=a,b:
+//     those fills instead).
+//   MODE=buckets: racing buckets with harnesses on every body.
+//   MODE=extras: curtains and dash ornaments on every body.
 //   MODE=lod: room_kit's cans, bottles and a glass in full detail beside
 //     the low detail a car uses, close up.
 //   MODE=view: the creator's Back page view (the load shot, the live car
@@ -280,7 +283,16 @@ void main() {
   test('back fit sheet: view', () async {
     await _fonts();
     const cw = 420.0, ch = 340.0, cols = 5;
-    final cells = [for (final b in carBodies) car(b.id, fitsOf(b.id).last)];
+    // (FITS=a: that fill where it fits.)
+    const want = String.fromEnvironment('FITS');
+    final cells = [
+      for (final (i, b) in carBodies.indexed)
+        car(
+          b.id,
+          fitsOf(b.id).contains(want) ? want : fitsOf(b.id).last,
+          i: i + 2,
+        ),
+    ];
     final rows = (cells.length / cols).ceil();
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
@@ -303,17 +315,145 @@ void main() {
     await _save(rec, cw * cols, ch * rows, '$out/view.png');
   }, skip: mode != 'view');
 
+  // Curtains and dash ornaments on every body: from outside through the
+  // glass, with the roof off, and the dash close up.
+  test(
+    'back fit sheet: extras',
+    () async {
+      await _fonts();
+      const cw = 380.0, ch = 300.0, head = 44.0;
+      final cols = [
+        ('curtains tied', {'curtains': 'tied'}, 0),
+        ('curtains drawn', {'curtains': 'drawn'}, 0),
+        ('curtains tied, roof off', {'curtains': 'tied'}, 1),
+        ('helmet', {'ornament': 'helmet'}, 2),
+        ('nodding dog', {'ornament': 'figure'}, 2),
+        ('hanging charm', {'ornament': 'charm'}, 2),
+      ];
+      final w = cw * cols.length, h = head + ch * carBodies.length;
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      canvas.drawRect(
+        ui.Rect.fromLTWH(0, 0, w, h),
+        ui.Paint()..color = const ui.Color(0xFF3A3A40),
+      );
+      _text(
+        canvas,
+        'Curtains and dash ornaments on every body (from the exported .glb)',
+        12,
+        10,
+        size: 18,
+      );
+      for (final (r, b) in carBodies.indexed) {
+        for (final (k, (name, parts, view)) in cols.indexed) {
+          final way = CarKit.colorways[(r + k) % CarKit.colorways.length];
+          final d = CarKit.repair(
+            way.applyTo(
+              CarDesign(name: b.label, parts: {'body': b.id, ...parts}),
+            ),
+          );
+          final m = buildCarModel(d);
+          final c = m.mounts.cabin;
+          final root = await _read(d);
+          if (view != 0) _hide(root, _open);
+          final Camera cam;
+          switch (view) {
+            case 0:
+              cam = _cam(
+                -3 * math.pi / 4 - math.pi / 2,
+                -0.22,
+                b.length * 1.05,
+                Vector3(0, c.sideY + m.lift, (c.rearX + c.headerX) / 2),
+              );
+            case 1:
+              cam = _cam(
+                -3 * math.pi / 4 - math.pi / 2,
+                -0.75,
+                b.length * 0.9,
+                Vector3(0, c.sideY + m.lift, (c.rearX + c.headerX) / 2),
+              );
+            default:
+              // (At the ornament itself: car space z right, the file's
+              // right is -X.)
+              final ps = [
+                for (final p in m.pieces)
+                  if (p.name.startsWith('dash.ornament'))
+                    for (var i = 0; i < p.mesh.positions.length; i += 3)
+                      Vector3(
+                            p.mesh.positions[i],
+                            p.mesh.positions[i + 1],
+                            p.mesh.positions[i + 2],
+                          ) +
+                          p.position,
+              ];
+              final o = ps.reduce((a, b) => a + b) / ps.length.toDouble();
+              cam = _cam(
+                -math.pi - 0.6,
+                -0.45,
+                0.5,
+                Vector3(-o.z, o.y + m.lift, o.x),
+              );
+          }
+          final x = k * cw, y = head + r * ch;
+          await _draw(canvas, root, x, y + 22, cw - 2, ch - 24, cam);
+          _text(canvas, '${b.label}: $name', x + 8, y + 3, size: 13);
+        }
+      }
+      await _save(rec, w, h, '$out/extras.png');
+    },
+    skip: mode != 'extras',
+    timeout: const Timeout(Duration(minutes: 10)),
+  );
+
+  // Bucket seats with harnesses on every body (white show seats).
+  test('back fit sheet: buckets', () async {
+    await sheet(
+      'Racing buckets with four-point harnesses on every body',
+      'Read back from the exported .glb. Roof, back doors and glass left out.',
+      [
+        for (final (i, b) in carBodies.indexed)
+          (
+            b.label,
+            CarKit.repair(
+              CarKit.colorways[i % CarKit.colorways.length].applyTo(
+                CarDesign(
+                  name: b.label,
+                  parts: {
+                    'body': b.id,
+                    'seats': 'racing',
+                    'harness': 'fourPoint',
+                  },
+                ),
+              ),
+            ).copyWith(
+              colors: {
+                ...CarKit.colorways[i % CarKit.colorways.length].colors,
+                'seat': 0xFFF4F1E6,
+                'seat2': 0xFFF4F1E6,
+              },
+            ),
+          ),
+      ],
+      'buckets.png',
+      cols: 5,
+    );
+  }, skip: mode != 'buckets');
+
   // The newest fills on every body that takes them.
   test('back fit sheet: new', () async {
-    const fresh = {
-      'trash',
-      'computers',
-      'tinyRoom',
-      'bottleCrates',
-      'bar',
-      'tarp',
-      'canopy',
-    };
+    // (FITS=a,b,c: those fills instead.)
+    const asked = String.fromEnvironment('FITS');
+    final fresh = asked.isNotEmpty
+        ? asked.split(',').toSet()
+        : const {
+            'trash',
+            'computers',
+            'tinyRoom',
+            'bottleCrates',
+            'bar',
+            'tarp',
+            'canopy',
+          };
     await sheet(
       'New: what fills the back',
       'Read back from the exported .glb. Roof, back doors and glass left out.',

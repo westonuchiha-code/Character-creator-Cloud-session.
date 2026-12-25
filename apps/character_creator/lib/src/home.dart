@@ -20,7 +20,8 @@ import 'package:room_kit/room_kit.dart'
         roomSkidCompanions;
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
-import 'package:car_kit/car_kit.dart' show CarDesign, CarKit, CarText, Drive;
+import 'package:car_kit/car_kit.dart'
+    show CarDesign, CarKit, CarPicture, CarText, Drive;
 import 'package:monster_kit/monster_kit.dart' show MonsterDesign, SlimeSpec;
 
 import 'backdrops/backdrop.dart';
@@ -29,6 +30,7 @@ import 'cars/car_controller.dart';
 import 'cars/car_render.dart';
 import 'cars/car_stage.dart';
 import 'cars/car_tabs.dart';
+import 'cars/car_wrap_picture.dart';
 import 'chrome.dart';
 import 'controller.dart';
 import 'exports.dart';

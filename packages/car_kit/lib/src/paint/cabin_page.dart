@@ -54,11 +54,20 @@ abstract final class CabinAtlas {
   /// A taxi's fare meter: its face (parts/service_build.dart).
   static const meter = Tex(64, 48, 16, 8);
 
-  /// Free for the steps to come: 48 x 16 and 16 x 8 beside the dash and
+  /// Curtain cloth, its pleats down the tile; a dash ornament's tiles
+  /// (a helmet's shell and visor, a nodding dog's face and coat). Painted
+  /// only on a car that has them.
+  static const curtain = Tex(80, 48, 16, 16);
+  static const shell = Tex(96, 48, 8, 8);
+  static const visor = Tex(104, 48, 8, 8);
+  static const dogFace = Tex(96, 56, 8, 8);
+  static const dogCoat = Tex(104, 56, 8, 8);
+
+  /// Free for the steps to come: 16 x 16 and 16 x 8 beside the dash and
   /// the fare meter's face, 80 x 16 at the foot of the engine's tiles ([EngineAtlas]) and two strips left
   /// in the top right quarter (the rest: [WearAtlas]).
   static const free = [
-    Tex(80, 48, 48, 16),
+    Tex(112, 48, 16, 16),
     Tex(64, 56, 16, 8),
     Tex(48, 112, 80, 16),
     Tex(160, 88, 48, 8),
@@ -199,6 +208,24 @@ abstract final class BackAtlas {
   static const shelfBack = Tex(192, 240, 32, 16);
   static const counterTop = Tex(224, 224, 32, 16);
   static const counterFront = Tex(224, 240, 32, 16);
+
+  /// A show van: button-tufted padding (the 'back' colour), a checker
+  /// floor (the 'back2' colour and white), a cabinet's door with a
+  /// porthole, a control panel.
+  static const tufted = Tex(168, 176, 16, 16);
+  static const checker = Tex(184, 176, 16, 16);
+  static const porthole = Tex(200, 176, 16, 16);
+  static const panel = Tex(128, 176, 32, 16);
+
+  /// A sound wall: a speaker's face in its box (the cone's cap in the
+  /// 'back2' colour), a pair of horns.
+  static const speaker = Tex(216, 176, 16, 16);
+  static const horns = Tex(128, 208, 16, 16);
+
+  /// A camp kitchen: a cupboard's door, the unit's top (a sink and a
+  /// two-ring hob).
+  static const cupboard = Tex(232, 176, 16, 16);
+  static const hob = Tex(80, 208, 32, 16);
 }
 
 /// The engine bay's and the underside's tiles, on the cabin page's lower

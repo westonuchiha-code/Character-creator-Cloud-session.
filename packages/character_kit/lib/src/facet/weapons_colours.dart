@@ -625,6 +625,64 @@ const _swordDesigns = <WeaponType>[
       gem: 0xFF2FCF7A,
     ),
   ]),
+  // A race flag: [main] and [second] are the cloth's two checks, [metal]
+  // the pole, [wrap] the grip's tape, [gem] the knob on top.
+  WeaponType('raceFlag', 'Race flag', WeaponCarry.rightHand, [
+    WeaponColors(
+      'chequered',
+      'Chequered',
+      main: 0xFFF4F1E8,
+      second: 0xFF17151C,
+      metal: 0xFFC9CED6,
+      wrap: 0xFF24222A,
+      gem: 0xFFE8B93A,
+    ),
+    WeaponColors(
+      'papaya',
+      'Papaya',
+      main: 0xFFFF8A1F,
+      second: 0xFF1D2A6E,
+      metal: 0xFFF2EFE6,
+      wrap: 0xFF1D2A6E,
+      gem: 0xFF3DE0D0,
+    ),
+    WeaponColors(
+      'bubbleTea',
+      'Bubble tea',
+      main: 0xFFFFD9EC,
+      second: 0xFF5A2A8A,
+      metal: 0xFF3AC8A8,
+      wrap: 0xFFFF5FA8,
+      gem: 0xFFFFE23A,
+    ),
+    WeaponColors(
+      'limeSoda',
+      'Lime soda',
+      main: 0xFFC8FF3A,
+      second: 0xFF14323A,
+      metal: 0xFFFF4FA0,
+      wrap: 0xFF14323A,
+      gem: 0xFFFFFFFF,
+    ),
+    WeaponColors(
+      'heatwave',
+      'Heatwave',
+      main: 0xFFFFE14A,
+      second: 0xFFD8263C,
+      metal: 0xFF2A2630,
+      wrap: 0xFF2F6CF0,
+      gem: 0xFF2F6CF0,
+    ),
+    WeaponColors(
+      'midnight',
+      'Midnight',
+      main: 0xFF38E8FF,
+      second: 0xFF1A1440,
+      metal: 0xFF8A7CF0,
+      wrap: 0xFFFF4FD8,
+      gem: 0xFFFF4FD8,
+    ),
+  ]),
 ];
 
 /// Shields made from the owner's references.

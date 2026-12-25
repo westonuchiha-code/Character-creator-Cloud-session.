@@ -162,7 +162,7 @@ class CarCam extends OrbitCam {
 /// on Engine, the doors on Interior) and switches the lights on (Lights);
 /// [night] darkens the scene and lights it with the car's own lamps;
 /// [service] lights the taxi sign, the meter and the beacons (flashing
-/// them in their pattern).
+/// them in their pattern); [windows] winds the side windows down.
 class CarStage extends StatefulWidget {
   const CarStage({
     super.key,
@@ -174,6 +174,7 @@ class CarStage extends StatefulWidget {
     this.view = 'full',
     this.night = false,
     this.service = const CarServiceShow(),
+    this.windows = const {},
   });
   final CarController controller;
   final CarFactory factory;
@@ -183,6 +184,9 @@ class CarStage extends StatefulWidget {
   final String view;
   final bool night;
   final CarServiceShow service;
+
+  /// How far down each side window is (by its part; none: shut).
+  final Map<String, double> windows;
 
   @override
   State<CarStage> createState() => CarStageState();
@@ -567,7 +571,12 @@ class CarStageState extends State<CarStage>
   void _glide(double dt) {
     final c = _car;
     if (c == null) return;
-    final want = carOpenFor(widget.view, c.model);
+    final want = {
+      ...carOpenFor(widget.view, c.model),
+      // (The windows the car has, as far down as the page says.)
+      for (final w in c.model.windows)
+        if (widget.windows[w.id] case final by? when by > 0) w.id: by,
+    };
     var moved = false;
     for (final k in {..._open.keys, ...want.keys}) {
       final now = _open[k] ?? 0, to = want[k] ?? 0;

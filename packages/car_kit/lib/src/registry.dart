@@ -16,7 +16,11 @@ import 'lights.dart';
 import 'model.dart' show carStockGlass;
 import 'mounts.dart';
 import 'paint/finish.dart';
+import 'paint/lettering.dart';
 import 'paint/livery.dart';
+import 'paint/patterns.dart';
+import 'paint/rim_split.dart';
+import 'paint/wrap.dart';
 import 'paint/service_crests.dart';
 import 'paint/stickers.dart';
 import 'parts/aero.dart';
@@ -150,6 +154,7 @@ class CarText {
     required this.maxWidth,
     this.maxLength = 99,
     this.canBeEmpty = true,
+    this.caps = true,
   });
   final String id, label, start;
 
@@ -161,11 +166,14 @@ class CarText {
   final int maxWidth, maxLength;
   final bool canBeEmpty;
 
+  /// Typed in capitals (a script keeps its small letters).
+  final bool caps;
+
   /// [text] as it can be typed here: in capitals, what is not allowed
   /// left out, cut to what fits.
   String clean(String text) {
     final b = StringBuffer();
-    for (final ch in text.toUpperCase().split('')) {
+    for (final ch in (caps ? text.toUpperCase() : text).split('')) {
       if (!allowed.contains(ch)) continue;
       if (b.length >= maxLength || typedWidth('$b$ch') > maxWidth) break;
       b.write(ch);
@@ -702,6 +710,14 @@ abstract final class CarKit {
     CarSlot(Dash.slot, 'Dash', [
       for (final v in Dash.values) _kit(v, v.label, v.note),
     ], area: 'interior'),
+    // (An ornament and curtains: every body has a dash, a mirror's
+    // place and glass behind the seats, so every body takes them.)
+    CarSlot(DashOrnament.slot, 'Dash ornament', [
+      for (final v in DashOrnament.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
+    CarSlot(Curtains.slot, 'Curtains', [
+      for (final v in Curtains.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
     CarSlot(Mats.slot, 'Mats', [
       for (final v in Mats.values) _kit(v, v.label, v.note),
     ], area: 'interior'),
@@ -806,10 +822,33 @@ abstract final class CarKit {
     CarSlot(TwoTone.slot, 'Two-tone', [
       for (final t in TwoTone.values) CarOption(t.name, t.label, note: t.note),
     ], area: 'paint'),
+    // (The second colour's own finish: a carbon roof, a satin bonnet.)
+    CarSlot(
+      SecondFinish.slot,
+      'Second paint finish',
+      [
+        for (final f in SecondFinish.values)
+          CarOption(f.name, f.label, note: f.note),
+      ],
+      area: 'paint',
+      sparse: true,
+    ),
     CarSlot(TrimStyle.slot, 'Trim', [
       for (final t in TrimStyle.values)
         CarOption(t.name, t.label, note: t.note),
     ], area: 'paint'),
+    // (Custom paintwork under the livery, in 'pattern1' and 'pattern2':
+    // paint/patterns.dart. A shuffle leaves it plain half the time.)
+    CarSlot(
+      BodyPattern.slot,
+      'Pattern',
+      [
+        for (final p in BodyPattern.values)
+          CarOption(p.name, p.label, note: p.note),
+      ],
+      area: 'paint',
+      sparse: true,
+    ),
     windowTintSlot,
   ];
 
@@ -899,11 +938,53 @@ abstract final class CarKit {
       area: 'livery',
       sparse: true,
     ),
+    // (The itasha wrap: its backdrop here, its character's picture in
+    // the design's pictures; paint/wrap.dart.)
+    CarSlot(
+      WrapStyle.slot,
+      'Itasha wrap',
+      [
+        for (final w in WrapStyle.values)
+          CarOption(w.name, w.label, note: w.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
     CarSlot(
       RaceNumber.slot,
       'Race number',
       [
         for (final n in RaceNumber.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      NumberTop.slot,
+      'Number on top',
+      [
+        for (final n in NumberTop.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      ScriptStyle.slot,
+      'Side script',
+      [
+        for (final n in ScriptStyle.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      SignStyle.slot,
+      'Signwriting',
+      [
+        for (final n in SignStyle.values)
           CarOption(n.name, n.label, note: n.note),
       ],
       area: 'livery',
@@ -958,6 +1039,13 @@ abstract final class CarKit {
       'Back window sticker',
       [
         const CarOption('none', 'None'),
+        const CarOption(
+          LiverySpec.rearPictureId,
+          'Your picture',
+          note:
+              'The wrap\'s picture (Livery, Wrap) filling the back '
+              'window: a mural',
+        ),
         for (final s in rearStickers) CarOption(s.id, s.label, note: s.note),
         for (final s in sceneStickers) CarOption(s.id, s.label, note: s.note),
       ],
@@ -1038,6 +1126,38 @@ abstract final class CarKit {
       allowed: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.! ',
       maxWidth: 70,
     ),
+    // (The side script keeps its small letters; the signwriting's name
+    // too. A menu board's lines are the trade's words between commas.)
+    CarText(
+      CarTexts.script,
+      'Side script',
+      'Night Runner',
+      allowed:
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+          "0123456789-.!&' ",
+      maxWidth: 999,
+      maxLength: 14,
+      caps: false,
+    ),
+    CarText(
+      CarTexts.signName,
+      'Sign name',
+      'Sunny Bakery',
+      allowed:
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+          "0123456789-.!&' ",
+      maxWidth: 999,
+      maxLength: 14,
+      caps: false,
+    ),
+    CarText(
+      CarTexts.signLine,
+      'Sign line',
+      'FRESH EVERY DAY',
+      allowed: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.!&', ",
+      maxWidth: 999,
+      maxLength: 32,
+    ),
   ];
 
   static CarText? text(String id) {
@@ -1053,6 +1173,18 @@ abstract final class CarKit {
     colors: [
       for (final c in ['livery1', 'livery2', 'livery3']) channel(c)!.valueIn(d),
     ],
+    patternColors: [
+      for (final c in ['pattern1', 'pattern2']) channel(c)!.valueIn(d),
+    ],
+    numberColors: [
+      for (final c in ['number1', 'number2']) channel(c)!.valueIn(d),
+    ],
+    letterColors: [
+      for (final c in ['lettering1', 'lettering2']) channel(c)!.valueIn(d),
+    ],
+    wrapColors: [
+      for (final c in ['wrap1', 'wrap2']) channel(c)!.valueIn(d),
+    ],
   );
 
   /// The wheels' slots (parts/wheels.dart): what fits a body's arches is
@@ -1064,6 +1196,17 @@ abstract final class CarKit {
     CarSlot(WheelSlots.finish, 'Rim finish', [
       for (final f in RimFinish.values) CarOption(f.name, f.label),
     ], area: 'wheels'),
+    // (Rear rims in the colour 'rimRear': paint/rim_split.dart.)
+    CarSlot(
+      RimSplit.slot,
+      'Rear rims',
+      [
+        for (final r in RimSplit.values)
+          CarOption(r.name, r.label, note: r.note),
+      ],
+      area: 'wheels',
+      sparse: true,
+    ),
     CarSlot(WheelSlots.tyre, 'Tyres', [
       for (final t in TyreKind.values) CarOption(t.name, t.label),
     ], area: 'wheels'),
@@ -1458,6 +1601,33 @@ abstract final class CarKit {
   static const channels = [
     CarChannel('paint', 'Body colour', 0xFFF0F0EC, _swatches, area: 'paint'),
     CarChannel('paint2', 'Second colour', 0xFF2A2C30, _swatches, area: 'paint'),
+    // (What a colour-shift paint turns to.)
+    CarChannel('paintShift', 'Shift colour', 0xFF2AA89A, [
+      0xFF2AA89A,
+      0xFF7848B8,
+      0xFFD8B04A,
+      0xFFE0408C,
+      0xFF2A62D8,
+      0xFFB6E04A,
+      0xFFE8742A,
+      0xFF38C0D8,
+      0xFF8C2A34,
+      0xFF1D2B5C,
+    ], area: 'paint'),
+    CarChannel(
+      'pattern1',
+      'Pattern colour',
+      0xFFF4F1E6,
+      _patternSwatches,
+      area: 'paint',
+    ),
+    CarChannel(
+      'pattern2',
+      'Pattern second colour',
+      0xFFE0408C,
+      _patternSwatches,
+      area: 'paint',
+    ),
     CarChannel('accent', 'Accent', 0xFFC8302C, [
       0xFFC8302C,
       0xFFF2D640,
@@ -1478,6 +1648,12 @@ abstract final class CarKit {
     ], area: 'paint'),
     CarChannel('rim', 'Rims', 0xFFC4C8CC, [
       0xFFC4C8CC,
+      0xFFF4F1E6,
+      0xFF202226,
+      ..._swatches,
+    ], area: 'wheels'),
+    CarChannel(RimSplit.channel, 'Rear rims', 0xFFE8742A, [
+      0xFFE8742A,
       0xFFF4F1E6,
       0xFF202226,
       ..._swatches,
@@ -1504,6 +1680,16 @@ abstract final class CarKit {
       0xFF1E3A3C,
       0xFFB8B0A0,
     ], area: 'paint'),
+    CarChannel(Curtains.channel, 'Curtains', 0xFFE8C860, [
+      0xFFE8C860,
+      0xFFF4F1E6,
+      0xFFD85A8A,
+      0xFF3FA8A0,
+      0xFF7A4AB8,
+      0xFFE8742A,
+      0xFF2E5AA8,
+      0xFF8A1E2C,
+    ], area: 'interior'),
     CarChannel('seat', 'Seats', 0xFF54565C, _seatSwatches, area: 'interior'),
     CarChannel(
       'seat2',
@@ -1611,6 +1797,48 @@ abstract final class CarKit {
       _liverySwatches,
       area: 'livery',
     ),
+    CarChannel(
+      'number1',
+      'Number ground',
+      0xFFF2D640,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'number2',
+      'Numerals',
+      0xFF141418,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'wrap1',
+      'Wrap colour',
+      0xFFF8B8D0,
+      _patternSwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'wrap2',
+      'Wrap second colour',
+      0xFFD8306C,
+      _patternSwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'lettering1',
+      'Lettering',
+      0xFFF4F1E6,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'lettering2',
+      'Lettering shadow',
+      0xFF1D2B5C,
+      _liverySwatches,
+      area: 'livery',
+    ),
     CarChannel('plugLeads', 'Plug leads', 0xFF202226, [
       0xFF202226,
       0xFFC8302C,
@@ -1625,6 +1853,15 @@ abstract final class CarKit {
   static const _beaconSwatches = [
     0xFFD8201C, 0xFF2A62D8, 0xFFF2A018, 0xFF30B050, 0xFFE0408C, //
     0xFF8A50FF, 0xFFF4F4FF,
+  ];
+
+  /// Paint for patterns: brights, pastels, a silver and a gold for
+  /// lines, two woods.
+  static const _patternSwatches = [
+    0xFFF4F1E6, 0xFFE0408C, 0xFFF2D640, 0xFF38C0D8, 0xFFE8742A, //
+    0xFF7848B8, 0xFFB6E04A, 0xFFC8302C, 0xFF1D2B5C, 0xFF202226,
+    0xFFF2B8C8, 0xFFA8DCC8, 0xFFC4C8CC, 0xFFD8B04A, 0xFF7A4A2A,
+    0xFFD8B47A,
   ];
 
   static const _liverySwatches = [
@@ -2016,6 +2253,10 @@ abstract final class CarKit {
 
   static CarBody bodyOf(CarDesign d) => carBody(d.body) ?? carBodies.first;
 
+  /// The pictures a car's design may carry ([CarDesign.pictures]):
+  /// 'wrap', the character on its itasha wrap (paint/wrap.dart).
+  static const pictureIds = ['wrap'];
+
   /// What is wrong with [d] in words (empty: it can be built). A slot or
   /// colour left out is fine (it is built with the slot's start); one
   /// that does not exist, or a part that does not fit the body, is not.
@@ -2054,6 +2295,9 @@ abstract final class CarKit {
       } else if (t.clean(e.value) != e.value) {
         out.add('The ${t.label.toLowerCase()} cannot read "${e.value}"');
       }
+    }
+    for (final id in d.pictures.keys) {
+      if (!pictureIds.contains(id)) out.add('A car has no picture "$id"');
     }
     out.addAll(damageProblems(d, body.id));
     out.addAll(tyreProblems(d));
@@ -2105,6 +2349,10 @@ abstract final class CarKit {
         damage: repairDamage(d.copyWith(parts: parts), body.id),
         tyres: repairTyres(d),
         lighting: d.lighting,
+        pictures: {
+          for (final e in d.pictures.entries)
+            if (pictureIds.contains(e.key)) e.key: e.value,
+        },
       ),
     );
   }

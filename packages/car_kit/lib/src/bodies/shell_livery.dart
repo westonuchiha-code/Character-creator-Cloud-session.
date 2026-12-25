@@ -54,7 +54,7 @@ List<CarPiece> shellWindowStickers(Shape S, LiverySpec spec) {
   }
 
   if (spec.rearArt case final art?) {
-    const texel = 0.012;
+    final texel = spec.rearTexel;
     final (top, room, mover) = switch (S.rear) {
       HatchRear() => (S.roofEdgeY - 0.075, 1.0, 'hatch'),
       BedRear r => (r.window.y1 - 0.02, r.window.z1 * 2 - 0.04, null),

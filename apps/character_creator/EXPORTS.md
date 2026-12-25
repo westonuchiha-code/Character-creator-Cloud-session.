@@ -44,7 +44,7 @@ where each is written; every row's section has the details.
 | **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
 | **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
 | **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
-| **Pop-up headlight lids** | the lids as a part that opens (`lamps`); each head lamp `behind: "lamps"` | open `lamps` before lighting those lamps (Cars: Whole fronts) |
+| **Pop-up headlights** | the lamp boxes as a part that opens (`lamps`); each head lamp `behind: "lamps"` | raise `lamps` before lighting those lamps (Cars: Whole fronts) |
 | **Car doors, bonnet, hatch** | each a node at its hinge with `opens`, `axis`, `openAngle` (or `slide`) | turn or slide it, 0 shut to 1 open |
 | **Car damage, interior condition, tyre state** | every stage / condition / state as nodes, hidden unless the design shows them | show the one wanted (Cars: Damage, Interior condition, Tyres) |
 | **A taxi's sign and meter, a patrol car's beacons** | lit twins and every flash pattern as data | switch and time them itself (Cars: Taxi and patrol parts) |
@@ -1486,13 +1486,15 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Units / up / facing | metres, +Y up, the car points along **+Z** like every export (its right side is -X); built nose +X in car_kit and turned on the way out |
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
-| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
+| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
+| Measured box | `CarModel.bounds` (in code) is the box round the car as built and shut, bumper to bumper, without door mirrors or bolted-on parts (a bull bar, a wing); every body is the same kei class, so every stock car is 3.395 m long and only the heights differ, and a longer bumper makes it longer. The file's own `bounds` (see Size) is the box round every triangle in it |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
 | Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
 | Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
 | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0` (linear, 16 bits); glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
+| Stickers | painted into the `car` page (the glass ones into the glass tiles); which ones are in the file's `design.parts`: `stickerDoor` (a row of makers' labels: `rowTurbo`, `rowStreet`, `rowTrack`, `rowLoud`), `stickerQuarter`, `stickerBonnet`, `stickerWindow`, `stickerRear` (`stripYellow`, `shopGreen`, `moonNavy`, `starRed`, `bearYellow`, or a scene sticker) and `banner` (`plain`, `text`, `shopGreen`, `bearYellow`, `moonNavy`). The words on them are the owner's own (Best, wang, kill, take, Bean, butt, yama, Fart, よかった, ding, Okay, bong, ウエスト), plain stickers like any other. A car saved with a sticker's first id (`hiRev`, `toki`, `yoru`, `kei`, `kuma`; banners `tokiAuto`, `kumaTune`, `yoruClub`) loads with the same design under its id of today. Checked by `packages/car_kit/test/livery_test.dart` |
 | Hidden | the engine bay, the lit lamps and the underglow's light: `KHR_node_visibility` `visible: false` and `extras: {visible: false}` (a reader without the extension hides those); not in `triangles`, `vertices` or the size |
 
 File extras: `car`, `kind` (`car`), `body`, `look`, `units`, `up`, `forward`,
@@ -1514,7 +1516,7 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
   `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
   `side`, `position`, `direction`, `color`; a tail lamp is listed as
-  `tail` and `brake`; a head lamp under pop-up lids also `behind:
+  `tail` and `brake`; a pop-up head lamp also `behind:
   "lamps"`, Cars: Whole fronts), `glow` (`underglow`, `dash`, `color`),
   `livery` (its kind, colours, race number, plates, wear, dirt),
   `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`,
@@ -1529,10 +1531,21 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `velour`, `corduroy`, `leather`, `cloth`, `suede`, `boucle`, `fur`);
   `sides`, the bolsters' material; `wholeSeat`, the pattern runs round
   the sides too; `colors`: `sides`, `panels`, `pattern`, ARGB; checked
-  on every body by `packages/car_kit/test/interior_test.dart`) and
+  on every body by `packages/car_kit/test/interior_test.dart`;
+  `ornament`: `none`, `helmet`, `figure` (a nodding dog: nod its head by
+  turning the node `dash.ornament.head` about its own origin, its neck)
+  or `charm` (hung under the mirror: swing the node `dash.ornament`
+  about its origin, the top of its cord); `curtains`: `style` (`none`,
+  `tied`, `drawn`), `place` (`sides`: nodes `curtain.left` and
+  `curtain.right` down the side windows behind the front seats; `back`:
+  node `curtain.back` across the back glass; null with none) and
+  `color`, ARGB. A game that wants them open by day and shut at night
+  exports both styles and swaps the `curtain.*` nodes. Checked on every
+  body by `packages/car_kit/test/cabin_extras_test.dart`) and
   `back` (what fills the back: `fit` (`none`, `lined`, `camper`, `tools`,
   `bikes`, `skatePile`, `lounge`, `trash`, `computers`, `tinyRoom`,
-  `bottleCrates`, `bar`, `parts`, `atv`, `lumber`, `crates`, `hay`, `sacks`,
+  `bottleCrates`, `bar`, `showVan`, `campKit`, `soundWall`, `parts`,
+  `atv`, `lumber`, `crates`, `hay`, `sacks`,
   `firewood`, `tarp`, `canopy`), `place` (`cabin`: behind the front seats, `bed`: a
   truck's bed, null when empty), `colors` (`lining`, `fitOut`, ARGB),
   `massKg` (added to `mass`), `lights` (fairy lights, lit with the dials:
@@ -1924,7 +1937,7 @@ Three slots, on every body (Parts, Lamps):
   headlamp) or `halo` (a ring of white light round each headlamp, on
   the lamp's face). Nodes `light.day.<right|left>` (the lit lens) and
   `lamp.day.<right|left>` (its body). A halo ring is refused with
-  pop-up lids (the lamps are under them).
+  pop-up headlights (the lamps are in their boxes).
 - `noseStrip`: `lightStrip` (a thin strip of light from lamp to lamp)
   or `lampBand` (a tall fluted lamp band from lamp to lamp). Nodes
   `light.strip...` and `lamp.strip...`.
@@ -2315,6 +2328,74 @@ every tyre, every edge, the skid plate only when fitted, the rigs named
 are vfx_kit's). Review sheet: `apps/character_creator/tool/racing_fx_sheet_test.dart`
 MODE=seats (all nine bodies; every other MODE reads the seats too).
 
+### Cars: Windows
+
+Every door's side window winds down, on all nine bodies (front and rear
+doors, the Kei Van's sliding doors). Each is a part of its own, a node
+named `window.<door>` (`window.door.right`, `window.door.front.left`,
+`window.door.rear.right`...) **under its door's node**, so it goes with
+the door when that opens. Its glass (`glass.<door>`, at every damage
+stage) and a window sticker on it are under the window's node.
+
+| The window node's `extras` | |
+|---|---|
+| `opens: true`, `window: true`, `on` | a part that opens; the door it is on |
+| `slide` | where the node has moved to when fully open (metres, in the door's own space): down into the door, and a little across it |
+| `axis`, `openAngle` | only on a pane that leans too much to fit the door: it also turns about `axis` through the node (its bottom edge) by `openAngle` radians when fully open |
+| `paneHeight`, `drop`, `full` | how tall the pane is, how far down it has gone when fully open, and whether that is all of it. A door too shallow for its whole pane takes what it can (`full: false`): the rest stays up, in the lower part of the opening |
+| `sill` | up from the door's belt (unit, in the door's space, through the node's place when shut) |
+
+**To wind a window**: set the node's translation to its own plus
+`slide` x t and, if it has `axis`, its rotation to `openAngle` x t about
+`axis`, for t from 0 (shut) to 1 (down). Any t between is a window part
+way down; the game picks. With a depth buffer nothing more is needed:
+the pane goes down inside the door, between its card and its skin, and
+the door hides it. A renderer with no depth buffer should not draw what
+is under `sill` (the creator cuts the pane there).
+
+`extras.gameData.windows` lists them, one entry a window:
+
+| Field | |
+|---|---|
+| `id`, `node`, `door`, `side` | the part and its node (the same name), its door, `right` or `left` |
+| `paneHeight`, `drop`, `full` | as on the node |
+| `inCabin` | how far in front of the door's card (inside the cabin) the pane's foot passes on its way down, at most (metres). 0 on most bodies; more where the body's glass stands in from its door card at the belt |
+| `opening` | what is open when the window is down: `corners` (file axes; its foot front and back, then its top back and front), `width`, `height`, `out` (the way out of the car through it) |
+| `leanOut` | whether someone in the seat beside it (`seat`, as the seat is built) can put an arm and their head out: `level`, `arm` and `head` (from which standing height to which, metres; null: no one), `heights` (the smallest and the tallest the Character Creator makes), `conflicts` for the smallest and the tallest |
+
+`leanOut.level` is a marker, never a refusal: `green` an arm and the
+head at every height, `yellow` at some heights (`arm`, `head` say
+which), `red` no one's arm or no one's head. Conflicts:
+`glassEdgeAboveShoulder`, `frameBelowElbow`, `openingTooSmallForArm`,
+`glassEdgeAboveChin`, `frameBelowHead`, `openingTooSmallForHead`,
+`pillarBesideHead`, `noSeatBeside`.
+
+As built (the right side; the left is its mirror; millimetres):
+
+| Body | Window | Pane | Drop | All of it | Opening | In cabin | Level | Arm out | Head out |
+|---|---|---|---|---|---|---|---|---|---|
+| Hot Hatch | `window.door.right` | 469 | 465 | yes | 498 x 457 | 0 | yellow | 1.41 to 2.31 m | 1.3 to 2.23 m |
+| Kei Truck | `window.door.right` | 692 | 364 | no | 824 x 364 | 0 | yellow | 1.99 to 2.31 m | 1.83 to 2.31 m |
+| Kei Van | `window.door.front.right` | 702 | 403 | no | 657 x 403 | 0 | yellow | 2.0 to 2.31 m | 1.84 to 2.31 m |
+| Kei Van | `window.door.rear.right` | 663 | 454 | no | 897 x 454 | 0 | yellow | 1.81 to 2.31 m | 1.67 to 2.31 m |
+| Tall Wagon | `window.door.front.right` | 691 | 614 | no | 469 x 614 | 0 | yellow | 1.48 to 2.31 m | 1.36 to 2.31 m |
+| Tall Wagon | `window.door.rear.right` | 681 | 631 | no | 715 x 631 | 0 | yellow | 1.41 to 2.31 m | 1.3 to 2.31 m |
+| Roadster | `window.door.right` | 277 | 273 | yes | 478 x 268 | 3 | yellow | 1.73 to 2.31 m | 1.6 to 1.76 m |
+| Gullwing Coupe | `window.door.right` | 299 | 295 | yes | 615 x 265 | 3 | yellow | 1.75 to 2.31 m | 1.62 to 1.74 m |
+| Micro Van | `window.door.right` | 618 | 327 | no | 531 x 327 | 0 | yellow | 1.95 to 2.31 m | 1.8 to 2.2 m |
+| Retro Coupe | `window.door.right` | 419 | 415 | yes | 682 x 413 | 19 | yellow | 1.25 to 2.31 m | 1.15 to 1.96 m |
+| Kei 4x4 | `window.door.right` | 525 | 521 | yes | 746 x 521 | 0 | yellow | 1.06 to 2.31 m | 0.98 to 2.15 m |
+
+The Kei Truck's, the Kei Van's and the Micro Van's doors are shallower
+than their tall panes, so about half of each pane goes down.
+
+Checked on every body (`packages/car_kit/test/windows_test.dart`: the
+part on its door, the pane inside the door's hollow all the way down,
+cut at the belt and whole again shut, drawn in order half down and
+down, every damage stage riding it, the node, its `extras` and the game
+data read back from the `.glb`). Review sheet:
+`packages/car_kit/tool/windows_sheet_test.dart`.
+
 ### Cars: Parts that come off
 
 `extras.racing.breakOff` lists the pieces a wreck can throw off the car,
@@ -2343,6 +2424,85 @@ every piece's nodes in the file and in its part's wrecked stage, its
 centre the loaded nodes' box, sane masses, `out` up and away). Review
 sheet: `racing_fx_sheet_test.dart` MODE=breakoff (a wreck throwing every
 piece by its `out`, mass and order, its debris at its impact seat).
+
+### Cars: Paint and livery
+
+Everything painted on a car (its finish, patterns, livery, numbers,
+lettering, wear) is in the file's body picture (the texture `car`, 256
+texels square) exactly as the creator shows it, on all nine bodies;
+nothing of it is drawn at run time. What a game may want to change or
+know is in `gameData`:
+
+- `paint`: `finish` (`solid`, `metallic`, `pearl`, `candy`, `flake`,
+  `shift`, `satin`, `matte`, `primer`), `color` and `second` (opaque
+  ARGB numbers) and `twoTone` (where the second colour goes: `sills`,
+  `mono`, `halves`, `roof`, `roofSills`, `bonnet`). `secondFinish`
+  (`carbon`, `satin`, `matte`) is there only when the second colour has
+  a finish of its own; the weave is painted in the picture.
+- **Colour shift** (`finish: shift`): `paint.shift` is the two ends,
+  `[body colour, shift colour]`. The file has the turn baked in by the
+  way each panel faces (the body colour low on the sides, the shift
+  colour on the roof, the bonnet and the shoulders, and a step on round
+  the colours in the vertex colours of the faces that tip to the ends).
+  That is the whole look for a fixed-light game. A game with a shader
+  of its own may instead turn between the two colours by the view
+  angle; it picks, the file carries both.
+- `livery.pattern` and `livery.patternColors`: the paint pattern's id
+  (`none`, `polkaDots`, `starField`, `stars`, `doorSlash`,
+  `pinstripes`, `scallops`, `lace`, `woodgrain`, `speedLines`, `waves`,
+  `sunset`, `swooshSplit`, `vFront`) and the colours it uses (one or
+  two opaque ARGB numbers). `livery.livery` and `livery.colors` are the
+  livery's, as before (new ids: `lightning`, `diagonalBands`, `broadcast`,
+  `sunrise`, and the manga liveries `mangaInk`, `mangaTone`,
+  `mangaSpeed`, `mangaBurst`, `mangaSpot`: for those `livery.colors` is
+  the ink, then the tone or spot colour (`mangaInk`: the ink alone), and
+  the paper is the car's `paint` colour). Both are already painted in the picture; the ids are for
+  a game that wants to name or sort cars by their paintwork.
+- `livery.number` (the numerals, or null), `livery.numberStyle`
+  (`plain`, `panel`, `roundel`, `disc`, `board`, `shadowed`),
+  `livery.numberTop` (`none`, `bonnet`, `roof`, `both`: where it is
+  painted besides the doors) and `livery.numberColors` (two opaque ARGB
+  numbers; used by `disc`, `board` and `shadowed`). A game that numbers
+  its own grid sets the design's text `number` and builds each car; the
+  numerals are part of the picture.
+- `livery.script` (the side script's words, when it has one) and
+  `livery.sign` (`style`: `arch`, `oval`, `panel`, `menu`; `name` and
+  `line`: the words as typed), with `livery.letterColors` (two opaque
+  ARGB numbers). The lettering is painted in the picture on both sides,
+  reading the right way on each; the words are in the data so a game can
+  show a shop's name in a caption or match a van to its shop.
+- **Itasha wrap**: `livery.wrap` (only on a car that has one) is
+  `style` (`petals`, `starburst`, `ribbons`, `halftone`, `picture`, and
+  the airbrushed murals `flameMural`, `desertMural` and `mural`: the
+  picture across each side),
+  `colors` (two opaque ARGB numbers) and `picture` (whether a
+  character's picture is on it). The backdrop and the picture are
+  painted in the body picture like everything else. The picture itself
+  is saved in the car's design file (`pictures.wrap`: `w`, `h` and
+  `argb`, base64 of the texels as 32-bit ARGB, little-endian, 0 where it
+  is cut away; 96 texels a side at most), so a game that builds cars
+  from designs can put its own character on any car: set
+  `pictures.wrap` and a `wrap` style, and build. The back window's
+  sticker `wrapPicture` puts the same picture across the back window: a
+  piece of its own, `sticker.rear`, as every back-window sticker is.
+- `livery.wear` (`showroom`, `scratched`, `weathered`, `rusty`,
+  `barnFind`, `primerDoor`) and `livery.dirt`: the condition painted in
+  the picture. **Barn find** also rusts the wheels' tiles and fades the
+  small paint tiles (door jambs, painted kit parts), so the whole file
+  is the neglected car. A game that restores a car over time builds the
+  same design at each `wear` step and swaps the picture: the shapes and
+  the mapping are the same at every step.
+- `rims`: `finish` (`painted`, `polishedLip`, `chrome`, `gold`,
+  `gunmetal`) and the rims' colours `front` and `rear` (opaque ARGB; the
+  same unless the design's `rimRear` is `own`). The four wheels share
+  the picture's wheel tiles, so a front/back split is carried in the
+  wheels' own vertex colours (`COLOR_0` of `wheel.front.*` and
+  `wheel.rear.*`, which every glTF loader multiplies into the picture):
+  nothing for a game to do. A game that recolours rims itself can
+  multiply a wheel node's colour the same way.
+- **Metal flake** (`finish: flake`): the flakes are texels of the
+  picture; draw it unfiltered (`textureFilter: nearest`) to keep them
+  crisp.
 
 ### Cars: Taxi and patrol parts
 
@@ -2442,7 +2602,7 @@ other kit part.
 |------------|-----------|---------------------|------|
 | `headlights` | `roundEyes` | Round eyes | one big round lamp in a deep chrome bezel at each corner of a smooth nose, a round amber indicator by it |
 | `headlights` | `frogEye` | Frog eyes | big round lamps in long pods of the body colour, standing high and proud of the nose |
-| `headlights` | `popUp` | Pop-up lids | the lamps hidden under lids in the body colour; the lids swing up to show them (a part that opens: below) |
+| `headlights` | `popUp` | Pop-up headlights | lamp boxes that rise out of the bonnet (out of the nose on the Kei Truck and the Kei Van, which have no bonnet), the lamp on each box's front; down, the nose is smooth (a part that opens: below) |
 | `headlights` | `cutIn` | Cut-in | a round lamp and a small one beside it, sunk in funnels cut into a smooth nose |
 | `headlights` | `boxFour` | Box four | two square lamps a side in a black box standing on the nose, an amber indicator at its outer end |
 | `headlights` | `slim` | Slim | a thin lamp strip right across each corner of a smooth nose |
@@ -2463,31 +2623,37 @@ other kit part.
 | `pod.<side>` | `roundEyes`, `frogEye`, `boxFour`, `slim`, `cutIn` (and the older `roundPod`) | the panel over the body's own lamp socket, in the body's paint; the lamps stand on it or are sunk in it |
 | `light.head.<side>` | every headlight | the head lamp (a lamp piece: `extras.lamp: "head"`, with its hidden `light.head.<side>.lit` beside it, as every lamp) |
 | `light.head.<side>.high` | `boxFour` | the second square lamp of the box, a lamp piece of its own (`extras.lamp: "high"`: lit on high beam only) |
-| `lid.head.<side>` | `popUp` | the lid over the lamp, in the body's paint |
-| `lid.head.<side>.under` | `popUp` | the lid's underside |
+| `lid.head.<side>` | `popUp` | the box's lid, flush in the bonnet when down, in the body's paint |
+| `lid.head.<side>.under` | `popUp` | the box's dark inside |
+| `lid.head.<side>.box` | `popUp` | the box's sides |
+| `lens.head.<side>` | `popUp` | the lamp's glass, on the box's front |
 
 The front number plate (`plate.front`) now stands just before whichever
 bumper is fitted (a deep jaw or the wide mouth no longer half buries it).
 
-**Pop-up lids: the part `lamps`.** With `headlights: "popUp"` the file
-has one more part that opens, written like a door or the bonnet: a node
-named **`lamps`** at the lids' hinge line (one line across the car: both
-lids turn together), with
+**Pop-up headlights: the part `lamps`.** With `headlights: "popUp"` the
+file has one more part that opens, written like a door or the bonnet: a
+node named **`lamps`** at the boxes' hinge line (one line across the car:
+both boxes turn together), with
 
 ```json
-"extras": {"opens": true, "axis": [x, y, z], "openAngle": 1.15}
+"extras": {"opens": true, "axis": [x, y, z], "openAngle": 0.62}
 ```
 
-and the four lid pieces (`lid.head.right`, `lid.head.left` and their
-`.under`) as its children. To open the lids, turn the `lamps` node about
-`axis` through the node by `openAngle` (1.15 radians, about 66 degrees)
-times how far open (0 shut, 1 open). In car_kit the pose key is the same
-name: `CarPose({'lamps': 1})`, and `CarPose.allOpen` includes it. A car
-without pop-up lids has no `lamps` node.
+and each box's pieces (`lid.head.<side>`, `.under`, `.box`, the lamp
+`light.head.<side>` and its glass `lens.head.<side>`) as its children. To
+raise the boxes, turn the `lamps` node about `axis` through the node by
+`openAngle` times how far up (0 down, 1 up): 0.62 radians on a body with
+a bonnet, 1.2 on the Kei Truck and the Kei Van, whose boxes swing out of
+the nose (the full story is in Size, Parts that open). In car_kit the
+pose key is the same name: `CarPose({'lamps': 1})`, and
+`CarPose.allOpen` includes it. A car without pop-up headlights has no
+`lamps` node.
 
-Each head lamp under a lid says so in **`gameData.lights`**: every entry
-whose `node` starts with `light.head.` (the head lamp, and any `.high`
-or `.ind` part of it) carries **`behind: "lamps"`**:
+Each head lamp in a box says so in **`gameData.lights`**: every entry
+on the boxes (the head lamp, and any `.high` part of it; the
+indicators `light.head.*.ind` stay on the nose and have none) carries
+**`behind: "lamps"`**:
 
 ```json
 {"kind": "head", "node": "light.head.right", "side": "right",
@@ -2495,15 +2661,15 @@ or `.ind` part of it) carries **`behind: "lamps"`**:
 ```
 
 It means: this lamp is hidden until the part named there is open. **A
-game opens the lids before lighting the lamps** (and may shut them again
+game raises the boxes before lighting the lamps** (and may shut them again
 when the lights go off): on "lights on", turn `lamps` to open, then
 switch the head lamps to their lit nodes as for any car. Lamps without
 `behind` (every other headlight, and this car's fogs, tail lamps and
-other lamps) light straight away. How fast the lids move, and whether
-they stay up by day, is the game's choice: the file ships the lids shut
+other lamps) light straight away. How fast the boxes move, and whether
+they stay up by day, is the game's choice: the file ships the boxes down
 with the lights off, like everything else that opens.
 
-With damage, the lids belong to their side's headlight part (Cars:
+With damage, the boxes belong to their side's headlight part (Cars:
 Damage): they change and come off with it.
 
 Checked on every body, read back from the .glb
@@ -2850,6 +3016,19 @@ below), `carry`
 (`grip` or `strap`), `sizedFor`, `triangles`, `vertices`, `textureSize`,
 `textureSizes` (`gear: [512, 512]`), `textureFilter`, `vertexColors`, `size`, `bounds` (see Size), and `design` (the whole weapon design: it can be rebuilt from the
 .glb alone).
+
+A race flag (`type: raceFlag`, held like a sword: `weaponKind: sword`,
+its pole along `+Z` from the `grip` node) also has `flag`:
+`{poleLength, clothHoist, clothFly, checks: [along the fly, down the
+hoist], fly, poleAlong: '+Z', clothFalls: '-Y'}` (metres, the cloth's
+size laid flat; `fly`: 0 hanging limp down the pole, 1 flying out flat).
+The cloth is modelled as it hangs (one fixed shape for the chosen
+`fly`), both sides drawn, each check its own faces in the colourway's
+two cloth colours. A game that wants the cloth to move picks how:
+export the flag at several `fly` values and switch between them as it
+is waved, or hide nothing and wave the whole flag by the arm, or put
+its own cloth on the pole using `clothHoist`, `clothFly` and `checks`.
+Checked by `packages/character_kit/test/race_flag_test.dart`.
 
 ## Paintbrush: `<name>.glb`, `extras.brush`
 

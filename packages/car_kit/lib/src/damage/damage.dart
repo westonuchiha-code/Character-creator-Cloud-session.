@@ -215,6 +215,7 @@ String? damagePartOf(CarPiece p, String body) {
         n == 'pod.$s' ||
         n == 'lid.head.$s' ||
         n == 'lid.head.$s.under' ||
+        n == 'lid.head.$s.box' ||
         n == 'grille.vent.$s' ||
         n == 'eyelid.$s') {
       return 'headlight.$s';
@@ -233,7 +234,9 @@ String? damagePartOf(CarPiece p, String body) {
     return 'window.rear';
   }
   if (n.startsWith('glass.door.')) {
-    return 'window.door.${n.substring('glass.door.'.length)}';
+    // (A gullwing door's pane in the roof is its window's too.)
+    final rest = n.substring('glass.door.'.length);
+    return 'window.door.${rest.endsWith('.roof') ? rest.substring(0, rest.length - 5) : rest}';
   }
   if (n.startsWith('glass.quarter.')) {
     final s = n.split('.')[2];
@@ -241,7 +244,9 @@ String? damagePartOf(CarPiece p, String body) {
   }
   if (n.startsWith('sticker.window.')) {
     final mover = p.mover;
-    return mover != null && mover.startsWith('door.')
+    return mover != null && mover.startsWith('window.door.')
+        ? mover
+        : mover != null && mover.startsWith('door.')
         ? 'window.$mover'
         : 'window.quarter.${n.split('.').last}';
   }
@@ -265,7 +270,10 @@ String? damagePartOf(CarPiece p, String body) {
   // (A wing on a bed's rails: with the tailgate under it.)
   if (n.startsWith('rearWing.show')) return 'boot';
   if (n.startsWith('rearWing') || n == 'louvres') {
-    return mover == null && body == 'keiTruck' ? null : 'boot';
+    // (With the tail it stands on or over; a pickup's stands on its cab's
+    // roof, and is a part of the tail all the same: a wing has no stages
+    // of its own.)
+    return 'boot';
   }
   // (Vents in a cab-over's nose panel: with it.)
   if (n == 'bonnet.addon' && _cabOvers.contains(body)) return 'bonnet';

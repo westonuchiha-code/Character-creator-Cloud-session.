@@ -35,7 +35,11 @@ export 'src/mounts.dart';
 export 'src/paint/finish.dart'
     show Coat, PaintFinish, TrimStyle, TwoTone, bakeFinish, isPaintTexel;
 export 'src/paint/cabin_page.dart' show BackAtlas, EngineAtlas, cabinTexels;
+export 'src/paint/lettering.dart';
 export 'src/paint/livery.dart';
+export 'src/paint/patterns.dart';
+export 'src/paint/rim_split.dart';
+export 'src/paint/wrap.dart';
 export 'src/paint/page.dart' show pageTexels;
 export 'src/paint/service_crests.dart';
 export 'src/paint/stickers.dart';
@@ -151,6 +155,8 @@ export 'src/parts/shop_box.dart'
         shopHatchOpen;
 export 'src/parts/tyres.dart';
 export 'src/pose.dart';
+export 'src/window_fit.dart';
+export 'src/windows.dart';
 export 'src/racing_seats.dart' show carRacingSeats;
 export 'src/registry.dart';
 export 'src/seated_export.dart';

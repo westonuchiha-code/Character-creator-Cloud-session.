@@ -131,7 +131,13 @@ void main() {
           expect(lids.length, 1, reason: b.id);
           final x = lids.first['extras'] as Map;
           expect(x['opens'], true);
-          expect((x['openAngle'] as num).abs(), closeTo(lampLidsOpen, 1e-3));
+          expect(
+            (x['openAngle'] as num).abs(),
+            anyOf(
+              closeTo(lampBoxHoodOpen, 1e-3),
+              closeTo(lampBoxNoseOpen, 1e-3),
+            ),
+          );
           final kids = [
             for (final i in lids.first['children'] as List)
               nodes[i as int]['name'],

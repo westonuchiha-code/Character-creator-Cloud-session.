@@ -692,6 +692,17 @@ in **Load sword or shield** (Start menu, page 1).
 Then one category per part:
 
 - **Sword:** Blade, Guard, Grip, Pommel. Longer grips take two hands.
+  - **Race flag** (a ready-made blade design, also a Blade part called
+    **Chequered flag**): a chequered cloth on a thin pole about as long
+    as a grown-up is tall, held in one hand by the pole's foot. Six
+    colourways, black and white first (Chequered, Papaya, Bubble tea,
+    Lime soda, Heatwave, Midnight). Its Blade options: **Length** (the
+    pole and cloth), **Width** (the cloth out from the pole), **Checks**
+    (3 to 8 down the pole) and **Fly** (0 hanging limp down the pole, 1
+    flying out flat). Every character carries it from the Gear page like
+    a sword; it is saved with the character and exported like other
+    gear. Review sheets: `flutter test tool/flag_sheet_test.dart
+    --dart-define=OUT=<dir>`.
 - **Shield:** Shape, Face, Rim, Boss, Extras (any number of extras at once).
   Tall shapes hang point down on the arm.
 - **Vape wand:** Body (the battery), Cartridge, Mouthpiece, Buttons, Port,
@@ -930,8 +941,21 @@ and lean back). Taller people still get in, as they are.
 Categories and pages:
 
 - **Body**: the body, and which side the driver sits (LHD or RHD).
+  **Windows** page: every door's side window winds down. **All
+  windows** or each one, **Shut**, **Half** or **Down**. It is a
+  preview: a game winds them itself, to any amount (the car's file has
+  each window as a part on its door, with how far it goes). The Kei
+  Truck's, Kei Van's and Micro Van's doors are shallower than their tall
+  panes, so about half of each goes down. The file also says, for each
+  window, who can put an arm and their head out of it from the seat
+  beside it (EXPORTS.md, Cars: Windows). A damaged window winds down
+  the same.
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
   Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
+  **Rear rims**: Same as the front, or **Their own colour**: the back
+  wheels take the **Rear rims** colour, the front keep **Rims** (painted
+  rims of every style on all nine bodies; a polished lip stays polished;
+  a chrome, gold or gunmetal finish is one metal all round).
   Tyres: Street, Slick, Chunky off-road, White wall, Stretched, and the
   newer treads from the owner's kei van and truck tyre pictures: Kei van
   rib (four ribs, three straight grooves), Touring (symmetrical: shoulder
@@ -943,7 +967,36 @@ Categories and pages:
   fits every body. Each tread leaves its own skid marks (Room Creator,
   Skid marks); the car's `.glb` says each wheel's `tyre` and `tread`.
 - **Paint**: Colourway, Finish (paint finish, two-tone, trim style),
-  Colours (paint, second paint, accent, trim, interior, and **Window
+  Colours (paint, second paint, shift colour, accent, trim, interior).
+  Two-tone says where the second paint goes: Lower sills, One colour,
+  Lower half, Roof, Roof and sills, or **Bonnet** (the bonnet alone,
+  inside its shut lines: a black bonnet or any colour; a body with no
+  bonnet gets its nose panel under the windscreen instead).
+  **Second paint finish** gives the second colour a finish of its own
+  wherever the two-tone puts it: As the paint, **Carbon weave** (a twill
+  weave under clear, tinted with the second colour; black is plain
+  carbon: a carbon roof or bonnet), Satin or Matte (a satin black bonnet
+  on a gloss car).
+  Finishes: Solid, Metallic, Pearl, Candy, **Metal flake** (big flakes
+  thick in the paint, glinting silver and two lights of the colour's
+  own), **Colour shift** (the body colour low on the sides turns to the
+  **Shift colour** at the shoulder and on every panel that looks up),
+  Satin, Matte and Primer. Every finish is on every body and in the
+  car's `.glb` (EXPORTS.md, Cars: Paint and livery). **Pattern** (its
+  own page): custom paintwork under the livery, in the paint's finish
+  and in two colours of its own (**Pattern colour**, **Pattern second
+  colour**): Polka dots, Star field, Star trail (a big star on the
+  bonnet, or on the roof of a body with no bonnet, and a trail shrinking
+  along each side), Door slashes, Pinstripes (coachlines along the
+  shoulder and round the arches, lined panels on the bonnet and roof),
+  Scallops, Lace panels (roof, bonnet and sides), Woodgrain panels (wood
+  along the sides and tail in a pale wood frame; the two colours are the
+  wood's and the frame's), Speed lines (three bright streamline bars),
+  Waves, Sunset bands (five bands graded from one colour to the other),
+  Swoosh two-tone and V front. Each is measured from the body's own
+  lines, so all fit all nine bodies, and a pattern and a livery can be
+  worn together (the livery on top). Also on Colours:
+  **Window
   tint**: Stock, or any of the suite's clear colours (the same list as
   glasses lenses and weapon parts). It tints all the window glass; lamp
   lenses keep their own. Saved with the car and in its `.glb` glass).
@@ -970,7 +1023,15 @@ Categories and pages:
   toward the mouth), Painted (the accent colour) or Black. An electric
   car has no exhaust. Exhausts take damage (Damage page, Exhaust).
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
-  wing, louvres, finish), Roof (roof rack, snorkel).
+  wing, louvres, finish), Roof (roof rack, snorkel). A rear wing rides
+  on the lid it stands on: it lifts with the hatch on the hatchbacks and
+  vans and with the engine lid on the Retro Coupe; on the Roadster and
+  the Gullwing Coupe it stands on the fixed tail behind the engine
+  cover. Every body takes every wing: the Kei Truck's stands on the
+  back edge of its cab's roof, the Micro Van's and the Kei 4x4's on the
+  back edge of the roof over their side-hung doors (fixed: the doors
+  swing out from under it). A wing dents and breaks with the tail's
+  damage (**Boot**), on every body.
   Seven **show wings** fit every body: Plank spoiler, Whale tail, Tall
   upright wing, Shark-fin wing, Goal-post wing, Butterfly flaps and Wing
   on tall stands. They stand on the boot or hatch top, on the Kei
@@ -1003,7 +1064,7 @@ Categories and pages:
   colour, between the tail lamps). They light with the car's lights
   (Night switch), run either side of the number plate where it is in
   the way, open with a boot or hatch they lie on, and get damaged with
-  the bumper or lid they are on. Halo rings do not go with pop-up lids.
+  the bumper or lid they are on. Halo rings do not go with pop-up headlights.
   Two more **rims** (Wheels, Rims): **Slot mag** (five broad arms with
   slots between them) and **Wire** (a wire wheel; try it in Chrome or
   Gold with white-wall tyres). One more kind of **mirrors** (Aero,
@@ -1055,18 +1116,31 @@ Categories and pages:
   the stock holes, on every body: **Round eyes** (one big round lamp in
   a deep chrome bezel, a round amber indicator by it), **Frog eyes**
   (big round lamps in long pods of the body colour, standing high and
-  proud of the nose), **Pop-up lids** (the lamps hidden under lids in
-  the body colour, which swing up to show them), **Cut-in** (a round
+  proud of the nose), **Pop-up headlights** (below), **Cut-in** (a round
   lamp and a small one beside it, sunk in funnels cut into a smooth
   nose), **Box four** (two square lamps a side in a black box standing
-  on the nose) and **Slim** (a thin lamp strip across each corner). In
-  the exported `.glb` the pop-up lids are a part that opens, like a
-  door (`lamps`), and each head lamp says it is behind it, so a game
-  opens the lids before it lights them (EXPORTS.md, Cars: Whole
-  fronts).
+  on the nose) and **Slim** (a thin lamp strip across each corner).
+  **Pop-up headlights** are real lamp boxes: down, each is a lid flush in the bonnet and the nose is
+  smooth, with only an amber indicator at each corner; up (the
+  **lamps** part, with the doors and lids in the pose buttons), each
+  box rises out of the bonnet with its lamp upright on its front. Every
+  body takes them: the Kei Truck and the Kei Van have no bonnet, so
+  their boxes swing out of the nose. They dent, crack and break with
+  the headlight's damage like any lamp.
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
-  Cabin (steering wheel, shifter, knob, dash, mats, roll cage), Condition
-  and Back. **Condition** is how worn the inside is: Like new (or
+  Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
+  curtains, roll cage), Condition and Back. **Dash ornament**: a little
+  striped Helmet or a Nodding dog on the dash on the passenger's side
+  (made smaller on a shallow dash so it stands clear of the glass), or a
+  Hanging charm on a cord under the mirror; the helmet and the charm
+  take the Accent colour. The dog's head and the charm are parts of
+  their own so a game can nod or swing them. **Curtains**: Tied back
+  (gathered and tied at each end under a frilled pelmet) or Drawn (shut
+  across the glass), in their own colour (**Curtains**, shown once they
+  are on). They hang down the side windows behind the front seats; on a
+  body with no glass there (the Kei Truck's cab, the Roadster, the
+  Gullwing Coupe, the panel-sided Micro Van) they hang across the back
+  glass instead. Every body takes both. **Condition** is how worn the inside is: Like new (or
   renovated), Used (a worn patch on the driver's seat, light stains, a
   scuffed mat), Worn (faded, split seams, a cracked dash, knobs missing,
   dirty floors) or Wrecked (smoke-darkened, burns and tears, the stereo
@@ -1097,7 +1171,20 @@ Categories and pages:
   with soda bottles standing in them, the rest shut; strapped in a bed)
   and Bar (cabin only: a counter along the left side with a dark panel
   behind it, a shelf of bottles where the roof leaves room, two taps over
-  a drip tray, a beer glass, bulbs hung from the roof, a stool). Each
+  a drip tray, a beer glass, bulbs hung from the roof, a stool). Three
+  fitted interiors: **Show van** (cabin only: button-tufted padding on
+  the walls and the ceiling in the lining colour, a checker floor in the
+  fit-out colour and white, a bed along the left with a bolster and
+  pillows, cabinets with brass-ringed porthole doors along the right and
+  a control panel of dials, switches and pilot lights on their front
+  end), **Camp kitchen** (wood-lined: a cushioned locker bench along the
+  left, a kitchen unit along the right with a steel sink, a tap and a
+  two-ring hob in its top, cupboards hung from the roof's edge over it
+  where the roof is high; in the Kei Truck the bench and the unit stand
+  on the bed) and **Sound wall** (speakers stacked right across, facing
+  the back, two to four across and up to three rows with a row of horns
+  on top where there is room; behind the seats in a cabin, against the
+  cab in a bed; their dust caps in the fit-out colour). Each
   thing is placed where it fits: a smaller car simply gets fewer. The
   cans, bottles and the glass are the Room Creator's low-detail versions
   (the same labels and colours, about a quarter of the triangles); the
@@ -1114,10 +1201,12 @@ Categories and pages:
   crates, the bike, the chest, the tarp and canopy). Which body takes
   what: Micro Van and Kei Van every cabin fill; Tall Wagon and Kei 4×4
   Lined, Tools, Skate pile, Lounge, Trash, Computer junk, Tiny room,
-  Bottle crates, Bar; Hot Hatch Lined, Tools, Skate pile, Trash, Computer
-  junk, Tiny room, Bottle crates, Bar; Retro Coupe Lined; Kei Truck
-  Tools, Bikes and boards, Skate pile, Trash, Computer junk, Bottle
-  crates and every bed load; Roadster
+  Bottle crates, Bar, Show van, Camp kitchen, Sound wall; Hot Hatch
+  Lined, Tools, Skate pile, Trash, Computer junk, Tiny room, Bottle
+  crates, Bar, Show van, Camp kitchen, Sound wall; Retro Coupe Lined
+  and Sound wall; Kei Truck Tools, Bikes and boards, Skate pile, Trash,
+  Computer junk, Bottle crates, Camp kitchen, Sound wall and every bed
+  load; Roadster
   and Gullwing Coupe nothing (no room behind the seats). The rest are
   marked with why (not enough length or headroom, needs an open bed). A
   body with a back seat needs the rear set to Cargo floor first, and the
@@ -1205,9 +1294,71 @@ Categories and pages:
   moves, marked red (EXPORTS.md, Character: Driver moves).
 - **Engine**: Engine (the engine bay: the camera opens the bonnet) and
   Under (skid plates, spare wheel).
-- **Livery**: Livery (pattern, colours, race number), Stickers (door,
-  quarter, bonnet, window, rear), Plates (rear and front plate, banner; you
-  type the words), Wear (wear and dirt).
+- **Livery**: Livery (pattern, colours, race number; the newest:
+  Lightning, Diagonal bands and Sunrise, a '70s sun rising from the
+  sill; and five **Manga** liveries that draw the car as a comic's page
+  does: **Manga ink** (ink outlines along the belt, sills, arches, roof
+  and the doors' cuts, the lower body cross-hatched in shadow), **Manga
+  screentone** (the outlines, and dots that grow toward the sills),
+  **Manga speed lines** (streaks back along the sides and over the
+  roof, a few in the second colour), **Manga burst** (focus lines
+  closing in on a jagged flash on each side) and **Manga spot colour**
+  (ink and hatching, the tail in one colour breaking up into dots). The
+  car's Paint colour is the paper, Livery colour the ink, Livery second
+  colour the tone or spot colour: set black on white for the classic
+  look, or any three colours. They fit every body's own lines, and
+  wear, rust and dirt go over them like any paint; the race number
+  also comes also comes as a **Colour disc**, a **Number
+  board** and **Shadowed numerals** in two colours of your own, **Number
+  colour** and **Number second colour**, and **Number on top** puts it
+  on the bonnet, the roof or both as well as the doors), Wrap (the
+  **Itasha wrap**: printed vinyl over the paint with one of YOUR
+  characters on it. Pick a backdrop (Petal storm, Star burst, Ribbons,
+  Halftone, or Picture only) and its two colours (**Wrap colour**,
+  **Wrap second colour**); the backdrop is whole at the tail and breaks
+  up toward the nose. **Character on the wrap** opens your saved
+  characters and puts a happy portrait of the one you pick, die-cut with
+  a white edge, on each side and big on the bonnet (on the roof of a
+  body with no bonnet, on the box roof of the Micro Van);
+  **Picture on the wrap** takes any picture from the Asset Locker
+  instead, and **Take the picture off** removes it. The picture is saved
+  inside the car, so the car still has it on another device and in every
+  export. It fits all nine bodies; numbers, script and signwriting go
+  over it. The wrap also has three **airbrushed murals**: **Airbrushed
+  flames** (fire rising from the sills in sprayed shades from the first
+  colour at its heart to the second at its tips, taller toward the
+  tail), **Desert sunset** (a scene the length of the car: a sky shading
+  from the first colour at the horizon to the second, a low sun, mesas
+  and cactus in silhouette, misting away at the nose) and **Picture
+  mural** (your picture as tall as the doors across each side, soft at
+  its edges, no backdrop; a wide picture fills the whole side between
+  the wheels). **Back window sticker: Your picture** fills the back
+  window with the same picture. Under Livery there is a **Broadcast**
+  livery too (a station car: the lower body in one colour under a fine
+  line, signal waves ringing out over the rear wheel, three colours).
+  New decals for the rear quarters, the bonnet and the back window: Ice
+  cream cone, Ice lolly, Cherries and Sunburst (a sun on the sea in a
+  roundel)), Lettering (a
+  big **Script** along each side in your own words: Handwriting,
+  Blackletter, Comic or Arcade; and a trade's **Signwriting**: an Arched
+  name, an Oval badge, a Framed panel or a Menu board, from the name and
+  the line you type (a menu board takes the line's words, commas between
+  them). It goes on the panel behind the doors on a van, over the back
+  wheel on a blank box side, and across the doors on a short car; words
+  too long for a body are set on more lines or in smaller letters, never
+  cut through a letter. **Lettering colour** and **Lettering second
+  colour** are the letters' and their shadow's or board's), Stickers
+  (door, quarter, bonnet, window, rear; the stickers with a word carry
+  the owner's own words, spelled as given: the makers' labels **Best**,
+  **wang**, **kill**, **take**, **Bean**, **butt**, **yama**, **Fart**,
+  and the back window's **よかった**, **ding**, **Okay**, **bong**,
+  **ウエスト**; three of those are windscreen banners too. No sticker
+  has a made-up word; a new word sticker gets its word from the owner),
+  Plates (rear and front plate, banner; you type the words), Wear (wear and dirt; the strongest wear
+  is **Barn find**: a car left for years, its paint faded and chalky,
+  rust broken through the panels and run down from the windows, the
+  wheels rusty, dust settled on everything that looks up. It goes over
+  any paint, pattern, livery and lettering, on all nine bodies).
 - **Damage** (battle damage, for a game's car health): four stages for
   each part on its own: Good, Beat up (scuffs, scratched paint, small
   dents, chipped glass), Damaged (real dents, cracked glass and lamps, a

@@ -83,7 +83,11 @@ void main() {
         [for (final s in CarKit.liverySlots) s.id],
         [
           'livery',
+          'wrap',
           'number',
+          'numberTop',
+          'script',
+          'signwriting',
           'stickerDoor',
           'stickerQuarter',
           'stickerBonnet',
@@ -107,7 +111,7 @@ void main() {
       expect(
         [for (final t in CarKit.texts) t.id],
         // (And the sign board's words, test/show_truck_test.dart.)
-        ['plate', 'number', 'banner', 'sign'],
+        ['plate', 'number', 'banner', 'sign', 'script', 'signName', 'signLine'],
       );
     });
 
@@ -139,7 +143,7 @@ void main() {
           'livery': 'twinStripes',
           'number': 'roundel',
           'banner': 'text',
-          'stickerRear': 'hiRev',
+          'stickerRear': 'stripYellow',
           'wear': 'rusty',
           'dirt': 'muddy',
         }, body: b.id);
@@ -178,6 +182,130 @@ void main() {
     });
   });
 
+  group("the stickers' words are the owner's", () {
+    // Every sticker with a word on it, and the word it carries.
+    final worded = [...makerStickers, ...rearStickers];
+
+    test('all thirteen, each once, spelled and cased as given', () {
+      expect(stickerWords, [
+        'Best',
+        'よかった',
+        'ウエスト',
+        'yama',
+        'Okay',
+        'Fart',
+        'butt',
+        'kill',
+        'take',
+        'bong',
+        'wang',
+        'ding',
+        'Bean',
+      ]);
+      expect(
+        [for (final s in worded) s.label]..sort(),
+        [...stickerWords]..sort(),
+      );
+      // The lists a car's maker picks from name them by those words
+      // and nothing else.
+      for (final row in [...makerRows.values, ...makerStacks.values]) {
+        for (final word in row.$1.split(RegExp(', | over '))) {
+          expect(stickerWords, contains(word), reason: row.$1);
+        }
+      }
+      for (final id in bannerIds.skip(2)) {
+        expect(stickerWords, contains(bannerLabels[id]!.$1), reason: id);
+        // (A banner carries its sticker's word.)
+        expect(
+          stickerIn(rearStickers, id)!.label,
+          bannerLabels[id]!.$1,
+          reason: id,
+        );
+      }
+    });
+
+    test('each word is really drawn on its sticker, kana too', () {
+      // The word typed alone, as ink or not.
+      List<String> typed(String word) {
+        final (lo, hi) = typedRows(word);
+        final d = Decal(typedWidth(word), hi - lo + 1);
+        typeOn(d, word, 0, -lo, 0xFF000000);
+        // (Cut to its ink: a font's cell has room after a letter.)
+        var x1 = 0;
+        for (var y = 0; y < d.h; y++) {
+          for (var x = 0; x < d.w; x++) {
+            if (d.at(x, y) != 0 && x > x1) x1 = x;
+          }
+        }
+        return [
+          for (var y = 0; y < d.h; y++)
+            [for (var x = 0; x <= x1; x++) d.at(x, y) == 0 ? '.' : '#'].join(),
+        ];
+      }
+
+      for (final s in worded) {
+        final word = typed(s.label);
+        // (Somewhere on the sticker, the word's own texels in one ink
+        // on one paper.)
+        final a = s.art;
+        var found = false;
+        for (var y0 = 0; y0 + word.length <= a.h && !found; y0++) {
+          for (var x0 = 0; x0 + word.first.length <= a.w && !found; x0++) {
+            int? ink, paper;
+            var ok = true;
+            for (var y = 0; y < word.length && ok; y++) {
+              for (var x = 0; x < word.first.length && ok; x++) {
+                final c = a.at(x0 + x, y0 + y);
+                if (word[y][x] == '#') {
+                  ink ??= c;
+                  ok = c == ink;
+                } else {
+                  paper ??= c;
+                  ok = c == paper;
+                }
+              }
+            }
+            found = ok && ink != null && ink != paper;
+          }
+        }
+        expect(found, isTrue, reason: '${s.id}: "${s.label}"');
+      }
+      // Kana are letters, not the boxes a font without them draws: the
+      // two words differ, and no glyph is a plain frame.
+      final yo = typed('よかった'), ue = typed('ウエスト');
+      expect(yo.join(), isNot(ue.join()));
+      for (final ch in 'よかったウエスト'.split('')) {
+        final g = typed(ch);
+        final ink = g.join().split('').where((c) => c == '#').length;
+        // (A box: its top and bottom rows solid, its sides between.)
+        final box =
+            !g.first.contains('.') &&
+            !g.last.contains('.') &&
+            g.every((r) => r.startsWith('#') && r.endsWith('#'));
+        expect(box, isFalse, reason: ch);
+        expect(ink, greaterThan(8), reason: ch);
+      }
+      // A word keeps its capitals and small letters: Best is not BEST.
+      expect(typed('Best').join(), isNot(typed('BEST').join()));
+    });
+
+    test('a car saved with a sticker\'s first id loads with that design', () {
+      for (final slot in renamedStickers.entries) {
+        for (final e in slot.value.entries) {
+          final old = jsonDecode(jsonEncode(_car(const {}).toJson())) as Map;
+          (old['parts'] as Map)[slot.key] = e.key;
+          final d = CarDesign.fromJson(old);
+          expect(d.parts[slot.key], e.value, reason: e.key);
+          expect(CarKit.validate(d), isEmpty, reason: e.key);
+          final ids = {for (final o in CarKit.slot(slot.key)!.options) o.id};
+          expect(ids, contains(e.value), reason: e.key);
+          // No option is named by a first id any more.
+          expect(ids, isNot(contains(e.key)), reason: e.key);
+        }
+      }
+    });
+  });
+
   group('typed words', () {
     test('are cleaned to what can be typed', () {
       final plate = CarKit.text('plate')!;
@@ -205,7 +333,15 @@ void main() {
       expect(CarKit.validate(r), isEmpty);
       expect(
         r.texts.keys,
-        unorderedEquals(['plate', 'number', 'banner', 'sign']),
+        unorderedEquals([
+          'plate',
+          'number',
+          'banner',
+          'sign',
+          'script',
+          'signName',
+          'signLine',
+        ]),
       );
       expect(r.texts['plate'], CarKit.text('plate')!.clean('far too long'));
     });
@@ -524,7 +660,7 @@ void main() {
       final m = sharedCarModel(
         _car(const {
           'banner': 'text',
-          'stickerRear': 'hiRev',
+          'stickerRear': 'stripYellow',
           'stickerWindow': 'cat',
         }),
       );
@@ -672,7 +808,10 @@ void main() {
         );
       }
 
+      // (A barn find is the one wear that is all over the car, its
+      // wheels and small paint tiles too: paint_mods_test.dart.)
       for (final w in Wear.values.skip(1)) {
+        if (w == Wear.barnFind) continue;
         final page = _page({'wear': w.name});
         final n = _paintRegions.fold(0, (n, t) => n + _diff(plain, page, t));
         expect(n, greaterThan(60), reason: w.name);
@@ -738,8 +877,8 @@ void main() {
           'stickerDoor': 'rowTurbo',
           'stickerQuarter': 'star',
           'stickerBonnet': 'bolt',
-          'banner': 'tokiAuto',
-          'stickerRear': 'kuma',
+          'banner': 'shopGreen',
+          'stickerRear': 'bearYellow',
           'stickerWindow': 'die',
           'wear': 'rusty',
           'dirt': 'muddy',

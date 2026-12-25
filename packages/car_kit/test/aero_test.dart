@@ -231,8 +231,9 @@ void main() {
       expect(why('keiVan', 'bonnet', 'ventedRace'), isNull);
       expect(why('keiVan', 'mirrors', 'fender'), isNull);
       expect(why('keiVan', 'bonnet', 'pins'), contains('bonnet'));
-      // No boot lid or hatch top: no wing.
-      expect(why('keiTruck', 'wing', 'gtLow'), isNotNull);
+      // Every body takes a wing: with no boot lid or hatch top, on the
+      // roof's back edge.
+      expect(why('keiTruck', 'wing', 'gtLow'), isNull);
       expect(why('roadster', 'wing', 'gtLow'), isNull);
       // Louvres go over any back window.
       expect(why('keiTruck', 'louvres', 'slats'), isNull);
@@ -250,7 +251,9 @@ void main() {
     });
 
     test('some body turns down every part that needs room', () {
-      // (Not the visors: every body's doors have framed windows.)
+      // (Not the visors: every body's doors have framed windows. Not
+      // the wings: every body takes them, on its roof where its tail
+      // has no lid; test/lids_test.dart.)
       // (Nor the stalk mirrors, the scoop and the louvres: reworked to
       // go on every body.)
       for (final (slot, id) in [
