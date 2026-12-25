@@ -598,3 +598,4 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 78. ~21:50 PUSH NOW sent to paint session for loose-tests (2 commits: test speed-ups 552191d + kneeling trace 1e6961b), so skirt can read the trace. Next push (lighting loose-outdoor) not before ~22:10.
 79. 21:43 loose-tests PUSHED 1e6961b (paint session done).
 80. 22:24 loose-outdoor PUSHED e9519ec (lighting loose ends, 8 commits). Lighting found retroCoupe workBox.open flush fail on main (08dbbd9) -> hardtop agent. Posters: flag girl answered, 2 commits local. Waiting on owner: realistic fitted look.
+81. Hardtop bb04421 + workbox fix 60d91dd done (sheets sent). Owner: gullwing doors must stay gull-wings with hardtop tops ("Keep gull-wings"): agent reworking.
