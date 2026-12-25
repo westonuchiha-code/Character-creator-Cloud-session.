@@ -46,6 +46,7 @@ where each is written; every row's section has the details.
 | **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
 | **Pop-up headlights** | the lamp boxes as a part that opens (`lamps`); each head lamp `behind: "lamps"` | raise `lamps` before lighting those lamps (Cars: Whole fronts) |
 | **Car doors, bonnet, hatch** | each a node at its hinge with `opens`, `axis`, `openAngle` (or `slide`) | turn or slide it, 0 shut to 1 open |
+| **A gull-wing work box's sides** | `bedTop.wing.right` and `bedTop.wing.left`, each a node at its hinge with `opens`, `axis`, `openAngle` | turn it, 0 shut to 1 open (Cars: Bed parts) |
 | **Car damage, interior condition, tyre state** | every stage / condition / state as nodes, hidden unless the design shows them | show the one wanted (Cars: Damage, Interior condition, Tyres) |
 | **A taxi's sign and meter, a patrol car's beacons** | lit twins and every flash pattern as data | switch and time them itself (Cars: Taxi and patrol parts) |
 | **What a character holds** | a clip per loadout: `<moveId>@<loadout>`; each clip's `gear: held` or `stowed`; `clipSet` | ask for `<moveId>@<its loadout>`, fall back to `<moveId>`; hide the gear on `stowed` clips (Animations) |
@@ -1626,6 +1627,7 @@ own, as the body has them:
 | `windscreen`, `window.rear`, `window.door.<door>`, `window.quarter.right` / `.left` | the glass (and the stickers on it) |
 | `headlight.right` / `.left`, `taillight.right` / `.left` | the lamps (lenses, covers, brows) |
 | `exhaust` | the exhaust: the stock pipe, the plain tips, quad tips, side pipes and the six tall takeyari forms, in every pipe finish. On every car that burns fuel; an electric car has none (`damagePartsFor(design)` lists a design's parts; `hasExhaustPart`) |
+| `bedTop` | the bed parts (side tool boxes, a bed rack, a hard cover, a gull-wing work box), on a car that has one fitted (Cars: Bed parts) |
 
 A design keeps each part's stage in `damage` (`{"bonnet": "wrecked"}`; a
 part in good condition is left out, so an undamaged car's design is as
@@ -1930,6 +1932,82 @@ Checked on every body (`packages/car_kit/test/roof_parts_test.dart`,
 the roof cars of `show_truck_flush_test.dart`,
 `body_parts_flush_test.dart`); review sheets:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=roof.
+
+### Cars: Bed parts
+
+One slot, `bedTop` ("Bed parts", Special, Bed parts), on every body
+(`packages/car_kit/lib/src/parts/bed_gear.dart`, built by
+`bed_gear_build.dart`):
+
+| `bedTop` | Name | What |
+|----------|------|------|
+| `toolBoxes` | Side tool boxes | a long tread-plate box along each side, a lid on top, two latches on its outer face. Nodes `bedTop.boxes`, `bedTop.boxes.lid`, `bedTop.boxes.latches` |
+| `bedRack` | Bed rack | a black square-tube frame: posts on foot plates, a rail along each side at the top, bars across. Node `bedTop.rack` |
+| `hardCover` | Hard bed cover | a hard black cover, a raised middle with a vent at its front. Nodes `bedTop.cover`, `bedTop.cover.hump` |
+| `workBox` | Gull-wing work box | a tall box in the body's colour: a roof, a front and a back wall, a sill each side and, over each sill, the side itself as a part that opens; dark inside. Nodes `bedTop.box`, `bedTop.box.inside`, `bedTop.box.seal`, and on each side's hinge node `bedTop.wing.right` / `bedTop.wing.left` the side (a node of the same name), `bedTop.wing.<side>.inside` and `bedTop.wing.<side>.latches` |
+
+Where each stands depends on the body (`bedPlaceOf(mounts)`, the file's
+`bedParts.place`):
+
+- `bed` (the Kei Truck): on the bed's sides. The boxes lie along the
+  sides, a little out over them and most of each box over the bed; the
+  rack's posts stand on the sides and its top is as high as the cab's
+  roof; the cover lies over the whole bed from the tailgate's top to the
+  front wall; the work box stands on the sides over the whole bed, its
+  top a little over the cab's roof, its floor the bed's own.
+- `deck` (the Retro Coupe, the Roadster, the Gullwing Coupe): the same
+  part made for the boot or the tail's deck behind the cabin: two small
+  boxes along its edges, a low rack over it, a cover following it, a
+  smaller box on a skirt that follows it. On a lid that opens they ride
+  on it (under its node; `bedParts.ridesOn` names it, and the work
+  box's sides are hinge nodes on that lid's node, `on` in their
+  extras).
+- `roof` (the Hot Hatch, the Kei Van, the Kei 4x4, the Micro Van, the
+  Tall Wagon, whose tail's top is the roof's end): on the roof's back
+  half, the same way.
+
+Nothing is refused for fit: every part goes on every body. One at a
+time, and with what has its place (the creator greys it out with the
+reason; repair takes it off): on a bed, the cover and the work box take
+the whole bed (no load in it: `backFit`), and no part goes with a load
+that lies over the bed's sides (tarp, canopy, shop box, firewood,
+lumber, hay); a show wing on the bed's rails is in their place, and the
+rack and the work box reach where a wing on the cab's roof stands. On a
+deck, a wing has the place. On a roof, everything that has the roof's
+middle (a rack or basket, a taxi or patrol sign, a sign board, a gear
+sculpture, roof show parts, a roof load, a scoop on the roof, a back
+fill over the roof), the poles on its back corners and a show wing.
+
+The work box's sides are parts that open, written like doors: each a
+node at its hinge along the box's top edge with `extras: {opens: true,
+axis, openAngle}` (`openAngle` 1.396 radians, 80 degrees: turn the node
+about `axis` by `openAngle` times how far open, 0 shut to 1 open; each
+lifts outward). In car_kit the pose keys are the same names, and
+`CarPose.allOpen` has them.
+
+The parts not in the body's own paint use one more picture, the image
+`room:car_bed_gear` in the .glb (tread plate, the cover's black,
+powder-coated tube, rubber, latches, the vent, the box's dark inside).
+The work box's painted pieces are on the body's page in its paint and
+finish.
+
+The file's extras carry `bedParts: {id, place, nodes, opens (the work
+box's two hinge nodes), ridesOn (a lid, when on one), damagePart:
+'bedTop'}`; the design's `parts.bedTop` is in `extras.design`.
+
+They take battle damage as one part, `bedTop` ("Bed parts" on the
+Damage page): beat up they are knocked a little askew and dented,
+damaged they lean and sag, wrecked they are caved in and skewed (over
+a bed the middle sinks down into it; over a roof or a boot never
+through the skin under it), their foot where it was and never higher
+than they stood. Every stage of every piece is in the file
+(`<piece>.<stage>`, Cars: Damage); a side of the work box keeps its
+stages under its hinge node.
+
+Checked on every body, read back from the .glb
+(`packages/car_kit/test/bed_parts_test.dart`; the drawing order:
+`bed_parts_flush_test.dart`); review sheets:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=bed.
 
 ### Cars: Show lamps
 

@@ -25,6 +25,7 @@ import 'paint/service_crests.dart';
 import 'paint/stickers.dart';
 import 'parts/aero.dart';
 import 'parts/back_fit.dart';
+import 'parts/bed_gear.dart';
 import 'parts/engine.dart';
 import 'parts/engine_picture.dart';
 import 'parts/interior.dart';
@@ -301,6 +302,7 @@ abstract final class CarKit {
     cabGuardSlot,
     ...theatreSlots,
     ...extraSlots,
+    bedTopSlot,
   ];
 
   static CarOption _kit(
@@ -628,6 +630,7 @@ abstract final class CarKit {
           // (A show wing stands on any tail: a deck, or a bed's rails.)
           needs: w == Wing.none || w.show ? const {} : const {MountKind.deck},
           fit: w.blade ? fitWing : null,
+          combo: w == Wing.none ? null : (d) => _wingUnderBedTop(w, d),
         ),
     ], area: 'aero'),
     CarSlot(Louvres.slot, 'Rear window louvres', [
@@ -654,8 +657,11 @@ abstract final class CarKit {
               r == RoofRack.rack || r == RoofRack.basket || r == RoofRack.ladder
               ? fitRack
               : null,
-          // (A shop box reaches over the cab: the roof is its.)
-          combo: r == RoofRack.none ? null : overRoofCombo,
+          // (A shop box reaches over the cab: the roof is its; bed parts
+          // on a car's roof have its back half.)
+          combo: r == RoofRack.none
+              ? null
+              : (d) => overRoofCombo(d) ?? _bedOnRoof(d),
         ),
     ], area: 'roof'),
     CarSlot(Snorkel.slot, 'Snorkel', [
@@ -787,7 +793,13 @@ abstract final class CarKit {
                       : (sign != RoofSign.none
                             ? sign.label.toLowerCase()
                             : null);
+                  final bed = BedTop.of(d);
                   return underRoofCombo(v, onRoof) ??
+                      (bedPlaceOf(m) == BedPlace.bed &&
+                              bedTopLoadCombo(bed, v) != null
+                          ? 'The ${bed.label.toLowerCase()} is on the bed: '
+                                'take it off first'
+                          : null) ??
                       backCombo(
                         v,
                         d,
@@ -890,7 +902,7 @@ abstract final class CarKit {
             fit: s == RoofSign.none ? null : fitRoofSign,
             combo: s == RoofSign.none
                 ? null
-                : (d) => roofSignCombo(d) ?? overRoofCombo(d),
+                : (d) => roofSignCombo(d) ?? overRoofCombo(d) ?? _bedOnRoof(d),
           ),
       ],
       area: 'service',
@@ -1254,6 +1266,81 @@ abstract final class CarKit {
     sparse: true,
   );
 
+  /// What stands on the bed, or a car's boot or roof's back
+  /// (parts/bed_gear.dart): one at a time, on every body. Kept by a
+  /// shuffle of everything.
+  static final CarSlot bedTopSlot = CarSlot(
+    BedTop.slot,
+    'Bed parts',
+    [
+      for (final v in BedTop.values)
+        CarOption(
+          v.name,
+          v.label,
+          note: v.note,
+          combo: v == BedTop.none ? null : (d) => _bedTopCombo(v, d),
+        ),
+    ],
+    area: 'special',
+    keep: true,
+    sparse: true,
+  );
+
+  /// Why [v] does not go with [d]'s other choices (null: it does): a
+  /// load in the bed, a wing where it stands, what has the roof's place.
+  static String? _bedTopCombo(BedTop v, CarDesign d) {
+    final m = mountsOf(bodyOf(d));
+    final wing = Wing.of(d);
+    String taken(String what) => 'The $what is in its place: take it off first';
+    switch (bedPlaceOf(m)) {
+      case BedPlace.bed:
+        final load = BackFit.of(d);
+        if (bedTopLoadCombo(v, load) case final why?) return why;
+        if (wing.show) return taken(wing.label.toLowerCase());
+        if (wing != Wing.none && (v == BedTop.bedRack || v == BedTop.workBox)) {
+          return taken(wing.label.toLowerCase());
+        }
+      case BedPlace.deck:
+        if (wing != Wing.none) return taken(wing.label.toLowerCase());
+      case BedPlace.roof:
+        if (wing.show) return taken(wing.label.toLowerCase());
+        if (roofPlaceCombo(d, BedTop.slot, scoopOnRoof: _scoopOnRoof(d))
+            case final why?) {
+          return why;
+        }
+        final poles = RoofPoles.of(d);
+        if (poles != RoofPoles.none) return taken(poles.label.toLowerCase());
+    }
+    return null;
+  }
+
+  /// Why something on the roof does not go on [d] (null: it does): bed
+  /// parts on its roof's back half have the place.
+  static String? _bedOnRoof(CarDesign d) {
+    final bed = BedTop.of(d);
+    if (bed == BedTop.none ||
+        bedPlaceOf(mountsOf(bodyOf(d))) != BedPlace.roof) {
+      return null;
+    }
+    return 'The ${bed.label.toLowerCase()} is on the roof: take it off first';
+  }
+
+  /// Why the wing [w] does not go on [d] (null: it does): bed parts stand
+  /// where it would.
+  static String? _wingUnderBedTop(Wing w, CarDesign d) {
+    final bed = BedTop.of(d);
+    if (bed == BedTop.none) return null;
+    final why =
+        'The ${bed.label.toLowerCase()} stands there: take it off '
+        'first';
+    return switch (bedPlaceOf(mountsOf(bodyOf(d)))) {
+      BedPlace.bed =>
+        w.show || bed == BedTop.bedRack || bed == BedTop.workBox ? why : null,
+      BedPlace.deck => why,
+      BedPlace.roof => w.show ? why : null,
+    };
+  }
+
   /// The guard frame behind the cab (parts/work_load.dart). Kept by a
   /// shuffle of everything.
   static final CarSlot cabGuardSlot = CarSlot(
@@ -1385,11 +1472,13 @@ abstract final class CarKit {
             needs: v == RoofShow.none ? const {} : const {MountKind.roof},
             combo: v == RoofShow.none
                 ? null
-                : (d) => roofPlaceCombo(
-                    d,
-                    RoofShow.slot,
-                    scoopOnRoof: _scoopOnRoof(d),
-                  ),
+                : (d) =>
+                      roofPlaceCombo(
+                        d,
+                        RoofShow.slot,
+                        scoopOnRoof: _scoopOnRoof(d),
+                      ) ??
+                      _bedOnRoof(d),
           ),
       ],
       area: 'roof',
@@ -1405,6 +1494,8 @@ abstract final class CarKit {
             v.label,
             note: v.note,
             needs: v == RoofPoles.none ? const {} : const {MountKind.roof},
+            // (Their place is the roof's back corners.)
+            combo: v == RoofPoles.none ? null : _bedOnRoof,
           ),
       ],
       area: 'roof',
@@ -1422,11 +1513,13 @@ abstract final class CarKit {
             needs: v == RoofLoad.none ? const {} : const {MountKind.roof},
             combo: v == RoofLoad.none
                 ? null
-                : (d) => roofPlaceCombo(
-                    d,
-                    RoofLoad.slot,
-                    scoopOnRoof: _scoopOnRoof(d),
-                  ),
+                : (d) =>
+                      roofPlaceCombo(
+                        d,
+                        RoofLoad.slot,
+                        scoopOnRoof: _scoopOnRoof(d),
+                      ) ??
+                      _bedOnRoof(d),
           ),
       ],
       area: 'roof',

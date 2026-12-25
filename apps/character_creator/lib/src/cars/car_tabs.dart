@@ -251,7 +251,7 @@ final List<CarCategory> carCategories = [
     const ['sides', 'aero', 'roof'],
   ),
   // A three-wheeler's nose, a show truck's add-ons, a working truck's
-  // guard frame (EXPORTS.md, Cars).
+  // guard frame, the bed parts (EXPORTS.md, Cars).
   CarCategory(
     'special',
     'Special',
@@ -271,6 +271,9 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'cabGuard', 'full'),
         ],
       ),
+      // Side tool boxes, a bed rack, a hard cover, a gull-wing work box:
+      // on a truck's bed, or a car's boot or roof's back.
+      CarPage('Bed parts', 'full', (c) => [?_slot(c, 'bedTop', 'full')]),
     ],
     const ['special'],
   ),

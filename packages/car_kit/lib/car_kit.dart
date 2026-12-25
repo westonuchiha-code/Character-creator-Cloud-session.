@@ -20,6 +20,7 @@ export 'src/damage/damage.dart'
         damagePartsFor,
         damagePartsOf,
         hasExhaustPart,
+        isBedGear,
         isRoofGear;
 export 'src/design.dart';
 export 'src/driver_moves.dart';
@@ -49,6 +50,8 @@ export 'src/parts/aero_paint.dart' show paintAero;
 export 'src/parts/back_fit.dart';
 export 'src/parts/back_fit_build.dart' show BackBuild, buildBack;
 export 'src/parts/back_fit_paint.dart' show paintBack;
+export 'src/parts/bed_gear.dart';
+export 'src/parts/bed_gear_build.dart' show bedGearTexture, buildBedTop;
 export 'src/parts/engine.dart';
 export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet, tailPipeAt;
 export 'src/parts/engine_picture.dart';

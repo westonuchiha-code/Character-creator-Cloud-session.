@@ -1071,6 +1071,20 @@ Categories and pages:
   Sides): **Bus mirrors**, tall chrome mirrors on long stalks.
   And one more for the rear window (Aero, Rear window louvres): a
   **Mesh guard**, a steel frame of bars over the back glass.
+- **Special, Bed parts**: one at a time, on every body: **Side tool
+  boxes** (a long tread-plate box along each side, a lid on top),
+  **Bed rack** (a black tube frame; on a truck as high as the cab's
+  roof), **Hard bed cover** (a hard black cover with a raised middle and
+  a vent) and **Gull-wing work box** (a tall box in the body's colour
+  whose sides lift up; open them with the doors and lids in the pose
+  buttons). On the Kei Truck they stand on the bed's sides. A car with
+  no bed gets the same part made for its back: on the Retro Coupe, the
+  Roadster and the Gullwing Coupe on the boot or tail deck (riding on
+  a lid that opens), on the Hot Hatch and the vans on the roof's back
+  half. Something greyed out says what is in its place: a load in the
+  bed (the cover and the work box take the whole bed), a wing, or what
+  stands on the roof. They get damaged together (Damage page, **Bed
+  parts**): knocked askew, then sagging, then caved in.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's

@@ -978,6 +978,91 @@ void main() {
           ch: 280,
         );
       }
+      if (want('bed')) {
+        // The bed parts, each on every body (a truck's bed, a coupe's
+        // deck, the roof's back of the rest), and damaged.
+        const clear = {
+          'roofRack': 'none',
+          'roofSign': 'none',
+          'roofShow': 'none',
+          'roofLoad': 'none',
+          'roofPoles': 'none',
+          'topper': 'none',
+          'decor': 'none',
+          'backFit': 'none',
+          'wing': 'none',
+          'cabGuard': 'none',
+        };
+        CarDesign Function(CarDesign, int) bed(
+          String id, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, {...clear, 'bedTop': id});
+          return stage == null ? d : damagePart(d, 'bedTop', stage);
+        };
+        const wings = {'bedTop.wing.right', 'bedTop.wing.left'};
+        await _sheet(
+          'bed_parts.png',
+          'Bed parts on every body: side tool boxes, bed rack, hard cover, '
+              'gull-wing work box shut and open (each car read back from '
+              'its exported .glb)',
+          presets,
+          [
+            ('Side tool boxes', bed('toolBoxes'), const {}, _View.rearLeft),
+            ('Bed rack', bed('bedRack'), const {}, _View.rearLeft),
+            ('Hard bed cover', bed('hardCover'), const {}, _View.rearLeft),
+            ('Work box, shut', bed('workBox'), const {}, _View.rear),
+            ('Work box, open', bed('workBox'), wings, _View.rearLeft),
+          ],
+          cw: 420,
+          ch: 330,
+        );
+        await _sheet(
+          'bed_parts_damage.png',
+          'Bed parts damaged: beat up, damaged, wrecked',
+          presets,
+          [
+            (
+              'Tool boxes, beat up',
+              bed('toolBoxes', DamageStage.beatUp),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Tool boxes, wrecked',
+              bed('toolBoxes', DamageStage.wrecked),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Rack, wrecked',
+              bed('bedRack', DamageStage.wrecked),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Cover, damaged',
+              bed('hardCover', DamageStage.damaged),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Work box, damaged',
+              bed('workBox', DamageStage.damaged),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Work box, wrecked, open',
+              bed('workBox', DamageStage.wrecked),
+              wings,
+              _View.rearLeft,
+            ),
+          ],
+          cw: 420,
+          ch: 330,
+        );
+      }
       if (want('roof')) {
         // What stands on the roof, each on every body, and damaged.
         const clear = {

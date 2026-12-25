@@ -28,6 +28,8 @@ import 'parts/aero_paint.dart';
 import 'parts/back_fit.dart';
 import 'parts/back_fit_build.dart';
 import 'parts/back_fit_paint.dart';
+import 'parts/bed_gear.dart';
+import 'parts/bed_gear_build.dart';
 import 'parts/engine.dart';
 import 'parts/extras.dart';
 import 'parts/extras_build.dart';
@@ -197,6 +199,17 @@ CarModel _build(CarDesign d, bool fit) {
       kit: [...kitPieces],
     ),
   );
+  // What stands on the bed, or on a car's boot or roof's back
+  // (parts/bed_gear_build.dart); a work box's sides open.
+  final (bedPieces, bedMovers) = buildBedTop(
+    BedTop.of(r),
+    mounts,
+    skin,
+    shell: whole,
+    movers: {for (final m in movers) m.id},
+    lids: _lidReach(built),
+  );
+  kitPieces.addAll(bedPieces);
   // The front plate stands on the bumper that is fitted: before a face
   // that comes further forward than the stock one, never sunk in it.
   _seatFrontPlate(shell, kitPieces);
@@ -514,6 +527,7 @@ CarModel _build(CarDesign d, bool fit) {
         ...shellMovers,
         for (final m in back.movers) m.moved(lift),
         for (final m in kitMovers(kit, mounts)) m.moved(lift),
+        for (final m in bedMovers) m.moved(lift),
       ])
         // (A three-wheeler's nose: what opened ahead of the cabin is
         // gone with it.)

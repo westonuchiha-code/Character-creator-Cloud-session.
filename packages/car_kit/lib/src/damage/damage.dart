@@ -20,6 +20,7 @@ import '../design.dart';
 import '../model.dart';
 import '../paint/page.dart' show Atlas, pageTexels;
 import '../parts/engine.dart' show EngineSpec;
+import '../parts/bed_gear.dart' show hasBedTop;
 import '../parts/extras.dart' show hasRoofGear;
 import '../parts/kit.dart' show KitSpec;
 import 'damage_shape.dart';
@@ -55,6 +56,9 @@ enum DamageKind {
 
   /// What stands on the roof for show (parts/extras.dart).
   roofGear,
+
+  /// What stands on the bed, or a car's back (parts/bed_gear.dart).
+  bedGear,
 }
 
 /// A part that takes damage: its id (the .glb's and the design's), its
@@ -129,6 +133,8 @@ class DamagePart {
         return DamagePart(id, 'Exhaust', DamageKind.exhaust, 'back');
       case 'roofGear' when p.length == 1:
         return DamagePart(id, 'Roof parts', DamageKind.roofGear, 'full');
+      case 'bedTop' when p.length == 1:
+        return DamagePart(id, 'Bed parts', DamageKind.bedGear, 'back');
       case 'headlight' when p.length == 2:
         return DamagePart(
           id,
@@ -163,6 +169,7 @@ int _rank(String id) {
     'bumper.rear',
     'exhaust',
     'roofGear',
+    'bedTop',
     'windscreen',
     'window.door',
     'window.quarter',
@@ -197,6 +204,8 @@ String? damagePartOf(CarPiece p, String body) {
   if (p.name == 'chin.words') return 'bumper.front';
   // (What stands on the roof for show, whatever it is drawn from.)
   if (isRoofGear(p.name)) return 'roofGear';
+  // (What stands on the bed or the back, whatever it is drawn from.)
+  if (isBedGear(p.name)) return 'bedTop';
   if (p.wheel || p.cabin || p.engine || p.bay || p.ground || p.picture) {
     return null;
   }
@@ -368,6 +377,10 @@ bool isRoofGear(String name) =>
     name.startsWith('visor.') ||
     name == 'light.sign.visor';
 
+/// Whether the piece [name] is one of the bed parts
+/// (parts/bed_gear_build.dart).
+bool isBedGear(String name) => name.startsWith('bedTop.');
+
 /// [pieces] by the damage part each belongs to, the parts in order.
 Map<String, List<CarPiece>> damageGroups(List<CarPiece> pieces, String body) {
   final out = <String, List<CarPiece>>{};
@@ -405,12 +418,13 @@ bool hasExhaustPart(CarDesign d) => !EngineSpec.of(d).engine.isElectric;
 /// ([damagePartsOf]) and its exhaust if it has one.
 List<DamagePart> damagePartsFor(CarDesign d) {
   final parts = damagePartsOf(d.body);
-  final pipe = hasExhaustPart(d), roof = hasRoofGear(d);
-  if (parts.isEmpty || !(pipe || roof)) return parts;
+  final pipe = hasExhaustPart(d), roof = hasRoofGear(d), bed = hasBedTop(d);
+  if (parts.isEmpty || !(pipe || roof || bed)) return parts;
   final ids = [
     for (final p in parts) p.id,
     if (pipe) 'exhaust',
     if (roof) 'roofGear',
+    if (bed) 'bedTop',
   ]..sort(_byRank);
   return [for (final id in ids) DamagePart.of(id)!];
 }
@@ -553,6 +567,10 @@ class DamagePlan {
   final crumpleAt = <Vector3>[];
   double crumple = 0, crumpleReach = 0.4;
 
+  /// Whether the crumple only dents in (down), never up: what is caved
+  /// in from above (the bed parts).
+  bool crumpleDown = false;
+
   /// Moves that bend the part as a whole before the dents (a buckle, a
   /// corner pushed in): smooth, kept clear of the [keeps] as the dents
   /// are.
@@ -613,6 +631,34 @@ class DamagePlan {
     return (best ?? target).clone();
   }
 
+  /// How far down from [at] (car space) the nearest face not of the
+  /// part is (infinity: none).
+  double _roomUnder(Vector3 at) {
+    var best = double.infinity;
+    for (final p in source.pieces) {
+      if (p.wheel || p.glass || p.stage != 0 || _group.contains(p)) continue;
+      final v = p.mesh.positions, ix = p.mesh.indices;
+      final o = p.position;
+      for (var t = 0; t + 2 < ix.length; t += 3) {
+        final ax = v[ix[t] * 3] + o.x, az = v[ix[t] * 3 + 2] + o.z;
+        final bx = v[ix[t + 1] * 3] + o.x, bz = v[ix[t + 1] * 3 + 2] + o.z;
+        final cx = v[ix[t + 2] * 3] + o.x, cz = v[ix[t + 2] * 3 + 2] + o.z;
+        // (Where the line straight down meets it, by its corners' shares.)
+        final d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+        if (d.abs() < 1e-12) continue;
+        final u = ((bz - cz) * (at.x - cx) + (cx - bx) * (at.z - cz)) / d;
+        final w = ((cz - az) * (at.x - cx) + (ax - cx) * (at.z - cz)) / d;
+        if (u < 0 || w < 0 || u + w > 1) continue;
+        final y =
+            u * (v[ix[t] * 3 + 1] + o.y) +
+            w * (v[ix[t + 1] * 3 + 1] + o.y) +
+            (1 - u - w) * (v[ix[t + 2] * 3 + 1] + o.y);
+        if (y <= at.y && at.y - y < best) best = at.y - y;
+      }
+    }
+    return best;
+  }
+
   double _side() {
     if (part.endsWith('.right')) return 1;
     if (part.endsWith('.left')) return -1;
@@ -654,6 +700,8 @@ class DamagePlan {
         _pipes(s, size, mid);
       case DamageKind.roofGear:
         _roofGear(s, size, mid);
+      case DamageKind.bedGear:
+        _bedGear(s, size, mid);
       case DamageKind.glass || DamageKind.headlight || DamageKind.taillight:
         break;
     }
@@ -697,6 +745,46 @@ class DamagePlan {
       crumple = stage == 2 ? 0.014 : 0.034;
       crumpleReach = 0.5;
     }
+  }
+
+  // ---- What stands on the bed or the back: knocked askew and dented,
+  // then battered and sagging, then caved in and skewed on what it
+  // stands on (its foot stays where it is).
+  void _bedGear(double s, Vector3 size, Vector3 mid) {
+    final lean = const [0.0, 0.03, 0.08, 0.16][stage];
+    final squash = const [0.0, 0.05, 0.16, 0.38][stage];
+    final floor = lo.y;
+    final height = math.max(0.05, hi.y - floor);
+    // (Over a hollow, a bed, its middle caves in down into it, its
+    // edges resting where they were; over a roof or a boot it has only
+    // the room to the skin under it.)
+    final room = _roomUnder(Vector3(mid.x, floor + 0.005, 0));
+    final dip = math.min(
+      const [0.0, 0.01, 0.035, 0.07][stage],
+      math.max(0.0, room - 0.02),
+    );
+    _shapes.add((p) {
+      final h = math.max(0.0, p.y - floor);
+      final n = damageNoise(p.x * 3.1, 0, p.z * 3.1, _seed + 5);
+      // (Sagging most in the middle of its length, as a lid caved in.)
+      final along = size.x < 1e-6 ? 0.0 : (p.x - mid.x) / size.x;
+      final sag = 1 - 4 * along * along;
+      final across = size.z < 1e-6 ? 0.0 : 2 * p.z / size.z;
+      final middle = math.max(0.0, sag) * math.max(0.0, 1 - across * across);
+      return Vector3(
+        -lean * h * (0.6 + 0.4 * n),
+        -squash * h * math.max(0.2, sag) * (0.8 + 0.4 * n) * (h / height) -
+            dip * middle * (0.8 + 0.4 * n),
+        s * lean * 0.5 * h,
+      );
+    });
+    crumpleAt
+      ..add(Vector3(mid.x, hi.y, s * size.z * 0.3))
+      ..add(Vector3(hi.x, mid.y, -s * size.z * 0.3))
+      ..add(Vector3(lo.x, hi.y, 0));
+    crumple = const [0.0, 0.006, 0.016, 0.03][stage];
+    crumpleReach = 0.45;
+    crumpleDown = true;
   }
 
   // ---- A fitted exhaust: by its shape, tall pipes (kinked, then
@@ -1475,7 +1563,16 @@ class DamagePlan {
           Vector3(
                 damageNoise(p.x * fq, p.y * fq, p.z * fq, _seed),
                 // (Less up and down: thin rails and edges would spike.)
-                0.4 * damageNoise(p.x * fq, p.y * fq, p.z * fq, _seed + 7),
+                crumpleDown
+                    ? -0.4 *
+                          damageNoise(
+                            p.x * fq,
+                            p.y * fq,
+                            p.z * fq,
+                            _seed + 7,
+                          ).abs()
+                    : 0.4 *
+                          damageNoise(p.x * fq, p.y * fq, p.z * fq, _seed + 7),
                 damageNoise(p.x * fq, p.y * fq, p.z * fq, _seed + 13),
               ) *
               (crumple * w),

@@ -33,6 +33,7 @@ import 'fit_markers.dart';
 import 'racing_seats.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount, CarSide;
+import 'parts/bed_gear.dart';
 import 'parts/aero.dart' show AeroSpec, showWingOn;
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
@@ -882,6 +883,18 @@ Uint8List exportCarGlb(
       'sideParts': ?_sideParts(m),
       'roofParts': ?_roofParts(m),
       'lampParts': ?_lampParts(m),
+      // What stands on the bed, or a car's boot or roof's back: which,
+      // where, its nodes, the work box's sides that open (EXPORTS.md,
+      // Cars: Bed parts).
+      'bedParts': ?bedTopGameData(
+        BedTop.of(m.design),
+        m.mounts,
+        nodes: [
+          for (final p in m.pieces)
+            if (p.stage == 0 && isBedGear(p.name)) p.name,
+        ],
+        ridesOn: _bedRidesOn(m),
+      ),
       // A three-wheeler's nose: which wheels it has, what turns with
       // its front wheel, and what it changes (EXPORTS.md, Cars:
       // Three-wheeler nose).
@@ -1675,6 +1688,16 @@ Map<String, Object?>? _roofParts(CarModel m) {
       },
     'damagePart': 'roofGear',
   };
+}
+
+/// The part the bed parts ride on (a lid; null: the body).
+String? _bedRidesOn(CarModel m) {
+  for (final p in m.pieces) {
+    if (!isBedGear(p.name) || p.mover == null) continue;
+    if (p.mover!.startsWith('bedTop.')) continue;
+    return p.mover;
+  }
+  return null;
 }
 
 Map<String, Object?>? _sideParts(CarModel m) {
