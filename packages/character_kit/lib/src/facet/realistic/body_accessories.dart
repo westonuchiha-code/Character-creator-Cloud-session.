@@ -2045,7 +2045,8 @@ List<RWornAccessory> _tee(
       if (ring == null) continue;
       final far = _radii(ring, centre);
       for (var k = 0; k < far.length; k++) {
-        far[k] += 0.013 + 0.006 * r / steps;
+        // (Close on the shoulder's round, looser to its hem.)
+        far[k] += 0.014 + 0.006 * r / steps;
       }
       sleeve.add((ring, centre, far));
     }
@@ -2148,7 +2149,7 @@ List<RWornAccessory> _jeans(
     if (ring == null) return const [];
     final far = _radii(ring, centre);
     // (Roomier round the legs' tops, where the thighs move under it.)
-    final room = 0.012 + 0.004 * (1 - r / rows);
+    final room = 0.016 + 0.004 * (1 - r / rows);
     for (var k = 0; k < n; k++) {
       far[k] += room;
     }
@@ -2203,7 +2204,9 @@ List<RWornAccessory> _jeans(
       final ring = s.loop(centre, up, zones, n: 16, within: 0.04);
       if (ring == null) continue;
       final far = _radii(ring, centre);
-      final room = 0.011 + 0.004 * math.max(0.0, 1 - r / 4);
+      // (Room where it bends: under the seat and round the knee.)
+      final knee = math.exp(-math.pow((y - sp.kneeY) / 0.09, 2));
+      final room = 0.012 + 0.008 * math.max(0.0, 1 - r / 4) + 0.007 * knee;
       for (var k = 0; k < far.length; k++) {
         far[k] += room;
       }

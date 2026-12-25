@@ -36,6 +36,8 @@ const _moves = String.fromEnvironment(
   defaultValue: 'runningMan,cabbagePatch,walk',
 );
 const _who = String.fromEnvironment('WHO', defaultValue: 'male,female');
+// (For the moves sheet: what the body wears, 'top=r_tee_white,bottom=...'.)
+const _wear = String.fromEnvironment('WEAR');
 const _fine = int.fromEnvironment('FINE', defaultValue: 2);
 const _hang = int.fromEnvironment('HANG', defaultValue: 9);
 const _gifs = bool.fromEnvironment('GIFS', defaultValue: true);
@@ -1052,7 +1054,14 @@ void main() {
 
     if (which.contains('moves')) {
       for (final s in sexes) {
-        final d = of(s);
+        final d = _wear.isEmpty
+            ? of(s)
+            : of(s).copyWith(
+                accessories: {
+                  for (final w in _wear.split(','))
+                    w.split('=').first: w.split('=').last,
+                },
+              );
         final rig = realisticRig(RealisticBody.build(d));
         final ids = _moves.split(',');
         final clips = [for (final id in ids) bakeRealisticClip(id, rig)];
@@ -1098,8 +1107,13 @@ void main() {
               );
             }
           }
-          await sheet.save('body_${s.name}_5_moves');
+          await sheet.save(
+            _wear.isEmpty
+                ? 'body_${s.name}_5_moves'
+                : 'body_${s.name}_9_clothes_moves',
+          );
         }
+        if (_wear.isNotEmpty) continue;
         if (!_gifs) continue;
         for (final id in ids) {
           final clip = anims[id]!;
