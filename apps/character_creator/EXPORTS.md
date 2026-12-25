@@ -211,15 +211,27 @@ clip's hand with the word `claw` should compare it with `cup`.
 `grip_R` with its `gearScale` as any gear is, it lies in the cup hand's
 C: straight along it, on the palm and the fingers, through neither,
 whatever its body (a slim pen, a big box). A wand tall enough to stand up
-beside the wrist leans out over the finger tips, off the sleeve. Nothing
-else is to be done; the clips are posed for it there: in every `vape` clip
+beside the wrist leans out over the finger tips, off the sleeve, and one
+too long for an arm to bring to the lips from its lower end is held
+further up its body (its mouthpiece never more than 34 cm from the fist,
+for a hand 10.5 cm wide). Nothing else is to be done; the clips are posed for it there: in every `vape` clip
 the character's own wand is kept out of the arm that holds it, the trunk
 and the head (the wrist straightened, the arm turned out, only as far as
-that wand needs). `test/wand_clear_test.dart` checks it on every base,
-from a slim stick to the largest wand; the one contact left is the largest
-axe wand grazing the sleeve (about 12 mm at most) as it is drawn on, on two
-of the children's bodies, in thick sleeves. (Another, bigger wand put in the hand
-by a game plays the clips as made for the first.)
+that wand needs). The same goes for the file with nothing played: the
+character's joints stand unturned (the bind pose), except that one with a
+vape wand in its hand has `upperArmR` (and `handR`, if need be) turned out
+in the node's own `rotation`, as far as that wand needs to hang clear of
+the arm, the hip and the leg. The skin's inverse bind matrices are as ever
+(every joint unturned) and every clip keys every joint, so nothing else
+changes; a tool that wants the bind pose (retargeting) sets the joints'
+rotations to none. `test/wand_clear_test.dart` checks both on every base,
+from a slim stick to the largest wand, the standing pose read back from
+the .glb: nothing touches, and the arm goes out and back evenly, never in a
+jump. (The ball that fills the bend of the wrist, `mesh_wrist_R`, is not
+counted: on the smallest hands in thick sleeves it reaches into the palm,
+where the wand lies.) (A wand put by a game in the hand of a
+character exported without one, or a bigger one than it was exported
+with, finds the arm and the clips as made for what it had.)
 
 As written, the character's own hands show (what it carried when
 exported: a fist round a sword, the cup round a vape wand, else open):

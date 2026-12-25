@@ -187,6 +187,7 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
     clips: parts.clips,
     extras: parts.extras,
     hairVariants: parts.hairVariants,
+    stand: glbStand(model, rightHandGear(CharacterDesign.fromJson(job.$1))),
     faceSets: faceSets,
     facePngs: faces,
     clothKeys: cloth,
@@ -257,6 +258,7 @@ Uint8List _facetGlb(
     clips: parts.clips,
     extras: parts.extras,
     hairVariants: parts.hairVariants,
+    stand: glbStand(model, rightHandGear(CharacterDesign.fromJson(job.$1))),
     faceSets: faceSets,
   );
 }
@@ -372,6 +374,7 @@ _glbParts(
     },
     // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
     more: seatedGlbParts,
+    stand: glbStand(model, rightHandGear(d)),
     faceSets: FaceSets.fromJson(job.$3),
   );
   return (

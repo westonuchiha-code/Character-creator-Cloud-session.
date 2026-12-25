@@ -26,7 +26,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show cupRest;
+import 'package:character_kit/facet.dart' show WeaponKind, cupRest, weaponType;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -543,23 +543,35 @@ class _Arm {
   }
 }
 
-/// Whether a vape wand is in the right hand of the figure.
-bool holdsWand(Map<String, Node> joints) =>
-    joints['handR'] != null && _heldWand(joints['handR']!) != null;
+/// Whether a vape wand is in the right hand of the figure (as
+/// `attachWeapon` and `facetRig` name what they put there): not a sword, a
+/// brush or anything else held.
+bool holdsWand(Map<String, Node> joints) {
+  final hand = joints['handR'];
+  if (hand == null) return false;
+  return hand.children.any(
+    (n) =>
+        n.mesh != null &&
+        n.name.startsWith('weapon ') &&
+        weaponType(n.name.substring(7))?.kind == WeaponKind.vape,
+  );
+}
 
 /// Keeps the vape wand in the hand out of the fore arm that holds it, the
 /// trunk and the head, in every one of the [count] keys of [clip] (which has
-/// the right arm's joints keyed all alike). False: it was clear of them.
+/// the right arm's joints keyed all alike). [leg]: out of the leg on its
+/// side too (the arm hanging). False: it was clear of them.
 bool clearWand(
   Node root,
   Map<String, Node> joints,
   AnimationClip clip,
   int count,
-  void Function() toRest,
-) {
+  void Function() toRest, {
+  bool leg = false,
+}) {
   final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
   final hips = joints['hips'], at = hips?.position.clone();
-  final moved = _vape(root, joints, clip, count, toRest, (_) => 0);
+  final moved = _vape(root, joints, clip, count, toRest, (_) => 0, leg: leg);
   for (final e in was.entries) {
     joints[e.key]!.rotation = e.value;
   }
@@ -3863,7 +3875,11 @@ class _Shell {
         double own(int v) {
           var w = 0.0;
           for (var k = v * per; k < v * per + per; k++) {
-            if (skin.joints[skin.jointIndices[k]] == joint) {
+            final j = skin.joints[skin.jointIndices[k]];
+            // (a leg's faces bend on helpers between its joints)
+            if (j == joint ||
+                j.name.startsWith('bend_') &&
+                    joint.children.any((c) => j.name.contains(c.name))) {
               w += skin.weights[k];
             }
           }
@@ -3919,6 +3935,12 @@ class _Shell {
     return h.clamp(0, _high - 1) * _round + a % _round;
   }
 
+  /// Whether anything within [r] of [q] can be deeper in it than [least].
+  bool near(Vector3 q, double r, double least) =>
+      q.y + r >= y0 &&
+      q.y - r <= y1 &&
+      far + r - math.sqrt(q.x * q.x + q.z * q.z) > least - 1e-4;
+
   /// How deep in it [q] (from the joint) is, straight out from the middle;
   /// -1 where it is not beside it.
   double deep(Vector3 q) {
@@ -3929,6 +3951,10 @@ class _Shell {
     return reach == 0 ? -1 : reach - d;
   }
 }
+
+/// A part of the figure in one pose: its shape, its joint's place and the
+/// way back from it.
+typedef _In = ({_Shell shell, Matrix4 at, Matrix4 inv});
 
 /// The fore arm as it is worn (the skin and what is over it), from the
 /// wrist up to the elbow.
@@ -3942,18 +3968,49 @@ class _Sleeve {
   /// How deep (metres, at the worst) any of [pts] (from the hand joint, the
   /// hand hanging at rest) is in the fore arm, the hand turned by [turn]
   /// against it.
-  double holds(List<Vector3> pts, Quaternion turn) {
+  /// ([most]: no more is asked than whether it is deeper than that.)
+  double holds(
+    List<Vector3> pts,
+    Quaternion turn, [
+    double most = double.infinity,
+  ]) {
+    // (a hair's breadth kept: it is measured here in steps)
+    final off = 0.0015 * arm.l2 / 0.235;
     // (the wrist from the elbow, in the fore arm's own frame at rest)
     final m = arm.rl.conjugated().asRotationMatrix()
       ..multiply(turn.asRotationMatrix());
     final wrist = _rot(arm.rl.conjugated(), arm.d0 * arm.l2);
     var deepest = 0.0;
+    final q = Vector3.zero();
     for (final p in pts) {
-      final q = m.transformed(p.clone())..add(wrist);
+      q.setFrom(p);
+      m.transform(q);
+      q.add(wrist);
       if (q.y < wrist.y - 0.002) continue;
-      deepest = math.max(deepest, shell.deep(q));
+      deepest = math.max(deepest, shell.deep(q) + off);
+      if (deepest > most) break;
     }
     return deepest;
+  }
+
+  /// The hand's [turn] against the fore arm, turned the few degrees that
+  /// take [pts] out of the arm. None: it takes more.
+  Quaternion? nudged(List<Vector3> pts, Quaternion turn) {
+    for (final deg in const [0.5, 1.0, 2.0, 3.0, 4.5, 6.0]) {
+      var into = double.infinity;
+      Quaternion? best;
+      for (var way = 0; way < 8; way++) {
+        final a = way * math.pi / 4;
+        final axis = arm.t0 * math.cos(a) + arm.n0 * math.sin(a);
+        final q = (Quaternion.axisAngle(axis, deg * math.pi / 180) * turn)
+          ..normalize();
+        if (holds(pts, q) > 0) continue;
+        final far = _part(q, 1).w;
+        if (-far < into) (into, best) = (-far, q);
+      }
+      if (best != null) return best;
+    }
+    return null;
   }
 
   /// The hand's [turn] against the fore arm, as near to it as leaves [pts]
@@ -3963,15 +4020,20 @@ class _Sleeve {
   Quaternion eased(
     List<Vector3> pts,
     Quaternion turn, {
-    double Function(Quaternion turn)? also,
+    double Function(Quaternion turn, double most)? also,
   }) {
     if (holds(pts, turn) <= 0) return turn;
     var into = double.infinity;
     var best = turn;
     bool clear(Quaternion q) {
-      var own = holds(pts, q);
+      // (no further than it takes to know it is no better)
+      var own =
+          holds(pts, q, also == null ? into : into / 20) *
+          (also == null ? 1 : 20);
       // (out of the arm first: from the rest the whole arm can be turned)
-      if (also != null) own = own * 20 + math.max(0.0, also(q));
+      if (also != null && own < into) {
+        own += math.max(0.0, also(q, into - own));
+      }
       if (own < into) (into, best) = (own, q);
       return own <= 0;
     }
@@ -3992,6 +4054,73 @@ class _Sleeve {
   }
 }
 
+/// How long before (and after) the wand would touch the arm sets out to
+/// give it room, in seconds.
+const _wandLead = 0.3;
+
+/// The ways an arm goes out where the short way does not do: forward, up
+/// and back, by the chest.
+final _ways = [Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(0, 0, -1)];
+
+/// The ways round to look: the axes and the corners between them.
+final _round = [
+  for (final x in const [-1.0, 0.0, 1.0])
+    for (final y in const [-1.0, 0.0, 1.0])
+      for (final z in const [-1.0, 0.0, 1.0])
+        if (x != 0 || y != 0 || z != 0) Vector3(x, y, z).normalized(),
+];
+
+/// A key of a move with a wand in the hand ([_vape]): the figure in it as
+/// keyed, and what is added to give the wand room.
+class _WandKey {
+  _WandKey({
+    required this.w,
+    required this.uw,
+    required this.lw,
+    required this.above,
+    required this.by,
+    required this.fore,
+    required this.bent,
+    required this.shoulder,
+    required this.hand,
+    required this.free,
+    required this.room,
+  });
+
+  final Map<String, Matrix4> w;
+  final Quaternion uw, lw, above, by, fore, bent;
+  final Vector3 shoulder, hand;
+
+  /// On its way to the lips or there: placed after.
+  final bool free;
+
+  /// How far the wand is kept off the figure.
+  double room;
+
+  /// How far the arm is turned out at the shoulder, by the chest, and the
+  /// wrist from how it is keyed (each about its own direction, radians).
+  Vector3 out = Vector3.zero(), eased = Vector3.zero();
+
+  Quaternion get turn => (by * _about(out) * by.conjugated())..normalize();
+  set turn(Quaternion q) => out = inChest(q);
+  Vector3 inChest(Quaternion q) => _along(by.conjugated() * q * by);
+
+  Quaternion get bend => (_about(eased) * bent)..normalize();
+  set bend(Quaternion q) => eased = _along(q * bent.conjugated());
+}
+
+/// A turn as its axis times its angle, and back.
+Vector3 _along(Quaternion q) {
+  final side = q.w < 0 ? -1.0 : 1.0;
+  final v = Vector3(q.x, q.y, q.z) * side;
+  final s = v.length;
+  return s < 1e-9 ? Vector3.zero() : v * (2 * math.atan2(s, q.w * side) / s);
+}
+
+Quaternion _about(Vector3 v) => v.length < 1e-9
+    ? Quaternion.identity()
+    : Quaternion.axisAngle(v.normalized(), v.length);
+
 /// A way of holding a vape wand to the lips ([_vape]), by the hips (+x the
 /// figure's left, +y up, +z ahead): the wand leaning [tilt] from upright,
 /// its mouthpiece toward the face, the fist [side] round to the figure's
@@ -4011,16 +4140,18 @@ typedef _VapeHold = ({double tilt, double side, double roll, double swing});
 /// the keys of the draw; the keys before and after go from the keyed arm
 /// to it and back by the hand's own path (where it is, how it is turned,
 /// where the elbow is), the wand kept out of the figure all the way.
-/// [weight]: 0 as keyed, 1 at the lips, by the key's time. False: every key
-/// is as it was.
+/// [weight]: 0 as keyed, 1 at the lips, by the key's time. [leg]: the leg on
+/// the wand's side is in its way as the trunk is. False: every key is as it
+/// was.
 bool _vape(
   Node root,
   Map<String, Node> joints,
   AnimationClip clip,
   int count,
   void Function() toRest,
-  double Function(double t) weight,
-) {
+  double Function(double t) weight, {
+  bool leg = false,
+}) {
   final head = joints['head'], hips = joints['hips'];
   final chest = joints['chest'] ?? joints['spine'];
   final spine = joints['spine'], neck = joints['neck'];
@@ -4147,33 +4278,117 @@ bool _vape(
 
   // The same for what is in the hand, by the trunk's own outline (its
   // clothes and all), and nothing kept off it.
-  final shells = [
-    for (final j in [hips, ?spine, chest]) (j, _Shell.of(root, j, rest)),
+  List<(Node, _Shell)> shellsOf(List<Node?> of) => [
+    for (final j in of)
+      if (j != null) (j, _Shell.of(root, j, rest)),
   ];
-  final shellInv = <Map<String, Matrix4>, List<Matrix4>>{};
-  (double, Vector3?) inShell(Map<String, Matrix4> w, Vector3 p) {
-    final inv = shellInv[w] ??= [
-      for (final (j, _) in shells) Matrix4.inverted(w[j.name]!),
-    ];
-    var deepest = -1.0, at = -1;
-    Vector3? out;
-    for (final (i, (_, shell)) in shells.indexed) {
-      final q = inv[i].transformed3(p.clone());
-      final deep = shell.deep(q);
+  final shells = shellsOf([
+    hips,
+    spine,
+    chest,
+    if (leg) ...[joints['upperLegR'], joints['lowerLegR']],
+  ]);
+  // (at the lips a long wand's body is down by the thighs)
+  final thighs = wandAll.isEmpty
+      ? const <(Node, _Shell)>[]
+      : shellsOf([joints['upperLegL'], joints['upperLegR']]);
+  // (looked up for every point of a wand in every key: no vectors made for
+  // a point that is not the deepest)
+  final frames = <List<(Node, _Shell)>, Map<Map<String, Matrix4>, List<_In>>>{};
+  List<_In> framesOf(Map<String, Matrix4> w, List<(Node, _Shell)> of) =>
+      (frames[of] ??= Map.identity())[w] ??= [
+        for (final (j, shell) in of)
+          (shell: shell, at: w[j.name]!, inv: Matrix4.inverted(w[j.name]!)),
+      ];
+  final q = Vector3.zero(), c = Vector3.zero();
+  // How deep point [p] is in the one of [of] it is deepest in (-1: beside
+  // none of them), that one in [hit] and where it is there in [hitX] and
+  // [hitZ].
+  _In? hit;
+  var hitX = 0.0, hitZ = 0.0;
+  double shellAt(List<_In> of, Vector3 p) {
+    var deepest = -1.0;
+    hit = null;
+    for (final f in of) {
+      q.setFrom(p);
+      f.inv.transform3(q);
+      final deep = f.shell.deep(q);
       if (deep <= deepest) continue;
-      (deepest, at) = (deep, i);
-      out = Vector3(q.x, 0, q.z);
+      deepest = deep;
+      hit = f;
+      hitX = q.x;
+      hitZ = q.z;
     }
-    if (at < 0) return (deepest, null);
-    return (deepest, _rot(_turn(w[shells[at].$1.name]!), out!.normalized()));
+    return deepest;
   }
 
-  // The same, or in the head.
-  (double, Vector3?) inFigure(Map<String, Matrix4> w, Vector3 p) {
-    final (deep, out) = inShell(w, p);
-    final c = p - w[head.name]!.transformed3(Vector3(0, headH * 0.45, 0));
-    final e = headH * 0.4 - c.length;
-    return e > deep && c.length > 1e-4 ? (e, c.normalized()) : (deep, out);
+  Vector3 wayOut(_In f, double x, double z) =>
+      _rot(_turn(f.at), Vector3(x, 0, z).normalized());
+
+  // (a ball round the wand)
+  final wandMid = wandAll.isEmpty
+      ? Vector3.zero()
+      : wandAll.fold(Vector3.zero(), (Vector3 a, p) => a + p) /
+            wandAll.length.toDouble();
+  final wandFar =
+      wandAll.fold(0.0, (d, p) => math.max(d, p.distanceTo(wandMid))) + 1e-4;
+  // (the point that was too deep last: looked at first)
+  var bad = 0;
+
+  // The deepest any of [pts] (of the wand) is in the figure in pose [w], the
+  // hand at [m] (more than [least]), and the way out of it; [withHead]: the
+  // head too. [most]: no more is asked than whether it is deeper than that.
+  (double, Vector3?) deepestIn(
+    Map<String, Matrix4> w,
+    Matrix4 m,
+    List<Vector3> pts,
+    double least, {
+    bool withHead = false,
+    double most = double.infinity,
+  }) {
+    final mid = m.transformed3(wandMid.clone());
+    final of = [
+      for (final f in framesOf(w, shells))
+        if (f.shell.near(f.inv.transformed3(mid.clone()), wandFar, least)) f,
+    ];
+    final headC = withHead
+        ? w[head.name]!.transformed3(Vector3(0, headH * 0.45, 0))
+        : null;
+    final p = Vector3.zero();
+    var deepest = least, x = 0.0, z = 0.0;
+    _In? at;
+    Vector3? out;
+    for (
+      var n = most < double.infinity && bad < pts.length ? -1 : 0;
+      n < pts.length;
+      n++
+    ) {
+      if (deepest > most) {
+        bad = math.max(0, n - 1);
+        break;
+      }
+      p.setFrom(pts[n < 0 ? bad : n]);
+      m.transform3(p);
+      final deep = shellAt(of, p);
+      if (headC != null) {
+        c
+          ..setFrom(p)
+          ..sub(headC);
+        final far = c.length, e = headH * 0.4 - far;
+        if (e > deep && far > 1e-4) {
+          if (e > deepest) {
+            deepest = e;
+            at = null;
+            out = c.normalized();
+          }
+          continue;
+        }
+      }
+      if (hit == null || deep <= deepest) continue;
+      deepest = deep;
+      (at, x, z) = (hit, hitX, hitZ);
+    }
+    return (deepest, at == null ? out : wayOut(at, x, z));
   }
 
   // The wand in the figure in pose [w], the hand joint at [hand] (its
@@ -4202,23 +4417,32 @@ bool _vape(
     final at = hand.getTranslation();
     var deepest = -1.0, above = 0.0;
     Vector3? out;
+    final trunkAt = framesOf(w, shells), thighsAt = framesOf(w, thighs);
+    _In? within;
+    var inX = 0.0, inZ = 0.0;
+    final q = Vector3.zero();
     for (final p in pts) {
-      final q = hand.transformed3(p.clone());
+      q.setFrom(p);
+      hand.transform3(q);
       final d = q - lipsAt;
       above += math.max(0.0, d.dot(up) + 0.01 * size);
       // (the trunk as it is, right up to the hand: a big wand's body is
       // beside the fist)
-      final (t, tOut) = inShell(w, q);
-      if (tOut != null && t > deepest) (deepest, out) = (t, tOut);
+      for (final of in [trunkAt, thighsAt]) {
+        final t = shellAt(of, q);
+        if (hit == null || t <= deepest) continue;
+        deepest = t;
+        (within, inX, inZ) = (hit, hitX, hitZ);
+      }
       if ((q - at).length < 0.16 * fig) continue;
       if (d.length < 0.05 * fig) {
         // (at the lips the mouthpiece touches them: no room asked there)
         final e = -d.dot(faceWay) - lipRoom;
-        if (e > deepest) (deepest, out) = (e, faceWay);
+        if (e > deepest) (deepest, out, within) = (e, faceWay, null);
       } else {
         final c = q - headC;
         final e = headH * 0.4 - c.length;
-        if (e > deepest) (deepest, out) = (e, c.normalized());
+        if (e > deepest) (deepest, out, within) = (e, c.normalized(), null);
       }
       final u = (q - ta).dot(tab) / tab.length2;
       if (u < 0 || u > 1) continue;
@@ -4227,9 +4451,11 @@ bool _vape(
       final e = (1 - math.sqrt(x * x + z * z)) * 0.085 * fig;
       if (e > deepest) {
         deepest = e;
+        within = null;
         out = (side * x + front * z).normalized();
       }
     }
+    if (within != null) out = wayOut(within, inX, inZ);
     return (deepest, out, pts.isEmpty ? 0.0 : above / pts.length);
   }
 
@@ -4411,101 +4637,354 @@ bool _vape(
 
   // The keys the move has the arm in: where a wand as big as this one goes
   // into the fore arm, the wrist is straightened, and where it goes into
-  // the trunk or the head, the arm is turned out at the shoulder; as far as it takes
-  // and no further, so a wand with room is held as keyed.
+  // the trunk or the head, the arm is turned out at the shoulder. It is one
+  // movement, not a key at a time: the arm goes out in good time and comes
+  // back as it went, and keys with room to spare are held as keyed.
   var cleared = false;
   if (wandAll.isNotEmpty) {
-    final room = 0.004 * fig;
     // (a draw has the wand by the face: it is brought there past the head
     // below)
     final draws = [for (final t in arm.cu.times) weight(t)].any((u) => u > 0);
-    final within = draws ? inShell : inFigure;
-    for (var i = 0; i < count; i++) {
-      if (weight(arm.cu.times[i]) > 0) continue;
-      if (clip.loop && i > 0 && i == count - 1) {
-        // (the last key of a loop is its first)
-        for (final c in [arm.cu, arm.ch]) {
-          c.values.setRange(i * 4, i * 4 + 4, c.values);
-        }
-        break;
-      }
-      clip.apply(arm.cu.times[i]);
-      final w = _worlds(root);
-      final uw = _turn(w[arm.upper.name]!), lw = _turn(w[arm.lower.name]!);
-      var hw = _turn(w[arm.hand.name]!);
-      final fore = lw * arm.rl.conjugated();
-      final bent = fore.conjugated() * (hw * arm.rh.conjugated());
-      if (sleeve.holds(wandAll, bent) > 0) {
-        final at = w[arm.hand.name]!.getTranslation();
-        final least = sleeve.eased(
-          wandAll,
-          bent,
-          also: (q) {
-            final m = handAt(at, fore * q);
-            var deep = 0.0;
-            for (final p in wandAll) {
-              deep = math.max(deep, within(w, m.transformed3(p.clone())).$1);
-            }
-            return deep;
-          },
-        );
-        hw = (fore * least * arm.rh)..normalize();
-        cleared = true;
-        arm._put(arm.ch, i, (lw.conjugated() * hw)..normalize());
-      }
-      final shoulder = w[arm.upper.name]!.getTranslation();
-      final hung = w[arm.hand.name]!.getTranslation() - shoulder;
+    // (the last key of a loop is its first)
+    final loops =
+        clip.loop && count > 1 && weight(arm.cu.times[count - 1]) <= 0;
+    final last = loops ? count - 1 : count;
+    final keys = [
+      for (var i = 0; i < last; i++)
+        () {
+          clip.apply(arm.cu.times[i]);
+          final w = _worlds(root);
+          final lw = _turn(w[arm.lower.name]!);
+          final fore = lw * arm.rl.conjugated();
+          return _WandKey(
+            w: w,
+            uw: _turn(w[arm.upper.name]!),
+            lw: lw,
+            above: _turn(w[arm.upper.name]!) * arm.upper.rotation.conjugated(),
+            by: _turn(w[chest.name]!),
+            fore: fore,
+            bent:
+                fore.conjugated() *
+                (_turn(w[arm.hand.name]!) * arm.rh.conjugated()),
+            shoulder: w[arm.upper.name]!.getTranslation(),
+            hand: w[arm.hand.name]!.getTranslation(),
+            free: weight(arm.cu.times[i]) > 0,
+            room: 0.004 * fig,
+          );
+        }(),
+    ];
+
+    // How deep the wand is with the arm turned [turn] further and the wrist
+    // bent [bend], and the way out.
+    (double, Vector3?) deepAt(
+      _WandKey k,
+      Quaternion turn,
+      Quaternion bend, [
+      double most = double.infinity,
+    ]) {
+      final at = k.shoulder + _rot(turn, k.hand - k.shoulder);
+      final m = handAt(at, turn * k.fore * bend);
+      return deepestIn(k.w, m, wandAll, -k.room, withHead: !draws, most: most);
+    }
+
+    // The arm turned from [from] on until the wand is out, the short way or
+    // about one axis ([way]), and how deep it is still.
+    (double, Quaternion) turnedOut(_WandKey k, Quaternion from, Vector3? way) {
+      final hung = k.hand - k.shoulder;
       // (never across the body: out to the side the hand is on)
-      final aside =
-          w[arm.hand.name]!.getTranslation() - w[chest.name]!.getTranslation()
-            ..y = 0;
+      final aside = k.hand - k.w[chest.name]!.getTranslation()
+        ..y = 0;
       if (aside.length < 1e-3) aside.x = -1;
       aside.normalize();
-      final by = _turn(w[chest.name]!);
-      var turned = Quaternion.identity();
+      var now = from, turned = from;
       var into = double.infinity;
-      // (out of it the short way; an arm that is out that way already goes
-      // forward, up or back)
-      for (final way in [
-        null,
-        _rot(by, Vector3(0, 0, 1)),
-        _rot(by, Vector3(0, 1, 0)),
-        _rot(by, Vector3(0, 0, -1)),
-      ]) {
-        if (into <= 0) break;
-        var now = Quaternion.identity();
-        for (var n = 0; n < 24; n++) {
-          final at = shoulder + _rot(now, hung.clone());
-          final m = handAt(at, now * hw * arm.rh.conjugated());
-          var deepest = -room;
-          Vector3? out;
-          for (final p in wandAll) {
-            final (d, o) = within(w, m.transformed3(p.clone()));
-            if (o != null && d > deepest) (deepest, out) = (d, o);
+      for (var n = 0; n < 24; n++) {
+        var (deepest, out) = deepAt(k, now, k.bend);
+        if (deepest < into - 1e-4) (into, turned) = (deepest, now);
+        if (out == null || deepest + k.room < 2e-4) break;
+        if (way != null) {
+          out = way;
+        } else if (out.dot(aside) < 0) {
+          out = aside;
+        }
+        final arc = _rot(now, hung.clone()).cross(out);
+        if (arc.length < 0.1 * hung.length) break;
+        now =
+            (Quaternion.axisAngle(
+                    arc.normalized(),
+                    math.min(0.3, (deepest + k.room) / arc.length),
+                  ) *
+                  now)
+              ..normalize();
+      }
+      return (into, turned);
+    }
+
+    // The key's wand taken out of the arm and the figure, from where the
+    // arm and the wrist are.
+    void clear(_WandKey k) {
+      if (k.free) return;
+      if (sleeve.holds(wandAll, k.bend) > 0) {
+        final turn = k.turn;
+        k.bend =
+            sleeve.nudged(wandAll, k.bend) ??
+            sleeve.eased(
+              wandAll,
+              k.bend,
+              also: (q, most) => deepAt(k, turn, q, most).$1,
+            );
+      }
+      var (into, turned) = turnedOut(k, k.turn, null);
+      if (into > 0 || (k.inChest(turned) - k.out).length > 0.12) {
+        // (caught between two parts of the figure, or sent far: the least
+        // turning that does it, whichever way)
+        for (final deg in const [1.0, 2.0, 3.0, 5.0, 7.0, 10.0, 14.0, 19.0]) {
+          var least = double.infinity;
+          Quaternion? best;
+          for (final axis in _round) {
+            final q = (Quaternion.axisAngle(axis, deg * math.pi / 180) * k.turn)
+              ..normalize();
+            final (d, _) = deepAt(k, q, k.bend, math.min(least, -0.5 * k.room));
+            if (d < least && d <= -0.5 * k.room) (least, best) = (d, q);
           }
-          if (deepest < into - 1e-4) (into, turned) = (deepest, now);
-          if (out == null || deepest + room < 2e-4) break;
-          if (way != null) {
-            out = way;
-          } else if (out.dot(aside) < 0) {
-            out = aside;
+          if (best == null) continue;
+          if (into > 0 ||
+              deg * math.pi / 180 < (k.inChest(turned) - k.out).length) {
+            (into, turned) = (least, best);
           }
-          final arc = (at - shoulder).cross(out);
-          if (arc.length < 0.1 * hung.length) break;
-          now =
-              (Quaternion.axisAngle(
-                      arc.normalized(),
-                      math.min(0.3, (deepest + room) / arc.length),
-                    ) *
-                    now)
-                ..normalize();
+          break;
         }
       }
-      if (turned.w.abs() < 0.9999999) {
-        cleared = true;
-        final above = uw * arm.upper.rotation.conjugated();
-        arm._put(arm.cu, i, (above.conjugated() * turned * uw)..normalize());
+      if (into > 0) {
+        // (out of it the short way; an arm that is out that way already
+        // goes forward, up or back)
+        for (final way in _ways) {
+          final (d, t) = turnedOut(k, k.turn, _rot(k.by, way.clone()));
+          if (d < into) (into, turned) = (d, t);
+          if (into <= 0) break;
+        }
       }
+      k.turn = turned;
+    }
+
+    for (final k in keys) {
+      clear(k);
+    }
+    bool moved(_WandKey k) => k.out.length > 1e-4 || k.eased.length > 1e-4;
+    if (keys.any(moved)) {
+      final span = clip.duration;
+      double apart(int a, int b) {
+        final d = (arm.cu.times[a] - arm.cu.times[b]).abs();
+        return loops ? math.min(d, span - d) : d;
+      }
+
+      // The keys within [reach] seconds of key [i], by how near they are
+      // (1: there, 0: that far off).
+      Iterable<(int, double)> around(int i, double reach) sync* {
+        for (final step in const [1, -1]) {
+          for (var n = step == 1 ? 0 : 1; n < last; n++) {
+            var j = i + step * n;
+            if (j < 0 || j >= last) {
+              if (!loops) break;
+              j %= last;
+            }
+            final d = apart(i, j);
+            if (d >= reach || (loops && 2 * n > last)) break;
+            final x = 1 - d / reach;
+            yield (j, x * x * (3 - 2 * x));
+          }
+        }
+      }
+
+      final nears = <double, List<List<(int, double)>>>{};
+      List<(int, double)> near(int i, double reach) => (nears[reach] ??= [
+        for (var i = 0; i < last; i++) around(i, reach).toList(),
+      ])[i];
+
+      // The same way out for keys next to each other, where there is more
+      // than one: the least turning in all.
+      final ways = [
+        for (final k in keys)
+          if (k.free || k.out.length <= 1e-4)
+            [k.out]
+          else
+            [
+              k.out,
+              for (final way in _ways)
+                if (turnedOut(k, Quaternion.identity(), _rot(k.by, way.clone()))
+                    case (final d, final t) when d <= 0)
+                  k.inChest(t),
+            ],
+      ];
+      final costs = <List<double>>[], from = <List<int>>[];
+      for (var i = 0; i < last; i++) {
+        final c = <double>[], f = <int>[];
+        for (final v in ways[i]) {
+          var least = i == 0 ? 0.0 : double.infinity;
+          var at = 0;
+          if (i > 0) {
+            for (final (n, u) in ways[i - 1].indexed) {
+              final x = costs[i - 1][n] + 6 * (v - u).length;
+              if (x < least) (least, at) = (x, n);
+            }
+          }
+          c.add(least + v.length);
+          f.add(at);
+        }
+        costs.add(c);
+        from.add(f);
+      }
+      var n = 0;
+      for (var m = 1; m < costs.last.length; m++) {
+        if (costs.last[m] < costs.last[n]) n = m;
+      }
+      for (var i = last - 1; i >= 0; i--) {
+        keys[i].out = ways[i][n];
+        n = from[i][n];
+      }
+
+      // (as far as the furthest key near it, fading with the time between)
+      List<Vector3> spread(List<Vector3> of, double reach) => [
+        for (var i = 0; i < last; i++)
+          () {
+            var far = 0.0;
+            final way = Vector3.zero();
+            for (final (j, x) in near(i, reach)) {
+              final l = of[j].length * x;
+              far = math.max(far, l);
+              way.add(of[j] * (x * l));
+            }
+            return way.length < 1e-9 ? way : way.normalized() * far;
+          }(),
+      ];
+      List<Vector3> eased(List<Vector3> of, double reach) => [
+        for (var i = 0; i < last; i++)
+          () {
+            var all = 0.0;
+            final sum = Vector3.zero();
+            for (final (j, x) in near(i, reach)) {
+              all += x;
+              sum.add(of[j] * x);
+            }
+            return sum / all;
+          }(),
+      ];
+      void set(List<Vector3> Function(List<Vector3>) f) {
+        final out = f([for (final k in keys) k.out]);
+        final bend = f([for (final k in keys) k.eased]);
+        for (var i = 0; i < last; i++) {
+          keys[i]
+            ..out = out[i]
+            ..eased = bend[i];
+        }
+      }
+
+      set((v) => eased(spread(v, _wandLead), _wandLead / 2));
+      // (over again until nothing in it is hurried)
+      bool hurried() {
+        for (var i = 0; i < last; i++) {
+          final j = i + 1 < last ? i + 1 : 0;
+          if (j == 0 && !loops) break;
+          final most = 3 * math.max(1 / 60, apart(i, j));
+          if ((keys[i].out - keys[j].out).length > most ||
+              (keys[i].eased - keys[j].eased).length > most) {
+            return true;
+          }
+        }
+        return false;
+      }
+
+      for (var n = 0; n < 16; n++) {
+        for (final k in keys) {
+          clear(k);
+        }
+        if (n >= 5 && !hurried()) break;
+        set((v) => eased(v, _wandLead / (2 + n % 6)));
+      }
+      for (final k in keys) {
+        clear(k);
+      }
+    }
+
+    // A key that stands out from the keys on either side of it, or a step
+    // from one to the next, goes between them, if the wand is clear there or
+    // a few degrees from it.
+    void level() {
+      for (var n = 0; n < 4 * last; n++) {
+        final i = n % last;
+        if (!loops && (i == 0 || i == last - 1)) continue;
+        final k = keys[i];
+        final a = keys[(i - 1) % last].out, b = keys[(i + 1) % last].out;
+        final mid = (a + b) / 2;
+        final off = (k.out - mid).length;
+        if (k.free || off < 0.05) continue;
+        final from = (k.by * _about(mid) * k.by.conjugated())..normalize();
+        for (final deg in const [0.0, 1.0, 2.0, 3.0, 5.0, 7.0, 10.0]) {
+          if (deg * math.pi / 180 >= off) break;
+          var least = double.infinity;
+          Quaternion? best;
+          for (final axis in deg == 0 ? _round.take(1) : _round) {
+            final q = (Quaternion.axisAngle(axis, deg * math.pi / 180) * from)
+              ..normalize();
+            final (d, _) = deepAt(k, q, k.bend, math.min(least, -0.5 * k.room));
+            if (d < least && d <= -0.5 * k.room) (least, best) = (d, q);
+          }
+          if (best == null) continue;
+          k.turn = best;
+          break;
+        }
+      }
+    }
+
+    void put() {
+      for (final (i, k) in keys.indexed) {
+        if (!moved(k)) continue;
+        cleared = true;
+        arm
+          .._put(arm.cu, i, (k.above.conjugated() * k.turn * k.uw)..normalize())
+          .._put(
+            arm.ch,
+            i,
+            (k.lw.conjugated() * k.fore * k.bend * arm.rh)..normalize(),
+          );
+      }
+      if (!loops) return;
+      for (final c in [arm.cu, arm.ch]) {
+        c.values.setRange(last * 4, last * 4 + 4, c.values);
+      }
+    }
+
+    level();
+    put();
+    // (between two keys the wand can swing in where neither has it: both
+    // are kept that much further off)
+    for (var pass = 0; pass < 6; pass++) {
+      final more = <int, double>{};
+      for (var i = 0; i + 1 < count; i++) {
+        final t0 = arm.cu.times[i], t1 = arm.cu.times[i + 1];
+        if (weight(t0) > 0 || weight(t1) > 0) continue;
+        var deep = 0.0;
+        for (final f in const [0.25, 0.5, 0.75]) {
+          clip.apply(t0 + (t1 - t0) * f);
+          final w = _worlds(root);
+          final m = handAt(
+            w[arm.hand.name]!.getTranslation(),
+            _turn(w[arm.hand.name]!) * arm.rh.conjugated(),
+          );
+          deep = deepestIn(w, m, wandAll, deep, withHead: !draws).$1;
+        }
+        if (deep <= 0) continue;
+        for (final k in [i, (i + 1) % last]) {
+          more[k] = math.max(more[k] ?? 0, deep + 0.001 * fig);
+        }
+      }
+      if (more.isEmpty) break;
+      for (final e in more.entries) {
+        keys[e.key].room += e.value;
+        clear(keys[e.key]);
+      }
+      if (pass < 4) level();
+      put();
     }
   }
 
@@ -4591,24 +5070,34 @@ bool _vape(
       for (var i = 0; i < wandAll.length; i += 1 + wandAll.length ~/ 60)
         wandAll[i],
     ];
-    double held(_VapeHold h) {
-      final a = aim(mid, h);
-      final got = arm.solve(mid, a.hand, a.pole, a.turn, alongFore: true);
+    double held(Map<String, Matrix4> w, _VapeHold h) {
+      final a = aim(w, h);
+      final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
       var deep = sleeve.holds(few, got.$2.conjugated() * a.turn);
       final m = handAt(a.hand, a.turn);
-      for (final p in few) {
-        deep = math.max(deep, inShell(mid, m.transformed3(p.clone())).$1);
-      }
+      deep = deepestIn(w, m, few, deep).$1;
       return 10000 * deep / size;
     }
 
-    final again = [for (final (c, h) in coarse) (c + held(h), h)]
+    // (and the key where it is deepest in: a head that nods or turns)
+    final worst = all.reduce((a, b) => held(b, best) > held(a, best) ? b : a);
+    final again = [
+      for (final (c, h) in coarse) (c + held(mid, h) + held(worst, h), h),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final looked = [for (final (_, h) in again.take(150)) (total(h), h)]
       ..sort((a, b) => a.$1.compareTo(b.$1));
-    for (final (_, h) in again.take(150)) {
-      final c = total(h);
-      if (c < least) (least, best) = (c, h);
+    if (looked.first.$1 < least) (least, best) = looked.first;
+    // (one clear at every key before one a little easier on the arm that
+    // is not)
+    for (final (c, h) in looked) {
+      if (c > least + 100) break;
+      if (touches(h)) continue;
+      (least, best) = (c, h);
+      break;
     }
   }
+  // (a hold clear at every key is not left for one that is not)
+  final clear = wandAll.isNotEmpty && !touches(best);
   for (final step in const [1.0, 0.5]) {
     final from = best;
     for (final dt in const [-1, 0, 1]) {
@@ -4623,7 +5112,8 @@ bool _vape(
               swing: from.swing + dw * 10 * step * rad,
             );
             final c = total(h);
-            if (c < least) (least, best) = (c, h);
+            if (c >= least || (clear && touches(h))) continue;
+            (least, best) = (c, h);
           }
         }
       }
@@ -4776,6 +5266,44 @@ bool _vape(
       moved = moved || any;
     }
     if (!moved) break;
+  }
+  // (on its way the wrist turns evenly from key to key, where the wand has
+  // the room for it)
+  bool clearBy(int i) {
+    for (final n in [i - 1, i]) {
+      if (n < 0 || n + 1 >= count) continue;
+      final t0 = arm.cu.times[n], t1 = arm.cu.times[n + 1];
+      for (final f in const [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]) {
+        clip.apply(t0 + (t1 - t0) * f);
+        if (inside().$1 > 0) return false;
+        final w = _worlds(root);
+        final hand = _turn(w[arm.hand.name]!) * arm.rh.conjugated();
+        final fore = _turn(w[arm.lower.name]!) * arm.rl.conjugated();
+        if (sleeve.holds(wandAll, fore.conjugated() * hand) > 0) return false;
+      }
+    }
+    return true;
+  }
+
+  Quaternion wrist(int i) {
+    final v = arm.ch.values;
+    return Quaternion(v[i * 4], v[i * 4 + 1], v[i * 4 + 2], v[i * 4 + 3]);
+  }
+
+  for (var pass = 0; pass < 6; pass++) {
+    for (final MapEntry(key: i, value: u) in us.entries) {
+      if (u >= 1 || i == 0 || i == count - 1) continue;
+      final was = wrist(i);
+      final across = was.conjugated() * wrist(i - 1);
+      final to = was.conjugated() * wrist(i + 1);
+      final off = (_along(across) + _along(to)) / 2;
+      if (off.length < 0.03 || !clearBy(i)) continue;
+      for (final part in const [1.0, 0.5, 0.25]) {
+        arm._put(arm.ch, i, (was * _about(off * part))..normalize());
+        if (clearBy(i)) break;
+        arm._put(arm.ch, i, was);
+      }
+    }
   }
   return true;
 }

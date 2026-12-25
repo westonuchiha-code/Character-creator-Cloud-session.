@@ -81,6 +81,7 @@ Future<EquipSetExport> exportEquipSetSolved(
   FaceSets faceSets = FaceSets.standard,
   void Function(int done, int of)? onProgress,
   int? workers,
+  Map<String, Quaternion> stand = const {},
 }) async {
   final wear = under ?? Underclothes.worn(player) ?? Underclothes.boxerShorts;
   final model = FacetModel.build(bareBodyDesign(player, wear).toSpec(), look);
@@ -106,6 +107,7 @@ Future<EquipSetExport> exportEquipSetSolved(
     faceSets: faceSets,
     onProgress: onProgress,
     clothKeys: keys,
+    stand: stand,
   );
 }
 
@@ -205,7 +207,8 @@ typedef _Skipped = ({String from, String slot, String part, String reason});
 /// ([exportFacetGlb]). [onProgress] hears each outfit as it starts (done,
 /// of all). [clothKeys]: each outfit's hanging cloth's keys solved ahead
 /// for [clips] (the player's first; [exportEquipSetSolved]), else solved
-/// here.
+/// here. [stand]: how the bare body's joints are turned when no clip plays
+/// ([exportFacetGlbInfo]).
 EquipSetExport exportEquipSet(
   CharacterDesign player, {
   List<CharacterDesign> outfits = const [],
@@ -216,6 +219,7 @@ EquipSetExport exportEquipSet(
   FaceSets faceSets = FaceSets.standard,
   void Function(int done, int of)? onProgress,
   List<ClothKeys?>? clothKeys,
+  Map<String, Quaternion> stand = const {},
 }) {
   final wear = under ?? Underclothes.worn(player) ?? Underclothes.boxerShorts;
   final files = <String, Uint8List>{};
@@ -232,6 +236,7 @@ EquipSetExport exportEquipSet(
     design: bare.toJson(),
     bareZones: true,
     faceSets: faceSets,
+    stand: stand,
     extras: {...?extras?.call(model), 'equipSet': equipSetFile},
   );
   final bodyFile = '$stem.glb';

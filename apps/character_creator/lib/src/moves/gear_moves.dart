@@ -34,7 +34,7 @@ import 'moves.dart';
 import 'moves_brush.dart' show brushPaint;
 import 'moves_jrpg.dart';
 import 'moves_limit.dart';
-import 'moves_more.dart' show mirrorPose;
+import 'moves_more.dart' show mirrorPose, lerpPose;
 import 'moves_remix.dart';
 import 'moves_vape.dart';
 
@@ -367,9 +367,6 @@ const _outFor = <String, (double, double, double, double)>{
   // Chanting, the wand hand before the chest: out and back, clear of the
   // bowed head.
   'castChant@vape': (45, -30, 0, 0),
-  // The stance, its cast before the chest: further out and back, past the
-  // turned head and clear of the chest.
-  'gearStance@vape': (75, -75, 0, 0),
   // Holding an item up, the shield on that arm: out to the side, so a
   // tall shield hangs clear of the thigh.
   'useItem@swordShield': (10, 10, 30, 0),
@@ -578,27 +575,32 @@ Pose _wandCasts(Pose k) {
 /// Defensive magic with a wand: the empty hand's keys fold it back to the
 /// shoulder, which with a wand in it would point the wand down into the
 /// chest. The wand is drawn back upright beside the shoulder, clear of it,
-/// then raised upright before the caster, the wrist straight.
-Move _wandWall(Move m) {
-  final ends = {0.0, m.duration};
-  final first = m.keys.map((k) => k.$1).firstWhere((t) => !ends.contains(t));
-  return Move(
-    m.id,
-    m.label,
-    m.duration,
-    [
-      for (final (t, k) in m.keys)
-        if (ends.contains(t))
-          (t, k)
-        else
-          (t, {...k, ...(t == first ? _wandDrawn : _wandRaised)}),
-    ],
-    loop: m.loop,
-    rig: m.rig,
-    levelFeet: m.levelFeet,
-    grounded: m.grounded,
-    floorSlack: m.floorSlack,
-  );
+/// as the figure dips, then raised upright before the caster, the wrist
+/// straight, and let down with the rest.
+Move _wandWall(Move m) => Move(
+  m.id,
+  m.label,
+  m.duration,
+  [for (final (t, k) in m.keys) (t, _wallArm(t, k))],
+  loop: m.loop,
+  rig: m.rig,
+  levelFeet: m.levelFeet,
+  grounded: m.grounded,
+  floorSlack: m.floorSlack,
+);
+
+/// The wand arm in [k] at [t] seconds into the wall ([_wandWall]).
+Pose _wallArm(double t, Pose k) {
+  double u(double a, double b) {
+    final x = ((t - a) / (b - a)).clamp(0.0, 1.0);
+    return x * x * (3 - 2 * x);
+  }
+
+  const arm = ['upperArmR', 'lowerArmR', 'handR'];
+  // (as the empty hand goes in defendMagic: drawn up, pressed out, home)
+  final drawn = lerpPose(_only(k, arm), _wandDrawn, u(0, 0.35));
+  final up = lerpPose(drawn, _wandRaised, u(0.35, 0.62));
+  return {...k, ...lerpPose(up, _only(k, arm), u(1.15, 1.7))};
 }
 
 final Pose _wandDrawn = _armPose(

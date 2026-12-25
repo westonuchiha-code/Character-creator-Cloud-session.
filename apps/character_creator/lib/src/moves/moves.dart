@@ -2338,6 +2338,32 @@ Map<String, AnimationClip> clipsFor(Character c) => {
   for (final m in movesFor(c.rig)) m.id: buildClip(m, c),
 };
 
+/// How the arms of [c] stand when nothing is played: hanging as it was made
+/// (none given back), but with a vape wand in the hand turned out as far as
+/// the wand needs to hang clear of the hip and the leg. Joint: its turn. An
+/// export's joints stand so ([restPose] is the figure as it was made).
+Map<String, Quaternion> standingArms(Character c) {
+  const arm = ['upperArmR', 'lowerArmR', 'handR'];
+  if (c.rig != 'human' || !holdsWand(c.joints)) return const {};
+  restPose(c);
+  final clip = AnimationClip('stand', [], duration: 1);
+  clip.channels.addAll([
+    for (final j in arm)
+      Channel(
+        c.joints[j]!,
+        AnimPath.rotation,
+        Float32List.fromList([0]),
+        Float32List.fromList(c.joints[j]!.rotation.storage),
+      ),
+  ]);
+  if (!clearWand(c.root, c.joints, clip, 1, () => restPose(c), leg: true)) {
+    return const {};
+  }
+  return {for (final (i, j) in arm.indexed) j: _quat(clip.channels[i].values)};
+}
+
+Quaternion _quat(Float32List v) => Quaternion(v[0], v[1], v[2], v[3]);
+
 /// Puts every joint back to its resting pose.
 void restPose(Character c) {
   for (final name in c.joints.keys) {

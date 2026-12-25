@@ -302,6 +302,15 @@ Character facetRig(
   return rig;
 }
 
+/// How [model]'s joints are turned in an export when no clip plays: as it is
+/// made, but with a vape wand in its right hand ([rightHand]) the arm out as
+/// far as the wand needs to hang clear of the hip and the leg
+/// ([standingArms]). For `exportFacetGlb`'s `stand`.
+Map<String, Quaternion> glbStand(FacetModel model, WeaponModel? rightHand) =>
+    rightHand?.type.kind != WeaponKind.vape
+    ? const {}
+    : standingArms(facetRig(model, skinned: true, rightHand: rightHand));
+
 /// Move [id] baked for [rig] as the stage plays it with a [sword] in the
 /// right hand and a [shield] on the left fore arm, for [loadout] (by
 /// default that of the sword and the shield) ([use]: its group). [named]:
