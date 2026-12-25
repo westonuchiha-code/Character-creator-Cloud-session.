@@ -1819,6 +1819,11 @@ class RealisticBody {
   // arm from each end back along the temple, over the ear and down
   // behind it. The arms follow the head's own skin, so they neither
   // cut through a wide head nor stand off a narrow one.
+  /// The glasses' frame and arms on a head (what sunglasses are made
+  /// on too).
+  static RPart glassesFrame(RModel model, FacetSpec spec) =>
+      _glasses(model, spec);
+
   static RPart _glasses(RModel model, FacetSpec spec) {
     final f = model.f;
     final fit = RFit(f, realisticBase(model.sex), spec);

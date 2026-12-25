@@ -647,22 +647,23 @@ void main() {
       // The base set's accessories on the realistic heads and bodies:
       // each from its own exported .glb, from the front and turned.
       const sets = <(String, Map<String, String>)>[
-        ('snapback', {'head': 'hat_snapback_flat'}),
-        ('beanie', {'head': 'hat_beanie_cuff'}),
+        ('snapback (kept)', {'head': 'hat_snapback_flat'}),
+        ('knit beanie (new)', {'head': 'r_beanie_charcoal'}),
+        ('rust beanie (new)', {'head': 'r_beanie_rust'}),
+        ('black cap (new)', {'head': 'r_cap_black'}),
+        ('olive cap (new)', {'head': 'r_cap_olive'}),
+        ('sunglasses (new)', {'face': 'r_shades_black'}),
+        ('diamond studs (new)', {'ears': 'r_studs_diamond'}),
         ('steel watch (new)', {'wrists': 'r_watch_steel'}),
         ('leather watch (new)', {'wrists': 'r_watch_leather'}),
         ('gold bracelet (new)', {'wrists': 'r_bracelet_gold'}),
-        ('round glasses', {'face': 'face_round_wood'}),
-        ('square glasses', {'face': 'face_thick_rectangle'}),
-        ('hoops', {'ears': 'ear_big_hoop'}),
-        ('gold chain (new)', {'neck': 'r_chain_gold'}),
         (
-          'cap, glasses, studs, silver chain',
+          'cap, shades, studs, chain',
           {
-            'head': 'hat_snapback_flat_back',
-            'face': 'face_soft_square_fade',
-            'ears': 'ear_huggie',
-            'neck': 'r_chain_silver',
+            'head': 'r_cap_black',
+            'face': 'r_shades_black',
+            'ears': 'r_studs_gold',
+            'neck': 'r_chain_gold',
           },
         ),
       ];
@@ -683,9 +684,9 @@ void main() {
           final man = s == RealisticSex.male;
           final at = wrist
               ? Vector3(
-                  (man ? 0.56 : 0.5) *
+                  (man ? 0.27 : 0.23) *
                       (acc['wrists'] == 'r_bracelet_gold' ? -1 : 1),
-                  man ? 0.99 : 0.945,
+                  man ? 0.926 : 0.88,
                   0,
                 )
               : Vector3(0, top - 0.17, 0);
@@ -696,7 +697,7 @@ void main() {
                 node,
                 clean,
                 at,
-                wrist ? 0.26 : 0.62,
+                wrist ? 0.34 : 0.62,
                 wrist
                     ? yaw * (acc['wrists'] == 'r_bracelet_gold' ? -1 : 1)
                     : yaw,

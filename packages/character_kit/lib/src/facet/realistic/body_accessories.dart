@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'body_figure.dart' show V3;
+import 'face_paint.dart';
 import '../character.dart';
 import '../mesh.dart';
 import '../parts.dart';
@@ -85,7 +86,9 @@ List<RWornAccessory> buildRealisticAccessories(
     // One of this style's own, made on this body's skin.
     final own = RAccessory.of(id);
     if (own != null) {
-      if (own.slot == slot.name) out.addAll(own.build(RSkinOf(spec, skin)));
+      if (own.slot == slot.name) {
+        out.addAll(own.build(RSkinOf(spec, skin, model)));
+      }
       continue;
     }
     final wear = realisticWearSpec(spec, {slot.name: id});
@@ -281,7 +284,8 @@ RWornAccessory _piece(
 /// A body's skin as built: what this style's own accessories are laid
 /// on, so each lies on this very body whatever its sliders.
 class RSkinOf {
-  RSkinOf(this.spec, this.parts);
+  RSkinOf(this.spec, this.parts, this.model);
+  final RModel model;
   final FacetSpec spec;
   final List<RPart> parts;
 
@@ -534,6 +538,13 @@ class RAccessory {
   static const all = [
     RAccessory('r_chain_gold', 'neck', 'Gold chain', _goldChain),
     RAccessory('r_chain_silver', 'neck', 'Silver chain', _silverChain),
+    RAccessory('r_beanie_charcoal', 'head', 'Knit beanie', _beanieCharcoal),
+    RAccessory('r_beanie_rust', 'head', 'Rust beanie', _beanieRust),
+    RAccessory('r_cap_black', 'head', 'Black cap', _capBlack),
+    RAccessory('r_cap_olive', 'head', 'Olive cap', _capOlive),
+    RAccessory('r_shades_black', 'face', 'Sunglasses', _shades),
+    RAccessory('r_studs_diamond', 'ears', 'Diamond studs', _studsDiamond),
+    RAccessory('r_studs_gold', 'ears', 'Gold studs', _studsGold),
     RAccessory('r_watch_steel', 'wrists', 'Steel watch', _steelWatch),
     RAccessory('r_watch_leather', 'wrists', 'Leather watch', _leatherWatch),
     RAccessory('r_bracelet_gold', 'wrists', 'Gold bracelet', _goldBracelet),
@@ -877,4 +888,395 @@ List<RWornAccessory> _watch(
     }
   }
   return [RWornAccessory('wrists', id, label, part, px, pw, ph)];
+}
+
+// ------------------------------------------------------ on the head
+
+List<RWornAccessory> _shades(RSkinOf s) {
+  final frame = RealisticBody.glassesFrame(s.model, s.spec);
+  final part = RPart('wear_face', RPage.accessory, slot: 'face');
+  for (var i = 0; i < frame.count; i++) {
+    part.add(
+      (frame.pos[i * 3], frame.pos[i * 3 + 1], frame.pos[i * 3 + 2]),
+      (frame.nor[i * 3], frame.nor[i * 3 + 1], frame.nor[i * 3 + 2]),
+      frame.uv[i * 2],
+      frame.uv[i * 2 + 1],
+      {
+        for (var k = 0; k < 4; k++)
+          if (frame.weights[i * 4 + k] > 0)
+            frame.joints[i * 4 + k]: frame.weights[i * 4 + k],
+      },
+    );
+  }
+  part.idx.addAll(frame.idx);
+  // The glasses' own picture, the frame black and thicker, the lenses
+  // dark: what the wire closes in (not reached from the picture's edge).
+  const n = RFacePainter.glassesSize;
+  final src = RFacePainter.glassesPicture;
+  final wire = Uint8List(n * n);
+  for (var i = 0; i < n * n; i++) {
+    if (src[i * 4 + 3] > 90) wire[i] = 1;
+  }
+  final outside = Uint8List(n * n);
+  final todo = <int>[];
+  void seed(int x, int y) {
+    final i = y * n + x;
+    if (wire[i] == 0 && outside[i] == 0) {
+      outside[i] = 1;
+      todo.add(i);
+    }
+  }
+
+  for (var k = 0; k < n; k++) {
+    seed(k, 0);
+    seed(k, n - 1);
+    seed(0, k);
+    seed(n - 1, k);
+  }
+  while (todo.isNotEmpty) {
+    final i = todo.removeLast();
+    final x = i % n, y = i ~/ n;
+    if (x > 0) seed(x - 1, y);
+    if (x < n - 1) seed(x + 1, y);
+    if (y > 0) seed(x, y - 1);
+    if (y < n - 1) seed(x, y + 1);
+  }
+  final px = Uint8List(n * n * 4);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      final i = y * n + x, o = i * 4;
+      // (The frame: the wire and a few texels round it.)
+      var frameHere = false;
+      for (var dy = -3; dy <= 3 && !frameHere; dy++) {
+        for (var dx = -3; dx <= 3; dx++) {
+          final xx = x + dx, yy = y + dy;
+          if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+          if (wire[yy * n + xx] == 1) {
+            frameHere = true;
+            break;
+          }
+        }
+      }
+      if (frameHere) {
+        final lit = 22 + (14 * (1 - y / n)).round();
+        px[o] = lit;
+        px[o + 1] = lit;
+        px[o + 2] = lit + 2;
+        px[o + 3] = 255;
+      } else if (outside[i] == 0) {
+        // The lens: near black, the sky's light across its top.
+        final v = y / n, g = (x / n * 6 + v * 4) % 1;
+        final shine = (26 * math.max(0.0, 0.5 - v) * 2).round();
+        final streak = g < 0.07 ? 14 : 0;
+        px[o] = 14 + shine + streak;
+        px[o + 1] = 17 + shine + streak;
+        px[o + 2] = 22 + shine + streak;
+        px[o + 3] = 255;
+      }
+    }
+  }
+  return [
+    RWornAccessory('face', 'r_shades_black', 'Sunglasses', part, px, n, n),
+  ];
+}
+
+List<RWornAccessory> _studsDiamond(RSkinOf s) => _studs(
+  s,
+  'r_studs_diamond',
+  'Diamond studs',
+  const (0.86, 0.93, 1.0),
+  const (0.8, 0.8, 0.84),
+);
+List<RWornAccessory> _studsGold(RSkinOf s) => _studs(
+  s,
+  'r_studs_gold',
+  'Gold studs',
+  const (0.9, 0.7, 0.26),
+  const (0.75, 0.55, 0.18),
+);
+
+// A stud in each ear lobe: the lowest of the ear, the furthest out of
+// the head's side.
+List<RWornAccessory> _studs(
+  RSkinOf s,
+  String id,
+  String label,
+  V3 stone,
+  V3 setting,
+) {
+  final part = RPart('wear_ears', RPage.accessory, slot: 'ears');
+  for (final side in const [1, -1]) {
+    var far = 0.0;
+    for (final p in s.parts) {
+      if (p.zone != 'head') continue;
+      for (var i = 0; i < p.count; i++) {
+        far = math.max(far, p.pos[i * 3] * side);
+      }
+    }
+    RPart? of;
+    var at = -1, low = double.infinity;
+    for (final p in s.parts) {
+      if (p.zone != 'head') continue;
+      for (var i = 0; i < p.count; i++) {
+        if (p.pos[i * 3] * side < far - 0.014) continue;
+        if (p.pos[i * 3 + 1] < low) {
+          low = p.pos[i * 3 + 1];
+          of = p;
+          at = i;
+        }
+      }
+    }
+    if (of == null) continue;
+    final c = (
+      of.pos[at * 3] + side * 0.0025,
+      of.pos[at * 3 + 1] + 0.006,
+      of.pos[at * 3 + 2],
+    );
+    final w = {
+      for (var k = 0; k < 4; k++)
+        if (of.weights[at * 4 + k] > 0)
+          of.joints[at * 4 + k]: of.weights[at * 4 + k],
+    };
+    final n = (side.toDouble(), 0.0, 0.0);
+    final first = part.add((c.$1 + side * 0.002, c.$2, c.$3), n, 0.5, 0.5, w);
+    const m = 8, rad = 0.0048;
+    for (var k = 0; k < m; k++) {
+      final a = k / m * 2 * math.pi;
+      part.add(
+        (c.$1, c.$2 + rad * math.sin(a), c.$3 + rad * math.cos(a)),
+        n,
+        0.5 + 0.48 * math.cos(a),
+        0.5 + 0.48 * math.sin(a),
+        w,
+      );
+    }
+    for (var k = 0; k < m; k++) {
+      part.idx.addAll([first, first + 1 + k, first + 1 + (k + 1) % m]);
+    }
+  }
+  if (part.count == 0) return const [];
+  const z = 32;
+  final px = Uint8List(z * z * 4);
+  for (var y = 0; y < z; y++) {
+    for (var x = 0; x < z; x++) {
+      final dx = (x + 0.5) / z * 2 - 1, dy = (y + 0.5) / z * 2 - 1;
+      final r = math.sqrt(dx * dx + dy * dy);
+      if (r > 0.96) continue;
+      // A cut stone in its setting: facets by the angle, a bright table.
+      var c = setting, lit = 0.8 + 0.3 * (-dy);
+      if (r < 0.74) {
+        c = stone;
+        final f = ((math.atan2(dy, dx) / (math.pi / 4)) % 1 - 0.5).abs();
+        lit = r < 0.36 ? 1.08 : 0.72 + 0.5 * f - 0.12 * dy;
+      }
+      final o = (y * z + x) * 4;
+      px[o] = (c.$1 * lit * 255).round().clamp(0, 255);
+      px[o + 1] = (c.$2 * lit * 255).round().clamp(0, 255);
+      px[o + 2] = (c.$3 * lit * 255).round().clamp(0, 255);
+      px[o + 3] = 255;
+    }
+  }
+  return [RWornAccessory('ears', id, label, part, px, z, z)];
+}
+
+List<RWornAccessory> _beanieCharcoal(RSkinOf s) => _hat(
+  s,
+  'r_beanie_charcoal',
+  'Knit beanie',
+  const (0.2, 0.21, 0.23),
+  cap: false,
+);
+List<RWornAccessory> _beanieRust(RSkinOf s) => _hat(
+  s,
+  'r_beanie_rust',
+  'Rust beanie',
+  const (0.55, 0.24, 0.12),
+  cap: false,
+);
+List<RWornAccessory> _capBlack(RSkinOf s) =>
+    _hat(s, 'r_cap_black', 'Black cap', const (0.1, 0.1, 0.11), cap: true);
+List<RWornAccessory> _capOlive(RSkinOf s) =>
+    _hat(s, 'r_cap_olive', 'Olive cap', const (0.33, 0.36, 0.2), cap: true);
+
+// A hat made on this head's own skin: rings round the skull from its
+// edge (above the brows in front, lower behind) to the crown, stood off
+// the skin by the cloth's thickness. A beanie: knit, a turned-up cuff.
+// A cap: six panels and a button, and a peak before it.
+List<RWornAccessory> _hat(
+  RSkinOf s,
+  String id,
+  String label,
+  V3 cloth, {
+  required bool cap,
+}) {
+  var top = -double.infinity, chin = double.infinity;
+  var zLo = double.infinity, zHi = -double.infinity;
+  for (final p in s.parts) {
+    if (p.zone != 'head' && p.zone != 'face') continue;
+    for (var i = 0; i < p.count; i++) {
+      top = math.max(top, p.pos[i * 3 + 1]);
+      if (p.zone == 'face') chin = math.min(chin, p.pos[i * 3 + 1]);
+      zLo = math.min(zLo, p.pos[i * 3 + 2]);
+      zHi = math.max(zHi, p.pos[i * 3 + 2]);
+    }
+  }
+  if (!top.isFinite || !chin.isFinite) return const [];
+  final high = top - chin;
+  // The edge: a tilted plane, by where it meets the brow and the nape.
+  final yFront = chin + high * (cap ? 0.8 : 0.77);
+  final yBack = chin + high * (cap ? 0.56 : 0.48);
+  final rise = math.atan2(yFront - yBack, zHi - zLo);
+  final axis = (0.0, math.cos(rise), -math.sin(rise));
+  final zMid = (zLo + zHi) / 2;
+  final base = (0.0, (yFront + yBack) / 2, zMid);
+  const zones = {'head', 'face'};
+  var reach = 0.0;
+  for (final p in s.parts) {
+    if (!zones.contains(p.zone)) continue;
+    for (var i = 0; i < p.count; i++) {
+      reach = math.max(
+        reach,
+        (p.pos[i * 3] - base.$1) * axis.$1 +
+            (p.pos[i * 3 + 1] - base.$2) * axis.$2 +
+            (p.pos[i * 3 + 2] - base.$3) * axis.$3,
+      );
+    }
+  }
+  const n = 32, rows = 7;
+  final part = RPart('wear_head', RPage.accessory, slot: 'head');
+  final thick = cap ? 0.007 : 0.011;
+  Map<int, double>? head;
+  final rim = <({V3 at, V3 out, Map<int, double> weight})>[];
+  // (A cap's own page: the crown on the left three quarters; a
+  // beanie's is all crown.)
+  final uWide = cap ? 0.75 : 1.0;
+  for (var row = 0; row < rows; row++) {
+    final t = row / rows;
+    final up = reach * (1 - math.pow(1 - t, 1.25)) * 0.96;
+    final centre = (
+      base.$1 + axis.$1 * up,
+      base.$2 + axis.$2 * up,
+      base.$3 + axis.$3 * up,
+    );
+    final ring = s.loop(centre, axis, zones, n: n, within: 0.02);
+    if (ring == null) return const [];
+    head ??= ring.first.weight;
+    // (A beanie's cuff is twice the knit; it ends at the second ring.)
+    final off = thick + (!cap && row < 2 ? 0.006 : 0.0);
+    for (var k = 0; k <= n; k++) {
+      final r = ring[k % n];
+      final at = (
+        r.at.$1 + r.out.$1 * off,
+        r.at.$2 + r.out.$2 * off,
+        r.at.$3 + r.out.$3 * off,
+      );
+      if (row == 0 && k < n) rim.add((at: at, out: r.out, weight: r.weight));
+      part.add(at, r.out, k / n * uWide, t, r.weight);
+    }
+  }
+  final apex = (
+    base.$1 + axis.$1 * (reach + thick),
+    base.$2 + axis.$2 * (reach + thick),
+    base.$3 + axis.$3 * (reach + thick),
+  );
+  for (var k = 0; k <= n; k++) {
+    part.add(apex, axis, k / n * uWide, 1, head!);
+  }
+  for (var row = 0; row < rows; row++) {
+    for (var k = 0; k < n; k++) {
+      final a = row * (n + 1) + k, b = a + n + 1;
+      part.idx.addAll([a, a + 1, b, b, a + 1, b + 1]);
+    }
+  }
+  if (cap) {
+    // The peak: out from the rim's front, a little down, round ended.
+    final front = [
+      for (final r in rim)
+        if (r.out.$3 > 0.42) r,
+    ]..sort((a, b) => a.at.$1.compareTo(b.at.$1));
+    if (front.length >= 3) {
+      const long = 0.075, steps = 3;
+      final m = front.length;
+      final firstV = part.count;
+      for (var j = 0; j <= steps; j++) {
+        final f = j / steps;
+        for (var k = 0; k < m; k++) {
+          final r = front[k];
+          final e = k / (m - 1) * 2 - 1; // (-1 .. 1 across)
+          final far = long * f * math.sqrt(math.max(0.0, 1 - 0.55 * e * e));
+          part.add(
+            (
+              r.at.$1 * (1 + 0.12 * f),
+              r.at.$2 - 0.012 * f - 0.004 * f * e * e,
+              r.at.$3 + far,
+            ),
+            (0, 1, 0.15),
+            0.76 + 0.23 * (k / (m - 1)),
+            0.03 + 0.94 * f,
+            r.weight,
+          );
+        }
+      }
+      for (var j = 0; j < steps; j++) {
+        for (var k = 0; k + 1 < m; k++) {
+          final a = firstV + j * m + k, b = a + m;
+          part.idx.addAll([a, a + 1, b, b, a + 1, b + 1]);
+        }
+      }
+    }
+  }
+  // Its picture.
+  const pw = 512, ph = 256;
+  final px = Uint8List(pw * ph * 4);
+  final rnd = math.Random(11);
+  for (var y = 0; y < ph; y++) {
+    for (var x = 0; x < pw; x++) {
+      final u = (x + 0.5) / pw, v = (y + 0.5) / ph;
+      var lit = 1.0;
+      if (!cap) {
+        // Knit: ribs up it, each a round of stitches; the cuff's ribs
+        // wider, a shadow under its edge.
+        const cuff = 2 / 7;
+        final ribs = v < cuff ? 40 : 64;
+        final f = (u * ribs) % 1;
+        lit = 0.62 + 0.5 * math.sin(f * math.pi);
+        final st = (v * (v < cuff ? 46 : 60) + (f < 0.5 ? 0 : 0.5)) % 1;
+        lit *= 0.9 + 0.16 * math.sin(st * math.pi);
+        if (v > cuff && v < cuff + 0.035) lit *= 0.62;
+        if (v < 0.015) lit *= 0.7;
+        lit *= 0.94 + 0.12 * rnd.nextDouble();
+        lit *= 1.05 - 0.2 * v;
+      } else if (u < 0.752) {
+        // Six panels: a stitched seam between each, eyelets, the
+        // sweatband's stitch line, a button on top; cloth weave.
+        final f = (u / 0.75 * 6 + 0.5) % 1;
+        final seam = (f - 0.5).abs() > 0.5 - 0.012 ? 1 : 0;
+        lit = 0.92 + 0.1 * rnd.nextDouble();
+        lit *= (x + y).isEven ? 1.03 : 0.97;
+        if ((f - 0.5).abs() > 0.5 - 0.03) lit *= 0.8;
+        if (seam == 1) lit *= (y ~/ 3).isEven ? 1.25 : 0.7;
+        if ((v - 0.05).abs() < 0.006) lit *= (x ~/ 4).isEven ? 1.3 : 0.8;
+        final ex = (f - 0.5) * 0.125 * pw, ey = (v - 0.62) * ph;
+        if (ex * ex + ey * ey < 9) lit *= 0.35;
+        if (v > 0.965) lit *= 1.25;
+        lit *= 1.08 - 0.22 * v;
+      } else {
+        // The peak: rows of stitching round it.
+        final e = (u - 0.76) / 0.23 * 2 - 1;
+        lit = 0.9 + 0.1 * rnd.nextDouble();
+        lit *= (x + y).isEven ? 1.03 : 0.97;
+        final ring = (v + 0.25 * e * e) * 7 % 1;
+        if (v > 0.2 && ring < 0.08) {
+          lit *= (x ~/ 3 + y ~/ 3).isEven ? 1.3 : 0.75;
+        }
+        lit *= 0.95 - 0.12 * v;
+      }
+      final o = (y * pw + x) * 4;
+      px[o] = (cloth.$1 * lit * 255).round().clamp(0, 255);
+      px[o + 1] = (cloth.$2 * lit * 255).round().clamp(0, 255);
+      px[o + 2] = (cloth.$3 * lit * 255).round().clamp(0, 255);
+      px[o + 3] = 255;
+    }
+  }
+  return [RWornAccessory('head', id, label, part, px, pw, ph)];
 }
