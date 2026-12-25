@@ -245,6 +245,21 @@ void main() {
             file(e.value as Map);
           }
         }
+        // (A long coat over each of the bottoms of the set.)
+        expect(
+          i.containsKey('overBottoms'),
+          i['part'] == 'coat_long',
+          reason: id,
+        );
+        if (i['overBottoms'] case final Map over) {
+          expect(over.keys.toSet(), {
+            for (final b in items)
+              if (b['slot'] == pieceBottoms) b['id'],
+          }, reason: id);
+          for (final e in over.entries) {
+            file(e.value as Map);
+          }
+        }
         if (i['slot'] == pieceFeet) {
           expect(pieceHemEnds, contains(i['hem']), reason: id);
         }

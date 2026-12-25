@@ -11,6 +11,7 @@ import '../painter.dart';
 import '../parts.dart';
 import '../spec.dart';
 import 'fabric.dart';
+import 'hang_over.dart';
 import 'jacket_paint.dart';
 import 'legwear.dart';
 
@@ -245,6 +246,10 @@ Wt _weight(double f, double xn) {
 /// the right front edge first).
 const _perSide = 9;
 
+/// How far the skirt hangs clear of what is worn under it (of the trunk's
+/// length, hips to neck), at least.
+const _overGap = 0.02;
+
 /// The skirt, from the coat's hem at the hips down to the shins, round
 /// from one front edge by the back to the other: two rings to every cloth
 /// bone's length (`cloth.dart`), each the middle of the back, the
@@ -259,9 +264,11 @@ void _skirt(FacetBuilder b, FacetSpec s) {
   final bottomY = legY(s, _hemT);
   final rows = 2 * skirtBoneRows(hem.y - bottomY);
   final fs = [for (var r = 0; r <= rows; r++) r / rows];
-  // Per level: the columns, right front edge to left front edge.
-  final pts = <List<int>>[];
-  for (final (r, f) in fs.indexed) {
+  // Per level: the columns' places, right front edge to left front edge,
+  // and what each follows.
+  final net = <List<Vector3>>[];
+  final wide = <double>[];
+  for (final f in fs) {
     final y = hem.y + (bottomY - hem.y) * f;
     final t = (s.legTopY - y) / (s.legTopY - s.kneeY);
     final cx = s.legX + s.stance * (t / 2).clamp(0.0, 1.0);
@@ -287,23 +294,34 @@ void _skirt(FacetBuilder b, FacetSpec s) {
       for (var j = 0; j < _perSide; j++)
         j.isEven ? key[j ~/ 2] : (key[j ~/ 2] + key[j ~/ 2 + 1]) / 2.0,
     ];
-    final row = List<int>.filled(2 * _perSide - 1, 0);
-    for (final side in [1.0, -1.0]) {
-      for (var j = 0; j < _perSide; j++) {
-        if (side < 0 && j == 0) continue;
-        final q = half[j];
-        final col = _perSide - 1 + (side > 0 ? j : -j);
-        row[col] = b.vert(
-          Vector3(q.x * side, q.y, q.z),
-          _weight(f, q.x * side / w),
-          // (it hangs: cloth.dart)
-          hang: f > 0,
-          cloth: ClothAt(ClothPanel.coat, col, r),
-        );
-      }
-    }
-    pts.add(row);
+    // (From the right front edge by the back to the left one.)
+    final row = [
+      for (var j = _perSide - 1; j > 0; j--)
+        Vector3(-half[j].x, half[j].y, half[j].z),
+      ...half,
+    ];
+    net.add(row);
+    wide.add(w);
   }
+  final xn = [
+    for (final (r, row) in net.indexed) [for (final q in row) q.x / wide[r]],
+  ];
+  // Over what is worn on the legs, wherever that stands out further: the
+  // legs' own cut, and a skirt or plates hanging round them.
+  hangOver(net, wornOnLegs(s), hem.z, gap: _overGap * u, closed: !open);
+  final pts = [
+    for (final (r, row) in net.indexed)
+      [
+        for (final (col, q) in row.indexed)
+          b.vert(
+            q,
+            _weight(fs[r], xn[r][col]),
+            // (it hangs: cloth.dart)
+            hang: fs[r] > 0,
+            cloth: ClothAt(ClothPanel.coat, col, r),
+          ),
+      ],
+  ];
   // Its cloth: the plain rows of the body's picture, round the same way.
   // (The rows of the picture it is on: the shell's, or the torso's with
   // the seat under the coat.)
@@ -367,6 +385,7 @@ const coatLong = TopPart(
   paintArm: _arm,
   paintShell: _shell,
   buildExtra: _skirt,
+  hangsOverLegs: true,
   channels: [ColorChannel.outer, ColorChannel.trim],
   colorways: [
     Colorway('Black', {

@@ -294,6 +294,8 @@ shade under a hem behind what covers them (engine3d `Node.depthBias`).
 Every mesh node of the file says how much in its `extras.depthBias`:
 metres, this character's own (scaled to its head), positive = drawn as
 if nearer the camera, negative = farther; 0 for the body and the hands.
+(Under a long coat a skirt's, tassets' and trouser hems' are far smaller:
+the coat hangs over them.)
 Moving parts' nodes (`mover_<name>`) and the wrist balls have theirs too.
 A depth-buffered game rarely needs it (the parts stand clear of one
 another); where two parts z-fight, offset the farther one's depth by it
@@ -1267,7 +1269,9 @@ glasses, hats; a game with a depth buffer can leave it), `clearTriangles`,
 `sizedFor`, and `design` (`slot`, `part`, `hem`, `character`: the
 player wearing the outfit it came from, so it can be rebuilt). A hat's
 hair file also has `hairFor` (the hat's id) and `replaces` (`mesh_hair`).
-A hood-over file has `hoodFor` (the top's id) and `over` (the jacket's).
+A hood-over file has `hoodFor` (the top's id) and `over` (the jacket's); a
+coat's file over some bottoms has `coatFor` (the coat's id) and `over`
+(the bottoms').
 
 `equip.json`:
 
@@ -1304,6 +1308,7 @@ Each item:
 | `hood`, `hoodNode` | garments with a hood: `over` (under a jacket the hood lies over the jacket's collar) and `hood`, the node of its .glb that is the hood: hide it while a jacket is on over the top (a jacket's own: while a top with a hood is under it) |
 | `replacesTop` | a jacket worn zipped (not see-through): it is worn as the top, as the creator shows it, so take the top's piece off while it is on (all but the top's `hoodOver` piece for it) and put it back when it comes off. Armour worn over a top (the breastplates, the leather cuirass on the Jacket page) never has it: the top stays on under it. In an outfit with such armour the top's item is its sleeves only (the armour is its body), so it is an item of its own beside the whole top from other outfits; the armour's `covers` leave out `hips` (its faulds hang over the bottoms like a skirt) |
 | `hoodOver` | tops with a hood: for each jacket of the set (not see-through), by the jacket's id, `{file, bytes}`: the hood lying over that jacket's collar (`<top id> - hood over <jacket>.glb`, skinned like the top, slot `hood`, layer 4). Wear it, and hide the top's `hood` node, while that jacket is on |
+| `overBottoms` | coats with a skirt of their own (the long coat, on the Top or the Jacket page): for each bottoms item of the set, by its id, `{file, bytes, clothBones}`: the same coat cut as wide as those bottoms, hanging clear of them (`<coat id> - over <bottoms>.glb`), with its own cloth bones and cloth clips. Wear it in place of the coat's `file` while those bottoms are on, and swap it when they change; `file` is the coat over bare legs or underclothes. Everything else about it (slot, layer, `hides`, `covers`) is the item's |
 | `colourway` | its colourway's name, when it is worn in one of its own |
 | `from` | the outfits it came from (the same garment in the same colours from two outfits is one item) |
 | `icon` | its inventory icon: `file` (`<id> icon.png`), `size` (pixels square), `bytes` |
@@ -1319,12 +1324,17 @@ var set = JSON.parse_string(FileAccess.get_file_as_string(dir + "/equip.json"))
 var body = load(dir + "/" + set.body.file).instantiate()
 var skel = body.find_child("Skeleton3D")
 var cloth_players = {}
-func equip(item, hem = "over"):
+func equip(item, hem = "over", bottoms = null):  # bottoms: the id of those worn
     var file = item.hemEnds[hem].file if item.has("hemEnds") else item.file
+    var cloth = item.get("clothBones", [])
+    # A long coat: the one cut over the bottoms worn.
+    if item.has("overBottoms") and item.overBottoms.has(bottoms):
+        file = item.overBottoms[bottoms].file
+        cloth = item.overBottoms[bottoms].get("clothBones", [])
     var p = load(dir + "/" + file).instantiate()
     if item.mount == "skin":
         # Its cloth bones (a coat's skirt, a skirt) onto the body's skeleton.
-        for b in item.get("clothBones", []):
+        for b in cloth:
             var i = skel.add_bone(b.name)
             skel.set_bone_parent(i, skel.find_bone(b.parent))
             var t = b.translation
@@ -1335,7 +1345,7 @@ func equip(item, hem = "over"):
             m.skeleton = NodePath("..")
         # Its cloth clips: its own player, moved onto the body, so its
         # tracks (Skeleton3D:cloth_...) reach the body's skeleton.
-        if item.has("clothBones"):
+        if cloth.size() > 0:
             var ap = p.find_child("AnimationPlayer")
             ap.reparent(body, false)
             ap.root_node = NodePath("..")
@@ -1353,7 +1363,9 @@ func play(clip):
         ap.play(clip)
 ```
 
-(Taking a piece off frees its player and removes its cloth bones. The
+(Taking a piece off frees its player and removes its cloth bones: do the
+same with a long coat's when the bottoms under it change, then equip it
+again. The
 piece's tracks name its skeleton's path the same as the body's: both
 files' joints are under their root node; an engine that puts the
 skeleton elsewhere retargets the tracks by bone name, which are the same
@@ -1369,6 +1381,11 @@ bending piece while the body's `mesh_hair` is hidden. Checked by
 size: every file listed and there, bending pieces on the body's own
 skeleton, each piece put on lands exactly where it is built, attached
 ones on the body's attach points, engine3d reads every file back),
+`apps/character_creator/test/coat_over_bottoms_export_test.dart` (all 11
+test bodies: the long coat, open and buttoned, over parachute pants,
+cargos, tassets, full skirts and slim jeans, standing and walking, read
+back from the set's files and from the character's own .glb: nothing comes
+through it by more than 5 mm on more than 5% of the points under it),
 `apps/character_creator/test/equip_cloth_test.dart` (every base, the long
 coat buttoned and open, the long skirt and the tassets: the body and the
 piece read back from their files and put together as above, a body clip

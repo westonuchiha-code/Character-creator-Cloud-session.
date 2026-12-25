@@ -136,6 +136,30 @@ List<FitPiece> fitGarments(CharacterDesign d) {
       );
     }
   }
+  // Each coat with a skirt of its own, cut over each of the bottoms (as
+  // an equip set has it for them: `overBottoms`): checked against those
+  // bottoms ([bottomsPartner]), and its own file against all the rest.
+  for (final coat in FacetParts.fitting(PartSlot.top, d.body)) {
+    if (!(coat as TopPart).hangsOverLegs) continue;
+    for (final b in FacetParts.fitting(PartSlot.bottom, d.body)) {
+      if (equipPiece(d.copyWith(bottom: b.id), pieceBottoms) == null) continue;
+      final worn = d.copyWith(bottom: b.id);
+      add(
+        'top ${coat.id} $cutOver ${b.id}',
+        equipPiece(worn.copyWith(top: coat.id), pieceTop, overBottom: b.id),
+      );
+      for (final open in [true, false]) {
+        add(
+          'jacket ${coat.id}${open ? ' (open)' : ''} $cutOver ${b.id}',
+          equipPiece(
+            worn.copyWith(outer: coat.id, outerOpen: open),
+            pieceOuter,
+            overBottom: b.id,
+          ),
+        );
+      }
+    }
+  }
   for (final s in FacetParts.fitting(PartSlot.socks, d.body)) {
     add(
       'socks ${s.id}',
@@ -188,6 +212,16 @@ List<FitPiece> fitGarments(CharacterDesign d) {
 String? sleevesPartner(String name) {
   final m = RegExp(r'^sleeves (\S+) under (.+)$').firstMatch(name);
   return m == null ? null : 'jacket ${m[2]}';
+}
+
+/// How a coat cut over some bottoms is named (`<coat> cut over <id>`).
+const cutOver = 'cut over';
+
+/// For a coat cut over some bottoms: the coat's own name and those
+/// bottoms' id (null for the rest).
+(String, String)? bottomsPartner(String name) {
+  final m = RegExp('^(.+) $cutOver (\\S+)\$').firstMatch(name);
+  return m == null ? null : (m[1]!, m[2]!);
 }
 
 /// How a jacket checked against the hood over its collar is named
@@ -243,7 +277,15 @@ class FitScene {
     inverse = [for (final n in facetJoints) Matrix4.translation(-at[n]!)];
     zones = bareBodyZones(model.spec);
     zoneNodes = {for (final e in zones.entries) e.key: skinned(e.value)};
-    nodes = [for (final g in garments) skinned(g.$4)];
+    // (The moves give the arms room from all that is on the rig when the
+    // first is built (spacing.dart): built before the coats cut over
+    // bottoms go on it, so they do not change how the rest is posed.)
+    final on = <int, Node>{
+      for (final (i, g) in garments.indexed)
+        if (bottomsPartner(g.$1) == null) i: skinned(g.$4),
+    };
+    poseRig(rig, 'walk', 0);
+    nodes = [for (final (i, g) in garments.indexed) on[i] ?? skinned(g.$4)];
   }
 
   final List<FitPiece> garments;

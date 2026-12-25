@@ -433,6 +433,7 @@ class TopPart extends FacetPart {
     this.buildClear,
     this.prints,
     this.joinsSeat = false,
+    this.hangsOverLegs = false,
     this.overTop = false,
     this.glass = false,
     super.fits,
@@ -468,6 +469,11 @@ class TopPart extends FacetPart {
   /// seat of the bottom worn with it comes up to its first ring with no
   /// step in under it (other tops' hems stand off the seat, a fold).
   final bool joinsSeat;
+
+  /// Whether it has a skirt of its own hanging round the legs, over all
+  /// that is worn on them (a long coat): what hangs there under it (a
+  /// skirt, tassets) is then not drawn ahead of it.
+  final bool hangsOverLegs;
 
   /// Armour worn over a top (a breastplate over a shirt): picked as the
   /// jacket it is always closed, the top under it shows where it leaves

@@ -355,7 +355,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     **Ready-made** pairing of tint and trims. The top shows through it.
 - Some pieces to know about (each fits every body, adults and children):
   - **Long coat**: a long coat to below the knee, with lapels; worn open over a top,
-    or buttoned as the top itself.
+    or buttoned as the top itself. Its skirt opens out over whatever is
+    worn under it: wide trousers, tassets, a full skirt.
   - **Sequin track jacket** and **Sequin track pants**: a sparkly
     tracksuit.
   - **Tied flannel**: a flannel shirt worn open and knotted at the waist
@@ -2984,7 +2985,11 @@ The same garment in the same colours from two characters is one item. A
 garment not made for the player's body type is left out (listed in
 `equip.json`). A top with a hood comes with its hood over each jacket
 of the set, as a file of its own: under a jacket the game shows that in
-place of the top's own hood, over the jacket's collar. A jacket worn
+place of the top's own hood, over the jacket's collar. A long coat comes
+cut over each of the set's trousers and skirts, as files of their own, so
+it hangs over wide ones (parachute pants, a long full skirt, tassets)
+instead of running through them: the game shows the one for the bottoms
+worn. A jacket worn
 zipped is worn as the top, as in the creator: the game takes the top
 off while it is on.
 

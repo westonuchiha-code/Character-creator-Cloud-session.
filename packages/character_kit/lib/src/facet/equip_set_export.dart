@@ -85,15 +85,21 @@ Future<EquipSetExport> exportEquipSetSolved(
   final wear = under ?? Underclothes.worn(player) ?? Underclothes.boxerShorts;
   final model = FacetModel.build(bareBodyDesign(player, wear).toSpec(), look);
   final bodyClips = clips?.call(model) ?? const <FacetClip>[];
-  final keys = <ClothKeys?>[];
-  for (final (n, o) in [player, ...outfits].indexed) {
-    final fitted = n == 0 ? player : equipFitted(player, o);
-    final dressed = FacetModel.build(fitted.toSpec(), look);
-    keys.add(
-      ClothRig.of(dressed).grids.isEmpty || bodyClips.isEmpty
-          ? null
-          : await solveClothKeys(dressed, bodyClips, workers: workers),
-    );
+  final fitted = [player, for (final o in outfits) equipFitted(player, o)];
+  final keys = <String, ClothKeys?>{};
+  for (final d in [
+    ...fitted,
+    // (And each long coat over each of the bottoms: `overBottoms`.)
+    for (final coat in fitted)
+      if (_longCoatOf(coat))
+        for (final legs in fitted) _inBottomsOf(coat, legs),
+  ]) {
+    final shape = _shapeKey(d);
+    if (keys.containsKey(shape)) continue;
+    final dressed = FacetModel.build(d.toSpec(), look);
+    keys[shape] = ClothRig.of(dressed).grids.isEmpty || bodyClips.isEmpty
+        ? null
+        : await solveClothKeys(dressed, bodyClips, workers: workers);
   }
   return exportEquipSet(
     player,
@@ -183,6 +189,38 @@ CharacterDesign equipFitted(CharacterDesign player, CharacterDesign outfit) {
   return CharacterDesign.fromJson(o);
 }
 
+/// [d] in the bottoms [legs] wears, in their colours and finish.
+CharacterDesign _inBottomsOf(CharacterDesign d, CharacterDesign legs) {
+  final j = d.toJson(), from = legs.toJson();
+  j['bottom'] = from['bottom'];
+  for (final (k, mine) in [
+    ('colors', (String key) => ColorScope.split(key)?.$1 == ColorScope.bottom),
+    ('finishes', (String key) => key == 'bottom'),
+    ('clear', (String key) => key == CharacterDesign.bottomClear),
+  ]) {
+    j[k] = {
+      for (final e in ((j[k] ?? const {}) as Map).entries)
+        if (!mine(e.key as String)) e.key: e.value,
+      for (final e in ((from[k] ?? const {}) as Map).entries)
+        if (mine(e.key as String)) e.key: e.value,
+    };
+  }
+  return CharacterDesign.fromJson(j);
+}
+
+/// Whether [d] wears a coat with a skirt of its own.
+bool _longCoatOf(CharacterDesign d) =>
+    [d.top, d.outer].any((id) => FacetParts.top(id)?.hangsOverLegs ?? false);
+
+/// [d] but for its colours and finishes: designs of one key are built the
+/// same, and their cloth hangs the same.
+String _shapeKey(CharacterDesign d) => jsonEncode(
+  d.toJson()
+    ..remove('name')
+    ..remove('colors')
+    ..remove('finishes'),
+);
+
 /// An equip set: its files by path (`/`-separated, relative to the set's
 /// folder; [equipSetFile] among them) and the list file's contents.
 class EquipSetExport {
@@ -203,9 +241,8 @@ typedef _Skipped = ({String from, String slot, String part, String reason});
 /// clip set), both from the bare body's model. [faceSets]: which face
 /// pictures the bare body carries, as a character's export
 /// ([exportFacetGlb]). [onProgress] hears each outfit as it starts (done,
-/// of all). [clothKeys]: each outfit's hanging cloth's keys solved ahead
-/// for [clips] (the player's first; [exportEquipSetSolved]), else solved
-/// here.
+/// of all). [clothKeys]: the hanging cloth's keys solved ahead for [clips]
+/// ([exportEquipSetSolved]), else solved here.
 EquipSetExport exportEquipSet(
   CharacterDesign player, {
   List<CharacterDesign> outfits = const [],
@@ -215,7 +252,7 @@ EquipSetExport exportEquipSet(
   Map<String, Object?> Function(FacetModel body)? extras,
   FaceSets faceSets = FaceSets.standard,
   void Function(int done, int of)? onProgress,
-  List<ClothKeys?>? clothKeys,
+  Map<String, ClothKeys?>? clothKeys,
 }) {
   final wear = under ?? Underclothes.worn(player) ?? Underclothes.boxerShorts;
   final files = <String, Uint8List>{};
@@ -278,7 +315,7 @@ EquipSetExport exportEquipSet(
       final c = cloth ??= _PieceCloth(
         ClothRig.of(dressedModel()),
         bodyClips,
-        clothKeys == null || n >= clothKeys.length ? null : clothKeys[n],
+        clothKeys?[_shapeKey(fitted)],
       );
       return c.rig.grids.isEmpty ? null : c;
     }
@@ -500,6 +537,60 @@ EquipSetExport exportEquipSet(
       over[jacketId] = {'file': file, 'bytes': glb.bytes.length};
     }
     if (over.isNotEmpty) top['hoodOver'] = over;
+  }
+
+  // ---- each coat with a skirt of its own over each of the bottoms: cut
+  // as wide as they are, to wear in place of its own file with them.
+  for (final coat in items) {
+    if (coat['slot'] != pieceTop && coat['slot'] != pieceOuter) continue;
+    if (!(FacetParts.top(coat['part'] as String?)?.hangsOverLegs ?? false)) {
+      continue;
+    }
+    final slot = coat['slot']! as String;
+    final coatId = coat['id']! as String;
+    final over = <String, Object?>{};
+    for (final b in items) {
+      if (b['slot'] != pieceBottoms) continue;
+      final legs = fittedOf[b['id']]!;
+      final d = _inBottomsOf(fittedOf[coatId]!, legs);
+      final piece = equipPiece(d, slot, look: look, overBottom: d.bottom);
+      if (piece == null) continue;
+      final bottomsId = b['id']! as String;
+      final file = '$coatId - over ${bottomsId.split('/').last}.glb';
+      // (Its cloth hangs on those bottoms.)
+      final rig = bodyClips.isEmpty
+          ? null
+          : ClothRig.of(FacetModel.build(d.toSpec(), look));
+      final glb = _equipPieceGlb(
+        piece,
+        label: '${coat['label']} (over ${b['label']})',
+        look: look,
+        spec: model.spec,
+        at: at,
+        chains: chains,
+        extras: {
+          'id': '$coatId over $bottomsId',
+          'label': '${coat['label']} (over ${b['label']})',
+          'sizedFor': name,
+          'coatFor': coatId,
+          'over': bottomsId,
+          'design': {
+            'slot': slot,
+            'part': piece.part.id,
+            'overBottom': d.bottom,
+            'character': d.toJson(),
+          },
+        },
+        cloth: rig == null || rig.grids.isEmpty
+            ? null
+            : _PieceCloth(rig, bodyClips, clothKeys?[_shapeKey(d)]),
+      );
+      files[file] = glb.bytes;
+      final entry = <String, Object?>{'file': file, 'bytes': glb.bytes.length};
+      _clothBonesInto(entry, glb);
+      over[bottomsId] = entry;
+    }
+    if (over.isNotEmpty) coat['overBottoms'] = over;
   }
 
   // ---- what clashes with what, by item in this set.

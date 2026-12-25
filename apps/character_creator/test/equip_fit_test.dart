@@ -18,6 +18,9 @@
 // hood piece against its jacket (the jacket coming through it is listed
 // as (the top, the jacket)). A zipped jacket is worn as the top (the
 // top comes off: `EquipPiece.replacesTop`), so no top is checked under it.
+// Over bottoms a coat with a skirt of its own (`TopPart.hangsOverLegs`)
+// is the file cut over them (the set's `overBottoms`): each is checked
+// against its bottoms, under the coat's own name.
 // Under armour worn over a top (`TopPart.overTop`) the top is its sleeves
 // (the armour is its body): each top's sleeves are checked under each
 // armour, listed as (the armour, the top).
@@ -121,6 +124,23 @@ void main() {
             continue;
           }
           if (isHoodPartner(g.$1)) continue;
+          // A coat cut over some bottoms: over those (glass or not).
+          if (bottomsPartner(g.$1) case (final coat, final bottoms)?) {
+            for (final (k, u) in garments.indexed) {
+              if (u.$5.slot != pieceBottoms || u.$5.part.id != bottoms) {
+                continue;
+              }
+              final pair = '$coat | ${u.$1}';
+              parts[pair] = (g.$5.part.id, u.$5.part.id);
+              final z = <String?, int>{};
+              note(
+                pair,
+                fit.through(i, k, surfaces[i], points[k], byZone: z),
+                z,
+              );
+            }
+            continue;
+          }
           // A top's sleeves under armour: that armour over them alone.
           if (sleevesPartner(g.$1) case final partner?) {
             final k = garments.indexWhere((u) => u.$1 == partner);
@@ -144,6 +164,13 @@ void main() {
           for (final (k, u) in garments.indexed) {
             if (u.$2 >= g.$2 || isHoodPartner(u.$1)) continue;
             if (sleevesPartner(u.$1) != null) continue;
+            if (bottomsPartner(u.$1) != null) continue;
+            // (Over bottoms it is the coat cut over them, above.)
+            if (u.$5.slot == pieceBottoms &&
+                g.$5.part is TopPart &&
+                (g.$5.part as TopPart).hangsOverLegs) {
+              continue;
+            }
             if (overTop && u.$5.slot == pieceTop) continue;
             // (Zipped, a jacket is the top: the top is off under it.)
             if (g.$5.replacesTop && u.$5.slot == pieceTop) continue;

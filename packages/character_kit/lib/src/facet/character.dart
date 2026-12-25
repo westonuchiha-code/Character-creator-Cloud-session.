@@ -143,6 +143,21 @@ const _partBias = {
   'shade': -0.08,
 };
 
+/// A skirt's or plates' own ([_partBias]) with a long coat's skirt
+/// hanging over them: hardly any, or they would show through the coat
+/// (it hangs clear of them by more than this: `hang_over.dart`).
+const _skirtUnderCoat = 0.002;
+
+/// A trouser hem's under such a coat: enough to lie over the shoe's heel,
+/// not to show through the coat.
+const _hemUnderCoat = 0.012;
+
+/// Whether what [spec] wears on its legs is under a coat's skirt
+/// ([TopPart.hangsOverLegs]).
+bool _underCoat(FacetSpec spec) =>
+    (FacetParts.outerOf(spec) ?? FacetParts.topOf(spec))?.hangsOverLegs ??
+    false;
+
 /// The scale of the biases ([_partBias], [wristDepthBias]) for [spec]'s
 /// head.
 double facetBiasScale(FacetSpec spec) => spec.head.height / 0.265;
@@ -152,14 +167,20 @@ double facetBiasScale(FacetSpec spec) => spec.head.height / 0.265;
 /// `Node.depthBias`, and the .glb's `extras.depthBias`.
 double facetPartDepthBias(FacetSpec spec, String part) {
   final slot = part.startsWith('clear:') ? part.substring(6) : null;
+  final under = _underCoat(spec);
+  final skirt = under ? _skirtUnderCoat : _partBias['skirt']!;
   final b = slot == null
-      ? _partBias[part] ?? 0.0
+      ? (part == 'skirt'
+            ? skirt
+            : under && part == 'hem'
+            ? _hemUnderCoat
+            : _partBias[part] ?? 0.0)
       // (Lenses lie in their frames, a hair over them.)
       : slot == PartSlot.face.name
       ? _partBias['gear']! + 0.002
       // (Glass plates lie on the skirt.)
       : slot == PartSlot.bottom.name
-      ? _partBias['skirt']! + 0.004
+      ? skirt + 0.004
       // (What is worn on the gear page has the gear's bias.)
       : _partBias[facetClearOnGear(spec, slot) ? 'gear' : 'acc']!;
   return b * facetBiasScale(spec);
