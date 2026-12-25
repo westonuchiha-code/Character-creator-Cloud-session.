@@ -449,6 +449,27 @@ class _Aero {
       final ground =
           (sill is LineMount ? sill.groundHeight : hub.y - 0.45 * rv) + 0.004;
       final yb = ground < hub.y ? ground : hub.y - 0.03;
+      // (A box flare stands well off the side: where a hinged door's
+      // foot lies over part of the arch, the flare keeps under its shut
+      // line there; over the door, the door would swing through it. A
+      // door cut right round the arch, as a cab-over's, clears it as
+      // it opens.)
+      final shut = <(double, double, double)>[];
+      if (kind == Overfenders.box) {
+        for (final d in m.all) {
+          if (d is! DoorMount || d.side != arch.side || d.cut.isEmpty) continue;
+          if (d.door != DoorKind.hinged) continue;
+          final x0 = d.cut.map((p) => p.x).reduce(math.min);
+          final x1 = d.cut.map((p) => p.x).reduce(math.max);
+          final r = arch.archRadius * 0.6;
+          if (arch.hub.x - r > x0 && arch.hub.x + r < x1) continue;
+          // (Only a door whose foot is up over the arch: one that runs
+          // down beside the wheel ends where the flare's leg does.)
+          final low = d.cut.map((p) => p.y).reduce(math.min);
+          if (low < arch.hub.y + 0.6 * arch.archRadius) continue;
+          shut.add((x0, x1, low));
+        }
+      }
       final fl = f(
         'flare.${arch.axle.name}.${arch.side.name}',
         fin: kind != Overfenders.offroad,
@@ -470,18 +491,28 @@ class _Aero {
       final mids = <Vector3>[];
       void ring(double c, double s, double y0, double bw) {
         final x = hub.x + c * (rv + bw);
+        // (Under a door's foot: no higher than its shut line.)
+        double under(double x, double y) {
+          for (final (x0, x1, low) in shut) {
+            if (x > x0 - 0.01 && x < x1 + 0.01 && y > low - 0.03) {
+              return low - 0.03;
+            }
+          }
+          return y;
+        }
+
         if (x.abs() > clearX &&
             x.abs() > hub.x.abs() &&
             y0 + s * rv < clearY + 0.01) {
           return;
         }
         Vector3 on(double rad, double dz) {
-          final x = hub.x + c * rad, y = y0 + s * rad;
+          final x = hub.x + c * rad, y = under(x, y0 + s * rad);
           return Vector3(x, y, k * (_bodyZ(arch, x, y) + dz));
         }
 
         Vector3 out(double rad, double dz) {
-          final y = y0 + s * rad;
+          final y = under(hub.x + c * rad, y0 + s * rad);
           return Vector3(hub.x + c * rad, y, k * (_sideZ(arch, y) + dz));
         }
 
@@ -1050,7 +1081,7 @@ class _Aero {
     final tail = hatch is DoorMount && hatch.cut.isNotEmpty
         ? hatch.cut.fold(0.0, (s, p) => s + p.x) / hatch.cut.length
         : -1.0;
-    final e = Vector3(tail <= mx ? -1 : 1, 0, 0);
+    final e = Vector3(tail <= mx + 0.05 ? -1 : 1, 0, 0);
     List<Vector3> chain(bool rear) => [
       for (final p in deck.outline)
         if (((p.x - mx) * e.x > 0) == rear) p,
@@ -1064,7 +1095,7 @@ class _Aero {
         (hatch.door == DoorKind.liftgate || hatch.door == DoorKind.bootLid)) {
       final hx = (hatch.hingeFrom.x + hatch.hingeTo.x) / 2;
       final fx = front.fold(0.0, (s, p) => s + p.x) / front.length;
-      if ((fx - hx) * e.x >= -0.02) mover = hatch.id;
+      if ((fx - hx) * e.x >= -0.02) mover = _lidMover(hatch);
     }
     final w = f('rearWing', mover: mover, fin: true);
     final nd = deck.normal.normalized();
@@ -1188,6 +1219,15 @@ class _Aero {
     }
   }
 
+  /// What a wing on [hatch] lifts with: the hatch, or the lid over a
+  /// rear engine where that is what opens there.
+  String _lidMover(DoorMount hatch) =>
+      !movers.contains(hatch.id) &&
+          hatch.door == DoorKind.bootLid &&
+          movers.contains('engineCover')
+      ? 'engineCover'
+      : hatch.id;
+
   // --- The show wings -----------------------------------------------------
 
   /// A show wing: on the deck where the body has one (any width), on
@@ -1209,7 +1249,7 @@ class _Aero {
       final tail = hatch is DoorMount && hatch.cut.isNotEmpty
           ? hatch.cut.fold(0.0, (s, p) => s + p.x) / hatch.cut.length
           : -1.0;
-      e = Vector3(tail <= mx ? -1 : 1, 0, 0);
+      e = Vector3(tail <= mx + 0.05 ? -1 : 1, 0, 0);
       List<Vector3> chain(bool back) => [
         for (final p in deck.outline)
           if (((p.x - mx) * e.x > 0) == back) p,
@@ -1221,7 +1261,7 @@ class _Aero {
           (hatch.door == DoorKind.liftgate || hatch.door == DoorKind.bootLid)) {
         final hx = (hatch.hingeFrom.x + hatch.hingeTo.x) / 2;
         final fx = front.fold(0.0, (s, p) => s + p.x) / front.length;
-        if ((fx - hx) * e.x >= -0.02) mover = hatch.id;
+        if ((fx - hx) * e.x >= -0.02) mover = _lidMover(hatch);
       }
     } else if (cargo is BoxMount && showWingOn(m) == 'bedRails') {
       rails = true;
@@ -1302,7 +1342,16 @@ class _Aero {
         Wing.stands => -0.15,
         _ => 0.0,
       };
-      shift = math.max(0.0, 0.035 - ((mid.x - hinge) * e.x + ahead));
+      // (A tall wing on a boot lid under a back window: further back,
+      // its plates swing up toward the glass as the lid opens.)
+      final clear = hatch.door != DoorKind.bootLid
+          ? 0.035
+          : switch (a.wing) {
+              Wing.tallUpright => 0.14,
+              Wing.stands => 0.24,
+              _ => 0.035,
+            };
+      shift = math.max(0.0, clear - ((mid.x - hinge) * e.x + ahead));
     }
     Vector3 p(double x, double y, double z) =>
         mid + e * (x + shift) + _up * y + Vector3(0, 0, z);

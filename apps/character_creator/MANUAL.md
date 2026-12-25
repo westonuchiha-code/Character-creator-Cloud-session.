@@ -971,7 +971,7 @@ Categories and pages:
   upright wing, Shark-fin wing, Goal-post wing, Butterfly flaps and Wing
   on tall stands. They stand on the boot or hatch top, on the Kei
   Truck's bed rails, or on the roof's back end of a car with side-hung
-  back doors; on a hatch they lift with it. They get damaged with the
+  back doors; on a hatch or a lid that opens they lift with it. They get damaged with the
   boot or tailgate.
   More for the **sides**, on every body: overfenders **Box flares**
   (big square race flares on all four wheels; they let wider wheels
@@ -981,6 +981,17 @@ Categories and pages:
   wheels); **Side panels**: Ribbed (pressed ribs along the lower sides).
   What lies on a door opens with it; each gets damaged with the panel
   it is on.
+  More for the **roof**, on every body: **Roof show parts** (Roof horn
+  fins, Spike crown, Mirror ball, Air horns, Rainbow horn rack),
+  **Poles and whips** (Flags, Whips, Radio masts), **Roof load** (Cargo
+  pod, Luggage, Kayak, Surfboards) and **Over the windscreen** (a Sun
+  visor in the body's colour, or a Lit sign box that shows the car's sign words and
+  lights up with the signs). One thing stands in the middle of the
+  roof: a show part or a load does not go with a roof rack, a taxi or
+  patrol sign, a sign board or each other (take that off first); poles
+  and the visor go with everything. On the Gullwing Coupe a roof load
+  keeps the doors shut. They get damaged together (Damage page, Roof
+  parts): leaning, knocked over, then crushed on the roof.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's

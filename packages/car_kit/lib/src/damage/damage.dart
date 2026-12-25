@@ -20,6 +20,7 @@ import '../design.dart';
 import '../model.dart';
 import '../paint/page.dart' show Atlas, pageTexels;
 import '../parts/engine.dart' show EngineSpec;
+import '../parts/extras.dart' show hasRoofGear;
 import '../parts/kit.dart' show KitSpec;
 import 'damage_shape.dart';
 
@@ -51,6 +52,9 @@ enum DamageKind {
   headlight,
   taillight,
   exhaust,
+
+  /// What stands on the roof for show (parts/extras.dart).
+  roofGear,
 }
 
 /// A part that takes damage: its id (the .glb's and the design's), its
@@ -123,6 +127,8 @@ class DamagePart {
         }
       case 'exhaust' when p.length == 1:
         return DamagePart(id, 'Exhaust', DamageKind.exhaust, 'back');
+      case 'roofGear' when p.length == 1:
+        return DamagePart(id, 'Roof parts', DamageKind.roofGear, 'full');
       case 'headlight' when p.length == 2:
         return DamagePart(
           id,
@@ -156,6 +162,7 @@ int _rank(String id) {
     'boot',
     'bumper.rear',
     'exhaust',
+    'roofGear',
     'windscreen',
     'window.door',
     'window.quarter',
@@ -188,6 +195,8 @@ String? damagePartOf(CarPiece p, String body) {
   // (A billboard nose's words: drawn from the cabin's page, moved with
   // the board they are on.)
   if (p.name == 'chin.words') return 'bumper.front';
+  // (What stands on the roof for show, whatever it is drawn from.)
+  if (isRoofGear(p.name)) return 'roofGear';
   if (p.wheel || p.cabin || p.engine || p.bay || p.ground || p.picture) {
     return null;
   }
@@ -324,6 +333,18 @@ String? damagePartOf(CarPiece p, String body) {
   return null;
 }
 
+/// Whether the piece [name] is one of what stands on the roof for show
+/// (parts/roof_mods_build.dart).
+bool isRoofGear(String name) =>
+    name == 'roof.fins' ||
+    name.startsWith('roof.crown') ||
+    name.startsWith('roof.ball') ||
+    name.startsWith('roof.horn') ||
+    name.startsWith('roof.poles') ||
+    name.startsWith('roof.load') ||
+    name.startsWith('visor.') ||
+    name == 'light.sign.visor';
+
 /// [pieces] by the damage part each belongs to, the parts in order.
 Map<String, List<CarPiece>> damageGroups(List<CarPiece> pieces, String body) {
   final out = <String, List<CarPiece>>{};
@@ -361,8 +382,13 @@ bool hasExhaustPart(CarDesign d) => !EngineSpec.of(d).engine.isElectric;
 /// ([damagePartsOf]) and its exhaust if it has one.
 List<DamagePart> damagePartsFor(CarDesign d) {
   final parts = damagePartsOf(d.body);
-  if (parts.isEmpty || !hasExhaustPart(d)) return parts;
-  final ids = [for (final p in parts) p.id, 'exhaust']..sort(_byRank);
+  final pipe = hasExhaustPart(d), roof = hasRoofGear(d);
+  if (parts.isEmpty || !(pipe || roof)) return parts;
+  final ids = [
+    for (final p in parts) p.id,
+    if (pipe) 'exhaust',
+    if (roof) 'roofGear',
+  ]..sort(_byRank);
   return [for (final id in ids) DamagePart.of(id)!];
 }
 
@@ -603,8 +629,40 @@ class DamagePlan {
         _wing(s, size, mid, kind == DamageKind.wingFront ? 1 : -1);
       case DamageKind.exhaust:
         _pipes(s, size, mid);
+      case DamageKind.roofGear:
+        _roofGear(s, size, mid);
       case DamageKind.glass || DamageKind.headlight || DamageKind.taillight:
         break;
+    }
+  }
+
+  // ---- What stands on the roof: knocked askew, then bent over and
+  // battered, then crushed down on the roof.
+  void _roofGear(double s, Vector3 size, Vector3 mid) {
+    final lean = const [0.0, 0.07, 0.2, 0.42][stage];
+    final squash = const [0.0, 0.0, 0.12, 0.5][stage];
+    final floor = lo.y;
+    _shapes.add((p) {
+      final h = math.max(0.0, p.y - floor);
+      // (Each a little its own way: what stands apart does not lean as
+      // one sheet.)
+      final n = damageNoise(p.x * 2.3, 0, p.z * 2.3, _seed + 3);
+      // (A tall pole kinks part-way up: its top is carried over with
+      // the kink, not flung further.)
+      final t = math.min(0.72, h * (1 + 0.5 * n));
+      return Vector3(
+        -lean * t * (0.7 + 0.3 * n),
+        -squash * h * (1 + 0.35 * n),
+        s * lean * 0.6 * t,
+      );
+    });
+    if (stage >= 2) {
+      crumpleAt
+        ..add(Vector3(mid.x, hi.y, s * size.z * 0.25))
+        ..add(Vector3(hi.x, mid.y, -s * size.z * 0.25))
+        ..add(Vector3(lo.x, hi.y, 0));
+      crumple = stage == 2 ? 0.014 : 0.034;
+      crumpleReach = 0.5;
     }
   }
 
@@ -1466,6 +1524,7 @@ class DamagePlan {
     paint: p.paint,
     plastic: glass == false ? false : p.plastic,
     engine: p.engine,
+    room: p.room,
     damagePart: part,
     stage: stage,
     base: p.base ?? p.name,

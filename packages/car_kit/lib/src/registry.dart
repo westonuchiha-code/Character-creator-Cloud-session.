@@ -1231,6 +1231,75 @@ abstract final class CarKit {
       sparse: true,
     ),
     CarSlot(
+      RoofShow.slot,
+      'Roof show parts',
+      [
+        for (final v in RoofShow.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == RoofShow.none ? const {} : const {MountKind.roof},
+            combo: v == RoofShow.none
+                ? null
+                : (d) => roofPlaceCombo(
+                    d,
+                    RoofShow.slot,
+                    scoopOnRoof: _scoopOnRoof(d),
+                  ),
+          ),
+      ],
+      area: 'roof',
+      sparse: true,
+    ),
+    CarSlot(
+      RoofPoles.slot,
+      'Poles and whips',
+      [
+        for (final v in RoofPoles.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == RoofPoles.none ? const {} : const {MountKind.roof},
+          ),
+      ],
+      area: 'roof',
+      sparse: true,
+    ),
+    CarSlot(
+      RoofLoad.slot,
+      'Roof load',
+      [
+        for (final v in RoofLoad.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == RoofLoad.none ? const {} : const {MountKind.roof},
+            combo: v == RoofLoad.none
+                ? null
+                : (d) => roofPlaceCombo(
+                    d,
+                    RoofLoad.slot,
+                    scoopOnRoof: _scoopOnRoof(d),
+                  ),
+          ),
+      ],
+      area: 'roof',
+      sparse: true,
+    ),
+    CarSlot(
+      SunVisor.slot,
+      'Over the windscreen',
+      [
+        for (final v in SunVisor.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'roof',
+      sparse: true,
+    ),
+    CarSlot(
       ChinSpoiler.slot,
       'Chin',
       [
@@ -1883,6 +1952,12 @@ abstract final class CarKit {
   static KitSpec kitOf(CarDesign d) => KitSpec.of(d);
 
   /// The body [d] is built on.
+  /// Whether [d]'s bonnet scoop stands on its roof (a body without a
+  /// bonnet).
+  static bool _scoopOnRoof(CarDesign d) =>
+      BonnetStyle.of(d) == BonnetStyle.scoop &&
+      !hasBonnetPanel(mountsOf(bodyOf(d)));
+
   static CarBody bodyOf(CarDesign d) => carBody(d.body) ?? carBodies.first;
 
   /// What is wrong with [d] in words (empty: it can be built). A slot or

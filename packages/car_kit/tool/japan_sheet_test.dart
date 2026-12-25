@@ -972,6 +972,111 @@ void main() {
           ch: 280,
         );
       }
+      if (want('roof')) {
+        // What stands on the roof, each on every body, and damaged.
+        const clear = {
+          'roofRack': 'none',
+          'roofSign': 'none',
+          'topper': 'none',
+          'decor': 'none',
+          'backFit': 'none',
+        };
+        CarDesign Function(CarDesign, int) roof(
+          Map<String, String> parts, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, {
+            ...clear,
+            ...parts,
+          }).copyWith(texts: {...p.texts, 'sign': 'NIGHT RUN'});
+          return stage == null ? d : damagePart(d, 'roofGear', stage);
+        };
+        const all = {
+          'roofShow': 'spikeCrown',
+          'roofPoles': 'flags',
+          'sunVisor': 'visor',
+        };
+        await _sheet(
+          'mods_roof.png',
+          'Roof parts on every body: horn fins, spike crown, mirror ball, '
+              'air horns, rainbow horn rack; flags, whips, radio masts; '
+              'last columns: beat up, damaged, wrecked (each car read back '
+              'from its exported .glb)',
+          presets,
+          [
+            ('Horn fins', roof({'roofShow': 'hornFins'}), const {}, _View.wide),
+            (
+              'Spike crown',
+              roof({'roofShow': 'spikeCrown'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Mirror ball, whips',
+              roof({'roofShow': 'mirrorBall', 'roofPoles': 'whips'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Air horns, radio masts',
+              roof({'roofShow': 'airHorns', 'roofPoles': 'radio'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Horn rack, flags',
+              roof({'roofShow': 'hornRack', 'roofPoles': 'flags'}),
+              const {},
+              _View.rearLeft,
+            ),
+            ('Beat up', roof(all, DamageStage.beatUp), const {}, _View.wide),
+            ('Damaged', roof(all, DamageStage.damaged), const {}, _View.wide),
+            ('Wrecked', roof(all, DamageStage.wrecked), const {}, _View.wide),
+          ],
+          cw: 380,
+          ch: 330,
+        );
+        await _sheet(
+          'mods_roof_loads.png',
+          'Roof loads and what is over the windscreen, on every body: '
+              'cargo pod, luggage, kayak, surfboards; sun visor, lit sign; '
+              'last columns: damaged, wrecked',
+          presets,
+          [
+            ('Cargo pod', roof({'roofLoad': 'pod'}), const {}, _View.wide),
+            ('Luggage', roof({'roofLoad': 'luggage'}), const {}, _View.wide),
+            ('Kayak', roof({'roofLoad': 'kayak'}), const {}, _View.side),
+            (
+              'Surfboards',
+              roof({'roofLoad': 'surfboard'}),
+              const {},
+              _View.wide,
+            ),
+            ('Sun visor', roof({'sunVisor': 'visor'}), const {}, _View.wide),
+            ('Lit sign', roof({'sunVisor': 'litSign'}), const {}, _View.front),
+            (
+              'Luggage and sign, damaged',
+              roof({
+                'roofLoad': 'luggage',
+                'sunVisor': 'litSign',
+              }, DamageStage.damaged),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Kayak and visor, wrecked',
+              roof({
+                'roofLoad': 'kayak',
+                'sunVisor': 'visor',
+              }, DamageStage.wrecked),
+              const {},
+              _View.wide,
+            ),
+          ],
+          cw: 380,
+          ch: 330,
+        );
+      }
       if (want('pipesDamage')) {
         // Every fitted exhaust at each damage stage, on every body.
         for (final stage in DamageStage.values.skip(1)) {

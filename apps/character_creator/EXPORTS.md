@@ -1810,8 +1810,10 @@ nodes, on, liftsWith, damagePart}`:
   0.64); the nodes' bounds give the real size for a collision box.
 - `on`: `deck`, `bedRails` or `roof`.
 - `liftsWith`: the mover it swings with (`hatch` on a liftgate or boot
-  lid; null where it stands still). On a hatch the whole wing sits
-  behind the hinge, so it clears the roof when the hatch is open.
+  lid, `engineCover` where the lid behind the cabin is the engine's, as
+  on the Roadster, Gullwing Coupe and Retro Coupe; null where it stands
+  still). On a lid the whole wing sits behind the hinge, so it clears
+  the roof and the back window when the lid is open.
 - `damagePart`: `boot`. The wing has the boot's (or tailgate's) beatUp,
   damaged and wrecked nodes and is switched with it by `setDamage`.
 
@@ -1824,7 +1826,9 @@ the four wing cars of `show_truck_flush_test.dart`); review sheet:
 On every body:
 
 - `overfenders` has three more: `box` (big square flares on all four
-  wheels; arches 0.08 m wider for the wheel fit), `fatRear` (swollen
+  wheels; arches 0.08 m wider for the wheel fit; where a door's foot
+  lies over part of an arch, as on the Micro Van, the flare keeps under
+  the door there so the door opens clear of it), `fatRear` (swollen
   arches on the rear wheels only) and `skirts` (a cover over each rear
   arch, down past the hub). The rear-only ones widen nothing for the
   wheel fit. Nodes: `flare.<front|rear>.<right|left>` as for the other
@@ -1848,6 +1852,62 @@ that part's beatUp, damaged and wrecked nodes.
 Checked on every body (`packages/car_kit/test/side_parts_test.dart`,
 the three side cars of `show_truck_flush_test.dart`); review sheet:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=sides.
+
+### Cars: Roof parts
+
+Four slots, on every body's roof (Parts, Aero, Roof):
+
+- `roofShow`: `hornFins` (sculpted fins swept up off the roof's back
+  corners, horns over the windscreen's, in the body's colour),
+  `spikeCrown` (rows of spikes and fins all over the roof, two chrome
+  devil horns in front), `mirrorBall` (a mirror ball on a post),
+  `airHorns` (a row of five chrome trumpets) and `hornRack` (a frame of
+  coloured trumpet horns across the roof's back). Nodes `roof.fins`;
+  `roof.crown` + `roof.crown.horns`; `roof.ball.post` + `roof.ball`;
+  `roof.horns`; `roof.hornRack` + `roof.hornRack.horns`.
+- `roofPoles`: `flags` (two flags on tall poles: a chequered one and a
+  bolt), `whips` (two tall whip aerials bent back, a ball on each tip)
+  or `radio` (three radio masts, two with coils). Nodes `roof.poles`,
+  `roof.poles.flags`, `roof.poles.tips`. They stand at the roof's
+  edges, so they go with anything else on the roof.
+- `roofLoad`: `pod` (a long white roof box), `luggage` (two leather
+  cases and a duffel), `kayak` or `surfboard` (two boards, fins up),
+  each lashed on two bars. Nodes `roof.load.bars` and `roof.load`.
+- `sunVisor`: `visor` (a peak over the windscreen, the body's colour)
+  or `litSign` (a lit sign box there). Nodes `visor.sun`, or
+  `visor.sign` and `light.sign.visor`.
+
+One thing stands in the roof's middle: a `roofShow` part or a
+`roofLoad` is refused (repair takes it off) with a roof rack, a taxi or
+patrol sign, a sign board, a gear sculpture, the other of the two, a
+bonnet scoop a bonnet-less body carries on its roof, or a back fit that
+reaches over the roof. Poles and the visor go with all of them.
+
+The lit sign's words are the car's `sign` text (`texts.sign`, the same
+words as a sign board's), on the cabin page's sign tile; it is the lamp
+`light.sign.visor` on the switch `sign`, lit in the lit pages like the
+other signs.
+
+The parts with their own colours use one more picture, the image
+`room:car_roof_show` in the .glb.
+
+The file's extras carry `roofParts: {roofShow: {id, nodes}, roofPoles:
+{id, nodes}, roofLoad: {id, nodes, keepsShut}, sunVisor: {id, nodes,
+words, lamp, lampSwitch}, damagePart: 'roofGear'}` (only what is
+fitted). `roofLoad.keepsShut` lists the doors a load keeps shut: doors
+that open up over the roof (the Gullwing Coupe's two) would swing
+through it, so a game leaves them shut while the load is on; empty on
+every other body.
+
+All of them take battle damage as one part, `roofGear` ("Roof parts"
+on the Damage page): beat up they lean, damaged they are knocked over
+and bent, wrecked they are crushed down on the roof. The racks and
+signs that were there before do not take damage of their own.
+
+Checked on every body (`packages/car_kit/test/roof_parts_test.dart`,
+the roof cars of `show_truck_flush_test.dart`,
+`body_parts_flush_test.dart`); review sheets:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=roof.
 
 ### Cars: Interior condition
 

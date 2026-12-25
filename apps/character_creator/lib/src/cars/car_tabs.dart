@@ -208,7 +208,14 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Roof',
         'full',
-        (c) => [?_slot(c, 'roofRack', 'full'), ?_slot(c, 'snorkel', 'full')],
+        (c) => [
+          ?_slot(c, 'roofRack', 'full'),
+          ?_slot(c, 'snorkel', 'full'),
+          ?_slot(c, 'roofShow', 'full'),
+          ?_slot(c, 'roofPoles', 'full'),
+          ?_slot(c, 'roofLoad', 'full'),
+          ?_slot(c, 'sunVisor', 'front'),
+        ],
       ),
     ],
     const ['sides', 'aero', 'roof'],

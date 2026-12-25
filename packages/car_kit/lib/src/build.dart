@@ -323,7 +323,8 @@ CarModel _build(CarDesign d, bool fit) {
   paintServiceCabin(cabinPage);
   // (Only a car with the sign carries its tile.)
   if (theatre.topper != SignTopper.none ||
-      (extras.chin == ChinSpoiler.billboard && !nose.isCowl)) {
+      (extras.chin == ChinSpoiler.billboard && !nose.isCowl) ||
+      extras.sunVisor == SunVisor.litSign) {
     paintSign(CabinPage(cabinPage), theatre.sign, col('accent'));
   }
   // In the bay: the modelled engine, or a picture of one in its place.
@@ -480,7 +481,11 @@ CarModel _build(CarDesign d, bool fit) {
       if (extras.cornerLamps != CornerLamps.none) litCornerLamp(lit);
       return lit;
     }(),
-    litCabinPage: litServiceCabin(litCabinPage(cabinPage)),
+    litCabinPage: () {
+      final lit = litServiceCabin(litCabinPage(cabinPage));
+      if (extras.sunVisor == SunVisor.litSign) litVisorSign(lit);
+      return lit;
+    }(),
     livery: livery,
     bayPicture: bayPicture,
     bayPictureSize: bayPicture == null ? 0 : bayPictureTexels,

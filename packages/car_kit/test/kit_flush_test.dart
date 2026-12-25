@@ -91,6 +91,7 @@ const kits = <String, Map<String, String>>{
   },
   // (A patrol car's push bar, the pods on its top rail.)
   'patrol': {
+    'exhaust': 'quad',
     'bumperF': 'pushBar',
     'towHook': 'steel',
     'headlights': 'square',
@@ -100,6 +101,7 @@ const kits = <String, Map<String, String>>{
   // (A mobile shop's front: the ribbed panel, the pods, the chunky
   // bumper; test/japan_flush_test.dart has it with the rest.)
   'shop': {
+    'exhaust': 'sidePipes',
     'bumperF': 'chunky',
     'grille': 'ribbed',
     'headlights': 'roundPod',
@@ -117,23 +119,41 @@ const kits = <String, Map<String, String>>{
   // (The whole fronts; test/faces_flush_test.dart has each on every
   // body.)
   'eyes': {
+    'exhaust': 'takeyari',
     'bumperF': 'overrider',
     'grille': 'chromeBar',
     'headlights': 'roundEyes',
   },
-  'frog': {'bumperF': 'overrider', 'grille': 'delete', 'headlights': 'frogEye'},
+  'frog': {
+    'bumperF': 'overrider',
+    'grille': 'delete',
+    'headlights': 'frogEye',
+    'exhaust': 'takeyariTall',
+  },
   'boxFour': {
+    'exhaust': 'takeyariCross',
     'bumperF': 'chunky',
     'grille': 'chromeBar',
     'headlights': 'boxFour',
   },
   'slimFace': {
+    'exhaust': 'takeyariRoof',
     'bumperF': 'wideMouth',
     'grille': 'delete',
     'headlights': 'slim',
   },
-  'lids': {'bumperF': 'wideMouth', 'grille': 'delete', 'headlights': 'popUp'},
-  'cut': {'bumperF': 'aero', 'grille': 'mesh', 'headlights': 'cutIn'},
+  'lids': {
+    'bumperF': 'wideMouth',
+    'grille': 'delete',
+    'headlights': 'popUp',
+    'exhaust': 'takeyariZigzag',
+  },
+  'cut': {
+    'bumperF': 'aero',
+    'grille': 'mesh',
+    'headlights': 'cutIn',
+    'exhaust': 'takeyariOrgan',
+  },
 };
 
 /// Sides and aero that between them use every option of every aero slot.
@@ -190,6 +210,15 @@ const aeros = <String, Map<String, String>>{
     'roofRack': 'ladder',
     'snorkel': 'snorkel',
   },
+  // (The show wings and the later flares: each also in
+  // show_truck_flush_test.dart with what stands near it.)
+  'plank': {'wing': 'itappane', 'overfenders': 'box'},
+  'whale': {'wing': 'whaleTail', 'overfenders': 'fatRear'},
+  'upright': {'wing': 'tallUpright', 'overfenders': 'skirts'},
+  'shark': {'wing': 'sharkFin'},
+  'goal': {'wing': 'goalPost'},
+  'flaps': {'wing': 'butterfly'},
+  'stands': {'wing': 'stands'},
 };
 
 /// Wrong pixels per 10000 at most with only one add-on in the picture

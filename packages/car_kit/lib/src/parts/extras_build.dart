@@ -9,6 +9,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:room_kit/room_kit.dart' show RoomTexture, roomTextures;
 
 import '../geometry.dart';
 import '../model.dart';
@@ -21,6 +22,7 @@ import 'theatre_paint.dart' show signTile;
 
 part 'body_mods_build.dart';
 part 'nose_mods_build.dart';
+part 'roof_mods_build.dart';
 
 /// The corner indicators' lens on the page: 8 x 8, under the taxi
 /// sign's lens.
@@ -231,6 +233,7 @@ class _Extras {
     cornerLamps();
     noseMods();
     bodyMods();
+    roofMods();
   }
 
   // --- Louvres over a cab's back window ------------------------------------

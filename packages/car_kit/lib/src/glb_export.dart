@@ -39,7 +39,15 @@ import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart' show KitSpec, PipeFinish;
 import 'parts/layout.dart';
-import 'parts/extras.dart' show ExtrasSpec;
+import 'parts/extras.dart'
+    show
+        ExtrasSpec,
+        RoofLoad,
+        RoofPoles,
+        RoofShow,
+        SunVisor,
+        hasRoofGear,
+        roofLoadKeepsShut;
 import 'parts/pipes_build.dart' show pipeMarkers;
 import 'parts/theatre.dart';
 import 'parts/work_load.dart';
@@ -840,6 +848,7 @@ Uint8List exportCarGlb(
       // What is laid on the sides: mud flaps, a strip, ribs; each its
       // nodes (EXPORTS.md, Cars: Side parts).
       'sideParts': ?_sideParts(m),
+      'roofParts': ?_roofParts(m),
       // A three-wheeler's nose: which wheels it has, what turns with
       // its front wheel, and what it changes (EXPORTS.md, Cars:
       // Three-wheeler nose).
@@ -1535,6 +1544,51 @@ Map<String, Object?>? _showWing(CarModel m) {
 }
 
 /// [m]'s side parts for the file's extras (null: none fitted).
+/// What stands on the roof for show (EXPORTS.md, Cars: Roof parts).
+Map<String, Object?>? _roofParts(CarModel m) {
+  final e = ExtrasSpec.of(m.design);
+  if (!hasRoofGear(m.design)) return null;
+  List<String> nodes(List<String> starts) => [
+    for (final p in m.pieces)
+      if (p.stage == 0 && starts.any((s) => p.name.startsWith(s))) p.name,
+  ];
+  return {
+    if (e.roofShow != RoofShow.none)
+      'roofShow': {
+        'id': e.roofShow.name,
+        'nodes': nodes(const [
+          'roof.fins',
+          'roof.crown',
+          'roof.ball',
+          'roof.horn',
+        ]),
+      },
+    if (e.roofPoles != RoofPoles.none)
+      'roofPoles': {
+        'id': e.roofPoles.name,
+        'nodes': nodes(const ['roof.poles']),
+      },
+    if (e.roofLoad != RoofLoad.none)
+      'roofLoad': {
+        'id': e.roofLoad.name,
+        'nodes': nodes(const ['roof.load']),
+        // (Doors that open up over the roof: shut under a load.)
+        'keepsShut': roofLoadKeepsShut(e.roofLoad, m.mounts),
+      },
+    if (e.sunVisor != SunVisor.none)
+      'sunVisor': {
+        'id': e.sunVisor.name,
+        'nodes': nodes(const ['visor.', 'light.sign.visor']),
+        if (e.sunVisor == SunVisor.litSign) ...{
+          'words': m.design.texts[SignTopper.text] ?? 'SHOW TONIGHT',
+          'lamp': 'light.sign.visor',
+          'lampSwitch': 'sign',
+        },
+      },
+    'damagePart': 'roofGear',
+  };
+}
+
 Map<String, Object?>? _sideParts(CarModel m) {
   final e = ExtrasSpec.of(m.design);
   List<String> nodes(String start) => [

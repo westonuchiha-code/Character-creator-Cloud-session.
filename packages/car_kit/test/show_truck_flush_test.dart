@@ -104,6 +104,49 @@ final _cars = <String, Map<String, String>>{
     'skirts': 'aero',
   },
   'sideFat': {'overfenders': 'fatRear', 'sidePanels': 'ribbed'},
+  // (What stands on the roof, test/roof_parts_test.dart: with each
+  // other, and with what else stands up there.)
+  'roofCrown': {
+    'roofShow': 'spikeCrown',
+    'roofPoles': 'flags',
+    'sunVisor': 'visor',
+  },
+  'roofFins': {
+    'roofShow': 'hornFins',
+    'roofPoles': 'whips',
+    'sunVisor': 'litSign',
+    'wing': 'tallUpright',
+  },
+  'roofHorns': {
+    'roofShow': 'airHorns',
+    'roofPoles': 'radio',
+    'sunVisor': 'visor',
+    'exhaust': 'takeyariRoof',
+  },
+  'roofBall': {
+    'roofShow': 'mirrorBall',
+    'roofPoles': 'flags',
+    'aerial': 'whip',
+  },
+  'roofRackHorns': {
+    'roofShow': 'hornRack',
+    'roofPoles': 'whips',
+    'wing': 'stands',
+  },
+  'roofKayak': {
+    'roofLoad': 'kayak',
+    'roofPoles': 'flags',
+    'sunVisor': 'visor',
+    'wing': 'goalPost',
+  },
+  'roofCases': {'roofLoad': 'luggage', 'roofPoles': 'radio'},
+  'roofBoards': {'roofLoad': 'surfboard', 'sunVisor': 'litSign'},
+  'roofPod': {'roofLoad': 'pod', 'roofPoles': 'whips'},
+  'roofLamps': {
+    'roofRack': 'podRack',
+    'roofPoles': 'flags',
+    'sunVisor': 'visor',
+  },
   // (What is hung on the nose, test/nose_mods_test.dart.)
   'noseAll': {
     'chin': 'deppa',
@@ -146,6 +189,14 @@ const _own = [
   'light.corner',
   'rearWing.show',
   'flare.',
+  'roof.fins',
+  'roof.crown',
+  'roof.ball',
+  'roof.horn',
+  'roof.poles',
+  'roof.load',
+  'visor.',
+  'light.sign.visor',
   'flap.',
   'moulding.',
   'ribs.',
@@ -192,6 +243,16 @@ void main() {
               pose != CarPose.shut && car.model.back['overEngineLid'] == true
               ? pose.withPart(CarPose.engineCover, 0)
               : pose;
+          // (A load on the roof keeps doors that open up over it shut:
+          // the export says so, `roofParts.roofLoad.keepsShut`.)
+          if (pose != CarPose.shut) {
+            for (final id in roofLoadKeepsShut(
+              RoofLoad.of(d),
+              car.model.mounts,
+            )) {
+              car.pose = car.pose.withPart(id, 0);
+            }
+          }
           final name =
               '${preset.body}.${e.key}.'
               '${pose == CarPose.shut ? 'shut' : 'open'}';

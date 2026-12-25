@@ -19,7 +19,8 @@ export 'src/damage/damage.dart'
         damagePartOf,
         damagePartsFor,
         damagePartsOf,
-        hasExhaustPart;
+        hasExhaustPart,
+        isRoofGear;
 export 'src/design.dart';
 export 'src/driver_moves.dart';
 export 'src/glb_export.dart';

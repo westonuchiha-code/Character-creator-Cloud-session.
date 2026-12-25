@@ -9,6 +9,10 @@ library;
 
 import '../design.dart';
 import '../mounts.dart';
+import 'aero.dart' show RoofRack;
+import 'back_fit.dart' show overRoofCombo;
+import 'service.dart' show RoofSign;
+import 'theatre.dart' show Decor, SignTopper;
 
 T _named<T extends Enum>(List<T> values, String? name) {
   for (final v in values) {
@@ -174,6 +178,116 @@ enum SidePanels {
   static SidePanels of(CarDesign d) => _named(values, d.parts[slot]);
 }
 
+/// What stands on the roof for show.
+enum RoofShow {
+  none('None', ''),
+  hornFins(
+    'Roof horn fins',
+    'Sculpted fins swept up off the roof\'s back corners, horns over '
+        'the windscreen\'s',
+  ),
+  spikeCrown(
+    'Spike crown',
+    'Rows of sharp spikes and fins all over the roof, two chrome '
+        'devil horns in front',
+  ),
+  mirrorBall('Mirror ball', 'A mirror ball on a post, in the roof\'s middle'),
+  airHorns('Air horns', 'A row of five chrome trumpets across the roof'),
+  hornRack(
+    'Rainbow horn rack',
+    'A frame of coloured trumpet horns across the roof\'s back',
+  );
+
+  const RoofShow(this.label, this.note);
+  final String label, note;
+  static const slot = 'roofShow';
+  static RoofShow of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// Poles on the roof's back corners.
+enum RoofPoles {
+  none('None', ''),
+  flags('Flags', 'Two flags on tall poles: a chequered one, a bolt'),
+  whips('Whips', 'Two tall whip aerials bent back, a ball on each tip'),
+  radio('Radio masts', 'Three radio masts down the roof, two with coils');
+
+  const RoofPoles(this.label, this.note);
+  final String label, note;
+  static const slot = 'roofPoles';
+  static RoofPoles of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// A load lashed on two bars across the roof.
+enum RoofLoad {
+  none('None', ''),
+  pod('Cargo pod', 'A long white roof box'),
+  luggage('Luggage', 'Two leather cases and a duffel'),
+  kayak('Kayak', 'A kayak, its hull up'),
+  surfboard('Surfboards', 'Two surfboards, fins up');
+
+  const RoofLoad(this.label, this.note);
+  final String label, note;
+  static const slot = 'roofLoad';
+  static RoofLoad of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// What is over the windscreen's top.
+enum SunVisor {
+  none('None', ''),
+  visor('Sun visor', 'A peak in the body\'s colour over the windscreen'),
+  litSign(
+    'Lit sign',
+    'A sign box across the windscreen\'s top, its words lit at night '
+        '(type them under Text)',
+  );
+
+  const SunVisor(this.label, this.note);
+  final String label, note;
+  static const slot = 'sunVisor';
+  static SunVisor of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// Why what stands on the roof's middle ([own]: its slot, a show part
+/// or a load) does not go on [d] (null: it does): something else has
+/// the place.
+String? roofPlaceCombo(CarDesign d, String own, {bool scoopOnRoof = false}) {
+  String taken(String what) => 'The $what is in its place: take it off first';
+  final rack = RoofRack.of(d);
+  if (rack != RoofRack.none) return taken(rack.label.toLowerCase());
+  final sign = RoofSign.of(d);
+  if (sign != RoofSign.none) return taken(sign.label.toLowerCase());
+  if (SignTopper.of(d) != SignTopper.none) return taken('sign board');
+  if (Decor.of(d).hasGears) return taken('gear sculpture');
+  if (own != RoofShow.slot && RoofShow.of(d) != RoofShow.none) {
+    return taken(RoofShow.of(d).label.toLowerCase());
+  }
+  if (own != RoofLoad.slot && RoofLoad.of(d) != RoofLoad.none) {
+    return taken(RoofLoad.of(d).label.toLowerCase());
+  }
+  if (scoopOnRoof) return taken('roof scoop');
+  return overRoofCombo(d);
+}
+
+/// The doors of [m] that a load on the roof keeps shut ([load]: the
+/// load; none: no door): doors that open up over the roof would swing
+/// through it. In the car's file as `roofParts.roofLoad.keepsShut`.
+List<String> roofLoadKeepsShut(RoofLoad load, CarMounts m) {
+  final shut = <String>[];
+  if (load == RoofLoad.none) return shut;
+  for (final d in m.all) {
+    if (d is DoorMount && d.door == DoorKind.gullwing) shut.add(d.id);
+  }
+  return shut;
+}
+
+/// Whether [d] carries any of them (they take damage as one part,
+/// `roofGear`).
+bool hasRoofGear(CarDesign d) =>
+    RoofShow.of(d) != RoofShow.none ||
+    RoofPoles.of(d) != RoofPoles.none ||
+    RoofLoad.of(d) != RoofLoad.none ||
+    SunVisor.of(d) != SunVisor.none;
+
 /// All of them on a design.
 class ExtrasSpec {
   const ExtrasSpec({
@@ -187,6 +301,10 @@ class ExtrasSpec {
     this.mudFlaps = MudFlaps.none,
     this.sideMoulding = SideMoulding.none,
     this.sidePanels = SidePanels.plain,
+    this.roofShow = RoofShow.none,
+    this.roofPoles = RoofPoles.none,
+    this.roofLoad = RoofLoad.none,
+    this.sunVisor = SunVisor.none,
   });
   factory ExtrasSpec.of(CarDesign d) => ExtrasSpec(
     sideLouvres: SideLouvres.of(d),
@@ -199,6 +317,10 @@ class ExtrasSpec {
     mudFlaps: MudFlaps.of(d),
     sideMoulding: SideMoulding.of(d),
     sidePanels: SidePanels.of(d),
+    roofShow: RoofShow.of(d),
+    roofPoles: RoofPoles.of(d),
+    roofLoad: RoofLoad.of(d),
+    sunVisor: SunVisor.of(d),
   );
 
   /// This on a three-wheeler's cowl: what hangs on the front bumper
@@ -210,6 +332,10 @@ class ExtrasSpec {
     mudFlaps: mudFlaps,
     sideMoulding: sideMoulding,
     sidePanels: sidePanels,
+    roofShow: roofShow,
+    roofPoles: roofPoles,
+    roofLoad: roofLoad,
+    sunVisor: sunVisor,
   );
   final SideLouvres sideLouvres;
   final Aerial aerial;
@@ -221,6 +347,10 @@ class ExtrasSpec {
   final MudFlaps mudFlaps;
   final SideMoulding sideMoulding;
   final SidePanels sidePanels;
+  final RoofShow roofShow;
+  final RoofPoles roofPoles;
+  final RoofLoad roofLoad;
+  final SunVisor sunVisor;
 }
 
 /// Whether [m] has a bonnet that a scoop, vents or fender mirrors can

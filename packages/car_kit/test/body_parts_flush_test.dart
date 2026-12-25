@@ -25,6 +25,10 @@ const _reach = 0.06;
 /// bull bar ahead, a rack's load over the roof).
 const _ahead = 0.4, _beside = 0.3, _over = 0.65;
 
+/// Flags, whips and radio masts on their poles stand taller than that:
+/// by design, as tall as a whip aerial goes.
+const _polesOver = 1.55;
+
 const _top = ['roof', 'headliner', 'glass', 'visor', 'louvre'];
 
 Map<String, String> _goesWith(CarOption o) {
@@ -226,7 +230,11 @@ void main() {
               if (v.x > front ||
                   v.x < -hx - _ahead ||
                   v.z.abs() > hz + _beside ||
-                  v.y > b.height + _over ||
+                  v.y >
+                      b.height +
+                          (p.name.startsWith('roof.poles')
+                              ? _polesOver
+                              : _over) ||
                   v.y < -0.001) {
                 bad.add('$name ${p.name}: outside the car at $v');
                 break;
