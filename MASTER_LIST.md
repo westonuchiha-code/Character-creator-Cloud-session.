@@ -11,6 +11,11 @@ soundtrack) is made in ANOTHER session from this repo; nothing about the game
 is built here. References come from the Photo World repo
 (westonuchiha-code/Photo-game). Everything already built is left off.
 
+## ORDER FROM HERE (owner, 2026-12-25, verbatim: "I'm not will not add anything else for right now just finish all the stuff that's currently running then we'll tackle the six things you just listed and then we'll tie up any Loose Ends we might have and then we might start adding new stuff")
+1. Finish everything running now (car parts 10m5, car paint/windows, lighting, skirt faults, realistic shoes/clothes, posters).
+2. The six left: garage set and decorations (10j3, owner photos first), arcade and lobby objects (14a), more weapon families (15, owner ideas), more monster types (16, owner picks), boss monsters (17), realistic hair (10n3, last).
+3. Loose ends. 4. Only then new things.
+
 ## Steps
 Character Creator
 1. ✅ DONE (owner OK 2026-12-17; 337cbef..befcbb0) **Every face in the export**: exported characters carry only the neutral face;
