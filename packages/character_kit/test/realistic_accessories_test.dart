@@ -27,6 +27,42 @@ void main() {
     }
   });
 
+  test('shoes stand on the ground and hold the whole foot', () {
+    for (final sex in RealisticSex.values) {
+      for (final a in RAccessory.all.where((a) => a.slot == 'shoes')) {
+        final body = RealisticBody.build(
+          RealisticDesign(sex: sex, accessories: {'shoes': a.id}),
+        );
+        final p = body.accessories.single.part;
+        var low = double.infinity;
+        final box = {
+          'L': [9.0, -9.0, 9.0, -9.0],
+          'R': [9.0, -9.0, 9.0, -9.0],
+        };
+        for (var i = 0; i < p.count; i++) {
+          final x = p.pos[i * 3], z = p.pos[i * 3 + 2];
+          if (p.pos[i * 3 + 1] < low) low = p.pos[i * 3 + 1];
+          final b = box[x > 0 ? 'L' : 'R']!;
+          if (x < b[0]) b[0] = x;
+          if (x > b[1]) b[1] = x;
+          if (z < b[2]) b[2] = z;
+          if (z > b[3]) b[3] = z;
+        }
+        expect(low, closeTo(0, 1e-9), reason: '${a.id}: its sole on the floor');
+        // Every corner of each foot is inside its shoe's outline.
+        for (final side in const ['L', 'R']) {
+          final foot = body.parts.firstWhere((s) => s.zone == 'foot$side');
+          final b = box[side]!;
+          for (var i = 0; i < foot.count; i++) {
+            final x = foot.pos[i * 3], z = foot.pos[i * 3 + 2];
+            expect(x, inInclusiveRange(b[0], b[1]), reason: '${a.id} $side');
+            expect(z, inInclusiveRange(b[2], b[3]), reason: '${a.id} $side');
+          }
+        }
+      }
+    }
+  });
+
   test('the design that wears them round-trips', () {
     const worn = {'head': 'r_cap_black', 'neck': 'r_chain_gold'};
     const d = RealisticDesign(accessories: worn);
@@ -141,6 +177,7 @@ void main() {
         'ears': 'r_studs_gold',
         'neck': 'r_chain_gold',
         'wrists': 'r_watch_steel',
+        'shoes': 'r_hightop_black',
       };
       final d = RealisticDesign(sex: sex, accessories: worn);
       final glb = exportRealisticBody(d).glb;
@@ -155,6 +192,11 @@ void main() {
         expect(extras['accessory'], e.value);
         expect(extras['slot'], e.key);
         expect(extras['label'], RAccessory.of(e.value)!.label);
+        // (Shoes say which skin they hide: the feet.)
+        expect(
+          extras['covers'],
+          e.key == 'shoes' ? ['footL', 'footR'] : isNull,
+        );
         expect(node['skin'], isNotNull, reason: 'it moves with the body');
         // Its own material and picture.
         final prim =

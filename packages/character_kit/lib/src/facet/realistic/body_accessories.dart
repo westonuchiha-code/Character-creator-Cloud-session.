@@ -1472,8 +1472,7 @@ List<RWornAccessory> _bootTan(RSkinOf s) => _shoes(
 List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
   final part = RPart('wear_shoes', RPage.accessory, slot: 'shoes');
   const rings = 20, around = 12, stations = 12;
-  final open = Float64List(rings + 1);
-  var laceFrom = 0.3, laceTo = 0.72;
+  var laceFrom = 0.3, laceTo = 0.72, openAt = 0.3, openOver = 0.2;
   var made = 0;
   for (final side in const ['L', 'R']) {
     RPart? foot, shin;
@@ -1540,32 +1539,35 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
       for (var j = 0; j < 4; j++)
         if (foot.weights[j] > 0) foot.joints[j]: foot.weights[j],
     };
+    openAt = (legFront - 0.02 - z0) / (z1 - z0);
+    openOver = 0.05 / (z1 - z0);
     laceFrom = (legFront + 0.012 - z0) / (z1 - z0);
     laceTo = (zH + long * 0.74 - z0) / (z1 - z0);
     final first = part.count;
     for (var r = 0; r <= rings; r++) {
-      final sAt = r / rings, z = z0 + (z1 - z0) * sAt;
+      // (Closer together at its ends, where it rounds.)
+      final sAt = 0.5 - 0.5 * math.cos(math.pi * r / rings);
+      final z = z0 + (z1 - z0) * sAt;
       final t = (z - zH) / long;
       // (Where the leg comes out of it.)
       final q = ((z - (legFront - 0.02)) / 0.05).clamp(0.0, 1.0);
       final o = 1 - q * q * (3 - 2 * q);
-      open[r] = o;
       // (Rounded off at the heel and the toes.)
       double round(double far) {
         final q = (1 - far).clamp(0.0, 1.0);
         return math.sqrt(1 - q * q);
       }
 
-      final e = math.min(round(sAt / 0.16), round((1 - sAt) / 0.16));
+      final e = math.min(round(sAt / 0.16), round((1 - sAt) / 0.2));
       final lo = at(xin, t) - cut.pad, hi = at(xout, t) + cut.pad;
       final xc = (lo + hi) / 2;
-      final wide = 0.5 + 0.5 * e;
+      final wide = 0.3 + 0.7 * e;
       final a = (hi - xc) * wide, b = (xc - lo) * wide;
       // (Up it, round the ankle, it comes in to the leg.)
       final aLeg = math.min(a, (lx1 + 0.011 - xc) * wide);
       final bLeg = math.min(b, (xc - lx0 + 0.011) * wide);
       final aTop = a + (aLeg - a) * o, bTop = b + (bLeg - b) * o;
-      final low = math.max(at(top, t) + 0.012, 0.045) * (0.85 + 0.15 * e);
+      final low = math.max(at(top, t) + 0.012, 0.045) * (0.72 + 0.28 * e);
       // (The collar: a little lower behind the heel's cord than at its
       // sides, so its back is not a box's.)
       final dip = 1 - 0.1 * (1 - e) * (sAt < 0.5 ? 1 : 0);
@@ -1604,24 +1606,34 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
         part.idx.addAll([i, i + 1, j, j, i + 1, j + 1]);
       }
     }
-    // (Its ends, closed round a middle of their own.)
+    // (Its ends, closed round a middle of their own: corners of their
+    // own too, the sole's rubber below and the upper above.)
     for (final r in const [0, rings]) {
       final ring0 = first + r * (around + 1);
+      final hs = part.pos[(ring0 + 2) * 3 + 1];
+      double strip(double y) => (y <= hs + 1e-6 ? 1.5 : 4.2) / around;
       var cx = 0.0, cy = 0.0;
       for (var k = 0; k < around; k++) {
         cx += part.pos[(ring0 + k) * 3];
         cy += part.pos[(ring0 + k) * 3 + 1];
       }
       final z = part.pos[ring0 * 3 + 2];
+      final end = (0.0, 0.0, r == 0 ? -1.0 : 1.0);
+      final u = r == 0 ? 0.0 : 1.0;
       final mid = part.add(
-        (cx / around, cy / around, z + (r == 0 ? -0.004 : 0.004)),
-        (0, 0, r == 0 ? -1 : 1),
-        r / rings,
-        0.38,
+        (cx / around, cy / around, z + (r == 0 ? -0.003 : 0.003)),
+        end,
+        u,
+        strip(cy / around),
         weight,
       );
+      for (var k = 0; k <= around; k++) {
+        final i = ring0 + k;
+        final y = part.pos[i * 3 + 1];
+        part.add((part.pos[i * 3], y, z), end, u, strip(y), weight);
+      }
       for (var k = 0; k < around; k++) {
-        part.idx.addAll([mid, ring0 + k, ring0 + k + 1]);
+        part.idx.addAll([mid, mid + 1 + k, mid + 2 + k]);
       }
     }
     made++;
@@ -1638,8 +1650,8 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
       final u = (x + 0.5) / pw, k = (y + 0.5) / ph * around;
       // (The strip, mirrored: 0 under .. 6 the top's middle.)
       final m = k <= 6 ? k : 12 - k;
-      final f = u * rings, r0 = f.floor().clamp(0, rings - 1);
-      final o = open[r0] + (open[r0 + 1] - open[r0]) * (f - r0);
+      final oq = ((u - openAt) / openOver).clamp(0.0, 1.0);
+      final o = 1 - oq * oq * (3 - 2 * oq);
       var c = cut.upper, lit = 1.0;
       if (m < 1) {
         c = cut.soleColour;
