@@ -165,7 +165,10 @@ void main() {
           // (A shirt hangs off the waist; a hat's brim stands out.)
           final most = switch (a.slot) {
             'head' => 0.2,
-            'top' || 'bottom' => 0.12,
+            // (A hood lies on the shoulders; a pleated skirt's hem hangs
+            // from the hips between the legs, 17 cm from the nearest skin.)
+            'top' => 0.16,
+            'bottom' => 0.2,
             _ => 0.06,
           };
           expect(near, lessThan(most * most), reason: '${a.id} corner $i');
@@ -225,7 +228,8 @@ void main() {
             }
           }
         }
-        expect(seen, greaterThan(100), reason: id);
+        // (Shorts and skirts answer for the hips alone: fewer corners.)
+        expect(seen, greaterThan(50), reason: id);
         expect(
           bare,
           0,
@@ -245,13 +249,17 @@ void main() {
                 y < sp.shoulderY - 0.06,
           );
         } else if (a.slot == 'bottom') {
+          // (What it says it covers: the whole legs of trousers, the
+          // hips alone of shorts and skirts.)
+          final covers = RealisticBody.build(
+            base.copyWith(accessories: {'bottom': a.id}),
+          ).accessories.single.covers;
+          expect(covers, contains('hips'), reason: a.id);
           covered(
             a.id,
             'bottom',
             (s, x, y) =>
-                (s.zone == 'hips' ||
-                    s.zone!.startsWith('thigh') ||
-                    s.zone!.startsWith('shin')) &&
+                covers.contains(s.zone) &&
                 y > 0.12 &&
                 y < sp.hipsY &&
                 // (Not the seam between the legs, which faces the other leg.)

@@ -847,6 +847,53 @@ void main() {
       }
     }
 
+    if (which.contains('wardrobe')) {
+      // Every top and every bottom of the realistic style, each from
+      // its own exported .glb: front and back.
+      const w = 230, h = 460;
+      for (final s in sexes) {
+        final all = [
+          for (final a in RAccessory.all)
+            if (a.slot == 'top' || a.slot == 'bottom') a,
+        ];
+        final sheet = _Sheet(
+          12 + all.length * (w + 8),
+          50 + 2 * (h + 30),
+          'Realistic ${s.label.toLowerCase()}: every top and bottom, each '
+          'from its own exported .glb',
+        );
+        for (final (i, a) in all.indexed) {
+          final d = of(s).copyWith(
+            accessories: {
+              'top': a.slot == 'top' ? a.id : 'r_tee_white',
+              'bottom': a.slot == 'bottom' ? a.id : 'r_jeans_blue',
+              'shoes': 'r_sneaker_white',
+            },
+          );
+          final (node, _, _) = await body(d, file: 'wardrobe_${s.name}_$i');
+          File('$_out/wardrobe_${s.name}_$i.glb').deleteSync();
+          for (final (k, yaw) in const [0.35, 3.5].indexed) {
+            sheet.put(
+              await _shot(
+                r,
+                node,
+                clean,
+                Vector3(0, d.spec.height / 2, 0),
+                d.spec.height * 1.08,
+                yaw,
+                w,
+                h,
+              ),
+              12.0 + i * (w + 8),
+              50.0 + k * (h + 30),
+              a.label,
+            );
+          }
+        }
+        await sheet.save('body_${s.name}_10_wardrobe');
+      }
+    }
+
     if (which.contains('shoes')) {
       // The realistic style's shoes, each from its own exported .glb.
       const w = 250, h = 250;
