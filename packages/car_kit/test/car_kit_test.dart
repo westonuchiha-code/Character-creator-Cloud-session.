@@ -6,6 +6,8 @@ import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show facetSortGroup;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _on(String body, [Drive drive = Drive.rhd]) =>
     CarKit.repair(CarDesign(parts: {'body': body, 'drive': drive.name}));
 
@@ -157,7 +159,7 @@ void main() {
   group('bodies', () {
     test('true size: the grey box is the body measured', () {
       for (final b in carBodies) {
-        final m = buildCarModel(_on(b.id));
+        final m = sharedCarModel(_on(b.id));
         // (Without its lamps: a grey box wears them as housings
         // standing on its face, so they light, step 9.)
         final box = _bodyBounds(m);
@@ -196,7 +198,7 @@ void main() {
 
     test('wheels on the ground, inside the body, clear of the arches', () {
       for (final b in carBodies) {
-        final m = buildCarModel(_on(b.id));
+        final m = sharedCarModel(_on(b.id));
         final wheels = m.pieces.where((p) => p.wheel).toList();
         expect(wheels, hasLength(4), reason: b.id);
         for (final w in wheels) {
@@ -239,7 +241,7 @@ void main() {
     test('within the triangle budget', () {
       for (final b in carBodies) {
         expect(
-          buildCarModel(_on(b.id)).triangleCount,
+          sharedCarModel(_on(b.id)).triangleCount,
           // (With the interior: the Kei Van's long cabin is the most.
           // 3150 before the underside's sump, axle, arms, tank and
           // exhaust run: about 160 on a body with a live axle; 3300
@@ -297,7 +299,7 @@ void main() {
 
     test('every mount lies on or in the car', () {
       for (final b in carBodies) {
-        final box = buildCarModel(_on(b.id)).bounds;
+        final box = sharedCarModel(_on(b.id)).bounds;
         for (final m in mountsFor(b, Drive.rhd).all) {
           for (final p in m.points) {
             final inside =
@@ -389,7 +391,7 @@ void main() {
     }
 
     test('a modelled body: panels, glass, lamps, cabin, one page', () {
-      final m = buildCarModel(_on('hotHatch'));
+      final m = sharedCarModel(_on('hotHatch'));
       final names = {for (final p in m.pieces) p.name};
       expect(
         names,
@@ -421,7 +423,7 @@ void main() {
     });
 
     test('doors, bonnet and hatch open about their mounts', () {
-      final m = buildCarModel(_on('hotHatch'));
+      final m = sharedCarModel(_on('hotHatch'));
       expect(
         {for (final v in m.movers) v.id},
         {'door.right', 'door.left', 'bonnet', 'hatch'},
@@ -455,8 +457,8 @@ void main() {
     });
 
     test('the wheel and pedals are on the driving side', () {
-      final r = buildCarModel(_on('hotHatch'));
-      final l = buildCarModel(_on('hotHatch', Drive.lhd));
+      final r = sharedCarModel(_on('hotHatch'));
+      final l = sharedCarModel(_on('hotHatch', Drive.lhd));
       for (final piece in ['steering', 'pedals']) {
         final (rLo, rHi) = zSpan(r, piece);
         final (lLo, lHi) = zSpan(l, piece);
@@ -476,7 +478,7 @@ void main() {
     });
 
     test('lamp sockets and plates are measured off the body', () {
-      final m = buildCarModel(_on('hotHatch'));
+      final m = sharedCarModel(_on('hotHatch'));
       for (final (id, piece) in [
         ('headSocket.right', 'light.head.right'),
         ('headSocket.left', 'light.head.left'),

@@ -13,6 +13,8 @@ import 'package:car_kit/src/paint/page.dart';
 import 'package:car_kit/src/paint/tiles.dart' show to15;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _car(
   Map<String, String> parts, {
   String body = 'hotHatch',
@@ -29,7 +31,7 @@ CarDesign _car(
 Uint32List _page(
   Map<String, String> parts, {
   Map<String, String> texts = const {},
-}) => buildCarModel(_car(parts, texts: texts)).page!;
+}) => sharedCarModel(_car(parts, texts: texts)).page!;
 
 /// The texels of [t] that differ between two pages.
 int _diff(Uint32List a, Uint32List b, Tex t) {
@@ -142,7 +144,7 @@ void main() {
           'dirt': 'muddy',
         }, body: b.id);
         expect(CarKit.validate(d), isEmpty, reason: b.id);
-        expect(buildCarModel(d).triangleCount, greaterThan(0));
+        expect(sharedCarModel(d).triangleCount, greaterThan(0));
       }
     });
 
@@ -265,7 +267,7 @@ void main() {
     });
 
     test('a stripe is the livery\'s colour, not the paint\'s', () {
-      final page = buildCarModel(
+      final page = sharedCarModel(
         _car(
           const {'livery': 'centreStripe'},
           colors: const {'paint': 0xFFF2D640, 'livery1': 0xFF1D2B5C},
@@ -381,7 +383,7 @@ void main() {
     });
 
     test('the lit page carries the livery too', () {
-      final m = buildCarModel(_car(const {'livery': 'flames'}));
+      final m = sharedCarModel(_car(const {'livery': 'flames'}));
       for (final t in [Atlas.sideR, Atlas.top]) {
         expect(_diff(m.page!, m.litPage!, t), 0);
       }
@@ -498,7 +500,7 @@ void main() {
     });
 
     test('stickers keep their own colours whatever the car\'s', () {
-      Uint32List page(int paint, int livery) => buildCarModel(
+      Uint32List page(int paint, int livery) => sharedCarModel(
         _car(
           const {'stickerQuarter': 'cat', 'stickerDoor': 'rowTurbo'},
           colors: {'paint': paint, 'livery1': livery, 'accent': livery},
@@ -518,8 +520,8 @@ void main() {
     });
 
     test('window stickers are faces of their own, just off the glass', () {
-      final stock = buildCarModel(_car(const {}));
-      final m = buildCarModel(
+      final stock = sharedCarModel(_car(const {}));
+      final m = sharedCarModel(
         _car(const {
           'banner': 'text',
           'stickerRear': 'hiRev',
@@ -631,7 +633,7 @@ void main() {
     });
 
     test('front and rear show the same plate; the front one comes off', () {
-      final m = buildCarModel(_car(const {}));
+      final m = sharedCarModel(_car(const {}));
       final front = m.pieces.firstWhere((p) => p.name == 'plate.front');
       final rear = m.pieces.firstWhere((p) => p.name == 'plate.rear');
       for (final p in [front, rear]) {
@@ -642,7 +644,7 @@ void main() {
           expect(y, inInclusiveRange(Atlas.plate.y, Atlas.plate.y + 16));
         }
       }
-      final off = buildCarModel(_car(const {'plateFront': 'none'}));
+      final off = sharedCarModel(_car(const {'plateFront': 'none'}));
       expect(off.pieces.any((p) => p.name == 'plate.front'), isFalse);
       expect(off.pieces.any((p) => p.name == 'plate.rear'), isTrue);
       expect(off.triangleCount, m.triangleCount - 2);
@@ -728,8 +730,8 @@ void main() {
 
   group('budget, game data, shuffle', () {
     test('a fully dressed car is the stock car and eight triangles', () {
-      final stock = buildCarModel(_car(const {})).triangleCount;
-      final all = buildCarModel(
+      final stock = sharedCarModel(_car(const {})).triangleCount;
+      final all = sharedCarModel(
         _car(const {
           'livery': 'heritage',
           'number': 'roundel',
@@ -750,7 +752,7 @@ void main() {
     });
 
     test('the game data says what the car wears', () {
-      final m = buildCarModel(
+      final m = sharedCarModel(
         _car(
           const {
             'livery': 'rallySplit',
@@ -775,7 +777,7 @@ void main() {
       });
       expect(data['wear'], 'scratched');
       expect(data['dirt'], 'dusty');
-      final none = buildCarModel(_car(const {})).gameData['livery']! as Map;
+      final none = sharedCarModel(_car(const {})).gameData['livery']! as Map;
       expect(none['number'], isNull);
       expect(none['colors'], isEmpty);
     });

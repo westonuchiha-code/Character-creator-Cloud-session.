@@ -7,11 +7,13 @@ import 'package:car_kit/car_kit.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _car(String body, [Map<String, String> parts = const {}]) =>
     CarDesign(parts: {'body': body, ...parts});
 
 CarModel _build(String body, [Map<String, String> parts = const {}]) =>
-    buildCarModel(CarKit.repair(_car(body, parts)));
+    sharedCarModel(CarKit.repair(_car(body, parts)));
 
 Set<String> _names(CarModel m) => {for (final p in m.pieces) p.name};
 
@@ -430,7 +432,7 @@ void main() {
 
     test('every option of every slot builds on every body it fits', () {
       for (final b in carBodies) {
-        final own = buildCarModel(CarKit.repair(_car(b.id)));
+        final own = sharedCarModel(CarKit.repair(_car(b.id)));
         for (final s in CarKit.kitSlots) {
           for (final o in s.options) {
             if (CarKit.fitProblem(o, b) != null) continue;

@@ -13,11 +13,13 @@ import 'package:character_kit/facet.dart' show glbJson;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _car(String body, [Map<String, String> parts = const {}]) =>
     CarDesign(parts: {'body': body, ...parts});
 
 CarModel _build(String body, [Map<String, String> parts = const {}]) =>
-    buildCarModel(CarKit.repair(_car(body, parts)));
+    sharedCarModel(CarKit.repair(_car(body, parts)));
 
 Set<String> _names(CarModel m) => {for (final p in m.pieces) p.name};
 
@@ -607,8 +609,8 @@ void main() {
             CarKit.repair(_car('hotHatch', {'seatCover': c.name}))
                 .copyWith(colors: {'seat3': k});
         expect(
-          buildCarModel(d(0xFF2040C0)).cabinPage,
-          isNot(buildCarModel(d(0xFFC04020)).cabinPage),
+          sharedCarModel(d(0xFF2040C0)).cabinPage,
+          isNot(sharedCarModel(d(0xFFC04020)).cabinPage),
           reason: c.name,
         );
       }
@@ -632,10 +634,10 @@ void main() {
     });
 
     test('the seat colours reach the page', () {
-      final a = buildCarModel(
+      final a = sharedCarModel(
         CarKit.start.copyWith(colors: {'seat': 0xFF2040C0}),
       );
-      final b = buildCarModel(
+      final b = sharedCarModel(
         CarKit.start.copyWith(colors: {'seat': 0xFFC04020}),
       );
       expect(a.cabinPage, isNot(b.cabinPage));
@@ -703,8 +705,8 @@ void main() {
                 'seat3': 0xFFABCDEF,
               },
             );
-        final m = buildCarModel(d);
-        final e = glbJson(exportCarGlb(m, damage: false))!['extras'] as Map;
+        final m = sharedCarModel(d);
+        final e = glbJson(sharedCarGlbOf(m, damage: false))!['extras'] as Map;
         final u = (e['gameData'] as Map)['upholstery'] as Map;
         final built = SeatSides.resolve(sides, cover);
         expect(u['seats'], Seats.of(d).name, reason: b.id);

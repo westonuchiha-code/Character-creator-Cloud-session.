@@ -9,11 +9,13 @@ import 'package:car_kit/src/paint/page.dart' show Atlas;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _car(String body, [Map<String, String> parts = const {}]) =>
     CarDesign(parts: {'body': body, ...parts});
 
 CarModel _build(String body, [Map<String, String> parts = const {}]) =>
-    buildCarModel(CarKit.repair(_car(body, parts)));
+    sharedCarModel(CarKit.repair(_car(body, parts)));
 
 Set<String> _names(CarModel m) => {for (final p in m.pieces) p.name};
 
