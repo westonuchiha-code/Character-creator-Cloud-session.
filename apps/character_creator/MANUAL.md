@@ -240,6 +240,9 @@ right change a setting on the spot; B or Start closes.
 - **Look**: PS1, 360, 480, 720, 1080 or Clean (section 18).
 - **Backdrop**: what stands behind the model (14 to pick from).
 - **Camera**: the shot.
+- **Lighting** (characters, cars, rooms and outdoor areas): the lighting
+  look the design is shown in: None, every look, every shot set-up
+  (section 23). Kept with the design and named in its .glb.
 - **Text size**: Normal, Large, Larger, Largest.
 - **Moves and poses** (characters): jumps to the Moves category.
 
@@ -3504,5 +3507,26 @@ dusk or night), so a game loads that file of the area and puts the look
 over it; looks for the dark say the lamps are on, and torchlight makes
 them flicker.
 
-Not in the app yet: a picker in the creators' previews to see a design
-under a look (the looks are in the export and the review sheets only).
+**Seeing a design under a look**: in the Character, Car and Room
+Creators (rooms and outdoor areas), open the Start menu, go to the View page
+and step **Lighting** left or right:
+None, then every look, then every shot set-up. The preview changes at
+once:
+
+- the character or car takes the look's light, stands on a plain ground
+  with its soft shadow, and the look's sky replaces the backdrop;
+- a room or area keeps its own lamps under the look: a look for the dark
+  that says the lamps are off turns them off, torchlight makes them
+  flicker;
+- spotlights lay their pool on the ground; lights that flicker, pulse,
+  flash or sweep keep going; a look's picture grade (flashback, dream) is
+  over the whole preview;
+- the shot set-ups (portrait, three-point, silhouette...) follow the
+  camera as you turn it.
+
+None puts the preview back exactly as it was. The look is part of the
+design: it is undone and redone like any change, saved with the design,
+used for its thumbnail and its PNG export (so a screenshot or a poster
+frame is taken under it), and named in its .glb (`extras.lighting`), so
+a game or a video knows which look it was shown in. A game can still use
+any other look of the set.

@@ -456,7 +456,36 @@ types: `SpotLight`, `Scene.moreSuns` (`DirectionalLight`), `Scene.rim`
 (`RimLight`), in the Classic renderer and on the graphics card. A
 scene with none of them draws pixel for pixel as before.
 
-Review sheets: `packages/lighting_kit/tool/look_sheet_test.dart`.
+`lightPoolNode` (`rig.addPools`) lays a spotlight's pool on the ground
+as a flat glowing piece (the beam's own outline, its share `poolShare`
+of the light added to the ground), so a pool is round on any floor in
+the PS1 look too; a game does the same or lights its ground per pixel.
+`LookPreview` does all of it for a preview (the rig, the shadow, the
+pools, following the camera for the shot set-ups); `gradedImage` and
+`Graded` put the grade on a picture and on a live view.
+
+Under a look whose `lampsOn` is false, a place's own lamps are off
+(`adoptLamps` sets them to 0 and `remove()` gives them back); under one
+with `lampAnim` they change by it, each lamp 0.381966 of a cycle after
+the one before.
+
+### The look a design is shown in
+
+A character's, a car's and a room's or outdoor area's design can name
+the look it is shown in: `lighting: "<look or shot id>"` in the design's
+JSON (left out when none is chosen), and the same id in its .glb at
+`extras.lighting` (also inside `extras.design`). The creators' previews,
+thumbnails and PNG exports are drawn under it (Start menu, Lighting). It
+is a suggestion, never a lock: the game loads `lighting/lighting.json`
+and may use that look or any other. An id the set does not know is kept
+as written and shown as no look. Read back from the files in
+`packages/character_kit/test/lighting_look_test.dart`,
+`packages/car_kit/test/lighting_look_test.dart`,
+`packages/room_kit/test/lighting_look_test.dart` and, through the app,
+`apps/character_creator/test/lighting_look_test.dart`.
+
+Review sheets: `packages/lighting_kit/tool/look_sheet_test.dart`; small
+copies in `packages/lighting_kit/doc/sheets/`.
 
 ## Still open (the owner decides)
 

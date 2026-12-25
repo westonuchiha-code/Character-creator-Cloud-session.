@@ -113,7 +113,8 @@ const colourVariantsLabels = {'0': 'None', '2': '2', '4': '4', '8': '8'};
 /// gets the same variants every time.
 List<CharacterDesign> glbColourVariants(CharacterDesign d, int n) {
   var h = 0x811C9DC5;
-  for (final c in jsonEncode(d.toJson()).codeUnits) {
+  // (Without the lighting look it is shown in: the same character.)
+  for (final c in jsonEncode(d.withLighting(null).toJson()).codeUnits) {
     h = ((h ^ c) * 0x01000193) & 0x7FFFFFFF;
   }
   return [
@@ -366,7 +367,8 @@ class ModelFactory {
   final _recent = <String, Future<FacetModel>>{};
 
   Future<FacetModel> build(CharacterDesign d, FacetLook look) {
-    final json = d.toJson();
+    // (The model is the same whatever lighting look it is shown in.)
+    final json = d.withLighting(null).toJson();
     final key = '${look.name}|${jsonEncode(json)}';
     final have = _recent.remove(key);
     if (have != null) return _recent[key] = have;
@@ -514,7 +516,7 @@ class ThumbCache {
   final _renderer = GpuRenderer();
 
   static String keyOf(CharacterDesign d, Framing f, FacetLook look) =>
-      '${f.name}|${look.name}|${jsonEncode(d.toJson())}';
+      '${f.name}|${look.name}|${jsonEncode(d.withLighting(null).toJson())}';
 
   ui.Image? peek(String key) {
     final i = _done.remove(key);

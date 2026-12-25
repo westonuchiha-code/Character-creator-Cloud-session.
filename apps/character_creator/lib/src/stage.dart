@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'dart:ui' as ui;
@@ -7,6 +8,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:lighting_kit/lighting_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'backdrops/backdrop.dart';
@@ -295,6 +297,69 @@ class CharacterStageState extends State<CharacterStage>
   FacetLook? _builtLook;
   bool _building = false;
 
+  /// The lighting look the design names, on the scene (lighting_kit).
+  late final _preview = LookPreview(_scene);
+
+  /// The ground under a look (the podium is put away: it takes no
+  /// light).
+  late final Node _lookGround = Node(
+    name: 'look ground',
+    mesh: planeMesh(40, 40, split: 40),
+    material: Surface(color: 0xFF8A8C84),
+  )..layer = -1;
+  ui.Image? _blots;
+
+  /// The look's picture grade (null: none), for the live picture.
+  final _grade = ValueNotifier<LookGrade?>(null);
+
+  /// [d] without its look, as text: what the model is built from.
+  String? _builtBody;
+  static String _bodyOf(CharacterDesign d) =>
+      jsonEncode(d.withLighting(null).toJson());
+
+  /// True if [d] names a look this set knows: the character takes the
+  /// scene's light then.
+  static bool _litFor(CharacterDesign? d) =>
+      d?.lighting != null && lightingLookById(d!.lighting!) != null;
+
+  /// Where the camera stands round the character (a shot set-up's
+  /// lights go round with it).
+  double get _cameraTurn =>
+      turnOf(widget.cam.camera.position, Vector3(0, widget.cam.y, 0));
+
+  /// Puts the look the character on show names on the scene (none: takes
+  /// the last one off: the podium as it always was).
+  void _lookOn() {
+    final c = _char;
+    final look = c == null || !_litFor(_built)
+        ? null
+        : lightingLookById(_built!.lighting!);
+    _scene.root.children.remove(_lookGround);
+    _grade.value = look?.grade;
+    _podium.visible = look == null;
+    if (look == null || c == null) {
+      _preview.clear();
+      return;
+    }
+    final h = c.model.spec.height;
+    _scene.root.add(_lookGround);
+    _preview.show(
+      look,
+      subject: LightSubject.standing(
+        Vector3.zero(),
+        width: 0.6,
+        height: h,
+        depth: 0.4,
+      ),
+      cameraTurn: _cameraTurn,
+      time: _time,
+      ground: _scene.root,
+      under: ShadowUnder(c.root, width: 0.6, height: h, depth: 0.4),
+      blots: _blots,
+    );
+    _renderer.clearCache();
+  }
+
   /// The last build failed (the character before it stays up).
   bool _failed = false;
   double _time = 0;
@@ -322,6 +387,9 @@ class CharacterStageState extends State<CharacterStage>
   /// The design the character on show was built from.
   CharacterDesign? get built => _built;
 
+  /// The lighting look on show (null: none).
+  LightingLook? get lightingLook => _preview.look;
+
   /// The character on show (null until the first is built).
   FacetCharacter? get character => _char;
 
@@ -338,6 +406,11 @@ class CharacterStageState extends State<CharacterStage>
     _scene.root.add(_podium);
     widget.controller.addListener(_changed);
     _ticker = createTicker(_tick)..start();
+    shadowImage().then((i) {
+      if (!mounted) return releaseImage(i);
+      _blots = i;
+      _lookOn();
+    });
   }
 
   ModelFactory? _factory;
@@ -424,11 +497,28 @@ class CharacterStageState extends State<CharacterStage>
     for (final w in _weapons) {
       w.dispose();
     }
+    _preview.clear();
+    _grade.dispose();
+    if (_blots case final i?) releaseImage(i);
     _char?.dispose();
     super.dispose();
   }
 
   void _changed() {
+    // (Only its lighting look changed, and the character on show takes
+    // the scene's light as the new one would: the look alone is changed.)
+    final d = widget.controller.shown, was = _built;
+    if (_stale &&
+        _char != null &&
+        !_building &&
+        was != null &&
+        widget.look == _builtLook &&
+        d.lighting != was.lighting &&
+        _litFor(d) == _litFor(was) &&
+        _bodyOf(d) == _builtBody) {
+      _built = d;
+      _lookOn();
+    }
     if (_stale) {
       _settle.quiet = settle;
       if (_char == null || _settle.quiet <= Duration.zero) {
@@ -462,7 +552,9 @@ class CharacterStageState extends State<CharacterStage>
             (!identical(widget.controller.shown, d) || widget.look != look)) {
           continue;
         }
-        final c = await GraphicsSafety.gpuWork(() => instantiateFacet(model));
+        final c = await GraphicsSafety.gpuWork(
+          () => instantiateFacet(model, lit: _litFor(d)),
+        );
         final ws = <Weapon>[
           for (final m in carried)
             await GraphicsSafety.gpuWork(() => instantiateWeapon(m)),
@@ -477,6 +569,8 @@ class CharacterStageState extends State<CharacterStage>
         _swap(c, ws, d.leftHand == null ? null : ws.last);
         _built = d;
         _builtLook = look;
+        _builtBody = _bodyOf(d);
+        _lookOn();
         // At most one new character a frame (Gentle: a few a second), so
         // mashing makes one pending rebuild, not a queue of uploads.
         if (mounted &&
@@ -710,6 +804,7 @@ class CharacterStageState extends State<CharacterStage>
         _play(fade: 0.25);
       }
       c.animate(_time);
+      _preview.update(_time, cameraTurn: _cameraTurn);
       final ctl = widget.controller;
       if (ctl.mood == null && ctl.expression == null) {
         final f = c.faceAt(_time, talking: moodPreview.talking);
@@ -787,7 +882,7 @@ class CharacterStageState extends State<CharacterStage>
         GraphicsSafety.stage(widget.look),
       );
       _renderer.clearCache();
-      return img;
+      return await gradedImage(img, _preview.grade);
     } finally {
       _snapping--;
       if (posed != null && anim != null && mounted) {
@@ -841,20 +936,31 @@ class CharacterStageState extends State<CharacterStage>
     child: Stack(
       fit: StackFit.expand,
       children: [
-        StageBackdrop(
-          backdrop: widget.backdrop,
-          lines: Backdrop.linesFor(widget.look),
-          phase: () => _time,
-          repaint: _repaint,
-        ),
-        CustomPaint(
-          painter: _ScenePainter(
-            _renderer,
-            _scene,
-            widget.cam,
-            GraphicsSafety.stage(widget.look),
-            _repaint,
-            MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
+        // (Seen through the look's grade, when it has one.)
+        ValueListenableBuilder(
+          valueListenable: _grade,
+          builder: (context, grade, child) =>
+              Graded(grade: grade, child: child!),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              StageBackdrop(
+                backdrop: widget.backdrop,
+                lines: Backdrop.linesFor(widget.look),
+                phase: () => _time,
+                repaint: _repaint,
+              ),
+              CustomPaint(
+                painter: _ScenePainter(
+                  _renderer,
+                  _scene,
+                  widget.cam,
+                  GraphicsSafety.stage(widget.look),
+                  _repaint,
+                  MediaQuery.maybeDevicePixelRatioOf(context) ?? 1,
+                ),
+              ),
+            ],
           ),
         ),
         if (widget.ruler && _char != null)

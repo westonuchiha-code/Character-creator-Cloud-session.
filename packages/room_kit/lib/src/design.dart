@@ -1378,6 +1378,7 @@ class RoomDesign {
       other.sky == sky &&
       other.skyFade == skyFade &&
       other.time == time &&
+      other.lighting == lighting &&
       _listEq(other.decks, decks) &&
       _listEq(other.areas, areas) &&
       _listEq(other.paths, paths) &&

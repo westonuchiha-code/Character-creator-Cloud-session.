@@ -536,6 +536,11 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
         },
         onShot: (d) => _goShot(_shot + d + _shots.length),
         loadLabel: 'Load car',
+        lighting: ctl.design.lighting,
+        onLighting: (d) => ctl.set(
+          ctl.design.withLighting(stepLighting(ctl.design.lighting, d)),
+          group: 'lighting',
+        ),
       ),
     );
     if (!mounted) return;

@@ -6,6 +6,9 @@ library;
 
 import 'dart:ui' as ui;
 
+import 'package:engine3d/engine3d.dart' show ImageReleaser, releaseImage;
+import 'package:flutter/widgets.dart';
+
 import 'look.dart';
 
 /// The grade's colour matrix: 4 rows of 5 (red, green, blue, alpha,
@@ -75,5 +78,66 @@ void paintGraded(
         ),
     );
     canvas.restore();
+  }
+}
+
+/// [raw] with [grade] done to it, as a new picture ([raw] is let go
+/// late, as a drawn picture must be); [raw] itself when there is none.
+Future<ui.Image> gradedImage(ui.Image raw, LookGrade? grade) async {
+  if (grade == null) return raw;
+  final rec = ui.PictureRecorder();
+  paintGraded(
+    ui.Canvas(rec),
+    raw,
+    ui.Rect.fromLTWH(0, 0, raw.width.toDouble(), raw.height.toDouble()),
+    grade,
+  );
+  final pic = rec.endRecording();
+  try {
+    return await pic.toImage(raw.width, raw.height);
+  } finally {
+    ImageReleaser.instance.releaseLater(pic.dispose);
+    releaseImage(raw);
+  }
+}
+
+/// [child] (a live preview) seen through [grade]: its colour matrix,
+/// then the vignette over it. None: [child] as it is.
+class Graded extends StatelessWidget {
+  const Graded({super.key, required this.grade, required this.child});
+  final LookGrade? grade;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final g = grade;
+    if (g == null) return child;
+    final v = g.vignette.clamp(0.0, 1.0);
+    return Stack(
+      fit: StackFit.passthrough,
+      children: [
+        ColorFiltered(
+          colorFilter: ui.ColorFilter.matrix(gradeMatrix(g)),
+          child: child,
+        ),
+        if (v > 0)
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: RadialGradient(
+                    radius: 0.72 * 1.4142,
+                    colors: [
+                      const ui.Color(0x00000000),
+                      ui.Color.fromARGB((v * 255).round(), 0, 0, 0),
+                    ],
+                    stops: const [0.55, 1],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
   }
 }

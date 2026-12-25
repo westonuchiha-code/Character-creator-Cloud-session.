@@ -24,6 +24,9 @@ void main() {
       expect(RoomDesign.fromJson(d.toJson())!.lighting, 'torchlight');
       expect(d.copyWith(name: 'Other').lighting, 'torchlight');
       expect(d.copyWith(lighting: () => null).lighting, isNull);
+      // (A change like any other: not the same design.)
+      expect(d == base, isFalse);
+      expect(d.copyWith(lighting: () => null), base);
     });
 
     test('$what: the .glb names the look, read back', () {

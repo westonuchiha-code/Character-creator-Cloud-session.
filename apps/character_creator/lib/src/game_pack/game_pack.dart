@@ -193,6 +193,8 @@ const packedExtras = [
   'size',
   'bounds',
   'look',
+  // (The lighting look it is shown in, when its design names one.)
+  'lighting',
   'textureFilter',
   'holdNode',
   'attachPoints',
