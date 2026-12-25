@@ -39,3 +39,22 @@ The Car Creator has movers for doors, bonnet and hatch, but none for the side wi
 have a window down. A person leaning out of a window (the forest road poster, `posters/window_lean`)
 has to pass through the glass. Wanted: each side window able to go down (a mover per window, on every
 body), carried in the export like the doors.
+
+## Pose idea: mix-and-match pose parts, plus "put this hand here" (owner, 2026-12-25)
+
+The owner's words: "it's not going to have a pose for every single f****** thing. I'm wondering if there's like
+a couple hundred poses in general that we could mix and match to basically make every pose a human body can
+make", then: "Pass that pose idea on to the main session".
+
+What came up while making posters (the poster session's notes, not the owner's words):
+
+- Poses split by body part and combined, one from each group, each with a strength (a little or a lot):
+  legs and base (standing, weight on one leg, stride, sitting, kneeling, crouching, lying; about 15-20),
+  torso (upright, lean forward/back/sideways, twist, arch; about 10-12), each arm on its own (hanging, hand
+  on hip, raised, reaching, bent, behind the head; about 15-20), head (look left/right/up/down, over the
+  shoulder, tilt; about 8-10), hands (open, fist, pointing, gripping; about 5-6). Around 60-80 pieces.
+- Canned pieces do not cover touching things. A hand flat on a bonnet, palms on a window, an arm over a door
+  depend on where the object is. That needs a reach control: pick a spot, the arm bends to put the hand there.
+- Posters that struggled for want of it: buttercup (hands on the glass), maroon sedan (both hands on the hood),
+  four cars (sitting on the bonnet, hands resting), the abandoned window poster (arm over the door).
+- Not checked: whether the Character Creator already has parts of this beyond its moves.
