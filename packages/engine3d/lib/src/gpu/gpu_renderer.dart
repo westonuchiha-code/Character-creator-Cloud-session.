@@ -1034,7 +1034,9 @@ class _FrameState {
       put('rim_dir', [d?.x ?? 0, d?.y ?? 0, d?.z ?? 0, d == null ? 0 : 1]);
     }
     final eye = camera.position;
-    put('eye_pos', [eye.x, eye.y, eye.z, 1]);
+    // (w: clip z at the camera, the projection's own offset: the vertex
+    // shader makes its depth nudges of it.)
+    put('eye_pos', [eye.x, eye.y, eye.z, n * far / (n - far)]);
     final frameView = host.emplace(ByteData.sublistView(fi));
 
     // The lights again for the fragment shader (lighting per pixel).

@@ -37,7 +37,8 @@ uniform FrameInfo {
   // w: its power; xyz: the way its light travels, w: 1 with a direction.
   vec4 rim_color;
   vec4 rim_dir;
-  // xyz: the camera's position.
+  // xyz: the camera's position; w: clip z at the camera itself (the
+  // projection's own offset, below 0: what a depth nudge is made of).
   vec4 eye_pos;
 }
 frame_info;
@@ -172,25 +173,29 @@ void main() {
   // with the corner's own w kept that is clip.z = nearer.z / k. (Never
   // divided by nearer.w: behind the camera it is negative, and a
   // triangle reaching there lost its clipped part near the camera.)
+  // Clip z is the eye's own (eye_pos.w: the same for every point) plus
+  // a share of the depth, so nearer.z / k is clip.z plus that clip z of
+  // the eye times (1 / k - 1): worked out so, exactly. (Never as the
+  // difference of the two places' clip z: a hundred metres off that
+  // difference is smaller than the numbers' own steps, and the nudge
+  // became noise that speckled far ground layers through each other
+  // and threw a far sky past the end of the view.)
   float bias = object_info.flags.z;
   float plain_z = clip.z;
   if (bias != 0.0) {
-    vec3 to_eye = frame_info.eye_pos.xyz - world.xyz;
-    float dist = length(to_eye);
+    float dist = length(frame_info.eye_pos.xyz - world.xyz);
     if (dist > 1e-6) {
-      float k = max(1e-3, (dist - bias) / dist);
-      vec4 nearer =
-          frame_info.view_proj * vec4(world.xyz + to_eye / dist * bias, 1.0);
-      float nudged = nearer.z / k;
       if (bias < 0.0) {
         // Ground layers (-1, -2: a bias below 0) go back in proportion
         // to their distance ([bias] metres a metre away): one step in
         // clip z for the whole node, which holds at every pixel of a
         // big triangle (a nudge worked out at the corners fades across
         // it and loses the layers' order by the camera).
-        nudged = clip.z + (nudged - clip.z) * (dist - bias);
+        clip.z += frame_info.eye_pos.w * bias;
+      } else {
+        float k = max(1e-3, (dist - bias) / dist);
+        clip.z += frame_info.eye_pos.w * (1.0 / k - 1.0);
       }
-      clip.z = nudged;
     }
   }
 

@@ -2810,8 +2810,8 @@ class RoomView {
   /// its dome [far] of the way to the view's [drawDistance]: what a game
   /// does with it, so its clouds and stars are never cut off by how far
   /// the view draws, wherever the camera stands. No sky: nothing.
-  /// ([skyDomeFar]: its stars, a little past its dome and set back as
-  /// its layer is, still inside the view.)
+  /// ([skyDomeFar]: its stars, sun and moon, a little past its dome,
+  /// still inside the view.)
   void skyAt(Vector3 eye, double drawDistance, {double far = skyDomeFar}) {
     final r = skyRadius(model.design);
     for (final n in _named[skyNode] ?? const <Node>[]) {

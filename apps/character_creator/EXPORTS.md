@@ -5449,10 +5449,15 @@ cloudBase (#RRGGBB), stars (0..1), sun: {turn, height, colour}, moon:
 
 - **Keeps the dome round its camera.** Each frame it puts `area_sky`
   at the camera and scales it so its dome stands inside the camera's
-  far plane: about 0.74 of the draw distance (scale = draw distance x
-  0.74 / `radius`), so the stars, sun and moon, a little past the dome,
-  still draw. The Room Creator does exactly that: `RoomView.skyAt(eye,
-  drawDistance)` (`skyDomeFar` = 0.74). It draws the sky first.
+  far plane: 0.9 of the draw distance (scale = draw distance x 0.9 /
+  `radius`), so the stars, sun and moon, a little past the dome (up to
+  1.053 of it), still draw, and the sky stands behind everything else
+  the view draws. The Room Creator does exactly that:
+  `RoomView.skyAt(eye, drawDistance)` (`skyDomeFar` = 0.9), at any draw
+  distance. It draws the sky first. Each sky part's node carries
+  `extras.layer` -4 and `extras.depthBias` 0.04: engine3d's loader
+  gives both to the mesh it draws, so the part is drawn under
+  everything but at its own distance.
 - **Blends times** like the rest of the area: mix two times' files'
   `COLOR_0`, and turn `sky_sun` and `sky_moon` between the times'
   `turn` and `height` (`skyThings.times`).

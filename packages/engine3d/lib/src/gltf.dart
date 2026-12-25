@@ -423,8 +423,10 @@ class _Gltf {
     if (n['mesh'] != null) {
       final mesh = await _mesh(_int(n['mesh']));
       if (mesh != null) {
-        // (Drawn as its node's mesh: on its layer.)
-        mesh.layer = node.layer;
+        // (Drawn as its node's mesh: on its layer, with its depth bias.)
+        mesh
+          ..layer = node.layer
+          ..depthBias = node.depthBias;
         node.add(mesh);
         if (n['skin'] != null && _skinData.containsKey(mesh)) {
           _pendingSkins.add((mesh, _int(n['skin'])));
