@@ -973,6 +973,14 @@ Categories and pages:
   Truck's bed rails, or on the roof's back end of a car with side-hung
   back doors; on a hatch they lift with it. They get damaged with the
   boot or tailgate.
+  More for the **sides**, on every body: overfenders **Box flares**
+  (big square race flares on all four wheels; they let wider wheels
+  fit), **Fat rear arches** and **Fender skirts** (both on the rear
+  wheels only); **Mud flaps** (black, or long ones in the body's
+  colour); **Side strip** (a black rub strip or a chrome one between the
+  wheels); **Side panels**: Ribbed (pressed ribs along the lower sides).
+  What lies on a door opens with it; each gets damaged with the panel
+  it is on.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's

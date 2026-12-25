@@ -89,6 +89,21 @@ final _cars = <String, Map<String, String>>{
   'wingWhale': {'wing': 'whaleTail', 'louvres': 'slats'},
   'wingGoal': {'wing': 'goalPost', 'exhaust': 'takeyariTall'},
   'wingFlaps': {'wing': 'butterfly'},
+  // (The side parts, test/side_parts_test.dart: together, and with
+  // what runs along the same sides.)
+  'sideAll': {
+    'overfenders': 'box',
+    'mudFlaps': 'painted',
+    'sideMoulding': 'chrome',
+    'sidePanels': 'ribbed',
+  },
+  'sideSkirts': {
+    'overfenders': 'skirts',
+    'mudFlaps': 'black',
+    'sideMoulding': 'rub',
+    'skirts': 'aero',
+  },
+  'sideFat': {'overfenders': 'fatRear', 'sidePanels': 'ribbed'},
   // (What is hung on the nose, test/nose_mods_test.dart.)
   'noseAll': {
     'chin': 'deppa',
@@ -130,6 +145,10 @@ const _own = [
   'lamp.corner',
   'light.corner',
   'rearWing.show',
+  'flare.',
+  'flap.',
+  'moulding.',
+  'ribs.',
   'chin',
   'canard.',
   'cooler.',

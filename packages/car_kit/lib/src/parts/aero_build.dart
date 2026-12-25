@@ -427,14 +427,18 @@ class _Aero {
   void overfenders() {
     final kind = a.overfenders;
     if (kind == Overfenders.none) return;
+    if (kind == Overfenders.skirts) return fenderSkirts();
     const steps = 4, legBand = 0.028;
-    final w = kind.widen;
+    final w = kind.stands;
     final band = switch (kind) {
+      Overfenders.box => 0.1,
+      Overfenders.fatRear => 0.085,
       Overfenders.bubble => 0.07,
       Overfenders.offroad => 0.06,
       _ => 0.058,
     };
     for (final arch in m.arches) {
+      if (kind.rearOnly && arch.axle == Axle.front) continue;
       final k = arch.side.sign;
       final hub = arch.hub;
       final zs = hub.z.abs() + arch.maxWheelWidth / 2;
@@ -481,7 +485,18 @@ class _Aero {
           return Vector3(hub.x + c * rad, y, k * (_sideZ(arch, y) + dz));
         }
 
+        // (A box flare: its outer edge square at the shoulders.)
+        final sq = math.min(
+          1.3,
+          1 / math.max(c.abs(), s.abs()).clamp(0.5, 1.0),
+        );
         rings.add(switch (kind) {
+          Overfenders.box => [
+            on((rv + bw) * sq, 0.004),
+            out((rv + bw) * sq - 0.016, w),
+            out(rv + 0.004, w - 0.004),
+            on(rv, 0.003),
+          ],
           Overfenders.riveted => [
             on(rv + bw, 0.004),
             on(rv + bw - 0.02, 0.007),
@@ -541,6 +556,62 @@ class _Aero {
       }
       fl.face(rings.first, face, toward: -_up);
       fl.face(rings.last, face, toward: -_up);
+    }
+  }
+
+  /// Fender skirts: a cover over each rear arch, down past the hub.
+  void fenderSkirts() {
+    const steps = 6;
+    for (final arch in m.arches) {
+      if (arch.axle == Axle.front) continue;
+      final k = arch.side.sign;
+      final hub = arch.hub;
+      final r = arch.archRadius + 0.014;
+      final yb = hub.y - 0.18 * arch.archRadius;
+      final fl = f('flare.${arch.axle.name}.${arch.side.name}', fin: true);
+      // Round its edge: the chord's front end, over the top, the back.
+      final edge = <(double, double)>[
+        (hub.x + r, yb),
+        for (var j = 0; j <= steps; j++)
+          (
+            hub.x + r * math.cos(math.pi * j / steps),
+            hub.y + r * math.sin(math.pi * j / steps),
+          ),
+        (hub.x - r, yb),
+      ];
+      // (Flat, at the side's widest under it.)
+      var z = 0.0;
+      for (final (_, y) in edge) {
+        z = math.max(z, _sideZ(arch, y));
+      }
+      final lip = [for (final (x, y) in edge) Vector3(x, y, k * (z + 0.003))];
+      final face = [
+        for (final (x, y) in edge)
+          Vector3(
+            hub.x + (x - hub.x) * 0.97,
+            y == yb ? y : hub.y + (y - hub.y) * 0.97,
+            k * (z + 0.012),
+          ),
+      ];
+      // (In strips up from the chord: each sorts by its own middle.)
+      for (var i = 0, j = face.length - 1; i + 1 < j; i++, j--) {
+        fl.face(
+          i + 1 == j - 1
+              ? [face[i], face[i + 1], face[j]]
+              : [face[i], face[i + 1], face[j - 1], face[j]],
+          _fin,
+          toward: Vector3(0, 0, k),
+        );
+      }
+      for (var i = 0; i < edge.length; i++) {
+        final n = (i + 1) % edge.length;
+        final mid = (lip[i] + lip[n]) / 2.0;
+        fl.face(
+          [lip[i], lip[n], face[n], face[i]],
+          _fin,
+          toward: mid - Vector3(hub.x, hub.y + 0.1, mid.z),
+        );
+      }
     }
   }
 

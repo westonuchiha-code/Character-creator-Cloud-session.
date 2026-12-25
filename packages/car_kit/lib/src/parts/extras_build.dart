@@ -19,6 +19,7 @@ import 'extras.dart';
 import 'kit_build.dart' show KitSkin;
 import 'theatre_paint.dart' show signTile;
 
+part 'body_mods_build.dart';
 part 'nose_mods_build.dart';
 
 /// The corner indicators' lens on the page: 8 x 8, under the taxi
@@ -229,6 +230,7 @@ class _Extras {
     aerial();
     cornerLamps();
     noseMods();
+    bodyMods();
   }
 
   // --- Louvres over a cab's back window ------------------------------------

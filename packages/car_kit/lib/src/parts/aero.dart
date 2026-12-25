@@ -36,10 +36,24 @@ enum Overfenders {
   none('None', '', 0),
   riveted('Bolt-on riveted', 'Wide box flares, their flanges riveted on', 0.05),
   bubble('Bubble flares', 'Round swollen arches', 0.035),
-  offroad('Off-road flares', 'Square black plastic flares', 0.045);
+  offroad('Off-road flares', 'Square black plastic flares', 0.045),
+  box('Box flares', 'Big square race flares on all four wheels', 0.08),
+  fatRear('Fat rear arches', 'Swollen arches over the rear wheels only', 0),
+  skirts('Fender skirts', 'Covers over the rear wheels\' arches', 0);
 
   const Overfenders(this.label, this.note, this.widen);
   final String label, note;
+
+  /// It is on the rear wheels only.
+  bool get rearOnly => this == fatRear || this == skirts;
+
+  /// How far its skin stands out of the body's side (metres).
+  double get stands => switch (this) {
+    box => 0.095,
+    fatRear => 0.085,
+    skirts => 0.012,
+    _ => widen,
+  };
 
   /// How much further out a wheel may stand (metres).
   final double widen;

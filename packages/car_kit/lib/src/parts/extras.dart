@@ -136,6 +136,44 @@ enum NoseSpare {
   static NoseSpare of(CarDesign d) => _named(values, d.parts[slot]);
 }
 
+/// Flaps hung behind the wheels.
+enum MudFlaps {
+  none('None', ''),
+  black('Mud flaps', 'A black rubber flap behind each wheel'),
+  painted('Painted mud flaps', 'Long flaps in the body\'s colour');
+
+  const MudFlaps(this.label, this.note);
+  final String label, note;
+  static const slot = 'mudFlaps';
+  static MudFlaps of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// A strip along each side between the wheels.
+enum SideMoulding {
+  none('None', ''),
+  rub('Rub strip', 'A black rubber strip along each side'),
+  chrome('Chrome strip', 'A bright strip along each side');
+
+  const SideMoulding(this.label, this.note);
+  final String label, note;
+  static const slot = 'sideMoulding';
+  static SideMoulding of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// The lower sides' panels.
+enum SidePanels {
+  plain('Plain', ''),
+  ribbed(
+    'Ribbed sides',
+    'Pressed ribs along the lower sides, like corrugated sheet',
+  );
+
+  const SidePanels(this.label, this.note);
+  final String label, note;
+  static const slot = 'sidePanels';
+  static SidePanels of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
 /// All of them on a design.
 class ExtrasSpec {
   const ExtrasSpec({
@@ -146,6 +184,9 @@ class ExtrasSpec {
     this.canards = Canards.none,
     this.oilCooler = OilCooler.none,
     this.noseSpare = NoseSpare.none,
+    this.mudFlaps = MudFlaps.none,
+    this.sideMoulding = SideMoulding.none,
+    this.sidePanels = SidePanels.plain,
   });
   factory ExtrasSpec.of(CarDesign d) => ExtrasSpec(
     sideLouvres: SideLouvres.of(d),
@@ -155,6 +196,9 @@ class ExtrasSpec {
     canards: Canards.of(d),
     oilCooler: OilCooler.of(d),
     noseSpare: NoseSpare.of(d),
+    mudFlaps: MudFlaps.of(d),
+    sideMoulding: SideMoulding.of(d),
+    sidePanels: SidePanels.of(d),
   );
 
   /// This on a three-wheeler's cowl: what hangs on the front bumper
@@ -163,6 +207,9 @@ class ExtrasSpec {
     sideLouvres: sideLouvres,
     aerial: aerial,
     cornerLamps: cornerLamps,
+    mudFlaps: mudFlaps,
+    sideMoulding: sideMoulding,
+    sidePanels: sidePanels,
   );
   final SideLouvres sideLouvres;
   final Aerial aerial;
@@ -171,6 +218,9 @@ class ExtrasSpec {
   final Canards canards;
   final OilCooler oilCooler;
   final NoseSpare noseSpare;
+  final MudFlaps mudFlaps;
+  final SideMoulding sideMoulding;
+  final SidePanels sidePanels;
 }
 
 /// Whether [m] has a bonnet that a scoop, vents or fender mirrors can

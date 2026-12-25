@@ -305,11 +305,19 @@ String? damagePartOf(CarPiece p, String body) {
   for (final s in const ['right', 'left']) {
     if (n == 'wing.$s' ||
         n == 'flare.front.$s' ||
+        n == 'flap.front.$s' ||
+        n == 'moulding.front.$s' ||
+        n == 'ribs.front.$s' ||
         n == 'blank.front.$s' ||
         n == 'apron.$s') {
       return 'wing.front.$s';
     }
-    if (n == 'quarter.$s' || n == 'flare.rear.$s' || n == 'bed.$s') {
+    if (n == 'quarter.$s' ||
+        n == 'flare.rear.$s' ||
+        n == 'flap.rear.$s' ||
+        n == 'moulding.rear.$s' ||
+        n == 'ribs.rear.$s' ||
+        n == 'bed.$s') {
       return 'wing.rear.$s';
     }
   }

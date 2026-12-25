@@ -1819,6 +1819,36 @@ Checked on every body (`packages/car_kit/test/show_wings_test.dart`,
 the four wing cars of `show_truck_flush_test.dart`); review sheet:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=wings.
 
+### Cars: Side parts
+
+On every body:
+
+- `overfenders` has three more: `box` (big square flares on all four
+  wheels; arches 0.08 m wider for the wheel fit), `fatRear` (swollen
+  arches on the rear wheels only) and `skirts` (a cover over each rear
+  arch, down past the hub). The rear-only ones widen nothing for the
+  wheel fit. Nodes: `flare.<front|rear>.<right|left>` as for the other
+  flares.
+- `mudFlaps`: `black` or `painted` (longer, the body's colour). Nodes
+  `flap.<front|rear>.<right|left>`, hung under the body behind each
+  wheel.
+- `sideMoulding`: `rub` (black) or `chrome`: a strip along each side
+  between the arches. `sidePanels`: `ribbed`: pressed ribs along the
+  lower sides. Both are in lengths, one per panel: `moulding.<door
+  id>` / `ribs.<door id>` on a door (a child of that door's node: it
+  opens and slides with it) and `moulding.<front|rear>.<side>` /
+  `ribs.<front|rear>.<side>` on the fixed panels.
+
+The file's extras carry `sideParts: {mudFlaps: {id, nodes},
+sideMoulding: {id, nodes}, sidePanels: {id, nodes}}` (only what is
+fitted). Each piece takes battle damage with the panel it is on (a
+door's with that door, the rest with the front or rear wing): it has
+that part's beatUp, damaged and wrecked nodes.
+
+Checked on every body (`packages/car_kit/test/side_parts_test.dart`,
+the three side cars of `show_truck_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=sides.
+
 ### Cars: Interior condition
 
 The inside of every car has four conditions, like the damage stages

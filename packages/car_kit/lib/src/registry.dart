@@ -1186,6 +1186,51 @@ abstract final class CarKit {
       sparse: true,
     ),
     CarSlot(
+      MudFlaps.slot,
+      'Mud flaps',
+      [
+        for (final v in MudFlaps.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == MudFlaps.none ? const {} : const {MountKind.arch},
+          ),
+      ],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
+      SideMoulding.slot,
+      'Side strip',
+      [
+        for (final v in SideMoulding.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == SideMoulding.none ? const {} : const {MountKind.arch},
+          ),
+      ],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
+      SidePanels.slot,
+      'Side panels',
+      [
+        for (final v in SidePanels.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == SidePanels.plain ? const {} : const {MountKind.arch},
+          ),
+      ],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
       ChinSpoiler.slot,
       'Chin',
       [

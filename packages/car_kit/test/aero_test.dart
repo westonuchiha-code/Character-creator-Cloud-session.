@@ -34,7 +34,11 @@ Iterable<Vector3> _points(CarPiece p) sync* {
 /// What each aero slot offers, in order.
 const _slots = <String, (String, List<String>)>{
   'skirts': ('sides', ['none', 'plain', 'aero', 'stepBar', 'rockSliders']),
-  'overfenders': ('sides', ['none', 'riveted', 'bubble', 'offroad']),
+  'overfenders': (
+    'sides',
+    // (box, fatRear, skirts: test/side_parts_test.dart.)
+    ['none', 'riveted', 'bubble', 'offroad', 'box', 'fatRear', 'skirts'],
+  ),
   'mirrors': ('sides', ['door', 'fender', 'aero']),
   'visors': ('sides', ['none', 'smoke']),
   'bonnet': ('aero', ['stock', 'scoop', 'twinVents', 'ventedRace', 'pins']),
@@ -656,6 +660,13 @@ void main() {
     test('they widen the arches: a wheel that poked now fits', () {
       expect(kind({'offset': 'out35'}), 'poke');
       for (final o in Overfenders.values.skip(1)) {
+        // (What is on the rear wheels only widens nothing: the front
+        // wheels stay under their own arches.)
+        if (o.rearOnly) {
+          expect(o.widen, 0);
+          expect(kind({'offset': 'out35', 'overfenders': o.name}), 'poke');
+          continue;
+        }
         expect(o.widen, greaterThan(0.02));
         expect(kind({'offset': 'out35', 'overfenders': o.name}), isNull);
       }
@@ -722,10 +733,10 @@ void main() {
       final base = reach(stock);
       for (final o in Overfenders.values.skip(1)) {
         final m = _build('hotHatch', {'overfenders': o.name});
-        expect(reach(m) - base, closeTo(o.widen, 0.02), reason: o.name);
+        expect(reach(m) - base, closeTo(o.stands, 0.02), reason: o.name);
         expect(
           m.pieces.where((p) => p.name.startsWith('flare')).length,
-          greaterThanOrEqualTo(4),
+          greaterThanOrEqualTo(o.rearOnly ? 2 : 4),
         );
       }
     });

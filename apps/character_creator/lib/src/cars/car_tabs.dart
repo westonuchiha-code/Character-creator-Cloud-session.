@@ -188,6 +188,9 @@ final List<CarCategory> carCategories = [
         (c) => [
           ?_slot(c, 'skirts', 'side'),
           ?_slot(c, 'overfenders', 'full'),
+          ?_slot(c, 'mudFlaps', 'side'),
+          ?_slot(c, 'sideMoulding', 'side'),
+          ?_slot(c, 'sidePanels', 'side'),
           ?_slot(c, 'mirrors', 'full'),
           ?_slot(c, 'visors', 'side'),
         ],

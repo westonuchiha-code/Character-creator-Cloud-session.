@@ -837,6 +837,9 @@ Uint8List exportCarGlb(
       // A show wing: its nodes, how far it stands over the tail, what
       // it stands on and lifts with (EXPORTS.md, Cars: Show wings).
       'showWing': ?_showWing(m),
+      // What is laid on the sides: mud flaps, a strip, ribs; each its
+      // nodes (EXPORTS.md, Cars: Side parts).
+      'sideParts': ?_sideParts(m),
       // A three-wheeler's nose: which wheels it has, what turns with
       // its front wheel, and what it changes (EXPORTS.md, Cars:
       // Three-wheeler nose).
@@ -1528,5 +1531,22 @@ Map<String, Object?>? _showWing(CarModel m) {
     'on': showWingOn(m.mounts),
     'liftsWith': pieces.first.mover,
     'damagePart': 'boot',
+  };
+}
+
+/// [m]'s side parts for the file's extras (null: none fitted).
+Map<String, Object?>? _sideParts(CarModel m) {
+  final e = ExtrasSpec.of(m.design);
+  List<String> nodes(String start) => [
+    for (final p in m.pieces)
+      if ((p.base ?? p.name).startsWith('$start.')) p.name,
+  ];
+  final flaps = nodes('flap'), strip = nodes('moulding'), ribs = nodes('ribs');
+  if (flaps.isEmpty && strip.isEmpty && ribs.isEmpty) return null;
+  return {
+    if (flaps.isNotEmpty) 'mudFlaps': {'id': e.mudFlaps.name, 'nodes': flaps},
+    if (strip.isNotEmpty)
+      'sideMoulding': {'id': e.sideMoulding.name, 'nodes': strip},
+    if (ribs.isNotEmpty) 'sidePanels': {'id': e.sidePanels.name, 'nodes': ribs},
   };
 }

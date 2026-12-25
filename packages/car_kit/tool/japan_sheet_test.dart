@@ -889,6 +889,89 @@ void main() {
           ch: 300,
         );
       }
+      if (want('sides')) {
+        // The side parts, each on every body, and damaged.
+        CarDesign Function(CarDesign, int) side(
+          Map<String, String> parts, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, parts);
+          return stage == null ? d : damageAll(d, stage);
+        };
+        const all = {
+          'overfenders': 'box',
+          'mudFlaps': 'painted',
+          'sideMoulding': 'chrome',
+          'sidePanels': 'ribbed',
+        };
+        await _sheet(
+          'mods_sides.png',
+          'Side parts on every body: box flares, fat rear arches, fender '
+              'skirts, mud flaps, side strips, ribbed sides; last columns: '
+              'damaged and wrecked (each car read back from its exported '
+              '.glb)',
+          presets,
+          [
+            ('Box flares', side({'overfenders': 'box'}), const {}, _View.wide),
+            (
+              'Box flares, side',
+              side({'overfenders': 'box'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Fat rear arches',
+              side({'overfenders': 'fatRear'}),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Fender skirts',
+              side({'overfenders': 'skirts'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Mud flaps',
+              side({'mudFlaps': 'black'}),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Painted flaps, rub strip',
+              side({'mudFlaps': 'painted', 'sideMoulding': 'rub'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Chrome strip, ribbed sides',
+              side({'sideMoulding': 'chrome', 'sidePanels': 'ribbed'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Ribbed sides',
+              side({'sidePanels': 'ribbed'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'All, damaged',
+              side(all, DamageStage.damaged),
+              const {},
+              _View.wide,
+            ),
+            (
+              'All, wrecked',
+              side(all, DamageStage.wrecked),
+              const {},
+              _View.side,
+            ),
+          ],
+          cw: 340,
+          ch: 280,
+        );
+      }
       if (want('pipesDamage')) {
         // Every fitted exhaust at each damage stage, on every body.
         for (final stage in DamageStage.values.skip(1)) {
