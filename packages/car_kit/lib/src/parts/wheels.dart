@@ -19,7 +19,9 @@ import '../design.dart';
 import '../geometry.dart';
 import '../model.dart';
 import '../mounts.dart';
+import '../paint/livery.dart' show Wear;
 import '../paint/page.dart';
+import '../paint/rim_split.dart';
 
 /// The rim's style.
 enum RimStyle {
@@ -32,7 +34,9 @@ enum RimStyle {
   deepDish('Deep dish', 4),
   mesh('Mesh', 0),
   fineMesh('Fine mesh', 0),
-  turbine('Turbine', 0);
+  turbine('Turbine', 0),
+  slotMag('Slot mag', 5),
+  wire('Wire', 0);
 
   const RimStyle(this.label, this.spokes);
   final String label;
@@ -46,7 +50,8 @@ enum RimStyle {
   /// The flat lip round its edge, radially (metres).
   double get lip => switch (this) {
     deepDish => 0.032,
-    mesh => 0.02,
+    mesh || slotMag => 0.02,
+    wire => 0.018,
     steelDome => 0.022,
     steelCap => 0.012,
     fineMesh => 0.013,
@@ -56,7 +61,7 @@ enum RimStyle {
   /// How far its face sits in from the lip (the dish).
   double get dish => switch (this) {
     deepDish => 0.064,
-    mesh => 0.03,
+    mesh || slotMag || wire => 0.03,
     steelDome => 0.024,
     steelCap => 0.006,
     fineMesh => 0.014,
@@ -72,6 +77,8 @@ enum RimStyle {
     spoke6 => (0.03, 0.036),
     split5 => (0.013, 0.016),
     deepDish => (0.044, 0.058),
+    // (Broad arms, a kidney slot between each two.)
+    slotMag => (0.06, 0.105),
     _ => (0, 0),
   };
 
@@ -82,11 +89,17 @@ enum RimStyle {
   (int, double, double) get lattice => switch (this) {
     mesh => (16, 1, 0.014),
     fineMesh => (22, 1.5, 0.009),
+    // (Wire spokes: many, thin, crossing twice.)
+    wire => (22, 2, 0.008),
     _ => (0, 0, 0),
   };
 
   /// Its centre cap's radius.
-  double get cap => this == mesh ? 0.058 : centreCap;
+  double get cap => switch (this) {
+    mesh => 0.058,
+    wire => 0.046,
+    _ => centreCap,
+  };
 
   /// How much deeper the spokes sit at the hub than at the rim.
   double get concave => switch (this) {
@@ -260,6 +273,8 @@ class WheelSpec {
     required this.ride,
     required this.brakes,
     required this.radius,
+    this.rimFront,
+    this.rimRear,
   });
 
   /// [d]'s wheels on [b].
@@ -273,6 +288,11 @@ class WheelSpec {
     final width = mm == null ? b.wheelWidth : mm / 1000;
     final bead = inch * 0.0127;
     final stockLike = size == 'stock' && wid == 'stock';
+    final finish = _enum(RimFinish.values, p[WheelSlots.finish]);
+    final split =
+        RimSplit.of(d) == RimSplit.own &&
+        (finish == RimFinish.painted || finish == RimFinish.polishedLip) &&
+        Wear.of(d) != Wear.barnFind;
     // Bigger rims: lower profiles, the same height near enough (a
     // little more each inch); chunky tyres stand taller; stretched ones
     // are low and pulled over a wide rim.
@@ -288,7 +308,7 @@ class WheelSpec {
     };
     return WheelSpec(
       rim: _enum(RimStyle.values, p[WheelSlots.rim]),
-      finish: _enum(RimFinish.values, p[WheelSlots.finish]),
+      finish: finish,
       tyre: tyre,
       inch: inch,
       width: width,
@@ -297,8 +317,41 @@ class WheelSpec {
       ride: (rideHeights[p[WheelSlots.ride]]?.$2 ?? 0) / 1000,
       brakes: _enum(Brakes.values, p[WheelSlots.brakes]),
       radius: bead + wall,
+      // (Rear rims in a colour of their own: paint/rim_split.dart.)
+      rimFront: split ? d.colors['rim'] ?? 0xFFC4C8CC : null,
+      rimRear: split ? d.colors[RimSplit.channel] ?? 0xFFE8742A : null,
     );
   }
+
+  /// These wheels standing upright where their hubs are (no camber, no
+  /// offset): a three-wheeler's single front wheel on the car's centre
+  /// line, the same size as the others.
+  late final WheelSpec upright = camber == 0 && offset == 0
+      ? this
+      : WheelSpec(
+          rim: rim,
+          finish: finish,
+          tyre: tyre,
+          inch: inch,
+          width: width,
+          offset: 0,
+          camber: 0,
+          ride: ride,
+          brakes: brakes,
+          radius: radius,
+          rimFront: rimFront,
+          rimRear: rimRear,
+        );
+
+  /// The front and the rear rims' colours when the rear have their own
+  /// (painted rims, not rusted away; null: all four the rims' colour).
+  final int? rimFront, rimRear;
+
+  /// Whether the lip is polished metal whatever the rims' paint.
+  bool get polishedLip =>
+      finish == RimFinish.polishedLip ||
+      (finish == RimFinish.painted &&
+          (rim == RimStyle.deepDish || rim == RimStyle.mesh));
 
   final RimStyle rim;
   final RimFinish finish;
@@ -464,6 +517,11 @@ List<WheelProblem> wheelProblems(
   var tall = 0.0, poke = 0.0, inner = 0.0;
   var lock = 0.0;
   for (final a in arches) {
+    if (a.side == CarSide.centre) {
+      // (Before the nose, on a fork of its own: nothing of the body's
+      // to rub on.)
+      continue;
+    }
     if (a.steers) lock = math.max(lock, lockRub(w, a));
     final hz = a.hub.z.abs();
     final skin = hz + a.maxWheelWidth / 2, wall = skin - a.archWidth;
@@ -524,8 +582,18 @@ List<WheelProblem> wheelProblems(
   ];
 }
 
-/// A wheel's id: its arch's axle and side ('front.right', 'rear.left').
+/// A wheel's id: its arch's axle and side ('front.right', 'rear.left';
+/// a three-wheeler's single front wheel: 'front.centre').
 String wheelIdOf(ArchMount a) => '${a.axle.name}.${a.side.name}';
+
+/// [w] as it is fitted on [a]: a wheel on the centre line stands upright
+/// at its hub ([WheelSpec.upright]).
+WheelSpec wheelOn(WheelSpec w, ArchMount a) =>
+    a.side == CarSide.centre ? w.upright : w;
+
+/// The side [a]'s wheel shows its outer face to (-1 left, 1 right): its
+/// arch's; a wheel on the centre line shows it to the right.
+double wheelFace(ArchMount a) => a.side == CarSide.centre ? 1 : a.side.sign;
 
 /// The four wheels (and the callipers behind open rims) of [w] on
 /// [arches], standing on the ground, each at its tyre state in [states]
@@ -538,7 +606,9 @@ List<CarPiece> buildWheels(
   Map<String, TyreState> states = const {},
 }) {
   final out = <CarPiece>[];
+  final all = w;
   for (final a in arches) {
+    final w = wheelOn(all, a);
     final id = wheelIdOf(a);
     final (at, kingpin, tilt) = _hubOf(w, a);
     out.addAll(_statePieces(w, a, states[id] ?? TyreState.good, at, kingpin));
@@ -546,7 +616,7 @@ List<CarPiece> buildWheels(
       out.add(
         CarPiece(
           'caliper.$id',
-          _tilted(caliperMesh(w, a.side.sign), tilt),
+          _tilted(caliperMesh(w, wheelFace(a)), tilt),
           position: at.clone(),
           unsprung: true,
           kingpin: kingpin?.clone(),
@@ -566,6 +636,7 @@ List<CarPiece> buildWheels(
 /// tyre or a bare rim stands [tyreDrops] off the ground there, and the
 /// car's corner sinks that much to put it on the road.
 List<CarPiece> wheelStatePieces(WheelSpec w, ArchMount a, TyreState state) {
+  w = wheelOn(w, a);
   final (at, kingpin, _) = _hubOf(w, a);
   return _statePieces(w, a, state, at, kingpin);
 }
@@ -595,9 +666,10 @@ String flatTyreName(String wheel) => 'tyre.$wheel.flat';
 /// Where [a]'s wheel of [w] stands (its hub, with the good tyre on the
 /// ground), the line it steers about and its camber's turn.
 (Vector3, Vector3?, Quaternion) _hubOf(WheelSpec w, ArchMount a) {
+  // (A wheel on the centre line stands upright, where its hub is.)
   final sign = a.side.sign;
   final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), sign * w.camber);
-  final low = _lowest(w, TyreState.good, sign, tilt);
+  final low = _lowest(w, TyreState.good, wheelFace(a), tilt);
   final at = Vector3(a.hub.x, low, a.hub.z + sign * w.offset);
   // (A steering wheel turns about the upright line through its stock
   // hub: set out, it swings on that arm.)
@@ -637,13 +709,23 @@ List<CarPiece> _statePieces(
   Vector3 at,
   Vector3? kingpin,
 ) {
-  final sign = a.side.sign;
+  final sign = wheelFace(a);
   final id = wheelIdOf(a);
-  final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), sign * w.camber);
+  final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), a.side.sign * w.camber);
+  final mesh = _tilted(wheelMesh(w, sign, state), tilt);
+  if ((w.rimFront, w.rimRear) case (final front?, final rear?)) {
+    tintRims(
+      mesh,
+      a.axle == Axle.rear ? rear : front,
+      rimBase(front, rear),
+      reach: (w.polishedLip ? w.barrel : w.rimRadius) / w.radius,
+      lip: !w.polishedLip,
+    );
+  }
   return [
     CarPiece(
       wheelPieceName(id, state),
-      _tilted(wheelMesh(w, sign, state), tilt),
+      mesh,
       position: at.clone(),
       wheel: true,
       axle: tilt.rotated(Vector3(0, 0, 1)),
@@ -1022,7 +1104,7 @@ class _Wheel {
         band(rb, zl, rb - 0.004, zf, polar, -1, 0.3);
         band(rb - 0.004, zf, 0.07, zf + 0.012, polar, 0.2, 1);
         fan(0.07, zf + 0.012, zf + 0.016, polar, 1);
-      case RimStyle.mesh || RimStyle.fineMesh:
+      case RimStyle.mesh || RimStyle.fineMesh || RimStyle.wire:
         lattice();
       case RimStyle.turbine:
         // A lip, the dish's wall, the concave face, a centre cap.

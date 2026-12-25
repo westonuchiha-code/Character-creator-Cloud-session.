@@ -82,7 +82,21 @@ void _blend(Node n) {
   }
 }
 
-enum _View { wide, nose, close, front, side, rear, hatch, inside, photo }
+enum _View {
+  wide,
+  nose,
+  close,
+  front,
+  side,
+  rear,
+  rearLeft,
+  sideLeft,
+  hatch,
+  inside,
+  photo,
+  low,
+  top,
+}
 
 /// A car read back from its file.
 class _Shown {
@@ -114,6 +128,15 @@ class _Shown {
       }
       final node = named[n['name'] as String];
       if (node == null) continue;
+      // (A sliding door: slid, in the file's own axes.)
+      if (e['slide'] case final List sl) {
+        node.position += Vector3(
+          (sl[0] as num).toDouble(),
+          (sl[1] as num).toDouble(),
+          (sl[2] as num).toDouble(),
+        );
+        continue;
+      }
       final a = (e['axis']! as List).cast<num>();
       node.rotation =
           Quaternion.axisAngle(
@@ -179,6 +202,14 @@ class _Shown {
         6.2,
       ),
       _View.front => _look(Vector3(0, 0.62, nose), 0, 0.08, 1, 3.3),
+      _View.low => _look(Vector3(0, 0.42, nose - 0.25), -0.8, 0.1, 1, 3.4),
+      _View.top => _look(
+        Vector3(0, top * 0.6, nose * 0.3),
+        -0.5,
+        0.75,
+        0.75,
+        5.6 + top,
+      ),
       _View.side => _look(Vector3(0, top * 0.48, 0), -1, 0.08, 0.1, 6.6),
       _View.rear => _look(
         Vector3(0, top * 0.5, 0),
@@ -187,6 +218,14 @@ class _Shown {
         -0.75,
         5.2 + top * 1.1,
       ),
+      _View.rearLeft => _look(
+        Vector3(0, top * 0.5, 0),
+        0.6,
+        0.3,
+        -0.75,
+        5.2 + top * 1.1,
+      ),
+      _View.sideLeft => _look(Vector3(0, top * 0.48, 0), 1, 0.08, 0.1, 6.6),
       _View.hatch => _look(
         Vector3(0.3, top * 0.5, tail * 0.3),
         1,
@@ -265,7 +304,21 @@ Future<void> _sheet(
       final d = CarKit.repair(design(preset, row));
       final shown = await _Shown.of(d)
         ..open(open);
-      final image = await shown.draw(view: view, w: cw.round(), h: ch.round());
+      // ('loose!': what broke off a wrecked exhaust shown too, set down
+      // behind the car as a game would fling it.)
+      if (open.contains('loose!')) {
+        for (final n in shown.sw.looseOf('exhaust')) {
+          n.visible = true;
+          n.position += Vector3(0, 0.25, -0.75);
+        }
+      }
+      final image = await shown.draw(
+        view: view,
+        w: cw.round(),
+        h: ch.round(),
+        // ('lit!': the lights on.)
+        lights: open.contains('lit!') ? CarLights.night : CarLights.off,
+      );
       canvas.drawImage(
         image,
         ui.Offset(left + c * cw, head + r * ch),
@@ -599,6 +652,893 @@ void main() {
           cw: 440,
           ch: 380,
         );
+      }
+      if (want('trike')) {
+        const three = {'nose': 'cowlTwin'};
+        await _sheet(
+          'japan_three_wheel.png',
+          'The three-wheeler nose on every body (each car read back from '
+              'its exported .glb)',
+          presets,
+          [
+            ('Three-wheeler', (p, _) => _with(p, three), const {}, _View.wide),
+            (
+              'Low, front corner',
+              (p, _) => _with(p, three),
+              const {},
+              _View.low,
+            ),
+            (
+              'One lamp, front',
+              (p, _) => _with(p, {'nose': 'cowlSingle'}),
+              const {},
+              _View.front,
+            ),
+            ('Side', (p, _) => _with(p, three), const {}, _View.side),
+            (
+              'Bonnet-open pose (nothing opens)',
+              (p, _) => _with(p, {...three, 'engineView': 'model'}),
+              const {'bonnet'},
+              _View.wide,
+            ),
+            (
+              'Lifted, off-road tyres',
+              (p, _) =>
+                  _with(p, {...three, 'ride': 'lifted', 'tyre': 'offroad'}),
+              const {},
+              _View.low,
+            ),
+            (
+              'Slammed',
+              (p, _) => _with(p, {...three, 'ride': 'slammed'}),
+              const {},
+              _View.low,
+            ),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+      }
+      if (want('extras')) {
+        // The seven small parts of the kei faces, each on every body.
+        const all = {
+          'mirrors': 'fender',
+          'bonnet': 'scoop',
+          'overfenders': 'bubble',
+          'sideLouvres': 'slats',
+          'louvres': 'slats',
+          'tyre': 'whitewall',
+          'aerial': 'whip',
+          'cornerLamps': 'amber',
+        };
+        await _sheet(
+          'faces_extras.png',
+          'Stalk mirrors, scoop, arch flares, side and rear louvres, '
+              'whitewalls, whip aerial and bumper corner indicators on '
+              'every body (each car read back from its exported .glb)',
+          presets,
+          [
+            ('All of them', (p, _) => _with(p, all), const {}, _View.wide),
+            ('Front', (p, _) => _with(p, all), const {}, _View.nose),
+            ('Side', (p, _) => _with(p, all), const {}, _View.side),
+            ('Rear', (p, _) => _with(p, all), const {}, _View.rear),
+            (
+              'Twin vents',
+              (p, _) => _with(p, {...all, 'bonnet': 'twinVents'}),
+              const {},
+              _View.nose,
+            ),
+            (
+              'Vented race, riveted flares',
+              (p, _) => _with(p, {
+                ...all,
+                'bonnet': 'ventedRace',
+                'overfenders': 'riveted',
+              }),
+              const {},
+              _View.nose,
+            ),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+      }
+      if (want('pipes')) {
+        // The show exhausts, each on every body.
+        await _sheet(
+          'mods_pipes.png',
+          'Show exhausts on every body: four tips, side pipes, and the '
+              'takeyari pipes in six forms (each car read back from its '
+              'exported .glb)',
+          presets,
+          [
+            for (final (label, id, view) in const [
+              ('Quad tips', 'quad', _View.rearLeft),
+              ('Side pipes', 'sidePipes', _View.sideLeft),
+              ('Takeyari', 'takeyari', _View.rearLeft),
+              ('Upright', 'takeyariTall', _View.rearLeft),
+              ('Crossed', 'takeyariCross', _View.rearLeft),
+              ('Over the roof', 'takeyariRoof', _View.rearLeft),
+              ('Lightning (painted)', 'takeyariZigzag', _View.rearLeft),
+              ('Lightning', 'takeyariZigzag', _View.sideLeft),
+              ('Organ pipes', 'takeyariOrgan', _View.rearLeft),
+            ])
+              (
+                label,
+                (p, _) => _with(p, {
+                  'exhaust': id,
+                  'engine': 'stockThree',
+                  if (label.contains('painted')) 'pipeFinish': 'painted',
+                }),
+                const <String>{},
+                view,
+              ),
+          ],
+          cw: 340,
+          ch: 300,
+        );
+      }
+      if (want('nose')) {
+        // What is hung on the nose, each on every body, and damaged.
+        CarDesign Function(CarDesign, int) nose(
+          Map<String, String> parts, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, parts);
+          return stage == null ? d : damagePart(d, 'bumper.front', stage);
+        };
+        const all = {
+          'chin': 'deppa',
+          'canards': 'twin',
+          'oilCooler': 'front',
+          'noseSpare': 'nose',
+        };
+        await _sheet(
+          'mods_nose.png',
+          'Nose parts on every body: six chins, canards, an exposed oil '
+              'cooler, a nose spare; last columns: beat up, damaged and '
+              'wrecked with the front bumper (each car read back from its '
+              'exported .glb)',
+          presets,
+          [
+            (
+              'Splitter on rods',
+              nose({'chin': 'splitter'}),
+              const {},
+              _View.nose,
+            ),
+            ('Deppa shelf', nose({'chin': 'deppa'}), const {}, _View.nose),
+            ('Deppa point', nose({'chin': 'deppaPoint'}), const {}, _View.nose),
+            ('Jaw scoops', nose({'chin': 'jaws'}), const {}, _View.nose),
+            ('Tusk blocks', nose({'chin': 'tusks'}), const {}, _View.nose),
+            (
+              'Billboard nose',
+              nose({'chin': 'billboard'}),
+              const {},
+              _View.nose,
+            ),
+            (
+              'Twin canards, oil cooler',
+              nose({'canards': 'twin', 'oilCooler': 'front'}),
+              const {},
+              _View.nose,
+            ),
+            (
+              'Nose spare, canards',
+              nose({'noseSpare': 'nose', 'canards': 'single'}),
+              const {},
+              _View.nose,
+            ),
+            ('All, side', nose(all), const {}, _View.side),
+            (
+              'All, beat up',
+              nose(all, DamageStage.beatUp),
+              const {},
+              _View.nose,
+            ),
+            (
+              'All, damaged',
+              nose(all, DamageStage.damaged),
+              const {},
+              _View.nose,
+            ),
+            (
+              'All, wrecked',
+              nose(all, DamageStage.wrecked),
+              const {},
+              _View.nose,
+            ),
+          ],
+          cw: 340,
+          ch: 280,
+        );
+      }
+      if (want('wings')) {
+        // The show wings, each on every body, and damaged with the boot.
+        CarDesign Function(CarDesign, int) wing(
+          String id, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, {'wing': id});
+          return stage == null ? d : damagePart(d, 'boot', stage);
+        };
+        await _sheet(
+          'mods_wings.png',
+          'Show wings on every body (on a pickup: on the bed\'s rails); '
+              'last columns: beat up, damaged and wrecked with the boot '
+              '(each car read back from its exported .glb)',
+          presets,
+          [
+            for (final w in Wing.values)
+              if (w.show) (w.label, wing(w.name), const {}, _View.rearLeft),
+            ('Tall stands, side', wing('stands'), const {}, _View.side),
+            (
+              'Stands, beat up',
+              wing('stands', DamageStage.beatUp),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Whale tail, damaged',
+              wing('whaleTail', DamageStage.damaged),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Stands, wrecked',
+              wing('stands', DamageStage.wrecked),
+              const {},
+              _View.rearLeft,
+            ),
+          ],
+          cw: 340,
+          ch: 300,
+        );
+      }
+      if (want('sides')) {
+        // The side parts, each on every body, and damaged.
+        CarDesign Function(CarDesign, int) side(
+          Map<String, String> parts, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, parts);
+          return stage == null ? d : damageAll(d, stage);
+        };
+        const all = {
+          'overfenders': 'box',
+          'mudFlaps': 'painted',
+          'sideMoulding': 'chrome',
+          'sidePanels': 'ribbed',
+        };
+        await _sheet(
+          'mods_sides.png',
+          'Side parts on every body: box flares, fat rear arches, fender '
+              'skirts, mud flaps, side strips, ribbed sides; last columns: '
+              'damaged and wrecked (each car read back from its exported '
+              '.glb)',
+          presets,
+          [
+            ('Box flares', side({'overfenders': 'box'}), const {}, _View.wide),
+            (
+              'Box flares, side',
+              side({'overfenders': 'box'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Fat rear arches',
+              side({'overfenders': 'fatRear'}),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Fender skirts',
+              side({'overfenders': 'skirts'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Mud flaps',
+              side({'mudFlaps': 'black'}),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Painted flaps, rub strip',
+              side({'mudFlaps': 'painted', 'sideMoulding': 'rub'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Chrome strip, ribbed sides',
+              side({'sideMoulding': 'chrome', 'sidePanels': 'ribbed'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Ribbed sides',
+              side({'sidePanels': 'ribbed'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'All, damaged',
+              side(all, DamageStage.damaged),
+              const {},
+              _View.wide,
+            ),
+            (
+              'All, wrecked',
+              side(all, DamageStage.wrecked),
+              const {},
+              _View.side,
+            ),
+          ],
+          cw: 340,
+          ch: 280,
+        );
+      }
+      if (want('bed')) {
+        // The bed parts, each on every body (a truck's bed, a coupe's
+        // deck, the roof's back of the rest), and damaged.
+        const clear = {
+          'roofRack': 'none',
+          'roofSign': 'none',
+          'roofShow': 'none',
+          'roofLoad': 'none',
+          'roofPoles': 'none',
+          'topper': 'none',
+          'decor': 'none',
+          'backFit': 'none',
+          'wing': 'none',
+          'cabGuard': 'none',
+        };
+        CarDesign Function(CarDesign, int) bed(
+          String id, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, {...clear, 'bedTop': id});
+          return stage == null ? d : damagePart(d, 'bedTop', stage);
+        };
+        const wings = {'bedTop.wing.right', 'bedTop.wing.left'};
+        await _sheet(
+          'bed_parts.png',
+          'Bed parts on every body: side tool boxes, bed rack, hard cover, '
+              'gull-wing work box shut and open (each car read back from '
+              'its exported .glb)',
+          presets,
+          [
+            ('Side tool boxes', bed('toolBoxes'), const {}, _View.rearLeft),
+            ('Bed rack', bed('bedRack'), const {}, _View.rearLeft),
+            ('Hard bed cover', bed('hardCover'), const {}, _View.rearLeft),
+            ('Work box, shut', bed('workBox'), const {}, _View.rear),
+            ('Work box, open', bed('workBox'), wings, _View.rearLeft),
+          ],
+          cw: 420,
+          ch: 330,
+        );
+        await _sheet(
+          'bed_parts_damage.png',
+          'Bed parts damaged: beat up, damaged, wrecked',
+          presets,
+          [
+            (
+              'Tool boxes, beat up',
+              bed('toolBoxes', DamageStage.beatUp),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Tool boxes, wrecked',
+              bed('toolBoxes', DamageStage.wrecked),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Rack, wrecked',
+              bed('bedRack', DamageStage.wrecked),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Cover, damaged',
+              bed('hardCover', DamageStage.damaged),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Work box, damaged',
+              bed('workBox', DamageStage.damaged),
+              const {},
+              _View.rearLeft,
+            ),
+            (
+              'Work box, wrecked, open',
+              bed('workBox', DamageStage.wrecked),
+              wings,
+              _View.rearLeft,
+            ),
+          ],
+          cw: 420,
+          ch: 330,
+        );
+      }
+      if (want('roof')) {
+        // What stands on the roof, each on every body, and damaged.
+        const clear = {
+          'roofRack': 'none',
+          'roofSign': 'none',
+          'topper': 'none',
+          'decor': 'none',
+          'backFit': 'none',
+        };
+        CarDesign Function(CarDesign, int) roof(
+          Map<String, String> parts, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, {
+            ...clear,
+            ...parts,
+          }).copyWith(texts: {...p.texts, 'sign': 'NIGHT RUN'});
+          return stage == null ? d : damagePart(d, 'roofGear', stage);
+        };
+        const all = {
+          'roofShow': 'spikeCrown',
+          'roofPoles': 'flags',
+          'sunVisor': 'visor',
+        };
+        await _sheet(
+          'mods_roof.png',
+          'Roof parts on every body: horn fins, spike crown, mirror ball, '
+              'air horns, rainbow horn rack; flags, whips, radio masts; '
+              'last columns: beat up, damaged, wrecked (each car read back '
+              'from its exported .glb)',
+          presets,
+          [
+            ('Horn fins', roof({'roofShow': 'hornFins'}), const {}, _View.wide),
+            (
+              'Spike crown',
+              roof({'roofShow': 'spikeCrown'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Mirror ball, whips',
+              roof({'roofShow': 'mirrorBall', 'roofPoles': 'whips'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Air horns, radio masts',
+              roof({'roofShow': 'airHorns', 'roofPoles': 'radio'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Horn rack, flags',
+              roof({'roofShow': 'hornRack', 'roofPoles': 'flags'}),
+              const {},
+              _View.rearLeft,
+            ),
+            ('Beat up', roof(all, DamageStage.beatUp), const {}, _View.wide),
+            ('Damaged', roof(all, DamageStage.damaged), const {}, _View.wide),
+            ('Wrecked', roof(all, DamageStage.wrecked), const {}, _View.wide),
+          ],
+          cw: 380,
+          ch: 330,
+        );
+        await _sheet(
+          'mods_roof_loads.png',
+          'Roof loads and what is over the windscreen, on every body: '
+              'cargo pod, luggage, kayak, surfboards; sun visor, lit sign; '
+              'last columns: damaged, wrecked',
+          presets,
+          [
+            ('Cargo pod', roof({'roofLoad': 'pod'}), const {}, _View.wide),
+            ('Luggage', roof({'roofLoad': 'luggage'}), const {}, _View.wide),
+            ('Kayak', roof({'roofLoad': 'kayak'}), const {}, _View.side),
+            (
+              'Surfboards',
+              roof({'roofLoad': 'surfboard'}),
+              const {},
+              _View.wide,
+            ),
+            ('Sun visor', roof({'sunVisor': 'visor'}), const {}, _View.wide),
+            ('Lit sign', roof({'sunVisor': 'litSign'}), const {}, _View.front),
+            (
+              'Luggage and sign, damaged',
+              roof({
+                'roofLoad': 'luggage',
+                'sunVisor': 'litSign',
+              }, DamageStage.damaged),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Kayak and visor, wrecked',
+              roof({
+                'roofLoad': 'kayak',
+                'sunVisor': 'visor',
+              }, DamageStage.wrecked),
+              const {},
+              _View.wide,
+            ),
+          ],
+          cw: 380,
+          ch: 330,
+        );
+      }
+      if (want('lamps')) {
+        // The show lamps, each on every body, lit and damaged.
+        CarDesign Function(CarDesign, int) lamp(
+          Map<String, String> parts, [
+          DamageStage? stage,
+          String part = 'bumper.front',
+        ]) => (p, _) {
+          final d = _with(p, parts);
+          return stage == null || !damagePartsFor(d).any((q) => q.id == part)
+              ? d
+              : damagePart(d, part, stage);
+        };
+        const front = {'dayLights': 'ledStrips', 'noseStrip': 'lightStrip'};
+        await _sheet(
+          'mods_lamps.png',
+          'Show lamps on every body: LED strips (lit), halo rings (lit), light '
+              'strip (lit), lamp band; rear light bar (lit), panel louvres; '
+              'last columns: damaged, wrecked',
+          presets,
+          [
+            (
+              'LED strips',
+              lamp({'dayLights': 'ledStrips'}),
+              const {'lit!'},
+              _View.nose,
+            ),
+            (
+              'Halo rings, lit',
+              lamp({'dayLights': 'halo'}),
+              const {'lit!'},
+              _View.front,
+            ),
+            (
+              'Light strip, lit',
+              lamp({'noseStrip': 'lightStrip'}),
+              const {'lit!'},
+              _View.front,
+            ),
+            (
+              'Lamp band',
+              lamp({'noseStrip': 'lampBand'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Rear light bar, lit',
+              lamp({'rearBar': 'lightBar'}),
+              const {'lit!'},
+              _View.rear,
+            ),
+            (
+              'Panel louvres',
+              lamp({'rearBar': 'louvres'}),
+              const {},
+              _View.rear,
+            ),
+            (
+              'Strips, damaged',
+              lamp(front, DamageStage.damaged),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Bar, wrecked',
+              lamp({'rearBar': 'lightBar'}, DamageStage.wrecked, 'bumper.rear'),
+              const {},
+              _View.rearLeft,
+            ),
+          ],
+          cw: 380,
+          ch: 330,
+        );
+      }
+      if (want('wheels')) {
+        // The new rims and the bus mirrors, on every body.
+        CarDesign Function(CarDesign, int) w(Map<String, String> parts) =>
+            (p, _) => _with(p, parts);
+        await _sheet(
+          'mods_wheels.png',
+          'Wheels and stance on every body: slot mags, wire wheels (chrome, '
+              'gold), bus mirrors, bus mirrors with the doors open',
+          presets,
+          [
+            (
+              'Slot mags',
+              w({'rim': 'slotMag', 'rimFinish': 'polishedLip'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Wire wheels',
+              w({'rim': 'wire', 'rimFinish': 'chrome'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Wire wheels, gold',
+              w({'rim': 'wire', 'rimFinish': 'gold', 'tyre': 'whitewall'}),
+              const {},
+              _View.wide,
+            ),
+            ('Bus mirrors', w({'mirrors': 'bus'}), const {}, _View.wide),
+            ('Bus mirrors', w({'mirrors': 'bus'}), const {}, _View.front),
+            (
+              'Bus mirrors, doors open',
+              w({'mirrors': 'bus'}),
+              const {'door.right', 'door.left', 'door.front.right'},
+              _View.wide,
+            ),
+          ],
+          cw: 380,
+          ch: 300,
+        );
+      }
+      if (want('truck')) {
+        // The outside roll cage, the roof tent and the recovery boards.
+        const clear = {
+          'roofRack': 'none',
+          'roofSign': 'none',
+          'topper': 'none',
+          'decor': 'none',
+          'backFit': 'none',
+        };
+        CarDesign Function(CarDesign, int) roof(
+          Map<String, String> parts, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, {...clear, ...parts});
+          return stage == null ? d : damagePart(d, 'roofGear', stage);
+        };
+        await _sheet(
+          'mods_truck.png',
+          'On every body: outside roll cage, roof tent, recovery boards; '
+              'last columns: cage and tent damaged, wrecked',
+          presets,
+          [
+            ('Roll cage', roof({'roofShow': 'rollCage'}), const {}, _View.wide),
+            (
+              'Roll cage',
+              roof({'roofShow': 'rollCage'}),
+              const {},
+              _View.rearLeft,
+            ),
+            ('Roof tent', roof({'roofLoad': 'tentBox'}), const {}, _View.wide),
+            (
+              'Recovery boards',
+              roof({'roofLoad': 'boards'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Cage, damaged',
+              roof({'roofShow': 'rollCage'}, DamageStage.damaged),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Tent, wrecked',
+              roof({'roofLoad': 'tentBox'}, DamageStage.wrecked),
+              const {},
+              _View.wide,
+            ),
+          ],
+          cw: 380,
+          ch: 330,
+        );
+      }
+      if (want('guard')) {
+        CarDesign Function(CarDesign, int) guard([DamageStage? stage]) =>
+            (p, _) {
+              final d = _with(p, {'louvres': 'mesh', 'backFit': 'none'});
+              return stage == null ? d : damagePart(d, 'boot', stage);
+            };
+        await _sheet(
+          'mods_guard.png',
+          'On every body: the mesh guard over the back glass; last '
+              'column: with the boot or hatch damaged',
+          presets,
+          [
+            ('Mesh guard', guard(), const {}, _View.rear),
+            ('Mesh guard', guard(), const {}, _View.rearLeft),
+            ('Hatch open', guard(), const {'hatch'}, _View.rearLeft),
+            (
+              'Boot damaged',
+              guard(DamageStage.damaged),
+              const {},
+              _View.rearLeft,
+            ),
+          ],
+          cw: 380,
+          ch: 300,
+        );
+      }
+      if (want('pipesDamage')) {
+        // Every fitted exhaust at each damage stage, on every body.
+        for (final stage in DamageStage.values.skip(1)) {
+          await _sheet(
+            'mods_pipes_${stage.name}.png',
+            'Exhausts, ${stage.label.toLowerCase()}, on every body (each car '
+                'read back from its exported .glb, the exhaust switched to '
+                'the stage; the rest of the car in good condition)',
+            presets,
+            [
+              for (final (label, id, view) in const [
+                ('Twin tips', 'twin', _View.rearLeft),
+                ('High exit', 'highExit', _View.rearLeft),
+                ('Quad tips', 'quad', _View.rearLeft),
+                ('Side pipes', 'sidePipes', _View.sideLeft),
+                ('Takeyari', 'takeyari', _View.rearLeft),
+                ('Upright', 'takeyariTall', _View.rearLeft),
+                ('Crossed', 'takeyariCross', _View.rearLeft),
+                ('Over the roof', 'takeyariRoof', _View.rearLeft),
+                ('Lightning (painted)', 'takeyariZigzag', _View.rearLeft),
+                ('Organ pipes (black)', 'takeyariOrgan', _View.rearLeft),
+              ])
+                (
+                  label,
+                  (p, _) => damagePart(
+                    _with(p, {
+                      'exhaust': id,
+                      'engine': 'stockThree',
+                      if (label.contains('painted')) 'pipeFinish': 'painted',
+                      if (label.contains('black')) 'pipeFinish': 'black',
+                    }),
+                    'exhaust',
+                    stage,
+                  ),
+                  const <String>{},
+                  view,
+                ),
+            ],
+            cw: 340,
+            ch: 300,
+          );
+        }
+      }
+      if (want('pipesLoose')) {
+        await _sheet(
+          'mods_pipes_loose.png',
+          'Wrecked exhausts: the stub left on the car, and the broken-off '
+              'pipes (the .glb\'s hidden loose piece, shown here moved '
+              'back and up from where it broke)',
+          presets,
+          [
+            for (final (label, id, view) in const [
+              ('Twin tips', 'twin', _View.rearLeft),
+              ('Quad tips', 'quad', _View.rearLeft),
+              ('Side pipes', 'sidePipes', _View.sideLeft),
+              ('Takeyari', 'takeyari', _View.rearLeft),
+              ('Upright', 'takeyariTall', _View.rearLeft),
+              ('Crossed', 'takeyariCross', _View.rearLeft),
+              ('Over the roof', 'takeyariRoof', _View.rearLeft),
+              ('Lightning (painted)', 'takeyariZigzag', _View.rearLeft),
+              ('Organ pipes (black)', 'takeyariOrgan', _View.rearLeft),
+            ])
+              (
+                label,
+                (p, _) => damagePart(
+                  _with(p, {
+                    'exhaust': id,
+                    'engine': 'stockThree',
+                    if (label.contains('painted')) 'pipeFinish': 'painted',
+                    if (label.contains('black')) 'pipeFinish': 'black',
+                  }),
+                  'exhaust',
+                  DamageStage.wrecked,
+                ),
+                const {'loose!'},
+                view,
+              ),
+          ],
+          cw: 340,
+          ch: 300,
+        );
+      }
+      if (want('work')) {
+        const work = {
+          'roofRack': 'ladder',
+          'cabGuard': 'frame',
+          'backFit': 'paper',
+          'rearCabin': 'cargoFloor',
+        };
+        await _sheet(
+          'japan_work_parts.png',
+          'Ladder rack, guard frame and a tied-down paper load on every '
+              'body (each car read back from its exported .glb; a part a '
+              'body has no place for is left off)',
+          presets,
+          [
+            ('All three', (p, _) => _with(p, work), const {}, _View.wide),
+            ('Side', (p, _) => _with(p, work), const {}, _View.side),
+            ('Rear', (p, _) => _with(p, work), const {}, _View.rear),
+            ('From above', (p, _) => _with(p, work), const {}, _View.top),
+            (
+              'Doors and hatch open',
+              (p, _) => _with(p, work),
+              const {
+                'door.rear.right',
+                'door.rear.left',
+                'door.right',
+                'hatch',
+                'tailgate',
+              },
+              _View.rear,
+            ),
+          ],
+          cw: 420,
+          ch: 320,
+        );
+      }
+      if (want('show')) {
+        const arts = ['waves', 'skyline', 'desert', 'flames', 'gears'];
+        Map<String, String> show(int i) => {
+          'artPanel': arts[i % arts.length],
+          'topper': i.isEven ? 'crest' : 'board',
+          'decor': 'both',
+        };
+        await _sheet(
+          'japan_show_parts.png',
+          'Painted panels, sign board, ivy and gears on every body (each '
+              'car read back from its exported .glb)',
+          presets,
+          [
+            (
+              'All of them, a three-wheeler',
+              (p, i) => _with(p, {...show(i), 'nose': 'cowlTwin'}),
+              const {},
+              _View.wide,
+            ),
+            ('Side', (p, i) => _with(p, show(i)), const {}, _View.side),
+            ('Rear', (p, i) => _with(p, show(i + 2)), const {}, _View.rear),
+            ('From above', (p, i) => _with(p, show(i)), const {}, _View.top),
+            ('Sign', (p, i) => _with(p, show(i + 1)), const {}, _View.front),
+            (
+              'Doors open',
+              (p, i) => _with(p, show(i + 3)),
+              const {
+                'door.rear.right',
+                'door.rear.left',
+                'door.right',
+                'box.hatch',
+              },
+              _View.wide,
+            ),
+          ],
+          cw: 400,
+          ch: 300,
+        );
+        if (beds.isNotEmpty) {
+          await _sheet(
+            'japan_show_box.png',
+            'On a shop box: the panels on its wall and its hatch, the sign '
+                'and decorations on its top',
+            beds,
+            [
+              for (final (i, a) in arts.indexed)
+                (
+                  a,
+                  (p, _) => _with(shopLooks[i % shopLooks.length].applyTo(p), {
+                    ...show(i),
+                    'artPanel': a,
+                    'nose': 'cowlTwin',
+                  }),
+                  i == 4 ? const {'box.hatch'} : const <String>{},
+                  i.isOdd || i == 4 ? _View.hatch : _View.wide,
+                ),
+            ],
+            cw: 440,
+            ch: 380,
+          );
+        }
       }
       if (want('photo') && _ref.isNotEmpty && beds.isNotEmpty) {
         // The photo's truck from the photo's side, beside the photo.

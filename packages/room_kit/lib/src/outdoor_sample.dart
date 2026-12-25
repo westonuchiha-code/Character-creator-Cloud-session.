@@ -24,6 +24,7 @@ RoomDesign _meadowHollow() {
     depth: 100,
     floor: 'grass',
     outdoor: true,
+    backdrop: AreaBackdrop.woodedHills,
     sky: 0xFF9CC8E8,
   );
   var t = RoomTerrain.flat(d);

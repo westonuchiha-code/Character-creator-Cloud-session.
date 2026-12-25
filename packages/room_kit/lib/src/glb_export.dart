@@ -183,6 +183,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
   // (The fixed materials, then one per object texture used: 'tex:<id>',
   // a light's 'glow:<id>', and its 'dim:<id>' (or 'dim') for while it is
   // off.)
+  // (The accessor each list of a mesh is in, by the list itself.)
+  final sharedLists = Map<Object, int>.identity();
   final names = [...roomGlbMaterials];
   int materialIndex(String m) {
     // (Clear plastic exports as the windows' glass.)
@@ -192,6 +194,10 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         (name.contains(':') ||
             name == 'backdrop' ||
             name == 'dim' ||
+            name == haloMaterial ||
+            name == wetShineMaterial ||
+            name == skyMaterial ||
+            name == skyGlowMaterial ||
             name == 'puddle')) {
       names.add(name);
       i = names.length - 1;
@@ -267,6 +273,11 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         bake ||
         (p.material != 'backdrop' &&
             p.material != 'puddle' &&
+            p.material != haloMaterial &&
+            p.material != wetShineMaterial &&
+            p.material != shadowMaterial &&
+            p.material != skyMaterial &&
+            p.material != skyGlowMaterial &&
             p.extras['glow'] != true &&
             !_glowish(p.material) &&
             itemMaterialOf(p.material) == null);
@@ -380,7 +391,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     }
     final b = mesh.bounds;
     final big = n > 65535;
-    final position = accessor(
+    // (Two meshes of the very same lists, as a street and its wet film:
+    // the file holds each list once.)
+    final position = sharedLists[mesh.positions] ??= accessor(
       view(bytesOf(mesh.positions), target: _arrayBuffer),
       _float,
       n,
@@ -388,13 +401,13 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       min: [for (final v in Float32List.fromList(b.sublist(0, 3))) v],
       max: [for (final v in Float32List.fromList(b.sublist(3, 6))) v],
     );
-    final normal = accessor(
+    final normal = sharedLists[mesh.normals] ??= accessor(
       view(bytesOf(mesh.normals), target: _arrayBuffer),
       _float,
       n,
       'VEC3',
     );
-    final uv = accessor(
+    final uv = sharedLists[mesh.uvs] ??= accessor(
       view(bytesOf(mesh.uvs), target: _arrayBuffer),
       _float,
       n,
@@ -413,7 +426,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
           normalized: true,
         ),
       },
-      'indices': accessor(
+      'indices': sharedLists[ix] ??= accessor(
         view(
           big
               ? bytesOf(Uint32List.fromList(ix))
@@ -507,7 +520,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
 
     // (A look it does not show now: hidden, KHR_node_visibility and
     // `extras.visible: false`; not in the size.)
-    final hides = p.extras['visible'] == false || dark;
+    // (A halo under its glow part hides with that part, not by itself.)
+    final withGlow = p.extras['withGlow'] == true;
+    final hides = (p.extras['visible'] == false && !withGlow) || dark;
     final hidden = hiddenIn || hides;
     anyHidden |= hides;
     final materials = switched
@@ -525,7 +540,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       at: at,
       owner: owner,
     );
-    if (!hidden && (mesh != null || litOf.containsKey(p))) bound();
+    // (The sky is no part of the place's size.)
+    final sky = p.material == skyMaterial || p.material == skyGlowMaterial;
+    if (!hidden && !sky && (mesh != null || litOf.containsKey(p))) bound();
     final kids = <int>[];
     // (Its triangles under a strong light: a node of their own under
     // it, `<name>_lit`, in the lit twin of its material, and of each of
@@ -564,6 +581,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     }
     // (A glow part: its materials lit and dark, by index.)
     var extras = p.extras;
+    if (withGlow) extras = {...extras}..remove('visible');
     // (A ground layer under the rest: the floor, a terrain, streets,
     // tracks. engine3d's loader draws it as the Creator does.)
     if (p.layer != 0) extras = {...extras, 'layer': p.layer};
@@ -771,8 +789,59 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         'roughnessFactor': 1,
       },
       'extensions': {'KHR_materials_unlit': <String, Object?>{}},
-      if (name == 'glass') 'alphaMode': 'BLEND',
-      if (name == 'glass' || name == 'backdrop') 'doubleSided': true,
+      if (name == 'glass' ||
+          name == haloMaterial ||
+          name == wetShineMaterial ||
+          name == skyGlowMaterial ||
+          name == shadowMaterial)
+        'alphaMode': 'BLEND',
+      // (A shadow: what is under it multiplied by its picture, as
+      // engine3d's clear surfaces filter; white changes nothing.)
+      if (name == shadowMaterial)
+        'extras': {
+          'clear': {
+            'tint': shadowClear.tint,
+            'cover': shadowClear.cover,
+            'edge': shadowClear.edge,
+            'shine': shadowClear.shine,
+          },
+          'blend': 'multiply',
+        },
+      if (name == 'glass' ||
+          name == 'backdrop' ||
+          name == haloMaterial ||
+          name == skyMaterial ||
+          name == skyGlowMaterial)
+        'doubleSided': true,
+      // (A light's halo: its colours (COLOR_0) added to what is behind
+      // it, as engine3d's glowing clear surfaces are; black adds
+      // nothing.)
+      // (The sky's clouds: its colours as they are, no fog on them.)
+      // (The far backdrop too: its haze is in its colours.)
+      if (name == skyMaterial || name == 'backdrop')
+        'extras': {'fogged': false},
+      if (name == haloMaterial ||
+          name == wetShineMaterial ||
+          name == skyGlowMaterial)
+        'extras': {
+          'clear': {
+            for (final c in [
+              name == haloMaterial
+                  ? haloClear
+                  : name == skyGlowMaterial
+                  ? skyGlowClear
+                  : wetShineClear,
+            ]) ...{
+              'tint': c.tint,
+              'cover': c.cover,
+              'edge': c.edge,
+              'shine': c.shine,
+              'glow': true,
+            },
+          },
+          'blend': 'add',
+          if (name == skyGlowMaterial) 'fogged': false,
+        },
     };
   }
 
@@ -830,6 +899,20 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // (The far backdrop round the area: its kind and its node.)
       if (d.outdoor && d.backdrop != AreaBackdrop.none)
         'backdrop': {'kind': d.backdrop.name, 'node': 'area_backdrop'},
+      // (What is in the sky: its node (a game keeps it round its camera
+      // and draws it first), its parts, and each time of day's look of
+      // them: the clouds' colours, the stars' strength, where the sun
+      // and the moon stand and their colours.)
+      if (d.outdoor)
+        'skyThings': {
+          'node': skyNode,
+          'radius': round4(skyRadius(d)),
+          'parts': ['sky_stars', 'sky_sun', 'sky_moon', 'sky_clouds'],
+          'now': SkyLook.of(d).toJson(),
+          'times': {
+            for (final t in DayTime.values) t.name: SkyLook.at(t).toJson(),
+          },
+        },
       if (d.terrain case final t?)
         'terrain': {
           'grid': [t.nx, t.nz],
@@ -966,6 +1049,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // (Skid marks: the set on each ground, the pictures beside the
       // file: skid_grounds.dart.)
       'skidMarks': roomSkidMarks(d, names),
+      // (The lighting look it was shown in: EXPORTS.md, Lighting.)
+      if (d.lighting != null) 'lighting': d.lighting,
       'design': d.toJson(),
     },
     'extensionsUsed': [

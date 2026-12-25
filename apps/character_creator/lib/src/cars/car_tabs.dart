@@ -19,7 +19,10 @@ class CarCtx {
     this.onNight,
     this.service = const CarServiceShow(),
     this.onService,
+    this.windows = const {},
+    this.onWindows,
     this.typeText,
+    this.pickPicture,
   });
   final CarController controller;
   final FacetLook look;
@@ -29,8 +32,21 @@ class CarCtx {
   final CarServiceShow service;
   final ValueChanged<CarServiceShow>? onService;
 
+  /// How far down each side window is shown (by its part, 'window.door.right':
+  /// 0 shut to 1 down; none: shut), and a way to set them.
+  final Map<String, double> windows;
+  final ValueChanged<Map<String, double>>? onWindows;
+
   /// Asks for the words of [t] (null: nothing typed).
   final Future<String?> Function(BuildContext context, CarText t)? typeText;
+
+  /// Asks for a picture for the car: a saved character's portrait
+  /// ([character]) or a picture from the Locker (null: none picked).
+  final Future<CarPicture?> Function(
+    BuildContext context, {
+    required bool character,
+  })?
+  pickPicture;
 
   CarDesign get d => controller.design;
   void set(CarDesign next, {String? group}) =>
@@ -73,6 +89,7 @@ final List<CarCategory> carCategories = [
             NoteRow('This body is a grey box at its true size for now.'),
         ],
       ),
+      const CarPage('Windows', 'side', _windows),
     ],
     const ['body'],
   ),
@@ -88,6 +105,9 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'rim', 'wheel'),
           ?_slot(c, 'rimFinish', 'wheel'),
           ..._colours(c, const ['rim']),
+          ?_slot(c, 'rimRear', 'wheel'),
+          if (RimSplit.of(c.d) == RimSplit.own)
+            ..._colours(c, const ['rimRear']),
           ?_slot(c, 'brakes', 'wheel'),
           ..._colours(c, const ['caliper']),
         ],
@@ -119,7 +139,16 @@ final List<CarCategory> carCategories = [
         (c) => [
           ?_slot(c, 'paintFinish', 'full'),
           ?_slot(c, 'twoTone', 'full'),
+          ?_slot(c, 'finish2', 'full'),
           ?_slot(c, 'trimStyle', 'full'),
+        ],
+      ),
+      CarPage(
+        'Pattern',
+        'full',
+        (c) => [
+          ?_slot(c, 'pattern', 'full'),
+          ..._colours(c, const ['pattern1', 'pattern2']),
         ],
       ),
       CarPage(
@@ -129,6 +158,7 @@ final List<CarCategory> carCategories = [
           ..._colours(c, const [
             'paint',
             'paint2',
+            'paintShift',
             'accent',
             'trim',
             'interior',
@@ -151,6 +181,10 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'bumperF', 'front'),
           ?_slot(c, 'grille', 'front'),
           ?_slot(c, 'towHook', 'front'),
+          ?_slot(c, 'chin', 'front'),
+          ?_slot(c, 'canards', 'front'),
+          ?_slot(c, 'oilCooler', 'front'),
+          ?_slot(c, 'noseSpare', 'front'),
         ],
       ),
     ],
@@ -164,7 +198,11 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Rear',
         'back',
-        (c) => [?_slot(c, 'bumperR', 'back'), ?_slot(c, 'exhaust', 'back')],
+        (c) => [
+          ?_slot(c, 'bumperR', 'back'),
+          ?_slot(c, 'exhaust', 'back'),
+          ?_slot(c, 'pipeFinish', 'back'),
+        ],
       ),
     ],
     const ['rear'],
@@ -180,6 +218,9 @@ final List<CarCategory> carCategories = [
         (c) => [
           ?_slot(c, 'skirts', 'side'),
           ?_slot(c, 'overfenders', 'full'),
+          ?_slot(c, 'mudFlaps', 'side'),
+          ?_slot(c, 'sideMoulding', 'side'),
+          ?_slot(c, 'sidePanels', 'side'),
           ?_slot(c, 'mirrors', 'full'),
           ?_slot(c, 'visors', 'side'),
         ],
@@ -197,10 +238,44 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Roof',
         'full',
-        (c) => [?_slot(c, 'roofRack', 'full'), ?_slot(c, 'snorkel', 'full')],
+        (c) => [
+          ?_slot(c, 'roofRack', 'full'),
+          ?_slot(c, 'snorkel', 'full'),
+          ?_slot(c, 'roofShow', 'full'),
+          ?_slot(c, 'roofPoles', 'full'),
+          ?_slot(c, 'roofLoad', 'full'),
+          ?_slot(c, 'sunVisor', 'front'),
+        ],
       ),
     ],
     const ['sides', 'aero', 'roof'],
+  ),
+  // A three-wheeler's nose, a show truck's add-ons, a working truck's
+  // guard frame, the bed parts (EXPORTS.md, Cars).
+  CarCategory(
+    'special',
+    'Special',
+    Icons.auto_awesome_outlined,
+    [
+      CarPage('Three-wheeler', 'front', (c) => [?_slot(c, 'nose', 'front')]),
+      CarPage(
+        'Show and work',
+        'full',
+        (c) => [
+          ?_slot(c, 'sideLouvres', 'side'),
+          ?_slot(c, 'aerial', 'full'),
+          ?_slot(c, 'artPanel', 'side'),
+          ?_slot(c, 'topper', 'full'),
+          _text(c, SignTopper.text),
+          ?_slot(c, 'decor', 'full'),
+          ?_slot(c, 'cabGuard', 'full'),
+        ],
+      ),
+      // Side tool boxes, a bed rack, a hard cover, a gull-wing work box:
+      // on a truck's bed, or a car's boot or roof's back.
+      CarPage('Bed parts', 'full', (c) => [?_slot(c, 'bedTop', 'full')]),
+    ],
+    const ['special'],
   ),
   // A taxi's sign and meter, a patrol car's lights; the doors' crest
   // (EXPORTS.md, Cars: Taxi and patrol parts).
@@ -242,9 +317,13 @@ final List<CarCategory> carCategories = [
         (c) => [
           _night(c),
           ?_slot(c, 'headlights', 'front@lit'),
+          ?_slot(c, 'cornerLamps', 'front@lit'),
+          ?_slot(c, 'dayLights', 'front@lit'),
+          ?_slot(c, 'noseStrip', 'front@lit'),
           ?_slot(c, 'lightCovers', 'front@lit'),
           ?_slot(c, 'fogLamps', 'front@lit'),
           ?_slot(c, 'taillights', 'back@lit'),
+          ?_slot(c, 'rearBar', 'back@lit'),
         ],
       ),
       CarPage(
@@ -286,6 +365,10 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'shiftKnob', 'cabin@doors'),
           ?_slot(c, 'dash', 'cabin@doors'),
           ?_slot(c, 'mats', 'cabin@doors'),
+          ?_slot(c, 'ornament', 'cabin@doors'),
+          ?_slot(c, 'curtains', 'cabin@doors'),
+          if (Curtains.of(c.d) != Curtains.none)
+            ..._colours(c, const ['curtain']),
           ?_slot(c, 'rollCage', 'cabin@doors'),
         ],
       ),
@@ -349,6 +432,40 @@ final List<CarCategory> carCategories = [
           ..._colours(c, const ['livery1', 'livery2', 'livery3']),
           ?_slot(c, 'number', 'side'),
           _text(c, CarTexts.number),
+          ?_slot(c, 'numberTop', 'full'),
+          ..._colours(c, const ['number1', 'number2']),
+        ],
+      ),
+      CarPage(
+        'Wrap',
+        'side',
+        (c) => [
+          ?_slot(c, 'wrap', 'side'),
+          ..._colours(c, const ['wrap1', 'wrap2']),
+          _wrapPicture(c, character: true),
+          _wrapPicture(c, character: false),
+          if (c.d.pictures.containsKey(WrapStyle.pictureId))
+            ActionRow(
+              'Take the picture off',
+              id: 'wrap:clear',
+              icon: Icons.hide_image_outlined,
+              run: (_) => c.set(
+                c.d.withPicture(WrapStyle.pictureId, null),
+                group: 'wrap picture',
+              ),
+            ),
+        ],
+      ),
+      CarPage(
+        'Lettering',
+        'side',
+        (c) => [
+          ?_slot(c, 'script', 'side'),
+          _text(c, CarTexts.script),
+          ?_slot(c, 'signwriting', 'side'),
+          _text(c, CarTexts.signName),
+          _text(c, CarTexts.signLine),
+          ..._colours(c, const ['lettering1', 'lettering2']),
         ],
       ),
       CarPage(
@@ -391,7 +508,7 @@ final List<CarCategory> carCategories = [
         'full',
         (c) => [
           _wholeDamage(c),
-          for (final p in damagePartsOf(c.d.body))
+          for (final p in damagePartsFor(c.d))
             if (!_glassOrLamp(p)) _damage(c, p),
         ],
       ),
@@ -399,7 +516,7 @@ final List<CarCategory> carCategories = [
         'Glass & lights',
         'front',
         (c) => [
-          for (final p in damagePartsOf(c.d.body))
+          for (final p in damagePartsFor(c.d))
             if (_glassOrLamp(p)) _damage(c, p),
         ],
       ),
@@ -407,7 +524,7 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Tyres',
         'wheel',
-        (c) => [_allTyres(c), for (final w in tyreWheels) _tyre(c, w)],
+        (c) => [_allTyres(c), for (final w in tyreWheelsOf(c.d)) _tyre(c, w)],
       ),
     ],
     const [carDamageArea],
@@ -423,7 +540,7 @@ bool _glassOrLamp(DamagePart p) =>
 
 /// Every part at one stage at once.
 ChoiceRow _wholeDamage(CarCtx ctx) {
-  final parts = damagePartsOf(ctx.d.body);
+  final parts = damagePartsFor(ctx.d);
   return _row(
     ctx,
     'Whole car',
@@ -464,7 +581,7 @@ ChoiceRow _allTyres(CarCtx ctx) => _row(
       (
         s.label,
         withAllTyres(ctx.d, s),
-        tyreWheels.every((w) => tyreOf(ctx.d, w) == s),
+        tyreWheelsOf(ctx.d).every((w) => tyreOf(ctx.d, w) == s),
         null,
       ),
   ],
@@ -480,7 +597,7 @@ ChoiceRow _tyre(CarCtx ctx, String wheel) => _row(
     for (final s in TyreState.values)
       (s.label, withTyre(ctx.d, wheel, s), tyreOf(ctx.d, wheel) == s, null),
   ],
-  view: wheel == 'front.right'
+  view: wheel == 'front.right' || wheel == threeWheelFront
       ? 'wheel'
       : wheel.endsWith('.right')
       ? 'side'
@@ -665,6 +782,47 @@ List<PageRow> _serviceLamps(CarCtx ctx) {
   ];
 }
 
+/// The side windows' switches: all of them, and each one, shut, half
+/// down or down. They show the car as a game may (a game winds them
+/// itself; the car's file carries each window as a part of its own).
+List<PageRow> _windows(CarCtx ctx) {
+  final ids = windowIdsFor(CarKit.bodyOf(ctx.d));
+  const stops = [('Shut', 0.0), ('Half', 0.5), ('Down', 1.0)];
+  double at(String id) => ctx.windows[id] ?? 0;
+  void set(Map<String, double> next) => ctx.onWindows?.call({
+    for (final e in next.entries)
+      if (e.value > 0) e.key: e.value,
+  });
+  return [
+    if (ids.isEmpty)
+      NoteRow('This body has no side windows that wind down.')
+    else ...[
+      ChoiceRow('All windows', [
+        for (final (label, by) in stops)
+          Choice(
+            label,
+            selected: ids.every((id) => at(id) == by),
+            pick: () => set({for (final id in ids) id: by}),
+          ),
+      ], id: 'window:all'),
+      for (final id in ids)
+        ChoiceRow(windowLabel(id), [
+          for (final (label, by) in stops)
+            Choice(
+              label,
+              selected: at(id) == by,
+              pick: () => set({...ctx.windows, id: by}),
+            ),
+        ], id: id),
+      NoteRow(
+        'A preview: in a game the game winds them, and the car\'s file '
+        'carries each window as a part with how far it goes down. A door '
+        'too shallow for its whole pane takes as much as it can.',
+      ),
+    ],
+  ];
+}
+
 /// The night preview: the scene dark, the car's lamps and glow on.
 SwitchRow _night(CarCtx ctx) => SwitchRow(
   'Night preview',
@@ -687,6 +845,33 @@ ActionRow _text(CarCtx ctx, String id) {
       final typed = await ctx.typeText?.call(context, t);
       if (typed == null) return;
       ctx.set(ctx.d.withText(id, t.clean(typed)), group: 'text $id');
+    },
+  );
+}
+
+/// The wrap's picture: a saved character's portrait, or a picture from
+/// the Locker. Picking one puts a wrap on a car that has none.
+ActionRow _wrapPicture(CarCtx ctx, {required bool character}) {
+  final has = ctx.d.pictures.containsKey(WrapStyle.pictureId);
+  return ActionRow(
+    character ? 'Character on the wrap' : 'Picture on the wrap',
+    id: character ? 'wrap:character' : 'wrap:picture',
+    icon: character ? Icons.face_outlined : Icons.image_outlined,
+    value: has ? 'Change…' : 'Pick…',
+    enabled: ctx.pickPicture != null,
+    help: character
+        ? 'A portrait of one of your saved characters, die-cut on each '
+              'side and big on the bonnet'
+        : 'Any picture from the Asset Locker (its clear parts are cut '
+              'away)',
+    run: (context) async {
+      final pic = await ctx.pickPicture?.call(context, character: character);
+      if (pic == null) return;
+      var next = ctx.d.withPicture(WrapStyle.pictureId, pic);
+      if (WrapStyle.of(next) == WrapStyle.none) {
+        next = next.withPart(WrapStyle.slot, WrapStyle.petals.name);
+      }
+      ctx.set(next, group: 'wrap picture');
     },
   );
 }

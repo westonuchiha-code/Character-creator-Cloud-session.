@@ -24,16 +24,29 @@ void main() {
     // (Nothing it holds fails the rules.)
     expect(repairRoom(d), d);
     expect(roomSamples, contains(d));
+    var lamps = 0;
     for (final o in d.objects) {
       final (x, _, z, _) = objectPlacement(d, o);
       expect(inDoorway(d, x, z), isFalse, reason: '${o.id} in a doorway');
       expect(waterSurfaceAt(d, x, z), isNull, reason: '${o.id} in the lake');
+      // (Off the street altogether; its lamps alone stand on its
+      // pavements, and never on the road.)
+      if (o.type == 'sfLampPost') {
+        expect(
+          streetNetOf(d).road(x, z),
+          greaterThan(0.3),
+          reason: '${o.id} on the road',
+        );
+        lamps++;
+        continue;
+      }
       expect(
         streetNetOf(d).outer(x, z),
         greaterThan(0),
         reason: '${o.id} on the street',
       );
     }
+    expect(lamps, greaterThan(5));
   });
 
   test('its .glb carries it all', () {

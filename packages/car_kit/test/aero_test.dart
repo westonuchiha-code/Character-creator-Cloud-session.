@@ -9,11 +9,13 @@ import 'package:car_kit/src/paint/page.dart' show Atlas;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _car(String body, [Map<String, String> parts = const {}]) =>
     CarDesign(parts: {'body': body, ...parts});
 
 CarModel _build(String body, [Map<String, String> parts = const {}]) =>
-    buildCarModel(CarKit.repair(_car(body, parts)));
+    sharedCarModel(CarKit.repair(_car(body, parts)));
 
 Set<String> _names(CarModel m) => {for (final p in m.pieces) p.name};
 
@@ -34,17 +36,39 @@ Iterable<Vector3> _points(CarPiece p) sync* {
 /// What each aero slot offers, in order.
 const _slots = <String, (String, List<String>)>{
   'skirts': ('sides', ['none', 'plain', 'aero', 'stepBar', 'rockSliders']),
-  'overfenders': ('sides', ['none', 'riveted', 'bubble', 'offroad']),
-  'mirrors': ('sides', ['door', 'fender', 'aero']),
+  'overfenders': (
+    'sides',
+    // (box, fatRear, skirts: test/side_parts_test.dart.)
+    ['none', 'riveted', 'bubble', 'offroad', 'box', 'fatRear', 'skirts'],
+  ),
+  'mirrors': ('sides', ['door', 'fender', 'aero', 'bus']),
   'visors': ('sides', ['none', 'smoke']),
   'bonnet': ('aero', ['stock', 'scoop', 'twinVents', 'ventedRace', 'pins']),
   'wing': (
     'aero',
-    ['none', 'roofLip', 'ducktail', 'gtLow', 'gtHigh', 'swanNeck'],
+    [
+      'none',
+      'roofLip',
+      'ducktail',
+      'gtLow',
+      'gtHigh',
+      'swanNeck',
+      // (The show wings, test/show_wings_test.dart.)
+      'itappane',
+      'whaleTail',
+      'tallUpright',
+      'sharkFin',
+      'goalPost',
+      'butterfly',
+      'stands',
+    ],
   ),
-  'louvres': ('aero', ['none', 'slats']),
+  'louvres': ('aero', ['none', 'slats', 'mesh']),
   'aeroFinish': ('aero', ['paint', 'black', 'carbon']),
-  'roofRack': ('roof', ['none', 'rack', 'basket', 'lightBar', 'podRack']),
+  'roofRack': (
+    'roof',
+    ['none', 'rack', 'basket', 'ladder', 'lightBar', 'podRack'],
+  ),
   'snorkel': ('roof', ['none', 'snorkel']),
 };
 
@@ -200,17 +224,20 @@ void main() {
     test('what does not fit says why', () {
       String? why(String body, String slot, String id) =>
           CarKit.fitProblem(_option(slot, id), carBody(body)!);
-      // No bonnet: nothing to stand on it, no stalk mirrors beside it.
-      expect(why('keiTruck', 'bonnet', 'scoop'), contains('bonnet'));
-      expect(why('keiVan', 'bonnet', 'ventedRace'), contains('bonnet'));
-      expect(why('keiVan', 'mirrors', 'fender'), contains('bonnet'));
+      // No bonnet: no pins to hold one down. (The scoop, the vents and
+      // the stalk mirrors are reworked for a cab-over's nose and roof:
+      // test/face_extras_test.dart.)
+      expect(why('keiTruck', 'bonnet', 'scoop'), isNull);
+      expect(why('keiVan', 'bonnet', 'ventedRace'), isNull);
+      expect(why('keiVan', 'mirrors', 'fender'), isNull);
       expect(why('keiVan', 'bonnet', 'pins'), contains('bonnet'));
-      // No boot lid or hatch top: no wing.
-      expect(why('keiTruck', 'wing', 'gtLow'), isNotNull);
+      // Every body takes a wing: with no boot lid or hatch top, on the
+      // roof's back edge.
+      expect(why('keiTruck', 'wing', 'gtLow'), isNull);
       expect(why('roadster', 'wing', 'gtLow'), isNull);
-      // Louvres go over a hatch's window.
-      expect(why('keiTruck', 'louvres', 'slats'), contains('hatch'));
-      expect(why('roadster', 'louvres', 'slats'), contains('hatch'));
+      // Louvres go over any back window.
+      expect(why('keiTruck', 'louvres', 'slats'), isNull);
+      expect(why('roadster', 'louvres', 'slats'), isNull);
       expect(why('keiVan', 'louvres', 'slats'), isNull);
       // Every reason is a sentence the creator can show.
       for (final b in carBodies) {
@@ -224,12 +251,24 @@ void main() {
     });
 
     test('some body turns down every part that needs room', () {
-      // (Not the visors: every body's doors have framed windows.)
+      // (Not the visors: every body's doors have framed windows. Not
+      // the wings: every body takes them, on its roof where its tail
+      // has no lid; test/lids_test.dart.)
+      // (Nor the stalk mirrors, the scoop and the louvres: reworked to
+      // go on every body.)
       for (final (slot, id) in [
         ('mirrors', 'fender'),
         ('bonnet', 'scoop'),
-        ('wing', 'gtHigh'),
         ('louvres', 'slats'),
+        ('wing', 'gtHigh'),
+      ]) {
+        final o = _option(slot, id);
+        for (final b in carBodies) {
+          expect(CarKit.fitProblem(o, b), isNull, reason: '${b.id} $slot.$id');
+        }
+      }
+      for (final (slot, id) in [
+        ('bonnet', 'pins'),
         ('roofRack', 'basket'),
         ('snorkel', 'snorkel'),
       ]) {
@@ -248,13 +287,13 @@ void main() {
     });
 
     test('validate names a part that cannot fit; repair swaps it', () {
-      final d = _car('keiTruck', {'bonnet': 'scoop', 'louvres': 'slats'});
+      final d = _car('keiTruck', {'bonnet': 'pins', 'snorkel': 'snorkel'});
       final v = CarKit.validate(d);
       expect(v.length, 2);
       expect(v.first, contains('Kei Truck'));
       final r = CarKit.repair(d);
       expect(r.parts['bonnet'], 'stock');
-      expect(r.parts['louvres'], 'none');
+      expect(r.parts['snorkel'], 'none');
       expect(CarKit.validate(r), isEmpty);
     });
 
@@ -289,7 +328,7 @@ void main() {
         final d = CarKit.repair(_car(b.id));
         for (final area in ['sides', 'aero', 'roof']) {
           final own = {
-            for (final s in CarKit.aeroSlots)
+            for (final s in CarKit.slots)
               if (s.area == area) s.id,
           };
           final seen = <String>{};
@@ -626,6 +665,13 @@ void main() {
     test('they widen the arches: a wheel that poked now fits', () {
       expect(kind({'offset': 'out35'}), 'poke');
       for (final o in Overfenders.values.skip(1)) {
+        // (What is on the rear wheels only widens nothing: the front
+        // wheels stay under their own arches.)
+        if (o.rearOnly) {
+          expect(o.widen, 0);
+          expect(kind({'offset': 'out35', 'overfenders': o.name}), 'poke');
+          continue;
+        }
         expect(o.widen, greaterThan(0.02));
         expect(kind({'offset': 'out35', 'overfenders': o.name}), isNull);
       }
@@ -692,10 +738,10 @@ void main() {
       final base = reach(stock);
       for (final o in Overfenders.values.skip(1)) {
         final m = _build('hotHatch', {'overfenders': o.name});
-        expect(reach(m) - base, closeTo(o.widen, 0.02), reason: o.name);
+        expect(reach(m) - base, closeTo(o.stands, 0.02), reason: o.name);
         expect(
           m.pieces.where((p) => p.name.startsWith('flare')).length,
-          greaterThanOrEqualTo(4),
+          greaterThanOrEqualTo(o.rearOnly ? 2 : 4),
         );
       }
     });

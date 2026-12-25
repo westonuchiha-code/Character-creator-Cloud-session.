@@ -16,16 +16,25 @@ import 'lights.dart';
 import 'model.dart' show carStockGlass;
 import 'mounts.dart';
 import 'paint/finish.dart';
+import 'paint/lettering.dart';
 import 'paint/livery.dart';
+import 'paint/patterns.dart';
+import 'paint/rim_split.dart';
+import 'paint/wrap.dart';
 import 'paint/service_crests.dart';
 import 'paint/stickers.dart';
 import 'parts/aero.dart';
 import 'parts/back_fit.dart';
+import 'parts/bed_gear.dart';
 import 'parts/engine.dart';
 import 'parts/engine_picture.dart';
 import 'parts/interior.dart';
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart';
+import 'parts/layout.dart';
+import 'parts/extras.dart';
+import 'parts/theatre.dart';
+import 'parts/work_load.dart';
 import 'parts/lights_build.dart';
 import 'parts/service.dart';
 import 'parts/wheels.dart';
@@ -146,6 +155,7 @@ class CarText {
     required this.maxWidth,
     this.maxLength = 99,
     this.canBeEmpty = true,
+    this.caps = true,
   });
   final String id, label, start;
 
@@ -157,11 +167,14 @@ class CarText {
   final int maxWidth, maxLength;
   final bool canBeEmpty;
 
+  /// Typed in capitals (a script keeps its small letters).
+  final bool caps;
+
   /// [text] as it can be typed here: in capitals, what is not allowed
   /// left out, cut to what fits.
   String clean(String text) {
     final b = StringBuffer();
-    for (final ch in text.toUpperCase().split('')) {
+    for (final ch in (caps ? text.toUpperCase() : text).split('')) {
       if (!allowed.contains(ch)) continue;
       if (b.length >= maxLength || typedWidth('$b$ch') > maxWidth) break;
       b.write(ch);
@@ -240,6 +253,10 @@ abstract final class CarKit {
     CarArea('aero', 'Aero', 'full'),
     CarArea('roof', 'Roof and off-road', 'full'),
     CarArea('service', 'Taxi and patrol', 'full'),
+    // (A three-wheeler's nose, a show truck's and a work truck's parts:
+    // an area of their own, so that shuffling the front, the sides or
+    // the roof never turns a car into one.)
+    CarArea('special', 'Three-wheeler, show and work parts', 'full'),
     CarArea('wheels', 'Wheels', 'wheel'),
     CarArea('interior', 'Interior', 'cabin'),
     CarArea('engine', 'Engine', 'engine'),
@@ -279,6 +296,13 @@ abstract final class CarKit {
     ...backSlots,
     ...paintSlots,
     ...liverySlots,
+    // (After the rest: a shuffle picks the others as it did before
+    // these were added.)
+    noseSlot,
+    cabGuardSlot,
+    ...theatreSlots,
+    ...extraSlots,
+    bedTopSlot,
   ];
 
   static CarOption _kit(
@@ -485,9 +509,19 @@ abstract final class CarKit {
           e.note,
           needs: {
             MountKind.exhaust,
-            if (e == Exhaust.sideExit) MountKind.sill,
-            if (e == Exhaust.highExit) MountKind.arch,
+            if (e.atSill) MountKind.sill,
+            if (e.atCorner) MountKind.arch,
           },
+          // (Side pipes hang where a step bar or a rock slider runs.)
+          combo: e != Exhaust.sidePipes
+              ? null
+              : (d) => switch (SideSkirts.of(d)) {
+                  SideSkirts.stepBar || SideSkirts.rockSliders =>
+                    'Side pipes hang along the sills, where the '
+                        '${SideSkirts.of(d).label.toLowerCase()} run: take those '
+                        'off first',
+                  _ => null,
+                },
           requiresAny: e == Exhaust.stock
               ? const {}
               : {Engine.slot: Engine.burning},
@@ -556,8 +590,9 @@ abstract final class CarKit {
           v,
           v.label,
           v.note,
+          // (Fender mirrors with no bonnet: on stalks on the nose's
+          // corners, parts/extras_build.dart.)
           needs: const {MountKind.mirror},
-          fit: v == Mirrors.fender ? fitFenderMirrors : null,
         ),
     ], area: 'sides'),
     CarSlot(Visors.slot, 'Window visors', [
@@ -570,10 +605,20 @@ abstract final class CarKit {
           b,
           b.label,
           b.note,
-          needs: b == BonnetStyle.stock ? const {} : const {MountKind.bonnet},
-          fit: b == BonnetStyle.stock || b == BonnetStyle.pins
+          // (A scoop and vents go on every body: sized to a short
+          // bonnet; with none, the scoop on the roof's front and the
+          // vents in the nose panel, parts/extras_build.dart. Pins hold
+          // a bonnet down.)
+          needs: b == BonnetStyle.pins ? const {MountKind.bonnet} : const {},
+          combo: b != BonnetStyle.scoop
               ? null
-              : fitBonnetAddOn,
+              : (d) =>
+                    !hasBonnetPanel(mountsOf(bodyOf(d))) &&
+                        (SignTopper.of(d) != SignTopper.none ||
+                            RoofRack.of(d) != RoofRack.none)
+                    ? 'With no bonnet the scoop stands on the roof\'s '
+                          'front: take the roof\'s rack or sign off first'
+                    : null,
         ),
     ], area: 'aero'),
     CarSlot(Wing.slot, 'Wing', [
@@ -582,8 +627,10 @@ abstract final class CarKit {
           w,
           w.label,
           w.note,
-          needs: w == Wing.none ? const {} : const {MountKind.deck},
+          // (A show wing stands on any tail: a deck, or a bed's rails.)
+          needs: w == Wing.none || w.show ? const {} : const {MountKind.deck},
           fit: w.blade ? fitWing : null,
+          combo: w == Wing.none ? null : (d) => _wingUnderBedTop(w, d),
         ),
     ], area: 'aero'),
     CarSlot(Louvres.slot, 'Rear window louvres', [
@@ -592,8 +639,8 @@ abstract final class CarKit {
           l,
           l.label,
           l.note,
-          needs: l == Louvres.none ? const {} : const {MountKind.hatch},
-          fit: l == Louvres.none ? null : fitLouvres,
+          // (Over the hatch's window, or the cab's back window where
+          // the hatch has none, parts/extras_build.dart.)
         ),
     ], area: 'aero'),
     CarSlot(AeroFinish.slot, 'Aero finish', [
@@ -606,9 +653,15 @@ abstract final class CarKit {
           r.label,
           r.note,
           needs: r == RoofRack.none ? const {} : const {MountKind.roof},
-          fit: r == RoofRack.rack || r == RoofRack.basket ? fitRack : null,
-          // (A shop box reaches over the cab: the roof is its.)
-          combo: r == RoofRack.none ? null : overRoofCombo,
+          fit:
+              r == RoofRack.rack || r == RoofRack.basket || r == RoofRack.ladder
+              ? fitRack
+              : null,
+          // (A shop box reaches over the cab: the roof is its; bed parts
+          // on a car's roof have its back half.)
+          combo: r == RoofRack.none
+              ? null
+              : (d) => overRoofCombo(d) ?? _bedOnRoof(d),
         ),
     ], area: 'roof'),
     CarSlot(Snorkel.slot, 'Snorkel', [
@@ -662,6 +715,14 @@ abstract final class CarKit {
     ], area: 'interior'),
     CarSlot(Dash.slot, 'Dash', [
       for (final v in Dash.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
+    // (An ornament and curtains: every body has a dash, a mirror's
+    // place and glass behind the seats, so every body takes them.)
+    CarSlot(DashOrnament.slot, 'Dash ornament', [
+      for (final v in DashOrnament.values) _kit(v, v.label, v.note),
+    ], area: 'interior'),
+    CarSlot(Curtains.slot, 'Curtains', [
+      for (final v in Curtains.values) _kit(v, v.label, v.note),
     ], area: 'interior'),
     CarSlot(Mats.slot, 'Mats', [
       for (final v in Mats.values) _kit(v, v.label, v.note),
@@ -732,7 +793,13 @@ abstract final class CarKit {
                       : (sign != RoofSign.none
                             ? sign.label.toLowerCase()
                             : null);
+                  final bed = BedTop.of(d);
                   return underRoofCombo(v, onRoof) ??
+                      (bedPlaceOf(m) == BedPlace.bed &&
+                              bedTopLoadCombo(bed, v) != null
+                          ? 'The ${bed.label.toLowerCase()} is on the bed: '
+                                'take it off first'
+                          : null) ??
                       backCombo(
                         v,
                         d,
@@ -767,10 +834,33 @@ abstract final class CarKit {
     CarSlot(TwoTone.slot, 'Two-tone', [
       for (final t in TwoTone.values) CarOption(t.name, t.label, note: t.note),
     ], area: 'paint'),
+    // (The second colour's own finish: a carbon roof, a satin bonnet.)
+    CarSlot(
+      SecondFinish.slot,
+      'Second paint finish',
+      [
+        for (final f in SecondFinish.values)
+          CarOption(f.name, f.label, note: f.note),
+      ],
+      area: 'paint',
+      sparse: true,
+    ),
     CarSlot(TrimStyle.slot, 'Trim', [
       for (final t in TrimStyle.values)
         CarOption(t.name, t.label, note: t.note),
     ], area: 'paint'),
+    // (Custom paintwork under the livery, in 'pattern1' and 'pattern2':
+    // paint/patterns.dart. A shuffle leaves it plain half the time.)
+    CarSlot(
+      BodyPattern.slot,
+      'Pattern',
+      [
+        for (final p in BodyPattern.values)
+          CarOption(p.name, p.label, note: p.note),
+      ],
+      area: 'paint',
+      sparse: true,
+    ),
     windowTintSlot,
   ];
 
@@ -812,7 +902,7 @@ abstract final class CarKit {
             fit: s == RoofSign.none ? null : fitRoofSign,
             combo: s == RoofSign.none
                 ? null
-                : (d) => roofSignCombo(d) ?? overRoofCombo(d),
+                : (d) => roofSignCombo(d) ?? overRoofCombo(d) ?? _bedOnRoof(d),
           ),
       ],
       area: 'service',
@@ -860,11 +950,53 @@ abstract final class CarKit {
       area: 'livery',
       sparse: true,
     ),
+    // (The itasha wrap: its backdrop here, its character's picture in
+    // the design's pictures; paint/wrap.dart.)
+    CarSlot(
+      WrapStyle.slot,
+      'Itasha wrap',
+      [
+        for (final w in WrapStyle.values)
+          CarOption(w.name, w.label, note: w.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
     CarSlot(
       RaceNumber.slot,
       'Race number',
       [
         for (final n in RaceNumber.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      NumberTop.slot,
+      'Number on top',
+      [
+        for (final n in NumberTop.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      ScriptStyle.slot,
+      'Side script',
+      [
+        for (final n in ScriptStyle.values)
+          CarOption(n.name, n.label, note: n.note),
+      ],
+      area: 'livery',
+      sparse: true,
+    ),
+    CarSlot(
+      SignStyle.slot,
+      'Signwriting',
+      [
+        for (final n in SignStyle.values)
           CarOption(n.name, n.label, note: n.note),
       ],
       area: 'livery',
@@ -919,6 +1051,13 @@ abstract final class CarKit {
       'Back window sticker',
       [
         const CarOption('none', 'None'),
+        const CarOption(
+          LiverySpec.rearPictureId,
+          'Your picture',
+          note:
+              'The wrap\'s picture (Livery, Wrap) filling the back '
+              'window: a mural',
+        ),
         for (final s in rearStickers) CarOption(s.id, s.label, note: s.note),
         for (final s in sceneStickers) CarOption(s.id, s.label, note: s.note),
       ],
@@ -991,6 +1130,46 @@ abstract final class CarKit {
       allowed: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.! ',
       maxWidth: 60,
     ),
+    // (The sign board's, parts/theatre.dart.)
+    CarText(
+      SignTopper.text,
+      'Sign board',
+      'SHOW TONIGHT',
+      allowed: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.! ',
+      maxWidth: 70,
+    ),
+    // (The side script keeps its small letters; the signwriting's name
+    // too. A menu board's lines are the trade's words between commas.)
+    CarText(
+      CarTexts.script,
+      'Side script',
+      'Night Runner',
+      allowed:
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+          "0123456789-.!&' ",
+      maxWidth: 999,
+      maxLength: 14,
+      caps: false,
+    ),
+    CarText(
+      CarTexts.signName,
+      'Sign name',
+      'Sunny Bakery',
+      allowed:
+          'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'
+          "0123456789-.!&' ",
+      maxWidth: 999,
+      maxLength: 14,
+      caps: false,
+    ),
+    CarText(
+      CarTexts.signLine,
+      'Sign line',
+      'FRESH EVERY DAY',
+      allowed: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-.!&', ",
+      maxWidth: 999,
+      maxLength: 32,
+    ),
   ];
 
   static CarText? text(String id) {
@@ -1006,6 +1185,18 @@ abstract final class CarKit {
     colors: [
       for (final c in ['livery1', 'livery2', 'livery3']) channel(c)!.valueIn(d),
     ],
+    patternColors: [
+      for (final c in ['pattern1', 'pattern2']) channel(c)!.valueIn(d),
+    ],
+    numberColors: [
+      for (final c in ['number1', 'number2']) channel(c)!.valueIn(d),
+    ],
+    letterColors: [
+      for (final c in ['lettering1', 'lettering2']) channel(c)!.valueIn(d),
+    ],
+    wrapColors: [
+      for (final c in ['wrap1', 'wrap2']) channel(c)!.valueIn(d),
+    ],
   );
 
   /// The wheels' slots (parts/wheels.dart): what fits a body's arches is
@@ -1017,6 +1208,17 @@ abstract final class CarKit {
     CarSlot(WheelSlots.finish, 'Rim finish', [
       for (final f in RimFinish.values) CarOption(f.name, f.label),
     ], area: 'wheels'),
+    // (Rear rims in the colour 'rimRear': paint/rim_split.dart.)
+    CarSlot(
+      RimSplit.slot,
+      'Rear rims',
+      [
+        for (final r in RimSplit.values)
+          CarOption(r.name, r.label, note: r.note),
+      ],
+      area: 'wheels',
+      sparse: true,
+    ),
     CarSlot(WheelSlots.tyre, 'Tyres', [
       for (final t in TyreKind.values) CarOption(t.name, t.label),
     ], area: 'wheels'),
@@ -1042,6 +1244,447 @@ abstract final class CarKit {
     ], area: 'wheels'),
   ];
 
+  /// The nose's slot (parts/layout.dart): the body's own, or a
+  /// three-wheeler's cowl (one front wheel under it) on any body. Kept
+  /// by a shuffle of everything.
+  static final CarSlot noseSlot = CarSlot(
+    Nose.slot,
+    'Nose',
+    [
+      for (final n in Nose.values)
+        CarOption(
+          n.name,
+          n.label,
+          note: n.note,
+          needs: n.isCowl
+              ? const {MountKind.arch, MountKind.bumperF}
+              : const {},
+        ),
+    ],
+    area: 'special',
+    keep: true,
+    sparse: true,
+  );
+
+  /// What stands on the bed, or a car's boot or roof's back
+  /// (parts/bed_gear.dart): one at a time, on every body. Kept by a
+  /// shuffle of everything.
+  static final CarSlot bedTopSlot = CarSlot(
+    BedTop.slot,
+    'Bed parts',
+    [
+      for (final v in BedTop.values)
+        CarOption(
+          v.name,
+          v.label,
+          note: v.note,
+          combo: v == BedTop.none ? null : (d) => _bedTopCombo(v, d),
+        ),
+    ],
+    area: 'special',
+    keep: true,
+    sparse: true,
+  );
+
+  /// Why [v] does not go with [d]'s other choices (null: it does): a
+  /// load in the bed, a wing where it stands, what has the roof's place.
+  static String? _bedTopCombo(BedTop v, CarDesign d) {
+    final m = mountsOf(bodyOf(d));
+    final wing = Wing.of(d);
+    String taken(String what) => 'The $what is in its place: take it off first';
+    switch (bedPlaceOf(m)) {
+      case BedPlace.bed:
+        final load = BackFit.of(d);
+        if (bedTopLoadCombo(v, load) case final why?) return why;
+        if (wing.show) return taken(wing.label.toLowerCase());
+        if (wing != Wing.none && (v == BedTop.bedRack || v == BedTop.workBox)) {
+          return taken(wing.label.toLowerCase());
+        }
+      case BedPlace.deck:
+        if (wing != Wing.none) return taken(wing.label.toLowerCase());
+      case BedPlace.roof:
+        if (wing.show) return taken(wing.label.toLowerCase());
+        if (roofPlaceCombo(d, BedTop.slot, scoopOnRoof: _scoopOnRoof(d))
+            case final why?) {
+          return why;
+        }
+        final poles = RoofPoles.of(d);
+        if (poles != RoofPoles.none) return taken(poles.label.toLowerCase());
+    }
+    return null;
+  }
+
+  /// Why something on the roof does not go on [d] (null: it does): bed
+  /// parts on its roof's back half have the place.
+  static String? _bedOnRoof(CarDesign d) {
+    final bed = BedTop.of(d);
+    if (bed == BedTop.none ||
+        bedPlaceOf(mountsOf(bodyOf(d))) != BedPlace.roof) {
+      return null;
+    }
+    return 'The ${bed.label.toLowerCase()} is on the roof: take it off first';
+  }
+
+  /// Why the wing [w] does not go on [d] (null: it does): bed parts stand
+  /// where it would.
+  static String? _wingUnderBedTop(Wing w, CarDesign d) {
+    final bed = BedTop.of(d);
+    if (bed == BedTop.none) return null;
+    final why =
+        'The ${bed.label.toLowerCase()} stands there: take it off '
+        'first';
+    return switch (bedPlaceOf(mountsOf(bodyOf(d)))) {
+      BedPlace.bed =>
+        w.show || bed == BedTop.bedRack || bed == BedTop.workBox ? why : null,
+      BedPlace.deck => why,
+      BedPlace.roof => w.show ? why : null,
+    };
+  }
+
+  /// The guard frame behind the cab (parts/work_load.dart). Kept by a
+  /// shuffle of everything.
+  static final CarSlot cabGuardSlot = CarSlot(
+    CabGuard.slot,
+    'Cab guard',
+    [
+      for (final g in CabGuard.values)
+        CarOption(
+          g.name,
+          g.label,
+          note: g.note,
+          fit: g == CabGuard.none ? null : fitCabGuard,
+          // (A shop box stands where it would.)
+          combo: g == CabGuard.none
+              ? null
+              : (d) => BackFit.of(d) == BackFit.shopBox
+                    ? 'The shop box stands there: take it off first'
+                    : null,
+        ),
+    ],
+    area: 'special',
+    keep: true,
+    sparse: true,
+  );
+
+  /// The show truck's add-ons (parts/theatre.dart): painted panels on
+  /// the sides, a sign board over the cab, decorations. On every body;
+  /// kept by a shuffle of everything.
+  static final List<CarSlot> theatreSlots = [
+    CarSlot(
+      ArtPanel.slot,
+      'Painted panels',
+      [
+        for (final a in ArtPanel.values)
+          CarOption(a.name, a.label, note: a.note),
+      ],
+      area: 'special',
+      keep: true,
+      sparse: true,
+    ),
+    CarSlot(
+      SignTopper.slot,
+      'Sign board',
+      [
+        for (final t in SignTopper.values)
+          CarOption(t.name, t.label, note: t.note),
+      ],
+      area: 'special',
+      keep: true,
+      sparse: true,
+    ),
+    CarSlot(
+      Decor.slot,
+      'Decorations',
+      [for (final v in Decor.values) CarOption(v.name, v.label, note: v.note)],
+      area: 'special',
+      keep: true,
+      sparse: true,
+    ),
+  ];
+
+  /// Small parts on every body (parts/extras.dart): louvres on the
+  /// sides, a whip aerial, indicators in the front bumper's corners.
+  static final List<CarSlot> extraSlots = [
+    CarSlot(
+      PipeFinish.slot,
+      'Pipe finish',
+      [
+        for (final v in PipeFinish.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'rear',
+      sparse: true,
+    ),
+    CarSlot(
+      MudFlaps.slot,
+      'Mud flaps',
+      [
+        for (final v in MudFlaps.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == MudFlaps.none ? const {} : const {MountKind.arch},
+          ),
+      ],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
+      SideMoulding.slot,
+      'Side strip',
+      [
+        for (final v in SideMoulding.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == SideMoulding.none ? const {} : const {MountKind.arch},
+          ),
+      ],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
+      SidePanels.slot,
+      'Side panels',
+      [
+        for (final v in SidePanels.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == SidePanels.plain ? const {} : const {MountKind.arch},
+          ),
+      ],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
+      RoofShow.slot,
+      'Roof show parts',
+      [
+        for (final v in RoofShow.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == RoofShow.none ? const {} : const {MountKind.roof},
+            combo: v == RoofShow.none
+                ? null
+                : (d) =>
+                      roofPlaceCombo(
+                        d,
+                        RoofShow.slot,
+                        scoopOnRoof: _scoopOnRoof(d),
+                      ) ??
+                      _bedOnRoof(d),
+          ),
+      ],
+      area: 'roof',
+      sparse: true,
+    ),
+    CarSlot(
+      RoofPoles.slot,
+      'Poles and whips',
+      [
+        for (final v in RoofPoles.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == RoofPoles.none ? const {} : const {MountKind.roof},
+            // (Their place is the roof's back corners.)
+            combo: v == RoofPoles.none ? null : _bedOnRoof,
+          ),
+      ],
+      area: 'roof',
+      sparse: true,
+    ),
+    CarSlot(
+      RoofLoad.slot,
+      'Roof load',
+      [
+        for (final v in RoofLoad.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == RoofLoad.none ? const {} : const {MountKind.roof},
+            combo: v == RoofLoad.none
+                ? null
+                : (d) =>
+                      roofPlaceCombo(
+                        d,
+                        RoofLoad.slot,
+                        scoopOnRoof: _scoopOnRoof(d),
+                      ) ??
+                      _bedOnRoof(d),
+          ),
+      ],
+      area: 'roof',
+      sparse: true,
+    ),
+    CarSlot(
+      SunVisor.slot,
+      'Over the windscreen',
+      [
+        for (final v in SunVisor.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'roof',
+      sparse: true,
+    ),
+    CarSlot(
+      ChinSpoiler.slot,
+      'Chin',
+      [
+        for (final v in ChinSpoiler.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == ChinSpoiler.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'front',
+      sparse: true,
+    ),
+    CarSlot(
+      Canards.slot,
+      'Canards',
+      [
+        for (final v in Canards.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == Canards.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'front',
+      sparse: true,
+    ),
+    CarSlot(
+      OilCooler.slot,
+      'Oil cooler',
+      [
+        for (final v in OilCooler.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == OilCooler.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'front',
+      sparse: true,
+    ),
+    CarSlot(
+      NoseSpare.slot,
+      'Nose spare',
+      [
+        for (final v in NoseSpare.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == NoseSpare.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'front',
+      sparse: true,
+    ),
+    CarSlot(
+      SideLouvres.slot,
+      'Side louvres',
+      [
+        for (final v in SideLouvres.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
+      Aerial.slot,
+      'Aerial',
+      [for (final v in Aerial.values) CarOption(v.name, v.label, note: v.note)],
+      area: 'sides',
+      sparse: true,
+    ),
+    CarSlot(
+      CornerLamps.slot,
+      'Bumper indicators',
+      [
+        for (final v in CornerLamps.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == CornerLamps.none ? const {} : const {MountKind.bumperF},
+          ),
+      ],
+      area: 'lights',
+      sparse: true,
+    ),
+    CarSlot(
+      DayLights.slot,
+      'Day lights',
+      [
+        for (final v in DayLights.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == DayLights.none
+                ? const {}
+                : const {MountKind.headSocket},
+            // (A ring lies on the lamp's face: lids over the lamps have
+            // none while they are shut.)
+            combo: v != DayLights.halo
+                ? null
+                : (d) => Headlights.of(d).lids
+                      ? 'Not with pop-up lids: the lamps are under them'
+                      : null,
+          ),
+      ],
+      area: 'lights',
+      sparse: true,
+    ),
+    CarSlot(
+      NoseStrip.slot,
+      'Across the nose',
+      [
+        for (final v in NoseStrip.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == NoseStrip.none
+                ? const {}
+                : const {MountKind.headSocket},
+          ),
+      ],
+      area: 'lights',
+      sparse: true,
+    ),
+    CarSlot(
+      RearBar.slot,
+      'Across the tail',
+      [
+        for (final v in RearBar.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == RearBar.none ? const {} : const {MountKind.tailSocket},
+          ),
+      ],
+      area: 'lights',
+      sparse: true,
+    ),
+  ];
+
   static const _swatches = [
     0xFFE8742A, 0xFF1E8C8A, 0xFF9EDFC0, 0xFF5B2E5E, 0xFFF2D640, //
     0xFF1D2B5C, 0xFFF07C6C, 0xFF4A5560, 0xFFB8A2E0, 0xFFB6E04A,
@@ -1051,6 +1694,33 @@ abstract final class CarKit {
   static const channels = [
     CarChannel('paint', 'Body colour', 0xFFF0F0EC, _swatches, area: 'paint'),
     CarChannel('paint2', 'Second colour', 0xFF2A2C30, _swatches, area: 'paint'),
+    // (What a colour-shift paint turns to.)
+    CarChannel('paintShift', 'Shift colour', 0xFF2AA89A, [
+      0xFF2AA89A,
+      0xFF7848B8,
+      0xFFD8B04A,
+      0xFFE0408C,
+      0xFF2A62D8,
+      0xFFB6E04A,
+      0xFFE8742A,
+      0xFF38C0D8,
+      0xFF8C2A34,
+      0xFF1D2B5C,
+    ], area: 'paint'),
+    CarChannel(
+      'pattern1',
+      'Pattern colour',
+      0xFFF4F1E6,
+      _patternSwatches,
+      area: 'paint',
+    ),
+    CarChannel(
+      'pattern2',
+      'Pattern second colour',
+      0xFFE0408C,
+      _patternSwatches,
+      area: 'paint',
+    ),
     CarChannel('accent', 'Accent', 0xFFC8302C, [
       0xFFC8302C,
       0xFFF2D640,
@@ -1071,6 +1741,12 @@ abstract final class CarKit {
     ], area: 'paint'),
     CarChannel('rim', 'Rims', 0xFFC4C8CC, [
       0xFFC4C8CC,
+      0xFFF4F1E6,
+      0xFF202226,
+      ..._swatches,
+    ], area: 'wheels'),
+    CarChannel(RimSplit.channel, 'Rear rims', 0xFFE8742A, [
+      0xFFE8742A,
       0xFFF4F1E6,
       0xFF202226,
       ..._swatches,
@@ -1097,6 +1773,16 @@ abstract final class CarKit {
       0xFF1E3A3C,
       0xFFB8B0A0,
     ], area: 'paint'),
+    CarChannel(Curtains.channel, 'Curtains', 0xFFE8C860, [
+      0xFFE8C860,
+      0xFFF4F1E6,
+      0xFFD85A8A,
+      0xFF3FA8A0,
+      0xFF7A4AB8,
+      0xFFE8742A,
+      0xFF2E5AA8,
+      0xFF8A1E2C,
+    ], area: 'interior'),
     CarChannel('seat', 'Seats', 0xFF54565C, _seatSwatches, area: 'interior'),
     CarChannel(
       'seat2',
@@ -1204,6 +1890,48 @@ abstract final class CarKit {
       _liverySwatches,
       area: 'livery',
     ),
+    CarChannel(
+      'number1',
+      'Number ground',
+      0xFFF2D640,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'number2',
+      'Numerals',
+      0xFF141418,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'wrap1',
+      'Wrap colour',
+      0xFFF8B8D0,
+      _patternSwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'wrap2',
+      'Wrap second colour',
+      0xFFD8306C,
+      _patternSwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'lettering1',
+      'Lettering',
+      0xFFF4F1E6,
+      _liverySwatches,
+      area: 'livery',
+    ),
+    CarChannel(
+      'lettering2',
+      'Lettering shadow',
+      0xFF1D2B5C,
+      _liverySwatches,
+      area: 'livery',
+    ),
     CarChannel('plugLeads', 'Plug leads', 0xFF202226, [
       0xFF202226,
       0xFFC8302C,
@@ -1218,6 +1946,15 @@ abstract final class CarKit {
   static const _beaconSwatches = [
     0xFFD8201C, 0xFF2A62D8, 0xFFF2A018, 0xFF30B050, 0xFFE0408C, //
     0xFF8A50FF, 0xFFF4F4FF,
+  ];
+
+  /// Paint for patterns: brights, pastels, a silver and a gold for
+  /// lines, two woods.
+  static const _patternSwatches = [
+    0xFFF4F1E6, 0xFFE0408C, 0xFFF2D640, 0xFF38C0D8, 0xFFE8742A, //
+    0xFF7848B8, 0xFFB6E04A, 0xFFC8302C, 0xFF1D2B5C, 0xFF202226,
+    0xFFF2B8C8, 0xFFA8DCC8, 0xFFC4C8CC, 0xFFD8B04A, 0xFF7A4A2A,
+    0xFFD8B47A,
   ];
 
   static const _liverySwatches = [
@@ -1601,7 +2338,17 @@ abstract final class CarKit {
   static KitSpec kitOf(CarDesign d) => KitSpec.of(d);
 
   /// The body [d] is built on.
+  /// Whether [d]'s bonnet scoop stands on its roof (a body without a
+  /// bonnet).
+  static bool _scoopOnRoof(CarDesign d) =>
+      BonnetStyle.of(d) == BonnetStyle.scoop &&
+      !hasBonnetPanel(mountsOf(bodyOf(d)));
+
   static CarBody bodyOf(CarDesign d) => carBody(d.body) ?? carBodies.first;
+
+  /// The pictures a car's design may carry ([CarDesign.pictures]):
+  /// 'wrap', the character on its itasha wrap (paint/wrap.dart).
+  static const pictureIds = ['wrap'];
 
   /// What is wrong with [d] in words (empty: it can be built). A slot or
   /// colour left out is fine (it is built with the slot's start); one
@@ -1641,6 +2388,9 @@ abstract final class CarKit {
       } else if (t.clean(e.value) != e.value) {
         out.add('The ${t.label.toLowerCase()} cannot read "${e.value}"');
       }
+    }
+    for (final id in d.pictures.keys) {
+      if (!pictureIds.contains(id)) out.add('A car has no picture "$id"');
     }
     out.addAll(damageProblems(d, body.id));
     out.addAll(tyreProblems(d));
@@ -1688,8 +2438,14 @@ abstract final class CarKit {
         parts: parts,
         colors: {for (final c in channels) c.id: c.valueIn(d)},
         texts: {for (final t in texts) t.id: t.valueIn(d)},
-        damage: repairDamage(d, body.id),
+        // (Its exhaust takes damage only while it wears one.)
+        damage: repairDamage(d.copyWith(parts: parts), body.id),
         tyres: repairTyres(d),
+        lighting: d.lighting,
+        pictures: {
+          for (final e in d.pictures.entries)
+            if (pictureIds.contains(e.key)) e.key: e.value,
+        },
       ),
     );
   }
@@ -1702,9 +2458,10 @@ abstract final class CarKit {
   /// further out.
   static List<WheelProblem> wheelFit(CarDesign d) {
     final flares = Overfenders.of(d);
+    final w = wheelsOf(d);
     return wheelProblems(
-      wheelsOf(d),
-      mountsOf(bodyOf(d)).arches,
+      w,
+      wheelArches(mountsOf(bodyOf(d)), WheelLayout.of(d), w.radius),
       widen: flares.widen,
       widest: Overfenders.values.every((o) => o.widen <= flares.widen),
     );

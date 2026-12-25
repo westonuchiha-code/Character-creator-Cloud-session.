@@ -6,6 +6,7 @@ import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/moves/gear_moves.dart';
 import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/moves_energy.dart';
 import 'package:character_creator/src/moves/moves_remix.dart';
 import 'package:character_creator/src/moves_picker.dart';
 import 'package:character_creator/src/render.dart';
@@ -68,6 +69,30 @@ void main() {
     );
     for (final g in moveGroups) {
       expect(g.$2, isNotEmpty, reason: g.$1);
+    }
+  });
+
+  test('the energy attacks have a group of their own, all nine, whatever '
+      'the hands hold', () {
+    final energy = moveGroups.firstWhere((g) => g.$1 == 'Energy').$2;
+    expect({for (final m in energy) m.id}, energyUse.keys.toSet());
+    expect(energy.length, 9);
+    for (final g in moveGroups) {
+      if (g.$1 == 'Energy') continue;
+      expect(
+        g.$2.where((m) => energyUse.containsKey(m.id)),
+        isEmpty,
+        reason: g.$1,
+      );
+    }
+    for (final l in [Loadout.unarmed, Loadout.sword, Loadout.swordShield]) {
+      final row = movesRows(
+        loadout: l,
+      ).firstWhere((r) => r.label == 'Energy') as ChoiceRow;
+      expect(row.choices.length, 9, reason: l.name);
+      expect([
+        for (final c in row.choices) c.label,
+      ], everyElement(startsWith('Energy: ')));
     }
   });
 

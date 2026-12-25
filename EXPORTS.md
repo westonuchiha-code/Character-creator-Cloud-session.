@@ -280,6 +280,215 @@ Sidecar kinds: `clips` (`glb_design.dart:60`), `item.game`
 (`item_json.dart:92`), `vehicle.game` (`vehicle_json.dart:69`); held
 props `prop` (`held_props.dart:294`).
 
+## Lighting (every creator)
+
+One lighting set for every game and video: `lighting.json` and
+`shadow_blots.png`, the same files whichever creator or pack wrote them
+(`packages/lighting_kit`; every game pack has them in `lighting/`,
+listed in `pack.json` under `lighting`). A look holds no place and no
+thing: it lights whatever is put in it (a room, an outdoor area, a
+character, a car). All of them ship; the game picks, switches and blends.
+Read back in `packages/lighting_kit/test/lighting_kit_test.dart` and
+`apps/character_creator/test/game_pack_test.dart`.
+
+`lighting.json` (`kind: lighting_set`, `version: 1`) holds `looks`
+(33: times, weathers, moods), `shots` (9: set-ups for a
+picture or a cut scene), `fixtures` (18: lights that flicker, flash
+and sweep, to stand anywhere) and `shadow`.
+
+**Directions.** Every direction is where the light comes FROM: `turn`,
+degrees round from -z, clockwise seen from above (90: from +x; 180: from
++z, the front, where a camera looking at a thing's face stands), and
+`height`, degrees over the horizon (below 0: from under). Far lights
+also write `direction`: the unit vector the light travels along.
+
+**A look's keys**
+
+| Key | Value |
+|-----|-------|
+| `id`, `label`, `about` | its name in files, for people, and what it is for |
+| `group` | `look` or `shot` |
+| `frame` | `world`: turns are in the place (the sun stays put as the camera moves). `camera`: set out round the camera; add (the camera's turn round the subject - 180) to every turn, and turn the lights' `at` and `aim` the same way |
+| `sky` | `{top, horizon, glow '#AARRGGBB' (alpha: how strong), glowTurn, glowHeight, fadeHeight}`; left out: keep the place's own sky |
+| `fog` | `{colour, near, far}` in metres; `near`/`far` left out: keep the place's own distances; all left out: keep the place's fog |
+| `ambient` | the light with no direction, `#RRGGBB` |
+| `sun` | the main far light: `{name, turn, height, colour, intensity, direction, anim?}` (a moon or a key light too). Light on a surface = colour x intensity x max(0, normal . -direction) |
+| `more` | up to 3 more far lights (fill, back, a floor's glow, lightning), the same keys |
+| `rim` | `{colour, intensity, power, turn?, height?}`: light along edges = colour x intensity x (1 - max(0, normal . toCamera))^power; with a turn, times clamp(0.3 + 0.7 x (normal . toLight), 0, 1) so only edges facing it take it |
+| `lights` | its own point lights and spotlights round the subject (below) |
+| `shadow` | `{strength, soft, stretch}` (below) |
+| `grade` | what is done to the finished picture (below); left out: nothing |
+| `time` | `dawn`, `day`, `dusk` or `night`: which of an outdoor area's time-of-day files it sits on |
+| `lampsOn`, `lampAnim` | whether the place's own lamps, signs and windows are on under it, and the `anim` they take if so (torches flicker), each lamp 0.381966 of a turn out of step with the one before |
+| `wet`, `weather` | whether the ground is wet (an area's wet roads and puddles) and the weather it goes with (`rain`, `snow`, `fog`, `mist`, `bubbles`, `dust`): the game brings the effect |
+
+**Lights with a place** (`lights` of a look or a fixture):
+`{name, type: point|spot, at: [x, y, z], colour, intensity, range,
+aim, inner, outer, spin?, anim?}`. In a look, `at`, `aim` and `range`
+are in subject radii from the subject's middle (the subject: whatever
+the shot is of; its radius: half its biggest side), so one look fits a
+child, a van and a room. In a fixture they are metres from the
+fixture's own spot, facing +z. Strength at a surface =
+intensity x max(0, normal . toLight) / (1 + 4 (distance / range)^2). A
+spot points from `at` to `aim`; it is whole within `inner` degrees of
+its middle and fades to nothing at `outer`:
+clamp((cos(angle) - cos(outer)) / (cos(inner) - cos(outer)), 0, 1).
+`spin`: turns a second its beam sweeps about the upright (a beacon).
+
+**Changing lights** (`anim`; t in seconds, x = t x rate + phase, frac =
+the part after the point). The light's strength is multiplied by:
+
+| `kind` | Level |
+|--------|-------|
+| `flicker` | with x = t x rate + 7.31 x phase: 1 - depth x (0.5 + 0.30 sin(2pi x) + 0.14 sin(2pi 2.31 x + 1.3) + 0.06 sin(2pi 5.17 x + 4.1)) |
+| `pulse` | 1 - depth x (0.5 - 0.5 cos(2pi x)) |
+| `strobe` | 1 while frac(x) < duty (and, with `flashes` over 1, frac(frac(x) / duty x flashes) < 0.5), else 1 - depth |
+| `steps` | 1 - depth x frac((floor(x) + 1) x 0.61803398875); its colour: `colours`[floor(frac((floor(x) + 1) x 0.38196601125) x n)] |
+| `cycle` | 1; its colour: with x = t x rate + phase x n, `colours`[floor(x) mod n], blended to the next by frac(x) when `smooth` |
+
+No random numbers: a video comes out the same every time.
+
+**Shadows.** `shadow_blots.png` is 64 wide and four blots high
+(`shadow.blots`: `roundSoft`, `roundFirm`, `boxSoft`, `boxFirm`), white
+at each rim, to be multiplied into the ground (`blend: multiply`),
+`lift` metres over it. Under a look, a thing `w` wide, `h` high and `d`
+deep gets a flat piece `w x (1.15 + 0.5 soft)` by `d x (1.15 + 0.5 soft)`
+under its middle, the blot round for people and box for cars and
+furniture, soft when `soft` is 0.5 or more, drawn `strength` of the way
+(0: no shadow). With `stretch` over 0 and the sun between 0 and 88
+degrees up, it reaches away from the sun by
+L = stretch x min(h / tan(max(height, 12)), 1.5 h): L longer along the
+sun's line on the ground, its middle moved L / 2 that way. A game with
+real shadows of its own leaves it out.
+
+**Grade.** `{saturation, contrast, brightness, tint, tintAmount,
+vignette}`: per channel, saturation toward the grey
+0.2126 R + 0.7152 G + 0.0722 B, times (1 + (tint - 1) x tintAmount),
+contrast about middle grey, times brightness; then the corners darkened
+`vignette` of the way, clear from 0.55 of the way out.
+
+**Blending two looks** (a game changing from one to another): blend
+every colour, strength, height and distance; turns the short way round;
+far lights and lights matched by `name` (one without a partner fades in
+or out); `time`, `lampsOn`, `weather` change half way.
+
+### The looks
+
+| id | Name | What it is |
+|----|------|------------|
+| `clearDay` | Clear day | The creators' own daylight: even, a little warm. |
+| `goldenHour` | Golden hour | A low orange sun, long shadows, cool shade. |
+| `overcast` | Overcast | A grey lid of cloud: soft light from everywhere, hardly a shadow. |
+| `harshNoon` | Harsh noon | The sun straight overhead: hard light, dark shade, short shadows. |
+| `moonlight` | Moonlight | A clear night: blue light from a high moon, the lamps on. |
+| `blueHour` | Blue hour | Just after sunset: everything deep blue, the first lamps on. |
+| `dawnMist` | Dawn mist | A pink sunrise through thin mist. |
+| `neonNight` | Neon night | A city night lit by signs: magenta one side, cyan the other. |
+| `rain` | Rain | A wet grey day: dull light, a close horizon, wet ground. |
+| `storm` | Storm | Near dark under black cloud, lit white by lightning. |
+| `fog` | Fog | Thick pale fog: nothing shows beyond a few steps. |
+| `snowDay` | Snow day | Bright and cold: a low white sun, light thrown up off the snow. |
+| `desertHeat` | Desert heat | Wasteland sun: white-hot light, warm bounce off the sand, far haze. |
+| `sunsetBacklight` | Sunset backlight | The sun going down behind everything: orange edges, dusky fronts. |
+| `torchlight` | Dungeon torchlight | Underground dark, a carried torch's warm restless light. |
+| `campfire` | Campfire | Night outdoors by a fire: warm from low in front, cool moon behind. |
+| `spookyGreen` | Spooky green | A sick green night: light from under, a glowing mist. |
+| `bloodMoon` | Blood moon | A red moon over a black land: the boss is near. |
+| `underwater` | Underwater | Blue-green depths: light wavering down from the surface. |
+| `forgeGlow` | Forge glow | Lava or a furnace below: red light from under, black above. |
+| `stageSpotlight` | Stage spotlight | A dark stage, one white spot from above, a blue one from behind. |
+| `sideLight` | Dramatic side light | One hard light from the side: half lit, half black. |
+| `flashback` | Flashback | A memory: washed out, sepia, glowing at the edges. |
+| `dream` | Dream | Bright and soft all over: a dream, a heaven, a title screen. |
+| `cosyLamp` | Cosy lamp | Indoors in the evening: one warm lamp, blue from the window. |
+| `fluorescent` | Fluorescent | Shop, office and mall light: flat, cold, a little green. |
+| `brokenTube` | Broken tube | A dark corridor under one failing tube. |
+| `tvRoom` | TV in the dark | A dark room lit only by a television's jumping light. |
+| `arcadeGlow` | Arcade glow | A dim arcade: screens and signs in every colour. |
+| `policeLights` | Police lights | Night, red and blue flashing in turn from two sides. |
+| `clubLights` | Club lights | A dance floor: coloured spots changing overhead, a strobe. |
+| `redAlert` | Red alert | Alarm: everything pulsing red, a beacon sweeping round. |
+| `sciFiBlue` | Ship interior | A spaceship or a lab: cold blue from above, floor strips, one warm console. |
+
+### The shot set-ups (round the camera)
+
+| id | Name | What it is |
+|----|------|------------|
+| `portrait` | Portrait close-up | A soft warm key by the camera, a cool fill, a light in the hair. |
+| `threePoint` | Three-point rig | Key, fill and back light: the studio standard. |
+| `silhouette` | Silhouette against the sky | A black shape before a burning sky, a thread of light on its edge. |
+| `heroRim` | Hero rim | Dark front, two coloured lights from behind: a poster shot. |
+| `topLight` | Top light | One lamp straight overhead in the dark: an interrogation. |
+| `underLight` | Under light | Lit from below, as by a torch held under the chin: a scare. |
+| `butterfly` | Beauty light | The key high over the camera, a glow from below: flattering. |
+| `splitColour` | Two-colour split | Warm from one side, cold from the other: a face-off, a choice. |
+| `showroom` | Showroom | Even light all round with soft edges: a car, an item, a turntable. |
+
+### The light fixtures (metres, anywhere)
+
+| id | Name | What it is |
+|----|------|------------|
+| `candle` | Candle | A small steady flame with a slow waver. |
+| `torch` | Torch | A wall or hand torch: warm, restless. |
+| `campfire` | Camp fire | A fire on the ground: a wide warm pool, embers under it. |
+| `fireplace` | Fireplace | A fire in a hearth, thrown forward into the room. |
+| `tv` | Television | A screen's light jumping from shot to shot, thrown forward. |
+| `arcadeScreen` | Arcade screen | A game cabinet's screen: bright colours changing. |
+| `policeBar` | Police light bar | Red and blue double flashes in turn (on a roof: 1.2 m wide). |
+| `beacon` | Amber beacon | A turning warning lamp: a beam sweeping round (tow truck, road works). |
+| `alarm` | Alarm lamp | A red lamp pulsing once a second. |
+| `strobe` | Strobe | Six white flashes a second. |
+| `clubSpots` | Club spots | Three spots aimed down at a floor, changing colour in turn (hang them about 3 m up). |
+| `mirrorBall` | Mirror ball | Two thin beams turning opposite ways, changing colour. |
+| `neonSign` | Neon sign | A sign's coloured glow with a faint buzz (recolour it to the sign). |
+| `brokenTube` | Broken tube | A failing strip light: stutters, drops out, comes back. |
+| `streetLamp` | Lamp cone | A steady cone straight down from a lamp head (stand it at the head's height). |
+| `searchlight` | Searchlight | A narrow white beam sweeping slowly round. |
+| `lightning` | Lightning | A double white flash every four seconds or so (stand it high and far off). |
+| `magicOrb` | Magic orb | A slow glow drifting through colours: a crystal, a save point. |
+
+### In engine3d
+
+`applyLook(scene, look, subject:, cameraTurn:)` puts a look on a scene
+and returns a rig: `update(seconds)` keeps the changing lights going,
+`adoptLamps` takes the place's own lamps under `lampAnim`, `remove()`
+puts the scene back exactly. `placeFixture` stands a fixture anywhere.
+`shadowPlace` + `shadowNode` make a thing's shadow. The engine's light
+types: `SpotLight`, `Scene.moreSuns` (`DirectionalLight`), `Scene.rim`
+(`RimLight`), in the Classic renderer and on the graphics card. A
+scene with none of them draws pixel for pixel as before.
+
+`lightPoolNode` (`rig.addPools`) lays a spotlight's pool on the ground
+as a flat glowing piece (the beam's own outline, its share `poolShare`
+of the light added to the ground), so a pool is round on any floor in
+the PS1 look too; a game does the same or lights its ground per pixel.
+`LookPreview` does all of it for a preview (the rig, the shadow, the
+pools, following the camera for the shot set-ups); `gradedImage` and
+`Graded` put the grade on a picture and on a live view.
+
+Under a look whose `lampsOn` is false, a place's own lamps are off
+(`adoptLamps` sets them to 0 and `remove()` gives them back); under one
+with `lampAnim` they change by it, each lamp 0.381966 of a cycle after
+the one before.
+
+### The look a design is shown in
+
+A character's, a car's and a room's or outdoor area's design can name
+the look it is shown in: `lighting: "<look or shot id>"` in the design's
+JSON (left out when none is chosen), and the same id in its .glb at
+`extras.lighting` (also inside `extras.design`). The creators' previews,
+thumbnails and PNG exports are drawn under it (Start menu, Lighting). It
+is a suggestion, never a lock: the game loads `lighting/lighting.json`
+and may use that look or any other. An id the set does not know is kept
+as written and shown as no look. Read back from the files in
+`packages/character_kit/test/lighting_look_test.dart`,
+`packages/car_kit/test/lighting_look_test.dart`,
+`packages/room_kit/test/lighting_look_test.dart` and, through the app,
+`apps/character_creator/test/lighting_look_test.dart`.
+
+Review sheets: `packages/lighting_kit/tool/look_sheet_test.dart`; small
+copies in `packages/lighting_kit/doc/sheets/`.
+
 ## Still open (the owner decides)
 
 1. **No turn on `back` and `hip_*`.** They carry the character's axes

@@ -117,6 +117,16 @@ List<_Tint> _puddleTints(RoomDesign d, RoomPart root, List<RoomLight> lights) {
   return out;
 }
 
+/// How dark a puddle is seen from straight above, of the colour it
+/// throws back, and how much of that colour its mirror adds seen low
+/// across it.
+const puddleDeep = 0.42, puddleMirror = 0.9;
+
+int _scaled(int c, double k) {
+  int ch(int s) => ((c >> s & 255) * k).round().clamp(0, 255);
+  return 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+}
+
 /// [d]'s puddles as parts (`puddle_<n>`, material `puddle`: unlit, its
 /// light in its colours), on the ground's layer over the streets.
 List<RoomPart> _puddleParts(
@@ -240,7 +250,31 @@ List<RoomPart> _puddleParts(
       ]),
       uvs: Float32List(vn * 2),
       indices: Uint32List.fromList(idx),
-      colors: Uint32List.fromList(cols),
+      // (Seen from above: dark water, the ground showing under it.)
+      colors: Uint32List.fromList([
+        for (final c in cols) _scaled(c, puddleDeep),
+      ]),
+    );
+    // (Its mirror: what it throws back of the sky and the lights, added
+    // over it, hardly from above and in full seen low across it; inside
+    // it, shown and hidden with it. wet_shine_build.dart.)
+    final lifted = Float32List.fromList(pos);
+    for (var i = 1; i < lifted.length; i += 3) {
+      lifted[i] += puddleShineLift;
+    }
+    final mirror = RoomPart(
+      '${p.id}_shine',
+      mesh: Mesh(
+        positions: lifted,
+        normals: mesh.normals,
+        uvs: mesh.uvs,
+        indices: mesh.indices,
+        colors: Uint32List.fromList([
+          for (final c in cols) _scaled(c, puddleMirror),
+        ]),
+      ),
+      material: wetShineMaterial,
+      extras: {'wetShine': true, 'of': p.id},
     );
     parts.add(
       RoomPart(
@@ -248,6 +282,7 @@ List<RoomPart> _puddleParts(
         mesh: mesh,
         material: 'puddle',
         layer: -1,
+        children: [mirror],
         extras: {
           'puddle': p.id,
           'kind': p.kind,
@@ -256,7 +291,7 @@ List<RoomPart> _puddleParts(
           'centre': [round4(p.x), round4(y(p.x, p.z)), round4(p.z)],
           'size': [round4(p.along * 2), round4(p.across * 2)],
           'yaw': round4(p.yaw * 180 / math.pi),
-          // (Its colour in the middle, as baked.)
+          // (Its colour in the middle: what it throws back, seen low.)
           'tint': _hex(cols.first),
           // (What tints it, nearest first: whose light, its colour and
           // its pull (0..1) on the middle; a game turning a light off or

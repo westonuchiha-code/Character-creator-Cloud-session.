@@ -70,7 +70,7 @@ void main() {
     ]) {
       final why = '${b.id} $kind';
       test(why, () async {
-        final parts = damagePartsOf(b.id);
+        final parts = damagePartsFor(d);
         final ids = [for (final p in parts) p.id];
         // Every body has its bumpers, its lid at each end, its doors,
         // windscreen and lamps.
@@ -201,7 +201,7 @@ void main() {
 
       // Exported without the damage stages: only what the design shows.
       test('$why without damage', () async {
-        final parts = damagePartsOf(b.id);
+        final parts = damagePartsFor(d);
         final r = math.Random(b.id.hashCode ^ kind.hashCode);
         for (final (look, design) in [
           ('good', d),
@@ -250,11 +250,19 @@ void main() {
               reason: '$w page ${s.name}',
             );
           }
-          // In good condition, the size it was before damage.
+          // In good condition, the size it was before damage. (The
+          // numbers record the day's sizes with a small margin: each new
+          // slot adds its name to every car's design, and the kitted
+          // car fits every part there is at once, so they move when
+          // parts are added; the paint's game data adds a few hundred
+          // bytes (the rims' and the lettering's colours) and the kitted
+          // car's picture is busier, with a pattern, lettering and a
+          // livery's waves on it. What is checked is that the damage
+          // data stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 420000 : 700000),
+              lessThan(kind == 'plain' ? 425000 : 1025000),
               reason: '$w size',
             );
           }

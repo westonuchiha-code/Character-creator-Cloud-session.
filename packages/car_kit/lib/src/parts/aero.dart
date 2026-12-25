@@ -6,6 +6,8 @@
 /// room for says why ([CarOption.fit]).
 library;
 
+import 'dart:math' as math;
+
 import '../design.dart';
 import '../mounts.dart';
 
@@ -36,10 +38,24 @@ enum Overfenders {
   none('None', '', 0),
   riveted('Bolt-on riveted', 'Wide box flares, their flanges riveted on', 0.05),
   bubble('Bubble flares', 'Round swollen arches', 0.035),
-  offroad('Off-road flares', 'Square black plastic flares', 0.045);
+  offroad('Off-road flares', 'Square black plastic flares', 0.045),
+  box('Box flares', 'Big square race flares on all four wheels', 0.08),
+  fatRear('Fat rear arches', 'Swollen arches over the rear wheels only', 0),
+  skirts('Fender skirts', 'Covers over the rear wheels\' arches', 0);
 
   const Overfenders(this.label, this.note, this.widen);
   final String label, note;
+
+  /// It is on the rear wheels only.
+  bool get rearOnly => this == fatRear || this == skirts;
+
+  /// How far its skin stands out of the body's side (metres).
+  double get stands => switch (this) {
+    box => 0.095,
+    fatRear => 0.085,
+    skirts => 0.012,
+    _ => widen,
+  };
 
   /// How much further out a wheel may stand (metres).
   final double widen;
@@ -51,7 +67,11 @@ enum Overfenders {
 enum Mirrors {
   door('Door', 'The stock mirrors, on the doors\' front corners'),
   fender('Fender stalk', 'Chromed, on stalks on the wings: classic kei'),
-  aero('Aero', 'Slim wedges on blade arms');
+  aero('Aero', 'Slim wedges on blade arms'),
+  bus(
+    'Bus mirrors',
+    'Tall chrome mirrors on long stalks, standing well out from the doors',
+  );
 
   const Mirrors(this.label, this.note);
   final String label, note;
@@ -91,7 +111,23 @@ enum Wing {
   ducktail('Ducktail', 'A lip that kicks up'),
   gtLow('Low GT wing', 'A blade on two short legs, end plates'),
   gtHigh('High GT wing', 'The blade up in clean air on tall legs'),
-  swanNeck('Swan-neck', 'The legs curve over and hold the blade from above');
+  swanNeck('Swan-neck', 'The legs curve over and hold the blade from above'),
+  itappane('Plank spoiler', 'A flat plank across the tail on two low risers'),
+  whaleTail('Whale tail', 'A wide tray across the whole tail between two fins'),
+  tallUpright(
+    'Tall upright wing',
+    'A blade high over the tail between two tall end plates',
+  ),
+  sharkFin('Shark-fin wing', 'A blade carried high on two swept shark fins'),
+  goalPost('Goal-post wing', 'A tall frame of two posts and a plank across'),
+  butterfly(
+    'Butterfly flaps',
+    'Two tall panels standing up and out at the tail',
+  ),
+  stands(
+    'Wing on tall stands',
+    'A big blade on tall braced stands: over a boot, a hatch or a bed',
+  );
 
   const Wing(this.label, this.note);
   final String label, note;
@@ -100,12 +136,29 @@ enum Wing {
 
   /// It is a blade on legs.
   bool get blade => this == gtLow || this == gtHigh || this == swanNeck;
+
+  /// One of the show wings: it stands on any tail (a deck of any
+  /// width, a pickup's bed rails), parts/aero_build.dart.
+  bool get show => index >= itappane.index;
+
+  /// How far it stands over what it is on (metres; show wings).
+  double get rise => switch (this) {
+    itappane => 0.09,
+    whaleTail => 0.24,
+    tallUpright => 0.5,
+    sharkFin => 0.44,
+    goalPost => 0.64,
+    butterfly => 0.5,
+    stands => 0.62,
+    _ => 0,
+  };
 }
 
 /// The rear window's louvres.
 enum Louvres {
   none('None', ''),
-  slats('Slats', 'Five slats over the back glass');
+  slats('Slats', 'Five slats over the back glass'),
+  mesh('Mesh guard', 'A steel frame of bars over the back glass');
 
   const Louvres(this.label, this.note);
   final String label, note;
@@ -118,6 +171,11 @@ enum RoofRack {
   none('None', ''),
   rack('Roof rack', 'Two cross bars on feet, side rails between them'),
   basket('Roof basket', 'A tray with a rail round it'),
+  ladder(
+    'Ladder rack',
+    'A tall work rack over the cab: side rails on four posts, cross '
+        'bars between them, a ladder lashed on',
+  ),
   lightBar('Light bar', 'One long lamp over the windscreen'),
   podRack('Rally rack', 'Four round lamps on a bar over the windscreen');
 
@@ -237,12 +295,8 @@ String? fitVisors(CarMounts m) {
   return 'Needs doors';
 }
 
-/// Fender mirrors stand on the wings beside a bonnet.
-String? fitFenderMirrors(CarMounts m) => m.has(MountKind.bonnet)
-    ? null
-    : 'Needs a bonnet: fender mirrors stand on the wings beside it';
-
-/// The least bonnet a scoop, vents or a duct needs (hinge to nose).
+/// The least bonnet a scoop, vents or a duct go on full size (hinge to
+/// nose): on a shorter one they are made to its length.
 const bonnetRoom = 0.4;
 
 /// How long [m]'s bonnet is, hinge to nose (0: it has none).
@@ -256,15 +310,6 @@ double bonnetLength(CarMounts m) {
     if (d > far) far = d;
   }
   return far;
-}
-
-/// A scoop, vents or a duct need a bonnet long enough to stand on.
-String? fitBonnetAddOn(CarMounts m) {
-  final l = bonnetLength(m);
-  return l + 1e-9 >= bonnetRoom
-      ? null
-      : 'Needs a bonnet at least ${_mm(bonnetRoom)} mm long '
-            '(this one: ${_mm(l)} mm)';
 }
 
 /// The least deck a wing's legs need across the car.
@@ -282,6 +327,30 @@ double deckWidth(CarMounts m) {
   return hi - lo;
 }
 
+/// What a show wing stands on with [m]: the `deck`, a pickup's
+/// `bedRails`, or the `roof`'s back end over side-hung back doors.
+String showWingOn(CarMounts m) {
+  final cargo = m.find(MountKind.cargo);
+  // (A bed: its sides drop.)
+  if (cargo is BoxMount &&
+      cargo.railHeight != null &&
+      m.all.any((x) => x is DoorMount && x.door == DoorKind.dropSide)) {
+    return 'bedRails';
+  }
+  final deck = m.find(MountKind.deck), roof = m.find(MountKind.roof);
+  if (deck is! PanelMount) return 'roof';
+  // (The strip of the roof's back edge a blade wing stands on, where the
+  // tail has no lid: a show wing stands over the roof's back end there.)
+  if (roof is PanelMount) {
+    double lo(PanelMount p) => p.outline.map((v) => v.x).reduce(math.min);
+    double hi(PanelMount p) => p.outline.map((v) => v.x).reduce(math.max);
+    if (lo(deck) >= lo(roof) - 1e-6 && hi(deck) <= hi(roof) + 1e-6) {
+      return 'roof';
+    }
+  }
+  return 'deck';
+}
+
 /// A wing needs a deck wide enough for its legs.
 String? fitWing(CarMounts m) {
   final w = deckWidth(m);
@@ -289,14 +358,6 @@ String? fitWing(CarMounts m) {
       ? null
       : 'Needs a deck at least ${_mm(wingRoom)} mm wide for its legs '
             '(this one: ${_mm(w)} mm)';
-}
-
-/// Louvres lie over the back window of a lift-up hatch.
-String? fitLouvres(CarMounts m) {
-  final h = m.find(MountKind.hatch);
-  return h is DoorMount && h.glass.length == 4
-      ? null
-      : 'Needs a lift-up hatch with a window in it';
 }
 
 /// The least flat roof a rack or a basket needs, front to back.

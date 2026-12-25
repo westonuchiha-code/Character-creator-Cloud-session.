@@ -82,12 +82,13 @@ RoomDesign _trackSample() {
     depth: 200,
     floor: 'phGrass',
     outdoor: true,
+    backdrop: AreaBackdrop.woodedHills,
     sky: 0xFF8CC0EC,
   );
   PlacedObject o(String id, String type, int x, int z, [int turn = 0]) =>
       PlacedObject(id: id, type: type, x: x, z: z, turn: turn);
   // (Repaired as the editor would: what does not fit is left out.)
-  return repairRoom(
+  var design = repairRoom(
     d.copyWith(
       terrain: () => RoomTerrain.flat(d),
       tracks: const [sampleCircuit],
@@ -111,4 +112,34 @@ RoomDesign _trackSample() {
       ],
     ),
   );
+  // Floodlights round the outside of the lap, every 30 m or so, each
+  // facing the track: a night race is lit.
+  const c = RoomDesign.cell;
+  final line = trackLinesOf(design).first;
+  var next = 8.0;
+  for (final a in line.samples) {
+    if (a.s < next) continue;
+    for (final out in const [4.0, 5.0, 6.0]) {
+      // (The lap turns right: its left is its outside.)
+      final (rx, rz) = a.right;
+      final x = a.x - rx * (a.width / 2 + out),
+          z = a.z - rz * (a.width / 2 + out);
+      // (Turn 0 faces +z, 1 +x, 2 -z, 3 -x: the quarter turn nearest
+      // the way back to the track.)
+      final turn = rx.abs() > rz.abs() ? (rx > 0 ? 1 : 3) : (rz > 0 ? 0 : 2);
+      final (placed, _) = placeObject(
+        design,
+        'inYardLight',
+        ((x + design.widthM / 2) / c).floor(),
+        ((z + design.depthM / 2) / c).floor(),
+        turn,
+      );
+      if (placed != null) {
+        design = placed;
+        break;
+      }
+    }
+    next = a.s + 30;
+  }
+  return design;
 }

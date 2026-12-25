@@ -8,6 +8,7 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../mounts.dart' show CabinMount;
 import '../paint/cabin_page.dart';
 import '../paint/page.dart';
 import '../paint/tiles.dart';
@@ -24,6 +25,7 @@ class CabinColors {
     this.seat3 = 0xFFF4ECD2,
     required this.accent,
     required this.body,
+    this.curtain = 0xFFE8C860,
   });
 
   /// Trim, dash and carpet; the seats' sides and their panels; a seat
@@ -31,6 +33,9 @@ class CabinColors {
   /// the accent (harness, a chequer mat, a clear knob); the body's paint
   /// (a cage is painted with the shell).
   final int interior, seat, seat2, seat3, accent, body;
+
+  /// The curtains' cloth.
+  final int curtain;
 }
 
 /// What the seats are covered in, for the game data: the seats, the
@@ -48,6 +53,28 @@ Map<String, Object?> upholsteryGameData(InteriorSpec s, CabinColors k) {
     'colors': {'sides': k.seat, 'panels': k.seat2, 'pattern': k.seat3},
   };
 }
+
+/// The cabin's ornament and curtains, for the game data: 'ornament'
+/// (its name; node `dash.ornament`) and 'curtains' ('style'; 'place':
+/// `sides` down the side windows behind the front seats, `back` across
+/// the back glass (a two-seater, a truck's cab, a van with panelled
+/// sides: [sideGlass] false), null with none; 'color', ARGB; nodes
+/// `curtain.*`).
+Map<String, Object?> cabinExtrasGameData(
+  InteriorSpec s,
+  CabinMount c,
+  CabinColors k, {
+  bool sideGlass = true,
+}) => {
+  'ornament': s.ornament.name,
+  'curtains': {
+    'style': s.curtains.name,
+    'place': s.curtains == Curtains.none
+        ? null
+        : (curtainRun(c, sideGlass: sideGlass) == null ? 'back' : 'sides'),
+    'color': k.curtain,
+  },
+};
 
 /// A texel's own little number, 0..1, repeating every 32 (bouclé loops,
 /// fur strands, flecks).
@@ -414,6 +441,55 @@ int _bolsterAt(
 }
 
 /// The interior parts' page for [s] in the colours [k].
+/// Paints the curtains' cloth and a dash ornament's tiles on [page]
+/// (only a car with them carries them).
+void paintCabinExtras(CabinPage page, InteriorSpec s, CabinColors k) {
+  if (s.curtains != Curtains.none) {
+    final cloth = grain('jersey_dark_b');
+    // Pleats: light on each fold's crest, dark in its valley; a hem.
+    const fold = [1.12, 1.05, 0.96, 0.84, 0.72, 0.84, 0.96, 1.05];
+    page.fill(CabinAtlas.curtain, (x, y, tx, ty) {
+      final c = shade(cloth.tint(k.curtain, x, y, 0.1), fold[tx % 8]);
+      if (ty == 14) return mix(c, _white, 0.4);
+      return ty == 15 ? shade(c, 0.7) : c;
+    });
+  }
+  switch (s.ornament) {
+    case DashOrnament.none || DashOrnament.charm:
+      break;
+    case DashOrnament.helmet:
+      final enamel = grain('enamel');
+      // The shell: a stripe over the top, edged.
+      page.fill(CabinAtlas.shell, (x, y, tx, ty) {
+        final c = enamel.tint(k.accent, x, y, 0.06);
+        if (tx == 3 || tx == 4) return 0xFFF4F1E6;
+        return tx == 2 || tx == 5 ? shade(c, 0.55) : c;
+      });
+      // The visor: dark, a glint across its top.
+      page.fill(CabinAtlas.visor, (x, y, tx, ty) {
+        if (ty == 1 && tx > 0 && tx < 5) return 0xFF8A98A8;
+        return ty == 0 || ty == 7 ? 0xFF0C0D10 : 0xFF1C2028;
+      });
+    case DashOrnament.figure:
+      const coat = 0xFFC8935A, dark = 0xFF2A1C14;
+      final fur = grain('carpet');
+      page.fill(CabinAtlas.dogCoat, (x, y, tx, ty) {
+        // (A collar in the accent colour round its top.)
+        if (ty == 0) return k.accent;
+        return fur.tint(coat, x, y, 0.12);
+      });
+      // Its face: two eyes, a pale muzzle, a nose.
+      page.fill(CabinAtlas.dogFace, (x, y, tx, ty) {
+        if (ty == 2 && (tx == 1 || tx == 6)) return dark;
+        if (ty >= 4 && ty <= 6 && tx >= 2 && tx <= 5) {
+          if (ty == 4 && (tx == 3 || tx == 4)) return dark;
+          return ty == 6 && (tx == 3 || tx == 4) ? 0xFFB04A4A : 0xFFF0E2C8;
+        }
+        return fur.tint(coat, x, y, 0.12);
+      });
+  }
+}
+
 Uint32List paintCabin(InteriorSpec s, CabinColors k) {
   final page = CabinPage();
   final plastic = grain('plastic'), rubber = grain('rubber');

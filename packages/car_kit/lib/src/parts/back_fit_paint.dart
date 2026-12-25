@@ -450,6 +450,149 @@ void paintBack(CabinPage page, {required int lining, required int fit}) {
   });
 }
 
+/// Paints the fitted interiors' tiles (a show van's, a sound wall's, a
+/// camp kitchen's) on [page]: [lining] the 'back' colour, [fit] the
+/// 'back2' colour. Only a car with one of them carries them.
+void paintFittedBack(CabinPage page, {required int lining, required int fit}) {
+  final carpet = grain('carpet'), board = grain('board');
+  final chrome = grain('chrome'), cloth = grain('jersey_dark_b');
+  final enamel = grain('enamel');
+  final wood = mix(0xFFC8975E, lining, 0.45);
+  final barWood = mix(0xFF5A3A24, lining, 0.3);
+
+  // --- A show van -------------------------------------------------------------
+  // Button-tufted padding: diamonds of velvet pulled down to a button
+  // at each corner, a soft light on each pillow's upper side.
+  page.fill(BackAtlas.tufted, (x, y, tx, ty) {
+    // (Diamonds eight texels across: the tile holds two each way.)
+    final u = (tx + ty) % 8, v = (tx - ty) % 8;
+    final c = cloth.tint(lining, x, y, 0.06);
+    if (u == 0 && v == 0) return mix(shade(lining, 0.35), 0xFFE8D9A0, 0.55);
+    if (u == 0 || v == 0) return shade(c, 0.62);
+    if (u == 1 || v == 1) return shade(c, 0.84);
+    if (u == 7 || v == 7) return shade(c, 0.9);
+    return mix(c, _white, u + v < 9 ? 0.12 : 0.03);
+  });
+  // The floor: squares of the fit-out's colour and white, polished.
+  page.fill(BackAtlas.checker, (x, y, tx, ty) {
+    final dark = (tx ~/ 8 + ty ~/ 8).isEven;
+    final c = enamel.tint(dark ? fit : 0xFFF2EFE6, x, y, 0.05);
+    return tx % 8 == 0 || ty % 8 == 0 ? shade(c, 0.86) : c;
+  });
+  // A cabinet's door: a framed panel of stained wood, a brass-ringed
+  // porthole in it, a knob.
+  page.fill(BackAtlas.porthole, (x, y, tx, ty) {
+    final c = board.tint(barWood, x, y, 0.14);
+    if (tx == 0 || ty == 0 || tx == 15 || ty == 15) return shade(c, 0.55);
+    final dx = tx - 7.5, dy = ty - 6.5;
+    final q = math.sqrt(dx * dx + dy * dy);
+    if (q < 3.0) {
+      // (Glass: dark, a glint across its upper left.)
+      return dx + dy < -2.2 ? 0xFF9CC4D8 : 0xFF24303A;
+    }
+    if (q < 4.3) return chrome.tint(0xFFD8B45A, x, y, 0.12);
+    if (tx >= 12 && tx <= 13 && ty >= 12 && ty <= 13) return 0xFFE0C068;
+    if (tx == 1 || ty == 1) return mix(c, _white, 0.12);
+    if (tx == 14 || ty == 14) return shade(c, 0.78);
+    return c;
+  });
+  // The control panel: brushed metal, a row of rocker switches, two
+  // dials, pilot lights.
+  page.fill(BackAtlas.panel, (x, y, tx, ty) {
+    final c = chrome.tint(0xFF8C9298, x, y, 0.08);
+    if (tx == 0 || ty == 0 || tx == 31 || ty == 15) return shade(c, 0.5);
+    // Two dials on the left.
+    for (final cx in const [5.5, 13.5]) {
+      final dx = tx - cx, dy = ty - 5.5;
+      final q = math.sqrt(dx * dx + dy * dy);
+      if (q < 2.6) {
+        // (A needle from the middle up to the right.)
+        return (dx - dy * -0.6).abs() < 0.6 && dy < 0.5 && dx > -0.5
+            ? 0xFFE8742A
+            : 0xFFF0ECE0;
+      }
+      if (q < 3.6) return 0xFF202226;
+    }
+    // Pilot lights on the right: green, amber, red.
+    if (ty >= 3 && ty <= 4) {
+      for (final (lx, lc) in const [
+        (20, 0xFF58D878),
+        (24, 0xFFF2C440),
+        (28, 0xFFE0483C),
+      ]) {
+        if (tx >= lx && tx <= lx + 1) return lc;
+      }
+    }
+    // Rockers along the foot.
+    if (ty >= 10 && ty <= 13 && tx >= 3 && tx <= 28) {
+      final k = (tx - 3) % 4;
+      if (k == 3) return c;
+      return ty <= 11 ? 0xFF3A3E44 : 0xFF16181C;
+    }
+    return c;
+  });
+
+  // --- A sound wall -----------------------------------------------------------
+  // A speaker in its box: black carpet, a ring, the cone, its dust cap
+  // in the fit-out's colour.
+  page.fill(BackAtlas.speaker, (x, y, tx, ty) {
+    final box = carpet.tint(0xFF24262A, x, y, 0.2);
+    if (tx == 0 || ty == 0 || tx == 15 || ty == 15) return shade(box, 0.6);
+    final dx = tx - 7.5, dy = ty - 7.5;
+    final q = math.sqrt(dx * dx + dy * dy);
+    if (q > 6.9) return box;
+    if (q > 5.9) return chrome.tint(0xFFB8BCC4, x, y, 0.12);
+    if (q > 5.0) return 0xFF101114;
+    if (q < 2.1) return dx + dy < -1.0 ? mix(fit, _white, 0.35) : fit;
+    // (The cone: dark paper, lit a little from the upper left.)
+    return shade(0xFF34363C, 1.0 - 0.05 * (dx + dy) / 5);
+  });
+  // Two horns: flared mouths, bright rims.
+  page.fill(BackAtlas.horns, (x, y, tx, ty) {
+    final box = carpet.tint(0xFF24262A, x, y, 0.2);
+    if (tx == 0 || ty == 0 || tx == 15 || ty == 15) return shade(box, 0.6);
+    final dx = (tx % 8) - 3.5, dy = ty - 7.5;
+    final q = math.max(dx.abs() / 3.2, dy.abs() / 5.6);
+    if (q > 1) return box;
+    if (q > 0.8) return chrome.tint(0xFFC8CCD2, x, y, 0.1);
+    return q < 0.3 ? 0xFF08080A : shade(0xFF50545A, 1 - q * 0.7);
+  });
+
+  // --- A camp kitchen ---------------------------------------------------------
+  // A cupboard's door: boards in a frame, a pull at its top.
+  page.fill(BackAtlas.cupboard, (x, y, tx, ty) {
+    final c = board.tint(shade(wood, 1.06), x, y, 0.16);
+    if (tx == 0 || ty == 0 || tx == 15 || ty == 15) return shade(c, 0.55);
+    if (ty == 3 && tx >= 5 && tx <= 10) return 0xFFD8DCE0;
+    if (ty == 4 && tx >= 5 && tx <= 10) return shade(c, 0.6);
+    if (tx <= 2 || ty <= 1 || tx >= 13 || ty >= 13) return shade(c, 0.9);
+    return tx % 4 == 0 ? shade(c, 0.82) : c;
+  });
+  // The unit's top: a steel sink on the left, two gas rings on the
+  // right.
+  page.fill(BackAtlas.hob, (x, y, tx, ty) {
+    final steel = chrome.tint(0xFFC4C8CE, x, y, 0.08);
+    if (tx == 0 || ty == 0 || tx == 31 || ty == 15) return shade(steel, 0.6);
+    if (tx >= 2 && tx <= 12 && ty >= 2 && ty <= 13) {
+      // The bowl, its plug, a tap at its back.
+      if (tx == 2 || ty == 2) return shade(steel, 0.55);
+      if (tx == 12 || ty == 13) return mix(steel, _white, 0.3);
+      if (tx == 7 && ty == 8) return 0xFF202226;
+      return shade(steel, 0.78);
+    }
+    for (final cx in const [18.5, 26.5]) {
+      final dx = tx - cx, dy = ty - 7.5;
+      final q = math.sqrt(dx * dx + dy * dy);
+      if (q < 1.2) return 0xFF2848C8;
+      if (q < 2.4) return 0xFF16181C;
+      if (q < 3.4) return 0xFF54585E;
+      // (The pan stand's four arms.)
+      if (q < 4.6 && (dx.abs() < 0.6 || dy.abs() < 0.6)) return 0xFF16181C;
+    }
+    return steel;
+  });
+}
+
 /// The fairy lights' bulbs lit (the lit cabin page): warm and bright.
 void litBulbs(CabinPage lit) {
   lit.fill(BackAtlas.bulb, (x, y, tx, ty) {

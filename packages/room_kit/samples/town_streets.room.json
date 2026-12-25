@@ -237,6 +237,21 @@
     {
       "id": "sfLampTall9",
       "type": "sfLampTall",
+      "x": 36,
+      "z": 110,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall10",
+      "type": "sfLampTall",
       "x": 108,
       "z": 146,
       "turn": 3,
@@ -691,5 +706,6 @@
       "paving": 2.5,
       "units": 1
     }
-  ]
+  ],
+  "backdrop": "skyline"
 }

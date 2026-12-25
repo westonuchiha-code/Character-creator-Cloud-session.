@@ -16,6 +16,7 @@ import 'graphics_safety.dart';
 import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
 import 'moves/moves_brush.dart' show brushMoveIds, brushPaint, brushPlays;
+import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_dance.dart';
 import 'moves/moves_emotion.dart'
     show emotionGroups, emotionMoveIds, moodOfMove;
@@ -161,8 +162,9 @@ List<(String, List<Move>)> get moveGroups {
     ...jrpgWorldBorrowed,
     gearStanceId,
     ...vapeTiming.keys,
-    // (their own group, below)
+    // (their own groups, below)
     ...brushMoveIds,
+    ...energyUse.keys,
   };
   List<String> ids(Iterable<Move> list) => [for (final m in list) m.id];
   // The battle moves as a game uses them: waiting a turn, acting, being
@@ -244,6 +246,10 @@ List<(String, List<Move>)> get moveGroups {
     // A paintbrush's strokes, dabs and swings (moves_brush.dart): offered
     // with a brush held, those for its size.
     ('Paintbrush', these(brushMoveIds)),
+    // The energy attacks' poses (moves_energy.dart): charging, firing,
+    // holding and the recoil with both hands, and one clip each off a
+    // palm, the finger tips, the chest and the mouth.
+    ('Energy', these(energyUse.keys)),
     (
       'JRPG world',
       // (a mood's body, sad, think or cheer, is under Emotions)

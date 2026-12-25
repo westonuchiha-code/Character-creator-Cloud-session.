@@ -4,6 +4,8 @@ import 'dart:ui' as ui;
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter/services.dart';
+import 'package:lighting_kit/lighting_kit.dart'
+    show lightingLabel, stepLighting;
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadButton, PadInput;
 import 'package:room_kit/room_kit.dart'
@@ -18,7 +20,8 @@ import 'package:room_kit/room_kit.dart'
         roomSkidCompanions;
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
-import 'package:car_kit/car_kit.dart' show CarDesign, CarKit, CarText, Drive;
+import 'package:car_kit/car_kit.dart'
+    show CarDesign, CarKit, CarPicture, CarText, Drive;
 import 'package:monster_kit/monster_kit.dart' show MonsterDesign, SlimeSpec;
 
 import 'backdrops/backdrop.dart';
@@ -27,6 +30,7 @@ import 'cars/car_controller.dart';
 import 'cars/car_render.dart';
 import 'cars/car_stage.dart';
 import 'cars/car_tabs.dart';
+import 'cars/car_wrap_picture.dart';
 import 'chrome.dart';
 import 'controller.dart';
 import 'exports.dart';
@@ -965,6 +969,11 @@ class CreatorHomeState extends State<CreatorHome>
         onShot: (d) => _goShot(_shot + d + shotNames.length),
         heldWeapon: ctl.design.rightHand,
         heldShield: ctl.design.leftArm,
+        lighting: ctl.design.lighting,
+        onLighting: (d) => ctl.set(
+          ctl.design.withLighting(stepLighting(ctl.design.lighting, d)),
+          group: 'lighting',
+        ),
       ),
     );
     if (!mounted) return;
@@ -1210,6 +1219,8 @@ List<MenuPage> creatorMenuPages(
   String? loadLabel,
   WeaponDesign? heldWeapon,
   WeaponDesign? heldShield,
+  String? lighting,
+  ValueChanged<int>? onLighting,
 }) {
   final settings = Shell.of(context).settings;
   final sizes = textSizes.keys.toList();
@@ -1475,6 +1486,17 @@ List<MenuPage> creatorMenuPages(
         value: () => shot,
         onStep: onShot,
       ),
+      // (The lighting look it is shown in, kept with the design and
+      // named in its .glb: none, every look, every shot set-up of the
+      // lighting set. EXPORTS.md, Lighting.)
+      if (onLighting != null)
+        MenuEntry(
+          'lighting',
+          Icons.wb_incandescent_outlined,
+          'Lighting',
+          value: () => lightingLabel(lighting),
+          onStep: onLighting,
+        ),
       MenuEntry(
         'textSize',
         Icons.format_size,

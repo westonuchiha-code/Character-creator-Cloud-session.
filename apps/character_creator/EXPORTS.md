@@ -22,6 +22,47 @@ bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep every
 step. Voxel effects exported before 2026-12-19 wrote sRGB in `COLOR_0`
 (drawn washed out): export them again.
 
+## Picking between the versions a file ships
+
+The creators never decide what belongs to how a game plays or looks
+over time (the clock, the weather, whether a lamp is on, how worn or
+broken something is). Wherever there is such a choice, **the export
+carries every reasonable version, or the data to switch it, and the
+game picks**. Nothing is picked for the game except what the file shows
+as exported (its starting state). This is the list of those choices and
+where each is written; every row's section has the details.
+
+| The choice | What the file ships | How a game picks |
+|------------|--------------------|------------------|
+| **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
+| **Lamps on or off at dawn** | dawn both ways (`lightsEitherWay: true`): `file` with the lamps on and their pools baked, `fileLightsOff` (`.dawn.lightsoff.glb`) with them off; top-level `lightsOn` says which this file is | use the one it wants, or crossfade from one to the other at the hour it switches them off |
+| **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn`; a light's halo `<id>_halo` inside its `<id>_glow` node | show one node, hide the other (Room object states); the halo goes with its glow node (Night lighting). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
+| **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
+| **Dry or wet road** | both looks of every street surface: each street mesh's node extras `dry` and `wet` (two materials, both in the file), the file's `weather.wetMaterials` (dry name to wet name), the puddles as nodes `puddle_<n>` and the wet streets' shine as nodes `<street mesh>_shine` (`weather.shine`), all hidden when exported dry; `weather.wet` says how wet it was exported | swap each street mesh's material to its `wet` (and each `_lit` child's to its own `wet`), show the puddle nodes and the shine nodes; swap back to dry. No shine wanted: leave the `wetShine` nodes hidden. When and how fast is the game's |
+| **Shade under things outdoors** | a soft shadow under every standing thing, building and lining: nodes `<id>_shadow` (`extras.shadow: true`), shown at every time of day | nothing to pick: draw them. A game that casts its own shadows hides every node with `extras.shadow` (Shadows) |
+| **Clouds, sun, moon, stars** | the sky's four parts under `area_sky` (`sky_clouds`, `sky_sun`, `sky_moon`, `sky_stars`), the same meshes at every time; `skyThings.times`: each time's colours and where the sun and moon stand | keep `area_sky` round its camera; hide the parts its weather does not want (no clouds on a clear night, no sun under cloud); blend times by `COLOR_0` like the rest (The sky) |
+| **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
+| **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
+| **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
+| **Pop-up headlights** | the lamp boxes as a part that opens (`lamps`); each head lamp `behind: "lamps"` | raise `lamps` before lighting those lamps (Cars: Whole fronts) |
+| **Car doors, bonnet, hatch** | each a node at its hinge with `opens`, `axis`, `openAngle` (or `slide`) | turn or slide it, 0 shut to 1 open |
+| **A gull-wing work box's sides** | `bedTop.wing.right` and `bedTop.wing.left`, each a node at its hinge with `opens`, `axis`, `openAngle` | turn it, 0 shut to 1 open (Cars: Bed parts) |
+| **Car damage, interior condition, tyre state** | every stage / condition / state as nodes, hidden unless the design shows them | show the one wanted (Cars: Damage, Interior condition, Tyres) |
+| **A taxi's sign and meter, a patrol car's beacons** | lit twins and every flash pattern as data | switch and time them itself (Cars: Taxi and patrol parts) |
+| **What a character holds** | a clip per loadout: `<moveId>@<loadout>`; each clip's `gear: held` or `stowed`; `clipSet` | ask for `<moveId>@<its loadout>`, fall back to `<moveId>`; hide the gear on `stowed` clips (Animations) |
+| **A character's face** | every expression and mood as textures | swap the face texture (Faces) |
+| **Energy attack: real-time or turn-based** | each attack written both ways (`realtime`, `turnBased`); seven colourways | use the one that matches how it plays; set its own three colours (Energy attacks) |
+| **A paintbrush's marks** | several marks a head, each as a mask, a map and ready-tinted pictures | pick any that suit the head; tint or use the baked ones (Paint marks) |
+| **Fire and rim sparks by day or night** | `strength` for `day` and `night`; effects seen from the side and end on | pick one or blend by its clock; pick by where its camera is (Effects) |
+| **Colour variants** (when exported with them) | several colour sets of one character or monster in the one .glb | pick a set for each NPC or enemy (Colour variants) |
+| **Something that fits badly** (a tall character in a low car, a hand attack with a sword in the hand) | nothing is locked: a fit marker with why | read the marker and offer, adjust or skip (Fit markers) |
+
+A rule of thumb when writing a game from these files: **if a node
+is hidden in the file (`KHR_node_visibility`, `extras.visible: false`),
+it is another version of something, waiting to be shown; if a node or a
+material's extras name a twin (`wet`, `litNode`, `litOf`, `shownIn`,
+`glowIn`), the twin is in the file too.**
+
 ## Size: `size` and `bounds` (every export)
 
 Every .glb below (characters, equipment, weapons and shields, props,
@@ -1511,13 +1552,15 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Units / up / facing | metres, +Y up, the car points along **+Z** like every export (its right side is -X); built nose +X in car_kit and turned on the way out |
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
-| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres) |
+| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
+| Measured box | `CarModel.bounds` (in code) is the box round the car as built and shut, bumper to bumper, without door mirrors or bolted-on parts (a bull bar, a wing); every body is the same kei class, so every stock car is 3.395 m long and only the heights differ, and a longer bumper makes it longer. The file's own `bounds` (see Size) is the box round every triangle in it |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
 | Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
 | Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
 | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0` (linear, 16 bits); glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
+| Stickers | painted into the `car` page (the glass ones into the glass tiles); which ones are in the file's `design.parts`: `stickerDoor` (a row of makers' labels: `rowTurbo`, `rowStreet`, `rowTrack`, `rowLoud`), `stickerQuarter`, `stickerBonnet`, `stickerWindow`, `stickerRear` (`stripYellow`, `shopGreen`, `moonNavy`, `starRed`, `bearYellow`, or a scene sticker) and `banner` (`plain`, `text`, `shopGreen`, `bearYellow`, `moonNavy`). The words on them are the owner's own (Best, wang, kill, take, Bean, butt, yama, Fart, よかった, ding, Okay, bong, ウエスト), plain stickers like any other. A car saved with a sticker's first id (`hiRev`, `toki`, `yoru`, `kei`, `kuma`; banners `tokiAuto`, `kumaTune`, `yoruClub`) loads with the same design under its id of today. Checked by `packages/car_kit/test/livery_test.dart` |
 | Hidden | the engine bay, the lit lamps and the underglow's light: `KHR_node_visibility` `visible: false` and `extras: {visible: false}` (a reader without the extension hides those); not in `triangles`, `vertices` or the size |
 
 File extras: `car`, `kind` (`car`), `body`, `look`, `units`, `up`, `forward`,
@@ -1539,7 +1582,8 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
   `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
   `side`, `position`, `direction`, `color`; a tail lamp is listed as
-  `tail` and `brake`), `glow` (`underglow`, `dash`, `color`),
+  `tail` and `brake`; a pop-up head lamp also `behind:
+  "lamps"`, Cars: Whole fronts), `glow` (`underglow`, `dash`, `color`),
   `livery` (its kind, colours, race number, plates, wear, dirt),
   `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`,
   `states`: each wheel's tyre state, `good`, `flat` or `rim`, and `drops`:
@@ -1553,10 +1597,21 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `velour`, `corduroy`, `leather`, `cloth`, `suede`, `boucle`, `fur`);
   `sides`, the bolsters' material; `wholeSeat`, the pattern runs round
   the sides too; `colors`: `sides`, `panels`, `pattern`, ARGB; checked
-  on every body by `packages/car_kit/test/interior_test.dart`) and
+  on every body by `packages/car_kit/test/interior_test.dart`;
+  `ornament`: `none`, `helmet`, `figure` (a nodding dog: nod its head by
+  turning the node `dash.ornament.head` about its own origin, its neck)
+  or `charm` (hung under the mirror: swing the node `dash.ornament`
+  about its origin, the top of its cord); `curtains`: `style` (`none`,
+  `tied`, `drawn`), `place` (`sides`: nodes `curtain.left` and
+  `curtain.right` down the side windows behind the front seats; `back`:
+  node `curtain.back` across the back glass; null with none) and
+  `color`, ARGB. A game that wants them open by day and shut at night
+  exports both styles and swaps the `curtain.*` nodes. Checked on every
+  body by `packages/car_kit/test/cabin_extras_test.dart`) and
   `back` (what fills the back: `fit` (`none`, `lined`, `camper`, `tools`,
   `bikes`, `skatePile`, `lounge`, `trash`, `computers`, `tinyRoom`,
-  `bottleCrates`, `bar`, `parts`, `atv`, `lumber`, `crates`, `hay`, `sacks`,
+  `bottleCrates`, `bar`, `showVan`, `campKit`, `soundWall`, `parts`,
+  `atv`, `lumber`, `crates`, `hay`, `sacks`,
   `firewood`, `tarp`, `canopy`), `place` (`cabin`: behind the front seats, `bed`: a
   truck's bed, null when empty), `colors` (`lining`, `fitOut`, ARGB),
   `massKg` (added to `mass`), `lights` (fairy lights, lit with the dials:
@@ -1636,6 +1691,8 @@ own, as the body has them:
 | `wing.front.right`, `wing.front.left`, `wing.rear.right`, `wing.rear.left` | the wings and rear quarters (a truck's bed sides), with their flares |
 | `windscreen`, `window.rear`, `window.door.<door>`, `window.quarter.right` / `.left` | the glass (and the stickers on it) |
 | `headlight.right` / `.left`, `taillight.right` / `.left` | the lamps (lenses, covers, brows) |
+| `exhaust` | the exhaust: the stock pipe, the plain tips, quad tips, side pipes and the six tall takeyari forms, in every pipe finish. On every car that burns fuel; an electric car has none (`damagePartsFor(design)` lists a design's parts; `hasExhaustPart`) |
+| `bedTop` | the bed parts (side tool boxes, a bed rack, a hard cover, a gull-wing work box), on a car that has one fitted (Cars: Bed parts) |
 
 A design keeps each part's stage in `damage` (`{"bonnet": "wrecked"}`; a
 part in good condition is left out, so an undamaged car's design is as
@@ -1663,6 +1720,43 @@ the design's stages:
   carries its own `lamp` and `litNode`; a wrecked lamp is dark (no
   `lamp`, no lit node). In `gameData.lights` each lamp gives its
   `damagePart`, so a game can put out the lamps of a wrecked part.
+
+**The exhaust's stages.** Beat up: dented, leaning, sooty, its finish
+scuffed to bare steel in patches. Damaged: tall pipes kinked back, pipes
+over the roof bent up at their front ends, side pipes hanging at one
+end, tips drooped; more soot and wear. Wrecked: **broken off**: only a
+stub is left on the car (`exhaust.wrecked`, capped where it broke). What
+broke off is in the file too, as an object of its own for a game to
+fling off:
+
+- Its node is `exhaust.loose` (where the two sides break apart, side
+  pipes, quad tips, organ pipes: `exhaust.loose.right` and
+  `exhaust.loose.left`). It is the pipe in its most damaged shape (the
+  kinks it had before it broke, soot, worn finish, a ragged broken end),
+  closed all round, and its node stands at its own middle, where the
+  pipe was on the car. It is always hidden (`extras.visible: false`,
+  `extras.looseOf: "exhaust"`, with `size` and `massKg`) and is not in
+  any stage's `nodes`: setting stages never shows it.
+- `damage.parts.exhaust.loose`: `{stage: "wrecked", nodes, brokeAt,
+  pieces}`. `brokeAt`: where each pipe broke (file axes). `pieces`: for
+  each loose node its `node`, `at` (its middle on the car), `size` (its
+  box) and `massKg` (a rough weight: its skin as 1.5 mm steel).
+- It is also in `racing.breakOff` (Cars: Parts that come off) with a
+  centre, a way to fly and its debris.
+- To throw it: set the exhaust to `wrecked`, show the loose node (or a
+  copy of it) and hand it to the game's physics. car_kit:
+  `CarGlbSwitches.looseOf('exhaust')` gives the nodes.
+- A file written without damage stages has no loose piece (a wrecked
+  design's file shows only the stub; `showExhaust.node` then names
+  `exhaust.wrecked`).
+
+Checked on every body with every exhaust
+(`packages/car_kit/test/pipes_damage_test.dart`): each stage its own
+shape, sootier than the good pipe, off the ground and near where it
+was; wrecked leaves a stub and a closed loose piece centred on its own
+middle; in the file every stage switches and the loose piece stays
+hidden. Review sheets: `packages/car_kit/tool/japan_sheet_test.dart`
+SHEETS=pipesDamage,pipesLoose.
 
 To set a part's stage in a game: show the node names under its stage in
 `damage.parts.<id>.nodes` and hide the other stages' names (a lit lamp:
@@ -1703,6 +1797,352 @@ and kitted, good, mixed and wrecked (`damage_test.dart`, "without
 damage"): it draws exactly what the file with every stage draws at the
 design's stages, lights off and every light on, and every lamp's node
 is in it. The Game pack writes cars with every stage.
+
+### Cars: Show exhausts
+
+Eight exhausts beyond the plain tips, each on every body (slot
+`exhaust`): `quad` (four tips), `sidePipes` (a pipe hung along each
+sill), and the tall takeyari pipes: `takeyari` (raked back),
+`takeyariTall` (upright), `takeyariCross` (crossed behind the tail),
+`takeyariRoof` (up the tail and forward over the roof),
+`takeyariZigzag` (a lightning bolt up the rear corner) and
+`takeyariOrgan` (stepped pipes leaning out from both corners). The slot
+`pipeFinish` sets how they are finished: `chrome` (bright, blued toward
+the mouth), `painted` (the accent colour) or `black`. They are laid
+round the car as built: clear behind whatever bumper is fitted, outside
+a skirt or a flare, over a roof rack. An electric car has none.
+
+In the file the pipes are the node `exhaust` (one mesh), and the file's
+extras carry `showExhaust: {id, finish, node, markers}`:
+
+- `node`: the node shown (`exhaust`; at a damage stage of a file
+  written without damage stages, that stage's node).
+- `markers`: what the pipes do not go well with, for a game to read
+  (nothing is locked out): `pipesBehindTailgate` (tall pipes stand
+  behind a hatch or tailgate that opens against them) and
+  `pipeBesideSlidingDoor` (the lightning pipe beside a sliding door).
+- Tall pipes reach past the body: up to 0.34 m behind the tail and
+  0.5 m over the roof (car_kit's `pipeBehind`, `pipeOver`); the node's
+  own bounds give the real size for a collision box.
+
+Side pipes and a step bar or rock sliders want the same place along the
+sill: the creator says so and keeps one. `tailPipeAt(mounts)` (car_kit)
+gives where the stock tail pipe ends. They take battle damage (Cars:
+Damage, `exhaust`). Checked on every body
+(`packages/car_kit/test/pipes_test.dart`, the eight pipe cars of
+`show_truck_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=pipes.
+
+### Cars: Nose parts
+
+Four slots of parts hung on the front bumper, each on every body and
+with whatever front bumper is fitted (they are laid against the nose as
+built):
+
+- `chin`: `splitter` (a thin blade on two bright rods), `deppa` (a long
+  flat shelf), `deppaPoint` (a shelf drawn to a point), `jaws` (two open
+  scoops), `tusks` (two blocks with a bright tusk each) and `billboard`
+  (a board across the nose with the sign board's words on it: the
+  `sign` slots' text and colours).
+- `canards`: `single` or `twin` small wings on each front corner (on a
+  nose too short before the wheel they sit above the arch).
+- `oilCooler`: `front` (a cooler before the bumper, its two lines
+  looping into the nose).
+- `noseSpare`: `nose` (a spare wheel carried on the nose above the
+  bumper).
+
+In the file: the nodes `chin` (with `chin.rods`, `chin.dark`,
+`chin.tusks` or `chin.words` by form), `canard.right`, `canard.left`,
+`cooler.oil`, `spare.nose` and `spare.nose.post`. The file's extras
+carry `noseParts: {chin: {id, reach, nodes}, canards: {id, nodes},
+oilCooler: {id, nodes}, noseSpare: {id, nodes}, damagePart}` (only what
+is fitted). `reach` is how far the chin stands ahead of the bumper's
+foot in metres (0.1 to 0.38); the nodes' own bounds give the real size
+for a collision box and the ground clearance under a chin.
+
+They take battle damage with the front bumper they hang from
+(`damagePart: bumper.front`): each has that part's beatUp, damaged and
+wrecked nodes (`chin.wrecked`...), switched with it by `setDamage`.
+
+On a three-wheeler's cowl they do not show (the cowl takes the front
+bumper away): `wheelLayout.markers` says so in `frontPartsGiveWay`.
+Checked on every body (`packages/car_kit/test/nose_mods_test.dart`, the
+six nose cars of `show_truck_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=nose.
+
+### Cars: Show wings
+
+Seven wings in the `wing` slot beyond the lips and GT wings, each on
+every body: `itappane` (a flat plank on two low risers), `whaleTail` (a
+wide tray between two fins), `tallUpright` (a blade between tall end
+plates), `sharkFin` (a blade on two swept fins), `goalPost` (two posts,
+a plank across), `butterfly` (two tall panels leaning out and back) and
+`stands` (a big blade on tall braced stands). A show wing stands on
+what the body has: its deck (boot lid or hatch top, any width), a
+pickup's bed rails, or the roof's back end over side-hung back doors.
+The aero finish (`aeroFinish`) colours it like the other wings.
+
+In the file: the nodes `rearWing.show` and, where it has stands,
+`rearWing.show.legs`. The file's extras carry `showWing: {id, rise,
+nodes, on, liftsWith, damagePart}`:
+
+- `rise`: how far it stands over what it is on, in metres (0.09 to
+  0.64); the nodes' bounds give the real size for a collision box.
+- `on`: `deck`, `bedRails` or `roof`.
+- `liftsWith`: the mover it swings with, the lid most of the deck under
+  its feet is part of (`hatch` on a liftgate or boot lid, `engineCover`
+  on the Retro Coupe, whose rear engine's lid is its tail; null where
+  it stands still: on the Roadster and the Gullwing Coupe the engine's
+  cover is ahead of the tail it stands on, and on a bed's rails or a
+  roof's end). On a lid the whole wing sits behind the hinge, so it clears
+  the roof and the back window when the lid is open.
+- `damagePart`: `boot`. The wing has the boot's (or tailgate's) beatUp,
+  damaged and wrecked nodes and is switched with it by `setDamage`.
+
+Checked on every body (`packages/car_kit/test/show_wings_test.dart`,
+the four wing cars of `show_truck_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=wings.
+
+### Cars: Side parts
+
+On every body:
+
+- `overfenders` has three more: `box` (big square flares on all four
+  wheels; arches 0.08 m wider for the wheel fit; where a door's foot
+  lies over part of an arch, as on the Micro Van, the flare keeps under
+  the door there so the door opens clear of it), `fatRear` (swollen
+  arches on the rear wheels only) and `skirts` (a cover over each rear
+  arch, down past the hub). The rear-only ones widen nothing for the
+  wheel fit. Nodes: `flare.<front|rear>.<right|left>` as for the other
+  flares.
+- `mudFlaps`: `black` or `painted` (longer, the body's colour). Nodes
+  `flap.<front|rear>.<right|left>`, hung under the body behind each
+  wheel.
+- `sideMoulding`: `rub` (black) or `chrome`: a strip along each side
+  between the arches. `sidePanels`: `ribbed`: pressed ribs along the
+  lower sides. Both are in lengths, one per panel: `moulding.<door
+  id>` / `ribs.<door id>` on a door (a child of that door's node: it
+  opens and slides with it) and `moulding.<front|rear>.<side>` /
+  `ribs.<front|rear>.<side>` on the fixed panels.
+
+The file's extras carry `sideParts: {mudFlaps: {id, nodes},
+sideMoulding: {id, nodes}, sidePanels: {id, nodes}}` (only what is
+fitted). Each piece takes battle damage with the panel it is on (a
+door's with that door, the rest with the front or rear wing): it has
+that part's beatUp, damaged and wrecked nodes.
+
+Checked on every body (`packages/car_kit/test/side_parts_test.dart`,
+the three side cars of `show_truck_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=sides.
+
+### Cars: Roof parts
+
+Four slots, on every body's roof (Parts, Aero, Roof):
+
+- `roofShow`: `hornFins` (sculpted fins swept up off the roof's back
+  corners, horns over the windscreen's, in the body's colour),
+  `spikeCrown` (rows of spikes and fins all over the roof, two chrome
+  devil horns in front), `mirrorBall` (a mirror ball on a post),
+  `airHorns` (a row of five chrome trumpets), `hornRack` (a frame of
+  coloured trumpet horns across the roof's back) and `rollCage` (an
+  outside roll cage: three tube hoops over the roof on feet, a rail
+  along each edge, a stay down each windscreen pillar; in the trim
+  colour). Nodes `roof.fins`;
+  `roof.crown` + `roof.crown.horns`; `roof.ball.post` + `roof.ball`;
+  `roof.horns`; `roof.hornRack` + `roof.hornRack.horns`; `roof.cage` +
+  `roof.cage.stays` (the stays keep to their pillars when the cage is
+  damaged: only their tops bend with it).
+- `roofPoles`: `flags` (two flags on tall poles: a chequered one and a
+  bolt), `whips` (two tall whip aerials bent back, a ball on each tip)
+  or `radio` (three radio masts, two with coils). Nodes `roof.poles`,
+  `roof.poles.flags`, `roof.poles.tips`. They stand at the roof's
+  edges, so they go with anything else on the roof.
+- `roofLoad`: `pod` (a long white roof box), `luggage` (two leather
+  cases and a duffel), `kayak`, `surfboard` (two boards, fins up),
+  `tentBox` (a roof tent folded in its hard-lidded box) or `boards`
+  (two ribbed recovery boards, red on yellow),
+  each lashed on two bars. Nodes `roof.load.bars` and `roof.load`.
+- `sunVisor`: `visor` (a peak over the windscreen, the body's colour)
+  or `litSign` (a lit sign box there). Nodes `visor.sun`, or
+  `visor.sign` and `light.sign.visor`.
+
+One thing stands in the roof's middle: a `roofShow` part or a
+`roofLoad` is refused (repair takes it off) with a roof rack, a taxi or
+patrol sign, a sign board, a gear sculpture, the other of the two, a
+bonnet scoop a bonnet-less body carries on its roof, or a back fit that
+reaches over the roof. Poles and the visor go with all of them.
+
+The lit sign's words are the car's `sign` text (`texts.sign`, the same
+words as a sign board's), on the cabin page's sign tile; it is the lamp
+`light.sign.visor` on the switch `sign`, lit in the lit pages like the
+other signs.
+
+The parts with their own colours use one more picture, the image
+`room:car_roof_show` in the .glb.
+
+The file's extras carry `roofParts: {roofShow: {id, nodes}, roofPoles:
+{id, nodes}, roofLoad: {id, nodes, keepsShut}, sunVisor: {id, nodes,
+words, lamp, lampSwitch}, damagePart: 'roofGear'}` (only what is
+fitted). `roofLoad.keepsShut` lists the doors a load keeps shut: doors
+that open up over the roof (the Gullwing Coupe's two) would swing
+through it, so a game leaves them shut while the load is on; empty on
+every other body.
+
+All of them take battle damage as one part, `roofGear` ("Roof parts"
+on the Damage page): beat up they lean, damaged they are knocked over
+and bent, wrecked they are crushed down on the roof. The racks and
+signs that were there before do not take damage of their own.
+
+Checked on every body (`packages/car_kit/test/roof_parts_test.dart`,
+the roof cars of `show_truck_flush_test.dart`,
+`body_parts_flush_test.dart`); review sheets:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=roof.
+
+### Cars: Bed parts
+
+One slot, `bedTop` ("Bed parts", Special, Bed parts), on every body
+(`packages/car_kit/lib/src/parts/bed_gear.dart`, built by
+`bed_gear_build.dart`):
+
+| `bedTop` | Name | What |
+|----------|------|------|
+| `toolBoxes` | Side tool boxes | a long tread-plate box along each side, a lid on top, two latches on its outer face. Nodes `bedTop.boxes`, `bedTop.boxes.lid`, `bedTop.boxes.latches` |
+| `bedRack` | Bed rack | a black square-tube frame: posts on foot plates, a rail along each side at the top, bars across. Node `bedTop.rack` |
+| `hardCover` | Hard bed cover | a hard black cover, a raised middle with a vent at its front. Nodes `bedTop.cover`, `bedTop.cover.hump` |
+| `workBox` | Gull-wing work box | a tall box in the body's colour: a roof, a front and a back wall, a sill each side and, over each sill, the side itself as a part that opens; dark inside. Nodes `bedTop.box`, `bedTop.box.inside`, `bedTop.box.seal`, and on each side's hinge node `bedTop.wing.right` / `bedTop.wing.left` the side (a node of the same name), `bedTop.wing.<side>.inside` and `bedTop.wing.<side>.latches` |
+
+Where each stands depends on the body (`bedPlaceOf(mounts)`, the file's
+`bedParts.place`):
+
+- `bed` (the Kei Truck): on the bed's sides. The boxes lie along the
+  sides, a little out over them and most of each box over the bed; the
+  rack's posts stand on the sides and its top is as high as the cab's
+  roof; the cover lies over the whole bed from the tailgate's top to the
+  front wall; the work box stands on the sides over the whole bed, its
+  top a little over the cab's roof, its floor the bed's own.
+- `deck` (the Retro Coupe, the Roadster, the Gullwing Coupe): the same
+  part made for the boot or the tail's deck behind the cabin: two small
+  boxes along its edges, a low rack over it, a cover following it, a
+  smaller box on a skirt that follows it. On a lid that opens they ride
+  on it (under its node; `bedParts.ridesOn` names it, and the work
+  box's sides are hinge nodes on that lid's node, `on` in their
+  extras).
+- `roof` (the Hot Hatch, the Kei Van, the Kei 4x4, the Micro Van, the
+  Tall Wagon, whose tail's top is the roof's end): on the roof's back
+  half, the same way.
+
+Nothing is refused for fit: every part goes on every body. One at a
+time, and with what has its place (the creator greys it out with the
+reason; repair takes it off): on a bed, the cover and the work box take
+the whole bed (no load in it: `backFit`), and no part goes with a load
+that lies over the bed's sides (tarp, canopy, shop box, firewood,
+lumber, hay); a show wing on the bed's rails is in their place, and the
+rack and the work box reach where a wing on the cab's roof stands. On a
+deck, a wing has the place. On a roof, everything that has the roof's
+middle (a rack or basket, a taxi or patrol sign, a sign board, a gear
+sculpture, roof show parts, a roof load, a scoop on the roof, a back
+fill over the roof), the poles on its back corners and a show wing.
+
+The work box's sides are parts that open, written like doors: each a
+node at its hinge along the box's top edge with `extras: {opens: true,
+axis, openAngle}` (`openAngle` 1.396 radians, 80 degrees: turn the node
+about `axis` by `openAngle` times how far open, 0 shut to 1 open; each
+lifts outward). In car_kit the pose keys are the same names, and
+`CarPose.allOpen` has them.
+
+The parts not in the body's own paint use one more picture, the image
+`room:car_bed_gear` in the .glb (tread plate, the cover's black,
+powder-coated tube, rubber, latches, the vent, the box's dark inside).
+The work box's painted pieces are on the body's page in its paint and
+finish.
+
+The file's extras carry `bedParts: {id, place, nodes, opens (the work
+box's two hinge nodes), ridesOn (a lid, when on one), damagePart:
+'bedTop'}`; the design's `parts.bedTop` is in `extras.design`.
+
+They take battle damage as one part, `bedTop` ("Bed parts" on the
+Damage page): beat up they are knocked a little askew and dented,
+damaged they lean and sag, wrecked they are caved in and skewed (over
+a bed the middle sinks down into it; over a roof or a boot never
+through the skin under it), their foot where it was and never higher
+than they stood. Every stage of every piece is in the file
+(`<piece>.<stage>`, Cars: Damage); a side of the work box keeps its
+stages under its hinge node.
+
+Checked on every body, read back from the .glb
+(`packages/car_kit/test/bed_parts_test.dart`; the drawing order:
+`bed_parts_flush_test.dart`); review sheets:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=bed.
+
+### Cars: Show lamps
+
+Three slots, on every body (Parts, Lamps):
+
+- `dayLights`: `ledStrips` (a strip of white diodes under each
+  headlamp) or `halo` (a ring of white light round each headlamp, on
+  the lamp's face). Nodes `light.day.<right|left>` (the lit lens) and
+  `lamp.day.<right|left>` (its body). A halo ring is refused with
+  pop-up headlights (the lamps are in their boxes).
+- `noseStrip`: `lightStrip` (a thin strip of light from lamp to lamp)
+  or `lampBand` (a tall fluted lamp band from lamp to lamp). Nodes
+  `light.strip...` and `lamp.strip...`.
+- `rearBar`: `lightBar` (a red bar of light between the tail lamps) or
+  `louvres` (slats in the body's colour between them). Nodes
+  `light.bar...` and `lamp.bar...`, or `louvre.tail...` (its dark back)
+  and `louvre.tail.slats...`.
+
+The strips and bars are laid on the body's face in lengths. Where the
+number plate is in the way they run either side of it (`.a`, `.b` in
+the node's name), and a length lying on a panel that opens is a child
+of that panel's node and opens with it (the mover's id ends its name,
+`light.bar.a.hatch`).
+
+Lamps: `light.day.*` and `light.strip*` light with the headlamps (the
+`beam` switch); `light.bar*` is a tail lamp (dim with the lights on,
+bright on the brakes). Their lit looks are on the lit page like every
+other lamp's.
+
+The file's extras carry `lampParts: {dayLights: {id, nodes,
+lampSwitch, damageParts}, noseStrip: {...}, rearBar: {...}}` (only what
+is fitted). `damageParts` maps each node to the damage part it goes
+with: `bumper.front` or `bumper.rear`, or the lid's part for a length
+on a panel that opens (`boot`, `bonnet`). Each has that part's beatUp,
+damaged and wrecked nodes.
+
+Yellow lamps and clear covers were there already (`lightCovers`:
+`yellow`, `clear`; `fogLamps`: `roundYellow`).
+
+Checked on every body (`packages/car_kit/test/lamp_parts_test.dart`,
+the two lamp cars of `show_truck_flush_test.dart`,
+`body_parts_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=lamps.
+
+### Cars: Slot mags, wire wheels, bus mirrors, mesh window guard
+
+- `rim` has two more: `slotMag` (five broad arms with a slot between
+  each two, the brakes showing through) and `wire` (a wire wheel: 44
+  thin spokes crossing twice round a small cap, a dark back behind
+  them). They take every rim finish, size, width and tyre like the
+  other rims, and are in the wheel nodes as every rim is (`wheel.*`).
+- `mirrors` has one more: `bus` (tall chrome mirrors on two long
+  stalks, standing well out and forward of the doors). Nodes
+  `mirror.right` and `mirror.left`, children of their doors: they open
+  with them and are damaged and thrown off with them like the other
+  mirrors (Cars: Parts that come off). Where the body's mirrors stand
+  on the wings (the Retro Coupe), a mirror, of any kind, now takes
+  damage with its front wing (`wing.front.<side>`); before it took
+  none.
+
+- `louvres` (the rear window) has one more: `mesh` (a guard: a steel
+  frame of bars standing 3 cm off the back glass, in the aero finish).
+  Node `louvres`, as the slats are: on the hatch or boot it opens with
+  it and takes its damage (`boot`); over a cab's back window (the Kei
+  Truck) it is fixed and takes none, as the slats there.
+
+Checked on every body (`packages/car_kit/test/wheel_mods_test.dart`,
+`wheels_test.dart`, `aero_test.dart`, `face_extras_test.dart`, `wheel_flush_test.dart`,
+`kit_flush_test.dart`, `body_parts_flush_test.dart`); review sheets:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=wheels,guard.
 
 ### Cars: Interior condition
 
@@ -2033,6 +2473,74 @@ every tyre, every edge, the skid plate only when fitted, the rigs named
 are vfx_kit's). Review sheet: `apps/character_creator/tool/racing_fx_sheet_test.dart`
 MODE=seats (all nine bodies; every other MODE reads the seats too).
 
+### Cars: Windows
+
+Every door's side window winds down, on all nine bodies (front and rear
+doors, the Kei Van's sliding doors). Each is a part of its own, a node
+named `window.<door>` (`window.door.right`, `window.door.front.left`,
+`window.door.rear.right`...) **under its door's node**, so it goes with
+the door when that opens. Its glass (`glass.<door>`, at every damage
+stage) and a window sticker on it are under the window's node.
+
+| The window node's `extras` | |
+|---|---|
+| `opens: true`, `window: true`, `on` | a part that opens; the door it is on |
+| `slide` | where the node has moved to when fully open (metres, in the door's own space): down into the door, and a little across it |
+| `axis`, `openAngle` | only on a pane that leans too much to fit the door: it also turns about `axis` through the node (its bottom edge) by `openAngle` radians when fully open |
+| `paneHeight`, `drop`, `full` | how tall the pane is, how far down it has gone when fully open, and whether that is all of it. A door too shallow for its whole pane takes what it can (`full: false`): the rest stays up, in the lower part of the opening |
+| `sill` | up from the door's belt (unit, in the door's space, through the node's place when shut) |
+
+**To wind a window**: set the node's translation to its own plus
+`slide` x t and, if it has `axis`, its rotation to `openAngle` x t about
+`axis`, for t from 0 (shut) to 1 (down). Any t between is a window part
+way down; the game picks. With a depth buffer nothing more is needed:
+the pane goes down inside the door, between its card and its skin, and
+the door hides it. A renderer with no depth buffer should not draw what
+is under `sill` (the creator cuts the pane there).
+
+`extras.gameData.windows` lists them, one entry a window:
+
+| Field | |
+|---|---|
+| `id`, `node`, `door`, `side` | the part and its node (the same name), its door, `right` or `left` |
+| `paneHeight`, `drop`, `full` | as on the node |
+| `inCabin` | how far in front of the door's card (inside the cabin) the pane's foot passes on its way down, at most (metres). 0 on most bodies; more where the body's glass stands in from its door card at the belt |
+| `opening` | what is open when the window is down: `corners` (file axes; its foot front and back, then its top back and front), `width`, `height`, `out` (the way out of the car through it) |
+| `leanOut` | whether someone in the seat beside it (`seat`, as the seat is built) can put an arm and their head out: `level`, `arm` and `head` (from which standing height to which, metres; null: no one), `heights` (the smallest and the tallest the Character Creator makes), `conflicts` for the smallest and the tallest |
+
+`leanOut.level` is a marker, never a refusal: `green` an arm and the
+head at every height, `yellow` at some heights (`arm`, `head` say
+which), `red` no one's arm or no one's head. Conflicts:
+`glassEdgeAboveShoulder`, `frameBelowElbow`, `openingTooSmallForArm`,
+`glassEdgeAboveChin`, `frameBelowHead`, `openingTooSmallForHead`,
+`pillarBesideHead`, `noSeatBeside`.
+
+As built (the right side; the left is its mirror; millimetres):
+
+| Body | Window | Pane | Drop | All of it | Opening | In cabin | Level | Arm out | Head out |
+|---|---|---|---|---|---|---|---|---|---|
+| Hot Hatch | `window.door.right` | 469 | 465 | yes | 498 x 457 | 0 | yellow | 1.41 to 2.31 m | 1.3 to 2.23 m |
+| Kei Truck | `window.door.right` | 692 | 364 | no | 824 x 364 | 0 | yellow | 1.99 to 2.31 m | 1.83 to 2.31 m |
+| Kei Van | `window.door.front.right` | 702 | 403 | no | 657 x 403 | 0 | yellow | 2.0 to 2.31 m | 1.84 to 2.31 m |
+| Kei Van | `window.door.rear.right` | 663 | 454 | no | 897 x 454 | 0 | yellow | 1.81 to 2.31 m | 1.67 to 2.31 m |
+| Tall Wagon | `window.door.front.right` | 691 | 614 | no | 469 x 614 | 0 | yellow | 1.48 to 2.31 m | 1.36 to 2.31 m |
+| Tall Wagon | `window.door.rear.right` | 681 | 631 | no | 715 x 631 | 0 | yellow | 1.41 to 2.31 m | 1.3 to 2.31 m |
+| Roadster | `window.door.right` | 277 | 273 | yes | 478 x 268 | 3 | yellow | 1.73 to 2.31 m | 1.6 to 1.76 m |
+| Gullwing Coupe | `window.door.right` | 299 | 295 | yes | 615 x 265 | 3 | yellow | 1.75 to 2.31 m | 1.62 to 1.74 m |
+| Micro Van | `window.door.right` | 618 | 327 | no | 531 x 327 | 0 | yellow | 1.95 to 2.31 m | 1.8 to 2.2 m |
+| Retro Coupe | `window.door.right` | 419 | 415 | yes | 682 x 413 | 19 | yellow | 1.25 to 2.31 m | 1.15 to 1.96 m |
+| Kei 4x4 | `window.door.right` | 525 | 521 | yes | 746 x 521 | 0 | yellow | 1.06 to 2.31 m | 0.98 to 2.15 m |
+
+The Kei Truck's, the Kei Van's and the Micro Van's doors are shallower
+than their tall panes, so about half of each pane goes down.
+
+Checked on every body (`packages/car_kit/test/windows_test.dart`: the
+part on its door, the pane inside the door's hollow all the way down,
+cut at the belt and whole again shut, drawn in order half down and
+down, every damage stage riding it, the node, its `extras` and the game
+data read back from the `.glb`). Review sheet:
+`packages/car_kit/tool/windows_sheet_test.dart`.
+
 ### Cars: Parts that come off
 
 `extras.racing.breakOff` lists the pieces a wreck can throw off the car,
@@ -2041,10 +2549,11 @@ as bodies of their own (master list 10l):
 
 | key | meaning |
 |---|---|
-| `id` | `mirror.right`, `mirror.left`, `headlight.right`, ..., `taillight.*`, `bumper.front`, `bumper.rear`, `bonnet`, `boot`, `door.right`, `door.left` (the damage part's ids, Cars: Damage), `wheel.<wheel>` |
+| `id` | `mirror.right`, `mirror.left`, `headlight.right`, ..., `taillight.*`, `bumper.front`, `bumper.rear`, `bonnet`, `boot`, `door.right`, `door.left` (the damage part's ids, Cars: Damage), `exhaust` (or `exhaust.right`, `exhaust.left`: a fitted exhaust's broken-off pipes), `wheel.<wheel>` |
+| `looseOf` | only on an exhaust's pipes: the damage part they broke off (`exhaust`). Their `nodes` are the hidden loose nodes (Cars: Damage), not nodes of a stage: set that part to `stage` (the stub is left on the car), then show these nodes and throw them |
 | `part`, `stage` | the damage part (Cars: Damage) it is a piece of, and the stage it comes off at (`wrecked`): show the part at that stage, then take off its `nodes` (a mirror is the mirror nodes of its door's wrecked stage; the door keeps the rest) |
 | `nodes` | the nodes to take off together (keep each one's place in the world when taking it off). A wheel: every tyre-state node of it (only the one shown is seen) |
-| `order` | which go first: 1 mirrors, 2 lamps, 3 bumpers, 4 bonnet and boot, 5 doors, 6 wheels. A game may throw any of them, in any order, or none |
+| `order` | which go first: 1 mirrors, 2 lamps, 3 bumpers and exhaust pipes, 4 bonnet and boot, 5 doors, 6 wheels. A game may throw any of them, in any order, or none |
 | `massKg` | an estimate from its size and what it is (a game's physics may use its own) |
 | `centre`, `size` | its box's middle and size, file axes: the body's centre of mass and its collision box |
 | `out` | a unit vector, out from the car's middle and up: the way it flies when torn off (how fast and its spin are the game's) |
@@ -2060,6 +2569,85 @@ every piece's nodes in the file and in its part's wrecked stage, its
 centre the loaded nodes' box, sane masses, `out` up and away). Review
 sheet: `racing_fx_sheet_test.dart` MODE=breakoff (a wreck throwing every
 piece by its `out`, mass and order, its debris at its impact seat).
+
+### Cars: Paint and livery
+
+Everything painted on a car (its finish, patterns, livery, numbers,
+lettering, wear) is in the file's body picture (the texture `car`, 256
+texels square) exactly as the creator shows it, on all nine bodies;
+nothing of it is drawn at run time. What a game may want to change or
+know is in `gameData`:
+
+- `paint`: `finish` (`solid`, `metallic`, `pearl`, `candy`, `flake`,
+  `shift`, `satin`, `matte`, `primer`), `color` and `second` (opaque
+  ARGB numbers) and `twoTone` (where the second colour goes: `sills`,
+  `mono`, `halves`, `roof`, `roofSills`, `bonnet`). `secondFinish`
+  (`carbon`, `satin`, `matte`) is there only when the second colour has
+  a finish of its own; the weave is painted in the picture.
+- **Colour shift** (`finish: shift`): `paint.shift` is the two ends,
+  `[body colour, shift colour]`. The file has the turn baked in by the
+  way each panel faces (the body colour low on the sides, the shift
+  colour on the roof, the bonnet and the shoulders, and a step on round
+  the colours in the vertex colours of the faces that tip to the ends).
+  That is the whole look for a fixed-light game. A game with a shader
+  of its own may instead turn between the two colours by the view
+  angle; it picks, the file carries both.
+- `livery.pattern` and `livery.patternColors`: the paint pattern's id
+  (`none`, `polkaDots`, `starField`, `stars`, `doorSlash`,
+  `pinstripes`, `scallops`, `lace`, `woodgrain`, `speedLines`, `waves`,
+  `sunset`, `swooshSplit`, `vFront`) and the colours it uses (one or
+  two opaque ARGB numbers). `livery.livery` and `livery.colors` are the
+  livery's, as before (new ids: `lightning`, `diagonalBands`, `broadcast`,
+  `sunrise`, and the manga liveries `mangaInk`, `mangaTone`,
+  `mangaSpeed`, `mangaBurst`, `mangaSpot`: for those `livery.colors` is
+  the ink, then the tone or spot colour (`mangaInk`: the ink alone), and
+  the paper is the car's `paint` colour). Both are already painted in the picture; the ids are for
+  a game that wants to name or sort cars by their paintwork.
+- `livery.number` (the numerals, or null), `livery.numberStyle`
+  (`plain`, `panel`, `roundel`, `disc`, `board`, `shadowed`),
+  `livery.numberTop` (`none`, `bonnet`, `roof`, `both`: where it is
+  painted besides the doors) and `livery.numberColors` (two opaque ARGB
+  numbers; used by `disc`, `board` and `shadowed`). A game that numbers
+  its own grid sets the design's text `number` and builds each car; the
+  numerals are part of the picture.
+- `livery.script` (the side script's words, when it has one) and
+  `livery.sign` (`style`: `arch`, `oval`, `panel`, `menu`; `name` and
+  `line`: the words as typed), with `livery.letterColors` (two opaque
+  ARGB numbers). The lettering is painted in the picture on both sides,
+  reading the right way on each; the words are in the data so a game can
+  show a shop's name in a caption or match a van to its shop.
+- **Itasha wrap**: `livery.wrap` (only on a car that has one) is
+  `style` (`petals`, `starburst`, `ribbons`, `halftone`, `picture`, and
+  the airbrushed murals `flameMural`, `desertMural` and `mural`: the
+  picture across each side),
+  `colors` (two opaque ARGB numbers) and `picture` (whether a
+  character's picture is on it). The backdrop and the picture are
+  painted in the body picture like everything else. The picture itself
+  is saved in the car's design file (`pictures.wrap`: `w`, `h` and
+  `argb`, base64 of the texels as 32-bit ARGB, little-endian, 0 where it
+  is cut away; 96 texels a side at most), so a game that builds cars
+  from designs can put its own character on any car: set
+  `pictures.wrap` and a `wrap` style, and build. The back window's
+  sticker `wrapPicture` puts the same picture across the back window: a
+  piece of its own, `sticker.rear`, as every back-window sticker is.
+- `livery.wear` (`showroom`, `scratched`, `weathered`, `rusty`,
+  `barnFind`, `primerDoor`) and `livery.dirt`: the condition painted in
+  the picture. **Barn find** also rusts the wheels' tiles and fades the
+  small paint tiles (door jambs, painted kit parts), so the whole file
+  is the neglected car. A game that restores a car over time builds the
+  same design at each `wear` step and swaps the picture: the shapes and
+  the mapping are the same at every step.
+- `rims`: `finish` (`painted`, `polishedLip`, `chrome`, `gold`,
+  `gunmetal`) and the rims' colours `front` and `rear` (opaque ARGB; the
+  same unless the design's `rimRear` is `own`). The four wheels share
+  the picture's wheel tiles, so a front/back split is carried in the
+  wheels' own vertex colours (`COLOR_0` of `wheel.front.*` and
+  `wheel.rear.*`, which every glTF loader multiplies into the picture):
+  nothing for a game to do. A game that recolours rims itself can
+  multiply a wheel node's colour the same way.
+- **Metal flake** (`finish: flake`): the flakes are texels of the
+  picture; draw it unfiltered (`textureFilter: nearest`) to keep them
+  crisp.
 
 ### Cars: Taxi and patrol parts
 
@@ -2145,6 +2733,95 @@ back and switched, every pattern step; `service_flush_test.dart`: draw
 order on every body, lamps off and lit, doors shut and open; the
 creator's page: `apps/character_creator/test/car_test.dart`). Review
 sheet: `packages/car_kit/tool/service_sheet_test.dart`.
+
+### Cars: Whole fronts (headlights, grille, front bumper)
+
+Six headlights that replace the whole lamp corner of the nose instead of
+filling the stock lamp holes, one grille and two front bumpers
+(`packages/car_kit/lib/src/parts/kit.dart`, `kit_faces.dart`). Every one
+is an option on all nine bodies, with no fit limits. They are saved in
+the car's `design` under the usual keys, and exported as pieces like any
+other kit part.
+
+| Design key | Option id | Name in the creator | What |
+|------------|-----------|---------------------|------|
+| `headlights` | `roundEyes` | Round eyes | one big round lamp in a deep chrome bezel at each corner of a smooth nose, a round amber indicator by it |
+| `headlights` | `frogEye` | Frog eyes | big round lamps in long pods of the body colour, standing high and proud of the nose |
+| `headlights` | `popUp` | Pop-up headlights | lamp boxes that rise out of the bonnet (out of the nose on the Kei Truck and the Kei Van, which have no bonnet), the lamp on each box's front; down, the nose is smooth (a part that opens: below) |
+| `headlights` | `cutIn` | Cut-in | a round lamp and a small one beside it, sunk in funnels cut into a smooth nose |
+| `headlights` | `boxFour` | Box four | two square lamps a side in a black box standing on the nose, an amber indicator at its outer end |
+| `headlights` | `slim` | Slim | a thin lamp strip right across each corner of a smooth nose |
+| `grille` | `chromeBar` | Chrome bars | bright bars in a dark band right across the nose, from lamp to lamp |
+| `bumperF` | `overrider` | Chrome blade | a slim chromed blade on brackets, two upright overriders on it |
+| `bumperF` | `wideMouth` | Wide mouth | a deep jaw, its mouth open right across: an intercooler's core shows in it, a brake duct each side |
+
+(The older ids are unchanged: `headlights` `rect`, `roundSingle`,
+`roundTwin`, `roundPod`, `square`, `slant`; `grille` `stock`, `mesh`,
+`slats`, `chromeRetro`, `ribbed`, `delete`, `intercooler`; `bumperF`
+`stock`, `lip`, `aero`, `rally`, `chunky`, `steelBar`, `bullBar`,
+`pushBar`, `winch`.)
+
+**Piece names** (nodes in the .glb; `<side>` is `right` or `left`):
+
+| Node | With | What |
+|------|------|------|
+| `pod.<side>` | `roundEyes`, `frogEye`, `boxFour`, `slim`, `cutIn` (and the older `roundPod`) | the panel over the body's own lamp socket, in the body's paint; the lamps stand on it or are sunk in it |
+| `light.head.<side>` | every headlight | the head lamp (a lamp piece: `extras.lamp: "head"`, with its hidden `light.head.<side>.lit` beside it, as every lamp) |
+| `light.head.<side>.high` | `boxFour` | the second square lamp of the box, a lamp piece of its own (`extras.lamp: "high"`: lit on high beam only) |
+| `lid.head.<side>` | `popUp` | the box's lid, flush in the bonnet when down, in the body's paint |
+| `lid.head.<side>.under` | `popUp` | the box's dark inside |
+| `lid.head.<side>.box` | `popUp` | the box's sides |
+| `lens.head.<side>` | `popUp` | the lamp's glass, on the box's front |
+
+The front number plate (`plate.front`) now stands just before whichever
+bumper is fitted (a deep jaw or the wide mouth no longer half buries it).
+
+**Pop-up headlights: the part `lamps`.** With `headlights: "popUp"` the
+file has one more part that opens, written like a door or the bonnet: a
+node named **`lamps`** at the boxes' hinge line (one line across the car:
+both boxes turn together), with
+
+```json
+"extras": {"opens": true, "axis": [x, y, z], "openAngle": 0.62}
+```
+
+and each box's pieces (`lid.head.<side>`, `.under`, `.box`, the lamp
+`light.head.<side>` and its glass `lens.head.<side>`) as its children. To
+raise the boxes, turn the `lamps` node about `axis` through the node by
+`openAngle` times how far up (0 down, 1 up): 0.62 radians on a body with
+a bonnet, 1.2 on the Kei Truck and the Kei Van, whose boxes swing out of
+the nose (the full story is in Size, Parts that open). In car_kit the
+pose key is the same name: `CarPose({'lamps': 1})`, and
+`CarPose.allOpen` includes it. A car without pop-up headlights has no
+`lamps` node.
+
+Each head lamp in a box says so in **`gameData.lights`**: every entry
+on the boxes (the head lamp, and any `.high` part of it; the
+indicators `light.head.*.ind` stay on the nose and have none) carries
+**`behind: "lamps"`**:
+
+```json
+{"kind": "head", "node": "light.head.right", "side": "right",
+ "position": […], "direction": […], "color": …, "behind": "lamps"}
+```
+
+It means: this lamp is hidden until the part named there is open. **A
+game raises the boxes before lighting the lamps** (and may shut them again
+when the lights go off): on "lights on", turn `lamps` to open, then
+switch the head lamps to their lit nodes as for any car. Lamps without
+`behind` (every other headlight, and this car's fogs, tail lamps and
+other lamps) light straight away. How fast the boxes move, and whether
+they stay up by day, is the game's choice: the file ships the boxes down
+with the lights off, like everything else that opens.
+
+With damage, the boxes belong to their side's headlight part (Cars:
+Damage): they change and come off with it.
+
+Checked on every body, read back from the .glb
+(`packages/car_kit/test/faces_test.dart`: every option, the pieces, the
+`lamps` part and `behind`; `faces_flush_test.dart`: the drawing order).
+Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
+`SHEETS=faces,faceparts,facesets`.
 
 ## Monsters: `<name>.glb`
 
@@ -2478,11 +3155,251 @@ word the colourway and the type share said once (`Steel pen`, not
 "Steel steel pen"): character_kit's `gearName`.
 
 File extras: `gear` (its name), `kind` (`weapon`), `type` (the design's
-type id), `weaponKind` (`sword`, `shield` or `vape`), `carry`
+type id), `weaponKind` (`sword`, `shield`, `vape` or `brush`: a paintbrush,
+below), `carry`
 (`rightHand` or `leftForearm`), `look`, `units`, `up`, `forward`, `holdNode`
 (`grip` or `strap`), `sizedFor`, `triangles`, `vertices`, `textureSize`,
 `textureSizes` (`gear: [512, 512]`), `textureFilter`, `vertexColors`, `size`, `bounds` (see Size), and `design` (the whole weapon design: it can be rebuilt from the
 .glb alone).
+
+A race flag (`type: raceFlag`, held like a sword: `weaponKind: sword`,
+its pole along `+Z` from the `grip` node) also has `flag`:
+`{poleLength, clothHoist, clothFly, checks: [along the fly, down the
+hoist], fly, poleAlong: '+Z', clothFalls: '-Y'}` (metres, the cloth's
+size laid flat; `fly`: 0 hanging limp down the pole, 1 flying out flat).
+The cloth is modelled as it hangs (one fixed shape for the chosen
+`fly`), both sides drawn, each check its own faces in the colourway's
+two cloth colours. A game that wants the cloth to move picks how:
+export the flag at several `fly` values and switch between them as it
+is waved, or hide nothing and wave the whole flag by the arm, or put
+its own cloth on the pole using `clothHoist`, `clothFly` and `checks`.
+Checked by `packages/character_kit/test/race_flag_test.dart`.
+
+## Paintbrush: `<name>.glb`, `extras.brush`
+
+A paintbrush is a weapon of `weaponKind` **`brush`** (Weapon Creator,
+type "Brushes"; `packages/character_kit/lib/src/facet/weapons_brush.dart`).
+It is exported as any weapon is ("Weapon / shield" above: the same root,
+`mesh_weapon`, `grip` node with `extras.attach: "grip_R"`, materials and
+file extras), held in the right fist like a sword: the handle runs along
+**+Z** through the fist (the origin), the bristles' tip at +Z; a flat
+head is wide along Y and thin along X. `carry` is `rightHand`.
+
+Ten type ids (`type`): `flatBrush`, `inkBrush`, `giantBrush`,
+`glassQuill`, `fanBrush`, `houseBrush`, `striperBrush`, `combBrush`,
+`decoBrush`, `mopStaff`.
+
+A brush's .glb has two more empty nodes under its root:
+
+| Node | Where | `extras` |
+|------|-------|----------|
+| `paint_tip` | the bristles' tip: **where it paints from** | `role: "paintTip"`, `along: "+Z"`, `width` (the head's width, metres), `thickness` |
+| `grip_second` | (a staff brush only) on the handle above the fist: where the other hand holds it | `attach: "grip_L"`, `role: "secondHand"` |
+
+and its file extras have **`brush`**: what it paints with.
+
+| Key | Value |
+|-----|-------|
+| `sizeClass` | `dagger` (a hand brush: under 0.45 m end to tip), `sword` (under 1.05 m) or `staff` (longer: two hands). **This picks which moves a character gets** (below) |
+| `moveSet` | `sword`, or `sword (two-handed)` for a staff |
+| `length` | from the handle's end to the bristles' tip (metres, for Juno) |
+| `tip`, `root` | the bristles' tip and the middle of their root, from the grip (`[x, y, z]`) |
+| `headWidth`, `headThickness`, `headLength` | the bristles at their widest (Y), thickest (X) and their length. A stroke is `headWidth` wide with the brush's flat to the wall, `headThickness` on its edge |
+| `gripRadius`, `handleEnd` | the handle's radius in the fist; where its end is (z, below the grip) |
+| `secondGrip` | (staff only) z of `grip_second` |
+| `paint` | `load` (`none`, `dipped`, `twoTone`, `rainbow`), `colours` (`#rrggbb` list; empty when clean), `ramp` (`none`, `solid`, `twoTone`, `rainbow`: how to colour its marks) and `amount` (how far up the bristles the paint goes) |
+| `stroke` | the kind of stroke its head leaves: `line`, `calligraphy`, `band`, `slant`, `oval`, `ribbon`, `fan`, `comb`, `wash` or `wide` |
+| `strokeWidth` | the same as `headWidth` |
+| `marks` | the paint marks that suit this head, by kind: `{"stroke": […], "dab": […], "splatter": […], "drip": […]}`: ids of marks in `paint_marks/` (below) |
+
+Sizes are for Juno; on another character the brush is scaled by the
+attach node's `gearScale`, as a sword is, and every length above with
+it.
+
+### Paintbrush moves
+
+A character exported **with a brush in its right hand** carries the
+brush moves for that brush's size, in the same `.glb` as its other clips
+(`apps/character_creator/lib/src/moves/moves_brush.dart`, group `paint`,
+scene `battle`). The moves see the brush as a sword in the right fist
+(loadout `sword`; no `@<loadout>` variants). A character without a brush
+has none of them. Each plays once, from the battle stance and back to
+it.
+
+**Clip names by brush size:**
+
+| `sizeClass` | Clip | Seconds | What it paints |
+|-------------|------|---------|----------------|
+| `dagger` or `sword` (one hand) | `brushStroke` | 1.6 | a stroke across a wall, right to left at eye level, the head's flat to the wall |
+| | `brushStrokeDown` | 1.5 | a stroke down a wall, the fore arm level |
+| | `brushDab` | 1.8 | three dabs on a wall |
+| | `brushFlick` | 1.3 | the brush drawn back over the shoulder and whipped forward: the paint flies off it (a splatter) |
+| `staff` (two hands, the left on `grip_second`) | `brushStaffStroke` | 1.8 | a stroke across a wall, the staff held like a spear |
+| | `brushStaffDab` | 1.8 | two thrusts at a wall, a dab each |
+| | `brushStaffSwing` | 1.6 | drawn up across the body, then cut down across the front: a long stroke in the air, and a blow |
+| | `brushStaffSlam` | 1.7 | stood up high, its head brought down on the ground ahead: a splatter there, and a blow |
+
+The brush is put where each move wants it key by key, on the very
+character and with the very brush exported, so the `paint_tip` runs
+straight along the wall through a stroke and meets it at a dab, on a kid
+as on an adult, with a hand brush as with the longest.
+
+The file's **`clipSet.paint`** (only with a brush carried) lists them, so
+a game never hard-codes a name:
+
+```json
+"paint": {"tool": "paint_tip", "hands": 1,
+          "clips": ["brushStroke", "brushStrokeDown", "brushDab", "brushFlick"],
+          "stroke": ["brushStroke", "brushStrokeDown"],
+          "dab": ["brushDab"],
+          "splatter": ["brushFlick"],
+          "attack": []}
+```
+
+`hands` is 2 for a staff brush; `stroke`, `dab` and `splatter` are the
+clips that leave a mark of that kind; `attack` the clips with a blow
+(`brushStaffSwing`, `brushStaffSlam`).
+
+Each clip's **`extras.paint`**:
+
+```json
+"paint": {"tool": "paint_tip", "hands": 1, "sizeClass": "sword",
+          "poseAt": 0.7, "headWidth": 0.05, "fits": true,
+          "marks": [{"kind": "stroke", "surface": "wall",
+                     "from": 0.4, "to": 1.0,
+                     "start": [x, y, z], "end": [x, y, z],
+                     "length": 0.62, "width": 0.05,
+                     "across": [x, y, z], "normal": [0, 0, -1],
+                     "path": [[0.4, x, y, z], [0.4333, x, y, z], …]}]}
+```
+
+- `tool`: `paint_tip`, the node on the brush's own .glb (on the
+  character's `grip_R`) the marks are laid from.
+- `hands`: 1 or 2; with 2, `secondHand: "grip_second"` (the left fist is
+  there, and the clip's `hands.L` is `fist`).
+- `sizeClass`: the brush's; `headWidth`: its head's width on this
+  character (metres).
+- `poseAt`: the moment the pose is at its fullest (for a still);
+  `hitAt`: (the two staff attacks) when the blow lands.
+- `fits`, `why`: the fit marker, below.
+- `marks`: what the clip paints, in order. All points and directions are
+  in **the character's own space** (metres; +y up, +z the way it faces),
+  read off the figure as the clip was baked: turn them by the
+  character's world transform. Every mark has `kind`, `surface` (`wall`:
+  upright, before the character; `ground`; `air`: a swing's trail, to be
+  laid on whatever the tip crosses), `width`, `across` (the way the head
+  is wide) and, on a wall or the ground, `normal` (the surface's own:
+  `[0, 0, -1]` a wall facing the character, `[0, 1, 0]` the ground).
+  - a **`stroke`**: `from` and `to` (seconds: the tip is on the surface
+    between them), `start` and `end` (where the tip is then), `length`,
+    `width` (what the head really lays, turned as it is) and `path`: the
+    tip at every key from start to end, `[t, x, y, z]`, for laying the
+    paint as the tip goes.
+  - a **`dab`** or a **`splatter`**: `t` (seconds), `point` (where the
+    tip is), `axis` (the way the brush points) and `dir` (a splatter:
+    the way its paint flies). A splatter also has **`tipVelocity`**:
+    **the speed the tip arrives with** (`[x, y, z]`, metres a second,
+    measured over the key before the mark): how hard the paint is
+    thrown, and which way, for a game that throws drops itself.
+
+**The three events.** Each clip's `events` list times the same things:
+
+```json
+"events": [{"t": 0.4, "event": "paint", "kind": "stroke", "mark": 0, "at": "paint_tip"},
+           {"t": 1.0, "event": "paintEnd", "mark": 0}]
+```
+
+| `event` | When | Fields |
+|---------|------|--------|
+| `paint` | a mark starts (a stroke's `from`; a dab's or splatter's `t`) | `kind`, `mark` (its index in `paint.marks`), `at: "paint_tip"` |
+| `paintEnd` | a stroke ends (its `to`) | `mark` |
+| `hit` | the blow lands (`hitAt`): `brushStaffSwing` 0.7 s, `brushStaffSlam` 0.8 s | |
+
+(These use the key `event`; the vape and energy cues use `effect`.)
+
+**Fit markers.** Nothing is locked: a clip that did not come out right
+on this body with this brush says so (`fits: false`) with `why`, a list
+of:
+
+| `why` | Meaning |
+|-------|---------|
+| `noBrush` | what is in the right hand is not a brush |
+| `leftHandFull` | a staff move, and the left hand carries something of its own, so it is not on the staff |
+| `leftArmCarries` | the character carries a shield or a second sword |
+| `armShort` | the right arm could not reach where the move sends the grip (over 2 cm off) |
+| `secondHandOff` | the left hand could not reach the second grip (over 2 cm off) |
+| `strokeBent` | a stroke on a wall or the ground strays more than 1.5 cm from a straight line |
+| `tipOffGround` | a ground mark's tip is more than 4 cm off the ground |
+
+**Not in the pose list.** The portrait poses (`clipSet.poses`,
+`glbPoses`) never include a brush move; use a clip's `paint.poseAt` to
+stop it for a still.
+
+**In an equip set** the bare body's clips are made the same way: with a
+brush in the right hand, its brush moves are there with `clipSet.paint`.
+
+### Paint marks: `paint_marks/` in the game pack
+
+The Creator makes the marks; a game stamps them (on walls, on enemies),
+decides how long they stay and how they fade. A game pack that holds a
+paintbrush (on its own, or carried by a character) gets them once, in
+`<pack>/paint_marks/`, and **`pack.json` has `paintMarks`**:
+`{"file": "paint_marks/paint_marks.json", "bytes": …, "files": {<path>:
+<bytes>, …}}` (every file of the folder). Outside a pack:
+character_kit's `exportPaintMarks()` returns the same files by name.
+
+| File | What |
+|------|------|
+| `paint_marks.json` | `kind: "paint_marks"`, `version` 1, `how` (the rules below, in words), `ramps`, `baked`, `heads`, `marks` |
+| `<id>.png` | a mark's **mask**: rgb = the paint's own light and dark (multiply a colour by it), alpha = paint or none (on or off: use an alpha test, `alphaCutoff` 0.5) |
+| `<id>_map.png` | a mark's **map**: red = where across the stroke (which bristle), green = how far along it, blue = how thick the paint lies; the mask's alpha |
+| `ramp_rainbow.png`, `ramp_gold.png` | colour ramps, 64 x 4 |
+| `<id>_rainbow.png`, `<id>_gold.png` | every mark ready-coloured in those two, for a game that does not tint (`baked`) |
+
+The marks (`id`): strokes `line`, `band`, `bandDry`, `bandTorn`, `wide`,
+`impasto`, `fan`, `comb`, `calligraphy`, `bandDouble`, `swoosh`, `wave`,
+`cross`, `circle`; dabs `dab`, `fanDab`, `dot`; splatters `splat`,
+`blot`, `bloom`, `flick`, `specks`; drips `dripThin`, `dripBand`,
+`dripSplat`.
+
+Each entry of `marks`: `id`, `label`, `kind` (`stroke`, `dab`,
+`splatter`, `drip`), `mask`, `map` (file names), `size` (pixels),
+`start` and `end` (u, v; 0 to 1, v down: the brush moves from `start` to
+`end`; a splatter's are its middle; a drip's `start` is where it hangs
+from), `content` (the painted part: u0, v0, u1, v1), `breadth`,
+`advance`, `tiles`, `alphaCutoff`; a splatter also `spread`
+(`coneDegrees`, `count` [least, most], `scale` [of the head's width],
+`distance` [in head widths], `directional`: the picture points along +u,
+turn it to the swing); a drip also `gravity` (`down: [0, 1]`, `anchor`,
+`stretch` [1, 4] and `runs`: each run's `u`, `v0`, `v1`, `width`, the
+part of the picture a game can draw longer as the paint runs).
+
+How a game uses them:
+
+1. **Which mark.** Read the brush's `extras.brush.marks` (or
+   `paint_marks.json`'s `heads[<the brush's stroke>]`): the ids that
+   suit its head, by kind. Pick any of them for a clip's mark of that
+   kind.
+2. **How big.** Scale the picture so that `breadth` of its height is
+   the mark's `width` (the brush's head).
+3. **Where.** A stroke: lay the picture's `start` on the clip mark's
+   `start` and its `end` on the mark's `end` (or along `path`); for a
+   longer stroke lay another, `advance` of the way on (`tiles`: these
+   read as one long stroke end to start). A dab: at `point`. A
+   splatter: at `point`, or thrown along `dir` / `tipVelocity` with
+   `spread`. Drips: turn the picture's +v to the world's down.
+4. **What colour.** The brush's `paint.ramp`: `solid`: its one colour
+   times the mask's rgb. `twoTone`: its two colours side by side, picked
+   by the map's red (under 0.5 the first). `rainbow`: `ramp_rainbow.png`
+   looked up by the map's red, times the mask's rgb (or use the
+   `<id>_rainbow.png` picture as it is). `none`: a clean brush; the game
+   decides (its own colour, or no paint).
+
+Tests: `packages/character_kit/test/brush_test.dart`,
+`apps/character_creator/test/brush_moves_test.dart`,
+`apps/character_creator/test/game_pack_test.dart`. Sheets:
+`apps/character_creator/tool/paintbrush_sheet_test.dart`,
+`tool/brush_moves_sheet_test.dart`.
 
 ## Props: `<name> - prop - <id>.glb`
 
@@ -2750,6 +3667,112 @@ slots: a new colourway is a line in `driverColourways`,
 Every part was checked turned to both ends of its range (no part passes
 through another). A child node's translation is its pivot less its
 parent's.
+
+### More arcade machines
+
+The arcade's and the lobby's other machines
+(`room_kit/lib/src/arcade_floor.dart`, `arcade_more.dart`,
+`arcade_racers.dart`, `arcade_cars.dart`), all in the group `Arcade`,
+exported as every room object is (node `obj_<id>`, `extras.object` the
+type id below). `<Set>` is the art set, as for the first cabinets
+(`Blank` ships: `acGunPlainBlank`...). No real name, logo or game art
+anywhere.
+
+| Type id | What | Cells, height | Seats | Parts a game moves |
+|---------|------|---------------|-------|--------------------|
+| `acAtm` | a freestanding cash machine: lit sign and screen | 1 x 2, 1.48 m | | |
+| `acBillChanger` | a bill changer: plate, bill slot, shelf, coin cup | 2 x 1, 1.16 m | | |
+| `acTrayBin` | a stainless and laminate bin with a tray top (a surface, top 1.02 m) | 2 x 2, 1.07 m | | |
+| `acBrickPillar` | a brick pillar under a stone cap | 2 x 2, 1.66 m | | |
+| `acGunPlain<Set>` | a light-gun cabinet, a pump gun on its cable | 2 x 2, 1.92 m | | `gun`, `pump`, `cable` |
+| `acGunTall<Set>` | a tall two-player gun cabinet under a curved hood | 2 x 2, 2.19 m | | `gun`, `pump`, `cable`, `gun2`, `pump2`, `cable2` |
+| `acClawGlass<Set>` | the big glass claw machine, LED strips up its posts, plush prizes | 2 x 2, 1.96 m | | `claw` |
+| `acClawCandy<Set>` | a slim candy crane | 2 x 2, 1.64 m | | `claw` |
+| `acClawSquat<Set>` | a squat prize cabinet, boxed prizes | 2 x 2, 1.58 m | | `claw` |
+| `acClawTwin<Set>` | a two-bay glass claw machine | 3 x 2, 1.96 m | | `claw`, `claw2` |
+| `acUprightWide<Set>` | a wide two-player upright with a big screen | 2 x 2, 1.92 m | | |
+| `acUprightSlim<Set>` | a small one-player upright | 2 x 2, 1.69 m | | |
+| `acCandyCab<Set>` | a low sit-down cabinet with its stool | 2 x 3, 1.57 m | 1 (on the stool, `facing` 3.1416: the player faces back toward the cabinet) | |
+| `acUprightDriver<Set>` | a stand-up driver: wheel, pedal box, tread plate | 2 x 2, 1.87 m | | `wheel` |
+| `acOffroad<Set>` | an off-road driver with a separate padded seat, roof lamps and grab rails | 2 x 4, 2.12 m | 1 | `wheel` |
+| `acBucketDriver<Set>` | a sit-down driver with a bucket seat | 2 x 4, 1.96 m | 1 | `wheel` |
+| `acTwinRacer<Set>` | two seats in lit pods before a twin-screen cabinet | 3 x 6, 1.82 m | 2 | `wheel`, `wheel2` |
+| `acCockpitSim<Set>` | an open-frame cockpit on a stepped stage before two wide screens | 4 x 5, 2.06 m | 1 | `wheel` |
+| `acCarBack<Car><Set>` | the back half of one of our own cars, its own seats facing a twin-screen cabinet | 3 x 6, 1.82 m | 2 | `wheel`, `wheel2` |
+| `acKiddie<Car>` | a coin-op kiddie ride: one of our own cars at 46 % on a post over a coin base | 2 x 4 | 1 child (on the part `ride`) | `ride` |
+
+**States.** The cabinets, the cash machine, the bill changer and the
+claw machines are lights (`off`, `on`, `broken`, sound `arcade` on the
+game machines), with every glow part in the file both ways (`_glow`,
+`_glow_off`) and the cracked dead screen under `<id>_state_broken`, as
+the first cabinets (Room object states). The game cabinets also have a
+second look, **`attract`** (`extras.switch.looks`: `original`, then
+`attract`; `flags.alt`): the screen showing its attract picture instead
+of its play picture, under `<id>_look_1`. A kiddie ride's states are
+`off` and `running` (`extras.switch.runningIn: ["running"]`).
+
+**Cars.** The car-back racers and the kiddie rides are the Car
+Creator's own bodies, baked into room_kit (`arcade_cars.g.dart`). Each
+paint is a type of its own (no colourway slots):
+
+- `acCarBack<Car><Set>`, `<Car>` one of `Tangerine`, `Lilac`, `Coral`
+  (the roadster), `HatchGrape`, `HatchNight` (the hot hatch),
+  `CoupeLemon`, `CoupeMint` (the coupe): e.g. `acCarBackHatchGrapeBlank`.
+- `acKiddie<Car>`, `<Car>` one of `Tangerine`, `Lilac`, `Coral` (the
+  roadster), `JeepTangerine`, `JeepLilac` (the 4x4), `TruckMint`,
+  `TruckLemon` (the kei truck): e.g. `acKiddieTruckMint`.
+
+Their pictures are in the file as `tex:ac_car_<body>_...` (`<body>`:
+`roadster`, `hotHatch`, `retroCoupe`, `kei4x4`, `keiTruck`). Every other
+machine has five colourways (four bold, one muted).
+
+**The parts** (nodes `<id>_<part>`, extras as written):
+
+| Part | Its extras | How a game uses it |
+|------|-----------|--------------------|
+| `wheel`, `wheel2` | `axis`, `openAngle` (2.36 radians either way) | turn the steering wheel about `axis` through the node, as the first driver's |
+| `gun`, `gun2` | `part`, `pivot` | the pump gun on its hooks: a node of its own, for a game to lift off and aim (take it to the player's hands; the gun's own space starts at `pivot`) |
+| `pump`, `pump2` | `part`, `parent` (`gun` / `gun2`), `slide` (`[-0.06, 0, 0]`; the second gun is turned round: `[0.06, 0, 0]`) | the pump handle, a child node of its gun: slide it by `slide` (metres) and back to pump |
+| `cable`, `cable2` | `part`, `to` (`gun` / `gun2`), `plug` (`[x, y, z]`: where the cable goes into the gun, from the gun's rest place), `length` (1.6 m) | the cable from the cabinet (the node's place) to the gun: a game that moves the gun draws its own cable from the node to the gun's `plug`, never longer than `length` |
+| `claw`, `claw2` | `part`, `pivot`, `travel` (`[x0, z0, x1, z1]`: the box the claw may move in, the object's own space, metres), `drop` (how far it can go down, metres) | move the claw inside `travel`, lower it by up to `drop`; a two-bay machine's two claws each stay in their own bay |
+| `ride` (a kiddie ride) | in the object's `extras.rideParts`: `part: "ride"`, `pivot`, `axis` `[1, 0, 0]`, `rock` 0.06 (radians either way), `rate` 0.7 (times a second), `bob` 0.012 (metres), `rider: "child"`; `logic.ride.kind: "kiddie"` | while `running`: turn the node about `axis` by `rock` x sin(2π x `rate` x t) and lift it by `bob` x sin(the same), as the fun park's rides (Rides); the seat is on this part, so the child rides with it |
+
+**Art slots**, drawn and added as the first cabinets' are (Arcade
+cabinets: files `<slot>_<set>.pixelforge.json`, the set `blank` ships).
+A game cabinet's slots are `<prefix>_screen` (playing),
+`<prefix>_attract` (the attract look) and `<prefix>_broken` (the cracked
+glass), all three the screen's size, plus `<prefix>_marquee` and, where
+it has them, `<prefix>_panel` and `<prefix>_side`:
+
+| Machine | Prefix | Screen (texels) | Marquee | Panel | Side |
+|---------|--------|-----------------|---------|-------|------|
+| `acGunPlain` | `ac_gun` | 36 x 27 | 48 x 16 | 50 x 18 | 34 x 52 |
+| `acGunTall` | `ac_gt` | 44 x 33 | 44 x 17 | 62 x 15 | 38 x 90 |
+| `acUprightWide` | `ac_uw` | 48 x 36 | 64 x 15 | 68 x 20 | 38 x 78 |
+| `acUprightSlim` | `ac_us` | 28 x 21 | 34 x 11 | 38 x 15 | 28 x 70 |
+| `acCandyCab` | `ac_cc` | 48 x 36 | 50 x 14 | 54 x 22 | 38 x 66 |
+| `acUprightDriver` | `ac_ud` | 36 x 27 | 48 x 15 | | 34 x 78 |
+| `acOffroad` | `ac_or` | 36 x 27 | 48 x 17 | | 30 x 78 |
+| `acBucketDriver` | `ac_bd` | 36 x 27 | 48 x 17 | | 30 x 78 |
+| `acTwinRacer` | `ac_tw` | 36 x 27 | 104 x 15 | | |
+| `acCockpitSim` | `ac_ckp` | 64 x 36 | 112 x 16 | | |
+| `acCarBack` | `ac_cb` | 36 x 27 | 104 x 15 | | |
+
+The claw machines have `<prefix>_marquee` and `<prefix>_front` (40 x 44,
+the panel under the glass): `ac_clg` (big glass, also `ac_clg_side`),
+`ac_cnd` (candy crane), `ac_sqt` (prize cabinet), `ac_twn` (two bays).
+The cash machine: `ac_atm_screen` and `ac_atm_broken` (24 x 18). Not art
+slots (the machines' own pictures): `ac_atm_sign`, `ac_chg_plate`,
+`ac_brick`, the LED strips `ac_led_*`, the twin racers' side cheeks
+`ac_tw_cheek` and `ac_cb_cheek_<car>`.
+
+Checked, read back from a room's .glb, by
+`packages/room_kit/test/arcade_more_test.dart` (every machine's node,
+states, seats, parts and their data, lit and unlit parts, the attract
+look, the art slots); `apps/character_creator/test/arcade_car_bake_test.dart`
+fails when the baked cars no longer match car_kit. Sheets:
+`apps/character_creator/tool/arcade_sheet_test.dart` (`WAYS=true`: the
+colourways; `SCENE=true`: the arcade room).
 
 ### The boat pond
 
@@ -3195,7 +4218,7 @@ Parts of a piece (`<pid>` its id):
 | Node | What it is |
 |------|------------|
 | `<pid>_building_<tile>_<RRGGBB>` | one mesh per finish (material `building:<tile>_<RRGGBB>`: the owner's photo tile recoloured) |
-| `<pid>_windows` / `<pid>_windows_lit` | the glass by day and its lit twin (material `glow`: unlit, vertex colours); `extras`: `state: lit`, `litWhen` false / true; the one not shown has `visible: false` (KHR_node_visibility) |
+| `<pid>_windows` / `<pid>_windows_lit` | the glass by day and its lit twin (material `glow:nl_windows`: unlit, the rooms behind the glass in its picture, each pane's colour in `COLOR_0` tinting its own: see Night lighting); `extras`: `state: lit`, `litWhen` false / true; the one not shown has `visible: false` (KHR_node_visibility) |
 | `<pid>_windows_dark` | panes that stay dark at night (always shown) |
 | `<pid>_sign` | the sign board: a picture slot, `extras`: `picture: sign`, `size` [w, h] m |
 | `<pid>_screen` / `<pid>_screen_lit` | the big screen by day (material `building:screen`) and glowing (material `glow`): `picture: screen`, `size`, `state: lit`, `litWhen` |
@@ -3227,6 +4250,164 @@ cracks along window heads, sills or floor lines, even at a PS1-style low
 resolution. Checked for every type, ground floor and upper floor kind,
 built and in the .glb, by `packages/room_kit/test/building_seams_test.dart`
 (sheet: `apps/character_creator/tool/building_seams_sheet_test.dart`).
+
+### Forest and industrial areas: linings, pole wires, the far backdrop
+
+What closes a road in, so a driving area reads as a place the whole way
+along (master list 10j8; `room_kit/lib/src/linings.dart`,
+`wire_build.dart`, `area_backdrop.dart`, `forest_props.dart`,
+`forest_masses.dart`, `industrial_props.dart`). Three new keys in an
+outdoor room's JSON, and two groups of objects.
+
+**`linings`** (up to 24): a wall of cedars or a cut rock face that
+follows a street round its bends and up its slopes, or a line of cells.
+
+| Key | Value |
+|-----|-------|
+| `id` | its name |
+| `kind` | `cedars` (a wall of cedars: 13 m high as made, 8 to 18) or `rock` (a cut rock face: 4.6 m, 1.5 to 9) |
+| `colourway` | (when not the original) a colourway of its catalogue object (`ntfCedarWall`, `ntfRockFace`) |
+| `height` | (when set) metres |
+| `street`, `side`, `from`, `to`, `out` | along a street: its id, `left` or `right` of the way the street is laid, the stretch (0 to 1 along it), and how far beyond its pavement or guardrail (metres, up to 12) |
+| `points` | or, without `street`: a line through cells' middles (`[[x, z], …]`, up to 24), its front facing right of the way it is drawn |
+
+Where a lining would cross another road, a building, a bridge, water or
+the area's edge it stops and starts again past it.
+
+In the .glb each run is built a span at a time (about 8 m), the spans
+meeting without a seam: nodes **`lining_<id>_<n>`** (n from 1), each
+with `extras`: `lining` (the run's id), `liningIndex` (from 0), `kind`,
+`colourway`. The file extras **`linings`** give each run for a game's
+collision (a lining is solid: a car does not go through it):
+
+```json
+"linings": [{"id": "west", "kind": "cedars", "object": "ntfCedarWall",
+             "colourway": "original", "street": "pass", "side": "left",
+             "height": 13, "depth": 3.7, "solid": true,
+             "spans": [{"node": "lining_west_1",
+                        "line": [[x, y, z], …],
+                        "back": [[bx, bz], …]}]}]
+```
+
+`line` is the span's front in the room, a point a metre (a rock face's
+foot, a cedar wall's trunks); `back` the way back from the road at each
+of those points (a unit vector, x and z); `depth` how far it stands
+behind its line (3.7 m cedars, 1.9 m rock) and `height` how high. A
+simple collision: a wall along `line`, `depth` thick toward `back`,
+`height` high.
+
+**`wires: true`**: wires hang from pole to pole. Every utility pole
+(`sfUtilityPole`) is joined to the pole nearest it and to the nearest
+one the other way (4 to 45 m apart), three wires a pair, each hanging in
+a curve. In the .glb they are one node, **`pole_wires`** (`extras`:
+`wires: true`, `links`: each pair's two object nodes, `["obj_<a>",
+"obj_<b>"]`), for a game to hide or sway; the file extras
+**`poleWires`** say the same (`node`, `links`). Looks only: no
+collision. A room without `wires` has neither.
+
+**`backdrop`**: a far backdrop round the area, so a road never runs out
+into empty sky: `hills` (two rows of low green hills), `woodedHills`
+(wooded ridges, their tops jagged with trees), `mountains` (wooded
+foothills under far rocky peaks), `skyline` (a town's roofs and a city's
+towers, windows lit at night) or `harbour` (water out to sheds, tanks,
+ships, cranes and chimneys, a city behind; beacons and windows lit at
+night). In the .glb: one node **`area_backdrop`** (material `backdrop`:
+unlit, double-sided, its haze in its vertex colours, darker under a dark
+sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`), and
+the file extras `backdrop`: `{"kind": …, "node": "area_backdrop"}`.
+Looks only: nothing to drive on or hit.
+
+Every ready-made outdoor area has one: Back yard, Lakeside edge of
+town and Road network `hills`, Meadow hollow and Track kit circuit
+`woodedHills`, Interchange and Town streets `skyline`, Cedar pass
+`mountains`, The works `harbour`. The `backdrop` material's extras say
+`fogged: false`: its haze toward the far air (blue with distance by
+day) is already in its colours, so a game draws it without its own
+fog, as the Room Creator does (engine3d's loader reads it). Its mesh
+is **the same at every time of day**, vertex for vertex; only
+`COLOR_0` changes (darker and bluer at dusk and night, ridges' rising
+slopes a little lit and falling ones shaded, a far building's shaded
+side), so a game blends two times' backdrops by their colours exactly
+as it blends the rest of the area (`timeOfDay`). The lit windows of a
+skyline or harbour and the scattered lights of a house on the hills
+are small faces of the same mesh: lit in the night colours, the hill's
+own colour by day, so nothing to switch. Under snow its hills are
+white. Checked by `packages/room_kit/test/backdrop_test.dart`. (A battle's own backdrop is
+another thing: `battle_backdrop`, Battle set-up.)
+
+**Group `Forest`** (object type ids; cells are half metres):
+
+| Type id | What | Cells, height |
+|---------|------|---------------|
+| `ntfCedar` | a tall straight cedar: a bare red trunk, a narrow dark crown high up (a car passes under it) | 2 x 2, 13 m |
+| `ntfCedarStand` | three cedars of different heights, one object | 8 x 6, 14 m |
+| `ntfCedarGiant` | the great cedar, its roots spreading, a straw rope round its trunk with paper streamers | 6 x 6, 18 m |
+| `ntfTreeThin` | a slender leaning forest tree | 1 x 1, 7.3 m |
+| `ntfLog` | a fallen log, moss along its top; gives way to a hard hit (`breaks`, kind `knocks`: Track kit) | 8 x 2, 0.72 m |
+| `ntfStump` | a cut mossy stump | 3 x 3, 0.56 m |
+| `frRopeFence` | two posts and two sagging ropes, laid end to end along a drop; knocked down by a car (`breaks`, kind `knocks`) | 4 x 1, 1.02 m |
+| `frShrine` | a wayside shrine: a red shelter with a plank roof on a concrete platform, three stone figures in bibs, two stone lanterns | 6 x 4, 1.95 m |
+| `ntfCedarWall` | a wall of cedars, 8 m: trunks close together, bushes between, crowns one behind another (what a `cedars` lining is made of) | 16 x 10, 16.3 m |
+| `ntfCedarGrove` | a clump of seven cedars, seen from all round | 12 x 12, 15.4 m |
+| `ntfRockFace`, `ntfRockFaceShort` | a cut rock face, 8 m and 4 m long, strata in ledges, grass along its top (what a `rock` lining is made of) | 16 x 4 and 8 x 4, 4.7 m |
+| `ntfVerge` | a strip of undergrowth, 8 m: ferns, tufts, low bushes | 16 x 2, 0.75 m |
+| `rdTunnelMouth` | a road tunnel's mouth: a concrete portal set into a hill, 2 m of tunnel behind it | 22 x 4, 8.7 m |
+| `rdTunnelBore` | 8 m of the tunnel under its hill, a row of lamps along its crown (a light: `range` 11) | 22 x 16, 14.3 m |
+
+A tunnel is a mouth, bores, and a mouth turned round, on a level
+straight; a car drives through (9 m wide inside, the arch 5 m high). Its
+footprint is the whole tunnel: a game reads the shape (the mesh) for
+collision. The hill's flanks reach 2.5 m past the piece's own cells each
+side, into the land. The trees and the rock run 0.8 m into the ground,
+so on a slope nothing hangs in the air. The trees, log, stump, walls and
+rock have the nature set's second look, `Photo` (`flags.alt`; Room
+object states).
+
+**Group `Industrial`:**
+
+| Type id | What | Cells, height |
+|---------|------|---------------|
+| `inTank` | a process tank on legs: a cone bottom, bands, a ladder in its hoops | 7 x 7, 6.34 m |
+| `inPipeRun` | 4 m of two pipes on concrete sleepers, flanged at their ends (sections butt end to end), a wheel valve | 8 x 2, 0.95 m |
+| `inPipeBridge` | pipes carried over a road: two lattice towers 9 m apart, girders 5.2 m up | 25 x 3, 5.7 m |
+| `inContainer` | a shipping container, 6.06 m, its doors +z (a surface, top 2.59 m) | 5 x 13, 2.59 m |
+| `inYardLight` | a floodlight mast, three heads; a light: `range` 6, `power` 6, `beam` 50 (Light pools) | 1 x 1, 8.7 m |
+| `inCrane` | a gantry crane on its rails: two A-frames 12 m apart, a girder 6.5 m up, a cab, a trolley and a hook; a light (`range` 16) | 27 x 10, 7.75 m |
+| `inDock` | a loading dock, 1.1 m high: a concrete ramp up to its platform (a surface, top 1.1 m) | 22 x 7, 2.16 m |
+| `inWall` | 4 m of yard wall, a pier at its left end | 8 x 1, 2.7 m |
+| `inBarrier` | a concrete road barrier, 2 m | 4 x 1, 0.82 m |
+| `inChimney` | a banded factory chimney with a beacon (a light: `range` 9) | 6 x 6, 24.5 m |
+| `inDuct` | a wall duct: a fan box, a riser, a cowl | 2 x 1, 5.82 m |
+| `inCabinet` | switchgear cabinets on a plinth, conduits up the wall | 3 x 1, 3.85 m |
+| `inWallLamp` | a lamp on a wall arm, 3.3 m up (a light: `range` 9) | 1 x 1, 3.45 m |
+
+A car drives under the pipe bridge and the crane and up the dock's ramp:
+their footprints are the whole thing, and a game reads the shape. Every
+light is an ordinary room light (`off` / `on`, both in the file; its
+pool baked at dusk and night, `lightPools`).
+
+**Two ready-made areas** (in `roomSamples`, Load room; their JSON:
+`packages/room_kit/samples/cedar_pass.room.json`,
+`the_works.room.json`), each 100 x 100 m, a racetrack first, their open
+road ends on the area's edges where the next area joins:
+
+- **Cedar pass**: a two-lane mountain road winding 9 m down, shut in the
+  whole way by walls of cedars, cut rock and rail, mountains behind: a
+  tunnel through a rock spur, a hairpin over a drop, a bridge over a
+  stream, a dirt shortcut down an old logging chute, a clearing with the
+  shrine and the great cedar, lamps lit from dusk.
+- **The works**: two yard roads between warehouses and factory blocks, a
+  harbour and a city behind: pipe bridges and the gantry crane over the
+  roads, floodlight masts along the kerbs, poles with their wires,
+  chimneys and tanks; ways through an alley, the container stacks, a
+  long shed whose walls break, and up the loading dock's ramp. Its
+  ground is wet after rain, with its dry look and its puddles both in
+  the export (the game picks).
+
+Checked by `packages/room_kit/test/forest_industrial_test.dart` (both
+areas read back from their .glb: backdrop, linings, wires, objects,
+lights at night, the design). Sheets:
+`apps/character_creator/tool/forest_industrial_sheet_test.dart`.
 
 ### Battle set-up (version 5)
 
@@ -3382,7 +4563,7 @@ File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
-`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors, `skyFade` when it has one, as in the design; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up; `marks` when it has any: see Marked spots), `levels`
+`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors, `skyFade` when it has one, as in the design; `skyThings` outdoors: see The sky; `backdrop` when it has one: see Forest and industrial areas; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up; `marks` when it has any: see Marked spots), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),
@@ -3415,7 +4596,29 @@ the middle; a game turning that light off can fade its share) and, near
 a traffic light, `signals` (`{of, signal: red|amber|green, colour,
 pull}`: the lenses' nodes, not baked, as the game lights them; it tints
 the puddle with the lit lens's colour times its pull); checked by
-`packages/room_kit/test/weather_wet_test.dart`), `timeOfDay` (an
+`packages/room_kit/test/weather_wet_test.dart`. The shine of the wet
+streets: `weather.shine` names the film nodes, `<street mesh>_shine`
+(extras `wetShine: true`, `of`: its street mesh), one beside every
+street mesh, set 2 cm over it (its node's translation); material
+`wetshine` (unlit, `alphaMode: BLEND`, `extras.blend: "add"`,
+`extras.clear` `{tint 0, cover 0.3, edge 1, shine 0, glow true}`): its
+`COLOR_0` is added to the road under it, 0.3 of it seen from straight
+above and all of it seen low along the road (cover + edge x (1 -
+|normal . view|)^2), black adding nothing. Its colours are what the wet
+road throws back: the sky's colour everywhere, and each lamp, lit
+window, shop front or sign near as a streak of its own colour down the
+road, long along it; the streaks strong at night, the sky's sheen by
+day. The film is its street's own mesh: its `POSITION`, `NORMAL`,
+`TEXCOORD_0` and indices are the street mesh's own accessors, so the
+file holds them once and the film adds only its `COLOR_0` (a file with
+streets grows by about a tenth). Hidden when exported dry, like the
+puddles: a game shows the film nodes with the wet materials and the
+puddles. Each puddle is dark seen from above and has its own mirror
+inside it, `puddle_<n>_shine` (the same material; it shows and hides
+with its puddle), carrying the colour the puddle throws back (`tint`).
+A game that wants no shine leaves every node with `extras.wetShine`
+hidden (or removes them): nothing else depends on them. Checked by
+`packages/room_kit/test/wet_shine_test.dart`), `timeOfDay` (an
 outdoor area set to a time of day, step 10j4 part 2: `{now, looks}`:
 the time it was exported at, and every time in order of its hour, each
 `{name: dawn|day|dusk|night, hour (6, 12, 18.5, 22: a suggestion; the
@@ -4009,6 +5212,321 @@ the bay, as the walls that break do. **Marks** (`breakMarks`):
 `bayDoors` when its walls break (the roll-up doors don't; a car goes in
 through an open one).
 
+### Where grounds meet: the `edge_*` pieces
+
+Outdoors, where a road's asphalt meets the land, and where a dirt,
+gravel or sand path runs through grass or onto a road, the cut from one
+ground to the next is covered by edge pieces
+(`packages/room_kit/lib/src/ground_edges.dart` makes their pictures from
+the grounds' own tiles, `edge_build.dart` builds them). Each is an
+ordinary opaque mesh on the ground's layer (`extras.layer: -1`) lying a
+hair over what it covers (12 mm over a road, 3 cm over the land), as a
+puddle does. **A game has nothing to do: draw them like any other
+ground.** They are looks only: no collision, nothing to read for
+driving.
+
+| Node | `extras.edge` | What | Material | Other extras |
+|------|---------------|------|----------|--------------|
+| `edge_road_<road>_<ground>` | `road` | the roadside, along every stretch of road (or race-track) edge that has no pavement: from 0.2 m on the asphalt out a ragged metre or so over the land: asphalt crumbled and cracked along its rim, gravel, bare earth, then the land's own ground coming back in tufts | `edge:<road>:<ground>` | `road` (the road's ground id, e.g. `phAsphalt`), `ground` (the land's ground id), `dry` and `wet` |
+| `edge_path_<path id>` | `path` | a loose path's frayed sides and ends: ragged tongues of its own ground out over the land beside it | the path's own ground material | `path` (its id), `ground` |
+| `edge_mouth_<path id>` | `mouth` | where a loose path runs onto a road: its ground washed out over the asphalt, furthest along the two wheel lines (the path itself now stops at the road's edge) | the path's own ground material | `path`, `ground`, `mouths` (each mouth's point, `[x, y, z]`) |
+| `edge_tracks_<path id>` | `tracks` | two worn tyre tracks down the path's first 6 m from the road, fading out | `edge:tracks:<ground>` | `path`, `ground` |
+
+- One `edge_road_*` node for each pair of road ground and land ground
+  in the area (all its stretches in one mesh).
+- Which grounds get an edge: the land must be soil (`grass`, `phMeadow`,
+  `phGrass`, `phLitter`), earth (`phDirt`, `phEarth`), stones
+  (`phGravel`, `phStones`, `phPebbles`) or sand (`phSand`,
+  `phSandWhite`, `phSandCoral`, `phSandRipple`, `phSandWet`). Made
+  ground (paving, concrete, asphalt) has none. A path is "loose" when
+  its own ground is earth, stones or sand.
+- None under snow (the snow lies over the edges itself), none on a
+  bridge, over water, under a building.
+- **Dry and wet.** A roadside is a street surface: its node carries
+  `dry` and `wet` (`edge:<road>:<ground>` and `edge:<road>:<ground>~wet`)
+  like every street mesh, both materials and pictures are in the file,
+  and it is listed in the file's `weather.wetMaterials` (an area with
+  streets). A game that
+  swaps the street's materials for rain swaps these the same way (see
+  "Picking between the versions a file ships").
+- The pictures (`edge:<road>:<ground>`: 256 px, four different 8 m runs,
+  2 m across, 32 texels a metre like every ground) are in `images` and
+  `textureSizes` under the material's name.
+
+Checked by `packages/room_kit/test/ground_edges_test.dart` ("where
+grounds meet").
+
+### Light pools: `<name>_lit` nodes and `~lit` materials
+
+`COLOR_0` can only darken a picture. So a lamp's pool baked onto dark
+asphalt could never be brighter than the asphalt's own daytime grey, and
+did not read as light. Where an area's lights are strong on the ground,
+the exporter now moves those triangles into a brighter copy of the
+ground (`packages/room_kit/lib/src/glb_export.dart`):
+
+- **`<name>_lit`**: a node, a child of the ground part `<name>` it was
+  cut from (e.g. `street_ground_phAsphaltGrey_lit` under
+  `street_ground_phAsphaltGrey`), holding the triangles of that part
+  whose corners a light reaches strongly. The part itself keeps the
+  rest. Together they are the whole ground, with no gap and no overlap.
+- **`<material>~lit`**: the lit node's material (the floor's:
+  `ground:<finish>~lit`): the same picture made `gain` times as bright
+  (image and `textureSizes` entry of the same name). The lit node's
+  `COLOR_0` is that much lower, so **the two meet without a seam**, and
+  the pool has room to shine past the picture's own brightness.
+
+The lit node's `extras`:
+
+| Key | Value |
+|-----|-------|
+| `litOf` | the ground part's node name it was cut from |
+| `gain` | how many times brighter its picture is than the part's (1 to 2.5) |
+| `material` | its material's name (`<material>~lit`) |
+| `layer` | the part's layer (ground: -1 or -2) |
+| `dry`, `wet` | (a street surface) the lit twins of the part's own two looks: `<dry>~lit` and `<wet>~lit`, both in the file |
+| `visible` | `false` when the part itself is hidden |
+
+`roomLitGain` (room_kit, 2.5) is the most a twin is brighter than the
+ground's own picture; a picture whose own texels are already bright gets
+less (`gain` says how much; a twin under 1.02 is not made).
+
+When a file has them: an outdoor area with lights, exported with their
+pools baked (dusk or night, the lights on), **or set to a time of day**.
+With a time of day, every time's file (day and the lights-off dawn too)
+has the very same `_lit` nodes, corner for corner, because which
+triangles go to the twin is decided by how strongly the lights would
+reach them at full night with all of them on (over 0.8 of the day's
+sun), never by the time exported. So blending two times by mixing
+`COLOR_0` per vertex works on the lit nodes exactly as on the rest. An
+area with no time of day set, exported by day, has no `_lit` nodes.
+
+What a game does:
+
+- **Nothing**, to show the file as exported: draw `_lit` nodes like any
+  other ground (unlit material, `COLOR_0` times the picture).
+- **Dry / wet**: when swapping a street part's material to its `wet` (or
+  back), swap its `_lit` child to its own `wet` (or `dry`) too.
+- **Skid marks, decals, its own ground effects**: treat a part and its
+  `_lit` child as one surface.
+- **A game that lights the lamps itself** uses the day file (or a
+  time's file with the lights off), as before: see `lightPools`.
+
+Checked by `packages/room_kit/test/ground_edges_test.dart` ("light
+pools").
+
+**A light's beam: `beam`.** An object's light (`logic.light` in its node
+extras and in the room JSON's catalogue tags: `glow`, `colour`, `range`)
+can now also carry:
+
+| Key | Value |
+|-----|-------|
+| `power` | (when not 1) how many times a lamp's strength: a floodlight high on a mast, whose pool still shows on the ground |
+| `beam` | (when it has one) degrees from straight down to the beam's edge. 0 or missing: it shines all round, as a lamp does |
+
+A beamed light throws its light down in a cone, so its pool on the
+ground has a shape and an edge: inside the beam it is **2.3 times** as
+strong (`LightTag.beamGain`) as the same light shining all round;
+outside it only its spill is left, **0.5** (`LightTag.beamSpill`: the
+walls beside it, the ground far off); it fades smoothly between the two
+from 8 degrees inside the edge to 4 degrees past it. The two numbers are
+room_kit constants, not in the file. A game lighting such a lamp itself
+uses a spot light pointing straight down with that half angle (the
+baked pool is: how much the surface faces the light x `power` x the beam
+factor / (1 + 4 x distance² / `range`²)). Today the yard floodlight
+(`inYardLight`) has one: `beam: 50`, `power: 6`, `range: 6`.
+
+### The tunnel, its hill and the cedar wall (new look)
+
+The same object ids and nodes as before; what changed is how they look
+and how high they stand (`forest_masses.dart`, `hill_art.dart`,
+`forest_linings.dart`):
+
+- **`rdTunnelMouth`** (22 x 4 cells) is now 8.7 m high, **`rdTunnelBore`**
+  (22 x 16 cells) 14.3 m: `height` in an object's extras and its `size`
+  and `bounds` include the hill and what grows on it (the bore's young
+  cedars). The road's clear way through is unchanged: 9 m wide inside,
+  3.2 m walls, the arch 5 m high at its crown.
+- The portal is a modest collar of concrete round the arch (0.75 m); a
+  grass bank lies forward and down from the hill's crest to just over
+  it, worn to bare earth and stones toward its foot; cut rock shows only
+  beside the portal and low on the hill's flanks. On top: low bushes,
+  rocks showing through and, on a bore, young cedars. It reads as a
+  hillside the road goes into, not a block with a hole in it.
+- **Textures `nt_hill` and `nt_hillbank`** (in `images` as `tex:nt_hill`
+  and `tex:nt_hillbank`, 256 px, 32 texels a metre): `nt_hill` is a
+  hill's top (grass worn through to earth and stones in soft patches),
+  8 m square, tiling both ways; `nt_hillbank` a bank from its top (v 0:
+  grass) down to its foot (v 1: bare earth and stones), 8 m along,
+  tiling along only. Made from the owner's photo grounds.
+- **The cedar wall** (`ntfCedarWall`, and every `cedars` lining) has
+  depth: a second row of crowns stands about 1.5 m behind the front
+  row's trunks, taller, each its own shape, out of the wood's dark
+  mass, which now stands back behind them. Its footprint and the
+  linings' collision data (`depth`, `back`) are as before.
+- A **wooded backdrop**'s near edge is trees in two rows, each with a
+  lit side and a shaded one, instead of one jagged card. A single cedar's
+  crown is in tiers that catch the light.
+
+Checked by `packages/room_kit/test/ground_edges_test.dart` ("trees with
+depth", "the hill over a tunnel").
+
+### Night lighting: halos, lit windows, lamps on the sample roads
+
+**A halo round every light outdoors: `<id>_halo`.** Every object with a
+light (`logic.light`) in an outdoor area has a soft halo round its lamp
+(`packages/room_kit/lib/src/halo_build.dart`): six flat fans through the
+light's middle, turned every way, the light's colour in their middles
+fading to black at their rims, so from any side they read as one round
+glow with no edge.
+
+- **Where it is.** Inside the object's lit glow node (`<id>_glow`...,
+  `extras.glow: true`) when it has one: it shows and hides with that
+  node, the switch a game already uses for the lamp, and has no
+  `visible` of its own (`extras.withGlow: true`). A light with no glow
+  part has its halo straight under `obj_<id>`, hidden by itself
+  (`extras.visible: false`, `KHR_node_visibility`) while the light is off.
+- **Material `halo`**: unlit, `alphaMode: BLEND`, double-sided,
+  `extras.blend: "add"`, `extras.clear` `{tint 0, cover 1, edge -1,
+  shine 0, glow true}`: its `COLOR_0` is added to what is behind it
+  (black adds nothing), all of it where a fan faces the view and none
+  edge on. No picture.
+- **Its extras**: `halo: true`, `of` (`obj_<id>`), `centre` ([x, y, z],
+  object space: the light's own place), `radius` (metres: the light's
+  `range` x 0.11 x √`power`, 0.3 to 1.6), `colour` (`#RRGGBB`, the
+  light's), `strength` (how strong it was baked: 1 at full night, 0.15
+  by day, `night` between), `glowIn` (the states it shows in, as the
+  glow's), `withGlow`.
+- The same mesh at every time of day; only its colours (its strength)
+  change, so it blends with the rest. No snow on it, none indoors, and
+  it is no part of a thing's `size` or `bounds`.
+- In the Room Creator, `RoomView.setLight(id, on)` switches an object's
+  glow, its point light and its halo together, without a rebuild (what
+  a game does with the three nodes).
+
+**Lit windows show rooms: `glow:nl_windows`.** A building's lit panes
+(`<pid>_windows_lit`, a breach's `_lit` panes) are no longer flat
+cream: their material is `glow:nl_windows` (unlit; its picture,
+`tex:nl_windows` in `images`, 256 px), a look into the room behind the
+glass drawn in light tones, each pane's own colour in `COLOR_0` (warm,
+pale, cool) tinting it. The picture has four rows of 64 texels, each
+tiling along: row 0 a shop (strip lights, shelves, a counter: shop
+fronts and glass doors), row 1 four rooms side by side (curtains, a
+blind, a bare room, net curtains: house and flat windows, one room a
+pane, a row of them along a wide pane), row 2 an office floor (band and
+curtain-wall windows) and row 3 plain light (a lamp's lens, a lit band:
+nothing behind). A game draws it like any unlit textured material; the
+lit/dark switch is as before (Room object states).
+
+**Road lamps reach farther.** The tall road lamp `sfLampTall` has a
+light `range` of 20 (it was 9), so its pool shows on dark asphalt from
+its 6 m head. The lantern post `sfLampPost` is unchanged.
+
+**The sample roads carry lamps.** The ready-made areas with roads or a
+track have lights along them, lit from dusk, their pools and halos in
+their files at dusk and night: Lakeside edge of town (lantern posts
+along both pavements, every 13 m), Road network (tall lamps along the
+highway and the main road, lantern posts on the town street),
+Interchange (tall lamps along the highway and the road over it), Town
+streets (tall lamps added along the west road) and Track kit circuit
+(yard floodlights, `inYardLight`, round the outside of the lap about
+every 30 m, facing the track). Each has at least six lights.
+
+Checked by `packages/room_kit/test/night_lighting_test.dart`.
+
+### Shadows: `<id>_shadow` nodes
+
+Outdoors, everything that stands on the ground stands in a soft shadow
+of its own (`packages/room_kit/lib/src/shadow_build.dart`,
+`shadow_art.dart`), so it sits in the ground and is not laid on it. It
+is not the sun's shadow at one hour: it is the shade a thing keeps
+under itself at any time of day, the same in every time's file, so it
+chooses nothing for a game. Each is a flat piece lying 5 cm over the
+ground (over a wet street's film too) and following it: road, pavement,
+grass and terrain alike.
+
+| Node | Where | `extras.of` | `extras.kinds` |
+|------|-------|-------------|----------------|
+| `<id>_shadow` | inside the object's node `obj_<id>` (it moves and goes with it): a dark blot round its foot, wider the taller it stands; under a tree's crown or anything else that spreads over it, also a wider, lighter shade with a leafy edge | `obj_<id>` | `["contact"]` or `["contact", "crown"]` |
+| `<building>_shadow` | beside the building, at the root: a dark band 1.5 m wide along its foot all round, following the ground | the building's id | `["building"]` |
+| `<lining span>_shadow` | inside the lining span's node `lining_<span>`: a band along the foot of a wall of cedars or a cut rock face | `lining_<span>` | `["trees"]` or `["rock"]` |
+
+Every one has `extras.shadow: true`. Only things on the floor at ground
+level that are not covers and stand on nothing else get one; nothing
+indoors has any.
+
+**Material `shade:sh_shadow`**: unlit, `alphaMode: BLEND`,
+`extras.blend: "multiply"`, `extras.clear` `{tint 1, cover 0, edge 0,
+shine 0}`: what is under it is multiplied by its picture (white changes
+nothing, so it has no edge). The picture (`tex:sh_shadow` in `images`,
+64 px wide, two blots one over the other) has the contact shadow in its
+top half (dark and even, fading out round it) and the crown's shade in
+its bottom half (lighter, its edge broken into leaf-sized pieces, a few
+gaps of light); a little blue in both, as shade outdoors is lit by the
+sky. A shadow is no part of a thing's `size` or `bounds`.
+
+**What a game does**: nothing, to draw them (a multiply blend after the
+ground). A game that casts shadows of its own hides (or removes) every
+node with `extras.shadow`; nothing else depends on them.
+
+Checked by `packages/room_kit/test/shadow_test.dart`.
+
+### The sky: `area_sky`
+
+Every outdoor area has a sky over it (`packages/room_kit/lib/src/sky_build.dart`):
+low-poly clouds (a far row low round the horizon, a nearer bigger row
+over it, a few high ones, gaps of clear sky between), the sun, a
+crescent moon and 240 stars, on a dome past the backdrop. It is in
+every time's file with **the same meshes**: only their colours change,
+and where the sun and the moon stand (their nodes' turns).
+
+| Node | What | Material | `extras` |
+|------|------|----------|----------|
+| `area_sky` | the dome's group, at the area's middle | none | `area: "sky"`, `radius` (metres: the backdrop's far radius + 40), `follow: "camera"`, `layer: -4` |
+| `sky_stars` | the stars | `skyglow` | `sky: "stars"`, `strength` (how bright as exported: 0 by day, 1 at night), `depthBias`, `layer` |
+| `sky_sun` | the sun's disc and its glow | `skyglow` | `sky: "sun"`, `turn`, `height` (degrees: round from the area's back, -z, clockwise seen from above, and over the horizon), `colour`, `half` (its disc's half width in degrees), `depthBias`, `layer` |
+| `sky_moon` | the crescent moon and its glow | `skyglow` | `sky: "moon"`, as the sun |
+| `sky_clouds` | all the clouds: flat cut-outs, pale on top, shaded under | `sky` | `sky: "clouds"`, `top` and `base` (their colours as exported), `depthBias`, `layer` |
+
+- **Material `sky`** (the clouds): unlit, double-sided, no picture, its
+  colours as they are, `extras.fogged: false` (no fog on it).
+- **Material `skyglow`** (sun, moon, stars): unlit, `alphaMode: BLEND`,
+  double-sided, `extras.blend: "add"`, `extras.clear` `{tint 0, cover 1,
+  edge 0, shine 0, glow true}`, `extras.fogged: false`: added over the
+  sky, black adding nothing, so the stars are in a day's file too,
+  unseen; the sun is black (gone) in a night's file, the moon in a
+  day's.
+- **`extras.fogged: false`** on a material: the reader draws it without
+  fog. engine3d's glTF loader reads it (`Surface.fogged`).
+- **`extras.depthBias`** on a node (metres nearer in the depth order):
+  engine3d's loader reads it (`Node.depthBias`). The sky's parts carry
+  0.04: drawn under everything (layer -4) but at their own distance,
+  not set back as a ground layer is.
+- The sky is no part of the place's `size` or `bounds`, takes no snow.
+
+**File extras `skyThings`** (outdoors): `node` (`area_sky`), `radius`
+(as on the node), `parts` (`["sky_stars", "sky_sun", "sky_moon",
+"sky_clouds"]`), `now` (the look as exported) and `times` (`dawn`,
+`day`, `dusk`, `night`: each time's look). A look is `{cloudTop,
+cloudBase (#RRGGBB), stars (0..1), sun: {turn, height, colour}, moon:
+{turn, height, colour}}` (a colour of `#000000`: not there).
+
+**What a game does**:
+
+- **Keeps the dome round its camera.** Each frame it puts `area_sky`
+  at the camera and scales it so its dome stands inside the camera's
+  far plane: about 0.74 of the draw distance (scale = draw distance x
+  0.74 / `radius`), so the stars, sun and moon, a little past the dome,
+  still draw. The Room Creator does exactly that: `RoomView.skyAt(eye,
+  drawDistance)` (`skyDomeFar` = 0.74). It draws the sky first.
+- **Blends times** like the rest of the area: mix two times' files'
+  `COLOR_0`, and turn `sky_sun` and `sky_moon` between the times'
+  `turn` and `height` (`skyThings.times`).
+- **Weather**: hides the parts its weather does not want (`sky_clouds`
+  for a clear night, `sky_sun` or `sky_stars` under heavy cloud...).
+  Nothing else depends on them.
+
+Checked by `packages/room_kit/test/sky_test.dart`.
+
 ## Attach points
 
 What a game needs to hold a weapon or sit on a ride (approved by the
@@ -4206,6 +5724,9 @@ is added to the folder's name rather than writing into another).
   portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
   effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
+  paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
+  energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
+  lighting/lighting.json, shadow_blots.png      (every pack: the lighting set; the suite's EXPORTS.md, Lighting)
   equip/<name> equip/equip.json and its files   (equip sets)
 ```
 
@@ -4223,6 +5744,9 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `look` | the look every file was made in (`ps1` ... `clean`) |
 | `units`, `up` | `metres`, `+Y` (as every file) |
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
+| `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
+| `energy` | (when it holds a character, or "Every effect" is ticked) `{file, bytes, files}`: `energy/energy_attacks.json` and every file of `energy/` (path: bytes); see Energy attacks |
+| `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the suite's `EXPORTS.md`, Lighting |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
 
 Each entry of `things`:
@@ -4239,7 +5763,7 @@ Each entry of `things`:
 | `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points |
 | `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
-| from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
+| from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `lighting` (the lighting look its design is shown in: an id of `lighting/lighting.json`), `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
 
 An equip set (the Game pack's "Equip sets": a character ticked there,
 its outfits every character in the pack; see Equip set) is listed after
@@ -4910,6 +6434,395 @@ Same sidecar format, with `kind: "emote"`, `blend: "alpha"`, `loop: false`,
 
 Next step: an "Effects" page in the Creator to preview, tune and export
 these (and more effects: flames, lightning, ice).
+
+## Energy attacks
+
+Balls of energy, flaming balls, beams in three sizes, the glow that
+gathers before one is fired and the burst where it lands
+(`packages/vfx_kit/lib/src/energy.dart`), and the nine bare-hand moves a
+character fires them with
+(`apps/character_creator/lib/src/moves/moves_energy.dart`). The effects
+are low-poly meshes, not sprites: a game moves and stretches them
+itself. Two halves:
+
+- **the effect pieces**: `<name>.glb` + `<name>.energy.json`. The app
+  writes them in two places: the Effects screen's **Export all**
+  (`Documents/Character Creator/Effects/energy/`), and every **game
+  pack** that holds a character or has "Every effect" ticked
+  (`<pack>/energy/`, listed in `pack.json`'s `energy`: Game pack). So a
+  pack with a character carries both halves: the clips in the
+  character's `.glb` and the pieces they are played with. In code:
+  vfx_kit's `exportEnergy(dir)` (the files by name: `energyFiles()`; one
+  piece: `exportEnergyPiece`);
+- **the character's clips**: in every character's own `.glb`, with a
+  node that says where the attack starts at every moment.
+
+Nothing here is a rule. Every number is a start a game can change.
+
+### The effect pieces: `<name>.glb` + `<name>.energy.json`
+
+All of them go into one folder (`energy/`):
+
+| File | What |
+|------|------|
+| `energy_charge.glb` + `.energy.json` | the glow that gathers before an attack (`kind: "charge"`) |
+| `energy_ball.glb` + `.energy.json` | a small ball with a tail (`kind: "ball"`) |
+| `energy_ball_flame.glb` + `.energy.json` | a ball in two crowns of flame, with embers (`kind: "ball"`) |
+| `energy_beam_thin.glb`, `energy_beam_medium.glb`, `energy_beam_wave.glb` + `.energy.json` | the three beams (`kind: "beam"`) |
+| `energy_impact_small.glb`, `energy_impact_medium.glb`, `energy_impact_big.glb` + `.energy.json` | the burst where an attack hits (`kind: "impact"`) |
+| `energy_page.png` | the one texture page, on its own (each .glb also embeds it) |
+| `energy_colourways.json` | the seven ready colourways |
+| `energy_attacks.json` | the attack table: which pieces make which attack, and how to play it |
+
+Axes of every piece: metres, +y up, **+z the way the attack travels**.
+A ball's origin is its middle; a beam's is its start; the charge's is
+the point it gathers on; an impact's is the point hit.
+
+**The .glb.** A small tree of named nodes, each mesh in one of four
+materials, and named animations that key only the nodes' `translation`,
+`rotation` and `scale` (linear, or `STEP` for the flicker: 15 steps a
+second, `stepsPerSecond`). Nothing fades: every piece ends by shrinking
+or thinning to nothing, so a game only has to play the animation. Each
+animation has `extras`: `loop` and `duration` (seconds). Nodes that must
+face the camera have `extras.billboard: true` (also listed in the
+sidecar's `billboards`). Vertices carry `COLOR_0`: a brightness (the same
+value in r, g, b and alpha), to be multiplied in. The texture sampler is
+nearest, clamped.
+
+**The four materials** (all `KHR_materials_unlit`):
+
+| Material | `extras.slot` | `extras.colour` | `extras.blend` | What |
+|----------|---------------|-----------------|----------------|------|
+| `energy_core` | `core` | `core` | `opaque` | the white-hot middle; no texture |
+| `energy_glow` | `glow` | `glow` | `additive` | the glow |
+| `energy_aura` | `aura` | `aura` | `additive` | the outer glow and flames |
+| `energy_spark` | `spark` | `core` | `additive` | crackles of lightning |
+
+The three additive materials are written `alphaMode: BLEND`,
+`doubleSided` and carry **`extras.clear.glow: true`**
+(`"clear": {"glow": true, "tint": 0, "cover": 1, "edge": 0, "shine": 0}`).
+glTF has no additive blend of its own, so this is the mark to read:
+**draw every material whose `extras.blend` is `additive` (or whose
+`extras.clear.glow` is true) with an additive blend**: its colour times
+its texture's alpha times `COLOR_0` is added to what is behind it; black
+adds nothing; it writes no depth. Where shells overlap they add up, which
+is what makes the glow fall off in hard bands and burn out to white in
+the middle, from any side, with no shader. (engine3d reads the same
+`clear.glow`; "See-through parts" has the other `clear` values.) Drawn
+with a plain alpha blend instead the pieces still show, only duller.
+
+**The texture page** (`energy_page.png`, 256 x 128, embedded as the image
+`energy_page`): white, its alpha the brightness, in a few hard levels.
+Top left: a round glow with a four-point flare. Beside it: streaks.
+Under them: plain. The right half: a shock ring in four frames, thick to
+broken. Every piece and every colourway uses this one page.
+
+**Colours.** An attack has three colours: `core` (near white), `glow`
+and `aura`. The texture is white, so recolouring is only setting each
+material's base colour to the colour its `extras.colour` names
+(`energy_spark` uses `core`). Each sidecar gives the colours the file
+was written in (`colours`: `{"core": "#RRGGBB", "glow": …, "aura": …}`)
+and their name (`colourway`). `energy_colourways.json`
+(`format: "energy-colourways/1"`) lists the ready ones under
+`colourways`: `azure`, `gold`, `ember`, `crimson`, `violet`, `jade`,
+`rose`. Pieces are written in `azure`, the flaming ball in `ember`. A
+game may use any three colours of its own.
+
+**The sidecar** (`<name>.energy.json`, `format: "energy-piece/1"`; the
+same object is the .glb's top-level `extras`): `name`, `kind`, `glb`,
+`axes`, `triangles`, `colours`, `colourway`, `materials` (each material's
+`colour` and `blend`), `recolour` (the rule above, in words),
+`billboards`, `stepsPerSecond`, `animations` (`{<name>: {seconds,
+loop}}`), and what belongs to its kind:
+
+| Kind | Root node | Animations | Its own keys |
+|------|-----------|------------|--------------|
+| `charge` | `charge` (the ball: `orb`) | `gather` (1 s, once: grows out of nothing while streaks rush in), `hold` (0.6 s, loop: full), `release` (0.12 s, once: a flash and gone) | `radius` 0.1 (metres as written), `how` (scale the whole piece by the attack's charge radius / `radius`) |
+| `ball` | `ball` (`energy_ball`), `flameball` (`energy_ball_flame`) | `fly` (0.4 s, loop) | `radius` (0.09; flaming 0.16), `hit` (`{"shape": "sphere", "radius": …}`), `speed` (m/s: 16; flaming 12); `energy_ball` also `tail` (`node: "tail"`: its scale z stretches the tail, 1 as drawn, about 7 radii long; 0 hides it on a ball held still. `fly` keys this same scale for the tail's flicker, so set it after the animation is applied, or leave that channel out) |
+| `beam` | `beam` | `flow` (0.4 s, loop: the beam running), `end` (0.24 s, once: it thins to nothing) | `radius`, `hit`, `extendSpeed`, `stretch`, `headLength`, `muzzleRadius` (below) |
+| `impact` | `impact` | `burst` (once: 0.36 s small, 0.48 s medium, 0.72 s big) | `reach` (metres: 0.45, 0.9, 2.0), `hit` (a sphere, radius 0.6 x `reach`), `how` (put it on the point hit, its +z the way the attack was going, play `burst` once and remove it) |
+
+### Stretching a beam
+
+A beam .glb has three parts under its root `beam`:
+
+- `muzzle`: the flare where it starts (stays at the origin);
+- `body`: the beam itself, **1 m long along +z as written**;
+- `head`: the rounded front end, at z = 1 as written.
+
+The sidecar's `stretch` names them (`{"body": "body", "head": "head",
+"how": …}`). For a beam `L` metres long:
+
+1. set node `body`'s **scale z = L** (x and y stay 1);
+2. set node `head`'s **translation z = L**;
+3. leave `muzzle` alone, and keep `flow` playing (it keys other nodes:
+   `body_shape`, `head_shape` and the flare, never `body`'s scale or
+   `head`'s place, so the two do not fight).
+
+When fired, grow `L` from 0 at **`extendSpeed`** metres a second (thin
+44, medium 30, wave 20) until the head meets something or reaches the
+attack's `range`; then hold `L` there, and play the impact piece at the
+head, again and again, for as long as the beam is on. To stop, play
+`end` (0.24 s) and remove the piece.
+
+**Hit shapes.** A beam's `hit` is a capsule:
+`{"shape": "capsule", "radius": …, "from": "the origin", "to": "the head
+node"}`: a line from the piece's origin to the `head` node, `radius`
+thick (1.04 x the beam's `radius`: thin 0.035, medium 0.13, wave 0.4).
+Test it while the beam is on (the attack table suggests every 0.1 s,
+`hitEvery`). A ball's `hit` is a sphere about its middle; an impact's a
+sphere about the point hit. `headLength` and `muzzleRadius` are the
+head's length and the flare's radius in metres, for a game that wants to
+stop the beam a little short of a wall or keep the flare clear of the
+hands.
+
+### The attack table: `energy_attacks.json`
+
+`format: "energy-attacks/1"`. Metres and seconds for a character of
+Juno's size (a character clip's `energy.scale` scales the pieces and the
+distances for other sizes). It has:
+
+- `origins`: where an attack can start: `palms` (between both hands),
+  `palm_R`, `fingertip_R`, `chest_core`, `mouth`;
+- `originNode`: `energy_origin` (the node on the character, below);
+- `poses`: the character clips by origin and role (the same table as a
+  character's `clipSet.energy`, below);
+- `pick`: in words, how a real-time game and a turn-based game use it;
+- `attacks`: five, small to big:
+
+| `id` | `label` | Projectile piece | Impact piece | `chargeScale` | `suits` (best origins; any will do) | `range` |
+|------|---------|------------------|--------------|---------------|-------------------------------------|---------|
+| `ball` | Energy ball | `energy_ball` | `energy_impact_small` | 0.7 | `palm_R`, `fingertip_R`, `palms` | 12 |
+| `flame_ball` | Flaming energy ball | `energy_ball_flame` | `energy_impact_medium` | 1.2 | `palm_R`, `mouth`, `palms` | 12 |
+| `beam_thin` | Thin beam | `energy_beam_thin` | `energy_impact_small` | 0.4 | `fingertip_R`, `palm_R`, `mouth` | 16 |
+| `beam_medium` | Beam | `energy_beam_medium` | `energy_impact_medium` | 1.0 | `palm_R`, `palms`, `chest_core`, `mouth` | 16 |
+| `beam_wave` | Big wave | `energy_beam_wave` | `energy_impact_big` | 1.6 | `palms`, `chest_core`, `mouth` | 24 |
+
+Each attack has `id`, `label`, `kind` (`ball` or `beam`), `pieces`
+(`charge`, `projectile`, `impact`: piece names), `suits`, `chargeScale`
+(scale the charge piece by this) and the same attack written two ways.
+**A game picks the one that matches how it plays; both are always
+there.**
+
+- **`realtime`** (the game moves the parts itself): `chargeSeconds`
+  (`least` and `full`: how long to gather), `radius`, `hit`, `range`
+  (metres), then for a ball `speed` (m/s) and `life` (seconds: `range` /
+  `speed`), for a beam `extendSpeed`, `stretch`, `hitEvery` (0.1 s) and
+  `endSeconds`; and `impact` (`piece`, `seconds`, `hit`).
+- **`turnBased`** (the game plays it through): `distance` (how far the
+  target stands: 5 m as written), `seconds` (the whole length) and
+  `sequence`: steps in order, each with `step`, `at` (seconds from the
+  start), `seconds`, `piece`, `play` (the piece's animation), `where`
+  (`origin`, `target`, or `origin to target`), `pose` (which role of
+  character clip plays: `charge`, `fire`, `hold`, `recoil`) and for the
+  charge `scale` and `then` (the animation to go on with). The steps are
+  `charge`, `fire`, `travel`, then for a beam `sustain` (with `with`: the
+  impact piece played at the target every `every` seconds) and `end`,
+  then `hit`. For another distance, change the `travel` step's `seconds`
+  to distance / speed; any `seconds` can be stretched.
+
+### On the character: the origin nodes
+
+Every character .glb has five empty nodes that mark where energy leaves
+the body, each a child of a joint, each with
+`extras.energyOrigin: "<its name>"`. **A node's +z is the way an attack
+leaves it.**
+
+| Node | Child of | Where | Axes |
+|------|----------|-------|------|
+| `palm_L`, `palm_R` | `handL`, `handR` | the middle of the open palm, on its skin | +z out of the palm, +y to the finger tips |
+| `fingertip_L`, `fingertip_R` | `handL`, `handR` | the tip of the hand | +z on along the fingers, +y out of the back of the hand |
+| `chest_core` | `chest` | just clear of the breastbone | +z forward, +y up |
+
+The file's extras list them: **`energyOrigins`**:
+`["palm_L", "palm_R", "fingertip_L", "fingertip_R", "chest_core"]`. They
+are placed for each body and size, and they are there whether or not a
+game uses the energy clips (a game's own attack can start from them).
+
+There is one more node, and it is the one to use with the clips:
+**`energy_origin`**, a child of `hips`
+(`extras: {"energyOrigin": "energy_origin", "keyed": true}`; the file's
+extras name it in **`energyOriginNode`**). At rest it sits at the
+`chest_core` point. **Every energy clip keys its `translation` and
+`rotation`**, so that at every moment of the clip it is exactly where
+the attack starts, its +z the way the attack goes (+y as near up as that
+leaves):
+
+- origin `palms`: half way between the two palms, moving out ahead of
+  the hands as they turn to face the same way;
+- `palm_R`: a little out from the right palm; `fingertip_R`: a little
+  beyond the finger tips;
+- `chest_core`: the chest point;
+- `mouth`: just in front of the lips, measured on that character's own
+  face (there is no `mouth` node: `energy_origin` is how a game finds
+  it).
+
+So a game needs no table of offsets: **read `energy_origin`'s world
+transform each frame, and put the charge piece, the ball's start or the
+beam's root there, turned the same way.** The keys are in the hips' own
+axes (it is the hips' child), so the world transform is right wherever
+the game has moved or turned the character.
+
+### On the character: the nine clips
+
+In every game export, whatever the character carries (group `energy`,
+scene `battle`; no `@<loadout>` variants). Both hands are a chain of
+four clips played in a row; the other five are each whole in one clip,
+from the battle stance and back to it.
+
+| Clip | Origin | Role | Seconds | Loop | What |
+|------|--------|------|---------|------|------|
+| `energyCharge` | `palms` | `charge` | 1.6 | no | into the coil: the knees sink, the body turns away, both hands cup a growing ball at the hip |
+| `energyFire` | `palms` | `fire` | 0.5 | no | out of the coil: both palms thrust at the enemy; ends braced in the thrust |
+| `energyHold` | `palms` | `hold` | 0.4 | yes | braced in the thrust while the beam runs |
+| `energyRecoil` | `palms` | `recoil` | 0.9 | no | the beam cuts out: kicked back, then to the stance |
+| `energyBlast` | `palm_R` | `attack` | 0.7 | no | a quick small blast off the right palm |
+| `energyHand` | `palm_R` | `attack` | 1.6 | no | a beam off the right palm, the left fist back |
+| `energyFinger` | `fingertip_R` | `attack` | 1.25 | no | a thin beam off the right hand's finger tips |
+| `energyChest` | `chest_core` | `attack` | 1.6 | no | gathered in a crouch, then out of the chest |
+| `energyMouth` | `mouth` | `attack` | 1.6 | no | a breath drawn in, then out of the mouth |
+
+The file's **`clipSet.energy`** lists them by origin and role, so a game
+never hard-codes a clip name (`energy_attacks.json`'s `poses` is the
+same table):
+
+```json
+"energy": {
+  "palms": {"charge": "energyCharge", "fire": "energyFire",
+            "hold": "energyHold", "recoil": "energyRecoil"},
+  "palm_R": {"attack": "energyHand", "quick": "energyBlast"},
+  "fingertip_R": {"attack": "energyFinger"},
+  "chest_core": {"attack": "energyChest"},
+  "mouth": {"attack": "energyMouth"}
+}
+```
+
+Each clip's `extras.energy`:
+
+```json
+"energy": {"origin": "palm_R", "node": "energy_origin", "role": "attack",
+           "gatherAt": 0.1, "releaseAt": 0.62, "hold": [0.74, 1.2],
+           "endAt": 1.2, "poseAt": 0.9, "scale": 1.0, "fits": true}
+```
+
+- `origin`, `role`: as in the table; `node`: always `energy_origin`.
+- Times, seconds into the clip (a key that is missing means "not in this
+  clip"):
+  - `gatherAt`: start the charge piece (`gather`, then `hold`);
+  - `releaseAt`: let the attack go: play the charge's `release` and
+    start the ball or the beam;
+  - `hold`: `[from, to]`: the part of the clip in which a beam can be
+    held. To keep a beam on longer than the clip allows, stop or loop
+    the clip between these two times for as long as the beam runs, then
+    play on;
+  - `endAt`: the beam ends (play its `end`);
+  - `poseAt`: the moment the pose is at its fullest (for a still).
+- `scale`: how big to make the effects on this character (1: Juno's
+  size; a kid is smaller). Multiply the pieces' scale, and the table's
+  distances and radii, by it.
+- `fits` and `why`: the fit mark, below.
+
+The times of every clip:
+
+| Clip | `gatherAt` | `releaseAt` | `hold` | `endAt` | `poseAt` |
+|------|-----------|-------------|--------|---------|----------|
+| `energyCharge` | 0.3 | | 0.9 to 1.6 | | 1.2 |
+| `energyFire` | | 0.2 | 0.34 to 0.5 | | 0.42 |
+| `energyHold` | | | 0 to 0.4 | | 0.2 |
+| `energyRecoil` | | | | 0.04 | 0.16 |
+| `energyBlast` | 0.04 | 0.24 | 0.26 to 0.4 | 0.4 | 0.3 |
+| `energyHand` | 0.1 | 0.62 | 0.74 to 1.2 | 1.2 | 0.9 |
+| `energyFinger` | 0.08 | 0.46 | 0.54 to 0.95 | 0.95 | 0.7 |
+| `energyChest` | 0.1 | 0.66 | 0.78 to 1.2 | 1.2 | 0.95 |
+| `energyMouth` | 0.1 | 0.66 | 0.78 to 1.2 | 1.2 | 0.95 |
+
+Each clip also has the same cues as **`events`** (the list the vape
+spells use), for a game that fires effects from events:
+
+```json
+"events": [{"t": 0.1, "effect": "energyGather", "at": "energy_origin"},
+           {"t": 0.62, "effect": "energyRelease", "at": "energy_origin"},
+           {"t": 1.2, "effect": "energyEnd", "at": "energy_origin"}]
+```
+
+`energyGather` at `gatherAt`, `energyRelease` at `releaseAt`,
+`energyEnd` at `endAt`; a clip has only the ones it has times for.
+
+**Any attack with any clip.** The clips and the attacks are not tied
+together: a game may fire the big wave from the finger tips or a ball
+from the chest. An attack's `suits` only says where it looks best, and
+`quick` (`energyBlast`) is the short clip for a small attack off the
+palm.
+
+### Putting an attack together
+
+Real-time, with a one-clip pose (say `beam_medium` off `energyHand`):
+
+1. play `energyHand`;
+2. at `gatherAt` put `energy_charge` at `energy_origin` (follow the node
+   each frame), scaled by the attack's `chargeScale` x the clip's
+   `scale`; play `gather`, then `hold`;
+3. at `releaseAt` play the charge's `release`, and put
+   `energy_beam_medium` at `energy_origin`, turned the same way; play
+   `flow` and grow its length at `extendSpeed`;
+4. where the head stops, play `energy_impact_medium`'s `burst`;
+5. at `endAt` (or later, having held the clip inside `hold`) play the
+   beam's `end`, then let the clip finish.
+
+With both hands: `energyCharge` (hold it inside its `hold` for as long as
+the player charges, between the attack's `chargeSeconds.least` and
+`full`), `energyFire` (the attack goes at its `releaseAt`), `energyHold`
+looped while a beam runs, `energyRecoil` (the beam ends at its `endAt`).
+A ball needs no `energyHold`: go from `energyFire` to `energyRecoil`.
+
+Turn-based: play the attack's `turnBased.sequence`; each step's `pose`
+names the role of clip to play; with a one-clip pose its own `gatherAt`
+and `releaseAt` time the charge and fire steps.
+
+### Fit marks: `energyFit`
+
+The moves are bare-handed, and nothing is locked: a character carrying a
+sword still has every clip (each with `gear: "stowed"`: see "Gear held
+or stowed"). Instead each clip says whether it came out
+right on this body with what it carries: `extras.energy.fits`, and when
+false `why`, a list of:
+
+| `why` | Meaning |
+|-------|---------|
+| `handsFull` | origin `palms`, and the character carries gear |
+| `rightHandFull` | origin `palm_R` or `fingertip_R`, and the character carries gear |
+| `palmsNotFacing` | charging: the palms do not face each other across the ball |
+| `palmsApart` | the two hands ended up too far apart |
+| `palmsNotForward` | firing with both hands: a palm does not face the enemy |
+| `handNotForward` | the right hand does not point the attack forward |
+| `notForward` | chest or mouth: the attack does not leave forward |
+
+The file's extras sum it up in **`energyFit`**:
+
+```json
+"energyFit": {"profile": "energy/1", "fits": false,
+  "origins": {
+    "palms": {"fits": false,
+              "clips": ["energyCharge", "energyFire", "energyHold", "energyRecoil"],
+              "marked": {"energyCharge": ["handsFull"], …}},
+    "chest_core": {"fits": true, "clips": ["energyChest"], "marked": {}},
+    …}}
+```
+
+`fits` at the top is true only when every origin fits; each origin lists
+its clips and, under `marked`, the ones that do not fit with why. A game
+with a sword-carrying hero reads this and offers the chest and mouth
+attacks (which still fit), or puts the gear away first. It is a marker,
+not a lock ("Fit markers").
+
+Tests: `packages/vfx_kit/test/energy_test.dart` (the files),
+`apps/character_creator/test/energy_moves_test.dart` (the clips, origins
+and fit read back from the .glb),
+`apps/character_creator/test/game_pack_test.dart` (a pack with a
+character: the clips and the pieces both there, read back) and
+`apps/character_creator/test/effects_page_test.dart` (the Effects
+screen's files read back). Sheets:
+`apps/character_creator/tool/energy_sheet_test.dart`.
 
 ## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`
 

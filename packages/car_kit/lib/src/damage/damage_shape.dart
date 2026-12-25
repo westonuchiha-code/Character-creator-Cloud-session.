@@ -181,13 +181,16 @@ typedef DamageField = Vector3 Function(Vector3 p);
 /// says the field bends it (an edge with either end or its middle there;
 /// null: not cut), and bent by [field], each face's light baked again for
 /// the way it faces now; [darken]: its colours that much darker (a
-/// smashed lamp).
+/// smashed lamp). [bendsEdge]: instead of [bends], whether the edge from
+/// one point to another (car space) is bent anywhere along it (a fold
+/// between two points far apart).
 Mesh bentMesh(
   Mesh m,
   Vector3 at,
   DamageField field, {
   double? maxEdge,
   bool Function(Vector3 p)? bends,
+  bool Function(Vector3 p, Vector3 q)? bendsEdge,
   double darken = 1,
 }) {
   var tris = _triangles(m);
@@ -196,7 +199,9 @@ Mesh bentMesh(
     tris = _cut(
       tris,
       maxEdge,
-      (p, q) => b(p + at) || b(q + at) || b((p + q) * 0.5 + at),
+      bendsEdge != null
+          ? (p, q) => bendsEdge(p + at, q + at)
+          : (p, q) => b(p + at) || b(q + at) || b((p + q) * 0.5 + at),
     );
   }
   final n = tris.length * 3;

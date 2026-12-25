@@ -191,7 +191,7 @@ void main() {
       },
     };
     CarDesign liv(Livery l, [Map<String, String> more = const {}]) =>
-        car({'livery': l.name, ...more}, colors: sets[l]!);
+        car({'livery': l.name, ...more}, colors: sets[l] ?? const {});
 
     const teal = {'paint': 0xFF2BA8A4};
     const cream = {'paint': 0xFFF4F1E6};
@@ -290,7 +290,7 @@ void main() {
       ]),
       _Section(
         'The sticker catalogue (as painted: one texel is 1.7 cm on a '
-        'panel; all made up)',
+        'panel; the words are the owner\'s)',
         const [],
         flatHeight: 360,
         flat: (c, w) {
@@ -333,7 +333,9 @@ void main() {
             car(
               {
                 i.isEven ? 'stickerQuarter' : 'stickerBonnet': s.id,
-                if (i.isEven) 'stickerBonnet': sceneStickers[i + 1].id,
+                if (i.isEven)
+                  'stickerBonnet':
+                      sceneStickers[(i + 1) % sceneStickers.length].id,
                 if (i.isOdd) 'stickerQuarter': sceneStickers[i - 1].id,
               },
               colors: {
@@ -346,7 +348,7 @@ void main() {
                   0xFFC8302C,
                   0xFF9EDFC0,
                   0xFF4A5560,
-                ][i ~/ 2],
+                ][(i ~/ 2) % 8],
               },
             ),
             i.isEven ? 'quarter' : 'bonnet',
@@ -358,7 +360,7 @@ void main() {
             'Banner: ${opt('banner', id)}',
             car(
               {'banner': id},
-              colors: id == 'kumaTune' ? navy : cream,
+              colors: id == 'bearYellow' ? navy : cream,
               texts: const {'banner': 'KEI CLUB'},
             ),
             'screen',
@@ -510,7 +512,7 @@ void main() {
               'number': 'roundel',
               'stickerDoor': 'rowTurbo',
               'stickerQuarter': 'stackTrack',
-              'banner': 'tokiAuto',
+              'banner': 'shopGreen',
               'bumperF': 'lip',
               'wing': 'gtLow',
               'ride': 'lowered',
@@ -553,8 +555,8 @@ void main() {
               'livery': 'swoosh',
               'stickerQuarter': 'flower',
               'stickerBonnet': 'sun',
-              'banner': 'yoruClub',
-              'stickerRear': 'yoru',
+              'banner': 'moonNavy',
+              'stickerRear': 'moonNavy',
               'stickerWindow': 'cat',
               'plate': 'yellow',
               'ride': 'lowered',
@@ -575,7 +577,7 @@ void main() {
               'dirt': 'dusty',
               'paintFinish': 'matte',
               'plate': 'black',
-              'stickerRear': 'kuma',
+              'stickerRear': 'bearYellow',
               'livery': 'beltStripe',
             },
             const {
@@ -793,7 +795,7 @@ void main() {
       await sheet(
         'livery_stickers.png',
         'Car Creator, step 10: stickers (PS1 look)',
-        'Our own made-up stickers and makers\' labels, as they are painted '
+        'Our own stickers and makers\' labels (the owner\'s words), as they are painted '
             '(none can be recoloured), then on the panels and on the glass.',
         sections.sublist(3),
         null,
@@ -815,7 +817,7 @@ void main() {
                 'stickerQuarter': 'star',
                 'stickerBonnet': 'bolt',
                 'banner': 'text',
-                'stickerRear': 'hiRev',
+                'stickerRear': 'stripYellow',
                 'stickerWindow': 'cat',
                 'wear': 'rusty',
                 'dirt': 'dusty',

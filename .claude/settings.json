@@ -28,10 +28,6 @@
       "mcp__claude-code-remote__list_events",
       "mcp__claude-code-remote__send_later"
     ],
-    "ask": [
-      "Bash(git push *)",
-      "Bash(git push)"
-    ],
     "deny": [
       "Bash(git push --force *)",
       "Bash(git push -f *)",

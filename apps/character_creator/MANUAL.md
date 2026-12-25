@@ -46,6 +46,7 @@ says what each file is for.
 20. [If something goes wrong](#20-if-something-goes-wrong)
 21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
 22. [Game UI](#22-game-ui)
+23. [Lighting](#23-lighting)
 
 ---
 
@@ -239,6 +240,9 @@ right change a setting on the spot; B or Start closes.
 - **Look**: PS1, 360, 480, 720, 1080 or Clean (section 18).
 - **Backdrop**: what stands behind the model (14 to pick from).
 - **Camera**: the shot.
+- **Lighting** (characters, cars, rooms and outdoor areas): the lighting
+  look the design is shown in: None, every look, every shot set-up
+  (section 23). Kept with the design and named in its .glb.
 - **Text size**: Normal, Large, Larger, Largest.
 - **Moves and poses** (characters): jumps to the Moves category.
 
@@ -576,7 +580,8 @@ character: they only change how it is shown.*
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
-  breaks, Vape puffs (with a vape wand), JRPG world, the JRPG field
+  breaks, Vape puffs (with a vape wand), Paintbrush (with a paintbrush),
+  Energy, JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
   over), Climbing and ledges, Grooves and Hip hop steps, and the
@@ -616,6 +621,46 @@ character: they only change how it is shown.*
   and tassets drape over the legs and lie on the floor when kneeling, on
   the stage and in the exported `.glb` alike (see Long clothes, under
   Clothes).
+- **Energy attacks** (their own group, **Energy**, each labelled
+  "Energy: …"): nine bare-hand moves for throwing balls of energy and
+  firing beams. With both hands, four moves made to be played in a row:
+  *charge* (the knees sink, the body turns away and both hands cup a
+  growing ball at the hip), *fire with both hands* (both palms thrust at
+  the enemy), *hold the beam* (braced in the thrust, looping while a
+  beam runs) and *recoil* (the beam cuts out: kicked back, then to the
+  stance). Five more are each whole in one move: *quick blast* (a small
+  blast off the right palm), *beam off one hand* (the right palm, the
+  left fist back), *beam off the finger tips* (a thin beam from the
+  right hand), *out of the chest* (gathered in a crouch) and *out of the
+  mouth* (a breath drawn in, then out). The hands are put where they
+  belong on every body and size. The stage shows the body's move only;
+  the glowing effects themselves are separate files a game plays with
+  it: the gathering glow, a ball, a flaming ball, three beams (thin,
+  medium, the big wave) and three bursts for where it lands, in seven
+  colourways (azure, gold, ember, crimson, violet, jade, rose) or any
+  three colours of a game's own. Those files are written by the
+  Effects screen's **Export all** (into `Effects/energy`) and go into
+  every game pack that holds a character (in `energy/`). Any attack can
+  be fired with any of the moves. All nine go into every exported `.glb`, each saying where its
+  attack starts at every moment, when to start the glow and let the
+  attack go, and whether it fits this character (with a sword or
+  anything else in the hands, the hand moves are marked, not removed;
+  the chest and the mouth still fit). EXPORTS.md, "Energy attacks".
+- **Paintbrush** (its own group; offered with a paintbrush in the right
+  hand, the moves for its size): with a hand brush or a sword-length
+  brush, held in one hand: *stroke across a wall* (right to left at eye
+  level, the head's flat to the wall), *stroke down a wall*, *three
+  dabs* and *flick, paint thrown* (the brush drawn back over the
+  shoulder and whipped forward). With a staff brush, held in two hands:
+  *stroke across a wall* (the staff held like a spear), *two thrusts*
+  (a dab each), *swing* (drawn up across the body, then cut down across
+  the front: a long stroke in the air, and a blow) and *slam* (its head
+  brought down on the ground ahead: a splatter there, and a blow). Each
+  plays once, from the battle stance and back. The brush's tip runs
+  straight along the wall on every body and size, with every brush. The
+  exported `.glb` carries the moves for the brush the character holds,
+  each saying what it paints, when, and where the tip is (EXPORTS.md,
+  "Paintbrush moves"). The portrait poses do not include them.
 - **Emotions** (happy; surprise and wonder; thinking and doubt; tired;
   shy; sad; fear and pain; disgust and anger; will; mischief; deadpan): a
   body pose for every one of the 84 moods, a starting point for a game's
@@ -664,13 +709,25 @@ beside it changing as you paint.
 
 Makes weapons from parts. Any blade fits any guard, grip and pommel.
 
-**Type** (first category): **Blades, Shields or Wands** (vape wands).
+**Type** (first category): **Blades, Shields, Wands** (vape wands) **or
+Brushes** (paintbrushes).
 Picking a type starts from its first ready-made design. Ready-made ones are
 in **Load sword or shield** (Start menu, page 1).
 
 Then one category per part:
 
 - **Sword:** Blade, Guard, Grip, Pommel. Longer grips take two hands.
+  - **Race flag** (a ready-made blade design, also a Blade part called
+    **Chequered flag**): a chequered cloth on a thin pole about as long
+    as a grown-up is tall, held in one hand by the pole's foot. Six
+    colourways, black and white first (Chequered, Papaya, Bubble tea,
+    Lime soda, Heatwave, Midnight). Its Blade options: **Length** (the
+    pole and cloth), **Width** (the cloth out from the pole), **Checks**
+    (3 to 8 down the pole) and **Fly** (0 hanging limp down the pole, 1
+    flying out flat). Every character carries it from the Gear page like
+    a sword; it is saved with the character and exported like other
+    gear. Review sheets: `flutter test tool/flag_sheet_test.dart
+    --dart-define=OUT=<dir>`.
 - **Shield:** Shape, Face, Rim, Boss, Extras (any number of extras at once).
   Tall shapes hang point down on the arm.
 - **Vape wand:** Body (the battery), Cartridge, Mouthpiece, Buttons, Port,
@@ -720,6 +777,52 @@ Then one category per part:
     to fit (a fancy mouthpiece finish then shows in broader bands).
   - Review sheets: `flutter test tool/vape_parts_sheet_test.dart
     --dart-define=OUT=<dir>` (the new parts, and held by every body type).
+- **Paintbrush:** Bristles, Paint, Ferrule, Handle, End, Face, Charm. A
+  weapon that paints, held in the right fist like a sword.
+  - **Bristles** (the head): Round pointed, Flat, Angled, Fan, Filbert,
+    Sword striper, Mop, Notched comb, Block, Calligraphy point. Each has
+    **Size**, **Length**, **Fullness** and **Material**. The head decides
+    the kind of stroke the brush leaves in a game.
+  - **Paint** (what it is loaded with): Clean, Dipped tip, Two tones,
+    Rainbow; **How far up** the bristles it goes, **Runs** and **Drops**.
+  - **Ferrule**: Crimped metal, Wound twine, Clear quill, Ornate bands
+    (**Length**, **Bands**).
+  - **Handle**: Plain wood, Lacquered, Bamboo, Carved (with a
+    **Carving** pattern), Glass, Taped. **Length** makes the kind of
+    brush: a short one is a hand brush held like a dagger, a longer one
+    a sword-length brush, the longest a staff brush for two hands (the
+    left hand holds it further up). **Thickness** and **Held how far
+    up** too.
+  - **End**: Plain tip, Hanging loop, Spike, Cap, Tassel.
+  - **Face** (on the ferrule): None, Googly eyes, Sleepy eyes, Button
+    eyes and nose. **Charm**: None, Bead charm, Wrist cord, Flower.
+  - Colours: Main is the bristles' hair, Jewel the paint, Second the
+    second paint and the accents (tape, cord, tassel), Metal the ferrule
+    and fittings, Wrap the handle.
+  - **Ten ready-made brushes** (Start menu → **Load sword or shield** →
+    **Paintbrushes**, or Type → **Brushes**), each with four colourways:
+    **Flat brush** (a studio flat, held like a dagger), **Ink brush** (a
+    long calligraphy brush, sword-length: carved handle, hanging loop),
+    **Giant brush** (swung with both hands: bamboo, twine, a rainbow),
+    **Glass quill** (a glass dip brush: clear handle and quill, two
+    tones), **Fan brush** (a fan on a lacquered handle, a bead hung from
+    it), **House brush** (a decorator's wide block with googly eyes on
+    its ferrule and a taped grip), **Striper** (a sword striper grown to
+    a blade: long hair, a spike at its end), **Comb brush** (a notched
+    comb on a long taped handle), **Deco brush** (a fat little filbert,
+    carved and tasselled, a flower on its handle) and **Mop staff** (a
+    mop on a pole, sleepy-eyed, a spike at the other end). Colourways:
+    Ink, Bubblegum, Lagoon, Studio, Arcade, Sherbet, Bamboo, Hazard,
+    Grape soda, Frost (four of them on each brush).
+  - A character carries a brush in the right hand (Gear page) and gets
+    the **Paintbrush** moves for its size (Moves and poses). The
+    exported brush says where its tip is, how wide its stroke is, what
+    paint it holds and which paint marks suit it; a Game pack with a
+    brush in it also gets the paint marks themselves (strokes, dabs,
+    splatters and drips a game stamps on walls or enemies), in
+    `paint_marks/`. EXPORTS.md, "Paintbrush".
+  - Review sheets: `flutter test tool/paintbrush_sheet_test.dart` and
+    `tool/brush_moves_sheet_test.dart`.
 
 Each part has up to three pages:
 
@@ -863,8 +966,21 @@ and lean back). Taller people still get in, as they are.
 Categories and pages:
 
 - **Body**: the body, and which side the driver sits (LHD or RHD).
+  **Windows** page: every door's side window winds down. **All
+  windows** or each one, **Shut**, **Half** or **Down**. It is a
+  preview: a game winds them itself, to any amount (the car's file has
+  each window as a part on its door, with how far it goes). The Kei
+  Truck's, Kei Van's and Micro Van's doors are shallower than their tall
+  panes, so about half of each goes down. The file also says, for each
+  window, who can put an arm and their head out of it from the seat
+  beside it (EXPORTS.md, Cars: Windows). A damaged window winds down
+  the same.
 - **Wheels**: Rims (rim, finish, colour, brakes and calliper colour) and
   Fitment (tyre, wheel size, tyre width, offset, camber, ride height).
+  **Rear rims**: Same as the front, or **Their own colour**: the back
+  wheels take the **Rear rims** colour, the front keep **Rims** (painted
+  rims of every style on all nine bodies; a polished lip stays polished;
+  a chrome, gold or gunmetal finish is one metal all round).
   Tyres: Street, Slick, Chunky off-road, White wall, Stretched, and the
   newer treads from the owner's kei van and truck tyre pictures: Kei van
   rib (four ribs, three straight grooves), Touring (symmetrical: shoulder
@@ -876,14 +992,124 @@ Categories and pages:
   fits every body. Each tread leaves its own skid marks (Room Creator,
   Skid marks); the car's `.glb` says each wheel's `tyre` and `tread`.
 - **Paint**: Colourway, Finish (paint finish, two-tone, trim style),
-  Colours (paint, second paint, accent, trim, interior, and **Window
+  Colours (paint, second paint, shift colour, accent, trim, interior).
+  Two-tone says where the second paint goes: Lower sills, One colour,
+  Lower half, Roof, Roof and sills, or **Bonnet** (the bonnet alone,
+  inside its shut lines: a black bonnet or any colour; a body with no
+  bonnet gets its nose panel under the windscreen instead).
+  **Second paint finish** gives the second colour a finish of its own
+  wherever the two-tone puts it: As the paint, **Carbon weave** (a twill
+  weave under clear, tinted with the second colour; black is plain
+  carbon: a carbon roof or bonnet), Satin or Matte (a satin black bonnet
+  on a gloss car).
+  Finishes: Solid, Metallic, Pearl, Candy, **Metal flake** (big flakes
+  thick in the paint, glinting silver and two lights of the colour's
+  own), **Colour shift** (the body colour low on the sides turns to the
+  **Shift colour** at the shoulder and on every panel that looks up),
+  Satin, Matte and Primer. Every finish is on every body and in the
+  car's `.glb` (EXPORTS.md, Cars: Paint and livery). **Pattern** (its
+  own page): custom paintwork under the livery, in the paint's finish
+  and in two colours of its own (**Pattern colour**, **Pattern second
+  colour**): Polka dots, Star field, Star trail (a big star on the
+  bonnet, or on the roof of a body with no bonnet, and a trail shrinking
+  along each side), Door slashes, Pinstripes (coachlines along the
+  shoulder and round the arches, lined panels on the bonnet and roof),
+  Scallops, Lace panels (roof, bonnet and sides), Woodgrain panels (wood
+  along the sides and tail in a pale wood frame; the two colours are the
+  wood's and the frame's), Speed lines (three bright streamline bars),
+  Waves, Sunset bands (five bands graded from one colour to the other),
+  Swoosh two-tone and V front. Each is measured from the body's own
+  lines, so all fit all nine bodies, and a pattern and a livery can be
+  worn together (the livery on top). Also on Colours:
+  **Window
   tint**: Stock, or any of the suite's clear colours (the same list as
   glasses lenses and weapon parts). It tints all the window glass; lamp
   lenses keep their own. Saved with the car and in its `.glb` glass).
-- **Front**: bumper, grille, tow hook.
-- **Rear**: bumper, exhaust.
+- **Front**: bumper, grille, tow hook, chin, canards, oil cooler, nose
+  spare. **Chin**: a splitter on rods, a long deppa shelf, a pointed
+  deppa, jaw scoops, tusk blocks or a billboard nose (it shows the sign
+  board's words). **Canards**: one or two small wings on each front
+  corner. **Oil cooler**: a cooler before the bumper with its lines.
+  **Nose spare**: a spare wheel on the nose. They fit every body with
+  any front bumper, get damaged with the front bumper, and give way to
+  a three-wheeler nose.
+  New whole fronts, on every body: front bumpers **Chrome blade** (a
+  slim chromed blade on brackets, two upright overriders on it) and
+  **Wide mouth** (a deep jaw, its mouth open right across, an
+  intercooler's core showing in it and a brake duct each side); grille
+  **Chrome bars** (bright bars in a dark band right across the nose,
+  from lamp to lamp). The front number plate stands before whichever
+  bumper is fitted.
+- **Rear**: bumper, exhaust, pipe finish. Beyond the plain tips the
+  exhaust has show pipes that fit every body: **Quad tips**, **Side
+  pipes** (along each sill; not with a step bar or rock sliders), and
+  the tall takeyari pipes: raked back, upright, crossed, over the roof,
+  a lightning zigzag and organ pipes. **Pipe finish**: Bright (blued
+  toward the mouth), Painted (the accent colour) or Black. An electric
+  car has no exhaust. Exhausts take damage (Damage page, Exhaust).
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
-  wing, louvres, finish), Roof (roof rack, snorkel).
+  wing, louvres, finish), Roof (roof rack, snorkel). A rear wing rides
+  on the lid it stands on: it lifts with the hatch on the hatchbacks and
+  vans and with the engine lid on the Retro Coupe; on the Roadster and
+  the Gullwing Coupe it stands on the fixed tail behind the engine
+  cover. Every body takes every wing: the Kei Truck's stands on the
+  back edge of its cab's roof, the Micro Van's and the Kei 4x4's on the
+  back edge of the roof over their side-hung doors (fixed: the doors
+  swing out from under it). A wing dents and breaks with the tail's
+  damage (**Boot**), on every body.
+  Seven **show wings** fit every body: Plank spoiler, Whale tail, Tall
+  upright wing, Shark-fin wing, Goal-post wing, Butterfly flaps and Wing
+  on tall stands. They stand on the boot or hatch top, on the Kei
+  Truck's bed rails, or on the roof's back end of a car with side-hung
+  back doors; on a hatch or a lid that opens they lift with it. They get damaged with the
+  boot or tailgate.
+  More for the **sides**, on every body: overfenders **Box flares**
+  (big square race flares on all four wheels; they let wider wheels
+  fit), **Fat rear arches** and **Fender skirts** (both on the rear
+  wheels only); **Mud flaps** (black, or long ones in the body's
+  colour); **Side strip** (a black rub strip or a chrome one between the
+  wheels); **Side panels**: Ribbed (pressed ribs along the lower sides).
+  What lies on a door opens with it; each gets damaged with the panel
+  it is on.
+  More for the **roof**, on every body: **Roof show parts** (Roof horn
+  fins, Spike crown, Mirror ball, Air horns, Rainbow horn rack, Outside roll cage),
+  **Poles and whips** (Flags, Whips, Radio masts), **Roof load** (Cargo
+  pod, Luggage, Kayak, Surfboards, Roof tent, Recovery boards) and **Over the windscreen** (a Sun
+  visor in the body's colour, or a Lit sign box that shows the car's sign words and
+  lights up with the signs). One thing stands in the middle of the
+  roof: a show part or a load does not go with a roof rack, a taxi or
+  patrol sign, a sign board or each other (take that off first); poles
+  and the visor go with everything. On the Gullwing Coupe a roof load
+  keeps the doors shut. They get damaged together (Damage page, Roof
+  parts): leaning, knocked over, then crushed on the roof.
+  More **lamps**, on every body (Lamps page): **Day lights** (LED
+  strips under the headlamps, or Halo rings round them), **Across the
+  nose** (a Light strip or a tall Lamp band from lamp to lamp) and
+  **Across the tail** (a red Light bar, or Panel louvres in the body's
+  colour, between the tail lamps). They light with the car's lights
+  (Night switch), run either side of the number plate where it is in
+  the way, open with a boot or hatch they lie on, and get damaged with
+  the bumper or lid they are on. Halo rings do not go with pop-up headlights.
+  Two more **rims** (Wheels, Rims): **Slot mag** (five broad arms with
+  slots between them) and **Wire** (a wire wheel; try it in Chrome or
+  Gold with white-wall tyres). One more kind of **mirrors** (Aero,
+  Sides): **Bus mirrors**, tall chrome mirrors on long stalks.
+  And one more for the rear window (Aero, Rear window louvres): a
+  **Mesh guard**, a steel frame of bars over the back glass.
+- **Special, Bed parts**: one at a time, on every body: **Side tool
+  boxes** (a long tread-plate box along each side, a lid on top),
+  **Bed rack** (a black tube frame; on a truck as high as the cab's
+  roof), **Hard bed cover** (a hard black cover with a raised middle and
+  a vent) and **Gull-wing work box** (a tall box in the body's colour
+  whose sides lift up; open them with the doors and lids in the pose
+  buttons). On the Kei Truck they stand on the bed's sides. A car with
+  no bed gets the same part made for its back: on the Retro Coupe, the
+  Roadster and the Gullwing Coupe on the boot or tail deck (riding on
+  a lid that opens), on the Hot Hatch and the vans on the roof's back
+  half. Something greyed out says what is in its place: a load in the
+  bed (the cover and the work box take the whole bed), a wing, or what
+  stands on the roof. They get damaged together (Damage page, **Bed
+  parts**): knocked askew, then sagging, then caved in.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's
@@ -925,9 +1151,35 @@ Categories and pages:
   (underglow, dash glow, glow colour). Lit, a tail lamp is a deeper,
   brighter red than unlit (never pink), on every taillight style; an LED
   bar's points are a deep red until lit.
+  Six headlights are whole new corners of the nose rather than lamps in
+  the stock holes, on every body: **Round eyes** (one big round lamp in
+  a deep chrome bezel, a round amber indicator by it), **Frog eyes**
+  (big round lamps in long pods of the body colour, standing high and
+  proud of the nose), **Pop-up headlights** (below), **Cut-in** (a round
+  lamp and a small one beside it, sunk in funnels cut into a smooth
+  nose), **Box four** (two square lamps a side in a black box standing
+  on the nose) and **Slim** (a thin lamp strip across each corner).
+  **Pop-up headlights** are real lamp boxes: down, each is a lid flush in the bonnet and the nose is
+  smooth, with only an amber indicator at each corner; up (the
+  **lamps** part, with the doors and lids in the pose buttons), each
+  box rises out of the bonnet with its lamp upright on its front. Every
+  body takes them: the Kei Truck and the Kei Van have no bonnet, so
+  their boxes swing out of the nose. They dent, crack and break with
+  the headlight's damage like any lamp.
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
-  Cabin (steering wheel, shifter, knob, dash, mats, roll cage), Condition
-  and Back. **Condition** is how worn the inside is: Like new (or
+  Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
+  curtains, roll cage), Condition and Back. **Dash ornament**: a little
+  striped Helmet or a Nodding dog on the dash on the passenger's side
+  (made smaller on a shallow dash so it stands clear of the glass), or a
+  Hanging charm on a cord under the mirror; the helmet and the charm
+  take the Accent colour. The dog's head and the charm are parts of
+  their own so a game can nod or swing them. **Curtains**: Tied back
+  (gathered and tied at each end under a frilled pelmet) or Drawn (shut
+  across the glass), in their own colour (**Curtains**, shown once they
+  are on). They hang down the side windows behind the front seats; on a
+  body with no glass there (the Kei Truck's cab, the Roadster, the
+  Gullwing Coupe, the panel-sided Micro Van) they hang across the back
+  glass instead. Every body takes both. **Condition** is how worn the inside is: Like new (or
   renovated), Used (a worn patch on the driver's seat, light stains, a
   scuffed mat), Worn (faded, split seams, a cracked dash, knobs missing,
   dirty floors) or Wrecked (smoke-darkened, burns and tears, the stereo
@@ -958,7 +1210,20 @@ Categories and pages:
   with soda bottles standing in them, the rest shut; strapped in a bed)
   and Bar (cabin only: a counter along the left side with a dark panel
   behind it, a shelf of bottles where the roof leaves room, two taps over
-  a drip tray, a beer glass, bulbs hung from the roof, a stool). Each
+  a drip tray, a beer glass, bulbs hung from the roof, a stool). Three
+  fitted interiors: **Show van** (cabin only: button-tufted padding on
+  the walls and the ceiling in the lining colour, a checker floor in the
+  fit-out colour and white, a bed along the left with a bolster and
+  pillows, cabinets with brass-ringed porthole doors along the right and
+  a control panel of dials, switches and pilot lights on their front
+  end), **Camp kitchen** (wood-lined: a cushioned locker bench along the
+  left, a kitchen unit along the right with a steel sink, a tap and a
+  two-ring hob in its top, cupboards hung from the roof's edge over it
+  where the roof is high; in the Kei Truck the bench and the unit stand
+  on the bed) and **Sound wall** (speakers stacked right across, facing
+  the back, two to four across and up to three rows with a row of horns
+  on top where there is room; behind the seats in a cabin, against the
+  cab in a bed; their dust caps in the fit-out colour). Each
   thing is placed where it fits: a smaller car simply gets fewer. The
   cans, bottles and the glass are the Room Creator's low-detail versions
   (the same labels and colours, about a quarter of the triangles); the
@@ -975,10 +1240,12 @@ Categories and pages:
   crates, the bike, the chest, the tarp and canopy). Which body takes
   what: Micro Van and Kei Van every cabin fill; Tall Wagon and Kei 4×4
   Lined, Tools, Skate pile, Lounge, Trash, Computer junk, Tiny room,
-  Bottle crates, Bar; Hot Hatch Lined, Tools, Skate pile, Trash, Computer
-  junk, Tiny room, Bottle crates, Bar; Retro Coupe Lined; Kei Truck
-  Tools, Bikes and boards, Skate pile, Trash, Computer junk, Bottle
-  crates and every bed load; Roadster
+  Bottle crates, Bar, Show van, Camp kitchen, Sound wall; Hot Hatch
+  Lined, Tools, Skate pile, Trash, Computer junk, Tiny room, Bottle
+  crates, Bar, Show van, Camp kitchen, Sound wall; Retro Coupe Lined
+  and Sound wall; Kei Truck Tools, Bikes and boards, Skate pile, Trash,
+  Computer junk, Bottle crates, Camp kitchen, Sound wall and every bed
+  load; Roadster
   and Gullwing Coupe nothing (no room behind the seats). The rest are
   marked with why (not enough length or headroom, needs an open bed). A
   body with a back seat needs the rear set to Cargo floor first, and the
@@ -1066,9 +1333,71 @@ Categories and pages:
   moves, marked red (EXPORTS.md, Character: Driver moves).
 - **Engine**: Engine (the engine bay: the camera opens the bonnet) and
   Under (skid plates, spare wheel).
-- **Livery**: Livery (pattern, colours, race number), Stickers (door,
-  quarter, bonnet, window, rear), Plates (rear and front plate, banner; you
-  type the words), Wear (wear and dirt).
+- **Livery**: Livery (pattern, colours, race number; the newest:
+  Lightning, Diagonal bands and Sunrise, a '70s sun rising from the
+  sill; and five **Manga** liveries that draw the car as a comic's page
+  does: **Manga ink** (ink outlines along the belt, sills, arches, roof
+  and the doors' cuts, the lower body cross-hatched in shadow), **Manga
+  screentone** (the outlines, and dots that grow toward the sills),
+  **Manga speed lines** (streaks back along the sides and over the
+  roof, a few in the second colour), **Manga burst** (focus lines
+  closing in on a jagged flash on each side) and **Manga spot colour**
+  (ink and hatching, the tail in one colour breaking up into dots). The
+  car's Paint colour is the paper, Livery colour the ink, Livery second
+  colour the tone or spot colour: set black on white for the classic
+  look, or any three colours. They fit every body's own lines, and
+  wear, rust and dirt go over them like any paint; the race number
+  also comes also comes as a **Colour disc**, a **Number
+  board** and **Shadowed numerals** in two colours of your own, **Number
+  colour** and **Number second colour**, and **Number on top** puts it
+  on the bonnet, the roof or both as well as the doors), Wrap (the
+  **Itasha wrap**: printed vinyl over the paint with one of YOUR
+  characters on it. Pick a backdrop (Petal storm, Star burst, Ribbons,
+  Halftone, or Picture only) and its two colours (**Wrap colour**,
+  **Wrap second colour**); the backdrop is whole at the tail and breaks
+  up toward the nose. **Character on the wrap** opens your saved
+  characters and puts a happy portrait of the one you pick, die-cut with
+  a white edge, on each side and big on the bonnet (on the roof of a
+  body with no bonnet, on the box roof of the Micro Van);
+  **Picture on the wrap** takes any picture from the Asset Locker
+  instead, and **Take the picture off** removes it. The picture is saved
+  inside the car, so the car still has it on another device and in every
+  export. It fits all nine bodies; numbers, script and signwriting go
+  over it. The wrap also has three **airbrushed murals**: **Airbrushed
+  flames** (fire rising from the sills in sprayed shades from the first
+  colour at its heart to the second at its tips, taller toward the
+  tail), **Desert sunset** (a scene the length of the car: a sky shading
+  from the first colour at the horizon to the second, a low sun, mesas
+  and cactus in silhouette, misting away at the nose) and **Picture
+  mural** (your picture as tall as the doors across each side, soft at
+  its edges, no backdrop; a wide picture fills the whole side between
+  the wheels). **Back window sticker: Your picture** fills the back
+  window with the same picture. Under Livery there is a **Broadcast**
+  livery too (a station car: the lower body in one colour under a fine
+  line, signal waves ringing out over the rear wheel, three colours).
+  New decals for the rear quarters, the bonnet and the back window: Ice
+  cream cone, Ice lolly, Cherries and Sunburst (a sun on the sea in a
+  roundel)), Lettering (a
+  big **Script** along each side in your own words: Handwriting,
+  Blackletter, Comic or Arcade; and a trade's **Signwriting**: an Arched
+  name, an Oval badge, a Framed panel or a Menu board, from the name and
+  the line you type (a menu board takes the line's words, commas between
+  them). It goes on the panel behind the doors on a van, over the back
+  wheel on a blank box side, and across the doors on a short car; words
+  too long for a body are set on more lines or in smaller letters, never
+  cut through a letter. **Lettering colour** and **Lettering second
+  colour** are the letters' and their shadow's or board's), Stickers
+  (door, quarter, bonnet, window, rear; the stickers with a word carry
+  the owner's own words, spelled as given: the makers' labels **Best**,
+  **wang**, **kill**, **take**, **Bean**, **butt**, **yama**, **Fart**,
+  and the back window's **よかった**, **ding**, **Okay**, **bong**,
+  **ウエスト**; three of those are windscreen banners too. No sticker
+  has a made-up word; a new word sticker gets its word from the owner),
+  Plates (rear and front plate, banner; you type the words), Wear (wear and dirt; the strongest wear
+  is **Barn find**: a car left for years, its paint faded and chalky,
+  rust broken through the panels and run down from the windows, the
+  wheels rusty, dust settled on everything that looks up. It goes over
+  any paint, pattern, livery and lettering, on all nine bodies).
 - **Damage** (battle damage, for a game's car health): four stages for
   each part on its own: Good, Beat up (scuffs, scratched paint, small
   dents, chipped glass), Damaged (real dents, cracked glass and lamps, a
@@ -1079,9 +1408,13 @@ Categories and pages:
   Kei Truck and Kei Van, which have none, the nose panel), the boot,
   hatch or tailgate, each door and each wing. Glass & lights: the
   windscreen, the rear window, each side window, each headlight and
-  tail light. Kit parts take the damage of the part they sit on (a bull
-  bar with the front bumper, a spoiler with the boot), and the livery
-  is scraped with the paint. Random (X) gives each part a
+  tail light, and the **Exhaust** (every car that burns fuel; an
+  electric car has none): beat up it is dented, leaning
+  and sooty; damaged it is kinked or hanging; wrecked it is broken off,
+  with only a stub left (the broken pipe is kept in the exported file
+  as a loose piece a game can fling off). Kit parts take the damage of
+  the part they sit on (a bull bar with the front bumper, a spoiler with
+  the boot), and the livery is scraped with the paint. Random (X) gives each part a
   stage of its own.
   **Tyres** (popped tyres): **All tyres** sets every wheel at once, then
   one row for each wheel (front right, front left, rear right, rear
@@ -1428,8 +1761,14 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     glowing signs and screens, any object that glows (an arcade cabinet's
     pink glow makes a pink puddle in front of it), strongest at night.
     It is baked into the puddle's colours: no real reflections, the PS1
-    look. The export always holds both looks and every puddle, so a game
-    can make it rain without a second file (see EXPORTS.md).
+    look. Wet roads also shine: a thin film over every street, faint
+    seen from above and full when you look low along the road, showing
+    the sky's sheen by day and, at night, a long streak of each lamp's,
+    lit window's, shop front's and sign's own colour drawn down the
+    road. Each puddle has its own mirror inside it, dark from above. The
+    export always holds both looks, every puddle and the shine, so a game
+    can make it rain without a second file; a game that wants no shine
+    just leaves the shine pieces hidden (see EXPORTS.md, `weather`).
   - **Time of day** (Room page, outdoors): None, Dawn, Day, Dusk or
     Night. Picking one sets the sky (its colour, the horizon and a low
     sun glow: east at dawn, west at dusk), the light (pinker at dawn,
@@ -1636,6 +1975,62 @@ the space outdoors.
 
 Saved and exported like any room: the land is in the room design and in
 its `.glb` (see EXPORTS.md, "Outdoor terrain").
+- **Where grounds meet.** Outdoors, a road with no pavement no longer
+  ends in a straight cut: its asphalt crumbles along its rim into
+  gravel, bare earth and then the land's own grass in tufts. A dirt,
+  gravel or sand path frays into the land along its sides, washes out
+  over a road where it meets one, and has two worn tyre tracks down its
+  first metres. These are made by themselves wherever such grounds meet
+  (nothing to place), not on paving or concrete, and not under snow.
+  They are in the exported `.glb` as the Creator shows them, with the
+  roadside's dry and wet looks both there (EXPORTS.md, "Where grounds
+  meet").
+- **Light pools at night.** At dusk and night a lamp's pool on dark
+  ground really shines: where the lights are strong the ground is drawn
+  from a brighter copy of its own picture, so the pool can be brighter
+  than the asphalt is by day. The **Yard floodlight** throws its light
+  down in a beam, so its pool has a shape and an edge. Every time of
+  day's file keeps the same pieces, so a game can blend from one time
+  to the next (EXPORTS.md, "Light pools").
+- **Night lighting.** Every light outdoors (street lamps, lantern
+  posts, floodlights, any object with a light) has a soft round halo
+  round its lamp while it is on, strong at night and faint by day.
+  Buildings' lit windows show a room behind the glass (a shop's shelves
+  and counter, a room with curtains or a blind and a lamp, an office's
+  desks and tube lights) instead of flat cream. The tall **Street lamp**
+  now lights a wide pool on the road. The ready-made roads and the
+  track have lamps along them, lit from dusk: Lakeside edge of town,
+  Road network, Interchange, Town streets, and floodlights round the
+  Track kit circuit. All of it is in the export; the halo switches with
+  its lamp (EXPORTS.md, "Night lighting").
+- **Shadows outdoors.** Everything that stands on the ground stands in
+  a soft shadow of its own: a dark blot round a lamp post's, a bin's or
+  a trunk's foot, a lighter leafy shade under a tree's crown, a dark
+  band along the foot of every building, wall of cedars and rock face.
+  It is the shade a thing keeps under itself at any hour, not the sun's
+  shadow at one time, so it is the same at every time of day. Nothing
+  to place; none indoors. In the export each is its own piece, so a
+  game that makes its own shadows can hide them (EXPORTS.md,
+  "Shadows").
+- **The sky.** Every outdoor area has low-poly clouds (a low row round
+  the horizon, bigger ones over it, a few high up), a sun, a crescent
+  moon and stars, coloured by the time of day: white clouds and a high
+  sun by day, pink and orange at dawn and dusk with the sun low, dark
+  blue clouds, the moon and the stars at night. The sky stays round the
+  camera wherever you stand, so it is never cut off. In the export the
+  sky is the same at every time (only its colours and where the sun and
+  moon stand change), so a game can blend times and hide the clouds,
+  sun, moon or stars for its weather (EXPORTS.md, "The sky").
+- **Far backdrops.** Every ready-made outdoor area has a far backdrop
+  behind it: hills (Back yard, Lakeside edge of town, Road network),
+  wooded hills (Meadow hollow, Track kit circuit), a city skyline
+  (Interchange, Town streets), mountains (Cedar pass) or a harbour (The
+  works). Far buildings have a shaded side, ridges and peaks have lit
+  and shaded slopes, and far things fade toward blue. At night the
+  windows of the skyline and the harbour and a few houses on the hills
+  light up. It is the
+  same shape at every time of day, only its colours change, so a game
+  blends it with the rest (EXPORTS.md, "Forest and industrial areas").
 
 **Ready-made outdoor area: Meadow hollow.** Load > Ready-made has a 50 m ×
 50 m outdoor area made with these tools: a pine ridge with a rocky outcrop
@@ -1972,6 +2367,78 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   **Icy brick paving** and **Frosted cobbles** are in the ground list
   (near the top), for a snowy area's floor, patches and paths, with or
   without the area's **Snow** level.
+- **More arcade machines** (group **Arcade**), each with blank art
+  slots for a game's own artwork, five colourways (four bold, one plain)
+  and a switch (off, on, broken):
+  - **Cash machine**, **Bill changer**, **Bin with a tray top** (things
+    can stand on it) and **Brick pillar**.
+  - **Light-gun cabinet** (a pump gun on its cable, on front hooks) and
+    **Tall gun cabinet** (two players, two guns, under a curved hood).
+    The guns, their pump handles and cables are parts of their own for a
+    game to move.
+  - Claw machines: **Claw machine, big glass** (LED strips up its posts,
+    plush prizes), **Candy crane** (slim), **Prize cabinet** (squat,
+    boxed prizes) and **Claw machine, two bays**. Each claw is a part of
+    its own, with how far it may travel and drop.
+  - Uprights: **Wide upright** (two players, a big screen), **Small
+    upright**, **Low sit-down cabinet** (with its stool) and **Stand-up
+    driver** (wheel, pedal box).
+  - Drivers: **Off-road driver** (a separate padded seat, roof lamps,
+    grab rails), **Bucket-seat driver**, **Twin racer** (two seats in
+    lit pods before two screens) and **Cockpit sim** (an open-frame
+    cockpit on a stepped stage before two wide screens). Their steering
+    wheels turn, and a character can sit in each seat.
+  - **Car-back racers**: the back half of one of our own cars (the
+    roadster in Tangerine, Lilac or Coral, the hot hatch in Grape or
+    Night, the coupe in Lemon or Mint), its own seats facing a
+    twin-screen cabinet. **Kiddie rides**: a car at kids' size on a post
+    over a coin base (the roadster in three paints, the 4x4 and the kei
+    truck in two each); switched to **running**, the car rocks and bobs
+    with the child on it. A car's paint is the Car Creator's own, so
+    each colour is its own object.
+  - The game cabinets have a second look, **Attract** (the screen
+    showing its attract picture), as well as the cracked dead screen
+    while broken. Everything is in the exported `.glb` (EXPORTS.md,
+    "More arcade machines").
+- **Forest objects** (group **Forest**), for a road through a cedar
+  forest: **Tall cedar** (13 m, a car passes under its crown), **Cedar
+  stand (three)**, **Great cedar with its rope** (18 m), **Slender
+  tree**, **Fallen log** and **Rope fence** (both give way when a car
+  hits them), **Mossy stump**, **Wayside shrine**, **Cedar wall** (8 m of
+  trunks close together with crowns one behind another), **Cedar grove**
+  (seven cedars, seen from all round), **Cut rock face** (8 m) and
+  **Cut rock face, short** (4 m), **Undergrowth strip**, and the
+  tunnel: **Tunnel mouth** and **Tunnel section** (8 m, lamps along its
+  crown). A tunnel is a mouth, sections, and a mouth turned round, on a
+  level straight; it stands in a grassy hill with bushes and young
+  cedars on top, and a car drives through. The trees and rock have the
+  Photo look too.
+- **Industrial objects** (group **Industrial**), for yards between
+  warehouses: **Tank on legs**, **Pipe run** (sections butt end to
+  end), **Pipe bridge** (pipes carried over a road; a car drives
+  under), **Shipping container** (things can stand on it), **Yard
+  floodlight** (a strong light on a mast, its beam's pool on the ground
+  at night), **Gantry crane** (a car drives under it; a light),
+  **Loading dock** (a car drives up its ramp), **Yard wall**, **Concrete
+  barrier**, **Factory chimney** (24 m, a beacon), **Wall duct**,
+  **Switchgear cabinets** and **Wall lamp**.
+- **Ready-made driving areas: Cedar pass and The works** (Load room),
+  each 100 m x 100 m with its road ends open on the area's edges.
+  **Cedar pass** is a two-lane mountain road winding down through
+  cedars: a tunnel through a rock spur, a hairpin over a drop, a bridge
+  over a stream, a dirt shortcut, a clearing with the shrine and the
+  great cedar, mountains behind. **The works** is an industrial
+  district: two yard roads between warehouses and factories, pipe
+  bridges and the crane over them, floodlights, poles with wires from
+  one to the next, a harbour and a city behind, and ways through an
+  alley, the container stacks, a shed whose walls break, and the
+  loading dock. These two areas also use three things that have no
+  page of their own in the Room Creator yet (they are in the saved room
+  and in the export, and stay when you edit the area): **linings**
+  (walls of cedars or cut rock that follow a road round its bends),
+  **wires** hung from utility pole to utility pole, and a **far
+  backdrop** round the area (hills, wooded hills, mountains, a city
+  skyline or a harbour). EXPORTS.md, "Forest and industrial areas".
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
@@ -2590,6 +3057,11 @@ Controls: up and down pick, left and right change the tint, Select flips 2D
 and Voxel, A **Export this**, X **Export** the group, Y **Export all**, B
 closes.
 
+**Export all** also writes the energy attacks' pieces (the glow, the
+balls, the beams and the bursts, as `.glb` models with their
+descriptions and the attack table) into `Effects/energy`: what a
+character's Energy moves are played with (EXPORTS.md, "Energy attacks").
+
 Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
 flipbook sheet) and `<name>.vfx.json` (its timing and pivot). They are also
 saved to the Asset Locker's Sprites. In **Voxel** the export follows the
@@ -2764,7 +3236,7 @@ things into one folder a game can load.
    Under **Equip sets**, tick characters to get an equip set each (section
    17, "Equip set"): its outfits are the characters ticked above.
    Above the lists: **Every effect and emote** (the flipbook sheets and
-   their descriptions) and **Portraits of each character packed** (a face
+   their descriptions, and the energy attacks' pieces) and **Portraits of each character packed** (a face
    picture for every basic emotion).
 2. Name the pack.
 3. **Make game pack**.
@@ -2775,6 +3247,9 @@ the props its moves hold (the potion bottle...) and the weapons and shield
 it carries, each as its own `.glb`.
 A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
+A pack with a character (or with every effect ticked) also gets `energy/`:
+the energy attacks' pieces its energy moves are played with.
+Every pack gets `lighting/`: the lighting set (section 23).
 
 Where it goes: Windows and Linux: `Documents/Character Creator/<pack>`.
 Android: `Asset Locker/Game packs/<pack>`.
@@ -3225,3 +3700,141 @@ screens with soft edges, so they come as `<name>.png` and
 style (`neon_speedo`). Full detail for game makers: EXPORTS.md, "Racing
 HUD: ten styles". A single export also goes to the Asset Locker's
 Sprites.
+
+---
+
+## 23. Lighting
+
+A lighting set shared by every creator (`packages/lighting_kit`): looks
+that light whatever is put in them (a room, an outdoor area, a character,
+a car), for games, videos, cut scenes and screenshots. Nothing in a
+creator is changed by it: the creators' own light is as it always was,
+and every look ships so a game picks.
+
+**What is in the set**
+
+- **33 looks**: times, weathers and moods.
+- **9 shot set-ups**: lights set out round the camera for a
+  picture or a cut scene, wherever the subject stands.
+- **18 light fixtures**: lights that flicker, pulse, flash and sweep,
+  to stand anywhere (a fire, a television, a police bar, club spots).
+- **Shadows** under characters, cars and things: a soft blot sized by the
+  look (short and dark at noon, long at golden hour, faint under cloud).
+- **A grade** on the finished picture where a look has one (a flashback's
+  faded sepia).
+
+**The looks**
+
+| Name | What it is |
+|------|------------|
+| Clear day | The creators' own daylight: even, a little warm. |
+| Golden hour | A low orange sun, long shadows, cool shade. |
+| Overcast | A grey lid of cloud: soft light from everywhere, hardly a shadow. |
+| Harsh noon | The sun straight overhead: hard light, dark shade, short shadows. |
+| Moonlight | A clear night: blue light from a high moon, the lamps on. |
+| Blue hour | Just after sunset: everything deep blue, the first lamps on. |
+| Dawn mist | A pink sunrise through thin mist. |
+| Neon night | A city night lit by signs: magenta one side, cyan the other. |
+| Rain | A wet grey day: dull light, a close horizon, wet ground. |
+| Storm | Near dark under black cloud, lit white by lightning. |
+| Fog | Thick pale fog: nothing shows beyond a few steps. |
+| Snow day | Bright and cold: a low white sun, light thrown up off the snow. |
+| Desert heat | Wasteland sun: white-hot light, warm bounce off the sand, far haze. |
+| Sunset backlight | The sun going down behind everything: orange edges, dusky fronts. |
+| Dungeon torchlight | Underground dark, a carried torch's warm restless light. |
+| Campfire | Night outdoors by a fire: warm from low in front, cool moon behind. |
+| Spooky green | A sick green night: light from under, a glowing mist. |
+| Blood moon | A red moon over a black land: the boss is near. |
+| Underwater | Blue-green depths: light wavering down from the surface. |
+| Forge glow | Lava or a furnace below: red light from under, black above. |
+| Stage spotlight | A dark stage, one white spot from above, a blue one from behind. |
+| Dramatic side light | One hard light from the side: half lit, half black. |
+| Flashback | A memory: washed out, sepia, glowing at the edges. |
+| Dream | Bright and soft all over: a dream, a heaven, a title screen. |
+| Cosy lamp | Indoors in the evening: one warm lamp, blue from the window. |
+| Fluorescent | Shop, office and mall light: flat, cold, a little green. |
+| Broken tube | A dark corridor under one failing tube. |
+| TV in the dark | A dark room lit only by a television's jumping light. |
+| Arcade glow | A dim arcade: screens and signs in every colour. |
+| Police lights | Night, red and blue flashing in turn from two sides. |
+| Club lights | A dance floor: coloured spots changing overhead, a strobe. |
+| Red alert | Alarm: everything pulsing red, a beacon sweeping round. |
+| Ship interior | A spaceship or a lab: cold blue from above, floor strips, one warm console. |
+
+**The shot set-ups**
+
+| Name | What it is |
+|------|------------|
+| Portrait close-up | A soft warm key by the camera, a cool fill, a light in the hair. |
+| Three-point rig | Key, fill and back light: the studio standard. |
+| Silhouette against the sky | A black shape before a burning sky, a thread of light on its edge. |
+| Hero rim | Dark front, two coloured lights from behind: a poster shot. |
+| Top light | One lamp straight overhead in the dark: an interrogation. |
+| Under light | Lit from below, as by a torch held under the chin: a scare. |
+| Beauty light | The key high over the camera, a glow from below: flattering. |
+| Two-colour split | Warm from one side, cold from the other: a face-off, a choice. |
+| Showroom | Even light all round with soft edges: a car, an item, a turntable. |
+
+**The light fixtures**
+
+| Name | What it is |
+|------|------------|
+| Candle | A small steady flame with a slow waver. |
+| Torch | A wall or hand torch: warm, restless. |
+| Camp fire | A fire on the ground: a wide warm pool, embers under it. |
+| Fireplace | A fire in a hearth, thrown forward into the room. |
+| Television | A screen's light jumping from shot to shot, thrown forward. |
+| Arcade screen | A game cabinet's screen: bright colours changing. |
+| Police light bar | Red and blue double flashes in turn (on a roof: 1.2 m wide). |
+| Amber beacon | A turning warning lamp: a beam sweeping round (tow truck, road works). |
+| Alarm lamp | A red lamp pulsing once a second. |
+| Strobe | Six white flashes a second. |
+| Club spots | Three spots aimed down at a floor, changing colour in turn (hang them about 3 m up). |
+| Mirror ball | Two thin beams turning opposite ways, changing colour. |
+| Neon sign | A sign's coloured glow with a faint buzz (recolour it to the sign). |
+| Broken tube | A failing strip light: stutters, drops out, comes back. |
+| Lamp cone | A steady cone straight down from a lamp head (stand it at the head's height). |
+| Searchlight | A narrow white beam sweeping slowly round. |
+| Lightning | A double white flash every four seconds or so (stand it high and far off). |
+| Magic orb | A slow glow drifting through colours: a crystal, a save point. |
+
+**The light types behind them** (engine3d): a sun with a direction, more
+lights from far away (fill, back), point lights, spotlights with a cone,
+a coloured rim along edges, and lights that change over time (flicker,
+pulse, strobe, steps, colour cycle, a sweeping beam). They work in the
+PS1 look (the default) and the clean look.
+
+**Where you get it**: every **Game pack** (section 15) has a `lighting/`
+folder with `lighting.json` (every look, shot set-up and fixture as
+numbers) and `shadow_blots.png` (the shadows' picture). `EXPORTS.md`,
+"Lighting", says what every number means, with the sums, so a game or a
+video tool makes the same light.
+
+**Outdoor areas**: each look names the time of day it sits on (dawn, day,
+dusk or night), so a game loads that file of the area and puts the look
+over it; looks for the dark say the lamps are on, and torchlight makes
+them flicker.
+
+**Seeing a design under a look**: in the Character, Car and Room
+Creators (rooms and outdoor areas), open the Start menu, go to the View page
+and step **Lighting** left or right:
+None, then every look, then every shot set-up. The preview changes at
+once:
+
+- the character or car takes the look's light, stands on a plain ground
+  with its soft shadow, and the look's sky replaces the backdrop;
+- a room or area keeps its own lamps under the look: a look for the dark
+  that says the lamps are off turns them off, torchlight makes them
+  flicker;
+- spotlights lay their pool on the ground; lights that flicker, pulse,
+  flash or sweep keep going; a look's picture grade (flashback, dream) is
+  over the whole preview;
+- the shot set-ups (portrait, three-point, silhouette...) follow the
+  camera as you turn it.
+
+None puts the preview back exactly as it was. The look is part of the
+design: it is undone and redone like any change, saved with the design,
+used for its thumbnail and its PNG export (so a screenshot or a poster
+frame is taken under it), and named in its .glb (`extras.lighting`), so
+a game or a video knows which look it was shown in. A game can still use
+any other look of the set.

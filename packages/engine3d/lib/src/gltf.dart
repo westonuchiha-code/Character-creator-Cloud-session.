@@ -234,6 +234,8 @@ class _Gltf {
           c(2),
       doubleSided: m['doubleSided'] == true,
       lit: !_map(m['extensions']).containsKey('KHR_materials_unlit'),
+      // (`extras.fogged: false`: no fog on it, as a sky's clouds.)
+      fogged: _map(m['extras'])['fogged'] != false,
       clear: clear,
     );
     final tex = _map(pbr['baseColorTexture']);
@@ -394,6 +396,11 @@ class _Gltf {
     // (`extras.layer`: a ground layer under the rest, as a room's floor,
     // terrain, streets and race tracks are drawn: Node.layer.)
     if (_map(n['extras'])['layer'] case final int layer) node.layer = layer;
+    // (`extras.depthBias`: Node.depthBias, metres nearer in the depth
+    // order; a sky's dome takes its layer's setting back away with it.)
+    if (_map(n['extras'])['depthBias'] case final num bias) {
+      node.depthBias = bias.toDouble();
+    }
     final m = _list(n['matrix']);
     if (m.length == 16) {
       final mat = Matrix4.fromList([for (final v in m) (v as num).toDouble()]);

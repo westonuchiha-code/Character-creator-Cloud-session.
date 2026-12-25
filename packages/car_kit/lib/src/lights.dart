@@ -88,6 +88,8 @@ class CarLamp {
   /// The lamp a piece called [name] is (null: it is none). Lamp pieces
   /// are named by what they do: `light.head.<side>` (a main beam, its
   /// `.high` and `.ind` parts), `light.tail.<side>` (`.ind`, `.rev`),
+  /// `light.corner.<side>` (an indicator in the bumper's corner),
+  /// `light.day.<side>`, `light.strip` and `light.bar` (show lamps),
   /// `light.fog.<side>`, `light.pods`, `light.roof`, `dials` (a body's
   /// own dash), `dash.dials`, `glow.<where>`, `glow.dash`, `light.sign`,
   /// `light.beacon` and `light.beacon.<side>`, `light.meter`.
@@ -124,6 +126,16 @@ class CarLamp {
           'rev' => LampKind.reverse,
           _ => LampKind.tail,
         }, side());
+      case 'corner':
+        return CarLamp(LampKind.indicator, side());
+      // (Day lights at the headlamps, a strip across the nose: lit with
+      // the headlamps. A bar across the tail: a tail lamp.)
+      case 'day':
+        return CarLamp(LampKind.head, side());
+      case 'strip':
+        return const CarLamp(LampKind.head);
+      case 'bar':
+        return const CarLamp(LampKind.tail);
       case 'fog' || 'pods':
         return CarLamp(LampKind.fog, side());
       case 'roof':

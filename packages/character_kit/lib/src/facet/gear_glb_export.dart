@@ -233,6 +233,8 @@ GearGlbInfo? exportGearGlbInfo(
       'design': design.toJson(),
       // A vape wand's cartridge slots (a game's materia slots).
       if (model.type.kind == WeaponKind.vape) 'slots': vapeSlots(design),
+      // A flag: its pole and cloth.
+      'flag': ?flagInfo(design),
       // A paintbrush: what it paints with (its tip, stroke and marks).
       if (brush != null) 'brush': brush.toJson(),
     },

@@ -152,6 +152,8 @@ Map<String, double> carOpenFor(String view, CarModel m) {
       'door.rear.left': 1,
     },
     'bay' => {m.bayAccess: 1},
+    // (The lights on: pop-up lids up over their lamps.)
+    'lit' => const {lampLidsId: 1},
     'back' => const {
       'hatch': 1,
       'door.right': 1,

@@ -12,6 +12,7 @@ import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/sfx.dart';
+import 'package:engine3d/engine3d.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -195,14 +196,55 @@ void main() {
       );
       expect(jsonEncode(back.toJson()), jsonEncode(rig.toJson()));
       for (final e in racingRigEffects(rig)) {
-        final side =
-            jsonDecode(File('${racing.path}/$e.vfx.json').readAsStringSync())
-                as Map;
+        final side = jsonDecode(
+          File('${racing.path}/$e.vfx.json').readAsStringSync(),
+        ) as Map;
         expect(
           side['frameWidth'],
           exportFrameSize(vfxLibrary.firstWhere((x) => x.name == e)),
         );
       }
+    }
+
+    // The energy attacks' pieces (written with "Export all"): in
+    // Effects/energy, every file the attack table names, each piece a
+    // .glb that loads back with its animations.
+    expect(await tester.runAsync(page.exportEnergyPieces), 9);
+    final energy = Directory('${fx.path}/$energyFolder');
+    final attacks = jsonDecode(
+      File('${energy.path}/energy_attacks.json').readAsStringSync(),
+    ) as Map<String, Object?>;
+    expect(attacks['format'], 'energy-attacks/1');
+    expect(
+      File('${energy.path}/energy_page.png').lengthSync(),
+      greaterThan(100),
+    );
+    expect(
+      (jsonDecode(
+        File('${energy.path}/energy_colourways.json').readAsStringSync(),
+      ) as Map)['colourways'],
+      isNotEmpty,
+    );
+    for (final piece in energyPieces()) {
+      final side = jsonDecode(
+        File('${energy.path}/${piece.name}.energy.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      expect(side['format'], 'energy-piece/1', reason: piece.name);
+      expect(side['glb'], '${piece.name}.glb');
+      final glb = File('${energy.path}/${piece.name}.glb').readAsBytesSync();
+      final loaded = (await tester.runAsync(
+        () => loadGltfModel(glb, name: piece.name),
+      ))!;
+      var tris = 0;
+      loaded.node.visit(Matrix4.identity(), (n, _) {
+        tris += n.mesh?.triangleCount ?? 0;
+      });
+      expect(tris, side['triangles'], reason: piece.name);
+      expect(
+        loaded.animations.keys.toSet(),
+        (side['animations']! as Map).keys.toSet(),
+        reason: piece.name,
+      );
     }
 
     // A tinted smoke goes out under its tint's name.

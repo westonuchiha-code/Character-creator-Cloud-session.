@@ -6,7 +6,8 @@ import 'lights.dart';
 
 /// How far each moving part is open: 0 shut .. 1 fully open, by the
 /// part's id ('door.right', 'door.left', 'bonnet', 'hatch'; 'box.hatch':
-/// a shop box's side hatch; and
+/// a shop box's side hatch; 'bedTop.wing.right' and 'bedTop.wing.left':
+/// a gull-wing work box's sides; and
 /// 'engineCover': what is over an engine that is not under a bonnet, a
 /// seat base or a lid. A body that does not model it yet still shows
 /// its engine when it is open: `CarModel.bayAccess`).
@@ -33,6 +34,19 @@ class CarPose {
     engineCover: 1,
     'box.hatch': 1,
     'lamps': 1,
+    'bedTop.wing.right': 1,
+    'bedTop.wing.left': 1,
+  });
+
+  /// Every side window wound all the way down (EXPORTS.md, Cars: Windows;
+  /// each is a part of its own on its door: 'window.door.right').
+  static const windowsDown = CarPose({
+    'window.door.right': 1,
+    'window.door.left': 1,
+    'window.door.front.right': 1,
+    'window.door.front.left': 1,
+    'window.door.rear.right': 1,
+    'window.door.rear.left': 1,
   });
 
   final Map<String, double> open;

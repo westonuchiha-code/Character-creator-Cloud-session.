@@ -12,10 +12,14 @@ import '../bodies/body.dart';
 import '../design.dart';
 import '../geometry.dart';
 import 'finish.dart';
+import 'lettering.dart';
+import 'manga.dart';
 import 'page.dart';
+import 'patterns.dart';
 import 'service_crests.dart';
 import 'stickers.dart';
 import 'tiles.dart';
+import 'wrap.dart';
 
 T _named<T extends Enum>(List<T> values, String? name, T fallback) {
   for (final v in values) {
@@ -63,7 +67,62 @@ enum Livery {
     'A shop or trade van\'s broad band along each side from the nose to '
         'the tail, its front end cut on a slant, a fine line under it',
     2,
+  ),
+  lightning(
+    'Lightning',
+    'A bolt down each side from the nose to the tail, edged',
+    2,
+  ),
+  diagonalBands(
+    'Diagonal bands',
+    'Three wide bands leaning back up each side and on over the roof',
+    2,
+  ),
+  sunrise(
+    'Sunrise',
+    "A '70s sun rising from the sill between the wheels, ringed in "
+        'three colours',
+    3,
+  ),
+  broadcast(
+    'Broadcast',
+    'A station car: the lower body in one colour under a fine line, '
+        'signal waves ringing out over the rear wheel',
+    3,
+  ),
+  // The manga liveries (manga.dart): the paint is the paper, the first
+  // colour the ink, the second the tone or the spot colour.
+  mangaInk(
+    'Manga ink',
+    'Drawn like a comic: ink outlines along the panels, the lower body '
+        'cross-hatched in shadow. The paint is the paper',
+    1,
+  ),
+  mangaTone(
+    'Manga screentone',
+    'Ink outlines, and screentone dots that grow toward the sills',
+    2,
+  ),
+  mangaSpeed(
+    'Manga speed lines',
+    'Speed lines streaking back along the sides and over the roof, a few '
+        'in a second colour',
+    2,
+  ),
+  mangaBurst(
+    'Manga burst',
+    'Focus lines closing in on a jagged flash in the middle of each side',
+    2,
+  ),
+  mangaSpot(
+    'Manga spot colour',
+    'Ink outlines and hatching, the tail in one spot colour that breaks '
+        'up into dots toward the nose',
+    2,
   );
+
+  /// One of the manga liveries (manga.dart).
+  bool get manga => index >= mangaInk.index && index <= mangaSpot.index;
 
   const Livery(this.label, this.note, this.colours);
   final String label, note;
@@ -80,7 +139,20 @@ enum RaceNumber {
   none('None', 'No number'),
   roundel('Roundel', 'Black on a white disc'),
   panel('Panel', 'Black on a white panel, a rally door plate'),
-  plain('Plain', 'White numerals, edged black');
+  plain('Plain', 'White numerals, edged black'),
+  disc(
+    'Colour disc',
+    'A disc in the number\'s colour, ringed, its numerals in the second',
+  ),
+  board(
+    'Number board',
+    'A square board in the number\'s colour, lined, its numerals in the '
+        'second',
+  ),
+  shadowed(
+    'Shadowed',
+    'Big numerals in the number\'s colour, a drop shadow in the second',
+  );
 
   const RaceNumber(this.label, this.note);
   final String label, note;
@@ -122,6 +194,11 @@ enum Wear {
   scratched('Scratched', 'Scuffed corners, stone chips, a few scratches'),
   weathered('Weathered', 'Sun-faded top, chips'),
   rusty('Rusty', 'Rust at the arches, sills and edges'),
+  barnFind(
+    'Barn find',
+    'Left for years: the paint faded and chalky, rust through the panels '
+        'and in runs under the windows, rusty wheels, a film of dust',
+  ),
   primerDoor('Primer door', 'One door from another car, in primer');
 
   const Wear(this.label, this.note);
@@ -158,6 +235,8 @@ abstract final class StickerSlots {
 /// The typed words a car carries: their ids.
 abstract final class CarTexts {
   static const plate = 'plate', number = 'number', banner = 'banner';
+  static const script = 'script';
+  static const signName = 'signName', signLine = 'signLine';
 }
 
 /// A car's livery, stickers, plates and wear.
@@ -181,9 +260,29 @@ class LiverySpec {
     this.dirt = Dirt.clean,
     this.colors = const [0xFF1D2B5C, 0xFFE8742A, 0xFFF2D640],
     this.finish = PaintFinish.solid,
+    this.pattern = BodyPattern.none,
+    this.patternColors = const [0xFFF4F1E6, 0xFFE0408C],
+    this.numberTop = NumberTop.none,
+    this.numberColors = const [0xFFF2D640, 0xFF141418],
+    this.script = ScriptStyle.none,
+    this.scriptText = 'Night Runner',
+    this.sign = SignStyle.none,
+    this.signName = 'Sunny Bakery',
+    this.signLine = 'FRESH EVERY DAY',
+    this.letterColors = const [0xFFF4F1E6, 0xFF1D2B5C],
+    this.wrap = WrapStyle.none,
+    this.wrapColors = const [0xFFF8B8D0, 0xFFD8306C],
+    this.wrapPicture,
   });
 
-  factory LiverySpec.of(CarDesign d, {List<int>? colors}) => LiverySpec(
+  factory LiverySpec.of(
+    CarDesign d, {
+    List<int>? colors,
+    List<int>? patternColors,
+    List<int>? numberColors,
+    List<int>? letterColors,
+    List<int>? wrapColors,
+  }) => LiverySpec(
     livery: Livery.of(d),
     number: RaceNumber.of(d),
     numberText: d.texts[CarTexts.number] ?? '7',
@@ -202,6 +301,19 @@ class LiverySpec {
     dirt: Dirt.of(d),
     colors: colors ?? const [0xFF1D2B5C, 0xFFE8742A, 0xFFF2D640],
     finish: PaintFinish.of(d),
+    pattern: BodyPattern.of(d),
+    patternColors: patternColors ?? const [0xFFF4F1E6, 0xFFE0408C],
+    numberTop: NumberTop.of(d),
+    numberColors: numberColors ?? const [0xFFF2D640, 0xFF141418],
+    script: ScriptStyle.of(d),
+    scriptText: d.texts[CarTexts.script] ?? 'Night Runner',
+    sign: SignStyle.of(d),
+    signName: d.texts[CarTexts.signName] ?? 'Sunny Bakery',
+    signLine: d.texts[CarTexts.signLine] ?? 'FRESH EVERY DAY',
+    letterColors: letterColors ?? const [0xFFF4F1E6, 0xFF1D2B5C],
+    wrap: WrapStyle.of(d),
+    wrapColors: wrapColors ?? const [0xFFF8B8D0, 0xFFD8306C],
+    wrapPicture: d.pictures[WrapStyle.pictureId],
   );
 
   final Livery livery;
@@ -229,20 +341,73 @@ class LiverySpec {
   final List<int> colors;
   final PaintFinish finish;
 
+  /// The paint's pattern, under the livery (paint/patterns.dart), and
+  /// its two colours.
+  final BodyPattern pattern;
+  final List<int> patternColors;
+
+  /// The number on the bonnet and the roof too; the colours of the
+  /// number styles that take them (its ground, its numerals).
+  final NumberTop numberTop;
+  final List<int> numberColors;
+
+  /// The side script and the signwriting (paint/lettering.dart), their
+  /// words and their two colours (the letters; their shadow, outline or
+  /// ground).
+  final ScriptStyle script;
+  final String scriptText;
+  final SignStyle sign;
+  final String signName, signLine;
+  final List<int> letterColors;
+
+  /// The itasha wrap (paint/wrap.dart): its backdrop, the backdrop's two
+  /// colours, and the character's picture (null: none chosen; painted
+  /// only when the car has a wrap).
+  final WrapStyle wrap;
+  final List<int> wrapColors;
+  final CarPicture? wrapPicture;
+
   /// The banner's picture (null: none).
   Decal? get bannerArt =>
       bannerIds.contains(banner) ? bannerArtOf(banner, bannerText) : null;
 
   /// The back window's sticker and the side windows' (null: none).
-  Decal? get rearArt =>
-      (stickerIn(rearStickers, rear) ?? stickerIn(sceneStickers, rear))?.art;
+  Decal? get rearArt => rear == rearPictureId
+      ? (wrapPicture == null
+            ? null
+            : wrapPanel(wrapPicture!, Atlas.rearSticker.w.toInt(), 12))
+      : (stickerIn(rearStickers, rear) ?? stickerIn(sceneStickers, rear))?.art;
+
+  /// How big a texel of the back window's sticker is, in metres (the
+  /// picture: a mural the width of the glass).
+  double get rearTexel => rear == rearPictureId ? 0.026 : 0.012;
+
+  /// The back window's sticker that is the wrap's picture (a mural in
+  /// the back window).
+  static const rearPictureId = 'wrapPicture';
   Decal? get windowArt => stickerIn(windowStickers, window)?.art;
 
   /// What a game may want to know (JSON).
   Map<String, Object?> get gameData => {
     'livery': livery.name,
     'colors': colors.take(livery.colours).toList(),
+    'pattern': pattern.name,
+    'patternColors': patternColors.take(pattern.colours).toList(),
     'number': number == RaceNumber.none ? null : numberText,
+    if (number != RaceNumber.none) 'numberStyle': number.name,
+    if (number != RaceNumber.none) 'numberTop': numberTop.name,
+    if (number != RaceNumber.none) 'numberColors': numberColors,
+    if (script != ScriptStyle.none || sign != SignStyle.none)
+      'letterColors': letterColors,
+    if (wrap != WrapStyle.none)
+      'wrap': {
+        'style': wrap.name,
+        'colors': wrapColors,
+        'picture': wrapPicture != null,
+      },
+    if (script != ScriptStyle.none) 'script': scriptText,
+    if (sign != SignStyle.none)
+      'sign': {'style': sign.name, 'name': signName, 'line': signLine},
     'plate': {
       'style': plate.name,
       'text': plateText,
@@ -334,10 +499,18 @@ class LiveryFrame {
 /// paint's finish) covers a point of the car.
 class LiveryPaint {
   LiveryPaint(this.spec, this.f)
-    : _coats = [for (final c in spec.colors) Coat(spec.finish, c)];
+    : _coats = [for (final c in spec.colors) Coat(spec.finish, c)],
+      pattern = PatternPaint(spec.pattern, f, spec.patternColors, spec.finish),
+      wrap = WrapPaint(spec.wrap, f, spec.wrapColors);
   final LiverySpec spec;
   final LiveryFrame f;
   final List<Coat> _coats;
+
+  /// The paint's pattern: under the livery, over the body's paint.
+  final PatternPaint pattern;
+
+  /// The itasha wrap's backdrop: vinyl over the livery and the paint.
+  final WrapPaint wrap;
 
   bool get isNone => spec.livery == Livery.none;
 
@@ -345,9 +518,12 @@ class LiveryPaint {
   /// (null: the body's own paint). ([x], [y]: its page texel, for a
   /// fade's dither.)
   Coat? coat(PanelFace face, double s, double h, double z, int x, int y) {
-    if (isNone) return null;
-    final k = channel(face, s, h, z, x, y);
-    return k == 0 ? null : _coats[k - 1];
+    if (wrap.coat(face, s, h, z, x, y) case final c?) return c;
+    if (!isNone) {
+      final k = channel(face, s, h, z, x, y);
+      if (k != 0) return _coats[k - 1];
+    }
+    return pattern.coat(face, s, h, z);
   }
 
   /// Which of the livery's colours covers the point: 1, 2 or 3 (0:
@@ -360,8 +536,14 @@ class LiveryPaint {
     final clear = f.stripTop;
     final fa = f.body.frontAxleS, ra = f.body.rearAxleS;
     final arch = f.body.archRadius;
+    if (spec.livery.manga) return mangaChannel(spec.livery, f, face, s, h, z);
     switch (spec.livery) {
       case Livery.none:
+      case Livery.mangaInk:
+      case Livery.mangaTone:
+      case Livery.mangaSpeed:
+      case Livery.mangaBurst:
+      case Livery.mangaSpot:
         return 0;
       case Livery.twinStripes:
         if (side) return 0;
@@ -534,6 +716,80 @@ class LiveryPaint {
         final row = (f.frame.y1 - f.frame.y0) / Atlas.sideR.h;
         final under = ((f.frame.y1 - y0) / row + 0.5).floor();
         return ((f.frame.y1 - h) / row).floor() == under + 1 ? 2 : 0;
+      case Livery.lightning:
+        // A bolt from the nose's shoulder to the tail's foot: long
+        // strokes back and down, short kicks forward, thinning.
+        if (!side) return 0;
+        final y0 = f.sill + 0.03;
+        final room = f.belt(fa + arch + 0.3) - 0.03 - y0;
+        const pts = [
+          (0.07, 0.98),
+          (0.37, 0.6),
+          (0.3, 0.52),
+          (0.64, 0.25),
+          (0.57, 0.17),
+          (0.95, 0.0),
+        ];
+        var best = double.infinity;
+        for (var i = 0; i + 1 < pts.length; i++) {
+          final d = _segDist(
+            s,
+            h,
+            pts[i].$1 * l,
+            y0 + pts[i].$2 * room,
+            pts[i + 1].$1 * l,
+            y0 + pts[i + 1].$2 * room,
+          );
+          if (d < best) best = d;
+        }
+        final half = 0.062 - 0.044 * (s / l);
+        if (best < half) return 1;
+        return best < half + 0.024 ? 2 : 0;
+      case Livery.diagonalBands:
+        // Leaning back as they rise; over the roof they run on straight
+        // across (the roof is one height).
+        if (!side && !top) return 0;
+        final q = s - (h - base) * 0.6 - l * 0.3;
+        if (q < 0 || q > 0.86) return 0;
+        final k = (q / 0.3).floor();
+        if (q - k * 0.3 > 0.2) return 0;
+        return k == 1 ? 2 : 1;
+      case Livery.broadcast:
+        if (top) return 0;
+        final mid = f.sill + (f.belt(fa + arch + 0.3) - f.sill) * 0.46;
+        if ((h - mid).abs() < 0.014) return 2;
+        if (h < mid) return 1;
+        if (!side) return 0;
+        // The waves: rings about a point on the line over the rear
+        // wheel, the nearest the brightest.
+        final dx = s - (ra - 0.04), dy = h - mid;
+        final d = math.sqrt(dx * dx + dy * dy);
+        if (d < 0.06) return 3;
+        for (var k = 1; k <= 3; k++) {
+          if ((d - (0.06 + k * 0.1)).abs() < 0.021) return k.isOdd ? 2 : 3;
+        }
+        return 0;
+      case Livery.sunrise:
+        // A half sun on the sill between the wheels, three rings round
+        // it; the outer ring's ends run on along the sill as a line.
+        if (!side) return 0;
+        final y0 = f.sill + 0.02;
+        if (h < y0) return 0;
+        final mid = (fa + ra) / 2;
+        final reach = math.min(
+          f.belt(mid) - 0.04 - y0,
+          (ra - fa) / 2 - arch - 0.06,
+        );
+        final d = math.sqrt((s - mid) * (s - mid) + (h - y0) * (h - y0));
+        final t = d / reach;
+        if (t < 0.4) return 1;
+        if (t < 0.46) return 0;
+        if (t < 0.62) return 2;
+        if (t < 0.68) return 0;
+        if (t < 0.84) return 3;
+        if (t < 0.9) return 0;
+        if (t < 1) return 1;
+        return 0;
     }
   }
 }
@@ -598,10 +854,53 @@ class DecalSpots {
 
 /// A race number's picture: [text] (one or two numerals) in the Arcade
 /// font, doubled.
-Decal numberArt(RaceNumber style, String text) {
-  final digits = arcadeNumerals(text);
-  final w = digits.w, h = digits.h;
+Decal numberArt(
+  RaceNumber style,
+  String text, {
+  List<int> colors = const [0xFFF2D640, 0xFF141418],
+}) {
+  final black = arcadeNumerals(text);
+  final w = black.w, h = black.h;
+  final ground = colors[0] | 0xFF000000, ink = colors[1] | 0xFF000000;
+  // (The numerals in a colour.)
+  Decal inked(int c) {
+    final d = Decal(w, h);
+    for (var i = 0; i < w * h; i++) {
+      if (black.px[i] != 0) d.px[i] = c;
+    }
+    return d;
+  }
+
+  final digits = black;
   switch (style) {
+    case RaceNumber.disc:
+      // (Two numerals: a disc drawn out to a pill.) Its ring: a line
+      // just inside its edge.
+      const r = 12.5;
+      final extra = math.max(0, w - 15);
+      final d = Decal.shape(25 + extra, 25, (x, y) {
+        final cx = x.clamp(r, r + extra);
+        final dx = x - cx, dy = y - r;
+        final q = math.sqrt(dx * dx + dy * dy);
+        if (q >= r) return 0;
+        return q > r - 2.6 && q < r - 1.2 ? ink : ground;
+      });
+      d.stamp(inked(ink), (d.w - w) ~/ 2, (25 - h) ~/ 2);
+      return d;
+    case RaceNumber.board:
+      final bw = math.max(w + 10, 25);
+      final d = Decal(bw, 25)..rect(0, 0, bw, 25, ink);
+      d.rect(1, 1, bw - 2, 23, ground);
+      d.rect(3, 3, bw - 6, 1, ink);
+      d.rect(3, 21, bw - 6, 1, ink);
+      d.stamp(inked(ink), (bw - w) ~/ 2, (25 - h) ~/ 2 + 1);
+      return d;
+    case RaceNumber.shadowed:
+      final d = Decal(w + 2, h + 2);
+      d.stamp(inked(ink), 2, 2);
+      d.stamp(inked(ink), 1, 1);
+      d.stamp(inked(ground), 0, 0);
+      return d;
     case RaceNumber.none:
       return Decal(1, 1);
     case RaceNumber.plain:
@@ -669,9 +968,114 @@ void paintStickers(
     final (x, y) = f.texel(PanelFace.top, spots.bonnet.$1, spots.bonnet.$2);
     stampDecal(page, art, x, y, turn: true, within: Atlas.top);
   }
-  if (spec.number != RaceNumber.none) {
-    sides(numberArt(spec.number, spec.numberText), spots.number);
+  final b = f.body;
+  final tx = f.length / Atlas.sideR.w;
+  final fa = b.frontAxleS, ra = b.rearAxleS, arch = b.archRadius;
+  final ty = (f.frame.y1 - f.frame.y0) / Atlas.sideR.h;
+  // Signwriting: on the panel behind the doors where there is one wide
+  // enough (a van's side), else across the doors between the wheels.
+  // The wrap's character first: lettering and numbers go over it.
+  if (spec.wrapPicture case final pic? when spec.wrap != WrapStyle.none) {
+    if (spec.wrap == WrapStyle.mural) {
+      paintWrapMural(page, pic, f);
+    } else {
+      paintWrapPicture(page, pic, f);
+    }
   }
+  final (signS, signRoom, signLow, signTop) = signSpot(f);
+  if (signArt(
+        spec.sign,
+        spec.signName,
+        spec.signLine,
+        spec.letterColors[0] | 0xFF000000,
+        spec.letterColors[1] | 0xFF000000,
+        maxW: (signRoom / tx).floor().clamp(30, 64),
+        maxH: ((signTop - signLow) / ty).floor(),
+      )
+      case final art?) {
+    final mid = math.max(signTop - art.h * ty / 2, signLow + art.h * ty / 2);
+    sides(art, (signS, mid));
+  }
+  // The side script: along the sill between the wheels.
+  final room = ra - fa - 2 * arch - 0.08;
+  if (scriptArt(
+        spec.script,
+        spec.scriptText,
+        spec.letterColors[0] | 0xFF000000,
+        spec.letterColors[1] | 0xFF000000,
+        maxW: (room / tx).floor(),
+      )
+      case final art?) {
+    sides(art, ((fa + ra) / 2, f.sill + 0.045 + art.h * ty / 2));
+  }
+  if (spec.number != RaceNumber.none) {
+    final art = numberArt(
+      spec.number,
+      spec.numberText,
+      colors: spec.numberColors,
+    );
+    sides(art, spots.number);
+    // On the top too: the bonnet (a body with none: the roof's front),
+    // the roof.
+    final roof = b.roofSpan;
+    final hasBonnet = b.cabin.first.$1 > 0.62;
+    final rs = roof.$2 - roof.$1;
+    final mid = (roof.$1 + roof.$2) / 2;
+    // (A body with no bonnet and a roof too short for two: one, in the
+    // roof's middle.)
+    final two = rs > 1.3;
+    final at = <double>[
+      if (spec.numberTop.onBonnet)
+        hasBonnet
+            ? b.cabin.first.$1 * 0.5
+            : (two && spec.numberTop.onRoof ? roof.$1 + 0.36 : mid),
+      if (spec.numberTop.onRoof)
+        if (hasBonnet || !spec.numberTop.onBonnet)
+          mid
+        else if (two)
+          roof.$2 - 0.36,
+    ];
+    for (final s in at) {
+      final (x, y) = f.texel(PanelFace.top, s, 0);
+      stampDecal(page, art, x, y, turn: true, within: Atlas.top);
+    }
+  }
+}
+
+/// Where [f]'s signwriting goes on a side: its middle (metres back from
+/// the nose), the room it has along the car, and its lowest and highest
+/// lines. A blank box side (a panel van's) takes it over the rear wheel,
+/// a side with a panel behind the doors takes it there, any other across
+/// the doors between the wheels.
+(double s, double room, double low, double top) signSpot(LiveryFrame f) {
+  final b = f.body;
+  final fa = b.frontAxleS, ra = b.rearAxleS, arch = b.archRadius;
+  final s0 = fa + arch + 0.05, s1 = ra - arch - 0.05;
+  final low = f.sill + 0.05;
+  // (Under the windows all along it.)
+  double top(double s, double room) =>
+      [
+        for (final ds in [-0.4, 0.0, 0.4]) f.belt(s + ds * room),
+      ].reduce(math.min) -
+      0.06;
+  if (b.doors.isNotEmpty) {
+    final back = b.doors.last.toS + 0.07;
+    final overWheel = b.wheelRadius + arch + 0.06;
+    final end = b.length - 0.15;
+    if (end - back > 0.9 &&
+        top((back + end) / 2, end - back) > overWheel + 0.6) {
+      final room = math.min(end - back, 1.1);
+      final s = back + room / 2;
+      return (s, room, overWheel, math.min(top(s, room), overWheel + 0.85));
+    }
+    if (s1 - back > 0.62) {
+      final s = (back + s1) / 2;
+      return (s, s1 - back, low, top(s, s1 - back));
+    }
+  }
+  // (Across the doors, as a signwriter letters a short car.)
+  final room = math.min(s1 - s0, 1.1);
+  return ((s0 + s1) / 2, room, low, top((s0 + s1) / 2, room));
 }
 
 /// Paints the window stickers' tiles: the banner, the back window's and
@@ -770,6 +1174,189 @@ double _segDist(
       : (((px - ax) * dx + (py - ay) * dy) / l).clamp(0.0, 1.0);
   final qx = ax + dx * t - px, qy = ay + dy * t - py;
   return math.sqrt(qx * qx + qy * qy);
+}
+
+/// A barn find's texel: [c] (the paint at [x], [y] on [face], [s] back,
+/// [h] up, [z] out; [r] its own random number; [rf], [rr] how far it is
+/// from the front and rear hubs) faded, rusted through and dusty.
+int _barnFind(
+  int c,
+  LiveryFrame f,
+  PanelFace face,
+  double s,
+  double h,
+  double z,
+  int x,
+  int y,
+  double r,
+  bool bumper,
+  double rf,
+  double rr,
+) {
+  final body = f.body;
+  final arch = body.archRadius;
+  final hub = body.wheelRadius;
+  final side = face == PanelFace.sideR || face == PanelFace.sideL;
+  final seed = face.index + 1;
+  final a = z.abs();
+  final metal = grain('gunmetal');
+  if (bumper) {
+    // Plastic goes grey and chalky.
+    return mix(desaturate(c, 0.5), 0xFF8C8C88, 0.22 + 0.1 * r);
+  }
+  // The paint: flat and faded everywhere, chalky in patches where the
+  // light came in on it (the top most).
+  final sun = face == PanelFace.top ? 1.0 : (side ? 0.55 : 0.7);
+  final chalk =
+      (_noise(s * 2.2, a * 2.2 + h * 1.6, 17) * 0.65 +
+          _noise(s * 8, a * 8 + h * 5, 18) * 0.35) *
+      sun;
+  c = mix(desaturate(c, 0.38), 0xFFE8E4D8, 0.13);
+  if (chalk > 0.5) {
+    c = mix(desaturate(c, 0.35), 0xFFF2EEE2, 0.24);
+  } else if (chalk > 0.42) {
+    c = mix(c, 0xFFF2EEE2, 0.1);
+  }
+  // Rust: where water sat (the arches, sills, seams, gutters and edges),
+  // and broken through the flat panels in blotches of its own.
+  var wgt = 0.0;
+  final roof = body.roofSpan;
+  if (side) {
+    for (final (rw, reach) in [(rr, 0.16), (rf, 0.13)]) {
+      if (rw > arch - 0.02 && rw < arch + reach && h > hub - 0.08) {
+        wgt = math.max(wgt, 1.0 * (1 - (rw - arch).abs() / reach));
+      }
+    }
+    if (h < f.sill + 0.12) {
+      wgt = math.max(wgt, 0.9 * (1 - (h - f.base) / (f.sill + 0.12 - f.base)));
+    }
+    for (final d in body.doors) {
+      for (final edge in [d.fromS, d.toS]) {
+        if ((s - edge).abs() < 0.035 && h < f.belt(s) - 0.02) {
+          wgt = math.max(wgt, 0.5 + 0.3 * (1 - (h - f.sill) / 0.5));
+        }
+      }
+    }
+    // Runs from the window's foot and the gutter: narrow streaks, each
+    // its own length.
+    final belt = f.belt(s);
+    final col = _hash((s / 0.035).floor(), seed, 211);
+    if (col < 0.3 && h < belt && h > belt - 0.08 - col * 0.9) {
+      wgt = math.max(wgt, 0.62 - (belt - h) * 0.9);
+    }
+    if (s < 0.1 || s > f.length - 0.1) wgt = math.max(wgt, 0.5);
+  } else if (face == PanelFace.top) {
+    if (s < 0.2) wgt = 0.75 * (1 - s / 0.2);
+    if (s > f.length - 0.14) wgt = 0.6;
+    if (a > f.w2 - 0.16) wgt = math.max(wgt, 0.65 * (a - (f.w2 - 0.16)) / 0.1);
+    for (final e in [roof.$1, roof.$2]) {
+      if ((s - e).abs() < 0.08) wgt = math.max(wgt, 0.6);
+    }
+  } else {
+    // The nose and the tail: under the lamps and along the panel's foot.
+    final up = h - f.crease;
+    if (up > 0 && up < 0.16) wgt = 0.7 * (1 - up / 0.16);
+    if (a > f.w2 - 0.12) wgt = math.max(wgt, 0.45);
+  }
+  // (The blotches: a slow noise, so they are few and big.)
+  final blot =
+      _noise(s * 1.7 + 3.1, (side ? h : a) * 2.3 + face.index * 5.7, 23) *
+          0.75 +
+      _noise(s * 6.5, (side ? h : a) * 6.5, 24) * 0.25;
+  if (blot > 0.6) wgt = math.max(wgt, (blot - 0.6) * 4.2);
+  if (wgt > 0) {
+    final n = _noise(x / 2.6, y / 2.6, 90 + seed) * 0.7 + r * 0.3;
+    final k = wgt.clamp(0.0, 1.15);
+    if (n < k * 0.3) {
+      // (Eaten right through: a dark hole in the middle of the worst.)
+      c = k > 0.95 && n < 0.09
+          ? shade(_rustCore, 0.45)
+          : metal.tint(_rustCore, x, y, 0.3);
+    } else if (n < k * 0.58) {
+      c = metal.tint(_rust, x, y, 0.3);
+    } else if (n < k * 0.72) {
+      c = mix(c, _rustEdge, 0.7);
+    } else if (n < k * 0.84) {
+      c = mix(c, _rustEdge, 0.28);
+    }
+  }
+  // Dust: settled thick on everything that looks up, thin on the sides'
+  // shoulders, wiped by nothing.
+  final lie = face == PanelFace.top
+      ? 0.34
+      : (side && h > f.belt(s) - 0.07 ? 0.2 : 0.07);
+  final d = lie * (0.7 + 0.6 * _noise(x / 3.1, y / 3.1, 130 + seed));
+  final step = ((d + (r - 0.5) * 0.1) * 6).floor() / 6;
+  if (step > 0) c = mix(c, _dust, step.clamp(0.0, 0.6));
+  return c;
+}
+
+/// A barn find's wheels: the rims' paint and metal on [page] gone to
+/// rust (the wheel's own tile inside [rim] of its [radius], and the
+/// rims' small tiles), the tyres grey with dust.
+void paintWheelRust(Page page, double radius, double rim) {
+  final metal = grain('gunmetal');
+  int rusted(int c, int x, int y, double k) {
+    final n = _noise(x / 2.1, y / 2.1, 171) * 0.6 + _hash(x, y, 172) * 0.4;
+    if (n < k * 0.45) return metal.tint(_rustCore, x, y, 0.3);
+    if (n < k * 0.85) return metal.tint(_rust, x, y, 0.3);
+    return mix(desaturate(c, 0.5), _rustEdge, 0.45);
+  }
+
+  const t = Atlas.wheel;
+  for (var y = t.y.toInt(); y < t.y + t.h; y++) {
+    for (var x = t.x.toInt(); x < t.x + t.w; x++) {
+      final u = (x + 0.5 - t.x) / t.w, v = (y + 0.5 - t.y) / t.h;
+      final dx = (u - 0.5) * 2 * radius, dy = (0.5 - v) * 2 * radius;
+      final rho = math.sqrt(dx * dx + dy * dy);
+      final i = y * pageTexels + x;
+      if (rho > radius) continue;
+      page.px[i] = to15(
+        rho > rim
+            // (Dust in the tyre's wall, most at its foot.)
+            ? mix(page.px[i], _dust, 0.16 + 0.1 * (0.5 - dy / radius))
+            : rusted(page.px[i], x, y, 0.95),
+      );
+    }
+  }
+  for (final t in [Atlas.rimPaint, Atlas.rimDeep, Atlas.rimLip]) {
+    for (var y = t.y.toInt(); y < t.y + t.h; y++) {
+      for (var x = t.x.toInt(); x < t.x + t.w; x++) {
+        final i = y * pageTexels + x;
+        page.px[i] = to15(rusted(page.px[i], x, y, 0.95));
+      }
+    }
+  }
+}
+
+/// A barn find's small paint tiles on [page] (the door jambs' and the
+/// painted kit's, the bay's, the aero parts'): faded like the body; the
+/// steel ones speckled with rust.
+void paintBarnTiles(Page page) {
+  final metal = grain('gunmetal');
+  for (final (t, steel) in [
+    (Atlas.jamb, true),
+    (Atlas.bay, true),
+    (Atlas.aero, false),
+    (Atlas.rivet, false),
+  ]) {
+    for (var y = t.y.toInt(); y < t.y + t.h; y++) {
+      for (var x = t.x.toInt(); x < t.x + t.w; x++) {
+        final i = y * pageTexels + x;
+        var c = mix(desaturate(page.px[i], 0.42), 0xFFE8E4D8, 0.17);
+        if (steel) {
+          // (Fine speckle: a tile repeats, so no patch to catch the eye.)
+          final n = _hash(x, y, 191);
+          if (n < 0.07) {
+            c = metal.tint(_rust, x, y, 0.3);
+          } else if (n < 0.14) {
+            c = mix(c, _rustEdge, 0.4);
+          }
+        }
+        page.px[i] = to15(c);
+      }
+    }
+  }
 }
 
 const _rustCore = 0xFF4E2C18, _rust = 0xFF8A4A22, _rustEdge = 0xFFB4682C;
@@ -924,6 +1511,10 @@ void paintWear(Page page, LiveryFrame f, Wear wear, Dirt dirt) {
               c = mix(c, _rustEdge, 0.28);
             }
           }
+        }
+
+        if (wear == Wear.barnFind) {
+          c = _barnFind(c, f, face, s, h, z, x, y, r, bumper, rf, rr);
         }
 
         // --- Dirt -------------------------------------------------------

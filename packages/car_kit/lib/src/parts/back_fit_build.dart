@@ -17,6 +17,7 @@ import 'back_fit.dart';
 import 'back_props.dart';
 import 'interior.dart';
 import 'shop_box.dart';
+import 'work_load_build.dart';
 
 /// What [buildBack] makes: the pieces, where they are (null: nowhere)
 /// and the box round them (car space, as the body has it).
@@ -104,16 +105,25 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
       b.bottleCrates();
     case BackFit.bar:
       b.bar();
+    case BackFit.showVan:
+      b.showVan();
+    case BackFit.campKit:
+      b.campKit();
+    case BackFit.soundWall:
+      b.soundWall();
     case BackFit.tarp:
       b.tarp();
     case BackFit.canopy:
       b.canopy();
+    case BackFit.paper:
     case BackFit.shopBox:
       // (A box of its own: parts/shop_box.dart.)
       break;
   }
   var pieces = b.finish();
   if (f == BackFit.shopBox) (pieces, movers) = buildShopBox(m);
+  // (Its own pictures: parts/work_load_build.dart.)
+  if (f == BackFit.paper) pieces = buildPaperLoad(room, floor);
   if (pieces.isEmpty) return BackBuild.empty;
   final lo = [double.infinity, double.infinity, double.infinity];
   final hi = [-double.infinity, -double.infinity, -double.infinity];
@@ -359,6 +369,430 @@ class _Back {
         side ?? cover,
         skip: {'-y'},
       );
+    }
+  }
+
+  /// The flat face a b c d laid with [tile] whole, over and over, each
+  /// no bigger than [size] (a checker floor, padded panels).
+  void tiles(
+    String name,
+    Vector3 a,
+    Vector3 b,
+    Vector3 c,
+    Vector3 d,
+    Tex tile,
+    double size,
+    Vector3 toward,
+  ) => f(name).quad(a, b, c, d, Whole(tile), toward: toward, slab: size);
+
+  // --- A show van -------------------------------------------------------------
+
+  /// A custom van's inside: padded all round, a checker floor, a bed
+  /// along the left, cabinets and a control panel along the right.
+  void showVan() {
+    const t = 0.02;
+    // The floor: a board, checker tiles on it.
+    box(
+      'back.floor',
+      r.rear,
+      floor + 0.002,
+      -r.half,
+      r.lowFront,
+      floor + t,
+      r.half,
+      _dark,
+      skip: {'-y', '+y'},
+    );
+    base = floor + t;
+    tiles(
+      'back.floor',
+      Vector3(r.rear, base, r.half),
+      Vector3(r.lowFront, base, r.half),
+      Vector3(r.lowFront, base, -r.half),
+      Vector3(r.rear, base, -r.half),
+      BackAtlas.checker,
+      0.24,
+      _up,
+    );
+    // The walls: padded panels up to the glass.
+    final top = math.min(r.wall - 0.02, _least(r.rear, r.front) - 0.02);
+    if (top - base >= 0.1) {
+      for (final k in [1.0, -1.0]) {
+        final z = k * (r.half - 0.025);
+        box(
+          'back.sides',
+          r.rear,
+          base + 0.002,
+          math.min(z, k * r.half),
+          r.front,
+          top,
+          math.max(z, k * r.half),
+          _dark,
+          skip: {'-y', k > 0 ? '-z' : '+z'},
+        );
+        tiles(
+          'back.sides',
+          Vector3(r.rear, base + 0.002, z),
+          Vector3(r.front, base + 0.002, z),
+          Vector3(r.front, top, z),
+          Vector3(r.rear, top, z),
+          BackAtlas.tufted,
+          0.22,
+          Vector3(0, 0, -k),
+        );
+      }
+    }
+    // The ceiling: padded too, in steps under a sloping back.
+    final cw = math.min(r.half, r.roofHalf ?? r.half) - 0.06;
+    const steps = 4;
+    for (var i = 0; i < steps; i++) {
+      final xa = r.rear + (r.front - r.rear) * i / steps;
+      final xb = r.rear + (r.front - r.rear) * (i + 1) / steps;
+      final y = _least(xa, xb) - 0.004;
+      if (y - base < 0.55) continue;
+      box(
+        'back.ceiling',
+        xa,
+        y - 0.02,
+        -cw,
+        xb,
+        y,
+        cw,
+        _dark,
+        skip: {'+y', '-y'},
+      );
+      tiles(
+        'back.ceiling',
+        Vector3(xa, y - 0.02, -cw),
+        Vector3(xb, y - 0.02, -cw),
+        Vector3(xb, y - 0.02, cw),
+        Vector3(xa, y - 0.02, cw),
+        BackAtlas.tufted,
+        0.22,
+        -_up,
+      );
+    }
+    final hw = r.half - 0.03;
+    final x0 = r.rear + 0.01;
+    // The bed along the left: a padded base, a mattress, a bolster at
+    // its head and two pillows.
+    final x1 = math.min(r.front - 0.02, x0 + 1.8);
+    final bedZ = -hw + 2 * hw * 0.54;
+    final by = base + 0.24;
+    box(
+      'back.bed',
+      x0,
+      base + 0.002,
+      -hw,
+      x1,
+      by,
+      bedZ,
+      const Fitted(BackAtlas.counterFront, density: 60),
+      skip: {'-y', '+y', '-z'},
+    );
+    const velvet = Fitted(BackAtlas.couch, density: 56);
+    box(
+      'back.mattress',
+      x0,
+      by,
+      -hw,
+      x1,
+      by + 0.1,
+      bedZ + 0.01,
+      velvet,
+      skip: {'-y'},
+    );
+    box(
+      'back.pillows',
+      x1 - 0.14,
+      by + 0.102,
+      -hw + 0.02,
+      x1 - 0.01,
+      by + 0.2,
+      bedZ - 0.02,
+      velvet,
+      skip: {'-y'},
+    );
+    final pw = (bedZ + hw - 0.1) / 2;
+    for (var i = 0; i < 2; i++) {
+      final z = -hw + 0.04 + i * (pw + 0.02);
+      box(
+        'back.pillows',
+        x1 - 0.4,
+        by + 0.102,
+        z,
+        x1 - 0.16,
+        by + 0.17,
+        z + pw,
+        const Fitted(BackAtlas.pillow, density: 40),
+        covers: {'+y': const Whole(BackAtlas.pillow)},
+        skip: {'-y'},
+      );
+    }
+    // The cabinets along the right: doors with portholes, a polished
+    // top, the control panel standing on its front end.
+    const depth = 0.27;
+    final cz = hw - depth;
+    final cx1 = math.min(r.front - 0.02, x0 + 1.14);
+    final head = _least(x0, cx1) - base;
+    final ch = math.min(0.46, head - 0.34);
+    if (ch < 0.2 || bedZ + 0.12 > cz) return;
+    final n = math.max(1, ((cx1 - x0) / 0.38).round());
+    final dw = (cx1 - x0) / n;
+    for (var i = 0; i < n; i++) {
+      box(
+        'back.cabinets',
+        x0 + dw * i,
+        base + 0.002,
+        cz,
+        x0 + dw * (i + 1),
+        base + ch - 0.025,
+        hw,
+        _dark,
+        covers: {'-z': const Whole(BackAtlas.porthole)},
+        skip: {'-y', '+y', '+z'},
+      );
+    }
+    box(
+      'back.cabinets',
+      x0 - 0.004,
+      base + ch - 0.025,
+      cz - 0.015,
+      cx1 + 0.006,
+      base + ch,
+      hw,
+      const Fitted(BackAtlas.counterTop, density: 64),
+      skip: {'+z'},
+    );
+    final ph = math.min(0.15, head - ch - 0.12);
+    if (ph >= 0.08) {
+      final pl = math.min(0.3, cx1 - x0 - 0.04);
+      box(
+        'back.panel',
+        cx1 - 0.02 - pl,
+        base + ch,
+        hw - 0.1,
+        cx1 - 0.02,
+        base + ch + ph,
+        hw - 0.01,
+        _dark,
+        covers: {'-z': const Whole(BackAtlas.panel)},
+        skip: {'-y'},
+      );
+    }
+  }
+
+  // --- A camp kitchen ---------------------------------------------------------
+
+  /// A fitted camp interior: a cushioned bench along the left, a
+  /// kitchen unit along the right, cupboards over it.
+  void campKit() {
+    const boards = Fitted(BackAtlas.boards, density: 48);
+    if (r.bed) {
+      base = floor;
+    } else {
+      lining(boards, sides: true);
+    }
+    final hw = r.half - 0.03;
+    final x0 = r.rear + 0.01;
+    const ply = Fitted(BackAtlas.boards, density: 40);
+    const cloth = Fitted(BackAtlas.couch, density: 56);
+    // The bench: a locker to sit on, a cushion, a back cushion against
+    // the wall.
+    final bx1 = math.min(r.front - 0.02, x0 + 1.3);
+    final bz = -hw + math.min(0.4, 2 * hw * 0.4);
+    final sy = base + 0.28;
+    final n = math.max(1, ((bx1 - x0) / 0.42).round());
+    final dw = (bx1 - x0) / n;
+    for (var i = 0; i < n; i++) {
+      box(
+        'back.bench',
+        x0 + dw * i,
+        base + 0.002,
+        -hw,
+        x0 + dw * (i + 1),
+        sy,
+        bz,
+        ply,
+        covers: {'+z': const Whole(BackAtlas.cupboard)},
+        skip: {'-y', '-z'},
+      );
+    }
+    box(
+      'back.cushions',
+      x0 + 0.005,
+      sy + 0.002,
+      -hw + 0.07,
+      bx1 - 0.005,
+      sy + 0.07,
+      bz + 0.01,
+      cloth,
+      skip: {'-y'},
+    );
+    final backTop = math.min(sy + 0.34, _least(x0, bx1) - 0.04);
+    if (backTop - sy > 0.14) {
+      box(
+        'back.cushions',
+        x0 + 0.005,
+        sy + 0.002,
+        -hw,
+        bx1 - 0.005,
+        backTop,
+        -hw + 0.068,
+        cloth,
+        skip: {'-y', '-z'},
+      );
+    }
+    // The kitchen unit: doors below, a sink and a hob in its top.
+    const depth = 0.32;
+    final kz = hw - depth;
+    if (bz + 0.12 > kz) return;
+    final kx1 = math.min(r.front - 0.02, x0 + 0.96);
+    final head = _least(x0, kx1) - base;
+    final kh = math.min(0.54, head - 0.3);
+    if (kh < 0.25) return;
+    final kn = math.max(1, ((kx1 - x0) / 0.4).round());
+    final kw = (kx1 - x0) / kn;
+    for (var i = 0; i < kn; i++) {
+      box(
+        'back.kitchen',
+        x0 + kw * i,
+        base + 0.002,
+        kz,
+        x0 + kw * (i + 1),
+        base + kh - 0.025,
+        hw,
+        ply,
+        covers: {'-z': const Whole(BackAtlas.cupboard)},
+        skip: {'-y', '+y', '+z'},
+      );
+    }
+    // (The top: the sink and the hob at its back end, worktop on.)
+    final hl = math.min(0.56, kx1 - x0);
+    final top = base + kh;
+    box(
+      'back.kitchen',
+      x0 - 0.004,
+      top - 0.025,
+      kz - 0.012,
+      kx1 + 0.006,
+      top,
+      hw,
+      const Fitted(BackAtlas.counterTop, density: 64),
+      skip: {'+z', '+y'},
+    );
+    final g = f('back.kitchen');
+    g.face(
+      [
+        Vector3(x0 - 0.004, top, hw),
+        Vector3(x0 - 0.004 + hl, top, hw),
+        Vector3(x0 - 0.004 + hl, top, kz - 0.012),
+        Vector3(x0 - 0.004, top, kz - 0.012),
+      ],
+      const Whole(BackAtlas.hob),
+      toward: _up,
+    );
+    if (kx1 + 0.006 - (x0 - 0.004 + hl) > 0.01) {
+      g.face(
+        [
+          Vector3(x0 - 0.004 + hl, top, hw),
+          Vector3(kx1 + 0.006, top, hw),
+          Vector3(kx1 + 0.006, top, kz - 0.012),
+          Vector3(x0 - 0.004 + hl, top, kz - 0.012),
+        ],
+        const Fitted(BackAtlas.counterTop, density: 64),
+        toward: _up,
+      );
+    }
+    // A tap over the sink.
+    final tapX = x0 + hl * 0.2, tapZ = hw - 0.05;
+    rod(
+      'back.tap',
+      Vector3(tapX, top, tapZ),
+      Vector3(tapX, top + 0.13, tapZ),
+      0.012,
+      _chrome,
+      sides: 5,
+    );
+    rod(
+      'back.tap',
+      Vector3(tapX, top + 0.125, tapZ),
+      Vector3(tapX, top + 0.125, tapZ - 0.1),
+      0.01,
+      _chrome,
+      sides: 5,
+    );
+    // Cupboards on the wall over the unit, where the roof is high.
+    // (Up there the sides have leant in: they hang from the roof's
+    // edge, over the glass.)
+    final lockerTop = _least(x0, kx1) - 0.03;
+    final lz = math.min(hw, (r.roofHalf ?? hw) - 0.01);
+    if (!r.bed && lockerTop - top >= 0.62) {
+      for (var i = 0; i < kn; i++) {
+        box(
+          'back.cupboards',
+          x0 + kw * i,
+          lockerTop - 0.2,
+          lz - 0.2,
+          x0 + kw * (i + 1),
+          lockerTop,
+          lz,
+          ply,
+          covers: {'-z': const Whole(BackAtlas.cupboard)},
+          skip: {'+z'},
+        );
+      }
+    }
+  }
+
+  // --- A sound wall -----------------------------------------------------------
+
+  /// Speakers stacked right across, their faces to the back: behind the
+  /// seats in a cabin, against the cab in a bed.
+  void soundWall() {
+    if (r.bed) {
+      base = floor;
+    } else {
+      lining(const Fitted(BackAtlas.carpet, density: 40));
+    }
+    const depth = 0.26;
+    final x1 = r.front - 0.01, x0 = x1 - depth;
+    final hw = r.half - 0.01;
+    final high = r.bed ? 0.98 : math.min(1.1, _least(x0, x1) - base - 0.03);
+    // Square boxes, two to four across; as many rows as stand under the
+    // roof; a row of horns on top where there is room left.
+    final across = (2 * hw / 0.36).floor().clamp(2, 4);
+    final w = 2 * hw / across;
+    final rows = (high / w).floor().clamp(1, 3);
+    final bh = math.min(w, high / rows);
+    void row(double y0, double y1, Tex face) {
+      for (var i = 0; i < across; i++) {
+        box(
+          'back.speakers',
+          x0,
+          y0,
+          -hw + w * i + 0.003,
+          x1,
+          y1 - 0.004,
+          -hw + w * (i + 1) - 0.003,
+          _dark,
+          covers: {'-x': Whole(face)},
+          skip: {if (y0 <= base + 0.01) '-y'},
+        );
+      }
+    }
+
+    for (var j = 0; j < rows; j++) {
+      row(
+        base + 0.002 + bh * j,
+        base + 0.002 + bh * (j + 1),
+        BackAtlas.speaker,
+      );
+    }
+    final left = high - rows * bh;
+    if (left >= 0.14) {
+      final y0 = base + 0.002 + bh * rows;
+      row(y0, y0 + math.min(left, w * 0.55), BackAtlas.horns);
     }
   }
 

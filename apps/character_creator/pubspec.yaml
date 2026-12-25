@@ -53,6 +53,8 @@ dependencies:
     path: ../../packages/skid_kit
   car_kit:
     path: ../../packages/car_kit
+  lighting_kit:
+    path: ../../packages/lighting_kit
   monster_kit:
     path: ../../packages/monster_kit
   item_kit:

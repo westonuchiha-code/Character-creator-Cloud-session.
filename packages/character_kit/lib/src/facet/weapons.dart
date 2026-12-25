@@ -568,13 +568,15 @@ class Weapon {
   }
 }
 
-Future<Weapon> instantiateWeapon(WeaponModel model) async {
+/// [model] ready to draw: lit by its own painted light unless [lit] asks
+/// for the scene's (a preview under a lighting look).
+Future<Weapon> instantiateWeapon(WeaponModel model, {bool lit = false}) async {
   final page = await imageFromArgb(
     model.page,
     WeaponModel.pageW,
     WeaponModel.pageH,
   );
-  final solid = Surface(texture: page, lit: false, name: 'weapon');
+  final solid = Surface(texture: page, lit: lit, name: 'weapon');
   final clear = model.clear;
   return Weapon._(
     model,

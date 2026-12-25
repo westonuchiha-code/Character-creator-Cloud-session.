@@ -248,10 +248,58 @@ List<CarMount> shellMounts(Shape S) {
       crown: [(0, S.roofFall), (fz, 0)],
     ),
   );
+  // The roof's back edge, where a wing stands on a body whose tail has
+  // no lid to carry one (side-hung doors, a pickup's cab): it is fixed,
+  // on no part that opens.
+  void roofDeck() {
+    final s1 = S.roofRearS - 0.012;
+    final s0 = math.max(s1 - 0.12, (rows.first + s1) / 2);
+    // (Across: the roof's flat middle, and on a narrow, rounded roof on
+    // out over its shoulders, as far as a wing's legs stand apart.)
+    final ez = math.max(fz, math.min(S.roofEdgeZ - 0.05, 0.36));
+    final wide = ez > fz + 1e-6;
+    // (Each point on the roof's own skin: it rises to its middle, and
+    // over a shoulder it is the roof's faces there, which fold along
+    // their higher diagonal between its rows.)
+    Vector3 on(double s, double z) {
+      final a = z.abs();
+      if (a <= fz + 1e-9) return r(s, z);
+      var i = 0;
+      while (i + 2 < rows.length && rows[i + 1] < s) {
+        i++;
+      }
+      final ra = rows[i], rb = rows[i + 1], zb = S.roofEdgeZ;
+      final u = ((s - ra) / (rb - ra)).clamp(0.0, 1.0);
+      final v = ((a - fz) / (zb - fz)).clamp(0.0, 1.0);
+      final ya = S.roofY(ra, fz), yb = S.roofY(ra, zb);
+      final yc = S.roofY(rb, zb), yd = S.roofY(rb, fz);
+      final one = u >= v
+          ? ya + u * (yd - ya) + v * (yc - yd)
+          : ya + v * (yb - ya) + u * (yc - yb);
+      final other = u + v <= 1
+          ? ya + u * (yd - ya) + v * (yb - ya)
+          : yc + (1 - u) * (yb - yc) + (1 - v) * (yd - yc);
+      return S.at(s, math.max(one, other), z);
+    }
+
+    final zs = [if (wide) -ez, -fz, 0.0, fz, if (wide) ez];
+    out.add(
+      PanelMount(
+        MountKind.deck,
+        CarSide.centre,
+        outline: [
+          for (final z in zs) on(s0, z),
+          for (final z in zs.reversed) on(s1, z),
+        ],
+        normal: up,
+      ),
+    );
+  }
+
   switch (S.rear) {
     case HatchRear() when S.body.deck == null:
-      // (Side-hung doors: no top to stand a wing on.)
-      break;
+      // (Side-hung doors: their top is no place for a wing's legs.)
+      roofDeck();
     case HatchRear():
       // The hatch's top behind the roof (where a wing's legs stand: it
       // lifts with the hatch).
@@ -293,7 +341,8 @@ List<CarMount> shellMounts(Shape S) {
         ),
       );
     case BedRear():
-      break;
+      // (A pickup: on the cab's roof, over the bed's front.)
+      roofDeck();
     case DeckRear r:
       // The deck's end behind the lid (where a wing's legs stand).
       final s1 = S.tailS(S.tailY1);

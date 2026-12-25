@@ -489,6 +489,9 @@ class InteriorWearSource {
       if (door == null || !door.startsWith('door.') || p.cabin || p.glass) {
         continue;
       }
+      // (A part on the door drawn from a picture of its own, a painted
+      // art panel: none of it is the card.)
+      if (p.room != null) continue;
       final m = p.mesh;
       final pos = <double>[], nor = <double>[], uv = <double>[];
       final col = <int>[];

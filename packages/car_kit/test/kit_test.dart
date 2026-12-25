@@ -7,11 +7,13 @@ import 'package:car_kit/car_kit.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _car(String body, [Map<String, String> parts = const {}]) =>
     CarDesign(parts: {'body': body, ...parts});
 
 CarModel _build(String body, [Map<String, String> parts = const {}]) =>
-    buildCarModel(CarKit.repair(_car(body, parts)));
+    sharedCarModel(CarKit.repair(_car(body, parts)));
 
 Set<String> _names(CarModel m) => {for (final p in m.pieces) p.name};
 
@@ -97,7 +99,22 @@ const _slots = <String, (String, List<String>)>{
   'bumperR': ('rear', ['stock', 'diffuser', 'step', 'towHitch']),
   'exhaust': (
     'rear',
-    ['stock', 'singleRound', 'oval', 'twin', 'sideExit', 'highExit'],
+    [
+      'stock',
+      'singleRound',
+      'oval',
+      'twin',
+      'sideExit',
+      'highExit',
+      'quad',
+      'sidePipes',
+      'takeyari',
+      'takeyariTall',
+      'takeyariCross',
+      'takeyariRoof',
+      'takeyariZigzag',
+      'takeyariOrgan',
+    ],
   ),
 };
 
@@ -415,7 +432,7 @@ void main() {
 
     test('every option of every slot builds on every body it fits', () {
       for (final b in carBodies) {
-        final own = buildCarModel(CarKit.repair(_car(b.id)));
+        final own = sharedCarModel(CarKit.repair(_car(b.id)));
         for (final s in CarKit.kitSlots) {
           for (final o in s.options) {
             if (CarKit.fitProblem(o, b) != null) continue;
@@ -465,6 +482,12 @@ void main() {
         final head =
             m.mounts.find(MountKind.headSocket, CarSide.right) as OpeningMount;
         final lens = m.pieces.firstWhere((p) => p.name == 'light.head.right');
+        if (lamps.lids) {
+          // (A pop-up's lamp is not in the socket: it is on its box,
+          // which rises with the 'lamps' part; test/lids_test.dart.)
+          expect(lens.mover, lampLidsId);
+          continue;
+        }
         double out(Vector3 v) => (v - Vector3(0, m.lift, 0) - head.centre).dot(
           head.facing.normalized(),
         );

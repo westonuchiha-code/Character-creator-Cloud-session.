@@ -52,8 +52,9 @@ List<CarPiece> buildEngine(
   required WheelSpec wheels,
   KitSpec kit = const KitSpec(),
   bool modelled = false,
+  bool frontArms = true,
 }) {
-  final b = _Build(s, m, wheels, kit, modelled);
+  final b = _Build(s, m, wheels, kit, modelled)..frontArms = frontArms;
   b.bay();
   b.under();
   return b.finish();
@@ -62,6 +63,27 @@ List<CarPiece> buildEngine(
 /// Where the exhaust run meets [k]'s tip on [m]: the point, the way the
 /// gas goes there, and how far the pipe goes on into the tip (below 0:
 /// it stops short of a closed end). Null: no cut-out.
+/// Where a tail pipe's tip comes out on a body with [m]: the middle of
+/// its mouth, the way the gas goes, and the stock tip's radius (under a
+/// bumper of the kit's own: hung below it). Null: no cut-out.
+({Vector3 at, Vector3 way, double r})? tailPipeAt(CarMounts m) {
+  final mount =
+      m.find(MountKind.exhaust, CarSide.left) ??
+      m.find(MountKind.exhaust, CarSide.right) ??
+      m.find(MountKind.exhaust);
+  if (mount is! PointMount) return null;
+  final r = mount.size / 2;
+  final tailB = m.find(MountKind.bumperR);
+  final at = tailB is BumperMount && tailB.own
+      ? Vector3(
+          mount.at.x,
+          math.min(mount.at.y, tailB.sections.first.y - 1.4 * r - 0.006),
+          mount.at.z,
+        )
+      : mount.at;
+  return (at: at, way: mount.facing.normalized(), r: r);
+}
+
 (Vector3 at, Vector3 way, double into)? exhaustInlet(
   KitSpec k,
   CarMounts m, {
@@ -73,24 +95,24 @@ List<CarPiece> buildEngine(
       m.find(MountKind.exhaust);
   if (mount is! PointMount) return null;
   final d = mount.facing.normalized();
-  final r = mount.size / 2;
   final tailB = m.find(MountKind.bumperR);
-  final at = tailB is BumperMount && tailB.own
-      ? Vector3(
-          mount.at.x,
-          math.min(mount.at.y, tailB.sections.first.y - 1.4 * r - 0.006),
-          mount.at.z,
-        )
-      : mount.at;
+  final at = tailPipeAt(m)!.at;
   switch (k.exhaust) {
     case Exhaust.stock:
       // (A grey box draws no stock tip: the run ends in a plain cut.)
       return modelled ? (at - d * 0.17, d, 0.012) : (at - d * 0.03, d, 0.0);
-    case Exhaust.singleRound || Exhaust.oval:
+    case Exhaust.singleRound ||
+        Exhaust.oval ||
+        Exhaust.takeyariCross ||
+        Exhaust.takeyariOrgan:
       return (at - d * 0.16, d, 0.012);
-    case Exhaust.twin:
+    case Exhaust.twin ||
+        Exhaust.quad ||
+        Exhaust.takeyari ||
+        Exhaust.takeyariTall ||
+        Exhaust.takeyariRoof:
       return (at - d * 0.16, d, -0.045);
-    case Exhaust.sideExit:
+    case Exhaust.sideExit || Exhaust.sidePipes:
       final sill = m.find(MountKind.sill, mount.side);
       if (sill is! LineMount) return null;
       final out = sill.outward.normalized();
@@ -101,7 +123,7 @@ List<CarPiece> buildEngine(
           Vector3(0, sill.groundHeight - 0.036 - sill.line.last.y, 0);
       final way = (out + along * 0.35).normalized();
       return (c - way * 0.14, way, 0.012);
-    case Exhaust.highExit:
+    case Exhaust.highExit || Exhaust.takeyariZigzag:
       ArchMount? arch;
       for (final a in m.arches) {
         if (a.axle == Axle.rear && a.side == mount.side) arch = a;
@@ -130,6 +152,10 @@ List<CarPiece> buildEngine(
 
 class _Build {
   _Build(this.s, this.m, this.w, this.kit, this.modelled);
+
+  /// Whether the front wheels hang on arms from the floor (a
+  /// three-wheeler's one front wheel is on a fork of its own).
+  bool frontArms = true;
   final EngineSpec s;
   final CarMounts m;
   final WheelSpec w;
@@ -930,10 +956,10 @@ class _Build {
         _alloy,
       );
       shaftFrom = t0 - 0.003;
-      _axle(frame, plan.front, c, fy, 1, to: t1 + 0.003);
+      if (frontArms) _axle(frame, plan.front, c, fy, 1, to: t1 + 0.003);
     }
     if (liveR) _axle(frame, plan.rear, c, fy, -1, to: shaftFrom);
-    for (final a in [plan.front, plan.rear]) {
+    for (final a in [if (frontArms) plan.front, plan.rear]) {
       if (plan.live(a.axle)) continue;
       final trailing = a.axle == Axle.rear && plan.driven == DrivenWheels.front;
       for (final side in [1.0, -1.0]) {
@@ -1222,7 +1248,7 @@ class _Build {
         );
       }
     }
-    if (kit.exhaust == Exhaust.twin) {
+    if (kit.exhaust.paired) {
       // Two tips: a collector across the pipe's end.
       final across = way.cross(Vector3(0, 1, 0)).normalized();
       final c = at - way * 0.024;

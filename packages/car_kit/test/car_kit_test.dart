@@ -6,6 +6,8 @@ import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show facetSortGroup;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _on(String body, [Drive drive = Drive.rhd]) =>
     CarKit.repair(CarDesign(parts: {'body': body, 'drive': drive.name}));
 
@@ -142,13 +144,10 @@ void main() {
     });
 
     test('a part that needs a mount fits only bodies that have it', () {
-      const wing = CarOption('gt', 'GT wing', needs: {MountKind.deck});
+      const scoop = CarOption('scoop', 'Scoop', needs: {MountKind.bonnet});
       const rack = CarOption('rack', 'Bed rack', needs: {MountKind.cargo});
-      expect(CarKit.fitProblem(wing, carBody('hotHatch')!), isNull);
-      expect(
-        CarKit.fitProblem(wing, carBody('keiTruck')!),
-        'Needs a boot lid or hatch top',
-      );
+      expect(CarKit.fitProblem(scoop, carBody('hotHatch')!), isNull);
+      expect(CarKit.fitProblem(scoop, carBody('keiTruck')!), isNotNull);
       expect(CarKit.fitProblem(rack, carBody('keiTruck')!), isNull);
       expect(CarKit.fitProblem(rack, carBody('roadster')!), isNotNull);
     });
@@ -157,7 +156,7 @@ void main() {
   group('bodies', () {
     test('true size: the grey box is the body measured', () {
       for (final b in carBodies) {
-        final m = buildCarModel(_on(b.id));
+        final m = sharedCarModel(_on(b.id));
         // (Without its lamps: a grey box wears them as housings
         // standing on its face, so they light, step 9.)
         final box = _bodyBounds(m);
@@ -196,7 +195,7 @@ void main() {
 
     test('wheels on the ground, inside the body, clear of the arches', () {
       for (final b in carBodies) {
-        final m = buildCarModel(_on(b.id));
+        final m = sharedCarModel(_on(b.id));
         final wheels = m.pieces.where((p) => p.wheel).toList();
         expect(wheels, hasLength(4), reason: b.id);
         for (final w in wheels) {
@@ -239,7 +238,7 @@ void main() {
     test('within the triangle budget', () {
       for (final b in carBodies) {
         expect(
-          buildCarModel(_on(b.id)).triangleCount,
+          sharedCarModel(_on(b.id)).triangleCount,
           // (With the interior: the Kei Van's long cabin is the most.
           // 3150 before the underside's sump, axle, arms, tank and
           // exhaust run: about 160 on a body with a live axle; 3300
@@ -288,7 +287,9 @@ void main() {
         }
         expect(m.of(MountKind.door).length, greaterThanOrEqualTo(2));
         expect(m.has(MountKind.bonnet), b.bonnet, reason: b.id);
-        expect(m.has(MountKind.deck), b.deck != null, reason: b.id);
+        // (A wing's seat: the tail's lid, or the roof's back edge on a
+        // body whose tail has none for it.)
+        expect(m.has(MountKind.deck), isTrue, reason: b.id);
         expect(m.has(MountKind.cargo), b.cargo != null, reason: b.id);
         expect(m.cabin.seats, hasLength(b.seats), reason: b.id);
         expect(m.cabin.seats.where((s) => s.driver), hasLength(1));
@@ -297,7 +298,7 @@ void main() {
 
     test('every mount lies on or in the car', () {
       for (final b in carBodies) {
-        final box = buildCarModel(_on(b.id)).bounds;
+        final box = sharedCarModel(_on(b.id)).bounds;
         for (final m in mountsFor(b, Drive.rhd).all) {
           for (final p in m.points) {
             final inside =
@@ -389,7 +390,7 @@ void main() {
     }
 
     test('a modelled body: panels, glass, lamps, cabin, one page', () {
-      final m = buildCarModel(_on('hotHatch'));
+      final m = sharedCarModel(_on('hotHatch'));
       final names = {for (final p in m.pieces) p.name};
       expect(
         names,
@@ -421,13 +422,23 @@ void main() {
     });
 
     test('doors, bonnet and hatch open about their mounts', () {
-      final m = buildCarModel(_on('hotHatch'));
+      final m = sharedCarModel(_on('hotHatch'));
       expect(
         {for (final v in m.movers) v.id},
-        {'door.right', 'door.left', 'bonnet', 'hatch'},
+        {
+          'door.right',
+          'door.left',
+          'bonnet',
+          'hatch',
+          // (Each door's window, on it: test/windows_test.dart.)
+          'window.door.right',
+          'window.door.left',
+        },
       );
       for (final v in m.movers) {
-        expect(v.angle.abs(), greaterThan(0.5), reason: v.id);
+        if (v.on == null) {
+          expect(v.angle.abs(), greaterThan(0.5), reason: v.id);
+        }
         expect(
           m.pieces.where((p) => p.mover == v.id),
           isNotEmpty,
@@ -455,8 +466,8 @@ void main() {
     });
 
     test('the wheel and pedals are on the driving side', () {
-      final r = buildCarModel(_on('hotHatch'));
-      final l = buildCarModel(_on('hotHatch', Drive.lhd));
+      final r = sharedCarModel(_on('hotHatch'));
+      final l = sharedCarModel(_on('hotHatch', Drive.lhd));
       for (final piece in ['steering', 'pedals']) {
         final (rLo, rHi) = zSpan(r, piece);
         final (lLo, lHi) = zSpan(l, piece);
@@ -476,7 +487,7 @@ void main() {
     });
 
     test('lamp sockets and plates are measured off the body', () {
-      final m = buildCarModel(_on('hotHatch'));
+      final m = sharedCarModel(_on('hotHatch'));
       for (final (id, piece) in [
         ('headSocket.right', 'light.head.right'),
         ('headSocket.left', 'light.head.left'),

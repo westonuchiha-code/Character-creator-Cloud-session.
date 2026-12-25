@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:lighting_kit/lighting_kit.dart';
 import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
@@ -36,7 +37,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:ride_kit/ride_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart'
-    show RacingRig, emoteGlyphs, racingRigEffects, racingRigs, vfxLibrary;
+    show
+        RacingRig,
+        emoteGlyphs,
+        energyFiles,
+        energyPieces,
+        racingRigEffects,
+        racingRigs,
+        vfxLibrary;
 import 'package:room_kit/room_kit.dart' hide glbJson;
 import 'package:vehicle_kit/vehicle_kit.dart';
 
@@ -196,6 +204,14 @@ void main() {
     }
     for (final f in ((list['fitProfiles'] as List?) ?? const []).cast<Map>()) {
       listed[f['file'] as String] = f['bytes'] as int;
+    }
+    // (The energy attacks' pieces: it holds characters.)
+    for (final f in ((list['energy'] as Map)['files'] as Map).entries) {
+      listed[f.key as String] = f.value as int;
+    }
+    // (The lighting set: in every pack.)
+    for (final f in ((list['lighting'] as Map)['files'] as Map).entries) {
+      listed[f.key as String] = f.value as int;
     }
     expect(onDisk, listed);
 
@@ -362,6 +378,14 @@ void main() {
     }
     for (final f in ((list['fitProfiles'] as List?) ?? const []).cast<Map>()) {
       listed[f['file'] as String] = f['bytes'] as int;
+    }
+    // (The energy attacks' pieces: it holds characters.)
+    for (final f in ((list['energy'] as Map)['files'] as Map).entries) {
+      listed[f.key as String] = f.value as int;
+    }
+    // (The lighting set: in every pack.)
+    for (final f in ((list['lighting'] as Map)['files'] as Map).entries) {
+      listed[f.key as String] = f.value as int;
     }
     expect(onDisk, listed);
     // Its outfits: Juno's own, then Kei's; the body has the game's moves.
@@ -595,6 +619,176 @@ void main() {
     ) as Map;
     expect(list.containsKey('paintMarks'), isFalse);
     expect(Directory('${tmp.path}/Plain/paint_marks').existsSync(), isFalse);
+    // (No character and not every effect: no energy pieces either.)
+    expect(list.containsKey('energy'), isFalse);
+    expect(
+      Directory('${tmp.path}/Plain/$packEnergyFolder').existsSync(),
+      isFalse,
+    );
+    // The lighting set: in every pack, listed with its sizes, and read
+    // back from the pack's own files (every look, shot set-up and
+    // fixture; the shadows' picture a real PNG).
+    final lighting = list['lighting'] as Map;
+    expect(lighting['file'], 'lighting/lighting.json');
+    for (final f in (lighting['files'] as Map).entries) {
+      expect(
+        File('${tmp.path}/Plain/${f.key}').lengthSync(),
+        f.value,
+        reason: f.key as String,
+      );
+    }
+    final set = jsonDecode(
+      File('${tmp.path}/Plain/${lighting['file']}').readAsStringSync(),
+    ) as Map;
+    expect(set['kind'], lightingSetKind);
+    final (looks, shots, fixtures) = readLightingSet(set);
+    expect(looks.map((l) => l.id), lightingLooks.map((l) => l.id));
+    expect(shots.map((l) => l.id), lightingShots.map((l) => l.id));
+    expect(fixtures.map((f) => f.id), lightFixtures.map((f) => f.id));
+    expect(
+      jsonEncode(looks.firstWhere((l) => l.id == 'torchlight').toJson()),
+      jsonEncode(torchlight.toJson()),
+    );
+    final png = File(
+      '${tmp.path}/Plain/lighting/${(set['shadow'] as Map)['file']}',
+    ).readAsBytesSync();
+    expect(png.sublist(1, 4), 'PNG'.codeUnits);
+  });
+
+  test('a character packed: its energy clips and the energy attacks\' '
+      'pieces they are played with, both in the pack, read back', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Energy',
+      things: [
+        (
+          name: 'Juno',
+          kind: 'character',
+          design: Uint8List.fromList(characterBytes(junoDesign)),
+        ),
+      ],
+      look: FacetLook.ps1,
+      build: (j) async => packThingJob(j),
+      buildEnergy: () async => packEnergyJob(null),
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/Energy';
+    final list =
+        jsonDecode(File('$root/$packListFile').readAsStringSync()) as Map;
+    Map jsonOf(Uint8List glb) => jsonDecode(
+      utf8.decode(
+        glb.sublist(
+          20,
+          20 + ByteData.sublistView(glb).getUint32(12, Endian.little),
+        ),
+      ),
+    ) as Map;
+
+    // The list names the attack table and every file of energy/, with
+    // its size; nothing else is in the folder.
+    final energy = list['energy'] as Map;
+    expect(energy['file'], '$packEnergyFolder/energy_attacks.json');
+    final files = (energy['files'] as Map).cast<String, int>();
+    expect(files[energy['file']], energy['bytes']);
+    for (final f in files.entries) {
+      expect(File('$root/${f.key}').lengthSync(), f.value, reason: f.key);
+    }
+    expect({
+      for (final f in Directory('$root/$packEnergyFolder').listSync())
+        '$packEnergyFolder/${f.uri.pathSegments.last}',
+    }, files.keys.toSet());
+    expect(files, contains('$packEnergyFolder/energy_page.png'));
+    expect(files, contains('$packEnergyFolder/energy_colourways.json'));
+
+    // The character: every energy clip is in its file, with where the
+    // attack starts and its cues.
+    final thing = (list['things'] as List).cast<Map>().single;
+    final glb = File('$root/${thing['file']}').readAsBytesSync();
+    final char = jsonOf(glb);
+    final clipSet =
+        ((char['extras'] as Map)['clipSet'] as Map)['energy'] as Map;
+    final clips = {
+      for (final a in (char['animations'] as List).cast<Map>()) a['name']: a,
+    };
+    final named = {
+      for (final byRole in clipSet.values) ...(byRole as Map).values,
+    };
+    expect(named, hasLength(9));
+    for (final id in named) {
+      expect(thing['clips'], contains(id));
+      final e = (clips[id]!['extras'] as Map)['energy'] as Map;
+      expect(e['node'], 'energy_origin', reason: '$id');
+    }
+    expect(
+      (char['nodes'] as List).map((n) => (n as Map)['name']),
+      contains('energy_origin'),
+    );
+
+    // The attack table: its poses are the character's clips, and every
+    // piece an attack names is in the pack, a .glb that loads back with
+    // the animations its description lists.
+    final attacks =
+        jsonDecode(File('$root/${energy['file']}').readAsStringSync()) as Map;
+    expect(attacks['format'], 'energy-attacks/1');
+    expect(attacks['poses'], clipSet);
+    expect(attacks['originNode'], 'energy_origin');
+    final pieces = <String>{};
+    for (final a in (attacks['attacks'] as List).cast<Map>()) {
+      pieces.addAll(((a['pieces'] as Map).values).cast<String>());
+    }
+    expect(pieces, isNotEmpty);
+    for (final name in {...pieces, for (final p in energyPieces()) p.name}) {
+      final side = jsonDecode(
+        File('$root/$packEnergyFolder/$name.energy.json').readAsStringSync(),
+      ) as Map;
+      expect(side['format'], 'energy-piece/1', reason: name);
+      final bytes = File('$root/$packEnergyFolder/${side['glb']}')
+          .readAsBytesSync();
+      expect(jsonOf(bytes)['extras'], side, reason: name);
+      final loaded = await loadGltfModel(bytes, name: name);
+      var tris = 0;
+      loaded.node.visit(Matrix4.identity(), (n, _) {
+        tris += n.mesh?.triangleCount ?? 0;
+      });
+      expect(tris, side['triangles'], reason: name);
+      expect(
+        loaded.animations.keys.toSet(),
+        (side['animations'] as Map).keys.toSet(),
+        reason: name,
+      );
+    }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('every effect picked: the energy pieces come too, with no '
+      'character in the pack', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final name = vfxLibrary.first.name;
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Fx',
+      things: const [],
+      effects: [name],
+      energy: true,
+      look: FacetLook.ps1,
+      buildEffect: (n) async => packEffectJob(n),
+      buildEnergy: () async => packEnergyJob(null),
+    );
+    expect(r.failed, isEmpty);
+    final list = jsonDecode(
+      File('${tmp.path}/Fx/$packListFile').readAsStringSync(),
+    ) as Map;
+    final files = ((list['energy'] as Map)['files'] as Map).cast<String, int>();
+    expect(files.keys.toSet(), {
+      for (final f in energyFiles().keys) '$packEnergyFolder/$f',
+    });
+    for (final f in files.entries) {
+      expect(File('${tmp.path}/Fx/${f.key}').lengthSync(), f.value);
+    }
   });
 
   test('a car and its racing effects packed: every rig the car names, '
@@ -668,6 +862,74 @@ void main() {
       );
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('designs shown in a lighting look: the pack names the look for '
+      'each, and its file is in the pack', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    Uint8List bytes(Object? j) =>
+        Uint8List.fromList(utf8.encode(jsonEncode(j)));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Lit',
+      things: [
+        (
+          name: 'Juno',
+          kind: 'character',
+          design: bytes(junoDesign.withLighting('goldenHour').toJson()),
+        ),
+        (
+          name: 'Car',
+          kind: 'car',
+          design: bytes(CarKit.presets.first.withLighting('showroom').toJson()),
+        ),
+        (
+          name: 'Room',
+          kind: 'room',
+          design: bytes(
+            const RoomDesign(name: 'Room')
+                .copyWith(lighting: () => 'torchlight')
+                .toJson(),
+          ),
+        ),
+        (
+          name: 'Plain',
+          kind: 'car',
+          design: bytes(CarKit.presets.first.copyWith(name: 'Plain').toJson()),
+        ),
+      ],
+      look: FacetLook.ps1,
+      build: (j) async => packThingJob(j),
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/Lit';
+    final list =
+        jsonDecode(File('$root/$packListFile').readAsStringSync()) as Map;
+    final things = (list['things'] as List).cast<Map>();
+    final looks = readLightingSet(
+      jsonDecode(
+        File('$root/${(list['lighting'] as Map)['file']}').readAsStringSync(),
+      ) as Map,
+    );
+    final known = {
+      for (final l in [...looks.$1, ...looks.$2]) l.id,
+    };
+    for (final (name, look) in [
+      ('Juno', 'goldenHour'),
+      ('Car', 'showroom'),
+      ('Room', 'torchlight'),
+    ]) {
+      final t = things.firstWhere((t) => t['name'] == name);
+      expect(t['lighting'], look, reason: name);
+      // (The .glb in the pack says so too, and the look is in the pack.)
+      final glb = File('$root/${t['file']}').readAsBytesSync();
+      expect((glbJson(glb)!['extras'] as Map)['lighting'], look);
+      expect(known, contains(look));
+    }
+    final plain = things.firstWhere((t) => t['name'] == 'Plain');
+    expect(plain.containsKey('lighting'), isFalse);
+  });
 
   test('a design that will not build is listed as not made', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');

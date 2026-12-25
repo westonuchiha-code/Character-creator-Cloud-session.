@@ -17,7 +17,11 @@ export 'src/damage/damage.dart'
         damageOf,
         damagePart,
         damagePartOf,
-        damagePartsOf;
+        damagePartsFor,
+        damagePartsOf,
+        hasExhaustPart,
+        isBedGear,
+        isRoofGear;
 export 'src/design.dart';
 export 'src/driver_moves.dart';
 export 'src/glb_export.dart';
@@ -32,7 +36,11 @@ export 'src/mounts.dart';
 export 'src/paint/finish.dart'
     show Coat, PaintFinish, TrimStyle, TwoTone, bakeFinish, isPaintTexel;
 export 'src/paint/cabin_page.dart' show BackAtlas, EngineAtlas, cabinTexels;
+export 'src/paint/lettering.dart';
 export 'src/paint/livery.dart';
+export 'src/paint/patterns.dart';
+export 'src/paint/rim_split.dart';
+export 'src/paint/wrap.dart';
 export 'src/paint/page.dart' show pageTexels;
 export 'src/paint/service_crests.dart';
 export 'src/paint/stickers.dart';
@@ -42,8 +50,10 @@ export 'src/parts/aero_paint.dart' show paintAero;
 export 'src/parts/back_fit.dart';
 export 'src/parts/back_fit_build.dart' show BackBuild, buildBack;
 export 'src/parts/back_fit_paint.dart' show paintBack;
+export 'src/parts/bed_gear.dart';
+export 'src/parts/bed_gear_build.dart' show bedGearTexture, buildBedTop;
 export 'src/parts/engine.dart';
-export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet;
+export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet, tailPipeAt;
 export 'src/parts/engine_picture.dart';
 export 'src/parts/engine_paint.dart' show paintEngine;
 export 'src/parts/interior.dart';
@@ -55,6 +65,20 @@ export 'src/parts/interior_paint.dart'
     show CabinColors, coverAt, paintCabin, upholsteryGameData;
 export 'src/parts/japan_looks.dart';
 export 'src/parts/kit.dart';
+export 'src/parts/layout.dart';
+export 'src/parts/theatre.dart';
+export 'src/parts/extras.dart';
+export 'src/parts/extras_build.dart'
+    show ShellProbe, buildExtras, cornerLampTile;
+export 'src/parts/pipes_build.dart'
+    show buildPipes, pipeMarkers, pipeBehind, pipeOver;
+export 'src/parts/work_load.dart';
+export 'src/parts/work_load_build.dart'
+    show buildCabGuard, buildPaperLoad, loadTexture;
+export 'src/parts/theatre_build.dart' show buildTheatre;
+export 'src/parts/theatre_paint.dart'
+    show ivyTexture, muralH, muralW, paintSign, signTile;
+export 'src/parts/three_wheel_build.dart' show buildThreeWheel;
 export 'src/parts/kit_build.dart'
     show KitSkin, buildKit, lensTint, smokedLens, yellowFilm;
 export 'src/parts/kit_paint.dart' show paintKit;
@@ -104,9 +128,11 @@ export 'src/parts/wheels.dart'
         tyrePieceOf,
         tyreWidths,
         wheelCambers,
+        wheelFace,
         wheelIdOf,
         wheelMesh,
         wheelOffsets,
+        wheelOn,
         wheelPieceName,
         wheelProblems,
         wheelStatePieces;
@@ -132,6 +158,8 @@ export 'src/parts/shop_box.dart'
         shopHatchOpen;
 export 'src/parts/tyres.dart';
 export 'src/pose.dart';
+export 'src/window_fit.dart';
+export 'src/windows.dart';
 export 'src/racing_seats.dart' show carRacingSeats;
 export 'src/registry.dart';
 export 'src/seated_export.dart';

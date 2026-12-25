@@ -625,9 +625,17 @@ _BreachBuild _breachBuild(
   _BMesh faceM(Map<String, _BMesh> into) =>
       q.glass ? fin(into, 'glass', 0xFF46566C) : fin(into, q.tile, q.colour);
   _BMesh litM(String s) => out.lit[s] = _BMesh(1, tint: true);
+  // (The pane lit: the shop behind it, as the building's other lit
+  // windows show their rooms.)
   void litFace(String s, List<(double, double)>? poly) {
     final l = litM(s);
     l.colour = _litColours[seed % _litColours.length];
+    l.uvAt = _litMap(
+      [at(ua, va, z0), at(ub, va, z0), at(ub, vb, z0), at(ua, vb, z0)],
+      q.n,
+      litRowShop,
+      seed,
+    );
     faceWith(l, poly, z0);
   }
 
@@ -895,7 +903,7 @@ RoomPart _breachPart(String name, _BreachBuild bb, bool lit) {
               RoomPart(
                 '${name}_${s}_lit',
                 mesh: l.build(),
-                material: 'glow',
+                material: litWindowsMaterial,
                 extras: {
                   'state': 'lit',
                   'litWhen': true,
