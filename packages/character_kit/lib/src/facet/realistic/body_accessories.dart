@@ -1448,8 +1448,7 @@ List<RWornAccessory> _hat(
         lit *= 0.95 - 0.12 * v;
       }
       // (The owner's own cloth over it: rib knit, or a cap's weave.)
-      lit *=
-          1 + 0.28 * (clothAt(cap ? 'taffeta_smooth' : 'rib_navy', x, y) ?? 0);
+      lit *= 1 + 0.28 * _weave(cap ? 'taffeta_smooth' : 'rib_navy', x, y);
       final c = brass ? _metal(_brass, x, y) : cloth;
       if (brass) lit = 1.05;
       final o = (y * pw + x) * 4;
@@ -1774,7 +1773,7 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
         // The upper: its cloth or leather, then what is sewn on it.
         grain = switch (cut.upperOf) {
           'leather' => 0.13 * _grain('leather', x, y),
-          final cloth => 0.3 * (clothAt(cloth, x, y) ?? 0),
+          final cloth => 0.3 * _weave(cloth, x, y),
         };
         lit = 0.92 + 0.14 * ((m - 3) / 3);
         final v = (m - 3) / 3; // (0 at the sole, 1 at the top's middle)
@@ -1848,6 +1847,78 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
 // owner's photos, recoloured: cloth from the Fabric Lab's tiles
 // (clothAt: denim, jersey, rib, taffeta, mesh), leather, rubber and
 // plastic from the material tiles, metal from the Metal Lab's.
+
+final _weaves = <String, Float64List>{};
+
+// The cloth [material]'s threads at a texel of a big picture: -1 .. 1.
+// The Fabric Lab's tiles are small (made for small pictures), and laid
+// edge to edge over a big one their lighter and darker patches come
+// round again and again as a pattern of their own. So only the tile's
+// fine thread is kept (its patches taken out), and each tile-sized
+// place takes its piece from somewhere else in the tile, two such
+// layers half a tile apart faded into each other so no edge shows:
+// the cloth's own thread, never the same patch twice in a row.
+double _weave(String material, int x0, int y0) {
+  const size = 64;
+  // (A big picture's texel is a couple of millimetres of cloth: the
+  // thread is taken twice as fine as the tile has it, or a weave reads
+  // as lumps.)
+  final x = x0 * 2, y = y0 * 2;
+  final t = _weaves[material] ??= () {
+    final raw = Float64List(size * size);
+    for (var j = 0; j < size; j++) {
+      for (var i = 0; i < size; i++) {
+        raw[j * size + i] = clothAt(material, i, j) ?? 0;
+      }
+    }
+    final out = Float64List(size * size);
+    var dev = 0.0;
+    for (var j = 0; j < size; j++) {
+      for (var i = 0; i < size; i++) {
+        var sum = 0.0;
+        for (var b = -3; b <= 3; b++) {
+          for (var a = -3; a <= 3; a++) {
+            sum += raw[((j + b) % size) * size + (i + a) % size];
+          }
+        }
+        final v = raw[j * size + i] - sum / 49;
+        out[j * size + i] = v;
+        dev += v * v;
+      }
+    }
+    final scale = 0.55 / math.max(1e-6, math.sqrt(dev / (size * size)));
+    for (var i = 0; i < out.length; i++) {
+      out[i] = (out[i] * scale).clamp(-1.0, 1.0);
+    }
+    return out;
+  }();
+  double layer(int px, int py) {
+    final cx = px >> 5, cy = py >> 5;
+    var h = (cx * 73856093) ^ (cy * 19349663) ^ material.hashCode;
+    h = (h ^ (h >> 13)) * 1274126177;
+    final ox = (h >> 4) & 63, oy = (h >> 12) & 63;
+    return t[((py + oy) & 63) * size + ((px + ox) & 63)];
+  }
+
+  double window(int p) {
+    final f = ((p & 31) + 0.5) / 32;
+    return math.sin(math.pi * f);
+  }
+
+  final wa = window(x) * window(y);
+  final wb = window(x + 16) * window(y + 16);
+  final wc = window(x + 16) * window(y);
+  final wd = window(x) * window(y + 16);
+  final v =
+      layer(x, y) * wa +
+      layer(x + 16, y + 16 + 4096) * wb +
+      layer(x + 16 + 8192, y) * wc +
+      layer(x, y + 16 + 12288) * wd;
+  return (v / math.sqrt(wa * wa + wb * wb + wc * wc + wd * wd)).clamp(
+    -1.0,
+    1.0,
+  );
+}
 
 final _grains = <String, (Uint8List, int)>{};
 
@@ -2013,7 +2084,7 @@ RWornAccessory _clothPicture(
       final u = (x + 0.5) / w, v = (y + 0.5) / h;
       var (lit, isTrim) = paint(u, v, x, y);
       final of = isTrim ? trimMaterial : material;
-      if (of != null) lit *= 1 + 0.22 * (clothAt(of, x, y) ?? 0);
+      if (of != null) lit *= 1 + 0.16 * _weave(of, x, y);
       var c = isTrim ? trim : cloth;
       final m = metal?.call(u, v);
       if (m != null) {
@@ -2304,7 +2375,7 @@ List<RWornAccessory> _tee(
                   ? 0.006
                   : (r < 2 ? 0.007 + 0.004 * r : 0.014) + thick * 0.6)
             // (A sleeve's head lies flat on the shoulder, not puffed.)
-            : 0.005 + 0.015 * r / steps;
+            : 0.009 + 0.011 * r / steps;
       }
       sleeve.add((ring, centre, far));
     }
@@ -2353,10 +2424,10 @@ List<RWornAccessory> _tee(
       (u, v, x, y) {
         var lit = 0.97 + 0.03 * rnd.nextDouble();
         if (v > 0.3) {
-          // The body: soft folds down it, the hem's two rows of
-          // stitching, the collar's rib.
+          // The body: the hem's two rows of stitching, the collar's rib.
+          // (No painted folds: evenly spaced bands down the cloth read
+          // as grey stripes, not as folds.)
           final down = (v - 0.3) / 0.7; // (0 the collar, 1 the hem)
-          lit *= 0.94 + 0.08 * math.sin(u * 2 * math.pi * 7 + down * 5) * down;
           if (down > 0.955 && down < 0.965 || down > 0.975 && down < 0.983) {
             lit *= 0.82;
           }
@@ -2400,7 +2471,6 @@ List<RWornAccessory> _tee(
             if (out > 0.9) {
               return (lit * ((x ~/ 3).isEven ? 1.0 : 0.85), true);
             }
-            lit *= 0.95 + 0.05 * math.sin(out * 40);
           } else if (out > 0.86 && out < 0.9) {
             lit *= 0.8;
           }
@@ -2763,7 +2833,6 @@ List<RWornAccessory> _jeans(
             if ((round - 0.02).abs() < 0.004 || (round - 0.5).abs() < 0.004) {
               lit *= 0.85;
             }
-            lit *= 0.95 + 0.05 * math.sin(round * 2 * math.pi * 3 + down * 9);
             if (!short && down > 0.93) {
               return (lit * ((x ~/ 3).isEven ? 1.0 : 0.85), true);
             }
