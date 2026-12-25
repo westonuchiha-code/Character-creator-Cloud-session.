@@ -212,6 +212,43 @@ Measured on every base, every move (in mm at Juno's size):
     along them.
   More chains would let the cloth sag between supports, but cost bones
   (a skirt's 8 chains x 5 rows is 40; Kei is at 122 of 128).
+  Traced since (Small frame, long coat, the middle of seizaBow), stage
+  by stage:
+  - step 1 (each chain walked down) is right on its own: the back goes
+    over the upturned feet and trails behind, the sides hang down beside
+    the legs, the front-side chains lie along the thighs and fall off
+    the knees. Only its hems are too far apart across (up to 55 cm
+    between neighbours whose link is about 20);
+  - step 2 then bunches it: the links across pull the hems together over
+    the legs, the cell and link pushes lift what is over a leg (the back
+    chains end up with all four rows in one spot on top of the foot
+    shapes, which are 10 cm round, about 7 cm over the shoe itself; a
+    front-side chain's first row is pushed 10 cm over the thigh), and
+    nothing lets a collapsed chain out again: links are only ever
+    shortened, the sag only acts on a link held out sideways, a point led
+    by a leg has no sag at all, and step 4 only drops straight down (onto
+    the same shape);
+  - the side rules turn with the legs: folded, "behind the thigh" is
+    under it (into the foot) and "behind the shin" is up into the thigh.
+  Tried, each scaled by how low the figure kneels, and dropped because
+  each trades one measure for another (cloth_moves_test's "in a leg" and
+  "stretch", same frame, base 31-86 mm and x1.5-2.0):
+  - step 2 faded out kneeling: stands off 3-5.6 cm (Large still 6-8.4 in
+    seizaBow), but nothing keeps cells off the feet any more: in a leg
+    105 mm (the middle of a foot shape), stretch x1.7-2.3;
+  - side rules let go where the same leg fills that side: no gain alone
+    (stands off 6.5-16 cm), in a leg 35-96 mm;
+  - the fold between thigh, calf and foot filled with extra shapes: no
+    gain (12-22 cm);
+  - step 2's pulls across faded: worse (stretch x1.9-2.5, in a leg 105);
+  - back to step 1's places after step 3: stands off 0-6 cm, stretch x7;
+  - the same, a point at a time and only as far as no link, cell or edge
+    gets worse (step 4's rules): nothing moves at all, the bunch is
+    locked.
+  What a fix needs: the cloth across (step 2) solved so that it keeps
+  step 1's draping, that is, whole chains moved together along the
+  floor and round the legs rather than points pushed out of shapes one
+  cell at a time.
 * **Knee bends a quarter.** A knee's corners are only a quarter on its
   bend helpers, the rest blended as plain skinning does: wholly on them,
   a chunky figure's knee keeps all its round folded right down and goes
