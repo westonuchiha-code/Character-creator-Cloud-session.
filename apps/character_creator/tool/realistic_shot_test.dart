@@ -138,8 +138,32 @@ void main() {
       2.75,
       pad: PadKind.xbox,
       design: woman,
-      page: 3,
+      page: realisticPages.indexOf('Save'),
       row: 1,
+    );
+    const worn = {
+      'head': 'r_cap_black',
+      'face': 'r_shades_black',
+      'ears': 'r_studs_gold',
+      'neck': 'r_chain_gold',
+      'wrists': 'r_watch_steel',
+    };
+    await shot(
+      'realistic_tv_accessories',
+      const Size(1280, 720),
+      1,
+      pad: PadKind.xbox,
+      design: man.copyWith(accessories: worn),
+      page: realisticPages.indexOf('Accessories'),
+    );
+    await shot(
+      'realistic_retroid_accessories',
+      const Size(451, 393),
+      2.75,
+      pad: PadKind.xbox,
+      design: woman.copyWith(accessories: {...worn, 'head': 'r_beanie_rust'}),
+      page: realisticPages.indexOf('Accessories'),
+      row: 3,
     );
     await shot(
       'realistic_tv_face_beard',
