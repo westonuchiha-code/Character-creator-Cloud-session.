@@ -240,6 +240,9 @@ void main() {
       ('shoe_skate_mid', hemInside),
       ('shoe_sneaker_white_chunky', hemOver),
       ('shoe_heel_low', hemOver),
+      ('highTop', hemInside),
+      ('platform', hemOver),
+      ('skate', hemOver),
       (barefootId, hemBare),
     ]) {
       for (final (name, d) in bases) {

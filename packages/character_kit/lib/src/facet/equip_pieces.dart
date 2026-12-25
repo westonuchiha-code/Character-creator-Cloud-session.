@@ -1627,10 +1627,10 @@ double _shoeTopT(FacetSpec s) =>
 /// the same on every body (as the shoe reaches on the Large frame, if
 /// it fits it).
 String shoeHemEnd(FacetSpec s) {
-  final id = s.shoePart;
+  // (The base set's shoes are worn as their style, which is their id.)
+  final id = s.shoePart ?? s.shoes.name;
   if (id == barefootId) return hemBare;
   String by(FacetSpec on) => _shoeTopT(on) <= bootShaftT ? hemInside : hemOver;
-  if (id == null) return by(s);
   return _hemEnds[id] ??= switch ((
     facetBaseDesigns.where((d) => d.body == 'lean').firstOrNull,
     FacetParts.shoes(id),

@@ -578,7 +578,7 @@ class ShoePart extends FacetPart {
   final ShoeStyle style;
   final Map<String, ShoeFit> shapes;
 
-  /// Sizes for any body's form (in place of [shapes]).
+  /// Sizes for any body's form (where there are no [shapes] of it).
   final ShoeFit Function(BodyForm f)? fit;
 
   /// Builds one shoe ([side] 1: the left) in place of the built-in shape.
