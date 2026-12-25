@@ -285,7 +285,9 @@ void main() {
         }
         expect(m.of(MountKind.door).length, greaterThanOrEqualTo(2));
         expect(m.has(MountKind.bonnet), b.bonnet, reason: b.id);
-        expect(m.has(MountKind.deck), b.deck != null, reason: b.id);
+        // (A wing's seat: the tail's lid, or the roof's back edge on a
+        // body whose tail has none for it.)
+        expect(m.has(MountKind.deck), isTrue, reason: b.id);
         expect(m.has(MountKind.cargo), b.cargo != null, reason: b.id);
         expect(m.cabin.seats, hasLength(b.seats), reason: b.id);
         expect(m.cabin.seats.where((s) => s.driver), hasLength(1));
@@ -421,10 +423,20 @@ void main() {
       final m = buildCarModel(_on('hotHatch'));
       expect(
         {for (final v in m.movers) v.id},
-        {'door.right', 'door.left', 'bonnet', 'hatch'},
+        {
+          'door.right',
+          'door.left',
+          'bonnet',
+          'hatch',
+          // (Each door's window, on it: test/windows_test.dart.)
+          'window.door.right',
+          'window.door.left',
+        },
       );
       for (final v in m.movers) {
-        expect(v.angle.abs(), greaterThan(0.5), reason: v.id);
+        if (v.on == null) {
+          expect(v.angle.abs(), greaterThan(0.5), reason: v.id);
+        }
         expect(
           m.pieces.where((p) => p.mover == v.id),
           isNotEmpty,

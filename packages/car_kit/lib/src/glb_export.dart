@@ -423,25 +423,45 @@ Uint8List exportCarGlb(
   final nodes = <Map<String, Object?>>[];
   final rootChildren = <int>[];
   final moverNode = <String, (int, CarMover)>{};
-  for (final mv in m.movers) {
+  // (A part on another, a window on its door: after it, under it.)
+  for (final mv in [
+    ...m.movers.where((mv) => mv.on == null),
+    ...m.movers.where((mv) => mv.on != null),
+  ]) {
+    final on = moverNode[mv.on];
+    final window = m.windows.where((w) => w.id == mv.id).firstOrNull;
     nodes.add({
       'name': mv.id,
-      'translation': _v3(mv.pivot),
+      'translation': _v3(on == null ? mv.pivot : mv.pivot - on.$2.pivot),
       'children': <int>[],
       // How it opens: about 'axis' through the node by 'openAngle'
-      // (radians), or slid by 'slide' (metres) when fully open.
+      // (radians), or slid by 'slide' (metres) when fully open; a part
+      // on another ('on'), in that part's space, may do both.
       'extras': {
         'opens': true,
-        if (mv.slide case final s?)
-          'slide': _v3(s)
-        else ...{
+        if (mv.slide case final s?) 'slide': _v3(s),
+        if (mv.slide == null || (mv.on != null && mv.angle != 0)) ...{
           'axis': _v3(mv.axis),
           'openAngle': _round(mv.angle),
+        },
+        'on': ?mv.on,
+        // (A window: up from its door's belt; what of it is under that
+        // is inside the door. How much of the pane goes down.)
+        if (mv.sill case final up?) 'sill': _v3(up),
+        if (window != null) ...{
+          'window': true,
+          'paneHeight': _round(window.height),
+          'drop': _round(window.drop),
+          'full': window.full,
         },
       },
     });
     moverNode[mv.id] = (nodes.length - 1, mv);
-    rootChildren.add(nodes.length - 1);
+    if (on == null) {
+      rootChildren.add(nodes.length - 1);
+    } else {
+      (nodes[on.$1]['children'] as List<int>).add(nodes.length - 1);
+    }
   }
 
   // (Hidden until switched on: the engine bay's pieces, the glow's light
@@ -965,6 +985,20 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
     'engine': engine,
     'mass': mass,
     'back': back,
+    'windows': [
+      for (final w in (g['windows'] as List).cast<Map<String, Object?>>())
+        {
+          ...w,
+          'node': w['id'],
+          'opening': {
+            ...(w['opening'] as Map).cast<String, Object?>(),
+            'corners': [
+              for (final c in (w['opening'] as Map)['corners'] as List) at(c),
+            ],
+            'out': at((w['opening'] as Map)['out']),
+          },
+        },
+    ],
     'lights': [
       for (final l in m.lightsData)
         if (damage)

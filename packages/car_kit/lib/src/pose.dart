@@ -35,6 +35,17 @@ class CarPose {
     'lamps': 1,
   });
 
+  /// Every side window wound all the way down (EXPORTS.md, Cars: Windows;
+  /// each is a part of its own on its door: 'window.door.right').
+  static const windowsDown = CarPose({
+    'window.door.right': 1,
+    'window.door.left': 1,
+    'window.door.front.right': 1,
+    'window.door.front.left': 1,
+    'window.door.rear.right': 1,
+    'window.door.rear.left': 1,
+  });
+
   final Map<String, double> open;
 
   /// Which lights are on.
