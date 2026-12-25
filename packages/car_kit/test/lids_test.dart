@@ -138,6 +138,20 @@ void main() {
           final deck = m.mounts.find(MountKind.deck) as PanelMount;
           final roofBack = roof.outline.map((p) => p.x).reduce(math.min);
           final roofFront = roof.outline.map((p) => p.x).reduce(math.max);
+          // (Each of its points is on the roof's own skin, its crown
+          // and its shoulders: a lip grown from it lies on the roof,
+          // never through it.)
+          final skin = m.pieces.firstWhere(
+            (p) => p.name == 'roof' && p.stage == 0,
+          );
+          for (final p in deck.outline) {
+            expect(
+              p.y + m.lift,
+              closeTo(_topOf(skin, p.x, p.z)!, 0.001),
+              reason: '$id seat at $p',
+            );
+          }
+          expect(deck.outline.any((p) => p.z.abs() < 1e-9), isTrue);
           final ys = deck.outline.map((p) => p.y);
           final seatLow = ys.reduce(math.min), roofTop = ys.reduce(math.max);
           for (final p in deck.outline) {
@@ -464,4 +478,26 @@ void main() {
       expect(ls['microVan']![4], greaterThan(ls['roadster']![4] + 0.4));
     });
   });
+}
+
+/// The height of [piece]'s topmost face over (x, z), if any is.
+double? _topOf(CarPiece piece, double x, double z) {
+  final v = piece.mesh.positions, ix = piece.mesh.indices;
+  final o = piece.position;
+  double? best;
+  for (var i = 0; i < ix.length; i += 3) {
+    final a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3;
+    final ax = v[a] + o.x, ay = v[a + 1] + o.y, az = v[a + 2] + o.z;
+    final bx = v[b] + o.x, by = v[b + 1] + o.y, bz = v[b + 2] + o.z;
+    final cx = v[c] + o.x, cy = v[c + 1] + o.y, cz = v[c + 2] + o.z;
+    final den = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (den.abs() < 1e-12) continue;
+    final l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / den;
+    final l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / den;
+    final l3 = 1 - l1 - l2;
+    if (l1 < -1e-6 || l2 < -1e-6 || l3 < -1e-6) continue;
+    final y = l1 * ay + l2 * by + l3 * cy;
+    if (best == null || y > best) best = y;
+  }
+  return best;
 }
