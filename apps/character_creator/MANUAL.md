@@ -906,7 +906,11 @@ Categories and pages:
   on the lid it stands on: it lifts with the hatch on the hatchbacks and
   vans and with the engine lid on the Retro Coupe; on the Roadster and
   the Gullwing Coupe it stands on the fixed tail behind the engine
-  cover.
+  cover. Every body takes every wing: the Kei Truck's stands on the
+  back edge of its cab's roof, the Micro Van's and the Kei 4x4's on the
+  back edge of the roof over their side-hung doors (fixed: the doors
+  swing out from under it). A wing dents and breaks with the tail's
+  damage (**Boot**), on every body.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's
@@ -947,7 +951,14 @@ Categories and pages:
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
   (underglow, dash glow, glow colour). Lit, a tail lamp is a deeper,
   brighter red than unlit (never pink), on every taillight style; an LED
-  bar's points are a deep red until lit.
+  bar's points are a deep red until lit. **Pop-up headlights** are real
+  lamp boxes: down, each is a lid flush in the bonnet and the nose is
+  smooth, with only an amber indicator at each corner; up (the
+  **lamps** part, with the doors and lids in the pose buttons), each
+  box rises out of the bonnet with its lamp upright on its front. Every
+  body takes them: the Kei Truck and the Kei Van have no bonnet, so
+  their boxes swing out of the nose. They dent, crack and break with
+  the headlight's damage like any lamp.
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
   curtains, roll cage), Condition and Back. **Dash ornament**: a little

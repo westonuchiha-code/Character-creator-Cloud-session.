@@ -1703,8 +1703,13 @@ class _Kit {
               to: f('light.head.${side.name}.high'),
             );
           case Headlights.popUp:
-            flat();
-            _lampLid(mount, fr, hw, hh);
+            _lampBox(
+              mount,
+              fr,
+              hw,
+              hh,
+              k.covers == LightCovers.yellow ? yellowFilm : lensTint,
+            );
           case Headlights.cutIn:
             _cutIn(mount, fr, hw, hh, zLens, lens, ind, glass, a, bTile);
           case Headlights.roundPod ||

@@ -465,6 +465,12 @@ void main() {
         final head =
             m.mounts.find(MountKind.headSocket, CarSide.right) as OpeningMount;
         final lens = m.pieces.firstWhere((p) => p.name == 'light.head.right');
+        if (lamps.lids) {
+          // (A pop-up's lamp is not in the socket: it is on its box,
+          // which rises with the 'lamps' part; test/lids_test.dart.)
+          expect(lens.mover, lampLidsId);
+          continue;
+        }
         double out(Vector3 v) => (v - Vector3(0, m.lift, 0) - head.centre).dot(
           head.facing.normalized(),
         );

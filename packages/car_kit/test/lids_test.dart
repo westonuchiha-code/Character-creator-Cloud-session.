@@ -63,8 +63,15 @@ void main() {
             orElse: () => wing.first,
           );
           final (w0, w1, _) = _reach(legs);
+          // (Side-hung doors swing out from under a wing: it stands on
+          // the roof's back edge, as a pickup's does on its cab's, on
+          // no part that opens.)
+          final hatch = m.mounts.find(MountKind.hatch);
+          final fixedRoof =
+              b.id == 'keiTruck' ||
+              (hatch is DoorMount && hatch.door == DoorKind.barn);
           String? under;
-          for (final p in m.pieces) {
+          for (final p in fixedRoof ? const <CarPiece>[] : m.pieces) {
             final id = p.mover;
             if (id == null ||
                 id.startsWith('door') ||
@@ -104,6 +111,88 @@ void main() {
       // A mid engine's cover is ahead of the tail the wing stands on.
       expect(mover('roadster'), isNull);
       expect(mover('gullwingCoupe'), isNull);
+      // On the roof's back edge (the cab's, on the pickup): fixed.
+      expect(mover('keiTruck'), isNull);
+      expect(mover('microVan'), isNull);
+      expect(mover('kei4x4'), isNull);
+    });
+
+    test('every body takes every wing, on its roof where it has no lid', () {
+      for (final b in carBodies) {
+        expect(_wings(b), [
+          'roofLip',
+          'ducktail',
+          'gtLow',
+          'gtHigh',
+          'swanNeck',
+        ], reason: b.id);
+      }
+      for (final id in ['keiTruck', 'microVan', 'kei4x4']) {
+        final b = carBody(id)!;
+        for (final w in _wings(b)) {
+          final m = buildCarModel(_car(id, {'wing': w}));
+          // The wing's seat: the roof's back edge (a strip of the roof
+          // itself, where the roof is there: a roof may fall to its
+          // back).
+          final roof = m.mounts.find(MountKind.roof) as PanelMount;
+          final deck = m.mounts.find(MountKind.deck) as PanelMount;
+          final roofBack = roof.outline.map((p) => p.x).reduce(math.min);
+          final roofFront = roof.outline.map((p) => p.x).reduce(math.max);
+          final ys = deck.outline.map((p) => p.y);
+          final seatLow = ys.reduce(math.min), roofTop = ys.reduce(math.max);
+          for (final p in deck.outline) {
+            expect(p.x, inInclusiveRange(roofBack - 1e-6, roofFront));
+            expect(p.x, lessThan(roofBack + 0.14), reason: '$id $w');
+          }
+          expect(
+            roofTop,
+            lessThan(roof.outline.map((p) => p.y).reduce(math.max) + 0.02),
+            reason: '$id $w',
+          );
+          var low = double.infinity, high = -double.infinity;
+          var back = double.infinity, front = -double.infinity;
+          for (final p in m.pieces) {
+            if (!p.name.startsWith('rearWing') || p.stage != 0) continue;
+            final v = p.mesh.positions;
+            for (var i = 0; i < v.length; i += 3) {
+              low = math.min(low, v[i + 1] + p.position.y);
+              high = math.max(high, v[i + 1] + p.position.y);
+              back = math.min(back, v[i] + p.position.x);
+              front = math.max(front, v[i] + p.position.x);
+            }
+            // It has damage stages, with the tail's.
+            expect(damagePartOf(p, id), 'boot', reason: '$id $w ${p.name}');
+          }
+          // It stands on the roof (within its skin's fall), over its
+          // back edge, and rises above it (a roof lip lies flat, on out
+          // from the edge).
+          expect(
+            low,
+            inInclusiveRange(seatLow - 0.03, roofTop + 0.03),
+            reason: '$id $w',
+          );
+          expect(
+            high,
+            greaterThan(roofTop + (w == 'roofLip' ? -0.02 : 0.01)),
+            reason: '$id $w',
+          );
+          expect(front, greaterThan(roofBack), reason: '$id $w');
+          expect(back, lessThan(roofBack + 0.14), reason: '$id $w');
+          // Every stage of it is in the file.
+          final nodes = (glbJson(exportCarGlb(m))!['nodes'] as List)
+              .cast<Map>();
+          final stages = {
+            for (final n in nodes)
+              if ((n['name'] as String).startsWith('rearWing'))
+                (n['extras'] as Map?)?['damageStage'],
+          };
+          expect(
+            stages,
+            containsAll(['good', 'beatUp', 'damaged', 'wrecked']),
+            reason: '$id $w',
+          );
+        }
+      }
     });
 
     test('the Retro Coupe: lid open, the wing is up with it', () async {
@@ -131,57 +220,170 @@ void main() {
 
   group('pop-up headlights', () {
     for (final b in carBodies) {
-      test('${b.id}: the lids are the lamps part\'s, and lift clear', () async {
+      test('${b.id}: lamp boxes that rise, the lamp on their front', () async {
         final o = CarKit.slot('headlights')!.options
             .firstWhere((o) => o.id == 'popUp');
         expect(CarKit.fitProblem(o, b), isNull, reason: b.id);
         final m = buildCarModel(_car(b.id, {'headlights': 'popUp'}));
         final mv = m.movers.firstWhere((v) => v.id == lampLidsId);
-        final lids = m.pieces
-            .where((p) => p.name.startsWith('lid.head') && p.stage == 0)
-            .toList();
-        expect(lids, hasLength(4), reason: b.id);
-        for (final p in lids) {
-          expect(p.mover, lampLidsId, reason: p.name);
-        }
-        // Shut, a lid lies over the lamp; open, it has swung up about
-        // its top edge, off the lamp's face: on the car as it is drawn,
-        // its foot ends well above where it began, out ahead of the
+        // A box in the bonnet where the body has one, else one that
+        // swings out of the nose.
+        final hood = m.mounts.find(MountKind.bonnet) != null;
+        expect(
+          mv.angle,
+          hood ? lampBoxHoodOpen : lampBoxNoseOpen,
+          reason: b.id,
+        );
+        // The box (its lid, its dark inside, the lamp, its glass) rides
+        // on the 'lamps' part, both sides; the indicators stay on the
         // nose.
+        const riding = ['lid.head', 'lid.head', 'light.head', 'lens.head'];
+        const tails = ['', '.under', '', ''];
+        for (final side in ['right', 'left']) {
+          for (var i = 0; i < riding.length; i++) {
+            final name = '${riding[i]}.$side${tails[i]}';
+            final p = m.pieces.where((p) => p.name == name && p.stage == 0);
+            expect(p, hasLength(1), reason: '${b.id} $name');
+            expect(p.first.mover, lampLidsId, reason: '${b.id} $name');
+          }
+          final ind = m.pieces.firstWhere(
+            (p) => p.name == 'light.head.$side.ind' && p.stage == 0,
+          );
+          expect(ind.mover, isNull, reason: b.id);
+          expect(ind.lamp, isNotNull, reason: b.id);
+        }
+        // On the car as it is drawn. Down: the lamp is in the body,
+        // under its lid, facing down. Up: it has risen clear of where
+        // the lid lay, stands upright and faces straight ahead.
         final c = await buildCar(_car(b.id, {'headlights': 'popUp'}));
-        (double low, double front) lid() {
-          var low = double.infinity, front = -double.infinity;
-          c.root.visit(Matrix4.identity(), (n, world) {
-            if (n.name != 'lid.head.right' || n.mesh == null) return;
-            final v = n.mesh!.positions;
+        ({double low, double high, double front, Vector3 mid, Vector3 way})
+        part(String name) {
+          var low = double.infinity, high = -double.infinity;
+          var front = -double.infinity;
+          final mid = Vector3.zero(), way = Vector3.zero();
+          var n = 0;
+          c.root.visit(Matrix4.identity(), (node, world) {
+            if (node.name != name || node.mesh == null) return;
+            final v = node.mesh!.positions, nm = node.mesh!.normals;
             for (var i = 0; i < v.length; i += 3) {
               final p = world.transformed3(Vector3(v[i], v[i + 1], v[i + 2]));
               low = math.min(low, p.y);
+              high = math.max(high, p.y);
               front = math.max(front, p.x);
+              mid.add(p);
+              way.add(world.rotated3(Vector3(nm[i], nm[i + 1], nm[i + 2])));
+              n++;
             }
           });
-          return (low, front);
+          return (
+            low: low,
+            high: high,
+            front: front,
+            mid: mid / n.toDouble(),
+            way: way.normalized(),
+          );
         }
 
-        final (shutLow, shutFront) = lid();
+        // (Down, the box's insides are not drawn: only its lid shows.)
+        bool? drawn(String name) {
+          bool? v;
+          c.root.visit(Matrix4.identity(), (node, _) {
+            if (node.name == name) v = node.visible;
+          });
+          return v;
+        }
+
+        const inside = [
+          'lid.head.right.under',
+          'lid.head.left.box',
+          'light.head.right',
+          'lens.head.left',
+        ];
+        for (final name in inside) {
+          expect(m.shownWith[name], lampLidsId, reason: '${b.id} $name');
+          expect(drawn(name), isNot(true), reason: '${b.id} $name');
+        }
+        expect(drawn('lid.head.right'), isTrue, reason: b.id);
+        expect(drawn('light.head.right.ind'), isTrue, reason: b.id);
+        final lidDown = part('lid.head.right');
+        // (The lamp as built, box down: it faces down into the body.)
+        final built = m.pieces.firstWhere(
+          (p) => p.name == 'light.head.right' && p.stage == 0,
+        );
+        final down = Vector3.zero();
+        for (var i = 0; i < built.mesh.normals.length; i += 3) {
+          down.add(
+            Vector3(
+              built.mesh.normals[i],
+              built.mesh.normals[i + 1],
+              built.mesh.normals[i + 2],
+            ),
+          );
+        }
+        expect(down.normalized().y, lessThan(-0.3), reason: b.id);
         c.pose = const CarPose({lampLidsId: 1}, CarLights.night);
-        final (openLow, openFront) = lid();
-        expect(mv.pivot.y, greaterThan(shutLow + 0.03), reason: b.id);
-        expect(openLow, greaterThan(shutLow + 0.03), reason: b.id);
-        expect(openFront, greaterThan(shutFront + 0.02), reason: b.id);
-        // In the file: a 'lamps' node that opens, the lids under it,
-        // the lamps themselves not (they stay in the nose).
-        final nodes = (glbJson(exportCarGlb(m))!['nodes'] as List).cast<Map>();
+        for (final name in inside) {
+          expect(drawn(name), isTrue, reason: '${b.id} $name');
+        }
+        final lidUp = part('lid.head.right');
+        final lampUp = part('light.head.right');
+        expect(lampUp.way.x, greaterThan(0.999), reason: b.id);
+        expect(lampUp.high - lampUp.low, greaterThan(0.025), reason: b.id);
+        // (Under the lid's brow, which has risen too.)
+        if (hood) {
+          expect(lidUp.high, greaterThan(lidDown.high + 0.03), reason: b.id);
+        }
+        expect(lampUp.high, lessThan(lidUp.high + 1e-6), reason: b.id);
+        if (hood) {
+          // Out of the bonnet: the whole lamp stands over where the
+          // lid's front edge lay.
+          expect(lampUp.low, greaterThan(lidDown.low - 0.012), reason: b.id);
+        } else {
+          // Out of the nose: ahead of where the lid lay, and no lower
+          // than its foot (the indicator under it stays in sight).
+          expect(lampUp.mid.x, greaterThan(lidDown.front + 0.02), reason: b.id);
+          expect(lampUp.low, greaterThan(lidDown.low - 0.002), reason: b.id);
+        }
+        // In the file: a 'lamps' node that opens by the box's angle, the
+        // box and its lamp under it, the indicator not; the head lamp
+        // is listed as it is with the box up, and says what hides it.
+        final glb = exportCarGlb(m);
+        final json = glbJson(glb)!;
+        final nodes = (json['nodes'] as List).cast<Map>();
         final parents = _parents(nodes);
         final node = nodes.firstWhere((n) => n['name'] == lampLidsId);
         final ex = node['extras'] as Map;
         expect(ex['opens'], isTrue);
-        expect(ex['openAngle'], closeTo(lampLidsOpen, 1e-6));
-        for (final p in lids) {
-          expect(parents[p.name], lampLidsId, reason: '${b.id} ${p.name}');
+        expect(ex['openAngle'], closeTo(mv.angle, 1e-6));
+        for (final name in [
+          'lid.head.right',
+          'lid.head.left.under',
+          'light.head.right',
+          'light.head.left',
+          'lens.head.right',
+        ]) {
+          expect(parents[name], lampLidsId, reason: '${b.id} $name');
         }
-        expect(parents['lens.head.right'], isNull, reason: b.id);
+        for (final name in inside) {
+          final x = nodes.firstWhere((n) => n['name'] == name)['extras'];
+          expect((x as Map)['showsWith'], lampLidsId, reason: '${b.id} $name');
+        }
+        expect(parents['light.head.right.ind'], isNull, reason: b.id);
         expect(parents['lamp.head.right'], isNull, reason: b.id);
+        final lights = (m.gameData['lights']! as List).cast<Map>();
+        final head = lights.firstWhere(
+          (l) => l['kind'] == 'head' && l['side'] == 1,
+        );
+        expect(head['behind'], lampLidsId, reason: b.id);
+        final dir = (head['direction'] as List).cast<num>();
+        expect(dir[0], closeTo(1, 2e-3), reason: '${b.id} $head');
+        final pos = (head['position'] as List).cast<num>();
+        expect(pos[0], closeTo(lampUp.mid.x, 0.004), reason: b.id);
+        expect(pos[1], closeTo(lampUp.mid.y, 0.004), reason: b.id);
+        expect(pos[2], closeTo(lampUp.mid.z, 0.004), reason: b.id);
+        for (final l in lights.where((l) => l['kind'] == 'indicator')) {
+          expect(l['behind'], isNull, reason: b.id);
+        }
       });
     }
   });
