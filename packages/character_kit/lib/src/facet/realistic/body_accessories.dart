@@ -2108,7 +2108,8 @@ List<RWornAccessory> _tee(
     if (ring == null) return const [];
     final far = _radii(ring, centre);
     // (Looser to its hem, where it lies over a waistband.)
-    final loose = 0.02 + thick + 0.008 * (1 - r / rows);
+    // (Enough that a waistband, shorts' or a skirt's, stays under it.)
+    final loose = 0.02 + thick + 0.017 * (1 - r / rows);
     for (var k = 0; k < n; k++) {
       far[k] += loose;
     }
