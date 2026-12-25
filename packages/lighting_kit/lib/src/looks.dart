@@ -459,7 +459,7 @@ const forgeGlow = LightingLook(
     glowHeight: 2,
   ),
   fog: LookFog(0xFF30100A, near: 4, far: 40),
-  ambient: 0xFF2C1410,
+  ambient: 0xFF40201A,
   sun: FarLight(name: 'dark', turn: 149, height: 80, colour: 0xFF140C0C),
   more: [
     FarLight(

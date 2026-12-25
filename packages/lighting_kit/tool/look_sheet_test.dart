@@ -274,16 +274,19 @@ Future<ui.Image> _shot(
     rig = placeFixture(
       stage.scene,
       fixture,
+      // (Before the character, facing it; the ones that hang, overhead.)
       at:
           stage.subject.center +
           Vector3(
-            -stage.subject.radius * 0.9,
+            0,
             fixture.lights.any((l) => l.aim.$2 < -0.5)
                 ? stage.subject.radius * 2.2
                 : -stage.subject.radius * 0.4,
-            stage.subject.radius * 1.3,
+            fixture.lights.any((l) => l.aim.$2 < -0.5)
+                ? stage.subject.radius * 0.5
+                : stage.subject.radius * 1.9,
           ),
-      turn: 150,
+      turn: 180,
       time: t,
       into: rig,
     );
