@@ -2163,8 +2163,12 @@ List<RWornAccessory> _tee(
   const n = 36;
   const trunk = {'hips', 'belly', 'chest'};
   const all = {'hips', 'belly', 'chest', 'neck'};
-  final hem = sp.hipsY - 0.075, topY = sp.shoulderY - 0.045;
+  // (A T-shirt has a cut of its own: long and boxy, hanging straight
+  // from the chest and shoulders, with wide open sleeves to the elbow.)
+  final cut = !hood && !long;
+  final hem = sp.hipsY - (cut ? 0.125 : 0.075), topY = sp.shoulderY - 0.045;
   const rows = 9;
+  const low = {'hips', 'belly', 'chest', 'thighL', 'thighR'};
   final rings = <(_Ring, V3, Float64List)>[];
   for (var r = 0; r <= rows; r++) {
     final y = hem + (topY - hem) * r / rows;
@@ -2172,7 +2176,7 @@ List<RWornAccessory> _tee(
     final ring = s.loop(
       centre,
       const (0.0, 1.0, 0.0),
-      trunk,
+      cut && y < sp.hipsY ? low : trunk,
       n: n,
       within: 0.03,
     );
@@ -2197,6 +2201,41 @@ List<RWornAccessory> _tee(
         for (final j in [k - 1, k, k + 1]) {
           rings[r].$3[k] = math.max(rings[r].$3[k], was[o][j % n] - 0.004);
         }
+      }
+    }
+  }
+  if (cut) {
+    // Boxy: as wide as the chest under the arms and a little more, as
+    // deep as the chest or belly at their deepest, all the way down.
+    var across = 0.0, deep = 0.0;
+    for (var r = 0; r <= rows; r++) {
+      for (var k = 0; k < n; k++) {
+        final o = rings[r].$1[k].out, f = rings[r].$3[k];
+        if (r >= rows - 3) across = math.max(across, (o.$1 * f).abs());
+        deep = math.max(deep, (o.$3 * f).abs());
+      }
+    }
+    across += 0.014;
+    for (var r = 0; r <= rows - 1; r++) {
+      // (Full width from under the arms down; coming in to the body at
+      // the shoulders.)
+      final w =
+          const [0.12, 0.45, 0.8][(rows - 1 - r).clamp(0, 2)] +
+          (r < rows - 3 ? 0.2 : 0.0);
+      for (var k = 0; k < n; k++) {
+        final o = rings[r].$1[k].out;
+        // (Front and back it falls from the chest, but not as a box:
+        // part of the way from the body's own depth to its deepest.)
+        var own = 0.0;
+        for (var j = 0; j < n; j++) {
+          own = math.max(own, (rings[r].$1[j].out.$3 * rings[r].$3[j]).abs());
+        }
+        final d = own + (deep - own) * 0.55;
+        final box =
+            1 /
+            math.sqrt(o.$1 * o.$1 / (across * across) + o.$3 * o.$3 / (d * d));
+        final f = rings[r].$3[k];
+        rings[r].$3[k] = math.max(f, f + (box - f) * w);
       }
     }
   }
@@ -2354,11 +2393,11 @@ List<RWornAccessory> _tee(
     final b = middle((y) => y < low + span * 0.25);
     final axis = (b.$1 - a.$1, b.$2 - a.$2, b.$3 - a.$3);
     final sleeve = <(_Ring, V3, Float64List)>[];
-    final steps = long ? 11 : 4;
+    final steps = long ? 11 : 5;
     for (var r = 0; r <= steps; r++) {
       // (From the shoulder to above the elbow's half; a long one to
       // the wrist.)
-      final t = long ? -0.1 + 1.24 * r / steps : -0.05 + 0.5 * r / steps;
+      final t = long ? -0.1 + 1.24 * r / steps : -0.05 + 0.72 * r / steps;
       final centre = (
         a.$1 + axis.$1 * t,
         a.$2 + axis.$2 * t,
@@ -2377,9 +2416,36 @@ List<RWornAccessory> _tee(
             // (A sleeve's head lies flat on the shoulder, not puffed.)
             : 0.009 + 0.011 * r / steps;
       }
+      if (cut) {
+        // (Wide and open: a tube of its own, wider to its hem, the arm
+        // loose inside it.)
+        var arm = 0.0;
+        for (final f in far) {
+          arm = math.max(arm, f);
+        }
+        final open = arm * (1.0 + 0.22 * r / steps) + 0.004;
+        // (At its head it lies on the shoulder; a tube from there on.)
+        final tube = math.min(1.0, r / 2);
+        for (var k = 0; k < far.length; k++) {
+          far[k] = math.max(far[k], far[k] + (open - far[k]) * tube);
+        }
+      }
       sleeve.add((ring, centre, far));
     }
     if (sleeve.length < 2) continue;
+    if (cut) {
+      // (Its hem turned in to the arm, so the sleeve is not hollow.)
+      final end = sleeve.last;
+      sleeve.add((
+        end.$1,
+        (
+          end.$2.$1 - axis.$1 * 0.012,
+          end.$2.$2 - axis.$2 * 0.012,
+          end.$2.$3 - axis.$3 * 0.012,
+        ),
+        Float64List.fromList([for (final f in end.$3) f * 0.62]),
+      ));
+    }
     _soften(sleeve, passes: 1);
     // (Its top runs on into the body's cloth and is held by the body
     // there, as a sleeve's seam is: no gap at the shoulder, whichever
@@ -2471,6 +2537,14 @@ List<RWornAccessory> _tee(
             if (out > 0.9) {
               return (lit * ((x ~/ 3).isEven ? 1.0 : 0.85), true);
             }
+          } else if (cut) {
+            // (Two rows of thread at the hem; dark in under it.)
+            if (out > 0.875) return (0.4, false);
+            if ((out - 0.79).abs() < 0.008 || (out - 0.83).abs() < 0.008) {
+              lit *= 0.84;
+            }
+            // (In shade under the arm.)
+            lit *= 1 - 0.1 * math.exp(-math.pow((u * 2 % 1 - 0.5) / 0.12, 2));
           } else if (out > 0.86 && out < 0.9) {
             lit *= 0.8;
           }
@@ -2695,6 +2769,8 @@ List<RWornAccessory> _jeans(
   const n = 32;
   const up = (0.0, 1.0, 0.0);
   final baggy = soft ? 0.008 : 0.0;
+  // (Long denim jeans have a cut of their own, below.)
+  final cut = !soft && !short;
   // The seat.
   const seat = {'hips', 'belly', 'thighL', 'thighR'};
   // (Down to under the trunk, between the legs' tops.)
@@ -2708,7 +2784,7 @@ List<RWornAccessory> _jeans(
     if (ring == null) return const [];
     final far = _radii(ring, centre);
     // (Roomier round the legs' tops, where the thighs move under it.)
-    final room = 0.016 + baggy + 0.004 * (1 - r / rows);
+    final room = 0.016 + baggy + (cut ? 0.006 : 0) + 0.004 * (1 - r / rows);
     for (var k = 0; k < n; k++) {
       far[k] += room;
     }
@@ -2747,6 +2823,102 @@ List<RWornAccessory> _jeans(
     }
     if (verts.length < 8) continue;
     final leg = <(_Ring, V3, Float64List)>[];
+    if (cut) {
+      // Jeans' own cut, not the leg's shape pushed out: a wide, straight
+      // leg hanging from the thigh, too long, so it stacks in folds on
+      // the shoe (out, in, out) and ends in a hem over it. The leg
+      // inside only pushes it out where it is wider than the cut.
+      final from = sp.legTopY - 0.085, knee = sp.kneeY;
+      final rows = <(double, double, double)>[
+        // (height, how wide of the thigh's own width, how deep of that)
+        (from, 1.08, 1.0),
+        (from + (knee - from) * 0.33, 1.1, 1.0),
+        (from + (knee - from) * 0.66, 1.07, 1.0),
+        (knee + 0.03, 1.04, 1.0),
+        (knee - 0.04, 1.02, 0.96),
+        (knee + (0.2 - knee) * 0.3, 1.02, 0.95),
+        (knee + (0.2 - knee) * 0.55, 1.02, 0.94),
+        (knee + (0.2 - knee) * 0.8, 1.02, 0.94),
+        (0.2, 1.03, 0.94),
+        (0.152, 1.11, 0.96),
+        (0.118, 0.97, 0.92),
+        (0.088, 1.13, 0.96),
+        (0.062, 1.06, 0.94),
+        (0.05, 1.03, 0.94),
+        // (The hem, turned in under itself.)
+        (0.053, 0.8, 0.94),
+      ];
+      var wide = 0.0;
+      // (How far the seat's lowest row reaches, sideways and front to
+      // back: the legs leave it as wide, with no step.)
+      var seatX = 0.0, seatZ = 0.0;
+      for (var k = 0; k < n; k++) {
+        final o = rings.first.$1[k].out, f = rings.first.$3[k];
+        seatX = math.max(seatX, (o.$1 * f).abs());
+        seatZ = math.max(seatZ, (o.$3 * f).abs());
+      }
+      var row = 0;
+      (_Ring, V3, Float64List)? last;
+      for (final (y, k, deep) in rows) {
+        var x = 0.0, z = 0.0, m = 0;
+        for (final v in verts) {
+          if ((v.$2 - y).abs() > 0.04) continue;
+          x += v.$1;
+          z += v.$3;
+          m++;
+        }
+        var centre = m == 0 ? null : (x / m, y, z / m);
+        final ring = centre == null
+            ? null
+            : s.loop(centre, up, zones, n: 16, within: 0.04);
+        Float64List skin;
+        _Ring on;
+        if (ring == null || centre == null) {
+          // (Past the ankle: as the last place above, lower.)
+          if (last == null) continue;
+          on = last.$1;
+          centre = (last.$2.$1, y, last.$2.$3);
+          skin = Float64List(16);
+        } else {
+          on = ring;
+          skin = _radii(ring, centre);
+          last = (ring, centre, skin);
+        }
+        if (wide == 0) {
+          for (final f in skin) {
+            wide += f / skin.length;
+          }
+        }
+        final far = Float64List(16);
+        for (var j = 0; j < 16; j++) {
+          final o = on[j].out;
+          // (Deep as it is wide at the thigh; a little flatter below.)
+          // (The first rows: out to the seat's own width and depth.)
+          final kx = (seatX - centre.$1.abs() + 0.004) / (wide * 0.94);
+          final kz = (seatZ + 0.002) / (wide * 0.94);
+          final top = const [1.0, 0.6, 0.25, 0.0][math.min(3, row)];
+          final ka = k + math.max(0.0, kx - k) * top;
+          final kb = k * deep + math.max(0.0, kz - k * deep) * top;
+          final r =
+              wide *
+              0.94 /
+              math.sqrt(o.$1 * o.$1 / (ka * ka) + o.$3 * o.$3 / (kb * kb));
+          far[j] = math.max(r, skin[j] + 0.012);
+          // (Never past the body's middle into the other leg.)
+          final toMid = -o.$1 * (centre.$1 > 0 ? 1 : -1);
+          if (toMid > 0.2) {
+            final room = (centre.$1.abs() - 0.012) / toMid;
+            far[j] = math.max(skin[j] + 0.006, math.min(far[j], room));
+          }
+        }
+        leg.add((on, centre, far));
+        row++;
+      }
+      if (leg.length < 6) continue;
+      _soften(leg);
+      _tube(part, leg, i * 0.5, 0.32, i * 0.5 + 0.5, 1);
+      continue;
+    }
     final steps = short ? 5 : 11;
     final from = sp.legTopY - 0.085;
     final to = short ? sp.kneeY + 0.05 : 0.085;
@@ -2849,12 +3021,53 @@ List<RWornAccessory> _jeans(
           // side in front (the front's middle is three quarters round).
           final down = v / 0.3;
           final f = u - 0.75;
+          final b = u - 0.25; // (round from the back's middle)
+          // (Worn pale in front, as the thighs under it are: no line
+          // where the legs begin.)
+          if (cut) {
+            lit *=
+                1 +
+                0.2 *
+                    math.exp(-math.pow((f.abs() - 0.125) / 0.065, 2)) *
+                    math.max(0.0, (down - 0.45) / 0.55);
+          }
           if (down < 0.16) {
             lit *= 0.9;
             if (stitch(down - 0.15, 0.012) || stitch(down - 0.02, 0.012)) {
               return (1.0, true);
             }
+            // (Belt loops: two in front, one each side, one behind.)
+            for (final at in const [0.69, 0.81, 0.5, 0.0, 1.0, 0.25]) {
+              final d = (u - at).abs();
+              if (d < 0.008) lit *= d > 0.006 ? 0.6 : 1.12;
+            }
+          } else if (b.abs() < 0.2) {
+            // Behind: the yoke's seam, a V under the waistband, and a
+            // patch pocket on each side with a pointed end.
+            if (stitch(down - 0.24 - 0.5 * (0.2 - b.abs()), 0.012)) {
+              return (1.0, true);
+            }
+            final q = (b.abs() - 0.095) / 0.062; // (-1 .. 1 across one)
+            if (q.abs() < 1.08) {
+              final end = 0.9 - 0.07 * q.abs();
+              if (down > 0.5 && down < end) {
+                lit *= 1.04;
+                if (q.abs() > 0.9 || down < 0.53 || down > end - 0.03) {
+                  if (stitch(0, 1)) return (1.0, true);
+                  lit *= 0.9;
+                }
+              }
+            }
           } else {
+            // (Whiskers: pale creases fanning from the fly to each hip.)
+            for (var j = 0; j < 3; j++) {
+              final at = 0.34 + 0.13 * j - 0.9 * (f.abs() - 0.03);
+              if (f.abs() > 0.03 &&
+                  f.abs() < 0.17 &&
+                  (down - at).abs() < 0.012) {
+                lit *= 1.13;
+              }
+            }
             if (stitch(f, 0.003) || stitch(f - 0.025, 0.003) && down < 0.7) {
               return (1.0, true);
             }
@@ -2867,14 +3080,46 @@ List<RWornAccessory> _jeans(
         } else {
           final down = (v - 0.32) / 0.68;
           final round = (u * 2) % 1; // (round one leg)
-          // The side seams, the wear on the thigh, the hem.
-          if (stitch(round - 0.02, 0.006) || stitch(round - 0.5, 0.006)) {
+          if (!cut) {
+            // The side seams, the wear on the thigh, the hem.
+            if (stitch(round - 0.02, 0.006) || stitch(round - 0.5, 0.006)) {
+              return (1.0, true);
+            }
+            final front = math.exp(-math.pow((round - 0.75) / 0.14, 2));
+            lit *=
+                1 + 0.22 * front * math.exp(-math.pow((down - 0.25) / 0.2, 2));
+            if (down > 0.955 && down < 0.972) return (1.0, true);
+            if (down > 0.94) lit *= 0.9;
+            return (lit, false);
+          }
+          // Its rows (of fourteen): the knee at 3 to 4, the stack's
+          // folds at 9 (out), 10 (in) and 11 (out), the hem at 13,
+          // turned in under at 14.
+          double at(double row, double wide) =>
+              math.exp(-math.pow((down - row / 14) / wide, 2).toDouble());
+          if (down > 0.95) return (0.45, false); // (inside the hem)
+          // The outside seam's two rows of thread; the inseam, plain.
+          if (stitch(round - 0.493, 0.004) || stitch(round - 0.507, 0.004)) {
             return (1.0, true);
           }
-          final front = math.exp(-math.pow((round - 0.75) / 0.14, 2));
-          lit *= 1 + 0.22 * front * math.exp(-math.pow((down - 0.25) / 0.2, 2));
-          if (down > 0.955 && down < 0.972) return (1.0, true);
-          if (down > 0.94) lit *= 0.9;
+          if ((round - 0.02).abs() < 0.005 || (round - 0.98).abs() < 0.005) {
+            lit *= 0.82;
+          }
+          // Worn pale down the thigh's front and on the knee; creased
+          // behind the knee.
+          final front = math.exp(-math.pow((round - 0.75) / 0.13, 2));
+          final back = math.exp(-math.pow((round - 0.25) / 0.1, 2));
+          lit *=
+              1 + 0.2 * front * at(1.3, 0.095) + 0.16 * front * at(3.5, 0.04);
+          lit *=
+              1 +
+              0.1 * back * at(3.6, 0.043) * math.sin(down * 2 * math.pi * 60);
+          // The stack: light on each fold's top, shade in under it.
+          lit *= 1 + 0.07 * at(9, 0.02) + 0.07 * at(11, 0.02);
+          lit *= 1 - 0.2 * at(10, 0.023) - 0.12 * at(12, 0.018);
+          // The hem's row of thread.
+          if (stitch(down - 0.915, 0.005)) return (1.0, true);
+          if (down > 0.915) lit *= 0.92;
         }
         return (lit, false);
       },
