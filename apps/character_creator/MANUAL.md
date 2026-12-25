@@ -547,7 +547,9 @@ takes it there the way a person does: the elbow low in front of the chest
 and a little out, the fore arm rising to the chin, the wrist nearly
 straight, the fist below the mouth, the arm and the wand kept out of the
 body and the face on every body size; the hand comes up to the lips and
-away again along the wand's own length. For the
+away again along the wand's own length. A big wand leans out of the hand,
+clear of the sleeve, and in every move the wrist and the arm give it the
+room it needs. For the
 summon the wand comes down after the draw and the cloud is blown straight
 up from the lips. Two more summons: **ground fog** (she bends over and
 blows the cloud down; it rolls out over the ground as a low fog and the

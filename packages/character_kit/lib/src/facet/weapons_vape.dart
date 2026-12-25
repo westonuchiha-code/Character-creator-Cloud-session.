@@ -1366,6 +1366,18 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
 /// lying in it from the little finger to the first.
 const _cupTurn = swordSeat;
 
+/// The most (degrees) a wand is leant over in the cup hand to stand off
+/// the arm.
+const _cupLeanMost = 60;
+
+/// How far out of the palm the wrist and the sleeve reach at height [y]
+/// (metres from the point a fist closes round, +y up the arm, for a hand
+/// 10.5 cm wide), a little room kept: a wand tall enough to stand up
+/// beside them stays outside this.
+double _armSide(double y) => y < 0.08
+    ? double.negativeInfinity
+    : math.min(0.034, 0.022 + (y - 0.08) * 0.55);
+
 /// Lays the wand built as [m] (about the point a fist closes round) in
 /// the cup hand: turned to run along the C ([_cupTurn]), then down and in
 /// as far as it goes, until it lies on two of the C's faces (the palm,
@@ -1381,6 +1393,9 @@ Vector3 Function(Vector3) _cupSeat(Mesh m) {
 
   // What of it is between the hand's edges, seen along the C.
   const wide = 0.105 * 0.54;
+  // (and between the sleeve's edges)
+  const armWide = 0.065;
+  final beside = <(double, double)>[];
   final pts = <(double, double)>[];
   Vector3 at(int c) {
     final i = m.indices[c] * 3;
@@ -1394,16 +1409,42 @@ Vector3 Function(Vector3) _cupSeat(Mesh m) {
     for (var k = 0; k < 3; k++) {
       final a = at(t + k), e = at(t + (k + 1) % 3);
       if (a.z.abs() <= wide) pts.add((a.x, a.y));
-      for (final z in const [-wide, wide]) {
+      if (a.z.abs() <= armWide) beside.add((a.x, a.y));
+      for (final (z, to) in [
+        (-wide, pts),
+        (wide, pts),
+        (-armWide, beside),
+        (armWide, beside),
+      ]) {
         if ((a.z - z) * (e.z - z) >= 0) continue;
         final p = a + (e - a) * ((z - a.z) / (e.z - a.z));
-        pts.add((p.x, p.y));
+        to.add((p.x, p.y));
       }
     }
   }
-  final (dx, dy) = cupRest(pts);
-  final move = turned(Vector3(dx, dy, 0), -swordSeat);
-  return (p) => turned(p, -_cupTurn)..add(move);
+  // (standing up beside the wrist and the sleeve, it stays off them:
+  // moved out along the finger tips, and leant over about its own length
+  // when that keeps it deeper in the C)
+  var best = (cost: double.infinity, lean: 0.0, x: 0.0, y: 0.0);
+  for (var deg = 0; deg <= _cupLeanMost; deg += 2) {
+    final lean = deg * math.pi / 180;
+    final c = math.cos(lean), s = math.sin(lean);
+    List<(double, double)> leant(List<(double, double)> of) => [
+      for (final (x, y) in of) (x * c + y * s, y * c - x * s),
+    ];
+    final (dx, dy, out) = cupRestOff(leant(pts), leant(beside), _armSide);
+    final cost = out + deg * 0.0001;
+    if (cost < best.cost) best = (cost: cost, lean: lean, x: dx, y: dy);
+    if (out == 0) break;
+  }
+  final c = math.cos(best.lean), s = math.sin(best.lean);
+  return (p) {
+    final q = turned(p, swordSeat - _cupTurn);
+    return turned(
+      Vector3(q.x * c + q.y * s + best.x, q.y * c - q.x * s + best.y, q.z),
+      -swordSeat,
+    );
+  };
 }
 
 /// How a body sits in the fist (the fist closes round z at the origin,

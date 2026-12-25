@@ -364,19 +364,17 @@ const _outFor = <String, (double, double, double, double)>{
   // (Shimmying, the hand by the face: back only, so the longest wand
   // stands clear behind the head.)
   'summonShimmy@vape': (0, -45, 0, 0),
-  // Raising the guard, the wand drawn back by the shoulder (in the stance
-  // too, with its cast): further out and back, past the turned head and
-  // clear of the chest.
-  'defendMagic@vape': (75, -75, 0, 0),
   // Chanting, the wand hand before the chest: out and back, clear of the
   // bowed head.
   'castChant@vape': (45, -30, 0, 0),
+  // The stance, its cast before the chest: further out and back, past the
+  // turned head and clear of the chest.
+  'gearStance@vape': (75, -75, 0, 0),
   // Holding an item up, the shield on that arm: out to the side, so a
   // tall shield hangs clear of the thigh.
   'useItem@swordShield': (10, 10, 30, 0),
   // Running away: the shield out and forward, clear of the knee.
   'fleeRun@swordShield': (10, 10, 40, 30),
-  'gearStance@vape': (75, -75, 0, 0),
   // The nod before the draw, the fist by the chin: out and back, clear of
   // the nodding head.
   'vapePuffNod@vape': (45, -45, 0, 0),
@@ -470,7 +468,8 @@ Move _variant(Move m, Loadout l, {required bool shield}) {
         return vapeMoves.firstWhere((v) => v.id == id);
       }
       if (weaponClass(m.id) != WeaponClass.staff) return m;
-      return _keyed(m, _wandCasts);
+      final cast = _keyed(m, _wandCasts);
+      return m.id == 'defendMagic' ? _wandWall(cast) : cast;
   }
 }
 
@@ -575,6 +574,45 @@ Pose _wandCasts(Pose k) {
   final out = Map.of(k)..removeWhere((j, _) => _upper.contains(j));
   return {...out, ...mirrorPose(_only(k, _upper))};
 }
+
+/// Defensive magic with a wand: the empty hand's keys fold it back to the
+/// shoulder, which with a wand in it would point the wand down into the
+/// chest. The wand is drawn back upright beside the shoulder, clear of it,
+/// then raised upright before the caster, the wrist straight.
+Move _wandWall(Move m) {
+  final ends = {0.0, m.duration};
+  final first = m.keys.map((k) => k.$1).firstWhere((t) => !ends.contains(t));
+  return Move(
+    m.id,
+    m.label,
+    m.duration,
+    [
+      for (final (t, k) in m.keys)
+        if (ends.contains(t))
+          (t, k)
+        else
+          (t, {...k, ...(t == first ? _wandDrawn : _wandRaised)}),
+    ],
+    loop: m.loop,
+    rig: m.rig,
+    levelFeet: m.levelFeet,
+    grounded: m.grounded,
+    floorSlack: m.floorSlack,
+  );
+}
+
+final Pose _wandDrawn = _armPose(
+  'R',
+  upper: Vector3(-0.6, -0.75, -0.25),
+  fore: Vector3(-0.25, 0.3, 0.9),
+  blade: Vector3(-0.25, 1, -0.2),
+);
+final Pose _wandRaised = _armPose(
+  'R',
+  upper: Vector3(-0.3, -0.35, 0.9),
+  fore: Vector3(-0.05, 0.2, 1),
+  blade: Vector3(-0.1, 1, -0.1),
+);
 
 /// The battle idles that, unarmed, put the fists up.
 const _fightingIdles = {'battleIdle', 'battleIdleHigh', 'berserk'};

@@ -10,6 +10,7 @@
 //   CAST=Juno,Kei,Bo      base characters (the default)
 //   HANDS=R,L             which hands (the default: both)
 //   VAPES=steelPen,axeWand,twinSlot   the wands in the cup (the default)
+//   SIZE=2.2, LENGTH=1.4  the wands made that big and that long (the default: 1)
 //   LOOK=ps1              FacetLook name
 //   CELL=300              a picture's size on the sheet (drawn at twice it)
 import 'dart:io';
@@ -30,6 +31,8 @@ const _vapes = String.fromEnvironment(
   'VAPES',
   defaultValue: 'steelPen,axeWand,twinSlot',
 );
+const _size = String.fromEnvironment('SIZE', defaultValue: '1');
+const _length = String.fromEnvironment('LENGTH', defaultValue: '1');
 const _look = String.fromEnvironment('LOOK', defaultValue: 'ps1');
 const _cell = int.fromEnvironment('CELL', defaultValue: 300);
 const _mode = String.fromEnvironment('MODE');
@@ -220,7 +223,14 @@ void main() {
           relaxArms(c, 10);
           Weapon? w;
           if (vape != null) {
-            w = await instantiateWeapon(buildWeaponModel(WeaponDesign(vape))!);
+            w = await instantiateWeapon(
+              buildWeaponModel(
+                WeaponDesign(vape, '', '', {}, {
+                  if (_size != '1') 'body.size': double.parse(_size),
+                  if (_length != '1') 'body.length': double.parse(_length),
+                }),
+              )!,
+            );
             _hold(c, w, side);
           }
           c.animate(0);

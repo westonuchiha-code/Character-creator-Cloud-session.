@@ -4,7 +4,7 @@
 // and the largest gear the Weapon Creator makes (its part ranges: a short
 // sword with the shortest blade, a long sword with the longest and the
 // widest guard; the smallest round shield, the largest kite shield; the
-// smallest pen wand, the biggest axe wand), on Juno and on the kid (Bo),
+// smallest pen wand, three mid-size wands, the biggest axe wand), on Juno and on the kid (Bo),
 // as gearMove plays it for that loadout and that gear's size
 // (gearBigness: oversized gear held further out), sampled all through.
 // No point of a blade, a wand or the shield may come inside the body (the
@@ -66,6 +66,21 @@ final _wands = [
     }),
   ),
   (
+    'mid-size skull box',
+    const WeaponDesign('skullBox', '', '', {}, {'body.size': 1.6}),
+  ),
+  (
+    'mid-size twin slot',
+    const WeaponDesign('twinSlot', '', '', {}, {'body.size': 1.6}),
+  ),
+  (
+    'mid-size axe wand',
+    const WeaponDesign('axeWand', '', '', {}, {
+      'body.size': 1.6,
+      'body.length': 1.2,
+    }),
+  ),
+  (
     'large wand',
     const WeaponDesign('axeWand', '', '', {}, {
       'body.size': 2.2,
@@ -117,7 +132,8 @@ void main() {
       test('$who, ${l.label}: the gear stays out of the body', () async {
         final spec = facetBaseDesigns.firstWhere((d) => d.name == who).toSpec();
         final dual = l == Loadout.dualSword;
-        for (final combo in [0, 1]) {
+        final sizes = l == Loadout.vape ? _wands.length : 2;
+        for (var combo = 0; combo < sizes; combo++) {
           final c = await instantiateFacet(
             FacetModel.holding(spec, FacetLook.ps1, right: true, left: dual),
           );
@@ -297,7 +313,8 @@ void main() {
                 );
               }
             }
-            if (combo == 0 && worst.isNotEmpty) {
+            // (all but the largest gear)
+            if (combo < sizes - 1 && worst.isNotEmpty) {
               (failSmall[l] ??= {}).add(id);
             }
             for (final hit in worst.values) {

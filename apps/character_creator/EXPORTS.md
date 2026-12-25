@@ -210,8 +210,16 @@ clip's hand with the word `claw` should compare it with `cup`.
 **A vape wand in the cup.** A wand's own .glb is built so that, put on
 `grip_R` with its `gearScale` as any gear is, it lies in the cup hand's
 C: straight along it, on the palm and the fingers, through neither,
-whatever its body (a slim pen, a big box). Nothing else is to be done;
-the clips are posed for it there.
+whatever its body (a slim pen, a big box). A wand tall enough to stand up
+beside the wrist leans out over the finger tips, off the sleeve. Nothing
+else is to be done; the clips are posed for it there: in every `vape` clip
+the character's own wand is kept out of the arm that holds it, the trunk
+and the head (the wrist straightened, the arm turned out, only as far as
+that wand needs). `test/wand_clear_test.dart` checks it on every base,
+from a slim stick to the largest wand; the one contact left is the largest
+axe wand grazing the sleeve (about 12 mm at most) as it is drawn on, on two
+of the children's bodies, in thick sleeves. (Another, bigger wand put in the hand
+by a game plays the clips as made for the first.)
 
 As written, the character's own hands show (what it carried when
 exported: a fist round a sword, the cup round a vape wand, else open):

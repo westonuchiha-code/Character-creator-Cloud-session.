@@ -688,6 +688,40 @@ const _cupHands = [1.18 * 0.105, 1.76 * 0.105];
   return at;
 }
 
+/// [cupRest] for a thing that may stand up beside the wrist ([beside]: its
+/// outline there): [armSide] is how far out of the palm the arm reaches at
+/// a height. Given back with how much further out than at rest it goes to
+/// stay off the arm (0: it does not reach it): out over the finger tips,
+/// still down on them.
+(double, double, double) cupRestOff(
+  List<(double, double)> section,
+  List<(double, double)> beside,
+  double Function(double y) armSide,
+) {
+  final (x0, y0) = cupRest(section);
+  if (section.isEmpty) return (0, 0, 0);
+  final faces = [
+    for (final len in _cupHands)
+      for (final (nx, ny, c) in cupInside(len, 0.105))
+        (
+          nx,
+          ny,
+          c - section.map((p) => nx * p.$1 + ny * p.$2).reduce(math.min),
+        ),
+  ];
+  for (var out = 0.0; ; out += 0.0005) {
+    final x = x0 + out;
+    var y = double.negativeInfinity;
+    for (final (nx, ny, c) in faces) {
+      if (ny > 1e-3) y = math.max(y, (c - nx * x) / ny);
+    }
+    if (out == 0) y = y0;
+    if (out > 0.12 || beside.every((p) => p.$1 + x >= armSide(p.$2 + y))) {
+      return (x, y, out);
+    }
+  }
+}
+
 /// Where a shield's strap sits on `lowerArmL`, from the joint, bind pose:
 /// half way down the fore arm, its back on the arm's outside (the arm
 /// runs through (-_armR, 0, 0) of its mesh).

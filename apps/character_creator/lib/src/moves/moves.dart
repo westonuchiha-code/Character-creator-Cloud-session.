@@ -1998,6 +1998,23 @@ AnimationClip buildClip(Move m, Character c) {
         ..addAll(own);
     }
   }
+  // (a vape wand in the hand, in a move whose hands are not placed: kept
+  // out of the arm and the body)
+  if (c.rig == 'human' && placedHands(m.id).isEmpty && holdsWand(c.joints)) {
+    final own = List.of(clip.channels);
+    final moved = clearWand(
+      c.root,
+      c.joints,
+      clip,
+      _dense(c, clip, keys.length, const ['upperArmR', 'lowerArmR', 'handR']),
+      () => restPose(c),
+    );
+    if (!moved) {
+      clip.channels
+        ..clear()
+        ..addAll(own);
+    }
+  }
   placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
   fitClimb(m.id, c, clip);
   fitRide(m.id, c, clip);
@@ -2025,9 +2042,25 @@ const handOnLegs = {
 /// Between keys far apart an arm can swing through the body though it
 /// is clear of it in both: the arms of such a clip get a key every 60th
 /// of a second (read off the clip as it plays) for [spaceArms] to work
-/// on. Returns how many keys the arms then have.
-int _dense(Character c, AnimationClip clip, int count) {
-  if (count < 2 || clip.duration / (count - 1) <= 0.035) return count;
+/// on. Returns how many keys the arms then have. ([parts]: these joints
+/// instead of the arms', all of them keyed.)
+int _dense(
+  Character c,
+  AnimationClip clip,
+  int count, [
+  List<String> parts = const [
+    'upperArmL', 'lowerArmL', 'upperArmR', 'lowerArmR', //
+  ],
+]) {
+  final arms = [for (final p in parts) ?c.joints[p]];
+  final keyed = {
+    for (final ch in clip.channels)
+      if (ch.path == AnimPath.rotation) ch.target,
+  };
+  if ((count < 2 || clip.duration / (count - 1) <= 0.035) &&
+      keyed.containsAll(arms)) {
+    return count;
+  }
   final n = (clip.duration * 60).ceil();
   final times = Float32List.fromList([
     for (var i = 0; i <= n; i++) clip.duration * i / n,
@@ -2036,11 +2069,6 @@ int _dense(Character c, AnimationClip clip, int count) {
     for (final e in c.joints.entries) e.key: e.value.rotation.clone(),
   };
   final at = c.joints['hips']?.position.clone();
-  final arms = [
-    for (final side in ['L', 'R'])
-      for (final part in ['upperArm', 'lowerArm'])
-        if (c.joints['$part$side'] != null) c.joints['$part$side']!,
-  ];
   final values = {for (final a in arms) a: Float32List((n + 1) * 4)};
   for (var i = 0; i <= n; i++) {
     restPose(c);
