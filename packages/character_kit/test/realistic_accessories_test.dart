@@ -1,0 +1,161 @@
+// The realistic style's own accessories, read back from the exported
+// file: each is a piece of its own with its picture, says what it is,
+// follows the body it was made on (both bodies, and reshaped ones), and
+// the design that wears it comes back out of the file.
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Map<String, Object?> _json(Uint8List glb) {
+  final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
+  return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
+      as Map<String, Object?>;
+}
+
+void main() {
+  test('every accessory has a slot the body has, and a name of its own', () {
+    final slots = {for (final s in PartSlot.accessories) s.name};
+    final ids = <String>{};
+    for (final a in RAccessory.all) {
+      expect(slots, contains(a.slot), reason: a.id);
+      expect(ids.add(a.id), isTrue, reason: a.id);
+      expect(a.id, startsWith('r_'));
+      expect(a.label, isNotEmpty);
+    }
+  });
+
+  test('the design that wears them round-trips', () {
+    const worn = {'head': 'r_cap_black', 'neck': 'r_chain_gold'};
+    const d = RealisticDesign(accessories: worn);
+    expect(RealisticDesign.fromJson(d.toJson()).accessories, worn);
+    expect(
+      const RealisticDesign().toJson().containsKey('accessories'),
+      isFalse,
+    );
+  });
+
+  // (Bodies: each as it comes, and pushed to the sliders' ends.)
+  final bodies = <(String, RealisticDesign)>[
+    for (final sex in RealisticSex.values) ...[
+      (sex.name, RealisticDesign(sex: sex)),
+      (
+        '${sex.name}, big',
+        RealisticDesign(
+          sex: sex,
+          tweaks: BodyTweaks.fromJson({
+            for (final id in BodyTweaks.ids)
+              if (id != 'neckLength') id: 1.0,
+          }),
+        ),
+      ),
+      (
+        '${sex.name}, slight',
+        RealisticDesign(
+          sex: sex,
+          tweaks: BodyTweaks.fromJson({
+            for (final id in BodyTweaks.ids) id: -1.0,
+          }),
+        ),
+      ),
+    ],
+  ];
+
+  for (final (name, base) in bodies) {
+    test('every accessory is built on the body: $name', () {
+      for (final a in RAccessory.all) {
+        final d = base.copyWith(accessories: {a.slot: a.id});
+        final body = RealisticBody.build(d);
+        expect(body.accessories, hasLength(1), reason: a.id);
+        final w = body.accessories.single;
+        expect(w.id, a.id);
+        expect(w.slot, a.slot);
+        expect(w.picture.length, w.width * w.height * 4, reason: a.id);
+        expect(w.picture.any((b) => b != 0), isTrue, reason: a.id);
+        final p = w.part;
+        expect(p.name, 'wear_${a.slot}');
+        expect(p.triangles, greaterThan(4), reason: a.id);
+        // No corner is lost, and it stays on the body: near its skin.
+        final skin = [
+          for (final s in body.parts)
+            if (s.zone != null) s,
+        ];
+        for (var i = 0; i < p.count; i++) {
+          final x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2];
+          expect(x.isFinite && y.isFinite && z.isFinite, isTrue, reason: a.id);
+          var near = double.infinity;
+          for (final s in skin) {
+            for (var k = 0; k < s.count; k++) {
+              final dx = s.pos[k * 3] - x,
+                  dy = s.pos[k * 3 + 1] - y,
+                  dz = s.pos[k * 3 + 2] - z;
+              final q = dx * dx + dy * dy + dz * dz;
+              if (q < near) near = q;
+            }
+          }
+          // (A cap's peak stands furthest off: under 12 cm.)
+          expect(near, lessThan(0.12 * 0.12), reason: '${a.id} corner $i');
+          var sum = 0.0;
+          for (var k = 0; k < 4; k++) {
+            sum += p.weights[i * 4 + k];
+          }
+          expect(sum, closeTo(1, 1e-6), reason: a.id);
+        }
+      }
+    });
+  }
+
+  for (final sex in RealisticSex.values) {
+    test('they are in the exported file: ${sex.name}', () {
+      const worn = {
+        'head': 'r_cap_black',
+        'face': 'r_shades_black',
+        'ears': 'r_studs_gold',
+        'neck': 'r_chain_gold',
+        'wrists': 'r_watch_steel',
+      };
+      final d = RealisticDesign(sex: sex, accessories: worn);
+      final glb = exportRealisticBody(d).glb;
+      final j = _json(glb);
+      final nodes = (j['nodes']! as List).cast<Map>();
+      final images = (j['images']! as List).cast<Map>();
+      final materials = (j['materials']! as List).cast<Map>();
+      final meshes = (j['meshes']! as List).cast<Map>();
+      for (final e in worn.entries) {
+        final node = nodes.firstWhere((n) => n['name'] == 'wear_${e.key}');
+        final extras = node['extras'] as Map;
+        expect(extras['accessory'], e.value);
+        expect(extras['slot'], e.key);
+        expect(extras['label'], RAccessory.of(e.value)!.label);
+        expect(node['skin'], isNotNull, reason: 'it moves with the body');
+        // Its own material and picture.
+        final prim =
+            (meshes[node['mesh'] as int]['primitives'] as List).first as Map;
+        final m = materials[prim['material'] as int];
+        final tex =
+            ((m['pbrMetallicRoughness'] as Map)['baseColorTexture']
+                    as Map)['index']
+                as int;
+        final image =
+            images[((j['textures']! as List)[tex] as Map)['source'] as int];
+        expect(image['name'], startsWith('accessory_'));
+        expect(
+          (prim['attributes'] as Map).keys,
+          containsAll(['JOINTS_0', 'WEIGHTS_0']),
+        );
+      }
+      // And the design comes back out of it.
+      expect(realisticGlbDesign(glb)!.accessories, worn);
+      // A bare body has none of them.
+      final bare = _json(exportRealisticBody(RealisticDesign(sex: sex)).glb);
+      expect(
+        (bare['nodes']! as List).cast<Map>().where(
+          (n) => (n['extras'] as Map?)?.containsKey('accessory') ?? false,
+        ),
+        isEmpty,
+      );
+    });
+  }
+}

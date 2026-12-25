@@ -78,7 +78,7 @@ const realisticLockerExtra = {
 };
 
 /// The pages, in tab order.
-const realisticPages = ['Body', 'Part by part', 'Face', 'Save'];
+const realisticPages = ['Body', 'Part by part', 'Face', 'Accessories', 'Save'];
 
 /// A row of a page: a choice or slider changed with left and right, or
 /// an action run with A.
@@ -140,6 +140,7 @@ class RealisticHomeState extends State<RealisticHome> {
     0 => _bodyRows(),
     1 => _partRows(),
     2 => _faceRows(),
+    3 => _accessoryRows(),
     _ => _saveRows(),
   };
 
@@ -248,6 +249,44 @@ class RealisticHomeState extends State<RealisticHome> {
         run: () async => moustache(1),
         icon: Icons.face_6_outlined,
       ),
+    ];
+  }
+
+  // What is worn in each accessory slot: none, or one of the realistic
+  // style's own pieces for it.
+  List<RealisticRow> _accessoryRows() {
+    const slots = [
+      ('head', 'Hat', Icons.checkroom_outlined),
+      ('face', 'Glasses', Icons.visibility_outlined),
+      ('ears', 'Earrings', Icons.diamond_outlined),
+      ('neck', 'Necklace', Icons.diamond_outlined),
+      ('wrists', 'Wrist', Icons.watch_outlined),
+    ];
+    return [
+      for (final (slot, label, icon) in slots)
+        () {
+          final all = [
+            for (final a in RAccessory.all)
+              if (a.slot == slot) a,
+          ];
+          void step(int d) {
+            final now = all.indexWhere((a) => a.id == design.accessories[slot]);
+            // (-1 is none: one step before the first.)
+            final next = (now + 1 + d + all.length + 1) % (all.length + 1) - 1;
+            final worn = {...design.accessories}..remove(slot);
+            if (next >= 0) worn[slot] = all[next].id;
+            set(design.copyWith(accessories: worn));
+          }
+
+          return RealisticRow(
+            label,
+            value: () =>
+                RAccessory.of(design.accessories[slot] ?? '')?.label ?? 'None',
+            onStep: step,
+            run: () async => step(1),
+            icon: icon,
+          );
+        }(),
     ];
   }
 

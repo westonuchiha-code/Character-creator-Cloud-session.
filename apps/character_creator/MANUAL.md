@@ -3223,6 +3223,13 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
+- **Accessories**: one row per place, each stepping through None and the
+  realistic style's own pieces, painted in its look and made on the body's own
+  skin so they fit any body shape: **Hat** (Knit beanie, Rust beanie, Black cap,
+  Olive cap), **Glasses** (Sunglasses), **Earrings** (Diamond studs, Gold
+  studs), **Necklace** (Gold chain, Silver chain), **Wrist** (Steel watch,
+  Leather watch on the left wrist; Gold bracelet on the right). All of them are
+  in the exported file, each as its own piece (see EXPORTS.md).
 - **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;
   kind `character`, model `realistic`); **Load from Asset Locker** (only
   realistic characters load here: a Character Creator character is refused
