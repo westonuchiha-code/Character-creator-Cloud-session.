@@ -4246,8 +4246,10 @@ houses round them: two or three windows each, lit at night, each about
 half a degree across from the area's middle, the hill's own colour by
 day), `woodedHills` (wooded ridges, their tops jagged with trees,
 twelve far houses), `mountains` (wooded
-foothills under far rocky peaks), `skyline` (a town's roofs and a city's
-towers, windows lit at night) or `harbour` (water out to sheds, tanks,
+foothills under far rocky peaks), `skyline` (a town's roofs at their own size just
+past the area's edge, and behind them a far city drawn small, as far
+things are: its tallest towers about 17 degrees over the horizon from
+the area's middle; windows lit at night) or `harbour` (water out to sheds, tanks,
 ships, cranes and chimneys, a city behind; beacons and windows lit at
 night). In the .glb: one node **`area_backdrop`** (material `backdrop`:
 unlit, double-sided, its haze in its vertex colours, darker under a dark

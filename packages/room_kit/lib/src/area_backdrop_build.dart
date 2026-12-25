@@ -331,7 +331,10 @@ RoomPart _areaBackdrop(RoomDesign d) {
   }
 
   // (A row of buildings round at [r]: [wMin]..[wMax] metres wide,
-  // [hMin]..[hMax] high, [haze] of the way to the sky; windows in rows.)
+  // [hMin]..[hMax] high, [haze] of the way to the sky; windows in rows.
+  // [scale]: a far city's row is drawn this much of its size, floors
+  // and windows with it, since it stands only a block past the area's
+  // edge: at its own size it would loom over the streets.)
   void buildings(
     double r,
     double wMin,
@@ -340,15 +343,16 @@ RoomPart _areaBackdrop(RoomDesign d) {
     double hMax,
     double haze, {
     double gap = 0,
+    double scale = 1,
   }) {
     const walls = [0xFF8C9CB4, 0xFFB48C8C, 0xFF8CB4A8, 0xFFB4A88C, 0xFF9C8CB4];
     final lit = _bdMix(0xFFFFE08A, air, 0.15 + haze * 0.3);
     var a = rnd.nextDouble();
     final end = a + 2 * math.pi;
     while (a < end) {
-      final w = wMin + rnd.nextDouble() * (wMax - wMin);
+      final w = (wMin + rnd.nextDouble() * (wMax - wMin)) * scale;
       final tall = rnd.nextDouble();
-      final h = hMin + (hMax - hMin) * tall * tall;
+      final h = (hMin + (hMax - hMin) * tall * tall) * scale;
       final aw = math.min(w / r, end - a);
       final wall = far(walls[rnd.nextInt(walls.length)], haze);
       // (Its front and, down one side, a narrower face in shade: a
@@ -373,7 +377,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
           a + aw * 0.6,
           r,
           lo + h,
-          lo + h + 2 + 4 * tall,
+          lo + h + (2 + 4 * tall) * scale,
           wall,
           wall,
         );
@@ -382,8 +386,9 @@ RoomPart _areaBackdrop(RoomDesign d) {
       // (The same windows at every time of day, so a game blends one
       // time's file into the next: lit or dark glass at night; by day
       // every other one the wall's own colour there, unseen.)
-      final cols = math.max(2, (w * 0.74 / 3.2).floor()),
-          rows = (h / 3.6).floor();
+      final floor = 3.6 * scale;
+      final cols = math.max(2, (w * 0.74 / (3.2 * scale)).floor()),
+          rows = (h / floor).floor();
       final glass = _bdMix(wall, night ? 0xFF101828 : 0xFFE8F4FF, 0.35);
       int wallAt(double y) =>
           _bdMix(low, wall, ((y - base) / (lo + h - base)).clamp(0.0, 1.0));
@@ -392,16 +397,24 @@ RoomPart _areaBackdrop(RoomDesign d) {
           final on = rnd.nextDouble() < 0.55;
           final x0 = a + front * (i + 0.25) / cols,
               x1 = a + front * (i + 0.75) / cols;
-          final y = lo + j * 3.6;
+          final y = lo + j * floor;
           if (!night && (i + j).isOdd && cols > 3) {
-            quad(x0, x1, r - 0.4, y, y + 1.8, wallAt(y), wallAt(y + 1.8));
+            quad(
+              x0,
+              x1,
+              r - 0.4,
+              y,
+              y + floor / 2,
+              wallAt(y),
+              wallAt(y + floor / 2),
+            );
           } else {
             final c = night && on ? lit : glass;
-            quad(x0, x1, r - 0.4, y, y + 1.8, c, c);
+            quad(x0, x1, r - 0.4, y, y + floor / 2, c, c);
           }
         }
       }
-      a += aw + gap / r * rnd.nextDouble();
+      a += aw + gap * scale / r * rnd.nextDouble();
     }
   }
 
@@ -506,12 +519,14 @@ RoomPart _areaBackdrop(RoomDesign d) {
       peaks(rNear + 70);
       greenHills(rNear, 14, wooded: true);
     case AreaBackdrop.skyline:
-      buildings(rNear + 60, 12, 26, 30, 95, 0.62);
-      buildings(rNear + 28, 10, 20, 14, 46, 0.42, gap: 4);
+      // (A city's towers, far off; nearer blocks before them; the
+      // town's own roofs just past the area's edge, at their size.)
+      buildings(rNear + 60, 12, 26, 30, 95, 0.62, scale: 0.45);
+      buildings(rNear + 28, 10, 20, 14, 46, 0.42, gap: 4, scale: 0.6);
       buildings(rNear, 7, 14, 7, 18, 0.2, gap: 3);
     case AreaBackdrop.harbour:
-      buildings(rNear + 70, 12, 26, 26, 90, 0.66);
-      buildings(rNear + 44, 10, 20, 12, 36, 0.5, gap: 6);
+      buildings(rNear + 70, 12, 26, 26, 90, 0.66, scale: 0.45);
+      buildings(rNear + 44, 10, 20, 12, 36, 0.5, gap: 6, scale: 0.6);
       docks(rNear + 22);
   }
   return RoomPart(

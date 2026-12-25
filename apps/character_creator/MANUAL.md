@@ -2000,7 +2000,8 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   behind it: hills (Back yard, Lakeside edge of town, Road network),
   wooded hills (Meadow hollow, Track kit circuit), a city skyline
   (Interchange, Town streets), mountains (Cedar pass) or a harbour (The
-  works). Far buildings have a shaded side, ridges and peaks have lit
+  works). A skyline's city stands small and far behind the town's own
+  roofs, not over the streets. Far buildings have a shaded side, ridges and peaks have lit
   and shaded slopes, and far things fade toward blue. At night the
   windows of the skyline and the harbour light up, and so do far houses
   on the hills: two or three windows each, big enough to see as points

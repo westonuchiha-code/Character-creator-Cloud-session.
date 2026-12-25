@@ -129,6 +129,52 @@ void main() {
     }
   });
 
+  // A skyline is a far city: from the area's middle its tallest towers
+  // stand a hand's width over the horizon, not over the streets (they
+  // were real towers' size a block away: a third of the way up the
+  // sky). Its lit windows are still points of light in the PS1 look.
+  test('a skyline stands as a far city does', () {
+    const deg = math.pi / 180;
+    var seen = 0;
+    for (final d in outdoor) {
+      if (d.backdrop != AreaBackdrop.skyline) continue;
+      seen++;
+      final m = _backdrop(withTimeOfDay(d, DayTime.night)).mesh!;
+      final c = m.colors!, p = m.positions;
+      var top = 0.0, most = 0.0;
+      for (var v = 0; v < c.length; v++) {
+        final x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];
+        top = math.max(top, math.atan2(y, math.sqrt(x * x + z * z)));
+        most = math.max(most, _lum(c, v));
+      }
+      expect(top, lessThan(18 * deg), reason: d.name);
+      expect(top, greaterThan(10 * deg), reason: d.name);
+      var windows = 0;
+      for (var v = 0; v + 3 < c.length; v++) {
+        if ([0, 1, 2, 3].any((k) => _lum(c, v + k) < most * 0.9)) continue;
+        var a0 = 9.0, a1 = -9.0, e0 = 9.0, e1 = -9.0;
+        for (var k = 0; k < 4; k++) {
+          final x = p[(v + k) * 3],
+              y = p[(v + k) * 3 + 1],
+              z = p[(v + k) * 3 + 2];
+          final a = math.atan2(z, x),
+              e = math.atan2(y, math.sqrt(x * x + z * z));
+          a0 = math.min(a0, a);
+          a1 = math.max(a1, a);
+          e0 = math.min(e0, e);
+          e1 = math.max(e1, e);
+        }
+        if (a1 - a0 > math.pi) continue; // (across the turn's seam)
+        windows++;
+        expect(a1 - a0, greaterThan(0.25 * deg), reason: d.name);
+        expect(e1 - e0, greaterThan(0.25 * deg), reason: d.name);
+        v += 3;
+      }
+      expect(windows, greaterThan(200), reason: d.name);
+    }
+    expect(seen, greaterThanOrEqualTo(2));
+  });
+
   test('the file draws the backdrop without fog', () {
     final j = glbJson(exportRoomGlb(roadSample));
     final mats = (j['materials']! as List).cast<Map>();
