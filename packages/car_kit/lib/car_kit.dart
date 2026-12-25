@@ -57,7 +57,6 @@ export 'src/parts/shell_cuts_build.dart'
     show
         clipPieceBy,
         cutShell,
-        highRoofTop,
         isShellCutPiece,
         isShellTopGear,
         openGlass,

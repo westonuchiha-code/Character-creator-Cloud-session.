@@ -2428,8 +2428,8 @@ doors"), and on Body, Windows `bubbles` ("Bubble windows") and
 |-------|------|------|
 | `stock` | As built | the body's own roof |
 | `open` | Open top | the roof cut away above the belt behind the windscreen. Nodes `top.header` (a bar across the windscreen's top, the roof's colour, with a trim face under it), `top.pillar.right` / `top.pillar.left` (each windscreen pillar's back), `top.ledge.right` / `top.ledge.left` (a trim ledge along each side's top behind the doors, where there is one) and on the Roadster `top.folded` (its fabric top folded down behind the seats) |
-| `popTop` | Pop-up top | a camper's lid on the roof in the body's paint, hinged at its front, a black seal along its foot; open, its back rises on a canvas tent. Nodes `top.lid` (the lid, a part that opens), `top.lid.seal`, `top.canvas.0` (the tent's part that stays on the roof) and `top.canvas.1` ... (its parts that turn with the lid) |
-| `highRoof` | High roof | a raised box roof in the body's paint, 0.3 m over the roof (`highRoofRise`), flat across, its front leaning out over the windscreen, a small window down each side, dark inside. Nodes `top.high`, `top.high.inside` (its lining), `top.high.glass.right` / `top.high.glass.left` (glass, as the car's other windows) |
+| `popTop` | Pop-up top | a camper's lid on the roof in the body's paint, hinged at its front, a black seal along its foot; open, its back rises on a canvas tent (on the Roadster, Gullwing Coupe and Retro Coupe across a hardtop: below). Nodes `top.lid` (the lid, a part that opens), `top.lid.seal`, `top.canvas.0` (the tent's part that stays on the roof) and `top.canvas.1` ... (its parts that turn with the lid) |
+| `highRoof` | High roof | a raised box roof in the body's paint, 0.3 m over the roof (`highRoofRise`), flat across, its front leaning out over the windscreen (on the Roadster, Gullwing Coupe and Retro Coupe the whole roof raised: Hardtop, below), a small window down each side, dark inside. Nodes `top.high`, `top.high.inside` (its lining), `top.high.glass.right` / `top.high.glass.left` (glass, as the car's other windows) |
 
 **Open top.** The file has no `roof`, `headliner`, back or hatch glass,
 quarter glass or a gullwing door's roof glass. The windscreen stays;
@@ -2457,12 +2457,36 @@ not draw them while the lid is shut; the creator does not). In car_kit
 the pose key is `top.lid` (`CarPose.allOpen` has it). On a curved roof
 brow (the Kei Truck's) or an arched roof (the Micro Van's) the lid
 starts where the roof is high and its line clears the roof all the way;
-on a rounded roof it keeps to the roof's flat middle; on the Gullwing
-Coupe it stays inside the doors' roof hinges.
+on a rounded roof it keeps to the roof's flat middle.
 
 **High roof.** The roof stays under it. The roof's mount is on the
 box's top (`extras.shellParts.roofRaisedBy`): a rack, a sign or a roof
 load stands on top of the box.
+
+**Hardtop (Roadster, Gullwing Coupe, Retro Coupe).** On the bodies with
+a deck behind the cabin (`hardtopOn`) a pop-up top or a high roof comes
+with a hardtop, and `extras.shellParts.hardtop` is `true`: the roof is
+hard and in the body's paint all over (the Roadster's fabric top is
+gone from the body's page: its roof, its sides behind the doors and its
+back are paint, the back window in a black rubber ring), and the top is
+built across the whole roof, out to its edges. The pop-up lid lies
+close on the roof, follows its crown across, and reaches from just
+behind the windscreen's header (behind a curved brow, as on the other
+bodies) to the roof's back; the tent's sides follow the lid's crown. The
+high roof is the roof itself raised 0.3 m: its top follows the roof's
+crown, raised (`highRoofTop(lines, x, z, hardtop: true)`), its sides
+lean in on with the side glass, its front leans out over the windscreen
+(6 cm, `highRoofPeak`) and its back leans in with the back glass (by
+`hardtopBackLean` of its lean; `hardtopHighSpan` gives its foot's and
+top's ends along the car); the roof's mount stands within its top. On
+the Gullwing Coupe the doors give their roof (its frame and glass) to a
+fixed roof: the file has no `glass.door.*.roof`, the doors end at the
+roof's edge, and `top.roof.right` / `top.roof.left` are body-colour
+panels of the roof where the doors' roofs were (in `shellParts.nodes`;
+the roof takes no damage, as the body's own roof). The doors swing from
+their front edge like any other door (axis up, 62 degrees), and their
+mounts are hinged doors' (`shellParts.doorsHingeAtFront` lists them;
+the same with an open top), so a roof load keeps no door shut.
 
 Under a pop-up top or a high roof the roof's faces are cut along where
 it stands (nothing changes in its look). Both take battle damage as one
@@ -2544,7 +2568,9 @@ and stays.
 The file's extras carry `shellParts: {top, nodes (the nodes it added),
 opens (the parts that open: `top.lid` first), damagePart ('top', a pop-up
 top or a high roof), roofRaisedBy (a high roof), roofless (an open top),
-refuses (the list above, in words), bubbles: {id, place, nodes (the
+hardtop (true: a pop-up top or a high roof on the Roadster, Gullwing
+Coupe or Retro Coupe), doorsHingeAtFront (gullwing doors that swing from
+their front now, with an open top or a hardtop), refuses (the list above, in words), bubbles: {id, place, nodes (the
 domed glass), damagePart}, roofWindows: {id, damagePart: 'window.roof'},
 rearDoors: {id, style, doors (right, left), opensWith, nodes (every piece
 on the doors), damagePart: 'boot'}}`, only when one of the four is not

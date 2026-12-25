@@ -218,15 +218,21 @@ void main() {
       for (final p in m.pieces.where((p) => isShellTopGear(p.name))) {
         expect(damagePartOf(p, b.id), shellTopPart, reason: '$why ${p.name}');
       }
-      // The roof's mount is on its top: a basket stands on it.
+      // The roof's mount is on its top: a basket stands on it (on a
+      // hardtop's, within its top, on its crown).
       final mount = m.mounts.find(MountKind.roof)! as PanelMount;
       final lines = ShellLines.of(b.id)!;
+      final hard = hardtopOn(b.id);
+      final span = hardtopHighSpan(lines);
       for (final p in mount.outline) {
         expect(
           p.y,
-          closeTo(lines.roofY(p.x, 0) + highRoofRise, 1e-6),
+          closeTo(lines.roofY(p.x, hard ? p.z : 0) + highRoofRise, 1e-6),
           reason: why,
         );
+        if (hard) {
+          expect(p.x, inInclusiveRange(span.topBack, span.topFront));
+        }
       }
       // (Where the body as built takes one: not the Roadster's soft top.)
       if (_car(b.id, {'roofRack': 'basket'}).parts['roofRack'] != 'basket') {
@@ -240,6 +246,123 @@ void main() {
           if (p.extra && !isShellCutPiece(p.name) && _top(p) > box) p,
       ];
       expect(basket, isNotEmpty, reason: '$why basket over the box');
+    }
+  });
+
+  test('on the sports cars and the coupe the tops come with a hardtop', () {
+    // (The owner: "it looks really stupid on the sports car ... a fabric
+    // Hood ... with like a plastic piece on it"; "Hardtop first".)
+    final hardtops = {'roadster', 'gullwingCoupe', 'retroCoupe'};
+    for (final b in carBodies) {
+      expect(hardtopOn(b.id), hardtops.contains(b.id), reason: b.id);
+    }
+    // (Dark fabric-grey texels of the body's page.)
+    int fabric(CarModel m) {
+      var n = 0;
+      for (final c in m.page!) {
+        final r = c >> 16 & 255, g = c >> 8 & 255, bl = c & 255;
+        if (r >= 0x22 && r <= 0x36 && (g - r).abs() <= 3 && bl >= r) {
+          if (bl - r <= 10) n++;
+        }
+      }
+      return n;
+    }
+
+    for (final b in hardtops) {
+      final lines = ShellLines.of(b)!;
+      final stock = buildCarModel(_car(b));
+      for (final t in ['popTop', 'highRoof']) {
+        final why = '$b $t';
+        final d = _car(b, {'top': t});
+        expect(hasHardtop(d), isTrue, reason: why);
+        final m = buildCarModel(d);
+        final names = {for (final p in m.pieces) p.name};
+        // The Roadster's fabric top is gone: its roof, its sides behind
+        // the doors and its back are the body's paint.
+        if (b == 'roadster') {
+          expect(fabric(m), lessThan(fabric(stock) * 0.5), reason: why);
+        }
+        // A gullwing door gives its roof to the fixed roof and swings
+        // from its front edge, its mount a hinged door's.
+        final gullwing = lines.doors.any((x) => x.gullwing);
+        expect(
+          names.any((n) => n.endsWith('.roof') && n.startsWith('glass.')),
+          isFalse,
+          reason: why,
+        );
+        expect(names.contains('top.roof.right'), gullwing, reason: why);
+        expect(names.contains('top.roof.left'), gullwing, reason: why);
+        for (final v in m.movers.where((v) => v.id.startsWith('door.'))) {
+          expect(v.axis.y.abs(), closeTo(1, 1e-9), reason: '$why ${v.id}');
+          expect(v.pivot.y, lessThan(0.5), reason: '$why ${v.id}');
+        }
+        for (final x in m.mounts.of(MountKind.door).cast<DoorMount>()) {
+          expect(x.door, isNot(DoorKind.gullwing), reason: why);
+        }
+        for (final p in m.pieces.where(
+          (p) => p.mover?.startsWith('door.') ?? false,
+        )) {
+          expect(
+            _top(p),
+            lessThan(lines.roofEdgeY + 0.01),
+            reason: '$why ${p.name}',
+          );
+        }
+        // The top is across the whole roof: out to its edges, from the
+        // windscreen's header to the back glass.
+        final own = m.pieces.where(
+          (p) => p.name == popTopLid || p.name == 'top.high',
+        );
+        expect(own, hasLength(1), reason: why);
+        final v = own.single.mesh.positions, o = own.single.position;
+        var zmax = 0.0, xmin = 1e9, xmax = -1e9;
+        for (var i = 0; i < v.length; i += 3) {
+          zmax = math.max(zmax, (v[i + 2] + o.z).abs());
+          xmin = math.min(xmin, v[i] + o.x);
+          xmax = math.max(xmax, v[i] + o.x);
+        }
+        expect(zmax, greaterThan(lines.roofEdgeZ - 0.02), reason: why);
+        expect(xmin, lessThan(lines.roofRearX + 0.02), reason: why);
+        // (A pop-up lid's hinge is behind the roof's curved brow, in its
+        // front third at most.)
+        final run = lines.headerX - lines.roofRearX;
+        expect(
+          xmax,
+          greaterThan(lines.headerX - (t == 'popTop' ? run * 0.32 : 0.02)),
+          reason: why,
+        );
+        // A basket on a high roof leaves the doors free.
+        if (t == 'highRoof') {
+          final load = buildCarModel(_car(b, {'top': t, 'roofLoad': 'pod'}));
+          expect(roofLoadKeepsShut(RoofLoad.pod, load.mounts), isEmpty);
+        }
+        // In the file: it says so, and which doors hinge at the front.
+        final json = glbJson(exportCarGlb(m))!;
+        final extras =
+            (json['extras'] ??
+                    ((json['scenes'] as List).first as Map)['extras'])
+                as Map;
+        final shell = extras['shellParts'] as Map;
+        expect(shell['hardtop'], isTrue, reason: why);
+        expect(
+          shell['doorsHingeAtFront'],
+          gullwing ? ['door.right', 'door.left'] : isNull,
+          reason: why,
+        );
+        for (final n in names.where((n) => n.startsWith('top.roof.'))) {
+          expect(shell['nodes'] as List, contains(n), reason: why);
+        }
+      }
+    }
+    // The other bodies keep their tops as they were.
+    for (final b in carBodies.where((b) => !hardtops.contains(b.id))) {
+      final json = glbJson(
+        exportCarGlb(buildCarModel(_car(b.id, {'top': 'highRoof'}))),
+      )!;
+      final extras =
+          (json['extras'] ?? ((json['scenes'] as List).first as Map)['extras'])
+              as Map;
+      expect((extras['shellParts'] as Map).containsKey('hardtop'), isFalse);
     }
   });
 
@@ -296,6 +419,12 @@ void main() {
             ((extras['damage'] as Map)['parts'] as Map)[shellTopPart] as Map;
         for (final n in shell['nodes'] as List) {
           expect(nodes.keys, contains(n), reason: '$why $n');
+          // (A hardtop's roof panels are the roof, which takes no damage,
+          // as the body's own roof; everything else is the top's.)
+          if (n.startsWith('top.roof.')) {
+            expect(hardtopOn(b.id), isTrue, reason: '$why $n');
+            continue;
+          }
           for (final s in DamageStage.values.skip(1)) {
             expect(
               (part['nodes'] as Map)[s.name],

@@ -16,6 +16,7 @@ import '../paint/patterns.dart';
 import '../paint/tiles.dart';
 import '../parts/kit.dart';
 import '../parts/kit_paint.dart';
+import '../parts/shell_cuts.dart' show hasHardtop;
 import '../mounts.dart' show DoorKind, EnginePlace;
 import '../registry.dart';
 import 'shell.dart';
@@ -97,7 +98,9 @@ Uint32List paintShell(Shape S, CarDesign d) {
   final pdeck = S.rear is PanelDeckRear ? S.rear as PanelDeckRear : null;
   final cabEnd = S.rear is HatchRear ? l : S.rearFootS;
   // A folding top's fabric (the second colour's, when the top wears it).
-  final soft = pdeck?.softTop ?? false;
+  // (A top on the roof comes with a hardtop: no fabric, the top is the
+  // body's own hard roof: parts/shell_cuts.dart's hardtopOn.)
+  final soft = (pdeck?.softTop ?? false) && !hasHardtop(d);
   final vinyl = grain('vinyl');
   final fabric = tone.top ? shade(paint2, 0.8) : 0xFF2B2B31;
   int fabricAt(int x, int y) => vinyl.tint(fabric, x, y, 0.05);

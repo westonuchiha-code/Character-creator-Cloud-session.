@@ -4,7 +4,7 @@
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/shell_sheet_test.dart --dart-define=OUT=/some/dir
-//   (SHEETS=open,... for some of them, ONLY=<body id> for one body)
+//   (SHEETS=open,... for some of them, ONLY=<body id>,... for some bodies)
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -363,7 +363,7 @@ void main() {
       Directory(_out).createSync(recursive: true);
       final presets = [
         for (final p in CarKit.presets)
-          if (_only.isEmpty || p.body == _only) p,
+          if (_only.isEmpty || _only.split(',').contains(p.body)) p,
       ];
       final which = const String.fromEnvironment('SHEETS', defaultValue: 'all');
       bool want(String s) => which == 'all' || which.split(',').contains(s);

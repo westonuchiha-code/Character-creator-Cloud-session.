@@ -5,6 +5,8 @@
 /// (shell_cuts_build.dart). Only looks: nothing here is game rules.
 library;
 
+import 'dart:math' as math;
+
 import 'package:engine3d/engine3d.dart' show Vector3;
 
 import '../bodies/shell_lines.dart';
@@ -28,12 +30,17 @@ enum CarTop {
   popTop(
     'Pop-up top',
     'A camper\'s lid on the roof, hinged at the front: it lifts at the '
-        'back on a canvas tent (opens with the doors and lids)',
+        'back on a canvas tent (opens with the doors and lids). On the '
+        'Roadster, the Gullwing Coupe and the Retro Coupe it comes with a '
+        'hardtop: a hard body-colour roof, the lid across all of it',
   ),
   highRoof(
     'High roof',
     'A raised box roof with a peak over the windscreen and small side '
-        'windows; what stands on the roof stands on top of it',
+        'windows; what stands on the roof stands on top of it. On the '
+        'Roadster, the Gullwing Coupe and the Retro Coupe it comes with a '
+        'hardtop: the whole roof raised, its sides and back running on '
+        'from the glass',
   );
 
   const CarTop(this.label, this.note);
@@ -65,6 +72,54 @@ const shellTopPart = 'top';
 
 /// Whether [d] has a part on its roof from its top ([CarTop.onRoof]).
 bool hasShellTop(CarDesign d) => CarTop.of(d).onRoof;
+
+/// Whether a pop-up top or a high roof on the body [body] comes with a
+/// hardtop (the owner, on the sports cars: "Hardtop first"): the bodies
+/// with a deck behind the cabin (the Roadster, the Gullwing Coupe, the
+/// Retro Coupe), whose roof is a car's, not a van's. With either top the
+/// roof is hard and body-colour all over (the Roadster's fabric top
+/// goes; the Gullwing Coupe's doors give their roof glass to a fixed
+/// roof and hinge at the front), and the top is built across the whole
+/// roof: a pop-up lid out to its edges, a high roof that is the roof
+/// itself raised, its sides leaning in with the side glass, its back
+/// with the back glass.
+bool hardtopOn(String body) => ShellLines.of(body)?.back == ShellBack.deck;
+
+/// Whether [d] wears a hardtop ([hardtopOn]).
+bool hasHardtop(CarDesign d) => CarTop.of(d).onRoof && hardtopOn(d.body);
+
+/// How far in a hardtop's high roof leans at its back: by this share of
+/// the back glass's own lean (1: the back glass's plane runs on up).
+const hardtopBackLean = 0.6;
+
+/// A hardtop's high roof along the car (car x): its foot's back and
+/// front, and its top's back and front (the front leans out over the
+/// windscreen, the back in with the back glass).
+// ignore: non_constant_identifier_names
+({double footBack, double footFront, double topBack, double topFront})
+hardtopHighSpan(ShellLines L) {
+  final footFront = L.headerX - 0.01, footBack = L.roofRearX;
+  // (The back glass's lean: how far forward it comes per metre up.)
+  final lean =
+      (L.backX(L.roofEdgeY) - L.rearFootX) / (L.roofEdgeY - L.rearFootY);
+  return (
+    footBack: footBack,
+    footFront: footFront,
+    topBack: footBack + lean * highRoofRise * hardtopBackLean,
+    topFront: footFront + highRoofPeak,
+  );
+}
+
+/// How far a high roof's front leans out over the windscreen at its top
+/// (metres).
+const highRoofPeak = 0.06;
+
+/// A high roof's top at [x], [z] on the body with the lines [L] (a
+/// hardtop's follows the roof's crown, raised; any other is flat
+/// across).
+// ignore: non_constant_identifier_names
+double highRoofTop(ShellLines L, double x, double z, {bool hardtop = false}) =>
+    L.roofY(x, hardtop ? z : 0) + highRoofRise;
 
 /// Bubble windows: domed glass in the car's side windows behind the
 /// doors (the owner's custom-van photos).
@@ -199,6 +254,18 @@ class ShellSpec {
 
 /// [m] as [s] leaves it: an open top's cabin has no roof.
 CarMounts shellMounts(CarMounts m, ShellSpec s, ShellLines? lines) {
+  // (Gullwing doors that have lost their roof, to an open top or a
+  // hardtop, hinge at their front like any other door.)
+  if (lines != null &&
+      (s.top.roofless || (s.top.onRoof && lines.back == ShellBack.deck))) {
+    m = CarMounts([
+      for (final x in m.all)
+        if (x is DoorMount && x.door == DoorKind.gullwing)
+          frontHingedDoor(x, lines)
+        else
+          x,
+    ]);
+  }
   if (s.top.roofless) {
     return CarMounts([
       for (final x in m.all) x is CabinMount ? x.roofOff() : x,
@@ -206,7 +273,14 @@ CarMounts shellMounts(CarMounts m, ShellSpec s, ShellLines? lines) {
   }
   // (A high roof: what stands on the roof stands on top of it.)
   if (s.top == CarTop.highRoof && lines != null) {
-    // (Its top is flat across: the roof's middle line, raised.)
+    // (Its top is flat across, the roof's middle line raised; a
+    // hardtop's follows the roof's crown, and what stands on it stands
+    // within its top, which leans in at the front and the back.)
+    final hard = lines.back == ShellBack.deck;
+    final span = hardtopHighSpan(lines);
+    double along(double x) => hard
+        ? x.clamp(span.topBack + 0.04, span.topFront - highRoofPeak - 0.03)
+        : x;
     return CarMounts([
       for (final x in m.all)
         if (x is PanelMount && x.kind == MountKind.roof)
@@ -215,7 +289,11 @@ CarMounts shellMounts(CarMounts m, ShellSpec s, ShellLines? lines) {
             x.side,
             outline: [
               for (final p in x.outline)
-                Vector3(p.x, lines.roofY(p.x, 0) + highRoofRise, p.z),
+                Vector3(
+                  along(p.x),
+                  highRoofTop(lines, along(p.x), p.z, hardtop: hard),
+                  p.z,
+                ),
             ],
             normal: x.normal,
             hingeFrom: x.hingeFrom,
@@ -227,6 +305,30 @@ CarMounts shellMounts(CarMounts m, ShellSpec s, ShellLines? lines) {
   }
   return m;
 }
+
+/// A gullwing door [d] hinged at its front instead, upright, as a
+/// hinged door swings (an open top or a hardtop takes its roof hinge).
+DoorMount frontHingedDoor(DoorMount d, ShellLines lines) {
+  final k = d.cut.first.z.sign;
+  final front = d.cut.map((p) => p.x).reduce(math.max);
+  final low = d.cut.map((p) => p.y).reduce(math.min);
+  final belt = lines.beltY(front);
+  return DoorMount(
+    d.kind,
+    d.side,
+    door: DoorKind.hinged,
+    cut: d.cut,
+    hingeFrom: Vector3(front, low, k * lines.w2),
+    hingeTo: Vector3(front, belt, k * lines.w2),
+    openAngle: frontHingedOpen,
+    glass: d.glass,
+    tag: d.tag,
+  );
+}
+
+/// How far a gullwing door that hinges at its front swings open
+/// (radians).
+const frontHingedOpen = 62 * math.pi / 180;
 
 /// Why the option [option] of the slot [slot] (which needs the mounts
 /// [needs]) does not go with [d]'s shell (null: it does). One way only:
@@ -385,6 +487,18 @@ Map<String, Object?>? shellGameData(
     if (s.top.onRoof) 'damagePart': shellTopPart,
     if (s.top == CarTop.highRoof) 'roofRaisedBy': highRoofRise,
     if (s.top.roofless) 'roofless': true,
+    // (On a sports car or coupe the top comes with a hardtop: the roof
+    // hard and body-colour, the top across all of it.)
+    if (s.top.onRoof && hardtopOn(body)) 'hardtop': true,
+    // (Gullwing doors that lost their roof hinge: at the front now.)
+    if ((s.top.roofless || (s.top.onRoof && hardtopOn(body))) &&
+        (ShellLines.of(body)?.doors.any((d) => d.gullwing) ?? false))
+      'doorsHingeAtFront': [
+        for (final d in ShellLines.of(body)!.doors) ...[
+          d.id,
+          d.id.replaceAll('.right', '.left'),
+        ],
+      ],
     ..._windowData(s, body, bubbleNodes, doorNodes),
     // (What a game should not fit on this car: the creator refuses these
     // with this top.)

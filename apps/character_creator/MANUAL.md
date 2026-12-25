@@ -1099,8 +1099,14 @@ Categories and pages:
   open it with the doors and lids (pose buttons) and its back lifts on a
   slate canvas tent. **High roof** puts a raised box roof on, with a peak
   over the windscreen and a small window down each side; a roof rack or
-  anything else on the roof stands on top of it. On the Gullwing Coupe
-  both are narrower, between the doors' hinges. Roof racks and other
+  anything else on the roof stands on top of it. On the Roadster, the
+  Gullwing Coupe and the Retro Coupe either comes with a hardtop: the
+  roof turns hard and body-coloured all over (the Roadster's fabric top
+  goes), the pop-up lid lies across the whole roof out to its edges,
+  and the high roof is the whole roof raised, its sides and back
+  running on from the glass, so it reads as one hard roof conversion,
+  not a box on top. On the Gullwing Coupe the doors' roof glass becomes
+  part of the fixed roof and the doors swing out from the front. Roof racks and other
   roof parts are greyed out with the pop-up top (it has the roof), and a
   wing on a hatch or a roof scoop with either. Both get damaged as
   **Top** on the Damage page. **As built** puts the roof back.
