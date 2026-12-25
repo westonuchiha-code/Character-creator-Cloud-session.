@@ -2123,60 +2123,33 @@ double _bell(double d, double wide) => math.exp(-(d / wide) * (d / wide));
 // (the front's middle three quarters round, the back's a quarter), [b]
 // from the collar down to the hem. A sleeve: [a] round the arm (under
 // it at a half), [b] out to its hem.
-const _teeFolds = [
-  // (Dragged from each armpit in to the chest, and down the sides.)
-  _Fold(0.575, 0.2, 0.69, 0.4, 0.013, 0.13),
-  _Fold(0.56, 0.27, 0.64, 0.5, 0.016, 0.1),
-  _Fold(0.925, 0.2, 0.81, 0.39, 0.013, -0.13),
-  _Fold(0.94, 0.28, 0.87, 0.52, 0.016, -0.1),
-  _Fold(0.55, 0.42, 0.6, 0.7, 0.014, 0.08),
-  _Fold(0.95, 0.44, 0.9, 0.73, 0.014, -0.08),
-  // (Pushed up across the belly, above the waistband.)
-  _Fold(0.62, 0.63, 0.8, 0.68, 0.013, 0.11),
-  _Fold(0.7, 0.77, 0.89, 0.73, 0.012, 0.1),
-  _Fold(0.59, 0.85, 0.76, 0.89, 0.012, 0.1),
-  _Fold(0.78, 0.86, 0.93, 0.83, 0.01, 0.08),
-  // (Behind: off the shoulder blades, and across the small of the back.)
-  _Fold(0.1, 0.2, 0.2, 0.42, 0.015, -0.11),
-  _Fold(0.4, 0.2, 0.3, 0.42, 0.015, 0.11),
-  _Fold(0.13, 0.62, 0.36, 0.67, 0.013, 0.12),
-  _Fold(0.17, 0.74, 0.4, 0.71, 0.012, 0.1),
-  _Fold(0.1, 0.84, 0.3, 0.87, 0.012, 0.09),
-];
-const _sleeveFolds = [
-  _Fold(0.28, 0.3, 0.72, 0.38, 0.008, 0.12),
-  _Fold(0.3, 0.6, 0.68, 0.52, 0.008, 0.1),
-  _Fold(0.62, 0.12, 0.9, 0.5, 0.008, 0.08),
-];
 double _teeLight(double a, double b, {required bool sleeve}) {
+  double ease(double from, double to, double x) {
+    final t = ((x - from) / (to - from)).clamp(0.0, 1.0);
+    return t * t * (3 - 2 * t);
+  }
+
   if (sleeve) {
-    var lit = 1.04 - 0.24 * _bell(a - 0.5, 0.17);
-    lit *= 1 + 0.05 * _cloud(a * 6, b * 4 + 9);
-    lit *= 1 - 0.14 * _bell(b - 0.86, 0.06);
-    return 0.95 * lit * (1 + 1.6 * _folded(_sleeveFolds, a, b, 0.34, 0.2));
+    // (In shade under the arm and in under its hem; no creases.)
+    var lit = 1.0 - 0.16 * _bell(a - 0.5, 0.2);
+    lit *= 1 + 0.025 * _cloud(a * 4, b * 3 + 9);
+    return lit * (1 - 0.08 * _bell(b - 0.86, 0.08));
   }
   final side = math.sin(2 * math.pi * (a - 0.75)); // (0 front and back)
   final front = math.cos(2 * math.pi * (a - 0.75)); // (1 front, -1 back)
-  // Lit from above: the chest and shoulders bright, the belly under
-  // them in shade, darkest in under the arms and to the hem.
-  var lit = 1.06 - 0.3 * side * side * (0.45 + 0.55 * _bell(b - 0.3, 0.3));
-  lit *= 1.02 - 0.16 * (b < 0.3 ? 0.0 : math.min(1.0, (b - 0.3) / 0.25));
+  // Soft light from above and in front, with no creases: the chest and
+  // shoulders lit, the sides in shade from under the arm down, a
+  // little shade under the chest and to the hem.
+  var lit = 1.0 - 0.15 * side * side * ease(0.25, 0.5, b);
+  lit *= 1 - 0.06 * ease(0.35, 0.7, b);
   if (front > 0) {
-    lit *= 1 - 0.1 * front * _bell(b - 0.43, 0.05); // (under the chest)
-    lit *= 1 + 0.06 * front * _bell(b - 0.26, 0.09);
+    lit *= 1 - 0.05 * front * _bell(b - 0.46, 0.09);
   } else {
-    lit *= 1 + 0.07 * front * _bell(a - 0.25, 0.02) * _bell(b - 0.5, 0.3);
-    lit *=
-        1 -
-        0.05 *
-            front *
-            _bell((a - 0.25).abs() - 0.09, 0.05) *
-            _bell(b - 0.24, 0.1);
+    lit *= 1 + 0.04 * front * _bell(a - 0.25, 0.03) * ease(0.2, 0.5, b);
   }
-  lit *= 1 - 0.12 * _bell(b - 1.0, 0.07);
-  // (Uneven, as painted: big soft patches and smaller ones.)
-  lit *= 1 + 0.05 * _cloud(a * 5, b * 3) + 0.03 * _cloud(a * 17 + 3, b * 11);
-  return 0.95 * lit * (1 + 1.7 * _folded(_teeFolds, a, b, 1.0, 0.6));
+  lit *= 1 - 0.08 * ease(0.9, 1.0, b);
+  // (Uneven, as painted: big soft patches.)
+  return lit * (1 + 0.03 * _cloud(a * 4, b * 2.5));
 }
 
 // Jeans' painted light. The seat ([leg] false): [a] round it (the fly
@@ -2231,7 +2204,7 @@ double _jeansLight(double a, double b, {required bool leg}) {
       lit *= 1 - 0.14 * _bell(b - 1.0, 0.1);
     }
     lit *= 1 + 0.06 * _cloud(a * 7, b * 3 + 5) + 0.03 * _cloud(a * 23, b * 9);
-    return lit * (1 + _folded(_seatFolds, a, b, 1.0, 0.26));
+    return lit * (1 + 0.6 * _folded(_seatFolds, a, b, 1.0, 0.26));
   }
   final inner = math.cos(2 * math.pi * a); // (1 at the inseam)
   // A round leg, lit from in front and above: dark to the inseam and
@@ -2247,7 +2220,7 @@ double _jeansLight(double a, double b, {required bool leg}) {
   lit *= 1 + 0.1 * _bell(a - 0.25, 0.1) * _bell(b - 0.42, 0.09);
   lit *= 1 - 0.12 * _bell(b - 0.93, 0.05);
   lit *= 1 + 0.07 * _cloud(a * 5 + 2, b * 9) + 0.04 * _cloud(a * 15, b * 31);
-  return lit * (1 + _folded(_legFolds, a, b, 0.5, 0.85));
+  return lit * (1 + 0.5 * _folded(_legFolds, a, b, 0.5, 0.85));
 }
 
 // A cotton or denim picture: [paint] gives each place's shade and
@@ -2423,7 +2396,10 @@ List<RWornAccessory> _tee(
       for (final o in [r - 1, r + 1]) {
         if (o < 0 || o > rows) continue;
         for (final j in [k - 1, k, k + 1]) {
-          rings[r].$3[k] = math.max(rings[r].$3[k], was[o][j % n] - 0.004);
+          rings[r].$3[k] = math.max(
+            rings[r].$3[k],
+            was[o][j % n] - (cut && r >= rows - 1 && o < r ? 0.03 : 0.004),
+          );
         }
       }
     }
