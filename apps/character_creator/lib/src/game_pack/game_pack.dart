@@ -11,6 +11,8 @@ import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart' show racingFitProfileJson, racingProfile;
 import 'package:character_kit/facet.dart';
 import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
+import 'package:lighting_kit/lighting_kit.dart'
+    show lightingSetBytes, lightingSetFile, shadowBlotsFile, shadowBlotsPng;
 import 'package:room_kit/room_kit.dart'
     show roomSkidCompanions, roomTimeOfDayFiles;
 import 'package:vehicle_kit/vehicle_kit.dart'
@@ -191,6 +193,8 @@ const packedExtras = [
   'size',
   'bounds',
   'look',
+  // (The lighting look it is shown in, when its design names one.)
+  'lighting',
   'textureFilter',
   'holdNode',
   'attachPoints',
@@ -252,6 +256,18 @@ Map<String, Uint8List> packEnergyJob(Object? _) => energyFiles();
 /// [packEnergyJob] in the background.
 Future<Map<String, Uint8List>> packEnergyInBackground() =>
     runInBackground(packEnergyJob, null);
+
+/// The pack's folder for the lighting set (EXPORTS.md, Lighting).
+const packLightingFolder = 'lighting';
+
+/// The lighting set every pack carries (the looks, shot set-ups and
+/// light fixtures a game or a video switches between, and the shadows'
+/// picture: `lighting.json` and `shadow_blots.png`), by file name. The
+/// same in every pack: it lights whatever the pack holds.
+Map<String, Uint8List> packLightingFiles() => {
+  lightingSetFile: lightingSetBytes(),
+  shadowBlotsFile: shadowBlotsPng(),
+};
 
 /// Whether a gear .glb is a paintbrush's.
 bool _isBrush(Uint8List glb) =>
@@ -571,6 +587,19 @@ Future<PackResult> writeGamePack(
       },
     };
   }
+  // The lighting set: in every pack.
+  final lightingFiles = packLightingFiles();
+  for (final e in lightingFiles.entries) {
+    await fs.write('$folder/$packLightingFolder/${e.key}', e.value);
+  }
+  final lighting = {
+    'file': '$packLightingFolder/$lightingSetFile',
+    'bytes': lightingFiles[lightingSetFile]!.length,
+    'files': {
+      for (final e in lightingFiles.entries)
+        '$packLightingFolder/${e.key}': e.value.length,
+    },
+  };
   final list = {
     'kind': 'game_pack',
     'version': 1,
@@ -583,6 +612,7 @@ Future<PackResult> writeGamePack(
     if (fitProfiles.isNotEmpty) 'fitProfiles': fitProfiles,
     'paintMarks': ?paintMarks,
     'energy': ?energyFx,
+    'lighting': lighting,
   };
   await fs.write(
     '$folder/$packListFile',

@@ -24,12 +24,25 @@ uniform LightInfo {
   vec4 sun_color;
   // x: fog start, y: fog end (distance ahead of the camera).
   vec4 fog;
-  // x: point lights in use (up to 64); z: 1 with lighting per pixel.
+  // x: point lights in use (up to 64); z: 1 with lighting per pixel;
+  // w: lights from far away beside the sun in use (up to 4).
   vec4 lights;
   // xyz: position, w: range.
   vec4 light_pos[64];
-  // rgb: colour times intensity.
+  // rgb: colour times intensity; w: the cosine of a spotlight's whole
+  // beam (its inner angle).
   vec4 light_color[64];
+  // xyz: the way a spotlight's light travels; w: the cosine of its
+  // beam's edge (its outer angle; -2: not a spotlight, light all round).
+  vec4 light_dir[64];
+  // Lights from far away beside the sun (lights.w of them, up to 4):
+  // xyz: the way the light travels; rgb: colour times intensity.
+  vec4 more_dir[4];
+  vec4 more_color[4];
+  // The rim along things' edges: rgb colour times intensity (0: none),
+  // w: its power; xyz: the way its light travels, w: 1 with a direction.
+  vec4 rim_color;
+  vec4 rim_dir;
   // xyz: the camera's position.
   vec4 eye_pos;
 }
@@ -80,7 +93,29 @@ void main() {
         float dist = length(to) + 1e-6;
         float r = dist / light_info.light_pos[i].w;
         float k = max(0.0, dot(n, to) / dist) / (1.0 + r * r * 4.0);
+        vec4 cone = light_info.light_dir[i];
+        float inner = light_info.light_color[i].w;
+        k *= clamp((dot(-to / dist, cone.xyz) - cone.w) /
+                       max(1e-4, inner - cone.w),
+                   0.0, 1.0);
         light += light_info.light_color[i].rgb * k;
+      }
+      int more = int(light_info.lights.w + 0.5);
+      for (int i = 0; i < 4; i++) {
+        if (i >= more) {
+          break;
+        }
+        light += light_info.more_color[i].rgb *
+                 max(0.0, -dot(n, light_info.more_dir[i].xyz));
+      }
+      if (dot(light_info.rim_color.rgb, vec3(1.0)) > 0.0) {
+        vec3 e = normalize(light_info.eye_pos.xyz - v_world + vec3(1e-9));
+        float f = 1.0 - clamp(dot(n, e), 0.0, 1.0);
+        float rk = pow(f, light_info.rim_color.w);
+        if (light_info.rim_dir.w > 0.5) {
+          rk *= clamp(-dot(n, light_info.rim_dir.xyz) * 0.7 + 0.3, 0.0, 1.0);
+        }
+        light += light_info.rim_color.rgb * rk;
       }
       shade = clamp(v_color.rgb * light, 0.0, 1.0);
     }

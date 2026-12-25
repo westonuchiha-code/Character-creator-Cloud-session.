@@ -9,6 +9,7 @@ import 'package:engine3d/gpu.dart';
 import 'package:engine3d/flush_check.dart' show visibleBounds;
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:lighting_kit/lighting_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -358,6 +359,53 @@ class RoomStageState extends State<RoomStage>
   final _renderer = GpuRenderer();
   final _scene = roomScene();
   RoomView? _view;
+
+  /// The lighting look the design names, on the scene (lighting_kit).
+  late final _preview = LookPreview(_scene);
+
+  /// The look's picture grade (null: none), for the live picture.
+  final _grade = ValueNotifier<LookGrade?>(null);
+
+  /// [d] without its look, as text: what the room is built from.
+  String? _builtBody;
+  static String _bodyOf(RoomDesign d) =>
+      jsonEncode(d.copyWith(lighting: () => null).toJson());
+
+  /// The middle of the room, at a person's chest: what a look's own
+  /// lights stand round.
+  Vector3 _middle(RoomDesign d) {
+    final (x, z) = d.cellCentre((d.width - 1) / 2, (d.depth - 1) / 2);
+    return Vector3(x, 1.1, z);
+  }
+
+  /// Where the camera stands round the room's middle (a shot set-up's
+  /// lights go round with it).
+  double _cameraTurn(RoomDesign d) =>
+      turnOf(widget.cam.camera.position, _middle(d));
+
+  /// Puts the look the room on show names on the scene, its own lamps
+  /// under it (none: takes the last one off: the room's own light).
+  void _lookOn() {
+    final v = _view, d = _built;
+    final look = v == null || d?.lighting == null
+        ? null
+        : lightingLookById(d!.lighting!);
+    _grade.value = look?.grade;
+    if (look == null || v == null || d == null) {
+      _preview.clear();
+    } else {
+      _preview.show(
+        look,
+        subject: LightSubject(_middle(d), 1.1),
+        cameraTurn: _cameraTurn(d),
+        time: _time,
+        lamps: v.lights,
+        ground: _scene.root,
+      );
+    }
+    _renderer.clearCache();
+  }
+
   RoomDesign? _built;
   bool _building = false;
   Node? _cursor;
@@ -373,6 +421,12 @@ class RoomStageState extends State<RoomStage>
 
   /// The room on show (null until the first is built).
   RoomView? get shown => _view;
+
+  /// The lighting look on show (null: none).
+  LightingLook? get lightingLook => _preview.look;
+
+  /// The design the room on show was built from.
+  RoomDesign? get built => _built;
   bool get busy => _building || widget.controller.shownDesign != _built;
 
   @override
@@ -399,6 +453,8 @@ class RoomStageState extends State<RoomStage>
   void dispose() {
     widget.controller.removeListener(_changed);
     _ticker.dispose();
+    _preview.clear();
+    _grade.dispose();
     _repaint.dispose();
     if (_ghost case (_, final page)) releaseImage(page);
     triangles.dispose();
@@ -498,6 +554,16 @@ class RoomStageState extends State<RoomStage>
     try {
       while (mounted && widget.controller.shownDesign != _built) {
         final d = widget.controller.shownDesign;
+        // (Only its lighting look changed: the look alone is changed.)
+        final was = _built;
+        if (_view != null &&
+            was != null &&
+            d.lighting != was.lighting &&
+            _bodyOf(d) == _builtBody) {
+          _built = d;
+          _lookOn();
+          continue;
+        }
         // (Built in the worker, off the UI thread; only the pictures
         // are made here.)
         final model = await RoomBuilder.instance.build(d);
@@ -510,11 +576,15 @@ class RoomStageState extends State<RoomStage>
         // (Counted whole, before any wall is cut away for the camera.)
         triangles.count(v.root, TriangleBudget.room);
         final old = _view;
+        // (The look comes off before the room's own light is set and
+        // goes back on over it.)
+        _preview.clear();
         if (old != null) _scene.root.children.remove(old.root);
         _scene.root.children.insert(0, v.root);
         v.light(_scene, previous: old?.lights ?? const []);
         _view = v;
         _built = d;
+        _builtBody = _bodyOf(d);
         old?.dispose();
         final (near, far) = roomFogRange(d);
         // (Indoors: no sky, the stage's own fog; read before an outdoor
@@ -534,6 +604,7 @@ class RoomStageState extends State<RoomStage>
             ..skyGlow = null
             ..fogColor = fog;
         }
+        _lookOn();
         _renderer.clearCache();
         widget.cam.fit(
           math.max(d.widthM, d.depthM),
@@ -1103,6 +1174,9 @@ class RoomStageState extends State<RoomStage>
     _time += dt;
     // (Running rides turn: carousels, planes, wheels.)
     _view?.animateRides(_time);
+    if (_built case final b? when _preview.look != null) {
+      _preview.update(_time, cameraTurn: _cameraTurn(b));
+    }
     if (_view != null) {
       final c = widget.controller, d = c.design;
       final (w, dd) = c.cursorSize;
@@ -1177,7 +1251,7 @@ class RoomStageState extends State<RoomStage>
         _options,
       );
       _renderer.clearCache();
-      return img;
+      return await gradedImage(img, _preview.grade);
     } finally {
       cursor?.visible = true;
       logic?.visible = true;
@@ -1298,13 +1372,24 @@ class RoomStageState extends State<RoomStage>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          StageBackdrop(
-            backdrop: widget.backdrop,
-            lines: Backdrop.linesFor(widget.look),
-            phase: () => _time,
-            repaint: _repaint,
+          // (Seen through the look's grade, when it has one.)
+          ValueListenableBuilder(
+            valueListenable: _grade,
+            builder: (context, grade, child) =>
+                Graded(grade: grade, child: child!),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                StageBackdrop(
+                  backdrop: widget.backdrop,
+                  lines: Backdrop.linesFor(widget.look),
+                  phase: () => _time,
+                  repaint: _repaint,
+                ),
+                CustomPaint(painter: _RoomPainter(this, _repaint)),
+              ],
+            ),
           ),
-          CustomPaint(painter: _RoomPainter(this, _repaint)),
           TriangleReadout(triangles),
           if (_view == null)
             Center(

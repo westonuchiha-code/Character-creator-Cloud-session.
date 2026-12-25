@@ -955,6 +955,8 @@ FacetGlbInfo exportFacetGlbInfo(
       if (clips.isNotEmpty)
         'clips': {for (final c in clips) c.name: _clipExtras(c)},
       ...extras,
+      // (The lighting look it was shown in: EXPORTS.md, Lighting.)
+      if (design?['lighting'] case final String look) 'lighting': look,
       'design': ?design,
     },
     'extensionsUsed': [

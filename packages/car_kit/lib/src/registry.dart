@@ -2104,6 +2104,7 @@ abstract final class CarKit {
         // (Its exhaust takes damage only while it wears one.)
         damage: repairDamage(d.copyWith(parts: parts), body.id),
         tyres: repairTyres(d),
+        lighting: d.lighting,
       ),
     );
   }

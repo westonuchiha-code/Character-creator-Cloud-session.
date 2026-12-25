@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:lighting_kit/lighting_kit.dart';
 import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
@@ -208,6 +209,10 @@ void main() {
     for (final f in ((list['energy'] as Map)['files'] as Map).entries) {
       listed[f.key as String] = f.value as int;
     }
+    // (The lighting set: in every pack.)
+    for (final f in ((list['lighting'] as Map)['files'] as Map).entries) {
+      listed[f.key as String] = f.value as int;
+    }
     expect(onDisk, listed);
 
     // The racing fit profile (EXPORTS.md, Fit markers): a pack with
@@ -376,6 +381,10 @@ void main() {
     }
     // (The energy attacks' pieces: it holds characters.)
     for (final f in ((list['energy'] as Map)['files'] as Map).entries) {
+      listed[f.key as String] = f.value as int;
+    }
+    // (The lighting set: in every pack.)
+    for (final f in ((list['lighting'] as Map)['files'] as Map).entries) {
       listed[f.key as String] = f.value as int;
     }
     expect(onDisk, listed);
@@ -616,6 +625,34 @@ void main() {
       Directory('${tmp.path}/Plain/$packEnergyFolder').existsSync(),
       isFalse,
     );
+    // The lighting set: in every pack, listed with its sizes, and read
+    // back from the pack's own files (every look, shot set-up and
+    // fixture; the shadows' picture a real PNG).
+    final lighting = list['lighting'] as Map;
+    expect(lighting['file'], 'lighting/lighting.json');
+    for (final f in (lighting['files'] as Map).entries) {
+      expect(
+        File('${tmp.path}/Plain/${f.key}').lengthSync(),
+        f.value,
+        reason: f.key as String,
+      );
+    }
+    final set = jsonDecode(
+      File('${tmp.path}/Plain/${lighting['file']}').readAsStringSync(),
+    ) as Map;
+    expect(set['kind'], lightingSetKind);
+    final (looks, shots, fixtures) = readLightingSet(set);
+    expect(looks.map((l) => l.id), lightingLooks.map((l) => l.id));
+    expect(shots.map((l) => l.id), lightingShots.map((l) => l.id));
+    expect(fixtures.map((f) => f.id), lightFixtures.map((f) => f.id));
+    expect(
+      jsonEncode(looks.firstWhere((l) => l.id == 'torchlight').toJson()),
+      jsonEncode(torchlight.toJson()),
+    );
+    final png = File(
+      '${tmp.path}/Plain/lighting/${(set['shadow'] as Map)['file']}',
+    ).readAsBytesSync();
+    expect(png.sublist(1, 4), 'PNG'.codeUnits);
   });
 
   test('a character packed: its energy clips and the energy attacks\' '
@@ -825,6 +862,74 @@ void main() {
       );
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('designs shown in a lighting look: the pack names the look for '
+      'each, and its file is in the pack', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    Uint8List bytes(Object? j) =>
+        Uint8List.fromList(utf8.encode(jsonEncode(j)));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Lit',
+      things: [
+        (
+          name: 'Juno',
+          kind: 'character',
+          design: bytes(junoDesign.withLighting('goldenHour').toJson()),
+        ),
+        (
+          name: 'Car',
+          kind: 'car',
+          design: bytes(CarKit.presets.first.withLighting('showroom').toJson()),
+        ),
+        (
+          name: 'Room',
+          kind: 'room',
+          design: bytes(
+            const RoomDesign(name: 'Room')
+                .copyWith(lighting: () => 'torchlight')
+                .toJson(),
+          ),
+        ),
+        (
+          name: 'Plain',
+          kind: 'car',
+          design: bytes(CarKit.presets.first.copyWith(name: 'Plain').toJson()),
+        ),
+      ],
+      look: FacetLook.ps1,
+      build: (j) async => packThingJob(j),
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/Lit';
+    final list =
+        jsonDecode(File('$root/$packListFile').readAsStringSync()) as Map;
+    final things = (list['things'] as List).cast<Map>();
+    final looks = readLightingSet(
+      jsonDecode(
+        File('$root/${(list['lighting'] as Map)['file']}').readAsStringSync(),
+      ) as Map,
+    );
+    final known = {
+      for (final l in [...looks.$1, ...looks.$2]) l.id,
+    };
+    for (final (name, look) in [
+      ('Juno', 'goldenHour'),
+      ('Car', 'showroom'),
+      ('Room', 'torchlight'),
+    ]) {
+      final t = things.firstWhere((t) => t['name'] == name);
+      expect(t['lighting'], look, reason: name);
+      // (The .glb in the pack says so too, and the look is in the pack.)
+      final glb = File('$root/${t['file']}').readAsBytesSync();
+      expect((glbJson(glb)!['extras'] as Map)['lighting'], look);
+      expect(known, contains(look));
+    }
+    final plain = things.firstWhere((t) => t['name'] == 'Plain');
+    expect(plain.containsKey('lighting'), isFalse);
+  });
 
   test('a design that will not build is listed as not made', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');
