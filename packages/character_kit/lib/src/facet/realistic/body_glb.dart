@@ -416,6 +416,7 @@ RealisticBodyExport exportRealisticBody(
           'accessory': acc.id,
           'slot': acc.slot,
           'label': acc.label,
+          if (acc.covers.isNotEmpty) 'covers': acc.covers,
           'depthBias': 0.03,
         },
         if (wear != null) ...{

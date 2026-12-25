@@ -733,6 +733,86 @@ void main() {
       }
     }
 
+    if (which.contains('heads')) {
+      // The head's size against the body: as it is, and smaller.
+      const sizes = [1.0, 0.95, 0.91, 0.87];
+      const w = 300, h = 620;
+      for (final s in sexes) {
+        final sheet = _Sheet(
+          12 + sizes.length * (w + 12),
+          50 + h + 34,
+          'Realistic ${s.label.toLowerCase()}: the head as it is, and smaller',
+        );
+        for (final (i, size) in sizes.indexed) {
+          final d = of(s).copyWith(proportions: Proportions(head: size));
+          final (node, _, _) = await body(d, file: 'head_${s.name}_$i');
+          File('$_out/head_${s.name}_$i.glb').deleteSync();
+          sheet.put(
+            await _shot(
+              r,
+              node,
+              clean,
+              Vector3(0, d.spec.height / 2, 0),
+              d.spec.height * 1.08,
+              0.25,
+              w,
+              h,
+            ),
+            12.0 + i * (w + 12),
+            50,
+            size == 1 ? 'as it is now' : 'head ${(size * 100).round()}%',
+          );
+        }
+        await sheet.save('body_${s.name}_7_head_size');
+      }
+    }
+
+    if (which.contains('shoes')) {
+      // The realistic style's shoes, each from its own exported .glb.
+      const w = 250, h = 250;
+      final ids = [
+        for (final a in RAccessory.all)
+          if (a.slot == 'shoes') a,
+      ];
+      for (final s in sexes) {
+        final sheet = _Sheet(
+          12 + ids.length * (w + 12),
+          50 + 4 * (h + 34),
+          'Realistic ${s.label.toLowerCase()}: shoes, each from its own '
+          'exported .glb',
+        );
+        for (final (i, a) in ids.indexed) {
+          final d = of(s).copyWith(accessories: {'shoes': a.id});
+          final (node, _, _) = await body(d, file: 'shoe_${s.name}_$i');
+          File('$_out/shoe_${s.name}_$i.glb').deleteSync();
+          for (final (k, (yaw, pitch, span)) in const [
+            (0.5, -0.25, 0.5),
+            (1.5708, -0.05, 0.5),
+            (3.6, -0.3, 0.5),
+            (0.4, -0.12, 2.0),
+          ].indexed) {
+            sheet.put(
+              await _shot(
+                r,
+                node,
+                clean,
+                Vector3(0, span > 1 ? d.spec.height / 2 : 0.09, 0.03),
+                span,
+                yaw,
+                w,
+                h,
+                pitch: pitch,
+              ),
+              12.0 + i * (w + 12),
+              50.0 + k * (h + 34),
+              a.label,
+            );
+          }
+        }
+        await sheet.save('body_${s.name}_6_shoes');
+      }
+    }
+
     if (which.contains('build')) {
       // The bust, the belly and the muscle: each at -1 and +1 beside the
       // body as measured, from the front of the side and from the side.

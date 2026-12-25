@@ -261,6 +261,7 @@ class RealisticHomeState extends State<RealisticHome> {
       ('ears', 'Earrings', Icons.diamond_outlined),
       ('neck', 'Necklace', Icons.diamond_outlined),
       ('wrists', 'Wrist', Icons.watch_outlined),
+      ('shoes', 'Shoes', Icons.directions_walk_outlined),
     ];
     return [
       for (final (slot, label, icon) in slots)

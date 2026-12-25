@@ -17,7 +17,7 @@ Map<String, Object?> _json(Uint8List glb) {
 
 void main() {
   test('every accessory has a slot the body has, and a name of its own', () {
-    final slots = {for (final s in PartSlot.accessories) s.name};
+    final slots = {for (final s in PartSlot.accessories) s.name, 'shoes'};
     final ids = <String>{};
     for (final a in RAccessory.all) {
       expect(slots, contains(a.slot), reason: a.id);

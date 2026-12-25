@@ -24,8 +24,12 @@ class RWornAccessory {
     this.part,
     this.picture,
     this.width,
-    this.height,
-  );
+    this.height, {
+    this.covers = const [],
+  });
+
+  /// The skin zones it hides (shoes: the feet).
+  final List<String> covers;
 
   /// The accessory slot's name (`head`, `face`, `ears`, `neck`...) and
   /// the accessory's id and name.
@@ -125,6 +129,12 @@ List<RWornAccessory> buildRealisticAccessories(
         ),
       );
     }
+  }
+  // Shoes: this style's own, in the same map under 'shoes'.
+  final shoes = RAccessory.of(design.accessories['shoes'] ?? '');
+  final make = shoes?.build;
+  if (shoes != null && shoes.slot == 'shoes' && make != null) {
+    out.addAll(make(RSkinOf(spec, skin, model)));
   }
   return out;
 }
@@ -591,6 +601,10 @@ class RAccessory {
     RAccessory('r_watch_steel', 'wrists', 'Steel watch', _steelWatch),
     RAccessory('r_watch_leather', 'wrists', 'Leather watch', _leatherWatch),
     RAccessory('r_bracelet_gold', 'wrists', 'Gold bracelet', _goldBracelet),
+    RAccessory('r_sneaker_white', 'shoes', 'White sneakers', _sneakerWhite),
+    RAccessory('r_hightop_black', 'shoes', 'Black high-tops', _hightopBlack),
+    RAccessory('r_skate_navy', 'shoes', 'Navy skate shoes', _skateNavy),
+    RAccessory('r_boot_tan', 'shoes', 'Tan work boots', _bootTan),
     // Kept from the base set, after this style's own.
     RAccessory.kept(
       'k_snapback_navy',
@@ -1366,4 +1380,340 @@ List<RWornAccessory> _hat(
     }
   }
   return [RWornAccessory('head', id, label, part, px, pw, ph)];
+}
+
+// ------------------------------------------------------------- shoes
+
+// A shoe's cut and colours.
+class _Shoe {
+  const _Shoe({
+    required this.collar,
+    required this.sole,
+    required this.upper,
+    required this.soleColour,
+    required this.trim,
+    this.pad = 0.007,
+    this.toeCap = false,
+    this.stripe = false,
+    this.lug = false,
+  });
+
+  /// How high it stands on the leg, and its sole's thickness (metres).
+  final double collar, sole;
+
+  /// The room round the foot.
+  final double pad;
+  final V3 upper, soleColour, trim;
+
+  /// A rubber toe cap (a canvas shoe); a stripe on its side; a boot's
+  /// lugged sole.
+  final bool toeCap, stripe, lug;
+}
+
+List<RWornAccessory> _sneakerWhite(RSkinOf s) => _shoes(
+  s,
+  'r_sneaker_white',
+  'White sneakers',
+  const _Shoe(
+    collar: 0.082,
+    sole: 0.024,
+    upper: (0.9, 0.9, 0.88),
+    soleColour: (0.93, 0.93, 0.9),
+    trim: (0.45, 0.47, 0.5),
+    stripe: true,
+  ),
+);
+List<RWornAccessory> _hightopBlack(RSkinOf s) => _shoes(
+  s,
+  'r_hightop_black',
+  'Black high-tops',
+  const _Shoe(
+    collar: 0.135,
+    sole: 0.022,
+    upper: (0.1, 0.1, 0.11),
+    soleColour: (0.92, 0.91, 0.86),
+    trim: (0.92, 0.91, 0.86),
+    toeCap: true,
+  ),
+);
+List<RWornAccessory> _skateNavy(RSkinOf s) => _shoes(
+  s,
+  'r_skate_navy',
+  'Navy skate shoes',
+  const _Shoe(
+    collar: 0.085,
+    sole: 0.026,
+    pad: 0.011,
+    upper: (0.13, 0.17, 0.3),
+    soleColour: (0.62, 0.44, 0.24),
+    trim: (0.88, 0.88, 0.85),
+    stripe: true,
+  ),
+);
+List<RWornAccessory> _bootTan(RSkinOf s) => _shoes(
+  s,
+  'r_boot_tan',
+  'Tan work boots',
+  const _Shoe(
+    collar: 0.17,
+    sole: 0.032,
+    pad: 0.009,
+    upper: (0.66, 0.47, 0.24),
+    soleColour: (0.16, 0.14, 0.12),
+    trim: (0.3, 0.2, 0.1),
+    lug: true,
+  ),
+);
+
+// A pair of shoes made round this body's own feet: rings from behind
+// the heel to before the toes, each a flat sole, its wall, and the
+// upper over the foot; round the ankle it stands as high as its collar
+// and the leg comes out of its top (painted as the dark opening).
+List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
+  final part = RPart('wear_shoes', RPage.accessory, slot: 'shoes');
+  const rings = 20, around = 12, stations = 12;
+  final open = Float64List(rings + 1);
+  var laceFrom = 0.3, laceTo = 0.72;
+  var made = 0;
+  for (final side in const ['L', 'R']) {
+    RPart? foot, shin;
+    for (final p in s.parts) {
+      if (p.zone == 'foot$side') foot = p;
+      if (p.zone == 'shinBottom$side') shin = p;
+    }
+    if (foot == null || shin == null || foot.count < 8) continue;
+    var zH = double.infinity, zT = -double.infinity;
+    for (var i = 0; i < foot.count; i++) {
+      zH = math.min(zH, foot.pos[i * 3 + 2]);
+      zT = math.max(zT, foot.pos[i * 3 + 2]);
+    }
+    final long = zT - zH;
+    // The foot at stations along it: how far in and out it reaches and
+    // how high its top is.
+    final xin = Float64List(stations + 1),
+        xout = Float64List(stations + 1),
+        top = Float64List(stations + 1);
+    for (var k = 0; k <= stations; k++) {
+      final z = zH + long * k / stations;
+      var lo = double.infinity, hi = -double.infinity, up = 0.0;
+      for (var reach = 0.02; reach < 0.08 && !lo.isFinite; reach += 0.015) {
+        for (var i = 0; i < foot.count; i++) {
+          if ((foot.pos[i * 3 + 2] - z).abs() > reach) continue;
+          lo = math.min(lo, foot.pos[i * 3]);
+          hi = math.max(hi, foot.pos[i * 3]);
+          up = math.max(up, foot.pos[i * 3 + 1]);
+        }
+      }
+      xin[k] = lo;
+      xout[k] = hi;
+      top[k] = up;
+    }
+    // (The toe box is as wide as the foot's ball: the toes' own line
+    // narrows to the big toe, and the others would come through.)
+    final ball = (stations * 0.7).round();
+    for (var k = ball + 1; k <= stations; k++) {
+      xin[k] = math.min(xin[k], xin[ball]);
+      xout[k] = math.max(xout[k], xout[ball]);
+      top[k] = math.max(top[k], top[ball] * 0.8);
+    }
+    double at(Float64List a, double t) {
+      final f = t.clamp(0.0, 1.0) * stations;
+      final i = f.floor().clamp(0, stations - 1);
+      return a[i] + (a[i + 1] - a[i]) * (f - i);
+    }
+
+    // The leg where the collar ends.
+    var lx0 = double.infinity, lx1 = -double.infinity;
+    var lz0 = double.infinity, lz1 = -double.infinity;
+    for (var i = 0; i < shin.count; i++) {
+      if ((shin.pos[i * 3 + 1] - cut.collar).abs() > 0.035) continue;
+      lx0 = math.min(lx0, shin.pos[i * 3]);
+      lx1 = math.max(lx1, shin.pos[i * 3]);
+      lz0 = math.min(lz0, shin.pos[i * 3 + 2]);
+      lz1 = math.max(lz1, shin.pos[i * 3 + 2]);
+    }
+    if (!lx0.isFinite) continue;
+    final z0 = math.min(zH, lz0) - cut.pad - 0.004;
+    final z1 = zT + cut.pad + 0.012;
+    final legFront = lz1 + 0.012;
+    final weight = {
+      for (var j = 0; j < 4; j++)
+        if (foot.weights[j] > 0) foot.joints[j]: foot.weights[j],
+    };
+    laceFrom = (legFront + 0.012 - z0) / (z1 - z0);
+    laceTo = (zH + long * 0.74 - z0) / (z1 - z0);
+    final first = part.count;
+    for (var r = 0; r <= rings; r++) {
+      final sAt = r / rings, z = z0 + (z1 - z0) * sAt;
+      final t = (z - zH) / long;
+      // (Where the leg comes out of it.)
+      final q = ((z - (legFront - 0.02)) / 0.05).clamp(0.0, 1.0);
+      final o = 1 - q * q * (3 - 2 * q);
+      open[r] = o;
+      // (Rounded off at the heel and the toes.)
+      double round(double far) {
+        final q = (1 - far).clamp(0.0, 1.0);
+        return math.sqrt(1 - q * q);
+      }
+
+      final e = math.min(round(sAt / 0.16), round((1 - sAt) / 0.16));
+      final lo = at(xin, t) - cut.pad, hi = at(xout, t) + cut.pad;
+      final xc = (lo + hi) / 2;
+      final wide = 0.5 + 0.5 * e;
+      final a = (hi - xc) * wide, b = (xc - lo) * wide;
+      // (Up it, round the ankle, it comes in to the leg.)
+      final aLeg = math.min(a, (lx1 + 0.011 - xc) * wide);
+      final bLeg = math.min(b, (xc - lx0 + 0.011) * wide);
+      final aTop = a + (aLeg - a) * o, bTop = b + (bLeg - b) * o;
+      final low = math.max(at(top, t) + 0.012, 0.045) * (0.85 + 0.15 * e);
+      // (The collar: a little lower behind the heel's cord than at its
+      // sides, so its back is not a box's.)
+      final dip = 1 - 0.1 * (1 - e) * (sAt < 0.5 ? 1 : 0);
+      final high = low + (cut.collar * dip - low) * o;
+      final hs = cut.sole * (0.85 + 0.15 * e);
+      const flare = 0.004;
+      final sh = 0.64 + 0.2 * o, shY = 0.92 + 0.08 * o;
+      final ring = <(double, double)>[
+        (0, 0),
+        (a + flare, 0),
+        (a + flare, hs),
+        (a, hs),
+        ((a + aTop) / 2, hs + (high - hs) * 0.55),
+        (aTop * sh, hs + (high - hs) * shY),
+        (0, high),
+        (-bTop * sh, hs + (high - hs) * shY),
+        (-(b + bTop) / 2, hs + (high - hs) * 0.55),
+        (-b, hs),
+        (-b - flare, hs),
+        (-b - flare, 0),
+        (0, 0),
+      ];
+      // (Out from its middle, and off its ends.)
+      final endZ = sAt < 0.1 ? -(1 - e) : (sAt > 0.8 ? 1 - e : 0.0);
+      for (var k = 0; k <= around; k++) {
+        final (dx, y) = ring[k];
+        var n = (dx, y - high * 0.45, endZ * 0.08);
+        final l = math.sqrt(n.$1 * n.$1 + n.$2 * n.$2 + n.$3 * n.$3);
+        n = l < 1e-9 ? (0.0, -1.0, 0.0) : (n.$1 / l, n.$2 / l, n.$3 / l);
+        part.add((xc + dx, y, z), n, sAt, k / around, weight);
+      }
+    }
+    for (var r = 0; r < rings; r++) {
+      for (var k = 0; k < around; k++) {
+        final i = first + r * (around + 1) + k, j = i + around + 1;
+        part.idx.addAll([i, i + 1, j, j, i + 1, j + 1]);
+      }
+    }
+    // (Its ends, closed round a middle of their own.)
+    for (final r in const [0, rings]) {
+      final ring0 = first + r * (around + 1);
+      var cx = 0.0, cy = 0.0;
+      for (var k = 0; k < around; k++) {
+        cx += part.pos[(ring0 + k) * 3];
+        cy += part.pos[(ring0 + k) * 3 + 1];
+      }
+      final z = part.pos[ring0 * 3 + 2];
+      final mid = part.add(
+        (cx / around, cy / around, z + (r == 0 ? -0.004 : 0.004)),
+        (0, 0, r == 0 ? -1 : 1),
+        r / rings,
+        0.38,
+        weight,
+      );
+      for (var k = 0; k < around; k++) {
+        part.idx.addAll([mid, ring0 + k, ring0 + k + 1]);
+      }
+    }
+    made++;
+  }
+  if (made == 0) return const [];
+  // Its picture: along it by its length, round it by the ring (twelve
+  // strips: under, the sole's wall, its ledge, the side, the shoulder,
+  // the top, and back down the other side).
+  const pw = 320, ph = 192;
+  final px = Uint8List(pw * ph * 4);
+  final rnd = math.Random(5);
+  for (var y = 0; y < ph; y++) {
+    for (var x = 0; x < pw; x++) {
+      final u = (x + 0.5) / pw, k = (y + 0.5) / ph * around;
+      // (The strip, mirrored: 0 under .. 6 the top's middle.)
+      final m = k <= 6 ? k : 12 - k;
+      final f = u * rings, r0 = f.floor().clamp(0, rings - 1);
+      final o = open[r0] + (open[r0 + 1] - open[r0]) * (f - r0);
+      var c = cut.upper, lit = 1.0;
+      if (m < 1) {
+        c = cut.soleColour;
+        lit = 0.55;
+      } else if (m < 2) {
+        // The sole's wall: a line along it; a boot's lugs.
+        c = cut.soleColour;
+        final v = m - 1;
+        lit = 0.86 + 0.16 * v;
+        if ((v - 0.55).abs() < 0.05) lit *= 0.8;
+        if (cut.lug && v < 0.5 && (u * 26) % 1 < 0.3) lit *= 0.55;
+        if (!cut.lug && u > 0.8 && (u * 60) % 1 < 0.4) lit *= 0.9;
+      } else if (m < 3) {
+        c = cut.soleColour;
+        lit = 0.7;
+      } else {
+        // The upper: its cloth or leather, then what is sewn on it.
+        lit = 0.9 + 0.1 * rnd.nextDouble();
+        lit *= 0.92 + 0.14 * ((m - 3) / 3);
+        final v = (m - 3) / 3; // (0 at the sole, 1 at the top's middle)
+        bool stitch(double d) => d.abs() < 0.012 && (x ~/ 3 + y ~/ 3).isEven;
+        // The heel's counter and the toe.
+        if (u < 0.2 && v < 0.75) {
+          lit *= 0.86;
+          if (stitch(u - 0.2) || stitch(v - 0.75)) c = cut.trim;
+        }
+        if (u > 0.8) {
+          if (cut.toeCap) {
+            c = cut.soleColour;
+            lit = 0.95 - 0.1 * v;
+          } else if (stitch((u - 0.8) * 2)) {
+            c = cut.trim;
+          }
+        }
+        if (cut.stripe && v > 0.12 && v < 0.62) {
+          final d = (u - 0.42 - 0.2 * v).abs();
+          if (d < 0.035) c = cut.trim;
+        }
+        // The laces over the tongue, between the eyelets' rows.
+        if (u > laceFrom && u < laceTo && v > 0.62) {
+          lit *= 0.9;
+          final step = ((u - laceFrom) / (laceTo - laceFrom) * 6) % 1;
+          if ((step - 0.5).abs() < 0.17) {
+            c = cut.trim;
+            lit = 1.0;
+          } else if (v < 0.72) {
+            lit *= 0.6; // (an eyelet)
+          }
+        }
+        // Where the leg comes out: dark inside, its padded rim.
+        if (o > 0.5 && v > 0.78) {
+          c = const (0.06, 0.06, 0.07);
+          lit = 1;
+        } else if (o > 0.35 && v > 0.66) {
+          lit *= 0.8;
+        }
+      }
+      final i = (y * pw + x) * 4;
+      px[i] = (c.$1 * lit * 255).round().clamp(0, 255);
+      px[i + 1] = (c.$2 * lit * 255).round().clamp(0, 255);
+      px[i + 2] = (c.$3 * lit * 255).round().clamp(0, 255);
+      px[i + 3] = 255;
+    }
+  }
+  return [
+    RWornAccessory(
+      'shoes',
+      id,
+      label,
+      part,
+      px,
+      pw,
+      ph,
+      covers: const ['footL', 'footR'],
+    ),
+  ];
 }
