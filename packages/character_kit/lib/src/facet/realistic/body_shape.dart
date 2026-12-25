@@ -1805,7 +1805,9 @@ class RealisticBody {
     }
     parts.addAll(wear.values);
     if (design.face.glasses) parts.add(_glasses(model, spec));
-    final accessories = buildRealisticAccessories(design, model, spec);
+    final accessories = buildRealisticAccessories(design, model, spec, [
+      ...parts,
+    ]);
     parts.addAll([for (final a in accessories) a.part]);
     return RealisticBody._(design, model, spec, parts, worn)
       ..accessories = accessories;

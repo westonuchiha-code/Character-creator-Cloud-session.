@@ -654,14 +654,14 @@ void main() {
         ('round glasses', {'face': 'face_round_wood'}),
         ('square glasses', {'face': 'face_thick_rectangle'}),
         ('hoops', {'ears': 'ear_big_hoop'}),
-        ('chain', {'neck': 'neck_cuban_chain'}),
+        ('gold chain (new)', {'neck': 'r_chain_gold'}),
         (
-          'cap, glasses, hoops, medallion',
+          'cap, glasses, studs, silver chain',
           {
             'head': 'hat_snapback_flat_back',
             'face': 'face_soft_square_fade',
             'ears': 'ear_huggie',
-            'neck': 'neck_gold_medallion',
+            'neck': 'r_chain_silver',
           },
         ),
       ];

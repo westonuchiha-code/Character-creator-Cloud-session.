@@ -61,6 +61,7 @@ List<RWornAccessory> buildRealisticAccessories(
   RealisticDesign design,
   RModel model,
   FacetSpec spec,
+  List<RPart> skin,
 ) {
   if (design.accessories.isEmpty) return const [];
   final fit = RFit(model.f, realisticBase(model.sex), spec);
@@ -81,6 +82,12 @@ List<RWornAccessory> buildRealisticAccessories(
   for (final slot in PartSlot.accessories) {
     final id = design.accessories[slot.name];
     if (id == null) continue;
+    // One of this style's own, made on this body's skin.
+    final own = RAccessory.of(id);
+    if (own != null) {
+      if (own.slot == slot.name) out.addAll(own.build(RSkinOf(spec, skin)));
+      continue;
+    }
     final wear = realisticWearSpec(spec, {slot.name: id});
     final a = FacetParts.accessoryOf(wear, slot);
     if (a == null) continue;
@@ -267,4 +274,358 @@ RWornAccessory _piece(
   }
   part.idx.addAll(mesh.indices);
   return RWornAccessory(slot, id, label, part, rgba, w, h);
+}
+
+// ------------------------------------------- this style's own pieces
+
+/// A body's skin as built: what this style's own accessories are laid
+/// on, so each lies on this very body whatever its sliders.
+class RSkinOf {
+  RSkinOf(this.spec, this.parts);
+  final FacetSpec spec;
+  final List<RPart> parts;
+
+  /// The skin's outline where a flat cut through [centre], square to
+  /// [axis], meets the zones [zones]: [n] places round it in order,
+  /// each with the skin's own joints there. Null if the cut misses.
+  List<({V3 at, V3 out, Map<int, double> weight})>? loop(
+    V3 centre,
+    V3 axis,
+    Set<String> zones, {
+    int n = 56,
+    double within = 0.014,
+  }) {
+    final len = math.sqrt(
+      axis.$1 * axis.$1 + axis.$2 * axis.$2 + axis.$3 * axis.$3,
+    );
+    final a = (axis.$1 / len, axis.$2 / len, axis.$3 / len);
+    // Two directions in the cut: across the body, and the third.
+    var e1 = (1.0, 0.0, 0.0);
+    final d1 = e1.$1 * a.$1;
+    e1 = (e1.$1 - a.$1 * d1, -a.$2 * d1, -a.$3 * d1);
+    final l1 = math.sqrt(e1.$1 * e1.$1 + e1.$2 * e1.$2 + e1.$3 * e1.$3);
+    e1 = (e1.$1 / l1, e1.$2 / l1, e1.$3 / l1);
+    final e2 = (
+      a.$2 * e1.$3 - a.$3 * e1.$2,
+      a.$3 * e1.$1 - a.$1 * e1.$3,
+      a.$1 * e1.$2 - a.$2 * e1.$1,
+    );
+    final far = Float64List(n);
+    final who = List<Map<int, double>?>.filled(n, null);
+    for (final part in parts) {
+      if (part.zone == null || !zones.contains(part.zone)) continue;
+      for (var i = 0; i < part.count; i++) {
+        final d = (
+          part.pos[i * 3] - centre.$1,
+          part.pos[i * 3 + 1] - centre.$2,
+          part.pos[i * 3 + 2] - centre.$3,
+        );
+        final off = d.$1 * a.$1 + d.$2 * a.$2 + d.$3 * a.$3;
+        if (off.abs() > within) continue;
+        final x = d.$1 * e1.$1 + d.$2 * e1.$2 + d.$3 * e1.$3;
+        final y = d.$1 * e2.$1 + d.$2 * e2.$2 + d.$3 * e2.$3;
+        final r = math.sqrt(x * x + y * y);
+        final k = ((math.atan2(y, x) / (2 * math.pi) + 1) % 1 * n).floor() % n;
+        if (r > far[k]) {
+          far[k] = r;
+          who[k] = {
+            for (var j = 0; j < 4; j++)
+              if (part.weights[i * 4 + j] > 0)
+                part.joints[i * 4 + j]: part.weights[i * 4 + j],
+          };
+        }
+      }
+    }
+    if (who.every((w) => w == null)) return null;
+    // (Places the cut found no corner in take their neighbours'.)
+    for (var pass = 0; pass < n; pass++) {
+      for (var k = 0; k < n; k++) {
+        if (who[k] != null) continue;
+        final l = (k + n - 1) % n, r = (k + 1) % n;
+        final from = who[l] != null ? l : (who[r] != null ? r : -1);
+        if (from < 0) continue;
+        far[k] = far[from];
+        who[k] = who[from];
+      }
+    }
+    // (Evened out: the skin's corners are a coarse net.)
+    var even = Float64List.fromList(far);
+    for (var pass = 0; pass < 3; pass++) {
+      final next = Float64List(n);
+      for (var k = 0; k < n; k++) {
+        next[k] = (even[(k + n - 1) % n] + 2 * even[k] + even[(k + 1) % n]) / 4;
+      }
+      even = next;
+    }
+    return [
+      for (var k = 0; k < n; k++)
+        () {
+          final t = (k + 0.5) / n * 2 * math.pi;
+          final c = math.cos(t), sn = math.sin(t);
+          final out = (
+            e1.$1 * c + e2.$1 * sn,
+            e1.$2 * c + e2.$2 * sn,
+            e1.$3 * c + e2.$3 * sn,
+          );
+          return (
+            at: (
+              centre.$1 + out.$1 * even[k],
+              centre.$2 + out.$2 * even[k],
+              centre.$3 + out.$3 * even[k],
+            ),
+            out: out,
+            weight: who[k]!,
+          );
+        }(),
+    ];
+  }
+
+  /// The skin's front at ([x], [y]) in the zones [zones]: where it
+  /// is, and its joints there.
+  ({V3 at, Map<int, double> weight})? front(
+    double x,
+    double y,
+    Set<String> zones, {
+    double reach = 0.02,
+  }) {
+    RPart? best;
+    var bestI = -1, bestZ = -double.infinity;
+    RPart? near;
+    var nearI = -1, nearD = double.infinity;
+    for (final part in parts) {
+      if (part.zone == null || !zones.contains(part.zone)) continue;
+      for (var i = 0; i < part.count; i++) {
+        final dx = part.pos[i * 3] - x, dy = part.pos[i * 3 + 1] - y;
+        final d = dx * dx + dy * dy;
+        final z = part.pos[i * 3 + 2];
+        if (d < reach * reach && z > bestZ) {
+          bestZ = z;
+          best = part;
+          bestI = i;
+        }
+        if (z > 0 && d < nearD) {
+          nearD = d;
+          near = part;
+          nearI = i;
+        }
+      }
+    }
+    final part = best ?? near;
+    if (part == null) return null;
+    final i = best != null ? bestI : nearI;
+    return (
+      at: (x, y, part.pos[i * 3 + 2]),
+      weight: {
+        for (var j = 0; j < 4; j++)
+          if (part.weights[i * 4 + j] > 0)
+            part.joints[i * 4 + j]: part.weights[i * 4 + j],
+      },
+    );
+  }
+
+  /// A flat ribbon along the closed line [line], lying on the skin
+  /// ([out] points off it): [wide] across, [off] off the skin, its
+  /// picture run once round it.
+  RPart ribbon(
+    String node,
+    String slot,
+    List<({V3 at, V3 out, Map<int, double> weight})> line,
+    double wide,
+    double off,
+  ) {
+    final part = RPart(node, RPage.accessory, slot: slot);
+    final n = line.length;
+    final run = Float64List(n + 1);
+    for (var k = 0; k < n; k++) {
+      final a = line[k].at, b = line[(k + 1) % n].at;
+      final d = (b.$1 - a.$1, b.$2 - a.$2, b.$3 - a.$3);
+      run[k + 1] = run[k] + math.sqrt(d.$1 * d.$1 + d.$2 * d.$2 + d.$3 * d.$3);
+    }
+    for (var k = 0; k <= n; k++) {
+      final r = line[k % n];
+      final a = line[(k + n - 1) % n].at, b = line[(k + 1) % n].at;
+      final t = (b.$1 - a.$1, b.$2 - a.$2, b.$3 - a.$3);
+      var side = (
+        t.$2 * r.out.$3 - t.$3 * r.out.$2,
+        t.$3 * r.out.$1 - t.$1 * r.out.$3,
+        t.$1 * r.out.$2 - t.$2 * r.out.$1,
+      );
+      final l = math.sqrt(
+        side.$1 * side.$1 + side.$2 * side.$2 + side.$3 * side.$3,
+      );
+      side = l < 1e-9
+          ? (0.0, 1.0, 0.0)
+          : (side.$1 / l, side.$2 / l, side.$3 / l);
+      for (final (v, h) in const [(0.0, 0.5), (1.0, -0.5)]) {
+        part.add(
+          (
+            r.at.$1 + r.out.$1 * off + side.$1 * wide * h,
+            r.at.$2 + r.out.$2 * off + side.$2 * wide * h,
+            r.at.$3 + r.out.$3 * off + side.$3 * wide * h,
+          ),
+          r.out,
+          run[k] / run[n],
+          v,
+          r.weight,
+        );
+      }
+      if (k > 0) {
+        final i = k * 2;
+        part.idx.addAll([i - 2, i - 1, i, i, i - 1, i + 1]);
+      }
+    }
+    return part;
+  }
+
+  /// A band lying on the skin round [ring] (a [loop]): [wide] across
+  /// (along [axis]), [off] off the skin, its picture run once round it.
+  RPart band(
+    String node,
+    String slot,
+    List<({V3 at, V3 out, Map<int, double> weight})> ring,
+    V3 axis,
+    double wide,
+    double off,
+  ) {
+    final len = math.sqrt(
+      axis.$1 * axis.$1 + axis.$2 * axis.$2 + axis.$3 * axis.$3,
+    );
+    final a = (axis.$1 / len, axis.$2 / len, axis.$3 / len);
+    final part = RPart(node, RPage.accessory, slot: slot);
+    final n = ring.length;
+    for (var k = 0; k <= n; k++) {
+      final r = ring[k % n];
+      for (final (v, side) in const [(0.0, 0.5), (1.0, -0.5)]) {
+        part.add(
+          (
+            r.at.$1 + r.out.$1 * off + a.$1 * wide * side,
+            r.at.$2 + r.out.$2 * off + a.$2 * wide * side,
+            r.at.$3 + r.out.$3 * off + a.$3 * wide * side,
+          ),
+          r.out,
+          k / n,
+          v,
+          r.weight,
+        );
+      }
+      if (k > 0) {
+        final i = k * 2;
+        part.idx.addAll([i - 2, i - 1, i, i, i - 1, i + 1]);
+      }
+    }
+    return part;
+  }
+}
+
+/// One of the realistic style's own accessories.
+class RAccessory {
+  const RAccessory(this.id, this.slot, this.label, this.build);
+  final String id, slot, label;
+  final List<RWornAccessory> Function(RSkinOf skin) build;
+
+  static RAccessory? of(String id) {
+    for (final a in all) {
+      if (a.id == id) return a;
+    }
+    return null;
+  }
+
+  /// Every one, in the order to show them.
+  static const all = [
+    RAccessory('r_chain_gold', 'neck', 'Gold chain', _goldChain),
+    RAccessory('r_chain_silver', 'neck', 'Silver chain', _silverChain),
+  ];
+}
+
+List<RWornAccessory> _goldChain(RSkinOf s) =>
+    _chain(s, 'r_chain_gold', 'Gold chain', const (0.86, 0.66, 0.24));
+List<RWornAccessory> _silverChain(RSkinOf s) =>
+    _chain(s, 'r_chain_silver', 'Silver chain', const (0.78, 0.79, 0.82));
+
+// A chain: from the nape, over the shoulders' slope, down onto the
+// chest; curb links painted in its metal.
+List<RWornAccessory> _chain(RSkinOf s, String id, String label, V3 metal) {
+  final sp = s.spec;
+  // Round the back of the neck at its foot; from its sides it hangs
+  // onto the chest.
+  // (At the height the neck is a neck: lower, on a broad man, the
+  // cut runs out over the shoulders' slope and the chain stands off.)
+  List<({V3 at, V3 out, Map<int, double> weight})>? ring;
+  for (var up = 0.012; up < 0.07; up += 0.006) {
+    ring = s.loop((0.0, sp.neckY + up, 0.0), const (0.0, 1.0, 0.0), const {
+      'neck',
+    }, n: 40);
+    if (ring == null) continue;
+    var wide = 0.0;
+    for (final r in ring) {
+      wide = math.max(wide, r.at.$1.abs());
+    }
+    if (wide <= sp.neckR * 1.25) break;
+  }
+  if (ring == null) return const [];
+  final back = [
+    for (final r in ring)
+      if (r.out.$3 < -0.05) r,
+  ];
+  if (back.length < 4) return const [];
+  final right = back.first.at, left = back.last.at;
+  final yLow = sp.chestY + (sp.shoulderY - sp.chestY) * 0.8;
+  const zones = {'neck', 'chest'};
+  final hang = <({V3 at, V3 out, Map<int, double> weight})>[];
+  const m = 36;
+  final z = Float64List(m + 1);
+  final found = <({V3 at, Map<int, double> weight})>[];
+  for (var k = 0; k <= m; k++) {
+    final t = k / m * 2 - 1; // (from the left side round to the right)
+    final x = (t < 0 ? -left.$1 : right.$1) * t;
+    final y = yLow + ((t < 0 ? left.$2 : right.$2) - yLow) * t * t;
+    final p = s.front(x, y, zones);
+    if (p == null) return const [];
+    found.add(p);
+    z[k] = p.at.$3;
+  }
+  z[0] = left.$3;
+  z[m] = right.$3;
+  for (var pass = 0; pass < 2; pass++) {
+    for (var k = 1; k < m; k++) {
+      z[k] = math.max(z[k], (z[k - 1] + 2 * z[k] + z[k + 1]) / 4);
+    }
+  }
+  for (var k = 1; k < m; k++) {
+    final p = found[k];
+    // (Off the skin: mostly forwards, a little out to the side.)
+    final side = (p.at.$1 / 0.2).clamp(-0.6, 0.6);
+    hang.add((
+      at: (p.at.$1, p.at.$2, z[k]),
+      out: (side, 0.25, math.sqrt(1 - side * side - 0.0625)),
+      weight: p.weight,
+    ));
+  }
+  final line = [...back, ...hang];
+  final part = s.ribbon('wear_neck', 'neck', line, 0.011, 0.004);
+  const w = 1024, h = 16, links = 110;
+  final px = Uint8List(w * h * 4);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      // Curb links: ovals leaning one way, each over the next.
+      final u = x / w * links, f = u - u.floor() - 0.5;
+      final v = (y + 0.5) / h - 0.5;
+      final lean = v * 0.5;
+      final ex = (f + lean) / 0.56, ey = v / 0.46;
+      final r = math.sqrt(ex * ex + ey * ey);
+      if (r > 1) continue;
+      // (Round wire: bright along its top, dark at its edge and in
+      // the link's eye.)
+      final eye = math.sqrt(ex * ex / 0.2 + ey * ey / 0.16);
+      var lit = 0.55 + 0.6 * (1 - (r - 0.62).abs() / 0.38).clamp(0.0, 1.0);
+      if (eye < 1) lit = 0.32 + 0.2 * eye;
+      lit *= 0.82 + 0.3 * (0.5 - v);
+      final o = (y * w + x) * 4;
+      px[o] = (metal.$1 * lit * 255).round().clamp(0, 255);
+      px[o + 1] = (metal.$2 * lit * 255).round().clamp(0, 255);
+      px[o + 2] = (metal.$3 * lit * 255).round().clamp(0, 255);
+      px[o + 3] = 255;
+    }
+  }
+  return [RWornAccessory('neck', id, label, part, px, w, h)];
 }
