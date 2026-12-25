@@ -2249,8 +2249,11 @@ List<RWornAccessory> _tee(
         // (Close on the shoulder's round, looser to its hem.)
         far[k] += long
             // (Room at the elbow; drawn in at the cuff.)
-            ? (r >= steps - 1 ? 0.006 : 0.014 + thick * 0.6)
-            : 0.014 + 0.006 * r / steps;
+            ? (r >= steps - 1
+                  ? 0.006
+                  : (r < 2 ? 0.007 + 0.004 * r : 0.014) + thick * 0.6)
+            // (A sleeve's head lies flat on the shoulder, not puffed.)
+            : 0.005 + 0.015 * r / steps;
       }
       sleeve.add((ring, centre, far));
     }
