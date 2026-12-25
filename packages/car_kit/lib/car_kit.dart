@@ -63,6 +63,8 @@ export 'src/parts/shell_cuts_build.dart'
         openGlass,
         openPillar,
         paneNormal,
+        twinGap,
+        twinRearDoors,
         shellShownWith,
         shellTopTexture;
 export 'src/bodies/shell_lines.dart';

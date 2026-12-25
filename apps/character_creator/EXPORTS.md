@@ -2418,8 +2418,9 @@ Parts that cut into the car's shell or stand on its roof in place of it
 the body is built whole, then cut and the cut closed, or the part laid
 on its roof, the same way on all nine bodies.
 
-Three slots: `top` ("Top", Body, Top), and on Body, Windows
-`bubbles` ("Bubble windows") and `roofWindows` ("Roof windows").
+Four slots: on Body, Top & back `top` ("Top") and `rearDoors` ("Rear
+doors"), and on Body, Windows `bubbles` ("Bubble windows") and
+`roofWindows` ("Roof windows").
 
 `top`:
 
@@ -2513,20 +2514,49 @@ each. They take damage as one part, `window.roof` ("Roof windows" on
 the Damage page: cracked, then smashed). The open top refuses both
 slots; a pop-up top or a high roof refuses roof windows.
 
+**Twin rear doors** (`rearDoors`: `none`, `twin`). The rear lid made
+two doors with a seam between them (1.6 cm, `twinGap` each side of the
+middle). Every piece on the lid, the body's own and what a kit put on
+it (its glass, louvres, tail lamp covers), goes to the door on its side;
+one that runs across the middle is cut in two, `<piece>.right` and
+`<piece>.left` (`hatch.right`, `glass.hatch.left` ...). The plate, the
+rear sticker and lamps go whole to the right door, and so does
+`<lid>.seam` (`hatch.seam`: dark rubber across the gap along its inner
+edge, a little in, drawn from the picture `room:car_shell_top`).
+
+| Body | The lid | How they open (`style`) | Door parts |
+|------|---------|------------------------|------------|
+| Hot Hatch, Kei Van, Tall Wagon, Micro Van, Kei 4x4 | `hatch` (liftgate or back door) | `barn`: each turns out and back about its outer edge, up the edge (leaning with the back's rake), 80 degrees | `hatch.twin.right`, `hatch.twin.left` |
+| Kei Truck | `hatch` (the bed's tailgate) | `barn`: the tailgate's halves swing out to the sides | `hatch.twin.right`, `hatch.twin.left` |
+| Roadster, Gullwing Coupe, Retro Coupe | `engineCover` (the deck lid: the engine cover or the boot lid) | `butterfly`: each half lifts to its side about its outer edge, 66 degrees | `engineCover.twin.right`, `engineCover.twin.left` |
+
+Each door is a part that opens (`extras: {opens: true, axis, openAngle,
+opensWith}`) with `opensWith` the lid's id: the pose key `hatch` (or
+`engineCover`) opens both, and a game can turn each on its own (its
+own node, pivot and axis). The lid's own part is gone from the file.
+Both doors and every half take damage as the rear lid did (`boot`; the
+glass as `window.rear`); each piece cut in two keeps its stages under
+its door. A wing that stands on the rear lid (the Hot Hatch, Kei Van,
+Tall Wagon and Retro Coupe: a hatch's top, a boot lid) is refused with
+twin rear doors, both ways round; elsewhere the wing stands on the body
+and stays.
+
 The file's extras carry `shellParts: {top, nodes (the nodes it added),
 opens (the parts that open: `top.lid` first), damagePart ('top', a pop-up
 top or a high roof), roofRaisedBy (a high roof), roofless (an open top),
 refuses (the list above, in words), bubbles: {id, place, nodes (the
-domed glass), damagePart}, roofWindows: {id, damagePart: 'window.roof'}}`,
-only when one of the three is not stock (`bubbles` and `roofWindows`
-only when fitted); the design's `parts.top`, `parts.bubbles` and
-`parts.roofWindows` are in `extras.design`.
+domed glass), damagePart}, roofWindows: {id, damagePart: 'window.roof'},
+rearDoors: {id, style, doors (right, left), opensWith, nodes (every piece
+on the doors), damagePart: 'boot'}}`, only when one of the four is not
+stock (`bubbles`, `roofWindows` and `rearDoors` only when fitted); the
+design's `parts.top`, `parts.bubbles`, `parts.roofWindows` and
+`parts.rearDoors` are in `extras.design`.
 
 Checked on every body, read back from the .glb
 (`packages/car_kit/test/shell_cuts_test.dart`; the drawing order, shut,
 open and with the windows down: `shell_cuts_flush_test.dart`); review
 sheets: `packages/car_kit/tool/shell_sheet_test.dart` SHEETS=open,
-opendamage, openclose, pop, high, topdamage, windows.
+opendamage, openclose, pop, high, topdamage, windows, doors.
 
 ### Cars: Windows
 

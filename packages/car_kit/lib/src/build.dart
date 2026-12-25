@@ -464,8 +464,12 @@ CarModel _build(CarDesign d, bool fit) {
   ];
   // The side windows wind down: each door's glass a part of its own, on
   // its door (windows.dart).
-  final shellMovers = [for (final m in movers) m.moved(lift)];
-  final (pieces, windows) = fitWindows(placed, shellMovers);
+  // (Twin rear doors: everything on the rear lid, kit parts and
+  // stickers too, split onto its two doors.)
+  final (doored, shellMovers) = twinRearDoors(shellSpec, body.id, placed, [
+    for (final m in movers) m.moved(lift),
+  ]);
+  final (pieces, windows) = fitWindows(doored, shellMovers);
   final glowColor = col('glow');
   // The damage the design asks for: each part damaged swapped for its
   // stage's pieces, skinned from its stage's page (damage/damage.dart).

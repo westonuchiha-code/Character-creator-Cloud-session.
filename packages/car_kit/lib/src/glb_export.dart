@@ -905,6 +905,10 @@ Uint8List exportCarGlb(
       'shellParts': ?shellGameData(
         ShellSpec.of(m.design),
         body: m.design.body,
+        doorNodes: [
+          for (final p in m.pieces)
+            if (p.stage == 0 && (p.mover?.contains('.twin.') ?? false)) p.name,
+        ],
         bubbleNodes: [
           if (Bubbles.of(m.design) != Bubbles.none)
             for (final p in m.pieces)

@@ -1085,7 +1085,7 @@ Categories and pages:
   bed (the cover and the work box take the whole bed), a wing, or what
   stands on the roof. They get damaged together (Damage page, **Bed
   parts**): knocked askew, then sagging, then caved in.
-- **Body, Top**: what cuts into the car's shell, on every body.
+- **Body, Top & back**: what cuts into the car's shell, on every body.
   **Open top** takes the roof off above the windows behind the
   windscreen: the windscreen and its frame stay, the door windows
   become frameless (shorter, and they still wind down), the Gullwing
@@ -1104,6 +1104,16 @@ Categories and pages:
   roof parts are greyed out with the pop-up top (it has the roof), and a
   wing on a hatch or a roof scoop with either. Both get damaged as
   **Top** on the Damage page. **As built** puts the roof back.
+  **Twin rear doors** (same page) makes the rear lid two doors with a
+  seam down the middle: on the hatchbacks and vans barn doors that
+  swing out from their outer edges, on the Kei Truck a tailgate in two
+  halves that swing out, and on the Roadster, Gullwing Coupe and Retro
+  Coupe a deck lid in two halves that lift to the sides. They open
+  with the hatch (or engine cover) pose button. Whatever was on the lid
+  (glass, louvres, lamp covers) goes with its door; the plate and the
+  rear sticker go on the right door. They get damaged as the boot. A
+  wing that stands on the lid (Hot Hatch, Kei Van, Tall Wagon, Retro
+  Coupe) is greyed out with them.
 - **Body, Windows**: besides winding the door windows down, two kinds of
   glass cut into the shell, on every body. **Bubble windows** make the
   side windows behind the doors domes bulging out, each with a black

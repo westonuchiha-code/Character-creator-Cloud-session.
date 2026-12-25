@@ -90,7 +90,11 @@ final List<CarCategory> carCategories = [
         ],
       ),
       const CarPage('Windows', 'side', _windows),
-      CarPage('Top', 'full', (c) => [?_slot(c, 'top', 'full')]),
+      CarPage(
+        'Top & back',
+        'full',
+        (c) => [?_slot(c, 'top', 'full'), ?_slot(c, 'rearDoors', 'back')],
+      ),
     ],
     const ['body'],
   ),

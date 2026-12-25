@@ -506,6 +506,33 @@ void main() {
           ch: 290,
         );
       }
+      if (want('doors')) {
+        CarDesign Function(CarDesign, int) twin() =>
+            (p, _) =>
+                CarKit.repair(_with(p, {'rearDoors': 'twin', 'wing': 'none'}));
+        const open = {'hatch', 'engineCover'};
+        await _sheet(
+          'shell_rear_doors.png',
+          'Twin rear doors on every body, shut and open (each car read back '
+              'from its exported .glb)',
+          presets,
+          [
+            ('Stock, open', top('stock'), open, _View.rear),
+            ('Twin, shut', twin(), const <String>{}, _View.rear),
+            ('Twin, open, rear left', twin(), open, _View.rearLeft),
+            ('Twin, open', twin(), open, _View.rear),
+            ('Twin, open, above', twin(), open, _View.over),
+            (
+              'Twin, wrecked',
+              (p, i) => damageAll(twin()(p, i), DamageStage.wrecked),
+              const <String>{},
+              _View.rear,
+            ),
+          ],
+          cw: 380,
+          ch: 290,
+        );
+      }
       if (want('openclose')) {
         await _sheet(
           'shell_open_close.png',

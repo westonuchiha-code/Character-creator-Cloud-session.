@@ -5,7 +5,7 @@ import 'dart:math' as math;
 
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show glbJson;
-import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:engine3d/engine3d.dart' show Matrix4, Vector3;
 import 'package:flutter_test/flutter_test.dart';
 
 CarDesign _car(String body, [Map<String, String> more = const {}]) =>
@@ -489,6 +489,142 @@ void main() {
       final design = CarDesign.fromJson(extras['design']);
       expect(design.parts['bubbles'], 'bubble', reason: why);
       expect(design.parts['roofWindows'], 'strip', reason: why);
+    }
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('twin rear doors: the rear lid as two doors, every body', () async {
+    for (final b in carBodies) {
+      final why = b.id;
+      final d = _car(b.id, {'rearDoors': 'twin'});
+      expect(d.parts['rearDoors'], 'twin', reason: why);
+      expect(CarKit.validate(d), isEmpty, reason: why);
+      final (lid, style) = twinLidOf(b.id);
+      final m = buildCarModel(d);
+      // The lid is gone as one part; two doors open with its pose key.
+      expect(m.movers.any((mv) => mv.id == lid), isFalse, reason: why);
+      final ids = twinDoorIds(b.id);
+      for (final (i, id) in ids.indexed) {
+        final mv = m.movers.firstWhere((mv) => mv.id == id);
+        final k = i == 0 ? 1.0 : -1.0;
+        expect(mv.opensWith, lid, reason: '$why $id');
+        // Hinged at its own side's edge, up it or along the car.
+        expect(mv.pivot.z * k, greaterThan(0.25), reason: '$why $id');
+        expect(mv.axis.z, 0, reason: '$why $id');
+        expect(
+          style == TwinStyle.barn ? mv.axis.y : mv.axis.x,
+          greaterThan(0.9),
+          reason: '$why $id',
+        );
+        final on = m.pieces.where((p) => p.mover == id).toList();
+        expect(on, isNotEmpty, reason: '$why $id');
+        // Each door on its own side of the seam, except what goes whole
+        // to the right door.
+        for (final p in on) {
+          // (The plate, the rear sticker and the seam's rubber: on the
+          // right door, across the middle.)
+          if (p.name == 'plate.rear' || p.name == 'sticker.rear') continue;
+          if (p.name == '$lid.seam') {
+            expect(i, 0, reason: why);
+            expect(damagePartOf(p, b.id), 'boot', reason: why);
+            continue;
+          }
+          if (p.lamp != null) continue;
+          final v = p.mesh.positions;
+          for (var j = 2; j < v.length; j += 3) {
+            expect(
+              (v[j] + p.position.z) * k,
+              greaterThan(twinGap - 1e-4),
+              reason: '$why ${p.name}',
+            );
+          }
+          expect(damagePartOf(p, b.id), isNotNull, reason: '$why ${p.name}');
+        }
+      }
+      // Opening it: each door turns away from the car (out and back for
+      // barn doors, up for a lid).
+      final car = await instantiateCar(m);
+      final onDoors = {
+        for (final n in car.root.byName().values)
+          if (n.name.contains('.twin.')) ...n.children,
+      };
+      double reach(int axis, double sign) {
+        var best = -1e9;
+        car.root.visit(Matrix4.identity(), (n, world) {
+          final v = n.mesh?.positions;
+          if (v == null || !onDoors.contains(n)) return;
+          for (var j = 0; j < v.length; j += 3) {
+            final q = world.transformed3(Vector3(v[j], v[j + 1], v[j + 2]));
+            best = math.max(best, sign * q[axis]);
+          }
+        });
+        return best;
+      }
+
+      final (ax, sign) = style == TwinStyle.barn ? (0, -1.0) : (1, 1.0);
+      final before = reach(ax, sign);
+      car.pose = CarPose.allOpen;
+      expect(reach(ax, sign), greaterThan(before + 0.2), reason: why);
+      // The pieces on the lid go to its doors: the rear damage part.
+      expect(damagePartsFor(d).any((p) => p.id == 'boot'), isTrue);
+    }
+  });
+
+  test('twin rear doors refuse a wing where it stands on the rear lid', () {
+    for (final b in carBodies) {
+      for (final w in Wing.values.skip(1)) {
+        final withWing = _car(b.id, {'wing': w.name});
+        if (withWing.parts['wing'] != w.name) continue;
+        final onLid = buildCarModel(withWing).pieces.any(
+          (p) => p.name.startsWith('rearWing') && p.mover == twinLidOf(b.id).$1,
+        );
+        final twin = CarKit.slot('rearDoors')!.option('twin')!;
+        expect(
+          CarKit.comboProblem(withWing, twin) != null,
+          onLid,
+          reason: '${b.id} ${w.name}',
+        );
+        expect(
+          CarKit.comboProblem(
+                _car(b.id, {'rearDoors': 'twin'}),
+                CarKit.slot('wing')!.option(w.name)!,
+              ) !=
+              null,
+          onLid,
+          reason: '${b.id} ${w.name}',
+        );
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('in the .glb: the twin rear doors', () {
+    for (final b in carBodies) {
+      final why = b.id;
+      final m = buildCarModel(_car(b.id, {'rearDoors': 'twin'}));
+      final json = glbJson(exportCarGlb(m))!;
+      final named = {
+        for (final n in (json['nodes'] as List).cast<Map>())
+          n['name'] as String: n,
+      };
+      final extras =
+          (json['extras'] ?? ((json['scenes'] as List).first as Map)['extras'])
+              as Map;
+      final doors = (extras['shellParts'] as Map)['rearDoors'] as Map;
+      expect(doors['style'], twinLidOf(b.id).$2.name, reason: why);
+      expect(doors['opensWith'], twinLidOf(b.id).$1, reason: why);
+      expect(doors['doors'], twinDoorIds(b.id), reason: why);
+      for (final id in twinDoorIds(b.id)) {
+        final e = named[id]!['extras'] as Map;
+        expect(e['opens'], isTrue, reason: '$why $id');
+        expect(e['opensWith'], twinLidOf(b.id).$1, reason: '$why $id');
+        expect(named[id]!['children'], isNotEmpty, reason: '$why $id');
+      }
+      for (final n in doors['nodes'] as List) {
+        expect(named.keys, contains(n), reason: '$why $n');
+      }
+      final parts = (extras['damage'] as Map)['parts'] as Map;
+      expect(parts.containsKey('boot'), isTrue, reason: why);
+      final design = CarDesign.fromJson(extras['design']);
+      expect(design.parts['rearDoors'], 'twin', reason: why);
     }
   }, timeout: const Timeout(Duration(minutes: 20)));
 }

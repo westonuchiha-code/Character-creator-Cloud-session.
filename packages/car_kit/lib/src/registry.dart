@@ -331,6 +331,17 @@ abstract final class CarKit {
       sparse: true,
     ),
     CarSlot(
+      RearDoors.slot,
+      'Rear doors',
+      [
+        for (final v in RearDoors.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'body',
+      keep: true,
+      sparse: true,
+    ),
+    CarSlot(
       RoofWindows.slot,
       'Roof windows',
       [
@@ -869,8 +880,13 @@ abstract final class CarKit {
     }
     // (What has no place with the shell's cuts: an open top's missing
     // roof.)
-    if (CarTop.of(d) != CarTop.stock || Bubbles.of(d) != Bubbles.none) {
-      final slotId = _slotOf[o];
+    // (A part that cuts the shell asks too: twin rear doors and a wing.)
+    final shellSlot = _slotOf[o];
+    if (CarTop.of(d) != CarTop.stock ||
+        Bubbles.of(d) != Bubbles.none ||
+        RearDoors.of(d) != RearDoors.none ||
+        shellSlot == RearDoors.slot) {
+      final slotId = shellSlot;
       if (slotId != null) {
         final body = bodyOf(d);
         if (shellClash(

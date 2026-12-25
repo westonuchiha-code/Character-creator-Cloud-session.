@@ -161,33 +161,42 @@ class CarPiece {
   /// This piece with [mesh] for its own.
   CarPiece withMesh(Mesh mesh) => _copy(mesh: mesh);
 
-  CarPiece _copy({Vector3? by, String? mover, String? name, Mesh? mesh}) =>
-      CarPiece(
-        name ?? this.name,
-        mesh ?? this.mesh,
-        position: by == null ? position : position + by,
-        wheel: wheel,
-        glass: glass,
-        mover: mover ?? this.mover,
-        extra: extra,
-        tint: tint,
-        paint: paint,
-        axle: axle,
-        unsprung: unsprung,
-        kingpin: kingpin == null || by == null ? kingpin : kingpin! + by,
-        cabin: cabin,
-        plastic: plastic,
-        engine: engine,
-        bay: bay,
-        ground: ground,
-        picture: picture,
-        damagePart: damagePart,
-        stage: stage,
-        base: base,
-        dark: dark,
-        room: room,
-        wear: wear,
-      );
+  /// This piece in the damage part [part] (a piece whose name does not
+  /// say it: half of one cut in two).
+  CarPiece inPart(String part) => _copy(part: part);
+
+  CarPiece _copy({
+    Vector3? by,
+    String? mover,
+    String? name,
+    Mesh? mesh,
+    String? part,
+  }) => CarPiece(
+    name ?? this.name,
+    mesh ?? this.mesh,
+    position: by == null ? position : position + by,
+    wheel: wheel,
+    glass: glass,
+    mover: mover ?? this.mover,
+    extra: extra,
+    tint: tint,
+    paint: paint,
+    axle: axle,
+    unsprung: unsprung,
+    kingpin: kingpin == null || by == null ? kingpin : kingpin! + by,
+    cabin: cabin,
+    plastic: plastic,
+    engine: engine,
+    bay: bay,
+    ground: ground,
+    picture: picture,
+    damagePart: part ?? damagePart,
+    stage: stage,
+    base: base,
+    dark: dark,
+    room: room,
+    wear: wear,
+  );
 }
 
 /// A part that opens: every piece of it turns about [pivot] round

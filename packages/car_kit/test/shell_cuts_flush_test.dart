@@ -21,6 +21,7 @@ const _cuts = [
   {'top': 'highRoof'},
   {'bubbles': 'bubble'},
   {'roofWindows': 'strip'},
+  {'rearDoors': 'twin', 'wing': 'none'},
 ];
 
 bool _isOwn(Node n) => isShellCutPiece(n.name);
@@ -41,9 +42,14 @@ void main() {
         }
         final car = await buildCar(d);
         final scene = Scene(sky: 0xFF000000)..root.add(car.root);
+        // (And everything on a twin rear door.)
+        final doors = [
+          for (final n in car.root.byName().values)
+            if (n.name.contains('.twin.')) ...n.children,
+        ];
         final own = [
           for (final n in car.root.byName().values)
-            if (_isOwn(n)) n,
+            if (_isOwn(n) || doors.contains(n)) n,
         ];
         for (final (label, pose) in [
           ('shut', CarPose.shut),
@@ -63,7 +69,8 @@ void main() {
               subject: n,
               views: flushViews(pitches: const [-0.35, 0.05, 0.6], turns: 8),
               blame: (shown, nearest) {
-                if (_isOwn(shown.node) || _isOwn(nearest.node)) mine++;
+                bool mineOf(Node n) => _isOwn(n) || doors.contains(n);
+                if (mineOf(shown.node) || mineOf(nearest.node)) mine++;
               },
             );
             final per = r.covered == 0 ? 0.0 : mine * 1e4 / r.covered;

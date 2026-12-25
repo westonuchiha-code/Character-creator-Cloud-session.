@@ -215,6 +215,8 @@ const _cabOvers = {'keiTruck', 'keiVan'};
 /// The damage part [p] belongs to on the body [body] (null: none: the
 /// roof, the sills, the floor, the wheels, the cabin...).
 String? damagePartOf(CarPiece p, String body) {
+  // (A piece that says its own: half of one cut in two, a stage's copy.)
+  if (p.damagePart case final part?) return part;
   // (A billboard nose's words: drawn from the cabin's page, moved with
   // the board they are on.)
   if (p.name == 'chin.words') return 'bumper.front';
@@ -290,7 +292,11 @@ String? damagePartOf(CarPiece p, String body) {
         ? 'window.$mover'
         : 'window.quarter.${n.split('.').last}';
   }
-  final mover = p.mover;
+  // (A twin rear door is the rear lid it was made of.)
+  final mover = switch (p.mover) {
+    final m? when m.contains('.twin.') => m.substring(0, m.indexOf('.twin.')),
+    final m => m,
+  };
   if (mover != null && mover.startsWith('door.')) return mover;
   if (mover == 'bonnet') return 'bonnet';
   // (A cab-over has no bonnet: its nose panel, with the grille on it, is

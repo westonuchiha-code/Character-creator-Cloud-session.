@@ -100,6 +100,52 @@ enum RoofWindows {
       values.firstWhere((v) => v.name == d.parts[slot], orElse: () => none);
 }
 
+/// Twin rear doors: the rear lid made two doors (the owner's van photo:
+/// barn doors in place of a liftgate).
+enum RearDoors {
+  none('None', ''),
+  twin(
+    'Twin rear doors',
+    'The rear lid as two doors hinged at its sides, opening out (barn '
+        'doors); on a car with a deck lid, its two halves lift to the sides',
+  );
+
+  const RearDoors(this.label, this.note);
+  final String label, note;
+  static const slot = 'rearDoors';
+  static RearDoors of(CarDesign d) =>
+      values.firstWhere((v) => v.name == d.parts[slot], orElse: () => none);
+}
+
+/// How a body's twin rear doors open.
+enum TwinStyle {
+  /// Each turns out about its outer edge (a hatch, a tailgate, a side
+  /// hinged back door).
+  barn,
+
+  /// Each lifts to its side about its outer edge (a deck lid).
+  butterfly,
+}
+
+/// The rear lid the twin doors are made of on [body] (the part's id, as
+/// the pose has it), and how they open.
+(String lid, TwinStyle style) twinLidOf(String body) => switch (body) {
+  'roadster' ||
+  'gullwingCoupe' ||
+  'retroCoupe' => ('engineCover', TwinStyle.butterfly),
+  _ => ('hatch', TwinStyle.barn),
+};
+
+/// The ids of [body]'s twin rear doors: right, then left.
+List<String> twinDoorIds(String body) => [
+  for (final s in const ['right', 'left']) '${twinLidOf(body).$1}.twin.$s',
+];
+
+/// The bodies whose wing stands on the rear lid (a hatch's top, a boot
+/// lid): with twin rear doors it would be cut in two
+/// (test/shell_cuts_test.dart builds every wing to check it).
+const wingOnRearLid = {'hotHatch', 'keiVan', 'tallWagon', 'retroCoupe'};
+
 /// Which glass a body's bubble windows are.
 enum BubblePlace {
   /// The fixed side windows behind the doors.
@@ -131,20 +177,24 @@ class ShellSpec {
     this.top = CarTop.stock,
     this.bubbles = Bubbles.none,
     this.roofWindows = RoofWindows.none,
+    this.rearDoors = RearDoors.none,
   });
   factory ShellSpec.of(CarDesign d) => ShellSpec(
     top: CarTop.of(d),
     bubbles: Bubbles.of(d),
     roofWindows: RoofWindows.of(d),
+    rearDoors: RearDoors.of(d),
   );
   final CarTop top;
   final Bubbles bubbles;
   final RoofWindows roofWindows;
+  final RearDoors rearDoors;
 
   bool get isStock =>
       top == CarTop.stock &&
       bubbles == Bubbles.none &&
-      roofWindows == RoofWindows.none;
+      roofWindows == RoofWindows.none &&
+      rearDoors == RearDoors.none;
 }
 
 /// [m] as [s] leaves it: an open top's cabin has no roof.
@@ -252,6 +302,16 @@ String? _windowClash(
         CarTop.highRoof => 'The high roof covers the roof',
         CarTop.stock => null,
       };
+    case Wing.slot
+        when option != Wing.none.name &&
+            RearDoors.of(d) == RearDoors.twin &&
+            wingOnRearLid.contains(d.body):
+      return 'It stands on the rear lid, which the twin rear doors split';
+    case RearDoors.slot
+        when option != RearDoors.none.name &&
+            wingOnRearLid.contains(d.body) &&
+            (d.parts[Wing.slot] ?? Wing.none.name) != Wing.none.name:
+      return 'The wing stands on the rear lid they would split';
     case Louvres.slot when option != Louvres.none.name:
       if (Bubbles.of(d) == Bubbles.bubble &&
           bubblePlaceOf(d.body) == BubblePlace.back) {
@@ -297,6 +357,7 @@ Map<String, Object?>? shellGameData(
   String body = '',
   List<String> nodes = const [],
   List<String> bubbleNodes = const [],
+  List<String> doorNodes = const [],
   List<String> opens = const [],
 }) {
   if (s.isStock) return null;
@@ -304,11 +365,13 @@ Map<String, Object?>? shellGameData(
     return {
       'top': s.top.name,
       'nodes': nodes,
-      ..._windowData(s, body, bubbleNodes),
+      ..._windowData(s, body, bubbleNodes, doorNodes),
       'refuses': [
         if (s.bubbles != Bubbles.none &&
             bubblePlaceOf(body) == BubblePlace.back)
           'rear window louvres and mesh guard',
+        if (s.rearDoors != RearDoors.none && wingOnRearLid.contains(body))
+          'a wing (it stands on the rear lid)',
       ],
     };
   }
@@ -322,7 +385,7 @@ Map<String, Object?>? shellGameData(
     if (s.top.onRoof) 'damagePart': shellTopPart,
     if (s.top == CarTop.highRoof) 'roofRaisedBy': highRoofRise,
     if (s.top.roofless) 'roofless': true,
-    ..._windowData(s, body, bubbleNodes),
+    ..._windowData(s, body, bubbleNodes, doorNodes),
     // (What a game should not fit on this car: the creator refuses these
     // with this top.)
     'refuses': switch (s.top) {
@@ -364,6 +427,7 @@ Map<String, Object?> _windowData(
   ShellSpec s,
   String body,
   List<String> nodes,
+  List<String> doorNodes,
 ) => {
   if (s.bubbles != Bubbles.none)
     'bubbles': {
@@ -380,4 +444,14 @@ Map<String, Object?> _windowData(
     },
   if (s.roofWindows != RoofWindows.none)
     'roofWindows': {'id': s.roofWindows.name, 'damagePart': roofWindowsPart},
+  if (s.rearDoors != RearDoors.none)
+    'rearDoors': {
+      'id': s.rearDoors.name,
+      'style': twinLidOf(body).$2.name,
+      // (Each door a part that opens; the pose's key for both.)
+      'doors': twinDoorIds(body),
+      'opensWith': twinLidOf(body).$1,
+      'nodes': doorNodes,
+      'damagePart': 'boot',
+    },
 };

@@ -11,6 +11,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:room_kit/room_kit.dart' show RoomTexture, roomTextures;
 
 import '../bodies/shell_lines.dart';
+import '../damage/damage.dart' show damagePartOf;
 import '../geometry.dart';
 import '../model.dart';
 import '../mounts.dart';
@@ -1409,4 +1410,156 @@ double Function(double x, double z) _surface(CarPiece p, ShellLines L) {
     }
     return best ?? L.roofY(x, z);
   };
+}
+
+// ---- Twin rear doors ------------------------------------------------------
+
+/// Half the gap between twin rear doors (metres): the seam reads in a
+/// low picture.
+const twinGap = 0.008;
+
+/// [pieces] and [movers] with the rear lid made twin doors ([s]'s
+/// `rearDoors`; as they are otherwise). Every piece on the lid goes to
+/// the door on its side, cut at the car's middle if it runs across; a
+/// lamp, the plate and the rear sticker go whole to the right door. Each
+/// door opens about its outer edge, as the lid's pose key says.
+(List<CarPiece>, List<CarMover>) twinRearDoors(
+  ShellSpec s,
+  String body,
+  List<CarPiece> pieces,
+  List<CarMover> movers,
+) {
+  if (s.rearDoors == RearDoors.none) return (pieces, movers);
+  final (lid, style) = twinLidOf(body);
+  final was = movers.where((m) => m.id == lid && m.on == null).firstOrNull;
+  if (was == null) return (pieces, movers);
+  final [rightId, leftId] = twinDoorIds(body);
+  const whole = {'plate.rear', 'sticker.rear'};
+  final out = <CarPiece>[];
+  final right = <CarPiece>[], left = <CarPiece>[];
+  for (final p in pieces) {
+    if (p.mover != lid) {
+      out.add(p);
+      continue;
+    }
+    var lo = double.infinity, hi = -double.infinity;
+    final v = p.mesh.positions;
+    for (var i = 2; i < v.length; i += 3) {
+      lo = math.min(lo, v[i] + p.position.z);
+      hi = math.max(hi, v[i] + p.position.z);
+    }
+    if (whole.contains(p.name) || p.lamp != null) {
+      ((lo + hi) / 2 >= -1e-6 ? right : left).add(p);
+    } else if (lo >= -1e-4) {
+      right.add(p);
+    } else if (hi <= 1e-4) {
+      left.add(p);
+    } else {
+      // (Each half keeps the piece's damage part: its name would not.)
+      final part = damagePartOf(p, body);
+      CarPiece half(CarPiece h, String side) {
+        final named = h.named('${p.name}.$side');
+        return part == null ? named : named.inPart(part);
+      }
+
+      if (clipPieceBy(p, (x, y, z) => twinGap - z) case final r?) {
+        right.add(half(r, 'right'));
+      }
+      if (clipPieceBy(p, (x, y, z) => z + twinGap) case final l?) {
+        left.add(half(l, 'left'));
+      }
+    }
+  }
+  // (The seam: dark rubber along the right door's inner edge, a little
+  // in, where the halves were cut. It is damaged with the doors.)
+  if (_twinSeam(right, style, lid) case final seam?) {
+    right.add(seam.inPart('boot'));
+  }
+  final doors = <CarMover>[];
+  for (final (id, side, k) in [(rightId, right, 1.0), (leftId, left, -1.0)]) {
+    if (side.isEmpty) continue;
+    final (pivot, axis) = _twinHinge(side, style, k);
+    final angle = switch (style) {
+      TwinStyle.barn => k * 1.4,
+      TwinStyle.butterfly => k * 1.15,
+    };
+    doors.add(CarMover(id, pivot, axis, angle, opensWith: lid));
+    out.addAll([for (final p in side) p.on(id)]);
+  }
+  return (
+    out,
+    [
+      for (final m in movers)
+        if (!identical(m, was)) m,
+      ...doors,
+    ],
+  );
+}
+
+/// The seam between twin rear doors: along the cut edge of each of
+/// [right]'s cut pieces, a dark strip across the gap, set in.
+CarPiece? _twinSeam(List<CarPiece> right, TwinStyle style, String lid) {
+  final f = Facets(page: _topPage);
+  final seal = Fitted(_seal, density: 40);
+  final inward = style == TwinStyle.barn ? Vector3(1, 0, 0) : Vector3(0, -1, 0);
+  double along(Vector3 q) => style == TwinStyle.barn ? q.y : q.x;
+  // (One line along the cut edges of every cut piece, the outermost
+  // where two lie over each other: a panel round its glass.)
+  final best = <int, Vector3>{};
+  for (final p in right) {
+    if (!p.name.endsWith('.right')) continue;
+    final v = p.mesh.positions;
+    for (var i = 0; i < v.length; i += 3) {
+      final q = Vector3(v[i], v[i + 1], v[i + 2]) + p.position;
+      if ((q.z - twinGap).abs() > 1e-4) continue;
+      final key = (along(q) / 0.005).round();
+      final was = best[key];
+      if (was == null || q.dot(inward) < was.dot(inward)) best[key] = q;
+    }
+  }
+  final edge = best.values.toList()
+    ..sort((a, b) => along(a).compareTo(along(b)));
+  var any = false;
+  for (var i = 0; i + 1 < edge.length; i++) {
+    final a = edge[i] + inward * 0.004, b = edge[i + 1] + inward * 0.004;
+    if ((b - a).length < 1e-4) continue;
+    Vector3 at(Vector3 q, double z) => Vector3(q.x, q.y, z);
+    f.quad(
+      at(a, twinGap),
+      at(b, twinGap),
+      at(b, -twinGap),
+      at(a, -twinGap),
+      seal,
+      toward: -inward,
+    );
+    any = true;
+  }
+  if (!any) return null;
+  _registerTop();
+  return CarPiece('$lid.seam', f.build(), room: 'tex:$shellTopTexture');
+}
+
+/// Where a twin rear door on side [k] (1 right) hinges: its outer edge,
+/// up it (a barn door) or along it (a butterfly lid), from what of it is
+/// at the edge's two ends.
+(Vector3, Vector3) _twinHinge(List<CarPiece> side, TwinStyle style, double k) {
+  final pts = <Vector3>[];
+  for (final p in side) {
+    final v = p.mesh.positions;
+    for (var i = 0; i < v.length; i += 3) {
+      pts.add(Vector3(v[i], v[i + 1], v[i + 2]) + p.position);
+    }
+  }
+  // (Along the edge: up it for a door, along the car for a lid.)
+  double along(Vector3 q) => style == TwinStyle.barn ? q.y : q.x;
+  final a0 = pts.map(along).reduce(math.min);
+  final a1 = pts.map(along).reduce(math.max);
+  Vector3 outermost(bool high) => pts
+      .where((q) => high ? along(q) > a1 - 0.1 : along(q) < a0 + 0.1)
+      .reduce((a, b) => a.z * k >= b.z * k ? a : b);
+  final lo = outermost(false), hi = outermost(true);
+  // (In line with the car's side: a lid's edge drawn in as it rises,
+  // a hatch's tumblehome, would tip the door as it opens.)
+  final axis = Vector3(hi.x - lo.x, hi.y - lo.y, 0).normalized();
+  return (lo, axis);
 }
