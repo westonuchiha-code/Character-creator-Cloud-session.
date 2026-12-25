@@ -1608,6 +1608,10 @@ class _Aero {
       return l + (r - l) * u + n * off;
     }
 
+    if (a.louvres == Louvres.mesh) {
+      windowMesh(lv, g, n, _fin);
+      return;
+    }
     final width = (g[1] - g[0]).length;
     final rail = 0.022 / width;
     const count = 5, v0 = 0.06, v1 = 0.94;

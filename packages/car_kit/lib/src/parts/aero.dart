@@ -155,7 +155,8 @@ enum Wing {
 /// The rear window's louvres.
 enum Louvres {
   none('None', ''),
-  slats('Slats', 'Five slats over the back glass');
+  slats('Slats', 'Five slats over the back glass'),
+  mesh('Mesh guard', 'A steel frame of bars over the back glass');
 
   const Louvres(this.label, this.note);
   final String label, note;

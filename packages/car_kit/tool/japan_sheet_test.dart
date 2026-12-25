@@ -1250,6 +1250,32 @@ void main() {
           ch: 330,
         );
       }
+      if (want('guard')) {
+        CarDesign Function(CarDesign, int) guard([DamageStage? stage]) =>
+            (p, _) {
+              final d = _with(p, {'louvres': 'mesh', 'backFit': 'none'});
+              return stage == null ? d : damagePart(d, 'boot', stage);
+            };
+        await _sheet(
+          'mods_guard.png',
+          'On every body: the mesh guard over the back glass; last '
+              'column: with the boot or hatch damaged',
+          presets,
+          [
+            ('Mesh guard', guard(), const {}, _View.rear),
+            ('Mesh guard', guard(), const {}, _View.rearLeft),
+            ('Hatch open', guard(), const {'hatch'}, _View.rearLeft),
+            (
+              'Boot damaged',
+              guard(DamageStage.damaged),
+              const {},
+              _View.rearLeft,
+            ),
+          ],
+          cw: 380,
+          ch: 300,
+        );
+      }
       if (want('pipesDamage')) {
         // Every fitted exhaust at each damage stage, on every body.
         for (final stage in DamageStage.values.skip(1)) {

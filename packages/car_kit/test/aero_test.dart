@@ -61,7 +61,7 @@ const _slots = <String, (String, List<String>)>{
       'stands',
     ],
   ),
-  'louvres': ('aero', ['none', 'slats']),
+  'louvres': ('aero', ['none', 'slats', 'mesh']),
   'aeroFinish': ('aero', ['paint', 'black', 'carbon']),
   'roofRack': (
     'roof',

@@ -255,6 +255,11 @@ class _Extras {
     var n = (g[1] - g[0]).cross(g[3] - g[0]).normalized();
     if (n.x > 0 || (n.x.abs() < 1e-6 && n.y < 0)) n = -n;
     final f = _facets();
+    if (a.louvres == Louvres.mesh) {
+      windowMesh(f, g, n, _fin);
+      _add('louvres', f, fin: true);
+      return;
+    }
     final run = (g[3] - g[0]).length;
     // (An upright window is looked at from above: its slats stand
     // further open, so the glass shows between them.)

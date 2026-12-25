@@ -1959,7 +1959,7 @@ the two lamp cars of `show_truck_flush_test.dart`,
 `body_parts_flush_test.dart`); review sheet:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=lamps.
 
-### Cars: Slot mags, wire wheels, bus mirrors
+### Cars: Slot mags, wire wheels, bus mirrors, mesh window guard
 
 - `rim` has two more: `slotMag` (five broad arms with a slot between
   each two, the brakes showing through) and `wire` (a wire wheel: 44
@@ -1975,10 +1975,16 @@ the two lamp cars of `show_truck_flush_test.dart`,
   damage with its front wing (`wing.front.<side>`); before it took
   none.
 
+- `louvres` (the rear window) has one more: `mesh` (a guard: a steel
+  frame of bars standing 3 cm off the back glass, in the aero finish).
+  Node `louvres`, as the slats are: on the hatch or boot it opens with
+  it and takes its damage (`boot`); over a cab's back window (the Kei
+  Truck) it is fixed and takes none, as the slats there.
+
 Checked on every body (`packages/car_kit/test/wheel_mods_test.dart`,
-`wheels_test.dart`, `aero_test.dart`, `wheel_flush_test.dart`, `kit_flush_test.dart`,
-`body_parts_flush_test.dart`); review sheet:
-`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=wheels.
+`wheels_test.dart`, `aero_test.dart`, `face_extras_test.dart`, `wheel_flush_test.dart`,
+`kit_flush_test.dart`, `body_parts_flush_test.dart`); review sheets:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=wheels,guard.
 
 ### Cars: Interior condition
 

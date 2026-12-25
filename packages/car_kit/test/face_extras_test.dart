@@ -193,20 +193,25 @@ void main() {
     }
   });
 
-  test('louvres over the back window lie on it', () {
+  test('louvres and the mesh guard over the back window lie on it', () {
     for (final b in carBodies) {
-      final m = buildCarModel(_car(b.id, {'louvres': 'slats'}));
-      final l = _piece(m, 'louvres');
-      final glass = m.pieces.firstWhere(
-        (p) => p.name == 'glass.hatch' || p.name == 'glass.back',
-      );
-      for (final i in [0, 1, 2]) {
-        expect(_ext(l, i), greaterThan(_ext(glass, i) - 0.08), reason: b.id);
-        expect(
-          _ext(l, i + 3),
-          lessThan(_ext(glass, i + 3) + 0.08),
-          reason: b.id,
+      for (final kind in ['slats', 'mesh']) {
+        final d = _car(b.id, {'louvres': kind});
+        expect(d.parts['louvres'], kind, reason: b.id);
+        final m = buildCarModel(d);
+        final l = _piece(m, 'louvres');
+        expect(l.mesh.triangleCount, greaterThan(20), reason: '${b.id} $kind');
+        final glass = m.pieces.firstWhere(
+          (p) => p.name == 'glass.hatch' || p.name == 'glass.back',
         );
+        for (final i in [0, 1, 2]) {
+          expect(_ext(l, i), greaterThan(_ext(glass, i) - 0.08), reason: b.id);
+          expect(
+            _ext(l, i + 3),
+            lessThan(_ext(glass, i + 3) + 0.08),
+            reason: b.id,
+          );
+        }
       }
     }
   });

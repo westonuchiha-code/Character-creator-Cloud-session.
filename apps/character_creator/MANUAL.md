@@ -1004,6 +1004,8 @@ Categories and pages:
   slots between them) and **Wire** (a wire wheel; try it in Chrome or
   Gold with white-wall tyres). One more kind of **mirrors** (Aero,
   Sides): **Bus mirrors**, tall chrome mirrors on long stalks.
+  And one more for the rear window (Aero, Rear window louvres): a
+  **Mesh guard**, a steel frame of bars over the back glass.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's
