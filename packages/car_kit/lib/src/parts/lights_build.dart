@@ -394,6 +394,7 @@ List<Map<String, Object?>> lightsGameData(
   required KitSpec kit,
   required int glow,
   ServiceSpec? service,
+  List<CarMover> movers = const [],
 }) {
   double r(double v) => (v * 1000).round() / 1000;
   final out = <Map<String, Object?>>[];
@@ -411,7 +412,19 @@ List<Map<String, Object?>> lightsGameData(
       n.add(Vector3(m.normals[i], m.normals[i + 1], m.normals[i + 2]));
     }
     final glows = lamp.kind == LampKind.glow || lamp.kind == LampKind.dashGlow;
-    final way = glows || n.length < 1e-6 ? Vector3(0, -1, 0) : n.normalized();
+    var way = glows || n.length < 1e-6 ? Vector3(0, -1, 0) : n.normalized();
+    // A lamp that rides on a part that opens (a pop-up lamp's box) is
+    // given as it is with the part open: where it shines from.
+    final rides = movers.where((v) => v.id == p.mover).firstOrNull;
+    if (rides != null && rides.slide == null) {
+      // (As the live car's pose turns the part's node.)
+      final turn = Quaternion.axisAngle(
+        rides.axis.normalized(),
+        rides.angle,
+      ).asRotationMatrix();
+      at.setFrom(rides.pivot + turn.transformed(at - rides.pivot));
+      way = turn.transformed(way);
+    }
     final head = kit.covers == LightCovers.yellow ? 0xFFFFE07A : headLight;
     void add(String kind, int color) => out.add({
       'kind': kind,
@@ -420,9 +433,8 @@ List<Map<String, Object?>> lightsGameData(
       'position': [r(at.x), r(at.y), r(at.z)],
       'direction': [r(way.x), r(way.y), r(way.z)],
       'color': color,
-      // (Hidden under a lid until the part that opens it is open.)
-      if (kit.headlights.lids && p.name.startsWith('light.head.'))
-        'behind': lampLidsId,
+      // (Hidden in the body until the part it rides on is open.)
+      if (rides != null) 'behind': rides.id,
     });
     switch (lamp.kind) {
       case LampKind.head:

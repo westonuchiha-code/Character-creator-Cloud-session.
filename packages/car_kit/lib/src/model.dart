@@ -222,6 +222,7 @@ class CarModel {
     required this.pieces,
     required this.mounts,
     this.movers = const [],
+    this.shownWith = const {},
     this.page,
     this.pageSize = 0,
     this.glassTint = carStockGlass,
@@ -283,6 +284,11 @@ class CarModel {
 
   /// What opens (empty for a grey box).
   final List<CarMover> movers;
+
+  /// Pieces that are inside the body until a part opens (a pop-up
+  /// lamp's box under its lid): by name ([CarPiece.base] or its name),
+  /// the part's id. They are not drawn while that part is shut.
+  final Map<String, String> shownWith;
 
   /// The texture page: ARGB, [pageSize] square (null for a grey box:
   /// plain shaded solids).
@@ -733,6 +739,9 @@ class Car {
     final bay = pose.of(model.bayAccess) > 0;
     for (final p in model.pieces) {
       if (p.bay) _named[p.name]?.visible = bay;
+      if (model.shownWith[p.base ?? p.name] case final id?) {
+        _named[p.name]?.visible = pose.of(id) > 0;
+      }
     }
   }
 
@@ -971,6 +980,8 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     named[p.name] = n;
     // (The engine bay is shut, the glow off.)
     if (p.bay || p.ground) n.visible = false;
+    // (Inside the body until its part opens.)
+    if (model.shownWith.containsKey(p.base ?? p.name)) n.visible = false;
     if (p.wheel) {
       wheels.add(n);
       axles.add(p.axle);

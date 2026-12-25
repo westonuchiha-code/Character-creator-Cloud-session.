@@ -68,6 +68,27 @@ void main() {
               const CarPose(lids),
               0,
             ),
+      // (On the roof where the tail has no lid for it, and damaged with
+      // the tail.)
+      for (final (i, b) in carBodies.indexed)
+        if (const ['keiTruck', 'microVan', 'kei4x4'].contains(b.id)) ...[
+          (
+            '${b.label}: gtHigh, on the roof',
+            car(b.id, {'wing': 'gtHigh'}, i),
+            CarPose.shut,
+            0,
+          ),
+          (
+            '${b.label}: gtHigh, tail damaged',
+            damagePart(
+              car(b.id, {'wing': 'gtHigh'}, i),
+              'boot',
+              DamageStage.damaged,
+            ),
+            CarPose.shut,
+            0,
+          ),
+        ],
       for (final (i, b) in carBodies.indexed)
         if (car(b.id, {'headlights': 'popUp'}, i).parts['headlights'] ==
             'popUp') ...[
@@ -81,6 +102,20 @@ void main() {
             '${b.label}: pop-ups up, low beam',
             car(b.id, {'headlights': 'popUp'}, i),
             const CarPose({'lamps': 1}, CarLights.night),
+            1,
+          ),
+          (
+            '${b.label}: up, right lamp beat up, left damaged',
+            damagePart(
+              damagePart(
+                car(b.id, {'headlights': 'popUp'}, i),
+                'headlight.right',
+                DamageStage.beatUp,
+              ),
+              'headlight.left',
+              DamageStage.damaged,
+            ),
+            const CarPose({'lamps': 1}),
             1,
           ),
         ],

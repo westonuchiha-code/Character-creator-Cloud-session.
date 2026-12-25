@@ -193,6 +193,7 @@ String? damagePartOf(CarPiece p, String body) {
         n == 'pod.$s' ||
         n == 'lid.head.$s' ||
         n == 'lid.head.$s.under' ||
+        n == 'lid.head.$s.box' ||
         n == 'grille.vent.$s' ||
         n == 'eyelid.$s') {
       return 'headlight.$s';
@@ -237,7 +238,10 @@ String? damagePartOf(CarPiece p, String body) {
     return 'boot';
   }
   if (n.startsWith('rearWing') || n == 'louvres') {
-    return mover == null && body == 'keiTruck' ? null : 'boot';
+    // (With the tail it stands on or over; a pickup's stands on its cab's
+    // roof, and is a part of the tail all the same: a wing has no stages
+    // of its own.)
+    return 'boot';
   }
   const front = {
     'bullbar',

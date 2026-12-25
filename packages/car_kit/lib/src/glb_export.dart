@@ -654,6 +654,13 @@ Uint8List exportCarGlb(
       };
       if (wearHidden) nodes[self].addAll(hidden);
     }
+    // (Inside the body until a part opens: it says which.)
+    if (m.shownWith[p.base ?? p.name] case final id?) {
+      nodes[self]['extras'] = {
+        ...?(nodes[self]['extras'] as Map<String, Object?>?),
+        'showsWith': id,
+      };
+    }
     // (A bay piece on a part that opens: hidden itself.)
     if (parent != null && (p.bay || p.ground)) {
       nodes[self].addAll({

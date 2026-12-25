@@ -142,13 +142,10 @@ void main() {
     });
 
     test('a part that needs a mount fits only bodies that have it', () {
-      const wing = CarOption('gt', 'GT wing', needs: {MountKind.deck});
+      const scoop = CarOption('scoop', 'Scoop', needs: {MountKind.bonnet});
       const rack = CarOption('rack', 'Bed rack', needs: {MountKind.cargo});
-      expect(CarKit.fitProblem(wing, carBody('hotHatch')!), isNull);
-      expect(
-        CarKit.fitProblem(wing, carBody('keiTruck')!),
-        'Needs a boot lid or hatch top',
-      );
+      expect(CarKit.fitProblem(scoop, carBody('hotHatch')!), isNull);
+      expect(CarKit.fitProblem(scoop, carBody('keiTruck')!), isNotNull);
       expect(CarKit.fitProblem(rack, carBody('keiTruck')!), isNull);
       expect(CarKit.fitProblem(rack, carBody('roadster')!), isNotNull);
     });

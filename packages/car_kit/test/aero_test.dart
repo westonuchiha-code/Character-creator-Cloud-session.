@@ -205,8 +205,9 @@ void main() {
       expect(why('keiVan', 'bonnet', 'ventedRace'), contains('bonnet'));
       expect(why('keiVan', 'mirrors', 'fender'), contains('bonnet'));
       expect(why('keiVan', 'bonnet', 'pins'), contains('bonnet'));
-      // No boot lid or hatch top: no wing.
-      expect(why('keiTruck', 'wing', 'gtLow'), isNotNull);
+      // Every body takes a wing: with no boot lid or hatch top, on the
+      // roof's back edge.
+      expect(why('keiTruck', 'wing', 'gtLow'), isNull);
       expect(why('roadster', 'wing', 'gtLow'), isNull);
       // Louvres go over a hatch's window.
       expect(why('keiTruck', 'louvres', 'slats'), contains('hatch'));
