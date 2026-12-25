@@ -22,7 +22,7 @@ void main() {
     for (final a in RAccessory.all) {
       expect(slots, contains(a.slot), reason: a.id);
       expect(ids.add(a.id), isTrue, reason: a.id);
-      expect(a.id, startsWith('r_'));
+      expect(a.id, startsWith(a.build != null ? 'r_' : 'k_'));
       expect(a.label, isNotEmpty);
     }
   });
@@ -68,8 +68,8 @@ void main() {
       for (final a in RAccessory.all) {
         final d = base.copyWith(accessories: {a.slot: a.id});
         final body = RealisticBody.build(d);
-        expect(body.accessories, hasLength(1), reason: a.id);
-        final w = body.accessories.single;
+        expect(body.accessories, isNotEmpty, reason: a.id);
+        final w = body.accessories.first;
         expect(w.id, a.id);
         expect(w.slot, a.slot);
         expect(w.picture.length, w.width * w.height * 4, reason: a.id);
@@ -88,12 +88,26 @@ void main() {
             if (s.pos[k * 3 + 1] > top) top = s.pos[k * 3 + 1];
           }
         }
+        // (Earrings hang from the ears, not from a thick neck below.)
+        if (a.slot == 'ears') {
+          var high = 0.0;
+          for (var i = 0; i < p.count; i++) {
+            if (p.pos[i * 3 + 1] > high) high = p.pos[i * 3 + 1];
+          }
+          // (Above the chin: the lobe is some 6 cm over it, a neck's
+          // widest is under it.)
+          var chin = double.infinity;
+          for (final s in skin) {
+            if (s.zone != 'face') continue;
+            for (var k = 0; k < s.count; k++) {
+              if (s.pos[k * 3 + 1] < chin) chin = s.pos[k * 3 + 1];
+            }
+          }
+          expect(high, greaterThan(chin + 0.03), reason: a.id);
+        }
         for (var i = 0; i < p.count; i++) {
           final x = p.pos[i * 3], y = p.pos[i * 3 + 1], z = p.pos[i * 3 + 2];
-          // (Earrings are in the ears, not on a thick neck below them.)
-          if (a.slot == 'ears') {
-            expect(y, greaterThan(top - 0.17), reason: a.id);
-          }
+
           expect(x.isFinite && y.isFinite && z.isFinite, isTrue, reason: a.id);
           var near = double.infinity;
           for (final s in skin) {
@@ -105,8 +119,10 @@ void main() {
               if (q < near) near = q;
             }
           }
-          // (A cap's peak stands furthest off: under 12 cm.)
-          expect(near, lessThan(0.12 * 0.12), reason: '${a.id} corner $i');
+          // (A hat's peak or brim stands furthest off: a fedora's brim
+          // 17 cm; anything else lies within 6 cm of the skin.)
+          final most = a.slot == 'head' ? 0.2 : 0.06;
+          expect(near, lessThan(most * most), reason: '${a.id} corner $i');
           var sum = 0.0;
           for (var k = 0; k < 4; k++) {
             sum += p.weights[i * 4 + k];

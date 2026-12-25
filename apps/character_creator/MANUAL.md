@@ -3228,8 +3228,11 @@ A chooses, B closes):
   skin so they fit any body shape: **Hat** (Knit beanie, Rust beanie, Black cap,
   Olive cap), **Glasses** (Sunglasses), **Earrings** (Diamond studs, Gold
   studs), **Necklace** (Gold chain, Silver chain), **Wrist** (Steel watch,
-  Leather watch on the left wrist; Gold bracelet on the right). All of them are
-  in the exported file, each as its own piece (see EXPORTS.md).
+  Leather watch on the left wrist; Gold bracelet on the right). After those
+  come a few kept from the Character Creator's own set, fitted to the realistic
+  head and recoloured: Snapback, Bucket hat, Fedora, Round glasses, Square
+  glasses, Hoops. All of them are in the exported file, each as its own piece
+  (see EXPORTS.md).
 - **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;
   kind `character`, model `realistic`); **Load from Asset Locker** (only
   realistic characters load here: a Character Creator character is refused

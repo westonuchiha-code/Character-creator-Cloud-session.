@@ -647,7 +647,13 @@ void main() {
       // The base set's accessories on the realistic heads and bodies:
       // each from its own exported .glb, from the front and turned.
       const sets = <(String, Map<String, String>)>[
-        ('snapback (kept)', {'head': 'hat_snapback_flat'}),
+        ('snapback (kept)', {'head': 'k_snapback_navy'}),
+        ('bucket hat (kept)', {'head': 'k_bucket_khaki'}),
+        ('fedora (kept)', {'head': 'k_fedora_brown'}),
+        (
+          'hoops, round glasses (kept)',
+          {'ears': 'k_hoops', 'face': 'k_glasses_round'},
+        ),
         ('knit beanie (new)', {'head': 'r_beanie_charcoal'}),
         ('rust beanie (new)', {'head': 'r_beanie_rust'}),
         ('black cap (new)', {'head': 'r_cap_black'}),

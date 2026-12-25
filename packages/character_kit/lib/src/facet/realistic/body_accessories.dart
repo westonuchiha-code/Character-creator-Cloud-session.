@@ -85,13 +85,16 @@ List<RWornAccessory> buildRealisticAccessories(
     if (id == null) continue;
     // One of this style's own, made on this body's skin.
     final own = RAccessory.of(id);
-    if (own != null) {
+    final build = own?.build;
+    if (own != null && build != null) {
       if (own.slot == slot.name) {
-        out.addAll(own.build(RSkinOf(spec, skin, model)));
+        out.addAll(build(RSkinOf(spec, skin, model)));
       }
       continue;
     }
-    final wear = realisticWearSpec(spec, {slot.name: id});
+    // One kept from the base set: its part, fitted to this head.
+    final from = own?.from ?? id;
+    final wear = realisticWearSpec(spec, {slot.name: from});
     final a = FacetParts.accessoryOf(wear, slot);
     if (a == null) continue;
     final m = FacetModel.build(wear, FacetLook.r1080);
@@ -104,13 +107,13 @@ List<RWornAccessory> buildRealisticAccessories(
       ('gearMovers', m.gearMoversAtRest, m.gearPage, m.gearSize),
     ]) {
       if (mesh == null || page == null) continue;
-      final own = out.where((w) => w.slot == slot.name).length;
+      final before = out.where((w) => w.slot == slot.name).length;
       out.add(
         _piece(
           slot.name,
           id,
-          a.label,
-          own == 0 ? 'wear_${slot.name}' : 'wear_${slot.name}_$name',
+          own?.label ?? a.label,
+          before == 0 ? 'wear_${slot.name}' : 'wear_${slot.name}_$name',
           mesh,
           page,
           size,
@@ -118,6 +121,7 @@ List<RWornAccessory> buildRealisticAccessories(
           real,
           headJoint,
           a.hatLine != null,
+          own?.tint,
         ),
       );
     }
@@ -175,6 +179,7 @@ RWornAccessory _piece(
   _Outline real,
   int headJoint,
   bool hat,
+  V3? tint,
 ) {
   final mesh = fm.mesh;
   final p = mesh.positions, nr = mesh.normals, uv = mesh.uvs;
@@ -276,6 +281,7 @@ RWornAccessory _piece(
     );
   }
   part.idx.addAll(mesh.indices);
+  if (tint != null) _recolour(rgba, tint);
   return RWornAccessory(slot, id, label, part, rgba, w, h);
 }
 
@@ -521,11 +527,48 @@ class RSkinOf {
   }
 }
 
-/// One of the realistic style's own accessories.
+// A kept piece's picture in the realistic look: its cloth in [tint]
+// (duller, darker than the base set's flat colour), its shading and
+// its own neutral parts (white labels, dark trim) kept.
+void _recolour(Uint8List rgba, V3 tint) {
+  var sum = 0.0, n = 0;
+  for (var i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] == 0) continue;
+    sum += 0.3 * rgba[i] + 0.59 * rgba[i + 1] + 0.11 * rgba[i + 2];
+    n++;
+  }
+  if (n == 0) return;
+  final mean = sum / n;
+  for (var i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] == 0) continue;
+    final r = rgba[i], g = rgba[i + 1], b = rgba[i + 2];
+    final hi = math.max(r, math.max(g, b)), lo = math.min(r, math.min(g, b));
+    // (How coloured it is: only the coloured cloth takes the tint.)
+    final sat = hi == 0 ? 0.0 : ((hi - lo) / hi / 0.3).clamp(0.0, 1.0);
+    final lum = (0.3 * r + 0.59 * g + 0.11 * b) / mean;
+    for (final (k, t) in [(0, tint.$1), (1, tint.$2), (2, tint.$3)]) {
+      final to = t * lum * 255;
+      rgba[i + k] = (rgba[i + k] + (to - rgba[i + k]) * sat).round().clamp(
+        0,
+        255,
+      );
+    }
+  }
+}
+
+/// One of the realistic style's accessories: its own ([build]: made on
+/// the body's skin), or one kept from the base set ([from]: that part's
+/// id, fitted to this head and its cloth recoloured to [tint]).
 class RAccessory {
-  const RAccessory(this.id, this.slot, this.label, this.build);
+  const RAccessory(this.id, this.slot, this.label, this.build)
+    : from = null,
+      tint = null;
+  const RAccessory.kept(this.id, this.slot, this.label, this.from, [this.tint])
+    : build = null;
   final String id, slot, label;
-  final List<RWornAccessory> Function(RSkinOf skin) build;
+  final List<RWornAccessory> Function(RSkinOf skin)? build;
+  final String? from;
+  final V3? tint;
 
   static RAccessory? of(String id) {
     for (final a in all) {
@@ -548,6 +591,37 @@ class RAccessory {
     RAccessory('r_watch_steel', 'wrists', 'Steel watch', _steelWatch),
     RAccessory('r_watch_leather', 'wrists', 'Leather watch', _leatherWatch),
     RAccessory('r_bracelet_gold', 'wrists', 'Gold bracelet', _goldBracelet),
+    // Kept from the base set, after this style's own.
+    RAccessory.kept(
+      'k_snapback_navy',
+      'head',
+      'Snapback',
+      'hat_snapback_flat',
+      (0.12, 0.15, 0.24),
+    ),
+    RAccessory.kept('k_bucket_khaki', 'head', 'Bucket hat', 'hat_bucket_soft', (
+      0.5,
+      0.45,
+      0.33,
+    )),
+    RAccessory.kept('k_fedora_brown', 'head', 'Fedora', 'hat_fedora_band', (
+      0.24,
+      0.17,
+      0.12,
+    )),
+    RAccessory.kept(
+      'k_glasses_round',
+      'face',
+      'Round glasses',
+      'face_round_wood',
+    ),
+    RAccessory.kept(
+      'k_glasses_square',
+      'face',
+      'Square glasses',
+      'face_thick_rectangle',
+    ),
+    RAccessory.kept('k_hoops', 'ears', 'Hoops', 'ear_big_hoop'),
   ];
 }
 
