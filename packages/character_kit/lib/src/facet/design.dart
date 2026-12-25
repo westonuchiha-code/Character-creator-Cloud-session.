@@ -763,6 +763,16 @@ class CharacterDesign {
     kept: kept,
   );
 
+  /// What [copyWith]'s clearable fields are when they are left out: not
+  /// an id, a name or a number anything has.
+  static const _asIs = '\u0000as is';
+
+  /// This design with the given fields changed; what is left out stays as
+  /// it is. The fields that can be empty ([print], [backPrint], [allOver],
+  /// [treatment], [sleevePrint], [backName], [number] and [outer]) are
+  /// emptied by giving null: `copyWith(outer: null)` takes the outerwear
+  /// off. For the others null leaves them as they are. What is carried is
+  /// changed with [withWeapon] and [withLeftHand].
   CharacterDesign copyWith({
     String? name,
     String? body,
@@ -776,14 +786,14 @@ class CharacterDesign {
     String? socks,
     Map<PartSlot, String>? accessories,
     Map<String, int>? colors,
-    String? print,
-    String? backPrint,
-    String? allOver,
-    String? treatment,
-    String? sleevePrint,
-    String? backName,
-    String? number,
-    String? outer,
+    String? print = _asIs,
+    String? backPrint = _asIs,
+    String? allOver = _asIs,
+    String? treatment = _asIs,
+    String? sleevePrint = _asIs,
+    String? backName = _asIs,
+    String? number = _asIs,
+    String? outer = _asIs,
     bool? outerOpen,
     Map<String, FabricFinish>? finishes,
     Map<String, String>? clear,
@@ -808,14 +818,14 @@ class CharacterDesign {
     socks: socks ?? this.socks,
     accessories: accessories ?? this.accessories,
     colors: colors ?? this.colors,
-    print: print ?? this.print,
-    backPrint: backPrint ?? this.backPrint,
-    allOver: allOver ?? this.allOver,
-    treatment: treatment ?? this.treatment,
-    sleevePrint: sleevePrint ?? this.sleevePrint,
-    backName: backName ?? this.backName,
-    number: number ?? this.number,
-    outer: outer ?? this.outer,
+    print: identical(print, _asIs) ? this.print : print,
+    backPrint: identical(backPrint, _asIs) ? this.backPrint : backPrint,
+    allOver: identical(allOver, _asIs) ? this.allOver : allOver,
+    treatment: identical(treatment, _asIs) ? this.treatment : treatment,
+    sleevePrint: identical(sleevePrint, _asIs) ? this.sleevePrint : sleevePrint,
+    backName: identical(backName, _asIs) ? this.backName : backName,
+    number: identical(number, _asIs) ? this.number : number,
+    outer: identical(outer, _asIs) ? this.outer : outer,
     outerOpen: outerOpen ?? this.outerOpen,
     finishes: finishes ?? this.finishes,
     clear: clear ?? this.clear,
