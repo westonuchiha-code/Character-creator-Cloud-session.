@@ -584,3 +584,4 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 64. OPENING CAR WINDOWS (gap found by Posters, owner agreed): every side window on all nine bodies rolls down (own mover, open range in .glb extras, page row, damage kept, arm/head-through check with fit marker). Given to the car paint session after its stickers and manga liveries.
 65. Show wings approved (d75f375, seven wings on all nine bodies); nose parts eccf1c3. Car agent on to flares and body parts.
 66. Realistic woman default head size 91% (owner pick); speed-up session pushed car-test-cache 76fee70 and closed.
+67. Shoe marker in the .glb (5f4eafc, shoeMarkers beside clothMarkers). Crew socks not bending with the shoe = fault to fix (skirt session, after fault d).
