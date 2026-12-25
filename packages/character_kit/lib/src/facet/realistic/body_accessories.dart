@@ -2699,20 +2699,28 @@ List<RWornAccessory> _tee(
     part.weights.clear();
     part.idx.clear();
     // (A round neck, lower in front.)
-    final collar = collarY - 0.028;
+    final collar = collarY - 0.004;
     _skinCloth(
       s,
       part,
       const {'neck', 'chest', 'belly', 'hips'},
       keep: (p) =>
-          math.min(p.$2 - hem, collar - 0.25 * math.max(0.0, p.$3) - p.$2),
+          math.min(p.$2 - hem, collar - 0.4 * math.max(0.0, p.$3) - p.$2),
       out: (p) {
         final t = ((sp.hipsY + 0.1 - p.$2) / 0.05).clamp(0.0, 1.0);
         return 0.006 + 0.006 * t * t * (3 - 2 * t);
       },
       place: (p) => (
         0.5 + math.atan2(p.$1, p.$3) / (2 * math.pi),
-        0.3 + 0.7 * ((collar - p.$2) / (collar - hem)).clamp(0.0, 1.0),
+        () {
+          // (Down from the collar; out on the shoulders it is past the
+          // collar's rib, which is a ring round the neck.)
+          final down = ((collar - p.$2) / (collar - hem)).clamp(0.0, 1.0);
+          final from =
+              math.sqrt(p.$1 * p.$1 + p.$3 * p.$3) - sp.neckR * 1.5 - 0.012;
+          return 0.3 +
+              0.7 * math.max(down, (from / 0.02).clamp(0.0, 1.0) * 0.09);
+        }(),
       ),
     );
     for (final (i, side) in const ['L', 'R'].indexed) {
