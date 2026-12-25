@@ -49,6 +49,8 @@ import 'parts/pipes_build.dart';
 import 'parts/lights_paint.dart';
 import 'parts/service.dart';
 import 'parts/service_build.dart';
+import 'parts/shell_cuts.dart';
+import 'parts/shell_cuts_build.dart';
 import 'parts/shop_box.dart';
 import 'parts/theatre.dart';
 import 'parts/work_load.dart';
@@ -130,7 +132,10 @@ CarModel _build(CarDesign d, bool fit) {
     );
   }
   final body = CarKit.bodyOf(r);
-  final mounts = mountsFor(body, r.drive);
+  // (What cuts into the shell changes the room over the seats: an open
+  // top has no roof.)
+  final shellSpec = ShellSpec.of(r);
+  final mounts = shellMounts(mountsFor(body, r.drive), shellSpec);
   final wheels = WheelSpec.of(r, body);
   // Where the wheels stand: in the body's arches, or a three-wheeler's.
   final layout = WheelLayout.of(r);
@@ -140,9 +145,14 @@ CarModel _build(CarDesign d, bool fit) {
   final kit = KitSpec.of(r);
   // The livery, the stickers, the plates and the wear.
   final livery = CarKit.liveryOf(r);
-  final (built, movers) = modelled == null
+  final (built0, movers0) = modelled == null
       ? (greyBox(body), const <CarMover>[])
       : modelled.build(r.drive, kit);
+  // What cuts into the shell (an open top...): the body cut by its own
+  // lines and closed again (parts/shell_cuts_build.dart).
+  final (built, movers) = modelled == null
+      ? (built0, movers0)
+      : cutShell(shellSpec, body.id, built0, movers0, mounts, modelled.skin());
   // A three-wheeler's nose: everything ahead of the cabin gives way to
   // its cowl (parts/three_wheel_build.dart).
   final nose = Nose.of(r);

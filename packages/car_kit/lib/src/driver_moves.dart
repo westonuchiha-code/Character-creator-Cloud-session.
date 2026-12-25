@@ -544,7 +544,7 @@ double driverSideWall(
   double Function(double x) sill,
 ) {
   final c = car.mounts.cabin;
-  final s = sill(x), top = c.headroomY + car.lift;
+  final s = sill(x), top = c.ceilingY + car.lift;
   if (y <= s || top <= s) return c.doorHalfWidth;
   final t = ((y - s) / (top - s)).clamp(0.0, 1.0);
   return c.doorHalfWidth + (c.roofHalfWidth - c.doorHalfWidth) * t;
@@ -618,7 +618,7 @@ _Into _into(
   var roof = -1.0, side = -1.0, back = -1.0;
   for (var i = 0; i < head.at.length; i++) {
     at(head, i);
-    roof = math.max(roof, qy - (c.headroomAt(qx) + lift));
+    roof = math.max(roof, qy - (c.ceilingAt(qx) + lift));
     side = math.max(side, qz.abs() - driverSideWall(car, qx, qy, sill));
     back = math.max(back, backAt(c, qy - lift) - qx);
   }
@@ -639,7 +639,7 @@ _Into _into(
       }
       if (onHand >= 0.5) handTop[a] = math.max(handTop[a], qy);
       if (onUpper >= 0.5) shoulderTop[a] = math.max(shoulderTop[a], qy);
-      final roofY = c.headroomAt(qx) + lift;
+      final roofY = c.ceilingAt(qx) + lift;
       armRoof[a] = math.max(armRoof[a], qy - roofY);
       final out = qz.abs() - driverSideWall(car, qx, qy, sill);
       if (out <= 0) continue;
@@ -741,7 +741,7 @@ DriverKey _keyAt(
       final win = _window(car, seat);
       var wind =
           shoulder + up * (0.24 * h) - ahead * (0.04 * h) - out * (0.06 * h);
-      final roofY = c.headroomAt(shoulder.x + 0.15) + lift;
+      final roofY = c.ceilingAt(shoulder.x + 0.15) + lift;
       if (wind.y > roofY - 0.1 * h) {
         wind = Vector3(wind.x, roofY - 0.1 * h, wind.z);
       }
@@ -837,7 +837,7 @@ DriverKey _keyAt(
       final inward = -out;
       final hand = spec.height * 0.06;
       var top = shoulder + up * (0.55 * h * a) + inward * 0.05 + ahead * 0.06;
-      final roofY = c.headroomAt(top.x) + lift;
+      final roofY = c.ceilingAt(top.x) + lift;
       if (top.y > roofY - hand - 0.05) {
         top = Vector3(top.x, roofY - hand - 0.05, top.z);
       }

@@ -381,7 +381,7 @@ void main() {
 
   testWidgets('the Windows page winds each side window down', (tester) async {
     final body = carCategories[_cat('body')];
-    expect(body.pages.map((p) => p.label), ['Body', 'Windows']);
+    expect(body.pages.map((p) => p.label), ['Body', 'Windows', 'Top']);
     TextureCache.instance.enabled = false;
     addTearDown(() => TextureCache.instance.enabled = true);
     await _pump(tester, cat: _cat('body'), page: 1);

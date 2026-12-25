@@ -34,6 +34,8 @@ import 'racing_seats.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount, CarSide;
 import 'parts/bed_gear.dart';
+import 'parts/shell_cuts.dart';
+import 'parts/shell_cuts_build.dart' show isShellCutPiece;
 import 'parts/aero.dart' show AeroSpec, showWingOn;
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
@@ -895,6 +897,15 @@ Uint8List exportCarGlb(
         ],
         ridesOn: _bedRidesOn(m),
       ),
+      // What cuts into the shell: the top, its nodes, what it refuses
+      // (EXPORTS.md, Cars: Shell cuts).
+      'shellParts': ?shellGameData(
+        ShellSpec.of(m.design),
+        nodes: [
+          for (final p in m.pieces)
+            if (p.stage == 0 && isShellCutPiece(p.name)) p.name,
+        ],
+      ),
       // A three-wheeler's nose: which wheels it has, what turns with
       // its front wheel, and what it changes (EXPORTS.md, Cars:
       // Three-wheeler nose).
@@ -1044,6 +1055,9 @@ Map<String, Object?> cabinJson(CarModel m) {
   }
   return {
     'floorY': _round(c.floorY + lift),
+    // (An open top: the roof's height and lining are where it would be;
+    // nothing is over a head.)
+    if (c.roofless) 'roofless': true,
     'roofY': _round(c.headroomY + lift),
     // [z, y]: the roof lining's underside along the car.
     'lining': lining,

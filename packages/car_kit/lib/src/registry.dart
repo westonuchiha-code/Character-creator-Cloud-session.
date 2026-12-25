@@ -37,6 +37,8 @@ import 'parts/theatre.dart';
 import 'parts/work_load.dart';
 import 'parts/lights_build.dart';
 import 'parts/service.dart';
+import 'parts/shell_cuts.dart';
+import 'bodies/shell_lines.dart';
 import 'parts/wheels.dart';
 
 /// One choice in a slot.
@@ -303,7 +305,28 @@ abstract final class CarKit {
     ...theatreSlots,
     ...extraSlots,
     bedTopSlot,
+    ...shellSlots,
   ];
+
+  /// What cuts into the shell (parts/shell_cuts.dart): on every body,
+  /// kept by a shuffle of everything.
+  static final List<CarSlot> shellSlots = [
+    CarSlot(
+      CarTop.slot,
+      'Top',
+      [for (final v in CarTop.values) CarOption(v.name, v.label, note: v.note)],
+      area: 'body',
+      keep: true,
+      sparse: true,
+    ),
+  ];
+
+  /// The slot each option is in.
+  static final Map<CarOption, String> _slotOf = Map.identity()
+    ..addAll({
+      for (final s in slots)
+        for (final o in s.options) o: s.id,
+    });
 
   static CarOption _kit(
     Enum e,
@@ -821,6 +844,26 @@ abstract final class CarKit {
     for (final e in o.requiresAny.entries) {
       final s = slot(e.key);
       if (s != null && !e.value.contains(s.valueIn(d))) return o.requiresWhy;
+    }
+    // (What has no place with the shell's cuts: an open top's missing
+    // roof.)
+    if (CarTop.of(d) != CarTop.stock) {
+      final slotId = _slotOf[o];
+      if (slotId != null) {
+        final body = bodyOf(d);
+        if (shellClash(
+              d,
+              slotId,
+              o.id,
+              o.needs,
+              back: ShellLines.of(body.id)?.back,
+              bedOnRoof: bedPlaceOf(mountsOf(body)) == BedPlace.roof,
+              scoopOnRoof: _scoopOnRoof(d),
+            )
+            case final why?) {
+          return why;
+        }
+      }
     }
     return o.combo?.call(d);
   }

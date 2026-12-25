@@ -1085,6 +1085,17 @@ Categories and pages:
   bed (the cover and the work box take the whole bed), a wing, or what
   stands on the roof. They get damaged together (Damage page, **Bed
   parts**): knocked askew, then sagging, then caved in.
+- **Body, Top**: what cuts into the car's shell, on every body.
+  **Open top** takes the roof off above the windows behind the
+  windscreen: the windscreen and its frame stay, the door windows
+  become frameless (shorter, and they still wind down), the Gullwing
+  Coupe's doors swing out from the front instead of up, a hatch opens
+  like a boot lid, and the Roadster has its fabric top folded down
+  behind the seats. People sitting in it have nothing over their heads.
+  What needs a roof is greyed out with the reason (roof racks, signs and
+  everything on the roof, visors, curtains, louvres, a wing on a hatch,
+  a roof scoop). The side ledges get damaged with the rear wings.
+  **As built** puts the roof back.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's

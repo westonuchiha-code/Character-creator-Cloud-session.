@@ -357,7 +357,9 @@ String? damagePartOf(CarPiece p, String body) {
         n == 'flap.rear.$s' ||
         n == 'moulding.rear.$s' ||
         n == 'ribs.rear.$s' ||
-        n == 'bed.$s') {
+        n == 'bed.$s' ||
+        // (An open top's ledge along the side's top: the quarter's.)
+        n == 'top.ledge.$s') {
       return 'wing.rear.$s';
     }
   }

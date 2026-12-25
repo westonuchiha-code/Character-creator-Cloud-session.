@@ -1576,7 +1576,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   lining's underside along the car), `backGlass` (`[y, z]`: how far back
   a head may reach at each height), `sideHalfWidth`, `headClearance`,
   `hairClearance`. A character's `carSeats` (Character: Car seats) use
-  them.
+  them. With an open top (Cars: Shell cuts) it also has `roofless:
+  true`: `roofY` and `lining` are where the roof would be and nothing is
+  over a head (the seats are fitted that way).
 - `bay` (`node`, `shownWhenOpen`, `triangles`), `underglow` (`node`,
   `color`, `triangles`) and `lampLevels`: how bright a lit lamp is at each
   level (`dim` 0.6: tail lamps with the lights on; `low` 0.84: headlamps
@@ -2407,6 +2409,56 @@ back from the `.glb`, the axes, each tip inside its exhaust node's mouth,
 every tyre, every edge, the skid plate only when fitted, the rigs named
 are vfx_kit's). Review sheet: `apps/character_creator/tool/racing_fx_sheet_test.dart`
 MODE=seats (all nine bodies; every other MODE reads the seats too).
+
+### Cars: Shell cuts
+
+Parts that cut into the car's shell
+(`packages/car_kit/lib/src/parts/shell_cuts.dart`, built by
+`shell_cuts_build.dart` from each body's lines, `bodies/shell_lines.dart`):
+the body is built whole, then cut and the cut closed, the same way on
+all nine bodies.
+
+One slot so far, `top` ("Top", Body, Top):
+
+| `top` | Name | What |
+|-------|------|------|
+| `stock` | As built | the body's own roof |
+| `open` | Open top | the roof cut away above the belt behind the windscreen. Nodes `top.header` (a bar across the windscreen's top, the roof's colour, with a trim face under it), `top.pillar.right` / `top.pillar.left` (each windscreen pillar's back), `top.ledge.right` / `top.ledge.left` (a trim ledge along each side's top behind the doors, where there is one) and on the Roadster `top.folded` (its fabric top folded down behind the seats) |
+
+With the open top the file has no `roof`, `headliner`, back or hatch
+glass, quarter glass or a gullwing door's roof glass. The windscreen
+stays; the door windows are frameless, cut to 0.34 m over the belt
+(`openGlass`), and still wind down. A Gullwing Coupe's doors, with no
+roof to hinge on, swing from their front edge like any other door (axis
+up, 62 degrees). A liftgate, cut down to what is under the belt, opens
+from its new top edge like a boot lid. A truck's cab guard stays (a bar
+behind the seats). The cabin (`extras.cabin`) has `roofless: true`; the
+seats are fitted with nothing over a head.
+
+Nothing about the top is refused. What has nothing to stand on without
+a roof is refused with it (the creator greys it out with the reason;
+repair takes it off): roof parts (rack, basket, ladder, signs, roof
+show parts, poles, roof loads), rear window louvres and the mesh guard,
+window visors, curtains, the ivy and gear decorations, a shop box over
+the cab, bed parts on a roof, a wing on a hatch's top or a roof's edge
+(a wing on a deck or a show wing on a truck's bed rails stays) and a
+roof scoop.
+
+The file's extras carry `shellParts: {top, nodes (the nodes the cut
+added), roofless: true, refuses (the list above, in words)}`, only when
+the top is not the stock one; the design's `parts.top` is in
+`extras.design`.
+
+Damage: the ledges dent with the rear wing on their side
+(`wing.rear.right` / `wing.rear.left`, every stage in the file as
+`<piece>.<stage>`, Cars: Damage); the header and pillars are part of
+the windscreen frame and stay.
+
+Checked on every body, read back from the .glb
+(`packages/car_kit/test/shell_cuts_test.dart`; the drawing order, shut,
+open and with the windows down: `shell_cuts_flush_test.dart`); review
+sheets: `packages/car_kit/tool/shell_sheet_test.dart` SHEETS=open,
+opendamage, openclose.
 
 ### Cars: Windows
 
