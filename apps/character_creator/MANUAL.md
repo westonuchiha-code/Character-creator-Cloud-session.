@@ -46,6 +46,7 @@ says what each file is for.
 20. [If something goes wrong](#20-if-something-goes-wrong)
 21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
 22. [Game UI](#22-game-ui)
+23. [Lighting](#23-lighting)
 
 ---
 
@@ -2954,6 +2955,7 @@ A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
 A pack with a character (or with every effect ticked) also gets `energy/`:
 the energy attacks' pieces its energy moves are played with.
+Every pack gets `lighting/`: the lighting set (section 23).
 
 Where it goes: Windows and Linux: `Documents/Character Creator/<pack>`.
 Android: `Asset Locker/Game packs/<pack>`.
@@ -3387,3 +3389,120 @@ screens with soft edges, so they come as `<name>.png` and
 style (`neon_speedo`). Full detail for game makers: EXPORTS.md, "Racing
 HUD: ten styles". A single export also goes to the Asset Locker's
 Sprites.
+
+---
+
+## 23. Lighting
+
+A lighting set shared by every creator (`packages/lighting_kit`): looks
+that light whatever is put in them (a room, an outdoor area, a character,
+a car), for games, videos, cut scenes and screenshots. Nothing in a
+creator is changed by it: the creators' own light is as it always was,
+and every look ships so a game picks.
+
+**What is in the set**
+
+- **33 looks**: times, weathers and moods.
+- **9 shot set-ups**: lights set out round the camera for a
+  picture or a cut scene, wherever the subject stands.
+- **18 light fixtures**: lights that flicker, pulse, flash and sweep,
+  to stand anywhere (a fire, a television, a police bar, club spots).
+- **Shadows** under characters, cars and things: a soft blot sized by the
+  look (short and dark at noon, long at golden hour, faint under cloud).
+- **A grade** on the finished picture where a look has one (a flashback's
+  faded sepia).
+
+**The looks**
+
+| Name | What it is |
+|------|------------|
+| Clear day | The creators' own daylight: even, a little warm. |
+| Golden hour | A low orange sun, long shadows, cool shade. |
+| Overcast | A grey lid of cloud: soft light from everywhere, hardly a shadow. |
+| Harsh noon | The sun straight overhead: hard light, dark shade, short shadows. |
+| Moonlight | A clear night: blue light from a high moon, the lamps on. |
+| Blue hour | Just after sunset: everything deep blue, the first lamps on. |
+| Dawn mist | A pink sunrise through thin mist. |
+| Neon night | A city night lit by signs: magenta one side, cyan the other. |
+| Rain | A wet grey day: dull light, a close horizon, wet ground. |
+| Storm | Near dark under black cloud, lit white by lightning. |
+| Fog | Thick pale fog: nothing shows beyond a few steps. |
+| Snow day | Bright and cold: a low white sun, light thrown up off the snow. |
+| Desert heat | Wasteland sun: white-hot light, warm bounce off the sand, far haze. |
+| Sunset backlight | The sun going down behind everything: orange edges, dusky fronts. |
+| Dungeon torchlight | Underground dark, a carried torch's warm restless light. |
+| Campfire | Night outdoors by a fire: warm from low in front, cool moon behind. |
+| Spooky green | A sick green night: light from under, a glowing mist. |
+| Blood moon | A red moon over a black land: the boss is near. |
+| Underwater | Blue-green depths: light wavering down from the surface. |
+| Forge glow | Lava or a furnace below: red light from under, black above. |
+| Stage spotlight | A dark stage, one white spot from above, a blue one from behind. |
+| Dramatic side light | One hard light from the side: half lit, half black. |
+| Flashback | A memory: washed out, sepia, glowing at the edges. |
+| Dream | Bright and soft all over: a dream, a heaven, a title screen. |
+| Cosy lamp | Indoors in the evening: one warm lamp, blue from the window. |
+| Fluorescent | Shop, office and mall light: flat, cold, a little green. |
+| Broken tube | A dark corridor under one failing tube. |
+| TV in the dark | A dark room lit only by a television's jumping light. |
+| Arcade glow | A dim arcade: screens and signs in every colour. |
+| Police lights | Night, red and blue flashing in turn from two sides. |
+| Club lights | A dance floor: coloured spots changing overhead, a strobe. |
+| Red alert | Alarm: everything pulsing red, a beacon sweeping round. |
+| Ship interior | A spaceship or a lab: cold blue from above, floor strips, one warm console. |
+
+**The shot set-ups**
+
+| Name | What it is |
+|------|------------|
+| Portrait close-up | A soft warm key by the camera, a cool fill, a light in the hair. |
+| Three-point rig | Key, fill and back light: the studio standard. |
+| Silhouette against the sky | A black shape before a burning sky, a thread of light on its edge. |
+| Hero rim | Dark front, two coloured lights from behind: a poster shot. |
+| Top light | One lamp straight overhead in the dark: an interrogation. |
+| Under light | Lit from below, as by a torch held under the chin: a scare. |
+| Beauty light | The key high over the camera, a glow from below: flattering. |
+| Two-colour split | Warm from one side, cold from the other: a face-off, a choice. |
+| Showroom | Even light all round with soft edges: a car, an item, a turntable. |
+
+**The light fixtures**
+
+| Name | What it is |
+|------|------------|
+| Candle | A small steady flame with a slow waver. |
+| Torch | A wall or hand torch: warm, restless. |
+| Camp fire | A fire on the ground: a wide warm pool, embers under it. |
+| Fireplace | A fire in a hearth, thrown forward into the room. |
+| Television | A screen's light jumping from shot to shot, thrown forward. |
+| Arcade screen | A game cabinet's screen: bright colours changing. |
+| Police light bar | Red and blue double flashes in turn (on a roof: 1.2 m wide). |
+| Amber beacon | A turning warning lamp: a beam sweeping round (tow truck, road works). |
+| Alarm lamp | A red lamp pulsing once a second. |
+| Strobe | Six white flashes a second. |
+| Club spots | Three spots aimed down at a floor, changing colour in turn (hang them about 3 m up). |
+| Mirror ball | Two thin beams turning opposite ways, changing colour. |
+| Neon sign | A sign's coloured glow with a faint buzz (recolour it to the sign). |
+| Broken tube | A failing strip light: stutters, drops out, comes back. |
+| Lamp cone | A steady cone straight down from a lamp head (stand it at the head's height). |
+| Searchlight | A narrow white beam sweeping slowly round. |
+| Lightning | A double white flash every four seconds or so (stand it high and far off). |
+| Magic orb | A slow glow drifting through colours: a crystal, a save point. |
+
+**The light types behind them** (engine3d): a sun with a direction, more
+lights from far away (fill, back), point lights, spotlights with a cone,
+a coloured rim along edges, and lights that change over time (flicker,
+pulse, strobe, steps, colour cycle, a sweeping beam). They work in the
+PS1 look (the default) and the clean look.
+
+**Where you get it**: every **Game pack** (section 15) has a `lighting/`
+folder with `lighting.json` (every look, shot set-up and fixture as
+numbers) and `shadow_blots.png` (the shadows' picture). `EXPORTS.md`,
+"Lighting", says what every number means, with the sums, so a game or a
+video tool makes the same light.
+
+**Outdoor areas**: each look names the time of day it sits on (dawn, day,
+dusk or night), so a game loads that file of the area and puts the look
+over it; looks for the dark say the lamps are on, and torchlight makes
+them flicker.
+
+Not in the app yet: a picker in the creators' previews to see a design
+under a look (the looks are in the export and the review sheets only).
