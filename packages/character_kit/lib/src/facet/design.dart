@@ -519,7 +519,19 @@ class CharacterDesign {
     this.leftHand,
     this.kept = const {},
     this.style = FacetStyle.classic,
+    this.lighting,
   });
+
+  /// The lighting look it is shown in (a lighting_kit look's or shot's
+  /// id: EXPORTS.md, Lighting), or null: the creator's plain light. Saved
+  /// as `lighting` and named in its .glb's extras; a game may use it or
+  /// any other look of the set.
+  final String? lighting;
+
+  static const _keep = Object();
+
+  /// This design shown in the lighting look [id] (null: plain light).
+  CharacterDesign withLighting(String? id) => copyWith(lighting: id);
 
   /// The look it is painted in ([FacetStyle]): the base set's own, or
   /// painted textures. Saved as `style` (left out for the base set's).
@@ -673,6 +685,7 @@ class CharacterDesign {
     required WeaponDesign? leftHand,
   }) => CharacterDesign(
     style: style,
+    lighting: lighting,
     name: name,
     body: body,
     proportions: proportions,
@@ -734,6 +747,7 @@ class CharacterDesign {
   /// This design without its outerwear.
   CharacterDesign get withoutOuter => CharacterDesign(
     style: style,
+    lighting: lighting,
     name: name,
     body: body,
     proportions: proportions,
@@ -791,8 +805,10 @@ class CharacterDesign {
     Map<String, PaintedArt>? art,
     Map<String, String>? kept,
     FacetStyle? style,
+    Object? lighting = _keep,
   }) => CharacterDesign(
     style: style ?? this.style,
+    lighting: identical(lighting, _keep) ? this.lighting : lighting as String?,
     kept: kept ?? this.kept,
     art: art ?? this.art,
     necklaces: necklaces ?? this.necklaces,
@@ -870,6 +886,7 @@ class CharacterDesign {
     'version': version,
     'model': model,
     if (style != FacetStyle.classic) 'style': style.name,
+    if (lighting != null) 'lighting': lighting,
     'name': name,
     'body': body,
     // (The body type's name as users see it, for readers of the file; the
@@ -942,6 +959,7 @@ class CharacterDesign {
     }
     return CharacterDesign(
       style: FacetStyle.named(j['style']),
+      lighting: j['lighting'] is String ? j['lighting'] as String : null,
       name: id('name', d.name),
       body: id('body', d.body),
       proportions: Proportions.fromJson(j['proportions']),

@@ -1866,6 +1866,7 @@ abstract final class CarKit {
         texts: {for (final t in texts) t.id: t.valueIn(d)},
         damage: repairDamage(d, body.id),
         tyres: repairTyres(d),
+        lighting: d.lighting,
       ),
     );
   }

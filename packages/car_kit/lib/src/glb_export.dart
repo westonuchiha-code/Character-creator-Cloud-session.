@@ -739,6 +739,8 @@ Uint8List exportCarGlb(
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+      // (The lighting look it was shown in: EXPORTS.md, Lighting.)
+      if (m.design.lighting != null) 'lighting': m.design.lighting,
       'design': m.design.toJson(),
       'seats': [for (final seat in m.seats) 'seat_${seat.id}'],
       'cabin': cabinJson(m),

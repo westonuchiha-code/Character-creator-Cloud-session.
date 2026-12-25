@@ -29,7 +29,19 @@ class CarDesign {
     this.texts = const {},
     this.damage = const {},
     this.tyres = const {},
+    this.lighting,
   });
+
+  /// The lighting look it is shown in (a lighting_kit look's or shot's
+  /// id: EXPORTS.md, Lighting), or null: the creator's plain light. Saved
+  /// as `lighting` and named in its .glb's extras; a game may use it or
+  /// any other look of the set.
+  final String? lighting;
+
+  static const _keep = Object();
+
+  /// This design shown in the lighting look [id] (null: plain light).
+  CarDesign withLighting(String? id) => copyWith(lighting: id);
 
   static const kind = 'car';
   static const version = 1;
@@ -54,7 +66,9 @@ class CarDesign {
     Map<String, String>? texts,
     Map<String, String>? damage,
     Map<String, String>? tyres,
+    Object? lighting = _keep,
   }) => CarDesign(
+    lighting: identical(lighting, _keep) ? this.lighting : lighting as String?,
     name: name ?? this.name,
     parts: parts ?? this.parts,
     colors: colors ?? this.colors,
@@ -80,6 +94,7 @@ class CarDesign {
     if (texts.isNotEmpty) 'texts': texts,
     if (damage.isNotEmpty) 'damage': damage,
     if (tyres.isNotEmpty) 'tyres': tyres,
+    if (lighting != null) 'lighting': lighting,
   };
 
   factory CarDesign.fromJson(Object? j) {
@@ -108,6 +123,7 @@ class CarDesign {
       texts: words(j['texts']),
       damage: words(j['damage']),
       tyres: words(j['tyres']),
+      lighting: j['lighting'] is String ? j['lighting'] as String : null,
     );
   }
 
@@ -115,6 +131,7 @@ class CarDesign {
   bool operator ==(Object other) =>
       other is CarDesign &&
       other.name == name &&
+      other.lighting == lighting &&
       _same(other.parts, parts) &&
       _same(other.colors, colors) &&
       _same(other.texts, texts) &&
@@ -124,6 +141,7 @@ class CarDesign {
   @override
   int get hashCode => Object.hash(
     name,
+    lighting,
     Object.hashAllUnordered(parts.entries.map((e) => '${e.key}=${e.value}')),
     Object.hashAllUnordered(colors.entries.map((e) => '${e.key}=${e.value}')),
     Object.hashAllUnordered(texts.entries.map((e) => '${e.key}=${e.value}')),

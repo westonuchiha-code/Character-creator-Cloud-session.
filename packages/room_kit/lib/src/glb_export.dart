@@ -1047,6 +1047,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // (Skid marks: the set on each ground, the pictures beside the
       // file: skid_grounds.dart.)
       'skidMarks': roomSkidMarks(d, names),
+      // (The lighting look it was shown in: EXPORTS.md, Lighting.)
+      if (d.lighting != null) 'lighting': d.lighting,
       'design': d.toJson(),
     },
     'extensionsUsed': [
