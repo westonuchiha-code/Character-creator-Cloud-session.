@@ -25,6 +25,7 @@ RoomDesign _roadSample() {
     depth: 200,
     floor: 'phGrass',
     outdoor: true,
+    backdrop: AreaBackdrop.hills,
     sky: 0xFF8CC0EC,
   );
   var design = repairRoom(
@@ -100,6 +101,7 @@ RoomDesign _interchange() {
     depth: 200,
     floor: 'phGrass',
     outdoor: true,
+    backdrop: AreaBackdrop.skyline,
     sky: 0xFF8CC0EC,
   );
   final highway = const RoomStreet(
@@ -221,6 +223,7 @@ RoomDesign _townStreets() {
     depth: 200,
     floor: 'phGrass',
     outdoor: true,
+    backdrop: AreaBackdrop.skyline,
     sky: 0xFF8CC0EC,
   );
   final ring = RoomStreet.roundabout(

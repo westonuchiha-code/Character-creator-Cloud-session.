@@ -706,5 +706,6 @@
       "paving": 2.5,
       "units": 1
     }
-  ]
+  ],
+  "backdrop": "skyline"
 }

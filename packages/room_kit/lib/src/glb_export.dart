@@ -817,7 +817,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // it, as engine3d's glowing clear surfaces are; black adds
       // nothing.)
       // (The sky's clouds: its colours as they are, no fog on them.)
-      if (name == skyMaterial) 'extras': {'fogged': false},
+      // (The far backdrop too: its haze is in its colours.)
+      if (name == skyMaterial || name == 'backdrop')
+        'extras': {'fogged': false},
       if (name == haloMaterial ||
           name == wetShineMaterial ||
           name == skyGlowMaterial)

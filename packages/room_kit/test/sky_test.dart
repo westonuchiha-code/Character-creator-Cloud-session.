@@ -290,7 +290,9 @@ void main() {
   });
 
   test('the sky is no part of the place\'s size, and takes no snow', () {
-    final d = townEdgeSample;
+    // (Without its far hills, which a file does count in its size: the
+    // sky alone is in question here.)
+    final d = townEdgeSample.copyWith(backdrop: AreaBackdrop.none);
     final x = glbJson(exportRoomGlb(d))['extras'] as Map;
     final size = (x['size'] as List).cast<num>();
     expect(size[0], lessThan(d.widthM + 40));

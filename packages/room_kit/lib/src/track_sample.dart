@@ -82,6 +82,7 @@ RoomDesign _trackSample() {
     depth: 200,
     floor: 'phGrass',
     outdoor: true,
+    backdrop: AreaBackdrop.woodedHills,
     sky: 0xFF8CC0EC,
   );
   PlacedObject o(String id, String type, int x, int z, [int turn = 0]) =>

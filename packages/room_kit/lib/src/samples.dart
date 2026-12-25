@@ -228,6 +228,7 @@ final RoomDesign yardSample = _fill(
     floor: 'grass',
     walls: 'hedge',
     outdoor: true,
+    backdrop: AreaBackdrop.hills,
     fence: 1.0,
     openings: [
       RoomOpening(

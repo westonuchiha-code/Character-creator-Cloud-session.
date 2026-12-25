@@ -27,6 +27,7 @@ RoomDesign _townEdge() {
     depth: 100,
     floor: 'phGrass',
     outdoor: true,
+    backdrop: AreaBackdrop.hills,
     sky: 0xFF8CC0EC,
   );
   var t = RoomTerrain.flat(d);
