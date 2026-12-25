@@ -17,7 +17,12 @@ Map<String, Object?> _json(Uint8List glb) {
 
 void main() {
   test('every accessory has a slot the body has, and a name of its own', () {
-    final slots = {for (final s in PartSlot.accessories) s.name, 'shoes'};
+    final slots = {
+      for (final s in PartSlot.accessories) s.name,
+      'shoes',
+      'top',
+      'bottom',
+    };
     final ids = <String>{};
     for (final a in RAccessory.all) {
       expect(slots, contains(a.slot), reason: a.id);
@@ -157,13 +162,101 @@ void main() {
           }
           // (A hat's peak or brim stands furthest off: a fedora's brim
           // 17 cm; anything else lies within 6 cm of the skin.)
-          final most = a.slot == 'head' ? 0.2 : 0.06;
+          // (A shirt hangs off the waist; a hat's brim stands out.)
+          final most = switch (a.slot) {
+            'head' => 0.2,
+            'top' || 'bottom' => 0.12,
+            _ => 0.06,
+          };
           expect(near, lessThan(most * most), reason: '${a.id} corner $i');
           var sum = 0.0;
           for (var k = 0; k < 4; k++) {
             sum += p.weights[i * 4 + k];
           }
           expect(sum, closeTo(1, 1e-6), reason: a.id);
+        }
+      }
+    });
+  }
+
+  for (final (name, base) in bodies) {
+    test('clothes cover the skin under them: $name', () {
+      // Each corner of the skin a garment lies on has cloth outside it
+      // close by: none comes through.
+      void covered(
+        String id,
+        String slot,
+        bool Function(RPart, double x, double y) on,
+      ) {
+        final body = RealisticBody.build(
+          base.copyWith(accessories: {slot: id}),
+        );
+        final cloth = body.accessories.single.part;
+        var bare = 0, seen = 0;
+        final where = <String>[];
+        for (final s in body.parts) {
+          if (s.zone == null) continue;
+          for (var i = 0; i < s.count; i++) {
+            final x = s.pos[i * 3], y = s.pos[i * 3 + 1], z = s.pos[i * 3 + 2];
+            if (!on(s, x, y)) continue;
+            seen++;
+            // (Cloth straight out from the corner, along the way the
+            // skin faces there: however far it hangs off.)
+            final nx = s.nor[i * 3],
+                ny = s.nor[i * 3 + 1],
+                nz = s.nor[i * 3 + 2];
+            var out = false;
+            for (var q = 0; q < cloth.count && !out; q++) {
+              final dx = cloth.pos[q * 3] - x,
+                  dy = cloth.pos[q * 3 + 1] - y,
+                  dz = cloth.pos[q * 3 + 2] - z;
+              final along = dx * nx + dy * ny + dz * nz;
+              if (along < 0.002) continue;
+              final sx = dx - nx * along,
+                  sy = dy - ny * along,
+                  sz = dz - nz * along;
+              out = sx * sx + sy * sy + sz * sz < 0.05 * 0.05;
+            }
+            if (!out) {
+              bare++;
+              where.add(
+                '${s.zone} (${x.toStringAsFixed(2)}, ${y.toStringAsFixed(2)}, ${z.toStringAsFixed(2)})',
+              );
+            }
+          }
+        }
+        expect(seen, greaterThan(100), reason: id);
+        expect(
+          bare,
+          0,
+          reason:
+              '$id: $bare of $seen corners come through: ${where.take(40).join(' ')}',
+        );
+      }
+
+      final sp = base.spec;
+      for (final a in RAccessory.all) {
+        if (a.slot == 'top') {
+          covered(
+            a.id,
+            'top',
+            (s, x, y) =>
+                (s.zone == 'chest' || s.zone == 'belly') &&
+                y < sp.shoulderY - 0.06,
+          );
+        } else if (a.slot == 'bottom') {
+          covered(
+            a.id,
+            'bottom',
+            (s, x, y) =>
+                (s.zone == 'hips' ||
+                    s.zone!.startsWith('thigh') ||
+                    s.zone!.startsWith('shin')) &&
+                y > 0.12 &&
+                y < sp.hipsY &&
+                // (Not the seam between the legs, which faces the other leg.)
+                x.abs() > 0.01,
+          );
         }
       }
     });
@@ -178,6 +271,8 @@ void main() {
         'neck': 'r_chain_gold',
         'wrists': 'r_watch_steel',
         'shoes': 'r_hightop_black',
+        'top': 'r_tee_white',
+        'bottom': 'r_jeans_blue',
       };
       final d = RealisticDesign(sex: sex, accessories: worn);
       final glb = exportRealisticBody(d).glb;
@@ -192,11 +287,18 @@ void main() {
         expect(extras['accessory'], e.value);
         expect(extras['slot'], e.key);
         expect(extras['label'], RAccessory.of(e.value)!.label);
-        // (Shoes say which skin they hide: the feet.)
-        expect(
-          extras['covers'],
-          e.key == 'shoes' ? ['footL', 'footR'] : isNull,
-        );
+        // (Shoes and clothes say which skin they hide.)
+        final covers = extras['covers'];
+        switch (e.key) {
+          case 'shoes':
+            expect(covers, ['footL', 'footR']);
+          case 'top':
+            expect(covers, containsAll(['chest', 'belly']));
+          case 'bottom':
+            expect(covers, containsAll(['hips', 'thighL', 'shinBottomR']));
+          default:
+            expect(covers, isNull);
+        }
         expect(node['skin'], isNotNull, reason: 'it moves with the body');
         // Its own material and picture.
         final prim =

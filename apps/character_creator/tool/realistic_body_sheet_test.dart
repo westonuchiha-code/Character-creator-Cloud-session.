@@ -767,6 +767,84 @@ void main() {
       }
     }
 
+    if (which.contains('clothes')) {
+      // The realistic style's clothes, each outfit from its own
+      // exported .glb.
+      const outfits = <(String, Map<String, String>)>[
+        ('blue jeans alone', {'bottom': 'r_jeans_blue'}),
+        (
+          'white T-shirt, blue jeans',
+          {'top': 'r_tee_white', 'bottom': 'r_jeans_blue'},
+        ),
+        (
+          'black T-shirt, black jeans, sneakers',
+          {
+            'top': 'r_tee_black',
+            'bottom': 'r_jeans_black',
+            'shoes': 'r_sneaker_white',
+          },
+        ),
+        (
+          'white T-shirt, jeans, boots, cap, chain',
+          {
+            'top': 'r_tee_white',
+            'bottom': 'r_jeans_blue',
+            'shoes': 'r_boot_tan',
+            'head': 'r_cap_black',
+            'neck': 'r_chain_gold',
+          },
+        ),
+      ];
+      const w = 300, h = 600;
+      for (final s in sexes) {
+        final sheet = _Sheet(
+          12 + outfits.length * 4 * (w + 12),
+          50 + h + 34,
+          'Realistic ${s.label.toLowerCase()}: clothes, each outfit from its '
+          'own exported .glb',
+        );
+        for (final (i, (label, worn)) in outfits.indexed) {
+          final d = of(s).copyWith(accessories: worn);
+          final (node, _, _) = await body(d, file: 'outfit_${s.name}_$i');
+          File('$_out/outfit_${s.name}_$i.glb').deleteSync();
+          for (final (k, yaw) in const [0.3, 1.5708, 3.4].indexed) {
+            sheet.put(
+              await _shot(
+                r,
+                node,
+                clean,
+                Vector3(0, d.spec.height / 2, 0),
+                d.spec.height * 1.08,
+                yaw,
+                w,
+                h,
+              ),
+              12.0 + (i * 4 + k) * (w + 12),
+              50,
+              label,
+            );
+          }
+          // (The waist close: where the shirt's hem meets the jeans.)
+          sheet.put(
+            await _shot(
+              r,
+              node,
+              clean,
+              Vector3(0, d.spec.hipsY - 0.06, 0),
+              0.62,
+              i.isEven ? 3.6 : 0.5,
+              w,
+              h,
+            ),
+            12.0 + (i * 4 + 3) * (w + 12),
+            50,
+            'waist, close',
+          );
+        }
+        await sheet.save('body_${s.name}_8_clothes');
+      }
+    }
+
     if (which.contains('shoes')) {
       // The realistic style's shoes, each from its own exported .glb.
       const w = 250, h = 250;

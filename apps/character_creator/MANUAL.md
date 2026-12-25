@@ -3233,7 +3233,10 @@ A chooses, B closes):
   head and recoloured: Snapback, Bucket hat, Fedora, Round glasses, Square
   glasses, Hoops. Last is **Shoes**: None (barefoot), White sneakers, Black
   high-tops, Navy skate shoes, Tan work boots, each pair made round the body's
-  own feet. All of them are in the exported file, each as its own piece
+  own feet. Before the shoes come the clothes, made new for this style:
+  **Top** (None, White T-shirt, Black T-shirt) and **Bottoms** (None, Blue
+  jeans, Black jeans). They are cloth built round the body's own shape, so
+  they fit any slider setting; the underwear stays on under them. All of them are in the exported file, each as its own piece
   (see EXPORTS.md).
 - **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;
   kind `character`, model `realistic`); **Load from Asset Locker** (only
