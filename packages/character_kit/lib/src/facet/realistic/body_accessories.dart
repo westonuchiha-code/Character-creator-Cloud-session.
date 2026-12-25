@@ -2852,7 +2852,8 @@ List<RWornAccessory> _hair(
   final high = top - chin;
   final flat = s.underHat;
   final edge = flat ? 0.003 : cut.edge;
-  final crown = flat ? 0.004 : cut.top;
+  // (Under a hat its top lies right on the scalp: the hat hides it.)
+  final crown = flat ? 0.0005 : cut.top;
   final round = flat ? 0.0 : cut.round;
   // The hairline: a tilted plane, high on the brow, low at the nape.
   final yFront = chin + high * 0.84;
