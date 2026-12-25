@@ -1095,7 +1095,15 @@ Categories and pages:
   What needs a roof is greyed out with the reason (roof racks, signs and
   everything on the roof, visors, curtains, louvres, a wing on a hatch,
   a roof scoop). The side ledges get damaged with the rear wings.
-  **As built** puts the roof back.
+  **Pop-up top** puts a camper's lid on the roof, hinged at the front:
+  open it with the doors and lids (pose buttons) and its back lifts on a
+  slate canvas tent. **High roof** puts a raised box roof on, with a peak
+  over the windscreen and a small window down each side; a roof rack or
+  anything else on the roof stands on top of it. On the Gullwing Coupe
+  both are narrower, between the doors' hinges. Roof racks and other
+  roof parts are greyed out with the pop-up top (it has the roof), and a
+  wing on a hatch or a roof scoop with either. Both get damaged as
+  **Top** on the Damage page. **As built** puts the roof back.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's

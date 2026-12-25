@@ -121,9 +121,19 @@ class _Shown {
   void open(Set<String> ids) {
     final named = <String, Node>{};
     _walk(root, (n) => named.putIfAbsent(n.name, () => n));
+    // (What is inside the body until a part opens, shown as a game
+    // would: only with it open.)
     for (final n in (json['nodes']! as List).cast<Map<String, Object?>>()) {
       final e = n['extras'];
-      if (e is! Map || e['opens'] != true || !ids.contains(n['name'])) {
+      if (e is Map && e['showsWith'] is String) {
+        named[n['name'] as String]?.visible = ids.contains(e['showsWith']);
+      }
+    }
+    for (final n in (json['nodes']! as List).cast<Map<String, Object?>>()) {
+      final e = n['extras'];
+      if (e is! Map ||
+          e['opens'] != true ||
+          !ids.contains(e['opensWith'] ?? n['name'])) {
         continue;
       }
       final node = named[n['name'] as String];
@@ -387,6 +397,73 @@ void main() {
           ],
           cw: 380,
           ch: 290,
+        );
+      }
+      if (want('pop')) {
+        await _sheet(
+          'shell_pop_top.png',
+          'Pop-up top on every body (each car read back from its exported '
+              '.glb)',
+          presets,
+          [
+            ('Stock', top('stock'), const {}, _View.wide),
+            ('Shut', top('popTop'), const {}, _View.wide),
+            ('Open', top('popTop'), const {popTopLid}, _View.wide),
+            ('Side, open', top('popTop'), const {popTopLid}, _View.side),
+            ('From behind', top('popTop'), const {popTopLid}, _View.rear),
+            ('Shut, side', top('popTop'), const {}, _View.side),
+          ],
+          cw: 380,
+          ch: 290,
+        );
+      }
+      if (want('high')) {
+        await _sheet(
+          'shell_high_roof.png',
+          'High roof on every body (each car read back from its exported '
+              '.glb)',
+          presets,
+          [
+            ('Stock', top('stock'), const {}, _View.wide),
+            ('High roof', top('highRoof'), const {}, _View.wide),
+            ('Side', top('highRoof'), const {}, _View.side),
+            ('From behind', top('highRoof'), const {}, _View.rear),
+            (
+              'With a basket',
+              (p, _) => CarKit.repair(
+                _with(p, {'top': 'highRoof', 'roofRack': 'basket'}),
+              ),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Doors open',
+              top('highRoof'),
+              CarPose.allOpen.open.keys.toSet(),
+              _View.wide,
+            ),
+          ],
+          cw: 380,
+          ch: 290,
+        );
+      }
+      if (want('topdamage')) {
+        await _sheet(
+          'shell_top_damage.png',
+          'Pop-up top and high roof damaged (every part at each stage)',
+          presets,
+          [
+            for (final t in ['popTop', 'highRoof'])
+              for (final st in DamageStage.values.skip(1))
+                (
+                  '${t == 'popTop' ? 'Pop-up' : 'High'}: ${st.label}',
+                  top(t, st),
+                  t == 'popTop' ? const {popTopLid} : const <String>{},
+                  _View.wide,
+                ),
+          ],
+          cw: 300,
+          ch: 230,
         );
       }
       if (want('openclose')) {

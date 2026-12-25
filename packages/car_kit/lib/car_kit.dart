@@ -54,7 +54,16 @@ export 'src/parts/bed_gear.dart';
 export 'src/parts/bed_gear_build.dart' show bedGearTexture, buildBedTop;
 export 'src/parts/shell_cuts.dart';
 export 'src/parts/shell_cuts_build.dart'
-    show clipPieceBy, cutShell, isShellCutPiece, openGlass, openPillar;
+    show
+        clipPieceBy,
+        cutShell,
+        highRoofTop,
+        isShellCutPiece,
+        isShellTopGear,
+        openGlass,
+        openPillar,
+        shellShownWith,
+        shellTopTexture;
 export 'src/bodies/shell_lines.dart';
 export 'src/parts/engine.dart';
 export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet, tailPipeAt;

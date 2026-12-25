@@ -201,6 +201,7 @@ class CarMover {
     this.slide,
     this.on,
     this.sill,
+    this.opensWith,
   });
 
   /// Its mount's id: 'door.right', 'door.left', 'bonnet', 'hatch'.
@@ -221,9 +222,21 @@ class CarMover {
   /// once it has moved is inside the door.
   final Vector3? sill;
 
+  /// The part it opens with, by the same amount (a pop-up top's canvas:
+  /// its lid). Null: it opens as the pose says for [id].
+  final String? opensWith;
+
   /// This part moved by [by].
-  CarMover moved(Vector3 by) =>
-      CarMover(id, pivot + by, axis, angle, slide: slide, on: on, sill: sill);
+  CarMover moved(Vector3 by) => CarMover(
+    id,
+    pivot + by,
+    axis,
+    angle,
+    slide: slide,
+    on: on,
+    sill: sill,
+    opensWith: opensWith,
+  );
 }
 
 /// A camera shot of a car: looking at [target] across [span] metres, from
@@ -805,7 +818,7 @@ class Car {
     for (final m in model.movers) {
       final node = _movers[m.id];
       if (node == null) continue;
-      final open = openOf(m.id);
+      final open = openOf(m.opensWith ?? m.id);
       final q = Quaternion.axisAngle(m.axis, m.angle * open);
       if (m.slide case final by?) {
         node.position = _restOf(m) + by * open;

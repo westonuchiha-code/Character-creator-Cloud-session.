@@ -466,6 +466,9 @@ Uint8List exportCarGlb(
           'openAngle': _round(mv.angle),
         },
         'on': ?mv.on,
+        // (Opened by the same amount as that part: a pop-up top's
+        // canvas with its lid.)
+        'opensWith': ?mv.opensWith,
         // (A window: up from its door's belt; what of it is under that
         // is inside the door. How much of the pane goes down.)
         if (mv.sill case final up?) 'sill': _v3(up),
@@ -904,6 +907,10 @@ Uint8List exportCarGlb(
         nodes: [
           for (final p in m.pieces)
             if (p.stage == 0 && isShellCutPiece(p.name)) p.name,
+        ],
+        opens: [
+          for (final mv in m.movers)
+            if (isShellCutPiece(mv.id)) mv.id,
         ],
       ),
       // A three-wheeler's nose: which wheels it has, what turns with

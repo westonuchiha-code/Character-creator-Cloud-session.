@@ -49,6 +49,7 @@ import 'parts/pipes_build.dart';
 import 'parts/lights_paint.dart';
 import 'parts/service.dart';
 import 'parts/service_build.dart';
+import 'bodies/shell_lines.dart';
 import 'parts/shell_cuts.dart';
 import 'parts/shell_cuts_build.dart';
 import 'parts/shop_box.dart';
@@ -135,7 +136,11 @@ CarModel _build(CarDesign d, bool fit) {
   // (What cuts into the shell changes the room over the seats: an open
   // top has no roof.)
   final shellSpec = ShellSpec.of(r);
-  final mounts = shellMounts(mountsFor(body, r.drive), shellSpec);
+  final mounts = shellMounts(
+    mountsFor(body, r.drive),
+    shellSpec,
+    ShellLines.of(body.id),
+  );
   final wheels = WheelSpec.of(r, body);
   // Where the wheels stand: in the body's arches, or a three-wheeler's.
   final layout = WheelLayout.of(r);
@@ -545,7 +550,7 @@ CarModel _build(CarDesign d, bool fit) {
       for (final w in windows) w.mover,
     ],
     windows: windows,
-    shownWith: kitShownWith(kit),
+    shownWith: {...kitShownWith(kit), ...shellShownWith(pieces)},
     page: page.px,
     pageSize: pageTexels,
     glassTint: CarKit.windowTintOf(r),

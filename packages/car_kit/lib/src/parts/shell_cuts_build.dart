@@ -8,12 +8,14 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:room_kit/room_kit.dart' show RoomTexture, roomTextures;
 
 import '../bodies/shell_lines.dart';
 import '../geometry.dart';
 import '../model.dart';
 import '../mounts.dart';
 import '../paint/page.dart';
+
 import 'kit_build.dart' show KitSkin;
 import 'shell_cuts.dart';
 
@@ -116,6 +118,40 @@ CarPiece? clipPieceBy(
   );
 }
 
+/// [p] cut in two along where [cut] is 0 (car space), each of its
+/// triangles on one side: no face of it runs across the line (a part
+/// standing on it sorts truly against it).
+CarPiece splitPieceBy(
+  CarPiece p,
+  double Function(double x, double y, double z) cut,
+) {
+  final a = clipPieceBy(p, cut);
+  final b = clipPieceBy(p, (x, y, z) => -cut(x, y, z));
+  if (a == null || identical(a, p)) return b ?? p;
+  if (b == null || identical(b, p)) return a;
+  return p.withMesh(_join(a.mesh, b.mesh));
+}
+
+Mesh _join(Mesh a, Mesh b) {
+  final n = a.vertexCount;
+  final so = a.sortOffsets != null || b.sortOffsets != null;
+  List<double> sorts(Mesh m) =>
+      m.sortOffsets?.toList() ?? List<double>.filled(m.indices.length, 0);
+  return Mesh(
+    positions: Float32List.fromList([...a.positions, ...b.positions]),
+    normals: Float32List.fromList([...a.normals, ...b.normals]),
+    uvs: Float32List.fromList([...a.uvs, ...b.uvs]),
+    indices: Uint32List.fromList([
+      ...a.indices,
+      for (final i in b.indices) i + n,
+    ]),
+    colors: a.colors == null || b.colors == null
+        ? null
+        : Uint32List.fromList([...a.colors!, ...b.colors!]),
+    sortOffsets: so ? Float32List.fromList([...sorts(a), ...sorts(b)]) : null,
+  );
+}
+
 /// How far behind the windscreen's plane an open top keeps its pillars
 /// (metres along the car).
 const openPillar = 0.07;
@@ -138,8 +174,19 @@ const openGlass = 0.34;
   final lines = ShellLines.of(body);
   if (s.isStock || lines == null) return (built, movers);
   var pieces = built, parts = movers;
-  if (s.top.roofless) {
-    (pieces, parts) = _OpenTop(lines, body, m, skin).cut(pieces, parts);
+  switch (s.top) {
+    case CarTop.open:
+      (pieces, parts) = _OpenTop(lines, body, m, skin).cut(pieces, parts);
+    case CarTop.highRoof:
+      final top = _HighRoof(lines, skin, parts);
+      pieces = [...top.under(pieces), ...top.build()];
+    case CarTop.popTop:
+      final top = _PopTop(lines, skin, parts);
+      final (more, opens) = top.build();
+      pieces = [...top.under(pieces), ...more];
+      parts = [...parts, ...opens];
+    case CarTop.stock:
+      break;
   }
   return (pieces, parts);
 }
@@ -440,3 +487,468 @@ class _OpenTop {
 /// Whether [name] is one of the pieces the shell cuts add (an open
 /// top's header, pillars' backs, ledges, a folded top).
 bool isShellCutPiece(String name) => name.startsWith('top.');
+
+// ---- A pop-up top and a high roof: parts on the roof ---------------------
+
+/// The picture of what a pop-up top and a high roof are made of besides
+/// the body's paint (the image `room:car_shell_top` in the .glb): tent
+/// canvas, the dark lining, the lid's rubber seal.
+const shellTopTexture = 'car_shell_top';
+const _topPage = 64.0;
+const _canvas = Tex(0, 0, 32, 32), _lining = Tex(32, 0, 16, 16);
+const _seal = Tex(48, 0, 16, 8);
+
+int _rgb(int r, int g, int b) =>
+    0xFF000000 | r.clamp(0, 255) << 16 | g.clamp(0, 255) << 8 | b.clamp(0, 255);
+
+int _hash(int x, int y) {
+  var h = (x * 73856093) ^ (y * 19349663);
+  h = (h ^ (h >> 13)) * 1274126177;
+  return (h >> 16) & 255;
+}
+
+Uint32List _paintTop() {
+  final px = Uint32List(64 * 32);
+  void fill(Tex t, int Function(int x, int y) c) {
+    for (var y = 0; y < t.h; y++) {
+      for (var x = 0; x < t.w; x++) {
+        px[(t.y.toInt() + y) * 64 + t.x.toInt() + x] = c(x, y);
+      }
+    }
+  }
+
+  // Tent canvas: a slate blue-grey weave, the threads crossing, a seam
+  // stitched across every so often.
+  fill(_canvas, (x, y) {
+    final n = _hash(x, y) % 6 - 3;
+    final weave = (x + y).isEven ? 2 : -2;
+    if (y == 31) return _rgb(92 + n, 106 + n, 124 + n);
+    if (y == 30 && x % 4 < 2) return _rgb(176, 182, 190);
+    return _rgb(112 + n + weave, 128 + n + weave, 146 + n + weave);
+  });
+  // The lining: dark grey felt.
+  fill(_lining, (x, y) {
+    final n = _hash(x, y) % 8;
+    return _rgb(40 + n, 42 + n, 46 + n);
+  });
+  // The seal: black rubber, a lighter lip.
+  fill(_seal, (x, y) {
+    if (y == 0) return _rgb(60, 60, 64);
+    return _rgb(16 + _hash(x, y) % 6, 16, 18);
+  });
+  return px;
+}
+
+void _registerTop() => roomTextures.putIfAbsent(
+  shellTopTexture,
+  () => RoomTexture.made(shellTopTexture, 64, 32, _paintTop),
+);
+
+/// Whether [name] is a piece of a pop-up top or a high roof (its damage
+/// part [shellTopPart]).
+bool isShellTopGear(String name) =>
+    name.startsWith('top.lid') ||
+    name.startsWith('top.canvas') ||
+    name.startsWith('top.high');
+
+/// The canvas of a pop-up top: shown only while its lid is open (shut
+/// it is folded inside the lid), by piece name.
+Map<String, String> shellShownWith(List<CarPiece> pieces) => {
+  for (final p in pieces)
+    if (p.name.startsWith('top.canvas')) p.name: popTopLid,
+};
+
+/// A high roof's flat top at [x] along the car on the body with the
+/// lines [L].
+// ignore: non_constant_identifier_names
+double highRoofTop(ShellLines L, double x) => L.roofY(x, 0) + highRoofRise;
+
+/// What a part on the roof stands on: the roof between [x1] (its back)
+/// and [x0] (its front), out to [ze] each side.
+class _OnRoof {
+  _OnRoof(this.L, this.skin, List<CarMover> movers) {
+    x0 = L.headerX - 0.03;
+    x1 = L.roofRearX + 0.04;
+    // (On a rounded roof, the Micro Van's, on its flat middle and a
+    // little past it, not down its shoulders.)
+    var z = math.min(L.roofEdgeZ - 0.035, L.roofFlatZ + 0.12);
+    // (Doors hinged at the roof, gullwings: inside their hinges.)
+    for (final mv in movers) {
+      if (mv.id.startsWith('door.') && mv.pivot.y > 0.5) {
+        z = math.min(z, mv.pivot.z.abs() - 0.025);
+      }
+    }
+    ze = z;
+  }
+  // ignore: non_constant_identifier_names
+  final ShellLines L;
+  final KitSkin skin;
+  late final double x0, x1, ze;
+
+  /// Where it stands from the front, along the car.
+  double get frontX => x0;
+
+  /// [pieces] with the roof cut along where this stands (its sides, its
+  /// front and back): no long face of the roof runs under its walls.
+  List<CarPiece> under(List<CarPiece> pieces) => [
+    for (final p in pieces)
+      if (p.name == 'roof')
+        [
+          (double x, double y, double z) => z - ze,
+          (double x, double y, double z) => -z - ze,
+          (double x, double y, double z) => x - frontX,
+          (double x, double y, double z) => x1 - x,
+        ].fold(p, splitPieceBy)
+      else
+        p,
+  ];
+
+  /// The roof's skin at [x], [z], a hair over it (clear of it between
+  /// the rings on an arched roof too).
+  double foot(double x, double z) => L.roofY(x, z) + 0.006;
+
+  Facets paint() =>
+      Facets(page: pageTexels.toDouble())..byNormal = skin.byNormal;
+  Facets room() => Facets(page: _topPage);
+
+  /// A section across the car at [x]: from the right foot up the side,
+  /// round the top at [top] over the roof's skin (its crown kept), down
+  /// the left; [inset] in from the outside. [r]: the top's edges'
+  /// radius.
+  List<Vector3> section(
+    double x,
+    double Function(double z) top, {
+    double inset = 0,
+    double r = 0.06,
+    double z = -1,
+  }) {
+    final e = (z < 0 ? ze : z) - inset;
+    final zt = e - r;
+    final out = <Vector3>[];
+    for (final k in [1.0, -1.0]) {
+      final side = [
+        Vector3(x, foot(x, e), k * e),
+        Vector3(x, top(zt) - r - inset, k * e),
+        Vector3(x, top(zt) - r * 0.29 - inset, k * (zt + r * 0.71)),
+        Vector3(x, top(zt) - inset, k * zt),
+      ];
+      out.addAll(k > 0 ? side : side.reversed);
+      if (k > 0) {
+        out.add(Vector3(x, top(0) - inset, 0));
+      }
+    }
+    return out;
+  }
+
+  /// Quads between the sections [rings] (each the same number of
+  /// points), facing out from the car's middle line at [axisY]
+  /// ([inward]: facing in, a lining).
+  void wrap(
+    Facets f,
+    List<List<Vector3>> rings,
+    Cover? cover, {
+    bool inward = false,
+  }) {
+    for (var i = 0; i + 1 < rings.length; i++) {
+      final a = rings[i], b = rings[i + 1];
+      for (var k = 0; k + 1 < a.length; k++) {
+        final mid = (a[k] + a[k + 1] + b[k] + b[k + 1]) / 4;
+        final axis = Vector3(mid.x, foot(mid.x, 0) - 0.05, 0);
+        var out = mid - axis;
+        if (inward) out = -out;
+        f.quad(a[k], b[k], b[k + 1], a[k + 1], cover, toward: out);
+      }
+    }
+  }
+
+  /// An end of a section [ring] at its foot: quads down to the roof from
+  /// each part of it that runs across, facing [toward].
+  void end(Facets f, List<Vector3> ring, Cover? cover, Vector3 toward) {
+    for (var k = 0; k + 1 < ring.length; k++) {
+      final a = ring[k], b = ring[k + 1];
+      if ((a.z - b.z).abs() < 1e-6) continue;
+      final fa = Vector3(a.x, foot(a.x, a.z), a.z);
+      final fb = Vector3(b.x, foot(b.x, b.z), b.z);
+      if (a.y - fa.y < 1e-4 && b.y - fb.y < 1e-4) continue;
+      f.quad(fa, a, b, fb, cover, toward: toward);
+    }
+  }
+}
+
+/// A high roof: a raised box on the roof, a peak over the windscreen,
+/// a small window down each side, dark inside.
+class _HighRoof extends _OnRoof {
+  _HighRoof(super.L, super.skin, super.movers);
+
+  /// The box's top over the roof's skin at [x], [z].
+  /// (Flat across: on a rounded roof its sides run down to the skin.)
+  double top(double x, double z) => highRoofTop(L, x);
+
+  List<CarPiece> build() {
+    final shell = paint(), inside = room();
+    final glass = {'right': paint(), 'left': paint()};
+    // Along the car: the back face upright, the front leaning out over
+    // the windscreen (its foot behind its top).
+    const peak = 0.06;
+    // (Rings close enough to follow an arched roof.)
+    final n = math.max(6, ((x0 - x1) / 0.1).ceil());
+    List<Vector3> ring(double x, {double inset = 0}) {
+      final s = section(x, (z) => top(x, z), inset: inset);
+      final foot0 = foot(x, 0);
+      final front = x > x0 - 1e-6;
+      return [
+        for (final p in s)
+          front
+              ? Vector3(
+                  p.x + peak * ((p.y - foot0) / highRoofRise).clamp(0.0, 1.0),
+                  p.y,
+                  p.z,
+                )
+              : p,
+      ];
+    }
+
+    final xs = [for (var i = 0; i <= n; i++) x1 + (x0 - x1) * i / n];
+    final rings = [for (final x in xs) ring(x)];
+    wrap(shell, rings, skin.plain);
+    end(shell, rings.first, skin.plain, _aft);
+    end(shell, rings.last, skin.plain, Vector3(1, 0, 0));
+    // Its lining, seen through the windows.
+    final lin = [for (final x in xs) ring(x, inset: 0.012)];
+    wrap(inside, lin, Fitted(_lining, density: 30), inward: true);
+    // A window down each side, from a fifth of the way to four fifths,
+    // set just out from the side.
+    final xa = x1 + (x0 - x1) * 0.22, xb = x1 + (x0 - x1) * 0.72;
+    // (Following the side's foot: an arched roof, the Micro Van's.)
+    final h = highRoofRise - 0.06 - 0.08 - 0.05;
+    for (final (side, k) in [('right', 1.0), ('left', -1.0)]) {
+      final z = k * (ze + flushGap);
+      const seg = 4;
+      for (var i = 0; i < seg; i++) {
+        final xa0 = xa + (xb - xa) * i / seg;
+        final xb0 = xa + (xb - xa) * (i + 1) / seg;
+        final ya = foot(xa0, ze) + 0.08, yb = foot(xb0, ze) + 0.08;
+        glass[side]!.quad(
+          Vector3(xa0, ya, z),
+          Vector3(xb0, yb, z),
+          Vector3(xb0, yb + h, z),
+          Vector3(xa0, ya + h, z),
+          Mapped((_) => (0.0, 0.0)),
+          toward: Vector3(0, 0, k),
+        );
+      }
+    }
+    _registerTop();
+    return [
+      CarPiece('top.high', shell.build(), paint: true, extra: true),
+      CarPiece(
+        'top.high.inside',
+        inside.build(),
+        room: 'tex:$shellTopTexture',
+        extra: true,
+      ),
+      for (final e in glass.entries)
+        CarPiece(
+          'top.high.glass.${e.key}',
+          e.value.build(),
+          glass: true,
+          extra: true,
+        ),
+    ];
+  }
+}
+
+/// A pop-up top: a lid on the roof hinged at its front; open, its back
+/// rises [popTopRise] on a canvas tent. The tent is a fan of wedges, each
+/// a part that turns with the lid by its share (`opensWith` the lid), so
+/// at every amount open it is closed all round; shut, they are folded
+/// inside the lid (and not shown).
+class _PopTop extends _OnRoof {
+  _PopTop(super.L, super.skin, super.movers);
+
+  late final double length = front - x1;
+
+  /// Its hinge, at the front on the roof: behind a roof's curved brow
+  /// (the Kei Truck's, an arched roof's), where it is nearly as high as
+  /// its front third.
+  late final Vector3 hinge = Vector3(front, foot(front, 0) + 0.012, 0);
+
+  @override
+  double get frontX => front;
+
+  late final double front = () {
+    final span = x0 - x1;
+    var high = -1e9;
+    for (var i = 0; i <= 8; i++) {
+      high = math.max(high, foot(x0 - span * 0.3 * i / 8, 0));
+    }
+    for (var i = 0; i <= 24; i++) {
+      final x = x0 - span * 0.3 * i / 24;
+      if (foot(x, 0) >= high - 0.015) return x;
+    }
+    return x0;
+  }();
+
+  /// The lid's line from the hinge back (radians up): over the roof all
+  /// the way (an arched roof, the Micro Van's, rises under its middle).
+  late final double base = () {
+    var a = -math.pi / 4;
+    for (var i = 1; i <= 24; i++) {
+      final x = front - length * i / 24;
+      a = math.max(a, math.atan2(foot(x, 0) + 0.01 - hinge.y, front - x));
+    }
+    return a;
+  }();
+
+  /// Each wedge's angle, how many turn, and the lid's open angle.
+  late final double w = math.atan2(0.12, length);
+  // (On a short roof, a coupe's, it rises as far as it can at a
+  // tent's angle, not straight up.)
+  late final int count = math.max(
+    1,
+    ((math.min(math.atan2(popTopRise, length), 0.62) - w) / w).ceil(),
+  );
+  late final double open = count * w;
+
+  /// The point [u] back from the hinge along the line [a] up from the
+  /// roof's line, at [z].
+  Vector3 at(double u, double a, double z) => Vector3(
+    hinge.x - u * math.cos(base + a),
+    hinge.y + u * math.sin(base + a),
+    z,
+  );
+
+  /// A pivot's piece: [f]'s points made relative to the hinge.
+  Mesh _local(Facets f) {
+    final mesh = f.build();
+    final v = mesh.positions;
+    for (var i = 0; i < v.length; i += 3) {
+      v[i] -= hinge.x;
+      v[i + 1] -= hinge.y;
+      v[i + 2] -= hinge.z;
+    }
+    return mesh;
+  }
+
+  (List<CarPiece>, List<CarMover>) build() {
+    _registerTop();
+    final pieces = <CarPiece>[], movers = <CarMover>[];
+    // The lid: a shallow wedge, thin at the hinge, its sides down to the
+    // roof (shut), its top following the roof's crown.
+    final lid = paint(), seal = room();
+    // (Rings close enough to follow an arched roof.)
+    final n = math.max(6, (length / 0.1).ceil());
+    // (Flat across: on a rounded roof its sides run down to the skin.)
+    double lidTop(double u) => at(u, w, 0).y + 0.035;
+
+    final us = [for (var i = 0; i <= n; i++) length * i / n];
+    final rings = [
+      for (final u in us) section(hinge.x - u, (_) => lidTop(u), r: 0.045),
+    ];
+    wrap(lid, rings, skin.plain);
+    end(lid, rings.first, skin.plain, Vector3(1, 0, 0));
+    end(lid, rings.last, skin.plain, _aft);
+    // Its seal along the foot each side and at the back.
+    for (final k in [1.0, -1.0]) {
+      for (var i = 0; i < n; i++) {
+        final a = rings[i][k > 0 ? 0 : rings[i].length - 1];
+        final b = rings[i + 1][k > 0 ? 0 : rings[i + 1].length - 1];
+        final z = k * (ze + flushGap);
+        seal.quad(
+          Vector3(a.x, a.y, z),
+          Vector3(b.x, b.y, z),
+          Vector3(b.x, b.y + 0.014, z),
+          Vector3(a.x, a.y + 0.014, z),
+          Fitted(_seal, density: 40),
+          toward: Vector3(0, 0, k),
+        );
+      }
+    }
+    pieces
+      ..add(
+        CarPiece(
+          popTopLid,
+          _local(lid),
+          position: hinge.clone(),
+          paint: true,
+          extra: true,
+          mover: popTopLid,
+        ),
+      )
+      ..add(
+        CarPiece(
+          '$popTopLid.seal',
+          _local(seal),
+          position: hinge.clone(),
+          room: 'tex:$shellTopTexture',
+          extra: true,
+          mover: popTopLid,
+        ),
+      );
+    movers.add(CarMover(popTopLid, hinge.clone(), Vector3(0, 0, 1), -open));
+    // The tent: wedge k (0 stays on the roof, 1 to count - 1 turn by k
+    // wedges with the lid, the lid itself is the last), each a little in
+    // from the one before (folded inside each other when part open).
+    final cloth = Fitted(_canvas, density: 16);
+    for (var k = 0; k < count; k++) {
+      final f = room();
+      final inset = 0.008 + 0.005 * k, r = length - inset;
+      final zc = ze - inset;
+      const seg = 6;
+      for (final s in [1.0, -1.0]) {
+        final z = s * zc;
+        for (var i = 0; i < seg; i++) {
+          final u0 = r * i / seg, u1 = r * (i + 1) / seg;
+          // (The bottom edge: the roof under the wedge that stays, the
+          // line its wedge turns from on the others.)
+          Vector3 low(double u) => k == 0
+              ? Vector3(hinge.x - u, foot(hinge.x - u, zc), z)
+              : at(u, 0, z);
+          final a = low(u0), b = low(u1);
+          final c = at(u1, w, z), d = at(u0, w, z);
+          f.quad(a, b, c, d, cloth, toward: Vector3(0, 0, s));
+          f.quad(d, c, b, a, cloth, toward: Vector3(0, 0, -s));
+        }
+      }
+      // Its back, across the car.
+      final xs = [for (var i = 0; i <= 4; i++) -zc + 2 * zc * i / 4];
+      for (var i = 0; i < 4; i++) {
+        Vector3 low(double z) => k == 0
+            ? Vector3(hinge.x - r, foot(hinge.x - r, z), z)
+            : at(r, 0, z);
+        final a = low(xs[i]), b = low(xs[i + 1]);
+        final c = at(r, w, xs[i + 1]), d = at(r, w, xs[i]);
+        final back = Vector3(-math.cos(base), 0.2, 0);
+        f.quad(a, b, c, d, cloth, toward: back);
+        f.quad(d, c, b, a, cloth, toward: -back);
+      }
+      final name = 'top.canvas.$k';
+      if (k == 0) {
+        pieces.add(
+          CarPiece(name, f.build(), room: 'tex:$shellTopTexture', extra: true),
+        );
+      } else {
+        pieces.add(
+          CarPiece(
+            name,
+            _local(f),
+            position: hinge.clone(),
+            room: 'tex:$shellTopTexture',
+            extra: true,
+            mover: name,
+          ),
+        );
+        movers.add(
+          CarMover(
+            name,
+            hinge.clone(),
+            Vector3(0, 0, 1),
+            -k * w,
+            opensWith: popTopLid,
+          ),
+        );
+      }
+    }
+    return (pieces, movers);
+  }
+}

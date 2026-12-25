@@ -36,6 +36,7 @@ class CarPose {
     'lamps': 1,
     'bedTop.wing.right': 1,
     'bedTop.wing.left': 1,
+    'top.lid': 1,
   });
 
   /// Every side window wound all the way down (EXPORTS.md, Cars: Windows;

@@ -23,6 +23,8 @@ import '../parts/engine.dart' show EngineSpec;
 import '../parts/bed_gear.dart' show hasBedTop;
 import '../parts/extras.dart' show hasRoofGear;
 import '../parts/kit.dart' show KitSpec;
+import '../parts/shell_cuts.dart' show hasShellTop, shellTopPart;
+import '../parts/shell_cuts_build.dart' show isShellTopGear;
 import 'damage_shape.dart';
 
 /// How damaged a part is.
@@ -135,6 +137,8 @@ class DamagePart {
         return DamagePart(id, 'Roof parts', DamageKind.roofGear, 'full');
       case 'bedTop' when p.length == 1:
         return DamagePart(id, 'Bed parts', DamageKind.bedGear, 'back');
+      case shellTopPart when p.length == 1:
+        return DamagePart(id, 'Top', DamageKind.bedGear, 'full');
       case 'headlight' when p.length == 2:
         return DamagePart(
           id,
@@ -170,6 +174,7 @@ int _rank(String id) {
     'exhaust',
     'roofGear',
     'bedTop',
+    shellTopPart,
     'windscreen',
     'window.door',
     'window.quarter',
@@ -206,6 +211,8 @@ String? damagePartOf(CarPiece p, String body) {
   if (isRoofGear(p.name)) return 'roofGear';
   // (What stands on the bed or the back, whatever it is drawn from.)
   if (isBedGear(p.name)) return 'bedTop';
+  // (A pop-up top or a high roof, whatever it is drawn from.)
+  if (isShellTopGear(p.name)) return shellTopPart;
   if (p.wheel || p.cabin || p.engine || p.bay || p.ground || p.picture) {
     return null;
   }
@@ -421,12 +428,14 @@ bool hasExhaustPart(CarDesign d) => !EngineSpec.of(d).engine.isElectric;
 List<DamagePart> damagePartsFor(CarDesign d) {
   final parts = damagePartsOf(d.body);
   final pipe = hasExhaustPart(d), roof = hasRoofGear(d), bed = hasBedTop(d);
-  if (parts.isEmpty || !(pipe || roof || bed)) return parts;
+  final top = hasShellTop(d);
+  if (parts.isEmpty || !(pipe || roof || bed || top)) return parts;
   final ids = [
     for (final p in parts) p.id,
     if (pipe) 'exhaust',
     if (roof) 'roofGear',
     if (bed) 'bedTop',
+    if (top) shellTopPart,
   ]..sort(_byRank);
   return [for (final id in ids) DamagePart.of(id)!];
 }

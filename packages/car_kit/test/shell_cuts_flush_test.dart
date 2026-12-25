@@ -17,6 +17,8 @@ const _limit = 15;
 /// The shell cuts checked, by slot.
 const _cuts = [
   {'top': 'open'},
+  {'top': 'popTop'},
+  {'top': 'highRoof'},
 ];
 
 bool _isOwn(Node n) => isShellCutPiece(n.name);
