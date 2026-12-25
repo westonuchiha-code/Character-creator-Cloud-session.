@@ -1,6 +1,7 @@
 /// Shot set-ups: lights set out round the camera for a picture, a cut
 /// scene or a title card, wherever the subject stands. They bring no sky
-/// and no fog of their own (but the silhouette, which is one), so they
+/// and no fog of their own (but the dark ones, which black the place out, and
+/// the silhouette, which is a sky), so they
 /// go over a place as it is, or over a plain backdrop.
 library;
 
@@ -56,7 +57,13 @@ const threePoint = LightingLook(
   group: 'shot',
   frame: LookFrame.camera,
   ambient: 0xFF2C2C34,
-  sun: FarLight(name: 'key', turn: 135, height: 40, colour: 0xFFFFF4E8),
+  sun: FarLight(
+    name: 'key',
+    turn: 135,
+    height: 35,
+    colour: 0xFFFFF4E8,
+    intensity: 0.9,
+  ),
   more: [
     FarLight(
       name: 'fill',
@@ -68,12 +75,12 @@ const threePoint = LightingLook(
     FarLight(
       name: 'back',
       turn: 20,
-      height: 45,
+      height: 30,
       colour: 0xFFFFFFFF,
-      intensity: 0.8,
+      intensity: 0.6,
     ),
   ],
-  rim: LookRim(0xFFFFFFFF, intensity: 0.5, power: 2.8, turn: 20, height: 45),
+  rim: LookRim(0xFFFFFFFF, intensity: 0.5, power: 2.8, turn: 20, height: 30),
   shadow: LookShadow(strength: 0.45, soft: 0.6, stretch: 0.3),
 );
 
@@ -92,7 +99,13 @@ const silhouette = LightingLook(
   ),
   fog: LookFog(0xFFFF9848),
   ambient: 0xFF060408,
-  sun: FarLight(name: 'dark', turn: 0, height: 8, colour: 0xFF000000),
+  sun: FarLight(
+    name: 'lowSun',
+    turn: 0,
+    height: 8,
+    colour: 0xFFFF9848,
+    intensity: 0.8,
+  ),
   rim: LookRim(0xFFFF9848, intensity: 0.4, power: 4, turn: 0, height: 8),
   shadow: LookShadow.none,
   time: 'dusk',
@@ -104,6 +117,8 @@ const heroRim = LightingLook(
   about: 'Dark front, two coloured lights from behind: a poster shot.',
   group: 'shot',
   frame: LookFrame.camera,
+  sky: LookSky(top: 0xFF08080C, horizon: 0xFF0C0C12),
+  fog: LookFog(0xFF0A0A0E),
   ambient: 0xFF14141C,
   sun: FarLight(
     name: 'key',
@@ -116,14 +131,14 @@ const heroRim = LightingLook(
     FarLight(
       name: 'backCool',
       turn: 40,
-      height: 25,
+      height: 12,
       colour: 0xFF30D0FF,
       intensity: 0.9,
     ),
     FarLight(
       name: 'backWarm',
       turn: 320,
-      height: 25,
+      height: 12,
       colour: 0xFFFF8030,
       intensity: 0.9,
     ),
@@ -138,6 +153,8 @@ const topLight = LightingLook(
   about: 'One lamp straight overhead in the dark: an interrogation.',
   group: 'shot',
   frame: LookFrame.camera,
+  sky: LookSky(top: 0xFF08080C, horizon: 0xFF0C0C12),
+  fog: LookFog(0xFF0A0A0E),
   ambient: 0xFF08080C,
   sun: FarLight(name: 'dark', turn: 180, height: 80, colour: 0xFF000000),
   lights: [
@@ -161,6 +178,8 @@ const underLight = LightingLook(
   about: 'Lit from below, as by a torch held under the chin: a scare.',
   group: 'shot',
   frame: LookFrame.camera,
+  sky: LookSky(top: 0xFF08080C, horizon: 0xFF0C0C12),
+  fog: LookFog(0xFF0A0A0E),
   ambient: 0xFF0A0A10,
   sun: FarLight(name: 'dark', turn: 180, height: 80, colour: 0xFF000000),
   lights: [
@@ -169,7 +188,7 @@ const underLight = LightingLook(
       at: (0, -0.95, 0.95),
       colour: 0xFFFFD890,
       intensity: 2,
-      range: 4,
+      range: 5,
     ),
   ],
   shadow: LookShadow(strength: 0.2, soft: 1, stretch: 0),
@@ -202,6 +221,8 @@ const splitColour = LightingLook(
   about: 'Warm from one side, cold from the other: a face-off, a choice.',
   group: 'shot',
   frame: LookFrame.camera,
+  sky: LookSky(top: 0xFF08080C, horizon: 0xFF0C0C12),
+  fog: LookFog(0xFF0A0A0E),
   ambient: 0xFF101018,
   sun: FarLight(name: 'warm', turn: 95, height: 10, colour: 0xFFFF9040),
   more: [
