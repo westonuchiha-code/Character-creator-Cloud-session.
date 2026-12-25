@@ -446,6 +446,96 @@ void main() {
     expect(red[0], greaterThan(red[2]));
     expect(blue[0], greaterThan(blue[2] - 60));
   });
+
+  test('the picker steps through none, every look and every shot', () {
+    expect(lightingChoices.first, isNull);
+    expect(
+      lightingChoices.length,
+      1 + lightingLooks.length + lightingShots.length,
+    );
+    // (Round once, forward: every one, and back at none.)
+    String? id;
+    final seen = <String?>[];
+    for (var i = 0; i < lightingChoices.length; i++) {
+      seen.add(id);
+      id = stepLighting(id, 1);
+    }
+    expect(id, isNull);
+    expect(seen.toSet().length, lightingChoices.length);
+    expect(stepLighting(null, -1), lightingShots.last.id);
+    expect(stepLighting('no such look', 1), lightingLooks.first.id);
+    expect(lightingLabel(null), 'None');
+    expect(lightingLabel('goldenHour'), lightingLookById('goldenHour')!.label);
+    expect(lightingLabel('no such look'), 'no such look');
+  });
+
+  test('a preview puts a look on and takes it off again', () async {
+    final blots = await shadowImage();
+    final thing = Node(name: 'thing');
+    final lamp = PointLight(
+      position: Vector3(1, 2, 0),
+      color: 0xFFFFE0A0,
+      range: 4,
+      intensity: 0.8,
+    );
+    final scene = Scene(sky: 0xFF204060, ambient: 0xFF808080)
+      ..root.add(thing)
+      ..lights.add(lamp);
+    String state() => [
+      scene.sky,
+      scene.ambient,
+      scene.sunColor,
+      scene.sunDirection,
+      scene.fogColor,
+      scene.fogNear,
+      scene.fogFar,
+      scene.rim,
+      scene.moreSuns.length,
+      scene.lights.length,
+      lamp.intensity,
+      lamp.color,
+      thing.children.length,
+      scene.root.children.length,
+    ].toString();
+    final before = state();
+    final preview = LookPreview(scene);
+    for (final look in lightingChoices) {
+      preview.show(
+        look,
+        subject: LightSubject(Vector3(0, 0.9, 0), 0.9),
+        lamps: [lamp],
+        ground: scene.root,
+        under: ShadowUnder(thing, width: 0.5, height: 1.7, depth: 0.3),
+        blots: blots,
+      );
+      expect(preview.look, look);
+      if (look != null) {
+        expect(scene.ambient, look.ambient);
+        // (Its shadow under the thing, where the look has one.)
+        expect(thing.children.length, look.shadow.strength > 0 ? 1 : 0);
+        if (!look.lampsOn) expect(lamp.intensity, 0, reason: look.id);
+        preview.update(0.7, cameraTurn: 140);
+        preview.update(1.3, cameraTurn: 100);
+        expect(thing.children.length, look.shadow.strength > 0 ? 1 : 0);
+      }
+    }
+    preview.clear();
+    expect(state(), before);
+  });
+
+  test('a shot set out round the camera follows it round', () {
+    final scene = Scene();
+    final preview = LookPreview(scene);
+    final shot = lightingShots.firstWhere((s) => s.frame == LookFrame.camera);
+    preview.show(shot, cameraTurn: 180);
+    final a = scene.sunDirection.clone();
+    preview.update(0, cameraTurn: 90);
+    final b = scene.sunDirection.clone();
+    expect((a - b).length, greaterThan(0.3));
+    // (The same turn again: left as it is.)
+    preview.update(0, cameraTurn: 90.2);
+    expect((scene.sunDirection - b).length, lessThan(1e-9));
+  });
 }
 
 /// Everything a look can change in a scene.
