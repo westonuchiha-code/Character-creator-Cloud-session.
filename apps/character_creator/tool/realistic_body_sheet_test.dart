@@ -649,8 +649,9 @@ void main() {
       const sets = <(String, Map<String, String>)>[
         ('snapback', {'head': 'hat_snapback_flat'}),
         ('beanie', {'head': 'hat_beanie_cuff'}),
-        ('bucket hat', {'head': 'hat_bucket_soft'}),
-        ('fedora', {'head': 'hat_fedora_band'}),
+        ('steel watch (new)', {'wrists': 'r_watch_steel'}),
+        ('leather watch (new)', {'wrists': 'r_watch_leather'}),
+        ('gold bracelet (new)', {'wrists': 'r_bracelet_gold'}),
         ('round glasses', {'face': 'face_round_wood'}),
         ('square glasses', {'face': 'face_thick_rectangle'}),
         ('hoops', {'ears': 'ear_big_hoop'}),
@@ -678,15 +679,27 @@ void main() {
           final (node, _, _) = await body(d, file: 'acc_${s.name}_$i');
           File('$_out/acc_${s.name}_$i.glb').deleteSync();
           final top = d.spec.height;
+          final wrist = acc.containsKey('wrists') && acc.length == 1;
+          final man = s == RealisticSex.male;
+          final at = wrist
+              ? Vector3(
+                  (man ? 0.56 : 0.5) *
+                      (acc['wrists'] == 'r_bracelet_gold' ? -1 : 1),
+                  man ? 0.99 : 0.945,
+                  0,
+                )
+              : Vector3(0, top - 0.17, 0);
           for (final (k, yaw) in [0.0, 0.8, 1.5708].indexed) {
             sheet.put(
               await _shot(
                 r,
                 node,
                 clean,
-                Vector3(0, top - 0.17, 0),
-                0.62,
-                yaw,
+                at,
+                wrist ? 0.26 : 0.62,
+                wrist
+                    ? yaw * (acc['wrists'] == 'r_bracelet_gold' ? -1 : 1)
+                    : yaw,
                 w,
                 h,
               ),

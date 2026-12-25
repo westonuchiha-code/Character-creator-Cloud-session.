@@ -534,6 +534,9 @@ class RAccessory {
   static const all = [
     RAccessory('r_chain_gold', 'neck', 'Gold chain', _goldChain),
     RAccessory('r_chain_silver', 'neck', 'Silver chain', _silverChain),
+    RAccessory('r_watch_steel', 'wrists', 'Steel watch', _steelWatch),
+    RAccessory('r_watch_leather', 'wrists', 'Leather watch', _leatherWatch),
+    RAccessory('r_bracelet_gold', 'wrists', 'Gold bracelet', _goldBracelet),
   ];
 }
 
@@ -603,7 +606,13 @@ List<RWornAccessory> _chain(RSkinOf s, String id, String label, V3 metal) {
   }
   final line = [...back, ...hang];
   final part = s.ribbon('wear_neck', 'neck', line, 0.011, 0.004);
-  const w = 1024, h = 16, links = 110;
+  const w = 1024, h = 16;
+  final px = _links(metal, 110, w, h);
+  return [RWornAccessory('neck', id, label, part, px, w, h)];
+}
+
+// Curb links in a metal, run along a picture [w] by [h].
+Uint8List _links(V3 metal, int links, int w, int h) {
   final px = Uint8List(w * h * 4);
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
@@ -627,5 +636,245 @@ List<RWornAccessory> _chain(RSkinOf s, String id, String label, V3 metal) {
       px[o + 3] = 255;
     }
   }
-  return [RWornAccessory('neck', id, label, part, px, w, h)];
+  return px;
+}
+
+List<RWornAccessory> _steelWatch(RSkinOf s) => _watch(
+  s,
+  'r_watch_steel',
+  'Steel watch',
+  const (0.72, 0.74, 0.77),
+  const (0.07, 0.09, 0.13),
+  steel: true,
+);
+List<RWornAccessory> _leatherWatch(RSkinOf s) => _watch(
+  s,
+  'r_watch_leather',
+  'Leather watch',
+  const (0.36, 0.2, 0.1),
+  const (0.92, 0.9, 0.84),
+  steel: false,
+);
+List<RWornAccessory> _goldBracelet(RSkinOf s) {
+  final w = _wrist(s, -1, 0.012);
+  if (w == null) return const [];
+  final part = s.ribbon('wear_wrists', 'wrists', w.ring, 0.009, 0.003);
+  return [
+    RWornAccessory(
+      'wrists',
+      'r_bracelet_gold',
+      'Gold bracelet',
+      part,
+      _links(const (0.86, 0.66, 0.24), 30, 512, 16),
+      512,
+      16,
+    ),
+  ];
+}
+
+// A wrist ([side] 1 the left, -1 the right): the skin's outline round
+// the forearm [up] above its end, and the forearm's line there.
+({List<({V3 at, V3 out, Map<int, double> weight})> ring, V3 axis})? _wrist(
+  RSkinOf s,
+  int side,
+  double up,
+) {
+  final zone = 'foreArm${side > 0 ? 'L' : 'R'}';
+  RPart? arm;
+  for (final p in s.parts) {
+    if (p.zone == zone) arm = p;
+  }
+  if (arm == null || arm.count < 8) return null;
+  // The forearm's line: from its upper end's middle to its lower's.
+  var top = -double.infinity, low = double.infinity;
+  for (var i = 0; i < arm.count; i++) {
+    top = math.max(top, arm.pos[i * 3 + 1]);
+    low = math.min(low, arm.pos[i * 3 + 1]);
+  }
+  V3 middle(bool Function(double y) of) {
+    var x = 0.0, y = 0.0, z = 0.0, n = 0;
+    for (var i = 0; i < arm!.count; i++) {
+      if (!of(arm.pos[i * 3 + 1])) continue;
+      x += arm.pos[i * 3];
+      y += arm.pos[i * 3 + 1];
+      z += arm.pos[i * 3 + 2];
+      n++;
+    }
+    return (x / n, y / n, z / n);
+  }
+
+  final third = (top - low) / 3;
+  final a = middle((y) => y > top - third), b = middle((y) => y < low + third);
+  var axis = (b.$1 - a.$1, b.$2 - a.$2, b.$3 - a.$3);
+  final len = math.sqrt(
+    axis.$1 * axis.$1 + axis.$2 * axis.$2 + axis.$3 * axis.$3,
+  );
+  axis = (axis.$1 / len, axis.$2 / len, axis.$3 / len);
+  // Its end: the furthest along it.
+  var end = -double.infinity;
+  for (var i = 0; i < arm.count; i++) {
+    end = math.max(
+      end,
+      (arm.pos[i * 3] - a.$1) * axis.$1 +
+          (arm.pos[i * 3 + 1] - a.$2) * axis.$2 +
+          (arm.pos[i * 3 + 2] - a.$3) * axis.$3,
+    );
+  }
+  final at = end - up;
+  final centre = (
+    a.$1 + axis.$1 * at,
+    a.$2 + axis.$2 * at,
+    a.$3 + axis.$3 * at,
+  );
+  final ring = s.loop(centre, axis, {zone}, n: 28, within: 0.035);
+  return ring == null ? null : (ring: ring, axis: axis);
+}
+
+// A watch on the left wrist: a strap round it and a round case on the
+// back of the wrist, the dial painted.
+List<RWornAccessory> _watch(
+  RSkinOf s,
+  String id,
+  String label,
+  V3 strap,
+  V3 dial, {
+  required bool steel,
+}) {
+  final w = _wrist(s, 1, 0.022);
+  if (w == null) return const [];
+  final ring = w.ring, a = w.axis, n = ring.length;
+  final part = RPart('wear_wrists', RPage.accessory, slot: 'wrists');
+  const wide = 0.019, off = 0.0028;
+  for (var k = 0; k <= n; k++) {
+    final r = ring[k % n];
+    for (final (v, h) in const [(0.0, 0.5), (0.48, -0.5)]) {
+      part.add(
+        (
+          r.at.$1 + r.out.$1 * off + a.$1 * wide * h,
+          r.at.$2 + r.out.$2 * off + a.$2 * wide * h,
+          r.at.$3 + r.out.$3 * off + a.$3 * wide * h,
+        ),
+        r.out,
+        k / n * 0.74,
+        v,
+        r.weight,
+      );
+    }
+    if (k > 0) {
+      final i = k * 2;
+      part.idx.addAll([i - 2, i - 1, i, i, i - 1, i + 1]);
+    }
+  }
+  // The case: on the back of the wrist (the side turned out and up).
+  var best = ring.first, most = -double.infinity;
+  for (final r in ring) {
+    final d = r.out.$1 + 0.15 * r.out.$2;
+    if (d > most) {
+      most = d;
+      best = r;
+    }
+  }
+  final o = best.out;
+  final t = (
+    a.$2 * o.$3 - a.$3 * o.$2,
+    a.$3 * o.$1 - a.$1 * o.$3,
+    a.$1 * o.$2 - a.$2 * o.$1,
+  );
+  const rad = 0.0185, high = 0.0075;
+  final first = part.count;
+  V3 on(double u, double v, double h) => (
+    best.at.$1 + o.$1 * h + a.$1 * u + t.$1 * v,
+    best.at.$2 + o.$2 * h + a.$2 * u + t.$2 * v,
+    best.at.$3 + o.$3 * h + a.$3 * u + t.$3 * v,
+  );
+  // (Its picture: the right quarter of the page, a circle.)
+  (double, double) uv(double c, double sn, double k) =>
+      (0.875 + 0.115 * c * k, 0.5 + 0.46 * sn * k);
+  part.add(on(0, 0, high), o, 0.875, 0.5, best.weight);
+  const m = 14;
+  for (var k = 0; k < m; k++) {
+    final ang = k / m * 2 * math.pi, c = math.cos(ang), sn = math.sin(ang);
+    final (u1, v1) = uv(c, sn, 0.9);
+    part.add(on(rad * c, rad * sn, high), o, u1, v1, best.weight);
+    final (u2, v2) = uv(c, sn, 1);
+    part.add(on(rad * c, rad * sn, off), o, u2, v2, best.weight);
+  }
+  for (var k = 0; k < m; k++) {
+    final i = first + 1 + k * 2, j = first + 1 + (k + 1) % m * 2;
+    part.idx.addAll([first, i, j, i, i + 1, j, j, i + 1, j + 1]);
+  }
+  const pw = 512, ph = 128;
+  final px = Uint8List(pw * ph * 4);
+  void put(int x, int y, V3 c, double lit) {
+    final i = (y * pw + x) * 4;
+    px[i] = (c.$1 * lit * 255).round().clamp(0, 255);
+    px[i + 1] = (c.$2 * lit * 255).round().clamp(0, 255);
+    px[i + 2] = (c.$3 * lit * 255).round().clamp(0, 255);
+    px[i + 3] = 255;
+  }
+
+  final rnd = math.Random(7);
+  // The strap: the page's top half, three quarters of its width.
+  for (var y = 0; y < ph ~/ 2; y++) {
+    for (var x = 0; x < pw * 3 ~/ 4 + 2; x++) {
+      final v = (y + 0.5) / (ph / 2) - 0.5;
+      var lit = 0.9 + 0.25 * (0.3 - v.abs());
+      if (steel) {
+        // Links: bars across, a darker line between; brushed.
+        final f = (x / 12) % 1;
+        lit *= f < 0.12 ? 0.45 : 0.85 + 0.25 * math.sin(f * math.pi);
+        if ((v.abs() - 0.2).abs() < 0.025) lit *= 0.6;
+        lit *= 0.96 + 0.08 * rnd.nextDouble();
+      } else {
+        // Leather: a grain, a stitch line near each edge.
+        lit *= 0.9 + 0.2 * rnd.nextDouble();
+        if ((v.abs() - 0.38).abs() < 0.03) lit *= (x ~/ 5).isEven ? 1.7 : 0.75;
+        if (v.abs() > 0.46) lit *= 0.6;
+      }
+      put(x, y, strap, lit);
+    }
+  }
+  // The case and dial: a circle in the right quarter.
+  const steelC = (0.74, 0.76, 0.79);
+  for (var y = 0; y < ph; y++) {
+    for (var x = pw * 3 ~/ 4 + 4; x < pw; x++) {
+      final dx = (x + 0.5 - pw * 0.875) / (pw * 0.115);
+      final dy = (y + 0.5 - ph * 0.5) / (ph * 0.46);
+      final r = math.sqrt(dx * dx + dy * dy);
+      if (r > 1) continue;
+      if (r > 0.9) {
+        put(x, y, steelC, 0.5 + 0.3 * (1 - dy)); // (the case's side)
+      } else if (r > 0.7) {
+        // The bezel: bright towards the light, a dark inner edge.
+        put(x, y, steelC, r < 0.74 ? 0.45 : 0.75 + 0.35 * (-dx - dy) / 1.4);
+      } else {
+        final q = r / 0.7, ang = math.atan2(dy, dx);
+        var c = dial, lit = 1.0 + 0.25 * (0.5 - q) - 0.2 * dy;
+        final light = dial.$1 > 0.5;
+        final mark = light ? const (0.12, 0.1, 0.08) : const (0.9, 0.9, 0.86);
+        // Hour marks, and the hands at ten past ten.
+        final hour = (ang / (math.pi / 6)) % 1;
+        if (q > 0.74 && q < 0.92 && (hour < 0.09 || hour > 0.91)) {
+          c = mark;
+          lit = 1;
+        }
+        double near(double to, double long, double thick) {
+          final ex = math.cos(to), ey = math.sin(to);
+          final al = dx / 0.7 * ex + dy / 0.7 * ey;
+          final ac = (dx / 0.7 * ey - dy / 0.7 * ex).abs();
+          return al > -0.08 && al < long && ac < thick ? 1 : 0;
+        }
+
+        if (near(-2.62, 0.5, 0.06) + near(-0.52, 0.72, 0.045) > 0 || q < 0.07) {
+          c = mark;
+          lit = 1;
+        }
+        // (The glass: a soft shine across the top left.)
+        final g = (dx + dy + 0.55) / 0.22;
+        lit += 0.18 * math.exp(-g * g);
+        put(x, y, c, lit);
+      }
+    }
+  }
+  return [RWornAccessory('wrists', id, label, part, px, pw, ph)];
 }
