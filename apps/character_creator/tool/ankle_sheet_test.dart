@@ -5,7 +5,13 @@
 //   flutter test tool/ankle_sheet_test.dart --dart-define=OUT=/some/dir
 //       (--dart-define=NAME=before
 //        --dart-define=PAIRS=Kei:jeans_baggy_wide:shoe_skate_puffy,...
+//          (a fourth name is the socks worn: Lima::shoe_skate_mid:tights_opaque;
+//          no bottom: the character's own; a cast member's name works too,
+//          and so does one of `equipBases`: Small_frame_big)
+//        --dart-define=VIEWS=0,45,90,180: from which sides (degrees)
 //        --dart-define=FRAMES=runningMan:1.93,creep:0.13
+//        --dart-define=GPU=true: with the depth buffer (add
+//          --enable-impeller --enable-flutter-gpu)
 //        --dart-define=SCAN=true: prints every trouser and shoe's
 //          crossing (cm) instead, the worst first
 //        --dart-define=GIF=runningMan: that move's frames of the first
@@ -22,13 +28,18 @@ import 'package:character_creator/src/moves_picker.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/src/facet/ankle_check.dart';
 import 'package:engine3d/engine3d.dart';
+import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:pixel_kit/pixel_kit.dart' show Frame, Sprite, spriteToGif;
 
+import '../test/equip_fit_common.dart' show equipBases;
+
 const cell = 0.0 + int.fromEnvironment('CELL', defaultValue: 190);
 const sky = 0xFF2B44C8; // a loud blue, so holes show.
 const dist = 0.0 + int.fromEnvironment('DIST_CM', defaultValue: 100) / 100;
+const _gpu = bool.fromEnvironment('GPU');
+const _views = String.fromEnvironment('VIEWS');
 const gifSize = 240;
 
 /// The trousers that reach the shoes, and the shoes.
@@ -64,10 +75,27 @@ Camera _orbit(Vector3 t, double deg, double lift) {
   );
 }
 
-CharacterDesign _design(String base, String bottom, String shoes) =>
-    facetBaseDesigns
-        .firstWhere((d) => d.name == base)
-        .copyWith(bottom: bottom, shoes: shoes);
+CharacterDesign _design(List<String> p) {
+  final [base, bottom, shoes, ...rest] = p;
+  final d = {
+    for (final (name, d) in equipBases)
+      name.replaceAll(RegExp('[ ,]+'), '_'): d,
+    for (final d in castDesigns) d.name: d,
+    for (final d in facetBaseDesigns) d.name: d,
+  }[base]!;
+  return d.copyWith(
+    bottom: bottom.isEmpty ? null : bottom,
+    shoes: shoes,
+    socks: rest.firstOrNull,
+    // (Loud socks, so where they come through a shoe shows.)
+    colors: rest.isEmpty
+        ? null
+        : {
+            ...d.colors,
+            ColorScope.key(ColorScope.socks, ColorChannel.sock): 0xFFE0308A,
+          },
+  );
+}
 
 void _pose(FacetCharacter c, String move, double at) {
   c.restPose();
@@ -105,7 +133,7 @@ void main() {
       'FRAMES',
       defaultValue: _defaultFrames,
     ).split(','))
-      (e.split(':')[0], double.parse(e.split(':')[1])),
+      if (e.isNotEmpty) (e.split(':')[0], double.parse(e.split(':')[1])),
   ];
   final o = FacetLook.clean.render.copyWith(fog: false);
 
@@ -118,7 +146,9 @@ void main() {
     }
     await l.load();
     // Each pose from the side and the front quarter.
-    const views = [(90.0, 0.12), (20.0, 0.3)];
+    final views = _views.isEmpty
+        ? const [(90.0, 0.12), (20.0, 0.3)]
+        : [for (final v in _views.split(',')) (double.parse(v), 0.12)];
     final cols = (1 + frames.length) * views.length;
     final w = cell * cols, h = pairs.length * (cell + 14);
     final rec = ui.PictureRecorder();
@@ -127,9 +157,10 @@ void main() {
       ui.Rect.fromLTWH(0, 0, w, h),
       ui.Paint()..color = const ui.Color(0xFF101014),
     );
-    final r = Renderer();
+    if (_gpu) expect(await GpuRenderer.prepare(), isTrue);
+    final r = _gpu ? GpuRenderer() : Renderer();
     for (final (i, p) in pairs.indexed) {
-      final d = _design(p[0], p[1], p[2]);
+      final d = _design(p);
       expect(d.validate(), isEmpty, reason: p.join(' '));
       final c = await buildFacet(d.toSpec(), look: FacetLook.clean);
       final scene = _scene(c);
@@ -143,17 +174,19 @@ void main() {
         cm.add((hemShoeCrossing(c) * 100).toStringAsFixed(0));
         final target = shoesCentre(c, side: 1) + Vector3(0, 0.07, 0);
         for (final (j, (deg, lift)) in views.indexed) {
-          canvas.save();
-          canvas.translate((k * views.length + j) * cell, i * (cell + 14) + 14);
-          canvas.clipRect(const ui.Rect.fromLTWH(0, 0, cell - 2, cell - 2));
-          r.paint(
-            canvas,
-            const ui.Size(cell - 2, cell - 2),
+          final shot = await r.renderImage(
             scene,
             _orbit(target, deg, lift),
             o,
+            width: cell.round() - 2,
+            height: cell.round() - 2,
           );
-          canvas.restore();
+          canvas.drawImage(
+            shot,
+            ui.Offset((k * views.length + j) * cell, i * (cell + 14) + 14),
+            ui.Paint(),
+          );
+          shot.dispose();
         }
       }
       final pb =
@@ -218,10 +251,7 @@ void main() {
   test('gif frames', () async {
     if (gif.isEmpty) return;
     final p = pairs.first;
-    final c = await buildFacet(
-      _design(p[0], p[1], p[2]).toSpec(),
-      look: FacetLook.clean,
-    );
+    final c = await buildFacet(_design(p).toSpec(), look: FacetLook.clean);
     final scene = _scene(c);
     final m = moveById(gif)!;
     final r = Renderer();

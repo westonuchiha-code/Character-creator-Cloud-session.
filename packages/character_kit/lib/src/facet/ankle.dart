@@ -255,6 +255,34 @@ void _lowerShortHem(
   }
 }
 
+/// The widest the end of a leg deep in a shaft is, as a part of half the
+/// foot's width: a thicker one came out through the shoe's sides under
+/// the shaft's waist (a kid's thick shin, standing or kneeling).
+const _footInShaft = 0.47;
+
+/// How far up the shin (1: the knee, 2: the ankle) a shoe reaches for a
+/// leg to be drawn in inside it: to the thick of the shin.
+const _tallShaft = 1.5;
+
+/// The end of the body's own leg (bare, or in tights) deep inside a tall
+/// shaft, out of sight: drawn in to fit the foot ([_footInShaft]).
+void _drawInFoot(FacetSpec s, List<double> ts, List<List<Vector3>> rings) {
+  if (!s.bareShin) return;
+  final top = 2 - (s.shoeH - s.ankleY) / (s.kneeY - s.ankleY);
+  if (top > _tallShaft) return;
+  final deep = (s.soleH + s.shoeH) / 2;
+  final most = _footInShaft * s.footW / 2;
+  for (final (i, ring) in rings.indexed) {
+    if (ts[i] < drapeFrom || ring.any((p) => p.y > deep)) continue;
+    final wide = (ring[0] - ring[ring.length ~/ 2]).length / 2;
+    if (wide <= most) continue;
+    final c = ring.reduce((a, b) => a + b) / ring.length.toDouble();
+    for (var k = 0; k < ring.length; k++) {
+      ring[k] = c + (ring[k] - c) * (most / wide);
+    }
+  }
+}
+
 /// Lays the rings of a left leg of [s] (their points, at [ts] along the
 /// leg) over its shoe, moving the points that would be inside it. Gives
 /// how much each point follows the foot (0..1; the rest the shin).
@@ -288,12 +316,15 @@ List<List<double>> drapeOverShoe(
     }
   }
   _lowerShortHem(s, form, ts, rings, across);
+  _drawInFoot(s, ts, rings);
   for (var i = 0; i < rings.length; i++) {
     if (ts[i] < drapeFrom) continue;
     // (Into the collar, or filling it: a sock, a cuff, a narrow leg. All
     // of the ring, and no wider than a cuff: a wide hem that would only
-    // just go into a big collar lies on the shoe instead.)
-    if (math.sqrt(across(i)) / 2 <= narrowLeg * s.footW / 2 &&
+    // just go into a big collar lies on the shoe instead. The body's own
+    // leg, however thick, is in a shaft built round it.)
+    if ((math.sqrt(across(i)) / 2 <= narrowLeg * s.footW / 2 ||
+            (s.bareShin && rings[i].every((v) => v.y < s.shoeH))) &&
         rings[i].every((v) => form.fills(v, axisX))) {
       tucked[i].fillRange(0, n, true);
       collar[i] = true;

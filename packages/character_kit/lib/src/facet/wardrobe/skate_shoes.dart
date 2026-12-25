@@ -176,10 +176,16 @@ void _build(FacetBuilder b, FacetSpec s, double side, _Cut cut) {
 
   final centre = Vector3(s.footX * side, sole + 0.01, len * 0.2);
   final dark = Tex.shoe.at(0.02, 0.02);
-  void band(List<int> lo, List<int> hi, [int from = 0, int? to]) {
+  void band(
+    List<int> lo,
+    List<int> hi, {
+    int from = 0,
+    int? to,
+    Vector3? inside,
+  }) {
     for (var k = from; k < (to ?? n); k++) {
       final q = [lo[k], lo[(k + 1) % n], hi[(k + 1) % n], hi[k]];
-      b.polyFacing(q, [for (final i in q) tx(i)], centre);
+      b.polyFacing(q, [for (final i in q) tx(i)], inside ?? centre);
     }
   }
 
@@ -222,7 +228,7 @@ void _build(FacetBuilder b, FacetSpec s, double side, _Cut cut) {
   if (trousersCoverShoe(s)) {
     // Under long trousers: the sole and the toe (see the sneakers).
     final from = t.indexWhere((p) => p.$2 > 0.2);
-    band(r2, r3, from, n - from);
+    band(r2, r3, from: from, to: n - from);
     final lid = [for (var k = from; k <= n - from; k++) r3[k]];
     b.polyFacing(lid, [for (final i in lid) tx(i)], centre);
     // (Closed over with its own cloth: what shows of it under a hem
@@ -237,15 +243,23 @@ void _build(FacetBuilder b, FacetSpec s, double side, _Cut cut) {
       b.polyFacing(r3, [for (final i in r3) tx(i)], centre);
       return;
     }
+    final waist = sole + up * cut.ankle;
     final ra = round(
-      sole + up * cut.ankle,
-      hw * (cut.collar - 0.07),
+      waist,
+      shaftRound(s, waist, hw * (cut.collar - 0.07), sides: n),
       up * 0.04,
       1.22,
     );
-    final r4 = round(top, hw * cut.collar, up * cut.tongue, 1.22);
+    final r4 = round(
+      top,
+      shaftRound(s, top, hw * cut.collar, sides: n),
+      up * cut.tongue,
+      1.22,
+    );
     band(r3, ra);
-    band(ra, r4);
+    // (Facing away from the ankle, as the boots' shaft does.)
+    final y = sole + up * (1 + cut.ankle) / 2;
+    band(ra, r4, inside: Vector3(centre.x, y, -0.004));
     b.polyFacing(r4, [for (final _ in r4) dark], centre);
     return;
   }

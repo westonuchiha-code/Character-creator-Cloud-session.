@@ -82,10 +82,16 @@ void _build(FacetBuilder b, FacetSpec s, double side) {
 
   final centre = Vector3(s.footX * side, sole + 0.01, len * 0.2);
   final dark = Tex.shoe.at(0.02, 0.02);
-  void band(List<int> lo, List<int> hi, [int from = 0, int to = 8]) {
+  void band(
+    List<int> lo,
+    List<int> hi, {
+    int from = 0,
+    int to = 8,
+    Vector3? inside,
+  }) {
     for (var k = from; k < to; k++) {
       final q = [lo[k], lo[(k + 1) % 8], hi[(k + 1) % 8], hi[k]];
-      b.polyFacing(q, [for (final i in q) tx(i)], centre);
+      b.polyFacing(q, [for (final i in q) tx(i)], inside ?? centre);
     }
   }
 
@@ -94,7 +100,7 @@ void _build(FacetBuilder b, FacetSpec s, double side) {
   band(r1, r2);
   if (trousersCoverShoe(s)) {
     // Under long trousers: the sole and the toe (see the sneakers).
-    band(r2, r3, 2, 6);
+    band(r2, r3, from: 2, to: 6);
     final lid = [for (var k = 2; k <= 6; k++) r3[k]];
     b.polyFacing(lid, [for (final i in lid) tx(i)], centre);
     // (Closed over with its own cloth: what shows of it under a hem
@@ -123,10 +129,14 @@ void _build(FacetBuilder b, FacetSpec s, double side) {
     b.polyFacing(r3, [for (final i in r3) tx(i)], centre);
     return;
   }
-  final r4 = round(sole + up * 0.66, hw * 0.76, up * 0.04);
-  final r5 = round(top, hw * 0.86, up * 0.1);
+  final waist = sole + up * 0.66;
+  final r4 = round(waist, shaftRound(s, waist, hw * 0.76), up * 0.04);
+  final r5 = round(top, shaftRound(s, top, hw * 0.86), up * 0.1);
   band(r3, r4);
-  band(r4, r5);
+  // (Facing away from the ankle: the foot's own middle lies forward of a
+  // narrow shaft's front, which then faced into the boot and was not
+  // drawn from outside, the leg showing where its tongue should be.)
+  band(r4, r5, inside: Vector3(centre.x, sole + up * 0.83, -0.006));
   b.polyFacing(r5, [for (final _ in r5) dark], centre);
 }
 

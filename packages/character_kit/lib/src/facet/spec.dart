@@ -539,6 +539,7 @@ class FacetSpec {
     required this.shoeH,
     this.headZ = 0.01,
     this.stance = 0,
+    this.bareShin = false,
     this.hairPart,
     this.topPart,
     this.legPart,
@@ -629,6 +630,7 @@ class FacetSpec {
       shoeH: shoeH,
       headZ: headZ,
       stance: stance,
+      bareShin: bareShin,
       hairPart: hairPart,
       topPart: wearing == null ? topPart : wearing.part,
       legPart: legPart,
@@ -754,6 +756,11 @@ class FacetSpec {
 
   /// How far the ankles stand out from under the hips.
   final double stance;
+
+  /// Whether the legs are the body's own at the shin (bare, or in tights),
+  /// not a trouser leg: they always go down inside a shoe's shaft, which
+  /// is built round them however thick they are.
+  final bool bareShin;
 
   /// Bottom to top.
   final List<TorsoRing> torso;
