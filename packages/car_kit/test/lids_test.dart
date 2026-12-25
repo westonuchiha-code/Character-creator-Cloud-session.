@@ -58,8 +58,9 @@ void main() {
           expect(wing, isNotEmpty, reason: why);
           // The lid under it: the part that opens (not a door) whose
           // panels reach under the wing's feet.
+          // (A show wing's legs are its own: rearWing.show.legs.)
           final legs = wing.firstWhere(
-            (p) => p.name == 'rearWing.legs',
+            (p) => p.name == 'rearWing.legs' || p.name == 'rearWing.show.legs',
             orElse: () => wing.first,
           );
           final (w0, w1, _) = _reach(legs);
@@ -120,16 +121,18 @@ void main() {
     test('every body takes every wing, on its roof where it has no lid', () {
       for (final b in carBodies) {
         expect(_wings(b), [
-          'roofLip',
-          'ducktail',
-          'gtLow',
-          'gtHigh',
-          'swanNeck',
+          for (final w in Wing.values)
+            if (w != Wing.none) w.name,
         ], reason: b.id);
       }
       for (final id in ['keiTruck', 'microVan', 'kei4x4']) {
         final b = carBody(id)!;
-        for (final w in _wings(b)) {
+        // (The blade wings on the roof's edge; the show wings stand on
+        // their own feet, a bed's rails on the pickup: show_wings_test.)
+        for (final w in [
+          for (final w in _wings(b))
+            if (!Wing.values.byName(w).show) w,
+        ]) {
           final m = buildCarModel(_car(id, {'wing': w}));
           // The wing's seat: the roof's back edge (a strip of the roof
           // itself, where the roof is there: a roof may fall to its

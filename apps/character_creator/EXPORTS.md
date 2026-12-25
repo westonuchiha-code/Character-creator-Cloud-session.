@@ -1822,10 +1822,12 @@ nodes, on, liftsWith, damagePart}`:
 - `rise`: how far it stands over what it is on, in metres (0.09 to
   0.64); the nodes' bounds give the real size for a collision box.
 - `on`: `deck`, `bedRails` or `roof`.
-- `liftsWith`: the mover it swings with (`hatch` on a liftgate or boot
-  lid, `engineCover` where the lid behind the cabin is the engine's, as
-  on the Roadster, Gullwing Coupe and Retro Coupe; null where it stands
-  still). On a lid the whole wing sits behind the hinge, so it clears
+- `liftsWith`: the mover it swings with, the lid most of the deck under
+  its feet is part of (`hatch` on a liftgate or boot lid, `engineCover`
+  on the Retro Coupe, whose rear engine's lid is its tail; null where
+  it stands still: on the Roadster and the Gullwing Coupe the engine's
+  cover is ahead of the tail it stands on, and on a bed's rails or a
+  roof's end). On a lid the whole wing sits behind the hinge, so it clears
   the roof and the back window when the lid is open.
 - `damagePart`: `boot`. The wing has the boot's (or tailgate's) beatUp,
   damaged and wrecked nodes and is switched with it by `setDamage`.

@@ -42,6 +42,8 @@ void main() {
       expect(ids, [
         'rim',
         'rimFinish',
+        // (The rear rims in a colour of their own: paint/rim_split.dart.)
+        'rimRear',
         'tyre',
         'wheelSize',
         'tyreWidth',

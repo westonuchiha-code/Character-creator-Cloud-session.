@@ -260,6 +260,7 @@ void main() {
         ('mirrors', 'fender'),
         ('bonnet', 'scoop'),
         ('louvres', 'slats'),
+        ('wing', 'gtHigh'),
       ]) {
         final o = _option(slot, id);
         for (final b in carBodies) {
@@ -268,7 +269,6 @@ void main() {
       }
       for (final (slot, id) in [
         ('bonnet', 'pins'),
-        ('wing', 'gtHigh'),
         ('roofRack', 'basket'),
         ('snorkel', 'snorkel'),
       ]) {
@@ -287,13 +287,13 @@ void main() {
     });
 
     test('validate names a part that cannot fit; repair swaps it', () {
-      final d = _car('keiTruck', {'bonnet': 'pins', 'wing': 'gtLow'});
+      final d = _car('keiTruck', {'bonnet': 'pins', 'snorkel': 'snorkel'});
       final v = CarKit.validate(d);
       expect(v.length, 2);
       expect(v.first, contains('Kei Truck'));
       final r = CarKit.repair(d);
       expect(r.parts['bonnet'], 'stock');
-      expect(r.parts['wing'], 'none');
+      expect(r.parts['snorkel'], 'none');
       expect(CarKit.validate(r), isEmpty);
     });
 

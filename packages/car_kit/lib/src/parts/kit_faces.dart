@@ -616,13 +616,25 @@ extension _Faces on _Kit {
     final yBand = -hh + box.band, yTop = hh + et;
 
     // The indicator: a band across the socket's foot (the tile's outer
-    // nine columns).
+    // nine columns), set back in the socket as every lens is; over it a
+    // shelf in the body colour from the plate (or the lid) back to it.
+    const zInd = -0.013;
+    f('pod.$s', paint: true, extra: true, onNose: true).face(
+      [
+        fr.at(x0, yBand, _lidOff),
+        fr.at(x1, yBand, _lidOff),
+        fr.at(hw, yBand, zInd),
+        fr.at(-hw, yBand, zInd),
+      ],
+      _nosePaint,
+      toward: -fr.u,
+    );
     f('light.head.$s.ind', onNose: true).face(
       [
-        fr.at(-hw, yBand, 0.002),
-        fr.at(hw, yBand, 0.002),
-        fr.at(hw, -hh, 0.002),
-        fr.at(-hw, -hh, 0.002),
+        fr.at(-hw, yBand, zInd),
+        fr.at(hw, yBand, zInd),
+        fr.at(hw, -hh, zInd),
+        fr.at(-hw, -hh, zInd),
       ],
       Mapped((p) {
         final (x, y) = fr.of(p);

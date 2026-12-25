@@ -1291,7 +1291,8 @@ class _Aero {
     var rails = false;
     // (A roof rises to its middle.)
     var crown = const <(double, double)>[];
-    if (deck is PanelMount) {
+    final on = showWingOn(m);
+    if (deck is PanelMount && on == 'deck') {
       final mx =
           deck.outline.fold(0.0, (s, p) => s + p.x) / deck.outline.length;
       final hatch = m.find(MountKind.hatch);
@@ -1306,13 +1307,24 @@ class _Aero {
       front = chain(false);
       rear = chain(true);
       nd = deck.normal.normalized();
-      if (hatch is DoorMount &&
+      // It rides on the lid it stands on, as a plain wing does ([wing]):
+      // the one most of the deck is part of (none: the fixed tail
+      // behind a rear engine's cover). Where the body gives no lids'
+      // reach: a hatch that is hinged ahead of it.
+      final d0 = deck.outline.map((p) => p.x).reduce(math.min);
+      final d1 = deck.outline.map((p) => p.x).reduce(math.max);
+      for (final MapEntry(key: id, value: (l0, l1)) in lids.entries) {
+        final shared = math.min(d1, l1) - math.max(d0, l0);
+        if (shared >= (d1 - d0) * 0.5 - 1e-6) mover = id;
+      }
+      if (lids.isEmpty &&
+          hatch is DoorMount &&
           (hatch.door == DoorKind.liftgate || hatch.door == DoorKind.bootLid)) {
         final hx = (hatch.hingeFrom.x + hatch.hingeTo.x) / 2;
         final fx = front.fold(0.0, (s, p) => s + p.x) / front.length;
         if ((fx - hx) * e.x >= -0.02) mover = _lidMover(hatch);
       }
-    } else if (cargo is BoxMount && showWingOn(m) == 'bedRails') {
+    } else if (cargo is BoxMount && on == 'bedRails') {
       rails = true;
       e = Vector3(-1, 0, 0);
       nd = _up;

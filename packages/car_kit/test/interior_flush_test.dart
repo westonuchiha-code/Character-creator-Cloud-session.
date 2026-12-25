@@ -38,6 +38,7 @@ const interiors = <String, Map<String, String>>{
     'rearCabin': 'cargoFloor',
     'seatCover': 'sportCloth',
     'seatSides': 'cloth',
+    'ornament': 'helmet',
   },
   'retro': {
     'seats': 'splitBench',
@@ -47,6 +48,8 @@ const interiors = <String, Map<String, String>>{
     'shifter': 'column',
     'shiftKnob': 'tall',
     'interiorWear': 'worn',
+    'ornament': 'figure',
+    'curtains': 'tied',
   },
   'vip': {
     'seats': 'captain',
@@ -57,6 +60,8 @@ const interiors = <String, Map<String, String>>{
     'mats': 'chequer',
     'seatSides': 'leather',
     'interiorWear': 'wrecked',
+    'ornament': 'charm',
+    'curtains': 'drawn',
   },
   'cargo': {
     'seatCover': 'check',

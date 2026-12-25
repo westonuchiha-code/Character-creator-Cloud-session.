@@ -6,6 +6,8 @@
 /// room for says why ([CarOption.fit]).
 library;
 
+import 'dart:math' as math;
+
 import '../design.dart';
 import '../mounts.dart';
 
@@ -328,7 +330,6 @@ double deckWidth(CarMounts m) {
 /// What a show wing stands on with [m]: the `deck`, a pickup's
 /// `bedRails`, or the `roof`'s back end over side-hung back doors.
 String showWingOn(CarMounts m) {
-  if (m.find(MountKind.deck) is PanelMount) return 'deck';
   final cargo = m.find(MountKind.cargo);
   // (A bed: its sides drop.)
   if (cargo is BoxMount &&
@@ -336,7 +337,18 @@ String showWingOn(CarMounts m) {
       m.all.any((x) => x is DoorMount && x.door == DoorKind.dropSide)) {
     return 'bedRails';
   }
-  return 'roof';
+  final deck = m.find(MountKind.deck), roof = m.find(MountKind.roof);
+  if (deck is! PanelMount) return 'roof';
+  // (The strip of the roof's back edge a blade wing stands on, where the
+  // tail has no lid: a show wing stands over the roof's back end there.)
+  if (roof is PanelMount) {
+    double lo(PanelMount p) => p.outline.map((v) => v.x).reduce(math.min);
+    double hi(PanelMount p) => p.outline.map((v) => v.x).reduce(math.max);
+    if (lo(deck) >= lo(roof) - 1e-6 && hi(deck) <= hi(roof) + 1e-6) {
+      return 'roof';
+    }
+  }
+  return 'deck';
 }
 
 /// A wing needs a deck wide enough for its legs.
