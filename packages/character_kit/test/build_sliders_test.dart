@@ -147,7 +147,9 @@ void main() {
       expect(strong.torso[chest].w, greaterThan(base.torso[chest].w * 1.04));
       expect(strong.neckR, greaterThan(base.neckR * 1.05));
       expect(strong.shoulderX, greaterThan(base.shoulderX));
-      expect(strong.height, closeTo(base.height, 1e-9));
+      // (The height the body stands at with no slider moved: a build
+      // slider never changes it.)
+      expect(strong.height, closeTo(of(const BodyTweaks()).height, 1e-9));
       expect(strong.kneeY, closeTo(base.kneeY, 1e-9));
     });
   }
@@ -257,5 +259,27 @@ void main() {
       expect(round.front, greaterThan(w0.front + 0.025), reason: sex.name);
       expect(round.back, closeTo(w0.back, 0.008), reason: sex.name);
     }
+  });
+
+  test("the woman's head starts at 91%, her body as it was", () {
+    final base = realisticBase(RealisticSex.female);
+    final s = const RealisticDesign(sex: RealisticSex.female).spec;
+    expect(s.head.height, closeTo(base.head.height * 0.91, 1e-9));
+    // (Only the head: she is shorter by what it lost, nothing else moved.)
+    expect(s.height, closeTo(base.height - base.head.height * 0.09, 1e-9));
+    expect(s.hipsY, closeTo(base.hipsY, 1e-9));
+    expect(s.shoulderY, closeTo(base.shoulderY, 1e-9));
+    expect(s.shoulderX, closeTo(base.shoulderX, 1e-9));
+    // The head slider still goes either side of it.
+    final big = const RealisticDesign(
+      sex: RealisticSex.female,
+      proportions: Proportions(head: 1.1),
+    ).spec;
+    expect(big.head.height, closeTo(base.head.height * 0.91 * 1.1, 1e-9));
+    // The man is as he was.
+    final man = const RealisticDesign().spec;
+    final manBase = realisticBase(RealisticSex.male);
+    expect(man.head.height, manBase.head.height);
+    expect(man.height, manBase.height);
   });
 }

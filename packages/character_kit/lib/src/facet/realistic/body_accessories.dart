@@ -1392,7 +1392,7 @@ class _Shoe {
     required this.upper,
     required this.soleColour,
     required this.trim,
-    this.pad = 0.007,
+    this.pad = 0.004,
     this.toeCap = false,
     this.stripe = false,
     this.lug = false,
@@ -1443,7 +1443,7 @@ List<RWornAccessory> _skateNavy(RSkinOf s) => _shoes(
   const _Shoe(
     collar: 0.085,
     sole: 0.026,
-    pad: 0.011,
+    pad: 0.006,
     upper: (0.13, 0.17, 0.3),
     soleColour: (0.62, 0.44, 0.24),
     trim: (0.88, 0.88, 0.85),
@@ -1457,7 +1457,7 @@ List<RWornAccessory> _bootTan(RSkinOf s) => _shoes(
   const _Shoe(
     collar: 0.17,
     sole: 0.032,
-    pad: 0.009,
+    pad: 0.006,
     upper: (0.66, 0.47, 0.24),
     soleColour: (0.16, 0.14, 0.12),
     trim: (0.3, 0.2, 0.1),
@@ -1561,30 +1561,36 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
       final e = math.min(round(sAt / 0.16), round((1 - sAt) / 0.2));
       final lo = at(xin, t) - cut.pad, hi = at(xout, t) + cut.pad;
       final xc = (lo + hi) / 2;
-      final wide = 0.3 + 0.7 * e;
+      // (A shoe narrows from the foot's ball to its toe, more than the
+      // spread toes do: not a duck's foot.)
+      final toe = ((t - 0.62) / 0.38).clamp(0.0, 1.0);
+      final wide = (0.06 + 0.94 * e) * (1 - 0.14 * toe * toe);
       final a = (hi - xc) * wide, b = (xc - lo) * wide;
       // (Up it, round the ankle, it comes in to the leg.)
       final aLeg = math.min(a, (lx1 + 0.011 - xc) * wide);
       final bLeg = math.min(b, (xc - lx0 + 0.011) * wide);
       final aTop = a + (aLeg - a) * o, bTop = b + (bLeg - b) * o;
-      final low = math.max(at(top, t) + 0.012, 0.045) * (0.72 + 0.28 * e);
+      // (Its nose comes down to a round end; its heel stands.)
+      final eToe = round((1 - sAt) / 0.2);
+      final low = math.max(at(top, t) + 0.016, 0.06) * (0.5 + 0.5 * eToe);
       // (The collar: a little lower behind the heel's cord than at its
       // sides, so its back is not a box's.)
       final dip = 1 - 0.1 * (1 - e) * (sAt < 0.5 ? 1 : 0);
       final high = low + (cut.collar * dip - low) * o;
       final hs = cut.sole * (0.85 + 0.15 * e);
-      const flare = 0.004;
-      final sh = 0.64 + 0.2 * o, shY = 0.92 + 0.08 * o;
+      const flare = 0.002;
+      // (Domed over the toes and the instep.)
+      final sh = 0.56 + 0.28 * o, shY = 0.9 + 0.1 * o;
       final ring = <(double, double)>[
         (0, 0),
         (a + flare, 0),
         (a + flare, hs),
         (a, hs),
-        ((a + aTop) / 2, hs + (high - hs) * 0.55),
+        ((a + aTop) / 2 * (0.93 + 0.07 * o), hs + (high - hs) * 0.55),
         (aTop * sh, hs + (high - hs) * shY),
         (0, high),
         (-bTop * sh, hs + (high - hs) * shY),
-        (-(b + bTop) / 2, hs + (high - hs) * 0.55),
+        (-(b + bTop) / 2 * (0.93 + 0.07 * o), hs + (high - hs) * 0.55),
         (-b, hs),
         (-b - flare, hs),
         (-b - flare, 0),

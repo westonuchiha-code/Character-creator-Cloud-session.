@@ -281,8 +281,24 @@ FacetSpec _with(
 /// for every joint and limb (`proportionedSpec`), and for the trunk the
 /// same rule without its collar (the base set's top rings are a
 /// garment's collar and widen with the neck; these are the shoulders).
+/// How big the woman's head starts against the figure it was measured
+/// from: as drawn it was wide for her shoulders (owner, 2026-12-25). The
+/// head slider still reaches either side of it.
+const realisticWomanHead = 0.91;
+
 FacetSpec realisticSpec(RealisticSex sex, Proportions p, BodyTweaks t) {
   final base = realisticBase(sex);
+  if (sex == RealisticSex.female) {
+    // (Exactly the head slider at that size: her body is untouched, so
+    // she stands the head's difference shorter, 163.9 cm for 166.)
+    p = Proportions(
+      height: p.height,
+      head: p.head * realisticWomanHead,
+      legs: p.legs,
+      shoulders: p.shoulders,
+      build: p.build,
+    );
+  }
   if (p.isIdentity && t.isIdentity) return base;
   final s = proportionedSpec(base, p, t);
   final w = p.build * p.height;
