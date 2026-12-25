@@ -1421,9 +1421,8 @@ class CharacterDesign {
     // (Armour over a top is always closed: the top shows where it is
     // open.)
     final overTop = outerP != null && outerP.overTop;
-    final topP = outerP != null && (!outerOpen || overTop) && !seeThrough
-        ? outerP
-        : need(FacetParts.top(top), 'top "$top"');
+    final wornAsTop = outerP != null && (!outerOpen || overTop) && !seeThrough;
+    final topP = wornAsTop ? outerP : need(FacetParts.top(top), 'top "$top"');
     final topId = topP.id;
     final bottomP = need(FacetParts.bottom(bottom), 'bottom "$bottom"');
     final shoeP = need(FacetParts.shoes(shoes), 'shoes "$shoes"');
@@ -1563,8 +1562,9 @@ class CharacterDesign {
       scopes: {
         for (final scope in [...ColorScope.all, ColorScope.outer])
           if (hasScope(scope)) scope: _palette(colorsIn(scope)),
-        // (Zipped up, the jacket is worn as the top: in its own colours.)
-        if (identical(topP, outerP) && hasScope(ColorScope.outer))
+        // (Zipped up, the jacket is worn as the top: in its own colours.
+        // Open, the top keeps its own, even one that is the same part.)
+        if (wornAsTop && hasScope(ColorScope.outer))
           ColorScope.top: _palette(colorsIn(ColorScope.outer)),
         if (outerP != null && !seeThrough && FacetParts.top(top)?.hood != null)
           ColorScope.hood: _palette(colorsIn(ColorScope.top)),
