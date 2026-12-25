@@ -2178,25 +2178,75 @@ List<RWornAccessory> _tee(
   }
   // (The collar's rib, turned in at its top.)
   final rib = Float64List.fromList([for (final f in rings.last.$3) f - 0.008]);
-  if (hood) {
-    // The hood, down: a thick roll of cloth lying round the back of
-    // the neck and on the shoulders behind, thin at the throat.
-    Float64List roll(double back, double front) => Float64List.fromList([
-      for (final (k, f) in rings.last.$3.indexed)
-        f +
-            front +
-            (back - front) *
-                math.pow(math.max(0.0, -rings.last.$1[k].out.$3), 0.7),
-    ]);
-    rings
-      ..add((rings.last.$1, (0.0, collarY - 0.022, 0.0), roll(0.04, 0.006)))
-      ..add((rings.last.$1, (0.0, collarY + 0.002, 0.0), roll(0.038, 0.008)))
-      ..add((rings.last.$1, (0.0, collarY + 0.008, 0.0), roll(0.01, -0.004)));
-  } else {
-    rings.add((rings.last.$1, (0.0, collarY + 0.007, 0.0), rib));
-  }
+  // (A hoodie's neck is a soft, thick edge; its hood is a piece of its
+  // own, below.)
+  rings.add((
+    rings.last.$1,
+    (0.0, collarY + 0.007, 0.0),
+    hood ? Float64List.fromList([for (final f in rib) f + 0.008]) : rib,
+  ));
   _soften(rings);
   _tube(part, rings, 0, 1, 1, 0.3);
+  if (hood) {
+    // The hood, down: a bag of cloth hanging behind the neck, between
+    // the shoulder blades, thick at its top and rounding to its bottom.
+    // It lies on the back's own shape, each row found on the skin.
+    const down = 7;
+    final first = part.count;
+    var wide = 0;
+    // (The same places round the back in every row.)
+    List<int>? places;
+    for (var j = 0; j <= down; j++) {
+      final f = j / down;
+      final y = collarY + 0.012 - 0.15 * f;
+      final centre = (0.0, y, 0.0);
+      final ring = s.loop(
+        centre,
+        const (0.0, 1.0, 0.0),
+        all,
+        n: n,
+        within: 0.02,
+      );
+      if (ring == null) break;
+      final far = _radii(ring, centre);
+      // (Its width: the neck's and a little more at the top, drawn in
+      // to its end.)
+      final reach = 62 * math.sqrt(math.max(0.02, 1 - f * f)) * math.pi / 180;
+      final swell = 0.05 + 0.04 * math.sin(math.pi * math.min(1.0, f * 1.2));
+      places ??= [
+        for (var k = 0; k < n; k++)
+          if (math.atan2(ring[k].out.$1.abs(), -ring[k].out.$3) <
+              80 * math.pi / 180)
+            k,
+      ];
+      final row = <int>[];
+      for (final k in places) {
+        final o = ring[k].out;
+        final at = math.atan2(o.$1.abs(), -o.$3);
+        final w = at >= reach ? 0.0 : math.cos(math.pi / 2 * at / reach);
+        // (Closed at its end, lying on the back.)
+        final out = far[k] + 0.021 + thick + swell * math.sqrt(w);
+        row.add(
+          part.add(
+            (centre.$1 + o.$1 * out, y, centre.$3 + o.$3 * out),
+            o,
+            k / n,
+            0.307 + 0.133 * f,
+            ring[k].weight,
+          ),
+        );
+      }
+      if (j == 0) wide = row.length;
+      if (row.length != wide) break;
+    }
+    final made = (part.count - first) ~/ math.max(1, wide);
+    for (var j = 0; j + 1 < made; j++) {
+      for (var k = 0; k + 1 < wide; k++) {
+        final a = first + j * wide + k, b = a + wide;
+        part.idx.addAll([a, a + 1, b, b, a + 1, b + 1]);
+      }
+    }
+  }
   // The sleeves.
   for (final (i, side) in const ['L', 'R'].indexed) {
     final zones = {
@@ -2317,7 +2367,17 @@ List<RWornAccessory> _tee(
             if (down > 0.92) {
               return (lit * ((x ~/ 3).isEven ? 1.0 : 0.84), true);
             }
-            if (down < 0.2) lit *= 0.9 + 0.5 * (down - 0.1).abs();
+            // (Its hood, lying on the back: lit on its thick top, in
+            // shade to its end, a seam down its middle, a dark edge.)
+            final back = (u - 0.25).abs();
+            final g = down / 0.2, bx = back / 0.172;
+            // (Round at its end, like a bag.)
+            final r2 = bx * bx + g * g;
+            if (r2 < 1) {
+              lit *= 1.08 - 0.3 * g;
+              if (back < 0.0025) lit *= 0.74;
+              if (r2 > 0.8) lit *= 0.62;
+            }
             final pouch = f.abs() < 0.11 && down > 0.78 && down < 0.91;
             if (pouch) lit *= 0.96;
             if ((f.abs() - 0.11).abs() < 0.002 && down > 0.78 && down < 0.91 ||
