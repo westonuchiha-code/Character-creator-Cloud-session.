@@ -36,9 +36,11 @@ where each is written; every row's section has the details.
 |------------|--------------------|------------------|
 | **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
 | **Lamps on or off at dawn** | dawn both ways (`lightsEitherWay: true`): `file` with the lamps on and their pools baked, `fileLightsOff` (`.dawn.lightsoff.glb`) with them off; top-level `lightsOn` says which this file is | use the one it wants, or crossfade from one to the other at the hour it switches them off |
-| **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn` | show one node, hide the other (Room object states). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
+| **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn`; a light's halo `<id>_halo` inside its `<id>_glow` node | show one node, hide the other (Room object states); the halo goes with its glow node (Night lighting). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
 | **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
 | **Dry or wet road** | both looks of every street surface: each street mesh's node extras `dry` and `wet` (two materials, both in the file), the file's `weather.wetMaterials` (dry name to wet name), the puddles as nodes `puddle_<n>` and the wet streets' shine as nodes `<street mesh>_shine` (`weather.shine`), all hidden when exported dry; `weather.wet` says how wet it was exported | swap each street mesh's material to its `wet` (and each `_lit` child's to its own `wet`), show the puddle nodes and the shine nodes; swap back to dry. No shine wanted: leave the `wetShine` nodes hidden. When and how fast is the game's |
+| **Shade under things outdoors** | a soft shadow under every standing thing, building and lining: nodes `<id>_shadow` (`extras.shadow: true`), shown at every time of day | nothing to pick: draw them. A game that casts its own shadows hides every node with `extras.shadow` (Shadows) |
+| **Clouds, sun, moon, stars** | the sky's four parts under `area_sky` (`sky_clouds`, `sky_sun`, `sky_moon`, `sky_stars`), the same meshes at every time; `skyThings.times`: each time's colours and where the sun and moon stand | keep `area_sky` round its camera; hide the parts its weather does not want (no clouds on a clear night, no sun under cloud); blend times by `COLOR_0` like the rest (The sky) |
 | **An object's look or state** (open / shut, on / off / broken, a swap look, a ride running) | every look and state as nodes, the ones not shown hidden; `extras.switch` | show the nodes of the state wanted, hide the rest (Room object states) |
 | **A fence, a wall, a closed road broken or whole** | every stage and its loose pieces as hidden nodes; `breakables`, `fenceRuns` | show the stage wanted (Fences that break, Building walls that break) |
 | **Car lamps** | each lamp piece and, beside it, hidden, `<piece>.lit`; `gameData.lights`; `lampLevels` (`dim`, `low`, `full`) | hide the piece and show its `litNode`, at the level wanted; which switch lights which lamp is the game's (Cars) |
@@ -3659,7 +3661,7 @@ Parts of a piece (`<pid>` its id):
 | Node | What it is |
 |------|------------|
 | `<pid>_building_<tile>_<RRGGBB>` | one mesh per finish (material `building:<tile>_<RRGGBB>`: the owner's photo tile recoloured) |
-| `<pid>_windows` / `<pid>_windows_lit` | the glass by day and its lit twin (material `glow`: unlit, vertex colours); `extras`: `state: lit`, `litWhen` false / true; the one not shown has `visible: false` (KHR_node_visibility) |
+| `<pid>_windows` / `<pid>_windows_lit` | the glass by day and its lit twin (material `glow:nl_windows`: unlit, the rooms behind the glass in its picture, each pane's colour in `COLOR_0` tinting its own: see Night lighting); `extras`: `state: lit`, `litWhen` false / true; the one not shown has `visible: false` (KHR_node_visibility) |
 | `<pid>_windows_dark` | panes that stay dark at night (always shown) |
 | `<pid>_sign` | the sign board: a picture slot, `extras`: `picture: sign`, `size` [w, h] m |
 | `<pid>_screen` / `<pid>_screen_lit` | the big screen by day (material `building:screen`) and glowing (material `glow`): `picture: screen`, `size`, `state: lit`, `litWhen` |
@@ -3756,7 +3758,24 @@ night). In the .glb: one node **`area_backdrop`** (material `backdrop`:
 unlit, double-sided, its haze in its vertex colours, darker under a dark
 sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`), and
 the file extras `backdrop`: `{"kind": …, "node": "area_backdrop"}`.
-Looks only: nothing to drive on or hit. (A battle's own backdrop is
+Looks only: nothing to drive on or hit.
+
+Every ready-made outdoor area has one: Back yard, Lakeside edge of
+town and Road network `hills`, Meadow hollow and Track kit circuit
+`woodedHills`, Interchange and Town streets `skyline`, Cedar pass
+`mountains`, The works `harbour`. The `backdrop` material's extras say
+`fogged: false`: its haze toward the far air (blue with distance by
+day) is already in its colours, so a game draws it without its own
+fog, as the Room Creator does (engine3d's loader reads it). Its mesh
+is **the same at every time of day**, vertex for vertex; only
+`COLOR_0` changes (darker and bluer at dusk and night, ridges' rising
+slopes a little lit and falling ones shaded, a far building's shaded
+side), so a game blends two times' backdrops by their colours exactly
+as it blends the rest of the area (`timeOfDay`). The lit windows of a
+skyline or harbour and the scattered lights of a house on the hills
+are small faces of the same mesh: lit in the night colours, the hill's
+own colour by day, so nothing to switch. Under snow its hills are
+white. Checked by `packages/room_kit/test/backdrop_test.dart`. (A battle's own backdrop is
 another thing: `battle_backdrop`, Battle set-up.)
 
 **Group `Forest`** (object type ids; cells are half metres):
@@ -3987,7 +4006,7 @@ File extras: `room`, `kind` (`room`), `look`, `units`, `up`, `forward`, `width`,
 `plan` (the rows, as in the JSON, always), `outline` (the floor's edge as
 closed loops of [x, z] metres, going round as the walls do: a game's
 walkable area and navmesh border), `wallRuns` (each `name`, `wall`,
-`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors, `skyFade` when it has one, as in the design; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up; `marks` when it has any: see Marked spots), `levels`
+`line`, `from`, `to`), `outdoor` (and `fence`, `sky` outdoors, `skyFade` when it has one, as in the design; `skyThings` outdoors: see The sky; `backdrop` when it has one: see Forest and industrial areas; `terrain` when it has one: see Outdoor terrain; `battle` when it has one: see Battle set-up; `marks` when it has any: see Marked spots), `levels`
 (`[{level: 0, height: 0}, {level: 1, decks: n}]`), `decks` (as on the
 deck nodes), `triangles`, `vertices`, `textureSize` (the biggest
 picture's side), `textureSizes` (each picture's `[w, h]` by its name),
@@ -4793,6 +4812,163 @@ and how high they stand (`forest_masses.dart`, `hill_art.dart`,
 
 Checked by `packages/room_kit/test/ground_edges_test.dart` ("trees with
 depth", "the hill over a tunnel").
+
+### Night lighting: halos, lit windows, lamps on the sample roads
+
+**A halo round every light outdoors: `<id>_halo`.** Every object with a
+light (`logic.light`) in an outdoor area has a soft halo round its lamp
+(`packages/room_kit/lib/src/halo_build.dart`): six flat fans through the
+light's middle, turned every way, the light's colour in their middles
+fading to black at their rims, so from any side they read as one round
+glow with no edge.
+
+- **Where it is.** Inside the object's lit glow node (`<id>_glow`...,
+  `extras.glow: true`) when it has one: it shows and hides with that
+  node, the switch a game already uses for the lamp, and has no
+  `visible` of its own (`extras.withGlow: true`). A light with no glow
+  part has its halo straight under `obj_<id>`, hidden by itself
+  (`extras.visible: false`, `KHR_node_visibility`) while the light is off.
+- **Material `halo`**: unlit, `alphaMode: BLEND`, double-sided,
+  `extras.blend: "add"`, `extras.clear` `{tint 0, cover 1, edge -1,
+  shine 0, glow true}`: its `COLOR_0` is added to what is behind it
+  (black adds nothing), all of it where a fan faces the view and none
+  edge on. No picture.
+- **Its extras**: `halo: true`, `of` (`obj_<id>`), `centre` ([x, y, z],
+  object space: the light's own place), `radius` (metres: the light's
+  `range` x 0.11 x √`power`, 0.3 to 1.6), `colour` (`#RRGGBB`, the
+  light's), `strength` (how strong it was baked: 1 at full night, 0.15
+  by day, `night` between), `glowIn` (the states it shows in, as the
+  glow's), `withGlow`.
+- The same mesh at every time of day; only its colours (its strength)
+  change, so it blends with the rest. No snow on it, none indoors, and
+  it is no part of a thing's `size` or `bounds`.
+- In the Room Creator, `RoomView.setLight(id, on)` switches an object's
+  glow, its point light and its halo together, without a rebuild (what
+  a game does with the three nodes).
+
+**Lit windows show rooms: `glow:nl_windows`.** A building's lit panes
+(`<pid>_windows_lit`, a breach's `_lit` panes) are no longer flat
+cream: their material is `glow:nl_windows` (unlit; its picture,
+`tex:nl_windows` in `images`, 256 px), a look into the room behind the
+glass drawn in light tones, each pane's own colour in `COLOR_0` (warm,
+pale, cool) tinting it. The picture has four rows of 64 texels, each
+tiling along: row 0 a shop (strip lights, shelves, a counter: shop
+fronts and glass doors), row 1 four rooms side by side (curtains, a
+blind, a bare room, net curtains: house and flat windows, one room a
+pane, a row of them along a wide pane), row 2 an office floor (band and
+curtain-wall windows) and row 3 plain light (a lamp's lens, a lit band:
+nothing behind). A game draws it like any unlit textured material; the
+lit/dark switch is as before (Room object states).
+
+**Road lamps reach farther.** The tall road lamp `sfLampTall` has a
+light `range` of 20 (it was 9), so its pool shows on dark asphalt from
+its 6 m head. The lantern post `sfLampPost` is unchanged.
+
+**The sample roads carry lamps.** The ready-made areas with roads or a
+track have lights along them, lit from dusk, their pools and halos in
+their files at dusk and night: Lakeside edge of town (lantern posts
+along both pavements, every 13 m), Road network (tall lamps along the
+highway and the main road, lantern posts on the town street),
+Interchange (tall lamps along the highway and the road over it), Town
+streets (tall lamps added along the west road) and Track kit circuit
+(yard floodlights, `inYardLight`, round the outside of the lap about
+every 30 m, facing the track). Each has at least six lights.
+
+Checked by `packages/room_kit/test/night_lighting_test.dart`.
+
+### Shadows: `<id>_shadow` nodes
+
+Outdoors, everything that stands on the ground stands in a soft shadow
+of its own (`packages/room_kit/lib/src/shadow_build.dart`,
+`shadow_art.dart`), so it sits in the ground and is not laid on it. It
+is not the sun's shadow at one hour: it is the shade a thing keeps
+under itself at any time of day, the same in every time's file, so it
+chooses nothing for a game. Each is a flat piece lying 5 cm over the
+ground (over a wet street's film too) and following it: road, pavement,
+grass and terrain alike.
+
+| Node | Where | `extras.of` | `extras.kinds` |
+|------|-------|-------------|----------------|
+| `<id>_shadow` | inside the object's node `obj_<id>` (it moves and goes with it): a dark blot round its foot, wider the taller it stands; under a tree's crown or anything else that spreads over it, also a wider, lighter shade with a leafy edge | `obj_<id>` | `["contact"]` or `["contact", "crown"]` |
+| `<building>_shadow` | beside the building, at the root: a dark band 1.5 m wide along its foot all round, following the ground | the building's id | `["building"]` |
+| `<lining span>_shadow` | inside the lining span's node `lining_<span>`: a band along the foot of a wall of cedars or a cut rock face | `lining_<span>` | `["trees"]` or `["rock"]` |
+
+Every one has `extras.shadow: true`. Only things on the floor at ground
+level that are not covers and stand on nothing else get one; nothing
+indoors has any.
+
+**Material `shade:sh_shadow`**: unlit, `alphaMode: BLEND`,
+`extras.blend: "multiply"`, `extras.clear` `{tint 1, cover 0, edge 0,
+shine 0}`: what is under it is multiplied by its picture (white changes
+nothing, so it has no edge). The picture (`tex:sh_shadow` in `images`,
+64 px wide, two blots one over the other) has the contact shadow in its
+top half (dark and even, fading out round it) and the crown's shade in
+its bottom half (lighter, its edge broken into leaf-sized pieces, a few
+gaps of light); a little blue in both, as shade outdoors is lit by the
+sky. A shadow is no part of a thing's `size` or `bounds`.
+
+**What a game does**: nothing, to draw them (a multiply blend after the
+ground). A game that casts shadows of its own hides (or removes) every
+node with `extras.shadow`; nothing else depends on them.
+
+Checked by `packages/room_kit/test/shadow_test.dart`.
+
+### The sky: `area_sky`
+
+Every outdoor area has a sky over it (`packages/room_kit/lib/src/sky_build.dart`):
+low-poly clouds (a far row low round the horizon, a nearer bigger row
+over it, a few high ones, gaps of clear sky between), the sun, a
+crescent moon and 240 stars, on a dome past the backdrop. It is in
+every time's file with **the same meshes**: only their colours change,
+and where the sun and the moon stand (their nodes' turns).
+
+| Node | What | Material | `extras` |
+|------|------|----------|----------|
+| `area_sky` | the dome's group, at the area's middle | none | `area: "sky"`, `radius` (metres: the backdrop's far radius + 40), `follow: "camera"`, `layer: -4` |
+| `sky_stars` | the stars | `skyglow` | `sky: "stars"`, `strength` (how bright as exported: 0 by day, 1 at night), `depthBias`, `layer` |
+| `sky_sun` | the sun's disc and its glow | `skyglow` | `sky: "sun"`, `turn`, `height` (degrees: round from the area's back, -z, clockwise seen from above, and over the horizon), `colour`, `half` (its disc's half width in degrees), `depthBias`, `layer` |
+| `sky_moon` | the crescent moon and its glow | `skyglow` | `sky: "moon"`, as the sun |
+| `sky_clouds` | all the clouds: flat cut-outs, pale on top, shaded under | `sky` | `sky: "clouds"`, `top` and `base` (their colours as exported), `depthBias`, `layer` |
+
+- **Material `sky`** (the clouds): unlit, double-sided, no picture, its
+  colours as they are, `extras.fogged: false` (no fog on it).
+- **Material `skyglow`** (sun, moon, stars): unlit, `alphaMode: BLEND`,
+  double-sided, `extras.blend: "add"`, `extras.clear` `{tint 0, cover 1,
+  edge 0, shine 0, glow true}`, `extras.fogged: false`: added over the
+  sky, black adding nothing, so the stars are in a day's file too,
+  unseen; the sun is black (gone) in a night's file, the moon in a
+  day's.
+- **`extras.fogged: false`** on a material: the reader draws it without
+  fog. engine3d's glTF loader reads it (`Surface.fogged`).
+- **`extras.depthBias`** on a node (metres nearer in the depth order):
+  engine3d's loader reads it (`Node.depthBias`). The sky's parts carry
+  0.04: drawn under everything (layer -4) but at their own distance,
+  not set back as a ground layer is.
+- The sky is no part of the place's `size` or `bounds`, takes no snow.
+
+**File extras `skyThings`** (outdoors): `node` (`area_sky`), `radius`
+(as on the node), `parts` (`["sky_stars", "sky_sun", "sky_moon",
+"sky_clouds"]`), `now` (the look as exported) and `times` (`dawn`,
+`day`, `dusk`, `night`: each time's look). A look is `{cloudTop,
+cloudBase (#RRGGBB), stars (0..1), sun: {turn, height, colour}, moon:
+{turn, height, colour}}` (a colour of `#000000`: not there).
+
+**What a game does**:
+
+- **Keeps the dome round its camera.** Each frame it puts `area_sky`
+  at the camera and scales it so its dome stands inside the camera's
+  far plane: about 0.74 of the draw distance (scale = draw distance x
+  0.74 / `radius`), so the stars, sun and moon, a little past the dome,
+  still draw. The Room Creator does exactly that: `RoomView.skyAt(eye,
+  drawDistance)` (`skyDomeFar` = 0.74). It draws the sky first.
+- **Blends times** like the rest of the area: mix two times' files'
+  `COLOR_0`, and turn `sky_sun` and `sky_moon` between the times'
+  `turn` and `height` (`skyThings.times`).
+- **Weather**: hides the parts its weather does not want (`sky_clouds`
+  for a clear night, `sky_sun` or `sky_stars` under heavy cloud...).
+  Nothing else depends on them.
+
+Checked by `packages/room_kit/test/sky_test.dart`.
 
 ## Attach points
 

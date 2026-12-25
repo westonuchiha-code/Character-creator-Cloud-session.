@@ -1521,8 +1521,14 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     glowing signs and screens, any object that glows (an arcade cabinet's
     pink glow makes a pink puddle in front of it), strongest at night.
     It is baked into the puddle's colours: no real reflections, the PS1
-    look. The export always holds both looks and every puddle, so a game
-    can make it rain without a second file (see EXPORTS.md).
+    look. Wet roads also shine: a thin film over every street, faint
+    seen from above and full when you look low along the road, showing
+    the sky's sheen by day and, at night, a long streak of each lamp's,
+    lit window's, shop front's and sign's own colour drawn down the
+    road. Each puddle has its own mirror inside it, dark from above. The
+    export always holds both looks, every puddle and the shine, so a game
+    can make it rain without a second file; a game that wants no shine
+    just leaves the shine pieces hidden (see EXPORTS.md, `weather`).
   - **Time of day** (Room page, outdoors): None, Dawn, Day, Dusk or
     Night. Picking one sets the sky (its colour, the horizon and a low
     sun glow: east at dawn, west at dusk), the light (pinker at dawn,
@@ -1746,6 +1752,45 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   down in a beam, so its pool has a shape and an edge. Every time of
   day's file keeps the same pieces, so a game can blend from one time
   to the next (EXPORTS.md, "Light pools").
+- **Night lighting.** Every light outdoors (street lamps, lantern
+  posts, floodlights, any object with a light) has a soft round halo
+  round its lamp while it is on, strong at night and faint by day.
+  Buildings' lit windows show a room behind the glass (a shop's shelves
+  and counter, a room with curtains or a blind and a lamp, an office's
+  desks and tube lights) instead of flat cream. The tall **Street lamp**
+  now lights a wide pool on the road. The ready-made roads and the
+  track have lamps along them, lit from dusk: Lakeside edge of town,
+  Road network, Interchange, Town streets, and floodlights round the
+  Track kit circuit. All of it is in the export; the halo switches with
+  its lamp (EXPORTS.md, "Night lighting").
+- **Shadows outdoors.** Everything that stands on the ground stands in
+  a soft shadow of its own: a dark blot round a lamp post's, a bin's or
+  a trunk's foot, a lighter leafy shade under a tree's crown, a dark
+  band along the foot of every building, wall of cedars and rock face.
+  It is the shade a thing keeps under itself at any hour, not the sun's
+  shadow at one time, so it is the same at every time of day. Nothing
+  to place; none indoors. In the export each is its own piece, so a
+  game that makes its own shadows can hide them (EXPORTS.md,
+  "Shadows").
+- **The sky.** Every outdoor area has low-poly clouds (a low row round
+  the horizon, bigger ones over it, a few high up), a sun, a crescent
+  moon and stars, coloured by the time of day: white clouds and a high
+  sun by day, pink and orange at dawn and dusk with the sun low, dark
+  blue clouds, the moon and the stars at night. The sky stays round the
+  camera wherever you stand, so it is never cut off. In the export the
+  sky is the same at every time (only its colours and where the sun and
+  moon stand change), so a game can blend times and hide the clouds,
+  sun, moon or stars for its weather (EXPORTS.md, "The sky").
+- **Far backdrops.** Every ready-made outdoor area has a far backdrop
+  behind it: hills (Back yard, Lakeside edge of town, Road network),
+  wooded hills (Meadow hollow, Track kit circuit), a city skyline
+  (Interchange, Town streets), mountains (Cedar pass) or a harbour (The
+  works). Far buildings have a shaded side, ridges and peaks have lit
+  and shaded slopes, and far things fade toward blue. At night the
+  windows of the skyline and the harbour and a few houses on the hills
+  light up. It is the
+  same shape at every time of day, only its colours change, so a game
+  blends it with the rest (EXPORTS.md, "Forest and industrial areas").
 
 **Ready-made outdoor area: Meadow hollow.** Load > Ready-made has a 50 m ×
 50 m outdoor area made with these tools: a pine ridge with a rocky outcrop
