@@ -599,3 +599,4 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 79. 21:43 loose-tests PUSHED 1e6961b (paint session done).
 80. 22:24 loose-outdoor PUSHED e9519ec (lighting loose ends, 8 commits). Lighting found retroCoupe workBox.open flush fail on main (08dbbd9) -> hardtop agent. Posters: flag girl answered, 2 commits local. Waiting on owner: realistic fitted look.
 81. Hardtop bb04421 + workbox fix 60d91dd done (sheets sent). Owner: gullwing doors must stay gull-wings with hardtop tops ("Keep gull-wings"): agent reworking.
+82. Gull-wings kept with hardtop tops (fe635f5), owner "Looks good". Shell parts (open top, pop-up + high roof, bubble/roof windows, twin rear doors, sports-car hardtop) DONE and approved.
