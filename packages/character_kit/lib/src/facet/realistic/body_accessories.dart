@@ -1326,7 +1326,7 @@ List<RWornAccessory> _hat(
   final uWide = cap ? 0.75 : 1.0;
   for (var row = 0; row < rows; row++) {
     final t = row / rows;
-    final up = reach * (1 - math.pow(1 - t, 1.25)) * 0.96;
+    final up = reach * (1 - math.pow(1 - t, 1.6)) * 0.985;
     final centre = (
       base.$1 + axis.$1 * up,
       base.$2 + axis.$2 * up,
@@ -2793,9 +2793,9 @@ class _Cut {
   final bool curl;
 }
 
-const _buzz = _Cut(0.003, 0.004);
+const _buzz = _Cut(0.006, 0.007);
 const _crop = _Cut(0.007, 0.02);
-const _afro = _Cut(0.022, 0.045, round: 0.03, curl: true);
+const _afro = _Cut(0.03, 0.05, round: 0.02, curl: true);
 const _bob = _Cut(0.012, 0.02, hang: 1);
 const _longCut = _Cut(0.012, 0.018, hang: 2);
 
@@ -2855,8 +2855,8 @@ List<RWornAccessory> _hair(
   final crown = flat ? 0.004 : cut.top;
   final round = flat ? 0.0 : cut.round;
   // The hairline: a tilted plane, high on the brow, low at the nape.
-  final yFront = chin + high * 0.86;
-  final yBack = chin + high * 0.36;
+  final yFront = chin + high * 0.84;
+  final yBack = chin + high * 0.3;
   final rise = math.atan2(yFront - yBack, zHi - zLo);
   final axis = (0.0, math.cos(rise), -math.sin(rise));
   final base = (0.0, (yFront + yBack) / 2, (zLo + zHi) / 2);
@@ -2873,8 +2873,60 @@ List<RWornAccessory> _hair(
       );
     }
   }
-  const n = 32, rows = 7;
+  const n = 32, rows = 11;
   final part = RPart('wear_hair', RPage.accessory, slot: 'hair');
+  // (An afro is a ball round the skull's middle, not a shell that
+  // follows the skull: its points are pushed out to the ball.)
+  final ball = cut.curl && !flat;
+  final mid = (
+    base.$1 + axis.$1 * reach * 0.3,
+    base.$2 + axis.$2 * reach * 0.3,
+    base.$3 + axis.$3 * reach * 0.3,
+  );
+  var far = 0.0;
+  if (ball) {
+    for (final p in s.parts) {
+      if (!zones.contains(p.zone)) continue;
+      for (var i = 0; i < p.count; i++) {
+        final d = (
+          p.pos[i * 3] - mid.$1,
+          p.pos[i * 3 + 1] - mid.$2,
+          p.pos[i * 3 + 2] - mid.$3,
+        );
+        if (d.$1 * axis.$1 + d.$2 * axis.$2 + d.$3 * axis.$3 < 0) {
+          continue;
+        }
+        far = math.max(far, math.sqrt(d.$1 * d.$1 + d.$2 * d.$2 + d.$3 * d.$3));
+      }
+    }
+  }
+  // (From its place on the hairline [from], a point [t] of the way up
+  // the ball to its top: evenly round the ball, so it is round.)
+  V3 puff(V3 from, double t) {
+    final d = (from.$1 - mid.$1, from.$2 - mid.$2, from.$3 - mid.$3);
+    final l = math.sqrt(d.$1 * d.$1 + d.$2 * d.$2 + d.$3 * d.$3);
+    final c = (d.$1 * axis.$1 + d.$2 * axis.$2 + d.$3 * axis.$3) / l;
+    final a0 = math.acos(c.clamp(-1.0, 1.0));
+    var px = d.$1 / l - axis.$1 * c,
+        py = d.$2 / l - axis.$2 * c,
+        pz = d.$3 / l - axis.$3 * c;
+    final pl = math.max(1e-9, math.sqrt(px * px + py * py + pz * pz));
+    px /= pl;
+    py /= pl;
+    pz /= pl;
+    final a = a0 * (1 - t);
+    final q = math.min(1.0, t * 2.2);
+    final to = l + (far + cut.top * 0.5 - l) * math.sin(q * math.pi / 2);
+    final ca = math.cos(a) * to, sa = math.sin(a) * to;
+    return (
+      mid.$1 + axis.$1 * ca + px * sa,
+      mid.$2 + axis.$2 * ca + py * sa,
+      mid.$3 + axis.$3 * ca + pz * sa,
+    );
+  }
+
+  final low = <V3>[];
+
   Map<int, double>? head;
   final rim = <({V3 at, V3 out, Map<int, double> weight})>[];
   for (var row = 0; row < rows; row++) {
@@ -2891,21 +2943,29 @@ List<RWornAccessory> _hair(
     final off = edge + (crown - edge) * t + round * math.sin(math.pi * t);
     for (var k = 0; k <= n; k++) {
       final r = ring[k % n];
-      final at = (
+      final on = (
         r.at.$1 + r.out.$1 * off,
         r.at.$2 + r.out.$2 * off,
         r.at.$3 + r.out.$3 * off,
       );
+      if (row == 0) low.add(on);
+      final at = ball ? puff(low[k], t) : on;
       if (row == 0 && k < n) rim.add((at: at, out: r.out, weight: head));
       // (All of it follows the head.)
       part.add(at, r.out, k / n, t * 0.5, head);
     }
   }
-  final apex = (
-    base.$1 + axis.$1 * (reach + crown),
-    base.$2 + axis.$2 * (reach + crown),
-    base.$3 + axis.$3 * (reach + crown),
-  );
+  final apex = ball
+      ? (
+          mid.$1 + axis.$1 * (far + cut.top * 0.5),
+          mid.$2 + axis.$2 * (far + cut.top * 0.5),
+          mid.$3 + axis.$3 * (far + cut.top * 0.5),
+        )
+      : (
+          base.$1 + axis.$1 * (reach + crown),
+          base.$2 + axis.$2 * (reach + crown),
+          base.$3 + axis.$3 * (reach + crown),
+        );
   for (var k = 0; k <= n; k++) {
     part.add(apex, axis, k / n, 0.5, head!);
   }
