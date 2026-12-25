@@ -196,6 +196,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             name == 'dim' ||
             name == haloMaterial ||
             name == wetShineMaterial ||
+            name == skyMaterial ||
+            name == skyGlowMaterial ||
             name == 'puddle')) {
       names.add(name);
       i = names.length - 1;
@@ -274,6 +276,8 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             p.material != haloMaterial &&
             p.material != wetShineMaterial &&
             p.material != shadowMaterial &&
+            p.material != skyMaterial &&
+            p.material != skyGlowMaterial &&
             p.extras['glow'] != true &&
             !_glowish(p.material) &&
             itemMaterialOf(p.material) == null);
@@ -536,7 +540,9 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       at: at,
       owner: owner,
     );
-    if (!hidden && (mesh != null || litOf.containsKey(p))) bound();
+    // (The sky is no part of the place's size.)
+    final sky = p.material == skyMaterial || p.material == skyGlowMaterial;
+    if (!hidden && !sky && (mesh != null || litOf.containsKey(p))) bound();
     final kids = <int>[];
     // (Its triangles under a strong light: a node of their own under
     // it, `<name>_lit`, in the lit twin of its material, and of each of
@@ -786,6 +792,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       if (name == 'glass' ||
           name == haloMaterial ||
           name == wetShineMaterial ||
+          name == skyGlowMaterial ||
           name == shadowMaterial)
         'alphaMode': 'BLEND',
       // (A shadow: what is under it multiplied by its picture, as
@@ -800,16 +807,28 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
           },
           'blend': 'multiply',
         },
-      if (name == 'glass' || name == 'backdrop' || name == haloMaterial)
+      if (name == 'glass' ||
+          name == 'backdrop' ||
+          name == haloMaterial ||
+          name == skyMaterial ||
+          name == skyGlowMaterial)
         'doubleSided': true,
       // (A light's halo: its colours (COLOR_0) added to what is behind
       // it, as engine3d's glowing clear surfaces are; black adds
       // nothing.)
-      if (name == haloMaterial || name == wetShineMaterial)
+      // (The sky's clouds: its colours as they are, no fog on them.)
+      if (name == skyMaterial) 'extras': {'fogged': false},
+      if (name == haloMaterial ||
+          name == wetShineMaterial ||
+          name == skyGlowMaterial)
         'extras': {
           'clear': {
             for (final c in [
-              name == haloMaterial ? haloClear : wetShineClear,
+              name == haloMaterial
+                  ? haloClear
+                  : name == skyGlowMaterial
+                  ? skyGlowClear
+                  : wetShineClear,
             ]) ...{
               'tint': c.tint,
               'cover': c.cover,
@@ -819,6 +838,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             },
           },
           'blend': 'add',
+          if (name == skyGlowMaterial) 'fogged': false,
         },
     };
   }
@@ -877,6 +897,20 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // (The far backdrop round the area: its kind and its node.)
       if (d.outdoor && d.backdrop != AreaBackdrop.none)
         'backdrop': {'kind': d.backdrop.name, 'node': 'area_backdrop'},
+      // (What is in the sky: its node (a game keeps it round its camera
+      // and draws it first), its parts, and each time of day's look of
+      // them: the clouds' colours, the stars' strength, where the sun
+      // and the moon stand and their colours.)
+      if (d.outdoor)
+        'skyThings': {
+          'node': skyNode,
+          'radius': round4(skyRadius(d)),
+          'parts': ['sky_stars', 'sky_sun', 'sky_moon', 'sky_clouds'],
+          'now': SkyLook.of(d).toJson(),
+          'times': {
+            for (final t in DayTime.values) t.name: SkyLook.at(t).toJson(),
+          },
+        },
       if (d.terrain case final t?)
         'terrain': {
           'grid': [t.nx, t.nz],

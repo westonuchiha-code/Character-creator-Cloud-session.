@@ -1117,12 +1117,15 @@ class RoomStageState extends State<RoomStage>
   }
 
   void _paint(ui.Canvas canvas, ui.Size size, {double pixelRatio = 1}) {
+    final camera = _ready(), options = _options;
+    // (The sky round the camera, inside how far the view draws.)
+    _view?.skyAt(camera.position, options.drawDistance);
     _renderer.paint(
       canvas,
       size,
       _scene,
-      _ready(),
-      _options,
+      camera,
+      options,
       pixelRatio: pixelRatio,
     );
   }

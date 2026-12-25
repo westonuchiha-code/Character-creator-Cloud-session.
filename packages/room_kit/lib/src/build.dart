@@ -73,6 +73,7 @@ part 'street_build.dart';
 part 'track_build.dart';
 part 'wire_build.dart';
 part 'terrain_build.dart';
+part 'sky_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
 /// its walls, doors, windows and objects overlap on screen the nearer is
@@ -562,6 +563,8 @@ RoomModel buildRoomModel(
   if (d.outdoor && d.backdrop != AreaBackdrop.none) {
     root.children.add(_areaBackdrop(d));
   }
+  // (What is in its sky: clouds, the sun, the moon, stars.)
+  if (d.outdoor) root.children.add(_skyPart(d));
   if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
 
   // (The dark band along each building's foot: shadow_build.dart.)
@@ -2803,6 +2806,21 @@ class RoomView {
     _ceiling?.visible = inside && eye.y < d.height;
   }
 
+  /// Keeps the sky (`area_sky`) round a camera at [eye] (room space),
+  /// its dome [far] of the way to the view's [drawDistance]: what a game
+  /// does with it, so its clouds and stars are never cut off by how far
+  /// the view draws, wherever the camera stands. No sky: nothing.
+  /// ([skyDomeFar]: its stars, a little past its dome and set back as
+  /// its layer is, still inside the view.)
+  void skyAt(Vector3 eye, double drawDistance, {double far = skyDomeFar}) {
+    final r = skyRadius(model.design);
+    for (final n in _named[skyNode] ?? const <Node>[]) {
+      n
+        ..position = eye.clone()
+        ..scale = Vector3.all(drawDistance * far / r);
+    }
+  }
+
   /// Switches object [id]'s light: its glow, and its point light (no
   /// rebuild). False: it has neither (a switch's lamp glows without a
   /// point light).
@@ -3052,6 +3070,20 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     doubleSided: true,
     name: 'backdrop',
   );
+  // (The sky's clouds, and its sun, moon and stars added over it.)
+  surfaces[skyMaterial] = Surface(
+    lit: false,
+    fogged: false,
+    doubleSided: true,
+    name: skyMaterial,
+  );
+  surfaces[skyGlowMaterial] = Surface(
+    lit: false,
+    fogged: false,
+    clear: skyGlowClear,
+    doubleSided: true,
+    name: skyGlowMaterial,
+  );
   // (A light's halo: its colours added over what is behind it.)
   // (A wet street's shine: added too, most at a low angle.)
   surfaces[wetShineMaterial] = Surface(
@@ -3122,7 +3154,11 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       // (A look it does not show now: hidden, [RoomView.setLook].)
       visible: p.visible && p.extras['visible'] != false,
       layer: layer,
-      depthBias: under ? p.layer * 0.01 : (onTop ? 0.01 : 0),
+      // (`depthBias` of its own: the sky's, which stands at its own
+      // distance and is not set back as a ground layer is.)
+      depthBias:
+          (p.extras['depthBias'] as num?)?.toDouble() ??
+          (under ? p.layer * 0.01 : (onTop ? 0.01 : 0)),
       // (The ground sorts by its triangles' middles, set back into it
       // (terrainSortBack); the exact sort's pairs would cost too much.)
       sortGroup: under ? 0 : roomSortGroupOf(layer),

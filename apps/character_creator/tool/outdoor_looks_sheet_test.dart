@@ -71,11 +71,14 @@ Camera _look(Vector3 from, Vector3 to, double fov) {
 
 final _renderer = GpuRenderer();
 
+const _drawDistance = 260.0;
+const _skyOnly = bool.fromEnvironment('SKY');
+
 Future<ui.Image> _shot(Scene s, Camera cam, double w, double h) =>
     _renderer.renderImage(
       s,
       cam,
-      const RenderOptions(drawDistance: 260),
+      const RenderOptions(drawDistance: _drawDistance),
       width: w.round(),
       height: h.round(),
     );
@@ -125,11 +128,21 @@ List<PointLight> _lightsOf(Map<String, Object?> j) {
 /// One picture: its file's name, the eye, what it looks at, whether at
 /// night, and the cars in it (place, yaw).
 class _View {
-  _View(this.id, this.eye, this.to, {this.fov = 62, this.night = false});
+  _View(
+    this.id,
+    this.eye,
+    this.to, {
+    this.fov = 62,
+    this.night = false,
+    DayTime? time,
+  }) : time = time ?? (night ? DayTime.night : null);
   final String id;
   final Vector3 eye, to;
   final double fov;
   final bool night;
+
+  /// The time of day it is set to (null: as the area is).
+  final DayTime? time;
 
   /// After rain: the area wet, its puddles and shine showing.
   bool wet = false;
@@ -196,18 +209,33 @@ _View _chase(
 
 Future<void> _shots(String area, RoomDesign d, List<_View> views) async {
   if (views.isEmpty) return;
-  // (Each look asked for, built once: day or night, dry or wet.)
-  final built = <(bool, bool), (RoomDesign, Node, Map<String, Object?>)>{};
+  // (SKY=true: the sky's views only, from the first view's place: the
+  // day's, up at its sun, dawn's and dusk's toward their suns, the
+  // night's toward its moon.)
+  if (_skyOnly) {
+    final eye = views.first.eye;
+    _View sky(String id, DayTime t, double turn, double height) =>
+        _View('sky_$id', eye, eye + skyDirection(turn, height) * 20, time: t);
+    views = [
+      sky('day', DayTime.day, 20, 14),
+      sky('day_sun', DayTime.day, 149, 40),
+      sky('dawn', DayTime.dawn, 80, 12),
+      sky('dusk', DayTime.dusk, 262, 12),
+      sky('night', DayTime.night, 24, 22),
+    ];
+  }
+  // (Each look asked for, built once: its time, dry or wet.)
+  final built = <(DayTime?, bool), (RoomDesign, Node, Map<String, Object?>)>{};
   var size = 0;
   Directory(_out).createSync(recursive: true);
   for (final v in views) {
-    var look = built[(v.night, v.wet)];
+    var look = built[(v.time, v.wet)];
     if (look == null) {
       var at = v.wet ? d.copyWith(wet: 1) : d;
-      if (v.night) at = withTimeOfDay(at, DayTime.night);
+      if (v.time case final t?) at = withTimeOfDay(at, t);
       final g = exportRoomGlb(at);
-      if (!v.night && !v.wet) size = g.length;
-      look = built[(v.night, v.wet)] = (
+      if (v.time == null && !v.wet) size = g.length;
+      look = built[(v.time, v.wet)] = (
         at,
         (await loadGltfModel(g, name: 'area')).node,
         _json(g),
@@ -215,8 +243,24 @@ Future<void> _shots(String area, RoomDesign d, List<_View> views) async {
     }
     final (at, shown, j) = look;
     final s = _sceneOf(at);
-    if (v.night) s.lights.addAll(_lightsOf(j));
+    if (v.time?.lightsOn ?? false) s.lights.addAll(_lightsOf(j));
     s.root.add(shown);
+    // (The sky round the camera, as a game keeps it: its dome inside
+    // how far the view draws.)
+    for (final n in (j['nodes']! as List).cast<Map>()) {
+      if (n['name'] != skyNode) continue;
+      final r = ((n['extras'] as Map)['radius'] as num).toDouble();
+      void place(Node node) {
+        if (node.name == skyNode) {
+          node
+            ..position = v.eye.clone()
+            ..scale = Vector3.all(_drawDistance * skyDomeFar / r);
+        }
+        node.children.forEach(place);
+      }
+
+      place(shown);
+    }
     for (final (at, yaw) in v.cars) {
       s.root.add(await _car(at, yaw));
     }
@@ -412,5 +456,6 @@ void main() {
         ]);
       }
     });
-  });
+    // (Every area at every time: longer than a test's ten minutes.)
+  }, timeout: const Timeout(Duration(minutes: 45)));
 }

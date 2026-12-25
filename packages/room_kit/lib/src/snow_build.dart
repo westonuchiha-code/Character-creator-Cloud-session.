@@ -153,6 +153,8 @@ bool _takesSnow(String material) =>
         material == 'backdrop' ||
         material == haloMaterial ||
         material == shadowMaterial ||
+        material == skyMaterial ||
+        material == skyGlowMaterial ||
         material == wetShineMaterial ||
         material == snowCapMaterial ||
         material == icicleMaterial ||
@@ -201,7 +203,11 @@ void _snowCover(RoomDesign d, RoomPart root) {
   for (final (p, m, shown, _) in all) {
     final mesh = p.mesh;
     if (!shown || mesh == null || p.layer < 0) continue;
-    if (p.material == 'backdrop') continue;
+    if (p.material == 'backdrop' ||
+        p.material == skyMaterial ||
+        p.material == skyGlowMaterial) {
+      continue;
+    }
     final w = _worldPositions(mesh, m);
     final ix = mesh.indices;
     for (var t = 0; t + 2 < ix.length; t += 3) {

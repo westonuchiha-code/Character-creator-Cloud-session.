@@ -640,14 +640,10 @@ class RoomWalk {
     RenderOptions o, {
     double pixelRatio = 1,
   }) {
-    renderer.paint(
-      canvas,
-      size,
-      scene,
-      readyCamera(size),
-      o,
-      pixelRatio: pixelRatio,
-    );
+    final camera = readyCamera(size);
+    // (The sky round the camera, inside how far the view draws.)
+    _view?.skyAt(camera.position, o.drawDistance);
+    renderer.paint(canvas, size, scene, camera, o, pixelRatio: pixelRatio);
   }
 
   /// The camera for a picture [size] across, with the room cut away
