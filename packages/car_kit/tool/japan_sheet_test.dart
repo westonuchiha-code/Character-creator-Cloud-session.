@@ -304,6 +304,14 @@ Future<void> _sheet(
       final d = CarKit.repair(design(preset, row));
       final shown = await _Shown.of(d)
         ..open(open);
+      // ('loose!': what broke off a wrecked exhaust shown too, set down
+      // behind the car as a game would fling it.)
+      if (open.contains('loose!')) {
+        for (final n in shown.sw.looseOf('exhaust')) {
+          n.visible = true;
+          n.position += Vector3(0, 0.25, -0.75);
+        }
+      }
       final image = await shown.draw(view: view, w: cw.round(), h: ch.round());
       canvas.drawImage(
         image,
@@ -757,6 +765,88 @@ void main() {
                   if (label.contains('painted')) 'pipeFinish': 'painted',
                 }),
                 const <String>{},
+                view,
+              ),
+          ],
+          cw: 340,
+          ch: 300,
+        );
+      }
+      if (want('pipesDamage')) {
+        // Every fitted exhaust at each damage stage, on every body.
+        for (final stage in DamageStage.values.skip(1)) {
+          await _sheet(
+            'mods_pipes_${stage.name}.png',
+            'Exhausts, ${stage.label.toLowerCase()}, on every body (each car '
+                'read back from its exported .glb, the exhaust switched to '
+                'the stage; the rest of the car in good condition)',
+            presets,
+            [
+              for (final (label, id, view) in const [
+                ('Twin tips', 'twin', _View.rearLeft),
+                ('High exit', 'highExit', _View.rearLeft),
+                ('Quad tips', 'quad', _View.rearLeft),
+                ('Side pipes', 'sidePipes', _View.sideLeft),
+                ('Takeyari', 'takeyari', _View.rearLeft),
+                ('Upright', 'takeyariTall', _View.rearLeft),
+                ('Crossed', 'takeyariCross', _View.rearLeft),
+                ('Over the roof', 'takeyariRoof', _View.rearLeft),
+                ('Lightning (painted)', 'takeyariZigzag', _View.rearLeft),
+                ('Organ pipes (black)', 'takeyariOrgan', _View.rearLeft),
+              ])
+                (
+                  label,
+                  (p, _) => damagePart(
+                    _with(p, {
+                      'exhaust': id,
+                      'engine': 'stockThree',
+                      if (label.contains('painted')) 'pipeFinish': 'painted',
+                      if (label.contains('black')) 'pipeFinish': 'black',
+                    }),
+                    'exhaust',
+                    stage,
+                  ),
+                  const <String>{},
+                  view,
+                ),
+            ],
+            cw: 340,
+            ch: 300,
+          );
+        }
+      }
+      if (want('pipesLoose')) {
+        await _sheet(
+          'mods_pipes_loose.png',
+          'Wrecked exhausts: the stub left on the car, and the broken-off '
+              'pipes (the .glb\'s hidden loose piece, shown here moved '
+              'back and up from where it broke)',
+          presets,
+          [
+            for (final (label, id, view) in const [
+              ('Twin tips', 'twin', _View.rearLeft),
+              ('Quad tips', 'quad', _View.rearLeft),
+              ('Side pipes', 'sidePipes', _View.sideLeft),
+              ('Takeyari', 'takeyari', _View.rearLeft),
+              ('Upright', 'takeyariTall', _View.rearLeft),
+              ('Crossed', 'takeyariCross', _View.rearLeft),
+              ('Over the roof', 'takeyariRoof', _View.rearLeft),
+              ('Lightning (painted)', 'takeyariZigzag', _View.rearLeft),
+              ('Organ pipes (black)', 'takeyariOrgan', _View.rearLeft),
+            ])
+              (
+                label,
+                (p, _) => damagePart(
+                  _with(p, {
+                    'exhaust': id,
+                    'engine': 'stockThree',
+                    if (label.contains('painted')) 'pipeFinish': 'painted',
+                    if (label.contains('black')) 'pipeFinish': 'black',
+                  }),
+                  'exhaust',
+                  DamageStage.wrecked,
+                ),
+                const {'loose!'},
                 view,
               ),
           ],

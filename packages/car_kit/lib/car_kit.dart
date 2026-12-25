@@ -17,7 +17,9 @@ export 'src/damage/damage.dart'
         damageOf,
         damagePart,
         damagePartOf,
-        damagePartsOf;
+        damagePartsFor,
+        damagePartsOf,
+        hasExhaustPart;
 export 'src/design.dart';
 export 'src/driver_moves.dart';
 export 'src/glb_export.dart';

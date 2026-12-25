@@ -70,7 +70,7 @@ void main() {
     ]) {
       final why = '${b.id} $kind';
       test(why, () async {
-        final parts = damagePartsOf(b.id);
+        final parts = damagePartsFor(d);
         final ids = [for (final p in parts) p.id];
         // Every body has its bumpers, its lid at each end, its doors,
         // windscreen and lamps.
@@ -201,7 +201,7 @@ void main() {
 
       // Exported without the damage stages: only what the design shows.
       test('$why without damage', () async {
-        final parts = damagePartsOf(b.id);
+        final parts = damagePartsFor(d);
         final r = math.Random(b.id.hashCode ^ kind.hashCode);
         for (final (look, design) in [
           ('good', d),

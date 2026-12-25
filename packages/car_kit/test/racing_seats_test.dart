@@ -274,6 +274,22 @@ void _body(String id) {
         expect(ids, contains(id), reason: '$why $id');
       }
       expect(ids.where((i) => i.startsWith('door.')), isNotEmpty);
+      // An exhaust's broken-off pipes: the loose nodes of its part.
+      if (parts['exhaust']?['loose'] case {'nodes': final List loose}) {
+        final pipes = pieces.where((p) => p['looseOf'] == 'exhaust');
+        expect(
+          [for (final p in pipes) ...(p['nodes'] as List)],
+          unorderedEquals(loose),
+          reason: why,
+        );
+        for (final p in pipes) {
+          expect(p['id'], startsWith('exhaust'), reason: why);
+          expect(p['stage'], 'wrecked', reason: why);
+          expect(p['debris'], 'metal', reason: why);
+        }
+      } else {
+        expect(parts.containsKey('exhaust'), isFalse, reason: why);
+      }
       // First to go first.
       final orders = [for (final p in pieces) p['order'] as int];
       expect(orders, [...orders]..sort(), reason: why);

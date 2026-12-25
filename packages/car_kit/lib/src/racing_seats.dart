@@ -197,7 +197,7 @@ String _debrisOf(String part) => switch (part.split('.').first) {
 int _orderOf(String part) => switch (part.split('.').first) {
   'mirror' => 1,
   'headlight' || 'taillight' => 2,
-  'bumper' => 3,
+  'bumper' || 'exhaust' => 3,
   'bonnet' || 'boot' => 4,
   'door' => 5,
   _ => 6,
@@ -234,6 +234,8 @@ Map<String, Object?> _breakOff(
     List<String> nodes, {
     String? part,
     String? stage,
+    String? looseOf,
+    double? mass,
     double radius = 0,
   }) {
     final b = tree.box(nodes);
@@ -250,10 +252,11 @@ Map<String, Object?> _breakOff(
     pieces.add({
       'id': id,
       'part': ?part,
+      'looseOf': ?looseOf,
       'stage': ?stage,
       'nodes': nodes,
       'order': _orderOf(id),
-      'massKg': _massOf(id, size, radius: radius),
+      'massKg': mass ?? _massOf(id, size, radius: radius),
       'centre': _v(at),
       'size': _v(size),
       'out': _v(out),
@@ -271,6 +274,20 @@ Map<String, Object?> _breakOff(
     final wrecked = [
       ...?(((e.value['nodes'] as Map?)?['wrecked']) as List?)?.cast<String>(),
     ];
+    // (An exhaust's broken-off pipes: the hidden loose nodes, each a
+    // body of its own; the stub stays on the car.)
+    if (e.value['loose'] case {'pieces': final List loose}) {
+      for (final l in loose.cast<Map>()) {
+        final node = l['node'] as String;
+        add(
+          node.replaceFirst('.loose', ''),
+          [node],
+          looseOf: e.key,
+          stage: 'wrecked',
+          mass: math.max(0.5, (l['massKg'] as num).toDouble()),
+        );
+      }
+    }
     // (A door's mirror comes off on its own, before the door.)
     for (final n in wrecked) {
       if (n.startsWith('mirror.')) {
@@ -316,6 +333,8 @@ Map<String, Object?> _breakOff(
         'take each piece\'s nodes off (keeping their place) and throw them '
         'as one body: massKg about centre along out, in order (1 first); '
         'show its part at stage first. A wheel: every tyre state node. '
+        'looseOf (an exhaust\'s pipes): set that part to stage, then show '
+        'these hidden nodes and throw them. '
         'debrisRig(debris) at impact (EXPORTS.md, Cars: Parts that come '
         'off)',
     'pieces': pieces,

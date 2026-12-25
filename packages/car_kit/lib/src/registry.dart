@@ -1864,7 +1864,8 @@ abstract final class CarKit {
         parts: parts,
         colors: {for (final c in channels) c.id: c.valueIn(d)},
         texts: {for (final t in texts) t.id: t.valueIn(d)},
-        damage: repairDamage(d, body.id),
+        // (Its exhaust takes damage only while it wears one.)
+        damage: repairDamage(d.copyWith(parts: parts), body.id),
         tyres: repairTyres(d),
       ),
     );

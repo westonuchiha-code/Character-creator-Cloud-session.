@@ -420,7 +420,7 @@ final List<CarCategory> carCategories = [
         'full',
         (c) => [
           _wholeDamage(c),
-          for (final p in damagePartsOf(c.d.body))
+          for (final p in damagePartsFor(c.d))
             if (!_glassOrLamp(p)) _damage(c, p),
         ],
       ),
@@ -428,7 +428,7 @@ final List<CarCategory> carCategories = [
         'Glass & lights',
         'front',
         (c) => [
-          for (final p in damagePartsOf(c.d.body))
+          for (final p in damagePartsFor(c.d))
             if (_glassOrLamp(p)) _damage(c, p),
         ],
       ),
@@ -452,7 +452,7 @@ bool _glassOrLamp(DamagePart p) =>
 
 /// Every part at one stage at once.
 ChoiceRow _wholeDamage(CarCtx ctx) {
-  final parts = damagePartsOf(ctx.d.body);
+  final parts = damagePartsFor(ctx.d);
   return _row(
     ctx,
     'Whole car',

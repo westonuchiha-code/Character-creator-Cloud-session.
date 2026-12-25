@@ -1,5 +1,5 @@
 /// Battle damage: the car's outer parts (bumpers, bonnet, boot, doors,
-/// wings, windows, lamps) each in four stages, good, beat up, damaged and
+/// wings, windows, lamps, a fitted exhaust) each in four stages, good, beat up, damaged and
 /// wrecked, set one by one (`CarDesign.damage`). Every stage of every part
 /// is made from the undamaged car's own pieces, on every body and with
 /// whatever kit it wears: the pieces cut finer where they bend, dented,
@@ -11,6 +11,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart' show Mesh, Vector3;
 
@@ -18,6 +19,7 @@ import '../bodies/bodies.dart';
 import '../design.dart';
 import '../model.dart';
 import '../paint/page.dart' show Atlas, pageTexels;
+import '../parts/engine.dart' show EngineSpec;
 import '../parts/kit.dart' show KitSpec;
 import 'damage_shape.dart';
 
@@ -48,6 +50,7 @@ enum DamageKind {
   glass,
   headlight,
   taillight,
+  exhaust,
 }
 
 /// A part that takes damage: its id (the .glb's and the design's), its
@@ -118,6 +121,8 @@ class DamagePart {
             sideView(p[2]),
           );
         }
+      case 'exhaust' when p.length == 1:
+        return DamagePart(id, 'Exhaust', DamageKind.exhaust, 'back');
       case 'headlight' when p.length == 2:
         return DamagePart(
           id,
@@ -150,6 +155,7 @@ int _rank(String id) {
     'wing.rear',
     'boot',
     'bumper.rear',
+    'exhaust',
     'windscreen',
     'window.door',
     'window.quarter',
@@ -208,6 +214,8 @@ String? damagePartOf(CarPiece p, String body) {
       return 'taillight.$s';
     }
   }
+  // (The exhaust: the stock pipe, tips, side pipes, tall pipes.)
+  if (n == 'exhaust') return 'exhaust';
   if (n == 'glass.windscreen' || n == 'sticker.banner') return 'windscreen';
   if (n == 'glass.hatch' || n == 'glass.back' || n == 'sticker.rear') {
     return 'window.rear';
@@ -322,10 +330,23 @@ List<DamagePart> damagePartsOf(String body) => _partsOf[body] ??= () {
   return [for (final id in ids) DamagePart.of(id)!];
 }();
 
+/// Whether [d] has an exhaust to damage: every car with an engine that
+/// burns (the stock pipe too); a motor has none.
+bool hasExhaustPart(CarDesign d) => !EngineSpec.of(d).engine.isElectric;
+
+/// The parts of [d] that take damage, in order: its body's
+/// ([damagePartsOf]) and its exhaust if it has one.
+List<DamagePart> damagePartsFor(CarDesign d) {
+  final parts = damagePartsOf(d.body);
+  if (parts.isEmpty || !hasExhaustPart(d)) return parts;
+  final ids = [for (final p in parts) p.id, 'exhaust']..sort(_byRank);
+  return [for (final id in ids) DamagePart.of(id)!];
+}
+
 /// [d]'s damage made right for its body: parts it has, stages that exist,
 /// a part in good condition left out.
 Map<String, String> repairDamage(CarDesign d, String body) {
-  final ids = {for (final p in damagePartsOf(body)) p.id};
+  final ids = {for (final p in damagePartsFor(d.withPart('body', body))) p.id};
   return {
     for (final e in d.damage.entries)
       if (ids.contains(e.key) &&
@@ -337,10 +358,12 @@ Map<String, String> repairDamage(CarDesign d, String body) {
 
 /// What is wrong with [d]'s damage in words (empty: nothing).
 List<String> damageProblems(CarDesign d, String body) {
-  final ids = {for (final p in damagePartsOf(body)) p.id};
+  final ids = {for (final p in damagePartsFor(d.withPart('body', body))) p.id};
   return [
     for (final e in d.damage.entries)
-      if (!ids.contains(e.key))
+      if (e.key == 'exhaust' && !ids.contains(e.key))
+        'An electric car has no exhaust to damage'
+      else if (!ids.contains(e.key))
         'The ${carBody(body)?.label ?? body} has no part "${e.key}" to damage'
       else if (DamageStage.values.every((s) => s.name != e.value))
         'No damage stage "${e.value}"',
@@ -351,7 +374,7 @@ List<String> damageProblems(CarDesign d, String body) {
 CarDesign damageAll(CarDesign d, DamageStage stage) => d.copyWith(
   damage: stage == DamageStage.good
       ? const {}
-      : {for (final p in damagePartsOf(d.body)) p.id: stage.name},
+      : {for (final p in damagePartsFor(d)) p.id: stage.name},
 );
 
 /// [d] with its part [part] at [stage].
@@ -555,9 +578,526 @@ class DamagePlan {
         _door(size, mid);
       case DamageKind.wingFront || DamageKind.wingRear:
         _wing(s, size, mid, kind == DamageKind.wingFront ? 1 : -1);
+      case DamageKind.exhaust:
+        _pipes(s, size, mid);
       case DamageKind.glass || DamageKind.headlight || DamageKind.taillight:
         break;
     }
+  }
+
+  // ---- A fitted exhaust: by its shape, tall pipes (kinked, then
+  // snapped and hanging), pipes over the roof (their front ends bent
+  // up), pipes along the sills (hanging at one end) or tips (drooped).
+
+  /// Where the pipes fold: [turn] radians about [axis] through [pivot]
+  /// for what lies beyond it along [along] (taken up over [band]), by
+  /// [share] of it (each side its own).
+  final _folds =
+      <
+        ({
+          Vector3 pivot,
+          Vector3 axis,
+          Vector3 along,
+          double turn,
+          double band,
+          double Function(Vector3 p) share,
+        })
+      >[];
+
+  /// Where the pipes are broken off (wrecked): what lies beyond [pivot]
+  /// along [along] is gone from the car (a loose piece: [loosePieces]).
+  final _breaks =
+      <({Vector3 pivot, Vector3 along, double Function(Vector3 p) share})>[];
+
+  /// Where each broken-off pipe broke (car space).
+  List<Vector3> get breakPoints => [for (final b in _breaks) b.pivot.clone()];
+
+  /// Whether [p] is on what broke off (a ragged edge).
+  bool _brokenOff(Vector3 p) {
+    for (final b in _breaks) {
+      if (b.share(p) == 0) continue;
+      final d =
+          (p - b.pivot).dot(b.along) +
+          0.03 * damageNoise(p.x * 40, p.y * 40, p.z * 40, _seed + 31);
+      if (d > 0) return true;
+    }
+    return false;
+  }
+
+  /// What broke off the part at this stage (a wrecked exhaust's pipes),
+  /// each a whole object of its own in its most damaged shape (kinked,
+  /// sooty, its finish worn, its broken end ragged; closed all round),
+  /// where it was on the car, its place its middle: not drawn on the
+  /// car; in the file, hidden, for a game to fling off. One for each side
+  /// that breaks apart from the other. Empty: nothing broke off.
+  List<CarPiece> loosePieces(List<CarPiece> group) {
+    if (kind != DamageKind.exhaust || _breaks.isEmpty) return const [];
+    final out = <CarPiece>[];
+    final sides = _breaks.length > 1;
+    for (final b in _breaks) {
+      final name = !sides
+          ? 'loose'
+          : b.pivot.z >= 0
+          ? 'loose.right'
+          : 'loose.left';
+      _exhaust(group, out, (n) => '$n.$name', loose: b);
+    }
+    return out;
+  }
+
+  /// The pipes' middle where they pass [at] along [along], on the side
+  /// [k] (0: both): between their nearest points before and after it.
+  Vector3 _pipeAt(Vector3 along, double at, double k, double midZ) {
+    Vector3? mean(bool after) {
+      var near = double.infinity;
+      for (final (p, _) in _verts) {
+        if (k != 0 && (p.z - midZ) * k < 0) continue;
+        final d = p.dot(along) - at;
+        if ((d >= 0) == after) near = math.min(near, d.abs());
+      }
+      if (!near.isFinite) return null;
+      final sum = Vector3.zero();
+      var n = 0;
+      for (final (p, _) in _verts) {
+        if (k != 0 && (p.z - midZ) * k < 0) continue;
+        final d = p.dot(along) - at;
+        if ((d >= 0) == after && d.abs() <= near + 0.04) {
+          sum.add(p);
+          n++;
+        }
+      }
+      return sum / n.toDouble();
+    }
+
+    final a = mean(false), b = mean(true);
+    if (a == null || b == null) return a ?? b ?? (lo + hi) * 0.5;
+    final da = a.dot(along), db = b.dot(along);
+    final t = (db - da).abs() < 1e-9 ? 0.5 : (at - da) / (db - da);
+    return a + (b - a) * t.clamp(0.0, 1.0);
+  }
+
+  void _pipes(double s, Vector3 size, Vector3 mid) {
+    final up = Vector3(0, 1, 0);
+    final tall = size.y > 0.45;
+    final roof = tall && size.x > 1.0;
+    final sills = !tall && size.x > 0.8;
+    // Each side's pipes on their own where they stand apart (pipes
+    // that cross are bent as one).
+    Vector3 along;
+    double at;
+    if (tall && stage >= 3) {
+      // (Wrecked: broken off a little way up.)
+      along = up;
+      at = lo.y + math.min(0.32, 0.3 * size.y);
+    } else if (roof) {
+      along = Vector3(1, 0, 0);
+      at = hi.x - math.min(0.55, 0.3 * size.x);
+    } else if (tall) {
+      along = up;
+      at = hi.y - math.min(0.6, 0.5 * size.y);
+    } else if (sills) {
+      along = Vector3(1, 0, 0);
+      at = lo.x + 0.04;
+    } else {
+      along = Vector3(-1, 0, 0);
+      at = -(lo.x + math.min(0.1, 0.5 * size.x));
+    }
+    var apart = size.z > 0.3;
+    if (apart) {
+      for (final (p, _) in _verts) {
+        if ((p.z - mid.z).abs() < 0.03 && p.dot(along) > at) {
+          apart = false;
+          break;
+        }
+      }
+    }
+    // How far each side is turned: the struck side, the other.
+    final (double, double) turn = roof
+        ? const [(0.0, 0.0), (0.07, 0.03), (0.21, 0.08), (0.0, 0.0)][stage]
+        : tall
+        ? const [(0.0, 0.0), (0.1, 0.04), (0.42, 0.14), (0.0, 0.0)][stage]
+        : sills
+        ? const [(0.0, 0.0), (0.012, 0.0), (0.07, 0.02), (0.0, 0.0)][stage]
+        : const [(0.0, 0.0), (0.1, 0.03), (0.3, 0.1), (0.0, 0.0)][stage];
+    for (final k in apart ? [s, -s] : [0.0]) {
+      var a = k == -s ? turn.$2 : turn.$1;
+      final pivot = _pipeAt(along, at, k, mid.z);
+      double share(Vector3 p) => k == 0 || (p.z - mid.z) * k >= 0 ? 1 : 0;
+      if (stage >= 3) {
+        // Wrecked: broken off there, a stub left.
+        _breaks.add((pivot: pivot, along: along, share: share));
+      }
+      // (Out to its own side as it goes.)
+      final out = k != 0 ? k : (pivot.z >= 0 ? 1.0 : -1.0) * (apart ? 1 : s);
+      final Vector3 axis;
+      if (roof) {
+        // Its front end up and out.
+        axis = Vector3(0, -out * 0.4, 1)..normalize();
+      } else if (tall) {
+        // Its top back and out.
+        axis = Vector3(out * 0.33, 0, 1)..normalize();
+      } else if (sills) {
+        // Its front end down and out, about its tail.
+        axis = Vector3(0, out * 0.5, -1)..normalize();
+      } else {
+        // Its mouth down and out.
+        axis = Vector3(0, out * 0.3, 1)..normalize();
+      }
+      // (Kept off the ground: a sill pipe hangs to it, no further.)
+      for (var i = 0; i < 14 && a > 0; i++) {
+        final fold = (
+          pivot: pivot,
+          axis: axis,
+          along: along,
+          turn: a,
+          band: sills ? 0.02 : 0.1,
+          share: share,
+        );
+        var low = double.infinity;
+        for (final (p, _) in _verts) {
+          low = math.min(low, _folded(p, [fold]).y);
+        }
+        if (low >= 0.03 || i == 13) {
+          _folds.add(fold);
+          break;
+        }
+        a *= 0.8;
+      }
+      // A dent in its side, below the fold (a sill pipe: along it).
+      final dentAt = stage >= 3
+          ? pivot - along * 0.07
+          : roof || sills
+          ? Vector3(mid.x, pivot.y, pivot.z)
+          : tall
+          ? Vector3(pivot.x, lo.y + (at - lo.y) * 0.55, pivot.z)
+          : Vector3(lo.x + 0.03, pivot.y, pivot.z);
+      final face = roof && stage < 3 ? up : Vector3(0, 0, out);
+      if (k != -s || stage >= 2) {
+        hits.add(
+          DamageHit(
+            _on(dentAt + face * 0.2, face),
+            0.09,
+            <double>[0, 0.012, 0.02, 0.028][stage] * (k == -s ? 0.6 : 1),
+            -face,
+            stretch: roof || sills ? Vector3(1.6, 1, 1) : Vector3(1, 1.6, 1),
+          ),
+        );
+      }
+      if (stage >= 2) crumpleAt.add(pivot);
+    }
+    if (stage >= 2) {
+      crumple = stage == 2 ? 0.006 : 0.012;
+      crumpleReach = 0.22;
+    }
+    if (_folds.isNotEmpty) _whole = (p) => _folded(p, _folds);
+  }
+
+  static Vector3 _folded(
+    Vector3 p,
+    List<
+      ({
+        Vector3 pivot,
+        Vector3 axis,
+        Vector3 along,
+        double turn,
+        double band,
+        double Function(Vector3 p) share,
+      })
+    >
+    folds,
+  ) {
+    var q = p;
+    for (final f in folds) {
+      final w = f.share(p);
+      if (w == 0) continue;
+      final t = _smooth((p - f.pivot).dot(f.along) / f.band + 0.5);
+      if (t == 0) continue;
+      final a = f.turn * t * w;
+      final d = q - f.pivot;
+      final c = math.cos(a), sn = math.sin(a);
+      q =
+          f.pivot +
+          d * c +
+          f.axis.cross(d) * sn +
+          f.axis * (f.axis.dot(d) * (1 - c));
+    }
+    return q;
+  }
+
+  /// Whether the edge from [p] to [q] crosses where a pipe folds, breaks
+  /// or is dented (cut fine there).
+  bool _pipeBends(Vector3 p, Vector3 q) {
+    bool slab(Vector3 pivot, Vector3 along, double w) {
+      final a = (p - pivot).dot(along), b = (q - pivot).dot(along);
+      return math.min(a, b) < w && math.max(a, b) > -w;
+    }
+
+    for (final f in _folds) {
+      if (f.share(p) == 0 && f.share(q) == 0) continue;
+      if (slab(f.pivot, f.along, f.band / 2 + 0.02)) return true;
+    }
+    for (final b in _breaks) {
+      if (b.share(p) == 0 && b.share(q) == 0) continue;
+      if (slab(b.pivot, b.along, 0.04)) return true;
+    }
+    for (final h in hits) {
+      // (The edge's nearest point to the dent's middle.)
+      final d = q - p;
+      final l2 = d.length2;
+      final t = l2 < 1e-12 ? 0.0 : ((h.centre - p).dot(d) / l2).clamp(0.0, 1.0);
+      if ((p + d * t - h.centre).length < h.radius) return true;
+    }
+    return false;
+  }
+
+  /// How near [p] is to a fold or a dent: 1 at it, 0 a hand away.
+  double _pipeHurt(Vector3 p) {
+    var w = 0.0;
+    for (final f in _folds) {
+      if (f.share(p) == 0) continue;
+      final d = ((p - f.pivot).dot(f.along)).abs();
+      w = math.max(w, 1 - d / 0.3);
+    }
+    for (final b in _breaks) {
+      if (b.share(p) == 0) continue;
+      w = math.max(w, 1 - ((p - b.pivot).dot(b.along)).abs() / 0.25);
+    }
+    for (final h in hits) {
+      w = math.max(w, 1 - (p - h.centre).length / (h.radius * 2));
+    }
+    return w.clamp(0.0, 1.0);
+  }
+
+  /// The pipes at this stage; [loose]: what broke off at that break,
+  /// on its own (else what stays on the car).
+  void _exhaust(
+    List<CarPiece> group,
+    List<CarPiece> out,
+    String Function(String) named, {
+    ({Vector3 pivot, Vector3 along, double Function(Vector3 p) share})? loose,
+  }) {
+    // The texels a worn patch shows (bare dull steel), soot, and the
+    // dark of a pipe's mouth, which stays as it is.
+    final steel = (
+      (Atlas.heat.x + Atlas.heat.w / 2) / pageTexels,
+      (Atlas.heat.y + 6.5) / pageTexels,
+    );
+    final sootAt = (
+      (Atlas.heat.x + Atlas.heat.w / 2) / pageTexels,
+      (Atlas.heat.y + 0.5) / pageTexels,
+    );
+    bool inWell(double u, double v) {
+      final x = u * pageTexels, y = v * pageTexels;
+      return x >= Atlas.well.x &&
+          x <= Atlas.well.x + Atlas.well.w &&
+          y >= Atlas.well.y &&
+          y <= Atlas.well.y + Atlas.well.h;
+    }
+
+    // (What broke off keeps the kinks it had before it broke.)
+    final shape = loose == null ? this : source.plan(part, 2);
+    final soot = const [1.0, 0.9, 0.78, 0.7][stage];
+    final wornFrom = const [9.0, 0.5, 0.22, 0.1][stage];
+    for (final p in group) {
+      final mesh = bentMesh(
+        p.mesh,
+        p.position,
+        shape.move,
+        maxEdge: 0.2,
+        bendsEdge: (a, b) =>
+            _pipeBends(a, b) || (loose != null && shape._pipeBends(a, b)),
+      );
+      // Scorched and sooty, more at the fold and the dents; its finish
+      // worn to bare steel in patches (each triangle by where its
+      // middle is now).
+      final cols = Uint32List.fromList(mesh.colors!);
+      final uvs = Float32List.fromList(mesh.uvs);
+      // (Wrecked: the triangles that stay, or the ones that broke off.)
+      final keep = <int>[];
+      for (var t = 0; t < mesh.indices.length ~/ 3; t++) {
+        final c = p.position.clone();
+        for (var k = 0; k < 3; k++) {
+          final i = (t * 3 + k) * 3;
+          c.add(
+            Vector3(
+                  mesh.positions[i],
+                  mesh.positions[i + 1],
+                  mesh.positions[i + 2],
+                ) /
+                3.0,
+          );
+        }
+        if (_breaks.isNotEmpty) {
+          final off = _brokenOff(c);
+          if (off != (loose != null)) continue;
+          if (loose != null && loose.share(c) == 0) continue;
+        }
+        keep.add(t);
+        final hurt = math.max(
+          _pipeHurt(c),
+          loose == null ? 0.0 : shape._pipeHurt(c),
+        );
+        final n1 = damageNoise(c.x * 11, c.y * 11, c.z * 11, _seed + 21);
+        final n2 = damageNoise(c.x * 5, c.y * 5, c.z * 5, _seed + 22);
+        final dark = (soot * (1 - 0.35 * hurt * (stage / 3)) * (1 + 0.08 * n2))
+            .clamp(0.3, 1.0);
+        final well = inWell(uvs[t * 6], uvs[t * 6 + 1]);
+        final worn = !well && n1 + 0.7 * hurt > wornFrom;
+        // (Bare steel is dull already: soot darkens it less.)
+        final shade = worn ? math.max(dark, 0.85) : dark;
+        for (var k = 0; k < 3; k++) {
+          final i = t * 3 + k;
+          if (worn) {
+            uvs[i * 2] = steel.$1;
+            uvs[i * 2 + 1] = steel.$2;
+          }
+          final was = cols[i];
+          int ch(int sh) => (((was >> sh) & 255) * shade).round().clamp(0, 255);
+          cols[i] = 0xFF000000 | ch(16) << 16 | ch(8) << 8 | ch(0);
+        }
+      }
+      if (keep.isEmpty) continue;
+      final pos = <double>[], nor = <double>[], uv = <double>[];
+      final col = <int>[];
+      for (final t in keep) {
+        for (var k = 0; k < 3; k++) {
+          final from = t * 3 + k;
+          for (var a = 0; a < 3; a++) {
+            pos.add(mesh.positions[from * 3 + a]);
+            nor.add(mesh.normals[from * 3 + a]);
+          }
+          uv
+            ..add(uvs[from * 2])
+            ..add(uvs[from * 2 + 1]);
+          col.add(cols[from]);
+        }
+      }
+      // Closed where it broke (and, a piece on its own, wherever else
+      // it was open): each open edge's ring capped, dark with soot.
+      if (_breaks.isNotEmpty) {
+        final mid = Vector3.zero();
+        for (var i = 0; i < pos.length; i += 3) {
+          mid.add(Vector3(pos[i], pos[i + 1], pos[i + 2]));
+        }
+        mid.scale(3 / pos.length);
+        for (final ring in _openRings(pos)) {
+          final c = Vector3.zero();
+          for (final (a, b) in ring) {
+            c
+              ..add(a)
+              ..add(b);
+          }
+          c.scale(1 / (2 * ring.length));
+          // (On the car: only the broken end.)
+          if (loose == null &&
+              !_breaks.any((b) => (c + p.position - b.pivot).length < 0.2)) {
+            continue;
+          }
+          final facing = c - mid;
+          for (final (a, b) in ring) {
+            var n = (a - c).cross(b - c);
+            final flip = n.dot(facing) < 0;
+            n = n.length < 1e-12 ? facing.normalized() : n.normalized();
+            if (flip) n = -n;
+            for (final q in flip ? [c, b, a] : [c, a, b]) {
+              pos.addAll([q.x, q.y, q.z]);
+              nor.addAll([n.x, n.y, n.z]);
+              uv.addAll([sootAt.$1, sootAt.$2]);
+              col.add(0xFF8A8A8A);
+            }
+          }
+        }
+      }
+      // (A piece on its own: its place its middle.)
+      var at = p.position.clone();
+      if (loose != null) {
+        final lo = Vector3.all(double.infinity);
+        final hi = Vector3.all(-double.infinity);
+        for (var i = 0; i < pos.length; i += 3) {
+          final q = Vector3(pos[i], pos[i + 1], pos[i + 2]);
+          lo.setValues(
+            math.min(lo.x, q.x),
+            math.min(lo.y, q.y),
+            math.min(lo.z, q.z),
+          );
+          hi.setValues(
+            math.max(hi.x, q.x),
+            math.max(hi.y, q.y),
+            math.max(hi.z, q.z),
+          );
+        }
+        final c = (lo + hi) * 0.5;
+        for (var i = 0; i < pos.length; i += 3) {
+          pos[i] -= c.x;
+          pos[i + 1] -= c.y;
+          pos[i + 2] -= c.z;
+        }
+        at = at + c;
+      }
+      final v = _variant(
+        p,
+        named(p.name),
+        Mesh(
+          positions: Float32List.fromList(pos),
+          normals: Float32List.fromList(nor),
+          uvs: Float32List.fromList(uv),
+          indices: Uint32List.fromList([
+            for (var i = 0; i < col.length; i++) i,
+          ]),
+          colors: Uint32List.fromList(col),
+        ),
+      );
+      out.add(loose == null ? v : v.moved(at - p.position));
+    }
+  }
+
+  /// The open edges of the triangles [pos] (three corners each): edges
+  /// an odd number of triangles have, in the rings they join into (each
+  /// ring's edges, in no order).
+  static List<List<(Vector3, Vector3)>> _openRings(List<double> pos) {
+    (int, int, int) key(int v) => (
+      (pos[v * 3] * 1e4).round(),
+      (pos[v * 3 + 1] * 1e4).round(),
+      (pos[v * 3 + 2] * 1e4).round(),
+    );
+    final ids = <(int, int, int), int>{};
+    final at = <Vector3>[];
+    int id(int v) => ids.putIfAbsent(key(v), () {
+      at.add(Vector3(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]));
+      return at.length - 1;
+    });
+    final count = <(int, int), int>{};
+    for (var t = 0; t < pos.length ~/ 9; t++) {
+      final v = [id(t * 3), id(t * 3 + 1), id(t * 3 + 2)];
+      for (var k = 0; k < 3; k++) {
+        final a = v[k], b = v[(k + 1) % 3];
+        if (a == b) continue;
+        final e = a < b ? (a, b) : (b, a);
+        count[e] = (count[e] ?? 0) + 1;
+      }
+    }
+    final next = <int, List<int>>{};
+    for (final e in count.entries) {
+      if (e.value.isEven) continue;
+      (next[e.key.$1] ??= []).add(e.key.$2);
+      (next[e.key.$2] ??= []).add(e.key.$1);
+    }
+    final rings = <List<(Vector3, Vector3)>>[];
+    final seen = <int>{};
+    for (final start in next.keys) {
+      if (!seen.add(start)) continue;
+      final ring = <(Vector3, Vector3)>[];
+      final todo = [start];
+      while (todo.isNotEmpty) {
+        final a = todo.removeLast();
+        for (final b in next[a]!) {
+          if (a < b) ring.add((at[a], at[b]));
+          if (seen.add(b)) todo.add(b);
+        }
+      }
+      if (ring.length >= 3) rings.add(ring);
+    }
+    return rings;
   }
 
   void _bumper(double s, Vector3 size, Vector3 mid, double f) {
@@ -865,6 +1405,8 @@ class DamagePlan {
         _glass(group, out, r, named);
       case DamageKind.headlight || DamageKind.taillight:
         _lamp(group, out, r, named);
+      case DamageKind.exhaust:
+        _exhaust(group, out, named);
       default:
         for (final p in group) {
           final lamp = p.lamp != null || p.name.startsWith('lens.');

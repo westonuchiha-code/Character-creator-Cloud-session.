@@ -951,7 +951,13 @@ Categories and pages:
   **Chrome bars** (bright bars in a dark band right across the nose,
   from lamp to lamp). The front number plate stands before whichever
   bumper is fitted.
-- **Rear**: bumper, exhaust.
+- **Rear**: bumper, exhaust, pipe finish. Beyond the plain tips the
+  exhaust has show pipes that fit every body: **Quad tips**, **Side
+  pipes** (along each sill; not with a step bar or rock sliders), and
+  the tall takeyari pipes: raked back, upright, crossed, over the roof,
+  a lightning zigzag and organ pipes. **Pipe finish**: Bright (blued
+  toward the mouth), Painted (the accent colour) or Black. An electric
+  car has no exhaust. Exhausts take damage (Damage page, Exhaust).
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
   wing, louvres, finish), Roof (roof rack, snorkel).
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
@@ -1162,9 +1168,13 @@ Categories and pages:
   Kei Truck and Kei Van, which have none, the nose panel), the boot,
   hatch or tailgate, each door and each wing. Glass & lights: the
   windscreen, the rear window, each side window, each headlight and
-  tail light. Kit parts take the damage of the part they sit on (a bull
-  bar with the front bumper, a spoiler with the boot), and the livery
-  is scraped with the paint. Random (X) gives each part a
+  tail light, and the **Exhaust** (every car that burns fuel; an
+  electric car has none): beat up it is dented, leaning
+  and sooty; damaged it is kinked or hanging; wrecked it is broken off,
+  with only a stub left (the broken pipe is kept in the exported file
+  as a loose piece a game can fling off). Kit parts take the damage of
+  the part they sit on (a bull bar with the front bumper, a spoiler with
+  the boot), and the livery is scraped with the paint. Random (X) gives each part a
   stage of its own.
   **Tyres** (popped tyres): **All tyres** sets every wheel at once, then
   one row for each wheel (front right, front left, rear right, rear

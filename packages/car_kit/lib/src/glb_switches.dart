@@ -53,6 +53,11 @@ class CarGlbSwitches {
         }
         _parts[part] = stages;
         _damage[part] = DamageStage.of((e.value as Map)['stage'] as String?);
+        if ((e.value as Map)['loose'] case {'nodes': final List names}) {
+          _looseNodes[part] = [
+            for (final name in names) ?(meshNamed[name] ?? _named[name]),
+          ];
+        }
       }
     }
     if (extras['interiorWear'] case {'nodes': final Map nodes}) {
@@ -278,6 +283,13 @@ class CarGlbSwitches {
   final _parts = <String, Map<DamageStage, List<Node>>>{};
   final _stageOf = <Node, (String, DamageStage)>{};
   final _damage = <String, DamageStage>{};
+
+  final _looseNodes = <String, List<Node>>{};
+
+  /// What breaks off [part] when it is wrecked (a wrecked exhaust's
+  /// pipes), where it was on the car: never shown by the switches; a
+  /// game shows or copies it to drop the piece (empty: nothing does).
+  List<Node> looseOf(String part) => _looseNodes[part] ?? const [];
 
   /// The parts that take damage (their ids, in the file's order).
   List<String> get damageParts => [..._parts.keys];

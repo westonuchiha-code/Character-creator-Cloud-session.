@@ -1610,6 +1610,7 @@ own, as the body has them:
 | `wing.front.right`, `wing.front.left`, `wing.rear.right`, `wing.rear.left` | the wings and rear quarters (a truck's bed sides), with their flares |
 | `windscreen`, `window.rear`, `window.door.<door>`, `window.quarter.right` / `.left` | the glass (and the stickers on it) |
 | `headlight.right` / `.left`, `taillight.right` / `.left` | the lamps (lenses, covers, brows) |
+| `exhaust` | the exhaust: the stock pipe, the plain tips, quad tips, side pipes and the six tall takeyari forms, in every pipe finish. On every car that burns fuel; an electric car has none (`damagePartsFor(design)` lists a design's parts; `hasExhaustPart`) |
 
 A design keeps each part's stage in `damage` (`{"bonnet": "wrecked"}`; a
 part in good condition is left out, so an undamaged car's design is as
@@ -1637,6 +1638,43 @@ the design's stages:
   carries its own `lamp` and `litNode`; a wrecked lamp is dark (no
   `lamp`, no lit node). In `gameData.lights` each lamp gives its
   `damagePart`, so a game can put out the lamps of a wrecked part.
+
+**The exhaust's stages.** Beat up: dented, leaning, sooty, its finish
+scuffed to bare steel in patches. Damaged: tall pipes kinked back, pipes
+over the roof bent up at their front ends, side pipes hanging at one
+end, tips drooped; more soot and wear. Wrecked: **broken off**: only a
+stub is left on the car (`exhaust.wrecked`, capped where it broke). What
+broke off is in the file too, as an object of its own for a game to
+fling off:
+
+- Its node is `exhaust.loose` (where the two sides break apart, side
+  pipes, quad tips, organ pipes: `exhaust.loose.right` and
+  `exhaust.loose.left`). It is the pipe in its most damaged shape (the
+  kinks it had before it broke, soot, worn finish, a ragged broken end),
+  closed all round, and its node stands at its own middle, where the
+  pipe was on the car. It is always hidden (`extras.visible: false`,
+  `extras.looseOf: "exhaust"`, with `size` and `massKg`) and is not in
+  any stage's `nodes`: setting stages never shows it.
+- `damage.parts.exhaust.loose`: `{stage: "wrecked", nodes, brokeAt,
+  pieces}`. `brokeAt`: where each pipe broke (file axes). `pieces`: for
+  each loose node its `node`, `at` (its middle on the car), `size` (its
+  box) and `massKg` (a rough weight: its skin as 1.5 mm steel).
+- It is also in `racing.breakOff` (Cars: Parts that come off) with a
+  centre, a way to fly and its debris.
+- To throw it: set the exhaust to `wrecked`, show the loose node (or a
+  copy of it) and hand it to the game's physics. car_kit:
+  `CarGlbSwitches.looseOf('exhaust')` gives the nodes.
+- A file written without damage stages has no loose piece (a wrecked
+  design's file shows only the stub; `showExhaust.node` then names
+  `exhaust.wrecked`).
+
+Checked on every body with every exhaust
+(`packages/car_kit/test/pipes_damage_test.dart`): each stage its own
+shape, sootier than the good pipe, off the ground and near where it
+was; wrecked leaves a stub and a closed loose piece centred on its own
+middle; in the file every stage switches and the loose piece stays
+hidden. Review sheets: `packages/car_kit/tool/japan_sheet_test.dart`
+SHEETS=pipesDamage,pipesLoose.
 
 To set a part's stage in a game: show the node names under its stage in
 `damage.parts.<id>.nodes` and hide the other stages' names (a lit lamp:
@@ -1677,6 +1715,41 @@ and kitted, good, mixed and wrecked (`damage_test.dart`, "without
 damage"): it draws exactly what the file with every stage draws at the
 design's stages, lights off and every light on, and every lamp's node
 is in it. The Game pack writes cars with every stage.
+
+### Cars: Show exhausts
+
+Eight exhausts beyond the plain tips, each on every body (slot
+`exhaust`): `quad` (four tips), `sidePipes` (a pipe hung along each
+sill), and the tall takeyari pipes: `takeyari` (raked back),
+`takeyariTall` (upright), `takeyariCross` (crossed behind the tail),
+`takeyariRoof` (up the tail and forward over the roof),
+`takeyariZigzag` (a lightning bolt up the rear corner) and
+`takeyariOrgan` (stepped pipes leaning out from both corners). The slot
+`pipeFinish` sets how they are finished: `chrome` (bright, blued toward
+the mouth), `painted` (the accent colour) or `black`. They are laid
+round the car as built: clear behind whatever bumper is fitted, outside
+a skirt or a flare, over a roof rack. An electric car has none.
+
+In the file the pipes are the node `exhaust` (one mesh), and the file's
+extras carry `showExhaust: {id, finish, node, markers}`:
+
+- `node`: the node shown (`exhaust`; at a damage stage of a file
+  written without damage stages, that stage's node).
+- `markers`: what the pipes do not go well with, for a game to read
+  (nothing is locked out): `pipesBehindTailgate` (tall pipes stand
+  behind a hatch or tailgate that opens against them) and
+  `pipeBesideSlidingDoor` (the lightning pipe beside a sliding door).
+- Tall pipes reach past the body: up to 0.34 m behind the tail and
+  0.5 m over the roof (car_kit's `pipeBehind`, `pipeOver`); the node's
+  own bounds give the real size for a collision box.
+
+Side pipes and a step bar or rock sliders want the same place along the
+sill: the creator says so and keeps one. `tailPipeAt(mounts)` (car_kit)
+gives where the stock tail pipe ends. They take battle damage (Cars:
+Damage, `exhaust`). Checked on every body
+(`packages/car_kit/test/pipes_test.dart`, the eight pipe cars of
+`show_truck_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=pipes.
 
 ### Cars: Interior condition
 
@@ -2015,10 +2088,11 @@ as bodies of their own (master list 10l):
 
 | key | meaning |
 |---|---|
-| `id` | `mirror.right`, `mirror.left`, `headlight.right`, ..., `taillight.*`, `bumper.front`, `bumper.rear`, `bonnet`, `boot`, `door.right`, `door.left` (the damage part's ids, Cars: Damage), `wheel.<wheel>` |
+| `id` | `mirror.right`, `mirror.left`, `headlight.right`, ..., `taillight.*`, `bumper.front`, `bumper.rear`, `bonnet`, `boot`, `door.right`, `door.left` (the damage part's ids, Cars: Damage), `exhaust` (or `exhaust.right`, `exhaust.left`: a fitted exhaust's broken-off pipes), `wheel.<wheel>` |
+| `looseOf` | only on an exhaust's pipes: the damage part they broke off (`exhaust`). Their `nodes` are the hidden loose nodes (Cars: Damage), not nodes of a stage: set that part to `stage` (the stub is left on the car), then show these nodes and throw them |
 | `part`, `stage` | the damage part (Cars: Damage) it is a piece of, and the stage it comes off at (`wrecked`): show the part at that stage, then take off its `nodes` (a mirror is the mirror nodes of its door's wrecked stage; the door keeps the rest) |
 | `nodes` | the nodes to take off together (keep each one's place in the world when taking it off). A wheel: every tyre-state node of it (only the one shown is seen) |
-| `order` | which go first: 1 mirrors, 2 lamps, 3 bumpers, 4 bonnet and boot, 5 doors, 6 wheels. A game may throw any of them, in any order, or none |
+| `order` | which go first: 1 mirrors, 2 lamps, 3 bumpers and exhaust pipes, 4 bonnet and boot, 5 doors, 6 wheels. A game may throw any of them, in any order, or none |
 | `massKg` | an estimate from its size and what it is (a game's physics may use its own) |
 | `centre`, `size` | its box's middle and size, file axes: the body's centre of mass and its collision box |
 | `out` | a unit vector, out from the car's middle and up: the way it flies when torn off (how fast and its spin are the game's) |

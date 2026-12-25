@@ -647,6 +647,16 @@ Uint8List exportCarGlb(
       };
       if (stageHidden) nodes[self].addAll(hidden);
     }
+    // (What broke off a wrecked part: hidden, for a game to drop.)
+    if (stages.looseOf(p) case final part?) {
+      nodes[self]['extras'] = {
+        ...?(nodes[self]['extras'] as Map<String, Object?>?),
+        'looseOf': part,
+        ..._DamageExport.looseBody(p),
+        'visible': false,
+      };
+      nodes[self].addAll(hidden);
+    }
     // (A piece of the interior at a condition: its stage, what it is a
     // version of; a door card's door and the door's damage stage it is
     // laid on; a stage not shown, hidden.)
@@ -808,11 +818,14 @@ Uint8List exportCarGlb(
       // A show exhaust: its node, how the pipes are finished and what
       // they do not go well with (EXPORTS.md, Cars: Show exhausts).
       if (KitSpec.of(m.design).exhaust.custom &&
-          m.pieces.any((p) => p.name == 'exhaust'))
+          m.pieces.any((p) => (p.base ?? p.name) == 'exhaust'))
         'showExhaust': {
           'id': KitSpec.of(m.design).exhaust.name,
           'finish': PipeFinish.of(m.design).name,
-          'node': 'exhaust',
+          // (At a damage stage: that stage's node.)
+          'node': m.pieces
+              .firstWhere((p) => (p.base ?? p.name) == 'exhaust')
+              .name,
           'markers': pipeMarkers(KitSpec.of(m.design), m.mounts),
         },
       // A three-wheeler's nose: which wheels it has, what turns with
@@ -1098,11 +1111,37 @@ class _DamageExport {
           }
         }
       }
+      // What breaks off it when wrecked (an exhaust's pipes): hidden
+      // always, where it was on the car, for a game to drop.
+      final wrecked = DamageStage.wrecked.index;
+      final loose = [
+        for (final p in source.plan(part, wrecked).loosePieces(e.value))
+          if (p.mesh.vertexCount > 0 && p.mesh.indices.isNotEmpty) p,
+      ];
+      for (final p in loose) {
+        _loose[p.name] = part;
+        hidden.add(p);
+        _hidden.add(p);
+      }
       parts[part] = {
         'label': DamagePart.of(part)!.label,
         'kind': DamagePart.of(part)!.kind.name,
         'stage': DamageStage.values[now].name,
         'nodes': names,
+        if (loose.isNotEmpty)
+          'loose': {
+            'stage': DamageStage.wrecked.name,
+            'nodes': [for (final p in loose) p.name],
+            'brokeAt': [
+              for (final v in source.plan(part, wrecked).breakPoints) _v3(v),
+            ],
+            // Each as an object to fling off: where its middle is on
+            // the car (its node's place), its box and a rough weight.
+            'pieces': [
+              for (final p in loose)
+                {'node': p.name, 'at': _v3(p.position), ...looseBody(p)},
+            ],
+          },
       };
     }
   }
@@ -1124,6 +1163,7 @@ class _DamageExport {
   final hidden = <CarPiece>[];
   final _hidden = Set<CarPiece>.identity();
   final _of = <String, (String, int)>{};
+  final _loose = <String, String>{};
   final parts = <String, Object?>{};
   final _pages = <int, Uint32List>{};
 
@@ -1131,6 +1171,32 @@ class _DamageExport {
 
   /// [p]'s part and stage, if it is a piece of a part that takes damage.
   (String, int)? of(CarPiece p) => _of[p.name];
+
+  /// A loose piece's box (the file's axes, metres) and a rough weight
+  /// (kg: its skin as 1.5 mm steel).
+  static Map<String, Object?> looseBody(CarPiece p) {
+    final b = p.mesh.bounds;
+    final m = p.mesh;
+    var area = 0.0;
+    Vector3 v(int i) => Vector3(
+      m.positions[i * 3],
+      m.positions[i * 3 + 1],
+      m.positions[i * 3 + 2],
+    );
+    for (var t = 0; t + 2 < m.indices.length; t += 3) {
+      final a = v(m.indices[t]);
+      area +=
+          (v(m.indices[t + 1]) - a).cross(v(m.indices[t + 2]) - a).length / 2;
+    }
+    final size = turnNoseXToZ(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
+    return {
+      'size': [for (final c in size) _round(c.abs())],
+      'massKg': _round(area * 0.0015 * 7850),
+    };
+  }
+
+  /// The part [p] broke off, if it is a loose piece.
+  String? looseOf(CarPiece p) => _loose[p.name];
 
   /// Stage [s]'s page.
   Uint32List page(int s) =>
