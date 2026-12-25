@@ -17,6 +17,7 @@ import 'cloth_markers.dart';
 import 'glb_moves.dart';
 import 'held_props.dart' show propFiles;
 import 'graphics_safety.dart';
+import 'shoe_markers.dart';
 import 'weapons/weapon_render.dart';
 
 /// A model to build off the UI thread: the design (as JSON, so it can be
@@ -309,6 +310,8 @@ _glbParts(
         brush: brushSizeOf(d),
       ),
       ...seats.extras,
+      // (Where the shins stand out of the shoes: shoe_markers.dart.)
+      ...shoeMarkers(d),
       // (How the hanging clothes work in each move: cloth_markers.dart.)
       ...clothMarkers(
         model,
@@ -358,6 +361,8 @@ _glbParts(
         allLoadouts: job.allLoadouts,
         brush: brushSizeOf(d),
       ),
+      // (Where the shins stand out of the shoes: shoe_markers.dart.)
+      ...shoeMarkers(d),
       // (How the hanging clothes work in each move: cloth_markers.dart.)
       ...clothMarkers(
         model,

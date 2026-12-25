@@ -453,6 +453,16 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   (something small), red (a leg clearly shows), so a game can pick
   another move for that outfit or use it anyway (EXPORTS.md, Cloth
   markers).
+- **Shoe markers**: every shoe can be worn on every body, but the
+  thickest legs over the smallest feet can be wider than a shoe's collar
+  (the high-tops, for one), and on a kid the quilted platform hi-tops
+  reach the knee, so the leg comes out of them kneeling. Nothing is
+  refused; the exported .glb says so, standing and in a walk, a run, a
+  squat and a kneel, with how many millimetres: yellow (a little, or
+  hidden under a hem), red (it clearly shows). No marker: the shoes take
+  the legs. To clear it, make the legs thinner or the feet bigger, or
+  pick a wide shoe such as the puffy skate shoes (EXPORTS.md, Shoe
+  markers).
 - **In the exported .glb** the same cloth is in every clip: each long
   garment has hidden cloth bones (`cloth_<panel>_<chain>_<k>`, under the
   hips) and each hip and knee has bend helpers (`bend_...`), keyed every

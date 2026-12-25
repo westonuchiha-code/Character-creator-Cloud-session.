@@ -4358,6 +4358,44 @@ sentence). Codes:
 A move not listed is green. Every conflict gives its mm, so a game can
 draw its own line.
 
+### Shoe markers: shins that stand out of the shoes (`shoeMarkers`)
+
+Thick legs over small feet (both sliders near their ends) can be wider
+than a shoe's collar, and on short legs a tall shaft reaches the knee,
+which folds in it: the leg then stands out through the shoe. Such a
+character's own .glb says so (file extras `shoeMarkers`; **none when its
+shoes take its shins**, which is nearly everyone). The same three levels
+as the fit markers, and never a refusal (`blocks: false`): a game (or the
+AI writing it) can pick another shoe, long trousers or another move for
+that character, or use it anyway. It is measured on the shoe and the bare
+leg as built for that body and its sliders, not taken from a list. Made by
+`lib/src/shoe_markers.dart` with the same measure the legwear test uses;
+read back from the exported file by `test/shoe_bodies_test.dart` (every
+shoe on every base) and `test/legwear_shoe_fit_test.dart`.
+
+| Field | What |
+|-------|------|
+| `version` | `shoe-markers/1` |
+| `about` | the levels in words |
+| `cutoffs` | `clearMm` (standing, out by this or less is nothing), `bentClearMm` (the same with the ankles bent), `yellowMm` (up to this: yellow; more: red); millimetres of that character |
+| `shoe` | the shoe's part id |
+| `covered` | true: the hems of what it wears lie over the shoes and hide it, so every level is yellow at most (in shorts it would show) |
+| `marker`, `conflicts` | standing, and so in any move: `green`, `yellow` or `red`, and why (empty when green) |
+| `checked` | the moves measured with the ankles bent: `walk`, `run`, `squatLow`, `kneel` (other moves are not measured: one that squats or kneels does about the same as `squatLow` or `kneel`) |
+| `moves` | by move id, **only the checked moves that are not green**: `marker` and `conflicts` |
+
+Each conflict: `code` (`shinOutOfShoe`), `level`, `part` (`shins`), `into`
+(`shoes`), `mm` (the furthest a point of the leg under the shoe's rim is
+from the shoe's outside), `time` (in a move: seconds into it, where it is
+worst) and `says` (a sentence). Shoes with no collar round the leg (low
+heels, bare feet) never have a block.
+
+Of the 11 base sizes: the quilted platform hi-tops on the Mini frame
+(small, normal and big) are green standing, yellow or red walking and red
+squatting and kneeling; and the fattest legs over the smallest feet are
+marked in every shoe with a collar but the puffy skate shoes and the grind
+shoes.
+
 ## Effects: `<name>.png` + `<name>.vfx.json`
 
 Game effects (JRPG style) made entirely in code by `packages/vfx_kit`: no
