@@ -4388,10 +4388,22 @@ shoes take its shins**, which is nearly everyone). The same three levels
 as the fit markers, and never a refusal (`blocks: false`): a game (or the
 AI writing it) can pick another shoe, long trousers or another move for
 that character, or use it anyway. It is measured on the shoe and the bare
-leg as built for that body and its sliders, not taken from a list. Made by
-`lib/src/shoe_markers.dart` with the same measure the legwear test uses;
-read back from the exported file by `test/shoe_bodies_test.dart` (every
-shoe on every base) and `test/legwear_shoe_fit_test.dart`.
+leg as built for that body and its sliders, not taken from a list.
+
+**Socks and greaves bend with the ankle and the shoe**: crew socks and
+greaves (`armour_greaves`) are skinned to the shin and the foot joints just
+as the leg inside them, in every clip, and go down into the shoe on the
+leg (greaves' plate ends at the shoe's rim, over a tall boot too). So a
+sock is out of a shoe only where the shin is, and `shinOutOfShoe` stands
+for both. Greaves stand off the leg and can go through a shoe on their own
+(on the shortest, fattest legs; a little on a big child's or a small
+adult's in the quilted platform hi-tops, whose shaft reaches the knee
+cop): then there is a second conflict, `legwearThroughShoe`.
+
+Made by `lib/src/shoe_markers.dart` with the same measure the legwear test
+uses; read back from the exported file by `test/shoe_bodies_test.dart`
+(every shoe on every base), `test/legwear_shoe_fit_test.dart` and
+`test/sock_shoe_fit_test.dart` (socks and greaves, in every move).
 
 | Field | What |
 |-------|------|
@@ -4404,9 +4416,11 @@ shoe on every base) and `test/legwear_shoe_fit_test.dart`.
 | `checked` | the moves measured with the ankles bent: `walk`, `run`, `squatLow`, `kneel` (other moves are not measured: one that squats or kneels does about the same as `squatLow` or `kneel`) |
 | `moves` | by move id, **only the checked moves that are not green**: `marker` and `conflicts` |
 
-Each conflict: `code` (`shinOutOfShoe`), `level`, `part` (`shins`), `into`
-(`shoes`), `mm` (the furthest a point of the leg under the shoe's rim is
-from the shoe's outside), `time` (in a move: seconds into it, where it is
+Each conflict: `code` (`shinOutOfShoe`, or `legwearThroughShoe`: the socks
+slot's own mesh), `level`, `part` (`shins` or `socks`), `into` (`shoes`),
+`mm` (the furthest a point of the leg under the shoe's rim is from the
+shoe's outside; for greaves also how deep their plate sinks through it),
+`time` (in a move: seconds into it, where it is
 worst) and `says` (a sentence). Shoes with no collar round the leg (low
 heels, bare feet) never have a block.
 

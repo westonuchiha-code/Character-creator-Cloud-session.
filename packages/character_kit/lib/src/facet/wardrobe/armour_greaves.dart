@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
+import '../ankle.dart';
 import '../body.dart';
 import '../mesh.dart';
 import '../painter.dart';
@@ -9,13 +10,13 @@ import '../parts.dart';
 import '../spec.dart';
 import 'armour_tops.dart' show armourShine;
 import 'legwear.dart' show legY;
-import 'socks.dart' show legAt;
+import 'socks.dart' show legAt, shinLining, shinWt;
 
 const _white = 0xFFFFFFFF, _black = 0xFF000000;
 
 /// Greaves with knee cops (owner, 2026-12-17: armour is clothing; worn
 /// in the Socks slot, over whatever the legs show): a plate tube from
-/// just above the knee to the ankle, a domed cop over the knee, a ridge
+/// just above the knee to the ankle (or a boot's rim), a domed cop over the knee, a ridge
 /// down the shin, strapped at the back of the calf. Over trousers that
 /// are not too wide; under wide ones there is no room and they are left
 /// out (as socks are).
@@ -46,16 +47,34 @@ void _build(FacetBuilder b, FacetSpec s, double side) {
   if (!greavesShow(s)) return;
   // (The cop's rings, and every ring of the leg along the shin, so the
   // calf's widest is held wherever it is.)
+  // (The plate ends at the shoe's rim, however high: it is wider than the
+  // shaft. What goes in under it is laid on the leg, as a sock is.)
+  final skin = LegSkin.of(s);
+  final rim = skin.inShoe ? LegSkin.rimOf(s) : 2.0;
+  final shoe = ShoeForm.of(s);
+  final end = math.max(_cop + 0.04, math.min(_to, rim - 0.01));
   final ts = <double>[_from, 0.92, 1.0, 1.08, _cop];
+  final tongue = end < _to
+      ? 2 - ((shoe.rimTop ?? s.shoeH) - s.ankleY) / (s.kneeY - s.ankleY)
+      : end;
   for (final r in s.leg) {
-    if (r.t > _cop + 0.04 && r.t < _to - 0.04 && r.t - ts.last > 0.06) {
+    if (r.t > _cop + 0.04 &&
+        r.t < math.min(end, tongue) - 0.04 &&
+        r.t - ts.last > 0.06) {
       ts.add(r.t);
     }
   }
-  ts.add(_to);
-  // (The cop above the knee goes partly with the thigh.)
-  Wt wt(double t) {
-    if (t >= 1.06) return const Wt(FJ.lowerLegL);
+  ts.add(end);
+  double v(double t) => math.min(1, (t - _from) / (_to - _from));
+  // (A trouser leg goes into the shoe itself.)
+  if (end < _to && s.bareShin) shinLining(b, s, side, top: 1, v: v);
+  // (The cop above the knee goes partly with the thigh; the ankle's end
+  // with the foot, as the leg inside it does.)
+  Wt wt(double t, Vector3 p, Vector3 c) {
+    if (t >= 1.06) {
+      final at = 2 - (p.y - s.ankleY) / (s.kneeY - s.ankleY);
+      return shinWt(skin, at, p, c, 1);
+    }
     final k = ((1.06 - t) / (1.06 - _from)).clamp(0.0, 1.0) * 0.5;
     return Wt(FJ.lowerLegL, FJ.upperLegL, k);
   }
@@ -74,23 +93,34 @@ void _build(FacetBuilder b, FacetSpec s, double side) {
       legY(s, t),
       r.z,
     );
-    final w = side < 0 ? wt(t).mirrored : wt(t);
+    final ring = ringPoints(
+      c,
+      _sides,
+      r.rx * grow + pad + cop * 0.25,
+      r.rz * grow + pad + cop,
+      r.rz * grow + pad,
+      turn: 0,
+    );
+    if (end < _to && (t - end).abs() < 1e-9) {
+      // (Its edge follows the rim, up over the tongue.)
+      final most = legY(s, ts[ts.length - 2]) - 0.003;
+      for (final p in ring) {
+        final over = shoe.rimAt(p);
+        if (over != null) p.y = math.max(p.y, math.min(over + 0.003, most));
+      }
+    }
     rings.add([
-      for (final p in ringPoints(
-        c,
-        _sides,
-        r.rx * grow + pad + cop * 0.25,
-        r.rz * grow + pad + cop,
-        r.rz * grow + pad,
-        turn: 0,
-      ))
-        b.vert(Vector3(p.x * side, p.y, p.z), w),
+      for (final p in ring)
+        b.vert(
+          Vector3(p.x * side, p.y, p.z),
+          side < 0 ? wt(t, p, c).mirrored : wt(t, p, c),
+        ),
     ]);
   }
   // (Above the knee only the cop, at the front: the back of the knee is
   // left free to bend, as a real greave's is.)
   b.tube(rings, Tex.sock, [
-    for (final t in ts) (t - _from) / (_to - _from),
+    for (final t in ts) v(t),
   ], skip: (band, k) => ts[band] < 1.0 && (k < 2 || k > 5));
 }
 

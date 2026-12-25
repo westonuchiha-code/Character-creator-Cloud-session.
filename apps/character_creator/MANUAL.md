@@ -462,7 +462,10 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   hidden under a hem), red (it clearly shows). No marker: the shoes take
   the legs. To clear it, make the legs thinner or the feet bigger, or
   pick a wide shoe such as the puffy skate shoes (EXPORTS.md, Shoe
-  markers).
+  markers). Socks and greaves bend with the ankle and stay in the shoe
+  wherever the leg does, in every move; greaves end at the shoe's rim. On the
+  shortest, fattest legs greaves can still go through the shoes, and get
+  the same marker.
 - **In the exported .glb** the same cloth is in every clip: each long
   garment has hidden cloth bones (`cloth_<panel>_<chain>_<k>`, under the
   hips) and each hip and knee has bend helpers (`bend_...`), keyed every

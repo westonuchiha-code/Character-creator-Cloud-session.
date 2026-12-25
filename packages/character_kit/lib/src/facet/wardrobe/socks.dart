@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:engine3d/engine3d.dart';
 
 import '../body.dart';
@@ -32,6 +34,58 @@ LimbRing legAt(FacetSpec s, double t) {
   return best ?? s.leg.last;
 }
 
+/// What a point [p] of something worn on the shin follows, at [t] down the
+/// leg on the ring round [c] ([p] and [c] the left leg's; [side] -1: for
+/// the right): the shin and the foot, just as the leg's own skin there.
+Wt shinWt(LegSkin skin, double t, Vector3 p, Vector3 c, double side) {
+  final w = Wt(FJ.lowerLegL, FJ.footL, skin.shareAt(t, p, c));
+  return side < 0 ? w.mirrored : w;
+}
+
+/// The part of a sock (or of what is under greaves) that goes down into
+/// the shoe: the leg's own rings from the last over the shoe's rim (no
+/// higher than [top] down the leg), laid close on the leg and bending just
+/// as it does. ([v]: the picture's row at each place down the leg.)
+void shinLining(
+  FacetBuilder b,
+  FacetSpec s,
+  double side, {
+  required double top,
+  required double Function(double t) v,
+}) {
+  final skin = LegSkin.of(s);
+  final rim = math.max(top, LegSkin.rimOf(s));
+  final ts = <double>[], rings = <List<int>>[];
+  var from = -1;
+  for (final (i, t) in skin.ts.indexed) {
+    if (t >= top - 1e-6 && t <= rim) from = i;
+  }
+  if (from < 0) {
+    // (None between: one of its own there.)
+    final r = legAt(s, top), y = s.kneeY - (top - 1) * (s.kneeY - s.ankleY);
+    final c = Vector3(s.legX + s.stance * top / 2 + r.x, y, r.z);
+    const pad = 0.0004;
+    ts.add(top);
+    rings.add([
+      for (final p in ringPoints(
+        c,
+        Tex.legSides,
+        r.rx + pad,
+        r.rz + pad,
+        r.rz + pad,
+      ))
+        b.vert(Vector3(p.x * side, p.y, p.z), shinWt(skin, top, p, c, side)),
+    ]);
+    from = skin.ts.indexWhere((t) => t > top);
+  }
+  for (var i = from; i >= 0 && i < skin.ts.length; i++) {
+    if (skin.ts[i] < top - 1e-6) continue;
+    ts.add(skin.ts[i]);
+    rings.add(skin.ring(b, i, side, out: 0.0004));
+  }
+  if (rings.length > 1) b.tube(rings, Tex.sock, [for (final t in ts) v(t)]);
+}
+
 /// Whether socks show on [s]: not under trousers (legs much wider than an
 /// ankle where the sock's top would be).
 bool socksShow(FacetSpec s) => legAt(s, _top).rx < s.footW * 0.42;
@@ -40,30 +94,43 @@ bool socksShow(FacetSpec s) => legAt(s, _top).rx < s.footW * 0.42;
 /// calf; over whatever the legs show there, out of the shoe's collar.
 void _build(FacetBuilder b, FacetSpec s, double side) {
   if (!socksShow(s)) return;
-  const pad = 0.006;
+  final skin = LegSkin.of(s);
+  double v(double t) => ((t - _top) / (2 - _top)).clamp(0.0, 1.0).toDouble();
+  // (Inside the shoe it lies on the leg, out of sight: as thick as it
+  // looks over the collar it filled a snug one and came out through it.)
+  final rim = skin.inShoe ? LegSkin.rimOf(s) : 2.0;
+  if (skin.inShoe) shinLining(b, s, side, top: _top, v: v);
+  if (rim < _top + 0.05) return;
+  final end = math.min(2.0, rim + 0.02);
   final ts = [
     _top,
     for (final r in s.leg)
-      if (r.t > _top + 0.03 && r.t < 1.97) r.t,
-    2.0,
+      if (r.t > _top + 0.03 && r.t < end - (skin.inShoe ? 0.01 : 0.03)) r.t,
+    end,
   ];
-  const w = Wt(FJ.lowerLegL);
+  // (Skinned as the leg inside it: a sock bends at the ankle with it.)
   final rings = <List<int>>[];
   for (final t in ts) {
     final r = legAt(s, t);
+    final pad = t > rim ? 0.0006 : 0.006;
     final y = s.kneeY - (t - 1) * (s.kneeY - s.ankleY);
+    final c = Vector3(
+      s.legX + s.stance * (t / 2).clamp(0.0, 1.0) + r.x,
+      y,
+      r.z,
+    );
     rings.add([
       for (final p in ringPoints(
-        Vector3(s.legX + s.stance * (t / 2).clamp(0.0, 1.0) + r.x, y, r.z),
+        c,
         Tex.legSides,
         r.rx + pad,
         r.rz + pad,
         r.rz + pad,
       ))
-        b.vert(Vector3(p.x * side, p.y, p.z), side < 0 ? w.mirrored : w),
+        b.vert(Vector3(p.x * side, p.y, p.z), shinWt(skin, t, p, c, side)),
     ]);
   }
-  b.tube(rings, Tex.sock, [for (final t in ts) (t - _top) / (2 - _top)]);
+  b.tube(rings, Tex.sock, [for (final t in ts) v(t)]);
 }
 
 void _paint(Painter p, FacetSpec s) {
