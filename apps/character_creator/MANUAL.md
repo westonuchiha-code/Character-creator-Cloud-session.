@@ -1107,7 +1107,8 @@ Categories and pages:
   and the high roof is the whole roof raised, its sides and back
   running on from the glass, so it reads as one hard roof conversion,
   not a box on top. On the Gullwing Coupe the doors' roof glass becomes
-  part of the fixed roof and the doors swing out from the front. Roof racks and other
+  part of the fixed roof and the doors stay gull-wings: they lift out and
+  up from the hard roof's edge. Roof racks and other
   roof parts are greyed out with the pop-up top (it has the roof), and a
   wing on a hatch or a roof scoop with either. Both get damaged as
   **Top** on the Damage page. **As built** puts the roof back.

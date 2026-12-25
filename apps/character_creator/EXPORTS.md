@@ -2487,10 +2487,18 @@ the Gullwing Coupe the doors give their roof (its frame and glass) to a
 fixed roof: the file has no `glass.door.*.roof`, the doors end at the
 roof's edge, and `top.roof.right` / `top.roof.left` are body-colour
 panels of the roof where the doors' roofs were (in `shellParts.nodes`;
-the roof takes no damage, as the body's own roof). The doors swing from
-their front edge like any other door (axis up, 62 degrees), and their
-mounts are hinged doors' (`shellParts.doorsHingeAtFront` lists them;
-the same with an open top), so a roof load keeps no door shut.
+the roof takes no damage, as the body's own roof). The doors stay
+gull-wings, hinged along the hard roof's edge instead of its middle:
+each door's node turns about an axis along the car through
+(`roofEdgeHinge`) 3 mm over and 5 mm out from the roof's edge, lifting
+out and up by 95 degrees (`roofEdgeOpen`), clear of the roof and the top
+on it. Their mounts are gull-wing doors with that hinge and angle, and
+`shellParts.doorsHingeAtRoofEdge` lists them. A roof load on the high
+roof keeps no door shut (`roofParts.roofLoad.keepsShut` lists only
+gull-wings hinged in over the roof). With an open top there is no roof
+along the doors' tops to hinge from: they swing from their front edge
+(axis up, 62 degrees), their mounts hinged doors', and
+`shellParts.doorsHingeAtFront` lists them.
 
 Under a pop-up top or a high roof the roof's faces are cut along where
 it stands (nothing changes in its look). Both take battle damage as one
@@ -2573,8 +2581,9 @@ The file's extras carry `shellParts: {top, nodes (the nodes it added),
 opens (the parts that open: `top.lid` first), damagePart ('top', a pop-up
 top or a high roof), roofRaisedBy (a high roof), roofless (an open top),
 hardtop (true: a pop-up top or a high roof on the Roadster, Gullwing
-Coupe or Retro Coupe), doorsHingeAtFront (gullwing doors that swing from
-their front now, with an open top or a hardtop), refuses (the list above, in words), bubbles: {id, place, nodes (the
+Coupe or Retro Coupe), doorsHingeAtRoofEdge (gull-wing doors hinged along
+a hardtop's edge), doorsHingeAtFront (gullwing doors that swing from
+their front, with an open top), refuses (the list above, in words), bubbles: {id, place, nodes (the
 domed glass), damagePart}, roofWindows: {id, damagePart: 'window.roof'},
 rearDoors: {id, style, doors (right, left), opensWith, nodes (every piece
 on the doors), damagePart: 'boot'}}`, only when one of the four is not
@@ -2586,7 +2595,8 @@ Checked on every body, read back from the .glb
 (`packages/car_kit/test/shell_cuts_test.dart`; the drawing order, shut,
 open and with the windows down: `shell_cuts_flush_test.dart`); review
 sheets: `packages/car_kit/tool/shell_sheet_test.dart` SHEETS=open,
-opendamage, openclose, pop, high, topdamage, windows, doors.
+opendamage, openclose, pop, high, topdamage, gwdoors (the Gullwing
+Coupe's doors open under the hardtop), windows, doors.
 
 ### Cars: Windows
 

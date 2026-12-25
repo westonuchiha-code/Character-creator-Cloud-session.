@@ -282,8 +282,9 @@ void main() {
         if (b == 'roadster') {
           expect(fabric(m), lessThan(fabric(stock) * 0.5), reason: why);
         }
-        // A gullwing door gives its roof to the fixed roof and swings
-        // from its front edge, its mount a hinged door's.
+        // A gullwing door gives its roof to the fixed roof and stays a
+        // gull-wing, hinged along the hard roof's edge (the owner: "Keep
+        // gull-wings"); its mount says so.
         final gullwing = lines.doors.any((x) => x.gullwing);
         expect(
           names.any((n) => n.endsWith('.roof') && n.startsWith('glass.')),
@@ -292,19 +293,63 @@ void main() {
         );
         expect(names.contains('top.roof.right'), gullwing, reason: why);
         expect(names.contains('top.roof.left'), gullwing, reason: why);
+        final lift = CarKit.wheelsOf(m.design).ride;
+        final hinge = roofEdgeHinge(lines);
+        final stockDoors = {
+          for (final v in stock.movers)
+            if (v.id.startsWith('door.')) v.id: v,
+        };
         for (final v in m.movers.where((v) => v.id.startsWith('door.'))) {
-          expect(v.axis.y.abs(), closeTo(1, 1e-9), reason: '$why ${v.id}');
-          expect(v.pivot.y, lessThan(0.5), reason: '$why ${v.id}');
+          if (!gullwing) {
+            // (Other doors as built.)
+            expect(v.axis, stockDoors[v.id]!.axis, reason: '$why ${v.id}');
+            expect(v.angle, stockDoors[v.id]!.angle, reason: '$why ${v.id}');
+            continue;
+          }
+          final k = v.id.endsWith('.right') ? 1.0 : -1.0;
+          expect(v.axis.x, closeTo(1, 1e-9), reason: '$why ${v.id}');
+          expect(v.pivot.y, closeTo(hinge.y + lift, 1e-6), reason: why);
+          expect(v.pivot.z, closeTo(k * hinge.z, 1e-6), reason: why);
+          expect(v.angle, closeTo(-k * roofEdgeOpen, 1e-9), reason: why);
+          // Open, the door lifts out and up clear of the hard roof and
+          // the top on it: nothing of it inside the roof's edge over it.
+          final c = math.cos(v.angle), sn = math.sin(v.angle);
+          for (final p in m.pieces.where((p) => p.mover == v.id)) {
+            final vs = p.mesh.positions;
+            var high = -1e9;
+            for (var i = 0; i < vs.length; i += 3) {
+              final y = vs[i + 1] + p.position.y - v.pivot.y;
+              final z = vs[i + 2] + p.position.z - v.pivot.z;
+              final ry = y * c - z * sn, rz = y * sn + z * c;
+              high = math.max(high, ry + v.pivot.y);
+              if (ry + v.pivot.y > hinge.y + lift + 0.005) {
+                expect(
+                  (rz + v.pivot.z).abs(),
+                  greaterThan(lines.roofEdgeZ - 0.005),
+                  reason: '$why ${p.name}',
+                );
+              }
+            }
+            // (It lifts past level: the door's foot well over the roof's
+            // edge, as the stock gull-wings stand open.)
+            if (p.name == v.id) {
+              expect(high, greaterThan(hinge.y + lift + 0.15), reason: why);
+            }
+          }
         }
         for (final x in m.mounts.of(MountKind.door).cast<DoorMount>()) {
-          expect(x.door, isNot(DoorKind.gullwing), reason: why);
+          if (!gullwing) continue;
+          expect(x.door, DoorKind.gullwing, reason: why);
+          expect(x.hingeFrom.z.abs(), closeTo(hinge.z, 1e-6), reason: why);
+          expect(x.hingeFrom.y, closeTo(hinge.y, 1e-6), reason: why);
+          expect(x.openAngle, roofEdgeOpen, reason: why);
         }
         for (final p in m.pieces.where(
           (p) => p.mover?.startsWith('door.') ?? false,
         )) {
           expect(
             _top(p),
-            lessThan(lines.roofEdgeY + 0.01),
+            lessThan(lines.roofEdgeY + lift + 0.01),
             reason: '$why ${p.name}',
           );
         }
@@ -336,7 +381,8 @@ void main() {
           final load = buildCarModel(_car(b, {'top': t, 'roofLoad': 'pod'}));
           expect(roofLoadKeepsShut(RoofLoad.pod, load.mounts), isEmpty);
         }
-        // In the file: it says so, and which doors hinge at the front.
+        // In the file: it says so, and which doors hinge at the roof's
+        // edge.
         final json = glbJson(exportCarGlb(m))!;
         final extras =
             (json['extras'] ??
@@ -344,8 +390,9 @@ void main() {
                 as Map;
         final shell = extras['shellParts'] as Map;
         expect(shell['hardtop'], isTrue, reason: why);
+        expect(shell['doorsHingeAtFront'], isNull, reason: why);
         expect(
-          shell['doorsHingeAtFront'],
+          shell['doorsHingeAtRoofEdge'],
           gullwing ? ['door.right', 'door.left'] : isNull,
           reason: why,
         );

@@ -254,14 +254,15 @@ class ShellSpec {
 
 /// [m] as [s] leaves it: an open top's cabin has no roof.
 CarMounts shellMounts(CarMounts m, ShellSpec s, ShellLines? lines) {
-  // (Gullwing doors that have lost their roof, to an open top or a
-  // hardtop, hinge at their front like any other door.)
+  // (Gullwing doors that have lost their roof to an open top hinge at
+  // their front like any other door; under a hardtop they stay
+  // gull-wings, hinged along the hard roof's edge.)
   if (lines != null &&
       (s.top.roofless || (s.top.onRoof && lines.back == ShellBack.deck))) {
     m = CarMounts([
       for (final x in m.all)
         if (x is DoorMount && x.door == DoorKind.gullwing)
-          frontHingedDoor(x, lines)
+          s.top.roofless ? frontHingedDoor(x, lines) : roofEdgeDoor(x, lines)
         else
           x,
     ]);
@@ -329,6 +330,38 @@ DoorMount frontHingedDoor(DoorMount d, ShellLines lines) {
 /// How far a gullwing door that hinges at its front swings open
 /// (radians).
 const frontHingedOpen = 62 * math.pi / 180;
+
+/// Where a gull-wing door under a hardtop hinges, across the car (y up,
+/// z out to the right): along the hard roof's edge, just over and out
+/// from the door's top, so the whole door turns out and up clear of the
+/// roof.
+// ignore: non_constant_identifier_names
+({double y, double z}) roofEdgeHinge(ShellLines L) =>
+    (y: L.roofEdgeY + 0.003, z: L.roofEdgeZ + 0.005);
+
+/// How far a gull-wing door hinged at the hard roof's edge lifts
+/// (radians): up past level, about as high as the doors stand open on
+/// their stock roof hinge.
+const roofEdgeOpen = 95 * math.pi / 180;
+
+/// A gullwing door [d] under a hardtop: still a gull-wing, hinged along
+/// the hard roof's edge ([roofEdgeHinge]) and lifting [roofEdgeOpen].
+DoorMount roofEdgeDoor(DoorMount d, ShellLines lines) {
+  final k = d.cut.first.z.sign;
+  final xs = d.cut.map((p) => p.x);
+  final h = roofEdgeHinge(lines);
+  return DoorMount(
+    d.kind,
+    d.side,
+    door: DoorKind.gullwing,
+    cut: d.cut,
+    hingeFrom: Vector3(xs.reduce(math.max), h.y, k * h.z),
+    hingeTo: Vector3(xs.reduce(math.min), h.y, k * h.z),
+    openAngle: roofEdgeOpen,
+    glass: d.glass,
+    tag: d.tag,
+  );
+}
 
 /// Why the option [option] of the slot [slot] (which needs the mounts
 /// [needs]) does not go with [d]'s shell (null: it does). One way only:
@@ -490,8 +523,17 @@ Map<String, Object?>? shellGameData(
     // (On a sports car or coupe the top comes with a hardtop: the roof
     // hard and body-colour, the top across all of it.)
     if (s.top.onRoof && hardtopOn(body)) 'hardtop': true,
-    // (Gullwing doors that lost their roof hinge: at the front now.)
-    if ((s.top.roofless || (s.top.onRoof && hardtopOn(body))) &&
+    // (Gullwing doors that lost their roof hinge to an open top: at the
+    // front now; under a hardtop: along the hard roof's edge.)
+    if ((s.top.onRoof && hardtopOn(body)) &&
+        (ShellLines.of(body)?.doors.any((d) => d.gullwing) ?? false))
+      'doorsHingeAtRoofEdge': [
+        for (final d in ShellLines.of(body)!.doors) ...[
+          d.id,
+          d.id.replaceAll('.right', '.left'),
+        ],
+      ],
+    if (s.top.roofless &&
         (ShellLines.of(body)?.doors.any((d) => d.gullwing) ?? false))
       'doorsHingeAtFront': [
         for (final d in ShellLines.of(body)!.doors) ...[

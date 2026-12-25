@@ -506,12 +506,33 @@ List<CarMover> _frontHinged(ShellLines L, List<CarMover> movers) => [
     },
 ];
 
+/// [movers] with the gullwing doors hinged along the hard roof's edge
+/// (shell_cuts.dart's [roofEdgeHinge], [roofEdgeDoor] is their mount):
+/// still gull-wings, each lifting out and up [roofEdgeOpen].
+// ignore: non_constant_identifier_names
+List<CarMover> _roofEdgeHinged(ShellLines L, List<CarMover> movers) {
+  final h = roofEdgeHinge(L);
+  return [
+    for (final mv in movers)
+      if (_gullwing(L, mv.id) case (_, final k))
+        CarMover(
+          mv.id,
+          Vector3(mv.pivot.x, h.y, k * h.z),
+          Vector3(1, 0, 0),
+          -k * roofEdgeOpen,
+        )
+      else
+        mv,
+  ];
+}
+
 /// The hardtop that comes with a top on the roof of a sports car or a
 /// coupe (shell_cuts.dart's [hardtopOn]): the roof hard and body-colour
 /// all over. The Roadster's fabric is painted as the body's own roof
 /// (bodies/shell_paint.dart); a gullwing door's roof, its glass in a
 /// frame, comes off it and a body-colour panel of the fixed roof takes
-/// its place each side, and the door swings from its front edge.
+/// its place each side, and the door, still a gull-wing, hinges along
+/// the hard roof's edge.
 // ignore: non_constant_identifier_names
 (List<CarPiece>, List<CarMover>) _hardtop(
   ShellLines L,
@@ -638,7 +659,7 @@ List<CarMover> _frontHinged(ShellLines L, List<CarMover> movers) => [
       CarPiece('top.roof.${k > 0 ? 'right' : 'left'}', f.build(), paint: true),
     );
   }
-  return (out, _frontHinged(L, movers));
+  return (out, _roofEdgeHinged(L, movers));
 }
 
 /// [p] without the triangles [drop] finds (by their corners in car

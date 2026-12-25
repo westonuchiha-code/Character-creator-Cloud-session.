@@ -447,6 +447,37 @@ void main() {
           ch: 290,
         );
       }
+      if (want('gwdoors')) {
+        // The Gullwing Coupe's doors under a hardtop: still gull-wings,
+        // hinged along the hard roof's edge.
+        final doors = {
+          ...CarPose.allOpen.open.keys.where((k) => k.startsWith('door.')),
+        };
+        final gw = [
+          for (final p in presets)
+            if (p.body == 'gullwingCoupe') p,
+        ];
+        if (gw.isNotEmpty) {
+          await _sheet(
+            'shell_gullwing_doors.png',
+            'Gullwing Coupe: doors open, stock and under the hardtop tops',
+            gw,
+            [
+              for (final t in ['stock', 'highRoof', 'popTop']) ...[
+                ('$t: doors open', top(t), doors, _View.front),
+                (
+                  '$t: from behind',
+                  top(t),
+                  {...doors, popTopLid},
+                  _View.rearLeft,
+                ),
+              ],
+            ],
+            cw: 380,
+            ch: 290,
+          );
+        }
+      }
       if (want('topdamage')) {
         await _sheet(
           'shell_top_damage.png',

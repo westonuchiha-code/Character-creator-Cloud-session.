@@ -7,6 +7,8 @@
 /// its roof, vents in its nose panel, louvres over any back window.
 library;
 
+import 'dart:math' as math;
+
 import '../design.dart';
 import '../mounts.dart';
 import 'aero.dart' show RoofRack;
@@ -317,8 +319,17 @@ String? roofPlaceCombo(CarDesign d, String own, {bool scoopOnRoof = false}) {
 List<String> roofLoadKeepsShut(RoofLoad load, CarMounts m) {
   final shut = <String>[];
   if (load == RoofLoad.none) return shut;
+  // (A gull-wing hinged in over the roof, inside its door's top, swings
+  // up through what is on the roof; one hinged out at its door's top,
+  // at a hardtop's edge, swings out clear of it.)
   for (final d in m.all) {
-    if (d is DoorMount && d.door == DoorKind.gullwing) shut.add(d.id);
+    if (d is! DoorMount || d.door != DoorKind.gullwing) continue;
+    final top = d.cut.map((p) => p.y).reduce(math.max);
+    final edge = d.cut
+        .where((p) => p.y > top - 0.05)
+        .map((p) => p.z.abs())
+        .reduce(math.max);
+    if (d.hingeFrom.z.abs() < edge - 0.05) shut.add(d.id);
   }
   return shut;
 }
