@@ -828,46 +828,133 @@ List<List<double>> ankleBlend(
 /// to go from following the foot to following the shin.
 const ankleSpread = 0.45;
 
+/// The skin of a character's left leg: its rings ([rings], at [ts]
+/// down the leg) laid round and into the shoe, and how much each point
+/// follows the foot instead of the shin ([shares]). What is worn on the
+/// shin (socks, greaves) is skinned by it too, so it bends at the
+/// ankle just as the leg inside it does.
+class LegSkin {
+  LegSkin._(this.ts, this.rings, this.inCollar, this.onFoot, this.shares);
+
+  static final _made = Expando<LegSkin>();
+
+  factory LegSkin.of(FacetSpec s) => _made[s] ??= LegSkin._build(s);
+
+  factory LegSkin._build(FacetSpec s) {
+    final pts = <List<Vector3>>[];
+    final ts = [for (final r in s.leg) r.t];
+    for (final r in s.leg) {
+      final t = r.t;
+      final y = t <= 1
+          ? s.legTopY - t * (s.legTopY - s.kneeY)
+          : s.kneeY - (t - 1) * (s.kneeY - s.ankleY);
+      pts.add(
+        ringPoints(
+          Vector3(s.legX + s.stance * (t / 2).clamp(0.0, 1.0) + r.x, y, r.z),
+          Tex.legSides,
+          r.rx,
+          r.rz,
+          r.rz,
+        ),
+      );
+    }
+    // Round the shoe and on top of it, not through it (`ankle.dart`).
+    final inCollar = <bool>[];
+    final onFoot = drapeOverShoe(s, ts, pts, inCollar: inCollar);
+    final bend = ankleBlend(ts, onFoot, from: 1 + _legBand);
+    return LegSkin._(ts, pts, inCollar, onFoot, bend);
+  }
+
+  final List<double> ts;
+  final List<List<Vector3>> rings;
+
+  /// Whether each ring goes into the shoe's collar.
+  final List<bool> inCollar;
+
+  /// How much each point follows the foot for the shoe it is on, and with
+  /// that spread up the shin ([ankleBlend]).
+  final List<List<double>> onFoot, shares;
+
+  /// Whether it goes down into a shoe's collar (else it stands on a shoe
+  /// without one, or on the bare foot, or its hem lies on the shoe).
+  bool get inShoe => inCollar[ts.indexOf(ts.reduce(math.max))];
+
+  /// How far down the leg of [s] the rim of its shoe's collar is.
+  static double rimOf(FacetSpec s) =>
+      2 - (s.shoeH - s.ankleY) / (s.kneeY - s.ankleY);
+
+  /// How much a point of its skin [t] down the leg, on the side of [p]
+  /// (seen from above, round [c]), moves with the foot. (Between two rings
+  /// the skin is stretched straight from one to the other, so it goes as
+  /// far as they do, by how high over the ankle each stands.)
+  double shareAt(double t, Vector3 p, Vector3 c) {
+    // (Its rings' corners are half a side round from the back.)
+    const n = Tex.legSides;
+    var k = math.atan2(p.x - c.x, c.z - p.z) / (2 * math.pi) * n - 0.5;
+    k = (k % n + n) % n;
+    final k0 = k.floor() % n, k1 = (k0 + 1) % n, f = k - k.floorToDouble();
+    double of(int i) => shares[i][k0] * (1 - f) + shares[i][k1] * f;
+    final (i, j) = _between(t);
+    if (j <= 0) return of(i);
+    final up = 2 - t, a = (1 - j) * (2 - ts[i]), b = j * (2 - ts[i + 1]);
+    return up < 0.02
+        ? of(i) * (1 - j) + of(i + 1) * j
+        : ((of(i) * a + of(i + 1) * b) / up).clamp(0.0, 1.0).toDouble();
+  }
+
+  /// The corner points of ring [i] in [b] on [side], following the hip,
+  /// knee and ankle as the leg does; [out]: that much (metres) off it, for
+  /// what lies on the leg.
+  List<int> ring(FacetBuilder b, int i, double side, {double out = 0}) {
+    var pts = rings[i];
+    if (out != 0) {
+      final c = Vector3.zero();
+      for (final p in pts) {
+        c.add(p / pts.length.toDouble());
+      }
+      pts = [
+        for (final p in pts)
+          p + Vector3(p.x - c.x, 0, p.z - c.z).normalized() * out,
+      ];
+    }
+    return _limbRing(
+      b,
+      pts,
+      ts[i],
+      side,
+      upper: FJ.upperLegL,
+      lower: FJ.lowerLegL,
+      parent: FJ.hips,
+      parentShare: 0.5,
+      band: _legBand,
+      outsideFront: true,
+      next: FJ.footL,
+      nextShare: shares[i],
+    );
+  }
+
+  /// The ring at or before [t], and how far on it is to the next (0..1).
+  (int, double) _between(double t) {
+    if (t <= ts.first) return (0, 0);
+    for (var i = 0; i + 1 < ts.length; i++) {
+      final a = ts[i], b = ts[i + 1];
+      if (b - a < 1e-9 || t < a || t >= b) continue;
+      return (i, (t - a) / (b - a));
+    }
+    return (ts.length - 1, 0);
+  }
+}
+
 /// A leg. What of it lies on the shoe (trousers that come down over it)
 /// goes into [hem] if given, to be drawn over the shoe.
 void buildLeg(FacetBuilder b, FacetSpec s, double side, {FacetBuilder? hem}) {
-  final vs = <double>[];
-  final pts = <List<Vector3>>[];
-  final ts = [for (final r in s.leg) r.t];
-  for (final r in s.leg) {
-    final t = r.t;
-    final y = t <= 1
-        ? s.legTopY - t * (s.legTopY - s.kneeY)
-        : s.kneeY - (t - 1) * (s.kneeY - s.ankleY);
-    pts.add(
-      ringPoints(
-        Vector3(s.legX + s.stance * (t / 2).clamp(0.0, 1.0) + r.x, y, r.z),
-        Tex.legSides,
-        r.rx,
-        r.rz,
-        r.rz,
-      ),
-    );
-    vs.add(r.v ?? (t / 2).clamp(0.0, 1.0));
-  }
-  // Round the shoe and on top of it, not through it (`ankle.dart`).
-  final inCollar = <bool>[];
-  final onFoot = drapeOverShoe(s, ts, pts, inCollar: inCollar);
-  final bend = ankleBlend(ts, onFoot, from: 1 + _legBand);
-  List<int> ring(FacetBuilder to, int i) => _limbRing(
-    to,
-    pts[i],
-    ts[i],
-    side,
-    upper: FJ.upperLegL,
-    lower: FJ.lowerLegL,
-    parent: FJ.hips,
-    parentShare: 0.5,
-    band: _legBand,
-    outsideFront: true,
-    next: FJ.footL,
-    nextShare: bend[i],
-  );
+  final skin = LegSkin.of(s);
+  final ts = skin.ts;
+  final onFoot = skin.onFoot, inCollar = skin.inCollar;
+  final vs = [
+    for (final r in s.leg) r.v ?? (r.t / 2).clamp(0.0, 1.0).toDouble(),
+  ];
+  List<int> ring(FacetBuilder to, int i) => skin.ring(to, i, side);
   _hemRows(vs, ts, [for (final r in s.leg) r.rx], 0.03, 1.6 / Tex.leg.h);
   // The first ring that lies on the shoe: from the one above it down.
   var from = hem == null

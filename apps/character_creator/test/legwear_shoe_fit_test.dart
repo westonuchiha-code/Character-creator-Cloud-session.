@@ -30,7 +30,7 @@ const _shafts = [
   'shoe_skate_mid',
 ];
 
-/// How far out (mm) a leg in tights, or bare, may come with the ankle
+/// How far out (mm) a leg (in tights, in socks or bare) may come with the ankle
 /// bent (standing: not at all). A kid's shin is as thick as its shoe, and
 /// the shaft reaches the thick of it.
 const _bent = 2.5;
@@ -48,10 +48,6 @@ const _knownBent = {
 
 /// Those out standing, held the same way.
 const _knownRest = {'Extreme sliders, short · shoe_platform_hi_quilted': 2.0};
-
-/// Crew socks standing: they are a little thicker than the leg, and a
-/// small kid's fill the shaft.
-const _socksRest = 2.5;
 
 double _most(String pair, {required bool rest}) =>
     rest ? _knownRest[pair] ?? 0.05 : _knownBent[pair] ?? _bent;
@@ -142,9 +138,6 @@ void main() {
           );
           final rig = facetRig(model, skinned: true);
           for (final (move, at) in shoeMarkerPoses) {
-            // (Crew socks are a tube that does not bend with the shoe:
-            // standing only.)
-            if (move != null && socks == 'socks_crew_white') continue;
             poseRig(rig, move, at);
             updateSkins(rig.root);
             for (final f in shoeFeet(rig.root, model.spec)) {
@@ -152,9 +145,7 @@ void main() {
               expect(f.lid, isNotEmpty, reason: '$pair: no shaft');
               expect(f.leg, isNotEmpty, reason: pair);
               final mm = f.outside * 1000;
-              final most = socks == 'socks_crew_white'
-                  ? _socksRest
-                  : _most(pair, rest: move == null);
+              final most = _most(pair, rest: move == null);
               if (mm > (_report ? 0 : most)) {
                 rows.add(
                   '$pair · $socks, ${move ?? 'standing'} $at: '

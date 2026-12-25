@@ -130,6 +130,41 @@ class ShoeForm {
     return best;
   }
 
+  /// The edge of the shoe's opening, round its middle: (which way, how
+  /// high). Empty: a shoe without a collar.
+  late final List<(double, double)> _rim = () {
+    final edge = [
+      for (var t = 0; t < _dark.length; t++)
+        if (_dark[t] && _at(t * 3).y >= _top - 0.002)
+          for (var k = 0; k < 3; k++) _at(t * 3 + k),
+    ];
+    final c = Vector3.zero();
+    for (final p in edge) {
+      c.add(p / edge.length.toDouble());
+    }
+    _middle = c;
+    return [for (final p in edge) (math.atan2(p.x - c.x, p.z - c.z), p.y)]
+      ..sort((a, b) => a.$1.compareTo(b.$1));
+  }();
+  Vector3 _middle = Vector3.zero();
+
+  /// The highest the rim of the shoe's collar is, or null without one.
+  double? get rimTop =>
+      _rim.isEmpty ? null : _rim.map((r) => r.$2).reduce(math.max);
+
+  /// How high the rim of the shoe's collar is on the side of [v] (a tongue
+  /// stands higher than its sides), or null without one.
+  double? rimAt(Vector3 v) {
+    if (_rim.isEmpty) return null;
+    final a = math.atan2(v.x - _middle.x, v.z - _middle.z);
+    final after = _rim.indexWhere((r) => r.$1 >= a);
+    final (a0, h0) = after > 0 ? _rim[after - 1] : _rim.last;
+    final (a1, h1) = after < 0 ? _rim.first : _rim[after];
+    final span = (a1 - a0) % (2 * math.pi);
+    if (span < 1e-9) return h1;
+    return h0 + (h1 - h0) * ((a - a0) % (2 * math.pi)) / span;
+  }
+
   /// How far the shoe goes on from [v] along [dir] (level, a unit long),
   /// or null if nothing of it is that way.
   double? beyond(Vector3 v, Vector3 dir) {
