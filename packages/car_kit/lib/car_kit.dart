@@ -62,6 +62,7 @@ export 'src/parts/shell_cuts_build.dart'
         isShellTopGear,
         openGlass,
         openPillar,
+        paneNormal,
         shellShownWith,
         shellTopTexture;
 export 'src/bodies/shell_lines.dart';

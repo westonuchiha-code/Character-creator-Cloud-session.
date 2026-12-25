@@ -2418,7 +2418,10 @@ Parts that cut into the car's shell or stand on its roof in place of it
 the body is built whole, then cut and the cut closed, or the part laid
 on its roof, the same way on all nine bodies.
 
-One slot so far, `top` ("Top", Body, Top):
+Three slots: `top` ("Top", Body, Top), and on Body, Windows
+`bubbles` ("Bubble windows") and `roofWindows` ("Roof windows").
+
+`top`:
 
 | `top` | Name | What |
 |-------|------|------|
@@ -2483,17 +2486,47 @@ it (the creator greys it out with the reason; repair takes it off):
 - High roof: the ivy, the shop box, a wing on a hatch's top or a roof's
   edge and a roof scoop (what stands on the roof goes on top).
 
+**Bubble windows** (`bubbles`: `none`, `bubble`). The glass behind the
+doors made domes, each with a flat border of glass round it and a black
+rubber ring at its foot (`bubble.seal.<side>`), where the body has room:
+
+| Body | Where (`bubblePlaceOf`) | Nodes |
+|------|-------|-------|
+| Hot Hatch, Kei Van, Tall Wagon, Retro Coupe, Kei 4x4 | `quarter`: each side window behind the doors | `glass.quarter.right` / `.left` (on the 4x4 `.right.0`, `.right.1` ...) keep their names, now domed; seals `bubble.seal.right` ... |
+| Kei Truck, Roadster, Gullwing Coupe | `back`: the back window (no side window behind the doors) | `glass.back`, domed; seal `bubble.seal.back` |
+| Micro Van | `panel`: a smoked dome on each panel side behind the door, dark behind it | `bubble.right` / `bubble.left` (glass), `bubble.right.backing` / `.left.backing`, seals `bubble.seal.right` / `.left` |
+
+The domes are glass like the car's other windows (`glass: true`, the
+same tint) and rise along the way their pane faces (2.5 to 7.5 cm,
+with the pane's size). They take damage with the window they are
+(`window.quarter.<side>`, `window.rear`); the Micro Van's with the rear
+wing on their side (`wing.rear.<side>`). A bubble back window refuses
+rear window louvres and the mesh guard (it bulges where they go).
+
+**Roof windows** (`roofWindows`: `none`, `strip`). A row of small panes
+(about a quarter of a metre long, 0.1 m across) along each edge of the roof, from the
+windscreen's header to the roof's back; on the Gullwing Coupe inside
+the doors' roof hinges. The roof's faces under each pane are taken out
+(the cabin shows through); `glass.roof` is the panes (glass, following
+the roof 4 mm under its skin), `glass.roof.seal` the black rubber round
+each. They take damage as one part, `window.roof` ("Roof windows" on
+the Damage page: cracked, then smashed). The open top refuses both
+slots; a pop-up top or a high roof refuses roof windows.
+
 The file's extras carry `shellParts: {top, nodes (the nodes it added),
 opens (the parts that open: `top.lid` first), damagePart ('top', a pop-up
 top or a high roof), roofRaisedBy (a high roof), roofless (an open top),
-refuses (the list above, in words)}`, only when the top is not the
-stock one; the design's `parts.top` is in `extras.design`.
+refuses (the list above, in words), bubbles: {id, place, nodes (the
+domed glass), damagePart}, roofWindows: {id, damagePart: 'window.roof'}}`,
+only when one of the three is not stock (`bubbles` and `roofWindows`
+only when fitted); the design's `parts.top`, `parts.bubbles` and
+`parts.roofWindows` are in `extras.design`.
 
 Checked on every body, read back from the .glb
 (`packages/car_kit/test/shell_cuts_test.dart`; the drawing order, shut,
 open and with the windows down: `shell_cuts_flush_test.dart`); review
 sheets: `packages/car_kit/tool/shell_sheet_test.dart` SHEETS=open,
-opendamage, openclose, pop, high, topdamage.
+opendamage, openclose, pop, high, topdamage, windows.
 
 ### Cars: Windows
 

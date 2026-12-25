@@ -904,6 +904,19 @@ Uint8List exportCarGlb(
       // (EXPORTS.md, Cars: Shell cuts).
       'shellParts': ?shellGameData(
         ShellSpec.of(m.design),
+        body: m.design.body,
+        bubbleNodes: [
+          if (Bubbles.of(m.design) != Bubbles.none)
+            for (final p in m.pieces)
+              if (p.stage == 0 &&
+                  p.glass &&
+                  switch (bubblePlaceOf(m.design.body)) {
+                    BubblePlace.quarter => p.name.startsWith('glass.quarter.'),
+                    BubblePlace.back => p.name == 'glass.back',
+                    BubblePlace.panel => p.name.startsWith('bubble.'),
+                  })
+                p.name,
+        ],
         nodes: [
           for (final p in m.pieces)
             if (p.stage == 0 && isShellCutPiece(p.name)) p.name,

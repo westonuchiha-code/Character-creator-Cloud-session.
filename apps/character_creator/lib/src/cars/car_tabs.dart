@@ -795,6 +795,9 @@ List<PageRow> _windows(CarCtx ctx) {
       if (e.value > 0) e.key: e.value,
   });
   return [
+    // (Glass cut into the shell: domed side windows, a strip in the roof.)
+    ?_slot(ctx, 'bubbles', 'side'),
+    ?_slot(ctx, 'roofWindows', 'full'),
     if (ids.isEmpty)
       NoteRow('This body has no side windows that wind down.')
     else ...[

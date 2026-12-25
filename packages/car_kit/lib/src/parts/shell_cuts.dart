@@ -66,13 +66,85 @@ const shellTopPart = 'top';
 /// Whether [d] has a part on its roof from its top ([CarTop.onRoof]).
 bool hasShellTop(CarDesign d) => CarTop.of(d).onRoof;
 
+/// Bubble windows: domed glass in the car's side windows behind the
+/// doors (the owner's custom-van photos).
+enum Bubbles {
+  none('None', ''),
+  bubble(
+    'Bubble windows',
+    'Domed glass bulging out of the side windows behind the doors (on a '
+        'body with none there, the back window; on the Micro Van, smoked '
+        'domes on its panel sides)',
+  );
+
+  const Bubbles(this.label, this.note);
+  final String label, note;
+  static const slot = 'bubbles';
+  static Bubbles of(CarDesign d) =>
+      values.firstWhere((v) => v.name == d.parts[slot], orElse: () => none);
+}
+
+/// Roof windows: a row of small glass panes along each edge of the roof.
+enum RoofWindows {
+  none('None', ''),
+  strip(
+    'Roof window strip',
+    'A row of small glass panes along each edge of the roof, black '
+        'rubber round each',
+  );
+
+  const RoofWindows(this.label, this.note);
+  final String label, note;
+  static const slot = 'roofWindows';
+  static RoofWindows of(CarDesign d) =>
+      values.firstWhere((v) => v.name == d.parts[slot], orElse: () => none);
+}
+
+/// Which glass a body's bubble windows are.
+enum BubblePlace {
+  /// The fixed side windows behind the doors.
+  quarter,
+
+  /// The back window (a body with no side window behind its doors).
+  back,
+
+  /// Smoked domes on the panel sides behind the doors (a panel van).
+  panel,
+}
+
+/// Where the body [body]'s bubble windows go.
+BubblePlace bubblePlaceOf(String body) => switch (body) {
+  'keiTruck' || 'roadster' || 'gullwingCoupe' => BubblePlace.back,
+  'microVan' => BubblePlace.panel,
+  _ => BubblePlace.quarter,
+};
+
+/// The damage part of the roof windows.
+const roofWindowsPart = 'window.roof';
+
+/// Whether [d] has roof windows.
+bool hasRoofWindows(CarDesign d) => RoofWindows.of(d) != RoofWindows.none;
+
 /// What a design's shell cuts are.
 class ShellSpec {
-  const ShellSpec({this.top = CarTop.stock});
-  factory ShellSpec.of(CarDesign d) => ShellSpec(top: CarTop.of(d));
+  const ShellSpec({
+    this.top = CarTop.stock,
+    this.bubbles = Bubbles.none,
+    this.roofWindows = RoofWindows.none,
+  });
+  factory ShellSpec.of(CarDesign d) => ShellSpec(
+    top: CarTop.of(d),
+    bubbles: Bubbles.of(d),
+    roofWindows: RoofWindows.of(d),
+  );
   final CarTop top;
+  final Bubbles bubbles;
+  final RoofWindows roofWindows;
 
-  bool get isStock => top == CarTop.stock;
+  bool get isStock =>
+      top == CarTop.stock &&
+      bubbles == Bubbles.none &&
+      roofWindows == RoofWindows.none;
 }
 
 /// [m] as [s] leaves it: an open top's cabin has no roof.
@@ -121,6 +193,8 @@ String? shellClash(
   required bool scoopOnRoof,
 }) {
   final top = CarTop.of(d);
+  // (The windows: with what has their place.)
+  if (_windowClash(d, slot, option, top, back) case final why?) return why;
   if (top == CarTop.stock || slot == CarTop.slot) return null;
   if (top == CarTop.highRoof) {
     return _highRoofClash(slot, option, back: back, scoopOnRoof: scoopOnRoof);
@@ -158,6 +232,35 @@ String? shellClash(
   return null;
 }
 
+/// Why [option] of [slot] does not go with [d]'s bubble or roof windows
+/// (null: it does). One way: the top refuses the windows, the windows
+/// refuse louvres over a bubble back window.
+String? _windowClash(
+  CarDesign d,
+  String slot,
+  String option,
+  CarTop top,
+  ShellBack? back,
+) {
+  switch (slot) {
+    case Bubbles.slot when option != Bubbles.none.name:
+      return top == CarTop.open ? 'The open top has no side windows' : null;
+    case RoofWindows.slot when option != RoofWindows.none.name:
+      return switch (top) {
+        CarTop.open => 'The open top has no roof',
+        CarTop.popTop => 'The pop-up top covers the roof',
+        CarTop.highRoof => 'The high roof covers the roof',
+        CarTop.stock => null,
+      };
+    case Louvres.slot when option != Louvres.none.name:
+      if (Bubbles.of(d) == Bubbles.bubble &&
+          bubblePlaceOf(d.body) == BubblePlace.back) {
+        return 'The bubble back window is in their place';
+      }
+  }
+  return null;
+}
+
 /// (A wing on a deck stays: on a hatch's top or a roof's back edge it
 /// has the top in its place; a show wing on a truck's bed rails stays.)
 String? _wingClash(String option, ShellBack? back, String why) {
@@ -191,10 +294,24 @@ String? _highRoofClash(
 /// it refuses.
 Map<String, Object?>? shellGameData(
   ShellSpec s, {
+  String body = '',
   List<String> nodes = const [],
+  List<String> bubbleNodes = const [],
   List<String> opens = const [],
 }) {
   if (s.isStock) return null;
+  if (s.top == CarTop.stock) {
+    return {
+      'top': s.top.name,
+      'nodes': nodes,
+      ..._windowData(s, body, bubbleNodes),
+      'refuses': [
+        if (s.bubbles != Bubbles.none &&
+            bubblePlaceOf(body) == BubblePlace.back)
+          'rear window louvres and mesh guard',
+      ],
+    };
+  }
   const roofParts =
       'roof parts (rack, basket, ladder, signs, roof show parts, poles, '
       'roof loads, the sun visor or lit sign over the windscreen)';
@@ -205,11 +322,13 @@ Map<String, Object?>? shellGameData(
     if (s.top.onRoof) 'damagePart': shellTopPart,
     if (s.top == CarTop.highRoof) 'roofRaisedBy': highRoofRise,
     if (s.top.roofless) 'roofless': true,
+    ..._windowData(s, body, bubbleNodes),
     // (What a game should not fit on this car: the creator refuses these
     // with this top.)
     'refuses': switch (s.top) {
       CarTop.open => const [
         roofParts,
+        'bubble windows and roof windows',
         'rear window louvres and mesh guard',
         'window visors',
         'curtains',
@@ -221,6 +340,7 @@ Map<String, Object?>? shellGameData(
       ],
       CarTop.popTop => const [
         roofParts,
+        'roof windows',
         'ivy and gear decorations',
         'a shop box over the cab',
         'bed parts on a roof',
@@ -228,6 +348,7 @@ Map<String, Object?>? shellGameData(
         'a roof scoop',
       ],
       CarTop.highRoof => const [
+        'roof windows',
         'ivy decorations',
         'a shop box over the cab',
         'a wing on a hatch top or a roof edge',
@@ -237,3 +358,26 @@ Map<String, Object?>? shellGameData(
     },
   };
 }
+
+/// The bubble and roof windows' part of [shellGameData].
+Map<String, Object?> _windowData(
+  ShellSpec s,
+  String body,
+  List<String> nodes,
+) => {
+  if (s.bubbles != Bubbles.none)
+    'bubbles': {
+      'id': s.bubbles.name,
+      'place': bubblePlaceOf(body).name,
+      // (The glass made domes: a window's own node, or its own on a
+      // panel van.)
+      'nodes': nodes,
+      'damagePart': switch (bubblePlaceOf(body)) {
+        BubblePlace.quarter => 'window.quarter.<side>',
+        BubblePlace.back => 'window.rear',
+        BubblePlace.panel => 'wing.rear.<side>',
+      },
+    },
+  if (s.roofWindows != RoofWindows.none)
+    'roofWindows': {'id': s.roofWindows.name, 'damagePart': roofWindowsPart},
+};

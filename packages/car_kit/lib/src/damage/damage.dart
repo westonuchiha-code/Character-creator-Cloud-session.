@@ -23,7 +23,14 @@ import '../parts/engine.dart' show EngineSpec;
 import '../parts/bed_gear.dart' show hasBedTop;
 import '../parts/extras.dart' show hasRoofGear;
 import '../parts/kit.dart' show KitSpec;
-import '../parts/shell_cuts.dart' show hasShellTop, shellTopPart;
+import '../parts/shell_cuts.dart'
+    show
+        BubblePlace,
+        bubblePlaceOf,
+        hasRoofWindows,
+        hasShellTop,
+        roofWindowsPart,
+        shellTopPart;
 import '../parts/shell_cuts_build.dart' show isShellTopGear;
 import 'damage_shape.dart';
 
@@ -113,6 +120,9 @@ class DamagePart {
         if (p.length == 2 && p[1] == 'rear') {
           return DamagePart(id, 'Rear window', DamageKind.glass, 'back');
         }
+        if (id == roofWindowsPart) {
+          return DamagePart(id, 'Roof windows', DamageKind.glass, 'full');
+        }
         if (p.length >= 3 && p[1] == 'door') {
           final s = p.last;
           final where = p.length == 4 ? '${_cap(p[2])} ${side(s)}' : _cap(s);
@@ -179,6 +189,7 @@ int _rank(String id) {
     'window.door',
     'window.quarter',
     'window.rear',
+    roofWindowsPart,
     'headlight',
     'taillight',
   ];
@@ -213,6 +224,19 @@ String? damagePartOf(CarPiece p, String body) {
   if (isBedGear(p.name)) return 'bedTop';
   // (A pop-up top or a high roof, whatever it is drawn from.)
   if (isShellTopGear(p.name)) return shellTopPart;
+  // (Roof windows and their rubber; a panel van's bubbles, with the side
+  // they are on.)
+  if (p.name == 'glass.roof' || p.name == 'glass.roof.seal') {
+    return roofWindowsPart;
+  }
+  if (p.name.startsWith('bubble.')) {
+    final s = p.name.contains('.right') ? 'right' : 'left';
+    return switch (bubblePlaceOf(body)) {
+      BubblePlace.panel => 'wing.rear.$s',
+      BubblePlace.back => 'window.rear',
+      BubblePlace.quarter => 'window.quarter.$s',
+    };
+  }
   if (p.wheel || p.cabin || p.engine || p.bay || p.ground || p.picture) {
     return null;
   }
@@ -428,14 +452,15 @@ bool hasExhaustPart(CarDesign d) => !EngineSpec.of(d).engine.isElectric;
 List<DamagePart> damagePartsFor(CarDesign d) {
   final parts = damagePartsOf(d.body);
   final pipe = hasExhaustPart(d), roof = hasRoofGear(d), bed = hasBedTop(d);
-  final top = hasShellTop(d);
-  if (parts.isEmpty || !(pipe || roof || bed || top)) return parts;
+  final top = hasShellTop(d), windows = hasRoofWindows(d);
+  if (parts.isEmpty || !(pipe || roof || bed || top || windows)) return parts;
   final ids = [
     for (final p in parts) p.id,
     if (pipe) 'exhaust',
     if (roof) 'roofGear',
     if (bed) 'bedTop',
     if (top) shellTopPart,
+    if (windows) roofWindowsPart,
   ]..sort(_byRank);
   return [for (final id in ids) DamagePart.of(id)!];
 }

@@ -1104,6 +1104,20 @@ Categories and pages:
   roof parts are greyed out with the pop-up top (it has the roof), and a
   wing on a hatch or a roof scoop with either. Both get damaged as
   **Top** on the Damage page. **As built** puts the roof back.
+- **Body, Windows**: besides winding the door windows down, two kinds of
+  glass cut into the shell, on every body. **Bubble windows** make the
+  side windows behind the doors domes bulging out, each with a black
+  rubber ring; a body with no window there (Kei Truck, Roadster,
+  Gullwing Coupe) gets a domed back window instead, and the Micro Van,
+  whose sides are panels, gets a smoked dome on each side. The domes
+  smash with the window they are (on the Micro Van, they get damaged
+  with the rear wings). Rear louvres and the mesh guard are greyed out
+  over a domed back window. **Roof window strip** cuts a row of small
+  panes along each edge of the roof, black rubber round each, so you
+  see into the car from above; they get damaged together as **Roof
+  windows** on the Damage page. The open top greys out both (no roof,
+  no side windows to dome); the pop-up top and the high roof grey out
+  the roof windows (they cover the roof).
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's

@@ -19,6 +19,8 @@ const _cuts = [
   {'top': 'open'},
   {'top': 'popTop'},
   {'top': 'highRoof'},
+  {'bubbles': 'bubble'},
+  {'roofWindows': 'strip'},
 ];
 
 bool _isOwn(Node n) => isShellCutPiece(n.name);

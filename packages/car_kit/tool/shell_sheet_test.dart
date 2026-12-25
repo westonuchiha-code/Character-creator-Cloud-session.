@@ -466,6 +466,46 @@ void main() {
           ch: 230,
         );
       }
+      if (want('windows')) {
+        CarDesign Function(CarDesign, int) win(Map<String, String> parts) =>
+            (p, _) => CarKit.repair(_with(p, parts));
+        await _sheet(
+          'shell_windows.png',
+          'Bubble windows and roof windows on every body (each car read '
+              'back from its exported .glb)',
+          presets,
+          [
+            ('Stock', top('stock'), const {}, _View.wide),
+            ('Bubbles', win({'bubbles': 'bubble'}), const {}, _View.wide),
+            ('Bubbles, side', win({'bubbles': 'bubble'}), const {}, _View.side),
+            (
+              'Bubbles, behind',
+              win({'bubbles': 'bubble'}),
+              const {},
+              _View.rear,
+            ),
+            (
+              'Roof windows',
+              win({'roofWindows': 'strip'}),
+              const {},
+              _View.top,
+            ),
+            (
+              'Both, wrecked',
+              (p, _) => damageAll(
+                CarKit.repair(
+                  _with(p, {'bubbles': 'bubble', 'roofWindows': 'strip'}),
+                ),
+                DamageStage.wrecked,
+              ),
+              const {},
+              _View.wide,
+            ),
+          ],
+          cw: 380,
+          ch: 290,
+        );
+      }
       if (want('openclose')) {
         await _sheet(
           'shell_open_close.png',

@@ -188,6 +188,12 @@ const openGlass = 0.34;
     case CarTop.stock:
       break;
   }
+  if (s.bubbles != Bubbles.none && !s.top.roofless) {
+    pieces = _bubbles(pieces, body, lines, skin);
+  }
+  if (s.roofWindows != RoofWindows.none && s.top == CarTop.stock) {
+    pieces = _roofWindows(pieces, lines, parts);
+  }
   return (pieces, parts);
 }
 
@@ -485,8 +491,12 @@ class _OpenTop {
 }
 
 /// Whether [name] is one of the pieces the shell cuts add (an open
-/// top's header, pillars' backs, ledges, a folded top).
-bool isShellCutPiece(String name) => name.startsWith('top.');
+/// top's header, pillars' backs, ledges, a folded top; a pop-up top, a
+/// high roof; roof windows; a panel van's bubbles).
+bool isShellCutPiece(String name) =>
+    name.startsWith('top.') ||
+    name.startsWith('glass.roof') ||
+    name.startsWith('bubble.');
 
 // ---- A pop-up top and a high roof: parts on the roof ---------------------
 
@@ -951,4 +961,452 @@ class _PopTop extends _OnRoof {
     }
     return (pieces, movers);
   }
+}
+
+// ---- Bubble windows and roof windows -------------------------------------
+
+/// A convex outline [p] (in order) with its corners rounded off [times]
+/// times (corner cutting): a smooth curve inside it.
+List<Vector3> _rounded(List<Vector3> p, {int times = 3}) {
+  var out = p;
+  for (var k = 0; k < times; k++) {
+    out = [
+      for (var i = 0; i < out.length; i++) ...[
+        out[i] * 0.75 + out[(i + 1) % out.length] * 0.25,
+        out[i] * 0.25 + out[(i + 1) % out.length] * 0.75,
+      ],
+    ];
+  }
+  return out;
+}
+
+/// Where the ray from [c] through [q] leaves the convex outline [hull]
+/// (all in one plane).
+Vector3 _onHull(List<Vector3> hull, Vector3 c, Vector3 q, Vector3 n) {
+  final d = q - c;
+  var best = q;
+  var bestT = double.infinity;
+  for (var i = 0; i < hull.length; i++) {
+    final a = hull[i], b = hull[(i + 1) % hull.length];
+    // Solve c + d t = a + (b - a) s in the plane.
+    final e = b - a;
+    final den = d.cross(e).dot(n);
+    if (den.abs() < 1e-12) continue;
+    final t = (a - c).cross(e).dot(n) / den;
+    final s = (a - c).cross(d).dot(n) / den;
+    if (t > 0 && s >= -1e-6 && s <= 1 + 1e-6 && t < bestT) {
+      bestT = t;
+      best = c + d * t;
+    }
+  }
+  return best;
+}
+
+/// A bubble: over the outline [hull] (convex, in order, in a plane
+/// facing [n]), a flat border of glass round a dome rising [rise] out
+/// along [n] ([border]: no flat border, the dome is the whole outline
+/// rounded).
+List<Vector3> _bubble(
+  Facets f,
+  List<Vector3> hull,
+  Vector3 n,
+  double rise,
+  Cover? cover, {
+  bool border = true,
+  double inset = 0.03,
+}) {
+  final c = hull.fold(Vector3.zero(), (a, b) => a + b) / hull.length.toDouble();
+  final inner = [for (final p in hull) p + (c - p).normalized() * inset];
+  final ring = _rounded(inner, times: 2);
+  if (border) {
+    final outer = [for (final q in ring) _onHull(hull, c, q, n)];
+    for (var i = 0; i < ring.length; i++) {
+      final j = (i + 1) % ring.length;
+      f.quad(outer[i], outer[j], ring[j], ring[i], cover, toward: n);
+    }
+  }
+  const steps = [1.0, 0.86, 0.62, 0.32];
+  List<Vector3> at(double s) => [
+    for (final q in ring) c + (q - c) * s + n * (rise * (1 - s * s)),
+  ];
+  for (var k = 0; k + 1 < steps.length; k++) {
+    final a = at(steps[k]), b = at(steps[k + 1]);
+    for (var i = 0; i < ring.length; i++) {
+      final j = (i + 1) % ring.length;
+      f.quad(a[i], a[j], b[j], b[i], cover, toward: n);
+    }
+  }
+  final top = at(steps.last), apex = c + n * rise;
+  for (var i = 0; i < ring.length; i++) {
+    final j = (i + 1) % ring.length;
+    f.face([top[i], top[j], apex], cover, toward: n);
+  }
+  return ring;
+}
+
+/// The black rubber round a bubble's foot [ring] (its middle [c]),
+/// lying just out from the glass it is set in (facing [n]).
+void _bubbleSeal(Facets f, List<Vector3> ring, Vector3 n) {
+  final c = ring.fold(Vector3.zero(), (a, b) => a + b) / ring.length.toDouble();
+  const w = 0.014, lift = 0.0025;
+  for (var i = 0; i < ring.length; i++) {
+    final j = (i + 1) % ring.length;
+    Vector3 out(Vector3 q) => q + (q - c).normalized() * w + n * lift;
+    f.quad(
+      ring[i] + n * lift,
+      ring[j] + n * lift,
+      out(ring[j]),
+      out(ring[i]),
+      Fitted(_seal, density: 40),
+      toward: n,
+    );
+  }
+}
+
+/// Which way the glass [p] faces (its faces' normals by their area),
+/// out on [out]'s side.
+Vector3 paneNormal(CarPiece p, Vector3 out) {
+  final v = p.mesh.positions, ix = p.mesh.indices;
+  var n = Vector3.zero();
+  for (var t = 0; t + 2 < ix.length; t += 3) {
+    Vector3 q(int k) =>
+        Vector3(v[ix[t + k] * 3], v[ix[t + k] * 3 + 1], v[ix[t + k] * 3 + 2]);
+    final c = (q(1) - q(0)).cross(q(2) - q(0));
+    n += c.dot(out) < 0 ? -c : c;
+  }
+  return n.length < 1e-12 ? out.normalized() : n.normalized();
+}
+
+/// The convex outline of [p]'s points (car space) seen along [n], in
+/// order, and [p]'s middle.
+List<Vector3> _hullOf(CarPiece p, Vector3 n) {
+  final v = p.mesh.positions;
+  final pts = <Vector3>[];
+  for (var i = 0; i < v.length; i += 3) {
+    final q = Vector3(v[i], v[i + 1], v[i + 2]) + p.position;
+    if (pts.every((o) => (o - q).length > 1e-4)) pts.add(q);
+  }
+  final c = pts.fold(Vector3.zero(), (a, b) => a + b) / pts.length.toDouble();
+  // (An axis in the plane, and the other.)
+  final u =
+      (n.cross(Vector3(0, 1, 0)).length > 0.1
+              ? n.cross(Vector3(0, 1, 0))
+              : n.cross(Vector3(1, 0, 0)))
+          .normalized();
+  final w = n.cross(u).normalized();
+  (double, double) flat(Vector3 q) => ((q - c).dot(u), (q - c).dot(w));
+  // Gift wrapping.
+  final sorted = [...pts]
+    ..sort((a, b) {
+      final (ax, ay) = flat(a);
+      final (bx, by) = flat(b);
+      return ax != bx ? ax.compareTo(bx) : ay.compareTo(by);
+    });
+  double cross(Vector3 o, Vector3 a, Vector3 b) {
+    final (ox, oy) = flat(o);
+    final (ax, ay) = flat(a);
+    final (bx, by) = flat(b);
+    return (ax - ox) * (by - oy) - (ay - oy) * (bx - ox);
+  }
+
+  final lower = <Vector3>[], upper = <Vector3>[];
+  for (final q in sorted) {
+    while (lower.length >= 2 &&
+        cross(lower[lower.length - 2], lower.last, q) <= 1e-9) {
+      lower.removeLast();
+    }
+    lower.add(q);
+  }
+  for (final q in sorted.reversed) {
+    while (upper.length >= 2 &&
+        cross(upper[upper.length - 2], upper.last, q) <= 1e-9) {
+      upper.removeLast();
+    }
+    upper.add(q);
+  }
+  return [...lower..removeLast(), ...upper..removeLast()];
+}
+
+/// [p] as a mesh in its own space from [f] built in car space.
+Mesh _at(Facets f, Vector3 position) {
+  final mesh = f.build();
+  final v = mesh.positions;
+  for (var i = 0; i < v.length; i += 3) {
+    v[i] -= position.x;
+    v[i + 1] -= position.y;
+    v[i + 2] -= position.z;
+  }
+  return mesh;
+}
+
+/// Bubble windows: each side window behind the doors (or the back
+/// window, or on a panel van a smoked dome on its side) made a dome.
+List<CarPiece> _bubbles(
+  List<CarPiece> pieces,
+  String body,
+  ShellLines L,
+  KitSkin skin,
+) {
+  final place = bubblePlaceOf(body);
+  const glassCover = Mapped(_noUv);
+  final out = <CarPiece>[];
+  for (final p in pieces) {
+    final quarter =
+        place == BubblePlace.quarter && p.name.startsWith('glass.quarter.');
+    final back = place == BubblePlace.back && p.name == 'glass.back';
+    if (!quarter && !back) {
+      out.add(p);
+      continue;
+    }
+    final n = paneNormal(
+      p,
+      quarter ? Vector3(0, 0, p.name.contains('.right') ? 1 : -1) : _aft,
+    );
+    final hull = _hullOf(p, n);
+    var lo = double.infinity, hi = -double.infinity;
+    for (final q in hull) {
+      final a = q.y;
+      lo = math.min(lo, a);
+      hi = math.max(hi, a);
+    }
+    final rise = ((hi - lo) * 0.16).clamp(0.025, 0.075);
+    final f = Facets(page: pageTexels.toDouble());
+    final ring = _bubble(f, hull, n, rise, glassCover);
+    out.add(p.withMesh(_at(f, p.position)));
+    final seal = Facets(page: _topPage);
+    _bubbleSeal(seal, ring, n);
+    _registerTop();
+    final where = quarter ? p.name.substring('glass.quarter.'.length) : 'back';
+    out.add(
+      CarPiece(
+        'bubble.seal.$where',
+        seal.build(),
+        room: 'tex:$shellTopTexture',
+        mover: p.mover,
+      ),
+    );
+  }
+  if (place == BubblePlace.panel) {
+    // (A panel van: a smoked dome on each side behind the doors, dark
+    // behind it.)
+    final door = L.doors.map((d) => d.x0).reduce(math.min);
+    final xb = door - 0.12,
+        xa = math.max(xb - 0.7, L.backX(L.beltY(xb)) + 0.15);
+    for (final (side, k) in [('right', 1.0), ('left', -1.0)]) {
+      final ya = L.beltY(xa) + 0.08, yb = L.roofEdgeY - 0.1;
+      Vector3 on(double x, double y, double out) =>
+          Vector3(x, y, k * (L.glassZ(y) + out));
+      final hull = [
+        on(xa, ya, 0.004),
+        on(xb, ya, 0.004),
+        on(xb, yb, 0.004),
+        on(xa, yb, 0.004),
+      ];
+      final n = Vector3(0, 0, k);
+      final dome = Facets(page: pageTexels.toDouble());
+      final foot = _bubble(dome, hull, n, 0.05, glassCover, border: false);
+      final seal = Facets(page: _topPage);
+      _bubbleSeal(seal, foot, n);
+      final dark = Facets(page: _topPage);
+      final c = hull.fold(Vector3.zero(), (a, b) => a + b) / 4;
+      final ring = _rounded([
+        for (final p in hull) p + (c - p).normalized() * 0.03,
+      ], times: 2);
+      dark.face(ring, Fitted(_lining, density: 30), toward: n);
+      _registerTop();
+      out
+        ..add(CarPiece('bubble.$side', dome.build(), glass: true))
+        ..add(
+          CarPiece(
+            'bubble.seal.$side',
+            seal.build(),
+            room: 'tex:$shellTopTexture',
+          ),
+        )
+        ..add(
+          CarPiece(
+            'bubble.$side.backing',
+            dark.build(),
+            room: 'tex:$shellTopTexture',
+          ),
+        );
+    }
+  }
+  return out;
+}
+
+(double, double) _noUv(Vector3 _) => (0.0, 0.0);
+
+/// Roof windows: along each edge of the roof a row of small panes, the
+/// roof cut away under each, the glass just under its skin, black
+/// rubber round each on the skin.
+List<CarPiece> _roofWindows(
+  List<CarPiece> pieces,
+  ShellLines L,
+  List<CarMover> movers,
+) {
+  final roof = pieces.where((p) => p.name == 'roof').firstOrNull;
+  if (roof == null) return pieces;
+  // How far out the roof's own skin goes (a gullwing's doors carry the
+  // rest).
+  var zmax = 0.0;
+  final v = roof.mesh.positions;
+  for (var i = 2; i < v.length; i += 3) {
+    zmax = math.max(zmax, (v[i] + roof.position.z).abs());
+  }
+  for (final mv in movers) {
+    if (mv.id.startsWith('door.') && mv.pivot.y > 0.5) {
+      zmax = math.min(zmax, mv.pivot.z.abs());
+    }
+  }
+  final zb = math.min(zmax, L.roofEdgeZ) - 0.035;
+  final za = math.max(0.03, zb - 0.1);
+  final x0 = L.headerX - 0.1, x1 = L.roofRearX + 0.08;
+  final count = math.max(2, ((x0 - x1) / 0.3).floor());
+  final pitch = (x0 - x1) / count;
+  final panes = <(double, double)>[
+    for (var i = 0; i < count; i++)
+      (x1 + pitch * i + 0.035, x1 + pitch * (i + 1) - 0.035),
+  ];
+  // The roof cut along every pane's edges, then its faces inside them
+  // taken away: the bands the panes are in cut across, the faces between
+  // and beside them left whole.
+  var rest = roof;
+  for (final z in [za, zb, -za, -zb]) {
+    rest = splitPieceBy(rest, (x, y, q) => q - z);
+  }
+  final outside = clipPieceBy(
+    rest,
+    (x, y, q) => math.min(q.abs() - za, zb - q.abs()),
+  );
+  var cut = outside;
+  for (final k in [1.0, -1.0]) {
+    var band = clipPieceBy(rest, (x, y, q) => math.max(za - k * q, k * q - zb));
+    if (band == null || identical(band, rest)) continue;
+    // (Each piece of the band between panes clipped from the whole band
+    // on its own: cutting it again and again would cut its long faces
+    // into slivers each time.)
+    final gaps = [
+      (-double.infinity, panes.first.$1),
+      for (var i = 0; i + 1 < panes.length; i++) (panes[i].$2, panes[i + 1].$1),
+      (panes.last.$2, double.infinity),
+    ];
+    for (final (a, b) in gaps) {
+      final gap = clipPieceBy(band, (x, y, q) => math.max(a - x, x - b));
+      if (gap == null) continue;
+      cut = cut == null ? gap : cut.withMesh(_join(cut.mesh, gap.mesh));
+    }
+  }
+  if (cut == null) return pieces;
+  final holed = cut;
+  // The glass, following the roof just under its skin; the rubber on it.
+  final glass = Facets(page: pageTexels.toDouble());
+  final rubber = Facets(page: _topPage);
+  const glassCover = Mapped(_noUv);
+  final seal = Fitted(_seal, density: 40);
+  // (Its height from the roof's own faces: between its points they lie
+  // off the line it was drawn through.)
+  final onRoof = _surface(roof, L);
+  Vector3 skin(double x, double z, double by) =>
+      Vector3(x, onRoof(x, z) + by, z);
+  for (final k in [1.0, -1.0]) {
+    for (final (a, b) in panes) {
+      final up = Vector3(0, 1, 0);
+      // (In steps both ways: following an arched roof, not across it.)
+      const nz = 2, nx = 2;
+      for (var j = 0; j < nz; j++) {
+        final z0 = k * (za + (zb - za) * j / nz);
+        final z1 = k * (za + (zb - za) * (j + 1) / nz);
+        for (var i = 0; i < nx; i++) {
+          final xa = a + (b - a) * i / nx, xb = a + (b - a) * (i + 1) / nx;
+          glass.quad(
+            skin(xa, z0, -0.004),
+            skin(xb, z0, -0.004),
+            skin(xb, z1, -0.004),
+            skin(xa, z1, -0.004),
+            glassCover,
+            toward: up,
+          );
+        }
+      }
+      // The rubber: a band round the pane on the skin.
+      const w = 0.014, lift = 0.003;
+      void band(List<(double, double)> inner, List<(double, double)> outer) {
+        for (var i = 0; i + 1 < inner.length; i++) {
+          rubber.quad(
+            skin(inner[i].$1, inner[i].$2, lift),
+            skin(inner[i + 1].$1, inner[i + 1].$2, lift),
+            skin(outer[i + 1].$1, outer[i + 1].$2, lift),
+            skin(outer[i].$1, outer[i].$2, lift),
+            seal,
+            toward: up,
+          );
+        }
+      }
+
+      final zi0 = k * za, zi1 = k * zb;
+      final zo0 = k * (za - w), zo1 = k * (zb + w);
+      // Along each long edge (in steps across a curved roof only along
+      // the car) and across each end (in steps across the roof).
+      final along = [for (var i = 0; i <= nx; i++) i / nx];
+      double inX(double t) => a + (b - a) * t;
+      double outX(double t) => a - w + (b - a + 2 * w) * t;
+      band(
+        [for (final t in along) (inX(t), zi0)],
+        [for (final t in along) (outX(t), zo0)],
+      );
+      band(
+        [for (final t in along.reversed) (inX(t), zi1)],
+        [for (final t in along.reversed) (outX(t), zo1)],
+      );
+      final across = [for (var j = 0; j <= nz; j++) j / nz];
+      band(
+        [for (final t in across) (b, zi0 + (zi1 - zi0) * t)],
+        [for (final t in across) (b + w, zo0 + (zo1 - zo0) * t)],
+      );
+      band(
+        [for (final t in across.reversed) (a, zi0 + (zi1 - zi0) * t)],
+        [for (final t in across.reversed) (a - w, zo0 + (zo1 - zo0) * t)],
+      );
+    }
+  }
+  _registerTop();
+  return [
+    for (final p in pieces)
+      if (identical(p, roof)) holed else p,
+    CarPiece('glass.roof', glass.build(), glass: true),
+    CarPiece('glass.roof.seal', rubber.build(), room: 'tex:$shellTopTexture'),
+  ];
+}
+
+/// The height of [p]'s faces at [x], [z] seen from above (its highest
+/// there); where it has none, [L]'s roof line.
+double Function(double x, double z) _surface(CarPiece p, ShellLines L) {
+  final v = p.mesh.positions, ix = p.mesh.indices, o = p.position;
+  final tris = <List<Vector3>>[
+    for (var t = 0; t + 2 < ix.length; t += 3)
+      [
+        for (var k = 0; k < 3; k++)
+          Vector3(
+                v[ix[t + k] * 3],
+                v[ix[t + k] * 3 + 1],
+                v[ix[t + k] * 3 + 2],
+              ) +
+              o,
+      ],
+  ];
+  return (x, z) {
+    double? best;
+    for (final [a, b, c] in tris) {
+      final d = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
+      if (d.abs() < 1e-12) continue;
+      final l1 = ((b.z - c.z) * (x - c.x) + (c.x - b.x) * (z - c.z)) / d;
+      final l2 = ((c.z - a.z) * (x - c.x) + (a.x - c.x) * (z - c.z)) / d;
+      final l3 = 1 - l1 - l2;
+      if (l1 < -1e-7 || l2 < -1e-7 || l3 < -1e-7) continue;
+      final y = l1 * a.y + l2 * b.y + l3 * c.y;
+      if (best == null || y > best) best = y;
+    }
+    return best ?? L.roofY(x, z);
+  };
 }

@@ -1,8 +1,11 @@
 // The shell cuts (an open top, a pop-up top, a high roof): each on every
 // one of the nine bodies, what clashes refused, in the exported .glb
 // with its nodes, parts that open, damage stages and what it refuses.
+import 'dart:math' as math;
+
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show glbJson;
+import 'package:engine3d/engine3d.dart' show Vector3;
 import 'package:flutter_test/flutter_test.dart';
 
 CarDesign _car(String body, [Map<String, String> more = const {}]) =>
@@ -330,6 +333,162 @@ void main() {
         }
         expect(CarDesign.fromJson(extras['design']).parts['top'], t);
       }
+    }
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('bubble windows: domed glass on every body, where it has room', () {
+    for (final b in carBodies) {
+      final why = b.id;
+      final bare = buildCarModel(_car(b.id));
+      final d = _car(b.id, {'bubbles': 'bubble'});
+      expect(d.parts['bubbles'], 'bubble', reason: why);
+      expect(CarKit.validate(d), isEmpty, reason: why);
+      final m = buildCarModel(d);
+      final place = bubblePlaceOf(b.id);
+      final domes = [
+        for (final p in m.pieces)
+          if (p.glass &&
+              switch (place) {
+                BubblePlace.quarter => p.name.startsWith('glass.quarter.'),
+                BubblePlace.back => p.name == 'glass.back',
+                BubblePlace.panel => p.name.startsWith('bubble.'),
+              })
+            p,
+      ];
+      expect(domes, isNotEmpty, reason: why);
+      for (final p in domes) {
+        final was = bare.pieces.where((q) => q.name == p.name).firstOrNull;
+        // Bulging out of where the flat glass was (or the side), along
+        // the way the glass faces.
+        final outward = place == BubblePlace.back
+            ? Vector3(-1, 0, 0)
+            : Vector3(0, 0, p.name.contains('right') ? 1 : -1);
+        final n = paneNormal(was ?? p, outward);
+        double far(CarPiece q) {
+          final v = q.mesh.positions;
+          var best = -1e9;
+          for (var i = 0; i < v.length; i += 3) {
+            best = math.max(
+              best,
+              (Vector3(v[i], v[i + 1], v[i + 2]) + q.position).dot(n),
+            );
+          }
+          return best;
+        }
+
+        final base = was == null
+            ? ShellLines.of(b.id)!.glassZ(1.2) * outward.z * n.z
+            : far(was);
+        expect(far(p), greaterThan(base + 0.02), reason: '$why ${p.name}');
+        expect(p.mesh.triangleCount, greaterThan(40), reason: why);
+      }
+      final seals = m.pieces.where((p) => p.name.startsWith('bubble.seal.'));
+      expect(seals, isNotEmpty, reason: why);
+      for (final p in [...domes, ...seals]) {
+        expect(damagePartOf(p, b.id), switch (place) {
+          BubblePlace.back => 'window.rear',
+          BubblePlace.panel => startsWith('wing.rear.'),
+          BubblePlace.quarter => startsWith('window.quarter.'),
+        }, reason: '$why ${p.name}');
+      }
+      // Louvres over a bubble back window are refused.
+      final louvres = CarKit.slot('louvres')!.options
+          .firstWhere((o) => o.id != 'none');
+      expect(
+        CarKit.comboProblem(d, louvres) != null,
+        place == BubblePlace.back,
+        reason: why,
+      );
+    }
+  });
+
+  test('roof windows: a row of panes along each roof edge, every body', () {
+    for (final b in carBodies) {
+      final why = b.id;
+      final d = _car(b.id, {'roofWindows': 'strip'});
+      expect(d.parts['roofWindows'], 'strip', reason: why);
+      expect(CarKit.validate(d), isEmpty, reason: why);
+      final m = buildCarModel(d);
+      final glass = m.pieces.firstWhere((p) => p.name == 'glass.roof');
+      expect(glass.glass, isTrue, reason: why);
+      expect(glass.mesh.triangleCount, greaterThan(16), reason: why);
+      expect(m.pieces.any((p) => p.name == 'glass.roof.seal'), isTrue);
+      // The roof is cut away under the panes.
+      double area(CarPiece p) {
+        final v = p.mesh.positions, ix = p.mesh.indices;
+        var a = 0.0;
+        for (var t = 0; t < ix.length; t += 3) {
+          Vector3 q(int k) => Vector3(
+            v[ix[t + k] * 3],
+            v[ix[t + k] * 3 + 1],
+            v[ix[t + k] * 3 + 2],
+          );
+          a += (q(1) - q(0)).cross(q(2) - q(0)).length / 2;
+        }
+        return a;
+      }
+
+      final roof = m.pieces.firstWhere((p) => p.name == 'roof');
+      final was = buildCarModel(_car(b.id)).pieces
+          .firstWhere((p) => p.name == 'roof');
+      expect(area(roof), lessThan(area(was) - 0.02), reason: why);
+      for (final p in m.pieces.where((p) => p.name.startsWith('glass.roof'))) {
+        expect(damagePartOf(p, b.id), roofWindowsPart, reason: why);
+      }
+      expect(damagePartsFor(d).any((p) => p.id == roofWindowsPart), isTrue);
+    }
+    expect(
+      damagePartsFor(_car('keiVan')).any((p) => p.id == roofWindowsPart),
+      isFalse,
+    );
+  });
+
+  test('the tops refuse the windows that have nowhere to go', () {
+    for (final b in carBodies) {
+      String? why(String top, String slot, String id) => CarKit.comboProblem(
+        _car(b.id, {'top': top}),
+        CarKit.slot(slot)!.option(id)!,
+      );
+      expect(why('open', 'bubbles', 'bubble'), isNotNull, reason: b.id);
+      expect(why('open', 'roofWindows', 'strip'), isNotNull, reason: b.id);
+      expect(why('popTop', 'roofWindows', 'strip'), isNotNull, reason: b.id);
+      expect(why('highRoof', 'roofWindows', 'strip'), isNotNull);
+      expect(why('popTop', 'bubbles', 'bubble'), isNull, reason: b.id);
+      expect(why('stock', 'roofWindows', 'strip'), isNull, reason: b.id);
+    }
+  });
+
+  test('in the .glb: the bubble and roof windows', () {
+    for (final b in carBodies) {
+      final why = b.id;
+      final m = buildCarModel(
+        _car(b.id, {'bubbles': 'bubble', 'roofWindows': 'strip'}),
+      );
+      final json = glbJson(exportCarGlb(m))!;
+      final nodes = {
+        for (final n in (json['nodes'] as List).cast<Map>())
+          n['name'] as String,
+      };
+      final extras =
+          (json['extras'] ?? ((json['scenes'] as List).first as Map)['extras'])
+              as Map;
+      final shell = extras['shellParts'] as Map;
+      final bubbles = shell['bubbles'] as Map;
+      expect(bubbles['place'], bubblePlaceOf(b.id).name, reason: why);
+      expect(bubbles['nodes'] as List, isNotEmpty, reason: why);
+      for (final n in [
+        ...bubbles['nodes'] as List,
+        ...shell['nodes'] as List,
+      ]) {
+        expect(nodes, contains(n), reason: '$why $n');
+      }
+      expect(shell['nodes'], containsAll(['glass.roof', 'glass.roof.seal']));
+      expect((shell['roofWindows'] as Map)['damagePart'], roofWindowsPart);
+      final parts = (extras['damage'] as Map)['parts'] as Map;
+      expect(parts.containsKey(roofWindowsPart), isTrue, reason: why);
+      final design = CarDesign.fromJson(extras['design']);
+      expect(design.parts['bubbles'], 'bubble', reason: why);
+      expect(design.parts['roofWindows'], 'strip', reason: why);
     }
   }, timeout: const Timeout(Duration(minutes: 20)));
 }

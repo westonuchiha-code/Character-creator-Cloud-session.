@@ -319,6 +319,28 @@ abstract final class CarKit {
       keep: true,
       sparse: true,
     ),
+    CarSlot(
+      Bubbles.slot,
+      'Bubble windows',
+      [
+        for (final v in Bubbles.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'body',
+      keep: true,
+      sparse: true,
+    ),
+    CarSlot(
+      RoofWindows.slot,
+      'Roof windows',
+      [
+        for (final v in RoofWindows.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'body',
+      keep: true,
+      sparse: true,
+    ),
   ];
 
   /// The slot each option is in.
@@ -847,7 +869,7 @@ abstract final class CarKit {
     }
     // (What has no place with the shell's cuts: an open top's missing
     // roof.)
-    if (CarTop.of(d) != CarTop.stock) {
+    if (CarTop.of(d) != CarTop.stock || Bubbles.of(d) != Bubbles.none) {
       final slotId = _slotOf[o];
       if (slotId != null) {
         final body = bodyOf(d);
