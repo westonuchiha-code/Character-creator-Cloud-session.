@@ -114,7 +114,11 @@ void main() {
             n.skin!.joints.any((j) => j.name.endsWith('_hidden'));
         final shown = skinned.where((n) => !hidden(n)).toList();
         expect(shown.length, model.parts.length + 2 + model.wristBalls.length);
-        expect(skinned.length - shown.length, 2 * (facetHandShapes.length - 1));
+        // (the shapes not shown, and the cup's older name, on each side)
+        expect(
+          skinned.length - shown.length,
+          2 * (facetHandShapes.length - 1) + 2,
+        );
         var tris = 0;
         for (final n in shown) {
           final s = n.skin!;

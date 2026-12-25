@@ -2868,12 +2868,29 @@ than before):
 Details: EXPORTS.md, "Faces".
 
 **Hands.** The `.glb` carries every hand shape the Creator makes on each
-side: open, a fist (round a sword) and the cupped claw (round a vape
-wand), each its own small mesh. The character's own hands show; the
+side, each its own small mesh, all simple mitts with no separate fingers:
+
+| Hand | For |
+|------|-----|
+| Open | a plain open hand |
+| Fist | holding a sword, punching |
+| Cup | holding a vape wand in the open C of the hand |
+| Relaxed | standing about, walking |
+| Flat | the palm pressed on a wall, a table or the floor |
+| Grip | round a bar: a steering wheel, a handlebar, a bat, a rail |
+| Pinch | a cigarette, a card, a pen |
+| Grab | a claw swipe |
+| Clasped | both hands together (one half on each side) |
+| Chop | a stiff flat hand |
+
+Four gesture hands come along as extras: point, peace sign, finger gun
+and thumbs up. They are marked optional in the file and no move uses
+them, so a game can ignore them. The character's own hands show; the
 others are hidden, and a game switches a hand by showing another shape
 (no animation: the hand simply changes, old-school style). Each clip says
 which hands it is posed for: a fist while it holds a potion bottle, the
-claw in a vape wand's clips. The small ball the stage puts at each wrist
+cup in a vape wand's clips. A wand lies right inside the cup, from a slim
+pen to a big box, in the Creator, in every clip and in a game. The small ball the stage puts at each wrist
 (so a bent wrist has no hard kink) is in the `.glb` too, on the fore arm,
 in the skin or sleeve colour, exactly where the stage draws it.
 

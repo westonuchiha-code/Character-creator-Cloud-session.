@@ -276,7 +276,8 @@ final _armFor = <String, Pose>{
 /// variant of the move (above), and with something in a fist ([sword]:
 /// the right; the left with two swords) that hand bends that much less
 /// at the wrist as the grip slants in the fist (`swordSeat`): the blade
-/// points where the move put it, the wrist stays natural.
+/// points where the move put it, the wrist stays natural. (Not a vape
+/// wand: it lies straight along the cup hand, with no slant to undo.)
 ///
 /// [bigRight] and [bigLeft]: how oversized the gear in the right hand
 /// and on the left arm (or in the left hand) is ([gearBigness]): an
@@ -293,16 +294,18 @@ Move gearMove(
 }) {
   final l = loadout ?? loadoutOf(sword: sword, shield: shield);
   final seatL = l == Loadout.dualSword;
+  // (a wand lies straight along the cup hand, not at a grip's slant)
+  final seatR = sword && l != Loadout.vape;
   if (m.id == gearStanceId && _ownStance.contains(l)) {
     return _seated(
       _heldOut(_stanceFor(l), l, bigRight, bigLeft),
-      right: sword,
+      right: seatR,
       left: seatL,
     );
   }
   final v = _heldOut(_variant(m, l, shield: shield), l, bigRight, bigLeft);
-  if (identical(v, m) && !sword && !seatL) return m;
-  return _seated(v, right: sword, left: seatL);
+  if (identical(v, m) && !seatR && !seatL) return m;
+  return _seated(v, right: seatR, left: seatL);
 }
 
 /// How far past ordinary size [w] is, 0 to 1: 0 up to a default long
@@ -332,7 +335,7 @@ double gearBigness(WeaponModel w) {
 /// (either hand), a shield, a wand.
 const _outBlade = (10.0, 10.0),
     _outShield = (12.0, 0.0),
-    _outWand = (15.0, 0.0);
+    _outWand = (15.0, -15.0);
 
 /// The moves (`<id>@<loadout>`) that hold the largest gear their own way
 /// (degrees: the right arm out, forward; the left arm out, forward), found
@@ -360,23 +363,23 @@ const _outFor = <String, (double, double, double, double)>{
   'berserk@vape': (40, -25, 0, 0),
   // (Shimmying, the hand by the face: back only, so the longest wand
   // stands clear behind the head.)
-  'summonShimmy@vape': (0, -30, 0, 0),
+  'summonShimmy@vape': (0, -45, 0, 0),
   // Raising the guard, the wand drawn back by the shoulder (in the stance
   // too, with its cast): further out and back, past the turned head and
   // clear of the chest.
-  'defendMagic@vape': (60, -45, 0, 0),
+  'defendMagic@vape': (75, -75, 0, 0),
   // Chanting, the wand hand before the chest: out and back, clear of the
   // bowed head.
-  'castChant@vape': (30, -30, 0, 0),
+  'castChant@vape': (45, -30, 0, 0),
   // Holding an item up, the shield on that arm: out to the side, so a
   // tall shield hangs clear of the thigh.
   'useItem@swordShield': (10, 10, 30, 0),
   // Running away: the shield out and forward, clear of the knee.
   'fleeRun@swordShield': (10, 10, 40, 30),
-  'gearStance@vape': (75, -45, 0, 0),
+  'gearStance@vape': (75, -75, 0, 0),
   // The nod before the draw, the fist by the chin: out and back, clear of
   // the nodding head.
-  'vapePuffNod@vape': (30, -30, 0, 0),
+  'vapePuffNod@vape': (45, -45, 0, 0),
 };
 
 /// [m] with oversized gear held out from the body: the arm that carries

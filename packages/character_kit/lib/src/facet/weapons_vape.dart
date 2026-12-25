@@ -1338,19 +1338,72 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
 ) {
   var lean = 0;
   try {
-    for (; lean < _leanMost; lean++) {
+    late Mesh dry;
+    for (; ; lean++) {
       _lean = lean;
-      final dry = _Builder()
+      final by = _Builder()
         ..design = b.design
         ..zones = b.zones;
-      _buildVapeAt(dry, _leaner(d), colors);
-      if (dry.build().indices.length ~/ 3 <= vapeTriangleBudget) break;
+      _buildVapeAt(by, _leaner(d), colors);
+      dry = by.build();
+      if (lean == _leanMost) break;
+      if (dry.indices.length ~/ 3 <= vapeTriangleBudget) break;
     }
-    _lean = lean;
-    return _buildVapeAt(b, _leaner(d), colors);
+    late (_Paint?, bool, WeaponColors) out;
+    b.with_(
+      () => out = _buildVapeAt(b, _leaner(d), colors),
+      warp: _cupSeat(dry),
+    );
+    return out;
   } finally {
     _lean = 0;
   }
+}
+
+/// How far a wand is turned back in the hand from the slant a sword's
+/// grip has there ([swordSeat], how whatever is on a figure's `grip_R` is
+/// turned): all of it, so the wand runs straight along the cup hand's C,
+/// lying in it from the little finger to the first.
+const _cupTurn = swordSeat;
+
+/// Lays the wand built as [m] (about the point a fist closes round) in
+/// the cup hand: turned to run along the C ([_cupTurn]), then down and in
+/// as far as it goes, until it lies on two of the C's faces (the palm,
+/// the fingers, the tips: [cupInside]) and stands through none of them,
+/// whatever its body's thickness. So on a figure's `grip_R` a slim pen
+/// and a big box both sit in the cup, in the creator, in every clip and
+/// in a game.
+Vector3 Function(Vector3) _cupSeat(Mesh m) {
+  Vector3 turned(Vector3 p, double a) {
+    final c = math.cos(a), s = math.sin(a);
+    return Vector3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+  }
+
+  // What of it is between the hand's edges, seen along the C.
+  const wide = 0.105 * 0.54;
+  final pts = <(double, double)>[];
+  Vector3 at(int c) {
+    final i = m.indices[c] * 3;
+    return turned(
+      Vector3(m.positions[i], m.positions[i + 1], m.positions[i + 2]),
+      swordSeat - _cupTurn,
+    );
+  }
+
+  for (var t = 0; t + 2 < m.indices.length; t += 3) {
+    for (var k = 0; k < 3; k++) {
+      final a = at(t + k), e = at(t + (k + 1) % 3);
+      if (a.z.abs() <= wide) pts.add((a.x, a.y));
+      for (final z in const [-wide, wide]) {
+        if ((a.z - z) * (e.z - z) >= 0) continue;
+        final p = a + (e - a) * ((z - a.z) / (e.z - a.z));
+        pts.add((p.x, p.y));
+      }
+    }
+  }
+  final (dx, dy) = cupRest(pts);
+  final move = turned(Vector3(dx, dy, 0), -swordSeat);
+  return (p) => turned(p, -_cupTurn)..add(move);
 }
 
 /// How a body sits in the fist (the fist closes round z at the origin,

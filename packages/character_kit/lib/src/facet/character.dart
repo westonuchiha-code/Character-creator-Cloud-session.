@@ -231,7 +231,7 @@ class FacetModel {
   final FacetLook look;
 
   /// How each hand is built into 'body' (its left, its right): open, a
-  /// fist round a grip, or the claw that shows off a vape wand.
+  /// fist round a grip, or the cup that shows off a vape wand.
   HandShape handL = HandShape.open, handR = HandShape.open;
 
   /// What the hair says about itself: where its caps cover the head, and
@@ -332,7 +332,7 @@ class FacetModel {
 
   /// [build], with a hand that holds something (a sword's grip) closed
   /// into a fist round `fistGrip` ([left], [right]), or built as
-  /// [leftHand]/[rightHand] says (`HandShape.claw`: the C-grip that shows
+  /// [leftHand]/[rightHand] says (`HandShape.cup`: the C-grip that shows
   /// off a vape wand; a shape given wins over the fist flag).
   /// [smoothLight]: false keeps the facets' own normals in the painted
   /// style too (what the equipment's pieces are cut and fitted by, so a

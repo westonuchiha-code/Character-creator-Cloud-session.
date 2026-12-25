@@ -28,7 +28,7 @@ import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 
-import 'body.dart' show facetBindJoints, fistGrip;
+import 'body.dart' show cupInside, facetBindJoints, fistGrip, swordSlant;
 import 'character.dart';
 import 'clear.dart';
 import 'paint_marks.dart';
@@ -641,12 +641,52 @@ double foreArmRadius(FacetSpec s) {
 /// (radians, about the hand's x): a real fist closes on a grip across the
 /// palm at a slant, so the blade stands forward of square to the fore
 /// arm and a move needs less wrist to raise it.
-const swordSeat = 20 * math.pi / 180;
+const swordSeat = swordSlant;
 
 /// Where a held sword's grip sits on its hand joint (`handR`, or `handL`
 /// when [left]), from the joint, bind pose: the middle of the fist.
 Vector3 swordGripOffset(FacetSpec s, {bool left = false}) =>
     fistGrip(s, left ? 1 : -1) - facetBindJoints(s)[left ? 'handL' : 'handR']!;
+
+/// The hands [cupRest] seats a thing for: as long for their width as the
+/// slimmest and the broadest figures' (gear is made for a hand 10.5 cm
+/// wide, [weaponScale]).
+const _cupHands = [1.18 * 0.105, 1.76 * 0.105];
+
+/// Where a thing held in the cup hand (`HandShape.cup`), running straight
+/// along its C, comes to rest: [section] is its outline seen along the C
+/// (x out of the palm, y up to the wrist, metres for a hand 10.5 cm wide),
+/// and what is given back is how far it goes from the point a fist closes
+/// round (`fistGrip`; the `grip_R` node): down and in until it lies on two
+/// of the C's faces (the palm, the fingers, the tips: `cupInside`) and
+/// stands through none of them, on any figure's hand.
+(double, double) cupRest(Iterable<(double, double)> section) {
+  if (section.isEmpty) return (0, 0);
+  // Each face of the C: how far the thing must go off it.
+  final off = [
+    for (final len in _cupHands)
+      for (final (nx, ny, c) in cupInside(len, 0.105))
+        (
+          nx,
+          ny,
+          c - section.map((p) => nx * p.$1 + ny * p.$2).reduce(math.min),
+        ),
+  ];
+  // (the lowest and furthest in of the places where it lies on two)
+  var least = double.infinity;
+  var at = (0.0, 0.0);
+  for (final (i, (ax, ay, ac)) in off.indexed) {
+    for (final (bx, by, bc) in off.skip(i + 1)) {
+      final det = ax * by - ay * bx;
+      if (det.abs() < 1e-3) continue;
+      final x = (ac * by - ay * bc) / det, y = (ax * bc - ac * bx) / det;
+      if (off.any((o) => o.$1 * x + o.$2 * y < o.$3 - 1e-6)) continue;
+      final cost = 0.8 * x + 0.6 * y;
+      if (cost < least) (least, at) = (cost, (x, y));
+    }
+  }
+  return at;
+}
 
 /// Where a shield's strap sits on `lowerArmL`, from the joint, bind pose:
 /// half way down the fore arm, its back on the arm's outside (the arm

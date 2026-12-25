@@ -74,7 +74,7 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Skeleton | 17 joints, as glTF nodes under the root node (named after the character): `hips` (top), `spine`, `chest`, `neck`, `head`, `upperArmL`, `lowerArmL`, `handL`, `upperArmR`, `lowerArmR`, `handR`, `upperLegL`, `lowerLegL`, `footL`, `upperLegR`, `lowerLegR`, `footR`. These are Puppet Stage's names: every Puppet Stage move plays on any export. Long hair and a hanging top's tail add swaying joints after these 17 (see Swaying bones below). |
 | Skin | `<name>_skin`, every mesh node skinned to it but the moving parts (their own nodes); a second, `<name>_hiddenHands`, holds the hand shapes not shown (see Hands below) |
 | Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
-| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<open\|fist\|claw>` (see Hands below); the ball at each wrist `mesh_wrist_<L\|R>` (see Wrist balls below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
+| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<shape>` (see Hands below); the ball at each wrist `mesh_wrist_<L\|R>` (see Wrist balls below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
 | Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear, 16 bits). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page; see-through parts `clear_<slot>` and a see-through jacket's `plastic`, blended (see See-through parts below) |
 | Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces, every mood and every mood talking (see Faces below) |
 | Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
@@ -172,16 +172,49 @@ Sheets: `apps/character_creator/tool/movers_sheet_test.dart`.
 ### Hands
 
 The hands are not part of `mesh_body`. Each hand shape the Creator
-builds is a mesh of its own on each side: `mesh_hand_L_open`,
-`mesh_hand_L_fist`, `mesh_hand_L_claw` and the same with `R` (open: the
-flat mitt; fist: closed round a grip, a sword's; claw: the cupped C-grip
-that shows off a vape wand). They are never animated, have no in-between
-shapes and no morph targets: a game shows one shape per side and hides
-the others. Each is skinned as the body's hand was (the hand joint, and
-the fore arm for the ring at the wrist), with no joints of its own.
+builds is a mesh of its own on each side, `mesh_hand_<L|R>_<shape>`
+(`mesh_hand_L_open`, `mesh_hand_R_grip` ...). They are mitts: palm and
+fingers one block, at most a thumb nub, no separate fingers. They are
+never animated, have no in-between shapes and no morph targets: a game
+shows one shape per side and hides the others. Each is skinned as the
+body's hand was (the hand joint, and the fore arm for the ring at the
+wrist), with no joints of its own.
+
+| Shape | What it is for |
+|-------|----------------|
+| `open` | the flat mitt, its tips curled a little |
+| `fist` | closed tight round what is on `grip_R` / `grip_L` (a sword's grip); a punch |
+| `cup` | the fingers bent round into a C, open on the palm side: a vape wand lies in it (called `claw` in older files, see below) |
+| `relaxed` | slightly curled: idling, walking |
+| `flat` | the palm pressed flat on a surface: its palm side is one plane, 0.216 of the hand's width in from the hand joint |
+| `grip` | closed round a bar (a steering wheel, a handlebar, a bat, a rail) that runs through `grip_R` / `grip_L` along its z axis; the hollow is 0.152 of the hand's width in radius (1.6 cm for Juno) |
+| `pinch` | the tip closed on a thumb nub, 6 mm between them on every figure: a cigarette, a card, a pen at its real size |
+| `grab` | a claw: the block spread and hooked hard, for a swipe |
+| `clasped` | one half of two hands together: show it on both sides; their palm sides are planes (as `flat`'s) that meet when the hand joints are 0.432 of the hand's width apart, palms facing |
+| `chop` | a stiff flat blade |
+
+**Optional gesture hands**: `point`, `peace`, `fingerGun`, `thumbsUp`
+have a finger or two. No clip uses them. They are listed apart
+(`hands.optional`, never in `hands.shapes`) and each says
+`optional: true` in its mesh's extras: a game that wants only the
+standard set leaves them hidden, or deletes them.
+
+**Old names.** The cup was called `claw` until this set (the new `grab`
+is the claw that swipes). `hands.shapes` and every clip's `hands` now say
+`cup`; `mesh_hand_L_claw` / `mesh_hand_R_claw` are still there, hidden
+nodes on the cup's own mesh (extras `oldNameOf: cup`), and `hands.L.claw`
+/ `hands.R.claw` name them, so a game that asks for `claw` still gets
+the cup. `hands.oldNames` (`{claw: cup}`) says so. A game that compares a
+clip's hand with the word `claw` should compare it with `cup`.
+
+**A vape wand in the cup.** A wand's own .glb is built so that, put on
+`grip_R` with its `gearScale` as any gear is, it lies in the cup hand's
+C: straight along it, on the palm and the fingers, through neither,
+whatever its body (a slim pen, a big box). Nothing else is to be done;
+the clips are posed for it there.
 
 As written, the character's own hands show (what it carried when
-exported: a fist round a sword, the claw round a vape wand, else open):
+exported: a fist round a sword, the cup round a vape wand, else open):
 their nodes are on skin 0 (`<name>_skin`). The other shapes are hidden
 twice over, so they never show even in a viewer that ignores
 `KHR_node_visibility`: their nodes are hidden (`KHR_node_visibility`) and
@@ -195,25 +228,34 @@ others); hide the shape that was shown (hidden, skin 1). Both skins have
 the same joints in the same order, so the vertices' joint numbers stay
 right.
 
-File extras `hands`: `shapes` (`open`, `fist`, `claw`), `default`
-(`{L, R}`: the shapes shown as written), `L` and `R` (each shape's mesh
-node name), `skin` (0), `hiddenSkin` (1), `how`. Each clip's extras say
+File extras `hands`: `shapes` (the standard set), `optional` (the gesture
+hands), `oldNames`, `default` (`{L, R}`: the shapes shown as written),
+`L` and `R` (each shape's mesh node name, the optional and the old ones
+too), `skin` (0), `hiddenSkin` (1), `how`. Each clip's extras say
 which hands it is posed for: `hands` (`{L, R}`): the character's own in
 its own clips, a fist on the side holding a prop (`drinkPotion`'s
 bottle: `R: fist`), the loadout's in another loadout's variants (see
-Loadouts below). A mesh node's extras: `part: hand`, `hand` (`L`, `R`),
-`handShape`, `visible`.
+Loadouts below). A mesh's extras: `part: hand`, `hand` (`L`, `R`),
+`handShape`, `visible`, and `optional: true` on a gesture hand.
 
 character_kit's stage does the same with no rebuild:
 `FacetCharacter.setHandShape(side, shape)` (`side` `L` or `R`, one of
 `facetHandShapes`) puts that shape's node on the figure in place of the
 one there (the others wait off it, so anything that walks the figure
-meets one hand a side).
+meets one hand a side). `HandShape.named(name)` finds a shape by its name
+or its old one: `claw` is the cup, `wave` (a hand with separate fingers,
+never in a file, now gone) and anything unknown the open mitt.
 `packages/character_kit/test/hand_export_test.dart` checks every base
-with open, fist and claw hands: every shape in the file, the own ones on
+with open, fist and cup hands: every shape in the file, the own ones on
 skin 0 and drawn, the others hidden and on the hidden hands' skin, the
-body without its own hands (the triangles drawn are exactly the
-model's), both skins under 128 joints, and the stage's switch.
+gesture hands marked optional, the cup under its old name, the body
+without its own hands (the triangles drawn are exactly the model's), both
+skins under 128 joints, the stage's switch, and every shape on both hands
+played from the file where the stage has it, the arms raised and the
+wrists bent. `packages/character_kit/test/hand_set_test.dart`: every
+wand in the cup, the bar in the grip, the thin thing in the pinch, and
+the flat palms, on every base. Sheet:
+`apps/character_creator/tool/hand_set_sheet_test.dart`.
 
 ### Wrist balls
 
@@ -499,7 +541,7 @@ attach node (`grip_R: sword`, `grip_L: sword`, `shield_L: shield`,
 | `sword` | open, fist | `grip_R: sword` |
 | `dualSword` | fist, fist | `grip_R: sword`, `grip_L: sword` |
 | `swordShield` | open, fist | `grip_R: sword`, `shield_L: shield` |
-| `vape` | open, claw | `grip_R: vapeWand` |
+| `vape` | open, cup | `grip_R: vapeWand` |
 
 `apps/character_creator/test/glb_hands_loadouts_test.dart` checks the
 hands and gear every clip names, a potion clip's fist, and the all

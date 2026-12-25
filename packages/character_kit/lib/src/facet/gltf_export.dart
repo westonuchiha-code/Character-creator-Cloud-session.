@@ -19,7 +19,7 @@ import 'package:image/image.dart' as img;
 import 'accessories.dart' show buildHairAndAccessories;
 import 'attach_points.dart';
 import 'bare_body.dart';
-import 'body.dart' show Tex;
+import 'body.dart' show HandShape, Tex;
 import 'character.dart';
 import 'clear.dart';
 import 'cloth.dart';
@@ -681,6 +681,7 @@ FacetGlbInfo exportFacetGlbInfo(
               'part': 'hand',
               'hand': hand.side,
               'handShape': hand.shape.name,
+              if (hand.shape.optional) 'optional': true,
               'visible': hand.shown,
             }
           : wrist != null
@@ -709,6 +710,30 @@ FacetGlbInfo exportFacetGlbInfo(
       },
     });
     rootKids.add(nodes.length - 1);
+  }
+  // (a hand shape's old name: a hidden node of its own on the same mesh)
+  for (final hand in handOuts) {
+    for (final old in _oldHandNames.entries) {
+      if (hand.shape != old.value) continue;
+      final i = meshes.indexWhere((m) => m['name'] == hand.meshName);
+      nodes.add({
+        'name': 'mesh_hand_${hand.side}_${old.key}',
+        'mesh': i,
+        'skin': 1,
+        'extensions': {
+          'KHR_node_visibility': {'visible': false},
+        },
+        'extras': {
+          'part': 'hand',
+          'hand': hand.side,
+          'handShape': old.key,
+          'oldNameOf': old.value.name,
+          'visible': false,
+          'depthBias': _round(biasOf[i]!),
+        },
+      });
+      rootKids.add(nodes.length - 1);
+    }
   }
 
   // ---- attach points: empty nodes on the joints, after everything else

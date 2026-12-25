@@ -9,6 +9,8 @@ import 'spec.dart';
 import 'wardrobe/necklaces.dart' show collarOpens, openCollar;
 import 'wardrobe/print_panel.dart';
 
+part 'hand_set.dart';
+
 /// Where each part's picture sits on the body page (PS1 texels).
 abstract final class Tex {
   static const page = 128, facePage = 64;
@@ -908,30 +910,46 @@ Vector3 fistGrip(FacetSpec s, double side) {
 /// arm ([buildHand]).
 const wristShare = Wt(FJ.handL, FJ.lowerArmL, 0.5);
 
-/// How a hand is built. [open]: the flat mitt. [fist]: the mitt closed
-/// round [fistGrip] (swords and anything else held tight). [claw]: the
-/// same mitt cupped, its finger block bent down at the knuckles round
-/// [fistGrip] with the palm side left open, so what it holds (a vape
-/// wand) sits in the cup in view instead of vanishing into the fist.
-/// [wave]: the same mitt with its finger block split into three chunky
-/// fingers spread a little and a short thumb wedge off the front edge,
-/// for waving and greeting moves only (seen raised and close, the plain
-/// mitt reads oddly).
-enum HandShape { open, fist, claw, wave }
-
-/// A mitt: palm and fingers in one tapered block, with no thumb (one
-/// that turned the wrong way in a move made the arm look broken). A
-/// [HandShape.fist] is the same block closed round [fistGrip]: shorter
-/// and deeper, the fingers curled to the palm side. A [HandShape.claw]
-/// is [buildClaw]; a [HandShape.wave] is [buildWaveHand].
+/// A hand: palm and fingers in one tapered block, a mitt, with no thumb
+/// of its own (one that turned the wrong way in a move made the arm look
+/// broken). [HandShape.open] and [HandShape.fist] are built here: a fist
+/// is the same block closed round [fistGrip], shorter and deeper, the
+/// fingers curled to the palm side. [HandShape.cup] is [buildCupHand]; the
+/// others are in hand_set.dart.
 void buildHand(
   FacetBuilder b,
   FacetSpec s,
   double side, {
   HandShape shape = HandShape.open,
 }) {
-  if (shape == HandShape.claw) return buildClaw(b, s, side);
-  if (shape == HandShape.wave) return buildWaveHand(b, s, side);
+  switch (shape) {
+    case HandShape.open || HandShape.fist:
+      break;
+    case HandShape.cup:
+      return buildCupHand(b, s, side);
+    case HandShape.relaxed:
+      return buildRelaxedHand(b, s, side);
+    case HandShape.flat:
+      return buildFlatHand(b, s, side);
+    case HandShape.grip:
+      return buildGripHand(b, s, side);
+    case HandShape.pinch:
+      return buildPinchHand(b, s, side);
+    case HandShape.grab:
+      return buildGrabHand(b, s, side);
+    case HandShape.clasped:
+      return buildClaspedHand(b, s, side);
+    case HandShape.chop:
+      return buildChopHand(b, s, side);
+    case HandShape.point:
+      return buildPointHand(b, s, side);
+    case HandShape.peace:
+      return buildPeaceHand(b, s, side);
+    case HandShape.fingerGun:
+      return buildFingerGunHand(b, s, side);
+    case HandShape.thumbsUp:
+      return buildThumbsUpHand(b, s, side);
+  }
   final fist = shape == HandShape.fist;
   final wrist = Vector3(s.shoulderX, s.shoulderY - s.upperArm - s.foreArm, 0);
   final len = s.handLen, hw = s.handW / 2, th = s.handW * 0.24;
@@ -996,16 +1014,12 @@ void buildHand(
   b.polyFacing(rings.last, [for (final i in rings.last) tx(i)], centre);
 }
 
-/// The cupped hand ([HandShape.claw]): [buildHand]'s open mitt, its
-/// levels, sizes, picture and weights unchanged, with the palm leaning
-/// back off [fistGrip] and the finger block bent toward the palm at the
-/// knuckle line, then again at the middle joint, curling under the grip.
-/// The finger tips stop short of the palm, leaving a C-shaped opening on
-/// the palm side, so what is held shows.
-void buildClaw(FacetBuilder b, FacetSpec s, double side) {
-  final wrist = Vector3(s.shoulderX, s.shoulderY - s.upperArm - s.foreArm, 0);
-  final len = s.handLen, hw = s.handW / 2, th = s.handW * 0.24;
-  const w = Wt(FJ.handL);
+/// The cup hand's levels (its half thickness there, how far that ring is
+/// turned toward the palm) and their centres, from the wrist: +x the back
+/// of the hand, -x the palm, for a hand [len] long and [handW] wide.
+({List<(double, double, double)> levels, List<double> turn, List<Vector3> at})
+_cupBones(double len, double handW) {
+  final hw = handW / 2, th = handW * 0.24;
   const deg = math.pi / 180;
   // The open mitt's levels: (drop, half width, half thickness), and how
   // far each section is turned toward the palm.
@@ -1023,13 +1037,56 @@ void buildClaw(FacetBuilder b, FacetSpec s, double side) {
   const turn = [0.0, (lean + knuckle) / 2, (knuckle + tips) / 2, tips];
   // Each stretch's direction (the wrist to the knuckles, the knuckles to
   // the middle joint, on to the tips): down, turned toward the palm (-x).
-  Vector3 down(double a) => Vector3(-math.sin(a), -math.cos(a), 0);
-  Vector3 out(double a) => Vector3(math.cos(a), -math.sin(a), 0);
-  final centres = <Vector3>[wrist];
+  final at = <Vector3>[Vector3.zero()];
   for (final (j, a) in [lean, knuckle, tips].indexed) {
     final stretch = (levels[j + 1].$1 - levels[j].$1) * len;
-    centres.add(centres.last + down(a) * stretch);
+    at.add(at.last + Vector3(-math.sin(a), -math.cos(a), 0) * stretch);
   }
+  return (levels: levels, turn: turn, at: at);
+}
+
+/// The inside of the cup hand's C, for a hand [len] long and [handW] wide:
+/// the faces of its palm, its fingers and its tips, each as (nx, ny, c)
+/// about the point [fistGrip] is at on the right hand (+x out of the
+/// palm, +y up to the wrist): what is in the C, touching none of them,
+/// has nx * x + ny * y >= c for all three.
+List<(double, double, double)> cupInside(double len, double handW) {
+  final b = _cupBones(len, handW);
+  final th = handW * 0.24;
+  // (each ring's palm corner, the right hand's palm toward +x)
+  final inner = [
+    for (final (j, (_, _, thick)) in b.levels.indexed)
+      (
+        -(b.at[j].x - math.cos(b.turn[j]) * thick) - th,
+        b.at[j].y + math.sin(b.turn[j]) * thick + 0.56 * len,
+      ),
+  ];
+  return [
+    for (var j = 0; j + 1 < inner.length; j++)
+      () {
+        final (x0, y0) = inner[j];
+        final (x1, y1) = inner[j + 1];
+        final l = math.sqrt((x1 - x0) * (x1 - x0) + (y1 - y0) * (y1 - y0));
+        // (down the palm and round to the tips the C is on the left)
+        final nx = -(y1 - y0) / l, ny = (x1 - x0) / l;
+        return (nx, ny, nx * x0 + ny * y0);
+      }(),
+  ];
+}
+
+/// The cupped hand ([HandShape.cup]): [buildHand]'s open mitt, its
+/// levels, sizes, picture and weights unchanged, with the palm leaning
+/// back off [fistGrip] and the finger block bent toward the palm at the
+/// knuckle line, then again at the middle joint, curling under the grip.
+/// The finger tips stop short of the palm, leaving a C-shaped opening on
+/// the palm side, so what is held shows.
+void buildCupHand(FacetBuilder b, FacetSpec s, double side) {
+  final wrist = Vector3(s.shoulderX, s.shoulderY - s.upperArm - s.foreArm, 0);
+  final len = s.handLen, hw = s.handW / 2;
+  const w = Wt(FJ.handL);
+  Vector3 out(double a) => Vector3(math.cos(a), -math.sin(a), 0);
+  final (:levels, :turn, :at) = _cupBones(len, s.handW);
+  final centres = [for (final p in at) wrist + p];
   final rings = <List<int>>[];
   final along = <int, double>{};
   for (final (j, (drop, half, thick)) in levels.indexed) {
@@ -1079,159 +1136,6 @@ void buildClaw(FacetBuilder b, FacetSpec s, double side) {
 }
 
 const double _cupLean = 18, _cupKnuckle = 40, _cupTips = 110;
-
-/// The waving hand ([HandShape.wave]): [buildHand]'s open mitt from the
-/// wrist to the knuckle line (its levels, sizes, picture and weights
-/// unchanged), then the finger block cut into four chunky fingers, one
-/// for each finger the mitt's picture paints (so the painted gaps fall
-/// in the cut ones), each the mitt's own taper, fanned a little apart
-/// from the knuckles (the middle two the mitt's full length, the little
-/// finger shortest), and a short thumb wedge off the palm half of the
-/// front edge, pointing forward and down the hand. Nothing is held in
-/// it, so the thumb stays clear of [fistGrip] and of any move's grip.
-void buildWaveHand(FacetBuilder b, FacetSpec s, double side) {
-  final wrist = Vector3(s.shoulderX, s.shoulderY - s.upperArm - s.foreArm, 0);
-  final len = s.handLen, hw = s.handW / 2, th = s.handW * 0.24;
-  const w = Wt(FJ.handL);
-  // Each corner's place in the picture: down the hand, and (the fingers
-  // and thumb) across it where the mitt's z no longer says.
-  final along = <int, double>{}, across = <int, double>{};
-  // A box ring round (c): half width across (z), half thickness (x).
-  List<int> ring(Vector3 c, double half, double thick, double drop, Wt wt) {
-    final idx = _ring(
-      b,
-      [
-        Vector3(c.x - thick, c.y, c.z - half),
-        Vector3(c.x + thick, c.y, c.z - half),
-        Vector3(c.x + thick, c.y, c.z + half),
-        Vector3(c.x - thick, c.y, c.z + half),
-      ],
-      wt,
-      side: side,
-    );
-    for (final i in idx) {
-      along[i] = drop;
-    }
-    return idx;
-  }
-
-  // The open mitt's picture: across is front to back, down the hand by
-  // level; the side to the body (each ring's last edge) is the palm.
-  (double, double) tx(int i, {bool palm = false}) {
-    final p = b.pos(i);
-    return (palm ? Tex.palm : Tex.hand).at(
-      (across[i] ?? (p.z + hw * 1.3) / (hw * 2.6)).clamp(0.0, 1.0).toDouble(),
-      along[i]!.clamp(0.0, 1.0).toDouble(),
-    );
-  }
-
-  Vector3 mirror(Vector3 p) => Vector3(p.x * side, p.y, p.z);
-  void tube(List<List<int>> rings, Vector3 inside, {bool cap = true}) {
-    for (var j = 0; j + 1 < rings.length; j++) {
-      for (var k = 0; k < 4; k++) {
-        final q = [
-          rings[j][k],
-          rings[j][(k + 1) % 4],
-          rings[j + 1][(k + 1) % 4],
-          rings[j + 1][k],
-        ];
-        b.polyFacing(q, [for (final i in q) tx(i, palm: k == 3)], inside);
-      }
-    }
-    if (cap) {
-      b.polyFacing(rings.last, [for (final i in rings.last) tx(i)], inside);
-    }
-  }
-
-  // The palm block: the mitt's wrist and knuckle levels, closed off at
-  // the knuckle line (the fingers' gaps look onto that end).
-  Vector3 at(double drop, double curl) =>
-      wrist + Vector3(curl, -drop * len, 0.006 * drop);
-  final knuckle = at(0.5, 0.004);
-  final palm = [
-    ring(wrist, hw * 0.62, th * 0.9, 0, wristShare),
-    ring(knuckle, hw * 1.08, th * 1.05, 0.5, w),
-  ];
-  tube(palm, mirror(wrist + Vector3(0, -len * 0.25, 0)), cap: false);
-  b.polyFacing(palm.last, [for (final i in palm.last) tx(i)], mirror(wrist));
-
-  // Four fingers out of the knuckle line, back to front the little
-  // finger to the index, each a quarter of the mitt's width less a
-  // sliver, tapering as the mitt does, their tips fanned apart a little.
-  // Each wears the stripe the mitt's picture paints for it (the picture
-  // parts its fingers at 0.34, 0.5 and 0.66 across).
-  final pitch = hw * 1.08 / 2;
-  for (final (n, reach) in const [0.86, 0.97, 1.0, 0.95].indexed) {
-    final f = n - 1.5;
-    final spread = f * hw * _waveSpread;
-    final stripe = 0.18 + 0.16 * n;
-    List<int> fingerRing(double t, double half, double thick, double curl) {
-      final drop = 0.5 + 0.5 * t * reach;
-      final c = at(drop, curl) + Vector3(0, 0, f * pitch + spread * t);
-      final idx = ring(c, half, thick, drop, w);
-      for (final i in idx) {
-        across[i] = stripe + (b.pos(i).z - c.z) / pitch * 0.16;
-      }
-      return idx;
-    }
-
-    final rings = [
-      fingerRing(0, pitch * 0.45, th * 1.05, 0.004),
-      fingerRing(0.64, pitch * 0.43, th * 0.9, -0.004),
-      fingerRing(1, pitch * 0.35, th * 0.6, -0.016),
-    ];
-    final inside = mirror(
-      at(0.5 + 0.25 * reach, -0.004) + Vector3(0, 0, f * pitch),
-    );
-    tube(rings, inside);
-  }
-
-  // The thumb: a wedge off the front edge, its root inside the palm
-  // half of the block below the wrist, pointing forward and down the
-  // hand, in the picture's plain skin between the knuckles.
-  double frontAt(double drop) => hw * (0.62 + 0.46 * drop / 0.5);
-  final thumbDir = Vector3(-0.3, -0.8, 1).normalized();
-  final thumbRoot = Vector3(wrist.x - 0.42 * th, wrist.y - 0.3 * len, 0);
-  List<int> thumbRing(double t) {
-    final out = thumbDir * (len * _waveThumb * t);
-    final shrink = 1 - 0.3 * t;
-    final pts = <Vector3>[];
-    for (final (dx, drop) in const [
-      (-0.95, 0.44),
-      (0.1, 0.44),
-      (0.1, 0.16),
-      (-0.95, 0.16),
-    ]) {
-      final root = Vector3(
-        wrist.x + dx * th * 1.05,
-        wrist.y - drop * len,
-        frontAt(drop) - th * 0.35,
-      );
-      final mid = Vector3(thumbRoot.x, thumbRoot.y, root.z);
-      pts.add(mid + (root - mid) * shrink + out);
-    }
-    final idx = _ring(b, pts, w, side: side);
-    for (final (k, i) in idx.indexed) {
-      across[i] = k == 1 || k == 2 ? 0.47 : 0.37;
-      along[i] = 0.12 + 0.3 * t;
-    }
-    return idx;
-  }
-
-  final thumb = [thumbRing(0), thumbRing(1)];
-  tube(
-    thumb,
-    mirror(
-      thumbRoot +
-          Vector3(0, 0, frontAt(0.3)) +
-          thumbDir * (len * _waveThumb * 0.35),
-    ),
-  );
-}
-
-/// How far a waving hand's outer finger tips fan out (of the hand's half
-/// width), and the thumb's length (of the hand's).
-const double _waveSpread = 0.14, _waveThumb = 0.38;
 
 /// A chunky shoe: a thick sole, a blunt toe box and a collar round the
 /// ankle.

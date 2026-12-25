@@ -1,15 +1,15 @@
-// Claw sheet: close-ups of the claw hand (HandShape.claw, the action
+// Cup sheet: close-ups of the cup hand (HandShape.cup, the action
 // figure's C-grip for vape wands) next to the fist, a wand placed in each,
 // from the front and at three-quarters, on each base character and on
 // both hands.
 //
-//   cd apps/character_creator && flutter test tool/claw_sheet_test.dart --dart-define=OUT=C:/some/dir/claw.png
+//   cd apps/character_creator && flutter test tool/cup_sheet_test.dart --dart-define=OUT=C:/some/dir/cup.png
 //
 // Options (all --dart-define=...):
-//   OUT=path.png          where the sheet goes (default claw.png)
+//   OUT=path.png          where the sheet goes (default cup.png)
 //   CAST=Juno,Kei,Bo      base characters (the default)
 //   HANDS=R,L             which hands (the default: both)
-//   VAPES=steelPen,axeWand,twinSlot   the wands in the claw (the default)
+//   VAPES=steelPen,axeWand,twinSlot   the wands in the cup (the default)
 //   LOOK=ps1              FacetLook name
 //   CELL=300              a picture's size on the sheet (drawn at twice it)
 import 'dart:io';
@@ -23,7 +23,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-const _out = String.fromEnvironment('OUT', defaultValue: 'claw.png');
+const _out = String.fromEnvironment('OUT', defaultValue: 'cup.png');
 const _cast = String.fromEnvironment('CAST', defaultValue: 'Juno,Kei,Bo');
 const _hands = String.fromEnvironment('HANDS', defaultValue: 'R,L');
 const _vapes = String.fromEnvironment(
@@ -168,38 +168,37 @@ void main() {
     await l.load();
   });
 
-  test('claw sheet', () async {
+  test('cup sheet', () async {
     final look = FacetLook.named(_look);
     final cast = _cast.split(',');
     final hands = _hands.split(',');
     final vapes = [for (final id in _vapes.split(',')) weaponType(id)!];
     final first = vapes.first;
-    String name(HandShape h) => h == HandShape.claw ? 'cup' : h.name;
     const views = ['front', '3/4', 'side'];
     // (what the hand is, the wand in it or null, the views of it)
     final cells = _mode == 'step'
         ? <(HandShape, String?, List<String>)>[
             (HandShape.open, null, ['front', '3/4']),
-            (HandShape.claw, null, ['front', '3/4']),
-            (HandShape.claw, first.id, ['front', '3/4']),
+            (HandShape.cup, null, ['front', '3/4']),
+            (HandShape.cup, first.id, ['front', '3/4']),
           ]
         : _mode == 'progress'
         ? <(HandShape, String?, List<String>)>[
             (HandShape.open, null, ['front']),
             (HandShape.fist, null, ['front']),
             (HandShape.fist, first.id, ['front', 'side']),
-            (HandShape.claw, null, views),
-            (HandShape.claw, first.id, views),
+            (HandShape.cup, null, views),
+            (HandShape.cup, first.id, views),
           ]
         : <(HandShape, String?, List<String>)>[
             (HandShape.fist, first.id, ['front']),
-            (HandShape.claw, null, ['front']),
-            for (final v in vapes) (HandShape.claw, v.id, views),
+            (HandShape.cup, null, ['front']),
+            for (final v in vapes) (HandShape.cup, v.id, views),
           ];
     final columns = [
       for (final (shape, vape, vs) in cells)
         for (final v in vs)
-          '${name(shape)}, ${vape == null ? 'empty' : weaponType(vape)!.label} ($v)',
+          '${shape.name}, ${vape == null ? 'empty' : weaponType(vape)!.label} ($v)',
     ];
     final sheet = _Sheet(columns, cast.length * hands.length);
     var row = 0;

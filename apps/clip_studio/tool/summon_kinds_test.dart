@@ -122,7 +122,7 @@ class Summoner {
         d.toSpec(),
         ck.FacetLook.ps1,
         right: true,
-        rightHand: ck.HandShape.claw,
+        rightHand: ck.HandShape.cup,
       ),
     );
     final wand = await ck.instantiateWeapon(ck.buildWeaponModel(wandDesign)!);

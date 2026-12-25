@@ -120,7 +120,9 @@ extras `mover` (`spin`, `bob`, `spring`, `hang`), `axis`, `rate`, `phase`,
 EXPORTS.md "Moving parts"). Equipment .glbs carry the same nodes under
 their pieces.
 
-Hands: `mesh_body` has none; each hand shape (`open`, `fist`, `claw`) is a
+Hands: `mesh_body` has none; each hand shape (`open`, `fist`, `cup`,
+`relaxed`, `flat`, `grip`, `pinch`, `grab`, `clasped`, `chop`, and the
+optional `point`, `peace`, `fingerGun`, `thumbsUp`) is a
 mesh of its own per side, `mesh_hand_<L|R>_<shape>`, skinned to the hand
 and fore arm. The character's own show on skin 0; the rest are hidden
 and on a second skin `<name>_hiddenHands` (the same joints, the hands'

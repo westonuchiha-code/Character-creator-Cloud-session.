@@ -11,8 +11,9 @@ import 'body.dart' show HandShape, Tex, buildHand;
 import 'character.dart' show FacetModel;
 import 'mesh.dart';
 
-/// The hand shapes a character's .glb carries, on each side.
-const facetHandShapes = [HandShape.open, HandShape.fist, HandShape.claw];
+/// The hand shapes a character's .glb carries, on each side: the standard
+/// set, then the optional gesture hands ([HandShape.optional]).
+const facetHandShapes = HandShape.values;
 
 /// One hand shape on one side, its own mesh (the stage's hand nodes and
 /// the .glb's `mesh_hand_<side>_<shape>`).
@@ -49,7 +50,6 @@ String _triangleKey(Float32List p, Uint32List idx, int t) => [
   var ownTriangles = 0;
   for (final (side, s) in const [(1.0, 'L'), (-1.0, 'R')]) {
     final mine = s == 'L' ? model.handL : model.handR;
-    if (!facetHandShapes.contains(mine)) return null;
     for (final shape in facetHandShapes) {
       final b = FacetBuilder(Tex.page.toDouble());
       buildHand(b, model.spec, side, shape: shape);

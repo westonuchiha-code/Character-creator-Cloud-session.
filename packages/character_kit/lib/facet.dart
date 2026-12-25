@@ -18,13 +18,18 @@ export 'src/facet/body.dart'
         HandShape,
         TailHinge,
         Tex,
+        cupInside,
         faceCorners,
         faceSurface,
         facetBindJoints,
         fistGrip,
+        gripBar,
         headOutline,
         headSection,
         headSurfaceToward,
+        palmPlane,
+        pinchGap,
+        pinchHold,
         tailSwing;
 export 'src/facet/cast.dart';
 export 'src/facet/character.dart';

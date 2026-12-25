@@ -26,6 +26,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart' show cupRest;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
@@ -100,6 +101,9 @@ Set<String> placedHands(String id) =>
 
 /// From the lips to the middle of the fist that holds the mic (metres).
 const _lipsToGrip = 0.085;
+
+/// Half a slim vape wand's thickness (metres, in a hand 10.5 cm wide).
+const _slimPen = 0.0119;
 
 /// From the lips to the middle of the fist that holds a vape wand to
 /// them (metres, Juno's size): a pen's mouthpiece end is about this far
@@ -3849,20 +3853,22 @@ void _vape(
 
   // The wand in the fist (the hand hanging at rest): its mouthpiece's end
   // from the hand joint, the way it points, and its points. (None there:
-  // a pen's length along the fist's grip, as a wand sits in it.)
+  // a pen's length along the cup hand's C, as a wand lies in it.)
   final inHand = _heldWand(arm.hand);
   final hang = arm.rh.asRotationMatrix();
-  final seat = Vector3(
-    0,
-    -math.sin(20 * math.pi / 180),
-    math.cos(20 * math.pi / 180),
-  );
+  final seat = Vector3(0, 0, 1);
   final fistAt = fistGripOf(root, arm.hand, rest);
   final grip =
       fistAt?.grip ?? Vector3(0.025 * size, -0.088 * size, 0.003 * size);
   final handW = fistAt?.handW ?? 0.11 * size;
+  // (it runs straight along the cup hand's C, lying in it: cupRest)
+  final (cupX, cupY) = cupRest([
+    for (var a = 0.0; a < 6.28; a += math.pi / 8)
+      (_slimPen * math.cos(a), _slimPen * math.sin(a)),
+  ]);
+  final inCup = Vector3(cupX, cupY, 0) * (handW / 0.105);
   final tip = inHand == null
-      ? grip + seat * (_lipsToWand * size)
+      ? grip + inCup + seat * (_lipsToWand * size)
       : hang.transformed(inHand.tip);
   final axis = inHand == null ? seat : hang.transformed(inHand.axis);
   final wandAll = inHand == null
