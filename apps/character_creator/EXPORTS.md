@@ -1952,6 +1952,27 @@ the two lamp cars of `show_truck_flush_test.dart`,
 `body_parts_flush_test.dart`); review sheet:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=lamps.
 
+### Cars: Slot mags, wire wheels, bus mirrors
+
+- `rim` has two more: `slotMag` (five broad arms with a slot between
+  each two, the brakes showing through) and `wire` (a wire wheel: 44
+  thin spokes crossing twice round a small cap, a dark back behind
+  them). They take every rim finish, size, width and tyre like the
+  other rims, and are in the wheel nodes as every rim is (`wheel.*`).
+- `mirrors` has one more: `bus` (tall chrome mirrors on two long
+  stalks, standing well out and forward of the doors). Nodes
+  `mirror.right` and `mirror.left`, children of their doors: they open
+  with them and are damaged and thrown off with them like the other
+  mirrors (Cars: Parts that come off). Where the body's mirrors stand
+  on the wings (the Retro Coupe), a mirror, of any kind, now takes
+  damage with its front wing (`wing.front.<side>`); before it took
+  none.
+
+Checked on every body (`packages/car_kit/test/wheel_mods_test.dart`,
+`wheels_test.dart`, `aero_test.dart`, `wheel_flush_test.dart`, `kit_flush_test.dart`,
+`body_parts_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=wheels.
+
 ### Cars: Interior condition
 
 The inside of every car has four conditions, like the damage stages

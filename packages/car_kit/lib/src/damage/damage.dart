@@ -325,6 +325,8 @@ String? damagePartOf(CarPiece p, String body) {
   }
   for (final s in const ['right', 'left']) {
     if (n == 'wing.$s' ||
+        // (A mirror standing on the wing, not on a door: with the wing.)
+        n == 'mirror.$s' ||
         n == 'flare.front.$s' ||
         n == 'flap.front.$s' ||
         n == 'moulding.front.$s' ||

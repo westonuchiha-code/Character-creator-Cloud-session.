@@ -1156,6 +1156,47 @@ void main() {
           ch: 330,
         );
       }
+      if (want('wheels')) {
+        // The new rims and the bus mirrors, on every body.
+        CarDesign Function(CarDesign, int) w(Map<String, String> parts) =>
+            (p, _) => _with(p, parts);
+        await _sheet(
+          'mods_wheels.png',
+          'Wheels and stance on every body: slot mags, wire wheels (chrome, '
+              'gold), bus mirrors, bus mirrors with the doors open',
+          presets,
+          [
+            (
+              'Slot mags',
+              w({'rim': 'slotMag', 'rimFinish': 'polishedLip'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Wire wheels',
+              w({'rim': 'wire', 'rimFinish': 'chrome'}),
+              const {},
+              _View.side,
+            ),
+            (
+              'Wire wheels, gold',
+              w({'rim': 'wire', 'rimFinish': 'gold', 'tyre': 'whitewall'}),
+              const {},
+              _View.wide,
+            ),
+            ('Bus mirrors', w({'mirrors': 'bus'}), const {}, _View.wide),
+            ('Bus mirrors', w({'mirrors': 'bus'}), const {}, _View.front),
+            (
+              'Bus mirrors, doors open',
+              w({'mirrors': 'bus'}),
+              const {'door.right', 'door.left', 'door.front.right'},
+              _View.wide,
+            ),
+          ],
+          cw: 380,
+          ch: 300,
+        );
+      }
       if (want('pipesDamage')) {
         // Every fitted exhaust at each damage stage, on every body.
         for (final stage in DamageStage.values.skip(1)) {

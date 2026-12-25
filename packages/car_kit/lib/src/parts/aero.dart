@@ -65,7 +65,11 @@ enum Overfenders {
 enum Mirrors {
   door('Door', 'The stock mirrors, on the doors\' front corners'),
   fender('Fender stalk', 'Chromed, on stalks on the wings: classic kei'),
-  aero('Aero', 'Slim wedges on blade arms');
+  aero('Aero', 'Slim wedges on blade arms'),
+  bus(
+    'Bus mirrors',
+    'Tall chrome mirrors on long stalks, standing well out from the doors',
+  );
 
   const Mirrors(this.label, this.note);
   final String label, note;

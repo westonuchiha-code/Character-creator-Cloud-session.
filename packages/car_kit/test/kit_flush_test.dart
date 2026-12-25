@@ -218,7 +218,7 @@ const aeros = <String, Map<String, String>>{
   'shark': {'wing': 'sharkFin'},
   'goal': {'wing': 'goalPost'},
   'flaps': {'wing': 'butterfly'},
-  'stands': {'wing': 'stands'},
+  'stands': {'wing': 'stands', 'mirrors': 'bus'},
 };
 
 /// Wrong pixels per 10000 at most with only one add-on in the picture

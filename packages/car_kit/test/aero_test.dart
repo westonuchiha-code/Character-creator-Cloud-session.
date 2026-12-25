@@ -39,7 +39,7 @@ const _slots = <String, (String, List<String>)>{
     // (box, fatRear, skirts: test/side_parts_test.dart.)
     ['none', 'riveted', 'bubble', 'offroad', 'box', 'fatRear', 'skirts'],
   ),
-  'mirrors': ('sides', ['door', 'fender', 'aero']),
+  'mirrors': ('sides', ['door', 'fender', 'aero', 'bus']),
   'visors': ('sides', ['none', 'smoke']),
   'bonnet': ('aero', ['stock', 'scoop', 'twinVents', 'ventedRace', 'pins']),
   'wing': (

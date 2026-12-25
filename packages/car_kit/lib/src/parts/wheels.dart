@@ -32,7 +32,9 @@ enum RimStyle {
   deepDish('Deep dish', 4),
   mesh('Mesh', 0),
   fineMesh('Fine mesh', 0),
-  turbine('Turbine', 0);
+  turbine('Turbine', 0),
+  slotMag('Slot mag', 5),
+  wire('Wire', 0);
 
   const RimStyle(this.label, this.spokes);
   final String label;
@@ -46,7 +48,8 @@ enum RimStyle {
   /// The flat lip round its edge, radially (metres).
   double get lip => switch (this) {
     deepDish => 0.032,
-    mesh => 0.02,
+    mesh || slotMag => 0.02,
+    wire => 0.018,
     steelDome => 0.022,
     steelCap => 0.012,
     fineMesh => 0.013,
@@ -56,7 +59,7 @@ enum RimStyle {
   /// How far its face sits in from the lip (the dish).
   double get dish => switch (this) {
     deepDish => 0.064,
-    mesh => 0.03,
+    mesh || slotMag || wire => 0.03,
     steelDome => 0.024,
     steelCap => 0.006,
     fineMesh => 0.014,
@@ -72,6 +75,8 @@ enum RimStyle {
     spoke6 => (0.03, 0.036),
     split5 => (0.013, 0.016),
     deepDish => (0.044, 0.058),
+    // (Broad arms, a kidney slot between each two.)
+    slotMag => (0.06, 0.105),
     _ => (0, 0),
   };
 
@@ -82,11 +87,17 @@ enum RimStyle {
   (int, double, double) get lattice => switch (this) {
     mesh => (16, 1, 0.014),
     fineMesh => (22, 1.5, 0.009),
+    // (Wire spokes: many, thin, crossing twice.)
+    wire => (22, 2, 0.008),
     _ => (0, 0, 0),
   };
 
   /// Its centre cap's radius.
-  double get cap => this == mesh ? 0.058 : centreCap;
+  double get cap => switch (this) {
+    mesh => 0.058,
+    wire => 0.046,
+    _ => centreCap,
+  };
 
   /// How much deeper the spokes sit at the hub than at the rim.
   double get concave => switch (this) {
@@ -1059,7 +1070,7 @@ class _Wheel {
         band(rb, zl, rb - 0.004, zf, polar, -1, 0.3);
         band(rb - 0.004, zf, 0.07, zf + 0.012, polar, 0.2, 1);
         fan(0.07, zf + 0.012, zf + 0.016, polar, 1);
-      case RimStyle.mesh || RimStyle.fineMesh:
+      case RimStyle.mesh || RimStyle.fineMesh || RimStyle.wire:
         lattice();
       case RimStyle.turbine:
         // A lip, the dish's wall, the concave face, a centre cap.

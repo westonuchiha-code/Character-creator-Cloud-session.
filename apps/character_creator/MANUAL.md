@@ -1000,6 +1000,10 @@ Categories and pages:
   (Night switch), run either side of the number plate where it is in
   the way, open with a boot or hatch they lie on, and get damaged with
   the bumper or lid they are on. Halo rings do not go with pop-up lids.
+  Two more **rims** (Wheels, Rims): **Slot mag** (five broad arms with
+  slots between them) and **Wire** (a wire wheel; try it in Chrome or
+  Gold with white-wall tyres). One more kind of **mirrors** (Aero,
+  Sides): **Bus mirrors**, tall chrome mirrors on long stalks.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's

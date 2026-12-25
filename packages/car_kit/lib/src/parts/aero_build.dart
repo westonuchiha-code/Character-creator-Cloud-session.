@@ -770,6 +770,40 @@ class _Aero {
             glass,
             toward: n,
           );
+        case Mirrors.bus:
+          // A tall mirror standing well out and forward on two long
+          // stalks from the door's corner.
+          final at = mount.at;
+          final mir = f(name, mover: _doorAt(side, at));
+          final head = at + out * 0.15 - back * 0.05 + _up * 0.03;
+          for (final dy in [0.075, -0.06]) {
+            mir.loft(
+              _rings(
+                // (To the head's inner edge, not into it.)
+                [
+                  at + out * flushGap + _up * (dy * 0.35),
+                  head + _up * dy - across * 0.06,
+                ],
+                _up,
+                _rect(-0.006, 0.006, -0.006, 0.006),
+              ),
+              _chrome,
+              open: 'both',
+            );
+          }
+          List<Vector3> ring(double z) => [
+            for (final (x, y) in _rect(-0.05, 0.05, -0.105, 0.105))
+              head + across * x + _up * y + n * z,
+          ];
+          mir.loft([ring(-0.012), ring(0.012)], _chrome);
+          mir.face(
+            [
+              for (final (x, y) in _rect(-0.042, 0.042, -0.097, 0.097))
+                head + across * x + _up * y + n * 0.016,
+            ],
+            glass,
+            toward: n,
+          );
         case Mirrors.fender:
           // On the wing's top beside the bonnet: the far one further
           // forward, where the driver sees it through the windscreen.
