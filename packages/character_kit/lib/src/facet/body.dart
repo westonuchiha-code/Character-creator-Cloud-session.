@@ -883,6 +883,15 @@ class LegSkin {
   static double rimOf(FacetSpec s) =>
       2 - (s.shoeH - s.ankleY) / (s.kneeY - s.ankleY);
 
+  /// The place [top] down the leg, where a sock takes the leg's place from
+  /// ([SockPart.linesFrom]): the ring there or before it, and how far on
+  /// it is to the next.
+  (int, double) linedFrom(double top) {
+    final (i, on) = _between(top);
+    if (on > 0.999) return (i + 1, 0);
+    return (i, on < 0.001 ? 0 : on);
+  }
+
   /// How much a point of its skin [t] down the leg, on the side of [p]
   /// (seen from above, round [c]), moves with the foot. (Between two rings
   /// the skin is stretched straight from one to the other, so it goes as
@@ -903,15 +912,39 @@ class LegSkin {
   }
 
   /// The corner points of ring [i] in [b] on [side], following the hip,
-  /// knee and ankle as the leg does; [out]: that much (metres) off it, for
-  /// what lies on the leg.
-  List<int> ring(FacetBuilder b, int i, double side, {double out = 0}) {
-    var pts = rings[i];
-    if (out != 0) {
+  /// knee and ankle as the leg does; [on]: that far on to the next ring, on
+  /// the skin between them; [out]: that much (metres) off it, for what lies
+  /// on the leg.
+  List<int> ring(
+    FacetBuilder b,
+    int i,
+    double side, {
+    double on = 0,
+    double out = 0,
+  }) {
+    Vector3 middle(List<Vector3> pts) {
       final c = Vector3.zero();
       for (final p in pts) {
         c.add(p / pts.length.toDouble());
       }
+      return c;
+    }
+
+    if (on > 0) {
+      final t = ts[i] * (1 - on) + ts[i + 1] * on;
+      final pts = [
+        for (final (k, p) in rings[i].indexed)
+          p * (1 - on) + rings[i + 1][k] * on,
+      ];
+      final c = middle(pts);
+      return [
+        for (final p in pts)
+          b.vert(Vector3(p.x * side, p.y, p.z), shinWt(this, t, p, c, side)),
+      ];
+    }
+    var pts = rings[i];
+    if (out != 0) {
+      final c = middle(pts);
       pts = [
         for (final p in pts)
           p + Vector3(p.x - c.x, 0, p.z - c.z).normalized() * out,
@@ -945,6 +978,14 @@ class LegSkin {
   }
 }
 
+/// What a point [p] of something worn on the shin follows, at [t] down the
+/// leg on the ring round [c] ([p] and [c] the left leg's; [side] -1: for
+/// the right): the shin and the foot, just as the leg's own skin there.
+Wt shinWt(LegSkin skin, double t, Vector3 p, Vector3 c, double side) {
+  final w = Wt(FJ.lowerLegL, FJ.footL, skin.shareAt(t, p, c));
+  return side < 0 ? w.mirrored : w;
+}
+
 /// A leg. What of it lies on the shoe (trousers that come down over it)
 /// goes into [hem] if given, to be drawn over the shoe.
 void buildLeg(FacetBuilder b, FacetSpec s, double side, {FacetBuilder? hem}) {
@@ -956,6 +997,22 @@ void buildLeg(FacetBuilder b, FacetSpec s, double side, {FacetBuilder? hem}) {
   ];
   List<int> ring(FacetBuilder to, int i) => skin.ring(to, i, side);
   _hemRows(vs, ts, [for (final r in s.leg) r.rx], 0.03, 1.6 / Tex.leg.h);
+  // (Down in the shoe a sock takes its place: it ends where that starts.)
+  // (Not a piece worn on its own: whole without the sock.)
+  final sock = b.apart ? null : FacetParts.sockOf(s);
+  if (sock?.linesFrom?.call(s) case final top?) {
+    final (i, on) = skin.linedFrom(top);
+    b.tube(
+      [
+        for (var k = 0; k <= i; k++) ring(b, k),
+        if (on > 0) skin.ring(b, i, side, on: on),
+      ],
+      Tex.leg,
+      [...vs.sublist(0, i + 1), if (on > 0) vs[i] * (1 - on) + vs[i + 1] * on],
+      capStart: true,
+    );
+    return;
+  }
   // The first ring that lies on the shoe: from the one above it down.
   var from = hem == null
       ? -1

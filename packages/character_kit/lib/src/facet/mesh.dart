@@ -129,6 +129,11 @@ class FacetBuilder {
   /// one.
   FacetBuilder? clearInto;
 
+  /// Whether it is for pieces a game puts on and takes off on their own
+  /// (`equip_pieces.dart`): each whole, whatever else is worn, and a sock
+  /// just over the leg that is there without it.
+  bool apart = false;
+
   /// Size of the texture page the texel coordinates are in.
   final double pageSize;
 
@@ -320,17 +325,20 @@ class FacetBuilder {
 
   /// A tube through [rings] (each the same number of points, going round
   /// the same way), textured from [rect]: u round the tube, v per ring
-  /// from [vs]. [uShift] turns the texture round the tube (0..1).
+  /// from [vs] (or per corner from [cornerVs], rings that do not lie
+  /// level). [uShift] turns the texture round the tube (0..1).
   void tube(
     List<List<int>> rings,
     TexRect rect,
     List<double> vs, {
+    List<List<double>>? cornerVs,
     double uShift = 0,
     bool capStart = false,
     bool capEnd = false,
     bool Function(int band, int side)? skip,
   }) {
     final n = rings.first.length;
+    double v(int ring, int k) => cornerVs?[ring][k] ?? vs[ring];
     Vector3 centre(List<int> r) {
       final c = Vector3.zero();
       for (final i in r) {
@@ -349,10 +357,10 @@ class FacetBuilder {
         final u0 = uShift + k / n, u1 = uShift + (k + 1) / n;
         final idx = [lo[k1], lo[k], up[k], up[k1]];
         final tx = [
-          rect.at(u1, vs[j]),
-          rect.at(u0, vs[j]),
-          rect.at(u0, vs[j + 1]),
-          rect.at(u1, vs[j + 1]),
+          rect.at(u1, v(j, k1)),
+          rect.at(u0, v(j, k)),
+          rect.at(u0, v(j + 1, k)),
+          rect.at(u1, v(j + 1, k1)),
         ];
         // Collapsed edges (a ring pinched to a point) make triangles.
         final keep = <int>[];

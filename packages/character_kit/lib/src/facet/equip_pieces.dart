@@ -1508,7 +1508,7 @@ EquipPiece? _bottomPiece(CharacterDesign d, FacetLook look, String end) {
     FacetBuilder(Tex.page.toDouble()),
     FacetBuilder(Tex.page.toDouble()),
   );
-  final legs = FacetBuilder(Tex.page.toDouble());
+  final legs = FacetBuilder(Tex.page.toDouble())..apart = true;
   final hem = FacetBuilder(Tex.page.toDouble());
   for (final side in [1.0, -1.0]) {
     buildLeg(legs, s, side, hem: hem);
@@ -1776,9 +1776,9 @@ EquipPiece? _sockPiece(CharacterDesign d, FacetLook look) {
     worn.copyWith(socks: 'plain').toSpec(),
     look.textureScale,
   );
-  final legs = FacetBuilder(Tex.page.toDouble());
+  final legs = FacetBuilder(Tex.page.toDouble())..apart = true;
   final hem = FacetBuilder(Tex.page.toDouble());
-  final tube = FacetBuilder(Tex.page.toDouble());
+  final tube = FacetBuilder(Tex.page.toDouble())..apart = true;
   for (final side in [1.0, -1.0]) {
     buildLeg(legs, s, side, hem: hem);
     part.build?.call(tube, s, side);

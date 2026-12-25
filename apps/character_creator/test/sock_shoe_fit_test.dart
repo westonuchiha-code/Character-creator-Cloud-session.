@@ -8,7 +8,8 @@
 //    leg in it is; what is out (the leg, or greaves over it) is in the
 //    file's shoe marker;
 //  * every frame of every move the .glb carries, on a spread of bases and
-//    shoes: no further out than the bare leg is there (to 2.5 mm).
+//    shoes: no further out than the bare leg is there (a sock to 0.1 mm,
+//    greaves to 2.5).
 //
 //   flutter test test/sock_shoe_fit_test.dart
 //     --dart-define=REPORT=true: prints the worst of each
@@ -50,10 +51,14 @@ const _knownPlate = {
   'Extreme sliders, short · shoe_platform_hi_quilted': 109.0,
 };
 
+/// How much further out (mm) of a shoe a sock may be than the bare leg:
+/// not at all (the measure's own grain). It lies just where the skin does.
+const _sock = 0.1;
+
 /// In every move, how much further out (mm) than the bare leg greaves are
 /// on the shortest, fattest legs, which stand out of the same shoes
 /// themselves (by up to 122 mm in a jump) and are marked. On every other
-/// base, and socks on every base: [shoeBentClearMm].
+/// base: [shoeBentClearMm].
 const _knownOverLeg = {'Extreme sliders, short · armour_greaves': 7.0};
 
 CharacterDesign _worn(CharacterDesign d, String shoe, String socks) =>
@@ -151,6 +156,7 @@ void main() {
             };
             final plate = socks == 'armour_greaves';
             final more = mm > legs[i] + clear;
+            if (!plate && mm > legs[i] + _sock) wrong.add('$why: over the leg');
             final through = math.max(more ? mm : 0.0, plate ? sunk : 0.0);
             // Out where the leg is: the file says so (half a mm for its
             // rounding).
@@ -262,19 +268,23 @@ void main() {
         }
 
         final bare = await of('plain');
+        final legs = <Object, double>{};
         for (final socks in _socks) {
           final worn = await of(socks);
+          final limit = socks == 'armour_greaves'
+              ? _knownOverLeg['$name · $socks'] ?? shoeBentClearMm
+              : _sock;
           var most = 0.0, more = 0.0, at = '', moreAt = '';
           for (final p in poses.values) {
             final mm = posed(worn, p);
             if (mm > most) (most, at) = (mm, p.$4);
-            if (mm <= shoeBentClearMm) continue;
-            final over = mm - posed(bare, p);
+            if (mm <= _sock) continue;
+            final over = mm - (legs[p] ??= posed(bare, p));
             if (over > more) (more, moreAt) = (over, p.$4);
-            if (over > (_knownOverLeg['$name · $socks'] ?? shoeBentClearMm)) {
+            if (over > limit && mm > limit) {
               wrong.add(
                 '$name · $shoe · $socks, ${p.$4}: ${mm.toStringAsFixed(1)} '
-                'mm, ${over.toStringAsFixed(1)} more than the leg',
+                'mm, ${over.toStringAsFixed(2)} more than the leg',
               );
             }
           }
@@ -284,7 +294,7 @@ void main() {
               '$name · $shoe · $socks: ${file.animations.length} clips, '
               '$frames frames, ${poses.length} bends: most '
               '${most.toStringAsFixed(1)} mm ($at), over the leg '
-              '${more.toStringAsFixed(1)} mm ($moreAt)',
+              '${more.toStringAsFixed(2)} mm ($moreAt)',
             );
           }
         }

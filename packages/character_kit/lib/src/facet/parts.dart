@@ -597,6 +597,7 @@ class SockPart extends FacetPart {
     required super.id,
     required super.label,
     this.build,
+    this.linesFrom,
     this.paint,
     super.channels = const [ColorChannel.sock],
     super.triangles = 96,
@@ -605,6 +606,11 @@ class SockPart extends FacetPart {
     this.overBottoms = false,
   }) : super(slot: PartSlot.socks);
   final void Function(FacetBuilder b, FacetSpec s, double side)? build;
+
+  /// How far down the leg (1 the knee, 2 the ankle) it takes the leg's
+  /// place from, down into the shoe (`shinLining`), or null if it does not:
+  /// the leg ends there, so there is no more in the shoe than a bare leg.
+  final double? Function(FacetSpec s)? linesFrom;
   final PartPaint? paint;
 
   /// Worn over the bottoms' legs, not under them (greaves): as a piece it
@@ -903,6 +909,11 @@ abstract final class FacetParts {
       return b.triangleCount + hat.triangleCount;
     }
 
+    void legs(FacetBuilder b) {
+      buildLeg(b, s, 1);
+      buildLeg(b, s, -1);
+    }
+
     return {
       PartSlot.hair: count(
         (b, hat) => buildHairAndAccessories(b, hat, b, s, accessories: false),
@@ -924,18 +935,21 @@ abstract final class FacetParts {
         buildArm(b, s, -1);
       }),
       PartSlot.bottom: count((b, _) {
-        buildLeg(b, s, 1);
-        buildLeg(b, s, -1);
+        legs(b..apart = true);
         bottomOf(s)?.buildExtra?.call(b, b, s);
       }),
       PartSlot.shoes: count((b, _) {
         buildShoe(b, s, 1);
         buildShoe(b, s, -1);
       }),
-      PartSlot.socks: count((b, _) {
-        sockOf(s)?.build?.call(b, s, 1);
-        sockOf(s)?.build?.call(b, s, -1);
-      }),
+      // (What they add: less the leg they take the place of in the shoe.)
+      PartSlot.socks:
+          count((b, _) {
+            sockOf(s)?.build?.call(b, s, 1);
+            sockOf(s)?.build?.call(b, s, -1);
+          }) +
+          count((b, _) => legs(b)) -
+          count((b, _) => legs(b..apart = true)),
     };
   }
 }
