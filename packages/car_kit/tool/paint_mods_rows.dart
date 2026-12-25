@@ -65,6 +65,107 @@ const _cast = [
 
 final paintModSheets = [
   PaintSheet(
+    'manga',
+    'Car Creator: manga liveries, on all nine bodies',
+    'A car drawn as a comic\'s page draws one. The paint is the paper, the '
+        'livery\'s first colour the ink and its second the tone or spot '
+        'colour: all three recolour like any livery. Painted into the '
+        'car\'s texture, so the exported file has them as they look here.',
+    [
+      PaintRow(
+        'Manga ink',
+        'Ink outlines along the panels\' edges, the lower body cross-hatched '
+            'in shadow. Black on white paper.',
+        {'livery': 'mangaInk'},
+        colors: {'paint': 0xFFF4F1E6, 'livery1': 0xFF17151C},
+        views: ['', 'side', '', 'side', '', 'side', '', 'side', ''],
+      ),
+      PaintRow(
+        'Manga ink, from behind and above',
+        'How it runs over the tail and the top.',
+        {'livery': 'mangaInk'},
+        colors: {'paint': 0xFFF4F1E6, 'livery1': 0xFF17151C},
+        views: [
+          'rear',
+          'top',
+          'rear',
+          'top',
+          'rear',
+          'top',
+          'rear',
+          'top',
+          'rear',
+        ],
+      ),
+      PaintRow(
+        'Manga screentone',
+        'Ink outlines, and screentone dots that grow toward the sills. The '
+            'dots take the second colour: grey here.',
+        {'livery': 'mangaTone'},
+        colors: {
+          'paint': 0xFFF4F1E6,
+          'livery1': 0xFF17151C,
+          'livery2': 0xFF6A6E78,
+        },
+        views: ['side', '', 'side', '', 'side', '', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Manga speed lines',
+        'Speed lines streaking back along the sides and over the roof, a '
+            'few in a second colour.',
+        {'livery': 'mangaSpeed'},
+        colors: {
+          'paint': 0xFFF4F1E6,
+          'livery1': 0xFF17151C,
+          'livery2': 0xFFE0408C,
+        },
+        views: ['', 'side', 'rear', 'side', '', 'top', 'side', '', 'side'],
+      ),
+      PaintRow(
+        'Manga burst',
+        'Focus lines closing in on a jagged flash in the middle of each '
+            'side.',
+        {'livery': 'mangaBurst'},
+        colors: {
+          'paint': 0xFFF4F1E6,
+          'livery1': 0xFF17151C,
+          'livery2': 0xFFF2D640,
+        },
+        view: 'side',
+      ),
+      PaintRow(
+        'Manga spot colour',
+        'Ink and hatching, the tail in one spot colour that breaks up into '
+            'dots toward the nose.',
+        {'livery': 'mangaSpot'},
+        colors: {
+          'paint': 0xFFF4F1E6,
+          'livery1': 0xFF17151C,
+          'livery2': 0xFFD8302C,
+        },
+        views: ['side', '', 'rear', 'side', '', 'side', 'top', 'side', ''],
+      ),
+      PaintRow(
+        'Any ink, any paper',
+        'The same liveries recoloured: each body in its own paper, ink and '
+            'tone.',
+        {'livery': 'mangaSpot'},
+        colorSets: [
+          {'paint': 0xFFFFF4C8, 'livery1': 0xFF1D2B5C, 'livery2': 0xFFE8742A},
+          {'paint': 0xFF17151C, 'livery1': 0xFFF4F1E6, 'livery2': 0xFF38C0D8},
+          {'paint': 0xFFFFD9EC, 'livery1': 0xFF5A2A8A, 'livery2': 0xFF2BA8A4},
+          {'paint': 0xFF9EDFC0, 'livery1': 0xFF14323A, 'livery2': 0xFFFF4FA0},
+          {'paint': 0xFFF2D640, 'livery1': 0xFF17151C, 'livery2': 0xFFD8302C},
+          {'paint': 0xFF1D2B5C, 'livery1': 0xFFF2D640, 'livery2': 0xFFE0408C},
+          {'paint': 0xFFF4F1E6, 'livery1': 0xFFC8302C, 'livery2': 0xFF2A58C8},
+          {'paint': 0xFFB8A2E0, 'livery1': 0xFF2A1A4A, 'livery2': 0xFFF2D640},
+          {'paint': 0xFFE8742A, 'livery1': 0xFF17151C, 'livery2': 0xFFF4F1E6},
+        ],
+        view: 'side',
+      ),
+    ],
+  ),
+  PaintSheet(
     'paint_finishes',
     'Car Creator: metal-flake and colour-shift paint, on all nine bodies',
     'Two new finishes beside Solid, Metallic, Pearl, Candy, Satin, Matte and '

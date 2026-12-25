@@ -1117,7 +1117,19 @@ Categories and pages:
   Under (skid plates, spare wheel).
 - **Livery**: Livery (pattern, colours, race number; the newest:
   Lightning, Diagonal bands and Sunrise, a '70s sun rising from the
-  sill; the race number also comes as a **Colour disc**, a **Number
+  sill; and five **Manga** liveries that draw the car as a comic's page
+  does: **Manga ink** (ink outlines along the belt, sills, arches, roof
+  and the doors' cuts, the lower body cross-hatched in shadow), **Manga
+  screentone** (the outlines, and dots that grow toward the sills),
+  **Manga speed lines** (streaks back along the sides and over the
+  roof, a few in the second colour), **Manga burst** (focus lines
+  closing in on a jagged flash on each side) and **Manga spot colour**
+  (ink and hatching, the tail in one colour breaking up into dots). The
+  car's Paint colour is the paper, Livery colour the ink, Livery second
+  colour the tone or spot colour: set black on white for the classic
+  look, or any three colours. They fit every body's own lines, and
+  wear, rust and dirt go over them like any paint; the race number
+  also comes also comes as a **Colour disc**, a **Number
   board** and **Shadowed numerals** in two colours of your own, **Number
   colour** and **Number second colour**, and **Number on top** puts it
   on the bonnet, the roof or both as well as the doors), Wrap (the

@@ -2037,7 +2037,10 @@ know is in `gameData`:
   `sunset`, `swooshSplit`, `vFront`) and the colours it uses (one or
   two opaque ARGB numbers). `livery.livery` and `livery.colors` are the
   livery's, as before (new ids: `lightning`, `diagonalBands`, `broadcast`,
-  `sunrise`). Both are already painted in the picture; the ids are for
+  `sunrise`, and the manga liveries `mangaInk`, `mangaTone`,
+  `mangaSpeed`, `mangaBurst`, `mangaSpot`: for those `livery.colors` is
+  the ink, then the tone or spot colour (`mangaInk`: the ink alone), and
+  the paper is the car's `paint` colour). Both are already painted in the picture; the ids are for
   a game that wants to name or sort cars by their paintwork.
 - `livery.number` (the numerals, or null), `livery.numberStyle`
   (`plain`, `panel`, `roundel`, `disc`, `board`, `shadowed`),

@@ -1199,4 +1199,149 @@ void main() {
       });
     }
   });
+  group('manga liveries', () {
+    const paper = 0xFFF4F1E6, ink = 0xFF17151C, tone = 0xFFD8302C;
+    const ids = [
+      'mangaInk',
+      'mangaTone',
+      'mangaSpeed',
+      'mangaBurst',
+      'mangaSpot',
+    ];
+    const colors = {'paint': paper, 'livery1': ink, 'livery2': tone};
+
+    test('are liveries, the ink and the tone the livery\'s colours', () {
+      final all = [for (final o in CarKit.slot('livery')!.options) o.id];
+      expect(all, containsAll(ids));
+      for (final id in ids) {
+        final d = _car('roadster', {'livery': id}, colors: colors);
+        expect(CarKit.validate(d), isEmpty, reason: id);
+        expect(CarDesign.fromJson(jsonDecode(jsonEncode(d.toJson()))), d);
+      }
+    });
+
+    for (final b in carBodies) {
+      test('${b.id}: each inks the paper, and is in the exported file', () {
+        final plain = buildCarModel(_car(b.id, const {}, colors: colors)).page!;
+        final pages = <String, Uint32List>{};
+        for (final id in ids) {
+          final why = '${b.id} $id';
+          final m = buildCarModel(_car(b.id, {'livery': id}, colors: colors));
+          final page = pages[id] = m.page!;
+          // Ink on both sides, the same amount (they are painted alike),
+          // and the paper still showing between the strokes: a drawing,
+          // not a coat.
+          var inked = 0, toned = 0, left = 0, all = 0, same = 0;
+          for (final t in [Atlas.sideR, Atlas.sideL]) {
+            final a = _texels(page, t).toList(), p = _texels(plain, t).toList();
+            for (var i = 0; i < a.length; i++) {
+              if (p[i] >>> 24 != 255) continue;
+              all++;
+              if (a[i] == p[i]) {
+                same++;
+                continue;
+              }
+              final toInk = _dist(a[i], ink), toTone = _dist(a[i], tone);
+              if (toInk < toTone && toInk < _dist(a[i], paper)) {
+                inked++;
+                if (t == Atlas.sideL) left++;
+              } else if (toTone < _dist(a[i], paper)) {
+                toned++;
+              }
+            }
+          }
+          expect(inked, greaterThan(250), reason: why);
+          expect(left, closeTo(inked / 2, inked * 0.04 + 6), reason: why);
+          expect(same, greaterThan(all * 0.3), reason: why);
+          // (All but the plain ink have their second colour.)
+          if (id != 'mangaInk') expect(toned, greaterThan(60), reason: why);
+          final glb = exportCarGlb(m);
+          _expectPageExported(m, glb, why);
+          final livery = glbGameData(glb)['livery']! as Map;
+          expect(livery['livery'], id, reason: why);
+          expect(
+            livery['colors'],
+            id == 'mangaInk' ? [ink] : [ink, tone],
+            reason: why,
+          );
+        }
+        // Each is its own drawing.
+        for (final a in ids) {
+          for (final c in ids) {
+            if (a.compareTo(c) >= 0) continue;
+            var diff = 0;
+            for (var i = 0; i < plain.length; i++) {
+              if (pages[a]![i] != pages[c]![i]) diff++;
+            }
+            expect(diff, greaterThan(300), reason: '${b.id} $a / $c');
+          }
+        }
+      });
+    }
+
+    test('the outlines follow each body\'s own panels', () {
+      // The same livery on two bodies is not the same drawing: the belt,
+      // the arches and the doors' cuts are where that body has them.
+      final pages = [
+        for (final b in carBodies)
+          buildCarModel(
+            _car(b.id, const {'livery': 'mangaInk'}, colors: colors),
+          ).page!,
+      ];
+      final plains = [
+        for (final b in carBodies)
+          buildCarModel(_car(b.id, const {}, colors: colors)).page!,
+      ];
+      Set<int> inkAt(int i) => {
+        for (
+          var y = Atlas.sideR.y.toInt();
+          y < Atlas.sideR.y + Atlas.sideR.h;
+          y++
+        )
+          for (
+            var x = Atlas.sideR.x.toInt();
+            x < Atlas.sideR.x + Atlas.sideR.w;
+            x++
+          )
+            if (pages[i][y * pageTexels + x] != plains[i][y * pageTexels + x])
+              y * pageTexels + x,
+      };
+      final inks = [for (var i = 0; i < pages.length; i++) inkAt(i)];
+      for (var i = 0; i < inks.length; i++) {
+        for (var j = i + 1; j < inks.length; j++) {
+          final onlyOne =
+              inks[i].difference(inks[j]).length +
+              inks[j].difference(inks[i]).length;
+          expect(
+            onlyOne,
+            greaterThan(200),
+            reason: '${carBodies[i].id} / ${carBodies[j].id}',
+          );
+        }
+      }
+    });
+
+    test('they wear and get dirty like any paint', () {
+      for (final b in carBodies) {
+        Uint32List page(Map<String, String> more) => buildCarModel(
+          _car(b.id, {'livery': 'mangaSpot', ...more}, colors: colors),
+        ).page!;
+        final clean = page(const {});
+        for (final more in const [
+          {'wear': 'barnFind'},
+          {'dirt': 'muddy'},
+        ]) {
+          final worn = page(more);
+          var changed = 0;
+          for (final t in [Atlas.sideR, Atlas.sideL, Atlas.top]) {
+            final a = _texels(clean, t).toList(), w = _texels(worn, t).toList();
+            for (var i = 0; i < a.length; i++) {
+              if (a[i] != w[i]) changed++;
+            }
+          }
+          expect(changed, greaterThan(400), reason: '${b.id} $more');
+        }
+      }
+    });
+  });
 }

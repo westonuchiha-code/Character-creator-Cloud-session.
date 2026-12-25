@@ -35,7 +35,11 @@ final _cars = <String, Map<String, String>>{
     'visors': 'smoke',
     'wing': 'roofLip',
   },
-  'tint': {'banner': 'plain', 'stickerRear': 'bearYellow', 'stickerWindow': 'die'},
+  'tint': {
+    'banner': 'plain',
+    'stickerRear': 'bearYellow',
+    'stickerWindow': 'die',
+  },
 };
 
 void main() {

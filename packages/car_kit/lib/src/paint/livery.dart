@@ -13,6 +13,7 @@ import '../design.dart';
 import '../geometry.dart';
 import 'finish.dart';
 import 'lettering.dart';
+import 'manga.dart';
 import 'page.dart';
 import 'patterns.dart';
 import 'service_crests.dart';
@@ -88,7 +89,40 @@ enum Livery {
     'A station car: the lower body in one colour under a fine line, '
         'signal waves ringing out over the rear wheel',
     3,
+  ),
+  // The manga liveries (manga.dart): the paint is the paper, the first
+  // colour the ink, the second the tone or the spot colour.
+  mangaInk(
+    'Manga ink',
+    'Drawn like a comic: ink outlines along the panels, the lower body '
+        'cross-hatched in shadow. The paint is the paper',
+    1,
+  ),
+  mangaTone(
+    'Manga screentone',
+    'Ink outlines, and screentone dots that grow toward the sills',
+    2,
+  ),
+  mangaSpeed(
+    'Manga speed lines',
+    'Speed lines streaking back along the sides and over the roof, a few '
+        'in a second colour',
+    2,
+  ),
+  mangaBurst(
+    'Manga burst',
+    'Focus lines closing in on a jagged flash in the middle of each side',
+    2,
+  ),
+  mangaSpot(
+    'Manga spot colour',
+    'Ink outlines and hatching, the tail in one spot colour that breaks '
+        'up into dots toward the nose',
+    2,
   );
+
+  /// One of the manga liveries (manga.dart).
+  bool get manga => index >= mangaInk.index && index <= mangaSpot.index;
 
   const Livery(this.label, this.note, this.colours);
   final String label, note;
@@ -502,8 +536,14 @@ class LiveryPaint {
     final clear = f.stripTop;
     final fa = f.body.frontAxleS, ra = f.body.rearAxleS;
     final arch = f.body.archRadius;
+    if (spec.livery.manga) return mangaChannel(spec.livery, f, face, s, h, z);
     switch (spec.livery) {
       case Livery.none:
+      case Livery.mangaInk:
+      case Livery.mangaTone:
+      case Livery.mangaSpeed:
+      case Livery.mangaBurst:
+      case Livery.mangaSpot:
         return 0;
       case Livery.twinStripes:
         if (side) return 0;
