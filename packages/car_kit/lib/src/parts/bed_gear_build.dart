@@ -12,6 +12,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 import 'package:room_kit/room_kit.dart' show RoomTexture, roomTextures;
 
+import '../bodies/shell_lines.dart';
 import '../geometry.dart';
 import '../model.dart';
 import '../mounts.dart';
@@ -175,6 +176,74 @@ class _Seat {
       b.workBox();
   }
   return (b.finish(), b.movers);
+}
+
+/// [movers] with each lid that carries a bed part [load] opening only as
+/// far as what is on it clears the cabin's back glass on the body with
+/// the lines [L] (a work box on a short boot lid that opens from the
+/// glass would swing into the cabin; a real lid stops on its load). A
+/// lid that carries nothing, or whose load clears, opens as before.
+List<CarMover> clearLoadedLids(
+  List<CarMover> movers,
+  List<CarPiece> load,
+  ShellLines? L,
+) {
+  if (L == null || load.isEmpty) return movers;
+  return [
+    for (final mv in movers)
+      switch ([
+        for (final p in load)
+          if (p.mover == mv.id) ...p.mesh.points(p.position),
+      ]) {
+        final pts when pts.isEmpty || mv.slide != null => mv,
+        final pts => () {
+          bool clear(double a) => pts.every((q) {
+            final r = _turned(q, mv.pivot, mv.axis, a);
+            if (r.y < L.rearFootY) return true;
+            final y = math.min(r.y, L.roofEdgeY);
+            return r.x <= L.backX(y) - _glassRoom;
+          });
+          if (clear(mv.angle)) return mv;
+          // (The most it can open with its load clear of the glass.)
+          var lo = 0.0, hi = 1.0;
+          for (var i = 0; i < 30; i++) {
+            final t = (lo + hi) / 2;
+            if (clear(mv.angle * t)) {
+              lo = t;
+            } else {
+              hi = t;
+            }
+          }
+          return CarMover(
+            mv.id,
+            mv.pivot,
+            mv.axis,
+            mv.angle * lo,
+            on: mv.on,
+            sill: mv.sill,
+            opensWith: mv.opensWith,
+          );
+        }(),
+      },
+  ];
+}
+
+/// How far a lid's load keeps off the back glass, open (metres).
+const _glassRoom = 0.03;
+
+/// [q] turned [a] radians about [axis] (unit) through [pivot].
+Vector3 _turned(Vector3 q, Vector3 pivot, Vector3 axis, double a) {
+  final v = q - pivot;
+  final c = math.cos(a), s = math.sin(a);
+  return pivot + v * c + axis.cross(v) * s + axis * (axis.dot(v) * (1 - c));
+}
+
+extension on Mesh {
+  /// Its corners moved by [at].
+  List<Vector3> points(Vector3 at) => [
+    for (var i = 0; i + 2 < positions.length; i += 3)
+      Vector3(positions[i], positions[i + 1], positions[i + 2]) + at,
+  ];
 }
 
 /// The lid a part on [m]'s deck rides on (null: the body).

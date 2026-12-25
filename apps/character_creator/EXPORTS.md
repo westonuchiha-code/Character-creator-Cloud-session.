@@ -1963,7 +1963,11 @@ Where each stands depends on the body (`bedPlaceOf(mounts)`, the file's
   smaller box on a skirt that follows it. On a lid that opens they ride
   on it (under its node; `bedParts.ridesOn` names it, and the work
   box's sides are hinge nodes on that lid's node, `on` in their
-  extras).
+  extras). A lid opens only as far as what is on it keeps 3 cm off the
+  back glass (the Retro Coupe's short boot lid stops short with the
+  work box on it, about 51 degrees in place of 68): its `openAngle` in
+  the file is that angle (car_kit's `clearLoadedLids`; checked by
+  `bed_parts_test.dart`).
 - `roof` (the Hot Hatch, the Kei Van, the Kei 4x4, the Micro Van, the
   Tall Wagon, whose tail's top is the roof's end): on the roof's back
   half, the same way.

@@ -225,6 +225,9 @@ CarModel _build(CarDesign d, bool fit) {
     lids: _lidReach(built),
   );
   kitPieces.addAll(bedPieces);
+  // (A lid with a bed part on it opens only as far as that clears the
+  // cabin.)
+  final lidMovers = clearLoadedLids(movers, bedPieces, ShellLines.of(body.id));
   // The front plate stands on the bumper that is fitted: before a face
   // that comes further forward than the stock one, never sunk in it.
   _seatFrontPlate(shell, kitPieces);
@@ -467,7 +470,7 @@ CarModel _build(CarDesign d, bool fit) {
   // (Twin rear doors: everything on the rear lid, kit parts and
   // stickers too, split onto its two doors.)
   final (doored, shellMovers) = twinRearDoors(shellSpec, body.id, placed, [
-    for (final m in movers) m.moved(lift),
+    for (final m in lidMovers) m.moved(lift),
   ]);
   final (pieces, windows) = fitWindows(doored, shellMovers);
   final glowColor = col('glow');

@@ -1080,7 +1080,8 @@ Categories and pages:
   buttons). On the Kei Truck they stand on the bed's sides. A car with
   no bed gets the same part made for its back: on the Retro Coupe, the
   Roadster and the Gullwing Coupe on the boot or tail deck (riding on
-  a lid that opens), on the Hot Hatch and the vans on the roof's back
+  a lid that opens; the lid then opens only as far as its load clears
+  the back window), on the Hot Hatch and the vans on the roof's back
   half. Something greyed out says what is in its place: a load in the
   bed (the cover and the work box take the whole bed), a wing, or what
   stands on the roof. They get damaged together (Damage page, **Bed

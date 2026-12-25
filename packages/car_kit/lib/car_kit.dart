@@ -51,7 +51,8 @@ export 'src/parts/back_fit.dart';
 export 'src/parts/back_fit_build.dart' show BackBuild, buildBack;
 export 'src/parts/back_fit_paint.dart' show paintBack;
 export 'src/parts/bed_gear.dart';
-export 'src/parts/bed_gear_build.dart' show bedGearTexture, buildBedTop;
+export 'src/parts/bed_gear_build.dart'
+    show bedGearTexture, buildBedTop, clearLoadedLids;
 export 'src/parts/shell_cuts.dart';
 export 'src/parts/shell_cuts_build.dart'
     show
