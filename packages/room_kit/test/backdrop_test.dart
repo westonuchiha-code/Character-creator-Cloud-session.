@@ -204,6 +204,38 @@ void main() {
     expect(seen, greaterThanOrEqualTo(3));
   });
 
+  // Far peaks stand as high over the horizon from the middle of a small
+  // area as of a big one (set in metres, they stood over the 35 m snowy
+  // town like a wall: 42 degrees up); and under snow the land past the
+  // area's edge is white as the area is, not the grass under it.
+  test('far peaks keep their height in the sky; snow whitens the skirt', () {
+    const deg = math.pi / 180;
+    final tops = <String, double>{};
+    for (final d in outdoor) {
+      if (d.backdrop != AreaBackdrop.mountains) continue;
+      final m = _backdrop(withTimeOfDay(d, DayTime.day)).mesh!;
+      final p = m.positions;
+      var top = 0.0;
+      for (var v = 0; v * 3 < p.length; v++) {
+        final x = p[v * 3], y = p[v * 3 + 1], z = p[v * 3 + 2];
+        top = math.max(top, math.atan2(y, math.sqrt(x * x + z * z)));
+      }
+      tops[d.name] = top;
+    }
+    expect(tops.length, greaterThanOrEqualTo(2));
+    final forest = tops[forestSample.name]!;
+    for (final e in tops.entries) {
+      expect(e.value, closeTo(forest, 3 * deg), reason: e.key);
+    }
+
+    // (The skirt's first corners: at the area's edge.)
+    final snow = _backdrop(withTimeOfDay(snowTownSample, DayTime.day)).mesh!;
+    final c = snow.colors![0];
+    final r = c >> 16 & 255, g = c >> 8 & 255, b = c & 255;
+    expect(math.min(r, math.min(g, b)), greaterThan(150), reason: 'white');
+    expect((r - g).abs() + (g - b).abs(), lessThan(60), reason: 'not green');
+  });
+
   test('the file draws the backdrop without fog', () {
     final j = glbJson(exportRoomGlb(roadSample));
     final mats = (j['materials']! as List).cast<Map>();

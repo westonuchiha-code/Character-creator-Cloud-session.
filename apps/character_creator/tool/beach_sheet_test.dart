@@ -68,24 +68,8 @@ Camera _frame(
   return _look(mid + dir * dist, mid, fov: fov);
 }
 
-/// The lakeside edge of town with its lake made a beach: a flat white sand
-/// shore 5 m wide, wet sand at the waterline and surf foam on the water.
-RoomDesign beachTown() {
-  final d = townEdgeSample;
-  return d.copyWith(
-    waters: [
-      for (final w in d.waters)
-        w.copyWith(
-          shore: 'phSandWhite',
-          beach: 5,
-          wet: 1,
-          foam: true,
-          flat: true,
-          colour: 0xFF2EA6B4,
-        ),
-    ],
-  );
-}
+/// The ready-made beach town (room_kit's [beachTownSample]).
+RoomDesign beachTown() => beachTownSample;
 
 /// A cove: 30 × 30 m of open ground running down to a big lake made a
 /// beach like [beachTown]'s, for what the town's small lake has no room

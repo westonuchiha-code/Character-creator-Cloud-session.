@@ -1997,10 +1997,12 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   moon stand change), so a game can blend times and hide the clouds,
   sun, moon or stars for its weather (EXPORTS.md, "The sky").
 - **Far backdrops.** Every ready-made outdoor area has a far backdrop
-  behind it: hills (Back yard, Lakeside edge of town, Road network),
-  wooded hills (Meadow hollow, Track kit circuit), a city skyline
-  (Interchange, Town streets), mountains (Cedar pass) or a harbour (The
-  works). A skyline's city stands small and far behind the town's own
+  behind it: hills (Back yard, Lakeside edge of town, Beach town, Road
+  network), wooded hills (Meadow hollow, Track kit circuit), a city
+  skyline (Interchange, Town streets), mountains (Cedar pass, Snowy
+  mountain town) or a harbour (The works). Far peaks stand as high in
+  the sky round a small area as round a big one, and under snow the
+  land past the area's edge is white too. A skyline's city stands small and far behind the town's own
   roofs, not over the streets. Far buildings have a shaded side, ridges and peaks have lit
   and shaded slopes, and far things fade toward blue. At night the
   windows of the skyline and the harbour light up, and so do far houses
@@ -2017,6 +2019,14 @@ from the open front (with a branch), meadow in drifts, groves, bushes,
 rocks, flowers and grass, and a battle set-up on the trampled clearing.
 Load it to walk round in, to start your own area from, or to export
 straight away.
+
+**Ready-made outdoor areas: Beach town and Snowy mountain town.** Also
+in Load > Ready-made. Beach town is the Lakeside edge of town with its
+lake made a beach: a flat white sand shore 5 m wide, wet sand at the
+waterline and surf foam. Snowy mountain town is a 35 m × 35 m town under
+snow: a slushy street, a log cabin, a house and an inn, pine hills
+behind under far peaks, a frozen pond, snowmen, a sled, firewood and
+string lights. Both export like every area, with every time of day.
 
 **Ready-made outdoor area: Lakeside edge of town.** Also in Load >
 Ready-made: 50 m × 50 m where a small town meets the wild. A town street

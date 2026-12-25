@@ -3782,6 +3782,12 @@ battle set-up; its .glb is checked to load back with every thing, the
 ground and the battle nodes where the design has them
 (`packages/room_kit/test/outdoor_sample_test.dart`).
 
+The ready-made **Beach town** (`beachTownSample`: the Lakeside edge of
+town, its lake a beach: `shore: phSandWhite`, `beach: 5`, `wet: 1`,
+`foam: true`) and **Snowy mountain town** (`snowTownSample`: `snow:
+0.7`, a frozen pond, `backdrop: mountains`) are in `roomSamples` and
+`packages/room_kit/samples/` like the rest, and export the same way.
+
 The ready-made **Lakeside edge of town** (`townEdgeSample`,
 `samples/lakeside_edge_of_town.room.json`) puts the outdoor pieces together:
 a sculpted, painted terrain, a town street, five buildings of different

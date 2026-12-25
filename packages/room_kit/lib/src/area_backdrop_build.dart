@@ -68,12 +68,14 @@ RoomPart _areaBackdrop(RoomDesign d) {
   final hw = d.widthM / 2, hd = d.depthM / 2;
   const n = 160;
   final outer = rNear + 90;
+  // (Under snow the land past the area's edge is white as the area is.)
+  final land = snowy(ground);
   final skirtNear = water
       ? shade(0xFF3E7C96, 0.9)
-      : shade(_bdMix(ground, sky, 0.12), 0.8);
+      : shade(_bdMix(land, sky, 0.12), 0.8);
   final skirtFar = water
       ? _bdMix(shade(0xFF3E7C96, 0.9), sky, 0.75)
-      : _bdMix(shade(ground, 0.7), sky, 0.7);
+      : _bdMix(shade(land, 0.7), sky, 0.7);
   for (var i = 0; i < n; i++) {
     final a0 = i / n * 2 * math.pi, a1 = (i + 1) / n * 2 * math.pi;
     (double, double) edge(double a) {
@@ -306,21 +308,26 @@ RoomPart _areaBackdrop(RoomDesign d) {
   }
 
   void peaks(double r) {
-    // (Far rocky peaks, sharp, their upper third pale.)
+    // (Far rocky peaks, sharp, their upper third pale. As high over
+    // the horizon from the area's middle whatever the area's size: set
+    // in metres for a 50 m area's ring, they stood over a small area
+    // like a wall.)
+    final k = r / (50 * math.sqrt2 + 80);
     final rock = far(0xFF6A7490, 0.62), snow = far(0xFFF4F2FA, 0.45);
     const count = 96;
     double top(int i) {
       final a = i / count * 2 * math.pi;
       return lo +
-          34 +
-          46 * (0.5 + fbm(a, 131, 1.1)) +
-          (i.isOdd ? 14 * (0.5 + fbm(a, 9, 4)) : 0);
+          k *
+              (34 +
+                  46 * (0.5 + fbm(a, 131, 1.1)) +
+                  (i.isOdd ? 14 * (0.5 + fbm(a, 9, 4)) : 0));
     }
 
     for (var i = 0; i < count; i++) {
       final a0 = i / count * 2 * math.pi, a1 = (i + 1) / count * 2 * math.pi;
       final t0 = top(i), t1 = top((i + 1) % count);
-      final line = lo + 58;
+      final line = lo + 58 * k;
       // (Each face of a peak lit or in shade, as it rises or falls.)
       final up = t1 >= t0;
       final rockC = up
