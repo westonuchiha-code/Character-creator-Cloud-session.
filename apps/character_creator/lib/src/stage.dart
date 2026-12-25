@@ -557,7 +557,9 @@ class CharacterStageState extends State<CharacterStage>
         );
         final ws = <Weapon>[
           for (final m in carried)
-            await GraphicsSafety.gpuWork(() => instantiateWeapon(m)),
+            await GraphicsSafety.gpuWork(
+              () => instantiateWeapon(m, lit: _litFor(d)),
+            ),
         ];
         if (!mounted) {
           for (final w in ws) {
