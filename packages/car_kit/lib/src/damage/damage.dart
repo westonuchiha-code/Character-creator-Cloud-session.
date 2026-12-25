@@ -351,6 +351,7 @@ String? damagePartOf(CarPiece p, String body) {
 /// (parts/roof_mods_build.dart).
 bool isRoofGear(String name) =>
     name == 'roof.fins' ||
+    name.startsWith('roof.cage') ||
     name.startsWith('roof.crown') ||
     name.startsWith('roof.ball') ||
     name.startsWith('roof.horn') ||
@@ -655,7 +656,17 @@ class DamagePlan {
   void _roofGear(double s, Vector3 size, Vector3 mid) {
     final lean = const [0.0, 0.07, 0.2, 0.42][stage];
     final squash = const [0.0, 0.0, 0.12, 0.5][stage];
-    final floor = lo.y;
+    // (From the roof up: a stay that runs on down a pillar, a piece
+    // named `.stays`, is not what stands on the roof, and stays put
+    // below it.)
+    var floor = double.infinity;
+    for (final g in _group) {
+      if (g.glass || g.name.endsWith('.stays')) continue;
+      for (var i = 0; i < g.mesh.vertexCount; i++) {
+        floor = math.min(floor, g.mesh.positions[i * 3 + 1] + g.position.y);
+      }
+    }
+    if (floor == double.infinity) floor = lo.y;
     _shapes.add((p) {
       final h = math.max(0.0, p.y - floor);
       // (Each a little its own way: what stands apart does not lean as

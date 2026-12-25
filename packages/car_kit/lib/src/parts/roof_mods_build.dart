@@ -259,6 +259,8 @@ extension _RoofMods on _Extras {
           _airHorns(r);
         case RoofShow.hornRack:
           _hornRack(r);
+        case RoofShow.rollCage:
+          _rollCage(r);
       }
       switch (e.roofPoles) {
         case RoofPoles.none:
@@ -422,6 +424,87 @@ extension _RoofMods on _Extras {
     }
     _add('roof.crown', f, paint: true);
     _add('roof.crown.horns', horns);
+  }
+
+  // --- An outside roll cage ------------------------------------------------------
+
+  void _rollCage(_Roof r) {
+    final f = _facets();
+    const rad = 0.019, off = 0.05;
+    void tube(List<Vector3> path) => f.loft(
+      _tube(path, [for (final _ in path) rad], 5),
+      _trim,
+      open: 'both',
+    );
+    Vector3 corner(double x, double k) {
+      final z = k * (r.half(x) - 0.035);
+      return Vector3(x, r.over(x - 0.03, x + 0.03, z - 0.03, z + 0.03), z);
+    }
+
+    final xs = [r.xf - 0.06, r.mid, r.xr + 0.06];
+    final tops = <double>[];
+    for (final x in xs) {
+      final h = r.half(x) - 0.035;
+      tops.add(r.over(x - 0.03, x + 0.03, -h, h) + off);
+    }
+    for (final (i, x) in xs.indexed) {
+      final h = r.half(x) - 0.035;
+      // A hoop across, level over the roof's crown, a foot under each
+      // end.
+      tube([Vector3(x, tops[i], -h), Vector3(x, tops[i], h)]);
+      for (final k in [1.0, -1.0]) {
+        final c = corner(x, k);
+        tube([
+          Vector3(x, c.y + flushGap, k * h),
+          Vector3(x, tops[i] - rad - flushGap, k * h),
+        ]);
+      }
+    }
+    // A rail along each edge, hoop to hoop.
+    for (final k in [1.0, -1.0]) {
+      for (var i = 0; i + 1 < xs.length; i++) {
+        final a = xs[i], b = xs[i + 1];
+        tube([
+          Vector3(a - rad - flushGap, tops[i], k * (r.half(a) - 0.035)),
+          Vector3(b + rad + flushGap, tops[i + 1], k * (r.half(b) - 0.035)),
+        ]);
+      }
+    }
+    _add('roof.cage', f);
+    // A stay from the front hoop down each windscreen pillar (a piece
+    // of its own: it stays on the pillar when the cage is knocked
+    // about).
+    final g = _facets();
+    void stay(List<Vector3> path) => g.loft(
+      _tube(path, [for (final _ in path) rad], 5),
+      _trim,
+      open: 'both',
+    );
+    final screen = _piece('glass.windscreen');
+    if (screen != null) {
+      final pts = _points(screen);
+      for (final k in [1.0, -1.0]) {
+        final side = [
+          for (final p in pts)
+            if (p.z * k > 0.05) p,
+        ];
+        if (side.length < 2) continue;
+        final top = side.reduce((a, b) => a.y >= b.y ? a : b);
+        final foot = side.reduce(
+          (a, b) => a.y < b.y - 1e-6 || (a.y < b.y + 1e-6 && a.z * k > b.z * k)
+              ? a
+              : b,
+        );
+        final out = Vector3(0.035, 0.035, k * 0.045);
+        final h = r.half(xs.first) - 0.035;
+        stay([
+          Vector3(xs.first + rad + flushGap, tops.first, k * h),
+          top + out,
+          foot + out,
+        ]);
+      }
+    }
+    if (!g.isEmpty) _add('roof.cage.stays', g);
   }
 
   // --- A mirror ball -------------------------------------------------------------
@@ -732,6 +815,11 @@ extension _RoofMods on _Extras {
       RoofLoad.luggage => (-w - 0.02, w * 0.3 + 0.22),
       RoofLoad.kayak => (-0.314, 0.314),
       RoofLoad.surfboard => (-0.284, 0.284),
+      RoofLoad.tentBox => (
+        -math.min(0.5, half + 0.06),
+        math.min(0.5, half + 0.06),
+      ),
+      RoofLoad.boards => (-0.19, 0.19),
     };
     for (final x in xs) {
       for (final (z0, z1, k) in [
@@ -857,6 +945,48 @@ extension _RoofMods on _Extras {
                 ),
             ],
         ], const Fitted(_rsCanvas, density: 60));
+      case RoofLoad.tentBox:
+        // A roof tent folded away: a canvas skirt under a hard lid that
+        // overhangs it, strapped shut.
+        final l = math.max(reach + 0.16, math.min(0.64, r.len * 0.5 + 0.1));
+        final wt = math.min(0.5, half + 0.06) - 0.014;
+        load.box(
+          Vector3(r.mid - l, y, -wt),
+          Vector3(r.mid + l, y + 0.075, wt),
+          const Fitted(_rsCanvas, density: 60),
+          skip: const {'+y'},
+        );
+        load.box(
+          Vector3(r.mid - l - 0.012, y + 0.075, -wt - 0.012),
+          Vector3(r.mid + l + 0.012, y + 0.19, wt + 0.012),
+          const Fitted(_rsRubber),
+          covers: const {'+y': Fitted(_rsBand)},
+        );
+        straps(0.19, wt + 0.014);
+      case RoofLoad.boards:
+        // Two traction boards, one on the other, ribbed across.
+        const lb = 0.56, wb = 0.165;
+        for (final (i, tile) in const [_rsRed, _rsYellow].indexed) {
+          final y0 = y + i * (0.034 + flushGap), dx = i * 0.05;
+          load.box(
+            Vector3(r.mid - lb + dx, y0, -wb),
+            Vector3(r.mid + lb + dx, y0 + 0.034, wb),
+            Fitted(tile),
+            skip: i == 0 ? const {'+y'} : const {'-y'},
+          );
+        }
+        for (var q = 0; q < 6; q++) {
+          final x = r.mid + 0.05 - lb + 0.1 + (2 * lb - 0.2) * q / 5;
+          // (Not under a strap.)
+          if (xs.any((b) => (x - b).abs() < 0.04)) continue;
+          load.box(
+            Vector3(x - 0.02, y + 0.071 + flushGap, -wb + 0.02),
+            Vector3(x + 0.02, y + 0.083, wb - 0.02),
+            const Fitted(_rsYellow),
+            skip: const {'-y'},
+          );
+        }
+        straps(0.074, wb + 0.006);
       case RoofLoad.kayak:
         // Its hull up, pointed at both ends, lashed across both bars.
         const len = 2.3, w = 0.3, h = 0.24;

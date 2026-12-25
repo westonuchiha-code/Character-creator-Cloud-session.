@@ -142,6 +142,9 @@ final _cars = <String, Map<String, String>>{
   'roofCases': {'roofLoad': 'luggage', 'roofPoles': 'radio'},
   'roofBoards': {'roofLoad': 'surfboard', 'sunVisor': 'litSign'},
   'roofPod': {'roofLoad': 'pod', 'roofPoles': 'whips'},
+  'roofCage': {'roofShow': 'rollCage', 'roofPoles': 'radio'},
+  'roofTent': {'roofLoad': 'tentBox'},
+  'roofTraction': {'roofLoad': 'boards', 'sunVisor': 'visor'},
   'roofLamps': {
     'roofRack': 'podRack',
     'roofPoles': 'flags',
@@ -201,6 +204,7 @@ const _own = [
   'rearWing.show',
   'flare.',
   'roof.fins',
+  'roof.cage',
   'roof.crown',
   'roof.ball',
   'roof.horn',

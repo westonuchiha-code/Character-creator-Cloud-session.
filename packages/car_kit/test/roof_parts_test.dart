@@ -10,9 +10,16 @@ CarDesign _car(String body, [Map<String, String> more = const {}]) =>
     CarKit.repair(CarDesign(parts: {'body': body, ...more}));
 
 const _options = {
-  'roofShow': ['hornFins', 'spikeCrown', 'mirrorBall', 'airHorns', 'hornRack'],
+  'roofShow': [
+    'hornFins',
+    'spikeCrown',
+    'mirrorBall',
+    'airHorns',
+    'hornRack',
+    'rollCage',
+  ],
   'roofPoles': ['flags', 'whips', 'radio'],
-  'roofLoad': ['pod', 'luggage', 'kayak', 'surfboard'],
+  'roofLoad': ['pod', 'luggage', 'kayak', 'surfboard', 'tentBox', 'boards'],
   'sunVisor': ['visor', 'litSign'],
 };
 
@@ -45,6 +52,17 @@ void main() {
           for (final p in own) {
             expect(p.mesh.triangleCount, greaterThan(0), reason: why);
             expect(damagePartOf(p, b.id), 'roofGear', reason: '$why ${p.name}');
+            // (A cage's stays run on down the windscreen pillars, by
+            // design: they hang from what stands on the roof, and must
+            // reach well down the pillar.)
+            if (p.name.endsWith('.stays')) {
+              expect(
+                p.mesh.bounds[1] + p.position.y,
+                lessThan(roofTop - 0.15),
+                reason: '$why stays',
+              );
+              continue;
+            }
             lo = lo < p.mesh.bounds[1] + p.position.y
                 ? lo
                 : p.mesh.bounds[1] + p.position.y;

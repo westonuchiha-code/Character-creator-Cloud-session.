@@ -1602,6 +1602,7 @@ Map<String, Object?>? _roofParts(CarModel m) {
         'id': e.roofShow.name,
         'nodes': nodes(const [
           'roof.fins',
+          'roof.cage',
           'roof.crown',
           'roof.ball',
           'roof.horn',

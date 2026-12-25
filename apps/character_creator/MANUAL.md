@@ -982,9 +982,9 @@ Categories and pages:
   What lies on a door opens with it; each gets damaged with the panel
   it is on.
   More for the **roof**, on every body: **Roof show parts** (Roof horn
-  fins, Spike crown, Mirror ball, Air horns, Rainbow horn rack),
+  fins, Spike crown, Mirror ball, Air horns, Rainbow horn rack, Outside roll cage),
   **Poles and whips** (Flags, Whips, Radio masts), **Roof load** (Cargo
-  pod, Luggage, Kayak, Surfboards) and **Over the windscreen** (a Sun
+  pod, Luggage, Kayak, Surfboards, Roof tent, Recovery boards) and **Over the windscreen** (a Sun
   visor in the body's colour, or a Lit sign box that shows the car's sign words and
   lights up with the signs). One thing stands in the middle of the
   roof: a show part or a load does not go with a roof rack, a taxi or

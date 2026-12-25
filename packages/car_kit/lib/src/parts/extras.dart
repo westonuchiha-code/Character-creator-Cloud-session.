@@ -196,6 +196,11 @@ enum RoofShow {
   hornRack(
     'Rainbow horn rack',
     'A frame of coloured trumpet horns across the roof\'s back',
+  ),
+  rollCage(
+    'Outside roll cage',
+    'Tube hoops over the roof on feet, joined along its edges, with a '
+        'stay down each windscreen pillar',
   );
 
   const RoofShow(this.label, this.note);
@@ -223,7 +228,9 @@ enum RoofLoad {
   pod('Cargo pod', 'A long white roof box'),
   luggage('Luggage', 'Two leather cases and a duffel'),
   kayak('Kayak', 'A kayak, its hull up'),
-  surfboard('Surfboards', 'Two surfboards, fins up');
+  surfboard('Surfboards', 'Two surfboards, fins up'),
+  tentBox('Roof tent', 'A roof tent folded in its box, strapped shut'),
+  boards('Recovery boards', 'Two ribbed traction boards, strapped flat');
 
   const RoofLoad(this.label, this.note);
   final String label, note;

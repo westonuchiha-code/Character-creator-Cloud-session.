@@ -1197,6 +1197,59 @@ void main() {
           ch: 300,
         );
       }
+      if (want('truck')) {
+        // The outside roll cage, the roof tent and the recovery boards.
+        const clear = {
+          'roofRack': 'none',
+          'roofSign': 'none',
+          'topper': 'none',
+          'decor': 'none',
+          'backFit': 'none',
+        };
+        CarDesign Function(CarDesign, int) roof(
+          Map<String, String> parts, [
+          DamageStage? stage,
+        ]) => (p, _) {
+          final d = _with(p, {...clear, ...parts});
+          return stage == null ? d : damagePart(d, 'roofGear', stage);
+        };
+        await _sheet(
+          'mods_truck.png',
+          'On every body: outside roll cage, roof tent, recovery boards; '
+              'last columns: cage and tent damaged, wrecked',
+          presets,
+          [
+            ('Roll cage', roof({'roofShow': 'rollCage'}), const {}, _View.wide),
+            (
+              'Roll cage',
+              roof({'roofShow': 'rollCage'}),
+              const {},
+              _View.rearLeft,
+            ),
+            ('Roof tent', roof({'roofLoad': 'tentBox'}), const {}, _View.wide),
+            (
+              'Recovery boards',
+              roof({'roofLoad': 'boards'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Cage, damaged',
+              roof({'roofShow': 'rollCage'}, DamageStage.damaged),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Tent, wrecked',
+              roof({'roofLoad': 'tentBox'}, DamageStage.wrecked),
+              const {},
+              _View.wide,
+            ),
+          ],
+          cw: 380,
+          ch: 330,
+        );
+      }
       if (want('pipesDamage')) {
         // Every fitted exhaust at each damage stage, on every body.
         for (final stage in DamageStage.values.skip(1)) {

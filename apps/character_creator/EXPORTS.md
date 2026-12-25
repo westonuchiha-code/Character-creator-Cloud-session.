@@ -1861,17 +1861,24 @@ Four slots, on every body's roof (Parts, Aero, Roof):
   corners, horns over the windscreen's, in the body's colour),
   `spikeCrown` (rows of spikes and fins all over the roof, two chrome
   devil horns in front), `mirrorBall` (a mirror ball on a post),
-  `airHorns` (a row of five chrome trumpets) and `hornRack` (a frame of
-  coloured trumpet horns across the roof's back). Nodes `roof.fins`;
+  `airHorns` (a row of five chrome trumpets), `hornRack` (a frame of
+  coloured trumpet horns across the roof's back) and `rollCage` (an
+  outside roll cage: three tube hoops over the roof on feet, a rail
+  along each edge, a stay down each windscreen pillar; in the trim
+  colour). Nodes `roof.fins`;
   `roof.crown` + `roof.crown.horns`; `roof.ball.post` + `roof.ball`;
-  `roof.horns`; `roof.hornRack` + `roof.hornRack.horns`.
+  `roof.horns`; `roof.hornRack` + `roof.hornRack.horns`; `roof.cage` +
+  `roof.cage.stays` (the stays keep to their pillars when the cage is
+  damaged: only their tops bend with it).
 - `roofPoles`: `flags` (two flags on tall poles: a chequered one and a
   bolt), `whips` (two tall whip aerials bent back, a ball on each tip)
   or `radio` (three radio masts, two with coils). Nodes `roof.poles`,
   `roof.poles.flags`, `roof.poles.tips`. They stand at the roof's
   edges, so they go with anything else on the roof.
 - `roofLoad`: `pod` (a long white roof box), `luggage` (two leather
-  cases and a duffel), `kayak` or `surfboard` (two boards, fins up),
+  cases and a duffel), `kayak`, `surfboard` (two boards, fins up),
+  `tentBox` (a roof tent folded in its hard-lidded box) or `boards`
+  (two ribbed recovery boards, red on yellow),
   each lashed on two bars. Nodes `roof.load.bars` and `roof.load`.
 - `sunVisor`: `visor` (a peak over the windscreen, the body's colour)
   or `litSign` (a lit sign box there). Nodes `visor.sun`, or
