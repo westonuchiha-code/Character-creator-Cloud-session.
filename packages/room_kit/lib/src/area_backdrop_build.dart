@@ -48,6 +48,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
     int high, {
     double? y0b,
     double? y1b,
+    int? highB,
   }) {
     final c0 = math.cos(a0), s0 = math.sin(a0);
     final c1 = math.cos(a1), s1 = math.sin(a1);
@@ -56,7 +57,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
       .._vert(c0 * r, y0, s0 * r, -c0, 0, -s0, 0, 0, low)
       .._vert(c1 * r, y0b ?? y0, s1 * r, -c1, 0, -s1, 0, 0, low)
       .._vert(c0 * r, y1, s0 * r, -c0, 0, -s0, 0, 0, high)
-      .._vert(c1 * r, y1b ?? y1, s1 * r, -c1, 0, -s1, 0, 0, high)
+      .._vert(c1 * r, y1b ?? y1, s1 * r, -c1, 0, -s1, 0, 0, highB ?? high)
       .._tri(v, v + 1, v + 2)
       .._tri(v + 1, v + 3, v + 2);
   }
@@ -161,17 +162,40 @@ RoomPart _areaBackdrop(RoomDesign d) {
     // (Its own light: not dimmed with the land at night.)
     final lit = _bdMix(0xFFFFD98A, air, haze * 0.3);
     final step = 2 * math.pi * r / count;
-    for (var i = 0; i < count; i++) {
-      final t0 = top(i), t1 = top((i + 1) % count);
-      // (A smooth ridge's slopes: the ones that rise a little lit, the
-      // ones that fall a little shaded, so it is land with a shape and
-      // not a card.)
-      final k = teeth > 0 ? 0.0 : ((t1 - t0) / step * 2.5).clamp(-1.0, 1.0);
-      final hi = k >= 0
+    // (A smooth ridge's slopes: where it rises a little lit, where it
+    // falls a little shaded, so it is land with a shape and not a
+    // card. Worked out at each corner from the ridge's slope there, so
+    // the two stretches that meet at it share its colour and the shade
+    // runs smoothly along the ridge: a colour a stretch was a stripe a
+    // stretch, with a seam at every corner.)
+    int topColour(int i) {
+      if (teeth > 0) return high;
+      final k =
+          ((top((i + 1) % count) - top((i - 1 + count) % count)) /
+                  (2 * step) *
+                  2.5)
+              .clamp(-1.0, 1.0);
+      return k >= 0
           ? _bdMix(high, 0xFFFFFFFF, 0.12 * k)
           : _bdMix(high, 0xFF000000, -0.16 * k);
+    }
+
+    for (var i = 0; i < count; i++) {
+      final t0 = top(i), t1 = top((i + 1) % count);
+      final hi0 = topColour(i), hi1 = topColour((i + 1) % count);
       final a0 = i / count * 2 * math.pi, a1 = (i + 1) / count * 2 * math.pi;
-      quad(a0, a1, r, base, t0, low, hi, y1b: t1);
+      quad(a0, a1, r, base, t0, low, hi0, y1b: t1, highB: hi1);
+      // (The stretch's own colour [u] of the way along it at height
+      // [y], as its two triangles shade it: what a window there is by
+      // day.)
+      int hillAt(double u, double y) {
+        if (y <= t0 + (base - t0) * u) {
+          return _bdMix(low, hi0, (y - base) / (t0 - base));
+        }
+        final s = ((y - (1 - u) * t0) / u - base) / (t1 - base);
+        return _bdMix(hi0, _bdMix(low, hi1, s.clamp(0.0, 1.0)), u);
+      }
+
       // (Far houses here and there, each two or three windows lit at
       // night; by day the hill's own colour there, unseen. The same
       // mesh at every time.)
@@ -191,10 +215,9 @@ RoomPart _areaBackdrop(RoomDesign d) {
           final at = am + (w - (windows - 1) / 2) * half * 3.2;
           final up = w == 1 && chance(i, 13) < 0.4 ? tall * 1.7 : 0.0;
           final y = base + (mid - base) * f + up;
-          final c = night ? lit : _bdMix(low, hi, (y - base) / (mid - base));
-          final c1 = night
-              ? lit
-              : _bdMix(low, hi, (y + tall - base) / (mid - base));
+          final u = (at - a0) / (a1 - a0);
+          final c = night ? lit : hillAt(u, y);
+          final c1 = night ? lit : hillAt(u, y + tall);
           quad(at - half, at + half, r - 0.3, y, y + tall, c, c1);
         }
       }

@@ -175,6 +175,35 @@ void main() {
     expect(seen, greaterThanOrEqualTo(2));
   });
 
+  // Smooth hills are shaded smoothly: where two stretches of a ridge
+  // meet, both have the corner's one colour (each stretch had its own,
+  // lit or shaded as it rose or fell: a stripe a stretch, with a seam
+  // at every corner).
+  test('smooth hills have no seams between their stretches', () {
+    var seen = 0;
+    for (final d in outdoor) {
+      if (d.backdrop != AreaBackdrop.hills) continue;
+      seen++;
+      for (final t in [DayTime.day, DayTime.night]) {
+        final m = _backdrop(withTimeOfDay(d, t)).mesh!;
+        final c = m.colors!, p = m.positions;
+        final at = <String, int>{};
+        var seams = 0, shades = <int>{};
+        for (var v = 0; v < c.length; v++) {
+          final key = '${p[v * 3]},${p[v * 3 + 1]},${p[v * 3 + 2]}';
+          final was = at[key];
+          if (was != null && was != c[v]) seams++;
+          at[key] = c[v];
+          shades.add(c[v]);
+        }
+        expect(seams, 0, reason: '${d.name}, ${t.name}');
+        // (Still land with a shape: many shades along it, not one.)
+        expect(shades.length, greaterThan(30), reason: d.name);
+      }
+    }
+    expect(seen, greaterThanOrEqualTo(3));
+  });
+
   test('the file draws the backdrop without fog', () {
     final j = glbJson(exportRoomGlb(roadSample));
     final mats = (j['materials']! as List).cast<Map>();
