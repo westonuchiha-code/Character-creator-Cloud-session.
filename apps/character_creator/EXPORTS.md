@@ -4241,8 +4241,11 @@ a curve. In the .glb they are one node, **`pole_wires`** (`extras`:
 collision. A room without `wires` has neither.
 
 **`backdrop`**: a far backdrop round the area, so a road never runs out
-into empty sky: `hills` (two rows of low green hills), `woodedHills`
-(wooded ridges, their tops jagged with trees), `mountains` (wooded
+into empty sky: `hills` (two rows of low green hills, eighteen far
+houses round them: two or three windows each, lit at night, each about
+half a degree across from the area's middle, the hill's own colour by
+day), `woodedHills` (wooded ridges, their tops jagged with trees,
+twelve far houses), `mountains` (wooded
 foothills under far rocky peaks), `skyline` (a town's roofs and a city's
 towers, windows lit at night) or `harbour` (water out to sheds, tanks,
 ships, cranes and chimneys, a city behind; beacons and windows lit at

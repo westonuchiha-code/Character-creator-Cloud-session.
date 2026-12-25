@@ -3,6 +3,8 @@
 // day (only its colours change, so a game blends one time's file into
 // the next), it lights up at night, and the exported file draws it
 // without fog as the Room Creator does.
+import 'dart:math' as math;
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -68,6 +70,62 @@ void main() {
         daySum += _lum(day, i);
       }
       expect(litByDay / lit, lessThan(daySum / n * 1.35), reason: d.name);
+    }
+  });
+
+  // A hill's lights are far houses' windows: each big enough to be a
+  // point of light in the PS1 look from anywhere in the area (a third
+  // of a degree and more from its middle), and enough of them, in twos
+  // and threes, that a view of the hills at night has some.
+  test('hill lights are big enough to see, and there are enough', () {
+    for (final d in outdoor) {
+      if (d.backdrop != AreaBackdrop.hills &&
+          d.backdrop != AreaBackdrop.woodedHills) {
+        continue;
+      }
+      final m = _backdrop(withTimeOfDay(d, DayTime.night)).mesh!;
+      final c = m.colors!, p = m.positions;
+      var most = 0.0;
+      for (var i = 0; i < c.length; i++) {
+        if (_lum(c, i) > most) most = _lum(c, i);
+      }
+      // (Each light: four lit corners of its own, made together.)
+      final lights = <(double, double, double)>[];
+      for (var v = 0; v + 3 < c.length; v++) {
+        if ([0, 1, 2, 3].any((k) => _lum(c, v + k) < most * 0.9)) continue;
+        var a0 = 9.0, a1 = -9.0, e0 = 9.0, e1 = -9.0;
+        for (var k = 0; k < 4; k++) {
+          final x = p[(v + k) * 3],
+              y = p[(v + k) * 3 + 1],
+              z = p[(v + k) * 3 + 2];
+          final a = math.atan2(z, x),
+              e = math.atan2(y, math.sqrt(x * x + z * z));
+          a0 = math.min(a0, a);
+          a1 = math.max(a1, a);
+          e0 = math.min(e0, e);
+          e1 = math.max(e1, e);
+        }
+        lights.add(((a0 + a1) / 2, a1 - a0, e1 - e0));
+        v += 3;
+      }
+      const deg = math.pi / 180;
+      expect(lights.length, greaterThanOrEqualTo(24), reason: d.name);
+      for (final (_, wide, tall) in lights) {
+        expect(wide, greaterThan(0.36 * deg), reason: d.name);
+        expect(tall, greaterThan(0.3 * deg), reason: d.name);
+        // (Still a point of light: not a lit wall.)
+        expect(wide, lessThan(0.8 * deg), reason: d.name);
+        expect(tall, lessThan(0.8 * deg), reason: d.name);
+      }
+      // Every quarter of the way round has some.
+      for (var q = 0; q < 4; q++) {
+        final lo = -math.pi + q * math.pi / 2;
+        expect(
+          lights.where((l) => l.$1 >= lo && l.$1 < lo + math.pi / 2).length,
+          greaterThanOrEqualTo(3),
+          reason: '${d.name}, quarter $q',
+        );
+      }
     }
   });
 

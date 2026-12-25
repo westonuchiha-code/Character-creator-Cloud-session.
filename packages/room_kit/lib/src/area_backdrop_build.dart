@@ -138,7 +138,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
     int high, {
     double teeth = 0,
     int steps = 200,
-    double lights = 0,
+    int lights = 0,
     double haze = 0.4,
   }) {
     final count = teeth > 0 ? (2 * math.pi * r / (teeth * 1.3)).round() : steps;
@@ -151,6 +151,13 @@ RoomPart _areaBackdrop(RoomDesign d) {
       return lo + height(a) + tooth;
     }
 
+    // (Where its far houses stand: [lights] of them round it, each in
+    // its own stretch and anywhere along that, so every view of the
+    // hills has some and they are not evenly set out.)
+    final houses = {
+      for (var j = 0; j < lights; j++)
+        ((j + 0.1 + 0.8 * chance(j, 3)) * count / lights).floor() % count,
+    };
     // (Its own light: not dimmed with the land at night.)
     final lit = _bdMix(0xFFFFD98A, air, haze * 0.3);
     final step = 2 * math.pi * r / count;
@@ -165,20 +172,31 @@ RoomPart _areaBackdrop(RoomDesign d) {
           : _bdMix(high, 0xFF000000, -0.16 * k);
       final a0 = i / count * 2 * math.pi, a1 = (i + 1) / count * 2 * math.pi;
       quad(a0, a1, r, base, t0, low, hi, y1b: t1);
-      // (A far light here and there, a house's window: lit at night;
-      // by day the hill's own colour there, unseen. The same mesh at
-      // every time.)
-      if (lights > 0 && chance(i, 3) < lights) {
-        final f = 0.2 + 0.5 * chance(i, 7);
-        final y = base + ((t0 + t1) / 2 - base) * f;
-        // (Big enough to be a point of light from the area: the
-        // ridge is hundreds of metres off.)
-        final am = (a0 + a1) / 2, half = 0.0022, tall = r * 0.0044;
-        final c = night ? lit : _bdMix(low, hi, f);
-        final c1 = night
-            ? lit
-            : _bdMix(low, hi, f + tall / ((t0 + t1) / 2 - base));
-        quad(am - half, am + half, r - 0.3, y, y + tall, c, c1);
+      // (Far houses here and there, each two or three windows lit at
+      // night; by day the hill's own colour there, unseen. The same
+      // mesh at every time.)
+      if (houses.contains(i)) {
+        final mid = (t0 + t1) / 2;
+        final f = 0.22 + 0.42 * chance(i, 7);
+        // (Each window big enough to be a point of light in the PS1
+        // look from anywhere in the area, and no more: the ridge is a
+        // hundred metres off and more. Half a degree wide from the
+        // area's middle, a little less tall.)
+        const half = 0.0042;
+        final tall = r * 0.0066;
+        final am = (a0 + a1) / 2;
+        final windows = 2 + (chance(i, 11) * 2).floor();
+        for (var w = 0; w < windows; w++) {
+          // (Side by side along the house, one a floor up on some.)
+          final at = am + (w - (windows - 1) / 2) * half * 3.2;
+          final up = w == 1 && chance(i, 13) < 0.4 ? tall * 1.7 : 0.0;
+          final y = base + (mid - base) * f + up;
+          final c = night ? lit : _bdMix(low, hi, (y - base) / (mid - base));
+          final c1 = night
+              ? lit
+              : _bdMix(low, hi, (y + tall - base) / (mid - base));
+          quad(at - half, at + half, r - 0.3, y, y + tall, c, c1);
+        }
       }
     }
   }
@@ -200,7 +218,8 @@ RoomPart _areaBackdrop(RoomDesign d) {
       _bdMix(mid, 0xFF000000, 0.15),
       _bdMix(mid, sky, 0.1),
       teeth: wooded ? 2.6 : 0,
-      lights: wooded ? 0.03 : 0.05,
+      // (Houses round the hills: fewer in a wood.)
+      lights: wooded ? 12 : 18,
     );
     if (wooded) {
       // (The wood's own edge, close: the trunks' shade, and before it

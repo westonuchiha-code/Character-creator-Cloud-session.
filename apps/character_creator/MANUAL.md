@@ -2002,8 +2002,9 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   (Interchange, Town streets), mountains (Cedar pass) or a harbour (The
   works). Far buildings have a shaded side, ridges and peaks have lit
   and shaded slopes, and far things fade toward blue. At night the
-  windows of the skyline and the harbour and a few houses on the hills
-  light up. It is the
+  windows of the skyline and the harbour light up, and so do far houses
+  on the hills: two or three windows each, big enough to see as points
+  of light, some in every view. It is the
   same shape at every time of day, only its colours change, so a game
   blends it with the rest (EXPORTS.md, "Forest and industrial areas").
 
