@@ -285,9 +285,12 @@ final List<CarCategory> carCategories = [
           _night(c),
           ?_slot(c, 'headlights', 'front@lit'),
           ?_slot(c, 'cornerLamps', 'front@lit'),
+          ?_slot(c, 'dayLights', 'front@lit'),
+          ?_slot(c, 'noseStrip', 'front@lit'),
           ?_slot(c, 'lightCovers', 'front@lit'),
           ?_slot(c, 'fogLamps', 'front@lit'),
           ?_slot(c, 'taillights', 'back@lit'),
+          ?_slot(c, 'rearBar', 'back@lit'),
         ],
       ),
       CarPage(

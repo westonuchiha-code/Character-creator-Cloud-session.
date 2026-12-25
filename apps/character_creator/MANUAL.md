@@ -992,6 +992,14 @@ Categories and pages:
   and the visor go with everything. On the Gullwing Coupe a roof load
   keeps the doors shut. They get damaged together (Damage page, Roof
   parts): leaning, knocked over, then crushed on the roof.
+  More **lamps**, on every body (Lamps page): **Day lights** (LED
+  strips under the headlamps, or Halo rings round them), **Across the
+  nose** (a Light strip or a tall Lamp band from lamp to lamp) and
+  **Across the tail** (a red Light bar, or Panel louvres in the body's
+  colour, between the tail lamps). They light with the car's lights
+  (Night switch), run either side of the number plate where it is in
+  the way, open with a boot or hatch they lie on, and get damaged with
+  the bumper or lid they are on. Halo rings do not go with pop-up lids.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's

@@ -1391,6 +1391,62 @@ abstract final class CarKit {
       area: 'lights',
       sparse: true,
     ),
+    CarSlot(
+      DayLights.slot,
+      'Day lights',
+      [
+        for (final v in DayLights.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == DayLights.none
+                ? const {}
+                : const {MountKind.headSocket},
+            // (A ring lies on the lamp's face: lids over the lamps have
+            // none while they are shut.)
+            combo: v != DayLights.halo
+                ? null
+                : (d) => Headlights.of(d).lids
+                      ? 'Not with pop-up lids: the lamps are under them'
+                      : null,
+          ),
+      ],
+      area: 'lights',
+      sparse: true,
+    ),
+    CarSlot(
+      NoseStrip.slot,
+      'Across the nose',
+      [
+        for (final v in NoseStrip.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == NoseStrip.none
+                ? const {}
+                : const {MountKind.headSocket},
+          ),
+      ],
+      area: 'lights',
+      sparse: true,
+    ),
+    CarSlot(
+      RearBar.slot,
+      'Across the tail',
+      [
+        for (final v in RearBar.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            needs: v == RearBar.none ? const {} : const {MountKind.tailSocket},
+          ),
+      ],
+      area: 'lights',
+      sparse: true,
+    ),
   ];
 
   static const _swatches = [

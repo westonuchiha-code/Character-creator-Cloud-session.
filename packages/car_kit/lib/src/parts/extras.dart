@@ -247,6 +247,42 @@ enum SunVisor {
   static SunVisor of(CarDesign d) => _named(values, d.parts[slot]);
 }
 
+/// Lights for the day, at the headlamps.
+enum DayLights {
+  none('None', ''),
+  ledStrips('LED strips', 'A strip of white diodes under each headlamp'),
+  halo('Halo rings', 'A ring of white light round each headlamp');
+
+  const DayLights(this.label, this.note);
+  final String label, note;
+  static const slot = 'dayLights';
+  static DayLights of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// What runs across the nose between the headlamps.
+enum NoseStrip {
+  none('None', ''),
+  lightStrip('Light strip', 'A thin strip of light from lamp to lamp'),
+  lampBand('Lamp band', 'A tall fluted lamp band from lamp to lamp');
+
+  const NoseStrip(this.label, this.note);
+  final String label, note;
+  static const slot = 'noseStrip';
+  static NoseStrip of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// What runs across the tail between the tail lamps.
+enum RearBar {
+  none('None', ''),
+  lightBar('Light bar', 'A red bar of light from lamp to lamp'),
+  louvres('Panel louvres', 'Slats in the body\'s colour between the lamps');
+
+  const RearBar(this.label, this.note);
+  final String label, note;
+  static const slot = 'rearBar';
+  static RearBar of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
 /// Why what stands on the roof's middle ([own]: its slot, a show part
 /// or a load) does not go on [d] (null: it does): something else has
 /// the place.
@@ -305,6 +341,9 @@ class ExtrasSpec {
     this.roofPoles = RoofPoles.none,
     this.roofLoad = RoofLoad.none,
     this.sunVisor = SunVisor.none,
+    this.dayLights = DayLights.none,
+    this.noseStrip = NoseStrip.none,
+    this.rearBar = RearBar.none,
   });
   factory ExtrasSpec.of(CarDesign d) => ExtrasSpec(
     sideLouvres: SideLouvres.of(d),
@@ -321,6 +360,9 @@ class ExtrasSpec {
     roofPoles: RoofPoles.of(d),
     roofLoad: RoofLoad.of(d),
     sunVisor: SunVisor.of(d),
+    dayLights: DayLights.of(d),
+    noseStrip: NoseStrip.of(d),
+    rearBar: RearBar.of(d),
   );
 
   /// This on a three-wheeler's cowl: what hangs on the front bumper
@@ -336,6 +378,9 @@ class ExtrasSpec {
     roofPoles: roofPoles,
     roofLoad: roofLoad,
     sunVisor: sunVisor,
+    dayLights: dayLights,
+    noseStrip: noseStrip,
+    rearBar: rearBar,
   );
   final SideLouvres sideLouvres;
   final Aerial aerial;
@@ -351,6 +396,15 @@ class ExtrasSpec {
   final RoofPoles roofPoles;
   final RoofLoad roofLoad;
   final SunVisor sunVisor;
+  final DayLights dayLights;
+  final NoseStrip noseStrip;
+  final RearBar rearBar;
+
+  /// Whether any show lamp is fitted (their lenses are on the page).
+  bool get lampShow =>
+      dayLights != DayLights.none ||
+      noseStrip != NoseStrip.none ||
+      rearBar != RearBar.none;
 }
 
 /// Whether [m] has a bonnet that a scoop, vents or fender mirrors can

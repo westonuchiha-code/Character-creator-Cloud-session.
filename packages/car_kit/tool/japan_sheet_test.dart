@@ -312,7 +312,13 @@ Future<void> _sheet(
           n.position += Vector3(0, 0.25, -0.75);
         }
       }
-      final image = await shown.draw(view: view, w: cw.round(), h: ch.round());
+      final image = await shown.draw(
+        view: view,
+        w: cw.round(),
+        h: ch.round(),
+        // ('lit!': the lights on.)
+        lights: open.contains('lit!') ? CarLights.night : CarLights.off,
+      );
       canvas.drawImage(
         image,
         ui.Offset(left + c * cw, head + r * ch),
@@ -1071,6 +1077,79 @@ void main() {
               }, DamageStage.wrecked),
               const {},
               _View.wide,
+            ),
+          ],
+          cw: 380,
+          ch: 330,
+        );
+      }
+      if (want('lamps')) {
+        // The show lamps, each on every body, lit and damaged.
+        CarDesign Function(CarDesign, int) lamp(
+          Map<String, String> parts, [
+          DamageStage? stage,
+          String part = 'bumper.front',
+        ]) => (p, _) {
+          final d = _with(p, parts);
+          return stage == null || !damagePartsFor(d).any((q) => q.id == part)
+              ? d
+              : damagePart(d, part, stage);
+        };
+        const front = {'dayLights': 'ledStrips', 'noseStrip': 'lightStrip'};
+        await _sheet(
+          'mods_lamps.png',
+          'Show lamps on every body: LED strips (lit), halo rings (lit), light '
+              'strip (lit), lamp band; rear light bar (lit), panel louvres; '
+              'last columns: damaged, wrecked',
+          presets,
+          [
+            (
+              'LED strips',
+              lamp({'dayLights': 'ledStrips'}),
+              const {'lit!'},
+              _View.nose,
+            ),
+            (
+              'Halo rings, lit',
+              lamp({'dayLights': 'halo'}),
+              const {'lit!'},
+              _View.front,
+            ),
+            (
+              'Light strip, lit',
+              lamp({'noseStrip': 'lightStrip'}),
+              const {'lit!'},
+              _View.front,
+            ),
+            (
+              'Lamp band',
+              lamp({'noseStrip': 'lampBand'}),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Rear light bar, lit',
+              lamp({'rearBar': 'lightBar'}),
+              const {'lit!'},
+              _View.rear,
+            ),
+            (
+              'Panel louvres',
+              lamp({'rearBar': 'louvres'}),
+              const {},
+              _View.rear,
+            ),
+            (
+              'Strips, damaged',
+              lamp(front, DamageStage.damaged),
+              const {},
+              _View.wide,
+            ),
+            (
+              'Bar, wrecked',
+              lamp({'rearBar': 'lightBar'}, DamageStage.wrecked, 'bumper.rear'),
+              const {},
+              _View.rearLeft,
             ),
           ],
           cw: 380,

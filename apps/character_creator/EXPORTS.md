@@ -1909,6 +1909,49 @@ the roof cars of `show_truck_flush_test.dart`,
 `body_parts_flush_test.dart`); review sheets:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=roof.
 
+### Cars: Show lamps
+
+Three slots, on every body (Parts, Lamps):
+
+- `dayLights`: `ledStrips` (a strip of white diodes under each
+  headlamp) or `halo` (a ring of white light round each headlamp, on
+  the lamp's face). Nodes `light.day.<right|left>` (the lit lens) and
+  `lamp.day.<right|left>` (its body). A halo ring is refused with
+  pop-up lids (the lamps are under them).
+- `noseStrip`: `lightStrip` (a thin strip of light from lamp to lamp)
+  or `lampBand` (a tall fluted lamp band from lamp to lamp). Nodes
+  `light.strip...` and `lamp.strip...`.
+- `rearBar`: `lightBar` (a red bar of light between the tail lamps) or
+  `louvres` (slats in the body's colour between them). Nodes
+  `light.bar...` and `lamp.bar...`, or `louvre.tail...` (its dark back)
+  and `louvre.tail.slats...`.
+
+The strips and bars are laid on the body's face in lengths. Where the
+number plate is in the way they run either side of it (`.a`, `.b` in
+the node's name), and a length lying on a panel that opens is a child
+of that panel's node and opens with it (the mover's id ends its name,
+`light.bar.a.hatch`).
+
+Lamps: `light.day.*` and `light.strip*` light with the headlamps (the
+`beam` switch); `light.bar*` is a tail lamp (dim with the lights on,
+bright on the brakes). Their lit looks are on the lit page like every
+other lamp's.
+
+The file's extras carry `lampParts: {dayLights: {id, nodes,
+lampSwitch, damageParts}, noseStrip: {...}, rearBar: {...}}` (only what
+is fitted). `damageParts` maps each node to the damage part it goes
+with: `bumper.front` or `bumper.rear`, or the lid's part for a length
+on a panel that opens (`boot`, `bonnet`). Each has that part's beatUp,
+damaged and wrecked nodes.
+
+Yellow lamps and clear covers were there already (`lightCovers`:
+`yellow`, `clear`; `fogLamps`: `roundYellow`).
+
+Checked on every body (`packages/car_kit/test/lamp_parts_test.dart`,
+the two lamp cars of `show_truck_flush_test.dart`,
+`body_parts_flush_test.dart`); review sheet:
+`packages/car_kit/tool/japan_sheet_test.dart` SHEETS=lamps.
+
 ### Cars: Interior condition
 
 The inside of every car has four conditions, like the damage stages

@@ -41,7 +41,10 @@ import 'parts/kit.dart' show KitSpec, PipeFinish;
 import 'parts/layout.dart';
 import 'parts/extras.dart'
     show
+        DayLights,
         ExtrasSpec,
+        NoseStrip,
+        RearBar,
         RoofLoad,
         RoofPoles,
         RoofShow,
@@ -849,6 +852,7 @@ Uint8List exportCarGlb(
       // nodes (EXPORTS.md, Cars: Side parts).
       'sideParts': ?_sideParts(m),
       'roofParts': ?_roofParts(m),
+      'lampParts': ?_lampParts(m),
       // A three-wheeler's nose: which wheels it has, what turns with
       // its front wheel, and what it changes (EXPORTS.md, Cars:
       // Three-wheeler nose).
@@ -1540,6 +1544,46 @@ Map<String, Object?>? _showWing(CarModel m) {
     'on': showWingOn(m.mounts),
     'liftsWith': pieces.first.mover,
     'damagePart': 'boot',
+  };
+}
+
+/// The show lamps (EXPORTS.md, Cars: Show lamps).
+Map<String, Object?>? _lampParts(CarModel m) {
+  final e = ExtrasSpec.of(m.design);
+  if (!e.lampShow) return null;
+  final body = m.design.parts['body'] ?? '';
+  Map<String, Object?> entry(String id, List<String> starts, bool lamp) {
+    final own = [
+      for (final p in m.pieces)
+        if (p.stage == 0 && starts.any((s) => p.name.startsWith(s))) p,
+    ];
+    return {
+      'id': id,
+      'nodes': [for (final p in own) p.name],
+      if (lamp) 'lampSwitch': 'beam',
+      // (Each length with the panel it lies on: the bumper's part, or
+      // the lid's that it opens with.)
+      'damageParts': {for (final p in own) p.name: damagePartOf(p, body)},
+    };
+  }
+
+  return {
+    if (e.dayLights != DayLights.none)
+      'dayLights': entry(e.dayLights.name, const [
+        'lamp.day.',
+        'light.day.',
+      ], true),
+    if (e.noseStrip != NoseStrip.none)
+      'noseStrip': entry(e.noseStrip.name, const [
+        'lamp.strip',
+        'light.strip',
+      ], true),
+    if (e.rearBar != RearBar.none)
+      'rearBar': entry(e.rearBar.name, const [
+        'lamp.bar',
+        'light.bar',
+        'louvre.tail',
+      ], e.rearBar == RearBar.lightBar),
   };
 }
 

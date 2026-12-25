@@ -299,6 +299,18 @@ String? damagePartOf(CarPiece p, String body) {
     'spare.nose',
     'spare.nose.post',
   };
+  // (Show lamps on the nose: with the bumper under them.)
+  if (n.startsWith('light.day.') ||
+      n.startsWith('lamp.day.') ||
+      n.startsWith('light.strip') ||
+      n.startsWith('lamp.strip')) {
+    return 'bumper.front';
+  }
+  if (n.startsWith('light.bar') ||
+      n.startsWith('lamp.bar') ||
+      n.startsWith('louvre.tail')) {
+    return 'bumper.rear';
+  }
   if (n == 'bumper.front' ||
       n.startsWith('bumper.front.') ||
       front.contains(n)) {

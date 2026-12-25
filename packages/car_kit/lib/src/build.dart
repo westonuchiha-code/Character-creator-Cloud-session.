@@ -264,6 +264,7 @@ CarModel _build(CarDesign d, bool fit) {
   paintAero(page, aero, coat: modelled == null ? null : _coat(r));
   paintService(page, service);
   if (extras.cornerLamps != CornerLamps.none) paintCornerLamp(page);
+  if (extras.lampShow) paintLampShow(page);
   // The interior: its parts from the cabin mount, on their own page; the
   // door cards (a modelled body's) panelled in the seat cover.
   final interior = InteriorSpec.of(r);
@@ -479,6 +480,7 @@ CarModel _build(CarDesign d, bool fit) {
     litPage: () {
       final lit = litService(litPage(page.px, lampKit), service);
       if (extras.cornerLamps != CornerLamps.none) litCornerLamp(lit);
+      if (extras.lampShow) litLampShow(lit);
       return lit;
     }(),
     litCabinPage: () {

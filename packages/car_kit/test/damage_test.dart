@@ -259,7 +259,7 @@ void main() {
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 425000 : 925000),
+              lessThan(kind == 'plain' ? 425000 : 975000),
               reason: '$w size',
             );
           }

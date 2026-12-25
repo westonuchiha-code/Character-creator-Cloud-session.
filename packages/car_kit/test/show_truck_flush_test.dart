@@ -147,6 +147,17 @@ final _cars = <String, Map<String, String>>{
     'roofPoles': 'flags',
     'sunVisor': 'visor',
   },
+  // (The show lamps, test/lamp_parts_test.dart.)
+  'lampsBand': {
+    'dayLights': 'halo',
+    'noseStrip': 'lampBand',
+    'rearBar': 'lightBar',
+  },
+  'lampsLed': {
+    'dayLights': 'ledStrips',
+    'noseStrip': 'lightStrip',
+    'rearBar': 'louvres',
+  },
   // (What is hung on the nose, test/nose_mods_test.dart.)
   'noseAll': {
     'chin': 'deppa',
@@ -197,6 +208,13 @@ const _own = [
   'roof.load',
   'visor.',
   'light.sign.visor',
+  'lamp.day.',
+  'light.day.',
+  'lamp.strip',
+  'light.strip',
+  'lamp.bar',
+  'light.bar',
+  'louvre.tail',
   'flap.',
   'moulding.',
   'ribs.',
