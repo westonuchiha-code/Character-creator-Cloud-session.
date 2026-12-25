@@ -32,3 +32,10 @@ Withdrawn (use the closest instead): twin round headlights for the Retro Coupe /
 Still reported, because they are faults in things that already exist, not new things:
 - tights_opaque with shoe_work_boot_timber clips: in the plain rest pose the tights show through and over the boot's ankle collar.
 - A crop tee under an open jacket (jacket_crop_denim or jacket_crop_bomber over top_crop_tee) came out in the jacket's colour whatever was set for `top`.
+
+## Car windows do not open (owner, 2026-12-25: "Car windows not opening seems like a flaw let's pass out on to the main creator")
+
+The Car Creator has movers for doors, bonnet and hatch, but none for the side windows, and no option to
+have a window down. A person leaning out of a window (the forest road poster, `posters/window_lean`)
+has to pass through the glass. Wanted: each side window able to go down (a mover per window, on every
+body), carried in the export like the doors.
