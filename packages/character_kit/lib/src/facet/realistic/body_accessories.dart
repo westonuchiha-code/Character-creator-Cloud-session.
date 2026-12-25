@@ -2976,6 +2976,67 @@ List<RWornAccessory> _hair(
       part.idx.addAll([a, a + 1, b, b, a + 1, b + 1]);
     }
   }
+  // The hairline is not a cap's straight edge: below the shell's rim a
+  // strip comes down the skin by its own amount at each place, a little
+  // on the brow, none at the temples' corners, a sideburn before the
+  // ear, little over the ear, and down the nape.
+  final under = s.loop(
+    (
+      base.$1 - axis.$1 * 0.034,
+      base.$2 - axis.$2 * 0.034,
+      base.$3 - axis.$3 * 0.034,
+    ),
+    axis,
+    zones,
+    n: n,
+    within: 0.02,
+  );
+  if (under != null && rim.length == n) {
+    const marks = [
+      (0.0, 0.25),
+      (30.0, 0.0),
+      (62.0, 0.95),
+      (80.0, 0.8),
+      (100.0, 0.08),
+      (135.0, 0.25),
+      (180.0, 0.45),
+    ];
+    final first = part.count;
+    for (var k = 0; k <= n; k++) {
+      final r = rim[k % n], u = under[k % n];
+      final a = math.atan2(r.out.$1.abs(), r.out.$3) * 180 / math.pi;
+      var w = marks.last.$2;
+      for (var j = 0; j + 1 < marks.length; j++) {
+        if (a <= marks[j + 1].$1) {
+          final f = (a - marks[j].$1) / (marks[j + 1].$1 - marks[j].$1);
+          final e = f * f * (3 - 2 * f);
+          w = marks[j].$2 + (marks[j + 1].$2 - marks[j].$2) * e;
+          break;
+        }
+      }
+      // (Thin at its edge, lying on the skin.)
+      final to = (
+        u.at.$1 + u.out.$1 * 0.002,
+        u.at.$2 + u.out.$2 * 0.002,
+        u.at.$3 + u.out.$3 * 0.002,
+      );
+      part.add(
+        (
+          r.at.$1 + (to.$1 - r.at.$1) * w,
+          r.at.$2 + (to.$2 - r.at.$2) * w,
+          r.at.$3 + (to.$3 - r.at.$3) * w,
+        ),
+        r.out,
+        k / n,
+        0.0,
+        head!,
+      );
+    }
+    for (var k = 0; k < n; k++) {
+      final a = first + k, b = k;
+      part.idx.addAll([a, a + 1, b, b, a + 1, b + 1]);
+    }
+  }
   if (cut.hang > 0) {
     // The curtain: from the hairline's sides and back (not the brow),
     // in order round the head.
