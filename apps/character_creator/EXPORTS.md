@@ -2507,6 +2507,19 @@ type id), `weaponKind` (`sword`, `shield` or `vape`), `carry`
 `textureSizes` (`gear: [512, 512]`), `textureFilter`, `vertexColors`, `size`, `bounds` (see Size), and `design` (the whole weapon design: it can be rebuilt from the
 .glb alone).
 
+A race flag (`type: raceFlag`, held like a sword: `weaponKind: sword`,
+its pole along `+Z` from the `grip` node) also has `flag`:
+`{poleLength, clothHoist, clothFly, checks: [along the fly, down the
+hoist], fly, poleAlong: '+Z', clothFalls: '-Y'}` (metres, the cloth's
+size laid flat; `fly`: 0 hanging limp down the pole, 1 flying out flat).
+The cloth is modelled as it hangs (one fixed shape for the chosen
+`fly`), both sides drawn, each check its own faces in the colourway's
+two cloth colours. A game that wants the cloth to move picks how:
+export the flag at several `fly` values and switch between them as it
+is waved, or hide nothing and wave the whole flag by the arm, or put
+its own cloth on the pole using `clothHoist`, `clothFly` and `checks`.
+Checked by `packages/character_kit/test/race_flag_test.dart`.
+
 ## Props: `<name> - prop - <id>.glb`
 
 Things a move holds that only the stage draws (the potion bottle of

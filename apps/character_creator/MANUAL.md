@@ -646,6 +646,17 @@ in **Load sword or shield** (Start menu, page 1).
 Then one category per part:
 
 - **Sword:** Blade, Guard, Grip, Pommel. Longer grips take two hands.
+  - **Race flag** (a ready-made blade design, also a Blade part called
+    **Chequered flag**): a chequered cloth on a thin pole about as long
+    as a grown-up is tall, held in one hand by the pole's foot. Six
+    colourways, black and white first (Chequered, Papaya, Bubble tea,
+    Lime soda, Heatwave, Midnight). Its Blade options: **Length** (the
+    pole and cloth), **Width** (the cloth out from the pole), **Checks**
+    (3 to 8 down the pole) and **Fly** (0 hanging limp down the pole, 1
+    flying out flat). Every character carries it from the Gear page like
+    a sword; it is saved with the character and exported like other
+    gear. Review sheets: `flutter test tool/flag_sheet_test.dart
+    --dart-define=OUT=<dir>`.
 - **Shield:** Shape, Face, Rim, Boss, Extras (any number of extras at once).
   Tall shapes hang point down on the arm.
 - **Vape wand:** Body (the battery), Cartridge, Mouthpiece, Buttons, Port,
