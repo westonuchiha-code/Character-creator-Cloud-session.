@@ -3237,7 +3237,14 @@ A chooses, B closes):
   **Top** (None, White T-shirt, Black T-shirt, Navy long-sleeve, Grey hoodie,
   Red hoodie) and **Bottoms** (None, Blue jeans, Black jeans, Grey sweatpants,
   Denim shorts, Khaki shorts, Denim skirt, Black pleated skirt). Every one
-  can be worn by either body. They are cloth built round the body's own shape, so
+  can be worn by either body. First on the page is **Hair**: None (bald), Buzz
+  cut, Short crop, Afro, Bob and Long, each in black and brown (crop, bob and
+  long in blonde too); under a hat the hair lies flat so the hat fits.
+  Everything worn is painted with the texture library made from the owner's
+  photos, recoloured: denim, jersey, rib knit and taffeta on the clothes and
+  hats, leather, canvas and suede on the shoes with rubber soles, and the
+  Metal Lab's brass, steel and gold on buttons, rivets, eyelets, drawstring
+  tips, the watch and the jewellery. They are cloth built round the body's own shape, so
   they fit any slider setting; the underwear stays on under them. All of them are in the exported file, each as its own piece
   (see EXPORTS.md).
 - **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;

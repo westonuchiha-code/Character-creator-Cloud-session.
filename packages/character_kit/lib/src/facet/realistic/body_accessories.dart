@@ -2,6 +2,7 @@
 // accessory parts (hats, glasses, earrings, necklaces, wrists...), built
 // on the body's spec as they are for any character, then moved from the
 // head they were made for onto the realistic head.
+import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
@@ -11,6 +12,8 @@ import '../character.dart';
 import '../mesh.dart';
 import '../parts.dart';
 import '../spec.dart';
+import '../wardrobe/fabric.dart' show clothAt, metalLike;
+import '../wardrobe/material_tiles.g.dart';
 import 'body_shape.dart';
 import 'body_spec.dart';
 
@@ -132,11 +135,21 @@ List<RWornAccessory> buildRealisticAccessories(
   }
   // Shoes and clothes: this style's own, in the same map under
   // 'shoes', 'bottom' and 'top'.
-  for (final slot in const ['shoes', 'bottom', 'top']) {
+  // (Hair too, under 'hair': pressed flat on the skull while a hat is
+  // worn over it, so the hat fits.)
+  for (final slot in const ['shoes', 'bottom', 'top', 'hair']) {
     final worn = RAccessory.of(design.accessories[slot] ?? '');
     final make = worn?.build;
     if (worn != null && worn.slot == slot && make != null) {
-      out.addAll(make(RSkinOf(spec, skin, model)));
+      out.addAll(
+        make(
+          RSkinOf(
+            spec,
+            skin,
+            model,
+          )..underHat = RAccessory.of(design.accessories['head'] ?? '') != null,
+        ),
+      );
     }
   }
   return out;
@@ -304,6 +317,9 @@ RWornAccessory _piece(
 /// on, so each lies on this very body whatever its sliders.
 class RSkinOf {
   RSkinOf(this.spec, this.parts, this.model);
+
+  /// Whether a hat is worn (hair lies flat under it).
+  bool underHat = false;
   final RModel model;
   final FacetSpec spec;
   final List<RPart> parts;
@@ -604,6 +620,34 @@ class RAccessory {
     RAccessory('r_watch_steel', 'wrists', 'Steel watch', _steelWatch),
     RAccessory('r_watch_leather', 'wrists', 'Leather watch', _leatherWatch),
     RAccessory('r_bracelet_gold', 'wrists', 'Gold bracelet', _goldBracelet),
+    RAccessory('r_hair_buzz_black', 'hair', 'Buzz cut, black', _hairBuzzBlack),
+    RAccessory('r_hair_buzz_brown', 'hair', 'Buzz cut, brown', _hairBuzzBrown),
+    RAccessory(
+      'r_hair_crop_black',
+      'hair',
+      'Short crop, black',
+      _hairCropBlack,
+    ),
+    RAccessory(
+      'r_hair_crop_brown',
+      'hair',
+      'Short crop, brown',
+      _hairCropBrown,
+    ),
+    RAccessory(
+      'r_hair_crop_blonde',
+      'hair',
+      'Short crop, blonde',
+      _hairCropBlonde,
+    ),
+    RAccessory('r_hair_afro_black', 'hair', 'Afro, black', _hairAfroBlack),
+    RAccessory('r_hair_afro_brown', 'hair', 'Afro, brown', _hairAfroBrown),
+    RAccessory('r_hair_bob_black', 'hair', 'Bob, black', _hairBobBlack),
+    RAccessory('r_hair_bob_brown', 'hair', 'Bob, brown', _hairBobBrown),
+    RAccessory('r_hair_bob_blonde', 'hair', 'Bob, blonde', _hairBobBlonde),
+    RAccessory('r_hair_long_black', 'hair', 'Long, black', _hairLongBlack),
+    RAccessory('r_hair_long_brown', 'hair', 'Long, brown', _hairLongBrown),
+    RAccessory('r_hair_long_blonde', 'hair', 'Long, blonde', _hairLongBlonde),
     RAccessory('r_tee_white', 'top', 'White T-shirt', _teeWhite),
     RAccessory('r_tee_black', 'top', 'Black T-shirt', _teeBlack),
     RAccessory('r_longsleeve_navy', 'top', 'Navy long-sleeve', _longNavy),
@@ -744,9 +788,11 @@ Uint8List _links(V3 metal, int links, int w, int h) {
       if (eye < 1) lit = 0.32 + 0.2 * eye;
       lit *= 0.82 + 0.3 * (0.5 - v);
       final o = (y * w + x) * 4;
-      px[o] = (metal.$1 * lit * 255).round().clamp(0, 255);
-      px[o + 1] = (metal.$2 * lit * 255).round().clamp(0, 255);
-      px[o + 2] = (metal.$3 * lit * 255).round().clamp(0, 255);
+      // (The Metal Lab's own gold or silver, lit as the link is.)
+      final c = _metal(metal, x, y);
+      px[o] = (c.$1 * lit * 255).round().clamp(0, 255);
+      px[o + 1] = (c.$2 * lit * 255).round().clamp(0, 255);
+      px[o + 2] = (c.$3 * lit * 255).round().clamp(0, 255);
       px[o + 3] = 255;
     }
   }
@@ -927,7 +973,6 @@ List<RWornAccessory> _watch(
     px[i + 3] = 255;
   }
 
-  final rnd = math.Random(7);
   // The strap: the page's top half, three quarters of its width.
   for (var y = 0; y < ph ~/ 2; y++) {
     for (var x = 0; x < pw * 3 ~/ 4 + 2; x++) {
@@ -938,10 +983,11 @@ List<RWornAccessory> _watch(
         final f = (x / 12) % 1;
         lit *= f < 0.12 ? 0.45 : 0.85 + 0.25 * math.sin(f * math.pi);
         if ((v.abs() - 0.2).abs() < 0.025) lit *= 0.6;
-        lit *= 0.96 + 0.08 * rnd.nextDouble();
+        put(x, y, _metal(strap, x, y), lit);
+        continue;
       } else {
         // Leather: a grain, a stitch line near each edge.
-        lit *= 0.9 + 0.2 * rnd.nextDouble();
+        lit *= 1 + 0.3 * _grain('leather', x, y);
         if ((v.abs() - 0.38).abs() < 0.03) lit *= (x ~/ 5).isEven ? 1.7 : 0.75;
         if (v.abs() > 0.46) lit *= 0.6;
       }
@@ -957,10 +1003,20 @@ List<RWornAccessory> _watch(
       final r = math.sqrt(dx * dx + dy * dy);
       if (r > 1) continue;
       if (r > 0.9) {
-        put(x, y, steelC, 0.5 + 0.3 * (1 - dy)); // (the case's side)
+        put(
+          x,
+          y,
+          _metal(steelC, x, y),
+          0.5 + 0.3 * (1 - dy),
+        ); // (the case's side)
       } else if (r > 0.7) {
         // The bezel: bright towards the light, a dark inner edge.
-        put(x, y, steelC, r < 0.74 ? 0.45 : 0.75 + 0.35 * (-dx - dy) / 1.4);
+        put(
+          x,
+          y,
+          _metal(steelC, x, y),
+          r < 0.74 ? 0.45 : 0.75 + 0.35 * (-dx - dy) / 1.4,
+        );
       } else {
         final q = r / 0.7, ang = math.atan2(dy, dx);
         var c = dial, lit = 1.0 + 0.25 * (0.5 - q) - 0.2 * dy;
@@ -1061,7 +1117,9 @@ List<RWornAccessory> _shades(RSkinOf s) {
         }
       }
       if (frameHere) {
-        final lit = 22 + (14 * (1 - y / n)).round();
+        final lit = (22 + 14 * (1 - y / n) + 9 * _grain('acrylic', x, y))
+            .round()
+            .clamp(0, 255);
         px[o] = lit;
         px[o + 1] = lit;
         px[o + 2] = lit + 2;
@@ -1179,7 +1237,7 @@ List<RWornAccessory> _studs(
       final r = math.sqrt(dx * dx + dy * dy);
       if (r > 0.96) continue;
       // A cut stone in its setting: facets by the angle, a bright table.
-      var c = setting, lit = 0.8 + 0.3 * (-dy);
+      var c = _metal(setting, x, y), lit = 0.8 + 0.3 * (-dy);
       if (r < 0.74) {
         c = stone;
         final f = ((math.atan2(dy, dx) / (math.pi / 4)) % 1 - 0.5).abs();
@@ -1344,11 +1402,11 @@ List<RWornAccessory> _hat(
   // Its picture.
   const pw = 512, ph = 256;
   final px = Uint8List(pw * ph * 4);
-  final rnd = math.Random(11);
   for (var y = 0; y < ph; y++) {
     for (var x = 0; x < pw; x++) {
       final u = (x + 0.5) / pw, v = (y + 0.5) / ph;
       var lit = 1.0;
+      var brass = false;
       if (!cap) {
         // Knit: ribs up it, each a round of stitches; the cuff's ribs
         // wider, a shadow under its edge.
@@ -1360,37 +1418,44 @@ List<RWornAccessory> _hat(
         lit *= 0.9 + 0.16 * math.sin(st * math.pi);
         if (v > cuff && v < cuff + 0.035) lit *= 0.62;
         if (v < 0.015) lit *= 0.7;
-        lit *= 0.94 + 0.12 * rnd.nextDouble();
         lit *= 1.05 - 0.2 * v;
       } else if (u < 0.752) {
         // Six panels: a stitched seam between each, eyelets, the
         // sweatband's stitch line, a button on top; cloth weave.
         final f = (u / 0.75 * 6 + 0.5) % 1;
         final seam = (f - 0.5).abs() > 0.5 - 0.012 ? 1 : 0;
-        lit = 0.92 + 0.1 * rnd.nextDouble();
-        lit *= (x + y).isEven ? 1.03 : 0.97;
+        lit = 1.0;
         if ((f - 0.5).abs() > 0.5 - 0.03) lit *= 0.8;
         if (seam == 1) lit *= (y ~/ 3).isEven ? 1.25 : 0.7;
         if ((v - 0.05).abs() < 0.006) lit *= (x ~/ 4).isEven ? 1.3 : 0.8;
         final ex = (f - 0.5) * 0.125 * pw, ey = (v - 0.62) * ph;
-        if (ex * ex + ey * ey < 9) lit *= 0.35;
+        // (A brass eyelet in each panel, its hole dark.)
+        if (ex * ex + ey * ey < 9) brass = true;
+        if (ex * ex + ey * ey < 2.5) {
+          brass = false;
+          lit *= 0.35;
+        }
         if (v > 0.965) lit *= 1.25;
         lit *= 1.08 - 0.22 * v;
       } else {
         // The peak: rows of stitching round it.
         final e = (u - 0.76) / 0.23 * 2 - 1;
-        lit = 0.9 + 0.1 * rnd.nextDouble();
-        lit *= (x + y).isEven ? 1.03 : 0.97;
+        lit = 1.0;
         final ring = (v + 0.25 * e * e) * 7 % 1;
         if (v > 0.2 && ring < 0.08) {
           lit *= (x ~/ 3 + y ~/ 3).isEven ? 1.3 : 0.75;
         }
         lit *= 0.95 - 0.12 * v;
       }
+      // (The owner's own cloth over it: rib knit, or a cap's weave.)
+      lit *=
+          1 + 0.28 * (clothAt(cap ? 'taffeta_smooth' : 'rib_navy', x, y) ?? 0);
+      final c = brass ? _metal(_brass, x, y) : cloth;
+      if (brass) lit = 1.05;
       final o = (y * pw + x) * 4;
-      px[o] = (cloth.$1 * lit * 255).round().clamp(0, 255);
-      px[o + 1] = (cloth.$2 * lit * 255).round().clamp(0, 255);
-      px[o + 2] = (cloth.$3 * lit * 255).round().clamp(0, 255);
+      px[o] = (c.$1 * lit * 255).round().clamp(0, 255);
+      px[o + 1] = (c.$2 * lit * 255).round().clamp(0, 255);
+      px[o + 2] = (c.$3 * lit * 255).round().clamp(0, 255);
       px[o + 3] = 255;
     }
   }
@@ -1408,6 +1473,7 @@ class _Shoe {
     required this.soleColour,
     required this.trim,
     this.pad = 0.004,
+    this.upperOf = 'leather',
     this.toeCap = false,
     this.stripe = false,
     this.lug = false,
@@ -1418,6 +1484,10 @@ class _Shoe {
 
   /// The room round the foot.
   final double pad;
+
+  /// What the upper is made of: 'leather' (the material tile) or one
+  /// of the Fabric Lab's cloths (canvas, suede).
+  final String upperOf;
   final V3 upper, soleColour, trim;
 
   /// A rubber toe cap (a canvas shoe); a stripe on its side; a boot's
@@ -1449,6 +1519,7 @@ List<RWornAccessory> _hightopBlack(RSkinOf s) => _shoes(
     soleColour: (0.92, 0.91, 0.86),
     trim: (0.92, 0.91, 0.86),
     toeCap: true,
+    upperOf: 'denim_black',
   ),
 );
 List<RWornAccessory> _skateNavy(RSkinOf s) => _shoes(
@@ -1463,6 +1534,7 @@ List<RWornAccessory> _skateNavy(RSkinOf s) => _shoes(
     soleColour: (0.62, 0.44, 0.24),
     trim: (0.88, 0.88, 0.85),
     stripe: true,
+    upperOf: 'jersey_brushed_brown',
   ),
 );
 List<RWornAccessory> _bootTan(RSkinOf s) => _shoes(
@@ -1579,7 +1651,7 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
       // (A shoe narrows from the foot's ball to its toe, more than the
       // spread toes do: not a duck's foot.)
       final toe = ((t - 0.62) / 0.38).clamp(0.0, 1.0);
-      final wide = (0.06 + 0.94 * e) * (1 - 0.14 * toe * toe);
+      final wide = (0.06 + 0.94 * e) * (1 - 0.12 * toe * toe);
       final a = (hi - xc) * wide, b = (xc - lo) * wide;
       // (Up it, round the ankle, it comes in to the leg.)
       final aLeg = math.min(a, (lx1 + 0.011 - xc) * wide);
@@ -1587,26 +1659,35 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
       final aTop = a + (aLeg - a) * o, bTop = b + (bLeg - b) * o;
       // (Its nose comes down to a round end; its heel stands.)
       final eToe = round((1 - sAt) / 0.2);
-      final low = math.max(at(top, t) + 0.016, 0.06) * (0.5 + 0.5 * eToe);
+      // (A shoe is not one height: from the tongue, high on the instep
+      // at the ankle's front, its top slopes down to a low toe.)
+      final fore = ((z - legFront) / (z1 - legFront)).clamp(0.0, 1.0);
+      final tongue = math.min(cut.collar + 0.012, 0.108);
+      final slope = tongue - (tongue - 0.044) * math.pow(fore, 0.75);
+      final low = math.max(at(top, t) + 0.012, slope) * (0.5 + 0.5 * eToe);
       // (The collar: a little lower behind the heel's cord than at its
       // sides, so its back is not a box's.)
       final dip = 1 - 0.1 * (1 - e) * (sAt < 0.5 ? 1 : 0);
       final high = low + (cut.collar * dip - low) * o;
-      final hs = cut.sole * (0.85 + 0.15 * e);
-      const flare = 0.002;
+      // (The sole is thicker under the heel than under the toes.)
+      final hs = cut.sole * (0.85 + 0.15 * e) * (1.2 - 0.45 * sAt);
+      // (The upper stands in from the sole's edge over the forefoot, the
+      // sole's ledge showing; at the heel it is as wide as the foot.)
+      final inset = 1 - 0.06 * fore, waist = 1.0 - 0.13 * fore;
+      const flare = 0.0;
       // (Domed over the toes and the instep.)
-      final sh = 0.56 + 0.28 * o, shY = 0.9 + 0.1 * o;
+      final sh = 0.46 + 0.38 * o, shY = 0.88 + 0.12 * o;
       final ring = <(double, double)>[
         (0, 0),
         (a + flare, 0),
         (a + flare, hs),
-        (a, hs),
-        ((a + aTop) / 2 * (0.93 + 0.07 * o), hs + (high - hs) * 0.55),
+        (a * inset, hs),
+        ((a + aTop) / 2 * waist, hs + (high - hs) * 0.55),
         (aTop * sh, hs + (high - hs) * shY),
         (0, high),
         (-bTop * sh, hs + (high - hs) * shY),
-        (-(b + bTop) / 2 * (0.93 + 0.07 * o), hs + (high - hs) * 0.55),
-        (-b, hs),
+        (-(b + bTop) / 2 * waist, hs + (high - hs) * 0.55),
+        (-b * inset, hs),
         (-b - flare, hs),
         (-b - flare, 0),
         (0, 0),
@@ -1665,7 +1746,6 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
   // the top, and back down the other side).
   const pw = 320, ph = 192;
   final px = Uint8List(pw * ph * 4);
-  final rnd = math.Random(5);
   for (var y = 0; y < ph; y++) {
     for (var x = 0; x < pw; x++) {
       final u = (x + 0.5) / pw, k = (y + 0.5) / ph * around;
@@ -1674,6 +1754,8 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
       final oq = ((u - openAt) / openOver).clamp(0.0, 1.0);
       final o = 1 - oq * oq * (3 - 2 * oq);
       var c = cut.upper, lit = 1.0;
+      // (Rubber under and round it; the upper's own leather or cloth.)
+      var grain = 0.25 * _grain('rubber', x, y);
       if (m < 1) {
         c = cut.soleColour;
         lit = 0.55;
@@ -1690,8 +1772,11 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
         lit = 0.7;
       } else {
         // The upper: its cloth or leather, then what is sewn on it.
-        lit = 0.9 + 0.1 * rnd.nextDouble();
-        lit *= 0.92 + 0.14 * ((m - 3) / 3);
+        grain = switch (cut.upperOf) {
+          'leather' => 0.13 * _grain('leather', x, y),
+          final cloth => 0.3 * (clothAt(cloth, x, y) ?? 0),
+        };
+        lit = 0.92 + 0.14 * ((m - 3) / 3);
         final v = (m - 3) / 3; // (0 at the sole, 1 at the top's middle)
         bool stitch(double d) => d.abs() < 0.012 && (x ~/ 3 + y ~/ 3).isEven;
         // The heel's counter and the toe.
@@ -1703,6 +1788,7 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
           if (cut.toeCap) {
             c = cut.soleColour;
             lit = 0.95 - 0.1 * v;
+            grain = 0.25 * _grain('rubber', x, y);
           } else if (stitch((u - 0.8) * 2)) {
             c = cut.trim;
           }
@@ -1719,17 +1805,22 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
             c = cut.trim;
             lit = 1.0;
           } else if (v < 0.72) {
-            lit *= 0.6; // (an eyelet)
+            // (An eyelet: the Metal Lab's steel.)
+            c = _metal(_steel, x, y);
+            lit = 1.0;
+            grain = 0;
           }
         }
         // Where the leg comes out: dark inside, its padded rim.
         if (o > 0.5 && v > 0.78) {
           c = const (0.06, 0.06, 0.07);
           lit = 1;
+          grain = 0;
         } else if (o > 0.35 && v > 0.66) {
           lit *= 0.8;
         }
       }
+      lit *= 1 + grain;
       final i = (y * pw + x) * 4;
       px[i] = (c.$1 * lit * 255).round().clamp(0, 255);
       px[i + 1] = (c.$2 * lit * 255).round().clamp(0, 255);
@@ -1750,6 +1841,39 @@ List<RWornAccessory> _shoes(RSkinOf s, String id, String label, _Shoe cut) {
     ),
   ];
 }
+
+// ------------------------------------------- the owner's own textures
+
+// Everything worn is painted with the texture library made from the
+// owner's photos, recoloured: cloth from the Fabric Lab's tiles
+// (clothAt: denim, jersey, rib, taffeta, mesh), leather, rubber and
+// plastic from the material tiles, metal from the Metal Lab's.
+
+final _grains = <String, (Uint8List, int)>{};
+
+// The grain of the material tile [id] ('leather', 'rubber', 'plastic',
+// 'acrylic', 'enamel') at a texel, repeating: -1 (dark) .. 1 (light).
+double _grain(String id, int x, int y) {
+  final t = _grains[id] ??= () {
+    final d = base64Decode(materialTileData[id]!.$2);
+    return (d, math.sqrt(d.length).round());
+  }();
+  final n = t.$2;
+  return ((t.$1[(y % n) * n + x % n] - 128) / 48).clamp(-1.0, 1.0);
+}
+
+// The Metal Lab's photo of the metal nearest [like] (gold, brass,
+// silver, gunmetal) at a texel, repeating.
+V3 _metal(V3 like, int x, int y) {
+  int b(double v) => (v * 255).round().clamp(0, 255);
+  final c = metalLike(
+    0xFF000000 | b(like.$1) << 16 | b(like.$2) << 8 | b(like.$3),
+  ).photo(x, y);
+  return (((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
+}
+
+const V3 _brass = (0.8, 0.62, 0.28);
+const V3 _steel = (0.74, 0.76, 0.79);
 
 // ----------------------------------------------------------- clothes
 
@@ -1872,14 +1996,30 @@ RWornAccessory _clothPicture(
   V3 cloth,
   V3 trim,
   List<String> covers,
-  (double, bool) Function(double u, double v, int x, int y) paint,
-) {
+  (double, bool) Function(double u, double v, int x, int y) paint, {
+  // The cloth it is made of and, if its trim is cloth too (a rib), the
+  // trim's: the Fabric Lab's tiles, their threads laid over the
+  // picture one texel to a texel.
+  required String material,
+  String? trimMaterial,
+  // Its metal: a button, rivets, eyelets, a drawstring's tips (the
+  // metal to paint a place with, or null).
+  V3? Function(double u, double v)? metal,
+}) {
   const w = 512, h = 512;
   final px = Uint8List(w * h * 4);
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
-      final (lit, isTrim) = paint((x + 0.5) / w, (y + 0.5) / h, x, y);
-      final c = isTrim ? trim : cloth;
+      final u = (x + 0.5) / w, v = (y + 0.5) / h;
+      var (lit, isTrim) = paint(u, v, x, y);
+      final of = isTrim ? trimMaterial : material;
+      if (of != null) lit *= 1 + 0.22 * (clothAt(of, x, y) ?? 0);
+      var c = isTrim ? trim : cloth;
+      final m = metal?.call(u, v);
+      if (m != null) {
+        c = _metal(m, x, y);
+        lit = 1.05;
+      }
       final i = (y * w + x) * 4;
       px[i] = (c.$1 * lit * 255).round().clamp(0, 255);
       px[i + 1] = (c.$2 * lit * 255).round().clamp(0, 255);
@@ -2157,8 +2297,7 @@ List<RWornAccessory> _tee(
         ],
       ],
       (u, v, x, y) {
-        var lit = 0.93 + 0.07 * rnd.nextDouble();
-        lit *= (x + y).isEven ? 1.015 : 0.985;
+        var lit = 0.97 + 0.03 * rnd.nextDouble();
         if (v > 0.3) {
           // The body: soft folds down it, the hem's two rows of
           // stitching, the collar's rib.
@@ -2204,6 +2343,19 @@ List<RWornAccessory> _tee(
         }
         return (lit, false);
       },
+      material: hood ? 'jersey_brushed_brown' : 'jersey_dark_b',
+      trimMaterial: 'rib_navy',
+      // (A hoodie: an eyelet where each drawstring comes out, and its
+      // tip.)
+      metal: !hood
+          ? null
+          : (u, v) {
+              final down = (v - 0.3) / 0.7, f = (u - 0.75).abs() - 0.022;
+              final dx = f / 0.006, eye = (down - 0.3) / 0.008;
+              if (dx * dx + eye * eye < 1) return _steel;
+              if (f.abs() < 0.004 && down > 0.48 && down < 0.5) return _steel;
+              return null;
+            },
     ),
   ];
 }
@@ -2323,49 +2475,69 @@ List<RWornAccessory> _skirt(
   _tube(part, rings, 0, 0, 1, 1);
   final rnd = math.Random(11);
   return [
-    _clothPicture('bottom', id, label, part, cloth, trim, const ['hips'], (
-      u,
-      v,
-      x,
-      y,
-    ) {
-      var lit = 0.88 + 0.12 * rnd.nextDouble();
-      bool stitch(double d, double wide) =>
-          d.abs() < wide && (x ~/ 3 + y ~/ 3).isEven;
-      if (v < 0.07) {
-        // The waistband.
-        lit *= 0.9;
-        if (!pleats && (stitch(v - 0.065, 0.004) || stitch(v - 0.008, 0.004))) {
-          return (1.0, true);
+    _clothPicture(
+      'bottom',
+      id,
+      label,
+      part,
+      cloth,
+      trim,
+      const ['hips'],
+      (u, v, x, y) {
+        var lit = 0.96 + 0.04 * rnd.nextDouble();
+        bool stitch(double d, double wide) =>
+            d.abs() < wide && (x ~/ 3 + y ~/ 3).isEven;
+        if (v < 0.07) {
+          // The waistband.
+          lit *= 0.9;
+          if (!pleats &&
+              (stitch(v - 0.065, 0.004) || stitch(v - 0.008, 0.004))) {
+            return (1.0, true);
+          }
+          return (lit, pleats);
         }
-        return (lit, pleats);
-      }
-      if (pleats) {
-        // Knife pleats all round: each lit on one side, dark in its
-        // fold, wider to the hem.
-        final fold = (u * 22) % 1;
-        lit *= 0.74 + 0.34 * fold;
-        if (fold < 0.06) lit *= 0.7;
-        if (v > 0.975) lit *= 0.85;
-      } else {
-        // Denim: the weave, the fly and a pocket's mouth each side in
-        // front, the side seams, the hem's stitching.
-        lit *= (x + y) % 3 == 0 ? 1.08 : 0.96;
-        final f = u - 0.75;
-        if (stitch(f, 0.003) && v < 0.5) return (1.0, true);
-        final pocket = (f.abs() - 0.13) / 0.06;
-        if (pocket.abs() < 1 &&
-            stitch(v - 0.1 - 0.16 * (1 - pocket * pocket), 0.006)) {
-          return (1.0, true);
+        if (pleats) {
+          // Knife pleats all round: each lit on one side, dark in its
+          // fold, wider to the hem.
+          final fold = (u * 22) % 1;
+          lit *= 0.74 + 0.34 * fold;
+          if (fold < 0.06) lit *= 0.7;
+          if (v > 0.975) lit *= 0.85;
+        } else {
+          // Denim: the weave, the fly and a pocket's mouth each side in
+          // front, the side seams, the hem's stitching.
+          final f = u - 0.75;
+          if (stitch(f, 0.003) && v < 0.5) return (1.0, true);
+          final pocket = (f.abs() - 0.13) / 0.06;
+          if (pocket.abs() < 1 &&
+              stitch(v - 0.1 - 0.16 * (1 - pocket * pocket), 0.006)) {
+            return (1.0, true);
+          }
+          if (stitch(u - 0.02, 0.003) || stitch(u - 0.5, 0.003)) {
+            return (1.0, true);
+          }
+          if (v > 0.94 && v < 0.955) return (1.0, true);
+          if (v > 0.93) lit *= 0.9;
         }
-        if (stitch(u - 0.02, 0.003) || stitch(u - 0.5, 0.003)) {
-          return (1.0, true);
-        }
-        if (v > 0.94 && v < 0.955) return (1.0, true);
-        if (v > 0.93) lit *= 0.9;
-      }
-      return (lit, false);
-    }),
+        return (lit, false);
+      },
+      material: pleats ? 'taffeta_smooth' : 'denim_blue',
+      trimMaterial: pleats ? 'taffeta_smooth' : null,
+      // (A denim one: its waistband's button and a rivet at each end of
+      // the pockets' mouths.)
+      metal: pleats
+          ? null
+          : (u, v) {
+              final f = u - 0.75;
+              final bx = (f - 0.012) / 0.011, by = (v - 0.035) / 0.011;
+              if (bx * bx + by * by < 1) return _brass;
+              for (final at in const [0.07, 0.19]) {
+                final rx = (f.abs() - at) / 0.005, ry = (v - 0.1) / 0.005;
+                if (rx * rx + ry * ry < 1) return _brass;
+              }
+              return null;
+            },
+    ),
   ];
 }
 
@@ -2506,8 +2678,7 @@ List<RWornAccessory> _jeans(
         if (soft) {
           // Soft cotton: an even knit, a ribbed waistband with its
           // drawstring, the side seams, a hem (or sweatpants' cuff).
-          var lit = 0.92 + 0.08 * rnd.nextDouble();
-          lit *= (x + y).isEven ? 1.015 : 0.985;
+          var lit = 0.97 + 0.03 * rnd.nextDouble();
           if (v < 0.3) {
             final down = v / 0.3;
             final f = u - 0.75;
@@ -2537,8 +2708,7 @@ List<RWornAccessory> _jeans(
           return (lit, false);
         }
         // Denim: a slanting weave, worn paler down the thighs' fronts.
-        var lit = 0.86 + 0.14 * rnd.nextDouble();
-        lit *= (x + y) % 3 == 0 ? 1.08 : 0.96;
+        var lit = 0.96 + 0.04 * rnd.nextDouble();
         bool stitch(double d, double wide) =>
             d.abs() < wide && (x ~/ 3 + y ~/ 3).isEven;
         if (v < 0.3) {
@@ -2575,6 +2745,262 @@ List<RWornAccessory> _jeans(
         }
         return (lit, false);
       },
+      material: soft
+          ? (short ? 'taffeta_smooth' : 'jersey_brushed_brown')
+          : (id.contains('black') ? 'denim_black' : 'denim_blue'),
+      trimMaterial: soft ? 'rib_navy' : null,
+      // (Denim: the waistband's button and a rivet at each end of the
+      // pockets' mouths. Soft ones: the drawstring's tips.)
+      metal: (u, v) {
+        if (v > 0.3) return null;
+        final down = v / 0.3, f = u - 0.75;
+        if (soft) {
+          return ((f.abs() - 0.02).abs() < 0.004 && down > 0.46 && down < 0.5)
+              ? _steel
+              : null;
+        }
+        final bx = (f - 0.012) / 0.011, by = (down - 0.085) / 0.037;
+        if (bx * bx + by * by < 1) return _brass;
+        for (final at in const [0.07, 0.19]) {
+          final rx = (f.abs() - at) / 0.005, ry = (down - 0.2) / 0.017;
+          if (rx * rx + ry * ry < 1) return _brass;
+        }
+        return null;
+      },
     ),
   ];
+}
+
+// -------------------------------------------------------------- hair
+
+const V3 _black = (0.085, 0.075, 0.075);
+const V3 _brown = (0.26, 0.165, 0.11);
+const V3 _blonde = (0.74, 0.6, 0.38);
+
+// A cut: how thick it lies at its edge and on the crown, how far it
+// stands out round the head's widest (an afro), and how far it hangs
+// (0 none, 1 to the chin, 2 over the shoulders).
+class _Cut {
+  const _Cut(
+    this.edge,
+    this.top, {
+    this.round = 0,
+    this.hang = 0,
+    this.curl = false,
+  });
+  final double edge, top, round;
+  final int hang;
+  final bool curl;
+}
+
+const _buzz = _Cut(0.003, 0.004);
+const _crop = _Cut(0.007, 0.02);
+const _afro = _Cut(0.022, 0.045, round: 0.03, curl: true);
+const _bob = _Cut(0.012, 0.02, hang: 1);
+const _longCut = _Cut(0.012, 0.018, hang: 2);
+
+List<RWornAccessory> _hairBuzzBlack(RSkinOf s) =>
+    _hair(s, 'r_hair_buzz_black', 'Buzz cut, black', _black, _buzz);
+List<RWornAccessory> _hairBuzzBrown(RSkinOf s) =>
+    _hair(s, 'r_hair_buzz_brown', 'Buzz cut, brown', _brown, _buzz);
+List<RWornAccessory> _hairCropBlack(RSkinOf s) =>
+    _hair(s, 'r_hair_crop_black', 'Short crop, black', _black, _crop);
+List<RWornAccessory> _hairCropBrown(RSkinOf s) =>
+    _hair(s, 'r_hair_crop_brown', 'Short crop, brown', _brown, _crop);
+List<RWornAccessory> _hairCropBlonde(RSkinOf s) =>
+    _hair(s, 'r_hair_crop_blonde', 'Short crop, blonde', _blonde, _crop);
+List<RWornAccessory> _hairAfroBlack(RSkinOf s) =>
+    _hair(s, 'r_hair_afro_black', 'Afro, black', _black, _afro);
+List<RWornAccessory> _hairAfroBrown(RSkinOf s) =>
+    _hair(s, 'r_hair_afro_brown', 'Afro, brown', _brown, _afro);
+List<RWornAccessory> _hairBobBlack(RSkinOf s) =>
+    _hair(s, 'r_hair_bob_black', 'Bob, black', _black, _bob);
+List<RWornAccessory> _hairBobBrown(RSkinOf s) =>
+    _hair(s, 'r_hair_bob_brown', 'Bob, brown', _brown, _bob);
+List<RWornAccessory> _hairBobBlonde(RSkinOf s) =>
+    _hair(s, 'r_hair_bob_blonde', 'Bob, blonde', _blonde, _bob);
+List<RWornAccessory> _hairLongBlack(RSkinOf s) =>
+    _hair(s, 'r_hair_long_black', 'Long, black', _black, _longCut);
+List<RWornAccessory> _hairLongBrown(RSkinOf s) =>
+    _hair(s, 'r_hair_long_brown', 'Long, brown', _brown, _longCut);
+List<RWornAccessory> _hairLongBlonde(RSkinOf s) =>
+    _hair(s, 'r_hair_long_blonde', 'Long, blonde', _blonde, _longCut);
+
+// Hair: a shell on the skull from the hairline (over the brow in front,
+// at the nape behind) to the crown, as thick as its cut; a hanging cut
+// goes on down from its sides and back as a curtain, to the chin or
+// over the shoulders. It follows the head. Under a hat it lies flat.
+List<RWornAccessory> _hair(
+  RSkinOf s,
+  String id,
+  String label,
+  V3 colour,
+  _Cut cut,
+) {
+  var top = -double.infinity, chin = double.infinity;
+  var zLo = double.infinity, zHi = -double.infinity;
+  for (final p in s.parts) {
+    if (p.zone != 'head' && p.zone != 'face') continue;
+    for (var i = 0; i < p.count; i++) {
+      top = math.max(top, p.pos[i * 3 + 1]);
+      if (p.zone == 'face') chin = math.min(chin, p.pos[i * 3 + 1]);
+      zLo = math.min(zLo, p.pos[i * 3 + 2]);
+      zHi = math.max(zHi, p.pos[i * 3 + 2]);
+    }
+  }
+  if (!top.isFinite || !chin.isFinite) return const [];
+  final high = top - chin;
+  final flat = s.underHat;
+  final edge = flat ? 0.003 : cut.edge;
+  final crown = flat ? 0.004 : cut.top;
+  final round = flat ? 0.0 : cut.round;
+  // The hairline: a tilted plane, high on the brow, low at the nape.
+  final yFront = chin + high * 0.86;
+  final yBack = chin + high * 0.36;
+  final rise = math.atan2(yFront - yBack, zHi - zLo);
+  final axis = (0.0, math.cos(rise), -math.sin(rise));
+  final base = (0.0, (yFront + yBack) / 2, (zLo + zHi) / 2);
+  const zones = {'head', 'face'};
+  var reach = 0.0;
+  for (final p in s.parts) {
+    if (!zones.contains(p.zone)) continue;
+    for (var i = 0; i < p.count; i++) {
+      reach = math.max(
+        reach,
+        (p.pos[i * 3] - base.$1) * axis.$1 +
+            (p.pos[i * 3 + 1] - base.$2) * axis.$2 +
+            (p.pos[i * 3 + 2] - base.$3) * axis.$3,
+      );
+    }
+  }
+  const n = 32, rows = 7;
+  final part = RPart('wear_hair', RPage.accessory, slot: 'hair');
+  Map<int, double>? head;
+  final rim = <({V3 at, V3 out, Map<int, double> weight})>[];
+  for (var row = 0; row < rows; row++) {
+    final t = row / rows;
+    final up = reach * (1 - math.pow(1 - t, 1.25)) * 0.96;
+    final centre = (
+      base.$1 + axis.$1 * up,
+      base.$2 + axis.$2 * up,
+      base.$3 + axis.$3 * up,
+    );
+    final ring = s.loop(centre, axis, zones, n: n, within: 0.02);
+    if (ring == null) return const [];
+    head ??= ring.first.weight;
+    final off = edge + (crown - edge) * t + round * math.sin(math.pi * t);
+    for (var k = 0; k <= n; k++) {
+      final r = ring[k % n];
+      final at = (
+        r.at.$1 + r.out.$1 * off,
+        r.at.$2 + r.out.$2 * off,
+        r.at.$3 + r.out.$3 * off,
+      );
+      if (row == 0 && k < n) rim.add((at: at, out: r.out, weight: head));
+      // (All of it follows the head.)
+      part.add(at, r.out, k / n, t * 0.5, head);
+    }
+  }
+  final apex = (
+    base.$1 + axis.$1 * (reach + crown),
+    base.$2 + axis.$2 * (reach + crown),
+    base.$3 + axis.$3 * (reach + crown),
+  );
+  for (var k = 0; k <= n; k++) {
+    part.add(apex, axis, k / n, 0.5, head!);
+  }
+  for (var row = 0; row < rows; row++) {
+    for (var k = 0; k < n; k++) {
+      final a = row * (n + 1) + k, b = a + n + 1;
+      part.idx.addAll([a, a + 1, b, b, a + 1, b + 1]);
+    }
+  }
+  if (cut.hang > 0) {
+    // The curtain: from the hairline's sides and back (not the brow),
+    // in order round the head.
+    var start = 0;
+    for (var k = 0; k < n; k++) {
+      if (rim[k].out.$3 > 0.3 && rim[(k + 1) % n].out.$3 <= 0.3) start = k + 1;
+    }
+    final arc = [
+      for (var j = 0; j < n; j++)
+        if (rim[(start + j) % n].out.$3 <= 0.3) rim[(start + j) % n],
+    ];
+    final yEnd = cut.hang == 1 ? chin + high * 0.04 : s.spec.shoulderY - 0.16;
+    const steps = 6;
+    final m = arc.length;
+    if (m >= 3) {
+      final first = part.count;
+      for (var j = 0; j <= steps; j++) {
+        final f = j / steps;
+        for (var k = 0; k < m; k++) {
+          final r = arc[k];
+          // (It falls straight, a little out from the head at first; a
+          // long one's sides go back behind the shoulders, and its ends
+          // turn in.)
+          final out = 0.012 * math.sin(math.pi * f) * (cut.hang == 2 ? 0.6 : 1);
+          final side = math.max(0.0, r.out.$3 + 0.5);
+          final back = cut.hang == 2 ? 0.05 * f * side : 0.0;
+          final x = r.at.$1 + r.out.$1 * out,
+              z = r.at.$3 + r.out.$3 * out - back;
+          part.add(
+            (x * (1 - 0.06 * f * f), r.at.$2 + (yEnd - r.at.$2) * f, z),
+            (r.out.$1, 0.0, r.out.$3),
+            k / (m - 1),
+            0.5 + 0.5 * f,
+            r.weight,
+          );
+        }
+      }
+      for (var j = 0; j < steps; j++) {
+        for (var k = 0; k + 1 < m; k++) {
+          final a = first + j * m + k, b = a + m;
+          part.idx.addAll([a, a + 1, b, b, a + 1, b + 1]);
+        }
+      }
+    }
+  }
+  // Its picture: the shell in the top half (hairline at the top edge,
+  // crown at the middle), the curtain in the bottom half.
+  const pw = 512, ph = 512;
+  final px = Uint8List(pw * ph * 4);
+  final rnd = math.Random(17);
+  // (Strands: each column its own shade, neighbours alike.)
+  final strand = Float64List(pw);
+  var run = 0.5;
+  for (var x = 0; x < pw; x++) {
+    run = (run * 0.6 + rnd.nextDouble() * 0.4);
+    strand[x] = run;
+  }
+  for (var y = 0; y < ph; y++) {
+    for (var x = 0; x < pw; x++) {
+      final v = (y + 0.5) / ph;
+      double lit;
+      if (cut.curl) {
+        // Tight curls: small round tufts, lit on top.
+        final cx = (x / 9).floor(), cy = (y / 9).floor();
+        final h = ((cx * 73856093) ^ (cy * 19349663)) & 0xff;
+        final dx = (x % 9 - 4.0 + (h % 3 - 1)) / 4.5;
+        final dy = (y % 9 - 4.0 + (h ~/ 3 % 3 - 1)) / 4.5;
+        lit = 0.55 + 0.75 * math.max(0.0, 1 - dx * dx - dy * dy) + 0.002 * h;
+      } else {
+        lit = 0.62 + 0.7 * strand[(x + (y * 0.035).round()) % pw];
+        lit *= 0.92 + 0.16 * rnd.nextDouble();
+        // (Its shine: a soft band round the crown's side, and one down
+        // the curtain.)
+        final t = v < 0.5 ? v / 0.5 : (v - 0.5) / 0.5;
+        final band = v < 0.5 ? 0.6 : 0.3;
+        lit *= 1 + 0.5 * math.exp(-math.pow((t - band) / 0.12, 2));
+        // (Darker at the hairline's edge and at the ends.)
+        if (v < 0.5) lit *= 0.8 + 0.2 * (t * 6).clamp(0.0, 1.0);
+        if (v > 0.5) lit *= 1 - 0.25 * t * t;
+      }
+      final o = (y * pw + x) * 4;
+      px[o] = (colour.$1 * lit * 255).round().clamp(0, 255);
+      px[o + 1] = (colour.$2 * lit * 255).round().clamp(0, 255);
+      px[o + 2] = (colour.$3 * lit * 255).round().clamp(0, 255);
+      px[o + 3] = 255;
+    }
+  }
+  return [RWornAccessory('hair', id, label, part, px, pw, ph)];
 }

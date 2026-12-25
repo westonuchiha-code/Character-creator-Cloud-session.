@@ -22,6 +22,7 @@ void main() {
       'shoes',
       'top',
       'bottom',
+      'hair',
     };
     final ids = <String>{};
     for (final a in RAccessory.all) {
@@ -164,7 +165,8 @@ void main() {
           // 17 cm; anything else lies within 6 cm of the skin.)
           // (A shirt hangs off the waist; a hat's brim stands out.)
           final most = switch (a.slot) {
-            'head' => 0.2,
+            // (Long hair hangs from the head to the shoulders.)
+            'head' || 'hair' => 0.2,
             // (A hood lies on the shoulders; a pleated skirt's hem hangs
             // from the hips between the legs, 17 cm from the nearest skin.)
             'top' => 0.16,

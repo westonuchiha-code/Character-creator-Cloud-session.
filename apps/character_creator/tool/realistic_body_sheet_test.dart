@@ -847,6 +847,48 @@ void main() {
       }
     }
 
+    if (which.contains('hair')) {
+      // Every haircut of the realistic style, each from its own
+      // exported .glb: front, side, back, and the last under a cap.
+      const w = 220, h = 250;
+      for (final s in sexes) {
+        final all = [
+          for (final a in RAccessory.all)
+            if (a.slot == 'hair') a,
+        ];
+        final sheet = _Sheet(
+          12 + all.length * (w + 8),
+          50 + 4 * (h + 30),
+          'Realistic ${s.label.toLowerCase()}: every haircut, each from its '
+          'own exported .glb (last row: under a cap)',
+        );
+        for (final (i, a) in all.indexed) {
+          for (final capped in const [false, true]) {
+            final d = of(s).copyWith(
+              accessories: {
+                'hair': a.id,
+                'top': 'r_tee_black',
+                if (capped) 'head': 'r_cap_olive',
+              },
+            );
+            final (node, _, _) = await body(d, file: 'hair_${s.name}_$i');
+            File('$_out/hair_${s.name}_$i.glb').deleteSync();
+            final at = Vector3(0, d.spec.height - 0.17, 0);
+            for (final (k, yaw)
+                in (capped ? const [0.5] : const [0.25, 1.5708, 3.3]).indexed) {
+              sheet.put(
+                await _shot(r, node, clean, at, 0.66, yaw, w, h),
+                12.0 + i * (w + 8),
+                50.0 + (capped ? 3 : k) * (h + 30),
+                a.label,
+              );
+            }
+          }
+        }
+        await sheet.save('body_${s.name}_11_hair');
+      }
+    }
+
     if (which.contains('wardrobe')) {
       // Every top and every bottom of the realistic style, each from
       // its own exported .glb: front and back.

@@ -256,6 +256,7 @@ class RealisticHomeState extends State<RealisticHome> {
   // style's own pieces for it.
   List<RealisticRow> _accessoryRows() {
     const slots = [
+      ('hair', 'Hair', Icons.face_outlined),
       ('head', 'Hat', Icons.checkroom_outlined),
       ('face', 'Glasses', Icons.visibility_outlined),
       ('ears', 'Earrings', Icons.diamond_outlined),
