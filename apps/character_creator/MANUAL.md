@@ -565,7 +565,8 @@ The **Moves** category has two pages. *Neither is saved with the
 character: they only change how it is shown.*
 
 - **Moves**: a row per group. Left and right play the next move at once; A
-  opens the group as a list. Groups: Standing, Actions, Japanese manners,
+  opens the group as a list. Groups: Standing, Actions, Japanese manners, Older people (a stooped
+  stand and a slow, short-stepped walk: any character can play them),
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit

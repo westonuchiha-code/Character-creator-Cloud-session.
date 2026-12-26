@@ -108,7 +108,9 @@ const Map<String, double> _totalLimits = {
   'clip': 5.31,
   'clipPairs': 251.31,
   'holes': 914.0,
-  'inside': 11396.4,
+  // (11396.4 before the three older heads' styles, thinningTop, lowBun
+  // and setCurls, were added to the sum; none of them is flagged.)
+  'inside': 11525.3,
   'skin': 116.8,
   'skinFrames': 140.71,
   'over': 3235.91,

@@ -593,7 +593,7 @@ treat as `held`.) Test: `test/gear_flag_test.dart`.
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
 the game moves the root along +Z (negative: backwards), measured off a
 planted foot for this character, so the feet do not slide (`walk`,
-`run`, `walkBack`, `push`, `pull`). A turn, the run's skid stop
+`run`, `walkBack`, `elderWalk`, `push`, `pull`). A turn, the run's skid stop
 and the startled jump back move the body inside the clip; at the clip's
 end the game adds `rootTurnDegrees` to the root's yaw (+ turns to the
 left) and moves the root by `rootOffset` (`[x, z]` metres in the clip's
@@ -734,8 +734,8 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | limit | `limitOverdrive`, `limitSteelRush`, `limitStarfall`, `limitWildWings` |
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
-| field | idle | `selectIdle`, `idle`, `idleLong`, `fidget` |
-| field | locomotion | `walk`, `run`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
+| field | idle | `selectIdle`, `idle`, `idleLong`, `fidget`, `elderIdle` (older: stooped, loop) |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
@@ -801,6 +801,17 @@ to the floor. `emoGrief` and `emoLoneliness` kneel in seiza (as
 `kneel` ends: play it before them and `standUp` after); `emoSulk`
 squats. Test: `test/emotion_moves_test.dart` (every mood's pose in the
 export with its mood; feet, arms and hands on every base).
+
+**Older people** (`moves/moves_elder.dart`). `elderIdle` and `elderWalk`
+are an older way to stand and walk, in every character's file like any
+field clip (they are moves, not a body: a game plays them in place of
+`idle` and `walk` for whoever it wants old, with or without an aged
+face). Stooped from the hips up, the head carried ahead, knees a little
+bent; the walk takes short low steps at about a third of `walk`'s
+`rootSpeed` (its own `rootSpeed` is in the clip, measured off the planted
+foot for this character). Test: `test/elder_moves_test.dart` (all eleven
+bases, and read back from the file); sheets:
+`tool/elder_moves_sheet_test.dart`.
 
 `seizaBow` and `dogeza` start and end kneeling in seiza (play `kneel`
 before them and `standUp` after). Like every clip, the manners clips

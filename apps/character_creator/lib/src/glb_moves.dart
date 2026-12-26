@@ -136,6 +136,9 @@ final Map<String, ClipUse> gameClips = {
   'walk': _f('locomotion'),
   'run': _f('locomotion'),
   'walkBack': _f('locomotion'),
+  // ---- older people (moves_elder.dart)
+  'elderIdle': _f('idle'),
+  'elderWalk': _f('locomotion'),
   'runStop': _f('locomotion'),
   'push': _f('locomotion'),
   'pull': _f('locomotion'),
