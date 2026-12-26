@@ -213,6 +213,7 @@ arch, column, gravestones).
 | 5 | Village and market: barrel, signs, notice board, stall, arch, gravestones | Room (group Village) |
 | 6 | Adventure: treasure chest, brazier, campfire, well, hay heap, hand cart, banner | Room (group Adventure) |
 | 7 | Dungeon, shop and farm: wall torch, lantern, scaffold, warning posts, crystal ball, round counter, thatched hut | Room (groups Dungeon, Shop, Village) |
+| 8 | Talk and counters: name tag, choice box, place plate, enemy tag, command row, timing gauge, hit burst, order tags, money plate, pause and floor badges, ride bubbles | Game UI (groups Talk, Battle, Maps, Icons) |
 
 ## Waiting on the owner's pick
 

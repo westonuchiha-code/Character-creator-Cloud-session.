@@ -133,10 +133,78 @@ void main() {
     }
   });
 
+  test('the talking and counting pieces are in the kit, blank where a '
+      'game writes', () {
+    final all = {for (final p in talkPieces()) p.id: p};
+    expect(all.keys, [
+      'name_tag',
+      'choice_box',
+      'place_plate',
+      'enemy_tag',
+      'command_row',
+      'timing_gauge',
+      'timing_marker',
+      'hit_plate',
+      'order_tag',
+      'money_plate',
+      'pause_badge',
+      'floor_badge',
+      'ride_bubble',
+    ]);
+    expect({for (final p in plainPieces()) p.id}, containsAll(all.keys));
+    expect(uiGroups, contains('Talk'));
+    // (Each window EXPORTS.md names is one flat colour: nothing drawn
+    // where a game's words or digits go.)
+    void clear(String id, int frame, int x, int y, int w, int h) {
+      final f = all[id]!.frames[frame];
+      expect(
+        {
+          for (var j = y; j < y + h; j++)
+            for (var i = x; i < x + w; i++) f.get(i, j),
+        }.length,
+        1,
+        reason: '$id $frame',
+      );
+    }
+
+    clear('name_tag', 0, 3, 2, 38, 9);
+    clear('name_tag', 1, 7, 2, 38, 9);
+    clear('choice_box', 0, 3, 4, 50, 9);
+    clear('choice_box', 0, 3, 17, 50, 9);
+    clear('place_plate', 0, 6, 5, 84, 7);
+    clear('enemy_tag', 0, 2, 2, 52, 5);
+    clear('enemy_tag', 0, 2, 9, 52, 2);
+    clear('command_row', 0, 16, 3, 46, 8);
+    clear('command_row', 1, 16, 3, 46, 8);
+    clear('hit_plate', 0, 11, 7, 22, 10);
+    clear('order_tag', 0, 2, 2, 18, 5);
+    clear('money_plate', 0, 15, 3, 38, 8);
+    clear('floor_badge', 0, 4, 3, 12, 10);
+    clear('ride_bubble', 3, 2, 2, 20, 13);
+    expect(all['choice_box']!.frameNames, ['none', 'first', 'second']);
+    expect(all['command_row']!.frameNames, ['idle', 'picked', 'off']);
+    expect(all['ride_bubble']!.frameNames, ['tank', 'car', 'animal', 'blank']);
+    // (A fuller bar has more of its fill colour.)
+    final tag = all['enemy_tag']!;
+    int filled(int f) => [
+      for (var x = 2; x <= 53; x++)
+        if (tag.frames[f].get(x, 10) != tag.frames[0].get(x, 10)) x,
+    ].length;
+    expect(filled(1), greaterThan(filled(2)));
+    expect(filled(2), greaterThan(filled(3)));
+    expect(filled(3), greaterThan(0));
+    // (The gauge's best zone lies inside its good zone.)
+    final g = all['timing_gauge']!.frames.first;
+    expect(g.get(31, 5), isNot(g.get(22, 5)));
+    expect(g.get(22, 5), g.get(42, 5));
+    expect(g.get(22, 5), isNot(g.get(8, 5)));
+    expect(all['timing_marker']!.pivot, (2, 11));
+  });
+
   test('every piece exports and reads back the same', () {
     final dir = Directory.systemTemp.createTempSync('battle_ui');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final pieces = [...battlePieces(), ...explorePieces()];
+    final pieces = [...battlePieces(), ...explorePieces(), ...talkPieces()];
     expect(exportUiKit(dir.path, pieces: pieces), pieces.length);
     for (final p in pieces) {
       final side = jsonDecode(

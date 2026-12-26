@@ -3853,7 +3853,16 @@ Groups (LB/RB flip them):
   you are in, a room not seen yet, halls, doors, stairs, chest, exit),
   **map markers** (you, friend, foe, boss, goal, shop, save, rest), a
   round **radar**, a **compass** (eight directions) and a **time
-  badge** (morning, day, evening, night).
+  badge** (morning, day, evening, night), a **floor badge** (plain, way
+  up, way down) and a **bubble** to hang over a parked ride (tank, car,
+  animal, blank).
+- **Talk**: a pointed **name tag** for a speech box (point right or
+  left), a **two-choice box** and a **place-name plate**. More for
+  battles (group Battle): an **enemy tag** with a bar, a **command
+  row** with a socket for a button, a **timing gauge** and its marker,
+  a **hit-count burst** and **order tags**; and with the icons, a
+  **money counter** and a **pause badge**. Every plate is blank: a
+  game writes its own words and numbers on it.
 - **Windows**: windows, border-only windows, sunk panels, title plates, a
   speech tail, portrait frames, turn-order slots (ally, current, enemy).
 - **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).

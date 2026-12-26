@@ -7190,7 +7190,34 @@ the way the player faces. `radar` (48 x 48) has the player at its
 middle facing its notch. `compass` has a frame for each of eight
 directions, named for where north is on the screen (`north`: north is
 up). `time_badge` has frames `morning`, `day`, `evening`, `night`: the
-game picks by its own clock.
+game picks by its own clock. `floor_badge` (20 x 20; frames `plain`,
+`up`, `down`) has a window for a floor's number, 12 x 10 at 4, 3.
+`ride_bubble` (24 x 22; frames `tank`, `car`, `animal`, `blank`) hangs
+over a parked ride or a waiting helper, its tail ending at its pivot
+(11, 21); the blank one takes a game's own picture, 20 x 13 at 2, 2.
+
+Talking and counting pieces (`talk_pieces.dart`; checked with the
+others by `packages/game_ui_kit/test/battle_pieces_test.dart`, which
+also checks every window below is one flat colour). All are blank: a
+game draws its words and digits into the windows given, in dots from
+the piece's top left.
+
+| Piece | Size | Frames | Windows |
+|-------|------|--------|---------|
+| `name_tag` | 48 x 13 | `point_right`, `point_left` | name 38 x 9 at 3, 2 (at 7, 2 on `point_left`) |
+| `choice_box` | 56 x 30 | `none`, `first`, `second` | rows 50 x 9 at 3, 4 and 3, 17 |
+| `place_plate` | 96 x 16 | one | name 84 x 7 at 6, 5 |
+| `enemy_tag` | 56 x 12 | `track`, `full`, `half`, `low` | name 52 x 5 at 2, 2; bar 52 x 2 at 2, 9 (fill it on `track`) |
+| `command_row` | 64 x 14 | `idle`, `picked`, `off` | button glyph 10 x 10 at 2, 2; name 46 x 8 at 16, 3 |
+| `timing_gauge` | 64 x 10 | one | track from 2 to 61; good 18 to 45, best 28 to 35 |
+| `timing_marker` | 5 x 12 | one | pivot 2, 11: put it on the track's top edge |
+| `hit_plate` | 44 x 24 | `cool`, `hot` | digits 22 x 10 at 11, 7 |
+| `order_tag` | 22 x 9 | `now`, `next`, `later`, `foe` | number 18 x 5 at 2, 2 |
+| `money_plate` | 56 x 14 | one | coin (`icon_money`) at 0, 0; digits 38 x 8 at 15, 3 |
+| `pause_badge` | 16 x 16 | `paused`, `playing` | none |
+
+Where the timing marker stops, which zone counts and what a chain is
+worth are the game's rules: the gauge only gives the zones' places.
 
 ### Racing HUD: ten styles (`racing_hud.json`)
 

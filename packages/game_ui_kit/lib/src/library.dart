@@ -9,6 +9,7 @@ import 'piece.dart';
 import 'prompts.dart';
 import 'racing_hud.dart';
 import 'racing_styles.dart';
+import 'talk_pieces.dart';
 import 'theme.dart';
 import 'windows.dart';
 
@@ -25,6 +26,7 @@ const uiGroups = [
   'Battle',
   'Targets',
   'Maps',
+  'Talk',
   'Windows',
   'Bars',
   'Animations',
@@ -41,6 +43,7 @@ List<UiPiece> plainPieces() => _plain ??= [
   ...iconPieces(),
   ...battlePieces(),
   ...explorePieces(),
+  ...talkPieces(),
   barFillPiece(),
   pressBlinkPiece(),
   ...racingPlainPieces(),

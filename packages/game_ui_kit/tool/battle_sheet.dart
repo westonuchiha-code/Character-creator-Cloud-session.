@@ -10,9 +10,15 @@ import 'package:image/image.dart' as img;
 void main(List<String> args) {
   final dir = args.isEmpty ? 'review' : args.first;
   final out = Directory('$dir/battle_export')..createSync(recursive: true);
-  // (SET=explore in the second argument: the aiming and map pieces.)
+  // (explore as the second argument: the aiming and map pieces; talk:
+  // the talking, choosing and counting pieces.)
   final explore = args.length > 1 && args[1] == 'explore';
-  final made = explore ? explorePieces() : battlePieces();
+  final talk = args.length > 1 && args[1] == 'talk';
+  final made = talk
+      ? talkPieces()
+      : explore
+      ? explorePieces()
+      : battlePieces();
   exportUiKit(out.path, pieces: made);
   // (Every piece again, from its files.)
   final pieces = <UiPiece>[];
@@ -67,7 +73,7 @@ void main(List<String> args) {
   UiPiece still(Px p) => UiPiece(id: 'x', group: 'x', frames: [p]);
   var number = 0;
   String tag(String what) => '${++number}  $what';
-  final rows = explore
+  final rows = explore || talk
       ? <(String, List<UiPiece>)>[
           for (final p in pieces) (tag(p.id.replaceAll('_', ' ')), [p]),
         ]
@@ -141,9 +147,39 @@ void main(List<String> args) {
       ..paste(mark('goal'), 26, 32);
     rows.add((tag('in use'), [still(map), still(radar), still(panel)]));
   }
-  final name = explore ? 'explore_pieces' : 'battle_pieces';
+  if (talk) {
+    // (In use: a command list, the gauge with its marker, a hit count
+    // and a money count.)
+    final list = Px(64, 44);
+    for (final (i, f) in const [1, 0, 2].indexed) {
+      list.paste(n('command_row').frames[f], 0, i * 15);
+    }
+    final gauge = Px(64, 16)
+      ..paste(n('timing_gauge').frames.first, 0, 6)
+      ..paste(n('timing_marker').frames.first, 30, 0);
+    final hits = n('hit_plate').frames[1].copy();
+    final count = glyphLine(digits, text: '27');
+    hits.paste(count, (44 - count.w) ~/ 2, (24 - count.h) ~/ 2);
+    final money = n('money_plate').frames.first.copy();
+    final coin = explorePieces().firstWhere((p) => p.id == 'icon_money');
+    money.paste(coin.frames.first, 0, 0);
+    final sum = glyphLine(digits, text: '4850');
+    money.paste(sum, 52 - sum.w, 3 + (8 - sum.h) ~/ 2);
+    final floor = n('floor_badge').frames[2].copy();
+    final no = glyphLine(digits, text: '3');
+    floor.paste(no, 4 + (12 - no.w) ~/ 2, 3 + (10 - no.h) ~/ 2);
+    rows.add((
+      tag('in use'),
+      [still(list), still(gauge), still(hits), still(money), still(floor)],
+    ));
+  }
+  final name = talk
+      ? 'talk_pieces'
+      : explore
+      ? 'explore_pieces'
+      : 'battle_pieces';
   File('$dir/$name.png').writeAsBytesSync(
-    pngOf(reviewSheet(rows, scale: explore ? 5 : 6, labelWidth: 60)),
+    pngOf(reviewSheet(rows, scale: explore || talk ? 5 : 6, labelWidth: 60)),
   );
   stdout.writeln('$dir/$name.png');
 }

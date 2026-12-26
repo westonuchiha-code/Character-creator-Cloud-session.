@@ -10,6 +10,7 @@ export 'src/battle_pieces.dart';
 export 'src/buttons.dart';
 export 'src/draw.dart';
 export 'src/explore_pieces.dart';
+export 'src/talk_pieces.dart';
 export 'src/icons.dart';
 export 'src/library.dart';
 export 'src/numbers.dart';
