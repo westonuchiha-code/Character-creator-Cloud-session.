@@ -65,7 +65,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
-| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations, the racing HUD in ten styles | (pictures) | `.png` strip + `.ui.json` |
+| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, item kinds, windows, bars, loading animations, the racing HUD in ten styles, wanted poster, vehicle panel, mail window | (pictures) | `.png` strip + `.ui.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
@@ -3789,7 +3789,8 @@ Groups (LB/RB flip them):
   HUD and menu digits, the words MISS, GUARD, WEAK and CRITICAL, and a
   yellow and a red burst to put behind a big hit.
 - **Icons**: menu commands (attack, magic, skills, items, defend, run,
-  equip, status, save, map, settings, party, back, close, confirm).
+  equip, status, save, map, settings, party, back, close, confirm, talk,
+  look, use, get in, get out) and a mail envelope (closed, open).
 - **Status**: poison, sleep, stun, burn, freeze, silence, blind, regen,
   haste, slow, attack up/down, defense up/down.
 - **Windows**: windows, border-only windows, sunk panels, title plates, a
@@ -3799,6 +3800,17 @@ Groups (LB/RB flip them):
   button" blink.
 - **Racing HUD**: everything a racing game shows on screen, in ten
   styles (below).
+- **Item kinds**: one icon per kind of thing in a bag or shop list:
+  medicine, food, drink, ammo, gun, blade, armour, hat, accessory, key,
+  tool, part, fuel, scrap, bomb, book.
+- **Screens**: an empty wanted poster (three papers; a see-through
+  window for the picture, room for the headline, name and reward), a
+  vehicle status panel (armour, main gun, sub gun, special, engine and
+  load, each with an icon, a slot for its number or bar and a spot for
+  its state lamp), the six vehicle icons and the lamp (ok, damaged,
+  broken, none) on their own, a mail window with an envelope on its
+  header strip, and a "new" badge (dot, sparkle, or the word NEW). The
+  exported `.ui.json` says where the game's own picture and words go.
 
 Left and right change the **theme**: PS1 Blue, Clean Glass, Parchment,
 Neon Arcade, Candy Pop, Iron & Ember. Prompts, numbers and icons keep

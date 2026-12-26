@@ -7263,3 +7263,43 @@ and layouts read back from the files) and, from the creator's Game UI
 page, `apps/character_creator/test/game_ui_page_test.dart` (every style
 reachable; a smooth style exported and its PNGs, sidecars and
 `racing_hud.json` read back).
+
+### Item kinds and screens (wanted poster, vehicle panel, mail)
+
+Two groups at the end of the Game UI page, exported the same way.
+
+**More command icons** (group Icons, 16 x 16, own colours):
+`icon_talk`, `icon_look`, `icon_use`, `icon_get_in`, `icon_get_out`,
+beside the older `icon_attack`, `icon_items`, `icon_defend`, `icon_run`,
+`icon_equip`, `icon_save`. `icon_mail` is two frames: `closed`, `open`.
+
+**Item kinds** (group Item kinds, 16 x 16, own colours), one per kind of
+thing in a bag or shop list: `item_medicine`, `item_food`, `item_drink`,
+`item_ammo`, `item_gun`, `item_blade`, `item_armour`, `item_hat`,
+`item_accessory`, `item_key`, `item_tool`, `item_part`, `item_fuel`,
+`item_scrap`, `item_bomb`, `item_book`.
+
+**Screens** (group Screens). Pieces that leave room for the game's own
+picture and words say where in `areas`: `{name: [x, y, width, height]}`,
+in dots of the frame, top left first.
+
+| piece | what | `areas` |
+|---|---|---|
+| `wanted_poster` | 64 x 92, three frames (`aged`, `pale`, `red` paper): headline band, picture window, name line, reward plate. The window is see-through: draw the picture first, the poster over it, or draw the picture into the area. | `header` (the game's word, e.g. WANTED), `picture`, `name`, `reward` |
+| `vehicle_panel_<theme>` | 126 x 82: a name line and six rows (armour, main gun, sub gun, special, engine, load), each with its icon drawn in, a slot for a number or a bar, and a spot for a state lamp | `name`; `armour`, `main_gun`, `sub_gun`, `special`, `engine`, `load` (the slots); `<row>_lamp` (6 x 6 spots) |
+| `vehicle_state` | 6 x 6 lamp, four frames: `ok`, `damaged`, `broken`, `none` (nothing fitted); fits a `<row>_lamp` spot | |
+| `vehicle_armour`, `vehicle_main_gun`, `vehicle_sub_gun`, `vehicle_special`, `vehicle_engine`, `vehicle_load` | the six row icons on their own (12 x 12), for a game's own layout | |
+| `mail_window_<theme>` | 9-slice window with a header strip and an envelope in it: sender or subject goes on the strip to the right of the envelope (inside the fixed top edge, `slice.top`), the message in the stretched middle | |
+| `badge_new_<theme>` | 20 x 13, three frames: `dot`, `burst` (a sparkle), `word` (a plate reading NEW); `pivot` is its middle: pin it on a corner of an icon, slot or window | |
+
+Which part a row shows, what its number means and when a lamp changes
+are the game's; the panel only gives the places. A game that wants
+other words on the badge uses `dot` or `burst`.
+
+Checked by `packages/game_ui_kit/test/screens_test.dart` (every piece
+there, the poster's window clear, areas inside the frame and not
+overlapping, the mail window stretched, and `areas`, frame names and
+`slice` read back from the exported files); the creator's
+`test/game_ui_page_test.dart` reaches every piece of both groups by
+controller. Sheets: `dart run tool/screen_sheets.dart <folder>` in
+`packages/game_ui_kit`.
