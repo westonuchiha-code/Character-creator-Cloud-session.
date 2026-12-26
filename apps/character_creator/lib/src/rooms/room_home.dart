@@ -1304,6 +1304,67 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     if (msg != null) _snack(msg);
   }
 
+  /// Where whole places are written (tests: a folder of their own).
+  @visibleForTesting
+  Future<PackPlace> Function()? placePlace;
+
+  bool _placeBusy = false;
+
+  /// Exports a whole place: asks which (the one this room is of first),
+  /// then writes its join file, every room's design and every room's
+  /// model into a folder of its own (place_export.dart). The room in
+  /// hand goes out as it is now, if it still has the place's doors.
+  Future<void> exportPlace() async {
+    if (_placeBusy) return;
+    final d = ctl.design;
+    final mine = buildingRoomOf(d)?.$1;
+    final picked = await showLoad<RoomBuilding>(
+      context,
+      title: 'EXPORT WHOLE PLACE',
+      pad: inputMode == InputMode.pad ? padKind : null,
+      tabs: [
+        LoadTab('Places', [
+          for (final b in [?mine, ...readyPlaces.where((b) => b != mine)])
+            LoadTile(
+              '${b.name} (${b.rooms.length} rooms)',
+              b,
+              icon: b.dungeon == null
+                  ? Icons.apartment
+                  : Icons.terrain_outlined,
+              selected: b == mine,
+            ),
+        ], empty: 'No places.'),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    final locker = Shell.of(context).locker;
+    _placeBusy = true;
+    _snack('Exporting ${picked.name}: ${picked.rooms.length} rooms…');
+    try {
+      final place =
+          await (placePlace ??
+              () => defaultPackPlace(locker, androidFolder: 'Places'))();
+      final folder = await place_export.exportPlace(
+        place.fs,
+        place.parent,
+        picked.withRoom(d),
+        look: s.look,
+      );
+      final where = place.parent.isEmpty
+          ? folder
+          : folder.substring(place.parent.length + 1);
+      sfx.play(Blip.save);
+      _snack(
+        'Saved ${picked.name} (${picked.rooms.length} rooms) in '
+        '${place.shown}/$where',
+      );
+    } catch (e) {
+      _snack('Could not export ${picked.name}: $e');
+    } finally {
+      _placeBusy = false;
+    }
+  }
+
   Future<void> exportPng() async {
     final services = Shell.of(context);
     final png = await picture(1024);
@@ -1381,6 +1442,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         await exportGlb();
       case 'png':
         await exportPng();
+      case 'place':
+        await exportPlace();
       case 'random':
         // (A ready-made room, one step to undo.)
         ctl.set(roomSamples[DateTime.now().microsecond % roomSamples.length]);

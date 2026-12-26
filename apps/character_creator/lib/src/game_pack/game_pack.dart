@@ -14,7 +14,7 @@ import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
 import 'package:lighting_kit/lighting_kit.dart'
     show lightingSetBytes, lightingSetFile, shadowBlotsFile, shadowBlotsPng;
 import 'package:room_kit/room_kit.dart'
-    show roomSkidCompanions, roomTimeOfDayFiles;
+    show RoomBuilding, roomSkidCompanions, roomTimeOfDayFiles;
 import 'package:vehicle_kit/vehicle_kit.dart'
     show exportVehicleGlb, vehicleSidecar;
 import 'package:vfx_kit/vfx_kit.dart' show energyFiles;
@@ -36,6 +36,7 @@ import '../vehicles/vehicle_render.dart' show buildVehicleJob;
 import '../weapons/weapon_controller.dart' show weaponFromBytes;
 import 'equip_set.dart';
 import 'pack_extras.dart';
+import 'place_export.dart';
 
 /// The list file at the top of every pack.
 const packListFile = 'pack.json';
@@ -287,6 +288,9 @@ Future<String> _freeFolder(LockerFs fs, String parent, String name) async {
   return parent.isEmpty ? n : '$parent/$n';
 }
 
+/// The pack's folder for whole places (EXPORTS.md, Whole places).
+const packPlacesFolder = 'places';
+
 /// The pack's folders for equip sets, effects and portraits.
 const packEquipFolder = 'equip';
 const packEffectsFolder = 'effects';
@@ -314,6 +318,9 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// `paint_marks/`. A pack with a character in it (every character's
 /// file has the energy clips), or made with [energy] (every effect
 /// picked), also gets the energy attacks' effects, once, in `energy/`.
+/// Each of [places] (whole buildings and dungeons: place_export.dart)
+/// goes in a folder of its own, `places/<name>/`: its join file, every
+/// room's design and every room's model.
 /// [onProgress] hears each
 /// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
@@ -324,6 +331,7 @@ Future<PackResult> writeGamePack(
   required FacetLook look,
   List<PackSource> equipSets = const [],
   List<String> effects = const [],
+  List<RoomBuilding> places = const [],
   bool energy = false,
   PackPortraits? portraits,
   PackEffectBuilder buildEffect = packEffectInBackground,
@@ -336,6 +344,8 @@ Future<PackResult> writeGamePack(
       packPaintMarksInBackground,
   Future<Map<String, Uint8List>> Function() buildEnergy =
       packEnergyInBackground,
+  Future<PlaceRoomFiles> Function((Map<String, Object?>, int) job) buildRoom =
+      placeRoomInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -353,7 +363,8 @@ Future<PackResult> writeGamePack(
     for (final (kind, _, _) in packKinds)
       ...things.where((t) => t.kind == kind),
   ];
-  final steps = order.length + equipSets.length + effects.length;
+  final steps =
+      order.length + equipSets.length + effects.length + places.length;
   for (final (i, t) in order.indexed) {
     onProgress?.call(i, steps);
     final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
@@ -533,6 +544,55 @@ Future<PackResult> writeGamePack(
               'effects': r.value.effects,
             },
         ],
+    });
+  }
+  // Whole places: each in its own folder, its join file naming every
+  // room's design and model.
+  for (final (i, b) in places.indexed) {
+    onProgress?.call(steps - places.length + i, steps);
+    final base = Exports.fileName(b.name, 'Place');
+    var stem = base;
+    for (
+      var n = 2;
+      used.contains('$packPlacesFolder/$stem'.toLowerCase());
+      n++
+    ) {
+      stem = '$base $n';
+    }
+    used.add('$packPlacesFolder/$stem'.toLowerCase());
+    final dir = '$packPlacesFolder/$stem';
+    final PlaceWritten w;
+    try {
+      w = await writePlace(fs, '$folder/$dir', b, look: look, build: buildRoom);
+    } catch (err) {
+      failed.add('${b.name} (place)');
+      listed.add({'name': b.name, 'kind': RoomBuilding.kind, 'error': '$err'});
+      continue;
+    }
+    Map<String, Object?> at(Map<String, Object?> f) => {
+      ...f,
+      'file': '$dir/${f['file']}',
+    };
+    listed.add({
+      'name': b.name,
+      'kind': RoomBuilding.kind,
+      'dungeon': ?b.dungeon,
+      'look': look.name,
+      'file': '$dir/${w.file}',
+      'bytes': w.files[w.file],
+      'rooms': [
+        for (final r in w.rooms)
+          {
+            ...r,
+            'room': '$dir/${r['room']}',
+            'file': '$dir/${r['file']}',
+            if (r['skidMarks'] case final List<Map<String, Object?>> l)
+              'skidMarks': [for (final f in l) at(f)],
+            if (r['timesOfDay'] case final List<Map<String, Object?>> l)
+              'timesOfDay': [for (final f in l) at(f)],
+          },
+      ],
+      'files': {for (final f in w.files.entries) '$dir/${f.key}': f.value},
     });
   }
   onProgress?.call(steps, steps);

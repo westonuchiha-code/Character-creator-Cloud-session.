@@ -2851,6 +2851,22 @@ the room it leads to), people and chests. Exports: each room is its own
 `.room.json` and `.glb`, and a `.building.json` joins them (EXPORTS.md,
 Dungeons).
 
+**Export whole place** (Start menu, Save page) writes a whole dungeon or
+the whole apartment building for a game in one go. Pick the place (the
+one the room on screen belongs to is first): Sunny Court, Echo Cave, Moss
+Ruin, Old Drain or Rust Works. You get one folder named after it with:
+- `<place>.building.json`: the list of rooms and which door leads to
+  which room;
+- for every room, `<key>.room.json` (the room, as the Room Creator opens
+  it) and `<key>.glb` (its model, the same file **Export 3D model**
+  writes, with its skid marks and other times of day beside it).
+
+If you changed the room on screen (and kept its doors), it goes out as
+you changed it; the other rooms go out as made. A dungeon is about 3 MB,
+Sunny Court about 35 MB. Where it goes: Windows and Linux:
+`Documents/Character Creator/<place>`; Android: `Asset Locker/Places/<place>`.
+The Game pack (section 15) can take whole places too.
+
 Camera shots: From the corner, From the front, From above, Low down,
 Inside. The walls on the camera's side cut away so you can see in.
 
@@ -3386,6 +3402,10 @@ things into one folder a game can load.
    tick or clear the lot.)
    Under **Equip sets**, tick characters to get an equip set each (section
    17, "Equip set"): its outfits are the characters ticked above.
+   Under **Whole places**, tick Sunny Court or a dungeon to get the whole
+   place in `places/<place>/`: every room and the file that says which
+   door leads to which room (section 11, "Export whole place"). These
+   need nothing saved first.
    Above the lists: **Every effect and emote** (the flipbook sheets and
    their descriptions, and the energy attacks' pieces) and **Portraits of each character packed** (a face
    picture for every basic emotion).
@@ -3613,6 +3633,7 @@ EXPORTS.md, "Equip set".
 | Car | `<name>.glb`, `.png` |
 | Item | `<name>.glb` + `<name>.item.json`, `.png`, inventory icon |
 | Room | `<name>.glb`, `.png` (the room design is in the Locker's Presets) |
+| Room: Export whole place | A folder: `<place>.building.json` (which door leads to which room) and every room's `<key>.room.json` and `<key>.glb` |
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |

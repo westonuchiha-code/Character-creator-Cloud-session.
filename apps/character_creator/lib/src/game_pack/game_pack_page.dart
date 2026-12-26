@@ -18,6 +18,7 @@ import '../text_entry.dart';
 import '../theme.dart';
 import 'game_pack.dart';
 import 'pack_extras.dart';
+import 'place_export.dart';
 
 /// Opens the Game pack page; files are made in [look] (the look set now).
 Future<void> openGamePack(
@@ -43,13 +44,16 @@ Future<void> openGamePack(
 typedef PackPlace = ({LockerFs fs, String parent, String shown});
 
 /// Windows/Linux: Documents/Character Creator; Android: the Locker's
-/// folder (Game packs).
-Future<PackPlace> defaultPackPlace(AssetLocker locker) async {
+/// folder ([androidFolder] in it: Game packs).
+Future<PackPlace> defaultPackPlace(
+  AssetLocker locker, {
+  String androidFolder = 'Game packs',
+}) async {
   if (Platform.isAndroid) {
     return (
       fs: locker.fs,
-      parent: 'Game packs',
-      shown: '${AssetLocker.folderName}/Game packs',
+      parent: androidFolder,
+      shown: '${AssetLocker.folderName}/$androidFolder',
     );
   }
   return (
@@ -97,6 +101,12 @@ class GamePackPageState extends State<GamePackPage> {
 
   /// What [picked] holds for an equip set of the saved character [id].
   static String equipId(String id) => 'equip:$id';
+
+  /// What [picked] holds for the whole place called [name].
+  static String placeId(String name) => 'place:$name';
+
+  /// The whole places a pack can take.
+  final places = readyPlaces;
 
   @override
   void initState() {
@@ -186,6 +196,10 @@ class GamePackPageState extends State<GamePackPage> {
         effects: withEffects
             ? [for (final (n, _) in allPackEffects()) n]
             : const [],
+        places: [
+          for (final b in places)
+            if (picked.contains(placeId(b.name))) b,
+        ],
         // (with every effect: the energy attacks' pieces too)
         energy: withEffects,
         portraits: withPortraits
@@ -349,6 +363,38 @@ class GamePackPageState extends State<GamePackPage> {
               title: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
         ],
+      // Whole places: a building or a dungeon, every room of it and the
+      // file that says which room joins which.
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
+        child: Text('Whole places (${places.length})', style: Cc.head(15)),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+        child: Text(
+          'Each: every room of the building or dungeon and the file that '
+          'says which door leads to which room.',
+          style: Cc.label(12, color: Cc.dim),
+        ),
+      ),
+      for (final b in places)
+        CheckboxListTile(
+          key: ValueKey('pack place ${b.name}'),
+          dense: true,
+          value: picked.contains(placeId(b.name)),
+          onChanged: busy ? null : (_) => _toggle(placeId(b.name)),
+          secondary: SizedBox.square(
+            dimension: 40,
+            child: Icon(
+              b.dungeon == null ? Icons.apartment : Icons.terrain_outlined,
+            ),
+          ),
+          title: Text(
+            '${b.name} (${b.rooms.length} rooms)',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
       // An equip set per player character ticked: its bare body and the
       // clothes of every character packed (and its own), fitted to it.
       if (characters.isNotEmpty) ...[
@@ -402,20 +448,23 @@ class GamePackPageState extends State<GamePackPage> {
     }
     final all = things;
     if (all == null) return const Center(child: CircularProgressIndicator());
-    if (all.values.every((l) => l.isEmpty)) {
-      return Padding(
-        padding: const EdgeInsets.all(14),
-        child: Text(
-          'Nothing saved in the Asset Locker yet: save characters, '
-          'weapons, rides, rooms, items, vehicles or cars from their '
-          'creators first.',
-          style: Cc.label(15, color: Cc.dim),
-        ),
-      );
-    }
+    // (Nothing saved yet: the places and the tick boxes still pack.)
+    final none = all.values.every((l) => l.isEmpty);
     final list = ListView(
       padding: const EdgeInsets.only(bottom: 12),
-      children: _list(),
+      children: [
+        if (none)
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              'Nothing saved in the Asset Locker yet: save characters, '
+              'weapons, rides, rooms, items, vehicles or cars from their '
+              'creators to pack them too.',
+              style: Cc.label(15, color: Cc.dim),
+            ),
+          ),
+        ..._list(),
+      ],
     );
     if (wide) {
       return Row(

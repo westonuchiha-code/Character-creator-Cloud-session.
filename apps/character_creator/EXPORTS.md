@@ -4831,6 +4831,56 @@ links both ways, walking, marks, the `.glb`) and
 `packages/room_kit/test/dungeon_objects_test.dart` (the dressing; rough and
 crumbled rooms: saved, closed, clear to walk, in the export).
 
+## Whole places: `<place>/<name>.building.json` + every room's files
+
+A building or a dungeon written out whole for a game: the Room Creator's
+Start menu, Save page, **Export whole place** (pick Sunny Court or a
+dungeon), or the Game pack's **Whole places** (`places/<place>/`, below).
+One folder, named after the place (`lib/src/game_pack/place_export.dart`):
+
+```
+Echo Cave/
+  echo_cave.building.json     the join file: the rooms and which door leads where
+  mouth.room.json             every room's design (Room: `<name>.room.json`)
+  mouth.glb                   every room's model (Room: `<name>.glb`)
+  mouth.skid_mud.png          beside a model: its grounds' skid marks (Skid marks)
+  mouth.<time>.glb            and its other times of day, when the room is set to one
+  gallery.room.json, gallery.glb, ...
+```
+
+The join file is the `.building.json` of Dungeons above (the apartment
+building: the same file with `units`, `hall` and `stairs` on each floor),
+with one more key on each entry of `rooms`: **`glb`**, the room's model
+beside it (`<key>.glb`). Each `.glb` is exactly what **Export 3D model**
+writes for that room, in the look set when the place was exported.
+
+How a game uses it:
+
+1. Read `<name>.building.json`. `rooms` lists every room: load `glb` for
+   what is drawn and walked on; `file` (the `.room.json`) is the design,
+   only needed if the game wants the room's own data.
+2. Start in the room an `outside` end names (the way in from the world),
+   at its start mark (`mark_start_0` in the `.glb`: Marked spots).
+3. In a room, every way through has an exit mark (`mark_exit_<n>`) just
+   inside it. When the player goes through door or deck `thing` of room
+   `room`, find the link in `links` with that end (`a` or `b`); the other
+   end names the room to load and the door or deck to arrive at. The
+   arriving room's exit mark whose `to` is the room just left is the spot
+   just inside that door; stand the player there, turned round.
+4. `floors` and each room's `plan` (cells of 0.5 m) give a map of each
+   level, if the game draws one.
+
+The room on screen goes out as changed in the creator when it still has
+every door and deck the place goes through (room_kit's
+`RoomBuilding.withRoom`); the others as made. Sizes: a dungeon about
+3 MB, Sunny Court (30 rooms) about 35 MB. Checked by
+`apps/character_creator/test/place_export_test.dart`: a dungeon exported
+and read back from its files alone (the join file, every room's design
+and model loaded, both ends of every link a door or deck that exists,
+every room reached, every exit mark's `to` a room of the file), every
+ready place the same, a place in a game pack, and the menu row driven
+with a controller.
+
 ## Room: `<name>.glb`
 
 | What | Value |
@@ -6018,6 +6068,7 @@ is added to the folder's name rather than writing into another).
   energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
   lighting/lighting.json, shadow_blots.png      (every pack: the lighting set; the suite's EXPORTS.md, Lighting)
   equip/<name> equip/equip.json and its files   (equip sets)
+  places/<place>/<name>.building.json, <key>.room.json, <key>.glb ...  (whole places ticked: Whole places)
 ```
 
 File names are the things' names cleaned as every export does; two of
@@ -6061,6 +6112,15 @@ the things: `name`, `kind` (`equip_set`), `file` (its `equip.json`),
 `bytes`, `look`, `body` (its bare body's .glb), `items` (how many) and
 `files` (every file of the set, path: bytes).
 
+A whole place (the Game pack's "Whole places": Sunny Court or a dungeon
+ticked; see Whole places) is listed after the effects as a thing of
+`kind` `building`: `name`, `dungeon` (its kind, when it is one), `look`,
+`file` (its join file, `places/<place>/<name>.building.json`), `bytes`,
+`rooms` (each: `key`, `name`, `floor`, `role`, `room`: its `.room.json`,
+`file`: its `.glb`, `bytes`, and `skidMarks` / `timesOfDay` as a room
+thing has them) and `files` (every file of the place, path: bytes). The
+ready places need nothing saved to the Locker.
+
 Effects (every library effect and emote, when ticked) are listed as things
 of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
 `sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
@@ -6071,7 +6131,8 @@ no files. Every file in the folder is listed in `pack.json`.
 Checked by `apps/character_creator/test/game_pack_test.dart` (one of each
 kind: the list matches the files, every file is the creator's own export,
 engine3d reads every .glb back; a monster, effects, portraits, a
-character's props and its carried weapons: the same test file).
+character's props and its carried weapons: the same test file; a whole
+place: `place_export_test.dart`).
 
 ## Fit markers: what works with what (`fitMarkers`)
 

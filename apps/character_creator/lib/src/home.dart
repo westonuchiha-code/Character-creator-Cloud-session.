@@ -11,8 +11,10 @@ import 'package:pad_input/pad_input.dart' show PadButton, PadInput;
 import 'package:room_kit/room_kit.dart'
     show
         OpeningKind,
+        RoomBuilding,
         RoomDesign,
         apartmentBuilding,
+        buildingRoomOf,
         dungeonBuildings,
         colourwaysOf,
         roomObjectType,
@@ -52,6 +54,8 @@ import 'pad_core.dart';
 import 'portraits.dart';
 import 'game_pack/equip_set.dart' show openEquipSet;
 import 'game_pack/game_pack_page.dart';
+import 'game_pack/place_export.dart' as place_export;
+import 'game_pack/place_export.dart' show readyPlaces;
 import 'posters/poster_page.dart';
 import 'render.dart';
 import 'rides/ride_controller.dart';
@@ -1323,6 +1327,10 @@ List<MenuPage> creatorMenuPages(
         Icons.view_in_ar_outlined,
         'Export 3D model (.glb)',
       ),
+      // (A building or a dungeon whole: every room and the file that
+      // joins them. EXPORTS.md, Whole places.)
+      if (subject == SubjectKind.rooms)
+        const MenuEntry('place', Icons.apartment, 'Export whole place'),
       // (The plain export has the game's moves; this one every dance too.)
       if (subject == SubjectKind.character)
         const MenuEntry(
