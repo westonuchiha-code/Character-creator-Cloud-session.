@@ -14,7 +14,8 @@ class RoomSession {
 
   /// The id of the save the room was loaded from (or last saved as):
   /// saving replaces just that one. Null: saved as a new one.
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   RoomLibrary? library;
 
   /// The Item Creator's saved items (read only: the Objects page's Items).
@@ -1164,9 +1165,10 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     if (name == null) return;
     ctl.rename(name);
     final d = ctl.design;
+    final id = s.savedId ??= newSaveId();
     final services = Shell.of(context);
     final thumb = await picture(256);
-    await lib.save(d, id: s.savedId ??= newSaveId(), thumb: thumb);
+    await lib.save(d, id: id, thumb: thumb);
     final locker = services.locker;
     if (!locker.ready && !await locker.connect()) {
       sfx.play(Blip.save);
@@ -1211,7 +1213,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     if (bytes == null) return;
     try {
       ctl.load(roomFromBytes(bytes));
-      s.savedId = null; // (From the Locker: saving adds a new save.)
+      ctl.startSlot(); // (From the Locker: saving adds a new save.)
       sfx.play(Blip.select);
     } on FormatException {
       _snack('"${info.name}" is not a room');
@@ -1277,7 +1279,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     if (pick == null || !mounted) return;
     final (r, saved) = pick;
     ctl.load(r);
-    s.savedId = saved ? lib?.savedIdOf(r) : null;
+    ctl.startSlot(saved ? lib?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 
@@ -1382,8 +1384,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       case 'png':
         await exportPng();
       case 'random':
-        // (A ready-made room, one step to undo.)
-        ctl.set(roomSamples[DateTime.now().microsecond % roomSamples.length]);
+        // (A ready-made room, one step to undo: a new one, never the save
+        // it was.)
+        ctl
+          ..set(roomSamples[DateTime.now().microsecond % roomSamples.length])
+          ..startSlot();
         sfx.play(Blip.random);
       case 'subject:character':
         widget.onSubject(SubjectKind.character);

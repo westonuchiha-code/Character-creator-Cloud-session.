@@ -13,13 +13,13 @@ import '../saved_library.dart';
 /// nearest wall; the room on show has it cut in where it would go. In
 /// Logic: the thing picked ([logicPick]), its state, its links (made by
 /// pointing the cursor at their targets), its contents and its text.
-class RoomController extends ChangeNotifier {
+class RoomController extends ChangeNotifier with SaveSlots {
   RoomController([RoomDesign? start])
     : _design = repairRoom(start ?? startRoom);
 
   RoomDesign _design;
-  final _undo = <RoomDesign>[];
-  final _redo = <RoomDesign>[];
+  final _undo = <(RoomDesign, SaveSlot)>[];
+  final _redo = <(RoomDesign, SaveSlot)>[];
   static const history = 100;
 
   RoomDesign get design => _design;
@@ -46,7 +46,7 @@ class RoomController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _undo.add(_design);
+    _undo.add((_design, slot));
     if (_undo.length > history) _undo.removeAt(0);
     _redo.clear();
     _design = d;
@@ -89,10 +89,15 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _step(List<RoomDesign> from, List<RoomDesign> to) {
+  void _step(
+    List<(RoomDesign, SaveSlot)> from,
+    List<(RoomDesign, SaveSlot)> to,
+  ) {
     if (from.isEmpty) return;
-    to.add(_design);
-    _design = from.removeLast();
+    to.add((_design, slot));
+    final (d, s) = from.removeLast();
+    _design = d;
+    slot = s;
     held = null;
     heldOpening = null;
     heldSpot = null;
