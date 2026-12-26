@@ -186,12 +186,26 @@ void _crate(
   }
 }
 
+// (A crate's battens: its boards' own tones, a shade down.)
+const _Tones _batten = (light: 0xFFC0905C, mid: 0xFF80544C, dark: 0xFF80544C);
+
 /// A crate table, 1.2 m by 0.66 m and 0.6 m tall: two crates side by
 /// side, a striped cloth over them hanging down the front and back.
 void _crateTable(ShapeKit k) => _build(k, (n) {
   const b = _board, c = _sack, s = _tie;
   for (final x in const [-0.3, 0.3]) {
     _crate(n, x, 0, 0, 0.56, 0.56, 0.56, b, _wood, top: false);
+    // (Its corner battens, standing off the boards: on the front and
+    // back under the cloth's fall, and up the outer end.)
+    for (final z in const [0.286, -0.286]) {
+      for (final dx in const [-0.255, 0.255]) {
+        _crate(n, x + dx, 0, z, 0.05, 0.32, 0.012, _batten, _wood);
+      }
+    }
+    final end = x > 0 ? x + 0.286 : x - 0.286;
+    for (final z in const [0.225, -0.225]) {
+      _crate(n, end, 0, z, 0.012, 0.55, 0.05, _batten, _wood);
+    }
   }
   // (The cloth: a top, a fall at the front and back, stripes across.)
   const y = 0.56, top = 0.6;

@@ -531,6 +531,24 @@ void _brazier(ShapeKit k) {
       seed: 3,
       apex: 1.06,
     );
+    // (A ring tying the legs, in three flat bars: each from one leg's
+    // side to the next one's, touching them and no more.)
+    for (var i = 0; i < 3; i++) {
+      Vector3 leg(int j) {
+        final a = j * 2 * math.pi / 3 + 0.3;
+        return Vector3(math.sin(a) * 0.24, 0.42, math.cos(a) * 0.24);
+      }
+
+      final from = leg(i), to = leg(i + 1);
+      final dir = (to - from).normalized();
+      n.strip(
+        [from + dir * 0.046, to - dir * 0.046],
+        const [0.022, 0.022],
+        Vector3(0, 1, 0),
+        i == 0 ? b.light : b.mid,
+        tex: _iron,
+      );
+    }
     // (The bowl's underside, over the legs.)
     n.skin([_r(0.862, 0.3, b.dark, _iron)], 9, apex: 0.861);
   });
