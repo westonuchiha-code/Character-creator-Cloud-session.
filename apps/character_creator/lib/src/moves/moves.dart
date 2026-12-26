@@ -2011,6 +2011,7 @@ AnimationClip buildClip(Move m, Character c) {
       head: !handAtHead.contains(m.id) && !emotionAtHead.contains(m.id),
       legs: !handOnLegs.contains(m.id),
       evenLegs: _evenLegs.contains(m.id),
+      held: m.id.startsWith('ledge'),
     );
     if (!moved) {
       clip.channels
