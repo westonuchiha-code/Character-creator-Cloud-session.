@@ -508,6 +508,63 @@ const plainKinds = <PlainKind>[
   ], note: 'A litre of motor oil, its neck to one side'),
   // c: can, spout and lever.
   PlainKind(
+    'flashlight',
+    'Flashlight',
+    'supply',
+    'light',
+    'plastic',
+    [
+      PlainWay('yellow', 'Yellow and black', [
+        0xFFF2C81E,
+        0xFF2A2B31,
+        0xFFE0422E,
+        0xFFC8703A,
+      ]),
+      PlainWay('teal', 'Teal and orange', [
+        0xFF1FA39A,
+        0xFFFF7A1A,
+        0xFFF4EFE2,
+        0xFFC8703A,
+      ]),
+      PlainWay('clearIce', 'Clear ice', [
+        0xFF4FC3F7,
+        0xFF26345C,
+        0xFFFF5FA8,
+        0xFFC8703A,
+      ], clear: true),
+      PlainWay('clearLime', 'Clear lime', [
+        0xFFA8E61D,
+        0xFF5B2A8C,
+        0xFFFF7A1A,
+        0xFFD9486E,
+      ], clear: true),
+    ],
+    note: 'A chunky torch, lying: rubber ends, a thumb switch',
+    rests: 'side',
+  ),
+  PlainKind('sprayCan', 'Spray can', 'supply', 'paint', 'metal', [
+    PlainWay('pink', 'Hot pink', [
+      0xFFFF4FA0,
+      0xFFF4EFE2,
+      0xFF2A2B31,
+      0xFFC2C6CE,
+    ]),
+    PlainWay('lime', 'Lime', [0xFFA8E61D, 0xFFEDE6FA, 0xFF5B2A8C, 0xFFC2C6CE]),
+    PlainWay('cyan', 'Cyan', [0xFF28C4E8, 0xFFFFF3D0, 0xFFFF7A1A, 0xFFC2C6CE]),
+    PlainWay('orange', 'Orange', [
+      0xFFFF7A1A,
+      0xFFE4F7F2,
+      0xFF14756E,
+      0xFFC2C6CE,
+    ]),
+    PlainWay('violet', 'Violet', [
+      0xFF7A4FE0,
+      0xFFFDF6B8,
+      0xFFE0422E,
+      0xFFC2C6CE,
+    ]),
+  ], note: 'Its cap off; a blank label a game can print on'),
+  PlainKind(
     'oiler',
     'Oil can',
     'supply',
@@ -879,6 +936,76 @@ const plainKinds = <PlainKind>[
     ], clear: true),
   ], note: 'A walkie-talkie: talk key, knob, aerial'),
   // c: body, keys, dark, screen.
+  PlainKind(
+    'barPhone',
+    'Mobile phone',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('navy', 'Navy and silver', [
+        0xFF2B3F7A,
+        0xFFC2C6CE,
+        0xFFF4EFE2,
+        0xFFA9D46A,
+      ]),
+      PlainWay('mustard', 'Mustard and plum', [
+        0xFFE0A62B,
+        0xFF4A2450,
+        0xFFF4EFE2,
+        0xFFFFB45A,
+      ]),
+      PlainWay('clearGrape', 'Clear grape', [
+        0xFF9A6CF0,
+        0xFF2A1F44,
+        0xFFA8E61D,
+        0xFFBFF2C8,
+      ], clear: true),
+      PlainWay('clearAqua', 'Clear aqua', [
+        0xFF39D0C8,
+        0xFF14424E,
+        0xFFFF7A5C,
+        0xFFBFF2C8,
+      ], clear: true),
+    ],
+    note: 'A bar phone on its back, a stub of an aerial',
+    rests: 'side',
+  ),
+  PlainKind(
+    'flipPhone',
+    'Flip phone',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('silver', 'Silver and blue', [
+        0xFFC6CBD6,
+        0xFF2C4A9A,
+        0xFFE8ECF4,
+        0xFF8FD8F0,
+      ]),
+      PlainWay('cherry', 'Cherry and cream', [
+        0xFFC8243E,
+        0xFFF4E6CC,
+        0xFFC8243E,
+        0xFFFFD27A,
+      ]),
+      PlainWay('clearPink', 'Clear pink', [
+        0xFFFF7AB8,
+        0xFF6A2350,
+        0xFFF4EFE2,
+        0xFFBFE8F2,
+      ], clear: true),
+      PlainWay('clearIce', 'Clear ice', [
+        0xFF6FCDF7,
+        0xFF26345C,
+        0xFFF2C81E,
+        0xFFBFF2C8,
+      ], clear: true),
+    ],
+    note: 'Open: its keys flat, its lid leaning back',
+    rests: 'side',
+  ),
   PlainKind(
     'handheld',
     'Hand-held computer',

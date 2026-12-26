@@ -1644,10 +1644,12 @@ Each family has its own categories:
   - **Repairs & supplies:** Toolbox, Wrench, Repair kit (clear lids show
     the patches, glue and tool inside), Fuel can, Oil bottle, Oil can,
     Car battery, Battery cell, Box of bullets, Shotgun shell, Rifle round,
-    Ammo belt, Rocket. Brass and copper tarnish instead of rusting.
+    Ammo belt, Rocket, Flashlight (clear ones show the cells), Spray can
+    (its label is blank, for a game to print on). Brass and copper tarnish instead of rusting.
   - **Key items:** Folded map, Sealed letter, Photograph, ID card,
     Keycard, Hand radio, Hand-held computer, Opened letter, Tied parcel,
-    Wanted notice, Rolled notice, Train ticket, Bus ticket, and five
+    Wanted notice, Rolled notice, Train ticket, Bus ticket, Mobile phone,
+    Flip phone (both with clear colourways), and five
     things the Room Creator has too, the same models: Pager, Cassette
     player, Disposable camera, Handheld game, Tall handheld game (each
     with clear colourways). Both notices

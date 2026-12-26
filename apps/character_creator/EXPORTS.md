@@ -3400,6 +3400,8 @@ these.
 | `fuelCan` | a 20 litre can: pressed sides, three carry bars | 34 x 45 x 15 cm | `red`, `olive`, `yellow`, `blue` | `holds`: `fuel`, `litres`: 20; `spout`, `handle` |
 | `oilBottle` | a litre of motor oil, its neck to one side | 236 mm tall | `gold`, `red`, `teal`, `silver` | `holds`: `oil`, `litres`: 1; `spout` |
 | `oiler` | a thumb-pump oil can with a long spout | 181 mm tall | `copper`, `red`, `green`, `brass`, `rusty` | `holds`: `oil`; `spout` |
+| `flashlight` | a chunky flashlight, lying, its lens to +X | 178 mm long | `yellow`, `teal`, `clearIce`, `clearLime` (clear: its two cells and spring show) | `beam`: `from` (`lens`), `along`, `degrees`; `lens`, `switch`; the glass is a mesh of its own, `lens`, to light up |
+| `sprayCan` | a spray can, its cap off, the nozzle's hole to the front | 164 mm tall | `pink`, `lime`, `cyan`, `orange`, `violet` | `holds`: `paint`, `paint` (its colour, `#RRGGBB`); `nozzle`; `label`: `blank`, `labelRect`, `labelSize` (below) |
 | `carBattery` | a twelve-volt battery: two posts, six cell caps | 24 x 20 x 17 cm | `black`, `white`, `green`, `grape`, `rusty` | `volts`: 12; `plus`, `minus` (the posts) |
 | `cell` | a fat torch battery | 61 mm tall | `copper`, `volt`, `lime`, `pink` | `volts`: 1.5; `plus` |
 | `bulletBox` | a card box of rounds, its tray pulled out a little | 10 x 5 x 3.6 cm | `buff`, `green`, `black`, `blue` | `rounds`: 20 |
@@ -3424,6 +3426,8 @@ wrench, tool chests and fuel can as scenery; these are the ones to carry.
 | `keycard` | a chip card with a stripe and arrows | 86 x 54 mm | `white`, `black`, `red`; `ice`, `pink` (clear: aerial coil and chip inside) | `chip` |
 | `radio` | a hand radio: screen, speaker, talk key, knob, aerial | 21 cm tall with its aerial | `black`, `olive`, `rescue`; `ice`, `grape` (clear: board, speaker, cells inside) | `aerial`, `speaker`, `talkKey` |
 | `handheld` | a hand-held computer: screen, little keyboard, a pen down its side | 13 x 9 x 1.6 cm | `graphite`, `silver`; `atomic`, `lime` (clear: board and cells inside) | `screen`, `pen` |
+| `barPhone` | a mobile phone on its back, a stub of an aerial | 50 x 138 x 21 mm | `navy`, `mustard`, `clearGrape`, `clearAqua` (clear: board and battery) | `ear`, `mouth`, `screen` |
+| `flipPhone` | a flip phone, open: its keys flat, its lid leaning back | 48 mm wide, 82 mm tall | `silver`, `cherry`, `clearPink`, `clearIce` (clear: boards and battery) | `ear`, `mouth`, `screen`, `hinge` |
 | `letterOpen` | the envelope opened: its flap folded back with half the broken seal, the page drawn half out | 16 x 18 cm | `cream`, `airmail`, `pink`, `black` (the sealed `letter`'s own, so one can turn into the other) | `sealed`: false; `page` |
 | `parcel` | a parcel in paper, string both ways, a bow, a label and stamp | 16 x 12 x 9 cm | `kraft`, `gift` (stripes), `dots`, `red` | `wrapped`: true; `knot`, `label` |
 | `wanted` | a wanted notice pulled off a wall, its foot curling up: a face, WANTED and REWARD | 16 x 21 cm | `old`, `punk` (hot pink), `lime`, `blue` | `picture`, `pictureRect`, `pictureSize`; `pictureCentre` |
@@ -3447,6 +3451,19 @@ the item for the same thing.
 | `disposableCamera` | a card wrapper, a winding wheel, a flash | 11 x 6 x 4 cm | `original`, `tealPink`; `clearIce`, `clearMelon` | `ctDisposable` |
 | `handheldGame` | a wide handheld game, face up | 14 x 12 x 3 cm | `original`, `grapeTangerine`, `lagoonCoral`, `smokeRed`; `clearGrape` | `hhClassic` |
 | `tallHandheld` | an upright handheld game, face up | 10 x 15 x 3 cm | `original`, `tangerinePlum`, `limeNavy`, `cherryAqua`; `clearLime` | `hhTall` |
+
+**In the hand.** Put the item's `grip` on the character's `grip_R` or
+`grip_L`, scaled by that node's `gearScale`, the hand in its `claw` shape.
+Turns that suit the flashlight, phones and spray can (`grip_R`, whose +Z is
+the way a held blade points): the flashlight a quarter turn so its +X goes
+to +Z; the spray can so its +Y goes to +Z and its front to -Y; a phone so
+its top (-Z) goes to +Z and its keys (+Y) to +X, its back on the palm.
+
+**The spray can's label** is blank, for a game to print its own on: a mesh
+of its own (`label`) round the can. Draw over `labelRect` of the texture
+(`[left, top, right, bottom]`, 0..1), or give that mesh another material;
+`labelSize` is its width round the can and its height in metres. Its middle
+is at the front.
 
 **A wanted notice's face.** `parts.keyitemPicture` picks one of `bandit`,
 `punk`, `longHair`, `beast`, `robot`, `unknown` (a question mark), printed

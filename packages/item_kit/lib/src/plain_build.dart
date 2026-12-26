@@ -25,6 +25,7 @@ import 'plain_keyitems.dart';
 import 'plain_junk.dart';
 import 'plain_papers.dart';
 import 'plain_scrap.dart';
+import 'plain_street.dart';
 import 'plain_supplies.dart';
 import 'plain_trinkets.dart';
 
@@ -98,6 +99,7 @@ final Map<String, PlainBuilder> _builders = {
   ...carriedBuilders,
   ...scrapBuilders,
   ...junkBuilders,
+  ...streetBuilders,
   ...dropBuilders,
   ...materialBuilders,
   ...trinketBuilders,

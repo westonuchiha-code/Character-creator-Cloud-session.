@@ -225,6 +225,56 @@ void main() {
     }
   });
 
+  test('the flashlight, phones and spray can export their grip, points and '
+      'own pieces', () {
+    const want = {
+      'flashlight': ({'lens', 'switch'}, {'lens'}),
+      'sprayCan': ({'nozzle'}, {'label'}),
+      'barPhone': ({'ear', 'mouth', 'screen'}, <String>{}),
+      'flipPhone': ({'ear', 'mouth', 'screen', 'hinge'}, <String>{}),
+    };
+    for (final MapEntry(key: id, value: (points, meshes)) in want.entries) {
+      final k = plainKind(id)!;
+      for (final w in k.ways) {
+        final why = '$id ${w.id}';
+        final m = buildItemModel(_of(k, w));
+        final json = glbJson(exportItemGlb(m))!;
+        final nodes = {
+          for (final n in json['nodes'] as List) (n as Map)['name']: n,
+        };
+        expect(nodes.keys, containsAll({'grip', ...points}), reason: why);
+        final grip = nodes['grip']!['translation'] as List;
+        for (var a = 0; a < 3; a++) {
+          expect(grip[a], closeTo(m.info.hold[a], 1e-4), reason: why);
+        }
+        // (What a fist closes round: no thicker than a drinks can.)
+        final radius = (nodes['grip']!['extras'] as Map)['radius'] as num;
+        expect(radius, inInclusiveRange(0.015, 0.035), reason: why);
+        expect(
+          {for (final n in json['meshes'] as List) (n as Map)['name']},
+          containsAll(meshes),
+          reason: why,
+        );
+        // (Clear plastic shows what is modelled inside it.)
+        expect(m.pieces.any((p) => p.name == 'inside'), w.clear, reason: why);
+        final extras = json['extras'] as Map;
+        if (id == 'flashlight') {
+          expect((extras['beam'] as Map)['from'], 'lens', reason: why);
+        }
+        if (id == 'sprayCan') {
+          expect(extras['label'], 'blank', reason: why);
+          expect(extras['paint'], matches(RegExp(r'^#[0-9A-F]{6}$')));
+          final r = [for (final v in extras['labelRect'] as List) v as num];
+          expect(r, hasLength(4));
+          expect(r.every((v) => v >= 0 && v <= 1), isTrue, reason: why);
+          expect(r[2], greaterThan(r[0]));
+          expect(r[3], greaterThan(r[1]));
+          expect(extras['labelSize'], hasLength(2));
+        }
+      }
+    }
+  });
+
   test('a junkyard part comes rusty, cleaned and tuned', () {
     for (final MapEntry(key: id, value: ways) in plainQuality.entries) {
       final k = plainKind(id)!;
