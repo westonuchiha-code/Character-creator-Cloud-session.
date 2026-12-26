@@ -271,3 +271,50 @@ JRPG first. One batch a group, in this order.
 | `magic_energy_blast` | 2 | An energy attack let go: a roar of power tearing forward and falling away. |
 | `magic_energy_beam_loop` | 1 | A beam held on its target (loop): a steady fierce roar with a buzz in its core. |
 | `magic_limit_start` | 1 | A limit break begins: everything drawn in, then a great chord slams open over a deep hit. |
+
+### Footsteps and body (`step_*`, `body_*`)
+
+| name | takes | what |
+|---|---|---|
+| `step_concrete` | 5 | A walking step on concrete, asphalt or pavement: a dry click and a little grit. Heel, then the ball of the foot. |
+| `step_concrete_run` | 4 | A running step on concrete, asphalt or pavement: a dry click and a little grit. One hard contact. |
+| `step_tiles` | 5 | A walking step on hard tiles in a hall: a sharper click that the room answers. Heel, then the ball of the foot. |
+| `step_tiles_run` | 4 | A running step on hard tiles in a hall: a sharper click that the room answers. One hard contact. |
+| `step_wood` | 5 | A walking step on floorboards: a hollow knock. Heel, then the ball of the foot. |
+| `step_wood_run` | 4 | A running step on floorboards: a hollow knock. One hard contact. |
+| `step_metal` | 5 | A walking step on a metal plate, grating or stairs: a short clang. Heel, then the ball of the foot. |
+| `step_metal_run` | 4 | A running step on a metal plate, grating or stairs: a short clang. One hard contact. |
+| `step_carpet` | 5 | A walking step on carpet or a rug: only a soft thud. Heel, then the ball of the foot. |
+| `step_carpet_run` | 4 | A running step on carpet or a rug: only a soft thud. One hard contact. |
+| `step_grass` | 5 | A walking step on grass: blades brushing and a dull foot. Heel, then the ball of the foot. |
+| `step_grass_run` | 4 | A running step on grass: blades brushing and a dull foot. One hard contact. |
+| `step_sand` | 5 | A walking step on sand: a soft hush as it gives. Heel, then the ball of the foot. |
+| `step_sand_run` | 4 | A running step on sand: a soft hush as it gives. One hard contact. |
+| `step_gravel` | 5 | A walking step on gravel: stones crunching together. Heel, then the ball of the foot. |
+| `step_gravel_run` | 4 | A running step on gravel: stones crunching together. One hard contact. |
+| `step_snow` | 5 | A walking step on snow: a creaking crunch. Heel, then the ball of the foot. |
+| `step_snow_run` | 4 | A running step on snow: a creaking crunch. One hard contact. |
+| `step_mud` | 5 | A walking step on mud: a squelch and the pull of it letting go. Heel, then the ball of the foot. |
+| `step_mud_run` | 4 | A running step on mud: a squelch and the pull of it letting go. One hard contact. |
+| `step_water` | 5 | A walking step on shallow water: a splash and drops. Heel, then the ball of the foot. |
+| `step_water_run` | 4 | A running step on shallow water: a splash and drops. One hard contact. |
+| `step_ladder` | 4 | A hand or a foot on a ladder rung: a small metal knock that travels up the rails. |
+| `step_scuff` | 4 | A foot turning or dragging on a hard floor: a short gritty scrape. |
+| `body_jump` | 3 | Jumping: the push off the ground and clothes pulled taut. |
+| `body_land` | 3 | Landing from a jump: both feet, a moment apart, and clothes settling. |
+| `body_land_heavy` | 2 | Landing hard from a height: a deep double thud, a grunt of gear and grit kicked out. |
+| `body_roll` | 2 | Rolling over the ground: shoulder, back and feet in turn, with clothes dragging. |
+| `body_slide` | 3 | Sliding or skidding to a stop on your feet: a long scrape that drops as you slow. |
+| `body_cloth` | 5 | Clothes moving with a gesture: a small rustle. |
+| `body_cloth_big` | 3 | A coat, cape or long skirt thrown round: a heavy flap of cloth. |
+| `body_gear_rattle` | 4 | Armour, buckles or a full bag shaking with a step: small metal pieces knocking together. |
+| `body_fall_loop` | 1 | Falling through the air (loop): wind rushing past the ears. |
+| `body_grab` | 3 | Catching hold of a ledge or a bar: palms slapping on and the weight coming onto them. |
+| `body_rope` | 3 | A rope taking weight: fibres creaking as it stretches. |
+| `body_sit` | 2 | Sitting down on a chair: clothes, the seat taking the weight and a small creak of wood. |
+| `body_kneel` | 3 | Going down on a knee or the floor: a knee, a hand, and clothes folding. |
+| `body_clap` | 5 | One hand clap: the smack of palms and its small pop of air. |
+| `body_snap` | 3 | A finger snap: a tight click with a hollow pop. |
+| `body_pickup` | 3 | Picking something up off the ground: a reach, a grab and a small lift. |
+| `body_heartbeat_loop` | 1 | A heartbeat when nearly beaten (loop): two soft thuds and a wait. |
+| `body_splash` | 2 | A body going into water: the slap, a column of spray and the water closing back. |

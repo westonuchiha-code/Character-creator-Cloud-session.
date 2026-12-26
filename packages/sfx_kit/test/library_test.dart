@@ -149,11 +149,15 @@ void main() {
         for (final c in t.channels) {
           final id = '${s.name} take ${t.variation + 1}';
           expect(loopBump(c), lessThan(1.5), reason: '$id jumps at the join');
-          expect(
-            loopLevelStep(c),
-            lessThan(1.0),
-            reason: '$id changes level at the join',
-          );
+          // A beat with a rest in it changes level at every beat: only
+          // steady loops are held to an even level across the join.
+          if (!s.tags.containsKey('rhythm')) {
+            expect(
+              loopLevelStep(c),
+              lessThan(1.0),
+              reason: '$id changes level at the join',
+            );
+          }
         }
       }
     }

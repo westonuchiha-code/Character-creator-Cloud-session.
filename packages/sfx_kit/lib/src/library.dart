@@ -2,9 +2,16 @@
 import 'sound.dart';
 import 'sounds/battle.dart';
 import 'sounds/magic.dart';
+import 'sounds/steps.dart';
 import 'sounds/ui.dart';
 
-final List<Sfx> allSfx = [...uiSounds, ...battleSounds, ...magicSounds];
+final List<Sfx> allSfx = [
+  ...uiSounds,
+  ...battleSounds,
+  ...magicSounds,
+  ...stepSounds,
+  ...bodySounds,
+];
 
 Sfx? sfxByName(String name) {
   for (final s in allSfx) {
