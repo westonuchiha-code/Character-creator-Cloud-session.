@@ -1149,13 +1149,14 @@ List<PageRow> _trackRows(RoomCtx ctx) {
                 : '${v > 0 ? '+' : '−'}${_metres(v.abs())}',
             onChanged: (v) => setPiece(k, p.copyWith(rise: v)),
           ),
+        // (One step under the narrowest: as before.)
         NumberRow(
           'Width at its end',
           id: 'trackPieceW:${t.id}:$k',
-          value: p.width ?? 0,
-          min: 0,
+          value: p.width ?? RoomTrack.minWidth - 0.5,
+          min: RoomTrack.minWidth - 0.5,
           max: RoomTrack.maxWidth,
-          steps: (RoomTrack.maxWidth * 2).round(),
+          steps: ((RoomTrack.maxWidth - RoomTrack.minWidth) * 2).round() + 1,
           format: (v) => v < RoomTrack.minWidth ? 'as before' : _metres(v),
           onChanged: (v) => setPiece(
             k,

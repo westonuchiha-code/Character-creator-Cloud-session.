@@ -100,6 +100,34 @@ void main() {
     expect(c.design, flat);
   });
 
+  test('every track piece\'s width can be stepped to with left and '
+      'right', () {
+    final c = RoomController(
+      area.copyWith(
+        width: 200,
+        depth: 200,
+        tracks: const [
+          RoomTrack(id: 'track1', x: 60, z: 60, pieces: [TrackPiece()]),
+        ],
+      ),
+    );
+    NumberRow row() => roomCategories.first
+        .rows(RoomCtx(c, onHold: (_) {}))
+        .whereType<NumberRow>()
+        .firstWhere((r) => r.id == 'trackPieceW:track1:0');
+    double? width() => c.design.tracks.single.pieces.single.width;
+    expect(width(), isNull);
+    expect(row().text, 'as before');
+    row().step(1);
+    expect(width(), RoomTrack.minWidth);
+    row().step(1);
+    expect(width(), RoomTrack.minWidth + 0.5);
+    while (row().step(1)) {}
+    expect(width(), RoomTrack.maxWidth);
+    while (row().step(-1)) {}
+    expect(width(), isNull);
+  });
+
   /// The Room Creator on [d], on page [page].
   Future<(RoomHomeState, RoomLibrary, ShellServices)> pump(
     WidgetTester tester,
