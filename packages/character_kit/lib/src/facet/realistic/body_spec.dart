@@ -216,7 +216,11 @@ class RealisticDesign {
       _face ?? (sex == RealisticSex.female ? RFaceLook.woman : RFaceLook.man);
 
   /// Its measurements, with the sliders applied.
-  FacetSpec get spec => realisticSpec(sex, proportions, tweaks);
+  FacetSpec get spec {
+    final s = realisticSpec(sex, proportions, tweaks);
+    if (outfit == null) return s;
+    return _with(s, s.torso, s.shoulderX, hands: realisticHands(sex));
+  }
 
   RealisticDesign copyWith({
     String? name,
@@ -286,6 +290,7 @@ FacetSpec _with(
   List<TorsoRing> torso,
   double shoulderX, {
   Map<String, String>? accessories,
+  double hands = 1,
 }) => FacetSpec(
   accessories: accessories ?? s.accessories,
   name: s.name,
@@ -309,8 +314,8 @@ FacetSpec _with(
   ankleY: s.ankleY,
   upperArm: s.upperArm,
   foreArm: s.foreArm,
-  handLen: s.handLen,
-  handW: s.handW,
+  handLen: s.handLen * hands,
+  handW: s.handW * hands,
   torso: torso,
   arm: s.arm,
   leg: s.leg,
@@ -321,6 +326,14 @@ FacetSpec _with(
   headZ: s.headZ,
   stance: s.stance,
 );
+
+/// How big the low-poly figure's hands start against the ones it was
+/// modelled with (they were too big for it: owner, 2026-12-26): exactly
+/// the hand size slider at that size, so the grip points, the bars and
+/// the moves' hold on things all follow. The slider still reaches either
+/// side of it.
+double realisticHands(RealisticSex sex) =>
+    sex == RealisticSex.female ? 0.82 : 0.86;
 
 /// The body of [sex] with the sliders applied: the base set's own rule
 /// for every joint and limb (`proportionedSpec`), and for the trunk the

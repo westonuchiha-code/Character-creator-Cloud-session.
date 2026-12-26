@@ -320,18 +320,53 @@ class Ps2Model {
     return w;
   }
 
-  // The seat: two round forms standing out behind, fullest a little under
-  // the hip joints, tucked in to the thigh under them.
+  /// The seat's cheeks: how far each one's middle is from the figure's,
+  /// how high it is, and how far it runs to the side, up and down.
+  ({double x, double y, double wide, double up, double down}) get cheek => (
+    x: f.female ? 0.072 : 0.07,
+    y: _crotchY + (f.female ? 0.034 : 0.038),
+    wide: f.female ? 0.066 : 0.064,
+    up: f.female ? 0.082 : 0.085,
+    down: f.female ? 0.062 : 0.06,
+  );
+
+  // The seat: two round cheeks standing out behind, each its own, fullest
+  // low down and rounded under into the thigh, a dip between them.
   V3 _seat(V3 p, [double k = 1]) {
     if (p.$3 > 0) return p;
-    final dy = p.$2 - f.legTopY + (f.female ? 0.04 : 0.042);
+    final c = cheek;
+    final dy = p.$2 - c.y;
+    final high = rBell(dy, dy > 0 ? c.up : c.down);
+    final round = rBell(p.$1.abs() - c.x, c.wide);
     final out =
-        (f.female ? 0.04 : 0.024) *
-        k *
-        rBell(dy, dy > 0 ? 0.06 : 0.066) *
-        rBell(p.$1.abs() - 0.066, 0.068) *
-        rSmooth(0, -0.05, p.$3);
-    return (p.$1, p.$2, p.$3 - out);
+        (f.female ? 0.046 : 0.027) * k * high * round -
+        (f.female ? 0.01 : 0.005) * k * high * rBell(p.$1, 0.02);
+    return (p.$1, p.$2, p.$3 - out * rSmooth(0, -0.05, p.$3));
+  }
+
+  // A trunk column's degrees over the seat: the ones behind drawn in, so
+  // each cheek has corners of its own on both sides of its middle.
+  static double _seatDeg(double deg) {
+    var d = deg;
+    while (d > 180) {
+      d -= 360;
+    }
+    final a = d.abs();
+    final to = rTab(const [
+      0,
+      0,
+      90,
+      90,
+      112.5,
+      116,
+      135,
+      145,
+      157.5,
+      165,
+      180,
+      180,
+    ], a);
+    return d < 0 ? -to : to;
   }
 
   // The seat and the hips' sides go a little with the thigh.
@@ -379,6 +414,8 @@ class Ps2Model {
 
     // How much a place faces the front (1) or the back (-1).
     double front(double deg) => math.cos(deg * math.pi / 180);
+    // (Where the legs part, which the seat hangs from.)
+    _crotchY = hoodie ? math.min(cr - 0.025, hoodieHem - 0.04) : cr - 0.014;
 
     if (hoodie) {
       final wBox = math.max(_body(hp).w, _body(ch + 0.05).w);
@@ -482,13 +519,13 @@ class Ps2Model {
       row(hem + 0.115, cloth(hem + 0.115, 0.03));
       row(
         hem + 0.055,
-        (deg) => _seat(cloth(hem + 0.055, 0.03)(deg)),
+        (deg) => _seat(cloth(hem + 0.055, 0.03)(_seatDeg(deg)), 1.1),
         weight: (_) => {FJ.hips: 1},
         mark: 'band',
       );
       row(
         hem,
-        (deg) => _seat(cloth(hem, 0.022)(deg)),
+        (deg) => _seat(cloth(hem, 0.022)(_seatDeg(deg)), 1.12),
         weight: (_) => {FJ.hips: 1},
         mark: 'hem',
       );
@@ -496,7 +533,15 @@ class Ps2Model {
       V3 Function(double) jeans(double y, double ease) {
         final b = _body(math.max(y, cr));
         return (deg) => _seat(
-          _ring(deg, y, b.w + ease, b.zf + ease, b.zb - ease, b.zm, 2.6),
+          _ring(
+            _seatDeg(deg),
+            y,
+            b.w + ease,
+            b.zf + ease,
+            b.zb - ease,
+            b.zm,
+            2.6,
+          ),
         );
       }
 
@@ -506,7 +551,6 @@ class Ps2Model {
         weight: (_) => {FJ.hips: 1},
         mark: 'under',
       );
-      _crotchY = math.min(cr - 0.025, hem - 0.04);
       row(hem - 0.045, jeans(hem - 0.045, 0.02), weight: (_) => {FJ.hips: 1});
       row(_crotchY, jeans(_crotchY, 0.024), weight: (_) => {FJ.hips: 1});
     } else {
@@ -537,33 +581,43 @@ class Ps2Model {
       row(ch + 0.052, over(ch + 0.052, 0.005));
       row(ch + 0.022, over(ch + 0.022, 0.007));
       row(ch - 0.01, over(ch - 0.01, 0.009));
-      row(ch - 0.044, over(ch - 0.044, 0.008));
+      row(ch - 0.04, over(ch - 0.04, 0.014));
       row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0.013), mark: 'hem');
       row(ch - 0.064, (deg) => _skin(deg, ch - 0.064, 0), mark: 'under');
-      row(sp + 0.01, (deg) => _skin(deg, sp + 0.01, 0));
-      row((sp + hp) / 2 - 0.005, (deg) => _skin(deg, (sp + hp) / 2 - 0.005, 0));
-      row(hp - 0.004, (deg) => _skin(deg, hp - 0.004, 0), mark: 'waist');
+      for (final y in [
+        sp + 0.052,
+        sp + 0.01,
+        sp - 0.022,
+        (sp + hp) / 2 - 0.005,
+        hp + 0.022,
+      ]) {
+        row(y, (deg) => _skin(deg, y, 0));
+      }
+      row(
+        hp - 0.004,
+        (deg) => _skin(_seatDeg(deg), hp - 0.004, 0),
+        mark: 'waist',
+      );
       // (The jeans' top stands a little off the hip.)
       row(
         hp - 0.012,
-        (deg) => _seat(_skin(deg, hp - 0.012, 0.01)),
+        (deg) => _seat(_skin(_seatDeg(deg), hp - 0.012, 0.01)),
         weight: (_) => {FJ.hips: 1},
         mark: 'jeans',
       );
-      for (final y in [hp - 0.05, hp - 0.085]) {
+      for (final y in [hp - 0.043, hp - 0.073, hp - 0.099]) {
         row(
           y,
-          (deg) => _seat(_skin(deg, y, 0.008)),
+          (deg) => _seat(_skin(_seatDeg(deg), y, 0.008)),
           weight: (p) => _hipWeight(p.$2, p.$1),
         );
       }
-      _crotchY = cr - 0.014;
       final b = _body(cr);
       row(
         _crotchY,
         (deg) => _seat(
           _ring(
-            deg,
+            _seatDeg(deg),
             _crotchY,
             b.w + 0.006,
             b.zf + 0.004,
@@ -700,7 +754,7 @@ class Ps2Model {
           cx + sn * (sn >= 0 ? r.out : inn),
           y,
           (cz ?? b.cz) + cs * (cs >= 0 ? r.front : r.back),
-        ), 0.5);
+        ), 0.8);
         row.add(
           _c(
             p,
@@ -746,7 +800,7 @@ class Ps2Model {
     } else {
       // Slim to the knee, flared from it to the ground.
       final top = yc - 0.06;
-      ring(yc - 0.022, slim(yc - 0.022, 0.006));
+      ring(yc - 0.026, slim(yc - 0.026, 0.0065));
       ring(top, slim(top, 0.007));
       ring((top + kn) / 2 + 0.03, slim((top + kn) / 2 + 0.03, 0.007));
       ring(kn + 0.065, slim(kn + 0.065, 0.007));
@@ -912,12 +966,18 @@ class Ps2Model {
 
   // A mitten: the palm and the fingers one simple shape, a little
   // curled.
+  /// How big the hands are drawn on the figure as measured: thick
+  /// blocks, as the consoles of that time built them. (The size they
+  /// start at on a character is [realisticHands], through its
+  /// measurements, so what is held goes with them.)
+  double get handScale => f.handW / 0.09 * (f.female ? 1.62 : 1.34);
+
   void _hands() {
     final wrist = _add(_shoulder, _mul(RForm.armAlong, f.upperArm + f.foreArm));
     final a = RForm.armAlong, o = RForm.armOut;
     // (Hers of the same build as his, a little slimmer.)
     final len = f.handLen * (f.female ? 1.3 : 1.12);
-    final k = f.handW / 0.09 * (f.female ? 1.62 : 1.34);
+    final k = handScale;
     V3 at(double s, double out, double z) => _add(
       _add(wrist, _mul(a, s * len)),
       _add(_mul(o, out * k), (0.0, 0.0, z * k)),

@@ -177,6 +177,34 @@ class _Ps2Painter {
     return d >= 0 ? rSmooth(0.055, 0.004, d) : rSmooth(-0.13, -0.004, d);
   }
 
+  // The seat's own light, by the same rule on the trunk and on the legs:
+  // each cheek round in the light, a soft dark line between them, the
+  // shade of each one's fold where it meets the thigh.
+  double seatLight(_At p) {
+    final back = rSmooth(0.12, -0.3, p.nz);
+    if (back <= 0) return 0;
+    final c = m.cheek;
+    final ax = p.x.abs(), dy = p.y - c.y;
+    final ex = (ax - c.x - 0.006) / 0.076;
+    final ey = dy / (dy > 0 ? c.up : c.down * 0.82);
+    final r = math.sqrt(ex * ex + ey * ey);
+    final low = rSmooth(c.up * 1.1, c.up * 0.35, dy);
+    var l = 0.15 * rBell(math.sqrt(ex * ex + (ey - 0.25) * (ey - 0.25)), 0.62);
+    // (Between them, deeper going down.)
+    if (dy > -c.down - 0.02) {
+      l -= (0.2 * rBell(p.x, 0.007) + 0.13 * rBell(p.x, 0.024)) * low;
+    }
+    // (Under them: strongest at the inside, fading out to the hip.)
+    if (dy < 0) {
+      l -=
+          0.27 *
+          rBell(r - 1.06, r > 1.06 ? 0.24 : 0.17) *
+          rSmooth(-0.25, -0.75, ey) *
+          rSmooth(1.0, 0.1, ex);
+    }
+    return l * back * (hoodie ? 0.5 : 1);
+  }
+
   // How faded the jeans are there.
   double crotchFade(_At p) =>
       0.34 * p.nz.abs() * rBell(p.x.abs() - 0.09 * s, 0.055) -
@@ -239,20 +267,23 @@ class _Ps2Painter {
       final yoke = 0.045 + 0.035 * (1 - ax / 0.16).clamp(0.0, 1.0);
       l += crease((d - yoke).abs(), 0.003, 0.2);
       l += crease(p.x.abs(), 0.003, 0.18);
-      final pk = _poly(
-        const [-0.045, 0, 0.045, 0, 0.045, 0.07, 0, 0.095, -0.045, 0.07],
-        ax - 0.085,
-        d - 0.085 - 0.012 * (ax - 0.085) / 0.045,
-      );
-      l += crease(pk.abs(), 0.003, 0.24);
-      if (pk < -0.008) {
-        l += crease((pk + 0.012).abs(), 0.002, 0.08);
-        fade += 0.18;
-      }
     }
     final join = atCrotch(p.y);
     fade += (crotchFade(p) - fade) * join;
     l += (lit(p) - l) * join;
+    if (!front) {
+      // The back pockets, on the cheeks.
+      final pk = _poly(
+        const [-0.04, 0, 0.04, 0, 0.037, 0.052, 0, 0.066, -0.037, 0.052],
+        ax - 0.08,
+        d - (hoodie ? 0.085 : 0.052) - 0.1 * (ax - 0.08),
+      );
+      l += crease(pk.abs(), 0.0028, 0.17);
+      if (pk < 0) fade += 0.03;
+    }
+    final seat = seatLight(p);
+    l += seat;
+    fade += 0.6 * math.max(0.0, seat);
     var c = denimAt(fade, l, p.x, p.y);
     // The waistband.
     const band = 0.034;
@@ -500,8 +531,25 @@ class _Ps2Painter {
     }
     if (tank) {
       // Black, its form in a soft sheen.
-      final sheen = ((l - 0.72) / 0.34).clamp(0.0, 1.0);
-      var c = _mix((0.035, 0.035, 0.045), (0.25, 0.25, 0.28), sheen * sheen);
+      if (front) {
+        // The chest: each side round in the light from above, the shade
+        // between them and under them, the cloth drawn in to the ribs.
+        final ex = (ax - 0.068 * s) / (0.062 * s);
+        final ey = (p.y - (ch + 0.004)) / (0.06 * s);
+        final r = math.sqrt(ex * ex + ey * ey);
+        l +=
+            0.13 *
+            rBell(math.sqrt(ex * ex * 1.1 + (ey - 0.4) * (ey - 0.4)), 0.8);
+        l -= 0.1 * rBell(ax, 0.017 * s) * rBell(ey, 0.9);
+        if (ey < 0) {
+          l -= 0.17 * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
+        }
+        // (Soft folds from between them out under each.)
+        final f1 = _seg(ax, p.y, 0.012, ch - 0.012, 0.085, ch - 0.052);
+        l += crease(f1, 0.005, 0.05);
+      }
+      final sheen = ((l - 0.66) / 0.4).clamp(0.0, 1.0);
+      var c = _mix((0.035, 0.035, 0.045), (0.24, 0.24, 0.275), sheen * sheen);
       // (Its bound edges and its hem.)
       if (edge < 0.006) c = _mix(c, (0.3, 0.3, 0.33), 0.6);
       if (p.row > hemRow - 0.6) {
@@ -533,14 +581,33 @@ class _Ps2Painter {
         final ny = hp + 0.058 * s;
         final nd = math.sqrt(
           (p.x * p.x) / (0.006 * 0.006) +
-              (p.y - ny) * (p.y - ny) / (0.011 * 0.011),
+              (p.y - ny) * (p.y - ny) / (0.012 * 0.012),
         );
         l -= 0.38 * (1 - rSmooth(0.5, 1.3, nd));
         l += 0.05 * rBell(p.x, 0.012) * rBell(p.y - (ny - 0.02), 0.012);
-        l -= 0.035 * rBell(ax, 0.007) * rSmooth(ny + 0.015, ny + 0.05, p.y);
-        l += 0.035 * rBell(ax - 0.04, 0.02) * rSmooth(ny, ny + 0.06, p.y);
-        final vline = _seg(ax, p.y, 0.1, hp + 0.02, 0.045, hp - 0.03);
-        l += crease(vline, 0.008, 0.05);
+        // The stomach: a soft line down its middle, the flat of it in
+        // the light either side, the long hollows from the ribs down to
+        // the hips, a light round belly under the navel.
+        final ribs = p.y - (ch - 0.078);
+        l -= 0.07 * rBell(ax, 0.008) * rSmooth(ny + 0.012, ny + 0.04, p.y);
+        l +=
+            0.075 *
+            rBell(ax - 0.032, 0.02) *
+            rSmooth(ny - 0.01, ny + 0.05, p.y);
+        final side = 0.066 + 0.012 * rSmooth(ny + 0.02, ny + 0.12, p.y);
+        l -=
+            0.09 * rBell(ax - side, 0.014) * rSmooth(hp + 0.01, hp + 0.06, p.y);
+        l += 0.04 * rBell(ax - side - 0.024, 0.014);
+        // (The ribs' edge, an arch under the top.)
+        final arch = ribs + 0.035 + 0.55 * ax;
+        l += crease(arch.abs(), 0.011, 0.055) * rSmooth(0.012, 0.03, ax);
+        // (Two faint rows across, as on a fit stomach.)
+        for (final at in const [0.035, 0.078]) {
+          l -= 0.035 * rBell(p.y - ny - at, 0.006) * rBell(ax - 0.03, 0.02);
+        }
+        l += 0.06 * rBell(ax, 0.045) * rBell(p.y - (ny - 0.038), 0.022);
+        final vline = _seg(ax, p.y, 0.112, hp + 0.03, 0.05, hp - 0.03);
+        l += crease(vline, 0.009, 0.09);
       } else {
         l -= 0.09 * rBell(ax, 0.009);
         l -= 0.06 * rBell(ax - 0.035, 0.012) * rBell(p.y - (hp + 0.01), 0.014);
@@ -663,6 +730,9 @@ class _Ps2Painter {
     final join = atCrotch(p.y);
     fade += (crotchFade(p) - fade) * join;
     l += (lit(p) - l) * join;
+    final seat = seatLight(p);
+    l += seat;
+    fade += 0.6 * math.max(0.0, seat);
     final c = denimAt(fade.clamp(-1.0, 1.0), l, p.x, p.y);
     return shade > 0
         ? _mix(c, denimAt(0, lit(p) * 0.6, psi * 0.002, p.y), shade)

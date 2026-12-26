@@ -248,7 +248,7 @@ extension _Ps2BlockHands on Ps2Model {
   // A corner of a block hand.
   int _blockCorner(double x, double y, double z) {
     final wrist = _add(_shoulder, _mul(RForm.armAlong, f.upperArm + f.foreArm));
-    final k = f.handW / 0.09 * (f.female ? 1.62 : 1.34);
+    final k = handScale;
     return _c(
       _add(
         _add(wrist, _mul(RForm.armAlong, x * k)),

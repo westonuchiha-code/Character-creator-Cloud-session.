@@ -4,6 +4,8 @@
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/realistic_ps2_faults_test.dart --dart-define=OUT=/some/dir \
 //     [--dart-define=SET=head,neck,torso,hips,feet,full]
+//
+// (The hips' side views hold the arms out, clear of the seat.)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -63,7 +65,7 @@ void main() {
           );
           for (final (j, s) in const [('upperArmL', 1.0), ('upperArmR', -1.0)]) {
             _find(m.node, j)!.rotation =
-                Quaternion.axisAngle(Vector3(0, 0, 1), s * 8 * math.pi / 180);
+                Quaternion.axisAngle(Vector3(0, 0, 1), s * (set == 'hips' && i % 4 != 0 ? 70 : 8) * math.pi / 180);
           }
           const fov = 22.0;
           final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.02);
