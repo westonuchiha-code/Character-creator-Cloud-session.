@@ -675,6 +675,17 @@ character: they only change how it is shown.*
   exported `.glb` carries the moves for the brush the character holds,
   each saying what it paints, when, and where the tip is (EXPORTS.md,
   "Paintbrush moves"). The portrait poses do not include them.
+- **Walking stick** (with a walking stick held): *lean on a stick* and
+  *walk with a stick*, slow and stooped. The stick is cut to the
+  character's height and its foot stays put on the floor while they step
+  past it, on every body. Make one in the Weapon Creator (type **Walking
+  sticks**): six ready-made ones (Crook, Bamboo, Duck, Candy, Clear,
+  Four-foot), each in four colourways, or mix your own from five handles,
+  five shafts (length and thickness too), five feet (rubber, metal cap,
+  spike, four feet, tennis ball) and a charm (wrist strap, bell, tassel),
+  every part in any material, clear plastic included. The exported `.glb`
+  carries both moves for the stick the character holds (EXPORTS.md,
+  "Walking stick").
 - **Emotions** (happy; surprise and wonder; thinking and doubt; tired;
   shy; sad; fear and pain; disgust and anger; will; mischief; deadpan): a
   body pose for every one of the 84 moods, a starting point for a game's

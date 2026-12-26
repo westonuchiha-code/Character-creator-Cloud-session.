@@ -28,7 +28,11 @@ enum WeaponSlot {
   handle('Handle', WeaponKind.brush),
   handleEnd('End', WeaponKind.brush),
   brushFace('Face', WeaponKind.brush),
-  charm('Charm', WeaponKind.brush);
+  charm('Charm', WeaponKind.brush),
+  stickHandle('Handle', WeaponKind.stick),
+  shaft('Shaft', WeaponKind.stick),
+  stickTip('Foot', WeaponKind.stick),
+  stickCharm('Charm', WeaponKind.stick);
 
   const WeaponSlot(this.label, this.kind);
   final String label;
@@ -230,6 +234,10 @@ final Map<WeaponSlot, List<WeaponPart>> _partLists = {
   WeaponSlot.handleEnd: _brushEnds,
   WeaponSlot.brushFace: _brushFaces,
   WeaponSlot.charm: _brushCharms,
+  WeaponSlot.stickHandle: _stickHandles,
+  WeaponSlot.shaft: _stickShafts,
+  WeaponSlot.stickTip: _stickTips,
+  WeaponSlot.stickCharm: _stickCharms,
 };
 
 /// Every part for [slot], in order.
@@ -450,6 +458,7 @@ const _presets = <String, _Preset>{
   ),
   ..._vapePresets,
   ..._brushPresets,
+  ..._stickPresets,
 };
 
 // ---- reading a part's options while it is built

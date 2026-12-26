@@ -18,6 +18,17 @@ import 'held_props.dart' show propFiles;
 import 'graphics_safety.dart';
 import 'weapons/weapon_render.dart';
 
+/// Whether [d] has a walking stick in its right hand.
+bool holdsStick(CharacterDesign d) =>
+    d.rightHand != null && stickInfo(d.rightHand!) != null;
+
+/// The size the walking stick in [d]'s right hand is held at (null: none).
+List<double>? stickScaleOf(CharacterDesign d) {
+  if (!holdsStick(d)) return null;
+  final k = heldScale(d.toSpec(), WeaponKind.stick);
+  return [k.x, k.y, k.z];
+}
+
 /// A model to build off the UI thread: the design (as JSON, so it can be
 /// sent) and the look's index.
 typedef ModelJob = (Map<String, Object?>, int);
@@ -280,6 +291,7 @@ _glbParts(
         loadout: loadout,
         allLoadouts: allLoadouts,
         brush: brushSizeOf(d),
+        stick: stickScaleOf(d),
       ),
       ...seats.extras,
     },
@@ -322,6 +334,7 @@ _glbParts(
       loadout: loadout,
       allLoadouts: job.allLoadouts,
       brush: brushSizeOf(d),
+      stick: stickScaleOf(d),
     ),
     // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
     more: seatedGlbParts,

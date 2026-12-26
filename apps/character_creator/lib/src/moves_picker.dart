@@ -19,6 +19,7 @@ import 'moves/moves_brush.dart' show brushMoveIds, brushPaint, brushPlays;
 import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_dance.dart';
 import 'moves/moves_elder.dart' show elderIds;
+import 'moves/moves_stick.dart' show stickMoveIds;
 import 'moves/moves_emotion.dart'
     show emotionGroups, emotionMoveIds, moodOfMove;
 import 'moves/moves_jrpg.dart';
@@ -227,6 +228,7 @@ List<(String, List<Move>)> get moveGroups {
               !jrpg.contains(m.id) &&
               !mannerIds.contains(m.id) &&
               !elderIds.contains(m.id) &&
+              !stickMoveIds.contains(m.id) &&
               !emotions.contains(m.id) &&
               !climbIds.contains(m.id))
             m,
@@ -240,6 +242,8 @@ List<(String, List<Move>)> get moveGroups {
     ('Japanese manners', these(mannerIds)),
     // Older people (moves_elder.dart): a stooped stand and a slow walk.
     ('Older people', these(elderIds)),
+    // With a walking stick held (moves_stick.dart).
+    ('Walking stick', these(stickMoveIds)),
     // The JRPG set (moves_jrpg.dart): each label says loop or once and
     // what the hands hold.
     for (final (name, list) in battle) ('JRPG battle: $name', these(list)),
@@ -326,11 +330,14 @@ List<PageRow> movesRows({
   Loadout loadout = Loadout.unarmed,
   CreatorController? controller,
   BrushSize? brush,
+  bool stick = false,
 }) => [
   for (final (name, all) in moveGroups)
     if ([
           for (final m in all)
-            if (brushPaint.containsKey(m.id)
+            if (stickMoveIds.contains(m.id)
+                ? stick
+                : brushPaint.containsKey(m.id)
                 ? brushPlays(m.id, brush)
                 : gearSafe(m.id, loadout) || gearSafe(m.id, Loadout.unarmed))
               m,

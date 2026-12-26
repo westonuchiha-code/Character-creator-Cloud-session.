@@ -24,6 +24,7 @@ import 'moves_jrpg.dart';
 import 'moves_manners.dart';
 import 'moves_more.dart';
 import 'moves_remix.dart';
+import 'moves_stick.dart';
 import 'spacing.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
@@ -1854,6 +1855,7 @@ final moves = <Move>[
   ...energyMoves,
   ...brushMoves,
   ...elderMoves,
+  ...stickMoves,
 ];
 
 /// Moves for a skeleton kind.
@@ -1917,7 +1919,10 @@ AnimationClip buildClip(Move m, Character c) {
     ..removeAll(special);
   // (a hand that is placed has its whole arm placed: without a track for
   // the elbow the slav squat's arms were left hanging behind the hips)
-  for (final hand in placedHands(m.id)) {
+  for (final hand in [
+    ...placedHands(m.id),
+    if (stickMoveIds.contains(m.id)) 'handR',
+  ]) {
     final side = hand.substring(hand.length - 1);
     names.addAll([hand, 'lowerArm$side', 'upperArm$side']);
   }
@@ -2032,6 +2037,9 @@ AnimationClip buildClip(Move m, Character c) {
     }
   }
   placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+  if (stickMoveIds.contains(m.id)) {
+    leanOnStick(m.id, c.root, c.joints, clip, size, () => restPose(c));
+  }
   fitClimb(m.id, c, clip);
   fitRide(m.id, c, clip);
   return clip;

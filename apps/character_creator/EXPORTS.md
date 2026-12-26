@@ -816,6 +816,30 @@ foot for this character). Test: `test/elder_moves_test.dart` (all eleven
 bases, and read back from the file); sheets:
 `tool/elder_moves_sheet_test.dart`.
 
+**Walking stick** (`moves/moves_stick.dart`). A character exported
+**with a walking stick in its right hand** (Weapon Creator, type
+*Walking sticks*) also carries `stickLean` (idle, looping) and
+`stickWalk` (locomotion, looping, with its own `rootSpeed`): the older
+stand and walk, leaning on it. Without a stick there are none, and they
+have no `@<loadout>` variants. The file's `clipSet.stick` says how to use
+them: `{"lean": "stickLean", "walk": "stickWalk", "down": 0.55, "scale":
+[x, y, z]}`.
+
+- **Set the stick's own `.glb` on `grip_R` with `scale`**, not with the
+  attach node's `gearScale`: a stick is cut to its owner's height (y), so
+  its foot meets the floor. Any stick fits any character this way if both
+  files are exported for each other; a stick of another length needs the
+  character exported again with it.
+- The stick's `stick_tip` node is its foot. It stands on the floor all
+  through `stickLean`, and in `stickWalk` from the start of the clip to
+  `down` of its length, with the left foot, going back exactly as fast as
+  `rootSpeed` moves the character (so it does not slide); then it is
+  lifted and set down ahead.
+- The right hand is a fist round the handle in both clips.
+
+Test: `test/stick_moves_test.dart` (all eleven bases, read back from both
+files at 60 frames a second); sheets: `tool/stick_sheet_test.dart`.
+
 `seizaBow` and `dogeza` start and end kneeling in seiza (play `kneel`
 before them and `standUp` after). Like every clip, the manners clips
 are baked on the character's own skin, so their hands land flat on the
