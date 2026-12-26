@@ -456,157 +456,175 @@ class GameUiPageState extends State<GameUiPage>
           ),
         ),
     ];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: ClipRect(
-            child: CustomPaint(
-              key: const Key('uiStage'),
-              painter: _StagePainter(
-                backdrop: backdrop,
-                time: _time,
-                pics: _pics[s.name],
-                repaint: Listenable.merge([
-                  _time,
-                  BackdropCache.instance.changed,
-                ]),
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ClipRect(
+              child: CustomPaint(
+                key: const Key('uiStage'),
+                painter: _StagePainter(
+                  backdrop: backdrop,
+                  time: _time,
+                  pics: _pics[s.name],
+                  repaint: Listenable.merge([
+                    _time,
+                    BackdropCache.instance.changed,
+                  ]),
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          s.name,
-          style: Cc.head(big ? 22 : 16, color: Cc.amber),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        Text(
-          s.about.isEmpty ? info : '${s.about}. $info',
-          style: label,
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        if (racing)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: big
-                ? Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: [
-                      Text('Style', style: label),
-                      ...chips,
-                    ],
-                  )
-                // (One line on a small screen, scrolled to the one picked.)
-                : SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        Text('Style', style: label),
-                        for (final c in chips) ...[const SizedBox(width: 6), c],
-                      ],
-                    ),
-                  ),
-          ),
-        if (racing && style is! RetroStyle)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              '${style.about}. Its own colours, drawn for a '
-              '${style.designHeight}-line screen.',
-              style: label,
-              maxLines: big ? 2 : 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-          )
-        else
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-              crossAxisAlignment: WrapCrossAlignment.center,
-              runSpacing: 4,
-              children: [
-                Text('Theme', style: label),
-                const SizedBox(width: 8),
-                for (final (i, t) in themes.indexed)
-                  GestureDetector(
-                    key: ValueKey('theme ${t.id}'),
-                    onTap: () =>
-                        setTheme((i - themeAt + themes.length) % themes.length),
-                    child: Container(
-                      width: big ? 34 : 24,
-                      height: big ? 34 : 24,
-                      margin: const EdgeInsets.only(right: 6),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [
-                            Color(t.panel[0] | 0xFF000000),
-                            Color(t.accent[1]),
-                          ],
-                        ),
-                        border: Border.all(
-                          color: i == themeAt ? Cc.amber : Cc.line,
-                          width: i == themeAt ? 3 : 1,
-                        ),
-                      ),
-                    ),
-                  ),
-                if (big)
+          // (What is said and picked takes the room it needs, up to nearly
+          // all of a small screen: past that it scrolls.)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: box.maxHeight * 0.85),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 6),
                   Text(
-                    s.theme == null
-                        ? '${theme.name} (own colours)'
-                        : theme.name,
-                    style: label,
+                    s.name,
+                    style: Cc.head(big ? 22 : 16, color: Cc.amber),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
-              ],
+                  Text(
+                    s.about.isEmpty ? info : '${s.about}. $info',
+                    style: label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  if (racing)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: big
+                          ? Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 6,
+                              runSpacing: 4,
+                              children: [
+                                Text('Style', style: label),
+                                ...chips,
+                              ],
+                            )
+                          // (One line on a small screen, scrolled to the one picked.)
+                          : SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  Text('Style', style: label),
+                                  for (final c in chips) ...[
+                                    const SizedBox(width: 6),
+                                    c,
+                                  ],
+                                ],
+                              ),
+                            ),
+                    ),
+                  if (racing && style is! RetroStyle)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(
+                        '${style.about}. Its own colours, drawn for a '
+                        '${style.designHeight}-line screen.',
+                        style: label,
+                        maxLines: big ? 2 : 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    )
+                  else
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        runSpacing: 4,
+                        children: [
+                          Text('Theme', style: label),
+                          const SizedBox(width: 8),
+                          for (final (i, t) in themes.indexed)
+                            GestureDetector(
+                              key: ValueKey('theme ${t.id}'),
+                              onTap: () => setTheme(
+                                (i - themeAt + themes.length) % themes.length,
+                              ),
+                              child: Container(
+                                width: big ? 34 : 24,
+                                height: big ? 34 : 24,
+                                margin: const EdgeInsets.only(right: 6),
+                                decoration: BoxDecoration(
+                                  gradient: LinearGradient(
+                                    begin: Alignment.topCenter,
+                                    end: Alignment.bottomCenter,
+                                    colors: [
+                                      Color(t.panel[0] | 0xFF000000),
+                                      Color(t.accent[1]),
+                                    ],
+                                  ),
+                                  border: Border.all(
+                                    color: i == themeAt ? Cc.amber : Cc.line,
+                                    width: i == themeAt ? 3 : 1,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          if (big)
+                            Text(
+                              s.theme == null
+                                  ? '${theme.name} (own colours)'
+                                  : theme.name,
+                              style: label,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (buttons)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        children: [
+                          FilledButton(
+                            key: const Key('uiExportOne'),
+                            onPressed: busy ? null : exportSelected,
+                            child: const Text('Export this'),
+                          ),
+                          OutlinedButton(
+                            key: const Key('uiExportGroup'),
+                            onPressed: busy ? null : exportGroup,
+                            child: Text('Export ${uiGroups[group]}'),
+                          ),
+                          OutlinedButton(
+                            key: const Key('uiExportAll'),
+                            onPressed: busy ? null : exportAll,
+                            child: const Text('Export all'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      message.isEmpty
+                          ? 'Saves to Documents/${Exports.folderName}/Game UI'
+                          : message,
+                      key: const Key('uiMessage'),
+                      style: label,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
-        if (buttons)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                FilledButton(
-                  key: const Key('uiExportOne'),
-                  onPressed: busy ? null : exportSelected,
-                  child: const Text('Export this'),
-                ),
-                OutlinedButton(
-                  key: const Key('uiExportGroup'),
-                  onPressed: busy ? null : exportGroup,
-                  child: Text('Export ${uiGroups[group]}'),
-                ),
-                OutlinedButton(
-                  key: const Key('uiExportAll'),
-                  onPressed: busy ? null : exportAll,
-                  child: const Text('Export all'),
-                ),
-              ],
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(
-            message.isEmpty
-                ? 'Saves to Documents/${Exports.folderName}/Game UI'
-                : message,
-            key: const Key('uiMessage'),
-            style: label,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

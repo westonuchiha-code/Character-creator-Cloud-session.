@@ -596,117 +596,138 @@ class EffectsPageState extends State<EffectsPage>
               '${cubes ? 'voxels (self-lit cubes)' : fx.blend.name}'
               '${panels.length > 1 ? '. Cast, then impact.' : ''}';
     final backdrop = savedBackdrop(Shell.of(context).settings);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: ClipRect(
-            child: CustomPaint(
-              key: const Key('fxStage'),
-              painter: _StagePainter(
-                backdrop: backdrop,
-                time: _time,
-                sheets: [for (final i in panels) _sheets[_key(i)]],
-                repaint: Listenable.merge([
-                  _time,
-                  BackdropCache.instance.changed,
-                ]),
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ClipRect(
+              child: CustomPaint(
+                key: const Key('fxStage'),
+                painter: _StagePainter(
+                  backdrop: backdrop,
+                  time: _time,
+                  sheets: [for (final i in panels) _sheets[_key(i)]],
+                  repaint: Listenable.merge([
+                    _time,
+                    BackdropCache.instance.changed,
+                  ]),
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(s.name, style: Cc.head(big ? 22 : 16, color: Cc.amber)),
-        Text(info, style: Cc.label(big ? 17 : 13, color: Cc.dim)),
-        if (hasVoxels(s))
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                ChoiceChip(
-                  key: const Key('view2d'),
-                  label: const Text('2D'),
-                  selected: !voxel,
-                  onSelected: (_) => setVoxel(false),
-                ),
-                ChoiceChip(
-                  key: const Key('viewVoxel'),
-                  label: const Text('Voxel'),
-                  selected: voxel,
-                  onSelected: (_) => setVoxel(true),
-                ),
-              ],
-            ),
-          ),
-        if (tinted)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              children: [
-                Text('Tint', style: Cc.label(big ? 17 : 13, color: Cc.dim)),
-                const SizedBox(width: 8),
-                for (final (i, e) in s.tints.entries.indexed)
-                  GestureDetector(
-                    key: ValueKey('tint ${e.key}'),
-                    onTap: () {
-                      setState(() => tintAt = i);
-                      _want();
-                    },
-                    child: Container(
-                      width: big ? 34 : 28,
-                      height: big ? 34 : 28,
-                      margin: const EdgeInsets.only(right: 6),
-                      decoration: BoxDecoration(
-                        color: Color(e.value ?? fx?.tint ?? 0xFFFFFFFF),
-                        border: Border.all(
-                          color: i == tintAt ? Cc.amber : Cc.line,
-                          width: i == tintAt ? 3 : 1,
-                        ),
+          // (What is said and picked takes the room it needs, up to nearly
+          // all of a small screen: past that it scrolls.)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: box.maxHeight * 0.85),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 6),
+                  Text(s.name, style: Cc.head(big ? 22 : 16, color: Cc.amber)),
+                  Text(info, style: Cc.label(big ? 17 : 13, color: Cc.dim)),
+                  if (hasVoxels(s))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            key: const Key('view2d'),
+                            label: const Text('2D'),
+                            selected: !voxel,
+                            onSelected: (_) => setVoxel(false),
+                          ),
+                          ChoiceChip(
+                            key: const Key('viewVoxel'),
+                            label: const Text('Voxel'),
+                            selected: voxel,
+                            onSelected: (_) => setVoxel(true),
+                          ),
+                        ],
                       ),
                     ),
+                  if (tinted)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            'Tint',
+                            style: Cc.label(big ? 17 : 13, color: Cc.dim),
+                          ),
+                          const SizedBox(width: 8),
+                          for (final (i, e) in s.tints.entries.indexed)
+                            GestureDetector(
+                              key: ValueKey('tint ${e.key}'),
+                              onTap: () {
+                                setState(() => tintAt = i);
+                                _want();
+                              },
+                              child: Container(
+                                width: big ? 34 : 28,
+                                height: big ? 34 : 28,
+                                margin: const EdgeInsets.only(right: 6),
+                                decoration: BoxDecoration(
+                                  color: Color(
+                                    e.value ?? fx?.tint ?? 0xFFFFFFFF,
+                                  ),
+                                  border: Border.all(
+                                    color: i == tintAt ? Cc.amber : Cc.line,
+                                    width: i == tintAt ? 3 : 1,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (buttons)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          FilledButton(
+                            key: const Key('exportOne'),
+                            onPressed: busy ? null : exportSelected,
+                            child: const Text('Export this'),
+                          ),
+                          OutlinedButton(
+                            key: const Key('exportGroup'),
+                            onPressed: busy ? null : exportGroup,
+                            child: Text('Export ${effectGroups[group]}'),
+                          ),
+                          OutlinedButton(
+                            key: const Key('exportAll'),
+                            onPressed: busy ? null : exportAll,
+                            child: const Text('Export all'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      message.isEmpty
+                          ? 'Saves to Documents/${Exports.folderName}/Effects'
+                                '${cubes ? ' as .voxel.glb + .vox' : ''}'
+                          : message,
+                      key: const Key('fxMessage'),
+                      style: Cc.label(big ? 17 : 13, color: Cc.dim),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
-        if (buttons)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                FilledButton(
-                  key: const Key('exportOne'),
-                  onPressed: busy ? null : exportSelected,
-                  child: const Text('Export this'),
-                ),
-                OutlinedButton(
-                  key: const Key('exportGroup'),
-                  onPressed: busy ? null : exportGroup,
-                  child: Text('Export ${effectGroups[group]}'),
-                ),
-                OutlinedButton(
-                  key: const Key('exportAll'),
-                  onPressed: busy ? null : exportAll,
-                  child: const Text('Export all'),
-                ),
-              ],
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(
-            message.isEmpty
-                ? 'Saves to Documents/${Exports.folderName}/Effects'
-                      '${cubes ? ' as .voxel.glb + .vox' : ''}'
-                : message,
-            key: const Key('fxMessage'),
-            style: Cc.label(big ? 17 : 13, color: Cc.dim),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
