@@ -95,6 +95,12 @@ class GamePackPageState extends State<GamePackPage> {
 
   /// Also: the inventory icon of each weapon and item packed.
   bool withIcons = true;
+
+  /// Also: our own pixel fonts.
+  bool withFonts = false;
+
+  /// Whether there is anything to pack.
+  bool get anything => picked.isNotEmpty || withEffects || withFonts;
   String name = 'Game pack';
   (int, int)? _progress;
   String? _done;
@@ -168,7 +174,7 @@ class GamePackPageState extends State<GamePackPage> {
   /// Writes the pack: each picked thing's files, then the list file.
   Future<void> make() async {
     final all = things;
-    if (busy || all == null || (picked.isEmpty && !withEffects)) return;
+    if (busy || all == null || !anything) return;
     setState(() {
       _progress = (0, picked.length);
       _done = null;
@@ -205,6 +211,7 @@ class GamePackPageState extends State<GamePackPage> {
         ],
         // (with every effect: the energy attacks' pieces too)
         energy: withEffects,
+        fonts: withFonts,
         portraits: withPortraits
             ? (c) => packPortraitsOf(c.design, widget.look)
             : null,
@@ -260,7 +267,7 @@ class GamePackPageState extends State<GamePackPage> {
         Padding(
           padding: const EdgeInsets.all(8),
           child: FilledButton.icon(
-            onPressed: busy || (picked.isEmpty && !withEffects) ? null : make,
+            onPressed: busy || !anything ? null : make,
             icon: const Icon(Icons.inventory_2_outlined),
             label: Text(
               p == null ? 'Make game pack' : 'Packing ${p.$1 + 1} of ${p.$2}…',
@@ -327,6 +334,13 @@ class GamePackPageState extends State<GamePackPage> {
         value: withEffects,
         onChanged: busy ? null : (v) => setState(() => withEffects = v!),
         title: const Text('Every effect and emote (flipbook sheets)'),
+      ),
+      CheckboxListTile(
+        key: const ValueKey('pack fonts'),
+        dense: true,
+        value: withFonts,
+        onChanged: busy ? null : (v) => setState(() => withFonts = v!),
+        title: const Text('Our fonts (8: .ttf and glyph sheets)'),
       ),
       if (characters.isNotEmpty)
         CheckboxListTile(

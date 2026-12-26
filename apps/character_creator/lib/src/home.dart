@@ -36,6 +36,7 @@ import 'cars/car_wrap_picture.dart';
 import 'chrome.dart';
 import 'controller.dart';
 import 'exports.dart';
+import 'fonts/fonts_page.dart' show openFonts;
 import 'glb_files.dart';
 import 'graphics_safety.dart';
 import 'icons.dart';
@@ -1053,6 +1054,11 @@ class CreatorHomeState extends State<CreatorHome>
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      case 'fonts':
+        await openFonts(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'posters':
         await openPosters(
           context,
@@ -1297,6 +1303,9 @@ List<MenuPage> creatorMenuPages(
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
       const MenuEntry('gameui', Icons.grid_view, 'Game UI'),
+      // (Our own pixel fonts, as .ttf and glyph sheets for a game.)
+      if (subject == SubjectKind.character)
+        const MenuEntry('fonts', Icons.font_download_outlined, 'Fonts'),
       // (Posters of characters and cars, to the Locker's Pictures. Hidden
       // (owner, 2026-12-24): shown only in a build made with
       // --dart-define=POSTERS=true.)

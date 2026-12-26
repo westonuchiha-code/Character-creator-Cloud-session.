@@ -939,11 +939,15 @@ Future<void> _menuPages(
     if (subject != SubjectKind.monsters) 'Monster Creator',
     'Effects',
     'Game UI',
+    // (Our pixel fonts as game files.)
+    if (subject == SubjectKind.character) 'Fonts',
     if (subject == SubjectKind.character) 'Game pack',
     'Save $what',
     'My saves', 'Load from Asset Locker',
     if (subject == SubjectKind.character) 'Load .glb file',
     'Export 3D model',
+    // (A building or a dungeon whole: its rooms and the file joining them.)
+    if (subject == SubjectKind.rooms) 'Export whole place',
     if (subject == SubjectKind.character) 'Export 3D model, all moves',
     if (subject == SubjectKind.character) 'Export 3D model with props',
     if (subject == SubjectKind.character) 'Export with separate equipment',

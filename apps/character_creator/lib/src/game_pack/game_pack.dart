@@ -22,6 +22,7 @@ import 'package:vfx_kit/vfx_kit.dart' show energyFiles;
 import '../cars/car_controller.dart' show carFromBytes;
 import '../cars/car_render.dart' show carGlbJob;
 import '../exports.dart';
+import '../fonts/font_export.dart';
 import '../icons.dart' show inventoryIconSize;
 import '../items/item_controller.dart' show itemFromBytes;
 import '../items/item_render.dart' show buildItemJob;
@@ -259,6 +260,9 @@ Map<String, Uint8List> packEnergyJob(Object? _) => energyFiles();
 Future<Map<String, Uint8List>> packEnergyInBackground() =>
     runInBackground(packEnergyJob, null);
 
+/// The pack's folder for our fonts (EXPORTS.md, Fonts).
+const packFontsFolder = 'fonts';
+
 /// The pack's folder for the lighting set (EXPORTS.md, Lighting).
 const packLightingFolder = 'lighting';
 
@@ -325,6 +329,8 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// `paint_marks/`. A pack with a character in it (every character's
 /// file has the energy clips), or made with [energy] (every effect
 /// picked), also gets the energy attacks' effects, once, in `energy/`.
+/// With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
+/// glyph sheet with its metrics, and `fonts.json`: font_export.dart).
 /// Each of [places] (whole buildings and dungeons: place_export.dart)
 /// goes in a folder of its own, `places/<name>/`: its join file, every
 /// room's design and every room's model.
@@ -340,6 +346,7 @@ Future<PackResult> writeGamePack(
   List<String> effects = const [],
   List<RoomBuilding> places = const [],
   bool energy = false,
+  bool fonts = false,
   PackPortraits? portraits,
   PackIcon? icons,
   PackEffectBuilder buildEffect = packEffectInBackground,
@@ -354,6 +361,8 @@ Future<PackResult> writeGamePack(
       packEnergyInBackground,
   Future<PlaceRoomFiles> Function((Map<String, Object?>, int) job) buildRoom =
       placeRoomInBackground,
+  Future<Map<String, Uint8List>> Function(List<String>? ids) buildFonts =
+      fontSetInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -685,6 +694,22 @@ Future<PackResult> writeGamePack(
       },
     };
   }
+  // Our fonts, when asked for.
+  Map<String, Object?>? fontSet;
+  if (fonts) {
+    final files = await buildFonts(null);
+    for (final e in files.entries) {
+      await fs.write('$folder/$packFontsFolder/${e.key}', e.value);
+    }
+    fontSet = {
+      'file': '$packFontsFolder/$fontsListFile',
+      'bytes': files[fontsListFile]!.length,
+      'files': {
+        for (final e in files.entries)
+          '$packFontsFolder/${e.key}': e.value.length,
+      },
+    };
+  }
   // The lighting set: in every pack.
   final lightingFiles = packLightingFiles();
   for (final e in lightingFiles.entries) {
@@ -710,6 +735,7 @@ Future<PackResult> writeGamePack(
     if (fitProfiles.isNotEmpty) 'fitProfiles': fitProfiles,
     'paintMarks': ?paintMarks,
     'energy': ?energyFx,
+    'fonts': ?fontSet,
     'lighting': lighting,
   };
   await fs.write(

@@ -47,6 +47,7 @@ says what each file is for.
 21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
 22. [Game UI](#22-game-ui)
 23. [Lighting](#23-lighting)
+24. [Fonts](#24-fonts)
 
 ---
 
@@ -66,6 +67,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
 | Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations, the racing HUD in ten styles | (pictures) | `.png` strip + `.ui.json` |
+| Fonts | Our own eight pixel fonts for a game's text | (fonts) | `.ttf` + glyph sheet `.png` with `.fnt` metrics |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
@@ -217,6 +219,7 @@ right change a setting on the spot; B or Start closes.
   can come back to it.
 - **Effects**: the effects library (section 13).
 - **Game UI**: the game interface kit (section 22).
+- **Fonts** (from the Character Creator): our own pixel fonts as game files (section 24).
 - **Game pack** (from the Character Creator). The Poster maker is hidden (see section 14).
 
 **Page 2: Save**
@@ -3412,6 +3415,8 @@ things into one folder a game can load.
    each weapon a packed character carries. It is the same picture **Make
    inventory icon** saves, so you no longer need to make them one by one
    for a pack.
+   **Our fonts** puts all eight pixel fonts in `fonts/` (section 24; about
+   1 MB).
    Also above the lists: **Every effect and emote** (the flipbook sheets and
    their descriptions, and the energy attacks' pieces) and **Portraits of each character packed** (a face
    picture for every basic emotion).
@@ -3643,6 +3648,7 @@ EXPORTS.md, "Equip set".
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |
+| Fonts | `<id>.ttf`, `<id>.png` + `<id>.fnt` + `<id>.bmfont.json`, and `fonts.json` |
 
 ### Using exports in Clip Studio
 
@@ -3999,3 +4005,29 @@ used for its thumbnail and its PNG export (so a screenshot or a poster
 frame is taken under it), and named in its .glb (`extras.lighting`), so
 a game or a video knows which look it was shown in. A game can still use
 any other look of the set.
+
+---
+
+## 24. Fonts
+
+Start menu → **Fonts** (from the Character Creator). Our own eight pixel
+fonts, for a game's text: **Dialog**, **Small**, **Arcade**, **Terminal**,
+**Blackletter**, **Handwriting**, **Comic** and **Runes** (a made-up
+alphabet). Dialog, Arcade, Terminal, Handwriting and Comic also have
+Japanese kana. Each is shown in a sample line.
+
+- **Export all 8 fonts** writes every font.
+- Picking one font exports just that one.
+- A controller: up and down pick, A exports, B closes.
+
+For each font you get:
+- `<id>.ttf`: a real font file any engine or program loads;
+- `<id>.png`: a sheet with every letter, white on clear;
+- `<id>.fnt` and `<id>.bmfont.json`: where each letter is on the sheet
+  and how far to move on after it (the BMFont layout most engines read).
+
+`fonts.json` lists the fonts exported. Where they go: Windows and Linux:
+`Documents/Character Creator/Fonts`; Android: `Asset Locker/Fonts`. The
+Game pack (section 15) has a tick box, **Our fonts**, that puts all eight
+in the pack's `fonts/` folder. All eight together are about 1 MB.
+

@@ -6068,6 +6068,7 @@ is added to the folder's name rather than writing into another).
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
   paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
   energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
+  fonts/fonts.json, <id>.ttf, <id>.png, <id>.fnt, <id>.bmfont.json   (when "Our fonts" is ticked: Fonts)
   lighting/lighting.json, shadow_blots.png      (every pack: the lighting set; the suite's EXPORTS.md, Lighting)
   equip/<name> equip/equip.json and its files   (equip sets)
   places/<place>/<name>.building.json, <key>.room.json, <key>.glb ...  (whole places ticked: Whole places)
@@ -6089,6 +6090,7 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
 | `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
 | `energy` | (when it holds a character, or "Every effect" is ticked) `{file, bytes, files}`: `energy/energy_attacks.json` and every file of `energy/` (path: bytes); see Energy attacks |
+| `fonts` | (when "Our fonts" is ticked) `{file, bytes, files}`: `fonts/fonts.json` (the list of the eight fonts) and every file of `fonts/` (path: bytes); see Fonts |
 | `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the suite's `EXPORTS.md`, Lighting |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
 
@@ -7090,6 +7092,39 @@ character: the clips and the pieces both there, read back) and
 `apps/character_creator/test/effects_page_test.dart` (the Effects
 screen's files read back). Sheets:
 `apps/character_creator/tool/energy_sheet_test.dart`.
+
+## Fonts: `<id>.ttf` + `<id>.png` + `<id>.fnt` + `<id>.bmfont.json`, `fonts.json`
+
+Our own eight pixel fonts (`packages/font_kit`; ids `dialog`, `small`,
+`arcade`, `terminal`, `blackletter`, `handwriting`, `comic`, `runes`),
+as files a game loads: Start menu → Fonts (one font or all, into
+`Documents/Character Creator/Fonts`; Android `Asset Locker/Fonts`), or
+the Game pack's "Our fonts" (`fonts/` in the pack). The files are
+font_kit's own exports (`exportTtf`, `exportBmFont`), unchanged
+(`lib/src/fonts/font_export.dart`). All eight: about 1 MB.
+
+| File | What |
+|---|---|
+| `<id>.ttf` | a TrueType font. One font dot is 128 font units and the em is the font's cell height, so at a size of N × `cellHeight` pixels every dot is exactly N pixels: use whole multiples and turn smoothing (anti-aliasing) off for crisp pixels |
+| `<id>.png` | the glyph sheet: every character, white on clear, 256 dots wide, 1 dot between glyphs. Draw with nearest-neighbour filtering; tint by multiplying |
+| `<id>.fnt` | the sheet's metrics in BMFont's text layout (`info`, `common`, `page`, `char`, `kerning` lines), which most engines load as a bitmap font as it is |
+| `<id>.bmfont.json` | the same metrics in BMFont's JSON layout: `info` (`face`, `size`: the cell height), `common` (`lineHeight`, `base`: dots from a line's top to its baseline, `scaleW`, `scaleH`), `pages` (the PNG), `chars` (each: `id` the code point, `char`, `x`, `y`, `width`, `height` on the sheet, `xoffset`, `yoffset` from the pen and the line's top, `xadvance`), `kernings` (`first`, `second`, `amount`) |
+| `fonts.json` | the list: `kind` (`fonts`), `version` (1), `filter` (`nearest`), `fonts`: each `id`, `name`, `family` (the name inside the .ttf), `kana` (whether it has hiragana and katakana), `cellHeight`, `lineHeight`, `base`, `glyphs` (how many characters), and its files `ttf`, `sheet` (also `width`, `height`), `fnt`, `bmfontJson` (each `{file, bytes}`) |
+
+Drawing a line from the sheet: start the pen at the line's left; for each
+character find its `chars` entry, draw the sheet's box (`x`, `y`,
+`width`, `height`) at pen + (`xoffset`, `yoffset`), move the pen right by
+`xadvance` (plus a `kernings` amount for this pair, if any); a new line
+is `lineHeight` further down. Scale by whole numbers only. `runes` is a
+made-up alphabet with no upper and lower case: the Latin letters' and
+digits' code points draw as runes, so plain text set in it reads as
+runes.
+
+Checked by `apps/character_creator/test/font_export_test.dart`: every
+font read back from `fonts.json` alone (the .ttf parses with whole
+checksums and maps every character; every `chars` box lies in the sheet
+and holds exactly the font's dots; the `.fnt` has the same glyphs), the
+Fonts page driven with a controller, and the fonts in a game pack.
 
 ## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`
 
