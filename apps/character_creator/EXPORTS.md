@@ -868,7 +868,9 @@ out over the far side, the cloth at the glass, the spoon over the pan; both hand
 way apart on a box, a map and binoculars, the radio nearer the mouth
 to talk, the hands over the keys, the box set down and the arms up
 empty, the stroking hand at the animal, the throw from behind the
-shoulder to well ahead of it; the hand beckoned with palm up and drawn
+shoulder to well ahead of it; the arm a one-handed move leaves free
+(here and in the vape and mic clips) clear of this character's body and
+clothes, without jumping, the placed hand where it was; the hand beckoned with palm up and drawn
 in beside the face, no hand through the bench on the way down or up, the
 hands on the table and its edge clear of the belly; nothing through
 the deck round a hatch, the feet on the deck and then on the floor inside,

@@ -10,6 +10,7 @@ import 'ankle_limits.dart';
 import 'gear_moves.dart';
 import 'wrist_limits.dart';
 import 'rig.dart';
+import 'free_arm.dart';
 import 'hand_place.dart';
 import 'moves_body.dart';
 import 'moves_brush.dart';
@@ -2001,6 +2002,11 @@ AnimationClip buildClip(Move m, Character c) {
     }
   }
   placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+  // (the arm a placed hand leaves free is given room too)
+  final free = c.rig == 'human' ? freeArm(m.id) : null;
+  if (free != null && !_asPosed.contains(m.id)) {
+    spaceFreeArm(c, clip, free, () => _dense(c, clip, keys.length));
+  }
   fitClimb(m.id, c, clip);
   fitRide(m.id, c, clip);
   return clip;

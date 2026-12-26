@@ -630,6 +630,8 @@ character: they only change how it is shown.*
   sparks, so a game puts its own furniture, glass and tools there (EXPORTS.md,
   Everyday moves). Every body and size sits right on the seat and lies
   right on the bed: the hips are fitted to it and the feet stay planted.
+  In a move with one hand at work (pointing, petting, a vape puff) the other
+  arm is kept out of this character's body and clothes.
   A big head on short arms (Mini, the shortest sliders) can be out of reach
   of its own hands: shading the eyes, wiping the brow, scratching the head
   and binoculars stop short there. Nothing is locked out; the exported clip

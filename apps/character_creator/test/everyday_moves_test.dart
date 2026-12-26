@@ -21,6 +21,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/moves/free_arm.dart';
 import 'package:character_creator/src/moves/gear_state.dart';
 import 'package:character_creator/src/moves/hand_place.dart' show restUnder;
 import 'package:character_creator/src/moves/moves.dart';
@@ -1239,6 +1240,60 @@ void main() {
       }
     }
   }, timeout: const Timeout(Duration(minutes: 30)));
+
+  test('the arm a placed hand leaves free is clear of the body', () async {
+    final ids = [
+      for (final m in moves)
+        if (freeArm(m.id) != null) m.id,
+    ];
+    expect(
+      ids,
+      containsAll(['pointWay', 'kneelToChild', 'kneelChildUp', 'vapeCast']),
+    );
+    for (final (name, c) in await _bases()) {
+      restPose(c);
+      // (a move with room made in it: the figure is measured)
+      buildClip(moveById('walk')!, c);
+      for (final id in ids) {
+        final free = freeArm(id)!, m = moveById(id)!;
+        final placed = 'upperArm${free == 'L' ? 'R' : 'L'}';
+        restPose(c);
+        final clip = buildClip(m, c);
+        var deep = 0.0, most = 0.0;
+        Vector3? was;
+        final n = (m.duration * 30).ceil();
+        for (var i = 0; i <= n; i++) {
+          restPose(c);
+          clip.apply(math.min(m.duration * i / n, m.duration - 1e-5));
+          expect(c.joints[placed], isNotNull);
+          deep = math.max(deep, freeArmOverlap(c, free));
+          final hand = _worlds(c)['hand$free']!.getTranslation();
+          if (was != null) most = math.max(most, (hand - was).length);
+          was = hand;
+        }
+        // (a vape puff's rocking body: its arm swings close by the hip)
+        final everyday = everydayById.containsKey(id);
+        // (the shortest build's lookout: any room made there is worse at
+        // another moment, so it is left as it was: 25 mm in its shorts)
+        final left = id == 'lookout' && name.endsWith('short');
+        expect(
+          deep,
+          lessThan(
+            left
+                ? 0.026
+                : everyday
+                ? 0.012
+                : 0.035,
+          ),
+          reason: '$name, $id: the $free arm is in the body or its clothes',
+        );
+        // (nor does the hand jump from one side of a thigh to the other)
+        if (everyday) {
+          expect(most, lessThan(0.06), reason: '$name, $id: $free hand jumps');
+        }
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 15)));
 
   test('the moves that follow each other join', () async {
     final bases = await _bases();
