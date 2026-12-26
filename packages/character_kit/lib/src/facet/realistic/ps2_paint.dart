@@ -677,37 +677,57 @@ class _Ps2Painter {
 
   // A mitten: the back of the hand and the palm, the fingers only
   // painted lines.
+  // The hand, painted as the games of that time painted one: the back
+  // nearly plain skin, in soft blocky patches; a few soft darker stripes
+  // between the fingers, on the finger part only, from the knuckles
+  // down; the thumb a small clear shape tucked along the hand's thumb
+  // edge, with its shadow and nail, barely reaching the back.
   _Rgb hand(_At p) {
     final a = p.col % 360;
     final sAt = p.rowP;
     var l = lit(p) + 0.04;
     final back = a > 0 && a < 180;
+    // (Blocky, low in contrast.)
+    l +=
+        0.035 *
+        (_noise((a / 22).floorToDouble() * 3.1, (sAt * 9).floorToDouble()) -
+            0.5);
+    final fingers = rSmooth(0.45, 0.55, sAt);
+    for (final at
+        in back ? const [45.0, 90.0, 135.0] : const [225.0, 270.0, 315.0]) {
+      l -= 0.2 * rBell(a - at, 5.5) * fingers;
+    }
     if (back) {
-      // The fingers: lines between them, the knuckles a little lighter.
-      for (final at in const [45.0, 90.0, 135.0]) {
-        l -= 0.5 * rBell((a - at) * 0.0007, 0.0024) * rSmooth(0.44, 0.56, sAt);
-      }
-      l += 0.06 * rBell(sAt - 0.5, 0.05);
+      // The knuckles: a little light on them.
+      l += 0.04 * rBell(sAt - 0.47, 0.045);
     } else {
-      // The palm: cupped, in its own shade.
-      l -= 0.1 + 0.08 * rBell(sAt - 0.45, 0.25);
-      l += crease((sAt - 0.42).abs() * 0.1, 0.005, 0.08);
+      // The palm, in its own shade.
+      l -= 0.08 + 0.05 * rBell(sAt - 0.42, 0.25);
     }
-    // The thumb, painted small on the hand's front (thumb) edge and the
-    // palm beside it, tucked along the palm: nothing of it on the back
-    // of the hand.
+    // The thumb.
     final da = a > 180 ? a - 360 : a;
-    final ta = (da + 24) / 27, ts = (sAt - 0.27) / 0.25;
+    final wide = 27 * (1 - 0.4 * rSmooth(0.28, 0.58, sAt));
+    final ta = (da + 13) / wide, ts = (sAt - 0.3) / 0.28;
     final e = math.sqrt(ta * ta + ts * ts);
-    final onFront = rSmooth(8, -2, da);
-    if (sAt > 0.2) {
-      l += onFront * crease((e - 1).abs() * 0.05, 0.0035, 0.17);
+    var nail = 0.0;
+    if (e < 1) {
+      // Its own round light, darker toward the palm.
+      l += 0.03 + 0.08 * (1 - e) - 0.05 * ta;
+      nail =
+          rBell(ta - 0.1, 0.42) *
+          rSmooth(0.44, 0.48, sAt) *
+          rSmooth(0.57, 0.53, sAt);
+    } else if (sAt > 0.1) {
+      // The shadow line round it (fainter on the back of the hand), and
+      // its soft shadow on the fingers and the palm.
+      final side = da > 0 ? 0.5 : 1.0;
+      l -= 0.42 * side * rBell(e - 1.1, 0.1) * rSmooth(0.1, 0.2, sAt);
+      l -= 0.1 * side * rBell(e - 1.3, 0.22) * rSmooth(0.2, 0.4, sAt);
     }
-    if (e < 1) l += onFront * 0.04 * (1 - e);
     // The wrist's crease, the fingertips turning under.
-    l += crease((sAt - 0.03).abs() * 0.1, 0.004, 0.08);
-    l -= 0.12 * rSmooth(0.85, 1.02, sAt);
-    return skinLit(l);
+    l += crease((sAt - 0.03).abs() * 0.1, 0.004, 0.06);
+    l -= 0.1 * rSmooth(0.86, 1.02, sAt);
+    return _mix(skinLit(l), (0.9, 0.76, 0.7), 0.55 * nail);
   }
 
   // ------------------------------------------------------------ the shoes
