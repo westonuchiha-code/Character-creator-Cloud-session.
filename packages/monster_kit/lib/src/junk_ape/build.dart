@@ -1215,6 +1215,7 @@ MonsterClip _bake(
     rootPlace: place,
     events: mv.events,
     rootOffset: mv.rootOffset,
+    rootSpeed: mv.rootSpeed,
     places: places,
   );
 }

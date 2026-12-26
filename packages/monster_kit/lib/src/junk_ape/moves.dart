@@ -19,6 +19,7 @@ class ApeMove {
     this.group = 'battle',
     this.events = const [],
     this.rootOffset,
+    this.rootSpeed,
   });
   final String id, label;
   final double duration;
@@ -32,6 +33,10 @@ class ApeMove {
 
   /// Where it ends up from where it began ([x, z] metres), if it moves.
   final List<double>? rootOffset;
+
+  /// Metres a second a game moves it forward while this plays (it walks
+  /// on the spot).
+  final double? rootSpeed;
   final ApePose Function(double t) pose;
 }
 
@@ -54,6 +59,67 @@ double junkApeFall(double t) => _ramp(t, 0.7, 2.3);
 
 /// How long its death is.
 const junkApeKoSeconds = 3.8;
+
+/// One limb of its walk at [u] (0 to 1 round a stride): planted and
+/// sliding back for six tenths, then lifted and swung forward.
+(double, double) _step(double u, double stride, double lift) {
+  final x = u - u.floorToDouble();
+  if (x < 0.6) return (stride / 2 - stride * x / 0.6, 0);
+  final k = (x - 0.6) / 0.4;
+  return (-stride / 2 + stride * _ease(k), lift * math.sin(math.pi * k));
+}
+
+const _walkStride = 1.8, _walkSeconds = 1.6;
+
+/// Down and dazed, swaying ([w] goes round once a sway).
+ApePose _dazed(double w) {
+  final b = math.sin(w);
+  return ApePose()
+    ..body.setValues(0.1 * b, -0.75 + 0.04 * math.sin(2 * w), 0.5)
+    ..bodyPitch = 0.3
+    ..bodyRoll = 0.05 * b
+    ..chestPitch = 0.14
+    ..chestRoll = 0.04 * math.sin(w + 1)
+    ..headPitch = 0.55 + 0.05 * math.sin(2 * w)
+    ..headRoll = 0.22 * math.sin(w + 0.6)
+    ..headYaw = 0.2 * math.sin(w - 0.4)
+    ..jaw = 0.4 + 0.08 * b
+    ..fistL.setValues(0.7, 0, 0.2)
+    ..fistR.setValues(-0.7, 0, 0.2)
+    ..fistYawL = 0.35
+    ..fistYawR = -0.35;
+}
+
+/// Pose [a] to pose [b] by [k] (0 to 1).
+ApePose _mix(ApePose a, ApePose b, double k) {
+  double m(double x, double y) => x + (y - x) * k;
+  final out = ApePose()
+    ..bodyPitch = m(a.bodyPitch, b.bodyPitch)
+    ..bodyYaw = m(a.bodyYaw, b.bodyYaw)
+    ..bodyRoll = m(a.bodyRoll, b.bodyRoll)
+    ..chestPitch = m(a.chestPitch, b.chestPitch)
+    ..chestYaw = m(a.chestYaw, b.chestYaw)
+    ..chestRoll = m(a.chestRoll, b.chestRoll)
+    ..headPitch = m(a.headPitch, b.headPitch)
+    ..headYaw = m(a.headYaw, b.headYaw)
+    ..headRoll = m(a.headRoll, b.headRoll)
+    ..jaw = m(a.jaw, b.jaw)
+    ..fistPitchL = m(a.fistPitchL, b.fistPitchL)
+    ..fistPitchR = m(a.fistPitchR, b.fistPitchR)
+    ..fistYawL = m(a.fistYawL, b.fistYawL)
+    ..fistYawR = m(a.fistYawR, b.fistYawR);
+  for (final (o, x, y) in [
+    (out.root, a.root, b.root),
+    (out.body, a.body, b.body),
+    (out.fistL, a.fistL, b.fistL),
+    (out.fistR, a.fistR, b.fistR),
+    (out.footL, a.footL, b.footL),
+    (out.footR, a.footR, b.footR),
+  ]) {
+    o.setFrom(x + (y - x) * k);
+  }
+  return out;
+}
 
 final junkApeMoves = <ApeMove>[
   ApeMove('idle', 'Idle (loop)', 3.2, group: 'field', (t) {
@@ -226,6 +292,162 @@ final junkApeMoves = <ApeMove>[
         ..footR.setValues(0, 0, 0.3 * drag);
     },
   ),
+  ApeMove(
+    'walk',
+    'Walk (loop)',
+    _walkSeconds,
+    group: 'field',
+    rootSpeed: _walkStride / (0.6 * _walkSeconds),
+    (t) {
+      // A knuckle walk: a fist and the far foot go together.
+      final u = t / _walkSeconds, w = _tau * u;
+      final (zl, yl) = _step(u, _walkStride, 0.7);
+      final (zr, yr) = _step(u + 0.5, _walkStride, 0.7);
+      final (fzl, fyl) = _step(u + 0.55, _walkStride * 0.8, 0.4);
+      final (fzr, fyr) = _step(u + 0.05, _walkStride * 0.8, 0.4);
+      return ApePose()
+        ..body.setValues(0.14 * math.sin(w), 0.1 * math.cos(2 * w), 0)
+        ..bodyRoll = 0.06 * math.sin(w)
+        ..bodyYaw = 0.05 * math.sin(w + 0.5)
+        ..chestYaw = -0.12 * math.sin(w + 0.5)
+        ..chestRoll = -0.05 * math.sin(w)
+        ..headYaw = 0.08 * math.sin(w + 0.5)
+        ..headPitch = 0.04 * math.cos(2 * w)
+        ..jaw = 0.08
+        ..fistL.setValues(0, yl, zl)
+        ..fistR.setValues(0, yr, zr)
+        ..fistPitchL = -0.5 * yl
+        ..fistPitchR = -0.5 * yr
+        ..footL.setValues(0, fyl, fzl)
+        ..footR.setValues(0, fyr, fzr);
+    },
+  ),
+  ApeMove(
+    'entrance',
+    'Entrance: drops in and roars (once)',
+    3.0,
+    loop: false,
+    events: [(0.7, 'land', 'feet'), (1.5, 'roar', 'mouth')],
+    (t) {
+      // It falls out of the sky, lands hard, then rears up and roars.
+      final double fall = 1 - (t / 0.7).clamp(0.0, 1.0);
+      final squash = _bump(t, 0.66, 0.78, 1.25);
+      final roar = _bump(t, 1.1, 1.5, 2.8);
+      final shake = roar * math.sin(t * 38);
+      return ApePose()
+        ..root.setValues(0, 16 * fall * fall, 0)
+        ..body.setValues(
+          0,
+          -0.8 * squash + 0.6 * roar,
+          0.3 * squash - 0.4 * roar,
+        )
+        ..bodyPitch = 0.2 * squash - 0.3 * roar
+        ..chestPitch = 0.1 * squash - 0.16 * roar + 0.012 * shake
+        ..headPitch = 0.25 * squash - 0.45 * roar
+        ..headRoll = 0.03 * shake
+        ..jaw = 0.1 + 0.75 * roar
+        ..fistL.setValues(0.5 * squash + 1.0 * roar, 1.9 * roar, -1.3 * roar)
+        ..fistR.setValues(-0.5 * squash - 1.0 * roar, 1.9 * roar, -1.3 * roar)
+        ..fistPitchL = -0.5 * roar
+        ..fistPitchR = -0.5 * roar;
+    },
+  ),
+  ApeMove(
+    'castMagic',
+    'Roar (once)',
+    1.8,
+    loop: false,
+    events: [(0.6, 'cast', 'mouth')],
+    (t) {
+      final wind = _bump(t, 0, 0.3, 0.55);
+      final roar = _bump(t, 0.4, 0.65, 1.7);
+      final shake = roar * math.sin(t * 40);
+      return ApePose()
+        ..body.setValues(
+          0,
+          -0.25 * wind + 0.35 * roar,
+          -0.3 * wind + 0.5 * roar,
+        )
+        ..bodyPitch = 0.1 * wind - 0.1 * roar
+        ..chestPitch = 0.12 * wind - 0.1 * roar + 0.012 * shake
+        ..headPitch = 0.3 * wind - 0.35 * roar
+        ..headRoll = 0.03 * shake
+        ..jaw = 0.05 + 0.8 * roar
+        ..fistL.setValues(0.5 * roar, 0, -0.5 * roar)
+        ..fistR.setValues(-0.5 * roar, 0, -0.5 * roar);
+    },
+  ),
+  ApeMove('guard', 'Guard (loop)', 1.6, (t) {
+    // Hunched behind its forearms.
+    final w = _tau * t / 1.6, b = math.sin(w);
+    return ApePose()
+      ..body.setValues(0, -0.25 + 0.03 * b, -0.5)
+      ..bodyPitch = -0.12
+      ..chestPitch = 0.1
+      ..headPitch = 0.3
+      ..jaw = 0.05
+      ..fistL.setValues(-1.9, 3.1 + 0.05 * b, -0.2)
+      ..fistR.setValues(1.9, 3.1 - 0.05 * b, -0.2)
+      ..fistPitchL = 1.0
+      ..fistPitchR = 1.0
+      ..fistYawL = -0.25
+      ..fistYawR = 0.25;
+  }),
+  ApeMove(
+    'stagger',
+    'Stagger: reels and goes down (once)',
+    1.3,
+    loop: false,
+    events: [(0.75, 'land', 'fist_L')],
+    (t) {
+      final reel = _bump(t, 0, 0.3, 0.7);
+      final reeled = ApePose()
+        ..body.setValues(0.3, 0.5, -0.9)
+        ..bodyPitch = -0.3
+        ..bodyRoll = 0.12
+        ..chestPitch = -0.12
+        ..headPitch = -0.35
+        ..headRoll = -0.2
+        ..jaw = 0.6
+        ..fistL.setValues(0.6, 2.2, -1.2)
+        ..fistR.setValues(-0.9, 2.9, -1.6)
+        ..fistPitchL = -0.5
+        ..fistPitchR = -0.7;
+      final a = _mix(ApePose(), reeled, reel);
+      return _mix(a, _dazed(0), _ramp(t, 0.5, 1.0));
+    },
+  ),
+  ApeMove(
+    'staggered',
+    'Staggered: down and dazed (loop)',
+    2.4,
+    (t) => _dazed(_tau * t / 2.4),
+  ),
+  ApeMove('staggerUp', 'Stagger: gets back up (once)', 1.1, loop: false, (t) {
+    final shake = _bump(t, 0.1, 0.35, 0.7) * math.sin(t * 30);
+    return _mix(_dazed(0), ApePose(), _ramp(t, 0.3, 1.0))
+      ..headYaw += 0.25 * shake
+      ..headRoll += 0.1 * shake;
+  }),
+  ApeMove('victory', 'Victory: beats its chest (loop)', 2.0, (t) {
+    final w = _tau * t / 2.0;
+    // (Each fist thumps its side of the chest in turn, four to a loop.)
+    final l = math.max(0.0, math.sin(2 * w)),
+        r = math.max(0.0, -math.sin(2 * w));
+    return ApePose()
+      ..body.setValues(0, 0.6 + 0.05 * math.sin(4 * w), -0.4)
+      ..bodyPitch = -0.3
+      ..chestPitch = -0.12
+      ..chestYaw = 0.08 * math.sin(2 * w)
+      ..headPitch = -0.1 + 0.06 * math.sin(w)
+      ..jaw = 0.45 + 0.2 * math.sin(4 * w)
+      ..fistL.setValues(-1.6 - 0.5 * l, 3.6, -1.6 - 0.5 * l)
+      ..fistR.setValues(1.6 + 0.5 * r, 3.6, -1.6 - 0.5 * r)
+      ..fistPitchL = -0.2
+      ..fistPitchR = -0.2
+      ..fistYawL = -1.2
+      ..fistYawR = 1.2;
+  }),
   ApeMove(
     'ko',
     'Death: falls apart (once)',

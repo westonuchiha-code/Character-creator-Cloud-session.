@@ -3129,7 +3129,10 @@ them all.
   Each is a car paint with the Car Creator's scratched wear.
 - **Moves**: idle, battle idle, low on health idle (sagging, leaning on
   one fist), buffed up idle (reared up, fists pumping), double fist slam,
-  backhand swipe, lunging bite, hit, knocked back (shoved 2.5 m), and its
+  backhand swipe, lunging bite, hit, knocked back (shoved 2.5 m), a
+  knuckle walk, an entrance (drops out of the sky and roars), a roar,
+  guard, a stagger (goes down, stays dazed, gets back up), a chest-beating
+  victory, and its
   death: it buckles and falls apart, every plate, cone, tyre and wheel
   coming to lie on the ground.
 
@@ -3140,8 +3143,8 @@ play on (feet, hips, chest, head, mouth) and its height.
 Camera shots: Whole monster, Face, Fists, Side, Spine from behind, From
 above, Moving room (the Moves page).
 
-Still to come for it: a walk, an entrance, a stagger, a weak point, a
-second phase and parts a game can damage one by one.
+Still to come for it: a weak point, a second phase and parts a game can
+damage one by one.
 
 ### Saving and export (all kinds)
 

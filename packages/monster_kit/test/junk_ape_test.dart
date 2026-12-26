@@ -124,8 +124,35 @@ void main() {
         'hit',
         'knockback',
         'ko',
+        'walk',
+        'entrance',
+        'castMagic',
+        'guard',
+        'stagger',
+        'staggered',
+        'staggerUp',
+        'victory',
       ]),
     );
+    // It walks on the spot, a game moving it; it lands where it stands;
+    // going down ends where being down begins.
+    final walk = model.clip('walk')!;
+    expect(walk.loop, isTrue);
+    expect(walk.group, 'field');
+    expect(walk.rootSpeed, inInclusiveRange(1.0, 3.0));
+    final enter = model.clip('entrance')!;
+    expect(enter.rootPlace[1], greaterThan(10));
+    expect(enter.rootPlace[(enter.times.length - 1) * 3 + 1], closeTo(0, 1e-6));
+    final down = model.clip('stagger')!, held = model.clip('staggered')!;
+    final a = clipWorld(model, down, down.times.length - 1);
+    final b = clipWorld(model, held, 0);
+    for (final j in model.joints) {
+      expect(
+        (a[j.name]!.getTranslation() - b[j.name]!.getTranslation()).length,
+        lessThan(1e-3),
+        reason: j.name,
+      );
+    }
     final points = {for (final a in model.attach) a.name};
     expect(
       points,
