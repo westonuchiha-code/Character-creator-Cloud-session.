@@ -131,7 +131,7 @@ typedef CreatorRule = (
 const _steps =
     'step_concrete step_wood step_grass step_tiles step_metal step_carpet step_sand step_gravel step_snow step_mud step_water';
 const _runs =
-    'step_concrete_run step_wood_run step_grass_run step_tiles_run step_metal_run step_carpet_run step_sand_run step_gravel_run step_snow_run step_mud_run step_water_run';
+    'step:footstep step_concrete_run step_wood_run step_grass_run step_tiles_run step_metal_run step_carpet_run step_sand_run step_gravel_run step_snow_run step_mud_run step_water_run';
 const _swings = 'battle_swing_light battle_swing_medium battle_swing_heavy';
 const _bladeHits =
     'battle_slash_flesh battle_hit_flesh battle_pierce battle_critical battle_hit_metal battle_hit_wood battle_hit_stone';
@@ -404,7 +404,7 @@ const List<CreatorRule> creatorRules = [
     'group=dance/dance group=battle/showcase stomp twoStep sway shimmy lean* headbang robot armWave fistPump dance victoryDance victoryDanceSword idleTwoStep idleBounce',
     {'feet and clothes': 'step_scuff step_wood body_cloth body_snap body_clap'},
   ),
-  ('move', 'idleScratch', {'the record': 'thing:needle_drop'}),
+  ('move', 'idleScratch scratch', {'the record': 'thing:needle_drop'}),
   ('move', 'sad', {'the voice': 'voice:sigh voice:sob'}),
   ('move', 'angryFists', {'the voice': 'voice:grumble'}),
   // Emotions.
@@ -1944,6 +1944,9 @@ const List<CreatorRule> creatorRules = [
     {
       'opening': 'world_door_metal_open thing:valve',
       'closing': 'world_door_metal_close thing:clang',
+      'locked': 'world_door_locked thing:locked',
+      'unlocking': 'world_door_unlock thing:unlock',
+      'knocking': 'world_knock thing:knock',
     },
   ),
   ('opening', 'shutter', {'moving': 'world_shutter thing:crane_loop'}),
