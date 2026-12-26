@@ -5,18 +5,7 @@ import 'package:monster_kit/monster_kit.dart';
 import 'pet_checks.dart';
 
 void main() {
-  petChecks(
-    catType,
-    const {
-      'standard': 0.26,
-      'slender': 0.28,
-      'cobby': 0.25,
-      'large': 0.34,
-      'kitten': 0.15,
-    },
-    catMoves,
-    catGait,
-  );
+  petKindChecks(catPet);
 
   test('a cat has its own moves, and its pounce lands where it says', () {
     final m = buildMonsterModel(catType.start, FacetLook.ps1);

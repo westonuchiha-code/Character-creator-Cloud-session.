@@ -4,6 +4,8 @@
 //   presets.png      every ready-made dog
 //   move_<id>.png    frames of a move (MOVES=walk,trot,...) on every build,
 //                    from the side
+//   film/f_<n>.png   three ready-made ones (WHO=name,name,name) playing MOVES
+//                    one after another, a picture a frame at 12 a second
 //   heads.png ears.png tails.png coats.png patterns.png collars.png
 //
 //   flutter test tool/dog_sheet_test.dart --dart-define=OUT=/some/dir \
@@ -55,6 +57,7 @@ class Sheet {
     Camera cam, {
     bool ps1 = false,
     String? label,
+    double? along,
   }) {
     canvas.save();
     canvas.translate(col * cw, headerH + row * ch);
@@ -63,13 +66,30 @@ class Sheet {
       name: 'ground',
       mesh: planeMesh(80, 80),
       material: Surface(color: 0xFF6E6E72, lit: false),
-      layer: -1,
+      layer: along == null ? -1 : -2,
     );
+    // (A film's ground slides by under a walk: a stripe every half body.)
+    final stripes = Node(name: 'stripes');
+    if (along != null) {
+      final step = DogSpec(m.model.design).trunkLength * 0.7;
+      final slide = along % (2 * step);
+      for (var k = -8; k < 10; k++) {
+        stripes.add(
+          Node(
+            name: 'stripe',
+            mesh: planeMesh(80, step),
+            material: Surface(color: 0xFF7A7A80, lit: false),
+            layer: -1,
+          )..position.setValues(0, 0, 2 * step * k - slide),
+        );
+      }
+    }
     renderer.paint(
       canvas,
       ui.Size(cw, ch),
       Scene(sky: grey, fogNear: 200, fogFar: 400)
         ..root.add(ground)
+        ..root.add(stripes)
         ..root.add(m.root),
       cam,
       ps1 ? RenderOptions(lowRes: ch ~/ 2) : RenderOptions.clean,
@@ -275,6 +295,45 @@ void main() {
           m.dispose();
         }
         await s.save('$out/move_$id.png');
+      }
+    }
+    if (want('film')) {
+      const who = String.fromEnvironment('WHO');
+      final cast = [
+        for (final n in who.split(','))
+          await make(kind.presets.firstWhere((d) => d.name == n)),
+      ];
+      Directory('$out/film').createSync(recursive: true);
+      var n = 0;
+      for (final id in moveList.split(',')) {
+        // (Loops play for about two seconds and a half, whole.)
+        final secs = [
+          for (final m in cast)
+            m.model.clip(id)!.loop ? 2.5 : m.model.clip(id)!.duration + 0.3,
+        ].reduce(math.max);
+        for (var f = 0; f < secs * 12; f++, n++) {
+          final s = Sheet(cast.length, 1, 320, 280, '');
+          for (final (c, m) in cast.indexed) {
+            final clip = m.model.clip(id)!;
+            final t = f / 12;
+            m.pose(
+              id,
+              clip.loop ? t % clip.duration : math.min(t, clip.duration),
+            );
+            s.cell(
+              m,
+              c,
+              0,
+              whole(m, yaw: moveYaw, pitch: -0.14, k: 1.3),
+              label: '${m.model.design.name}: ${clip.label}',
+              along: (clip.rootSpeed ?? 0) * t,
+            );
+          }
+          await s.save('$out/film/f_${n.toString().padLeft(3, '0')}.png');
+        }
+      }
+      for (final m in cast) {
+        m.dispose();
       }
     }
     for (final (slot, close, extra) in [

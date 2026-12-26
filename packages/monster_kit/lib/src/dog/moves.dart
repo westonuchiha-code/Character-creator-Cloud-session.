@@ -15,6 +15,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
+import '../model.dart';
 import 'rig.dart';
 import 'spec.dart';
 
@@ -84,8 +85,10 @@ class DogGait {
   /// left, hind right, front right.
   final List<double> phase;
 
+  /// (However small and quick it is, a paw is down for two keys of the
+  /// clip or more: in fewer it could not be seen to stand still.)
   double seconds(DogSpec s) => math.max(
-    0.6 * period,
+    math.max(0.6 * period, 2.02 / (monsterClipFps * duty)),
     period * _pace(s) * math.sqrt(_legK(s).clamp(0.3, 1.5)),
   );
 
@@ -469,8 +472,22 @@ DogPose _sat(
   final h = s.hind;
   final hipZ = forward + h.top.z * math.cos(pitch) - h.top.y * math.sin(pitch);
   final hockZ = h.paw.z + laid.z - h.pastern * 0.98;
+  // (Far enough ahead for the leg to close: folded tighter than a knee
+  // goes, a long leg would push its hock down into the ground.)
+  final tight =
+      1.03 *
+      math.sqrt(
+        h.upper * h.upper +
+            h.lower * h.lower -
+            2 * h.upper * h.lower * math.cos(0.5),
+      );
+  final above = s.standHeight + h.top.y - drop - s.pawHeight - h.pastern * 0.16;
+  final ahead = math.max(
+    0.04 * s.u,
+    math.sqrt(math.max(0.0, tight * tight - above * above)),
+  );
   final hind = DogLeg(
-    z: laid.z + (hipZ + 0.04 * s.u - hockZ) * k,
+    z: laid.z + (hipZ + ahead - hockZ) * k,
     x: laid.x,
     pastern: laid.pastern,
     fold: k,
@@ -644,7 +661,25 @@ DogPose _scratch(DogRig rig, double t, double length) {
       l.top;
   final far = (l.upper + l.lower) * 0.88 + l.pastern * 0.3;
   final short = (1 - far / want.length).clamp(0.0, 0.6);
-  final to = l.top + want * math.min(1.0, far / want.length) - l.paw;
+  var place = l.top + want * math.min(1.0, far / want.length);
+  // (Beside the body, never in it: out past its side there, and past
+  // what its curl brings round.)
+  final curled = (0.22 + 0.5 * short);
+  final tr = s.trunk;
+  final z0 = tr.point(-1, 0).z, z1 = tr.point(1, 0).z;
+  for (var i = 0; i < 3; i++) {
+    final at = ((place.z - z0) / (z1 - z0) * 2 - 1).clamp(-0.9, 0.9);
+    final top = tr.point(at, 0).y, low = tr.point(at, math.pi).y;
+    final h = ((place.y - (top + low) / 2) / ((top - low) / 2)).clamp(-1, 1);
+    final side = tr.point(at, math.pi / 2).x.abs() * math.sqrt(1 - h * h);
+    final round =
+        math.max(0.0, place.z - s.loinJoint.z) * math.sin(curled) +
+        math.max(0.0, place.z - s.chestJoint.z) * math.sin(curled);
+    place.x = math.max(place.x, side + round + l.radius * 1.6 + 0.02 * s.u);
+    final way = place - l.top;
+    if (way.length > far) place = l.top + way * (far / way.length);
+  }
+  final to = place - l.paw;
   final held = DogLeg(
     held: true,
     x: to.x,

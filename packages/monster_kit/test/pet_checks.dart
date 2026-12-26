@@ -8,6 +8,7 @@ library;
 // back), every move keeping it on the ground with loops closing, paws
 // planted while they are down in the walk, trot, run and creep, and its
 // .glb opening in engine3d with every option and every clip.
+import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart'
@@ -121,16 +122,53 @@ List<MonsterDesign> everyBase(MonsterType t, Map<String, double> sizes) {
   return out;
 }
 
-/// Every check a four-legged pet's kind passes: [t], each build's own
-/// size ([sizes]), its [moves] and the gait each steps by.
-void petChecks(
-  MonsterType t,
-  Map<String, double> sizes,
-  List<DogMove> moves,
-  DogGait? Function(String id) gait,
-) {
+/// A kind these checks run on: [type], each build's own size ([sizes]),
+/// its [moves] and the gait each steps by.
+class Pet {
+  Pet(this.type, this.sizes, this.moves, this.gait);
+  final MonsterType type;
+  final Map<String, double> sizes;
+  final List<DogMove> moves;
+  final DogGait? Function(String id) gait;
+
+  /// Every design the checks go through, on every build.
+  late final designs = everyBase(type, sizes);
+
+  List<String> get builds => [
+    for (final o in type.slot('build')!.options) o.id,
+  ];
+}
+
+final dogPet = Pet(
+  dogType,
+  const {
+    'standard': 0.55,
+    'slender': 0.7,
+    'heavy': 0.75,
+    'longLow': 0.5,
+    'small': 0.3,
+  },
+  dogMoves,
+  dogGait,
+);
+
+final catPet = Pet(
+  catType,
+  const {
+    'standard': 0.26,
+    'slender': 0.28,
+    'cobby': 0.25,
+    'large': 0.34,
+    'kitten': 0.15,
+  },
+  catMoves,
+  catGait,
+);
+
+/// The kind itself: its registry, and the poses every build shares.
+void petKindChecks(Pet pet) {
   TestWidgetsFlutterBinding.ensureInitialized();
-  final designs = everyBase(t, sizes);
+  final t = pet.type, sizes = pet.sizes;
 
   test('the start and every preset are valid, complete and distinct', () {
     final all = [t.start, ...t.presets];
@@ -165,10 +203,88 @@ void petChecks(
     }
   });
 
-  test('every option on every build builds, stands and fits its budget', () {
+  test('sat, its knees fold up in front; asleep, it is down, eyes shut', () {
+    for (final b in t.slot('build')!.options) {
+      final d = MonsterKit.repair(
+        t.start.copyWith(
+          parts: {...t.start.parts, 'build': b.id},
+          sizes: {...t.start.sizes, 'size': sizes[b.id]!},
+        ),
+      );
+      final m = buildMonsterModel(d, FacetLook.ps1);
+      final s = DogSpec(d);
+      final sit = clipWorld(m, m.clip('sit')!, 0);
+      for (final side in const ['L', 'R']) {
+        expect(
+          sit['knee$side']!.getTranslation().z,
+          greaterThan(sit['hip$side']!.getTranslation().z),
+          reason: '${b.id} knee$side',
+        );
+      }
+      final asleep = clipWorld(m, m.clip('sleep')!, 0);
+      final trunk = MonsterModel(
+        design: m.design,
+        look: m.look,
+        joints: m.joints,
+        pieces: [
+          for (final p in m.pieces)
+            if (p.name == 'torso') p,
+        ],
+        page: m.page,
+        pageSize: m.pageSize,
+        clips: m.clips,
+        attach: m.attach,
+        facts: m.facts,
+      );
+      var low = double.infinity;
+      for (final v in vertices(trunk, asleep)) {
+        low = math.min(low, v.y);
+      }
+      expect(low, lessThan(0.2 * s.u), reason: '${b.id} hovers asleep');
+      double lid(String move) =>
+          m.clip(move)!.rotations['lidL']![3].abs(); // (w: 1 open.)
+      expect(lid('idle'), greaterThan(0.99), reason: b.id);
+      expect(lid('sleep'), lessThan(0.3), reason: b.id);
+    }
+  });
+
+  test('every build has a test file, and together they miss nothing', () {
+    for (final b in pet.builds) {
+      expect(
+        File('test/${t.id}_${b.toLowerCase()}_test.dart').existsSync(),
+        isTrue,
+        reason: b,
+      );
+      expect(pet.sizes[b], isNotNull, reason: b);
+    }
+    expect(
+      [for (final b in pet.builds) ..._on(pet, b)].length,
+      pet.designs.length,
+    );
+  });
+}
+
+/// [pet]'s designs on [build].
+List<MonsterDesign> _on(Pet pet, String build) => [
+  for (final d in pet.designs)
+    if (d.parts['build'] == build) d,
+];
+
+/// Every option, size and move on one [build] (a file each, so that no
+/// file takes long and they run side by side).
+void petBuildChecks(Pet pet, String build) {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final t = pet.type, moves = pet.moves, gait = pet.gait;
+  final designs = _on(pet, build);
+  // (Each is built once, for all the checks.)
+  final built = <MonsterDesign, MonsterModel>{};
+  MonsterModel modelOf(MonsterDesign d) =>
+      built[d] ??= buildMonsterModel(d, FacetLook.ps1);
+
+  test('every option builds, stands and fits its budget', () {
     var most = 0;
     for (final d in designs) {
-      final m = buildMonsterModel(d, FacetLook.ps1);
+      final m = modelOf(d);
       most = math.max(most, m.triangles);
       expect(m.triangles, lessThan(3200), reason: d.name);
       final (lo, hi) = m.bounds;
@@ -193,7 +309,7 @@ void petChecks(
 
   test('legs bend the right way, standing and in every gait', () {
     for (final d in designs) {
-      final m = buildMonsterModel(d, FacetLook.ps1);
+      final m = modelOf(d);
       void check(Map<String, Vector3> at, String why) {
         for (final side in const ['L', 'R']) {
           Vector3 p(String j) => at['$j$side']!;
@@ -270,7 +386,7 @@ void petChecks(
   test('paws stay planted while they are down', () {
     var worst = 0.0;
     for (final d in designs) {
-      final m = buildMonsterModel(d, FacetLook.ps1);
+      final m = modelOf(d);
       final s = DogSpec(d);
       for (final id in const ['walk', 'trot', 'run', 'creep']) {
         final c = m.clip(id)!;
@@ -315,35 +431,34 @@ void petChecks(
   test('every move: on the ground, nothing through it, loops close', () {
     final some = [
       for (var i = 0; i < designs.length; i += 7) designs[i],
-      ...t.presets,
+      for (final p in t.presets)
+        if (p.parts['build'] == build) p,
       // (What hangs lowest: every coat, the longest fur at both ends of
-      // every size, and the biggest ears, on every build.)
-      for (final b in t.slot('build')!.options) ...[
-        for (final c in t.slot('coat')!.options)
-          t.start.copyWith(
-            name: '${b.id} ${c.id} coat',
-            parts: {...t.start.parts, 'build': b.id, 'coat': c.id},
-          ),
-        for (final lo in const [true, false])
-          t.start.copyWith(
-            name: '${b.id} long coat ${lo ? 'min' : 'max'}',
-            parts: {...t.start.parts, 'build': b.id, 'coat': 'long'},
-            sizes: {for (final z in t.sliders) z.id: lo ? z.min : z.max},
-          ),
+      // every size, and the biggest ears.)
+      for (final c in t.slot('coat')!.options)
         t.start.copyWith(
-          name: '${b.id} biggest ears',
-          parts: {
-            ...t.start.parts,
-            'build': b.id,
-            'collar': 'bandana',
-            'ears': t.id == 'dog' ? 'long' : 'catLarge',
-          },
-          sizes: {...t.start.sizes, 'head': 1.35, 'ears': 1.6, 'neck': 1.4},
+          name: '$build ${c.id} coat',
+          parts: {...t.start.parts, 'build': build, 'coat': c.id},
         ),
-      ],
+      for (final lo in const [true, false])
+        t.start.copyWith(
+          name: '$build long coat ${lo ? 'min' : 'max'}',
+          parts: {...t.start.parts, 'build': build, 'coat': 'long'},
+          sizes: {for (final z in t.sliders) z.id: lo ? z.min : z.max},
+        ),
+      t.start.copyWith(
+        name: '$build biggest ears',
+        parts: {
+          ...t.start.parts,
+          'build': build,
+          'collar': 'bandana',
+          'ears': t.id == 'dog' ? 'long' : 'catLarge',
+        },
+        sizes: {...t.start.sizes, 'head': 1.35, 'ears': 1.6, 'neck': 1.4},
+      ),
     ];
     for (final d in some) {
-      final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
+      final m = modelOf(MonsterKit.repair(d));
       final s = DogSpec(m.design);
       expect([for (final c in m.clips) c.id], [for (final mv in moves) mv.id]);
       for (final c in m.clips) {
@@ -384,51 +499,12 @@ void petChecks(
       }
     }
   });
+}
 
-  test('sat, its knees fold up in front; asleep, it is down, eyes shut', () {
-    for (final b in t.slot('build')!.options) {
-      final d = MonsterKit.repair(
-        t.start.copyWith(
-          parts: {...t.start.parts, 'build': b.id},
-          sizes: {...t.start.sizes, 'size': sizes[b.id]!},
-        ),
-      );
-      final m = buildMonsterModel(d, FacetLook.ps1);
-      final s = DogSpec(d);
-      final sit = clipWorld(m, m.clip('sit')!, 0);
-      for (final side in const ['L', 'R']) {
-        expect(
-          sit['knee$side']!.getTranslation().z,
-          greaterThan(sit['hip$side']!.getTranslation().z),
-          reason: '${b.id} knee$side',
-        );
-      }
-      final asleep = clipWorld(m, m.clip('sleep')!, 0);
-      final trunk = MonsterModel(
-        design: m.design,
-        look: m.look,
-        joints: m.joints,
-        pieces: [
-          for (final p in m.pieces)
-            if (p.name == 'torso') p,
-        ],
-        page: m.page,
-        pageSize: m.pageSize,
-        clips: m.clips,
-        attach: m.attach,
-        facts: m.facts,
-      );
-      var low = double.infinity;
-      for (final v in vertices(trunk, asleep)) {
-        low = math.min(low, v.y);
-      }
-      expect(low, lessThan(0.2 * s.u), reason: '${b.id} hovers asleep');
-      double lid(String move) =>
-          m.clip(move)!.rotations['lidL']![3].abs(); // (w: 1 open.)
-      expect(lid('idle'), greaterThan(0.99), reason: b.id);
-      expect(lid('sleep'), lessThan(0.3), reason: b.id);
-    }
-  });
+/// The .glb: every option and move comes back from the file.
+void petExportChecks(Pet pet) {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final t = pet.type, sizes = pet.sizes, moves = pet.moves;
 
   // The exported file: every option of every slot is in one of these,
   // each on a different build.

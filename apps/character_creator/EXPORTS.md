@@ -3075,8 +3075,8 @@ against the file's own triangles, joints, attach points and clips by
 name, the design read back, engine3d reads it with every clip; bats:
 `packages/monster_kit/test/bat_test.dart`; rats:
 `packages/monster_kit/test/rat_test.dart`; dogs:
-`packages/monster_kit/test/dog_test.dart`; cats:
-`packages/monster_kit/test/cat_test.dart`; slimes:
+`packages/monster_kit/test/dog_export_test.dart`; cats:
+`packages/monster_kit/test/cat_export_test.dart`; slimes:
 `packages/monster_kit/test/slime_test.dart`).
 
 | What | Value |
