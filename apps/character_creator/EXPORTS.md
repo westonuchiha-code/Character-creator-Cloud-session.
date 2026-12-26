@@ -115,7 +115,7 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Skeleton | 17 joints, as glTF nodes under the root node (named after the character): `hips` (top), `spine`, `chest`, `neck`, `head`, `upperArmL`, `lowerArmL`, `handL`, `upperArmR`, `lowerArmR`, `handR`, `upperLegL`, `lowerLegL`, `footL`, `upperLegR`, `lowerLegR`, `footR`. These are Puppet Stage's names: every Puppet Stage move plays on any export. Long hair and a hanging top's tail add swaying joints after these 17 (see Swaying bones below). |
 | Skin | `<name>_skin`, every mesh node skinned to it but the moving parts (their own nodes); a second, `<name>_hiddenHands`, holds the hand shapes not shown (see Hands below) |
 | Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
-| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<open\|fist\|claw>` (see Hands below); the ball at each wrist `mesh_wrist_<L\|R>` (see Wrist balls below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
+| Meshes | one node per part: `mesh_body`, `mesh_face`, `mesh_hair`, ... (`extras.part` names the part); each hand shape `mesh_hand_<L\|R>_<shape>` (see Hands below); the ball at each wrist `mesh_wrist_<L\|R>` (see Wrist balls below); each moving part of what is worn its own node `mover_<name>` (see Moving parts below) |
 | Materials | unlit (`KHR_materials_unlit`); the light is baked into `COLOR_0` (linear, 16 bits). `body`, `face` (holds the neutral face: swap its texture for every other face in the file, see Faces below), `hair`, and `gear` when something worn needs its own page; see-through parts `clear_<slot>` and a see-through jacket's `plastic`, blended (see See-through parts below) |
 | Faces | every face picture of the character, each a named texture: blink, the lip-sync mouths, the named faces, every mood and every mood talking (see Faces below) |
 | Textures | PNG. PS1, 360, 480 and 720 looks: nearest filtering (keep it: the pixels are the look). 1080 and Clean looks: linear. `extras.textureFilter` says which |
@@ -213,16 +213,69 @@ Sheets: `apps/character_creator/tool/movers_sheet_test.dart`.
 ### Hands
 
 The hands are not part of `mesh_body`. Each hand shape the Creator
-builds is a mesh of its own on each side: `mesh_hand_L_open`,
-`mesh_hand_L_fist`, `mesh_hand_L_claw` and the same with `R` (open: the
-flat mitt; fist: closed round a grip, a sword's; claw: the cupped C-grip
-that shows off a vape wand). They are never animated, have no in-between
-shapes and no morph targets: a game shows one shape per side and hides
-the others. Each is skinned as the body's hand was (the hand joint, and
-the fore arm for the ring at the wrist), with no joints of its own.
+builds is a mesh of its own on each side, `mesh_hand_<L|R>_<shape>`
+(`mesh_hand_L_open`, `mesh_hand_R_grip` ...). They are mitts: palm and
+fingers one block, at most a thumb nub, no separate fingers. They are
+never animated, have no in-between shapes and no morph targets: a game
+shows one shape per side and hides the others. Each is skinned as the
+body's hand was (the hand joint, and the fore arm for the ring at the
+wrist), with no joints of its own.
+
+| Shape | What it is for |
+|-------|----------------|
+| `open` | the flat mitt, its tips curled a little |
+| `fist` | closed tight round what is on `grip_R` / `grip_L` (a sword's grip); a punch |
+| `cup` | the fingers bent round into a C, open on the palm side: a vape wand lies in it (called `claw` in older files, see below) |
+| `relaxed` | slightly curled: idling, walking |
+| `flat` | the palm pressed flat on a surface: its palm side is one plane, 0.216 of the hand's width in from the hand joint |
+| `grip` | closed round a bar (a steering wheel, a handlebar, a bat, a rail) that runs through `grip_R` / `grip_L` along its z axis; the hollow is 0.152 of the hand's width in radius (1.6 cm for Juno) |
+| `pinch` | the tip closed on a thumb nub, 6 mm between them on every figure: a cigarette, a card, a pen at its real size |
+| `grab` | a claw: the block spread and hooked hard, for a swipe |
+| `clasped` | one half of two hands together: show it on both sides; their palm sides are planes (as `flat`'s) that meet when the hand joints are 0.432 of the hand's width apart, palms facing |
+| `chop` | a stiff flat blade |
+
+**Optional gesture hands**: `point`, `peace`, `fingerGun`, `thumbsUp`
+have a finger or two. No clip uses them. They are listed apart
+(`hands.optional`, never in `hands.shapes`) and each says
+`optional: true` in its mesh's extras: a game that wants only the
+standard set leaves them hidden, or deletes them.
+
+**Old names.** The cup was called `claw` until this set (the new `grab`
+is the claw that swipes). `hands.shapes` and every clip's `hands` now say
+`cup`; `mesh_hand_L_claw` / `mesh_hand_R_claw` are still there, hidden
+nodes on the cup's own mesh (extras `oldNameOf: cup`), and `hands.L.claw`
+/ `hands.R.claw` name them, so a game that asks for `claw` still gets
+the cup. `hands.oldNames` (`{claw: cup}`) says so. A game that compares a
+clip's hand with the word `claw` should compare it with `cup`.
+
+**A vape wand in the cup.** A wand's own .glb is built so that, put on
+`grip_R` with its `gearScale` as any gear is, it lies in the cup hand's
+C: straight along it, on the palm and the fingers, through neither,
+whatever its body (a slim pen, a big box). A wand tall enough to stand up
+beside the wrist leans out over the finger tips, off the sleeve, and one
+too long for an arm to bring to the lips from its lower end is held
+further up its body (its mouthpiece never more than 34 cm from the fist,
+for a hand 10.5 cm wide). Nothing else is to be done; the clips are posed for it there: in every `vape` clip
+the character's own wand is kept out of the arm that holds it, the trunk
+and the head (the wrist straightened, the arm turned out, only as far as
+that wand needs). The same goes for the file with nothing played: the
+character's joints stand unturned (the bind pose), except that one with a
+vape wand in its hand has `upperArmR` (and `handR`, if need be) turned out
+in the node's own `rotation`, as far as that wand needs to hang clear of
+the arm, the hip and the leg. The skin's inverse bind matrices are as ever
+(every joint unturned) and every clip keys every joint, so nothing else
+changes; a tool that wants the bind pose (retargeting) sets the joints'
+rotations to none. `test/wand_clear_test.dart` checks both on every base,
+from a slim stick to the largest wand, the standing pose read back from
+the .glb: nothing touches, and the arm goes out and back evenly, never in a
+jump. (The ball that fills the bend of the wrist, `mesh_wrist_R`, is not
+counted: on the smallest hands in thick sleeves it reaches into the palm,
+where the wand lies.) (A wand put by a game in the hand of a
+character exported without one, or a bigger one than it was exported
+with, finds the arm and the clips as made for what it had.)
 
 As written, the character's own hands show (what it carried when
-exported: a fist round a sword, the claw round a vape wand, else open):
+exported: a fist round a sword, the cup round a vape wand, else open):
 their nodes are on skin 0 (`<name>_skin`). The other shapes are hidden
 twice over, so they never show even in a viewer that ignores
 `KHR_node_visibility`: their nodes are hidden (`KHR_node_visibility`) and
@@ -236,25 +289,46 @@ others); hide the shape that was shown (hidden, skin 1). Both skins have
 the same joints in the same order, so the vertices' joint numbers stay
 right.
 
-File extras `hands`: `shapes` (`open`, `fist`, `claw`), `default`
-(`{L, R}`: the shapes shown as written), `L` and `R` (each shape's mesh
-node name), `skin` (0), `hiddenSkin` (1), `how`. Each clip's extras say
+File extras `hands`: `shapes` (the standard set), `optional` (the gesture
+hands), `oldNames`, `default` (`{L, R}`: the shapes shown as written),
+`L` and `R` (each shape's mesh node name, the optional and the old ones
+too), `skin` (0), `hiddenSkin` (1), `how`. Each clip's extras say
 which hands it is posed for: `hands` (`{L, R}`): the character's own in
 its own clips, a fist on the side holding a prop (`drinkPotion`'s
 bottle: `R: fist`), the loadout's in another loadout's variants (see
-Loadouts below). A mesh node's extras: `part: hand`, `hand` (`L`, `R`),
-`handShape`, `visible`.
+Loadouts below). A mesh's extras: `part: hand`, `hand` (`L`, `R`),
+`handShape`, `visible`, and `optional: true` on a gesture hand.
+
+A non-anime (low-poly) figure's clips say more: its hands close by taking
+another shape, never by being squashed (no clip scales a hand joint). A
+clip's `hands` is what each hand is when it starts (`fist` in a guard,
+`relaxed` in an easy stance), and `handChanges`, where a hand opens or
+closes on the way, is a list in time order of `{at, hand, shape}`: at `at`
+seconds, `hand` (`L`, `R`) becomes `shape` (`grip` on a rung, a rope or a
+door's handle, `grab` over a ledge or round a thing given, `fist`
+otherwise, and back to `relaxed` or `open`). When the clip starts again, so
+do its `hands`. A game that reads only `hands` still looks right at the
+start. `test/realistic_hand_shapes_test.dart` reads it back from the
+file.
 
 character_kit's stage does the same with no rebuild:
 `FacetCharacter.setHandShape(side, shape)` (`side` `L` or `R`, one of
 `facetHandShapes`) puts that shape's node on the figure in place of the
 one there (the others wait off it, so anything that walks the figure
-meets one hand a side).
+meets one hand a side). `HandShape.named(name)` finds a shape by its name
+or its old one: `claw` is the cup, `wave` (a hand with separate fingers,
+never in a file, now gone) and anything unknown the open mitt.
 `packages/character_kit/test/hand_export_test.dart` checks every base
-with open, fist and claw hands: every shape in the file, the own ones on
+with open, fist and cup hands: every shape in the file, the own ones on
 skin 0 and drawn, the others hidden and on the hidden hands' skin, the
-body without its own hands (the triangles drawn are exactly the
-model's), both skins under 128 joints, and the stage's switch.
+gesture hands marked optional, the cup under its old name, the body
+without its own hands (the triangles drawn are exactly the model's), both
+skins under 128 joints, the stage's switch, and every shape on both hands
+played from the file where the stage has it, the arms raised and the
+wrists bent. `packages/character_kit/test/hand_set_test.dart`: every
+wand in the cup, the bar in the grip, the thin thing in the pinch, and
+the flat palms, on every base. Sheet:
+`apps/character_creator/tool/hand_set_sheet_test.dart`.
 
 ### Wrist balls
 
@@ -540,7 +614,7 @@ attach node (`grip_R: sword`, `grip_L: sword`, `shield_L: shield`,
 | `sword` | open, fist | `grip_R: sword` |
 | `dualSword` | fist, fist | `grip_R: sword`, `grip_L: sword` |
 | `swordShield` | open, fist | `grip_R: sword`, `shield_L: shield` |
-| `vape` | open, claw | `grip_R: vapeWand` |
+| `vape` | open, cup | `grip_R: vapeWand` |
 
 `apps/character_creator/test/glb_hands_loadouts_test.dart` checks the
 hands and gear every clip names, a potion clip's fist, and the all
@@ -1092,7 +1166,10 @@ on a seat at their underside and is drawn forward (a chair, a bench, a
 car seat); on the floor it lies down and spreads. A raised or spread
 knee lifts the cloth in front of it: it lies along the thigh, over the
 knee and falls from there (a squat's skirt drapes over both knees), and
-slips back down a leg kicked straight out; the legs do not pass through
+slips back down a leg kicked straight out. With one leg kicked high
+and the other standing, a skirt or long coat tents over the kicked thigh
+as far as its knee and stays down round the standing leg (it is not
+dragged up to the kicked leg); the legs do not pass through
 it (checked by `apps/character_creator/test/skirt_legs_test.dart`). All
 of it is in the baked keys, so the file shows it as the stage does.
 
@@ -1374,6 +1451,96 @@ source; the .glb is what it builds.
 Its `body` is the body type's id (`slim`, `lean`, `kid`: what loads) and
 `bodyName` its name as users see it (`Small frame`, `Large frame`, `Mini
 frame`). The same JSON is in a character `.glb`'s `extras.design`.
+
+## Character (non-anime): `<name>.glb` + `<name>.clips.json`
+
+From the Character Creator (non-anime) (Start menu; `realistic` in the
+file and the code). The same kind of file
+as a character's: glTF 2.0 binary, metres, +Y up, facing +Z, soles on
+y = 0, the same 17 joints by the same names, the same attach points
+(`extras.attachPoints`), animations at 30 fps under the same clip names
+with the same `extras.clips` and the same clips sidecar. A game that
+plays a Character Creator export plays this one the same way.
+
+### The low-poly figure (what the creator makes)
+
+A person as a console of the early 2000s drew one. What differs from a
+Character Creator file:
+
+| What | Value |
+|------|-------|
+| Told apart by | `extras.style` = `realistic`, `extras.model` = `realistic`, and `extras.look` = `lowPoly`; `extras.body` is `male` or `female`; `extras.outfit` is what it wears (`hoodie`: hoodie, relaxed jeans, skate sneakers, beanie; `cropTank`: crop tank, flared jeans, belt, wristband, sneakers, ponytail) |
+| Size | about 2,200 triangles (`extras.triangles`, `extras.vertices`: what shows, the hidden hand shapes not counted), always between 1,500 and 3,000 |
+| Mesh | one mesh for the figure, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints; the front of the head as a small mesh of its own, `body_face` (the Face row), skinned the same and meeting the body corner to corner; and the hands' small meshes (next row). The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
+| Hands | `extras.handStyle` = `mitten`: a hand is a few thick low-poly blocks, all on its hand joint; the lines between fingers and the knuckles are painted. No finger joints: a move's finger poses do nothing here. The hand shapes are laid out and swapped exactly as a Character Creator file's ("Hands" above): `mesh_hand_<L\|R>_<shape>`, one mesh a shape a side, on the `body` material and picture (the straight hand in the `hand` piece, the others in `fist`, `palm`, `fingers` and `thumb`; `extras.texture.pieces` says where each is); `extras.hands` has the same keys (`shapes`, `optional`, `oldNames`, `default`, `L`, `R`, `skin`, `hiddenSkin`, `how`), plus `tryOuts` (extra shapes beyond the shared set, which a game may leave out) and `holds` (what a shape is made to hold). The same shape names: `open` (the straight hand, about 55 triangles, the one that shows), `fist` (one solid block: a handle goes through it), `cup`, `relaxed`, `flat`, `grip` (round a bar, open right through), `pinch`, `grab`, `clasped`, `chop`, and the optional `point`, `peace`, `fingerGun`, `thumbsUp` (55 to 170 triangles each). The shapes in `tryOuts` (node extras `tryOut: true`) are this creator's own extras: `openThumb`, `spread`, `three`, `four`, `horns`, `shaka`, `ok`, `smoke` (two fingers out: a cigarette between them); read the list from the file, never from here. Hidden shapes carry `KHR_node_visibility` `{visible: false}` and are on skin 1 (`<name>_hiddenHands`: `handL_hidden`, `lowerArmL_hidden` ... at scale 0 at the wrist). `fist` and `grip` are closed on the `grip_L`/`grip_R` attach points and `cup` is open round them, as on every character, so held gear sits the same. Every shape starts inside the same cuff at the wrist, so a swap never changes the arm, cuff or wristband |
+| Skin | the figure's skin (0) and the hidden hands' (1, above); bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
+| Materials | `body` (everything but the face) and `face` (the mesh `body_face`): unlit (`KHR_materials_unlit`), no vertex colours. The light is painted into the pictures (`extras.paintedLight`); draw them as they are |
+| Picture | `body`: 512 x 512, opaque (`extras.textureSize`, `extras.texture.size`). Everything is painted in it: folds, seams, pockets, the print, belt, laces, faded denim, the face. `extras.texture.pieces` says where each part is in it, in texels (`x, y, width, height`): `trunk`, `leg` and `arm`, `hand`, `shoe` (each pair shares one, mirrored), `neck`, `head` (the face is its middle), `cap` (the beanie or the hair), and with the crop tank `pony` and `band`. Draw it with smooth (bilinear) filtering for the look of that time, or nearest for an older one |
+| Face | the mesh `body_face` on the `face` material, a square picture of its own (128 x 128 at the full size: `extras.faces.size`). Swap that material's picture for another of `extras.faces` and the face changes; every one meets the head round it without a seam. `extras.faces` is laid out, named and timed exactly as a character's (see Faces): `default`, `blink`, `lipSync`, `expressions`, `moods`, `sets`, `timing`, `textures`, plus `eyes`, `mouths`, `speech`, `blinkChain` and `layers` (bare face, mouth, eyes, brows, over) for a game that mixes its own. The same choice of face sets as a character's export decides how many are in the file. The face at rest is also in the `body` picture's `head` piece |
+| Design | `extras.design`: the design (sex, `outfit`, the body sliders, the face); `realisticGlbDesign` reads it back. The Asset Locker save is this same JSON (kind `character`, model `realistic`) |
+
+The body sliders reshape it as they do every character; they are baked
+into the mesh, the joints and every move. On this figure they reach
+further than on the base set (its clothes are its skin, so nothing can
+break), and it has four of its own: `extras.design.shape` holds `waist`,
+`seat`, `thighs` and `calves` (-1 to 1; only the moved ones), beside
+`extras.design.proportions` and `extras.design.tweaks`. The bust is two
+forms of its own, not a wider chest. Every body has the same mesh
+layout, picture and joints, so one picture, one hand set and every move
+work on all of them. Every move in the file is fitted to the body it is
+in: what is near the floor is kept on it, not under it (climbs, ledges
+and rides excepted: their floor is the game's), and the arms are kept
+off the trunk and thighs as this body measures. So are the legs: the
+wide trousers keep off each other where a step brings the shins
+together, and kneeling back the seat rests on the calves. A hand that
+is laid somewhere (folded, on the knees, at the chest) keeps its touch
+without the arm cutting into the body on the way. Checked by
+`apps/character_creator/test/realistic_floor_test.dart` (the moves in
+the file, corner by corner, against the floor),
+`apps/character_creator/test/realistic_legs_test.dart` (the legs, read
+back from the file),
+`packages/character_kit/test/realistic_ps2_test.dart` (the file read
+back: the meshes, the triangle budget, the faces and their seam, the hands, every hand shape
+on each side with its node, skin and visibility, the grip point in the
+holding hands, the picture) and
+`apps/character_creator/test/realistic_page_test.dart` (the creator's
+own export, with its moves). Review sheets:
+`apps/character_creator/tool/realistic_ps2_sheet_test.dart` and, for the
+hand shapes, `apps/character_creator/tool/realistic_ps2_hands_sheet_test.dart`.
+
+### The earlier detailed body (a file saved before the low-poly look)
+
+A design with no `outfit` (`extras.look` absent) is the earlier body:
+smooth, about 4,900 triangles, in underwear, with fingers, dressed from
+accessory slots. The creator no longer starts one, but such a file still
+loads and exports as it did. What differs from a Character Creator file:
+
+| What | Value |
+|------|-------|
+| Told apart by | `extras.style` = `realistic` (and `extras.model` = `realistic`); `extras.body` is `male` or `female` |
+| Size | about 4,900 triangles (`extras.triangles`, `extras.vertices`, per piece in `extras.pieces`); smooth shading |
+| Skin | one skin; bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
+| Body pieces | one mesh per zone, `body_<zone>` (`extras.bodyZones`: neck, chest, belly, hips, head, face, thighs, shins, arms, hands, feet): hide the ones a garment covers |
+| What it wears | `extras.wear`: each piece a mesh of its own (`node`, `wear_<id>`), with its `slot`, `label` and the zones it `covers`; hide or swap it |
+| Materials | `skin`, `under` (what it wears), `face`: unlit (`KHR_materials_unlit`), no vertex colours |
+| Pictures | `extras.textureSize` (1024); the light is painted into them (`extras.paintedLight`) |
+| Face | the mesh `body_face` on the `face` material. `extras.faces` is laid out as a character's (see Faces): `default`, `blink`, `lipSync`, `expressions`, `moods`, `sets`, `timing`, `textures`, plus this style's own `eyes`, `mouths`, `speech`, `blinkChain`, the `head` it started from (with an `age` marker) and `layers` (bare face, mouth, eyes, brows, over) for a game that mixes its own |
+| Beard, moustache, glasses | `extras.design.face`: `beard` (`none`, `goatee`, `circle`, `soulPatch`), `moustache`, `glasses`. The beard and moustache are painted into every face picture, so nothing needs doing to show them; for a game laying the layers itself the beard is in `layer_bare` (mouth tiles go over it) and the moustache is `layer_over` (only in the file when it has one). The glasses are a mesh of their own, `gear_glasses`: hide it to take them off |
+| Accessories (hat, glasses, earrings, necklace, wrist) | `extras.design.accessories`: a map of slot (`head`, `face`, `ears`, `neck`, `wrists`) to the accessory's id (the realistic style's own start with `r_`: `r_beanie_charcoal`, `r_beanie_rust`, `r_cap_black`, `r_cap_olive`, `r_shades_black`, `r_studs_diamond`, `r_studs_gold`, `r_chain_gold`, `r_chain_silver`, `r_watch_steel`, `r_watch_leather`, `r_bracelet_gold`; those kept from the base set, fitted to the realistic head and recoloured, start with `k_`: `k_snapback_navy`, `k_bucket_khaki`, `k_fedora_brown`, `k_glasses_round`, `k_glasses_square`, `k_hoops`). Each one worn is a mesh of its own, `wear_<slot>`, skinned to the same skeleton so it moves with the body, with its own picture (`accessory_<slot>` image, its own material). Its node's `extras` say what it is: `accessory` (the id), `slot`, `label`, and `depthBias` (draw it over the skin). Hide the node to take it off; a body wearing none has no such nodes. A kept piece with moving or metal parts can be more than one mesh (`wear_<slot>_<part>`, the same `extras`). Each is made on, or fitted to, that body, so it fits whatever the body's sliders |
+| Shoes (realistic) | `extras.design.accessories.shoes`: the pair's id (`r_sneaker_white`, `r_hightop_black`, `r_skate_navy`, `r_boot_tan`). Both shoes are one mesh, `wear_shoes`, skinned to the feet's joints, with its own picture (`accessory_shoes`). Its node's `extras`: `accessory` (the id), `slot` (`shoes`), `label`, `covers` (`footL`, `footR`: hide those skin zones, `body_footL` and `body_footR`, while it is worn), `depthBias`. The soles stand on the floor (y 0) and each shoe is made round that body's own foot, so it fits whatever its sliders. Hide the node (and show the feet) to go barefoot |
+| Clothes (realistic) | `extras.design.accessories.top` and `.bottom`: the garment's id (tops: `r_tee_white`, `r_tee_black`, `r_longsleeve_navy`, `r_hoodie_grey`, `r_hoodie_red`; bottoms: `r_jeans_blue`, `r_jeans_black`, `r_sweats_grey`, `r_shorts_denim`, `r_shorts_khaki`, `r_skirt_denim`, `r_skirt_black`). Each is one mesh, `wear_top` or `wear_bottom`, skinned to the body's joints (the cloth follows the joints of the skin under it, blended so it moves in one piece), with its own picture (`accessory_top`, `accessory_bottom`). Its node's `extras`: `accessory` (the id), `slot`, `label`, `covers` (the skin zones wholly under it, which a game may hide while it is worn: a long sleeve lists the arms, shorts and skirts only `hips`), `depthBias`. Built round that body's own shape, so it fits whatever its sliders. The underwear is still in the file under it; hide the node to take the garment off |
+| Hair (realistic) | `extras.design.accessories.hair`: the cut's id (`r_hair_buzz_black`, `r_hair_buzz_brown`, `r_hair_crop_black`, `_brown`, `_blonde`, `r_hair_afro_black`, `_brown`, `r_hair_bob_black`, `_brown`, `_blonde`, `r_hair_long_black`, `_brown`, `_blonde`). One mesh, `wear_hair`, wholly on the head's joint (it turns with the head), with its own picture (`accessory_hair`). Its node's `extras`: `accessory`, `slot` (`hair`), `label`, `depthBias`. With a hat in the same design the hair's shell is exported flat on the skull under it; a hanging cut keeps its length. Hide the node for a bald head |
+| Design | `extras.design`: the realistic design (sex, the body sliders, the face); `realisticGlbDesign` reads it back. The Asset Locker save is this same JSON (kind `character`, model `realistic`) |
+
+The body sliders (Height, Head, Legs, Shoulders, Build and the thirteen
+part-by-part ones, among them `bust`, `belly` and `muscle`) are in
+`extras.design.tweaks` by id (-1 to 1; only the moved ones), on a base set
+character's file as on a realistic one's
+(`packages/character_kit/test/build_sliders_test.dart` reads both back).
+They are baked into the mesh, the joints and every move
+(`apps/character_creator/test/realistic_page_test.dart` reads the export
+back; `packages/character_kit/test/realistic_body_test.dart` checks the
+file).
 
 ## Character: `<name>.png`
 
@@ -6155,6 +6322,94 @@ character or a car): `kind: 'fit_profile'`, `version`, `profile`,
 `cutoffs`, `conflicts` and `notes` (each code's meaning), `heights`,
 `where` (where each file keeps its markers) and `bodies` (every car
 body's `seats`, as each plainly built body's own file has them).
+
+### Cloth markers: hanging clothes in each move (`clothMarkers`)
+
+A character in a long skirt, a long coat or armour tassets carries, in
+its own .glb (file extras `clothMarkers`; none when it wears no hanging
+cloth), how well the cloth works in each of its moves. The same three
+levels as the fit markers, and never a refusal (`blocks: false`): a game
+(or the AI writing it) can skip a red move for that outfit, pick another
+clip, or use it anyway. Made by `lib/src/cloth_markers.dart` with the
+same measures the cloth tests use; read back from the exported file by
+`test/cloth_markers_test.dart` (every base in each of the three).
+
+| Field | What |
+|-------|------|
+| `version` | `cloth-markers/1` |
+| `about` | the levels in words |
+| `cutoffs` | `clearMm` (a leg out by this or less is nothing), `yellowMm` (up to this: yellow; deeper: red), `offFloorMm` (on its knees, cloth resting further than this off the floor: yellow); millimetres at the character's own size (10, 50 and 55 at the reference height; 140 off the floor on the Mini frame) |
+| `moments`, `checked` | how many moments of each move were measured (12, evenly through it) and how many moves |
+| `moves` | by move id (the clip's name without `@loadout`), **only the moves that are not green**: `marker` (`yellow` or `red`: the worst of its conflicts) and `conflicts` |
+
+Each conflict: `code`, `level`, `part`, `mm` (the most, over the move),
+`time` (seconds into the move, where it is worst) and `says` (a
+sentence). Codes:
+
+- `legThroughCloth`: a thigh, knee or shin shows through the cloth
+  (`part`: `left knee`, `right thigh`...). Coming out from under the hem
+  is not counted, only passing through the cloth. Mostly deep squats,
+  wall and ladder climbs, lying down, and a closed long coat with the
+  knees wide apart.
+- `clothOffFloor`: on its knees (seiza, the kneeling bows, kneel), some
+  of the cloth rests off the floor: tucked under the body or against the
+  folded legs. The measure cannot tell hidden cloth from cloth that
+  shows, so this is always yellow, never red.
+
+A move not listed is green. Every conflict gives its mm, so a game can
+draw its own line.
+
+### Shoe markers: shins that stand out of the shoes (`shoeMarkers`)
+
+Thick legs over small feet (both sliders near their ends) can be wider
+than a shoe's collar, and on short legs a tall shaft reaches the knee,
+which folds in it: the leg then stands out through the shoe. Such a
+character's own .glb says so (file extras `shoeMarkers`; **none when its
+shoes take its shins**, which is nearly everyone). The same three levels
+as the fit markers, and never a refusal (`blocks: false`): a game (or the
+AI writing it) can pick another shoe, long trousers or another move for
+that character, or use it anyway. It is measured on the shoe and the bare
+leg as built for that body and its sliders, not taken from a list.
+
+**Socks and greaves bend with the ankle and the shoe**: crew socks and
+greaves (`armour_greaves`) are skinned to the shin and the foot joints just
+as the leg inside them, in every clip, and go down into the shoe on the
+leg (greaves' plate ends at the shoe's rim, over a tall boot too). So a
+sock is out of a shoe only where the shin is, and `shinOutOfShoe` stands
+for both. Greaves stand off the leg and can go through a shoe on their own
+(on the shortest, fattest legs; a little on a big child's or a small
+adult's in the quilted platform hi-tops, whose shaft reaches the knee
+cop): then there is a second conflict, `legwearThroughShoe`.
+
+Made by `lib/src/shoe_markers.dart` with the same measure the legwear test
+uses; read back from the exported file by `test/shoe_bodies_test.dart`
+(every shoe on every base), `test/legwear_shoe_fit_test.dart` and
+`test/sock_shoe_fit_test.dart` (socks and greaves, in every move).
+
+| Field | What |
+|-------|------|
+| `version` | `shoe-markers/1` |
+| `about` | the levels in words |
+| `cutoffs` | `clearMm` (standing, out by this or less is nothing), `bentClearMm` (the same with the ankles bent), `yellowMm` (up to this: yellow; more: red); millimetres of that character |
+| `shoe` | the shoe's part id |
+| `covered` | true: the hems of what it wears lie over the shoes and hide it, so every level is yellow at most (in shorts it would show) |
+| `marker`, `conflicts` | standing, and so in any move: `green`, `yellow` or `red`, and why (empty when green) |
+| `checked` | the moves measured with the ankles bent: `walk`, `run`, `squatLow`, `kneel` (other moves are not measured: one that squats or kneels does about the same as `squatLow` or `kneel`) |
+| `moves` | by move id, **only the checked moves that are not green**: `marker` and `conflicts` |
+
+Each conflict: `code` (`shinOutOfShoe`, or `legwearThroughShoe`: the socks
+slot's own mesh), `level`, `part` (`shins` or `socks`), `into` (`shoes`),
+`mm` (the furthest a point of the leg under the shoe's rim is from the
+shoe's outside; for greaves also how deep their plate sinks through it),
+`time` (in a move: seconds into it, where it is
+worst) and `says` (a sentence). Shoes with no collar round the leg (low
+heels, bare feet) never have a block.
+
+Of the 11 base sizes: the quilted platform hi-tops on the Mini frame
+(small, normal and big) are green standing, yellow or red walking and red
+squatting and kneeling; and the fattest legs over the smallest feet are
+marked in every shoe with a collar but the puffy skate shoes and the grind
+shoes.
 
 ## Effects: `<name>.png` + `<name>.vfx.json`
 

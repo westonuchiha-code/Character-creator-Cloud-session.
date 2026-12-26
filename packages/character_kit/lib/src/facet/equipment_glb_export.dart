@@ -89,7 +89,8 @@ class FacetEquipmentExport {
 /// JSON) goes into every file, so each item can be rebuilt. [more]: what
 /// else the character's file carries, worked out on the character as
 /// written (what it wears taken off): clips, hair variants and extras
-/// (car_kit's car seats).
+/// (car_kit's car seats). [stand]: how its joints are turned when no clip
+/// plays ([exportFacetGlbInfo]).
 FacetEquipmentExport exportFacetWithEquipment(
   FacetModel model, {
   List<FacetClip> clips = const [],
@@ -104,6 +105,7 @@ FacetEquipmentExport exportFacetWithEquipment(
   Function(FacetModel bare)?
   more,
   FaceSets faceSets = FaceSets.standard,
+  Map<String, Quaternion> stand = const {},
 }) {
   final items = <EquipmentGlb>[];
   for (final a in FacetParts.accessoriesOf(model.spec)) {
@@ -120,6 +122,7 @@ FacetEquipmentExport exportFacetWithEquipment(
     design: design,
     hairVariants: also?.hairVariants ?? const {},
     faceSets: faceSets,
+    stand: stand,
     extras: {
       ...extras,
       ...?also?.extras,

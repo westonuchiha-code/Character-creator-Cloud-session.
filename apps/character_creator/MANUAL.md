@@ -47,6 +47,7 @@ says what each file is for.
 21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
 22. [Game UI](#22-game-ui)
 23. [Lighting](#23-lighting)
+24. [Character Creator (non-anime)](#24-character-creator-non-anime)
 
 ---
 
@@ -57,6 +58,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Creator | What it makes | Saved as | Main export |
 |---|---|---|---|
 | Character Creator | People: body, face, hair, clothes, jewels, prints, gear | `character` | `.glb` with moves, `.png`, portraits |
+| Character Creator (non-anime) | People as a console of the early 2000s drew them: a low-poly man or woman, dressed, block hands to swap, one small painted picture; body sliders | `character` (model `realistic`) | `.glb` with moves |
 | Weapon Creator | Swords, shields and vape wands, built from parts | `weapon` | `.glb`, inventory icon |
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
@@ -215,6 +217,9 @@ right change a setting on the spot; B or Start closes.
   Room Creator, Vehicle Creator, Item Creator, Car Creator, Monster Creator.
   Switching keeps each creator's work, undo history, page and camera, so you
   can come back to it.
+- **Character Creator (non-anime)** (from the Character Creator): the
+  second style, low-poly people of the early-2000s console kind
+  (section 24).
 - **Effects**: the effects library (section 13).
 - **Game UI**: the game interface kit (section 22).
 - **Game pack** (from the Character Creator). The Poster maker is hidden (see section 14).
@@ -280,8 +285,11 @@ The **Origins** page is where you begin.
 - **Type**: the body type: **Small frame**, **Large frame** or **Mini
   frame** (a short body type), plus the skin rows.
 - **Shape**: five proportions in percent: **Height, Head, Legs,
-  Shoulders, Build**. Under "Part by part" are ten finer sliders, neck down
-  to feet (-10 to +10; 0 is the body type's own). "Parts as measured" resets
+  Shoulders, Build**. Under "Part by part" are thirteen finer sliders, neck
+  down to feet (-10 to +10; 0 is the body type's own). Three of them shape
+  the build: **Bust** (the chest's front fuller or flatter), **Belly**
+  (rounder and wider, or flatter) and **Muscle** (arms, chest, shoulders,
+  neck, thighs and calves thicker or slighter). The clothes follow them. "Parts as measured" resets
   the fine sliders; "As measured" resets everything. While the cursor is on
   Height, a ruler stands beside the character (for example `1.56 m · 5'1"`).
   The camera does not move when you change Height, so you really see the
@@ -438,7 +446,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   size: they fall from the hips, lie over a raised knee and hang from it,
   drape over both knees in a wide squat, slip back down a leg kicked
   straight out (the inside of a lifted skirt shows as its own colour,
-  darker, never a black hole), part at a coat's front split round the
+  darker, never a black hole), tent over a thigh kicked high while
+  staying down round the leg stood on, part at a coat's front split round the
   knees, slide off the thighs
   instead of standing out, are sat on when sitting, and spread on the
   floor (or a car's cabin floor) when kneeling, bowing or lying (kneeling,
@@ -449,6 +458,26 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   like rubber. Hips and knees bend round instead of pinching, in every
   outfit. Nothing to set: it is worked out from the pose, the same every
   time.
+- **Cloth markers**: long clothes don't suit every move (a deep squat
+  or a wall climb in a buttoned long coat, lying down in a long skirt).
+  Nothing is refused; the exported .glb says, move by move, where a leg
+  shows through the cloth and by how much: green (not listed), yellow
+  (something small), red (a leg clearly shows), so a game can pick
+  another move for that outfit or use it anyway (EXPORTS.md, Cloth
+  markers).
+- **Shoe markers**: every shoe can be worn on every body, but the
+  thickest legs over the smallest feet can be wider than a shoe's collar
+  (the high-tops, for one), and on a kid the quilted platform hi-tops
+  reach the knee, so the leg comes out of them kneeling. Nothing is
+  refused; the exported .glb says so, standing and in a walk, a run, a
+  squat and a kneel, with how many millimetres: yellow (a little, or
+  hidden under a hem), red (it clearly shows). No marker: the shoes take
+  the legs. To clear it, make the legs thinner or the feet bigger, or
+  pick a wide shoe such as the puffy skate shoes (EXPORTS.md, Shoe
+  markers). Socks and greaves bend with the ankle and stay in the shoe
+  wherever the leg does, in every move; greaves end at the shoe's rim. On the
+  shortest, fattest legs greaves can still go through the shoes, and get
+  the same marker.
 - **In the exported .glb** the same cloth is in every clip: each long
   garment has hidden cloth bones (`cloth_<panel>_<chain>_<k>`, under the
   hips) and each hip and knee has bend helpers (`bend_...`), keyed every
@@ -533,8 +562,12 @@ takes it there the way a person does: the elbow low in front of the chest
 and a little out, the fore arm rising to the chin, the wrist nearly
 straight, the fist below the mouth, the arm and the wand kept out of the
 body and the face on every body size; the hand comes up to the lips and
-away again along the wand's own length. For the
-summon the wand comes down after the draw and the cloud is blown straight
+away again along the wand's own length. A big wand leans out of the hand,
+clear of the sleeve, a very long one is held further up its body, and in
+every move the wrist and the arm give it the room it needs. An exported
+character with a wand stands with that arm out just far enough for the
+wand to hang clear of the hip and the leg, before any move is played. For
+the summon the wand comes down after the draw and the cloud is blown straight
 up from the lips. Two more summons: **ground fog** (she bends over and
 blows the cloud down; it rolls out over the ground as a low fog and the
 monster rises out of it) and **ring portal** (she blows one big smoke ring
@@ -3511,12 +3544,29 @@ than before):
 Details: EXPORTS.md, "Faces".
 
 **Hands.** The `.glb` carries every hand shape the Creator makes on each
-side: open, a fist (round a sword) and the cupped claw (round a vape
-wand), each its own small mesh. The character's own hands show; the
+side, each its own small mesh, all simple mitts with no separate fingers:
+
+| Hand | For |
+|------|-----|
+| Open | a plain open hand |
+| Fist | holding a sword, punching |
+| Cup | holding a vape wand in the open C of the hand |
+| Relaxed | standing about, walking |
+| Flat | the palm pressed on a wall, a table or the floor |
+| Grip | round a bar: a steering wheel, a handlebar, a bat, a rail |
+| Pinch | a cigarette, a card, a pen |
+| Grab | a claw swipe |
+| Clasped | both hands together (one half on each side) |
+| Chop | a stiff flat hand |
+
+Four gesture hands come along as extras: point, peace sign, finger gun
+and thumbs up. They are marked optional in the file and no move uses
+them, so a game can ignore them. The character's own hands show; the
 others are hidden, and a game switches a hand by showing another shape
 (no animation: the hand simply changes, old-school style). Each clip says
 which hands it is posed for: a fist while it holds a potion bottle, the
-claw in a vape wand's clips. The small ball the stage puts at each wrist
+cup in a vape wand's clips. A wand lies right inside the cup, from a slim
+pen to a big box, in the Creator, in every clip and in a game. The small ball the stage puts at each wrist
 (so a bent wrist has no hard kink) is in the `.glb` too, on the fore arm,
 in the skin or sleeve colour, exactly where the stage draws it.
 
@@ -3972,3 +4022,120 @@ used for its thumbnail and its PNG export (so a screenshot or a poster
 frame is taken under it), and named in its .glb (`extras.lighting`), so
 a game or a video knows which look it was shown in. A game can still use
 any other look of the set.
+
+---
+
+## 24. Character Creator (non-anime)
+
+Start menu → **Character Creator (non-anime)** (from the Character
+Creator). The Character Creator's second style: ordinary people, not
+anime, drawn the way a console of the early 2000s drew them. Not
+realistic: low-poly. It is on the same skeleton as every character, so
+every move plays (fitted to the body: feet and knees stay on the floor, arms
+off the trunk, the legs off each other and the seat on the heels, not in
+them), and it is kept separate from the Character Creator: its
+characters are saved, loaded and exported here. (In files and code it is
+still called `realistic`.)
+
+What a character is:
+
+- **One low-poly figure, dressed**: about 2,200 triangles. The clothes are
+  the figure's own skin (one mesh), so nothing worn can cut through
+  anything in any move: a hem over the jeans, a jeans leg stacking on the
+  shoe, a flare at the ankle.
+- **Block hands**: rough, chunky hands as the games of that time had
+  them, with the fingers and knuckles painted on. Each hand shape is a
+  model of its own, swapped in; no hand is ever bent into another. The
+  moves do it by themselves: a guard shows fists, a ladder two gripping
+  hands that open to reach, a ledge two hands hooked over it, and the file
+  tells a game which hand to show when.
+- **Hand shapes**, the same set, under the same names, as the Character
+  Creator's (section 21, Hands), swapped the same way: Straight (the
+  open hand: waving, a handshake), Fist (one solid block; a sword, bat or
+  brush goes through it), Cup (an open C: a vape wand lies in it),
+  Relaxed, Flat, Grip (closed round a bar: a steering wheel, a handlebar,
+  a rail), Pinch, Grab, Clasped and Chop, and the four gesture hands
+  (Point, Peace, Finger gun, Thumbs up). Eight more this creator adds:
+  Straight + thumb, Spread, Three, Four, Horns, Shaka, OK sign and Two
+  fingers (a cigarette between them). A hand is about 55 to 170
+  triangles. Only the hands that are about a thumb have one (Finger gun,
+  Thumbs up, Straight + thumb, Shaka, OK sign). Switching a hand never
+  changes the arm, a cuff or a wristband. Both hands of both bodies have
+  them all; the exported file carries every one, the straight hands
+  showing.
+- **One small picture** (512 px; 256 on request in the file): the folds,
+  seams, pockets, print, belt, laces, faded denim and the light itself are
+  all painted in it, soft, as that time painted them.
+- **A face that moves**: every expression, mood, blink and talking mouth
+  the Character Creator's people have, under the same names, each a small
+  picture (128 px) a game swaps on the front of the head. All of them are
+  in the exported file.
+- **Two outfits so far, one for each body.** The man: a light grey
+  pullover hoodie with darker raglan sleeves, a big blocky print on the
+  chest, its hood on the back and drawstrings; relaxed faded jeans stacking a little
+  over chunky skate sneakers; a dark beanie with a pale band. The woman: a
+  black fitted crop tank with wide straps, a bare waist; low faded jeans,
+  slim at the hip and flared at the ankle, a dark belt with a silver
+  buckle; a black wristband; sneakers; her hair in a ponytail.
+
+The preview on the right is the exported file itself, read back and
+playing its idle, so what you see is what a game gets. Drag it (or **Y**)
+to turn it; **X** switches between the whole body and the face. On a phone
+held upright the preview is above the rows.
+
+Pages (LB/RB flip them; up and down pick a row, left and right change it,
+A chooses, B closes):
+
+- **Body**: **Body** (Man / Woman), then the sliders every character has:
+  **Height, Head, Legs, Shoulders, Build** (85% to 115%). **As measured**
+  puts every slider back.
+- **Part by part**: **Neck length, Neck width, Torso width, Torso length,
+  Bust, Belly, Hips, Arm thickness, Arm length, Hand size, Leg thickness,
+  Foot size, Muscle**, and four only these people have: **Waist, Butt,
+  Thighs, Calves**
+  (-100 to +100). **Parts as measured** puts these back. Body types come
+  from a few together. A game heroine: Legs 105%, Bust +75, Waist -55,
+  Butt +30, Arm thickness -20. A slim skater: Head 108%, Build 92%,
+  Bust -30, Hips -40. Curvy: Bust +80, Hips +80, Butt +90, Thighs +80.
+  Heavy: Build 112%, Belly and Waist up, Arm thickness +80.
+- **Face** (the view goes to the face): **Beard** (None, Goatee, Circle
+  beard, Soul patch) and **Moustache** (Off / On). They are short,
+  trimmed hair painted on the face, and they mix: a circle beard with the
+  moustache joins round the mouth. Any head can have them.
+- **Accessories**: for a low-poly character this page shows its **Outfit**
+  (the whole look, head to foot; each body has its own so far). The rest
+  of this entry is the earlier detailed body only (a character saved
+  before the low-poly look loads as it was, with these): one row per place, each stepping through None and the
+  realistic style's own pieces, painted in its look and made on the body's own
+  skin so they fit any body shape: **Hat** (Knit beanie, Rust beanie, Black cap,
+  Olive cap), **Glasses** (Sunglasses), **Earrings** (Diamond studs, Gold
+  studs), **Necklace** (Gold chain, Silver chain), **Wrist** (Steel watch,
+  Leather watch on the left wrist; Gold bracelet on the right). After those
+  come a few kept from the Character Creator's own set, fitted to the realistic
+  head and recoloured: Snapback, Bucket hat, Fedora, Round glasses, Square
+  glasses, Hoops. Last is **Shoes**: None (barefoot), White sneakers, Black
+  high-tops, Navy skate shoes, Tan work boots, each pair made round the body's
+  own feet. Before the shoes come the clothes, made new for this style:
+  **Top** (None, White T-shirt, Black T-shirt, Navy long-sleeve, Grey hoodie,
+  Red hoodie) and **Bottoms** (None, Blue jeans, Black jeans, Grey sweatpants,
+  Denim shorts, Khaki shorts, Denim skirt, Black pleated skirt). Every one
+  can be worn by either body. First on the page is **Hair**: None (bald), Buzz
+  cut, Short crop, Afro, Bob and Long, each in black and brown (crop, bob and
+  long in blonde too); under a hat the hair lies flat so the hat fits.
+  Everything worn is painted with the texture library made from the owner's
+  photos, recoloured: denim, jersey, rib knit and taffeta on the clothes and
+  hats, leather, canvas and suede on the shoes with rubber soles, and the
+  Metal Lab's brass, steel and gold on buttons, rivets, eyelets, drawstring
+  tips, the watch and the jewellery. They are cloth built round the body's own shape, so
+  they fit any slider setting; the underwear stays on under them. All of them are in the exported file, each as its own piece
+  (see EXPORTS.md).
+- **Save**: **Name**; **Save to Asset Locker** (Presets, with a picture;
+  kind `character`, model `realistic`); **Load from Asset Locker** (only
+  realistic characters load here: a Character Creator character is refused
+  with a message); **Export 3D model (.glb)** (every game move baked for
+  this body, with its clips sidecar); **Export 3D model, all moves (.glb)**
+  (the dances too); **New character** (the low-poly figure in its body's
+  outfit).
+
+What the file holds, for game makers: EXPORTS.md, "Character
+(non-anime)".

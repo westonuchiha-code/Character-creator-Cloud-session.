@@ -302,12 +302,26 @@ Character facetRig(
   return rig;
 }
 
+/// How [model]'s joints are turned in an export when no clip plays: as it is
+/// made, but with a vape wand in its right hand ([rightHand]) the arm out as
+/// far as the wand needs to hang clear of the hip and the leg
+/// ([standingArms]). For `exportFacetGlb`'s `stand`.
+Map<String, Quaternion> glbStand(FacetModel model, WeaponModel? rightHand) =>
+    rightHand?.type.kind != WeaponKind.vape
+    ? const {}
+    : standingArms(facetRig(model, skinned: true, rightHand: rightHand));
+
 /// Move [id] baked for [rig] as the stage plays it with a [sword] in the
 /// right hand and a [shield] on the left fore arm, for [loadout] (by
 /// default that of the sword and the shield) ([use]: its group). [named]:
 /// the clip is the loadout's variant, named `<id>@<loadout>`. [bigRight]
 /// and [bigLeft]: how oversized the carried gear is ([carriedBigness]):
-/// held that much further out, as the stage holds it.
+/// held that much further out, as the stage holds it. [settle]: a last
+/// word on the clip as built for this figure, before anything is read off
+/// it (the realistic bodies' [keptOnFloor]). [ready]: the move as this
+/// figure plays it, before it is built; [handChanges]: when a hand takes
+/// another shape as it plays (both for figures whose hands close by
+/// swapping shapes, not by being squashed: realistic_moves.dart).
 FacetClip bakeGlbClip(
   String id,
   Character rig, {
@@ -319,8 +333,11 @@ FacetClip bakeGlbClip(
   double bigRight = 0,
   double bigLeft = 0,
   Map<String, String>? handShapes,
+  AnimationClip Function(AnimationClip clip)? settle,
+  Move Function(Move move)? ready,
+  List<HandChange> handChanges = const [],
 }) {
-  final m = gearMove(
+  final geared = gearMove(
     moveById(id)!,
     sword: sword,
     shield: shield,
@@ -328,7 +345,9 @@ FacetClip bakeGlbClip(
     bigRight: bigRight,
     bigLeft: bigLeft,
   );
-  final clip = buildClip(m, rig);
+  final m = ready?.call(geared) ?? geared;
+  final built = buildClip(m, rig);
+  final clip = settle?.call(built) ?? built;
   final d = m.duration;
   final times = <double>[
     for (var k = 0; k / glbClipFps < d - 1e-6; k++) k / glbClipFps,
@@ -364,7 +383,7 @@ FacetClip bakeGlbClip(
     rig,
     times,
     loadout ?? loadoutOf(sword: sword, shield: shield),
-    brushSolved[clip],
+    brushSolved[built],
   );
   for (var k = 0; k < n; k++) {
     restPose(rig);
@@ -495,6 +514,12 @@ FacetClip bakeGlbClip(
         // (the left fist on a staff brush's second grip)
         if (paint != null && paint.two) 'L': HandShape.fist.name,
       },
+      // (A hand that opens or closes on the way: when, and to what.)
+      if (handChanges.isNotEmpty)
+        'handChanges': [
+          for (final h in handChanges)
+            {'at': _r(h.at), 'hand': h.hand, 'shape': h.shape},
+        ],
       // What it expects on which attach node (a game attaches the gear's
       // own .glb there; none: bare hands).
       'carry': loadoutCarry(
@@ -612,23 +637,28 @@ const shieldArmChain = ['hips', 'spine', 'chest', 'upperArmL', 'lowerArmL'];
 
 double _r(double v) => (v * 10000).round() / 10000;
 
+/// A hand (`L`, `R`) taking another shape [at] seconds into a clip.
+typedef HandChange = ({double at, String hand, String shape});
+
 /// The hand shapes (`L`, `R`: [HandShape] names) loadout [l] holds its
-/// gear with: a sword in a fist, a vape wand in the claw, the rest open.
+/// gear with: a sword in a fist, a vape wand in the cup hand, the rest open.
 Map<String, String> loadoutHands(Loadout l) => {
   'L': (l == Loadout.dualSword ? HandShape.fist : HandShape.open).name,
   'R': switch (l) {
     Loadout.unarmed => HandShape.open,
-    Loadout.vape => HandShape.claw,
+    Loadout.vape => HandShape.cup,
     _ => HandShape.fist,
   }.name,
 };
 
-/// [hands] for move [id]: a hand that holds one of its props a fist.
+/// [hands] for move [id]: a hand that holds one of its props a fist. (A
+/// shape's old name comes out as what it is now: [HandShape.named].)
 Map<String, String> clipHands(String id, Map<String, String> hands) => {
-  ...hands,
+  for (final e in hands.entries) e.key: HandShape.named(e.value).name,
   for (final p in clipProps(id) ?? const <Map<String, Object?>>[])
-    (p['hand'] == 'left' ? 'L' : 'R'):
-        (p['handShape'] as String?) ?? HandShape.fist.name,
+    (p['hand'] == 'left' ? 'L' : 'R'): HandShape.named(
+      (p['handShape'] as String?) ?? 'fist',
+    ).name,
 };
 
 /// What loadout [l] carries on which attach node (with a [sword] and a

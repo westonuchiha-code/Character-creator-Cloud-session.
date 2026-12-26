@@ -21,8 +21,24 @@ TopFit _top(FacetSpec s) => (torso: s.torso, arm: s.arm);
 ShoeFit _shoe(FacetSpec s) =>
     (len: s.footLen, width: s.footW, sole: s.soleH, height: s.shoeH);
 
-/// The parts the base set is made of. Each was measured on one body type
-/// and fits that one; hair and eyes fit every head. To add a part: define
+/// The shoes [measured] wears cut for any other body: as long and wide as
+/// its feet, the sole as thick for the foot's length, and the collar as
+/// far up its shin from the ankle as on the body they were measured on.
+ShoeFit Function(BodyForm f) _shoeFrom(FacetSpec measured) => (f) {
+  final m = measured, b = f.base;
+  return (
+    len: b.footLen,
+    width: b.footW,
+    sole: m.soleH * b.footLen / m.footLen,
+    height:
+        b.ankleY +
+        (m.shoeH - m.ankleY) * (b.kneeY - b.ankleY) / (m.kneeY - m.ankleY),
+  );
+};
+
+/// The parts the base set is made of. The tops and bottoms were measured
+/// on one body type and fit that one; the shoes were too, and are cut for
+/// the other bodies' feet; hair and eyes fit every head. To add a part: define
 /// it (in a file of its own) and put it in this list.
 final List<FacetPart> builtinParts = [
   // Body types.
@@ -1329,7 +1345,7 @@ final List<FacetPart> builtinParts = [
     label: 'Platform trainers',
     style: ShoeStyle.platform,
     shapes: {'slim': _shoe(juno)},
-    fits: const {'slim'},
+    fit: _shoeFrom(juno),
     channels: const [ColorChannel.shoe, ColorChannel.sole, ColorChannel.accent],
   ),
   ShoePart(
@@ -1337,7 +1353,7 @@ final List<FacetPart> builtinParts = [
     label: 'Skate shoes',
     style: ShoeStyle.skate,
     shapes: {'lean': _shoe(kei)},
-    fits: const {'lean'},
+    fit: _shoeFrom(kei),
     channels: const [ColorChannel.shoe, ColorChannel.sole],
   ),
   ShoePart(
@@ -1345,7 +1361,7 @@ final List<FacetPart> builtinParts = [
     label: 'High-tops',
     style: ShoeStyle.highTop,
     shapes: {'kid': _shoe(bo)},
-    fits: const {'kid'},
+    fit: _shoeFrom(bo),
     channels: const [ColorChannel.shoe, ColorChannel.sole, ColorChannel.top],
   ),
   const SockPart(id: 'plain', label: 'As the bottom wears them'),

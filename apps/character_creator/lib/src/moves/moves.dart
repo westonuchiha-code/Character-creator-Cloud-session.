@@ -22,6 +22,7 @@ import 'moves_jrpg.dart';
 import 'moves_manners.dart';
 import 'moves_more.dart';
 import 'moves_remix.dart';
+import 'leg_spacing.dart';
 import 'spacing.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
@@ -1912,7 +1913,13 @@ AnimationClip buildClip(Move m, Character c) {
   const special = {'lift', 'rise', 'sit', 'slide', 'fistL', 'fistR'};
   final names = <String>{for (final k in keys) ...k.$2.keys}
     ..removeAll(special);
-  names.addAll(placedHands(m.id));
+  // (a hand that is placed needs its whole arm keyed, not only what the
+  // move's own keys name: the low squat names just the upper arms, and its
+  // arms were never laid on the knees)
+  for (final hand in placedHands(m.id)) {
+    final side = hand.substring(hand.length - 1);
+    names.addAll(['upperArm$side', 'lowerArm$side', hand]);
+  }
   final hips = c.joints['hips']!;
   final restHips = Vector3(0, c.hipsY, 0);
   final size = c.hipsY / c.liftRef;
@@ -1978,6 +1985,18 @@ AnimationClip buildClip(Move m, Character c) {
   if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
     keepOnFloor(c.root, c.joints, clip, keys.length);
   }
+  // (the low-poly realistic bodies' trousers are their legs: given room)
+  if (c.rig == 'human' && measuredClosely(c.root) && !_legsPosed(m.id)) {
+    final own = List.of(clip.channels);
+    final n = _dense(c, clip, keys.length, const [
+      'upperLegL', 'lowerLegL', 'footL', 'upperLegR', 'lowerLegR', 'footR', //
+    ]);
+    if (!spaceLegs(c.root, c.joints, clip, n, () => restPose(c))) {
+      clip.channels
+        ..clear()
+        ..addAll(own);
+    }
+  }
   // (an emotion pose with one hand laid on the figure: the other arm is
   // given room, then the hand is laid)
   if (c.rig == 'human' && (armsSpaced(m.id) || emotionSpaced.contains(m.id))) {
@@ -1991,6 +2010,25 @@ AnimationClip buildClip(Move m, Character c) {
       () => restPose(c),
       head: !handAtHead.contains(m.id) && !emotionAtHead.contains(m.id),
       legs: !handOnLegs.contains(m.id),
+      evenLegs: _evenLegs.contains(m.id),
+      held: m.id.startsWith('ledge'),
+    );
+    if (!moved) {
+      clip.channels
+        ..clear()
+        ..addAll(own);
+    }
+  }
+  // (a vape wand in the hand, in a move whose hands are not placed: kept
+  // out of the arm and the body)
+  if (c.rig == 'human' && placedHands(m.id).isEmpty && holdsWand(c.joints)) {
+    final own = List.of(clip.channels);
+    final moved = clearWand(
+      c.root,
+      c.joints,
+      clip,
+      _dense(c, clip, keys.length, const ['upperArmR', 'lowerArmR', 'handR']),
+      () => restPose(c),
     );
     if (!moved) {
       clip.channels
@@ -1999,8 +2037,40 @@ AnimationClip buildClip(Move m, Character c) {
     }
   }
   placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+  // (the low-poly bodies: a placed hand keeps its touch, but on its way
+  // there or back, or by its fore arm, it does not cut into the body)
+  if (c.rig == 'human' &&
+      measuredClosely(c.root) &&
+      placedHands(m.id).isNotEmpty &&
+      !_legsPosed(m.id)) {
+    final own = List.of(clip.channels);
+    final n = _dense(c, clip, keys.length, const [
+      'upperArmL', 'lowerArmL', 'handL', 'upperArmR', 'lowerArmR', 'handR', //
+    ]);
+    if (!spaceArms(
+      c.root,
+      c.joints,
+      clip,
+      n,
+      () => restPose(c),
+      head: false,
+      slack: 0.02,
+    )) {
+      clip.channels
+        ..clear()
+        ..addAll(own);
+    }
+  }
   fitClimb(m.id, c, clip);
   fitRide(m.id, c, clip);
+  // (the low-poly bodies: riding, the legs are put on the board last, so
+  // the arms are given room from them where they are now)
+  if (c.rig == 'human' &&
+      measuredClosely(c.root) &&
+      m.id.startsWith('ride') &&
+      placedHands(m.id).isEmpty) {
+    spaceArms(c.root, c.joints, clip, keys.length, () => restPose(c));
+  }
   return clip;
 }
 
@@ -2011,9 +2081,18 @@ const _asPosed = {
   'robot', 'lie', 'pushUp', 'proneRead', ...onFloorMoves, ...climbIds, //
 };
 
+// Moves whose legs are held by something: a ladder's rungs, a board, a
+// ledge.
+bool _legsPosed(String id) =>
+    climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride');
+
 /// Whether the arms of move [id] are given room from the body (not the
 /// moves left as posed, nor those whose hands are placed to touch).
 bool armsSpaced(String id) => placedHands(id).isEmpty && !_asPosed.contains(id);
+
+/// Moves whose arms do best with the legs taken as even tubes (a knee
+/// swung up between arm and body leaves no way round its real shape).
+const _evenLegs = {'ladderClimbTop', 'riverBow'};
 
 /// Moves with a hand that belongs at the head, and moves whose hands lie
 /// on the legs (the spacing rule lets them touch there).
@@ -2025,9 +2104,25 @@ const handOnLegs = {
 /// Between keys far apart an arm can swing through the body though it
 /// is clear of it in both: the arms of such a clip get a key every 60th
 /// of a second (read off the clip as it plays) for [spaceArms] to work
-/// on. Returns how many keys the arms then have.
-int _dense(Character c, AnimationClip clip, int count) {
-  if (count < 2 || clip.duration / (count - 1) <= 0.035) return count;
+/// on. Returns how many keys the arms then have. ([parts]: these joints
+/// instead of the arms', all of them keyed.)
+int _dense(
+  Character c,
+  AnimationClip clip,
+  int count, [
+  List<String> parts = const [
+    'upperArmL', 'lowerArmL', 'upperArmR', 'lowerArmR', //
+  ],
+]) {
+  final arms = [for (final p in parts) ?c.joints[p]];
+  final keyed = {
+    for (final ch in clip.channels)
+      if (ch.path == AnimPath.rotation) ch.target,
+  };
+  if ((count < 2 || clip.duration / (count - 1) <= 0.035) &&
+      keyed.containsAll(arms)) {
+    return count;
+  }
   final n = (clip.duration * 60).ceil();
   final times = Float32List.fromList([
     for (var i = 0; i <= n; i++) clip.duration * i / n,
@@ -2036,11 +2131,6 @@ int _dense(Character c, AnimationClip clip, int count) {
     for (final e in c.joints.entries) e.key: e.value.rotation.clone(),
   };
   final at = c.joints['hips']?.position.clone();
-  final arms = [
-    for (final side in ['L', 'R'])
-      for (final part in ['upperArm', 'lowerArm'])
-        if (c.joints['$part$side'] != null) c.joints['$part$side']!,
-  ];
   final values = {for (final a in arms) a: Float32List((n + 1) * 4)};
   for (var i = 0; i <= n; i++) {
     restPose(c);
@@ -2309,6 +2399,32 @@ void _ground(Character c, AnimationClip clip, int count, double slack) {
 Map<String, AnimationClip> clipsFor(Character c) => {
   for (final m in movesFor(c.rig)) m.id: buildClip(m, c),
 };
+
+/// How the arms of [c] stand when nothing is played: hanging as it was made
+/// (none given back), but with a vape wand in the hand turned out as far as
+/// the wand needs to hang clear of the hip and the leg. Joint: its turn. An
+/// export's joints stand so ([restPose] is the figure as it was made).
+Map<String, Quaternion> standingArms(Character c) {
+  const arm = ['upperArmR', 'lowerArmR', 'handR'];
+  if (c.rig != 'human' || !holdsWand(c.joints)) return const {};
+  restPose(c);
+  final clip = AnimationClip('stand', [], duration: 1);
+  clip.channels.addAll([
+    for (final j in arm)
+      Channel(
+        c.joints[j]!,
+        AnimPath.rotation,
+        Float32List.fromList([0]),
+        Float32List.fromList(c.joints[j]!.rotation.storage),
+      ),
+  ]);
+  if (!clearWand(c.root, c.joints, clip, 1, () => restPose(c), leg: true)) {
+    return const {};
+  }
+  return {for (final (i, j) in arm.indexed) j: _quat(clip.channels[i].values)};
+}
+
+Quaternion _quat(Float32List v) => Quaternion(v[0], v[1], v[2], v[3]);
 
 /// Puts every joint back to its resting pose.
 void restPose(Character c) {

@@ -5,7 +5,7 @@
 // others hidden and on the hidden hands' skin). Per base a row; a column
 // a clip: idle (open), drinkPotion (a fist round the bottle),
 // battleIdle@sword (right fist), battleIdle@dualSword (two fists),
-// vapeCast@vape (the claw).
+// vapeCast@vape (the cup).
 //
 //   flutter test tool/hands_sheet_test.dart --enable-impeller \
 //     --enable-flutter-gpu --dart-define=OUT=/some/dir

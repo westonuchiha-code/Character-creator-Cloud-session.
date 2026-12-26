@@ -13,9 +13,11 @@ import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'brush_clips.dart' show brushSizeOf;
+import 'cloth_markers.dart';
 import 'glb_moves.dart';
 import 'held_props.dart' show propFiles;
 import 'graphics_safety.dart';
+import 'shoe_markers.dart';
 import 'weapons/weapon_render.dart';
 
 /// A model to build off the UI thread: the design (as JSON, so it can be
@@ -37,7 +39,7 @@ FacetModel buildModelJob(ModelJob job) {
     rightHand: r == null
         ? HandShape.open
         : r.weaponTypeOf?.kind == WeaponKind.vape
-        ? HandShape.claw
+        ? HandShape.cup
         : HandShape.fist,
   );
 }
@@ -148,6 +150,7 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
   // long: they are baked on several isolates, each building the figure.
   // Without, building it again costs more than sharing the baking saves.)
   List<FacetClip>? baked;
+  Map<String, Object?>? markers;
   if (ClothRig.of(model).grids.isNotEmpty) {
     final n = math.max(1, math.min(Platform.numberOfProcessors, 8));
     final shares = await Future.wait([
@@ -158,6 +161,14 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
       for (var i = 0; i < shares.fold(0, (a, s) => a + s.length); i++)
         shares[i % n][i ~/ n],
     ];
+    // (And its cloth markers, measured the same way: cloth_markers.dart.)
+    markers = {
+      for (final share in await Future.wait([
+        for (var w = 0; w < n; w++)
+          runInBackground(_markersShare, (job.$1, job.$2, job.$3, w, n)),
+      ]))
+        ...share,
+    };
   }
   final parts = _glbParts(
     job.$1,
@@ -165,6 +176,7 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
     all: job.$3,
     allLoadouts: job.$5,
     baked: baked,
+    markers: markers,
   );
   final (faces, cloth) = await (
     paintFacePngs(model, faceSets),
@@ -176,6 +188,7 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
     clips: parts.clips,
     extras: parts.extras,
     hairVariants: parts.hairVariants,
+    stand: glbStand(model, rightHandGear(CharacterDesign.fromJson(job.$1))),
     faceSets: faceSets,
     facePngs: faces,
     clothKeys: cloth,
@@ -216,6 +229,22 @@ List<FacetClip> _clipsShare(
   );
 }
 
+/// One isolate's share of a character's cloth markers
+/// ([clothMarkerMoves] with `part`, `parts`): (design, look, all moves,
+/// part, parts).
+Map<String, Object?> _markersShare(
+  (Map<String, Object?>, int, bool, int, int) job,
+) {
+  final d = CharacterDesign.fromJson(job.$1);
+  return clothMarkerMoves(
+    buildModelJob((job.$1, job.$2)),
+    glbMoveIds(all: job.$3, loadout: designLoadout(d), brush: brushSizeOf(d)),
+    mini: d.body == 'kid',
+    part: job.$4,
+    parts: job.$5,
+  );
+}
+
 Uint8List _facetGlb(
   ModelJob job, {
   required bool all,
@@ -230,6 +259,7 @@ Uint8List _facetGlb(
     clips: parts.clips,
     extras: parts.extras,
     hairVariants: parts.hairVariants,
+    stand: glbStand(model, rightHandGear(CharacterDesign.fromJson(job.$1))),
     faceSets: faceSets,
   );
 }
@@ -247,6 +277,7 @@ _glbParts(
   required bool all,
   bool allLoadouts = false,
   List<FacetClip>? baked,
+  Map<String, Object?>? markers,
 }) {
   final d = CharacterDesign.fromJson(design);
   final sword = d.rightHand != null, shield = d.leftArm != null;
@@ -282,6 +313,15 @@ _glbParts(
         brush: brushSizeOf(d),
       ),
       ...seats.extras,
+      // (Where the shins stand out of the shoes: shoe_markers.dart.)
+      ...shoeMarkers(d),
+      // (How the hanging clothes work in each move: cloth_markers.dart.)
+      ...clothMarkers(
+        model,
+        glbMoveIds(all: all, loadout: loadout, brush: brushSizeOf(d)),
+        mini: d.body == 'kid',
+        measured: markers,
+      ),
     },
     hairVariants: seats.hairVariants,
   );
@@ -315,16 +355,27 @@ _glbParts(
       rightHand: rightHandGear(d),
       allLoadouts: job.allLoadouts,
     ),
-    extras: glbClipSet(
-      all: false,
-      sword: sword,
-      shield: shield,
-      loadout: loadout,
-      allLoadouts: job.allLoadouts,
-      brush: brushSizeOf(d),
-    ),
+    extras: {
+      ...glbClipSet(
+        all: false,
+        sword: sword,
+        shield: shield,
+        loadout: loadout,
+        allLoadouts: job.allLoadouts,
+        brush: brushSizeOf(d),
+      ),
+      // (Where the shins stand out of the shoes: shoe_markers.dart.)
+      ...shoeMarkers(d),
+      // (How the hanging clothes work in each move: cloth_markers.dart.)
+      ...clothMarkers(
+        model,
+        glbMoveIds(loadout: loadout, brush: brushSizeOf(d)),
+        mini: d.body == 'kid',
+      ),
+    },
     // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
     more: seatedGlbParts,
+    stand: glbStand(model, rightHandGear(d)),
     faceSets: FaceSets.fromJson(job.$3),
   );
   return (

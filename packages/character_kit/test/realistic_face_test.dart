@@ -154,7 +154,7 @@ void main() {
       lips: 3,
       brows: 40,
       ears: 31,
-      beard: true,
+      beard: RBeard.circle,
       moustache: true,
       glasses: true,
     );
@@ -172,11 +172,46 @@ void main() {
     expect((_export(_man()).faces['head'] as Map)['age'], 'young');
     expect((_export(_woman()).faces['head'] as Map)['age'], 'young');
     expect(RFaceArt.headAges.length, RFaceArt.heads);
-    expect(g.node('gear_beard'), isNotNull);
     expect(g.node('gear_glasses'), isNotNull);
     final plain = _export(_man());
-    expect(plain.node('gear_beard'), isNull);
     expect(plain.node('gear_glasses'), isNull);
+    // A beard is painted on the face (no piece of its own): every style
+    // is in the file's design, on the face's own picture and in its
+    // bare layer (under the mouth's tiles); a moustache is the layer
+    // over them.
+    expect(g.node('gear_beard'), isNull);
+    expect(
+      RFaceLook.fromJson({'head': 20, 'beard': true}).beard,
+      RBeard.goatee,
+    );
+    expect(RFaceLook.fromJson({'head': 20}).beard, RBeard.none);
+    int dark(_Glb f, String name) {
+      // (How many pixels of the chin's part of the picture are hair.)
+      final p = f.picture(f.imageNamed(name));
+      final q = plain.picture(plain.imageNamed(name));
+      var n = 0;
+      for (var y = p.height * 7 ~/ 10; y < p.height; y++) {
+        for (var x = 0; x < p.width; x++) {
+          if ((p.getPixel(x, y).r - q.getPixel(x, y).r).abs() > 24) n++;
+        }
+      }
+      return n;
+    }
+
+    expect(plain.imageNamed('layer_over'), -1);
+    final hair = <RBeard, int>{};
+    for (final b in RBeard.values) {
+      final f = _export(_man(RFaceLook.man.copyWith(beard: b)));
+      expect(RFaceLook.fromJson((f.extras['design'] as Map)['face']).beard, b);
+      expect(f.imageNamed('layer_over'), -1, reason: b.name);
+      hair[b] = dark(f, 'layer_bare');
+    }
+    expect(hair[RBeard.none], 0);
+    expect(hair[RBeard.soulPatch]!, greaterThan(20));
+    expect(hair[RBeard.goatee]!, greaterThan(hair[RBeard.soulPatch]! * 2));
+    expect(hair[RBeard.circle]!, greaterThan(hair[RBeard.goatee]! + 60));
+    final tash = _export(_man(RFaceLook.man.copyWith(moustache: true)));
+    expect(tash.imageNamed('layer_over'), isNot(-1));
   });
 
   test('a part, a tone or a head changed changes the pictures', () {

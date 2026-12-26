@@ -352,6 +352,12 @@ class _Builder {
   /// the far side, behind it.
   (Vector3?, double)? lift;
 
+  /// While a stack of layers is built (a face's eye: its rim, white, pupil
+  /// and lid): the one point all its faces sort at, before [lift] (null:
+  /// each at its own middle). A layer set off its stack's middle then
+  /// still sorts over the one it stands on, from every side.
+  Vector3? sortAt;
+
   int _newPiece(String kind) {
     pieces.add(WeaponPiece._(slot, role, kind));
     return pieces.length - 1;
@@ -604,6 +610,7 @@ class _Builder {
         oz = w.z;
       }
     }
+    final at = sortAt ?? mid;
     if (_ownLift != 0) {
       ox += n.x * _ownLift;
       oy += n.y * _ownLift;
@@ -617,9 +624,9 @@ class _Builder {
       // one in front of what stands on it and one behind.)
       final a = p[0], b = p[k], c = p[k + 1];
       offs.addAll([
-        ox + mid.x - (a.x + b.x + c.x) / 3,
-        oy + mid.y - (a.y + b.y + c.y) / 3,
-        oz + mid.z - (a.z + b.z + c.z) / 3,
+        ox + at.x - (a.x + b.x + c.x) / 3,
+        oy + at.y - (a.y + b.y + c.y) / 3,
+        oz + at.z - (a.z + b.z + c.z) / 3,
       ]);
     }
   }

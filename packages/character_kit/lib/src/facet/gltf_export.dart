@@ -19,7 +19,7 @@ import 'package:image/image.dart' as img;
 import 'accessories.dart' show buildHairAndAccessories;
 import 'attach_points.dart';
 import 'bare_body.dart';
-import 'body.dart' show Tex;
+import 'body.dart' show HandShape, Tex;
 import 'character.dart';
 import 'clear.dart';
 import 'cloth.dart';
@@ -172,6 +172,7 @@ Uint8List exportFacetGlb(
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
   List<FacetColourVariant> colourVariants = const [],
+  Map<String, Quaternion> stand = const {},
 }) => exportFacetGlbInfo(
   model,
   clips: clips,
@@ -186,6 +187,7 @@ Uint8List exportFacetGlb(
   hairVariants: hairVariants,
   hands: hands,
   colourVariants: colourVariants,
+  stand: stand,
 ).bytes;
 
 /// With [hairVariants] (name: the hair part's corners, standing, as
@@ -211,6 +213,10 @@ Uint8List exportFacetGlb(
 /// several isolates); used when they were solved for this model's spec,
 /// the same numbers as solving them here.
 ///
+/// [stand]: how joints are turned when no clip plays (an arm held out for
+/// the vape wand in its hand), by name; the skin is bound as ever, every
+/// joint unturned, and every clip keys every joint.
+///
 /// Like [exportFacetGlb], also giving the JSON.
 FacetGlbInfo exportFacetGlbInfo(
   FacetModel model, {
@@ -226,6 +232,7 @@ FacetGlbInfo exportFacetGlbInfo(
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
   List<FacetColourVariant> colourVariants = const [],
+  Map<String, Quaternion> stand = const {},
 }) {
   final b = _Buffers();
   final name = model.spec.name;
@@ -265,6 +272,7 @@ FacetGlbInfo exportFacetGlbInfo(
     nodes.add({
       'name': j,
       'translation': _f32([p.x, p.y, p.z]),
+      if (stand[j] case final q?) 'rotation': _f32([q.x, q.y, q.z, q.w]),
     });
     (up == null ? rootKids : kidsOf[up]!).add(nodeOf[j]!);
   }
@@ -681,6 +689,7 @@ FacetGlbInfo exportFacetGlbInfo(
               'part': 'hand',
               'hand': hand.side,
               'handShape': hand.shape.name,
+              if (hand.shape.optional) 'optional': true,
               'visible': hand.shown,
             }
           : wrist != null
@@ -709,6 +718,30 @@ FacetGlbInfo exportFacetGlbInfo(
       },
     });
     rootKids.add(nodes.length - 1);
+  }
+  // (a hand shape's old name: a hidden node of its own on the same mesh)
+  for (final hand in handOuts) {
+    for (final old in _oldHandNames.entries) {
+      if (hand.shape != old.value) continue;
+      final i = meshes.indexWhere((m) => m['name'] == hand.meshName);
+      nodes.add({
+        'name': 'mesh_hand_${hand.side}_${old.key}',
+        'mesh': i,
+        'skin': 1,
+        'extensions': {
+          'KHR_node_visibility': {'visible': false},
+        },
+        'extras': {
+          'part': 'hand',
+          'hand': hand.side,
+          'handShape': old.key,
+          'oldNameOf': old.value.name,
+          'visible': false,
+          'depthBias': _round(biasOf[i]!),
+        },
+      });
+      rootKids.add(nodes.length - 1);
+    }
   }
 
   // ---- attach points: empty nodes on the joints, after everything else

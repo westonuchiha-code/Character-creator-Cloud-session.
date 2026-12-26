@@ -500,8 +500,9 @@ shape)`. Loadouts: the Save menu's "All loadouts in .glb"
 the vape spells as `<id>@vape`, posed on the bare figure, listed in
 `clipSet.allLoadouts`. Tests: `packages/character_kit/test/hand_export_test.dart`,
 `apps/character_creator/test/glb_hands_loadouts_test.dart`.
-**Left:** the wave hand (`HandShape.wave`) is not in the file (no move
-uses it on the stage); the equip set's bare body keeps its open hands in
+(2026-12-24: the hand set replaced these three: ten mitts and four optional
+gesture hands, the claw now called the cup; app EXPORTS.md "Hands".)
+**Left:** the equip set's bare body keeps its open hands in
 its `hand` zones and its own loadout's clips; a game that hides the gear
 for a stowed clip keeps the clip's named hands (the stage keeps the fist).
 

@@ -48,10 +48,7 @@ void main() {
     expect(red.zoneColour(core), 0xFFE02020);
     expect(red.custom, isTrue);
     // Saved and read back the same.
-    expect(
-      WeaponDesign.fromJson(jsonDecode(jsonEncode(red.toJson()))),
-      red,
-    );
+    expect(WeaponDesign.fromJson(jsonDecode(jsonEncode(red.toJson()))), red);
     final a = buildWeaponModel(d)!, b = buildWeaponModel(red)!;
     expect(_colours(b, WeaponSlot.blade), isNot(_colours(a, WeaponSlot.blade)));
     expect(_colours(b, WeaponSlot.guard), _colours(a, WeaponSlot.guard));
@@ -78,7 +75,8 @@ void main() {
       WeaponChannel.gem,
       extra: 'eyes',
     );
-    final d = const WeaponDesign('roundShield').withZoneColour(zone, 0xFF00FF00);
+    final d = const WeaponDesign('roundShield')
+        .withZoneColour(zone, 0xFF00FF00);
     expect(d.options, isEmpty);
   });
 }

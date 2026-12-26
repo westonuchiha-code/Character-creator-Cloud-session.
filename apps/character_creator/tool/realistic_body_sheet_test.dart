@@ -36,6 +36,8 @@ const _moves = String.fromEnvironment(
   defaultValue: 'runningMan,cabbagePatch,walk',
 );
 const _who = String.fromEnvironment('WHO', defaultValue: 'male,female');
+// (For the moves sheet: what the body wears, 'top=r_tee_white,bottom=...'.)
+const _wear = String.fromEnvironment('WEAR');
 const _fine = int.fromEnvironment('FINE', defaultValue: 2);
 const _hang = int.fromEnvironment('HANG', defaultValue: 9);
 const _gifs = bool.fromEnvironment('GIFS', defaultValue: true);
@@ -643,6 +645,383 @@ void main() {
       }
     }
 
+    if (which.contains('accessories')) {
+      // The base set's accessories on the realistic heads and bodies:
+      // each from its own exported .glb, from the front and turned.
+      const sets = <(String, Map<String, String>)>[
+        ('snapback (kept)', {'head': 'k_snapback_navy'}),
+        ('bucket hat (kept)', {'head': 'k_bucket_khaki'}),
+        ('fedora (kept)', {'head': 'k_fedora_brown'}),
+        (
+          'hoops, round glasses (kept)',
+          {'ears': 'k_hoops', 'face': 'k_glasses_round'},
+        ),
+        ('knit beanie (new)', {'head': 'r_beanie_charcoal'}),
+        ('rust beanie (new)', {'head': 'r_beanie_rust'}),
+        ('black cap (new)', {'head': 'r_cap_black'}),
+        ('olive cap (new)', {'head': 'r_cap_olive'}),
+        ('sunglasses (new)', {'face': 'r_shades_black'}),
+        ('diamond studs (new)', {'ears': 'r_studs_diamond'}),
+        ('steel watch (new)', {'wrists': 'r_watch_steel'}),
+        ('leather watch (new)', {'wrists': 'r_watch_leather'}),
+        ('gold bracelet (new)', {'wrists': 'r_bracelet_gold'}),
+        (
+          'cap, shades, studs, chain',
+          {
+            'head': 'r_cap_black',
+            'face': 'r_shades_black',
+            'ears': 'r_studs_gold',
+            'neck': 'r_chain_gold',
+          },
+        ),
+      ];
+      const w = 230, h = 260;
+      for (final s in sexes) {
+        final sheet = _Sheet(
+          12 + sets.length * (w + 12),
+          50 + 3 * (h + 34),
+          'Realistic ${s.label.toLowerCase()}: accessories, each from its '
+          'own exported .glb',
+        );
+        for (final (i, (label, acc)) in sets.indexed) {
+          // (BUILD=big or slight: every part-by-part slider at that end.)
+          const build = String.fromEnvironment('BUILD');
+          final d = of(s).copyWith(
+            accessories: acc,
+            tweaks: build.isEmpty
+                ? null
+                : BodyTweaks.fromJson({
+                    for (final id in BodyTweaks.ids)
+                      if (id != 'neckLength') id: build == 'big' ? 1.0 : -1.0,
+                  }),
+          );
+          final (node, _, _) = await body(d, file: 'acc_${s.name}_$i');
+          File('$_out/acc_${s.name}_$i.glb').deleteSync();
+          final top = d.spec.height;
+          final wrist = acc.containsKey('wrists') && acc.length == 1;
+          final man = s == RealisticSex.male;
+          final at = wrist
+              ? Vector3(
+                  (man ? 0.27 : 0.23) *
+                      (acc['wrists'] == 'r_bracelet_gold' ? -1 : 1),
+                  man ? 0.926 : 0.88,
+                  0,
+                )
+              : Vector3(0, top - 0.17, 0);
+          for (final (k, yaw) in [0.0, 0.8, 1.5708].indexed) {
+            sheet.put(
+              await _shot(
+                r,
+                node,
+                clean,
+                at,
+                wrist ? 0.34 : 0.62,
+                wrist
+                    ? yaw * (acc['wrists'] == 'r_bracelet_gold' ? -1 : 1)
+                    : yaw,
+                w,
+                h,
+              ),
+              12.0 + i * (w + 12),
+              50.0 + k * (h + 34),
+              label,
+            );
+          }
+        }
+        await sheet.save(
+          'body_${s.name}_5_accessories'
+          '${const String.fromEnvironment('BUILD').isEmpty ? '' : '_${const String.fromEnvironment('BUILD')}'}',
+        );
+      }
+    }
+
+    if (which.contains('heads')) {
+      // The head's size against the body: as it is, and smaller.
+      const sizes = [1.0, 0.95, 0.91, 0.87];
+      const w = 300, h = 620;
+      for (final s in sexes) {
+        final sheet = _Sheet(
+          12 + sizes.length * (w + 12),
+          50 + h + 34,
+          'Realistic ${s.label.toLowerCase()}: the head as it is, and smaller',
+        );
+        for (final (i, size) in sizes.indexed) {
+          final d = of(s).copyWith(proportions: Proportions(head: size));
+          final (node, _, _) = await body(d, file: 'head_${s.name}_$i');
+          File('$_out/head_${s.name}_$i.glb').deleteSync();
+          sheet.put(
+            await _shot(
+              r,
+              node,
+              clean,
+              Vector3(0, d.spec.height / 2, 0),
+              d.spec.height * 1.08,
+              0.25,
+              w,
+              h,
+            ),
+            12.0 + i * (w + 12),
+            50,
+            size == 1 ? 'as it is now' : 'head ${(size * 100).round()}%',
+          );
+        }
+        await sheet.save('body_${s.name}_7_head_size');
+      }
+    }
+
+    if (which.contains('clothes')) {
+      // The realistic style's clothes, each outfit from its own
+      // exported .glb.
+      const outfits = <(String, Map<String, String>)>[
+        ('blue jeans alone', {'bottom': 'r_jeans_blue'}),
+        (
+          'white T-shirt, blue jeans',
+          {'top': 'r_tee_white', 'bottom': 'r_jeans_blue'},
+        ),
+        (
+          'black T-shirt, black jeans, sneakers',
+          {
+            'top': 'r_tee_black',
+            'bottom': 'r_jeans_black',
+            'shoes': 'r_sneaker_white',
+          },
+        ),
+        (
+          'white T-shirt, jeans, boots, cap, chain',
+          {
+            'top': 'r_tee_white',
+            'bottom': 'r_jeans_blue',
+            'shoes': 'r_boot_tan',
+            'head': 'r_cap_black',
+            'neck': 'r_chain_gold',
+          },
+        ),
+      ];
+      const w = 300, h = 600;
+      for (final s in sexes) {
+        final sheet = _Sheet(
+          12 + outfits.length * 4 * (w + 12),
+          50 + h + 34,
+          'Realistic ${s.label.toLowerCase()}: clothes, each outfit from its '
+          'own exported .glb',
+        );
+        for (final (i, (label, worn)) in outfits.indexed) {
+          final d = of(s).copyWith(accessories: worn);
+          final (node, _, _) = await body(d, file: 'outfit_${s.name}_$i');
+          File('$_out/outfit_${s.name}_$i.glb').deleteSync();
+          for (final (k, yaw) in const [0.3, 1.5708, 3.4].indexed) {
+            sheet.put(
+              await _shot(
+                r,
+                node,
+                clean,
+                Vector3(0, d.spec.height / 2, 0),
+                d.spec.height * 1.08,
+                yaw,
+                w,
+                h,
+              ),
+              12.0 + (i * 4 + k) * (w + 12),
+              50,
+              label,
+            );
+          }
+          // (The waist close: where the shirt's hem meets the jeans.)
+          sheet.put(
+            await _shot(
+              r,
+              node,
+              clean,
+              Vector3(0, d.spec.hipsY - 0.06, 0),
+              0.62,
+              i.isEven ? 3.6 : 0.5,
+              w,
+              h,
+            ),
+            12.0 + (i * 4 + 3) * (w + 12),
+            50,
+            'waist, close',
+          );
+        }
+        await sheet.save('body_${s.name}_8_clothes');
+      }
+    }
+
+    if (which.contains('hair')) {
+      // Every haircut of the realistic style, each from its own
+      // exported .glb: front, side, back, and the last under a cap.
+      const w = 220, h = 250;
+      for (final s in sexes) {
+        final all = [
+          for (final a in RAccessory.all)
+            if (a.slot == 'hair') a,
+        ];
+        final sheet = _Sheet(
+          12 + all.length * (w + 8),
+          50 + 4 * (h + 30),
+          'Realistic ${s.label.toLowerCase()}: every haircut, each from its '
+          'own exported .glb (last row: under a cap)',
+        );
+        for (final (i, a) in all.indexed) {
+          for (final capped in const [false, true]) {
+            final d = of(s).copyWith(
+              accessories: {
+                'hair': a.id,
+                'top': 'r_tee_black',
+                if (capped) 'head': 'r_cap_olive',
+              },
+            );
+            final (node, _, _) = await body(d, file: 'hair_${s.name}_$i');
+            File('$_out/hair_${s.name}_$i.glb').deleteSync();
+            final at = Vector3(0, d.spec.height - 0.17, 0);
+            for (final (k, yaw)
+                in (capped ? const [0.5] : const [0.25, 1.5708, 3.3]).indexed) {
+              sheet.put(
+                await _shot(r, node, clean, at, 0.66, yaw, w, h),
+                12.0 + i * (w + 8),
+                50.0 + (capped ? 3 : k) * (h + 30),
+                a.label,
+              );
+            }
+          }
+        }
+        await sheet.save('body_${s.name}_11_hair');
+      }
+    }
+
+    if (which.contains('wardrobe')) {
+      // Every top and every bottom of the realistic style, each from
+      // its own exported .glb: front and back.
+      const w = 230, h = 460;
+      for (final s in sexes) {
+        final all = [
+          for (final a in RAccessory.all)
+            if (a.slot == 'top' || a.slot == 'bottom') a,
+        ];
+        final sheet = _Sheet(
+          12 + all.length * (w + 8),
+          50 + 2 * (h + 30),
+          'Realistic ${s.label.toLowerCase()}: every top and bottom, each '
+          'from its own exported .glb',
+        );
+        for (final (i, a) in all.indexed) {
+          final d = of(s).copyWith(
+            accessories: {
+              'top': a.slot == 'top' ? a.id : 'r_tee_white',
+              'bottom': a.slot == 'bottom' ? a.id : 'r_jeans_blue',
+              'shoes': 'r_sneaker_white',
+            },
+          );
+          final (node, _, _) = await body(d, file: 'wardrobe_${s.name}_$i');
+          File('$_out/wardrobe_${s.name}_$i.glb').deleteSync();
+          for (final (k, yaw) in const [0.35, 3.5].indexed) {
+            sheet.put(
+              await _shot(
+                r,
+                node,
+                clean,
+                Vector3(0, d.spec.height / 2, 0),
+                d.spec.height * 1.08,
+                yaw,
+                w,
+                h,
+              ),
+              12.0 + i * (w + 8),
+              50.0 + k * (h + 30),
+              a.label,
+            );
+          }
+        }
+        await sheet.save('body_${s.name}_10_wardrobe');
+      }
+    }
+
+    if (which.contains('shoes')) {
+      // The realistic style's shoes, each from its own exported .glb.
+      const w = 250, h = 250;
+      final ids = [
+        for (final a in RAccessory.all)
+          if (a.slot == 'shoes') a,
+      ];
+      for (final s in sexes) {
+        final sheet = _Sheet(
+          12 + ids.length * (w + 12),
+          50 + 4 * (h + 34),
+          'Realistic ${s.label.toLowerCase()}: shoes, each from its own '
+          'exported .glb',
+        );
+        for (final (i, a) in ids.indexed) {
+          final d = of(s).copyWith(accessories: {'shoes': a.id});
+          final (node, _, _) = await body(d, file: 'shoe_${s.name}_$i');
+          File('$_out/shoe_${s.name}_$i.glb').deleteSync();
+          for (final (k, (yaw, pitch, span)) in const [
+            (0.5, -0.25, 0.5),
+            (1.5708, -0.05, 0.5),
+            (3.6, -0.3, 0.5),
+            (0.4, -0.12, 2.0),
+          ].indexed) {
+            sheet.put(
+              await _shot(
+                r,
+                node,
+                clean,
+                Vector3(0, span > 1 ? d.spec.height / 2 : 0.09, 0.03),
+                span,
+                yaw,
+                w,
+                h,
+                pitch: pitch,
+              ),
+              12.0 + i * (w + 12),
+              50.0 + k * (h + 34),
+              a.label,
+            );
+          }
+        }
+        await sheet.save('body_${s.name}_6_shoes');
+      }
+    }
+
+    if (which.contains('build')) {
+      // The bust, the belly and the muscle: each at -1 and +1 beside the
+      // body as measured, from the front of the side and from the side.
+      for (final s in sexes) {
+        const w = 230, h = 520;
+        final cases = <(String, BodyTweaks)>[
+          ('as measured', const BodyTweaks()),
+          ('bust -1', const BodyTweaks(bust: -1)),
+          ('bust +1', const BodyTweaks(bust: 1)),
+          ('belly -1', const BodyTweaks(belly: -1)),
+          ('belly +1', const BodyTweaks(belly: 1)),
+          ('muscle -1', const BodyTweaks(muscle: -1)),
+          ('muscle +1', const BodyTweaks(muscle: 1)),
+          ('all three +1', const BodyTweaks(bust: 1, belly: 1, muscle: 1)),
+        ];
+        final sheet = _Sheet(
+          12 + cases.length * (w + 12),
+          50 + 2 * (h + 34),
+          'Realistic ${s.label.toLowerCase()}: bust, belly and muscle '
+          'sliders, each from its own exported .glb',
+        );
+        for (final (i, (label, t)) in cases.indexed) {
+          final (node, _, _) = await body(
+            of(s).copyWith(tweaks: t),
+            file: 'build_${s.name}_$i',
+          );
+          File('$_out/build_${s.name}_$i.glb').deleteSync();
+          for (final (k, yaw) in [0.45, 1.5708].indexed) {
+            sheet.put(
+              await _shot(r, node, clean, Vector3(0, 1.02, 0), 2.2, yaw, w, h),
+              12.0 + i * (w + 12),
+              50.0 + k * (h + 34),
+              label,
+            );
+          }
+        }
+        await sheet.save('body_${s.name}_4_build');
+      }
+    }
+
     Future<ui.Image?> ref(String name) async {
       final file = File('$_refs/$name');
       if (_refs.isEmpty || !file.existsSync()) return null;
@@ -764,7 +1143,14 @@ void main() {
 
     if (which.contains('moves')) {
       for (final s in sexes) {
-        final d = of(s);
+        final d = _wear.isEmpty
+            ? of(s)
+            : of(s).copyWith(
+                accessories: {
+                  for (final w in _wear.split(','))
+                    w.split('=').first: w.split('=').last,
+                },
+              );
         final rig = realisticRig(RealisticBody.build(d));
         final ids = _moves.split(',');
         final clips = [for (final id in ids) bakeRealisticClip(id, rig)];
@@ -810,8 +1196,13 @@ void main() {
               );
             }
           }
-          await sheet.save('body_${s.name}_5_moves');
+          await sheet.save(
+            _wear.isEmpty
+                ? 'body_${s.name}_5_moves'
+                : 'body_${s.name}_9_clothes_moves',
+          );
         }
+        if (_wear.isNotEmpty) continue;
         if (!_gifs) continue;
         for (final id in ids) {
           final clip = anims[id]!;

@@ -15,6 +15,7 @@ import 'parts.dart';
 import 'spec.dart';
 import 'weapons.dart';
 import 'wardrobe/fabric.dart';
+import 'wardrobe/legwear.dart' show bareLegR;
 import 'wardrobe/print_panel.dart';
 
 /// Sliders on a body type (1: as measured). [height] scales the whole
@@ -77,6 +78,14 @@ class Proportions {
 ///  * [feet]: feet and shoes 18% longer and wider.
 ///  * [neckLength]: the head 13% of its height higher (8% lower at -1:
 ///    the chin must clear the collar).  [neckWidth]: neck 22% thicker.
+///  * [bust]: the chest's front 30% fuller at its fullest height (12%
+///    flatter at -1), fading out to the waist and the collarbones.
+///  * [belly]: the belly's front 50% further out and the waist 13% wider
+///    (10% flatter and 6% narrower at -1), fading out to the chest and
+///    the seat.
+///  * [muscle]: upper arms 22% thicker (forearms 14%), the chest and
+///    shoulders 8% wider and deeper, the neck 10% thicker, thighs 12%
+///    and calves 8% thicker; the waist, wrists and ankles stay.
 /// Head size is [Proportions.head].
 class BodyTweaks {
   const BodyTweaks({
@@ -90,9 +99,13 @@ class BodyTweaks {
     this.feet = 0,
     this.neckLength = 0,
     this.neckWidth = 0,
+    this.bust = 0,
+    this.belly = 0,
+    this.muscle = 0,
   });
   final double torsoWidth, torsoLength, hips, armWidth, armLength;
   final double hands, legWidth, feet, neckLength, neckWidth;
+  final double bust, belly, muscle;
 
   /// How far a slider may go either way.
   static const min = -1.0, max = 1.0;
@@ -103,12 +116,15 @@ class BodyTweaks {
     'neckWidth',
     'torsoWidth',
     'torsoLength',
+    'bust',
+    'belly',
     'hips',
     'armWidth',
     'armLength',
     'hands',
     'legWidth',
     'feet',
+    'muscle',
   ];
 
   /// A name to show for the slider [id].
@@ -117,12 +133,15 @@ class BodyTweaks {
     'neckWidth': 'Neck width',
     'torsoWidth': 'Torso width',
     'torsoLength': 'Torso length',
+    'bust': 'Bust',
+    'belly': 'Belly',
     'hips': 'Hips',
     'armWidth': 'Arm thickness',
     'armLength': 'Arm length',
     'hands': 'Hand size',
     'legWidth': 'Leg thickness',
     'feet': 'Foot size',
+    'muscle': 'Muscle',
   };
 
   bool get isIdentity => values.values.every((v) => v == 0);
@@ -133,12 +152,15 @@ class BodyTweaks {
     'neckWidth': neckWidth,
     'torsoWidth': torsoWidth,
     'torsoLength': torsoLength,
+    'bust': bust,
+    'belly': belly,
     'hips': hips,
     'armWidth': armWidth,
     'armLength': armLength,
     'hands': hands,
     'legWidth': legWidth,
     'feet': feet,
+    'muscle': muscle,
   };
 
   double operator [](String id) => values[id] ?? 0;
@@ -170,8 +192,67 @@ class BodyTweaks {
       feet: v('feet'),
       neckLength: v('neckLength'),
       neckWidth: v('neckWidth'),
+      bust: v('bust'),
+      belly: v('belly'),
+      muscle: v('muscle'),
     );
   }
+
+  // ---- what the bust, the belly and the muscle do, by height
+
+  // A rounded hump: 1 at [peak], 0 from [below] under it and [above]
+  // over it.
+  static double _hump(double x, double peak, double below, double above) {
+    final d = x < peak ? (peak - x) / below : (x - peak) / above;
+    return d >= 1 ? 0 : 0.5 + 0.5 * math.cos(d * math.pi);
+  }
+
+  /// How a body's trunk changes at the height [y] of the body [s] as
+  /// measured (before any slider): what its width, its front and its
+  /// back are multiplied by for the [bust], the [belly] and the
+  /// [muscle]. All 1 with the three at 0.
+  ({double wide, double front, double back}) trunkAt(FacetSpec s, double y) {
+    if (bust == 0 && belly == 0 && muscle == 0) {
+      return (wide: 1, front: 1, back: 1);
+    }
+    // Up the belly: 0 at the hips, 1 at the chest. Up the chest: 0 at
+    // the chest's joint, 1 at the shoulders (under 0: down to the waist).
+    final h = (y - s.hipsY) / (s.chestY - s.hipsY);
+    final q = y >= s.chestY
+        ? (y - s.chestY) / (s.shoulderY - s.chestY)
+        : (y - s.chestY) / (s.chestY - s.spineY);
+    final onBust = _hump(q, 0.37, 0.95, 0.6);
+    final onBelly = _hump(h, 0.3, 0.62, 0.62);
+    final onChest = _hump(q, 0.45, 1.0, 0.75);
+    final b = belly > 0 ? belly : belly * 0.6;
+    return (
+      wide:
+          (1 + (belly > 0 ? 0.13 : 0.06) * belly * onBelly) *
+          (1 + 0.08 * muscle * onChest),
+      front:
+          (1 + (bust > 0 ? 0.30 : 0.12) * bust * onBust) *
+          (1 + (belly > 0 ? 0.50 : 0.10) * belly * onBelly) *
+          (1 + 0.08 * muscle * onChest),
+      back: (1 + 0.04 * b * onBelly) * (1 + 0.08 * muscle * onChest),
+    );
+  }
+
+  /// What the [muscle] multiplies an arm's thickness by along it (0 the
+  /// shoulder, 1 the elbow, 2 the wrist), and a leg's (0 the hip, 1 the
+  /// knee, 2 the ankle).
+  double armMuscle(double at) =>
+      1 + muscle * (at <= 1 ? 0.22 : 0.22 * (2 - at).clamp(0.0, 1.0) * 0.62);
+  double legMuscle(double at) =>
+      1 +
+      muscle *
+          (at <= 0.8
+              ? 0.12
+              : at <= 1
+              ? 0.12 - 0.10 * (at - 0.8) / 0.2
+              : 0.02 + 0.06 * _hump(at, 1.3, 0.3, 0.6));
+
+  /// What the [muscle] multiplies the neck's thickness by.
+  double get neckMuscle => 1 + 0.10 * muscle;
 }
 
 /// The face and head: the eye shape (an [EyePart] id) and where the eyes
@@ -777,6 +858,16 @@ class CharacterDesign {
     kept: kept,
   );
 
+  /// What [copyWith]'s clearable fields are when they are left out: not
+  /// an id, a name or a number anything has.
+  static const _asIs = '\u0000as is';
+
+  /// This design with the given fields changed; what is left out stays as
+  /// it is. The fields that can be empty ([print], [backPrint], [allOver],
+  /// [treatment], [sleevePrint], [backName], [number] and [outer]) are
+  /// emptied by giving null: `copyWith(outer: null)` takes the outerwear
+  /// off. For the others null leaves them as they are. What is carried is
+  /// changed with [withWeapon] and [withLeftHand].
   CharacterDesign copyWith({
     String? name,
     String? body,
@@ -790,14 +881,14 @@ class CharacterDesign {
     String? socks,
     Map<PartSlot, String>? accessories,
     Map<String, int>? colors,
-    String? print,
-    String? backPrint,
-    String? allOver,
-    String? treatment,
-    String? sleevePrint,
-    String? backName,
-    String? number,
-    String? outer,
+    String? print = _asIs,
+    String? backPrint = _asIs,
+    String? allOver = _asIs,
+    String? treatment = _asIs,
+    String? sleevePrint = _asIs,
+    String? backName = _asIs,
+    String? number = _asIs,
+    String? outer = _asIs,
     bool? outerOpen,
     Map<String, FabricFinish>? finishes,
     Map<String, String>? clear,
@@ -824,14 +915,14 @@ class CharacterDesign {
     socks: socks ?? this.socks,
     accessories: accessories ?? this.accessories,
     colors: colors ?? this.colors,
-    print: print ?? this.print,
-    backPrint: backPrint ?? this.backPrint,
-    allOver: allOver ?? this.allOver,
-    treatment: treatment ?? this.treatment,
-    sleevePrint: sleevePrint ?? this.sleevePrint,
-    backName: backName ?? this.backName,
-    number: number ?? this.number,
-    outer: outer ?? this.outer,
+    print: identical(print, _asIs) ? this.print : print,
+    backPrint: identical(backPrint, _asIs) ? this.backPrint : backPrint,
+    allOver: identical(allOver, _asIs) ? this.allOver : allOver,
+    treatment: identical(treatment, _asIs) ? this.treatment : treatment,
+    sleevePrint: identical(sleevePrint, _asIs) ? this.sleevePrint : sleevePrint,
+    backName: identical(backName, _asIs) ? this.backName : backName,
+    number: identical(number, _asIs) ? this.number : number,
+    outer: identical(outer, _asIs) ? this.outer : outer,
     outerOpen: outerOpen ?? this.outerOpen,
     finishes: finishes ?? this.finishes,
     clear: clear ?? this.clear,
@@ -1428,9 +1519,8 @@ class CharacterDesign {
     // (Armour over a top is always closed: the top shows where it is
     // open.)
     final overTop = outerP != null && outerP.overTop;
-    final topP = outerP != null && (!outerOpen || overTop) && !seeThrough
-        ? outerP
-        : need(FacetParts.top(top), 'top "$top"');
+    final wornAsTop = outerP != null && (!outerOpen || overTop) && !seeThrough;
+    final topP = wornAsTop ? outerP : need(FacetParts.top(top), 'top "$top"');
     final topId = topP.id;
     final bottomP = need(FacetParts.bottom(bottom), 'bottom "$bottom"');
     final shoeP = need(FacetParts.shoes(shoes), 'shoes "$shoes"');
@@ -1570,8 +1660,9 @@ class CharacterDesign {
       scopes: {
         for (final scope in [...ColorScope.all, ColorScope.outer])
           if (hasScope(scope)) scope: _palette(colorsIn(scope)),
-        // (Zipped up, the jacket is worn as the top: in its own colours.)
-        if (identical(topP, outerP) && hasScope(ColorScope.outer))
+        // (Zipped up, the jacket is worn as the top: in its own colours.
+        // Open, the top keeps its own, even one that is the same part.)
+        if (wornAsTop && hasScope(ColorScope.outer))
           ColorScope.top: _palette(colorsIn(ColorScope.outer)),
         if (outerP != null && !seeThrough && FacetParts.top(top)?.hood != null)
           ColorScope.hood: _palette(colorsIn(ColorScope.top)),
@@ -1645,6 +1736,9 @@ class CharacterDesign {
       shoeH: shoe.height,
       headZ: b.headZ,
       stance: b.stance,
+      bareShin: leg.every(
+        (r) => r.t < 1.4 || r.rx <= bareLegR(form, r.t) * 1.001,
+      ),
     );
     return proportions.isIdentity && tweaks.isIdentity
         ? spec
@@ -1828,8 +1922,9 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
       s.head.height * k * t.neckLength * (t.neckLength > 0 ? 0.13 : 0.08);
   // Across the torso: the chest's share of a ring (0 at the hips, 1 from
   // the chest up) and how much of it is collar (1 at the neck).
-  final neckW = 1 + 0.22 * t.neckWidth;
+  final neckW = (1 + 0.22 * t.neckWidth) * t.neckMuscle;
   TorsoRing ring(TorsoRing r) {
+    final m = t.trunkAt(s, r.y);
     final u = ((r.y - s.hipsY) / (s.chestY - s.hipsY)).clamp(0.0, 1.0);
     final c = 1 - ((s.neckY - r.y) / (s.neckY - s.chestY) * 2).clamp(0.0, 1.0);
     final chest = u * (1 - c), hip = 1 - u;
@@ -1839,9 +1934,9 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
         1 + 0.10 * t.torsoWidth * chest + 0.08 * t.hips * hip + (neckW - 1) * c;
     return TorsoRing(
       y(r.y),
-      r.w * w * (r.y >= s.chestY ? p.shoulders : 1) * wide,
-      r.front * w * deep,
-      r.back * w * deep,
+      r.w * w * (r.y >= s.chestY ? p.shoulders : 1) * wide * m.wide,
+      r.front * w * deep * m.front,
+      r.back * w * deep * m.back,
       square: r.square,
       z: r.z * k,
       v: r.v,
@@ -1856,7 +1951,8 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
   double legW(double at) =>
       w *
       (1 + 0.20 * t.legWidth * (1 - 0.3 * at.clamp(0.0, 2.0))) *
-      (1 + 0.10 * t.hips * (1 - at).clamp(0.0, 1.0));
+      (1 + 0.10 * t.hips * (1 - at).clamp(0.0, 1.0)) *
+      t.legMuscle(at);
   final h = s.head;
   return FacetSpec(
     name: s.name,
@@ -1944,8 +2040,8 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
               for (final r in s.clearLayer!.arm)
                 LimbRing(
                   r.t,
-                  r.rx * armW,
-                  rz: r.rz * armW,
+                  r.rx * armW * t.armMuscle(r.t),
+                  rz: r.rz * armW * t.armMuscle(r.t),
                   v: r.v,
                   z: r.z * k,
                   x: r.x * k,
@@ -1968,7 +2064,12 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     neckY: y(s.neckY),
     neckR: s.neckR * w * neckW,
     shoulderY: y(s.shoulderY),
-    shoulderX: s.shoulderX * k * p.shoulders * (1 + 0.14 * t.torsoWidth),
+    shoulderX:
+        s.shoulderX *
+        k *
+        p.shoulders *
+        (1 + 0.14 * t.torsoWidth) *
+        (1 + 0.04 * t.muscle),
     chestY: y(s.chestY),
     spineY: y(s.spineY),
     hipsY: y(s.hipsY),
@@ -1985,8 +2086,8 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
       for (final r in s.arm)
         LimbRing(
           r.t,
-          r.rx * armW,
-          rz: r.rz * armW,
+          r.rx * armW * t.armMuscle(r.t),
+          rz: r.rz * armW * t.armMuscle(r.t),
           v: r.v,
           z: r.z * k,
           x: r.x * k,
@@ -2009,6 +2110,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     shoeH: s.shoeH * k,
     headZ: s.headZ * k,
     stance: s.stance * k,
+    bareShin: s.bareShin,
   );
 }
 
