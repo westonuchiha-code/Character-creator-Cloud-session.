@@ -674,6 +674,8 @@ Future<PackResult> writeGamePack(
               'skidMarks': [for (final f in l) at(f)],
             if (r['timesOfDay'] case final List<Map<String, Object?>> l)
               'timesOfDay': [for (final f in l) at(f)],
+            if (r['cars'] case final List<Map<String, Object?>> l)
+              'cars': [for (final f in l) at(f)],
           },
       ],
       'files': {for (final f in w.files.entries) '$dir/${f.key}': f.value},

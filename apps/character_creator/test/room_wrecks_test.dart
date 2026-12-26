@@ -258,4 +258,56 @@ void main() {
     );
     expect(read, yard);
   });
+
+  test('a place in a game pack: every file its rooms list is there', () async {
+    final tmp = await Directory.systemTemp.createTemp('wreck_place_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    // (With skid marks and other times of day too: all three lists.)
+    final yard = withTimeOfDay(
+      scrapYard().copyWith(floor: 'phGrass'),
+      DayTime.dusk,
+    );
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Places',
+      things: const [],
+      places: [
+        RoomBuilding(
+          name: 'Yard',
+          seed: 1,
+          links: const [],
+          rooms: [
+            BuildingRoom(
+              key: 'yard',
+              floor: 0,
+              role: 'yard',
+              design: yard,
+              x: 0,
+              z: 0,
+            ),
+          ],
+        ),
+      ],
+      look: FacetLook.ps1,
+      buildRoom: (j) async => placeRoomJob(j),
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/${r.folder}';
+    final list = jsonDecode(File('$root/pack.json').readAsStringSync()) as Map;
+    final place = (list['things'] as List).cast<Map>().single;
+    final room = (place['rooms'] as List).cast<Map>().single;
+    for (final k in ['room', 'file']) {
+      expect(File('$root/${room[k]}').existsSync(), isTrue, reason: k);
+    }
+    for (final k in ['skidMarks', 'timesOfDay', 'cars']) {
+      final files = (room[k] as List).cast<Map>();
+      expect(files, isNotEmpty, reason: k);
+      for (final f in files) {
+        final on = File('$root/${f['file']}');
+        expect(on.existsSync(), isTrue, reason: '$k: ${f['file']}');
+        expect(on.lengthSync(), f['bytes']);
+      }
+    }
+  });
 }

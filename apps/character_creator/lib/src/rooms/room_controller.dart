@@ -1136,15 +1136,15 @@ bool isRoomBytes(List<int> bytes) {
 Uint8List roomGlbJob((Map<String, Object?>, int) job) =>
     exportRoomGlb(RoomDesign.fromJson(job.$1)!, look: FacetLook.values[job.$2]);
 
-/// The room's other times of day's .glb files, by their suffixes
-/// (room_kit's [roomTimeOfDayFiles]; none when no time is set), built
-/// off the UI thread: the design and the look's index.
 /// The room's placed cars' .glb files, by their suffixes (car_kit's
 /// [roomCarCompanions]; none when it has no car), built off the UI
 /// thread: the design and the look's index.
 Map<String, Uint8List> roomCarsJob((Map<String, Object?>, int) job) =>
     roomCarCompanions(job.$1, look: FacetLook.values[job.$2]);
 
+/// The room's other times of day's .glb files, by their suffixes
+/// (room_kit's [roomTimeOfDayFiles]; none when no time is set), built
+/// off the UI thread: the design and the look's index.
 Map<String, Uint8List> roomTimesJob((Map<String, Object?>, int) job) =>
     roomTimeOfDayFiles(
       RoomDesign.fromJson(job.$1)!,

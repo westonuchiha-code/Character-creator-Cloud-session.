@@ -4885,13 +4885,14 @@ Every fresh dungeon is walked before it is given out
 on its own edits): every link has its doorway or ledge at both ends, no
 two rooms of a level lie over each other, nothing stands in a doorway,
 in every room each way through, lever, chest and marked spot can be
-walked to from where one comes in, and from outside every room is
+walked to from where one comes in (a marked spot, a chest's too, to
+within 0.3 m: it is on clear floor), and from outside every room is
 reached, a locked door only after the lever that opens it (the lever is
 always in the room on the near side of its door, linked to it with
 `unlock`). Checked by `packages/room_kit/test/dungeon_fresh_test.dart`
 (the four own numbers still give the sample files; 50 numbers of each
 kind all pass and all differ; the check itself catches a blocked
-doorway, a lever cut off and a room walled off) and
+doorway, a lever cut off, a chest mark on rubble and a room walled off) and
 `apps/character_creator/test/new_dungeon_test.dart` (the button, the
 same number again, exported whole and read back).
 
@@ -6230,6 +6231,7 @@ Each entry of `things`:
 | `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
 | `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points; with "Inventory icons" ticked each also has `icon` (`{file, size, bytes}`: `<name> - carried <slot> icon.png`) |
 | `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
+| `timesOfDay` | (outdoor areas set to a time of day) `[{slot, file, bytes}]`, `slot` = the time's id (`dawn`, `day`, `dusk`, `night`, and `dawn.lightsoff`: dawn with its lamps off, when the area has lights): the area's own .glb at each other time, beside the room's (its .glb's `extras.timeOfDay` says what each one is) |
 | `cars` | (rooms with a car standing in them) `[{slot, file, bytes}]`, `slot` = the object's id: each car's own .glb beside the room's (see Cars standing in a room) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `lighting` (the lighting look its design is shown in: an id of `lighting/lighting.json`), `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
@@ -6260,7 +6262,9 @@ Checked by `apps/character_creator/test/game_pack_test.dart` (one of each
 kind: the list matches the files, every file is the creator's own export,
 engine3d reads every .glb back; a monster, effects, portraits, a
 character's props and its carried weapons: the same test file; a whole
-place: `place_export_test.dart`; inventory icons, read back from the list
+place: `place_export_test.dart`; a room's skid marks, other times of day and
+cars, the files "Export 3D model" writes: `pack_room_files_test.dart`;
+inventory icons, read back from the list
 as square pictures of the thing: `pack_icons_test.dart`).
 
 ## Fit markers: what works with what (`fitMarkers`)
