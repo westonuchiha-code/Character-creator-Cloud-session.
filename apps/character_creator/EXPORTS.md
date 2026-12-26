@@ -5039,6 +5039,9 @@ links both ways, walking, marks, the `.glb`) and
 `packages/room_kit/test/dungeon_objects_test.dart` (the dressing; rough and
 crumbled rooms: saved, closed, clear to walk, in the export).
 
+The things a player uses or avoids in a dungeon (levers, plates, gates,
+traps, torches; the same group) are in "Dungeon workings", below.
+
 ## Room: `<name>.glb`
 
 | What | Value |
@@ -5360,6 +5363,181 @@ In Godot:
     func set_look(obj: Node3D, look: int) -> void:
         for n in obj.find_children("*_look_*", "", true, false):
             n.visible = n.get_meta("extras", {}).get("look", -1) == look
+
+### Dungeon workings
+
+The things a player uses or avoids in a dungeon: 24 objects, ids `dw...`,
+group `Dungeon` (room_kit's `dungeonWorkings`,
+`packages/room_kit/lib/src/dungeon_workings.dart`; checked by
+`packages/room_kit/test/dungeon_workings_test.dart`, which exports each one
+and reads its finishes, states and moving parts back). Each is an ordinary
+object in the room's `.glb`: `obj_<id>`, its type in `extras.object`, its
+`state` and `states`, its tags in `extras.logic`, everything in "Room object
+states" above. They can stand in any room, not only a dungeon.
+
+Mount `floor`: y = 0 is the floor, the object's middle over its node. `wall`:
+the node is at the foot of the wall, on its face, +Z out into the room.
+`ceiling`: the node is on the ceiling, the thing hangs down from it.
+Footprint is width x depth in cells of 0.5 m, before its `turn`.
+
+**The pieces.** The first state is the one a new one starts in, but for the
+flame jet, torch and brazier, which start `on`.
+
+| `object` | What it is | Mount | Cells | `states` | Moving node |
+|----------|------------|-------|-------|----------|-------------|
+| `dwWallLever` | Wall lever | wall | 1 x 1 | `off`, `on` | `<id>_lever` |
+| `dwFloorLever` | Floor lever | floor | 1 x 1 | `off`, `on` | `<id>_lever` |
+| `dwPlate` | Pressure plate | floor | 2 x 2 | `up`, `down` | `<id>_plate` |
+| `dwCrystalSwitch` | Crystal switch: its crystal glows while `on` | floor | 1 x 1 | `off`, `on` | none |
+| `dwPushBlock` | Push block, a metre cube of stone | floor | 2 x 2 | none | `<id>_block` |
+| `dwPushCrate` | Push crate, the same size | floor | 2 x 2 | none | `<id>_block` |
+| `dwPortcullis` | Portcullis in its stone frame | floor | 3 x 1 | `closed`, `open` | `<id>_gate` |
+| `dwCellDoor` | Barred cell door in its metal frame | floor | 3 x 1 | `closed`, `open`, `locked` | `<id>_door` |
+| `dwStoneDoor` | Sliding stone door in its frame | floor | 3 x 1 | `closed`, `open` | `<id>_slab` |
+| `dwHatch` | Floor hatch, a ladder's top under its lid | floor | 2 x 2 | `closed`, `open` | `<id>_lid` |
+| `dwLadder` | Wall ladder, 2.5 m | wall | 1 x 1 | none | none |
+| `dwPlatform` | Moving platform over its base | floor | 2 x 2 | `low`, `high` | `<id>_platform` |
+| `dwCrackedWall` | Cracked wall between two piers; `broken`, a gap with a low heap in it | floor | 3 x 1 | `whole`, `broken` | none: parts by state |
+| `dwSpikes` | Spike floor | floor | 2 x 2 | `up`, `down` | `<id>_spikes` |
+| `dwBlade` | Swinging blade on its frame | floor | 4 x 2 | `still`, `swinging` | `<id>_blade` |
+| `dwDartSlot` | Dart slot, three darts | wall | 1 x 1 | `ready`, `fired` | `<id>_darts` |
+| `dwFlameJet` | Flame jet: its flame shows while `on` | floor | 1 x 1 | `off`, `on` | none |
+| `dwCrumbleTile` | Crumbling tile in its rim | floor | 2 x 2 | `whole`, `shaking`, `fallen` | `<id>_tile` |
+| `dwWarpPlate` | Warp plate: its core and posts glow while `on` | floor | 2 x 2 | `off`, `on` | none |
+| `dwTorch` | Wall torch: its flame shows while `on` | wall | 1 x 1 | `off`, `on`, `broken` | none |
+| `dwBrazier` | Brazier: its fire shows while `on` | floor | 2 x 2 | `off`, `on`, `broken` | none |
+| `dwCage` | Hanging cage on its chain | ceiling | 2 x 2 | `up`, `down` | `<id>_cage` |
+| `dwWinch` | Chain winch | floor | 2 x 1 | `stopped`, `turning` | `<id>_drum` |
+| `dwAltar` | Item altar | floor | 2 x 2 | `empty`, `holding` | none |
+
+The ways through are 2.1 m high, as every door is, and 1 m wide (the broken
+wall 0.76 m at its narrowest). Every body fits as it comes (the tallest,
+`lean`, stands 1.86 m); one with height, legs and head all at their most is
+2.36 m and does not.
+
+**What moves, and how far.** A moving node is a child of `obj_<id>`, standing
+on its `pivot` (object space, metres). Its `extras`: `moves` (its name
+without the id), `pivot`, then `axis` and `openAngle` (radians) if it turns
+or `slide` (`[x, y, z]` metres) if it slides, each the whole travel, and
+`at`: where along that travel each state is (0 as built, 1 the whole
+travel).
+
+| `object` | `pivot` | Whole travel | `at` | Other keys |
+|----------|---------|--------------|------|------------|
+| `dwWallLever` | `[0, 1.2, 0.13]` | `openAngle` 1.9, `axis` x: the arm swings down | `off` 0, `on` 1 | |
+| `dwFloorLever` | `[0, 0.27, 0]` | `openAngle` 0.7, `axis` x: from leaning back to leaning forward (+Z) | `off` 0, `on` 1 | |
+| `dwPlate` | `[0, 0.016, 0]` | `slide` `[0, -0.04, 0]` | `up` 0, `down` 1 | |
+| `dwPushBlock`, `dwPushCrate` | `[0, 0, 0]` | `slide` `[0, 0, 1]`: one push | none | `pushed: true`, `step: 1` (metres a push), `any: 'x or z, either way'` |
+| `dwPortcullis` | `[0, 0, 0]` | `slide` `[0, 2.1, 0]`: up through its lintel, clear of the way | `closed` 0, `open` 1 | |
+| `dwCellDoor` | `[-0.5, 0, 0]` | `openAngle` -1.6, `axis` y: out toward +Z on its left hinges | `closed` 0, `open` 1, `locked` 0 | |
+| `dwStoneDoor` | `[0, 0, 0]` | `slide` `[0, -2.06, 0]`: down into the floor | `closed` 0, `open` 1 | |
+| `dwHatch` | `[0, 0.07, -0.36]` | `openAngle` -1.75, `axis` x: the lid's front edge lifts, up and over its back hinge | `closed` 0, `open` 1 | `climb: 'down'` |
+| `dwPlatform` | `[0, 0.2, 0]` | `slide` `[0, 2, 0]` | `low` 0, `high` 1 | `carries: true`, `any: 'a game may slide it any way'` |
+| `dwSpikes` | `[0, 0, 0]` | `slide` `[0, -0.5, 0]` | `up` 0, `down` 1 | `hazard: 'spikes'` |
+| `dwBlade` | `[0, 2.38, 0.22]` | `openAngle` 0.95, `axis` z: from hanging straight to one end of its swing | `still` 0, `swinging` 1 | `hazard: 'blade'`, `swings: 'both ways from the middle'` |
+| `dwDartSlot` | `[0, 1.2, 0.1]` | `slide` `[0, 0, 6]`: how far the darts fly, straight out | `ready` 0, `fired` 1 | `hazard: 'darts'` |
+| `dwCrumbleTile` | `[0, 0, 0]` | `slide` `[0, -3, 0]` | `whole` 0, `shaking` 0, `fallen` 1 | `hazard: 'fall'` |
+| `dwCage` | `[0, -0.04, 0]` | `slide` `[0, -0.9, 0]`: let down on its chain | `up` 0, `down` 1 | `holds: 'a prisoner or a prize'` |
+| `dwWinch` | `[0, 0.55, 0]` | `openAngle` 6.2832, `axis` x: one whole turn | `stopped` 0, `turning` 1 | `turns: 'on and on'` |
+
+**A moving part is in the file as built, whatever `state` the object is in.**
+The Room Creator does not move it either: a portcullis set to `open` says
+`state: 'open'` and its gate still stands shut. The game poses it, on
+loading the room too.
+
+**To drive one**: with `t` = `at[state]` (or anything from 0 to 1 on the way),
+the node turns by `openAngle` x `t` about `axis`, or stands at `pivot` +
+`slide` x `t`; both in the object's own space, about the pivot it already
+stands on. In Godot, beside `set_state` above:
+
+    func pose_part(part: Node3D, t: float) -> void:
+        var x: Dictionary = part.get_meta("extras", {})
+        if x.has("axis"):
+            var a: Array = x["axis"]
+            part.quaternion = Quaternion(Vector3(a[0], a[1], a[2]), x["openAngle"] * t)
+        if x.has("slide"):
+            var p: Array = x["pivot"]
+            var s: Array = x["slide"]
+            part.position = Vector3(p[0], p[1], p[2]) + Vector3(s[0], s[1], s[2]) * t
+
+    func pose_state(obj: Node3D, state: String) -> void:
+        for n in obj.find_children("*", "Node3D", true, false):
+            var at: Dictionary = n.get_meta("extras", {}).get("at", {})
+            if at.has(state):
+                pose_part(n, at[state])
+
+Those that are not simply 0 to 1:
+
+- The blade swings both ways: `t` goes from 1 to -1 and back while it is
+  `swinging`.
+- The winch's drum turns on and on: `t` keeps growing while it is `turning`.
+- A push block or crate goes `step` metres a push along x or z, either way,
+  from where it now is; it has no states and no `at`. Its `slide` is one of
+  the four pushes. Nothing of it stays behind: a game may move `obj_<id>`
+  itself instead.
+- The platform's `slide` is a lift of 2 m; a game may send it along any path.
+  Its base stays on the floor.
+- The dart slot's three darts are one node; pose it back to 0 to load it
+  again.
+- What slides down (the stone door, the spikes, the
+  tile) goes under y = 0: the floor hides it, but in a room above another
+  it shows below, so there hide the node once it is down.
+- The cracked wall does not move: its stretch is under `<id>_state_whole`, the
+  heap it leaves under `<id>_state_broken` (`shownIn`, as above), each with
+  its four finishes inside. The piers and the bits at its foot stay. The file
+  has no flying pieces, no `logic.breaks`, and it is not in
+  `extras.breakables` (those are what a car knocks down).
+- The hatch's shaft is a dark square at floor level, not a hole. `climb:
+  'down'` says that it leads down. The wall ladder has no extras of its own
+  for climbing: know it by its `object`.
+
+**The four finishes** are the object's looks: one shape, each in the stone,
+metal, trim and wood of one dungeon kind. All four are in every file, the
+ones not shown hidden.
+
+| Look | For | `switch.looks` name | `flags` | Nodes |
+|------|-----|---------------------|---------|-------|
+| 0 | `cave` | `original` | `{alt: false, look: 0}` | `<id>_look_0` |
+| 1 | `ruin` | `Ruin finish` | `{alt: true, look: 0}` | `<id>_look_1` |
+| 2 | `sewer` | `Sewer finish` | `{alt: false, look: 1}` | `<id>_look_2` |
+| 3 | `factory` | `Factory finish` | `{alt: false, look: 2}` | `<id>_look_3` |
+
+`switch.lookNow` is the one shown. There is more than one node of a name (the
+body's, one inside the moving part, one inside each state's node, one for what
+glows): show every
+`<id>_look_<n>` of the look wanted and hide the rest, as `set_look` above
+does. A flame is the same in all four, so it is under no look node.
+
+**Light and glow** follow the state rules above.
+
+- The flame jet, torch and brazier are lights (`logic.light`, points in object
+  space): the jet `glow` `[0, 0.9, 0]`, `colour` `#FF9A40`, `range` 5; the torch
+  `[0, 1.95, 0.3]`, `#FFA850`, 6; the brazier `[0, 1.3, 0]`, `#FFA850`, 7. Their
+  flame is under `<id>_state_on` (`shownIn: ['on']`), a still shape: a flicker
+  is the game's. `off` and `broken` look the same: no flame.
+- The crystal switch and the warp plate glow while `on` (`glowIn: ['on']`,
+  `<id>_glow` and `<id>_glow_off`). They are not lights: no `logic.light`.
+- The altar's square, the platform's two cores and the stone door's gem are
+  bright paint, not lights: they look the same in every state.
+
+**The rest of what they say**
+
+- Triggers (`logic.trigger`, `when: 'use'`): the two levers `kind: 'lever'`,
+  the pressure plate `'button'`, the crystal switch and the warp plate
+  `'switch'`. They work what they are linked to (`links`, see Room logic).
+  `toggle` steps a target between the first two of its `states`: `closed` and
+  `open` on a gate, `up` and `down` on the spikes, `whole` and `shaking` on
+  the tile.
+- The altar's `logic.surface.top` is 1.0: the thing it holds stands 1 m up, over
+  the object's middle. `empty` and `holding` change nothing in how it looks.
+- `shaking` on the crumbling tile has no pose of its own (`at` 0): the shake is
+  the game's.
+
+**The game decides** how fast anything moves, what a trap hurts and how much,
+what a switch opens, what may push a block and where it stops, when a tile
+shakes and falls and whether it comes back, what breaks the cracked wall, where
+a hatch, a ladder or a warp plate leads, and what blocks the way in each
+state.
 
 ### Fences that break
 

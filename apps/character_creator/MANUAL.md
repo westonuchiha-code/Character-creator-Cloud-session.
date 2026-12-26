@@ -2886,6 +2886,38 @@ lips, a sill at each end: laid end to end down a tunnel). The metal,
 wood, cardboard and water on them are the owner's photo textures, not
 flat colours.
 
+Dungeon workings (Objects, **Dungeon** group too): 24 things a player uses
+or avoids in a dungeon. Each has its states (on Logic, **State**), given
+here in brackets:
+- **Switches**: a **Wall lever** and a **Floor lever** (off, on), a
+  **Pressure plate** (up, down) and a **Crystal switch** (off, on: its
+  crystal glows). Link them to what they work, like any switch.
+- **To push**: a **Push block** of stone and a **Push crate**, a metre each
+  way (no states).
+- **Ways through**: a **Portcullis** and a **Sliding stone door** (closed,
+  open), a **Cell door** (closed, open, locked), a **Floor hatch** with the
+  top of its ladder under the lid (closed, open), a **Wall ladder** (no
+  states), a **Moving platform** (low, high) and a **Cracked wall** (whole,
+  broken).
+- **Traps**: a **Spike floor** (up, down), a **Swinging blade** (still,
+  swinging), a **Dart slot** for a wall (ready, fired), a **Flame jet**
+  (off, on) and a **Crumbling tile** (whole, shaking, fallen).
+- **Fixtures**: a **Warp plate** (off, on: it glows), a **Wall torch** and a
+  **Brazier** (off, on, broken: the fire shows while on), a **Hanging cage**
+  for the ceiling (up, down), a **Chain winch** (stopped, turning) and an
+  **Item altar** (empty, holding; a small thing can stand on it).
+
+Each comes in four finishes, one for each kind of dungeon. Its **Look** (on
+Logic) swaps between **Original** (the cave's purple-grey rock and rusted
+iron), **Ruin finish** (sandstone and brass), **Sewer finish** (stained
+concrete and green painted iron) and **Factory finish** (concrete, scratched
+steel and hazard yellow). The export carries all four.
+
+The Room Creator shows a flame or a glow as the state has it, but not
+movement: a portcullis set to **Open** still stands shut in the picture and
+in the `.glb`. Its state is saved, and its gate is a part of its own with how
+far it moves, so the game opens it (EXPORTS.md, Dungeon workings).
+
 Rooms join by open passages; a ledge's stairs lead to the next level. In
 walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**
 take you through. Every room carries its marked spots: a start where you

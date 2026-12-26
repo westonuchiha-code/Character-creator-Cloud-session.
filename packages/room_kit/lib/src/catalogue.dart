@@ -19,6 +19,7 @@ import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
 import 'nature_objects.dart';
 import 'dungeon_objects.dart';
+import 'dungeon_workings.dart';
 import 'tobacco_objects.dart';
 import 'soda_objects.dart';
 import 'tape_objects.dart';
@@ -1306,6 +1307,7 @@ final roomObjects = <RoomObjectType>[
   // The outdoors' trees, bushes, rocks, grass and flowers.
   ...natureObjects,
   ...dungeonObjects,
+  ...dungeonWorkings,
   // Along the streets: lamps, signs, bins, the bus stop and the rest.
   ...streetObjects,
   ...trackObjects,
