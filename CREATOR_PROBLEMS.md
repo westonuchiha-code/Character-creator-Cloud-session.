@@ -45,6 +45,6 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | Found | Problem | Found by | State | Would help |
 |---|---|---|---|---|
 | 12-26 | Long category names, and deleting creator saves | Bug check | Fixed, bug-check (details to come) | |
-| 12-11 to 12-26 | Every Windows build in this repo failed: its name ends in a dot, which Windows drops, so the checkout never found its folder | Main | Fix 08e271f on main; first build with it is running | |
+| 12-11 to 12-26 | Every Windows build in this repo failed: its name ends in a dot, which Windows drops, so the checkout never found its folder | Main | Fixed on main, 08e271f: the first Windows build in this repo went through on 12-26, 19:17 UTC | |
 | 12-26 | Large test runs hit their time limit when many run at once, which looks like a failure | Main | Open | Slow suites split; a time-out reported apart from a real failure |
 | 12-26 | Helper sessions can't send a message to the main session (the server refuses), so main has to read their replies | All helpers | Worked around | |
