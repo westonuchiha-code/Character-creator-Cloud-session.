@@ -13,7 +13,8 @@ import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:room_kit/room_kit.dart';
 
 import '../exports.dart';
-import '../rooms/room_controller.dart' show roomGlbJob, roomTimesJob;
+import '../rooms/room_controller.dart'
+    show roomCarsJob, roomGlbJob, roomTimesJob;
 
 /// The places the creator has ready: Sunny Court and each dungeon.
 List<RoomBuilding> get readyPlaces => roomBuildings;
@@ -38,7 +39,11 @@ PlaceRoomFiles placeRoomJob((Map<String, Object?>, int) job) {
   final glb = roomGlbJob(job);
   return (
     glb: glb,
-    companions: {...roomSkidCompanions(glb), ...roomTimesJob(job)},
+    companions: {
+      ...roomSkidCompanions(glb),
+      ...roomTimesJob(job),
+      ...roomCarsJob(job),
+    },
   );
 }
 
@@ -82,18 +87,27 @@ Future<PlaceWritten> writePlace(
     final made = await build((json, look.index));
     await put(r.glbFile, made.glb);
     final skids = <Map<String, Object?>>[], times = <Map<String, Object?>>[];
+    final cars = <Map<String, Object?>>[];
     for (final e in made.companions.entries) {
       final name = '${r.key}${e.key}';
       await put(name, e.value);
-      // (`.skid_<set>.png`, else `.<time>.glb`.)
+      // (`.skid_<set>.png`, `.car_<object id>.glb`, else `.<time>.glb`.)
       final skid = e.key.startsWith('.skid_');
-      (skid ? skids : times).add({
-        'slot': skid
-            ? e.key.substring(6, e.key.length - 4)
-            : e.key.substring(1, e.key.length - 4),
-        'file': name,
-        'bytes': e.value.length,
-      });
+      final car = e.key.startsWith('.car_');
+      (skid
+              ? skids
+              : car
+              ? cars
+              : times)
+          .add({
+            'slot': skid
+                ? e.key.substring(6, e.key.length - 4)
+                : car
+                ? e.key.substring(5, e.key.length - 4)
+                : e.key.substring(1, e.key.length - 4),
+            'file': name,
+            'bytes': e.value.length,
+          });
     }
     rooms.add({
       'key': r.key,
@@ -105,6 +119,7 @@ Future<PlaceWritten> writePlace(
       'bytes': made.glb.length,
       if (skids.isNotEmpty) 'skidMarks': skids,
       if (times.isNotEmpty) 'timesOfDay': times,
+      if (cars.isNotEmpty) 'cars': cars,
     });
   }
   onProgress?.call(b.rooms.length, b.rooms.length);

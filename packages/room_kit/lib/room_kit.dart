@@ -46,6 +46,7 @@ export 'src/decal_objects.dart';
 export 'src/design.dart';
 export 'src/dungeon_finishes.dart' show dungeonFinishes, dungeonKindFinishes;
 export 'src/dungeons.dart';
+export 'src/room_cars.dart';
 export 'src/dungeon_objects.dart' show dungeonObjects;
 export 'src/vault.dart' show vaultRise;
 export 'src/finishes.dart';

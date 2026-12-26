@@ -28,7 +28,7 @@ import 'package:room_kit/room_kit.dart'
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
 import 'package:car_kit/car_kit.dart'
-    show CarDesign, CarKit, CarPicture, CarText, Drive;
+    show CarDesign, CarKit, CarPicture, CarText, DamageStage, Drive, sceneryCar;
 import 'package:monster_kit/monster_kit.dart' show MonsterDesign, SlimeSpec;
 
 import 'backdrops/backdrop.dart';

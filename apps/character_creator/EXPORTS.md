@@ -3724,7 +3724,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `outdoor`, `fence`, `sky` | only outdoors: `outdoor: true`, the fence's height in metres (0: none, else 0.6-2.0), the sky's colour (`#RRGGBB`). No ceiling; doors in the fence are gateways (gaps), no windows |
 | `skyFade` | only outdoors, optional: the sky fading from `sky` overhead to `horizon` (`#RRGGBB`) at the horizon, and maybe a `glow` (`#AARRGGBB`, alpha = strength) `glowTurn` degrees round from the area's back (-z, clockwise seen from above) and `glowHeight` degrees over the horizon; `fadeHeight` (degrees): the fade goes by how high one looks, the horizon colour at the horizon to `sky` from that high up (quickest near the horizon: `(1 - angle / fadeHeight)²` of the way to the horizon colour). Without it the sky is one colour |
 | `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up). Styles `passage` and `archway` are open doorways (3 cells; 2.4 m square-topped, 2.6 m arched): a bare hole lined by the wall's own finish, nothing in it, no states, never locked |
-| `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects) |
+| `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects), `car` (a Car Creator car standing as scenery: its whole car design JSON, kind `car`, its `damage` in it; then `type` is `car-<w>x<d>-<cm>`, the cells it is across and long and its height in centimetres, worked out from the built car; see Cars standing in a room) |
 | `streets` | only outdoors, when there are some (at most 12): see Streets |
 | `landforms` | only outdoors with a terrain, when there are some (at most 16): see Levels and ramps |
 | `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor; `solid: true` (left out otherwise): a solid ledge, filled down to the floor (its sides in the walls' finish, its parapet a darker lip of it, its steps in the floor's colour), no columns, nothing under it; on a solid ledge only, `finish` (its sides and lip in this wall finish instead of the walls') and `lip` (its parapet's height, 0-1 m in 0.05 steps; 0: none; left out: the full 1 m) |
@@ -5033,7 +5033,63 @@ room JSON: it can be rebuilt from the .glb).
 `bigspace_test.dart` check it.
 
 Beside it: `<name>.skid_<set>.png` for each set of skid marks its grounds
-take (see Skid marks).
+take (see Skid marks), and `<name>.car_<object id>.glb` for each car
+standing in it (see Cars standing in a room).
+
+### Cars standing in a room
+
+The Room Creator's Objects page, "Wrecked cars", stands a Car Creator car
+in a room or an area as scenery, every part of it at the wrecked stage.
+In the room's files it is an object like any other, plus one file of its
+own:
+
+- **In the room's design** (`.room.json`): an object whose `type` is
+  `car-<w>x<d>-<cm>` and whose `car` is the car's whole design (load it in
+  the Car Creator, or read its `body`, `parts`, `colours` and `damage`).
+  Its cells are taken: `objectCells`, the walk map and `checkPlace` treat
+  it as a solid thing of that size.
+- **In the room's .glb**: the node `obj_<id>` at the middle of its
+  footprint on the floor, turned as its `turn` says, with no mesh of its
+  own. Its `extras` are an object's (`object`: the type, `id`, `label`,
+  `cell`, `footprint`, `turn`...) plus `car: {suffix, design}`:
+  `suffix` is what follows the room's file name less `.glb` to name the
+  car's file (`.car_<id>.glb`), `design` the car's design again.
+- **The car's file** (`<room>.car_<id>.glb`): a whole Car Creator export,
+  exactly as "Cars" describes it (parts that open, lamps, every damage
+  stage of every part with the wrecked ones shown: Cars: Damage). Like
+  every export it faces +Z, as its node does.
+
+To put it in the scene: load the car's file, make it a child of
+`obj_<id>` and move it so the middle of its box is over the node and its
+lowest point on the floor (`extras.bounds` of the car's file gives the
+box; no turn is needed). In Godot:
+
+```gdscript
+func add_room_cars(room: Node3D, room_path: String) -> void:
+    for node in room.find_children("obj_*", "Node3D", true, false):
+        var car: Dictionary = node.get_meta("extras", {}).get("car", {})
+        if car.is_empty():
+            continue
+        var path := room_path.trim_suffix(".glb") + str(car["suffix"])
+        var model: Node3D = load(path).instantiate()
+        var b: Dictionary = model.get_meta("extras", {})["bounds"]
+        var lo: Array = b["min"]
+        var hi: Array = b["max"]
+        model.position = -Vector3(
+            (lo[0] + hi[0]) / 2.0, lo[1], (lo[2] + hi[2]) / 2.0)
+        node.add_child(model)
+```
+
+The creator only stands it there wrecked. How wrecked it looks in a game
+is the game's to pick: every stage is in the car's file, switched as
+Cars: Damage says (show a part's `good` nodes and hide its `wrecked`
+ones for a parked car that still runs). A game pack lists the files
+under the room's `cars` (`[{slot, file, bytes}]`, `slot` = the object's
+id) and a whole place lists them the same way under each room.
+`packages/car_kit/test/room_car_test.dart` and
+`apps/character_creator/test/room_wrecks_test.dart` read them back;
+`packages/car_kit/tool/room_wreck_sheet_test.dart` draws all nine bodies
+standing in an area.
 
 ### Skid marks
 
@@ -6156,6 +6212,7 @@ Each entry of `things`:
 | `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
 | `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points; with "Inventory icons" ticked each also has `icon` (`{file, size, bytes}`: `<name> - carried <slot> icon.png`) |
 | `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
+| `cars` | (rooms with a car standing in them) `[{slot, file, bytes}]`, `slot` = the object's id: each car's own .glb beside the room's (see Cars standing in a room) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `lighting` (the lighting look its design is shown in: an id of `lighting/lighting.json`), `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
 
@@ -6170,7 +6227,7 @@ ticked; see Whole places) is listed after the effects as a thing of
 `kind` `building`: `name`, `dungeon` (its kind, when it is one), `look`,
 `file` (its join file, `places/<place>/<name>.building.json`), `bytes`,
 `rooms` (each: `key`, `name`, `floor`, `role`, `room`: its `.room.json`,
-`file`: its `.glb`, `bytes`, and `skidMarks` / `timesOfDay` as a room
+`file`: its `.glb`, `bytes`, and `skidMarks` / `timesOfDay` / `cars` as a room
 thing has them) and `files` (every file of the place, path: bytes). The
 ready places need nothing saved to the Locker.
 

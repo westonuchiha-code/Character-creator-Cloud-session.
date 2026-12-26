@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter/foundation.dart';
+import 'package:car_kit/car_kit.dart' show carTypeFor, roomCarCompanions;
 import 'package:room_kit/room_kit.dart';
 
 import '../saved_library.dart';
@@ -170,6 +171,19 @@ class RoomController extends ChangeNotifier {
     heldOpening = null;
     _incoming = const [];
     held = PlacedObject(id: '', type: type, x: cursorX, z: cursorZ, item: item);
+    clampCursor();
+    notifyListeners();
+    return true;
+  }
+
+  /// Puts a Car Creator car in hand as scenery (its design's JSON, its
+  /// damage in it): false if it cannot be built.
+  bool holdCar(Map<String, Object?> car) {
+    final type = carTypeFor(car);
+    if (type == null) return false;
+    heldOpening = null;
+    _incoming = const [];
+    held = PlacedObject(id: '', type: type, x: cursorX, z: cursorZ, car: car);
     clampCursor();
     notifyListeners();
     return true;
@@ -1129,6 +1143,12 @@ Uint8List roomGlbJob((Map<String, Object?>, int) job) =>
 /// The room's other times of day's .glb files, by their suffixes
 /// (room_kit's [roomTimeOfDayFiles]; none when no time is set), built
 /// off the UI thread: the design and the look's index.
+/// The room's placed cars' .glb files, by their suffixes (car_kit's
+/// [roomCarCompanions]; none when it has no car), built off the UI
+/// thread: the design and the look's index.
+Map<String, Uint8List> roomCarsJob((Map<String, Object?>, int) job) =>
+    roomCarCompanions(job.$1, look: FacetLook.values[job.$2]);
+
 Map<String, Uint8List> roomTimesJob((Map<String, Object?>, int) job) =>
     roomTimeOfDayFiles(
       RoomDesign.fromJson(job.$1)!,

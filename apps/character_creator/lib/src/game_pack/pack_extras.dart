@@ -24,7 +24,9 @@ import '../weapons/weapon_render.dart' show buildWeaponJob;
 /// One file written beside a character's (or room's) .glb: [suffix]
 /// replaces `.glb` in its name; [role] says what it is: `prop` (a held
 /// prop its clips show), `weapon` (a weapon or shield it carries, in
-/// [slot]) or `skid` (a room's skid marks of set [slot]).
+/// [slot]), `skid` (a room's skid marks of set [slot]), `time` (a
+/// room at another time of day) or `car` (a car standing in a room as
+/// scenery, [slot] its object's id).
 typedef PackCompanion = ({
   String suffix,
   String role,

@@ -11,6 +11,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:lighting_kit/lighting_kit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:car_kit/car_kit.dart' show RoomCars, attachRoomCars;
 import 'package:room_kit/room_kit.dart';
 
 import '../backdrops/backdrop.dart';
@@ -359,6 +360,7 @@ class RoomStageState extends State<RoomStage>
   final _renderer = GpuRenderer();
   final _scene = roomScene();
   RoomView? _view;
+  RoomCars? _cars;
 
   /// The lighting look the design names, on the scene (lighting_kit).
   late final _preview = LookPreview(_scene);
@@ -459,6 +461,7 @@ class RoomStageState extends State<RoomStage>
     if (_ghost case (_, final page)) releaseImage(page);
     triangles.dispose();
     _view?.dispose();
+    _cars?.dispose();
     super.dispose();
   }
 
@@ -573,6 +576,15 @@ class RoomStageState extends State<RoomStage>
           v.dispose();
           return;
         }
+        // (The cars standing in it as scenery, on their nodes.)
+        final cars = await GraphicsSafety.gpuWork(() => attachRoomCars(v, d));
+        if (!mounted) {
+          cars.dispose();
+          v.dispose();
+          return;
+        }
+        final oldCars = _cars;
+        _cars = cars;
         // (Counted whole, before any wall is cut away for the camera.)
         triangles.count(v.root, TriangleBudget.room);
         final old = _view;
@@ -586,6 +598,7 @@ class RoomStageState extends State<RoomStage>
         _built = d;
         _builtBody = _bodyOf(d);
         old?.dispose();
+        oldCars?.dispose();
         final (near, far) = roomFogRange(d);
         // (Indoors: no sky, the stage's own fog; read before an outdoor
         // sky changes it.)

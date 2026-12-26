@@ -33,7 +33,8 @@ import '../monsters/monster_render.dart' show monsterGlbJob;
 import '../render.dart' show facetGlbJob, gearGlbJob;
 import '../rides/ride_controller.dart' show rideFromBytes;
 import '../rides/ride_render.dart' show rideGlbJob;
-import '../rooms/room_controller.dart' show roomFromBytes, roomGlbJob;
+import '../rooms/room_controller.dart'
+    show roomCarsJob, roomFromBytes, roomGlbJob;
 import '../vehicles/vehicle_controller.dart' show vehicleFromBytes;
 import '../vehicles/vehicle_render.dart' show buildVehicleJob;
 import '../weapons/weapon_controller.dart' show weaponFromBytes;
@@ -119,7 +120,8 @@ PackFiles packThingJob(PackJob job) {
         companions: const [],
       );
     case 'room':
-      final glb = roomGlbJob((roomFromBytes(bytes).toJson(), look));
+      final roomJson = roomFromBytes(bytes).toJson();
+      final glb = roomGlbJob((roomJson, look));
       return (
         glb: glb,
         sidecars: const {},
@@ -130,6 +132,14 @@ PackFiles packThingJob(PackJob job) {
               suffix: e.key,
               role: 'skid',
               slot: e.key.substring(6, e.key.length - 4),
+              bytes: e.value,
+            ),
+          // (The cars standing in it: room_cars.dart.)
+          for (final e in roomCarsJob((roomJson, look)).entries)
+            (
+              suffix: e.key,
+              role: 'car',
+              slot: e.key.substring(5, e.key.length - 4),
               bytes: e.value,
             ),
           // (Its other times of day: time_of_day.dart.)
@@ -440,6 +450,7 @@ Future<PackResult> writeGamePack(
     // and its portraits.
     final props = <Map<String, Object?>>[], carried = <Map<String, Object?>>[];
     final skids = <Map<String, Object?>>[], times = <Map<String, Object?>>[];
+    final roomCars = <Map<String, Object?>>[];
     // Its inventory icon (a weapon's, an item's), and each carried
     // weapon's: `<its file's name> icon.png` beside it.
     String? iconError;
@@ -473,6 +484,7 @@ Future<PackResult> writeGamePack(
         'prop' => props,
         'skid' => skids,
         'time' => times,
+        'car' => roomCars,
         _ => carried,
       }).add({
         if (c.slot != null) 'slot': c.slot,
@@ -514,6 +526,7 @@ Future<PackResult> writeGamePack(
       if (carried.isNotEmpty) 'carried': carried,
       if (skids.isNotEmpty) 'skidMarks': skids,
       if (times.isNotEmpty) 'timesOfDay': times,
+      if (roomCars.isNotEmpty) 'cars': roomCars,
       if (pics.isNotEmpty) 'portraits': pics,
       'portraitsError': ?picsError,
     });

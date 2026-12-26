@@ -20,6 +20,10 @@ class RoomSession {
   /// The Item Creator's saved items (read only: the Objects page's Items).
   ItemLibrary? items;
 
+  /// The Car Creator's saved cars (read only: the Objects page's
+  /// Wrecked cars).
+  CarLibrary? cars;
+
   /// Who walked the room last (walk mode).
   CharacterDesign? walker;
 }
@@ -658,10 +662,27 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       (s.items ??= ItemLibrary(
         Shell.of(context).storage,
       )).load().then((_) => _redraw());
+      (s.cars ??= CarLibrary(
+        Shell.of(context).storage,
+      )).load().then((_) => _redraw());
     }
   }
 
   bool _itemsRead = false;
+
+  /// The cars to stand as wrecks: the saved ones, then the ready-made.
+  late final _wrecks = <CarDesign, Map<String, Object?>>{};
+  Map<String, Object?> _wreckOf(CarDesign c) =>
+      _wrecks[c] ??= sceneryCar(c, stage: DamageStage.wrecked);
+
+  /// Puts a car (its design's JSON) in hand and goes to Place.
+  void holdCar(Map<String, Object?> car) {
+    if (!ctl.holdCar(car)) return;
+    final place = roomCategories.indexWhere((c) => c.id == 'place');
+    Future.microtask(() {
+      if (mounted) goCategory(place);
+    });
+  }
 
   @override
   void dispose() {
@@ -725,6 +746,13 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         ),
     ],
     onHoldItem: holdItem,
+    cars: [
+      for (final c in s.cars?.items ?? const <CarDesign>[])
+        (name: c.name, item: _wreckOf(c), picture: s.cars!.thumb(c)),
+      for (final c in CarKit.presets)
+        (name: c.name, item: _wreckOf(c), picture: null),
+    ],
+    onHoldCar: holdCar,
     rooms: {
       for (final r in s.library?.items ?? const <RoomDesign>[]) r.name,
       for (final r in roomSamples) r.name,
@@ -1341,6 +1369,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       d.toJson(),
       s.look.index,
     ));
+    // (And each car standing in it, as its own file.)
+    final cars = await runInBackground(roomCarsJob, (d.toJson(), s.look.index));
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,
@@ -1348,7 +1378,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
-      companions: {...skids, ...times},
+      companions: {...skids, ...times, ...cars},
     );
     if (msg != null) _snack(msg);
   }

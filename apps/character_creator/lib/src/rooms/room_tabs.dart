@@ -34,10 +34,17 @@ class RoomCtx {
     this.onBattleCameraHere,
     this.ask,
     this.items = const [],
+    this.cars = const [],
     this.rooms = const [],
     ValueChanged<Map<String, Object?>>? onHoldItem,
+    ValueChanged<Map<String, Object?>>? onHoldCar,
   }) : onHoldOpening = onHoldOpening ?? ((_) {}),
-       onHoldItem = onHoldItem ?? ((_) {});
+       onHoldItem = onHoldItem ?? ((_) {}),
+       onHoldCar = onHoldCar ?? ((_) {});
+
+  /// The Car Creator's cars to stand as wrecks (saved, then ready-made).
+  final List<SavedRoomItem> cars;
+  final ValueChanged<Map<String, Object?>> onHoldCar;
   final RoomController controller;
   final ValueChanged<String> onHold;
   final List<SavedRoomItem> items;
@@ -73,8 +80,13 @@ typedef SavedRoomItem = ({
 
 /// A saved item's picture in the grid (its icon if it has none).
 class SavedItemPicture extends StatelessWidget {
-  const SavedItemPicture(this.picture, {super.key});
+  const SavedItemPicture(
+    this.picture, {
+    super.key,
+    this.icon = Icons.category_outlined,
+  });
   final Future<Uint8List?>? picture;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
@@ -82,15 +94,14 @@ class SavedItemPicture extends StatelessWidget {
     builder: (context, snap) {
       final png = snap.data;
       if (png == null) {
-        return const Center(child: Icon(Icons.category_outlined));
+        return Center(child: Icon(icon));
       }
       return Image.memory(
         png,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.none,
         gaplessPlayback: true,
-        errorBuilder: (_, _, _) =>
-            const Center(child: Icon(Icons.category_outlined)),
+        errorBuilder: (_, _, _) => Center(child: Icon(icon)),
       );
     },
   );
@@ -2534,6 +2545,29 @@ List<PageRow> _objectRows(RoomCtx ctx) {
         gridTitle: 'ITEMS',
         tile: 0.8,
       ),
+    // (The Car Creator's cars as scenery: picked, one is in hand in
+    // Place, every part of it wrecked.)
+    if (ctx.cars.isNotEmpty)
+      ChoiceRow(
+        'Wrecked cars',
+        [
+          for (final i in ctx.cars)
+            Choice(
+              i.name,
+              selected: false,
+              pick: () => ctx.onHoldCar(i.item),
+              picture: () => SavedItemPicture(
+                i.picture,
+                icon: Icons.directions_car_outlined,
+              ),
+            ),
+        ],
+        id: 'wrecks',
+        kind: ChoiceKind.add,
+        none: 'Pick a car',
+        gridTitle: 'WRECKED CARS',
+        tile: 0.8,
+      ),
     NoteRow(
       '${d.objects.length} of ${d.objectCap} objects in the room'
       '${d.objectCap > RoomDesign.maxObjects ? ' (a big space holds more)' : ''}',
@@ -2549,7 +2583,10 @@ List<PageRow> _placeRows(RoomCtx ctx) {
   final w = c.heldOpening, here = c.openingHere;
   final wCheck = c.openingCheck;
   String name(PlacedObject o) =>
-      roomItemDesign(o.item)?.name ?? roomObjectType(o.type)?.label ?? o.type;
+      roomItemDesign(o.item)?.name ??
+      (o.car?['name'] is String ? 'Wrecked ${o.car!['name']}' : null) ??
+      roomObjectType(o.type)?.label ??
+      o.type;
   final d = c.design;
   return [
     if (d.decks.isNotEmpty)

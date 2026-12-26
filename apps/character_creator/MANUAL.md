@@ -2189,6 +2189,16 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   and it is in your hand in Place.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
+- **Wrecked cars**: your saved Car Creator cars, then the ready-made ones.
+  Pick one and it is in your hand in Place as a wreck (every part of it at
+  the wrecked stage): scenery for a scrapyard, a roadside or a back lot. It
+  takes up its real size (each of the nine bodies its own), turns like any
+  object, nothing else can be put on it and nobody walks through it; Place
+  calls it "Wrecked" and the car's name. It is saved with the room and
+  exported with it every way: Export 3D model writes the car as its own
+  file beside the room's, and a Game pack and Export whole place do the
+  same (EXPORTS.md, Cars standing in a room). A game can show the same car
+  less damaged: its file holds every damage stage.
 - **Low detail, for other creators**: the soda cans (shut, open, crushed,
   tall), the glass and plastic bottles and the beer glass also come in a
   low-detail version (8 sides, fewer rings, no pull tab or cap underside:
