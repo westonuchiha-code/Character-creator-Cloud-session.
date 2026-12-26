@@ -13,7 +13,9 @@
 //  * with things (moves_everyday_things.dart): a hand radio, a map,
 //    typing standing up, binoculars, carrying a box (standing, walking,
 //    putting it down, picking it up), petting an animal, a throw with a
-//    pull first.
+//    pull first;
+//  * a hatch (moves_everyday_hatch.dart): down into it, standing in it,
+//    out again.
 //
 // The body is scored from where the weight is (moves_body.dart: the feet
 // stay where they are put). Each move is played at furniture, and says
@@ -27,7 +29,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
-import 'hand_place.dart' show HandAim, HandGoal, HandScene, faceReach;
+import 'hand_place.dart' show DeckFeet, HandAim, HandGoal, HandScene, faceReach;
 import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_gait.dart';
@@ -35,6 +37,7 @@ import 'moves_human.dart';
 import 'rig.dart';
 
 part 'moves_everyday_beats.dart';
+part 'moves_everyday_hatch.dart';
 part 'moves_everyday_seat.dart';
 part 'moves_everyday_shop.dart';
 part 'moves_everyday_stand.dart';
@@ -112,6 +115,9 @@ class Everyday {
     this.workAt,
     this.cues = const [],
     this.made,
+    this.startsAt,
+    this.endsAt,
+    this.deck,
   });
   final String id, label;
   final double duration;
@@ -138,13 +144,22 @@ class Everyday {
   /// base figure metres from the root), if the move works on one.
   final (double, double, double)? workAt;
 
+  /// Where the figure stands as the move starts and as it ends, where
+  /// that is not at the root (climbing into and out of a hatch: on the
+  /// deck); base figure metres from the root.
+  final (double, double, double)? startsAt, endsAt;
+
+  /// The feet while they stand on something higher than the floor the
+  /// root is on.
+  final DeckFeet? deck;
+
   /// Moments a game may want to mark (a hammer's `hit`, a weld's
   /// `sparksOn` and `sparksOff`): (name, seconds).
   final List<(String, double)> cues;
 
   /// Its group in a game export (`townRest`, `townWork`, `townShop`,
   /// `townThings`, `townStand`, `townTalk`,
-  /// `townBeats`, `townSeat`).
+  /// `townBeats`, `townSeat`, `townHatch`).
   final String group;
 }
 
@@ -1011,6 +1026,7 @@ final everydayAll = <Everyday>[
   ...everydayTalk,
   ...everydayBeats,
   ...everydaySeat,
+  ...everydayHatch,
 ];
 
 /// The everyday moves by id.
@@ -1029,6 +1045,7 @@ final everydayGroups = <(String, List<String>)>[
   ('Everyday: talking', [for (final e in everydayTalk) e.id]),
   ('Everyday: scene beats', [for (final e in everydayBeats) e.id]),
   ('Everyday: sitting and talking', [for (final e in everydaySeat) e.id]),
+  ('Everyday: in a hatch', [for (final e in everydayHatch) e.id]),
 ];
 
 /// The hands hand_place.dart puts for each ([HandAim]s).
@@ -1040,6 +1057,7 @@ final everydayHands =
         HandAim? right,
         double? top,
         List<(double, double)> rests,
+        DeckFeet? deck,
       })
     >{
       for (final e in everydayAll)
@@ -1049,6 +1067,7 @@ final everydayHands =
             right: e.right,
             top: e.seatAt == null ? null : e.furniture.first.top,
             rests: e.rests,
+            deck: e.deck,
           ),
     };
 
@@ -1147,6 +1166,8 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
             if (i == 0 && e.seatAt != null) 'rests': true,
           },
       ],
+      if (e.startsAt case final p?) 'startsAt': p3(p),
+      if (e.endsAt case final p?) 'endsAt': p3(p),
       if (e.workAt case final p?) 'workAt': p3(p),
       if (e.cues.isNotEmpty)
         'cues': [

@@ -8,6 +8,9 @@
 //    is at the furniture's top), and the hands that rest on a counter
 //    are on it;
 //  * no elbow or wrist goes through the trunk;
+//  * going into and out of a hatch nothing goes through the deck round
+//    it, the feet stand on the deck and on the floor inside, and in it
+//    the hands are on its rim;
 //  * the moves that follow each other join (getting on a stool ends
 //    where sitting there starts, and so on).
 // They are on the Moves page, in a game export with what a game needs to
@@ -119,6 +122,32 @@ double _frontAt(Character c, double from, double to) {
   return front;
 }
 
+/// How deep [c], as posed now, is in a deck round a hatch: the body, its
+/// clothes and its limbs may go through the opening ([half] wide each way
+/// round the root), never through the deck beside it, which lies between
+/// [low] and [high]. Metres past the rim's edge, 0 when clear.
+double _intoDeck(Character c, double half, double low, double high) {
+  updateSkins(c.root);
+  var worst = 0.0;
+  for (final n in c.root.children) {
+    final mesh = n.mesh;
+    if (n.skin == null || mesh == null) continue;
+    final p = mesh.positions, ix = mesh.indices;
+    for (var f = 0; f < ix.length; f++) {
+      final a = ix[f] * 3, b = ix[f % 3 == 2 ? f - 2 : f + 1] * 3;
+      // (the edge a-b where it passes the middle of the deck)
+      final mid = (low + high) / 2;
+      final ya = p[a + 1] - mid, yb = p[b + 1] - mid;
+      if ((ya > 0) == (yb > 0)) continue;
+      final u = ya / (ya - yb);
+      final x = p[a] + (p[b] - p[a]) * u;
+      final z = p[a + 2] + (p[b + 2] - p[a + 2]) * u;
+      worst = math.max(worst, math.max(x.abs(), z.abs()) - half);
+    }
+  }
+  return worst;
+}
+
 Map<String, Object?> _json(Uint8List glb) {
   final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
   return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
@@ -144,6 +173,9 @@ const _joins = [
   ('benchIdle', 'benchUp'),
   ('boxPickUp', 'boxIdle'),
   ('boxPutDown', 'boxPickUp'),
+  ('hatchIn', 'turretStand'),
+  ('turretStand', 'hatchOut'),
+  ('hatchOut', 'hatchIn'),
 ];
 
 /// The moves with a hand at the figure's own face, and a moment it is there.
@@ -213,7 +245,13 @@ void main() {
         if (e.seatAt case final at?) {
           restPose(c);
           clip.apply(math.min(at, e.duration - 1e-5));
-          seat = restUnder(c.root, lying: true);
+          // (on a deck round a hatch the thighs lie too, as far as its edge)
+          final edge = e.deck?.edge;
+          seat = restUnder(
+            c.root,
+            lying: true,
+            edge: edge == null ? null : edge * k,
+          );
           // The body rests on its furniture: its underside at the top
           // the move is made for.
           expect(seat, isNotNull, reason: why);
@@ -1001,6 +1039,98 @@ void main() {
             expect(fit['handReachesFace'], isTrue, reason: why);
           }
         }
+        if (e.group == 'townHatch') {
+          final rim = e.furniture.first;
+          expect(rim.kind, 'hatch', reason: why);
+          for (var i = 0; i <= n; i += 2) {
+            final t = math.min(e.duration * i / n, e.duration - 1e-5);
+            final w = posed(t);
+            // Through the opening, never through the deck.
+            expect(
+              _intoDeck(
+                    c,
+                    rim.w / 2 * k,
+                    (rim.top - 0.05) * k,
+                    (rim.top - 0.02) * k,
+                  ) /
+                  k,
+              lessThan(0.005),
+              reason: '$why at $t: through the deck',
+            );
+            if (e.id != 'turretStand') continue;
+            for (final j in ['handL', 'handR']) {
+              final p = joint(w, j);
+              expect(
+                p.y - rim.top,
+                inInclusiveRange(0.0, 0.09),
+                reason: '$why at $t: $j on the rim',
+              );
+              expect(
+                p.x.abs() - rim.w / 2,
+                inInclusiveRange(-0.05, 0.1),
+                reason: '$why at $t: $j at the side of the opening',
+              );
+            }
+          }
+          // The hips never jump (coming off the deck's edge least of all).
+          var was = Vector3.zero(), speed = Vector3.zero();
+          for (var i = 0; i < (e.duration * 60).floor(); i++) {
+            final p = joint(posed(i / 60), 'hips');
+            final v = (p - was) * 60;
+            if (i > 1) {
+              expect(
+                (v - speed).length,
+                lessThan(0.4),
+                reason: '$why at ${i / 60}: the hips jump',
+              );
+            }
+            was = p;
+            speed = v;
+          }
+          // Waist-deep in it, standing on the floor inside.
+          final inside = posed(e.id == 'hatchIn' ? e.duration - 1e-5 : 0);
+          expect(joint(inside, 'hips').y, lessThan(rim.top), reason: why);
+          expect(joint(inside, 'chest').y, greaterThan(rim.top), reason: why);
+          restPose(c);
+          final stood = _worlds(c);
+          for (final j in ['footL', 'footR']) {
+            expect(
+              joint(inside, j).y,
+              closeTo(joint(stood, j).y, 0.01),
+              reason: '$why: $j on the floor inside',
+            );
+          }
+          // On the deck it stands where the clip says, and both feet stay
+          // there until a leg goes over the rim.
+          if (e.startsAt ?? e.endsAt case (final x, final y, final z)?) {
+            final into = e.startsAt != null;
+            for (final at in [0.0, 0.5, 0.9, 1.2]) {
+              final w = posed(into ? at : e.duration - 1e-5 - at);
+              for (final j in ['footL', 'footR']) {
+                expect(
+                  joint(w, j).y - joint(stood, j).y,
+                  closeTo(y, 0.012),
+                  reason: '$why at $at: $j on the deck',
+                );
+                expect(
+                  joint(w, j).z - joint(stood, j).z,
+                  closeTo(z, 0.012),
+                  reason: '$why at $at: $j stays',
+                );
+              }
+              if (at == 0) {
+                expect(joint(w, 'hips').x, closeTo(x, 0.01), reason: why);
+              }
+            }
+          }
+          if (e.id == 'turretStand') {
+            // (a long look to each side)
+            Vector3 nose(double t) =>
+                posed(t)['head']!.getColumn(2).xyz.normalized();
+            expect(nose(2.0).x, greaterThan(0.4), reason: '$why: her left');
+            expect(nose(5.4).x, lessThan(-0.4), reason: '$why: her right');
+          }
+        }
         if (e.id == 'beckonCome') {
           for (final (out, near) in [(0.85, 1.15), (1.5, 1.9)]) {
             final a = posed(out), b = posed(near);
@@ -1190,6 +1320,16 @@ void main() {
       if (e.seatAt != null) {
         expect((furniture.first as Map)['rests'], isTrue, reason: e.id);
       }
+      // Where it stands on a hatch's deck.
+      for (final (key, p) in [('startsAt', e.startsAt), ('endsAt', e.endsAt)]) {
+        final at = every[key] as List?;
+        expect(at == null, p == null, reason: '${e.id}: $key');
+        if (p case (final px, final py, final pz)?) {
+          expect(at![0] as num, closeTo(px * k, 1e-3), reason: e.id);
+          expect(at[1] as num, closeTo(py * k, 1e-3), reason: e.id);
+          expect(at[2] as num, closeTo(pz * k, 1e-3), reason: e.id);
+        }
+      }
       // Where the work is done and when it sounds, to the figure's size.
       if (e.workAt case (final wx, final wy, final wz)?) {
         final at = every['workAt'] as List;
@@ -1299,6 +1439,11 @@ void main() {
         expect((table['pushedOut'] as List).length, 3, reason: e.id);
       }
       expect((every['held'] as List?)?.length ?? 0, e.held.length);
+      expect(
+        (every['startsAt'] as List?)?.length,
+        e.startsAt == null ? null : 3,
+      );
+      expect((every['endsAt'] as List?)?.length, e.endsAt == null ? null : 3);
       expect((every['workAt'] as List?)?.length, e.workAt == null ? null : 3);
       expect(
         [

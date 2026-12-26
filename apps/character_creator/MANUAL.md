@@ -618,6 +618,11 @@ character: they only change how it is shown.*
   at a table (loops, the fore arms on it: the table is drawn in close, and
   the exported file says where it stands while sitting down), get up. Every seated loop has
   the same hips and feet, so they cross-fade into one another.
+  *In a hatch* (a tank's turret, a boat, a roof): climb down into it from
+  the deck behind, stand in it waist-deep with the hands on its rim
+  looking about (loop), climb out again. The opening is sized to this
+  character, and the figure starts and ends up on the deck: on the stage
+  that is as high over the floor as the rim.
   The stage shows the character alone (no furniture, empty hands); the
   exported .glb says for each clip where the stool, counter, sofa or bed
   stands for this character, what the hand holds and when it is taken and

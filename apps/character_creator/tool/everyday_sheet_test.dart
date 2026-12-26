@@ -131,6 +131,49 @@ List<Node> _furniture(Map<String, Object> extras, double k) {
       _ => 0xFF7C7F88,
     };
     const slab = 0.035;
+    if (f['kind'] == 'hatch') {
+      // (the opening's rim, flush with the deck: four bars round it, and
+      // the deck's own edge behind, where she stands)
+      const bar = 0.05;
+      const back = 0.6;
+      for (final e in [-1, 1]) {
+        out.add(
+          _box(
+            x + e * (w / 2 + bar / 2 * k),
+            top - slab / 2 * k,
+            z,
+            bar * k,
+            slab * k,
+            d,
+            0xFF6F7F5A,
+          ),
+        );
+      }
+      out
+        ..add(
+          _box(
+            x,
+            top - slab / 2 * k,
+            z + d / 2 + bar / 2 * k,
+            w + 2 * bar * k,
+            slab * k,
+            bar * k,
+            0xFF6F7F5A,
+          ),
+        )
+        ..add(
+          _box(
+            x,
+            top - slab / 2 * k,
+            z - d / 2 - back / 2 * k,
+            w + 2 * bar * k,
+            slab * k,
+            back * k,
+            0xFF6F7F5A,
+          ),
+        );
+      continue;
+    }
     if (f['kind'] == 'vehicleUnderside') {
       // (what is over the body: a slab from its underside up)
       // (drawn as its outline, so the body under it shows)

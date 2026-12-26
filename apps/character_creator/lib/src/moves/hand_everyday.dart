@@ -159,6 +159,19 @@ class HandScene {
   }
 }
 
+/// Feet standing on something higher than the floor the root is on (the
+/// deck round a hatch): its [top], how far forward of the root they stand
+/// ([z]) and where it ends ([edge]), base figure metres, and how much of the time each foot stands
+/// there ([left], [right]: time, 0 to 1). A figure's own ankles are higher
+/// or lower than the base figure's, so its soles are put on it here.
+typedef DeckFeet = ({
+  double top,
+  double z,
+  double edge,
+  List<(double, double)> left,
+  List<(double, double)> right,
+});
+
 /// A hand's aim: where it goes in the scene, or null to leave it as the
 /// keys have it.
 typedef HandAim = HandGoal? Function(HandScene s);
@@ -228,19 +241,26 @@ typedef HandAim = HandGoal? Function(HandScene s);
 /// with the clothes that are painted on it, no hanging cloth) under the
 /// hips, or with [lying] under the hips, the back and the chest, as the
 /// figure under [root] is posed now: a seat's or a bed's top is there.
+/// With [edge] what it sits on ends there (forward of it is a hatch's
+/// opening): the thighs count too, and only what is behind the edge does.
 /// Null on a figure without that skin.
-double? restUnder(Node root, {bool lying = false}) {
+double? restUnder(Node root, {bool lying = false, double? edge}) {
   final worlds = <Node, Matrix4>{};
   for (final child in root.children) {
     child.visit(Matrix4.identity(), (n, m) => worlds[n] = m.clone());
   }
   double? low;
+  void take(double y) {
+    if (low == null || y < low!) low = y;
+  }
+
   for (final child in root.children) {
     final skin = child.skin, mesh = child.mesh;
     if (skin == null || mesh == null || child.name != 'skin:body') continue;
     skin.update(mesh, worlds[child]!, worlds);
     final per = skin.jointIndices.length ~/ mesh.vertexCount;
     final p = mesh.positions, m = worlds[child]!;
+    final at = List<Vector3?>.filled(mesh.vertexCount, null);
     for (var v = 0; v < mesh.vertexCount; v++) {
       var best = 0;
       for (var q = 1; q < per; q++) {
@@ -249,9 +269,23 @@ double? restUnder(Node root, {bool lying = false}) {
       final j = skin.jointIndices[v * per + best];
       if (j >= skin.joints.length) continue;
       final n = skin.joints[j].name;
-      if (n != 'hips' && !(lying && (n == 'spine' || n == 'chest'))) continue;
-      final y = m.transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])).y;
-      if (low == null || y < low) low = y;
+      if (n != 'hips' &&
+          !(edge != null && n.contains('upperLeg')) &&
+          !(lying && (n == 'spine' || n == 'chest'))) {
+        continue;
+      }
+      final a = at[v] = m.transformed3(
+        Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]),
+      );
+      if (edge == null || a.z < edge) take(a.y);
+    }
+    if (edge == null) continue;
+    // (and where its surface passes the edge)
+    final ix = mesh.indices;
+    for (var f = 0; f < ix.length; f++) {
+      final a = at[ix[f]], b = at[ix[f % 3 == 2 ? f - 2 : f + 1]];
+      if (a == null || b == null || (a.z < edge) == (b.z < edge)) continue;
+      take(a.y + (b.y - a.y) * (edge - a.z) / (b.z - a.z));
     }
   }
   return low;
@@ -262,15 +296,20 @@ double? restUnder(Node root, {bool lying = false}) {
 /// up or down until the body's own underside ([restUnder]) is at [top],
 /// and the legs are bent again so each ankle stays exactly where it was
 /// (on the floor, on a stool's rest, on the bed). So a thick body does
-/// not sink into its seat nor a thin one hover over it.
+/// not sink into its seat nor a thin one hover over it. The feet that
+/// stand on a [deck] are put flat on it in the same way (no [top]: only
+/// they are).
 void _restOn(
   Node root,
   Map<String, Node> joints,
   AnimationClip clip,
   int count,
-  double top,
-  List<(double, double)> rests,
-) {
+  double? top,
+  List<(double, double)> rests, {
+  DeckFeet? deck,
+  Map<String, Matrix4> rest = const {},
+  double k = 1,
+}) {
   final hips = joints['hips'];
   Channel? of(Node? n, AnimPath path) {
     for (final ch in clip.channels) {
@@ -280,7 +319,8 @@ void _restOn(
   }
 
   final travel = of(hips, AnimPath.translation);
-  if (hips == null || travel == null || rests.isEmpty) return;
+  if (hips == null || travel == null) return;
+  if (rests.isEmpty && deck == null) return;
   final legs = [
     for (final side in ['L', 'R'])
       (
@@ -290,6 +330,7 @@ void _restOn(
         of(joints['upperLeg$side'], AnimPath.rotation),
         of(joints['lowerLeg$side'], AnimPath.rotation),
         of(joints['foot$side'], AnimPath.rotation),
+        side == 'L' ? deck?.left : deck?.right,
       ),
   ];
   void put(Channel c, int i, Quaternion q) {
@@ -309,29 +350,99 @@ void _restOn(
   final keys = math.min(count, travel.times.length);
   // (a loop's last key is its first: copied at the end)
   final last = clip.loop && keys > 2 ? keys - 1 : keys;
+  // How far up each key's hips go to have the weight on it.
+  double lift(int i) {
+    final t = travel.times[i];
+    final by = top == null || rests.isEmpty ? 0.0 : _eased(rests, t);
+    if (by <= 0) return 0;
+    clip.apply(t);
+    final under = restUnder(
+      root,
+      lying: true,
+      edge: deck == null ? null : deck.edge * k,
+    );
+    // (null: none of it over the deck any more, nothing to rest)
+    return under == null ? 0 : by * (top! - under);
+  }
+
+  final lifts = [for (var i = 0; i < last; i++) lift(i)];
+  if (deck != null) {
+    // Coming off a deck's edge the last of the body leaves it all at once:
+    // the hips go up before it and down after it no faster than a metre a
+    // second, and round the corners of that.
+    final want = [...lifts];
+    for (var i = 1; i < last; i++) {
+      final step = (travel.times[i] - travel.times[i - 1]) * k;
+      want[i] = math.max(want[i], want[i - 1] - step);
+    }
+    for (var i = last - 2; i >= 0; i--) {
+      final step = (travel.times[i + 1] - travel.times[i]) * k;
+      want[i] = math.max(want[i], want[i + 1] - step);
+    }
+    final most = [
+      for (var i = 0; i < last; i++)
+        [for (var d = -3; d <= 3; d++) want[(i + d).clamp(0, last - 1)]]
+            .reduce(math.max),
+    ];
+    for (var i = 0; i < last; i++) {
+      var sum = 0.0, all = 0.0;
+      for (var d = -6; d <= 6; d++) {
+        final w = 7.0 - d.abs();
+        sum += w * most[(i + d).clamp(0, last - 1)];
+        all += w;
+      }
+      lifts[i] = sum / all;
+    }
+  }
   for (var i = 0; i < last; i++) {
     final t = travel.times[i];
-    final by = _eased(rests, t);
-    if (by <= 0) continue;
+    final dy = lifts[i];
+    if (dy.abs() < 1e-4 && deck == null) continue;
     clip.apply(t);
-    final under = restUnder(root, lying: true);
-    if (under == null) return;
-    final dy = by * (top - under);
-    if (dy.abs() < 1e-4) continue;
     final w = _worlds(root);
     travel.values[i * 3 + 1] += dy;
     final above = _turn(w['hips']!);
-    for (final (upper, lower, foot, cu, cl, cf) in legs) {
+    for (final (upper, lower, foot, cu, cl, cf, on) in legs) {
       if (upper == null || lower == null || foot == null) continue;
       if (cu == null || cl == null || cf == null) continue;
       final h = w[upper.name]!.getTranslation();
       final kn = w[lower.name]!.getTranslation();
       final a = w[foot.name]!.getTranslation();
       final qu = _turn(w[upper.name]!), ql = _turn(w[lower.name]!);
-      final qf = _turn(w[foot.name]!);
+      var qf = _turn(w[foot.name]!);
+      final way = _rot(qf, Vector3(0, 0, 1));
+      var a1 = a;
+      final flat = on == null ? 0.0 : _eased(on, t);
+      if (flat > 0) {
+        // (flat on the deck, its toes the way they point)
+        final own = rest[foot.name]!;
+        final toes = _rot(_turn(own), Vector3(0, 0, 1));
+        final level = Quaternion.axisAngle(
+          Vector3(0, 1, 0),
+          math.atan2(way.x, way.z) - math.atan2(toes.x, toes.z),
+        );
+        qf = _nlerpQ(qf, level * _turn(own), flat);
+        final ankle = own.getTranslation();
+        final there = Vector3(
+          a.x,
+          deck!.top * k + ankle.y,
+          deck.z * k + ankle.z,
+        );
+        a1 = a + (there - a) * flat;
+      }
+      if (deck != null) {
+        // (a leg hanging in the opening goes up with the hips)
+        a1 = a1 + Vector3(0, dy * (1 - flat), 0);
+        // (over the deck, and just past its edge, the sole stays above it)
+        // (the heel is most of an ankle's height behind the ankle)
+        final sole = rest[foot.name]!.getTranslation().y;
+        final past = math.max(0.0, a1.z - deck.edge * k - 0.85 * sole);
+        final low = deck.top * k + sole;
+        if (a1.y < low - 5 * past) a1 = Vector3(a1.x, low - 5 * past, a1.z);
+      }
       final l1 = (kn - h).length, l2 = (a - kn).length;
       final h2 = h + Vector3(0, dy, 0);
-      var to = a - h2;
+      var to = a1 - h2;
       var d = to.length;
       final most = (l1 + l2) * 0.999;
       if (d > most) {
@@ -342,7 +453,7 @@ void _restOn(
       // (the knee stays on the side of the leg's line it is on)
       var out = (kn - h) - along * (kn - h).dot(along);
       if (out.length2 < 1e-8) {
-        out = _rot(qf, Vector3(0, 0, 1));
+        out = way.clone();
         out -= along * out.dot(along);
       }
       if (out.length2 < 1e-8) continue;
@@ -377,7 +488,13 @@ void _everyday(
   AnimationClip clip,
   int count,
   void Function() toRest,
-  ({HandAim? left, HandAim? right, double? top, List<(double, double)> rests})
+  ({
+    HandAim? left,
+    HandAim? right,
+    double? top,
+    List<(double, double)> rests,
+    DeckFeet? deck,
+  })
   aims,
 ) {
   final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
@@ -441,9 +558,19 @@ void _everyday(
   final lap = facesOf((n) => n == 'hips' || n.startsWith('upperLeg'));
   final trunk = facesOf((n) => n == 'hips' || n == 'spine' || n == 'chest');
   double? seatTop;
-  if (aims.top case final top?) {
-    seatTop = top * k;
-    _restOn(root, joints, clip, count, seatTop, aims.rests);
+  if (aims.top case final top?) seatTop = top * k;
+  if (seatTop != null || aims.deck != null) {
+    _restOn(
+      root,
+      joints,
+      clip,
+      count,
+      seatTop,
+      aims.rests,
+      deck: aims.deck,
+      rest: rest,
+      k: k,
+    );
   }
   final last = clip.loop && count > 2 ? count - 1 : count;
   final short = <(_Arm, String), double>{};
