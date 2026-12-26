@@ -110,11 +110,17 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'rim', 'wheel'),
           ?_slot(c, 'rimFinish', 'wheel'),
           ..._colours(c, const ['rim']),
-          ?_slot(c, 'rimRear', 'wheel'),
+          if (carColourShows(c.d, 'rimRear')) ?_slot(c, 'rimRear', 'wheel'),
           if (RimSplit.of(c.d) == RimSplit.own)
             ..._colours(c, const ['rimRear']),
-          ?_slot(c, 'brakes', 'wheel'),
-          ..._colours(c, const ['caliper']),
+          if (WheelSpec.of(c.d, CarKit.bodyOf(c.d)).rim.open) ...[
+            ?_slot(c, 'brakes', 'wheel'),
+            ..._colours(c, const ['caliper']),
+          ] else
+            NoteRow(
+              'These rims cover the brakes: pick one with open spokes to '
+              'choose them.',
+            ),
         ],
       ),
       CarPage(
@@ -144,7 +150,7 @@ final List<CarCategory> carCategories = [
         (c) => [
           ?_slot(c, 'paintFinish', 'full'),
           ?_slot(c, 'twoTone', 'full'),
-          ?_slot(c, 'finish2', 'full'),
+          if (carColourShows(c.d, 'paint2')) ?_slot(c, 'finish2', 'full'),
           ?_slot(c, 'trimStyle', 'full'),
         ],
       ),
@@ -206,7 +212,11 @@ final List<CarCategory> carCategories = [
         (c) => [
           ?_slot(c, 'bumperR', 'back'),
           ?_slot(c, 'exhaust', 'back'),
-          ?_slot(c, 'pipeFinish', 'back'),
+          if (KitSpec.of(c.d).exhaust.custom &&
+              !EngineSpec.of(c.d).engine.isElectric)
+            ?_slot(c, 'pipeFinish', 'back')
+          else
+            NoteRow('Pipe finishes are for the show exhausts.'),
         ],
       ),
     ],
@@ -237,7 +247,13 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'bonnet', 'full'),
           ?_slot(c, 'wing', 'back'),
           ?_slot(c, 'louvres', 'back'),
-          ?_slot(c, 'aeroFinish', 'full'),
+          if (carAeroFinishShows(c.d))
+            ?_slot(c, 'aeroFinish', 'full')
+          else
+            NoteRow(
+              'Aero finish (body colour, black or carbon) shows once it '
+              'wears a wing, a bonnet part, flares or another aero part.',
+            ),
         ],
       ),
       CarPage(
@@ -296,6 +312,8 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'roofSign', 'full'),
           ..._colours(c, const ['sign', 'signMark', 'beacon', 'beacon2']),
           ?_slot(c, 'doorCrest', 'side'),
+          if (RaceNumber.of(c.d) != RaceNumber.none)
+            NoteRow('The race number has the crest\'s place on the doors.'),
           ?_slot(c, 'fareMeter', 'cabin@doors'),
         ],
       ),
@@ -323,6 +341,16 @@ final List<CarCategory> carCategories = [
           _night(c),
           ?_slot(c, 'headlights', 'front@lit'),
           ?_slot(c, 'cornerLamps', 'front@lit'),
+          if (const {
+            'overrider',
+            'wideMouth',
+            'steelBar',
+            'micro',
+          }.contains(c.d.parts['bumperF']))
+            NoteRow(
+              'A bumper with no flat corner (a wide mouth, overriders, some '
+              'bars) has no place for bumper indicators: they are left off.',
+            ),
           ?_slot(c, 'dayLights', 'front@lit'),
           ?_slot(c, 'noseStrip', 'front@lit'),
           ?_slot(c, 'lightCovers', 'front@lit'),
@@ -388,6 +416,8 @@ final List<CarCategory> carCategories = [
         (c) => [
           ?_slot(c, 'backFit', 'load@back'),
           ..._colours(c, const ['back', 'back2']),
+          if (!carColourShows(c.d, 'back') && !carColourShows(c.d, 'back2'))
+            NoteRow('Nothing in the back wears a colour of yours yet.'),
         ],
       ),
     ],
@@ -404,6 +434,11 @@ final List<CarCategory> carCategories = [
         (c) => [
           ?_slot(c, 'engineView', 'engine@bay'),
           ?_slot(c, 'engine', 'engine@bay'),
+          if (BayView.of(c.d).isPicture)
+            NoteRow(
+              'The bay shows a picture. These are kept with the car; pick '
+              '${BayView.model.label} above to see them.',
+            ),
           ?_slot(c, 'intake', 'engine@bay'),
           ?_slot(c, 'intercooler', 'engine@bay'),
           ?_slot(c, 'strutBrace', 'engine@bay'),
@@ -439,6 +474,9 @@ final List<CarCategory> carCategories = [
           if (RaceNumber.of(c.d) != RaceNumber.none)
             ?_slot(c, 'numberTop', 'full'),
           ..._colours(c, const ['number1', 'number2']),
+          if (Livery.of(c.d) != Livery.none &&
+              WrapStyle.of(c.d) != WrapStyle.none)
+            NoteRow('The wrap goes over the livery and may hide it.'),
         ],
       ),
       CarPage(
@@ -480,6 +518,9 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'stickerDoor', 'side'),
           ?_slot(c, 'stickerQuarter', 'side'),
           ?_slot(c, 'stickerBonnet', 'full'),
+          if (RaceNumber.of(c.d) != RaceNumber.none &&
+              NumberTop.of(c.d).onBonnet)
+            NoteRow('The race number has the sticker\'s place on the bonnet.'),
           ?_slot(c, 'stickerWindow', 'side'),
           ?_slot(c, 'stickerRear', 'back'),
         ],
@@ -680,6 +721,10 @@ ColourRow _channel(CarCtx ctx, CarChannel ch) {
     id: 'colour:${ch.id}',
     value: ch.valueIn(ctx.d),
     palette: [for (final c in ch.swatches) ('', c)],
+    help: ch.id == 'accent'
+        ? 'Straps, bumper bars, knobs, a helmet, signs: some cars wear '
+              'nothing in it until you add one.'
+        : null,
     onPick: (c) {
       if (c != null) ctx.set(with_(c), group: 'colour ${ch.id}');
     },
@@ -692,10 +737,41 @@ ColourRow _channel(CarCtx ctx, CarChannel ch) {
 /// offered once there is a livery, the shift colour on a colour shift.
 bool carColourShows(CarDesign d, String id) => switch (id) {
   'curtain' => Curtains.of(d) != Curtains.none,
-  'pattern1' || 'pattern2' => BodyPattern.of(d) != BodyPattern.none,
-  'livery1' || 'livery2' || 'livery3' => Livery.of(d) != Livery.none,
-  'number1' || 'number2' => RaceNumber.of(d) != RaceNumber.none,
-  'wrap1' || 'wrap2' => WrapStyle.of(d) != WrapStyle.none,
+  'seat3' => const {
+    SeatCover.boucle,
+    SeatCover.sportCloth,
+    SeatCover.tweed,
+    SeatCover.tartan,
+    SeatCover.zebra,
+    SeatCover.harlequin,
+    SeatCover.stripes,
+    SeatCover.motifs,
+  }.contains(SeatCover.of(d)),
+  'back' || 'back2' => _backShows(d, id),
+  'caliper' => WheelSpec.of(d, CarKit.bodyOf(d)).brakes != Brakes.drum,
+  'pattern1' => BodyPattern.of(d).colours >= 1,
+  'pattern2' => BodyPattern.of(d).colours >= 2,
+  'livery1' => Livery.of(d).colours >= 1,
+  'livery2' => Livery.of(d).colours >= 2,
+  'livery3' => Livery.of(d).colours >= 3,
+  // (The other numbers are black, white or silver.)
+  'number1' || 'number2' => const {
+    RaceNumber.disc,
+    RaceNumber.board,
+    RaceNumber.shadowed,
+  }.contains(RaceNumber.of(d)),
+  'wrap1' || 'wrap2' => !const {
+    WrapStyle.none,
+    WrapStyle.picture,
+    WrapStyle.mural,
+  }.contains(WrapStyle.of(d)),
+  'paint2' => TwoTone.of(d) != TwoTone.mono,
+  'trim' => TrimStyle.of(d) == TrimStyle.plastic,
+  // (Chrome, gold and gunmetal are the metal's own colour.)
+  'rim' || 'rimRear' => const {
+    RimFinish.painted,
+    RimFinish.polishedLip,
+  }.contains(WheelSpec.of(d, CarKit.bodyOf(d)).finish),
   'lettering1' || 'lettering2' =>
     ScriptStyle.of(d) != ScriptStyle.none || SignStyle.of(d) != SignStyle.none,
   'paintShift' => PaintFinish.of(d) == PaintFinish.shift,
@@ -706,6 +782,47 @@ bool carColourShows(CarDesign d, String id) => switch (id) {
   'glow' => Underglow.of(d) != Underglow.none || DashGlow.of(d) == DashGlow.on,
   _ => true,
 };
+
+/// Whether what is in the back wears the colour [id]: in a cabin its
+/// lining ('back') and the things; on an open bed the things alone.
+bool _backShows(CarDesign d, String id) {
+  final f = BackFit.of(d);
+  if (f == BackFit.none || f == BackFit.paper) return false;
+  if (bedBack(CarKit.mountsOf(CarKit.bodyOf(d))) == null) {
+    return id == 'back' || f != BackFit.lined;
+  }
+  const both = {
+    BackFit.bottleCrates,
+    BackFit.campKit,
+    BackFit.camper,
+    BackFit.computers,
+    BackFit.shopBox,
+    BackFit.trash,
+  };
+  const things = {
+    BackFit.atv,
+    BackFit.bikes,
+    BackFit.canopy,
+    BackFit.crates,
+    BackFit.skatePile,
+    BackFit.tarp,
+    BackFit.tools,
+  };
+  return both.contains(f) || (id == 'back2' && things.contains(f));
+}
+
+/// Whether [d] wears a part made in the aero finish.
+bool carAeroFinishShows(CarDesign d) =>
+    Wing.of(d) != Wing.none ||
+    Louvres.of(d) != Louvres.none ||
+    SideLouvres.of(d) != SideLouvres.none ||
+    Canards.of(d) != Canards.none ||
+    ChinSpoiler.of(d) != ChinSpoiler.none ||
+    RoofPoles.of(d) == RoofPoles.flags ||
+    SideSkirts.of(d) == SideSkirts.aero ||
+    Mirrors.of(d) == Mirrors.aero ||
+    !const {BonnetStyle.stock, BonnetStyle.pins}.contains(BonnetStyle.of(d)) ||
+    !const {Overfenders.none, Overfenders.offroad}.contains(Overfenders.of(d));
 
 List<PageRow> _colours(CarCtx ctx, List<String> ids) => [
   for (final id in ids)

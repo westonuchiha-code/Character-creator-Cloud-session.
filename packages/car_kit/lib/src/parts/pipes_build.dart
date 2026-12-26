@@ -277,7 +277,7 @@ class _Pipes {
         _pipe(
           [c - d * 0.16, c + d * 0.045],
           r * 1.05,
-          wall: _chrome,
+          wall: _body,
           capStart: side < 0,
         );
       }
