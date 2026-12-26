@@ -891,29 +891,39 @@ final List<ItemCategory> deskCategories = [
 /// A plain item (healing and cures, repairs and supplies, key items,
 /// scrap): its kind, then its colourway and how worn it is. Nothing
 /// else: these are plain models, not a maker of their own.
-List<ItemCategory> plainCategories(String family) =>
-    _plainCategories[family] ??= [
-      ItemCategory('type', 'Type', Icons.category_outlined, [
-        ItemPage('Type', 'item', _typeRows),
-      ], area: 'type'),
-      ItemCategory('colour', 'Colour', Icons.palette_outlined, [
-        ItemPage(
-          'Colourway',
-          'item',
-          (c) => [
-            ?_slot(c, '${family}Way', 'item'),
-            if (ItemKit.slot('${family}Picture') case final pic?
-                when pic.when?.call(c.d) ?? true)
-              ?_slot(c, pic.id, 'label'),
-            ?_slider(c, '${family}Wear'),
-            NoteRow(
-              'Wear runs from new to well used: scuffs, grime, chipped '
-              'paint, rust, stains. A clear colourway shows what is inside.',
-            ),
-          ],
-        ),
-      ], area: 'colour'),
-    ];
+List<ItemCategory> plainCategories(String family) {
+  final (way, picture, wear) = _plainRows[family]!;
+  return _plainCategories[family] ??= [
+    ItemCategory('type', 'Type', Icons.category_outlined, [
+      ItemPage('Type', 'item', _typeRows),
+    ], area: 'type'),
+    ItemCategory('colour', 'Colour', Icons.palette_outlined, [
+      ItemPage(
+        'Colourway',
+        'item',
+        (c) => [
+          ?_slot(c, way, 'item'),
+          if (picture != null) ..._optional(c, picture, 'label', null),
+          ?_slider(c, wear),
+          NoteRow(
+            'Wear runs from new to well used: scuffs, grime, chipped '
+            'paint, rust, stains. A clear colourway shows what is inside.',
+          ),
+        ],
+      ),
+    ], area: 'colour'),
+  ];
+}
+
+/// Each plain family's rows: its colourway, its picture (the photograph's)
+/// and its wear.
+const _plainRows = <String, (String, String?, String)>{
+  'cure': ('cureWay', null, 'cureWear'),
+  'supply': ('supplyWay', null, 'supplyWear'),
+  'keyitem': ('keyitemWay', 'keyitemPicture', 'keyitemWear'),
+  'scrap': ('scrapWay', null, 'scrapWear'),
+};
+
 final _plainCategories = <String, List<ItemCategory>>{};
 
 /// A chest (treasure chest, trunk, coffer, crate, barrel): its kind and
