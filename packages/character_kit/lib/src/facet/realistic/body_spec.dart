@@ -4,9 +4,6 @@
 // (`Proportions`, `BodyTweaks`) reshape them and what is worn can be cut
 // from the same rings.
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
-import '../fit.dart';
-import '../painter.dart' show shadeColor;
-import '../parts.dart';
 import '../spec.dart';
 import 'body_figure.dart';
 import 'face_look.dart';
@@ -239,153 +236,17 @@ class RealisticDesign {
 FacetSpec realisticWearSpec(FacetSpec s, Map<String, String> accessories) =>
     _with(s, s.torso, s.shoulderX, accessories: accessories);
 
-/// The realistic body [s] as the base set's wardrobe measures a body:
-/// its own outline at the hips, waist, chest and shoulders, and its
-/// limbs' thickness, read from its rings. Every garment of the base
-/// set is cut from this ([TopPart.fit], [BottomPart.fit]).
-BodyForm realisticForm(FacetSpec s) {
-  final rings = [...s.torso]..sort((a, b) => a.y.compareTo(b.y));
-  ({double w, double front, double back}) at(double y) {
-    var lo = rings.first, hi = rings.last;
-    for (var i = 0; i + 1 < rings.length; i++) {
-      if (rings[i].y <= y && rings[i + 1].y >= y) {
-        lo = rings[i];
-        hi = rings[i + 1];
-        break;
-      }
-    }
-    if (y <= rings.first.y) hi = lo = rings.first;
-    if (y >= rings.last.y) lo = hi = rings.last;
-    final f = hi.y == lo.y ? 0.0 : (y - lo.y) / (hi.y - lo.y);
-    double mix(double a, double b) => a + (b - a) * f;
-    return (
-      w: mix(lo.w, hi.w),
-      front: mix(lo.front + lo.z, hi.front + hi.z),
-      back: mix(lo.back - lo.z, hi.back - hi.z),
-    );
-  }
-
-  double limb(List<LimbRing> of, double t) {
-    final l = [...of]..sort((a, b) => a.t.compareTo(b.t));
-    double r(LimbRing g) => (g.rx + g.rz) / 2;
-    if (t <= l.first.t) return r(l.first);
-    for (var i = 0; i + 1 < l.length; i++) {
-      if (l[i + 1].t >= t) {
-        final span = l[i + 1].t - l[i].t;
-        final f = span <= 0 ? 0.0 : (t - l[i].t) / span;
-        return r(l[i]) + (r(l[i + 1]) - r(l[i])) * f;
-      }
-    }
-    return r(l.last);
-  }
-
-  return BodyForm(
-    base: s,
-    hips: at(s.hipsY),
-    waist: at(s.spineY),
-    chest: at(s.chestY),
-    shoulders: at(s.shoulderY),
-    upperArmR: limb(s.arm, 0.4),
-    elbowR: limb(s.arm, 1),
-    foreArmR: limb(s.arm, 1.3),
-    wristR: limb(s.arm, 2),
-    thighR: limb(s.leg, 0.3),
-    kneeR: limb(s.leg, 1),
-    calfR: limb(s.leg, 1.35),
-    ankleR: limb(s.leg, 2),
-  );
-}
-
-/// The body [s] dressed by the base set's own wardrobe, the way the
-/// base set dresses its own bodies (`CharacterDesign.toSpec`): its top
-/// [top] and bottom [bottom] (part ids; null: bare) cut from the
-/// body's form, barefoot, with no accessories. Null if a part is
-/// missing or has no cut.
-/// [topColor] and [bottomColor] are their cloth's colours (the parts'
-/// own colourways give them).
-FacetSpec? realisticClothesSpec(
-  FacetSpec s, {
-  String? top,
-  String? bottom,
-  int? topColor,
-  int? bottomColor,
-}) {
-  final topP = FacetParts.top(top ?? 'under_bare_chest');
-  final bottomP = FacetParts.bottom(bottom ?? 'under_briefs');
-  final topCut = topP?.fit, legCut = bottomP?.fit;
-  if (topP == null || bottomP == null || topCut == null || legCut == null) {
-    return null;
-  }
-  final form = realisticForm(s);
-  final cut = topCut(form);
-  final hem = cut.torso.first;
-  final torso = [
-    if (topP.joinsSeat)
-      ...(seatRings(form, hem.y, hem, within: 1, ease: bottomP.seatEase)
-        ..removeLast())
-    else
-      ...seatRings(
-        form,
-        hem.y + 0.005,
-        hem,
-        within: 0.92,
-        ease: bottomP.seatEase,
-      ),
-    ...cut.torso,
-  ];
-  return _with(
-    s,
-    torso,
-    s.shoulderX,
-    accessories: const {},
-    palette: _clothed(s.palette, topColor, bottomColor),
-    topPart: topP.id,
-    legPart: bottomP.id,
-    shoePart: 'shoe_barefoot',
-    arm: cut.arm,
-    leg: legCut(form),
-  );
-}
-
-FacetPalette _clothed(FacetPalette p, int? top, int? bottom) => FacetPalette(
-  skin: p.skin,
-  skinShade: p.skinShade,
-  hair: p.hair,
-  hairShade: p.hairShade,
-  hairLight: p.hairLight,
-  eye: p.eye,
-  top: top ?? p.top,
-  topShade: top == null ? p.topShade : shadeColor(top, 0.78),
-  accent: p.accent,
-  accentShade: p.accentShade,
-  under: p.under,
-  bottom: bottom ?? p.bottom,
-  bottomShade: bottom == null ? p.bottomShade : shadeColor(bottom, 0.78),
-  shoe: p.shoe,
-  shoeShade: p.shoeShade,
-  sole: p.sole,
-);
-
 FacetSpec _with(
   FacetSpec s,
   List<TorsoRing> torso,
   double shoulderX, {
   Map<String, String>? accessories,
-  String? topPart,
-  String? legPart,
-  String? shoePart,
-  List<LimbRing>? arm,
-  List<LimbRing>? leg,
-  FacetPalette? palette,
 }) => FacetSpec(
-  topPart: topPart ?? s.topPart,
-  legPart: legPart ?? s.legPart,
-  shoePart: shoePart ?? s.shoePart,
   accessories: accessories ?? s.accessories,
   name: s.name,
   height: s.height,
   head: s.head,
-  palette: palette ?? s.palette,
+  palette: s.palette,
   hair: s.hair,
   top: s.top,
   legs: s.legs,
@@ -406,8 +267,8 @@ FacetSpec _with(
   handLen: s.handLen,
   handW: s.handW,
   torso: torso,
-  arm: arm ?? s.arm,
-  leg: leg ?? s.leg,
+  arm: s.arm,
+  leg: s.leg,
   footLen: s.footLen,
   footW: s.footW,
   soleH: s.soleH,
