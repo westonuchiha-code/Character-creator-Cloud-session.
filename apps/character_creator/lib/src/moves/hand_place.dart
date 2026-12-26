@@ -49,6 +49,7 @@ import 'moves_manners.dart'
     show floorHands, foldedHands, foreheadDown, palmHands, thighHands;
 import 'moves_vape.dart' show wandAtLips;
 import 'potion_prop.dart' show potionAxis, potionBody, potionHand, potionMouth;
+import 'spacing.dart' show measuredClosely;
 
 /// The moves whose right hand holds a mic to the mouth.
 const _micMoves = {'rapMic', 'victoryMic'};
@@ -605,7 +606,14 @@ void placeHands(
   } else if (palmHands[id] ?? emotionPalms[id] case final k?) {
     _palms(root, joints, clip, count, toRest, k, up: emotionPalmsUp[id] ?? 0);
   } else if (floorHands[id] case final k?) {
-    _kneelOnFloor(root, joints, clip, count);
+    _kneelOnFloor(
+      root,
+      joints,
+      clip,
+      count,
+      settle: _kneelSettles[id],
+      knees: measuredClosely(root) ? _kneesDownClose[id] : null,
+    );
     var head = foreheadDown[id];
     if (head != null) {
       final before = [
@@ -647,7 +655,14 @@ void placeHands(
       );
     }
   } else if (thighHands[id] ?? emotionLap[id] case final t?) {
-    _kneelOnFloor(root, joints, clip, count);
+    _kneelOnFloor(
+      root,
+      joints,
+      clip,
+      count,
+      settle: _kneelSettles[id],
+      knees: (measuredClosely(root) ? _kneesDownClose : _kneesDown)[id],
+    );
     _onThighs(root, joints, clip, count, toRest, t);
   } else if (_foldMoves.contains(id) || emotionFolded.contains(id)) {
     _fold(
@@ -2621,16 +2636,46 @@ void keepOnFloor(
   int count,
 ) => _kneelOnFloor(root, joints, clip, count);
 
+/// When a move's knees bear on the floor with the feet still up on their
+/// toes: (time, 0 to 1) keys ('kneel' goes down onto them, moves_body.dart's
+/// 'kf', then lays its feet back and sits on them).
+const _kneesDown = <String, List<(double, double)>>{
+  'kneel': [(0, 0), (0.4, 0), (0.6, 1), (0.95, 1), (1.1, 0)],
+};
+
+/// The same on the low-poly realistic bodies, whose trousers are their
+/// legs: sitting on the heels too, the wide hem would hold the knees up.
+const _kneesDownClose = <String, List<(double, double)>>{
+  'kneel': [(0, 0), (0.4, 0), (0.6, 1)],
+  'seizaBow': [(0, 1)],
+  'dogeza': [(0, 1)],
+};
+
+/// How far a kneeling move's hips are let down to the floor under the
+/// figure's own legs: (time, 0 to 1) keys ('kneel' starts as the figure
+/// stands).
+const _kneelSettles = <String, List<(double, double)>>{
+  'kneel': [(0, 0), (0.15, 1)],
+  'seizaBow': [(0, 1)],
+  'dogeza': [(0, 1)],
+};
+
 /// Kneeling (seiza): the hips go up, key by key, as far as keeps the
 /// figure's own legs and feet (their skin, as the stage has it: thick
 /// legs, big shoes) out of the floor; on a figure without skin the moves'
-/// own grounding stands.
+/// own grounding stands. By [settle] they go down to it too (the moves'
+/// own grounding guesses the shoe, and a guess longer than the shoe held
+/// the figure in the air), and where [knees] says they bear, a leg up on
+/// its toes with the knee off the floor turns at the hip until both are
+/// on it.
 void _kneelOnFloor(
   Node root,
   Map<String, Node> joints,
   AnimationClip clip,
-  int count,
-) {
+  int count, {
+  List<(double, double)>? settle,
+  List<(double, double)>? knees,
+}) {
   final hips = joints['hips'];
   if (hips == null) return;
   Channel? travel;
@@ -2638,13 +2683,22 @@ void _kneelOnFloor(
     if (c.target == hips && c.path == AnimPath.translation) travel = c;
   }
   if (travel == null) return;
-  const legs = {'lowerLegL', 'lowerLegR', 'footL', 'footR'};
+  const legs = {
+    'lowerLegL', 'lowerLegR', 'footL', 'footR', //
+    'upperLegL', 'upperLegR',
+  };
   // The legs' points: (skin, vertex) of the body and the trouser hems.
   final points = <(Skin, int)>[];
+  final kneeOf = <String, List<(Skin, int)>>{'L': [], 'R': []};
+  final footOf = <String, List<(Skin, int)>>{'L': [], 'R': []};
   final owners = <Skin, Node>{};
+  // Whether anything hangs over the thighs (skirts, a coat, armour).
+  var hangs = false;
   for (final child in root.children) {
     final skin = child.skin, mesh = child.mesh;
     if (skin == null || mesh == null) continue;
+    // (hanging cloth and armour ride on bones of their own)
+    hangs |= skin.joints.any((j) => j.name.startsWith('cloth_'));
     if (child.name != 'skin:body' && child.name != 'skin:hem') continue;
     owners[skin] = child;
     final per = skin.jointIndices.length ~/ mesh.vertexCount;
@@ -2655,12 +2709,13 @@ void _kneelOnFloor(
       }
       final j = skin.joints[skin.jointIndices[v * per + best]].name;
       if (!legs.contains(j)) continue;
-      if (j.startsWith('lowerLeg')) {
+      if (!j.startsWith('foot')) {
         // (the leg itself and what is on it, not a coat's skirts round it)
         Vector3 bind(String n) => -skin
             .inverseBind[skin.joints.indexWhere((x) => x.name == n)]
             .getTranslation();
-        final a = bind(j), b = bind('foot${j.substring(8)}');
+        final thigh = j.startsWith('upperLeg'), side = j.substring(8);
+        final a = bind(j), b = bind(thigh ? 'lowerLeg$side' : 'foot$side');
         final p = Vector3(
           skin.bindPositions[v * 3],
           skin.bindPositions[v * 3 + 1],
@@ -2668,7 +2723,17 @@ void _kneelOnFloor(
         );
         final ab = b - a;
         final u = ((p - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
-        if ((p - (a + ab * u)).length > 0.4 * ab.length) continue;
+        if ((p - (a + ab * u)).length > (thigh ? 0.4 : 1.0) * ab.length) {
+          continue;
+        }
+        if (thigh && u < 0.5) continue;
+        if (thigh || u < 0.4) {
+          kneeOf[side]!.add((skin, v));
+        } else if (measuredClosely(root)) {
+          footOf[side]!.add((skin, v));
+        }
+      } else {
+        footOf[j.substring(4)]!.add((skin, v));
       }
       points.add((skin, v));
     }
@@ -2676,24 +2741,88 @@ void _kneelOnFloor(
   if (points.isEmpty) return;
   final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
   final at = hips.position.clone();
-  for (var i = 0; i < count && i < travel.times.length; i++) {
-    clip.apply(travel.times[i]);
-    // The skins as the stage draws them (a bent knee keeps its round).
+  // The skins as the stage draws them (a bent knee keeps its round).
+  Map<Node, Matrix4> pose(double t) {
+    clip.apply(t);
     final worlds = <Node, Matrix4>{};
     for (final child in root.children) {
       child.visit(Matrix4.identity(), (n, w) => worlds[n] = w.clone());
     }
-    final done = <Skin>{};
-    var low = 0.0;
-    for (final (skin, v) in points) {
-      final node = owners[skin]!;
-      if (done.add(skin)) skin.update(node.mesh!, worlds[node]!, worlds);
-      final p = node.mesh!.positions;
-      final y = worlds[node]!
-          .transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]))
-          .y;
-      low = math.min(low, y);
+    for (final e in owners.entries) {
+      e.key.update(e.value.mesh!, worlds[e.value]!, worlds);
     }
+    return worlds;
+  }
+
+  Vector3 point(Map<Node, Matrix4> worlds, (Skin, int) at) {
+    final node = owners[at.$1]!, v = at.$2 * 3;
+    final p = node.mesh!.positions;
+    return worlds[node]!.transformed3(Vector3(p[v], p[v + 1], p[v + 2]));
+  }
+
+  if (knees != null) {
+    // (a knee this near the floor stays as the move has it; more where
+    // something hangs over the thighs, which hides it and would only be
+    // pushed off them)
+    final near = measuredClosely(root)
+        ? 0.0
+        : hangs
+        ? 0.04
+        : 0.02;
+    for (final side in ['L', 'R']) {
+      final leg = joints['upperLeg$side'];
+      Channel? turn;
+      for (final c in clip.channels) {
+        if (c.target == leg && c.path == AnimPath.rotation) turn = c;
+      }
+      if (leg == null || turn == null) continue;
+      if (kneeOf[side]!.isEmpty || footOf[side]!.isEmpty) continue;
+      final out = Float32List.fromList(turn.values);
+      for (var i = 0; i < turn.times.length; i++) {
+        final w = _eased(knees, turn.times[i]);
+        if (w <= 0) continue;
+        final worlds = pose(turn.times[i]);
+        final hip = worlds[leg]!.getTranslation();
+        final across = worlds[hips]!.getColumn(0).xyz..normalize();
+        List<Vector3> of(List<(Skin, int)> which) => [
+          for (final p in which) point(worlds, p) - hip,
+        ];
+        final knee = of(kneeOf[side]!), foot = of(footOf[side]!);
+        // How far the knee is over the toes, the leg turned by [a].
+        double gap(double a) {
+          final m = Matrix4.identity()..rotate(across, a);
+          double low(List<Vector3> all) =>
+              all.map((p) => m.rotated3(p).y).reduce(math.min);
+          return low(knee) - low(foot) - near;
+        }
+
+        if (gap(0) <= 0) continue;
+        var lo = 0.0, hi = 0.6;
+        if (gap(hi) > 0) lo = hi;
+        for (var n = 0; n < 16 && lo < hi; n++) {
+          final mid = (lo + hi) / 2;
+          gap(mid) > 0 ? lo = mid : hi = mid;
+        }
+        final q =
+            Quaternion.axisAngle(Vector3(1, 0, 0), hi * w) *
+            Quaternion(
+              out[i * 4],
+              out[i * 4 + 1],
+              out[i * 4 + 2],
+              out[i * 4 + 3],
+            );
+        out.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+      }
+      turn.values.setAll(0, out);
+    }
+  }
+  for (var i = 0; i < count && i < travel.times.length; i++) {
+    final worlds = pose(travel.times[i]);
+    var low = double.infinity;
+    for (final p in points) {
+      low = math.min(low, point(worlds, p).y);
+    }
+    if (low > 0) low *= settle == null ? 0 : _eased(settle, travel.times[i]);
     travel.values[i * 3 + 1] -= low;
   }
   for (final e in was.entries) {
