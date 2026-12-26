@@ -88,6 +88,11 @@ class GamePackPageState extends State<GamePackPage> {
   /// Also: every effect and emote of the library; a portrait set for
   /// each character packed.
   bool withEffects = false, withPortraits = false;
+
+  /// The game UI sets ticked: the racing HUD, an RPG's menus.
+  final ui = <PackUi>{};
+
+  bool get _nothing => picked.isEmpty && !withEffects && ui.isEmpty;
   String name = 'Game pack';
   (int, int)? _progress;
   String? _done;
@@ -155,7 +160,7 @@ class GamePackPageState extends State<GamePackPage> {
   /// Writes the pack: each picked thing's files, then the list file.
   Future<void> make() async {
     final all = things;
-    if (busy || all == null || (picked.isEmpty && !withEffects)) return;
+    if (busy || all == null || _nothing) return;
     setState(() {
       _progress = (0, picked.length);
       _done = null;
@@ -188,6 +193,7 @@ class GamePackPageState extends State<GamePackPage> {
             : const [],
         // (with every effect: the energy attacks' pieces too)
         energy: withEffects,
+        ui: {...ui},
         portraits: withPortraits
             ? (c) => packPortraitsOf(c.design, widget.look)
             : null,
@@ -240,7 +246,7 @@ class GamePackPageState extends State<GamePackPage> {
         Padding(
           padding: const EdgeInsets.all(8),
           child: FilledButton.icon(
-            onPressed: busy || (picked.isEmpty && !withEffects) ? null : make,
+            onPressed: busy || _nothing ? null : make,
             icon: const Icon(Icons.inventory_2_outlined),
             label: Text(
               p == null ? 'Make game pack' : 'Packing ${p.$1 + 1} of ${p.$2}…',
@@ -378,6 +384,27 @@ class GamePackPageState extends State<GamePackPage> {
             ),
           ),
       ],
+      // The game UI kit's sets (the Game UI screen's pieces).
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
+        child: Text('Game UI', style: Cc.head(15)),
+      ),
+      for (final (set, label) in const [
+        (PackUi.rpg, 'RPG menus and battle screens (windows, bars, icons)'),
+        (PackUi.racing, 'Racing HUD (every style, about 25 MB)'),
+      ])
+        CheckboxListTile(
+          key: ValueKey('pack ui ${set.name}'),
+          dense: true,
+          value: ui.contains(set),
+          onChanged: busy
+              ? null
+              : (v) => setState(() {
+                  v! ? ui.add(set) : ui.remove(set);
+                  _done = null;
+                }),
+          title: Text(label),
+        ),
     ];
   }
 

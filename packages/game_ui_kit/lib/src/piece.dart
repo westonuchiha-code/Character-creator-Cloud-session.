@@ -372,33 +372,41 @@ Px glyphLine(UiPiece p, {String? text}) {
 /// PNG bytes of [img].
 Uint8List pngOf(Px p) => img.encodePng(toImage(p.px, p.w, p.h));
 
+/// The racing HUD's index: its styles, which piece is which kind in
+/// each, and each style's layout.
+const racingIndexFile = 'racing_hud.json';
+Uint8List racingIndexBytes() =>
+    utf8.encode(const JsonEncoder.withIndent('  ').convert(racingHudIndex()));
+
+/// [p]'s files by name: `<name>.png`, `<name>.ui.json`, for pixel art
+/// `<name>.pixelforge.json`, and its theme's palette.
+Map<String, Uint8List> pieceFiles(UiPiece p) => {
+  '${p.name}.png': pngOf(p.sheet),
+  '${p.name}.ui.json': utf8.encode(
+    const JsonEncoder.withIndent('  ').convert(p.sidecar),
+  ),
+  if (p.pixelArt)
+    '${p.name}.pixelforge.json': utf8.encode(jsonEncode(p.sprite.toJson())),
+  if (p.theme case final t?)
+    'ui_${t.id}.palette.json': utf8.encode(jsonEncode(t.palette.toJson())),
+};
+
 /// The folders that got racing_hud.json in this run.
 final _indexed = <String>{};
 
-/// Writes `<name>.png`, `<name>.ui.json` and, for pixel art,
-/// `<name>.pixelforge.json` into [dir]; returns the PNG.
+/// Writes [pieceFiles] into [dir] (a palette or the racing HUD's index
+/// already there stays); returns the PNG.
 File exportPiece(UiPiece p, String dir) {
   Directory(dir).createSync(recursive: true);
-  final png = File('$dir/${p.name}.png')..writeAsBytesSync(pngOf(p.sheet));
-  File('$dir/${p.name}.ui.json')
-      .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(p.sidecar));
-  if (p.pixelArt) {
-    File('$dir/${p.name}.pixelforge.json')
-        .writeAsStringSync(jsonEncode(p.sprite.toJson()));
+  for (final e in pieceFiles(p).entries) {
+    final f = File('$dir/${e.key}');
+    if (e.key.endsWith('.palette.json') && f.existsSync()) continue;
+    f.writeAsBytesSync(e.value);
   }
   // The racing HUD's index goes with any of its pieces.
-  final index = File('$dir/racing_hud.json');
+  final index = File('$dir/$racingIndexFile');
   if (p.group == racingGroup && (_indexed.add(dir) || !index.existsSync())) {
-    index.writeAsStringSync(
-      const JsonEncoder.withIndent('  ').convert(racingHudIndex()),
-    );
+    index.writeAsBytesSync(racingIndexBytes());
   }
-  final t = p.theme;
-  if (t != null) {
-    final pal = File('$dir/ui_${t.id}.palette.json');
-    if (!pal.existsSync()) {
-      pal.writeAsStringSync(jsonEncode(t.palette.toJson()));
-    }
-  }
-  return png;
+  return File('$dir/${p.name}.png');
 }

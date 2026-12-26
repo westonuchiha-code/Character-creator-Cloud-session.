@@ -10,6 +10,14 @@ import 'dart:typed_data';
 import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart' show racingFitProfileJson, racingProfile;
 import 'package:character_kit/facet.dart';
+import 'package:game_ui_kit/game_ui_kit.dart'
+    show
+        UiPiece,
+        allUiPieces,
+        pieceFiles,
+        racingGroup,
+        racingIndexBytes,
+        racingIndexFile;
 import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
 import 'package:lighting_kit/lighting_kit.dart'
     show lightingSetBytes, lightingSetFile, shadowBlotsFile, shadowBlotsPng;
@@ -341,6 +349,46 @@ Future<String> _freeFolder(LockerFs fs, String parent, String name) async {
   return parent.isEmpty ? n : '$parent/$n';
 }
 
+/// The game UI sets a pack can carry (packages/game_ui_kit; EXPORTS.md,
+/// Game UI), each in a folder of its own: the racing HUD in every style,
+/// and an RPG's menus and battle screens (windows, bars, cursors,
+/// buttons, prompts, numbers, icons) in every theme.
+enum PackUi {
+  rpg('ui/rpg'),
+  racing('ui/racing');
+
+  const PackUi(this.folder);
+  final String folder;
+
+  bool holds(UiPiece p) => (p.group == racingGroup) == (this == racing);
+}
+
+/// A UI set's files by name, and its pieces as `pack.json` lists them.
+typedef PackUiFiles = ({
+  Map<String, Uint8List> files,
+  List<Map<String, Object?>> pieces,
+});
+
+/// [set]'s files (the background job), as the Game UI screen writes them.
+PackUiFiles packUiJob(PackUi set) {
+  final files = <String, Uint8List>{};
+  final pieces = <Map<String, Object?>>[];
+  if (set == PackUi.racing) files[racingIndexFile] = racingIndexBytes();
+  for (final p in allUiPieces().where(set.holds)) {
+    files.addAll(pieceFiles(p));
+    pieces.add({
+      'name': p.name,
+      'id': p.id,
+      'group': p.group,
+      'theme': ?p.theme?.id,
+    });
+  }
+  return (files: files, pieces: pieces);
+}
+
+Future<PackUiFiles> packUiInBackground(PackUi set) =>
+    runInBackground(packUiJob, set);
+
 /// The pack's folders for equip sets, effects and portraits.
 const packEquipFolder = 'equip';
 const packEffectsFolder = 'effects';
@@ -369,6 +417,7 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// `paint_marks/`. A pack with a character in it (every character's
 /// file has the energy clips), or made with [energy] (every effect
 /// picked), also gets the energy attacks' effects, once, in `energy/`.
+/// Each set of [ui] goes in its own folder ([PackUi]).
 /// [onProgress] hears each
 /// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
@@ -380,6 +429,8 @@ Future<PackResult> writeGamePack(
   List<PackSource> equipSets = const [],
   List<String> effects = const [],
   bool energy = false,
+  Set<PackUi> ui = const {},
+  Future<PackUiFiles> Function(PackUi set) buildUi = packUiInBackground,
   PackPortraits? portraits,
   PackEffectBuilder buildEffect = packEffectInBackground,
   PackBuilder build = packInBackground,
@@ -410,7 +461,7 @@ Future<PackResult> writeGamePack(
   ];
   // (The effects picked, then those the packed clips name.)
   final fx = <String>{...effects};
-  var steps = order.length + equipSets.length + fx.length;
+  var steps = order.length + equipSets.length + fx.length + ui.length;
   for (final (i, t) in order.indexed) {
     onProgress?.call(i, steps);
     final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
@@ -566,7 +617,7 @@ Future<PackResult> writeGamePack(
   }
   // Effects: the flipbook sheet and its description each.
   final rigsWritten = <String>{};
-  steps = order.length + equipSets.length + fx.length;
+  steps = order.length + equipSets.length + fx.length + ui.length;
   for (final (i, name) in fx.indexed) {
     onProgress?.call(order.length + equipSets.length + i, steps);
     final PackEffect sheet;
@@ -607,7 +658,6 @@ Future<PackResult> writeGamePack(
         ],
     });
   }
-  onProgress?.call(steps, steps);
   // The fit profiles, where a thing made carries fit markers (characters
   // and cars: EXPORTS.md, Fit markers).
   final fitProfiles = <Map<String, Object?>>[];
@@ -659,6 +709,28 @@ Future<PackResult> writeGamePack(
       },
     };
   }
+  // The game UI: each set ticked.
+  final gameUi = <String, Object?>{};
+  for (final set in PackUi.values.where(ui.contains)) {
+    onProgress?.call(steps - ui.length + gameUi.length, steps);
+    final made = await buildUi(set);
+    for (final e in made.files.entries) {
+      await fs.write('$folder/${set.folder}/${e.key}', e.value);
+    }
+    gameUi[set.name] = {
+      'folder': set.folder,
+      if (made.files[racingIndexFile] case final index?) ...{
+        'file': '${set.folder}/$racingIndexFile',
+        'bytes': index.length,
+      },
+      'pieces': made.pieces,
+      'files': {
+        for (final e in made.files.entries)
+          '${set.folder}/${e.key}': e.value.length,
+      },
+    };
+  }
+  onProgress?.call(steps, steps);
   // The lighting set: in every pack.
   final lightingFiles = packLightingFiles();
   for (final e in lightingFiles.entries) {
@@ -685,6 +757,7 @@ Future<PackResult> writeGamePack(
     'paintMarks': ?paintMarks,
     'energy': ?energyFx,
     'lighting': lighting,
+    if (gameUi.isNotEmpty) 'gameUi': gameUi,
   };
   await fs.write(
     '$folder/$packListFile',

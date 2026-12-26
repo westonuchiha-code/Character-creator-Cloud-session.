@@ -3394,6 +3394,10 @@ things into one folder a game can load.
    summons a packed character's own moves use always come with it, and the
    tyre smoke, sparks, boosts, fires and wrecks with a car) and **Portraits of each character packed** (a face
    picture for every basic emotion).
+   At the end of the lists, **Game UI**: **RPG menus and battle screens**
+   (windows, bars, icons) and **Racing HUD** (every style: speedo, map,
+   laps, position; about 25 MB), written into the pack's `ui` folder.
+   Both start unticked.
 2. Name the pack.
 3. **Make game pack**.
 

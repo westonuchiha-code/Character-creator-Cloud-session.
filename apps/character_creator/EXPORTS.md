@@ -44,7 +44,7 @@ scenes).
 | energy balls and beams | **Energy attacks**: the events `energyGather`, `energyRelease` and `energyEnd` at `energy_origin` are cues for these pieces, not names of flipbooks |
 | monsters | **Monsters**: the same battle clip names as people |
 | chests, potions, keys, books, bombs | the four **Items** sections |
-| menus | **Game UI** (exported from its own screen, not in the game pack) |
+| menus | **Game UI**: `ui/rpg/` (tick "RPG menus and battle screens" when making the pack; `pack.json`'s `gameUi`) |
 | words | **Game UI**'s `<style>_text` glyph sets: capitals, digits and `: . ' / + - %` only. There is no lowercase, comma, `!` or `?`, so dialogue needs a font of the game's own |
 
 Things that catch people out:
@@ -79,7 +79,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | roads with traffic | **Roads and traffic**: each lane's `points` in the order its traffic drives |
 | day, dusk and night | the area's file for each time (Picking between the versions a file ships), then the rule below for the cars |
 | a sky | **The sky**: keep `area_sky` round the camera, scaled to fit inside its draw distance |
-| speedo, map, laps, position | **Racing HUD** (exported from the Game UI screen, not in the game pack): `racing_hud.json` first, then a style's `layout` |
+| speedo, map, laps, position | **Racing HUD**: `ui/racing/racing_hud.json` first, then a style's `layout` (tick "Racing HUD" when making the pack; `pack.json`'s `gameUi`) |
 | a garage or a repair shop | **The garage set and the auto shop**: the lift's `pads` and `slide`, each bay's shut, open and lit door |
 | which people suit which car | **Fit markers** and `fit_profiles/racing.json` |
 
@@ -6238,6 +6238,8 @@ is added to the folder's name rather than writing into another).
   paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
   energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
   lighting/lighting.json, shadow_blots.png      (every pack: the lighting set: the EXPORTS.md in the repo's top folder, Lighting)
+  ui/rpg/<piece>.png, .ui.json, .pixelforge.json      (when "RPG menus and battle screens" is ticked: Game UI)
+  ui/racing/racing_hud.json and its pieces      (when "Racing HUD" is ticked: Game UI, the racing HUD)
   equip/<name> equip/equip.json and its files   (equip sets)
 ```
 
@@ -6258,6 +6260,7 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
 | `energy` | (when it holds a character, or "Every effect" is ticked) `{file, bytes, files}`: `energy/energy_attacks.json` and every file of `energy/` (path: bytes); see Energy attacks |
 | `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the `EXPORTS.md` in the repo's top folder, Lighting |
+| `gameUi` | (when a Game UI set is ticked) `{rpg, racing}`, each ticked set's `{folder, file, bytes, pieces, files}`: its folder (`ui/rpg`, `ui/racing`), the racing set's index `file` (`ui/racing/racing_hud.json`) and its `bytes`, every piece (`name`, `id`, `group`, `theme`) and every file (path: bytes), each exactly as the Game UI screen exports it; see Game UI |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
 
 Each entry of `things`:

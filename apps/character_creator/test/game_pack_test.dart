@@ -32,6 +32,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_ui_kit/game_ui_kit.dart' show allUiPieces;
 import 'package:item_kit/item_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
@@ -1033,6 +1034,84 @@ void main() {
     expect(plain.containsKey('lighting'), isFalse);
   });
 
+  test('the game UI sets ticked: every piece, the racing HUD\'s index, '
+      'all listed; none unless ticked', () async {
+    Future<(IoLockerFs, String, Map)> pack(Set<PackUi> ui) async {
+      final tmp = await Directory.systemTemp.createTemp('pack_ui');
+      addTearDown(() => tmp.delete(recursive: true));
+      final fs = IoLockerFs(tmp);
+      final steps = <int>[];
+      final r = await writeGamePack(
+        fs,
+        parent: '',
+        name: 'UI',
+        things: const [],
+        ui: ui,
+        look: FacetLook.ps1,
+        onProgress: (d, _) => steps.add(d),
+      );
+      expect(r.failed, isEmpty);
+      expect(r.packed, ui.length);
+      expect(steps, [for (var i = 0; i <= ui.length; i++) i]);
+      final list = jsonDecode(
+        utf8.decode((await fs.read('${r.folder}/$packListFile'))!),
+      );
+      return (fs, r.folder, list as Map);
+    }
+
+    final (_, _, none) = await pack(const {});
+    expect(none.containsKey('gameUi'), isFalse);
+    final (fs, folder, list) = await pack({...PackUi.values});
+    final sets = list['gameUi'] as Map;
+    expect(sets.keys, ['rpg', 'racing']);
+    for (final set in PackUi.values) {
+      final s = sets[set.name] as Map;
+      final files = (s['files'] as Map).cast<String, int>();
+      for (final e in files.entries) {
+        expect(e.key, startsWith('${set.folder}/'));
+        expect((await fs.read('$folder/${e.key}'))?.length, e.value);
+      }
+      final pieces = (s['pieces'] as List).cast<Map>();
+      expect(pieces.map((p) => p['name']).toSet(), {
+        for (final p in allUiPieces().where(set.holds)) p.name,
+      });
+      for (final p in pieces) {
+        final car = jsonDecode(
+          utf8.decode(
+            (await fs.read('$folder/${set.folder}/${p['name']}.ui.json'))!,
+          ),
+        ) as Map;
+        expect(files, contains('${set.folder}/${car['image']}'));
+        expect(car['group'], p['group']);
+        expect(car['theme'], p['theme']);
+        if (car['palette'] case final String pal) {
+          expect(files, contains('${set.folder}/$pal'));
+        }
+      }
+    }
+    // Every piece a racing style's layout places is there.
+    final racing = sets['racing'] as Map;
+    final index = jsonDecode(
+      utf8.decode((await fs.read('$folder/${racing['file']}'))!),
+    ) as Map;
+    final ids = {
+      for (final p in (racing['pieces'] as List).cast<Map>()) p['id'],
+    };
+    for (final style in (index['styles'] as List).cast<Map>()) {
+      final own = (style['pieces'] as Map).values.cast<Map>();
+      expect(own, isNotEmpty);
+      expect(ids, containsAll({for (final p in own) p['id']}));
+    }
+    // An RPG's screens: windows, bars, cursors, numbers, icons.
+    expect(
+      {
+        for (final p in ((sets['rpg'] as Map)['pieces'] as List).cast<Map>())
+          p['group'],
+      },
+      containsAll(['Windows', 'Bars', 'Cursors', 'Numbers', 'Icons', 'Status']),
+    );
+  }, timeout: const Timeout.factor(6));
+
   test('a design that will not build is listed as not made', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');
     addTearDown(() => tmp.delete(recursive: true));
@@ -1083,6 +1162,22 @@ void main() {
       await t.tap(find.text('All').first);
       await t.pump();
       expect(state.picked, hasLength(2));
+      // The game UI's tick boxes: off to start, as the others.
+      for (final set in PackUi.values) {
+        final box = find.byKey(ValueKey('pack ui ${set.name}'));
+        await t.scrollUntilVisible(
+          box,
+          80,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await t.ensureVisible(box);
+        await t.pump();
+        expect(t.widget<CheckboxListTile>(box).value, isFalse);
+        await t.tap(box);
+        await t.pump();
+        expect(t.widget<CheckboxListTile>(box).value, isTrue);
+      }
+      expect(state.ui, {...PackUi.values});
       await t.runAsync(() => tmp!.delete(recursive: true));
     });
   }
