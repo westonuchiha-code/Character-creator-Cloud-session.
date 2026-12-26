@@ -149,6 +149,7 @@ export 'src/facet/wardrobe/materials.dart'
 export 'src/facet/wardrobe/bags.dart' show bagParts, waistParts;
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
 export 'src/facet/wardrobe/clips.dart' show hairClipParts;
+export 'src/facet/wardrobe/socks.dart' show socksShow;
 export 'src/facet/wardrobe/wrists.dart' show ringParts, wristParts;
 export 'src/facet/wardrobe/armour_helmets.dart' show glassHats;
 export 'src/facet/wardrobe/armour_tops.dart' show armourGlassOf;

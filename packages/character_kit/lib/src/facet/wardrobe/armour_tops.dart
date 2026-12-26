@@ -990,14 +990,24 @@ const _glassWays = [
   }),
 ];
 
-/// Glass armour: worn as the top itself, on the bare chest.
+/// The same for the half plate, which has no belt.
+const _glassRims = [
+  Colorway('Steel rims', {ColorChannel.top: 0xFFB4B8BE}),
+  Colorway('Gold rims', {ColorChannel.top: 0xFFD8B04A}),
+  Colorway('Bronze rims', {ColorChannel.top: 0xFFB0703A}),
+  Colorway('Silver rims', {ColorChannel.top: 0xFFE0E4EA}),
+];
+
+/// Glass armour: worn as the top itself, on the bare chest. [belt]: it
+/// has one, in the accent colour.
 TopPart _glassPart(
   String id,
   String label,
   TopFit Function(BodyForm f) cut,
   PartPaint shell,
-  void Function(FacetBuilder clear, FacetBuilder trim, FacetSpec s) build,
-) => TopPart(
+  void Function(FacetBuilder clear, FacetBuilder trim, FacetSpec s) build, {
+  bool belt = true,
+}) => TopPart(
   id: id,
   label: label,
   fit: underBareChest.fit,
@@ -1008,8 +1018,8 @@ TopPart _glassPart(
   clearFit: cut,
   buildClear: build,
   glass: true,
-  channels: _channels,
-  colorways: _glassWays,
+  channels: belt ? _channels : const [ColorChannel.top],
+  colorways: belt ? _glassWays : _glassRims,
 );
 
 /// `armour_breastplate_glass`: the breastplate in glass.
@@ -1039,6 +1049,7 @@ final armourHalfPlateGlass = _glassPart(
   _glassHalfShell,
   (c, t, s) =>
       _glassBuild(c, t, s, _Cut.half, pauldrons: const [-1], size: 1.3),
+  belt: false,
 );
 
 /// The glass one of each armour top made in glass, by the steel one's id.
