@@ -512,6 +512,98 @@ void main() {
       );
     });
 
+    test('${sex.label}: a chin over the throat, hair lying on the brow', () {
+      final g = _Glb(exportRealisticBody(design, faces: false).glb);
+      final f = Ps2Model.of(sex, design.outfit!).f, k = f.headH;
+      // The side view's outline: the corners on the middle line in front,
+      // as (height over the chin, out from the head's middle), in heads.
+      final line = <(double, double)>{};
+      for (final n in g.nodes.where(
+        (n) => n['name'] == 'body' || n['name'] == 'body_face',
+      )) {
+        final prim =
+            ((g.meshes[n['mesh'] as int])['primitives'] as List).single as Map;
+        final pos = g.read((prim['attributes'] as Map)['POSITION'] as int);
+        for (var i = 0; i < pos.length; i += 3) {
+          final z = (pos[i + 2] - f.headZ) / k;
+          if (pos[i].abs() > 1e-4 || z < 0) continue;
+          line.add(((pos[i + 1] - f.chinY) / k, z));
+        }
+      }
+      // (The throat used to meet the jaw 1 cm under the chin: the line
+      // ran on down behind it, a double chin.)
+      expect(line.where((p) => p.$1 > -0.1 && p.$1 < -0.01), isEmpty);
+      // The chin's front edge stands well out over the throat.
+      final under = line.where((p) => p.$1.abs() < 0.03).toList();
+      final front = under.map((p) => p.$2).reduce(math.max);
+      final throat = under.map((p) => p.$2).reduce(math.min);
+      expect(front - throat, greaterThan(0.2));
+      if (sex == RealisticSex.female) {
+        // (From just over its front edge up: hers is a slightly small
+        // head. Her hair's front stood out in a peak over its own edge.)
+        final hair = line.where((p) => p.$1 > 0.77).toList()
+          ..sort((a, b) => a.$1.compareTo(b.$1));
+        expect(hair.length, greaterThan(4));
+        for (var i = 1; i < hair.length; i++) {
+          expect(hair[i].$2, lessThan(hair[i - 1].$2 + 0.005));
+        }
+      }
+    });
+
+    test('${sex.label}: the trouser hem lies over the shoe', () {
+      final m = Ps2Model.of(sex, design.outfit!);
+      PSheet piece(String name) =>
+          m.sheets.firstWhere((s) => s.name == name && !s.twin);
+      final leg = piece('leg'), shoe = piece('shoe');
+      // The hem's outer edge, as seen from the middle of the leg: how far
+      // out and how high it is, by the way it faces.
+      final edge = [
+        for (var j = 0; j < leg.cols; j++)
+          m.corners[leg.at(leg.rows - 2, j)].at,
+      ];
+      final xs = edge.map((p) => p.$1), zs = edge.map((p) => p.$3);
+      final cx = (xs.reduce(math.min) + xs.reduce(math.max)) / 2;
+      final cz = (zs.reduce(math.min) + zs.reduce(math.max)) / 2;
+      double turn(double x, double z) => math.atan2(x - cx, z - cz);
+      double out(double x, double z) =>
+          math.sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
+      (double, double) hemAt(double a) {
+        for (var j = 0; j + 1 < edge.length; j++) {
+          final p = edge[j], q = edge[j + 1];
+          final from = turn(p.$1, p.$3);
+          double off(double t) =>
+              (t - from + 3 * math.pi) % (2 * math.pi) - math.pi;
+          final to = off(turn(q.$1, q.$3)), at = off(a);
+          if (to == 0 || at / to < 0 || at / to > 1) continue;
+          final k = at / to;
+          return (
+            out(p.$1 + (q.$1 - p.$1) * k, p.$3 + (q.$3 - p.$3) * k),
+            p.$2 + (q.$2 - p.$2) * k,
+          );
+        }
+        throw StateError('no hem at $a');
+      }
+
+      // Along every edge of the shoe from the toe back: what is higher
+      // than the hem is inside it. (Its tongue came out through the
+      // cloth, and stood 12 cm out in front of it.)
+      var worst = 0.0;
+      for (var i = 0; i + 1 < shoe.rows; i++) {
+        for (var j = 0; j < shoe.cols; j++) {
+          final p = m.corners[shoe.at(i, j)].at;
+          final q = m.corners[shoe.at(i + 1, j)].at;
+          for (var k = 0; k <= 10; k++) {
+            final x = p.$1 + (q.$1 - p.$1) * k / 10;
+            final y = p.$2 + (q.$2 - p.$2) * k / 10;
+            final z = p.$3 + (q.$3 - p.$3) * k / 10;
+            final (r, high) = hemAt(turn(x, z));
+            if (y > high + 0.004) worst = math.max(worst, out(x, z) - r);
+          }
+        }
+      }
+      expect(worst, lessThan(0.006));
+    });
+
     test('${sex.label}: the sliders reshape it, a smaller picture', () {
       final base = _Glb(
         exportRealisticBody(design, picture: 256, faces: false).glb,

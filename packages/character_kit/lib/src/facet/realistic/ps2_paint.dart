@@ -717,8 +717,10 @@ class _Ps2Painter {
     }
     // The hem: a stitched line, a worn pale edge.
     final hemY = (hoodie ? 0.035 : 0.022) * s;
-    l += crease((p.y - hemY - 0.018).abs(), 0.003, 0.2);
-    fade += 0.4 * rSmooth(hemY + 0.008, hemY, p.y);
+    // (By the row, not the height: in front the hem lies up on the shoe.)
+    final low = p.y < 0.2 ? p.rowP : p.y;
+    l += crease((low - hemY - 0.018).abs(), 0.003, 0.2);
+    fade += 0.4 * rSmooth(hemY + 0.008, hemY, low);
     final join = atCrotch(p.y);
     fade += (crotchFade(p) - fade) * join;
     l += (lit(p) - l) * join;
@@ -945,6 +947,15 @@ class _Ps2Painter {
     final pale = chunky ? (0.86, 0.86, 0.87) : (0.95, 0.95, 0.95);
     final dark = chunky ? (0.2, 0.21, 0.25) : (0.16, 0.2, 0.36);
     final side = c < 4 ? c : 8 - c; // 0 the sole's middle .. 4 the top
+    // The heel's round back: every column runs in to one point there, so
+    // the sole is told from the upper by its height.
+    if (z < -0.26) {
+      final h = p.y / ((chunky ? 1.12 : 0.94) * f.footLen / 0.264);
+      if (h < 0.0045) return (0.17, 0.17, 0.19);
+      return h < 0.0135
+          ? _mul((0.95, 0.95, 0.94), 0.9 * l)
+          : _mul(dark, l.clamp(0.4, 1.1));
+    }
     // The sole's under side.
     if (side < 1 && z < -0.3) return _mul((0.95, 0.95, 0.94), 0.8 * l);
     if (side < 1) {

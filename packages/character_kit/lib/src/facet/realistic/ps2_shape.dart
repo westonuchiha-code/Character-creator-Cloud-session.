@@ -800,6 +800,7 @@ class Ps2Model {
       ({double front, double out, double back, double inn}) r, {
       double shift = 0,
       double? cz,
+      double rise = 0,
       Map<int, double>? weight,
     }) {
       final b = _legBody(y);
@@ -810,10 +811,17 @@ class Ps2Model {
       for (var j = 0; j + 1 < legPsi.length; j++) {
         final psi = legPsi[j] * math.pi / 180;
         final sn = math.sin(psi), cs = math.cos(psi);
+        // (In front a hem lies up on the shoe's laces, [rise] over where
+        // it hangs at the sides: level all round, the shoe's tongue comes
+        // out through the cloth. His shoe is wide across them, so his lies
+        // up further round.)
+        final up = rise * math.pow(math.max(0.0, cs), hoodie ? 0.75 : 1.4);
         final p = _seat((
           cx + sn * (sn >= 0 ? r.out : inn),
-          y,
-          (cz ?? b.cz) + cs * (cs >= 0 ? r.front : r.back),
+          y + up,
+          (cz ?? b.cz) +
+              cs * (cs >= 0 ? r.front : r.back) +
+              up * (hoodie ? 0.0 : 0.16),
         ), 0.8);
         row.add(
           _c(
@@ -874,9 +882,9 @@ class Ps2Model {
       ring(kn - 0.15, slim(kn - 0.15, 0.028, 0.1));
       ring(0.2 * s, slim(0.2 * s, 0.03, 0.3));
       ring(0.125 * s, slim(0.125 * s, 0.03, 0.46));
-      ring(0.08 * s, slim(0.1 * s, 0.026, 0.4), cz: 0.006);
-      ring(0.03 * s, slim(0.08 * s, 0.03, 0.56), cz: 0.012);
-      ring(0.045 * s, slim(0.08 * s, 0.004, 0.2), cz: 0.004);
+      ring(0.08 * s, slim(0.1 * s, 0.026, 0.4), cz: 0.006, rise: 0.042 * s);
+      ring(0.03 * s, slim(0.08 * s, 0.03, 0.56), cz: 0.012, rise: 0.074 * s);
+      ring(0.045 * s, slim(0.08 * s, 0.004, 0.2), cz: 0.004, rise: 0.07 * s);
     } else {
       // Slim to the knee, flared from it to the ground.
       final top = yc - 0.06;
@@ -887,9 +895,9 @@ class Ps2Model {
       ring(kn - 0.03, slim(kn - 0.03, 0.009));
       ring(kn - 0.15, slim(kn - 0.15, 0.012, 0.12));
       ring(0.2 * s, slim(0.2 * s, 0.012, 0.5));
-      ring(0.1 * s, slim(0.1 * s, 0.012, 0.85), cz: 0.004);
-      ring(0.022 * s, slim(0.08 * s, 0.012, 1.12), cz: 0.01);
-      ring(0.036 * s, slim(0.08 * s, 0.004, 0.2), cz: 0.004);
+      ring(0.1 * s, slim(0.1 * s, 0.012, 0.85), cz: 0.004, rise: 0.014 * s);
+      ring(0.022 * s, slim(0.08 * s, 0.012, 1.12), cz: 0.01, rise: 0.05 * s);
+      ring(0.036 * s, slim(0.08 * s, 0.004, 0.2), cz: 0.004, rise: 0.05 * s);
     }
     _sheet(
       'leg',
@@ -1151,13 +1159,16 @@ class Ps2Model {
     rowP.add(-0.312);
     for (final (z, wide, high, lift) in stations) {
       final ww = hw * wide, h = high * hk;
+      // (Its shoulders round off toward the ankle: square there, their
+      // corners stand out through the hem over them.)
+      final round = 0.93 - (chunky ? 0.13 : 0.05) * rSmooth(0.45, 0.1, z);
       final row = <int>[
         c(at(z, 0, lift)),
         c(at(z, ww * 0.94, lift)),
         c(at(z, ww, lift + (h - lift) * 0.36)),
-        c(at(z, ww * 0.66, lift + (h - lift) * 0.93)),
+        c(at(z, ww * 0.66, lift + (h - lift) * round)),
         c(at(z, 0, h)),
-        c(at(z, -ww * 0.66, lift + (h - lift) * 0.93)),
+        c(at(z, -ww * 0.66, lift + (h - lift) * round)),
         c(at(z, -ww, lift + (h - lift) * 0.36)),
         c(at(z, -ww * 0.94, lift)),
       ];
@@ -1222,7 +1233,11 @@ class Ps2Model {
     // (Her chin comes forward to under the lips and her jaw climbs from
     // it to the ear: level all the way back, with the chin behind the
     // mouth, the side view is one heavy block.)
-    final chin = f.female ? 0.026 * rBell(h - 0.05, 0.075) * rBell(d, 32) : 0.0;
+    // (And both chins keep their front edge down to the underside: drawn
+    // back under it, the side view has hardly a chin at all.)
+    final chin =
+        (f.female ? 0.026 * rBell(h - 0.05, 0.075) * rBell(d, 32) : 0.0) +
+        0.035 * rBell(h, 0.045) * rBell(d, 30);
     final jaw = f.female
         ? 0.055 * rSmooth(25, 80, d.abs()) * rSmooth(150, 110, d.abs())
         : 0.045 * rSmooth(20, 75, d.abs()) * rSmooth(150, 110, d.abs());
@@ -1329,7 +1344,16 @@ class Ps2Model {
     // skull's base run down into the neck, the neck spreads into the
     // shoulders.
     int skin(double deg, double h, [double wide = 1, double deep = 1]) {
-      final p = _headAt(deg, h);
+      var p = _headAt(deg, h);
+      // (The throat meets the jaw's underside level with the chin: any
+      // lower and the line from the chin runs down to it, a double chin.)
+      if (h == neckTop) {
+        p = (
+          p.$1,
+          p.$2 - neckTop * 1.15 * k * rSmooth(75, 25, deg.abs()),
+          p.$3,
+        );
+      }
       final zm = f.headZ + f.neck.$5 * k;
       final (_, face) = form.headRadius(deg, h);
       final turn = math.max(face, rSmooth(-0.08, 0.16, h));
@@ -1409,7 +1433,13 @@ class Ps2Model {
                   0.64 * rSmooth(85, 150, deg.abs());
               final full = hoodie || off < 0
                   ? 1.0
-                  : _lerp(flat, 1.0, 0.8 * rSmooth(0.15, 0.75, s));
+                  : _lerp(
+                      flat,
+                      // (Less over the brow: as full as the sides there,
+                      // it stood out past its own front edge, a peak.)
+                      0.6 + 0.4 * rSmooth(20, 90, deg.abs()),
+                      0.8 * rSmooth(0.15, 0.75, s),
+                    );
               return c(_headAt(deg, h, off * full));
             }(),
         ];
