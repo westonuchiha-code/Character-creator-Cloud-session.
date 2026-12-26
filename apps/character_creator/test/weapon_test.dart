@@ -603,8 +603,19 @@ void main() {
       'Shields',
       'Wands',
       'Brushes',
+      'Walking sticks',
     ]);
     expect(w.ctl.type.kind, WeaponKind.sword);
+    // Walking sticks: their own parts, the handle first.
+    row().choices[4].pick();
+    await tester.pump();
+    expect(w.ctl.type.kind, WeaponKind.stick);
+    expect(w.ctl.design.type, weaponTypesOf(WeaponKind.stick).first.id);
+    w.stepCategory(1);
+    await tester.pump();
+    expect(w.category.id, weaponSlotsOf(WeaponKind.stick).first.name);
+    w.stepCategory(-1);
+    await tester.pump();
     // Paintbrushes: their own parts, the bristles first.
     row().choices[3].pick();
     await tester.pump();

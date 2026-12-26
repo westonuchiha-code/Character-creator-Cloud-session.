@@ -345,7 +345,9 @@ const _stShaftZ = 0.068;
 
   // A bent rod. (No end faces at its bends, where two would lie nearly
   // flat on each other: only its far end is closed, by a little dome.)
-  void path(List<(Vector3, double)> pts, int slot, {int sides = 8}) {
+  // (Seven sides: with eight, the flat sides of two pieces lie in one
+  // plane at a bend.)
+  void path(List<(Vector3, double)> pts, int slot, {int sides = 7}) {
     final (last, lr) = pts.last;
     final way = (last - pts[pts.length - 2].$1).normalized();
     final all = [...pts, (last + way * lr * 0.5, lr * 0.1)];
