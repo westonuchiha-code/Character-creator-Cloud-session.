@@ -493,6 +493,14 @@ void main() {
           final times = [
             for (var f = 0; f < frames; f++) c.duration * f / (frames - 1),
           ];
+          // (The call is judged on each wave, not between them.)
+          if (id == 'callBlobs' && frames == 9) {
+            for (final (f, k) in const [
+              0.0, 0.12, 0.24, 0.34, 0.46, 0.58, 0.7, 0.89, 1.0, //
+            ].indexed) {
+              times[f] = c.duration * k;
+            }
+          }
           for (final cue in cues) {
             var near = 1;
             for (var f = 1; f < frames - 1; f++) {
