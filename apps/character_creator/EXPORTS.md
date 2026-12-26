@@ -6660,6 +6660,10 @@ Tests: `packages/vfx_kit/test/shooting_test.dart`,
 `dart run tool/shooting_sheet.dart <dir>` and `dart run
 tool/shooting_scene.dart <dir>` in `packages/vfx_kit` (each effect's
 frames over dark and bright; the effects played shooter to target).
+The sheet tool draws any effect in the library: names after `<dir>`
+(`claw_` for all that start so, `claw_heavy!` for just that one), then
+`--colours` (its own and all seven), `--metres` (all to one scale),
+`--tiled` (two by two, for weather), `--frames=N`, `--as=NAME`.
 
 ### Wasteland
 
