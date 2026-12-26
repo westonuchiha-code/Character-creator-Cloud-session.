@@ -119,17 +119,20 @@ a millimetre; see Weak spots for the few moments over it).
    pose a hair different (float rounding in a file) gives cloth a hair
    different, never a jump.
 
-**Smooth in a deep squat (2026-12-26).** Wherever two answers are about
-equally good the solver now goes between them instead of picking one: cloth
-on two legs spread apart whose ways all but cancel leads less (`_sureWay`);
-right on a leg's middle, or folded up on itself, cloth is pushed or
-stretched out only part of the way (`_middle`, `_foldsAt`); a link touching
-the floor from straight above lies down gently (`_touch`); a point's side of
-a leg fades out over a fifth of the leg past its ends; the pushes of the
-cells round a point are gathered from the same cloth and shared, instead of
-one setting off the next; two points both held by legs share a pull evenly
-(`_heldGive`); and a leg's width along its length has no corners
-(`drape.dart`, `_eased`).
+**Which side of a leg (2026-12-26).** Cloth keeps to its own side of a leg.
+That used to be settled where it touched the leg's skin: on the wrong side
+the way straight out and the way round pulled against each other, and a
+hair's difference in the pose decided which won (a deep squat jumped up to
+27 cm). Now a link on the wrong side, inside the leg or just beside it, is
+first brought level with the leg's middle and pushed out from there
+(`_Shapes.pushSegment`), so there is only one answer. Where two others are
+about equally good the solver goes between them instead of picking one:
+cloth on two legs whose ways all but cancel leads less (`_sureWay`); right
+on a leg's middle cloth is pushed out only part of the way (`_middle`);
+folded up on itself a link is stretched out only partly (`_foldsAt`); a
+link touching the floor from straight above lies down gently (`_touch`);
+two points both held by legs share a pull evenly (`_heldGive`); a leg's
+width along its length has no corners (`drape.dart`, `_eased`).
 
 **Kneeling sat back on the legs (2026-12-26, `facet/cloth_fold.dart`).** The
 steps above hang each chain from the hips and mend it from there; with both
@@ -273,7 +276,18 @@ Measured on every base, every move (in mm at Juno's size):
   sitting up), where each bone is lifted off the floor on its own, and
   about 4x on a long skirt's lining on the tallest sliders standing up.
   Baggy jeans at a fully folded knee: up to about 3x.
-@@WEAK@@* **Knee bends a quarter.** A knee's corners are only a quarter on its
+* **Kneeling (2026-12-26).** Sat back on the heels the cloth lies on the
+  legs and the floor on every base. Left: on the shortest sliders the hips
+  are pitched up over the heels in a bow and a long coat's back lies high
+  over the floor on them (dogeza 20 cm closed, 24 open; 27 before); an
+  upright kneel (`sadKneel`) keeps the older solve and its flare on the
+  Mini frame's skirt and the shortest coat (10-18 cm).
+* **Squats nudged (2026-12-26).** On the short, wide figures about one
+  moment in forty of `squatLow` in a long coat still moves 0.5-1.5 mm for
+  a nudge of a thousandth of a millimetre (up to 27 cm before). The
+  shortest sliders' closed coat shows the thigh 2-6 cm further through in
+  a deep squat than before it was steady.
+* **Knee bends a quarter.** A knee's corners are only a quarter on its
   bend helpers, the rest blended as plain skinning does: wholly on them,
   a chunky figure's knee keeps all its round folded right down and goes
   through the floor kneeling. No ankle helpers (they pushed the shoe's

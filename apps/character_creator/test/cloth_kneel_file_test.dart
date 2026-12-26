@@ -27,15 +27,24 @@ final _wear = <String, CharacterDesign Function(CharacterDesign)>{
 };
 
 /// The most cloth may stand off (mm at the reference height):
-/// manners_moves_test's 55 for the plain Small and Large frames; a little
-/// over it on the figures round them. On the short legs of the Mini frame
-/// and the shortest sliders the hips are pitched up over the heels in a bow
-/// and the coat's back lies on them, high over the floor.
-int _most(String name, String move) => switch (name) {
+/// manners_moves_test's 55 for the plain Small and Large frames, a little
+/// over it on the figures round them, and what the short legs reach.
+int _most(String name, String wear, String move) => switch (name) {
   'Small frame' || 'Large frame' => 55,
-  'Extreme sliders, short' => move == 'kneel' ? 70 : 250,
-  _ when name.startsWith('Mini') => 115,
+  'Extreme sliders, short' => _short[wear]![_moves.indexOf(move)],
+  _ when name.startsWith('Mini') => move == 'kneel' ? 70 : 110,
   _ => 70,
+};
+
+/// The shortest sliders, by [_moves]: bowing, the hips are pitched up over
+/// the heels and a coat's back lies high over the floor on them (all of
+/// them 24 mm to 180 mm under what they were before the cloth was let
+/// fall over the legs).
+const _short = {
+  'long coat': [30, 170, 210],
+  'open long coat': [30, 200, 249],
+  'long skirt': [35, 120, 150],
+  'tassets': [50, 70, 55],
 };
 
 /// The nodes under [root], by name.
@@ -136,7 +145,7 @@ void main() {
           print('$name, $wear, ${e.key}: $mm mm');
           expect(
             mm,
-            lessThan(_most(name, e.key)),
+            lessThan(_most(name, wear, e.key)),
             reason: '$name, $wear, ${e.key}: stands off',
           );
         }
