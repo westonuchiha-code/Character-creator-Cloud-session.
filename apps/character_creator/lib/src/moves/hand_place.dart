@@ -5511,8 +5511,14 @@ bool _vape(
   // ([most]: no more is asked than whether it is worse than that.)
   double total(_VapeHold h, [double most = double.infinity]) {
     var c = 0.0, worst = 0.0;
+    final n = samples.length;
     for (final s in samples) {
-      final one = cost(s, h, most: most);
+      // (what is left of [most] for this one, as part of the whole and as
+      // the worst of them)
+      final left = most - c / n;
+      final asWorst = left * n / (n + 1);
+      final room = asWorst >= worst ? asWorst : (left - worst) * n;
+      final one = cost(s, h, most: room + 1e-6);
       c += one;
       worst = math.max(worst, one);
       if (c / samples.length + worst > most) break;
@@ -5607,6 +5613,9 @@ bool _vape(
       for (var i = 0; i < wandAll.length; i += 1 + wandAll.length ~/ 60)
         wandAll[i],
     ];
+    // (how deep in the figure it is does not hang on how the elbow swings:
+    // told once for a place of the hand; false: it is at least that)
+    final into = Map<Vector3, (double, bool)>.identity();
     // ([most]: no more is asked than whether it is worse than that.)
     double deepBy(
       Map<String, Matrix4> w,
@@ -5614,13 +5623,17 @@ bool _vape(
       double most = double.infinity,
     ]) {
       final a = aim(w, h);
-      final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
       final by = most * size / 10000;
-      var deep = sleeve.holds(few, got.$2.conjugated() * a.turn, by);
-      if (deep > by) return 10000 * deep / size;
-      final m = handAt(a.hand, a.turn);
-      deep = deepestIn(w, m, few, deep, most: by).$1;
-      return 10000 * deep / size;
+      var body = into[a.hand];
+      if (body == null || !body.$2 && body.$1 <= by) {
+        final m = handAt(a.hand, a.turn);
+        final deep = deepestIn(w, m, few, 0, most: by).$1;
+        body = into[a.hand] = (deep, deep <= by);
+      }
+      if (body.$1 > by) return 10000 * body.$1 / size;
+      final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
+      final own = sleeve.holds(few, got.$2.conjugated() * a.turn, by);
+      return 10000 * math.max(own, body.$1) / size;
     }
 
     // (and the key where it is deepest in: a head that nods or turns)
@@ -5810,11 +5823,17 @@ bool _vape(
     return (deep, out);
   }
 
+  // (a stretch neither of whose keys has been placed anew since it was
+  // looked at is as it was)
+  final anew = List.filled(count, 1), seen = List.filled(count, 0);
+  var at = 1;
   for (var pass = 0; pass < 6; pass++) {
     var moved = false;
     for (var i = 0; i + 1 < count; i++) {
       final a = us[i] ?? 0, b = us[i + 1] ?? 0;
       if (a <= 0 && b <= 0) continue;
+      if (math.max(anew[i], anew[i + 1]) <= seen[i]) continue;
+      seen[i] = at++;
       var deepest = 0.0, own = 0.0;
       Vector3? out;
       final t0 = arm.cu.times[i], t1 = arm.cu.times[i + 1];
@@ -5833,6 +5852,7 @@ bool _vape(
           if (u <= 0 || u >= 1) continue;
           bend[k] = (bend[k] ?? 1.0) * 0.8;
           place(k);
+          anew[k] = at;
           moved = true;
         }
       }
@@ -5843,6 +5863,7 @@ bool _vape(
         if (u <= 0 || u >= 1) continue;
         push[k] = (push[k] ?? Vector3.zero()) + out * (deepest + 0.002 * fig);
         place(k);
+        anew[k] = at;
         any = true;
       }
       moved = moved || any;
