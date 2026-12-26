@@ -16,6 +16,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
+import 'package:engine3d/engine3d.dart' show releaseImage;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -134,10 +135,9 @@ class _Sheet {
   double get duration => frames / fps;
 
   void dispose() {
-    image?.dispose();
-    for (final p in pictures ?? const <ui.Image>[]) {
-      p.dispose();
-    }
+    // (Late: the last frame drawn may still be with the driver.)
+    releaseImage(image);
+    pictures?.forEach(releaseImage);
   }
 }
 
@@ -339,7 +339,7 @@ class EffectsPageState extends State<EffectsPage>
       case PadButton.down:
         _select(group, at + 1);
       case PadButton.left:
-        setTint(effectTints.length - 1);
+        setTint(-1);
       case PadButton.right:
         setTint(1);
       case PadButton.select:
@@ -365,9 +365,11 @@ class EffectsPageState extends State<EffectsPage>
   /// Writes [list] (tinted by [tint] where they can be) into [folder];
   /// how many effects were written.
   Future<int> exportList(List<FxItem> list, {Directory? into}) async {
+    // (As picked now: the screen can be used, or left, meanwhile.)
+    final locker = into == null ? Shell.of(context).locker : null;
+    final tint = this.tint, voxel = this.voxel;
     final dir = into ?? await folder();
     await dir.create(recursive: true);
-    final locker = into == null ? Shell.of(context).locker : null;
     final kept = locker != null && locker.ready
         ? {
             for (final a in await locker.list(type: AssetType.sprite))
@@ -385,7 +387,7 @@ class EffectsPageState extends State<EffectsPage>
     final parts = <String>{};
     for (final i in list) {
       final fx = _tinted(i, i.tintable ? tint : null);
-      if (fx != null && inVoxels(i)) {
+      if (fx != null && voxel && hasVoxels(i)) {
         // The voxel version: built in the background, then written.
         final (frames, meshes) = await runInBackground(bakeVoxels, fx);
         exportVoxelEffect(fx, dir.path, frames: frames, meshes: meshes);

@@ -14,6 +14,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
+import 'package:engine3d/engine3d.dart' show releaseImage;
 import 'package:flutter/scheduler.dart';
 import 'package:game_ui_kit/game_ui_kit.dart';
 import 'package:material_ui/material_ui.dart';
@@ -143,9 +144,8 @@ class GameUiPageState extends State<GameUiPage>
     _time.dispose();
     _scroll.dispose();
     for (final s in _pics.values) {
-      for (final i in s.images) {
-        i.dispose();
-      }
+      // (Late: the last frame drawn may still be with the driver.)
+      s.images.forEach(releaseImage);
     }
     super.dispose();
   }
