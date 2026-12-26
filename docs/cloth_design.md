@@ -280,7 +280,10 @@ Measured on every base, every move (in mm at Juno's size):
   floating cloth before -> now): the tallest sliders' legs out through an
   open coat 129 -> 194, a skirt 46 -> 131, a closed coat 76 -> 120; tassets
   in the legs on the Mini and shortest figures 35 -> 79, 3 -> 80; a long
-  skirt in the Large frame's legs 48 -> 88. On the shortest sliders a long
+  skirt in the Large frame's legs 48 -> 88. The bows and `emoGrief` have
+  the same fault: an open coat on the tallest sliders in dogeza 18 -> 185,
+  on the Mini frame, big, in seiza 35 -> 203. The settings in `FoldCloth`
+  were chosen on averages over every base, which hid it. On the shortest sliders a long
   coat's back still lies high over the floor in a bow (`_short` in
   `cloth_kneel_file_test`), and an upright kneel (`sadKneel`) keeps the
   older solve and its flare.
