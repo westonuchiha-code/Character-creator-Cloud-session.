@@ -130,7 +130,8 @@ void main() {
     expect(width(), isNull);
   });
 
-  test('a broken room file is a FormatException, never another error', () {
+  test('a wrong value in a room file costs only itself; what is no room is a '
+      'FormatException, never another error', () {
     Uint8List bytes(Object? j) => utf8.encode(jsonEncode(j));
     final whole = livingRoomSample.toJson();
     for (final (key, v) in const [
@@ -157,16 +158,21 @@ void main() {
     ]) {
       final b = bytes({...whole, key: v});
       expect(isRoomBytes(b), isTrue);
-      try {
-        roomFromBytes(b);
-      } on FormatException {
-        // (Told as "not a room": the creator goes on.)
-      }
+      // (Only the wrong value is lost: the rest of the room is kept.)
+      final d = roomFromBytes(b);
+      expect(d.name, livingRoomSample.name, reason: key);
+      expect(d.walls, livingRoomSample.walls, reason: key);
+      if (key != 'objects') expect(d.objects, isNotEmpty, reason: key);
     }
-    expect(
-      () => roomFromBytes(bytes({...whole, 'width': 'wide'})),
-      throwsFormatException,
-    );
+    // What is no room at all, or cut short, is told as that.
+    final cut = bytes(whole);
+    for (final b in [
+      cut.sublist(0, cut.length ~/ 2),
+      bytes({...whole, 'kind': 'car'}),
+      bytes(const {}),
+    ]) {
+      expect(() => roomFromBytes(b), throwsFormatException);
+    }
   });
 
   test('an arched ceiling never takes a thing on the wall away unsaid', () {
