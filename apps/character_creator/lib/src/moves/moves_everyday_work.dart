@@ -18,6 +18,7 @@ HandGoal _grip(
   double by = 1,
   double fist = 1,
   double reach = 0.96,
+  String? face,
 }) {
   final u = axis.normalized();
   final p = (palm - u * palm.dot(u))..normalize();
@@ -29,6 +30,7 @@ HandGoal _grip(
     by: by,
     fist: fist,
     reach: reach,
+    face: face,
   );
 }
 

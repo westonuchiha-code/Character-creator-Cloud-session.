@@ -625,6 +625,11 @@ character: they only change how it is shown.*
   sparks, so a game puts its own furniture, glass and tools there (EXPORTS.md,
   Everyday moves). Every body and size sits right on the seat and lies
   right on the bed: the hips are fitted to it and the feet stay planted.
+  A big head on short arms (Mini, the shortest sliders) can be out of reach
+  of its own hands: shading the eyes, wiping the brow, scratching the head
+  and binoculars stop short there. Nothing is locked out; the exported clip
+  says so for that character (`everyday.fit`: `handReachesFace` and how far
+  short), so a game can pick another beat.
 - **Japanese manners**: bows from the hips with a straight back and the
   eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
   (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with

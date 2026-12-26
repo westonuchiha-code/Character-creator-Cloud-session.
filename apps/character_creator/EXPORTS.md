@@ -825,6 +825,7 @@ bed or the character's own belly and come to its own lips.
 | `held` | only when a hand holds something: a list, each `item` (what to show: `glass`, `wrench`, `hammer`, `weldingTorch`, `weldingMask`, `broom`, `goods`: whatever is handed over, `cloth`, `pan`, `spoon`, `radio`, `map`, `binoculars`, `box`, `thrown`: whatever is thrown), `hand` (`right`, `left`, or `both`: on the right hand's node, the left hand placed on it too), `attach` (`grip_R` or `grip_L`: the node a game parents its own item to), `take` and `release` (seconds into the clip: in the hand between them; none: held from the start or to the end), `from` and `to` (`[x, y, z]`: where it stands before it is taken and after it is put down; a box: the middle of its base), `size` (only on a thing held between both hands: `[wide, tall, deep]` the hands are placed for, the `wide` side between them) |
 | `workAt` | only on work clips: `[x, y, z]`, the spot the tool works on (the bolt, the nail, the middle of the weld seam, the middle of the pan, the back of the animal being petted): where a game puts the thing being worked on, sparks or dust |
 | `cues` | only where the clip has moments a game hangs a sound or an effect on: a list, each `name` and `at` (seconds into the clip). `hit`: a hammer blow lands; `sparksOn` / `sparksOff`: the weld burns between them; `shake`: the pan is thrown forward; `talkOn` / `talkOff`: she talks into the radio between them; `stroke`: the hand comes down on the animal's back; `release`: the throw lets go |
+| `fit` | only on clips with a hand at the character's own face (`stoolDrink`, `radioTalk`, `binocularsLook`, `standScratchHead`, `talkWhisper`, `listenDoubt`, `lookout`, `wipeBrow`, `cough`): whether THIS character's arms get there, measured on its own solved arms when the clip is made, not from the kind of body. `handReachesFace` (true or false), `short` (metres the worse hand stays from its place; 0: it is there), `marker` (`green`, `yellow` up to 10 mm short, `red` beyond, as in "Fit markers"), `conflicts` (none on a green: each `code` `handShortOfFace`, `level`, `part` `right hand` or `left hand`, `into` `mouth`, `chin`, `brow`, `eyes` or `head`, `mm`, `says`) and `blocks: false`: the clip is there and plays either way, a game picks another beat for that character if it minds |
 
 A game stands the character on the root, puts its own stool, counter,
 sofa or bed at `at` (a seat's top at `at.y`; a bigger or smaller
@@ -866,7 +867,9 @@ to talk, the hands over the keys, the box set down and the arms up
 empty, the stroking hand at the animal, the throw from behind the
 shoulder to well ahead of it; the hand beckoned with palm up and drawn
 in beside the face, no hand through the bench on the way down or up, the
-hands on the table and its edge clear of the belly; the extras, and a written .glb read back).
+hands on the table and its edge clear of the belly; `fit` true to the
+pose on every base, and read back from an ordinary body's file and from
+one with very short arms and a big head; the extras, and a written .glb read back).
 Sheets: `tool/everyday_sheet_test.dart` (the furniture drawn from the
 clips' own extras).
 

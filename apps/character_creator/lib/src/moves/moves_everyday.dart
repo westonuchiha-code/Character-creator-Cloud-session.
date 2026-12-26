@@ -27,7 +27,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
-import 'hand_place.dart' show HandAim, HandGoal, HandScene;
+import 'hand_place.dart' show HandAim, HandGoal, HandScene, faceReach;
 import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_gait.dart';
@@ -463,6 +463,7 @@ HandGoal? _stoolDrinkRight(HandScene s) {
     palm: out.palm,
     fingers: out.fingers,
     pole: out.pole,
+    face: toLips == 1 ? 'mouth' : null,
   );
 }
 
@@ -1069,6 +1070,46 @@ double everydayScale(Character c) => c.hipsY / 0.865;
 
 double _r4(double v) => (v * 10000).round() / 10000;
 
+/// A clip's `fit`: whether the hands of move [id] that belong at the face
+/// (the mouth, the brow, the eyes) get there on the figure [rig], measured
+/// on its own solved arms when the move was built for it (a big head on
+/// short arms stays out of reach). Graded like the other fit markers: up
+/// to 10 mm short is yellow, more is red; under 1 mm it is there. Null for
+/// a move with no hand at the face. It never refuses anything.
+Map<String, Object>? _faceFit(String id, Character rig) {
+  final reach = faceReach[rig.root]?[id];
+  if (reach == null) return null;
+  var worst = 0.0;
+  for (final r in reach) {
+    worst = math.max(worst, r.short);
+  }
+  final far = [
+    for (final r in reach)
+      if (r.short >= 0.001) r,
+  ];
+  String level(double short) => short > 0.01 ? 'red' : 'yellow';
+  return {
+    'marker': far.isEmpty ? 'green' : level(worst),
+    'handReachesFace': worst <= 0.01,
+    'short': far.isEmpty ? 0.0 : _r4(worst),
+    if (far.isNotEmpty)
+      'conflicts': [
+        for (final r in far)
+          {
+            'code': 'handShortOfFace',
+            'level': level(r.short),
+            'part': '${r.hand} hand',
+            'into': r.place,
+            'mm': (r.short * 1000).round(),
+            'says':
+                'the ${r.hand} hand stays ${(r.short * 1000).round()} mm short '
+                'of the ${r.place}: the arm is too short for the head',
+          },
+      ],
+    'blocks': false,
+  };
+}
+
 /// What a game needs to set move [id] up, for the figure [rig] its
 /// [clip] is built for (a clip's extras `everyday`): the size of this
 /// figure against the base figure's (`scale`), each piece of
@@ -1090,6 +1131,7 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
   return {
     'everyday': {
       'scale': _r4(k),
+      'fit': ?_faceFit(id, rig),
       'furniture': [
         for (final (i, f) in e.furniture.indexed)
           {

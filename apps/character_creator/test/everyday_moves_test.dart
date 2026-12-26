@@ -146,6 +146,19 @@ const _joins = [
   ('boxPutDown', 'boxPickUp'),
 ];
 
+/// The moves with a hand at the figure's own face, and a moment it is there.
+const _atFace = <String, double>{
+  'stoolDrink': 2.5,
+  'radioTalk': 1.0,
+  'binocularsLook': 1.0,
+  'standScratchHead': 2.0,
+  'talkWhisper': 3.5,
+  'listenDoubt': 2.0,
+  'lookout': 3.0,
+  'wipeBrow': 1.8,
+  'cough': 1.0,
+};
+
 /// The moves whose hands rest on a counter, and when (seconds; null: to
 /// the end).
 const _onCounter = <String, (double, double?)>{
@@ -960,6 +973,34 @@ void main() {
 
         Vector3 joint(Map<String, Matrix4> w, String j) =>
             w[j]!.getTranslation() / k;
+        // A hand that belongs at the face says whether it gets there, and
+        // the marker tells the truth about the pose: where it says the
+        // arm is too short, the arm is at full stretch.
+        final fit = (everydayExtras(e.id, c)!['everyday'] as Map)['fit'];
+        expect(fit != null, _atFace.containsKey(e.id), reason: why);
+        if (fit is Map) {
+          final w = posed(_atFace[e.id]!);
+          double arm(String side) {
+            final u = joint(w, 'upperArm$side'), l = joint(w, 'lowerArm$side');
+            final h = joint(w, 'hand$side');
+            return (h - u).length / ((l - u).length + (h - l).length);
+          }
+
+          final short = fit['short'] as double;
+          expect(fit['handReachesFace'], short <= 0.01, reason: why);
+          expect(fit['blocks'], isFalse, reason: why);
+          if (short > 0.01) {
+            expect(fit['marker'], 'red', reason: why);
+            expect(arm('R'), greaterThan(0.94), reason: '$why: stretched');
+          } else if (short == 0) {
+            expect(fit['marker'], 'green', reason: why);
+            expect(fit['conflicts'], isNull, reason: why);
+          }
+          // (an ordinary build reaches its own face in all of them)
+          if (!name.startsWith('Mini') && !name.endsWith('short')) {
+            expect(fit['handReachesFace'], isTrue, reason: why);
+          }
+        }
         if (e.id == 'beckonCome') {
           for (final (out, near) in [(0.85, 1.15), (1.5, 1.9)]) {
             final a = posed(out), b = posed(near);
@@ -1190,6 +1231,48 @@ void main() {
       }
     }
   });
+
+  test('a written .glb says whether the hands reach the face', () {
+    final short = equipBases
+        .firstWhere((b) => b.$1 == 'Extreme sliders, short')
+        .$2;
+    Map<String, Map<Object?, Object?>> fits(Map<String, dynamic> design) => {
+      for (final a
+          in _json(facetGlbJob((design, FacetLook.ps1.index)))['animations']
+              as List)
+        if ((a as Map)['extras'] case {
+          'everyday': {'fit': final Map<Object?, Object?> fit},
+        })
+          a['name'] as String: fit,
+    };
+    final yes = fits(junoDesign.toJson()), no = fits(short.toJson());
+    // Every one of them still exports, on both.
+    expect(yes.keys, unorderedEquals(_atFace.keys));
+    expect(no.keys, unorderedEquals(_atFace.keys));
+    for (final e in yes.entries) {
+      expect(e.value['handReachesFace'], isTrue, reason: e.key);
+      expect(e.value['marker'], 'green', reason: e.key);
+      expect(e.value['short'], 0, reason: e.key);
+    }
+    for (final (id, into) in [
+      ('lookout', 'brow'),
+      ('wipeBrow', 'brow'),
+      ('standScratchHead', 'head'),
+      ('binocularsLook', 'eyes'),
+    ]) {
+      final f = no[id]!;
+      expect(f['handReachesFace'], isFalse, reason: id);
+      expect(f['marker'], 'red', reason: id);
+      expect(f['blocks'], isFalse, reason: id);
+      expect(f['short'] as num, greaterThan(0.03), reason: id);
+      final c = (f['conflicts'] as List).first as Map;
+      expect(c['code'], 'handShortOfFace', reason: id);
+      expect(c['part'], 'right hand', reason: id);
+      expect(c['into'], into, reason: id);
+      expect(c['says'], contains('mm short'), reason: id);
+    }
+    expect(no['cough']!['handReachesFace'], isTrue);
+  }, timeout: const Timeout(Duration(minutes: 15)));
 
   test('a written .glb carries them, read back', () async {
     final glb = facetGlbJob((junoDesign.toJson(), FacetLook.ps1.index));

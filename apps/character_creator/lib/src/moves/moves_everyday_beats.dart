@@ -30,6 +30,7 @@ HandGoal? _atBrow(
     pole: left * (side * 0.75) + _v(0, -0.45, 0) + ahead * 0.5,
     by: by,
     reach: 0.98,
+    face: 'brow',
   );
 }
 
@@ -46,6 +47,7 @@ HandGoal? _fistAtLips(HandScene s, double by) {
     pole: left * -0.6 + _v(0, -0.8, 0) + ahead * 0.1,
     by: by,
     fist: 1,
+    face: 'mouth',
   );
 }
 

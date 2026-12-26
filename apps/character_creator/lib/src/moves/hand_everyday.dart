@@ -19,6 +19,7 @@ class HandGoal {
     this.by = 1,
     this.reach = 0.96,
     this.fist = 0,
+    this.face,
   });
   final Vector3 at;
   final Vector3 palm, fingers;
@@ -32,7 +33,21 @@ class HandGoal {
   /// How much of the arm's length the wrist may be from the shoulder: a
   /// point further off is brought in level towards the shoulder.
   final double reach;
+
+  /// The place of the figure's own face this hand belongs at (`mouth`,
+  /// `chin`, `brow`, `eyes`, `head`): how far short of it the arm stays is
+  /// measured ([faceReach]). Null for any other goal.
+  final String? face;
 }
+
+/// How far a hand stays from the place of its own face it belongs at: which
+/// [hand] (`right`, `left`), which [place] ([HandGoal.face]) and how many
+/// metres [short] at the worst moment (0: it gets there).
+typedef FaceReach = ({String hand, String place, double short});
+
+/// For each figure (its root node) the hands at the face of each move built
+/// for it: measured on the solved arms, not known from the kind of body.
+final faceReach = Expando<Map<String, List<FaceReach>>>();
 
 /// What a move's hand reads to say where it goes: the figure as it is
 /// posed at this moment.
@@ -431,6 +446,7 @@ void _everyday(
     _restOn(root, joints, clip, count, seatTop, aims.rests);
   }
   final last = clip.loop && count > 2 ? count - 1 : count;
+  final short = <(_Arm, String), double>{};
   for (var i = 0; i < last; i++) {
     final t = left.cu.times[i];
     final pulled = Vector3.zero();
@@ -483,6 +499,7 @@ void _everyday(
           goal.at -
           fingers * (long * (0.5 - 0.17 * goal.fist)) -
           palm * (under + 0.012 * size * goal.fist);
+      final asked = wrist;
       final shoulder = w[arm.upper.name]!.getTranslation();
       final most = goal.reach * (arm.l1 + arm.l2);
       if ((wrist - shoulder).length > most) {
@@ -507,7 +524,20 @@ void _everyday(
         clip: clip,
         root: root,
       );
+      if (goal.face case final place? when goal.by > 0.999) {
+        clip.apply(t);
+        final off =
+            (_worlds(root)[arm.hand.name]!.getTranslation() - asked).length;
+        final key = (arm, place);
+        short[key] = math.max(short[key] ?? 0, off);
+      }
     }
+  }
+  if (short.isNotEmpty) {
+    (faceReach[root] ??= {})[clip.name] = [
+      for (final MapEntry(key: (arm, place), value: off) in short.entries)
+        (hand: arm == right ? 'right' : 'left', place: place, short: off),
+    ];
   }
   if (last < count) _closeLoop(clip, count);
 }

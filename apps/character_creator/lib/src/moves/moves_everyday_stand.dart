@@ -484,6 +484,7 @@ HandGoal? _scratchRight(HandScene s) {
     pole: _v(-0.9, -0.1, -0.35),
     by: by,
     reach: 0.98,
+    face: 'head',
   );
 }
 

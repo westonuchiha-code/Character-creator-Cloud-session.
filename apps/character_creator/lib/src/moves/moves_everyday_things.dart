@@ -66,6 +66,7 @@ HandGoal? _radioRight(HandScene s) {
     -1,
     fist: 0.9,
     pole: _v(-0.6, -0.8, 0.1),
+    face: away == 0 ? 'mouth' : null,
   );
 }
 
@@ -208,6 +209,7 @@ HandGoal? _binocularHand(HandScene s, double side) {
     side,
     fist: 0.6,
     pole: _v(side * 0.75, -0.65, 0.05),
+    face: 'eyes',
   );
 }
 
