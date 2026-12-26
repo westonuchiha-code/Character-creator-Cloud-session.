@@ -270,10 +270,7 @@ void main() {
           expect(CarKit.fitProblem(o, b), isNull, reason: '${b.id} $slot.$id');
         }
       }
-      for (final (slot, id) in [
-        ('bonnet', 'pins'),
-        ('snorkel', 'snorkel'),
-      ]) {
+      for (final (slot, id) in [('bonnet', 'pins'), ('snorkel', 'snorkel')]) {
         final o = _option(slot, id);
         expect(
           carBodies.any((b) => CarKit.fitProblem(o, b) != null),

@@ -8,6 +8,14 @@
 /// the 'back' colour (the hatch's panel, the lining inside) and the
 /// accent (the stripe). Empty inside: what a shop sells is the game's.
 /// No lettering, no marks.
+///
+/// On a body with no open bed it is a box back (the owner's delivery
+/// and ice cream vans, photos 88, 91, 94, 97): it stands on the body's
+/// belt from behind the front seats to the tail, as wide as the body,
+/// everything of the body above the belt in there cut away. On the cars
+/// and vans with room behind the seats it reaches out over the cab's
+/// roof as on the truck; on the two-seaters (whose doors open up into
+/// the roof) it is the rear-deck version, behind the cabin.
 library;
 
 import 'dart:math' as math;
@@ -30,6 +38,9 @@ const shopHatchOpen = 82 * math.pi / 180;
 
 /// How thick the box's walls are, how tall it stands over the cab's
 /// roof, and how far its floor over the cab clears the roof.
+/// How far a box back's rear doors swing open (radians).
+const shopDoorOpen = 1.75;
+
 const shopBoxWall = 0.03, shopBoxOverRoof = 0.5, shopBoxRoofGap = 0.025;
 
 /// The box's shape on a body: where it stands and its hatch.
@@ -44,7 +55,21 @@ class ShopBoxPlan {
     required this.top,
     required this.side,
     required this.hatch,
+    this.onBelt = false,
   });
+
+  /// A box back on a body with no open bed: it stands on the belt and
+  /// the body above the belt inside it is cut away ([cutsBody]).
+  final bool onBelt;
+
+  /// What the box back takes of the body: behind [front] (above 0:
+  /// behind it) and over the belt (above 0: over it), car space at the
+  /// stock ride height.
+  double behind(double x) => onBelt ? front - x : -1;
+  double over(double y) => y - foot;
+
+  /// The box's own floor inside (a box back's: over the belt).
+  double get floor => foot + shopBoxWall;
 
   /// Its back, its front behind the cab and the front of the part over
   /// the cab (x); its half width.
@@ -77,7 +102,8 @@ class ShopBoxPlan {
   static ShopBoxPlan? of(CarMounts m) {
     final r = bedBack(m);
     final roof = m.find(MountKind.roof);
-    if (r == null || roof is! PanelMount) return null;
+    if (roof is! PanelMount) return null;
+    if (r == null) return _onBelt(m, roof);
     var roofTop = -double.infinity, roofFront = -double.infinity;
     for (final p in roof.outline) {
       roofTop = math.max(roofTop, p.y);
@@ -98,6 +124,55 @@ class ShopBoxPlan {
       top: top,
       side: -m.cabin.driverSide.sign,
       hatch: (rear + 0.14, front - 0.14, foot + 0.24, top - 0.24),
+    );
+  }
+
+  /// A box back on [m]'s belt (no open bed).
+  static ShopBoxPlan? _onBelt(CarMounts m, PanelMount roof) {
+    final bumper = m.find(MountKind.bumperR);
+    if (bumper is! BumperMount) return null;
+    final c = m.cabin;
+    var roofTop = -double.infinity, roofFront = -double.infinity;
+    for (final p in roof.outline) {
+      roofTop = math.max(roofTop, p.y);
+      roofFront = math.max(roofFront, p.x);
+    }
+    roofTop += roof.crownAt(0);
+    var rear = double.infinity, half = 0.0;
+    for (final p in bumper.line) {
+      rear = math.min(rear, p.x + 0.04);
+      half = math.max(half, p.z.abs());
+    }
+    // (Out over the cab where there is room behind the seats; on a
+    // two-seater, behind the cabin.)
+    final over = cabinBack(c) != null;
+    // (Behind the front doors: from the back edge of the foremost.)
+    var front = c.rearX - 0.04;
+    var doorFront = -double.infinity;
+    for (final d in m.of(MountKind.door)) {
+      if (d is! DoorMount || d.side != CarSide.right) continue;
+      if (d.hingeFrom.x <= doorFront) continue;
+      doorFront = d.hingeFrom.x;
+      front = d.cut.map((p) => p.x).reduce(math.min) - 0.01;
+    }
+    final foot = c.sideY + 0.004;
+    final top = over
+        ? roofTop + shopBoxRoofGap + shopBoxOverRoof
+        : roofTop + 0.3;
+    // (Its hatch over the stripe at its foot; under a low top, close
+    // to it.)
+    final edge = over ? 0.24 : 0.12;
+    return ShopBoxPlan(
+      rear: rear,
+      front: front,
+      nose: over ? math.max(front + 0.2, roofFront - 0.03) : front,
+      half: half + 0.025,
+      foot: foot,
+      shelf: over ? roofTop + shopBoxRoofGap : top,
+      top: top,
+      side: -c.driverSide.sign,
+      hatch: (rear + 0.14, front - 0.14, foot + 0.24, top - edge),
+      onBelt: true,
     );
   }
 }
@@ -276,29 +351,74 @@ void paintShopBox(
   }
   cross(shell, xr, -zo, zo, y0, sa, sheetAcross, -1);
   cross(shell, xr, -zo, zo, sa, sb, stripe, -1);
-  cross(shell, xr, -zo, zo, sb, y1, sheetAcross, -1);
+  // (A box back: its double doors' opening in the back wall.)
+  final dz = zo - 0.04, by0 = sb + 0.02, by1 = y1 - 0.05;
+  if (p.onBelt) {
+    cross(shell, xr, -zo, zo, sb, by0, sheetAcross, -1);
+    cross(shell, xr, -zo, zo, by1, y1, sheetAcross, -1);
+    cross(shell, xr, -zo, -dz, by0, by1, sheetAcross, -1);
+    cross(shell, xr, dz, zo, by0, by1, sheetAcross, -1);
+  } else {
+    cross(shell, xr, -zo, zo, sb, y1, sheetAcross, -1);
+  }
   cross(shell, xf, -zo, zo, y0, ys, sheetAcross, 1);
   cross(shell, xn, -zo, zo, ys, y1, sheetAcross, 1);
-  level(shell, ys, xf, xn, zo, sheetLevel, -1);
+  final nosed = xn - xf > 1e-6;
+  if (nosed) level(shell, ys, xf, xn, zo, sheetLevel, -1);
   level(shell, y1, xr, xn, zo, sheetLevel, 1);
+  // (A box back: closed underneath, where it stands out over the body.)
+  if (p.onBelt) level(shell, y0, xr, xf, zo, sheetLevel, -1);
 
   // --- Inside (seen through the open hatch) ------------------------------
   final zi = zo - t;
   final far = -p.side * zi;
   side(inner, far, xr + t, xf - t, y0, y1 - t, lining, p.side);
-  side(inner, far, xf - t, xn - t, ys + t, y1 - t, lining, p.side);
+  if (nosed) {
+    side(inner, far, xf - t, xn - t, ys + t, y1 - t, lining, p.side);
+  }
   // (The hatch's own wall inside: beside and over the opening.)
   final near = p.side * zi;
   side(inner, near, xr + t, hx0, y0, y1 - t, lining, -p.side);
   side(inner, near, hx1, xf - t, y0, y1 - t, lining, -p.side);
   side(inner, near, hx0, hx1, y0, hy0, lining, -p.side);
   side(inner, near, hx0, hx1, hy1, y1 - t, lining, -p.side);
-  side(inner, near, xf - t, xn - t, ys + t, y1 - t, lining, -p.side);
-  cross(inner, xr + t, -zi, zi, y0, y1 - t, lining, 1);
-  cross(inner, xf - t, -zi, zi, y0, ys + t, lining, -1);
-  cross(inner, xn - t, -zi, zi, ys + t, y1 - t, lining, -1);
-  level(inner, ys + t, xf - t, xn - t, zi, lining, 1);
+  if (nosed) {
+    side(inner, near, xf - t, xn - t, ys + t, y1 - t, lining, -p.side);
+  }
+  if (p.onBelt) {
+    cross(inner, xr + t, -zi, zi, y0, by0, lining, 1);
+    cross(inner, xr + t, -zi, zi, by1, y1 - t, lining, 1);
+    cross(inner, xr + t, -zi, -dz, by0, by1, lining, 1);
+    cross(inner, xr + t, dz, zi, by0, by1, lining, 1);
+    // The opening's edges, through the wall.
+    for (final (a, b, way) in [
+      (Vector3(0, by0, -dz), Vector3(0, by0, dz), Vector3(0, 1, 0)),
+      (Vector3(0, by1, -dz), Vector3(0, by1, dz), Vector3(0, -1, 0)),
+      (Vector3(0, by0, -dz), Vector3(0, by1, -dz), Vector3(0, 0, 1)),
+      (Vector3(0, by0, dz), Vector3(0, by1, dz), Vector3(0, 0, -1)),
+    ]) {
+      inner.face(
+        [
+          Vector3(xr, a.y, a.z),
+          Vector3(xr, b.y, b.z),
+          Vector3(xr + t, b.y, b.z),
+          Vector3(xr + t, a.y, a.z),
+        ],
+        const Fitted(CabinAtlas.chrome),
+        toward: way,
+      );
+    }
+  } else {
+    cross(inner, xr + t, -zi, zi, y0, y1 - t, lining, 1);
+  }
+  cross(inner, xf - t, -zi, zi, y0, nosed ? ys + t : y1 - t, lining, -1);
+  if (nosed) {
+    cross(inner, xn - t, -zi, zi, ys + t, y1 - t, lining, -1);
+    level(inner, ys + t, xf - t, xn - t, zi, lining, 1);
+  }
   level(inner, y1 - t, xr + t, xn - t, zi, lining, -1);
+  // (A box back's own floor, over the belt.)
+  if (p.onBelt) level(inner, p.floor, xr + t, xf - t, zi, lining, 1);
   // The opening's edges, through the wall.
   final za = p.side * zo, zb = p.side * zi;
   void jamb(Vector3 a, Vector3 b, Vector3 way) => inner.face(
@@ -391,6 +511,71 @@ void paintShopBox(
     return mesh;
   }
 
+  // --- A box back's double doors at its back, hung on its corners ------
+  // (Photo 97: two tall doors, a latch where they meet.)
+  final doors = <CarPiece>[];
+  final doorMovers = <CarMover>[];
+  if (p.onBelt) {
+    const thick = 0.016;
+    final xo = xr - thick;
+    for (final k in [1.0, -1.0]) {
+      final f = Facets(page: cabinTexels.toDouble());
+      final zEdge = k * dz, zMid = k * shutGap;
+      final (za, zb) = k > 0 ? (zEdge, zMid) : (zMid, zEdge);
+      // (Its face shows the panel tile whole: top first, left to right
+      // seen from behind.)
+      f.face(
+        [
+          Vector3(xo, by1, za),
+          Vector3(xo, by1, zb),
+          Vector3(xo, by0, zb),
+          Vector3(xo, by0, za),
+        ],
+        const Whole(ShopAtlas.hatch),
+        toward: Vector3(-1, 0, 0),
+      );
+      // (Its inside, lined: seen when it stands open.)
+      f.face(
+        [
+          Vector3(xr - 0.004, by1, zb),
+          Vector3(xr - 0.004, by1, za),
+          Vector3(xr - 0.004, by0, za),
+          Vector3(xr - 0.004, by0, zb),
+        ],
+        lining,
+        toward: Vector3(1, 0, 0),
+      );
+      void rim(Vector3 a, Vector3 b, Vector3 way) => f.face(
+        [
+          Vector3(xo, a.y, a.z),
+          Vector3(xo, b.y, b.z),
+          Vector3(xr, b.y, b.z),
+          Vector3(xr, a.y, a.z),
+        ],
+        const Fitted(CabinAtlas.chrome),
+        toward: way,
+      );
+      rim(Vector3(0, by0, za), Vector3(0, by0, zb), Vector3(0, -1, 0));
+      rim(Vector3(0, by1, za), Vector3(0, by1, zb), Vector3(0, 1, 0));
+      rim(Vector3(0, by0, zEdge), Vector3(0, by1, zEdge), Vector3(0, 0, k));
+      rim(Vector3(0, by0, zMid), Vector3(0, by1, zMid), Vector3(0, 0, -k));
+      final id = 'box.door.${k > 0 ? 'right' : 'left'}';
+      final hinge = Vector3(xr, (by0 + by1) / 2, zEdge);
+      final mesh = f.build();
+      final v = mesh.positions;
+      for (var i = 0; i < v.length; i += 3) {
+        v[i] -= hinge.x;
+        v[i + 1] -= hinge.y;
+        v[i + 2] -= hinge.z;
+      }
+      doors.add(
+        CarPiece('back.$id', mesh, position: hinge, cabin: true, mover: id),
+      );
+      // (Each swings out about its outer edge, back along the box's side.)
+      doorMovers.add(CarMover(id, hinge, Vector3(0, k, 0), shopDoorOpen));
+    }
+  }
+
   return (
     [
       CarPiece('back.box.shell', shell.build(), cabin: true),
@@ -403,10 +588,12 @@ void paintShopBox(
         mover: shopHatchId,
       ),
       CarPiece('back.box.awning', roll.build(), cabin: true, extra: true),
+      ...doors,
     ],
     [
       // (It lifts outwards: about the car's length, turned to its side.)
       CarMover(shopHatchId, pivot, Vector3(-p.side, 0, 0), shopHatchOpen),
+      ...doorMovers,
     ],
   );
 }
@@ -418,11 +605,10 @@ void paintShopBox(
 /// itself builds, standing on the bed's walls).
 Map<String, Object?>? shopBoxGameData(CarMounts m) {
   final p = ShopBoxPlan.of(m);
-  final r = bedBack(m);
-  if (p == null || r == null) return null;
+  if (p == null) return null;
   final (hx0, hx1, hy0, hy1) = p.hatch;
   final z = p.side * p.half;
-  final room = p.inside(r.floor);
+  final room = p.inside(bedBack(m)?.floor ?? p.floor);
   return {
     'hatch': {
       'node': shopHatchId,
@@ -441,5 +627,21 @@ Map<String, Object?>? shopBoxGameData(CarMounts m) {
       'min': [room[0], room[1], room[2]],
       'max': [room[3], room[4], room[5]],
     },
+    // (A box back: on the belt; what of the body was in 'cut' (behind
+    // the front doors, above the belt) is cut away; its rear doors stand
+    // on its back.)
+    'on': p.onBelt ? 'belt' : 'bed',
+    if (p.onBelt)
+      'doors': {
+        'nodes': ['box.door.right', 'box.door.left'],
+        'states': ['shut', 'open'],
+        'state': 'shut',
+        'openAngle': shopDoorOpen,
+      },
+    if (p.onBelt)
+      'cut': {
+        'min': [p.rear, p.foot, -p.half],
+        'max': [p.front, p.top, p.half],
+      },
   };
 }

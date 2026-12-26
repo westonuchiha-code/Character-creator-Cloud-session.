@@ -17,6 +17,7 @@ import 'package:room_kit/room_kit.dart' show roomObjectType, roomTextures;
 /// What each body takes (beside 'none'), the rest marked with a reason.
 const _takes = {
   'hotHatch': {
+    'shopBox',
     'paper',
     'lined',
     'tools',
@@ -50,6 +51,7 @@ const _takes = {
     'soundWall',
   },
   'keiVan': {
+    'shopBox',
     'paper',
     'lined',
     'camper',
@@ -61,6 +63,7 @@ const _takes = {
     ..._fitted,
   },
   'tallWagon': {
+    'shopBox',
     'paper',
     'lined',
     'tools',
@@ -69,9 +72,10 @@ const _takes = {
     ..._room,
     ..._fitted,
   },
-  'roadster': <String>{},
-  'gullwingCoupe': <String>{},
+  'roadster': {'shopBox'},
+  'gullwingCoupe': {'shopBox'},
   'microVan': {
+    'shopBox',
     'paper',
     'lined',
     'camper',
@@ -82,8 +86,9 @@ const _takes = {
     ..._room,
     ..._fitted,
   },
-  'retroCoupe': {'paper', 'lined', 'soundWall'},
+  'retroCoupe': {'paper', 'lined', 'soundWall', 'shopBox'},
   'kei4x4': {
+    'shopBox',
     'paper',
     'lined',
     'tools',
@@ -108,8 +113,9 @@ const _budget = 1500, _roomBudget = 3200;
 /// outsides.
 const _covers = {'tarp', 'canopy'};
 
-/// Fills that are a body of their own standing on a bed's walls, out
-/// over the cab's roof: held to their own plan ([ShopBoxPlan]).
+/// Fills that are a body of their own standing on a bed's walls (or,
+/// with no bed, on the body's belt: a box back), out over the cab's
+/// roof: held to their own plan ([ShopBoxPlan]).
 const _boxes = {'shopBox'};
 
 CarDesign _car(
@@ -189,12 +195,6 @@ void main() {
           _room.contains(f),
           reason: '${b.id} $f',
         );
-        // (A cover hangs just outside the bed's sides and tailgate,
-        // inside the body's width.)
-        final cover = _covers.contains(f);
-        final side = cover ? b.width / 2 : room!.half + 0.035;
-        final rearOut = cover ? 0.08 : 0.03;
-        final r = room!;
         final lift = m.lift;
         const eps = 0.012;
         if (_boxes.contains(f)) {
@@ -202,12 +202,22 @@ void main() {
           // the cab's roof as far as its plan says, and no higher; its
           // awning's roll just outside its wall.)
           final plan = ShopBoxPlan.of(m0)!;
+          final floor = bed?.floor ?? plan.foot;
+          expect(plan.onBelt, bed == null, reason: b.id);
           expect(plan.half, lessThan(b.width / 2 + 0.03), reason: b.id);
-          expect(plan.rear, greaterThanOrEqualTo(r.rear - 0.08), reason: b.id);
+          if (bed != null) {
+            expect(plan.rear, greaterThanOrEqualTo(bed.rear - 0.08));
+          }
           for (final p in ps) {
             for (final q in _points(p)) {
               final why = '${b.id} $f ${p.name} $q';
-              expect(q.x, greaterThanOrEqualTo(plan.rear - eps), reason: why);
+              // (A box back's rear doors stand on its back.)
+              final doors = plan.onBelt ? 0.016 : 0.0;
+              expect(
+                q.x,
+                greaterThanOrEqualTo(plan.rear - doors - eps),
+                reason: why,
+              );
               expect(q.x, lessThanOrEqualTo(plan.nose + eps), reason: why);
               expect(
                 q.z.abs(),
@@ -216,7 +226,7 @@ void main() {
               );
               expect(
                 q.y - lift,
-                greaterThanOrEqualTo(r.floor - eps),
+                greaterThanOrEqualTo(floor - eps),
                 reason: why,
               );
               expect(
@@ -234,8 +244,70 @@ void main() {
               }
             }
           }
+          if (plan.onBelt) {
+            // (A box back: the body it stands over is cut away under it,
+            // and what opened there is fixed; its doors open.)
+            for (final p in m.pieces) {
+              if (p.name.startsWith('back.') || p.wheel) continue;
+              for (final q in _points(p)) {
+                if (q.x < plan.front - eps) {
+                  expect(
+                    q.y - lift,
+                    lessThanOrEqualTo(plan.foot + eps),
+                    reason: '${b.id} ${p.name} $q under the box ${p.mover}',
+                  );
+                }
+              }
+            }
+            final ids = {for (final mv in m.movers) mv.id};
+            expect(ids, containsAll(['box.door.right', 'box.door.left']));
+            expect(ids, isNot(contains('hatch')), reason: b.id);
+            for (final p in m.pieces) {
+              if (p.mover != null) {
+                expect(ids, contains(p.mover), reason: '${b.id} ${p.name}');
+              }
+            }
+            // (Read back from the file: the doors are nodes that open,
+            // the box's pieces under them, the tail's door gone.)
+            final json = glbJson(exportCarGlb(m))!;
+            final nodes = [for (final n in json['nodes'] as List) n as Map];
+            final names = {for (final n in nodes) n['name']};
+            expect(
+              names,
+              containsAll([
+                'box.door.right',
+                'box.door.left',
+                'back.box.door.right',
+                'back.box.shell',
+              ]),
+              reason: b.id,
+            );
+            final opens = {
+              for (final n in nodes)
+                if ((n['extras'] as Map?)?['opens'] == true) n['name'],
+            };
+            expect(opens, containsAll(['box.door.right', 'box.door.left']));
+            expect(opens, isNot(contains('hatch')), reason: b.id);
+            final read =
+                ((json['extras'] as Map)['gameData'] as Map)['back'] as Map;
+            expect(read['place'], 'belt', reason: b.id);
+            expect(read['on'], 'belt', reason: b.id);
+            final data = m.gameData['back'] as Map;
+            expect(data['on'], 'belt', reason: b.id);
+            expect((data['cut'] as Map)['max'], isNotNull);
+            expect((data['doors'] as Map)['nodes'], [
+              'box.door.right',
+              'box.door.left',
+            ]);
+          }
           continue;
         }
+        // (A cover hangs just outside the bed's sides and tailgate,
+        // inside the body's width.)
+        final cover = _covers.contains(f);
+        final side = cover ? b.width / 2 : room!.half + 0.035;
+        final rearOut = cover ? 0.08 : 0.03;
+        final r = room!;
         // (Behind the seats' reach; in a bed, up to the guard over the
         // cab's back: lumber rests on its rail, short of the cab.)
         final seatFront = r.bed
@@ -273,6 +345,29 @@ void main() {
       }
     });
   }
+
+  test('a box back and a wing on the tail say they do not go together', () {
+    final box = slot.options.firstWhere((o) => o.id == 'shopBox');
+    final wing = CarKit.slot(Wing.slot)!.option('ducktail')!;
+    for (final body in ['hotHatch', 'roadster', 'keiVan']) {
+      expect(
+        CarKit.comboProblem(
+          CarDesign(parts: {'body': body, 'wing': 'ducktail'}),
+          box,
+        ),
+        isNotEmpty,
+        reason: body,
+      );
+      expect(
+        CarKit.comboProblem(
+          CarDesign(parts: {'body': body, 'backFit': 'shopBox'}),
+          wing,
+        ),
+        isNotEmpty,
+        reason: body,
+      );
+    }
+  });
 
   test('fills behind the seats want the rear row folded and no cage', () {
     final d = CarDesign(

@@ -12,6 +12,7 @@ import 'dart:math' as math;
 import '../design.dart';
 import '../mounts.dart';
 import 'interior.dart';
+import 'shop_box.dart' show ShopBoxPlan;
 
 /// Where a fill goes.
 enum BackPlace {
@@ -20,6 +21,10 @@ enum BackPlace {
 
   /// In a truck's open bed.
   bed,
+
+  /// On the body's belt, outside: a box back (the shop box on a body
+  /// with no open bed, parts/shop_box.dart).
+  belt,
 }
 
 /// What fills the back. [places]: where it goes; [length], [height]: the
@@ -183,10 +188,11 @@ enum BackFit {
   ),
   shopBox(
     'Shop box',
-    'A tall box on the bed, out over the cab\'s roof: a big hatch in its '
-        'kerb side lifts up, a rolled awning over it, a stripe along its '
-        'foot',
-    {BackPlace.bed},
+    'A tall box on the bed (or, with no bed, on the body behind the front '
+        'doors: a box back), out over the cab\'s roof where there is room '
+        'behind the seats: a big hatch in its kerb side lifts up, a rolled '
+        'awning over it, double doors at its back, a stripe along its foot',
+    {BackPlace.bed, BackPlace.belt},
     180,
   );
 
@@ -327,6 +333,10 @@ String _m(double v) => '${(v * 100).round() / 100} m';
 String? fitBack(BackFit f, CarMounts m) {
   if (f == BackFit.none) return null;
   if (f.places.contains(BackPlace.bed) && bedBack(m) != null) return null;
+  // (A box back stands on any body with a roof and a tail.)
+  if (f.places.contains(BackPlace.belt)) {
+    return ShopBoxPlan.of(m) == null ? 'Needs a roof and a tail' : null;
+  }
   if (!f.places.contains(BackPlace.cabin)) return 'Needs an open bed';
   final r = cabinBack(m.cabin);
   if (r == null) return 'No room behind the front seats';

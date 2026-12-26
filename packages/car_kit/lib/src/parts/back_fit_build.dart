@@ -55,6 +55,12 @@ class BackBuild {
 BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
   if (f == BackFit.none || fitBack(f, m) != null) return BackBuild.empty;
   final bed = bedBack(m);
+  // (A box back: on the belt of a body with no bed.)
+  if (f == BackFit.shopBox && bed == null) {
+    final (pieces, movers) = buildShopBox(m);
+    if (pieces.isEmpty) return BackBuild.empty;
+    return BackBuild(pieces, BackPlace.belt, _bounds(pieces), movers: movers);
+  }
   final room = bed ?? cabinBack(m.cabin);
   if (room == null) return BackBuild.empty;
   var floor = room.floor;
@@ -125,6 +131,19 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
   // (Its own pictures: parts/work_load_build.dart.)
   if (f == BackFit.paper) pieces = buildPaperLoad(room, floor);
   if (pieces.isEmpty) return BackBuild.empty;
+  return BackBuild(
+    pieces,
+    room.bed ? BackPlace.bed : BackPlace.cabin,
+    _bounds(pieces),
+    overEngineLid: room.bed && room.lid != null,
+    roomItems: b.props.ids.toList()..sort(),
+    roomTriangles: b.props.triangles,
+    movers: movers,
+  );
+}
+
+/// The box round [pieces]: its least x, y, z, then its most.
+List<double> _bounds(List<CarPiece> pieces) {
   final lo = [double.infinity, double.infinity, double.infinity];
   final hi = [-double.infinity, -double.infinity, -double.infinity];
   for (final p in pieces) {
@@ -135,15 +154,7 @@ BackBuild buildBack(BackFit f, CarMounts m, InteriorSpec s) {
       hi[k] = math.max(hi[k], v[i] + p.position[k]);
     }
   }
-  return BackBuild(
-    pieces,
-    room.bed ? BackPlace.bed : BackPlace.cabin,
-    [...lo, ...hi],
-    overEngineLid: room.bed && room.lid != null,
-    roomItems: b.props.ids.toList()..sort(),
-    roomTriangles: b.props.triangles,
-    movers: movers,
-  );
+  return [...lo, ...hi];
 }
 
 const _dark = Fitted(CabinAtlas.dark), _chrome = Fitted(CabinAtlas.chrome);

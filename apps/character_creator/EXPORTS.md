@@ -1547,8 +1547,8 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `bikes`, `skatePile`, `lounge`, `trash`, `computers`, `tinyRoom`,
   `bottleCrates`, `bar`, `showVan`, `campKit`, `soundWall`, `parts`,
   `atv`, `lumber`, `crates`, `hay`, `sacks`,
-  `firewood`, `tarp`, `canopy`), `place` (`cabin`: behind the front seats, `bed`: a
-  truck's bed, null when empty), `colors` (`lining`, `fitOut`, ARGB),
+  `firewood`, `tarp`, `canopy`, `paper`, `shopBox`), `place` (`cabin`: behind the front seats, `bed`: a
+  truck's bed, `belt`: a box back standing on the body, null when empty), `colors` (`lining`, `fitOut`, ARGB),
   `massKg` (added to `mass`), `lights` (fairy lights, lit with the dials:
   their bulbs are the `light.fairy` node, lamp `dash`), `overEngineLid`
   (it lies over the engine's lid in the bed's floor: lift it out before
@@ -1556,7 +1556,20 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   fill draws), `roomTriangles` (how many of those are the Room
   Creator's things in it) and `roomItems` (which things: room_kit
   object ids, e.g. `sdGlass`, `skCrt`, `sfBinBags`); its pieces are the
-  `back.*` nodes. The Room Creator's things (trash, computer junk, the
+  `back.*` nodes. The **shop box** (`shopBox`) adds: `hatch` (`node`
+  `box.hatch`, the kerb side's hatch hung on its top edge; `side`,
+  `states` `shut`/`open`, `openAngle`, `opening` `{min, max}`), `inside`
+  (`{min, max}`: the room in the box), `on` (`bed`: on the Kei Truck's
+  bed walls; `belt`: a box back, every other body) and, for a box back,
+  `cut` (`{min, max}`: what of the body was there, behind the front doors
+  and above the belt, is cut away in the file, and what opened there, the
+  tail's door or rear doors and a deck's engine cover, is fixed: no node)
+  and `doors` (`nodes` `box.door.right` and `box.door.left`, the two rear
+  doors, each hung on its outer edge; `states`, `openAngle`). Its pieces:
+  `back.box.shell`, `back.box.inside`, `back.box.hatch`,
+  `back.box.awning`, `back.box.door.right`, `back.box.door.left`. Pieces
+  and opening are checked on every body by
+  `packages/car_kit/test/back_fit_test.dart`. The Room Creator's things (trash, computer junk, the
   tiny room, the bottle crates, the bar) keep their own materials and
   pictures: each such piece's material is named `room <material>` with
   `extras.room` the room_kit material (`objects`: its colours alone;

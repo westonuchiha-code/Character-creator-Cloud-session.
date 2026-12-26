@@ -664,7 +664,9 @@ abstract final class CarKit {
           // (A show wing stands on any tail: a deck, or a bed's rails.)
           needs: w == Wing.none || w.show ? const {} : const {MountKind.deck},
           fit: w.blade ? fitWing : null,
-          combo: w == Wing.none ? null : (d) => _wingUnderBedTop(w, d),
+          combo: w == Wing.none
+              ? null
+              : (d) => _wingUnderBedTop(w, d) ?? _boxBackOnTail(d),
         ),
     ], area: 'aero'),
     CarSlot(Louvres.slot, 'Rear window louvres', [
@@ -825,6 +827,12 @@ abstract final class CarKit {
                             : null);
                   final bed = BedTop.of(d);
                   return underRoofCombo(v, onRoof) ??
+                      // (A box back stands on the tail a wing would.)
+                      (v == BackFit.shopBox &&
+                              bedBack(m) == null &&
+                              Wing.of(d) != Wing.none
+                          ? 'The wing is on the tail: take it off first'
+                          : null) ??
                       (bedPlaceOf(m) == BedPlace.bed &&
                               bedTopLoadCombo(bed, v) != null
                           ? 'The ${bed.label.toLowerCase()} is on the bed: '
@@ -1371,6 +1379,13 @@ abstract final class CarKit {
 
   /// Why something on the roof does not go on [d] (null: it does): bed
   /// parts on its roof's back half have the place.
+  /// Why nothing stands on [d]'s tail (null: something may): a box
+  /// back (the shop box on a body with no bed) stands there.
+  static String? _boxBackOnTail(CarDesign d) =>
+      BackFit.of(d) == BackFit.shopBox && bedBack(mountsOf(bodyOf(d))) == null
+      ? 'The box back stands on the tail: take it off first'
+      : null;
+
   static String? _bedOnRoof(CarDesign d) {
     final bed = BedTop.of(d);
     if (bed == BedTop.none ||

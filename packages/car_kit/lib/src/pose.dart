@@ -6,7 +6,8 @@ import 'lights.dart';
 
 /// How far each moving part is open: 0 shut .. 1 fully open, by the
 /// part's id ('door.right', 'door.left', 'bonnet', 'hatch'; 'box.hatch':
-/// a shop box's side hatch; 'bedTop.wing.right' and 'bedTop.wing.left':
+/// a shop box's side hatch; 'box.door.right', 'box.door.left': a box
+/// back's rear doors; 'bedTop.wing.right' and 'bedTop.wing.left':
 /// a gull-wing work box's sides; and
 /// 'engineCover': what is over an engine that is not under a bonnet, a
 /// seat base or a lid. A body that does not model it yet still shows
@@ -33,6 +34,8 @@ class CarPose {
     'hatch': 1,
     engineCover: 1,
     'box.hatch': 1,
+    'box.door.right': 1,
+    'box.door.left': 1,
     'lamps': 1,
     'bedTop.wing.right': 1,
     'bedTop.wing.left': 1,

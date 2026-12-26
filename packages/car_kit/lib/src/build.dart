@@ -445,14 +445,17 @@ CarModel _build(CarDesign d, bool fit) {
             ...guardPieces,
           ],
         );
-  final placed = [
+  // A box back (a shop box on a body with no bed): what of the body it
+  // stands over is cut away, and what opened there (the tail's lid, rear
+  // doors, a deck's engine cover) is fixed under it (parts/shop_box.dart).
+  final boxBack = back.place == BackPlace.belt ? ShopBoxPlan.of(mounts) : null;
+  final taken = <String>{};
+  final onBody = [
     for (final p in shell) p.moved(lift),
     for (final p in kitPieces) p.moved(lift),
     for (final p in pipes) p.moved(lift),
     for (final p in inside.pieces) p.moved(lift),
     for (final p in buildMeter(service, mounts)) p.moved(lift),
-    for (final p in back.pieces) p.moved(lift),
-    for (final p in theatrePieces) p.moved(lift),
     for (final p in guardPieces) p.moved(lift),
     for (final p in nose.isCowl ? clipAhead(under, noseAt) : under)
       p.moved(lift),
@@ -460,6 +463,26 @@ CarModel _build(CarDesign d, bool fit) {
       p.moved(lift),
     if (modelled != null)
       for (final p in modelled.windowStickers(livery)) p.moved(lift),
+  ];
+  final underBox = boxBack == null
+      ? onBody
+      : () {
+          final cut = <CarPiece>[];
+          for (final p in onBody) {
+            final c = clipPieceCorner(
+              p,
+              (x, y, z) => boxBack.behind(x),
+              (x, y, z) => boxBack.over(y - lift.y),
+            );
+            if (!identical(c, p) && p.mover != null) taken.add(p.mover!);
+            if (c != null) cut.add(c);
+          }
+          return [for (final p in cut) taken.contains(p.mover) ? p.fixed : p];
+        }();
+  final placed = [
+    ...underBox,
+    for (final p in back.pieces) p.moved(lift),
+    for (final p in theatrePieces) p.moved(lift),
     ...glow.ground,
     // (Each tyre as the design has it: good, flat or a bare rim.)
     ...buildWheels(wheels, arches, states: tyreStatesOf(r)),
@@ -470,7 +493,8 @@ CarModel _build(CarDesign d, bool fit) {
   // (Twin rear doors: everything on the rear lid, kit parts and
   // stickers too, split onto its two doors.)
   final (doored, shellMovers) = twinRearDoors(shellSpec, body.id, placed, [
-    for (final m in lidMovers) m.moved(lift),
+    for (final m in lidMovers)
+      if (!taken.contains(m.id)) m.moved(lift),
   ]);
   final (pieces, windows) = fitWindows(doored, shellMovers);
   final glowColor = col('glow');
@@ -501,7 +525,8 @@ CarModel _build(CarDesign d, bool fit) {
         pivot: seat.pivot == null ? null : seat.pivot! + lift,
       ),
   ]..sort((a, b) => (b.driver ? 1 : 0) - (a.driver ? 1 : 0));
-  final inBed = back.place == BackPlace.bed;
+  // (A box back is outside the cabin, as a bed's load is.)
+  final inBed = back.place == BackPlace.bed || back.place == BackPlace.belt;
   final wear = InteriorWearSource(
     pieces: pieces,
     cabinPage: cabinPage,
@@ -551,9 +576,11 @@ CarModel _build(CarDesign d, bool fit) {
         for (final m in kitMovers(kit, mounts)) m.moved(lift),
         for (final m in bedMovers) m.moved(lift),
       ])
-        // (A three-wheeler's nose: what opened ahead of the cabin is
-        // gone with it.)
-        if (!nose.isCowl || pieces.any((p) => p.mover == m.id)) m,
+        // (What a box back stands over no longer opens.)
+        if (!taken.contains(m.id))
+          // (A three-wheeler's nose: what opened ahead of the cabin is
+          // gone with it.)
+          if (!nose.isCowl || pieces.any((p) => p.mover == m.id)) m,
       for (final w in windows) w.mover,
     ],
     windows: windows,

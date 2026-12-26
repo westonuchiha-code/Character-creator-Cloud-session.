@@ -511,4 +511,32 @@ List<(String, String, String, List<_Cell>)> _groups(_Part part) => [
       part('Twin round', {'headlights': 'roundTwin'}, _View.close),
     ],
   ),
+  (
+    'a5',
+    'finish_a5_box_back.png',
+    'Box back on every body (the shop box with no bed: on the body behind '
+        'the front doors; double doors at its back)',
+    [
+      part('Box back', {
+        'backFit': 'shopBox',
+        'rearCabin': 'cargoFloor',
+      }, _View.wide),
+      part('From behind', {
+        'backFit': 'shopBox',
+        'rearCabin': 'cargoFloor',
+      }, _View.rearLeft),
+      part(
+        'Hatch and doors open',
+        {'backFit': 'shopBox', 'rearCabin': 'cargoFloor'},
+        _View.rear,
+        open: const {'box.hatch', 'box.door.right', 'box.door.left'},
+      ),
+      part(
+        'Damaged',
+        {'backFit': 'shopBox', 'rearCabin': 'cargoFloor'},
+        _View.rearLeft,
+        damage: 'damaged',
+      ),
+    ],
+  ),
 ];

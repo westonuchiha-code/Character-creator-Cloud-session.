@@ -165,9 +165,14 @@ class CarPiece {
   /// say it: half of one cut in two).
   CarPiece inPart(String part) => _copy(part: part);
 
+  /// This piece riding no part: fixed to the body (a lid a box back
+  /// stands over).
+  CarPiece get fixed => _copy(fix: true);
+
   CarPiece _copy({
     Vector3? by,
     String? mover,
+    bool fix = false,
     String? name,
     Mesh? mesh,
     String? part,
@@ -177,7 +182,7 @@ class CarPiece {
     position: by == null ? position : position + by,
     wheel: wheel,
     glass: glass,
-    mover: mover ?? this.mover,
+    mover: fix ? null : mover ?? this.mover,
     extra: extra,
     tint: tint,
     paint: paint,

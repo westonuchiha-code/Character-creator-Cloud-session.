@@ -1272,7 +1272,19 @@ Categories and pages:
   on the bed) and **Sound wall** (speakers stacked right across, facing
   the back, two to four across and up to three rows with a row of horns
   on top where there is room; behind the seats in a cabin, against the
-  cab in a bed; their dust caps in the fit-out colour). Each
+  cab in a bed; their dust caps in the fit-out colour). **Shop box** (the
+  owner's ice cream and delivery vans, photos 88, 91, 94, 97): a tall box
+  in the fit-out colour with a stripe in the accent colour along its foot,
+  a big hatch in its kerb side that lifts up, and a rolled awning over it.
+  On the Kei Truck it stands on the bed's walls and reaches out over the
+  cab's roof. On every other body it is a box back: it stands on the body
+  from behind the front doors to the tail, the body above the belt under
+  it cut away (the tail lamps, bumper and lower sides stay), with two tall
+  doors at its back that swing out to the sides. On the cars and vans with
+  room behind the seats it reaches out over the cab's roof; on the Roadster
+  and the Gullwing Coupe it is a shorter rear-deck box behind the cabin.
+  It wants the rear seat set to a cargo floor, and nothing on the roof or
+  a wing on the tail (it says so). Each
   thing is placed where it fits: a smaller car simply gets fewer. The
   cans, bottles and the glass are the Room Creator's low-detail versions
   (the same labels and colours, about a quarter of the triangles); the

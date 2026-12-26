@@ -119,6 +119,25 @@ CarPiece? clipPieceBy(
   );
 }
 
+/// [p] with what of it is both where [a] and where [b] are above 0 cut
+/// away (a corner: behind a line and over another), each cut true along
+/// its own line (null: nothing of it is left; [p] itself: nothing was
+/// cut).
+CarPiece? clipPieceCorner(
+  CarPiece p,
+  double Function(double x, double y, double z) a,
+  double Function(double x, double y, double z) b,
+) {
+  final out = clipPieceBy(p, a);
+  if (identical(out, p)) return p;
+  final inA = clipPieceBy(p, (x, y, z) => -a(x, y, z));
+  final kept = inA == null ? null : clipPieceBy(inA, b);
+  if (kept != null && identical(kept, inA) && out == null) return p;
+  if (out == null) return kept;
+  if (kept == null) return out;
+  return p.withMesh(_join(out.mesh, kept.mesh));
+}
+
 /// [p] cut in two along where [cut] is 0 (car space), each of its
 /// triangles on one side: no face of it runs across the line (a part
 /// standing on it sorts truly against it).
