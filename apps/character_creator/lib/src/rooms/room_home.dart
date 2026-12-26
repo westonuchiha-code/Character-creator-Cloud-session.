@@ -1209,7 +1209,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     );
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final name = await askRoomName();
     if (name == null || !mounted) return;
@@ -1246,7 +1246,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets, and the .glb in Models)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -1316,16 +1316,22 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                 selected: r.design == d,
               ),
         ], empty: 'No rooms.'),
-        LoadTab('My rooms ${mine.length}', [
-          for (final r in mine)
-            LoadTile(
-              r.name,
-              (r, true),
-              icon: Icons.meeting_room_outlined,
-              picture: lib!.thumb(r),
-              selected: r == d,
-            ),
-        ], empty: 'No rooms saved yet: Save is in this menu.'),
+        LoadTab(
+          'My rooms',
+          [
+            for (final r in mine)
+              LoadTile(
+                r.name,
+                (r, true),
+                icon: Icons.meeting_room_outlined,
+                picture: lib!.thumb(r),
+                selected: r == d,
+                delete: () => lib.delete(r),
+              ),
+          ],
+          empty: 'No rooms saved yet: Save is in this menu.',
+          counted: true,
+        ),
       ],
     );
     if (pick == null || !mounted) return;
@@ -1335,7 +1341,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     sfx.play(Blip.select);
   }
 
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final glb = await runInBackground(roomGlbJob, (d.toJson(), s.look.index));
@@ -1356,9 +1362,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       companions: {...skids, ...times},
     );
     if (msg != null) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -1371,7 +1377,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       mimeType: 'image/png',
     );
     if (msg != null) _snack(msg);
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(

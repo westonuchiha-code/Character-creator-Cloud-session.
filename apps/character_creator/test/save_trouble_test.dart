@@ -89,6 +89,7 @@ void main() {
     (SubjectKind.monsters, MonsterHome),
     (SubjectKind.rides, RideHome),
     (SubjectKind.weapons, WeaponHome),
+    (SubjectKind.rooms, RoomHome),
   ]) {
     testWidgets('${kind.name}: a save that fails is told', (tester) async {
       final services = await pump(tester, kind);

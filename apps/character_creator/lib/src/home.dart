@@ -16,7 +16,6 @@ import 'package:room_kit/room_kit.dart'
         dungeonBuildings,
         colourwaysOf,
         roomObjectType,
-        roomSamples,
         roomSkidCompanions;
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
@@ -677,7 +676,7 @@ class CreatorHomeState extends State<CreatorHome>
       }
       if (isRoomBytes(bytes)) {
         rooms.ctl.load(roomFromBytes(bytes));
-        rooms.savedId = null;
+        rooms.ctl.startSlot();
         setSubject(SubjectKind.rooms);
         return;
       }

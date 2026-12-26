@@ -27,6 +27,7 @@ void main() {
     (SubjectKind.monsters, MonsterHome),
     (SubjectKind.rides, RideHome),
     (SubjectKind.weapons, WeaponHome),
+    (SubjectKind.rooms, RoomHome),
   ]) {
     testWidgets('${kind.name}: a save is deleted from the Load screen', (
       tester,
