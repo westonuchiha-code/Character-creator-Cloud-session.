@@ -16,6 +16,10 @@ import '../graphics_safety.dart';
 /// a battle's enemy, a few on screen at once.
 const monsterTriangleBudget = 3200;
 
+/// How far the stage draws (metres): past the furthest camera on the
+/// biggest boss.
+const monsterDrawDistance = 400.0;
+
 /// Builds a monster's model (meshes, painted page and baked moves) from
 /// its design's JSON and the look's index: the slow part, run in the
 /// background.
@@ -356,12 +360,13 @@ Map<String, MonsterShot> _junkCatShots(MonsterModel m) {
   final paw = m.joint('pawF_L').bind;
   return {
     'full': MonsterShot(mid, span, -0.18, 0.7),
-    'face': MonsterShot(head + Vector3(0, 0.35, 0.5), d.y * 0.62, -0.05, 0.4),
+    // (Room for the head held high and, stalking, low.)
+    'face': MonsterShot(head + Vector3(0, 0, 0.45), d.y * 0.72, -0.05, 0.4),
     'paws': MonsterShot(Vector3(0, 0.7, paw.z), d.x * 1.25, -0.25, 0.4),
     'side': MonsterShot(mid, span, -0.1, math.pi / 2 - 0.15),
     'back': MonsterShot(mid, span, -0.35, math.pi - 0.6),
     'top': MonsterShot(mid, span, -1.15, 0.35),
-    'moves': MonsterShot(Vector3(0, d.y * 0.35, 1.0), span * 1.6, -0.25, 0.9),
+    'moves': MonsterShot(Vector3(0, d.y * 0.35, 1.0), span * 1.35, -0.25, 0.9),
   };
 }
 

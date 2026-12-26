@@ -401,6 +401,38 @@ void main() {
     },
   );
 
+  testWidgets('every kind: its caption says its size, or nothing', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    for (final t in MonsterKit.types.values) {
+      mon.ctl.load(MonsterKit.repair(t.start));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining(t.label), findsWidgets, reason: t.id);
+      expect(find.textContaining('null'), findsNothing, reason: t.id);
+      if (t.id != 'bat') {
+        expect(find.textContaining('m wings'), findsNothing, reason: t.id);
+      }
+    }
+  });
+
+  test('every kind: no camera stands further off than the stage draws', () {
+    for (final t in MonsterKit.types.values) {
+      final m = buildMonsterModel(MonsterKit.repair(t.start));
+      final (lo, hi) = m.bounds;
+      for (final MapEntry(key: name, value: shot) in monsterShots(m).entries) {
+        // (Zoomed right out, on a tall narrow screen.)
+        final eye = shot.camera(room: 4).position;
+        expect(
+          (eye - shot.target).length + (hi - lo).length,
+          lessThan(monsterDrawDistance),
+          reason: '${t.id}: $name',
+        );
+      }
+    }
+  });
+
   test('every slot, size and colour of the slime is on a page; shots', () {
     final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
     for (final s in slimeType.slots) {

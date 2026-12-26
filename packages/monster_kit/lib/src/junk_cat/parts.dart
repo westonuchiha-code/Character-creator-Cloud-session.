@@ -57,7 +57,7 @@ final junkCatType = MonsterType(
     ),
     MonsterChannel(
       'paint2',
-      'Doors, haunches and ears',
+      'Haunches and ears',
       junkCatPaint2,
       _paints,
       area: 'colours',

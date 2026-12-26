@@ -3179,8 +3179,8 @@ eyes and wiper blades for whiskers.
   or exhaust pipe) and Wear (the paint: scratched, fresh, weathered or
   rusty). Ready-made ones: Scrap Panther, Rust Tabby, Hubcat.
 - **Colours**: Colourway (Plum and lime; Burnt orange and teal; Mustard,
-  navy and pink), three paints (back, shoulders and head; doors, haunches
-  and ears; springs, muzzle and toes) and the headlamps.
+  navy and pink), three paints (back, shoulders and head; haunches and
+  ears, with the doors; springs, muzzle and toes) and the headlamps.
 - **Moves**: idle, battle idle (crouched), stalk, run, paw swipe, pounce
   (it leaps 5 m), hit, and its death: it falls apart from the tail's tip
   to the head, every part dropping, bouncing or rolling away and coming to
