@@ -212,11 +212,19 @@ class Ps2Model {
     // figure (a hem's under side still gets a few texels of its own).
     final d = <double>[0];
     for (var i = 1; i < rows; i++) {
-      var sum = 0.0;
+      var sum = 0.0, most = 0.0;
       for (var j = 0; j < cols; j++) {
-        sum += _len(_sub(corners[grid[i][j]].at, corners[grid[i - 1][j]].at));
+        final l = _len(
+          _sub(corners[grid[i][j]].at, corners[grid[i - 1][j]].at),
+        );
+        sum += l;
+        most = math.max(most, l);
       }
-      d.add(sum / cols);
+      // (Over the shoulders the rows run far out to the side but hardly
+      // down in front: by the middle of them a strap there would be
+      // painted on two texels.)
+      final mean = sum / cols;
+      d.add(name == 'trunk' && i <= 4 ? (mean + most) / 2 : mean);
     }
     final total = d.fold(0.0, (a, b) => a + b);
     var run = 0.0;

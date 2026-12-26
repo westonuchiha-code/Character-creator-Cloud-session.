@@ -139,13 +139,19 @@ V3 ps2Shaped(
   if (bust != 0 && c.leg == 0 && z > 0) {
     final dx = (x.abs() - 0.066 * s) / (0.072 * s);
     final dy = y - (f.chestY + 0.002 * s);
-    final v = dy / ((dy > 0 ? 0.088 : 0.066) * s);
+    // (Round, not a point: full over most of its height, and a big one
+    // hangs into its under side.)
+    final v = (dy / ((dy > 0 ? 0.094 : 0.074) * s)).abs();
     final on =
-        math.pow(math.max(0, 1 - dx * dx - v * v), 0.7) *
+        math.pow(math.max(0, 1 - dx * dx - v * v * v), 0.6) *
         rSmooth(0.01, 0.05, z) *
         trunk *
         (f.female ? 1.0 : 0.55);
-    z += on * (bust > 0 ? 0.05 : 0.034) * bust * s;
+    final low =
+        math.max(0, bust) *
+        (rBell(dy + 0.014 * s, 0.02 * s) * 0.013 -
+            rBell(dy - 0.022 * s, 0.017 * s) * 0.008);
+    z += on * ((bust > 0 ? 0.046 : 0.034) * bust + low) * s;
     x += side * on * 0.012 * bust * s;
     y -= on * 0.008 * math.max(0, bust) * s;
   }
@@ -153,14 +159,35 @@ V3 ps2Shaped(
   // The seat: how far the cheeks stand out, rounding the hips with them.
   if (shape.seat != 0 && z < 0) {
     final dy = y - cheek.y;
+    // (Round from the belt down to the fold, not a point at its middle.)
+    double full(double b) => 1 - (1 - b) * (1 - b);
     final on =
-        rBell(dy, dy > 0 ? cheek.up : cheek.down) *
-        rBell(x.abs() - cheek.x, cheek.wide * 1.2) *
+        full(
+          rBell(
+            dy,
+            dy > 0 ? cheek.up : cheek.down * (shape.seat > 0 ? 1.45 : 1.1),
+          ),
+        ) *
+        full(rBell(x.abs() - cheek.x, cheek.wide * 1.1)) *
         rSmooth(0, -0.05, z) *
         trunk;
     final by = shape.seat * (shape.seat > 0 ? 0.04 : 0.028) * s;
     z -= on * by;
     x += side * on * by * 0.25;
+  }
+
+  // The belly: a full one rounds out over the belt and takes the trousers'
+  // top and the lap with it, so it does not sit on them like a shelf.
+  final belly = tweaks.belly;
+  if (belly > 0 && z > 0) {
+    final dy = y - (f.hipsY - 0.012 * s);
+    final on =
+        rBell(dy, (dy > 0 ? 0.05 : 0.125) * s) *
+        rSmooth(0, 0.05, z) *
+        rBell(x, 0.12 * s) *
+        trunk *
+        belly;
+    z += on * 0.034 * s;
   }
 
   // The thighs' own slider, and what the shared ones for the legs miss:
