@@ -95,11 +95,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   /// hand down, B is done; a click or tap does what A does there.
   bool spotting = false;
 
+  bool get _hasSpots =>
+      marking ? ctl.design.marks.isNotEmpty : ctl.design.battle != null;
+
   void startSpotting() {
-    if (spotting) return;
-    if (marking ? ctl.design.marks.isEmpty : ctl.design.battle == null) {
-      return;
-    }
+    if (spotting || !_hasSpots) return;
     spotting = true;
     padScopes.add(_spotPad);
     sfx.play(Blip.select);
@@ -313,6 +313,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     stopPointing();
     stopShaping();
     stopSculpting();
+    stopSpotting();
     nav.closeLayers();
     final w = RoomWalk(ctl.design, who);
     s.walker = who;
@@ -695,6 +696,13 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       ctl.problem = null;
       sfx.play(Blip.error);
       _snack(p);
+    }
+    // (What was being worked on is gone, undone or another room loaded:
+    // its mode ends, or the buttons would do nothing until B.)
+    if (sculpting && ctl.design.terrain == null) stopSculpting();
+    if (spotting && !_hasSpots) stopSpotting();
+    if (pointing && ctl.design.object(ctl.picked ?? '') == null) {
+      stopPointing();
     }
     setState(() {});
   }

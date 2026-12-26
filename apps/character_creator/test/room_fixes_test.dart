@@ -361,6 +361,34 @@ void main() {
     expect(stage.built, r.ctl.design);
     expect(stage.shown, same(view));
   });
+
+  testWidgets('a mode ends when what it works on is gone', (tester) async {
+    final land = (RoomController(area)..makeTerrain()).design;
+    final (r, _, _) = await pump(tester, land, page: 'terrain');
+    r.startSculpting();
+    expect(r.sculpting, isTrue);
+    r.ctl.load(bedroomSample);
+    await tester.pump();
+    expect((r.sculpting, padScopes.isEmpty), (false, true));
+
+    r.goCategory(roomCategories.indexWhere((c) => c.id == 'battle'));
+    r.ctl.setUpBattle();
+    r.startSpotting();
+    expect(r.spotting, isTrue);
+    r.ctl.undo();
+    await tester.pump();
+    expect((r.spotting, padScopes.isEmpty), (false, true));
+
+    // Walking off while the spots are moved: the buttons are the walk's.
+    r.ctl.setUpBattle();
+    r.startSpotting();
+    unawaited(r.startWalk(junoDesign));
+    await tester.pump();
+    expect((r.spotting, padScopes.isEmpty), (false, true));
+    r.stopWalk();
+    await answerName(tester, '', ask: false);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 class _NoContext extends Fake implements BuildContext {}
