@@ -1976,8 +1976,10 @@ AnimationClip buildClip(Move m, Character c) {
   );
   _floorFeet(c, clip, own, keys);
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
-  // (an emotion pose's toes, knees and shoes kept on the floor as made)
-  if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
+  // (an emotion pose's toes, knees and shoes kept on the floor as made;
+  // and the moves of [floorKept])
+  if (c.rig == 'human' &&
+      (emotionPoseIds.contains(m.id) || floorKept.contains(m.id))) {
     keepOnFloor(c.root, c.joints, clip, keys.length);
   }
   // (an emotion pose with one hand laid on the figure: the other arm is
@@ -2005,6 +2007,14 @@ AnimationClip buildClip(Move m, Character c) {
   fitRide(m.id, c, clip);
   return clip;
 }
+
+/// Moves whose legs are kept out of the floor by the figure's own skin,
+/// key by key (hand_place.dart's [keepOnFloor]: the hips go up as far as
+/// a dipping toe, shoe or shin needs, on every body and shoe). The big
+/// jumps push off and land on their toes, which went a hand's width
+/// under the floor; the grief kneel fell to its knees through it and
+/// then knelt with its shins in it.
+const floorKept = {'jumpBig', 'jumpBigForward', 'sadKneel'};
 
 /// Moves whose arms are left exactly as posed (no room made for them):
 /// a robot moves like one, and on the floor the arms carry the body

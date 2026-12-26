@@ -46,7 +46,12 @@ Mesh _disc(double r, [int n = 28]) {
 
 final _r = Renderer();
 
-Future<void> _strip(MoveFitExport x, String file, Vector3? at) async {
+Future<void> _strip(
+  MoveFitExport x,
+  String file,
+  Vector3? at, {
+  bool floor = false,
+}) async {
   x.body.measure();
   final (lo, hi) = x.body.bounds;
   final whole = (lo + hi) / 2;
@@ -69,7 +74,14 @@ Future<void> _strip(MoveFitExport x, String file, Vector3? at) async {
     ],
   ];
   for (final (i, (yaw, close)) in views.indexed) {
-    final target = close ? at! : whole;
+    // (Under the floor: looked at along the floor itself, so the floor is
+    // the line across the middle and what is under it is in the shade.)
+    final level = close && floor;
+    final target = level
+        ? Vector3(at!.x, 0, at.z)
+        : close
+        ? at!
+        : whole;
     final span = close ? 0.5 * x.size : wide;
     final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)
       ..root.add(
@@ -82,7 +94,7 @@ Future<void> _strip(MoveFitExport x, String file, Vector3? at) async {
       )
       ..root.add(x.model.node);
     const fov = 26.0;
-    final cam = Camera(yaw: yaw, pitch: -0.12, fov: fov);
+    final cam = Camera(yaw: yaw, pitch: level ? 0 : -0.12, fov: fov);
     cam.position =
         target - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
     final pr = ui.PictureRecorder();
@@ -98,6 +110,12 @@ Future<void> _strip(MoveFitExport x, String file, Vector3? at) async {
     pic.dispose();
     keep.add(img);
     canvas.drawImage(img, ui.Offset(i * _cell * 1.0, 0), ui.Paint());
+    if (level) {
+      canvas.drawRect(
+        ui.Rect.fromLTWH(i * _cell * 1.0, _cell / 2, _cell * 1.0, _cell / 2),
+        ui.Paint()..color = const ui.Color(0x99000000),
+      );
+    }
     scene.root.children.remove(x.model.node);
   }
   final strip = await rec.endRecording().toImage(_cell * views.length, _cell);
@@ -108,6 +126,15 @@ Future<void> _strip(MoveFitExport x, String file, Vector3? at) async {
     i.dispose();
   }
   _r.clearCache();
+}
+
+/// CACHE=dir: the exports are kept there (`name.glb`) and read back the
+/// next time; empty it when a design, a move or the exporter changes.
+const _glbCache = String.fromEnvironment('CACHE');
+File? _cached(String name) {
+  if (_glbCache.isEmpty) return null;
+  Directory(_glbCache).createSync(recursive: true);
+  return File('$_glbCache/$name.glb');
 }
 
 void main() {
@@ -133,6 +160,7 @@ void main() {
     for (final name in {for (final c in cases) c['character'] as String}) {
       final x = await MoveFitExport.of(
         moveFitSpread.firstWhere((c) => c.$1 == name).$2,
+        cache: _cached(name),
       );
       for (final c in cases.where((c) => c['character'] == name)) {
         final t = (c['t'] as num).toDouble();
@@ -150,6 +178,7 @@ void main() {
                   (at[1] as num).toDouble(),
                   (at[2] as num).toDouble(),
                 ),
+          floor: c['kind'] == 'floor',
         );
         done.add({...c, 'file': file});
       }

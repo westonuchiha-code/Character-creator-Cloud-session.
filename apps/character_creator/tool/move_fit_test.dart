@@ -30,7 +30,7 @@ const _worst = int.fromEnvironment('WORST', defaultValue: 40);
 Future<void> _measure(String name) async {
   final design = moveFitSpread.firstWhere((c) => c.$1 == name).$2;
   final watch = Stopwatch()..start();
-  final x = await MoveFitExport.of(design);
+  final x = await MoveFitExport.of(design, cache: _cached(name));
   final exported = watch.elapsedMilliseconds;
   final rows = <Map<String, Object?>>[];
   final ids = _only.isEmpty ? x.moveIds : _only.split(',');
@@ -178,6 +178,15 @@ void _report() {
   File('$_out/all.json').writeAsStringSync(jsonEncode(rows));
   // ignore: avoid_print
   print(md.toString().split('## Worst').first);
+}
+
+/// CACHE=dir: the exports are kept there (`name.glb`) and read back the
+/// next time; empty it when a design, a move or the exporter changes.
+const _glbCache = String.fromEnvironment('CACHE');
+File? _cached(String name) {
+  if (_glbCache.isEmpty) return null;
+  Directory(_glbCache).createSync(recursive: true);
+  return File('$_glbCache/$name.glb');
 }
 
 void main() {

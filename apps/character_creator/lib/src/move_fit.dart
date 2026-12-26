@@ -5,7 +5,8 @@
 // a point every couple of centimetres) and each sample belongs to the
 // part of the body its heaviest joints make: the trunk (hips, spine,
 // chest), the head, each upper arm, fore arm and hand, each thigh, shin
-// and foot, the hair, a bag on the back. At a moment of a clip each
+// and foot, the hair (with what is worn on the head), a bag (what is
+// carried on the trunk). At a moment of a clip each
 // part's outline is taken in its own joint's frame (slices along the
 // part, the furthest sample each way round every slice), and a sample of
 // another part that lies inside that outline is that deep in it.
@@ -211,6 +212,12 @@ class MoveFitBody {
           : _bagMeshes.contains(m.node)
           ? _bag
           : null;
+      // (what is worn on the head, a hat, a hood's brim, headphones,
+      // goes with the hair: the head's own outline is the body's)
+      final bare = m.node.name.contains('body') || m.node.name.contains('face');
+      // (what is carried on the trunk, a backpack, a bum bag, a pouch
+      // on its strap, is the bag)
+      final gear = m.node.name.contains('gear');
       if (skin == null && own == null) continue;
       final per = skin == null
           ? 0
@@ -252,7 +259,11 @@ class MoveFitBody {
                 if (sum[s] > 0 && (best < 0 || sum[s] > sum[best])) best = s;
               }
               if (best < 0) continue;
-              seg = best;
+              seg = best == _head && !bare
+                  ? _hair
+                  : gear && best <= _chest
+                  ? _bag
+                  : best;
             }
             at.add(mi);
             v
@@ -336,6 +347,24 @@ class MoveFitBody {
       Vector3.max(hi, p, hi);
     }
     return (lo, hi);
+  }
+
+  /// The outline of part [s] as last measured, in words (to check it).
+  String debugPart(int s) {
+    final n = _count[s];
+    final out = StringBuffer(
+      '${moveFitParts[s]}: ${_of[s].length} samples, $n slices of '
+      '${_slice[s].toStringAsFixed(3)} from ${_lo[s].toStringAsFixed(3)}; '
+      'axes ${_axes[s]}\n',
+    );
+    for (var b = 0; b < n; b++) {
+      final r = _radius[s]!.sublist(b * _rings, (b + 1) * _rings);
+      out.writeln(
+        '  $b: mid ${_mid[s]!.sublist(b * 4, b * 4 + 4).map((v) => v.toStringAsFixed(2)).join(',')} '
+        'r ${r.map((v) => v < 0 ? '--' : (v * 100).toStringAsFixed(0)).join(' ')}',
+      );
+    }
+    return out.toString();
   }
 
   /// How many samples each part has (by [moveFitParts]).
@@ -525,9 +554,32 @@ class MoveFitBody {
     final r = _radius[s]![b * _rings + ring];
     if (r < 0) return -1;
     final inside = r - math.sqrt(px * px + py * py);
-    // (near an end of the part it is no deeper than it is from the end)
-    final fromEnd = math.min(h - _lo[s], _lo[s] + n * _slice[s] - h);
-    return math.min(inside, fromEnd);
+    if (inside <= 0) return inside;
+    // (It is no deeper than the way out along the part: to its end, or
+    // to the nearest slice it is outside of: a fist under the jaw is as
+    // deep as it is up into the head, not as far as it is from the face.)
+    final lu = lx * u.x + ly * u.y + lz * u.z;
+    final lw = lx * w.x + ly * w.y + lz * w.z;
+    var out = math.min(h - _lo[s], _lo[s] + n * _slice[s] - h);
+    for (final step in const [-1, 1]) {
+      for (var o = b + step; o >= 0 && o < n; o += step) {
+        final along = ((o - b).abs() - 0.5) * _slice[s];
+        if (along >= out || along >= inside) break;
+        if (mid[o * 4].isNaN) continue;
+        final qx = lu - (mid[o * 4] + mid[o * 4 + 1]) / 2;
+        final qy = lw - (mid[o * 4 + 2] + mid[o * 4 + 3]) / 2;
+        final at =
+            ((math.atan2(qy, qx) + math.pi) / (2 * math.pi) * _rings).floor() %
+            _rings;
+        final ro = _radius[s]![o * _rings + at];
+        if (ro < 0) continue;
+        if (ro - math.sqrt(qx * qx + qy * qy) <= 0) {
+          out = along;
+          break;
+        }
+      }
+    }
+    return math.min(inside, out);
   }
 
   /// Measures the figure as it is posed now: one [MoveFitHit] for each

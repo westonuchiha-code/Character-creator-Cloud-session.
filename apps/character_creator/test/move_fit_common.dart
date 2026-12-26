@@ -1,7 +1,9 @@
 // What the move fit tools and test share: the spread of cartoon
 // characters every move is tried on (the hard cases), and a character's
 // export read back for measuring.
+import 'dart:io';
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/move_fit.dart';
@@ -107,16 +109,22 @@ class MoveFitExport {
       if (model.animations.containsKey(id)) id,
   ];
 
-  static Future<MoveFitExport> of(CharacterDesign design) async {
+  /// [cache]: a file to keep the export in and read it from (the same
+  /// design and code make the same bytes; delete it when either changes).
+  static Future<MoveFitExport> of(CharacterDesign design, {File? cache}) async {
     final (Map<String, Object?>, int) job = (
       design.toJson(),
       FacetLook.ps1.index,
     );
     final size = buildModelJob(job).spec.hipsY / FacetCharacter.liftRef;
-    final loaded = await loadGltfModel(
-      facetGlbAllMovesJob(job),
-      name: 'export',
-    );
+    final Uint8List glb;
+    if (cache != null && cache.existsSync()) {
+      glb = cache.readAsBytesSync();
+    } else {
+      glb = facetGlbAllMovesJob(job);
+      cache?.writeAsBytesSync(glb);
+    }
+    final loaded = await loadGltfModel(glb, name: 'export');
     final rest = <Node, (Vector3, Quaternion, Vector3)>{};
     loaded.node.visit(
       Matrix4.identity(),
