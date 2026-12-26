@@ -541,6 +541,45 @@ pictures, models and marked points those need.
 Walking mushroom monster; junkyard scrap boss; blood effects; cloth for skirts and
 coats; the realistic character style with its hands.
 
+## What the owner's 36 new screenshots changed
+
+They confirm the ten and sharpen several. Nothing in the ten drops out.
+
+- **Fighting vehicles** are the centre of nearly every battle picture: three tanks in
+  a row beside the party, painted any colour (pink, red, blue, camouflage), a pink
+  buggy with a small turret, an armoured car, a bus and a fire truck in a garage of
+  ten numbered bays. The garage with numbered bays is a ready room we lack.
+- **The dog** is in most pictures, always wearing a back-mounted gun, in at least
+  three builds. Enemy dogs wear guns too. A dog with a mounted gun moves up from
+  "one piece of gear" to the main look of the animal.
+- **New enemy kinds seen**: a giant hermit crab bigger than a building (our crab
+  kind could grow into it once bosses over 3 m exist), walking machines with rocket
+  boxes on their shoulders, attack aircraft in threes, thugs with clubs and a fat
+  chief, fruit creatures with knives, gun-carrying legs. So: walking robot moves up
+  to *demo needs it*; a "creature holding a weapon" matters more than I had it.
+- **Battle screen pieces to add to the list**: a vehicle weapon picker (main, sub,
+  special, with shells left for four slots), an ammo command, a row of five trouble
+  lamps (fire, acid, poison, stun, down), an enemy information strip, a small tank
+  picture that shows who is driving, skull faces in the turn order for enemies.
+- **Map screens**: a hand-computer menu with twelve buttons round a pixel world map,
+  a corner mini-map, speech-bubble tank marks over parked vehicles, the mail icon.
+- **Places**: a dockside with numbered warehouses, a full-size railway with a
+  station and goods wagons, army tents with drums and crates, a concrete yard with
+  parking lines and tyre stacks, a lab with glass tubes and a floor pad, a market of
+  round cloth tents. Railway and dockside move from *later* to *much better*.
+- **Rooms**: a kitchen with fridge and table (we have these), wood-panelled inn
+  rooms with patterned bed covers, a quilted leather sofa pair with a low metal
+  table, a round table with a cloth. These confirm the inn and lounge rows.
+- **Clothes**: the mechanic's padded helmet with goggles and a headset, a pouch
+  vest, fingerless gloves and cargo shorts are in four pictures; a long coat with a
+  scarf in one. The first clothes batch should be exactly that mechanic set.
+- **Moves**: typing on a laptop while standing, and a party member lying knocked
+  down beside the dog, are both shown.
+
+Some pictures are from other games (a robot game, a fantasy camp, a newer tank
+game). I read those as mood: big wrecked ships in sand, tall scrap towers, bright
+tents.
+
 ## Where the research is thin, and which screenshots would help most
 
 1. A wanted poster and the bounty office wall.
@@ -563,7 +602,7 @@ coats; the realistic character style with its hands.
   enemy and item locations, assembly list), Neoseeker, CheatsGuru, the Metal Max
   wiki, Giant Bomb, NamuWiki and several reviews. The pages themselves could not be
   opened from here.
-- Your first 11 screenshots, as described to me.
+- Your first 11 screenshots as described to me, and 36 more that I looked at myself.
 - My own memory of the series, used only for: bar drinks, fertilizer, dog food,
   wrestler and nurse classes, the motorbike and ambulance in later games, sand
   sharks, giant ants. Treat those as unconfirmed.
