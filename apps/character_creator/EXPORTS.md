@@ -772,6 +772,7 @@ hand (the right holds the sword): its clip's `props` say `potionLeft` on
 `castChant` (both hands are full), as with `throwItem` and the magic.
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
 | field | townRest | at a stool and counter, on a sofa, in a bed: see "Everyday moves" below (each clip says where its furniture stands) |
+| field | townWork | work with a tool in the hand (wrench, hammer, welding torch, broom) at a bench, at something low, under a vehicle: see "Everyday moves" below |
 | field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
 | field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
 
@@ -814,8 +815,10 @@ bed or the character's own belly and come to its own lips.
 | Key | What it is |
 |---|---|
 | `scale` | this character's size against the base figure (its hips' height / 0.865): all the numbers below are already multiplied by it |
-| `furniture` | a list, each `kind` (`stool`, `counter`, `sofa`, `bed`), `at` (`[x, y, z]` metres from the root, the clip's start axes, +X her left, +Z ahead: the middle of its top surface, `y` the top's height), `size` (`[wide along X, deep along Z]` of the top) and, on the piece the body sits or lies on, `rests: true` |
-| `held` | only when a hand holds something: a list, each `item` (what to show: `glass`), `hand` (`right`, `left`, or `both`: on the right hand's node, the left hand placed on it too), `attach` (`grip_R` or `grip_L`: the node a game parents its own item to), `take` and `release` (seconds into the clip: in the hand between them; none: held from the start or to the end), `from` and `to` (`[x, y, z]`: where it stands before it is taken and after it is put down) |
+| `furniture` | a list, each `kind` (`stool`, `counter`, `sofa`, `bed`, `bench`, `workpiece`: the low thing being repaired, `creeper`: the low board a mechanic lies on, `vehicleUnderside`: here `at.y` is how high the underside is over the floor and the body is under it), `at` (`[x, y, z]` metres from the root, the clip's start axes, +X her left, +Z ahead: the middle of its top surface, `y` the top's height), `size` (`[wide along X, deep along Z]` of the top) and, on the piece the body sits or lies on, `rests: true` |
+| `held` | only when a hand holds something: a list, each `item` (what to show: `glass`, `wrench`, `hammer`, `weldingTorch`, `weldingMask`, `broom`), `hand` (`right`, `left`, or `both`: on the right hand's node, the left hand placed on it too), `attach` (`grip_R` or `grip_L`: the node a game parents its own item to), `take` and `release` (seconds into the clip: in the hand between them; none: held from the start or to the end), `from` and `to` (`[x, y, z]`: where it stands before it is taken and after it is put down) |
+| `workAt` | only on work clips: `[x, y, z]`, the spot the tool works on (the bolt, the nail, the middle of the weld seam): where a game puts the thing being worked on, sparks or dust |
+| `cues` | only where the clip has moments a game hangs a sound or an effect on: a list, each `name` and `at` (seconds into the clip). `hit`: a hammer blow lands; `sparksOn` / `sparksOff`: the weld burns between them |
 
 A game stands the character on the root, puts its own stool, counter,
 sofa or bed at `at` (a seat's top at `at.y`; a bigger or smaller
@@ -823,16 +826,23 @@ character says its own heights, so furniture of one size fits the
 characters whose numbers match it), and plays the clip. A held item is
 the game's own model: parent it to `attach` from `take` to `release`,
 and stand it at `from` / `to` otherwise. The clip's `hands` says `fist`
-for a hand that holds. Gear is put away for all of them (`gear:
+for a hand that holds. A tool's handle lies along the closed fist, its
+working end on the thumb's side (a broom's head is on the little
+finger's side, 0.93 m x `scale` from the right fist, its top end 0.42 m
+x `scale` above it; the left hand holds it 0.26 m x `scale` higher).
+Gear is put away for all of them (`gear:
 stowed` when the character carries any).
 
 | Group | Clips |
 |---|---|
 | `townRest` | `stoolSit` (once: a stool behind her, a counter ahead; a hand each side on the counter, one foot up on the stool's rest, pushed up and back onto the seat, ends as `stoolIdle` starts), `stoolIdle` (loop: seated, the fore arms on the counter, a glance aside), `stoolDrink` (once, from and back to `stoolIdle`: takes the `glass` standing by the right hand, drinks with the head back, puts it down), `stoolOff` (once: down off the stool, standing where `stoolSit` started), `sofaFlop` (once, then held: drops back onto a sofa behind her, worn out, and slumps; ends as `sofaSlump` starts), `sofaSlump` (loop: slumped, the legs out on their heels, the head back, slow breaths), `bedGetIn` (once: a bed behind her, lying across, the pillow to her right; sits on its edge, swings the legs up and round, lies back; ends as `bedSleep` starts), `bedSleep` (loop: asleep on the back, the right hand on the belly), `bedGetUp` (once: sits up, legs off the side, stands where `bedGetIn` started) |
+| `townWork` | all loops, the tool in the hand from start to end. `wrenchStand` (at a `bench`: the left hand braced flat on it, the right pulls a `wrench` round a bolt at `workAt` towards the body, the weight going back behind the pull, swings it back, pulls again), `repairCrouch` (down on the right knee at a low `workpiece`, the left hand holding it, the right turning a `wrench` on its near face), `underCarWork` (on the back on a `creeper`, the head and arms under the `vehicleUnderside` ahead of the root, one knee up; the left palm up against the underside, the right turning a `wrench` there), `weld` (bent over a `bench`: a `weldingMask` held before the face in the left hand, a `weldingTorch` in the right drawn along a seam from `sparksOn` to `sparksOff`, then the torch lifted and the mask aside for a look), `sweep` (a `broom` in both hands, drawn across the floor ahead from her right to her left with the weight and the chest going with it, lifted back, a shorter stroke), `hammer` (at a `bench`: the left hand steadies the work, the `hammer` comes up from the elbow and lands on `workAt` at each `hit`, twice a round, the body dropping in behind the blow) |
 
 Test: `test/everyday_moves_test.dart` (every base, the realistic bodies
 too: on the furniture, feet planted, hands on the counter, the moves
-that follow each other join; the extras, and a written .glb read back).
+that follow each other join; the tool at the work at each blow, the
+bracing hand on the bench, both hands the same way apart on a broom,
+nothing up through a vehicle's underside; the extras, and a written .glb read back).
 Sheets: `tool/everyday_sheet_test.dart` (the furniture drawn from the
 clips' own extras).
 

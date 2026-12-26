@@ -3,7 +3,10 @@
 //  * bar and rest: getting onto a tall stool at a counter, sitting there
 //    with the fore arms on it, drinking from a glass that stands on it,
 //    getting off; dropping onto a sofa and slumping there; getting into
-//    a bed, asleep on the back, getting up again.
+//    a bed, asleep on the back, getting up again;
+//  * work (moves_everyday_work.dart): a wrench at a bench, a repair
+//    crouched at something low, on the back under a vehicle, welding,
+//    sweeping, hammering.
 //
 // The body is scored from where the weight is (moves_body.dart: the feet
 // stay where they are put). Each move is played at furniture, and says
@@ -22,6 +25,8 @@ import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_human.dart';
 import 'rig.dart';
+
+part 'moves_everyday_work.dart';
 
 /// A piece of furniture a move is played at: its [kind], the middle of
 /// its top ([x], [top], [z]) and how wide ([w], along X) and deep ([d],
@@ -69,6 +74,8 @@ class Everyday {
     this.seatAt,
     this.rests = const [(0, 1)],
     this.group = 'townRest',
+    this.workAt,
+    this.cues = const [],
   });
   final String id, label;
   final double duration;
@@ -86,6 +93,14 @@ class Everyday {
   /// How far (0 to 1) the body's weight is on that furniture, as (time,
   /// weight) keys: it is fitted to its top by that much.
   final List<(double, double)> rests;
+
+  /// The point the work is done at (a bolt, a nail, a seam's middle;
+  /// base figure metres from the root), if the move works on one.
+  final (double, double, double)? workAt;
+
+  /// Moments a game may want to mark (a hammer's `hit`, a weld's
+  /// `sparksOn` and `sparksOff`): (name, seconds).
+  final List<(String, double)> cues;
 
   /// Its group in a game export (`townRest`, `townWork`, `townShop`,
   /// `townThings`).
@@ -209,6 +224,7 @@ HandGoal _pressCounter(HandScene s, double side, double by) => HandGoal(
 );
 
 HandGoal _blend(HandGoal a, HandGoal b, double u, {double? by}) => HandGoal(
+  fist: a.fist + (b.fist - a.fist) * u,
   a.at + (b.at - a.at) * u,
   palm: a.palm + (b.palm - a.palm) * u,
   fingers: a.fingers + (b.fingers - a.fingers) * u,
@@ -944,7 +960,7 @@ final everydayRest = <Everyday>[
 ];
 
 /// Every everyday move, in the order the Moves page lists them.
-final everydayAll = <Everyday>[...everydayRest];
+final everydayAll = <Everyday>[...everydayRest, ...everydayWork];
 
 /// The everyday moves by id.
 final everydayById = <String, Everyday>{for (final e in everydayAll) e.id: e};
@@ -955,6 +971,7 @@ final everydayIds = [for (final e in everydayAll) e.id];
 /// The groups the Moves page shows them in.
 final everydayGroups = <(String, List<String>)>[
   ('Everyday: bar and rest', [for (final e in everydayRest) e.id]),
+  ('Everyday: work', [for (final e in everydayWork) e.id]),
 ];
 
 /// The hands hand_place.dart puts for each ([HandAim]s).
@@ -1025,6 +1042,11 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
             if (i == 0 && e.seatAt != null) 'rests': true,
           },
       ],
+      if (e.workAt case final p?) 'workAt': p3(p),
+      if (e.cues.isNotEmpty)
+        'cues': [
+          for (final (name, at) in e.cues) {'name': name, 'at': at},
+        ],
       if (e.held.isNotEmpty)
         'held': [
           for (final h in e.held)

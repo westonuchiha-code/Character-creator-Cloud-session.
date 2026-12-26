@@ -18,11 +18,16 @@ class HandGoal {
     this.pole,
     this.by = 1,
     this.reach = 0.96,
+    this.fist = 0,
   });
   final Vector3 at;
   final Vector3 palm, fingers;
   final Vector3? pole;
   final double by;
+
+  /// How far the hand is closed round what it holds (0 open, 1 a fist):
+  /// [at] is then the middle of the grip, nearer the wrist.
+  final double fist;
 
   /// How much of the arm's length the wrist may be from the shoulder: a
   /// point further off is brought in level towards the shoulder.
@@ -39,8 +44,15 @@ class HandScene {
     this._w,
     this._lips,
     this._eyes,
-    this._faces,
-  );
+    this._faces, [
+    Vector3? pulled,
+  ]) : pulled = pulled ?? Vector3.zero();
+
+  /// How far the hand placed before this one (the right, when this is
+  /// the left) was brought in from where it was asked to be, where the
+  /// arm was too short: what both hands hold moved with it, so the
+  /// second hand's place on it moves as much.
+  final Vector3 pulled;
 
   /// The moment (seconds into the move).
   final double t;
@@ -59,7 +71,7 @@ class HandScene {
   /// This scene read as at another moment [time] (a move played
   /// backwards asks for its hands so).
   HandScene shifted(double time) =>
-      HandScene._(time, k, seatTop, _w, _lips, _eyes, _faces);
+      HandScene._(time, k, seatTop, _w, _lips, _eyes, _faces, pulled);
 
   /// Where joint [name] is.
   Vector3 at(String name) => _w[name]!.getTranslation();
@@ -396,6 +408,7 @@ void _everyday(
   final last = clip.loop && count > 2 ? count - 1 : count;
   for (var i = 0; i < last; i++) {
     final t = left.cu.times[i];
+    final pulled = Vector3.zero();
     for (final (arm, aim) in [(right, aims.right), (left, aims.left)]) {
       if (aim == null) continue;
       clip.apply(t);
@@ -421,7 +434,9 @@ void _everyday(
             return out;
           }();
 
-      final goal = aim(HandScene._(t, k, seatTop, w, lips, eyes, facesNow));
+      final goal = aim(
+        HandScene._(t, k, seatTop, w, lips, eyes, facesNow, pulled.clone()),
+      );
       if (goal == null || goal.by <= 0) continue;
       final s = arm.sign;
       final (long, thick, skin) = shapes[arm]!;
@@ -439,7 +454,10 @@ void _everyday(
           : skin
                 .map((p) => (x * p.x + y * p.y + z * p.z).dot(palm))
                 .reduce(math.max);
-      var wrist = goal.at - fingers * (long * 0.5) - palm * under;
+      var wrist =
+          goal.at -
+          fingers * (long * (0.5 - 0.17 * goal.fist)) -
+          palm * (under + 0.012 * size * goal.fist);
       final shoulder = w[arm.upper.name]!.getTranslation();
       final most = goal.reach * (arm.l1 + arm.l2);
       if ((wrist - shoulder).length > most) {
@@ -448,7 +466,9 @@ void _everyday(
         final flat = Vector3(wrist.x - shoulder.x, 0, wrist.z - shoulder.z);
         final far = math.sqrt(math.max(0.0, most * most - dy * dy));
         if (flat.length > 1e-6 && far > 0) {
-          wrist = shoulder + flat.normalized() * far + Vector3(0, dy, 0);
+          final to = shoulder + flat.normalized() * far + Vector3(0, dy, 0);
+          if (identical(arm, right)) pulled.setFrom(to - wrist);
+          wrist = to;
         }
       }
       _placeBy(

@@ -552,7 +552,7 @@ character: they only change how it is shown.*
 
 - **Moves**: a row per group. Left and right play the next move at once; A
   opens the group as a list. Groups: Standing, Actions, the Everyday groups
-  (bar and rest), Japanese manners,
+  (bar and rest, work), Japanese manners,
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
@@ -580,10 +580,15 @@ character: they only change how it is shown.*
   counter, sit there with the fore arms on it (loop), drink from a glass
   standing by the right hand, get off; drop onto a sofa worn out and
   slump there (loop); get into bed, sleep on the back (loop), get out.
+  *Work* (all loops, a tool in the hand): pull a wrench round at a bench,
+  repair something low down on one knee, work on the back under a
+  vehicle, weld at a bench behind a hand mask, sweep the floor with a
+  broom, hammer at a bench.
   The stage shows the character alone (no furniture, empty hands); the
   exported .glb says for each clip where the stool, counter, sofa or bed
   stands for this character, what the hand holds and when it is taken and
-  put down, so a game puts its own furniture and glass there (EXPORTS.md,
+  put down, where the work is done and when a hammer lands or a weld
+  sparks, so a game puts its own furniture, glass and tools there (EXPORTS.md,
   Everyday moves). Every body and size sits right on the seat and lies
   right on the bed: the hips are fitted to it and the feet stay planted.
 - **Japanese manners**: bows from the hips with a straight back and the

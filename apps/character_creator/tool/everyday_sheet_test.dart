@@ -131,7 +131,38 @@ List<Node> _furniture(Map<String, Object> extras, double k) {
       _ => 0xFF7C7F88,
     };
     const slab = 0.035;
+    if (f['kind'] == 'vehicleUnderside') {
+      // (what is over the body: a slab from its underside up)
+      // (drawn as its outline, so the body under it shows)
+      const bar = 0.05;
+      for (final e in [-1, 1]) {
+        out.add(
+          _box(
+            x + e * w / 2,
+            top + bar / 2 * k,
+            z,
+            bar * k,
+            bar * k,
+            d,
+            0xFF55606E,
+          ),
+        );
+        out.add(
+          _box(
+            x,
+            top + bar / 2 * k,
+            z + e * d / 2,
+            w,
+            bar * k,
+            bar * k,
+            0xFF55606E,
+          ),
+        );
+      }
+      continue;
+    }
     out.add(_box(x, top - slab / 2 * k, z, w, slab * k, d, colour));
+    if (f['kind'] == 'creeper') continue;
     for (final sx in [-1, 1]) {
       for (final sz in [-1, 1]) {
         out.add(
@@ -191,8 +222,21 @@ List<Node> _furniture(Map<String, Object> extras, double k) {
   return out;
 }
 
-/// What [e] holds, drawn in the hand (or standing where it is taken
-/// from and put down) at [t].
+/// How a held thing is drawn: a stick along the fist (how thick, how
+/// far it runs past the fist on the thumb's side and on the little
+/// finger's side) and a head at one end (wide, tall, at which end: +1
+/// the thumb's, -1 the other, 0 none).
+const _things = <String, (double, double, double, (double, double, double))>{
+  'glass': (0.06, 0.055, 0.055, (0, 0, 0)),
+  'wrench': (0.022, 0.17, 0.05, (0.05, 0.02, 1)),
+  'hammer': (0.025, 0.2, 0.07, (0.1, 0.035, 1)),
+  'weldingTorch': (0.03, 0.2, 0.06, (0, 0, 0)),
+  'weldingMask': (0.02, 0.1, 0.05, (0.2, 0.26, 1)),
+  'broom': (0.025, 0.42, 0.93, (0.3, 0.07, -1)),
+};
+
+/// What [e] holds, drawn in the hand it is attached to (or standing
+/// where it is taken from and put down) at [t].
 List<Node> _held(
   Everyday e,
   double k,
@@ -205,21 +249,19 @@ List<Node> _held(
     final inHand =
         (h.take == null || t >= h.take!) &&
         (h.release == null || t <= h.release!);
-    final (w, tall) = switch (h.item) {
-      'glass' => (0.06, 0.11),
-      _ => (0.06, 0.2),
-    };
+    final (thick, up, down, head) =
+        _things[h.item] ?? (0.05, 0.08, 0.08, (0.0, 0.0, 0.0));
     if (!inHand) {
       final at = t < (h.take ?? 0) ? h.from : h.to;
       if (at == null) continue;
       out.add(
         _box(
           at.$1 * k,
-          (at.$2 + tall / 2) * k,
+          (at.$2 + (up + down) / 2) * k,
           at.$3 * k,
-          w * k,
-          tall * k,
-          w * k,
+          thick * k,
+          (up + down) * k,
+          thick * k,
           0xFFBFE3F2,
         ),
       );
@@ -232,16 +274,56 @@ List<Node> _held(
     root.visit(Matrix4.identity(), (n, m) {
       if (identical(n, hand)) world = m.clone();
     });
-    final m = world!;
-    final at = m.transformed3(Vector3(-s * 0.052 * k, -0.085 * k, 0));
+    // (a closed fist is a scaled hand: its own turn and place, unscaled)
+    final scaled = world!;
+    final rot = scaled.getRotation();
+    final cx = rot.getColumn(0)..normalize();
+    final cy = rot.getColumn(1);
+    cy
+      ..sub(cx * cy.dot(cx))
+      ..normalize();
+    final turn = Quaternion.fromRotation(
+      scaled.getRotation()
+        ..setColumn(0, cx)
+        ..setColumn(1, cy)
+        ..setColumn(2, cx.cross(cy)),
+    );
+    final m = Matrix4.compose(scaled.getTranslation(), turn, Vector3.all(1));
+    // (the middle of the grip, in the hand's own space; its thumb's side
+    // is +z on the right hand, as hand_everyday.dart turns it)
+    final grip = Vector3(-s * 0.045 * k, -0.07 * k, 0);
+    final axis = s < 0 ? 1.0 : 1.0;
     out.add(
       Node(
-        mesh: boxMesh(w * k, w * k, tall * k, split: 1),
+        mesh: boxMesh(thick * k, thick * k, (up + down) * k, split: 1),
         material: Surface(color: 0xFFBFE3F2),
-        position: at,
-        rotation: Quaternion.fromRotation(m.getRotation()),
+        position: m.transformed3(
+          grip + Vector3(0, 0, axis * (up - down) / 2 * k),
+        ),
+        rotation: turn,
       ),
     );
+    if (head.$3 != 0) {
+      out.add(
+        Node(
+          mesh: boxMesh(thick * 0.6 * k, head.$1 * k, head.$2 * k, split: 1),
+          material: Surface(color: 0xFFE0A040),
+          position: m.transformed3(
+            grip +
+                Vector3(
+                  0,
+                  0,
+                  axis *
+                      (head.$3 > 0
+                          ? up + head.$2 / 2 - 0.02
+                          : -down - head.$2 / 2 + 0.02) *
+                      k,
+                ),
+          ),
+          rotation: turn,
+        ),
+      );
+    }
   }
   return out;
 }

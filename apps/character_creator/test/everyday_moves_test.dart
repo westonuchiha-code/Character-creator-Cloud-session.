@@ -272,6 +272,70 @@ void main() {
             );
           }
         }
+        // Work: the tool comes to the work, the bracing hand is on the
+        // bench, a broom keeps its length between the hands, and under a
+        // vehicle nothing of the arms or the head is up through it.
+        if (e.group == 'townWork') {
+          final tool = e.held.first;
+          final hits = [
+            for (final (name, at) in e.cues)
+              if (name == 'hit') at,
+          ];
+          double? between;
+          for (var i = 0; i < n; i++) {
+            final t = e.duration * i / n;
+            restPose(c);
+            clip.apply(t);
+            final w = _worlds(c);
+            final l = w['handL']!.getTranslation() / k;
+            final r = w['handR']!.getTranslation() / k;
+            if (e.workAt case (final x, final y, final z)?) {
+              final far = (r - Vector3(x, y, z)).length;
+              if (hits.isEmpty) {
+                expect(far, lessThan(0.42), reason: '$why at $t: the tool');
+              }
+              for (final h in hits) {
+                if ((t - h).abs() < 0.02) {
+                  expect(far, lessThan(0.34), reason: '$why: the blow at $h');
+                }
+              }
+            }
+            if (e.id == 'wrenchStand' || e.id == 'hammer') {
+              final bench = e.furniture.first;
+              expect(
+                l.y - bench.top,
+                inInclusiveRange(0.0, 0.09),
+                reason: '$why at $t: the left hand on the bench',
+              );
+              expect(l.z, greaterThan(bench.z - bench.d / 2), reason: why);
+            }
+            if (tool.hand == 'both') {
+              final d = (l - r).length;
+              between ??= d;
+              expect(d, closeTo(between, 0.06), reason: '$why at $t: broom');
+            }
+            if (e.id == 'underCarWork') {
+              final under = e.furniture[1].top;
+              for (final j in ['handL', 'handR', 'lowerArmL', 'lowerArmR']) {
+                expect(
+                  w[j]!.getTranslation().y / k,
+                  lessThan(under + 0.005),
+                  reason: '$why at $t: $j under the vehicle',
+                );
+              }
+              expect(
+                w['head']!.getTranslation().y / k,
+                lessThan(under - 0.12),
+                reason: '$why: the head under the vehicle',
+              );
+              // (the left palm is up against the underside)
+              expect(l.y, greaterThan(under - 0.1), reason: '$why at $t');
+            }
+          }
+          for (final (_, at) in e.cues) {
+            expect(at, inInclusiveRange(0, e.duration), reason: why);
+          }
+        }
         if (e.id == 'stoolDrink') {
           // The glass comes to the mouth: the right wrist by the head.
           restPose(c);
@@ -339,6 +403,23 @@ void main() {
       if (e.seatAt != null) {
         expect((furniture.first as Map)['rests'], isTrue, reason: e.id);
       }
+      // Where the work is done and when it sounds, to the figure's size.
+      if (e.workAt case (final wx, final wy, final wz)?) {
+        final at = every['workAt'] as List;
+        expect(at[0] as num, closeTo(wx * k, 1e-3), reason: e.id);
+        expect(at[1] as num, closeTo(wy * k, 1e-3), reason: e.id);
+        expect(at[2] as num, closeTo(wz * k, 1e-3), reason: e.id);
+      } else {
+        expect(every['workAt'], isNull, reason: e.id);
+      }
+      expect(
+        [
+          for (final c in (every['cues'] as List?) ?? const [])
+            ((c as Map)['name'], c['at']),
+        ],
+        e.cues,
+        reason: e.id,
+      );
       final held = every['held'] as List?;
       expect(held?.length ?? 0, e.held.length, reason: e.id);
       for (final (i, h) in e.held.indexed) {
@@ -377,6 +458,15 @@ void main() {
         reason: e.id,
       );
       expect((every['held'] as List?)?.length ?? 0, e.held.length);
+      expect((every['workAt'] as List?)?.length, e.workAt == null ? null : 3);
+      expect(
+        [
+          for (final c in (every['cues'] as List?) ?? const [])
+            (c as Map)['name'],
+        ],
+        [for (final (name, _) in e.cues) name],
+        reason: e.id,
+      );
     }
     // engine3d's own reader loads the clips, and they move the skeleton.
     final model = await loadGltfModel(glb, name: 'juno');
