@@ -366,3 +366,46 @@ JRPG first. One batch a group, in this order.
 | `world_push_loop` | 1 | A heavy block or crate pushed along the floor (loop): a steady grinding scrape. |
 | `world_keys` | 3 | A key or a bunch of keys picked up or handled: small bright metal chinking. |
 | `world_paper` | 3 | A note, a letter or a page turned: paper rasping and snapping flat. |
+
+### Monsters and animals (`creature_*`)
+
+| name | takes | what |
+|---|---|---|
+| `creature_spider_attack` | 3 | A spider striking: a dry hiss and its jaws clicking together. |
+| `creature_spider_walk` | 4 | A spider moving: eight hard feet pattering. |
+| `creature_spider_hurt` | 3 | A spider hit: a thin chittering shriek. |
+| `creature_spider_die` | 2 | A spider beaten: the hiss running out and its legs curling in, ticking. |
+| `creature_bat_screech` | 3 | A bat's screech: a string of piercing chirps sliding down. |
+| `creature_bat_flap` | 4 | Bat wings beating: leathery puffs of air. |
+| `creature_bat_bite` | 3 | A bat biting: a quick squeak and its teeth snapping. |
+| `creature_bat_hurt` | 3 | A bat hit: a sharp shriek that breaks. |
+| `creature_rat_squeak` | 4 | A rat squeaking: short, sharp, a little rough. |
+| `creature_rat_attack` | 3 | A rat going for a bite: a hissing squeal and the snap of teeth. |
+| `creature_rat_hurt` | 3 | A rat hit: a long falling squeal. |
+| `creature_rat_scurry` | 3 | A rat running: claws ticking fast on the floor. |
+| `creature_slime_move` | 4 | A slime moving: a wet squelch and a wobble as it settles. |
+| `creature_slime_attack` | 3 | A slime lunging: it stretches with a slurp and lands with a splat. |
+| `creature_slime_hurt` | 3 | A slime hit: a slap into jelly and a springy shudder. |
+| `creature_slime_die` | 2 | A slime beaten: it bursts and runs away in bubbles. |
+| `creature_shell_click` | 4 | A scorpion or crab clacking its claws: two or three hard snaps. |
+| `creature_shell_attack` | 3 | A scorpion stinging or a crab pinching: the strike through the air, a hiss and the snap. |
+| `creature_shell_hurt` | 3 | A shelled monster hit: the shell cracking and a rasping hiss. |
+| `creature_shell_walk` | 3 | A scorpion or crab walking: hard pointed feet knocking in quick pairs. |
+| `creature_mushroom_hop` | 4 | A walking mushroom hopping: a soft rubbery bounce. |
+| `creature_mushroom_spores` | 3 | A mushroom puffing out spores: a soft cough of air and dust hissing out. |
+| `creature_mushroom_attack` | 3 | A mushroom butting with its cap: a little grunt of effort and a soft bonk. |
+| `creature_mushroom_hurt` | 3 | A mushroom hit: a squeaky rubbery yelp. |
+| `creature_mushroom_die` | 2 | A mushroom beaten: it lets its air go in a long sagging wheeze. |
+| `creature_growl` | 3 | A beast growling low in its throat: a warning. |
+| `creature_snarl` | 3 | A beast snarling as it attacks: the growl ripping upward and snapping shut. |
+| `creature_roar` | 2 | A big monster roaring: a deep rough bellow that swells and rolls away. |
+| `creature_pain` | 3 | A beast hurt: a short hoarse yelp. |
+| `creature_death` | 2 | A beast beaten: a groan that sinks and runs out of breath. |
+| `creature_step_big` | 3 | A huge monster putting a foot down: the ground taking it, and grit jumping. |
+| `creature_dog_bark` | 4 | A dog barking: one sharp woof. |
+| `creature_dog_bark_small` | 3 | A small dog yapping: two quick high barks. |
+| `creature_dog_growl` | 2 | A dog growling: low, steady, teeth showing. |
+| `creature_dog_whine` | 3 | A dog whining: a thin rising and falling cry through the nose. |
+| `creature_cat_meow` | 4 | A cat meowing: the mouth opening from "mee" to "ow". |
+| `creature_cat_hiss` | 3 | A cat hissing: a long breathy spit. |
+| `creature_cat_purr_loop` | 1 | A cat purring (loop): a soft slow rattle, in on the breath and out. |
