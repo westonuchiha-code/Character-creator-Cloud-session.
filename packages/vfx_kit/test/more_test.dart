@@ -739,7 +739,14 @@ void main() {
     }
 
     final blue = shootingTints['blue']!, green = shootingTints['green']!;
-    for (final fx in [fireBreath, vapeFireSmall, vapeEarthSmall]) {
+    for (final fx in [
+      fireBreath,
+      vapeFireSmall,
+      vapeEarthSmall,
+      rainHeavy,
+      blizzard,
+      fogDrift,
+    ]) {
       expect(
         hue(fx.withTint(blue), (r, g, b) => b >= r && b >= g),
         greaterThan(0.99),
@@ -755,6 +762,15 @@ void main() {
         back.emitters.map((e) => e.homeTint),
         fx.emitters.map((e) => e.homeTint),
       );
+    }
+    // The white versions are white and grey, with no colour left in them.
+    for (final fx in [fireBreath, sporeCloud, vapeFireSmall]) {
+      for (final e in fx.emitters.where((e) => e.homeTint != null)) {
+        for (final k in e.colour) {
+          final (r, g, b) = tinted(e, k.value, 0xFFFFFFFF);
+          expect([g, b], everyElement(closeTo(r, 1e-9)), reason: fx.name);
+        }
+      }
     }
     // Its own orange keeps the yellow heart.
     expect(

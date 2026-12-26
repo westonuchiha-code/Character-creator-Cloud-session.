@@ -43,6 +43,9 @@ Emitter _fall(
   twinkleHz: twinkleHz,
   colour: colour,
   ownColour: own,
+  // As drawn when not coloured; else each layer keeps its brightness and
+  // takes the new colour whole (gold rain's far drops are not olive).
+  homeTint: own ? null : 0xFFFFFFFF,
 );
 
 VfxEffect _weather(
@@ -119,8 +122,8 @@ final blizzard = _weather('blizzard', 862, 16, 16, [
 /// off.
 final ashFall = _weather('ash_fall', 863, 36, 12, [
   for (final (c, back, rate, v, size) in const [
-    (0x3A3638, 0xA29A96, 5.0, -0.667, 0.1),
-    (0x5A5454, 0xBDB5B0, 4.0, -0.667, 0.085),
+    (0x3A3638, 0xC4BCB8, 5.0, -0.667, 0.1),
+    (0x5A5454, 0xD8D0CA, 4.0, -0.667, 0.085),
     (0xCFC8C2, 0x4A4446, 4.0, -1.333, 0.075),
   ])
     _fall(
@@ -230,6 +233,7 @@ List<Emitter> _fogBank(
           speedMax: tiles / 3,
           direction: 180,
           sprite: SpriteShape.puff,
+          homeTint: 0xFFFFFFFF,
           stretch: (0.5 + 0.8 * rnd.nextDouble()) * 3 / tiles,
           // Each lump swells and sinks in its own time, once a loop.
           size: [

@@ -123,12 +123,13 @@ final fireBreath = _monster(
       (0.46, 0.56),
       (0.1, 0.46),
       const [
-        Key(0, 0xFFFFFFFF),
-        Key(0.45, 0xFFFFFFFF),
-        Key(0.75, 0xFFA07070),
-        Key(0.95, 0xFF503838),
-        Key(1, 0x00402828),
+        Key(0, 0xFFFF7A1E),
+        Key(0.45, 0xFFFF7A1E),
+        Key(0.75, 0xFFA0360D),
+        Key(0.95, 0xFF501B07),
+        Key(1, 0x00401305),
       ],
+      home: 0xFFFF7A1E,
     ),
     _breath(
       SpriteShape.flame,
@@ -594,7 +595,8 @@ final sporeCloud = _monster(
       drag: 2,
       sprite: SpriteShape.puff,
       size: [Key(0, 0.16), Key(0.3, 0.42), Key(1, 0.5)],
-      colour: [Key(0, 0xD0C8B8A8), Key(0.5, 0x80C8B8A8), Key(1, 0x00C8B8A8)],
+      colour: [Key(0, 0xD0BC791A), Key(0.5, 0x80BC791A), Key(1, 0x00BC791A)],
+      homeTint: 0xFFF0A828,
     ),
     // Each spore a round cap: dark edge, body, a lit spot.
     for (final (rgb, more, k, own) in const [

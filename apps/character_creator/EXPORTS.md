@@ -6566,7 +6566,8 @@ sign); `twinkle` depth and `twinkleHz`. Optional (absent = off): `ownColour`
 core in a coloured glow), `homeTint` (`#AARRGGBB`: its colours belong to
 this tint. Under the same `tint` show them as they are; under another,
 turn each to it: with `v` its brightest channel and `k` its saturation
-divided by the home tint's, at most 1, the colour is `v * (1 + (tint - 1)
+divided by the home tint's, at most 1 (1 when the home tint is white),
+the colour is `v * (1 + (tint - 1)
 * k)` on each channel 0..1. A blue version of a fire is then blue all
 through, its hottest part palest), `stretch` (sprite
 is 1 + stretch * speed times longer along its motion), `curl` `[metres,
