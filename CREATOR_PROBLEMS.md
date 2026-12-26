@@ -112,6 +112,63 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 
 | Found | Problem (cause) | Found by | State | Would have caught it |
 |---|---|---|---|---|
+| 12-26 | All creators: Saves: one of two quick saves lost (cause: both used one temporary file) | Bug check no. 1 | fixed 2c544078 | saving twice at once |
+| 12-26 | All creators: Saves: unreadable saves vanished at the next save (cause: dropped on reading, then written over) | Bug check no. 2 | fixed b7c61575 | a file with one bad entry |
+| 12-26 | All creators: Undo after Load, then Save, wrote over the wrong save (cause: undo did not bring the save id back) | Bug check no. 3 | fixed 96f62601 | load, undo, save |
+| 12-26 | All creators: Choosing what was already chosen made an empty undo step (cause: no equality check) | Bug check no. 4 | fixed c142638a | undo after a no-change press |
+| 12-26 | All creators: Load from Asset Locker did not list items, vehicles, cars, monsters (cause: kinds list never extended) | Bug check no. 5 | fixed f10c5558 | one shared save/load test run for every creator |
+| 12-26 | All creators: Load .glb offered files it can't load (cause: no filter by kind) | Bug check no. 6 | fixed 39304ef6 | same shared test |
+| 12-26 | All creators: Greyed-out reason cut off (cause: small tile, tooltip needs a mouse) | Bug check no. 7 | fixed de1588c4 | phone and Retroid pictures |
+| 12-26 | All creators: Shuffle sometimes did nothing (cause: could land on the same choice) | Bug check no. 8 | fixed 6524754a | shuffle many seeds, expect a change |
+| 12-26 | All creators: Two exports at once took one name; a failed one said nothing (cause: names not reserved, errors not shown) | Bug check no. 9 | fixed 7985e896 | export twice; unwritable folder |
+| 12-26 | All creators: Long names cut off, small and big screens (cause: ) | Bug check no. 10 | fixed text size | fixed fd0c0cbf, 175a6545 measure the longest name in each row |
+| 12-26 | All creators: Preview could show an older design after undo (cause: late build shown) | Bug check no. 11 | fixed 9c74527a | undo during a build |
+| 12-26 | All creators: Chosen category name cut off (Taxi & patrol) (cause: ) | Bug check no. 12 | fixed tab width | fixed 279f2f27 longest label at each size |
+| 12-26 | All creators: Saves could not be deleted, though the manual says so; X did nothing after flipping tabs (cause: never wired per creator; focus not reported) | Bug check no. 13 | fixed 2e06fff6, rooms a5112ab8 | shared save test; checking the manual against the app |
+| 12-26 | All creators: Load screen's chosen tab off screen (cause: strip never scrolled) | Bug check no. 14 | fixed 7fab9a96 | 4 tabs at phone width |
+| 12-26 | All creators: Car, item, vehicle, monster .glb can't be loaded back (cause: feature never made (manual says characters only)) | Bug check no. 15 | OPEN, feature |  |
+| 12-26 | All creators: car/vehicle/item fromJson throw on wrong types (caught in the app) (cause: casts, not type checks) | Bug check no. 16 | OPEN, small | damaged-file runs |
+| 12-26 | Character: Outfits page lagged over half a second a press (cause: looks worked out at every redraw) | Bug check no. 17 | fixed 4c077cd2 | timing a press |
+| 12-26 | Character: Long coats clip in manners moves and over wide trousers/skirts (cause: not traced, character_kit/moves) | Bug check no. 18 | OPEN | these two tests being run before merging |
+| 12-26 | Effects / game ui: Left did not go back one tint; an export could change tint; pictures released too early (cause: step logic; tint read late; early dispose) | Bug check no. 19 | fixed 4e6f4e87 | step both ways; change during export |
+| 12-26 | Effects / game ui: Last three tints off the phone screen, overflow on Retroid (cause: ) | Bug check no. 20 | fixed-height layout | fixed c97324ea pictures at all sizes |
+| 12-26 | Item: Book reader: blank pages when turned fast (cause: a late drawing released the new pages' pictures) | Bug check no. 21 | fixed 683545bb | fast page turns |
+| 12-26 | Item: Rows that change nothing: lettering colour on gilt covers; lettering font on School Notebook, Magazine, Paperback; marker colour with no marker; Neck on Juice Box and Pouch; cap colour on a cork (cause: no "when" on those item_kit slots) | Bug check no. 22 | OPEN, item_kit | "every offered row changes the model" test |
+| 12-26 | Item: Hardcover Novel Border: first few choices changed nothing (cause: not traced) | Bug check no. 23 | OPEN, item_kit | same test |
+| 12-26 | Weapon: All-in-one wands show Cartridge rows (Inside, Fittings finish, Length, Material, Slots) that do nothing (cause: not hidden for those bodies, weapons_vape.dart) | Bug check no. 24 | OPEN | same test as 22 |
+| 12-26 | Ride / vehicle / monster / car: Ride, Vehicle: rows that did nothing (wheel colours on steel wheels, shields, deck bolts on snow, roof rack on a dome, check flag colour) (cause: no "when") | Bug check no. 25 | fixed 5fba057d | same test as 22 |
+| 12-26 | Ride / vehicle / monster / car: Monster: tail, tendril and glow rows on monsters without them (cause: no "when") | Bug check no. 26 | fixed b0dc6c00 | same |
+| 12-26 | Ride / vehicle / monster / car: Monster: Back size did nothing on Coconut Crab (cause: not traced) | Bug check no. 27 | OPEN | same |
+| 12-26 | Ride / vehicle / monster / car: Car: livery, wrap, pattern, number, lettering, sign, beacon, glow and shift colours offered with nothing wearing them (cause: no condition) | Bug check no. 28 | fixed 1f951421 | same |
+| 12-26 | Room: Undo or Randomise, then Save, wrote over the saved room (cause: save id kept) | Bug check no. 29 | fixed 263cdf3a | randomise, save |
+| 12-26 | Room: Picking up a thing bigger than the room: error (cause: clamp with min over max) | Bug check no. 30 | fixed 572323b1 | small room, big thing |
+| 12-26 | Room: Load/undo left a spot in hand, a brush stroke running, cursor outside (cause: modes not ended) | Bug check no. 31 | fixed 63f395e1 | undo in every mode |
+| 12-26 | Room: Track piece end width stuck with a controller (cause: right did nothing) | Bug check no. 32 | fixed c9c76483 | step every row both ways |
+| 12-26 | Room: Broken room file: uncaught error (cause: wrong error type) | Bug check no. 33 | fixed 547228fa | damaged files |
+| 12-26 | Room: Arched ceiling silently removed wall things; lamps, fences, closed roads silently not added (cause: result not reported) | Bug check no. 34 | fixed e6ef0980 | expect a change or a message |
+| 12-26 | Room: Opening Rooms froze: 57 s in debug (cause: all ready-made rooms laid out on the UI thread) | Bug check no. 35 | fixed f7a4b205, 77f99b88 | timing each page's opening |
+| 12-26 | Room: Loading or editing Cedar pass froze: 36.7 s in debug, now 0.9 s (cause: land worked out again for every object) | Bug check no. 36 | fixed 77f99b88 | timing load on the biggest room |
+| 12-26 | Room: Load opened on Dungeons, not My rooms (cause: ) | Bug check no. 37 | fixed first tab | fixed 6b67b19d open Load with saves |
+| 12-26 | Room: Spot rings and building box in saved pictures and PNG (cause: helpers not hidden) | Bug check no. 38 | fixed ee190434 | picture with markers on |
+| 12-26 | Room: A save during a rebuild could get the last room's picture (cause: picture taken too soon) | Bug check no. 39 | fixed 1deed020 | save right after load |
+| 12-26 | Room: Sculpt/spots/pointing kept the buttons when their subject was gone (cause: mode not ended) | Bug check no. 40 | fixed 32be381a | delete during a mode |
+| 12-26 | Room: Walking into another room, then saving, wrote over the first (cause: save id kept) | Bug check no. 41 | fixed 796109e1 | walk through a door, save |
+| 12-26 | Room: Walk: a lamp switched off came back on under a lighting look (cause: look applied after) | Bug check no. 42 | fixed 40609f8b | lamp plus look |
+| 12-26 | Room: Leaving walk while it loads kept what it built (cause: no check after the wait) | Bug check no. 43 | fixed 0565753d | leave early |
+| 12-26 | Room: One item that can't be shown in hand blocked all later ones (cause: error stopped the queue) | Bug check no. 44 | fixed bd5b615d, no test | one failing item |
+| 12-26 | Room: "Add a exit spot" (cause: wording) | Bug check no. 45 | fixed f898e473 | reading the pages |
+| 12-26 | Room: Walk by touch had no way out (cause: controller/keyboard only) | Bug check no. 46 | fixed b6932a93 | touch-only run |
+| 12-26 | Room: Deck level out of a controller's reach in Place (cause: no button for it) | Bug check no. 47 | fixed 1f182e2d | controller-only run |
+| 12-26 | Room: A room opened as a file could take the old one's save slot (cause: id cleared on the old slot) | Bug check no. 48 | fixed a5112ab8 | open file, undo, save |
+| 12-26 | Room: A failed room save or export said nothing (cause: not handled) | Bug check no. 49 | fixed a5112ab8 | unwritable folder |
+| 12-26 | Room: Damaged file with a very far street point never finished loading (cause: points not limited) | Bug check no. 50 | fixed 03c4a76e | damaged files |
+| 12-26 | Room: room_kit fromJson throws on wrong types (caught in the app) (cause: casts) | Bug check no. 51 | OPEN; use "is num" checks | damaged files |
+| 12-26 | Room: 6 of about 2,900 damaged rooms changed again on a second repair (e.g. Meadow hollow, seed 1718) (cause: not traced) | Bug check no. 52 | OPEN | repair twice, compare |
+| 12-26 | Room: No walking by touch, only turning the camera and acting (cause: never made) | Bug check no. 53 | OPEN, feature |  |
+| 12-26 | Room: Going outdoors removes windows without saying so (cause: not reported) | Bug check no. 54 | OPEN, looks/feature |  |
+| 12-26 | Room: "Crumbled, open to the sky" and "Arched ceiling" names cut with "..." at some sizes (cause: long labels) | Bug check no. 55 | OPEN, small |  |
+| 12-26 | Building: "Terraced houses" did nothing on a narrow building (cause: limit not reported) | Bug check no. 56 | fixed 58fcd078 | expect a change or a message |
+| 12-26 | Building: "Set up a battle" can put enemies inside a building (cause: RoomBattle.standard ignores buildings) | Bug check no. 57 | OPEN | battle in a town area |
 
 
 ## More from the sessions, evening of 12-26

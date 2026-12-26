@@ -378,6 +378,7 @@ Monster Creator
     Owner (2026-12-20): kinds built from segments / swappable parts like the spider.
     - ✅ Scorpion / crab (owner approved 2026-12-21; 650e111, 68d3176, 0d38db0)
 17. **Boss monsters**: big enemies sized for a battle setting.
+17b. **Junkyard monsters** (owner, 2026-12-26, verbatim: "I am absolutely loving this machine monster especially the falling apart animation so I think we should really keep going with that and try to create a bunch of different monsters in this style that are like sort of made out of like junkyard parts. We can even just use like basic animal shapes but just build them with car parts."): basic animal shapes built from car parts, each its own way of moving, all falling apart when beaten like the ape. IN PROGRESS (cloud, branch boss-junkyard).
 
 Effects
 18. ✅ DONE (2026-12-19) **Field effects**: rain, snow, save-point glow, treasure sparkle, exit
