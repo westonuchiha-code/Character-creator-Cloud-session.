@@ -1432,7 +1432,13 @@ void _fold(
   bool tucked = false,
 }) {
   if (tucked) {
-    _foldTucked(root, joints, clip, count, toRest);
+    (measuredClosely(root) ? _foldClose : _foldTucked)(
+      root,
+      joints,
+      clip,
+      count,
+      toRest,
+    );
     return;
   }
   final body = joints['chest'] ?? joints['spine'];
@@ -4167,6 +4173,139 @@ double _frontRay(
     if ((Vector3(x, y, front + off) - shoulder).length <= 0.95 * reach) break;
   }
   return best;
+}
+
+/// Arms folded on a body measured closely: the elbows hang at the sides,
+/// a little forward; the left fore arm lies across the ribs under the
+/// chest, its hand going on round the body under the right arm; the right
+/// one lies over it, its hand flat on the left arm just above the elbow.
+/// Each wrist stays straight, and each fore arm comes as far forward as
+/// the body under it (and the arm under it) needs, no further.
+void _foldClose(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+) {
+  final body = joints['chest'] ?? joints['spine'];
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  if (body == null || left == null || right == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final size = left.l2 / 0.235;
+  final r = left.thick(root, rest);
+  final sl = rest[left.upper.name]!.getTranslation();
+  final sr = rest[right.upper.name]!.getTranslation();
+  final mid = (sl + sr) * 0.5;
+  final half = (sl.x - mid.x).abs();
+  final arms = {
+    for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+  };
+  double frontAt(double x, double y) =>
+      _frontRay(root, arms, x, y, mid.z - 0.05 * size);
+  final jr = rest[body.name]!;
+  final inv = Matrix4.inverted(jr);
+  final turnBack = jr.getRotation()..transpose();
+  final plan = <(_Arm, Vector3, Vector3, Vector3, Vector3)>[];
+  var under = sl; // (the left elbow, once it is known)
+  for (final (arm, over) in [(left, false), (right, true)]) {
+    final s = arm.sign;
+    final shoulder = rest[arm.upper.name]!.getTranslation();
+    // The elbow: down at the side, forward by about a third of the arm.
+    final ex = mid.x + s * (half + 0.4 * r);
+    final ez = shoulder.z + (over ? 0.56 : 0.38) * arm.l1;
+    final ey =
+        shoulder.y -
+        math.sqrt(
+          math.max(
+            0.0,
+            arm.l1 * arm.l1 -
+                math.pow(ex - shoulder.x, 2) -
+                math.pow(ez - shoulder.z, 2),
+          ),
+        );
+    final elbow = Vector3(ex, ey, ez);
+    // The wrist: across the body and a little up; the fore arm brought
+    // forward until it is clear all along.
+    final up = (over ? 0.05 : 0.03) * size;
+    var wz = ez - 0.06 * size;
+    var wrist = elbow;
+    for (var k = 0; k < 40; k++) {
+      final dz = wz - ez;
+      final dx = math.sqrt(math.max(0.0, arm.l2 * arm.l2 - dz * dz - up * up));
+      wrist = Vector3(ex - s * dx, ey + up, wz);
+      var clear = true;
+      for (var q = 0.35; q <= 1.0; q += 0.13) {
+        // (Over the other hand near the elbow, over its fore arm past the
+        // middle.)
+        final off = !over
+            ? 0.95 * r
+            : q < 0.55
+            ? 1.7 * r
+            : 2.7 * r;
+        final p = elbow + (wrist - elbow) * q;
+        for (final dy in [-0.6 * r, 0.6 * r]) {
+          if (p.z < frontAt(p.x, p.y + dy) + off) clear = false;
+        }
+      }
+      if (clear) break;
+      wz += 0.006 * size;
+    }
+    // The left hand goes on along the fore arm, bent round the body; the
+    // right one bends down onto the left arm, above its elbow.
+    final fore = (wrist - elbow).normalized();
+    var fingers = (fore + Vector3(0, 0.2, -0.5))..normalize();
+    if (over) {
+      final onto = sl + (under - sl) * 0.7 + Vector3(0, 0, r);
+      fingers = (onto - wrist).normalized();
+      const most = 0.95;
+      final bend = math.acos(fore.dot(fingers).clamp(-1.0, 1.0));
+      if (bend > most) {
+        final side = (fingers - fore * fore.dot(fingers)).normalized();
+        fingers = fore * math.cos(most) + side * math.sin(most);
+      }
+    } else {
+      under = elbow;
+    }
+    final out = Vector3(-s * 0.45, 0, 1);
+    final back = (out - fingers * out.dot(fingers))..normalize();
+    plan.add((
+      arm,
+      inv.transformed3(wrist),
+      inv.transformed3(elbow),
+      turnBack.transformed(fingers),
+      turnBack.transformed(back),
+    ));
+  }
+  for (var i = 0; i < count; i++) {
+    clip.apply(left.cu.times[i]);
+    final w = _worlds(root);
+    final m = w[body.name]!;
+    final rot = m.getRotation();
+    final k = rot.getColumn(0).length;
+    if (k > 0) rot.scale(1 / k);
+    for (final (arm, wrist, elbow, fingers, back) in plan) {
+      final f = rot.transformed(fingers.clone());
+      final b = rot.transformed(back.clone());
+      final x = b * arm.sign, yy = -f;
+      final at = m.transformed3(wrist.clone());
+      final shoulder = w[arm.upper.name]!.getTranslation();
+      _placeBy(
+        arm,
+        i,
+        w,
+        at,
+        _frame(x, yy, x.cross(yy)) * arm.rh.conjugated(),
+        m.transformed3(elbow.clone()) - (shoulder + at) * 0.5,
+        1,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
 }
 
 /// Arms folded flat across the chest (the emotion moves'): each fore arm
