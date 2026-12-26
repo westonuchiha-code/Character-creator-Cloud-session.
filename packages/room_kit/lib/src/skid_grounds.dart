@@ -110,7 +110,9 @@ Map<String, Object?> roomSkidMarks(RoomDesign d, Iterable<String> materials) {
     if (n == 'floor') {
       byMaterial[n] = ground(d.floor);
     } else if (n.startsWith('ground:') && !n.endsWith('~side')) {
-      byMaterial[n] = ground(n.substring(7));
+      // (Wet, or in a lamp's pool, `<id>~wet`, `<id>~lit`: the same
+      // ground, the same marks.)
+      byMaterial[n] = ground(n.substring(7).split('~').first);
     } else if (n.startsWith('street:')) {
       // (Road paint and a slushy road: drawn over the road.)
       byMaterial[n] = d.snowy ? 'slush' : 'rubber';

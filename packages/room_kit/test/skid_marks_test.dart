@@ -157,4 +157,37 @@ void main() {
       if (e.key.startsWith('street:')) expect(e.value, 'slush');
     }
   });
+
+  test('a ground\'s wet and lamp-lit looks take the marks it takes dry', () {
+    // (A wet road, a lamp's pool on it: `ground:<id>~wet`, `~lit`,
+    // `~wet~lit`. They are the same ground: none may lose its marks.)
+    final seen = <String>{};
+    for (final d in [
+      for (final n in ['Track kit circuit', 'Road network', 'Town streets'])
+        roomSamples
+            .firstWhere((s) => s.name == n)
+            .copyWith(time: () => DayTime.night),
+    ]) {
+      final skid = _extras(exportRoomGlb(d))['skidMarks']! as Map;
+      final mats = (skid['materials']! as Map).cast<String, Object?>();
+      for (final e in mats.entries) {
+        if (!e.key.startsWith('ground:') || !e.key.contains('~')) continue;
+        final id = e.key.substring(7).split('~').first;
+        expect(groundSkidSets, contains(id), reason: e.key);
+        expect(
+          e.value,
+          roomGroundSkidSet(d, id),
+          reason: '${d.name}: ${e.key}',
+        );
+        seen.add(e.key.substring(e.key.indexOf('~')));
+      }
+      // (No look is listed as a ground of its own.)
+      expect(
+        (skid['grounds']! as Map).keys.where((k) => '$k'.contains('~')),
+        isEmpty,
+        reason: d.name,
+      );
+    }
+    expect(seen, containsAll(['~wet', '~lit']));
+  });
 }

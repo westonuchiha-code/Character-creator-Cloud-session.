@@ -5115,7 +5115,7 @@ difference you can see in it).
 | `blend`, `filter` | straight alpha laid over the ground; nearest |
 | `types`, `treads` | as above |
 | `grounds` | each ground finish in the room → its set (or `null`) |
-| `materials` | each ground material in the file → its set: `floor`, `ground:<finish>`, `street:*` (road paint: `rubber`, under snow `slush`) |
+| `materials` | each ground material in the file → its set: `floor`, `ground:<finish>`, `street:*` (road paint: `rubber`, under snow `slush`). A ground's wet and lamp-lit looks (`~wet`, `~lit`) take the same set as the ground dry |
 | `terrain` | (an outdoor terrain) `grounds` (base first, then the painted ones), `sets` (each one's set), `grid` (one string a row of points, back to front, one digit a point left to right: the index in `grounds` of the ground painted heaviest there; points as the file's `extras.terrain`: `spacing`, `origin`) |
 | `sets` | each set used: `label`, `note`, `suffix` (`.skid_<set>.png`: the picture beside the file), `size` [w, h], `strip` (px across a mark: the tyre plus what it pushes aside), `tyre` [from, to] (where the tyre itself runs in the strip), `widthPerTyreWidth` (strip / tyre), `marks`, `rects` (tread → type → `start`, `middle`, `end`: [x, y, w, h] in the picture) |
 
