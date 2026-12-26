@@ -1,0 +1,394 @@
+// Everyday life, sitting and talking: on a bench, or on it at a table.
+// Sitting down starts standing with the seat behind, like the stool
+// and the sofa, so it joins on to anything that ends standing; every
+// seated loop has the same hips and feet, so one cross-fades into
+// another.
+part of 'moves_everyday.dart';
+
+/// The bench behind (its seat's top, front edge and depth) and the
+/// table ahead (its top, near edge and depth); base figure.
+const _seatTop = 0.45, _seatFront = -0.14, _seatDeep = 0.4, _seatWide = 1.5;
+const _tableTop = 0.72, _tableEdge = 0.24, _tableDeep = 0.7, _tableWide = 1.2;
+const _seatBench = Furniture(
+  'bench',
+  0,
+  _seatTop,
+  _seatFront - _seatDeep / 2,
+  _seatWide,
+  _seatDeep,
+);
+const _table = Furniture(
+  'table',
+  0,
+  _tableTop,
+  _tableEdge + _tableDeep / 2,
+  _tableWide,
+  _tableDeep,
+);
+
+/// Seated: where the hips are, and the feet flat under the knees.
+const _seatZ = -0.36, _seatY = -0.37;
+const _seatFeet = <String, List<double>>{
+  'lx': [0, 0.07],
+  'rx': [0, -0.07],
+  'lyaw': [0, 8],
+  'ryaw': [0, 8],
+  'lk': [0, 4],
+  'rk': [0, 4],
+};
+
+const _seatLength = 2.4;
+
+/// Sitting down on a bench: a look back for it, the hips back and the
+/// chest forward over the feet, down onto the seat, the weight taken,
+/// and upright with the hands on the thighs.
+const _benchSit = BodyScore(
+  s: {
+    ..._seatFeet,
+    'pz': [0, 0, 0.5, -0.04, 1.3, -0.33, 1.7, _seatZ, _seatLength, _seatZ],
+    'py': [
+      0,
+      0,
+      0.5,
+      -0.04,
+      1.3,
+      _seatY + 0.02,
+      1.55,
+      _seatY - 0.012,
+      1.9,
+      _seatY,
+      _seatLength,
+      _seatY,
+    ],
+    'pp': [0, 0, 0.5, 14, 1.2, 26, 1.6, 16, 2.1, 3, _seatLength, 4],
+  },
+  j: {
+    'spine': [
+      (0, 0, 0, 0),
+      (0.6, 6, 0, 0),
+      (1.3, 10, 0, 0),
+      (2.1, 2, 0, 0),
+      (_seatLength, 2, 0, 0),
+    ],
+    'chest': [
+      (0, 0, 0, 0),
+      (1.3, 6, 0, 0),
+      (2.1, 0, 0, 0),
+      (_seatLength, 0, 0, 0),
+    ],
+    'neck': [
+      (0, 0, 0, 0),
+      (1.3, -8, 0, 0),
+      (2.1, 0, 0, 0),
+      (_seatLength, 0, 0, 0),
+    ],
+    'head': [
+      (0, 0, 0, 0),
+      (0.3, 8, -30, 0),
+      (0.7, 10, -26, 0),
+      (1.3, -8, 0, 0),
+      (2.1, 0, 0, 0),
+      (_seatLength, 0, 0, 0),
+    ],
+    ..._armsPlaced,
+  },
+);
+
+/// A hand on its own thigh.
+HandGoal? _onThigh(HandScene s, double side, double by, {double along = 0.55}) {
+  if (by <= 0) return null;
+  return HandGoal(
+    s.thigh(side > 0 ? 'L' : 'R', along),
+    palm: _v(0, -1, 0),
+    fingers: _v(-side * 0.35, -0.1, 1),
+    pole: _v(side, -0.4, -0.4),
+    by: by,
+  );
+}
+
+/// A hand flat on the table, the fore arm lying on it.
+HandGoal? _onTable(
+  HandScene s,
+  double side,
+  double by, {
+  double x = 0.13,
+  double z = 0.14,
+}) {
+  if (by <= 0) return null;
+  return HandGoal(
+    s.base(side * x, _tableTop, _tableEdge + z),
+    palm: _v(0, -1, 0),
+    fingers: _v(-side * 0.7, 0, 0.7),
+    pole: _v(side * 0.9, -0.35, -0.25),
+    by: by,
+  );
+}
+
+Map<String, List<double>> _seated({
+  required List<double> pp,
+  List<double> px = const [0, 0],
+}) => {
+  ..._seatFeet,
+  'pz': [0, _seatZ],
+  'py': [0, _seatY],
+  'pp': pp,
+  'px': px,
+};
+
+/// Seated on the bench (loop): the hands on the thighs, a breath, a
+/// look to one side and along the street, a shift of the weight.
+final _benchIdle = BodyScore(
+  s: _seated(pp: [0, 4, 3.5, 2, 7.0, 4], px: [0, 0, 3.5, 0.012, 7.0, 0]),
+  j: {
+    'spine': [(0, 2, 0, 0), (3.5, 0, 0, 1), (7.0, 2, 0, 0)],
+    'chest': [(0, 0, 0, 0), (2.0, 0, -6, 0), (5.0, 0, 6, 0), (7.0, 0, 0, 0)],
+    'neck': [(0, 0, 0, 0)],
+    'head': [
+      (0, 0, 0, 0),
+      (1.4, 2, -24, 0),
+      (2.8, 2, -20, 0),
+      (4.2, -4, 18, 0),
+      (5.6, -2, 22, 0),
+      (7.0, 0, 0, 0),
+    ],
+    ..._armsPlaced,
+  },
+);
+
+/// Talking, seated on the bench (loop): turned a little to the one
+/// beside, leaning in on a fore arm, the other hand talking.
+final _benchTalk = BodyScore(
+  s: _seated(pp: [0, 8, 1.6, 11, 3.2, 7, 4.8, 10, 6.4, 8]),
+  j: {
+    'spine': [(0, 4, 8, 0), (3.2, 4, 10, 0), (6.4, 4, 8, 0)],
+    'chest': [
+      (0, 2, 10, 0),
+      (1.6, 4, 14, 0),
+      (3.2, 2, 10, 0),
+      (4.8, 4, 13, 0),
+      (6.4, 2, 10, 0),
+    ],
+    'neck': [(0, -4, 0, 0)],
+    'head': [
+      (0, -2, 22, 0),
+      (0.8, 4, 24, 3),
+      (1.6, -3, 20, 0),
+      (2.4, 3, 24, -3),
+      (3.4, -2, 8, 0),
+      (4.4, 4, 22, 3),
+      (5.4, -3, 24, 0),
+      (6.4, -2, 22, 0),
+    ],
+    ..._armsPlaced,
+  },
+);
+
+const _benchTalkR = <_Gest>[
+  (0.0, 0.1, -0.3, 0.26, 1),
+  (0.8, 0.02, -0.24, 0.32, 1),
+  (1.6, 0.12, -0.3, 0.28, 1),
+  (2.4, 0.0, -0.22, 0.32, 1),
+  (3.4, 0.1, -0.34, 0.24, 1),
+  (4.4, 0.02, -0.24, 0.32, 1),
+  (5.4, 0.14, -0.28, 0.28, 1),
+  (6.4, 0.1, -0.3, 0.26, 1),
+];
+
+/// Listening, seated on the bench (loop): leaning forward with the
+/// fore arms on the thighs, the head turned to the one talking, nods.
+final _benchListen = BodyScore(
+  s: _seated(pp: [0, 18, 3.4, 20, 6.8, 18]),
+  j: {
+    'spine': [(0, 8, 6, 0)],
+    'chest': [(0, 6, 8, 0), (3.4, 7, 10, 0), (6.8, 6, 8, 0)],
+    'neck': [(0, -14, 0, 0)],
+    'head': [
+      (0, -8, 22, 0),
+      (1.2, -8, 22, 0),
+      (1.45, 2, 22, 0),
+      (1.8, -8, 22, 0),
+      (3.2, -8, 20, 4),
+      (3.45, 1, 20, 4),
+      (3.7, -7, 20, 4),
+      (3.95, 1, 20, 4),
+      (4.3, -8, 22, 2),
+      (5.6, -10, 6, 0),
+      (6.8, -8, 22, 0),
+    ],
+    ..._armsPlaced,
+  },
+);
+
+/// Talking at a table (loop): the left fore arm on the table, the
+/// right hand talking over it, leaning in and sitting back.
+final _tableTalk = BodyScore(
+  s: _seated(pp: [0, 10, 1.8, 13, 3.6, 8, 5.4, 12, 7.2, 10]),
+  j: {
+    'spine': [(0, 5, 0, 0), (3.6, 3, 0, 0), (7.2, 5, 0, 0)],
+    'chest': [
+      (0, 3, 0, 0),
+      (1.8, 5, -4, 0),
+      (3.6, 1, 0, 0),
+      (5.4, 4, 4, 0),
+      (7.2, 3, 0, 0),
+    ],
+    'neck': [(0, -8, 0, 0)],
+    'head': [
+      (0, -4, 0, 0),
+      (0.9, 3, -4, 3),
+      (1.8, -5, 0, 0),
+      (2.7, 2, 5, -3),
+      (3.6, -6, 0, 0),
+      (4.5, 3, 0, 4),
+      (5.4, -4, -4, 0),
+      (6.3, 2, 0, -3),
+      (7.2, -4, 0, 0),
+    ],
+    ..._armsPlaced,
+  },
+);
+
+const _tableTalkR = <_Gest>[
+  (0.0, 0.14, -0.14, 0.3, 1),
+  (0.9, 0.2, -0.08, 0.34, 1),
+  (1.8, 0.1, -0.12, 0.36, 1),
+  (2.7, 0.24, -0.1, 0.3, 1),
+  (3.6, 0.14, -0.16, 0.28, 1),
+  (4.5, 0.1, -0.04, 0.3, 1),
+  (5.4, 0.22, -0.1, 0.34, 1),
+  (6.3, 0.12, -0.12, 0.34, 1),
+  (7.2, 0.14, -0.14, 0.3, 1),
+];
+
+/// Listening at a table (loop): leaning on both fore arms, the hands
+/// one over the other on the table, nods, a look down at the hands.
+final _tableListen = BodyScore(
+  s: _seated(pp: [0, 15, 3.5, 17, 7.0, 15]),
+  j: {
+    'spine': [(0, 7, 0, 0)],
+    'chest': [(0, 5, 0, 0), (3.5, 6, 0, 0), (7.0, 5, 0, 0)],
+    'neck': [(0, -12, 0, 0)],
+    'head': [
+      (0, -8, 0, 4),
+      (1.3, -8, 0, 4),
+      (1.55, 2, 0, 4),
+      (1.9, -8, 0, 4),
+      (3.4, -8, 0, -3),
+      (3.65, 1, 0, -3),
+      (3.9, -7, 0, -3),
+      (5.0, 8, -6, 0),
+      (6.0, 6, -4, 0),
+      (7.0, -8, 0, 4),
+    ],
+    ..._armsPlaced,
+  },
+);
+
+Everyday _seatMove(
+  String id,
+  String label,
+  double d,
+  BodyScore score, {
+  bool loop = true,
+  HandAim? left,
+  HandAim? right,
+  bool table = false,
+  double? seatAt,
+  List<(double, double)> rests = const [(0, 1)],
+  (double, double, double)? workAt,
+}) => Everyday(
+  id,
+  label,
+  d,
+  score,
+  loop: loop,
+  left: left,
+  right: right,
+  furniture: table ? const [_seatBench, _table] : const [_seatBench],
+  seatAt: seatAt ?? 0,
+  rests: rests,
+  workAt: workAt,
+  group: 'townSeat',
+);
+
+double _sitHands(double t) => _smooth(_key([(1.5, 0), (2.2, 1)], t));
+
+/// The sitting and talking moves.
+final everydaySeat = <Everyday>[
+  _seatMove(
+    'benchSit',
+    'Sit down on a bench (once, ends seated; bench behind)',
+    _seatLength,
+    _benchSit,
+    loop: false,
+    left: (s) => _onThigh(s, 1, _sitHands(s.t)),
+    right: (s) => _onThigh(s, -1, _sitHands(s.t)),
+    seatAt: _seatLength,
+    rests: const [(1.2, 0), (1.55, 1)],
+  ),
+  _seatMove(
+    'benchIdle',
+    'Sit on a bench (loop)',
+    7.0,
+    _benchIdle,
+    left: (s) => _onThigh(s, 1, 1),
+    right: (s) => _onThigh(s, -1, 1),
+  ),
+  _seatMove(
+    'benchTalk',
+    'Talk, sitting on a bench (loop)',
+    6.4,
+    _benchTalk,
+    left: (s) => _onThigh(s, 1, 1, along: 0.7),
+    right: (s) => _gesture(s, -1, _benchTalkR, up: 0.6),
+    workAt: (0.55, 0.95, -0.3),
+  ),
+  _seatMove(
+    'benchListen',
+    'Listen, sitting on a bench (loop)',
+    6.8,
+    _benchListen,
+    left: (s) => _onThigh(s, 1, 1, along: 0.8),
+    right: (s) => _onThigh(s, -1, 1, along: 0.8),
+    workAt: (0.55, 0.95, -0.3),
+  ),
+  _seatMove(
+    'tableTalk',
+    'Talk, sitting at a table (loop)',
+    7.2,
+    _tableTalk,
+    table: true,
+    left: (s) => _onTable(s, 1, 1),
+    right: (s) => _gesture(s, -1, _tableTalkR, up: 0.6),
+    workAt: (0, 0.95, _tableEdge + _tableDeep + 0.36),
+  ),
+  _seatMove(
+    'tableListen',
+    'Listen, sitting at a table (loop)',
+    7.0,
+    _tableListen,
+    table: true,
+    left: (s) => _onTable(s, 1, 1, x: 0.05, z: 0.16),
+    right: (s) => _onTable(s, -1, 1, x: 0.03, z: 0.13),
+    workAt: (0, 0.95, _tableEdge + _tableDeep + 0.36),
+  ),
+  _seatMove(
+    'benchUp',
+    'Get up from a bench (once)',
+    _seatLength,
+    _reversed(_benchSit, _seatLength, _seatLength),
+    loop: false,
+    left: _reversedAim(
+      (s) => _onThigh(s, 1, _sitHands(s.t)),
+      _seatLength,
+      _seatLength,
+    ),
+    right: _reversedAim(
+      (s) => _onThigh(s, -1, _sitHands(s.t)),
+      _seatLength,
+      _seatLength,
+    ),
+    seatAt: 0,
+    rests: const [(_seatLength - 1.55, 1), (_seatLength - 1.2, 0)],
+  ),
+];

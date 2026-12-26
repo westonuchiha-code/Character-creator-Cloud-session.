@@ -611,6 +611,11 @@ character: they only change how it is shown.*
   (loop), shiver with cold (loop), wipe the brow in the heat (loop),
   cough. (Wave, Shake head, Shrug, Turn around and Walk are already in
   the other groups.)
+  *Sitting and talking*: sit down on a bench (starts standing with the
+  bench behind, like the stool and the sofa), sit there (loop), talk and
+  listen on the bench (loops, turned to someone beside), talk and listen
+  at a table (loops, the fore arms on it), get up. Every seated loop has
+  the same hips and feet, so they cross-fade into one another.
   The stage shows the character alone (no furniture, empty hands); the
   exported .glb says for each clip where the stool, counter, sofa or bed
   stands for this character, what the hand holds and when it is taken and

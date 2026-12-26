@@ -107,6 +107,8 @@ const _joins = [
   ('counterStand', 'counterHand'),
   ('counterHand', 'counterStand'),
   ('boxIdle', 'boxPutDown'),
+  ('benchSit', 'benchIdle'),
+  ('benchIdle', 'benchUp'),
   ('boxPickUp', 'boxIdle'),
   ('boxPutDown', 'boxPickUp'),
 ];
@@ -953,6 +955,39 @@ void main() {
         }
         restPose(c);
       }
+    }
+  });
+
+  test('every seated loop has the same hips and feet', () async {
+    final bases = await _bases();
+    for (final (name, c) in [bases[1], bases[7], bases.last]) {
+      final k = everydayScale(c);
+      final seated = [
+        for (final e in all)
+          if (e.group == 'townSeat' && e.loop) e,
+      ];
+      expect(seated.length, greaterThan(3));
+      Map<String, Vector3> at(Everyday e) {
+        restPose(c);
+        buildClip(moveById(e.id)!, c).apply(0);
+        final w = _worlds(c);
+        return {
+          for (final j in ['hips', 'footL', 'footR']) j: w[j]!.getTranslation(),
+        };
+      }
+
+      final first = at(seated.first);
+      for (final e in seated.skip(1)) {
+        final p = at(e);
+        for (final j in first.keys) {
+          expect(
+            (p[j]! - first[j]!).length / k,
+            lessThan(j == 'hips' ? 0.03 : 0.012),
+            reason: '$name: ${e.id}, $j',
+          );
+        }
+      }
+      restPose(c);
     }
   });
 
