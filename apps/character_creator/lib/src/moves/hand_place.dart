@@ -5384,11 +5384,7 @@ bool _vape(
         for (final far in const [8, 8, 6, 6, 4, 4, 3, 3, 2, 2, 1, 1]) {
           for (var i = 0; i < last; i++) {
             if (!loops && (i < far || i >= last - far)) continue;
-            levelWrist(
-              keys[i],
-              keys[(i - far) % last],
-              keys[(i + far) % last],
-            );
+            levelWrist(keys[i], keys[(i - far) % last], keys[(i + far) % last]);
           }
         }
       }
@@ -5616,24 +5612,30 @@ bool _vape(
     // (how deep in the figure it is does not hang on how the elbow swings:
     // told once for a place of the hand; false: it is at least that)
     final into = Map<Vector3, (double, bool)>.identity();
-    // ([most]: no more is asked than whether it is worse than that.)
-    double deepBy(
-      Map<String, Matrix4> w,
-      _VapeHold h, [
-      double most = double.infinity,
-    ]) {
+    double bodyBy(Map<String, Matrix4> w, _VapeHold h, double by) {
       final a = aim(w, h);
-      final by = most * size / 10000;
       var body = into[a.hand];
       if (body == null || !body.$2 && body.$1 <= by) {
         final m = handAt(a.hand, a.turn);
         final deep = deepestIn(w, m, few, 0, most: by).$1;
         body = into[a.hand] = (deep, deep <= by);
       }
-      if (body.$1 > by) return 10000 * body.$1 / size;
+      return body.$1;
+    }
+
+    // ([most]: no more is asked than whether it is worse than that.)
+    double deepBy(
+      Map<String, Matrix4> w,
+      _VapeHold h, [
+      double most = double.infinity,
+    ]) {
+      final by = most * size / 10000;
+      final body = bodyBy(w, h, by);
+      if (body > by) return 10000 * body / size;
+      final a = aim(w, h);
       final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
       final own = sleeve.holds(few, got.$2.conjugated() * a.turn, by);
-      return 10000 * math.max(own, body.$1) / size;
+      return 10000 * math.max(own, body) / size;
     }
 
     // (and the key where it is deepest in: a head that nods or turns)
@@ -5650,10 +5652,19 @@ bool _vape(
     for (final (c, h) in _best(coarse, coarse.length)) {
       final last = again.length < most ? double.infinity : again.last.$1;
       if (c >= last) break;
+      // (the trunk and the head first, in both poses: the arm is not worked
+      // out for a hand they have no room for)
+      var least = c;
+      for (final w in [mid, worst]) {
+        if (least >= last) break;
+        least +=
+            10000 * bodyBy(w, h, (last - least) * size / 10000 + 1e-9) / size;
+      }
+      if (least >= last) continue;
       var all = c + deepBy(mid, h, last - c);
       if (all >= last) continue;
       if (atLeast.contains(h)) {
-        all += cost(mid, h, full: false) - c;
+        all += cost(mid, h, full: false, most: last - all + c + 1e-6) - c;
         if (all >= last) continue;
       }
       all += deepBy(worst, h, last - all);
