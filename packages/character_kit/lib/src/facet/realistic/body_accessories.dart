@@ -2458,7 +2458,7 @@ List<RWornAccessory> _tee(
   const all = {'hips', 'belly', 'chest', 'neck'};
   // (A T-shirt is the body's own shape, a thin skin over it; its seams
   // and shading are in its picture.)
-  final cut = !hood && !long;
+  final cut = !hood;
   final hem = sp.hipsY - (cut ? 0.095 : 0.075), topY = sp.shoulderY - 0.045;
   const rows = 9;
   const low = {'hips', 'belly', 'chest', 'thighL', 'thighR'};
@@ -2728,11 +2728,16 @@ List<RWornAccessory> _tee(
       ),
     );
     for (final (i, side) in const ['L', 'R'].indexed) {
-      final zones = {'upperArmTop$side', 'upperArmBottom$side'};
+      final zones = {
+        'upperArmTop$side',
+        'upperArmBottom$side',
+        if (long) 'foreArm$side',
+      };
+      final upper = {'upperArmTop$side', 'upperArmBottom$side'};
       var top = -double.infinity, low = double.infinity;
       final all = <V3>[];
       for (final p in s.parts) {
-        if (!zones.contains(p.zone)) continue;
+        if (!upper.contains(p.zone)) continue;
         for (var k = 0; k < p.count; k++) {
           final v = (p.pos[k * 3], p.pos[k * 3 + 1], p.pos[k * 3 + 2]);
           all.add(v);
@@ -2771,18 +2776,31 @@ List<RWornAccessory> _tee(
         ax.$3 * e1.$1 - ax.$1 * e1.$3,
         ax.$1 * e1.$2 - ax.$2 * e1.$1,
       );
-      const end = 0.52;
       double along(V3 p) =>
           ((p.$1 - a.$1) * axis.$1 +
               (p.$2 - a.$2) * axis.$2 +
               (p.$3 - a.$3) * axis.$3) /
           len2;
+      // (A short sleeve ends above the elbow; a long one at the wrist,
+      // where the forearm's skin ends.)
+      var end = 0.52;
+      if (long) {
+        for (final p in s.parts) {
+          if (p.zone != 'foreArm$side') continue;
+          for (var k = 0; k < p.count; k++) {
+            end = math.max(
+              end,
+              along((p.pos[k * 3], p.pos[k * 3 + 1], p.pos[k * 3 + 2])),
+            );
+          }
+        }
+      }
       _skinCloth(
         s,
         part,
         zones,
-        keep: (p) => end - along(p),
-        out: (p) => 0.006,
+        keep: (p) => long ? 1.0 : end - along(p),
+        out: (p) => 0.006 + thick * 0.5,
         place: (p) {
           final q = (p.$1 - a.$1, p.$2 - a.$2, p.$3 - a.$3);
           final x = q.$1 * e1.$1 + q.$2 * e1.$2 + q.$3 * e1.$3;
@@ -3014,8 +3032,10 @@ List<RWornAccessory> _skirt(
       continue;
     }
     final far = _radii(ring, centre);
+    // (Worn over a top's hem: clear of it all the way round.)
+    const off = 0.021;
     for (var k = 0; k < n; k++) {
-      far[k] += 0.014;
+      far[k] += off;
     }
     rings.add((ring, centre, far));
   }
@@ -3223,7 +3243,7 @@ List<RWornAccessory> _jeans(
     0.2,
     0.7,
   );
-  if (cut) {
+  {
     // Jeans are the body's own surface (see _skinCloth): the hips'
     // skin from the waistband down, and each leg's to the ankle, a few
     // millimetres out, a little more down the shin so the leg falls
@@ -3246,15 +3266,19 @@ List<RWornAccessory> _jeans(
       part,
       const {'belly', 'hips'},
       keep: (p) => waist - p.$2,
-      out: (p) => 0.005,
+      out: (p) => 0.005 + baggy * 0.5,
       place: (p) => (
         0.5 + math.atan2(p.$1, p.$3) / (2 * math.pi),
         0.3 * ((waist - p.$2) / (waist - fork)).clamp(0.0, 1.0),
       ),
     );
-    const end = 0.085;
+    // (Shorts end above the knee.)
+    final end = short ? sp.kneeY + 0.07 : 0.085;
     for (final (i, side) in const ['L', 'R'].indexed) {
-      final zones = {'thigh$side', 'shinTop$side', 'shinBottom$side'};
+      final zones = {
+        'thigh$side',
+        if (!short) ...['shinTop$side', 'shinBottom$side'],
+      };
       var top = -double.infinity;
       var tx = 0.0, tz = 0.0, tn = 0, bx = 0.0, bz = 0.0, bn = 0;
       for (final p in s.parts) {
@@ -3272,7 +3296,7 @@ List<RWornAccessory> _jeans(
             tx += p.pos[k * 3];
             tz += p.pos[k * 3 + 2];
             tn++;
-          } else if (y < end + 0.08 && y > end) {
+          } else if (y < end + 0.08 && y > end - 0.02) {
             bx += p.pos[k * 3];
             bz += p.pos[k * 3 + 2];
             bn++;
@@ -3293,8 +3317,11 @@ List<RWornAccessory> _jeans(
         zones,
         keep: (p) => p.$2 - end,
         out: (p) {
+          if (short) return 0.007 + baggy * 0.5;
           final t = ((sp.kneeY - p.$2) / (sp.kneeY - end)).clamp(0.0, 1.0);
-          return 0.005 + 0.016 * t * t * (3 - 2 * t);
+          // (Sweatpants draw in to a cuff at the ankle.)
+          final flare = soft ? 0.016 * math.sin(math.pi * t) : 0.016;
+          return 0.005 + baggy * 0.5 + flare * t * t * (3 - 2 * t);
         },
         place: (p) {
           final f = ((high - p.$2) / (high - end)).clamp(0.0, 1.0);
@@ -3327,6 +3354,12 @@ List<RWornAccessory> _jeans(
         ],
       ],
       (u, v, x, y) {
+        {
+          // (Laid round with a margin: see _skinCloth.)
+          u = v < 0.3
+              ? ((u - 0.05) / 0.9 + 0.25) % 1
+              : ((u < 0.5 ? 0 : 1) + ((u * 2 % 1 - 0.05) / 0.9) % 1) / 2;
+        }
         if (soft) {
           // Soft cotton: an even knit, a ribbed waistband with its
           // drawstring, the side seams, a hem (or sweatpants' cuff).
@@ -3360,12 +3393,6 @@ List<RWornAccessory> _jeans(
         }
         // Denim: a slanting weave, worn paler down the thighs' fronts.
         var lit = 0.96 + 0.04 * rnd.nextDouble();
-        if (cut) {
-          // (Laid round with a margin: see _skinCloth.)
-          u = v < 0.3
-              ? ((u - 0.05) / 0.9 + 0.25) % 1
-              : ((u < 0.5 ? 0 : 1) + ((u * 2 % 1 - 0.05) / 0.9) % 1) / 2;
-        }
         if (cut) {
           lit *= v < 0.3
               ? _jeansLight(u, v / 0.3, leg: false)
