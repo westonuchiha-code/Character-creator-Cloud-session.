@@ -127,7 +127,8 @@ class DogPose {
 
   /// The body turned about the hips: about up (+ to its left), its front
   /// up (+), rolled (+ its left side down).
-  final double yaw, pitch, roll;
+  final double yaw, roll;
+  double pitch;
 
   /// The back bent at the loin and at the chest: the front part up (+),
   /// turned to its left (+), the chest rolled.

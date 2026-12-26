@@ -3130,6 +3130,19 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Clips | friendly set (`group` `field`): `idle`, `walk`, `trot` (tail up), `run` (bounding), `creep` (a stalk, low), `sniff`, `sit` (upright, tail swept round), `loaf` (paws tucked under), `lie`, `rest`, `sleep` (eyes shut), `stretch` (front down, rump up, then a yawn), `groom` (washing a paw), `meow` (two `meow` cues at `mouth`), `happy` (tail up, treading), `scratch`, `pounce` (a wiggle and a leap; `rootOffset`, `land` at `mouth`), `nervous`, `scared`, `irritated` (tail lashing), `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat` (a hiss side-on, back arched), `attack` (a swipe and a bite: `hit` at `mouth`), `castMagic` (a yowl: `cast` at `mouth`), `hit`, `guard`, `dodge` (`rootOffset`), `ko`, `victory`. It has no `bark` or `beg`; every id the rat has is here. Steps are checked as the dog's are |
 | `game` | `rig` (`cat`) and the dog's keys; `sizeClass` `small`, `medium`, `large` for a cat |
 
+**A dog's or cat's fit markers** (extras `fitMarkers.moves`, the same form
+as Fit markers below: `profile`, `version`, `blocks: false`): `clips`, by
+move id, each with its `marker` and its `conflicts`. A build with very
+short legs under a deep body can bring a paw into its own side when it
+scratches, swipes or washes; the marker says which move and how far, and
+nothing is refused. The one `code` is `pawInBody`, with `level`, `part` (the
+paw's joint, `pawHL`), `into` (`body`), `mm` (how deep, at the file's own
+size), `share` (the same as a share of the `size` slider) and `at` (seconds
+into the clip). `yellow` from 0.04 of the size, `red` from 0.08; `green` has
+no conflicts. A game can leave out a yellow or red move for that animal, or
+play it anyway. Measured on the exported moves; read back by
+`packages/monster_kit/test/dog_export_test.dart` and `cat_export_test.dart`.
+
 **A slime** differs from the spider where this says (the rest is the same):
 
 | What | Value |

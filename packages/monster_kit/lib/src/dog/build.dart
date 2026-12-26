@@ -1613,6 +1613,64 @@ MonsterClip _bake(DogRig rig, DogMove mv, _Low low) {
           break;
         }
       }
+      // Sat up on legs too short for it, its front paws hang in the air
+      // and hold the body down: the chest comes down as the hips go up,
+      // by the least that puts every paw on the ground and the body
+      // clear of it.
+      final fronts = [
+        for (final (j, end, side) in planted)
+          if (end == 'F' &&
+              !legOf(end, side).held &&
+              legOf(end, side).toward == null)
+            (j, s.standHeight + s.front.paw.y + legOf(end, side).y),
+      ];
+      double afloat() {
+        final w = rig.world(pose);
+        return [for (final (j, y) in fronts) w[j]!.getTranslation().y - y]
+            .fold(0.0, math.max);
+      }
+
+      double under() =>
+          _lowest(rig, rig.world(pose), low, resting: false, pose: pose);
+      // (Fading in as it goes under, so nothing jumps from key to key;
+      // one that is clear already is left as it is.)
+      final deep = pose.pitch > 0.05 && fronts.isNotEmpty ? -under() : 0.0;
+      final need = ((deep / s.u - 0.005) / 0.005).clamp(0.0, 1.0);
+      if (need > 0) {
+        final pitch = pose.pitch, neck = pose.neck, y = pose.offset.y;
+        final hung = math.max(1e-3 * s.u, afloat());
+        bool sits(double tilt) {
+          pose.pitch = pitch - tilt;
+          pose.neck = neck + tilt * 0.6;
+          pose.offset.y = y;
+          for (var k = 0; k < 5; k++) {
+            final lo = under();
+            if (lo >= 0.0015 * s.u) break;
+            pose.offset.y += 0.002 * s.u - lo;
+          }
+          return afloat() <= hung && under() >= 0;
+        }
+
+        var no = 0.0, yes = 0.04;
+        while (yes < pitch && !sits(yes)) {
+          no = yes;
+          yes += 0.04;
+        }
+        final found = yes < pitch;
+        for (var k = 0; k < 7 && found; k++) {
+          final mid = (no + yes) / 2;
+          if (sits(mid)) {
+            yes = mid;
+          } else {
+            no = mid;
+          }
+        }
+        if (found) sits(yes);
+        final by = found ? need : 0.0;
+        pose.offset.y = y + (pose.offset.y - y) * by;
+        pose.pitch = pitch - yes * by;
+        pose.neck = neck + yes * 0.6 * by;
+      }
     }
     final (root, turns) = rig.local(pose);
     place[i * 3] = root.x;

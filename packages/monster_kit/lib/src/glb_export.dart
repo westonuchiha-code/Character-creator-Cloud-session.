@@ -16,6 +16,7 @@ import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
 import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
 
 import 'design.dart';
+import 'dog/fit.dart';
 import 'model.dart';
 import 'registry.dart';
 
@@ -389,6 +390,8 @@ Uint8List exportMonsterGlb(
         'idle': {'battle': 'battleIdle', 'field': 'idle'},
       },
       'game': m.facts,
+      if (m.design.type == 'dog' || m.design.type == 'cat')
+        'fitMarkers': petFitMarkers(m),
       'design': m.design.toJson(),
     },
     'extensionsUsed': [

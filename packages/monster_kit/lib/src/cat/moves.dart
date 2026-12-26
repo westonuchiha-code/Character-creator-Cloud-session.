@@ -433,6 +433,10 @@ DogPose _swipe(DogRig rig, double t, double length) {
   final back = _bump(k, 0, 0.24, 0.4);
   final hit = _bump(k, 0.34, 0.46, 0.8);
   final u = s.u * _legK(s).clamp(0.5, 1.2);
+  // (The paw is drawn up under the chest: on legs shorter than there is
+  // room for that, lower and out in front of it.)
+  final room = (s.trunk.point(0.66, math.pi).y + s.standHeight) / (0.55 * u);
+  final short = ((0.88 - room) / 0.16).clamp(0.0, 1.0);
   return DogPose(
     offset: Vector3(
       0,
@@ -446,8 +450,8 @@ DogPose _swipe(DogRig rig, double t, double length) {
     jaw: 0.3 * back + 0.8 * hit,
     ears: -0.9,
     frontL: DogLeg(
-      y: 0.55 * u * back + 0.22 * u * hit,
-      z: 0.05 * u * back + 0.42 * u * hit,
+      y: 0.55 * u * (1 - 0.35 * short) * back + 0.22 * u * hit,
+      z: (0.05 + 0.3 * short) * u * back + 0.42 * u * hit,
       x: -0.04 * s.u * hit,
       pastern: -0.9 * back + 0.5 * hit,
       toes: -0.6 * back + 0.5 * hit,

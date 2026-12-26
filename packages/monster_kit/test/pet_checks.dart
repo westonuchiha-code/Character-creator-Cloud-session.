@@ -8,6 +8,7 @@ library;
 // back), every move keeping it on the ground with loops closing, paws
 // planted while they are down in the walk, trot, run and creep, and its
 // .glb opening in engine3d with every option and every clip.
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -270,6 +271,47 @@ List<MonsterDesign> _on(Pet pet, String build) => [
     if (d.parts['build'] == build) d,
 ];
 
+/// [build] with several sliders at their ends at once: short legs under a
+/// deep body, short legs and a long tail, all legs and length, and a big
+/// head on the smallest body.
+List<MonsterDesign> _ends(Pet pet, String build) {
+  final t = pet.type;
+  double end(String id, bool most) {
+    final z = t.sliders.firstWhere((z) => z.id == id);
+    return most ? z.max : z.min;
+  }
+
+  MonsterDesign at(String name, Map<String, bool> ends) => MonsterKit.repair(
+    t.start.copyWith(
+      name: '$build $name',
+      parts: {...t.start.parts, 'build': build},
+      sizes: {
+        ...t.start.sizes,
+        'size': pet.sizes[build]!,
+        for (final e in ends.entries) e.key: end(e.key, e.value),
+      },
+    ),
+  );
+  return [
+    at('short and deep', {'legs': false, 'bulk': true}),
+    at('short, long tail', {'legs': false, 'tail': true}),
+    at('leggy and long', {
+      'legs': true,
+      'length': true,
+      'neck': true,
+      'bulk': false,
+    }),
+    at('big head', {
+      'size': false,
+      'bulk': false,
+      'length': false,
+      'head': true,
+      'muzzle': true,
+      'ears': true,
+    }),
+  ];
+}
+
 /// Every option, size and move on one [build] (a file each, so that no
 /// file takes long and they run side by side).
 void petBuildChecks(Pet pet, String build) {
@@ -428,6 +470,28 @@ void petBuildChecks(Pet pet, String build) {
     print('worst slip ${(worst * 100).toStringAsFixed(3)}% of the size');
   });
 
+  test('no paw goes into the body, in any move', () {
+    final made = [
+      for (final p in t.presets)
+        if (p.parts['build'] == build) p,
+    ];
+    for (final (d, most) in [
+      // (Ready-made ones, every option and every slider at its ends, and
+      // several sliders at their ends at once: shares of the size.)
+      for (final d in made) (d, 0.05),
+      for (final d in designs) (d, petPawRed),
+      for (final d in _ends(pet, build)) (d, 0.09),
+    ]) {
+      petPawDepths(modelOf(d)).forEach((id, p) {
+        expect(
+          p.depth,
+          lessThan(most),
+          reason: '${d.name} $id ${p.paw} at ${p.at.toStringAsFixed(2)}',
+        );
+      });
+    }
+  });
+
   test('every move: on the ground, nothing through it, loops close', () {
     final some = [
       for (var i = 0; i < designs.length; i += 7) designs[i],
@@ -446,6 +510,7 @@ void petBuildChecks(Pet pet, String build) {
           parts: {...t.start.parts, 'build': build, 'coat': 'long'},
           sizes: {for (final z in t.sliders) z.id: lo ? z.min : z.max},
         ),
+      ..._ends(pet, build),
       t.start.copyWith(
         name: '$build biggest ears',
         parts: {
@@ -536,6 +601,22 @@ void petExportChecks(Pet pet) {
     }
   }
 
+  // (And one of each whose short legs bring a paw into its body, so the
+  // markers have something to say.)
+  exported.add(_ends(pet, pet.builds[2]).first);
+
+  test('the fit markers say where a paw meets the body', () {
+    final said =
+        petFitMarkers(buildMonsterModel(exported.last, FacetLook.ps1))['moves']!
+            as Map;
+    expect(
+      (said['clips'] as Map).values.where(
+        (c) => (c as Map)['marker'] != 'green',
+      ),
+      isNotEmpty,
+    );
+  });
+
   test('the exported files hold every option between them', () {
     for (final s in t.slots) {
       expect(
@@ -563,6 +644,10 @@ void petExportChecks(Pet pet) {
         'tail_tip',
         'collar',
       ]);
+      final fit = (extras['fitMarkers'] as Map)['moves'] as Map;
+      expect(fit['blocks'], isFalse);
+      expect((fit['clips'] as Map).keys, [for (final mv in moves) mv.id]);
+      expect(jsonDecode(jsonEncode(petFitMarkers(m)['moves'])), fit);
       final (lo, _) = readExportBounds(extras['bounds'])!;
       expect(lo[1], closeTo(m.bounds.$1.y, 1e-3));
       final names = [for (final c in m.clips) c.id];

@@ -3050,6 +3050,11 @@ and moves.
 Tabby, Calico, Round Grey, Cream Longhair, Tabby Kitten, Temple Cat, Folded
 Ears, Alley Boss, Ember Prowler, Curly Cat.
 
+Dogs and cats: with several sliders pushed to their ends (very short legs
+under a deep body), a paw can touch the body in a scratch, a swipe or a
+wash. Nothing is locked: the exported file marks which move and how far
+(`fitMarkers.moves`), so a game can choose another move.
+
 ### Slime
 
 - **Body**: Shape (Monster row; shape: dome, mound, puddle, cube, pyramid,
