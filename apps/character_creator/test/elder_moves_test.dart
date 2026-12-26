@@ -90,8 +90,7 @@ void main() {
     for (final d in facetBaseDesigns) {
       final glb = facetGlbJob((d.toJson(), FacetLook.ps1.index));
       final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
-      final json =
-          jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map;
+      final json = jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map;
       final names = [for (final a in json['animations'] as List) a['name']];
       expect(names, containsAll(elderIds), reason: d.name);
       final clips = (json['extras'] as Map)['clips'] as Map;

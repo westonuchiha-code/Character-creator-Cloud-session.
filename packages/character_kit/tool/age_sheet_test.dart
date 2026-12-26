@@ -106,7 +106,7 @@ void main() {
           for (final a in [0, 2, 4])
             [
               for (final (label, st) in states)
-                (face(d, {'age': a}), clean, st, front, label) as Cell,
+                (face(d, {'age': a}), clean, st, front, label),
             ],
         ],
       );
