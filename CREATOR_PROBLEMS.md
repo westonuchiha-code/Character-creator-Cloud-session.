@@ -75,3 +75,29 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | Large test runs hit their time limit when many run at once, which looks like a failure | Main | Open | Slow suites split; a time-out reported apart from a real failure |
 | 12-26 | Helper sessions can't send a message to the main session (the server refuses), so main has to read their replies | All helpers | Worked around | |
 | 12-26 | An offline package install rolled a lock file back a version (material_ui 1.14.0 to 1.13.0) | Dogs session | Caught, not committed | Commit by path only; one shared, pinned install |
+
+## Rooms, places and exports
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Echo Cave's stairs could not be walked: the ledge's rough face blocked its own steps | Exports session | Fixed, unstick-exports 8a5c2fb | A walk check over every ready dungeon (now there) |
+| 12-26 | Moss Ruin's shrine chest spot sits on rubble | Exports session | Being fixed | The walk check with a tighter reach |
+| 12-26 | The Game UI, Fonts and Game pack rows did nothing in seven creators | Exports session | Fixed, 8c93c59 | A test that presses every Start-menu row in every creator (now there) |
+| 12-26 | The Game pack leaves out a room's other times of day | Exports session | Being fixed | A test that the pack and the single export give the same files |
+| 12-26 | A car in a room has to be a second file: the room code cannot build a car | Exports session | Worked round, df182d9 |  |
+| 12-26 | Exported cars face one way, the cars in the engine another | Exports session | Documented | One helper that says which way a thing faces |
+| 12-26 | The room package's full test run is too long for one go (78 files) | Exports session | Open | Split it into parts that run side by side |
+| 12-26 | The scrapyard's skyline windows look like torn scraps; no shadow under the big ape | Main, checking | Sent back, boss-junkyard |  |
+
+## Sound
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Amiga voices hold high notes at one pitch without saying so | Sound session | Worked round | A top-note number on each voice |
+| 12-26 | The NES voice crashes on a pitch of 0 | Sound session | Worked round |  |
+| 12-26 | FM and SID ring sounds fold down on very high notes | Sound session | Worked round |  |
+| 12-26 | No way to play a list of notes or frames to a file in the synth package; it was written again for the sounds | Sound session | Open | Move it into chip_synth |
+| 12-26 | Two WAV writers, neither with loop points, one needing the app | Sound session | Open | One small shared WAV package |
+| 12-26 | Effects only run live in stereo, and leave a bump where a loop joins | Sound session | Worked round | An offline and a loop-safe mode in fx_kit |
+| 12-26 | The album's drums and scratches live in a tool, so they had to be copied | Sound session | Open | Make them a package |
+| 12-26 | MP3 writing is slow: two minutes for ten minutes of sound | Sound session | Open |  |
