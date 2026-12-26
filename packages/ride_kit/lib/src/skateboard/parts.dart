@@ -87,6 +87,14 @@ bool _tintedTruck(ItemDesign d) =>
 bool _hasRisers(ItemDesign d) =>
     _wheels(d) && (d.parts['risers'] ?? 'none') != 'none';
 bool _marked(ItemDesign d) => _wheels(d) && d.styles['bolts'] == 'marked';
+
+/// Wheels of a colour, with a core round the bearing (steel ones are bare
+/// metal).
+bool _urethane(ItemDesign d) => _wheels(d) && _material(d, 'wheels') != 'steel';
+
+/// Wheels whose bearings are shielded (the old kinds' balls are open).
+bool _hasShields(ItemDesign d) =>
+    _wheels(d) && !const {'vintage', 'rollerSkate'}.contains(d.parts['wheels']);
 String _material(ItemDesign d, String slot) =>
     d.materials[slot] ??
     skateboardType.slot(RideSlotKind.material, slot)!.start;
@@ -539,12 +547,14 @@ final skateboardType = RideType(
       area: 'grip',
       when: _twoGrips,
     ),
-    RideChannel('bolt', 'Bolts', 0xFFC0C4CC, [
+    RideChannel(
+      'bolt',
+      'Bolts',
       0xFFC0C4CC,
-      0xFF2E2E34,
-      0xFFD8A83A,
-      ..._bold,
-    ], area: 'grip'),
+      [0xFFC0C4CC, 0xFF2E2E34, 0xFFD8A83A, ..._bold],
+      area: 'grip',
+      when: _wheels,
+    ),
     RideChannel(
       'boltMark',
       'Nose bolt',
@@ -583,7 +593,7 @@ final skateboardType = RideType(
       0xFFFF9A1F,
       _wheelColors,
       area: 'wheels',
-      when: _wheels,
+      when: _urethane,
     ),
     RideChannel(
       'core',
@@ -591,7 +601,7 @@ final skateboardType = RideType(
       0xFFF4EFE2,
       _bold,
       area: 'wheels',
-      when: _wheels,
+      when: _urethane,
     ),
     RideChannel(
       'bearing',
@@ -599,7 +609,7 @@ final skateboardType = RideType(
       0xFF2E2E34,
       [0xFF2E2E34, 0xFFC0C4CC, ..._bold],
       area: 'wheels',
-      when: _wheels,
+      when: _hasShields,
     ),
     RideChannel(
       'binding',
