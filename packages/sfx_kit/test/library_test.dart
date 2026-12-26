@@ -91,7 +91,7 @@ void main() {
         }
         expect(t.channels.length, s.stereo ? 2 : 1, reason: id);
         expect(t.peak, greaterThan(dbToGain(-20)), reason: '$id is too quiet');
-        final capped = t.peak > peakCeiling * 0.98;
+        final capped = t.limited || t.peak > peakCeiling * 0.98;
         expect(t.loudness, lessThanOrEqualTo(target + 0.2), reason: id);
         if (!capped) {
           expect(t.loudness, closeTo(target, 0.2), reason: id);
@@ -191,19 +191,23 @@ void main() {
     for (final s in allSfx.where(
       (s) => !s.loop && !s.tags.containsKey('fixedPitch'),
     )) {
-      final base = takes[s.name]![0].channels[0];
-      final up = render(s, pitch: 1.5).channels[0];
+      // Compared far apart, so the takes' own randomness cannot hide it.
+      final down = render(s, pitch: 0.6).channels[0];
+      final up = render(s, pitch: 1.7).channels[0];
+      final small = render(s, size: 0.4).channels[0];
       final big = render(s, size: 2.5).channels[0];
+      // A voice keeps its throat when it sings higher: its brightness
+      // need not move with pitch.
       if (!s.tags.containsKey('voice')) {
         expect(
           centroidOf(up),
-          greaterThan(centroidOf(base) * 1.04),
+          greaterThan(centroidOf(down) * 1.08),
           reason: '${s.name}: pitch',
         );
       }
       expect(
         centroidOf(big),
-        lessThan(centroidOf(base) * 0.97),
+        lessThan(centroidOf(small) * 0.94),
         reason: '${s.name}: size',
       );
     }

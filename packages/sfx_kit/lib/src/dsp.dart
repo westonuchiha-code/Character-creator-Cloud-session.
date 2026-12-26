@@ -603,7 +603,8 @@ Sig scatter(
     final t = r.u() * sec;
     if (density != null && r.u() > density(t)) continue;
     final g = grain(r, t);
-    final p = samples(t);
+    // A grain that would run off the end is moved back to fit whole.
+    final p = math.max(0, math.min(samples(t), out.length - g.length));
     for (var i = 0; i < g.length && p + i < out.length; i++) {
       out[p + i] += g[i];
     }

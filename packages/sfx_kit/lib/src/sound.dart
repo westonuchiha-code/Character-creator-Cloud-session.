@@ -163,7 +163,17 @@ const groupLoudness = <String, double>{
 final double peakCeiling = dbToGain(-1);
 
 class Rendered {
-  Rendered(this.sfx, this.variation, this.channels, this.loudness, this.peak);
+  Rendered(
+    this.sfx,
+    this.variation,
+    this.channels,
+    this.loudness,
+    this.peak, [
+    this.limited = false,
+  ]);
+
+  /// Its peaks were rounded off to reach its group's loudness.
+  final bool limited;
   final Sfx sfx;
   final int variation;
   final List<Sig> channels;
@@ -206,15 +216,58 @@ Rendered render(
   ch = [for (final c in ch) _dcBlock(c)];
   if (!s.loop) ch = _trimAndFade(ch, keepStart: s.keepStart);
   final target = (groupLoudness[s.group] ?? -18) + s.level;
-  final loud = loudnessOf(ch, whole: s.loop);
-  var g = dbToGain(target - loud);
+  // Bring it to its group's loudness. A short, peaky sound would have
+  // to go over the ceiling to get there: its peaks are rounded off
+  // instead (a soft limiter, at most 6 dB into it), as a mixing desk
+  // would. Loops are never limited.
+  var limited = false;
+  var loud = loudnessOf(ch, whole: s.loop);
+  for (var pass = 0; pass < 5; pass++) {
+    var g = dbToGain(target - loud);
+    var pk = 0.0;
+    for (final c in ch) {
+      pk = math.max(pk, peakOf(c));
+    }
+    final over = pk * g / peakCeiling;
+    if (over <= 1.0005) {
+      ch = [for (final c in ch) gain(c, g)];
+      loud += gainToDb(g);
+      break;
+    }
+    if (s.loop || pass == 4) {
+      g = peakCeiling / pk;
+      ch = [for (final c in ch) gain(c, g)];
+      loud += gainToDb(g);
+      break;
+    }
+    limited = true;
+    g = math.min(over, 2.0) * peakCeiling / pk;
+    ch = [for (final c in ch) _limit(gain(c, g))];
+    loud = loudnessOf(ch);
+    if (over > 2.0 && pass >= 2) break;
+  }
   var pk = 0.0;
   for (final c in ch) {
     pk = math.max(pk, peakOf(c));
   }
-  if (pk * g > peakCeiling) g = peakCeiling / pk;
-  ch = [for (final c in ch) gain(c, g)];
-  return Rendered(s, variation, ch, loud + gainToDb(g), pk * g);
+  return Rendered(s, variation, ch, loud, pk, limited);
+}
+
+/// Rounds off what goes over half the ceiling; under that it is left
+/// exactly as it was.
+Sig _limit(Sig x) {
+  final out = Float64List(x.length);
+  final c = peakCeiling;
+  for (var i = 0; i < x.length; i++) {
+    final a = x[i].abs() / c;
+    if (a <= 0.5) {
+      out[i] = x[i];
+    } else {
+      final e = math.exp(2 * (a - 0.5) / 0.5);
+      out[i] = x[i].sign * c * (0.5 + 0.5 * (e - 1) / (e + 1));
+    }
+  }
+  return out;
 }
 
 Sig _dcBlock(Sig x) {

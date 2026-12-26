@@ -174,3 +174,48 @@ JRPG first. One batch a group, in this order.
 | `ui_item_get_chip` | 1 | Item got, on an NES pulse channel: a fast run up five notes. |
 | `ui_level_up_chip` | 1 | Level up on an NES pulse channel: a run up two octaves and a held trill. |
 | `ui_text_chip` | 4 | Dialogue text blip on the Game Boy wave channel; the takes are on different notes. |
+
+### Battle (`battle_*`)
+
+| name | takes | what |
+|---|---|---|
+| `battle_swing_light` | 4 | A light blade or a quick strike through the air (a dagger, a short sword, a wand flick): thin and fast. |
+| `battle_swing_medium` | 4 | A sword swung: a fuller rush with the faint ring of the blade. |
+| `battle_swing_heavy` | 4 | A great sword, an axe or a club swung with the whole body: slow, low and wide. |
+| `battle_swing_double` | 3 | Two blades one after the other, or a fast double cut. |
+| `battle_swing_fist` | 3 | A punch or a kick through the air: a short blunt puff, no edge. |
+| `battle_hit_flesh` | 5 | A weapon landing on a body: a thud, a smack and a wet edge. |
+| `battle_hit_flesh_heavy` | 3 | A heavy blow on a body: deeper and longer, with a crack in it. |
+| `battle_slash_flesh` | 4 | A blade cutting in: a sharp bright slice over a soft thud. |
+| `battle_pierce` | 3 | A stab or a thrust going in: a tight click, a short tear and a small deep thud. |
+| `battle_hit_blunt` | 3 | A club, a staff or a shield edge on a body: a dull heavy knock, no cut. |
+| `battle_punch_hit` | 4 | A fist landing: a tight slap over a short thud. |
+| `battle_kick_hit` | 3 | A kick landing: a heavier thud with the slap of cloth. |
+| `battle_hit_metal` | 4 | A weapon on armour or a metal monster: a clang of plate that rings off. |
+| `battle_hit_wood` | 4 | A weapon on wood (a wooden shield, a crate, a tree monster): a knock and a crack. |
+| `battle_hit_stone` | 3 | A weapon on stone (a golem, a wall): a hard dry crack and bits crumbling off. |
+| `battle_block_shield` | 3 | A blow caught on a shield: wood taking the knock and its metal rim ringing. |
+| `battle_parry` | 4 | Blade against blade: a bright clang, the two steels beating as they ring. |
+| `battle_critical` | 2 | A critical hit: the swing, then a slam with a crack and steel ringing over a deep punch. |
+| `battle_miss` | 3 | A swing that meets nothing: the rush alone, sagging away. |
+| `battle_dodge` | 3 | Dodging: clothes snapping through the air and a foot scuffing the ground. |
+| `battle_guard_up` | 2 | Raising a guard: gear shifting, a strap creak and a small rattle of metal. |
+| `battle_sword_draw` | 2 | A sword drawn from its sheath: steel sliding up into a ring. |
+| `battle_sword_sheathe` | 2 | A sword slid home: steel running down and the guard clicking on the sheath. |
+| `battle_fall` | 3 | A fighter going down: knees, then the body, then gear settling. |
+| `battle_enemy_gone` | 2 | A beaten monster fading out of the world: a hiss dissolving downward with a soft low drop. |
+| `battle_knockback` | 2 | Thrown back by a blow: a rush of air, then tumbling to the ground. |
+| `battle_throw` | 3 | Something thrown: the arm, then the thing turning over in the air as it flies off. |
+| `battle_potion_drink` | 3 | Drinking a potion: the cork, three gulps and a breath of glass. |
+| `battle_gun_pistol` | 4 | A pistol shot: crack, a short bark and its slap off the walls. |
+| `battle_gun_rifle` | 3 | A rifle shot: a harder crack, more weight and a longer roll after it. |
+| `battle_gun_shotgun` | 3 | A shotgun blast: a wide boom with grit in it. |
+| `battle_gun_auto` | 5 | One round of an automatic: short and dry, made to be played in a fast row with the takes mixed. |
+| `battle_gun_energy` | 3 | An energy weapon firing: a hot zap falling in pitch with a crackle on it. |
+| `battle_gun_empty` | 2 | Pulling the trigger on an empty gun: a dry click. |
+| `battle_reload` | 2 | Reloading a pistol or rifle: the magazine out, the new one home, the slide pulled and let go. |
+| `battle_reload_pump` | 2 | Working a pump or a lever: back with a shell rattling out, forward and shut. |
+| `battle_shell_drop` | 4 | A spent brass case bouncing on a hard floor. |
+| `battle_explosion_small` | 3 | A small blast (a thrown bomb, a barrel going up): a crack and a short hard boom. |
+| `battle_explosion` | 3 | An explosion: crack, boom and a rolling rumble with debris coming down. |
+| `battle_explosion_big` | 2 | A very big explosion (a boss, a building, a car wreck): the boom hangs and rolls away. |
