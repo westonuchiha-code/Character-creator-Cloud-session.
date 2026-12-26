@@ -15,6 +15,7 @@ import 'catalogue.dart';
 import 'design.dart';
 import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
+import 'room_cars.dart' show isCarType;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
 
@@ -737,6 +738,7 @@ String? _wallClash(
     level: level,
     colourway: from?.colourway,
     item: from?.item,
+    car: from?.car,
   );
   if (states.isNotEmpty) {
     o = o.withValue(
@@ -945,6 +947,8 @@ RoomDesign repairRoom(RoomDesign d) {
     if (t == null || ids.contains(o.id)) continue;
     // (An item needs a design it can be built from.)
     if (isItemType(o.type) && roomItemDesign(o.item) == null) continue;
+    // (A placed car carries its design.)
+    if (isCarType(o.type) && o.car == null) continue;
     final c = checkPlace(out, o.type, o.x, o.z, o.turn, level: o.level);
     if (!c.fits) continue;
     ids.add(o.id);
@@ -967,6 +971,7 @@ RoomDesign repairRoom(RoomDesign d) {
       value: () => null,
       contents: t.tags.holds ? _items(o.contents) : const [],
       item: () => isItemType(o.type) ? o.item : null,
+      car: () => isCarType(o.type) ? o.car : null,
       text: () => t.tags.readable == null ? null : cleanText(o.text),
     );
     if (states.isNotEmpty) {

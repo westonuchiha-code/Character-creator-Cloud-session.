@@ -6,6 +6,8 @@
 //   flutter test tool/dungeon_sheet_test.dart --dart-define=OUT=/some/dir
 //   flutter test tool/dungeon_sheet_test.dart --dart-define=KIND=cave
 //   (KIND=objects: the dungeon dressing, dungeon_objects.png)
+//   (SEED=7: the fresh dungeon each kind makes from that number,
+//   dungeon_<kind>_7.png)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -320,6 +322,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment('OUT', defaultValue: 'sheets');
   const only = String.fromEnvironment('KIND');
+  const seed = int.fromEnvironment('SEED');
   if (only.isEmpty || only == 'objects') {
     test('dungeon sheet: objects', () async {
       await _fonts();
@@ -330,7 +333,7 @@ void main() {
     if (only.isNotEmpty && only != kind) continue;
     test('dungeon sheet: $kind', () async {
       await _fonts();
-      final b = dungeonOf(kind);
+      final b = seed == 0 ? dungeonOf(kind) : generateDungeon(kind, seed: seed);
       const w = 2400.0, sw = 150.0, cellS = 9.0, rw = 800.0, rh = 560.0;
       final finishes = [
         for (final id in dungeonKindFinishes[kind]!)
@@ -415,7 +418,7 @@ void main() {
       }
       final img = await rec.endRecording().toImage(w.round(), h.round());
       final png = await img.toByteData(format: ui.ImageByteFormat.png);
-      File('$out/dungeon_$kind.png')
+      File('$out/dungeon_$kind${seed == 0 ? '' : '_$seed'}.png')
         ..createSync(recursive: true)
         ..writeAsBytesSync(png!.buffer.asUint8List());
     }, timeout: const Timeout(Duration(minutes: 10)));
