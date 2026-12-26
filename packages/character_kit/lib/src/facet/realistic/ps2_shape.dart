@@ -11,11 +11,14 @@
 // and the body sliders reshape it by the very same rule (`RFit`).
 import 'dart:math' as math;
 
+import '../body.dart' show swordSlant;
 import '../mesh.dart' show FJ;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'body_shape.dart';
 import 'body_spec.dart';
+
+part 'ps2_hands.dart';
 
 /// A piece of the picture (texels of a [PAtlas.size] picture).
 class PRect {
@@ -116,6 +119,20 @@ class Ps2Model {
 
   final corners = <RCorner>[];
   final sheets = <PSheet>[];
+
+  /// Every hand shape but the open one (which is the 'hand' sheets): its
+  /// sheets, the left hand's then the right's (`ps2_hands.dart`).
+  final handSheets = <String, List<PSheet>>{};
+
+  /// The point a holding hand is closed round, in the left hand's own
+  /// frame (metres: along the hand from the wrist, out of its back,
+  /// toward the thumb's side): where every character's fist closes
+  /// (`fistGrip`), so what is held sits the same.
+  V3 get handGrip => (0.56 * f.handLen, -0.24 * f.handW, 0.003);
+
+  // The open hand's rows: how far along the hand each is, and where
+  // down the hand's piece of the picture.
+  late final List<double> _handRowP, _handVs;
   final _twins = <int, int>{};
 
   /// How many columns go round the trunk, a leg, an arm and the head.
@@ -860,7 +877,7 @@ class Ps2Model {
     final tip = c(at(1.0, -0.056, -0.011));
     grid.add([for (var j = 0; j <= angles.length; j++) tip]);
     rowP.add(1.02);
-    _sheet(
+    final open = _sheet(
       'hand',
       PAtlas.hand,
       grid,
@@ -868,6 +885,8 @@ class Ps2Model {
       rowP: rowP,
       both: true,
     );
+    _handRowP = open.rowP;
+    _handVs = open.vs;
   }
 
   // ------------------------------------------------------------ the shoes
@@ -1130,6 +1149,7 @@ class Ps2Model {
     _arms();
     _shoes();
     _head();
+    _handShapes();
   }
 
   /// A sheet's triangles, wound facing out, as numbers into [s.ids].
@@ -1186,7 +1206,7 @@ class Ps2Model {
       at.add(p);
     }
     final nor = List<V3>.filled(at.length, (0.0, 0.0, 0.0));
-    for (final s in sheets) {
+    for (final s in [...sheets, ...handSheets.values.expand((l) => l)]) {
       final t = triangles(s, at);
       for (var i = 0; i < t.length; i += 3) {
         final a = s.ids[t[i]], b = s.ids[t[i + 1]], c = s.ids[t[i + 2]];
@@ -1202,10 +1222,47 @@ class Ps2Model {
   /// The one piece a body of [spec] is: every sheet, each corner written
   /// once for each sheet it is in (its place in the picture is the
   /// sheet's).
-  RPart part(FacetSpec spec) {
+  ///
+  /// Without [hands] it has none: they are pieces of their own
+  /// ([handParts]).
+  RPart part(FacetSpec spec, {bool hands = true}) {
     final (at, nor) = place(spec);
     final part = RPart('body', RPage.skin, zone: 'body');
     for (final s in sheets) {
+      if (!hands && s.name == 'hand') continue;
+      _write(part, s, at, nor);
+    }
+    return part;
+  }
+
+  /// Every hand shape on each side, each a piece of its own
+  /// (`mesh_hand_<L|R>_<shape>`), in [ps2HandShapes]' order.
+  List<({String side, PHandShape shape, RPart part})> handParts(
+    FacetSpec spec,
+  ) {
+    final (at, nor) = place(spec);
+    return [
+      for (final side in const ['L', 'R'])
+        for (final shape in ps2HandShapes)
+          () {
+            final part = RPart(
+              'mesh_hand_${side}_${shape.name}',
+              RPage.skin,
+              zone: 'hand',
+            );
+            final all = shape.name == 'open'
+                ? sheets.where((s) => s.name == 'hand')
+                : handSheets[shape.name]!;
+            for (final s in all) {
+              if (s.twin == (side == 'R')) _write(part, s, at, nor);
+            }
+            return (side: side, shape: shape, part: part);
+          }(),
+    ];
+  }
+
+  void _write(RPart part, PSheet s, List<V3> at, List<V3> nor) {
+    {
       final base = part.count;
       for (var i = 0; i < s.rows; i++) {
         for (var j = 0; j < s.cols; j++) {
@@ -1221,6 +1278,5 @@ class Ps2Model {
       }
       part.idx.addAll([for (final t in triangles(s, at)) base + t]);
     }
-    return part;
   }
 }

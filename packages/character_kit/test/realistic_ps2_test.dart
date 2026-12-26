@@ -2,10 +2,13 @@
 // woman, each dressed, exported as a .glb a game loads and read back
 // here: one skinned piece on every character's 17 joints, inside the
 // triangle budget of a console of the early 2000s, mitten hands (one
-// simple shape, no fingers), one small picture with everything
+// simple shape, no fingers; every hand shape a piece of its own on each
+// side, one shown, swapped as on every character), one small picture
+// with everything
 // painted in it, the body sliders changing the file, the design read
 // back from it.
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
@@ -70,29 +73,47 @@ void main() {
   for (final sex in RealisticSex.values) {
     final design = RealisticDesign.dressed(name: sex.label, sex: sex);
 
-    test('${sex.label}: one low-poly piece, mitten hands, one picture', () {
+    test('${sex.label}: one low-poly figure, mitten hands, one picture', () {
       expect(design.outfit, ROutfit.of(sex));
       final e = exportRealisticBody(design);
       final g = _Glb(e.glb);
       final x = g.extras;
       expect(x['look'], 'lowPoly');
       expect(x['outfit'], design.outfit!.name);
-      expect(x['hands'], 'mitten');
+      expect(x['handStyle'], 'mitten');
       expect(x['joints'], facetJoints);
 
-      // One mesh, skinned, on one material with one picture.
-      expect(g.meshes, hasLength(1));
-      expect(g.meshes.single['name'], 'body');
-      final node = g.nodes.singleWhere((n) => n['mesh'] != null);
-      expect(node['skin'], 0);
-      expect(node['name'], 'body');
-      final prim = (g.meshes.single['primitives'] as List).single as Map;
-      final at = prim['attributes'] as Map;
-      final pos = g.read(at['POSITION'] as int);
-      final uv = g.read(at['TEXCOORD_0'] as int);
-      final joints = g.read(at['JOINTS_0'] as int);
-      final weights = g.read(at['WEIGHTS_0'] as int);
-      final idx = g.read(prim['indices'] as int);
+      // One figure, skinned, on one material with one picture: the body
+      // one mesh, and the hands that show (the open ones) a small mesh
+      // each, so a game can swap them (below). Read together here: what
+      // a game draws.
+      final shown = g.nodes
+          .where(
+            (n) =>
+                n['mesh'] != null &&
+                (n['extensions'] as Map?)?['KHR_node_visibility'] == null,
+          )
+          .toList();
+      expect(shown.map((n) => n['name']), [
+        'body',
+        'mesh_hand_L_open',
+        'mesh_hand_R_open',
+      ]);
+      final pos = <num>[], uv = <num>[], joints = <num>[], weights = <num>[];
+      final idx = <num>[];
+      for (final node in shown) {
+        expect(node['skin'], 0);
+        final mesh = g.meshes[node['mesh'] as int];
+        final prim = (mesh['primitives'] as List).single as Map;
+        expect(prim['material'], 0, reason: 'one material');
+        final at = prim['attributes'] as Map;
+        final from = pos.length ~/ 3;
+        pos.addAll(g.read(at['POSITION'] as int));
+        uv.addAll(g.read(at['TEXCOORD_0'] as int));
+        joints.addAll(g.read(at['JOINTS_0'] as int));
+        weights.addAll(g.read(at['WEIGHTS_0'] as int));
+        idx.addAll([for (final i in g.read(prim['indices'] as int)) i + from]);
+      }
       final n = pos.length ~/ 3;
       expect(uv.length, n * 2);
       expect(joints.length, n * 4);
@@ -152,6 +173,219 @@ void main() {
         e.body.ps2!.sheets.map((s) => s.name).toSet(),
         isNot(contains('finger')),
       );
+
+      // The hand set, as on every character: every shape a mesh of its
+      // own on each side, wholly on that hand's joint, in the hand's
+      // piece of the one picture; the open ones shown, the rest hidden
+      // and on the hidden hands' skin; the file says which is which.
+      final hands = x['hands'] as Map;
+      final names = [for (final h in ps2HandShapes) h.name];
+      expect(names.toSet(), hasLength(names.length));
+      expect(
+        names,
+        containsAll([for (final h in HandShape.values) h.name]),
+        reason: 'every shape the anime creator has, under the same name',
+      );
+      expect([
+        ...hands['shapes'] as List,
+        ...hands['optional'] as List,
+        ...hands['tryOuts'] as List,
+      ], unorderedEquals(names));
+      expect(hands['shapes'], [
+        for (final h in HandShape.values)
+          if (!h.optional) h.name,
+      ]);
+      expect(hands['optional'], [
+        for (final h in HandShape.values)
+          if (h.optional) h.name,
+      ]);
+      expect(hands['default'], {'L': 'open', 'R': 'open'});
+      expect(hands['oldNames'], {'claw': 'cup'});
+      expect(hands['skin'], 0);
+      expect(hands['hiddenSkin'], 1);
+      final skins = (g.json['skins']! as List).cast<Map>();
+      expect(skins, hasLength(2));
+      expect(skins[1]['name'], '${design.name}_hiddenHands');
+      final piece = ((x['texture'] as Map)['pieces'] as Map)['hand'] as List;
+      for (final side in ['L', 'R']) {
+        final j = facetJoints.indexOf('hand$side');
+        // (The hidden skin: the figure's own joints, but for this hand's
+        // and fore arm's, which are nodes at scale 0 under them.)
+        for (final part in ['hand$side', 'lowerArm$side']) {
+          final k = facetJoints.indexOf(part);
+          final own = (skins[0]['joints'] as List)[k] as int;
+          final other = (skins[1]['joints'] as List)[k] as int;
+          expect(other, isNot(own));
+          expect(g.nodes[other]['name'], '${part}_hidden');
+          expect(g.nodes[other]['scale'], [0, 0, 0]);
+          expect(g.nodes[own]['children'], contains(other));
+        }
+        for (final h in ps2HandShapes) {
+          final name = 'mesh_hand_${side}_${h.name}';
+          expect((hands[side] as Map)[h.name], name);
+          final node = g.nodes.singleWhere((n) => n['name'] == name);
+          final ex = node['extras'] as Map;
+          expect(ex['part'], 'hand');
+          expect(ex['hand'], side);
+          expect(ex['handShape'], h.name);
+          final open = h.name == 'open';
+          expect(node['skin'], open ? 0 : 1, reason: name);
+          expect(
+            (node['extensions'] as Map?)?['KHR_node_visibility'],
+            open ? isNull : {'visible': false},
+            reason: name,
+          );
+          final prim =
+              (g.meshes[node['mesh'] as int]['primitives'] as List).single
+                  as Map;
+          expect(prim['material'], 0);
+          final at = prim['attributes'] as Map;
+          final hj = g.read(at['JOINTS_0'] as int);
+          final hw = g.read(at['WEIGHTS_0'] as int);
+          final huv = g.read(at['TEXCOORD_0'] as int);
+          final hp = g.read(at['POSITION'] as int);
+          expect(hp.every((v) => v.isFinite), isTrue);
+          for (var i = 0; i < hj.length; i += 4) {
+            expect(hj[i], j, reason: name);
+            expect(hw[i], closeTo(1, 1e-6), reason: name);
+          }
+          for (var i = 0; i < huv.length; i += 2) {
+            // (pieces: x, y, width, height in the picture's pixels)
+            final size = x['textureSize'] as int;
+            expect(
+              huv[i] * size,
+              inInclusiveRange(piece[0] - 0.01, piece[0] + piece[2] + 0.01),
+              reason: name,
+            );
+            expect(
+              huv[i + 1] * size,
+              inInclusiveRange(piece[1] - 0.01, piece[1] + piece[3] + 0.01),
+              reason: name,
+            );
+          }
+          final tris = g.read(prim['indices'] as int).length ~/ 3;
+          // (Small: the open hand is about 55, a hand with its fingers
+          // apart three times that at most.)
+          expect(tris, inInclusiveRange(30, 170), reason: name);
+          expect((x['pieces'] as Map)[name], tris);
+          // The same size of hand: no shape reaches further from the
+          // wrist than the open hand does (plus a little).
+          if (!open) {
+            final o = g.nodes.singleWhere(
+              (n) => n['name'] == 'mesh_hand_${side}_open',
+            );
+            final op = g.read(
+              (((g.meshes[o['mesh'] as int]['primitives'] as List).single
+                          as Map)['attributes']
+                      as Map)['POSITION']
+                  as int,
+            );
+            final wrist =
+                (g.nodes.singleWhere(
+                          (n) => n['name'] == 'hand${side}_hidden',
+                        )['extras']
+                        as Map)['wrist']
+                    as List;
+            double reach(List<num> p) {
+              var far = 0.0;
+              for (var i = 0; i < p.length; i += 3) {
+                var d = 0.0;
+                for (var k = 0; k < 3; k++) {
+                  d +=
+                      (p[i + k] - (wrist[k] as num)) *
+                      (p[i + k] - (wrist[k] as num));
+                }
+                if (d > far) far = d;
+              }
+              return far;
+            }
+
+            expect(reach(hp), lessThan(reach(op) * 1.3 * 1.3), reason: name);
+          }
+        }
+        // What is held sits as on every character: the fist is closed
+        // right round the grip point (the `grip_<side>` attach point, on
+        // this hand's joint), the grip hand round a bar through it
+        // (`gripBar`) with nothing of the hand inside the bar, and the
+        // cup open round it.
+        final grip = g.nodes.singleWhere((n) => n['name'] == 'grip_$side');
+        expect(
+          g.nodes[(skins[0]['joints'] as List)[j] as int]['children'],
+          contains(g.nodes.indexOf(grip)),
+        );
+        final gp = (grip['translation'] as List).cast<num>();
+        final gq = (grip['rotation'] as List?)?.cast<num>() ?? [0, 0, 0, 1];
+        // (the bar's line: the attach point's +Z)
+        final bar3 = <num>[
+          2 * (gq[0] * gq[2] + gq[3] * gq[1]),
+          2 * (gq[1] * gq[2] - gq[3] * gq[0]),
+          1 - 2 * (gq[0] * gq[0] + gq[1] * gq[1]),
+        ];
+        final inv = g.read(skins[0]['inverseBindMatrices'] as int);
+        // A hand's corners in its joint's own frame, as (distance from
+        // the bar's line, place along it).
+        List<(double, double)> round(String shape, {List<num>? along}) {
+          final axis = along ?? bar3;
+          final node = g.nodes.singleWhere(
+            (n) => n['name'] == 'mesh_hand_${side}_$shape',
+          );
+          final prim =
+              (g.meshes[node['mesh'] as int]['primitives'] as List).single
+                  as Map;
+          final p = g.read((prim['attributes'] as Map)['POSITION'] as int);
+          return [
+            for (var i = 0; i < p.length; i += 3)
+              () {
+                final l = [
+                  for (var r = 0; r < 3; r++)
+                    inv[j * 16 + r] * p[i] +
+                        inv[j * 16 + 4 + r] * p[i + 1] +
+                        inv[j * 16 + 8 + r] * p[i + 2] +
+                        inv[j * 16 + 12 + r] -
+                        gp[r],
+                ];
+                final far = l[0] * axis[0] + l[1] * axis[1] + l[2] * axis[2];
+                final d2 = l[0] * l[0] + l[1] * l[1] + l[2] * l[2] - far * far;
+                return (math.sqrt(math.max(d2, 0)), far.toDouble());
+              }(),
+          ];
+        }
+
+        final bar = gripBar(e.body.spec.handW);
+        final fist = round('fist'), gripHand = round('grip');
+        // (The fist stands on both sides of the grip point along the
+        // bar, and reaches well past a thick handle all round it.)
+        expect(fist.map((v) => v.$2).reduce(math.min), lessThan(-bar));
+        expect(fist.map((v) => v.$2).reduce(math.max), greaterThan(bar));
+        expect(
+          fist.map((v) => v.$1).reduce(math.max),
+          greaterThan(bar * 2),
+          reason: 'fist $side',
+        );
+        expect(
+          gripHand.map((v) => v.$1).reduce(math.min),
+          greaterThanOrEqualTo(bar),
+          reason: 'grip $side: the bar is free',
+        );
+        expect(
+          // (What lies in the cup runs straight along its C.)
+          round('cup', along: [0, 0, 1]).map((v) => v.$1).reduce(math.min),
+          greaterThanOrEqualTo(bar),
+          reason: 'cup $side',
+        );
+
+        // (A shape's old name: a hidden node on the same mesh.)
+        final old = g.nodes.singleWhere(
+          (n) => n['name'] == 'mesh_hand_${side}_claw',
+        );
+        expect(
+          old['mesh'],
+          g.nodes.singleWhere(
+            (n) => n['name'] == 'mesh_hand_${side}_cup',
+          )['mesh'],
+        );
+        expect(old['skin'], 1);
+      }
 
       // The legs stay each on its own side (nothing runs into anything:
       // the clothes are the figure's one skin).
@@ -256,9 +490,11 @@ void main() {
         ((g.extras['max'] as List)[0] as num).toDouble(),
         greaterThan((base.extras['max'] as List)[0] as num),
       );
-      final prim = (g.meshes.single['primitives'] as List).single as Map;
-      final pos = g.read((prim['attributes'] as Map)['POSITION'] as int);
-      expect(pos.every((v) => v.isFinite), isTrue);
+      for (final mesh in g.meshes) {
+        final prim = (mesh['primitives'] as List).single as Map;
+        final pos = g.read((prim['attributes'] as Map)['POSITION'] as int);
+        expect(pos.every((v) => v.isFinite), isTrue, reason: '${mesh['name']}');
+      }
     });
   }
 

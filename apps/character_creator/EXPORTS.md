@@ -1458,10 +1458,10 @@ Character Creator file:
 | What | Value |
 |------|-------|
 | Told apart by | `extras.style` = `realistic`, `extras.model` = `realistic`, and `extras.look` = `lowPoly`; `extras.body` is `male` or `female`; `extras.outfit` is what it wears (`hoodie`: hoodie, relaxed jeans, skate sneakers, beanie; `cropTank`: crop tank, flared jeans, belt, wristband, sneakers, ponytail) |
-| Size | about 2,200 triangles (`extras.triangles`, `extras.vertices`), always between 1,500 and 3,000 |
-| Mesh | ONE mesh, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints. The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
-| Hands | `extras.hands` = `mitten`: each hand is one simple closed shape (about 55 triangles), all on its hand joint; the thumb, fingers and knuckles are painted. No fingers: a move's finger poses do nothing here |
-| Skin | one skin; bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
+| Size | about 2,200 triangles (`extras.triangles`, `extras.vertices`: what shows, the hidden hand shapes not counted), always between 1,500 and 3,000 |
+| Mesh | ONE mesh for the figure, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints, and the hands' small meshes (next row). The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
+| Hands | `extras.handStyle` = `mitten`: a hand is one simple closed shape, all on its hand joint; the thumb, fingers and knuckles are painted. No finger joints: a move's finger poses do nothing here. The hand shapes are laid out and swapped exactly as a Character Creator file's ("Hands" above): `mesh_hand_<L\|R>_<shape>`, one mesh a shape a side, on the `body` material and picture (the `hand` piece); `extras.hands` has the same keys (`shapes`, `optional`, `oldNames`, `default`, `L`, `R`, `skin`, `hiddenSkin`, `how`), plus `tryOuts` (extra shapes beyond the shared set, which a game may leave out) and `holds` (what a shape is made to hold). The same shape names: `open` (the straight hand, about 55 triangles, the one that shows), `fist` (closed solid), `cup`, `relaxed`, `flat`, `grip` (round a bar, open right through), `pinch`, `grab`, `clasped`, `chop`, and the optional `point`, `peace`, `fingerGun`, `thumbsUp` (55 to 170 triangles each). Hidden shapes carry `KHR_node_visibility` `{visible: false}` and are on skin 1 (`<name>_hiddenHands`: `handL_hidden`, `lowerArmL_hidden` ... at scale 0 at the wrist). `fist` and `grip` are closed round the `grip_L`/`grip_R` attach points and `cup` is open round them, as on every character, so held gear sits the same. Every shape starts at the same wrist ring, so a swap never changes the arm, cuff or wristband |
+| Skin | the figure's skin (0) and the hidden hands' (1, above); bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
 | Material | one, `body`: unlit (`KHR_materials_unlit`), no vertex colours. The light is painted into the picture (`extras.paintedLight`); draw it as it is |
 | Picture | one, `body`: 512 x 512, opaque (`extras.textureSize`, `extras.texture.size`). Everything is painted in it: folds, seams, pockets, the print, belt, laces, faded denim, the face. `extras.texture.pieces` says where each part is in it, in texels (`x, y, width, height`): `trunk`, `leg` and `arm`, `hand`, `shoe` (each pair shares one, mirrored), `neck`, `head` (the face is its middle), `cap` (the beanie or the hair), and with the crop tank `pony` and `band`. Draw it with smooth (bilinear) filtering for the look of that time, or nearest for an older one |
 | Face | painted into the `body` picture (the `head` piece), from the design's face (`extras.design.face`: the head it starts from, `beard`, `moustache`). There is one face (at rest): no `extras.faces`, no blink or lip-sync pictures yet |
@@ -1470,10 +1470,13 @@ Character Creator file:
 The body sliders reshape it as they do every character; they are baked
 into the mesh, the joints and every move. Checked by
 `packages/character_kit/test/realistic_ps2_test.dart` (the file read
-back: one mesh, the triangle budget, the mitten hands, the picture) and
+back: one mesh, the triangle budget, the mitten hands, every hand shape
+on each side with its node, skin and visibility, the grip point in the
+holding hands, the picture) and
 `apps/character_creator/test/realistic_page_test.dart` (the creator's
-own export, with its moves). Review sheet:
-`apps/character_creator/tool/realistic_ps2_sheet_test.dart`.
+own export, with its moves). Review sheets:
+`apps/character_creator/tool/realistic_ps2_sheet_test.dart` and, for the
+hand shapes, `apps/character_creator/tool/realistic_ps2_hands_sheet_test.dart`.
 
 ### The earlier detailed body (a file saved before the low-poly look)
 

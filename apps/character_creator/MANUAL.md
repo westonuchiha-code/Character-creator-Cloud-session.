@@ -3863,10 +3863,22 @@ What a character is:
 
 - **One low-poly figure, dressed**: about 2,200 triangles. The clothes are
   the figure's own skin (one mesh), so nothing worn can cut through
-  jeans leg stacking on the shoe, a flare at the ankle.
-  baggy leg stacking over the shoe, a flare at the ankle.
+  anything in any move: a hem over the jeans, a jeans leg stacking on the
+  shoe, a flare at the ankle.
 - **Mitten hands**: one rough hand shape; the thumb, fingers and
   knuckles are painted on it.
+- **Hand shapes**, the same set, under the same names, as the Character
+  Creator's (section 21, Hands), swapped the same way: Straight (the
+  open hand: waving, a handshake), Fist (closed solid, with knuckles;
+  what a sword, bat or brush is held in), Cup (an open C: a vape wand
+  lies in it), Relaxed, Flat, Grip (closed round a bar and open right
+  through: a steering wheel, a handlebar, a rail), Pinch, Grab, Clasped
+  and Chop, and the four gesture hands (Point, Peace, Finger gun, Thumbs
+  up). Each is a small low-poly hand of its own (about 55 to 170
+  triangles) in the same skin and painting as the straight hand, on the
+  same wrist: switching one never changes the arm, a cuff or a
+  wristband. Both hands of both bodies have them all; the exported file
+  carries every one, the straight hands showing.
 - **One small picture** (512 px; 256 on request in the file): the folds,
   seams, pockets, print, belt, laces, faded denim and the light itself are
   all painted in it, soft, as that time painted them. The face is painted

@@ -148,6 +148,50 @@ Uint8List _pngRgb(Uint8List rgba, int w, int h) {
   );
 }
 
+/// Names a hand shape had in older files (as on every character).
+const _oldHandNames = {'claw': 'cup'};
+
+// The file's extras about the low-poly figure's hands, laid out as every
+// character's (hand_export.dart), with the shapes to try named too.
+Map<String, Object?> _lowHandsExtras() => {
+  'shapes': [
+    for (final h in ps2HandShapes)
+      if (!h.optional && !h.tryOut) h.name,
+  ],
+  'optional': [
+    for (final h in ps2HandShapes)
+      if (h.optional) h.name,
+  ],
+  'tryOuts': [
+    for (final h in ps2HandShapes)
+      if (h.tryOut) h.name,
+  ],
+  'oldNames': _oldHandNames,
+  'default': {'L': 'open', 'R': 'open'},
+  for (final side in const ['L', 'R'])
+    side: {
+      for (final h in ps2HandShapes) h.name: 'mesh_hand_${side}_${h.name}',
+      for (final old in _oldHandNames.keys) old: 'mesh_hand_${side}_$old',
+    },
+  'holds': {
+    for (final h in ps2HandShapes)
+      if (h.holds != null) h.name: h.holds,
+  },
+  'skin': 0,
+  'hiddenSkin': 1,
+  'how':
+      'Show one shape per side and hide the others: a shown shape\'s mesh '
+      'node visible and on skin 0 (the character\'s), a hidden one\'s '
+      'node hidden (KHR_node_visibility) and on skin 1 (hiddenSkin: the '
+      'same joints, the hand\'s and fore arm\'s swapped for nodes at '
+      'scale 0, so it shrinks to the wrist even where visibility is not '
+      'read). As written, the default shapes show. The shapes in optional '
+      'are gesture hands no clip uses, and those in tryOuts are extra '
+      'shapes: a game can leave them out. Each clip says the hands it is '
+      'posed for in its extras.hands ({L, R}); a clip without it uses the '
+      'default. The hands are never animated.',
+};
+
 /// What a realistic body's export holds.
 class RealisticBodyExport {
   RealisticBodyExport(this.glb, this.json, this.body);
@@ -379,9 +423,20 @@ RealisticBodyExport exportRealisticBody(
   final triangles = <String, int>{};
   var vertices = 0;
   var lo = Vector3(1e9, 1e9, 1e9), hi = Vector3(-1e9, -1e9, -1e9);
-  for (final p in body.parts) {
+  // The low-poly figure's hands: every shape a piece of its own on each
+  // side (`ps2_hands.dart`), the open ones shown, the others hidden, as
+  // on every character (hand_export.dart; EXPORTS.md, Hands).
+  final hands = low?.handParts(s) ?? const [];
+  final handOf = {for (final h in hands) h.part: h};
+  var shownTriangles = 0;
+  for (final p in [
+    if (low != null) low.part(s, hands: false) else ...body.parts,
+    for (final h in hands) h.part,
+  ]) {
     if (p.triangles == 0) continue;
-    for (var i = 0; i < p.count; i++) {
+    final hand = handOf[p];
+    final hidden = hand != null && hand.shape.name != 'open';
+    for (var i = 0; i < p.count && !hidden; i++) {
       final v = Vector3(p.pos[i * 3], p.pos[i * 3 + 1], p.pos[i * 3 + 2]);
       lo = Vector3(
         math.min(lo.x, v.x),
@@ -427,9 +482,22 @@ RealisticBodyExport exportRealisticBody(
     nodes.add({
       'name': p.name,
       'mesh': meshes.length - 1,
-      'skin': 0,
+      // (A hidden hand shape: on the hidden hands' skin.)
+      'skin': hidden ? 1 : 0,
+      if (hidden)
+        'extensions': {
+          'KHR_node_visibility': {'visible': false},
+        },
       'extras': {
         if (p.zone != null) 'zone': p.zone,
+        if (hand != null) ...{
+          'part': 'hand',
+          'hand': hand.side,
+          'handShape': hand.shape.name,
+          if (hand.shape.optional) 'optional': true,
+          if (hand.shape.tryOut) 'tryOut': true,
+          if (hidden) 'visible': false,
+        },
         // (The glasses: a piece of their own, to hide or swap.)
         if (gear) ...{'gear': p.page.name, 'slot': p.slot, 'depthBias': 0.03},
         // (An accessory: a piece of its own, to hide or swap.)
@@ -453,7 +521,65 @@ RealisticBodyExport exportRealisticBody(
     });
     (nodes[0]['children']! as List<int>).add(nodes.length - 1);
     triangles[p.name] = p.triangles;
-    vertices += p.count;
+    if (!hidden) {
+      shownTriangles += p.triangles;
+      vertices += p.count;
+    }
+    // (A shape's old name: a hidden node of its own on the same mesh.)
+    if (hand != null) {
+      for (final old in _oldHandNames.entries) {
+        if (old.value != hand.shape.name) continue;
+        nodes.add({
+          'name': 'mesh_hand_${hand.side}_${old.key}',
+          'mesh': meshes.length - 1,
+          'skin': 1,
+          'extensions': {
+            'KHR_node_visibility': {'visible': false},
+          },
+          'extras': {
+            'part': 'hand',
+            'hand': hand.side,
+            'handShape': old.key,
+            'oldNameOf': old.value,
+            'visible': false,
+          },
+        });
+        (nodes[0]['children']! as List<int>).add(nodes.length - 1);
+      }
+    }
+  }
+
+  // ---- the hidden hands' skin: the figure's own, with each hand's and
+  // fore arm's joint swapped for a node at scale 0 at the wrist, so a
+  // hidden shape shrinks to the wrist point even where visibility is
+  // not read (as on every character).
+  final hiddenJoints = [for (final j in facetJoints) nodeOf[j]!];
+  final hiddenInverse = [for (final j in facetJoints) ...bind[j]!.inverse];
+  if (hands.isNotEmpty) {
+    for (final side in const ['L', 'R']) {
+      final hand = 'hand$side', arm = 'lowerArm$side';
+      final wrist = bind[hand]!.at;
+      for (final (name, up, p) in [
+        ('${hand}_hidden', hand, Vector3.zero()),
+        ('${arm}_hidden', arm, at[hand]! - at[arm]!),
+      ]) {
+        nodes.add({
+          'name': name,
+          'translation': v3(p),
+          'scale': [0.0, 0.0, 0.0],
+          'extras': {'hiddenHands': side, 'wrist': v3(wrist)},
+        });
+        ((nodes[nodeOf[up]!]['children'] ??= <int>[]) as List<int>).add(
+          nodes.length - 1,
+        );
+        final k = facetJoints.indexOf(up);
+        hiddenJoints[k] = nodes.length - 1;
+        hiddenInverse.setRange(k * 16, k * 16 + 16, [
+          1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, //
+          -wrist.x, -wrist.y, -wrist.z, 1,
+        ]);
+      }
+    }
   }
 
   // ---- attach points: empty nodes on the joints.
@@ -512,7 +638,11 @@ RealisticBodyExport exportRealisticBody(
   double r(double v) => (v * 10000).round() / 10000;
   final json = <String, Object?>{
     'asset': {'version': '2.0', 'generator': 'character_kit realistic body'},
-    if (paintedLight) 'extensionsUsed': ['KHR_materials_unlit'],
+    if (paintedLight || hands.isNotEmpty)
+      'extensionsUsed': [
+        if (paintedLight) 'KHR_materials_unlit',
+        if (hands.isNotEmpty) 'KHR_node_visibility',
+      ],
     'scene': 0,
     'scenes': [
       {
@@ -529,6 +659,17 @@ RealisticBodyExport exportRealisticBody(
         'skeleton': nodeOf['hips']!,
         'inverseBindMatrices': inverse,
       },
+      if (hands.isNotEmpty)
+        {
+          'name': '${design.name}_hiddenHands',
+          'joints': hiddenJoints,
+          'skeleton': nodeOf['hips']!,
+          'inverseBindMatrices': bin.floats(
+            hiddenInverse,
+            'MAT4',
+            target: null,
+          ),
+        },
     ],
     'materials': materials,
     'textures': [
@@ -552,7 +693,8 @@ RealisticBodyExport exportRealisticBody(
       if (low != null && lowPicture != null) ...{
         'look': 'lowPoly',
         'outfit': low.outfit.name,
-        'hands': 'mitten',
+        'handStyle': 'mitten',
+        'hands': _lowHandsExtras(),
         'texture': {
           'material': 'body',
           'size': [lowPicture.size, lowPicture.size],
@@ -576,7 +718,8 @@ RealisticBodyExport exportRealisticBody(
       'min': [r(lo.x), r(lo.y), r(lo.z)],
       'max': [r(hi.x), r(hi.y), r(hi.z)],
       'hipsY': r(s.hipsY),
-      'triangles': triangles.values.fold(0, (a, b) => a + b),
+      // (What is shown: the hidden hand shapes are not counted.)
+      'triangles': shownTriangles,
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
