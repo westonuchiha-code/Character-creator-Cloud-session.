@@ -22,6 +22,7 @@ import 'moves_jrpg.dart';
 import 'moves_manners.dart';
 import 'moves_more.dart';
 import 'moves_remix.dart';
+import 'leg_spacing.dart';
 import 'spacing.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
@@ -1978,6 +1979,18 @@ AnimationClip buildClip(Move m, Character c) {
   if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
     keepOnFloor(c.root, c.joints, clip, keys.length);
   }
+  // (the low-poly realistic bodies' trousers are their legs: given room)
+  if (c.rig == 'human' && measuredClosely(c.root) && !_legsPosed(m.id)) {
+    final own = List.of(clip.channels);
+    final n = _dense(c, clip, keys.length, const [
+      'upperLegL', 'lowerLegL', 'footL', 'upperLegR', 'lowerLegR', 'footR', //
+    ]);
+    if (!spaceLegs(c.root, c.joints, clip, n, () => restPose(c))) {
+      clip.channels
+        ..clear()
+        ..addAll(own);
+    }
+  }
   // (an emotion pose with one hand laid on the figure: the other arm is
   // given room, then the hand is laid)
   if (c.rig == 'human' && (armsSpaced(m.id) || emotionSpaced.contains(m.id))) {
@@ -2027,6 +2040,11 @@ AnimationClip buildClip(Move m, Character c) {
 const _asPosed = {
   'robot', 'lie', 'pushUp', 'proneRead', ...onFloorMoves, ...climbIds, //
 };
+
+// Moves whose legs are held by something: a ladder's rungs, a board, a
+// ledge.
+bool _legsPosed(String id) =>
+    climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride');
 
 /// Whether the arms of move [id] are given room from the body (not the
 /// moves left as posed, nor those whose hands are placed to touch).

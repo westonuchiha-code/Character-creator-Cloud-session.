@@ -67,6 +67,9 @@ final _close = Expando<bool>();
 /// itself; here those miss the hips' sides and half the waist.
 void measureClosely(Node root) => _close[root] = true;
 
+/// Whether [root] is such a figure.
+bool measuredClosely(Node root) => _close[root] ?? false;
+
 Map<String, Matrix4> _worlds(Node root) {
   final out = <String, Matrix4>{};
   for (final child in root.children) {

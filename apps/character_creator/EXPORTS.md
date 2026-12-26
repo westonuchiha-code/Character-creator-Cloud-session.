@@ -1478,9 +1478,13 @@ layout, picture and joints, so one picture, one hand set and every move
 work on all of them. Every move in the file is fitted to the body it is
 in: what is near the floor is kept on it, not under it (climbs, ledges
 and rides excepted: their floor is the game's), and the arms are kept
-off the trunk and thighs as this body measures. Checked by
+off the trunk and thighs as this body measures. So are the legs: the
+wide trousers keep off each other where a step brings the shins
+together, and kneeling back the seat rests on the calves. Checked by
 `apps/character_creator/test/realistic_floor_test.dart` (the moves in
 the file, corner by corner, against the floor),
+`apps/character_creator/test/realistic_legs_test.dart` (the legs, read
+back from the file),
 `packages/character_kit/test/realistic_ps2_test.dart` (the file read
 back: the meshes, the triangle budget, the faces and their seam, the hands, every hand shape
 on each side with its node, skin and visibility, the grip point in the
