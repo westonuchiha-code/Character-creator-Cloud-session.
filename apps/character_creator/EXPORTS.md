@@ -4554,9 +4554,34 @@ towers, windows lit at night) or `harbour` (water out to sheds, tanks,
 ships, cranes and chimneys, a city behind; beacons and windows lit at
 night). In the .glb: one node **`area_backdrop`** (material `backdrop`:
 unlit, double-sided, its haze in its vertex colours, darker under a dark
-sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`), and
-the file extras `backdrop`: `{"kind": …, "node": "area_backdrop"}`.
-Looks only: nothing to drive on or hit.
+sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`,
+`sortGroup: 4`), and the file extras `backdrop`: `{"kind": …, "node":
+"area_backdrop"}`. Looks only: nothing to drive on or hit.
+
+**Its draw order.** The backdrop is rows standing one behind another
+round the area (a far row, nearer rows, windows and lights a little in
+front of their walls) on a flat skirt of ground; every row's foot is at
+the skirt's height, so nothing of it cuts through anything else. A game
+with a depth buffer draws it right as it is. A game that sorts its
+triangles instead must order the backdrop's by which is truly nearer
+where two overlap on screen, not by their middles (by middles a far
+row's big faces come out over a near row's, the ground through the
+hills, a window behind its wall): `sortGroup` says so, and engine3d's
+loader reads it (`Node.sortGroup`), so the file draws as the Room
+Creator does. A battle's `battle_backdrop` has the same `sortGroup`.
+Checked by `packages/room_kit/test/backdrop_order_test.dart` (every
+kind, from eye height and from high up, the Room Creator's view and the
+file read back).
+
+**The mountains' peaks** are a range of mountains about 70 m from top
+to top, each its own height (44 to 106 m), with shoulders and a saddle
+to the next: a lit face and a shaded face meet at a ridge that runs
+down aslant from the top, a spur runs down from each shoulder, and
+every face fades into the far air toward its foot. Snow lies over the
+tops down to a ragged line (tongues down the gullies, bare rock
+between), near 58 m; under snow (`snow` over 0.25) the rock is dusted
+white and the line comes about 22 m further down. All in `COLOR_0`,
+one flat face of the mesh each: nothing to switch.
 
 Every ready-made outdoor area has one: Back yard, Lakeside edge of
 town and Road network `hills`, Meadow hollow and Track kit circuit
@@ -4573,7 +4598,8 @@ as it blends the rest of the area (`timeOfDay`). The lit windows of a
 skyline or harbour and the scattered lights of a house on the hills
 are small faces of the same mesh: lit in the night colours, the hill's
 own colour by day, so nothing to switch. Under snow its hills are
-white. Checked by `packages/room_kit/test/backdrop_test.dart`. (A battle's own backdrop is
+white. Checked by `packages/room_kit/test/backdrop_test.dart` (the peaks
+too, read back from the file). (A battle's own backdrop is
 another thing: `battle_backdrop`, Battle set-up.)
 
 **Group `Forest`** (object type ids; cells are half metres):
@@ -4672,7 +4698,7 @@ In the .glb:
 |------|------------|
 | `battle_party_<i>`, `battle_enemy_<i>` | empty nodes on the ground at each spot, turned so +Z faces the other side; `extras`: `battle` (`party` / `enemy`), `index`, `facing` ([x, z]) |
 | `battle_camera` | a glTF perspective camera (`yfov` from `fov`), looking down the node's -Z at its aim; `extras`: `battle: camera`, `aim`, `fov`, `framed` (true when it was framed automatically) |
-| `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop` |
+| `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop`, `layer: -3`, `sortGroup: 4` (see the far backdrop's draw order, Forest and industrial areas) |
 
 The file extras' `battle` lists the node names: `party`, `enemies`,
 `camera`, and outdoors `backdrop` and `backdropNode`.
