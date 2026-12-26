@@ -4005,6 +4005,11 @@ as WAV files a game can use.
   game can have its own: clean, Game Boy, NES, Commodore 64, FM,
   Amiga, SNES, analog synth, glass, wood, and turntable with drums.
   The chip sets are played on our own chip voices.
+- **Game kits**: seven of those sources (Game Boy, NES, Commodore 64,
+  FM, Amiga, SNES, analog synth) also have a kit of sixteen game
+  sounds (swing, hits, block, critical, miss, beaten, cast, fire, ice,
+  lightning, heal, door, chest, monster), so a whole game can sound
+  like one machine.
 - **Loops**: sounds that go on (rain, wind, a crowd, a skateboard
   rolling, an engine) are loops that join themselves with no bump.
   Weather and place loops are in stereo; everything else is mono.

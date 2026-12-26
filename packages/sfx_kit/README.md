@@ -581,3 +581,29 @@ set and `setEvents` lists the events. Take a whole set, or mix them.
 | `turntable` | Turntable and drum machine: scratches, kicks, snares, hats |
 
 Hear them set by set: `dart run tool/demo.dart <folder> set:gameboy set:nes ...`
+
+### Game kits (`kit_<set>_<event>`)
+
+The rest of a small game's sounds on the same sources as the menu
+sets, so a game that takes a chip's menu set can have its fights,
+magic, doors, chests and monsters from the same machine. Seven kits
+(`gameboy`, `nes`, `c64`, `fm`, `amiga`, `snes`, `analog`), each with
+the same sixteen events, played on that machine's own tone, second
+tone, bass and noise channels (the FM kit's noise is the SN76489 that
+sat beside the FM chip). Each sound carries `set` and `event`, and
+fits what the full sound for that event fits.
+
+| event | what | stands beside |
+|---|---|---|
+| `swing` | a weapon swung | `battle_swing_medium` |
+| `hit`, `hit_heavy` | a hit, a heavy hit | `battle_hit_flesh`, `battle_hit_flesh_heavy` |
+| `block` | a blow blocked | `battle_block_shield` |
+| `critical` | a critical hit | `battle_critical` |
+| `miss` | a miss | `battle_miss` |
+| `ko` | someone beaten | `battle_fall` |
+| `cast` | a spell cast | `magic_cast` |
+| `fire`, `ice`, `lightning` | magic landing | `magic_fire_hit`, `magic_ice_hit`, `magic_lightning_hit` |
+| `heal` | healing | `magic_heal` |
+| `door` | a door | `world_door_open` |
+| `chest` | a chest opened | `world_chest_open` |
+| `monster`, `monster_die` | a monster's cry, a monster beaten | `creature_growl`, `creature_death` |

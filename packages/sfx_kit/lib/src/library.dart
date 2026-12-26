@@ -4,6 +4,7 @@ import 'sounds/battle.dart';
 import 'sounds/board.dart';
 import 'sounds/car.dart';
 import 'sounds/creature.dart';
+import 'sounds/kits.dart';
 import 'sounds/magic.dart';
 import 'sounds/place.dart';
 import 'sounds/steps.dart';
@@ -23,6 +24,7 @@ final List<Sfx> allSfx = [
   ...placeSounds,
   ...boardSounds,
   ...carSounds,
+  ...kitSounds,
 ];
 
 Sfx? sfxByName(String name) {
@@ -44,4 +46,5 @@ const groupAbout = <String, String>{
   'place': 'Weather and place loops',
   'board': 'Skateboards and snowboards',
   'car': 'Cars',
+  'kit': 'Game kits: a fight, magic, a door, a chest and a monster on one old machine',
 };
