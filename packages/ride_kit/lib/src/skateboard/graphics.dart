@@ -533,6 +533,38 @@ const deckGraphics = <DeckGraphic>[
   ...snowGraphics,
 ];
 
+/// Which of its ink's colours graphic [id] is drawn with: the deck's and
+/// its own three (found by drawing it with each one changed; the painting
+/// of your own has its own colours: none).
+({bool deck, bool a, bool b, bool c}) graphicInks(String id) =>
+    _inks[id] ??= () {
+      final art = deckGraphic(id)?.art;
+      bool uses(GraphicInk other) {
+        if (art == null) return false;
+        const k = GraphicInk(1, 2, 3, 4);
+        for (final word in graphicWords.take(2)) {
+          for (var y = 0; y < 128; y++) {
+            for (var x = 0; x < 40; x++) {
+              if (art(k, x + 0.5, y + 0.5, word) !=
+                  art(other, x + 0.5, y + 0.5, word)) {
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      const changed = 0xFF80C0E0;
+      return (
+        deck: uses(const GraphicInk(changed, 2, 3, 4)),
+        a: uses(const GraphicInk(1, changed, 3, 4)),
+        b: uses(const GraphicInk(1, 2, changed, 4)),
+        c: uses(const GraphicInk(1, 2, 3, changed)),
+      );
+    }();
+final _inks = <String, ({bool deck, bool a, bool b, bool c})>{};
+
 DeckGraphic? deckGraphic(String id) {
   for (final g in deckGraphics) {
     if (g.id == id) return g;

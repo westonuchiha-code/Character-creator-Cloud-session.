@@ -55,9 +55,14 @@ bool _woodDeck(ItemDesign d) => const {
   'painted',
 }.contains(_material(d, 'deck'));
 bool _tinted(ItemDesign d) =>
-    _hasGraphic(d) ||
+    _inksOf(d).deck ||
     !const {'maple', 'bamboo', 'walnut'}.contains(_material(d, 'deck'));
 bool _hasGraphic(ItemDesign d) => (d.parts['graphic'] ?? 'none') != 'none';
+({bool deck, bool a, bool b, bool c}) _inksOf(ItemDesign d) =>
+    graphicInks(d.parts['graphic'] ?? 'none');
+bool _ink1(ItemDesign d) => _inksOf(d).a;
+bool _ink2(ItemDesign d) => _inksOf(d).b;
+bool _ink3(ItemDesign d) => _inksOf(d).c;
 bool _typeGraphic(ItemDesign d) => d.parts['graphic'] == 'type';
 bool _has(ItemDesign d, String slot, String addOn) =>
     d.addOns[slot]?.contains(addOn) ?? false;
@@ -91,6 +96,9 @@ bool _marked(ItemDesign d) => _wheels(d) && d.styles['bolts'] == 'marked';
 /// Wheels of a colour, with a core round the bearing (steel ones are bare
 /// metal).
 bool _urethane(ItemDesign d) => _wheels(d) && _material(d, 'wheels') != 'steel';
+
+/// Wheels with a core that shows (the vintage ones' bearing fills it).
+bool _hasCore(ItemDesign d) => _urethane(d) && d.parts['wheels'] != 'vintage';
 
 /// Wheels whose bearings are shielded (the old kinds' balls are open).
 bool _hasShields(ItemDesign d) =>
@@ -481,7 +489,7 @@ final skateboardType = RideType(
       0xFFFF3B6B,
       _bold,
       area: 'graphic',
-      when: _hasGraphic,
+      when: _ink1,
     ),
     RideChannel(
       'art2',
@@ -489,7 +497,7 @@ final skateboardType = RideType(
       0xFFFFD21F,
       _bold,
       area: 'graphic',
-      when: _hasGraphic,
+      when: _ink2,
     ),
     RideChannel(
       'art3',
@@ -497,7 +505,7 @@ final skateboardType = RideType(
       0xFF19B5C8,
       _bold,
       area: 'graphic',
-      when: _hasGraphic,
+      when: _ink3,
     ),
     RideChannel(
       'rail',
@@ -601,7 +609,7 @@ final skateboardType = RideType(
       0xFFF4EFE2,
       _bold,
       area: 'wheels',
-      when: _urethane,
+      when: _hasCore,
     ),
     RideChannel(
       'bearing',
