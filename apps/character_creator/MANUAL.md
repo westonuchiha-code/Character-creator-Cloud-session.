@@ -3127,7 +3127,12 @@ its number of legs.
 ### Saving and export (all kinds)
 
 Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
-move. **Colourways in .glb** on the Save menu (also in Settings, off by
+move, and beside it pictures of the monster for a game's menus: a face or
+upper-body picture (256 pixels), a square icon (128) and a tiny icon (32,
+for a turn-order bar), each in the PS1 and the clean look, with nothing
+behind them. The `.glb` also carries a monster book entry for the game to
+read: its kind, its size class, what each attack does, and which statuses
+(poison, sleep...) it gives and might resist, as suggestions. **Colourways in .glb** on the Save menu (also in Settings, off by
 default) puts every colourway of the monster's kind in its `.glb` as
 another colour set of it: one file, and a game switches between them for
 its enemy variants (a red spider, a pale one...). A colourway that also
@@ -3405,7 +3410,8 @@ things into one folder a game can load.
 Each thing is written exactly as its own Export would write it, in the look
 set now. A `pack.json` lists everything. Each character also gets, beside its file,
 the props its moves hold (the potion bottle...) and the weapons and shield
-it carries, each as its own `.glb`.
+it carries, each as its own `.glb`. Each monster gets its pictures and
+icons beside its file.
 A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
 A pack with a character (or with every effect ticked) also gets `energy/`:

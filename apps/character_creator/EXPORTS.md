@@ -3179,8 +3179,46 @@ File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `sli
 `clipSet` (`idle`: `battle` / `field`), `game` (`legs`, `height`,
 `legSpan`, `bodyLength`, `sizeClass`: `tiny` to `huge` by leg span,
 `clearLegs`) and `design` (the whole monster design, Asset Locker kind
-`monster`: it can be rebuilt from the .glb alone). The Locker gets the
-model tagged `monster` and its type.
+`monster`: it can be rebuilt from the .glb alone), `pictures` (the
+pictures beside it, next) and `book` (A monster's book, below). The
+Locker gets the model tagged `monster` and its type, and the pictures
+beside it.
+
+### A monster's pictures
+
+Export writes these beside every monster's `.glb`, drawn from the model,
+for menus, a turn-order bar or a bestiary. PNG, square, a transparent
+background (straight alpha, no dark edge); both looks always, whichever
+look the `.glb` is in (`apps/character_creator/test/monster_pictures_test.dart`).
+
+| File | Pixels | What |
+|------|--------|------|
+| `<name>.picture_ps1.png`, `<name>.picture_clean.png` | 256 x 256 | its face and upper body, or all of it where that shows as big. Only the bottom edge ever cuts it, so set it on the bottom of a box or frame |
+| `<name>.icon_ps1.png`, `<name>.icon_clean.png` | 128 x 128 | a close icon framed on what tells it apart: a bat's head, ears and shoulders, a spider's body, eyes and fangs, a scorpion's or crab's shell and claws, a slime's body and face, a whole rat, a mushroom's cap and face. Wings, legs and tails may run off any edge |
+| `<name>.icon32_ps1.png`, `<name>.icon32_clean.png` | 32 x 32 | that icon made small, every pixel the average of all it covers. For 32 pixels use this file: shrinking the 128 one with ordinary (bilinear) filtering skips pixels and looks rough |
+
+The framing is worked out from the model itself, so it holds for every
+option and size. File extras `pictures`: one `{kind, look, size, suffix}`
+each (`kind`: `picture`, `icon`, `icon32`; `suffix` takes the place of
+`.glb` in the file's name). A `.glb` with colourways in it has pictures of
+its own colours only. A game pack writes the same files and lists them
+(`pictures`, see Game pack).
+
+### A monster's book
+
+File extras `book`: what a game's monster book, or its battle code, would
+want to know, as plain data. It is worked out at export from the monster
+and its clips' own extras, so it always agrees with them
+(`packages/monster_kit/test/book_test.dart`, every kind).
+
+| Key | What |
+|-----|------|
+| `family`, `familyLabel` | its kind (`bat`) and that kind's name to show (`Bat`) |
+| `sizeClass` | `tiny` to `huge`, the same as `game.sizeClass` |
+| `moves` | every move with `events`, by clip name: `{label, does, hits, range, advances}`. `does` is its event words, each once, in order: `hit`, `cast`, `power` (makes itself stronger), `call` (helpers come), `spores`, `emerge` and the statuses `poison`, `sleep`, `confusion`, `web`; `hits` how many `hit`s (left out when none); `range` and `advances` as in the clip |
+| `suggests` | ideas only, which a game may ignore: `gives` (`{<status>: [the moves that put it on]}`) and `resists` (the statuses it gives itself: a poisonous one is not easily poisoned) |
+
+It has no health, strength or odds: those are the game's.
 
 ## Items: potions: `<name>.glb` + `<name>.item.json`
 
@@ -6017,7 +6055,7 @@ is added to the folder's name rather than writing into another).
   items/<name>.glb, <name>.item.json
   vehicles/<name>.glb, <name>.vehicle.json
   cars/<name>.glb
-  monsters/<name>.glb
+  monsters/<name>.glb, <name>.picture_<look>.png, <name>.icon_<look>.png, <name>.icon32_<look>.png
   characters/<name> - prop - <prop>.glb         (the held props its clips show)
   characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
   portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
@@ -6062,6 +6100,7 @@ Each entry of `things`:
 | `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points |
 | `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
+| `pictures` | (monsters, always) `[{kind, look, size, file, bytes}]`: its picture (`picture`, 256 px) and icons (`icon`, 128 px; `icon32`, 32 px), transparent PNGs in the `ps1` and `clean` looks (see A monster's pictures) |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `lighting` (the lighting look its design is shown in: an id of `lighting/lighting.json`), `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
 
 An equip set (the Game pack's "Equip sets": a character ticked there,
