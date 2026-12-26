@@ -221,7 +221,12 @@ final List<MonsterCategory> scorpionCrabCategories = [
       MonsterPage(
         'Sizes',
         'side',
-        (c) => [?_slider(c, 'size'), ?_slider(c, 'shell'), ?_slider(c, 'back')],
+        (c) => [
+          ?_slider(c, 'size'),
+          ?_slider(c, 'shell'),
+          // (A crab's is tucked under it.)
+          if (c.d.parts['back'] != 'tucked') ?_slider(c, 'back'),
+        ],
       ),
     ],
     const ['body'],
@@ -234,12 +239,21 @@ final List<MonsterCategory> scorpionCrabCategories = [
       MonsterPage(
         'Claws',
         'claws',
-        (c) => [?_slot(c, 'claws', 'claws'), ?_slot(c, 'clawHold', 'claws')],
+        (c) => [
+          ?_slot(c, 'claws', 'claws'),
+          if (_has(c, 'claws')) ?_slot(c, 'clawHold', 'claws'),
+        ],
       ),
       MonsterPage(
         'Sizes',
         'claws',
-        (c) => [?_slider(c, 'clawSize'), ?_slider(c, 'armLength')],
+        (c) => [
+          if (_has(c, 'claws')) ...[
+            ?_slider(c, 'clawSize'),
+            ?_slider(c, 'armLength'),
+          ] else
+            NoteRow('It has no claws: pick some on the Claws page.'),
+        ],
       ),
     ],
     const ['claws'],
@@ -255,7 +269,9 @@ final List<MonsterCategory> scorpionCrabCategories = [
         (c) => [
           ?_slot(c, 'tail', 'tail'),
           if (_has(c, 'tail')) ...[
-            ?_slot(c, 'tailTip', 'tail'),
+            // (A thread or a spike has no tip of its own.)
+            if (const {'curled', 'straight'}.contains(c.d.parts['tail']))
+              ?_slot(c, 'tailTip', 'tail'),
             ?_slider(c, 'tailLength'),
             ?_slider(c, 'tailThickness'),
           ],
@@ -700,8 +716,15 @@ final List<MonsterCategory> slimeCategories = [
         'face',
         (c) => [
           ?_slider(c, 'face'),
-          ?_slider(c, 'eyeSize'),
-          ?_slider(c, 'eyeGap'),
+          if (_has(c, 'eyes')) ?_slider(c, 'eyeSize'),
+          // (One eye, eyes all over or on stalks are not a pair apart.)
+          if (!const {
+            'none',
+            'cyclops',
+            'many',
+            'stalks',
+          }.contains(c.d.parts['eyes']))
+            ?_slider(c, 'eyeGap'),
           ?_slider(c, 'mouthSize'),
         ],
       ),
