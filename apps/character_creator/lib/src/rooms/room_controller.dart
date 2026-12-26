@@ -1114,9 +1114,16 @@ List<int> roomBytes(RoomDesign d) =>
 /// Reads a room back from the Asset Locker's bytes (a [FormatException]
 /// if it is something else).
 RoomDesign roomFromBytes(List<int> bytes) {
-  final d = RoomDesign.fromJson(jsonDecode(utf8.decode(bytes)));
-  if (d == null) throw const FormatException('Not a room');
-  return repairRoom(d);
+  final json = jsonDecode(utf8.decode(bytes));
+  try {
+    final d = RoomDesign.fromJson(json);
+    if (d != null) return repairRoom(d);
+  } on Object {
+    // (Broken inside: a word where a number goes, a number past any
+    // room's.)
+    throw const FormatException('The room is broken');
+  }
+  throw const FormatException('Not a room');
 }
 
 /// Whether the Asset Locker's [bytes] are a room.

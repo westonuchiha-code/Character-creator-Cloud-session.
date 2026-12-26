@@ -128,6 +128,45 @@ void main() {
     expect(width(), isNull);
   });
 
+  test('a broken room file is a FormatException, never another error', () {
+    Uint8List bytes(Object? j) => utf8.encode(jsonEncode(j));
+    final whole = livingRoomSample.toJson();
+    for (final (key, v) in const [
+      ('width', 'wide'),
+      ('height', 'tall'),
+      (
+        'objects',
+        [
+          {'type': 3, 'x': 'a'},
+        ],
+      ),
+      (
+        'openings',
+        [
+          {'id': 1, 'at': 'x', 'wall': 4},
+        ],
+      ),
+      (
+        'decks',
+        [
+          {'id': 'd', 'height': 'x'},
+        ],
+      ),
+    ]) {
+      final b = bytes({...whole, key: v});
+      expect(isRoomBytes(b), isTrue);
+      try {
+        roomFromBytes(b);
+      } on FormatException {
+        // (Told as "not a room": the creator goes on.)
+      }
+    }
+    expect(
+      () => roomFromBytes(bytes({...whole, 'width': 'wide'})),
+      throwsFormatException,
+    );
+  });
+
   /// The Room Creator on [d], on page [page].
   Future<(RoomHomeState, RoomLibrary, ShellServices)> pump(
     WidgetTester tester,
