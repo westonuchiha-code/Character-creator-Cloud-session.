@@ -80,8 +80,13 @@ part 'sky_build.dart';
 /// drawn over the farther, at every angle (sorting by triangle middles
 /// alone showed a TV's back through its screen as a triangle, a cabinet's
 /// front through its door). Rugs (layer -1) sort among themselves; the
-/// floor (layer -2) is drawn first and needs none.
-const roomSortGroup = 2, roomCoverSortGroup = 3;
+/// floor (layer -2) is drawn first and needs none. A far backdrop
+/// (layer -3) sorts in a group of its own: its rows stand one behind
+/// another round the area with windows and lights on them, over a skirt
+/// of ground, and sorted by their triangles' middles a far row's big
+/// faces came out over a near row's, the ground through the hills and a
+/// window behind its own wall.
+const roomSortGroup = 2, roomCoverSortGroup = 3, roomBackdropSortGroup = 4;
 
 /// Gaps between a room's layers that still decide the order (see
 /// [Node.sortSlack]): every layer of an object stands at least 2 mm off
@@ -93,6 +98,8 @@ int roomSortGroupOf(int layer) => layer >= 0
     ? roomSortGroup
     : layer == -1
     ? roomCoverSortGroup
+    : layer == -3
+    ? roomBackdropSortGroup
     : 0;
 
 /// A light's shade while it is off: its colours this much darker.

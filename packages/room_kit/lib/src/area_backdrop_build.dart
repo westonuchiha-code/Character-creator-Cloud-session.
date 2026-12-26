@@ -18,7 +18,12 @@ RoomPart _areaBackdrop(RoomDesign d) {
   final sky = d.skyFade?.horizon ?? d.sky;
   final (rNear, _) = areaBackdropRadii(d);
   final lo = math.min(0.0, d.terrain?.span.$1 ?? 0);
-  final base = lo - 1.5;
+  // (Every row stands on the skirt, its foot at the skirt's height and
+  // not down through it: nothing of the backdrop cuts through anything
+  // else of it, so its draw order is the same at every angle.)
+  final skirtY = lo - 0.06;
+  final base = skirtY;
+  const foot = -0.06;
   int luma(int c) =>
       ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) ~/ 10;
   final dark = (luma(sky) / luma(RoomDesign.defaultSky)).clamp(0.3, 1.0);
@@ -63,7 +68,6 @@ RoomPart _areaBackdrop(RoomDesign d) {
 
   // ---- The skirt: from the area's edge out past the last row.
   final water = kind == AreaBackdrop.harbour;
-  final skirtY = lo - 0.06;
   final hw = d.widthM / 2, hd = d.depthM / 2;
   const n = 160;
   final outer = rNear + 90;
@@ -264,50 +268,226 @@ RoomPart _areaBackdrop(RoomDesign d) {
   }
 
   void peaks(double r) {
-    // (Far rocky peaks, sharp, their upper third pale.)
-    final rock = far(0xFF6A7490, 0.62), snow = far(0xFFF4F2FA, 0.45);
-    const count = 96;
-    double top(int i) {
-      final a = i / count * 2 * math.pi;
-      return lo +
-          34 +
-          46 * (0.5 + fbm(a, 131, 1.1)) +
-          (i.isOdd ? 14 * (0.5 + fbm(a, 9, 4)) : 0);
+    // (Far rocky peaks: a range of mountains, each its own height and
+    // width, with shoulders and a saddle to the next. Each has a lit
+    // face and a shaded one meeting at a ridge that runs down aslant
+    // from its top, and a spur under each shoulder, so no two faces
+    // meet along an upright line; every face fades into the far air
+    // toward its foot. Snow lies over the tops down to a ragged line:
+    // tongues down the gullies, bare rock between. Under snow the rock
+    // is dusted white and the line comes far down.)
+    final deep = d.snow > 0.25;
+    final rock = far(
+      deep ? _bdMix(0xFF6A7490, 0xFFE6ECF4, 0.5) : 0xFF6A7490,
+      0.62,
+    );
+    final snow = far(0xFFF4F2FA, 0.45);
+    // (A face's rock at height [y]: [tone] 1 full in the light, -1 full
+    // in shade.)
+    int rockAt(double y, double tone) {
+      final c = tone >= 0
+          ? _bdMix(rock, 0xFFFFFFFF, 0.14 * tone)
+          : _bdMix(rock, 0xFF000000, -0.16 * tone);
+      final k = ((y - base) / 60).clamp(0.0, 1.0);
+      return _bdMix(_bdMix(c, air, 0.3), c, k);
+    }
+
+    int snowAt(double tone) => tone >= 0
+        ? _bdMix(snow, 0xFFFFFFFF, 0.12 * tone)
+        : _bdMix(snow, rock, -0.36 * tone);
+    // (About seventy metres from one top to the next, however far out
+    // the range stands: the same mountains round a small area and a big
+    // one.)
+    final count = (2 * math.pi * r / 70).round().clamp(8, 40);
+    // (Peak [j]'s top, [j] going on past the last one round to the
+    // first again: where, and how high.)
+    double topA(int j) =>
+        (j + 0.5 + 0.3 * (chance(j % count, 11) - 0.5)) / count * 2 * math.pi;
+    double topH(int j) =>
+        44 +
+        44 * (0.5 + fbm(topA(j), 131, 1.1)).clamp(0.0, 1.0) +
+        18 * chance(j % count, 13);
+    // (The saddle between peak [j] and the next.)
+    double colA(int j) =>
+        topA(j) + (topA(j + 1) - topA(j)) * (0.4 + 0.2 * chance(j % count, 17));
+    double colH(int j) =>
+        math.min(topH(j), topH(j + 1)) * (0.42 + 0.22 * chance(j % count, 19));
+    // (A corner on the range's face: [a] round, [y] up.)
+    void corner((double, double) p, int c) {
+      final ca = math.cos(p.$1), sa = math.sin(p.$1);
+      m._vert(ca * r, p.$2, sa * r, -ca, 0, -sa, 0, 0, c);
+    }
+
+    // (A triangle of one face, its corners each their own colour,
+    // facing in.)
+    void face(
+      (double, double) p0,
+      (double, double) p1,
+      (double, double) p2,
+      int c0,
+      int c1,
+      int c2,
+    ) {
+      final v = m._n;
+      final turn =
+          (p1.$1 - p0.$1) * (p2.$2 - p0.$2) - (p2.$1 - p0.$1) * (p1.$2 - p0.$2);
+      corner(p0, c0);
+      if (turn >= 0) {
+        corner(p1, c1);
+        corner(p2, c2);
+      } else {
+        corner(p2, c2);
+        corner(p1, c1);
+      }
+      m._tri(v, v + 1, v + 2);
+    }
+
+    (double, double) mix((double, double) a, (double, double) b, double t) =>
+        (a.$1 + (b.$1 - a.$1) * t, a.$2 + (b.$2 - a.$2) * t);
+    // (Rock between [pts], a fan from the first, at [tone].)
+    void rockFan(List<(double, double)> pts, double tone) {
+      for (var k = 1; k + 1 < pts.length; k++) {
+        face(
+          pts[0],
+          pts[k],
+          pts[k + 1],
+          rockAt(pts[0].$2, tone),
+          rockAt(pts[k].$2, tone),
+          rockAt(pts[k + 1].$2, tone),
+        );
+      }
     }
 
     for (var i = 0; i < count; i++) {
-      final a0 = i / count * 2 * math.pi, a1 = (i + 1) / count * 2 * math.pi;
-      final t0 = top(i), t1 = top((i + 1) % count);
-      final line = lo + 58;
-      // (Each face of a peak lit or in shade, as it rises or falls.)
-      final up = t1 >= t0;
-      final rockC = up
-          ? _bdMix(rock, 0xFFFFFFFF, 0.1)
-          : _bdMix(rock, 0xFF000000, 0.12);
-      final snowC = up ? snow : _bdMix(snow, rock, 0.3);
-      quad(
-        a0,
-        a1,
-        r,
-        base,
-        math.min(t0, line),
-        rock,
-        rockC,
-        y1b: math.min(t1, line),
-      );
-      if (t0 > line || t1 > line) {
-        quad(
-          a0,
-          a1,
-          r,
-          math.min(t0, line),
-          t0,
-          snowC,
-          snowC,
-          y0b: math.min(t1, line),
-          y1b: t1,
+      final salt = i % count;
+      final top = (topA(i), lo + topH(i));
+      final colL = (colA(i - 1), lo + colH(i - 1));
+      final colR = (colA(i), lo + colH(i));
+      // (Its shoulders: part way down each side, standing a little
+      // proud of the straight line.)
+      (double, double) shoulder((double, double) col, int s, double at) {
+        final p = mix(top, col, at + 0.15 * chance(salt, s));
+        return (
+          p.$1,
+          p.$2 + (chance(salt, s + 6) - 0.35) * 0.22 * (top.$2 - col.$2),
         );
       }
+
+      final shL = shoulder(colL, 23, 0.45), shR = shoulder(colR, 31, 0.4);
+      // (Along its foot: the valley under each saddle, drawn in a
+      // little under the peak before it; the ridge's foot off to the
+      // right of its top; a spur's foot out from under each shoulder,
+      // to the left of the left one and the right of the right one.
+      // Each a set part of its side's width off, so the line down to it
+      // leans however narrow the peak.)
+      (double, double) valley(int j) => (
+        colA(j) - (colA(j) - topA(j)) * (0.1 + 0.1 * chance(j % count, 41)),
+        base,
+      );
+      final vL = valley(i - 1), vR = valley(i);
+      final wL = colL.$1 - top.$1, wR = colR.$1 - top.$1;
+      final ridge = (top.$1 + wR * (0.15 + 0.15 * chance(salt, 43)), base);
+      final spurL = (shL.$1 + wL * (0.15 + 0.15 * chance(salt, 47)), base);
+      final spurR = (shR.$1 + wR * (0.1 + 0.08 * chance(salt, 53)), base);
+      // (The outer faces, under the shoulders.)
+      rockFan([colL, shL, spurL, vL], 0.45);
+      rockFan([shR, colR, vR, spurR], -1);
+      // (The snow line on this peak; no snow on one that hardly
+      // reaches it.)
+      final line = lo + 58 + 10 * (chance(salt, 59) - 0.5) - (deep ? 22 : 0);
+      final drop = top.$2 - line;
+      if (drop < 5) {
+        rockFan([shL, top, ridge, spurL], 1);
+        rockFan([top, shR, spurR, ridge], -0.7);
+        continue;
+      }
+      // (How far down from the top the snow comes along each edge.)
+      double reach((double, double) to) =>
+          (drop / (top.$2 - to.$2)).clamp(0.0, 0.85);
+      final tL = reach(shL), tK = reach(ridge), tR = reach(shR);
+      // (The line [t] of the way down, moved [k] times as far: less
+      // where the snow already comes most of the way down, so a tongue
+      // never runs out of its face.)
+      double wave(double t, double k) =>
+          (t + (k - 1) * t * (1 - t) * 1.6).clamp(0.0, 0.96);
+      // (A summit face between the lines down from the top to [a] and
+      // to [b], [foot] its corner at the bottom: snow from the top down
+      // to a ragged edge (down a gully, back up over a rib, down the
+      // next gully), and rock under it. The rock in strips down the
+      // face, each between two lines from the top, then from [foot]:
+      // no face over another however far a tongue of snow comes down.)
+      void summitFace(
+        (double, double) a,
+        (double, double) b,
+        (double, double) foot,
+        double ta,
+        double tb,
+        double tone,
+        int s,
+      ) {
+        final across = [
+          (0.0, 1.0),
+          (0.26 + 0.1 * chance(salt, s), 1.22 + 0.2 * chance(salt, s + 1)),
+          (0.54 + 0.08 * chance(salt, s + 2), 0.65 + 0.2 * chance(salt, s + 3)),
+          (
+            0.78 + 0.08 * chance(salt, s + 4),
+            1.15 + 0.18 * chance(salt, s + 5),
+          ),
+          (1.0, 1.0),
+        ];
+        // (Each line from the top: where it meets the face's far side,
+        // and where the snow ends on it.)
+        final side = [for (final (f, _) in across) mix(a, b, f)];
+        final low = [
+          for (final (n, (f, k)) in across.indexed)
+            mix(
+              top,
+              side[n],
+              f == 0 || f == 1
+                  ? ta + (tb - ta) * f
+                  : wave(ta + (tb - ta) * f, k),
+            ),
+        ];
+        final white = snowAt(tone);
+        int rockC((double, double) p) => rockAt(p.$2, tone);
+        for (var n = 0; n + 1 < across.length; n++) {
+          face(
+            top,
+            low[n],
+            low[n + 1],
+            _bdMix(white, 0xFFFFFFFF, 0.1),
+            white,
+            white,
+          );
+          face(
+            low[n],
+            side[n],
+            side[n + 1],
+            rockC(low[n]),
+            rockC(side[n]),
+            rockC(side[n + 1]),
+          );
+          face(
+            low[n],
+            side[n + 1],
+            low[n + 1],
+            rockC(low[n]),
+            rockC(side[n + 1]),
+            rockC(low[n + 1]),
+          );
+          face(
+            foot,
+            side[n],
+            side[n + 1],
+            rockC(foot),
+            rockC(side[n]),
+            rockC(side[n + 1]),
+          );
+        }
+      }
+
+      summitFace(shL, ridge, spurL, tL, tK, 1, 61);
+      summitFace(ridge, shR, spurR, tK, tR, -0.7, 71);
     }
   }
 
@@ -406,7 +586,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
       switch (rnd.nextInt(5)) {
         case 0: // (A long shed, its roof a low gable.)
           final w = 16 + rnd.nextDouble() * 14;
-          box(a, w, -1.5, 7, shed);
+          box(a, w, foot, 7, shed);
           quad(a, a + w / 2 / r, r, lo + 7, lo + 7, shed, shed, y1b: lo + 9.5);
           quad(
             a + w / 2 / r,
@@ -422,13 +602,13 @@ RoomPart _areaBackdrop(RoomDesign d) {
         case 1: // (Tanks.)
           for (var k = 0; k < 3; k++) {
             final h = 8 + rnd.nextDouble() * 5;
-            box(a, 6, -1.5, h, white);
+            box(a, 6, foot, h, white);
             box(a + 0.8 / r, 4.4, h, h + 1, white);
             a += 7 / r;
           }
         case 2: // (A ship: its hull, its house and funnel aft.)
           final w = 34 + rnd.nextDouble() * 16;
-          box(a, w, -1.5, 5.5, hull);
+          box(a, w, foot, 5.5, hull);
           box(a + w * 0.72 / r, w * 0.2, 5.5, 12, white, 0.2);
           box(a + w * 0.8 / r, 2.6, 12, 15.5, beacon, 0.3);
           for (var k = 0; k < 4; k++) {
@@ -446,8 +626,8 @@ RoomPart _areaBackdrop(RoomDesign d) {
           }
           a += (w + 6) / r;
         case 3: // (A dock crane: legs, a machine house, a boom out.)
-          box(a, 1.6, -1.5, 30, craneC);
-          box(a + 9 / r, 1.6, -1.5, 30, craneC);
+          box(a, 1.6, foot, 30, craneC);
+          box(a + 9 / r, 1.6, foot, 30, craneC);
           box(a - 1 / r, 12.6, 14, 15.6, craneC);
           box(a - 1 / r, 12.6, 30, 33, craneC);
           box(a + 2 / r, 6, 33, 36.5, steel);
@@ -467,7 +647,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
           a += 17 / r;
         default: // (A chimney, banded, a beacon on top.)
           final h = 30 + rnd.nextDouble() * 14;
-          box(a, 2.6, -1.5, h, white);
+          box(a, 2.6, foot, h, white);
           box(a, 2.6, h * 0.62, h * 0.74, beacon, 0.2);
           box(a, 2.6, h * 0.86, h * 0.96, beacon, 0.2);
           a += 9 / r;
