@@ -289,6 +289,26 @@ void main() {
     await load;
     expect(r.ctl.design.name, made);
   });
+
+  testWidgets('Load opens on My rooms when there are some', (tester) async {
+    final (r, _, _) = await pump(
+      tester,
+      bedroomSample,
+      saved: [livingRoomSample.copyWith(name: 'Zebra room')],
+    );
+    final load = r.openLoad();
+    await answerName(tester, '', ask: false);
+    final dialog = tester.state<LoadDialogState<(RoomDesign, bool)>>(
+      find.byType(LoadDialog<(RoomDesign, bool)>),
+    );
+    expect(dialog.widget.tabs[dialog.tab].label, 'My rooms 1');
+    expect(find.text('Zebra room'), findsOneWidget);
+    await tester.tap(find.text('Zebra room'));
+    await answerName(tester, '', ask: false);
+    await load;
+    expect(r.ctl.design.name, 'Zebra room');
+    expect(r.s.savedId, isNotNull);
+  });
 }
 
 class _NoContext extends Fake implements BuildContext {}

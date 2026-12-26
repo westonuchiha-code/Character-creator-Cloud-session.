@@ -1235,7 +1235,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     final pick = await showLoad<(RoomDesign, bool)>(
       context,
       title: 'LOAD',
-      first: mine.isEmpty ? 0 : 2,
+      first: mine.isEmpty ? 0 : 3,
       pad: inputMode == InputMode.pad ? padKind : null,
       tabs: [
         LoadTab('Ready-made', [
