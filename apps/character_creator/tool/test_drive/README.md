@@ -15,3 +15,6 @@ is in the app. Run in `apps/character_creator`, with one `OUT` folder:
    equip screen and a battle into `<dir>/shots/`. Look at the pictures.
 
 `game.dart` is the game's side: it reads only the exported files.
+
+Exporting twice into one `OUT` writes `Drive 2` beside the first pack;
+`pack_at.txt` names the newest, and steps 2 and 3 read that one.
