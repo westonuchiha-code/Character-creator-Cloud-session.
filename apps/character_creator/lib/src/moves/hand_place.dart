@@ -524,15 +524,34 @@ class _Arm {
     c.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
   }
 
-  /// Writes what [solve] found into key [i].
+  /// How far the keys turn the upper arm and the fore arm from where
+  /// [solve] puts them for the very same wrist and elbow ([got]: solved for
+  /// the keyed pose [w]). A nearly straight arm has no clear way for its
+  /// elbow to point, so the two can be half a turn round the arm apart.
+  (Quaternion, Quaternion) keyedTurn(
+    Map<String, Matrix4> w,
+    (Quaternion, Quaternion, Quaternion, double) got,
+  ) => (
+    (got.$1 * ru).conjugated() * _turn(w[upper.name]!),
+    (got.$2 * rl).conjugated() * _turn(w[lower.name]!),
+  );
+
+  /// Writes what [solve] found into key [i], the upper and the fore arm
+  /// turned on by [own] (in their own axes).
   void put(
     int i,
     Map<String, Matrix4> w,
-    (Quaternion, Quaternion, Quaternion, double) got,
-  ) {
+    (Quaternion, Quaternion, Quaternion, double) got, {
+    (Quaternion, Quaternion)? own,
+  }) {
     // What the shoulder hangs from, as it is turned in this key.
     final above = _turn(w[upper.name]!) * upper.rotation.conjugated();
-    final uw = got.$1 * ru, lw = got.$2 * rl, hw = got.$3 * rh;
+    var uw = got.$1 * ru, lw = got.$2 * rl;
+    final hw = got.$3 * rh;
+    if (own != null) {
+      uw = uw * own.$1;
+      lw = lw * own.$2;
+    }
     _put(cu, i, (above.conjugated() * uw)..normalize());
     _put(cl, i, (uw.conjugated() * lw)..normalize());
     _put(ch, i, (lw.conjugated() * hw)..normalize());
@@ -1975,7 +1994,16 @@ void _placeBy(
   if (kq.x * turn.x + kq.y * turn.y + kq.z * turn.z + kq.w * turn.w < 0) {
     kq = Quaternion(-kq.x, -kq.y, -kq.z, -kq.w);
   }
-  final keyedPole = elbow - (shoulder + at) * 0.5;
+  // Which way the keyed elbow points: off the line from the shoulder to
+  // the wrist, and where the arm is all but straight (no way to speak of)
+  // the way the upper arm is turned to bend.
+  final line = (at - shoulder).normalized();
+  final off = elbow - shoulder;
+  final keyedPole =
+      off -
+      line * off.dot(line) +
+      _rot(_turn(w[arm.upper.name]!) * arm.ru.conjugated(), Vector3(0, 0, -1)) *
+          (0.01 * (arm.l1 + arm.l2));
   final p = by >= 1
       ? pole
       : keyedPole.normalized() * (1 - by) + pole.normalized() * by;
@@ -1987,11 +2015,19 @@ void _placeBy(
   var aim = want.clone();
   var now = w;
   for (var k = 0; k < 6; k++) {
-    arm.put(i, now, arm.solve(now, aim, p, hand));
+    arm.put(i, now, arm.solve(now, aim, p, hand), own: own);
     clip.apply(arm.cu.times[i]);
     now = _worlds(root);
     final off = want - now[arm.hand.name]!.getTranslation();
     if (off.length < 0.0005) break;
+  // (The arm leaves its keys turned as they have it, and comes round to
+  // the placed arm's own turn on the way, not in the first frame.)
+  (Quaternion, Quaternion)? own;
+  if (by < 1) {
+    final (u, l) = arm.keyedTurn(w, arm.solve(w, at, keyedPole, kq));
+    final none = Quaternion.identity();
+    own = (_nlerpQ(u, none, by), _nlerpQ(l, none, by));
+  }
     aim += off;
   }
 }

@@ -37,6 +37,7 @@ import 'moves_limit.dart';
 import 'moves_more.dart' show mirrorPose;
 import 'moves_remix.dart';
 import 'moves_vape.dart';
+import 'turns.dart';
 
 /// What a move's hands are posed to hold.
 enum WeaponClass {
@@ -835,13 +836,15 @@ Matrix4 _frame(Vector3 x, Vector3 y, Vector3 z) => Matrix4(
 );
 
 /// Degrees (x, y, z) of [r] = Ry · Rx · Rz (rig.dart's euler).
-(double, double, double) _euler(Matrix4 r) {
-  const d = 180 / math.pi;
-  final x = math.asin((-r.entry(1, 2)).clamp(-1.0, 1.0));
-  final y = math.atan2(r.entry(0, 2), r.entry(2, 2));
-  final z = math.atan2(r.entry(1, 0), r.entry(1, 1));
-  return (x * d, y * d, z * d);
-}
+(double, double, double) _euler(Matrix4 r) => anglesOfRows(
+  m00: r.entry(0, 0),
+  m02: r.entry(0, 2),
+  m10: r.entry(1, 0),
+  m11: r.entry(1, 1),
+  m12: r.entry(1, 2),
+  m20: r.entry(2, 0),
+  m22: r.entry(2, 2),
+);
 
 // ------------------------------------------------------- the Gear stance
 

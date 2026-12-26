@@ -10,6 +10,8 @@
 // keep them in step.
 import 'dart:math' as math;
 
+import 'turns.dart';
+
 typedef FootAngles = (double, double, double);
 
 /// Toes up (towards the shin): eased from [upEase], never past [upMost].
@@ -117,15 +119,4 @@ _Q _mul(_Q a, _Q b) => (
 );
 
 /// Euler angles in degrees (Y, then X, then Z) of a rotation.
-FootAngles _euler(_Q q) {
-  final (w, x, y, z) = q;
-  const d = 180 / math.pi;
-  final m12 = 2 * (y * z - w * x);
-  final m02 = 2 * (x * z + w * y), m22 = 1 - 2 * (x * x + y * y);
-  final m10 = 2 * (x * y + w * z), m11 = 1 - 2 * (x * x + z * z);
-  return (
-    math.asin((-m12).clamp(-1.0, 1.0)) * d,
-    math.atan2(m02, m22) * d,
-    math.atan2(m10, m11) * d,
-  );
-}
+FootAngles _euler(_Q q) => anglesOfTurn(q);

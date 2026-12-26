@@ -2176,21 +2176,38 @@ void _floorFeet(
       if (back(k)) {
         final w = wanted[k];
         v.setAll(k * 4, [w.x, w.y, w.z, w.w]);
-      } else if (eased[k] && beside(k)) {
+      } else if (eased[k] && hold > 0) {
         final now = Quaternion(
           v[k * 4],
           v[k * 4 + 1],
           v[k * 4 + 2],
           v[k * 4 + 3],
         );
-        final h = _nlerp(now, wanted[k], 0.5);
+        final h = _nlerp(now, wanted[k], hold);
         v.setAll(k * 4, [h.x, h.y, h.z, h.w]);
       }
     }
     if (loop) ch.values.setAll((n - 1) * 4, ch.values.sublist(0, 4));
   }
+    // Between two given back close together (a leg drawn up under the body)
+    // the foot stays near them too: let go for a key or two and taken back,
+    // it fluttered.
+    double near(int k) {
+      var a = k, b = k;
+      while (a >= 0 && !given[a]) {
+        a--;
+      }
+      while (b < n && !given[b]) {
+        b++;
+      }
+      if (a < 0 || b >= n || keys[b].$1 - keys[a].$1 > 0.25) return 0;
+      final away = math.min(keys[k].$1 - keys[a].$1, keys[b].$1 - keys[k].$1);
+      return math.max(0, 1 - away / 0.134);
+    }
+
   for (final e in was.entries) {
     c.joints[e.key]!.rotation = e.value;
+      final hold = math.max(beside(k) ? 0.5 : 0.0, near(k));
   }
   hips.position = at;
 }

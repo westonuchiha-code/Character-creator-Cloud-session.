@@ -442,6 +442,9 @@ _Climb _shimAt(double t, double dir) {
   );
 }
 
+/// How the hanging arms are the moment the hands let go.
+final Pose _dropArms = _hangKey(_hangHips).pose;
+
 /// Letting go: the fists open, the body drops (as anything falls), the
 /// arms going up and out and the legs bending as in Fall.
 const _dropD = 0.4, _dropLet = 0.08;
@@ -462,7 +465,15 @@ _Climb _dropAt(double t) {
     head: -14 + 10 * _rise(t, 0.1, _dropD),
   );
   final f = _at(_fall, 0.1);
-  var pose = _take(k.pose, f, _arms, _rise(t, _dropLet + 0.02, _dropD));
+  // (The arms come down from where they were letting go. Blended from the
+  // hang as it goes on changing with the fall, an arm half a turn from
+  // where it is going changed its way round halfway down.)
+  var pose = _take(
+    _take(k.pose, _dropArms, _arms),
+    f,
+    _arms,
+    _rise(t, _dropLet + 0.02, _dropD),
+  );
   pose = _take(pose, f, [
     'upperLegL', 'lowerLegL', 'footL', 'upperLegR', 'lowerLegR', 'footR', //
   ], 0.5 * _rise(t, 0.12, _dropD));
@@ -1004,6 +1015,7 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   if (first == null) return;
   final times = first.times;
   final n = times.length;
+  final ways = <Channel, (int, Quaternion, Quaternion)>{};
   for (var i = 0; i < n; i++) {
     if (clip.loop && i == n - 1) {
       for (final (a, b, e) in chans.values) {
@@ -1040,9 +1052,9 @@ void fitClimb(String id, Character c, AnimationClip clip) {
         if (solved == null) continue;
         final (up, low, lowWorld) = solved;
         final endLocal = lowWorld.conjugated() * turnOf[e.key]!;
-        _putQ(cu, i, up, weight);
-        _putQ(cl, i, low, weight);
-        _putQ(ce, i, endLocal..normalize(), weight);
+        _putQ(cu, i, up, weight, ways);
+        _putQ(cl, i, low, weight, ways);
+        _putQ(ce, i, endLocal..normalize(), weight, ways);
       }
     }
   }
@@ -1052,13 +1064,30 @@ void fitClimb(String id, Character c, AnimationClip clip) {
   hips.position = at;
 }
 
-/// Key [i] of [ch] turned [w] of the way to [q].
-void _putQ(Channel ch, int i, Quaternion q, double w) {
+double _dotQ(Quaternion a, Quaternion b) =>
+    a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+
+/// Key [i] of [ch] turned [w] of the way to [q]. The way round from the
+/// keys' turn to the hold's is chosen (the short way) in the first key
+/// between them and kept from there on ([ways]: each channel's last key
+/// so blended, its keyed turn and its hold): chosen again in every key,
+/// an arm letting go that is half a turn from its hold jumped from one
+/// way round to the other.
+void _putQ(
+  Channel ch,
+  int i,
+  Quaternion q,
+  double w, [
+  Map<Channel, (int, Quaternion, Quaternion)>? ways,
+]) {
   final v = ch.values;
   final old = Quaternion(v[i * 4], v[i * 4 + 1], v[i * 4 + 2], v[i * 4 + 3]);
-  if (old.x * q.x + old.y * q.y + old.z * q.z + old.w * q.w < 0) {
-    q = Quaternion(-q.x, -q.y, -q.z, -q.w);
-  }
+  final last = w < 1 && ways != null ? ways[ch] : null;
+  final other = last != null && last.$1 == i - 1
+      ? (_dotQ(last.$2, old) < 0) != (_dotQ(last.$3, q) < 0)
+      : _dotQ(old, q) < 0;
+  if (other) q = Quaternion(-q.x, -q.y, -q.z, -q.w);
+  if (w < 1 && ways != null) ways[ch] = (i, old, q);
   final r = w >= 1
       ? q
       : (Quaternion(
