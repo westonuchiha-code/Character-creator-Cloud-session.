@@ -92,8 +92,14 @@ void _claw(PlainBuild b) {
     a.rect(0, 40, 16, 8, c[2]);
     a.rect(6, 2, 2, 36, 0xFFFFFFFF, a: 0.3);
   }, edge: 'none');
-  final o = v3(-0.02, r + 0.0015, -0.02);
-  final path = _curl(o, v3(0, 0, 1), 0.036, 2.0, n);
+  // (Claw and cuff are flat alike, so one sits square on the other.)
+  const flat = 0.6;
+  final o = v3(-0.02, 0.0165 * flat, -0.02);
+  // (Straight for its first 4 mm, so its root is square to the cuff.)
+  final path = [
+    o + v3(0.0002, 0, 0),
+    ..._curl(o + v3(0.004, 0, 0), v3(0, 0, 1), 0.036, 2.0, n),
+  ];
   pipe(
     b.s,
     path,
@@ -101,25 +107,26 @@ void _claw(PlainBuild b) {
     horn,
     sides: 6,
     normal: v3(0, 1, 0),
-    flat: 0.6,
-    radii: _taper(r, 0.001, n, 1.2),
+    flat: flat,
+    radii: [r, ..._taper(r, 0.001, n, 1.2)],
   );
   // (The tuft of skin and fur it was pulled from.)
   turned(
     b.s,
     o,
-    const [(0.0148, 0), (0.0155, 0.01), (0.011, 0.016)],
+    const [(0.0158, 0), (0.0165, 0.01), (0.011, 0.016)],
     b.art('leather', c[1], 32, 16, (a) {
       for (var x = 0; x < 32; x += 2) {
         a.line(x, 0, x + 1, 9 + (x * 7) % 6, shade(c[1], 0.65));
       }
     }, edge: 'none'),
     axis: v3(-1, 0, 0),
-    sides: 7,
-    end0: false,
+    sides: 8,
+    sz: flat,
+    cap0: b.mat('leather', shade(c[1], 0.7), w: 8, h: 8, edge: 'none'),
   );
   b.hold = o;
-  b.holdRadius = r;
+  b.holdRadius = r * flat;
   b.points['tip'] = path.last;
 }
 
@@ -167,8 +174,8 @@ void _bone(PlainBuild b) {
 
 // c: fur, marking, skin, cord.
 void _pelt(PlainBuild b) {
-  // (It rests on its two cords.)
-  const r = 0.03, hx = 0.06, cy = r + 0.0016;
+  // (It lies on its own loose edge, on its two cords.)
+  const r = 0.03, hx = 0.06, flap = 0.0044, cy = flap + r + 0.0016;
   final c = b.c;
   void fur(PlainArt a) {
     // (Markings, and the lie of the hair.)
@@ -225,11 +232,11 @@ void _pelt(PlainBuild b) {
       end1: false,
     );
   }
-  // (Its loose edge on the ground in front.)
+  // (Its loose edge, out from under the roll to the front.)
   pbox(
     b.s,
-    v3(-hx + 0.004, 0, 0.018),
-    v3(hx - 0.004, 0.0044, 0.058),
+    v3(-hx + 0.004, 0, -0.014),
+    v3(hx - 0.004, flap, 0.058),
     b.mat('leather', shade(c[2], 0.85), w: 16, h: 8, edge: 'none'),
     top: b.art('leather', c[0], 64, 24, fur),
   );
@@ -861,7 +868,8 @@ void _spore(PlainBuild b) {
   turned(
     b.s,
     v3(0, 0.0468, 0),
-    const [(0.0128, 0), (0.0128, 0.0045)],
+    // (Drawn in with the neck it ties.)
+    const [(0.0128, 0), (0.0108, 0.0045)],
     b.mat('canvas', c[3], w: 16, h: 8, edge: 'none'),
     sides: n,
     end0: false,

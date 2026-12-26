@@ -436,10 +436,15 @@ void _photo(PlainBuild b) {
     (p) => under.at((p.x + hx) / (2 * hx), (hz - p.z) / (2 * hz)),
     inside: mid,
   );
-  // (Its face: the border in four strips round the picture, which is a
-  // piece of its own in the same plane, so a game can change it.)
-  _flat(s, -hx, -hz, hx, pz0, th, border);
-  _flat(s, -hx, pz1, hx, hz, th, border);
+  // (Its face: the border round the picture, which is a piece of its own
+  // in the same plane, so a game can change it. The strips above and
+  // below are cut at the picture's corners: a corner halfway along
+  // another strip's edge lets the background through as pinholes.)
+  for (final (x0, x1) in [(-hx, px0), (px0, px1), (px1, hx)]) {
+    final u0 = (x0 + hx) / (2 * hx), u1 = (x1 + hx) / (2 * hx);
+    _flat(s, x0, -hz, x1, pz0, th, border, u0: u0, u1: u1);
+    _flat(s, x0, pz1, x1, hz, th, border, u0: u0, u1: u1);
+  }
   _flat(s, -hx, pz0, px0, pz1, th, border);
   _flat(s, px1, pz0, hx, pz1, th, border);
   _flat(b.parts.of('picture', Surf.solid), px0, pz0, px1, pz1, th, pic);

@@ -254,6 +254,8 @@ void _cloth(PlainBuild b) {
     }
   }
 
+  // (It lies on its own pulled-out end.)
+  const lap = 0.0026, cy = lap + 0.0002 + 0.0165;
   final wound = b.art('canvas', c[0], 64, 48, pattern, edge: 'none');
   final end = b.art('canvas', shade(c[0], 0.8), 32, 16, (a) {
     // (Its layers, round the board it is wound on.)
@@ -275,7 +277,7 @@ void _cloth(PlainBuild b) {
       b.s,
       roundRect(0.07, 0.03, 0.013, n: 2),
       [(x0, 1), (x1, 1)],
-      frameSide(v3(0, 0.0165, 0)),
+      frameSide(v3(0, cy, 0)),
       side: wound,
       cap0: end,
       cap1: end,
@@ -287,7 +289,7 @@ void _cloth(PlainBuild b) {
     b.s,
     roundRect(0.073, 0.033, 0.0145, n: 2),
     const [(-0.016, 1), (0.016, 1)],
-    frameSide(v3(0, 0.0165, 0)),
+    frameSide(v3(0, cy, 0)),
     side: b.art('paper', c[3], 48, 16, (a) {
       a.print(4, 5, 40, 2, _dark, gap: 4);
     }, edge: 'v'),
@@ -296,12 +298,12 @@ void _cloth(PlainBuild b) {
   );
   pbox(
     b.s,
-    v3(-hx, 0, 0.0352),
-    v3(-0.022, 0.0026, 0.078),
+    v3(-hx, 0, -0.02),
+    v3(hx, lap, 0.078),
     b.mat('canvas', shade(c[0], 0.75), w: 8, h: 8, edge: 'none'),
-    top: b.art('canvas', c[0], 40, 28, pattern),
+    top: b.art('canvas', c[0], 64, 36, pattern),
   );
-  b.hold = v3(0, 0.0165, 0);
+  b.hold = v3(0, cy, 0);
   b.holdRadius = 0.035;
   b.game['metres'] = 5;
 }
@@ -1066,7 +1068,8 @@ void _watch(PlainBuild b) {
   pipe(
     b.s,
     [
-      v3(0.0122, 0.002, -0.047),
+      v3(0.0112, 0.0062, -0.0465),
+      v3(0.0145, 0.002, -0.0485),
       v3(0.022, 0.002, -0.05),
       v3(0.034, 0.002, -0.044),
       v3(0.042, 0.002, -0.03),

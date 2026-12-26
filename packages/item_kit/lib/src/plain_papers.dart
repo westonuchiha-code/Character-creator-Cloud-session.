@@ -546,7 +546,8 @@ void _wanted(PlainBuild b) {
     open: 0,
   );
   // (The long flat part, its top in strips round the face: a piece of its
-  // own in the same plane, so a game can change it.)
+  // own in the same plane, so a game can change it. Cut at its corners,
+  // so no strip's corner falls halfway along another's edge.)
   void flat(Facets f, double x0, double za, double x1, double zb, Tex? t) {
     f.face(
       [v3(x0, th, za), v3(x1, th, za), v3(x1, th, zb), v3(x0, th, zb)],
@@ -557,8 +558,10 @@ void _wanted(PlainBuild b) {
     );
   }
 
-  flat(b.s, -hx, z0, hx, p0, null);
-  flat(b.s, -hx, p1, hx, z1, null);
+  for (final (x0, x1) in [(-hx, -ph), (-ph, ph), (ph, hx)]) {
+    flat(b.s, x0, z0, x1, p0, null);
+    flat(b.s, x0, p1, x1, z1, null);
+  }
   flat(b.s, -hx, p0, -ph, p1, null);
   flat(b.s, ph, p0, hx, p1, null);
   final pic = b.art(
