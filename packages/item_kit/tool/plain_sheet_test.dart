@@ -1,7 +1,8 @@
 // The review sheets for the plain items (healing and cures, repairs and
 // supplies, key items, scrap), drawn with engine3d's renderer (PS1 look):
 // each kind in every colourway, then its first colourway from the front,
-// from above, from behind, new and worn out, and at icon size.
+// from above, from behind, new and worn out. (Their inventory icons, small:
+// apps/character_creator/tool/small_icon_sheet_test.dart.)
 //
 //   flutter test tool/plain_sheet_test.dart --dart-define=OUT=/some/dir
 //       [--dart-define=FAMILY=cure] [--dart-define=ONLY=pillBottle]
@@ -65,7 +66,6 @@ class _Sheet {
     double yaw = 0.55,
     double pitch = -0.3,
     double zoom = 1.25,
-    int? res,
   }) async {
     final x = col * _cw, top = y;
     col++;
@@ -93,7 +93,7 @@ class _Sheet {
         ..root.add(floor)
         ..root.add(v.root),
       ItemShot(s.target, s.span * zoom, pitch, yaw).camera(),
-      RenderOptions(lowRes: res ?? (_ch / 1.15).round(), fog: false),
+      RenderOptions(lowRes: (_ch / 1.15).round(), fog: false),
     );
     canvas.restore();
     renderer.clearCache();
@@ -169,22 +169,6 @@ void main() {
           yaw: 0.5,
           pitch: flat ? -0.7 : -0.3,
           zoom: 0.95,
-        );
-        await s.cell(
-          d,
-          'icon size (48)',
-          yaw: 0.5,
-          pitch: flat ? -0.8 : -0.3,
-          zoom: 1.1,
-          res: 48,
-        );
-        await s.cell(
-          of(k.ways.last),
-          'icon size (32)',
-          yaw: 0.5,
-          pitch: flat ? -0.8 : -0.3,
-          zoom: 1.1,
-          res: 32,
         );
         // (The pictures a photograph can take.)
         if (ItemKit.slot('${fam}Picture') case final pics?

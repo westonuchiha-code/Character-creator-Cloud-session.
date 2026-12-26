@@ -17,6 +17,7 @@ import 'model.dart';
 import 'paint.dart';
 import 'plain_cures.dart';
 import 'plain_drops.dart';
+import 'plain_icons.dart';
 import 'plain_items.dart';
 import 'plain_materials.dart';
 import 'plain_keyitems.dart';
@@ -128,6 +129,7 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
     hold: b.hold ?? mid,
     holdRadius: b.holdRadius ?? math.min(size.x, size.z) / 2,
     bounds: (lo, hi),
+    icon: plainIcons[kind.id],
     points: {
       'top': Vector3(mid.x, hi.y, mid.z),
       'bottom': Vector3(mid.x, lo.y, mid.z),

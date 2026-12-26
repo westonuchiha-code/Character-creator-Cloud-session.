@@ -3348,6 +3348,7 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 | `suggest` | suggestions a game may ignore (below): `role`, `rarity`, `rarityName`, `droppedBy` |
 | `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
 | `bounds`, `size` | the item's real box, metres |
+| `iconView` | the angle its inventory icon is seen from (every item of every family has it): `{yaw, pitch, roll}` in radians. `yaw` 0 and `pitch` 0 look at its front (+Z), `pitch` -1.57 straight down on it; `roll` then turns the picture anticlockwise. Long thin things lie corner to corner and flat ones are seen face on, so they read at 32 pixels. To draw your own picture of the item the same way, put the camera there and fit the item to the square |
 
 **Suggestions (`suggest`).** Every plain item carries a plain hint for a
 game's item table; prices, effects and drop rates are the game's own.
@@ -3459,10 +3460,10 @@ texture. The border, back and wear stay as exported.
 | `slimeBlob` | a see-through blob of jelly, its core and bubbles inside | 9 cm across | `green`, `blue`, `pink`, `gold` (all clear) | slime; 1; `core` |
 | `silk` | spider silk wound on a spool, an end let down | 46 mm tall | `white`, `moon`, `gold`, `widow` | spider; 2; `metres`: 30 |
 | `venom` | a full venom sac with its duct | 60 mm | `green`, `purple`, `amber`, `red` | spider, scorpionCrab, bat; 3; `holds`: `venom`; `duct` |
-| `shellPlate` | a domed plate of shell, a broken spike each side | 14 x 8 cm | `red`, `blue`, `sand`, `purple` | scorpionCrab; 2 |
+| `shellPlate` | a piece torn off a crab's or turtle's back: ribs fanning to a toothed rim, a rough thick break | 14 x 11 cm | `red`, `blue`, `sand`, `purple` | scorpionCrab; 2 |
 | `stinger` | a tail tip: a bulb and its hooked sting | 76 mm | `amber`, `black`, `red`, `toxic` | scorpionCrab; 3; `tip` |
 | `spore` | a tied spotted pouch, spores heaped in its mouth | 60 mm tall | `red`, `purple`, `teal`, `yellow` | mushroom; 2; `holds`: `spores` |
-| `feather` | a flight feather with its quill | 15 cm | `white`, `crow`, `fire`, `teal` | bird; 1; `quill` |
+| `feather` | a broad flight feather, split here and there, with its curved quill | 16 cm | `white`, `crow`, `fire`, `teal` | bird; 1; `quill` |
 | `scale` | one big scale, a keel down it | 54 x 68 mm | `green`, `blue`, `gold`, `holo` | reptile; 3 |
 | `eyeLens` | a machine's eye: a lens under glass in its housing, a cut cable | 53 mm across | `red`, `blue`, `green`, `amber` | machine; 3; `lens` |
 
@@ -3473,13 +3474,13 @@ are `valuable` (`use`: `sell`).
 
 | `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
 |--------|------|------|--------------------------|----------------------------------|
-| `ore` | a broken lump of rock, seams of metal in it, a chip beside it | 10 cm | `iron`, `copper`, `silver`, `gold`, `star` | 1 |
+| `ore` | a broken lump of rock, crooked veins of metal running round it and crystals grown from them, two chips beside it | 8 cm | `iron`, `copper`, `silver`, `gold`, `star` | 1 |
 | `ingot` | a poured bar, its mark and fineness sunk in the top | 100 x 46 x 24 mm | `iron`, `copper`, `silver`, `gold`, `star` | 2 |
 | `cloth` | a flat bolt of cloth in a paper band, its end pulled out | 17 x 11 cm | `stripe`, `check`, `denim`, `dots` | 1; `metres`: 5 |
 | `leather` | a hide rolled up and strapped, on its end | 12 cm tall | `tan`, `black`, `red`, `blue` | 2 |
 | `wood` | three logs bound with two ropes | 16 x 9 cm | `oak`, `birch`, `cherry`, `blue` | 1; `logs`: 3 |
 | `rope` | a rope coiled in a stack, its whipped end let down | 12 cm across | `hemp`, `climb`, `hazard`, `sea` | 1; `metres`: 20 |
-| `statuette` | a little idol with a big round head, on a plinth | 12 cm tall | `gold`, `jade`, `rose`, `onyx` | 4 |
+| `statuette` | a little idol sat cross-legged, hands on its knees, long ears and a rayed headdress, on a plinth | 11 cm tall | `gold`, `jade`, `rose`, `onyx` | 4 |
 | `goblet` | a stemmed cup, a band of gems, filled to the brim | 10 cm tall | `gold`, `silver`, `copper`, `black` | 3 |
 | `crown` | a band with five points, a gem under each | 11 cm across | `gold`, `silver`, `rose`, `black` | 5; `wornOn`: `head` |
 | `coinPouch` | a tied pouch, coins in its mouth, three fallen out | 11 cm | `brown`, `red`, `purple`, `green` | 2; `holds`: `coins` |

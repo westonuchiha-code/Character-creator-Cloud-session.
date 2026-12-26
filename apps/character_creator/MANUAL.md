@@ -1682,7 +1682,10 @@ again to write, swipe to turn. Each change can be undone.
 
 Saving: Asset Locker Presets (kind `item`). Export: `.glb` plus
 `<name>.item.json` (game data). **Make inventory icon** saves a small menu
-picture to the Locker's Pictures.
+picture to the Locker's Pictures. Every item has its own icon angle: long
+thin things (a wrench, a syringe, a key) lie corner to corner, flat ones
+(cards, maps, records) are seen face on, so they still read when a game
+draws them 32 pixels wide. The angle is in the exported game data too.
 
 Saved items can be placed in rooms (section 11).
 

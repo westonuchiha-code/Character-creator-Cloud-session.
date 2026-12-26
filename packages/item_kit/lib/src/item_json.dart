@@ -34,6 +34,13 @@ String volumeHint(double ml) => ml < 100
     ? 'big'
     : 'huge';
 
+/// The angle the item's inventory icon is drawn from ([IconView]).
+Map<String, Object?> _icon(IconView v) => {
+  'yaw': _r(v.yaw),
+  'pitch': _r(v.pitch),
+  'roll': _r(v.roll),
+};
+
 /// What a game needs to show, hold and drink (or turn, spend, set) [m]
 /// (no design).
 Map<String, Object?> itemGameJson(ItemModel m) {
@@ -55,6 +62,7 @@ Map<String, Object?> itemGameJson(ItemModel m) {
       'hold': {'point': _v(i.hold), 'radius': _r(i.holdRadius)},
       for (final e in i.points.entries) e.key: _v(e.value),
       ..._size(lo, hi),
+      'iconView': _icon(m.iconView),
       'extra': i.carrier,
     };
   }
@@ -94,6 +102,7 @@ Map<String, Object?> itemGameJson(ItemModel m) {
     'hold': {'point': _v(i.hold), 'radius': _r(i.holdRadius)},
     'spout': _v(i.spout),
     ..._size(lo, hi),
+    'iconView': _icon(m.iconView),
     'carrier': i.carrier,
   };
 }

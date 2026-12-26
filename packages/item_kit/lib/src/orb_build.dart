@@ -67,6 +67,10 @@ ItemModel buildOrb(GameItemDesign d, FacetLook look) {
     hold: plan.pile ? mid : b.centre,
     holdRadius: plan.pile ? (hi.x - lo.x) / 2 : b.wide,
     bounds: (lo, hi),
+    // (A flat stone is seen from above, not by its edge.)
+    icon: single && hi.y - lo.y < 0.6 * (hi.x - lo.x)
+        ? const IconView(yaw: 0.5, pitch: -0.85)
+        : null,
     points: {
       'top': Vector3(mid.x, hi.y, mid.z),
       'bottom': Vector3(mid.x, lo.y, mid.z),

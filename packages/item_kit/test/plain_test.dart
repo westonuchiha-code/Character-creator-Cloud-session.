@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:character_kit/facet.dart' show glbJson, glbMeshBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
+import 'package:item_kit/src/plain_icons.dart';
 
 GameItemDesign _of(PlainKind k, PlainWay w, [double? wear]) => ItemKit.repair(
   GameItemDesign(
@@ -88,6 +89,39 @@ void main() {
         pages.add(base64Encode(m.page.buffer.asUint8List()));
       }
       expect(pages, hasLength(k.ways.length), reason: '${k.id} colourways');
+    }
+  });
+
+  test('every kind has its own icon view, told to games; every other item '
+      'has one too', () {
+    expect(plainIcons.keys.toSet(), {for (final k in plainKinds) k.id});
+    void told(ItemModel m, String why) {
+      final v = m.iconView, j = itemGameJson(m)['iconView'] as Map;
+      for (final (key, x) in [
+        ('yaw', v.yaw),
+        ('pitch', v.pitch),
+        ('roll', v.roll),
+      ]) {
+        expect(j[key], closeTo(x, 1e-4), reason: '$why $key');
+        expect(x.abs(), lessThan(3.2), reason: '$why $key');
+      }
+      final extras = glbJson(exportItemGlb(m))!['extras'] as Map;
+      expect(extras['iconView'], j, reason: '$why: in the .glb');
+    }
+
+    for (final k in plainKinds) {
+      final m = buildItemModel(_of(k, k.ways.first));
+      expect(m.iconView, same(plainIcons[k.id]), reason: k.id);
+      told(m, k.id);
+      // (A flat thing is seen on its face, never by its edge.)
+      final (lo, hi) = m.info.bounds;
+      final size = hi - lo;
+      if (size.y < 0.2 * size.x && size.y < 0.2 * size.z) {
+        expect(m.iconView.pitch, lessThan(-0.75), reason: '${k.id} face on');
+      }
+    }
+    for (final f in itemFamilies.where((f) => f.ready)) {
+      told(buildItemModel(ItemKit.presetsOf(f.id).first), f.id);
     }
   });
 
