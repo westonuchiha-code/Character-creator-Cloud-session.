@@ -1,0 +1,233 @@
+// Plain items (healing and cures, repairs and supplies, key items, scrap):
+// every kind builds in every colourway, resting on the ground at its real
+// size; colourways and wear change the picture; a clear colourway shows
+// what is inside; and every one exports like every other item (.glb with
+// its game data and grip, and the sidecar), read back here.
+import 'dart:convert';
+
+import 'package:character_kit/facet.dart' show glbJson, glbMeshBox;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:item_kit/item_kit.dart';
+
+GameItemDesign _of(PlainKind k, PlainWay w, [double? wear]) => ItemKit.repair(
+  GameItemDesign(
+    name: k.label,
+    family: k.family,
+    parts: {'${k.family}Kind': k.id, '${k.family}Way': '${k.id}.${w.id}'},
+    sliders: {if (wear != null) '${k.family}Wear': wear},
+  ),
+);
+
+/// The names monsters export with (monster_kit's types), and the kinds
+/// still to come.
+const _monsterTypes = [
+  'bat', 'rat', 'slime', 'spider', 'scorpionCrab', 'mushroom', //
+  'dog', 'cat', 'bird', 'reptile', 'machine',
+];
+
+void main() {
+  test('every plain family is ready, with a ready-made item per kind', () {
+    for (final (fam, label, _) in plainFamilies) {
+      expect(familyOf(fam).ready, isTrue, reason: fam);
+      expect(familyOf(fam).label, label);
+      expect(familyOf(fam).main, '${fam}Kind');
+      final presets = ItemKit.presetsOf(fam);
+      expect(
+        {for (final d in presets) d.part('${fam}Kind')},
+        {for (final k in plainKindsOf(fam)) k.id},
+      );
+      for (final d in presets) {
+        expect(ItemKit.validate(d), isEmpty, reason: d.name);
+        expect(ItemKit.repair(d).toJson(), d.toJson(), reason: d.name);
+      }
+    }
+    expect({for (final k in plainKinds) k.id}, hasLength(plainKinds.length));
+    expect({
+      for (final d in plainPresets) d.name,
+    }, hasLength(plainPresets.length));
+    for (final k in plainKinds) {
+      expect(isPlainFamily(k.family), isTrue, reason: k.id);
+      expect(k.ways.length, inInclusiveRange(2, 5), reason: k.id);
+    }
+  });
+
+  test('every kind builds in every colourway: on the ground, its real '
+      'size, few triangles', () {
+    for (final k in plainKinds) {
+      final pages = <String>{};
+      for (final w in k.ways) {
+        final d = _of(k, w);
+        final why = '${k.id} ${w.id}';
+        expect(ItemKit.validate(d), isEmpty, reason: why);
+        final m = buildItemModel(d);
+        final (lo, hi) = m.info.bounds;
+        expect(lo.y, closeTo(0, 2e-4), reason: '$why rests on the ground');
+        final size = hi - lo;
+        final big = [size.x, size.y, size.z].reduce((a, b) => a > b ? a : b);
+        expect(big, inInclusiveRange(0.015, 0.75), reason: '$why size');
+        // (Over its own middle, so it turns in place in a menu.)
+        expect((lo.x + hi.x).abs() / 2, lessThan(big * 0.2), reason: why);
+        expect((lo.z + hi.z).abs() / 2, lessThan(big * 0.2), reason: why);
+        expect(m.triangleCount, inInclusiveRange(12, 1400), reason: why);
+        // (The hand's hold is on the item.)
+        final h = m.info.hold;
+        expect(h.x, inInclusiveRange(lo.x - 1e-6, hi.x + 1e-6), reason: why);
+        expect(h.y, inInclusiveRange(lo.y - 1e-6, hi.y + 1e-6), reason: why);
+        expect(h.z, inInclusiveRange(lo.z - 1e-6, hi.z + 1e-6), reason: why);
+        expect(m.info.holdRadius, greaterThan(0), reason: why);
+        if (w.clear) {
+          expect(m.clearBody, isNotNull, reason: '$why clear');
+          final names = {for (final p in m.pieces) p.name};
+          expect(names, contains('shell'), reason: why);
+          expect(
+            names.intersection({'inside', 'liquid'}),
+            isNotEmpty,
+            reason: '$why: a clear shell shows what is inside',
+          );
+        }
+        pages.add(base64Encode(m.page.buffer.asUint8List()));
+      }
+      expect(pages, hasLength(k.ways.length), reason: '${k.id} colourways');
+    }
+  });
+
+  test('wear changes the picture, never the shape', () {
+    for (final k in plainKinds) {
+      final a = buildItemModel(_of(k, k.ways.first, 0));
+      final b = buildItemModel(_of(k, k.ways.first, 1));
+      expect(a.triangleCount, b.triangleCount, reason: k.id);
+      final same =
+          base64Encode(a.page.buffer.asUint8List()) ==
+          base64Encode(b.page.buffer.asUint8List());
+      expect(same, isFalse, reason: '${k.id}: wear shows');
+      expect(itemGameJson(a)['wear'], 0);
+      expect(itemGameJson(b)['wear'], 1);
+    }
+  });
+
+  test('a kind keeps to its own colourways; shuffles build', () {
+    for (final (fam, _, _) in plainFamilies) {
+      final kinds = plainKindsOf(fam).toList();
+      final a = kinds.first, b = kinds.last;
+      // (Another kind's colourway is dropped for the kind's own first.)
+      final wrong = ItemKit.repair(
+        GameItemDesign(
+          family: fam,
+          parts: {
+            '${fam}Kind': b.id,
+            '${fam}Way': '${a.id}.${a.ways.first.id}',
+          },
+        ),
+      );
+      expect(wrong.part('${fam}Way'), '${b.id}.${b.ways.first.id}');
+      for (var seed = 0; seed < 12; seed++) {
+        final d = ItemKit.shuffle(ItemKit.startOf(fam), null, seed);
+        expect(ItemKit.validate(d), isEmpty, reason: '$fam $seed');
+        expect(buildItemModel(d).triangleCount, greaterThan(0));
+      }
+    }
+  });
+
+  test('every plain item exports: the .glb read back, and the sidecar', () {
+    for (final k in plainKinds) {
+      for (final w in [k.ways.first, k.ways.last]) {
+        final d = _of(k, w, 0.6);
+        final why = '${k.id} ${w.id}';
+        final m = buildItemModel(d);
+        final glb = exportItemGlb(m);
+        final json = glbJson(glb)!;
+        final extras = json['extras'] as Map;
+        for (final j in [extras, itemGameJson(m)]) {
+          expect(j['family'], k.family, reason: why);
+          expect(j['kind'], k.id, reason: why);
+          expect(j['use'], k.use, reason: why);
+          expect(j['colourway'], w.id, reason: why);
+          expect(j['clear'], w.clear, reason: why);
+          expect(j['wear'], 0.6, reason: why);
+          expect(j['restsOn'], k.rests, reason: why);
+          expect(j['material'], k.material, reason: why);
+          expect((j['hold'] as Map)['point'], hasLength(3), reason: why);
+          expect(j['size'], hasLength(3), reason: why);
+          // (Suggestions a game may ignore.)
+          final sug = j['suggest'] as Map;
+          expect(
+            ['use', 'material', 'valuable', 'equip', 'key'],
+            contains(sug['role']),
+            reason: why,
+          );
+          expect(sug['rarity'], inInclusiveRange(1, 5), reason: why);
+          expect(plainRarityNames, contains(sug['rarityName']), reason: why);
+          expect(sug['droppedBy'], k.from, reason: why);
+          for (final t in k.from) {
+            expect(_monsterTypes, contains(t), reason: '$why from $t');
+          }
+        }
+        // (Its texture, its pieces and the hand's grip are in the file.)
+        expect(json['images'], hasLength(1), reason: why);
+        final nodes = [
+          for (final n in json['nodes'] as List) (n as Map)['name'],
+        ];
+        expect(nodes, contains('grip'), reason: why);
+        final meshes = {
+          for (final n in json['meshes'] as List) (n as Map)['name'],
+        };
+        expect(meshes, {for (final p in m.pieces) p.name}, reason: why);
+        final box = glbMeshBox(glb);
+        final (lo, hi) = m.info.bounds;
+        expect(box.min[1], closeTo(0, 1e-3), reason: why);
+        expect(box.max[1], closeTo(hi.y, 1e-3), reason: why);
+        expect(box.min[0], closeTo(lo.x, 1e-3), reason: why);
+        final side = jsonDecode(itemSidecar(m)) as Map;
+        expect(side['kind'], k.id, reason: why);
+        final back = GameItemDesign.fromJson(side['design']);
+        expect(back.toJson(), d.toJson(), reason: why);
+        expect(
+          buildItemModel(back).triangleCount,
+          m.triangleCount,
+          reason: '$why builds again from its sidecar',
+        );
+      }
+    }
+  });
+
+  test("the photograph's picture is chosen, exported and can be swapped", () {
+    final k = plainKind('photo')!;
+    final slot = ItemKit.slot('keyitemPicture')!;
+    final pages = <String>{};
+    for (final o in slot.options) {
+      final d = _of(
+        k,
+        k.ways.first,
+      ).copyWith(parts: {..._of(k, k.ways.first).parts, slot.id: o.id});
+      expect(ItemKit.validate(d), isEmpty, reason: o.id);
+      final m = buildItemModel(d);
+      pages.add(base64Encode(m.page.buffer.asUint8List()));
+      final glb = exportItemGlb(m);
+      final json = glbJson(glb)!;
+      final extras = json['extras'] as Map;
+      expect(extras['picture'], o.id);
+      // (Where the picture is on the texture, for a game's own picture:
+      // a square inside the page.)
+      final r = [for (final v in extras['pictureRect'] as List) v as num];
+      expect(r, hasLength(4));
+      expect(r.every((v) => v >= 0 && v <= 1), isTrue, reason: '$r');
+      expect(r[2] - r[0], closeTo(r[3] - r[1], 1e-6));
+      expect(r[2] - r[0], greaterThan(0.2));
+      expect(extras['pictureSize'], hasLength(2));
+      // (And the picture is a piece of its own in the file.)
+      final meshes = {
+        for (final n in json['meshes'] as List) (n as Map)['name'],
+      };
+      expect(meshes, containsAll(['item', 'picture']));
+      final side = jsonDecode(itemSidecar(m)) as Map;
+      final back = GameItemDesign.fromJson(side['design']);
+      expect(back.part(slot.id), o.id);
+    }
+    expect(pages, hasLength(slot.options.length));
+    // (Only the photograph has a picture to pick.)
+    for (final other in plainKindsOf('keyitem')) {
+      final d = _of(other, other.ways.first);
+      expect(slot.when!(d), other.id == 'photo', reason: other.id);
+    }
+  });
+}

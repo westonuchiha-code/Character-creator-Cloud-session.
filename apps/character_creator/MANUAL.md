@@ -49,6 +49,8 @@ says what each file is for.
 23. [Lighting](#23-lighting)
 24. [Character Creator (non-anime)](#24-character-creator-non-anime)
 
+24. [Fonts](#24-fonts)
+
 ---
 
 ## 1. What each creator makes
@@ -63,11 +65,12 @@ All creators are inside the one app. Open them from the Start menu.
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
-| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys, chests | `item` | `.glb` + `.item.json`, inventory icon |
+| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys, chests, plain items (healing and cures) | `item` | `.glb` + `.item.json`, inventory icon |
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
-| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations, the racing HUD in ten styles | (pictures) | `.png` strip + `.ui.json` |
+| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, item kinds, windows, bars, loading animations, the racing HUD in ten styles, wanted poster, vehicle panel, mail window, shop rows, equipment and save slots, map markers, battle screen changes | (pictures) | `.png` strip + `.ui.json` |
+| Fonts | Our own eight pixel fonts for a game's text | (fonts) | `.ttf` + glyph sheet `.png` with `.fnt` metrics |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
@@ -222,7 +225,8 @@ right change a setting on the spot; B or Start closes.
   (section 24).
 - **Effects**: the effects library (section 13).
 - **Game UI**: the game interface kit (section 22).
-- **Game pack** (from the Character Creator). The Poster maker is hidden (see section 14).
+- **Fonts**: our own pixel fonts as game files (section 24).
+- **Game pack**. Effects, Game UI, Fonts and the Game pack are the suite's own tools: they are in every creator's Start menu and open the same from each. The Poster maker is hidden (see section 14).
 
 **Page 2: Save**
 
@@ -592,8 +596,8 @@ character: they only change how it is shown.*
   Energy, JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
-  over), Climbing and ledges, Grooves and Hip hop steps, and the
-  Emotions groups (below).
+  over), Climbing and ledges, Grooves and Hip hop steps, the
+  Emotions groups and Model poses (both below).
   With gear held, moves that don't suit it are marked with a hand icon: the
   gear is put away while they play. The exported .glb says the same in
   each clip (`gear: held` or `stowed`), so a game or Clip Studio hides
@@ -689,8 +693,30 @@ character: they only change how it is shown.*
   need. Kneeling and squatting keep to the floor. Every one goes into
   the exported `.glb` naming its mood and the mood's face textures
   (EXPORTS.md, Emotions).
+- **Model poses**: poses to show a character in, and to check a new
+  body or outfit on. Each is held with a little life in it (breathing, a
+  small shift of the weight) and loops: hands on hips turned away and
+  looking back; hands on hips with a hip out and the legs crossed; the
+  lookout (side on, a knee raised, a hand shading the eyes); sitting on
+  the floor leaning back on the hands with a leg kicked up; a shoulder
+  on a wall with the ankles crossed and a hand to the forehead; ten
+  standing fashion poses (looking back over the shoulder, a hand in the
+  hair, hands behind the head, a hand on the hip looking aside, leaning
+  forward with a hand on the thigh, hands together in front, holding the
+  other elbow, a foot forward, hands on the belt, side on with the arms
+  folded); a foot kicked up behind with a smile; the power stance; a fore
+  arm on the head with a thumb in the pocket. The one-sided ones also
+  come mirrored. The hands are put on each character's own hips, head,
+  thigh, belt, pocket or elbow, and on the floor when sitting, so they
+  fit every body and size. The wall of the leaning pose is not drawn
+  here; the exported `.glb` says which side leans and where the wall
+  stands (EXPORTS.md, Model poses). All of them are also on the Pose
+  page. The poses as made go into every exported `.glb`; the mirrored
+  ones go in with "all moves", and the file names each pose's mirrored
+  twin so a game can ask for it.
 - **Pose**: the pose used for the saved picture and the exported `.png`
-  ("As on stage", or a list of portrait poses).
+  ("As on stage", or a list of portrait poses, the model poses among
+  them).
   The list of poses is also written in the exported `.glb`
   (`clipSet.poses`: each pose's move and the second it is stopped at), so
   a game can strike the same poses.
@@ -1611,7 +1637,8 @@ can also star in posters.
 Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
-Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests.**
+Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
+Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables, Charms & trinkets.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -1664,6 +1691,48 @@ Each family has its own categories:
   (kind, `padlock` node a game can take off, `keyhole` point), `loot`
   (`loot` node, `point`, `room` min/max, `shape` box or round),
   `contents`, `state`, and the points `lootSpot`, `front`, `keyhole`.
+- **Plain items** are things a game needs one or two models of, so they
+  have only two pages: Type (the **Kind**) and Colour (its **Colourway**
+  and a **Wear** slider from new to well used: scuffs, grime, chipped
+  paint, rust, stains). A colourway marked clear has a see-through shell
+  with what is inside modelled. Each exports with its `kind`, a `use`
+  hint, `colourway`, `clear`, `wear`, `restsOn` and where a hand holds it.
+  - **Healing & cures:** Pill bottle, Capsule, Blister pack, Bandage roll,
+    First-aid kit (a carry case), First-aid pouch, Syringe, Auto-injector,
+    Ointment tube, Salve tin, Antidote vial, Ampoule.
+  - **Repairs & supplies:** Toolbox, Wrench, Repair kit (clear lids show
+    the patches, glue and tool inside), Fuel can, Oil bottle, Oil can,
+    Car battery, Battery cell, Box of bullets, Shotgun shell, Rifle round,
+    Ammo belt, Rocket. Brass and copper tarnish instead of rusting.
+  - **Key items:** Folded map, Sealed letter, Photograph, ID card,
+    Keycard, Hand radio, Hand-held computer. The Photograph has one more
+    row, **Picture** (City at dusk, Beach, Desert road, Two friends,
+    House, Not developed); its colourways tone the picture (yellowed,
+    sepia, cool). A game can put its own picture on an exported photo.
+    Clear keycards, radios and computers show the coil, board and cells
+    inside.
+  - **Scrap** (to collect or sell): Gear, Double gear, Pipe piece, Wire
+    coil, Circuit board, Bent metal plate, Screws and bolts, Old piston,
+    Spark plug. Colourways are the metal or its paint (steel, brass,
+    rusty iron, machine colours); Wear adds rust, tarnish and chips.
+  - **Monster drops** (what monsters leave behind): Fang, Claw, Bone,
+    Rolled pelt, Bat wing, Slime in a jar, Slime jelly (a see-through
+    blob), Spider silk, Venom sac, Shell plate, Stinger, Spore pouch,
+    Feather, Scale, Machine eye. Each exports which kinds of monster
+    might drop it.
+  - **Materials & valuables** (to craft with or sell): Ore lump and Ingot
+    (iron, copper, silver, gold, star metal), Bolt of cloth, Leather roll,
+    Wood bundle, Rope coil; Statuette, Goblet, Crown, Coin pouch, Pearl in
+    its shell, Pocket watch, Music box, Camera (also clear), Rare trading
+    card, Gold record.
+  - **Charms & trinkets** (things a character equips that are not clothes
+    or weapons): Ring, Amulet, Lucky dice, Badge, Wristband, Power chip
+    (also clear), Sticker, Dog tags. One shape each, many colourways; each
+    exports where it might be worn.
+  - Every plain item also exports a **suggestion** a game may ignore: what
+    it is for (use, material, valuable, equip, key item), how rare (1 to
+    5) and which monsters might drop it. Prices and effects are the
+    game's.
 
 **Read and write (books):** opens the book on two facing pages. The d-pad
 moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds
@@ -1684,7 +1753,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.**
+Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, Logic, Battle, Spots.**
 
 ### Room
 
@@ -2182,6 +2251,37 @@ rocks, flowers and grass, and a battle set-up on the trampled clearing.
 Load it to walk round in, to start your own area from, or to export
 straight away.
 
+**Ready-made boss battle place: The scrapyard.** Also in Load >
+Ready-made: a 64 m × 64 m fenced yard for a boss fight, made from things
+the creator already has. A worn asphalt pad in the dirt; heaps of scrapped
+car parts up to 5 m high behind the boss and down both sides, stacks of
+old tyres taller than a person, piles of doors and bonnets, junk rolled
+off the heaps at their feet; six wrecked cars from the Car Creator, each
+a different body; shipping containers along the sides, the
+gantry crane, tanks and a chimney behind, a press and its conveyor, an
+engine hoist, floodlights at the pad's corners, barricades and cones at the way in, the city behind.
+Its battle set-up has the party's four spots inside the way in and one
+enemy spot across the pad, with 9 m clear round it and a camera that has
+a nine-metre boss whole (the Monster Creator's junkyard ape fits). Wet
+after rain; the export carries its dry look too.
+
+**Ready-made battle places: The desert road, The town street, The great
+hall.** Also in Load > Ready-made. Each has four party spots, four enemy
+spots for a small group, one spot for a huge enemy instead of the group,
+room for a parked vehicle, and its own camera.
+- *The desert road* (64 m x 48 m): a two-lane road through sand and low
+  dunes, poles and wires down one side, a roadside stop with a water tank,
+  standing stones, palms and a farm fence. The fight is on the road.
+- *The town street* (64 m x 48 m): a wide street with a row of different
+  buildings behind it and a paved square in front, a bus stop, benches and
+  lamps, road works shutting the far end. The fight runs along the street.
+- *The great hall* (40 m x 34 m, 8 m high): stone walls and slabs under a
+  beamed ceiling, a row of pillars, tables and benches, an open archway at
+  each end. The fight runs along the hall.
+The huge enemy's spot and the vehicle's place come with these set-ups and
+are saved and exported with them; the Battle page moves only the party,
+the enemies and the camera.
+
 **Ready-made outdoor area: Lakeside edge of town.** Also in Load >
 Ready-made: 50 m × 50 m where a small town meets the wild. A town street
 with pavements runs across the middle. Along its back stand five different
@@ -2219,6 +2319,16 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   and it is in your hand in Place.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
+- **Wrecked cars**: your saved Car Creator cars, then the ready-made ones.
+  Pick one and it is in your hand in Place as a wreck (every part of it at
+  the wrecked stage): scenery for a scrapyard, a roadside or a back lot. It
+  takes up its real size (each of the nine bodies its own), turns like any
+  object, nothing else can be put on it and nobody walks through it; Place
+  calls it "Wrecked" and the car's name. It is saved with the room and
+  exported with it every way: Export 3D model writes the car as its own
+  file beside the room's, and a Game pack and Export whole place do the
+  same (EXPORTS.md, Cars standing in a room). A game can show the same car
+  less damaged: its file holds every damage stage.
 - **Low detail, for other creators**: the soda cans (shut, open, crushed,
   tall), the glass and plastic bottles and the beer glass also come in a
   low-detail version (8 sides, fewer rings, no pull tab or cap underside:
@@ -2557,7 +2667,10 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
 - **Industrial objects** (group **Industrial**), for yards between
   warehouses: **Tank on legs**, **Pipe run** (sections butt end to
   end), **Pipe bridge** (pipes carried over a road; a car drives
-  under), **Shipping container** (things can stand on it), **Yard
+  under), **Shipping container** (things can stand on it), **Scrap heap,
+  big**, **Scrap heap**, **Piles of car panels** and **Stacks of old
+  tyres** (a junkyard's, made of the Car Creator's own parts; their three
+  paints are colourways: grape, cobalt, rusted through), **Yard
   floodlight** (a strong light on a mast, its beam's pool on the ground
   at night), **Gantry crane** (a car drives under it; a light),
   **Loading dock** (a car drives up its ramp), **Yard wall**, **Concrete
@@ -2573,13 +2686,12 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   bridges and the crane over them, floodlights, poles with wires from
   one to the next, a harbour and a city behind, and ways through an
   alley, the container stacks, a shed whose walls break, and the
-  loading dock. These two areas also use three things that have no
-  page of their own in the Room Creator yet (they are in the saved room
-  and in the export, and stay when you edit the area): **linings**
-  (walls of cedars or cut rock that follow a road round its bends),
-  **wires** hung from utility pole to utility pole, and a **far
-  backdrop** round the area (hills, wooded hills, mountains, a city
-  skyline or a harbour). EXPORTS.md, "Forest and industrial areas".
+  loading dock. These two areas also use three things picked on the
+  **Surroundings** page (below): **walls** of cedars or cut rock that
+  follow a road round its bends, **wires** hung from utility pole to
+  utility pole, and a **far backdrop** round the area (hills, wooded
+  hills, mountains, a city skyline or a harbour). EXPORTS.md, "Forest
+  and industrial areas".
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
@@ -2706,6 +2818,38 @@ step), so if a game hides or swaps a building, the ground is still
 there. Everything is in the exported room .glb (see EXPORTS.md,
 Buildings).
 
+### Surroundings (outdoor areas)
+
+What closes an outdoor area in, so a road never runs out into empty sky.
+Indoors the page only says so.
+
+- **Backdrop**: what stands far off all the way round the area: None, Far
+  hills, Wooded hills, Mountains, City skyline or Harbour.
+- **Wires**: Off or On. On hangs wires from pole to pole between the
+  area's utility poles (Objects, Street group). With fewer than two poles
+  near each other there is nothing to hang them on.
+- **Tree and rock walls**: a wall of cedars or a cut rock face that
+  follows a street round its bends and up its slopes. It needs a street
+  (Terrain, Streets). Up to 24.
+  - **Add a wall**: Wall of cedars or Cut rock face. It goes along the
+    street the wall you were changing is on (else the first street), on
+    its left, or its right if the left is taken.
+  - **Wall**: which one you are changing, when there is more than one.
+  - **Kind**, **Colourway**.
+  - **Along** (which street), **Side** (Left or Right of the way the
+    street was laid), **From** and **To** (where along the street it
+    starts and ends), **Out from the road** (0 to 12 m beyond the pavement
+    or guardrail).
+  - **Height**: cedars 8 to 18 m, rock 1.5 to 9 m.
+  - **Remove this wall**.
+
+  Where a wall would cross another road, a building, a bridge, water or
+  the area's edge it stops and starts again past it. A wall is solid: a
+  car does not go through it.
+
+All three are saved with the area and are in its `.glb` (EXPORTS.md,
+"Forest and industrial areas").
+
 ### Place
 
 The d-pad moves the cursor over the floor.
@@ -2755,7 +2899,8 @@ the game.
   camera leaves it; **Look through the battle camera** goes back.
 - On the ground: blue rings are the party's spots, red rings the
   enemies'. Each has a tick showing which way it faces (each side faces
-  the other).
+  the other). A purple ring is one huge
+  enemy's; teal rings are parked vehicles.
 - **Move the spots**: the d-pad moves the cursor; A picks up the spot
   there (it turns amber) and A again puts it down where the cursor is;
   B lets go of it, and B again is done. With a mouse or touch, click or
@@ -2763,6 +2908,13 @@ the game.
   than 0.6 m.
 - **Party**: 1 to 4 spots. **Enemies**: 1 to 6 spots. New ones go on
   along their row.
+- **Huge enemy**: None or One: the spot of a boss that stands alone in the
+  group's place. The set-up can hold both; the game uses one or the other.
+- **Parked vehicles**: None to 4 spots, for a game where the party's
+  cars, tanks or mounts stand in the fight. The first goes behind the
+  party, the rest along a row; move them like any spot. What stands on
+  them is the game's choice. They point at the enemies; one that came with
+  a ready-made battle place keeps its own way when moved.
 - **Battle camera from this view**: the camera as you have turned it
   becomes the battle camera. **Frame both sides** goes back to the camera
   that frames every spot by itself (it moves with the spots).
@@ -2775,7 +2927,7 @@ the game.
 - In **Walk around** the backdrop is left out.
 
 Saved with the room. In its `.glb` the spots are empty nodes
-(`battle_party_0`... and `battle_enemy_0`...), the camera is a real glTF
+(`battle_party_0`..., `battle_enemy_0`... and `battle_vehicle_0`...), the camera is a real glTF
 camera (`battle_camera`), and the backdrop is `battle_backdrop` (see
 EXPORTS.md, "Battle set-up"). The rings are only in the editor.
 
@@ -2783,8 +2935,12 @@ EXPORTS.md, "Battle set-up"). The rings are only in the editor.
 
 Named points a game puts things at, in a room or an outdoor area:
 
-- **Add a start / exit / person / chest spot** puts one on the cursor's
-  square (not on top of another; up to 16 of each).
+- **Add a start / exit / person / chest / shop counter / bed / parked
+  vehicle spot** puts one on the cursor's square (not on top of another;
+  up to 16 of each). A shop counter spot faces the way the shopkeeper
+  faces; a parked vehicle spot faces the way its nose points. The spots
+  only mark the places: what a game does at a counter, a bed or a parked
+  vehicle is the game's.
 - **Move the spots**: the d-pad moves the cursor, A picks up the spot
   under it and puts it down, X (R on a keyboard) turns it an eighth, B is
   done. A click or tap does what A does.
@@ -2792,11 +2948,13 @@ Named points a game puts things at, in a room or an outdoor area:
   for an exit **Leads to** (a saved or ready-made room's name, like a
   building's door), and **Take this spot away** (undo brings it back).
 - On the ground: green rings are starts, amber exits, blue people, gold
-  chests; a tick shows the way each faces, a white ring the chosen one.
+  chests, pink shop counters, violet beds, teal parked vehicles; a tick
+  shows the way each faces, a white ring the chosen one.
   A spot on a deck stands on the deck.
 
 Saved with the room. In its `.glb` each is an empty node named
-`mark_start_0`, `mark_exit_0`, `mark_npc_0`, `mark_chest_0`... (see
+`mark_start_0`, `mark_exit_0`, `mark_npc_0`, `mark_chest_0`,
+`mark_shop_0`, `mark_bed_0`, `mark_vehicle_0`... (see
 EXPORTS.md, "Marked spots"). The rings are only in the editor.
 
 ### Walk around
@@ -2884,6 +3042,42 @@ the room it leads to), people and chests. Exports: each room is its own
 `.room.json` and `.glb`, and a `.building.json` joins them (EXPORTS.md,
 Dungeons).
 
+**New dungeons from a number.** At the top of the Dungeons tab are **New
+cave**, **New ruin**, **New sewer** and **New factory**. Pick one and a
+number is offered; take it as it is (Done, or Start on a controller) and
+a new dungeon of that kind is made from it and opened at its way in:
+other rooms, other sizes, doors, stairs, the locked door and its lever,
+chests, water and rubble all somewhere else, in the same finishes and
+with the same things as the ready dungeon of that kind. Its name ends in
+its number (Hollow Grotto 4821), and the message says so. To get the
+same dungeon again later, pick the same kind and type that number over
+the one offered: the same number always makes the same dungeon. Each
+kind's own number (cave 1987, ruin 1998, sewer 2001, factory 2003) is
+its ready dungeon. Every new dungeon is checked by walking it before you
+see it: every room can be reached from the way in, the lever before its
+locked door, and nothing stands in a doorway. The new ones made this
+session are listed in the Dungeons tab above the ready ones (the newest
+first, twelve at most), walk mode goes through them room to room, and
+they are offered under Export whole place and in the Game pack's Whole
+places. A room you save from one finds its dungeon again by the number
+in its name.
+
+**Export whole place** (Start menu, Save page) writes a whole dungeon or
+the whole apartment building for a game in one go. Pick the place (the
+one the room on screen belongs to is first): Sunny Court, Echo Cave, Moss
+Ruin, Old Drain or Rust Works. You get one folder named after it with:
+- `<place>.building.json`: the list of rooms and which door leads to
+  which room;
+- for every room, `<key>.room.json` (the room, as the Room Creator opens
+  it) and `<key>.glb` (its model, the same file **Export 3D model**
+  writes, with its skid marks and other times of day beside it).
+
+If you changed the room on screen (and kept its doors), it goes out as
+you changed it; the other rooms go out as made. A dungeon is about 3 MB,
+Sunny Court about 35 MB. Where it goes: Windows and Linux:
+`Documents/Character Creator/<place>`; Android: `Asset Locker/Places/<place>`.
+The Game pack (section 15) can take whole places too.
+
 Camera shots: From the corner, From the front, From above, Low down,
 Inside. The walls on the camera's side cut away so you can see in.
 
@@ -2936,7 +3130,8 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
-**scorpion / crab** and the **walking mushroom**. The **Monster** row at the top
+**scorpion / crab**, the **walking mushroom** and the **junkyard ape** (a
+boss). The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -3147,6 +3342,56 @@ Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows
 its number of legs.
 
+### Junkyard ape (a boss)
+
+A scrapyard gorilla about 9 m tall that walks on its knuckles: a dark
+frame plated in the Car Creator's own doors, bonnets, bumpers, wings and
+wheels, with traffic cones down its spine and for teeth, tyres for
+shoulders, elbows and knees, four wheels a fist for knuckles and two
+exhaust stacks. Every plate is a piece of its own, so its death can drop
+them all.
+
+- **Parts**: Back (Spine: traffic cones, tall cones, cut exhaust pipes or
+  bare; Exhaust stacks: two, four or none), Arms (Shoulders: tyres under
+  bonnets or bare tyres; Knuckles: four wheels or a bumper), Head (Teeth:
+  cones, cones and tusks, or none) and Wear (the paint: scratched, fresh,
+  weathered or rusty). Every choice works in every move, in its second
+  phase and in its death. Ready-made ones: Knuckle Wrecker, Rust Kong,
+  Showroom Bruiser, Grape Crusher.
+- **Colours**: Colourway (Site yellow, Fire truck, Grape soda, Bubblegum)
+  and three paints: head, chest and fists; spine and arms; sides and ribs.
+  Each is a car paint with the Car Creator's scratched wear.
+- **Moves**: idle, battle idle, low on health idle (sagging, leaning on
+  one fist), buffed up idle (reared up, fists pumping), double fist slam,
+  backhand swipe, lunging bite, hit, knocked back (shoved 2.5 m), a
+  knuckle walk, an entrance (drops out of the sky and roars), a roar,
+  guard, a stagger (goes down, stays dazed, gets back up), a chest-beating
+  victory, its second phase, and its
+  death: it buckles and falls apart, every plate, cone, tyre and wheel
+  coming to lie on the ground.
+  More attacks: a leaping ground pound (both fists down together, a spot
+  in the export for a shock ring), a thrown lump of scrap (dug out of its
+  own chest; the lump is a piece of its own a game can fly anywhere), a
+  charge that ends in a shoulder hit and backs off again, a roar that
+  powers it up, and a low sweep across the whole front that reaches the
+  whole party. Each has a wind-up to read, its hit moment and place in
+  the export, and ends standing as it idles.
+- **Shadow**: every monster's export says the soft shadow it stands in (the
+  ape's has one more under each fist and foot, that goes when it lifts).
+
+Poison, burn, freeze, sleep, stun and the buffs are the effect library's
+own, the same as on every monster: the ape's file carries the points they
+play on (feet, hips, chest, head, mouth) and its height.
+
+Camera shots: Whole monster, Face, Fists, Side, Spine from behind, From
+above, Moving room (the Moves page).
+
+Its second phase (the move "Second phase: bursts its armour off"): it
+throws its chest out and the outer armour flies off, baring a glowing
+furnace in its chest, its weak point. Its file also lists its parts
+(head, chest armour, back and spikes, each arm, each leg) with the pieces
+of each, so a game can knock them off one part at a time.
+
 ### Saving and export (all kinds)
 
 Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
@@ -3164,7 +3409,9 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Emotes.**
+Field, Emotes, Shooting, Wasteland, Driving,
+Walking, Battle, Hits, Monster attacks,
+Magic sizes, Weather.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3225,7 +3472,82 @@ Field, Emotes.**
   light over an exit spot, and a low curtain of rising motes along the
   edge of an area (2 m; set copies side by side). The exit markers can be
   **tinted** like the magic.
-- Emotes: small emote bubbles (5 frames, holding the last).
+- Emotes: small emote bubbles (5 frames, holding the last): surprise,
+  question, sad, love, anger, sweat drop, music, silence, sleep, idea,
+  gloom.
+- Shooting: everything a gun fight needs, 24 effects. **Muzzle flashes**
+  for a pistol, rapid fire (looping while the trigger is held), a
+  shotgun, a big cannon and an energy gun, each with its smoke and, where
+  the gun throws one, its casing. **Shots in flight**: a tracer round, a
+  burst of three, a cannon shell, a rocket on its smoke trail and an
+  energy bolt, each drawn travelling 2.5 m from the muzzle to the target
+  (the file says how long it takes, so the hit starts on time), and a
+  tracer, a shell and a rocket as short loops for a game that moves the
+  shot itself. **Blasts** in three sizes (small, medium, large). **Hits**
+  on metal (sparks), earth (a kick of dust), flesh and a shield, and a
+  **miss** whipping past the head. A **charge glow** (looping), a **reload
+  glint**, and a **burst raked across a whole row** of targets. Guns point
+  right with the flash's start on the muzzle. The energy flash, the energy
+  bolt, the shield hit, the charge glow and the flesh hit (the blood's
+  colour) can be **tinted** (as made, gold, red, teal, violet, blue,
+  white, green). Flashes, smoke and blasts are drawn in solid colour, so
+  they show on a bright scene as well as a dark one. They are flat
+  effects only (no voxel versions yet).
+- Wasteland: 15 effects for a wasteland world. **Weather**: a sandstorm
+  and dust blowing along the ground (both made to be laid side by side
+  to cover any area), a dust devil and heat shimmer. **Machines**: one
+  sparking and shorting out (looping), one shocked, one dying (it
+  stutters, then blows). **Oil and acid**: an oil spray, an acid splash
+  and acid eating at metal (looping). **Heavy fire**: a missile lobbed
+  in an arc on its smoke trail, a salvo of four rockets, casings thrown
+  out (a handful, and a looping stream) and a strike from the sky (a
+  shell comes down, then the big blast). The shock and the two acid
+  effects can be **tinted** like the shooting ones. Flat effects only.
+- Driving: what the car effects in the first group lacked. Sparks off
+  a wall (looping), speed lines for the whole screen and a side-on
+  tile of them, a skid mark to lay on the road (a start piece and a
+  strip that joins on for any length), a bonk between two cars,
+  confetti shot up and confetti coming down. The **tyre smoke** (in the
+  Effects group) can now be coloured: left/right picks white, red,
+  blue, yellow, green, pink or purple. Flat effects only.
+- Walking: small things for walking round a town or the country. A
+  step in sand, snow, a puddle and grass (dust is in the first group);
+  the light of a door opening; steam off food; chimney smoke; flies
+  round a bin; fireflies; falling leaves (laid side by side like snow);
+  a campfire's sparks. Flat effects only.
+- Battle: what the battle effects in the other groups lacked. Four
+  states that loop on a character: **silence** (a red cross through a
+  speech ring), **blind** (dark murk over the eyes), **slow** (indigo
+  drips) and **fast** (gold chevrons racing past). A **shield
+  breaking**, a **beaten monster fading** away from the feet up, and a
+  **boss's end** (2.6 seconds: bursts, shafts of light, one last blow).
+  Flat effects only.
+- Hits: a hit for each kind of attack, light and heavy. A **heavy stab**
+  (goes in at the front, out at the back), a **heavy blow** (a big
+  squashed star and cracks), **claws** (three lines), a **bite** (two
+  rows of teeth snapping shut) and a **whip** (the heavy one winds round
+  the target first), the last three in both weights. The light and heavy
+  cut, the light stab and the light blow are in the first group. All can
+  be **coloured** with left/right. Flat effects only.
+- Monster attacks: what a monster does. **Breath** of fire, ice or
+  poison in a widening cone; a **spat blob** (looping, the game moves
+  it) and its **splat**, which sticks and runs down; a **web** shot out
+  and the web it leaves (looping); a **spore cloud**; a **roar's
+  rings**; a **stomp** that throws stones; a **life drain** (looping,
+  drops fly from the target to the monster); the **dust of a dive**. All
+  can be **coloured** with left/right. Flat effects only.
+- Magic sizes: the **small** spell of each element (fire, ice,
+  lightning, wind, earth, water, light, dark). The medium and the big of
+  each are in Vape spells (`vape_fire`, `vape_fire_big` and so on), so
+  every element now has three sizes that read as one spell growing: the
+  same cloud and colours, with a dark outline that keeps them clear on a
+  bright scene. Can be **coloured** with
+  left/right. Flat effects only.
+- Weather: **heavy rain**, a **blizzard** and falling **ash** (laid side
+  by side and stacked to cover any area) and a **fog** drifting along
+  the ground (laid side by side). All loop, and can be **coloured** with
+  left/right. Light rain, its splashes and snow are in Field, the
+  sandstorm in Wasteland. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust
@@ -3411,7 +3733,7 @@ makes them all as PNGs in review/food_ads (MODE=<id> for one).
 
 ## 15. Game pack
 
-Start menu → **Game pack** (from the Character Creator). Puts many saved
+Start menu → **Game pack** (from any creator). Puts many saved
 things into one folder a game can load.
 
 1. Tick what goes in, from what the creators saved to the Asset Locker:
@@ -3419,7 +3741,25 @@ things into one folder a game can load.
    tick or clear the lot.)
    Under **Equip sets**, tick characters to get an equip set each (section
    17, "Equip set"): its outfits are the characters ticked above.
-   Above the lists: **Every effect and emote** (the flipbook sheets and
+   Under **Whole places**, tick Sunny Court or a dungeon to get the whole
+   place in `places/<place>/`: every room and the file that says which
+   door leads to which room (section 11, "Export whole place"). These
+   need nothing saved first.
+   Above the lists: **Inventory icons of each weapon and item packed**
+   (ticked to begin with): a small square picture of each weapon and item
+   for a game's menus, written beside it as `<name> icon.png`, and one for
+   each weapon a packed character carries. It is the same picture **Make
+   inventory icon** saves, so you no longer need to make them one by one
+   for a pack.
+   Under **Game UI**, tick a theme (PS1, Clean, Parchment, Neon, Candy,
+   Iron) to get the menu and battle pieces in that theme (arrows, cursors,
+   buttons, prompts, numbers, icons, windows, bars: under 1 MB), and tick
+   a **Racing HUD** style to get that style (about 2.5 MB each). They go in
+   `ui/` with `ui.json` listing them (section 22). The racing HUD is a
+   style at a time because all ten together are 25 MB.
+   **Our fonts** puts all eight pixel fonts in `fonts/` (section 24; about
+   1 MB).
+   Also above the lists: **Every effect and emote** (the flipbook sheets and
    their descriptions, and the energy attacks' pieces) and **Portraits of each character packed** (a face
    picture for every basic emotion).
 2. Name the pack.
@@ -3663,9 +4003,11 @@ EXPORTS.md, "Equip set".
 | Car | `<name>.glb`, `.png` |
 | Item | `<name>.glb` + `<name>.item.json`, `.png`, inventory icon |
 | Room | `<name>.glb`, `.png` (the room design is in the Locker's Presets) |
+| Room: Export whole place | A folder: `<place>.building.json` (which door leads to which room) and every room's `<key>.room.json` and `<key>.glb` |
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |
+| Fonts | `<id>.ttf`, `<id>.png` + `<id>.fnt` + `<id>.bmfont.json`, and `fonts.json` |
 
 ### Using exports in Clip Studio
 
@@ -3798,7 +4140,7 @@ in the app): new cast characters, more battle effects
 
 ## 22. Game UI
 
-Start menu → **Game UI**. Browse and export a kit of game interface
+Start menu → **Game UI** (from any creator). Browse and export a kit of game interface
 pieces, all made in code (no bought art), for JRPGs and other games.
 
 Groups (LB/RB flip them):
@@ -3821,9 +4163,12 @@ Groups (LB/RB flip them):
   HUD and menu digits, the words MISS, GUARD, WEAK and CRITICAL, and a
   yellow and a red burst to put behind a big hit.
 - **Icons**: menu commands (attack, magic, skills, items, defend, run,
-  equip, status, save, map, settings, party, back, close, confirm).
+  equip, status, save, map, settings, party, back, close, confirm, talk,
+  look, use, get in, get out), a mail envelope (closed, open), and buy,
+  sell and money for a shop.
 - **Status**: poison, sleep, stun, burn, freeze, silence, blind, regen,
-  haste, slow, attack up/down, defense up/down.
+  haste, slow, attack up/down, defense up/down, paralysis, confusion,
+  acid, part broken, out of shells.
 - **Windows**: windows, border-only windows, sunk panels, title plates, a
   speech tail, portrait frames, turn-order slots (ally, current, enemy).
 - **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).
@@ -3831,6 +4176,30 @@ Groups (LB/RB flip them):
   button" blink.
 - **Racing HUD**: everything a racing game shows on screen, in ten
   styles (below).
+- **Item kinds**: one icon per kind of thing in a bag or shop list:
+  medicine, food, drink, ammo, gun, blade, armour, hat, accessory, key,
+  tool, part, fuel, scrap, bomb, book.
+- **Screens**: an empty wanted poster (three papers; a see-through
+  window for the picture, room for the headline, name and reward), a
+  vehicle status panel (armour, main gun, sub gun, special, engine and
+  load, each with an icon, a slot for its number or bar and a spot for
+  its state lamp), the six vehicle icons and the lamp (ok, damaged,
+  broken, none) on their own, a mail window with an envelope on its
+  header strip, and a "new" badge (dot, sparkle, or the word NEW). The
+  exported `.ui.json` says where the game's own picture and words go.
+  Also here: a **money counter**; a **shop row** (normal, selected,
+  disabled) with a slot for the item's icon and a price field, and a
+  **tab** for Buy / Sell; an **equipment slot** (empty, filled, selected,
+  locked) with grey signs for what an empty one is for (weapon, head,
+  body, hands, feet, accessory); a **place-name banner**; a **save
+  slot** (empty, filled, selected) with a picture field and three lines;
+  four **screen changes into battle** (iris, slashes, blinds,
+  squares) and one **out of it** (the dark tears open down the middle),
+  to stretch over the whole screen, each dark and in **white** (for a
+  flash, or for a game to tint any colour).
+- **Map markers**: round markers for an item shop, weapon shop, armour
+  shop, parts shop, inn, bar, medic, fuel, save point, exit and a wanted
+  target, each its own colour and sign.
 
 Left and right change the **theme**: PS1 Blue, Clean Glass, Parchment,
 Neon Arcade, Candy Pop, Iron & Ember. Prompts, numbers and icons keep
@@ -3884,6 +4253,10 @@ screens with soft edges, so they come as `<name>.png` and
 style (`neon_speedo`). Full detail for game makers: EXPORTS.md, "Racing
 HUD: ten styles". A single export also goes to the Asset Locker's
 Sprites.
+
+The **Game pack** (section 15) can take the kit too: tick the themes and
+the racing HUD styles you want under **Game UI** there, and they go in the
+pack's `ui/` folder with a list file, `ui.json`.
 
 ---
 
@@ -4139,3 +4512,93 @@ A chooses, B closes):
 
 What the file holds, for game makers: EXPORTS.md, "Character
 (non-anime)".
+
+---
+
+## 24. Fonts
+
+Start menu → **Fonts** (from any creator). Our own eight pixel
+fonts, for a game's text: **Dialog**, **Small**, **Arcade**, **Terminal**,
+**Blackletter**, **Handwriting**, **Comic** and **Runes** (a made-up
+alphabet). Dialog, Arcade, Terminal, Handwriting and Comic also have
+Japanese kana. Each is shown in a sample line.
+
+- **Export all 8 fonts** writes every font.
+- Picking one font exports just that one.
+- A controller: up and down pick, A exports, B closes.
+
+For each font you get:
+- `<id>.ttf`: a real font file any engine or program loads;
+- `<id>.png`: a sheet with every letter, white on clear;
+- `<id>.fnt` and `<id>.bmfont.json`: where each letter is on the sheet
+  and how far to move on after it (the BMFont layout most engines read).
+
+`fonts.json` lists the fonts exported. Where they go: Windows and Linux:
+`Documents/Character Creator/Fonts`; Android: `Asset Locker/Fonts`. The
+Game pack (section 15) has a tick box, **Our fonts**, that puts all eight
+in the pack's `fonts/` folder. All eight together are about 1 MB.
+
+## 24. Sound effects
+
+The suite has a sound effects library (`packages/sfx_kit`). It is not a
+page in the Creator yet: the sounds are made by a command and come out
+as WAV files a game can use.
+
+- **What is in it**: menus and dialogue first (cursor, confirm, cancel,
+  error, text blips in several voices, level up, save, buy, coins,
+  item get), then battle, magic, footsteps, doors and machines,
+  creatures, weather and places, boards and cars. The full list, with
+  what each sound is for, is in `packages/sfx_kit/README.md`.
+- **How they are made**: every sound is built in code from layers (a
+  click, a body, a tail), the way the real thing makes its noise. No
+  sound is downloaded or sampled. A few menu sounds also come as chip
+  versions (`_chip`), played on our Game Boy and NES chip voices.
+- **Takes**: sounds you hear again and again (steps, hits, text) have
+  several takes, so they never sound like one sample on repeat.
+- **Getting the files**: in `packages/sfx_kit`, run
+  `dart run sfx_kit:export <folder>`. You get a folder a group
+  (`ui`, `battle`, ...) of WAV files and one `sfx.json` that says what
+  every sound is, how long and loud it is, whether it loops, and which
+  of our moves, effects, items, room objects or UI pieces it fits.
+- **Hearing them**: `dart run tool/demo.dart <folder> <group>` makes
+  one MP3 with a group's sounds one after another and a numbered list.
+- **Changing a sound**: each has three knobs, `pitch`, `size` (a bigger
+  thing sounds lower and rings longer) and `length`. A sound's recipe
+  is a short piece of code in `packages/sfx_kit/lib/src/sounds/`.
+- **Menu sets**: the menu sounds (move, confirm, cancel, error, open,
+  close, text, save, buy, item, level up) come in eleven sets, so each
+  game can have its own: clean, Game Boy, NES, Commodore 64, FM,
+  Amiga, SNES, analog synth, glass, wood, and turntable with drums.
+  The chip sets are played on our own chip voices.
+- **Designs**: the sounds a game plays most (hits, guard, parry,
+  footsteps, doors, chests, magic of every element, monsters hurt and
+  dying, pickups) come in five more versions beside the plain
+  one: dry (close and short), heavy (big, in a room), cartoon (zips and
+  boings), adlib (hard FM chip) and mouth (said by a speech chip).
+- **Game kits**: seven of those sources (Game Boy, NES, Commodore 64,
+  FM, Amiga, SNES, analog synth) also have a kit of sixteen game
+  sounds (swing, hits, block, critical, miss, beaten, cast, fire, ice,
+  lightning, heal, door, chest, monster), so a whole game can sound
+  like one machine.
+- **People**: fifteen sounds a person makes without words (laugh,
+  giggle, cry, sob, gasp, sigh, yawn, scream, grumble, hum, "huh?",
+  effort, ugh, shiver, munch), each in five versions: a person's throat,
+  a cartoon synth, a wavetable synth with effects, a speech chip and a
+  Commodore 64. They go with the emotion moves and the battle moves.
+- **Things**: telephones, taps, washers, kettles, tools, sirens, air
+  horns, food, paintbrushes, marbles, crystals and more, each as itself
+  and in stranger versions from the synths and chips.
+- **Which sound goes with what**: the export also writes
+  `creator_sounds.json`. For everything the creators make (every move,
+  monster, effect, weapon, item, room object, door, floor, car and car
+  part) it lists the sounds that suit it, moment by moment, several for
+  each, so a game or the AI writing it can choose. Things that make no
+  sound are listed too, with the reason.
+- **Loops**: sounds that go on (rain, wind, a crowd, a skateboard
+  rolling, an engine) are loops that join themselves with no bump.
+  Weather and place loops are in stereo; everything else is mono.
+- **Engines**: each kind of engine a car can have (three-cylinder,
+  turbo three, turbo four, electric) has four loops at different revs.
+  A game plays the nearest one, faster or slower to match the car's
+  revs, and fades to the next as the revs climb.
+

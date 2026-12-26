@@ -22,6 +22,41 @@ bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep every
 step. Voxel effects exported before 2026-12-19 wrote sRGB in `COLOR_0`
 (drawn washed out): export them again.
 
+## Start here for a turn-based RPG
+
+This file is long: search it for the headings named here rather than
+reading it through. A working example that loads a pack and plays a town,
+a room, an equip screen and a battle from the files alone is in
+`tool/test_drive/` (`game.dart` is the loader, `play_test.dart` the
+scenes).
+
+| To do this | Read |
+|------------|------|
+| find every file | **Game pack**: load `pack.json` first; it lists every thing, its `kind`, `file`, `size` and clips |
+| put a person on the ground and move them | **Character: `<name>.glb`** (`capsuleRadius`, `capsuleHeight`; `walk` and `run` carry `rootSpeed`), then **Animations** in it for the clip names |
+| pick the clip for what they hold | `<moveId>@<loadout>`, else `<moveId>`; the loadout they were exported with is `clipSet.carried` |
+| put gear in their hands | **Attach points**; each character's `carried` in `pack.json` names the files |
+| change clothes | **Equip set**. An item made for another build is not refitted: it is in the set's `skipped`, with the reason, and an outfit can be left with an empty `items` list. Do not offer that one |
+| faces and talking | Faces, moods and `moodTalk` in the character section; menu pictures: **Portraits** |
+| walk about a town or room | **Room: `<name>.glb`**: `marks` (start, exit, npc, chest), doors (`extras.door`), each object's `footprint`, a building's `doors` with the `room` behind each |
+| a fight's places and camera | **Battle set-up**: `battle_party_<i>`, `battle_enemy_<i>`, `battle_camera` (use its own `yfov`) |
+| hits, magic, status effects | **Effects**: a flipbook sheet each. A clip's `events` say when (`t`), what (`effect`) and where (`at`) |
+| energy balls and beams | **Energy attacks**: the events `energyGather`, `energyRelease` and `energyEnd` at `energy_origin` are cues for these pieces, not names of flipbooks |
+| monsters | **Monsters**: the same battle clip names as people |
+| chests, potions, keys, books, bombs | the four **Items** sections |
+| menus | **Game UI** (exported from its own screen, not in the game pack) |
+| words | **Game UI**'s `<style>_text` glyph sets: capitals, digits and `: . ' / + - %` only. There is no lowercase, comma, `!` or `?`, so dialogue needs a font of the game's own |
+
+Things that catch people out:
+
+- Effects named by a character's clips are in the pack only if they were
+  ticked. A vape user's magic and limit breaks name `smoke_jet`,
+  `smoke_puff`, `smoke_cloud_big`, `smoke_trick`, `smoke_rings`,
+  `smoke_wisps` and `smoke_haze`, and the summons `summon_fog` and
+  `summon_ring`: tick "Every effect" when such a character is packed.
+- Exporting a pack again never writes over the first: the new folder is
+  `<pack> 2`. Point the game at the newest.
+
 ## Picking between the versions a file ships
 
 The creators never decide what belongs to how a game plays or looks
@@ -93,6 +128,8 @@ file extras (and in its sidecar, for vehicles and items), the same way:
   not in the size).
 - Rooms: walls (their outer faces), decks and everything in them; `width`,
   `depth` and `height` stay the floor plan and the walls' height.
+  Outdoors it takes in the far backdrop and the sky too (a 100 m town
+  says 341 m): for the ground itself use `width` and `depth`.
 - Written by character_kit's `ExportBox`; `readExportBounds` also reads
   the flat `[minX, minY, minZ, maxX, maxY, maxZ]` weapons and equipment
   wrote before. Checked by each kit's `test/export_size_test.dart` (and
@@ -156,9 +193,10 @@ File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `loo
   `battleVariant`: `battleIdle@<loadout>`; `field`: `idle`; `showcase`:
   `gearStance`, the Gear page's long loop with attacks and blocks, not
   an idle) and `poses`: the Pose page's poses (`pose_export.dart`), each
-  `{id, label, clip, at, inFile}` (+ `clipVariant`): freeze `clip` `at`
-  seconds in for that pose; `inFile` says whether the file's set holds the
-  clip (the game's set holds the common moves, "all" every one).
+  `{id, label, clip, at, inFile}` (+ `clipVariant`, `twin`): freeze
+  `clip` `at` seconds in for that pose; `inFile` says whether the file's
+  set holds the clip (the game's set holds the common moves, "all" every
+  one); `twin` is a one-sided model pose's mirrored pose (Model poses).
 - `clips`: each clip's extras by clip name (three.js drops an
   animation's own extras; they are on each animation as well).
 
@@ -803,6 +841,10 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
 | field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
+| field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
+| field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
+| field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
+| field | pose | the model poses, each held with a little life (the breath, a small shift of the weight), looping: `poseHipsBack` (hands on hips, turned three-quarters away, looking back), `poseHipsCross` (hands on hips, a hip out, legs crossed), `poseLookout` (side on, a knee raised, a hand shading the eyes, the other on the hip), `poseSitBack` (sitting on the floor leaning back on the hands, a leg kicked up), `poseWallLean` (a shoulder on a wall, ankles crossed, the back of the hand to the forehead), `poseOverShoulder`, `poseHandInHair`, `poseHandsBehindHead`, `poseHipLookAside`, `poseLeanThigh`, `poseHandsFront`, `poseHoldElbow`, `poseStep`, `poseBelt`, `poseArmsFolded` (ten standing fashion poses), `poseHemKick` (a foot kicked up behind, hands low in front, looking down over the shoulder; carries the mood `contentment`), `posePower` (a leg straight out to the side, chin up), `poseArmOnHead` (a fore arm on the head, a thumb in the pocket). Each one-sided pose has a mirrored twin, `<id>Mirror` (all but `poseHandsBehindHead`, `poseHandsFront`, `poseBelt`): the twins are in the "all moves" file only, and both name each other (`twin`, see Model poses). |
 
 **A fight, clip by clip** (one clip for each thing a JRPG battle does; the
 `@<loadout>` variant first where there is one):
@@ -844,9 +886,43 @@ on the spot the game moves along +Z at `rootSpeed` (the run's speed).
 hand (the right holds the sword): its clip's `props` say `potionLeft` on
 `grip_L` (Props, below). Two swords do not play `useItem` or
 `castChant` (both hands are full), as with `throwItem` and the magic.
-| field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
-| field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
-| field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
+
+**Model poses** (`moves/moves_photo.dart`). Poses to show a character
+in, and to test a body on. Like every clip they are baked on the
+character: a hand on a hip, the thigh, the belt, the pocket, the other
+elbow, the back or the top of the head, the brow or the forehead lands
+on that figure's own surface; standing feet stay where they stand; the
+sitting pose sets the seat, the standing foot and both hands on the
+floor. A pose is written facing the way the body does and turned to how
+it is shown from the front (the character's +z): `poseHipsBack` and
+`poseOverShoulder` show the back with the head turned round,
+`poseLookout` and `poseArmsFolded` are side on. A game that wants
+another view turns the character. Each is also on the Pose page
+(`clipSet.poses`, stopped at 0 s).
+
+The mirrored twins stay out of the game's set of moves: they are baked
+only into the "all moves" file. Every file still lists all of them in
+`clipSet.poses`, and each one-sided pose's entry there has
+`twin: <the other's id>` beside `inFile`, so a game reads a pose, sees
+its twin's name and whether this file holds it, and asks for the
+"all moves" export when it wants it. In the "all moves" file the clip's
+own extras carry the same `twin`.
+
+Two kinds carry extra data in the clip's extras:
+
+- `poseWallLean` (and its twin): `wall: {side, x, touchHeight}`. The
+  wall is not in the clip. `side` is the side of the body that leans
+  (`left` / `right`), `x` the wall's plane in the character's own space
+  in metres (+x is its left; the wall runs along the way the character
+  faces, so stand the character with its origin `|x|` from the wall),
+  `touchHeight` how high up the body meets it. Measured on the
+  character's own shape, so a wide jacket stands further off.
+- `poseSitBack` (and its twin): `onFloor: true` (the root stays on the
+  floor; play it where there is room behind for the hands).
+
+Test: `test/photo_poses_test.dart` (every pose on every base and the
+realistic body; the clips and their extras read back from a `.glb`).
+Sheets: `tool/photo_pose_sheet_test.dart`.
 
 **Emotions** (`moves/moves_emotion.dart`). Each mood's body pose
 names its face in its extras: `mood`, `face` and `faceTalk` (the
@@ -3234,7 +3310,7 @@ Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab or a walking mushroom, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab, a walking mushroom or a junkyard ape (a boss), each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -3324,12 +3400,69 @@ every clip):
 | Clips | `idle`, `battleIdle` (bouncing), `walk`, `run` (on the spot with a `rootSpeed`), `rest` (planted like a plain mushroom, legs folded out flat: a disguise or a sleep), `sprout` (an entrance: from planted it shivers and springs up; `emerge` at `core`; start the monster on this clip's first key), `attack` (a cap slam: `hit` at `head_top`), `capSpin` (the cap spins twice round: `hit` at `core` twice), `castMagic` (a spore puff: `cast` and `spores` at `head_top`, the spot to start a spore effect), `hit`, `guard` (ducked under its cap), `dodge` (a hop to its left; `rootOffset`), `ko` (staggers, sits and wilts over forward till its cap rests on the ground), `victory` (hopping). `stem` and `neck` **move as well as turn** (the stem squashes and stretches): each clip has a translation track for them, not only the root. Every key has it on or above the ground; nothing ever goes below Y = 0, so `sprout` needs no hole in the floor |
 | `game` | `rig` (`mushroom`), `cap`, `stem`, `legs` (2, 4 or 6), `legType`, `arms`, `height`, `bodyHeight`, `capWidth`, `width`, `sizeClass` (`tiny` to `huge` by height), `glow` (and `glowColor`: a game may light it), `veil` |
 
+**A junkyard ape** (a boss, about 9 m tall: a dark frame plated in the Car
+Creator's own doors, bonnets, bumpers, wings, quarter panels, lamps and
+wheels in three paints, traffic cones for a spine and teeth, tyres for
+shoulders, elbows and knees). It walks on its knuckles. Checked by
+`packages/monster_kit/test/junk_ape_test.dart`: every move keeps every
+corner on or above the ground, loops close, the death lays every loose
+piece on the ground, and all of it is read back from the `.glb`.
+
+More attacks, each with a wind-up before its cue and ending as `idle`
+stands: `attackPound` (crouches, leaps 3.4 m with both fists clasped
+overhead and comes down on them: `hit` and `shock` on `pound` at 1.15 s,
+an attach point on `root` on the ground 5.9 m in front of it, where a
+shock ring starts), `attackThrow` (digs a lump of scrap out of its chest,
+winds it back and hurls it: `throw` on `fist_R` at 1.05 s, `hit` on
+`scrap_lump` at 1.75 s), `attackCharge` (drops its left shoulder, runs in
+7.5 m on its knuckles, rams and backs off to where it stood: `hit` on
+`shoulder_L` at 1.1 s), `powerUp` (rears up and roars, arms flung wide:
+`roar` on `mouth` at 0.8 s, `buff` on `core` at 1.2 s; play `idleBuffed`
+after it) and `attackSweep` (drops low and drags its right arm across the
+whole front from one side to the other, its left arm lifted clear: `hit`
+on `fist_R` at 0.82 s, the fist crossing from x -4 to +4 m between 0.6
+and 1.05 s). The lump it throws is the joint `p_scrap_lump` (attach point
+`scrap_lump`), a node of its own: it has a translation track in every
+clip, inside the chest in all but `attackThrow`, so it is back there
+whatever plays next. `game.thrown` says `clip`, `piece`, `at`, `release`
+and `land` (seconds) and `landsAt` ([x, z] metres from where the ape
+stands: 16 m straight ahead); a game that wants it to land elsewhere
+takes the joint's translation over from `release`.
+
+Its swappable parts (`parts` in the design the file carries): `spine`
+(`cones`, `tall`, `pipes`: cut exhaust pipes, `bare`), `stacks` (`two`,
+`four`, `none`), `shoulders` (`capped`: tyres under bonnets, `bare`),
+`knuckles` (`wheels`: four a fist, `bumper`), `teeth` (`cones`, `tusks`,
+`none`) and `wear` (the Car Creator's paint wear: `scratched`, `showroom`,
+`weathered`, `rusty`). Whatever is chosen, the pieces are loose joints
+like the rest (`p_spike_tip_3`, `p_tusk_0`, `p_stack_low_L`...), listed in
+`game.loosePieces` and in a part of `game.parts`, dropped by `ko`, and the
+same test checks every option in every move and reads each back from its
+file. Ready-made: Knuckle Wrecker, Rust Kong, Showroom Bruiser, Grape
+Crusher.
+
+| What | In the file |
+|---|---|
+| Nodes | joints `root`, `body` (the hips), `chest`, `head`, `jaw`, and a side (`_L`, `_R`) `shoulder`, `elbow`, `fist`, `hip`, `knee`, `foot`. Every plate, cone, tyre, knuckle wheel and exhaust stack is a piece of its own on a joint of its own, named `p_<piece>` (`p_back_top_2`, `p_shoulder_tyre_L`, `p_jaw`...), a child of the body joint it is bolted to. The frame under the plates stays on the body joints |
+| Attach points | the ones every monster has, `core` (on `chest`), `head_top`, `mouth` (on `head`), `back` (on `chest`, on top), `feet` (on `root`, the ground under it); the ones the status and buff effects ask for, `hips` (on `body`), `chest`, `head`, `castPoint` (in front of its mouth); `fist_L`, `fist_R` (the knuckles, where a punch lands); and `weak_point` (on `chest`: its heart, under the chest plates until its second phase) |
+| Clips | `idle`, `battleIdle` (shifting its weight from fist to fist), `idleWeak` (low on health: sagging, head hanging, leaning on one fist, a shudder), `idleBuffed` (powered up: reared up off its knuckles, fists pumping), `attack` (a double fist slam, `hit` on `fist_L` at 0.8 s), `attackSwipe` (a backhand swipe, `hit` on `fist_R`), `attackBite` (a lunging bite, `hit` on `mouth`), `hit`, `knockback` (shoved back 2.5 m: its `rootOffset` says where it ends, as the dodges of the other kinds do), `walk` (a knuckle walk on the spot, a fist and the far foot together, with a `rootSpeed`), `entrance` (drops out of the sky, lands hard, rears up and roars: `land` on `feet` at 0.7 s, `roar` on `mouth` at 1.5 s; its root comes down from 16 m, so a game starts it where it should land), `castMagic` (a roar, `cast` on `mouth`), `guard` (hunched behind its raised fists, a loop), `stagger` (reels and goes down, ending in) `staggered` (down and dazed, a loop a game holds while it is open to attack) and `staggerUp` (shakes its head and gets back up), `victory` (beats its chest, a loop), `phase2` (its second phase: it curls in, throws its chest out and its outer armour bursts off, flying clear and landing flat, baring the glowing furnace in its chest; `break` on `chest` at 0.62 s, `roar` on `mouth` at 1 s), `ko` (its death: it buckles, and every loose piece lets go one after another, flies out and comes to lie flat on the ground, none under it; `break` at 0.7 s when the first go, `land` at 2.3 s when the frame hits the ground). Clip data as for every monster (`label`, `duration`, `fps`, `loop`, `group`, `events`, `rootOffset`). In `ko` each `p_` joint has a translation track of its own (in `phase2` the ones it sheds); in every clip `body` has one (its hips move over its planted fists and feet), and so have the plates by a joint: the rows of its back and belly either side of the waist and the cuffs at its wrists take part of the bend of both sides, the plate inside each elbow slides up the arm as the elbow folds, and the three doors on each forearm slide along it to where they are clear of the upper arm and of the hand, so that they do not dig into each other |
+| `game` | `rig` (`junkApe`), `boss` (true), `height`, `width`, `length` (metres), `sizeClass` (`huge`), `loosePieces` (the `p_` joints, in order: what its death lets go), `phase2Pieces` (the outer armour `phase2` bursts off: the chest and belly plates, the shoulder caps, the plates down the sides of its back and its flanks. Every other clip holds them on the body, so after `phase2` a game keeps those joints at scale 0 for the rest of the fight), `weakPoint` (`weak_point`: the attach point on its bared heart), `parts` (what a game can knock off it part by part: `head`, `chest`, `back`, `arm_L`, `arm_R`, `leg_L`, `leg_R`, each `{id, label, at (the attach point to aim at), pieces (its `p_` joints)}`; a part is broken off by setting its joints to scale 0, and the game drops its own debris there) |
+| Colours | three paints (`paint`: head, chest and fists; `paint2`: spine and arms; `paint3`: sides and ribs), each a car paint with the Car Creator's scratched wear; four colourways |
+
+Status effects and buffs are not in the file: a game plays the effect
+library's own (`poison_bubbles`, `burn_embers`, `freeze_frost`,
+`sleep_zzz`, `stun_stars`, `confuse_swirl`, `buff_up`, `debuff_down`,
+`guard_up` and their landing flashes) on the points above, sized by
+`game.height`, as on every other monster, and picks `idleWeak` or
+`idleBuffed` for its idle itself.
+
+
 Game choices left to the game: which attack it uses (`attack` or
 `capSpin`), whether it waits in `rest` and enters with `sprout`, what the
 `spores` cue does (poison, sleep, a cloud effect) and whether a glowing
 one gives light.
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab` or `mushroom`), `rig`,
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom` or `junkApe`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
@@ -3364,7 +3497,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | Key | What |
 |-----|------|
 | `id` | the name as an id (`health_potion`) |
-| `family` | `potion` (keys, coins and gems: next section; later: chests, accessories, food, scrolls and books, bags) |
+| `family` | `potion` (`key`, `coin`, `gem`, `chest`, `book`, `box`, `spikeball`, `orb`, `mushroom` and `desk`: the sections after this) |
 | `container` | `flask`, `vial`, `sports`, `longneck`, `elixir`, `orbitz`, `embossed`, `sculpted`, `pet`, `faceted`, `barrel`, `milk`, `bottlecan`, `can16`, `can12`, `ramune`, `bulbs`, `sake`, `jug`, `fish`, `tube`, `juicebox`, `pouch`, `ivbag`, `twolitre`, `gallon` |
 | `material` | `glass`, `plastic`, `frosted`, `opaque`, `metal`, `ceramic`, `paper` |
 | `cap` | `screw`, `crown`, `sports`, `dome`, `foil`, `cork`, `wax`, `crystal`, `paper`, `straw`, `boba` (wide straw), `ramune`, `tab`, `spout`, `none` |
@@ -3481,6 +3614,304 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 | `loot` | `node` (`loot` or null), `point` (where loot sits: the heap's top, or the floor), `floorY`, `room` (`min`, `max`: the hollow inside; `shape` `box`, or `round` for a barrel: the circle in that box) |
 | `lootSpot`, `front`, `keyhole` | points (also empty nodes) |
 | `restsOn` | `floor` |
+
+## Items: plain items: `<name>.glb` + `<name>.item.json`
+
+Things a game needs one or two models of, not a maker of their own
+(package `item_kit`: `plain_items.dart`, `plain_build.dart`): healing and
+cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
+(family `drop`), materials and valuables to craft with or sell (family
+`material`), things to equip that are not clothes or weapons (family
+`trinket`). Each kind is one model with its colourways and a
+wear slider (new to well used); nothing else is chosen. They export like
+the other items: one unlit texture page (the owner's photo tiles: moulded
+plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
+light in `COLOR_0`, the game data in the file extras and the sidecar, the
+empty node `grip` where a hand holds it, and its inventory icon from **Make
+inventory icon**. Real sizes; an item stands on Y = 0 over its own middle,
+its front toward +Z; long things lie along X.
+
+Nodes: `item` (its solid parts), and in the kinds that have them `shell`
+(a clear shell: glass, or clear plastic in a clear colourway; a material
+with `BLEND`), `inside` (what shows through it) and `liquid`.
+
+| Key | What |
+|-----|------|
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket` |
+| `kind` | the model (below) |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip` |
+| `colourway` | the colourway's id (below) |
+| `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
+| `wear` | 0 (new) .. 1 (well used), as exported |
+| `restsOn` | `base` (stands) or `side` (lies flat) |
+| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card`, `paper`, `bone`, `fur`, `skin`, `jelly`, `flesh`, `shell`, `feather`, `scale`, `stone`, `wood`, `rope` |
+| `suggest` | suggestions a game may ignore (below): `role`, `rarity`, `rarityName`, `droppedBy` |
+| `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
+| `bounds`, `size` | the item's real box, metres |
+
+**Suggestions (`suggest`).** Every plain item carries a plain hint for a
+game's item table; prices, effects and drop rates are the game's own.
+`role` is one of `use` (used up: cures, supplies), `material` (crafted
+with or sold: scrap, drops), `valuable` (sold), `equip` (worn for an
+effect) or `key` (a key item). `rarity` is 1 (everywhere) to 5 (one of a
+kind), `rarityName` the same in words (`common`, `uncommon`, `rare`,
+`epic`, `legendary`). `droppedBy` lists the kinds of monster that might
+leave it behind, by the `type` monsters export with (`bat`, `rat`,
+`slime`, `spider`, `scorpionCrab`, `mushroom`), and `dog`, `cat`, `bird`,
+`reptile`, `machine` for kinds still to come; empty for things no monster
+drops. Scrap is `droppedBy` `machine`.
+
+A game picks the colourway and wear it wants by exporting that item (or
+building it from the sidecar's `design` with `item_kit`): `parts` holds
+`<family>Kind` and `<family>Way` (`<kind>.<colourway>`), `sliders` holds
+`<family>Wear`.
+
+**Healing and cures (`cure`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `pillBottle` | a pill bottle with a push-and-turn cap and a paper label | 86 mm tall | `amber`, `cobalt`, `bubblegum` (clear: the capsules show), `clinic` (solid white) | `holds`: `capsules` |
+| `capsule` | one big capsule | 24 mm long | `redWhite`, `toxic`; `beads`, `sunset` (one half clear, beads inside) | |
+| `blister` | a foil blister pack: ten pockets, two pushed out | 96 x 58 mm | `silver`, `gold`, `candy`, `night` | `tablets`: 8 |
+| `bandage` | a bandage roll, its end held by two clips | 50 mm tall | `white`, `tan`, `sport`, `field` | |
+| `aidKit` | a first-aid carry case: handle, two latches, a cross | 26 x 21 x 8.5 cm | `green`, `white`, `orange`; `aqua` (clear: a bandage, a bottle and boxes inside) | `handle` (the hold) |
+| `aidPouch` | a zipped first-aid belt pouch | 16 x 13 cm | `red`, `olive`, `teal` | |
+| `syringe` | a glass syringe with its dose | 147 mm long | `green`, `red`, `blue`, `violet` (the dose's colour) | `tip` (the needle's point), `plunger` |
+| `injector` | an auto-injector pen with a pull-off cap | 139 mm long | `yellow`, `white`; `grape` (clear: spring and dose inside) | `tip` (the end pressed to the skin) |
+| `ointment` | a squeezed metal ointment tube | 134 mm long | `teal`, `sun`, `berry`, `bare` | `nozzle` |
+| `salveTin` | a flat round salve tin | 62 mm across | `mint`, `tiger`, `navy` | |
+| `antidote` | a stoppered medicine vial with a crimped cap | 53 mm tall | `green`, `violet`, `amber`, `cyan` (the liquid's colour) | |
+| `ampoule` | a sealed glass ampoule | 59 mm tall | `clear`, `brown`, `toxic` | `neck` (where it snaps) |
+
+The cross on the first-aid kit and pouch is a plain plus in the
+colourway's own colours (green, white, orange, red), not any real emblem.
+A fantasy vial with a cork or wax cap is a potion (above), not one of
+these.
+
+**Repairs and supplies (`supply`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `toolbox` | a steel hand toolbox with a ridged lid, two latches | 42 x 23 x 20 cm | `red`, `blue`, `army`; `plastic`, `grape` (moulded plastic, two colours) | `handle` |
+| `wrench` | a spanner: open jaw one end, ring the other | 196 mm long | `chrome`, `black`, `old` (rusty); `red`, `lime` (a dipped grip) | `jaw`, `ring` |
+| `repairKit` | a flat case of patches, glue and a small tool | 15 x 9.5 x 3.6 cm | `orange`, `blue`; `clear`, `lime` (clear lid: the contents show) | |
+| `fuelCan` | a 20 litre can: pressed sides, three carry bars | 34 x 45 x 15 cm | `red`, `olive`, `yellow`, `blue` | `holds`: `fuel`, `litres`: 20; `spout`, `handle` |
+| `oilBottle` | a litre of motor oil, its neck to one side | 236 mm tall | `gold`, `red`, `teal`, `silver` | `holds`: `oil`, `litres`: 1; `spout` |
+| `oiler` | a thumb-pump oil can with a long spout | 181 mm tall | `copper`, `red`, `green`, `brass` | `holds`: `oil`; `spout` |
+| `carBattery` | a twelve-volt battery: two posts, six cell caps | 24 x 20 x 17 cm | `black`, `white`, `green`, `grape` | `volts`: 12; `plus`, `minus` (the posts) |
+| `cell` | a fat torch battery | 61 mm tall | `copper`, `volt`, `lime`, `pink` | `volts`: 1.5; `plus` |
+| `bulletBox` | a card box of rounds, its tray pulled out a little | 10 x 5 x 3.6 cm | `buff`, `green`, `black`, `blue` | `rounds`: 20 |
+| `shell` | one shotgun shell, standing | 61 mm tall | `red`, `green`, `blue`, `black` | `rounds`: 1; `primer` |
+| `cartridge` | one rifle round, standing | 71 mm tall | `brass`, `tracer` (red tip), `steel`, `silver` | `rounds`: 1; `tip` |
+| `ammoBelt` | eleven linked rounds laid in a slow bend | 172 mm long | `brass`, `tracer`, `steel` | `rounds`: 11 |
+| `rocket` | a finned rocket, standing on its fins | 53 cm tall | `olive`, `white`, `grey`, `orange` | `rounds`: 1, `explosive`: true; `tip`, `nozzle` |
+
+The numbers (`litres`, `volts`, `rounds`) describe the model, for a game
+to use or ignore. Labels are pictures and unreadable small print: a drop
+for oil and fuel, a bolt for power. The room and car kits have their own
+wrench, tool chests and fuel can as scenery; these are the ones to carry.
+
+**Key items (`keyitem`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `map` | a folded map, one fold lifted: hills, a river, a dotted way to a cross | 20 x 11 cm | `cream`, `survey`, `tourist`, `night` | `folded`: true |
+| `letter` | a sealed envelope, back up, a wax seal on the flap; stamp and address lines under | 16 x 11 cm | `cream`, `airmail` (striped edge), `pink`, `black` | `sealed`: true; `seal` |
+| `photo` | an instant photograph, lying face up | 88 x 107 mm | `white`, `aged`, `sepia`, `black` (they tone the picture) | `picture`, `pictureRect`, `pictureSize`; `pictureCentre` |
+| `idCard` | a clip-on pass: a head-and-shoulders picture, print, a bar code | 86 x 54 mm + clip | `staff`, `visitor`, `lab`, `hazard` | `clip` |
+| `keycard` | a chip card with a stripe and arrows | 86 x 54 mm | `white`, `black`, `red`; `ice`, `pink` (clear: aerial coil and chip inside) | `chip` |
+| `radio` | a hand radio: screen, speaker, talk key, knob, aerial | 21 cm tall with its aerial | `black`, `olive`, `rescue`; `ice`, `grape` (clear: board, speaker, cells inside) | `aerial`, `speaker`, `talkKey` |
+| `handheld` | a hand-held computer: screen, little keyboard, a pen down its side | 13 x 9 x 1.6 cm | `graphite`, `silver`; `atomic`, `lime` (clear: board and cells inside) | `screen`, `pen` |
+
+**The photograph's picture.** The design's `parts.keyitemPicture` picks
+one of `skyline`, `beach`, `road`, `friends`, `house`, `blank` (exported
+as `picture`). To show its own picture a game has two ways, both from the
+file alone: the picture is its own mesh, `picture` (a flat square in the
+plane of the photo's face, `pictureSize` metres), so a game can give that
+mesh its own material; or it can paint over the square `pictureRect`
+(`[u0, v0, u1, v1]`, 0..1 of the texture page, v down) in the item's
+texture. The border, back and wear stay as exported.
+
+**Scrap (`scrap`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `gear` | a gear lying flat: fourteen teeth, a bore, five holes | 90 mm across | `steel`, `brass`, `rusty`, `orange`, `teal` | `teeth`: 14 |
+| `gearPair` | a small gear on a big one, one bore through both | 76 mm across | `steel`, `brass`, `rusty`, `purple` | `teeth`: [12, 7] |
+| `pipe` | a pipe bend: a bolted flange one end, a threaded collar the other | 14 x 13 cm | `copper`, `steel`, `rusty`, `red`, `pvc` | `flange`, `thread` |
+| `wire` | a coil of wire with a loose, stripped end | 12 cm across | `copper` (bare), `red`, `earth`, `black`, `blue` | `metres`: 10; `end` |
+| `board` | a circuit board, a corner snapped off: chips, capacitors, a socket, a cell | 10 x 7 cm | `green`, `blue`, `red`, `night` | |
+| `plate` | a bent sheet of metal: bolt holes, one torn out | 13 x 9 cm | `steel`, `rusty`, `hazard`, `blue` | `bent`: true |
+| `bolts` | two bolts, a screw, a nut and a washer | 9 x 8 cm together | `zinc`, `brass`, `black`, `rusty` | `pieces`: 5 |
+| `piston` | an old piston, crown down, its rod up | 165 mm tall | `alu`, `oily`, `rusty`, `race` | `crown`, `bigEnd` |
+| `sparkPlug` | a spark plug, lying | 66 mm long | `white`, `rusty`, `pink`, `teal` | `tip`, `terminal` |
+
+**Monster drops (`drop`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | `droppedBy`, rarity; its own keys and points |
+|--------|------|------|--------------------------|-----------------------------------------------|
+| `fang` | a long curved tooth, its root still red | 65 mm | `ivory`, `venom`, `black`, `gold` | bat, rat, spider, dog, cat; 2; `tip` |
+| `claw` | a hooked claw with a tuft of fur | 66 mm | `black`, `ivory`, `red`, `teal` | rat, bat, dog, cat, scorpionCrab; 2; `tip` |
+| `bone` | a bone, two knuckles each end | 110 mm | `white`, `old`, `burnt`, `glow` | rat, bat, dog, cat; 1 |
+| `pelt` | fur rolled and tied with two cords, its edge loose | 12 x 9 cm | `grey`, `tan`, `tiger`, `snow`, `punk` | rat, dog, cat; 2 |
+| `batWing` | a piece of wing: skin between finger bones | 15 x 8 cm | `night`, `brown`, `blood`, `ghost` | bat; 2 |
+| `slimeJar` | a glass jar of slime, lid on, a label | 76 mm tall | `green`, `blue`, `pink`, `tar` | slime; 2; `holds`: `slime` |
+| `slimeBlob` | a see-through blob of jelly, its core and bubbles inside | 9 cm across | `green`, `blue`, `pink`, `gold` (all clear) | slime; 1; `core` |
+| `silk` | spider silk wound on a spool, an end let down | 46 mm tall | `white`, `moon`, `gold`, `widow` | spider; 2; `metres`: 30 |
+| `venom` | a full venom sac with its duct | 60 mm | `green`, `purple`, `amber`, `red` | spider, scorpionCrab, bat; 3; `holds`: `venom`; `duct` |
+| `shellPlate` | a domed plate of shell, a broken spike each side | 14 x 8 cm | `red`, `blue`, `sand`, `purple` | scorpionCrab; 2 |
+| `stinger` | a tail tip: a bulb and its hooked sting | 76 mm | `amber`, `black`, `red`, `toxic` | scorpionCrab; 3; `tip` |
+| `spore` | a tied spotted pouch, spores heaped in its mouth | 60 mm tall | `red`, `purple`, `teal`, `yellow` | mushroom; 2; `holds`: `spores` |
+| `feather` | a flight feather with its quill | 15 cm | `white`, `crow`, `fire`, `teal` | bird; 1; `quill` |
+| `scale` | one big scale, a keel down it | 54 x 68 mm | `green`, `blue`, `gold`, `holo` | reptile; 3 |
+| `eyeLens` | a machine's eye: a lens under glass in its housing, a cut cable | 53 mm across | `red`, `blue`, `green`, `amber` | machine; 3; `lens` |
+
+**Materials and valuables (`material`)**
+
+The first six are `suggest.role` `material` (`use`: `craft`); the rest
+are `valuable` (`use`: `sell`).
+
+| `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
+|--------|------|------|--------------------------|----------------------------------|
+| `ore` | a broken lump of rock, seams of metal in it, a chip beside it | 10 cm | `iron`, `copper`, `silver`, `gold`, `star` | 1 |
+| `ingot` | a poured bar, its mark and fineness sunk in the top | 100 x 46 x 24 mm | `iron`, `copper`, `silver`, `gold`, `star` | 2 |
+| `cloth` | a flat bolt of cloth in a paper band, its end pulled out | 17 x 11 cm | `stripe`, `check`, `denim`, `dots` | 1; `metres`: 5 |
+| `leather` | a hide rolled up and strapped, on its end | 12 cm tall | `tan`, `black`, `red`, `blue` | 2 |
+| `wood` | three logs bound with two ropes | 16 x 9 cm | `oak`, `birch`, `cherry`, `blue` | 1; `logs`: 3 |
+| `rope` | a rope coiled in a stack, its whipped end let down | 12 cm across | `hemp`, `climb`, `hazard`, `sea` | 1; `metres`: 20 |
+| `statuette` | a little idol with a big round head, on a plinth | 12 cm tall | `gold`, `jade`, `rose`, `onyx` | 4 |
+| `goblet` | a stemmed cup, a band of gems, filled to the brim | 10 cm tall | `gold`, `silver`, `copper`, `black` | 3 |
+| `crown` | a band with five points, a gem under each | 11 cm across | `gold`, `silver`, `rose`, `black` | 5; `wornOn`: `head` |
+| `coinPouch` | a tied pouch, coins in its mouth, three fallen out | 11 cm | `brown`, `red`, `purple`, `green` | 2; `holds`: `coins` |
+| `pearl` | a ribbed shell hinged open, the pearl on its lower half | 8 cm | `white`, `black`, `pink`, `gold` | 4; `pearl` |
+| `watch` | a pocket watch on its back: winder, bow and chain | 52 mm across | `gold`, `silver`, `copper`, `black` | 3; `winder` |
+| `musicBox` | lid open on a mirror, the pinned drum and comb, a crank | 10 x 7 cm | `walnut`, `white`, `pink`, `teal` | 3; `plays`: `tune`; `crank` |
+| `camera` | a compact camera: big lens, flash, grip, button | 112 x 64 x 34 mm | `black`, `silver`, `yellow`, `pink`, `clear` (clear) | 3; `lens`, `button` |
+| `card` | a rare foil trading card, a horned little creature on it | 63 x 88 mm | `holo`, `gold`, `toxic`, `shadow` | 4; `number`: `1/9` |
+| `record` | an award record: grooves, a light across them, its label | 30 cm | `gold`, `platinum`, `rose`, `ice` | 4; `award`: true |
+
+The clear camera shows its board, film and flash capacitor (`inside`).
+
+**Charms and trinkets (`trinket`)**
+
+All are `suggest.role` `equip`. `wornOn` says where one might go
+(`finger`, `neck`, `chest`, `wrist`; `charm`: carried or hung; `slot`:
+fitted into gear; `stuck`: stuck on something): a hint, like the rest.
+What it does when equipped is the game's.
+
+| `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
+|--------|------|------|--------------------------|----------------------------------|
+| `ring` | a band on its edge, a big cut stone in a clawed setting | 34 mm tall | `ruby`, `sapphire`, `emerald`, `amethyst`, `ice` | 3; `wornOn`: `finger`; `stone` |
+| `amulet` | a rayed medallion with a stone, on its chain | 37 mm across | `sun`, `moon`, `toxic`, `heart` | 4; `wornOn`: `neck`; `stone` |
+| `dice` | a pair of dice on one cord | 24 mm dice | `white`, `red`, `lime`, `purple`, `black` | 2; `wornOn`: `charm` |
+| `badge` | a five-pointed star, a bolt of lightning on its boss | 57 mm | `gold`, `silver`, `black`, `pink` | 2; `wornOn`: `chest` |
+| `wristband` | a terry sweatband on its edge, three stripes round it | 69 mm across | `white`, `black`, `pink`, `green`, `purple` | 1; `wornOn`: `wrist` |
+| `powerChip` | a chip on ten legs, a glowing core proud of its top | 49 x 38 mm | `black`, `blue`, `white`, `purple`, `clear` (clear) | 3; `wornOn`: `slot`; `core` |
+| `sticker` | a die-cut burst, a grinning flame-haired face on it | 64 mm | `hot`, `cool`, `pink`, `toxic`, `holo` | 1; `wornOn`: `stuck` |
+| `dogTags` | two stamped tags with rubber rims on a ball chain | 52 x 87 mm | `steel`, `gold`, `black`, `pink` | 2; `wornOn`: `neck` |
+
+The clear power chip shows its die on a little board (`inside`).
+
+The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
+and the machine eye have a glass `shell` in every colourway.
+
+Checked by `packages/item_kit/test/plain_test.dart` (every kind in
+every colourway builds on the ground at its real size; the .glb is read
+back: game data, `grip`, its pieces, its box; the sidecar's design builds
+the same item again; the photograph's picture, rectangle and mesh for
+every picture; every item's `suggest`, its monsters among the names
+above) and the item_kit flush test (every kind in every
+colourway: no coplanar area, at most 0.5 wrong pixels per 10000).
+
+## Items: books, boxes, spike balls and bombs, orbs, mushrooms, desk toys: `<name>.glb` + `<name>.item.json`
+
+The rest of the Item Creator's families (package `item_kit`) export like
+keys, coins and gems, with the same shared keys (`units`, `up`,
+`forward`, `id`, `family`, `material`, `hold`, `size`, `bounds`, `extra`)
+and each named point as `[x, y, z]`, also an empty node of that name.
+Sizes are real ones. The values below are those the ready-made items
+have; a design can use the Item Creator's other options.
+
+In the families marked *, and in chests, the game data's own `kind` takes
+the place of the file's (`item`, and `item.game` in the sidecar): tell an
+item by its `family`.
+
+**Books** (`family: book`) stand upright, front cover toward +Z. Nodes:
+`cover`, `pages`, and when it has them `spine`, `ribbon`, `bands`,
+`caps`, `hasp`, `plate`, `strap`, `buckle`, `spiral`. Points: `cover`,
+`spine`. The box includes a ribbon hanging out: use `widthMm` for a
+shelf.
+
+| Key | What |
+|-----|------|
+| `type` | `novel`, `paperback`, `tome`, `comic`, `manga`, `magazine`, `notebook`, `picture` |
+| `title`, `author` | the words on the cover |
+| `pages`, `pageTexts` | how many pages; the words written for them (empty: none) |
+| `readsRightToLeft` | true for a manga: it opens from the other side |
+| `closure` | `none`, `clasp`, `strap`, `lock` |
+| `coverMaterial`, `spineStyle`, `pageEdges`, `corners`, `coverLayout`, `lettering`, `ribbon` | how it is made |
+| `obi`, `indexTabs`, `clearCover`, `priceSticker`, `libraryNumber`, `tape` | the extras on it (false or null: none) |
+| `heightMm`, `widthMm`, `thicknessMm` | the book itself |
+
+**Boxes** (`family: box`). Nodes: `box`, `inside`, `flaps`, `lid`,
+`contents`, `handle` (a stack: `box0`, `box1`...). Points: `front`, `top`.
+
+| Key | What |
+|-----|------|
+| `type` | `shipping`, `lid`, `mailer`, `flat`, `carry`, `pizza`, `flatpack`, `stack` |
+| `state`, `open`, `taped` | `taped`, `closed`, `half`, `open`, as exported; the last two true or false |
+| `container`, `contents` | true; `empty`, `peanuts`, `items` |
+| `surfaceTop` | how high its flat top is, for standing things on (metres; null: no flat top) |
+| `boxes` | how many are in it |
+| `label`, `handlingIcons`, `marker`, `wear` | what is on it; `marker` is a word or null; 0..1 |
+| `widthMm`, `heightMm`, `depthMm` | the box, flaps not counted |
+
+**Spike balls and bombs*** (`family: spikeball`). Nodes: `ball`,
+`spikes`, `fitting`. Points: `top`, `bottom`, `middle`, and by its
+fitting `fuseTip`, `pinRing`, `chainEnd`, `grip`, `haftEnd`.
+
+| Key | What |
+|-----|------|
+| `kind` | `toy`, `sensory`, `bomb`, `grenade`, `mine`, `mace` |
+| `use` | `toy`, `bomb`, `grenade`, `mine`, `mace` |
+| `throwable`, `explosive`, `contactFuse`, `lit`, `bounces`, `sharp`, `soft` | true or false. `lit`: it has a fuse, burning at `fuseTip` |
+| `spikes`, `spikeType` | how many; `cup`, `ribbed`, `peg`, `horn`, `prong` (null: none) |
+| `fitting` | `none`, `fuse`, `pin`, `chain`, `handle` |
+| `body`, `finish`, `wear` | how it looks; 0..1 |
+| `diameterMm`, `sizeMm`, `weightKg` | the ball; the whole of it; a hint |
+
+**Orbs*** (`family: orb`): marbles, bouncy balls, XP orbs, crystal balls,
+pearls, shots and beads. Nodes, as it has them: `glass`, `body`, `core`,
+`vane`, `ribbons`, `coat`, `halo`, `stand`, `jar`, `bowl`, `lid`, `pile`.
+Points: `top`, `bottom`, `middle`, and `seat` (on a stand) or `opening`
+(a jar's or bowl's mouth).
+
+| Key | What |
+|-----|------|
+| `kind` | `marble`, `shooter`, `bouncy`, `xp`, `gem`, `crystal`, `eye`, `pearl`, `shot`, `bead` |
+| `use` | `marble`, `toy`, `xp`, `gem`, `decor`, `eye`, `treasure`, `projectile`, `bead` |
+| `throwable`, `rolls`, `bounces` | true or false |
+| `glow`, `glowColor` | whether it glows, and its colour (`#rrggbb` or null) |
+| `transparent`, `clarity` | see-through or not; `clear`, `light`, `milky`, `opaque` |
+| `stand`, `holder`, `count` | `none`, `ring`, `claw`, `cup`; `none`, `jar`, `bowl`; how many |
+| `shape`, `pattern`, `sparkle`, `finish` | how it looks |
+| `diameterMm`, `sizeMm`, `weightG` | one orb; the whole of it; a hint |
+
+**Mushrooms** (`family: mushroom`) stand on Y = 0. Nodes, as it has them:
+`cap`, `gills`, `ring`, `veil`, `drips`, `drops`, `eyes`. Points: `top`,
+`bottom`. (One that walks and fights is a monster: Monsters.)
+
+| Key | What |
+|-----|------|
+| `form` | `convex`, `cone`, `wavy`, `umbrella`, `bell`, `flat`, `morel`, `funnel`, `shelf`, `cup`, `puffball`, `coral`, `shaggy`, `jelly`, `earthstar`, `fingers` |
+| `count`, `eyes` | how many mushrooms in the group; how many eyes |
+| `glow`, `glowColor` | whether it glows, and its colour (`#rrggbb` or null) |
+| `underside`, `stem`, `ring`, `pattern`, `drips`, `veil` | how it looks |
+| `heightMm`, `capMm` | the group's height; the first cap's width |
+
+**Desk toys*** (`family: desk`): `kind` `rayGun`, `use` `decor`,
+`usable` false, `restsOn` `side` (it lies on its side), `colourway`,
+`lengthMm`. Nodes: `rayGun`, `glass`. Points: `top`, `bottom`, `middle`.
 
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
 
@@ -3891,7 +4322,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 | `outdoor`, `fence`, `sky` | only outdoors: `outdoor: true`, the fence's height in metres (0: none, else 0.6-2.0), the sky's colour (`#RRGGBB`). No ceiling; doors in the fence are gateways (gaps), no windows |
 | `skyFade` | only outdoors, optional: the sky fading from `sky` overhead to `horizon` (`#RRGGBB`) at the horizon, and maybe a `glow` (`#AARRGGBB`, alpha = strength) `glowTurn` degrees round from the area's back (-z, clockwise seen from above) and `glowHeight` degrees over the horizon; `fadeHeight` (degrees): the fade goes by how high one looks, the horizon colour at the horizon to `sky` from that high up (quickest near the horizon: `(1 - angle / fadeHeight)²` of the way to the horizon colour). Without it the sky is one colour |
 | `openings` | doors and windows: `id`, `kind` (`door`/`window`), `wall` (`back`, `left`, `right`, `front`: the way the wall's inside faces is the opposite: a `back` wall has the room in front of it), `line` (the grid line of the wall: z for back and front, x for the sides; left out for the grid's outer wall on that side: 0 for back and left, `depth` or `width` for front and right), `at` (cells along the wall: +x for back and front, +z for the sides, counted from the grid's edge), `width` (cells), `style`; doors also `open`, `swing` (`in`/`out`), `hinge` (`left`/`right`, seen from inside), `locked: true` when locked; a roll-up shutter `lift` (0 down, 0.5, 1 up). Styles `passage` and `archway` are open doorways (3 cells; 2.4 m square-topped, 2.6 m arched): a bare hole lined by the wall's own finish, nothing in it, no states, never locked |
-| `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects) |
+| `objects` | `id`, `type` (room_kit's `roomObjects`), `x`, `z` (the footprint's first cell, after turning), `turn` (quarter turns anticlockwise from above; 0 faces +z), `on` (the id of what it stands on, or null for the floor), `tags`, `state` (its state's value, one of its type's states; left out when it has none), `flags` (the true/false flags it is drawn by: `on`, `open`, `alt`), `links`, `contents`, `text` (each left out when empty), `level: 1` when it stands on a deck, `colourway` (the id of one of its type's colourways, room_kit's `colourwaysOf`; left out for the type's own look, so older files read as they were), `item` (an Item Creator item: its whole item design JSON, kind `item`, any family; then `type` is `item-<w>x<d>-<cm>`, its footprint in cells and its height in centimetres, worked out from the built item; left out for the catalogue's objects), `car` (a Car Creator car standing as scenery: its whole car design JSON, kind `car`, its `damage` in it; then `type` is `car-<w>x<d>-<cm>`, the cells it is across and long and its height in centimetres, worked out from the built car; see Cars standing in a room) |
 | `streets` | only outdoors, when there are some (at most 12): see Streets |
 | `landforms` | only outdoors with a terrain, when there are some (at most 16): see Levels and ramps |
 | `decks` | only when there are some (at most 4): `id`, `x`, `z`, `width`, `depth` (cells), `height` (its top, metres: 1.0-4.0 in steps of 0.2; indoors 2 m stays clear under the ceiling), `stairs`: each `id`, `kind` (`stairs`/`ramp`), `side` (the deck's edge it leaves from), `at` (cells along that edge, counted like an opening's), `width` (1-8 cells). Stairs and ramps run out from the edge, away from the deck, down to the floor; `solid: true` (left out otherwise): a solid ledge, filled down to the floor (its sides in the walls' finish, its parapet a darker lip of it, its steps in the floor's colour), no columns, nothing under it; on a solid ledge only, `finish` (its sides and lip in this wall finish instead of the walls') and `lip` (its parapet's height, 0-1 m in 0.05 steps; 0: none; left out: the full 1 m) |
@@ -4277,6 +4708,42 @@ example: terrain, four painted grounds, about 190 nature things and a
 battle set-up; its .glb is checked to load back with every thing, the
 ground and the battle nodes where the design has them
 (`packages/room_kit/test/outdoor_sample_test.dart`).
+
+The ready-made boss battle place **The scrapyard** (room_kit's
+`junkyardSample`, `samples/the_scrapyard.room.json`): a fenced yard of
+containers, high heaps of scrapped car parts, stacks of tyres, piles of
+doors and bonnets and a gantry crane round an asphalt pad,
+with a battle set-up for one huge enemy: `battle_party_0`..`3`,
+`battle_enemy_0` (9 m clear round it, the ground level under the whole
+fight) and its own `battle_camera`. A game stands the junkyard ape's root
+on `battle_enemy_0` (its `entrance` clip lands there; its `knockback`
+moves it 2.5 m back, which the pad has room for). Checked by
+`packages/room_kit/test/junkyard_sample_test.dart`: everything placed,
+the room round the boss, the camera having the party and a 9.5 m boss
+whole, and the .glb read back with every thing, spot and the camera
+where the design has them. Six wrecked cars stand in it, six
+different bodies, each a placed car as any other (its node `obj_<id>` is
+empty, `extras.car` says its file beside the yard's and its whole design:
+Cars as scenery, below), at room_kit's `junkyardWreckSpots` (x, z in
+room-space metres, facing in degrees): (-19.7, -10, 0) by the press,
+(20.3, -6.5, 180), (-19, 9.8, 270) and (19, 11.5, 180) along the
+containers, (1.5, -25, 90) at the back and (-11, 22, 90) by the way in;
+each has 2 m clear round its middle and none is within 9 m of the boss's
+spot. Checked by `packages/car_kit/test/room_car_test.dart` too.
+
+Three more ready-made battle places (room_kit's `battlePlaces`):
+**The desert road** (`desertRoadBattle`, 64 x 48 m,
+`samples/the_desert_road.room.json`), **The town street**
+(`townStreetBattle`, 64 x 48 m, `samples/the_town_street.room.json`) and
+**The great hall** (`greatHallBattle`, indoors, 40 x 34 m and 8 m high,
+`samples/the_great_hall.room.json`). Each has `battle_party_0`..`3`,
+`battle_enemy_0`..`3` for a small group, `battle_huge` for one huge enemy
+standing in the group's place, `battle_vehicle_0` for a parked vehicle
+and its own `battle_camera`, which has both sides whole up to 8 m high.
+The game picks the group or the huge enemy; they are never both used.
+Nothing stands within 7.5 m of the middle of the huge enemy's spot
+(buildings 6.5 m), nor on the vehicle's ground. Checked by
+`packages/room_kit/test/battle_places_test.dart`, the .glb read back.
 
 The ready-made **Lakeside edge of town** (`townEdgeSample`,
 `samples/lakeside_edge_of_town.room.json`) puts the outdoor pieces together:
@@ -4688,7 +5155,11 @@ What closes a road in, so a driving area reads as a place the whole way
 along (master list 10j8; `room_kit/lib/src/linings.dart`,
 `wire_build.dart`, `area_backdrop.dart`, `forest_props.dart`,
 `forest_masses.dart`, `industrial_props.dart`). Three new keys in an
-outdoor room's JSON, and two groups of objects.
+outdoor room's JSON, and two groups of objects. All three keys are picked
+on the Room Creator's **Surroundings** page
+(`lib/src/rooms/room_surround.dart`; checked by
+`apps/character_creator/test/room_surround_test.dart`: each picked with
+the page's rows, saved, and found in the .glb as described here).
 
 **`linings`** (up to 24): a wall of cedars or a cut rock face that
 follows a street round its bends and up its slopes, or a line of cells.
@@ -4827,6 +5298,10 @@ object states).
 | `inTank` | a process tank on legs: a cone bottom, bands, a ladder in its hoops | 7 x 7, 6.34 m |
 | `inPipeRun` | 4 m of two pipes on concrete sleepers, flanged at their ends (sections butt end to end), a wheel valve | 8 x 2, 0.95 m |
 | `inPipeBridge` | pipes carried over a road: two lattice towers 9 m apart, girders 5.2 m up | 25 x 3, 5.7 m |
+| `spHeapBig` | a heap of scrapped car parts (the Car Creator's doors, bonnets, wings, bumpers, wheels) | 18 x 12, 4.9 m |
+| `spHeap` | a smaller one | 8 x 8, 2.2 m |
+| `spPanels` | doors and bonnets in piles, two doors leaning on them | 7 x 3, 1.15 m |
+| `spTyres` | four stacks of old tyres | 4 x 3, 2.3 m |
 | `inContainer` | a shipping container, 6.06 m, its doors +z (a surface, top 2.59 m) | 5 x 13, 2.59 m |
 | `inYardLight` | a floodlight mast, three heads; a light: `range` 6, `power` 6, `beam` 50 (Light pools) | 1 x 1, 8.7 m |
 | `inCrane` | a gantry crane on its rails: two A-frames 12 m apart, a girder 6.5 m up, a cab, a trolley and a hook; a light (`range` 16) | 27 x 10, 7.75 m |
@@ -4876,22 +5351,32 @@ game's.
 |-----|-------|
 | `party` | 1-4 spots, each `{x, z}` in room-space metres (the room's middle is 0, 0): where the party stands, in order |
 | `enemies` | 1-6 spots, the same way: where the enemies stand |
-| `camera` | left out: framed to see both sides close up (from behind the party and off to one side, about 17 degrees down, inside the walls indoors). Else `{position: [x, y, z], aim: [x, y, z], fov}`: where it stands, the point it looks at (metres, y up from the floor) and its vertical field of view in degrees |
+| `vehicles` | 0-4 spots, the same way: where vehicles stand parked in the fight (a party's tanks, cars or mounts). Left out when there are none, so files from before them read and write as they were |
+| `camera` | left out: framed to see both sides close up (from behind the party and off to one side, about 17 degrees down, inside the walls indoors and clear of a cave's rough rock, with a lens wide enough for everyone there: read `fov`, it is not always 45). Else `{position: [x, y, z], aim: [x, y, z], fov}`: where it stands, the point it looks at (metres, y up from the floor) and its vertical field of view in degrees |
 | `backdrop` | outdoors: `none`, `hills`, `treeline` or `hillsAndTrees`: the far backdrop round the area (indoors it is kept but not built) |
 
 Each spot stands on the ground under it (a terrain's height). The party
-faces the enemies' middle and the enemies face the party's.
+faces the enemies' middle and the enemies face the party's; a parked
+vehicle's nose points at the enemies' middle, as the party faces. What
+stands on a vehicle spot, whether anyone fights from it, and which
+party member it belongs to are the game's (spot `i` beside party spot
+`i` is one easy rule, nothing here requires it). The framed camera
+steps back to have the vehicle spots in the picture too.
 
 In the .glb:
 
 | Node | What it is |
 |------|------------|
 | `battle_party_<i>`, `battle_enemy_<i>` | empty nodes on the ground at each spot, turned so +Z faces the other side; `extras`: `battle` (`party` / `enemy`), `index`, `facing` ([x, z]) |
+| `battle_huge` | only where the set-up has one: an empty node where one huge enemy stands in place of the group, +Z toward the party; `extras`: `battle: huge`, `facing` |
+| `battle_vehicle_<i>` | when the set-up has parked vehicles: an empty node on the ground at each one's spot, +Z the way it faces: toward the enemies, or its own way where the place was made with one (a car or vehicle export faces +Z, so it stands on the node as it is); `extras`: `battle: vehicle`, `index`, `facing` ([x, z]), and with a way of its own `turn` (degrees) and `room` ([width, length] of the clear ground, metres) |
 | `battle_camera` | a glTF perspective camera (`yfov` from `fov`), looking down the node's -Z at its aim; `extras`: `battle: camera`, `aim`, `fov`, `framed` (true when it was framed automatically) |
 | `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop`, `layer: -3`, `sortGroup: 4` (see the far backdrop's draw order, Forest and industrial areas) |
 
 The file extras' `battle` lists the node names: `party`, `enemies`,
-`camera`, and outdoors `backdrop` and `backdropNode`.
+`huge` and `vehicles` (only when it has any), `camera`, and outdoors `backdrop` and
+`backdropNode`. Checked by `packages/room_kit/test/battle_test.dart` and
+`more_spots_test.dart`.
 
 ### Marked spots
 
@@ -4901,14 +5386,22 @@ is the game's. Each one:
 
 | Key | Value |
 |-----|-------|
-| `kind` | `start` (where the player starts or arrives), `exit` (a way out: a door, a gap, stairs, the area's edge), `npc` (where a person stands) or `chest` (where a chest or other pick-up goes) |
+| `kind` | `start` (where the player starts or arrives), `exit` (a way out: a door, a gap, stairs, the area's edge), `npc` (where a person stands), `chest` (where a chest or other pick-up goes), `shop` (a shop's counter: where it is served, facing the way its keeper faces), `bed` (where someone sleeps or rests: an inn bed, a camp, a bench) or `vehicle` (where a vehicle is parked, its nose the way the spot faces) |
 | `x`, `z` | room-space metres (the room's middle is 0, 0), kept a quarter metre inside the room |
 | `facing` | degrees about +Y, 0 faces +Z, in steps of 45 (0-315) |
 | `to` | an exit only, when set: the name of the room or area it leads to (as a building door's `room`) |
 
 At most 16 of each kind. Each is named `<kind>_<n>`, numbered within
 its kind in the order they are listed (`start_0`, `exit_0`, `exit_1`,
-`npc_0`...).
+`npc_0`, `shop_0`, `bed_0`, `vehicle_0`...).
+
+The kinds only say what the place is for. What a game does there is its
+own: a `shop` spot can open a shop menu when the player stands in front
+of it, a `bed` spot can be where resting or saving happens, a `vehicle`
+spot where the player's car or tank waits (a car or vehicle export
+faces +Z, so it stands on the node as it is). A reader that only knows
+the first four kinds skips the others: rooms from before them are
+unchanged.
 
 In the .glb each is an empty node `mark_<name>` (`mark_exit_1`) standing
 on the ground under it (a terrain's height, as the room's ground) or on
@@ -4916,7 +5409,8 @@ the top of a deck that covers it, turned so its +Z faces its way;
 `extras`: `mark` (its kind), `name`, `index`, `facing` ([x, z] of the
 way it faces) and an exit's `to`. The file extras' `marks` lists the
 node names by kind (`{"start": ["mark_start_0"], "exit": [...], ...}`),
-only the kinds it has. Checked by `packages/room_kit/test/marks_test.dart`.
+only the kinds it has. Checked by `packages/room_kit/test/marks_test.dart`
+and `more_spots_test.dart`.
 
 ### Room logic (version 2)
 
@@ -4997,6 +5491,99 @@ what it lies on (sorted with it, a centimetre nearer), not under it. Checked by 
 links both ways, walking, marks, the `.glb`) and
 `packages/room_kit/test/dungeon_objects_test.dart` (the dressing; rough and
 crumbled rooms: saved, closed, clear to walk, in the export).
+
+### A new dungeon from a number
+
+`seed` is the number the dungeon was made from. Each kind's own number
+(cave 1987, ruin 1998, sewer 2001, factory 2003; room_kit's
+`dungeonSeeds`) is its ready dungeon above. Any other number makes a
+fresh dungeon of that kind, the same one every time for the same number:
+`generateDungeon(kind, seed: n)` in code, or the Room Creator's Load
+screen, Dungeons tab, **New cave / ruin / sewer / factory**. The number
+decides which rooms there are (4 to 9: the way in, one or two chambers,
+up to four side rooms, the room with the ledge and its stairs, the
+hoard), each room's size, which wall every way through is on and where,
+where the stairs between the levels are, whether the hoard is behind a
+locked door and where its lever stands, and where the chests, barrels,
+water (a sewer's channel and puddles), rubble, rocks, pillars and
+machines go. The finishes, door styles and things are the kind's own, as
+in its ready dungeon. A fresh dungeon's name ends in its number
+(`Hollow Grotto 4821`), so do its rooms' names (`Hollow Grotto 4821:
+Mouth`); a room saved from one finds its dungeon again by that number.
+
+The files are the same as a ready dungeon's: nothing new to read. A game
+that wants its own dungeons calls `generateDungeon` with its own numbers,
+or takes them from the Room Creator through **Export whole place** (they
+are listed there and in the Game pack's Whole places once made). The
+roles are `entrance`, `chamber`, `side`, `descent` (caves, ruins, sewers:
+the stairs go down) or `ascent` (factories: up), and `hoard` (one in
+every dungeon: the far room, where a game puts its boss or prize).
+
+Every fresh dungeon is walked before it is given out
+(`dungeonProblems(building)`, empty when all is well; a game can run it
+on its own edits): every link has its doorway or ledge at both ends, no
+two rooms of a level lie over each other, nothing stands in a doorway,
+in every room each way through, lever, chest and marked spot can be
+walked to from where one comes in (a marked spot, a chest's too, to
+within 0.3 m: it is on clear floor), and from outside every room is
+reached, a locked door only after the lever that opens it (the lever is
+always in the room on the near side of its door, linked to it with
+`unlock`). Checked by `packages/room_kit/test/dungeon_fresh_test.dart`
+(the four own numbers still give the sample files; 50 numbers of each
+kind all pass and all differ; the check itself catches a blocked
+doorway, a lever cut off, a chest mark on rubble and a room walled off) and
+`apps/character_creator/test/new_dungeon_test.dart` (the button, the
+same number again, exported whole and read back).
+
+## Whole places: `<place>/<name>.building.json` + every room's files
+
+A building or a dungeon written out whole for a game: the Room Creator's
+Start menu, Save page, **Export whole place** (pick Sunny Court or a
+dungeon), or the Game pack's **Whole places** (`places/<place>/`, below).
+One folder, named after the place (`lib/src/game_pack/place_export.dart`):
+
+```
+Echo Cave/
+  echo_cave.building.json     the join file: the rooms and which door leads where
+  mouth.room.json             every room's design (Room: `<name>.room.json`)
+  mouth.glb                   every room's model (Room: `<name>.glb`)
+  mouth.skid_mud.png          beside a model: its grounds' skid marks (Skid marks)
+  mouth.<time>.glb            and its other times of day, when the room is set to one
+  gallery.room.json, gallery.glb, ...
+```
+
+The join file is the `.building.json` of Dungeons above (the apartment
+building: the same file with `units`, `hall` and `stairs` on each floor),
+with one more key on each entry of `rooms`: **`glb`**, the room's model
+beside it (`<key>.glb`). Each `.glb` is exactly what **Export 3D model**
+writes for that room, in the look set when the place was exported.
+
+How a game uses it:
+
+1. Read `<name>.building.json`. `rooms` lists every room: load `glb` for
+   what is drawn and walked on; `file` (the `.room.json`) is the design,
+   only needed if the game wants the room's own data.
+2. Start in the room an `outside` end names (the way in from the world),
+   at its start mark (`mark_start_0` in the `.glb`: Marked spots).
+3. In a room, every way through has an exit mark (`mark_exit_<n>`) just
+   inside it. When the player goes through door or deck `thing` of room
+   `room`, find the link in `links` with that end (`a` or `b`); the other
+   end names the room to load and the door or deck to arrive at. The
+   arriving room's exit mark whose `to` is the room just left is the spot
+   just inside that door; stand the player there, turned round.
+4. `floors` and each room's `plan` (cells of 0.5 m) give a map of each
+   level, if the game draws one.
+
+The room on screen goes out as changed in the creator when it still has
+every door and deck the place goes through (room_kit's
+`RoomBuilding.withRoom`); the others as made. Sizes: a dungeon about
+3 MB, Sunny Court (30 rooms) about 35 MB. Checked by
+`apps/character_creator/test/place_export_test.dart`: a dungeon exported
+and read back from its files alone (the join file, every room's design
+and model loaded, both ends of every link a door or deck that exists,
+every room reached, every exit mark's `to` a room of the file), every
+ready place the same, a place in a game pack, and the menu row driven
+with a controller.
 
 ## Room: `<name>.glb`
 
@@ -5104,7 +5691,64 @@ room JSON: it can be rebuilt from the .glb).
 `bigspace_test.dart` check it.
 
 Beside it: `<name>.skid_<set>.png` for each set of skid marks its grounds
-take (see Skid marks).
+take (see Skid marks), and `<name>.car_<object id>.glb` for each car
+standing in it (see Cars standing in a room).
+
+### Cars standing in a room
+
+The Room Creator's Objects page, "Wrecked cars", stands a Car Creator car
+in a room or an area as scenery, every part of it at the wrecked stage.
+In the room's files it is an object like any other, plus one file of its
+own:
+
+- **In the room's design** (`.room.json`): an object whose `type` is
+  `car-<w>x<d>-<cm>` and whose `car` is the car's whole design (load it in
+  the Car Creator, or read its `body`, `parts`, `colours` and `damage`).
+  Its cells are taken: `objectCells`, the walk map and `checkPlace` treat
+  it as a solid thing of that size.
+- **In the room's .glb**: the node `obj_<id>` at the middle of its
+  footprint on the floor, turned as its `turn` says, with no mesh of its
+  own (outdoors its child `<id>_shadow` is the shadow it stands in, as
+  under any object: Shadows). Its `extras` are an object's (`object`: the type, `id`, `label`,
+  `cell`, `footprint`, `turn`...) plus `car: {suffix, design}`:
+  `suffix` is what follows the room's file name less `.glb` to name the
+  car's file (`.car_<id>.glb`), `design` the car's design again.
+- **The car's file** (`<room>.car_<id>.glb`): a whole Car Creator export,
+  exactly as "Cars" describes it (parts that open, lamps, every damage
+  stage of every part with the wrecked ones shown: Cars: Damage). Like
+  every export it faces +Z, as its node does.
+
+To put it in the scene: load the car's file, make it a child of
+`obj_<id>` and move it so the middle of its box is over the node and its
+lowest point on the floor (`extras.bounds` of the car's file gives the
+box; no turn is needed). In Godot:
+
+```gdscript
+func add_room_cars(room: Node3D, room_path: String) -> void:
+    for node in room.find_children("obj_*", "Node3D", true, false):
+        var car: Dictionary = node.get_meta("extras", {}).get("car", {})
+        if car.is_empty():
+            continue
+        var path := room_path.trim_suffix(".glb") + str(car["suffix"])
+        var model: Node3D = load(path).instantiate()
+        var b: Dictionary = model.get_meta("extras", {})["bounds"]
+        var lo: Array = b["min"]
+        var hi: Array = b["max"]
+        model.position = -Vector3(
+            (lo[0] + hi[0]) / 2.0, lo[1], (lo[2] + hi[2]) / 2.0)
+        node.add_child(model)
+```
+
+The creator only stands it there wrecked. How wrecked it looks in a game
+is the game's to pick: every stage is in the car's file, switched as
+Cars: Damage says (show a part's `good` nodes and hide its `wrecked`
+ones for a parked car that still runs). A game pack lists the files
+under the room's `cars` (`[{slot, file, bytes}]`, `slot` = the object's
+id) and a whole place lists them the same way under each room.
+`packages/car_kit/test/room_car_test.dart` and
+`apps/character_creator/test/room_wrecks_test.dart` read them back;
+`packages/car_kit/tool/room_wreck_sheet_test.dart` draws all nine bodies
+standing in an area.
 
 ### Skid marks
 
@@ -6154,7 +6798,7 @@ clips, design, portrait}`, paths relative to OUT.
 
 ## Game pack: `<pack>/pack.json`
 
-Start menu, "Game pack" (`lib/src/game_pack/`): tick characters, weapons,
+Start menu of any creator, "Game pack" (`lib/src/game_pack/`; Game UI and Fonts are in every creator's Start menu too, `test/suite_tools_menu_test.dart`): tick characters, weapons,
 rides, rooms, items, vehicles, cars and monsters the creators saved to the
 Asset Locker (Presets, by `extra.kind`; old character saves with no kind count
 as characters), name the pack, and one button writes them into one
@@ -6178,13 +6822,18 @@ is added to the folder's name rather than writing into another).
   monsters/<name>.glb
   characters/<name> - prop - <prop>.glb         (the held props its clips show)
   characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
+  weapons/<name> icon.png, items/<name> icon.png   (when "Inventory icons" is ticked: on as made)
+  characters/<name> - carried <slot> icon.png      (the same, for each weapon a character carries)
   portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
   effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
   paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
   energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
+  ui/ui.json, <name>.png, <name>.ui.json, <name>.pixelforge.json ...   (the Game UI themes and racing HUD styles ticked: Game UI)
+  fonts/fonts.json, <id>.ttf, <id>.png, <id>.fnt, <id>.bmfont.json   (when "Our fonts" is ticked: Fonts)
   lighting/lighting.json, shadow_blots.png      (every pack: the lighting set; the suite's EXPORTS.md, Lighting)
   equip/<name> equip/equip.json and its files   (equip sets)
+  places/<place>/<name>.building.json, <key>.room.json, <key>.glb ...  (whole places ticked: Whole places)
 ```
 
 File names are the things' names cleaned as every export does; two of
@@ -6203,6 +6852,8 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
 | `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
 | `energy` | (when it holds a character, or "Every effect" is ticked) `{file, bytes, files}`: `energy/energy_attacks.json` and every file of `energy/` (path: bytes); see Energy attacks |
+| `ui` | (when a Game UI theme or racing HUD style is ticked) `{file, bytes, themes, racingStyles, files}`: `ui/ui.json` (the list of the pieces), the theme and style ids packed, and every file of `ui/` (path: bytes); see Game UI |
+| `fonts` | (when "Our fonts" is ticked) `{file, bytes, files}`: `fonts/fonts.json` (the list of the eight fonts) and every file of `fonts/` (path: bytes); see Fonts |
 | `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the suite's `EXPORTS.md`, Lighting |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
 
@@ -6211,14 +6862,19 @@ Each entry of `things`:
 | Key | Value |
 |-----|-------|
 | `name` | its name in the Locker |
-| `kind` | the file's `extras.kind` (`character`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`) |
+| `kind` | the file's `extras.kind` (`character`, `monster`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`), or `equip_set` or `effect` (below). For chests, spike balls and bombs, orbs and desk toys it is the item's own `kind` instead (`treasure`, `bomb`, `marble`, `rayGun`...): find items by `file` starting with `items/`, and what sort by `family` |
 | `file` | the .glb, relative to the pack (`/`-separated) |
 | `bytes` | the .glb's size in bytes |
+| `icon` | (weapons and items, when "Inventory icons" is ticked) `{file, size, bytes}`: its inventory icon beside it (`<name> icon.png`), a square PNG `size` pixels a side (128), transparent background: the picture the Weapon and Item Creators' "Make inventory icon" draws (the thing alone, filling 90% of the square, in the pack's look; halves cleanly to 64, 32 and 16). The same key as an equip set's items carry. `iconError` instead if it could not be drawn |
 | `sidecars` | (when it has any) by sidecar: `clips`, `item` or `vehicle` → `{file, bytes}` |
 | `clips` | (characters) the animation names in the .glb, in its order |
 | `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
-| `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points |
+| `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points; with "Inventory icons" ticked each also has `icon` (`{file, size, bytes}`: `<name> - carried <slot> icon.png`) |
 | `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
+| `timesOfDay` | (rooms with other times of day) their .glb files (see `timesOfDay`, Room) |
+
+| `timesOfDay` | (outdoor areas set to a time of day) `[{slot, file, bytes}]`, `slot` = the time's id (`dawn`, `day`, `dusk`, `night`, and `dawn.lightsoff`: dawn with its lamps off, when the area has lights): the area's own .glb at each other time, beside the room's (its .glb's `extras.timeOfDay` says what each one is) |
+| `cars` | (rooms with a car standing in them) `[{slot, file, bytes}]`, `slot` = the object's id: each car's own .glb beside the room's (see Cars standing in a room) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `lighting` (the lighting look its design is shown in: an id of `lighting/lighting.json`), `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
 
@@ -6228,17 +6884,32 @@ the things: `name`, `kind` (`equip_set`), `file` (its `equip.json`),
 `bytes`, `look`, `body` (its bare body's .glb), `items` (how many) and
 `files` (every file of the set, path: bytes).
 
+A whole place (the Game pack's "Whole places": Sunny Court or a dungeon
+ticked; see Whole places) is listed after the effects as a thing of
+`kind` `building`: `name`, `dungeon` (its kind, when it is one), `look`,
+`file` (its join file, `places/<place>/<name>.building.json`), `bytes`,
+`rooms` (each: `key`, `name`, `floor`, `role`, `room`: its `.room.json`,
+`file`: its `.glb`, `bytes`, and `skidMarks` / `timesOfDay` / `cars` as a room
+thing has them) and `files` (every file of the place, path: bytes). The
+ready places need nothing saved to the Locker.
+
 Effects (every library effect and emote, when ticked) are listed as things
 of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
 `sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
-as the Effects page writes them, as authored (untinted, not voxel).
+as the Effects page writes them, as authored (untinted, not voxel), and
+`rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
+the effects it is for.
 
 A thing that could not be made has `name`, `kind` and `error` instead, and
 no files. Every file in the folder is listed in `pack.json`.
 Checked by `apps/character_creator/test/game_pack_test.dart` (one of each
 kind: the list matches the files, every file is the creator's own export,
 engine3d reads every .glb back; a monster, effects, portraits, a
-character's props and its carried weapons: the same test file).
+character's props and its carried weapons: the same test file; a whole
+place: `place_export_test.dart`; a room's skid marks, other times of day and
+cars, the files "Export 3D model" writes: `pack_room_files_test.dart`;
+inventory icons, read back from the list
+as square pictures of the thing: `pack_icons_test.dart`).
 
 ## Fit markers: what works with what (`fitMarkers`)
 
@@ -6803,7 +7474,9 @@ nearest filtering.
 | `effect` | the full effect description, so a game can rebuild it as real particles |
 
 `effect` holds `frames`, `fps`, `loop`, `blend`, `billboardMetres`,
-`pivot`, `pixelScale`, `dither`, `seed`, optional `tint` and `aimDegrees`,
+`pivot`, `pixelScale`, `dither`, `seed`, optional `tint`, `aimDegrees` and
+`edge` (0..1: how solid the one-pixel dark outline is, round the whole shape
+and round each hard sprite in it; already baked into the PNG),
 and `emitters`. Each emitter:
 `shape` (`point`, `circle`, `ring`, `box`) with `radius`/`width`/`height`;
 `burst` count at `burstAt` seconds and `rate` per second; `life` and `speed`
@@ -6814,7 +7487,15 @@ along motion; size is its length), `puff`, `ring`, `billow` (cluster of
 round lobes, shaded), `torus` (shaded smoke ring)); `size` as `[[t,
 metres], ...]` and `colour` as `[[t, "#AARRGGBB"], ...]` over life (t 0..1,
 linear between keys); `sizeJitter`; `spin` `[min, max]` deg/s (random
-sign); `twinkle` depth and `twinkleHz`. Optional (absent = off): `stretch` (sprite
+sign); `twinkle` depth and `twinkleHz`. Optional (absent = off): `ownColour`
+(true: keeps its own colours when the effect has a `tint`, e.g. a white
+core in a coloured glow), `homeTint` (`#AARRGGBB`: its colours belong to
+this tint. Under the same `tint` show them as they are; under another,
+turn each to it: with `v` its brightest channel and `k` its saturation
+divided by the home tint's, at most 1 (1 when the home tint is white),
+the colour is `v * (1 + (tint - 1)
+* k)` on each channel 0..1. A blue version of a fire is then blue all
+through, its hottest part palest), `stretch` (sprite
 is 1 + stretch * speed times longer along its motion), `curl` `[metres,
 turnsPerSecond]` (swirl radius growing over life), `trail` `[count,
 seconds]` (older copies along the path, smaller and fainter), `emitFor`
@@ -6822,6 +7503,362 @@ seconds]` (older copies along the path, smaller and fainter), `emitFor`
 drift m/s]` (the spawn point circles from the origin while sliding right).
 Space is the billboard plane in
 metres, +y up, origin at the pivot.
+
+### Shooting
+
+Guns, shots, blasts and hits (`packages/vfx_kit/lib/src/shooting.dart`),
+the Effects screen's **Shooting** group. The same files as every other
+effect (`<name>.png` + `<name>.vfx.json`), played at the same points
+(`anchor`), with the same timing keys as the cast jets.
+
+| effect | what | pivot (`anchor`) |
+|---|---|---|
+| `muzzle_flash_small` | pistol: flash, sparks, a puff, one casing | the muzzle (`hand`) |
+| `muzzle_flash_rapid` | **loop** while the trigger is held: 8 flashes a second, tracers flicking off, casings pouring out | the muzzle (`hand`) |
+| `muzzle_flash_shotgun` | wide flash, a fan of pellets, a fat cloud, one red shell pumped out | the muzzle (`hand`) |
+| `muzzle_flash_cannon` | long tongue, jets out of both sides of the muzzle brake, shock ring, rolling smoke | the muzzle (`hand`) |
+| `muzzle_flash_energy` | energy gun: ring snapping open, a lance, crackles (tintable) | the muzzle (`hand`) |
+| `tracer_shot` | one tracer round to the target | the muzzle (`hand`) |
+| `tracer_burst` | three rounds, 0.07 s apart | the muzzle (`hand`) |
+| `cannon_shell` | a shell, its hot wake, a thin line of smoke | the muzzle (`hand`) |
+| `rocket_shot` | a rocket on its flame; the smoke trail hangs on after it lands | the muzzle (`hand`) |
+| `energy_bolt_shot` | white-cored bolt with crackles (tintable) | the muzzle (`hand`) |
+| `tracer_fly`, `cannon_shell_fly`, `rocket_fly` | **loops** of the same three for a game that moves the shot itself | the shot (`hand`) |
+| `blast_small`, `blast_medium`, `blast_large` | flash, a fireball turning to smoke, shock ring, dirt, rocks, sparks; 2, 3 and 4.4 m frames | the ground under it (`feet`) |
+| `bullet_hit_metal` | white flash, sparks spat back and down | where it struck (`chest`) |
+| `bullet_hit_earth` | a kick of dust and chips off the ground | the ground (`feet`) |
+| `bullet_hit_flesh` | a splat and drops thrown back (tintable: the blood's colour) | where it struck (`chest`) |
+| `bullet_hit_shield` | a hexagon plate lighting up, ripples, the round thrown off (tintable) | where it struck (`chest`) |
+| `bullet_miss` | the round whips past, the air curls behind it | beside the head (`head`) |
+| `gun_charge` | **loop**: motes drawn in, rings closing, a throbbing core (tintable) | the muzzle (`hand`) |
+| `reload_glint` | a glint, a ring, click ticks | the gun (`hand`) |
+| `strafe_burst` | a burst raked across a row: rounds slanting in, a line of hits walking along | the first target (`chest`) |
+
+**Aiming.** Everything fired has `aimDegrees` 0: it points right as
+drawn, its pivot on the muzzle. Rotate the billboard about the pivot to
+the firing direction (or mirror it for left), like the cast jets. The
+`anchor` `hand` is the fallback: a game that knows the weapon's own
+muzzle point puts the pivot there (a vehicle: the end of its barrel).
+
+**Timing.** `tracer_shot`, `tracer_burst`, `cannon_shell`, `rocket_shot`
+and `energy_bolt_shot` carry `reachMetres` (2.5, as the casts) and
+`travelSeconds` (0.1, 0.1, 0.24, 0.42, 0.16): the shot leaves at time 0
+and its front is at `reachMetres` at `travelSeconds`; start the hit or
+the blast then. For a target nearer or further, scale the billboard along
+the aim by distance / `reachMetres` (the flight stretches; the time
+stays), or use the `_fly` loop: move its billboard from muzzle to target
+yourself at any speed, pivot on the shot. `strafe_burst` uses the same
+two keys: its hits walk from the pivot along the aim to `reachMetres`
+(4.5), the last landing at `travelSeconds` (0.42); put the pivot on the
+first target of the row at chest height and scale along the aim to the
+row's length. A blast's pivot is on the ground under it.
+
+**A shot, put together.** Flash at the muzzle at 0; the travelling shot
+from the same point at 0; at `travelSeconds` the hit for what was struck
+(`bullet_hit_metal` / `_earth` / `_flesh` / `_shield`, or a `blast_*`),
+or `bullet_miss` beside the target. `muzzle_flash_rapid` loops for as
+long as the trigger is held (with `tracer_burst` every 0.25 s);
+`gun_charge` loops until the shot.
+
+**Frame size.** About 40 pixels a metre in steps of 32, from 64 to 192
+(`frameWidth` says which), so a pistol flash and a big blast on screen
+together have pixels of much the same size: 64 for most, 96 for the
+shotgun, the small blast and `rocket_fly`, 128 for the medium blast, 160
+for the cannon flash and the travelling shots, 192 for the large blast
+and `strafe_burst`.
+
+**Blend.** Every shooting effect is `alpha` with solid bright colours,
+so it shows on a bright scene as well as a dark one. The energy flash
+and bolt, the shield hit and the charge glow are drawn with a dark rim
+of their colour behind and a white core on top (the core stays white in
+every colour version).
+
+**Colours.** `muzzle_flash_energy` (as made: teal), `energy_bolt_shot`
+(teal), `bullet_hit_shield` (blue), `gun_charge` (gold) and
+`bullet_hit_flesh` (red) also come in gold, red, teal, violet, blue,
+white and green, as `<name>_<tint>.png` + `.vfx.json` (the Effects
+screen: left/right picks the colour, A exports it). A game pack made
+with effects holds all of them, every colour (`effects/`); the game
+picks. No voxel versions.
+
+Tests: `packages/vfx_kit/test/shooting_test.dart`,
+`apps/character_creator/test/shooting_effects_test.dart`. Review sheets:
+`dart run tool/shooting_sheet.dart <dir>` and `dart run
+tool/shooting_scene.dart <dir>` in `packages/vfx_kit` (each effect's
+frames over dark and bright; the effects played shooter to target).
+The sheet tool draws any effect in the library: names after `<dir>`
+(`claw_` for all that start so, `claw_heavy!` for just that one), then
+`--colours` (its own and all seven), `--metres` (all to one scale),
+`--tiled` (two by two, for weather), `--frames=N`, `--as=NAME`.
+A one-shot is over after its last frame: take it off the screen then
+(the Effects screen does the same), do not hold the last frame. Single
+pictures (`skid_mark`) stay as long as you like.
+
+### Wasteland
+
+Fifteen effects for a wasteland world, the Effects screen's
+**Wasteland** group, made and exported like the shooting effects (same
+files, same frame sizes of about 40 pixels a metre, same anchors and
+timing fields). All `alpha`, drawn to show on bright sand as well as at
+night.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `sandstorm` | **loop, tile**: sand streaking and dust rolling to the left | one 2 m tile from the ground up, like `rain`: lay tiles side by side and stack them (`tile.metres`) |
+| `dust_blowing` | **loop, strip**: dust along the ground, in the bottom 0.8 m | a 2 m ground strip, like `rain_splashes`: lay it side by side along the ground |
+| `dust_devil` | **loop**: a twisting funnel 2 m tall with grit in it | the ground under it (`feet`) |
+| `heat_shimmer` | **loop**: rows of short pale and dark bars sliding opposite ways and creeping up, faint haze | the ground (`feet`); several side by side for a road |
+| `machine_sparks` | **loop**: a machine shorting out: spurts of sparks from different spots, crackles, a thread of smoke | the machine (`chest`) |
+| `machine_shock` | arcs crawling over a machine, bolts, two rings (tintable; as made: blue) | the machine (`chest`) |
+| `machine_die` | three stutters of sparks, then it blows (at 0.62 s): fireball to black smoke, plates and bolts thrown, smoke pouring | the machine (`chest`) |
+| `oil_spray` | dark oil along the aim: a thin jet first, then globs, mist, drips | the nozzle (`hand`), `aimDegrees` 0 |
+| `acid_splash` | a crown of drops, the splat, glints, fumes (tintable; as made: green) | where it lands (`chest`) |
+| `acid_corrode` | **loop**: acid eating at metal: seething pool, bubbles, pits, drips, fumes (tintable; green) | the spot (`chest`) |
+| `missile_shot` | a missile lobbed in an arc on a hanging smoke trail | the launcher (`hand`); `reachMetres` 2.5, `travelSeconds` 0.6 |
+| `rocket_salvo` | four rockets rippled off, each on its own line and smoke | the launcher (`hand`); `reachMetres` 2.5, `travelSeconds` 0.42 for the first, the others 0.09 s apart after it |
+| `casings_burst` | a handful of casings thrown out, glints, a wisp of smoke | the breech (`hand`) |
+| `casings_stream` | **loop**: casings pouring out while a gun fires | the breech (`hand`) |
+| `sky_strike` | a shell comes down a slanting line and goes up as the big blast | the ground at the target (`feet`); the blast starts at `travelSeconds` (0.32) |
+
+The wind in `sandstorm` and `dust_blowing` blows to the left: mirror
+the frames for the other way. How thick a storm is (how many tiles, one
+layer or several at different distances) is the game's. A hit after
+`missile_shot` or each rocket of `rocket_salvo` is a `blast_*` at the
+target, started at the time above. Colour versions of the three tintable
+ones are `<name>_<tint>` (gold, red, teal, violet, blue, white, green),
+all in the game pack; their white glints and pale fumes keep their own
+colour (`ownColour`). No voxel versions.
+
+Tests: `packages/vfx_kit/test/wasteland_test.dart`,
+`apps/character_creator/test/wasteland_effects_test.dart`. Review sheet:
+`dart run tool/shooting_sheet.dart <dir> sandstorm,dust_,heat_,machine_,oil_,acid_,missile_,rocket_salvo,casings_,sky_`
+in `packages/vfx_kit`.
+
+### Driving (more)
+
+What the racing set lacked, the Effects screen's **Driving** group, made
+and exported like the shooting effects (same files, about 40 pixels a
+metre, all `alpha` in solid colours so they show on a bright road). As
+authored the car goes right. What the racing set already has is not
+made again: tyre smoke, floor scrape sparks, boost and nitro flames,
+backfire pops, dirt, gravel, grass, water and snow spray, the shallows,
+the trails, and steam, oil smoke and black smoke in three strengths
+each (see the racing effects above); a pick-up is `item_pickup`.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `wall_sparks` | **loop**: a fan of sparks thrown back up and down a wall from a white-hot point, a glowing scratch behind it | the point the car's side touches the wall (`impact`); `aimDegrees` 180 (thrown back) |
+| `speed_lines` | **loop**: wedges and lines racing out round the edge, the middle clear | the whole screen (`screen`): stretch it over the view, the pivot on the point the car heads for |
+| `speed_lines_side` | **loop, tile**: streaks flying back past the car, seen from the side | a 2 m tile that meets itself on every edge (`screen`): lay it over the scene or in strips |
+| `skid_mark` | **one still picture**, a decal: where a mark begins, thin and faint at the left, the full stripe at the right edge | lay it flat on the road (`tyreContact`), 1 m square, the stripe along x through the middle; turned round it ends a mark |
+| `skid_mark_strip` | **one still picture, strip**: a 1 m length of one tyre's black stripe that meets itself left and right | lay squares end to end after `skid_mark` for any length (`tile.metres`), bending the row along the car's path; one row a tyre |
+| `car_bonk` | two cars touching: a bright bar across the line of the hit, chips off both its ends, a ring, flecks of red and blue paint | the point they touch (`impact`); `aimDegrees` 0 is the line of the hit |
+| `confetti_burst` | paper in six colours shot up in a fan, slowing and fluttering down, with ribbons | the cannon's mouth on the ground (`feet`) |
+| `confetti_fall` | **loop, tile**: confetti coming down | a 2 m tile from the ground up, like `snow` |
+
+`anchor` `screen` is new: the effect belongs to the view, not to a
+place in the world. **Tyre smoke in colours**: the racing set's
+`tyre_smoke_light`, `_medium`, `_heavy` and `tyre_smoke_puff` also come
+as `<name>_<colour>` in red, blue, yellow, green, pink and purple (the
+Effects screen: left/right on a tyre smoke; a game pack holds every
+colour), at the white smoke's frame size, with `tint` in the file.
+
+Tests: `packages/vfx_kit/test/more_test.dart`,
+`apps/character_creator/test/more_effects_test.dart`. Review sheet:
+`dart run tool/shooting_sheet.dart <dir> wall_sparks,speed_lines,skid_mark,car_bonk,confetti`
+in `packages/vfx_kit`.
+
+### Walking around
+
+Eleven effects for a town or the open country, the Effects screen's
+**Walking** group, made and exported like the shooting effects (same
+files, about 40 pixels a metre, all `alpha` with a dark and a light
+tone each). Already in the library and not made again: a step in dust
+(`footstep_dust`), landing (`landing_dust`), a chest opening
+(`chest_open_sparkle`), a found item (`treasure_sparkle`,
+`interact_sparkle`, `item_pickup`), a door's dust (`door_dust`); the
+feelings over a head are the emotes below.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `step_sand` | grains kicked up and back in a low fan | the foot as it lands (`feet`); as drawn the walker goes right |
+| `step_snow` | white clumps hopping up, a puff of powder | the foot (`feet`) |
+| `step_puddle` | a crown of drops and a flat ripple out both ways | the foot (`feet`) |
+| `step_grass` | blades flicked up, turning over | the foot (`feet`) |
+| `door_light` | a bright slit the door's height, then a wedge of warm light across the floor, motes in it; it draws in again at the end | the foot of the door's opening edge (`feet`), light falling to the right; mirror for the other way; hold a middle frame while the door stands open |
+| `food_steam` | **loop**: three thin wisps swaying up | the top of the dish or cup (`feet`) |
+| `chimney_smoke` | **loop**: grey puffs rising, growing, leaning to the right | the chimney's top (`feet`); mirror for the other wind |
+| `bin_flies` | **loop**: dark specks circling, flickering pale | just over the bin (`feet`) |
+| `fireflies` | **loop**: lights that swell, go out to a dark speck and come again, drifting | the ground under a 2 m patch (`feet`) |
+| `leaves_fall` | **loop, tile**: red, orange, yellow and brown leaves coming down | a 2 m tile from the ground up, like `snow` |
+| `campfire_sparks` | **loop**: a narrow column of sparks wavering up, one snapping off now and then | the top of the fire (`feet`); stand a fire under it (`fire_wood_small`) |
+
+Tests and review sheet as Driving above
+(`dart run tool/shooting_sheet.dart <dir> step_,door_light,food_steam,chimney,bin_flies,fireflies,leaves_fall,campfire`).
+
+### Battle (more)
+
+Seven effects the JRPG set lacked, the Effects screen's **Battle**
+group, made and exported like the shooting effects (same files, about
+40 pixels a metre, all `alpha` with a dark and a light tone each).
+Already in the library and not made again: level up (`level_up`,
+`level_up_column`), revive (`revive_beam`, `phoenix_down_rise`), heal
+over time (`heal_sparkles`, a loop), poison, sleep, confused, burning,
+frozen and stunned (`poison_bubbles`, `sleep_zzz`, `confuse_swirl`,
+`burn_embers`, `freeze_frost`, `stun_stars`, each with its `_hit`),
+stat up and down (`buff_up`, `debuff_down`), shield up (`guard_up`,
+`vape_barrier`), a critical hit (`critical_flash`, `crit_star_burst`),
+a miss (`miss_whiff`), the summon circle (`cast_circle`, `summon_ring`).
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `status_silence` | **loop**: a white speech ring struck through with a throbbing red cross, dots dropping away | over the head (`head`) |
+| `status_blind` | **loop**: a band of black-violet murk with a lilac edge, a spark going out in it | across the eyes (`head`) |
+| `status_slow` | **loop**: thick indigo drips crawling down, pooling out flat at the feet | the ground under the character (`feet`) |
+| `status_haste` | **loop**: gold chevrons racing past sideways at three heights, wind lines | the ground under the character (`feet`); mirror it for one facing left |
+| `shield_break` | a six-sided pane with a white crack, then blue shards flying out and falling, a ring | the middle of the shield (`chest`) |
+| `enemy_fade` | a beaten monster going: dark squares with pale edges breaking away from the feet up, lifting and thinning | the ground under the monster (`feet`); play it while the game fades the model out; covers a body about 1.4 m tall, scale it for bigger ones |
+| `boss_end` | a boss's end, 2.6 s: bursts over the body, quickening; shafts of white-gold light stabbing out and growing; then one blow, two rings, a rain of sparks | the middle of the boss (`chest`); the last blow starts at `travelSeconds` (1.7 s): shake and flash before it, remove the model at it |
+
+Tests and review sheet as Driving above
+(`dart run tool/shooting_sheet.dart <dir> status_silence,status_blind,status_slow,status_haste,shield_break,enemy_fade,boss_end`).
+
+### Hits by the kind of attack
+
+A light and a heavy hit for every kind of attack, the Effects screen's
+**Hits** group with what the first group has. Made and exported like
+the shooting effects (same files, about 40 pixels a metre, all `alpha`
+in solid colours with a dark edge). Already in the library and not made
+again:
+
+| attack | light | heavy |
+|---|---|---|
+| slash | `sword_slash` | `heavy_slash` |
+| blunt | `blunt_hit` (also `punch_impact`, `kick_impact`) | **`blunt_heavy`** |
+| stab | `pierce` | **`stab_heavy`** |
+| claw | **`claw_light`** | **`claw_heavy`** |
+| bite | **`bite_light`** | **`bite_heavy`** |
+| whip | **`whip_light`** | **`whip_heavy`** |
+
+The ones in bold are new:
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `stab_heavy` | a lance of light drives in from the left, a tall slit opens where it went in, a fan of splinters is blown out behind | the point hit (`chest`); `aimDegrees` 0 is the way the stab goes: turn it to the real direction |
+| `blunt_heavy` | a fat eight-pointed star squashed wide, cracks jumping out past it, lumps thrown up at both sides | the point hit (`chest`) |
+| `claw_light`, `claw_heavy` | three lines raked down side by side, curving to the left; the heavy one is wider, longer and throws bits off its end | the middle of the scratch (`chest`); mirror it for the other paw |
+| `bite_light`, `bite_heavy` | two rows of teeth in their gums snap shut on the target; the heavy mouth is bigger, holds on longer and lumps fly | the middle of what is bitten (`chest`); it is shut from 0.08 s (light) and 0.13 s (heavy) |
+| `whip_light` | a wave runs down a lash from the left, it snaps straight and cracks in a thin star at the tip | the point the tip hits (`chest`); `aimDegrees` 0: the lash comes from the left |
+| `whip_heavy` | the lash winds round the target in three coils, pulls tight, bursts off in a big crack | the middle of the target (`chest`); the crack is at 0.29 s |
+
+**Colours**: every one of them can be recoloured (left/right on the
+Effects screen) in gold, red, teal, violet, blue, white and green: the
+edge, body and bits take the colour, the white-hot middle and the teeth
+keep their own. A game pack holds each as `<name>_<colour>` too, for a
+hit with an element on it, with `tint` in the file.
+
+Tests: `packages/vfx_kit/test/more_test.dart`,
+`apps/character_creator/test/more_effects_test.dart`. Review sheet:
+`dart run tool/shooting_sheet.dart <dir> stab_heavy,blunt_heavy,claw_,bite_,whip_`
+in `packages/vfx_kit`.
+
+### What monsters do
+
+Twelve effects for a monster's attacks, the Effects screen's **Monster
+attacks** group, made and exported like the shooting effects (same
+files, about 40 pixels a metre, all `alpha` in solid colours with a
+dark edge). Already in the library and not made again: straight jets
+from a mouth (`fire_stream`, the `vape_<element>_cast` ones), a small
+landing (`landing_dust`), an acid splash (`acid_splash`), a cloud of
+poison on a target (`vape_poison`, `vape_toxic_fog`), a car wreck's
+shock ring (`wreck_shockwave`). Where one of these is near one of the
+new ones the table says how the new one differs.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `fire_breath` | flame tongues in a cone that opens to 1.5 m wide, a pale-yellow heart, dark ends (the older `fire_stream` and `vape_fire_cast` are narrow jets) | the monster's `mouth`; `aimDegrees` 0: turn it to the target; the front gets to `reachMetres` (2.5) at `travelSeconds` |
+| `ice_breath` | long crystals flying in a cone out of a flat blue mist, frost falling | as above |
+| `poison_breath` | fat lumps of vapour rolling out, sagging, bubbles in them | as above |
+| `spit_blob` | **loop**: a glossy wobbling lump with a tail, drips falling | the lump is on the pivot (`mouth` to start); the game moves it, turned along its way (`aimDegrees` 0) |
+| `spit_splat` | the blob bursts flat into a star of round fingers, sticks, runs down in four drips (`acid_splash` is a ring of drops that flies off; this one sticks) | the point hit (`chest`) |
+| `web_shot` | a thread from the mouth, the net on its end opening as it flies | `mouth`; `aimDegrees` 0, `reachMetres` 2.5, there at `travelSeconds` (0.15); then show `web_left` |
+| `web_left` | **loop**: the web on what was caught: eight threads, three rounds, dew winking | the middle of the one caught (`chest`), or flat on a wall or across a gap; as long as it lasts |
+| `spore_cloud` | a haze bursts from the ground, round spores rise out of it and hang | the ground (`feet`) |
+| `roar_ring` | three spiked rings pushed out one after another | the `mouth`; shake the view with it |
+| `stomp_stones` | slabs of ground tip up round the foot, stones leap out to both sides, further and further | the ground under the foot (`feet`); ground reaches 1.6 m each way |
+| `drain_life` | **loop** while the drain lasts: drops with long tails fly in three bowed lines from the target into the mouth | the pivot is the monster's `mouth`, the target is `reachMetres` (2.5) to the right (`aimDegrees` 0): turn it, and scale it to the real distance |
+| `dive_dust` | slanting lines from the upper left, a tall fan of dust thrown on ahead, a long bank ploughed along the ground | the point it lands (`feet`); mirror it for a dive from the right |
+
+**Colours**: every one can be recoloured (left/right on the Effects
+screen) in gold, red, teal, violet, blue, white and green; hearts,
+shines and highlights keep their own. A game pack holds `fire_breath`,
+`spit_blob`, `spit_splat` and `drain_life` as `<name>_<colour>` too.
+
+Tests as Hits above. Review sheet: `dart run tool/shooting_sheet.dart
+<dir> fire_breath,ice_breath,poison_breath,spit_,web_,spore_cloud,roar_ring,stomp_stones,drain_life,dive_dust`.
+
+### Magic in three sizes
+
+Every element has a small, a medium and a big spell. The medium and the
+big (and the breath that carries them to the target) were in the
+library; the eight small ones are new, in the Effects screen's **Magic
+sizes** group:
+
+| element | on the way | small (new) | medium | big |
+|---|---|---|---|---|
+| fire | `vape_fire_cast` | `vape_fire_small` | `vape_fire` | `vape_fire_big` |
+| ice | `vape_ice_cast` | `vape_ice_small` | `vape_ice` | `vape_ice_big` |
+| lightning | `vape_lightning_cast` | `vape_lightning_small` | `vape_lightning` | `vape_lightning_big` |
+| wind | `vape_wind_cast` | `vape_wind_small` | `vape_wind` | `vape_wind_big` |
+| earth | `vape_earth_cast` | `vape_earth_small` | `vape_earth` | `vape_earth_big` |
+| water | `vape_water_cast` | `vape_water_small` | `vape_water` | `vape_water_big` |
+| light | `vape_holy_cast` | `vape_holy_small` | `vape_holy` | `vape_holy_big` |
+| dark | `vape_dark_cast` | `vape_dark_small` | `vape_dark` | `vape_dark_big` |
+
+The three are one spell growing. A small one sits on the same anchor as
+its medium, is smaller both ways and over in half the time (about
+0.7 s): it is the medium's own cloud, in its own colours at about half
+the size, with the element's sign as one clear shape in front. All
+24 (small, medium, big) have a thin dark outline baked in
+(`effect.edge` 0.8), so the pale ones read on a bright scene too:
+
+| effect | what | anchor |
+|---|---|---|
+| `vape_fire_small` | three tongues of flame leap out of the red cloud and tear off | `hips` |
+| `vape_ice_small` | three crystals snap up in a fan out of the frost, glint, break | `hips` |
+| `vape_lightning_small` | one kinked bolt from a scrap of dark cloud, sparks at its foot | `feet` |
+| `vape_wind_small` | the gust streams right and draws one curl, which unwinds | `hips` |
+| `vape_earth_small` | the ground splits and heaves out a boulder, lumps and pebbles round it | `feet` |
+| `vape_water_small` | a crown of drops thrown up from a flat splash | `hips` |
+| `vape_holy_small` | a pillar of pale vapour, an eight-pointed gleam at its head | `feet` |
+| `vape_dark_small` | five hooked tendrils close in on a black cloud, it goes with a glint | `hips` |
+
+Files, frame sizes and colours as the hits above (`alpha`, a dark edge;
+left/right on the Effects screen recolours them). Tests as Hits above;
+review sheet: `dart run tool/shooting_sheet.dart <dir>
+vape_fire_small,vape_ice_small,vape_lightning_small,vape_wind_small,vape_earth_small,vape_water_small,vape_holy_small,vape_dark_small`.
+
+### Weather
+
+Weather a scene can loop for as long as it likes, the Effects screen's
+**Weather** group. Already in the library and not made again: light
+rain (`rain`), rain landing on the ground (`rain_splashes`), snow
+(`snow`), a sandstorm (`sandstorm`, with `dust_blowing` along the
+ground), falling leaves (`leaves_fall`). New:
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `rain_heavy` | **loop, tile**: long thick drops driving down at a slant, dark ones behind, pale ones in front | one 2 m tile from the ground up (`feet`), side by side and stacked like `rain`; lay `rain_splashes` under it: both loops are 0.67 s, so they keep in step (two rows of it a little apart suit the harder rain) |
+| `blizzard` | **loop, tile**: snow driven nearly level, fat flakes tumbling, long blue-grey wind lines and drifts | a 2 m tile like `snow` |
+| `ash_fall` | **loop, tile**: flakes swaying down, each showing its dark side and its pale side as it turns (so it reads by day and by night), a few embers glowing on and off | a 2 m tile like `snow` |
+| `fog_drift` | **loop, tile, strip**: broken, uneven banks of fog at three depths (a thin far haze, middle banks, big torn near ones), the near ones going by faster, clear air between them | a 2 m strip along the ground (`feet`), the fog in its bottom 1.2 m: lay it side by side once, not stacked; a second row further back, moved half a tile, thickens it |
+
+The wind in all four blows to the left: mirror the frames for the other
+way. All can be recoloured on the Effects screen (a red rain, a green
+fog); the embers in the ash keep their glow. Files and frame sizes as
+the hits above, 96 pixels for the 2 m. Tests as Hits above; review
+sheet: `dart run tool/shooting_sheet.dart <dir>
+rain_heavy,blizzard,ash_fall,fog_drift`.
 
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
@@ -6876,7 +7913,8 @@ most are under 1,500 triangles.
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 
 Old-JRPG speech bubbles that pop up above a head: `exclaim`, `question`,
-`sad`, `heart`, `anger`, `sweat`, `music`, `dots`, `zzz`, `idea`. Pixel
+`sad`, `heart`, `anger`, `sweat`, `music`, `dots`, `zzz`, `idea`,
+`gloom` (dark lines hanging over a frown). Pixel
 art authored as grids in `packages/vfx_kit/lib/src/emotes.dart`, Sega
 Genesis 9-bit palette only (channels 0, 36, 73, 109, 146, 182, 219, 255;
 the orange accent is on that grid too). 24x24 frames, 4-frame pop-in
@@ -7281,6 +8319,39 @@ character: the clips and the pieces both there, read back) and
 screen's files read back). Sheets:
 `apps/character_creator/tool/energy_sheet_test.dart`.
 
+## Fonts: `<id>.ttf` + `<id>.png` + `<id>.fnt` + `<id>.bmfont.json`, `fonts.json`
+
+Our own eight pixel fonts (`packages/font_kit`; ids `dialog`, `small`,
+`arcade`, `terminal`, `blackletter`, `handwriting`, `comic`, `runes`),
+as files a game loads: Start menu → Fonts (one font or all, into
+`Documents/Character Creator/Fonts`; Android `Asset Locker/Fonts`), or
+the Game pack's "Our fonts" (`fonts/` in the pack). The files are
+font_kit's own exports (`exportTtf`, `exportBmFont`), unchanged
+(`lib/src/fonts/font_export.dart`). All eight: about 1 MB.
+
+| File | What |
+|---|---|
+| `<id>.ttf` | a TrueType font. One font dot is 128 font units and the em is the font's cell height, so at a size of N × `cellHeight` pixels every dot is exactly N pixels: use whole multiples and turn smoothing (anti-aliasing) off for crisp pixels |
+| `<id>.png` | the glyph sheet: every character, white on clear, 256 dots wide, 1 dot between glyphs. Draw with nearest-neighbour filtering; tint by multiplying |
+| `<id>.fnt` | the sheet's metrics in BMFont's text layout (`info`, `common`, `page`, `char`, `kerning` lines), which most engines load as a bitmap font as it is |
+| `<id>.bmfont.json` | the same metrics in BMFont's JSON layout: `info` (`face`, `size`: the cell height), `common` (`lineHeight`, `base`: dots from a line's top to its baseline, `scaleW`, `scaleH`), `pages` (the PNG), `chars` (each: `id` the code point, `char`, `x`, `y`, `width`, `height` on the sheet, `xoffset`, `yoffset` from the pen and the line's top, `xadvance`), `kernings` (`first`, `second`, `amount`) |
+| `fonts.json` | the list: `kind` (`fonts`), `version` (1), `filter` (`nearest`), `fonts`: each `id`, `name`, `family` (the name inside the .ttf), `kana` (whether it has hiragana and katakana), `cellHeight`, `lineHeight`, `base`, `glyphs` (how many characters), and its files `ttf`, `sheet` (also `width`, `height`), `fnt`, `bmfontJson` (each `{file, bytes}`) |
+
+Drawing a line from the sheet: start the pen at the line's left; for each
+character find its `chars` entry, draw the sheet's box (`x`, `y`,
+`width`, `height`) at pen + (`xoffset`, `yoffset`), move the pen right by
+`xadvance` (plus a `kernings` amount for this pair, if any); a new line
+is `lineHeight` further down. Scale by whole numbers only. `runes` is a
+made-up alphabet with no upper and lower case: the Latin letters' and
+digits' code points draw as runes, so plain text set in it reads as
+runes.
+
+Checked by `apps/character_creator/test/font_export_test.dart`: every
+font read back from `fonts.json` alone (the .ttf parses with whole
+checksums and maps every character; every `chars` box lies in the sheet
+and holds exactly the font's dots; the `.fnt` has the same glyphs), the
+Fonts page driven with a controller, and the fonts in a game pack.
+
 ## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`
 
 Game interface pieces made in code by `packages/game_ui_kit` (Start menu →
@@ -7312,6 +8383,31 @@ is a theme's palette. The sidecar:
 | `filter`, `premultipliedAlpha` | `"nearest"` (`"linear"` for the racing HUD's smooth pieces), `false` |
 | `palette`, `editable`, `about` | the theme palette file, the Pixel Forge file (not there for smooth pieces), one line saying what it is |
 | `hud` | racing HUD pieces only: what a game needs to fill and move it (below) |
+
+In a game pack (the Game pack's "Game UI" tick boxes): the menu and
+battle pieces of each theme ticked (with any theme, the pieces that have
+their own colours once) and the racing HUD of each style ticked (the
+Retro Pixel style in all its themes) go in the pack's `ui/` folder, the
+same files as above, with the theme palettes, `racing_hud.json` (with any
+racing HUD piece) and a list file **`ui.json`**:
+
+| Key | Value |
+|-----|-------|
+| `kind`, `version` | `game_ui`, 1 |
+| `themes` | the themes whose pieces are there (`ps1`, `clean`, `parchment`, `neon`, `candy`, `iron`) |
+| `racingStyles` | the racing HUD styles there (`sim`, `dash`, `neon`, `glass`, `minimal`, `arcade`, `retro`, `tv`, `sport`, `lcd`) |
+| `racingHud` | (with any racing HUD piece) `racing_hud.json` |
+| `pieces` | every piece: `name` (its files' name), `id` (without the theme), `group`, `theme` (null: own colours), `kind` (as its sidecar's), `image` (the PNG), `sidecar` (the `.ui.json`), `editable` (the `.pixelforge.json`, pixel art only) |
+
+A game reads `ui/ui.json`, picks pieces by `id` and `theme`, and loads
+each `image` with its `sidecar`. Sizes: a theme about 130 KB, the pieces
+with their own colours about 500 KB once, a racing HUD style about 2.5 MB
+(all ten: 25 MB, which is why they are ticked one by one). Checked by
+`packages/game_ui_kit/test/game_ui_kit_test.dart` (every theme and style
+together is the whole kit; the files are the ones the Game UI page
+writes) and `apps/character_creator/test/pack_ui_test.dart` (a theme and
+a style packed and read back from `pack.json`: every picture the size its
+description says).
 
 Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
 `mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,
@@ -7436,3 +8532,84 @@ and layouts read back from the files) and, from the creator's Game UI
 page, `apps/character_creator/test/game_ui_page_test.dart` (every style
 reachable; a smooth style exported and its PNGs, sidecars and
 `racing_hud.json` read back).
+
+### Item kinds and screens (wanted poster, vehicle panel, mail)
+
+Two groups at the end of the Game UI page, exported the same way.
+
+**More command icons** (group Icons, 16 x 16, own colours):
+`icon_talk`, `icon_look`, `icon_use`, `icon_get_in`, `icon_get_out`,
+beside the older `icon_attack`, `icon_items`, `icon_defend`, `icon_run`,
+`icon_equip`, `icon_save`. `icon_mail` is two frames: `closed`, `open`.
+
+**Item kinds** (group Item kinds, 16 x 16, own colours), one per kind of
+thing in a bag or shop list: `item_medicine`, `item_food`, `item_drink`,
+`item_ammo`, `item_gun`, `item_blade`, `item_armour`, `item_hat`,
+`item_accessory`, `item_key`, `item_tool`, `item_part`, `item_fuel`,
+`item_scrap`, `item_bomb`, `item_book`.
+
+**Screens** (group Screens). Pieces that leave room for the game's own
+picture and words say where in `areas`: `{name: [x, y, width, height]}`,
+in dots of the frame, top left first.
+
+| piece | what | `areas` |
+|---|---|---|
+| `wanted_poster` | 64 x 92, three frames (`aged`, `pale`, `red` paper): headline band, picture window, name line, reward plate. The window is see-through: draw the picture first, the poster over it, or draw the picture into the area. | `header` (the game's word, e.g. WANTED), `picture`, `name`, `reward` |
+| `vehicle_panel_<theme>` | 126 x 82: a name line and six rows (armour, main gun, sub gun, special, engine, load), each with its icon drawn in, a slot for a number or a bar, and a spot for a state lamp | `name`; `armour`, `main_gun`, `sub_gun`, `special`, `engine`, `load` (the slots); `<row>_lamp` (6 x 6 spots) |
+| `vehicle_state` | 6 x 6 lamp, four frames: `ok`, `damaged`, `broken`, `none` (nothing fitted); fits a `<row>_lamp` spot | |
+| `vehicle_armour`, `vehicle_main_gun`, `vehicle_sub_gun`, `vehicle_special`, `vehicle_engine`, `vehicle_load` | the six row icons on their own (12 x 12), for a game's own layout | |
+| `mail_window_<theme>` | 9-slice window with a header strip and an envelope in it: sender or subject goes on the strip to the right of the envelope (inside the fixed top edge, `slice.top`), the message in the stretched middle | |
+| `badge_new_<theme>` | 20 x 13, three frames: `dot`, `burst` (a sparkle), `word` (a plate reading NEW); `pivot` is its middle: pin it on a corner of an icon, slot or window | |
+
+Which part a row shows, what its number means and when a lamp changes
+are the game's; the panel only gives the places. A game that wants
+other words on the badge uses `dot` or `burst`.
+
+Checked by `packages/game_ui_kit/test/screens_test.dart` (every piece
+there, the poster's window clear, areas inside the frame and not
+overlapping, the mail window stretched, and `areas`, frame names and
+`slice` read back from the exported files); the creator's
+`test/game_ui_page_test.dart` reaches every piece of both groups by
+controller. Sheets: `dart run tool/screen_sheets.dart <folder>` in
+`packages/game_ui_kit`.
+
+### More screens: shop, equipment, saves, map markers, battle changes
+
+Made and exported the same way (`packages/game_ui_kit/lib/src/screens2.dart`).
+
+**Status** (12 x 12, own colours): `status_paralysis`,
+`status_confusion`, `status_acid`, `status_part_broken`,
+`status_out_of_shells`. **Icons** (16 x 16): `icon_buy`, `icon_sell`,
+`icon_money`.
+
+**Screens** group:
+
+| piece | what | `areas` |
+|---|---|---|
+| `money_counter_<theme>` | 60 x 16 field with a coin drawn in | `amount` (right-align the number in it) |
+| `shop_row_<theme>` | 9-slice row, 112 x 22 as drawn, three frames: `normal`, `selected`, `disabled` (e.g. cannot afford). Stretch it sideways: the icon slot is in the fixed left end (`slice.left`), the price field with its coin in the fixed right end (`slice.right`) | `icon` (16 x 16), `name`, `price`, given for the size as drawn: when the row is wider by n dots, `name` is n wider and `price` is n further right |
+| `shop_tab_<theme>` | 9-slice tab, two frames: `off`, `on`; the game writes Buy, Sell or anything else on it | |
+| `equip_slot_<theme>` | 22 x 22, four frames: `empty`, `filled`, `selected`, `locked` | `item` (16 x 16: an item-kind icon or the game's own) |
+| `equip_ghost` | 12 x 12 grey signs for an empty slot, six frames: `weapon`, `head`, `body`, `hands`, `feet`, `accessory` (centre one in the slot's `item` area) | |
+| `place_banner_<theme>` | 9-slice banner with swallow-tail ends: stretch it sideways, the place's name between the two studs | |
+| `save_slot_<theme>` | 9-slice slot, 104 x 40 as drawn, three frames: `empty`, `filled`, `selected`; the picture field is in the fixed left end | `picture` (24 x 24), `title`, `place`, `time`: the three lines grow with the slot's width |
+| `transition_iris`, `transition_slash`, `transition_blinds`, `transition_squares` | screen changes into battle: animations of 8 frames (50 ms each, `loop` false), 48 x 27 (16:9) in one dark colour on clear. Stretch each frame over the whole screen with nearest-neighbour scaling; the last frame covers everything. Play it backwards to open the battle | |
+| `transition_out_tear` | the screen change out of battle: the dark tears down the middle along a jagged line and the halves pull apart. Same size, frames, timing and colour as the four above, the other way round: the first frame covers everything, the last leaves only scraps at the two sides. Put the next scene under it before it starts, and take it away when it ends | |
+| `transition_iris_white`, `transition_slash_white`, `transition_blinds_white`, `transition_squares_white`, `transition_out_tear_white` | the same five in plain white: a white flash of a change as it is, or tint it any colour (multiply; the dark ones stay dark under a tint) | |
+
+`money_counter` and `place_banner` are this set's own variety: any
+other money counter or place-name plate in the kit is a different
+drawing under its own name. Use whichever suits the game.
+
+**Map markers** group (13 x 13 discs, own colours, each kind its own
+colour and sign): `marker_shop_items`, `marker_shop_weapons`,
+`marker_shop_armour`, `marker_shop_parts`, `marker_inn`, `marker_bar`,
+`marker_medic`, `marker_fuel`, `marker_save`, `marker_exit`,
+`marker_wanted`. Which place gets which marker is the game's.
+
+Checked by `packages/game_ui_kit/test/screens2_test.dart` (every piece
+there, markers and states told apart, each screen change covering more
+every frame and ending covered, the 9-slice pieces stretched with their
+ends kept, areas inside and in the fixed ends, and areas, frame names,
+timing and `slice` read back from the exported files). The sheets come
+from the same `tool/screen_sheets.dart`.

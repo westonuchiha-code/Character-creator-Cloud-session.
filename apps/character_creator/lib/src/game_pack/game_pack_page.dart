@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:game_ui_kit/game_ui_kit.dart' show racingStyles, uiThemes;
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadKind;
 
@@ -18,6 +19,7 @@ import '../text_entry.dart';
 import '../theme.dart';
 import 'game_pack.dart';
 import 'pack_extras.dart';
+import 'place_export.dart';
 
 /// Opens the Game pack page; files are made in [look] (the look set now).
 Future<void> openGamePack(
@@ -43,13 +45,16 @@ Future<void> openGamePack(
 typedef PackPlace = ({LockerFs fs, String parent, String shown});
 
 /// Windows/Linux: Documents/Character Creator; Android: the Locker's
-/// folder (Game packs).
-Future<PackPlace> defaultPackPlace(AssetLocker locker) async {
+/// folder ([androidFolder] in it: Game packs).
+Future<PackPlace> defaultPackPlace(
+  AssetLocker locker, {
+  String androidFolder = 'Game packs',
+}) async {
   if (Platform.isAndroid) {
     return (
       fs: locker.fs,
-      parent: 'Game packs',
-      shown: '${AssetLocker.folderName}/Game packs',
+      parent: androidFolder,
+      shown: '${AssetLocker.folderName}/$androidFolder',
     );
   }
   return (
@@ -88,6 +93,20 @@ class GamePackPageState extends State<GamePackPage> {
   /// Also: every effect and emote of the library; a portrait set for
   /// each character packed.
   bool withEffects = false, withPortraits = false;
+
+  /// Also: the inventory icon of each weapon and item packed.
+  bool withIcons = true;
+
+  /// Also: our own pixel fonts.
+  bool withFonts = false;
+
+  /// What [picked] holds for the Game UI pieces in theme [id], and for
+  /// the racing HUD in style [id].
+  static String uiThemeId(String id) => 'ui:$id';
+  static String uiStyleId(String id) => 'hud:$id';
+
+  /// Whether there is anything to pack.
+  bool get anything => picked.isNotEmpty || withEffects || withFonts;
   String name = 'Game pack';
   (int, int)? _progress;
   String? _done;
@@ -97,6 +116,12 @@ class GamePackPageState extends State<GamePackPage> {
 
   /// What [picked] holds for an equip set of the saved character [id].
   static String equipId(String id) => 'equip:$id';
+
+  /// What [picked] holds for the whole place called [name].
+  static String placeId(String name) => 'place:$name';
+
+  /// The whole places a pack can take.
+  final places = readyPlaces;
 
   @override
   void initState() {
@@ -155,7 +180,7 @@ class GamePackPageState extends State<GamePackPage> {
   /// Writes the pack: each picked thing's files, then the list file.
   Future<void> make() async {
     final all = things;
-    if (busy || all == null || (picked.isEmpty && !withEffects)) return;
+    if (busy || all == null || !anything) return;
     setState(() {
       _progress = (0, picked.length);
       _done = null;
@@ -186,10 +211,26 @@ class GamePackPageState extends State<GamePackPage> {
         effects: withEffects
             ? [for (final (n, _) in allPackEffects()) n]
             : const [],
+        places: [
+          for (final b in places)
+            if (picked.contains(placeId(b.name))) b,
+        ],
         // (with every effect: the energy attacks' pieces too)
         energy: withEffects,
+        fonts: withFonts,
+        uiThemes: [
+          for (final t in uiThemes)
+            if (picked.contains(uiThemeId(t.id))) t.id,
+        ],
+        uiStyles: [
+          for (final h in racingStyles)
+            if (picked.contains(uiStyleId(h.id))) h.id,
+        ],
         portraits: withPortraits
             ? (c) => packPortraitsOf(c.design, widget.look)
+            : null,
+        icons: withIcons
+            ? (kind, design) => packIconOf(kind, design, widget.look)
             : null,
         look: widget.look,
         onProgress: (d, n) {
@@ -240,7 +281,7 @@ class GamePackPageState extends State<GamePackPage> {
         Padding(
           padding: const EdgeInsets.all(8),
           child: FilledButton.icon(
-            onPressed: busy || (picked.isEmpty && !withEffects) ? null : make,
+            onPressed: busy || !anything ? null : make,
             icon: const Icon(Icons.inventory_2_outlined),
             label: Text(
               p == null ? 'Make game pack' : 'Packing ${p.$1 + 1} of ${p.$2}…',
@@ -308,6 +349,13 @@ class GamePackPageState extends State<GamePackPage> {
         onChanged: busy ? null : (v) => setState(() => withEffects = v!),
         title: const Text('Every effect and emote (flipbook sheets)'),
       ),
+      CheckboxListTile(
+        key: const ValueKey('pack fonts'),
+        dense: true,
+        value: withFonts,
+        onChanged: busy ? null : (v) => setState(() => withFonts = v!),
+        title: const Text('Our fonts (8: .ttf and glyph sheets)'),
+      ),
       if (characters.isNotEmpty)
         CheckboxListTile(
           key: const ValueKey('pack portraits'),
@@ -315,6 +363,16 @@ class GamePackPageState extends State<GamePackPage> {
           value: withPortraits,
           onChanged: busy ? null : (v) => setState(() => withPortraits = v!),
           title: const Text('Portraits of each character packed'),
+        ),
+      if (characters.isNotEmpty ||
+          all['weapon']!.isNotEmpty ||
+          all['item']!.isNotEmpty)
+        CheckboxListTile(
+          key: const ValueKey('pack icons'),
+          dense: true,
+          value: withIcons,
+          onChanged: busy ? null : (v) => setState(() => withIcons = v!),
+          title: const Text('Inventory icons of each weapon and item packed'),
         ),
       for (final (kind, label, _) in packKinds)
         if (all[kind]!.isNotEmpty) ...[
@@ -349,6 +407,80 @@ class GamePackPageState extends State<GamePackPage> {
               title: Text(a.name, maxLines: 1, overflow: TextOverflow.ellipsis),
             ),
         ],
+      // Whole places: a building or a dungeon, every room of it and the
+      // file that says which room joins which.
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
+        child: Text('Whole places (${places.length})', style: Cc.head(15)),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+        child: Text(
+          'Each: every room of the building or dungeon and the file that '
+          'says which door leads to which room.',
+          style: Cc.label(12, color: Cc.dim),
+        ),
+      ),
+      for (final b in places)
+        CheckboxListTile(
+          key: ValueKey('pack place ${b.name}'),
+          dense: true,
+          value: picked.contains(placeId(b.name)),
+          onChanged: busy ? null : (_) => _toggle(placeId(b.name)),
+          secondary: SizedBox.square(
+            dimension: 40,
+            child: Icon(
+              b.dungeon == null ? Icons.apartment : Icons.terrain_outlined,
+            ),
+          ),
+          title: Text(
+            '${b.name} (${b.rooms.length} rooms)',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+      // The Game UI kit, a theme and a racing HUD style at a time (the
+      // whole kit is 26 MB, nearly all of it the racing HUD).
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
+        child: Text(
+          'Game UI (${uiThemes.length + racingStyles.length})',
+          style: Cc.head(15),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+        child: Text(
+          'Menu and battle pieces (arrows, cursors, buttons, prompts, '
+          'numbers, icons, windows, bars) in each theme ticked, and the '
+          'racing HUD in each style ticked.',
+          style: Cc.label(12, color: Cc.dim),
+        ),
+      ),
+      for (final t in uiThemes)
+        CheckboxListTile(
+          key: ValueKey('pack ui ${t.id}'),
+          dense: true,
+          value: picked.contains(uiThemeId(t.id)),
+          onChanged: busy ? null : (_) => _toggle(uiThemeId(t.id)),
+          secondary: const SizedBox.square(
+            dimension: 40,
+            child: Icon(Icons.grid_view),
+          ),
+          title: Text('Game UI: ${t.name} theme'),
+        ),
+      for (final h in racingStyles)
+        CheckboxListTile(
+          key: ValueKey('pack hud ${h.id}'),
+          dense: true,
+          value: picked.contains(uiStyleId(h.id)),
+          onChanged: busy ? null : (_) => _toggle(uiStyleId(h.id)),
+          secondary: const SizedBox.square(
+            dimension: 40,
+            child: Icon(Icons.speed_outlined),
+          ),
+          title: Text('Racing HUD: ${h.name}'),
+        ),
       // An equip set per player character ticked: its bare body and the
       // clothes of every character packed (and its own), fitted to it.
       if (characters.isNotEmpty) ...[
@@ -402,20 +534,23 @@ class GamePackPageState extends State<GamePackPage> {
     }
     final all = things;
     if (all == null) return const Center(child: CircularProgressIndicator());
-    if (all.values.every((l) => l.isEmpty)) {
-      return Padding(
-        padding: const EdgeInsets.all(14),
-        child: Text(
-          'Nothing saved in the Asset Locker yet: save characters, '
-          'weapons, rides, rooms, items, vehicles or cars from their '
-          'creators first.',
-          style: Cc.label(15, color: Cc.dim),
-        ),
-      );
-    }
+    // (Nothing saved yet: the places and the tick boxes still pack.)
+    final none = all.values.every((l) => l.isEmpty);
     final list = ListView(
       padding: const EdgeInsets.only(bottom: 12),
-      children: _list(),
+      children: [
+        if (none)
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Text(
+              'Nothing saved in the Asset Locker yet: save characters, '
+              'weapons, rides, rooms, items, vehicles or cars from their '
+              'creators to pack them too.',
+              style: Cc.label(15, color: Cc.dim),
+            ),
+          ),
+        ..._list(),
+      ],
     );
     if (wide) {
       return Row(

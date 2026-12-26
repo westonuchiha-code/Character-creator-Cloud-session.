@@ -1,0 +1,240 @@
+# Problems found in the creators
+
+A log, not a to-do list. The owner, 2026-12-26: "Make sure you're keeping a log of
+the problems the other sessions have with the creators and the bugs they end up
+having to fix so we can maybe maybe use them to make improvements to the Creator
+sometime next week".
+
+The main session adds to it from every session's reports. Nothing here is started
+until the owner picks it. **Fixed** = fixed on the branch named, not always on main
+yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
+"Would help" is an idea for next week, not a plan.
+
+## Characters and moves
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Wide jeans: one shin ran through the other in many steps and dances, and kneeling sat the hips inside the calves (up to 11 cm) | Main, all 361 moves on the non-anime bodies | Better, not gone: nonanime-ps2 cd1b0b4 (kneeling still up to 7 cm) | The all-moves clip check run on every new body before it is shown |
+| 12-26 | Hands let go of a folded bow through the front of the thighs (about 6 cm), and in "resolve" the forearm runs through the chest (non-anime bodies) | Main | Open | Placed hands checked against the body, as free arms already are |
+| 12-26 | Low squat, on every character: the arms hang behind the hips and are never laid on the knees. Its keys name only the upper arms, and the hand placer gave up silently without the forearm | Main | Fixed at the root, nonanime-ps2 f972310 | A test that every placed hand is really placed (now there) |
+| 12-26 | Skateboard push: the pushing shin goes 2 to 4 cm under the floor and the arm cuts the thigh; the ledge drop puts a shin far under it (non-anime bodies) | Main | Open | |
+| 12-26 | The ledge drop has a sudden 121 degree arm jump | Test drive | Being looked into | A check for sudden joint jumps over every move |
+| 12-26 | A knocked-out body floats; lying, getting up and sad kneeling sink; the "confused" arm is wrong | Test drive | Being fixed, export-test-drive | |
+| 12-26 | Long coats, long skirts and tassets stand off the body in the kneeling bows (9 checks in manners_moves_test fail on main) | Skirt and cloth physics, Everyday moves | Being fixed, cloth-physics-3a | |
+| 12-26 | Mirrored twins of the photo poses showed only under "all moves" | Poses | Being fixed, photo-poses | |
+| 12-26 | A Mini frame's big hat pokes up through the vehicle in "work under a vehicle" | Everyday moves | Open, left on purpose; the export gives the vehicle's height | A fit marker |
+| 12-26 | Non-anime bodies: legs swung through each other, and the seat sank through the heels when kneeling | Main | Fixed, nonanime-ps2 cd1b0b4 | The all-moves overlap check, now a script |
+| 12-26 | Non-anime bodies: the arm rule took a thigh for an even tube and missed how thick its top is; on rides it ran before the legs were on the board | Main | Fixed, nonanime-ps2 60fa2bb | The same |
+
+## Monsters
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Junkyard ape: panels crossed at the elbow, wrist and waist | Lighting set | Mostly fixed, boss-junkyard; the elbow in two big swings is being fixed | Its clip tool over-counts at joints, so it can't be a test yet |
+| 12-26 | Dogs: paws, a collar tag and the nose go into the ground on some builds | Dogs, then cats | Being fixed, dogs-cats | |
+
+## Items, rooms, vehicles, effects
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Chests, crates and bombs were not listed as items in the export | Test drive | Being fixed, export-test-drive | |
+| 12-26 | Finished work a game could not get: whole dungeons, item icons, screen pieces, fonts, backdrops (list in docs/JRPG_GAP_STUDY.md, "Stuck inside") | Gap study | Being fixed, unstick-exports | "Can a game load it?" asked before a job counts as done |
+| 12-26 | Wrecked cars can't be placed in an area | Lighting set, Gap study | Being worked on, unstick-exports | |
+| 12-26 | The vehicle export test failed: its file was not written in time | Bug check | Being looked into | |
+| 12-26 | Tinting an effect also coloured its white-hot core, which then vanished on bright scenes | Effects session | Fixed, shooting-effects 78e4e8e | A bright-background check in the tint tests |
+| 12-26 | Every burst starts on one point, so its first frame is a square blob | Effects session | Fixed effect by effect; open as the engine's default | A check of the first frame's shape |
+| 12-26 | Two emitters can't share positions, so a dark body and its glow or wings drift apart (flies, fireflies). Worked round with colour | Effects session | Open | A shared seed, or a rim option per emitter |
+| 12-26 | A steady emitter has no start delay, so things that begin mid-effect are faked with bursts | Effects session | Open | A start time on every emitter |
+| 12-26 | A ring is always a full upright circle, so a ring on the ground looks wrong side-on. Worked round with streaks | Effects session | Open | A squash setting |
+| 12-26 | Shard and feather shapes at about 4 pixels turn into plus signs and bent sticks | Effects session | Open | Small versions of the shapes |
+| 12-26 | Streak length, trail and curl are hard to predict: trails lag behind, curl gives worms instead of waves | Effects session | Open | Write down what each does, or fix it |
+| 12-26 | A tinted copy of a racing effect quietly exported at the small size. Tyre smoke fixed by name | Effects session | Fixed for tyre smoke, 3560b3d; other racing effects open | A test that tinting keeps the frame size |
+| 12-26 | Adding a group meant editing the page, the pack code and three tests that counted button presses | Effects session | Fixed, 3560b3d and 381472e (one list) | Tests that find a group by name |
+| 12-26 | Black or very pale effects (skid marks, blind, door light) are invisible on some backgrounds | Effects session | Open for blind on dark | Sheets on bright and dark for every effect |
+| 12-26 | Formatting the effects package changes nine unrelated files | Effects session | Open | Format the package once, in its own commit |
+| 12-26 | Screen pieces: only some piece types carry their areas, timings and pivot | Effects session | Open | The same fields on every piece |
+| 12-26 | Screen pieces: the clear area inside an outlined window had to be found by trial (wanted poster) | Effects session | Worked round, 922b543 | A helper that gives the truly clear rectangle |
+| 12-26 | Screen pieces: when a game stretches a piece, it must move the areas itself | Effects session | Open (written in EXPORTS.md) | Export which edge each area sticks to |
+| 12-26 | Two sessions made the same screen pieces, because neither saw the other's unpushed work | Effects session | Fixed, b599468 | A list of pieces in progress |
+| 12-26 | A helper for lumpy shapes tore holes in the mesh (spore pouch, shell plate, slime) | Item session | Fixed, jrpg-items e3d8fb5 | A test that every mesh is closed |
+| 12-26 | Items floated or sank 1.5 mm: a lying round shape rests on a flat or a corner, depending on its sides | Item session | Fixed, e3d8fb5 | A 'rest on the ground' option in the shape helper |
+| 12-26 | The 50-triangle minimum sits in another test than the plain items' own, so three items slipped through | Item session | Fixed, a78ecd6 | The same minimum in the plain items' test |
+| 12-26 | A band drew through the bolt of cloth: long faces wrapped by short ones sort wrongly | Item session | Fixed, a78ecd6 | Caught by the draw-order test |
+| 12-26 | Clear shells need a 0.8 mm gap to whatever faces them, so small parts float slightly | Item session | Open (a limit of the check) |  |
+| 12-26 | The placing helper doesn't say which way it turns: both hinged lids would have opened downwards | Item session | Worked round | One line in the helper's comment |
+| 12-26 | A new item family needs its page rows typed out by hand, or a test fails | Item session | Open | Rows made from the family itself |
+| 12-26 | Long thin chains made the amulet and dog tags unreadable at icon size | Item session | Fixed, f26c3a0 | The 32-pixel icon on every sheet (now there) |
+| 12-26 | Formatting older files changes hundreds of unrelated lines (items and effects packages) | Item session | Open | Format each package once, in its own commit |
+| 12-26 | Colour versions of the fire breath keep yellow tongues: a layer takes the tint fully or not at all | Effects session | Being fixed | Partial tint in the engine |
+| 12-26 | The wipes are near black, so tinting them hardly shows, though EXPORTS.md says to tint them | Effects session | Being fixed | White versions |
+| 12-26 | Small spells look like another family than the medium and big ones | Effects session | Being fixed | Draw all sizes of a spell on one sheet from the start |
+| 12-26 | An effect's pixels can touch the frame's edge unnoticed | Effects session | Being fixed | An edge check on every effect |
+| 12-26 | The effects sheet tool can't draw older effects or colours | Effects session | Being fixed |  |
+| 12-26 | Long thin items are an unreadable smear at icon size | Main, checking | Being fixed | An icon view of its own for each item |
+
+## The app, tests and builds
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Long category names, and deleting creator saves | Bug check | Fixed, bug-check (details to come) | |
+| 12-11 to 12-26 | Every Windows build in this repo failed: its name ends in a dot, which Windows drops, so the checkout never found its folder | Main | Fixed on main, 08e271f: the first Windows build in this repo went through on 12-26, 19:17 UTC | |
+| 12-26 | Large test runs hit their time limit when many run at once, which looks like a failure | Main | Open | Slow suites split; a time-out reported apart from a real failure |
+| 12-26 | Helper sessions can't send a message to the main session (the server refuses), so main has to read their replies | All helpers | Worked around | |
+| 12-26 | An offline package install rolled a lock file back a version (material_ui 1.14.0 to 1.13.0) | Dogs session | Caught, not committed | Commit by path only; one shared, pinned install |
+
+## Rooms, places and exports
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Echo Cave's stairs could not be walked: the ledge's rough face blocked its own steps | Exports session | Fixed, unstick-exports 8a5c2fb | A walk check over every ready dungeon (now there) |
+| 12-26 | Moss Ruin's shrine chest spot sits on rubble | Exports session | Being fixed | The walk check with a tighter reach |
+| 12-26 | The Game UI, Fonts and Game pack rows did nothing in seven creators | Exports session | Fixed, 8c93c59 | A test that presses every Start-menu row in every creator (now there) |
+| 12-26 | The Game pack leaves out a room's other times of day | Exports session | Being fixed | A test that the pack and the single export give the same files |
+| 12-26 | A car in a room has to be a second file: the room code cannot build a car | Exports session | Worked round, df182d9 |  |
+| 12-26 | Exported cars face one way, the cars in the engine another | Exports session | Documented | One helper that says which way a thing faces |
+| 12-26 | The room package's full test run is too long for one go (78 files) | Exports session | Open | Split it into parts that run side by side |
+| 12-26 | The scrapyard's skyline windows look like torn scraps; no shadow under the big ape | Main, checking | Sent back, boss-junkyard |  |
+
+## Sound
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Amiga voices hold high notes at one pitch without saying so | Sound session | Worked round | A top-note number on each voice |
+| 12-26 | The NES voice crashes on a pitch of 0 | Sound session | Worked round |  |
+| 12-26 | FM and SID ring sounds fold down on very high notes | Sound session | Worked round |  |
+| 12-26 | No way to play a list of notes or frames to a file in the synth package; it was written again for the sounds | Sound session | Open | Move it into chip_synth |
+| 12-26 | Two WAV writers, neither with loop points, one needing the app | Sound session | Open | One small shared WAV package |
+| 12-26 | Effects only run live in stereo, and leave a bump where a loop joins | Sound session | Worked round | An offline and a loop-safe mode in fx_kit |
+| 12-26 | The album's drums and scratches live in a tool, so they had to be copied | Sound session | Open | Make them a package |
+| 12-26 | MP3 writing is slow: two minutes for ten minutes of sound | Sound session | Open |  |
+
+## The bug check, every creator page by page (12-26, branch bug-check)
+
+| Found | Problem (cause) | Found by | State | Would have caught it |
+|---|---|---|---|---|
+| 12-26 | All creators: Saves: one of two quick saves lost (cause: both used one temporary file) | Bug check no. 1 | fixed 2c544078 | saving twice at once |
+| 12-26 | All creators: Saves: unreadable saves vanished at the next save (cause: dropped on reading, then written over) | Bug check no. 2 | fixed b7c61575 | a file with one bad entry |
+| 12-26 | All creators: Undo after Load, then Save, wrote over the wrong save (cause: undo did not bring the save id back) | Bug check no. 3 | fixed 96f62601 | load, undo, save |
+| 12-26 | All creators: Choosing what was already chosen made an empty undo step (cause: no equality check) | Bug check no. 4 | fixed c142638a | undo after a no-change press |
+| 12-26 | All creators: Load from Asset Locker did not list items, vehicles, cars, monsters (cause: kinds list never extended) | Bug check no. 5 | fixed f10c5558 | one shared save/load test run for every creator |
+| 12-26 | All creators: Load .glb offered files it can't load (cause: no filter by kind) | Bug check no. 6 | fixed 39304ef6 | same shared test |
+| 12-26 | All creators: Greyed-out reason cut off (cause: small tile, tooltip needs a mouse) | Bug check no. 7 | fixed de1588c4 | phone and Retroid pictures |
+| 12-26 | All creators: Shuffle sometimes did nothing (cause: could land on the same choice) | Bug check no. 8 | fixed 6524754a | shuffle many seeds, expect a change |
+| 12-26 | All creators: Two exports at once took one name; a failed one said nothing (cause: names not reserved, errors not shown) | Bug check no. 9 | fixed 7985e896 | export twice; unwritable folder |
+| 12-26 | All creators: Long names cut off, small and big screens (cause: ) | Bug check no. 10 | fixed text size | fixed fd0c0cbf, 175a6545 measure the longest name in each row |
+| 12-26 | All creators: Preview could show an older design after undo (cause: late build shown) | Bug check no. 11 | fixed 9c74527a | undo during a build |
+| 12-26 | All creators: Chosen category name cut off (Taxi & patrol) (cause: ) | Bug check no. 12 | fixed tab width | fixed 279f2f27 longest label at each size |
+| 12-26 | All creators: Saves could not be deleted, though the manual says so; X did nothing after flipping tabs (cause: never wired per creator; focus not reported) | Bug check no. 13 | fixed 2e06fff6, rooms a5112ab8 | shared save test; checking the manual against the app |
+| 12-26 | All creators: Load screen's chosen tab off screen (cause: strip never scrolled) | Bug check no. 14 | fixed 7fab9a96 | 4 tabs at phone width |
+| 12-26 | All creators: Car, item, vehicle, monster .glb can't be loaded back (cause: feature never made (manual says characters only)) | Bug check no. 15 | OPEN, feature |  |
+| 12-26 | All creators: car/vehicle/item fromJson throw on wrong types (caught in the app) (cause: casts, not type checks) | Bug check no. 16 | OPEN, small | damaged-file runs |
+| 12-26 | Character: Outfits page lagged over half a second a press (cause: looks worked out at every redraw) | Bug check no. 17 | fixed 4c077cd2 | timing a press |
+| 12-26 | Character: Long coats clip in manners moves and over wide trousers/skirts (cause: not traced, character_kit/moves) | Bug check no. 18 | OPEN | these two tests being run before merging |
+| 12-26 | Effects / game ui: Left did not go back one tint; an export could change tint; pictures released too early (cause: step logic; tint read late; early dispose) | Bug check no. 19 | fixed 4e6f4e87 | step both ways; change during export |
+| 12-26 | Effects / game ui: Last three tints off the phone screen, overflow on Retroid (cause: ) | Bug check no. 20 | fixed-height layout | fixed c97324ea pictures at all sizes |
+| 12-26 | Item: Book reader: blank pages when turned fast (cause: a late drawing released the new pages' pictures) | Bug check no. 21 | fixed 683545bb | fast page turns |
+| 12-26 | Item: Rows that change nothing: lettering colour on gilt covers; lettering font on School Notebook, Magazine, Paperback; marker colour with no marker; Neck on Juice Box and Pouch; cap colour on a cork (cause: no "when" on those item_kit slots) | Bug check no. 22 | OPEN, item_kit | "every offered row changes the model" test |
+| 12-26 | Item: Hardcover Novel Border: first few choices changed nothing (cause: not traced) | Bug check no. 23 | OPEN, item_kit | same test |
+| 12-26 | Weapon: All-in-one wands show Cartridge rows (Inside, Fittings finish, Length, Material, Slots) that do nothing (cause: not hidden for those bodies, weapons_vape.dart) | Bug check no. 24 | OPEN | same test as 22 |
+| 12-26 | Ride / vehicle / monster / car: Ride, Vehicle: rows that did nothing (wheel colours on steel wheels, shields, deck bolts on snow, roof rack on a dome, check flag colour) (cause: no "when") | Bug check no. 25 | fixed 5fba057d | same test as 22 |
+| 12-26 | Ride / vehicle / monster / car: Monster: tail, tendril and glow rows on monsters without them (cause: no "when") | Bug check no. 26 | fixed b0dc6c00 | same |
+| 12-26 | Ride / vehicle / monster / car: Monster: Back size did nothing on Coconut Crab (cause: not traced) | Bug check no. 27 | OPEN | same |
+| 12-26 | Ride / vehicle / monster / car: Car: livery, wrap, pattern, number, lettering, sign, beacon, glow and shift colours offered with nothing wearing them (cause: no condition) | Bug check no. 28 | fixed 1f951421 | same |
+| 12-26 | Room: Undo or Randomise, then Save, wrote over the saved room (cause: save id kept) | Bug check no. 29 | fixed 263cdf3a | randomise, save |
+| 12-26 | Room: Picking up a thing bigger than the room: error (cause: clamp with min over max) | Bug check no. 30 | fixed 572323b1 | small room, big thing |
+| 12-26 | Room: Load/undo left a spot in hand, a brush stroke running, cursor outside (cause: modes not ended) | Bug check no. 31 | fixed 63f395e1 | undo in every mode |
+| 12-26 | Room: Track piece end width stuck with a controller (cause: right did nothing) | Bug check no. 32 | fixed c9c76483 | step every row both ways |
+| 12-26 | Room: Broken room file: uncaught error (cause: wrong error type) | Bug check no. 33 | fixed 547228fa | damaged files |
+| 12-26 | Room: Arched ceiling silently removed wall things; lamps, fences, closed roads silently not added (cause: result not reported) | Bug check no. 34 | fixed e6ef0980 | expect a change or a message |
+| 12-26 | Room: Opening Rooms froze: 57 s in debug (cause: all ready-made rooms laid out on the UI thread) | Bug check no. 35 | fixed f7a4b205, 77f99b88 | timing each page's opening |
+| 12-26 | Room: Loading or editing Cedar pass froze: 36.7 s in debug, now 0.9 s (cause: land worked out again for every object) | Bug check no. 36 | fixed 77f99b88 | timing load on the biggest room |
+| 12-26 | Room: Load opened on Dungeons, not My rooms (cause: ) | Bug check no. 37 | fixed first tab | fixed 6b67b19d open Load with saves |
+| 12-26 | Room: Spot rings and building box in saved pictures and PNG (cause: helpers not hidden) | Bug check no. 38 | fixed ee190434 | picture with markers on |
+| 12-26 | Room: A save during a rebuild could get the last room's picture (cause: picture taken too soon) | Bug check no. 39 | fixed 1deed020 | save right after load |
+| 12-26 | Room: Sculpt/spots/pointing kept the buttons when their subject was gone (cause: mode not ended) | Bug check no. 40 | fixed 32be381a | delete during a mode |
+| 12-26 | Room: Walking into another room, then saving, wrote over the first (cause: save id kept) | Bug check no. 41 | fixed 796109e1 | walk through a door, save |
+| 12-26 | Room: Walk: a lamp switched off came back on under a lighting look (cause: look applied after) | Bug check no. 42 | fixed 40609f8b | lamp plus look |
+| 12-26 | Room: Leaving walk while it loads kept what it built (cause: no check after the wait) | Bug check no. 43 | fixed 0565753d | leave early |
+| 12-26 | Room: One item that can't be shown in hand blocked all later ones (cause: error stopped the queue) | Bug check no. 44 | fixed bd5b615d, no test | one failing item |
+| 12-26 | Room: "Add a exit spot" (cause: wording) | Bug check no. 45 | fixed f898e473 | reading the pages |
+| 12-26 | Room: Walk by touch had no way out (cause: controller/keyboard only) | Bug check no. 46 | fixed b6932a93 | touch-only run |
+| 12-26 | Room: Deck level out of a controller's reach in Place (cause: no button for it) | Bug check no. 47 | fixed 1f182e2d | controller-only run |
+| 12-26 | Room: A room opened as a file could take the old one's save slot (cause: id cleared on the old slot) | Bug check no. 48 | fixed a5112ab8 | open file, undo, save |
+| 12-26 | Room: A failed room save or export said nothing (cause: not handled) | Bug check no. 49 | fixed a5112ab8 | unwritable folder |
+| 12-26 | Room: Damaged file with a very far street point never finished loading (cause: points not limited) | Bug check no. 50 | fixed 03c4a76e | damaged files |
+| 12-26 | Room: room_kit fromJson throws on wrong types (caught in the app) (cause: casts) | Bug check no. 51 | OPEN; use "is num" checks | damaged files |
+| 12-26 | Room: 6 of about 2,900 damaged rooms changed again on a second repair (e.g. Meadow hollow, seed 1718) (cause: not traced) | Bug check no. 52 | OPEN | repair twice, compare |
+| 12-26 | Room: No walking by touch, only turning the camera and acting (cause: never made) | Bug check no. 53 | OPEN, feature |  |
+| 12-26 | Room: Going outdoors removes windows without saying so (cause: not reported) | Bug check no. 54 | OPEN, looks/feature |  |
+| 12-26 | Room: "Crumbled, open to the sky" and "Arched ceiling" names cut with "..." at some sizes (cause: long labels) | Bug check no. 55 | OPEN, small |  |
+| 12-26 | Building: "Terraced houses" did nothing on a narrow building (cause: limit not reported) | Bug check no. 56 | fixed 58fcd078 | expect a change or a message |
+| 12-26 | Building: "Set up a battle" can put enemies inside a building (cause: RoomBattle.standard ignores buildings) | Bug check no. 57 | OPEN | battle in a town area |
+
+
+## More from the sessions, evening of 12-26
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Characters, both kinds: kneeling bodies hung 5 to 8 cm over the floor (the toe was guessed longer than the shoe) | Main | Fixed 762cf66 (PS2 bodies) | A floor check on every kneeling move (now there) |
+| 12-26 | A hand laid on the chest or belly was measured at one point, standing straight, so it sank into a bust or a bent body | Main | Fixed on nonanime-ps2 | Measuring the whole hand in the pose |
+| 12-26 | Everyday moves: big heads break distance checks; short arms can't reach the face or hold two-handed tools; Mini's hat goes through the car in underCarWork | Everyday moves | Worked round or fixed | One shared helper for the mouth, chin and brow points on every body |
+| 12-26 | Everyday moves: turning the hips makes the feet drift; a stepping foot lands before it stops; arms from overhead pass through the chest | Everyday moves | Fixed in its moves | A foot-stays-put check on every move |
+| 12-26 | manners_moves_test fails nine cases on main: long coat, long skirt, tassets on Small, Large and Mini | Four sessions | Open | |
+| 12-26 | equip_fit_test: the long coat pokes through baggy trousers, skirts and tassets | Test drive, Bug check | Open | |
+| 12-26 | Confused's arm jumped up to 130 cm: an angle formula copied into several files | Test drive | Fixed 20d8ae15 | One copy of the formula |
+| 12-26 | Knocked-out bodies floated or sank: one fixed lift for every size | Test drive | Fixed 3e4bc2af | |
+| 12-26 | Forearms snap 45 to 76 degrees in some moves (spacing) | Test drive | Open | |
+| 12-26 | jumpBig dips 7 cm into the floor at the crouch | Test drive | Being fixed | |
+| 12-26 | Chests, crates, bombs and marbles were not listed as items: their own kind overwrote it | Test drive | Fixed b970a267 | |
+| 12-26 | The game pack left out smoke, summon, racing and fire effects unless ticked; some equip sets came out empty | Test drive | Fixed ffd4c179 | |
+| 12-26 | Cars: two nodes shared the name door.right | Test drive | Fixed 5e6c110c | A test that node names are unique |
+| 12-26 | No tyre marks on wet or lamp-lit ground | Test drive | Fixed 2a569624 | |
+| 12-26 | Exported cars and people glow at night: they come in daylight only | Test drive | Being fixed | A tint for each time of day in the area's file |
+| 12-26 | Headlights have no beam a game can use; the racing HUD is not in the game pack | Test drive | Being fixed | |
+| 12-26 | Exports are large: characters 9 to 11 MB, the racing pack 105 MB | Test drive | Open | |
+| 12-26 | City windows torn far away: rounding in the 3D engine's shader, in every app | Lighting set | Fixed 7cceb52 | A close picture of every backdrop |
+| 12-26 | No monster had shadow data | Lighting set | Fixed 622782f | Drawing one standing in a place |
+| 12-26 | A loose piece missing from a clip stays where the last clip left it | Lighting set | Fixed for the ape e642c50 | |
+| 12-26 | Desert has no backdrop; the great hall is plain (no tall pillars, banners, long tables); a stone vault leaves a room too dark | Lighting set | Open | |
+| 12-26 | Flat slimes barely moved | Poses session | Fixed 47c4a3c | |
+| 12-26 | Effects: partial tints muddy; dark wipes could not be tinted; one-shots with too few frames; the Effects page held a one-shot's last frame | Effects session | Fixed | Every effect drawn in every tint |
+| 12-26 | Effects cut off at the side of their frame (about 60 older one-shots) | Effects session | Being fixed | An edge test on every effect |
+| 12-26 | Cloth: brush faces wrong (fixed 67b8ce4); solid collars of small brush heads cut into eyes | Cloth session | Second one open | |
+| 12-26 | Helper agents' worktrees filled the disk | Cloth session | Worked round | Clear build folders after each job |
+| 12-26 | Sounds: some stopped dead at full volume; two loops had holes; a set name overwrote another | Sound session | Fixed | A loudness and loop check on every sound |
+| 12-26 | Speech pitch hardly changes breathy words; AdLib bells sound far above their note; wavetables lose brightness on very high notes | Sound session | Being fixed | |
+| 12-26 | Leaning parts of items were skewed: a nearly upright axis was taken as upright | Items session | Fixed | |
+| 12-26 | The items' draw-order filter fails without saying so | Items session | Being fixed | |
+| 12-26 | Turns and flee: feet cross each other by 8-11 cm | Old men and women | Being fixed there | A feet-crossing check on every move |
+| 12-26 | Big jumps push the toes through the floor (jumpBigForward); riverBow and pushUp go under the floor; squatLow on the kid | Old men and women | Being fixed there | The floor check on every body, kids too |
+| 12-26 | Grief kneel's feet and lying bodies sink into the floor | Old men and women | See its branch |  |
+| 12-26 | fieldStomp and mixSky: badly tracked keys cross the legs | Old men and women; Poses | Fixed 77ae4f1 on older-people, to merge | Two sessions met the same fault |
+| 12-26 | Puppet Stage's spacing tool rewrites about 60 dances when run; copies of the dance files have drifted apart | Old men and women | Open | One copy of the dance files |
+| 12-26 | Hands go into the head on short bodies; arms into thick vests | Old men and women | Being fixed there |  |
+| 12-26 | The export's markers add 6-9 seconds to each character | Old men and women | Open | Measure once per body and keep it |
+| 12-26 | libasound2-dev is missing on a new cloud machine | Old men and women | Worked round | In the setup script |
+| 12-26 | Non-anime bodies: exported moves squashed the open hand instead of asking for a closed one (69 moves) | Main | Fixed 6ef4c66 on nonanime-ps2 | Checkers must show the hand a clip asks for |
+| 12-26 | Arms were kept out of the body by the palm's middle only, so a hand's edge went up to 4.3 cm into a hip | Main | Fixed cc07542 and 3191918 for the non-anime bodies; the anime bodies still use the palm | Look at the anime bodies next |
+| 12-26 | Non-anime heads: a double chin from the side (the throat met the jaw 1 cm under the chin); her hair stood out in a peak over the brow | Main | Fixed 26f2f44 on nonanime-ps2 | Look at every head from the side, not only the front |
+| 12-26 | Non-anime trousers: the shoe came out through the front of the hem; the heel's sole was painted as a zigzag | Main | Fixed b8f3379 | A hem-over-shoe check, now in the test |
+| 12-26 | Dogs: short legs dip through the ground, a scratching paw goes into the body, the small cat's run takes too long a stride, long legs sit badly | Dogs and cats | Being fixed there | Measure every ready-made animal and both ends of every slider |
+| 12-26 | Items: parts meant to touch did not (the claw's fur cuff, the rolled pelt) | Items session | Being fixed there | A touching-parts check on every item |
+| 12-26 | Effects: some one-shots vanish half drawn instead of ending | Effects session | Being fixed there | The last frame of every one-shot must be empty |
+| 12-26 | A move with one placed hand gives the other arm no spacing, so it hangs into wide shorts | Everyday moves | Being fixed there | A free-arm check on every base |
+| 12-26 | Legs are solved for a floor at 0 only: feet sank into a raised deck on small and short bodies | Everyday moves | Fixed for the hatch moves only | Any move that stands on something raised needs its height |
+| 12-26 | Everyday moves were judged from the front on ordinary bodies: from the side hands missed the knee, the bench and the mouth | Everyday moves | Fixed b620786, 67dddd2, 80d3411 | Side and back pictures of every new move |
+| 12-26 | Wide shorts gape and show their dark inside when the shortest body sits with its knees up | Everyday moves | Open | A deep-crouch picture of every garment |
+| 12-26 | Non-anime heavy bodies: hands hang 5.5 cm into the hips in moves that start from standing straight; curvy and heavy bodies' heels go up to 9.8 cm into the seat when kneeling | Main | Open, being fixed | Run every move on the ready-made body types, not only the default two (mytools types check) |
+| 12-26 | Slime: clear and cloudy exported the same; frosted plastic bottles exported as clear glass | Exports session | Fixed there, committing | The every-option export test, now written |
+| 12-26 | A bottle standing in a room keeps its own copy of the opacity numbers, so it is still too clear | Exports session | Being fixed there | Compare a room's item with its own file |
+| 12-26 | Vehicle roof rack is offered on two bodies with no flat roof and draws nothing | Exports session | Marked, not built | The every-option test on every base |
+| 12-26 | EXPORTS.md had no section for books, boxes, spiky balls, orbs, mushrooms, desk toys | Exports session | Books written, the rest under way | A test that every item family has a section |
+| 12-26 | Monster Creator caption read "null m wings" on any monster with no size slider (the ape) | Junkyard dog helper | Fixed a65fe3d on junk-dog | Open every page on every monster kind |
+| 12-26 | Car kit wing and quarter panels have no inside faces, so a loose panel vanishes seen from behind | Junkyard dog helper | Dog fixed a65fe3d; the ape's fallen panels open | Look at loose parts from both sides |
+| 12-26 | Rows and colours that did nothing in seven creators (rides, books, items, weapons, monsters, cars, characters: bug-check 58-68) | Bug check | Fixed on bug-check | One test that changes every row of every creator and looks for a change (written) |
+| 12-26 | Option grids cut long names short (about 80 in the Room Creator, several reading the same) | Bug check | Fixed on bug-check d49551a6 | The same test at phone and Retroid size |
+| 12-26 | `weapon_flush_test` fails on the mop staff's layer order | Bug check | Open; being checked on the older code | |
+| 12-26 | Non-anime bodies: the seat sinks 5-10 cm into the calves in every kneeling move, on every body | Main | Being fixed: only the back of the seat was measured, not its underside | Body types check |
+| 12-26 | Junkyard ape: jaw jumps 31-33 cm from `hit` to `ko`; feet slide 0.38 m/s in `walk`; EXPORTS.md didn't say to blend moves or hold the last frame; the battle camera makes it look small | Test drive | Given to the ape's session | Play every monster in a battle from its file alone |
+| 12-26 | The scrapyard's file is 68 MB with 1,717 meshes, too heavy for a phone; nearly all of it is mesh data | Test drive | Cause found: 83% is the same shapes written again for every placed object (glb_export.dart `view()`); a 15-line fix takes it from 75.6 to 12.2 MB with nothing lost; being made on glb-share | A size limit in every place's export test |
+| 12-26 | Non-anime arms: the overlap of a wide body's hands with its hips when standing was forgiven in every move | Main | Fixed on nonanime-ps2 (294 contacts better over six bodies) | Same as above: the body types check |

@@ -19,10 +19,13 @@
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart' show Mood;
+import 'package:engine3d/engine3d.dart' show Matrix4, Vector3;
 
 import 'moves.dart';
 import 'moves_body.dart';
 import 'moves_human.dart' show humanMove;
+
+part 'moves_photo.dart';
 
 /// A mood's body: the move that holds its pose, and the one-off move
 /// that acts it out, if there is one.
@@ -63,6 +66,13 @@ enum Spot {
   /// On the back of the neck.
   nape,
 
+  /// Over the top of the head from its own side, the fore arm resting
+  /// on the crown.
+  crown,
+
+  /// At the brow, the hand flat and palm down, shading the eyes.
+  brow,
+
   /// Flat on the chest, over the heart.
   heart,
 
@@ -74,6 +84,20 @@ enum Spot {
 
   /// On the front of the thigh, just above the knee on its own side.
   knee,
+
+  /// At the front pocket on its own side: the hand flat on the front of
+  /// the hip, the fingers down (a thumb hooked in the pocket).
+  pocket,
+
+  /// On the belt at the front, on its own side, the fingers towards the
+  /// buckle and the elbow back.
+  belt,
+
+  /// Round the other arm's elbow (that arm hanging).
+  elbow;
+
+  /// Whether the spot is on the head (the arms are not kept from it).
+  bool get onHead => index <= Spot.brow.index;
 }
 
 /// A hand laid on a spot of the figure for the whole move.
@@ -86,7 +110,16 @@ class EmotionTouch {
     this.lift = 0,
     this.rub = 0,
     this.rubs = 1,
+    this.backOf = false,
+    this.pole,
   });
+
+  /// Where the elbow goes (x out to the hand's own side, y up, z
+  /// forward), if not where the spot usually has it.
+  final (double, double, double)? pole;
+
+  /// The back of the hand laid on the spot, not the palm.
+  final bool backOf;
 
   /// 'L' or 'R'.
   final String side;
@@ -111,72 +144,72 @@ class EmotionTouch {
 
 /// The hands laid on the figure, by move id (hand_place.dart puts them).
 final emotionTouch = <String, List<EmotionTouch>>{
-  for (final e in _all)
-    if (e.touch.isNotEmpty) _id(e.mood): e.touch,
+  for (final e in _every)
+    if (e.touch.isNotEmpty) e.id: e.touch,
 };
 
 /// Moves with the hands palm to palm before the chest, as
 /// moves_manners.dart's palmHands (time, placed, apart, slid).
 final emotionPalms = <String, List<(double, double, double, double)>>{
-  for (final e in _all)
+  for (final e in _every)
     if (e.hands == _Hands.palms)
-      _id(e.mood): [(0, 1, e.apart, 0), (e.d, 1, e.apart, 0)],
+      e.id: [(0, 1, e.apart, 0), (e.d, 1, e.apart, 0)],
 };
 
 /// How far up the palms of [emotionPalms] meet, in parts of the arm's
 /// reach (0: before the breastbone).
 final emotionPalmsUp = <String, double>{
-  for (final e in _all)
-    if (e.hands == _Hands.palms && e.palmsUp != 0) _id(e.mood): e.palmsUp,
+  for (final e in _every)
+    if (e.hands == _Hands.palms && e.palmsUp != 0) e.id: e.palmsUp,
 };
 
 /// Moves with the arms folded across the chest.
 final emotionFolded = {
-  for (final e in _all)
-    if (e.hands == _Hands.folded) _id(e.mood),
+  for (final e in _every)
+    if (e.hands == _Hands.folded) e.id,
 };
 
 /// Moves with the hands folded in front, low (as moves_manners.dart's
 /// foldedHands: time, 0 to 1).
 final emotionLowHands = <String, List<(double, double)>>{
-  for (final e in _all)
-    if (e.hands == _Hands.low) _id(e.mood): [(0, 1), (e.d, 1)],
+  for (final e in _every)
+    if (e.hands == _Hands.low) e.id: [(0, 1), (e.d, 1)],
 };
 
 /// Moves kneeling in seiza with the hands on the thighs (as
 /// moves_manners.dart's thighHands: time, 0 to 1).
 final emotionLap = <String, List<(double, double)>>{
-  for (final e in _all)
-    if (e.hands == _Hands.lap) _id(e.mood): [(0, 1)],
+  for (final e in _every)
+    if (e.hands == _Hands.lap) e.id: [(0, 1)],
 };
 
 /// The held poses made here (not the older moves a mood uses).
-final emotionPoseIds = {for (final e in _all) _id(e.mood)};
+final emotionPoseIds = {for (final e in _every) e.id};
 
 /// Moves kneeling (the hips set on the heels as far as keeps the legs
 /// on the floor: hand_place.dart).
 final emotionKneel = {
-  for (final e in _all)
-    if ((e.p['kf'] ?? 0) > 0) _id(e.mood),
+  for (final e in _every)
+    if ((e.p['kf'] ?? 0) > 0) e.id,
 };
 
 /// Moves with the fore arms resting on the knees (a squat).
 final emotionKnees = {
-  for (final e in _all)
-    if (e.hands == _Hands.knees) _id(e.mood),
+  for (final e in _every)
+    if (e.hands == _Hands.knees) e.id,
 };
 
 /// Emotion moves with a hand at the head (the arms are not kept from it).
 final emotionAtHead = {
-  for (final e in _all)
-    if (e.touch.any((t) => t.spot.index <= Spot.nape.index)) _id(e.mood),
+  for (final e in _every)
+    if (e.touch.any((t) => t.spot.onHead)) e.id,
 };
 
 /// Emotion moves whose free arms are given room from the body before
 /// the placed hands are put (an arm on the hip, the other hanging).
 final emotionSpaced = {
-  for (final e in _all)
-    if (e.hands == _Hands.free) _id(e.mood),
+  for (final e in _every)
+    if (e.hands == _Hands.free) e.id,
 };
 
 String _id(Mood m) => 'emo${m.name[0].toUpperCase()}${m.name.substring(1)}';
@@ -208,6 +241,7 @@ const _actions = <Mood, String>{
 /// The mood a move carries (its face), if it is a mood's body or acts
 /// one out.
 Mood? moodOfMove(String id) {
+  if (_photoMoods[id] case final m?) return m;
   for (final e in emotionMoves) {
     if (e.move == id || e.action == id) return e.mood;
   }
@@ -333,8 +367,13 @@ class _E {
     this.hands = _Hands.free,
     this.apart = 0,
     this.palmsUp = 0,
+    this.pose,
   });
-  final Mood mood;
+  final Mood? mood;
+
+  /// A pose that is not a mood's body (moves_photo.dart): its move id.
+  final String? pose;
+  String get id => pose ?? _id(mood!);
   final String label;
   final double d;
   final Map<String, double> p, ps, pw;
@@ -431,11 +470,12 @@ Move _held(_E e) {
           ),
     ];
   }
-  return scoredMove(
-    Move(_id(e.mood), e.label, d, const []),
-    BodyScore(s: s, j: j),
-  );
+  return scoredMove(Move(e.id, e.label, d, const []), BodyScore(s: s, j: j));
 }
+
+/// The moods' poses and the photo poses (moves_photo.dart): all that the
+/// hands are placed and the feet kept on the floor for.
+final _every = <_E>[..._all, ..._photo];
 
 const _wobble = [1.0, 0.7, 0.9, 0.6, 1.0, 0.8, 0.75];
 

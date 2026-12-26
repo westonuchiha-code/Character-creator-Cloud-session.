@@ -495,6 +495,33 @@ void main() {
         final r = tester.state<RoomHomeState>(find.byType(RoomHome));
         // (A room with lights, lids and doors to switch.)
         if (c.id == 'logic') r.ctl.load(bedroomSample);
+        // (An outdoor area with a street and a wall of cedars along it:
+        // every row of the page is there.)
+        if (c.id == 'surround') {
+          r.ctl.load(
+            const RoomDesign(
+              name: 'Pass',
+              width: 60,
+              depth: 40,
+              floor: 'phGrass',
+              outdoor: true,
+            ).copyWith(
+              streets: const [
+                RoomStreet(id: 'street1', points: [(0, 20), (59, 20)]),
+                RoomStreet(id: 'street2', points: [(30, 0), (30, 12)]),
+              ],
+              linings: const [
+                RoomLining(id: 'lining1', street: 'street1'),
+                RoomLining(
+                  id: 'lining2',
+                  kind: LiningKind.rock,
+                  street: 'street1',
+                  right: true,
+                ),
+              ],
+            ),
+          );
+        }
         // (An outdoor area with a building and a wing, its door linked.)
         if (c.id == 'buildings') {
           r.ctl.load(
@@ -737,6 +764,13 @@ void main() {
         ["Classic Cat's Eye", 'Crystal Ball on a Stand', 'Jar of Marbles'],
       ),
       ('mushroom', ['Eyeball Mushrooms', 'Turkey Tail']),
+      ('cure', ['Pill bottle', 'First-aid kit']),
+      ('supply', ['Toolbox', 'Repair kit (clear lid)']),
+      ('keyitem', ['Photograph', 'Hand radio (clear ice)']),
+      ('scrap', ['Gear', 'Old piston']),
+      ('drop', ['Fang', 'Slime jelly']),
+      ('material', ['Ore lump', 'Camera (clear grape)']),
+      ('trinket', ['Ring', 'Power chip (clear orange)']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {
@@ -940,11 +974,15 @@ Future<void> _menuPages(
     if (subject == SubjectKind.character) 'Character Creator (non-anime)',
     'Effects',
     'Game UI',
-    if (subject == SubjectKind.character) 'Game pack',
+    // (Our pixel fonts as game files.)
+    'Fonts',
+    'Game pack',
     'Save $what',
     'My saves', 'Load from Asset Locker',
     if (subject == SubjectKind.character) 'Load .glb file',
     'Export 3D model',
+    // (A building or a dungeon whole: its rooms and the file joining them.)
+    if (subject == SubjectKind.rooms) 'Export whole place',
     if (subject == SubjectKind.character) 'Export 3D model, all moves',
     if (subject == SubjectKind.character) 'Export 3D model with props',
     if (subject == SubjectKind.character) 'Export with separate equipment',
@@ -1237,7 +1275,7 @@ Future<void> _roomBattle(
   await tester.pump();
   r.startSpotting();
   await d.press(PadButton.south);
-  expect(c.heldSpot, (true, 0), reason: 'A picks up the spot');
+  expect(c.heldSpot, (BattleSide.party, 0), reason: 'A picks up the spot');
   await d.press(PadButton.up);
   await d.press(PadButton.up);
   await d.press(PadButton.south);

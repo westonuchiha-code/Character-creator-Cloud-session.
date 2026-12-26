@@ -11,6 +11,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:lighting_kit/lighting_kit.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:car_kit/car_kit.dart' show RoomCars, attachRoomCars;
 import 'package:room_kit/room_kit.dart';
 
 import '../backdrops/backdrop.dart';
@@ -359,6 +360,7 @@ class RoomStageState extends State<RoomStage>
   final _renderer = GpuRenderer();
   final _scene = roomScene();
   RoomView? _view;
+  RoomCars? _cars;
 
   /// The lighting look the design names, on the scene (lighting_kit).
   late final _preview = LookPreview(_scene);
@@ -459,6 +461,7 @@ class RoomStageState extends State<RoomStage>
     if (_ghost case (_, final page)) releaseImage(page);
     triangles.dispose();
     _view?.dispose();
+    _cars?.dispose();
     super.dispose();
   }
 
@@ -573,6 +576,15 @@ class RoomStageState extends State<RoomStage>
           v.dispose();
           return;
         }
+        // (The cars standing in it as scenery, on their nodes.)
+        final cars = await GraphicsSafety.gpuWork(() => attachRoomCars(v, d));
+        if (!mounted) {
+          cars.dispose();
+          v.dispose();
+          return;
+        }
+        final oldCars = _cars;
+        _cars = cars;
         // (Counted whole, before any wall is cut away for the camera.)
         triangles.count(v.root, TriangleBudget.room);
         final old = _view;
@@ -586,6 +598,7 @@ class RoomStageState extends State<RoomStage>
         _built = d;
         _builtBody = _bodyOf(d);
         old?.dispose();
+        oldCars?.dispose();
         final (near, far) = roomFogRange(d);
         // (Indoors: no sky, the stage's own fog; read before an outdoor
         // sky changes it.)
@@ -853,23 +866,26 @@ class RoomStageState extends State<RoomStage>
     if (key.isEmpty) return;
     final root = Node(name: 'battle');
     final held = widget.spotting ? c.heldSpot : null;
-    for (final (party, list) in [(true, b!.party), (false, b.enemies)]) {
-      for (final (i, s) in list.indexed) {
+    for (final side in BattleSide.values) {
+      for (final (i, s) in b!.spotsOf(side).indexed) {
         var spot = s;
-        if (held == (party, i)) {
+        if (held == (side, i)) {
           final (x, z) = d.cellCentre(c.cursorX, c.cursorZ);
-          spot = BattleSpot(x, z);
+          spot = s.movedTo(x, z);
         }
         root.add(
           _spotMark(
             d,
             spot,
-            battleFacing(b, s, party: party),
-            held == (party, i)
+            battleSideFacing(b, s, side),
+            held == (side, i)
                 ? 0xFFFFB02A
-                : party
-                ? 0xFF3CA0FF
-                : 0xFFFF4A4A,
+                : switch (side) {
+                    BattleSide.party => 0xFF3CA0FF,
+                    BattleSide.enemies => 0xFFFF4A4A,
+                    BattleSide.huge => 0xFFC04AFF,
+                    BattleSide.vehicles => 0xFF30D0C8,
+                  },
           ),
         );
       }
@@ -918,6 +934,9 @@ class RoomStageState extends State<RoomStage>
               MarkKind.exit => 0xFFFFA030,
               MarkKind.npc => 0xFF3CA0FF,
               MarkKind.chest => 0xFFFFD84A,
+              MarkKind.shop => 0xFFE060D0,
+              MarkKind.bed => 0xFF9A7CFF,
+              MarkKind.vehicle => 0xFF30D0C8,
             };
       // (On a deck: its top, not the ground under it.)
       final (_, y, _) = markAt(d, m.copyWith(x: spot.x, z: spot.z));
