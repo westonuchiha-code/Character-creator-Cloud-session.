@@ -220,3 +220,31 @@ arch, column, gravestones).
 - **Tank**: four rough versions sent 2026-12-26 (1 long and low, 2 tall brick,
   3 wedge with twin guns, 4 bubble; `packages/room_kit/tool/tank_roughs_sheet_test.dart`
   draws them). Nothing is built until one is picked.
+
+## Left for another session (2026-12-26)
+
+Things in the pictures this session will not reach. None needs this session's
+files. Each is described so a session without the pictures can build it.
+
+- **Ready-made rooms.** A wasteland bar (long counter, stools, a shelf of bottles,
+  a music-box corner, a wanted board by the door); an inn lounge (reception desk,
+  sofas round a low table, stairs up, potted plants); a clinic (two beds with
+  curtains, a medicine cabinet, a desk); a garage with ten numbered bays in two
+  rows, a vehicle in each, tool chests and a fuel pump; a travel shop (the round
+  counter `avRoundCounter`, hanging signs, fruit crates, bookshelves, wall maps, a
+  rope barrier); a rich palace hall (black and white checker floor, tall columns,
+  a glowing flower-shaped door at the far end).
+- **Mechanic clothes** (Character Creator): padded leather helmet with ear flaps,
+  goggles pushed up on the forehead, radio headset, many-pocket vest, fingerless
+  gloves, knee-length cargo shorts, heavy boots.
+- **Monsters and machines** (the owner picks from rough versions first): a walking
+  pair of legs carrying rocket racks; a hooded floating enemy; a lizard man; a
+  skeleton; a flying fish; a hermit crab the size of a building; a giant ape; ape
+  soldiers flying with launchers; a sniper hanging from balloons; a shark-faced
+  airship; attack aircraft; a dog with a gun on its back.
+- **Vehicles, as parts on the existing car bodies only**: an armed pickup (a gun on
+  the bed), an armoured bus, a fire truck with a ladder, a floating round car.
+- **Effects** (check the shooting-effects session first): a sword slash arc, a hit
+  burst, purple smoke from a doorway, a flame stream, an explosion ring with dirt.
+- **Outdoor**: a sailing boat at a harbour, a windmill, a checker palace floor
+  finish, a mossy stone floor finish.
