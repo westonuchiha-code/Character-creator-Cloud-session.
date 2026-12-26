@@ -219,12 +219,14 @@ final List<ItemChannel> boxChannels = [
     family: 'box',
     when: (d) => d.part('boxPrint') != 'none',
   ),
-  const ItemChannel(
+  ItemChannel(
     'boxInk',
     'Marker and icons',
     0xFF26262B,
     area: 'marks',
     family: 'box',
+    when: (d) =>
+        d.part('boxScribble') != 'none' || d.part('boxIcons') != 'none',
   ),
   ItemChannel(
     'boxTape',

@@ -383,16 +383,17 @@ final List<ItemSlot> bookSlots = [
     family: 'book',
     when: _showsEmblem,
   ),
-  const ItemSlot(
+  ItemSlot(
     'bookBorder',
     'Border',
-    [
+    const [
       ItemOption('none', 'None'),
       ItemOption('line', 'Frame'),
       ItemOption('double', 'Double frame'),
     ],
     area: 'cover',
     family: 'book',
+    when: (d) => !(coverLayoutOf(d.part('bookLayout'))?.doubleFrame ?? false),
   ),
   ItemSlot(
     'bookFont',

@@ -112,6 +112,7 @@ final List<ItemCategory> itemCategories = [
         ..._colours(c, const ['liquid']),
         ?_slider(c, 'fill'),
         ?_slot(c, 'glow', 'item'),
+        ..._inside(c),
       ],
     ),
     ItemPage(
@@ -121,6 +122,8 @@ final List<ItemCategory> itemCategories = [
         ..._optional(c, 'smoke', 'item', 'Smoke swirls in standing bottles.'),
         ..._colours(c, const ['smoke']),
         ..._optional(c, 'fizz', 'item', null),
+        ..._inside(c, room: true),
+        NoteRow('Smoke needs some width: a very slim bottle shows none.'),
       ],
     ),
   ], area: 'liquid'),
@@ -132,6 +135,7 @@ final List<ItemCategory> itemCategories = [
         ..._optional(c, 'floaties', 'item', 'Floaties need a standing bottle.'),
         ?_slider(c, 'count'),
         ..._colours(c, const ['floaty']),
+        ..._inside(c, room: true),
         NoteRow(
           'Orbitz hang and drift, never settle. Boba sink and bounce '
           'when shaken.',
@@ -273,6 +277,20 @@ ChoiceRow? _slot(ItemCtx ctx, String id, String shot) {
     id: 'part:$id',
   );
 }
+
+/// Why nothing in the container is seen ([room]: or has none to be in).
+List<PageRow> _inside(ItemCtx ctx, {bool room = false}) => [
+  if (!liquidShows(ctx.d))
+    NoteRow(
+      'This container is not see-through: what is in it goes with the '
+      'export for a game, but is not seen.',
+    )
+  else if (room && flatContainer(ctx.d))
+    NoteRow(
+      'This one is flat: smoke, bubbles and floaties have no room in it. '
+      'They go with the export for a game.',
+    ),
+];
 
 /// A slot that only matters for some items: its row, or a note why not.
 List<PageRow> _optional(ItemCtx ctx, String id, String shot, String? why) {

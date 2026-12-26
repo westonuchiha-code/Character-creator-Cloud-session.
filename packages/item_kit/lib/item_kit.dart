@@ -31,5 +31,6 @@ export 'src/paint.dart'
         bookTabColours,
         coverEmblemIds,
         coverPaletteSize,
+        bookFontShows,
         paintCover;
 export 'src/registry.dart';

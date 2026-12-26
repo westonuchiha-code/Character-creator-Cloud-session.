@@ -91,7 +91,15 @@ final List<ItemCategory> coinCategories = [
     ItemPage(
       'Back',
       'back',
-      (c) => [?_slot(c, 'faceBack', 'back'), ?_slot(c, 'coinValue', 'back')],
+      (c) => [
+        ?_slot(c, 'faceBack', 'back'),
+        ?_slot(c, 'coinValue', 'back'),
+        if (c.d.part('faceFront') != 'value' && c.d.part('faceBack') != 'value')
+          NoteRow(
+            'Neither face shows its value: it goes with the export for a '
+            'game.',
+          ),
+      ],
     ),
     ItemPage(
       'Colours',
@@ -109,6 +117,8 @@ final List<ItemCategory> coinCategories = [
       (c) => [
         ?_slot(c, 'coinFinish', 'item'),
         ..._colours(c, const ['coinColor']),
+        if (const {'card', 'plastic'}.contains(c.d.part('coinFinish')))
+          NoteRow('Card and plastic look alike: the export says which it is.'),
       ],
     ),
   ], area: 'material'),
@@ -216,7 +226,12 @@ final List<ItemCategory> bookCategories = [
           'front',
           'This layout has no picture (a comic cover is all panels).',
         ),
-        ?_slot(c, 'bookBorder', 'front'),
+        ..._optional(
+          c,
+          'bookBorder',
+          'front',
+          'This layout has a double frame of its own.',
+        ),
       ],
     ),
     ItemPage(
@@ -225,6 +240,7 @@ final List<ItemCategory> bookCategories = [
       (c) => [
         ?_slot(c, 'bookLetters', 'label'),
         ?_slot(c, 'bookFont', 'label'),
+        ..._smallTitle(c),
         ..._colours(c, const ['bookInk']),
       ],
     ),
@@ -263,6 +279,7 @@ final List<ItemCategory> bookCategories = [
           ),
         ),
         ?_slot(c, 'bookFont', 'label'),
+        ..._smallTitle(c),
         ?_slot(c, 'bookLetters', 'label'),
         NoteRow(
           'Kana and other letters can be typed with a keyboard; the '
@@ -308,6 +325,8 @@ final List<ItemCategory> bookCategories = [
         ),
         ..._colours(c, const ['bookPages']),
         ?_slot(c, 'bookFont', 'label'),
+        NoteRow('What is written on the pages is in this lettering too.'),
+        ..._smallTitle(c),
         NoteRow(
           'Opens the book on two facing pages: turn them, write on '
           'them, put pages in or take them out. The pages go with the '
@@ -980,4 +999,14 @@ final List<ItemCategory> chestCategories = [
       ],
     ),
   ], area: 'trim'),
+];
+
+/// A line when the title is too long for the lettering picked (it is in
+/// small letters then).
+List<PageRow> _smallTitle(ItemCtx c) => [
+  if (!bookFontShows(c.d))
+    NoteRow(
+      'The title is too long for this lettering here, so it is in small '
+      'letters: a shorter title or another layout shows it.',
+    ),
 ];

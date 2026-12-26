@@ -52,6 +52,21 @@ CoverImage paintCover(
   bool clean = false,
 }) => _Studio(d, clean ? 2 : 1).paint(side);
 
+/// Whether the lettering picked is on [d]'s cover, back or spine: a title
+/// too long for it there is in the small letters.
+bool bookFontShows(GameItemDesign d) {
+  if (d.part('bookFont', 'dialog') == 'small') return true;
+  final small = d.copyWith(parts: {...d.parts, 'bookFont': 'small'});
+  return CoverSide.values.any((side) {
+    final a = paintCover(d, side: side).px;
+    final b = paintCover(small, side: side).px;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return true;
+    }
+    return false;
+  });
+}
+
 /// The owner's board photo tile (bare pressed card).
 final PhotoTile _boardTile = photoTile('board')!;
 

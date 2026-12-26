@@ -242,6 +242,14 @@ const _none = ItemOption('none', 'None');
 final containerIds = [for (final c in containerSpecs) c.id];
 
 bool _boreOpen(GameItemDesign d) => containerOf(d.container).mouth == Mouth.bore;
+
+/// [d]'s container is a flat bag, box or pouch: no neck for a label, no
+/// room inside for smoke, bubbles or floaties.
+bool flatContainer(GameItemDesign d) {
+  final s = containerOf(d.container).section;
+  return s.sx < 0.7 || s.sz < 0.7;
+}
+
 bool _notLying(GameItemDesign d) => !containerOf(d.container).lying;
 
 /// Whether the liquid shows (a see-through body, or an open top).
@@ -368,7 +376,8 @@ final List<ItemSlot> _potionSlots = [
     'Neck',
     const [_none, ItemOption('band', 'Neck label'), ItemOption('tag', 'Hanging tag')],
     area: 'label',
-    when: (d) => _boreOpen(d) && !containerOf(d.container).lying,
+    when: (d) =>
+        _boreOpen(d) && !flatContainer(d) && !containerOf(d.container).lying,
   ),
   ItemSlot('brand', 'Brand', [
     for (final b in brands) ItemOption(b, b),
