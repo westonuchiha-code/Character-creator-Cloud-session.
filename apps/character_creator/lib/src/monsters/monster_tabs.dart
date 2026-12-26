@@ -132,7 +132,10 @@ final List<MonsterCategory> mushroomCategories = [
       MonsterPage(
         'Arms',
         'arms',
-        (c) => [?_slot(c, 'arms', 'arms'), ?_slider(c, 'armLength')],
+        (c) => [
+          ?_slot(c, 'arms', 'arms'),
+          if (_has(c, 'arms')) ?_slider(c, 'armLength'),
+        ],
       ),
     ],
     const ['arms'],
@@ -182,7 +185,11 @@ final List<MonsterCategory> mushroomCategories = [
       MonsterPage(
         'Colours',
         'full',
-        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+        (c) => [
+          for (final ch in c.type.channels)
+            // (The glow's colour shows on one that glows.)
+            if (ch.id != 'glow' || _has(c, 'glow')) _channel(c, ch),
+        ],
       ),
     ],
     const ['colours'],
@@ -247,9 +254,11 @@ final List<MonsterCategory> scorpionCrabCategories = [
         'tail',
         (c) => [
           ?_slot(c, 'tail', 'tail'),
-          ?_slot(c, 'tailTip', 'tail'),
-          ?_slider(c, 'tailLength'),
-          ?_slider(c, 'tailThickness'),
+          if (_has(c, 'tail')) ...[
+            ?_slot(c, 'tailTip', 'tail'),
+            ?_slider(c, 'tailLength'),
+            ?_slider(c, 'tailThickness'),
+          ],
         ],
       ),
     ],
@@ -457,7 +466,7 @@ final List<MonsterCategory> batCategories = [
           ?_slider(c, 'head'),
           ?_slider(c, 'ears'),
           ?_slider(c, 'nose'),
-          ?_slider(c, 'fangs'),
+          if (_has(c, 'teeth')) ?_slider(c, 'fangs'),
         ],
       ),
     ],
@@ -509,7 +518,11 @@ final List<MonsterCategory> batCategories = [
       MonsterPage(
         'Sizes',
         'side',
-        (c) => [?_slider(c, 'body'), ?_slider(c, 'legs'), ?_slider(c, 'tail')],
+        (c) => [
+          ?_slider(c, 'body'),
+          ?_slider(c, 'legs'),
+          if (_has(c, 'tail')) ?_slider(c, 'tail'),
+        ],
       ),
     ],
     const ['body'],
@@ -611,8 +624,10 @@ final List<MonsterCategory> ratCategories = [
         'back',
         (c) => [
           ?_slot(c, 'tail', 'back'),
-          ?_slot(c, 'tailLook', 'back'),
-          ?_slider(c, 'tail'),
+          if (_has(c, 'tail')) ...[
+            ?_slot(c, 'tailLook', 'back'),
+            ?_slider(c, 'tail'),
+          ],
         ],
       ),
     ],
@@ -701,7 +716,10 @@ final List<MonsterCategory> slimeCategories = [
       MonsterPage(
         'Tendrils',
         'full',
-        (c) => [?_slot(c, 'tendrils', 'full'), ?_slider(c, 'tendrilLength')],
+        (c) => [
+          ?_slot(c, 'tendrils', 'full'),
+          if (_has(c, 'tendrils')) ?_slider(c, 'tendrilLength'),
+        ],
       ),
       MonsterPage('On top', 'full', (c) => [?_slot(c, 'top', 'full')]),
     ],
@@ -715,7 +733,10 @@ final List<MonsterCategory> slimeCategories = [
       MonsterPage(
         'Inside',
         'inside',
-        (c) => [?_slot(c, 'inside', 'inside'), ?_slider(c, 'insideSize')],
+        (c) => [
+          ?_slot(c, 'inside', 'inside'),
+          if (_has(c, 'inside')) ?_slider(c, 'insideSize'),
+        ],
       ),
     ],
     const ['inside'],
@@ -800,6 +821,11 @@ ChoiceRow? _slot(MonsterCtx ctx, String id, String view) {
     id: 'part:$id',
   );
 }
+
+/// Whether the monster has a part of [slot] at all (a tail, tendrils): what
+/// changes that part is offered only then.
+bool _has(MonsterCtx ctx, String slot) =>
+    !const {'none', 'hidden', 'off'}.contains(ctx.d.parts[slot]);
 
 NumberRow? _slider(MonsterCtx ctx, String id) {
   final s = ctx.type.slider(id);
