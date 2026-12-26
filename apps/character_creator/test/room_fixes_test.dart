@@ -10,6 +10,7 @@ import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/pad_core.dart';
 import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/rooms/room_buildings.dart';
 import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/rooms/room_stage.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
@@ -178,6 +179,26 @@ void main() {
         .step(1);
     expect(c.design.objects.length, garage.objects.length);
     expect(c.problem, isNotNull, reason: 'told why not');
+  });
+
+  test('a building too narrow for one more terraced house says so', () {
+    final c = RoomController(
+      repairRoom(
+        area.copyWith(
+          buildings: [BuildingType.house.make('building1', 10, 10)],
+        ),
+      ),
+    );
+    var n = 0;
+    while (c.problem == null && n++ < 10) {
+      buildingRows(RoomCtx(c, onHold: (_) {}))
+          .whereType<NumberRow>()
+          .firstWhere((r) => r.id == 'buildingUnits')
+          .step(1);
+    }
+    expect(c.problem, startsWith('Not wide enough for'));
+    final b = c.design.buildings.single;
+    expect(b.units, b.width ~/ AreaBuilding.minSize);
   });
 
   test('a street with no room for lamps along it says so', () {
