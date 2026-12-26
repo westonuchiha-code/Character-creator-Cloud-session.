@@ -308,7 +308,8 @@ Future<Node> part(
   }
   expect(lo.x, lessThan(1e8), reason: '$body has no $kind');
   c.root.position = -(lo + hi) / 2;
-  return Node()..add(c.root);
+  return Node(name: 'part:$kind:${paint.toRadixString(16).substring(2)}')
+    ..add(c.root);
 }
 
 Node _framed(
@@ -557,17 +558,23 @@ Future<Boss> ape() async {
   final t = v(0, 0.75, 0.66), nf = v(0, -0.66, 0.75);
   // The frame under the plates.
   r.add(
-    loft([
-      (v(0, 2.3, -1.9), 1.0, 0.8),
-      (v(0, 3.3, -1.5), 1.45, 1.15),
-      (v(0, 4.6, -0.5), 2.0, 1.45),
-      (v(0, 5.6, 0.6), 2.4, 1.35),
-      (v(0, 5.9, 1.6), 1.4, 0.85),
-    ], _dark),
+    loft(
+      [
+        (v(0, 2.3, -1.9), 1.0, 0.8),
+        (v(0, 3.3, -1.5), 1.45, 1.15),
+        (v(0, 4.6, -0.5), 2.0, 1.45),
+        (v(0, 5.6, 0.6), 2.4, 1.35),
+        (v(0, 5.9, 1.6), 1.4, 0.85),
+      ],
+      _dark,
+      chamfer: 0.5,
+    ),
   );
-  // Down the back, laid on the frame's own faces: a row of bonnets
-  // lapped like an armadillo's plates, one on the top face and one on
-  // each shoulder face, and a spike on every top plate, in one line.
+  // Down the back, laid on the frame's own faces so that no plate
+  // cuts another: a bonnet on the top face and one on each shoulder
+  // face, row over row like an armadillo's plates, a spike on every top
+  // plate, in one line; on the side faces a quarter panel low and a
+  // door high.
   const spine = [
     (2.3, -1.9, 1.0, 0.8),
     (3.3, -1.5, 1.45, 1.15),
@@ -575,7 +582,7 @@ Future<Boss> ape() async {
     (5.6, 0.6, 2.4, 1.35),
     (5.9, 1.6, 1.4, 0.85),
   ];
-  for (final (i, u) in [0.35, 1.0, 1.6, 2.2, 2.75, 3.25].indexed) {
+  for (final (i, u) in [0.3, 0.95, 1.55, 2.15, 2.75].indexed) {
     final k = u.floor(), f = u - k;
     final (y0, z0, w0, h0) = spine[k];
     final (y1, z1, w1, h1) = spine[k + 1];
@@ -585,16 +592,17 @@ Future<Boss> ape() async {
     final (yb, zb, _, _) = spine[math.min(4, (u + 0.5).floor() + 1)];
     final tg = v(0, yb - ya, zb - za)..normalize();
     final up = tg.cross(v(1, 0, 0));
-    const c = 0.68;
+    const c = 0.5;
     r.add(
       yx(
         await pt('bonnet', _teal),
         mid + up * (h + 0.05),
         up + tg * 0.14,
         tg,
-        s: 2 * w * c * 1.08 / 1.24,
+        s: 2 * w * c * 0.9 / 1.24,
       ),
     );
+    final face = (1 - c) * math.sqrt(w * w + h * h);
     for (final sx in [-1.0, 1.0]) {
       final n = (v(sx * h, 0, 0) + up * w)..normalize();
       final down = v(sx * w, 0, 0) - up * h;
@@ -609,33 +617,27 @@ Future<Boss> ape() async {
           at,
           n + tg * 0.14,
           down,
-          s: 1.25 + w * 0.18,
+          s: face * 0.9 / 0.67,
         ),
       );
+      if (i == 1 || i == 3) {
+        r.add(
+          zy(
+            await pt(i == 1 ? 'quarter' : 'door', i == 1 ? _cream : _teal),
+            mid + v(sx * (w + 0.06), 0, 0),
+            v(sx, 0, 0),
+            up,
+            s: i == 1 ? 1.15 : 2 * h * c * 0.88 / 1.08,
+          ),
+        );
+      }
     }
-    if (i < 5) {
-      final spike = Node(scale: Vector3(1, 2.1, 1))..add(obj('sfCone'));
-      r.add(
-        frame(
-          spike,
-          mid + up * (h + 0.1),
-          tg,
-          up - tg * 0.3,
-          s: 0.95 + i * 0.17,
-        ),
-      );
-    }
+    final spike = Node(scale: Vector3(1, 2.1, 1))..add(obj('sfCone'));
+    r.add(
+      frame(spike, mid + up * (h + 0.1), tg, up - tg * 0.3, s: 0.95 + i * 0.17),
+    );
   }
-  // The rump: a hatch over a bumper.
-  r.add(
-    xy(
-      await pt('hatch', _teal),
-      v(0, 2.55, -2.72),
-      v(0, 0.45, 1),
-      v(0, 1, -0.45),
-      s: 1.55,
-    ),
-  );
+  // The rump: a bumper.
   r.add(
     xy(
       await pt('bumperR', _yellow),
@@ -646,25 +648,6 @@ Future<Boss> ape() async {
     ),
   );
   for (final sx in [-1.0, 1.0]) {
-    // The flanks: a door over a quarter panel.
-    r.add(
-      zy(
-        await pt('door', _teal),
-        v(sx * 2.25, 4.75, -0.45),
-        v(sx, 0.15, -0.2),
-        t,
-        s: 1.75,
-      ),
-    );
-    r.add(
-      zy(
-        await pt('quarter', _cream),
-        v(sx * 1.65, 3.25, -1.5),
-        v(sx, 0, -0.35),
-        t,
-        s: 1.5,
-      ),
-    );
     // The chest: a bonnet a side.
     r.add(
       yx(
@@ -716,7 +699,7 @@ Future<Boss> ape() async {
         s: 1.6,
       ),
     );
-    // The upper arm: a door outside, a door in front.
+    // The upper arm: a door down its outside.
     final sh = v(sx * 2.9, 5.6, 0.8), el = v(sx * 3.7, 3.6, 1.4);
     r.add(loft([(sh, 0.52, 0.52), (el, 0.46, 0.46)], _dark));
     final ua = (el - sh).normalized();
@@ -731,11 +714,11 @@ Future<Boss> ape() async {
     );
     r.add(
       zx(
-        await pt('door', _teal),
-        (sh + el) / 2.0 + v(0, 0.1, 0.52),
+        await pt('wing', _teal),
+        (sh + el) / 2.0 + v(-sx * 0.1, 0.05, 0.58),
         v(0, 0.3, 1),
         -ua,
-        s: 1.2,
+        s: 1.45,
       ),
     );
     r.add(wheel(sx * 3.75, 3.5, 1.4, 0.72, 0.7, rim: _chrome));
@@ -1613,6 +1596,127 @@ Future<Boss> crab() async {
 
 // ----------------------------------------------------------------
 
+/// CLIP=true: lists the car parts that cut through each other (how
+/// many edges of one pass through the other, and how far the deepest
+/// pokes out the far side).
+const _clip = bool.fromEnvironment('CLIP');
+
+typedef _Tris = ({String name, List<Vector3> p, Vector3 lo, Vector3 hi});
+
+List<_Tris> _partTris(Node root) {
+  final out = <_Tris>[];
+  void walk(Node n, Matrix4 parent, List<Vector3>? into) {
+    final world = parent * n.local;
+    var mine = into;
+    if (mine == null && n.name.startsWith('part:')) {
+      mine = <Vector3>[];
+    }
+    final m = n.mesh;
+    if (mine != null && m != null && n.visible) {
+      for (final i in m.indices) {
+        mine.add(
+          world.transformed3(
+            Vector3(
+              m.positions[i * 3],
+              m.positions[i * 3 + 1],
+              m.positions[i * 3 + 2],
+            ),
+          ),
+        );
+      }
+    }
+    for (final c in n.children) {
+      walk(c, world, mine);
+    }
+    if (into == null && mine != null && mine.isNotEmpty) {
+      final lo = Vector3.all(1e9), hi = Vector3.all(-1e9);
+      for (final q in mine) {
+        Vector3.min(lo, q, lo);
+        Vector3.max(hi, q, hi);
+      }
+      final c = (lo + hi) / 2.0;
+      out.add((
+        name:
+            '${n.name.substring(5)} @(${c.x.toStringAsFixed(1)}, '
+            '${c.y.toStringAsFixed(1)}, ${c.z.toStringAsFixed(1)})',
+        p: mine,
+        lo: lo,
+        hi: hi,
+      ));
+    }
+  }
+
+  walk(root, Matrix4.identity(), null);
+  return out;
+}
+
+/// How far the edge [a]-[b] pokes through the triangle [t0] [t1] [t2]
+/// (the shorter end's distance from its plane), or 0 if it misses.
+double _poke(Vector3 a, Vector3 b, Vector3 t0, Vector3 t1, Vector3 t2) {
+  final n = (t1 - t0).cross(t2 - t0);
+  final len = n.length;
+  if (len < 1e-9) return 0;
+  n.scale(1 / len);
+  final da = (a - t0).dot(n), db = (b - t0).dot(n);
+  if (da * db >= 0) return 0;
+  final hit = a + (b - a) * (da / (da - db));
+  for (final (p, q) in [(t0, t1), (t1, t2), (t2, t0)]) {
+    if ((q - p).cross(hit - p).dot(n) < 0) return 0;
+  }
+  return math.min(da.abs(), db.abs());
+}
+
+void _clipReport(Node root) {
+  final parts = _partTris(root);
+  final lines = <(double, String)>[];
+  for (var i = 0; i < parts.length; i++) {
+    for (var j = i + 1; j < parts.length; j++) {
+      final a = parts[i], b = parts[j];
+      if (a.lo.x > b.hi.x ||
+          b.lo.x > a.hi.x ||
+          a.lo.y > b.hi.y ||
+          b.lo.y > a.hi.y ||
+          a.lo.z > b.hi.z ||
+          b.lo.z > a.hi.z) {
+        continue;
+      }
+      var worst = 0.0, n = 0;
+      for (final (e, t) in [(a.p, b.p), (b.p, a.p)]) {
+        for (var x = 0; x < e.length; x += 3) {
+          for (var y = 0; y < t.length; y += 3) {
+            for (var k = 0; k < 3; k++) {
+              final d = _poke(
+                e[x + k],
+                e[x + (k + 1) % 3],
+                t[y],
+                t[y + 1],
+                t[y + 2],
+              );
+              if (d > 0.03) {
+                n++;
+                worst = math.max(worst, d);
+              }
+            }
+          }
+        }
+      }
+      if (n > 0) {
+        lines.add((
+          worst,
+          'CLIP ${(worst * 100).round()} cm x$n: ${a.name} / ${b.name}',
+        ));
+      }
+    }
+  }
+  lines.sort((p, q) => q.$1.compareTo(p.$1));
+  // ignore: avoid_print
+  print('CLIPS ${lines.length} of ${parts.length} parts');
+  for (final l in lines) {
+    // ignore: avoid_print
+    print(l.$2);
+  }
+}
+
 Camera _look(Vector3 from, Vector3 to, double fov) {
   final dd = to - from;
   return Camera(
@@ -1684,6 +1788,7 @@ void main() {
     final spec = castDesigns.first.toSpec();
     for (final (row, i) in want.indexed) {
       final b = await makers[i]();
+      if (_clip) _clipReport(b.root);
       final person = await instantiateFacet(
         FacetModel.build(spec, FacetLook.ps1),
       );
