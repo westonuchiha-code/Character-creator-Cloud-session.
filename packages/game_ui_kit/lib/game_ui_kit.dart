@@ -6,6 +6,7 @@
 library;
 
 export 'src/arrows.dart';
+export 'src/battle_pieces.dart';
 export 'src/buttons.dart';
 export 'src/draw.dart';
 export 'src/icons.dart';

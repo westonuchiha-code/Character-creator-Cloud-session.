@@ -75,3 +75,6 @@ export 'src/skid_grounds.dart';
 export 'src/snow_ground.dart'
     show snowGroundIds, snowFinishes, snowyGround, slushRoadFinish, iceFinish;
 export 'src/walk.dart';
+export 'src/wasteland_ground.dart' show wastelandFinishes;
+export 'src/wasteland_props.dart'
+    show wastelandObjects, wastelandSlots, wastelandColourways;

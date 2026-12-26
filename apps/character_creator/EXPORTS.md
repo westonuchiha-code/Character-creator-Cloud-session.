@@ -4137,6 +4137,25 @@ grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
 painted into the terrain's own pictures like every ground and named in
 `terrain.grounds` (`packages/room_kit/test/nature_photo_test.dart`).
 
+### Dry-country grounds and wasteland pieces
+
+Five more ground ids, used wherever a ground id is (the area's `floor`,
+`terrain.grounds`, patches, paths, a lake's `shore`): `wlHardpan`,
+`wlPebbleSand`, `wlCracked`, `wlDryRock` (loose ground: they bend with
+the land and bank in themselves) and `wlCobbles` (laid ground: flat,
+graded like paving). Skid marks on them come from the `mud`, `sand`,
+`mud`, `gravel` and `rubber` sets. A road or a loose path meeting one gets
+the roadside edge of earth (`wlHardpan`, `wlCracked`), stones
+(`wlDryRock`) or sand (`wlPebbleSand`).
+
+Eight more object types, exported like every other object (its node,
+its `type`, its colourway, its Photo look as the hidden second look):
+`wlMound`, `wlButte`, `wlStones`, `wlShrub`, `wlDryBush`, `wlRuinWall`,
+`wlRuinFrame`, `wlRuinSlab`. They are scenery: none moves, lights or
+holds anything. A game that wants a battle among ruins places them like
+rocks; `wlMound`, `wlButte` and the three ruins are tall enough to block
+a view, the rest can be walked over.
+
 ### Levels and ramps (version 5)
 
 An outdoor room with a terrain can have `landforms`: hard-edged ground
@@ -7078,6 +7097,17 @@ Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
 `mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,
 stretched across. A `dialog_tail`'s top row lies over a window's bottom
 edge. `burst` / `burst_red` go behind a number, centred.
+
+Battle pieces (group `Battle`, the same in every theme): `trouble_lamps`
+has two frames a lamp, `<what>_off` and `<what>_on`, for `burn`, `acid`,
+`poison`, `stun`, `down`; show the row and swap a lamp's frame when the
+trouble starts. `weapon_slot` (40 x 14) has frames `empty`, `loaded`,
+`picked`, `broken`; a game draws the weapon's own picture in the socket
+(9 x 7 dots at 3, 4) and the shells left in the window (21 x 7 dots at
+16, 4; `digits_hud` fits, right-aligned). `ride_tag` has frames
+`on_foot` and `driving`. `turn_faces` (frames `person`, `beast`,
+`machine`, `vehicle`, `boss`) fit a turn-order slot. `kind_*` (group
+`Item kinds`) are 16 x 16 like the command icons.
 
 ### Racing HUD: ten styles (`racing_hud.json`)
 

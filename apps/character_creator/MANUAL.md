@@ -2488,6 +2488,22 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   **Icy brick paving** and **Frosted cobbles** are in the ground list
   (near the top), for a snowy area's floor, patches and paths, with or
   without the area's **Snow** level.
+- **Dry-country grounds**: **Hard-pan dirt** (packed red-brown dirt),
+  **Pebbled sand** (pale sand strewn with small stones), **Cracked
+  earth**, **Dry rock** and plain **Cobbles** (for a town square) are in
+  the ground list after the snow grounds, for an area's floor, patches
+  and paths. The first four bend with the land; cobbles are laid flat.
+- **Wasteland pieces** (group **Wasteland**), each with five or six
+  colourways and a **Photo** look like the plants and rocks:
+  - **Rock mound** (a long humped outcrop, 3.4 m), **Butte rock** (a
+    flat-topped rock in red and pale bands, 3 m tall; the pale bands are
+    their own colour), **Scattered stones**.
+  - **Desert shrub** (a rosette of stiff blades with a dry flower
+    spike) and **Dry bush** (a tangle of dead twigs).
+  - **Ruin wall**, **Ruin frame** (two posts of a lost doorway, the beam
+    fallen) and **Fallen slab**: broken concrete half sunk in the
+    ground, with a band of old paint (its own colour) and sand drifted
+    against it (its own colour too).
 - **More arcade machines** (group **Arcade**), each with blank art
   slots for a game's own artwork, five colourways (four bold, one plain)
   and a switch (off, on, broken):
@@ -3784,9 +3800,19 @@ Groups (LB/RB flip them):
   HUD and menu digits, the words MISS, GUARD, WEAK and CRITICAL, and a
   yellow and a red burst to put behind a big hit.
 - **Icons**: menu commands (attack, magic, skills, items, defend, run,
-  equip, status, save, map, settings, party, back, close, confirm).
+  equip, status, save, map, settings, party, back, close, confirm; and
+  for games with vehicles and guns: drive, weapon, ammo, repair, tow,
+  mail, new mail, wanted poster).
+- **Item kinds**: a small picture for each kind of goods in a list:
+  medicine, food, armour, machine part, key item, scrap.
 - **Status**: poison, sleep, stun, burn, freeze, silence, blind, regen,
-  haste, slow, attack up/down, defense up/down.
+  haste, slow, attack up/down, defense up/down, acid, down, paralysis,
+  confusion.
+- **Battle**: a row of **trouble lamps** (fire, acid, poison, stun,
+  down; each dark or lit), a **weapon slot** for a vehicle's guns
+  (empty, loaded, picked, broken; a window on it for the shells left),
+  an **on foot / driving** tag, and **turn faces** for enemies in the
+  turn order (person, beast, machine, vehicle, boss).
 - **Windows**: windows, border-only windows, sunk panels, title plates, a
   speech tail, portrait frames, turn-order slots (ally, current, enemy).
 - **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).

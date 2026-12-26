@@ -10,6 +10,7 @@ import 'pack_art.dart';
 import 'photo_tiles.dart' show photoFinishes;
 import 'skater_art.dart';
 import 'snow_ground.dart' show snowFinishes;
+import 'wasteland_ground.dart' show wastelandFinishes;
 
 /// Where a finish can go.
 enum FinishUse { floor, walls, ceiling }
@@ -276,6 +277,9 @@ final roomFinishes = <RoomFinish>[
   ...dungeonFinishes,
   // Winter ground: snow, slush, ice, icy paving (snow_ground.dart).
   ...snowFinishes,
+  // Dry country: hard-pan, pebbled sand, cracked earth, dry rock and
+  // plain cobbles (wasteland_ground.dart).
+  ...wastelandFinishes,
 ];
 
 /// Ground for outdoor areas (and a mall's paving), painted at 32 texels
