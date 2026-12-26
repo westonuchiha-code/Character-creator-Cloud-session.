@@ -3423,6 +3423,23 @@ wrench, tool chests and fuel can as scenery; these are the ones to carry.
 | `keycard` | a chip card with a stripe and arrows | 86 x 54 mm | `white`, `black`, `red`; `ice`, `pink` (clear: aerial coil and chip inside) | `chip` |
 | `radio` | a hand radio: screen, speaker, talk key, knob, aerial | 21 cm tall with its aerial | `black`, `olive`, `rescue`; `ice`, `grape` (clear: board, speaker, cells inside) | `aerial`, `speaker`, `talkKey` |
 | `handheld` | a hand-held computer: screen, little keyboard, a pen down its side | 13 x 9 x 1.6 cm | `graphite`, `silver`; `atomic`, `lime` (clear: board and cells inside) | `screen`, `pen` |
+| `letterOpen` | the envelope opened: its flap folded back with half the broken seal, the page drawn half out | 16 x 18 cm | `cream`, `airmail`, `pink`, `black` (the sealed `letter`'s own, so one can turn into the other) | `sealed`: false; `page` |
+| `parcel` | a parcel in paper, string both ways, a bow, a label and stamp | 16 x 12 x 9 cm | `kraft`, `gift` (stripes), `dots`, `red` | `wrapped`: true; `knot`, `label` |
+| `wanted` | a wanted notice pulled off a wall, its foot curling up: a face, WANTED and REWARD | 16 x 21 cm | `old`, `punk` (hot pink), `lime`, `blue` | `picture`, `pictureRect`, `pictureSize`; `pictureCentre` |
+| `wantedRoll` | the same notice rolled print side out, tied near each end | 16 x 5 cm | the same four | `rolled`: true; `picture`, `pictureRect` |
+| `trainTicket` | a stiff card with a bite clipped out of it, a train, a date stamp | 85 x 54 mm | `buff`, `pink`, `sky`, `night` | `ride`: `train`; `punched`: true |
+| `busTicket` | a strip torn off a roll, a bus, zones, a stub | 98 x 40 mm | `red`, `teal`, `violet`, `mustard` | `ride`: `bus` |
+
+There is no price, name or amount on any of them: those are the game's to
+say. A clear **pager** is in the Room Creator (`ctPager`).
+
+**A wanted notice's face.** `parts.keyitemPicture` picks one of `bandit`,
+`punk`, `longHair`, `beast`, `robot`, `unknown` (a question mark), printed
+in the notice's own two inks. A game puts in its own face as it does its
+own photograph (next paragraph): `wanted` has the mesh `picture`, and both
+give `pictureRect`, the square to paint over on the texture. On
+`wantedRoll` the face goes round the roll, so there the texture is the
+only way.
 
 **The photograph's picture.** The design's `parts.keyitemPicture` picks
 one of `skyline`, `beach`, `road`, `friends`, `house`, `blank` (exported

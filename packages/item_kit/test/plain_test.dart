@@ -224,44 +224,68 @@ void main() {
     }
   });
 
-  test("the photograph's picture is chosen, exported and can be swapped", () {
-    final k = plainKind('photo')!;
+  test("a photograph's picture and a wanted notice's face are chosen, "
+      'exported and can be swapped', () {
     final slot = ItemKit.slot('keyitemPicture')!;
-    final pages = <String>{};
-    for (final o in slot.options) {
-      final d = _of(
-        k,
-        k.ways.first,
-      ).copyWith(parts: {..._of(k, k.ways.first).parts, slot.id: o.id});
-      expect(ItemKit.validate(d), isEmpty, reason: o.id);
-      final m = buildItemModel(d);
-      pages.add(base64Encode(m.page.buffer.asUint8List()));
-      final glb = exportItemGlb(m);
-      final json = glbJson(glb)!;
-      final extras = json['extras'] as Map;
-      expect(extras['picture'], o.id);
-      // (Where the picture is on the texture, for a game's own picture:
-      // a square inside the page.)
-      final r = [for (final v in extras['pictureRect'] as List) v as num];
-      expect(r, hasLength(4));
-      expect(r.every((v) => v >= 0 && v <= 1), isTrue, reason: '$r');
-      expect(r[2] - r[0], closeTo(r[3] - r[1], 1e-6));
-      expect(r[2] - r[0], greaterThan(0.2));
-      expect(extras['pictureSize'], hasLength(2));
-      // (And the picture is a piece of its own in the file.)
-      final meshes = {
-        for (final n in json['meshes'] as List) (n as Map)['name'],
-      };
-      expect(meshes, containsAll(['item', 'picture']));
-      final side = jsonDecode(itemSidecar(m)) as Map;
-      final back = GameItemDesign.fromJson(side['design']);
-      expect(back.part(slot.id), o.id);
+    // (Each kind with a picture: its choices, and the least of the page's
+    // width its picture takes.)
+    const kinds = {'photo': 0.2, 'wanted': 0.2, 'wantedRoll': 0.1};
+    final offered = <String>{};
+    for (final MapEntry(key: id, value: least) in kinds.entries) {
+      final k = plainKind(id)!, base = _of(k, k.ways.first);
+      final options = slot.optionsFor(base);
+      expect(options, hasLength(6), reason: id);
+      offered.addAll([for (final o in options) o.id]);
+      final pages = <String>{};
+      for (final o in options) {
+        final why = '$id ${o.id}';
+        final d = base.copyWith(parts: {...base.parts, slot.id: o.id});
+        expect(ItemKit.validate(d), isEmpty, reason: why);
+        final m = buildItemModel(d);
+        pages.add(base64Encode(m.page.buffer.asUint8List()));
+        final glb = exportItemGlb(m);
+        final json = glbJson(glb)!;
+        final extras = json['extras'] as Map;
+        expect(extras['picture'], o.id);
+        // (Where the picture is on the texture, for a game's own picture:
+        // a square inside the page.)
+        final r = [for (final v in extras['pictureRect'] as List) v as num];
+        expect(r, hasLength(4));
+        expect(r.every((v) => v >= 0 && v <= 1), isTrue, reason: '$why $r');
+        expect(r[2] - r[0], closeTo(r[3] - r[1], 1e-6));
+        expect(r[2] - r[0], greaterThan(least), reason: why);
+        // (And on a flat one the picture is a piece of its own in the file.)
+        final meshes = {
+          for (final n in json['meshes'] as List) (n as Map)['name'],
+        };
+        if (id == 'wantedRoll') {
+          expect(meshes, {'item'});
+        } else {
+          expect(extras['pictureSize'], hasLength(2));
+          expect(meshes, containsAll(['item', 'picture']));
+        }
+        final side = jsonDecode(itemSidecar(m)) as Map;
+        final back = GameItemDesign.fromJson(side['design']);
+        expect(back.part(slot.id), o.id);
+      }
+      expect(pages, hasLength(options.length), reason: id);
     }
-    expect(pages, hasLength(slot.options.length));
-    // (Only the photograph has a picture to pick.)
+    expect(offered, {for (final o in slot.options) o.id});
+    // (Another kind's picture is put right; only these have one to pick.)
+    final photo = _of(plainKind('photo')!, plainKind('photo')!.ways.first);
+    final turned = ItemKit.repair(
+      photo.copyWith(
+        parts: {
+          ...photo.parts,
+          'keyitemKind': 'wanted',
+          'keyitemPicture': 'beach',
+        },
+      ),
+    );
+    expect(turned.part(slot.id), 'bandit');
     for (final other in plainKindsOf('keyitem')) {
       final d = _of(other, other.ways.first);
-      expect(slot.when!(d), other.id == 'photo', reason: other.id);
+      expect(slot.when!(d), kinds.containsKey(other.id), reason: other.id);
     }
   });
 }

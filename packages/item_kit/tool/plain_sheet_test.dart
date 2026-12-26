@@ -178,6 +178,7 @@ void main() {
             s.y += _ch;
           }
           for (final o in pics.options) {
+            if (!(pics.allowed?.call(d).contains(o.id) ?? true)) continue;
             await s.cell(
               d.copyWith(parts: {...d.parts, pics.id: o.id}),
               o.label,

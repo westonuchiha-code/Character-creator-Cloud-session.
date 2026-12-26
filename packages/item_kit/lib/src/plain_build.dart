@@ -21,6 +21,7 @@ import 'plain_icons.dart';
 import 'plain_items.dart';
 import 'plain_materials.dart';
 import 'plain_keyitems.dart';
+import 'plain_papers.dart';
 import 'plain_scrap.dart';
 import 'plain_supplies.dart';
 import 'plain_trinkets.dart';
@@ -91,6 +92,7 @@ final Map<String, PlainBuilder> _builders = {
   ...cureBuilders,
   ...supplyBuilders,
   ...keyItemBuilders,
+  ...paperBuilders,
   ...scrapBuilders,
   ...dropBuilders,
   ...materialBuilders,

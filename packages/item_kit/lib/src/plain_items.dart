@@ -10,6 +10,7 @@ library;
 
 import 'design.dart';
 import 'plain_keyitems.dart' show photoPictures;
+import 'plain_papers.dart' show wantedPictures;
 import 'registry.dart';
 
 /// A colourway of a plain item: its colours in the kind's own order
@@ -886,6 +887,222 @@ const plainKinds = <PlainKind>[
       ], clear: true),
     ],
     note: 'Screen, little keyboard, a pen down its side',
+    rests: 'side',
+  ),
+  // c: paper, wax, ink, stripe.
+  PlainKind(
+    'letterOpen',
+    'Opened letter',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('cream', 'Cream, red wax', [
+        0xFFEFE4C4,
+        0xFFB3202E,
+        0xFF3A3340,
+        0xFF2D6BD9,
+      ]),
+      PlainWay('airmail', 'Airmail', [
+        0xFFF4F1E8,
+        0xFFE8304E,
+        0xFF26262B,
+        0xFF2D6BD9,
+      ]),
+      PlainWay('pink', 'Pink, gold wax', [
+        0xFFFFC6DC,
+        0xFFD9A93D,
+        0xFF8A2D6B,
+        0xFF7A5CFF,
+      ]),
+      PlainWay('black', 'Black, silver wax', [
+        0xFF24242C,
+        0xFFB9BEC6,
+        0xFFB9BEC6,
+        0xFFA8E61D,
+      ]),
+    ],
+    note: 'Its flap up, the seal broken, the page half out',
+    rests: 'side',
+  ),
+  // c: paper, string, label, pattern.
+  PlainKind(
+    'parcel',
+    'Tied parcel',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('kraft', 'Brown paper', [
+        0xFFC79A62,
+        0xFFF4EFE2,
+        0xFFF4EFE2,
+        0xFFE8304E,
+      ]),
+      PlainWay('gift', 'Teal stripes', [
+        0xFF1FA89A,
+        0xFFFFD23A,
+        0xFFF4EFE2,
+        0xFFF4EFE2,
+      ]),
+      PlainWay('dots', 'Purple dots', [
+        0xFF6A4BD0,
+        0xFFA8E61D,
+        0xFFF4EFE2,
+        0xFFFF8AC4,
+      ]),
+      PlainWay('red', 'Red, white string', [
+        0xFFD9432F,
+        0xFFF4EFE2,
+        0xFFFFF1C2,
+        0xFF2D6BD9,
+      ]),
+    ],
+    note: 'Wrapped in paper, string both ways, a bow and a label',
+    rests: 'side',
+  ),
+  // c: paper, ink, second colour, pin.
+  PlainKind(
+    'wanted',
+    'Wanted notice',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('old', 'Old paper, red', [
+        0xFFE6CF9A,
+        0xFF3A2418,
+        0xFFC8302A,
+        0xFF8A2A22,
+      ]),
+      PlainWay('punk', 'Hot pink', [
+        0xFFFF7CC0,
+        0xFF26182E,
+        0xFFFFF04A,
+        0xFF26262B,
+      ]),
+      PlainWay('lime', 'Lime and violet', [
+        0xFFCDEB5A,
+        0xFF2A1F5A,
+        0xFFE8304E,
+        0xFF2A1F5A,
+      ]),
+      PlainWay('blue', 'Blueprint', [
+        0xFF23408A,
+        0xFFEAF4FF,
+        0xFFFFC83A,
+        0xFFEAF4FF,
+      ]),
+    ],
+    note: 'Pulled off a wall; pick its face',
+    rests: 'side',
+  ),
+  // c: paper, ink, second colour, ribbon.
+  PlainKind(
+    'wantedRoll',
+    'Rolled notice',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('old', 'Old paper, red', [
+        0xFFE6CF9A,
+        0xFF3A2418,
+        0xFFC8302A,
+        0xFFC8302A,
+      ]),
+      PlainWay('punk', 'Hot pink', [
+        0xFFFF7CC0,
+        0xFF26182E,
+        0xFFFFF04A,
+        0xFF26262B,
+      ]),
+      PlainWay('lime', 'Lime and violet', [
+        0xFFCDEB5A,
+        0xFF2A1F5A,
+        0xFFE8304E,
+        0xFF5A3FC0,
+      ]),
+      PlainWay('blue', 'Blueprint', [
+        0xFF23408A,
+        0xFFEAF4FF,
+        0xFFFFC83A,
+        0xFFFFC83A,
+      ]),
+    ],
+    note: 'A wanted notice rolled print side out and tied',
+    rests: 'side',
+  ),
+  // c: card, ink, stripe, stamp.
+  PlainKind(
+    'trainTicket',
+    'Train ticket',
+    'keyitem',
+    'key',
+    'card',
+    [
+      PlainWay('buff', 'Buff and green', [
+        0xFFF2DFA8,
+        0xFF2A2A36,
+        0xFF1F9A6A,
+        0xFFC8302A,
+      ]),
+      PlainWay('pink', 'Pink and blue', [
+        0xFFFFC0D8,
+        0xFF2A2350,
+        0xFF2D6BD9,
+        0xFF7A2AC0,
+      ]),
+      PlainWay('sky', 'Sky and orange', [
+        0xFFBFE8F8,
+        0xFF1D2A4A,
+        0xFFFF7A1A,
+        0xFFC8302A,
+      ]),
+      PlainWay('night', 'Night and lime', [
+        0xFF2A2D48,
+        0xFFF4EFE2,
+        0xFF7AA81A,
+        0xFFFF7CC0,
+      ]),
+    ],
+    note: 'A stiff card, clipped by the guard',
+    rests: 'side',
+  ),
+  // c: paper, ink, stripe, second stripe.
+  PlainKind(
+    'busTicket',
+    'Bus ticket',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('red', 'Red and yellow', [
+        0xFFF8F2E2,
+        0xFF26262B,
+        0xFFE8304E,
+        0xFFFFC83A,
+      ]),
+      PlainWay('teal', 'Teal and coral', [
+        0xFFF8F2E2,
+        0xFF1D2A4A,
+        0xFF1FA89A,
+        0xFFFF8A6A,
+      ]),
+      PlainWay('violet', 'Violet and lime', [
+        0xFFF0E8FF,
+        0xFF2A1F5A,
+        0xFF6A4BD0,
+        0xFFB4E61D,
+      ]),
+      PlainWay('mustard', 'Mustard and navy', [
+        0xFFFFF1C2,
+        0xFF1D2340,
+        0xFFE0A020,
+        0xFF6FB8FF,
+      ]),
+    ],
+    note: 'Torn off the roll, a stub at its end',
     rests: 'side',
   ),
   // ----------------------------------------------------------- scrap
@@ -2178,6 +2395,16 @@ double plainWearIn(GameItemDesign d) =>
 
 const plainWearRest = 0.35;
 
+/// The pictures of each kind that has one to pick.
+const _pictures = {
+  'photo': photoPictures,
+  'wanted': wantedPictures,
+  'wantedRoll': wantedPictures,
+};
+
+List<(String, String, String)> _picturesOf(String? kind) =>
+    _pictures[kind] ?? photoPictures;
+
 final List<ItemSlot> plainSlots = [
   for (final (fam, _, _) in plainFamilies) ...[
     ItemSlot(
@@ -2210,17 +2437,19 @@ final List<ItemSlot> plainSlots = [
       },
     ),
   ],
-  // (The photograph's picture: a game can also put in its own.)
+  // (The photograph's picture and a wanted notice's face: a game can also
+  // put in its own.)
   ItemSlot(
     'keyitemPicture',
     'Picture',
     [
-      for (final (id, label, note) in photoPictures)
+      for (final (id, label, note) in [...photoPictures, ...wantedPictures])
         ItemOption(id, label, note: note),
     ],
     area: 'colour',
     family: 'keyitem',
-    when: (d) => d.parts['keyitemKind'] == 'photo',
+    when: (d) => _pictures.containsKey(d.parts['keyitemKind']),
+    allowed: (d) => [for (final p in _picturesOf(d.parts['keyitemKind'])) p.$1],
   ),
 ];
 
@@ -2247,7 +2476,7 @@ final List<GameItemDesign> plainPresets = [
       parts: {
         '${k.family}Kind': k.id,
         '${k.family}Way': '${k.id}.${k.ways.first.id}',
-        if (k.family == 'keyitem') 'keyitemPicture': photoPictures.first.$1,
+        if (k.family == 'keyitem') 'keyitemPicture': _picturesOf(k.id).first.$1,
       },
       sliders: {'${k.family}Wear': plainWearRest},
     ),
@@ -2259,7 +2488,8 @@ final List<GameItemDesign> plainPresets = [
           parts: {
             '${k.family}Kind': k.id,
             '${k.family}Way': '${k.id}.${w.id}',
-            if (k.family == 'keyitem') 'keyitemPicture': photoPictures.first.$1,
+            if (k.family == 'keyitem')
+              'keyitemPicture': _picturesOf(k.id).first.$1,
           },
           sliders: {'${k.family}Wear': plainWearRest},
         ),
