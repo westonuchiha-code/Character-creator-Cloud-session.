@@ -31,3 +31,6 @@ Owner: the poster maker was never wanted ("I wanted you to create posters ... I 
 - 2026-12-26 19:28 UTC: pushed boss-junkyard (8b59c5e..e801f0f) by its session, on the owner's 12-hour yes. Next push not before 19:49.
 - 2026-12-26 20:04 UTC: Fable hit its weekly limit (back at 23:00 UTC); eleven sessions stopped. The owner switched them to Opus from the phone by 20:20; main restarted each one. Skirt and cloth physics was the last still on Fable at 20:20.
 - 2026-12-26 20:18 UTC: pushed jrpg-items (c421a59..b83528c, 9 commits) by its session, on the owner's 12-hour yes. Next push not before 20:38 (unstick-exports 20:39-20:54, then shooting-effects 20:59-21:14).
+- 2026-12-26 20:41 UTC: pushed unstick-exports (296a003, 11 commits) by its session.
+- 2026-12-26 20:59 UTC: pushed shooting-effects (96e6bfa, 23 commits) by its session, 18 minutes after the last push: two minutes early. No warning from GitHub; the owner was told.
+- 2026-12-26 21:20 UTC: pushed photo-poses (54ec196, 2 commits) by its session. Next push not before 21:41 (sound-effects).

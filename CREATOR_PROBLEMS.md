@@ -107,3 +107,44 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | Effects only run live in stereo, and leave a bump where a loop joins | Sound session | Worked round | An offline and a loop-safe mode in fx_kit |
 | 12-26 | The album's drums and scratches live in a tool, so they had to be copied | Sound session | Open | Make them a package |
 | 12-26 | MP3 writing is slow: two minutes for ten minutes of sound | Sound session | Open |  |
+
+## The bug check, every creator page by page (12-26, branch bug-check)
+
+| Found | Problem (cause) | Found by | State | Would have caught it |
+|---|---|---|---|---|
+
+
+## More from the sessions, evening of 12-26
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Characters, both kinds: kneeling bodies hung 5 to 8 cm over the floor (the toe was guessed longer than the shoe) | Main | Fixed 762cf66 (PS2 bodies) | A floor check on every kneeling move (now there) |
+| 12-26 | A hand laid on the chest or belly was measured at one point, standing straight, so it sank into a bust or a bent body | Main | Fixed on nonanime-ps2 | Measuring the whole hand in the pose |
+| 12-26 | Everyday moves: big heads break distance checks; short arms can't reach the face or hold two-handed tools; Mini's hat goes through the car in underCarWork | Everyday moves | Worked round or fixed | One shared helper for the mouth, chin and brow points on every body |
+| 12-26 | Everyday moves: turning the hips makes the feet drift; a stepping foot lands before it stops; arms from overhead pass through the chest | Everyday moves | Fixed in its moves | A foot-stays-put check on every move |
+| 12-26 | manners_moves_test fails nine cases on main: long coat, long skirt, tassets on Small, Large and Mini | Four sessions | Open | |
+| 12-26 | equip_fit_test: the long coat pokes through baggy trousers, skirts and tassets | Test drive, Bug check | Open | |
+| 12-26 | Confused's arm jumped up to 130 cm: an angle formula copied into several files | Test drive | Fixed 20d8ae15 | One copy of the formula |
+| 12-26 | Knocked-out bodies floated or sank: one fixed lift for every size | Test drive | Fixed 3e4bc2af | |
+| 12-26 | Forearms snap 45 to 76 degrees in some moves (spacing) | Test drive | Open | |
+| 12-26 | jumpBig dips 7 cm into the floor at the crouch | Test drive | Being fixed | |
+| 12-26 | Chests, crates, bombs and marbles were not listed as items: their own kind overwrote it | Test drive | Fixed b970a267 | |
+| 12-26 | The game pack left out smoke, summon, racing and fire effects unless ticked; some equip sets came out empty | Test drive | Fixed ffd4c179 | |
+| 12-26 | Cars: two nodes shared the name door.right | Test drive | Fixed 5e6c110c | A test that node names are unique |
+| 12-26 | No tyre marks on wet or lamp-lit ground | Test drive | Fixed 2a569624 | |
+| 12-26 | Exported cars and people glow at night: they come in daylight only | Test drive | Being fixed | A tint for each time of day in the area's file |
+| 12-26 | Headlights have no beam a game can use; the racing HUD is not in the game pack | Test drive | Being fixed | |
+| 12-26 | Exports are large: characters 9 to 11 MB, the racing pack 105 MB | Test drive | Open | |
+| 12-26 | City windows torn far away: rounding in the 3D engine's shader, in every app | Lighting set | Fixed 7cceb52 | A close picture of every backdrop |
+| 12-26 | No monster had shadow data | Lighting set | Fixed 622782f | Drawing one standing in a place |
+| 12-26 | A loose piece missing from a clip stays where the last clip left it | Lighting set | Fixed for the ape e642c50 | |
+| 12-26 | Desert has no backdrop; the great hall is plain (no tall pillars, banners, long tables); a stone vault leaves a room too dark | Lighting set | Open | |
+| 12-26 | Flat slimes barely moved | Poses session | Fixed 47c4a3c | |
+| 12-26 | Effects: partial tints muddy; dark wipes could not be tinted; one-shots with too few frames; the Effects page held a one-shot's last frame | Effects session | Fixed | Every effect drawn in every tint |
+| 12-26 | Effects cut off at the side of their frame (about 60 older one-shots) | Effects session | Being fixed | An edge test on every effect |
+| 12-26 | Cloth: brush faces wrong (fixed 67b8ce4); solid collars of small brush heads cut into eyes | Cloth session | Second one open | |
+| 12-26 | Helper agents' worktrees filled the disk | Cloth session | Worked round | Clear build folders after each job |
+| 12-26 | Sounds: some stopped dead at full volume; two loops had holes; a set name overwrote another | Sound session | Fixed | A loudness and loop check on every sound |
+| 12-26 | Speech pitch hardly changes breathy words; AdLib bells sound far above their note; wavetables lose brightness on very high notes | Sound session | Being fixed | |
+| 12-26 | Leaning parts of items were skewed: a nearly upright axis was taken as upright | Items session | Fixed | |
+| 12-26 | The items' draw-order filter fails without saying so | Items session | Being fixed | |
