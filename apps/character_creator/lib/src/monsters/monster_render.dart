@@ -358,13 +358,15 @@ Map<String, MonsterShot> _junkCatShots(MonsterModel m) {
   final span = d.z * 0.95;
   final head = m.joint('head').bind;
   final paw = m.joint('pawF_L').bind;
+  // (Along the tail.)
+  final tail = (m.joint('tail_1').bind + m.joint('tail_7').bind) / 2;
   return {
     'full': MonsterShot(mid, span, -0.18, 0.7),
     // (Room for the head held high and, stalking, low.)
     'face': MonsterShot(head + Vector3(0, 0, 0.45), d.y * 0.72, -0.05, 0.4),
     'paws': MonsterShot(Vector3(0, 0.7, paw.z), d.x * 1.25, -0.25, 0.4),
     'side': MonsterShot(mid, span, -0.1, math.pi / 2 - 0.15),
-    'back': MonsterShot(mid, span, -0.35, math.pi - 0.6),
+    'back': MonsterShot(tail, d.z * 0.62, -0.3, math.pi - 0.9),
     'top': MonsterShot(mid, span, -1.15, 0.35),
     'moves': MonsterShot(Vector3(0, d.y * 0.35, 1.0), span * 1.35, -0.25, 0.9),
   };
