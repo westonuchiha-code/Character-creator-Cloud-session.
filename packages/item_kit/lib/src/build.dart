@@ -25,6 +25,7 @@ import 'model.dart';
 import 'mushroom_build.dart';
 import 'orb_build.dart';
 import 'paint.dart';
+import 'plain_build.dart';
 import 'registry.dart';
 import 'spikeball_build.dart';
 
@@ -50,6 +51,7 @@ ItemModel buildItem(GameItemDesign raw, FacetLook look) {
     'mushroom' => buildMushroom(d, look),
     'desk' => buildDeskToy(d, look),
     'chest' => buildChest(d, look),
+    'cure' || 'supply' || 'keyitem' || 'scrap' => buildPlain(d, look),
     _ => _Builder(d, look).build(),
   };
 }

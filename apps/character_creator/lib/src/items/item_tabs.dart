@@ -55,6 +55,7 @@ List<ItemCategory> itemCategoriesFor(String family) => switch (family) {
   'mushroom' => mushroomCategories,
   'desk' => deskCategories,
   'chest' => chestCategories,
+  _ when isPlainFamily(family) => plainCategories(family),
   _ => itemCategories,
 };
 

@@ -737,6 +737,7 @@ void main() {
         ["Classic Cat's Eye", 'Crystal Ball on a Stand', 'Jar of Marbles'],
       ),
       ('mushroom', ['Eyeball Mushrooms', 'Turkey Tail']),
+      ('cure', ['Pill bottle', 'First-aid kit']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

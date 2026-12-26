@@ -362,6 +362,10 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
       'mushroom' => Icons.forest,
       'desk' => Icons.desk,
       'chest' => Icons.lock_outline,
+      'cure' => Icons.medical_services_outlined,
+      'supply' => Icons.build_outlined,
+      'keyitem' => Icons.badge_outlined,
+      'scrap' => Icons.settings_outlined,
       _ => Icons.local_drink,
     };
     Widget art(GameItemDesign r) =>

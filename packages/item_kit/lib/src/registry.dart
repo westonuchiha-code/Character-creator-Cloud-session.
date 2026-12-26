@@ -15,6 +15,7 @@ import 'design.dart';
 import 'families.dart';
 import 'mushrooms.dart';
 import 'orbs.dart';
+import 'plain_items.dart';
 import 'spikeballs.dart';
 
 export 'books.dart';
@@ -24,6 +25,7 @@ export 'desk_toys.dart';
 export 'families.dart';
 export 'mushrooms.dart';
 export 'orbs.dart';
+export 'plain_items.dart';
 export 'spikeballs.dart';
 
 /// A family of items (the Item Creator's first page). Only [ready] ones
@@ -82,6 +84,7 @@ const itemFamilies = <ItemFamily>[
     main: 'chestType',
     noun: 'Chest',
   ),
+  ItemFamily('cure', 'Healing & cures', ready: true, main: 'cureKind', noun: 'Cure'),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
   ItemFamily('bag', 'Bags'),
@@ -282,6 +285,7 @@ final List<ItemSlot> itemSlots = [
   ...mushSlots,
   ...deskSlots,
   ...chestSlots,
+  ...plainSlots,
 ];
 
 final List<ItemSlot> _potionSlots = [
@@ -487,6 +491,7 @@ final List<ItemSlider> itemSliders = [
   ...orbSliders,
   ...mushSliders,
   ...chestSliders,
+  ...plainSliders,
 ];
 
 final List<ItemSlider> _potionSliders = [
@@ -569,6 +574,7 @@ final List<GameItemDesign> gameItemPresets = [
   ...mushPresets,
   ...deskPresets,
   ...chestPresets,
+  ...plainPresets,
 ];
 
 final List<GameItemDesign> _potionPresets = [

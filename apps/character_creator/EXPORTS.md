@@ -3315,6 +3315,67 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 | `lootSpot`, `front`, `keyhole` | points (also empty nodes) |
 | `restsOn` | `floor` |
 
+## Items: plain items: `<name>.glb` + `<name>.item.json`
+
+Things a game needs one or two models of, not a maker of their own
+(package `item_kit`: `plain_items.dart`, `plain_build.dart`): healing and
+cures (family `cure`). Each kind is one model with its colourways and a
+wear slider (new to well used); nothing else is chosen. They export like
+the other items: one unlit texture page (the owner's photo tiles: moulded
+plastic, rubber, enamel paint, metal, foil, paper, cardboard, cloth), baked
+light in `COLOR_0`, the game data in the file extras and the sidecar, the
+empty node `grip` where a hand holds it, and its inventory icon from **Make
+inventory icon**. Real sizes; an item stands on Y = 0 over its own middle,
+its front toward +Z; long things lie along X.
+
+Nodes: `item` (its solid parts), and in the kinds that have them `shell`
+(a clear shell: glass, or clear plastic in a clear colourway; a material
+with `BLEND`), `inside` (what shows through it) and `liquid`.
+
+| Key | What |
+|-----|------|
+| `family` | `cure` |
+| `kind` | the model (below) |
+| `use` | a hint for the game, never a rule: `heal`, `cure` |
+| `colourway` | the colourway's id (below) |
+| `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
+| `wear` | 0 (new) .. 1 (well used), as exported |
+| `restsOn` | `base` (stands) or `side` (lies flat) |
+| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth` |
+| `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
+| `bounds`, `size` | the item's real box, metres |
+
+A game picks the colourway and wear it wants by exporting that item (or
+building it from the sidecar's `design` with `item_kit`): `parts` holds
+`<family>Kind` and `<family>Way` (`<kind>.<colourway>`), `sliders` holds
+`<family>Wear`.
+
+**Healing and cures (`cure`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `pillBottle` | a pill bottle with a push-and-turn cap and a paper label | 86 mm tall | `amber`, `cobalt`, `bubblegum` (clear: the capsules show), `clinic` (solid white) | `holds`: `capsules` |
+| `capsule` | one big capsule | 24 mm long | `redWhite`, `toxic`; `beads`, `sunset` (one half clear, beads inside) | |
+| `blister` | a foil blister pack: ten pockets, two pushed out | 96 x 58 mm | `silver`, `gold`, `candy`, `night` | `tablets`: 8 |
+| `bandage` | a bandage roll, its end held by two clips | 50 mm tall | `white`, `tan`, `sport`, `field` | |
+| `aidKit` | a first-aid carry case: handle, two latches, a cross | 26 x 21 x 8.5 cm | `green`, `white`, `orange`; `aqua` (clear: a bandage, a bottle and boxes inside) | `handle` (the hold) |
+| `aidPouch` | a zipped first-aid belt pouch | 16 x 13 cm | `red`, `olive`, `teal` | |
+| `syringe` | a glass syringe with its dose | 147 mm long | `green`, `red`, `blue`, `violet` (the dose's colour) | `tip` (the needle's point), `plunger` |
+| `injector` | an auto-injector pen with a pull-off cap | 139 mm long | `yellow`, `white`; `grape` (clear: spring and dose inside) | `tip` (the end pressed to the skin) |
+| `ointment` | a squeezed metal ointment tube | 134 mm long | `teal`, `sun`, `berry`, `bare` | `nozzle` |
+| `salveTin` | a flat round salve tin | 62 mm across | `mint`, `tiger`, `navy` | |
+| `antidote` | a stoppered medicine vial with a crimped cap | 53 mm tall | `green`, `violet`, `amber`, `cyan` (the liquid's colour) | |
+| `ampoule` | a sealed glass ampoule | 59 mm tall | `clear`, `brown`, `toxic` | `neck` (where it snaps) |
+
+The cross on the first-aid kit and pouch is a plain plus in the
+colourway's own colours (green, white, orange, red), not any real emblem.
+A fantasy vial with a cork or wax cap is a potion (above), not one of
+these. Checked by `packages/item_kit/test/plain_test.dart` (every kind in
+every colourway builds on the ground at its real size; the .glb is read
+back: game data, `grip`, its pieces, its box; the sidecar's design builds
+the same item again) and the item_kit flush test (every kind in every
+colourway: no coplanar area, at most 0.5 wrong pixels per 10000).
+
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
 
 "Export with separate equipment" (Save page) writes the character without

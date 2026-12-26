@@ -61,7 +61,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
-| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys, chests | `item` | `.glb` + `.item.json`, inventory icon |
+| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys, chests, plain items (healing and cures) | `item` | `.glb` + `.item.json`, inventory icon |
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
@@ -1578,7 +1578,8 @@ can also star in posters.
 Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
-Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests.**
+Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
+Healing & cures.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -1631,6 +1632,15 @@ Each family has its own categories:
   (kind, `padlock` node a game can take off, `keyhole` point), `loot`
   (`loot` node, `point`, `room` min/max, `shape` box or round),
   `contents`, `state`, and the points `lootSpot`, `front`, `keyhole`.
+- **Plain items** are things a game needs one or two models of, so they
+  have only two pages: Type (the **Kind**) and Colour (its **Colourway**
+  and a **Wear** slider from new to well used: scuffs, grime, chipped
+  paint, rust, stains). A colourway marked clear has a see-through shell
+  with what is inside modelled. Each exports with its `kind`, a `use`
+  hint, `colourway`, `clear`, `wear`, `restsOn` and where a hand holds it.
+  - **Healing & cures:** Pill bottle, Capsule, Blister pack, Bandage roll,
+    First-aid kit (a carry case), First-aid pouch, Syringe, Auto-injector,
+    Ointment tube, Salve tin, Antidote vial, Ampoule.
 
 **Read and write (books):** opens the book on two facing pages. The d-pad
 moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds

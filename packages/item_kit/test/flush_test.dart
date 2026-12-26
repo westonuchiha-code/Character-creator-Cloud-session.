@@ -435,13 +435,32 @@ Iterable<GameItemDesign> chestCombos() sync* {
   }
 }
 
+/// Every plain item (healing and cures, repairs and supplies, key
+/// items, scrap) in every colourway, new and worn in turn.
+Iterable<GameItemDesign> plainCombos() sync* {
+  var i = 0;
+  for (final k in plainKinds) {
+    for (final w in k.ways) {
+      i++;
+      yield ItemKit.repair(
+        GameItemDesign(
+          name: 'plain:${k.id}+${w.id}',
+          family: k.family,
+          parts: {'${k.family}Kind': k.id, '${k.family}Way': '${k.id}.${w.id}'},
+          sliders: {'${k.family}Wear': i.isEven ? 0 : 1},
+        ),
+      );
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('every container and cap, and the ready-made items, draw in order', () async {
     final out = StringBuffer();
     final bad = <String>[];
     final only = Platform.environment['FLUSH_ONLY'];
-    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...orbCombos(), ...chestCombos(), ...gameItemPresets]) {
+    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...orbCombos(), ...chestCombos(), ...plainCombos(), ...gameItemPresets]) {
       if (only != null && !d.name.contains(only)) continue;
       final v = await buildItemNode(d);
       final scene = Scene(sky: 0xFF000000)..root.add(v.root);
