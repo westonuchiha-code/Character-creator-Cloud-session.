@@ -3774,7 +3774,7 @@ void _touch(
     final (long, thick, skin) = _handShape(root, arm, rest, size);
     final spot = _spot(root, joints, rest, left, right, arm, t);
     if (spot == null) continue;
-    final (joint, at, back, f, pole0) = spot;
+    var (joint, at, back, f, pole0) = spot;
     final pole = switch (t.pole) {
       final p? => Vector3(arm.sign * p.$1, p.$2, p.$3)..normalize(),
       null => pole0,
@@ -3793,14 +3793,32 @@ void _touch(
       }
     }
     // (the fingers square to the back of the hand)
-    final fingers = (f - back * f.dot(back))..normalize();
+    var fingers = (f - back * f.dot(back))..normalize();
     final jr = rest[joint]!;
     final inv = Matrix4.inverted(jr);
     final turnBack = jr.getRotation()..transpose();
-    final centre =
+    var centre =
         at +
         Vector3(0, t.lift * size, 0) +
         back * (thick + 0.004 * size + t.out * size);
+    if (measuredClosely(root) &&
+        !t.backOf &&
+        (t.spot == Spot.temple || t.spot == Spot.backHead)) {
+      final head = joints['head'];
+      final lay = head == null
+          ? null
+          : _onRound(
+              _faces(root, head),
+              centre,
+              fingers,
+              back,
+              long,
+              thick,
+              size,
+              t.out * size,
+            );
+      if (lay != null) (centre, fingers, back) = lay;
+    }
     if (t.spot == Spot.heart || t.spot == Spot.belly) {
       // (the whole hand on the front, not only its middle: a chest rises
       // beside the spot, and the hand lies on the highest of it)
@@ -3867,6 +3885,105 @@ void _touch(
       );
     }
   }
+}
+
+/// The faces of the skin that follows [joint], as the figure stands at
+/// rest: three corners each.
+List<(Vector3, Vector3, Vector3)> _faces(Node root, Node joint) {
+  final out = <(Vector3, Vector3, Vector3)>[];
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, _) {
+      final mesh = n.mesh, skin = n.skin;
+      if (mesh == null || skin == null) return;
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      final p = skin.bindPositions, ix = mesh.indices;
+      bool on(int v) {
+        for (var k = 0; k < per; k++) {
+          if (skin.weights[v * per + k] > 0.5) {
+            return skin.joints[skin.jointIndices[v * per + k]] == joint;
+          }
+        }
+        return false;
+      }
+
+      Vector3 at(int v) => Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]);
+      for (var t = 0; t + 2 < ix.length; t += 3) {
+        if (!on(ix[t]) || !on(ix[t + 1]) || !on(ix[t + 2])) continue;
+        out.add((at(ix[t]), at(ix[t + 1]), at(ix[t + 2])));
+      }
+    });
+  }
+  return out;
+}
+
+/// How far from [from] along [dir] the farthest of [faces] is met (the
+/// outside of a round thing seen from outside: the least is its near
+/// side); null where none is.
+double? _meets(
+  List<(Vector3, Vector3, Vector3)> faces,
+  Vector3 from,
+  Vector3 dir,
+) {
+  double? near;
+  for (final (a, b, c) in faces) {
+    final u = b - a, v = c - a;
+    final h = dir.cross(v);
+    final d = u.dot(h);
+    if (d.abs() < 1e-12) continue;
+    final q = from - a;
+    final x = q.dot(h) / d;
+    if (x < 0 || x > 1) continue;
+    final k = q.cross(u);
+    final y = dir.dot(k) / d;
+    if (y < 0 || x + y > 1) continue;
+    final t = v.dot(k) / d;
+    if (near == null || t < near) near = t;
+  }
+  return near;
+}
+
+/// A flat hand laid on something round ([faces]: a head and its hair) as
+/// near as it lies: tipped, about its own breadth, until the heel of it
+/// and the finger tips are as near the surface as each other, and brought
+/// in until the first of it touches. ([centre], the hand's middle, the way
+/// of its [fingers] and of its [back] out of the surface: as it was laid,
+/// and as given back.)
+(Vector3, Vector3, Vector3)? _onRound(
+  List<(Vector3, Vector3, Vector3)> faces,
+  Vector3 centre,
+  Vector3 fingers,
+  Vector3 back,
+  double long,
+  double thick,
+  double size,
+  double out,
+) {
+  final across = back.cross(fingers)..normalize();
+  (Vector3, Vector3, Vector3)? best;
+  var least = double.infinity;
+  for (var k = 0; k <= 16; k++) {
+    final q = Quaternion.axisAngle(across, k * 0.06);
+    // (the finger tips towards the surface)
+    final sign = _rot(q, fingers).dot(back) < 0 || k == 0 ? 1.0 : -1.0;
+    final turn = Quaternion.axisAngle(across, sign * k * 0.06);
+    final f = _rot(turn, fingers), b = _rot(turn, back);
+    // How far each place along the hand has to go to touch.
+    final far = <double>[];
+    for (var i = 0; i <= 8; i++) {
+      final from = centre + f * (long * (i / 8 - 0.5) * 0.9) + b * (0.1 * size);
+      final d = _meets(faces, from, -b);
+      if (d != null) far.add(d - 0.1 * size);
+    }
+    if (far.length < 6) continue;
+    final near = far.reduce(math.min);
+    // (the hand's own way off it: the mean of what is left)
+    final gap = far.fold(0.0, (double a, d) => a + d - near) / far.length;
+    if (gap < least) {
+      least = gap;
+      best = (centre - b * (near - thick - out), f, b);
+    }
+  }
+  return best;
 }
 
 /// Where touch [t] lays [arm]'s hand on the figure standing at rest: the
