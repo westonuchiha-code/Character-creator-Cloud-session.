@@ -19,6 +19,7 @@ import 'racing.dart' show racingFrame, tyreSmokePuff, tyreSmokes;
 
 part 'battle_more.dart';
 part 'driving.dart';
+part 'hits.dart';
 part 'more.dart';
 part 'walking.dart';
 part 'wasteland.dart';

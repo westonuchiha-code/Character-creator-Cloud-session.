@@ -70,6 +70,7 @@ class FxItem {
       magicTintable.contains(name) ||
       shootingTintable.contains(name) ||
       wastelandTintable.contains(name) ||
+      moreTintable.contains(name) ||
       tyreSmokeNames.contains(name) ||
       fieldTintable.contains(name);
 
@@ -78,7 +79,9 @@ class FxItem {
       ? tyreSmokeChoices
       : group == 'Smoke'
       ? effectTints
-      : group == 'Shooting' || group == 'Wasteland'
+      : group == 'Shooting' ||
+            group == 'Wasteland' ||
+            moreTintable.contains(name)
       ? shootingTintChoices
       : magicTintChoices;
 }

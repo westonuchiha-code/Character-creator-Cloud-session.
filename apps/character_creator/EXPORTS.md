@@ -6782,6 +6782,45 @@ a miss (`miss_whiff`), the summon circle (`cast_circle`, `summon_ring`).
 Tests and review sheet as Driving above
 (`dart run tool/shooting_sheet.dart <dir> status_silence,status_blind,status_slow,status_haste,shield_break,enemy_fade,boss_end`).
 
+### Hits by the kind of attack
+
+A light and a heavy hit for every kind of attack, the Effects screen's
+**Hits** group with what the first group has. Made and exported like
+the shooting effects (same files, about 40 pixels a metre, all `alpha`
+in solid colours with a dark edge). Already in the library and not made
+again:
+
+| attack | light | heavy |
+|---|---|---|
+| slash | `sword_slash` | `heavy_slash` |
+| blunt | `blunt_hit` (also `punch_impact`, `kick_impact`) | **`blunt_heavy`** |
+| stab | `pierce` | **`stab_heavy`** |
+| claw | **`claw_light`** | **`claw_heavy`** |
+| bite | **`bite_light`** | **`bite_heavy`** |
+| whip | **`whip_light`** | **`whip_heavy`** |
+
+The ones in bold are new:
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `stab_heavy` | a lance of light drives in from the left, a tall slit opens where it went in, a fan of splinters is blown out behind | the point hit (`chest`); `aimDegrees` 0 is the way the stab goes: turn it to the real direction |
+| `blunt_heavy` | a fat eight-pointed star squashed wide, cracks jumping out past it, lumps thrown up at both sides | the point hit (`chest`) |
+| `claw_light`, `claw_heavy` | three lines raked down side by side, curving to the left; the heavy one is wider, longer and throws bits off its end | the middle of the scratch (`chest`); mirror it for the other paw |
+| `bite_light`, `bite_heavy` | two rows of teeth in their gums snap shut on the target; the heavy mouth is bigger, holds on longer and lumps fly | the middle of what is bitten (`chest`); it is shut from 0.08 s (light) and 0.13 s (heavy) |
+| `whip_light` | a wave runs down a lash from the left, it snaps straight and cracks in a thin star at the tip | the point the tip hits (`chest`); `aimDegrees` 0: the lash comes from the left |
+| `whip_heavy` | the lash winds round the target in three coils, pulls tight, bursts off in a big crack | the middle of the target (`chest`); the crack is at 0.29 s |
+
+**Colours**: every one of them can be recoloured (left/right on the
+Effects screen) in gold, red, teal, violet, blue, white and green: the
+edge, body and bits take the colour, the white-hot middle and the teeth
+keep their own. A game pack holds each as `<name>_<colour>` too, for a
+hit with an element on it, with `tint` in the file.
+
+Tests: `packages/vfx_kit/test/more_test.dart`,
+`apps/character_creator/test/more_effects_test.dart`. Review sheet:
+`dart run tool/shooting_sheet.dart <dir> stab_heavy,blunt_heavy,claw_,bite_,whip_`
+in `packages/vfx_kit`.
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel

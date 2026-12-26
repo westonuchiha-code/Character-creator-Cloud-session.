@@ -38,7 +38,17 @@ import 'package:vfx_kit/vfx_kit.dart';
 
 void main() {
   test('the groups, in the library after the wasteland effects', () {
-    expect(moreEffectGroups.keys, ['Driving', 'Walking', 'Battle']);
+    expect(moreEffectGroups.keys, ['Driving', 'Walking', 'Battle', 'Hits']);
+    expect(hitEffects.map((e) => e.name), [
+      'stab_heavy',
+      'blunt_heavy',
+      'claw_light',
+      'claw_heavy',
+      'bite_light',
+      'bite_heavy',
+      'whip_light',
+      'whip_heavy',
+    ]);
     expect(battleMoreEffects.map((e) => e.name), [
       'status_silence',
       'status_blind',
@@ -308,6 +318,127 @@ void main() {
     ]);
   });
 
+  test('hits: each kind has its own shape, heavy bigger than light', () {
+    FxImage at(VfxEffect fx, double t) =>
+        renderFrame(fx, t, size: exportFrameSize(fx));
+    // Metres across and up of what is drawn at its biggest.
+    (double, double) metres(VfxEffect fx) {
+      final n = exportFrameSize(fx);
+      var w = 0, h = 0;
+      for (final f in renderFrames(fx, size: n)) {
+        final (a, b) = _box(f);
+        if (a > w) w = a;
+        if (b > h) h = b;
+      }
+      return (w * fx.billboardMetres / n, h * fx.billboardMetres / n);
+    }
+
+    for (final (light, heavy) in [
+      (clawLight, clawHeavy),
+      (biteLight, biteHeavy),
+      (whipLight, whipHeavy),
+    ]) {
+      final (lw, lh) = metres(light);
+      final (hw, hh) = metres(heavy);
+      expect(hw * hh, greaterThan(lw * lh * 1.4), reason: heavy.name);
+      expect(heavy.duration, greaterThan(light.duration));
+    }
+
+    /// Runs of solid pixels along row [y].
+    int runs(FxImage f, int y) {
+      var n = 0;
+      var on = false;
+      for (var x = 0; x < f.width; x++) {
+        final a = f.rgba[(y * f.width + x) * 4 + 3] >= 200;
+        if (a && !on) n++;
+        on = a;
+      }
+      return n;
+    }
+
+    // A claw is three separate lines, from the first frame.
+    for (final fx in [clawLight, clawHeavy]) {
+      final n = exportFrameSize(fx);
+      for (final t in [0.0, 1 / 24, 2 / 24, 3 / 24]) {
+        final f = at(fx, t);
+        final most = [for (var y = 0; y < n; y++) runs(f, y)];
+        expect(most, contains(3), reason: '${fx.name} at $t');
+      }
+      // Half way down them all, exactly three.
+      expect(runs(at(fx, 3 / 24), n * 2 ~/ 5), 3, reason: fx.name);
+    }
+    // Teeth: two rows apart with a gap between, then shut.
+    for (final fx in [biteLight, biteHeavy]) {
+      final n = exportFrameSize(fx);
+      int middle(FxImage f) {
+        var c = 0;
+        for (var x = 0; x < n; x++) {
+          if (f.rgba[((n ~/ 2) * n + x) * 4 + 3] >= 200) c++;
+        }
+        return c;
+      }
+
+      expect(middle(at(fx, 0)), lessThan(n ~/ 12), reason: fx.name);
+      expect(middle(at(fx, 0.14)), greaterThan(n ~/ 3), reason: fx.name);
+      expect(_box(at(fx, 0)).$2, greaterThan(_box(at(fx, 0.14)).$2));
+    }
+    // A stab: a level lance first, then taller than it was and splinters
+    // out of the back (to the right).
+    final (sw, sh) = _box(at(stabHeavy, 1 / 24));
+    expect(sw, greaterThan(sh * 3));
+    expect(_box(at(stabHeavy, 0.15)).$2, greaterThan(sh * 2));
+    expect(stabHeavy.aimDegrees, 0);
+    // A blow: wide star with no travel.
+    final (bw, bh) = _box(at(bluntHeavy, 1 / 24));
+    expect(bw, greaterThan(bh));
+    // A whip comes from the left; its crack stands on the pivot.
+    for (final (fx, crack) in [(whipLight, 0.1), (whipHeavy, 0.3)]) {
+      final n = exportFrameSize(fx), px = (fx.pivotX * n).round();
+      final f0 = at(fx, 0);
+      for (var y = 0; y < n; y++) {
+        for (var x = px; x < n; x++) {
+          expect(f0.rgba[(y * n + x) * 4 + 3], lessThan(90), reason: fx.name);
+        }
+      }
+      expect(at(fx, crack).rgba[(n ~/ 2 * n + px) * 4 + 3], 255);
+    }
+  });
+
+  test('recoloured: same frame size, the tint\'s colour in what is drawn', () {
+    for (final name in moreTintable) {
+      final fx = moreEffects.firstWhere((e) => e.name == name);
+      for (final e in shootingTints.entries) {
+        final t = fx.withTint(e.value, suffix: e.key);
+        expect(exportFrameSize(t), exportFrameSize(fx), reason: t.name);
+      }
+      (int, int) redBlue(String tint) {
+        var r = 0, b = 0;
+        for (final f in renderFrames(
+          fx.withTint(shootingTints[tint]!, suffix: tint),
+          size: 64,
+        )) {
+          for (var i = 0; i < f.rgba.length; i += 4) {
+            if (f.rgba[i + 3] < 90) continue;
+            r += f.rgba[i];
+            b += f.rgba[i + 2];
+          }
+        }
+        return (r, b);
+      }
+
+      final (r, b) = redBlue('red');
+      expect(r, greaterThan(b * 1.1), reason: '$name red');
+      final (r2, b2) = redBlue('blue');
+      expect(b2, greaterThan(r2 * 1.1), reason: '$name blue');
+    }
+    for (final fx in morePackTinted) {
+      expect(moreTintable, contains(fx.name));
+      for (final t in shootingTints.keys) {
+        expect(moreVariants().map((v) => v.$1.name), contains('${fx.name}_$t'));
+      }
+    }
+  });
+
   test('skid marks: a strip that meets itself, a start that joins on', () {
     final n = exportFrameSize(skidMarkStrip);
     expect(skidMarkStrip.frames, 1);
@@ -343,7 +474,10 @@ void main() {
   test('tyre smoke comes in colours, at the white smoke\'s frame size', () {
     final colours = tyreSmokeColours();
     expect(colours, hasLength(4 * tyreSmokeTints.length));
-    expect(moreVariants().map((v) => v.$1.name), colours.map((c) => c.$1.name));
+    expect(
+      moreVariants().where((v) => v.$2 == 'Driving').map((v) => v.$1.name),
+      colours.map((c) => c.$1.name),
+    );
     for (final (fx, base) in colours) {
       expect(tyreSmokeNames, contains(base.name));
       expect(fx.name, startsWith('${base.name}_'));
