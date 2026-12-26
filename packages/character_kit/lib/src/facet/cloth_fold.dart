@@ -352,7 +352,7 @@ class ClothFold {
     _of = Int32List.fromList(of);
     _share = Float64List.fromList(shares);
     // How round the shapes are along them.
-    for (final p in [rig.thighProfile, rig.shinProfile]) {
+    for (final p in [rig.easedThigh, rig.easedShin]) {
       _round.add(
         Float64List.fromList([
           for (var i = 0; i <= _cuts; i++) FacetDrape.round(p, i / _cuts),

@@ -671,6 +671,10 @@ class ClothRig {
   List<(double, double)> get thighProfile => _drape.thigh;
   List<(double, double)> get shinProfile => _drape.shin;
 
+  /// The same with no step along them.
+  List<(double, double)> get easedThigh => _drape.thighEased;
+  List<(double, double)> get easedShin => _drape.shinEased;
+
   /// A foot's shape (the shoe), in the foot joint's own frame: from
   /// heel to toe, and its radius: round the shoe's own corners (its sole's
   /// edges, heel and toe), so a hem lying over it covers all of it.
@@ -894,7 +898,11 @@ class ClothRig {
           // (none of its corners under the floor: lifted that much)
           var low = double.infinity;
           for (final v in g.corners[c * g.rows + k]) {
-            low = math.min(low, p[c][k + 1].y + _turnBy(turn, v).y);
+            final y = turn.rotated(v).y;
+            low = math.min(
+              low,
+              p[c][k + 1].y + y + (_turnBy(turn, v).y - y) * fold,
+            );
           }
           if (low < floorY) {
             m.setTranslation(m.getTranslation()..y += floorY - low);
@@ -993,9 +1001,28 @@ class ClothRig {
     return most;
   }
 
+  /// How far both knees are folded up ([_Shapes.bent]): the less folded
+  /// one's.
+  static double _bentOf(List<Matrix4> j) {
+    var least = 1.0;
+    for (final hip in const [FJ.upperLegL, 14]) {
+      final knee = j[hip + 1].getTranslation();
+      final thigh = knee - j[hip].getTranslation();
+      final shin = j[hip + 2].getTranslation() - knee;
+      final long = thigh.length * shin.length;
+      if (long < 1e-9) return 0;
+      least = math.min(
+        least,
+        _fade((thigh.dot(shin) / long - _bentTo) / (_bentFrom - _bentTo)),
+      );
+    }
+    return least;
+  }
+
   /// The shapes cloth stays out of, for the pose [j].
   _Shapes _shapes(List<Matrix4> j, [double? floorY]) {
     final legs = <_Capsule>[];
+    final bent = _bentOf(j);
     for (final (hip, knee, foot) in const [(11, 12, 13), (14, 15, 16)]) {
       final a = j[hip].getTranslation(),
           b = j[knee].getTranslation(),
@@ -1003,15 +1030,37 @@ class ClothRig {
       Vector3 stood(int x, int y) =>
           (bindJoints[facetJoints[y]]! - bindJoints[facetJoints[x]]!)
             ..normalize();
-      legs.add(_Capsule(a, b, _drape.thigh, hip, knee, stood(hip, knee)));
-      legs.add(_Capsule(b, c, _drape.shin, knee, foot, stood(knee, foot)));
+      legs.add(
+        _Capsule(
+          a,
+          b,
+          _drape.thigh,
+          hip,
+          knee,
+          stood(hip, knee),
+          _drape.thighEased,
+          bent,
+        ),
+      );
+      legs.add(
+        _Capsule(
+          b,
+          c,
+          _drape.shin,
+          knee,
+          foot,
+          stood(knee, foot),
+          _drape.shinEased,
+          bent,
+        ),
+      );
       // The foot (the shoe), heel to toe.
       final (h, t, r) = footCapsule;
       final heel = j[foot].transformed3(Vector3(h[0], h[1], h[2]));
       final toe = j[foot].transformed3(Vector3(t[0], t[1], t[2]));
       legs.add(_Capsule(heel, toe, [(0, r), (1, r)], foot, foot));
     }
-    return _Shapes(legs, j[FJ.hips], j, _seatOf(j, floorY), floorY);
+    return _Shapes(legs, j[FJ.hips], j, _seatOf(j, floorY), floorY, bent);
   }
 
   /// What the figure sits on, when it sits (its thighs about level, its
@@ -1098,6 +1147,7 @@ class ClothRig {
     double floorY,
   ) {
     final hipsBind = bindJoints['hips']!;
+    final bent = shapes.bent;
     Matrix4 skinOf(int joint) {
       if (joint == FJ.tailHinge) return j[FJ.hips];
       return j[joint];
@@ -1183,7 +1233,7 @@ class ClothRig {
         if (way != null && rides > 0) {
           // (both: between the two ways, by how much each leads)
           final both = (along ?? Vector3.zero()) * lead + way * rides;
-          along = both / math.max(both.length, _sureWay);
+          along = both / math.max(both.length, _sureWay * bent + 1e-9);
           // (lying on a leg no thigh leads it along: past the knee)
           past = math.max(past, 1 - lead);
           lead = math.max(lead, rides);
@@ -1192,7 +1242,7 @@ class ClothRig {
         if (tent > tents[k]) tents[k] = tent;
         if (along != null && lead > 0) {
           dir = dir * (1 - lead) + along * lead;
-          dir.scale(1 / math.max(dir.length, _sureWay));
+          dir.scale(1 / math.max(dir.length, _sureWay * bent + 1e-9));
         }
         on[c][k] = lead;
         if (lead > 0 && along != null) {
@@ -1240,12 +1290,14 @@ class ClothRig {
             final on = 1 - _fade((pushed.y / l - 0.3) / 0.4);
             lying = math.max(lying, on * math.min(1.0, l / 0.01));
           });
-          q = _onFloor(prev, q, len, floorY + g.lift[k], shapes.hips);
-          q = _onSeat(prev, q, len, shapes.seat, g.lift[k]);
+          q = _onFloor(prev, q, len, floorY + g.lift[k], shapes);
+          q = _onSeat(prev, q, len, shapes, g.lift[k]);
           // (its own length again; folded up on itself, only partly: which
           // way it would go is not sure)
           final d = q - prev;
-          q = prev + d * (len / math.max(d.length, len * _foldsAt));
+          q =
+              prev +
+              d * (len / math.max(d.length, len * _foldsAt * bent + 1e-9));
         }
         shapes.pushPoint(q, room, g.sides[c][k]);
         p[c].add(q);
@@ -1321,10 +1373,11 @@ class ClothRig {
           // (folded up on itself, it has no sure way)
           final out =
               (1 - _fade((from - g.slant[c][k - 1]) / 0.4)) *
-              math.min(1.0, l / (g.down[c][k - 1] * _foldsAt));
+              math.min(1.0, l / (g.down[c][k - 1] * _foldsAt * bent + 1e-9));
           if (out > 0) {
             p[c][k].y -=
                 _sag *
+                (1 - _bentLight * bent) *
                 (1 + shared * _sagMore) *
                 out *
                 (1 - on[c][k]) *
@@ -1339,7 +1392,7 @@ class ClothRig {
           }
         }
       }
-      _pullAcross(g, p, n, on, runs, slips, tents, heavy, shared);
+      _pullAcross(g, p, n, on, runs, slips, tents, heavy, shared, bent);
       for (var c = 0; c < n; c++) {
         final c1 = (c + 1) % g.chains;
         for (var k = 1; k <= g.rows; k++) {
@@ -1362,6 +1415,7 @@ class ClothRig {
               heavy[c][k],
               heavy[c1][k],
               shared,
+              bent,
             );
           }
           shapes.pushSegment(
@@ -1429,7 +1483,7 @@ class ClothRig {
       for (final ch in on) [for (final h in ch) h * _lastHold],
     ];
     for (var pass = 0; pass < 3; pass++) {
-      _pullAcross(g, p, n, last, runs, slips, tents, heavy, shared);
+      _pullAcross(g, p, n, last, runs, slips, tents, heavy, shared, bent);
       // (a link across that the pulls have laid through a leg comes back
       // out of it: the cloth goes round the leg, not through it)
       if (shared > 0) {
@@ -1457,8 +1511,8 @@ class ClothRig {
 
           q = most(q);
           shapes.pushPoint(q, g.room[c][k], g.sides[c][k]);
-          q = _onFloor(prev, most(q), len, floorY + g.lift[k], shapes.hips);
-          q = most(_onSeat(prev, q, len, shapes.seat, g.lift[k]));
+          q = _onFloor(prev, most(q), len, floorY + g.lift[k], shapes);
+          q = most(_onSeat(prev, q, len, shapes, g.lift[k]));
           if (shared > 0) {
             shapes.shelf(q, g.sides[c][k], g.room[c][k], shared);
             q = most(q);
@@ -1599,7 +1653,7 @@ class ClothRig {
             final want = Vector3(q.x, q.y - (q.y - rest) * low * a, q.z);
             final d = want - prev;
             var x = d.length > len ? prev + d.normalized() * len : want;
-            x = _onFloor(prev, x, len, floorY + g.lift[k], shapes.hips);
+            x = _onFloor(prev, x, len, floorY + g.lift[k], shapes);
             shapes.pushPoint(x, g.room[c][k], g.sides[c][k]);
             return x;
           }
@@ -1640,6 +1694,7 @@ class ClothRig {
     List<double> tents,
     List<List<double>> heavy,
     double shared,
+    double bent,
   ) {
     for (var c = 0; c < n; c++) {
       final c1 = (c + 1) % g.chains;
@@ -1662,6 +1717,7 @@ class ClothRig {
             heavy[c][k],
             heavy[c1][k],
             shared,
+            bent,
           );
         }
       }
@@ -1696,11 +1752,12 @@ class ClothRig {
     double heavyA,
     double heavyB,
     double share,
+    double bent,
   ) {
     // (as shared when no leg is raised high over one that hangs: half
     // each, or all on the end no leg holds, an end on a leg that slips
     // sliding along it)
-    final (oa, ob) = _shares(ha, hb);
+    final (oa, ob) = _shares(ha, hb, bent);
     Vector3 plain(Vector3 f, double w, Vector3? u, double slip) {
       if (u == null || slip < 1e-3) return f * w;
       final along = u * f.dot(u);
@@ -1744,8 +1801,9 @@ class ClothRig {
 
   /// How a link's two ends share a pull ([ha], [hb]: how much a leg holds
   /// each): half each, or all on the end no leg holds.
-  static (double, double) _shares(double ha, double hb) {
-    final fa = 1 - ha + _heldGive, fb = 1 - hb + _heldGive;
+  static (double, double) _shares(double ha, double hb, double bent) {
+    final give = _heldGive * bent + 1e-9;
+    final fa = 1 - ha + give, fb = 1 - hb + give;
     return (fa / (fa + fb), fb / (fa + fb));
   }
 
@@ -1812,17 +1870,17 @@ class ClothRig {
     Vector3 q,
     double len,
     double floorY,
-    Matrix4 hips,
+    _Shapes shapes,
   ) {
     final floor = floorY + _floorRoom;
     if (q.y >= floor) return q;
     // (away from the figure, the deeper it would go the more: a link
     // hanging straight down has no way of its own; right by the hips,
     // less, so it never flips from one side to the other)
-    final h = hips.getTranslation();
+    final h = shapes.hips.getTranslation();
     final away = Vector3(q.x - h.x, 0, q.z - h.z);
     away.scale(1 / math.max(away.length, 0.1));
-    return _lieOn(prev, q, floor, away, len);
+    return _lieOn(prev, q, floor, away, len, shapes.bent);
   }
 
   /// [q], a link from [prev], kept on or over [seat]: what would go into
@@ -1831,9 +1889,10 @@ class ClothRig {
     Vector3 prev,
     Vector3 q,
     double len,
-    _Seat? seat,
+    _Shapes shapes,
     double lift,
   ) {
+    final seat = shapes.seat;
     if (seat == null) return q;
     final top = seat.topAt(q) + _floorRoom + lift;
     if (q.y >= top) return q;
@@ -1841,7 +1900,8 @@ class ClothRig {
     // on: the further under its top it starts, the less)
     final under = _fade((top - prev.y) / 0.03);
     if (under <= 0) return q;
-    return q + (_lieOn(prev, q, top, seat.forward, len) - q) * under;
+    return q +
+        (_lieOn(prev, q, top, seat.forward, len, shapes.bent) - q) * under;
   }
 
   /// [q] (under [top]), a link from [prev], laid at [top] as long as it
@@ -1854,6 +1914,7 @@ class ClothRig {
     double top,
     Vector3 pull,
     double len,
+    double bent,
   ) {
     final depth = top - q.y;
     final drawn = pull * (depth * 2).clamp(0.0, 0.25 * len);
@@ -1861,7 +1922,7 @@ class ClothRig {
     // (coming in under the figure, against the way it is drawn: between
     // the two ways it folds up on itself, it does not flip from the one
     // to the other)
-    final most = math.max(flat.length, drawn.length);
+    final most = math.max(flat.length, drawn.length * bent);
     if (most < 1e-6) {
       flat.setFrom(pull);
     } else {
@@ -1872,6 +1933,10 @@ class ClothRig {
     // (its own way across, and what its length leaves on top of that: the
     // first of it eased in, or a link hanging straight down onto the floor
     // would slide off to the side at the first touch)
+    if (bent <= 0) {
+      return Vector3(prev.x, top, prev.z) +
+          flat * math.sqrt(math.max(0.0, l * l - dy * dy));
+    }
     final across =
         (q.x - prev.x) * (q.x - prev.x) + (q.z - prev.z) * (q.z - prev.z);
     final reach = l * l - dy * dy, more = reach - across;
@@ -1884,6 +1949,7 @@ class ClothRig {
       final share = math.max(0.0, reach / across);
       left = math.sqrt(across) * share * (1.5 - 0.5 * share);
     }
+    left += (math.sqrt(math.max(0.0, reach)) - left) * (1 - bent);
     return Vector3(prev.x, top, prev.z) + flat * left;
   }
 }
@@ -1950,6 +2016,10 @@ const _foldsAt = 0.1;
 /// How far each point sags in each of those times (of its link's length).
 const _sag = 0.2;
 
+/// How much less of that in a deep squat ([_Shapes.bent]): its cloth lies
+/// on the legs.
+const _bentLight = 0.25;
+
 Quaternion _slerp(Quaternion a, Quaternion b, double t) {
   var cos = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
   var bb = b;
@@ -1979,9 +2049,17 @@ Quaternion _slerp(Quaternion a, Quaternion b, double t) {
 /// A round shape along a bone: from [a] (0) to [b] (1), as round as
 /// [profile] says along it ((t, radius)), between joints [from] and [to].
 class _Capsule {
-  _Capsule(this.a, this.b, this.profile, this.from, this.to, [this.bindAxis])
-    : ab = b - a,
-      most = profile.fold(0.0, (m, e) => math.max(m, e.$2)) {
+  _Capsule(
+    this.a,
+    this.b,
+    this.profile,
+    this.from,
+    this.to, [
+    this.bindAxis,
+    this.eased,
+    this.bent = 0,
+  ]) : ab = b - a,
+       most = profile.fold(0.0, (m, e) => math.max(m, e.$2)) {
     len2 = ab.length2;
   }
   final Vector3 a, b, ab;
@@ -1993,7 +2071,16 @@ class _Capsule {
   /// Which way it ran standing (unit), if it is a bone.
   final Vector3? bindAxis;
 
-  double radius(double t) => FacetDrape.round(profile, t);
+  /// Its width with no step in it, taken the more the further the legs are
+  /// folded up ([_Shapes.bent]).
+  final List<(double, double)>? eased;
+  final double bent;
+
+  double radius(double t) {
+    final r = FacetDrape.round(profile, t);
+    if (bent <= 0 || eased == null) return r;
+    return r + (FacetDrape.round(eased!, t) - r) * bent;
+  }
 
   /// The way [q] is from this leg's axis, across it (unit), if [q] is
   /// beside it and near ([_sideReach] of its surface); null if not.
@@ -2012,6 +2099,14 @@ class _Capsule {
   }
 }
 
+/// How far both knees are folded (the cosine from thigh to shin: -1, shin
+/// along the thigh) for cloth to take the gentle ways ([_Shapes.bent]):
+/// none by the first, wholly from the second. In a deep squat every fold
+/// of cloth has a leg on both sides of it, and a solve that picks one of
+/// two about equal ways jumps; standing, walking, climbing, sitting it is
+/// never asked to.
+const _bentFrom = -0.7, _bentTo = -0.75;
+
 /// Two ways that all but cancel (cloth on two legs spread apart) lead only as
 /// far as what is left of them, below this much: which way is not sure.
 const _sureWay = 0.1;
@@ -2026,7 +2121,14 @@ const _touch = 0.0016;
 
 /// How near a leg's middle (of its width) cloth in it is pushed out only
 /// part of the way: right on it, which way is out is not sure.
-const _middle = 0.5;
+const _middle = 0.35;
+
+/// Cloth on the wrong side of a leg (up to [_wrongReach] of its width from
+/// its middle) is brought this much of the way level with the middle at a
+/// time ([_level]), wholly right across the leg from its own side, not at
+/// all where it is already on its way round: from [_midFrom] to [_midTo]
+/// of the leg's width beside that line.
+const _wrongReach = 1.3, _level = 0.65, _midFrom = 0.1, _midTo = 0.5;
 
 /// How near a leg cloth must be, standing, to keep to its side of it.
 const _sideReach = 0.2;
@@ -2120,7 +2222,18 @@ class _Seat {
 }
 
 class _Shapes {
-  _Shapes(this.capsules, this.hips, this.joints, [this.seat, this.floorY]);
+  _Shapes(
+    this.capsules,
+    this.hips,
+    this.joints, [
+    this.seat,
+    this.floorY,
+    this.bent = 0,
+  ]);
+
+  /// How far both knees are folded up (0-1): a deep squat, where cloth has
+  /// legs on every side, takes the gentle ways ([_bentFrom]).
+  final double bent;
   final List<_Capsule> capsules;
 
   /// The floor, if there is one.
@@ -2283,7 +2396,8 @@ class _Shapes {
       final r = c.radius(t) + room;
       if (l >= r) continue;
       // (near its middle only part of the way, as [pushSegment])
-      final push = off * ((r - l) / math.max(l, r * _middle) * (1 - held));
+      final push =
+          off * ((r - l) / math.max(l, r * _middle * bent + 1e-9) * (1 - held));
       q.add(push);
       pushed?.call(push);
     }
@@ -2353,7 +2467,8 @@ class _Shapes {
     for (final c in capsules) {
       if (c.from == c.to || c.len2 < 1e-12) continue;
       final t = (q - c.a).dot(c.ab) / c.len2;
-      if (t < -0.1 || t > 1) continue;
+      final before = 0.1 * bent;
+      if (t < -before || t > 1) continue;
       final axis = c.ab / math.sqrt(c.len2);
       final rel = q - c.a;
       final off = rel - axis * rel.dot(axis);
@@ -2361,7 +2476,7 @@ class _Shapes {
       if (l < 1e-6) continue;
       final up = _fade((0.7 - off.y / l) / 0.4);
       final near = _fade((l - c.radius(t.clamp(0.0, 1.0)) - room) / 0.05);
-      final end = _fade((t - 0.85) / 0.15) * _fade(-t / 0.1);
+      final end = _fade((t - 0.85) / 0.15) * _fade(-t / math.max(before, 1e-9));
       final w = up * near * end;
       if (w <= 0) continue;
       // (on two legs at once: between their ways)
@@ -2370,7 +2485,11 @@ class _Shapes {
       way.add(axis * w);
     }
     if (most <= 0 || way.length2 < 1e-12) return (0.0, null, 0.0);
-    return (most, way / math.max(way.length, most * _sureWay), high);
+    return (
+      most,
+      way / math.max(way.length, most * _sureWay * bent + 1e-9),
+      high,
+    );
   }
 
   /// How much the legs [sides] names have turned the side a point keeps
@@ -2434,7 +2553,7 @@ class _Shapes {
     if (most <= 0 || way.length2 < 1e-12) return (0.0, null, 0.0, 0.0, 1.0);
     return (
       most,
-      way / math.max(way.length, most * _sureWay),
+      way / math.max(way.length, most * _sureWay * bent + 1e-9),
       slip / weigh,
       tent,
       past / weigh,
@@ -2477,32 +2596,38 @@ class _Shapes {
       // is never decided at the leg's skin, where the way out and the way
       // round pull against each other)
       final back = Vector3.zero();
+      final straight = bent < 1 ? _outOf(off, r, w) : null;
       if (w != null) {
         final along = off.dot(w);
-        if (along < 0 && off.length < r * 1.3) {
+        if (bent > 0 && along < 0 && off.length < r * _wrongReach) {
           final axis = c.ab / math.sqrt(c.len2);
           final up = off.dot(axis);
           final across = (off - w * along - axis * up).length;
           final sure =
-              _fade((across - r * 0.3) / (r * 0.7)) * _fade(up.abs() / r);
-          back.setFrom(w * (-along * sure));
+              _fade((across - r * _midFrom) / (r * (_midTo - _midFrom))) *
+              _fade(up.abs() / r);
+          back.setFrom(w * (-along * sure * _level));
           off.add(back);
         }
       }
       final l = off.length;
-      if (l >= r && back.length2 < 1e-14) continue;
+      if (l >= r && back.length2 < 1e-14 && straight == null) continue;
       // (straight out; near its middle, where which way is out turns with
       // a hair's move, only part of the way)
-      var push = off * (math.max(0.0, r - l) / math.max(l, r * _middle));
+      var push =
+          off * (math.max(0.0, r - l) / math.max(l, r * _middle * bent + 1e-9));
       // (sinking in, it turns from straight out to its own way: at the
       // surface it is pushed nowhere, as the plain push is)
       if (w != null && l < r) {
-        final m = math.min(1.0, (r - l) / (0.2 * r));
+        final m = math.min(1.0, (r - l) / (0.3 * r));
         push =
             off * ((r - l) / math.max(l, 1e-6) * (1 - m)) +
             w * ((r - off.dot(w)) * m);
       }
       push.add(back);
+      if (bent < 1) {
+        push = push * bent + (straight ?? Vector3.zero()) * (1 - bent);
+      }
       final wa = a ? 1 - s : 0.0, wb = b ? s : 0.0;
       // (one end held: near that end the free one would have to move
       // far to clear it, so it only goes part of the way, never thrown)
@@ -2511,6 +2636,23 @@ class _Shapes {
       if (a) p0.add(push * (wa / k));
       if (b) p1.add(push * (wb / k));
     }
+  }
+
+  /// The way out of a leg [r] wide for a link [off] its middle: straight
+  /// out, turning to its own way [w] the deeper it is in.
+  static Vector3? _outOf(Vector3 off, double r, Vector3? w) {
+    final l = off.length;
+    if (l >= r) return null;
+    var out = l < 1e-6 ? Vector3(0, 1, 0) : off / l;
+    var need = r - l;
+    if (w != null) {
+      final m = math.min(1.0, (r - l) / (0.3 * r));
+      out = out * (1 - m) + w * m;
+      if (out.length2 < 1e-9) out = w;
+      out = out.normalized();
+      need = (r - l) * (1 - m) + (r - off.dot(w)) * m;
+    }
+    return out * need;
   }
 
   /// The nearest points of segments [p0]-[p1] and [q0]-[q1]: (s, t).

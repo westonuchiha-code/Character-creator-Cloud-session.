@@ -22,7 +22,13 @@ class FacetDrape {
     required this.thigh,
     required this.shin,
     this.waist = (0.0, 0.0, 0.0, 0.0),
-  });
+    List<(double, double)>? thighEased,
+    List<(double, double)>? shinEased,
+  }) : thighEased = thighEased ?? thigh,
+       shinEased = shinEased ?? shin;
+
+  /// [thigh] and [shin] with no step along them ([_eased]).
+  final List<(double, double)> thighEased, shinEased;
 
   factory FacetDrape.of(FacetSpec spec) {
     final thigh = <(double, double)>[], shin = <(double, double)>[];
@@ -44,8 +50,10 @@ class FacetDrape {
     }
     return FacetDrape(
       topY: spec.hipsY,
-      thigh: _eased(thigh, spec.hipsY - spec.kneeY),
-      shin: _eased(shin, spec.kneeY - spec.ankleY),
+      thigh: thigh,
+      shin: shin,
+      thighEased: _eased(thigh, spec.hipsY - spec.kneeY),
+      shinEased: _eased(shin, spec.kneeY - spec.ankleY),
       waist: hip == null ? (0, 0, 0, 0) : (hip.w, hip.front, hip.back, hip.z),
     );
   }
