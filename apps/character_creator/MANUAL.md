@@ -1032,7 +1032,8 @@ Categories and pages:
   hoses lie on it. It gets damaged with the front bumper.
   **Twin round** headlights (two round lamps a side, the retro van's
   quad lamps) fit every body: on a narrow lamp socket the lamps are
-  smaller, in a dark surround.
+  smaller; each pair stands in a black panel (photo 35), whatever the
+  trim colour.
   The **Roof rack**, **Roof basket** and **Ladder rack** fit every
   body, the Roadster's short roof (on its soft top or the hardtop) and
   a high roof too; on a short roof the ladder overhangs the rack both

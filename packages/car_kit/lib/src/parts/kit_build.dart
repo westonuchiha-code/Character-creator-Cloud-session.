@@ -1687,7 +1687,10 @@ class _Kit {
           hole,
           z,
           zLens,
-          _trim,
+          // (Twin round lamps stand in a black panel, as on the retro
+          // vans (photo 35): in the trim colour, a pale trim washed the
+          // small lamps out.)
+          k.headlights == Headlights.roundTwin ? _black : _trim,
           core: core,
         );
         // The glass, just inside the bowl's mouth.

@@ -503,4 +503,12 @@ List<(String, String, String, List<_Cell>)> _groups(_Part part) => [
       ),
     ],
   ),
+  (
+    'a3c',
+    'finish_a3_quad_lamps_close.png',
+    'Twin round headlights, close',
+    [
+      part('Twin round', {'headlights': 'roundTwin'}, _View.close),
+    ],
+  ),
 ];
