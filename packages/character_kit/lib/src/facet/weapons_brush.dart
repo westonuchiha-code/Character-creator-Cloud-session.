@@ -2084,8 +2084,11 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
   final fat = _ferruleFat(p, u, r / p.ferruleLen);
   final wx = mx * (fat + 0.02), wy = my * (fat + 0.02);
   // (On a fatter ferrule an eye's sides go as deep as on a crimped one:
-  // where the ferrule narrows under it, no gap shows.)
-  final foot = -math.min(mx, my) * (fat - 1.14);
+  // where the ferrule narrows under it, no gap shows. A hair further on a
+  // solid one, so that no line of light shows under the eye.)
+  final foot =
+      -math.min(mx, my) * (fat - 1.14) -
+      (p.ferrule.id == 'clear' ? 0 : r * 0.08);
   // What an eye stands over: the ferrule, whose corners reach out past
   // that round section (a flat head's most), and the handle's end under a
   // big eye.
