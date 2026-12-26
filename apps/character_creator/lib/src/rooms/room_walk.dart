@@ -474,6 +474,8 @@ class RoomWalk {
     final before = design;
     design = u.design;
     final v = _view;
+    final relook = u.changed.isNotEmpty && _preview.look != null;
+    if (relook) _preview.clear();
     var rebuild = v == null;
     for (final id in u.changed) {
       final was = valueOf(before, id), now = valueOf(design, id);
@@ -507,6 +509,9 @@ class RoomWalk {
       }
     }
     _swingT = 0;
+    // (The look holds the lamps' own light while it is on: taken off
+    // while one is switched, or it would put the old light back.)
+    if (relook) _lookOn();
     if (rebuild) _rebuild();
   }
 

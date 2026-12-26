@@ -414,6 +414,55 @@ void main() {
     r.ctl.undo();
     expect(r.s.savedId, lib.idOf(lib.items.single));
   });
+
+  testWidgets('a lamp switched off while walking stays off under a '
+      'lighting look', (tester) async {
+    final lamps = [
+      for (final t in roomObjects)
+        if (t.tags.light != null &&
+            t.mount == RoomMount.floor &&
+            t.tags.states.contains('off') &&
+            t.tags.ride == null &&
+            t.tags.container == null)
+          t,
+    ];
+    final (d, _) = placeObject(
+      const RoomDesign(name: 'Lit', width: 12, depth: 12),
+      lamps.first.id,
+      2,
+      2,
+      0,
+      id: 'lamp',
+    );
+    for (final look in ['torchlight', 'cosyLamp', null]) {
+      final w = RoomWalk(
+        withValue(d!, 'lamp', 'on').copyWith(lighting: () => look),
+        junoDesign,
+      );
+      final factory = ModelFactory(inline: true);
+      await tester.runAsync(() async {
+        await w.load(await factory.build(junoDesign, _ps1));
+      });
+      final room = w.scene.lights
+          .where((l) => (l.position.x + 1.75).abs() < 1.2)
+          .toList();
+      expect(room, isNotEmpty);
+      final lamp = room.first;
+      expect(lamp.intensity, greaterThan(0));
+      w.actions = [const WalkAction('lamp', 'use', 'Switch off')];
+      w.act(0);
+      expect(valueOf(w.design, 'lamp'), 'off');
+      for (var i = 0; i < 30; i++) {
+        // (Walked a way off: the look is set out again round them.)
+        w.x += 0.05;
+        w
+          ..step(1 / 30)
+          ..lightStep();
+      }
+      expect(lamp.intensity, 0, reason: 'under $look');
+      w.dispose();
+    }
+  });
 }
 
 class _NoContext extends Fake implements BuildContext {}
