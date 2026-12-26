@@ -3484,7 +3484,7 @@ it can be rebuilt. Full details: `EXPORTS.md`.
 | Menu row | Files |
 |---|---|
 | Export 3D model (.glb) | `<name>.glb` with the game moves, plus `<name>.clips.json` (each move's loop flag and group, for engines that drop extras) |
-| Export 3D model, all moves (.glb) | The same, with every dance too |
+| Export 3D model, all moves (.glb) | The same, with every dance too, each fitted to this character's own legs, arms and clothes so they keep clear of each other |
 | Export 3D model with props | The `.glb` and, in a folder, each prop its moves hold (a potion bottle...) as its own `.glb` |
 | Export with separate equipment | The character without hats, glasses, bags and so on, and each of those as its own `.glb`, in a folder |
 | Export equip set | The character in its underclothes, and every garment worn by it and by the saved characters you tick, fitted to it, each its own `.glb`, with `equip.json` listing them, in a folder (see "Equip set" below) |

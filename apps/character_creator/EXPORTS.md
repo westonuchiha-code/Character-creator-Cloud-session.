@@ -561,6 +561,15 @@ Emotions clips, and the older moves a mood uses or acts out: below)
 `mood` (its name), `face` (`mood_<name>`, the face texture to show
 while it plays) and `faceTalk` (`mood_<name>_talk`, while it speaks).
 
+**The dances fit the body.** Each dance in the all-moves set is baked for
+this very character: a raised leg goes round the standing one, the feet
+stand further apart where wide trousers or big shoes need it, and the arms
+keep clear of the hips, the thighs and a thick jacket, all measured on its
+own skin and clothes. So a dance taken from one character's file and
+played on a differently built one can touch again: use each character's
+own. What still touches, dance by dance and body by body, is in
+`DANCE_CHECK.md` (`test/dance_room_test.dart` holds the limits).
+
 **Gear held or stowed.** Each clip's extras `gear` says whether the
 gear the character carries is shown while it plays: `held` (the gear
 stays on `grip_R`, `grip_L`, `shield_L`) or `stowed` (a game hides it, as

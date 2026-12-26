@@ -11,6 +11,7 @@ import 'gear_moves.dart';
 import 'wrist_limits.dart';
 import 'rig.dart';
 import 'hand_place.dart';
+import 'leg_spacing.dart';
 import 'moves_body.dart';
 import 'moves_brush.dart';
 import 'moves_dance.dart';
@@ -1989,6 +1990,11 @@ AnimationClip buildClip(Move m, Character c) {
   } else if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
     keepOnFloor(c.root, c.joints, clip, keys.length);
   }
+  // (a dance's legs clear of each other on this figure: before the arms,
+  // which keep clear of the legs)
+  if (c.rig == 'human' && dancePlants.containsKey(m.id)) {
+    spaceLegs(c.root, c.joints, clip, keys.length, () => restPose(c));
+  }
   // (an emotion pose with one hand laid on the figure: the other arm is
   // given room, then the hand is laid)
   if (c.rig == 'human' && (armsSpaced(m.id) || emotionSpaced.contains(m.id))) {
@@ -2002,6 +2008,7 @@ AnimationClip buildClip(Move m, Character c) {
       () => restPose(c),
       head: !handAtHead.contains(m.id) && !emotionAtHead.contains(m.id),
       legs: !handOnLegs.contains(m.id),
+      close: dancePlants.containsKey(m.id),
     );
     if (!moved) {
       clip.channels
