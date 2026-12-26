@@ -213,3 +213,9 @@ arch, column, gravestones).
 | 5 | Village and market: barrel, signs, notice board, stall, arch, gravestones | Room (group Village) |
 | 6 | Adventure: treasure chest, brazier, campfire, well, hay heap, hand cart, banner | Room (group Adventure) |
 | 7 | Dungeon, shop and farm: wall torch, lantern, scaffold, warning posts, crystal ball, round counter, thatched hut | Room (groups Dungeon, Shop, Village) |
+
+## Waiting on the owner's pick
+
+- **Tank**: four rough versions sent 2026-12-26 (1 long and low, 2 tall brick,
+  3 wedge with twin guns, 4 bubble; `packages/room_kit/tool/tank_roughs_sheet_test.dart`
+  draws them). Nothing is built until one is picked.
