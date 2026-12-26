@@ -3132,7 +3132,7 @@ effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Emotes, Shooting, Wasteland, Driving,
-Walking.**
+Walking, Battle.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3236,6 +3236,13 @@ Walking.**
   the light of a door opening; steam off food; chimney smoke; flies
   round a bin; fireflies; falling leaves (laid side by side like snow);
   a campfire's sparks. Flat effects only.
+- Battle: what the battle effects in the other groups lacked. Four
+  states that loop on a character: **silence** (a red cross through a
+  speech ring), **blind** (dark murk over the eyes), **slow** (indigo
+  drips) and **fast** (gold chevrons racing past). A **shield
+  breaking**, a **beaten monster fading** away from the feet up, and a
+  **boss's end** (2.6 seconds: bursts, shafts of light, one last blow).
+  Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

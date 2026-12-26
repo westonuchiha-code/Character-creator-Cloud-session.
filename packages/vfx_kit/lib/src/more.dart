@@ -7,6 +7,7 @@ part of 'shooting.dart';
 final moreEffectGroups = <String, List<VfxEffect>>{
   'Driving': drivingEffects,
   'Walking': walkingEffects,
+  'Battle': battleMoreEffects,
 };
 
 /// The group of the [moreEffectGroups] effect called [name], or null.

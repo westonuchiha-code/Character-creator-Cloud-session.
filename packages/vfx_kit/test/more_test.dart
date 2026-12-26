@@ -38,7 +38,16 @@ import 'package:vfx_kit/vfx_kit.dart';
 
 void main() {
   test('the groups, in the library after the wasteland effects', () {
-    expect(moreEffectGroups.keys, ['Driving', 'Walking']);
+    expect(moreEffectGroups.keys, ['Driving', 'Walking', 'Battle']);
+    expect(battleMoreEffects.map((e) => e.name), [
+      'status_silence',
+      'status_blind',
+      'status_slow',
+      'status_haste',
+      'shield_break',
+      'enemy_fade',
+      'boss_end',
+    ]);
     expect(walkingEffects.map((e) => e.name), [
       'step_sand',
       'step_snow',
@@ -217,6 +226,86 @@ void main() {
     // The gloom emote is there with the others.
     expect(emoteGlyphs.keys, contains('gloom'));
     expect(emoteSprite('gloom').width, emoteSize);
+  });
+
+  test('battle: each has its own shape from the start', () {
+    FxImage at(VfxEffect fx, double t) =>
+        renderFrame(fx, t, size: exportFrameSize(fx));
+    int count(FxImage f, bool Function(int r, int g, int b) ok) {
+      var n = 0;
+      for (var i = 0; i < f.rgba.length; i += 4) {
+        if (f.rgba[i + 3] >= 200 &&
+            ok(f.rgba[i], f.rgba[i + 1], f.rgba[i + 2])) {
+          n++;
+        }
+      }
+      return n;
+    }
+
+    // Silence: a red cross in a white ring, in every frame.
+    for (final f in renderFrames(statusSilence, size: 64)) {
+      expect(
+        count(f, (r, g, b) => r > 200 && g < 110 && b < 110),
+        greaterThan(40),
+      );
+      expect(
+        count(f, (r, g, b) => r > 240 && g > 240 && b > 240),
+        greaterThan(30),
+      );
+    }
+    // Blind: mostly dark, a band wider than tall.
+    final blind = at(statusBlind, 0.5);
+    expect(count(blind, (r, g, b) => r + g + b < 150), greaterThan(150));
+    final (bw, bh) = _box(blind);
+    expect(bw, greaterThan(bh));
+    // Slow goes down, fast goes across: where the drawing sits.
+    final (sw, sh) = _box(at(statusSlow, 1.0));
+    final (hw, hh) = _box(at(statusHaste, 0.3));
+    expect(sh, greaterThan(sw));
+    expect(
+      count(at(statusSlow, 1.0), (r, g, b) => b > r + 60 && b > g + 60),
+      greaterThan(60),
+    );
+    expect(
+      count(at(statusHaste, 0.3), (r, g, b) => r > 200 && g > 150 && b < 90),
+      greaterThan(60),
+    );
+    expect(hw, greaterThan(40));
+    expect(hh, greaterThan(40));
+    // The shield stands whole first, then is in pieces further out.
+    final (w0, _) = _box(at(shieldBreak, 0.02));
+    final (w1, _) = _box(at(shieldBreak, 0.4));
+    expect(w0, inInclusiveRange(40, 70));
+    expect(w1, greaterThan(w0));
+    expect(
+      at(shieldBreak, 0.4).litPixels,
+      lessThan(at(shieldBreak, 0.02).litPixels),
+    );
+    // The monster breaks up from the feet: early on only the bottom.
+    final n = exportFrameSize(enemyFade);
+    final early = at(enemyFade, 0.03);
+    for (var y = 0; y < n ~/ 2; y++) {
+      for (var x = 0; x < n; x++) {
+        expect(early.rgba[(y * n + x) * 4 + 3], lessThan(90));
+      }
+    }
+    // The boss's end is longer than any other, builds, and blows at its
+    // time.
+    expect(bossEnd.duration, greaterThan(2.5));
+    expect(bossEnd.duration, greaterThan(enemyFade.duration * 2));
+    final t = bossEnd.travelSeconds!;
+    final b1 = _box(at(bossEnd, 0.5)), b2 = _box(at(bossEnd, t - 0.1));
+    final b3 = _box(at(bossEnd, t + 0.45));
+    expect(b2.$1, greaterThan(b1.$1));
+    expect(b3.$1, greaterThan(b2.$1));
+    expect(sidecar(bossEnd)['travelSeconds'], t);
+    // The four states loop; the three ends do not.
+    expect(battleMoreEffects.where((e) => e.loop).map((e) => e.name), [
+      'status_silence',
+      'status_blind',
+      'status_slow',
+      'status_haste',
+    ]);
   });
 
   test('skid marks: a strip that meets itself, a start that joins on', () {

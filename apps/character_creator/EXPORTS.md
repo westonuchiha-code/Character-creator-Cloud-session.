@@ -6755,6 +6755,33 @@ feelings over a head are the emotes below.
 Tests and review sheet as Driving above
 (`dart run tool/shooting_sheet.dart <dir> step_,door_light,food_steam,chimney,bin_flies,fireflies,leaves_fall,campfire`).
 
+### Battle (more)
+
+Seven effects the JRPG set lacked, the Effects screen's **Battle**
+group, made and exported like the shooting effects (same files, about
+40 pixels a metre, all `alpha` with a dark and a light tone each).
+Already in the library and not made again: level up (`level_up`,
+`level_up_column`), revive (`revive_beam`, `phoenix_down_rise`), heal
+over time (`heal_sparkles`, a loop), poison, sleep, confused, burning,
+frozen and stunned (`poison_bubbles`, `sleep_zzz`, `confuse_swirl`,
+`burn_embers`, `freeze_frost`, `stun_stars`, each with its `_hit`),
+stat up and down (`buff_up`, `debuff_down`), shield up (`guard_up`,
+`vape_barrier`), a critical hit (`critical_flash`, `crit_star_burst`),
+a miss (`miss_whiff`), the summon circle (`cast_circle`, `summon_ring`).
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `status_silence` | **loop**: a white speech ring struck through with a throbbing red cross, dots dropping away | over the head (`head`) |
+| `status_blind` | **loop**: a band of black-violet murk with a lilac edge, a spark going out in it | across the eyes (`head`) |
+| `status_slow` | **loop**: thick indigo drips crawling down, pooling out flat at the feet | the ground under the character (`feet`) |
+| `status_haste` | **loop**: gold chevrons racing past sideways at three heights, wind lines | the ground under the character (`feet`); mirror it for one facing left |
+| `shield_break` | a six-sided pane with a white crack, then blue shards flying out and falling, a ring | the middle of the shield (`chest`) |
+| `enemy_fade` | a beaten monster going: dark squares with pale edges breaking away from the feet up, lifting and thinning | the ground under the monster (`feet`); play it while the game fades the model out; covers a body about 1.4 m tall, scale it for bigger ones |
+| `boss_end` | a boss's end, 2.6 s: bursts over the body, quickening; shafts of white-gold light stabbing out and growing; then one blow, two rings, a rain of sparks | the middle of the boss (`chest`); the last blow starts at `travelSeconds` (1.7 s): shake and flash before it, remove the model at it |
+
+Tests and review sheet as Driving above
+(`dart run tool/shooting_sheet.dart <dir> status_silence,status_blind,status_slow,status_haste,shield_break,enemy_fade,boss_end`).
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel

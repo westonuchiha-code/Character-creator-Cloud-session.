@@ -17,6 +17,7 @@ import 'effect.dart';
 import 'magic.dart' show magicTints;
 import 'racing.dart' show racingFrame, tyreSmokePuff, tyreSmokes;
 
+part 'battle_more.dart';
 part 'driving.dart';
 part 'more.dart';
 part 'walking.dart';
