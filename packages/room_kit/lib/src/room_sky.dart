@@ -12,6 +12,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'build.dart' show roomAmbient, roomSunColour;
 import 'design.dart';
+import 'read.dart';
 
 /// How far over the horizon a sky's glow sits (degrees).
 const skyGlowHeight = 8.0;
@@ -61,7 +62,7 @@ class SkyFade {
     return SkyFade(
       horizon,
       glow: glow,
-      glowTurn: ((j['glowTurn'] as num?)?.toDouble() ?? 0) % 360,
+      glowTurn: (numOf(j['glowTurn'])?.toDouble() ?? 0) % 360,
     );
   }
 

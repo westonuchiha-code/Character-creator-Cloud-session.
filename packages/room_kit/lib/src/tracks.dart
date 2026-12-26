@@ -30,6 +30,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'read.dart';
 
 /// What a piece of track is.
 enum TrackPieceKind {
@@ -239,8 +240,7 @@ class TrackPiece {
         .where((k) => k.name == j['kind'])
         .firstOrNull;
     if (kind == null) return null;
-    double n(String k, double fallback) =>
-        (j[k] as num?)?.toDouble() ?? fallback;
+    double n(String k, double fallback) => numOf(j[k])?.toDouble() ?? fallback;
     TrackSide? side(Object? v) =>
         TrackSide.values.where((s) => s.name == v).firstOrNull;
     return TrackPiece(
@@ -251,7 +251,7 @@ class TrackPiece {
       bank: n('bank', 0),
       rise: n('rise', 0),
       height: n('height', 1.2),
-      width: (j['width'] as num?)?.toDouble(),
+      width: numOf(j['width'])?.toDouble(),
       boost: j['boost'] == true,
       left: side(j['left']),
       right: side(j['right']),
@@ -436,10 +436,10 @@ class RoomTrack {
         all.where((e) => e.name == v).firstOrNull ?? fallback;
     return RoomTrack(
       id: id,
-      x: (j['x'] as num?)?.toInt() ?? 0,
-      z: (j['z'] as num?)?.toInt() ?? 0,
-      heading: (j['heading'] as num?)?.toInt() ?? 0,
-      width: (j['width'] as num?)?.toDouble() ?? 9,
+      x: numOf(j['x'])?.toInt() ?? 0,
+      z: numOf(j['z'])?.toInt() ?? 0,
+      heading: numOf(j['heading'])?.toInt() ?? 0,
+      width: numOf(j['width'])?.toDouble() ?? 9,
       surface: j['surface'] is String ? j['surface'] as String : 'phAsphalt',
       kerbs: named(TrackKerbs.values, j['kerbs'], TrackKerbs.redWhite),
       lines: j['lines'] != false,
@@ -449,8 +449,8 @@ class RoomTrack {
       gantry: j['gantry'] != false,
       banner: named(TrackBanner.values, j['banner'], TrackBanner.stripes),
       closed: j['closed'] != false,
-      laps: (j['laps'] as num?)?.toInt() ?? 3,
-      grid: (j['grid'] as num?)?.toInt() ?? 8,
+      laps: numOf(j['laps'])?.toInt() ?? 3,
+      grid: numOf(j['grid'])?.toInt() ?? 8,
       pieces: [
         if (j['pieces'] is List)
           for (final p in j['pieces'] as List) ?TrackPiece.fromJson(p),

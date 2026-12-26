@@ -30,6 +30,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'read.dart';
 
 /// A street's look: the town's own (asphalt with a blue-black cast, warm
 /// paving slabs, a yellow centre line) or a plain one (grey asphalt,
@@ -218,16 +219,15 @@ class RoadPiece {
         .where((k) => k.name == j['kind'])
         .firstOrNull;
     if (kind == null) return null;
-    double n(String k, double fallback) =>
-        (j[k] as num?)?.toDouble() ?? fallback;
+    double n(String k, double fallback) => numOf(j[k])?.toDouble() ?? fallback;
     return RoadPiece(
       kind: kind,
       length: n('length', 20),
       radius: n('radius', 30),
       angle: n('angle', 45),
-      forward: (j['forward'] as num?)?.toInt(),
-      backward: (j['backward'] as num?)?.toInt(),
-      median: (j['median'] as num?)?.toDouble(),
+      forward: numOf(j['forward'])?.toInt(),
+      backward: numOf(j['backward'])?.toInt(),
+      median: numOf(j['median'])?.toDouble(),
       rise: n('rise', 0),
       bridge: j['bridge'] == true,
     ).fitted;
@@ -322,7 +322,7 @@ class RoadSlip {
     if (j is! Map || j['street'] is! String) return null;
     return RoadSlip(
       street: j['street'] as String,
-      at: math.max(0, (j['at'] as num?)?.toDouble() ?? 10),
+      at: math.max(0, numOf(j['at'])?.toDouble() ?? 10),
       right: j['side'] != 'left',
       kind:
           SlipKind.values.where((k) => k.name == j['kind']).firstOrNull ??
@@ -681,8 +681,9 @@ class RoomStreet {
     'points': [
       for (final (x, z) in points) [x, z],
     ],
+    // (Kept too while it has no pieces: the way its first one will go.)
+    if (byPieces || heading != 0) 'heading': heading,
     if (byPieces) ...{
-      'heading': heading,
       'pieces': [for (final p in pieces) p.toJson()],
       if (slip != null) 'slip': slip!.toJson(),
     },
@@ -695,7 +696,7 @@ class RoomStreet {
     T named<T extends Enum>(List<T> all, Object? v, T fallback) =>
         all.where((e) => e.name == v).firstOrNull ?? fallback;
     double num_(String k, double fallback) =>
-        (j[k] as num?)?.toDouble() ?? fallback;
+        numOf(j[k])?.toDouble() ?? fallback;
     return RoomStreet(
       id: id,
       width: num_('width', 6),
@@ -705,12 +706,12 @@ class RoomStreet {
       centre: named(StreetLine.values, j['centre'], StreetLine.dashed),
       edges: j['edges'] == true,
       crossings: j['crossings'] != false,
-      forward: (j['forward'] as num?)?.toInt() ?? 1,
-      backward: (j['backward'] as num?)?.toInt() ?? 1,
+      forward: numOf(j['forward'])?.toInt() ?? 1,
+      backward: numOf(j['backward'])?.toInt() ?? 1,
       median: num_('median', 0),
       drive: named(DriveSide.values, j['drive'], DriveSide.right),
       speed: RoadSpeed.values.where((v) => v.name == j['speed']).firstOrNull,
-      heading: (j['heading'] as num?)?.toInt() ?? 0,
+      heading: numOf(j['heading'])?.toInt() ?? 0,
       slip: RoadSlip.fromJson(j['slip']),
       rails: named(StreetRails.values, j['rails'], StreetRails.none),
       pieces: [
@@ -720,7 +721,10 @@ class RoomStreet {
       points: [
         if (j['points'] is List)
           for (final p in j['points'] as List)
-            if (p is List && p.length == 2 && p[0] is num && p[1] is num)
+            if (p is List &&
+                p.length == 2 &&
+                numOf(p[0]) != null &&
+                numOf(p[1]) != null)
               ((p[0] as num).toInt(), (p[1] as num).toInt()),
       ],
     ).fitted;

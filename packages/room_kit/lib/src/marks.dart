@@ -7,6 +7,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'read.dart';
 
 /// What a marked spot is for.
 enum MarkKind {
@@ -61,13 +62,14 @@ class RoomMark {
   static RoomMark? fromJson(Object? j) {
     if (j is! Map) return null;
     final k = MarkKind.byName(j['kind']);
-    final x = j['x'], z = j['z'], f = j['facing'], to = j['to'];
-    if (k == null || x is! num || z is! num) return null;
+    final x = numOf(j['x']), z = numOf(j['z']), f = numOf(j['facing']);
+    final to = j['to'];
+    if (k == null || x == null || z == null) return null;
     return RoomMark(
       k,
       x.toDouble(),
       z.toDouble(),
-      facing: f is num ? _snap(f.round()) : 0,
+      facing: f != null ? _snap(f.round()) : 0,
       to: k == MarkKind.exit && to is String ? to.trim() : '',
     );
   }

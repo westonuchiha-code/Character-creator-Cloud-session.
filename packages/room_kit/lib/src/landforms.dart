@@ -20,6 +20,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'read.dart';
 
 /// A landform's shape: flat, or a straight slope.
 enum LandformKind {
@@ -193,9 +194,9 @@ class RoomLandform {
     if (id is! String || id.isEmpty) return null;
     T named<T extends Enum>(List<T> all, Object? v, T fallback) =>
         all.where((e) => e.name == v).firstOrNull ?? fallback;
-    int whole(String k, int fallback) => (j[k] as num?)?.toInt() ?? fallback;
+    int whole(String k, int fallback) => numOf(j[k])?.toInt() ?? fallback;
     double num_(String k, double fallback) =>
-        (j[k] as num?)?.toDouble() ?? fallback;
+        numOf(j[k])?.toDouble() ?? fallback;
     return RoomLandform(
       id: id,
       kind: named(LandformKind.values, j['kind'], LandformKind.level),

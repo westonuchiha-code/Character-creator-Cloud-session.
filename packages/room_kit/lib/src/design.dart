@@ -24,6 +24,7 @@ import 'landforms.dart';
 import 'streets.dart';
 import 'tracks.dart';
 import 'terrain.dart';
+import 'read.dart';
 
 export 'area_backdrop.dart';
 export 'ground.dart';
@@ -328,15 +329,15 @@ class RoomOpening {
           s?.kind ??
           (j['kind'] == 'window' ? OpeningKind.window : OpeningKind.door),
       wall: RoomWall.byName(j['wall']),
-      at: (j['at'] as num?)?.toInt() ?? 0,
-      width: s?.cells ?? (j['width'] as num?)?.toInt() ?? 2,
+      at: numOf(j['at'])?.toInt() ?? 0,
+      width: s?.cells ?? numOf(j['width'])?.toInt() ?? 2,
       open: j['open'] == true,
       swingIn: j['swing'] != 'out',
       hingeLeft: j['hinge'] != 'right',
       style: s?.id,
-      lift: ((j['lift'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
+      lift: (numOf(j['lift'])?.toDouble() ?? 0).clamp(0.0, 1.0),
       locked: j['locked'] == true,
-      line: (j['line'] as num?)?.toInt(),
+      line: numOf(j['line'])?.toInt(),
     );
   }
 
@@ -461,7 +462,7 @@ class RoomItem {
     return RoomItem(
       id is String && id.isNotEmpty ? id : itemId(name),
       name.trim(),
-      ((j['count'] as num?)?.toInt() ?? 1).clamp(1, maxCount),
+      (numOf(j['count'])?.toInt() ?? 1).clamp(1, maxCount),
     );
   }
 
@@ -625,9 +626,9 @@ class PlacedObject {
     return PlacedObject(
       id: id,
       type: type,
-      x: (j['x'] as num?)?.toInt() ?? 0,
-      z: (j['z'] as num?)?.toInt() ?? 0,
-      turn: ((j['turn'] as num?)?.toInt() ?? 0) % 4,
+      x: numOf(j['x'])?.toInt() ?? 0,
+      z: numOf(j['z'])?.toInt() ?? 0,
+      turn: (numOf(j['turn'])?.toInt() ?? 0) % 4,
       on: j['on'] is String ? j['on'] as String : null,
       tags: [
         if (j['tags'] is List)
@@ -1291,7 +1292,7 @@ class RoomDesign {
     if (j is! Map || j['kind'] != kind) return null;
     final outdoor = j['outdoor'] == true;
     int size(Object? v, int fallback) =>
-        ((v as num?)?.toInt() ?? fallback).clamp(minSize, maxSizeFor(outdoor));
+        (numOf(v)?.toInt() ?? fallback).clamp(minSize, maxSizeFor(outdoor));
     final w = size(j['width'], 10), dp = size(j['depth'], 8);
     final cut = <(int, int)>{};
     if (j['plan'] is List) {
@@ -1309,7 +1310,7 @@ class RoomDesign {
       name: j['name'] is String ? j['name'] as String : 'Room',
       width: w,
       depth: dp,
-      height: ((j['height'] as num?)?.toDouble() ?? 2.6).clamp(
+      height: (numOf(j['height'])?.toDouble() ?? 2.6).clamp(
         minHeight,
         maxHeight,
       ),
@@ -1327,9 +1328,10 @@ class RoomDesign {
       cut: cut,
       outdoor: outdoor,
       fence: outdoor
-          ? ((j['fence'] as num?)?.toDouble() ?? 0).clamp(0.0, maxFence)
+          ? (numOf(j['fence'])?.toDouble() ?? 0).clamp(0.0, maxFence)
           : 0,
-      sky: colourFromHex(j['sky']) ?? defaultSky,
+      // (As it is saved: a sky is an outdoor area's.)
+      sky: outdoor ? colourFromHex(j['sky']) ?? defaultSky : defaultSky,
       skyFade: outdoor ? SkyFade.fromJson(j['skyFade']) : null,
       time: outdoor
           ? DayTime.values.where((t) => t.name == j['time']).firstOrNull
@@ -1389,10 +1391,8 @@ class RoomDesign {
       rough: !outdoor && j['rough'] == true,
       crumbled: !outdoor && j['crumbled'] == true,
       vaulted: !outdoor && j['vaulted'] == true,
-      snow: outdoor
-          ? ((j['snow'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0)
-          : 0,
-      wet: outdoor ? ((j['wet'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
+      snow: outdoor ? (numOf(j['snow'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
+      wet: outdoor ? (numOf(j['wet'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       backdrop: outdoor
           ? AreaBackdrop.byName(j['backdrop'])
           : AreaBackdrop.none,
@@ -1747,11 +1747,11 @@ class RoomDeck {
     if (id is! String || id.isEmpty) return null;
     return RoomDeck(
       id: id,
-      x: (j['x'] as num?)?.toInt() ?? 0,
-      z: (j['z'] as num?)?.toInt() ?? 0,
-      width: (j['width'] as num?)?.toInt() ?? 6,
-      depth: (j['depth'] as num?)?.toInt() ?? 4,
-      height: (j['height'] as num?)?.toDouble() ?? 2.4,
+      x: numOf(j['x'])?.toInt() ?? 0,
+      z: numOf(j['z'])?.toInt() ?? 0,
+      width: numOf(j['width'])?.toInt() ?? 6,
+      depth: numOf(j['depth'])?.toInt() ?? 4,
+      height: numOf(j['height'])?.toDouble() ?? 2.4,
       stairs: [
         if (j['stairs'] is List)
           for (final s in j['stairs'] as List) ?RoomStair.fromJson(s),
@@ -1760,7 +1760,7 @@ class RoomDeck {
       finish: j['solid'] == true && j['finish'] is String
           ? j['finish'] as String
           : null,
-      lip: j['solid'] == true && j['lip'] is num
+      lip: j['solid'] == true && numOf(j['lip']) != null
           ? (j['lip'] as num).toDouble()
           : null,
     );
@@ -1877,8 +1877,8 @@ class RoomStair {
       id: id,
       ramp: j['kind'] == 'ramp',
       side: RoomWall.byName(j['side']),
-      at: (j['at'] as num?)?.toInt() ?? 0,
-      width: (j['width'] as num?)?.toInt() ?? 2,
+      at: numOf(j['at'])?.toInt() ?? 0,
+      width: numOf(j['width'])?.toInt() ?? 2,
     );
   }
 

@@ -17,6 +17,7 @@ import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
+import 'read.dart';
 
 /// The cells [o] covers.
 Set<(int, int)> objectCells(PlacedObject o) {
@@ -954,7 +955,7 @@ RoomDesign repairRoom(RoomDesign d) {
     }
     // (Its more looks past the swap: which one, kept while the type has it.)
     final more = t.tags.swap == null ? 0 : t.tags.looks?.length ?? 0;
-    final look = (o.state['look'] as num?)?.toInt() ?? 0;
+    final look = numOf(o.state['look'])?.toInt() ?? 0;
     if (look > 0 && look <= more) state['look'] = look;
     // (Its state one of its type's, or what a version 1 file's flags
     // meant; the flags follow it.)

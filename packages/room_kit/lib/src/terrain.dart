@@ -23,6 +23,7 @@ import 'dart:typed_data';
 import 'package:landscape/landscape.dart' show HeightField, erode;
 
 import 'design.dart';
+import 'read.dart';
 
 /// What a brush does to the terrain.
 enum TerrainTool {
@@ -367,13 +368,16 @@ class RoomTerrain {
         }
       }
     }
-    return RoomTerrain(
+    final out = RoomTerrain(
       nx: mx,
       nz: mz,
       heights: h,
       grounds: pruned.grounds,
       paint: p,
     );
+    // (A ground painted only where the area was cut off is gone with it,
+    // now, not the next time the room is made whole.)
+    return g == 0 ? out : out.fittedTo(width, depth);
   }
 
   RoomTerrain _with({
@@ -423,8 +427,8 @@ class RoomTerrain {
     if (j is! Map) return null;
     final grid = j['grid'];
     if (grid is! List || grid.length != 2) return null;
-    final nx = (grid[0] as num?)?.toInt() ?? 0;
-    final nz = (grid[1] as num?)?.toInt() ?? 0;
+    final nx = numOf(grid[0])?.toInt() ?? 0;
+    final nz = numOf(grid[1])?.toInt() ?? 0;
     if (nx < 2 || nz < 2 || nx > 1000 || nz > 1000) return null;
     try {
       final raw = base64Decode(j['heights'] as String);

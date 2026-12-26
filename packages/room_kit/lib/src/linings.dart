@@ -14,6 +14,7 @@ import 'dart:math' as math;
 import 'build.dart' show buildingInsideAny;
 import 'design.dart';
 import 'street_objects.dart' show LiningPoint, liningDepth, liningFront;
+import 'read.dart';
 
 /// The most linings in one area.
 const maxLinings = 24;
@@ -142,17 +143,17 @@ class RoomLining {
     if (id is! String || id.isEmpty) return null;
     final kind = LiningKind.byName(j['kind']);
     final street = j['street'];
-    final from = ((j['from'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0);
+    final from = (numOf(j['from'])?.toDouble() ?? 0).clamp(0.0, 1.0);
     return RoomLining(
       id: id,
       kind: kind,
       colourway: j['colourway'] is String ? j['colourway'] as String : null,
-      height: (j['height'] as num?)?.toDouble().clamp(kind.low, kind.high),
+      height: numOf(j['height'])?.toDouble().clamp(kind.low, kind.high),
       street: street is String ? street : null,
       right: j['side'] == 'right',
       from: from,
-      to: ((j['to'] as num?)?.toDouble() ?? 1).clamp(from, 1.0),
-      out: ((j['out'] as num?)?.toDouble() ?? 0.5).clamp(0.0, maxOut),
+      to: (numOf(j['to'])?.toDouble() ?? 1).clamp(from, 1.0),
+      out: (numOf(j['out'])?.toDouble() ?? 0.5).clamp(0.0, maxOut),
       points: [
         if (street is! String && j['points'] is List)
           for (final p in (j['points'] as List).take(maxPoints))

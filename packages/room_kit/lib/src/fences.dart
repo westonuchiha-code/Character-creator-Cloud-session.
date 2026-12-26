@@ -17,6 +17,7 @@ import 'build.dart' show buildingInsideAny;
 import 'design.dart';
 import 'street_objects.dart'
     show fenceDefaultLength, fenceGates, gateLength, fenceStates, gateStates;
+import 'read.dart';
 
 /// The most fence runs in one area.
 const maxFenceRuns = 32;
@@ -146,7 +147,10 @@ class RoomFence {
     final pts = <(int, int)>[
       if (j['points'] is List)
         for (final p in j['points'] as List)
-          if (p is List && p.length == 2 && p[0] is num && p[1] is num)
+          if (p is List &&
+              p.length == 2 &&
+              numOf(p[0]) != null &&
+              numOf(p[1]) != null)
             ((p[0] as num).round(), (p[1] as num).round()),
     ];
     if (street is! String && building is! String && pts.length < 2) {
@@ -162,7 +166,7 @@ class RoomFence {
       building: street is String
           ? null
           : (building is String ? building : null),
-      yard: ((j['yard'] as num?)?.toDouble() ?? 1.5).clamp(0.5, maxYard),
+      yard: (numOf(j['yard'])?.toDouble() ?? 1.5).clamp(0.5, maxYard),
       gate: j['gate'] != false,
       points: street is String || building is String
           ? const []

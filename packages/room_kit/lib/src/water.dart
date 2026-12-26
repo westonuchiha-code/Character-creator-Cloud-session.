@@ -25,6 +25,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'read.dart';
 
 /// A lake or a river.
 enum WaterKind {
@@ -202,11 +203,13 @@ class RoomWater {
     final pts = <(int, int)>[
       if (j['points'] is List)
         for (final p in j['points'] as List)
-          if (p is List && p.length == 2 && p[0] is num && p[1] is num)
+          if (p is List &&
+              p.length == 2 &&
+              numOf(p[0]) != null &&
+              numOf(p[1]) != null)
             ((p[0] as num).round(), (p[1] as num).round()),
     ];
-    double n(String k, double fallback) =>
-        (j[k] as num?)?.toDouble() ?? fallback;
+    double n(String k, double fallback) => numOf(j[k])?.toDouble() ?? fallback;
     final c = j['colour'];
     return RoomWater(
       id: id,

@@ -8,6 +8,7 @@ import 'dart:math' as math;
 
 import 'battle_space.dart';
 import 'design.dart';
+import 'read.dart';
 
 /// A far backdrop round an outdoor battle: silhouettes standing in the
 /// haze past the area's edge.
@@ -36,8 +37,8 @@ class BattleSpot {
 
   static BattleSpot? fromJson(Object? j) {
     if (j is! Map) return null;
-    final x = j['x'], z = j['z'];
-    if (x is! num || z is! num) return null;
+    final x = numOf(j['x']), z = numOf(j['z']);
+    if (x == null || z == null) return null;
     return BattleSpot(x.toDouble(), z.toDouble());
   }
 
@@ -76,7 +77,7 @@ class BattleCamera {
   static BattleCamera? fromJson(Object? j) {
     if (j is! Map) return null;
     (double, double, double)? v(Object? l) =>
-        l is List && l.length == 3 && l.every((e) => e is num)
+        l is List && l.length == 3 && l.every((e) => numOf(e) != null)
         ? (
             (l[0] as num).toDouble(),
             (l[1] as num).toDouble(),
@@ -85,10 +86,7 @@ class BattleCamera {
         : null;
     final p = v(j['position']), a = v(j['aim']);
     if (p == null || a == null) return null;
-    final fov = ((j['fov'] as num?)?.toDouble() ?? defaultFov).clamp(
-      20.0,
-      90.0,
-    );
+    final fov = (numOf(j['fov'])?.toDouble() ?? defaultFov).clamp(20.0, 90.0);
     return BattleCamera(p, a, fov: fov);
   }
 

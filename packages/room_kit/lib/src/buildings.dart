@@ -35,6 +35,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'read.dart';
 
 /// The side a building's front faces (front: +z, toward the area's
 /// front; left: -x).
@@ -547,7 +548,7 @@ class AreaBuilding {
   static AreaBuilding _fromJson(Map j, String id) {
     T named<T extends Enum>(List<T> all, Object? v, T fallback) =>
         all.where((e) => e.name == v).firstOrNull ?? fallback;
-    int whole(String k, int fallback) => (j[k] as num?)?.toInt() ?? fallback;
+    int whole(String k, int fallback) => numOf(j[k])?.toInt() ?? fallback;
     const plain = AreaBuilding(id: '', x: 0, z: 0);
     return AreaBuilding(
       id: id,
@@ -558,7 +559,7 @@ class AreaBuilding {
       facing: named(BuildingFacing.values, j['facing'], plain.facing),
       form: named(BuildingForm.values, j['form'], plain.form),
       floors: whole('floors', plain.floors),
-      storey: (j['storey'] as num?)?.toDouble() ?? plain.storey,
+      storey: numOf(j['storey'])?.toDouble() ?? plain.storey,
       ground: named(GroundFloor.values, j['ground'], plain.ground),
       upper: named(UpperFloors.values, j['upper'], plain.upper),
       roof: named(BuildingRoof.values, j['roof'], plain.roof),
@@ -585,7 +586,7 @@ class AreaBuilding {
       roofStairs: j['roofStairs'] == true,
       corners: j['corners'] != false,
       crown: j['crown'] == true,
-      paving: ((j['paving'] as num?)?.toDouble() ?? 0)
+      paving: (numOf(j['paving'])?.toDouble() ?? 0)
           .clamp(0.0, maxPaving)
           .toDouble(),
       pavingFront: j['pavingFront'] == true,
@@ -736,8 +737,8 @@ class BuildingWing {
       side:
           WingSide.values.where((e) => e.name == j['side']).firstOrNull ??
           WingSide.right,
-      along: (j['along'] as num?)?.toInt() ?? 0,
-      back: (j['back'] as num?)?.toInt() ?? 0,
+      along: numOf(j['along'])?.toInt() ?? 0,
+      back: numOf(j['back'])?.toInt() ?? 0,
       part: AreaBuilding._fromJson({...j, 'x': 0, 'z': 0}, ''),
     );
   }
