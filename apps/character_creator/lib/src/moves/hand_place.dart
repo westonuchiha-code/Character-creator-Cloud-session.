@@ -3192,8 +3192,25 @@ void _onThighs(
         // The thigh's top there: the highest of what lies on it.
         final top = _topAt(faces, centre.x, centre.z) ?? centre.y + 0.06 * size;
         final surface = Vector3(centre.x, top, centre.z);
+        // (the low-poly bodies: a thigh rounder than the hand is flat
+        // holds it up where it is highest under the hand)
+        var over = 0.0;
+        if (measuredClosely(root)) {
+          for (final a in const [-0.35, -0.15, 0.15, 0.35]) {
+            for (final b in const [-0.03, 0.0, 0.03]) {
+              final p = surface + fingers * (long * a);
+              final q = p + fingers.cross(up) * (b * size);
+              final h = _topAt(faces, q.x, q.z);
+              if (h == null) continue;
+              final d = (Vector3(q.x, h, q.z) - surface).dot(up);
+              over = math.max(over, d);
+            }
+          }
+        }
         final put =
-            surface - fingers * (long * 0.5) + up * (under + 0.003 * size);
+            surface -
+            fingers * (long * 0.5) +
+            up * (under + over + 0.003 * size);
         if (at <= 0.05 || (put - shoulder).length <= 0.9 * (arm.l1 + arm.l2)) {
           wrist = put;
         }

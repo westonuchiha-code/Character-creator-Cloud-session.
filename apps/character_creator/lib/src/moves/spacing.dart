@@ -536,9 +536,9 @@ void _standing(_Room room, Map<String, Matrix4> rest) {
     final f = room.legs.isEmpty ? null : _openOf(rest['hand$side']!, side);
     for (final (i, (p, r)) in _points(room, e, w, gap, f).indexed) {
       for (final (part, depth, out) in _depths(room, rest, p, r, head: true)) {
-        // (a leg measured close is as thick as it is: only the gap the arm
-        // keeps is forgiven, not its way into the leg)
-        final own = room.legs.isNotEmpty && part.contains('Leg');
+        // (a body measured close is as thick as it is: only the gap the arm
+        // keeps is forgiven, not its way into a leg or a wide hip)
+        final own = room.legs.isNotEmpty;
         room.resting['$side$i$part'] = (
           own ? math.min(depth, gap) : depth,
           out,
