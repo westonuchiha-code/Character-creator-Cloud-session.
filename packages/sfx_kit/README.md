@@ -632,6 +632,12 @@ own source and character:
 | `footstep` | `step_footstep_*` (4 takes) | `step_concrete` |
 | `door` | `world_door_*` | `world_door_open` |
 | `chest` | `world_chest_*` | `world_chest_open` |
+| `fire`, `ice`, `lightning`, `water`, `wind`, `earth`, `holy`, `dark`, `poison` | `magic_<element>_*` | `magic_<element>_hit` |
+| `monster_hurt` | `creature_monster_hurt_*` | `creature_pain` |
+| `monster_die` | `creature_monster_die_*` | `creature_death` |
+| `pickup_item` | `ui_pickup_item_*` | `ui_item_get` |
+| `pickup_coin` | `ui_pickup_coin_*` | `ui_coin` |
+| `pickup_rare` | `ui_pickup_rare_*` | `ui_item_rare` |
 
 A design's sound carries `set` (the design) and `event` in the
 manifest, and fits what the plain sound fits. `designEvents` in the

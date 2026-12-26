@@ -7,6 +7,8 @@
 // chords.
 import 'dart:math' as math;
 
+import 'dart:typed_data';
+
 import '../dsp.dart';
 import '../sound.dart';
 import 'battle.dart' show battleSounds;
@@ -489,7 +491,7 @@ final List<Sfx> kitSounds = [
         'kit_${c.id}_$e',
         'Game kit "${c.id}", ${_kitAbout[e]}. ${setAbout[c.id]}',
         mono((k) {
-          final x = _events[e]!(k, c);
+          final x = _release(_events[e]!(k, c));
           return c.finish == null ? x : c.finish!(x);
         }),
         variations: 1,
@@ -507,3 +509,15 @@ Sfx _full(String name) => [
 ].firstWhere((s) => s.name == name);
 
 double _sq(double x) => x * x;
+
+/// Lets go of the last notes over a moment instead of stopping dead:
+/// some of these channels have no volume of their own (the NES
+/// triangle), and a sound cut at full level reads as a mistake.
+Sig _release(Sig x) {
+  final n = (x.length * 0.35).round().clamp(1, samples(0.09));
+  final from = x.length - n;
+  return Float64List.fromList([
+    for (var i = 0; i < x.length; i++)
+      i < from ? x[i] : x[i] * _sq((x.length - i) / n),
+  ]);
+}

@@ -4006,7 +4006,8 @@ as WAV files a game can use.
   Amiga, SNES, analog synth, glass, wood, and turntable with drums.
   The chip sets are played on our own chip voices.
 - **Designs**: the sounds a game plays most (hits, guard, parry,
-  footsteps, doors, chests) come in five more versions beside the plain
+  footsteps, doors, chests, magic of every element, monsters hurt and
+  dying, pickups) come in five more versions beside the plain
   one: dry (close and short), heavy (big, in a room), cartoon (zips and
   boings), adlib (hard FM chip) and mouth (said by a speech chip).
 - **Game kits**: seven of those sources (Game Boy, NES, Commodore 64,

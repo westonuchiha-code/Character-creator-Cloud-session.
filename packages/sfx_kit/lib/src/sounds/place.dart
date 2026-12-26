@@ -1017,12 +1017,14 @@ final List<Sfx> placeSounds = [
         final n = len + _xf;
         final per = len / count;
         double ph(double t) => (t % per) / per;
+        // Gone by the time the next wave starts, so nothing is cut off.
+        double ebb(double u) => 1 - math.pow(u, 6).toDouble();
         // The wave gathers (low), breaks (full) and runs back (thin).
         double amp(double t) {
           final u = ph(t);
           return u < 0.35
               ? 0.15 + 0.85 * math.pow(u / 0.35, 2.5)
-              : 0.15 + 0.85 * math.exp(-(u - 0.35) * 4.5);
+              : 0.15 + 0.85 * math.exp(-(u - 0.35) * 4.5) * ebb(u);
         }
 
         return mix([
@@ -1031,7 +1033,9 @@ final List<Sfx> placeSounds = [
             shape(hp(white(n, r), k.f(3500)), (t) {
               final u = ph(t);
               return u > 0.4
-                  ? math.exp(-(u - 0.4) * 5) * (1 - math.exp(-(u - 0.4) * 30))
+                  ? math.exp(-(u - 0.4) * 5) *
+                        (1 - math.exp(-(u - 0.4) * 30)) *
+                        ebb(u)
                   : 0;
             }),
             -8,
