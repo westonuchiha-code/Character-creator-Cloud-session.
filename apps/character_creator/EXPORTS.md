@@ -1397,6 +1397,12 @@ sole may stand on, from the bolt inward), `stance` (the deck's stance class,
 e.g. `s80`: which riding clips fit it, see "Riding"), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
 can be rebuilt from the .glb alone).
 
+Every option of the Ride Creator (parts, colours, graphics and their
+colourways, stickers and their sliders) changes what this file draws.
+Checked over every page's own rows by
+`apps/character_creator/test/every_option_ride_test.dart`. The rider's
+moves are in the character's file (Riding).
+
 ### Snowboards
 
 A board ridden on snow (design part `rideOn: snow`; the twin-ski
@@ -1492,7 +1498,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
-| Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
+| Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open. With a drawn bay (`engineView` `picture1` or `picture2`; a new car starts with the first) the bay holds one flat picture (node `engine.picture`, material `bay`), not the engine's parts: pick the modelled engine in the Car Creator for those. `gameData.engine` names the engine, intake and intercooler either way |
 | Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
 | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0` (linear, 16 bits); glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
 | Stickers | painted into the `car` page (the glass ones into the glass tiles); which ones are in the file's `design.parts`: `stickerDoor` (a row of makers' labels: `rowTurbo`, `rowStreet`, `rowTrack`, `rowLoud`), `stickerQuarter`, `stickerBonnet`, `stickerWindow`, `stickerRear` (`stripYellow`, `shopGreen`, `moonNavy`, `starRed`, `bearYellow`, or a scene sticker) and `banner` (`plain`, `text`, `shopGreen`, `bearYellow`, `moonNavy`). The words on them are the owner's own (Best, wang, kill, take, Bean, butt, yama, Fart, よかった, ding, Okay, bong, ウエスト), plain stickers like any other. A car saved with a sticker's first id (`hiRev`, `toki`, `yoru`, `kei`, `kuma`; banners `tokiAuto`, `kumaTune`, `yoruClub`) loads with the same design under its id of today. Checked by `packages/car_kit/test/livery_test.dart` |
@@ -1631,6 +1637,14 @@ lit lamp hides its piece and shows its `litNode`. car_kit's
 `bayShown`); checked against the creator, triangle for triangle, with
 everything on and the bay open, on every body plain and kitted
 (`packages/car_kit/test/car_glb_data_test.dart`).
+
+Every option of the Car Creator changes what this file draws (its meshes,
+materials, pictures or nodes), not only the `design` in its extras.
+Checked over every page's own rows by
+`apps/character_creator/test/every_option_car_test.dart` and
+`every_option_car_2_test.dart`: a new option that does not reach the file
+fails there. The Lamps and side window rows are previews: a game switches
+the lit nodes and winds the windows itself.
 
 ### Cars: Damage
 
