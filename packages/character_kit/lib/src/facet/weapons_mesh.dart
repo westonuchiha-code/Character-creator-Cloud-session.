@@ -1250,9 +1250,9 @@ List<(int, int, int)> _cutDented(List<Vector3> q, Vector3 n) {
     ));
     left.removeAt(best);
   }
-  // (What is left is a triangle, or corners in one line.)
-  for (var k = 1; k + 1 < left.length; k++) {
-    out.add((left[0], left[k], left[k + 1]));
+  // (What is left is a triangle, or lies in one line: nothing to show.)
+  if (left.length == 3 && turn(left[0], left[1], left[2]) > 1e-12) {
+    out.add((left[0], left[1], left[2]));
   }
   return out;
 }

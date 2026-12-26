@@ -2358,7 +2358,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
     if (id == 'googly') {
       // (A googly eye's rim, in the brush's accent colour; the white
       // stands on it.)
-      base(() => body(disc(r * 1.2), rim, _second, 0.4, open: 0.75));
+      base(() => body(disc(r * 1.2), rim, _second, 0.4, open: 0.82));
       layer(
         'white',
         rim,
@@ -2398,7 +2398,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
       on: seen,
       open: cut,
       slot: _black,
-      root: (id == 'googly' ? h - rim : h) * 0.6,
+      root: id == 'googly' ? (h - rim) * 0.2 : h * 0.6,
       () => b.prism(
         seen,
         h,
@@ -2425,7 +2425,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
         on: lid,
         slot: _metal,
         tone: 0.45,
-        root: h * 0.6,
+        root: h * 0.2,
         () => b.prism(
           lid,
           h,
