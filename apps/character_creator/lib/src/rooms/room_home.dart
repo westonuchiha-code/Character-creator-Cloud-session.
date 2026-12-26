@@ -948,8 +948,14 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         }
         return true;
       case PadButton.west:
+        // (Nothing here to copy, or something in hand: up on the deck, or
+        // down to the floor again. The d-pad moves the cursor, so the
+        // Level row is out of a controller's reach.)
         if (!_holding && ctl.duplicate()) {
           sfx.play(Blip.select);
+        } else if (_canChangeLevel) {
+          ctl.setLevel(1 - ctl.level);
+          sfx.play(Blip.tab);
         } else {
           sfx.play(Blip.error);
         }
@@ -973,6 +979,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     sfx.play(Blip.move);
     return true;
   }
+
+  /// X changes the cursor's level: there is a deck, and nothing X would
+  /// copy.
+  bool get _canChangeLevel =>
+      ctl.design.decks.isNotEmpty && (_holding || !_somethingHere);
 
   /// What is in hand, or under the cursor, has colourways to pick.
   bool get _colourable {
@@ -1087,6 +1098,12 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         ),
       if (!holding && under)
         (buttons: const [PadButton.west], keys: 'C', label: 'Copy'),
+      if (_canChangeLevel)
+        (
+          buttons: const [PadButton.west],
+          keys: 'C',
+          label: ctl.level == 0 ? 'To the deck' : 'To the floor',
+        ),
       if (holding || under)
         (
           buttons: const [PadButton.l1, PadButton.r1],

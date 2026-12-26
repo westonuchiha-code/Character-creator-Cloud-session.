@@ -21,6 +21,7 @@ import 'package:character_creator/src/subject.dart';
 import 'package:character_kit/facet.dart' show FacetLook, junoDesign;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart' show PadButton;
 import 'package:room_kit/room_kit.dart';
 
 import 'name_answer.dart';
@@ -420,6 +421,37 @@ void main() {
     expect(r.s.savedId, isNull);
     r.ctl.undo();
     expect(r.s.savedId, lib.idOf(lib.items.single));
+  });
+
+  testWidgets('a controller can put things on a deck', (tester) async {
+    const deck = RoomDeck(id: 'deck1', x: 0, z: 0, width: 6, depth: 6);
+    final (r, _, _) = await pump(
+      tester,
+      const RoomDesign(
+        name: 'Loft',
+        width: 12,
+        depth: 12,
+        height: 5,
+        decks: [deck],
+      ),
+      page: 'place',
+    );
+    r.setInputMode(InputMode.pad);
+    r.ctl
+      ..cursorX = 2
+      ..cursorZ = 2
+      ..hold('table');
+    r.dispatch(PadButton.west);
+    expect(r.ctl.level, 1);
+    r.dispatch(PadButton.south);
+    expect(r.ctl.design.objects.single.level, 1);
+    // (On it, X copies it; beside it, X goes down to the floor.)
+    r.ctl
+      ..cursorX = 5
+      ..cursorZ = 5;
+    r.dispatch(PadButton.west);
+    expect(r.ctl.level, 0);
+    expect(r.ctl.held, isNull);
   });
 
   testWidgets('walking by touch: the prompt is tapped, and a button goes '
