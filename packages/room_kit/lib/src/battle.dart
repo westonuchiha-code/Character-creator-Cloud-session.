@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'build.dart' show roughClearance, roughSag;
 import 'design.dart';
 
 /// A far backdrop round an outdoor battle: silhouettes standing in the
@@ -258,7 +259,8 @@ double battleFacing(RoomBattle b, BattleSpot s, {required bool party}) {
 
 /// [b]'s camera: its own, or framed to see both sides: from behind the
 /// party and off to one side, a little above, looking at the middle of
-/// the field (indoors kept inside the walls and under the ceiling).
+/// the field (indoors kept inside the walls, clear of a cave's rough rock,
+/// and under the ceiling).
 BattleCamera battleCameraOf(RoomDesign d, RoomBattle b) =>
     b.camera ?? battleFraming(d, b);
 
@@ -298,11 +300,50 @@ BattleCamera battleFraming(RoomDesign d, RoomBattle b) {
   if (!d.outdoor) {
     x = x.clamp(-d.widthM / 2 + 0.3, d.widthM / 2 - 0.3);
     z = z.clamp(-d.depthM / 2 + 0.3, d.depthM / 2 - 0.3);
-    y = y.clamp(1.2, d.height - 0.3);
+    y = y.clamp(1.2, d.height - 0.3 - (d.rough ? roughSag : 0));
+    // (A cave's walls bulge in past that: on toward the middle of the
+    // field until it is clear of the rock.)
+    if (d.rough) {
+      final (fx, fz) = (x, z);
+      for (var t = 0.0; t < 0.9; t += 0.02) {
+        x = fx + (cx - fx) * t;
+        z = fz + (cz - fz) * t;
+        if (roughClearance(d, x, z, y: y - 0.6) >= 0.3) break;
+      }
+    }
   } else {
     final w = d.widthM / 2 - 0.3, dp = d.depthM / 2 - 0.3;
     y = math.max(y, groundHeight(d, x.clamp(-w, w), z.clamp(-dp, dp)) + 1.5);
   }
   double r(double v) => (v * 100).round() / 100;
-  return BattleCamera((r(x), r(y), r(z)), (r(cx), r(ground + 0.8), r(cz)));
+  final c = BattleCamera((r(x), r(y), r(z)), (r(cx), r(ground + 0.8), r(cz)));
+  // (In a cave it stands nearer: a wider lens keeps everyone in.)
+  return d.rough && !d.outdoor
+      ? BattleCamera(c.position, c.aim, fov: _fovFor(d, b, c))
+      : c;
+}
+
+/// The field of view (degrees, [BattleCamera.defaultFov] to 80) with
+/// which [c] has every spot of [b] in a 4:3 picture, feet to head, with a
+/// little room round them.
+double _fovFor(RoomDesign d, RoomBattle b, BattleCamera c) {
+  final (yaw, pitch) = c.yawPitch;
+  final (cy, sy) = (math.cos(yaw), math.sin(yaw));
+  final (cp, sp) = (math.cos(pitch), math.sin(pitch));
+  var t = 0.0;
+  for (final s in [...b.party, ...b.enemies]) {
+    final (x, y, z) = battleSpotAt(d, s);
+    for (final up in const [0.0, 1.8]) {
+      final dx = x - c.position.$1;
+      final dy = y + up - c.position.$2;
+      final dz = z - c.position.$3;
+      final level = -sy * dx - cy * dz;
+      final ahead = math.max(0.5, level * cp + dy * sp);
+      final across = (cy * dx - sy * dz).abs();
+      final high = (dy * cp - level * sp).abs();
+      t = math.max(t, math.max(high, across * 3 / 4) / ahead);
+    }
+  }
+  final fov = math.atan(t * 1.06) * 360 / math.pi;
+  return fov.clamp(BattleCamera.defaultFov, 80.0).ceilToDouble();
 }
