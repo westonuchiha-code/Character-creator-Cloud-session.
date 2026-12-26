@@ -410,6 +410,8 @@ class _Item {
     this.glass,
     this.loose = true,
     this.bright = false,
+    this.share,
+    this.slide,
   });
   final String name, joint;
   final _Geo geo;
@@ -419,6 +421,15 @@ class _Item {
 
   /// Glowing: drawn at full brightness whichever way it faces.
   final bool bright;
+
+  /// A plate by a joint: the other body joint it also goes with, and by
+  /// how much (0 to 1), so that it takes part of the bend and does not
+  /// dig into what is on the far side.
+  final (String, double)? share;
+
+  /// A plate on the inside of the elbow: the way it slides (up the arm)
+  /// as the elbow folds.
+  final Vector3? slide;
 }
 
 const _spine = [
@@ -433,15 +444,38 @@ const _spine = [
 List<_Item> _layout(_Bin bin) {
   final out = <_Item>[];
   const yellow = 0, teal = 1, cream = 2;
-  void part(String name, String joint, String kind, int paint, _At at) {
+  void part(
+    String name,
+    String joint,
+    String kind,
+    int paint,
+    _At at, {
+    (String, double)? share,
+    Vector3? slide,
+  }) {
     final (solid, glass) = bin.part(kind, paint);
-    out.add(_Item(name, joint, solid, at, glass: glass.isEmpty ? null : glass));
+    out.add(
+      _Item(
+        name,
+        joint,
+        solid,
+        at,
+        glass: glass.isEmpty ? null : glass,
+        share: share,
+        slide: slide,
+      ),
+    );
   }
 
   void frame(String name, String joint, _Geo g) =>
       out.add(_Item(name, joint, g, _At.plain(), loose: false));
-  void loose(String name, String joint, _Geo g, _At at) =>
-      out.add(_Item(name, joint, g, at));
+  void loose(
+    String name,
+    String joint,
+    _Geo g,
+    _At at, {
+    (String, double)? share,
+  }) => out.add(_Item(name, joint, g, at, share: share));
   _At upright(Vector3 pos, [double s = 1]) =>
       _At(pos, Vector3(1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, 1), s);
 
@@ -466,12 +500,19 @@ List<_Item> _layout(_Bin bin) {
     final tg = _v(0, yb - ya, zb - za)..normalize();
     final up = tg.cross(_v(1, 0, 0));
     const c = 0.5;
+    // (The rows either side of the waist take part of each other's bend.)
+    final waist = i == 2
+        ? ('chest', 0.35)
+        : i == 3
+        ? ('body', 0.35)
+        : null;
     part(
       'back_top_$i',
       joint,
       'bonnet',
       teal,
       _yx(mid + up * (h + 0.05), up + tg * 0.14, tg, 2 * w * c * 0.9 / 1.24),
+      share: waist,
     );
     final face = (1 - c) * math.sqrt(w * w + h * h);
     for (final sx in [1.0, -1.0]) {
@@ -489,6 +530,7 @@ List<_Item> _layout(_Bin bin) {
         'bonnet',
         cream,
         _yx(at, n + tg * 0.14, down, face * 0.9 / 0.67),
+        share: waist,
       );
       if (i == 1 || i == 3) {
         part(
@@ -502,6 +544,7 @@ List<_Item> _layout(_Bin bin) {
             up,
             i == 1 ? 1.15 : 2 * h * c * 0.88 / 1.08,
           ),
+          share: waist == null ? null : (waist.$1, 0.5),
         );
       }
     }
@@ -511,6 +554,7 @@ List<_Item> _layout(_Bin bin) {
       joint,
       _cone(0.7 * 2.1),
       _facing(mid + up * (h + 0.1), tg, up - tg * 0.3, size),
+      share: waist,
     );
   }
   part(
@@ -533,6 +577,11 @@ List<_Item> _layout(_Bin bin) {
       i.isEven ? 'bumper' : 'bumperR',
       cream,
       _xy(_v(0, y, z), nf, t, 1.6 - i * 0.12),
+      share: i == 0
+          ? ('body', 0.35)
+          : i == 1
+          ? ('body', 0.7)
+          : null,
     );
   }
   // Its heart, under the chest plates (its second phase bares it): a
@@ -723,6 +772,7 @@ List<_Item> _layout(_Bin bin) {
       'wing',
       teal,
       _zx(am + _v(-sx * 0.1, 0.05, 0.58), _v(0, 0.3, 1), -ua, 1.45),
+      slide: -ua,
     );
     loose(
       'elbow_tyre_$s',
@@ -772,7 +822,15 @@ List<_Item> _layout(_Bin bin) {
       band.uv[i] = u;
       band.uv[i + 1] = v;
     }
-    frame('wrist_band_$s', 'elbow_$s', band);
+    // (The cuff sits between the forearm and the hand, and goes half
+    // with each.)
+    loose(
+      'wrist_band_$s',
+      'elbow_$s',
+      band,
+      _At.plain(),
+      share: ('fist_$s', 0.5),
+    );
     // The fist: four wheels for knuckles, a bonnet over the back of the
     // hand, a door down each side.
     final fist = _facing(
@@ -900,8 +958,18 @@ Quaternion _arc(Vector3 a, Vector3 b) {
 /// where it rests, the corners of its box from there, and the way it is
 /// thinnest (so it can lie flat).
 class _Loose {
-  _Loose(this.joint, this.parent, this.rest, this.corners, this.thin);
+  _Loose(
+    this.joint,
+    this.parent,
+    this.rest,
+    this.corners,
+    this.thin, {
+    this.share,
+    this.slide,
+  });
   final String joint, parent;
+  final (String, double)? share;
+  final Vector3? slide;
   final Vector3 rest;
   final List<Vector3> corners;
   final Vector3 thin;
@@ -1008,9 +1076,15 @@ MonsterModel buildJunkApeModel(
           ? it.at.ey
           : it.at.ez;
       loose.add(
-        _Loose(joint, it.joint, origin, [
-          for (final c in corners) c - origin,
-        ], thin),
+        _Loose(
+          joint,
+          it.joint,
+          origin,
+          [for (final c in corners) c - origin],
+          thin,
+          share: it.share,
+          slide: it.slide,
+        ),
       );
     }
     pieces.add(
@@ -1171,6 +1245,41 @@ ApeFrame _aboveGround(
   return f;
 }
 
+/// How far the elbow of side [s] is folded past where it rests in frame
+/// [f] (radians, 0 or more).
+double _fold(JunkApeRig rig, ApeFrame f, String s) {
+  double inner(Vector3 a, Vector3 b, Vector3 c) => math.acos(
+    (a - b).normalized().dot((c - b).normalized()).clamp(-1.0, 1.0),
+  );
+  final now = inner(f.at['shoulder_$s']!, f.at['elbow_$s']!, f.at['fist_$s']!);
+  final rest = inner(
+    rig.bind['shoulder_$s']!,
+    rig.bind['elbow_$s']!,
+    rig.bind['fist_$s']!,
+  );
+  return math.max(0, rest - now);
+}
+
+/// Where loose piece [l] is held in frame [f], and turned how: on its
+/// body joint, taking part of the bend of the one it shares with, and
+/// slid up the arm as the elbow folds.
+(Vector3, Quaternion) _held(JunkApeRig rig, _Loose l, ApeFrame f) {
+  var turn = f.turn[l.parent]!;
+  var at = f.at[l.parent]! + quatTurn(turn, l.rest - rig.bind[l.parent]!);
+  if (l.share case (final other, final w)?) {
+    final t2 = f.turn[other]!;
+    final at2 = f.at[other]! + quatTurn(t2, l.rest - rig.bind[other]!);
+    at = at + (at2 - at) * w;
+    turn = quatSlerp(turn, t2, w);
+  }
+  if (l.slide case final way?) {
+    final side = l.parent.substring(l.parent.length - 1);
+    final by = math.min(0.9, 0.85 * _fold(rig, f, side));
+    at = at + quatTurn(turn, way) * by;
+  }
+  return (at, turn);
+}
+
 MonsterClip _bake(
   JunkApeRig rig,
   ApeMove mv,
@@ -1211,17 +1320,18 @@ MonsterClip _bake(
   // to lie (flat on the ground) and turned how.
   final drop =
       <_Loose, (double, double, Vector3, Quaternion, Vector3, Quaternion)>{};
-  if (falls) {
-    for (final j in going) {
+  for (final j in loose) {
+    if (j.share != null || j.slide != null || (falls && going.contains(j))) {
       rot[j.joint] = Float32List((n + 1) * 4);
       places[j.joint] = Float32List((n + 1) * 3);
     }
+  }
+  if (falls) {
     for (final (k, l) in going.indexed) {
       final go = burst ? 0.62 + 0.3 * _hash(k, 1) : 0.55 + 1.55 * _hash(k, 1);
       final fly = 0.55 + 0.35 * _hash(k, 2);
       final f = _aboveGround(rig, mv.pose(go), low);
-      final t0 = f.turn[l.parent]!;
-      final p0 = f.at[l.parent]! + quatTurn(t0, l.rest - rig.bind[l.parent]!);
+      final (p0, t0) = _held(rig, l, f);
       // (Out from the middle of the heap, a little to one side.)
       final out = Vector3(p0.x, 0, p0.z + 0.6);
       if (out.length < 0.2) out.setValues(_hash(k, 3) - 0.5, 0, -1);
@@ -1265,29 +1375,25 @@ MonsterClip _bake(
     for (final j in rig.joints) {
       turnKey(j, i, turns[j]!);
     }
-    for (final e in drop.entries) {
-      final l = e.key;
-      final (go, fly, p0, t0, p1, t1) = e.value;
+    for (final l in loose) {
+      final o = places[l.joint];
+      if (o == null) continue;
       final up = f.at[l.parent]!, upTurn = f.turn[l.parent]!;
-      final o = places[l.joint]!;
-      final rest = l.rest - rig.bind[l.parent]!;
-      if (t <= go) {
-        o[i * 3] = rest.x;
-        o[i * 3 + 1] = rest.y;
-        o[i * 3 + 2] = rest.z;
-        turnKey(l.joint, i, Quaternion.identity());
-        continue;
+      var (at, turn) = _held(rig, l, f);
+      if (drop[l]
+          case (final go, final fly, final p0, final t0, final p1, final t1)
+          when t > go) {
+        final s = ((t - go) / fly).clamp(0.0, 1.0);
+        at = p0 + (p1 - p0) * s;
+        at.y += (0.6 + 0.5 * (p0.y - p1.y).abs() * 0.3) * 4 * s * (1 - s);
+        turn = quatSlerp(t0, t1, s * s * (3 - 2 * s));
+        // (Never under the ground on the way.)
+        var lowY = double.infinity;
+        for (final c in l.corners) {
+          lowY = math.min(lowY, at.y + quatTurn(turn, c).y);
+        }
+        if (lowY < 0.02) at.y += 0.02 - lowY;
       }
-      final s = ((t - go) / fly).clamp(0.0, 1.0);
-      final at = p0 + (p1 - p0) * s;
-      at.y += (0.6 + 0.5 * (p0.y - p1.y).abs() * 0.3) * 4 * s * (1 - s);
-      final turn = quatSlerp(t0, t1, s * s * (3 - 2 * s));
-      // (Never under the ground on the way.)
-      var lowY = double.infinity;
-      for (final c in l.corners) {
-        lowY = math.min(lowY, at.y + quatTurn(turn, c).y);
-      }
-      if (lowY < 0.02) at.y += 0.02 - lowY;
       final inv = upTurn.conjugated();
       final lp = quatTurn(inv, at - up);
       o[i * 3] = lp.x;

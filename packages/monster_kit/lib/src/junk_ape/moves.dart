@@ -379,8 +379,8 @@ final junkApeMoves = <ApeMove>[
       ..chestPitch = 0.1
       ..headPitch = 0.3
       ..jaw = 0.05
-      ..fistL.setValues(-1.9, 3.1 + 0.05 * b, -0.2)
-      ..fistR.setValues(1.9, 3.1 - 0.05 * b, -0.2)
+      ..fistL.setValues(-1.9, 3.1 + 0.05 * b, 0.5)
+      ..fistR.setValues(1.9, 3.1 - 0.05 * b, 0.5)
       // (The backs of its hands to whatever is coming.)
       ..fistTwistL = math.pi
       ..fistTwistR = math.pi;
@@ -431,8 +431,8 @@ final junkApeMoves = <ApeMove>[
       ..chestYaw = 0.08 * math.sin(2 * w)
       ..headPitch = -0.1 + 0.06 * math.sin(w)
       ..jaw = 0.45 + 0.2 * math.sin(4 * w)
-      ..fistL.setValues(-1.6 - 0.5 * l, 3.6, -1.6 - 0.5 * l)
-      ..fistR.setValues(1.6 + 0.5 * r, 3.6, -1.6 - 0.5 * r)
+      ..fistL.setValues(-1.6 - 0.5 * l, 3.6, -1.0 - 0.45 * l)
+      ..fistR.setValues(1.6 + 0.5 * r, 3.6, -1.0 - 0.45 * r)
       ..fistTwistL = math.pi
       ..fistTwistR = math.pi;
   }),
