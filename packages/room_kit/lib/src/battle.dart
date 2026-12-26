@@ -102,20 +102,81 @@ class BattleCamera {
   int get hashCode => Object.hash(position, aim, fov);
 }
 
+/// Whose spots: the party's, the enemies', or the parked vehicles'
+/// (a game's tanks, cars or mounts beside the party; none unless asked
+/// for). [min] to [max] spots of each.
+enum BattleSide {
+  party('Party', 1, RoomBattle.maxParty),
+  enemies('Enemies', 1, RoomBattle.maxEnemies),
+  vehicles('Parked vehicles', 0, RoomBattle.maxVehicles);
+
+  const BattleSide(this.label, this.min, this.max);
+  final String label;
+  final int min, max;
+}
+
 /// A room's battle set-up: the [party]'s spots (1 to [maxParty]), the
-/// [enemies]' (1 to [maxEnemies]), the [camera] (null: framed to see
-/// both sides, [battleFraming]) and, outdoors, the [backdrop].
+/// [enemies]' (1 to [maxEnemies]), the parked [vehicles]' (0 to
+/// [maxVehicles]), the [camera] (null: framed to see both sides,
+/// [battleFraming]) and, outdoors, the [backdrop].
 class RoomBattle {
   const RoomBattle({
     required this.party,
     required this.enemies,
+    this.vehicles = const [],
     this.camera,
     this.backdrop = BattleBackdrop.hillsAndTrees,
   });
 
-  static const maxParty = 4, maxEnemies = 6;
+  static const maxParty = 4, maxEnemies = 6, maxVehicles = 4;
 
   final List<BattleSpot> party, enemies;
+
+  /// Where vehicles stand parked in the battle (empty: none, as every
+  /// set-up before them).
+  final List<BattleSpot> vehicles;
+
+  /// [side]'s spots.
+  List<BattleSpot> spotsOf(BattleSide side) => switch (side) {
+    BattleSide.party => party,
+    BattleSide.enemies => enemies,
+    BattleSide.vehicles => vehicles,
+  };
+
+  /// With [side]'s spots [list].
+  RoomBattle withSpots(BattleSide side, List<BattleSpot> list) =>
+      switch (side) {
+        BattleSide.party => copyWith(party: list),
+        BattleSide.enemies => copyWith(enemies: list),
+        BattleSide.vehicles => copyWith(vehicles: list),
+      };
+
+  /// The next spot for one more of [side]: along its row from the last
+  /// one; the first parked vehicle stands behind the party, away from
+  /// the enemies (null: that side is full).
+  BattleSpot? nextSpotOf(RoomDesign d, BattleSide side) {
+    if (side != BattleSide.vehicles) {
+      return nextSpot(d, party: side == BattleSide.party);
+    }
+    if (vehicles.length >= maxVehicles) return null;
+    final w = d.widthM / 2 - 0.4, dp = d.depthM / 2 - 0.4;
+    const step = 2.4;
+    if (vehicles.isEmpty) {
+      final (px, pz) = _middle(party);
+      final (_, ez) = _middle(enemies);
+      final away = pz >= ez ? 1.0 : -1.0;
+      final x = party.map((s) => s.x).reduce(math.min);
+      return BattleSpot(
+        _cm(x.clamp(-w, w)),
+        _cm((pz + away * 3).clamp(-dp, dp)),
+      );
+    }
+    final last = vehicles.last;
+    var x = last.x + step;
+    if (x > w) x = vehicles.map((s) => s.x).reduce(math.min) - step;
+    return BattleSpot(_cm(x.clamp(-w, w)), last.z);
+  }
+
   final BattleCamera? camera;
   final BattleBackdrop backdrop;
 
@@ -155,11 +216,13 @@ class RoomBattle {
   RoomBattle copyWith({
     List<BattleSpot>? party,
     List<BattleSpot>? enemies,
+    List<BattleSpot>? vehicles,
     BattleCamera? Function()? camera,
     BattleBackdrop? backdrop,
   }) => RoomBattle(
     party: party ?? this.party,
     enemies: enemies ?? this.enemies,
+    vehicles: vehicles ?? this.vehicles,
     camera: camera == null ? this.camera : camera(),
     backdrop: backdrop ?? this.backdrop,
   );
@@ -172,9 +235,11 @@ class RoomBattle {
         BattleSpot(_cm(s.x.clamp(-w, w)), _cm(s.z.clamp(-dp, dp)));
     final p = [for (final s in party.take(maxParty)) fit(s)];
     final e = [for (final s in enemies.take(maxEnemies)) fit(s)];
+    final v = [for (final s in vehicles.take(maxVehicles)) fit(s)];
     final same =
         _listEq(p, party) &&
         _listEq(e, enemies) &&
+        _listEq(v, vehicles) &&
         p.isNotEmpty &&
         e.isNotEmpty;
     if (same) return this;
@@ -182,12 +247,14 @@ class RoomBattle {
     return copyWith(
       party: p.isEmpty ? std.party : p,
       enemies: e.isEmpty ? std.enemies : e,
+      vehicles: v,
     );
   }
 
   Map<String, Object?> toJson() => {
     'party': [for (final s in party) s.toJson()],
     'enemies': [for (final s in enemies) s.toJson()],
+    if (vehicles.isNotEmpty) 'vehicles': [for (final s in vehicles) s.toJson()],
     if (camera != null) 'camera': camera!.toJson(),
     'backdrop': backdrop.name,
   };
@@ -203,6 +270,7 @@ class RoomBattle {
     return RoomBattle(
       party: p,
       enemies: e,
+      vehicles: spots(j['vehicles'], maxVehicles),
       camera: BattleCamera.fromJson(j['camera']),
       backdrop: BattleBackdrop.byName(j['backdrop']),
     );
@@ -213,6 +281,7 @@ class RoomBattle {
       other is RoomBattle &&
       _listEq(other.party, party) &&
       _listEq(other.enemies, enemies) &&
+      _listEq(other.vehicles, vehicles) &&
       other.camera == camera &&
       other.backdrop == backdrop;
 
@@ -220,6 +289,7 @@ class RoomBattle {
   int get hashCode => Object.hash(
     Object.hashAll(party),
     Object.hashAll(enemies),
+    Object.hashAll(vehicles),
     camera,
     backdrop,
   );
@@ -256,6 +326,11 @@ double battleFacing(RoomBattle b, BattleSpot s, {required bool party}) {
   return math.atan2(dx, dz);
 }
 
+/// The way spot [s] of [side] faces: the party and the parked vehicles
+/// toward the enemies' middle, the enemies toward the party's.
+double battleSideFacing(RoomBattle b, BattleSpot s, BattleSide side) =>
+    battleFacing(b, s, party: side != BattleSide.enemies);
+
 /// [b]'s camera: its own, or framed to see both sides: from behind the
 /// party and off to one side, a little above, looking at the middle of
 /// the field (indoors kept inside the walls and under the ceiling).
@@ -280,7 +355,7 @@ BattleCamera battleFraming(RoomDesign d, RoomBattle b) {
   final sx = -az, sz = ax;
   // (Far enough back to have every spot, with room round them.)
   var reach = 0.0;
-  for (final s in [...b.party, ...b.enemies]) {
+  for (final s in [...b.party, ...b.enemies, ...b.vehicles]) {
     final dx = s.x - cx, dz = s.z - cz;
     reach = math.max(reach, math.sqrt(dx * dx + dz * dz));
   }

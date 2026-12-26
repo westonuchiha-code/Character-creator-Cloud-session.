@@ -786,9 +786,8 @@ class RoomController extends ChangeNotifier {
 
   // ---- Battle
 
-  /// The battle spot being moved (party or enemies, which one; null:
-  /// none).
-  (bool, int)? heldSpot;
+  /// The battle spot being moved (whose, which one; null: none).
+  (BattleSide, int)? heldSpot;
 
   /// Sets up a battle (the standard one).
   void setUpBattle() {
@@ -810,21 +809,23 @@ class RoomController extends ChangeNotifier {
 
   /// [n] spots for the party ([party]) or the enemies: new ones go on
   /// along their row, the last ones go.
-  void setSpots(int n, {required bool party}) {
+  void setSpots(int n, {required bool party}) =>
+      setSideSpots(n, party ? BattleSide.party : BattleSide.enemies);
+
+  /// [n] spots for [side] (the parked vehicles may have none): new ones
+  /// go on along their row, the last ones go.
+  void setSideSpots(int n, BattleSide side) {
     heldSpot = null;
     _battle((b) {
-      var list = [...(party ? b.party : b.enemies)];
-      final max = party ? RoomBattle.maxParty : RoomBattle.maxEnemies;
-      n = n.clamp(1, max);
+      var list = [...b.spotsOf(side)];
+      n = n.clamp(side.min, side.max);
       if (n < list.length) list = list.sublist(0, n);
       while (list.length < n) {
-        final next =
-            (party ? b.copyWith(party: list) : b.copyWith(enemies: list))
-                .nextSpot(_design, party: party);
+        final next = b.withSpots(side, list).nextSpotOf(_design, side);
         if (next == null) break;
         list.add(next);
       }
-      return party ? b.copyWith(party: list) : b.copyWith(enemies: list);
+      return b.withSpots(side, list);
     });
   }
 
@@ -840,7 +841,7 @@ class RoomController extends ChangeNotifier {
     final b = _design.battle;
     if (b == null) return 0;
     var n = 0;
-    for (final s in [...b.party, ...b.enemies]) {
+    for (final s in [...b.party, ...b.enemies, ...b.vehicles]) {
       final x = ((s.x + _design.widthM / 2) / RoomDesign.cell).floor();
       final z = ((s.z + _design.depthM / 2) / RoomDesign.cell).floor();
       if (objectsAt(_design, x, z, level: 0).isNotEmpty) n++;
@@ -874,20 +875,20 @@ class RoomController extends ChangeNotifier {
     );
   }
 
-  /// The spot nearest the cursor's cell (within 0.6 m): party or
-  /// enemies, which one.
-  (bool, int)? get spotHere {
+  /// The spot nearest the cursor's cell (within 0.6 m): whose, which
+  /// one.
+  (BattleSide, int)? get spotHere {
     final b = _design.battle;
     if (b == null) return null;
     final (x, z) = _design.cellCentre(cursorX, cursorZ);
-    (bool, int)? best;
+    (BattleSide, int)? best;
     var bestD = 0.6 * 0.6;
-    for (final (party, list) in [(true, b.party), (false, b.enemies)]) {
-      for (final (i, s) in list.indexed) {
+    for (final side in BattleSide.values) {
+      for (final (i, s) in b.spotsOf(side).indexed) {
         final d = (s.x - x) * (s.x - x) + (s.z - z) * (s.z - z);
         if (d <= bestD) {
           bestD = d;
-          best = (party, i);
+          best = (side, i);
         }
       }
     }
@@ -916,16 +917,11 @@ class RoomController extends ChangeNotifier {
       refuse('Another spot is there');
       return false;
     }
-    final (party, i) = h;
-    final list = [...(party ? b.party : b.enemies)];
+    final (side, i) = h;
+    final list = [...b.spotsOf(side)];
     list[i] = BattleSpot(x, z);
     heldSpot = null;
-    set(
-      _design.copyWith(
-        battle: () =>
-            party ? b.copyWith(party: list) : b.copyWith(enemies: list),
-      ),
-    );
+    set(_design.copyWith(battle: () => b.withSpots(side, list)));
     return true;
   }
 

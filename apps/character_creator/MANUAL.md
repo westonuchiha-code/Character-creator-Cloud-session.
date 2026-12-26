@@ -2766,7 +2766,7 @@ the game.
   camera leaves it; **Look through the battle camera** goes back.
 - On the ground: blue rings are the party's spots, red rings the
   enemies'. Each has a tick showing which way it faces (each side faces
-  the other).
+  the other). Teal rings are parked vehicles, nose to the enemies.
 - **Move the spots**: the d-pad moves the cursor; A picks up the spot
   there (it turns amber) and A again puts it down where the cursor is;
   B lets go of it, and B again is done. With a mouse or touch, click or
@@ -2774,6 +2774,10 @@ the game.
   than 0.6 m.
 - **Party**: 1 to 4 spots. **Enemies**: 1 to 6 spots. New ones go on
   along their row.
+- **Parked vehicles**: None to 4 spots, for a game where the party's
+  cars, tanks or mounts stand in the fight. The first goes behind the
+  party, the rest along a row; move them like any spot. What stands on
+  them is the game's choice.
 - **Battle camera from this view**: the camera as you have turned it
   becomes the battle camera. **Frame both sides** goes back to the camera
   that frames every spot by itself (it moves with the spots).
@@ -2786,7 +2790,7 @@ the game.
 - In **Walk around** the backdrop is left out.
 
 Saved with the room. In its `.glb` the spots are empty nodes
-(`battle_party_0`... and `battle_enemy_0`...), the camera is a real glTF
+(`battle_party_0`..., `battle_enemy_0`... and `battle_vehicle_0`...), the camera is a real glTF
 camera (`battle_camera`), and the backdrop is `battle_backdrop` (see
 EXPORTS.md, "Battle set-up"). The rings are only in the editor.
 
@@ -2794,8 +2798,12 @@ EXPORTS.md, "Battle set-up"). The rings are only in the editor.
 
 Named points a game puts things at, in a room or an outdoor area:
 
-- **Add a start / exit / person / chest spot** puts one on the cursor's
-  square (not on top of another; up to 16 of each).
+- **Add a start / exit / person / chest / shop counter / bed / parked
+  vehicle spot** puts one on the cursor's square (not on top of another;
+  up to 16 of each). A shop counter spot faces the way the shopkeeper
+  faces; a parked vehicle spot faces the way its nose points. The spots
+  only mark the places: what a game does at a counter, a bed or a parked
+  vehicle is the game's.
 - **Move the spots**: the d-pad moves the cursor, A picks up the spot
   under it and puts it down, X (R on a keyboard) turns it an eighth, B is
   done. A click or tap does what A does.
@@ -2803,11 +2811,13 @@ Named points a game puts things at, in a room or an outdoor area:
   for an exit **Leads to** (a saved or ready-made room's name, like a
   building's door), and **Take this spot away** (undo brings it back).
 - On the ground: green rings are starts, amber exits, blue people, gold
-  chests; a tick shows the way each faces, a white ring the chosen one.
+  chests, pink shop counters, violet beds, teal parked vehicles; a tick
+  shows the way each faces, a white ring the chosen one.
   A spot on a deck stands on the deck.
 
 Saved with the room. In its `.glb` each is an empty node named
-`mark_start_0`, `mark_exit_0`, `mark_npc_0`, `mark_chest_0`... (see
+`mark_start_0`, `mark_exit_0`, `mark_npc_0`, `mark_chest_0`,
+`mark_shop_0`, `mark_bed_0`, `mark_vehicle_0`... (see
 EXPORTS.md, "Marked spots"). The rings are only in the editor.
 
 ### Walk around

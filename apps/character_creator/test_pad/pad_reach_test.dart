@@ -1267,7 +1267,7 @@ Future<void> _roomBattle(
   await tester.pump();
   r.startSpotting();
   await d.press(PadButton.south);
-  expect(c.heldSpot, (true, 0), reason: 'A picks up the spot');
+  expect(c.heldSpot, (BattleSide.party, 0), reason: 'A picks up the spot');
   await d.press(PadButton.up);
   await d.press(PadButton.up);
   await d.press(PadButton.south);

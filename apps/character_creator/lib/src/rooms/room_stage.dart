@@ -866,10 +866,10 @@ class RoomStageState extends State<RoomStage>
     if (key.isEmpty) return;
     final root = Node(name: 'battle');
     final held = widget.spotting ? c.heldSpot : null;
-    for (final (party, list) in [(true, b!.party), (false, b.enemies)]) {
-      for (final (i, s) in list.indexed) {
+    for (final side in BattleSide.values) {
+      for (final (i, s) in b!.spotsOf(side).indexed) {
         var spot = s;
-        if (held == (party, i)) {
+        if (held == (side, i)) {
           final (x, z) = d.cellCentre(c.cursorX, c.cursorZ);
           spot = BattleSpot(x, z);
         }
@@ -877,12 +877,14 @@ class RoomStageState extends State<RoomStage>
           _spotMark(
             d,
             spot,
-            battleFacing(b, s, party: party),
-            held == (party, i)
+            battleSideFacing(b, s, side),
+            held == (side, i)
                 ? 0xFFFFB02A
-                : party
-                ? 0xFF3CA0FF
-                : 0xFFFF4A4A,
+                : switch (side) {
+                    BattleSide.party => 0xFF3CA0FF,
+                    BattleSide.enemies => 0xFFFF4A4A,
+                    BattleSide.vehicles => 0xFF30D0C8,
+                  },
           ),
         );
       }
@@ -931,6 +933,9 @@ class RoomStageState extends State<RoomStage>
               MarkKind.exit => 0xFFFFA030,
               MarkKind.npc => 0xFF3CA0FF,
               MarkKind.chest => 0xFFFFD84A,
+              MarkKind.shop => 0xFFE060D0,
+              MarkKind.bed => 0xFF9A7CFF,
+              MarkKind.vehicle => 0xFF30D0C8,
             };
       // (On a deck: its top, not the ground under it.)
       final (_, y, _) = markAt(d, m.copyWith(x: spot.x, z: spot.z));

@@ -4713,22 +4713,31 @@ game's.
 |-----|-------|
 | `party` | 1-4 spots, each `{x, z}` in room-space metres (the room's middle is 0, 0): where the party stands, in order |
 | `enemies` | 1-6 spots, the same way: where the enemies stand |
+| `vehicles` | 0-4 spots, the same way: where vehicles stand parked in the fight (a party's tanks, cars or mounts). Left out when there are none, so files from before them read and write as they were |
 | `camera` | left out: framed to see both sides close up (from behind the party and off to one side, about 17 degrees down, inside the walls indoors). Else `{position: [x, y, z], aim: [x, y, z], fov}`: where it stands, the point it looks at (metres, y up from the floor) and its vertical field of view in degrees |
 | `backdrop` | outdoors: `none`, `hills`, `treeline` or `hillsAndTrees`: the far backdrop round the area (indoors it is kept but not built) |
 
 Each spot stands on the ground under it (a terrain's height). The party
-faces the enemies' middle and the enemies face the party's.
+faces the enemies' middle and the enemies face the party's; a parked
+vehicle's nose points at the enemies' middle, as the party faces. What
+stands on a vehicle spot, whether anyone fights from it, and which
+party member it belongs to are the game's (spot `i` beside party spot
+`i` is one easy rule, nothing here requires it). The framed camera
+steps back to have the vehicle spots in the picture too.
 
 In the .glb:
 
 | Node | What it is |
 |------|------------|
 | `battle_party_<i>`, `battle_enemy_<i>` | empty nodes on the ground at each spot, turned so +Z faces the other side; `extras`: `battle` (`party` / `enemy`), `index`, `facing` ([x, z]) |
+| `battle_vehicle_<i>` | when the set-up has parked vehicles: an empty node on the ground at each one's spot, +Z toward the enemies (a car or vehicle export faces +Z, so it stands on the node as it is); `extras`: `battle: vehicle`, `index`, `facing` ([x, z]) |
 | `battle_camera` | a glTF perspective camera (`yfov` from `fov`), looking down the node's -Z at its aim; `extras`: `battle: camera`, `aim`, `fov`, `framed` (true when it was framed automatically) |
 | `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop`, `layer: -3`, `sortGroup: 4` (see the far backdrop's draw order, Forest and industrial areas) |
 
 The file extras' `battle` lists the node names: `party`, `enemies`,
-`camera`, and outdoors `backdrop` and `backdropNode`.
+`vehicles` (only when it has any), `camera`, and outdoors `backdrop` and
+`backdropNode`. Checked by `packages/room_kit/test/battle_test.dart` and
+`more_spots_test.dart`.
 
 ### Marked spots
 
@@ -4738,14 +4747,22 @@ is the game's. Each one:
 
 | Key | Value |
 |-----|-------|
-| `kind` | `start` (where the player starts or arrives), `exit` (a way out: a door, a gap, stairs, the area's edge), `npc` (where a person stands) or `chest` (where a chest or other pick-up goes) |
+| `kind` | `start` (where the player starts or arrives), `exit` (a way out: a door, a gap, stairs, the area's edge), `npc` (where a person stands), `chest` (where a chest or other pick-up goes), `shop` (a shop's counter: where it is served, facing the way its keeper faces), `bed` (where someone sleeps or rests: an inn bed, a camp, a bench) or `vehicle` (where a vehicle is parked, its nose the way the spot faces) |
 | `x`, `z` | room-space metres (the room's middle is 0, 0), kept a quarter metre inside the room |
 | `facing` | degrees about +Y, 0 faces +Z, in steps of 45 (0-315) |
 | `to` | an exit only, when set: the name of the room or area it leads to (as a building door's `room`) |
 
 At most 16 of each kind. Each is named `<kind>_<n>`, numbered within
 its kind in the order they are listed (`start_0`, `exit_0`, `exit_1`,
-`npc_0`...).
+`npc_0`, `shop_0`, `bed_0`, `vehicle_0`...).
+
+The kinds only say what the place is for. What a game does there is its
+own: a `shop` spot can open a shop menu when the player stands in front
+of it, a `bed` spot can be where resting or saving happens, a `vehicle`
+spot where the player's car or tank waits (a car or vehicle export
+faces +Z, so it stands on the node as it is). A reader that only knows
+the first four kinds skips the others: rooms from before them are
+unchanged.
 
 In the .glb each is an empty node `mark_<name>` (`mark_exit_1`) standing
 on the ground under it (a terrain's height, as the room's ground) or on
@@ -4753,7 +4770,8 @@ the top of a deck that covers it, turned so its +Z faces its way;
 `extras`: `mark` (its kind), `name`, `index`, `facing` ([x, z] of the
 way it faces) and an exit's `to`. The file extras' `marks` lists the
 node names by kind (`{"start": ["mark_start_0"], "exit": [...], ...}`),
-only the kinds it has. Checked by `packages/room_kit/test/marks_test.dart`.
+only the kinds it has. Checked by `packages/room_kit/test/marks_test.dart`
+and `more_spots_test.dart`.
 
 ### Room logic (version 2)
 

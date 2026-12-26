@@ -3604,7 +3604,8 @@ List<PageRow> _markRows(RoomCtx ctx) {
   return [
     NoteRow(
       'Marked spots for a game: where the player starts, the exits, '
-      'where people stand and where chests go. Each is a named point in '
+      'where people stand, where chests go, a shop\'s counter, a bed and '
+      'where a vehicle is parked. Each is a named point in '
       'the room\'s .glb (start_0, exit_0...), facing its way. New spots go '
       'on the cursor\'s square.',
     ),
@@ -3617,6 +3618,9 @@ List<PageRow> _markRows(RoomCtx ctx) {
           MarkKind.exit => Icons.logout,
           MarkKind.npc => Icons.person_outline,
           MarkKind.chest => Icons.inventory_2_outlined,
+          MarkKind.shop => Icons.storefront_outlined,
+          MarkKind.bed => Icons.bed_outlined,
+          MarkKind.vehicle => Icons.directions_car_outlined,
         },
         run: (_) => c.addMark(k),
       ),
@@ -3672,7 +3676,8 @@ List<PageRow> _markRows(RoomCtx ctx) {
       ),
     ],
     NoteRow(
-      'Green: start. Amber: exits. Blue: people. Gold: chests. The tick '
+      'Green: start. Amber: exits. Blue: people. Gold: chests. Pink: shop '
+      'counters. Violet: beds. Teal: parked vehicles. The tick '
       'shows the way each faces.',
     ),
   ];
@@ -3726,6 +3731,16 @@ List<PageRow> _battleRows(RoomCtx ctx) {
       format: (v) => '${v.round()}',
       onChanged: (v) => c.setSpots(v.round(), party: false),
     ),
+    NumberRow(
+      'Parked vehicles',
+      id: 'vehicleSpots',
+      value: b.vehicles.length.toDouble(),
+      min: 0,
+      max: RoomBattle.maxVehicles.toDouble(),
+      steps: RoomBattle.maxVehicles,
+      format: (v) => v.round() == 0 ? 'None' : '${v.round()}',
+      onChanged: (v) => c.setSideSpots(v.round(), BattleSide.vehicles),
+    ),
     if (ctx.onBattleView case final go?)
       ActionRow(
         'Look through the battle camera',
@@ -3769,7 +3784,8 @@ List<PageRow> _battleRows(RoomCtx ctx) {
       ),
     NoteRow(
       'Blue spots are the party, red the enemies; each faces the other '
-      'side. The camera ${b.camera == null ? 'frames both sides' : 'was set by hand'}.'
+      'side.${b.vehicles.isEmpty ? '' : ' Teal spots are parked vehicles, nose to the enemies.'} '
+      'The camera ${b.camera == null ? 'frames both sides' : 'was set by hand'}.'
       '${d.outdoor ? ' The sky is the Room page\'s.' : ''}',
     ),
     ActionRow(

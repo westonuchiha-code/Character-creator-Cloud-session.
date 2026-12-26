@@ -1,8 +1,9 @@
 part of 'build.dart';
 
 /// The battle set-up's parts (battle.dart): an empty node for each spot
-/// (`battle_party_<i>`, `battle_enemy_<i>`: standing on the ground,
-/// turned to face the other side) and the camera (`battle_camera`:
+/// (`battle_party_<i>`, `battle_enemy_<i>`, `battle_vehicle_<i>`:
+/// standing on the ground, turned to face the other side; a parked
+/// vehicle faces the enemies as the party does) and the camera (`battle_camera`:
 /// looking down its -z at its aim, as a glTF camera does), and outdoors
 /// the far backdrop (`battle_backdrop`). The spots and the camera have
 /// no mesh: a game puts its people and its view there.
@@ -32,6 +33,7 @@ List<RoomPart> _battleParts(RoomDesign d, RoomBattle b) {
 
   spots(b.party, 'party', true);
   spots(b.enemies, 'enemy', false);
+  spots(b.vehicles, 'vehicle', true);
   final cam = battleCameraOf(d, b);
   final (yaw, pitch) = cam.yawPitch;
   parts.add(
