@@ -366,10 +366,11 @@ class RoomStageState extends State<RoomStage>
   /// The look's picture grade (null: none), for the live picture.
   final _grade = ValueNotifier<LookGrade?>(null);
 
-  /// [d] without its look, as text: what the room is built from.
+  /// [d] without its look and name, as text: what the room is built
+  /// from.
   String? _builtBody;
   static String _bodyOf(RoomDesign d) =>
-      jsonEncode(d.copyWith(lighting: () => null).toJson());
+      jsonEncode(d.copyWith(name: '', lighting: () => null).toJson());
 
   /// The middle of the room, at a person's chest: what a look's own
   /// lights stand round.
@@ -408,6 +409,16 @@ class RoomStageState extends State<RoomStage>
 
   RoomDesign? _built;
   bool _building = false;
+  Future<void> _work = Future.value();
+
+  /// Done when the room on show is the controller's as it is now (or
+  /// could not be built).
+  Future<void> get settled async {
+    while (_building) {
+      await _work;
+    }
+  }
+
   Node? _cursor;
   String _cursorKey = '';
   Node? _logic;
@@ -548,17 +559,21 @@ class RoomStageState extends State<RoomStage>
     _scene.root.add(_buildingBox!);
   }
 
-  Future<void> _rebuild() async {
-    if (_building) return;
+  void _rebuild() {
+    if (!_building) _work = _buildNow();
+  }
+
+  Future<void> _buildNow() async {
     _building = true;
     try {
       while (mounted && widget.controller.shownDesign != _built) {
         final d = widget.controller.shownDesign;
-        // (Only its lighting look changed: the look alone is changed.)
+        // (Only its lighting look or its name changed: the look alone is
+        // changed.)
         final was = _built;
         if (_view != null &&
             was != null &&
-            d.lighting != was.lighting &&
+            (d.lighting != was.lighting || d.name != was.name) &&
             _bodyOf(d) == _builtBody) {
           _built = d;
           _lookOn();

@@ -1140,7 +1140,10 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
 
   Future<Uint8List?> picture(int size) async {
     final st = _stageKey.currentState;
-    if (st == null || st.shown == null) return null;
+    // (A room just loaded or changed is still being built: its picture,
+    // not the one's before it.)
+    await st?.settled;
+    if (st == null || !st.mounted || st.shown == null) return null;
     final img = await st.snapshot(ui.Size(size + 0.0, size + 0.0));
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
     return bytes?.buffer.asUint8List();
@@ -1167,7 +1170,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   Future<void> save() async {
     final lib = s.library!;
     final name = await askRoomName();
-    if (name == null) return;
+    if (name == null || !mounted) return;
     ctl.rename(name);
     final d = ctl.design;
     final id = s.savedId ??= newSaveId();

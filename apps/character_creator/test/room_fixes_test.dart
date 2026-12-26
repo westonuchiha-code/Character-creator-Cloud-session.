@@ -345,6 +345,22 @@ void main() {
     expect(await shot('battle'), plain, reason: 'the battle\'s rings');
     expect(await shot('buildings'), plain, reason: 'the building\'s box');
   });
+
+  testWidgets('a save\'s picture is of the room as it is, not the one '
+      'before it', (tester) async {
+    final (r, _, _) = await pump(tester, bedroomSample);
+    final stage = tester.state<RoomStageState>(find.byType(RoomStage));
+    expect(stage.built?.name, bedroomSample.name);
+    r.ctl.load(kitchenSample);
+    await done(tester, r.picture(64));
+    expect(stage.built, r.ctl.design);
+    // (A new name alone builds nothing again.)
+    final view = stage.shown;
+    r.ctl.rename('Another name');
+    await done(tester, r.picture(64));
+    expect(stage.built, r.ctl.design);
+    expect(stage.shown, same(view));
+  });
 }
 
 class _NoContext extends Fake implements BuildContext {}
