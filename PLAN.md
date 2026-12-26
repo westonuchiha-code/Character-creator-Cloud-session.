@@ -602,3 +602,4 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 82. Gull-wings kept with hardtop tops (fe635f5), owner "Looks good". Shell parts (open top, pop-up + high roof, bubble/roof windows, twin rear doors, sports-car hardtop) DONE and approved.
 83. 23:13 main PUSHED 08dbbd9..d8b16f0 (17 commits, owner yes, checks clean).
 84. Owner feels flooded with questions. Told Realistic: push questions to main only, owner only for looks; PUSH NOW for its 7 commits after 23:35.
+85. 00:40 PUSH NOW to skirt (cloth-physics-3a, 15 commits). Realistic never pushed its 7 (idle on owner look question).
