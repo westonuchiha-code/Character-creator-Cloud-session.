@@ -2882,6 +2882,13 @@ burnout on soft ground. Popped tyres leave two more on every ground: a
 flat tyre's wide smear and a bare rim's scrape (two pale gouges). Each comes as a start, a middle that repeats,
 and an end.
 
+Every mark also has a **blood version**, for a tyre that has just run
+through blood: a pool where it started, the mark printed in dark red,
+thinning and browning as the tyre dries over a few metres, then gone.
+On soft ground the rut stays under it. Its pictures go beside the room's
+file too (`<name>.skid_rubber_blood.png`...); how long a tyre stays
+bloody is up to the game.
+
 You don't place them in the creator: a game lays them behind its wheels.
 The room's export carries what it needs: its `.glb` says which marks go
 on each of its grounds (and at every point of a terrain), and a picture

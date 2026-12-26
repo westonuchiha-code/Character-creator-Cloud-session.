@@ -4953,6 +4953,37 @@ pieces (they tile) while it goes on, an `end` piece where it stops. A
 few millimetres over the ground, drawn after it, nearest filtering,
 alpha blended. A sideways slide turns the strip with the path.
 
+**Blood** (a tyre that has run through blood): every mark of every
+tread on every set has a blood version, in a picture of its own beside
+the file, `<name>.skid_<set>_blood.png` (each set's `blood`: `suffix`,
+`size`, `strip`, `pieces`, `wetness`, `tiles`, `suggestedRepeats`,
+`over`, `rects`: tread → type → piece → [x, y, w, h]). The same rows as
+the plain picture, six pieces a row instead of three, left to right as
+they are laid:
+
+| piece | what |
+|-------|------|
+| `start` | the pool the tyre went through (a splat across the track, droplets round it) and the mark leaving it wet |
+| `wet`, `tacky`, `drying`, `faint` | the mark in blood as the tyre dries (`wetness` 1, 0.72, 0.48, 0.28): dark red with a little shine, then thinning in streaks and browning. Each tiles along the track with itself |
+| `end` | the last of it fading to nothing |
+
+The blood is in the mark's own shape (a rolling tyre prints its tread
+in it, a locked one drags its stripes). On `rubber` the strip is the
+blood alone: lay it over the ground, over a plain mark too if the wheel
+is skidding. On the soft sets it is the ground's own mark with the
+blood in it: lay it in place of the plain mark. How long the tyre stays
+bloody is the game's choice: `suggestedRepeats` (2) of each tiling
+piece fades it over a few metres; lay more of each for a longer trail,
+or stop on any piece. When the blood is gone, go on with the plain
+mark. The `start` piece's right edge meets `wet`'s left and `end`'s
+left meets `faint`'s right, pixel for pixel. Made by skid_kit's
+`blood.dart` (`paintSkidBloodAtlas`, `bloodJson`); checked by
+`packages/skid_kit/test/marks_test.dart` (every mark has one, it fades
+piece by piece, the pieces join) and
+`packages/room_kit/test/skid_marks_test.dart` (the room's file read
+back: the picture beside it and its layout). Review sheet:
+`packages/room_kit/tool/blood_marks_sheet_test.dart`.
+
 In Godot:
 
     var skid: Dictionary = room.get_meta("extras", {})["skidMarks"]

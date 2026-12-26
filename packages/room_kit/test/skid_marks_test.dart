@@ -93,7 +93,33 @@ void main() {
         if (v != null) expect(sets, contains(v), reason: d.name);
       }
       final files = roomSkidCompanions(glb);
-      expect(files.keys.toSet(), {for (final s in sets.keys) skidSuffix(s)});
+      expect(files.keys.toSet(), {
+        for (final s in sets.keys) ...[skidSuffix(s), skidBloodSuffix(s)],
+      });
+      // (Each set's marks in blood: its own picture beside the file, laid
+      // out as the file says, every mark of every tread in six pieces.)
+      for (final e in sets.entries) {
+        final set = skidSetById(e.key)!;
+        final blood = (e.value['blood']! as Map).cast<String, Object?>();
+        expect(blood['suffix'], skidBloodSuffix(e.key));
+        expect(blood['pieces'], bloodPieces);
+        expect(blood['wetness'], bloodWetness);
+        final size = (blood['size']! as List).cast<int>();
+        expect(_pngSize(files[skidBloodSuffix(e.key)]!), (size[0], size[1]));
+        expect(size, [bloodWidth(set), bloodHeight(set)]);
+        final rects = (blood['rects']! as Map).cast<String, Map>();
+        expect(rects.keys.toSet(), {for (final t in treadPatterns) t.id});
+        for (final byMark in rects.values) {
+          expect(byMark.keys.toSet(), {for (final m in set.marks) m.name});
+          for (final pieces in byMark.values.cast<Map>()) {
+            expect(pieces.keys, bloodPieces);
+            for (final r in pieces.values.cast<List>()) {
+              expect(r[0] + r[2] <= size[0], isTrue);
+              expect(r[1] + r[3] <= size[1], isTrue);
+            }
+          }
+        }
+      }
       for (final e in sets.entries) {
         final set = skidSetById(e.key)!;
         expect(e.value['suffix'], skidSuffix(e.key));
