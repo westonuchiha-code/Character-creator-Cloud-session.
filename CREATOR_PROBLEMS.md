@@ -39,6 +39,21 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | Finished work a game could not get: whole dungeons, item icons, screen pieces, fonts, backdrops (list in docs/JRPG_GAP_STUDY.md, "Stuck inside") | Gap study | Being fixed, unstick-exports | "Can a game load it?" asked before a job counts as done |
 | 12-26 | Wrecked cars can't be placed in an area | Lighting set, Gap study | Being worked on, unstick-exports | |
 | 12-26 | The vehicle export test failed: its file was not written in time | Bug check | Being looked into | |
+| 12-26 | Tinting an effect also coloured its white-hot core, which then vanished on bright scenes | Effects session | Fixed, shooting-effects 78e4e8e | A bright-background check in the tint tests |
+| 12-26 | Every burst starts on one point, so its first frame is a square blob | Effects session | Fixed effect by effect; open as the engine's default | A check of the first frame's shape |
+| 12-26 | Two emitters can't share positions, so a dark body and its glow or wings drift apart (flies, fireflies). Worked round with colour | Effects session | Open | A shared seed, or a rim option per emitter |
+| 12-26 | A steady emitter has no start delay, so things that begin mid-effect are faked with bursts | Effects session | Open | A start time on every emitter |
+| 12-26 | A ring is always a full upright circle, so a ring on the ground looks wrong side-on. Worked round with streaks | Effects session | Open | A squash setting |
+| 12-26 | Shard and feather shapes at about 4 pixels turn into plus signs and bent sticks | Effects session | Open | Small versions of the shapes |
+| 12-26 | Streak length, trail and curl are hard to predict: trails lag behind, curl gives worms instead of waves | Effects session | Open | Write down what each does, or fix it |
+| 12-26 | A tinted copy of a racing effect quietly exported at the small size. Tyre smoke fixed by name | Effects session | Fixed for tyre smoke, 3560b3d; other racing effects open | A test that tinting keeps the frame size |
+| 12-26 | Adding a group meant editing the page, the pack code and three tests that counted button presses | Effects session | Fixed, 3560b3d and 381472e (one list) | Tests that find a group by name |
+| 12-26 | Black or very pale effects (skid marks, blind, door light) are invisible on some backgrounds | Effects session | Open for blind on dark | Sheets on bright and dark for every effect |
+| 12-26 | Formatting the effects package changes nine unrelated files | Effects session | Open | Format the package once, in its own commit |
+| 12-26 | Screen pieces: only some piece types carry their areas, timings and pivot | Effects session | Open | The same fields on every piece |
+| 12-26 | Screen pieces: the clear area inside an outlined window had to be found by trial (wanted poster) | Effects session | Worked round, 922b543 | A helper that gives the truly clear rectangle |
+| 12-26 | Screen pieces: when a game stretches a piece, it must move the areas itself | Effects session | Open (written in EXPORTS.md) | Export which edge each area sticks to |
+| 12-26 | Two sessions made the same screen pieces, because neither saw the other's unpushed work | Effects session | Fixed, b599468 | A list of pieces in progress |
 
 ## The app, tests and builds
 
