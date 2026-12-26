@@ -132,6 +132,10 @@ const _closeViews =
         ('the buffer stops', 20, 16, 0.4, -0.4, 8),
         ('the yard, from a game camera', 20, 10, 0.0, -0.7, 13),
       ],
+      'Windmill farm': [
+        ('the windmill', 22, 10, 0.25, -0.2, 12),
+        ('the farm, from a game camera', 22, 14, 0.0, -0.7, 15),
+      ],
       'Market village': [
         ('the stalls', 20, 22, 0.3, -0.4, 10),
         ('the village, from a game camera', 22, 16, 0.0, -0.7, 15),

@@ -3,7 +3,7 @@
 /// people stand): a bunker bar, an inn, a travel shop, a palace hall, a vehicle
 /// workshop, a clinic and an underground lab; and, outdoors, a town
 /// square, a railway yard, a market village, a graveyard, a roadside
-/// camp and desert ruins. They load with the other samples. The
+/// camp, desert ruins and a windmill farm. They load with the other samples. The
 /// places are the pictures'; every design is our own.
 library;
 
@@ -999,6 +999,68 @@ final RoomDesign desertRuinsArea = _room(
   ],
 );
 
+/// A windmill farm, 22 x 16 m, outdoors on grass: the windmill at the
+/// back with sacks and barrels at its door, a thatched hut and a well
+/// beside it, a fenced plot of sunflowers and tall grass, hay heaps
+/// and a hand cart, a crate of fruit by the gate, a signpost at the
+/// way in. Marked: the way in, the miller at the door, a farmhand in
+/// the plot, and a place for a chest behind the hay.
+final RoomDesign windmillFarmArea = _room(
+  const RoomDesign(
+    name: 'Windmill farm',
+    width: 44,
+    depth: 32,
+    floor: 'phGrass',
+    walls: 'hedge',
+    outdoor: true,
+    marks: [
+      RoomMark(MarkKind.start, 0, 7, facing: 180),
+      RoomMark(MarkKind.exit, 0, 7.8, facing: 0),
+      RoomMark(MarkKind.npc, 0, -3, facing: 0),
+      RoomMark(MarkKind.npc, 6.5, 2.5, facing: 270),
+      RoomMark(MarkKind.chest, -8, 4.2, facing: 0),
+    ],
+  ),
+  [
+    const _Put('shWindmill', 17, 2, 0),
+    const _Put('wcSacks', 13, 8, 0),
+    const _Put('vgBarrel', 27, 8, 0),
+    const _Put('vgBarrel', 29, 7, 0, cw: 'sea'),
+    const _Put('avHut', 2, 2, 0),
+    const _Put('avWell', 5, 13, 0),
+    // The plot: a fence round sunflowers and tall grass.
+    for (final x in [28, 34]) ...[
+      _Put('fcFarm', x, 12, 0),
+      _Put('fcFarm', x, 24, 0),
+    ],
+    for (final z in [13, 19]) _Put('fcFarm', 40, z, 3),
+    for (final z in [14, 17, 20])
+      for (final x in [29, 31, 33, 35, 37])
+        _Put(z == 17 ? 'ntGrassTall' : 'ntSunflower', x, z, 0),
+    // Hay, the cart and what is for sale.
+    const _Put('avHay', 2, 22, 0),
+    const _Put('avHay', 7, 24, 0),
+    const _Put('avHay', 3, 27, 0),
+    const _Put('avCart', 12, 19, 0),
+    const _Put('hlFruitCrate', 20, 24, 0),
+    const _Put('hlFruitCrate', 18, 27, 0, cw: 'citrus'),
+    const _Put('vgSignpost', 24, 27, 0),
+    const _Put('tsBench', 10, 13, 0),
+    const _Put('avLantern', 19, 9, 0, state: _on),
+    const _Put('avLantern', 24, 9, 0, state: _on),
+    // The edges.
+    const _Put('ntTreeRound', 38, 2, 0),
+    const _Put('ntTreePine', 13, 28, 0),
+    const _Put('ntTreeTall', 40, 28, 0),
+    const _Put('ntBushBerry', 34, 4, 0),
+    const _Put('ntFlowerMound', 30, 27, 0),
+    const _Put('ntFlowerMound', 12, 3, 0),
+    const _Put('ntRockFlat', 20, 15, 0),
+    const _Put('ntGrassTuft', 23, 20, 0),
+    const _Put('ntGrassTuft', 9, 18, 0),
+  ],
+);
+
 /// The rooms from the JRPG pictures, in order.
 List<RoomDesign> get jrpgRooms => [
   bunkerBarRoom,
@@ -1014,4 +1076,5 @@ List<RoomDesign> get jrpgRooms => [
   graveyardArea,
   roadCampArea,
   desertRuinsArea,
+  windmillFarmArea,
 ];

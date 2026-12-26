@@ -7,6 +7,10 @@
 // into the room's .glb in each of them, read back; what lights is a
 // light there; every room loads with the samples and exports whole,
 // its pieces and its marked spots in the file.
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
@@ -34,6 +38,7 @@ final _pieces = [
   ...hallObjects,
   ...innObjects,
   ...workshopObjects,
+  ...shoreObjects,
 ];
 
 // (The group each piece is offered in.)
@@ -59,6 +64,7 @@ void main() {
       expect(hallObjects.length, 6);
       expect(innObjects.length, 6);
       expect(workshopObjects.length, 8);
+      expect(shoreObjects.length, 4);
       // (No id is used twice in the whole catalogue.)
       final ids = <String>{};
       for (final t in roomObjects) {
@@ -77,6 +83,8 @@ void main() {
                   ? 'Bunker'
                   : innObjects.contains(t)
                   ? 'Inn'
+                  : shoreObjects.contains(t)
+                  ? 'Shore'
                   : 'Workshop'),
           reason: t.id,
         );
@@ -237,4 +245,36 @@ void main() {
       }
     },
   );
+
+  test("a windmill's sails are a moving part in the .glb", () {
+    final t = roomObjectType('shWindmill')!;
+    final (d, why) = placeObject(
+      RoomDesign(name: 'One', width: t.w + 4, depth: t.d + 4, outdoor: true),
+      t.id,
+      2,
+      2,
+      0,
+    );
+    expect(why, isNull);
+    final glb = exportRoomGlb(d!, look: FacetLook.clean);
+    final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
+    final json = jsonDecode(
+      utf8.decode(glb.sublist(20, 20 + len)),
+    ) as Map<String, Object?>;
+    final nodes = (json['nodes']! as List).cast<Map<String, Object?>>();
+    final e =
+        nodes.firstWhere(
+              (n) => (n['extras'] as Map?)?['object'] == t.id,
+            )['extras']!
+            as Map;
+    final part = (e['rideParts']! as List).cast<Map>().single;
+    expect(part['part'], 'sails');
+    expect(part['axis'], [0, 0, 1]);
+    expect(part['rpm'], 8);
+    // (The sails' own node, with their mesh.)
+    expect(
+      nodes.where((n) => (n['extras'] as Map?)?['part'] == 'sails'),
+      isNotEmpty,
+    );
+  });
 }

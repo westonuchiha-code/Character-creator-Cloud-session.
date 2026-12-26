@@ -22,7 +22,9 @@ const _back = bool.fromEnvironment('BACK');
 const _only = String.fromEnvironment('ONLY');
 // (SET=camp: the camp and yard pieces instead.)
 const _set = String.fromEnvironment('SET');
+const _shore = _set == 'shore';
 const _camp =
+    _shore ||
     _set == 'camp' ||
     _set == 'village' ||
     _set == 'adventure' ||
@@ -121,7 +123,9 @@ void main() {
       final tiles = <(String, ui.Image)>[];
       final types = [
         for (final t
-            in _dressing
+            in _shore
+                ? shoreObjects
+                : _dressing
                 ? adventureObjects.skip(7)
                 : _adventure
                 ? adventureObjects.take(7)

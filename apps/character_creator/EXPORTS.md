@@ -4291,6 +4291,14 @@ room is called in a game, are the game's.
 | `Graveyard` | 18 x 14 m, outdoors | the way in, a mourner, a chest between the columns |
 | `Roadside camp` | 20 x 15 m, outdoors | the way in, three people at the fire, one on watch, a chest |
 | `Desert ruins` | 24 x 18 m, outdoors | the way in, two ways out, three spots among the walls (enemies or people), the chest |
+| `Windmill farm` | 22 x 16 m, outdoors | the way in, the miller at the door, a farmhand in the plot, a chest behind the hay |
+
+Shore pieces (`shore_props.dart`, nodes `obj_<id>`): `shWindmill`
+(5 x 3 m footprint, 6.3 m tall; its shaft, hub and sails are one
+moving part, `sails`, in `rideParts` like a ride's: pivot 0, 4.1, 1.35,
+axis z, 8 turns a minute; whether and how fast they turn is the game's
+choice), `shBoat` (2 x 4.5 m, bow to the front), `shMooring`,
+`shNetRack`. Slots: `body`, `trim`, `accent`, `metal`.
 
 The workshop's ten bays (`wkBay`, each 4 x 7 m) are empty: a game parks
 its own vehicles in them and numbers the blank plates (`wkBayPlate`)

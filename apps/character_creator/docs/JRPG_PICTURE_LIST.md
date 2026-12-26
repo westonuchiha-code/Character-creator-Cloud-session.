@@ -196,7 +196,7 @@ names (023 to 041). "have" = a creator already makes it; "MISSING" = it can't ye
 | Slash arc, hit burst, lightning burst, purple smoke, gun flash | 023 024 026 035 036 | check | Effects |
 | Walking machine, hooded floating enemy, lizard, skeleton, flying fish, hay creature | 023 029 032 033 040 | owner picks | Monster |
 | Armed truck | 034 | parts on existing bodies (owner picks) | Car |
-| Sailing boat | 028 | MISSING | Room, outdoor |
+| Sailing boat | 028 | made (set 17) | Room, outdoor |
 
 Added to the batch order after the mechanic set: **target and map pieces** (Game
 UI), then **village and market pieces** (barrel, signpost, hanging sign, stall,
@@ -219,6 +219,7 @@ arch, column, gravestones).
 | 11 | Bar pieces (counter, stool, bottle shelf, music box, bottles) and the ready-made room **Bunker bar** (929) | Room (group Bar; Load > Ready-made) |
 | 12 | Workshop and clinic pieces (bay marking, bay plate, fuel pump, jack, hoist; clinic bed, medicine cabinet, bed curtain) and the rooms **Vehicle workshop** (957) and **Clinic** | Room |
 | 13 | Inn pieces (quilted sofa, inn bed, bedside table, glass cabinet, clothed table, folding screen) and the room **Inn** (934 935) | Room (group Inn) |
+| 17 | Shore pieces: windmill, sailing boat, mooring post, net rack; ready-made **Windmill farm** | Room (Shore group; Load > Ready-made) |
 | 16 | Ready-made outdoor places from pieces already made: **Market village**, **Graveyard**, **Roadside camp**, **Desert ruins** | Room (Load > Ready-made) |
 | 15 | Ready-made places from sets 9 and 10: **Underground lab**, **Town square** (outdoors), **Railway yard** (outdoors) | Room (Load > Ready-made) |
 | 14 | Shop and hall pieces (fruit crate, map board, carpet runner, throne, flower gate, urn) and the rooms **Travel shop** (025) and **Palace hall** (926 033) | Room |
@@ -250,5 +251,4 @@ files. Each is described so a session without the pictures can build it.
   the bed), an armoured bus, a fire truck with a ladder, a floating round car.
 - **Effects** (check the shooting-effects session first): a sword slash arc, a hit
   burst, purple smoke from a doorway, a flame stream, an explosion ring with dirt.
-- **Outdoor**: a sailing boat at a harbour, a windmill, a checker palace floor
-  finish, a mossy stone floor finish.
+- **Outdoor**: a checker palace floor finish, a mossy stone floor finish.
