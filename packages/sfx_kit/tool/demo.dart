@@ -1,7 +1,9 @@
 // Makes the listening demo of a group (or of named sounds): one MP3
 // with the sounds one after another, a numbered list of the order, and
 // a sheet of waveform and spectrogram pictures.
-//   dart run tool/demo.dart <folder> <group or name ...>
+//   dart run tool/demo.dart <folder> <what ...>
+// where each <what> is a group, a sound's name, `set:<name>`, or
+// `designs` / `design:<event>` (the plain sound, then its designs).
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -12,7 +14,18 @@ import 'package:sfx_kit/sfx_kit.dart';
 void main(List<String> args) {
   final dir = Directory(args.first)..createSync(recursive: true);
   final want = args.skip(1).toSet();
-  final sounds = allSfx
+  final designs = <String, List<Sfx>>{
+    for (final e in designEvents.entries)
+      if (want.contains('designs') || want.contains('design:${e.key}'))
+        e.key: [
+          sfxByName(e.value.$2)!,
+          for (final s in allSfx)
+            if (s.tags['event'] == e.key &&
+                designAbout.containsKey(s.tags['set']))
+              s,
+        ],
+  };
+  final plain = allSfx
       .where(
         (s) =>
             want.contains(s.group) ||
@@ -20,6 +33,20 @@ void main(List<String> args) {
             want.contains('set:${s.tags['set']}'),
       )
       .toList();
+  // (what it is played under, the sound)
+  final sounds = <(String?, Sfx)>[
+    for (final s in plain)
+      (
+        s.tags['set'] == null
+            ? null
+            : 'Set "${s.tags['set']}": '
+                  '${setAbout[s.tags['set']] ?? designAbout[s.tags['set']]}',
+        s,
+      ),
+    for (final e in designs.entries)
+      for (final s in e.value)
+        ('${e.key.replaceAll('_', ' ')}: the plain one, then its designs', s),
+  ];
   final tag = args.skip(1).join('_').replaceAll(':', '_');
   String? set;
   final pcm = <int>[];
@@ -28,12 +55,11 @@ void main(List<String> args) {
   void pause(double sec) => pcm.addAll(List.filled(samples(sec) * 2, 0));
   pause(0.4);
   var n = 0;
-  for (final s in sounds) {
-    // Menu sets are heard set by set, each under its name.
-    final of = s.tags['set'] as String?;
+  for (final (of, s) in sounds) {
+    // Sets and designs are heard one after another, each under its name.
     if (of != null && of != set) {
       set = of;
-      list.writeln('\nSet "$of": ${setAbout[of]}');
+      list.writeln('\n$of');
       pause(0.8);
     }
     n++;

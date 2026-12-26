@@ -266,4 +266,26 @@ void main() {
       }
     }
   });
+
+  test('a set name means one thing', () {
+    final names = [...setAbout.keys, ...designAbout.keys];
+    expect(names.toSet().length, names.length);
+    for (final s in allSfx) {
+      final set = s.tags['set'];
+      if (set != null) expect(names, contains(set), reason: s.name);
+    }
+  });
+
+  test('every event comes in five designs beside its plain sound', () {
+    for (final e in designEvents.entries) {
+      expect(sfxByName(e.value.$2), isNotNull, reason: e.key);
+      final sets = {
+        for (final s in allSfx)
+          if (s.tags['event'] == e.key &&
+              designAbout.containsKey(s.tags['set']))
+            s.tags['set'],
+      };
+      expect(sets, designAbout.keys.toSet(), reason: e.key);
+    }
+  });
 }

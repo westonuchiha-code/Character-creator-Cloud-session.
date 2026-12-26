@@ -607,3 +607,32 @@ fits what the full sound for that event fits.
 | `door` | a door | `world_door_open` |
 | `chest` | a chest opened | `world_chest_open` |
 | `monster`, `monster_die` | a monster's cry, a monster beaten | `creature_growl`, `creature_death` |
+
+### Designs (`<group>_<event>_<design>`)
+
+The sounds a game plays most come in several clearly different designs,
+so a game can pick the one that suits it. The plain sound of each event
+is the full, layered one; beside it stand five designs, each with its
+own source and character:
+
+| design | how it sounds | made from |
+|---|---|---|
+| `dry` | close and short, no room | noise and small resonances |
+| `heavy` | low and big, in a room | drum-machine bodies pitched down, torn noise |
+| `cartoon` | zips, bonks and boings | the analog synth with long glides |
+| `adlib` | hard and metallic | the AdLib FM chip and its rhythm voices |
+| `mouth` | said out loud, like a beatboxer | the speech chips |
+
+| event | sounds | plain sound |
+|---|---|---|
+| `sword_hit` | `battle_sword_hit_*` | `battle_slash_flesh` |
+| `blunt_hit` | `battle_blunt_hit_*` | `battle_hit_blunt` |
+| `guard` | `battle_guard_*` | `battle_block_shield` |
+| `parry` | `battle_parry_*` | `battle_parry` |
+| `footstep` | `step_footstep_*` (4 takes) | `step_concrete` |
+| `door` | `world_door_*` | `world_door_open` |
+| `chest` | `world_chest_*` | `world_chest_open` |
+
+A design's sound carries `set` (the design) and `event` in the
+manifest, and fits what the plain sound fits. `designEvents` in the
+manifest gives the plain sound of each event.

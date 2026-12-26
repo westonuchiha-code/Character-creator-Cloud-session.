@@ -7,6 +7,7 @@ import 'analysis.dart';
 import 'dsp.dart';
 import 'library.dart';
 import 'sound.dart';
+import 'sounds/designs.dart' show designAbout, designEvents;
 import 'sounds/ui_sets.dart' show setAbout, setEvents;
 
 /// 16-bit PCM WAV, mono or stereo, 44.1 kHz. A loop also gets a `smpl`
@@ -141,7 +142,10 @@ Map<String, Object?> exportLibrary(
           g.key: {'about': g.value, 'usualLoudness': groupLoudness[g.key]},
     },
     // Menu sounds come in sets: a sound's `set` and `event` say which.
-    'sets': setAbout,
+    'sets': {...setAbout, ...designAbout},
+    // Events that come in several designs (set = the design),
+    // and the plain sound each stands beside.
+    'designEvents': {for (final e in designEvents.entries) e.key: e.value.$2},
     'setEvents': setEvents.keys.toList(),
     'fitKinds': fitSources,
     'sounds': sounds,

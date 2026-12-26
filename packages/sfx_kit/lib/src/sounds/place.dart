@@ -732,7 +732,7 @@ final List<Sfx> placeSounds = [
     'A neon sign or a bad strip light: a thin electric buzz that stutters.',
     (k) {
       final len = k.d(6);
-      final fl = drift(k.r, len, 24);
+      final fl = drift(k.r, len, 110);
       return bed(
         k,
         len,
@@ -742,7 +742,7 @@ final List<Sfx> placeSounds = [
             db(osc(len + _xf, k.f(100), wave: Wave.tri), -22),
             db(hp(white(len + _xf, r), k.f(6000)), -30),
           ]),
-          (t) => fl(t) < 0.12 ? 0.35 : 1,
+          (t) => fl(t) < 0.22 ? 0.3 : 1,
         ),
       );
     },
