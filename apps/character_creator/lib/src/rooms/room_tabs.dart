@@ -418,13 +418,19 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         'Rough rock walls (a cave)',
         id: 'rough',
         value: d.rough,
-        onChanged: (v) => ctx.set(d.copyWith(rough: v)),
+        onChanged: (v) => ctx.controller.setKeeping(
+          d.copyWith(rough: v),
+          'Something on the walls would no longer fit',
+        ),
       ),
       SwitchRow(
         'Crumbled, open to the sky (a ruin)',
         id: 'crumbled',
         value: d.crumbled,
-        onChanged: (v) => ctx.set(d.copyWith(crumbled: v)),
+        onChanged: (v) => ctx.controller.setKeeping(
+          d.copyWith(crumbled: v),
+          'Something on the walls would no longer fit',
+        ),
       ),
       // (An arch along the room: a sewer's tunnel, a cellar, a crypt.)
       if (!d.rough && !d.crumbled)
@@ -432,7 +438,10 @@ List<PageRow> _roomRows(RoomCtx ctx) {
           'Arched ceiling (a tunnel, a vault)',
           id: 'vaulted',
           value: d.vaulted,
-          onChanged: (v) => ctx.set(d.copyWith(vaulted: v)),
+          onChanged: (v) => ctx.controller.setKeeping(
+            d.copyWith(vaulted: v),
+            'Something on the walls would no longer fit',
+          ),
         ),
     ],
     HeadingRow('Floor plan'),
@@ -1572,7 +1581,7 @@ List<PageRow> _lineRows(RoomCtx ctx, RoomStreet s) {
         icon: Icons.more_horiz,
         run: (_) {
           final (next, n) = lineStreet(ctx.d, s.id, type, gap: gap);
-          if (n > 0) c.set(next);
+          n > 0 ? c.set(next) : c.refuse('There is no room for $name along it');
         },
       ),
   ];
@@ -1596,7 +1605,10 @@ List<PageRow> fenceRows(RoomCtx ctx, {String? street, String? building}) {
     } else if (i >= 0) {
       runs[i] = n;
     } else {
-      if (runs.length >= maxFenceRuns) return;
+      if (runs.length >= maxFenceRuns) {
+        ctx.controller.refuse('The area has all the fences it can');
+        return;
+      }
       runs.add(n);
     }
     ctx.controller.set(d.copyWith(fenceRuns: runs));
@@ -1682,7 +1694,10 @@ List<PageRow> closureRows(RoomCtx ctx, String street) {
     } else if (i >= 0) {
       all[i] = n;
     } else {
-      if (all.length >= maxClosures) return;
+      if (all.length >= maxClosures) {
+        ctx.controller.refuse('The area has all the closed roads it can');
+        return;
+      }
       all.add(n);
     }
     ctx.controller.set(d.copyWith(closures: all));

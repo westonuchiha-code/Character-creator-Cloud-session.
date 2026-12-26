@@ -167,6 +167,43 @@ void main() {
     );
   });
 
+  test('an arched ceiling never takes a thing on the wall away unsaid', () {
+    final garage = garageSample;
+    final c = RoomController(garage);
+    roomCategories.first
+        .rows(RoomCtx(c, onHold: (_) {}))
+        .whereType<SwitchRow>()
+        .firstWhere((r) => r.id == 'vaulted')
+        .step(1);
+    expect(c.design.objects.length, garage.objects.length);
+    expect(c.problem, isNotNull, reason: 'told why not');
+  });
+
+  test('a street with no room for lamps along it says so', () {
+    final c = RoomController(
+      repairRoom(
+        area.copyWith(
+          streets: const [
+            RoomStreet(id: 'street1', points: [(0, 0), (39, 0)], walk: 0),
+            RoomStreet(id: 'street2', points: [(0, 1), (39, 1)], walk: 0),
+          ],
+        ),
+      ),
+    );
+    final d = c.design;
+    // (Every place along it taken: the row is run until none is left.)
+    for (var i = 0; i < 40; i++) {
+      final row = roomCategories.first
+          .rows(RoomCtx(c, onHold: (_) {}))
+          .whereType<ActionRow>()
+          .firstWhere((r) => r.id == 'streetLine:street1:sfLampTall');
+      final before = c.design;
+      row.run(_NoContext());
+      if (c.design == before) break;
+    }
+    expect(c.problem, contains('no room for street lamps'), reason: '$d');
+  });
+
   /// The Room Creator on [d], on page [page].
   Future<(RoomHomeState, RoomLibrary, ShellServices)> pump(
     WidgetTester tester,
