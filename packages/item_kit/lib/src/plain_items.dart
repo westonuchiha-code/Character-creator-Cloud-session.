@@ -507,39 +507,64 @@ const plainKinds = <PlainKind>[
     ]),
   ], note: 'A litre of motor oil, its neck to one side'),
   // c: can, spout and lever.
-  PlainKind('oiler', 'Oil can', 'supply', 'oil', 'metal', [
-    PlainWay('copper', 'Copper', [0xFFC8703A, 0xFFD9A93D]),
-    PlainWay('red', 'Red', [0xFFC8342E, _steel]),
-    PlainWay('green', 'Green', [0xFF2CA05A, 0xFFD9A93D]),
-    PlainWay('brass', 'Brass', [0xFFD9A93D, _steel]),
-  ], note: 'A thumb-pump oiler with a long spout'),
+  PlainKind(
+    'oiler',
+    'Oil can',
+    'supply',
+    'oil',
+    'metal',
+    [
+      PlainWay('copper', 'Copper', [0xFFC8703A, 0xFFD9A93D]),
+      PlainWay('red', 'Red', [0xFFC8342E, _steel]),
+      PlainWay('green', 'Green', [0xFF2CA05A, 0xFFD9A93D]),
+      PlainWay('brass', 'Brass', [0xFFD9A93D, _steel]),
+      PlainWay('rusty', 'Rusty, old lilac', [0xFF8E7AA8, 0xFF8A4A2C]),
+    ],
+    note: 'A thumb-pump oiler with a long spout',
+    from: ['machine'],
+  ),
   // c: case, top, label, print and cell caps.
-  PlainKind('carBattery', 'Car battery', 'supply', 'power', 'plastic', [
-    PlainWay('black', 'Black and red', [
-      0xFF2D2A33,
-      0xFFC8342E,
-      0xFFF2E26B,
-      0xFF2D2A33,
-    ]),
-    PlainWay('white', 'White and blue', [
-      0xFFE8E6DD,
-      0xFF2D5FA8,
-      0xFF2D5FA8,
-      _white,
-    ]),
-    PlainWay('green', 'Green and yellow', [
-      0xFF1E6E40,
-      0xFFF2C81E,
-      _white,
-      0xFF1E6E40,
-    ]),
-    PlainWay('grape', 'Grape and orange', [
-      0xFF4A2E8A,
-      0xFFFF7A1A,
-      0xFF2D2A33,
-      0xFFFF7A1A,
-    ]),
-  ], note: 'Twelve volts: two posts, six cell caps'),
+  PlainKind(
+    'carBattery',
+    'Car battery',
+    'supply',
+    'power',
+    'plastic',
+    [
+      PlainWay('black', 'Black and red', [
+        0xFF2D2A33,
+        0xFFC8342E,
+        0xFFF2E26B,
+        0xFF2D2A33,
+      ]),
+      PlainWay('white', 'White and blue', [
+        0xFFE8E6DD,
+        0xFF2D5FA8,
+        0xFF2D5FA8,
+        _white,
+      ]),
+      PlainWay('green', 'Green and yellow', [
+        0xFF1E6E40,
+        0xFFF2C81E,
+        _white,
+        0xFF1E6E40,
+      ]),
+      PlainWay('grape', 'Grape and orange', [
+        0xFF4A2E8A,
+        0xFFFF7A1A,
+        0xFF2D2A33,
+        0xFFFF7A1A,
+      ]),
+      PlainWay('rusty', 'Old, pink and rust', [
+        0xFFB87A84,
+        0xFF8A4A2C,
+        0xFFD8C8A0,
+        0xFF5A3426,
+      ]),
+    ],
+    note: 'Twelve volts: two posts, six cell caps',
+    from: ['machine'],
+  ),
   // c: wrap, top band, print.
   PlainKind('cell', 'Battery cell', 'supply', 'power', 'metal', [
     PlainWay('copper', 'Black and copper', [
@@ -1413,6 +1438,181 @@ const plainKinds = <PlainKind>[
       PlainWay('teal', 'Teal', [0xFF2BB3A3, 0xFFF2C81E, 0xFF8A8D93]),
     ],
     note: 'An engine part, lying',
+    from: ['machine'],
+    rests: 'side',
+  ),
+  // Car parts, each rusty, cleaned and tuned (plain_junk.dart).
+  // c: bucket, rim, lens, bulb and tape.
+  PlainKind(
+    'headlamp',
+    'Headlamp',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, teal bucket', [
+        0xFF3E8E86,
+        0xFF8A4A2C,
+        0xFFD8C27A,
+        0xFFC8783A,
+      ]),
+      PlainWay('cleaned', 'Cleaned, coral bucket', [
+        0xFFF0705A,
+        0xFFD4D8E0,
+        0xFFBFE8F4,
+        0xFFFFE27A,
+      ]),
+      PlainWay('tuned', 'Tuned, taped yellow', [
+        0xFF5A2FB0,
+        0xFFFF4FA0,
+        0xFFFFD23A,
+        0xFFFFF6D0,
+      ]),
+    ],
+    note: 'Round, its wires cut; the rusty one cracked',
+    from: ['machine'],
+  ),
+  // c: metal, ring, middle.
+  PlainKind(
+    'hubcap',
+    'Hubcap',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, mint ring', [
+        0xFF8A5A44,
+        0xFF7CC8A8,
+        0xFF4E7E70,
+      ]),
+      PlainWay('cleaned', 'Cleaned, sky ring', [
+        0xFFC9CED6,
+        0xFF2FA8E0,
+        0xFFF4EFE2,
+      ]),
+      PlainWay('tuned', 'Tuned gold, violet ring', [
+        0xFFE2B33C,
+        0xFF7A35D0,
+        0xFF2A1F44,
+      ]),
+    ],
+    note: 'A domed cap, slots round it',
+    from: ['machine'],
+    rests: 'side',
+  ),
+  // c: paint, stripe, bare ends.
+  PlainKind(
+    'coilSpring',
+    'Coil spring',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, old blue', [
+        0xFF4A6E9C,
+        0xFFB8683A,
+        0xFF7A4A34,
+      ]),
+      PlainWay('cleaned', 'Cleaned, lemon', [
+        0xFFF2D838,
+        0xFF2A2A34,
+        0xFFB9BEC6,
+      ]),
+      PlainWay('tuned', 'Tuned, hot magenta', [
+        0xFFF0308C,
+        0xFF3AE0D0,
+        0xFFE2B33C,
+      ]),
+    ],
+    note: 'From under a car, five turns',
+    from: ['machine'],
+  ),
+  // c: rubber, print, inside.
+  PlainKind(
+    'fanBelt',
+    'Fan belt',
+    'scrap',
+    'scrap',
+    'rubber',
+    [
+      PlainWay('rusty', 'Cracked, faded green', [
+        0xFF4A5A48,
+        0xFFA8B88A,
+        0xFF2E3A2E,
+      ]),
+      PlainWay('cleaned', 'Cleaned, plum', [
+        0xFF4A2A5A,
+        0xFFF2C81E,
+        0xFF3A2048,
+      ]),
+      PlainWay('tuned', 'Tuned, electric blue', [
+        0xFF1E50E0,
+        0xFFFF8A1A,
+        0xFF14308A,
+      ]),
+    ],
+    note: 'As it hung on its three pulleys',
+    from: ['machine'],
+    rests: 'side',
+  ),
+  // c: body, bowl, brass, gasket.
+  PlainKind(
+    'carburettor',
+    'Carburettor',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, jade bowl', [
+        0xFF8A6A54,
+        0xFF4E9A7A,
+        0xFFB08A4A,
+        0xFF3A2A24,
+      ]),
+      PlainWay('cleaned', 'Cleaned, tangerine bowl', [
+        0xFFC4C8D4,
+        0xFFF5822A,
+        0xFFE0B048,
+        0xFF2A2A34,
+      ]),
+      PlainWay('tuned', 'Tuned, violet and lime', [
+        0xFF8A5AE0,
+        0xFFB4E61D,
+        0xFFF0C848,
+        0xFF26182E,
+      ]),
+    ],
+    note: 'Its throat in front, the fuel bowl under it',
+    from: ['machine'],
+  ),
+  // c: plate, border, stripe, second stripe.
+  PlainKind(
+    'blankPlate',
+    'Dented blank plate',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, faded aqua', [
+        0xFF9CCFC4,
+        0xFF6A4030,
+        0xFFA8503A,
+        0xFF6E9A96,
+      ]),
+      PlainWay('cleaned', 'Cleaned, white and sunset', [
+        0xFFF4EFE2,
+        0xFF2A3A7A,
+        0xFFFF6A3A,
+        0xFFFFC83A,
+      ]),
+      PlainWay('tuned', 'Tuned, black and neon', [
+        0xFF26222E,
+        0xFFB4FF3A,
+        0xFFFF3EA5,
+        0xFF19D3F0,
+      ]),
+    ],
+    note: 'A car plate with nothing on it',
     from: ['machine'],
     rests: 'side',
   ),
@@ -2511,6 +2711,23 @@ PlainKind plainKindIn(GameItemDesign d) {
   final k = plainKind(d.part('${d.family}Kind', ''));
   return k != null && k.family == d.family ? k : plainKindsOf(d.family).first;
 }
+
+/// How good a car part is in a colourway: 'rusty', 'cleaned' or 'tuned'
+/// (exported as `quality`; the other colourways are only colours).
+const _qualities = {'rusty': 'rusty', 'cleaned': 'cleaned', 'tuned': 'tuned'};
+const Map<String, Map<String, String>> plainQuality = {
+  'headlamp': _qualities,
+  'hubcap': _qualities,
+  'coilSpring': _qualities,
+  'fanBelt': _qualities,
+  'carburettor': _qualities,
+  'blankPlate': _qualities,
+  'gear': {'rusty': 'rusty', 'steel': 'cleaned', 'teal': 'tuned'},
+  'piston': {'rusty': 'rusty', 'alu': 'cleaned', 'race': 'tuned'},
+  'sparkPlug': {'rusty': 'rusty', 'white': 'cleaned', 'pink': 'tuned'},
+  'carBattery': {'rusty': 'rusty', 'white': 'cleaned', 'grape': 'tuned'},
+  'oiler': {'rusty': 'rusty', 'copper': 'cleaned', 'green': 'tuned'},
+};
 
 /// [d]'s colourway (its kind's first if it names none).
 PlainWay plainWayIn(GameItemDesign d) {

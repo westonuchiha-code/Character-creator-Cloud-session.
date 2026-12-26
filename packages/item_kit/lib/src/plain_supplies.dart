@@ -12,6 +12,7 @@ import 'package:engine3d/engine3d.dart';
 import 'geometry.dart';
 import 'paint.dart';
 import 'plain_build.dart';
+import 'plain_junk.dart' show rustFlakes;
 import 'plain_shapes.dart';
 
 const _ink = 0xFF26262B, _white = 0xFFF4EFE2, _steel = 0xFFB9BEC6;
@@ -528,6 +529,7 @@ void _oiler(PlainBuild b) {
       a.rect(0, 22, 48, 2, shade(c[0], 0.6));
       a.rect(0, 29, 48, 1, shade(c[0], 0.6));
       a.rect(6, 0, 3, 32, 0xFFFFFFFF, a: 0.25);
+      rustFlakes(b, a, 11);
     }, edge: 'v'),
     sides: 12,
     cap0: b.mat(kind, shade(c[0], 0.7)),
@@ -583,6 +585,13 @@ void _carBattery(PlainBuild b) {
     _bolt(a, 12, 22, 14, 24, c[3]);
     a.print(32, 25, 34, 4, c[3], gap: 5);
     a.bars(52, 40, 16, 6, _ink);
+    if (b.way.id == 'rusty') {
+      // (Leaked from its posts: green and white down its front.)
+      for (final (x, w, h) in const [(10, 7, 17), (18, 3, 9), (62, 8, 22)]) {
+        a.rect(x, 0, w, h, 0xFF7FC8B4);
+        a.rect(x + 1, 0, w - 2, h - 4, 0xFFD8F0E4);
+      }
+    }
   });
   final side = b.art('plastic', c[0], 56, 56, (a) {
     a.rect(0, 0, 56, 12, c[1]);

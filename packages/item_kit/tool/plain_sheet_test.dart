@@ -127,6 +127,12 @@ void main() {
   const family = String.fromEnvironment('FAMILY');
   const only = String.fromEnvironment('ONLY');
 
+  test('every kind asked for is a kind', () {
+    for (final k in only.split(',').where((k) => k.isNotEmpty)) {
+      expect(plainKind(k), isNotNull, reason: 'ONLY=$k is no plain kind');
+    }
+  });
+
   for (final (fam, label, _) in plainFamilies) {
     if (family.isNotEmpty && fam != family) continue;
     test('plain item sheet: $fam', () async {

@@ -3360,7 +3360,8 @@ kind), `rarityName` the same in words (`common`, `uncommon`, `rare`,
 leave it behind, by the `type` monsters export with (`bat`, `rat`,
 `slime`, `spider`, `scorpionCrab`, `mushroom`), and `dog`, `cat`, `bird`,
 `reptile`, `machine` for kinds still to come; empty for things no monster
-drops. Scrap is `droppedBy` `machine`.
+drops. Scrap is `droppedBy` `machine`, and so are the car battery and
+the oil can.
 
 A game picks the colourway and wear it wants by exporting that item (or
 building it from the sidecar's `design` with `item_kit`): `parts` holds
@@ -3398,8 +3399,8 @@ these.
 | `repairKit` | a flat case of patches, glue and a small tool | 15 x 9.5 x 3.6 cm | `orange`, `blue`; `clear`, `lime` (clear lid: the contents show) | |
 | `fuelCan` | a 20 litre can: pressed sides, three carry bars | 34 x 45 x 15 cm | `red`, `olive`, `yellow`, `blue` | `holds`: `fuel`, `litres`: 20; `spout`, `handle` |
 | `oilBottle` | a litre of motor oil, its neck to one side | 236 mm tall | `gold`, `red`, `teal`, `silver` | `holds`: `oil`, `litres`: 1; `spout` |
-| `oiler` | a thumb-pump oil can with a long spout | 181 mm tall | `copper`, `red`, `green`, `brass` | `holds`: `oil`; `spout` |
-| `carBattery` | a twelve-volt battery: two posts, six cell caps | 24 x 20 x 17 cm | `black`, `white`, `green`, `grape` | `volts`: 12; `plus`, `minus` (the posts) |
+| `oiler` | a thumb-pump oil can with a long spout | 181 mm tall | `copper`, `red`, `green`, `brass`, `rusty` | `holds`: `oil`; `spout` |
+| `carBattery` | a twelve-volt battery: two posts, six cell caps | 24 x 20 x 17 cm | `black`, `white`, `green`, `grape`, `rusty` | `volts`: 12; `plus`, `minus` (the posts) |
 | `cell` | a fat torch battery | 61 mm tall | `copper`, `volt`, `lime`, `pink` | `volts`: 1.5; `plus` |
 | `bulletBox` | a card box of rounds, its tray pulled out a little | 10 x 5 x 3.6 cm | `buff`, `green`, `black`, `blue` | `rounds`: 20 |
 | `shell` | one shotgun shell, standing | 61 mm tall | `red`, `green`, `blue`, `black` | `rounds`: 1; `primer` |
@@ -3477,6 +3478,20 @@ texture. The border, back and wear stay as exported.
 | `bolts` | two bolts, a screw, a nut and a washer | 9 x 8 cm together | `zinc`, `brass`, `black`, `rusty` | `pieces`: 5 |
 | `piston` | an old piston, crown down, its rod up | 165 mm tall | `alu`, `oily`, `rusty`, `race` | `crown`, `bigEnd` |
 | `sparkPlug` | a spark plug, lying | 66 mm long | `white`, `rusty`, `pink`, `teal` | `tip`, `terminal` |
+| `headlamp` | a round headlamp, its wires cut; the rusty one cracked, the tuned one taped | 18 cm across | `rusty`, `cleaned`, `tuned` | `lens` |
+| `hubcap` | a domed hubcap lying face up, slots round it | 34 cm across | `rusty`, `cleaned`, `tuned` | |
+| `coilSpring` | a car's coil spring, standing: five turns, a painted stripe | 15 cm tall | `rusty`, `cleaned`, `tuned` | |
+| `fanBelt` | a toothed belt, lying as it hung on its three pulleys | 24 x 16 cm | `rusty` (cracked), `cleaned`, `tuned` | |
+| `carburettor` | its throat and flap in front, the fuel bowl under it, a lever and a fuel pipe | 12 cm tall | `rusty`, `cleaned`, `tuned` | `throat` |
+| `blankPlate` | a dented car plate with nothing on it: a border, bolt holes, bands of colour | 30 x 15 cm | `rusty`, `cleaned`, `tuned` | `blank`: true |
+
+**A car part's quality.** Eleven of these come `rusty`, `cleaned` and
+`tuned`, exported as `quality`, for a game that lets a player clean a
+drop up or tune it: the six car parts above by those colourways, and the
+gear (`rusty`, `steel`, `teal`), piston (`rusty`, `alu`, `race`), spark
+plug (`rusty`, `white`, `pink`), car battery (`rusty`, `white`, `grape`)
+and oil can (`rusty`, `copper`, `green`) by theirs. A colourway with no
+`quality` is only a colour.
 
 **Monster drops (`drop`)**
 

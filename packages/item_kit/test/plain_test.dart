@@ -179,6 +179,7 @@ void main() {
           expect(j['clear'], w.clear, reason: why);
           expect(j['wear'], 0.6, reason: why);
           expect(j['restsOn'], k.rests, reason: why);
+          expect(j['quality'], plainQuality[k.id]?[w.id], reason: why);
           expect(j['material'], k.material, reason: why);
           expect((j['hold'] as Map)['point'], hasLength(3), reason: why);
           expect(j['size'], hasLength(3), reason: why);
@@ -221,6 +222,15 @@ void main() {
           reason: '$why builds again from its sidecar',
         );
       }
+    }
+  });
+
+  test('a junkyard part comes rusty, cleaned and tuned', () {
+    for (final MapEntry(key: id, value: ways) in plainQuality.entries) {
+      final k = plainKind(id)!;
+      expect(ways.values.toSet(), {'rusty', 'cleaned', 'tuned'}, reason: id);
+      expect({for (final w in k.ways) w.id}, containsAll(ways.keys));
+      expect(k.from, contains('machine'), reason: id);
     }
   });
 

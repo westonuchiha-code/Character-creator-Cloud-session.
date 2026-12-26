@@ -47,6 +47,12 @@ void main() {
     Directory(_out).createSync(recursive: true);
   });
 
+  test('every kind asked for is a kind', () {
+    for (final k in _only.split(',').where((k) => k.isNotEmpty)) {
+      expect(plainKind(k), isNotNull, reason: 'ONLY=$k is no plain kind');
+    }
+  });
+
   for (final fam in families) {
     test('small icons: $fam', () async {
       final things = <(String, GameItemDesign)>[

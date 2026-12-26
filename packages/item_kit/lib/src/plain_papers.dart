@@ -167,7 +167,7 @@ int wantedFaceAt(String id, double u, double v) {
 /// A thin sheet bending along Z: [prof] its underside (z from the far
 /// edge to the near one, height), [half] its half width there. [top] and
 /// [under] lie over the whole of it; the top of step [open] is left out.
-void _sheet(
+void bentSheet(
   Facets f,
   List<(double, double)> prof,
   double half,
@@ -327,7 +327,7 @@ void _letterOpen(PlainBuild b) {
     a.print(6, 11, 60, 6, ink, gap: 5);
     a.rect(0, 22, 72, 1, shade(_white, 0.72));
   });
-  _sheet(
+  bentSheet(
     b.s,
     const [(-hz - 0.05, 0.0024), (-hz - 0.026, 0.009), (-hz - 0.0003, 0.0022)],
     0.0665,
@@ -535,7 +535,7 @@ void _wanted(PlainBuild b) {
     }
   });
   final under = b.mat('paper', shade(c[0], 0.86), w: 32, h: 48);
-  _sheet(
+  bentSheet(
     b.s,
     prof,
     hx,
@@ -626,7 +626,7 @@ void _wantedRoll(PlainBuild b) {
     along: true,
   );
   // (Its loose edge, let down in front.)
-  _sheet(
+  bentSheet(
     b.s,
     const [(0.004, 0), (0.026, 0), (0.035, 0.004)],
     hx,

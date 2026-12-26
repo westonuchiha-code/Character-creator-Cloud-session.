@@ -79,6 +79,12 @@ const plainIcons = <String, IconView>{
   'plate': IconView(yaw: 0.4, pitch: -0.8),
   'bolts': IconView(pitch: -1.35),
   'piston': _stands,
+  'headlamp': IconView(yaw: 0.45, pitch: -0.15),
+  'hubcap': IconView(pitch: -1.2, roll: 0.15),
+  'coilSpring': IconView(yaw: 0.3, pitch: -0.2, roll: 0.35),
+  'fanBelt': IconView(yaw: 0.2, pitch: -0.8, roll: 0.2),
+  'carburettor': IconView(yaw: 0.5, pitch: -0.25),
+  'blankPlate': IconView(pitch: -1.15, roll: 0.2),
   'sparkPlug': _long,
   // Monster drops.
   'fang': IconView(yaw: 0.4, pitch: -0.8),

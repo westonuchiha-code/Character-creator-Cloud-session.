@@ -1660,8 +1660,10 @@ Each family has its own categories:
     inside.
   - **Scrap** (to collect or sell): Gear, Double gear, Pipe piece, Wire
     coil, Circuit board, Bent metal plate, Screws and bolts, Old piston,
-    Spark plug. Colourways are the metal or its paint (steel, brass,
-    rusty iron, machine colours); Wear adds rust, tarnish and chips.
+    Spark plug, Headlamp, Hubcap, Coil spring, Fan belt, Carburettor,
+    Dented blank plate. Colourways are the metal or its paint (steel,
+    brass, rusty iron, machine colours); the car parts come rusty,
+    cleaned and tuned. Wear adds rust, tarnish and chips.
   - **Monster drops** (what monsters leave behind): Fang, Claw, Bone,
     Rolled pelt, Bat wing, Slime in a jar, Slime jelly (a see-through
     blob), Spider silk, Venom sac, Shell plate, Stinger, Spore pouch,

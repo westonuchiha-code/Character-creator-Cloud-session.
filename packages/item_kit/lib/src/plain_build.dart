@@ -22,6 +22,7 @@ import 'plain_icons.dart';
 import 'plain_items.dart';
 import 'plain_materials.dart';
 import 'plain_keyitems.dart';
+import 'plain_junk.dart';
 import 'plain_papers.dart';
 import 'plain_scrap.dart';
 import 'plain_supplies.dart';
@@ -96,6 +97,7 @@ final Map<String, PlainBuilder> _builders = {
   ...paperBuilders,
   ...carriedBuilders,
   ...scrapBuilders,
+  ...junkBuilders,
   ...dropBuilders,
   ...materialBuilders,
   ...trinketBuilders,
@@ -147,6 +149,7 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
       'clear': way.clear,
       'wear': (wear * 100).round() / 100,
       'restsOn': kind.rests,
+      'quality': ?plainQuality[kind.id]?[way.id],
       // (Suggestions a game may ignore: prices and effects are its own.)
       'suggest': {
         'role': plainRoleOf(kind),
