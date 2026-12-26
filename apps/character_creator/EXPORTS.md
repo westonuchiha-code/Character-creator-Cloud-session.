@@ -6068,6 +6068,7 @@ is added to the folder's name rather than writing into another).
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
   paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
   energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
+  ui/ui.json, <name>.png, <name>.ui.json, <name>.pixelforge.json ...   (the Game UI themes and racing HUD styles ticked: Game UI)
   fonts/fonts.json, <id>.ttf, <id>.png, <id>.fnt, <id>.bmfont.json   (when "Our fonts" is ticked: Fonts)
   lighting/lighting.json, shadow_blots.png      (every pack: the lighting set; the suite's EXPORTS.md, Lighting)
   equip/<name> equip/equip.json and its files   (equip sets)
@@ -6090,6 +6091,7 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
 | `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
 | `energy` | (when it holds a character, or "Every effect" is ticked) `{file, bytes, files}`: `energy/energy_attacks.json` and every file of `energy/` (path: bytes); see Energy attacks |
+| `ui` | (when a Game UI theme or racing HUD style is ticked) `{file, bytes, themes, racingStyles, files}`: `ui/ui.json` (the list of the pieces), the theme and style ids packed, and every file of `ui/` (path: bytes); see Game UI |
 | `fonts` | (when "Our fonts" is ticked) `{file, bytes, files}`: `fonts/fonts.json` (the list of the eight fonts) and every file of `fonts/` (path: bytes); see Fonts |
 | `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the suite's `EXPORTS.md`, Lighting |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
@@ -7157,6 +7159,31 @@ is a theme's palette. The sidecar:
 | `filter`, `premultipliedAlpha` | `"nearest"` (`"linear"` for the racing HUD's smooth pieces), `false` |
 | `palette`, `editable`, `about` | the theme palette file, the Pixel Forge file (not there for smooth pieces), one line saying what it is |
 | `hud` | racing HUD pieces only: what a game needs to fill and move it (below) |
+
+In a game pack (the Game pack's "Game UI" tick boxes): the menu and
+battle pieces of each theme ticked (with any theme, the pieces that have
+their own colours once) and the racing HUD of each style ticked (the
+Retro Pixel style in all its themes) go in the pack's `ui/` folder, the
+same files as above, with the theme palettes, `racing_hud.json` (with any
+racing HUD piece) and a list file **`ui.json`**:
+
+| Key | Value |
+|-----|-------|
+| `kind`, `version` | `game_ui`, 1 |
+| `themes` | the themes whose pieces are there (`ps1`, `clean`, `parchment`, `neon`, `candy`, `iron`) |
+| `racingStyles` | the racing HUD styles there (`sim`, `dash`, `neon`, `glass`, `minimal`, `arcade`, `retro`, `tv`, `sport`, `lcd`) |
+| `racingHud` | (with any racing HUD piece) `racing_hud.json` |
+| `pieces` | every piece: `name` (its files' name), `id` (without the theme), `group`, `theme` (null: own colours), `kind` (as its sidecar's), `image` (the PNG), `sidecar` (the `.ui.json`), `editable` (the `.pixelforge.json`, pixel art only) |
+
+A game reads `ui/ui.json`, picks pieces by `id` and `theme`, and loads
+each `image` with its `sidecar`. Sizes: a theme about 130 KB, the pieces
+with their own colours about 500 KB once, a racing HUD style about 2.5 MB
+(all ten: 25 MB, which is why they are ticked one by one). Checked by
+`packages/game_ui_kit/test/game_ui_kit_test.dart` (every theme and style
+together is the whole kit; the files are the ones the Game UI page
+writes) and `apps/character_creator/test/pack_ui_test.dart` (a theme and
+a style packed and read back from `pack.json`: every picture the size its
+description says).
 
 Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
 `mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,

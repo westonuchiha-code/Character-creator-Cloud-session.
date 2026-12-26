@@ -3415,6 +3415,12 @@ things into one folder a game can load.
    each weapon a packed character carries. It is the same picture **Make
    inventory icon** saves, so you no longer need to make them one by one
    for a pack.
+   Under **Game UI**, tick a theme (PS1, Clean, Parchment, Neon, Candy,
+   Iron) to get the menu and battle pieces in that theme (arrows, cursors,
+   buttons, prompts, numbers, icons, windows, bars: under 1 MB), and tick
+   a **Racing HUD** style to get that style (about 2.5 MB each). They go in
+   `ui/` with `ui.json` listing them (section 22). The racing HUD is a
+   style at a time because all ten together are 25 MB.
    **Our fonts** puts all eight pixel fonts in `fonts/` (section 24; about
    1 MB).
    Also above the lists: **Every effect and emote** (the flipbook sheets and
@@ -3867,6 +3873,10 @@ screens with soft edges, so they come as `<name>.png` and
 style (`neon_speedo`). Full detail for game makers: EXPORTS.md, "Racing
 HUD: ten styles". A single export also goes to the Asset Locker's
 Sprites.
+
+The **Game pack** (section 15) can take the kit too: tick the themes and
+the racing HUD styles you want under **Game UI** there, and they go in the
+pack's `ui/` folder with a list file, `ui.json`.
 
 ---
 

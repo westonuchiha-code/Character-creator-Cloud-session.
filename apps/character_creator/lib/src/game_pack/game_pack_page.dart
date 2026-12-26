@@ -9,6 +9,7 @@ import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
+import 'package:game_ui_kit/game_ui_kit.dart' show racingStyles, uiThemes;
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadKind;
 
@@ -98,6 +99,11 @@ class GamePackPageState extends State<GamePackPage> {
 
   /// Also: our own pixel fonts.
   bool withFonts = false;
+
+  /// What [picked] holds for the Game UI pieces in theme [id], and for
+  /// the racing HUD in style [id].
+  static String uiThemeId(String id) => 'ui:$id';
+  static String uiStyleId(String id) => 'hud:$id';
 
   /// Whether there is anything to pack.
   bool get anything => picked.isNotEmpty || withEffects || withFonts;
@@ -212,6 +218,14 @@ class GamePackPageState extends State<GamePackPage> {
         // (with every effect: the energy attacks' pieces too)
         energy: withEffects,
         fonts: withFonts,
+        uiThemes: [
+          for (final t in uiThemes)
+            if (picked.contains(uiThemeId(t.id))) t.id,
+        ],
+        uiStyles: [
+          for (final h in racingStyles)
+            if (picked.contains(uiStyleId(h.id))) h.id,
+        ],
         portraits: withPortraits
             ? (c) => packPortraitsOf(c.design, widget.look)
             : null,
@@ -424,6 +438,48 @@ class GamePackPageState extends State<GamePackPage> {
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
+        ),
+      // The Game UI kit, a theme and a racing HUD style at a time (the
+      // whole kit is 26 MB, nearly all of it the racing HUD).
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 10, 4, 0),
+        child: Text(
+          'Game UI (${uiThemes.length + racingStyles.length})',
+          style: Cc.head(15),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(12, 2, 12, 4),
+        child: Text(
+          'Menu and battle pieces (arrows, cursors, buttons, prompts, '
+          'numbers, icons, windows, bars) in each theme ticked, and the '
+          'racing HUD in each style ticked.',
+          style: Cc.label(12, color: Cc.dim),
+        ),
+      ),
+      for (final t in uiThemes)
+        CheckboxListTile(
+          key: ValueKey('pack ui ${t.id}'),
+          dense: true,
+          value: picked.contains(uiThemeId(t.id)),
+          onChanged: busy ? null : (_) => _toggle(uiThemeId(t.id)),
+          secondary: const SizedBox.square(
+            dimension: 40,
+            child: Icon(Icons.grid_view),
+          ),
+          title: Text('Game UI: ${t.name} theme'),
+        ),
+      for (final h in racingStyles)
+        CheckboxListTile(
+          key: ValueKey('pack hud ${h.id}'),
+          dense: true,
+          value: picked.contains(uiStyleId(h.id)),
+          onChanged: busy ? null : (_) => _toggle(uiStyleId(h.id)),
+          secondary: const SizedBox.square(
+            dimension: 40,
+            child: Icon(Icons.speed_outlined),
+          ),
+          title: Text('Racing HUD: ${h.name}'),
         ),
       // An equip set per player character ticked: its bare body and the
       // clothes of every character packed (and its own), fitted to it.

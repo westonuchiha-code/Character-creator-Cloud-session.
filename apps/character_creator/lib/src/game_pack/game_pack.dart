@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart' show racingFitProfileJson, racingProfile;
 import 'package:character_kit/facet.dart';
+import 'package:game_ui_kit/game_ui_kit.dart' show uiKitFiles, uiKitListFile;
 import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
 import 'package:lighting_kit/lighting_kit.dart'
     show lightingSetBytes, lightingSetFile, shadowBlotsFile, shadowBlotsPng;
@@ -260,6 +261,22 @@ Map<String, Uint8List> packEnergyJob(Object? _) => energyFiles();
 Future<Map<String, Uint8List>> packEnergyInBackground() =>
     runInBackground(packEnergyJob, null);
 
+/// The pack's folder for the Game UI pieces (EXPORTS.md, Game UI).
+const packUiFolder = 'ui';
+
+/// The Game UI pieces a pack carries: the menu and battle pieces in the
+/// themes [job] names first, the racing HUD in the styles it names
+/// second (game_ui_kit's [uiKitFiles]: each piece's files as the Game UI
+/// page writes them, and `ui.json`), by file name, run in the
+/// background.
+Map<String, Uint8List> packUiJob((List<String>, List<String>) job) =>
+    uiKitFiles(themes: job.$1, styles: job.$2);
+
+/// [packUiJob] in the background.
+Future<Map<String, Uint8List>> packUiInBackground(
+  (List<String>, List<String>) job,
+) => runInBackground(packUiJob, job);
+
 /// The pack's folder for our fonts (EXPORTS.md, Fonts).
 const packFontsFolder = 'fonts';
 
@@ -329,6 +346,8 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// `paint_marks/`. A pack with a character in it (every character's
 /// file has the energy clips), or made with [energy] (every effect
 /// picked), also gets the energy attacks' effects, once, in `energy/`.
+/// With [uiThemes] or [uiStyles] (ids of game_ui_kit's themes and racing
+/// HUD styles), those Game UI pieces go in `ui/`, with `ui.json`.
 /// With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
 /// glyph sheet with its metrics, and `fonts.json`: font_export.dart).
 /// Each of [places] (whole buildings and dungeons: place_export.dart)
@@ -347,6 +366,8 @@ Future<PackResult> writeGamePack(
   List<RoomBuilding> places = const [],
   bool energy = false,
   bool fonts = false,
+  List<String> uiThemes = const [],
+  List<String> uiStyles = const [],
   PackPortraits? portraits,
   PackIcon? icons,
   PackEffectBuilder buildEffect = packEffectInBackground,
@@ -363,6 +384,9 @@ Future<PackResult> writeGamePack(
       placeRoomInBackground,
   Future<Map<String, Uint8List>> Function(List<String>? ids) buildFonts =
       fontSetInBackground,
+  Future<Map<String, Uint8List>> Function((List<String>, List<String>) job)
+      buildUi =
+      packUiInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -694,6 +718,23 @@ Future<PackResult> writeGamePack(
       },
     };
   }
+  // The Game UI pieces, in the themes and racing styles asked for.
+  Map<String, Object?>? ui;
+  if (uiThemes.isNotEmpty || uiStyles.isNotEmpty) {
+    final files = await buildUi((uiThemes, uiStyles));
+    for (final e in files.entries) {
+      await fs.write('$folder/$packUiFolder/${e.key}', e.value);
+    }
+    ui = {
+      'file': '$packUiFolder/$uiKitListFile',
+      'bytes': files[uiKitListFile]!.length,
+      'themes': uiThemes,
+      'racingStyles': uiStyles,
+      'files': {
+        for (final e in files.entries) '$packUiFolder/${e.key}': e.value.length,
+      },
+    };
+  }
   // Our fonts, when asked for.
   Map<String, Object?>? fontSet;
   if (fonts) {
@@ -735,6 +776,7 @@ Future<PackResult> writeGamePack(
     if (fitProfiles.isNotEmpty) 'fitProfiles': fitProfiles,
     'paintMarks': ?paintMarks,
     'energy': ?energyFx,
+    'ui': ?ui,
     'fonts': ?fontSet,
     'lighting': lighting,
   };
