@@ -46,8 +46,9 @@ void main() {
       'sky_strike',
     ]);
     final names = vfxLibrary.map((e) => e.name).toList();
+    final at = names.indexOf(wastelandEffects.first.name);
     expect(
-      names.sublist(names.length - wastelandEffects.length),
+      names.sublist(at, at + wastelandEffects.length),
       wastelandEffects.map((e) => e.name),
     );
     expect(names.toSet().length, names.length, reason: 'unique names');

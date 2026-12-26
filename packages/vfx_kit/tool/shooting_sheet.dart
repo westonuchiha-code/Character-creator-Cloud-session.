@@ -60,7 +60,7 @@ void main(List<String> a) {
     for (final fx
         in a.length > 2
             ? [...shootingVariants(), ...wastelandVariants()]
-            : [...shootingEffects, ...wastelandEffects])
+            : [...shootingEffects, ...wastelandEffects, ...moreEffects])
       if (names == null || names.any((n) => fx.name.startsWith(n))) fx,
   ];
   Directory(dir).createSync(recursive: true);

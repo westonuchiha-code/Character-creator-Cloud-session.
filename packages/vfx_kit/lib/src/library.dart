@@ -206,4 +206,5 @@ final vfxLibrary = [
   ...racingEffects,
   ...shootingEffects,
   ...wastelandEffects,
+  ...moreEffects,
 ];

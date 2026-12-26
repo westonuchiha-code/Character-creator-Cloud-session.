@@ -7,7 +7,7 @@ import 'png.dart';
 import 'racing.dart' show racingEffects, racingFrame;
 import 'render.dart';
 import 'road.dart' show roadEffects, rimSparkFrame;
-import 'shooting.dart' show isShooting, isWasteland, shootingFrame;
+import 'shooting.dart' show isShooting, isWasteland, moreFrame, shootingFrame;
 
 /// The frame size (pixels, square) [fx] is exported at: the size it
 /// was drawn and approved at. The racing effects (racing.dart:
@@ -19,6 +19,7 @@ int exportFrameSize(VfxEffect fx) {
   if (racingEffects.contains(fx)) return racingFrame(fx);
   if (roadEffects.contains(fx)) return rimSparkFrame(fx);
   if (isShooting(fx) || isWasteland(fx)) return shootingFrame(fx);
+  if (moreFrame(fx) case final n?) return n;
   return 64;
 }
 

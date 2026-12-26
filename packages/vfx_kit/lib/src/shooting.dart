@@ -15,7 +15,10 @@ import 'dart:math' as math;
 
 import 'effect.dart';
 import 'magic.dart' show magicTints;
+import 'racing.dart' show racingFrame, tyreSmokePuff, tyreSmokes;
 
+part 'driving.dart';
+part 'more.dart';
 part 'wasteland.dart';
 
 /// The colours the tintable shooting effects can be given.

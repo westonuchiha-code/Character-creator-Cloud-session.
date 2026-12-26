@@ -65,7 +65,11 @@ PackEffect packEffectJob(String name) {
   const enc = JsonEncoder.withIndent('  ');
   // (A colour version of a shooting or wasteland effect:
   // `<name>_<tint>`.)
-  for (final fx in [...shootingVariants(), ...wastelandVariants()]) {
+  for (final fx in [
+    ...shootingVariants(),
+    ...wastelandVariants(),
+    for (final (fx, _) in moreVariants()) fx,
+  ]) {
     if (fx.name != name) continue;
     return (
       png: encodePng(renderSheet(fx)),
@@ -110,6 +114,7 @@ List<(String name, String group)> allPackEffects() => [
   for (final i in effectItems()) (i.name, i.group),
   for (final fx in shootingVariants()) (fx.name, 'Shooting'),
   for (final fx in wastelandVariants()) (fx.name, 'Wasteland'),
+  for (final (fx, group) in moreVariants()) (fx.name, group),
 ];
 
 /// A character's portrait for each basic emotion ([portraitEmotions]) as

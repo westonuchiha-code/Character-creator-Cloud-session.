@@ -43,7 +43,7 @@ Future<void> openEffects(BuildContext context, {PadKind? pad}) =>
     );
 
 /// The groups, in tab order.
-const effectGroups = [
+final effectGroups = [
   'Effects',
   'Smoke',
   'Vape spells',
@@ -53,6 +53,7 @@ const effectGroups = [
   'Emotes',
   'Shooting',
   'Wasteland',
+  ...moreEffectGroups.keys,
 ];
 
 /// One thing in the list: an effect of the library or an emote.
@@ -69,10 +70,13 @@ class FxItem {
       magicTintable.contains(name) ||
       shootingTintable.contains(name) ||
       wastelandTintable.contains(name) ||
+      tyreSmokeNames.contains(name) ||
       fieldTintable.contains(name);
 
   /// The tints it can be given (null: as authored or as made).
-  Map<String, int?> get tints => group == 'Smoke'
+  Map<String, int?> get tints => tyreSmokeNames.contains(name)
+      ? tyreSmokeChoices
+      : group == 'Smoke'
       ? effectTints
       : group == 'Shooting' || group == 'Wasteland'
       ? shootingTintChoices
@@ -94,22 +98,23 @@ List<FxItem> effectItems() {
     for (final f in vfxLibrary)
       FxItem(
         f.name,
-        shooting.contains(f.name)
-            ? 'Shooting'
-            : wasteland.contains(f.name)
-            ? 'Wasteland'
-            : field.contains(f.name)
-            ? 'Field'
-            : smoke.contains(f.name)
-            ? 'Smoke'
-            : magic.contains(f.name)
-            ? 'Magic'
-            : spells.contains(f.name) || f.name.startsWith('vape_')
-            ? 'Vape spells'
-            : status.contains(f.name) ||
-                  (f.name.endsWith('_hit') && f.name != 'blunt_hit')
-            ? 'Status'
-            : 'Effects',
+        moreGroupOf(f.name) ??
+            (shooting.contains(f.name)
+                ? 'Shooting'
+                : wasteland.contains(f.name)
+                ? 'Wasteland'
+                : field.contains(f.name)
+                ? 'Field'
+                : smoke.contains(f.name)
+                ? 'Smoke'
+                : magic.contains(f.name)
+                ? 'Magic'
+                : spells.contains(f.name) || f.name.startsWith('vape_')
+                ? 'Vape spells'
+                : status.contains(f.name) ||
+                      (f.name.endsWith('_hit') && f.name != 'blunt_hit')
+                ? 'Status'
+                : 'Effects'),
         fx: f,
       ),
     for (final n in emoteGlyphs.keys) FxItem('emote_$n', 'Emotes'),
@@ -128,6 +133,9 @@ final effectTints = <String, int?>{'white': null, ...smokeTints};
 
 /// The tints a tintable magic effect can be given (null: as made).
 final magicTintChoices = <String, int?>{'as made': null, ...magicTints};
+
+/// The colours the tyre smoke can be given (null: white).
+final tyreSmokeChoices = <String, int?>{'white': null, ...tyreSmokeTints};
 
 /// The tints a tintable shooting effect can be given (null: as made).
 final shootingTintChoices = <String, int?>{'as made': null, ...shootingTints};

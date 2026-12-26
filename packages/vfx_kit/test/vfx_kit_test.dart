@@ -462,6 +462,8 @@ void main() {
       'head',
       'hand',
       'rimContact',
+      // (The whole screen: speed lines.)
+      'screen',
       // (A car's: racing.dart's effects, its file's racing seats.)
       ...racingAnchors,
     };

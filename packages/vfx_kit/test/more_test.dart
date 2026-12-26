@@ -1,0 +1,220 @@
+// The later groups (Driving...): every effect in the library, drawn in
+// every frame, readable on bright and dark, told apart in its first
+// frames, and read back from its exported files.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:test/test.dart';
+import 'package:vfx_kit/vfx_kit.dart';
+
+/// Light and dark solid pixels of [frames].
+(int, int) _tones(List<FxImage> frames) {
+  var dark = 0, light = 0;
+  for (final f in frames) {
+    for (var i = 0; i < f.rgba.length; i += 4) {
+      if (f.rgba[i + 3] < 90) continue;
+      final lum = (f.rgba[i] * 3 + f.rgba[i + 1] * 6 + f.rgba[i + 2]) / 10;
+      if (lum < 125) dark++;
+      if (lum > 165) light++;
+    }
+  }
+  return (dark, light);
+}
+
+/// The box of what is solid in [f]: (width, height) in pixels.
+(int, int) _box(FxImage f) {
+  var x0 = f.width, x1 = -1, y0 = f.height, y1 = -1;
+  for (var y = 0; y < f.height; y++) {
+    for (var x = 0; x < f.width; x++) {
+      if (f.rgba[(y * f.width + x) * 4 + 3] < 90) continue;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  return x1 < 0 ? (0, 0) : (x1 - x0 + 1, y1 - y0 + 1);
+}
+
+void main() {
+  test('the groups, in the library after the wasteland effects', () {
+    expect(moreEffectGroups.keys, ['Driving']);
+    expect(drivingEffects.map((e) => e.name), [
+      'wall_sparks',
+      'speed_lines',
+      'speed_lines_side',
+      'skid_mark',
+      'skid_mark_strip',
+      'car_bonk',
+      'confetti_burst',
+      'confetti_fall',
+    ]);
+    final names = vfxLibrary.map((e) => e.name).toList();
+    expect(names.toSet().length, names.length, reason: 'unique names');
+    expect(
+      names.sublist(names.length - moreEffects.length),
+      moreEffects.map((e) => e.name),
+    );
+    for (final fx in moreEffects) {
+      expect(moreGroupOf(fx.name), isNotNull);
+      expect(fx.blend, BlendMode.alpha, reason: fx.name);
+      expect(isShooting(fx) || isWasteland(fx), isFalse, reason: fx.name);
+    }
+    expect(moreGroupOf('rain'), isNull);
+  });
+
+  test('every frame drawn, at the shooting effects\' scale; loops are '
+      'seamless', () {
+    for (final fx in moreEffects) {
+      final n = exportFrameSize(fx);
+      expect(n, shootingFrame(fx), reason: fx.name);
+      final frames = renderFrames(fx, size: n);
+      expect(frames, hasLength(fx.frames));
+      for (final (i, f) in frames.indexed) {
+        expect(f.litPixels, greaterThan(2), reason: '${fx.name} frame $i');
+      }
+      if (fx.loop) expect(fx.seamless, isTrue, reason: fx.name);
+    }
+  });
+
+  test('they read on bright and on dark: light and dark pixels in each', () {
+    for (final fx in moreEffects) {
+      final (dark, light) = _tones(renderFrames(fx, size: exportFrameSize(fx)));
+      // A skid mark is black rubber and nothing else.
+      if (!fx.name.startsWith('skid_mark')) {
+        expect(light, greaterThan(12), reason: '${fx.name} light');
+      }
+      expect(dark, greaterThan(12), reason: '${fx.name} dark');
+    }
+  });
+
+  test('driving: each has its own shape from the start', () {
+    FxImage first(VfxEffect fx, [double t = 0.03]) =>
+        renderFrame(fx, t, size: exportFrameSize(fx));
+    // The bonk is taller than wide (it squeezes out across the hit).
+    final (bw, bh) = _box(first(carBonk));
+    expect(bh, greaterThan(bw * 1.5));
+    // Wall sparks are thrown back: all but the contact is left of it.
+    final n = exportFrameSize(wallSparks);
+    final f = renderFrame(wallSparks, 0.2, size: n);
+    var left = 0, right = 0;
+    final px = (wallSparks.pivotX * n).round();
+    for (var y = 0; y < n; y++) {
+      for (var x = 0; x < n; x++) {
+        if (f.rgba[(y * n + x) * 4 + 3] < 90) continue;
+        x < px - 2 ? left++ : right++;
+      }
+    }
+    expect(left, greaterThan(right * 2));
+    expect(wallSparks.aimDegrees, 180);
+    // Speed lines keep the middle of the screen clear.
+    final sn = exportFrameSize(speedLines);
+    for (final s in renderFrames(speedLines, size: sn)) {
+      for (var y = sn * 3 ~/ 8; y < sn * 5 ~/ 8; y++) {
+        for (var x = sn * 3 ~/ 8; x < sn * 5 ~/ 8; x++) {
+          expect(s.rgba[(y * sn + x) * 4 + 3], lessThan(90));
+        }
+      }
+    }
+    // Confetti goes up in a fan: wider later than at the start, and in
+    // at least five colours.
+    final c0 = _box(first(confettiBurst)), c1 = _box(first(confettiBurst, 0.3));
+    expect(c1.$1, greaterThan(c0.$1 * 2));
+    final cf = first(confettiBurst, 0.3);
+    final hues = <int>{};
+    for (var i = 0; i < cf.rgba.length; i += 4) {
+      if (cf.rgba[i + 3] < 250) continue;
+      hues.add(
+        (cf.rgba[i] >> 6) << 4 |
+            (cf.rgba[i + 1] >> 6) << 2 |
+            cf.rgba[i + 2] >> 6,
+      );
+    }
+    expect(hues.length, greaterThanOrEqualTo(5));
+    expect(confettiFall.tile, isTrue);
+    expect(speedLinesSide.tile, isTrue);
+  });
+
+  test('skid marks: a strip that meets itself, a start that joins on', () {
+    final n = exportFrameSize(skidMarkStrip);
+    expect(skidMarkStrip.frames, 1);
+    expect(skidMarkStrip.strip, isTrue);
+    final strip = renderFrames(skidMarkStrip, size: n).single;
+    final start = renderFrames(skidMark, size: n).single;
+    int column(FxImage f, int x) {
+      var c = 0;
+      for (var y = 0; y < n; y++) {
+        if (f.rgba[(y * n + x) * 4 + 3] > 60) c++;
+      }
+      return c;
+    }
+
+    // The stripe runs edge to edge, about as thick all along, in the
+    // middle of the square; nothing above or below it.
+    for (var x = 0; x < n; x++) {
+      expect(column(strip, x), inInclusiveRange(5, 16), reason: 'x $x');
+    }
+    for (var y = 0; y < n; y++) {
+      if ((y - n / 2).abs() < 10) continue;
+      for (var x = 0; x < n; x++) {
+        expect(strip.rgba[(y * n + x) * 4 + 3], 0);
+      }
+    }
+    // The start is thin at the left and the strip's thickness at the
+    // right edge, where the strip joins on.
+    expect(column(start, 2), lessThan(column(start, n - 2) - 3));
+    expect(column(start, n - 2), inInclusiveRange(5, 16));
+    expect(column(start, n ~/ 2), lessThan(column(start, n - 2) + 1));
+  });
+
+  test('tyre smoke comes in colours, at the white smoke\'s frame size', () {
+    final colours = tyreSmokeColours();
+    expect(colours, hasLength(4 * tyreSmokeTints.length));
+    expect(moreVariants().map((v) => v.$1.name), colours.map((c) => c.$1.name));
+    for (final (fx, base) in colours) {
+      expect(tyreSmokeNames, contains(base.name));
+      expect(fx.name, startsWith('${base.name}_'));
+      expect(exportFrameSize(fx), exportFrameSize(base), reason: fx.name);
+      expect(fx.tint, isNot(base.tint));
+    }
+    // Red smoke is red: more red than blue in what is drawn.
+    final red = colours.firstWhere((c) => c.$1.name == 'tyre_smoke_medium_red');
+    final f = renderFrame(red.$1, 0.5, size: exportFrameSize(red.$1));
+    var r = 0, b = 0;
+    for (var i = 0; i < f.rgba.length; i += 4) {
+      if (f.rgba[i + 3] < 60) continue;
+      r += f.rgba[i];
+      b += f.rgba[i + 2];
+    }
+    expect(r, greaterThan(b * 1.5));
+  });
+
+  test('they export and read back', () {
+    final dir = Directory.systemTemp.createTempSync('vfx_more');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    for (final fx in [...moreEffects, for (final (v, _) in moreVariants()) v]) {
+      exportEffect(fx, dir.path);
+      final j = jsonDecode(
+        File('${dir.path}/${fx.name}.vfx.json').readAsStringSync(),
+      ) as Map<String, Object?>;
+      expect(j['format'], 'vfx-flipbook/1');
+      expect(j['name'], fx.name);
+      expect(j['frameCount'], fx.frames);
+      expect(j['frameWidth'], exportFrameSize(fx));
+      expect(j['loop'], fx.loop);
+      expect(j['aimDegrees'], fx.aimDegrees);
+      final back = VfxEffect.fromJson(
+        (j['effect'] as Map).cast<String, Object?>(),
+      );
+      expect(back.emitters, hasLength(fx.emitters.length));
+      expect(back.tile, fx.tile);
+      expect(back.strip, fx.strip);
+      final png = File('${dir.path}/${fx.name}.png').readAsBytesSync();
+      // PNG header: width, height.
+      final w = (png[16] << 24) | (png[17] << 16) | (png[18] << 8) | png[19];
+      final h = (png[20] << 24) | (png[21] << 16) | (png[22] << 8) | png[23];
+      expect(w, exportFrameSize(fx) * fx.frames, reason: fx.name);
+      expect(h, exportFrameSize(fx));
+    }
+  });
+}

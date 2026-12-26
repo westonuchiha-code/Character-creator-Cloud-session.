@@ -3131,7 +3131,7 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Emotes, Shooting, Wasteland.**
+Field, Emotes, Shooting, Wasteland, Driving.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3221,6 +3221,13 @@ Field, Emotes, Shooting, Wasteland.**
   out (a handful, and a looping stream) and a strike from the sky (a
   shell comes down, then the big blast). The shock and the two acid
   effects can be **tinted** like the shooting ones. Flat effects only.
+- Driving: what the car effects in the first group lacked. Sparks off
+  a wall (looping), speed lines for the whole screen and a side-on
+  tile of them, a skid mark to lay on the road (a start piece and a
+  strip that joins on for any length), a bonk between two cars,
+  confetti shot up and confetti coming down. The **tyre smoke** (in the
+  Effects group) can now be coloured: left/right picks white, red,
+  blue, yellow, green, pink or purple. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

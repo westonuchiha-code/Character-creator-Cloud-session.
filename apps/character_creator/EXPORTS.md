@@ -6693,6 +6693,40 @@ Tests: `packages/vfx_kit/test/wasteland_test.dart`,
 `dart run tool/shooting_sheet.dart <dir> sandstorm,dust_,heat_,machine_,oil_,acid_,missile_,rocket_salvo,casings_,sky_`
 in `packages/vfx_kit`.
 
+### Driving (more)
+
+What the racing set lacked, the Effects screen's **Driving** group, made
+and exported like the shooting effects (same files, about 40 pixels a
+metre, all `alpha` in solid colours so they show on a bright road). As
+authored the car goes right. What the racing set already has is not
+made again: tyre smoke, floor scrape sparks, boost and nitro flames,
+backfire pops, dirt, gravel, grass, water and snow spray, the shallows,
+the trails, and steam, oil smoke and black smoke in three strengths
+each (see the racing effects above); a pick-up is `item_pickup`.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `wall_sparks` | **loop**: a fan of sparks thrown back up and down a wall from a white-hot point, a glowing scratch behind it | the point the car's side touches the wall (`impact`); `aimDegrees` 180 (thrown back) |
+| `speed_lines` | **loop**: wedges and lines racing out round the edge, the middle clear | the whole screen (`screen`): stretch it over the view, the pivot on the point the car heads for |
+| `speed_lines_side` | **loop, tile**: streaks flying back past the car, seen from the side | a 2 m tile that meets itself on every edge (`screen`): lay it over the scene or in strips |
+| `skid_mark` | **one still picture**, a decal: where a mark begins, thin and faint at the left, the full stripe at the right edge | lay it flat on the road (`tyreContact`), 1 m square, the stripe along x through the middle; turned round it ends a mark |
+| `skid_mark_strip` | **one still picture, strip**: a 1 m length of one tyre's black stripe that meets itself left and right | lay squares end to end after `skid_mark` for any length (`tile.metres`), bending the row along the car's path; one row a tyre |
+| `car_bonk` | two cars touching: a bright bar across the line of the hit, chips off both its ends, a ring, flecks of red and blue paint | the point they touch (`impact`); `aimDegrees` 0 is the line of the hit |
+| `confetti_burst` | paper in six colours shot up in a fan, slowing and fluttering down, with ribbons | the cannon's mouth on the ground (`feet`) |
+| `confetti_fall` | **loop, tile**: confetti coming down | a 2 m tile from the ground up, like `snow` |
+
+`anchor` `screen` is new: the effect belongs to the view, not to a
+place in the world. **Tyre smoke in colours**: the racing set's
+`tyre_smoke_light`, `_medium`, `_heavy` and `tyre_smoke_puff` also come
+as `<name>_<colour>` in red, blue, yellow, green, pink and purple (the
+Effects screen: left/right on a tyre smoke; a game pack holds every
+colour), at the white smoke's frame size, with `tint` in the file.
+
+Tests: `packages/vfx_kit/test/more_test.dart`,
+`apps/character_creator/test/more_effects_test.dart`. Review sheet:
+`dart run tool/shooting_sheet.dart <dir> wall_sparks,speed_lines,skid_mark,car_bonk,confetti`
+in `packages/vfx_kit`.
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
