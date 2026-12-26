@@ -1,4 +1,4 @@
-// Renders the library to WAV files and sfx.json.
+// Renders the library to WAV files, sfx.json and creator_sounds.json.
 //   dart run sfx_kit:export <folder> [group or name ...] [--seed=N]
 import 'dart:io';
 

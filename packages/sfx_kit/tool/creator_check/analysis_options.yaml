@@ -1,0 +1,8 @@
+# It reads the Character Creator's own lists, which are not a public
+# library.
+analyzer:
+  exclude:
+    - build/**
+linter:
+  rules:
+    implementation_imports: false

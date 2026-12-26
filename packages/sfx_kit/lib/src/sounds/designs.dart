@@ -88,20 +88,20 @@ const _what = <String, String>{
 Sig _f(Float32List x) => Float64List.fromList(x);
 
 /// A drum from the drum machine, played at [rate] of its own speed.
-Sig _drum(Knobs k, Float32List x, double rate) => speed(_f(x), k.f(rate));
+Sig drum(Knobs k, Float32List x, double rate) => speed(_f(x), k.f(rate));
 
 /// A short rough tear of noise round [hz]: the part of a big hit that a
 /// small speaker can still play.
-Sig _tear(Knobs k, double sec, double hz) =>
+Sig tear(Knobs k, double sec, double hz) =>
     decay(drive(bp(white(k.d(sec), k.r), k.f(hz), q: 0.9), 2), k.d(sec / 5));
 
 /// A big sound's room, with the lowest bass held back: the weight should
 /// come from the body of the hit, not from what only a subwoofer plays.
-Sig _big(Knobs k, double size, List<Sig> parts) =>
+Sig big(Knobs k, double size, List<Sig> parts) =>
     shelfLow(room(mix(parts), size: size, mix: 0.14, tail: 0.3), k.f(170), -7);
 
 /// A speech chip saying [text]. [hz] is the voice's pitch.
-Sig _say(
+Sig say(
   Knobs k,
   String text, {
   double hz = 110,
@@ -129,7 +129,7 @@ Sig _say(
 
 /// The cartoon synth: one saw and a square with a long glide, so notes
 /// slide into each other.
-const _zip = chips.PolySpec(
+const zipSynth = chips.PolySpec(
   osc1: chips.Osc.saw,
   osc2: chips.Osc.square,
   osc2Mix: 0.35,
@@ -144,7 +144,7 @@ const _zip = chips.PolySpec(
 );
 
 /// Round and hollow, with a wobble: bonks and boings.
-const _bonk = chips.PolySpec(
+const bonkSynth = chips.PolySpec(
   osc1: chips.Osc.triangle,
   osc2: chips.Osc.sine,
   osc2Mix: 0.5,
@@ -160,7 +160,7 @@ const _bonk = chips.PolySpec(
   reverbMix: 0,
 );
 
-Sig _fmLine(
+Sig fmLine(
   Knobs k,
   String patch,
   List<N> notes, {
@@ -261,31 +261,31 @@ final Map<String, Map<String, _Make>> _designs = {
     ]),
   },
   'heavy': {
-    'sword_hit': (k) => _big(k, 0.3, [
+    'sword_hit': (k) => big(k, 0.3, [
       db(
         whoosh(k.d(0.09), k.r, from: k.f(2600), to: k.f(700), peakAt: 0.8),
         -6,
       ),
-      at(k.d(0.07), _drum(k, drums.snare(tone: 0.8, snap: 1.4), 0.72)),
-      at(k.d(0.07), db(_drum(k, drums.kick(), 1.1), -6)),
-      at(k.d(0.075), db(_tear(k, 0.2, 1500), -3)),
+      at(k.d(0.07), drum(k, drums.snare(tone: 0.8, snap: 1.4), 0.72)),
+      at(k.d(0.07), db(drum(k, drums.kick(), 1.1), -6)),
+      at(k.d(0.075), db(tear(k, 0.2, 1500), -3)),
     ]),
-    'blunt_hit': (k) => _big(k, 0.35, [
-      _drum(k, drums.kick(tone: 0.8), 1.05),
-      db(_drum(k, drums.snare(tone: 0.7, snap: 0.5), 0.5), -2),
-      db(_tear(k, 0.16, 520), 2),
+    'blunt_hit': (k) => big(k, 0.35, [
+      drum(k, drums.kick(tone: 0.8), 1.05),
+      db(drum(k, drums.snare(tone: 0.7, snap: 0.5), 0.5), -2),
+      db(tear(k, 0.16, 520), 2),
     ]),
-    'guard': (k) => _big(k, 0.35, [
-      db(_drum(k, drums.kick(), 1.2), -3),
+    'guard': (k) => big(k, 0.35, [
+      db(drum(k, drums.kick(), 1.2), -3),
       ring(
         k.d(0.5),
         plateModes(k.f(260), k.f(2200), k.d(0.42), k.r, count: 12),
       ),
-      db(_tear(k, 0.1, 900), -2),
+      db(tear(k, 0.1, 900), -2),
     ]),
     'parry': (k) => room(
       mix([
-        db(_drum(k, drums.rim(), 0.7), -2),
+        db(drum(k, drums.rim(), 0.7), -2),
         ring(
           k.d(0.9),
           plateModes(k.f(420), k.f(5200), k.d(0.85), k.r, count: 12, tilt: 0.7),
@@ -315,7 +315,7 @@ final Map<String, Map<String, _Make>> _designs = {
       mix: 0.12,
       tail: 0.2,
     ),
-    'door': (k) => _big(k, 0.5, [
+    'door': (k) => big(k, 0.5, [
       swell(
         bp(brown(k.d(0.75), k.r), (double t) => k.f(320 + 380 * t), q: 1.5),
         peakAt: 0.7,
@@ -332,13 +332,13 @@ final Map<String, Map<String, _Make>> _designs = {
       at(
         k.d(0.76),
         mix([
-          _drum(k, drums.kick(tone: 0.7), 1),
-          db(_drum(k, drums.snare(tone: 0.6, snap: 0.4), 0.45), -4),
+          drum(k, drums.kick(tone: 0.7), 1),
+          db(drum(k, drums.snare(tone: 0.6, snap: 0.4), 0.45), -4),
         ]),
       ),
     ]),
-    'chest': (k) => _big(k, 0.35, [
-      _drum(k, drums.rim(), 0.5),
+    'chest': (k) => big(k, 0.35, [
+      drum(k, drums.rim(), 0.5),
       at(
         k.d(0.12),
         db(
@@ -356,8 +356,8 @@ final Map<String, Map<String, _Make>> _designs = {
       at(
         k.d(0.44),
         mix([
-          _drum(k, drums.kick(), 1.1),
-          db(_tear(k, 0.12, 600), -2),
+          drum(k, drums.kick(), 1.1),
+          db(tear(k, 0.12, 600), -2),
           db(ring(k.d(0.2), barModes(k.f(290), k.d(0.16), count: 4)), -4),
         ]),
       ),
@@ -367,7 +367,7 @@ final Map<String, Map<String, _Make>> _designs = {
     'sword_hit': (k) => mix([
       poly(
         k,
-        _zip,
+        zipSynth,
         const [(31, 0, 0.02), (7, 0.02, 0.07)],
         tail: 0.12,
         y: 0.85,
@@ -376,20 +376,26 @@ final Map<String, Map<String, _Make>> _designs = {
     ]),
     'blunt_hit': (k) => poly(
       k,
-      _bonk,
+      bonkSynth,
       const [(14, 0, 0.015), (-5, 0.015, 0.12)],
       tail: 0.2,
       y: 0.5,
     ),
     'guard': (k) => poly(
       k,
-      _bonk.copyWith(vibratoCents: 140, vibratoRate: 9, release: 0.3),
+      bonkSynth.copyWith(vibratoCents: 140, vibratoRate: 9, release: 0.3),
       const [(2, 0, 0.03), (9, 0.03, 0.05), (4, 0.08, 0.2)],
       tail: 0.35,
       y: 0.6,
     ),
     'parry': (k) => mix([
-      poly(k, _zip, const [(12, 0, 0.02), (36, 0.02, 0.1)], tail: 0.15, y: 0.9),
+      poly(
+        k,
+        zipSynth,
+        const [(12, 0, 0.02), (36, 0.02, 0.1)],
+        tail: 0.15,
+        y: 0.9,
+      ),
       at(k.d(0.1), db(glass(k.f(2637), k.r, t60: k.d(0.25)), -8)),
     ]),
     'footstep': (k) {
@@ -397,7 +403,7 @@ final Map<String, Map<String, _Make>> _designs = {
       return db(
         poly(
           k,
-          _bonk.copyWith(vibratoCents: 0, release: 0.04, glideMs: 40),
+          bonkSynth.copyWith(vibratoCents: 0, release: 0.04, glideMs: 40),
           [(k.r.range(7, 10), 0, 0.012), (k.r.range(7, 10) + up, 0.012, 0.04)],
           tail: 0.08,
           y: 0.45,
@@ -408,7 +414,7 @@ final Map<String, Map<String, _Make>> _designs = {
     'door': (k) => mix([
       poly(
         k,
-        _zip.copyWith(
+        zipSynth.copyWith(
           glideMs: 380,
           resonance: 0.7,
           vibratoCents: 35,
@@ -426,7 +432,7 @@ final Map<String, Map<String, _Make>> _designs = {
         k.d(0.07),
         poly(
           k,
-          _bonk.copyWith(vibratoCents: 0, glideMs: 0),
+          bonkSynth.copyWith(vibratoCents: 0, glideMs: 0),
           const [
             (7, 0, 0.06),
             (11, 0.07, 0.06),
@@ -441,63 +447,60 @@ final Map<String, Map<String, _Make>> _designs = {
   },
   'adlib': {
     'sword_hit': (k) => mix([
-      db(_fmLine(k, 'sd', const [(0, 0, 0.09)], rhythm: true, to: 0), 0),
+      db(fmLine(k, 'sd', const [(0, 0, 0.09)], rhythm: true, to: 0), 0),
       db(
         lp(
-          _fmLine(k, 'cym', const [(0, 0, 0.09)], rhythm: true, to: 0),
+          fmLine(k, 'cym', const [(0, 0, 0.09)], rhythm: true, to: 0),
           k.f(7000),
         ),
         -12,
       ),
-      db(
-        _fmLine(k, 'bell', const [(9, 0, 0.03), (4, 0.03, 0.09)], to: 0.1),
-        -2,
-      ),
+      db(fmLine(k, 'bell', const [(9, 0, 0.03), (4, 0.03, 0.09)], to: 0.1), -2),
     ]),
     'blunt_hit': (k) => mix([
-      _fmLine(k, 'tom', const [(0, 0, 0.14)], rhythm: true, bend: -7, to: 0.1),
-      _fmLine(k, 'bd', const [(0, 0, 0.12)], rhythm: true),
+      fmLine(k, 'tom', const [(0, 0, 0.14)], rhythm: true, bend: -7, to: 0.1),
+      fmLine(k, 'bd', const [(0, 0, 0.12)], rhythm: true),
     ]),
     'guard': (k) => mix([
-      _fmLine(
+      fmLine(
         k,
         'brass',
         const [(-10, 0, 0.16), (-4, 0, 0.16)],
         to: 0,
         bend: -1,
       ),
-      db(_fmLine(k, 'sd', const [(0, 0, 0.07)], rhythm: true, to: 0), -3),
+      db(fmLine(k, 'sd', const [(0, 0, 0.07)], rhythm: true, to: 0), -3),
     ]),
     'parry': (k) => mix([
-      _fmLine(k, 'bell', const [(0, 0, 0.3), (5.5, 0.012, 0.3)], to: 0),
-      db(_fmLine(k, 'hh', const [(0, 0, 0.04)], rhythm: true, to: 0), -14),
+      fmLine(k, 'bell', const [(0, 0, 0.3), (5.5, 0.012, 0.3)], to: 0),
+      db(fmLine(k, 'hh', const [(0, 0, 0.04)], rhythm: true, to: 0), -14),
     ]),
     'footstep': (k) => mix([
-      _fmLine(k, 'hh', [(k.r.range(0, 5), 0, 0.03)], rhythm: true, to: 0),
+      fmLine(k, 'hh', [(k.r.range(0, 5), 0, 0.03)], rhythm: true, to: 0),
       at(
         k.d(k.r.range(0.025, 0.04)),
-        _fmLine(k, 'tom', [(k.r.range(-9, -5), 0, 0.06)], rhythm: true, to: 0),
+        fmLine(k, 'tom', [(k.r.range(-9, -5), 0, 0.06)], rhythm: true, to: 0),
       ),
     ]),
     'door': (k) => mix([
-      _fmLine(k, 'organ', const [(-20, 0, 0.42)], bend: 5, to: 0.8),
+      fmLine(k, 'organ', const [(-20, 0, 0.42)], bend: 5, to: 0.8),
       db(
-        _fmLine(k, 'brass', const [(-13.6, 0.04, 0.38)], bend: 5.4, to: 0.6),
+        fmLine(k, 'brass', const [(-13.6, 0.04, 0.38)], bend: 5.4, to: 0.6),
         -3,
       ),
       at(
         k.d(0.44),
         mix([
-          _fmLine(k, 'bd', const [(0, 0, 0.12)], rhythm: true),
-          db(_fmLine(k, 'cym', const [(0, 0, 0.1)], rhythm: true, to: 0), -6),
+          fmLine(k, 'bd', const [(0, 0, 0.12)], rhythm: true),
+          db(fmLine(k, 'cym', const [(0, 0, 0.1)], rhythm: true, to: 0), -6),
         ]),
       ),
     ]),
     'chest': (k) => mix([
-      _fmLine(k, 'tom', const [(-4, 0, 0.07)], rhythm: true, to: 0),
+      fmLine(k, 'tom', const [(-4, 0, 0.07)], rhythm: true, to: 0),
       at(
         k.d(0.1),
-        _fmLine(k, 'bell', const [
+        fmLine(k, 'bell', const [
           (7, 0, 0.07),
           (14, 0.07, 0.07),
           (19, 0.14, 0.3),
@@ -506,15 +509,15 @@ final Map<String, Map<String, _Make>> _designs = {
     ]),
   },
   'mouth': {
-    'sword_hit': (k) => hp(_say(k, 'shick', hz: 180, rate: 1.7), k.f(500)),
-    'blunt_hit': (k) => _say(k, 'boof', hz: 70, rate: 1.5),
-    'guard': (k) => _say(k, 'dunk', hz: 95, rate: 1.6),
+    'sword_hit': (k) => hp(say(k, 'shick', hz: 180, rate: 1.7), k.f(500)),
+    'blunt_hit': (k) => say(k, 'boof', hz: 70, rate: 1.5),
+    'guard': (k) => say(k, 'dunk', hz: 95, rate: 1.6),
     'parry': (k) =>
-        _say(k, 'ting', hz: 330, rate: 1.5, chip: chips.SpeechChip.sp0256),
+        say(k, 'ting', hz: 330, rate: 1.5, chip: chips.SpeechChip.sp0256),
     'footstep': (k) => take(
       // Each take is said at a slightly different speed.
       speed(
-        _say(
+        say(
           k,
           k.by(const ['tup', 'tep', 'dup', 'tap']),
           rate: 2,
@@ -524,8 +527,8 @@ final Map<String, Map<String, _Make>> _designs = {
       ),
       k.d(0.14),
     ),
-    'door': (k) => hp(_say(k, 'eeerk chuck', hz: 150, rate: 0.9), k.f(250)),
-    'chest': (k) => _say(k, 'ka chunk', hz: 85, rate: 1.4),
+    'door': (k) => hp(say(k, 'eeerk chuck', hz: 150, rate: 0.9), k.f(250)),
+    'chest': (k) => say(k, 'ka chunk', hz: 85, rate: 1.4),
   },
 };
 
@@ -763,8 +766,8 @@ final Map<String, Map<String, _Make>> _more = {
     ]),
   },
   'heavy': {
-    'fire': (k) => _big(k, 0.4, [
-      _drum(k, drums.kick(), 0.95),
+    'fire': (k) => big(k, 0.4, [
+      drum(k, drums.kick(), 0.95),
       env(
         drive(
           lp(_noise(k, 0.7), (double t) => k.f(2600 - 2600 * t / k.d(1))),
@@ -775,8 +778,8 @@ final Map<String, Map<String, _Make>> _more = {
         ],
       ),
     ]),
-    'ice': (k) => _big(k, 0.4, [
-      _drum(k, drums.snare(tone: 1.2, snap: 1.2), 0.8),
+    'ice': (k) => big(k, 0.4, [
+      drum(k, drums.snare(tone: 1.2, snap: 1.2), 0.8),
       db(
         ring(
           k.d(0.8),
@@ -784,14 +787,14 @@ final Map<String, Map<String, _Make>> _more = {
         ),
         -2,
       ),
-      at(k.d(0.05), db(_tear(k, 0.35, 3200), -7)),
+      at(k.d(0.05), db(tear(k, 0.35, 3200), -7)),
     ]),
-    'lightning': (k) => _big(k, 0.55, [
+    'lightning': (k) => big(k, 0.55, [
       drive(
         burst(k.r, k.d(0.12), lo: k.f(400), hi: k.f(9000), tau: k.d(0.025)),
         3,
       ),
-      at(k.d(0.05), _drum(k, drums.kick(), 0.85)),
+      at(k.d(0.05), drum(k, drums.kick(), 0.85)),
       at(
         k.d(0.05),
         db(
@@ -803,8 +806,8 @@ final Map<String, Map<String, _Make>> _more = {
         ),
       ),
     ]),
-    'water': (k) => _big(k, 0.4, [
-      db(_drum(k, drums.kick(tone: 0.8), 1.1), -8),
+    'water': (k) => big(k, 0.4, [
+      db(drum(k, drums.kick(tone: 0.8), 1.1), -8),
       env(
         bp(_noise(k, 0.8), (double t) => k.f(700 + 1500 * t / k.d(1)), q: 0.7),
         [
@@ -812,7 +815,7 @@ final Map<String, Map<String, _Make>> _more = {
         ],
       ),
     ]),
-    'wind': (k) => _big(k, 0.45, [
+    'wind': (k) => big(k, 0.45, [
       env(
         bp(
           _noise(k, 0.8),
@@ -824,11 +827,11 @@ final Map<String, Map<String, _Make>> _more = {
           0, 0, k.d(0.3), 1, k.d(0.8), 0, //
         ],
       ),
-      at(k.d(0.26), db(_drum(k, drums.snare(tone: 0.6, snap: 0.6), 0.55), -5)),
+      at(k.d(0.26), db(drum(k, drums.snare(tone: 0.6, snap: 0.6), 0.55), -5)),
     ]),
-    'earth': (k) => _big(k, 0.5, [
-      _drum(k, drums.kick(tone: 0.7), 0.85),
-      at(k.d(0.04), _drum(k, drums.snare(tone: 0.5, snap: 0.3), 0.42)),
+    'earth': (k) => big(k, 0.5, [
+      drum(k, drums.kick(tone: 0.7), 0.85),
+      at(k.d(0.04), drum(k, drums.snare(tone: 0.5, snap: 0.3), 0.42)),
       at(
         k.d(0.1),
         db(
@@ -849,15 +852,15 @@ final Map<String, Map<String, _Make>> _more = {
         ),
       ),
     ]),
-    'holy': (k) => _big(k, 0.6, [
-      db(_drum(k, drums.kick(), 1.1), -5),
+    'holy': (k) => big(k, 0.6, [
+      db(drum(k, drums.kick(), 1.1), -5),
       ring(k.d(1.1), [
         for (final (i, h) in const [1.0, 2.0, 2.4, 3.0, 4.0, 5.33].indexed)
           Mode(k.f(294) * h, k.d(1.1 - 0.12 * i), 1 / (1 + 0.45 * i)),
       ]),
     ]),
-    'dark': (k) => _big(k, 0.6, [
-      _drum(k, drums.kick(tone: 0.6), 0.8),
+    'dark': (k) => big(k, 0.6, [
+      drum(k, drums.kick(tone: 0.6), 0.8),
       env(
         drive(
           lp(
@@ -880,8 +883,8 @@ final Map<String, Map<String, _Make>> _more = {
         [0, 0, k.d(0.02), 0.9, k.d(0.3), 0.5, k.d(0.9), 0],
       ),
     ]),
-    'poison': (k) => _big(k, 0.35, [
-      db(_drum(k, drums.kick(), 1.0), -2),
+    'poison': (k) => big(k, 0.35, [
+      db(drum(k, drums.kick(), 1.0), -2),
       for (var i = 0; i < 6; i++)
         at(
           k.d(0.05 + 0.085 * i),
@@ -901,10 +904,10 @@ final Map<String, Map<String, _Make>> _more = {
             -1.5 * i,
           ),
         ),
-      db(_tear(k, 0.4, 800), -8),
+      db(tear(k, 0.4, 800), -8),
     ]),
-    'monster_hurt': (k) => _big(k, 0.35, [
-      db(_drum(k, drums.kick(), 1.1), -5),
+    'monster_hurt': (k) => big(k, 0.35, [
+      db(drum(k, drums.kick(), 1.1), -5),
       env(
         drive(
           formants(
@@ -922,7 +925,7 @@ final Map<String, Map<String, _Make>> _more = {
         [0, 0, k.d(0.03), 1, k.d(0.2), 0.7, k.d(0.5), 0],
       ),
     ]),
-    'monster_die': (k) => _big(k, 0.6, [
+    'monster_die': (k) => big(k, 0.6, [
       env(
         drive(
           formants(
@@ -943,11 +946,11 @@ final Map<String, Map<String, _Make>> _more = {
         ),
         [0, 0, k.d(0.06), 1, k.d(0.6), 0.7, k.d(1.1), 0],
       ),
-      at(k.d(1.0), _drum(k, drums.kick(tone: 0.7), 0.9)),
-      at(k.d(1.0), db(_tear(k, 0.2, 500), -2)),
+      at(k.d(1.0), drum(k, drums.kick(tone: 0.7), 0.9)),
+      at(k.d(1.0), db(tear(k, 0.2, 500), -2)),
     ]),
-    'pickup_item': (k) => _big(k, 0.35, [
-      db(_drum(k, drums.kick(), 1.4), -4),
+    'pickup_item': (k) => big(k, 0.35, [
+      db(drum(k, drums.kick(), 1.4), -4),
       at(
         k.d(0.02),
         ring(k.d(0.4), harmonicModes(k.f(294), k.d(0.35), count: 5)),
@@ -957,8 +960,8 @@ final Map<String, Map<String, _Make>> _more = {
         ring(k.d(0.5), harmonicModes(k.f(440), k.d(0.45), count: 5)),
       ),
     ]),
-    'pickup_coin': (k) => _big(k, 0.35, [
-      db(_drum(k, drums.rim(), 0.8), -4),
+    'pickup_coin': (k) => big(k, 0.35, [
+      db(drum(k, drums.rim(), 0.8), -4),
       ring(k.d(0.6), [
         Mode(k.f(880), k.d(0.55)),
         Mode(k.f(893), k.d(0.5), 0.8),
@@ -967,9 +970,9 @@ final Map<String, Map<String, _Make>> _more = {
         Mode(k.f(3200), k.d(0.15), 0.3),
       ]),
     ]),
-    'pickup_rare': (k) => _big(k, 0.6, [
-      _drum(k, drums.kick(), 1.1),
-      db(_drum(k, drums.snare(tone: 0.8), 0.7), -7),
+    'pickup_rare': (k) => big(k, 0.6, [
+      drum(k, drums.kick(), 1.1),
+      db(drum(k, drums.snare(tone: 0.8), 0.7), -7),
       for (final (i, hz) in const [220.0, 330.0, 440.0, 554.0].indexed)
         at(
           k.d(0.1 * i),
@@ -990,7 +993,7 @@ final Map<String, Map<String, _Make>> _more = {
     ]),
     'ice': (k) => poly(
       k,
-      _bonk.copyWith(vibratoCents: 0, glideMs: 0, release: 0.09),
+      bonkSynth.copyWith(vibratoCents: 0, glideMs: 0, release: 0.09),
       const [
         (38, 0, 0.03),
         (33, 0.05, 0.03),
@@ -1003,7 +1006,7 @@ final Map<String, Map<String, _Make>> _more = {
     ),
     'lightning': (k) => poly(
       k,
-      _zip.copyWith(glideMs: 12, resonance: 0.8),
+      zipSynth.copyWith(glideMs: 12, resonance: 0.8),
       const [
         (33, 0, 0.03),
         (9, 0.03, 0.03),
@@ -1017,7 +1020,7 @@ final Map<String, Map<String, _Make>> _more = {
     ),
     'water': (k) => poly(
       k,
-      _bonk.copyWith(vibratoCents: 0, glideMs: 55, release: 0.05),
+      bonkSynth.copyWith(vibratoCents: 0, glideMs: 55, release: 0.05),
       const [
         (-6, 0, 0.02),
         (14, 0.02, 0.05),
@@ -1032,7 +1035,7 @@ final Map<String, Map<String, _Make>> _more = {
     // A slide whistle up and over.
     'wind': (k) => poly(
       k,
-      _bonk.copyWith(
+      bonkSynth.copyWith(
         osc2Mix: 0.2,
         sub: 0,
         vibratoCents: 45,
@@ -1050,7 +1053,7 @@ final Map<String, Map<String, _Make>> _more = {
           k.d(t),
           poly(
             k,
-            _bonk.copyWith(vibratoCents: 0, glideMs: 25),
+            bonkSynth.copyWith(vibratoCents: 0, glideMs: 25),
             [(s + 12, 0, 0.012), (s, 0.012, 0.05)],
             tail: 0.1,
             y: 0.35,
@@ -1091,7 +1094,7 @@ final Map<String, Map<String, _Make>> _more = {
     ),
     'monster_hurt': (k) => poly(
       k,
-      _zip.copyWith(vibratoCents: 120, vibratoRate: 22, glideMs: 60),
+      zipSynth.copyWith(vibratoCents: 120, vibratoRate: 22, glideMs: 60),
       const [(4, 0, 0.03), (16, 0.03, 0.07), (2, 0.1, 0.1)],
       tail: 0.1,
       y: 0.6,
@@ -1100,7 +1103,7 @@ final Map<String, Map<String, _Make>> _more = {
     'monster_die': (k) => mix([
       poly(
         k,
-        _zip.copyWith(vibratoCents: 160, vibratoRate: 14, glideMs: 420),
+        zipSynth.copyWith(vibratoCents: 160, vibratoRate: 14, glideMs: 420),
         const [(19, 0, 0.05), (-14, 0.05, 0.6)],
         tail: 0.08,
         y: 0.55,
@@ -1109,21 +1112,21 @@ final Map<String, Map<String, _Make>> _more = {
     ]),
     'pickup_item': (k) => poly(
       k,
-      _bonk.copyWith(vibratoCents: 0, glideMs: 45, release: 0.08),
+      bonkSynth.copyWith(vibratoCents: 0, glideMs: 45, release: 0.08),
       const [(0, 0, 0.03), (12, 0.03, 0.05), (7, 0.1, 0.02), (24, 0.12, 0.08)],
       tail: 0.15,
       y: 0.7,
     ),
     'pickup_coin': (k) => poly(
       k,
-      _zip.copyWith(glideMs: 0, resonance: 0.3, release: 0.12),
+      zipSynth.copyWith(glideMs: 0, resonance: 0.3, release: 0.12),
       const [(26, 0, 0.05), (33, 0.05, 0.05), (38, 0.1, 0.12)],
       tail: 0.2,
       y: 0.7,
     ),
     'pickup_rare': (k) => poly(
       k,
-      _zip.copyWith(
+      zipSynth.copyWith(
         glideMs: 30,
         resonance: 0.35,
         release: 0.2,
@@ -1143,24 +1146,24 @@ final Map<String, Map<String, _Make>> _more = {
   },
   'adlib': {
     'fire': (k) => mix([
-      _fmLine(
+      fmLine(
         k,
         'sd',
         const [(-7, 0, 0.08), (-10, 0.08, 0.1), (-14, 0.18, 0.24)],
         rhythm: true,
         to: 0,
       ),
-      db(_fmLine(k, 'brass', const [(-17, 0, 0.4)], bend: 9, to: 0), -4),
+      db(fmLine(k, 'brass', const [(-17, 0, 0.4)], bend: 9, to: 0), -4),
     ]),
     'ice': (k) => mix([
-      _fmLine(k, 'bell', const [
+      fmLine(k, 'bell', const [
         (0, 0, 0.05),
         (6, 0.05, 0.05),
         (1, 0.1, 0.05),
         (7, 0.15, 0.3),
       ], to: 0),
       db(
-        _fmLine(
+        fmLine(
           k,
           'hh',
           const [(0, 0, 0.03), (0, 0.1, 0.03)],
@@ -1171,7 +1174,7 @@ final Map<String, Map<String, _Make>> _more = {
       ),
     ]),
     'lightning': (k) => mix([
-      _fmLine(
+      fmLine(
         k,
         'lead',
         const [
@@ -1185,7 +1188,7 @@ final Map<String, Map<String, _Make>> _more = {
         to: 0,
       ),
       db(
-        _fmLine(
+        fmLine(
           k,
           'sd',
           const [(5, 0, 0.05), (5, 0.09, 0.16)],
@@ -1203,9 +1206,9 @@ final Map<String, Map<String, _Make>> _more = {
         (0.19, 9),
         (0.26, 7),
       ])
-        _fmLine(k, 'tom', [(s, t, 0.09)], rhythm: true, bend: 9, to: 0),
+        fmLine(k, 'tom', [(s, t, 0.09)], rhythm: true, bend: 9, to: 0),
       db(
-        _fmLine(
+        fmLine(
           k,
           'piano',
           const [(12, 0, 0.1), (17, 0.13, 0.1), (21, 0.26, 0.14)],
@@ -1217,7 +1220,7 @@ final Map<String, Map<String, _Make>> _more = {
     ]),
     'wind': (k) => mix([
       env(
-        _fmLine(
+        fmLine(
           k,
           'organ',
           const [(-5, 0, 0.22), (7, 0.22, 0.24)],
@@ -1229,7 +1232,7 @@ final Map<String, Map<String, _Make>> _more = {
         ],
       ),
       db(
-        env(_fmLine(k, 'sd', const [(0, 0, 0.46)], rhythm: true, to: 1), [
+        env(fmLine(k, 'sd', const [(0, 0, 0.46)], rhythm: true, to: 1), [
           0,
           0,
           k.d(0.25),
@@ -1241,12 +1244,12 @@ final Map<String, Map<String, _Make>> _more = {
       ),
     ]),
     'earth': (k) => mix([
-      _fmLine(k, 'bd', const [
+      fmLine(k, 'bd', const [
         (0, 0, 0.14),
         (-3, 0.12, 0.14),
         (-6, 0.25, 0.2),
       ], rhythm: true),
-      _fmLine(
+      fmLine(
         k,
         'tom',
         const [(-3, 0, 0.12), (-7, 0.12, 0.12), (-10, 0.25, 0.22)],
@@ -1255,24 +1258,24 @@ final Map<String, Map<String, _Make>> _more = {
         to: 0,
       ),
       db(
-        _fmLine(k, 'brass', const [(-19, 0, 0.12), (-24, 0.12, 0.3)], to: 0),
+        fmLine(k, 'brass', const [(-19, 0, 0.12), (-24, 0.12, 0.3)], to: 0),
         -2,
       ),
     ]),
     'holy': (k) => mix([
-      _fmLine(k, 'organ', const [
+      fmLine(k, 'organ', const [
         (3, 0, 0.55),
         (7, 0.05, 0.5),
         (10, 0.1, 0.45),
       ], to: 0),
-      db(_fmLine(k, 'bell', const [(3, 0, 0.55)], to: 0), -3),
+      db(fmLine(k, 'bell', const [(3, 0, 0.55)], to: 0), -3),
     ]),
     'dark': (k) => mix([
-      _fmLine(k, 'organ', const [(-10, 0, 0.6), (-4, 0, 0.6)], bend: -5, to: 0),
-      db(_fmLine(k, 'brass', const [(-9.5, 0.05, 0.5)], bend: -6, to: 0), -2),
+      fmLine(k, 'organ', const [(-10, 0, 0.6), (-4, 0, 0.6)], bend: -5, to: 0),
+      db(fmLine(k, 'brass', const [(-9.5, 0.05, 0.5)], bend: -6, to: 0), -2),
     ]),
     'poison': (k) => mix([
-      _fmLine(
+      fmLine(
         k,
         'bass',
         const [
@@ -1286,7 +1289,7 @@ final Map<String, Map<String, _Make>> _more = {
         to: 0,
       ),
       db(
-        _fmLine(
+        fmLine(
           k,
           'lead',
           const [(-6, 0, 0.2), (-7, 0.2, 0.3)],
@@ -1297,7 +1300,7 @@ final Map<String, Map<String, _Make>> _more = {
       ),
     ]),
     'monster_hurt': (k) => mix([
-      _fmLine(
+      fmLine(
         k,
         'brass',
         const [(-3, 0, 0.05), (4, 0.05, 0.14)],
@@ -1305,7 +1308,7 @@ final Map<String, Map<String, _Make>> _more = {
         to: 0,
       ),
       db(
-        _fmLine(
+        fmLine(
           k,
           'lead',
           const [(-2.4, 0, 0.05), (5.5, 0.05, 0.14)],
@@ -1316,7 +1319,7 @@ final Map<String, Map<String, _Make>> _more = {
       ),
     ]),
     'monster_die': (k) => mix([
-      _fmLine(
+      fmLine(
         k,
         'brass',
         const [(2, 0, 0.16), (-3, 0.16, 0.16), (-9, 0.32, 0.4)],
@@ -1324,7 +1327,7 @@ final Map<String, Map<String, _Make>> _more = {
         to: 0.1,
       ),
       db(
-        _fmLine(
+        fmLine(
           k,
           'lead',
           const [(3.5, 0, 0.16), (-1.4, 0.16, 0.16), (-8, 0.32, 0.4)],
@@ -1333,42 +1336,42 @@ final Map<String, Map<String, _Make>> _more = {
         ),
         -4,
       ),
-      at(k.d(0.62), _fmLine(k, 'bd', const [(0, 0, 0.16)], rhythm: true)),
+      at(k.d(0.62), fmLine(k, 'bd', const [(0, 0, 0.16)], rhythm: true)),
     ]),
-    'pickup_item': (k) => _fmLine(k, 'piano', const [
+    'pickup_item': (k) => fmLine(k, 'piano', const [
       (8, 0, 0.06),
       (15, 0.06, 0.06),
       (20, 0.12, 0.22),
     ], to: 0),
     'pickup_coin': (k) =>
-        _fmLine(k, 'bell', const [(-1, 0, 0.05), (4, 0.05, 0.32)], to: 0),
+        fmLine(k, 'bell', const [(-1, 0, 0.05), (4, 0.05, 0.32)], to: 0),
     'pickup_rare': (k) => mix([
-      _fmLine(k, 'brass', const [
+      fmLine(k, 'brass', const [
         (-4, 0, 0.09),
         (-4, 0.1, 0.05),
         (1, 0.16, 0.1),
         (5, 0.27, 0.5),
       ], to: 0),
-      _fmLine(k, 'brass', const [
+      fmLine(k, 'brass', const [
         (-9, 0, 0.09),
         (-9, 0.1, 0.05),
         (-4, 0.16, 0.1),
         (1, 0.27, 0.5),
       ], to: 0),
-      db(_fmLine(k, 'cym', const [(0, 0.27, 0.35)], rhythm: true, to: 0), -14),
+      db(fmLine(k, 'cym', const [(0, 0.27, 0.35)], rhythm: true, to: 0), -14),
     ]),
   },
   'mouth': {
-    'fire': (k) => _say(k, 'fwoosh', hz: 90, rate: 1.1),
-    'ice': (k) => _say(k, 'krish', hz: 260, rate: 1.3),
-    'lightning': (k) => _say(k, 'zzzap', hz: 150, rate: 1.4),
-    'water': (k) => _say(k, 'sploosh', hz: 130, rate: 1.2),
-    'wind': (k) => _say(k, 'whoosh', rate: 0.9, whisper: true),
-    'earth': (k) => _say(k, 'badoom', hz: 62, rate: 1.1),
+    'fire': (k) => say(k, 'fwoosh', hz: 90, rate: 1.1),
+    'ice': (k) => say(k, 'krish', hz: 260, rate: 1.3),
+    'lightning': (k) => say(k, 'zzzap', hz: 150, rate: 1.4),
+    'water': (k) => say(k, 'sploosh', hz: 130, rate: 1.2),
+    'wind': (k) => say(k, 'whoosh', rate: 0.9, whisper: true),
+    'earth': (k) => say(k, 'badoom', hz: 62, rate: 1.1),
     'holy': (k) => room(
       env(
         take(
-          _say(k, 'aaah', hz: 330, rate: 0.5, chip: chips.SpeechChip.sp0256),
+          say(k, 'aaah', hz: 330, rate: 0.5, chip: chips.SpeechChip.sp0256),
           k.d(0.8),
         ),
         [0, 0, k.d(0.15), 1, k.d(0.4), 0.8, k.d(0.8), 0],
@@ -1377,13 +1380,13 @@ final Map<String, Map<String, _Make>> _more = {
       mix: 0.25,
     ),
     'dark': (k) =>
-        _say(k, 'vooom', hz: 75, rate: 0.8, chip: chips.SpeechChip.sp0256),
-    'poison': (k) => _say(k, 'blub blub', hz: 105, rate: 1.4),
-    'monster_hurt': (k) => _say(k, 'yowch', hz: 200, rate: 1.4),
-    'monster_die': (k) => _say(k, 'blaaargh', hz: 85, rate: 0.8),
-    'pickup_item': (k) => _say(k, 'yoink', hz: 220, rate: 1.5),
-    'pickup_coin': (k) => _say(k, 'ching', hz: 300, rate: 1.5),
-    'pickup_rare': (k) => _say(k, 'ooh la la', hz: 240, rate: 1.2),
+        say(k, 'vooom', hz: 75, rate: 0.8, chip: chips.SpeechChip.sp0256),
+    'poison': (k) => say(k, 'blub blub', hz: 105, rate: 1.4),
+    'monster_hurt': (k) => say(k, 'yowch', hz: 200, rate: 1.4),
+    'monster_die': (k) => say(k, 'blaaargh', hz: 85, rate: 0.8),
+    'pickup_item': (k) => say(k, 'yoink', hz: 220, rate: 1.5),
+    'pickup_coin': (k) => say(k, 'ching', hz: 300, rate: 1.5),
+    'pickup_rare': (k) => say(k, 'ooh la la', hz: 240, rate: 1.2),
   },
 };
 

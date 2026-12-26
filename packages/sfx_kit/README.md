@@ -39,7 +39,8 @@ r.channels; // Float64List per channel, 44.1 kHz, -1..1
     dart run sfx_kit:export <folder> ui battle  # some groups or names
 
 writes `<group>/<name>_NN.wav` (16 bit, 44.1 kHz, mono; stereo only for
-place loops; loops carry a `smpl` chunk) and `sfx.json`:
+place loops; loops carry a `smpl` chunk), `creator_sounds.json` (which
+sounds suit what our creators make, below) and `sfx.json`:
 
 | field | what |
 |---|---|
@@ -70,6 +71,11 @@ sound, the knobs doing what they say, every WAV reading back as the
 manifest says, and every name in `fits` really existing in the export
 it names. **The numbers pass; only ears decide whether a sound is
 good.**
+
+The creators' table has its own two tests: `dart test` checks it
+against the kept copy of the creators' lists, and `flutter test` in
+`tool/creator_check` checks that copy against the creators themselves
+(see "What fits our creators").
 
 Tools: `dart run tool/demo.dart <folder> <group>` makes one MP3 of a
 group with its numbered list and a sheet of waveforms and spectrograms;
@@ -642,3 +648,139 @@ own source and character:
 A design's sound carries `set` (the design) and `event` in the
 manifest, and fits what the plain sound fits. `designEvents` in the
 manifest gives the plain sound of each event.
+
+### People (`voice_<what>_<version>`)
+
+Laughs, sighs, gasps and shouts without words, for the emotion moves
+and the hurt, dodge and attack moves. The `pitch` knob makes a higher or
+lower voice, `size` a bigger or smaller throat.
+
+| version | made from |
+|---|---|
+| `human` | a throat: pulses through vowel shapes (3 takes) |
+| `cartoon` | the analog synth, sliding and wobbling |
+| `lab` | a mouth drawn as a wavetable, through the effects chain |
+| `mouth` | a speech chip |
+| `c64` | the SID chip |
+
+| sounds | what | versions |
+|---|---|---|
+| `voice_laugh_*` | Laughing out loud | human, cartoon, lab, mouth, c64 |
+| `voice_giggle_*` | A giggle behind a hand | human, cartoon, lab, mouth, c64 |
+| `voice_cry_*` | Crying: a long wavering wail | human, cartoon, lab, mouth, c64 |
+| `voice_sob_*` | Sobbing: catches of breath with a little voice in them | human, cartoon, lab, mouth, c64 |
+| `voice_gasp_*` | A sharp breath in | human, cartoon, lab, mouth, c64 |
+| `voice_sigh_*` | A long breath out | human, cartoon, lab, mouth, c64 |
+| `voice_yawn_*` | A yawn: the mouth opening wide and shutting | human, cartoon, lab, mouth, c64 |
+| `voice_scream_*` | A scream | human, cartoon, lab, mouth, c64 |
+| `voice_grumble_*` | A low angry grumble | human, cartoon, lab, mouth, c64 |
+| `voice_hum_*` | A pleased little hum | human, cartoon, lab, mouth, c64 |
+| `voice_huh_*` | A puzzled "huh?" that goes up at the end | human, cartoon, lab, mouth, c64 |
+| `voice_effort_*` | A short shout of effort | human, cartoon, lab, mouth, c64 |
+| `voice_ugh_*` | A grunt of pain | human, cartoon, lab, mouth, c64 |
+| `voice_shiver_*` | Teeth chattering and a shaky breath | human, cartoon, lab, mouth, c64 |
+| `voice_munch_*` | Eating: three crunchy bites and a swallow | human, cartoon, lab, mouth, c64 |
+
+### Things (`thing_<what>_<version>`, `step_<what>_<version>`)
+
+What the Room Creator's objects, the items, the paintbrushes and the
+extra car parts do. `real` is the thing itself; the others come from the
+analog synth (`cartoon`), the wavetable synth and effects chain (`lab`),
+the AdLib chip (`adlib`), a speech chip (`mouth`) or an old sound chip.
+
+| sounds | what | versions |
+|---|---|---|
+| `thing_phone_ring_*` | A telephone ringing: a bell with two hammers | real, lab, cartoon, adlib, mouth |
+| `thing_pager_*` | A pager going off: three thin beeps, twice | real, lab, mouth, gameboy |
+| `thing_camera_*` | A camera: the shutter, then the film winding on | real, lab, cartoon, mouth |
+| `thing_computer_start_*` | An old computer waking up: a beep, the fan and the drive chattering | real, lab, adlib, mouth |
+| `thing_keyboard_*` | Typing on a keyboard | real, mouth |
+| `thing_copier_*` | A copier: the lamp bar sweeping across and a sheet sliding out | real, lab, cartoon, mouth |
+| `thing_floppy_*` | A disk drive reading: the head stepping over the tracks | real, lab, mouth, c64 |
+| `thing_radio_tune_*` | Turning a radio's dial: whistles and hiss between stations | real, lab, cartoon, mouth |
+| `thing_meter_*` | A test bench instrument switched on: a relay and a tone settling | real, lab, adlib, gameboy |
+| `thing_needle_drop_*` | A needle set down on a record: a thump and the crackle of the groove | real, lab, mouth, turntable |
+| `thing_clock_tick_*_loop` | A wall clock ticking (loop) | real, nes |
+| `thing_shrine_bell_*` | A small bell at a shrine, struck once | real, lab, cartoon, adlib, mouth |
+| `thing_shut_*` | A big heavy door shut: the slam and the echo of the hall | real, lab, cartoon, adlib, mouth, nes |
+| `thing_locked_*` | A lock that will not give: the handle tried and a chain rattling | real, lab, cartoon, adlib, mouth, gameboy |
+| `thing_unlock_*` | An old heavy lock: the key turned, the tumblers and the bolt drawn | real, lab, cartoon, adlib, mouth, gameboy |
+| `thing_knock_*` | An iron ring knocked on a big door | real, lab, cartoon, adlib, mouth, nes |
+| `thing_lid_*` | A chest's heavy lid let fall and its hasp clapping over | real, cartoon, adlib, mouth, gameboy |
+| `thing_page_*` | A thick old page turned over | real, lab, cartoon, mouth, snes |
+| `thing_microwave_*` | A microwave finishing: the hum stops and a bell dings | real, lab, adlib, mouth |
+| `thing_kettle_*` | A kettle coming to the boil and whistling | real, lab, cartoon, mouth |
+| `thing_tap_*_loop` | A tap running into a basin (loop) | real, snes |
+| `thing_shower_*_loop` | A shower running (loop) | real, gameboy |
+| `thing_toilet_*` | A toilet flushing: the rush, the gurgle and the tank refilling | real, cartoon, mouth |
+| `thing_washer_*_loop` | A washing machine turning: the motor, the drum and the clothes falling round (loop) | real, c64 |
+| `thing_fan_*_loop` | A desk fan (loop) | real, nes |
+| `thing_water_cooler_*` | A water cooler: a cup filled and a big bubble going up the bottle | real, cartoon, mouth |
+| `thing_frying_*` | Food hitting a hot pan and sizzling | real, mouth, snes |
+| `thing_can_open_*` | A can opened: the crack of the tab and the fizz | real, adlib, mouth, nes |
+| `thing_cork_*` | A cork pulled out of a bottle | real, lab, cartoon, mouth |
+| `thing_pour_*` | A drink poured into a glass: the note rises as it fills | real, cartoon, mouth |
+| `thing_bite_*` | A bite out of something crisp | real, mouth, gameboy |
+| `thing_wrapper_*` | A wrapper or a packet crinkled | real, mouth, snes |
+| `thing_lighter_*` | A lighter: the wheel, the spark and the flame catching | real, mouth, c64 |
+| `thing_bounce_*` | A rubber ball bouncing to a stop | real, lab, cartoon, mouth |
+| `thing_marble_*` | A glass marble dropped and rolling away | real, lab, adlib, mouth |
+| `thing_orb_glow_*` | A magic orb waking up: a soft shimmer | real, lab, snes, gameboy |
+| `thing_mushroom_*` | A mushroom picked: a rubbery squeak and a soft pop | real, lab, cartoon, mouth |
+| `thing_window_open_*` | A sash window pushed up | real, cartoon, mouth |
+| `thing_window_close_*` | A window pulled shut and latched | real, cartoon, mouth |
+| `thing_curtain_*` | Curtains drawn along a rail | real, mouth, snes |
+| `thing_hammer_*` | A hammer on a nail | real, lab, adlib, mouth |
+| `thing_ratchet_*` | A ratchet turning a bolt | real, mouth, nes |
+| `thing_impact_wrench_*` | An impact wrench doing up a wheel nut | real, mouth, c64 |
+| `thing_compressor_*_loop` | An air compressor chugging (loop) | real, fm |
+| `thing_press_*` | A hydraulic press: the pump, the squeeze and the slam | real, lab, adlib, mouth |
+| `thing_conveyor_*_loop` | A conveyor belt: rollers and a droning motor (loop) | real, fm |
+| `thing_valve_*` | A stiff valve wheel turned and steam let go | real, lab, cartoon, mouth |
+| `thing_steam_*_loop` | Steam escaping under pressure (loop) | real, gameboy |
+| `thing_arc_*_loop` | Electricity arcing: a buzz that spits (loop) | real, lab, c64 |
+| `thing_crane_*_loop` | A heavy electric motor under load: a crane, a winch or a big shutter (loop) | real, lab, c64 |
+| `thing_puck_*` | An air hockey puck hit and coming off the rail | real, lab, cartoon, mouth |
+| `thing_capsule_*` | A capsule machine: the crank, then a capsule dropping | real, lab, adlib, mouth |
+| `thing_bumper_hit_*` | Bumper cars knocking together: rubber, a rattle and the frame | real, cartoon, mouth |
+| `thing_bumper_*_loop` | A bumper car driving: the motor and the pole buzzing on the ceiling (loop) | real, c64 |
+| `thing_ride_*_loop` | A small fairground ride turning: gears, a hum and a rattle (loop) | real, nes |
+| `thing_track_*_loop` | Little train cars running over track joints (loop) | real, lab, gameboy |
+| `thing_bin_lid_*` | A metal bin and its lid | real, adlib, mouth |
+| `thing_clang_*` | A metal post, fence or barrier hit | real, lab, adlib, mouth |
+| `thing_cone_*` | A traffic cone knocked flying: hollow plastic tumbling | real, cartoon, mouth |
+| `thing_tyre_thud_*` | A stack of tyres hit: a deep rubber thud and a wobble | real, cartoon, mouth |
+| `thing_wood_smash_*` | Planks smashed through: the crack, splinters and boards falling | real, mouth, snes |
+| `thing_leaves_*` | Pushing through leaves or tall grass | real, mouth, gameboy |
+| `thing_crystal_*` | Crystals touched: clear, long and a little out of tune | real, lab, adlib, snes |
+| `thing_fountain_*_loop` | A fountain playing into its pool (loop) | real, snes |
+| `thing_flag_*_loop` | A flag or an awning flapping in the wind (loop) | real, nes |
+| `thing_brush_stroke_*` | A wet brush drawn across paper | real, lab, cartoon, adlib, mouth |
+| `thing_brush_flick_*` | Paint flicked off a brush: the whip of it and drops landing | real, lab, cartoon, mouth |
+| `thing_brush_slam_*` | A huge loaded brush slammed down: a wet slap and paint going everywhere | real, lab, cartoon, adlib, mouth |
+| `thing_siren_*_loop` | A patrol or ambulance siren, up and down (loop) | real, lab, nes |
+| `thing_air_horn_*` | Air horns on the roof: a chord of brass trumpets | real, lab, adlib, mouth |
+| `thing_small_motor_*` | A small electric motor moving something and stopping: a window, a pop-up lamp, a mirror | real, lab, cartoon, mouth |
+| `thing_fabric_top_*` | A folding roof or a tarp unfastened and thrown back | real, cartoon, mouth |
+| `thing_spray_*_loop` | Water thrown up by tyres (loop) | real, snes |
+| `step_ice_*` | A step on ice: a hard tap, a skid and a tiny crack | real, gameboy |
+| `step_slush_*` | A step in slush: wet, with a crunch under it | real, mouth |
+
+## What fits our creators (`creator_sounds.json`)
+
+For every id our creators make (moves, monster clips, effects, weapons,
+items, room objects, doors, grounds, dungeons, rides, cars and their
+parts): the sounds that suit it, by moment, several for each. The game
+chooses; the file never does. What makes no sound of its own is listed
+under `silent` with the reason, so nothing is simply forgotten.
+
+| file | what |
+|---|---|
+| `lib/src/creator_table.dart` | the rules: a selector of ids, and moment to sounds |
+| `lib/src/creator_lists.g.dart` | a copy of the creators' real lists, with the moments their clips already mark |
+| `tool/creator_check` | a small Flutter package that reads the lists from the creators themselves |
+
+When a creator gains or loses something, `flutter test` in
+`tool/creator_check` fails and names it. `WRITE=1 flutter test` there
+takes a new copy; `dart test` here then names the ids that still need
+sounds (or a reason to be silent).

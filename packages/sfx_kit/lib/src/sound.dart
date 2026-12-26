@@ -163,6 +163,8 @@ const groupLoudness = <String, double>{
   'board': -18,
   'car': -17,
   'kit': -17,
+  'voice': -17,
+  'thing': -18,
 };
 
 /// No sample goes above this (-1 dB under full scale).

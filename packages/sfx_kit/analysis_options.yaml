@@ -1,1 +1,6 @@
 include: package:lints/recommended.yaml
+
+# A Flutter package of its own, with its own options.
+analyzer:
+  exclude:
+    - tool/creator_check/**

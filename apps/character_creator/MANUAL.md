@@ -4015,6 +4015,20 @@ as WAV files a game can use.
   sounds (swing, hits, block, critical, miss, beaten, cast, fire, ice,
   lightning, heal, door, chest, monster), so a whole game can sound
   like one machine.
+- **People**: fifteen sounds a person makes without words (laugh,
+  giggle, cry, sob, gasp, sigh, yawn, scream, grumble, hum, "huh?",
+  effort, ugh, shiver, munch), each in five versions: a person's throat,
+  a cartoon synth, a wavetable synth with effects, a speech chip and a
+  Commodore 64. They go with the emotion moves and the battle moves.
+- **Things**: telephones, taps, washers, kettles, tools, sirens, air
+  horns, food, paintbrushes, marbles, crystals and more, each as itself
+  and in stranger versions from the synths and chips.
+- **Which sound goes with what**: the export also writes
+  `creator_sounds.json`. For everything the creators make (every move,
+  monster, effect, weapon, item, room object, door, floor, car and car
+  part) it lists the sounds that suit it, moment by moment, several for
+  each, so a game or the AI writing it can choose. Things that make no
+  sound are listed too, with the reason.
 - **Loops**: sounds that go on (rain, wind, a crowd, a skateboard
   rolling, an engine) are loops that join themselves with no bump.
   Weather and place loops are in stereo; everything else is mono.

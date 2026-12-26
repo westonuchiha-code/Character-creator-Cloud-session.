@@ -70,6 +70,18 @@ void main() {
           isTrue,
           reason: '${s.name}: ${f.kind}',
         );
+        // The creators' real lists first; some names (a dungeon's
+        // part, a car's part) stand only in the source.
+        final part =
+            f.kind == 'car' &&
+            creatorLists['carPart']!.any(
+              (e) => (e['id']! as String).endsWith(':${f.name}'),
+            );
+        final listed =
+            creatorLists[f.kind]?.any((e) => e['id'] == f.name) ?? false;
+        if (part || listed) {
+          continue;
+        }
         final text = sourceOf(f.kind);
         expect(
           text.contains("'${f.name}'") || text.contains('"${f.name}"'),
@@ -268,7 +280,7 @@ void main() {
   });
 
   test('a set name means one thing', () {
-    final names = [...setAbout.keys, ...designAbout.keys];
+    final names = [...setAbout.keys, ...designAbout.keys, ...versionAbout.keys];
     expect(names.toSet().length, names.length);
     for (final s in allSfx) {
       final set = s.tags['set'];

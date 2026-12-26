@@ -507,8 +507,37 @@ in code (no sampled or downloaded sound), rendered on export.
 | Designs | the sounds a game plays most come in five more designs beside the plain sound: `dry`, `heavy`, `cartoon`, `adlib`, `mouth` (described in `sets`). `designEvents` in the manifest maps each event to its plain sound; a design's sound is `<group>/<group>_<event>_<design>_NN.wav` and carries `set` (the design) and `event`. The game picks one design, or mixes them |
 | Game kits | `kit/kit_<set>_<event>_NN.wav`: sixteen battle, magic, door, chest and monster events on seven of the same sources as the menu sets (`gameboy`, `nes`, `c64`, `fm`, `amiga`, `snes`, `analog`), with `set` and `event` like the menu sets; each fits what the full sound for that event fits |
 | Engine loops | `car_engine_<soundClass>_<rpm>_loop`, four for each engine `soundClass` (`triple`, `tripleTurbo`, `fourTurbo`, `electric`), with `tags.engine` and `tags.rpm`. Each holds a whole number of engine turns. The game plays the loop nearest the car's revs at rate = revs / `tags.rpm`, and fades to the next loop as the revs pass half way between the two; throttle is the game's volume |
+| People and things | `voice/voice_<what>_<version>` (laugh, sob, gasp, effort...) and `thing/thing_<what>_<version>` (telephone, tap, washer, hammer, siren...): `set` is the version (`human` or `real`, `cartoon`, `lab`, `adlib`, `mouth`, or a chip), `event` the what. A loop's name still ends in `_loop` |
 | Game choices | the game decides when to play what; nothing is wired in. A clip's `events` (`hit`, an effect cue) and the effect sidecars give the moments |
 | Knobs | not in the files: a game that wants a higher, bigger or longer version renders it itself with `render(sfx, pitch:, size:, length:, variation:, seed:)`, or just plays the WAV faster or slower |
+
+### Which sounds suit what (`creator_sounds.json`)
+
+Written beside `sfx.json` on every export. It goes from an id in any of
+our exports to the sounds that suit it:
+
+    {"format": "sfx-for-creators/1",
+     "kinds": {"move": "...where a game finds this id..."},
+     "sounds": {"move": {"jumpBig": {"seconds": 2.45, "loop": false,
+       "moments": [
+         {"when": "takeOff", "at": [0.55], "sounds": ["body_jump", "voice_effort_human", ...]},
+         {"when": "land", "at": [1.55], "sounds": ["body_land", "body_land_heavy"]}]}}},
+     "silent": {"opening": {"archway": "an open way through: nothing moves"}}}
+
+| Field | Meaning |
+|-------|---------|
+| kinds | `move`, `monster:<type>` (its clips), `effect`, `energy`, `weapon` (its type), `itemFamily`, `itemType` (`family:shape`), `roomObject`, `opening` (doors and windows), `ground`, `dungeon`, `ride`, `carBody`, `carPart` (`slot:option`), `vehicle` |
+| `when` | the moment in plain words, or the clip's own cue name (`hit`, `takeOff`, an effect's name) |
+| `at` | seconds from the clip's start, only where the clip already marks the moment. Taken on the standard figure: a clip's own `events` win over it |
+| `sounds` | names in `sfx.json`, always more than one. **The game picks**; the file never does |
+| `silent` | ids with no sound of their own, and why |
+
+A walk or a run lists every surface's steps: the `ground` kind says
+which of them go with the floor being walked on. The table always covers
+the whole library, even when only some groups were exported.
+`packages/sfx_kit/test/creator_table_test.dart` checks that every id and
+every sound exists, and `packages/sfx_kit/tool/creator_check`
+(`flutter test`) checks the ids against the creators themselves.
 
 The manifest's fields, the list of sounds and the plan are in
 `packages/sfx_kit/README.md`. Read back by

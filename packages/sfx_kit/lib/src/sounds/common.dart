@@ -154,3 +154,15 @@ List<(double, double, double)> chipNote(
   for (var i = 0; i < frames; i++)
     (hz, from + (to - from) * (frames == 1 ? 0 : i / (frames - 1)), timbre),
 ];
+
+/// Lets go of the last notes over a moment instead of stopping dead:
+/// some of these channels have no volume of their own (the NES
+/// triangle), and a sound cut at full level reads as a mistake.
+Sig fadeOut(Sig x) {
+  final n = (x.length * 0.35).round().clamp(1, samples(0.09));
+  final from = x.length - n;
+  return Float64List.fromList([
+    for (var i = 0; i < x.length; i++)
+      i < from ? x[i] : x[i] * ((x.length - i) / n) * ((x.length - i) / n),
+  ]);
+}

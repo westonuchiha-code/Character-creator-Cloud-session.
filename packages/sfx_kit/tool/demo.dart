@@ -40,14 +40,15 @@ void main(List<String> args) {
         s.tags['set'] == null
             ? null
             : 'Set "${s.tags['set']}": '
-                  '${setAbout[s.tags['set']] ?? designAbout[s.tags['set']]}',
+                  '${setAbout[s.tags['set']] ?? designAbout[s.tags['set']] ?? versionAbout[s.tags['set']]}',
         s,
       ),
     for (final e in designs.entries)
       for (final s in e.value)
         ('${e.key.replaceAll('_', ' ')}: the plain one, then its designs', s),
   ];
-  final tag = args.skip(1).join('_').replaceAll(':', '_');
+  var tag = args.skip(1).join('_').replaceAll(':', '_');
+  if (tag.length > 80) tag = '${args[1]}_and_${args.length - 2}_more';
   String? set;
   final pcm = <int>[];
   final list = StringBuffer();

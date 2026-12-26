@@ -10,3 +10,5 @@ export 'src/sound.dart';
 export 'src/sounds/common.dart';
 export 'src/sounds/designs.dart' show designAbout, designEvents;
 export 'src/sounds/ui_sets.dart' show setAbout, setEvents;
+export 'src/sounds/voice.dart' show versionAbout;
+export 'src/creator_table.dart';

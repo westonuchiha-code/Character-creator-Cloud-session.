@@ -4,11 +4,13 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'analysis.dart';
+import 'creator_table.dart';
 import 'dsp.dart';
 import 'library.dart';
 import 'sound.dart';
 import 'sounds/designs.dart' show designAbout, designEvents;
 import 'sounds/ui_sets.dart' show setAbout, setEvents;
+import 'sounds/voice.dart' show versionAbout;
 
 /// 16-bit PCM WAV, mono or stereo, 44.1 kHz. A loop also gets a `smpl`
 /// chunk with its loop points (the whole file), which samplers and
@@ -109,7 +111,8 @@ Map<String, Object?> manifestEntry(Sfx s, List<Rendered> takes) => {
 };
 
 /// Renders every sound (or [only] some) into [dir]: `<group>/<name>_NN.wav`
-/// and `sfx.json`. Returns the manifest.
+/// and `sfx.json`, with `creator_sounds.json` (which sounds suit what
+/// the creators make) beside it. Returns the manifest.
 Map<String, Object?> exportLibrary(
   Directory dir, {
   Iterable<Sfx>? only,
@@ -142,7 +145,7 @@ Map<String, Object?> exportLibrary(
           g.key: {'about': g.value, 'usualLoudness': groupLoudness[g.key]},
     },
     // Menu sounds come in sets: a sound's `set` and `event` say which.
-    'sets': {...setAbout, ...designAbout},
+    'sets': {...setAbout, ...designAbout, ...versionAbout},
     // Events that come in several designs (set = the design),
     // and the plain sound each stands beside.
     'designEvents': {for (final e in designEvents.entries) e.key: e.value.$2},
@@ -152,5 +155,8 @@ Map<String, Object?> exportLibrary(
   };
   File('${dir.path}/sfx.json')
       .writeAsStringSync(const JsonEncoder.withIndent(' ').convert(manifest));
+  File('${dir.path}/creator_sounds.json').writeAsStringSync(
+    const JsonEncoder.withIndent(' ').convert(creatorSounds()),
+  );
   return manifest;
 }
