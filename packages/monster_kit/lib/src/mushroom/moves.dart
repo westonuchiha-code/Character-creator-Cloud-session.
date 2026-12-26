@@ -208,6 +208,147 @@ MushPose _mix(MushPose a, MushPose b, double k) {
   );
 }
 
+/// The battle idle's first moment: what the battle moves below start from
+/// and end in.
+MushPose _ready(MushroomRig rig) => mushroomMove('battleIdle')!.pose(rig, 0);
+
+/// How far below its rest the body can crouch with its feet where they
+/// stand: to the ground, or till a hip or a knee folded out is on it.
+double _crouch(MushroomRig rig) => _crouches[rig] ??= () {
+  final s = rig.spec;
+  final lean = _ready(rig).lean;
+  for (var k = 20; k > 0; k--) {
+    final down = _room(s) * k / 20;
+    final at = rig.world(MushPose(offset: Vector3(0, -down, 0), lean: lean));
+    if (s.legs.every(
+      (l) => [
+        for (final j in const ['thigh', 'shin'])
+          at['$j${l.suffix}']!.getTranslation().y,
+      ].every((y) => y > 1.45 * l.radius),
+    )) {
+      return down;
+    }
+  }
+  return 0.0;
+}();
+final _crouches = Expando<double>();
+
+/// The battle idle's first moment changed by this much: the body [sink]
+/// lower as a share of how far it can crouch and [y], [z] m on, leant,
+/// bent and so on by the rest, its arms [arm] of the way to [armL] and
+/// [armR]; nod, tip and squash [loose] of what they say (see [_loosely]).
+/// All 0: the battle idle itself.
+MushPose _from(
+  MushroomRig rig,
+  double loose, {
+  double sink = 0,
+  double y = 0,
+  double z = 0,
+  double lean = 0,
+  double roll = 0,
+  double bend = 0,
+  double sway = 0,
+  double nod = 0,
+  double tip = 0,
+  double twist = 0,
+  double squash = 0,
+  double veil = 0,
+  double shaking = 0,
+  double phase = 0,
+  double arm = 0,
+  ArmPose armL = ArmPose.rest,
+  ArmPose? armR,
+  Map<String, LegStep>? legs,
+}) {
+  final r = _ready(rig);
+  final down = -sink * math.max(0.0, _crouch(rig) + r.offset.y);
+  return MushPose(
+    offset: r.offset + Vector3(0, y + down, z),
+    lean: r.lean + lean,
+    roll: r.roll + roll,
+    bend: r.bend + bend,
+    sway: r.sway + sway,
+    nod: r.nod + loose * nod,
+    tip: r.tip + loose * tip,
+    twist: r.twist + twist,
+    squash: r.squash + loose * squash,
+    armL: r.armL.lerp(armL, arm),
+    armR: r.armL.lerp(armR ?? armL, arm),
+    veil: r.veil + veil,
+    wobble: r.wobble + shaking,
+    wobblePhase: r.wobblePhase + phase,
+    legs: legs,
+  );
+}
+
+/// Whether the cap's rim is clear of the stem in [p].
+bool _rimClear(MushroomRig rig, MushPose p) {
+  final s = rig.spec;
+  final at = rig.world(p);
+  final foot = at['body']!.getTranslation();
+  final mid = at['stem']!.getTranslation();
+  final top = at['neck']!.getTranslation();
+  final cap = at['cap']!, capAt = rig.bind['cap']!;
+  for (var i = 0; i < 24; i++) {
+    final q = cap.transformed3(s.rimAt(2 * math.pi * i / 24) - capAt);
+    for (final (a, b, y0, y1) in [
+      (foot, mid, s.y0, s.yMid),
+      (mid, top, s.yMid, s.yTop - 0.1 * s.u),
+    ]) {
+      final up = b - a;
+      final k = (q - a).dot(up) / up.length2;
+      if (k < 0 || k > 1) continue;
+      if ((q - (a + up * k)).length < 0.9 * s.stemR(y0 + (y1 - y0) * k)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+/// A battle move whose cap nods, tips and squashes the stem by [loose] (0
+/// to 1): as loose as a cap hanging close round its stem lets it be, the
+/// same all through the move.
+MushPose Function(MushroomRig, double) _loosely(
+  double duration,
+  MushPose Function(MushroomRig rig, double t, double loose) pose,
+) {
+  final found = Expando<double>();
+  return (rig, t) => pose(
+    rig,
+    t,
+    found[rig] ??= () {
+      final n = (duration * 30).ceil();
+      bool ok(double k) =>
+          [for (var i = 1; i < n; i++) duration * i / n]
+              .every((t) => _rimClear(rig, pose(rig, t, k)));
+      if (ok(1)) return 1.0;
+      var a = 0.0, b = 1.0;
+      for (var i = 0; i < 6; i++) {
+        final m = (a + b) / 2;
+        ok(m) ? a = m : b = m;
+      }
+      return a;
+    }(),
+  );
+}
+
+/// Dies away ringing from [from] on, and is still by [to].
+double _ring(double t, double from, double to, double speed) => t <= from
+    ? 0
+    : math.sin((t - from) * speed) *
+          math.exp(-(t - from) * 5) *
+          (1 - _ramp(t, from, to));
+
+/// When it leaves the ground in its quake, and lands.
+const _quakeUp = 0.74, _quakeDown = 1.18;
+
+/// Elbows drawn back, ready to spring.
+const _tucked = ArmPose(raise: 0.35, swing: -0.8, bend: 1.2);
+
+/// The beats of its call, and the last of them.
+const _stamps = [0.38, 0.68, 0.98], _shout = 1.42;
+
 final mushroomMoves = <MushMove>[
   MushMove('idle', 'Idle (loop)', 3.0, group: 'field', (rig, t) {
     final s = rig.spec;
@@ -438,6 +579,204 @@ final mushroomMoves = <MushMove>[
         wobblePhase: t * 40,
       );
     },
+  ),
+  MushMove(
+    'quake',
+    'Jump and quake, heavy, hits everyone (once)',
+    2.1,
+    loop: false,
+    events: (_) => const [(_quakeDown, 'hit', 'cap_front')],
+    _loosely(2.1, (rig, t, loose) {
+      final s = rig.spec;
+      // It squeezes down as low as it goes, shaking, springs up tall,
+      // hangs there, and comes down on its foot with its cap flung down
+      // over it: the ground shakes all round.
+      final charge = _bump(t, 0, 0.5, _quakeUp + 0.02);
+      final shake = math.sin(t * 50) * _bump(t, 0.2, 0.55, 0.72);
+      final f = ((t - _quakeUp) / (_quakeDown - _quakeUp)).clamp(0.0, 1.0);
+      // (Slow over the top, fast down.)
+      final air = f < 0.55
+          ? math.sin(math.pi / 2 * f / 0.55)
+          : 1 - math.pow((f - 0.55) / 0.45, 2).toDouble();
+      final rise = _bump(t, 0.68, 0.84, 1.08);
+      final land = t < _quakeDown
+          ? _ramp(t, _quakeDown - 0.08, _quakeDown)
+          : 1 - _ramp(t, 1.5, 2.08);
+      final after = _ring(t, _quakeDown, 1.9, 24);
+      final high = (0.35 * s.u + 0.35 * _avgLeg(s)) * air;
+      return _from(
+        rig,
+        loose,
+        sink: 0.85 * charge + 0.95 * land,
+        y: high,
+        z: -0.03 * s.u * charge,
+        lean: -0.06 * charge,
+        bend: 0.12 * charge - 0.1 * rise + 0.08 * land,
+        nod: 0.22 * charge - 0.34 * rise + 0.36 * land + 0.14 * after,
+        tip: 0.03 * shake,
+        twist: 0.05 * shake,
+        squash: 0.24 * charge - 0.24 * rise + 0.27 * land + 0.08 * after,
+        veil: 0.3 * rise - 0.15 * land,
+        shaking: 0.3 * charge + 0.6 * _bump(t, 0.7, 1.2, 2.0),
+        phase: 2 * math.pi * 10 * t / 2.1,
+        arm: math.max(charge, math.max(rise, land)),
+        armL: _tucked.lerp(_cheer, rise).lerp(_wide, land),
+        legs: {
+          for (final l in s.legs)
+            l.suffix: LegStep(offset: Vector3(0, high, 0)),
+        },
+      );
+    }),
+  ),
+  MushMove(
+    'capSwat',
+    'Cap swat, quick (once)',
+    0.75,
+    loop: false,
+    events: (_) => const [(0.25, 'hit', 'cap_front')],
+    _loosely(0.75, (rig, t, loose) {
+      final s = rig.spec;
+      // It leans away to its left and whips its cap's rim down across to
+      // its right.
+      final cock = _bump(t, 0, 0.13, 0.25);
+      final hit = _bump(t, 0.15, 0.25, 0.72);
+      final across = _bump(t, 0.17, 0.31, 0.74);
+      final after = _ring(t, 0.31, 0.7, 26);
+      return _from(
+        rig,
+        loose,
+        sink: 0.3 * hit,
+        z: (-0.08 * cock + 0.16 * hit) * s.u,
+        lean: -0.1 * cock + 0.2 * hit,
+        roll: 0.1 * cock - 0.1 * across,
+        bend: -0.12 * cock + 0.4 * hit,
+        sway: 0.34 * cock - 0.34 * across + 0.05 * after,
+        nod: -0.15 * cock + 0.38 * hit,
+        tip: 0.3 * cock - 0.3 * across + 0.1 * after,
+        twist: 0.4 * cock - 0.4 * across,
+        squash: 0.08 * cock - 0.08 * hit,
+        veil: 0.2 * cock - 0.2 * hit,
+        shaking: 0.4 * hit,
+        phase: 2 * math.pi * 4 * t / 0.75,
+        arm: math.max(cock, hit),
+        armL: _fists.lerp(_back, hit),
+        armR: _fists.lerp(_wide, hit),
+      );
+    }),
+  ),
+  MushMove(
+    'sleepSpores',
+    'Sleepy spores, sleep (once)',
+    2.8,
+    loop: false,
+    events: (_) => const [
+      (1.5, 'cast', 'cap_front'),
+      (1.5, 'sleep', 'cap_front'),
+      (1.75, 'sleep', 'cap_front'),
+      (2.0, 'sleep', 'cap_front'),
+    ],
+    _loosely(2.8, (rig, t, loose) {
+      final s = rig.spec;
+      // It rocks from side to side like a cradle, its cap lolling a beat
+      // behind, then bows and shakes the spores out from under its cap.
+      final lull = _bump(t, 0, 0.35, 1.0) + _bump(t, 0.6, 1.0, 1.35);
+      final k = math.min(1.0, lull) * (1 - _ramp(t, 1.05, 1.35));
+      final w = 2 * math.pi * t / 1.3;
+      final bow = _ramp(t, 1.2, 1.5) * (1 - _ramp(t, 2.15, 2.75));
+      final sift =
+          math.sin((t - 1.5) * 4 * 2 * math.pi) *
+          _ramp(t, 1.45, 1.55) *
+          (1 - _ramp(t, 2.0, 2.3));
+      return _from(
+        rig,
+        loose,
+        sink: 0.35 * bow + 0.25 * k * math.pow(math.sin(w), 2),
+        z: 0.1 * s.u * bow,
+        lean: 0.12 * bow,
+        roll: 0.1 * k * math.sin(w),
+        sway: 0.26 * k * math.sin(w) + 0.05 * sift,
+        tip: 0.26 * k * math.sin(w - 0.8) + 0.16 * sift,
+        bend: 0.32 * bow,
+        nod: 0.12 * k + 0.42 * bow,
+        twist: 0.14 * sift,
+        squash: 0.06 * k * math.sin(2 * w) + 0.08 * bow,
+        veil: -0.15 * bow,
+        shaking: 0.25 * math.max(k, bow),
+        phase: 2 * math.pi * 8 * t / 2.8,
+        arm: math.max(k, bow),
+        // (Its arms swing with it, then open out.)
+        armL: ArmPose(raise: 0.5 + 0.5 * k * math.sin(w), bend: 0.3),
+        armR: ArmPose(raise: 0.5 - 0.5 * k * math.sin(w), bend: 0.3),
+      );
+    }),
+  ),
+  MushMove(
+    'stampCall',
+    'Stamps for help (once)',
+    2.3,
+    loop: false,
+    events: (_) => const [(_shout, 'call', 'core')],
+    _loosely(2.3, (rig, t, loose) {
+      final s = rig.spec;
+      // Three stamps, its feet by turns, its cap thrown from side to side
+      // with them; then it draws itself up as tall as it goes, its arms
+      // up, and shivers there.
+      final up = 0.12 * s.u + 0.18 * _avgLeg(s);
+      final legs = <String, LegStep>{};
+      var roll = 0.0, thud = 0.0;
+      for (final (i, at) in _stamps.indexed) {
+        final set = i % 2;
+        final lift = t < at
+            ? _ramp(t, at - 0.28, at - 0.1) * (1 - _ramp(t, at - 0.1, at))
+            : 0.0;
+        // (It leans onto the feet that stay.)
+        final side = set == 0 ? -1 : 1;
+        roll += side * _bump(t, at - 0.3, at - 0.1, at + 0.06);
+        thud += _bump(t, at - 0.05, at + 0.02, at + 0.18);
+        for (final l in s.legs) {
+          if ((l.pair + (l.side > 0 ? 0 : 1)) % 2 != set || lift <= 0) {
+            continue;
+          }
+          legs[l.suffix] = LegStep(offset: Vector3(0, up * lift, 0));
+        }
+      }
+      final squat = _bump(t, 1.0, 1.2, 1.36);
+      final tall = _ramp(t, 1.24, _shout) * (1 - _ramp(t, 1.85, 2.26));
+      final shiver =
+          math.sin((t - _shout) * 40) *
+          _ramp(t, _shout, _shout + 0.05) *
+          (1 - _ramp(t, 1.7, 1.95));
+      final beat = _ramp(t, 0.05, 0.25) * (1 - _ramp(t, 1.0, 1.2));
+      final pump = roll.clamp(-1.0, 1.0);
+      return _from(
+        rig,
+        loose,
+        sink: 0.45 * thud + 0.75 * squat,
+        y: -_ready(rig).offset.y * tall,
+        roll: 0.1 * roll,
+        sway: 0.12 * roll,
+        tip: 0.24 * roll + 0.04 * shiver,
+        bend: 0.1 * squat - 0.14 * tall,
+        nod: 0.16 * thud + 0.2 * squat - 0.38 * tall,
+        twist: 0.05 * shiver,
+        squash: 0.1 * thud + 0.2 * squat - 0.24 * tall,
+        veil: 0.25 * tall,
+        shaking: 0.3 * math.max(beat, tall),
+        phase: 2 * math.pi * 9 * t / 2.3,
+        arm: math.max(beat, math.max(squat, tall)),
+        armL: ArmPose(
+          raise: 0.5 + 0.4 * pump,
+          swing: 0.7 * pump,
+          bend: 1.0,
+        ).lerp(_tucked, squat).lerp(_cheer, tall),
+        armR: ArmPose(
+          raise: 0.5 - 0.4 * pump,
+          swing: -0.7 * pump,
+          bend: 1.0,
+        ).lerp(_tucked, squat).lerp(_cheer, tall),
+        legs: legs,
+      );
+    }),
   ),
   MushMove('hit', 'Hit (once)', 0.6, loop: false, (rig, t) {
     final s = rig.spec;

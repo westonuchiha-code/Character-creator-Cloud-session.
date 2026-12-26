@@ -3106,8 +3106,10 @@ mushroom maker's, so a monster and a mushroom item can match.
   limbs, hands and feet, eyes, drips, veil and ring, glow).
 - **Moves**: idle, battle idle, walk, run, rest (planted like a plain
   mushroom), sprout (an entrance: springs up from planted), cap slam, cap
-  spin, spore puff (cast magic), hit, guard (ducked under its cap), dodge
-  (a hop aside), KO (wilts over till its cap is on the ground), victory.
+  spin, spore puff (cast magic), jump and quake (heavy: leaps and lands so
+  hard it hits everyone), cap swat (quick), sleepy spores (sleep), stamps
+  for help, hit, guard (ducked under its cap), dodge (a hop aside), KO
+  (wilts over till its cap is on the ground), victory.
 
 18 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
 Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding

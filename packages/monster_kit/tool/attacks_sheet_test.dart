@@ -6,7 +6,7 @@
 //     --dart-define=FILE=/some/dir/spider_attacks.png
 //
 // BUILDS are ready-made ones by number. FRAMES (8) a strip, YAW and PITCH
-// turn the camera.
+// turn the camera, ROOM (1.12) is how much space it leaves round it.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -24,6 +24,7 @@ const _file = String.fromEnvironment('FILE', defaultValue: 'attacks.png');
 const _frames = int.fromEnvironment('FRAMES', defaultValue: 8);
 const _yaw = String.fromEnvironment('YAW', defaultValue: '0.85');
 const _pitch = String.fromEnvironment('PITCH', defaultValue: '-0.22');
+const _room = String.fromEnvironment('ROOM', defaultValue: '1.12');
 const _cw = 210.0, _ch = 170.0, _top = 40.0, _grey = 0xFF8C8C90;
 
 void _text(ui.Canvas c, String s, double x, double y, {double size = 12}) {
@@ -83,7 +84,8 @@ void main() {
       );
       final (lo, hi) = m.model.bounds;
       final span =
-          math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y * 1.3)) * 1.12;
+          math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y * 1.3)) *
+          double.parse(_room);
       final cam = Camera(
         yaw: double.parse(_yaw),
         pitch: double.parse(_pitch),
