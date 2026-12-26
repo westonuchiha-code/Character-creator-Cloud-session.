@@ -15,6 +15,8 @@ import '../icons.dart';
 import '../items/item_controller.dart' show itemFromBytes;
 import '../items/item_render.dart' show buildItemJob;
 import '../library.dart' show characterFromBytes;
+import '../monsters/monster_controller.dart' show monsterFromBytes;
+import '../monsters/monster_pictures.dart' show monsterPictures;
 import '../portraits.dart';
 import '../render.dart' show buildModelJob, facetPropsJob, gearGlbJob;
 import '../graphics_safety.dart';
@@ -172,4 +174,11 @@ Map<String, Uint8List> carriedWeaponDesigns(Uint8List design) {
     ])
       if (w != null) slot: Uint8List.fromList(weaponBytes(w)),
   };
+}
+
+/// A monster's pictures and icons (the files its creator's export writes
+/// beside its .glb) by what replaces `.glb` in their names.
+Future<Map<String, Uint8List>> packMonsterPicturesOf(Uint8List design) async {
+  final d = monsterFromBytes(design);
+  return d == null ? const {} : monsterPictures(d);
 }

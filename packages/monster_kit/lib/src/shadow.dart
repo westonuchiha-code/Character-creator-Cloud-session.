@@ -22,6 +22,7 @@ const monsterShadowSoft = 0.8, monsterShadowFirm = 0.75;
 /// feet are inside its one soft blot).
 const _standsOn = {
   'junkApe': ['fist_L', 'fist_R', 'foot_L', 'foot_R'],
+  'junkBird': ['foot_L', 'foot_R'],
 };
 
 /// The shadow [m] stands in, at rest: `under` the joint its wide blot

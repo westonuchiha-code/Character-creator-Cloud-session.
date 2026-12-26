@@ -362,7 +362,7 @@ real shadows of its own leaves it out.
 A monster's file says its own shadow (`game.shadow`): a blot `width` by
 `depth` metres (as laid: no soft factor to add), its middle `dx`, `dz`
 from the joint `under`, at the ground, `strength` of the way, the picture
-`blot`. A boss that stands on hands and feet has `contacts` too: a second
+`blot`. The junkyard ape (hands and feet) and bird (feet) have `contacts` too: a second
 blot (`contactBlot`, `contactStrength`) under each `joint`, whole while
 the joint is `rest` metres up and shrinking to nothing by `gone` metres
 over that, so a raised fist takes its shadow with it. The suite's own

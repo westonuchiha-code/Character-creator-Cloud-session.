@@ -13,7 +13,8 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show ExportBox, argbToPng;
-import 'package:engine3d/engine3d.dart' show Vector3, renderLookJson;
+import 'package:engine3d/engine3d.dart'
+    show Matrix4, Quaternion, Vector3, renderLookJson;
 
 import 'design.dart';
 import 'model.dart';
@@ -33,6 +34,83 @@ final _linear = Uint16List.fromList([
                 : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
         .round(),
 ]);
+
+/// The looks a monster's pictures are made in (`FacetLook` names).
+const monsterPictureLookIds = ['ps1', 'clean'];
+
+/// Its pictures and how many pixels square each is: `picture`, its face
+/// and upper body; `icon`, small, for a turn-order bar or a list; and
+/// `icon32`, that icon made 32 pixels across.
+const monsterPictureSizes = {'picture': 256, 'icon': 128, 'icon32': 32};
+
+/// What replaces `.glb` in the name of a monster's picture of [kind] in
+/// [look] (`.icon_ps1.png`).
+String monsterPictureSuffix(String kind, String look) => '.${kind}_$look.png';
+
+/// The pictures written beside a monster's .glb, as its extras list them
+/// (`pictures`; EXPORTS.md, "A monster's pictures").
+List<Map<String, Object?>> monsterPictureList() => [
+  for (final look in monsterPictureLookIds)
+    for (final e in monsterPictureSizes.entries)
+      {
+        'kind': e.key,
+        'look': look,
+        'size': e.value,
+        'suffix': monsterPictureSuffix(e.key, look),
+      },
+];
+
+/// The event words of a monster's moves that put a status on whoever they
+/// land on (EXPORTS.md, "A monster's book").
+const monsterStatuses = ['poison', 'sleep', 'confusion', 'web'];
+
+/// The other event words: a blow, a spell or spray going off, itself made
+/// stronger, helpers called, a puff of spores, and coming out of the
+/// ground; and a junkyard animal's: a shock wave along the ground, a roar,
+/// its own strength built up, a heavy landing, parts of it breaking off,
+/// and scrap let go of in a throw.
+const monsterEffects = [
+  'hit', 'cast', 'power', 'call', 'spores', 'emerge', //
+  'shock', 'roar', 'buff', 'land', 'break', 'throw',
+];
+
+/// [m]'s page for a game's monster book, all of it worked out from the
+/// monster and its moves' own [clips] (their extras, as the file has
+/// them): nothing here is written by hand, so it can not disagree with
+/// them.
+Map<String, Object?> _book(MonsterModel m, Map<String, Object?> clips) {
+  final moves = <String, Object?>{};
+  final gives = <String, List<String>>{};
+  for (final MapEntry(key: id, :value) in clips.entries) {
+    final clip = value! as Map<String, Object?>;
+    final events = (clip['events'] as List?)?.cast<Map<String, Object?>>();
+    if (events == null) continue;
+    final does = {for (final e in events) e['event']! as String};
+    moves[id] = {
+      'label': clip['label'],
+      'does': [...does],
+      if (does.contains('hit'))
+        'hits': events.where((e) => e['event'] == 'hit').length,
+      for (final k in const ['range', 'advances'])
+        if (clip.containsKey(k)) k: clip[k],
+    };
+    for (final w in does) {
+      if (monsterStatuses.contains(w)) (gives[w] ??= []).add(id);
+    }
+  }
+  return {
+    'family': m.design.type,
+    'familyLabel': MonsterKit.types[m.design.type]!.label,
+    'sizeClass': m.facts['sizeClass'],
+    'moves': moves,
+    // (Ideas, which a game may ignore: what a monster gives does not
+    // work on itself.)
+    'suggests': {
+      'gives': gives,
+      'resists': [...gives.keys],
+    },
+  };
+}
 
 double _r(double v) => (v * 10000).round() / 10000;
 List<double> _v3(Vector3 v) => [_r(v.x), _r(v.y), _r(v.z)];
@@ -329,6 +407,7 @@ Uint8List exportMonsterGlb(
         'target': {'node': jointIndex[j.name], 'path': 'translation'},
       });
     }
+    final reach = monsterClipReach(m, c);
     final extras = {
       'label': c.label,
       'duration': _r(c.duration),
@@ -344,6 +423,8 @@ Uint8List exportMonsterGlb(
           for (final (t, what, at) in c.events)
             {'time': t, 'event': what, 'at': at},
         ],
+      if (reach.range != null) 'range': _r(reach.range!),
+      if (reach.advances != null) 'advances': reach.advances,
     };
     clipData[c.id] = extras;
     animations.add({
@@ -389,6 +470,8 @@ Uint8List exportMonsterGlb(
         'idle': {'battle': 'battleIdle', 'field': 'idle'},
       },
       'game': m.facts,
+      'pictures': monsterPictureList(),
+      'book': _book(m, clipData),
       'design': m.design.toJson(),
     },
     'extensionsUsed': [
@@ -535,6 +618,54 @@ Uint8List exportMonsterGlb(
   bd.setUint32(o + 4, 0x004E4942, Endian.little);
   out.setRange(o + 8, o + 8 + bin.length, bin);
   return out;
+}
+
+/// How a move with cues reaches its foe, worked out from its own baked
+/// keys (null where it says nothing): `range`, metres along the ground
+/// from where the monster stands to where its furthest `hit` lands (that
+/// cue's attach point at that moment); `advances`, whether the move itself
+/// carries the root forward (a lunge) or it stays where it stands. A loop,
+/// or a move without cues, has neither.
+({double? range, bool? advances}) monsterClipReach(
+  MonsterModel m,
+  MonsterClip c,
+) {
+  if (c.loop || c.events.isEmpty) return (range: null, advances: null);
+  Vector3 at3(Float32List v, int i) =>
+      Vector3(v[i * 3], v[i * 3 + 1], v[i * 3 + 2]);
+  double? range;
+  for (final (time, what, where) in c.events) {
+    if (what != 'hit') continue;
+    var i = 0;
+    while (i + 1 < c.times.length &&
+        (c.times[i + 1] - time).abs() <= (c.times[i] - time).abs()) {
+      i++;
+    }
+    final a = m.attach.firstWhere((a) => a.name == where);
+    var p = a.offset.clone();
+    for (String? name = a.joint; name != null;) {
+      final j = m.joint(name);
+      final up = j.parent;
+      final r = c.rotations[name];
+      final moved = up == null ? c.rootPlace : c.places[name];
+      p = Matrix4.compose(
+        moved != null ? at3(moved, i) : j.bind - m.joint(up!).bind,
+        r == null
+            ? Quaternion.identity()
+            : Quaternion(r[i * 4], r[i * 4 + 1], r[i * 4 + 2], r[i * 4 + 3]),
+        Vector3.all(1),
+      ).transformed3(p);
+      name = up;
+    }
+    range = math.max(range ?? 0, math.sqrt(p.x * p.x + p.z * p.z));
+  }
+  // (A shift of its weight is not an advance: a tenth of how far its
+  // front is from its middle.)
+  var ahead = 0.0;
+  for (var i = 0; i < c.times.length; i++) {
+    ahead = math.max(ahead, c.rootPlace[i * 3 + 2] - c.rootPlace[2]);
+  }
+  return (range: range, advances: ahead > 0.1 * m.bounds.$2.z);
 }
 
 /// The design inside a monster .glb (null if it holds none).

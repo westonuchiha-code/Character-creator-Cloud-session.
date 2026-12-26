@@ -381,8 +381,13 @@ class AssetLocker extends ChangeNotifier {
     await fs.delete(info.dataPath);
     await fs.delete(info.thumbPath);
     await fs.delete(info.metaPath);
-    // (A character .glb's clips sidecar, written beside it.)
-    await fs.delete('${info.type.folder}/${info.id}.clips.json');
+    // (What an export wrote beside it: a character .glb's clips sidecar, a
+    // monster's pictures.)
+    for (final e in await fs.list(info.type.folder)) {
+      if (!e.isDir && e.name.startsWith('${info.id}.')) {
+        await fs.delete('${info.type.folder}/${e.name}');
+      }
+    }
     final legacy = info.legacyMetaPath;
     if (legacy != null) await fs.delete(legacy);
     notifyListeners();

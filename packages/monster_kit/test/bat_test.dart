@@ -243,6 +243,113 @@ void main() {
     }
   });
 
+  const attacks = [
+    'swoop',
+    'wingSlap',
+    'gust',
+    'dizzySong',
+    'callColony',
+    'darkFlare',
+  ];
+
+  // (In two halves, so each can run on its own.)
+  for (var half = 0; half < 2; half++) {
+    test(
+      'the battle moves on every base, part ${half + 1}: from the battle idle and back to it, '
+      'over the ground, wing skin out of the body',
+      () {
+        for (var at = half; at < designs.length; at += 2) {
+          final d = designs[at];
+          final m = buildMonsterModel(d, FacetLook.ps1);
+          final s = BatSpec(d);
+          final idle = m.clip('battleIdle')!;
+          for (final id in attacks) {
+            final c = m.clip(id)!;
+            final n = c.times.length - 1;
+            for (final k in [0, n]) {
+              final why = '${d.name} $id key $k';
+              for (final j in m.joints) {
+                final a = c.rotations[j.name]!, b = idle.rotations[j.name]!;
+                var dot = 0.0;
+                for (var q = 0; q < 4; q++) {
+                  dot += a[k * 4 + q] * b[q];
+                }
+                expect(dot.abs(), closeTo(1, 1e-6), reason: '$why ${j.name}');
+              }
+              for (var a = 0; a < 3; a++) {
+                expect(
+                  c.rootPlace[k * 3 + a],
+                  closeTo(idle.rootPlace[a], 1e-3 * s.u),
+                  reason: why,
+                );
+              }
+            }
+            for (var i = 0; i <= n; i += 2) {
+              final why =
+                  '${d.name} $id at ${(c.times[i] / c.duration).toStringAsFixed(3)}';
+              final world = clipWorld(m, c, i);
+              final body = Matrix4.inverted(world['body']!);
+              for (final v in vertices(m, world)) {
+                expect(v.y, greaterThan(-0.005 * s.u), reason: why);
+              }
+              for (final v in vertices(m, world, skinnedOnly: true)) {
+                expect(
+                  s.torso.contains(body.transformed3(v), shrink: 0.6),
+                  isFalse,
+                  reason: why,
+                );
+              }
+            }
+          }
+        }
+      },
+      timeout: const Timeout(Duration(minutes: 20)),
+    );
+  }
+
+  test(
+    'the battle moves in the .glb: cues, range, whether they advance',
+    () async {
+      for (final d in [t.start, ...t.presets]) {
+        final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
+        final glb = exportMonsterGlb(m);
+        final json = glbJson(glb)!;
+        final clips = (json['extras'] as Map)['clips'] as Map;
+        final g = await loadGltfModel(glb, name: d.name);
+        List<String> cues(String id) => [
+          for (final e in ((clips[id] as Map)['events'] as List).cast<Map>())
+            '${e['event']} ${e['at']}',
+        ];
+        expect(cues('swoop'), ['hit foot_L']);
+        expect(cues('wingSlap'), ['hit wing_L']);
+        expect(cues('gust'), ['cast core', 'cast core', 'cast core']);
+        expect(cues('dizzySong'), ['cast mouth', 'confusion mouth']);
+        expect(cues('callColony'), ['call mouth']);
+        expect(cues('darkFlare'), ['power core']);
+        for (final id in attacks) {
+          final x = clips[id] as Map;
+          expect(x['loop'], isFalse);
+          expect(x['group'], 'battle');
+          expect(g.animations[id]!.duration, closeTo(x['duration'], 1e-3));
+          for (final e in (x['events'] as List).cast<Map>()) {
+            expect(e['time'], inExclusiveRange(0, x['duration']));
+          }
+        }
+        final u = BatSpec(m.design).u;
+        expect((clips['swoop'] as Map)['advances'], isTrue);
+        expect((clips['swoop'] as Map)['range'], greaterThan(0.4 * u));
+        expect((clips['wingSlap'] as Map)['range'], greaterThan(0.2 * u));
+        expect((clips['gust'] as Map)['advances'], isFalse);
+        expect((clips['gust'] as Map)['range'], isNull);
+        expect((clips['dizzySong'] as Map)['range'], isNull);
+        for (final id in const ['callColony', 'darkFlare']) {
+          expect((clips[id] as Map)['advances'], isFalse);
+          expect((clips[id] as Map)['range'], isNull);
+        }
+      }
+    },
+  );
+
   for (final d in [t.start, t.presets.first, t.presets.last]) {
     test('.glb: ${d.name}', () async {
       final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
@@ -251,7 +358,10 @@ void main() {
       final extras = json['extras'] as Map;
       expect(extras['kind'], 'monster');
       expect(extras['type'], 'bat');
-      expect(extras['attachPoints'], ['mouth', 'core', 'head_top', 'feet']);
+      expect(extras['attachPoints'], [
+        'mouth', 'core', 'head_top', 'feet', //
+        'wing_L', 'foot_L', 'wing_R', 'foot_R',
+      ]);
       final (lo, _) = readExportBounds(extras['bounds'])!;
       // (At rest it flies: its feet are off the ground under its origin.)
       expect(lo[1], closeTo(m.bounds.$1.y, 1e-3));

@@ -22,6 +22,8 @@ class RatLegPose {
     this.spread = 0,
     this.bend = 0,
     this.foot = 0,
+    this.sole,
+    this.held = 0,
   });
 
   /// Swung forward (+) at the hip or shoulder, out to its side (+); the
@@ -29,11 +31,18 @@ class RatLegPose {
   /// hind foot back and up); the toes turned up (+) or pointed (-).
   final double swing, spread, bend, foot;
 
+  /// A planted paw ([RatRig.reach]): the turn that keeps it lying as it
+  /// lies on its spot, and how firmly it is held to it (0..1).
+  final Quaternion? sole;
+  final double held;
+
   RatLegPose lerp(RatLegPose o, double t) => RatLegPose(
     swing: swing + (o.swing - swing) * t,
     spread: spread + (o.spread - spread) * t,
     bend: bend + (o.bend - bend) * t,
     foot: foot + (o.foot - foot) * t,
+    sole: o.sole ?? sole,
+    held: held + (o.held - held) * t,
   );
 
   RatLegPose operator +(RatLegPose o) => RatLegPose(
@@ -41,6 +50,8 @@ class RatLegPose {
     spread: spread + o.spread,
     bend: bend + o.bend,
     foot: foot + o.foot,
+    sole: sole ?? o.sole,
+    held: held + o.held,
   );
 }
 
@@ -53,6 +64,7 @@ class RatPose {
     this.roll = 0,
     this.spine = 0,
     this.spineYaw = 0,
+    this.spineRoll = 0,
     this.headPitch = 0,
     this.headYaw = 0,
     this.headRoll = 0,
@@ -79,8 +91,9 @@ class RatPose {
   final double yaw, pitch, roll;
 
   /// The back bent at the chest: the front half up (+) or down (-), and
-  /// turned to its left (+).
-  final double spine, spineYaw;
+  /// turned to its left (+), and twisted against the hips (+ its left
+  /// side down).
+  final double spine, spineYaw, spineRoll;
 
   /// The head: nose up (+), turned to its left (+), tilted.
   final double headPitch, headYaw, headRoll;
@@ -95,6 +108,99 @@ class RatPose {
   /// The tail raised (+), swung to its left (+), and a wave along it of
   /// [tailWave] radians a joint at [tailPhase].
   final double tailLift, tailSway, tailWave, tailPhase;
+
+  RatPose lerp(RatPose o, double t) {
+    double f(double a, double b) => a + (b - a) * t;
+    return RatPose(
+      offset: offset + (o.offset - offset) * t,
+      yaw: f(yaw, o.yaw),
+      pitch: f(pitch, o.pitch),
+      roll: f(roll, o.roll),
+      spine: f(spine, o.spine),
+      spineYaw: f(spineYaw, o.spineYaw),
+      spineRoll: f(spineRoll, o.spineRoll),
+      headPitch: f(headPitch, o.headPitch),
+      headYaw: f(headYaw, o.headYaw),
+      headRoll: f(headRoll, o.headRoll),
+      jaw: f(jaw, o.jaw),
+      ears: f(ears, o.ears),
+      earsRight: f(earsRight ?? ears, o.earsRight ?? o.ears),
+      frontL: frontL.lerp(o.frontL, t),
+      frontR: frontR.lerp(o.frontR, t),
+      hindL: hindL.lerp(o.hindL, t),
+      hindR: hindR.lerp(o.hindR, t),
+      tailLift: f(tailLift, o.tailLift),
+      tailSway: f(tailSway, o.tailSway),
+      tailWave: f(tailWave, o.tailWave),
+      tailPhase: f(tailPhase, o.tailPhase),
+    );
+  }
+
+  /// This pose with [o]'s turns added to it.
+  RatPose operator +(RatPose o) => RatPose(
+    offset: offset + o.offset,
+    yaw: yaw + o.yaw,
+    pitch: pitch + o.pitch,
+    roll: roll + o.roll,
+    spine: spine + o.spine,
+    spineYaw: spineYaw + o.spineYaw,
+    spineRoll: spineRoll + o.spineRoll,
+    headPitch: headPitch + o.headPitch,
+    headYaw: headYaw + o.headYaw,
+    headRoll: headRoll + o.headRoll,
+    jaw: jaw + o.jaw,
+    ears: ears + o.ears,
+    earsRight: (earsRight ?? ears) + (o.earsRight ?? o.ears),
+    frontL: frontL + o.frontL,
+    frontR: frontR + o.frontR,
+    hindL: hindL + o.hindL,
+    hindR: hindR + o.hindR,
+    tailLift: tailLift + o.tailLift,
+    tailSway: tailSway + o.tailSway,
+    tailWave: tailWave + o.tailWave,
+    tailPhase: tailPhase + o.tailPhase,
+  );
+
+  /// This pose with some of it otherwise.
+  RatPose copyWith({
+    Vector3? offset,
+    double? yaw,
+    double? pitch,
+    double? roll,
+    double? spine,
+    double? spineYaw,
+    double? spineRoll,
+    double? headPitch,
+    double? headYaw,
+    double? headRoll,
+    RatLegPose? frontL,
+    RatLegPose? frontR,
+    RatLegPose? hindL,
+    RatLegPose? hindR,
+    double? tailLift,
+  }) => RatPose(
+    offset: (offset ?? this.offset).clone(),
+    yaw: yaw ?? this.yaw,
+    pitch: pitch ?? this.pitch,
+    roll: roll ?? this.roll,
+    spine: spine ?? this.spine,
+    spineYaw: spineYaw ?? this.spineYaw,
+    spineRoll: spineRoll ?? this.spineRoll,
+    headPitch: headPitch ?? this.headPitch,
+    headYaw: headYaw ?? this.headYaw,
+    headRoll: headRoll ?? this.headRoll,
+    jaw: jaw,
+    ears: ears,
+    earsRight: earsRight,
+    frontL: frontL ?? this.frontL,
+    frontR: frontR ?? this.frontR,
+    hindL: hindL ?? this.hindL,
+    hindR: hindR ?? this.hindR,
+    tailLift: tailLift ?? this.tailLift,
+    tailSway: tailSway,
+    tailWave: tailWave,
+    tailPhase: tailPhase,
+  );
 }
 
 Quaternion _axis(Vector3 a, double angle) =>
@@ -162,22 +268,98 @@ class RatRig {
   Map<String, Quaternion> frontTurns(RatLegPose l) => {
     'arm': _axis(_z, l.spread) * _axis(_x, -l.swing),
     'forearm': _axis(_x, -l.bend),
-    'hand': _axis(_x, -l.foot),
+    'hand': _paw(l, _axis(_x, -l.foot)),
   };
 
   /// A left hind leg's turns for [l].
   Map<String, Quaternion> hindTurns(RatLegPose l) => {
     'thigh': _axis(_z, l.spread) * _axis(_x, -l.swing),
     'shin': _axis(_x, l.bend),
-    'foot': _axis(_x, -l.foot - l.bend * 0.5),
+    'foot': _paw(l, _axis(_x, -l.foot - l.bend * 0.5)),
   };
+
+  static Quaternion _paw(RatLegPose l, Quaternion own) {
+    final sole = l.sole;
+    if (sole == null || l.held <= 0) return own;
+    if (l.held >= 1) return sole;
+    // (The short way round between them.)
+    final dot =
+        own.x * sole.x + own.y * sole.y + own.z * sole.z + own.w * sole.w;
+    final a = 1 - l.held, b = dot < 0 ? -l.held : l.held;
+    return Quaternion(
+      own.x * a + sole.x * b,
+      own.y * a + sole.y * b,
+      own.z * a + sole.z * b,
+      own.w * a + sole.w * b,
+    )..normalize();
+  }
+
+  /// The turns that put a paw's joint ([hind] or front, on the [left] or
+  /// right) at [target], turned [lie] (both world), its hip or shoulder carried by [up] (the body's or the
+  /// chest's world matrix); and how far short of it the leg stays when it
+  /// cannot reach (world; zero when it does).
+  (RatLegPose, Vector3) reach(
+    Matrix4 up,
+    Vector3 target,
+    Quaternion lie, {
+    required bool hind,
+    required bool left,
+  }) {
+    final leg = hind ? spec.hind : spec.front;
+    final parentAt = hind ? Vector3.zero() : spec.chestJoint;
+    final v1 = leg.mid - leg.top, v2 = leg.low - leg.mid;
+    // Into the hip's own space, on the left side.
+    final inv = Matrix4.inverted(up);
+    Vector3 side(Vector3 v) => left ? v : mirror(v);
+    final g = side(inv.transformed3(target)) - (leg.top - parentAt);
+    // The knee (or elbow): bent until the paw is as far off as it must.
+    final a = v1.y * v2.y + v1.z * v2.z, b = v1.z * v2.y - v1.y * v2.z;
+    final r = math.sqrt(a * a + b * b), phi = math.atan2(b, a);
+    final need = ((g.length2 - v1.length2 - v2.length2) / 2 - v1.x * v2.x) / r;
+    final open = math.acos(need.clamp(-1.0, 1.0));
+    // (It folds the way it does at rest.)
+    final turn = phi + (phi.isNegative ? open : -open);
+    final low =
+        v1 +
+        Vector3(
+          v2.x,
+          v2.y * math.cos(turn) - v2.z * math.sin(turn),
+          v2.y * math.sin(turn) + v2.z * math.cos(turn),
+        );
+    // The hip: out to its side, then swung to it.
+    final flat = low.y * low.y + low.z * low.z;
+    final k = g.length2 > low.length2 ? low.length / g.length : 1.0;
+    final z = (g.z * k).clamp(-math.sqrt(flat), math.sqrt(flat));
+    final y = -math.sqrt(math.max(0, flat - z * z));
+    double wrap(double v) => math.atan2(math.sin(v), math.cos(v));
+    final swing = -wrap(math.atan2(z, y) - math.atan2(low.z, low.y));
+    final spread = wrap(math.atan2(g.y, g.x) - math.atan2(y, low.x));
+    final bend = hind ? turn : -turn;
+    final hipTurn = _axis(_z, spread) * _axis(_x, -swing);
+    // The sole, kept lying the way it lay.
+    final here = Quaternion.fromRotation(inv.getRotation()) * lie;
+    final sole =
+        (hipTurn * _axis(_x, turn)).conjugated() *
+        (left ? here : mirrorTurn(here));
+    final got = Matrix4.compose(
+      Vector3.zero(),
+      hipTurn,
+      Vector3.all(1),
+    ).transformed3(low);
+    final miss = up.getRotation().transformed(side(g - got));
+    return (
+      RatLegPose(swing: swing, spread: spread, bend: bend, sole: sole, held: 1),
+      miss,
+    );
+  }
 
   /// Every joint's turn against its parent, and the body joint's place,
   /// for [p]: what a scene's nodes (or a clip's keys) take.
   (Vector3, Map<String, Quaternion>) local(RatPose p) {
     final out = <String, Quaternion>{};
     out['body'] = _axis(_y, p.yaw) * _axis(_x, -p.pitch) * _axis(_z, p.roll);
-    out['chest'] = _axis(_y, p.spineYaw) * _axis(_x, -p.spine);
+    out['chest'] =
+        _axis(_y, p.spineYaw) * _axis(_x, -p.spine) * _axis(_z, p.spineRoll);
     out['head'] =
         _axis(_y, p.headYaw) * _axis(_x, -p.headPitch) * _axis(_z, p.headRoll);
     out['jaw'] = _axis(_x, p.jaw.clamp(0.0, 1.2) * 0.7);

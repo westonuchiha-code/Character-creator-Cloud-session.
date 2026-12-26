@@ -871,6 +871,19 @@ MonsterModel buildBatModel(MonsterDesign d, FacetLook look) {
       'hips',
       Vector3(0, s.leg.toe.y, s.leg.toe.z) - s.hips,
     ),
+    for (final side in BatRig.sides) ...[
+      // (The tip of the long finger, and the toes' end.)
+      MonsterAttach(
+        'wing_$side',
+        'finger3tip$side',
+        BatRig.onSide(side, s.wing.tip[3]! - s.wing.knuckle[3]!),
+      ),
+      MonsterAttach(
+        'foot_$side',
+        'foot$side',
+        BatRig.onSide(side, s.leg.toe - s.leg.ankle),
+      ),
+    ],
   ];
 
   final scale = look.textureScale;

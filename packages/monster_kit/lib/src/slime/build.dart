@@ -933,6 +933,16 @@ MonsterModel buildSlimeModel(MonsterDesign d, FacetLook look) {
       s.topAt - s.crownJoint + Vector3(0, 0.02 * u, 0),
     ),
     MonsterAttach('back', 'sideB', Vector3.zero()),
+    // (What it lashes with: its first tendril's tip, or, with none long
+    // enough, its own front.)
+    if (s.lashes)
+      MonsterAttach(
+        'lash',
+        SlimeRig.tendrilJoints(0).last,
+        s.tendrilList[0].points[3] - s.tendrilList[0].points[2],
+      )
+    else
+      MonsterAttach('lash', 'sideF', Vector3.zero()),
   ];
 
   final scale = look.textureScale;

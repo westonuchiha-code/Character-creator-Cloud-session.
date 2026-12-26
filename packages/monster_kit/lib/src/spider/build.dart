@@ -488,6 +488,15 @@ MonsterModel buildSpiderModel(MonsterDesign d, FacetLook look) {
       s.carapace.point(0.2, 0) + Vector3(0, 0.25 * u, 0),
     ),
     MonsterAttach('spinnerets', 'abdomen', s.abdomen.point(-1, 0)),
+    // The front legs' tips (its first pair that is not feelers): where a
+    // leg strike lands.
+    for (final l in s.legs)
+      if (l.pair == (s.legs.first.feeler ? 1 : 0))
+        MonsterAttach(
+          'leg_${l.side > 0 ? 'L' : 'R'}',
+          'foot${l.suffix}',
+          rig.restFoot[l.suffix]! - rig.bind['foot${l.suffix}']!,
+        ),
   ];
 
   final scale = look.textureScale;

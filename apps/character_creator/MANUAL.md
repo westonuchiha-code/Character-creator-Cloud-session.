@@ -3045,9 +3045,11 @@ categories, pages and moves.
   front legs, stance) and Leg look (marks, finish, length, thickness).
 - **Eyes & jaws**: Eyes and Jaws (jaws, jaw size, palps).
 - **Colours**: Colourway and Colours.
-- **Moves**: pick a move to watch: idle, battle idle, walk, run, attack, cast
-  magic, hit, guard, dodge, KO, victory. Every move goes into the exported
-  `.glb`.
+- **Moves**: pick a move to watch: idle, battle idle, walk, run, bite, web
+  shot, leg spear (heavy: it rears up, then leaps in on its front legs), leg
+  jab (quick), leg scythe (hits everyone: its front legs sweep across one
+  after the other), venom spray (over everyone, poison), drum for help, hit,
+  guard, dodge, KO, victory. Every move goes into the exported `.glb`.
 
 Some choices are greyed out with a reason (for example feelers need six legs
 or more).
@@ -3070,8 +3072,11 @@ Camera shots: Whole monster, Side, From above, Eyes and jaws, Abdomen.
   sheath, free, mouse; feet: small, talons), Sizes (body, legs, tail).
 - **Colours**: Colourway (20, some with sheer wings) and Colours.
 - **Moves**: hanging upside-down (idle), hover, battle idle, fly, glide,
-  crawl, bite, screech, hit, guard (wings wrapped), dodge (barrel roll), KO,
-  victory (a flip). The preview starts on the hover.
+  crawl, bite, screech, swoop (heavy: climbs back, then drops feet first),
+  wing slap (quick), gust (three great beats at everybody), dizzy song
+  (confuses), calls for help (wheels up high and shrieks), dark flare (a
+  power-up: wraps up small, then bursts open), hit, guard (wings wrapped), dodge (barrel roll), KO, victory
+  (a flip). The preview starts on the hover.
 
 20 ready-made bats (Load): Fruit Bat, Flying Fox, Long-eared, Horseshoe,
 Vampire, Leaf-nosed, Spear-nosed, Trident, Tube-nosed, Free-tailed,
@@ -3103,9 +3108,11 @@ flies with its wings spread; the `.glb`'s origin is the ground under it.
   teeth, claws, whiskers, inside ears and mouth).
 - **Moves**: idle (sniffing), battle idle (alert), walk, run (kangaroo legs
   hop), creep, investigate (rears up), relaxed (lying down), happy, nervous,
-  startled, irritated, aggressive (arched back), sick, bite, squeal, hit,
-  guard (curled up), dodge (a hop aside), KO, victory (hops on its hind
-  legs). The preview starts on the idle.
+  startled, irritated, aggressive (arched back), sick, bite, squeal, pounce
+  (heavy: rears back, then leaps on its foe), scratch (two quick rakes),
+  filthy shake (poisons everybody), call for help, hit, guard (curled up),
+  dodge (a hop aside), KO, victory (hops on its hind legs). The preview
+  starts on the idle.
 
 26 ready-made rats (Load): Brown Rat, Roof Rat, Wood Rat, Rice Rat, Pocket
 Gopher, Pocket Mouse, Kangaroo Rat, Kangaroo Mouse, Giant Pouched Rat,
@@ -3138,9 +3145,12 @@ Camera shots: Whole monster, Side, legs, Markings, Face, Tail, Moving room
   body).
 - **Moves**: idle (jiggling), battle idle (bouncing), walk (a squishing
   slide), run (bounding hops), creep, resting (melted low), happy, scared
-  (shivering), aggressive (reared up), lunge, spit, hit, guard (pulled in
-  flat), dodge (a hop aside), KO (melts), victory (springing). The body
-  squashes and stretches as it moves.
+  (shivering), aggressive (reared up), lunge, spit, body slam (heavy: leaps
+  high and splats), lash (quick: a tendril, or a lump of its front when it
+  has none), splash (sticks everybody down), swells up (a power-up), calls
+  for help (stretches up tall and waves), hit, guard (pulled in flat), dodge
+  (a hop aside), KO (melts), victory (springing). The body squashes and
+  stretches as it moves.
 
 25 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
 Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
@@ -3187,8 +3197,11 @@ a hermit's spiral shell, and so on.
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
 - **Moves**: idle, battle idle, walk, run, pinch, tail strike (a crab with
-  no tail smashes with a claw), cast magic, hit, guard (claws up), dodge (a
-  side skitter), KO (flips over onto its back), victory.
+  no tail smashes with a claw), cast magic, whirl (heavy: winds up, then
+  spins its tail or claws through everyone), claw swipe (quick; a shell butt
+  with no claws), toxic spray (poison from the tail; with no tail it froths
+  at the mouth), clack for help, hit, guard (claws up), dodge (a side
+  skitter), KO (flips over onto its back), victory.
 
 25 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
 Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
@@ -3231,8 +3244,10 @@ mushroom maker's, so a monster and a mushroom item can match.
   limbs, hands and feet, eyes, drips, veil and ring, glow).
 - **Moves**: idle, battle idle, walk, run, rest (planted like a plain
   mushroom), sprout (an entrance: springs up from planted), cap slam, cap
-  spin, spore puff (cast magic), hit, guard (ducked under its cap), dodge
-  (a hop aside), KO (wilts over till its cap is on the ground), victory.
+  spin, spore puff (cast magic), jump and quake (heavy: leaps and lands so
+  hard it hits everyone), cap swat (quick), sleepy spores (sleep), stamps
+  for help, hit, guard (ducked under its cap), dodge (a hop aside), KO
+  (wilts over till its cap is on the ground), victory.
 
 18 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
 Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding
@@ -3341,7 +3356,12 @@ of each, so a game can knock them off one part at a time.
 ### Saving and export (all kinds)
 
 Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
-move. **Colourways in .glb** on the Save menu (also in Settings, off by
+move, and beside it pictures of the monster for a game's menus: a face or
+upper-body picture (256 pixels), a square icon (128) and a tiny icon (32,
+for a turn-order bar), each in the PS1 and the clean look, with nothing
+behind them. The `.glb` also carries a monster book entry for the game to
+read: its kind, its size class, what each attack does, and which statuses
+(poison, sleep...) it gives and might resist, as suggestions. **Colourways in .glb** on the Save menu (also in Settings, off by
 default) puts every colourway of the monster's kind in its `.glb` as
 another colour set of it: one file, and a game switches between them for
 its enemy variants (a red spider, a pale one...). A colourway that also
@@ -3637,7 +3657,8 @@ things into one folder a game can load.
 Each thing is written exactly as its own Export would write it, in the look
 set now. A `pack.json` lists everything. Each character also gets, beside its file,
 the props its moves hold (the potion bottle...) and the weapons and shield
-it carries, each as its own `.glb`.
+it carries, each as its own `.glb`. Each monster gets its pictures and
+icons beside its file.
 A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
 A pack with a character (or with every effect ticked) also gets `energy/`:

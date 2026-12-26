@@ -29,7 +29,11 @@ void main() {
         expect(c['width'], inInclusiveRange(0.3, 6));
         expect(c['depth'], inInclusiveRange(0.3, 6));
       }
-      expect((s['contacts'] as List?)?.length ?? 0, t.id == 'junkApe' ? 4 : 0);
+      expect((s['contacts'] as List?)?.length ?? 0, switch (t.id) {
+        'junkApe' => 4,
+        'junkBird' => 2,
+        _ => 0,
+      });
     });
   }
 
