@@ -1,8 +1,9 @@
 part of 'build.dart';
 
 /// The battle set-up's parts (battle.dart): an empty node for each spot
-/// (`battle_party_<i>`, `battle_enemy_<i>`: standing on the ground,
-/// turned to face the other side) and the camera (`battle_camera`:
+/// (`battle_party_<i>`, `battle_enemy_<i>`, `battle_vehicle_<i>`:
+/// standing on the ground, turned to face the other side; a parked
+/// vehicle faces the enemies as the party does) and the camera (`battle_camera`:
 /// looking down its -z at its aim, as a glTF camera does), and outdoors
 /// the far backdrop (`battle_backdrop`). The spots and the camera have
 /// no mesh: a game puts its people and its view there.
@@ -32,6 +33,49 @@ List<RoomPart> _battleParts(RoomDesign d, RoomBattle b) {
 
   spots(b.party, 'party', true);
   spots(b.enemies, 'enemy', false);
+  // (The one huge enemy's spot, `battle_huge`, and where vehicles stand
+  // parked, `battle_vehicle_<i>`: turned the way they face.)
+  if (b.huge case final h?) {
+    final (x, y, z) = battleSpotAt(d, h);
+    final turn = battleFacing(b, h, party: false);
+    parts.add(
+      RoomPart(
+        'battle_huge',
+        position: Vector3(x, y, z),
+        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), turn),
+        extras: {
+          'battle': 'huge',
+          'facing': [
+            (math.sin(turn) * 1000).round() / 1000,
+            (math.cos(turn) * 1000).round() / 1000,
+          ],
+        },
+      ),
+    );
+  }
+  for (final (i, v) in b.vehicles.indexed) {
+    final (x, y, z) = battleSpotAt(d, v);
+    final turn = battleSideFacing(b, v, BattleSide.vehicles);
+    parts.add(
+      RoomPart(
+        'battle_vehicle_$i',
+        position: Vector3(x, y, z),
+        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), turn),
+        extras: {
+          'battle': 'vehicle',
+          'index': i,
+          'facing': [
+            (math.sin(turn) * 1000).round() / 1000,
+            (math.cos(turn) * 1000).round() / 1000,
+          ],
+          if (v is BattleParking) ...{
+            'turn': v.turn,
+            'room': [v.width, v.length],
+          },
+        },
+      ),
+    );
+  }
   final cam = battleCameraOf(d, b);
   final (yaw, pitch) = cam.yawPitch;
   parts.add(

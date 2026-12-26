@@ -19,6 +19,10 @@ void main() {
       'inCrane',
       'inContainer',
       'tkTyreWall',
+      'spHeapBig',
+      'spHeap',
+      'spPanels',
+      'spTyres',
       'tkBarrel',
       'dgPress',
       'inYardLight',
@@ -77,16 +81,24 @@ void main() {
     }
   });
 
-  test('spots kept clear for wrecked cars', () {
+  test('a wrecked car on every spot, clear of the rest', () {
+    expect(roomCars(d), hasLength(junkyardWreckSpots.length));
     expect(junkyardWreckSpots.length, greaterThanOrEqualTo(5));
     final boss = d.battle!.enemies.single;
-    for (final (wx, wz, _) in junkyardWreckSpots) {
+    for (final (i, (wx, wz, facing)) in junkyardWreckSpots.indexed) {
+      final car = roomCars(d)[i];
+      final (cx, _, cz, _) = objectPlacement(d, car);
+      expect(cx, closeTo(wx, 0.3));
+      expect(cz, closeTo(wz, 0.3));
+      expect(car.turn, facing ~/ 90);
+      expect(car.car!['kind'], 'car');
       expect(
         math.sqrt(math.pow(wx - boss.x, 2) + math.pow(wz - boss.z, 2)),
         greaterThan(9),
       );
       expect(groundHeight(d, wx, wz), closeTo(0, 1e-6));
       for (final o in d.objects) {
+        if (isCarType(o.type)) continue;
         final (x, _, z, _) = objectPlacement(d, o);
         // (From the thing's own edges to the spot's middle.)
         final (fw, fd) = roomObjectType(o.type)!.footprint(o.turn);
@@ -107,6 +119,16 @@ void main() {
     final x = glbJson(glb)['extras']! as Map;
     expect(RoomDesign.fromJson(x['design']), d);
     expect((x['battle']! as Map)['camera'], 'battle_camera');
+    // (Each wreck's node says which car stands there, whole.)
+    final nodes = {
+      for (final n in (glbJson(glb)['nodes']! as List).cast<Map>())
+        n['name']: n,
+    };
+    for (final o in roomCars(d)) {
+      final c = (nodes['obj_${o.id}']!['extras'] as Map)['car'] as Map;
+      expect(c['suffix'], roomCarSuffix(o.id));
+      expect(c['design'], o.car);
+    }
     final root = await loadGltf(glb);
     final world = <String, Matrix4>{};
     void walk(Node n, Matrix4 parent) {

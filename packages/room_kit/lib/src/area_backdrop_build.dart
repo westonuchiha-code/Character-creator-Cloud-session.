@@ -53,15 +53,17 @@ RoomPart _areaBackdrop(RoomDesign d) {
     int high, {
     double? y0b,
     double? y1b,
+    double? rb,
   }) {
+    final q = rb ?? r;
     final c0 = math.cos(a0), s0 = math.sin(a0);
     final c1 = math.cos(a1), s1 = math.sin(a1);
     final v = m._n;
     m
       .._vert(c0 * r, y0, s0 * r, -c0, 0, -s0, 0, 0, low)
-      .._vert(c1 * r, y0b ?? y0, s1 * r, -c1, 0, -s1, 0, 0, low)
+      .._vert(c1 * q, y0b ?? y0, s1 * q, -c1, 0, -s1, 0, 0, low)
       .._vert(c0 * r, y1, s0 * r, -c0, 0, -s0, 0, 0, high)
-      .._vert(c1 * r, y1b ?? y1, s1 * r, -c1, 0, -s1, 0, 0, high)
+      .._vert(c1 * q, y1b ?? y1, s1 * q, -c1, 0, -s1, 0, 0, high)
       .._tri(v, v + 1, v + 2)
       .._tri(v + 1, v + 3, v + 2);
   }
@@ -546,6 +548,16 @@ RoomPart _areaBackdrop(RoomDesign d) {
       final cols = math.max(2, (w * 0.74 / 3.2).floor()),
           rows = (h / 3.6).floor();
       final glass = _bdMix(wall, night ? 0xFF101828 : 0xFFE8F4FF, 0.35);
+      // (On the wall itself, a flat face from corner to corner: its
+      // middle stands nearer than its corners, so a window set out round
+      // the circle would sink into it.)
+      final flat = r * math.cos(front / 2) - 0.4;
+      void pane(double x0, double x1, double y, int c0, int c1) {
+        final mid = a + front / 2;
+        final r0 = flat / math.cos(x0 - mid), r1 = flat / math.cos(x1 - mid);
+        quad(x0, x1, r0, y, y + 1.8, c0, c1, rb: r1);
+      }
+
       int wallAt(double y) =>
           _bdMix(low, wall, ((y - base) / (lo + h - base)).clamp(0.0, 1.0));
       for (var j = 1; j < rows; j++) {
@@ -555,10 +567,10 @@ RoomPart _areaBackdrop(RoomDesign d) {
               x1 = a + front * (i + 0.75) / cols;
           final y = lo + j * 3.6;
           if (!night && (i + j).isOdd && cols > 3) {
-            quad(x0, x1, r - 0.4, y, y + 1.8, wallAt(y), wallAt(y + 1.8));
+            pane(x0, x1, y, wallAt(y), wallAt(y + 1.8));
           } else {
             final c = night && on ? lit : glass;
-            quad(x0, x1, r - 0.4, y, y + 1.8, c, c);
+            pane(x0, x1, y, c, c);
           }
         }
       }

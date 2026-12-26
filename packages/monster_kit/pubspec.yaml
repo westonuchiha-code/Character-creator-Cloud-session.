@@ -23,6 +23,9 @@ dependencies:
   # bumpers, wings and wheels.
   car_kit:
     path: ../car_kit
+  # The soft shadow under a monster: the blots every moving thing uses.
+  lighting_kit:
+    path: ../lighting_kit
 
 dev_dependencies:
   flutter_test:

@@ -48,6 +48,7 @@ export 'src/rat/parts.dart';
 export 'src/rat/rig.dart';
 export 'src/rat/spec.dart';
 export 'src/registry.dart';
+export 'src/shadow.dart';
 export 'src/scorpion_crab/build.dart' show buildScorpionCrabModel;
 export 'src/scorpion_crab/moves.dart'
     show ScMove, scorpionCrabMoves, scorpionCrabMove, scorpionCrabRoot;

@@ -72,4 +72,58 @@ void main() {
       expect(File('${dir.path}/ui_${t.id}.palette.json').existsSync(), isTrue);
     }
   });
+
+  test('a chosen part of the kit: every theme and style is the whole kit', () {
+    final all = uiKitPieces(
+      themes: [for (final t in uiThemes) t.id],
+      styles: [for (final s in racingStyles) s.id],
+    );
+    expect(
+      {for (final p in all) p.name},
+      {for (final p in allUiPieces()) p.name},
+    );
+    expect({for (final p in all) p.name}.length, all.length);
+    // One theme: its themed pieces and the plain ones, no racing HUD.
+    final ps1 = uiKitPieces(themes: ['ps1']);
+    expect(ps1.any((p) => p.group == racingGroup), isFalse);
+    expect(ps1.any((p) => p.theme?.id == 'ps1'), isTrue);
+    expect(ps1.any((p) => p.theme == null), isTrue);
+    expect(ps1.every((p) => p.theme == null || p.theme!.id == 'ps1'), isTrue);
+    // One racing style: only racing HUD pieces.
+    final sim = uiKitPieces(styles: ['sim']);
+    expect(sim, isNotEmpty);
+    expect(sim.every((p) => p.group == racingGroup), isTrue);
+    expect(uiKitPieces(), isEmpty);
+  });
+
+  test('the files in memory are the files exportPiece writes', () {
+    final dir = Directory.systemTemp.createTempSync('game_ui');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final files = uiKitFiles(themes: ['neon'], styles: ['retro']);
+    exportUiKit(
+      dir.path,
+      pieces: uiKitPieces(themes: ['neon'], styles: ['retro']),
+    );
+    final onDisk = {
+      for (final f in dir.listSync().whereType<File>())
+        f.uri.pathSegments.last: f.readAsBytesSync(),
+    };
+    expect(files.keys.toSet(), {...onDisk.keys, uiKitListFile});
+    for (final e in onDisk.entries) {
+      expect(files[e.key], e.value, reason: e.key);
+    }
+    // The list file names every piece and its files.
+    final list = jsonDecode(utf8.decode(files[uiKitListFile]!)) as Map;
+    expect(list['kind'], 'game_ui');
+    expect(list['themes'], ['neon']);
+    expect(list['racingStyles'], ['retro']);
+    expect(list['racingHud'], racingHudIndexFile);
+    for (final p in (list['pieces'] as List).cast<Map>()) {
+      expect(files, contains(p['image']));
+      final side = jsonDecode(utf8.decode(files[p['sidecar']]!)) as Map;
+      expect(side['format'], 'ui-piece/1');
+      expect(side['name'], p['name']);
+      if (p['editable'] != null) expect(files, contains(p['editable']));
+    }
+  });
 }

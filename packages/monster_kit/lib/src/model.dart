@@ -11,6 +11,7 @@ import 'package:engine3d/engine3d.dart';
 import 'bat/build.dart';
 import 'rat/build.dart';
 import 'design.dart';
+import 'shadow.dart';
 import 'junk_ape/build.dart';
 import 'junk_bird/build.dart';
 import 'junk_snake/build.dart';
@@ -180,7 +181,13 @@ class MonsterModel {
 MonsterModel buildMonsterModel(
   MonsterDesign d, [
   FacetLook look = FacetLook.ps1,
-]) => switch (d.type) {
+]) {
+  final m = _buildMonster(d, look);
+  m.facts['shadow'] = monsterShadowFacts(m);
+  return m;
+}
+
+MonsterModel _buildMonster(MonsterDesign d, FacetLook look) => switch (d.type) {
   'bat' => buildBatModel(d, look),
   'rat' => buildRatModel(d, look),
   'slime' => buildSlimeModel(d, look),

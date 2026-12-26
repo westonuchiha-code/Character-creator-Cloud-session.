@@ -24,6 +24,7 @@
 library;
 
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
@@ -36,6 +37,7 @@ import 'low_detail.dart' show buildingLowDetail;
 import 'nature_photos.dart' show naturePhotoOf;
 import 'nature_shapes.dart';
 import 'photo_tiles.dart' show photoTexId;
+import 'scrap_parts.g.dart';
 
 part 'street_signs.dart';
 part 'street_bins.dart';
@@ -54,6 +56,7 @@ part 'pole_wires.dart';
 part 'forest_masses.dart';
 part 'forest_props.dart';
 part 'industrial_props.dart';
+part 'scrap_props.dart';
 
 // ------------------------------------------------------------- helpers
 
@@ -523,6 +526,7 @@ final streetSlots = <String, List<ColourSlot>>{
   ..._forestSlots,
   ..._forestMassSlots,
   ..._industrialSlots,
+  ..._scrapSlots,
 };
 
 /// The colourways after each model's own look: bold pairings in the
@@ -588,4 +592,5 @@ final streetColourways = <String, List<RoomColourway>>{
   ..._forestWays,
   ..._forestMassWays,
   ..._industrialWays,
+  ..._scrapWays,
 };

@@ -8,6 +8,7 @@ import '../rows.dart';
 import 'room_buildings.dart';
 import 'room_controller.dart';
 import 'room_stage.dart';
+import 'room_surround.dart';
 
 /// What a room page needs: the room, how to change it, what to do when
 /// an object or a door or window is picked from a grid (go and place
@@ -33,10 +34,17 @@ class RoomCtx {
     this.onBattleCameraHere,
     this.ask,
     this.items = const [],
+    this.cars = const [],
     this.rooms = const [],
     ValueChanged<Map<String, Object?>>? onHoldItem,
+    ValueChanged<Map<String, Object?>>? onHoldCar,
   }) : onHoldOpening = onHoldOpening ?? ((_) {}),
-       onHoldItem = onHoldItem ?? ((_) {});
+       onHoldItem = onHoldItem ?? ((_) {}),
+       onHoldCar = onHoldCar ?? ((_) {});
+
+  /// The Car Creator's cars to stand as wrecks (saved, then ready-made).
+  final List<SavedRoomItem> cars;
+  final ValueChanged<Map<String, Object?>> onHoldCar;
   final RoomController controller;
   final ValueChanged<String> onHold;
   final List<SavedRoomItem> items;
@@ -72,8 +80,13 @@ typedef SavedRoomItem = ({
 
 /// A saved item's picture in the grid (its icon if it has none).
 class SavedItemPicture extends StatelessWidget {
-  const SavedItemPicture(this.picture, {super.key});
+  const SavedItemPicture(
+    this.picture, {
+    super.key,
+    this.icon = Icons.category_outlined,
+  });
   final Future<Uint8List?>? picture;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
@@ -81,15 +94,14 @@ class SavedItemPicture extends StatelessWidget {
     builder: (context, snap) {
       final png = snap.data;
       if (png == null) {
-        return const Center(child: Icon(Icons.category_outlined));
+        return Center(child: Icon(icon));
       }
       return Image.memory(
         png,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.none,
         gaplessPlayback: true,
-        errorBuilder: (_, _, _) =>
-            const Center(child: Icon(Icons.category_outlined)),
+        errorBuilder: (_, _, _) => Center(child: Icon(icon)),
       );
     },
   );
@@ -129,6 +141,13 @@ final roomCategories = <RoomCategory>[
     Icons.location_city,
     'corner',
     buildingRows,
+  ),
+  RoomCategory(
+    'surround',
+    'Surroundings',
+    Icons.landscape_outlined,
+    'corner',
+    surroundRows,
   ),
   RoomCategory('place', 'Place', Icons.open_with, 'corner', _placeRows),
   RoomCategory('logic', 'Logic', Icons.lightbulb_outline, 'corner', _logicRows),
@@ -2526,6 +2545,29 @@ List<PageRow> _objectRows(RoomCtx ctx) {
         gridTitle: 'ITEMS',
         tile: 0.8,
       ),
+    // (The Car Creator's cars as scenery: picked, one is in hand in
+    // Place, every part of it wrecked.)
+    if (ctx.cars.isNotEmpty)
+      ChoiceRow(
+        'Wrecked cars',
+        [
+          for (final i in ctx.cars)
+            Choice(
+              i.name,
+              selected: false,
+              pick: () => ctx.onHoldCar(i.item),
+              picture: () => SavedItemPicture(
+                i.picture,
+                icon: Icons.directions_car_outlined,
+              ),
+            ),
+        ],
+        id: 'wrecks',
+        kind: ChoiceKind.add,
+        none: 'Pick a car',
+        gridTitle: 'WRECKED CARS',
+        tile: 0.8,
+      ),
     NoteRow(
       '${d.objects.length} of ${d.objectCap} objects in the room'
       '${d.objectCap > RoomDesign.maxObjects ? ' (a big space holds more)' : ''}',
@@ -2541,7 +2583,10 @@ List<PageRow> _placeRows(RoomCtx ctx) {
   final w = c.heldOpening, here = c.openingHere;
   final wCheck = c.openingCheck;
   String name(PlacedObject o) =>
-      roomItemDesign(o.item)?.name ?? roomObjectType(o.type)?.label ?? o.type;
+      roomItemDesign(o.item)?.name ??
+      (o.car?['name'] is String ? 'Wrecked ${o.car!['name']}' : null) ??
+      roomObjectType(o.type)?.label ??
+      o.type;
   final d = c.design;
   return [
     if (d.decks.isNotEmpty)
@@ -3559,7 +3604,8 @@ List<PageRow> _markRows(RoomCtx ctx) {
   return [
     NoteRow(
       'Marked spots for a game: where the player starts, the exits, '
-      'where people stand and where chests go. Each is a named point in '
+      'where people stand, where chests go, a shop\'s counter, a bed and '
+      'where a vehicle is parked. Each is a named point in '
       'the room\'s .glb (start_0, exit_0...), facing its way. New spots go '
       'on the cursor\'s square.',
     ),
@@ -3572,6 +3618,9 @@ List<PageRow> _markRows(RoomCtx ctx) {
           MarkKind.exit => Icons.logout,
           MarkKind.npc => Icons.person_outline,
           MarkKind.chest => Icons.inventory_2_outlined,
+          MarkKind.shop => Icons.storefront_outlined,
+          MarkKind.bed => Icons.bed_outlined,
+          MarkKind.vehicle => Icons.directions_car_outlined,
         },
         run: (_) => c.addMark(k),
       ),
@@ -3627,7 +3676,8 @@ List<PageRow> _markRows(RoomCtx ctx) {
       ),
     ],
     NoteRow(
-      'Green: start. Amber: exits. Blue: people. Gold: chests. The tick '
+      'Green: start. Amber: exits. Blue: people. Gold: chests. Pink: shop '
+      'counters. Violet: beds. Teal: parked vehicles. The tick '
       'shows the way each faces.',
     ),
   ];
@@ -3681,6 +3731,26 @@ List<PageRow> _battleRows(RoomCtx ctx) {
       format: (v) => '${v.round()}',
       onChanged: (v) => c.setSpots(v.round(), party: false),
     ),
+    NumberRow(
+      'Huge enemy',
+      id: 'hugeSpot',
+      value: b.huge == null ? 0 : 1,
+      min: 0,
+      max: 1,
+      steps: 1,
+      format: (v) => v.round() == 0 ? 'None' : 'One',
+      onChanged: (v) => c.setSideSpots(v.round(), BattleSide.huge),
+    ),
+    NumberRow(
+      'Parked vehicles',
+      id: 'vehicleSpots',
+      value: b.vehicles.length.toDouble(),
+      min: 0,
+      max: RoomBattle.maxVehicles.toDouble(),
+      steps: RoomBattle.maxVehicles,
+      format: (v) => v.round() == 0 ? 'None' : '${v.round()}',
+      onChanged: (v) => c.setSideSpots(v.round(), BattleSide.vehicles),
+    ),
     if (ctx.onBattleView case final go?)
       ActionRow(
         'Look through the battle camera',
@@ -3724,7 +3794,9 @@ List<PageRow> _battleRows(RoomCtx ctx) {
       ),
     NoteRow(
       'Blue spots are the party, red the enemies; each faces the other '
-      'side. The camera ${b.camera == null ? 'frames both sides' : 'was set by hand'}.'
+      'side.${b.huge == null ? '' : ' The purple spot is one huge enemy\'s, in the group\'s place.'}'
+      '${b.vehicles.isEmpty ? '' : ' Teal spots are parked vehicles.'} '
+      'The camera ${b.camera == null ? 'frames both sides' : 'was set by hand'}.'
       '${d.outdoor ? ' The sky is the Room page\'s.' : ''}',
     ),
     ActionRow(

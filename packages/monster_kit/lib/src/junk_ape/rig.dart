@@ -62,6 +62,10 @@ class ApePose {
   /// its forearm: this turns the back of the hand round it).
   double fistTwistL = 0, fistTwistR = 0;
   final footL = Vector3.zero(), footR = Vector3.zero();
+
+  /// How far the lump of scrap it throws is out of its chest and in its
+  /// right fist (0: stowed inside it; 1: in the fist).
+  double lumpHold = 0;
 }
 
 Quaternion _turn(double pitch, double yaw, double roll) =>

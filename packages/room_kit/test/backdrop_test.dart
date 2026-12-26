@@ -6,6 +6,10 @@
 // read back from the exported file: shaped mountains (no two faces
 // meeting along an upright line, whole with no holes or doubled faces)
 // with snow down to a ragged line, lower under snow.
+// (The checks on every ready-made area - one mesh at every time of day,
+// lights at night - are in backdrop_samples_1_test.dart to _4: each
+// builds every fourth area whole at every time of day, so no one file
+// takes minutes on end.)
 import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
@@ -14,10 +18,6 @@ import 'package:room_kit/room_kit.dart';
 
 RoomPart _backdrop(RoomDesign d) =>
     buildRoomModel(d).root.all.firstWhere((p) => p.name == 'area_backdrop');
-
-/// How bright colour [i] of [c] (ARGB) is, 0..3.
-double _lum(List<int> c, int i) =>
-    ((c[i] >> 16 & 255) + (c[i] >> 8 & 255) + (c[i] & 255)) / 255;
 
 /// A plain area with the mountains round it.
 RoomDesign _range({double snow = 0, int size = 80}) => RoomDesign(
@@ -189,6 +189,53 @@ void main() {
     );
   });
 
+  test(
+    'a skyline\'s windows stand clear of their walls, corner and middle',
+    () {
+      // (The smaller the area, the more a wall's flat face cuts the circle
+      // it stands on.)
+      for (final size in const [8, 32, 128]) {
+        final d = RoomDesign(
+          name: 'Windows $size',
+          width: size,
+          depth: size,
+          outdoor: true,
+          backdrop: AreaBackdrop.skyline,
+        );
+        final m = _backdrop(d).mesh!, p = m.positions;
+        Vector3 v(int i) => Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+        var windows = 0;
+        final walls = <int>[];
+        for (var q = 0; q + 5 < m.indices.length; q += 6) {
+          final a = m.indices[q], b = m.indices[q + 1], c = m.indices[q + 2];
+          final h = v(c).y - v(a).y;
+          if ((h - 1.8).abs() > 1e-3) {
+            if (h > 3) walls.add(a);
+            continue;
+          }
+          // Its wall: the last one standing across the way it is seen.
+          final mid = (v(a) + v(b)) / 2.0;
+          for (final w in walls.reversed.take(3)) {
+            final l = v(w), r = v(w + 1);
+            double cross(Vector3 s, Vector3 t) => s.x * t.z - s.z * t.x;
+            if (cross(l, mid) * cross(mid, r) <= 0) continue;
+            // (A roof block stands over the windows, not behind them.)
+            if (l.y > v(a).y) continue;
+            // (How far in front of the wall's flat face each corner is.)
+            final n = Vector3(r.z - l.z, 0, l.x - r.x)..normalize();
+            if (n.dot(l) > 0) n.negate();
+            for (final e in [v(a), v(b)]) {
+              expect(n.dot(e - l), inInclusiveRange(0.3, 0.5), reason: '$size');
+            }
+            windows++;
+            break;
+          }
+        }
+        expect(windows, greaterThan(100), reason: '$size');
+      }
+    },
+  );
+
   test('the file says how to order the backdrop: its own sort group', () {
     final j = glbJson(exportRoomGlb(_range()));
     final node = (j['nodes']! as List).cast<Map>().firstWhere(
@@ -196,63 +243,6 @@ void main() {
     );
     expect((node['extras'] as Map)['sortGroup'], roomBackdropSortGroup);
     expect((node['extras'] as Map)['layer'], -3);
-  });
-
-  final outdoor = [
-    for (final d in roomSamples)
-      if (d.outdoor) d,
-  ];
-
-  test('every outdoor sample has a far backdrop', () {
-    expect(outdoor.length, greaterThan(8));
-    for (final d in outdoor) {
-      expect(d.backdrop, isNot(AreaBackdrop.none), reason: d.name);
-      expect(_backdrop(d).mesh!.triangleCount, greaterThan(100));
-    }
-  });
-
-  test('the same mesh at every time of day; only its colours change', () {
-    for (final d in outdoor) {
-      final day = _backdrop(withTimeOfDay(d, DayTime.day)).mesh!;
-      for (final t in DayTime.values) {
-        final m = _backdrop(withTimeOfDay(d, t)).mesh!;
-        expect(m.positions, day.positions, reason: '${d.name} ${t.name}');
-        expect(m.indices, day.indices, reason: '${d.name} ${t.name}');
-      }
-      final night = _backdrop(withTimeOfDay(d, DayTime.night)).mesh!;
-      expect(night.colors, isNot(day.colors), reason: d.name);
-    }
-  });
-
-  test('far lights at night: unseen by day, the brightest things at '
-      'night', () {
-    for (final d in outdoor) {
-      final day = _backdrop(withTimeOfDay(d, DayTime.day)).mesh!.colors!;
-      final night = _backdrop(withTimeOfDay(d, DayTime.night)).mesh!.colors!;
-      final n = night.length;
-      var most = 0.0, sum = 0.0;
-      for (var i = 0; i < n; i++) {
-        final l = _lum(night, i);
-        sum += l;
-        if (l > most) most = l;
-      }
-      final mean = sum / n;
-      // (Lit windows and hill lights stand well out of the dark.)
-      var lit = 0, litByDay = 0.0;
-      for (var i = 0; i < n; i++) {
-        if (_lum(night, i) > mean * 1.5 && _lum(night, i) > 1.2) {
-          lit++;
-          litByDay += _lum(day, i);
-        }
-      }
-      expect(lit, greaterThanOrEqualTo(8), reason: '${d.name}: $lit lit');
-      // By day those same corners are no brighter than the rest.
-      var daySum = 0.0;
-      for (var i = 0; i < n; i++) {
-        daySum += _lum(day, i);
-      }
-      expect(litByDay / lit, lessThan(daySum / n * 1.35), reason: d.name);
-    }
   });
 
   test('the file draws the backdrop without fog', () {

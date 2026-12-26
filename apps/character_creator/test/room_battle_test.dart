@@ -3,6 +3,7 @@
 // a view, framed again), the backdrop, the page's rows, and the camera
 // looking through the battle camera.
 import 'package:character_creator/src/rooms/room_controller.dart';
+import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/rooms/room_stage.dart';
 import 'package:character_creator/src/rooms/room_tabs.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,9 +43,9 @@ void main() {
     c
       ..cursorX = ((s.x + c.design.widthM / 2) / RoomDesign.cell).floor()
       ..cursorZ = ((s.z + c.design.depthM / 2) / RoomDesign.cell).floor();
-    expect(c.spotHere, (true, 0));
+    expect(c.spotHere, (BattleSide.party, 0));
     expect(c.spotAction(), isTrue);
-    expect(c.heldSpot, (true, 0));
+    expect(c.heldSpot, (BattleSide.party, 0));
     c
       ..cursorX = 4
       ..cursorZ = 26;
@@ -67,6 +68,121 @@ void main() {
       ..cursorZ = ((e.z + c.design.depthM / 2) / RoomDesign.cell).floor();
     expect(c.spotAction(), isFalse);
     expect(c.problem, 'Another spot is there');
+  });
+
+  test('parked vehicles: none at first, up to four, moved like a spot', () {
+    final c = RoomController(_field)..setUpBattle();
+    expect(c.design.battle!.vehicles, isEmpty);
+    final party = c.design.battle!.party, enemies = c.design.battle!.enemies;
+    c.setSideSpots(9, BattleSide.vehicles);
+    expect(c.design.battle!.vehicles, hasLength(RoomBattle.maxVehicles));
+    c.setSideSpots(2, BattleSide.vehicles);
+    expect(c.design.battle!.vehicles, hasLength(2));
+    expect(c.design.battle!.party, party);
+    expect(c.design.battle!.enemies, enemies);
+    // Picked up and put down with the cursor.
+    final v = c.design.battle!.vehicles[1];
+    c
+      ..cursorX = ((v.x + c.design.widthM / 2) / RoomDesign.cell).floor()
+      ..cursorZ = ((v.z + c.design.depthM / 2) / RoomDesign.cell).floor();
+    expect(c.spotHere, (BattleSide.vehicles, 1));
+    expect(c.spotAction(), isTrue);
+    expect(c.heldSpot, (BattleSide.vehicles, 1));
+    c
+      ..cursorX = 3
+      ..cursorZ = 3;
+    expect(c.spotAction(), isTrue);
+    final (x, z) = c.design.cellCentre(3, 3);
+    expect(c.design.battle!.vehicles[1], BattleSpot(x, z));
+    expect(c.design.battle!.vehicles[0], isNot(BattleSpot(x, z)));
+    // None again; undo brings them back; saved with the room.
+    final withTwo = c.design;
+    expect(RoomDesign.fromJson(withTwo.toJson()), withTwo);
+    c.setSideSpots(0, BattleSide.vehicles);
+    expect(c.design.battle!.vehicles, isEmpty);
+    c.undo();
+    expect(c.design, withTwo);
+    // (The page's row shows how many.)
+    final page = roomCategories.firstWhere((x) => x.id == 'battle');
+    final row = page
+        .rows(RoomCtx(c, onHold: (_) {}))
+        .whereType<NumberRow>()
+        .firstWhere((r) => r.id == 'vehicleSpots');
+    expect(row.label, 'Parked vehicles');
+    expect(row.value, 2);
+    expect(row.format!(0), 'None');
+  });
+
+  test('the huge enemy\'s spot and a parked vehicle with its own way to '
+      'face: moved like any spot, saved, and in the .glb', () {
+    void at(RoomController c, BattleSpot s) => c
+      ..cursorX = ((s.x + c.design.widthM / 2) / RoomDesign.cell).floor()
+      ..cursorZ = ((s.z + c.design.depthM / 2) / RoomDesign.cell).floor();
+    // None at first; one, and no more; none again.
+    final c = RoomController(_field)..setUpBattle();
+    expect(c.design.battle!.huge, isNull);
+    final group = c.design.battle!.enemies;
+    c.setSideSpots(5, BattleSide.huge);
+    expect(c.design.battle!.huge, isNotNull);
+    expect(c.design.battle!.enemies, group);
+    at(c, c.design.battle!.huge!);
+    expect(c.spotHere, (BattleSide.huge, 0));
+    expect(c.spotAction(), isTrue);
+    c
+      ..cursorX = 5
+      ..cursorZ = 4;
+    expect(c.spotAction(), isTrue);
+    final (x, z) = c.design.cellCentre(5, 4);
+    expect(c.design.battle!.huge, BattleSpot(x, z));
+    c.setSideSpots(0, BattleSide.huge);
+    expect(c.design.battle!.huge, isNull);
+    c.undo();
+    expect(c.design.battle!.huge, BattleSpot(x, z));
+    // The rows on the page.
+    final page = roomCategories.firstWhere((x) => x.id == 'battle');
+    final row = page
+        .rows(RoomCtx(c, onHold: (_) {}))
+        .whereType<NumberRow>()
+        .firstWhere((r) => r.id == 'hugeSpot');
+    expect(row.value, 1);
+    row.onChanged(0);
+    expect(c.design.battle!.huge, isNull);
+    // A ready-made place's parked vehicle keeps its way and its room.
+    final p = RoomController(desertRoadBattle);
+    final was = p.design.battle!.vehicles.single as BattleParking;
+    at(p, was);
+    expect(p.spotHere, (BattleSide.vehicles, 0));
+    p
+      ..spotAction()
+      ..cursorX += 4;
+    expect(p.spotAction(), isTrue);
+    at(p, p.design.battle!.huge!);
+    p
+      ..spotAction()
+      ..cursorZ += 3;
+    expect(p.spotAction(), isTrue);
+    final b = p.design.battle!;
+    final now = b.vehicles.single as BattleParking;
+    expect(now.x, greaterThan(was.x + 1));
+    expect(
+      (now.turn, now.width, now.length),
+      (was.turn, was.width, was.length),
+    );
+    expect(RoomDesign.fromJson(p.design.toJson()), p.design);
+    final json = glbJson(exportRoomGlb(p.design))!;
+    final nodes = {
+      for (final n in (json['nodes'] as List).cast<Map>()) n['name']: n,
+    };
+    for (final (name, s) in [
+      ('battle_huge', b.huge!),
+      ('battle_vehicle_0', now),
+    ]) {
+      final t = (nodes[name]!['translation'] as List).cast<num>();
+      expect(t[0], closeTo(s.x, 1e-3), reason: name);
+      expect(t[2], closeTo(s.z, 1e-3), reason: name);
+    }
+    expect((nodes['battle_vehicle_0']!['extras'] as Map)['turn'], was.turn);
+    expect(((json['extras'] as Map)['battle'] as Map)['huge'], 'battle_huge');
   });
 
   test('the battle camera: framed, from a view, framed again', () {
@@ -107,6 +223,8 @@ void main() {
       'moveSpots',
       'partySpots',
       'enemySpots',
+      'hugeSpot',
+      'vehicleSpots',
       'battleView',
       'battleCameraHere',
       'battleFramed',

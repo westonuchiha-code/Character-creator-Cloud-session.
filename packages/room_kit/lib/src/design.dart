@@ -504,8 +504,13 @@ class PlacedObject {
     this.level = 0,
     this.colourway,
     this.item,
+    this.car,
   });
   final String id, type;
+
+  /// A Car Creator car's design (its JSON, kind `car`, its damage in
+  /// it; null: not a placed car, room_cars.dart).
+  final Map<String, Object?>? car;
 
   /// An Item Creator item's design (its JSON, kind `item`; null: one of
   /// the catalogue's objects).
@@ -574,6 +579,7 @@ class PlacedObject {
     int? level,
     String? Function()? colourway,
     Map<String, Object?>? Function()? item,
+    Map<String, Object?>? Function()? car,
   }) => PlacedObject(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -590,6 +596,7 @@ class PlacedObject {
     level: level ?? this.level,
     colourway: colourway == null ? this.colourway : colourway(),
     item: item == null ? this.item : item(),
+    car: car == null ? this.car : car(),
   );
 
   PlacedObject withState(String key, Object? value) =>
@@ -611,6 +618,7 @@ class PlacedObject {
     if (level != 0) 'level': level,
     if (colourway != null) 'colourway': colourway,
     if (item != null) 'item': item,
+    if (car != null) 'car': car,
   };
 
   /// Reads an object back: version 2 (`state` its value, `flags`) or
@@ -652,6 +660,9 @@ class PlacedObject {
       item: j['item'] is Map
           ? {for (final e in (j['item'] as Map).entries) '${e.key}': e.value}
           : null,
+      car: j['car'] is Map
+          ? {for (final e in (j['car'] as Map).entries) '${e.key}': e.value}
+          : null,
     );
   }
 
@@ -672,7 +683,8 @@ class PlacedObject {
       other.text == text &&
       other.level == level &&
       other.colourway == colourway &&
-      _itemEq(other.item, item);
+      _itemEq(other.item, item) &&
+      _itemEq(other.car, car);
 
   @override
   int get hashCode => Object.hash(

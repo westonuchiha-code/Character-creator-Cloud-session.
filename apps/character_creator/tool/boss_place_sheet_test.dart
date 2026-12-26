@@ -10,10 +10,12 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:character_creator/src/rooms/room_stage.dart';
+import 'package:car_kit/car_kit.dart' show attachRoomCars;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighting_kit/lighting_kit.dart' show shadowImage;
 import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -55,6 +57,7 @@ void main() {
         Vector3(0, 1, 0),
         battleFacing(b, spot, party: false),
       );
+    final shade = MonsterShadow(ape, await shadowImage());
     // (The party's spots: a post a person's height on each.)
     final posts = Node(name: 'party');
     for (final s in b.party) {
@@ -93,12 +96,23 @@ void main() {
         _look(Vector3(14, 3.2, 31), Vector3(-2, 2.5, 8), 55),
         RenderOptions.clean,
       ),
+      (
+        'two of the wrecks, by the way in',
+        _look(Vector3(-8, 2.4, 29), Vector3(-15, 0.8, 14), 45),
+        RenderOptions.clean,
+      ),
+      (
+        'the wreck behind the boss',
+        _look(Vector3(5, 2.2, -18.5), Vector3(1.5, 0.8, -25), 50),
+        RenderOptions.clean,
+      ),
     ];
     const cw = 800, ch = 560, cols = 2;
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
     final (near, far) = roomFogRange(d);
     final v = await instantiateRoom(buildRoomModel(d));
+    await attachRoomCars(v, d);
     final scene = roomScene()
       ..fogNear = near
       ..fogFar = far
@@ -106,6 +120,7 @@ void main() {
       ..fogColor = d.sky;
     scene.root
       ..add(v.root)
+      ..add(shade.root)
       ..add(ape.root)
       ..add(posts);
     v.light(scene);

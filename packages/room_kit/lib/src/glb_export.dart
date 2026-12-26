@@ -937,7 +937,17 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
           'enemies': [
             for (var i = 0; i < b.enemies.length; i++) 'battle_enemy_$i',
           ],
+          // (Where vehicles stand parked, when the set-up has any.)
+          if (b.vehicles.isNotEmpty)
+            'vehicles': [
+              for (var i = 0; i < b.vehicles.length; i++) 'battle_vehicle_$i',
+            ],
           'camera': 'battle_camera',
+          if (b.huge != null) 'huge': 'battle_huge',
+          if (b.vehicles.isNotEmpty)
+            'vehicles': [
+              for (var i = 0; i < b.vehicles.length; i++) 'battle_vehicle_$i',
+            ],
           if (d.outdoor && b.backdrop != BattleBackdrop.none) ...{
             'backdrop': b.backdrop.name,
             'backdropNode': 'battle_backdrop',

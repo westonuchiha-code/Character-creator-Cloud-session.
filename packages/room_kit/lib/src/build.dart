@@ -37,6 +37,7 @@ import 'nature_photos.dart'
         streetPaint,
         waterFinish;
 import 'puddles.dart';
+import 'room_cars.dart';
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
@@ -499,7 +500,7 @@ RoomModel buildRoomModel(
           o.level == 0 &&
           o.on == null &&
           hasGround(d)) {
-        if (_objectShadow(d, o.id, part) case final s?) part.children.add(s);
+        if (_objectShadow(d, o.id, o.type, part) case final s?) part.children.add(s);
       }
     }
     final l = t.tags.light;
@@ -2351,6 +2352,8 @@ RoomPart _object(
       ],
       'turn': o.turn,
       if (o.colourway != null) 'colourway': o.colourway,
+      // (A Car Creator car as scenery: which car goes on this node.)
+      if (isCarType(o.type) && o.car != null) 'car': roomCarExtras(o),
       'standsOn': o.on,
       'tags': t.tags.names,
       'logic': t.tags.toJson(),

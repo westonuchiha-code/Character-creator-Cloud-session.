@@ -71,6 +71,14 @@ const junkApeKoSeconds = 3.8;
 
 const _walkStride = 1.8, _walkSeconds = 1.6;
 
+/// Its throw: when the lump leaves its fist, when it lands, and where
+/// ([x, z] metres from where it stands) unless a game flies it elsewhere.
+const junkApeThrowRelease = 1.05, junkApeThrowLand = 1.75;
+const junkApeThrowTo = [0.0, 16.0];
+
+/// [a] to [b] by [k].
+double _lerp(double a, double b, double k) => a + (b - a) * k;
+
 /// Down and dazed, swaying ([w] goes round once a sway).
 ApePose _dazed(double w) {
   final b = math.sin(w);
@@ -265,6 +273,190 @@ final junkApeMoves = <ApeMove>[
       ..headRoll = -0.12 * k
       ..jaw = 0.3 * k;
   }),
+  ApeMove(
+    'attackPound',
+    'Leaping ground pound (once)',
+    2.4,
+    loop: false,
+    events: [(1.15, 'hit', 'pound'), (1.15, 'shock', 'pound')],
+    (t) {
+      // Crouches, leaps with both fists clasped overhead, comes down on
+      // them together.
+      final crouch = _bump(t, 0, 0.4, 0.7);
+      final leap = _bump(t, 0.55, 0.9, 1.15);
+      final slam = _bump(t, 1.05, 1.15, 2.3);
+      final shake = _bump(t, 1.15, 1.2, 1.6) * math.sin(t * 50);
+      final together = math.max(leap, slam);
+      return ApePose()
+        ..root.setValues(0, 3.4 * leap, 0)
+        ..body.setValues(
+          0,
+          -0.7 * crouch + 0.5 * leap - 0.55 * slam + 0.03 * shake,
+          -0.3 * crouch + 0.7 * slam,
+        )
+        ..bodyPitch = 0.2 * crouch - 0.5 * leap + 0.4 * slam
+        ..chestPitch = -0.2 * leap + 0.15 * slam
+        ..headPitch = 0.35 * leap - 0.15 * slam
+        ..jaw = 0.7 * leap + 0.3 * slam
+        ..fistL.setValues(-2.6 * together, 9.2 * leap, -3.0 * leap + 0.9 * slam)
+        ..fistR.setValues(2.6 * together, 9.2 * leap, -3.0 * leap + 0.9 * slam)
+        ..fistTwistL = math.pi * leap
+        ..fistTwistR = -math.pi * leap
+        ..footL.setValues(0, 0.9 * leap, 0.5 * leap)
+        ..footR.setValues(0, 0.9 * leap, 0.5 * leap);
+    },
+  ),
+  ApeMove(
+    'attackThrow',
+    'Thrown lump of scrap (once)',
+    2.3,
+    loop: false,
+    events: [
+      (junkApeThrowRelease, 'throw', 'fist_R'),
+      (junkApeThrowLand, 'hit', 'scrap_lump'),
+    ],
+    (t) {
+      // Digs a lump out of its own chest, winds it back over its head
+      // and hurls it.
+      final dig = _ramp(t, 0, 0.35);
+      final wind = _ramp(t, 0.45, 0.85);
+      final fling = _ramp(t, 0.92, 1.1);
+      final back = _ramp(t, 1.4, 2.3);
+      double path(double belly, double over, double out) =>
+          _lerp(_lerp(_lerp(belly * dig, over, wind), out, fling), 0, back);
+      final coil = wind * (1 - fling);
+      final thrown = fling * (1 - back);
+      return ApePose()
+        ..body.setValues(
+          0.3 * coil - 0.3 * thrown,
+          0.3 * coil,
+          -0.5 * coil + 0.6 * thrown,
+        )
+        ..bodyPitch = -0.25 * coil + 0.3 * thrown
+        ..bodyYaw = -0.25 * coil + 0.3 * thrown
+        ..chestYaw = -0.4 * coil + 0.45 * thrown
+        ..headPitch = 0.2 * coil - 0.1 * thrown
+        ..jaw = 0.3 * coil + 0.7 * thrown
+        ..fistR.setValues(
+          path(2.9, -1.2, 1.2),
+          path(2.8, 8.4, 6.0),
+          path(-1.2, -4.9, 0.6),
+        )
+        ..fistTwistR = -math.pi * 0.5 * wind * (1 - back)
+        ..lumpHold = _ramp(t, 0.28, 0.42);
+    },
+  ),
+  ApeMove(
+    'attackCharge',
+    'Charge and shoulder hit (once)',
+    2.7,
+    loop: false,
+    events: [(1.1, 'hit', 'shoulder_L')],
+    (t) {
+      // Scrapes back and drops a shoulder, runs in on its knuckles and
+      // rams, then backs off to where it stood.
+      final wind = _bump(t, 0, 0.45, 0.7);
+      final run = _ramp(t, 0.62, 1.1);
+      final ram = _bump(t, 0.9, 1.1, 1.5);
+      final back = _ramp(t, 1.45, 2.6);
+      final there = run * (1 - back);
+      final stride = math.sin(t * 22);
+      final going = _bump(t, 0.62, 0.85, 1.1);
+      final backing = _bump(t, 1.45, 2.0, 2.6);
+      final hop = (math.sin(t * 9) * 0.5 + 0.5) * backing;
+      return ApePose()
+        ..root.setValues(0, 0.25 * hop, -1.2 * wind + 7.5 * there)
+        ..body.setValues(
+          -0.5 * ram,
+          -0.5 * wind - 0.6 * ram,
+          -0.4 * wind + 0.9 * ram,
+        )
+        ..bodyPitch = 0.2 * wind + 0.35 * ram
+        ..bodyYaw = -0.25 * wind - 0.45 * ram
+        ..bodyRoll = -0.2 * ram
+        ..chestYaw = -0.2 * wind - 0.4 * ram
+        ..headYaw = 0.2 * wind + 0.5 * ram
+        ..headPitch = 0.15 * ram
+        ..jaw = 0.4 * ram
+        ..fistL.setValues(
+          -0.8 * ram,
+          0.5 * going * math.max(0, stride) + 2.4 * ram,
+          -3.2 * ram,
+        )
+        ..fistR.setValues(
+          -1.4 * ram,
+          0.5 * going * math.max(0, -stride) + 0.3 * hop + 0.2 * ram,
+          -0.6 * ram,
+        )
+        ..footL.setValues(0, 0.35 * going * math.max(0, -stride) + 0.2 * hop, 0)
+        ..footR.setValues(0, 0.35 * going * math.max(0, stride) + 0.2 * hop, 0);
+    },
+  ),
+  ApeMove(
+    'powerUp',
+    'Roar that powers it up (once)',
+    2.6,
+    loop: false,
+    events: [(0.8, 'roar', 'mouth'), (1.2, 'buff', 'core')],
+    (t) {
+      // Rears up off its knuckles, arms flung wide and back, head
+      // thrown back, shaking with it.
+      final up = _ramp(t, 0.1, 0.7) * (1 - _ramp(t, 2.0, 2.6));
+      final gather = _bump(t, 0, 0.25, 0.6);
+      final tremble = up * math.sin(t * 42);
+      return ApePose()
+        ..body.setValues(0.03 * tremble, -0.4 * gather + 1.0 * up, -0.7 * up)
+        ..bodyPitch = 0.15 * gather - 0.45 * up
+        ..chestPitch = -0.2 * up
+        ..chestRoll = 0.03 * tremble
+        ..headPitch = -0.55 * up + 0.2 * gather
+        ..headRoll = 0.05 * tremble
+        ..jaw = 0.95 * up
+        ..fistL.setValues(2.4 * up, 3.0 * up + 0.08 * tremble, -3.4 * up)
+        ..fistR.setValues(-2.4 * up, 3.0 * up - 0.08 * tremble, -3.4 * up)
+        ..fistTwistL = 0.6 * up
+        ..fistTwistR = -0.6 * up;
+    },
+  ),
+  ApeMove(
+    'attackSweep',
+    'Low sweep across the whole front (once)',
+    2.1,
+    loop: false,
+    events: [(0.82, 'hit', 'fist_R')],
+    (t) {
+      // Drops low, draws its right arm out and back, and drags it flat
+      // across the ground from one side of the front to the other.
+      final wind = _ramp(t, 0, 0.5);
+      final sweep = _ramp(t, 0.6, 1.05);
+      final back = _ramp(t, 1.25, 2.1);
+      final on = wind * (1 - back);
+      // (Round its middle, a fist's reach out: from where it rests,
+      // back out on its right, across to out on its left, and round
+      // again to where it rests.)
+      const rest = 0.9472, reach = 6.16;
+      final a = _lerp(_lerp(_lerp(rest, -0.45, wind), 2.45, sweep), rest, back);
+      final x = -reach * math.cos(a) + 3.6, z = reach * math.sin(a) - 5.0;
+      final turn = _lerp(-0.35, 0.6, sweep);
+      // (Its left arm lifts clear of the sweep, up and back for balance.)
+      final clear = _ramp(t, 0.35, 0.7) * (1 - _ramp(t, 1.3, 1.9));
+      return ApePose()
+        ..body.setValues(0.5 * turn * on, -1.1 * on, 0.3 * on)
+        ..bodyPitch = 0.35 * on
+        ..bodyYaw = turn * on
+        ..chestYaw = 0.7 * turn * on
+        ..chestRoll = -0.15 * on
+        ..headYaw = -0.4 * turn * on
+        ..jaw = 0.5 * on * sweep
+        ..fistR.setValues(x, 0.9 * _bump(t, 0.05, 0.3, 0.6) + 0.25 * on, z)
+        ..fistYawR = (a - rest) * 0.8
+        ..fistL.setValues(
+          1.6 * clear,
+          1.2 * _ramp(t, 0.3, 0.48) * (1 - _ramp(t, 1.7, 1.95)) + 2.4 * clear,
+          -4.4 * clear,
+        );
+    },
+  ),
   ApeMove(
     'knockback',
     'Knocked back (once)',

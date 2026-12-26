@@ -107,10 +107,10 @@ List<(double, double)> _shadowUv(int row) {
   return [(e, v0), (1 - e, v0), (1 - e, v1), (e, v1)];
 }
 
-/// The shadow of the object in [part] (placed: its place and turn set)
+/// The shadow of the object of [type] in [part] (placed: its place and turn set)
 /// on the ground of [d], to go inside it; null: it casts none (nothing
 /// of it near the ground, or flat on it).
-RoomPart? _objectShadow(RoomDesign d, String id, RoomPart part) {
+RoomPart? _objectShadow(RoomDesign d, String id, String type, RoomPart part) {
   // What it is near the ground (its foot) and in all, in its own space.
   var fx0 = double.infinity, fx1 = -double.infinity;
   var fz0 = double.infinity, fz1 = -double.infinity;
@@ -148,6 +148,16 @@ RoomPart? _objectShadow(RoomDesign d, String id, RoomPart part) {
   }
 
   walk(part, Matrix4.identity());
+  // (A placed car has no blocks here, only the ground it covers, whole
+  // cells: room_cars.dart. Its own sides are a little inside them.)
+  if (carObjectType(type) case final car?) {
+    const c = RoomDesign.cell;
+    fx1 = ax1 = car.w * c / 2 - 0.2;
+    fz1 = az1 = car.d * c / 2 - 0.15;
+    fx0 = ax0 = -fx1;
+    fz0 = az0 = -fz1;
+    top = car.height;
+  }
   if (top < 0.15 || fx0 > fx1) return null;
   final here = Matrix4.compose(part.position, part.rotation, Vector3.all(1));
   final back = Matrix4.inverted(here);

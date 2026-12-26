@@ -978,6 +978,15 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.text('Game pack'), findsOneWidget);
       expect(find.text('Characters (2)'), findsOneWidget);
+      // (Below the tick boxes above the lists: scrolled to on a small
+      // screen.)
+      await t.scrollUntilVisible(
+        find.text('All').first,
+        80,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.ensureVisible(find.text('All').first);
+      await t.pump();
       await t.tap(find.text('All').first);
       await t.pump();
       expect(state.picked, hasLength(2));
