@@ -115,6 +115,12 @@ class RoomWalk {
     );
   }
 
+  bool _disposed = false;
+
+  /// Whether they went through to another of a building's rooms: the one
+  /// they are in ([design]) is not the one the walk began in.
+  bool wentOn = false;
+
   /// Ready to walk: the room and the character are built.
   bool get ready => _view != null && char != null;
 
@@ -419,6 +425,7 @@ class RoomWalk {
     final trip = buildingTrip(design, thing);
     if (trip == null) return;
     design = trip.to.design;
+    wentOn = true;
     map = WalkMap(design);
     final (ax, az, ay, af) = arrivalSpot(map, trip.arrive);
     x = ax;

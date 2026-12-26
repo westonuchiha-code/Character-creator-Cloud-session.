@@ -389,6 +389,31 @@ void main() {
     await answerName(tester, '', ask: false);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('walking into another room of the building: saving is a new '
+      'save', (tester) async {
+    final flat = apartmentBuilding.rooms.firstWhere((x) => x.role == 'studio');
+    final (r, lib, _) = await pump(tester, bedroomSample, saved: [flat.design]);
+    r.ctl
+      ..load(lib.items.single)
+      ..startSlot(lib.idOf(lib.items.single));
+    unawaited(r.startWalk(junoDesign));
+    for (var i = 0; i < 100 && !(r.walk?.ready ?? false); i++) {
+      await answerName(tester, '', ask: false);
+    }
+    final w = r.walk!;
+    final door = w.design.openings.firstWhere(
+      (o) => buildingTrip(w.design, o.id) != null,
+    );
+    w.actions = [WalkAction(door.id, 'go', 'Go')];
+    w.act(0);
+    await answerName(tester, '', ask: false);
+    r.stopWalk();
+    expect(r.ctl.design.name, isNot(flat.design.name));
+    expect(r.s.savedId, isNull);
+    r.ctl.undo();
+    expect(r.s.savedId, lib.idOf(lib.items.single));
+  });
 }
 
 class _NoContext extends Fake implements BuildContext {}

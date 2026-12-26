@@ -380,7 +380,12 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     final w = walk;
     if (w == null) return;
     final d = w.design;
-    if (d != ctl.design) ctl.set(d);
+    if (d != ctl.design) {
+      ctl.set(d);
+      // (They ended in another of the building's rooms: that one is not
+      // the save this one was.)
+      if (w.wentOn) ctl.startSlot();
+    }
     w.dispose();
     setState(() => walk = null);
     _dpadAt.clear();
