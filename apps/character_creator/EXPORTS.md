@@ -3341,7 +3341,7 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 
 | Key | What |
 |-----|------|
-| `kind` | `treasure`, `trunk`, `coffer`, `crate`, `barrel` |
+| `itemKind` | `treasure`, `trunk`, `coffer`, `crate`, `barrel` |
 | `use` | `container` |
 | `lidShape`, `body`, `trim`, `metal`, `wear` | `dome`/`flat`; `wood`, `oldWood`, `painted`, `steel`; `none`, `bands`, `corners`, `both`; `iron`, `polished`, `rusty`; 0..1 |
 | `state` | `closed`, `ajar`, `open` (as exported) |
@@ -3361,9 +3361,10 @@ and each named point as `[x, y, z]`, also an empty node of that name.
 Sizes are real ones. The values below are those the ready-made items
 have; a design can use the Item Creator's other options.
 
-In the families marked *, and in chests, the game data's own `kind` takes
-the place of the file's (`item`, and `item.game` in the sidecar): tell an
-item by its `family`.
+Every item's file has `kind` `item` (its sidecar `item.game`); what sort
+it is, is its `family`, and in chests, spike balls, orbs and desk toys its
+`itemKind`. (Files exported before 2026-12-26 have that word in `kind`:
+export them again.)
 
 **Books** (`family: book`) stand upright, front cover toward +Z. Nodes:
 `cover`, `pages`, and when it has them `spine`, `ribbon`, `bands`,
@@ -3395,13 +3396,13 @@ shelf.
 | `label`, `handlingIcons`, `marker`, `wear` | what is on it; `marker` is a word or null; 0..1 |
 | `widthMm`, `heightMm`, `depthMm` | the box, flaps not counted |
 
-**Spike balls and bombs*** (`family: spikeball`). Nodes: `ball`,
+**Spike balls and bombs** (`family: spikeball`). Nodes: `ball`,
 `spikes`, `fitting`. Points: `top`, `bottom`, `middle`, and by its
 fitting `fuseTip`, `pinRing`, `chainEnd`, `grip`, `haftEnd`.
 
 | Key | What |
 |-----|------|
-| `kind` | `toy`, `sensory`, `bomb`, `grenade`, `mine`, `mace` |
+| `itemKind` | `toy`, `sensory`, `bomb`, `grenade`, `mine`, `mace` |
 | `use` | `toy`, `bomb`, `grenade`, `mine`, `mace` |
 | `throwable`, `explosive`, `contactFuse`, `lit`, `bounces`, `sharp`, `soft` | true or false. `lit`: it has a fuse, burning at `fuseTip` |
 | `spikes`, `spikeType` | how many; `cup`, `ribbed`, `peg`, `horn`, `prong` (null: none) |
@@ -3409,7 +3410,7 @@ fitting `fuseTip`, `pinRing`, `chainEnd`, `grip`, `haftEnd`.
 | `body`, `finish`, `wear` | how it looks; 0..1 |
 | `diameterMm`, `sizeMm`, `weightKg` | the ball; the whole of it; a hint |
 
-**Orbs*** (`family: orb`): marbles, bouncy balls, XP orbs, crystal balls,
+**Orbs** (`family: orb`): marbles, bouncy balls, XP orbs, crystal balls,
 pearls, shots and beads. Nodes, as it has them: `glass`, `body`, `core`,
 `vane`, `ribbons`, `coat`, `halo`, `stand`, `jar`, `bowl`, `lid`, `pile`.
 Points: `top`, `bottom`, `middle`, and `seat` (on a stand) or `opening`
@@ -3417,7 +3418,7 @@ Points: `top`, `bottom`, `middle`, and `seat` (on a stand) or `opening`
 
 | Key | What |
 |-----|------|
-| `kind` | `marble`, `shooter`, `bouncy`, `xp`, `gem`, `crystal`, `eye`, `pearl`, `shot`, `bead` |
+| `itemKind` | `marble`, `shooter`, `bouncy`, `xp`, `gem`, `crystal`, `eye`, `pearl`, `shot`, `bead` |
 | `use` | `marble`, `toy`, `xp`, `gem`, `decor`, `eye`, `treasure`, `projectile`, `bead` |
 | `throwable`, `rolls`, `bounces` | true or false |
 | `glow`, `glowColor` | whether it glows, and its colour (`#rrggbb` or null) |
@@ -3438,7 +3439,7 @@ Points: `top`, `bottom`, `middle`, and `seat` (on a stand) or `opening`
 | `underside`, `stem`, `ring`, `pattern`, `drips`, `veil` | how it looks |
 | `heightMm`, `capMm` | the group's height; the first cap's width |
 
-**Desk toys*** (`family: desk`): `kind` `rayGun`, `use` `decor`,
+**Desk toys** (`family: desk`): `itemKind` `rayGun`, `use` `decor`,
 `usable` false, `restsOn` `side` (it lies on its side), `colourway`,
 `lengthMm`. Nodes: `rayGun`, `glass`. Points: `top`, `bottom`, `middle`.
 
@@ -6171,7 +6172,7 @@ Each entry of `things`:
 | Key | Value |
 |-----|-------|
 | `name` | its name in the Locker |
-| `kind` | the file's `extras.kind` (`character`, `monster`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`), or `equip_set` or `effect` (below). For chests, spike balls and bombs, orbs and desk toys it is the item's own `kind` instead (`treasure`, `bomb`, `marble`, `rayGun`...): find items by `file` starting with `items/`, and what sort by `family` |
+| `kind` | the file's `extras.kind` (`character`, `monster`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`), or `equip_set` or `effect` (below). |
 | `file` | the .glb, relative to the pack (`/`-separated) |
 | `bytes` | the .glb's size in bytes |
 | `sidecars` | (when it has any) by sidecar: `clips`, `item` or `vehicle` → `{file, bytes}` |

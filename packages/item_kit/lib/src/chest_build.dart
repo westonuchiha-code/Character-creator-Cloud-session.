@@ -896,7 +896,7 @@ class _Chest {
       bounds: (lo, hi),
       points: points,
       game: {
-        'kind': p.spec.id,
+        'itemKind': p.spec.id,
         'use': 'container',
         'lidShape': p.lid,
         'body': p.body,

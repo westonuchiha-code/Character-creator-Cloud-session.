@@ -156,6 +156,28 @@ void main() {
     expect(fl['count'], greaterThan(3));
   });
 
+  test('no item\'s game data takes a key of the file around it', () {
+    for (final d in gameItemPresets) {
+      final m = buildItemModel(d);
+      final extras = _glbJson(exportItemGlb(m))['extras'] as Map;
+      expect(extras['kind'], 'item', reason: d.name);
+      expect(extras['item'], d.name);
+      expect(extras['look'], m.look.name, reason: d.name);
+      final side = jsonDecode(itemSidecar(m)) as Map;
+      expect(side['kind'], 'item.game', reason: d.name);
+      expect(side['version'], 1, reason: d.name);
+      expect(side['name'], d.name);
+      // (Nor a named point a key of the game data, or the other way.)
+      if (m.info.family == 'potion') continue;
+      final own = [
+        'units', 'up', 'forward', 'id', 'family', 'material', 'hold', //
+        'size', 'bounds', 'extra',
+        ...m.info.game.keys, ...m.info.points.keys,
+      ];
+      expect(own.toSet(), hasLength(own.length), reason: '${d.name}: $own');
+    }
+  });
+
   test('the spout is above the hold point, and hung bags drink from below', () {
     for (final d in ItemKit.presetsOf('potion')) {
       final m = buildItemModel(d);
@@ -1157,8 +1179,8 @@ void main() {
       expect(d['seed'], p.seed);
       final rnd = math.Random(p.seed);
       expect(d['speed'], closeTo(0.6 + rnd.nextDouble() * 0.8, 1e-4));
-    rnd.nextDouble();
-    expect(d['hopScale'], closeTo(0.5 + rnd.nextDouble(), 1e-4));
+      rnd.nextDouble();
+      expect(d['hopScale'], closeTo(0.5 + rnd.nextDouble(), 1e-4));
       expect((moving.first['extras'] as Map)['motion'], 'boba');
       // Smoke: its spin rate.
       final smoky = [

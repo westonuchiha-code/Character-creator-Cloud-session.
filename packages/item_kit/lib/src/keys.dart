@@ -669,7 +669,6 @@ ItemModel buildKey(GameItemDesign d, FacetLook look) {
       'cutCode': '${k.bit.substring(0, 1).toUpperCase()}$code',
       'cuts': k.cuts,
       'glow': k.cover == 'glow',
-      'extra': d.part('keyExtra'),
       'turnAxis': [0, 1, 0],
     },
   );

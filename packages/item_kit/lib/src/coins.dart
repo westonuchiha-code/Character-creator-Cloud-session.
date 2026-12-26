@@ -221,7 +221,6 @@ ItemModel buildCoin(GameItemDesign d, FacetLook look) {
       'diameterMm': ((2 * r) * 10000).round() / 10,
       'thicknessMm': ((2 * t) * 10000).round() / 10,
       'stack': extra == 'stack' ? count : 0,
-      'extra': extra,
     },
   );
   final plan = CoinFacePlan(c.shapeR, c.w, c.hole);
