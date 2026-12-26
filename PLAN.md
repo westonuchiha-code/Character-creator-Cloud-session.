@@ -603,3 +603,4 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 83. 23:13 main PUSHED 08dbbd9..d8b16f0 (17 commits, owner yes, checks clean).
 84. Owner feels flooded with questions. Told Realistic: push questions to main only, owner only for looks; PUSH NOW for its 7 commits after 23:35.
 85. 00:40 PUSH NOW to skirt (cloth-physics-3a, 15 commits). Realistic never pushed its 7 (idle on owner look question).
+86. 00:39 cloth-physics-3a PUSHED 77789d7 (15 + merge). Skirt: brush Q5 clear collar eyes -> one more Opus pass; legwear_shoe_fit report-only -> enforce limits.
