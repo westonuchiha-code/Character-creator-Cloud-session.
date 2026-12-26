@@ -4835,6 +4835,48 @@ links both ways, walking, marks, the `.glb`) and
 `packages/room_kit/test/dungeon_objects_test.dart` (the dressing; rough and
 crumbled rooms: saved, closed, clear to walk, in the export).
 
+### A new dungeon from a number
+
+`seed` is the number the dungeon was made from. Each kind's own number
+(cave 1987, ruin 1998, sewer 2001, factory 2003; room_kit's
+`dungeonSeeds`) is its ready dungeon above. Any other number makes a
+fresh dungeon of that kind, the same one every time for the same number:
+`generateDungeon(kind, seed: n)` in code, or the Room Creator's Load
+screen, Dungeons tab, **New cave / ruin / sewer / factory**. The number
+decides which rooms there are (4 to 9: the way in, one or two chambers,
+up to four side rooms, the room with the ledge and its stairs, the
+hoard), each room's size, which wall every way through is on and where,
+where the stairs between the levels are, whether the hoard is behind a
+locked door and where its lever stands, and where the chests, barrels,
+water (a sewer's channel and puddles), rubble, rocks, pillars and
+machines go. The finishes, door styles and things are the kind's own, as
+in its ready dungeon. A fresh dungeon's name ends in its number
+(`Hollow Grotto 4821`), so do its rooms' names (`Hollow Grotto 4821:
+Mouth`); a room saved from one finds its dungeon again by that number.
+
+The files are the same as a ready dungeon's: nothing new to read. A game
+that wants its own dungeons calls `generateDungeon` with its own numbers,
+or takes them from the Room Creator through **Export whole place** (they
+are listed there and in the Game pack's Whole places once made). The
+roles are `entrance`, `chamber`, `side`, `descent` (caves, ruins, sewers:
+the stairs go down) or `ascent` (factories: up), and `hoard` (one in
+every dungeon: the far room, where a game puts its boss or prize).
+
+Every fresh dungeon is walked before it is given out
+(`dungeonProblems(building)`, empty when all is well; a game can run it
+on its own edits): every link has its doorway or ledge at both ends, no
+two rooms of a level lie over each other, nothing stands in a doorway,
+in every room each way through, lever, chest and marked spot can be
+walked to from where one comes in, and from outside every room is
+reached, a locked door only after the lever that opens it (the lever is
+always in the room on the near side of its door, linked to it with
+`unlock`). Checked by `packages/room_kit/test/dungeon_fresh_test.dart`
+(the four own numbers still give the sample files; 50 numbers of each
+kind all pass and all differ; the check itself catches a blocked
+doorway, a lever cut off and a room walled off) and
+`apps/character_creator/test/new_dungeon_test.dart` (the button, the
+same number again, exported whole and read back).
+
 ## Whole places: `<place>/<name>.building.json` + every room's files
 
 A building or a dungeon written out whole for a game: the Room Creator's

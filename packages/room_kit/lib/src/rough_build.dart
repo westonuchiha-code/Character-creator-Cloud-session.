@@ -77,6 +77,10 @@ double roughClearance(RoomDesign d, double x, double z, {double y = 0}) {
     const c = RoomDesign.cell;
     for (final k in d.decks) {
       if (!k.solid || k.height <= y + 0.05) continue;
+      // (On its own flight there is no face: the steps are cut into it.)
+      final cx = ((x + d.widthM / 2) / c).floor();
+      final cz = ((z + d.depthM / 2) / c).floor();
+      if (k.stairs.any((s) => s.cells(k).contains((cx, cz)))) continue;
       final x0 = k.x * c - d.widthM / 2, z0 = k.z * c - d.depthM / 2;
       final x1 = x0 + k.width * c, z1 = z0 + k.depth * c;
       final dx = x < x0 ? x0 - x : (x > x1 ? x - x1 : 0.0);

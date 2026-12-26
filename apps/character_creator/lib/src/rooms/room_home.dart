@@ -1223,7 +1223,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     final d = ctl.design;
     final lib = s.library;
     final mine = lib?.items ?? const <RoomDesign>[];
-    final pick = await showLoad<(RoomDesign, bool)>(
+    final pick = await showLoad<(RoomDesign?, bool, String?)>(
       context,
       title: 'LOAD',
       first: mine.isEmpty ? 0 : 2,
@@ -1233,7 +1233,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
           for (final r in roomSamples)
             LoadTile(
               r.name,
-              (r, false),
+              (r, false, null),
               icon: Icons.meeting_room_outlined,
               selected: r == d,
             ),
@@ -1244,7 +1244,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
           for (final r in apartmentBuilding.rooms)
             LoadTile(
               r.design.name,
-              (r.design, false),
+              (r.design, false, null),
               icon: Icons.apartment,
               selected: r.design == d,
             ),
@@ -1252,12 +1252,20 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         // (The dungeons: caves, ruins, sewers, factories, every room of
         // each on its levels; walk mode goes through their passages and
         // down (or up) their ledges' stairs.)
+        // (First: a new one of each kind from a number, then the new
+        // ones made so far, newest first, then the four ready ones.)
         LoadTab('Dungeons', [
-          for (final b in dungeonBuildings)
+          for (final k in dungeonKinds)
+            LoadTile('New ${dungeonKindWords[k]}', (
+              null,
+              false,
+              k,
+            ), icon: Icons.casino_outlined),
+          for (final b in [...freshDungeons.reversed, ...dungeonBuildings])
             for (final r in b.rooms)
               LoadTile(
                 '${r.design.name} (level ${r.floor})',
-                (r.design, false),
+                (r.design, false, null),
                 icon: Icons.terrain_outlined,
                 selected: r.design == d,
               ),
@@ -1266,7 +1274,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
           for (final r in mine)
             LoadTile(
               r.name,
-              (r, true),
+              (r, true, null),
               icon: Icons.meeting_room_outlined,
               picture: lib!.thumb(r),
               selected: r == d,
@@ -1275,10 +1283,51 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       ],
     );
     if (pick == null || !mounted) return;
-    final (r, saved) = pick;
-    ctl.load(r);
+    final (r, saved, kind) = pick;
+    if (kind != null) return newDungeon(kind);
+    ctl.load(r!);
     s.savedId = saved ? lib?.savedIdOf(r) : null;
     sfx.play(Blip.select);
+  }
+
+  /// The number offered for the next new dungeon (tests set it).
+  @visibleForTesting
+  int Function() nextDungeonNumber = () => 1 + math.Random().nextInt(99999);
+
+  /// A new dungeon of [kind] from a number: a fresh number is offered
+  /// (taken as it is, or typed over with an earlier one to get that
+  /// dungeon again); its way in is opened, and the dungeon joins the
+  /// Load screen's Dungeons and the whole places that can be exported.
+  Future<void> newDungeon(String kind) async {
+    final word = dungeonKindWords[kind]!;
+    final text = await askText(
+      context,
+      title: 'New $word: its number',
+      initial: '${nextDungeonNumber()}',
+      maxLength: 9,
+      allowed: RegExp('[0-9]'),
+      pad: inputMode == InputMode.pad ? padKind : null,
+    );
+    if (text == null || !mounted) return;
+    final n = int.tryParse(text.trim());
+    if (n == null || n < 0) {
+      _snack('A dungeon\'s number is digits only');
+      return;
+    }
+    final RoomBuilding b;
+    try {
+      b = freshDungeon(kind, n);
+    } on StateError {
+      _snack('No $word comes of $n: try another number');
+      return;
+    }
+    ctl.load(b.room(b.outside.first.room)!.design);
+    s.savedId = null;
+    sfx.play(Blip.select);
+    _snack(
+      '${b.name}: ${b.rooms.length} rooms on ${b.floors} levels. '
+      'Number $n makes it again',
+    );
   }
 
   Future<void> exportGlb() async {

@@ -21,14 +21,25 @@ import 'dart:math' as math;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, chestPresets;
 
 import 'apartments.dart';
+import 'catalogue.dart';
 import 'design.dart';
 import 'logic.dart';
 import 'room_items.dart' show itemTypeFor;
 import 'rules.dart';
 import 'walk.dart';
 
+part 'dungeon_fresh.dart';
+
 /// The dungeon kinds, in the order they were made.
 const dungeonKinds = ['cave', 'ruin', 'sewer', 'factory'];
+
+/// Each kind in a word, as shown.
+const dungeonKindWords = {
+  'cave': 'cave',
+  'ruin': 'ruin',
+  'sewer': 'sewer',
+  'factory': 'factory',
+};
 
 /// Every dungeon kind's sample, made from its seed.
 final List<RoomBuilding> dungeonBuildings = [
@@ -39,14 +50,33 @@ final List<RoomBuilding> dungeonBuildings = [
 RoomBuilding dungeonOf(String kind) =>
     dungeonBuildings.firstWhere((b) => b.dungeon == kind);
 
-/// Makes the dungeon of [kind] from [seed] (null: the kind's own).
-RoomBuilding generateDungeon(String kind, {int? seed}) => switch (kind) {
-  'cave' => _cave(seed ?? 1987),
-  'ruin' => _ruin(seed ?? 1998),
-  'sewer' => _sewer(seed ?? 2001),
-  'factory' => _factory(seed ?? 2003),
-  _ => throw ArgumentError.value(kind, 'kind', 'not a dungeon kind'),
+/// Each kind's own number: its ready dungeon ([dungeonOf]).
+const dungeonSeeds = {
+  'cave': 1987,
+  'ruin': 1998,
+  'sewer': 2001,
+  'factory': 2003,
 };
+
+/// Makes the dungeon of [kind] from [seed]: the kind's own number (or
+/// null) is its ready dungeon; any other number makes a fresh one of the
+/// kind (other rooms and sizes, the ways through, the locked door and
+/// its lever, the chests, the water and the rubble somewhere else), the
+/// same every time for the same number, checked by walking it
+/// ([dungeonProblems]). A fresh one's name ends in its number.
+RoomBuilding generateDungeon(String kind, {int? seed}) {
+  final own = dungeonSeeds[kind];
+  if (own == null) {
+    throw ArgumentError.value(kind, 'kind', 'not a dungeon kind');
+  }
+  if (seed != null && seed != own) return _fresh(kind, seed);
+  return switch (kind) {
+    'cave' => _cave(own),
+    'ruin' => _ruin(own),
+    'sewer' => _sewer(own),
+    _ => _factory(own),
+  };
+}
 
 // ------------------------------------------------------------- helpers
 

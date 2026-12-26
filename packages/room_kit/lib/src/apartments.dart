@@ -14,7 +14,7 @@ import 'dart:math' as math;
 
 import 'catalogue.dart';
 import 'design.dart';
-import 'dungeons.dart' show dungeonBuildings;
+import 'dungeons.dart' show dungeonBuildings, freshDungeons, freshDungeonNamed;
 import 'logic.dart';
 import 'rules.dart';
 import 'walk.dart';
@@ -249,6 +249,7 @@ class RoomBuilding {
 List<RoomBuilding> get roomBuildings => [
   apartmentBuilding,
   ...dungeonBuildings,
+  ...freshDungeons,
 ];
 
 /// The building room [d] is (by its name), if any.
@@ -257,7 +258,11 @@ List<RoomBuilding> get roomBuildings => [
     final r = b.roomNamed(d.name);
     if (r != null) return (b, r);
   }
-  return null;
+  // (A fresh dungeon's room, saved earlier: its dungeon is made again
+  // from the number in its name.)
+  final fresh = freshDungeonNamed(d.name);
+  final r = fresh?.roomNamed(d.name);
+  return r == null ? null : (fresh!, r);
 }
 
 /// Where going through [thing] of a building room leads: the room, the

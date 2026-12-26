@@ -2885,6 +2885,26 @@ the room it leads to), people and chests. Exports: each room is its own
 `.room.json` and `.glb`, and a `.building.json` joins them (EXPORTS.md,
 Dungeons).
 
+**New dungeons from a number.** At the top of the Dungeons tab are **New
+cave**, **New ruin**, **New sewer** and **New factory**. Pick one and a
+number is offered; take it as it is (Done, or Start on a controller) and
+a new dungeon of that kind is made from it and opened at its way in:
+other rooms, other sizes, doors, stairs, the locked door and its lever,
+chests, water and rubble all somewhere else, in the same finishes and
+with the same things as the ready dungeon of that kind. Its name ends in
+its number (Hollow Grotto 4821), and the message says so. To get the
+same dungeon again later, pick the same kind and type that number over
+the one offered: the same number always makes the same dungeon. Each
+kind's own number (cave 1987, ruin 1998, sewer 2001, factory 2003) is
+its ready dungeon. Every new dungeon is checked by walking it before you
+see it: every room can be reached from the way in, the lever before its
+locked door, and nothing stands in a doorway. The new ones made this
+session are listed in the Dungeons tab above the ready ones (the newest
+first, twelve at most), walk mode goes through them room to room, and
+they are offered under Export whole place and in the Game pack's Whole
+places. A room you save from one finds its dungeon again by the number
+in its name.
+
 **Export whole place** (Start menu, Save page) writes a whole dungeon or
 the whole apartment building for a game in one go. Pick the place (the
 one the room on screen belongs to is first): Sunny Court, Echo Cave, Moss
