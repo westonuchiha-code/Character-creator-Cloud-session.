@@ -16,13 +16,15 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 |---|---|---|---|---|
 | 12-26 | Wide jeans: one shin ran through the other in many steps and dances, and kneeling sat the hips inside the calves (up to 11 cm) | Main, all 361 moves on the non-anime bodies | Better, not gone: nonanime-ps2 cd1b0b4 (kneeling still up to 7 cm) | The all-moves clip check run on every new body before it is shown |
 | 12-26 | Hands let go of a folded bow through the front of the thighs (about 6 cm), and in "resolve" the forearm runs through the chest (non-anime bodies) | Main | Open | Placed hands checked against the body, as free arms already are |
-| 12-26 | Low squat, on every character: the arms hang behind the hips and are never laid on the knees. Its keys name only the upper arms, and the hand placer gave up silently without the forearm | Main | Being fixed at the root, nonanime-ps2 | A test that every move with placed hands really places them (the other moves were checked: this was the only one) |
+| 12-26 | Low squat, on every character: the arms hang behind the hips and are never laid on the knees. Its keys name only the upper arms, and the hand placer gave up silently without the forearm | Main | Fixed at the root, nonanime-ps2 f972310 | A test that every placed hand is really placed (now there) |
 | 12-26 | Skateboard push: the pushing shin goes 2 to 4 cm under the floor and the arm cuts the thigh; the ledge drop puts a shin far under it (non-anime bodies) | Main | Open | |
 | 12-26 | The ledge drop has a sudden 121 degree arm jump | Test drive | Being looked into | A check for sudden joint jumps over every move |
 | 12-26 | A knocked-out body floats; lying, getting up and sad kneeling sink; the "confused" arm is wrong | Test drive | Being fixed, export-test-drive | |
 | 12-26 | Long coats, long skirts and tassets stand off the body in the kneeling bows (9 checks in manners_moves_test fail on main) | Skirt and cloth physics, Everyday moves | Being fixed, cloth-physics-3a | |
 | 12-26 | Mirrored twins of the photo poses showed only under "all moves" | Poses | Being fixed, photo-poses | |
 | 12-26 | A Mini frame's big hat pokes up through the vehicle in "work under a vehicle" | Everyday moves | Open, left on purpose; the export gives the vehicle's height | A fit marker |
+| 12-26 | Non-anime bodies: legs swung through each other, and the seat sank through the heels when kneeling | Main | Fixed, nonanime-ps2 cd1b0b4 | The all-moves overlap check, now a script |
+| 12-26 | Non-anime bodies: the arm rule took a thigh for an even tube and missed how thick its top is; on rides it ran before the legs were on the board | Main | Fixed, nonanime-ps2 60fa2bb | The same |
 
 ## Monsters
 
@@ -54,6 +56,15 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | Screen pieces: the clear area inside an outlined window had to be found by trial (wanted poster) | Effects session | Worked round, 922b543 | A helper that gives the truly clear rectangle |
 | 12-26 | Screen pieces: when a game stretches a piece, it must move the areas itself | Effects session | Open (written in EXPORTS.md) | Export which edge each area sticks to |
 | 12-26 | Two sessions made the same screen pieces, because neither saw the other's unpushed work | Effects session | Fixed, b599468 | A list of pieces in progress |
+| 12-26 | A helper for lumpy shapes tore holes in the mesh (spore pouch, shell plate, slime) | Item session | Fixed, jrpg-items e3d8fb5 | A test that every mesh is closed |
+| 12-26 | Items floated or sank 1.5 mm: a lying round shape rests on a flat or a corner, depending on its sides | Item session | Fixed, e3d8fb5 | A 'rest on the ground' option in the shape helper |
+| 12-26 | The 50-triangle minimum sits in another test than the plain items' own, so three items slipped through | Item session | Fixed, a78ecd6 | The same minimum in the plain items' test |
+| 12-26 | A band drew through the bolt of cloth: long faces wrapped by short ones sort wrongly | Item session | Fixed, a78ecd6 | Caught by the draw-order test |
+| 12-26 | Clear shells need a 0.8 mm gap to whatever faces them, so small parts float slightly | Item session | Open (a limit of the check) |  |
+| 12-26 | The placing helper doesn't say which way it turns: both hinged lids would have opened downwards | Item session | Worked round | One line in the helper's comment |
+| 12-26 | A new item family needs its page rows typed out by hand, or a test fails | Item session | Open | Rows made from the family itself |
+| 12-26 | Long thin chains made the amulet and dog tags unreadable at icon size | Item session | Fixed, f26c3a0 | The 32-pixel icon on every sheet (now there) |
+| 12-26 | Formatting older files changes hundreds of unrelated lines (items and effects packages) | Item session | Open | Format each package once, in its own commit |
 
 ## The app, tests and builds
 
