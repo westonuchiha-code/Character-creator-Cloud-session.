@@ -339,7 +339,16 @@ void main() {
                 (s['columns'] as int) * (s['rows'] as int),
                 greaterThanOrEqualTo(s['frameCount'] as int),
               );
-              expect((s['pivot'] as List)[1], 1, reason: 'on the road');
+              // On the road: the foot of the drawing, up from the
+              // frame's bottom edge by the room under it.
+              final fx = roadEffects.firstWhere(
+                (f) => f.name == (s['effect'] as Map)['name'],
+              );
+              expect(
+                (1 - ((s['pivot'] as List)[1] as num)) * s['frameHeight'],
+                closeTo(fx.frameRoom.bottom, 1e-9),
+                reason: 'on the road',
+              );
               expect(s['anchor'], 'rimContact');
               expect(s['aimDegrees'], set == sparks ? 180 : null);
             }

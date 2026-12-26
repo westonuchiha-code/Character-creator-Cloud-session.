@@ -215,7 +215,7 @@ void main() {
       expect(j['name'], fx.name);
       expect(j['anchor'], fx.anchorName);
       expect(j['frameCount'], fx.frames);
-      expect(j['frameWidth'], shootingFrame(fx));
+      expect(j['frameWidth'], exportFrameSize(fx));
       expect(j['travelSeconds'], fx.travelSeconds);
       // The description rebuilds the effect.
       final back = VfxEffect.fromJson(
@@ -223,8 +223,8 @@ void main() {
       );
       expect(back.emitters, hasLength(fx.emitters.length));
       final img = await _decode(png.readAsBytesSync());
-      expect(img.width, shootingFrame(fx) * fx.frames, reason: fx.name);
-      expect(img.height, shootingFrame(fx));
+      expect(img.width, exportFrameSize(fx) * fx.frames, reason: fx.name);
+      expect(img.height, exportFrameSize(fx));
     }
   });
 }

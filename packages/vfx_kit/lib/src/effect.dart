@@ -9,6 +9,7 @@ import 'dart:math' as math;
 
 import 'anchors.dart';
 import 'reveal.dart';
+import 'room.dart';
 
 /// Where new particles appear, relative to the effect origin.
 enum EmitterShape {
@@ -425,6 +426,10 @@ class VfxEffect {
   /// has no seam either. Drag and gravity are not used.
   final bool tile;
 
+  /// The room its exported frame leaves round the drawing (room.dart).
+  /// Null = looked up by name in [vfxRooms].
+  final FrameRoom? room;
+
   /// With [tile]: a strip lying on the ground (splashes under rain), not
   /// a volume. Only the sideways wraps hold (x; x and z in voxels): it is
   /// laid once at ground level, not stacked. Its particles move and live
@@ -455,9 +460,32 @@ class VfxEffect {
     this.reachMetres,
     this.travelSeconds,
     this.reveal,
+    this.room,
     this.tile = false,
     this.strip = false,
   });
+
+  /// [room], or the one listed for this effect's name (most: none).
+  FrameRoom get frameRoom => room ?? vfxRooms[name] ?? FrameRoom.none;
+
+  /// Metres the exported frame covers (a billboard's size in a game).
+  double get frameMetres =>
+      billboardMetres * (frameRoom.of + frameRoom.across) / frameRoom.of;
+
+  /// Where the origin sits in the exported frame, 0..1.
+  double get framePivotX => _in(pivotX, frameRoom.left);
+  double get framePivotY => _in(pivotY, frameRoom.top);
+
+  double _in(double pivot, int before) => frameRoom.isNone
+      ? pivot
+      : (pivot * frameRoom.of + before) / (frameRoom.of + frameRoom.across);
+
+  /// The frame's side in pixels when the drawing is [size] pixels square.
+  int frameSizeAt(int size) {
+    if (frameRoom.isNone) return size;
+    final n = (size / pixelScale).ceil();
+    return (n + frameRoom.cells(n).$3) * pixelScale;
+  }
 
   /// [anchor], or the one listed for this effect's name.
   String get anchorName => anchor ?? vfxAnchors[name] ?? 'feet';
@@ -490,6 +518,7 @@ class VfxEffect {
     reachMetres: reachMetres,
     travelSeconds: travelSeconds,
     reveal: reveal,
+    room: frameRoom.isNone ? null : frameRoom,
     tile: tile,
     strip: strip,
   );
@@ -521,6 +550,7 @@ class VfxEffect {
     if (tint != 0xFFFFFFFF) 'tint': argbHex(tint),
     if (aimDegrees != null) 'aimDegrees': aimDegrees,
     if (reveal != null) 'reveal': reveal!.toJson(),
+    if (!frameRoom.isNone) 'room': frameRoom.toJson(),
     if (tile) 'tile': true,
     if (strip) 'strip': true,
     'emitters': [for (final e in emitters) e.toJson()],
@@ -550,6 +580,7 @@ class VfxEffect {
       reveal: j['reveal'] == null
           ? null
           : Reveal.fromJson((j['reveal'] as Map).cast<String, Object?>()),
+      room: j['room'] == null ? null : FrameRoom.fromJson(j['room'] as List),
       tile: j['tile'] as bool? ?? false,
       strip: j['strip'] as bool? ?? false,
       emitters: [

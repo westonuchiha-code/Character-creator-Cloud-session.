@@ -14,7 +14,7 @@ void main() {
       expect(vfxLibrary, contains(fx), reason: fx.name);
       // The sheet and its data, as every other effect's.
       final size = racingFrame(fx);
-      final file = exportEffect(fx, dir.path, frameSize: size);
+      final file = exportEffect(fx, dir.path, drawnSize: size);
       expect(file.existsSync(), isTrue, reason: fx.name);
       expect(file.lengthSync(), greaterThan(100), reason: fx.name);
       final j = jsonDecode(

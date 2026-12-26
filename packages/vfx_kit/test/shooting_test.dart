@@ -99,7 +99,7 @@ void main() {
       );
       // At the start the shot is by the muzzle; when it lands its front
       // is at the reach (within 0.35 m), not before.
-      final n = exportFrameSize(fx), ppm = n / fx.billboardMetres;
+      final n = drawnFrameSize(fx), ppm = n / fx.billboardMetres;
       double metres(int px) => px / ppm - fx.pivotX * fx.billboardMetres;
       final (_, first) = _span(renderFrame(fx, 0.001, size: n));
       expect(metres(first), lessThan(1.2), reason: '${fx.name} start');
@@ -110,7 +110,7 @@ void main() {
     }
     // The burst across a row walks from the pivot to its reach.
     expect(strafeBurst.reachMetres, strafeReach);
-    final n = exportFrameSize(strafeBurst);
+    final n = drawnFrameSize(strafeBurst);
     final ppm = n / strafeBurst.billboardMetres;
     final (_, early) = _span(renderFrame(strafeBurst, 0.05, size: n));
     final (_, late) = _span(
@@ -125,7 +125,7 @@ void main() {
 
   test('exported about 40 pixels a metre; no frame empty or cut off', () {
     for (final fx in shootingEffects) {
-      final n = exportFrameSize(fx);
+      final n = drawnFrameSize(fx);
       expect(n, shootingFrame(fx));
       expect(n % 32, 0);
       expect(n, inInclusiveRange(64, 192));
@@ -148,8 +148,8 @@ void main() {
         expect(edge, lessThan(6), reason: '${fx.name} frame $i');
       }
     }
-    expect(exportFrameSize(muzzleFlashSmall), 64);
-    expect(exportFrameSize(blastLarge), 192);
+    expect(drawnFrameSize(muzzleFlashSmall), 64);
+    expect(drawnFrameSize(blastLarge), 192);
   });
 
   test('loops are seamless; one-shots are not loops', () {
@@ -177,7 +177,7 @@ void main() {
       bulletHitMetal,
     ]) {
       expect(fx.blend, BlendMode.alpha, reason: fx.name);
-      final f = renderFrame(fx, 0.02, size: exportFrameSize(fx));
+      final f = renderFrame(fx, 0.02, size: drawnFrameSize(fx));
       var solid = 0;
       for (var i = 3; i < f.rgba.length; i += 4) {
         if (f.rgba[i] == 255) solid++;
@@ -200,7 +200,7 @@ void main() {
     expect(sidecar(bulletHitFlesh)['tint'], '#FFFF5030');
     final dir = Directory.systemTemp.createTempSync('vfx_shoot');
     for (final fx in [...shootingEffects, ...v]) {
-      final n = exportFrameSize(fx);
+      final n = drawnFrameSize(fx);
       final png = exportEffect(fx, dir.path);
       expect(png.lengthSync(), greaterThan(100), reason: fx.name);
       final side = jsonDecode(
@@ -208,7 +208,7 @@ void main() {
       ) as Map<String, Object?>;
       expect(side['format'], 'vfx-flipbook/1');
       expect(side['frameCount'], fx.frames);
-      expect(side['frameWidth'], n);
+      expect(side['frameWidth'], exportFrameSize(fx));
       expect(side['anchor'], fx.anchorName);
       final back = VfxEffect.fromJson(
         (side['effect'] as Map).cast<String, Object?>(),
@@ -250,7 +250,7 @@ void main() {
       for (final tint in shootingTints.entries) {
         final v = fx.withTint(tint.value, suffix: tint.key);
         var dark = 0, white = 0;
-        for (final f in renderFrames(v, size: exportFrameSize(v))) {
+        for (final f in renderFrames(v, size: drawnFrameSize(v))) {
           for (var i = 0; i < f.rgba.length; i += 4) {
             if (f.rgba[i + 3] < 200) continue;
             final hi = [f.rgba[i], f.rgba[i + 1], f.rgba[i + 2]]..sort();
@@ -275,7 +275,7 @@ void main() {
 
   test('a blast starts as a burst with spikes, not a plain blob', () {
     for (final fx in [blastSmall, blastMedium, blastLarge]) {
-      final f = renderFrame(fx, 0, size: exportFrameSize(fx));
+      final f = renderFrame(fx, 0, size: drawnFrameSize(fx));
       final colours = <int>{};
       var minX = f.width, maxX = 0, minY = f.height, maxY = 0, n = 0;
       for (var y = 0; y < f.height; y++) {

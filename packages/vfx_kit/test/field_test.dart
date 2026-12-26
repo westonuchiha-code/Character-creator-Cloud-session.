@@ -74,8 +74,8 @@ void main() {
           final pic = decodePicture(
             File('${dir.path}/${fx.name}.png').readAsBytesSync(),
           )!;
-          expect(pic.width, 64 * fx.frames);
-          expect(pic.height, 64);
+          expect(pic.width, exportFrameSize(fx) * fx.frames);
+          expect(pic.height, exportFrameSize(fx));
           final side = jsonDecode(
             File('${dir.path}/${fx.name}.vfx.json').readAsStringSync(),
           ) as Map<String, dynamic>;

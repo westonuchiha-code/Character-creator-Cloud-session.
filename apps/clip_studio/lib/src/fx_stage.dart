@@ -20,13 +20,13 @@ class FxBook {
   final VfxEffect fx;
   final List<Surface> frames;
 
-  /// Renders every frame of [fx] at [size] pixels square (vfx_kit's own
-  /// rasteriser) and cuts each out: a texel shows where its opacity beats
+  /// Renders every frame of [fx], its drawing [size] pixels square and
+  /// the room round it (vfx_kit's own rasteriser), and cuts each out: a texel shows where its opacity beats
   /// a 4 x 4 ordered dither, so thin smoke is a sparse screen of pixels.
   /// Additive effects are cut out by brightness.
   static Future<FxBook> load(VfxEffect fx, {int size = 192}) async {
     final out = <Surface>[];
-    for (final f in renderFrames(fx, size: size)) {
+    for (final f in renderFrames(fx, size: size, room: true)) {
       final px = Uint32List(f.width * f.height);
       for (var y = 0; y < f.height; y++) {
         for (var x = 0; x < f.width; x++) {
@@ -118,11 +118,11 @@ class FxStage {
             math.atan2(aim.dot(up), aim.dot(right)) -
             fx.aimDegrees! * math.pi / 180;
       }
-      final m = fx.billboardMetres * c.scale;
+      final m = fx.frameMetres * c.scale;
       final ax = right * math.cos(turn) + up * math.sin(turn);
       final ay = up * math.cos(turn) - right * math.sin(turn);
-      final x0 = -fx.pivotX * m, x1 = (1 - fx.pivotX) * m;
-      final y0 = -(1 - fx.pivotY) * m, y1 = fx.pivotY * m;
+      final x0 = -fx.framePivotX * m, x1 = (1 - fx.framePivotX) * m;
+      final y0 = -(1 - fx.framePivotY) * m, y1 = fx.framePivotY * m;
       Vector3 corner(double x, double y) => at + ax * x + ay * y;
       final cs = [
         corner(x0, y1),

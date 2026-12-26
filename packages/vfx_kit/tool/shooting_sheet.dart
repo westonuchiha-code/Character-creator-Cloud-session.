@@ -46,13 +46,13 @@ FxImage sheet(
   const gap = 3;
   // To scale: every cell is as big as the biggest, 80 sheet pixels a metre.
   final span = metres
-      ? list.map((e) => e.billboardMetres).reduce(math.max)
+      ? list.map((e) => e.frameMetres).reduce(math.max)
       : 0.0;
   final rows = <(List<FxImage>, double, int, int)>[];
   var w = 0, h = gap;
   for (final fx in list) {
     final n = exportFrameSize(fx);
-    final all = renderFrames(fx, size: n);
+    final all = renderFrames(fx, size: drawnFrameSize(fx), room: true);
     final k = math.min(maxFrames, all.length);
     final pick = [
       for (var i = 0; i < k; i++)
@@ -61,10 +61,10 @@ FxImage sheet(
           return tiled ? _tiled(f, 2, fx.strip ? 1 : 2) : f;
         }(),
     ];
-    final scale = metres ? 80 * fx.billboardMetres / n : (n <= 96 ? 2.0 : 1.0);
+    final scale = metres ? 80 * fx.frameMetres / n : (n <= 96 ? 2.0 : 1.0);
     final cw = metres ? (span * 80).ceil() : (pick.first.width * scale).round();
     final ch = metres
-        ? (fx.billboardMetres * 80).ceil()
+        ? (fx.frameMetres * 80).ceil()
         : (pick.first.height * scale).round();
     rows.add((pick, scale, cw, ch));
     w = math.max(w, gap + k * (cw + gap));

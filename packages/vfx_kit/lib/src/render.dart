@@ -179,26 +179,43 @@ double _hz(VfxEffect fx, double hz) => fx.tileVolume && hz != 0
 }
 
 /// Draws the effect at time [t] seconds into a [size] x [size] frame.
-FxImage renderFrame(VfxEffect fx, double t, {int size = 64}) =>
-    _render(fx, _spawns(fx), t, size);
+/// With [room]: its whole exported frame, the same drawing with its
+/// [VfxEffect.frameRoom] round it ([VfxEffect.frameSizeAt] pixels square;
+/// place it by [VfxEffect.frameMetres], `framePivotX` and `framePivotY`).
+FxImage renderFrame(
+  VfxEffect fx,
+  double t, {
+  int size = 64,
+  bool room = false,
+}) => _render(fx, _spawns(fx), t, size, room);
 
-/// Draws every flipbook frame of the effect.
-List<FxImage> renderFrames(VfxEffect fx, {int size = 64}) {
+/// Draws every flipbook frame of the effect ([room]: see [renderFrame]).
+List<FxImage> renderFrames(VfxEffect fx, {int size = 64, bool room = false}) {
   final sp = _spawns(fx);
   return [
-    for (var i = 0; i < fx.frames; i++) _render(fx, sp, i / fx.fps, size),
+    for (var i = 0; i < fx.frames; i++) _render(fx, sp, i / fx.fps, size, room),
   ];
 }
 
 const _bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
+FxImage _render(
+  VfxEffect fx,
+  List<_Spawn> spawns,
+  double t,
+  int size,
+  bool room,
+) {
   final ps = fx.pixelScale.clamp(1, 16);
-  final n = (size / ps).ceil();
+  // The drawing's side, and the frame's: with the room round it.
+  final own = (size / ps).ceil();
+  final (left, top, across) = room ? fx.frameRoom.cells(own) : (0, 0, 0);
+  final n = own + across;
+  if (across > 0) size = n * ps;
   final pr = Float64List(n * n), pg = Float64List(n * n);
   final pb = Float64List(n * n), pa = Float64List(n * n);
-  final ppm = n / fx.billboardMetres;
-  final ox = fx.pivotX * n, oy = fx.pivotY * n;
+  final ppm = own / fx.billboardMetres;
+  final ox = fx.pivotX * own, oy = fx.pivotY * own;
   final additive = fx.blend == BlendMode.additive;
   // The outline: pixels a hard sprite covers already get none (one line
   // round a bunch of them, not one round each).
@@ -248,8 +265,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
       final fa = alpha * fade;
 
       // Snap to the pixel grid: chunky, no sub-pixel shimmer.
-      final px0 = (ox + wx * ppm).floorToDouble() + 0.5;
-      final py0 = (oy - wy * ppm).floorToDouble() + 0.5;
+      final px0 = (ox + wx * ppm).floorToDouble() + 0.5 + left;
+      final py0 = (oy - wy * ppm).floorToDouble() + 0.5 + top;
       double ang;
       if (_aimed.contains(em.sprite)) {
         ang = math.atan2(-vy, vx);

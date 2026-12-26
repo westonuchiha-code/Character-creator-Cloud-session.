@@ -6,6 +6,18 @@ import 'package:pixel_kit/pixel_kit.dart';
 import 'package:test/test.dart';
 import 'package:vfx_kit/vfx_kit.dart';
 
+/// The bytes of [fx]'s drawings side by side, without the room round
+/// them (room.dart): what the sheets were before some got room.
+Iterable<int> _drawnSheet(VfxEffect fx) sync* {
+  final n = drawnFrameSize(fx);
+  final frames = renderFrames(fx, size: n);
+  for (var y = 0; y < n; y++) {
+    for (final f in frames) {
+      yield* f.rgba.getRange(y * n * 4, (y + 1) * n * 4);
+    }
+  }
+}
+
 void main() {
   for (final fx in vfxLibrary) {
     test('${fx.name}: ${fx.frames} frames, 64x64, none empty', () {
@@ -25,9 +37,9 @@ void main() {
         expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
       }
       // (At the size it is exported at: 64, the racing effects and the
-      // rim sparks as big as they were drawn.)
+      // rim sparks as big as they were drawn, and any room round it.)
       final n = exportFrameSize(fx);
-      final sheet = renderSheet(fx, frameSize: n);
+      final sheet = renderSheet(fx);
       expect((sheet.width, sheet.height), (n * fx.frames, n));
       expect(sidecar(fx)['frameWidth'], n);
     });
@@ -112,7 +124,7 @@ void main() {
       magicRing,
       ...smokeEffects.where((e) => e != smokeJet && e != smokeHaze),
     ]) {
-      for (final b in renderSheet(fx).rgba) {
+      for (final b in _drawnSheet(fx)) {
         h = (h * 31 + b) & 0x7fffffff;
       }
     }
@@ -140,7 +152,7 @@ void main() {
     for (final e in before.entries) {
       final fx = spellEffects.firstWhere((f) => f.name == e.key);
       var h = 0;
-      for (final b in renderSheet(fx.withEdge(0)).rgba) {
+      for (final b in _drawnSheet(fx.withEdge(0))) {
         h = (h * 31 + b) & 0x7fffffff;
       }
       expect(h, e.value, reason: e.key);
@@ -177,7 +189,7 @@ void main() {
       final sheet = renderSheet(fx);
       expect(
         (sheet.width, sheet.height),
-        (64 * fx.frames, 64),
+        (exportFrameSize(fx) * fx.frames, exportFrameSize(fx)),
         reason: fx.name,
       );
       final mid = renderFrame(fx, fx.duration / 2);
@@ -221,7 +233,7 @@ void main() {
       final sheet = renderSheet(fx);
       expect(
         (sheet.width, sheet.height),
-        (64 * fx.frames, 64),
+        (exportFrameSize(fx) * fx.frames, exportFrameSize(fx)),
         reason: fx.name,
       );
       final mid = renderFrame(fx, fx.duration / 2);
@@ -270,7 +282,7 @@ void main() {
       final sheet = renderSheet(fx);
       expect(
         (sheet.width, sheet.height),
-        (64 * fx.frames, 64),
+        (exportFrameSize(fx) * fx.frames, exportFrameSize(fx)),
         reason: fx.name,
       );
       final mid = renderFrame(fx, fx.duration / 2);
@@ -292,7 +304,7 @@ void main() {
     // Earlier batches are untouched by this one.
     int h(VfxEffect fx) {
       var v = 0;
-      for (final b in renderSheet(fx).rgba) {
+      for (final b in _drawnSheet(fx)) {
         v = (v * 31 + b) & 0x7fffffff;
       }
       return v;
@@ -314,7 +326,7 @@ void main() {
       final sheet = renderSheet(fx);
       expect(
         (sheet.width, sheet.height),
-        (64 * fx.frames, 64),
+        (exportFrameSize(fx) * fx.frames, exportFrameSize(fx)),
         reason: fx.name,
       );
       final mid = renderFrame(fx, fx.duration / 2);
@@ -338,7 +350,7 @@ void main() {
     // Earlier effects render exactly as before.
     int h(VfxEffect fx) {
       var v = 0;
-      for (final b in renderSheet(fx.withEdge(0)).rgba) {
+      for (final b in _drawnSheet(fx.withEdge(0))) {
         v = (v * 31 + b) & 0x7fffffff;
       }
       return v;
@@ -480,7 +492,7 @@ void main() {
       );
       expect(ok, contains(fx.anchorName), reason: fx.name);
       expect(sidecar(fx)['anchor'], fx.anchorName);
-      expect(sidecar(fx)['pivot'], [fx.pivotX, fx.pivotY]);
+      expect(sidecar(fx)['pivot'], [fx.framePivotX, fx.framePivotY]);
     }
     expect(vapeFire.anchorName, 'hips');
     expect(vapeHeal.anchorName, 'chest');
@@ -777,7 +789,8 @@ void main() {
       final png = exportEffect(hitSpark, dir.path).readAsBytesSync();
       expect(png.sublist(1, 4), 'PNG'.codeUnits);
       final pic = decodePicture(png)!;
-      expect((pic.width, pic.height), (64 * hitSpark.frames, 64));
+      final n = exportFrameSize(hitSpark);
+      expect((pic.width, pic.height), (n * hitSpark.frames, n));
       final j = jsonDecode(
         File('${dir.path}/hit_spark.vfx.json').readAsStringSync(),
       );

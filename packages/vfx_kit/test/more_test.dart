@@ -142,7 +142,7 @@ void main() {
   test('every frame drawn, at the shooting effects\' scale; loops are '
       'seamless', () {
     for (final fx in moreEffects) {
-      final n = exportFrameSize(fx);
+      final n = drawnFrameSize(fx);
       expect(n, shootingFrame(fx), reason: fx.name);
       final frames = renderFrames(fx, size: n);
       expect(frames, hasLength(fx.frames));
@@ -155,7 +155,7 @@ void main() {
 
   test('they read on bright and on dark: light and dark pixels in each', () {
     for (final fx in moreEffects) {
-      final (dark, light) = _tones(renderFrames(fx, size: exportFrameSize(fx)));
+      final (dark, light) = _tones(renderFrames(fx, size: drawnFrameSize(fx)));
       // A skid mark is black rubber and nothing else.
       if (!fx.name.startsWith('skid_mark')) {
         expect(light, greaterThan(12), reason: '${fx.name} light');
@@ -166,12 +166,12 @@ void main() {
 
   test('driving: each has its own shape from the start', () {
     FxImage first(VfxEffect fx, [double t = 0.03]) =>
-        renderFrame(fx, t, size: exportFrameSize(fx));
+        renderFrame(fx, t, size: drawnFrameSize(fx));
     // The bonk is taller than wide (it squeezes out across the hit).
     final (bw, bh) = _box(first(carBonk));
     expect(bh, greaterThan(bw * 1.5));
     // Wall sparks are thrown back: all but the contact is left of it.
-    final n = exportFrameSize(wallSparks);
+    final n = drawnFrameSize(wallSparks);
     final f = renderFrame(wallSparks, 0.2, size: n);
     var left = 0, right = 0;
     final px = (wallSparks.pivotX * n).round();
@@ -184,7 +184,7 @@ void main() {
     expect(left, greaterThan(right * 2));
     expect(wallSparks.aimDegrees, 180);
     // Speed lines keep the middle of the screen clear.
-    final sn = exportFrameSize(speedLines);
+    final sn = drawnFrameSize(speedLines);
     for (final s in renderFrames(speedLines, size: sn)) {
       for (var y = sn * 3 ~/ 8; y < sn * 5 ~/ 8; y++) {
         for (var x = sn * 3 ~/ 8; x < sn * 5 ~/ 8; x++) {
@@ -213,12 +213,12 @@ void main() {
 
   test('walking: each has its own shape from the start', () {
     FxImage at(VfxEffect fx, double t) =>
-        renderFrame(fx, t, size: exportFrameSize(fx));
+        renderFrame(fx, t, size: drawnFrameSize(fx));
     // Four steps, four colours: what is drawn is mostly sand, white,
     // blue and green.
     (int, int, int) mean(VfxEffect fx) {
       var r = 0, g = 0, b = 0, n = 0;
-      for (final f in renderFrames(fx, size: exportFrameSize(fx))) {
+      for (final f in renderFrames(fx, size: drawnFrameSize(fx))) {
         for (var i = 0; i < f.rgba.length; i += 4) {
           if (f.rgba[i + 3] < 200) continue;
           r += f.rgba[i];
@@ -239,7 +239,7 @@ void main() {
     expect(snow.$1 + snow.$2 + snow.$3, greaterThan(540));
     // The puddle's ripple runs out along the ground: wide and low.
     final (pw, _) = _box(at(stepPuddle, 0.25));
-    expect(pw, greaterThan(exportFrameSize(stepPuddle) ~/ 2));
+    expect(pw, greaterThan(drawnFrameSize(stepPuddle) ~/ 2));
     // The door's light: a tall thin slit first, a wide wedge after.
     final (w0, h0) = _box(at(doorLight, 0.02));
     final (w1, h1) = _box(at(doorLight, 0.6));
@@ -248,7 +248,7 @@ void main() {
     expect(h1, greaterThanOrEqualTo(h0 - 2));
     // Steam and sparks rise from the pivot; chimney smoke leans right.
     for (final fx in [foodSteam, campfireSparks, chimneySmoke]) {
-      final n = exportFrameSize(fx), py = (fx.pivotY * n).round();
+      final n = drawnFrameSize(fx), py = (fx.pivotY * n).round();
       final f = at(fx, 0.5);
       for (var y = py + 4; y < n; y++) {
         for (var x = 0; x < n; x++) {
@@ -256,7 +256,7 @@ void main() {
         }
       }
     }
-    final cn = exportFrameSize(chimneySmoke);
+    final cn = drawnFrameSize(chimneySmoke);
     final cf = at(chimneySmoke, 1.0);
     var leftOf = 0, rightOf = 0;
     final cx = (chimneySmoke.pivotX * cn).round();
@@ -284,7 +284,7 @@ void main() {
 
   test('battle: each has its own shape from the start', () {
     FxImage at(VfxEffect fx, double t) =>
-        renderFrame(fx, t, size: exportFrameSize(fx));
+        renderFrame(fx, t, size: drawnFrameSize(fx));
     int count(FxImage f, bool Function(int r, int g, int b) ok) {
       var n = 0;
       for (var i = 0; i < f.rgba.length; i += 4) {
@@ -336,7 +336,7 @@ void main() {
       lessThan(at(shieldBreak, 0.02).litPixels),
     );
     // The monster breaks up from the feet: early on only the bottom.
-    final n = exportFrameSize(enemyFade);
+    final n = drawnFrameSize(enemyFade);
     final early = at(enemyFade, 0.03);
     for (var y = 0; y < n ~/ 2; y++) {
       for (var x = 0; x < n; x++) {
@@ -364,10 +364,10 @@ void main() {
 
   test('hits: each kind has its own shape, heavy bigger than light', () {
     FxImage at(VfxEffect fx, double t) =>
-        renderFrame(fx, t, size: exportFrameSize(fx));
+        renderFrame(fx, t, size: drawnFrameSize(fx));
     // Metres across and up of what is drawn at its biggest.
     (double, double) metres(VfxEffect fx) {
-      final n = exportFrameSize(fx);
+      final n = drawnFrameSize(fx);
       var w = 0, h = 0;
       for (final f in renderFrames(fx, size: n)) {
         final (a, b) = _box(f);
@@ -402,7 +402,7 @@ void main() {
 
     // A claw is three separate lines, from the first frame.
     for (final fx in [clawLight, clawHeavy]) {
-      final n = exportFrameSize(fx);
+      final n = drawnFrameSize(fx);
       for (final t in [0.0, 1 / 24, 2 / 24, 3 / 24]) {
         final f = at(fx, t);
         final most = [for (var y = 0; y < n; y++) runs(f, y)];
@@ -413,7 +413,7 @@ void main() {
     }
     // Teeth: two rows apart with a gap between, then shut.
     for (final fx in [biteLight, biteHeavy]) {
-      final n = exportFrameSize(fx);
+      final n = drawnFrameSize(fx);
       int middle(FxImage f) {
         var c = 0;
         for (var x = 0; x < n; x++) {
@@ -437,7 +437,7 @@ void main() {
     expect(bw, greaterThan(bh));
     // A whip comes from the left; its crack stands on the pivot.
     for (final (fx, crack) in [(whipLight, 0.1), (whipHeavy, 0.3)]) {
-      final n = exportFrameSize(fx), px = (fx.pivotX * n).round();
+      final n = drawnFrameSize(fx), px = (fx.pivotX * n).round();
       final f0 = at(fx, 0);
       for (var y = 0; y < n; y++) {
         for (var x = px; x < n; x++) {
@@ -450,7 +450,7 @@ void main() {
 
   test('monster attacks: each has its own shape from the start', () {
     FxImage at(VfxEffect fx, double t) =>
-        renderFrame(fx, t, size: exportFrameSize(fx));
+        renderFrame(fx, t, size: drawnFrameSize(fx));
     bool on(FxImage f, int x, int y) => f.rgba[(y * f.width + x) * 4 + 3] >= 90;
 
     /// How tall what is drawn is between metres [a] and [b] to the right
@@ -514,7 +514,7 @@ void main() {
       expect(_box(at(webShot, b)).$2, greaterThan(_box(at(webShot, a)).$2 + 6));
     }
     expect(webLeft.loop, isTrue);
-    final web = renderFrames(webLeft, size: exportFrameSize(webLeft));
+    final web = renderFrames(webLeft, size: drawnFrameSize(webLeft));
     for (final f in web) {
       final (w, h) = _box(f);
       expect(f.litPixels, lessThan(w * h * 0.5));
@@ -657,7 +657,7 @@ void main() {
       'ice on bright, teeth clear', () {
     // Ash: in every frame most of what falls stands out from a night sky.
     const night = [0x1C, 0x1C, 0x28];
-    final an = exportFrameSize(ashFall);
+    final an = drawnFrameSize(ashFall);
     for (final f in renderFrames(ashFall, size: an)) {
       var seen = 0, all = 0;
       for (var i = 0; i < f.rgba.length; i += 4) {
@@ -673,7 +673,7 @@ void main() {
     }
     // Fog: along the ground its top rises and falls by a quarter of a metre,
     // at three depths going by at two speeds.
-    final n = exportFrameSize(fogDrift);
+    final n = drawnFrameSize(fogDrift);
     final f = renderFrame(fogDrift, 1, size: n);
     final tops = [
       for (var x = 0; x < n; x++)
@@ -718,7 +718,7 @@ void main() {
 
     for (final fx in moreEffects) {
       if (fx.frames < 2) continue;
-      final f = renderFrames(fx, size: exportFrameSize(fx));
+      final f = renderFrames(fx, size: drawnFrameSize(fx));
       if (fx.loop) {
         final steps = [
           for (var i = 0; i + 1 < f.length; i++) change(f[i], f[i + 1]),
@@ -742,7 +742,7 @@ void main() {
     const open = {'speed_lines', 'skid_mark'};
     for (final fx in moreEffects) {
       if (fx.tile || open.contains(fx.name)) continue;
-      final n = exportFrameSize(fx);
+      final n = drawnFrameSize(fx);
       for (final (i, f) in renderFrames(fx, size: n).indexed) {
         final side = [0, 0, 0, 0];
         for (var k = 0; k < n; k++) {
@@ -772,7 +772,7 @@ void main() {
       expect(fx.edge, greaterThan(0));
       expect(VfxEffect.fromJson(fx.toJson()).edge, fx.edge);
       expect(fx.withTint(0xFFFF0000).edge, fx.edge);
-      final n = exportFrameSize(fx);
+      final n = drawnFrameSize(fx);
       final (d0, _) = _tones(renderFrames(fx.withEdge(0), size: n));
       final (d1, _) = _tones(renderFrames(fx, size: n));
       expect(d1, greaterThan(d0 + 200), reason: name);
@@ -789,7 +789,7 @@ void main() {
       'another', () {
     double hue(VfxEffect fx, bool Function(int r, int g, int b) want) {
       var hit = 0, all = 0;
-      for (final f in renderFrames(fx, size: exportFrameSize(fx))) {
+      for (final f in renderFrames(fx, size: drawnFrameSize(fx))) {
         for (var i = 0; i < f.rgba.length; i += 4) {
           final r = f.rgba[i], g = f.rgba[i + 1], b = f.rgba[i + 2];
           if (f.rgba[i + 3] < 120) continue;
@@ -850,7 +850,7 @@ void main() {
       expect(fx.loop && fx.tile, isTrue, reason: fx.name);
       expect(fx.billboardMetres, 2.0);
       expect(fx.strip, fx.name == 'fog_drift');
-      final n = exportFrameSize(fx);
+      final n = drawnFrameSize(fx);
       final edges = {'left': 0, 'right': 0, 'top': 0, 'bottom': 0};
       for (final f in renderFrames(fx, size: n)) {
         void look(String e, int x, int y) {
@@ -909,7 +909,7 @@ void main() {
     // Embers in the ash keep their glow whatever the tint.
     expect(ashFall.emitters.where((e) => e.ownColour), hasLength(1));
     // The fog lies in the bottom metre or so, going left, with gaps.
-    final n = exportFrameSize(fogDrift);
+    final n = drawnFrameSize(fogDrift);
     for (final f in renderFrames(fogDrift, size: n)) {
       for (var y = 0; y < n * 2 ~/ 5; y++) {
         for (var x = 0; x < n; x++) {
@@ -925,7 +925,7 @@ void main() {
       final fx = moreEffects.firstWhere((e) => e.name == name);
       for (final e in shootingTints.entries) {
         final t = fx.withTint(e.value, suffix: e.key);
-        expect(exportFrameSize(t), exportFrameSize(fx), reason: t.name);
+        expect(drawnFrameSize(t), drawnFrameSize(fx), reason: t.name);
       }
       (int, int) redBlue(String tint) {
         var r = 0, b = 0;
@@ -956,7 +956,7 @@ void main() {
   });
 
   test('skid marks: a strip that meets itself, a start that joins on', () {
-    final n = exportFrameSize(skidMarkStrip);
+    final n = drawnFrameSize(skidMarkStrip);
     expect(skidMarkStrip.frames, 1);
     expect(skidMarkStrip.strip, isTrue);
     final strip = renderFrames(skidMarkStrip, size: n).single;
@@ -997,12 +997,12 @@ void main() {
     for (final (fx, base) in colours) {
       expect(tyreSmokeNames, contains(base.name));
       expect(fx.name, startsWith('${base.name}_'));
-      expect(exportFrameSize(fx), exportFrameSize(base), reason: fx.name);
+      expect(drawnFrameSize(fx), drawnFrameSize(base), reason: fx.name);
       expect(fx.tint, isNot(base.tint));
     }
     // Red smoke is red: more red than blue in what is drawn.
     final red = colours.firstWhere((c) => c.$1.name == 'tyre_smoke_medium_red');
-    final f = renderFrame(red.$1, 0.5, size: exportFrameSize(red.$1));
+    final f = renderFrame(red.$1, 0.5, size: drawnFrameSize(red.$1));
     var r = 0, b = 0;
     for (var i = 0; i < f.rgba.length; i += 4) {
       if (f.rgba[i + 3] < 60) continue;

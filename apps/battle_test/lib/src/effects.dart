@@ -36,11 +36,12 @@ class Flipbook {
   double get length => fx.frames / fx.fps;
 }
 
-/// Frame size the effects are drawn at.
+/// The size the effects' drawings are drawn at (some frames are bigger:
+/// `VfxEffect.frameRoom`).
 const _size = 128;
 
 List<FxImage> _renderJob(String name) =>
-    renderFrames(battleEffects[name]!, size: _size);
+    renderFrames(battleEffects[name]!, size: _size, room: true);
 
 Future<Map<String, Flipbook>> loadEffects({bool inline = false}) async {
   final out = <String, Flipbook>{};

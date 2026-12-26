@@ -19,9 +19,9 @@ class Play {
 }
 
 void blit(FxImage out, int oy, VfxEffect fx, FxImage f, double x, double y) {
-  final n = f.width, size = (fx.billboardMetres * ppm).round();
-  final x0 = (x * ppm - fx.pivotX * size).round();
-  final y0 = oy + (h - 20 - y * ppm - fx.pivotY * size).round();
+  final n = f.width, size = (fx.frameMetres * ppm).round();
+  final x0 = (x * ppm - fx.framePivotX * size).round();
+  final y0 = oy + (h - 20 - y * ppm - fx.framePivotY * size).round();
   for (var yy = 0; yy < size; yy++) {
     final ty = y0 + yy;
     if (ty < oy || ty >= oy + h) continue;
@@ -144,7 +144,8 @@ void main(List<String> a) {
         if (age < 0) continue;
         final frames = cache[p.fx] ??= renderFrames(
           p.fx,
-          size: exportFrameSize(p.fx),
+          size: drawnFrameSize(p.fx),
+          room: true,
         );
         var f = (age * p.fx.fps).floor();
         if (p.fx.loop) {
