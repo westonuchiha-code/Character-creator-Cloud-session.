@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
+import 'package:character_creator/src/backdrops/backdrop.dart';
 import 'package:character_creator/src/effects_page.dart';
 import 'package:character_creator/src/exports.dart';
 import 'package:character_creator/src/home.dart';
@@ -18,6 +19,57 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
+
+/// The Effects page alone, and its stage painted at a moment.
+Future<
+  ({
+    EffectsPageState page,
+    Future<ui.Image> Function(double t) stage,
+    Future<ui.Image> Function(double t) backdrop,
+  })
+>
+_openStage(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1280, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final dir = Directory.systemTemp.createTempSync('fx_stage');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  final services = (await tester.runAsync(
+    () => ShellServices.create(appConfig, root: dir),
+  ))!;
+  await tester.pumpWidget(
+    ShellApp(
+      services: services,
+      home: (_) => const Scaffold(body: EffectsPage()),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 50));
+  final page = tester.state<EffectsPageState>(find.byType(EffectsPage));
+  const size = Size(192, 192);
+  Future<ui.Image> picture(void Function(Canvas) draw) async {
+    final rec = ui.PictureRecorder();
+    draw(Canvas(rec));
+    return (await tester.runAsync(
+      () => rec.endRecording().toImage(size.width ~/ 1, size.height ~/ 1),
+    ))!;
+  }
+
+  return (
+    page: page,
+    stage: (double t) async {
+      page.freezeAt(t);
+      await tester.pump();
+      final paint = tester.widget<CustomPaint>(
+        find.byKey(const Key('fxStage')),
+      );
+      return picture((c) => paint.painter!.paint(c, size));
+    },
+    // (It drifts: the same moment is asked of both.)
+    backdrop: (double t) => picture(
+      (c) => paintBackdrop(c, size, savedBackdrop(services.settings), t: t),
+    ),
+  );
+}
 
 void main() {
   testWidgets('Effects: from the Start menu, listed, played, exported', (
@@ -309,6 +361,38 @@ void main() {
     await press(PadButton.east);
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byType(EffectsPage), findsNothing);
+  });
+
+  testWidgets('Effects: a one-shot that has played is gone, not hanging', (
+    tester,
+  ) async {
+    final (:page, :stage, :backdrop) = await _openStage(tester);
+    Future<List<int>> bytes(ui.Image i) async =>
+        (await tester.runAsync(() => i.toByteData()))!.buffer.asUint8List();
+    for (final (name, stays) in [
+      ('roar_ring', false),
+      ('vape_holy_small', false),
+      ('skid_mark', true),
+    ]) {
+      page.pick(name);
+      for (var i = 0; i < 40 && !page.loaded; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(page.loaded, isTrue, reason: name);
+      final fx = page.selected.fx!;
+      final secs = fx.frames / fx.fps;
+      for (final (t, there) in [(secs * 0.5, true), (secs + 0.4, stays)]) {
+        final empty = await bytes(await backdrop(t));
+        expect(
+          await bytes(await stage(t)),
+          there ? isNot(empty) : empty,
+          reason: '$name at $t',
+        );
+      }
+    }
   });
 
   test('Field: the field effects, each with a voxel version; exits tint', () {

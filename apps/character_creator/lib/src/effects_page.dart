@@ -144,13 +144,20 @@ final tyreSmokeChoices = <String, int?>{'white': null, ...tyreSmokeTints};
 final shootingTintChoices = <String, int?>{'as made': null, ...shootingTints};
 
 class _Sheet {
-  _Sheet(this.image, this.frames, this.fps, this.loop, this.size)
-    : pictures = null;
+  _Sheet(
+    this.image,
+    this.frames,
+    this.fps,
+    this.loop,
+    this.size, {
+    this.stays = false,
+  }) : pictures = null;
 
   /// The voxel version: one picture a frame.
   _Sheet.voxel(List<ui.Image> this.pictures, this.fps, this.loop)
     : image = null,
       frames = pictures.length,
+      stays = false,
       size = voxelPreviewSize;
 
   final ui.Image? image;
@@ -158,6 +165,10 @@ class _Sheet {
   final int frames, size;
   final double fps;
   final bool loop;
+
+  /// Whether its last picture stays up once it has played (an emote's
+  /// bubble, a single picture); any other effect is gone, as in a game.
+  final bool stays;
   double get duration => frames / fps;
 
   void dispose() {
@@ -217,6 +228,14 @@ class EffectsPageState extends State<EffectsPage>
   void setVoxel(bool on) {
     setState(() => voxel = on);
     _want();
+  }
+
+  /// Picks the effect called [name] (tests).
+  @visibleForTesting
+  void pick(String name) {
+    final i = items.firstWhere((i) => i.name == name);
+    final g = effectGroups.indexOf(i.group);
+    _select(g, items.where((e) => e.group == i.group).toList().indexOf(i));
   }
 
   /// Whether the picture of the one picked is made (tests).
@@ -323,7 +342,16 @@ class EffectsPageState extends State<EffectsPage>
         (img) {
           _loading.remove(key);
           if (!mounted) return img.dispose();
-          setState(() => _sheets[key] = _Sheet(img, frames, fps, loop, size));
+          setState(
+            () => _sheets[key] = _Sheet(
+              img,
+              frames,
+              fps,
+              loop,
+              size,
+              stays: fx == null || frames == 1,
+            ),
+          );
         },
       );
     }
@@ -814,8 +842,8 @@ class _StagePainter extends CustomPainter {
       } else {
         final k = ((u - start) * s.fps).floor();
         start += s.duration;
-        // (Not yet, or over: only the last one holds its end.)
-        if (k < 0 || (k >= s.frames && i < n - 1)) continue;
+        // (Not yet, or over.)
+        if (k < 0 || (k >= s.frames && !(s.stays && i == n - 1))) continue;
         f = math.min(s.frames - 1, k);
       }
       final rect = Rect.fromLTWH(

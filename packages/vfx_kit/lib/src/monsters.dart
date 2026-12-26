@@ -497,8 +497,8 @@ final webShot = _monster(
     ..._threads(
       [(0.5, -0.06, 1.2, 0.02), (1.2, 0.02, 1.9, 0), ..._net(1.85, 0.8, 0.95)],
       0.15,
-      0.42,
-      hold: 0.7,
+      0.41,
+      hold: 0.4,
     ),
   ],
 );
@@ -564,6 +564,10 @@ Emitter _everlasting(Emitter e) {
   j['size'] = [
     [0, e.size.first.value],
   ];
+  // A blade drifts a hair along its length to know which way it lies:
+  // over a loop that would snap back, so it drifts a thousandth of it.
+  j['speed'] = [e.speedMin / 1000, e.speedMax / 1000];
+  j['stretch'] = e.stretch * 1000;
   return Emitter.fromJson(j);
 }
 
@@ -645,7 +649,7 @@ final sporeCloud = _monster(
 
 /// A roar: three rings of sound pushed out from the mouth one after
 /// another, each with a ragged front of spikes.
-final roarRing = _monster('roar_ring', 829, 4.0, 15, 20, 'mouth', 0xFFFF6038, [
+final roarRing = _monster('roar_ring', 829, 4.0, 16, 20, 'mouth', 0xFFFF6038, [
   for (final (i, at) in const [0.0, 0.16, 0.32].indexed)
     for (final (rgb, k) in const [(_rim, 1.0), (_white, 0.0)]) ...[
       for (var s = 0; s < 14; s++)

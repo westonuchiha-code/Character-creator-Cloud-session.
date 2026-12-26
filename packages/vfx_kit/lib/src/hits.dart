@@ -593,7 +593,7 @@ final whipHeavy = _hit(
   'whip_heavy',
   808,
   3.8,
-  13,
+  14,
   shootingTints['gold']!,
   aim: 0,
   pivotX: 0.66,

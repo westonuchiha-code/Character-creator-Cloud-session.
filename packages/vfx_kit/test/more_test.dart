@@ -699,6 +699,43 @@ void main() {
     }
   });
 
+  test('in motion: a loop closes without a jump, a one-shot plays out', () {
+    double ink(FxImage f) {
+      var s = 0.0;
+      for (var i = 3; i < f.rgba.length; i += 4) {
+        s += f.rgba[i];
+      }
+      return s;
+    }
+
+    double change(FxImage a, FxImage b) {
+      var s = 0.0;
+      for (var i = 3; i < a.rgba.length; i += 4) {
+        s += (a.rgba[i] - b.rgba[i]).abs();
+      }
+      return s;
+    }
+
+    for (final fx in moreEffects) {
+      if (fx.frames < 2) continue;
+      final f = renderFrames(fx, size: exportFrameSize(fx));
+      if (fx.loop) {
+        final steps = [
+          for (var i = 0; i + 1 < f.length; i++) change(f[i], f[i + 1]),
+        ]..sort();
+        // The step from the last frame back to the first is like any other.
+        expect(
+          change(f.last, f.first),
+          lessThan(steps.last * 1.25 + 255),
+          reason: fx.name,
+        );
+      } else {
+        final most = f.map(ink).reduce((a, b) => a > b ? a : b);
+        expect(ink(f.last) / most, lessThan(0.25), reason: fx.name);
+      }
+    }
+  });
+
   test('nothing is cut off at the side of its frame, in any colour', () {
     // Tiles join their neighbours; speed lines run off the screen and a
     // skid mark on into the next one.

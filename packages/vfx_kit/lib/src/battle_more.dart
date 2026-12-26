@@ -403,7 +403,7 @@ final bossEnd = VfxEffect(
   frames: 42,
   fps: 16,
   blend: BlendMode.alpha,
-  billboardMetres: 3.6,
+  billboardMetres: 3.9,
   anchor: 'chest',
   travelSeconds: 1.7,
   seed: 707,

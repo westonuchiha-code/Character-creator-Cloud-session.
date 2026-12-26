@@ -6664,6 +6664,9 @@ The sheet tool draws any effect in the library: names after `<dir>`
 (`claw_` for all that start so, `claw_heavy!` for just that one), then
 `--colours` (its own and all seven), `--metres` (all to one scale),
 `--tiled` (two by two, for weather), `--frames=N`, `--as=NAME`.
+A one-shot is over after its last frame: take it off the screen then
+(the Effects screen does the same), do not hold the last frame. Single
+pictures (`skid_mark`) stay as long as you like.
 
 ### Wasteland
 
@@ -6887,7 +6890,7 @@ sizes** group:
 | dark | `vape_dark_cast` | `vape_dark_small` | `vape_dark` | `vape_dark_big` |
 
 The three are one spell growing. A small one sits on the same anchor as
-its medium, is smaller both ways and over in half the time (0.6 to
+its medium, is smaller both ways and over in half the time (about
 0.7 s): it is the medium's own cloud, in its own colours at about half
 the size, with the element's sign as one clear shape in front. All
 24 (small, medium, big) have a thin dark outline baked in

@@ -103,7 +103,7 @@ final stepSnow = _step('step_snow', 602, [
       sizeJitter: 0.3,
       colour: _solid(c),
     ),
-]);
+], frames: 8);
 
 /// A step in a puddle: a crown of drops up and a flat ripple out both
 /// ways along the ground.
@@ -185,7 +185,7 @@ final stepGrass = _step('step_grass', 604, [
     size: [Key(0, 0.03)],
     colour: [Key(0, 0xFFFFF8D0), Key(0.7, 0xFFFFF8D0), Key(1, 0x00FFF8D0)],
   ),
-]);
+], frames: 8);
 
 /// The light of a door opening onto a dark street or a dim room: a
 /// bright slit that widens into a wedge of warm light across the
