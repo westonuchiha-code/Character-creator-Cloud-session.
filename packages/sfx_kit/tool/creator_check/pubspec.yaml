@@ -17,6 +17,8 @@ dependencies:
     sdk: flutter
   item_kit:
     path: ../../../item_kit
+  lighting_kit:
+    path: ../../../lighting_kit
   monster_kit:
     path: ../../../monster_kit
   ride_kit:

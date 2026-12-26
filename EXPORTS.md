@@ -526,11 +526,18 @@ our exports to the sounds that suit it:
 
 | Field | Meaning |
 |-------|---------|
-| kinds | `move`, `monster:<type>` (its clips), `effect`, `energy`, `weapon` (its type), `itemFamily`, `itemType` (`family:shape`), `roomObject`, `opening` (doors and windows), `ground`, `dungeon`, `ride`, `carBody`, `carPart` (`slot:option`), `vehicle` |
+| kinds | `move`, `monster:<type>` (its clips), `effect`, `energy`, `weapon` (its type), `itemFamily`, `itemType` (`family:shape`), `roomObject`, `opening` (doors and windows), `ground`, `dungeon`, `room` (a ready-made room or area, by its name), `backdrop`, `battleBackdrop`, `timeOfDay`, `look` (a lighting look), `weather` (the `weather` a look carries), `ride`, `carBody`, `carPart` (`slot:option`), `vehicle` |
 | `when` | the moment in plain words, or the clip's own cue name (`hit`, `takeOff`, an effect's name) |
 | `at` | seconds from the clip's start, only where the clip already marks the moment. Taken on the standard figure: a clip's own `events` win over it |
 | `sounds` | names in `sfx.json`, always more than one. **The game picks**; the file never does |
 | `silent` | ids with no sound of their own, and why |
+
+A place (`room`, `dungeon`, `backdrop`, `look`, `weather`, `timeOfDay`)
+has `all the time`: two or more background loops, each complete by
+itself, so a game picks one or lays several over each other (a yard's
+`place_garden_loop` with `place_rain_light_loop`); `now and then`: single
+sounds to drop in at random; and, for rooms and rain, what it sounds like
+`when it rains` or `under a roof`.
 
 A walk or a run lists every surface's steps: the `ground` kind says
 which of them go with the floor being walked on. The table always covers

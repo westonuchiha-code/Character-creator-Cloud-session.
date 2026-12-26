@@ -49,6 +49,43 @@ void main() {
     });
   });
 
+  test('every place and every weather has two background loops or more', () {
+    final used = <String>{};
+    for (final kind in [
+      'room',
+      'dungeon',
+      'backdrop',
+      'battleBackdrop',
+      'timeOfDay',
+      'look',
+      'weather',
+    ]) {
+      table[kind]!.forEach((id, entry) {
+        final always = (entry['moments']! as List).cast<Map>().firstWhere(
+          (m) => m['when'] == 'all the time',
+          orElse: () => fail('$kind $id has no background'),
+        );
+        final loops = [
+          for (final n in (always['sounds'] as List).cast<String>())
+            if (sfxByName(n)!.loop) n,
+        ];
+        expect(loops.length, greaterThan(1), reason: '$kind $id: $loops');
+      });
+    }
+    // And no place loop is left that nothing uses.
+    for (final ids in table.values) {
+      for (final entry in ids.values) {
+        for (final m in (entry['moments']! as List).cast<Map>()) {
+          used.addAll((m['sounds'] as List).cast<String>());
+        }
+      }
+    }
+    expect({
+      for (final s in allSfx)
+        if (s.group == 'place' && s.loop && !used.contains(s.name)) s.name,
+    }, isEmpty);
+  });
+
   test('every moment a clip marks is in the table, at its time', () {
     var marked = 0;
     for (final kind in creatorLists.keys) {

@@ -7,6 +7,7 @@ import 'sounds/creature.dart';
 import 'sounds/designs.dart';
 import 'sounds/kits.dart';
 import 'sounds/magic.dart';
+import 'sounds/areas.dart';
 import 'sounds/place.dart';
 import 'sounds/steps.dart';
 import 'sounds/things.dart';
@@ -25,6 +26,7 @@ final List<Sfx> allSfx = [
   ...worldSounds,
   ...creatureSounds,
   ...placeSounds,
+  ...areaSounds,
   ...boardSounds,
   ...carSounds,
   ...kitSounds,

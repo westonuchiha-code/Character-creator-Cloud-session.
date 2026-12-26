@@ -43,6 +43,12 @@ const creatorKinds = <String, String>{
   'opening': 'Room Creator doors and windows: the style\'s id',
   'ground': 'Room Creator floors and grounds: the finish\'s id',
   'dungeon': 'Room Creator dungeon kinds',
+  'room': 'Room Creator ready-made rooms and areas: the room\'s name',
+  'backdrop': 'Room Creator far backdrops round an area',
+  'battleBackdrop': 'Room Creator far backdrops round a battle',
+  'timeOfDay': 'Room Creator times of day (outdoors)',
+  'look': 'Lighting looks: the look\'s id',
+  'weather': 'The `weather` a lighting look carries',
   'ride': 'Rides',
   'carBody': 'Car Creator bodies',
   'carPart': 'Car Creator parts: `slot:option`',
@@ -60,7 +66,8 @@ bool _picks(String word, CreatorEntry e) {
     final v = e[key];
     return v is List ? v.contains(want) : v == want;
   }
-  final id = e['id']! as String;
+  // A room's id is its name: its spaces are written `_` here.
+  final id = (e['id']! as String).replaceAll(' ', '_');
   if (word == '*') return true;
   if (word.endsWith('*')) {
     return id.startsWith(word.substring(0, word.length - 1));
@@ -2125,6 +2132,570 @@ const List<CreatorRule> creatorRules = [
     },
   ),
 
+  ('roomObject', 'pdFountain', {'while it plays': 'place_waterfall_loop'}),
+  // ------------------------------- rooms, areas, skies and weather
+  (
+    'room',
+    'Living_room Bedroom L-shaped_loft Mezzanine',
+    {
+      'all the time':
+          'place_home_loop place_home_night_loop place_room_tone_loop',
+      'now and then': 'thing:clock_tick_loop world_door_close',
+    },
+  ),
+  (
+    'room',
+    'Skater_bedroom Teen_bedroom,_1999',
+    {
+      'all the time': 'place_home_loop place_home_night_loop place_computers_loop place_room_tone_loop',
+      'now and then': 'thing:page board_set_down',
+    },
+  ),
+  (
+    'room',
+    'Kitchen',
+    {
+      'all the time':
+          'place_home_loop place_home_night_loop place_room_tone_loop',
+      'now and then': 'world_fridge thing:tap_loop thing:kettle',
+    },
+  ),
+  (
+    'room',
+    'Listening_den',
+    {
+      'all the time':
+          'place_home_night_loop place_room_tone_loop place_home_loop',
+      'now and then': 'thing:needle_drop thing:radio_tune',
+    },
+  ),
+  (
+    'room',
+    'Office_lobby',
+    {
+      'all the time':
+          'place_office_loop place_room_tone_loop place_computers_loop',
+      'now and then': 'thing:phone_ring thing:copier world_door_auto',
+    },
+  ),
+  (
+    'room',
+    '101_Office',
+    {
+      'all the time':
+          'place_office_loop place_computers_loop place_room_tone_loop',
+      'now and then': 'thing:phone_ring thing:copier',
+    },
+  ),
+  (
+    'room',
+    'Garage_hangout Tin_garage_hangout',
+    {
+      'all the time': 'place_tin_shed_loop place_neon_loop place_wind_loop',
+      'now and then': 'thing:ratchet thing:clang',
+    },
+  ),
+  (
+    'room',
+    'Big_hall',
+    {
+      'all the time':
+          'place_hallway_loop place_crowd_loop place_room_tone_loop',
+      'now and then': 'world_door_close step_tiles',
+    },
+  ),
+  (
+    'room',
+    'Corner_shop_stock_room',
+    {
+      'all the time': 'place_shop_loop place_room_tone_loop place_neon_loop',
+      'now and then': 'thing:wrapper world_locker',
+    },
+  ),
+  (
+    'room',
+    'Arcade',
+    {
+      'all the time': 'place_arcade_loop place_crowd_loop place_neon_loop',
+      'now and then': 'world_arcade_coin world_vending',
+    },
+  ),
+  (
+    'room',
+    'Back_yard',
+    {
+      'all the time': 'place_garden_loop place_birds_loop place_wind_loop place_crickets_loop',
+      'now and then': 'place_bird_call creature_dog_bark',
+    },
+  ),
+  (
+    'room',
+    'RiverFlair_fun_park',
+    {
+      'all the time': 'place_fairground_loop place_crowd_loop place_city_loop',
+      'now and then': 'thing:air_horn thing:capsule',
+    },
+  ),
+  (
+    'room',
+    'RiverFlair_boat_pond',
+    {
+      'all the time':
+          'place_lapping_loop place_fairground_loop place_garden_loop',
+      'now and then': 'body_splash place_bird_call',
+    },
+  ),
+  (
+    'room',
+    'Meadow_hollow',
+    {
+      'all the time': 'place_garden_loop place_wind_loop place_birds_loop place_river_loop place_crickets_loop',
+      'now and then': 'place_bird_call place_wind_gust',
+    },
+  ),
+  (
+    'room',
+    'Lakeside_edge_of_town',
+    {
+      'all the time': 'place_lapping_loop place_city_loop place_city_night_loop place_wind_loop place_frogs_loop',
+      'now and then': 'place_bird_call car_pass_by',
+    },
+  ),
+  (
+    'room',
+    'Track_kit_circuit',
+    {
+      'all the time': 'place_race_day_loop place_wind_loop place_crowd_loop',
+      'now and then': 'car_pass_by thing:air_horn',
+    },
+  ),
+  (
+    'room',
+    'Road_network Interchange',
+    {
+      'all the time': 'place_highway_loop place_city_loop place_wind_loop',
+      'now and then': 'car_pass_by car_horn',
+    },
+  ),
+  (
+    'room',
+    'Town_streets',
+    {
+      'all the time': 'place_city_loop place_city_night_loop place_highway_loop place_crowd_loop',
+      'now and then': 'car_pass_by thing:siren_loop creature_dog_bark',
+    },
+  ),
+  (
+    'room',
+    'Cedar_pass',
+    {
+      'all the time': 'place_forest_loop place_wind_high_loop place_birds_loop place_river_loop',
+      'now and then': 'place_owl place_crow car_pass_by',
+    },
+  ),
+  (
+    'room',
+    'The_works',
+    {
+      'all the time':
+          'place_yard_loop place_machine_room_loop place_highway_loop',
+      'now and then': 'thing:clang thing:crane_loop',
+    },
+  ),
+  (
+    'room',
+    '108_Laundry',
+    {
+      'all the time':
+          'thing:washer_loop place_room_tone_loop place_hallway_loop',
+      'now and then': 'world_door_close thing:tap_loop',
+    },
+  ),
+  (
+    'room',
+    'Hall,* Stairs,*',
+    {
+      'all the time': 'place_hallway_loop place_room_tone_loop place_neon_loop',
+      'now and then': 'world_door_close world_keys step_concrete',
+    },
+  ),
+  (
+    'room',
+    'group=apartments -101_Office -108_Laundry -Hall,* -Stairs,*',
+    {
+      'all the time':
+          'place_home_loop place_home_night_loop place_room_tone_loop',
+      'now and then': 'world_knock world_door_close',
+    },
+  ),
+  (
+    'room',
+    '102_Mika_(gamer) 303_Zed_(sci-fi_nerd) 304_Lin_(student)',
+    {'all the time': 'place_computers_loop'},
+  ),
+  ('room', '104_Rosa_(plant_lover)', {'all the time': 'place_garden_loop'}),
+  (
+    'room',
+    '203_Sunny_(arcade_collector)',
+    {'all the time': 'place_arcade_loop'},
+  ),
+  (
+    'room',
+    '205_Kai_(night_owl_DJ) 107_Lou_(musician)',
+    {'now and then': 'thing:needle_drop'},
+  ),
+  (
+    'room',
+    '207_Gus_(tinkerer)',
+    {'now and then': 'thing:ratchet thing:hammer'},
+  ),
+  (
+    'room',
+    '305_Bea_(water_lover)',
+    {'all the time': 'place_bubbles_loop place_lapping_loop'},
+  ),
+  ('room', '302_Marco_(chef)', {'now and then': 'thing:frying'}),
+  (
+    'room',
+    '208_Pip_(cat_person)',
+    {'now and then': 'creature_cat_meow creature_cat_purr_loop'},
+  ),
+  (
+    'room',
+    'Living_room Office_lobby Bedroom Skater_bedroom Kitchen L-shaped_loft Big_hall Mezzanine Teen_bedroom,_1999 Listening_den Corner_shop_stock_room Arcade group=apartments',
+    {'when it rains': 'place_rain_window_loop place_rain_roof_loop'},
+  ),
+  (
+    'room',
+    'Garage_hangout Tin_garage_hangout',
+    {'when it rains': 'place_rain_roof_loop place_rain_window_loop'},
+  ),
+  (
+    'room',
+    'has=outdoor RiverFlair*',
+    {
+      'when it rains': 'place_rain_loop place_rain_light_loop place_rain_heavy_loop place_rain_leaves_loop place_storm_loop',
+    },
+  ),
+  (
+    'backdrop',
+    'hills',
+    {'all the time': 'place_wind_loop place_garden_loop place_birds_loop'},
+  ),
+  (
+    'backdrop',
+    'woodedHills',
+    {'all the time': 'place_forest_loop place_wind_loop place_birds_loop'},
+  ),
+  (
+    'backdrop',
+    'mountains',
+    {'all the time': 'place_wind_high_loop place_forest_loop place_wind_loop'},
+  ),
+  (
+    'backdrop',
+    'skyline',
+    {
+      'all the time':
+          'place_city_loop place_city_night_loop place_highway_loop',
+    },
+  ),
+  (
+    'backdrop',
+    'harbour',
+    {'all the time': 'place_harbour_loop place_lapping_loop place_waves_loop'},
+  ),
+  (
+    'battleBackdrop',
+    'hills',
+    {
+      'all the time':
+          'place_wind_loop place_garden_loop place_wind_strong_loop',
+    },
+  ),
+  (
+    'battleBackdrop',
+    'treeline hillsAndTrees',
+    {'all the time': 'place_forest_loop place_wind_loop place_crickets_loop'},
+  ),
+  (
+    'timeOfDay',
+    'dawn',
+    {
+      'all the time': 'place_birds_loop place_mist_loop',
+      'now and then': 'place_bird_call place_crow',
+    },
+  ),
+  (
+    'timeOfDay',
+    'day',
+    {
+      'all the time': 'place_garden_loop place_birds_loop place_city_loop place_cicadas_loop',
+      'now and then': 'place_bird_call car_pass_by',
+    },
+  ),
+  (
+    'timeOfDay',
+    'dusk',
+    {
+      'all the time': 'place_cicadas_loop place_crickets_loop place_wind_loop',
+      'now and then': 'place_crow place_owl',
+    },
+  ),
+  (
+    'timeOfDay',
+    'night',
+    {
+      'all the time':
+          'place_crickets_loop place_city_night_loop place_frogs_loop',
+      'now and then': 'place_owl place_wolf_howl',
+    },
+  ),
+  (
+    'look',
+    'clearDay goldenHour',
+    {
+      'all the time':
+          'place_garden_loop place_birds_loop place_wind_loop place_city_loop',
+    },
+  ),
+  (
+    'look',
+    'harshNoon',
+    {'all the time': 'place_cicadas_loop place_wind_desert_loop'},
+  ),
+  (
+    'look',
+    'overcast',
+    {'all the time': 'place_wind_loop place_city_loop place_harbour_loop'},
+  ),
+  (
+    'look',
+    'sunsetBacklight',
+    {'all the time': 'place_cicadas_loop place_waves_loop place_wind_loop'},
+  ),
+  (
+    'look',
+    'blueHour',
+    {
+      'all the time':
+          'place_city_night_loop place_crickets_loop place_wind_high_loop',
+    },
+  ),
+  (
+    'look',
+    'moonlight',
+    {
+      'all the time':
+          'place_crickets_loop place_frogs_loop place_home_night_loop',
+      'now and then': 'place_owl place_wolf_howl',
+    },
+  ),
+  (
+    'look',
+    'neonNight',
+    {
+      'all the time':
+          'place_city_night_loop place_neon_loop place_highway_loop',
+    },
+  ),
+  (
+    'look',
+    'bloodMoon',
+    {
+      'all the time': 'place_wind_strong_loop place_ruins_loop place_cave_loop',
+      'now and then': 'place_wolf_howl place_crow',
+    },
+  ),
+  (
+    'look',
+    'spookyGreen',
+    {
+      'all the time':
+          'place_mist_loop place_ruins_loop place_dungeon_drips_loop',
+      'now and then': 'place_owl place_wolf_howl',
+    },
+  ),
+  ('look', 'campfire', {'all the time': 'place_fire_loop place_crickets_loop'}),
+  (
+    'look',
+    'torchlight',
+    {
+      'all the time': 'place_torch_loop place_cave_loop place_dungeon_drips_loop place_ruins_loop',
+    },
+  ),
+  (
+    'look',
+    'forgeGlow',
+    {'all the time': 'place_lava_loop place_machine_room_loop place_fire_loop'},
+  ),
+  (
+    'look',
+    'underwater',
+    {'all the time': 'place_underwater_loop place_bubbles_loop'},
+  ),
+  (
+    'look',
+    'cosyLamp',
+    {
+      'all the time': 'place_home_loop place_home_night_loop place_room_tone_loop place_fire_loop',
+      'when it rains': 'place_rain_window_loop place_rain_roof_loop',
+    },
+  ),
+  (
+    'look',
+    'fluorescent',
+    {
+      'all the time': 'place_office_loop place_shop_loop place_hallway_loop place_room_tone_loop',
+    },
+  ),
+  (
+    'look',
+    'brokenTube',
+    {'all the time': 'place_neon_loop place_tin_shed_loop place_hallway_loop'},
+  ),
+  (
+    'look',
+    'tvRoom',
+    {
+      'all the time':
+          'place_room_tone_loop place_home_night_loop place_computers_loop',
+    },
+  ),
+  (
+    'look',
+    'arcadeGlow',
+    {'all the time': 'place_arcade_loop place_crowd_loop'},
+  ),
+  (
+    'look',
+    'sciFiBlue',
+    {
+      'all the time': 'place_control_room_loop place_computers_loop place_machine_room_loop',
+    },
+  ),
+  (
+    'look',
+    'redAlert',
+    {
+      'all the time':
+          'place_control_room_loop place_machine_room_loop thing:siren_loop',
+    },
+  ),
+  (
+    'look',
+    'policeLights',
+    {
+      'all the time': 'place_city_night_loop place_highway_loop',
+      'now and then': 'thing:siren_loop',
+    },
+  ),
+  (
+    'look',
+    'clubLights stageSpotlight',
+    {'all the time': 'place_crowd_loop place_neon_loop place_hallway_loop'},
+  ),
+  (
+    'weather',
+    'rain',
+    {
+      'all the time': 'place_rain_light_loop place_rain_loop place_rain_heavy_loop place_rain_leaves_loop place_storm_loop',
+      'under a roof': 'place_rain_roof_loop place_rain_window_loop',
+      'now and then': 'place_thunder_far place_thunder_near',
+    },
+  ),
+  (
+    'weather',
+    'fog',
+    {
+      'all the time': 'place_mist_loop place_harbour_loop',
+      'now and then': 'place_drip place_crow',
+    },
+  ),
+  (
+    'weather',
+    'mist',
+    {
+      'all the time': 'place_mist_loop place_birds_loop place_forest_loop',
+      'now and then': 'place_drip place_bird_call',
+    },
+  ),
+  (
+    'weather',
+    'snow',
+    {
+      'all the time':
+          'place_snow_loop place_blizzard_loop place_wind_high_loop',
+      'now and then': 'place_wind_gust place_crow',
+    },
+  ),
+  (
+    'weather',
+    'dust',
+    {
+      'all the time': 'place_wind_desert_loop place_sandstorm_loop',
+      'now and then': 'place_wind_gust place_crow',
+    },
+  ),
+  (
+    'weather',
+    'bubbles',
+    {'all the time': 'place_bubbles_loop place_underwater_loop'},
+  ),
+  (
+    'look',
+    'rain',
+    {
+      'all the time': 'place_rain_light_loop place_rain_loop place_rain_heavy_loop place_rain_leaves_loop place_storm_loop',
+      'under a roof': 'place_rain_roof_loop place_rain_window_loop',
+      'now and then': 'place_thunder_far place_thunder_near',
+    },
+  ),
+  (
+    'look',
+    'storm',
+    {
+      'all the time':
+          'place_storm_loop place_rain_heavy_loop place_wind_strong_loop',
+      'under a roof': 'place_rain_roof_loop place_rain_window_loop',
+      'now and then': 'place_thunder_near place_thunder_far',
+    },
+  ),
+  (
+    'look',
+    'fog',
+    {
+      'all the time': 'place_mist_loop place_harbour_loop',
+      'now and then': 'place_drip place_crow',
+    },
+  ),
+  (
+    'look',
+    'dawnMist',
+    {
+      'all the time': 'place_mist_loop place_birds_loop place_forest_loop',
+      'now and then': 'place_drip place_bird_call',
+    },
+  ),
+  (
+    'look',
+    'snowDay',
+    {
+      'all the time':
+          'place_snow_loop place_blizzard_loop place_wind_high_loop',
+      'now and then': 'place_wind_gust place_crow',
+    },
+  ),
+  (
+    'look',
+    'desertHeat',
+    {
+      'all the time': 'place_wind_desert_loop place_sandstorm_loop',
+      'now and then': 'place_wind_gust place_crow',
+    },
+  ),
+  ('dungeon', 'ruin', {'all the time': 'place_ruins_loop'}),
+
   // ------------------------------------------------------ rides, cars
   (
     'ride',
@@ -2329,6 +2900,11 @@ const List<CreatorRule> creatorRules = [
 /// Ids that make no sound of their own, and why: nothing is forgotten,
 /// only left out on purpose.
 const List<(String kind, String selector, String why)> creatorSilent = [
+  (
+    'look',
+    'sideLight flashback dream',
+    'a way of lighting a scene, not a place: use the place\'s own sounds',
+  ),
   ('move', 'idle emoDeadpan emoFlatDeadpan emoBlankStare', 'standing still'),
   ('monster:spider', 'idle', 'standing still: battleIdle has its voice'),
   ('monster:bat', 'idle', 'hanging asleep'),

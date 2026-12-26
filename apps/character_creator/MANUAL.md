@@ -4035,6 +4035,10 @@ as WAV files a game can use.
 - **Loops**: sounds that go on (rain, wind, a crowd, a skateboard
   rolling, an engine) are loops that join themselves with no bump.
   Weather and place loops are in stereo; everything else is mono.
+- **Places**: every ready-made room and area, dungeon, time of day and
+  weather has at least two background loops to choose from (a harbour, a
+  main road, a garden, an office, an arcade hall, a tin garage, a house
+  at night, snow falling, a storm...). They are sounds only, never music.
 - **Engines**: each kind of engine a car can have (three-cylinder,
   turbo three, turbo four, electric) has four loops at different revs.
   A game plays the nearest one, faster or slower to match the car's

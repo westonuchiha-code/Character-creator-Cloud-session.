@@ -466,6 +466,30 @@ The loops are stereo; the single sounds are mono.
 | `place_owl` | 3 | An owl at night: soft hollow hoots. |
 | `place_crow` | 3 | A crow: two or three hoarse caws. |
 | `place_wolf_howl` | 3 | A wolf howling far away: the note climbing, holding and falling. |
+| `place_storm_loop` | 1 | A storm: hard rain, wind howling through it and thunder rolling far off. |
+| `place_rain_leaves_loop` | 1 | Rain among trees: it lands on the leaves first, then drips off them in big slow drops. |
+| `place_snow_loop` | 1 | Snow falling: everything hushed, soft air and flakes just touching down. |
+| `place_blizzard_loop` | 1 | A blizzard: a hard cold wind that never lets go, hissing with driven snow. |
+| `place_mist_loop` | 1 | Fog or mist: thick still air, water dripping off things and a far-off bird, all dulled. |
+| `place_sandstorm_loop` | 1 | A sandstorm: a roaring dry wind and sand rattling against everything. |
+| `place_bubbles_loop` | 1 | Bubbles going up past you under water, some small, some fat. |
+| `place_harbour_loop` | 1 | A harbour: water slapping at the wall, gulls, a rope creaking and a ship's horn far out. |
+| `place_lapping_loop` | 1 | Still water by a bank: small waves lapping and something plopping in. |
+| `place_highway_loop` | 1 | A main road close by: car after car going past, near and far, and a lorry now and then. |
+| `place_garden_loop` | 1 | A garden on a warm day: leaves stirring, a few birds and a bee going past. |
+| `place_fairground_loop` | 1 | A fun park in the open air: people everywhere, whoops from the rides and their wheels clacking. |
+| `place_race_day_loop` | 1 | A race track between the races: engines going round far off and people waiting. |
+| `place_yard_loop` | 1 | A works yard: a crane's motor, metal set down far away, and air let go. |
+| `place_arcade_loop` | 1 | An arcade: machines zapping and blipping all round the hall over its hum. No tune. |
+| `place_office_loop` | 1 | An office: the air conditioning, keys being typed and a phone two rooms off. |
+| `place_home_loop` | 1 | At home by day: the street outside the window, a pipe, and someone moving about upstairs. |
+| `place_home_night_loop` | 1 | At home at night: the fridge humming, a clock in the next room and the house creaking. |
+| `place_hallway_loop` | 1 | A long hall or a stairwell: bare walls ringing with a door and steps on another floor. |
+| `place_shop_loop` | 1 | A small shop: the coolers humming, the till beeping and a trolley or a box being moved. |
+| `place_tin_shed_loop` | 1 | Inside a tin garage: the roof ticking and booming in the wind, a strip light and a drip. |
+| `place_computers_loop` | 1 | A room full of computers: fans, a hard disk chattering and a modem's relay. |
+| `place_control_room_loop` | 1 | A control room or a ship's deck: a wide electric hum that slowly turns, with soft pings. |
+| `place_ruins_loop` | 1 | Old ruins: wind through gaps in the stone, grit trickling down and a stone settling. |
 
 ### Skateboards and small rides (`board_*`)
 

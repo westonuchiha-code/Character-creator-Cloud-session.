@@ -13,7 +13,7 @@ import 'common.dart';
 import 'creature.dart' show path, throat;
 import 'magic.dart' show flutter;
 
-const _xf = 0.6;
+const placeFade = 0.6;
 
 /// Slow random drift between 0 and 1 that comes back to where it began
 /// after [len] seconds, so a loop's gusts and swells join up.
@@ -31,7 +31,7 @@ Curve drift(Rng r, double len, int points) {
 /// A bed for each ear: [make] is called twice with fresh noise, and a
 /// little of each side is let into the other so it is wide, not split.
 List<Sig> bed(Knobs k, double len, Sig Function(Rng r) make) {
-  final a = seamless(make(k.r), _xf), b = seamless(make(k.r), _xf);
+  final a = seamless(make(k.r), placeFade), b = seamless(make(k.r), placeFade);
   return [
     mix([a, gain(b, 0.35)]),
     mix([b, gain(a, 0.35)]),
@@ -173,7 +173,7 @@ Sig carPass(Rng r, Knobs k, double sec) => swell(
   sharp: 2.5,
 );
 
-Sfx _loop(
+Sfx placeLoop(
   String name,
   String about,
   List<Sig> Function(Knobs k) f,
@@ -198,7 +198,7 @@ Sfx _loop(
   tags: {'ambience': true, if (rhythm) 'rhythm': true},
 );
 
-List<Sig> _rain(
+List<Sig> rainBed(
   Knobs k,
   double len, {
   required double hiss,
@@ -213,8 +213,8 @@ List<Sig> _rain(
       len,
       (r) => shape(
         mix([
-          db(lp(hp(white(len + _xf, r), k.f(900)), k.f(top)), hiss),
-          db(bp(pink(len + _xf, r), k.f(450), q: 0.6), roar + 10),
+          db(lp(hp(white(len + placeFade, r), k.f(900)), k.f(top)), hiss),
+          db(bp(pink(len + placeFade, r), k.f(450), q: 0.6), roar + 10),
         ]),
         (t) => 0.8 + 0.2 * gust(t),
       ),
@@ -232,7 +232,7 @@ List<Sig> _rain(
   ]);
 }
 
-List<Sig> _wind(
+List<Sig> windBed(
   Knobs k,
   double len, {
   required double centre,
@@ -244,7 +244,7 @@ List<Sig> _wind(
   final gust = drift(k.r, len, gusts), tone = drift(k.r, len, gusts + 2);
   final wh = drift(k.r, len, gusts + 1);
   return bed(k, len, (r) {
-    final n = len + _xf;
+    final n = len + placeFade;
     return shape(
       mix([
         bp(pink(n, r), (t) => k.f(centre) * (0.6 + 0.9 * tone(t)), q: q),
@@ -262,27 +262,27 @@ List<Sig> _wind(
 
 final List<Sfx> placeSounds = [
   // --- Rain --------------------------------------------------------------------------
-  _loop(
+  placeLoop(
     'rain_light',
     'Light rain: a soft hiss with single drops pattering near by.',
-    (k) => _rain(k, k.d(8), hiss: -22, drops: 260, roar: -40, top: 7000),
+    (k) => rainBed(k, k.d(8), hiss: -22, drops: 260, roar: -40, top: 7000),
     [Fit('look', 'rain'), Fit('look', 'overcast')],
     level: -2,
   ),
-  _loop(
+  placeLoop(
     'rain',
     'Steady rain: the wash of it on the ground and drops close to.',
-    (k) => _rain(k, k.d(8), hiss: -14, drops: 700, roar: -30),
+    (k) => rainBed(k, k.d(8), hiss: -14, drops: 700, roar: -30),
     [Fit('look', 'rain')],
   ),
-  _loop(
+  placeLoop(
     'rain_heavy',
     'A downpour: a roar of water with splatter over it.',
-    (k) => _rain(k, k.d(8), hiss: -9, drops: 1500, roar: -20, top: 11000),
+    (k) => rainBed(k, k.d(8), hiss: -9, drops: 1500, roar: -20, top: 11000),
     [Fit('look', 'storm'), Fit('look', 'rain')],
     level: 2,
   ),
-  _loop(
+  placeLoop(
     'rain_roof',
     'Rain on a tin roof, heard from under it: every drop pinging on the metal.',
     (k) {
@@ -291,7 +291,7 @@ final List<Sfx> placeSounds = [
         bed(
           k,
           len,
-          (r) => db(lp(hp(pink(len + _xf, r), k.f(300)), k.f(2500)), 2),
+          (r) => db(lp(hp(pink(len + placeFade, r), k.f(300)), k.f(2500)), 2),
         ),
         sprinkle(len, 520, k.r, (r, t) {
           final f = k.f(r.range(700, 2600));
@@ -308,14 +308,14 @@ final List<Sfx> placeSounds = [
     },
     [Fit('look', 'rain'), Fit('place', 'factory')],
   ),
-  _loop(
+  placeLoop(
     low: -8,
     'rain_window',
     'Rain heard from indoors: muffled outside, with drops tapping on the glass.',
     (k) {
       final len = k.d(8);
       return layers([
-        bed(k, len, (r) => lp(pink(len + _xf, r), k.f(900))),
+        bed(k, len, (r) => lp(pink(len + placeFade, r), k.f(900))),
         sprinkle(
           len,
           90,
@@ -334,36 +334,43 @@ final List<Sfx> placeSounds = [
     level: -2,
   ),
   // --- Wind --------------------------------------------------------------------------
-  _loop(
+  placeLoop(
     low: -6,
     'wind',
     'A light wind: air moving, rising and dropping.',
-    (k) => _wind(k, k.d(10), centre: 420, q: 0.9),
+    (k) => windBed(k, k.d(10), centre: 420, q: 0.9),
     [Fit('look', 'overcast'), Fit('look', 'clearDay')],
     level: -2,
   ),
-  _loop(
+  placeLoop(
     low: -20,
     'wind_strong',
     'A hard wind: gusts that howl round corners, with weight under them.',
-    (k) =>
-        _wind(k, k.d(10), centre: 520, q: 1.6, whistle: -10, low: 2, gusts: 6),
+    (k) => windBed(
+      k,
+      k.d(10),
+      centre: 520,
+      q: 1.6,
+      whistle: -10,
+      low: 2,
+      gusts: 6,
+    ),
     [Fit('look', 'storm'), Fit('look', 'snowDay')],
     level: 2,
   ),
-  _loop(
+  placeLoop(
     'wind_desert',
     'Desert wind: a dry wind with sand hissing along the ground in the gusts.',
     (k) {
       final len = k.d(10);
       final sand = drift(k.r, len, 7);
       return layers([
-        _wind(k, len, centre: 360, q: 0.8),
+        windBed(k, len, centre: 360, q: 0.8),
         bed(
           k,
           len,
           (r) => shape(
-            db(bp(white(len + _xf, r), k.f(5200), q: 0.8), -14),
+            db(bp(white(len + placeFade, r), k.f(5200), q: 0.8), -14),
             (t) => math.pow(sand(t), 3).toDouble(),
           ),
         ),
@@ -371,14 +378,14 @@ final List<Sfx> placeSounds = [
     },
     [Fit('look', 'desertHeat'), Fit('look', 'harshNoon')],
   ),
-  _loop(
+  placeLoop(
     'wind_high',
     'Wind high up, on a roof or a mountain: thin, steady and whistling.',
-    (k) => _wind(k, k.d(10), centre: 900, q: 1.2, whistle: -6, gusts: 4),
+    (k) => windBed(k, k.d(10), centre: 900, q: 1.2, whistle: -6, gusts: 4),
     [Fit('look', 'blueHour'), Fit('look', 'snowDay')],
   ),
   // --- Living things -----------------------------------------------------------------
-  _loop(
+  placeLoop(
     'crickets',
     'Crickets at night: several, each chirping at its own pace.',
     (k) {
@@ -416,11 +423,11 @@ final List<Sfx> placeSounds = [
           k,
           len,
           (r) => db(
-            tremolo(bp(white(len + _xf, r), k.f(6200), q: 12), 38, 0.8),
+            tremolo(bp(white(len + placeFade, r), k.f(6200), q: 12), 38, 0.8),
             -14,
           ),
         ),
-        bed(k, len, (r) => db(lp(pink(len + _xf, r), k.f(500)), -16)),
+        bed(k, len, (r) => db(lp(pink(len + placeFade, r), k.f(500)), -16)),
       ]);
     },
     [
@@ -430,7 +437,7 @@ final List<Sfx> placeSounds = [
     ],
     level: -2,
   ),
-  _loop(
+  placeLoop(
     'cicadas',
     'Cicadas on a hot day: a hard buzz that swells and sinks from tree to tree.',
     (k) {
@@ -444,21 +451,21 @@ final List<Sfx> placeSounds = [
             final x = seamless(
               shape(
                 tremolo(
-                  bp(white(len + _xf, k.r), f, q: 7),
+                  bp(white(len + placeFade, k.r), f, q: 7),
                   rate,
                   0.9,
                   wave: Wave.square,
                 ),
                 (t) => math.pow(sw(t), 2).toDouble(),
               ),
-              _xf,
+              placeFade,
             );
             return [
               gain(x, math.cos(pan * math.pi / 2)),
               gain(x, math.sin(pan * math.pi / 2)),
             ];
           }(),
-        bed(k, len, (r) => db(lp(pink(len + _xf, r), k.f(700)), -14)),
+        bed(k, len, (r) => db(lp(pink(len + placeFade, r), k.f(700)), -14)),
       ]);
     },
     [
@@ -468,7 +475,7 @@ final List<Sfx> placeSounds = [
     ],
     level: -3,
   ),
-  _loop(
+  placeLoop(
     'frogs',
     'Frogs at a pond at night: low croaks answering each other and small peepers.',
     (k) {
@@ -512,7 +519,7 @@ final List<Sfx> placeSounds = [
             r.range(0.05, 0.3),
           );
         }),
-        bed(k, len, (r) => db(lp(pink(len + _xf, r), k.f(600)), -12)),
+        bed(k, len, (r) => db(lp(pink(len + placeFade, r), k.f(600)), -12)),
       ]);
     },
     [
@@ -522,7 +529,7 @@ final List<Sfx> placeSounds = [
     ],
     level: -2,
   ),
-  _loop(
+  placeLoop(
     'birds',
     'Morning birdsong: a handful of small birds calling back and forth.',
     (k) {
@@ -538,7 +545,7 @@ final List<Sfx> placeSounds = [
         bed(
           k,
           len,
-          (r) => db(lp(hp(pink(len + _xf, r), k.f(300)), k.f(3000)), -8),
+          (r) => db(lp(hp(pink(len + placeFade, r), k.f(300)), k.f(3000)), -8),
         ),
       ]);
     },
@@ -550,7 +557,7 @@ final List<Sfx> placeSounds = [
     ],
     level: -2,
   ),
-  _loop(
+  placeLoop(
     'forest',
     'In the woods: leaves moving in the wind and a bird now and then.',
     (k) {
@@ -563,12 +570,12 @@ final List<Sfx> placeSounds = [
           (r) => shape(
             mix([
               flutter(
-                bp(white(len + _xf, r), k.f(3800), q: 0.6),
+                bp(white(len + placeFade, r), k.f(3800), q: 0.6),
                 r,
                 hz: 14,
                 depth: 0.5,
               ),
-              db(lp(pink(len + _xf, r), k.f(600)), 4),
+              db(lp(pink(len + placeFade, r), k.f(600)), 4),
             ]),
             (t) => 0.3 + 0.7 * gust(t),
           ),
@@ -587,7 +594,7 @@ final List<Sfx> placeSounds = [
     level: -1,
   ),
   // --- Town --------------------------------------------------------------------------
-  _loop(
+  placeLoop(
     low: -14,
     'city',
     'A city by day: the steady rumble of traffic and cars going by a street away.',
@@ -600,9 +607,9 @@ final List<Sfx> placeSounds = [
           len,
           (r) => shape(
             mix([
-              lp(brown(len + _xf, r), k.f(220)),
-              db(bp(pink(len + _xf, r), k.f(700), q: 0.5), 8),
-              db(osc(len + _xf, k.f(98), wave: Wave.saw), -34),
+              lp(brown(len + placeFade, r), k.f(220)),
+              db(bp(pink(len + placeFade, r), k.f(700), q: 0.5), 8),
+              db(osc(len + placeFade, k.f(98), wave: Wave.saw), -34),
             ]),
             (t) => 0.75 + 0.25 * sw(t),
           ),
@@ -620,7 +627,7 @@ final List<Sfx> placeSounds = [
     },
     [Fit('place', 'street'), Fit('look', 'clearDay'), Fit('look', 'overcast')],
   ),
-  _loop(
+  placeLoop(
     low: -18,
     'city_night',
     'A city at night: a far-off hum, a sign buzzing and one car now and then.',
@@ -631,8 +638,8 @@ final List<Sfx> placeSounds = [
           k,
           len,
           (r) => mix([
-            lp(brown(len + _xf, r), k.f(160)),
-            db(bp(pink(len + _xf, r), k.f(500), q: 0.5), 2),
+            lp(brown(len + placeFade, r), k.f(160)),
+            db(bp(pink(len + placeFade, r), k.f(500), q: 0.5), 2),
           ]),
         ),
         bed(
@@ -640,7 +647,11 @@ final List<Sfx> placeSounds = [
           len,
           (r) => db(
             flutter(
-              bp(osc(len + _xf, k.f(100), wave: Wave.saw), k.f(3400), q: 1.2),
+              bp(
+                osc(len + placeFade, k.f(100), wave: Wave.saw),
+                k.f(3400),
+                q: 1.2,
+              ),
               r,
               hz: 3,
               depth: 0.2,
@@ -661,7 +672,7 @@ final List<Sfx> placeSounds = [
     ],
     level: -3,
   ),
-  _loop(
+  placeLoop(
     'crowd',
     'People in a busy place (a mall, a market, an arcade): many voices, no words.',
     (k) {
@@ -692,7 +703,11 @@ final List<Sfx> placeSounds = [
           mix: 0.45,
           damp: 0.6,
         ),
-        bed(k, len, (r) => db(bp(pink(len + _xf, r), k.f(500), q: 0.5), -2)),
+        bed(
+          k,
+          len,
+          (r) => db(bp(pink(len + placeFade, r), k.f(500), q: 0.5), -2),
+        ),
       ]);
     },
     [
@@ -702,7 +717,7 @@ final List<Sfx> placeSounds = [
     ],
     level: -1,
   ),
-  _loop(
+  placeLoop(
     low: -16,
     'room_tone',
     'A quiet room indoors: the air, and the low hum of something electric.',
@@ -712,10 +727,10 @@ final List<Sfx> placeSounds = [
         k,
         len,
         (r) => mix([
-          lp(pink(len + _xf, r), k.f(700)),
-          db(osc(len + _xf, k.f(100)), -14),
-          db(osc(len + _xf, k.f(200)), -22),
-          db(osc(len + _xf, k.f(300)), -28),
+          lp(pink(len + placeFade, r), k.f(700)),
+          db(osc(len + placeFade, k.f(100)), -14),
+          db(osc(len + placeFade, k.f(200)), -22),
+          db(osc(len + placeFade, k.f(300)), -28),
         ]),
       );
     },
@@ -726,7 +741,7 @@ final List<Sfx> placeSounds = [
     ],
     level: -3,
   ),
-  _loop(
+  placeLoop(
     low: -10,
     'neon',
     'A neon sign or a bad strip light: a thin electric buzz that stutters.',
@@ -738,9 +753,13 @@ final List<Sfx> placeSounds = [
         len,
         (r) => shape(
           mix([
-            bp(osc(len + _xf, k.f(100), wave: Wave.saw), k.f(4200), q: 0.8),
-            db(osc(len + _xf, k.f(100), wave: Wave.tri), -22),
-            db(hp(white(len + _xf, r), k.f(6000)), -30),
+            bp(
+              osc(len + placeFade, k.f(100), wave: Wave.saw),
+              k.f(4200),
+              q: 0.8,
+            ),
+            db(osc(len + placeFade, k.f(100), wave: Wave.tri), -22),
+            db(hp(white(len + placeFade, r), k.f(6000)), -30),
           ]),
           (t) => fl(t) < 0.22 ? 0.3 : 1,
         ),
@@ -753,7 +772,7 @@ final List<Sfx> placeSounds = [
     ],
     level: -6,
   ),
-  _loop(
+  placeLoop(
     low: -18,
     'machine_room',
     'A factory floor or engine room: a big motor droning, a slow thump and air hissing.',
@@ -782,18 +801,18 @@ final List<Sfx> placeSounds = [
           k,
           len,
           (r) => mix([
-            lp(osc(len + _xf, k.f(55), wave: Wave.saw), k.f(420)),
-            db(osc(len + _xf, k.f(110.4), wave: Wave.tri), -8),
+            lp(osc(len + placeFade, k.f(55), wave: Wave.saw), k.f(420)),
+            db(osc(len + placeFade, k.f(110.4), wave: Wave.tri), -8),
             db(
               flutter(
-                bp(white(len + _xf, r), k.f(5000), q: 0.7),
+                bp(white(len + placeFade, r), k.f(5000), q: 0.7),
                 r,
                 hz: 6,
                 depth: 0.3,
               ),
               -22,
             ),
-            db(lp(pink(len + _xf, r), k.f(900)), -4),
+            db(lp(pink(len + placeFade, r), k.f(900)), -4),
           ]),
         ),
         both([l, rr], (s) => db(s, -6)),
@@ -807,7 +826,7 @@ final List<Sfx> placeSounds = [
     rhythm: true,
   ),
   // --- Under ground ------------------------------------------------------------------
-  _loop(
+  placeLoop(
     low: -16,
     'dungeon_drips',
     'A dungeon: water dripping into pools, each drop echoing off stone.',
@@ -820,7 +839,7 @@ final List<Sfx> placeSounds = [
           size: 0.85,
           mix: 0.5,
         ),
-        bed(k, len, (r) => db(lp(brown(len + _xf, r), k.f(200)), -6)),
+        bed(k, len, (r) => db(lp(brown(len + placeFade, r), k.f(200)), -6)),
       ]);
     },
     [
@@ -832,7 +851,7 @@ final List<Sfx> placeSounds = [
     level: -4,
     rhythm: true,
   ),
-  _loop(
+  placeLoop(
     low: -20,
     'cave',
     'Deep in a cave: slow heavy air and a low moan in the rock.',
@@ -844,16 +863,16 @@ final List<Sfx> placeSounds = [
         len,
         (r) => shape(
           mix([
-            lp(brown(len + _xf, r), k.f(160)),
+            lp(brown(len + placeFade, r), k.f(160)),
             db(
               bp(
-                pink(len + _xf, r),
+                pink(len + placeFade, r),
                 (t) => k.f(190) * (0.7 + 0.6 * tone(t)),
                 q: 6,
               ),
               4,
             ),
-            db(bp(pink(len + _xf, r), k.f(1400), q: 0.6), -8),
+            db(bp(pink(len + placeFade, r), k.f(1400), q: 0.6), -8),
           ]),
           (t) => 0.6 + 0.4 * sw(t),
         ),
@@ -862,7 +881,7 @@ final List<Sfx> placeSounds = [
     [Fit('place', 'cave'), Fit('place', 'crypt')],
     level: -2,
   ),
-  _loop(
+  placeLoop(
     'sewer',
     'A sewer: water running along the channel, drips, and the tunnel ringing.',
     (k) {
@@ -874,7 +893,7 @@ final List<Sfx> placeSounds = [
               k,
               len,
               (r) => flutter(
-                bp(pink(len + _xf, r), k.f(1100), q: 0.6),
+                bp(pink(len + placeFade, r), k.f(1100), q: 0.6),
                 r,
                 hz: 9,
                 depth: 0.4,
@@ -896,13 +915,13 @@ final List<Sfx> placeSounds = [
           size: 0.7,
           mix: 0.35,
         ),
-        bed(k, len, (r) => db(lp(brown(len + _xf, r), k.f(180)), -8)),
+        bed(k, len, (r) => db(lp(brown(len + placeFade, r), k.f(180)), -8)),
       ]);
     },
     [Fit('place', 'sewer')],
     level: -2,
   ),
-  _loop(
+  placeLoop(
     low: -20,
     'lava',
     'Lava: thick slow bubbles bursting over a deep rumble and a hiss of heat.',
@@ -913,10 +932,15 @@ final List<Sfx> placeSounds = [
           k,
           len,
           (r) => mix([
-            flutter(lp(brown(len + _xf, r), k.f(140)), r, hz: 5, depth: 0.4),
+            flutter(
+              lp(brown(len + placeFade, r), k.f(140)),
+              r,
+              hz: 5,
+              depth: 0.4,
+            ),
             db(
               flutter(
-                bp(white(len + _xf, r), k.f(3600), q: 0.6),
+                bp(white(len + placeFade, r), k.f(3600), q: 0.6),
                 r,
                 hz: 8,
                 depth: 0.5,
@@ -948,7 +972,7 @@ final List<Sfx> placeSounds = [
     [Fit('look', 'lava'), Fit('look', 'forgeGlow')],
   ),
   // --- Water and fire ----------------------------------------------------------------
-  _loop(
+  placeLoop(
     'river',
     'A stream running over stones: a bright babble that never repeats.',
     (k) {
@@ -959,12 +983,12 @@ final List<Sfx> placeSounds = [
           len,
           (r) => mix([
             flutter(
-              bp(pink(len + _xf, r), k.f(1500), q: 0.5),
+              bp(pink(len + placeFade, r), k.f(1500), q: 0.5),
               r,
               hz: 11,
               depth: 0.4,
             ),
-            db(lp(pink(len + _xf, r), k.f(400)), -2),
+            db(lp(pink(len + placeFade, r), k.f(400)), -2),
           ]),
         ),
         both(
@@ -980,7 +1004,7 @@ final List<Sfx> placeSounds = [
     },
     [Fit('place', 'park'), Fit('look', 'clearDay')],
   ),
-  _loop(
+  placeLoop(
     low: -8,
     'waterfall',
     'A waterfall or a big fountain: a full steady roar of falling water.',
@@ -991,13 +1015,18 @@ final List<Sfx> placeSounds = [
         len,
         (r) => mix([
           flutter(
-            lp(hp(white(len + _xf, r), k.f(400)), k.f(7000)),
+            lp(hp(white(len + placeFade, r), k.f(400)), k.f(7000)),
             r,
             hz: 16,
             depth: 0.2,
           ),
           db(
-            flutter(lp(brown(len + _xf, r), k.f(250)), r, hz: 7, depth: 0.3),
+            flutter(
+              lp(brown(len + placeFade, r), k.f(250)),
+              r,
+              hz: 7,
+              depth: 0.3,
+            ),
             6,
           ),
         ]),
@@ -1006,7 +1035,7 @@ final List<Sfx> placeSounds = [
     [Fit('place', 'park'), Fit('place', 'cave')],
     level: 2,
   ),
-  _loop(
+  placeLoop(
     low: -9,
     'waves',
     'The sea on a beach: each wave rolling in, breaking and drawing back through the sand.',
@@ -1014,7 +1043,7 @@ final List<Sfx> placeSounds = [
       final len = k.d(12);
       const count = 2;
       return bed(k, len, (r) {
-        final n = len + _xf;
+        final n = len + placeFade;
         final per = len / count;
         double ph(double t) => (t % per) / per;
         // Gone by the time the next wave starts, so nothing is cut off.
@@ -1047,7 +1076,7 @@ final List<Sfx> placeSounds = [
     [Fit('place', 'beach')],
     rhythm: true,
   ),
-  _loop(
+  placeLoop(
     low: -18,
     'underwater',
     'Under water: everything dulled, a slow pressure in the ears and bubbles going up.',
@@ -1061,11 +1090,11 @@ final List<Sfx> placeSounds = [
           (r) => shape(
             mix([
               lp(
-                brown(len + _xf, r),
+                brown(len + placeFade, r),
                 (t) => k.f(260) * (0.7 + 0.6 * sw(t)),
                 q: 1.5,
               ),
-              db(bp(pink(len + _xf, r), k.f(600), q: 2), -6),
+              db(bp(pink(len + placeFade, r), k.f(600), q: 2), -6),
             ]),
             (t) => 0.7 + 0.3 * sw(t + 2),
           ),
@@ -1084,7 +1113,7 @@ final List<Sfx> placeSounds = [
     [Fit('look', 'underwater')],
     level: -2,
   ),
-  _loop(
+  placeLoop(
     low: -16,
     'fire',
     'A campfire or a hearth: the low flutter of flames, with wood cracking and popping.',
@@ -1095,10 +1124,15 @@ final List<Sfx> placeSounds = [
           k,
           len,
           (r) => mix([
-            flutter(lp(brown(len + _xf, r), k.f(380)), r, hz: 12, depth: 0.6),
+            flutter(
+              lp(brown(len + placeFade, r), k.f(380)),
+              r,
+              hz: 12,
+              depth: 0.6,
+            ),
             db(
               flutter(
-                bp(pink(len + _xf, r), k.f(1300), q: 0.5),
+                bp(pink(len + placeFade, r), k.f(1300), q: 0.5),
                 r,
                 hz: 18,
                 depth: 0.6,
@@ -1136,7 +1170,7 @@ final List<Sfx> placeSounds = [
     ],
     level: -2,
   ),
-  _loop(
+  placeLoop(
     low: -16,
     'torch',
     'A burning torch close by: a small flame fluttering and spitting.',
@@ -1147,10 +1181,15 @@ final List<Sfx> placeSounds = [
           k,
           len,
           (r) => mix([
-            flutter(lp(brown(len + _xf, r), k.f(600)), r, hz: 22, depth: 0.7),
+            flutter(
+              lp(brown(len + placeFade, r), k.f(600)),
+              r,
+              hz: 22,
+              depth: 0.7,
+            ),
             db(
               flutter(
-                bp(pink(len + _xf, r), k.f(2200), q: 0.6),
+                bp(pink(len + placeFade, r), k.f(2200), q: 0.6),
                 r,
                 hz: 30,
                 depth: 0.7,

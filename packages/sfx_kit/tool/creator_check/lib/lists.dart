@@ -8,6 +8,7 @@ import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_more.dart' show jumpTimings;
 import 'package:character_kit/facet.dart';
 import 'package:item_kit/item_kit.dart';
+import 'package:lighting_kit/lighting_kit.dart' show lightingLooks;
 import 'package:monster_kit/monster_kit.dart';
 import 'package:ride_kit/ride_kit.dart';
 import 'package:room_kit/room_kit.dart';
@@ -139,6 +140,36 @@ Lists realLists() => {
       if (f.uses.contains(FinishUse.floor)) _entry(f.id, f.label),
   ],
   'dungeon': [for (final k in dungeonKinds) _entry(k, k)],
+  // A room's own id is its name: that is what its export carries.
+  'room': [
+    for (final d in roomSamples)
+      _entry(d.name, d.name, more: {if (d.outdoor) 'outdoor': true}),
+    for (final r in apartmentBuilding.rooms)
+      _entry(r.design.name, r.design.name, more: {'group': 'apartments'}),
+  ],
+  'backdrop': [
+    for (final b in AreaBackdrop.values)
+      if (b != AreaBackdrop.none) _entry(b.name, b.label),
+  ],
+  'battleBackdrop': [
+    for (final b in BattleBackdrop.values)
+      if (b != BattleBackdrop.none) _entry(b.name, b.label),
+  ],
+  'timeOfDay': [for (final t in DayTime.values) _entry(t.name, t.name)],
+  'look': [
+    for (final l in lightingLooks)
+      _entry(
+        l.id,
+        l.label,
+        more: {
+          if (l.weather != null) 'weather': l.weather,
+          if (l.wet) 'wet': true,
+        },
+      ),
+  ],
+  'weather': [
+    for (final w in {for (final l in lightingLooks) ?l.weather}) _entry(w, w),
+  ],
   'ride': [for (final t in RideKit.types.values) _entry(t.id, t.label)],
   'carBody': [for (final b in carBodies) _entry(b.id, b.label)],
   'carPart': [

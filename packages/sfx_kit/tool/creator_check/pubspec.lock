@@ -431,7 +431,7 @@ packages:
     source: hosted
     version: "3.0.2"
   lighting_kit:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../../lighting_kit"
       relative: true
