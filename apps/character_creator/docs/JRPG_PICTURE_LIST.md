@@ -104,9 +104,9 @@ monsters) get a sheet of rough versions first.
 
 | Thing | Pictures | Stand | Creator |
 |---|---|---|---|
-| Tank and other fighting vehicles | 932 939 940 941 944 946 950 952 953 957 965 969 971 973 V | MISSING (owner picks from rough versions) | Vehicle |
+| Tank and other fighting vehicles | 932 939 940 941 944 946 950 952 953 957 965 969 971 973 V | MISSING (first roughs turned down) | Vehicle |
 | Battle screen pieces: weapon slots, shells left, trouble lamps, info strip, tank picture, skull turn faces | 926 932 939 940 944 945 950 953 965 967 969 V | MISSING | Game UI |
-| Dog with a back-mounted gun | 936 937 938 942 945 948 952 968 969 971 973 | MISSING (owner picks) | Monster / animal |
+| Dog with a back-mounted gun | 936 937 938 942 945 948 952 968 969 971 973 | DROPPED here (the dog creator) | Monster / animal |
 | Desert battle ground: hard red-brown dirt, pale pebbled sand, rock mounds, small stones, dry shrubs, mesas far off | 927 932 937 938 939 940 945 947 950 967 969 | MISSING (sand and rocks: thin) | Room, outdoor |
 | Walking machines (rocket shoulders, cannon walkers, legs with racks, small turrets) | 932 939 942 948 962 967 968 969 971 | MISSING (owner picks) | Monster |
 | Armoured car, armed 4x4, turret buggy | 927 932 947 949 950 965 967 970 | MISSING as weapons and armour on our cars | Car |
@@ -234,6 +234,12 @@ arch, column, gravestones).
 | 21 | **Roadside camp** (951) redone; new ready-made places **Farmhouse kitchen** (961), **Reception room** (931), **Loading yard** (954), **Dockside** (946) | Room (Load > Ready-made) |
 
 ## Waiting on the owner's pick
+
+**Owner's answer, 2026-12-26: nothing here is picked.** The tank and dog
+roughs "both look pretty bad". The dogs are dropped: the dog creator covers
+them, and a back gun could be added there. The tanks are not built on; a
+new try starts only on the owner's yes, on Fable (the owner: "make sure that
+that kind of work sticks with fable and we can always refine with Opus").
 
 - **Tank**: four rough versions sent 2026-12-26 (1 long and low, 2 tall brick,
   3 wedge with twin guns, 4 bubble; `packages/room_kit/tool/tank_roughs_sheet_test.dart`
