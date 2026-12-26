@@ -32,17 +32,36 @@ import 'fire_seats.dart';
 import 'fit_markers.dart';
 import 'racing_seats.dart';
 import 'lights.dart';
-import 'mounts.dart' show ArchMount;
+import 'mounts.dart' show ArchMount, CarSide;
+import 'parts/bed_gear.dart';
+import 'parts/aero.dart' show AeroSpec, showWingOn;
 import 'model.dart';
-import 'parts/interior.dart' show CarSeat, RollCage;
+import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
+import 'parts/kit.dart' show KitSpec, PipeFinish;
+import 'parts/layout.dart';
+import 'parts/extras.dart'
+    show
+        DayLights,
+        ExtrasSpec,
+        NoseStrip,
+        RearBar,
+        RoofLoad,
+        RoofPoles,
+        RoofShow,
+        SunVisor,
+        hasRoofGear,
+        roofLoadKeepsShut;
+import 'parts/pipes_build.dart' show pipeMarkers;
+import 'parts/theatre.dart';
+import 'parts/work_load.dart';
 import 'parts/tyre_sparks.dart';
 import 'parts/tyres.dart';
 import 'parts/wheels.dart';
 import 'seating.dart';
 import 'wheel_room.dart';
 
-const _float = 5126, _ubyte = 5121, _ushort = 5123, _uint = 5125;
+const _float = 5126, _ushort = 5123, _uint = 5125;
 const _arrayBuffer = 34962, _elementBuffer = 34963;
 
 /// (As the characters' export: the sRGB shade is written decoded, so a
@@ -97,7 +116,7 @@ Uint8List _png(Uint32List page, int size) {
         (un((c >> 8) & 0xFF) << 8) |
         un(c & 0xFF);
   }
-  return argbToPng(out, size, size);
+  return argbToPng(out, size, size, smallest: true);
 }
 
 /// [m] as a .glb, its pages filtered as [look] draws them (pure: run it
@@ -263,7 +282,7 @@ Uint8List exportCarGlb(
         images.add({
           'name': picture,
           'mimeType': 'image/png',
-          'bufferView': view(argbToPng(t.pixels, t.w, t.h)),
+          'bufferView': view(argbToPng(t.pixels, t.w, t.h, smallest: true)),
         });
         textures.add({
           'sampler': 0,
@@ -423,25 +442,45 @@ Uint8List exportCarGlb(
   final nodes = <Map<String, Object?>>[];
   final rootChildren = <int>[];
   final moverNode = <String, (int, CarMover)>{};
-  for (final mv in m.movers) {
+  // (A part on another, a window on its door: after it, under it.)
+  for (final mv in [
+    ...m.movers.where((mv) => mv.on == null),
+    ...m.movers.where((mv) => mv.on != null),
+  ]) {
+    final on = moverNode[mv.on];
+    final window = m.windows.where((w) => w.id == mv.id).firstOrNull;
     nodes.add({
       'name': mv.id,
-      'translation': _v3(mv.pivot),
+      'translation': _v3(on == null ? mv.pivot : mv.pivot - on.$2.pivot),
       'children': <int>[],
       // How it opens: about 'axis' through the node by 'openAngle'
-      // (radians), or slid by 'slide' (metres) when fully open.
+      // (radians), or slid by 'slide' (metres) when fully open; a part
+      // on another ('on'), in that part's space, may do both.
       'extras': {
         'opens': true,
-        if (mv.slide case final s?)
-          'slide': _v3(s)
-        else ...{
+        if (mv.slide case final s?) 'slide': _v3(s),
+        if (mv.slide == null || (mv.on != null && mv.angle != 0)) ...{
           'axis': _v3(mv.axis),
           'openAngle': _round(mv.angle),
+        },
+        'on': ?mv.on,
+        // (A window: up from its door's belt; what of it is under that
+        // is inside the door. How much of the pane goes down.)
+        if (mv.sill case final up?) 'sill': _v3(up),
+        if (window != null) ...{
+          'window': true,
+          'paneHeight': _round(window.height),
+          'drop': _round(window.drop),
+          'full': window.full,
         },
       },
     });
     moverNode[mv.id] = (nodes.length - 1, mv);
-    rootChildren.add(nodes.length - 1);
+    if (on == null) {
+      rootChildren.add(nodes.length - 1);
+    } else {
+      (nodes[on.$1]['children'] as List<int>).add(nodes.length - 1);
+    }
   }
 
   // (Hidden until switched on: the engine bay's pieces, the glow's light
@@ -642,6 +681,16 @@ Uint8List exportCarGlb(
       };
       if (stageHidden) nodes[self].addAll(hidden);
     }
+    // (What broke off a wrecked part: hidden, for a game to drop.)
+    if (stages.looseOf(p) case final part?) {
+      nodes[self]['extras'] = {
+        ...?(nodes[self]['extras'] as Map<String, Object?>?),
+        'looseOf': part,
+        ..._DamageExport.looseBody(p),
+        'visible': false,
+      };
+      nodes[self].addAll(hidden);
+    }
     // (A piece of the interior at a condition: its stage, what it is a
     // version of; a door card's door and the door's damage stage it is
     // laid on; a stage not shown, hidden.)
@@ -653,6 +702,13 @@ Uint8List exportCarGlb(
         if (wearHidden) 'visible': false,
       };
       if (wearHidden) nodes[self].addAll(hidden);
+    }
+    // (Inside the body until a part opens: it says which.)
+    if (m.shownWith[p.base ?? p.name] case final id?) {
+      nodes[self]['extras'] = {
+        ...?(nodes[self]['extras'] as Map<String, Object?>?),
+        'showsWith': id,
+      };
     }
     // (A bay piece on a part that opens: hidden itself.)
     if (parent != null && (p.bay || p.ground)) {
@@ -690,7 +746,7 @@ Uint8List exportCarGlb(
       images.add({
         'name': name,
         'mimeType': 'image/png',
-        'bufferView': view(argbToPng(px, w, h)),
+        'bufferView': view(argbToPng(px, w, h, smallest: true)),
       });
       textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
     }
@@ -734,6 +790,8 @@ Uint8List exportCarGlb(
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
+      // (The lighting look it was shown in: EXPORTS.md, Lighting.)
+      if (m.design.lighting != null) 'lighting': m.design.lighting,
       'design': m.design.toJson(),
       'seats': [for (final seat in m.seats) 'seat_${seat.id}'],
       'cabin': cabinJson(m),
@@ -763,6 +821,103 @@ Uint8List exportCarGlb(
       if (wear.active) 'interiorWear': wear.toJson(wearTriangles),
       // Every tyre state of every wheel (EXPORTS.md, Cars: Tyres).
       'tyres': tyreStates.toJson(tyreTriangles),
+      // A show truck's add-ons: which nodes they are and what does not
+      // work well with them (EXPORTS.md, Cars: Show truck add-ons).
+      if (!TheatreSpec.of(m.design).isEmpty)
+        'showParts': {
+          'artPanel': ArtPanel.of(m.design).name,
+          'topper': SignTopper.of(m.design).name,
+          'decor': Decor.of(m.design).name,
+          if (SignTopper.of(m.design) != SignTopper.none)
+            'sign': m.design.texts[SignTopper.text] ?? 'SHOW TONIGHT',
+          'nodes': [
+            for (final p in m.pieces)
+              if (p.name.startsWith('art.') ||
+                  p.name.startsWith('sign.') ||
+                  p.name.startsWith('decor.'))
+                p.name,
+          ],
+          'markers': theatreMarkers(m.design, m.mounts),
+        },
+      // A working truck's fittings: the guard frame's node and what it
+      // does not go well with (EXPORTS.md, Cars: Work truck parts). (The
+      // ladder rack is the roof rack's; the paper load is the back's
+      // fill: `back`.)
+      if (CabGuard.of(m.design) != CabGuard.none)
+        'workParts': {
+          'cabGuard': CabGuard.of(m.design).name,
+          'nodes': [
+            for (final p in m.pieces)
+              if (p.name == 'guard.cab') p.name,
+          ],
+          'markers': cabGuardMarkers(
+            m.design,
+            m.mounts,
+            rearSeats:
+                rearRow(m.mounts.cabin).isNotEmpty &&
+                RearCabin.of(m.design) != RearCabin.cargoFloor,
+          ),
+        },
+      // A show exhaust: its node, how the pipes are finished and what
+      // they do not go well with (EXPORTS.md, Cars: Show exhausts).
+      if (KitSpec.of(m.design).exhaust.custom &&
+          m.pieces.any((p) => (p.base ?? p.name) == 'exhaust'))
+        'showExhaust': {
+          'id': KitSpec.of(m.design).exhaust.name,
+          'finish': PipeFinish.of(m.design).name,
+          // (At a damage stage: that stage's node.)
+          'node': m.pieces
+              .firstWhere((p) => (p.base ?? p.name) == 'exhaust')
+              .name,
+          'markers': pipeMarkers(KitSpec.of(m.design), m.mounts),
+        },
+      // What hangs on the nose: each part's nodes, how far a chin
+      // reaches ahead of the bumper, the damage part they go with
+      // (EXPORTS.md, Cars: Nose parts).
+      'noseParts': ?_noseParts(m),
+      // A show wing: its nodes, how far it stands over the tail, what
+      // it stands on and lifts with (EXPORTS.md, Cars: Show wings).
+      'showWing': ?_showWing(m),
+      // What is laid on the sides: mud flaps, a strip, ribs; each its
+      // nodes (EXPORTS.md, Cars: Side parts).
+      'sideParts': ?_sideParts(m),
+      'roofParts': ?_roofParts(m),
+      'lampParts': ?_lampParts(m),
+      // What stands on the bed, or a car's boot or roof's back: which,
+      // where, its nodes, the work box's sides that open (EXPORTS.md,
+      // Cars: Bed parts).
+      'bedParts': ?bedTopGameData(
+        BedTop.of(m.design),
+        m.mounts,
+        nodes: [
+          for (final p in m.pieces)
+            if (p.stage == 0 && isBedGear(p.name)) p.name,
+        ],
+        ridesOn: _bedRidesOn(m),
+      ),
+      // A three-wheeler's nose: which wheels it has, what turns with
+      // its front wheel, and what it changes (EXPORTS.md, Cars:
+      // Three-wheeler nose).
+      if (Nose.of(m.design).isCowl)
+        'wheelLayout': {
+          'id': 'three',
+          'nose': Nose.of(m.design).name,
+          'wheels': WheelLayout.three.wheels,
+          'front': threeWheelFront,
+          // (Steers with the front wheel, about its own node, as the
+          // wheel does; let down with it on a flat.)
+          'fork': 'fork.$threeWheelFront',
+          'cowl': 'nose.cowl',
+          'blanks': [
+            for (final p in m.pieces)
+              if (p.name.startsWith('blank.front.')) p.name,
+          ],
+          'frontPlate': false,
+          // (Nothing opens on the cowl: the bonnet-open pose does
+          // nothing on this car.)
+          'bonnet': false,
+          'markers': threeWheelMarkers(m.design, m.mounts),
+        },
     },
     'extensionsUsed': [
       'KHR_materials_unlit',
@@ -958,6 +1113,20 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
     'engine': engine,
     'mass': mass,
     'back': back,
+    'windows': [
+      for (final w in (g['windows'] as List).cast<Map<String, Object?>>())
+        {
+          ...w,
+          'node': w['id'],
+          'opening': {
+            ...(w['opening'] as Map).cast<String, Object?>(),
+            'corners': [
+              for (final c in (w['opening'] as Map)['corners'] as List) at(c),
+            ],
+            'out': at((w['opening'] as Map)['out']),
+          },
+        },
+    ],
     'lights': [
       for (final l in m.lightsData)
         if (damage)
@@ -1023,11 +1192,37 @@ class _DamageExport {
           }
         }
       }
+      // What breaks off it when wrecked (an exhaust's pipes): hidden
+      // always, where it was on the car, for a game to drop.
+      final wrecked = DamageStage.wrecked.index;
+      final loose = [
+        for (final p in source.plan(part, wrecked).loosePieces(e.value))
+          if (p.mesh.vertexCount > 0 && p.mesh.indices.isNotEmpty) p,
+      ];
+      for (final p in loose) {
+        _loose[p.name] = part;
+        hidden.add(p);
+        _hidden.add(p);
+      }
       parts[part] = {
         'label': DamagePart.of(part)!.label,
         'kind': DamagePart.of(part)!.kind.name,
         'stage': DamageStage.values[now].name,
         'nodes': names,
+        if (loose.isNotEmpty)
+          'loose': {
+            'stage': DamageStage.wrecked.name,
+            'nodes': [for (final p in loose) p.name],
+            'brokeAt': [
+              for (final v in source.plan(part, wrecked).breakPoints) _v3(v),
+            ],
+            // Each as an object to fling off: where its middle is on
+            // the car (its node's place), its box and a rough weight.
+            'pieces': [
+              for (final p in loose)
+                {'node': p.name, 'at': _v3(p.position), ...looseBody(p)},
+            ],
+          },
       };
     }
   }
@@ -1039,7 +1234,7 @@ class _DamageExport {
     wheels: [
       for (final p in buildWheels(
         WheelSpec.of(m.design, m.body),
-        m.mounts.arches,
+        m.wheelArches,
       ))
         if (p.wheel) p,
     ],
@@ -1049,6 +1244,7 @@ class _DamageExport {
   final hidden = <CarPiece>[];
   final _hidden = Set<CarPiece>.identity();
   final _of = <String, (String, int)>{};
+  final _loose = <String, String>{};
   final parts = <String, Object?>{};
   final _pages = <int, Uint32List>{};
 
@@ -1056,6 +1252,32 @@ class _DamageExport {
 
   /// [p]'s part and stage, if it is a piece of a part that takes damage.
   (String, int)? of(CarPiece p) => _of[p.name];
+
+  /// A loose piece's box (the file's axes, metres) and a rough weight
+  /// (kg: its skin as 1.5 mm steel).
+  static Map<String, Object?> looseBody(CarPiece p) {
+    final b = p.mesh.bounds;
+    final m = p.mesh;
+    var area = 0.0;
+    Vector3 v(int i) => Vector3(
+      m.positions[i * 3],
+      m.positions[i * 3 + 1],
+      m.positions[i * 3 + 2],
+    );
+    for (var t = 0; t + 2 < m.indices.length; t += 3) {
+      final a = v(m.indices[t]);
+      area +=
+          (v(m.indices[t + 1]) - a).cross(v(m.indices[t + 2]) - a).length / 2;
+    }
+    final size = turnNoseXToZ(b[3] - b[0], b[4] - b[1], b[5] - b[2]);
+    return {
+      'size': [for (final c in size) _round(c.abs())],
+      'massKg': _round(area * 0.0015 * 7850),
+    };
+  }
+
+  /// The part [p] broke off, if it is a loose piece.
+  String? looseOf(CarPiece p) => _loose[p.name];
 
   /// Stage [s]'s page.
   Uint32List page(int s) =>
@@ -1203,7 +1425,7 @@ class _WearExport {
 /// contacts and marks.
 class _TyreExport {
   _TyreExport(this.m, {required this.every}) {
-    for (final a in m.mounts.arches) {
+    for (final a in m.wheelArches) {
       final id = wheelIdOf(a);
       final now = tyreOf(m.design, id);
       final names = <String, List<String>>{};
@@ -1221,6 +1443,12 @@ class _TyreExport {
           _hidden.addAll(pieces);
         }
       }
+      // (A wheel on the centre line stands upright: its own drops.)
+      final on = wheelOn(w, a);
+      final drops = on == w ? this.drops : tyreDrops(on);
+      _reach[id] = on.reach;
+      _drops[id] = drops;
+      double rolling(TyreState s) => on.reach - drops[s]!;
       final drop = drops[now]!;
       // (Measured on the tyre whole, whatever state it is in now.)
       final whole = [
@@ -1230,7 +1458,11 @@ class _TyreExport {
                 : wheelStatePieces(w, a, TyreState.good))
           if (p.wheel) p,
       ];
-      final room = wheelRoom(whole, m.pieces);
+      // (A three-wheeler's front wheel stands under the nose extension:
+      // its room is what that is built with.)
+      final room = a.side == CarSide.centre
+          ? (outer: threeWheelRoom, inside: threeWheelRoom)
+          : wheelRoom(whole, m.pieces);
       wheels[id] = {
         'label': tyreWheelLabel(id),
         'state': now.name,
@@ -1265,6 +1497,8 @@ class _TyreExport {
   late final WheelSpec w = WheelSpec.of(m.design, m.body);
   late final Map<TyreState, double> drops = tyreDrops(w);
   final wheels = <String, Object?>{};
+  final _reach = <String, double>{};
+  final _drops = <String, Map<TyreState, double>>{};
 
   /// The pieces of the states not shown.
   final hidden = <CarPiece>[];
@@ -1284,7 +1518,7 @@ class _TyreExport {
   double? radius(CarPiece p) {
     final t = tyrePieceOf(p.name);
     if (t == null || !p.wheel) return null;
-    return rolling(t.$2);
+    return (_reach[t.$1] ?? w.reach) - (_drops[t.$1] ?? drops)[t.$2]!;
   }
 
   Vector3 _hubOf(ArchMount a) => m.pieces
@@ -1320,5 +1554,164 @@ class _TyreExport {
         // is on.
         'place': sparkPlacement(_round(rolling(TyreState.rim))),
       },
+  };
+}
+
+/// [m]'s nose parts for the file's extras (null: none fitted or shown).
+Map<String, Object?>? _noseParts(CarModel m) {
+  final e = ExtrasSpec.of(m.design);
+  List<String> nodes(List<String> starts) => [
+    for (final p in m.pieces)
+      if (starts.any(
+        (s) => (p.base ?? p.name) == s || (p.base ?? p.name).startsWith('$s.'),
+      ))
+        p.name,
+  ];
+  final chin = nodes(const ['chin']),
+      canards = nodes(const ['canard']),
+      cooler = nodes(const ['cooler']),
+      spare = nodes(const ['spare.nose']);
+  if (chin.isEmpty && canards.isEmpty && cooler.isEmpty && spare.isEmpty) {
+    return null;
+  }
+  return {
+    if (chin.isNotEmpty)
+      'chin': {'id': e.chin.name, 'reach': e.chin.reach, 'nodes': chin},
+    if (canards.isNotEmpty) 'canards': {'id': e.canards.name, 'nodes': canards},
+    if (cooler.isNotEmpty)
+      'oilCooler': {'id': e.oilCooler.name, 'nodes': cooler},
+    if (spare.isNotEmpty) 'noseSpare': {'id': e.noseSpare.name, 'nodes': spare},
+    'damagePart': 'bumper.front',
+  };
+}
+
+/// [m]'s show wing for the file's extras (null: none).
+Map<String, Object?>? _showWing(CarModel m) {
+  final wing = AeroSpec.of(m.design).wing;
+  final pieces = [
+    for (final p in m.pieces)
+      if ((p.base ?? p.name).startsWith('rearWing.show')) p,
+  ];
+  if (!wing.show || pieces.isEmpty) return null;
+  return {
+    'id': wing.name,
+    'rise': wing.rise,
+    'nodes': [for (final p in pieces) p.name],
+    'on': showWingOn(m.mounts),
+    'liftsWith': pieces.first.mover,
+    'damagePart': 'boot',
+  };
+}
+
+/// The show lamps (EXPORTS.md, Cars: Show lamps).
+Map<String, Object?>? _lampParts(CarModel m) {
+  final e = ExtrasSpec.of(m.design);
+  if (!e.lampShow) return null;
+  final body = m.design.parts['body'] ?? '';
+  Map<String, Object?> entry(String id, List<String> starts, bool lamp) {
+    final own = [
+      for (final p in m.pieces)
+        if (p.stage == 0 && starts.any((s) => p.name.startsWith(s))) p,
+    ];
+    return {
+      'id': id,
+      'nodes': [for (final p in own) p.name],
+      if (lamp) 'lampSwitch': 'beam',
+      // (Each length with the panel it lies on: the bumper's part, or
+      // the lid's that it opens with.)
+      'damageParts': {for (final p in own) p.name: damagePartOf(p, body)},
+    };
+  }
+
+  return {
+    if (e.dayLights != DayLights.none)
+      'dayLights': entry(e.dayLights.name, const [
+        'lamp.day.',
+        'light.day.',
+      ], true),
+    if (e.noseStrip != NoseStrip.none)
+      'noseStrip': entry(e.noseStrip.name, const [
+        'lamp.strip',
+        'light.strip',
+      ], true),
+    if (e.rearBar != RearBar.none)
+      'rearBar': entry(e.rearBar.name, const [
+        'lamp.bar',
+        'light.bar',
+        'louvre.tail',
+      ], e.rearBar == RearBar.lightBar),
+  };
+}
+
+/// [m]'s side parts for the file's extras (null: none fitted).
+/// What stands on the roof for show (EXPORTS.md, Cars: Roof parts).
+Map<String, Object?>? _roofParts(CarModel m) {
+  final e = ExtrasSpec.of(m.design);
+  if (!hasRoofGear(m.design)) return null;
+  List<String> nodes(List<String> starts) => [
+    for (final p in m.pieces)
+      if (p.stage == 0 && starts.any((s) => p.name.startsWith(s))) p.name,
+  ];
+  return {
+    if (e.roofShow != RoofShow.none)
+      'roofShow': {
+        'id': e.roofShow.name,
+        'nodes': nodes(const [
+          'roof.fins',
+          'roof.cage',
+          'roof.crown',
+          'roof.ball',
+          'roof.horn',
+        ]),
+      },
+    if (e.roofPoles != RoofPoles.none)
+      'roofPoles': {
+        'id': e.roofPoles.name,
+        'nodes': nodes(const ['roof.poles']),
+      },
+    if (e.roofLoad != RoofLoad.none)
+      'roofLoad': {
+        'id': e.roofLoad.name,
+        'nodes': nodes(const ['roof.load']),
+        // (Doors that open up over the roof: shut under a load.)
+        'keepsShut': roofLoadKeepsShut(e.roofLoad, m.mounts),
+      },
+    if (e.sunVisor != SunVisor.none)
+      'sunVisor': {
+        'id': e.sunVisor.name,
+        'nodes': nodes(const ['visor.', 'light.sign.visor']),
+        if (e.sunVisor == SunVisor.litSign) ...{
+          'words': m.design.texts[SignTopper.text] ?? 'SHOW TONIGHT',
+          'lamp': 'light.sign.visor',
+          'lampSwitch': 'sign',
+        },
+      },
+    'damagePart': 'roofGear',
+  };
+}
+
+/// The part the bed parts ride on (a lid; null: the body).
+String? _bedRidesOn(CarModel m) {
+  for (final p in m.pieces) {
+    if (!isBedGear(p.name) || p.mover == null) continue;
+    if (p.mover!.startsWith('bedTop.')) continue;
+    return p.mover;
+  }
+  return null;
+}
+
+Map<String, Object?>? _sideParts(CarModel m) {
+  final e = ExtrasSpec.of(m.design);
+  List<String> nodes(String start) => [
+    for (final p in m.pieces)
+      if ((p.base ?? p.name).startsWith('$start.')) p.name,
+  ];
+  final flaps = nodes('flap'), strip = nodes('moulding'), ribs = nodes('ribs');
+  if (flaps.isEmpty && strip.isEmpty && ribs.isEmpty) return null;
+  return {
+    if (flaps.isNotEmpty) 'mudFlaps': {'id': e.mudFlaps.name, 'nodes': flaps},
+    if (strip.isNotEmpty)
+      'sideMoulding': {'id': e.sideMoulding.name, 'nodes': strip},
+    if (ribs.isNotEmpty) 'sidePanels': {'id': e.sidePanels.name, 'nodes': ribs},
   };
 }

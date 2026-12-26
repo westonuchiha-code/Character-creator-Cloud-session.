@@ -245,7 +245,7 @@ int _face(
       if ((rho - 0.07).abs() < 0.003) return shade(base, 0.6);
       if (rho < 0.03) return mix(base, _white, 0.25);
       return rho < 0.07 ? mix(base, _white, 0.12) : base;
-    case RimStyle.mesh || RimStyle.fineMesh:
+    case RimStyle.mesh || RimStyle.fineMesh || RimStyle.wire:
       // The lattice is real spokes (wheels.dart): their metal, plain,
       // round the cap. The holes are the dark back behind them.
       final rc = w.rim.cap;

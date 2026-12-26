@@ -18,12 +18,82 @@ part of 'build.dart';
 /// The lit windows' colours (a few rooms warmer, a few cooler).
 const _litColours = [0xFFFFD890, 0xFFFFE6B0, 0xFFF6C878, 0xFFE8F0FF];
 
+/// The lit windows' material: unlit, the rooms behind the glass
+/// (night_art.dart's picture), each pane's colour tinting its own.
+const litWindowsMaterial = 'glow:$litWindowsTexture';
+
+/// Where a lit face with no room behind it (a lamp's lens, a lit band)
+/// is in the lit windows' picture: its plain row's middle.
+const _litPlainUv = (0.5, (litRowPlain + 0.5) / litWindowsRows);
+
+/// A lit pane's places in the lit windows' picture: the pane ([pts],
+/// facing [n]) seen square on, its top the row's top. [row]: the shop
+/// (its picture running along the pane, as wide as two of its heights
+/// a bay), the rooms (one room, [pick] choosing which, or a row of them
+/// along a pane much wider than tall) or the office floor (running
+/// along).
+List<(double, double)> _litUv(List<Vector3> pts, Vector3 n, int row, int pick) {
+  final at = _litMap(pts, n, row, pick);
+  return [for (final p in pts) at(p)];
+}
+
+/// [_litUv]'s places as a rule: where any point of the pane's plane is.
+(double, double) Function(Vector3 p) _litMap(
+  List<Vector3> pts,
+  Vector3 n,
+  int row,
+  int pick,
+) {
+  var h = Vector3(0, 1, 0).cross(n);
+  if (h.length2 < 1e-9) h = Vector3(1, 0, 0);
+  h.normalize();
+  final v = n.cross(h)..normalize();
+  var a0 = double.infinity, a1 = -double.infinity;
+  var b0 = double.infinity, b1 = -double.infinity;
+  for (final p in pts) {
+    final a = p.dot(h), b = p.dot(v);
+    a0 = math.min(a0, a);
+    a1 = math.max(a1, a);
+    b0 = math.min(b0, b);
+    b1 = math.max(b1, b);
+  }
+  final w = math.max(1e-6, a1 - a0), tall = math.max(1e-6, b1 - b0);
+  // (Half a texel in from the row's edges: no bleed from the next row.)
+  const e = 0.5 / litWindowsSize;
+  double down(double b) =>
+      (row +
+          e * litWindowsRows +
+          (1 - 2 * e * litWindowsRows) * (b1 - b) / tall) /
+      litWindowsRows;
+  final room = 1 / litWindowsRooms;
+  // (How much of the row the pane shows: a room; along a wide pane, as
+  // many as its width has room for, a shop's bay two heights wide.)
+  final double u0, span;
+  if (row == litRowRooms && w <= tall * 1.7) {
+    u0 = (pick % litWindowsRooms) * room + e;
+    span = room - 2 * e;
+  } else {
+    final bay = row == litRowRooms ? math.max(tall * 1.2, 2.4) : tall;
+    u0 = (pick % litWindowsRooms) * room;
+    span = math.max(1.0, (w / bay).roundToDouble()) * room;
+  }
+  return (p) => (u0 + span * (p.dot(h) - a0) / w, down(p.dot(v)));
+}
+
 /// One finish's triangles in a building's space; [tint] gives every
 /// corner a colour (the lit windows).
 class _BMesh {
-  _BMesh(this.metres, {this.tint = false});
+  _BMesh(this.metres, {this.tint = false, this.plainUv});
   final double metres;
   final bool tint;
+
+  /// The picture place every corner takes unless its face gives its own
+  /// (the lit windows' mesh: a face with no room behind it).
+  final (double, double)? plainUv;
+
+  /// Where a corner is in the picture unless its face gives its own (a
+  /// lit pane with a hole in it: the room behind it, [_litMap]).
+  (double, double) Function(Vector3 p)? uvAt;
   final _p = <double>[], _n = <double>[], _uv = <double>[];
   final _c = <int>[], _i = <int>[];
   int colour = 0xFFFFFFFF;
@@ -48,6 +118,8 @@ class _BMesh {
       final p = pts[k];
       final (u, v) =
           uv?[k] ??
+          uvAt?.call(p) ??
+          plainUv ??
           (n.y.abs() > 0.7
               ? (p.x / m, p.z / m)
               : n.x.abs() > n.z.abs()
@@ -789,7 +861,11 @@ int _seedOf(String s) {
   _BMesh metal() => fin('cast', 0xFF3C3E44);
   _BMesh inside() => fin('cast', 0xFF2A2A30);
   _BMesh shutterM() => fin('shutter', 0xFFB8BCC0);
-  final lit = meshes['glow'] = _BMesh(1, tint: true);
+  final lit = meshes[litWindowsMaterial] = _BMesh(
+    1,
+    tint: true,
+    plainUv: _litPlainUv,
+  );
   // (An auto shop's service bays, GroundFloor.bays: each bay's door shut,
   // open, and open lit at night, its own parts so a game shows the one it
   // wants; in the order of the bays along the front.)
@@ -805,15 +881,16 @@ int _seedOf(String s) {
 
   V(double x, double y, double z) => Vector3(x, y, z);
 
-  // A pane of glass and its lit twin.
-  void pane(List<Vector3> pts, Vector3 n) {
+  // A pane of glass and its lit twin: the room behind it ([row] of the
+  // lit windows' picture: a shop, a room, an office floor).
+  void pane(List<Vector3> pts, Vector3 n, {int row = litRowRooms}) {
     if (darkPane()) {
       darkGlass.face(pts, n);
       return;
     }
     glass.face(pts, n);
     lit.colour = _litColours[litCount++ % _litColours.length];
-    lit.face(pts, n);
+    lit.face(pts, n, uv: _litUv(pts, n, row, _seedOf('$seed:room:$litCount')));
   }
 
   // A surface through rows of points (each row the same count, the same
@@ -878,7 +955,13 @@ int _seedOf(String s) {
         } else if (mm == null) {
           glass.faceN(pts, ns, uvs);
           lit.colour = _litColours[litCount++ % _litColours.length];
-          lit.faceN(pts, ns, uvs);
+          // (Each pane round a curved front its own room.)
+          final nn = (ns[0] + ns[1] + ns[2] + ns[3])..normalize();
+          lit.faceN(
+            pts,
+            ns,
+            _litUv(pts, nn, litRowRooms, _seedOf('$seed:room:$litCount')),
+          );
         } else {
           mm.faceN(pts, ns, uvs);
         }
@@ -1428,7 +1511,15 @@ int _seedOf(String s) {
             );
             bays[breakSide] = bays[breakSide]! + 1;
           } else {
-            pane(fill, n);
+            pane(
+              fill,
+              n,
+              row: q.kind == 'shop' || q.kind == 'glassdoor'
+                  ? litRowShop
+                  : q.kind == 'band' || q.kind == 'curtain'
+                  ? litRowOffice
+                  : litRowRooms,
+            );
           }
           // (Mullions: frame bars down wide panes, every 1.5 m along a
           // band window, and across tall square windows.)
@@ -1562,7 +1653,7 @@ int _seedOf(String s) {
     }
     final door = [for (final (x, y) in inner) V(x, y, zf - 0.25)];
     if (glassy) {
-      pane(door, V(0, 0, 1));
+      pane(door, V(0, 0, 1), row: litRowShop);
       accent.face([
         V(-0.03, 0, zf - 0.23),
         V(0.03, 0, zf - 0.23),
@@ -2806,12 +2897,15 @@ int _seedOf(String s) {
                     V(ax, cy1, az) + nn * off,
                   ],
                   nn,
-                  uv: [
-                    (along[k], -cy0),
-                    (along[k + 1], -cy0),
-                    (along[k + 1], -cy1),
-                    (along[k], -cy1),
-                  ],
+                  // (The lit band: plain light.)
+                  uv: identical(m, lit)
+                      ? null
+                      : [
+                          (along[k], -cy0),
+                          (along[k + 1], -cy0),
+                          (along[k + 1], -cy1),
+                          (along[k], -cy1),
+                        ],
                 );
               }
             }
@@ -3528,7 +3622,7 @@ int _seedOf(String s) {
   final kids = <RoomPart>[];
   for (final e in meshes.entries) {
     if (e.value.isEmpty) continue;
-    final glow = e.key == 'glow';
+    final glow = e.key == litWindowsMaterial;
     final isGlass = e.key == buildingMaterial('glass', 0xFF46566C);
     kids.add(
       RoomPart(

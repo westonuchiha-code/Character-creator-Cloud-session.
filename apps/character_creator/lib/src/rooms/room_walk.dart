@@ -7,6 +7,7 @@ import 'package:engine3d/gpu.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
+import 'package:lighting_kit/lighting_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadButton;
 import 'package:room_kit/room_kit.dart';
@@ -56,6 +57,64 @@ class RoomWalk {
   FacetCharacter? char;
   final _anim = Animator({});
 
+  /// The lighting look the room names, on the scene (lighting_kit): the
+  /// walker takes its light and has its shadow, and the look's own
+  /// lights go with them.
+  late final _preview = LookPreview(scene);
+  ui.Image? _blots;
+  double _lookX = 0, _lookZ = 0, _lookFacing = 0;
+
+  /// The look on show (null: none), and its picture grade.
+  LightingLook? get lightingLook => _preview.look;
+  LookGrade? get grade => _preview.grade;
+
+  LightingLook? get _lightLook => switch (design.lighting) {
+    null => null,
+    final id => lightingLookById(id),
+  };
+
+  double get _cameraTurn =>
+      turnOf(camera(1.2).position, Vector3(x, _shownY + height * 0.5, z));
+
+  /// Puts the room's look on the scene round where the walker stands
+  /// (none: the room's own light).
+  void _lookOn() {
+    final v = _view, look = _lightLook;
+    if (v == null || look == null) {
+      _preview.clear();
+      return;
+    }
+    final c = char;
+    _lookX = x;
+    _lookZ = z;
+    _lookFacing = facing;
+    _preview.show(
+      look,
+      subject: LightSubject.standing(
+        Vector3(x, _shownY, z),
+        width: 0.6,
+        height: height,
+        depth: 0.4,
+      ),
+      cameraTurn: _cameraTurn,
+      time: time,
+      lamps: v.lights,
+      ground: scene.root,
+      groundY: _shownY,
+      under: c == null || _blots == null
+          ? null
+          : ShadowUnder(
+              c.root,
+              width: 0.6,
+              height: height,
+              depth: 0.4,
+              // (Facing counts the other way round.)
+              turn: -facing * 180 / math.pi,
+            ),
+      blots: _blots,
+    );
+  }
+
   /// Ready to walk: the room and the character are built.
   bool get ready => _view != null && char != null;
 
@@ -104,10 +163,15 @@ class RoomWalk {
   /// Builds the room and puts [model] in it, at the room's start.
   Future<void> load(FacetModel model) async {
     await _rebuild();
-    final c = await GraphicsSafety.gpuWork(() => instantiateFacet(model));
+    // (Under a look the walker takes the scene's light.)
+    final c = await GraphicsSafety.gpuWork(
+      () => instantiateFacet(model, lit: _lightLook != null),
+    );
+    if (_lightLook != null) _blots ??= await shadowImage();
     joinRoomSort(c.root);
     scene.root.add(c.root);
     char = c;
+    _lookOn();
     final rig = Character(
       'human',
       c.root,
@@ -193,6 +257,9 @@ class RoomWalk {
           () => instantiateRoom(buildRoomModel(d.copyWith(battle: () => null))),
         );
         final old = _view;
+        // (The look comes off before the room's own light is set and
+        // goes back on over it.)
+        _preview.clear();
         if (old != null) scene.root.children.remove(old.root);
         scene.root.children.insert(0, v.root);
         v.light(scene, previous: old?.lights ?? const []);
@@ -213,6 +280,7 @@ class RoomWalk {
             ..skyHorizon = null
             ..skyGlow = null;
         }
+        _lookOn();
         renderer.clearCache();
         _swings.clear();
       }
@@ -640,14 +708,22 @@ class RoomWalk {
     RenderOptions o, {
     double pixelRatio = 1,
   }) {
-    renderer.paint(
-      canvas,
-      size,
-      scene,
-      readyCamera(size),
-      o,
-      pixelRatio: pixelRatio,
-    );
+    final camera = readyCamera(size);
+    // (The sky round the camera, inside how far the view draws.)
+    _view?.skyAt(camera.position, o.drawDistance);
+    renderer.paint(canvas, size, scene, camera, o, pixelRatio: pixelRatio);
+  }
+
+  /// Keeps the look's changing lights going, round the walker as they
+  /// move and turn (after [step]).
+  void lightStep() {
+    if (_preview.look == null) return;
+    if ((x - _lookX).abs() + (z - _lookZ).abs() > 0.25 ||
+        (facing - _lookFacing).abs() > 0.15) {
+      _lookOn();
+    } else {
+      _preview.update(time, cameraTurn: _cameraTurn);
+    }
   }
 
   /// The camera for a picture [size] across, with the room cut away
@@ -659,6 +735,9 @@ class RoomWalk {
   }
 
   void dispose() {
+    _preview.clear();
+    if (_blots case final i?) releaseImage(i);
+    _blots = null;
     _view?.dispose();
     _view = null;
     char?.dispose();
@@ -724,6 +803,7 @@ class RoomWalkStageState extends State<RoomWalkStage>
     final i = widget.input();
     final w = widget.walk;
     w.step(dt, mx: i.mx, my: i.my, run: i.run, turn: i.turn, tilt: i.tilt);
+    w.lightStep();
     // (The prompt and the line said change rarely: rebuilt only then.)
     final key = '${w.ready} ${w.pose} ${w.actions} ${w.say}';
     if (key != _shown && mounted) setState(() => _shown = key);
@@ -745,7 +825,7 @@ class RoomWalkStageState extends State<RoomWalkStage>
       GraphicsSafety.stage(widget.look),
     );
     w.renderer.clearCache();
-    return img;
+    return gradedImage(img, w.grade);
   }
 
   Widget _prompt() {
@@ -802,13 +882,22 @@ class RoomWalkStageState extends State<RoomWalkStage>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          StageBackdrop(
-            backdrop: widget.backdrop,
-            lines: Backdrop.linesFor(widget.look),
-            phase: () => w.time,
-            repaint: _repaint,
+          // (Seen through the look's grade, when it has one.)
+          Graded(
+            grade: w.grade,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                StageBackdrop(
+                  backdrop: widget.backdrop,
+                  lines: Backdrop.linesFor(widget.look),
+                  phase: () => w.time,
+                  repaint: _repaint,
+                ),
+                CustomPaint(painter: _WalkPainter(this, _repaint)),
+              ],
+            ),
           ),
-          CustomPaint(painter: _WalkPainter(this, _repaint)),
           if (!w.ready)
             Center(
               child: Text(

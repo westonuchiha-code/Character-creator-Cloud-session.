@@ -1351,6 +1351,12 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         },
         onShot: (d) => _goShot(_shot + d + _shots.length),
         loadLabel: 'Load room',
+        lighting: ctl.design.lighting,
+        onLighting: (d) => ctl.set(
+          ctl.design.copyWith(
+            lighting: () => stepLighting(ctl.design.lighting, d),
+          ),
+        ),
       ),
     );
     if (!mounted) return;

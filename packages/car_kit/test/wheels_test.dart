@@ -6,6 +6,8 @@ import 'package:car_kit/car_kit.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _car(String body, [Map<String, String> parts = const {}]) =>
     CarDesign(parts: {'body': body, ...parts});
 
@@ -30,7 +32,7 @@ Iterable<Vector3> _points(CarPiece p) sync* {
 
 void main() {
   group('options', () {
-    test('ten rims, five finishes, eleven tyres, sizes and stances', () {
+    test('twelve rims, five finishes, eleven tyres, sizes and stances', () {
       final wheels = CarKit.areas.firstWhere((a) => a.id == 'wheels');
       expect(wheels.shot, 'wheel');
       final ids = [
@@ -40,6 +42,8 @@ void main() {
       expect(ids, [
         'rim',
         'rimFinish',
+        // (The rear rims in a colour of their own: paint/rim_split.dart.)
+        'rimRear',
         'tyre',
         'wheelSize',
         'tyreWidth',
@@ -48,7 +52,7 @@ void main() {
         'ride',
         'brakes',
       ]);
-      expect(CarKit.slot('rim')!.options, hasLength(10));
+      expect(CarKit.slot('rim')!.options, hasLength(12));
       expect(CarKit.slot('rimFinish')!.options.map((o) => o.id), [
         'painted',
         'polishedLip',
@@ -105,7 +109,7 @@ void main() {
         expect(w.width, b.wheelWidth);
         expect(w.inch, b.rimInch);
         expect(w.ride, 0);
-        final m = buildCarModel(d);
+        final m = sharedCarModel(d);
         expect(m.lift, 0);
         for (final a in m.mounts.arches) {
           final p = m.pieces.firstWhere(
@@ -203,7 +207,7 @@ void main() {
       for (final b in carBodies) {
         for (final ask in _asks) {
           for (final tyre in TyreKind.values) {
-            final m = buildCarModel(
+            final m = sharedCarModel(
               CarKit.repair(_car(b.id, {...ask, 'tyre': tyre.name})),
             );
             for (final a in m.mounts.arches) {
@@ -372,7 +376,7 @@ void main() {
       for (final b in carBodies) {
         for (final ask in [..._asks, rubs]) {
           for (final tyre in TyreKind.values) {
-            final m = buildCarModel(
+            final m = sharedCarModel(
               CarKit.repair(_car(b.id, {...ask, 'tyre': tyre.name})),
             );
             expect(
@@ -397,11 +401,11 @@ void main() {
       expect(m.design.parts['rim'], 'mesh');
       expect(m.design.parts.containsKey('nope'), isFalse);
       expect(m.lift, -0.02);
-      expect(buildCarModel(asked).design.parts['ride'], 'stock');
+      expect(sharedCarModel(asked).design.parts['ride'], 'stock');
     });
 
     test('the front wheels steer about their kingpins', () async {
-      final m = buildCarModel(
+      final m = sharedCarModel(
         CarKit.repair(
           _car('hotHatch', {
             'rim': 'spoke5',
@@ -472,7 +476,7 @@ void main() {
             _car('hotHatch', {'rim': rim.name, 'wheelSize': size}),
           );
           final w = CarKit.wheelsOf(d);
-          final m = buildCarModel(d);
+          final m = sharedCarModel(d);
           expect(m.triangleCount, lessThan(most), reason: rim.name);
           final wheel = m.pieces.firstWhere(
             (p) => p.name == 'wheel.front.right',
@@ -510,9 +514,9 @@ void main() {
     });
 
     test('ride height raises the body, not the wheels', () {
-      final stock = buildCarModel(CarKit.repair(_car('hotHatch')));
+      final stock = sharedCarModel(CarKit.repair(_car('hotHatch')));
       for (final (ride, mm) in [('lowered', -20), ('raised', 35)]) {
-        final m = buildCarModel(
+        final m = sharedCarModel(
           CarKit.repair(_car('hotHatch', {'ride': ride})),
         );
         expect(m.lift, mm / 1000);
@@ -537,7 +541,7 @@ void main() {
         final d = CarKit.repair(
           _car('hotHatch', {'camber': 'stance', 'offset': 'out10'}),
         );
-        final m = buildCarModel(d);
+        final m = sharedCarModel(d);
         for (final p in m.pieces.where((p) => p.wheel)) {
           final sign = p.position.z.sign;
           // The top of the wheel leans in: its outer face looks up a little.
@@ -575,7 +579,7 @@ void main() {
             'wheelSize': '15',
           }),
         );
-        final m = buildCarModel(d);
+        final m = sharedCarModel(d);
         final callipers = m.pieces.where((p) => p.name.startsWith('caliper'));
         expect(callipers.length, rim.open ? 4 : 0, reason: rim.name);
         final w = CarKit.wheelsOf(d);
@@ -592,8 +596,8 @@ void main() {
 
     test('the wheels are the same for either drive side', () {
       for (final b in carBodies) {
-        final r = buildCarModel(CarKit.repair(_car(b.id, {'rim': 'spoke5'})));
-        final l = buildCarModel(
+        final r = sharedCarModel(CarKit.repair(_car(b.id, {'rim': 'spoke5'})));
+        final l = sharedCarModel(
           CarKit.repair(_car(b.id, {'rim': 'spoke5', 'drive': 'lhd'})),
         );
         final rw = r.pieces.where((p) => p.wheel || p.unsprung).toList();
@@ -618,7 +622,7 @@ void main() {
             'wheelSize': '15',
             'ride': 'lifted',
           });
-          most = math.max(most, buildCarModel(d).triangleCount);
+          most = math.max(most, sharedCarModel(d).triangleCount);
         }
       }
       // (3000 before the underside: +64. At full kei size the wider

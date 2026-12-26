@@ -15,6 +15,7 @@ import 'parts.dart';
 import 'spec.dart';
 import 'weapons.dart';
 import 'wardrobe/fabric.dart';
+import 'wardrobe/legwear.dart' show bareLegR;
 import 'wardrobe/print_panel.dart';
 
 /// Sliders on a body type (1: as measured). [height] scales the whole
@@ -599,7 +600,19 @@ class CharacterDesign {
     this.leftHand,
     this.kept = const {},
     this.style = FacetStyle.classic,
+    this.lighting,
   });
+
+  /// The lighting look it is shown in (a lighting_kit look's or shot's
+  /// id: EXPORTS.md, Lighting), or null: the creator's plain light. Saved
+  /// as `lighting` and named in its .glb's extras; a game may use it or
+  /// any other look of the set.
+  final String? lighting;
+
+  static const _keep = Object();
+
+  /// This design shown in the lighting look [id] (null: plain light).
+  CharacterDesign withLighting(String? id) => copyWith(lighting: id);
 
   /// The look it is painted in ([FacetStyle]): the base set's own, or
   /// painted textures. Saved as `style` (left out for the base set's).
@@ -753,6 +766,7 @@ class CharacterDesign {
     required WeaponDesign? leftHand,
   }) => CharacterDesign(
     style: style,
+    lighting: lighting,
     name: name,
     body: body,
     proportions: proportions,
@@ -814,6 +828,7 @@ class CharacterDesign {
   /// This design without its outerwear.
   CharacterDesign get withoutOuter => CharacterDesign(
     style: style,
+    lighting: lighting,
     name: name,
     body: body,
     proportions: proportions,
@@ -843,6 +858,16 @@ class CharacterDesign {
     kept: kept,
   );
 
+  /// What [copyWith]'s clearable fields are when they are left out: not
+  /// an id, a name or a number anything has.
+  static const _asIs = '\u0000as is';
+
+  /// This design with the given fields changed; what is left out stays as
+  /// it is. The fields that can be empty ([print], [backPrint], [allOver],
+  /// [treatment], [sleevePrint], [backName], [number] and [outer]) are
+  /// emptied by giving null: `copyWith(outer: null)` takes the outerwear
+  /// off. For the others null leaves them as they are. What is carried is
+  /// changed with [withWeapon] and [withLeftHand].
   CharacterDesign copyWith({
     String? name,
     String? body,
@@ -856,14 +881,14 @@ class CharacterDesign {
     String? socks,
     Map<PartSlot, String>? accessories,
     Map<String, int>? colors,
-    String? print,
-    String? backPrint,
-    String? allOver,
-    String? treatment,
-    String? sleevePrint,
-    String? backName,
-    String? number,
-    String? outer,
+    String? print = _asIs,
+    String? backPrint = _asIs,
+    String? allOver = _asIs,
+    String? treatment = _asIs,
+    String? sleevePrint = _asIs,
+    String? backName = _asIs,
+    String? number = _asIs,
+    String? outer = _asIs,
     bool? outerOpen,
     Map<String, FabricFinish>? finishes,
     Map<String, String>? clear,
@@ -871,8 +896,10 @@ class CharacterDesign {
     Map<String, PaintedArt>? art,
     Map<String, String>? kept,
     FacetStyle? style,
+    Object? lighting = _keep,
   }) => CharacterDesign(
     style: style ?? this.style,
+    lighting: identical(lighting, _keep) ? this.lighting : lighting as String?,
     kept: kept ?? this.kept,
     art: art ?? this.art,
     necklaces: necklaces ?? this.necklaces,
@@ -888,14 +915,14 @@ class CharacterDesign {
     socks: socks ?? this.socks,
     accessories: accessories ?? this.accessories,
     colors: colors ?? this.colors,
-    print: print ?? this.print,
-    backPrint: backPrint ?? this.backPrint,
-    allOver: allOver ?? this.allOver,
-    treatment: treatment ?? this.treatment,
-    sleevePrint: sleevePrint ?? this.sleevePrint,
-    backName: backName ?? this.backName,
-    number: number ?? this.number,
-    outer: outer ?? this.outer,
+    print: identical(print, _asIs) ? this.print : print,
+    backPrint: identical(backPrint, _asIs) ? this.backPrint : backPrint,
+    allOver: identical(allOver, _asIs) ? this.allOver : allOver,
+    treatment: identical(treatment, _asIs) ? this.treatment : treatment,
+    sleevePrint: identical(sleevePrint, _asIs) ? this.sleevePrint : sleevePrint,
+    backName: identical(backName, _asIs) ? this.backName : backName,
+    number: identical(number, _asIs) ? this.number : number,
+    outer: identical(outer, _asIs) ? this.outer : outer,
     outerOpen: outerOpen ?? this.outerOpen,
     finishes: finishes ?? this.finishes,
     clear: clear ?? this.clear,
@@ -950,6 +977,7 @@ class CharacterDesign {
     'version': version,
     'model': model,
     if (style != FacetStyle.classic) 'style': style.name,
+    if (lighting != null) 'lighting': lighting,
     'name': name,
     'body': body,
     // (The body type's name as users see it, for readers of the file; the
@@ -1022,6 +1050,7 @@ class CharacterDesign {
     }
     return CharacterDesign(
       style: FacetStyle.named(j['style']),
+      lighting: j['lighting'] is String ? j['lighting'] as String : null,
       name: id('name', d.name),
       body: id('body', d.body),
       proportions: Proportions.fromJson(j['proportions']),
@@ -1490,9 +1519,8 @@ class CharacterDesign {
     // (Armour over a top is always closed: the top shows where it is
     // open.)
     final overTop = outerP != null && outerP.overTop;
-    final topP = outerP != null && (!outerOpen || overTop) && !seeThrough
-        ? outerP
-        : need(FacetParts.top(top), 'top "$top"');
+    final wornAsTop = outerP != null && (!outerOpen || overTop) && !seeThrough;
+    final topP = wornAsTop ? outerP : need(FacetParts.top(top), 'top "$top"');
     final topId = topP.id;
     final bottomP = need(FacetParts.bottom(bottom), 'bottom "$bottom"');
     final shoeP = need(FacetParts.shoes(shoes), 'shoes "$shoes"');
@@ -1632,8 +1660,9 @@ class CharacterDesign {
       scopes: {
         for (final scope in [...ColorScope.all, ColorScope.outer])
           if (hasScope(scope)) scope: _palette(colorsIn(scope)),
-        // (Zipped up, the jacket is worn as the top: in its own colours.)
-        if (identical(topP, outerP) && hasScope(ColorScope.outer))
+        // (Zipped up, the jacket is worn as the top: in its own colours.
+        // Open, the top keeps its own, even one that is the same part.)
+        if (wornAsTop && hasScope(ColorScope.outer))
           ColorScope.top: _palette(colorsIn(ColorScope.outer)),
         if (outerP != null && !seeThrough && FacetParts.top(top)?.hood != null)
           ColorScope.hood: _palette(colorsIn(ColorScope.top)),
@@ -1707,6 +1736,9 @@ class CharacterDesign {
       shoeH: shoe.height,
       headZ: b.headZ,
       stance: b.stance,
+      bareShin: leg.every(
+        (r) => r.t < 1.4 || r.rx <= bareLegR(form, r.t) * 1.001,
+      ),
     );
     return proportions.isIdentity && tweaks.isIdentity
         ? spec
@@ -2078,6 +2110,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
     shoeH: s.shoeH * k,
     headZ: s.headZ * k,
     stance: s.stance * k,
+    bareShin: s.bareShin,
   );
 }
 

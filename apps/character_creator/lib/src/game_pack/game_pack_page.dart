@@ -186,6 +186,8 @@ class GamePackPageState extends State<GamePackPage> {
         effects: withEffects
             ? [for (final (n, _) in allPackEffects()) n]
             : const [],
+        // (with every effect: the energy attacks' pieces too)
+        energy: withEffects,
         portraits: withPortraits
             ? (c) => packPortraitsOf(c.design, widget.look)
             : null,

@@ -12,6 +12,7 @@ import '../design.dart';
 import '../paint/finish.dart';
 import '../paint/livery.dart';
 import '../paint/page.dart';
+import '../paint/patterns.dart';
 import '../paint/tiles.dart';
 import '../parts/kit.dart';
 import '../parts/kit_paint.dart';
@@ -77,8 +78,10 @@ Uint32List paintShell(Shape S, CarDesign d) {
   final frontArt = kit.frontArt, rearArt = kit.rearArt;
   final faceF = S.bumperFront.last.$3, faceR = S.bumperRear.last.$3;
   double artV(double h) => (h - S.base) / (S.crease - S.base);
-  final coat = Coat(finish, paint);
-  final coat2 = tone == TwoTone.mono ? coat : Coat(finish, paint2);
+  final coat = Coat(finish, paint, shift: col('paintShift'));
+  final coat2 = tone == TwoTone.mono
+      ? coat
+      : SecondFinish.of(d).coat(finish, paint2);
   final lf = shellLiveryFrame(S);
   final livery = LiveryPaint(CarKit.liveryOf(d), lf);
   final page = Page();
@@ -127,6 +130,9 @@ Uint32List paintShell(Shape S, CarDesign d) {
   Coat lowAt(double h) => tone.lower && h < splitY ? coat2 : coat;
   final splitLine = tone == TwoTone.sills || tone == TwoTone.roofSills;
   final roofCoat = tone.top ? coat2 : coat;
+  // (The bonnet in the second colour; with no bonnet, the nose panel.)
+  final bonnetTone = tone == TwoTone.bonnet && S.hasBonnet;
+  final nosePanel = tone == TwoTone.bonnet && !S.hasBonnet;
 
   /// The side's top at [s] (the belt; behind a truck's cab: its bed's
   /// rail).
@@ -343,7 +349,9 @@ Uint32List paintShell(Shape S, CarDesign d) {
     final (_, topH, _) = lf.at(PanelFace.top, u, v);
     var c =
         (livery.coat(PanelFace.top, s, topH, z, x, y) ??
-                (roofs ? roofCoat : coat))
+                (roofs
+                    ? roofCoat
+                    : (bonnetTone && _inside(s, z, bonnet) ? coat2 : coat)))
             .at(x, y, roofs ? 1 : 0.85);
     if (bed != null && s > cabEnd) {
       // The bed's floor: pressed ribs along it, scuffed duller.
@@ -439,7 +447,9 @@ Uint32List paintShell(Shape S, CarDesign d) {
     final light = 0.3 + 0.5 * (h - fr.y0) / (fr.frontY1 - fr.y0);
     var c =
         (livery.coat(PanelFace.front, 0, h, z, x, y) ??
-                (h > S.cowlY ? roofCoat : lowAt(h)))
+                (h > S.cowlY
+                    ? roofCoat
+                    : (nosePanel && h > S.crease ? coat2 : lowAt(h))))
             .at(x, y, light, on: h < S.crease ? plastic : null);
     final ty = (fr.frontY1 - fr.y0) / Atlas.front.h;
     if (h < S.crease) {

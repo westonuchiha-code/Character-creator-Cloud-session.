@@ -7,6 +7,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/scheduler.dart';
+import 'package:lighting_kit/lighting_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../backdrops/backdrop.dart';
@@ -161,7 +162,7 @@ class CarCam extends OrbitCam {
 /// on Engine, the doors on Interior) and switches the lights on (Lights);
 /// [night] darkens the scene and lights it with the car's own lamps;
 /// [service] lights the taxi sign, the meter and the beacons (flashing
-/// them in their pattern).
+/// them in their pattern); [windows] winds the side windows down.
 class CarStage extends StatefulWidget {
   const CarStage({
     super.key,
@@ -173,6 +174,7 @@ class CarStage extends StatefulWidget {
     this.view = 'full',
     this.night = false,
     this.service = const CarServiceShow(),
+    this.windows = const {},
   });
   final CarController controller;
   final CarFactory factory;
@@ -182,6 +184,9 @@ class CarStage extends StatefulWidget {
   final String view;
   final bool night;
   final CarServiceShow service;
+
+  /// How far down each side window is (by its part; none: shut).
+  final Map<String, double> windows;
 
   @override
   State<CarStage> createState() => CarStageState();
@@ -202,6 +207,21 @@ class CarStageState extends State<CarStage>
   CarDesign? _built;
   bool? _builtNight;
   bool _building = false;
+
+  /// The lighting look the design names, on the scene (lighting_kit).
+  late final _preview = LookPreview(_scene);
+
+  /// The ground under a look (the turntable is put away: it takes no
+  /// light).
+  late final Node _lookGround = Node(
+    name: 'look ground',
+    mesh: planeMesh(40, 40, split: 40),
+    material: Surface(color: 0xFF55585C),
+  )..layer = -1;
+  ui.Image? _blots;
+
+  /// The look's picture grade (null: none), for the live picture.
+  final _grade = ValueNotifier<LookGrade?>(null);
   double _time = 0;
   Duration _last = Duration.zero;
 
@@ -210,6 +230,9 @@ class CarStageState extends State<CarStage>
 
   /// The design the car on show was built from.
   CarDesign? get built => _built;
+
+  /// The lighting look on show (null: none).
+  LightingLook? get lightingLook => _preview.look;
 
   /// True while a new car is on its way (or waiting for input to stop).
   bool get busy => _building || _settle.pending;
@@ -224,8 +247,61 @@ class CarStageState extends State<CarStage>
     _scene.root.add(_floor);
     widget.controller.addListener(_changed);
     _ticker = createTicker(_tick)..start();
+    shadowImage().then((i) {
+      if (!mounted) return releaseImage(i);
+      _blots = i;
+      _lookOn();
+    });
     _rebuild();
   }
+
+  /// Where the camera stands round the car (a shot set-up's lights go
+  /// round with it).
+  double get _cameraTurn => turnOf(widget.cam.camera.position, widget.cam.at);
+
+  /// Puts the look the car on show names on the scene (none: takes the
+  /// last one off: the turntable as it always was).
+  void _lookOn() {
+    final c = _car;
+    final look = c == null || !_litFor(_built)
+        ? null
+        : lightingLookById(_built!.lighting!);
+    _scene.root.children.remove(_lookGround);
+    _grade.value = look?.grade;
+    if (look == null || c == null) {
+      _preview.clear();
+      return;
+    }
+    final b = c.model.body;
+    _scene.root.add(_lookGround);
+    _preview.show(
+      look,
+      subject: LightSubject.standing(
+        Vector3.zero(),
+        width: b.length,
+        height: b.height,
+        depth: b.width,
+      ),
+      cameraTurn: _cameraTurn,
+      time: _time,
+      ground: _scene.root,
+      // (The cars' own space runs nose to +x.)
+      under: ShadowUnder(
+        c.root,
+        width: b.length,
+        height: b.height,
+        depth: b.width,
+        box: true,
+      ),
+      blots: _blots,
+    );
+    _renderer.clearCache();
+  }
+
+  /// True if [d] names a look this set knows: the car takes the scene's
+  /// light then.
+  static bool _litFor(CarDesign? d) =>
+      d?.lighting != null && lightingLookById(d!.lighting!) != null;
 
   /// The turntable's floor nodes, each with its day and night look.
   final _floorLooks = <(Node, Surface, Surface)>[];
@@ -304,6 +380,9 @@ class CarStageState extends State<CarStage>
     _ticker.dispose();
     _repaint.dispose();
     triangles.dispose();
+    _preview.clear();
+    _grade.dispose();
+    if (_blots case final i?) releaseImage(i);
     _car?.dispose();
     super.dispose();
   }
@@ -316,6 +395,20 @@ class CarStageState extends State<CarStage>
 
   void _changed() {
     if (!_stale) return;
+    // (Only its lighting look changed, and the car on show takes the
+    // scene's light as the new one would: the look alone is changed.)
+    final d = widget.controller.shown, was = _built;
+    if (_car != null &&
+        !_building &&
+        was != null &&
+        widget.night == _builtNight &&
+        d.lighting != was.lighting &&
+        _litFor(d) == _litFor(was) &&
+        d.withLighting(null) == was.withLighting(null)) {
+      _built = d;
+      _lightScene();
+      return;
+    }
     _settle.quiet = CharacterStageState.settle;
     if (_car == null || _settle.quiet <= Duration.zero) {
       _rebuild();
@@ -346,15 +439,15 @@ class CarStageState extends State<CarStage>
           continue;
         }
         final c = await GraphicsSafety.gpuWork(
-          () => instantiateCar(model, lit: night),
+          () => instantiateCar(model, lit: night || _litFor(d)),
         );
         if (!mounted) {
           c.dispose();
           return;
         }
-        _swap(c);
         _built = d;
         _builtNight = night;
+        _swap(c);
         // (One new car a frame at most; Gentle: a few a second.)
         if (mounted && _stale) {
           await SchedulerBinding.instance.endOfFrame;
@@ -422,6 +515,9 @@ class CarStageState extends State<CarStage>
   /// lamp and the glow under the car (from the car's game data).
   void _lightScene() {
     final c = _car;
+    // (The look comes off before the scene's own light is set and goes
+    // back on over it.)
+    _preview.clear();
     _scene.lights.clear();
     for (final (n, day, night) in _floorLooks) {
       n.material = widget.night ? night : day;
@@ -467,6 +563,7 @@ class CarStageState extends State<CarStage>
     }
     _lit = _lights;
     c?.lights = _lit!;
+    _lookOn();
     _renderer.clearCache();
   }
 
@@ -474,7 +571,12 @@ class CarStageState extends State<CarStage>
   void _glide(double dt) {
     final c = _car;
     if (c == null) return;
-    final want = carOpenFor(widget.view, c.model);
+    final want = {
+      ...carOpenFor(widget.view, c.model),
+      // (The windows the car has, as far down as the page says.)
+      for (final w in c.model.windows)
+        if (widget.windows[w.id] case final by? when by > 0) w.id: by,
+    };
     var moved = false;
     for (final k in {..._open.keys, ...want.keys}) {
       final now = _open[k] ?? 0, to = want[k] ?? 0;
@@ -512,6 +614,7 @@ class CarStageState extends State<CarStage>
     widget.cam.update(dt);
     _glide(dt);
     _flash();
+    _preview.update(_time, cameraTurn: _cameraTurn);
     for (final (i, r) in _rings.indexed) {
       final k = 1 + 0.06 * math.sin(_time * 1.6 - i * 0.9);
       r.scale = Vector3(k, 1, k);
@@ -538,7 +641,10 @@ class CarStageState extends State<CarStage>
     final cam = widget.cam.camera;
     // (From underneath the turntable would hide the car, and from
     // straight above it is only a loud ring round it.)
-    _floor.visible = cam.position.y > 0.01 && widget.cam.pitch > -1.15;
+    _floor.visible =
+        _preview.look == null &&
+        cam.position.y > 0.01 &&
+        widget.cam.pitch > -1.15;
     return cam;
   }
 
@@ -567,7 +673,7 @@ class CarStageState extends State<CarStage>
       GraphicsSafety.stage(widget.look),
     );
     _renderer.clearCache();
-    return img;
+    return gradedImage(img, _preview.grade);
   }
 
   // ---- gestures
@@ -619,15 +725,26 @@ class CarStageState extends State<CarStage>
       child: Stack(
         fit: StackFit.expand,
         children: [
-          StageBackdrop(
-            backdrop: widget.backdrop,
-            lines: Backdrop.linesFor(widget.look),
-            phase: () => _time,
-            repaint: _repaint,
+          // (Seen through the look's grade, when it has one.)
+          ValueListenableBuilder(
+            valueListenable: _grade,
+            builder: (context, grade, child) =>
+                Graded(grade: grade, child: child!),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                StageBackdrop(
+                  backdrop: widget.backdrop,
+                  lines: Backdrop.linesFor(widget.look),
+                  phase: () => _time,
+                  repaint: _repaint,
+                ),
+                // (Night: the backdrop dimmed under the car.)
+                if (widget.night) const ColoredBox(color: Color(0xB0050814)),
+                CustomPaint(painter: _CarPainter(this, _repaint)),
+              ],
+            ),
           ),
-          // (Night: the backdrop dimmed under the car.)
-          if (widget.night) const ColoredBox(color: Color(0xB0050814)),
-          CustomPaint(painter: _CarPainter(this, _repaint)),
           TriangleReadout(triangles),
           if (_car == null)
             Center(

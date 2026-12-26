@@ -949,7 +949,7 @@ Future<void> _menuPages(
     if (subject == SubjectKind.character) 'Export 3D model with props',
     if (subject == SubjectKind.character) 'Export with separate equipment',
     if (subject == SubjectKind.character) 'Export equip set',
-    // (What a .glb carries: each a setting changed with left and right.)
+    // (What a .glb carries: the Save page's settings.)
     if (subject == SubjectKind.character) 'Faces in .glb',
     if (subject == SubjectKind.character) 'All loadouts in .glb',
     if (subject == SubjectKind.monsters) 'Colourways in .glb',
@@ -961,7 +961,13 @@ Future<void> _menuPages(
         subject == SubjectKind.items ||
         subject == SubjectKind.character)
       'Make inventory icon',
-    'Look', 'Backdrop', 'Camera', 'Text size',
+    'Look', 'Backdrop', 'Camera', //
+    // (The lighting look the design is shown in.)
+    if (subject == SubjectKind.character ||
+        subject == SubjectKind.cars ||
+        subject == SubjectKind.rooms)
+      'Lighting',
+    'Text size',
     if (subject == SubjectKind.character) 'Moves and poses',
     'Controls', 'Settings', 'About',
   ];
@@ -992,7 +998,17 @@ Future<void> _menuPages(
 
   // The settings: right changes each, left puts it back, A changes it
   // too; the menu stays open throughout.
-  for (final name in ['Look', 'Backdrop', 'Camera', 'Text size']) {
+  for (final name in [
+    'Look',
+    'Backdrop',
+    'Camera',
+    // (The lighting look: right steps to a look, left back to None.)
+    if (subject == SubjectKind.character ||
+        subject == SubjectKind.cars ||
+        subject == SubjectKind.rooms)
+      'Lighting',
+    'Text size',
+  ]) {
     expect(row().first, name);
     final was = row().last;
     await press(PadButton.right);

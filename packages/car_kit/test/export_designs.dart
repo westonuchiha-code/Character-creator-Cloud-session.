@@ -19,6 +19,10 @@ CarDesign kittedCar(String body) {
     if (s.id == 'body' ||
         s.id == 'drive' ||
         s == CarKit.bayViewSlot ||
+        // (A three-wheeler's nose takes the whole front kit's place: the
+        // kitted car keeps its own nose and its kit; the cowl is checked
+        // on every body in test/show_truck_test.dart.)
+        s == CarKit.noseSlot ||
         s.id == InteriorWear.slot) {
       continue;
     }

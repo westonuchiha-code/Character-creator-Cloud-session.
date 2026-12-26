@@ -260,6 +260,50 @@ enum Dash {
   static Dash of(CarDesign d) => _named(values, d.parts[slot]);
 }
 
+/// A small ornament on the dash (or hung from the mirror).
+enum DashOrnament {
+  none('None', 'Nothing on the dash'),
+  helmet('Helmet', 'A little racing helmet on the dash, a stripe over it'),
+  figure('Nodding dog', 'A nodding dog on the dash'),
+  charm('Hanging charm', 'A lucky charm on a cord under the mirror, a tassel');
+
+  const DashOrnament(this.label, this.note);
+  final String label, note;
+  static const slot = 'ornament';
+  static DashOrnament of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// Curtains inside the windows: down the sides behind the front seats
+/// where there is a cabin there, across the back glass where there is
+/// not (a two-seater, a truck's cab).
+enum Curtains {
+  none('None', 'Bare windows'),
+  tied('Tied back', 'Gathered and tied at each end under a frilled pelmet'),
+  drawn('Drawn', 'Pulled shut across the glass');
+
+  const Curtains(this.label, this.note);
+  final String label, note;
+  static const slot = 'curtains';
+
+  /// Their colour's channel.
+  static const channel = 'curtain';
+  static Curtains of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// Where a cabin's curtains hang: the run down each side (rear x to
+/// front x) when there is at least a window's length behind the front
+/// seats and glass in the sides there ([sideGlass]; a panel van has
+/// none), else null (they hang across the back glass).
+(double, double)? curtainRun(CabinMount c, {bool sideGlass = true}) {
+  if (!sideGlass) return null;
+  final front = c.driverSeat.hip.x - seatBehind - 0.02;
+  var rear = c.rearX + 0.03;
+  while (rear < front && c.headroomAt(rear) - c.sideY < 0.2) {
+    rear += 0.02;
+  }
+  return front - rear >= 0.3 ? (rear, front) : null;
+}
+
 /// The floor mats.
 enum Mats {
   plain('Plain', 'Ribbed rubber'),
@@ -320,6 +364,8 @@ class InteriorSpec {
     this.cage = RollCage.none,
     this.harness = Harness.none,
     this.rear = RearCabin.seat,
+    this.ornament = DashOrnament.none,
+    this.curtains = Curtains.none,
   });
 
   factory InteriorSpec.of(CarDesign d) => InteriorSpec(
@@ -334,6 +380,8 @@ class InteriorSpec {
     cage: RollCage.of(d),
     harness: Harness.of(d),
     rear: RearCabin.of(d),
+    ornament: DashOrnament.of(d),
+    curtains: Curtains.of(d),
   );
 
   final Seats seats;
@@ -347,6 +395,8 @@ class InteriorSpec {
   final RollCage cage;
   final Harness harness;
   final RearCabin rear;
+  final DashOrnament ornament;
+  final Curtains curtains;
 }
 
 String _mm(double m) => '${(m * 1000).round()}';

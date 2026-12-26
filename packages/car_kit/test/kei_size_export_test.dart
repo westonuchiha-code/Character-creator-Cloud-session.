@@ -13,6 +13,8 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 /// The Kei body [h] metres tall (its height slider).
 CharacterDesign _kei(double h) {
   var k = h / keiDesign.toSpec().height;
@@ -94,10 +96,10 @@ void main() {
     'every body\'s file is its size; the small ones full kei size',
     () async {
       for (final b in carBodies) {
-        final m = buildCarModel(
+        final m = sharedCarModel(
           CarKit.repair(CarDesign(parts: {'body': b.id})),
         );
-        final car = await loadGltfModel(exportCarGlb(m), name: b.id);
+        final car = await loadGltfModel(sharedCarGlbOf(m), name: b.id);
         // (The car itself: not the wheels, the mirrors standing out or the
         // exhaust's tip.)
         final box = _bounds(
@@ -161,7 +163,7 @@ void main() {
       final seat = m.seats.firstWhere((s) => s.driver);
       for (final e in glbs.entries) {
         final why = '${m.body.id} ${e.key}';
-        final carGlb = exportCarGlb(m);
+        final carGlb = sharedCarGlbOf(m);
         final car = (await loadGltfModel(carGlb, name: m.body.id)).node;
         final who = await loadGltfModel(e.value, name: 'driver');
         final entry = seatGlbCharacter(

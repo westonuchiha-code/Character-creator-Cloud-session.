@@ -131,6 +131,9 @@ void main() {
     expect(carOpenFor('engine@bay', m), {m.bayAccess: 1});
     expect(carOpenFor('cabin@doors', m).keys, containsAll(['door.right']));
     expect(carOpenFor('full', m), isEmpty);
+    // (The lights on: pop-up lids up over their lamps.)
+    expect(carOpenFor('front@lit', m)[lampLidsId], 1);
+    expect(carLitFor('front@lit'), isTrue);
     expect(carLitFor('front@lit'), isTrue);
     for (final c in carCategories) {
       for (final p in c.pages) {
@@ -374,6 +377,54 @@ void main() {
         .apply(carShowLights, d, 0);
     expect(lit.sign && lit.meter && !lit.beacon, isTrue);
     expect(lit.copyWith(sign: false, meter: false), carShowLights);
+  });
+
+  testWidgets('the Windows page winds each side window down', (tester) async {
+    final body = carCategories[_cat('body')];
+    expect(body.pages.map((p) => p.label), ['Body', 'Windows']);
+    TextureCache.instance.enabled = false;
+    addTearDown(() => TextureCache.instance.enabled = true);
+    await _pump(tester, cat: _cat('body'), page: 1);
+    final car = tester.state<CarHomeState>(find.byType(CarHome));
+    car.setInputMode(InputMode.pad);
+    List<PageRow> rows() => car.panelNav.rows();
+    PageRow row(String key) => rows().firstWhere((r) => rowKey(r) == key);
+    final ids = windowIdsFor(CarKit.bodyOf(car.ctl.design));
+    expect(ids, isNotEmpty);
+    expect(
+      rows().map(rowKey),
+      containsAll(['window:all', for (final id in ids) id]),
+    );
+    // One window half down, then all of them down.
+    (row(ids.first) as ChoiceRow).choices[1].pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(car.s.windows, {ids.first: 0.5});
+    expect((row(ids.first) as ChoiceRow).at, 1);
+    (row('window:all') as ChoiceRow).choices[2].pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(car.s.windows, {for (final id in ids) id: 1.0});
+    expect((row('window:all') as ChoiceRow).at, 2);
+    // (The car on the stage winds them down: built for real, so this
+    // waits for it, a minute at most.)
+    final stage = tester.state<CarStageState>(find.byType(CarStage));
+    final waited = Stopwatch()..start();
+    var down = false;
+    while (waited.elapsed < const Duration(minutes: 1) && !down) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump(const Duration(milliseconds: 35));
+      final c = stage.car;
+      if (c != null && stage.built == car.ctl.design) {
+        down = ids.every((id) => c.pose.of(id) == 1);
+      }
+    }
+    expect(down, isTrue);
+    // Shut again.
+    (row('window:all') as ChoiceRow).choices.first.pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(car.s.windows, isEmpty);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('the Taxi & patrol pages: looks, lamps, the flash preview', (

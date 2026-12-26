@@ -11,10 +11,13 @@ import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart' show racingFitProfileJson, racingProfile;
 import 'package:character_kit/facet.dart';
 import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
+import 'package:lighting_kit/lighting_kit.dart'
+    show lightingSetBytes, lightingSetFile, shadowBlotsFile, shadowBlotsPng;
 import 'package:room_kit/room_kit.dart'
     show roomSkidCompanions, roomTimeOfDayFiles;
 import 'package:vehicle_kit/vehicle_kit.dart'
     show exportVehicleGlb, vehicleSidecar;
+import 'package:vfx_kit/vfx_kit.dart' show energyFiles;
 
 import '../cars/car_controller.dart' show carFromBytes;
 import '../cars/car_render.dart' show carGlbJob;
@@ -190,6 +193,8 @@ const packedExtras = [
   'size',
   'bounds',
   'look',
+  // (The lighting look it is shown in, when its design names one.)
+  'lighting',
   'textureFilter',
   'holdNode',
   'attachPoints',
@@ -237,6 +242,33 @@ Map<String, Uint8List> packPaintMarksJob(Object? _) => exportPaintMarks();
 Future<Map<String, Uint8List>> packPaintMarksInBackground() =>
     runInBackground(packPaintMarksJob, null);
 
+/// The pack's folder for the energy attacks' effects (EXPORTS.md, Energy
+/// attacks).
+const packEnergyFolder = 'energy';
+
+/// The energy attacks' effects a pack holding a character, or every
+/// effect, carries (the pieces a character's energy clips are played
+/// with: each `<name>.glb` + `<name>.energy.json`, the texture page, the
+/// colourways and `energy_attacks.json`), by file name, run in the
+/// background.
+Map<String, Uint8List> packEnergyJob(Object? _) => energyFiles();
+
+/// [packEnergyJob] in the background.
+Future<Map<String, Uint8List>> packEnergyInBackground() =>
+    runInBackground(packEnergyJob, null);
+
+/// The pack's folder for the lighting set (EXPORTS.md, Lighting).
+const packLightingFolder = 'lighting';
+
+/// The lighting set every pack carries (the looks, shot set-ups and
+/// light fixtures a game or a video switches between, and the shadows'
+/// picture: `lighting.json` and `shadow_blots.png`), by file name. The
+/// same in every pack: it lights whatever the pack holds.
+Map<String, Uint8List> packLightingFiles() => {
+  lightingSetFile: lightingSetBytes(),
+  shadowBlotsFile: shadowBlotsPng(),
+};
+
 /// Whether a gear .glb is a paintbrush's.
 bool _isBrush(Uint8List glb) =>
     (_glbJson(glb)['extras'] as Map?)?['weaponKind'] == WeaponKind.brush.name;
@@ -279,7 +311,10 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// weapons as .glbs beside it, and, if [portraits] is given, its
 /// portraits in `portraits/<name>/`. A pack with a paintbrush in it (on
 /// its own or carried) also gets the paint marks, once, in
-/// `paint_marks/`. [onProgress] hears each
+/// `paint_marks/`. A pack with a character in it (every character's
+/// file has the energy clips), or made with [energy] (every effect
+/// picked), also gets the energy attacks' effects, once, in `energy/`.
+/// [onProgress] hears each
 /// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
   LockerFs fs, {
@@ -289,6 +324,7 @@ Future<PackResult> writeGamePack(
   required FacetLook look,
   List<PackSource> equipSets = const [],
   List<String> effects = const [],
+  bool energy = false,
   PackPortraits? portraits,
   PackEffectBuilder buildEffect = packEffectInBackground,
   PackBuilder build = packInBackground,
@@ -298,6 +334,8 @@ Future<PackResult> writeGamePack(
       packFitProfilesInBackground,
   Future<Map<String, Uint8List>> Function() buildPaintMarks =
       packPaintMarksInBackground,
+  Future<Map<String, Uint8List>> Function() buildEnergy =
+      packEnergyInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -531,6 +569,37 @@ Future<PackResult> writeGamePack(
       },
     };
   }
+  // The energy attacks' effects, where a character was made (its file
+  // has the clips they are played with) or every effect was asked for.
+  Map<String, Object?>? energyFx;
+  if (energy ||
+      listed.any((t) => t['error'] == null && t['kind'] == 'character')) {
+    final files = await buildEnergy();
+    for (final e in files.entries) {
+      await fs.write('$folder/$packEnergyFolder/${e.key}', e.value);
+    }
+    energyFx = {
+      'file': '$packEnergyFolder/energy_attacks.json',
+      'bytes': files['energy_attacks.json']!.length,
+      'files': {
+        for (final e in files.entries)
+          '$packEnergyFolder/${e.key}': e.value.length,
+      },
+    };
+  }
+  // The lighting set: in every pack.
+  final lightingFiles = packLightingFiles();
+  for (final e in lightingFiles.entries) {
+    await fs.write('$folder/$packLightingFolder/${e.key}', e.value);
+  }
+  final lighting = {
+    'file': '$packLightingFolder/$lightingSetFile',
+    'bytes': lightingFiles[lightingSetFile]!.length,
+    'files': {
+      for (final e in lightingFiles.entries)
+        '$packLightingFolder/${e.key}': e.value.length,
+    },
+  };
   final list = {
     'kind': 'game_pack',
     'version': 1,
@@ -542,6 +611,8 @@ Future<PackResult> writeGamePack(
     'things': listed,
     if (fitProfiles.isNotEmpty) 'fitProfiles': fitProfiles,
     'paintMarks': ?paintMarks,
+    'energy': ?energyFx,
+    'lighting': lighting,
   };
   await fs.write(
     '$folder/$packListFile',

@@ -13,6 +13,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:vfx_kit/vfx_kit.dart' show racingRigs;
 
 import 'export_designs.dart';
+import 'support/car_cache.dart';
 
 Vector3 _v(Object? l) {
   final n = (l as List).cast<num>();
@@ -98,7 +99,7 @@ void _body(String id) {
   test('$id: its files hold their racing seats', () async {
     final seatsForRigs = {for (final r in racingRigs) r.seat};
     for (final d in designs) {
-      final glb = exportCarGlb(buildCarModel(d));
+      final glb = sharedCarGlbOf(sharedCarModel(d));
       final json = glbJson(glb)!;
       final root = (await loadGltfModel(glb, name: d.name)).node;
       final extras = json['extras']! as Map;
@@ -235,7 +236,7 @@ void _body(String id) {
 
   test('$id: its files say which pieces come off in a wreck', () async {
     for (final d in designs) {
-      final glb = exportCarGlb(buildCarModel(d));
+      final glb = sharedCarGlbOf(sharedCarModel(d));
       final json = glbJson(glb)!;
       final root = (await loadGltfModel(glb, name: d.name)).node;
       final extras = json['extras']! as Map;
@@ -274,6 +275,22 @@ void _body(String id) {
         expect(ids, contains(id), reason: '$why $id');
       }
       expect(ids.where((i) => i.startsWith('door.')), isNotEmpty);
+      // An exhaust's broken-off pipes: the loose nodes of its part.
+      if (parts['exhaust']?['loose'] case {'nodes': final List loose}) {
+        final pipes = pieces.where((p) => p['looseOf'] == 'exhaust');
+        expect(
+          [for (final p in pipes) ...(p['nodes'] as List)],
+          unorderedEquals(loose),
+          reason: why,
+        );
+        for (final p in pipes) {
+          expect(p['id'], startsWith('exhaust'), reason: why);
+          expect(p['stage'], 'wrecked', reason: why);
+          expect(p['debris'], 'metal', reason: why);
+        }
+      } else {
+        expect(parts.containsKey('exhaust'), isFalse, reason: why);
+      }
       // First to go first.
       final orders = [for (final p in pieces) p['order'] as int];
       expect(orders, [...orders]..sort(), reason: why);

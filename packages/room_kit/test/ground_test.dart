@@ -165,6 +165,12 @@ void main() {
     );
     var tris = 0;
     for (final p in buildRoomModel(big).root.all) {
+      // (The ground and what is on it; the sky over it, the same few
+      // clouds and stars whatever the area's size, is counted in
+      // sky_test.dart.)
+      if (p.material == skyMaterial || p.material == skyGlowMaterial) {
+        continue;
+      }
       tris += p.mesh?.triangleCount ?? 0;
     }
     expect(tris, lessThan(1500), reason: '$tris triangles');

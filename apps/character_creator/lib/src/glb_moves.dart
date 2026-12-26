@@ -302,6 +302,15 @@ Character facetRig(
   return rig;
 }
 
+/// How [model]'s joints are turned in an export when no clip plays: as it is
+/// made, but with a vape wand in its right hand ([rightHand]) the arm out as
+/// far as the wand needs to hang clear of the hip and the leg
+/// ([standingArms]). For `exportFacetGlb`'s `stand`.
+Map<String, Quaternion> glbStand(FacetModel model, WeaponModel? rightHand) =>
+    rightHand?.type.kind != WeaponKind.vape
+    ? const {}
+    : standingArms(facetRig(model, skinned: true, rightHand: rightHand));
+
 /// Move [id] baked for [rig] as the stage plays it with a [sword] in the
 /// right hand and a [shield] on the left fore arm, for [loadout] (by
 /// default that of the sword and the shield) ([use]: its group). [named]:
@@ -613,22 +622,24 @@ const shieldArmChain = ['hips', 'spine', 'chest', 'upperArmL', 'lowerArmL'];
 double _r(double v) => (v * 10000).round() / 10000;
 
 /// The hand shapes (`L`, `R`: [HandShape] names) loadout [l] holds its
-/// gear with: a sword in a fist, a vape wand in the claw, the rest open.
+/// gear with: a sword in a fist, a vape wand in the cup hand, the rest open.
 Map<String, String> loadoutHands(Loadout l) => {
   'L': (l == Loadout.dualSword ? HandShape.fist : HandShape.open).name,
   'R': switch (l) {
     Loadout.unarmed => HandShape.open,
-    Loadout.vape => HandShape.claw,
+    Loadout.vape => HandShape.cup,
     _ => HandShape.fist,
   }.name,
 };
 
-/// [hands] for move [id]: a hand that holds one of its props a fist.
+/// [hands] for move [id]: a hand that holds one of its props a fist. (A
+/// shape's old name comes out as what it is now: [HandShape.named].)
 Map<String, String> clipHands(String id, Map<String, String> hands) => {
-  ...hands,
+  for (final e in hands.entries) e.key: HandShape.named(e.value).name,
   for (final p in clipProps(id) ?? const <Map<String, Object?>>[])
-    (p['hand'] == 'left' ? 'L' : 'R'):
-        (p['handShape'] as String?) ?? HandShape.fist.name,
+    (p['hand'] == 'left' ? 'L' : 'R'): HandShape.named(
+      (p['handShape'] as String?) ?? 'fist',
+    ).name,
 };
 
 /// What loadout [l] carries on which attach node (with a [sword] and a

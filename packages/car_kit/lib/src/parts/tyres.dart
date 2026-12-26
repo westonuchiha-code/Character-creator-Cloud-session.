@@ -12,10 +12,15 @@ import 'package:engine3d/engine3d.dart' show Matrix4, Quaternion, Vector3;
 
 import '../design.dart';
 import '../mounts.dart';
+import 'layout.dart';
 import 'wheels.dart';
 
-/// The wheels' ids, front right first ([wheelIdOf]).
+/// A four-wheeled car's wheels' ids, front right first ([wheelIdOf]).
 const tyreWheels = ['front.right', 'front.left', 'rear.right', 'rear.left'];
+
+/// [d]'s wheels' ids, front first: four, or a three-wheeler's
+/// ([WheelLayout.wheels]).
+List<String> tyreWheelsOf(CarDesign d) => WheelLayout.of(d).wheels;
 
 /// A wheel's name in words ('Front right').
 String tyreWheelLabel(String wheel) {
@@ -28,7 +33,7 @@ TyreState tyreOf(CarDesign d, String wheel) => TyreState.of(d.tyres[wheel]);
 
 /// Every wheel's tyre state in [d] that is not good, by wheel id.
 Map<String, TyreState> tyreStatesOf(CarDesign d) => {
-  for (final w in tyreWheels)
+  for (final w in tyreWheelsOf(d))
     if (tyreOf(d, w) != TyreState.good) w: tyreOf(d, w),
 };
 
@@ -45,14 +50,14 @@ CarDesign withTyre(CarDesign d, String wheel, TyreState state) => d.copyWith(
 CarDesign withAllTyres(CarDesign d, TyreState state) => d.copyWith(
   tyres: state == TyreState.good
       ? const {}
-      : {for (final w in tyreWheels) w: state.name},
+      : {for (final w in tyreWheelsOf(d)) w: state.name},
 );
 
 /// [d]'s tyres made right: wheels it has, states that exist, a good tyre
 /// left out.
 Map<String, String> repairTyres(CarDesign d) => {
   for (final e in d.tyres.entries)
-    if (tyreWheels.contains(e.key) &&
+    if (tyreWheelsOf(d).contains(e.key) &&
         TyreState.of(e.value).name == e.value &&
         e.value != TyreState.good.name)
       e.key: e.value,
@@ -61,7 +66,7 @@ Map<String, String> repairTyres(CarDesign d) => {
 /// What is wrong with [d]'s tyres in words (empty: nothing).
 List<String> tyreProblems(CarDesign d) => [
   for (final e in d.tyres.entries)
-    if (!tyreWheels.contains(e.key))
+    if (!tyreWheelsOf(d).contains(e.key))
       'A car has no wheel "${e.key}"'
     else if (TyreState.values.every((s) => s.name != e.value))
       'No tyre state "${e.value}"',
@@ -140,13 +145,14 @@ TyreLean tyreLeanOf(Map<String, double> drops, Map<String, Vector3> hubs) {
 TyreLean tyreLean(CarDesign d, WheelSpec w, List<ArchMount> arches) {
   final states = tyreStatesOf(d);
   if (states.isEmpty) return TyreLean.none;
-  final drops = tyreDrops(w);
   return tyreLeanOf(
     {
       for (final a in arches)
-        wheelIdOf(a): drops[states[wheelIdOf(a)] ?? TyreState.good]!,
+        wheelIdOf(a): tyreDrops(
+          wheelOn(w, a),
+        )[states[wheelIdOf(a)] ?? TyreState.good]!,
     },
-    {for (final a in arches) wheelIdOf(a): _hub(w, a)},
+    {for (final a in arches) wheelIdOf(a): _hub(wheelOn(w, a), a)},
   );
 }
 
@@ -168,8 +174,9 @@ const tyreMarks = {'flat': 'flat', 'rim': 'rimScrape'};
 /// (car space): the bottom of each flange, outer then inner (the sparks
 /// fly from there, the gouges are cut there).
 List<Vector3> rimContacts(WheelSpec w, ArchMount a) {
-  final s = a.side.sign;
-  final hz = a.hub.z + s * w.offset;
+  w = wheelOn(w, a);
+  final s = wheelFace(a);
+  final hz = a.hub.z + a.side.sign * w.offset;
   return [
     for (final k in [1.0, -1.0])
       Vector3(a.hub.x, 0, hz + s * k * (w.zLip - WheelSpec.flangeT / 2)),

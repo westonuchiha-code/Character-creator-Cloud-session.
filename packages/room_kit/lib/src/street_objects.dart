@@ -454,7 +454,9 @@ final streetObjects = <RoomObjectType>[
     6.27,
     _lampTall,
     crown: const RoomCrown(-0.2, -0.25, 0.2, 1.9, 5.2),
-    tags: const RoomTags(light: LightTag(0, 6.05, 1.54, range: 9)),
+    // (A road lamp: from its height it reaches farther than a lantern,
+    // so its pool is clear on dark asphalt.)
+    tags: const RoomTags(light: LightTag(0, 6.05, 1.54, range: 20)),
   ),
   RoomObjectType(
     'sfLampPost',

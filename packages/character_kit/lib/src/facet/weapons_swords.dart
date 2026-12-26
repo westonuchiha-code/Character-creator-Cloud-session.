@@ -475,6 +475,26 @@ final _spoonOptions = [
   const WeaponOption.choice('bowl', 'Bowl', _bowlShapes),
 ];
 
+/// A flag's options: its pole and cloth (the blade's length and width),
+/// how many checks down the pole, and how far the cloth flies: hanging
+/// limp down the pole, or flying out flat.
+const _flagOptions = [
+  // (Its pole is long as made: it grows less than a blade does.)
+  WeaponOption('length', 'Length', min: 0.6, max: 1.2, value: 1, steps: 12),
+  _bladeWidth,
+  _material,
+  WeaponOption(
+    'checks',
+    'Checks',
+    min: 3,
+    max: 8,
+    value: 6,
+    unit: WeaponUnit.count,
+    steps: 5,
+  ),
+  WeaponOption('fly', 'Fly', min: 0, max: 1, value: 0.45),
+];
+
 // ---- the lists
 
 final _blades = <WeaponPart>[
@@ -626,6 +646,13 @@ final _blades = <WeaponPart>[
     WeaponSlot.blade,
     const _BladeDef(_spoonBlade, length: 0.66),
     options: _spoonOptions,
+  ),
+  WeaponPart(
+    'flag',
+    'Chequered flag',
+    WeaponSlot.blade,
+    _BladeDef(_flagBlade, length: _flagPole),
+    options: _flagOptions,
   ),
 ];
 
@@ -2218,6 +2245,156 @@ _Paint? _spoonBlade(_Builder b, double z0, _Opts o) {
     normal(s0) * 0.009,
     Vector3(0, 0.013, 0),
     along * 0.018,
+  );
+  return null;
+}
+
+/// A flag's pole from its base to its knob, and its cloth down the pole
+/// (the hoist) and out from it (the fly), as made.
+const _flagPole = 1.42, _flagHoist = 0.62, _flagFly = 0.86;
+
+/// What a flag is, for a game that waves it or swaps its cloth for a
+/// simulated one (null: [d] is no flag): its pole's length from the
+/// guard, its cloth's size laid flat (metres), its checks (out along
+/// the fly, down the hoist) and how far it flies (0 hanging limp down the
+/// pole, 1 flying out flat). The pole runs along +Z from the grip; the cloth
+/// falls to -Y from the pole's top.
+Map<String, Object>? flagInfo(WeaponDesign d) {
+  final n = d.normalized;
+  final blade = n.partAt(WeaponSlot.blade);
+  if (blade?.id != 'flag') return null;
+  final o = _Opts(n, WeaponSlot.blade, blade!);
+  final rows = o.i('checks').clamp(3, 8);
+  return {
+    'poleLength': _flagPole * o['length'],
+    'clothHoist': _flagHoist * o['length'],
+    'clothFly': _flagFly * o['width'],
+    'checks': [(rows * _flagFly / _flagHoist).round(), rows],
+    'fly': o['fly'],
+    'poleAlong': '+Z',
+    'clothFalls': '-Y',
+  };
+}
+
+/// A chequered flag on a thin pole about as long as its bearer is tall
+/// (held in one fist by the pole's foot): the cloth is laced to the
+/// pole's top and falls away from it to -y, sagging and folding as it
+/// hangs ('fly': 0 limp down the pole, 1 flying out flat). Its checks
+/// are its own faces, turn about in the two cloth colours, so they stay
+/// sharp at any size; both sides are drawn.
+_Paint? _flagBlade(_Builder b, double z0, _Opts o) {
+  const r = 0.0105, hoist = _flagHoist, fly = _flagFly, th = 0.004;
+  final top = z0 + _flagPole;
+  final rows = o.i('checks').clamp(3, 8);
+  final cols = (rows * fly / hoist).round();
+  final hang = 1 - o['fly'];
+  final head = top - 0.035, foot = head - hoist;
+  // The pole in short lengths, meeting end to end (long faces sort
+  // badly next to small ones): a foot at the guard, the bare run, then
+  // one beside each row of the cloth's checks.
+  final cuts = [
+    z0,
+    z0 + 0.12,
+    foot - 0.02,
+    for (var j = rows - 1; j > 0; j--) head - hoist * j / rows,
+    head + 0.012,
+  ];
+  for (var i = 0; i + 1 < cuts.length; i++) {
+    b.rod(
+      _yz(0, cuts[i]),
+      _yz(0, cuts[i + 1]),
+      r,
+      _metal,
+      sides: 6,
+      tone: 0.32,
+      caps: i == 0,
+    );
+  }
+  // Its knob: a turned collar and a cut point over it.
+  b.rod(_yz(0, head + 0.012), _yz(0, top - 0.012), r * 1.7, _gem, sides: 6);
+  b.jewel(
+    _yz(0, top - 0.012),
+    Vector3(0, 0, 0.03),
+    Vector3(r * 1.5, 0, 0),
+    Vector3(0, r * 1.5, 0),
+    _gem,
+    back: Vector3(0, 0, -0.004),
+  );
+  // The cloth's middle surface: [u] out along the fly from the pole, [v]
+  // down the hoist. Hanging, the fly end sags toward the fist and is
+  // drawn in toward the pole, in folds that deepen away from it.
+  Vector3 at(double u, double v) {
+    final reach = fly * u * (1 - 0.42 * hang);
+    final sag = hang * fly * 0.62 * math.pow(u, 1.5) * (0.75 + 0.25 * v);
+    final fold =
+        (0.012 + 0.05 * hang) *
+        u *
+        math.sin(u * math.pi * (1.6 + 1.6 * hang) + v * 1.1 + 0.4);
+    return Vector3(fold, -(r + 0.002 + reach), head - hoist * v - sag);
+  }
+
+  // Its two sides: the surface's corners moved half its thickness
+  // either way along the surface's own normal there, so neighbouring
+  // checks share their corners (no cracks down the folds).
+  Vector3 normalAt(double u, double v) {
+    const e = 0.01;
+    final du = at(math.min(1, u + e), v) - at(math.max(0, u - e), v);
+    final dv = at(u, math.min(1, v + e)) - at(u, math.max(0, v - e));
+    return du.cross(dv)..normalize();
+  }
+
+  Vector3 corner(int i, int j, double side) =>
+      at(i / cols, j / rows) + normalAt(i / cols, j / rows) * (th / 2 * side);
+  b.tagged(
+    WeaponSlot.blade,
+    role: 'cloth',
+    () => b.piece('faces', () {
+      for (var i = 0; i < cols; i++) {
+        for (var j = 0; j < rows; j++) {
+          final slot = (i + j).isEven ? _second : _main;
+          final n = normalAt((i + 0.5) / cols, (j + 0.5) / rows);
+          // (Lighter down each fold's near side: the cloth's own shading.)
+          final tone = (0.5 + n.y * 1.2).clamp(0.25, 0.75);
+          for (final side in [1.0, -1.0]) {
+            final q = [
+              corner(i, j, side),
+              corner(i + 1, j, side),
+              corner(i + 1, j + 1, side),
+              corner(i, j + 1, side),
+            ];
+            final mid = (q[0] + q[1] + q[2] + q[3]) / 4.0;
+            b.face(
+              q,
+              slot,
+              inside: mid - n * (0.02 * side),
+              tone: side > 0 ? tone : 1 - tone,
+            );
+          }
+        }
+      }
+      // Its rim: the cloth's edge all round, closing the two sides.
+      void rim(int i0, int j0, int i1, int j1, int slot) {
+        final q = [
+          corner(i0, j0, 1),
+          corner(i1, j1, 1),
+          corner(i1, j1, -1),
+          corner(i0, j0, -1),
+        ];
+        final inside =
+            at((i0 + i1) / 2 / cols, (j0 + j1) / 2 / rows) +
+            (at(0.5, 0.5) - at((i0 + i1) / 2 / cols, (j0 + j1) / 2 / rows)) *
+                0.05;
+        b.face(q, slot, inside: inside, tone: 0.6);
+      }
+
+      for (var i = 0; i < cols; i++) {
+        rim(i, 0, i + 1, 0, i.isEven ? _second : _main);
+        rim(i, rows, i + 1, rows, (i + rows - 1).isEven ? _second : _main);
+      }
+      for (var j = 0; j < rows; j++) {
+        rim(cols, j, cols, j + 1, (cols - 1 + j).isEven ? _second : _main);
+      }
+    }),
   );
   return null;
 }

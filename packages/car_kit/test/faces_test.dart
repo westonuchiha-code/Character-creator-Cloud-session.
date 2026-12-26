@@ -11,6 +11,8 @@ import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show glbJson;
 import 'package:flutter_test/flutter_test.dart';
 
+import 'support/car_cache.dart';
+
 CarDesign _car(String body, [Map<String, String> more = const {}]) =>
     CarKit.repair(CarDesign(parts: {'body': body, ...more}));
 
@@ -97,8 +99,8 @@ void main() {
   for (final b in carBodies) {
     test('${b.id}: the new lamps are in the .glb', () {
       for (final e in _lampAdds.entries) {
-        final m = buildCarModel(_car(b.id, {'headlights': e.key}));
-        final json = glbJson(exportCarGlb(m))!;
+        final m = sharedCarModel(_car(b.id, {'headlights': e.key}));
+        final json = glbJson(sharedCarGlbOf(m))!;
         final extras = json['extras'] as Map;
         expect(
           (extras['design'] as Map)['parts'],
@@ -129,7 +131,13 @@ void main() {
           expect(lids.length, 1, reason: b.id);
           final x = lids.first['extras'] as Map;
           expect(x['opens'], true);
-          expect((x['openAngle'] as num).abs(), closeTo(lampLidsOpen, 1e-3));
+          expect(
+            (x['openAngle'] as num).abs(),
+            anyOf(
+              closeTo(lampBoxHoodOpen, 1e-3),
+              closeTo(lampBoxNoseOpen, 1e-3),
+            ),
+          );
           final kids = [
             for (final i in lids.first['children'] as List)
               nodes[i as int]['name'],
@@ -157,9 +165,9 @@ void main() {
         ('bumperF', 'overrider', ['bumper.front.nose']),
         ('bumperF', 'wideMouth', ['bumper.front.nose']),
       ]) {
-        final plain = buildCarModel(_car(b.id));
-        final m = buildCarModel(_car(b.id, {slot: id}));
-        final json = glbJson(exportCarGlb(m))!;
+        final plain = sharedCarModel(_car(b.id));
+        final m = sharedCarModel(_car(b.id, {slot: id}));
+        final json = glbJson(sharedCarGlbOf(m))!;
         expect(
           ((json['extras'] as Map)['design'] as Map)['parts'],
           containsPair(slot, id),
@@ -178,17 +186,17 @@ void main() {
     });
 
     test('${b.id}: the plate stands before every bumper, in the .glb too', () {
-      final stock = _plateAndSkin(buildCarModel(_car(b.id))).$1;
+      final stock = _plateAndSkin(sharedCarModel(_car(b.id))).$1;
       for (final o in CarKit.slot('bumperF')!.options) {
         final d = _car(b.id, {'bumperF': o.id});
         if (d.parts['bumperF'] != o.id) continue;
-        final m = buildCarModel(d);
+        final m = sharedCarModel(d);
         final (plate, skin) = _plateAndSkin(m);
         expect(plate, greaterThan(skin + 0.001), reason: '${b.id} ${o.id}');
         // (Never further back than the stock car's.)
         expect(plate, greaterThan(stock - 1e-6), reason: '${b.id} ${o.id}');
         // The file: its plate where the model's is (the file's nose is +Z).
-        final json = glbJson(exportCarGlb(m))!;
+        final json = glbJson(sharedCarGlbOf(m))!;
         final nodes = (json['nodes'] as List).cast<Map>();
         final node = nodes.firstWhere((x) => x['name'] == 'plate.front');
         final mesh = (json['meshes'] as List)[node['mesh'] as int] as Map;

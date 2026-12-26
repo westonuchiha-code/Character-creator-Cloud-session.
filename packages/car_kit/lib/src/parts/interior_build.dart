@@ -32,8 +32,9 @@ InteriorBuild buildInterior(
   CarMounts m, {
   bool shell = false,
   int clearTint = 0xFFE86A5A,
+  bool sideGlass = true,
 }) {
-  final b = _Interior(s, m.cabin, clearTint);
+  final b = _Interior(s, m.cabin, clearTint)..sideGlass = sideGlass;
   if (shell) b.shell();
   b.all();
   return InteriorBuild(b.finish(), b.seats);
@@ -128,6 +129,9 @@ class _Interior {
   final CabinMount c;
   final int clearTint;
 
+  /// The body has glass in its sides behind the front doors.
+  bool sideGlass = true;
+
   final _facets = <String, Facets>{};
   final _origin = <String, Vector3>{};
   final _clear = <String>{};
@@ -177,6 +181,8 @@ class _Interior {
     dash();
     mats();
     cage();
+    ornament();
+    curtains();
   }
 
   // --- A grey box's cabin ---------------------------------------------------
@@ -1118,6 +1124,278 @@ class _Interior {
           _dark,
           skip: {'-y'},
         );
+    }
+  }
+
+  // --- A dash ornament, curtains ----------------------------------------------
+
+  void ornament() {
+    if (s.ornament == DashOrnament.none) return;
+    final g = f('dash.ornament');
+    List<Vector3> sq(Vector3 o, double hx, double hz) => [
+      o + Vector3(-hx, 0, -hz),
+      o + Vector3(-hx, 0, hz),
+      o + Vector3(hx, 0, hz),
+      o + Vector3(hx, 0, -hz),
+    ];
+    // On the dash's top, on the passenger's side: its foot (the middle
+    // of it) and how big it is made, so that it stands wholly on the
+    // dash and clear of the glass (a shallow dash: a smaller one).
+    // [back]: how far it reaches towards the cabin; [front]: how far
+    // forward at each height.
+    (Vector3, double) stand(double back, List<(double, double)> front) {
+      var size = 1.0, lo = 0.0, hi = 0.0;
+      for (; size > 0.45; size -= 0.05) {
+        lo = c.dashX + 0.004 + back * size;
+        hi = c.dashX + 0.1;
+        for (final (h, reach) in front) {
+          if (c.glassX(h * size) case final glass?) {
+            hi = math.min(hi, glass - 0.012 - reach * size);
+          }
+        }
+        if (hi >= lo) break;
+      }
+      return (
+        Vector3(
+          math.max(lo, hi),
+          c.dashTopY + 0.003,
+          -c.driverSeat.hip.z * 0.9,
+        ),
+        size,
+      );
+    }
+
+    switch (s.ornament) {
+      case DashOrnament.none:
+        return;
+      case DashOrnament.helmet:
+        // A little helmet looking back into the cabin: its shell, a
+        // visor across its face, a dark rim under it.
+        const shell = Fitted(CabinAtlas.shell), visor = Whole(CabinAtlas.visor);
+        final (o, k) = stand(0.0535, const [
+          (0.035, 0.05),
+          (0.075, 0.046),
+          (0.098, 0.026),
+        ]);
+        Vector3 v(double x, double y, double z) => o + Vector3(x, y, z) * k;
+        g.loft(
+          [
+            sq(v(0, 0, 0), 0.04 * k, 0.04 * k),
+            sq(v(0, 0.035, 0), 0.05 * k, 0.048 * k),
+            sq(v(0, 0.075, 0), 0.046 * k, 0.044 * k),
+            sq(v(0, 0.098, 0), 0.026 * k, 0.026 * k),
+          ],
+          shell,
+          cap: shell,
+          open: 'first',
+        );
+        g.face(
+          [
+            v(-0.0515, 0.072, -0.036),
+            v(-0.0515, 0.072, 0.036),
+            v(-0.0535, 0.04, 0.038),
+            v(-0.0535, 0.04, -0.038),
+          ],
+          visor,
+          toward: Vector3(-1, 0, 0),
+        );
+        g.box(
+          v(-0.042, 0, -0.042),
+          v(0.042, 0.008, 0.042),
+          _dark,
+          skip: {'-y', '+y'},
+        );
+      case DashOrnament.figure:
+        // A nodding dog: its body, its head (a part of its own, on its
+        // neck: a game can nod it), two ears, a tail.
+        const coat = Fitted(CabinAtlas.dogCoat);
+        final (o, k) = stand(0.05, const [(0.05, 0.068), (0.1, 0.01)]);
+        Vector3 v(double x, double y, double z) => o + Vector3(x, y, z) * k;
+        g.box(v(-0.022, 0, -0.022), v(0.05, 0.042, 0.022), coat, skip: {'-y'});
+        g.box(v(0.05, 0.03, -0.006), v(0.068, 0.05, 0.006), coat, skip: {'-x'});
+        final neck = v(-0.012, 0.044, 0);
+        final h = f('dash.ornament.head', origin: neck);
+        h.box(
+          Vector3(-0.036, 0.002, -0.027) * k,
+          Vector3(0.016, 0.05, 0.027) * k,
+          coat,
+          covers: const {'-x': Whole(CabinAtlas.dogFace)},
+        );
+        for (final e in [-1.0, 1.0]) {
+          h.box(
+            Vector3(-0.012, 0.022, e * 0.027) * k,
+            Vector3(0.008, 0.052, e * 0.036) * k,
+            _dark,
+            skip: {e > 0 ? '-z' : '+z'},
+          );
+        }
+      case DashOrnament.charm:
+        // Hung under the mirror at the windscreen's top: a cord, a
+        // little pouch, a tassel. A part of its own on its cord's top
+        // (a game can swing it).
+        final top = Vector3(c.headerX - 0.035, c.headroomY - 0.012, 0);
+        final h = f('dash.ornament', origin: top);
+        h.box(
+          Vector3(-0.002, -0.08, -0.002),
+          Vector3(0.002, 0, 0.002),
+          _chrome,
+          skip: {'-y', '+y'},
+        );
+        h.box(
+          Vector3(-0.005, -0.135, -0.021),
+          Vector3(0.005, -0.08, 0.021),
+          const Fitted(CabinAtlas.charm),
+        );
+        h.loft([
+          sq(Vector3(0, -0.137, 0), 0.004, 0.004),
+          sq(Vector3(0, -0.15, 0), 0.009, 0.009),
+          sq(Vector3(0, -0.19, 0), 0.011, 0.011),
+        ], const Fitted(CabinAtlas.belt));
+    }
+  }
+
+  void curtains() {
+    if (s.curtains == Curtains.none) return;
+    const cloth = Whole(CabinAtlas.curtain);
+    // A hanging panel from [a] to [b] along its rail (both at the
+    // rail), [top] to [foot] at each end; seen from both sides.
+    void panel(
+      Facets g,
+      Vector3 a,
+      Vector3 b,
+      double footA,
+      double footB,
+      Vector3 inward,
+    ) {
+      final q = [a, b, Vector3(b.x, footB, b.z), Vector3(a.x, footA, a.z)];
+      g.face(q, cloth, toward: inward);
+      g.face(q, cloth, toward: -inward);
+    }
+
+    // A run of curtain along [along] from [p0] (at the rail; the roof's
+    // underside there is [top]) for [len], down to [foot].
+    void run(
+      Facets g,
+      Vector3 p0,
+      Vector3 along,
+      double len,
+      double Function(Vector3) top,
+      double foot,
+      Vector3 inward,
+    ) {
+      Vector3 at(double t, [double out = 0]) {
+        final p = p0 + along * t + inward * out;
+        return Vector3(p.x, top(p), p.z);
+      }
+
+      // The rail.
+      for (var i = 0; i < 2; i++) {
+        final a = at(len * i / 2), b = at(len * (i + 1) / 2);
+        final lo = Vector3(0, -0.012, 0), up = Vector3(0, 0.004, 0);
+        g.face([a + up, b + up, b + lo, a + lo], _chrome, toward: inward);
+      }
+      const pleat = 0.075, wave = 0.012;
+      switch (s.curtains) {
+        case Curtains.none:
+          return;
+        case Curtains.drawn:
+          // Shut: pleats right along, in and out.
+          final n = math.max(2, (len / pleat).round());
+          for (var i = 0; i < n; i++) {
+            final a = at(len * i / n, i.isEven ? 0.004 : wave + 0.004);
+            final b = at(len * (i + 1) / n, i.isEven ? wave + 0.004 : 0.004);
+            panel(g, a, b, foot, foot, inward);
+          }
+        case Curtains.tied:
+          // A frilled pelmet right along; a bundle at each end, pinched
+          // by its tie, flaring again under it.
+          // (Wide, soft scallops: half the drawn cloth's pleats.)
+          final n = math.max(2, (len / (pleat * 2)).round());
+          for (var i = 0; i < n; i++) {
+            final a = at(len * i / n, i.isEven ? 0.014 : wave + 0.014);
+            final b = at(len * (i + 1) / n, i.isEven ? wave + 0.014 : 0.014);
+            panel(g, a, b, a.y - 0.075, b.y - 0.075, inward);
+          }
+          final w = math.min(0.17, len * 0.3);
+          for (final end in [0.0, 1.0]) {
+            // (From the end inwards.)
+            double t(double d) => end == 0 ? d : len - d;
+            final a = at(t(0), 0.006), b = at(t(w), 0.006);
+            final m = at(t(w * 0.5), 0.01);
+            final tieY = foot + (a.y - foot) * 0.42;
+            final pa = Vector3(a.x, tieY, a.z) + (b - a) * 0.12;
+            final pb = Vector3(a.x, tieY, a.z) + (b - a) * 0.42;
+            final pm = Vector3(a.x, tieY, a.z) + (b - a) * 0.27 + inward * 0.01;
+            // Over the tie: two leaves gathering in.
+            for (final (u0, u1, v0, v1) in [(a, m, pa, pm), (m, b, pm, pb)]) {
+              final q = [u0, u1, v1, v0];
+              g.face(q, cloth, toward: inward);
+              g.face(q, cloth, toward: -inward);
+            }
+            // Under it: flaring out to the foot.
+            final fa = Vector3(a.x, foot, a.z) + (b - a) * 0.02;
+            final fb = Vector3(a.x, foot, a.z) + (b - a) * 0.62;
+            final fm = (fa + fb) / 2.0 + inward * 0.014;
+            for (final (u0, u1, v0, v1) in [
+              (pa, pm, fa, fm),
+              (pm, pb, fm, fb),
+            ]) {
+              final q = [u0, u1, v1, v0];
+              g.face(q, cloth, toward: inward);
+              g.face(q, cloth, toward: -inward);
+            }
+            // The tie.
+            g.face(
+              [
+                pa + Vector3(0, 0.012, 0) + inward * 0.004,
+                pb + Vector3(0, 0.012, 0) + inward * 0.004,
+                pb + Vector3(0, -0.012, 0) + inward * 0.004,
+                pa + Vector3(0, -0.012, 0) + inward * 0.004,
+              ],
+              const Fitted(CabinAtlas.charm),
+              toward: inward,
+            );
+          }
+      }
+    }
+
+    if (curtainRun(c, sideGlass: sideGlass) case (final rear, final front)) {
+      // Down each side behind the front seats, hung straight from the
+      // roof's edge, inside the glass.
+      for (final k in [-1.0, 1.0]) {
+        run(
+          f(k > 0 ? 'curtain.right' : 'curtain.left'),
+          Vector3(rear, 0, k * (c.roofHalfWidth - 0.022)),
+          Vector3(1, 0, 0),
+          front - rear,
+          (p) => c.headroomAt(p.x) - 0.016,
+          c.sideY + 0.015,
+          Vector3(0, 0, -k),
+        );
+      }
+    } else {
+      // No cabin behind the seats: across the back glass.
+      // (Under a sloping back: forward to where it has a hand's drop.)
+      final foot = math.max(c.sideY, c.backFoot?.$2 ?? c.sideY) + 0.015;
+      var x = c.rearX + 0.028;
+      // (Never into the seats' backs.)
+      final limit = math.min(
+        c.roofRearX,
+        c.driverSeat.hip.x - seatBehind - 0.05,
+      );
+      while (x < limit && c.headroomAt(x) - foot < 0.3) {
+        x += 0.01;
+      }
+      final w = math.min(c.roofHalfWidth, c.halfWidth) - 0.03;
+      run(
+        f('curtain.back'),
+        Vector3(x, 0, -w),
+        Vector3(0, 0, 1),
+        w * 2,
+        (p) => c.headroomAt(x) - 0.016,
+        foot,
+        Vector3(1, 0, 0),
+      );
     }
   }
 

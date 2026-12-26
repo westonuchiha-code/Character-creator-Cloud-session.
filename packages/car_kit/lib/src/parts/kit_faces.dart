@@ -5,7 +5,7 @@
 /// bumper), so each is shaped again for every body:
 ///   [Headlights.boxFour]  two square lamps a side in a black box
 ///   [Headlights.slim]     a thin strip across the corner
-///   [Headlights.popUp]    lids over the lamps that swing up ('lamps')
+///   [Headlights.popUp]    lamp boxes that rise out of the body ('lamps')
 ///   [Headlights.cutIn]    lamps sunk in funnels in a smooth nose
 ///   [Grille.chromeBar]    bright bars in a dark band, lamp to lamp
 /// ([Headlights.roundEyes] and [Headlights.frogEye] are kit_retro.dart's
@@ -34,20 +34,227 @@ const _lidOff = 0.004, _lidLap = 0.02;
   );
 }
 
-/// [k]'s parts that open, on [m] (the lamps' lids).
+/// A pop-up headlamp's box on a body, in the car's side view (x toward
+/// the nose, y up), shut: its lid lies on the bonnet (hinged at its
+/// back edge) or, on a body with no bonnet, over the nose's socket
+/// (hinged at its top edge), and turns up by [open] about the hinge.
+/// The lamp is on the box's front face: under the lid's free edge, and
+/// upright when the box is up.
+class _PopUp {
+  _PopUp({
+    required this.hood,
+    required this.hinge,
+    required this.along,
+    required this.length,
+    required this.open,
+    required this.face,
+    required this.zi,
+    required this.zo,
+    required this.lift,
+    required this.band,
+  });
+
+  /// On the bonnet (else: on the nose).
+  final bool hood;
+
+  /// The hinge and the unit way from it to the lid's free edge.
+  final (double, double) hinge, along;
+
+  /// The lid's length, how far it turns (radians), the lamp face's
+  /// height.
+  final double length, open, face;
+
+  /// The lid's inner and outer edges across the car (from the middle).
+  final double zi, zo;
+
+  /// How much higher the lid lies [z] from the middle (a crowned
+  /// bonnet).
+  final double Function(double z) lift;
+
+  /// The height of the indicator's band at the socket's foot.
+  final double band;
+
+  /// How far the lid's free edge stands over the lamp face (a brow).
+  static const brow = 0.012;
+
+  /// The lid's free edge, shut.
+  (double, double) get free => at(length);
+
+  /// The point [d] along the lid from the hinge, shut.
+  (double, double) at(double d) =>
+      (hinge.$1 + along.$1 * d, hinge.$2 + along.$2 * d);
+
+  /// The lamp face's top and foot, shut: inside the body, leaning so
+  /// that it is upright once the box is up.
+  (double, double) get faceTop => at(length - brow);
+  (double, double) get faceFoot {
+    final t = faceTop;
+    return (t.$1 - face * math.sin(open), t.$2 - face * math.cos(open));
+  }
+
+  /// Out of the lid's top (unit), and out of the lamp face, shut.
+  (double, double) get normal => (-along.$2, along.$1);
+  (double, double) get faceNormal => (math.cos(open), -math.sin(open));
+
+  /// [p] turned with the box up.
+  (double, double) up((double, double) p) {
+    final dx = p.$1 - hinge.$1, dy = p.$2 - hinge.$2;
+    final c = math.cos(open), s = math.sin(open);
+    return (hinge.$1 + dx * c - dy * s, hinge.$2 + dx * s + dy * c);
+  }
+
+  /// The indicator band's height in [s]'s socket.
+  static double bandOf(OpeningMount s) =>
+      math.max(0.03, s.height * 0.28).clamp(0.0, s.height * 0.4);
+
+  /// Null: the body gives no lamp sockets to place it by.
+  static _PopUp? of(CarMounts m, OpeningMount s) {
+    final band = bandOf(s);
+    final b = m.find(MountKind.bonnet);
+    if (b is PanelMount) {
+      // The bonnet's side line, nose to hinge: its height and its half
+      // width by how far forward.
+      final line = [
+        for (final p in b.outline)
+          if (p.z > 0) p,
+      ]..sort((p, q) => q.x.compareTo(p.x));
+      if (line.length >= 2 && line.first.x - line.last.x >= 0.24) {
+        (double, double) on(double x) {
+          for (var i = 0; i + 1 < line.length; i++) {
+            final p = line[i], q = line[i + 1];
+            if (x <= p.x && x >= q.x && p.x - q.x > 1e-6) {
+              final t = (p.x - x) / (p.x - q.x);
+              return (p.y + (q.y - p.y) * t, p.z + (q.z - p.z) * t);
+            }
+          }
+          final e = x > line.first.x ? line.first : line.last;
+          return (e.y, e.z);
+        }
+
+        // (The lid is flat: it goes where the bonnet is flattest under
+        // it, as near the nose as that is; over what swell is left it
+        // lies on the swell's top.)
+        double swellAt(double xf, double xh) {
+          var most = 0.0;
+          final yf = on(xf).$1, yh = on(xh).$1;
+          for (var i = 1; i < 8; i++) {
+            final x = xh + (xf - xh) * i / 8;
+            most = math.max(
+              most,
+              on(x).$1 - (yh + (yf - yh) * (x - xh) / (xf - xh)),
+            );
+          }
+          return most;
+        }
+
+        final back = line.last.x + 0.07;
+        var xf = line.first.x - 0.035;
+        var xh = math.max(xf - 0.165, back);
+        var swell = swellAt(xf, xh);
+        for (var x = xf - 0.01; swell > 0.005 && x - back >= 0.11; x -= 0.01) {
+          final h = math.max(x - 0.165, back);
+          final sw = swellAt(x, h);
+          if (sw < swell - 1e-9) (xf, xh, swell) = (x, h, sw);
+        }
+        final yf = on(xf).$1, yh = on(xh).$1;
+        final off = swell + _lidOff;
+        final len = math.sqrt((xf - xh) * (xf - xh) + (yf - yh) * (yf - yh));
+        final ux = (xf - xh) / len, uy = (yf - yh) / len;
+        final w = s.width.clamp(0.16, 0.21);
+        // (Clear of the nose's rounded corners.)
+        final zo = [
+          s.centre.z.abs() + w / 2,
+          line.first.z - 0.012,
+          on(xf).$2 - 0.03,
+          on(xh).$2 - 0.03,
+        ].reduce(math.min);
+        final zi = math.max(zo - w, 0.1);
+        const open = lampBoxHoodOpen;
+        // The lamp face reaches from under the lid's brow down to where
+        // the lid lay, the box up (just clear of it: over the opening
+        // it leaves, never through it).
+        final d = len - brow;
+        final c = math.cos(open), sn = math.sin(open);
+        final tx = xh + d * (ux * c - uy * sn);
+        final ty = yh + off + d * (ux * sn + uy * c);
+        final lay = yh + off + (tx - xh) * uy / ux;
+        final face = (ty - lay - 0.002).clamp(0.03, 0.11);
+        return _PopUp(
+          hood: true,
+          hinge: (xh, yh + off),
+          along: (ux, uy),
+          length: len,
+          open: open,
+          face: face,
+          zi: zi,
+          zo: zo,
+          lift: b.crownAt,
+          band: band,
+        );
+      }
+    }
+    // No bonnet: the lid is the plate over the socket (over the
+    // indicator's band), the box swings out of the nose.
+    final fr = _Frame.of(s);
+    final (et, _, ei, eo) = _lidLaps(m, s);
+    final hh = s.height / 2, hw = s.width / 2;
+    final top = fr.at(0, hh + et, _lidOff),
+        foot = fr.at(0, -hh + band, _lidOff);
+    final len = (top - foot).length;
+    final ux = (foot.x - top.x) / len, uy = (foot.y - top.y) / len;
+    const open = lampBoxNoseOpen;
+    final d = len - brow;
+    final c = math.cos(open), sn = math.sin(open);
+    // (No lower, up, than the lid's own foot shut: the indicator under
+    // it stays in sight; no deeper, shut, than the nose has room.)
+    final ty = top.y + d * (ux * sn + uy * c);
+    final face = [
+      0.07,
+      ty - foot.y,
+      (s.depth + 0.022 - _lidOff) / sn,
+    ].reduce(math.min);
+    final zc = s.centre.z.abs();
+    return _PopUp(
+      hood: false,
+      hinge: (top.x, top.y),
+      along: (ux, uy),
+      length: len,
+      open: open,
+      face: math.max(face, 0.03),
+      zi: zc - hw - ei,
+      zo: zc + hw + eo,
+      lift: (_) => 0,
+      band: band,
+    );
+  }
+}
+
+/// [k]'s pieces that are inside the body until a part opens, by name:
+/// the part's id (a pop-up lamp's box under its lid).
+Map<String, String> kitShownWith(KitSpec k) => {
+  if (k.headlights.lids)
+    for (final s in const ['right', 'left']) ...{
+      'lid.head.$s.under': lampLidsId,
+      'lid.head.$s.box': lampLidsId,
+      'light.head.$s': lampLidsId,
+      'lens.head.$s': lampLidsId,
+    },
+};
+
+/// [k]'s parts that open, on [m] (the pop-up lamps' boxes).
 List<CarMover> kitMovers(KitSpec k, CarMounts m) {
   if (!k.headlights.lids) return const [];
   final s = m.find(MountKind.headSocket, CarSide.right);
   if (s is! OpeningMount) return const [];
-  final fr = _Frame.of(s);
-  final hinge = fr.at(0, s.height / 2 + _lidLaps(m, s).$1, _lidOff);
-  // (One line across the car: the two lids' hinges.)
+  final box = _PopUp.of(m, s);
+  if (box == null) return const [];
+  // (One line across the car: the two boxes' hinges.)
   return [
     CarMover(
       lampLidsId,
-      Vector3(hinge.x, hinge.y, 0),
+      Vector3(box.hinge.$1, box.hinge.$2 + box.lift((box.zi + box.zo) / 2), 0),
       Vector3(0, 0, 1),
-      lampLidsOpen,
+      box.open,
     ),
   ];
 }
@@ -377,62 +584,185 @@ extension _Faces on _Kit {
     _boxCovers(mount.side, fr, hw, hh);
   }
 
-  // --- Pop-up lids ----------------------------------------------------------
+  // --- Pop-up headlamps -----------------------------------------------------
 
-  /// [Headlights.popUp]'s lid over [mount]'s socket ([fr], [hw] by [hh]
-  /// halves): a plate in the body colour lying on the nose, a dark line
-  /// round it, a cheek down each end; it turns up about its top edge
-  /// with [lampLidsId].
-  void _lampLid(OpeningMount mount, _Frame fr, double hw, double hh) {
-    final s = mount.side.name;
+  /// [Headlights.popUp] at [mount]'s corner ([fr], [hw] by [hh] halves):
+  /// a lamp box that rises with [lampLidsId]. Its lid, in the body
+  /// colour, lies on the bonnet (on a body with none: over the nose's
+  /// socket); the lamp is on the box's front face, hidden in the body
+  /// until the box is up. The socket in the nose is plated over in the
+  /// body colour; the indicator stays in a band at its foot, in sight
+  /// with the lamps down. [tint]: the lamp's glass.
+  void _lampBox(OpeningMount mount, _Frame fr, double hw, double hh, int tint) {
+    final box = _PopUp.of(m, mount);
+    if (box == null) return;
+    final s = mount.side.name, sg = mount.side.sign;
     final lid = f('lid.head.$s', paint: true, extra: true, mover: lampLidsId);
     final under = f('lid.head.$s.under', extra: true, mover: lampLidsId);
-    const z = _lidOff;
-    // (Across, the frame's first way is outboard.)
-    final (et, eb, ei, eo) = _lidLaps(m, mount);
-    final x0 = -hw - ei, x1 = hw + eo, y0 = -hh - eb, y1 = hh + et;
-    final q = [
-      fr.at(x0, y1, z),
-      fr.at(x1, y1, z),
-      fr.at(x1, y0, z),
-      fr.at(x0, y0, z),
-    ];
-    lid.face(q, _nosePaint, toward: fr.n);
-    under.face([for (final p in q) p - fr.n * 0.001], _black, toward: -fr.n);
-    // Its ends: with the lid up they close its sides (shut, they lie in
-    // the socket).
-    final back = math.min(0.026, mount.depth - 0.004);
-    if (back > 0.008) {
-      for (final x in [-hw + 0.003, hw - 0.003]) {
-        final t = [
-          fr.at(x, hh - 0.002, z - 0.001),
-          fr.at(x, -hh + 0.002, z - 0.001),
-          fr.at(x, hh - 0.002, -back),
-        ];
-        final out = fr.a * (x < 0 ? -1.0 : 1.0);
-        lid.face(t, _nosePaint, toward: out);
-        under.face(t, _black, toward: -out);
-      }
-    }
-    // The line round the lid: a dark margin on the nose.
-    const m0 = 0.004;
+    // (The box's sides, in the body colour: in the body, the box down.)
+    final sides = f(
+      'lid.head.$s.box',
+      paint: true,
+      extra: true,
+      mover: lampLidsId,
+    );
+    final lens = f('light.head.$s', mover: lampLidsId);
+    final glass = f('lens.head.$s', clear: tint, mover: lampLidsId);
+    // (What lies on the nose sorts as the nose's other skins do.)
     final line = f('lamp.head.$s');
-    for (final (a0, a1, b0, b1) in [
-      (x0 - m0, x1 + m0, y1, y1 + m0),
-      (x0 - m0, x1 + m0, y0 - m0, y0),
-      (x0 - m0, x0, y0, y1),
-      (x1, x1 + m0, y0, y1),
-    ]) {
+    final tile = Atlas.head;
+    final (et, _, ei, eo) = _lidLaps(m, mount);
+    final x0 = -hw - ei, x1 = hw + eo;
+    final yBand = -hh + box.band, yTop = hh + et;
+
+    // The indicator: a band across the socket's foot (the tile's outer
+    // nine columns), set back in the socket as every lens is; over it a
+    // shelf in the body colour from the plate (or the lid) back to it.
+    const zInd = -0.013;
+    f('pod.$s', paint: true, extra: true, onNose: true).face(
+      [
+        fr.at(x0, yBand, _lidOff),
+        fr.at(x1, yBand, _lidOff),
+        fr.at(hw, yBand, zInd),
+        fr.at(-hw, yBand, zInd),
+      ],
+      _nosePaint,
+      toward: -fr.u,
+    );
+    f('light.head.$s.ind', onNose: true).face(
+      [
+        fr.at(-hw, yBand, zInd),
+        fr.at(hw, yBand, zInd),
+        fr.at(hw, -hh, zInd),
+        fr.at(-hw, -hh, zInd),
+      ],
+      Mapped((p) {
+        final (x, y) = fr.of(p);
+        return tile.at(
+          (0.5 - x / (2 * hw)) * 9 / tile.w,
+          (yBand - y) / box.band,
+        );
+      }),
+      toward: fr.n,
+      lamp: true,
+    );
+
+    // The box, shut. (Across: the lid's edges; the cheeks and the lamp
+    // stand a little in from them.)
+    Vector3 p((double, double) at, double z) =>
+        Vector3(at.$1, at.$2 + box.lift(z), sg * z);
+    final zi = box.zi, zo = box.zo;
+    final n = Vector3(box.normal.$1, box.normal.$2, 0);
+    // (The box lies on the bonnet, or on the nose, as a skin on a
+    // bigger panel: it sorts as if well off it, its own pieces among
+    // themselves by which is nearer.)
+    final off = box.hood ? n * 0.5 : _onNose;
+    for (final on in [lid, under, sides, lens, glass]) {
+      on.sortBy = off;
+    }
+    // (What stays on the body under the box, its seam and the opening,
+    // sorts between the panel and the box.)
+    final onBody = box.hood ? n * 0.2 : _onNose;
+    line.sortBy = onBody;
+    final nf = Vector3(box.faceNormal.$1, box.faceNormal.$2, 0);
+    final hinge = box.hinge, free = box.free;
+    final top = box.faceTop, foot = box.faceFoot;
+    final q = [p(hinge, zi), p(hinge, zo), p(free, zo), p(free, zi)];
+    lid.face(q, _nosePaint, toward: n);
+    under.face([for (final v in q) v - n * 0.0015], _black, toward: -n);
+    // Round the lid: a dark line on the body. (With the box up its dark
+    // floor lies over the opening it leaves. On the nose the line stops
+    // at the lid's foot: the indicator's band is under it.)
+    const edge = 0.004;
+    final h0 = box.at(-edge), f0 = box.at(box.length + (box.hood ? edge : 0));
+    final hl = box.at(0), fl = box.free;
+    Vector3 low((double, double) at, double z) => p(at, z) - n * 0.002;
+    for (final (i, (a, za, b, zb)) in [
+      (h0, zi - edge, hl, zo + edge),
+      (hl, zi - edge, fl, zi),
+      (hl, zo, fl, zo + edge),
+      (fl, zi - edge, f0, zo + edge),
+    ].indexed) {
+      if (i == 3 && !box.hood) continue;
       line.face(
-        [
-          fr.at(a0, b1, 0.0015),
-          fr.at(a1, b1, 0.0015),
-          fr.at(a1, b0, 0.0015),
-          fr.at(a0, b0, 0.0015),
-        ],
+        [low(a, za), low(a, zb), low(b, zb), low(b, za)],
         _black,
-        toward: fr.n,
+        toward: n,
       );
+    }
+    const inset = 0.007;
+    final ci = zi + inset, co = zo - inset;
+    for (final (z, out) in [(ci, -sg), (co, sg)]) {
+      final t = [p(hinge, z), p(top, z), p(foot, z)];
+      sides.face(t, _nosePaint, toward: Vector3(0, 0, out));
+      under.face(
+        [for (final v in t) v - Vector3(0, 0, out * 0.0015)],
+        _black,
+        toward: Vector3(0, 0, -out),
+      );
+    }
+    // Its floor (seen from low down, the box up).
+    under.face(
+      [p(hinge, ci), p(hinge, co), p(foot, co), p(foot, ci)],
+      _black,
+      toward: -n,
+    );
+    // The front: a dark surround, the lamp in it, its glass.
+    under.face(
+      [p(top, ci), p(top, co), p(foot, co), p(foot, ci)],
+      _black,
+      toward: nf,
+    );
+    const rim = 0.008;
+    final down = Vector3(foot.$1 - top.$1, foot.$2 - top.$2, 0) / box.face;
+    Vector3 on(double z, double d, double off) =>
+        p(top, z) + down * d + nf * off;
+    final li = ci + rim, lo = co - rim;
+    lens.face(
+      [
+        on(li, rim, 0.002),
+        on(lo, rim, 0.002),
+        on(lo, box.face - rim, 0.002),
+        on(li, box.face - rim, 0.002),
+      ],
+      Mapped((v) {
+        // (The tile's lamp: from its ninth column, the indicator's
+        // end, outboard.)
+        final across = ((lo - v.z.abs()) / (lo - li)).clamp(0.0, 1.0);
+        final dn = (v - p(top, v.z.abs())).dot(down);
+        return tile.at(
+          (9.3 + across * (tile.w - 9.3)) / tile.w,
+          (dn - rim) / (box.face - 2 * rim),
+        );
+      }),
+      toward: nf,
+      lamp: true,
+    );
+    glass.face(
+      [
+        on(li, rim, 0.004),
+        on(lo, rim, 0.004),
+        on(lo, box.face - rim, 0.004),
+        on(li, box.face - rim, 0.004),
+      ],
+      _none,
+      toward: nf,
+    );
+
+    if (box.hood) {
+      // The socket's plate: the nose is smooth, lamps down or up.
+      final plate = [
+        fr.at(x0, yTop, _lidOff),
+        fr.at(x1, yTop, _lidOff),
+        fr.at(x1, yBand, _lidOff),
+        fr.at(x0, yBand, _lidOff),
+      ];
+      f(
+        'pod.$s',
+        paint: true,
+        extra: true,
+        onNose: true,
+      ).face(plate, _nosePaint, toward: fr.n);
     }
   }
 

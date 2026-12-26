@@ -26,6 +26,8 @@ import 'finishes.dart';
 import 'wet_ground.dart';
 import 'ground_edges.dart';
 import 'ground_variety.dart';
+import 'night_art.dart';
+import 'shadow_art.dart';
 import 'nature_photos.dart'
     show
         buildingFinish,
@@ -58,6 +60,9 @@ part 'closure_build.dart';
 part 'edge_build.dart';
 part 'fence_build.dart';
 part 'ground_build.dart';
+part 'halo_build.dart';
+part 'shadow_build.dart';
+part 'wet_shine_build.dart';
 part 'landform_build.dart';
 part 'lining_build.dart';
 part 'openings.dart';
@@ -68,6 +73,7 @@ part 'street_build.dart';
 part 'track_build.dart';
 part 'wire_build.dart';
 part 'terrain_build.dart';
+part 'sky_build.dart';
 
 /// The engine's sort groups a room draws in ([Node.sortGroup]): where
 /// its walls, doors, windows and objects overlap on screen the nearer is
@@ -478,9 +484,46 @@ RoomModel buildRoomModel(
       root.children.add(_drape(d, part, y));
     } else {
       root.children.add(part);
+      // (Outdoors, standing on the ground: the shadow it stands in.)
+      if (d.outdoor &&
+          wall == null &&
+          t.mount == RoomMount.floor &&
+          !t.cover &&
+          o.level == 0 &&
+          o.on == null &&
+          hasGround(d)) {
+        if (_objectShadow(d, o.id, part) case final s?) part.children.add(s);
+      }
     }
     final l = t.tags.light;
     if (l != null) {
+      // (Outdoors: the halo round its lamp, shown while it is on.)
+      // (Under its glow part where it has one, so in the file it shows
+      // and hides with the glow, as a game switches a light already.)
+      if (d.outdoor) {
+        RoomPart? glow;
+        for (final c in part.children) {
+          if (c.extras['glow'] == true &&
+              c.position.length2 == 0 &&
+              (c.rotation.w - 1).abs() < 1e-9) {
+            glow = c;
+            break;
+          }
+        }
+        (glow ?? part).children.add(
+          _haloPart(
+            o.id,
+            l,
+            o.flag('on'),
+            [
+              for (final v in t.tags.states)
+                if (PlacedObject.glows(v)) v,
+            ],
+            outdoorNight(d),
+            withGlow: glow != null,
+          ),
+        );
+      }
       lights.add(
         RoomLight(
           o.id,
@@ -520,13 +563,24 @@ RoomModel buildRoomModel(
   if (d.outdoor && d.backdrop != AreaBackdrop.none) {
     root.children.add(_areaBackdrop(d));
   }
+  // (What is in its sky: clouds, the sun, the moon, stars.)
+  if (d.outdoor) root.children.add(_skyPart(d));
   if (d.marks.isNotEmpty) root.children.addAll(_markParts(d));
+
+  // (The dark band along each building's foot: shadow_build.dart.)
+  if (d.outdoor && hasGround(d)) {
+    for (final b in d.buildings) {
+      if (_buildingShadow(d, b) case final s?) root.children.add(s);
+    }
+  }
 
   // (Puddles after rain: on the streets, tinted by the lights near them;
   // shown when wet, puddle_build.dart.)
   if (d.outdoor && d.streets.isNotEmpty) {
     final puddles = _puddleParts(d, root, lights);
     root.children.addAll(puddles);
+    // (The shine of the wet streets and puddles: wet_shine_build.dart.)
+    final shine = _wetShineParts(d, root, lights);
     final wet = <String, String>{};
     void looks(RoomPart p) {
       if (p.extras case {'dry': final String a, 'wet': final String b}) {
@@ -539,6 +593,7 @@ RoomModel buildRoomModel(
     root.extras['weather'] = {
       'wet': d.rainy ? round4(d.wet) : 0,
       'puddles': [for (final p in puddles) p.name],
+      'shine': shine,
       'wetMaterials': wet,
     };
   }
@@ -2751,6 +2806,21 @@ class RoomView {
     _ceiling?.visible = inside && eye.y < d.height;
   }
 
+  /// Keeps the sky (`area_sky`) round a camera at [eye] (room space),
+  /// its dome [far] of the way to the view's [drawDistance]: what a game
+  /// does with it, so its clouds and stars are never cut off by how far
+  /// the view draws, wherever the camera stands. No sky: nothing.
+  /// ([skyDomeFar]: its stars, a little past its dome and set back as
+  /// its layer is, still inside the view.)
+  void skyAt(Vector3 eye, double drawDistance, {double far = skyDomeFar}) {
+    final r = skyRadius(model.design);
+    for (final n in _named[skyNode] ?? const <Node>[]) {
+      n
+        ..position = eye.clone()
+        ..scale = Vector3.all(drawDistance * far / r);
+    }
+  }
+
   /// Switches object [id]'s light: its glow, and its point light (no
   /// rebuild). False: it has neither (a switch's lamp glows without a
   /// point light).
@@ -2760,6 +2830,9 @@ class RoomView {
     if (i < 0 && glows == null) return false;
     if (i >= 0) {
       lights[i].intensity = on ? lightIntensity * model.lights[i].tag.power : 0;
+    }
+    for (final n in _named['${id}_halo'] ?? const <Node>[]) {
+      n.visible = on;
     }
     for (final n in glows ?? const <Node>[]) {
       final name = n.material?.name ?? '';
@@ -2960,6 +3033,13 @@ Surface? texturedSurface(String material) {
   return _texSurfaces[material] =
       switch (kind) {
         'tex' => Surface(texture: img, name: material),
+        // (A shadow: its picture multiplied into what is under it.)
+        'shade' => Surface(
+          texture: img,
+          lit: false,
+          clear: shadowClear,
+          name: material,
+        ),
         'glow' => Surface(texture: img, lit: false, name: material),
         'dim' => Surface(texture: img, color: dimColour, name: material),
         _ => null,
@@ -2989,6 +3069,33 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
     fogged: false,
     doubleSided: true,
     name: 'backdrop',
+  );
+  // (The sky's clouds, and its sun, moon and stars added over it.)
+  surfaces[skyMaterial] = Surface(
+    lit: false,
+    fogged: false,
+    doubleSided: true,
+    name: skyMaterial,
+  );
+  surfaces[skyGlowMaterial] = Surface(
+    lit: false,
+    fogged: false,
+    clear: skyGlowClear,
+    doubleSided: true,
+    name: skyGlowMaterial,
+  );
+  // (A light's halo: its colours added over what is behind it.)
+  // (A wet street's shine: added too, most at a low angle.)
+  surfaces[wetShineMaterial] = Surface(
+    lit: false,
+    clear: wetShineClear,
+    name: wetShineMaterial,
+  );
+  surfaces[haloMaterial] = Surface(
+    lit: false,
+    clear: haloClear,
+    doubleSided: true,
+    name: haloMaterial,
   );
   surfaces['dim'] = Surface(color: dimColour, name: 'dim');
   // (Puddles: their light in their colours.)
@@ -3047,7 +3154,11 @@ Future<RoomView> instantiateRoom(RoomModel m) async {
       // (A look it does not show now: hidden, [RoomView.setLook].)
       visible: p.visible && p.extras['visible'] != false,
       layer: layer,
-      depthBias: under ? p.layer * 0.01 : (onTop ? 0.01 : 0),
+      // (`depthBias` of its own: the sky's, which stands at its own
+      // distance and is not set back as a ground layer is.)
+      depthBias:
+          (p.extras['depthBias'] as num?)?.toDouble() ??
+          (under ? p.layer * 0.01 : (onTop ? 0.01 : 0)),
       // (The ground sorts by its triangles' middles, set back into it
       // (terrainSortBack); the exact sort's pairs would cost too much.)
       sortGroup: under ? 0 : roomSortGroupOf(layer),

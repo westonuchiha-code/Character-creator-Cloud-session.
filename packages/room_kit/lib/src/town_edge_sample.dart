@@ -14,6 +14,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'road_furniture.dart';
 import 'rules.dart';
 
 /// The lakeside edge of town (see the library comment).
@@ -26,6 +27,7 @@ RoomDesign _townEdge() {
     depth: 100,
     floor: 'phGrass',
     outdoor: true,
+    backdrop: AreaBackdrop.hills,
     sky: 0xFF8CC0EC,
   );
   var t = RoomTerrain.flat(d);
@@ -307,5 +309,7 @@ RoomDesign _townEdge() {
     // (Reeds right at the water's edge.)
     put(type, x, z, spread: 0.5, dry: type == 'ntReeds' ? 0.1 : 0.8);
   }
+  // Lantern posts along both pavements, lit from dusk.
+  d = lineStreet(d, 'street1', 'sfLampPost', gap: 13).$1;
   return d;
 }

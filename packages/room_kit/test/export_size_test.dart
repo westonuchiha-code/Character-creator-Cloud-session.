@@ -12,8 +12,13 @@ void main() {
     for (final d in [startRoom, ...roomSamples]) {
       final glb = exportRoomGlb(d);
       final extras = glbJson(glb)['extras'] as Map;
-      // (The looks an object does not show now are hidden: not in it.)
-      final real = glbMeshBox(glb, skip: (x) => x['visible'] == false);
+      // (The looks an object does not show now are hidden: not in it.
+      // Nor is the sky over an outdoor area: its dome is no part of the
+      // place.)
+      final real = glbMeshBox(
+        glb,
+        skip: (x) => x['visible'] == false || x['sky'] != null,
+      );
       final why = d.name;
       final (lo, hi) = readExportBounds(extras['bounds'])!;
       final size = (extras['size'] as List).cast<num>();

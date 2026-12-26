@@ -254,7 +254,8 @@ void main() {
         expect(glass.mesh!.triangleCount, glow.mesh!.triangleCount);
         expect(glass.extras['visible'], lit ? false : isNull, reason: b.id);
         expect(glow.extras['visible'], lit ? isNull : false, reason: b.id);
-        expect(glow.material, 'glow');
+        // (The lit twin: the rooms behind the glass, night_art.dart.)
+        expect(glow.material, litWindowsMaterial);
       }
     }
   });

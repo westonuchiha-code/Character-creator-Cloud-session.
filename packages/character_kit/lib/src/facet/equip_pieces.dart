@@ -1508,7 +1508,7 @@ EquipPiece? _bottomPiece(CharacterDesign d, FacetLook look, String end) {
     FacetBuilder(Tex.page.toDouble()),
     FacetBuilder(Tex.page.toDouble()),
   );
-  final legs = FacetBuilder(Tex.page.toDouble());
+  final legs = FacetBuilder(Tex.page.toDouble())..apart = true;
   final hem = FacetBuilder(Tex.page.toDouble());
   for (final side in [1.0, -1.0]) {
     buildLeg(legs, s, side, hem: hem);
@@ -1627,10 +1627,10 @@ double _shoeTopT(FacetSpec s) =>
 /// the same on every body (as the shoe reaches on the Large frame, if
 /// it fits it).
 String shoeHemEnd(FacetSpec s) {
-  final id = s.shoePart;
+  // (The base set's shoes are worn as their style, which is their id.)
+  final id = s.shoePart ?? s.shoes.name;
   if (id == barefootId) return hemBare;
   String by(FacetSpec on) => _shoeTopT(on) <= bootShaftT ? hemInside : hemOver;
-  if (id == null) return by(s);
   return _hemEnds[id] ??= switch ((
     facetBaseDesigns.where((d) => d.body == 'lean').firstOrNull,
     FacetParts.shoes(id),
@@ -1776,9 +1776,9 @@ EquipPiece? _sockPiece(CharacterDesign d, FacetLook look) {
     worn.copyWith(socks: 'plain').toSpec(),
     look.textureScale,
   );
-  final legs = FacetBuilder(Tex.page.toDouble());
+  final legs = FacetBuilder(Tex.page.toDouble())..apart = true;
   final hem = FacetBuilder(Tex.page.toDouble());
-  final tube = FacetBuilder(Tex.page.toDouble());
+  final tube = FacetBuilder(Tex.page.toDouble())..apart = true;
   for (final side in [1.0, -1.0]) {
     buildLeg(legs, s, side, hem: hem);
     part.build?.call(tube, s, side);

@@ -12,6 +12,7 @@ import '../design.dart';
 import '../paint/finish.dart';
 import '../paint/livery.dart';
 import '../paint/page.dart';
+import '../paint/patterns.dart';
 import '../paint/tiles.dart';
 import '../parts/kit.dart';
 import '../parts/kit_paint.dart';
@@ -78,8 +79,10 @@ Uint32List paintHotHatch(CarDesign d) {
   double artV(double h) => (h - _S.base) / (_S.crease - _S.base);
   // The paint (panels on the enamel grain, bumpers on the plastic) and
   // the second colour.
-  final coat = Coat(finish, paint);
-  final coat2 = tone == TwoTone.mono ? coat : Coat(finish, paint2);
+  final coat = Coat(finish, paint, shift: col('paintShift'));
+  final coat2 = tone == TwoTone.mono
+      ? coat
+      : SecondFinish.of(d).coat(finish, paint2);
   // The livery: its colours laid over the paint by where a point is on
   // the car (so a stripe runs on from region to region).
   final livery = LiveryPaint(CarKit.liveryOf(d), hatchLiveryFrame);
@@ -232,7 +235,11 @@ Uint32List paintHotHatch(CarDesign d) {
     final (_, topH, _) = hatchLiveryFrame.at(PanelFace.top, u, v);
     var c =
         (livery.coat(PanelFace.top, s * _S.ks, topH, z * _S.kz, x, y) ??
-                (roofs ? roofCoat : coat))
+                (roofs
+                    ? roofCoat
+                    : (tone == TwoTone.bonnet && _inside(s, z, bonnet)
+                          ? coat2
+                          : coat)))
             .at(x, y, roofs ? 1 : 0.85);
     if (_outline(s, z, bonnet) < texel * 0.55) return line(c);
     if (s < _S.bonnetS1) {

@@ -29,7 +29,8 @@ List<CarPiece> buildAero(
   CarMounts m,
   KitSkin skin, {
   Set<String> movers = const {},
-}) => (_Aero(a, m, skin, movers)..all()).finish();
+  Map<String, (double, double)> lids = const {},
+}) => (_Aero(a, m, skin, movers, lids)..all()).finish();
 
 final _trim = Fitted(Atlas.trim), _black = Fitted(Atlas.well);
 final _chrome = Fitted(Atlas.chrome), _iron = Fitted(Atlas.iron);
@@ -184,11 +185,15 @@ class _Lid {
 }
 
 class _Aero {
-  _Aero(this.a, this.m, this.skin, this.movers);
+  _Aero(this.a, this.m, this.skin, this.movers, this.lids);
   final AeroSpec a;
   final CarMounts m;
   final KitSkin skin;
   final Set<String> movers;
+
+  /// How far along the car each lid that opens reaches (by its mover's
+  /// id: the hatch, a boot lid, the cover over a rear engine).
+  final Map<String, (double, double)> lids;
 
   final _facets = <String, Facets>{};
   final _paint = <String>{};
@@ -427,14 +432,18 @@ class _Aero {
   void overfenders() {
     final kind = a.overfenders;
     if (kind == Overfenders.none) return;
+    if (kind == Overfenders.skirts) return fenderSkirts();
     const steps = 4, legBand = 0.028;
-    final w = kind.widen;
+    final w = kind.stands;
     final band = switch (kind) {
+      Overfenders.box => 0.1,
+      Overfenders.fatRear => 0.085,
       Overfenders.bubble => 0.07,
       Overfenders.offroad => 0.06,
       _ => 0.058,
     };
     for (final arch in m.arches) {
+      if (kind.rearOnly && arch.axle == Axle.front) continue;
       final k = arch.side.sign;
       final hub = arch.hub;
       final zs = hub.z.abs() + arch.maxWheelWidth / 2;
@@ -445,6 +454,27 @@ class _Aero {
       final ground =
           (sill is LineMount ? sill.groundHeight : hub.y - 0.45 * rv) + 0.004;
       final yb = ground < hub.y ? ground : hub.y - 0.03;
+      // (A box flare stands well off the side: where a hinged door's
+      // foot lies over part of the arch, the flare keeps under its shut
+      // line there; over the door, the door would swing through it. A
+      // door cut right round the arch, as a cab-over's, clears it as
+      // it opens.)
+      final shut = <(double, double, double)>[];
+      if (kind == Overfenders.box) {
+        for (final d in m.all) {
+          if (d is! DoorMount || d.side != arch.side || d.cut.isEmpty) continue;
+          if (d.door != DoorKind.hinged) continue;
+          final x0 = d.cut.map((p) => p.x).reduce(math.min);
+          final x1 = d.cut.map((p) => p.x).reduce(math.max);
+          final r = arch.archRadius * 0.6;
+          if (arch.hub.x - r > x0 && arch.hub.x + r < x1) continue;
+          // (Only a door whose foot is up over the arch: one that runs
+          // down beside the wheel ends where the flare's leg does.)
+          final low = d.cut.map((p) => p.y).reduce(math.min);
+          if (low < arch.hub.y + 0.6 * arch.archRadius) continue;
+          shut.add((x0, x1, low));
+        }
+      }
       final fl = f(
         'flare.${arch.axle.name}.${arch.side.name}',
         fin: kind != Overfenders.offroad,
@@ -466,22 +496,43 @@ class _Aero {
       final mids = <Vector3>[];
       void ring(double c, double s, double y0, double bw) {
         final x = hub.x + c * (rv + bw);
+        // (Under a door's foot: no higher than its shut line.)
+        double under(double x, double y) {
+          for (final (x0, x1, low) in shut) {
+            if (x > x0 - 0.01 && x < x1 + 0.01 && y > low - 0.03) {
+              return low - 0.03;
+            }
+          }
+          return y;
+        }
+
         if (x.abs() > clearX &&
             x.abs() > hub.x.abs() &&
             y0 + s * rv < clearY + 0.01) {
           return;
         }
         Vector3 on(double rad, double dz) {
-          final x = hub.x + c * rad, y = y0 + s * rad;
+          final x = hub.x + c * rad, y = under(x, y0 + s * rad);
           return Vector3(x, y, k * (_bodyZ(arch, x, y) + dz));
         }
 
         Vector3 out(double rad, double dz) {
-          final y = y0 + s * rad;
+          final y = under(hub.x + c * rad, y0 + s * rad);
           return Vector3(hub.x + c * rad, y, k * (_sideZ(arch, y) + dz));
         }
 
+        // (A box flare: its outer edge square at the shoulders.)
+        final sq = math.min(
+          1.3,
+          1 / math.max(c.abs(), s.abs()).clamp(0.5, 1.0),
+        );
         rings.add(switch (kind) {
+          Overfenders.box => [
+            on((rv + bw) * sq, 0.004),
+            out((rv + bw) * sq - 0.016, w),
+            out(rv + 0.004, w - 0.004),
+            on(rv, 0.003),
+          ],
           Overfenders.riveted => [
             on(rv + bw, 0.004),
             on(rv + bw - 0.02, 0.007),
@@ -541,6 +592,62 @@ class _Aero {
       }
       fl.face(rings.first, face, toward: -_up);
       fl.face(rings.last, face, toward: -_up);
+    }
+  }
+
+  /// Fender skirts: a cover over each rear arch, down past the hub.
+  void fenderSkirts() {
+    const steps = 6;
+    for (final arch in m.arches) {
+      if (arch.axle == Axle.front) continue;
+      final k = arch.side.sign;
+      final hub = arch.hub;
+      final r = arch.archRadius + 0.014;
+      final yb = hub.y - 0.18 * arch.archRadius;
+      final fl = f('flare.${arch.axle.name}.${arch.side.name}', fin: true);
+      // Round its edge: the chord's front end, over the top, the back.
+      final edge = <(double, double)>[
+        (hub.x + r, yb),
+        for (var j = 0; j <= steps; j++)
+          (
+            hub.x + r * math.cos(math.pi * j / steps),
+            hub.y + r * math.sin(math.pi * j / steps),
+          ),
+        (hub.x - r, yb),
+      ];
+      // (Flat, at the side's widest under it.)
+      var z = 0.0;
+      for (final (_, y) in edge) {
+        z = math.max(z, _sideZ(arch, y));
+      }
+      final lip = [for (final (x, y) in edge) Vector3(x, y, k * (z + 0.003))];
+      final face = [
+        for (final (x, y) in edge)
+          Vector3(
+            hub.x + (x - hub.x) * 0.97,
+            y == yb ? y : hub.y + (y - hub.y) * 0.97,
+            k * (z + 0.012),
+          ),
+      ];
+      // (In strips up from the chord: each sorts by its own middle.)
+      for (var i = 0, j = face.length - 1; i + 1 < j; i++, j--) {
+        fl.face(
+          i + 1 == j - 1
+              ? [face[i], face[i + 1], face[j]]
+              : [face[i], face[i + 1], face[j - 1], face[j]],
+          _fin,
+          toward: Vector3(0, 0, k),
+        );
+      }
+      for (var i = 0; i < edge.length; i++) {
+        final n = (i + 1) % edge.length;
+        final mid = (lip[i] + lip[n]) / 2.0;
+        fl.face(
+          [lip[i], lip[n], face[n], face[i]],
+          _fin,
+          toward: mid - Vector3(hub.x, hub.y + 0.1, mid.z),
+        );
+      }
     }
   }
 
@@ -664,6 +771,40 @@ class _Aero {
               o + across * 0.115 + _up * 0.036 + n * 0.035,
               o + across * 0.115 - _up * 0.018 + n * 0.035,
               o + across * 0.01 - _up * 0.018 + n * 0.035,
+            ],
+            glass,
+            toward: n,
+          );
+        case Mirrors.bus:
+          // A tall mirror standing well out and forward on two long
+          // stalks from the door's corner.
+          final at = mount.at;
+          final mir = f(name, mover: _doorAt(side, at));
+          final head = at + out * 0.15 - back * 0.05 + _up * 0.03;
+          for (final dy in [0.075, -0.06]) {
+            mir.loft(
+              _rings(
+                // (To the head's inner edge, not into it.)
+                [
+                  at + out * flushGap + _up * (dy * 0.35),
+                  head + _up * dy - across * 0.06,
+                ],
+                _up,
+                _rect(-0.006, 0.006, -0.006, 0.006),
+              ),
+              _chrome,
+              open: 'both',
+            );
+          }
+          List<Vector3> ring(double z) => [
+            for (final (x, y) in _rect(-0.05, 0.05, -0.105, 0.105))
+              head + across * x + _up * y + n * z,
+          ];
+          mir.loft([ring(-0.012), ring(0.012)], _chrome);
+          mir.face(
+            [
+              for (final (x, y) in _rect(-0.042, 0.042, -0.097, 0.097))
+                head + across * x + _up * y + n * 0.016,
             ],
             glass,
             toward: n,
@@ -808,7 +949,11 @@ class _Aero {
         // Its mouth forward under a short brow, dark inside.
         final d0 = 0.3 * l, d1 = math.min(d0 + 0.3, 0.8 * l);
         final hw = math.min(0.13, lid.half - 0.12);
-        const hm = 0.075, hr = 0.012, deep = 0.04;
+        // (Lower on a short bonnet, as it is shorter.)
+        final hm = l < bonnetRoom
+            ? 0.075 * ((d1 - d0) / 0.24).clamp(0.6, 1.0)
+            : 0.075;
+        const hr = 0.012, deep = 0.04;
         for (final k in [1.0, -1.0]) {
           final z = k * hw, zr = k * hw * 0.8;
           b.face(
@@ -865,8 +1010,10 @@ class _Aero {
         );
       case BonnetStyle.twinVents:
         final zc = math.min(0.27, lid.half - 0.2);
+        // (As many as a short bonnet's length takes.)
+        final count = ((0.7 * l - 0.062) / 0.095).floor().clamp(0, 2) + 1;
         for (final k in [1.0, -1.0]) {
-          for (var i = 0; i < 3; i++) {
+          for (var i = 0; i < count; i++) {
             final d = 0.2 * l + i * 0.095;
             _wedge(
               b,
@@ -883,10 +1030,12 @@ class _Aero {
         // A wide duct that lets the heat out behind, louvres beside it.
         final hw = math.min(0.19, lid.half - 0.2);
         final d0 = 0.22 * l;
-        _wedge(b, lid, d0, d0 + 0.3, -hw, hw, 0.045, slot: 0.045);
+        final short = l < bonnetRoom;
+        final duct = short ? math.min(0.3, 0.9 * l - d0) : 0.3;
+        _wedge(b, lid, d0, d0 + duct, -hw, hw, 0.045, slot: 0.045);
         final zc = hw + 0.03 + 0.065;
         for (final k in [1.0, -1.0]) {
-          for (var i = 0; i < 2; i++) {
+          for (var i = 0; i < (short ? 1 : 2); i++) {
             final d = 0.3 * l + i * 0.1;
             _wedge(
               b,
@@ -961,6 +1110,7 @@ class _Aero {
 
   void wing() {
     if (a.wing == Wing.none) return;
+    if (a.wing.show) return showWing();
     final deck = m.find(MountKind.deck);
     if (deck is! PanelMount) return;
     final mx = deck.outline.fold(0.0, (s, p) => s + p.x) / deck.outline.length;
@@ -970,7 +1120,7 @@ class _Aero {
     final tail = hatch is DoorMount && hatch.cut.isNotEmpty
         ? hatch.cut.fold(0.0, (s, p) => s + p.x) / hatch.cut.length
         : -1.0;
-    final e = Vector3(tail <= mx ? -1 : 1, 0, 0);
+    final e = Vector3(tail <= mx + 0.05 ? -1 : 1, 0, 0);
     List<Vector3> chain(bool rear) => [
       for (final p in deck.outline)
         if (((p.x - mx) * e.x > 0) == rear) p,
@@ -978,13 +1128,23 @@ class _Aero {
     final front = chain(false), rear = chain(true);
     if (front.length < 2 || rear.length < 2) return;
     final half = math.min(front.last.z, rear.last.z);
-    // It lifts with a hatch that is hinged ahead of it.
+    // It rides on the lid it stands on, whatever that lid is (a hatch,
+    // a boot lid, the cover over a rear engine): the one most of the
+    // deck is part of. Where the body gives no lids' reach: a hatch
+    // that is hinged ahead of it.
     String? mover;
-    if (hatch is DoorMount &&
+    final d0 = deck.outline.map((p) => p.x).reduce(math.min);
+    final d1 = deck.outline.map((p) => p.x).reduce(math.max);
+    for (final MapEntry(key: id, value: (l0, l1)) in lids.entries) {
+      final shared = math.min(d1, l1) - math.max(d0, l0);
+      if (shared >= (d1 - d0) * 0.5 - 1e-6) mover = id;
+    }
+    if (lids.isEmpty &&
+        hatch is DoorMount &&
         (hatch.door == DoorKind.liftgate || hatch.door == DoorKind.bootLid)) {
       final hx = (hatch.hingeFrom.x + hatch.hingeTo.x) / 2;
       final fx = front.fold(0.0, (s, p) => s + p.x) / front.length;
-      if ((fx - hx) * e.x >= -0.02) mover = hatch.id;
+      if ((fx - hx) * e.x >= -0.02) mover = _lidMover(hatch);
     }
     final w = f('rearWing', mover: mover, fin: true);
     final nd = deck.normal.normalized();
@@ -1108,6 +1268,354 @@ class _Aero {
     }
   }
 
+  /// What a wing on [hatch] lifts with: the hatch, or the lid over a
+  /// rear engine where that is what opens there.
+  String _lidMover(DoorMount hatch) =>
+      !movers.contains(hatch.id) &&
+          hatch.door == DoorKind.bootLid &&
+          movers.contains('engineCover')
+      ? 'engineCover'
+      : hatch.id;
+
+  // --- The show wings -----------------------------------------------------
+
+  /// A show wing: on the deck where the body has one (any width), on
+  /// the bed's side rails where it has a bed.
+  void showWing() {
+    final deck = m.find(MountKind.deck);
+    final cargo = m.find(MountKind.cargo);
+    late final List<Vector3> front, rear;
+    late final Vector3 e, nd;
+    String? mover;
+    // (On rails: the feet at the rails, nothing between them.)
+    var rails = false;
+    // (A roof rises to its middle.)
+    var crown = const <(double, double)>[];
+    final on = showWingOn(m);
+    if (deck is PanelMount && on == 'deck') {
+      final mx =
+          deck.outline.fold(0.0, (s, p) => s + p.x) / deck.outline.length;
+      final hatch = m.find(MountKind.hatch);
+      final tail = hatch is DoorMount && hatch.cut.isNotEmpty
+          ? hatch.cut.fold(0.0, (s, p) => s + p.x) / hatch.cut.length
+          : -1.0;
+      e = Vector3(tail <= mx + 0.05 ? -1 : 1, 0, 0);
+      List<Vector3> chain(bool back) => [
+        for (final p in deck.outline)
+          if (((p.x - mx) * e.x > 0) == back) p,
+      ]..sort((p, q) => p.z.compareTo(q.z));
+      front = chain(false);
+      rear = chain(true);
+      nd = deck.normal.normalized();
+      // It rides on the lid it stands on, as a plain wing does ([wing]):
+      // the one most of the deck is part of (none: the fixed tail
+      // behind a rear engine's cover). Where the body gives no lids'
+      // reach: a hatch that is hinged ahead of it.
+      final d0 = deck.outline.map((p) => p.x).reduce(math.min);
+      final d1 = deck.outline.map((p) => p.x).reduce(math.max);
+      for (final MapEntry(key: id, value: (l0, l1)) in lids.entries) {
+        final shared = math.min(d1, l1) - math.max(d0, l0);
+        if (shared >= (d1 - d0) * 0.5 - 1e-6) mover = id;
+      }
+      if (lids.isEmpty &&
+          hatch is DoorMount &&
+          (hatch.door == DoorKind.liftgate || hatch.door == DoorKind.bootLid)) {
+        final hx = (hatch.hingeFrom.x + hatch.hingeTo.x) / 2;
+        final fx = front.fold(0.0, (s, p) => s + p.x) / front.length;
+        if ((fx - hx) * e.x >= -0.02) mover = _lidMover(hatch);
+      }
+    } else if (cargo is BoxMount && on == 'bedRails') {
+      rails = true;
+      e = Vector3(-1, 0, 0);
+      nd = _up;
+      final y = cargo.railHeight!, z = cargo.max.z + 0.012;
+      final x1 = cargo.min.x + 0.05, x0 = cargo.min.x + 0.3;
+      front = [Vector3(x0, y, -z), Vector3(x0, y, z)];
+      rear = [Vector3(x1, y, -z), Vector3(x1, y, z)];
+    } else {
+      // (Side-hung back doors under a roof: on the roof's back end.)
+      final roof = m.find(MountKind.roof);
+      if (roof is! PanelMount) return;
+      rails = true;
+      crown = roof.crown;
+      e = Vector3(-1, 0, 0);
+      nd = _up;
+      final side = [
+        for (final p in roof.outline)
+          if (p.z > 0) p,
+      ]..sort((p, q) => p.x.compareTo(q.x));
+      if (side.length < 2) return;
+      Vector3 at(double x) {
+        for (var i = 0; i + 1 < side.length; i++) {
+          final p = side[i], q = side[i + 1];
+          if (x <= q.x && q.x - p.x > 1e-9) {
+            return p + (q - p) * ((x - p.x) / (q.x - p.x)).clamp(0.0, 1.0);
+          }
+        }
+        return side.last;
+      }
+
+      final r = at(side.first.x + 0.03), fr = at(side.first.x + 0.29);
+      front = [Vector3(fr.x, fr.y, -fr.z), fr];
+      rear = [Vector3(r.x, r.y, -r.z), r];
+    }
+    if (front.length < 2 || rear.length < 2) return;
+    final half = math.min(front.last.z, rear.last.z);
+    final w = f('rearWing.show', mover: mover, fin: true);
+    final legs = f('rearWing.show.legs', mover: mover);
+    double rise(double z) {
+      if (crown.length < 2) return 0;
+      final q = z.abs();
+      for (var i = 0; i + 1 < crown.length; i++) {
+        final (z0, y0) = crown[i];
+        final (z1, y1) = crown[i + 1];
+        if (q <= z1) return y0 + (y1 - y0) * ((q - z0) / (z1 - z0));
+      }
+      return crown.last.$2;
+    }
+
+    final mid = (_across(front, 0) + _across(rear, 0)) / 2.0 + _up * rise(0);
+    // The feet: where a stand meets the tail at [z], its run along it.
+    final zl = rails ? half : math.min(0.4, half - 0.04);
+    (Vector3, Vector3) feet(double z, double length) {
+      final fr = _across(front, z), rr = _across(rear, z);
+      final cm = (fr + rr) / 2.0;
+      final t = (rr - fr).normalized();
+      final fl = math.min(length / 2, (rr - fr).length / 2 - 0.004);
+      final up = nd * flushGap + _up * rise(z);
+      return (cm - t * fl + up, cm + t * fl + up);
+    }
+
+    // A point over the tail's middle: [x] back, [y] up, at [z].
+    // (On a hatch that lifts, all of it behind the hinge: what is
+    // ahead of it would swing down into the roof.)
+    var shift = 0.0;
+    final hatch = m.find(MountKind.hatch);
+    if (mover != null && hatch is DoorMount) {
+      final hinge = (hatch.hingeFrom.x + hatch.hingeTo.x) / 2;
+      // (Its foremost edge, from the tail's middle.)
+      final ahead = switch (a.wing) {
+        Wing.itappane => -0.06,
+        Wing.whaleTail => -0.11,
+        Wing.tallUpright => -0.13,
+        Wing.sharkFin => -0.1,
+        Wing.goalPost => -0.07,
+        Wing.stands => -0.15,
+        _ => 0.0,
+      };
+      // (A tall wing on a boot lid under a back window: further back,
+      // its plates swing up toward the glass as the lid opens.)
+      final clear = hatch.door != DoorKind.bootLid
+          ? 0.035
+          : switch (a.wing) {
+              Wing.tallUpright => 0.14,
+              Wing.stands => 0.24,
+              _ => 0.035,
+            };
+      shift = math.max(0.0, clear - ((mid.x - hinge) * e.x + ahead));
+    }
+    Vector3 p(double x, double y, double z) =>
+        mid + e * (x + shift) + _up * y + Vector3(0, 0, z);
+    // A slab between two outlines [dz] apart.
+    void slab(Facets to, List<Vector3> outline, double z, double t, Cover c) {
+      to.loft([
+        [for (final v in outline) Vector3(v.x, v.y, z - t / 2)],
+        [for (final v in outline) Vector3(v.x, v.y, z + t / 2)],
+      ], c);
+    }
+
+    // A blade across at [y]: its section (back from the middle, up).
+    // ([inFins]: its ends stop inside the fins that carry it.)
+    void blade(
+      List<(double, double)> section,
+      double y,
+      double wb, {
+      bool inFins = false,
+    }) {
+      List<Vector3> at(double z) => [
+        for (final (sx, sy) in section) p(sx, y + sy, z),
+      ];
+      // (In short lengths across: each sorts by its own middle against
+      // the roof it swings over with a hatch.)
+      w.loft(
+        [for (var i = -3; i <= 3; i++) at(wb * i / 3)],
+        _fin,
+        open: inFins ? 'both' : '',
+      );
+    }
+
+    const wingSection = [
+      (-0.1, 0.004),
+      (-0.035, 0.018),
+      (0.1, 0.026),
+      (0.1, 0.014),
+      (-0.035, -0.002),
+    ];
+    final h = a.wing.rise;
+    switch (a.wing) {
+      case Wing.itappane:
+        // A flat plank, a little up at the back, on two low risers.
+        blade(
+          const [(-0.06, 0.0), (0.16, 0.03), (0.16, 0.016), (-0.06, -0.014)],
+          h - 0.02,
+          half + 0.03,
+        );
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zl, 0.1);
+          slab(
+            legs,
+            [f0, f1, p(0.09, h - 0.022, 0), p(-0.01, h - 0.03, 0)],
+            k * zl,
+            0.014,
+            _black,
+          );
+        }
+      case Wing.whaleTail:
+        // A wide tray rising to the back, between two fins that stand
+        // on the tail and rise past it.
+        final wb = zl - 0.004;
+        blade(
+          const [
+            (-0.09, 0.0),
+            (0.06, 0.022),
+            (0.2, 0.09),
+            (0.23, 0.13),
+            (0.22, 0.112),
+            (0.18, 0.07),
+            (0.06, 0.004),
+          ],
+          h - 0.14,
+          wb,
+          inFins: true,
+        );
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zl, 0.26);
+          slab(
+            w,
+            [
+              f0,
+              f1,
+              p(0.26, h, 0),
+              p(0.15, h - 0.03, 0),
+              p(-0.11, h - 0.15, 0),
+            ],
+            k * zl,
+            0.014,
+            _fin,
+          );
+        }
+      case Wing.tallUpright:
+        // A blade high up between two tall end plates.
+        final wb = zl - 0.008 - flushGap;
+        blade(wingSection, h - 0.05, wb);
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zl, 0.2);
+          slab(
+            w,
+            [f0, f1, p(0.13, h, 0), p(-0.1, h, 0), p(-0.13, h - 0.1, 0)],
+            k * zl,
+            0.016,
+            _fin,
+          );
+        }
+      case Wing.sharkFin:
+        // A blade carried on two swept fins.
+        blade(wingSection, h - 0.03, half + 0.05);
+        final zf = rails ? half : math.min(0.3, half - 0.06);
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zf, 0.24);
+          slab(
+            legs,
+            [
+              f0,
+              f1,
+              p(0.11, h - 0.012, 0),
+              p(0.02, h - 0.024, 0),
+              p(-0.05, h * 0.5, 0),
+            ],
+            k * zf,
+            0.016,
+            _fin,
+          );
+        }
+      case Wing.goalPost:
+        // Two posts, a plank across their tops, a bar across half way.
+        for (final k in [1.0, -1.0]) {
+          final (f0, f1) = feet(k * zl, 0.04);
+          final foot = (f0 + f1) / 2.0;
+          legs.bar(foot, p(0.0, h - 0.02, k * zl), 0.03, _alloy, open: 'both');
+        }
+        legs.bar(
+          p(0.0, h * 0.52, -zl + 0.016),
+          p(0.0, h * 0.52, zl - 0.016),
+          0.022,
+          _alloy,
+          open: 'both',
+        );
+        blade(
+          const [(-0.07, 0.0), (0.07, 0.014), (0.07, 0.0), (-0.07, -0.014)],
+          h,
+          zl + 0.05,
+        );
+      case Wing.butterfly:
+        // Two tall panels, leaning out and back from the tail's middle.
+        for (final k in [1.0, -1.0]) {
+          final z0 = k * math.min(0.1, zl * 0.3), z1 = k * zl;
+          final (a0, a1) = feet(z0, 0.03);
+          final (b0, b1) = feet(z1, 0.03);
+          final base0 = (a0 + a1) / 2.0, base1 = (b0 + b1) / 2.0;
+          // (Its top: out and back.)
+          final lean = Vector3(0, 0, k * 0.16) + e * 0.12 + _up * h;
+          final top0 = base0 + lean * 0.72, top1 = base1 + lean;
+          final n = ((base1 - base0).cross(top0 - base0)).normalized() * 0.009;
+          w.loft([
+            [base0 - n, base1 - n, top1 - n, top0 - n],
+            [base0 + n, base1 + n, top1 + n, top0 + n],
+          ], _fin);
+        }
+      case Wing.stands:
+        // A big blade on tall stands, each braced from ahead.
+        final wb = half + 0.07;
+        blade(
+          const [
+            (-0.13, 0.004),
+            (-0.04, 0.022),
+            (0.13, 0.034),
+            (0.13, 0.02),
+            (-0.04, -0.004),
+          ],
+          h - 0.04,
+          wb,
+        );
+        for (final k in [1.0, -1.0]) {
+          slab(
+            w,
+            [
+              p(-0.15, h - 0.09, 0),
+              p(0.15, h - 0.09, 0),
+              p(0.15, h + 0.03, 0),
+              p(-0.08, h + 0.03, 0),
+            ],
+            k * (wb + 0.006),
+            0.01,
+            _fin,
+          );
+          final (f0, f1) = feet(k * zl, 0.26);
+          final top = p(0.02, h - 0.045, k * zl);
+          legs.bar(f1, top, 0.024, _alloy, open: 'both');
+          legs.bar(
+            f0,
+            f1 + (top - f1) * 0.62 - e * 0.012,
+            0.016,
+            _alloy,
+            open: 'both',
+          );
+        }
+      default:
+        return;
+    }
+  }
+
   // --- Rear window louvres ------------------------------------------------
 
   void louvres() {
@@ -1127,6 +1635,10 @@ class _Aero {
       return l + (r - l) * u + n * off;
     }
 
+    if (a.louvres == Louvres.mesh) {
+      windowMesh(lv, g, n, _fin);
+      return;
+    }
     final width = (g[1] - g[0]).length;
     final rail = 0.022 / width;
     const count = 5, v0 = 0.06, v1 = 0.94;
@@ -1341,6 +1853,66 @@ class _Aero {
           for (final k in [1.0, -1.0]) {
             foot(rack, x, k * zf, top - flushGap);
           }
+        }
+      case RoofRack.ladder:
+        // A work rack: a rail each side on two tall posts, four cross
+        // bars; an alloy ladder lying along it, lashed at both ends.
+        final top = crest + 0.13;
+        final x0 = xf - 0.1 * len, x1 = xr + 0.06 * len;
+        final w = half - 0.02;
+        const rt = 0.026;
+        for (final k in [1.0, -1.0]) {
+          rack.bar(
+            Vector3(x0 + 0.06, top, k * w),
+            Vector3(x1 - 0.06, top, k * w),
+            rt,
+            _black,
+          );
+          for (final x in [xf - 0.24 * len, xf - 0.84 * len]) {
+            foot(rack, x, k * w, top - rt / 2 - flushGap, 0.02);
+          }
+        }
+        for (var i = 0; i < 4; i++) {
+          final x = x0 + (x1 - x0) * i / 3;
+          rack.bar(
+            Vector3(x, top + rt + flushGap, -w - 0.04),
+            Vector3(x, top + rt + flushGap, w + 0.04),
+            rt,
+            _black,
+          );
+        }
+        // The ladder: two stiles, its rungs.
+        final ladder = f('roof.ladder');
+        final ly = top + 2 * rt + 2 * flushGap;
+        final lz = w * 0.38;
+        const lw = 0.17;
+        final la = x0 + 0.1, lb = x1 - 0.14;
+        for (final k in [1.0, -1.0]) {
+          _block(
+            ladder,
+            Vector3(0, ly, lz + k * lw),
+            fwd,
+            _up,
+            right,
+            lb,
+            la,
+            0,
+            0.05,
+            -0.011,
+            0.011,
+            _alloy,
+          );
+        }
+        final rungs = ((la - lb) / 0.3).floor().clamp(2, 4);
+        for (var i = 0; i < rungs; i++) {
+          final x = lb + (la - lb) * (i + 0.5) / rungs;
+          ladder.bar(
+            Vector3(x, ly + 0.025, lz - lw + 0.012),
+            Vector3(x, ly + 0.025, lz + lw - 0.012),
+            0.018,
+            _alloy,
+            open: 'both',
+          );
         }
       case RoofRack.lightBar:
         // One long lamp over the windscreen: its lens set back under a

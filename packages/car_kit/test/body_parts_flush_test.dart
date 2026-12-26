@@ -25,6 +25,10 @@ const _reach = 0.06;
 /// bull bar ahead, a rack's load over the roof).
 const _ahead = 0.4, _beside = 0.3, _over = 0.65;
 
+/// Flags, whips and radio masts on their poles stand taller than that:
+/// by design, as tall as a whip aerial goes.
+const _polesOver = 1.55;
+
 const _top = ['roof', 'headliner', 'glass', 'visor', 'louvre'];
 
 Map<String, String> _goesWith(CarOption o) {
@@ -167,8 +171,11 @@ void main() {
         CarKit.repair(CarDesign(parts: {'body': b.id})),
       );
       final stockKeys = {for (final p in stock.pieces) p.name: _key(p)};
+      // (PARTS_FLUSH_SLOTS=a,b: only those slots, while working on one.)
+      final slotsOnly = Platform.environment['PARTS_FLUSH_SLOTS'];
       for (final s in CarKit.slots) {
         if (s.id == 'body' || s.id == 'drive') continue;
+        if (slotsOnly != null && !slotsOnly.split(',').contains(s.id)) continue;
         final options = painted.contains(s.id)
             ? s.options.skip(1).take(1)
             : s.options.skip(1);
@@ -204,6 +211,14 @@ void main() {
           ];
           // It sits on the car.
           final hx = b.length / 2, hz = b.width / 2;
+          // (A three-wheeler's nose stands ahead of the cab with its
+          // wheel: the car is as long as that; its cowl and lamp keep
+          // close round the wheel.)
+          var front = hx + _ahead;
+          if (Nose.of(d).isCowl) {
+            final r = CarKit.wheelsOf(d).radius;
+            front = math.max(front, centreArch(m.mounts, r)!.hub.x + r + 0.2);
+          }
           for (final p in fresh) {
             // (Light on the road reaches out from under the car.)
             if (p.wheel || p.unsprung || p.ground) continue;
@@ -212,9 +227,14 @@ void main() {
                 bad.add('$name ${p.name}: not finite');
                 break;
               }
-              if (v.x.abs() > hx + _ahead ||
+              if (v.x > front ||
+                  v.x < -hx - _ahead ||
                   v.z.abs() > hz + _beside ||
-                  v.y > b.height + _over ||
+                  v.y >
+                      b.height +
+                          (p.name.startsWith('roof.poles')
+                              ? _polesOver
+                              : _over) ||
                   v.y < -0.001) {
                 bad.add('$name ${p.name}: outside the car at $v');
                 break;

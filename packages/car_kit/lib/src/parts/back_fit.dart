@@ -118,6 +118,35 @@ enum BackFit {
     length: 0.9,
     height: 0.55,
   ),
+  showVan(
+    'Show van',
+    'Button-tufted padding on the walls and the ceiling, a checker floor, '
+        'a bed along one side, cabinets with porthole doors and a control '
+        'panel along the other',
+    {BackPlace.cabin},
+    75,
+    length: 0.9,
+    height: 0.75,
+  ),
+  campKit(
+    'Camp kitchen',
+    'Wood-lined: a cushioned bench along one side, a kitchen unit with a '
+        'sink and a hob along the other, cupboards over it where the roof '
+        'is high (in a truck\'s bed: the bench and the unit on the bed)',
+    {BackPlace.cabin, BackPlace.bed},
+    65,
+    length: 0.9,
+    height: 0.75,
+  ),
+  soundWall(
+    'Sound wall',
+    'A wall of speakers right across, facing the back: big cones in '
+        'carpeted boxes, a row of horns on top',
+    {BackPlace.cabin, BackPlace.bed},
+    90,
+    length: 0.4,
+    height: 0.45,
+  ),
   parts('Car parts', 'Brake discs in stacks, suspension arms and an axle', {
     BackPlace.bed,
   }, 110),
@@ -142,6 +171,15 @@ enum BackFit {
     'A tall cover on a frame over the bed, roped down, a window at the back',
     {BackPlace.bed},
     45,
+  ),
+  paper(
+    'Paper load',
+    'Bundled newspapers and magazines tied with twine, flattened '
+        'cartons and a box; roped down in a bed',
+    {BackPlace.cabin, BackPlace.bed},
+    140,
+    length: 0.4,
+    height: 0.3,
   ),
   shopBox(
     'Shop box',
@@ -176,6 +214,9 @@ enum BackFit {
   /// Glowing bulbs (lit with the car's lights, as the dials are).
   bool get lit => this == lounge;
 
+  /// A fitted interior with tiles of its own on the cabin's page.
+  bool get fitted => this == showVan || this == campKit || this == soundWall;
+
   /// It reaches over the cab's roof: nothing else stands there.
   bool get overRoof => this == shopBox;
 }
@@ -198,8 +239,13 @@ class BackRoom {
     required this.bed,
     this.guard,
     this.lid,
+    this.roofHalf,
   });
   final double front, lowFront, rear, half, floor, wall;
+
+  /// The half width under the roof's lining (a cabin's; narrower than
+  /// between the walls where the sides lean in).
+  final double? roofHalf;
   final double Function(double x) top;
   final bool bed;
 
@@ -252,6 +298,7 @@ BackRoom? cabinBack(CabinMount c) {
     wall: c.sideY,
     top: (x) => c.headroomAt(x) - 0.04,
     bed: false,
+    roofHalf: math.min(c.roofHalfWidth, c.halfWidth) - 0.03,
   );
 }
 

@@ -318,22 +318,36 @@ File exportEnergyPiece(
     ..writeAsBytesSync(energyGlb(piece, colours: colours));
 }
 
+/// Every energy file by name: each piece's `<name>.glb` and
+/// `<name>.energy.json`, the texture page on its own (`energy_page.png`),
+/// the colourways (`energy_colourways.json`) and the attack table
+/// (`energy_attacks.json`). What [exportEnergy] writes, for a caller
+/// that writes files its own way.
+Map<String, Uint8List> energyFiles() {
+  const enc = JsonEncoder.withIndent('  ');
+  return {
+    for (final p in energyPieces()) ...{
+      '${p.name}.energy.json': utf8.encode(enc.convert(energySidecar(p))),
+      '${p.name}.glb': energyGlb(p),
+    },
+    'energy_page.png': encodePng(energyPage()),
+    'energy_attacks.json': utf8.encode(enc.convert(energyAttacksJson())),
+    'energy_colourways.json': utf8.encode(
+      enc.convert({
+        'format': 'energy-colourways/1',
+        'colourways': {
+          for (final e in energyColourways.entries) e.key: e.value.toJson(),
+        },
+      }),
+    ),
+  };
+}
+
 /// Every piece, the texture page on its own (`energy_page.png`), the
 /// colourways and the attack table (`energy_attacks.json`).
 void exportEnergy(String dir) {
-  for (final p in energyPieces()) {
-    exportEnergyPiece(p, dir);
+  Directory(dir).createSync(recursive: true);
+  for (final e in energyFiles().entries) {
+    File('$dir/${e.key}').writeAsBytesSync(e.value);
   }
-  File('$dir/energy_page.png').writeAsBytesSync(encodePng(energyPage()));
-  File('$dir/energy_attacks.json').writeAsStringSync(
-    const JsonEncoder.withIndent('  ').convert(energyAttacksJson()),
-  );
-  File('$dir/energy_colourways.json').writeAsStringSync(
-    const JsonEncoder.withIndent('  ').convert({
-      'format': 'energy-colourways/1',
-      'colourways': {
-        for (final e in energyColourways.entries) e.key: e.value.toJson(),
-      },
-    }),
-  );
 }

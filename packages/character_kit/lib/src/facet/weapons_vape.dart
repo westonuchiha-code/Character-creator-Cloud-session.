@@ -1338,19 +1338,125 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
 ) {
   var lean = 0;
   try {
-    for (; lean < _leanMost; lean++) {
+    late Mesh dry;
+    for (; ; lean++) {
       _lean = lean;
-      final dry = _Builder()
+      final by = _Builder()
         ..design = b.design
         ..zones = b.zones;
-      _buildVapeAt(dry, _leaner(d), colors);
-      if (dry.build().indices.length ~/ 3 <= vapeTriangleBudget) break;
+      _buildVapeAt(by, _leaner(d), colors);
+      dry = by.build();
+      if (lean == _leanMost) break;
+      if (dry.indices.length ~/ 3 <= vapeTriangleBudget) break;
     }
-    _lean = lean;
-    return _buildVapeAt(b, _leaner(d), colors);
+    late (_Paint?, bool, WeaponColors) out;
+    b.with_(
+      () => out = _buildVapeAt(b, _leaner(d), colors),
+      warp: _cupSeat(dry),
+    );
+    return out;
   } finally {
     _lean = 0;
   }
+}
+
+/// How far a wand is turned back in the hand from the slant a sword's
+/// grip has there ([swordSeat], how whatever is on a figure's `grip_R` is
+/// turned): all of it, so the wand runs straight along the cup hand's C,
+/// lying in it from the little finger to the first.
+const _cupTurn = swordSeat;
+
+/// The most (degrees) a wand is leant over in the cup hand to stand off
+/// the arm.
+const _cupLeanMost = 60;
+
+/// The furthest (metres, for a hand 10.5 cm wide) a wand's mouthpiece is
+/// from the point a fist closes round: a longer one is held that much
+/// further up its body, not by its lower end, or no arm is long enough to
+/// bring it to the lips but stretched out straight along it.
+const _tipMost = 0.34;
+
+/// How far out of the palm the wrist and the sleeve reach at height [y]
+/// (metres from the point a fist closes round, +y up the arm, for a hand
+/// 10.5 cm wide), a little room kept: a wand tall enough to stand up
+/// beside them stays outside this.
+double _armSide(double y) => y < 0.08
+    ? double.negativeInfinity
+    : math.min(0.034, 0.022 + (y - 0.08) * 0.55);
+
+/// Lays the wand built as [m] (about the point a fist closes round) in
+/// the cup hand: turned to run along the C ([_cupTurn]), then down and in
+/// as far as it goes, until it lies on two of the C's faces (the palm,
+/// the fingers, the tips: [cupInside]) and stands through none of them,
+/// whatever its body's thickness; one longer than [_tipMost] is slid along
+/// it. So on a figure's `grip_R` a slim pen and a big box both sit in the
+/// cup, in the creator, in every clip and in a game.
+Vector3 Function(Vector3) _cupSeat(Mesh m) {
+  Vector3 turned(Vector3 p, double a) {
+    final c = math.cos(a), s = math.sin(a);
+    return Vector3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
+  }
+
+  var up = 0.0;
+  for (var i = 0; i + 2 < m.positions.length; i += 3) {
+    final p = Vector3(m.positions[i], m.positions[i + 1], m.positions[i + 2]);
+    up = math.max(up, turned(p, swordSeat - _cupTurn).z - _tipMost);
+  }
+
+  // What of it is between the hand's edges, seen along the C.
+  const wide = 0.105 * 0.54;
+  // (and between the sleeve's edges)
+  const armWide = 0.065;
+  final beside = <(double, double)>[];
+  final pts = <(double, double)>[];
+  Vector3 at(int c) {
+    final i = m.indices[c] * 3;
+    return turned(
+      Vector3(m.positions[i], m.positions[i + 1], m.positions[i + 2]),
+      swordSeat - _cupTurn,
+    )..z -= up;
+  }
+
+  for (var t = 0; t + 2 < m.indices.length; t += 3) {
+    for (var k = 0; k < 3; k++) {
+      final a = at(t + k), e = at(t + (k + 1) % 3);
+      if (a.z.abs() <= wide) pts.add((a.x, a.y));
+      if (a.z.abs() <= armWide) beside.add((a.x, a.y));
+      for (final (z, to) in [
+        (-wide, pts),
+        (wide, pts),
+        (-armWide, beside),
+        (armWide, beside),
+      ]) {
+        if ((a.z - z) * (e.z - z) >= 0) continue;
+        final p = a + (e - a) * ((z - a.z) / (e.z - a.z));
+        to.add((p.x, p.y));
+      }
+    }
+  }
+  // (standing up beside the wrist and the sleeve, it stays off them:
+  // moved out along the finger tips, and leant over about its own length
+  // when that keeps it deeper in the C)
+  var best = (cost: double.infinity, lean: 0.0, x: 0.0, y: 0.0);
+  for (var deg = 0; deg <= _cupLeanMost; deg += 2) {
+    final lean = deg * math.pi / 180;
+    final c = math.cos(lean), s = math.sin(lean);
+    List<(double, double)> leant(List<(double, double)> of) => [
+      for (final (x, y) in of) (x * c + y * s, y * c - x * s),
+    ];
+    final (dx, dy, out) = cupRestOff(leant(pts), leant(beside), _armSide);
+    final cost = out + deg * 0.0001;
+    if (cost < best.cost) best = (cost: cost, lean: lean, x: dx, y: dy);
+    if (out == 0) break;
+  }
+  final c = math.cos(best.lean), s = math.sin(best.lean);
+  return (p) {
+    final q = turned(p, swordSeat - _cupTurn)..z -= up;
+    return turned(
+      Vector3(q.x * c + q.y * s + best.x, q.y * c - q.x * s + best.y, q.z),
+      -swordSeat,
+    );
+  };
 }
 
 /// How a body sits in the fist (the fist closes round z at the origin,

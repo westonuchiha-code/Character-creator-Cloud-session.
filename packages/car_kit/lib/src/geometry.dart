@@ -444,3 +444,98 @@ void wholeParts(
 /// Where a dash face's dials are on its tile (both pages' dash tiles):
 /// columns 39 to 59 of 64. They are cut out as a lamp of their own.
 const dashDials = [39.0, 60.0];
+
+/// A barred guard over a four-cornered window [g] (its foot's two ends,
+/// then its top's: round the window, the second end over the foot's
+/// second), [n] out of it: a frame standing [far] proud on a skirt, and
+/// a grid of bars in it, upright ones whole and the cross bars cut
+/// between them (nothing lies on anything else).
+void windowMesh(
+  Facets f,
+  List<Vector3> g,
+  Vector3 n,
+  Cover cover, {
+  double far = 0.03,
+  double rail = 0.024,
+  double bar = 0.011,
+  double pitch = 0.085,
+}) {
+  Vector3 p(double u, double v, double off) {
+    final l = g[0] + (g[3] - g[0]) * v, r = g[1] + (g[2] - g[1]) * v;
+    return l + (r - l) * u + n * off;
+  }
+
+  final width = ((g[1] - g[0]).length + (g[2] - g[3]).length) / 2;
+  final height = ((g[3] - g[0]).length + (g[2] - g[1]).length) / 2;
+  if (width < 0.12 || height < 0.08) return;
+  final ru = rail / width, rv = rail / height;
+  const near = 0.004;
+  // The frame, and its skirt back to the glass.
+  final outer = [(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
+  final inner = [(ru, rv), (1 - ru, rv), (1 - ru, 1 - rv), (ru, 1 - rv)];
+  final middle = p(0.5, 0.5, 0);
+  for (var i = 0; i < 4; i++) {
+    final j = (i + 1) % 4;
+    final a = outer[i], b = outer[j], c = inner[j], d = inner[i];
+    f.face(
+      [
+        p(a.$1, a.$2, far),
+        p(b.$1, b.$2, far),
+        p(c.$1, c.$2, far),
+        p(d.$1, d.$2, far),
+      ],
+      cover,
+      toward: n,
+    );
+    final edge = (p(a.$1, a.$2, 0) + p(b.$1, b.$2, 0)) / 2.0;
+    f.face(
+      [
+        p(a.$1, a.$2, near),
+        p(b.$1, b.$2, near),
+        p(b.$1, b.$2, far),
+        p(a.$1, a.$2, far),
+      ],
+      cover,
+      toward: edge - middle,
+    );
+  }
+  // The bars.
+  final cols = math.max(1, ((width - 2 * rail) / pitch).round() - 1);
+  final rows = math.max(1, ((height - 2 * rail) / pitch).round() - 1);
+  final bu = bar / width / 2, bv = bar / height / 2;
+  final us = [
+    for (var i = 1; i <= cols; i++) ru + (1 - 2 * ru) * i / (cols + 1),
+  ];
+  for (final u in us) {
+    f.face(
+      [
+        p(u - bu, rv, far),
+        p(u + bu, rv, far),
+        p(u + bu, 1 - rv, far),
+        p(u - bu, 1 - rv, far),
+      ],
+      cover,
+      toward: n,
+    );
+  }
+  final stops = [
+    ru,
+    for (final u in us) ...[u - bu, u + bu],
+    1 - ru,
+  ];
+  for (var k = 1; k <= rows; k++) {
+    final v = rv + (1 - 2 * rv) * k / (rows + 1);
+    for (var i = 0; i + 1 < stops.length; i += 2) {
+      f.face(
+        [
+          p(stops[i], v - bv, far),
+          p(stops[i + 1], v - bv, far),
+          p(stops[i + 1], v + bv, far),
+          p(stops[i], v + bv, far),
+        ],
+        cover,
+        toward: n,
+      );
+    }
+  }
+}

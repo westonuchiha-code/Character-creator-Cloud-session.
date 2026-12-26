@@ -409,7 +409,7 @@ FacetModel buildPersonJob(PersonJob job) {
     rightHand: r == null
         ? HandShape.open
         : r.weaponTypeOf?.kind == WeaponKind.vape
-        ? HandShape.claw
+        ? HandShape.cup
         : HandShape.fist,
   );
 }

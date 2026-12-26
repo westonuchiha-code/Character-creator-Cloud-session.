@@ -13,8 +13,10 @@ import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 
+import 'support/car_cache.dart';
+
 CarModel _build(String body, [Map<String, String> parts = const {}]) =>
-    buildCarModel(CarKit.repair(CarDesign(parts: {'body': body, ...parts})));
+    sharedCarModel(CarKit.repair(CarDesign(parts: {'body': body, ...parts})));
 
 Iterable<Vector3> _points(CarPiece p) sync* {
   final v = p.mesh.positions;
@@ -51,7 +53,7 @@ void main() {
     );
     expect(BayView.of(old), BayView.picture1);
     expect(BayView.of(CarKit.repair(old)), BayView.picture1);
-    final m = buildCarModel(old);
+    final m = sharedCarModel(old);
     expect(m.pieces.where((p) => p.picture), hasLength(1));
     expect(m.bayPicture, isNotNull);
   });
@@ -85,7 +87,7 @@ void main() {
 
   test('the picture\'s painted edges take the car\'s paint', () {
     Set<int> edge(int paint) {
-      final m = buildCarModel(
+      final m = sharedCarModel(
         CarKit.repair(
           CarDesign(
             parts: const {'body': 'hotHatch'},
@@ -100,7 +102,7 @@ void main() {
     final red = edge(0xC02020), blue = edge(0x2040C0);
     expect(red.intersection(blue), isEmpty);
     // (The engine itself stays as drawn.)
-    int middle(int paint) => buildCarModel(
+    int middle(int paint) => sharedCarModel(
       CarKit.repair(
         CarDesign(parts: const {'body': 'hotHatch'}, colors: {'paint': paint}),
       ),
@@ -134,7 +136,7 @@ void main() {
     }
 
     for (final id in modelledBodies.keys) {
-      final m = buildCarModel(CarKit.repair(CarDesign(parts: {'body': id})));
+      final m = sharedCarModel(CarKit.repair(CarDesign(parts: {'body': id})));
       final car = await instantiateCar(m);
       final scene = Scene(sky: 0xFF204060)..root.add(car.root);
       final nodes = car.root.byName();
@@ -189,7 +191,7 @@ void main() {
             lessThanOrEqualTo(box.max.y + lift - bayPictureDrop + 1e-6),
           );
           final engineTop =
-              buildCarModel(
+              sharedCarModel(
                     CarKit.repair(
                       CarDesign(parts: {'body': body, BayView.slot: 'model'}),
                     ),
@@ -273,7 +275,7 @@ void main() {
         final d = CarKit.repair(
           CarDesign(parts: {'body': body, BayView.slot: 'model'}),
         );
-        final m = buildCarModel(d);
+        final m = sharedCarModel(d);
         expect(m.bayPicture, isNull);
         expect(m.pieces.where((p) => p.picture), isEmpty);
         final b = CarKit.bodyOf(d);

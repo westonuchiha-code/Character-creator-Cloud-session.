@@ -123,7 +123,7 @@ class CarController extends ChangeNotifier {
       for (final a in areas) {
         if (a == carDamageArea) {
           final r = math.Random(++_seed);
-          for (final p in damagePartsOf(d.body)) {
+          for (final p in damagePartsFor(d)) {
             d = damagePart(d, p.id, DamageStage.values[r.nextInt(4)]);
           }
         } else {

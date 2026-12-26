@@ -1677,19 +1677,14 @@ void _brushEnd(_Builder b, _BrushPlan p, int sides, double r, int own) {
   }
 }
 
-/// The ferrule: from the handle's last ring to the bristles' root, round
-/// to the root's own section.
-void _brushFerrule(
-  _Builder b,
-  _BrushPlan p,
-  int sides,
-  double rTop,
-  bool clear,
-) {
+/// How much fatter than the ferrule's plain run a clear quill's wires are.
+const _quillWire = 1.22;
+
+/// The ferrule's profile: (u 0 the handle, 1 the root; how much fatter
+/// than the plain run between them; the band's colour).
+List<(double, double, int)> _ferruleProfile(_BrushPlan p) {
   final id = p.ferrule.id;
   final bands = p.fo.i('bands');
-  final sq = p.def.square, boxed = p.def.sides == 4;
-  // (u 0 the handle, 1 the root; how much fatter; the band's colour)
   final prof = <(double, double, int)>[(0, 1, _metal)];
   switch (id) {
     case 'twine':
@@ -1732,24 +1727,50 @@ void _brushFerrule(
   }
   prof.add((1, 1, _metal));
   prof.sort((a, c) => a.$1.compareTo(c.$1));
-  _BrRing at(double u, double k) {
-    final e = u * u * (3 - 2 * u);
-    return _BrRing(
-      p.zTop + p.ferruleLen * u,
-      (rTop + (p.rootX - rTop) * e) * k,
-      (rTop + (p.rootY - rTop) * e) * k,
-      // (Round at the handle, the root's own section at the root.)
-      square: boxed ? (u >= 0.999 ? 0 : 1 + (sq - 1) * e) : 1 + (sq - 1) * e,
-    );
-  }
+  return prof;
+}
 
-  final rings = [for (final (u, k, _) in prof) at(u, k)];
+/// The ferrule's ring at [u] along it, [k] times as fat as its plain run.
+_BrRing _ferruleRing(_BrushPlan p, double rTop, double u, double k) {
+  final sq = p.def.square, boxed = p.def.sides == 4;
+  final e = u * u * (3 - 2 * u);
+  return _BrRing(
+    p.zTop + p.ferruleLen * u,
+    (rTop + (p.rootX - rTop) * e) * k,
+    (rTop + (p.rootY - rTop) * e) * k,
+    // (Round at the handle, the root's own section at the root.)
+    square: boxed ? (u >= 0.999 ? 0 : 1 + (sq - 1) * e) : 1 + (sq - 1) * e,
+  );
+}
+
+/// The ferrule's rings, one to a step of its profile.
+List<_BrRing> _ferruleRings(_BrushPlan p, double rTop) {
+  final rings = [
+    for (final (u, k, _) in _ferruleProfile(p)) _ferruleRing(p, rTop, u, k),
+  ];
   // (A comb's root is a box of four corners: the ferrule ends in eight
   // on its outline, its last ring the box's own, each side's middle a
   // corner too.)
-  if (boxed) {
+  if (p.def.sides == 4) {
     rings[rings.length - 1] = _BrRing(p.zRoot, p.rootX, p.rootY, square: 0);
   }
+  return rings;
+}
+
+/// The ferrule: from the handle's last ring to the bristles' root, round
+/// to the root's own section.
+void _brushFerrule(
+  _Builder b,
+  _BrushPlan p,
+  int sides,
+  double rTop,
+  bool clear,
+) {
+  final id = p.ferrule.id;
+  final bands = p.fo.i('bands');
+  final prof = _ferruleProfile(p);
+  _BrRing at(double u, double k) => _ferruleRing(p, rTop, u, k);
+  final rings = _ferruleRings(p, rTop);
   _brLoft(
     b,
     rings,
@@ -1795,8 +1816,8 @@ void _brushFerrule(
           b,
           [
             at(u - 0.035, 1.14),
-            at(u - 0.02, 1.22),
-            at(u + 0.02, 1.22),
+            at(u - 0.02, _quillWire),
+            at(u + 0.02, _quillWire),
             at(u + 0.035, 1.14),
           ],
           _second,
@@ -1944,6 +1965,100 @@ void _brushDrops(
   }
 }
 
+/// How far a face's layer stands off the one under it, at least (m):
+/// nearer than a millimetre two layers are one to the eye and to the
+/// draw order (and the smallest hands carry a brush at 0.7 of its size).
+const _faceStep = 0.0012;
+
+/// The fattest the ferrule is within [du] of [u] along it (see
+/// [_ferruleProfile]), its wires in; never less than a plain tube.
+double _ferruleFat(_BrushPlan p, double u, double du) {
+  final prof = _ferruleProfile(p);
+  var fat = p.ferrule.id == 'clear' ? _quillWire : 1.14;
+  for (var i = 0; i + 1 < prof.length; i++) {
+    final (u0, f0, _) = prof[i];
+    final (u1, f1, _) = prof[i + 1];
+    final lo = math.max(u0, u - du), hi = math.min(u1, u + du);
+    if (lo > hi || u1 - u0 < 1e-9) continue;
+    for (final v in [lo, hi]) {
+      fat = math.max(fat, f0 + (f1 - f0) * (v - u0) / (u1 - u0));
+    }
+  }
+  return fat;
+}
+
+/// How far the outline [section] (points in one plane across z) stands
+/// out along [n] past [c], within [half] of it along [t] (0: nowhere).
+double _proudOf(
+  List<Vector3> section,
+  Vector3 c,
+  Vector3 n,
+  Vector3 t,
+  double half,
+) {
+  var out = 0.0;
+  for (var i = 0; i < section.length; i++) {
+    final a = section[i] - c, b = section[(i + 1) % section.length] - c;
+    final ta = a.dot(t), tb = b.dot(t), na = a.dot(n), nb = b.dot(n);
+    // (An edge's furthest out is at one of its ends, or where it leaves
+    // the strip.)
+    if (ta.abs() <= half) out = math.max(out, na);
+    if ((tb - ta).abs() < 1e-9) continue;
+    for (final at in [-half, half]) {
+      final f = (at - ta) / (tb - ta);
+      if (f >= 0 && f <= 1) out = math.max(out, na + (nb - na) * f);
+    }
+  }
+  return out;
+}
+
+/// The part of the convex outline [poly] below [top] (its second
+/// coordinate), and which of its edges is the cut.
+(List<(double, double)>, Set<int>) _below(
+  List<(double, double)> poly,
+  double top,
+) {
+  final out = <(double, double)>[], cut = <int>{};
+  for (final (i, (a0, b0)) in poly.indexed) {
+    final (a1, b1) = poly[(i + 1) % poly.length];
+    if (b0 <= top) out.add((a0, b0));
+    if ((b0 <= top) == (b1 <= top)) continue;
+    // (Going up through it: the cut runs from here to where the outline
+    // comes down again.)
+    if (b0 <= top) cut.add(out.length);
+    out.add((a0 + (a1 - a0) * (top - b0) / (b1 - b0), top));
+  }
+  return (out, cut);
+}
+
+/// How far along [n] from [q] the skin over [rings] is furthest out (null:
+/// the line through [q] misses it).
+double? _skinAt(List<List<Vector3>> rings, Vector3 q, Vector3 n) {
+  double? best;
+  void tri(Vector3 a, Vector3 b, Vector3 c) {
+    final e1 = b - a, e2 = c - a;
+    final h = n.cross(e2), det = e1.dot(h);
+    if (det.abs() < 1e-14) return;
+    final o = q - a;
+    final v = o.dot(h) / det;
+    if (v < -1e-6 || v > 1 + 1e-6) return;
+    final g = o.cross(e1), w = n.dot(g) / det;
+    if (w < -1e-6 || v + w > 1 + 1e-6) return;
+    final d = e2.dot(g) / det;
+    if (best == null || d > best!) best = d;
+  }
+
+  for (var j = 0; j + 1 < rings.length; j++) {
+    final a = rings[j], c = rings[j + 1];
+    for (var k = 0; k < a.length; k++) {
+      final m = (k + 1) % a.length;
+      tri(a[k], a[m], c[m]);
+      tri(a[k], c[m], c[k]);
+    }
+  }
+  return best;
+}
+
 /// Eyes on the ferrule's flat (its +x side).
 void _brushFace(_Builder b, _BrushPlan p, double rTop) {
   final id = p.face.id;
@@ -1951,10 +2066,28 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
   // The ferrule's section half way up it.
   const u = 0.52;
   final e = u * u * (3 - 2 * u);
-  final wx = (rTop + (p.rootX - rTop) * e) * 1.16;
-  final wy = (rTop + (p.rootY - rTop) * e) * 1.16;
+  final mx = rTop + (p.rootX - rTop) * e, my = rTop + (p.rootY - rTop) * e;
   final z = p.zTop + p.ferruleLen * u;
-  final r = math.min(wy * 0.44, p.ferruleLen * 0.4) * k;
+  final r = math.min(my * 1.16 * 0.44, p.ferruleLen * 0.4) * k;
+  // (Seated on the ferrule where it is fattest under the eyes: a wound or
+  // banded one stands further out than a crimped tube.)
+  final fat = _ferruleFat(p, u, r / p.ferruleLen);
+  final wx = mx * (fat + 0.02), wy = my * (fat + 0.02);
+  // (On a fatter ferrule an eye's sides go as deep as on a crimped one:
+  // where the ferrule narrows under it, no gap shows.)
+  final foot = -math.min(mx, my) * (fat - 1.14);
+  // What an eye stands over: the ferrule, whose corners reach out past
+  // that round section (a flat head's most), and the handle's end under a
+  // big eye.
+  final under = [
+    _BrRing(
+      z,
+      mx * fat,
+      my * fat,
+      square: 1 + (p.def.square - 1) * e,
+    ).points(8),
+    if (z - r * 1.2 < p.zTop) _BrRing(z, rTop, rTop).points(8),
+  ];
   final ey = math.max(wy * 0.48, r * 1.02);
   // (Where the section's surface is at y, and which way it looks.)
   (double, Vector3) on(double y) {
@@ -1971,56 +2104,190 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
         rr * math.sin((i + 0.5) * 2 * math.pi / n),
       ),
   ];
+  final skin = [for (final ring in _ferruleRings(p, rTop)) ring.points(8)];
   for (final s in const [-1.0, 1.0]) {
     final (x, n) = on(s * ey);
     final t = Vector3(-n.y, n.x, 0);
     final c = Vector3(x, s * ey, z);
     Vector3 at(double a, double bb, double dd) =>
         c + t * a + Vector3(0, 0, bb) + n * dd;
-    final h = r * 0.28;
+    // (Each layer stands at least [_faceStep] off the one under it,
+    // however small the eye.)
+    final low =
+        _faceStep +
+        [for (final section in under) _proudOf(section, c, n, t, r * 1.2)]
+            .reduce(math.max);
+    final rim = math.max(r * 0.14, low);
+    final h = id == 'googly'
+        ? math.max(r * 0.28, rim + _faceStep)
+        : math.max(r * 0.28, low);
+    // An eye's own body: its sides down to the ferrule's skin and no
+    // deeper (what ran on inside the ferrule would sort through it), closed
+    // underneath where it reaches out past the ferrule.
+    void body(List<(double, double)> poly, double top, int slot, double tone) {
+      final deep = [
+        for (final (a, bb) in poly) _skinAt(skin, at(a, bb, 0), n) ?? foot - 1,
+      ];
+      final low = [...deep];
+      for (var i = 0; i < poly.length; i++) {
+        final j = (i + 1) % poly.length;
+        final (a0, b0) = poly[i];
+        final (a1, b1) = poly[j];
+        // (Between two corners the skin may dip below the line from one to
+        // the other: both go that much deeper.)
+        var dip = 0.0;
+        for (var q = 1; q < 6; q++) {
+          final f = q / 6;
+          final d = _skinAt(
+            skin,
+            at(a0 + (a1 - a0) * f, b0 + (b1 - b0) * f, 0),
+            n,
+          );
+          if (d == null) continue;
+          dip = math.max(dip, deep[i] + (deep[j] - deep[i]) * f - d);
+        }
+        low[i] = math.min(low[i], deep[i] - dip);
+        low[j] = math.min(low[j], deep[j] - dip);
+      }
+      // (Where the skin is far below, or none, the eye reaches out past the
+      // ferrule: it ends at its foot there.)
+      var past = false;
+      for (var i = 0; i < low.length; i++) {
+        low[i] -= 0.0003;
+        if (low[i] < foot - 0.002) {
+          low[i] = foot;
+          past = true;
+        }
+      }
+      b.piece('prism', () {
+        final inside = at(0, 0, top / 2);
+        for (var i = 0; i < poly.length; i++) {
+          final j = (i + 1) % poly.length;
+          final (a0, b0) = poly[i];
+          final (a1, b1) = poly[j];
+          // (All round it the sides sort alike, however deep each goes.)
+          b.sortAt = at((a0 + a1) / 2, (b0 + b1) / 2, (top + foot) / 2);
+          b.face(
+            [
+              at(a0, b0, top),
+              at(a1, b1, top),
+              at(a1, b1, math.min(top, low[j])),
+              at(a0, b0, math.min(top, low[i])),
+            ],
+            slot,
+            inside: inside,
+            tone: tone,
+          );
+        }
+        b.sortAt = null;
+        b.face(
+          [for (final (a, bb) in poly) at(a, bb, top)],
+          slot,
+          inside: inside,
+          tone: tone,
+        );
+        if (past) {
+          // (Flat, inside the ferrule but where the eye reaches past it: laid
+          // along the skin it would lie in the skin's own plane. Seen only
+          // from behind, so it sorts well back.)
+          final seat = b._seatedOn;
+          b._seatedOn = null;
+          b.sortAt = at(0, 0, foot - 0.02);
+          b.face(
+            [for (final (a, bb) in poly) at(a, bb, foot)],
+            slot,
+            inside: inside,
+            tone: 0.8,
+          );
+          b.sortAt = null;
+          b._seatedOn = seat;
+        }
+      });
+    }
+
+    // What the eye sorts out by, off the ferrule: the bigger the eye, the
+    // further.
+    final out = Vector3(0.01, 0, 0) + n * (r * 0.82);
+    void base(void Function() f) =>
+        b.tagged(WeaponSlot.brushFace, lift: (out, out.length), seatedOn: n, f);
+    // A layer on the eye's face [under] out along it: sorted at that
+    // face's own middle, [steps] out from it. (At its own middle a pupil
+    // set to one side sorted behind the white it stands on, seen at a
+    // slant.) [side]: a hair up (1) or down (-1), of two layers side by
+    // side.
+    void layer(
+      String role,
+      double under,
+      int steps,
+      void Function() f, {
+      int side = 0,
+    }) {
+      b.sortAt =
+          at(0, 0, under) +
+          out +
+          n * (0.0176 * steps) +
+          Vector3(0, 0, 0.0005 * side);
+      b.tagged(
+        WeaponSlot.brushFace,
+        role: role,
+        lift: (n, 1e-9),
+        seatedOn: n,
+        f,
+      );
+      b.sortAt = null;
+    }
+
     // The white, then the pupil on it (a googly eye's looks down and in;
     // a sleepy one is half a lid).
     if (id == 'googly') {
       // (A googly eye's rim, in the brush's accent colour; the white
       // stands on it.)
-      b.prism(disc(r * 1.2), 0, h * 0.5, at, _second, tone: 0.4, capLo: false);
-      b.tagged(
-        WeaponSlot.brushFace,
-        role: 'white',
-        lift: (Vector3(1, 0, 0), 0.019),
-        () => b.prism(disc(r), h * 0.5, h, at, 6, tone: 0.2, capLo: false),
+      base(() => body(disc(r * 1.2), rim, _second, 0.4));
+      layer(
+        'white',
+        rim,
+        1,
+        () => b.prism(disc(r), rim, h, at, 6, tone: 0.2, capLo: false),
       );
     } else {
-      b.prism(disc(r), 0, h, at, 6, tone: 0.2, capLo: false);
+      base(() => body(disc(r), h, 6, 0.2));
     }
     final (pr, pa, pb) = switch (id) {
       'sleepy' => (r * 0.5, 0.0, -r * 0.2),
       'button' => (r * 0.34, 0.0, 0.0),
       _ => (r * 0.52, -s * r * 0.22, -r * 0.3),
     };
-    b.tagged(
-      WeaponSlot.brushFace,
-      role: 'pupil',
-      lift: (Vector3(1, 0, 0), 0.026),
+    final pupil = [for (final (a, c2) in disc(pr, 6)) (a + pa, c2 + pb)];
+    // (Under a lid the pupil ends at the lid's edge, its side there left
+    // out: whole, its top would lie in the lid's own.)
+    final (seen, cut) = id == 'sleepy' ? _below(pupil, 0) : (pupil, <int>{});
+    final proud = math.max(r * 0.1, _faceStep);
+    layer(
+      'pupil',
+      h,
+      id == 'googly' ? 2 : 1,
+      side: id == 'sleepy' ? -1 : 0,
       () => b.prism(
-        [for (final (a, c2) in disc(pr, 6)) (a + pa, c2 + pb)],
+        seen,
         h,
-        h + r * 0.1,
+        h + proud,
         at,
         _black,
         tone: 0.5,
         capLo: false,
+        open: cut,
       ),
     );
     if (id == 'sleepy') {
-      b.tagged(
-        WeaponSlot.brushFace,
-        role: 'lid',
-        lift: (Vector3(1, 0, 0), 0.03),
+      layer(
+        'lid',
+        h,
+        1,
+        side: 1,
         () => b.prism(
           [(-r, 0), (r, 0), (r * 0.7, r * 0.72), (-r * 0.7, r * 0.72)],
           h,
-          h + r * 0.14,
+          h + proud * 1.4,
           at,
           _metal,
           tone: 0.45,

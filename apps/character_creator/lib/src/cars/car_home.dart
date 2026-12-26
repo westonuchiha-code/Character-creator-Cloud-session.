@@ -27,6 +27,10 @@ class CarSession {
   /// Lamps page): a preview only, kept while the creator is elsewhere.
   CarServiceShow service = const CarServiceShow();
 
+  /// How far down each side window is shown (the Body category's Windows
+  /// page): a preview only, kept while the creator is elsewhere.
+  Map<String, double> windows = const {};
+
   /// The id of the save the car was loaded from (or last saved as).
   String? savedId;
   CarLibrary? library;
@@ -136,7 +140,10 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
           onNight: setNight,
           service: s.service,
           onService: setService,
+          windows: s.windows,
+          onWindows: setWindows,
           typeText: _typeText,
+          pickPicture: _pickWrapPicture,
         );
 
   /// Switches the night preview on or off.
@@ -153,6 +160,16 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
     sfx.play(Blip.select);
   }
 
+  /// Shows the side windows as far down as [windows] says.
+  void setWindows(Map<String, double> windows) {
+    if (windows.length == s.windows.length &&
+        windows.entries.every((e) => s.windows[e.key] == e.value)) {
+      return;
+    }
+    setState(() => s.windows = windows);
+    sfx.play(Blip.select);
+  }
+
   Future<String?> _typeText(BuildContext context, CarText t) {
     final chars = t.allowed.split('').map(RegExp.escape).join('|');
     return askText(
@@ -164,6 +181,45 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       upper: true,
       pad: inputMode == InputMode.pad ? padKind : null,
     );
+  }
+
+  /// A picture for the car's wrap: the portrait of a saved character, or
+  /// a picture from the Locker.
+  Future<CarPicture?> _pickWrapPicture(
+    BuildContext context, {
+    required bool character,
+  }) async {
+    final locker = Shell.of(context).locker;
+    if (!locker.ready && !await locker.connect()) return null;
+    if (!context.mounted) return null;
+    final pad = inputMode == InputMode.pad ? padKind : null;
+    final info = character
+        ? await pickCreation(
+            context,
+            locker,
+            pad: pad,
+            kinds: const {CharacterDesign.kind},
+          )
+        : await pickFromLocker(
+            context,
+            locker,
+            types: const [AssetType.picture],
+          );
+    if (info == null) return null;
+    final bytes = await locker.read(info);
+    if (bytes == null) return null;
+    if (!character) {
+      final pic = await wrapPictureOfBytes(bytes);
+      if (pic == null) _snack('"${info.name}" is not a picture');
+      return pic;
+    }
+    try {
+      final d = CharacterDesign.fromJson(jsonDecode(utf8.decode(bytes)));
+      return await wrapPictureOfCharacter(d, s.look);
+    } on FormatException {
+      _snack('"${info.name}" is not a character');
+      return null;
+    }
   }
 
   void _syncNav() {
@@ -536,6 +592,11 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
         },
         onShot: (d) => _goShot(_shot + d + _shots.length),
         loadLabel: 'Load car',
+        lighting: ctl.design.lighting,
+        onLighting: (d) => ctl.set(
+          ctl.design.withLighting(stepLighting(ctl.design.lighting, d)),
+          group: 'lighting',
+        ),
       ),
     );
     if (!mounted) return;
@@ -634,6 +695,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
                 view: page.view,
                 night: s.night,
                 service: s.service,
+                windows: s.windows,
               ),
               panel: (compact) => RowPanel(
                 key: ValueKey('car/${category.id}/${page.label}'),

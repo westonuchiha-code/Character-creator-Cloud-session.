@@ -1,0 +1,27 @@
+name: lighting_kit
+description: "Lighting for engine3d scenes, shared by every creator: ready-made looks (golden hour, moonlight, neon night, torchlight...), shot set-ups (portrait, three-point, silhouette), flickering light fixtures (fire, TV, police, club), soft shadows under characters and cars, and one export file a game or video switches between."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  engine3d:
+    path: ../engine3d
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  # The review sheets (tool/) light a room, an outdoor area, a character
+  # and a car.
+  room_kit:
+    path: ../room_kit
+  character_kit:
+    path: ../character_kit
+  car_kit:
+    path: ../car_kit
