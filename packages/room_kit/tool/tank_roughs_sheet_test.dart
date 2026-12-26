@@ -1,5 +1,6 @@
-// Four rough tanks for the owner to pick from (2026-12-26): quick
-// shapes only, none in the catalogue. One numbered tile each, drawn by
+// Four rough tanks, and with SET=dog four rough dogs with a gun on
+// the back, for the owner to pick from (2026-12-26): quick shapes
+// only, none in the catalogue. One numbered tile each, drawn by
 // the GPU renderer.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
@@ -121,6 +122,7 @@ class _K {
     List<(double, double)> zr,
     _T t, {
     int sides = 8,
+    int? cap,
   }) {
     Vector3 at(int i, double z, double r) {
       final a = i * 2 * math.pi / sides;
@@ -149,7 +151,7 @@ class _K {
     face(
       [for (var i = 0; i < sides; i++) at(i, zr.last.$1, zr.last.$2)],
       inside,
-      _rubber.dark,
+      cap ?? _rubber.dark,
     );
   }
 
@@ -392,6 +394,220 @@ void _tankBubble(ShapeKit k) => _make(k, (t) {
   }
 });
 
+// ------------------------------------------------------------- dogs
+// (SET=dog: four rough dogs with a gun on the back.)
+
+/// A dog's four legs [h] tall, [w] thick, [dx] out from the middle,
+/// at [zf] and [zb].
+void _legs(
+  _K t,
+  double h,
+  double w,
+  double dx,
+  double zf,
+  double zb,
+  _T c, {
+  _T? paw,
+}) {
+  for (final x in [-dx, dx]) {
+    for (final z in [zf, zb]) {
+      t.box(x - w / 2, 0.06, z - w / 2, x + w / 2, h, z + w / 2, c);
+      t.box(
+        x - w * 0.6,
+        0,
+        z - w / 2,
+        x + w * 0.6,
+        0.06,
+        z + w * 0.8,
+        paw ?? c,
+      );
+    }
+  }
+}
+
+/// Two ears on a head at ([y], [z]), [dx] apart: upright points, or
+/// with [flop] hanging flaps.
+void _ears(
+  _K t,
+  double y,
+  double z,
+  double dx,
+  double size,
+  _T c, {
+  bool flop = false,
+}) {
+  for (final s in const [-1.0, 1.0]) {
+    final x = s * dx;
+    if (flop) {
+      t.box(
+        x - 0.02 + s * 0.02,
+        y - size * 1.4,
+        z - size * 0.5,
+        x + 0.02 + s * 0.02,
+        y,
+        z + size * 0.5,
+        c,
+      );
+    } else {
+      final a = Vector3(x - size * 0.5, y, z),
+          b = Vector3(x + size * 0.5, y, z);
+      final top = Vector3(x + s * size * 0.2, y + size * 1.3, z - size * 0.1);
+      t.n.tri(a, b, top, c.mid);
+      t.n.tri(b, a, top, c.dark);
+    }
+  }
+}
+
+// 1: the lean one. Long legs, a long muzzle, pointed ears, one long
+// gun on a harness.
+void _dogLean(ShapeKit k) => _make(k, (t) {
+  final c = _tones(0xFFD89448), d = _tones(0xFF5C4048), h = _tones(0xFFD0503C);
+  _legs(t, 0.42, 0.07, 0.11, 0.3, -0.32, c, paw: d);
+  t.tube(
+    0,
+    0.55,
+    [(-0.45, 0.1), (-0.3, 0.15), (0.1, 0.16), (0.36, 0.19), (0.46, 0.12)],
+    c,
+    cap: c.mid,
+  );
+  // (Neck and head, muzzle, nose.)
+  t.prism([(0.36, 0.6), (0.5, 0.6), (0.62, 0.84), (0.44, 0.9)], -0.08, 0.08, c);
+  t.box(-0.1, 0.8, 0.44, 0.1, 0.98, 0.66, c);
+  t.box(-0.055, 0.8, 0.66, 0.055, 0.9, 0.86, _tones(0xFFF2DCA6));
+  t.box(-0.03, 0.87, 0.86, 0.03, 0.91, 0.89, d);
+  _ears(t, 0.98, 0.5, 0.07, 0.07, d);
+  t.tube(0, 0.62, [(-0.44, 0.035), (-0.62, 0.03), (-0.74, 0.02)], c, sides: 5);
+  // (The harness and the gun.)
+  t.box(-0.17, 0.5, -0.08, 0.17, 0.72, 0.1, h);
+  t.box(-0.05, 0.72, -0.05, 0.05, 0.8, 0.07, _steel);
+  t.tube(
+    0,
+    0.86,
+    [
+      (-0.25, 0.06),
+      (0.15, 0.06),
+      (0.15, 0.035),
+      (0.75, 0.03),
+      (0.75, 0.045),
+      (0.82, 0.045),
+    ],
+    _steel,
+    sides: 6,
+  );
+});
+
+// 2: the squat one. A barrel body on short legs, a flat face, twin
+// short barrels side by side.
+void _dogSquat(ShapeKit k) => _make(k, (t) {
+  final c = _tones(0xFFF2E4C8), d = _tones(0xFF8C5C44), h = _tones(0xFF3CA8A4);
+  _legs(t, 0.24, 0.1, 0.16, 0.24, -0.26, c, paw: d);
+  t.tube(
+    0,
+    0.42,
+    [(-0.4, 0.14), (-0.25, 0.22), (0.15, 0.24), (0.36, 0.2)],
+    c,
+    cap: c.mid,
+  );
+  t.box(-0.17, 0.4, 0.36, 0.17, 0.72, 0.62, c);
+  t.box(-0.11, 0.4, 0.62, 0.11, 0.54, 0.7, d);
+  t.box(-0.035, 0.54, 0.62, 0.035, 0.585, 0.66, _rubber);
+  _ears(t, 0.72, 0.42, 0.13, 0.07, d, flop: true);
+  t.tube(0, 0.52, [(-0.4, 0.04), (-0.47, 0.03)], d, sides: 5);
+  t.box(-0.25, 0.4, -0.1, 0.25, 0.68, 0.08, h);
+  t.box(-0.14, 0.68, -0.12, 0.14, 0.82, 0.1, _steel);
+  for (final s in const [-1.0, 1.0]) {
+    t.tube(
+      s * 0.075,
+      0.76,
+      [(0.1, 0.05), (0.5, 0.05), (0.5, 0.065), (0.56, 0.065)],
+      _steel,
+      sides: 6,
+    );
+  }
+});
+
+// 3: the fox-eared one. A curled tail, big upright ears, a rocket pod
+// of four tubes.
+void _dogFox(ShapeKit k) => _make(k, (t) {
+  final c = _tones(0xFFE8843C), w = _tones(0xFFF6ECD8), h = _tones(0xFF8048A0);
+  _legs(t, 0.34, 0.075, 0.11, 0.25, -0.26, c, paw: w);
+  t.tube(
+    0,
+    0.48,
+    [(-0.38, 0.11), (-0.2, 0.16), (0.15, 0.17), (0.36, 0.14)],
+    c,
+    cap: c.mid,
+  );
+  t.prism(
+    [(0.3, 0.5), (0.46, 0.5), (0.52, 0.72), (0.36, 0.78)],
+    -0.08,
+    0.08,
+    w,
+  );
+  t.prism(
+    [(0.36, 0.68), (0.62, 0.68), (0.62, 0.9), (0.36, 0.9)],
+    -0.12,
+    0.12,
+    c,
+  );
+  t.prism([(0.62, 0.69), (0.8, 0.7), (0.62, 0.8)], -0.05, 0.05, w);
+  _ears(t, 0.9, 0.44, 0.08, 0.1, c);
+  // (The tail: curled up over the back.)
+  t.tube(0, 0.64, [(-0.36, 0.05), (-0.5, 0.08)], c, sides: 6);
+  t.n.skin(
+    [
+      t.ring(0.62, 0.09, c.mid, cz: -0.5),
+      t.ring(0.78, 0.1, c.light, cz: -0.46),
+      t.ring(0.9, 0.07, w.mid, cz: -0.4),
+    ],
+    6,
+    apex: 0.96,
+  );
+  t.box(-0.18, 0.44, -0.1, 0.18, 0.66, 0.08, h);
+  t.box(-0.13, 0.66, -0.16, 0.13, 0.9, 0.16, _steel);
+  for (final x in const [-0.065, 0.065]) {
+    for (final y in const [0.72, 0.84]) {
+      t.tube(x, y, [(0.16, 0.045), (0.2, 0.045)], _tones(0xFFD0503C), sides: 6);
+    }
+  }
+});
+
+// 4: the big shaggy one. A round woolly body, hanging ears, a dish
+// that fires a beam.
+void _dogShaggy(ShapeKit k) => _make(k, (t) {
+  final c = _tones(0xFF9CC4E0), d = _tones(0xFF4C5C8C), h = _tones(0xFFF2C43C);
+  _legs(t, 0.3, 0.13, 0.19, 0.3, -0.32, c, paw: d);
+  t.n.skin(
+    [
+      t.ring(0.26, 0.26, c.dark, rz: 0.5),
+      t.ring(0.5, 0.33, c.mid, rz: 0.6),
+      t.ring(0.74, 0.28, c.light, rz: 0.52),
+    ],
+    9,
+    apex: 0.84,
+  );
+  t.n.skin(
+    [
+      t.ring(0.5, 0.17, c.dark, cz: 0.66),
+      t.ring(0.7, 0.21, c.mid, cz: 0.68),
+      t.ring(0.88, 0.16, c.light, cz: 0.68),
+    ],
+    8,
+    apex: 0.95,
+  );
+  t.box(-0.09, 0.52, 0.86, 0.09, 0.66, 1.0, _tones(0xFFF6ECD8));
+  t.box(-0.04, 0.62, 1.0, 0.04, 0.67, 1.03, _rubber);
+  _ears(t, 0.86, 0.66, 0.2, 0.09, d, flop: true);
+  t.tube(0, 0.6, [(-0.5, 0.07), (-0.66, 0.09), (-0.74, 0.05)], c, sides: 6);
+  // (The harness band, a mast and the dish.)
+  t.box(-0.3, 0.84, -0.1, 0.3, 0.88, 0.12, h);
+  t.box(-0.03, 0.88, -0.02, 0.03, 1.1, 0.04, _steel);
+  t.tube(0, 1.2, [(-0.02, 0.05), (0.1, 0.2), (0.12, 0.2)], h, sides: 8);
+  t.tube(0, 1.2, [(0.12, 0.03), (0.3, 0.02)], _steel, sides: 5);
+});
+
+const _set = String.fromEnvironment('SET');
+
 Camera _look(Vector3 from, Vector3 to, double fov) {
   final dd = to - from;
   return Camera(
@@ -444,12 +660,23 @@ void main() {
     const tw = 960, th = 640;
     final renderer = GpuRenderer();
     final tiles = <(String, ui.Image)>[];
-    for (final (label, shape) in [
-      ('The long low one', _tankLow),
-      ('The tall brick', _tankBrick),
-      ('The wedge, twin guns', _tankWedge),
-      ('The bubble', _tankBubble),
-    ]) {
+    const dog = _set == 'dog';
+    // (A dog is a fifth of a tank's size: the camera comes in.)
+    const near = dog ? 0.235 : 1.0;
+    for (final (label, shape)
+        in dog
+            ? [
+                ('The lean one, long gun', _dogLean),
+                ('The squat one, twin barrels', _dogSquat),
+                ('The fox-eared one, rocket pod', _dogFox),
+                ('The big shaggy one, beam dish', _dogShaggy),
+              ]
+            : [
+                ('The long low one', _tankLow),
+                ('The tall brick', _tankBrick),
+                ('The wedge, twin guns', _tankWedge),
+                ('The bubble', _tankBubble),
+              ]) {
       final type = RoomObjectType(
         'rough${tiles.length}',
         label,
@@ -481,12 +708,13 @@ void main() {
           fogFar: 200,
         )..root.add(ground);
         s.root.add(objectNode(type));
-        final eye = back ? Vector3(-7.5, 4.2, -7.5) : Vector3(6.5, 3.6, 8.5);
+        final eye =
+            (back ? Vector3(-7.5, 4.2, -7.5) : Vector3(6.5, 3.6, 8.5)) * near;
         tiles.add((
           back ? '' : '${tiles.length ~/ 2 + 1}  $label',
           await renderer.renderImage(
             s,
-            _look(eye, Vector3(0, 1.2, 0.4), 36),
+            _look(eye, Vector3(0, 1.2, 0.4) * (dog ? 0.45 : 1.0), 36),
             RenderOptions.clean,
             width: tw,
             height: th,
@@ -505,6 +733,7 @@ void main() {
     final img = await rec.endRecording().toImage(w, h);
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
     Directory(_out).createSync(recursive: true);
-    File('$_out/tank_roughs.png').writeAsBytesSync(png!.buffer.asUint8List());
+    File('$_out/${dog ? 'dog' : 'tank'}_roughs.png')
+        .writeAsBytesSync(png!.buffer.asUint8List());
   });
 }

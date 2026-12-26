@@ -220,6 +220,9 @@ arch, column, gravestones).
 - **Tank**: four rough versions sent 2026-12-26 (1 long and low, 2 tall brick,
   3 wedge with twin guns, 4 bubble; `packages/room_kit/tool/tank_roughs_sheet_test.dart`
   draws them). Nothing is built until one is picked.
+- **Dog with a gun on its back**: four rough versions sent 2026-12-26 (1 lean with a
+  long gun, 2 squat with twin barrels, 3 fox-eared with a rocket pod, 4 big shaggy
+  with a beam dish; the same tool with `--dart-define=SET=dog`).
 
 ## Left for another session (2026-12-26)
 
