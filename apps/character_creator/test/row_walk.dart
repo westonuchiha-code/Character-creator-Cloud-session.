@@ -83,7 +83,8 @@ typedef Said = (String, String);
 /// [preview]: ids of rows that play a move or show a state, no part of
 /// the design. [said]: rows that may change nothing where their page
 /// says why. [asMade]: choices (`row id/choice`) that are how the part
-/// starts, under another name. [everyChoice] off: only each row, not each
+/// starts, under another name. [refused]: whether the change just asked
+/// for was turned down with a reason on screen. [everyChoice] off: only each row, not each
 /// of its choices (looked at on another design).
 void walkRows<D extends Object>({
   required List<(String, D)> designs,
@@ -96,6 +97,7 @@ void walkRows<D extends Object>({
   List<Said> said = const [],
   RegExp? asMade,
   bool everyChoice = true,
+  bool Function()? refused,
 }) {
   final looks = <String, int>{};
   String key(D d) => jsonEncode({...json(d)}..remove('name'));
@@ -117,7 +119,9 @@ void walkRows<D extends Object>({
         bool shows(void Function() pick) {
           pick();
           final now = design();
-          final yes = key(now) != key(d) && lookOf(now) != was;
+          final yes =
+              (key(now) != key(d) && lookOf(now) != was) ||
+              (refused?.call() ?? false);
           load(d);
           return yes;
         }
@@ -156,7 +160,13 @@ void walkRows<D extends Object>({
               if (works = shows(() => r.onPick(c))) break;
             }
           case NumberRow():
-            for (final v in [r.max, r.min]) {
+            // (The far ends, and a step each way: an end may not fit.)
+            for (final v in [
+              r.max,
+              r.min,
+              math.min(r.max, r.shownValue + (r.max - r.min) / r.count),
+              math.max(r.min, r.shownValue - (r.max - r.min) / r.count),
+            ]) {
               if ((v - r.shownValue).abs() < 1e-9) continue;
               any = true;
               if (works = shows(() => r.onChanged(v))) break;
