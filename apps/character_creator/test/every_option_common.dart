@@ -363,10 +363,28 @@ abstract class EveryOption<D> {
   /// Checks every row of [page]; what does not reach the file fails.
   Future<void> check(int page) async {
     var options = 0;
-    final wrong = <String>[], notes = <String>[];
+    final wrong = <String>[], notes = <String>[], single = <String>{};
+    // (A choice listed by name can be drawn where the row offers other
+    // choices: out of date only if no such row needs the listing.)
+    final needed = <String>{}, late = <String, String>{};
+    void outOfDate(String rule, String why) =>
+        rule.contains(' = ') ? late[rule] = why : wrong.add(why);
     // (The rows side by side: the exports run on several isolates.)
     Future<void> row(String id, List<int> where) async {
       final first = states[where.first];
+      // (One choice only, and it is on wherever the row is shown so:
+      // nothing to choose there.)
+      if (where.every((i) {
+        final r = uniqueRows(open(page, states[i]).rows)
+            .firstWhere((r) => rowKey(r) == id);
+        return r is ChoiceRow &&
+            r.kind == ChoiceKind.one &&
+            r.choices.length == 1 &&
+            r.choices.single.selected;
+      })) {
+        single.add(id);
+        return;
+      }
       final names = {
         for (final (n, _) in _variants(
           page,
@@ -463,7 +481,10 @@ abstract class EveryOption<D> {
       }
       for (final r in [...dataOnly.keys, ...missing.keys]) {
         if (r.startsWith('$id = ') && !names.contains(r.split(' = ').last)) {
-          wrong.add('out of date: "$r" is listed, but there is no such choice');
+          outOfDate(
+            r,
+            'out of date: "$r" is listed, but there is no such choice',
+          );
         }
       }
       for (final n in names) {
@@ -472,21 +493,24 @@ abstract class EveryOption<D> {
           wrong.add('$name: no design found it can be chosen on');
         } else if (!undrawn.contains(n)) {
           if (listed[n] ?? lost[n] case final r?) {
-            wrong.add('out of date: "$r" is listed, but $name is drawn');
+            outOfDate(r, 'out of date: "$r" is listed, but $name is drawn');
           }
         } else if (said.contains(n)) {
           if (lost[n] case final r?) {
-            wrong.add('out of date: "$r" is listed missing, $name is not');
+            outOfDate(r, 'out of date: "$r" is listed missing, $name is not');
           } else if (listed[n] == null) {
             wrong.add(
               '$name: only in the extras (like ${tied[n]}); if a '
               'game reads it there, list it in `dataOnly`',
             );
           } else {
+            needed.add(listed[n]!);
             notes.add('$name (data)');
           }
         } else if (lost[n] == null) {
           wrong.add('$name: NOT IN THE FILE (like ${tied[n]})');
+        } else {
+          needed.add(lost[n]!);
         }
       }
     }
@@ -495,10 +519,15 @@ abstract class EveryOption<D> {
       for (final MapEntry(:key, :value) in shown[page].entries)
         row(key.$1, value),
     ]);
+    wrong.addAll([
+      for (final e in late.entries)
+        if (!needed.contains(e.key)) e.value,
+    ]);
     // ignore: avoid_print
     print(
       '${pages[page]}: ${rowsOf(page).length} rows, $options options'
-      '${notes.isEmpty ? '' : '; in the extras only: ${notes.join(', ')}'}',
+      '${notes.isEmpty ? '' : '; in the extras only: ${notes.join(', ')}'}'
+      '${single.isEmpty ? '' : '; one choice (at times): ${single.join(', ')}'}',
     );
     expect(wrong, isEmpty, reason: '${pages[page]}\n${wrong.join('\n')}');
   }

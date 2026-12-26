@@ -85,9 +85,11 @@ Uint8List exportItemGlb(ItemModel m) {
   );
 
   // Materials by how a piece is drawn.
+  // (Frosted: by the cold, or the plastic itself.)
+  final frosted = m.frosted || m.design.part('material') == 'frosted';
   final alphaOf = <Surf, double>{
     Surf.solid: 1,
-    Surf.body: m.clearBody == null ? 1 : (m.frosted ? 0.7 : 0.35),
+    Surf.body: m.clearBody == null ? 1 : (frosted ? 0.7 : 0.35),
     Surf.liquid: switch (m.clarity) {
       'clear' => 0.45,
       'translucent' => 0.62,
@@ -116,6 +118,18 @@ Uint8List exportItemGlb(ItemModel m) {
           'alphaCutoff': 0.5,
         },
         'doubleSided': s == Surf.smoke,
+        // (How the stage draws it: engine3d's Clear.)
+        if (alphaOf[s]! < 1 && m.pieces.any((p) => p.surf == s))
+          if (itemClear(m, s) case final look?)
+            'extras': {
+              'clear': {
+                'tint': look.tint,
+                'cover': look.cover,
+                'edge': look.edge,
+                'shine': look.shine,
+                if (look.glow) 'glow': true,
+              },
+            },
       },
   ];
 

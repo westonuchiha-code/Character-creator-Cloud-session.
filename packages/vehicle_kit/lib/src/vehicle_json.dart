@@ -13,6 +13,7 @@ import 'package:character_kit/facet.dart'
 import 'package:engine3d/engine3d.dart' show Vector3;
 import 'package:skid_kit/skid_kit.dart' show treadOfVehicleTread;
 
+import 'body.dart';
 import 'design.dart';
 import 'model.dart';
 
@@ -49,6 +50,25 @@ ExportBox meshBox(VehicleModel m) {
   }
   return box;
 }
+
+/// Whether [d]'s body has the flat roof a rack stands on.
+bool takesRoofRack(VehicleDesign d) =>
+    (bodySpecs[d.body] ?? bodySpecs['kart']!).cabin == Cabin.roof;
+
+/// What is chosen on [d] that does not go with the rest of it, for a game
+/// to read (as the cars' markers; nothing is refused).
+List<Map<String, String>> vehicleMarkers(VehicleDesign d) => [
+  if (d.part('rack') != 'none' && !takesRoofRack(d))
+    {
+      'code': 'rackNeedsFlatRoof',
+      'level': 'yellow',
+      'part': 'rack',
+      'option': d.part('rack'),
+      'text':
+          'a roof rack needs a flat roof: this body has none, so the rack '
+          'chosen is not on it',
+    },
+];
 
 /// What a game needs to drive [m] (no design).
 Map<String, Object?> vehicleGameJson(VehicleModel m) {
@@ -100,6 +120,7 @@ Map<String, Object?> vehicleGameJson(VehicleModel m) {
     if (i.waterline != null) 'waterline': _r(i.waterline!),
     if (i.prop != null) 'prop': _v(i.prop!),
     if (i.roofUnderside != null) 'roofUnderside': _r(i.roofUnderside!),
+    'markers': vehicleMarkers(m.design),
   };
 }
 

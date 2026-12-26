@@ -356,6 +356,7 @@ Uint8List exportMonsterGlb(
 
   final image = view(argbToPng(m.page, m.pageSize, m.pageSize));
   final nearest = m.look.nearest;
+  final look = monsterClear(m);
   final json = <String, Object?>{
     'asset': {
       'version': '2.0',
@@ -424,13 +425,30 @@ Uint8List exportMonsterGlb(
         'name': 'monster_clear',
         'pbrMetallicRoughness': {
           'baseColorTexture': {'index': 0},
-          'baseColorFactor': [1, 1, 1, 0.45],
+          // (Cloudy jelly is milkier: what shows through it is cut by as
+          // much as on the stage, where its cover is 0.45, not 0.1.)
+          'baseColorFactor': [
+            1,
+            1,
+            1,
+            m.facts['finish'] == 'cloudy' ? 0.66 : 0.45,
+          ],
           'metallicFactor': 0,
           'roughnessFactor': 0.2,
         },
         'extensions': {'KHR_materials_unlit': <String, Object?>{}},
         'alphaMode': 'BLEND',
         'doubleSided': true,
+        // (How the stage draws it: engine3d's Clear.)
+        if (clear.isNotEmpty)
+          'extras': {
+            'clear': {
+              'tint': look.tint,
+              'cover': look.cover,
+              'edge': look.edge,
+              'shine': look.shine,
+            },
+          },
       },
     ],
     'textures': [

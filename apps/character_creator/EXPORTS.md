@@ -1471,6 +1471,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `lights` | `kind` (`head` / `tail`), `position`, `direction`, `color` |
 | `waterline`, `prop` | boats: the waterline's Y and where the prop is (start a wake there); an outboard on a car has a `prop` too |
 | `roofUnderside` | the Y under a roof, if the body has one |
+| `markers` | the fit markers: what is chosen that does not go with the rest, `[{code, level, part, option, text}]` (`level` as in Fit markers; empty: nothing to say). `rackNeedsFlatRoof` (`yellow`): a roof rack (`option`: `rails`, `basket`) chosen on a body with a round roof (`bug`, `pod`), which has no flat roof to stand on, so it is not drawn. Checked on every chassis, body and rack by `packages/vehicle_kit/test/markers_test.dart` |
 
 The sidecar also carries `kind: "vehicle.game"`, `version`, `name` and the
 `design` (Asset Locker kind `vehicle`): load it in the Vehicle Creator to
@@ -3101,6 +3102,11 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Attach points | `mouth`, `core`, `head_top` (on `body`), `spinnerets` (on `abdomen`): empty nodes with `extras.attach` |
 | Clips | `idle`, `battleIdle`, `walk`, `run`, `attack`, `castMagic`, `hit`, `guard`, `dodge`, `ko`, `victory`; 30 keys a second, joint rotations + the body's translation; each with `extras`: `label`, `duration`, `fps`, `loop`, `group` (`battle` / `field`), `rootSpeed` (walk and run play on the spot: the game moves it at this speed along +Z, m/s), `rootOffset` (dodge: `[x, z]` metres by the end), `events` (`attack`: `hit` at `mouth`; `castMagic`: `cast` at `spinnerets`) |
 
+A see-through monster's `monster_clear` material has `extras.clear` (`tint`,
+`cover`, `edge`, `shine`: how the creator draws it, as See-through parts
+above): glass legs, a bat's sheer wings, and a slime's clear, cloudy or
+glowing jelly each have their own numbers.
+
 **A bat** differs from the spider where this says (the rest is the same):
 
 | What | Value |
@@ -3131,7 +3137,7 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Ground | sitting on Y = 0 at rest, its middle over X = Z = 0, its face toward +Z |
 | Nodes | joints `body` (the root), `rimF`/`rimL`/`rimB`/`rimR` (the foot's edge), `core`, `sideF`/`sideL`/`sideB`/`sideR`, `crown` (the top), `jaw`, `eyeL`/`eyeR` (stalk eyes), `inside` (what floats in it), `tendril1`-`tendril6` with `a`/`b`/`c` (unused tendrils rest inside the body) |
 | Skin | the body follows the rims, sides, core and crown smoothly (up to 4 joints a vertex), the eyes and mouth go with it; tendrils, stalk eyes, toppings and what is inside are on one joint |
-| Materials | the body, tendrils and bubbles are `monster_clear` (`alphaMode: BLEND`) unless the finish is solid; what floats inside, the eyes and the mouth are `monster` |
+| Materials | the body, tendrils and bubbles are `monster_clear` (`alphaMode: BLEND`) unless the finish is solid; what floats inside, the eyes and the mouth are `monster`. `monster_clear`'s alpha is 0.45, 0.66 for the cloudy finish |
 | Attach points | `mouth` (on `jaw`), `core` (on `inside`), `head_top` (on `crown`), `back` (on `sideB`) |
 | Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root. Every key has the slime on the ground (or off it only while it hops) |
 | `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `tendrils`, `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height) |
@@ -3204,7 +3210,7 @@ a 12 oz can is 12 cm tall.
 | Ground | the item stands on Y = 0 (a fish bottle lies on its side, mouth +X; a blood bag hangs upside down, its spout tip at Y = 0) |
 | Nodes | one node per piece: `body` (the container; glass or clear plastic is a hollow shell with a real neck), `liquid`, `cap`, `cap2`, `wax`, `stopper`, `straw`, `spout`, `label`, `neckLabel`, `tag`, `emboss`, `drops`, `handle`, `fin`; `smoke` (spins about its own Y, `extras.motion: "smoke"`); each floatie its own node `floatie_N` / `bubble_N` / `marble`, at rest, `extras.motion` = `orbitz`, `boba`, `bubble` or `marble`, and `extras.motionData` = `{name, seed, speed, phase}` (+ `hopScale` on boba, `spinRadPerSec` on smoke): `speed` (0.6..1.4) and `phase` (0..6.3) are what the seed gives, so a game need not repeat Dart's random numbers; a carton's or opener's nodes have `extras.carrier` (a node with both keeps both in one `extras`) |
 | Empty nodes | `grip` (where a hand grips: on the axis, `extras: {attach: 'hand', radius}`, `radius` = how thick it is there; a point on the upright item, not turned to a `grip_R` frame) and `spout` (where a mouth goes: the straw tip, the opening, a can's drink hole) |
-| Materials | one unlit texture page, the baked light in `COLOR_0`; see-through pieces are `alphaMode: BLEND` with their alpha in `baseColorFactor` (glass 0.35, frosted 0.7, liquid by clarity: clear 0.45, see-through 0.62, cloudy 0.88, opaque 1; smoke 0.4 double-sided); printed-on-glass labels are cut out (`MASK`) |
+| Materials | one unlit texture page, the baked light in `COLOR_0`; see-through pieces are `alphaMode: BLEND` with their alpha in `baseColorFactor` (glass and clear plastic 0.35; frosted plastic, or any see-through body with the Frosted chill, 0.7; liquid by clarity: clear 0.45, see-through 0.62, cloudy 0.88, opaque 1; smoke 0.4 double-sided); each see-through material the item uses has `extras.clear` (`tint`, `cover`, `edge`, `shine`): how the creator draws it, and what tells glass from clear plastic; printed-on-glass labels are cut out (`MASK`) |
 
 Game data (file extras and the sidecar; `[x, y, z]` in metres):
 
@@ -3213,7 +3219,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `id` | the name as an id (`health_potion`) |
 | `family` | `potion` (keys, coins and gems: next section; later: chests, accessories, food, scrolls and books, bags) |
 | `container` | `flask`, `vial`, `sports`, `longneck`, `elixir`, `orbitz`, `embossed`, `sculpted`, `pet`, `faceted`, `barrel`, `milk`, `bottlecan`, `can16`, `can12`, `ramune`, `bulbs`, `sake`, `jug`, `fish`, `tube`, `juicebox`, `pouch`, `ivbag`, `twolitre`, `gallon` |
-| `material` | `glass`, `plastic`, `frosted`, `opaque`, `metal`, `ceramic`, `paper` |
+| `material` | `glass`, `plastic`, `frosted`, `opaque`, `metal`, `ceramic`, `paper` (`opaque` and `paper` look the same: only this field tells them apart) |
 | `cap` | `screw`, `crown`, `sports`, `dome`, `foil`, `cork`, `wax`, `crystal`, `paper`, `straw`, `boba` (wide straw), `ramune`, `tab`, `spout`, `none` |
 | `label` | `none`, `wrap`, `sleeve`, `printed`, `sticker` |
 | `volumeMl`, `volumeHint` | what it holds, and a word for it: `sip` (< 100 ml), `small`, `regular`, `big`, `huge` (2.5 l and up) |
@@ -3279,7 +3285,7 @@ across; POGs and slammers 42 mm). Nodes: `coin`; beside it (`extras.carrier`)
 | `faceStyle` | `stamped` (relief), `printed`, `holo` (rainbow foil) |
 | `front`, `back` | an icon (`star`, `heart`, `crown`, `moon`, `bolt`, `skull`, `cat`, `ghost`, `flame`, `gem`, `key`, `sun`), `value` (the number), `plain` |
 | `background` | `plain`, `burst`, `spiral`, `checker`, `rings`, `stars` |
-| `value`, `currency` | the face value (1, 5, 10, 25, 50, 100) and a hint: `gold`, `silver`, `copper`, `brass`, `iron`, `token` (plastic), `pog` (card) |
+| `value`, `currency` | the face value (1, 5, 10, 25, 50, 100) and a hint: `gold`, `silver`, `copper`, `brass`, `iron`, `token` (plastic), `pog` (card). A plastic and a card POG look the same: `material` and `currency` tell them apart |
 | `diameterMm`, `thicknessMm`, `stack` | its size; how many coins in the stack beside it (0: none) |
 | `face` | the front face's middle |
 
@@ -3328,6 +3334,27 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 | `loot` | `node` (`loot` or null), `point` (where loot sits: the heap's top, or the floor), `floorY`, `room` (`min`, `max`: the hollow inside; `shape` `box`, or `round` for a barrel: the circle in that box) |
 | `lootSpot`, `front`, `keyhole` | points (also empty nodes) |
 | `restsOn` | `floor` |
+
+## Items: books: `<name>.glb` + `<name>.item.json`
+
+Files and shared keys as keys, coins and gems. `pageTexts` is what is
+written on the pages, one text each in reading order (empty: a blank
+book); it is not drawn on the closed book, so a game shows it itself.
+`pages` is only how many sheets thick it looks. `readsRightToLeft`: which
+way the pages turn. Also `type`, `title`, `author`, `coverMaterial`,
+`coverLayout`, `lettering`, `spineStyle`, `pageEdges`, `corners`,
+`closure`, `ribbon`, `obi`, `indexTabs`, `clearCover`, `priceSticker`,
+`libraryNumber`, `tape`, `heightMm`, `widthMm`, `thicknessMm`; points
+`cover` and `spine`.
+
+## Every option of a monster, a vehicle and an item is in its files
+
+Every option of these three creators changes what the .glb draws, or (a
+few items) a field named above. Checked over every page's own rows by
+`apps/character_creator/test/every_option_monster_test.dart` (every
+kind), `every_option_vehicle_test.dart` (every chassis and body) and
+`every_option_item_test.dart` (every family); a new option that does not
+reach the file fails there.
 
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
 
