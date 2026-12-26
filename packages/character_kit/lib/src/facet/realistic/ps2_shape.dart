@@ -600,7 +600,12 @@ class Ps2Model {
         for (final d in const [-0.024, -0.012, 0.0, 0.012, 0.024]) {
           p = _add(p, _mul(_skin(deg, y + d, off), 0.2));
         }
-        return p;
+        // (Round in front, not a point at its one fullest row.)
+        final by =
+            rBell(y - ch + 0.012, 0.018) * 0.007 -
+            rBell(y - ch - 0.022, 0.014) * 0.003;
+        final at = rBell(p.$1.abs() - 0.07, 0.05);
+        return (p.$1, p.$2, p.$3 > 0 ? p.$3 + by * at : p.$3);
       };
       row(ch + 0.052, over(ch + 0.052, 0.005));
       row(ch + 0.022, over(ch + 0.022, 0.007));
@@ -952,10 +957,10 @@ class Ps2Model {
 
     // The arm grows out of the trunk's opening: its first ring is that
     // opening's own corners, then two more round the shoulder's cap.
-    final ease = hoodie ? 0.016 : -0.002;
+    final ease = hoodie ? 0.01 : -0.002;
     grid.add([..._armLoop, _armLoop.first]);
     rowP.add(0);
-    final swell = f.female ? 0.005 : 0.011;
+    final swell = f.female ? 0.005 : 0.007;
     for (var r = 1; r <= 2; r++) {
       final row = <int>[];
       for (var j = 0; j + 1 < armPsi.length; j++) {
@@ -986,14 +991,14 @@ class Ps2Model {
     if (hoodie) {
       // (The sleeve hangs close to the upper arm, breaks at the elbow,
       // fills again over the fore arm and bunches above the cuff.)
-      ring(0.34, 0.015);
-      ring(0.55, 0.012);
-      ring(0.85, 0.009);
-      ring(1.0, 0.0085);
-      ring(1.18, 0.013);
-      ring(1.5, 0.012);
-      ring(1.77, 0.023);
-      ring(1.9, 0.011);
+      ring(0.34, 0.009);
+      ring(0.55, 0.005);
+      ring(0.85, 0.003);
+      ring(1.0, 0.004);
+      ring(1.18, 0.008);
+      ring(1.5, 0.007);
+      ring(1.77, 0.018);
+      ring(1.9, 0.009);
       ring(2.0, 0.011);
       ring(1.985, 0.001);
     } else {
