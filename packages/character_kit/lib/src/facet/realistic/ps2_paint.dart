@@ -693,17 +693,17 @@ class _Ps2Painter {
       l -= 0.1 + 0.08 * rBell(sAt - 0.45, 0.25);
       l += crease((sAt - 0.42).abs() * 0.1, 0.005, 0.08);
     }
-    // The thumb, painted lying along the palm's front edge: its outline
-    // round the tip, its own light, a nail.
+    // The thumb, painted small on the hand's front (thumb) edge and the
+    // palm beside it, tucked along the palm: nothing of it on the back
+    // of the hand.
     final da = a > 180 ? a - 360 : a;
-    final e = math.sqrt(
-      (da / 52) * (da / 52) + ((sAt - 0.26) / 0.36) * ((sAt - 0.26) / 0.36),
-    );
-    if (sAt > 0.2) l += crease((e - 1).abs() * 0.05, 0.004, 0.2);
-    if (e < 1) {
-      l += 0.05 * (1 - e);
-      l += 0.08 * rBell(da - 12, 14) * rBell(sAt - 0.54, 0.035);
+    final ta = (da + 24) / 27, ts = (sAt - 0.27) / 0.25;
+    final e = math.sqrt(ta * ta + ts * ts);
+    final onFront = rSmooth(8, -2, da);
+    if (sAt > 0.2) {
+      l += onFront * crease((e - 1).abs() * 0.05, 0.0035, 0.17);
     }
+    if (e < 1) l += onFront * 0.04 * (1 - e);
     // The wrist's crease, the fingertips turning under.
     l += crease((sAt - 0.03).abs() * 0.1, 0.004, 0.08);
     l -= 0.12 * rSmooth(0.85, 1.02, sAt);
