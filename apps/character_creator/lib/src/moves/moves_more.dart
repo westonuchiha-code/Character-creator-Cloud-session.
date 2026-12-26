@@ -678,25 +678,29 @@ Move _sadKneel() {
       'footR': (-28, 0, 0),
     }),
   );
-  // Feet pointed back as the knees come down.
-  at(
-    1.75,
-    mixPose(standPose, {
-      'lift': (-0.36, 0, 0),
-      'upperLegL': (-6, 0, 0),
-      'upperLegR': (-6, 0, 0),
-      'lowerLegL': (82, 0, 0),
-      'lowerLegR': (82, 0, 0),
-      'footL': (75, 0, 0),
-      'footR': (75, 0, 0),
-      'spine': (16, 0, 0),
-      'chest': (10, 0, 0),
-      'head': (24, 0, 0),
-      'neck': (10, 0, 0),
-      'upperArmL': (12, 0, 6),
-      'upperArmR': (12, 0, -6),
-    }),
-  );
+  // The knees come down in front, the heels up and the toes still on the
+  // floor; the feet swing over to point back only as the knees land, the
+  // shins still up behind (swung over with the shins low, the feet went
+  // through the floor).
+  Pose falling(double lift, double thigh, double knee, double foot) =>
+      mixPose(standPose, {
+        'lift': (lift, 0, 0),
+        for (final s in ['L', 'R']) ...{
+          'upperLeg$s': (thigh, 0, 0),
+          'lowerLeg$s': (knee, 0, 0),
+          'foot$s': (foot, 0, 0),
+        },
+        'spine': (16, 0, 0),
+        'chest': (10, 0, 0),
+        'head': (24, 0, 0),
+        'neck': (10, 0, 0),
+        'upperArmL': (12, 0, 6),
+        'upperArmR': (12, 0, -6),
+      });
+  at(1.48, falling(-0.24, -38, 82, -34));
+  at(1.58, falling(-0.27, -42, 106, 2));
+  at(1.74, falling(-0.34, -16, 114, 34));
+  at(1.88, falling(-0.38, -4, 112, 66));
   // Lands on the knees hard; the arms and head swing on with the fall.
   at(
     2.05,

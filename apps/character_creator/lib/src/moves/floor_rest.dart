@@ -3,17 +3,54 @@
 // as deep as the body is thick there (3 to 5 cm on the base bodies, up
 // to 20 cm on a short wide one or under a padded vest).
 import 'dart:math' as math;
+import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
 /// The moves that lie on the floor, or get up from it.
 const floorRested = {'lie', 'sleep', 'dead', 'koLying', 'getUp', 'revive'};
 
+/// Gives the hips' travel in [clip] a key every 60th of a second (the
+/// same path), so what is checked at its keys holds in between: legs
+/// folding from one posed key to the next swing lower than at either.
+/// Its number of keys (0: the hips do not travel).
+int denseHips(Map<String, Node> joints, AnimationClip clip) {
+  final i = clip.channels.indexWhere(
+    (c) => c.target == joints['hips'] && c.path == AnimPath.translation,
+  );
+  if (i < 0) return 0;
+  final was = clip.channels[i];
+  final t = was.times, v = was.values;
+  final n = math.max(1, (clip.duration * 60).ceil());
+  if (t.length < 2 || t.length > n) return t.length;
+  final times = Float32List(n + 1), values = Float32List((n + 1) * 3);
+  var k = 0;
+  for (var j = 0; j <= n; j++) {
+    final at = clip.duration * j / n;
+    times[j] = at;
+    while (k + 2 < t.length && t[k + 1] < at) {
+      k++;
+    }
+    final u = ((at - t[k]) / (t[k + 1] - t[k])).clamp(0.0, 1.0);
+    for (var x = 0; x < 3; x++) {
+      values[j * 3 + x] = v[k * 3 + x] + (v[k * 3 + 3 + x] - v[k * 3 + x]) * u;
+    }
+  }
+  clip.channels[i] = Channel(was.target, was.path, times, values);
+  return n + 1;
+}
+
 /// Lifts the hips of the figure under [root], key by key of [clip], as far as keeps its own skin (the stage's
 /// `skin:` parts: the body and what is worn on it, as made) out of the
 /// floor; never down. Hair, a hat, what is carried and hanging cloth are
-/// left to lie as they do.
-void restOnFloor(Node root, Map<String, Node> joints, AnimationClip clip) {
+/// left to lie as they do. [legs]: only the legs, knees and thighs
+/// included, are looked at (the hands may be on the floor on purpose).
+void restOnFloor(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip, {
+  bool legs = false,
+}) {
   final hips = joints['hips'];
   if (hips == null) return;
   Channel? travel;
@@ -34,6 +71,7 @@ void restOnFloor(Node root, Map<String, Node> joints, AnimationClip clip) {
       }
       final j = skin.joints[skin.jointIndices[v * per + best]].name;
       // (the body's own joints and the legs' bends, not a cloth bone)
+      if (legs && !j.contains('Leg') && !j.startsWith('foot')) continue;
       if (joints.containsKey(j) || j.startsWith('bend_')) {
         points.add((child, v));
       }

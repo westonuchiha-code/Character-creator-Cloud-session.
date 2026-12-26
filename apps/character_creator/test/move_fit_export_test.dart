@@ -4,7 +4,10 @@
 // measured against) and from the short wide body's, whose arms cannot
 // get round its head.
 import 'package:character_creator/src/move_fit.dart';
+import 'package:character_creator/src/moves/floor_rest.dart';
+import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'move_fit_common.dart';
@@ -76,6 +79,20 @@ void _checkBlock(Map<String, Object?> json) {
   }
 }
 
+/// The moves made to rest on the floor, at every frame of the exported
+/// clip: nothing of the body more than 3 cm under it.
+void _checkFloor(MoveFitExport x) {
+  final floor = moveFitKinds.indexOf('floor');
+  for (final id in {...floorKept, ...floorRested}) {
+    final d = moveById(id)!.duration;
+    for (var i = 0; i / 30 < d; i++) {
+      x.pose(id, i / 30);
+      final hit = x.body.measure()[floor];
+      expect(hit.depth / x.size, lessThan(0.03), reason: '$id at ${i / 30} s');
+    }
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -92,6 +109,19 @@ void main() {
     // (red here: a move, a base body or the measuring changed; look at
     // it, then write lib/src/move_fit_base.dart again)
     expect(_moves(json)['counts'], containsPair('red', 0));
+    _checkFloor(x);
+    // Falling to the knees, the hips go down all the way (feet swung over
+    // too low would be pushed up by the floor, and the body with them).
+    var last = double.infinity;
+    for (var t = 1.0; t < 1.9; t += 1 / 30) {
+      x.pose('sadKneel', t);
+      var y = 0.0;
+      x.model.node.visit(Matrix4.identity(), (n, w) {
+        if (n.name == 'hips') y = w.getTranslation().y;
+      });
+      expect(y, inExclusiveRange(0.2, last + 0.012), reason: 'sadKneel at $t');
+      last = y;
+    }
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('the short wide body: red where its arms meet its head, as the '
@@ -115,6 +145,7 @@ void main() {
     final hit = x.body.measure()[moveFitKinds.indexOf('armHead')];
     expect(moveFitParts[hit.into], 'head');
     expect(hit.depth * 1000, greaterThan((c['mm'] as int) * 0.7));
+    _checkFloor(x);
     // The moves made right for every body are not marked for the floor
     // on it: lying down, the big jumps, the grief kneel.
     for (final id in ['lie', 'sleep', 'jumpBig', 'jumpBigForward']) {

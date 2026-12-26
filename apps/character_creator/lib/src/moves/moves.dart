@@ -1981,10 +1981,20 @@ AnimationClip buildClip(Move m, Character c) {
   // and the moves of [floorKept])
   if (c.rig == 'human' &&
       (emotionPoseIds.contains(m.id) || floorKept.contains(m.id))) {
-    keepOnFloor(c.root, c.joints, clip, keys.length);
+    keepOnFloor(
+      c.root,
+      c.joints,
+      clip,
+      floorKept.contains(m.id) ? denseHips(c.joints, clip) : keys.length,
+    );
+  }
+  // (coming down on the knees: their own round too, not only the shins)
+  if (c.rig == 'human' && floorKept.contains(m.id)) {
+    restOnFloor(c.root, c.joints, clip, legs: true);
   }
   // (lying down: the body's own thickness kept out of the floor)
   if (c.rig == 'human' && floorRested.contains(m.id)) {
+    denseHips(c.joints, clip);
     restOnFloor(c.root, c.joints, clip);
   }
   // (an emotion pose with one hand laid on the figure: the other arm is
