@@ -104,7 +104,7 @@ List<Emitter> _firstPuff(SpriteShape sprite) => [
 final fireBreath = _monster(
   'fire_breath',
   821,
-  3.2,
+  4.0,
   20,
   16,
   'mouth',
@@ -154,7 +154,7 @@ final fireBreath = _monster(
 final iceBreath = _monster(
   'ice_breath',
   822,
-  3.2,
+  4.0,
   20,
   16,
   'mouth',
@@ -208,7 +208,7 @@ final iceBreath = _monster(
 final poisonBreath = _monster(
   'poison_breath',
   823,
-  3.2,
+  4.0,
   24,
   16,
   'mouth',
@@ -343,7 +343,7 @@ final spitSplat = _monster(
   16,
   'chest',
   shootingTints['violet']!,
-  pivotY: 0.45,
+  pivotY: 0.41,
   [
     ..._bits(5, 0, area: 0.3, speed: 3.6, size: 0.06, life: 0.35),
     for (final (rgb, more) in const [(_rim, 0.07), (_white, 0.0)]) ...[
@@ -862,7 +862,7 @@ final diveDust = _monster(
   16,
   'feet',
   0xFFE0BC84,
-  pivotX: 0.36,
+  pivotX: 0.41,
   pivotY: 0.86,
   [
     // The dive itself.

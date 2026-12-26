@@ -280,7 +280,8 @@ final shieldBreak = VfxEffect(
   frames: 14,
   fps: 20,
   blend: BlendMode.alpha,
-  billboardMetres: 2.0,
+  billboardMetres: 2.4,
+  pivotY: 0.4,
   anchor: 'chest',
   seed: 705,
   emitters: [
@@ -328,7 +329,7 @@ final shieldBreak = VfxEffect(
         lifeMin: 0.4,
         lifeMax: 0.55,
         speedMin: 1.2,
-        speedMax: 3,
+        speedMax: 2.8,
         gravity: -6,
         drag: 1.5,
         sprite: SpriteShape.shard,

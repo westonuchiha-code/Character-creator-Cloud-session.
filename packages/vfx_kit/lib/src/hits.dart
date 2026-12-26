@@ -176,7 +176,7 @@ final stabHeavy = _hit(
   aim: 0,
   [
     for (final (x, len, wide, at, life) in const [
-      (-0.75, 0.95, 0.2, 0.0, 0.04),
+      (-0.7, 0.8, 0.2, 0.0, 0.04),
       (-0.25, 1.75, 0.34, 0.04, 0.043),
       (0.2, 1.9, 0.2, 0.083, 0.17),
     ])
@@ -351,7 +351,7 @@ final clawLight = _hit('claw_light', 803, 1.6, 9, shootingTints['red']!, [
 
 /// A heavy claw: three gashes half as big again, torn open wide, then
 /// strips of what was hit flying off along the rake.
-final clawHeavy = _hit('claw_heavy', 804, 2.4, 10, shootingTints['red']!, [
+final clawHeavy = _hit('claw_heavy', 804, 3.2, 10, shootingTints['red']!, [
   for (final (x, y) in const [(-0.22, 0.72), (0.28, 0.85), (0.78, 0.72)])
     ..._rake(x, y, 1.35),
   ..._bits(
@@ -534,7 +534,7 @@ List<Emitter> _crack(double at, double s, double life) => [
 final whipLight = _hit(
   'whip_light',
   807,
-  2.0,
+  2.8,
   9,
   shootingTints['gold']!,
   aim: 0,
@@ -592,7 +592,7 @@ List<Emitter> _coil(double w, double at, double life) => [
 final whipHeavy = _hit(
   'whip_heavy',
   808,
-  2.8,
+  3.8,
   13,
   shootingTints['gold']!,
   aim: 0,

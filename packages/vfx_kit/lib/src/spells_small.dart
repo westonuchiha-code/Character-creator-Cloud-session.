@@ -95,7 +95,7 @@ VfxEffect _smallSpell(
   blend: BlendMode.alpha,
   dither: true,
   edge: magicEdge,
-  billboardMetres: 1.1,
+  billboardMetres: 1.3,
   pivotY: pivotY,
   anchor: anchor,
   seed: seed,
@@ -218,7 +218,7 @@ final vapeLightningSmall = _smallSpell(
   'feet',
   _boltTint,
   9,
-  pivotY: 0.88,
+  pivotY: 0.83,
   vapour: _vapourOf(vapeLightning, _boltTint, k: 0.5, start: 4),
   sign: 0.95,
   [
@@ -454,7 +454,7 @@ final vapeHolySmall = _smallSpell(
   'feet',
   _lightTint,
   9,
-  pivotY: 0.92,
+  pivotY: 0.79,
   vapour: _vapourOf(
     vapeHoly,
     _lightTint,
@@ -522,7 +522,7 @@ final vapeDarkSmall = _smallSpell(
   _darkTint,
   10,
   pivotY: 0.5,
-  vapour: _vapourOf(vapeDark, _darkTint, which: [0, 1], k: 0.54),
+  vapour: _vapourOf(vapeDark, _darkTint, which: [0, 1], k: 0.5),
   sign: 0.75,
   [
     for (var i = 0; i < 5; i++)

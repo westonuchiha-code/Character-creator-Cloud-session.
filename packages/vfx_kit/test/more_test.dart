@@ -699,6 +699,35 @@ void main() {
     }
   });
 
+  test('nothing is cut off at the side of its frame, in any colour', () {
+    // Tiles join their neighbours; speed lines run off the screen and a
+    // skid mark on into the next one.
+    const open = {'speed_lines', 'skid_mark'};
+    for (final fx in moreEffects) {
+      if (fx.tile || open.contains(fx.name)) continue;
+      final n = exportFrameSize(fx);
+      for (final (i, f) in renderFrames(fx, size: n).indexed) {
+        final side = [0, 0, 0, 0];
+        for (var k = 0; k < n; k++) {
+          for (final (s, p) in [
+            k * n,
+            k * n + n - 1,
+            k,
+            (n - 1) * n + k,
+          ].indexed) {
+            if (f.rgba[p * 4 + 3] >= 100) side[s]++;
+          }
+        }
+        // A stray bit may cross; a shape may not.
+        expect(
+          side,
+          everyElement(lessThan((n / 24).ceil())),
+          reason: '${fx.name} frame $i',
+        );
+      }
+    }
+  });
+
   test('edge: a dark line round the shape, nothing else in the frame '
       'changes; it survives the file', () {
     for (final name in ['vape_ice', 'vape_wind', 'vape_holy']) {
