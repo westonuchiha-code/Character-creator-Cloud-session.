@@ -3319,7 +3319,8 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 
 Things a game needs one or two models of, not a maker of their own
 (package `item_kit`: `plain_items.dart`, `plain_build.dart`): healing and
-cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`). Each kind is one model with its colourways and a
+cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`).
+Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -3334,9 +3335,9 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap` |
 | `kind` | the model (below) |
-| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
@@ -3415,6 +3416,20 @@ plane of the photo's face, `pictureSize` metres), so a game can give that
 mesh its own material; or it can paint over the square `pictureRect`
 (`[u0, v0, u1, v1]`, 0..1 of the texture page, v down) in the item's
 texture. The border, back and wear stay as exported.
+
+**Scrap (`scrap`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `gear` | a gear lying flat: fourteen teeth, a bore, five holes | 90 mm across | `steel`, `brass`, `rusty`, `orange`, `teal` | `teeth`: 14 |
+| `gearPair` | a small gear on a big one, one bore through both | 76 mm across | `steel`, `brass`, `rusty`, `purple` | `teeth`: [12, 7] |
+| `pipe` | a pipe bend: a bolted flange one end, a threaded collar the other | 14 x 13 cm | `copper`, `steel`, `rusty`, `red`, `pvc` | `flange`, `thread` |
+| `wire` | a coil of wire with a loose, stripped end | 12 cm across | `copper` (bare), `red`, `earth`, `black`, `blue` | `metres`: 10; `end` |
+| `board` | a circuit board, a corner snapped off: chips, capacitors, a socket, a cell | 10 x 7 cm | `green`, `blue`, `red`, `night` | |
+| `plate` | a bent sheet of metal: bolt holes, one torn out | 13 x 9 cm | `steel`, `rusty`, `hazard`, `blue` | `bent`: true |
+| `bolts` | two bolts, a screw, a nut and a washer | 9 x 8 cm together | `zinc`, `brass`, `black`, `rusty` | `pieces`: 5 |
+| `piston` | an old piston, crown down, its rod up | 165 mm tall | `alu`, `oily`, `rusty`, `race` | `crown`, `bigEnd` |
+| `sparkPlug` | a spark plug, lying | 66 mm long | `white`, `rusty`, `pink`, `teal` | `tip`, `terminal` |
 
 Checked by `packages/item_kit/test/plain_test.dart` (every kind in
 every colourway builds on the ground at its real size; the .glb is read

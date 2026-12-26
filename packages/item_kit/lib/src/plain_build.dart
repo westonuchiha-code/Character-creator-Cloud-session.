@@ -18,6 +18,7 @@ import 'paint.dart';
 import 'plain_cures.dart';
 import 'plain_items.dart';
 import 'plain_keyitems.dart';
+import 'plain_scrap.dart';
 import 'plain_supplies.dart';
 
 /// A plain item being built.
@@ -86,6 +87,7 @@ final Map<String, PlainBuilder> _builders = {
   ...cureBuilders,
   ...supplyBuilders,
   ...keyItemBuilders,
+  ...scrapBuilders,
 };
 
 /// [d] (a plain item) as a model.

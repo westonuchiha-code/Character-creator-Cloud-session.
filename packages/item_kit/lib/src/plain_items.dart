@@ -52,6 +52,7 @@ const plainFamilies = <(String, String, String)>[
   ('cure', 'Healing & cures', 'Cure'),
   ('supply', 'Repairs & supplies', 'Supply'),
   ('keyitem', 'Key items', 'Key item'),
+  ('scrap', 'Scrap', 'Scrap'),
 ];
 
 bool isPlainFamily(String family) => plainFamilies.any((f) => f.$1 == family);
@@ -844,6 +845,72 @@ const plainKinds = <PlainKind>[
     note: 'Screen, little keyboard, a pen down its side',
     rests: 'side',
   ),
+  // ----------------------------------------------------------- scrap
+  // c: metal, hub.
+  PlainKind('gear', 'Gear', 'scrap', 'scrap', 'metal', [
+    PlainWay('steel', 'Steel', [0xFFB9BEC6, 0xFF8A8D93]),
+    PlainWay('brass', 'Brass', [0xFFD9A93D, 0xFFB07F22]),
+    PlainWay('rusty', 'Rusty iron', [0xFF7A5A44, 0xFF5A4030]),
+    PlainWay('orange', 'Machine orange', [0xFFFF7A1A, 0xFF26262B]),
+    PlainWay('teal', 'Machine teal', [0xFF1FA89A, 0xFFF2C81E]),
+  ], note: 'Fourteen teeth, five holes', rests: 'side'),
+  PlainKind('gearPair', 'Double gear', 'scrap', 'scrap', 'metal', [
+    PlainWay('steel', 'Steel', [0xFFB9BEC6, 0xFF8A8D93]),
+    PlainWay('brass', 'Brass', [0xFFD9A93D, 0xFFB07F22]),
+    PlainWay('rusty', 'Rusty iron', [0xFF7A5A44, 0xFF5A4030]),
+    PlainWay('purple', 'Machine purple', [0xFF7A5CFF, 0xFFA8E61D]),
+  ], note: 'A small gear on a big one', rests: 'side'),
+  // c: pipe, flange and collar, bore.
+  PlainKind('pipe', 'Pipe piece', 'scrap', 'scrap', 'metal', [
+    PlainWay('copper', 'Copper', [0xFFC8703A, 0xFFD9A93D, 0xFF2A1A12]),
+    PlainWay('steel', 'Steel', [0xFFB9BEC6, 0xFF8A8D93, 0xFF1E1E24]),
+    PlainWay('rusty', 'Rusty iron', [0xFF7A5A44, 0xFF5A4030, 0xFF1E1410]),
+    PlainWay('red', 'Fire red', [0xFFD9263A, 0xFFF2C81E, 0xFF1E1E24]),
+    PlainWay('pvc', 'Grey plastic', [0xFFC9CED6, 0xFFFF7A1A, 0xFF2A2B31]),
+  ], note: 'A bend: a flange one end, a collar the other', rests: 'side'),
+  // c: wire, between the turns, bare end.
+  PlainKind('wire', 'Wire coil', 'scrap', 'scrap', 'metal', [
+    PlainWay('copper', 'Bare copper', [0xFFC8703A, 0xFF7A3F1C, 0xFFE09A5A]),
+    PlainWay('red', 'Red', [0xFFD9263A, 0xFF7A1420, 0xFFC8703A]),
+    PlainWay('earth', 'Green and yellow', [0xFF2BB36A, 0xFFF2C81E, 0xFFC8703A]),
+    PlainWay('black', 'Black', [0xFF2F3038, 0xFF141418, 0xFFC8703A]),
+    PlainWay('blue', 'Blue', [0xFF2D6BD9, 0xFF16387A, 0xFFC8703A]),
+  ], note: 'A coil with a loose end', rests: 'side'),
+  // c: board, trace, capacitor, connector.
+  PlainKind('board', 'Circuit board', 'scrap', 'scrap', 'plastic', [
+    PlainWay('green', 'Green', [0xFF1F7A4D, 0xFF7BE0A0, 0xFF2D6BD9, 0xFFF4EFE2]),
+    PlainWay('blue', 'Blue', [0xFF1F4FA8, 0xFF8FC4FF, 0xFFE8304E, 0xFFF2C81E]),
+    PlainWay('red', 'Red', [0xFFB3202E, 0xFFFFB0A0, 0xFF26262B, 0xFFF4EFE2]),
+    PlainWay('night', 'Black and gold', [0xFF1E1E24, 0xFFE2B33C, 0xFF7A5CFF, 0xFFA8E61D]),
+  ], note: 'A corner snapped off; chips still on it', rests: 'side'),
+  // c: plate, second colour, dark.
+  PlainKind('plate', 'Bent metal plate', 'scrap', 'scrap', 'metal', [
+    PlainWay('steel', 'Steel', [0xFFB9BEC6, 0xFF8A8D93, 0xFF1E1E24]),
+    PlainWay('rusty', 'Rusty iron', [0xFF7A5A44, 0xFF5A4030, 0xFF1E1410]),
+    PlainWay('hazard', 'Hazard stripes', [0xFFF2C81E, 0xFF26262B, 0xFF1E1E24]),
+    PlainWay('blue', 'Chipped blue', [0xFF2D6BD9, 0xFFF4EFE2, 0xFF1E1E24]),
+  ], note: 'Bolt holes, one torn out', rests: 'side'),
+  // c: metal, dark.
+  PlainKind('bolts', 'Screws and bolts', 'scrap', 'scrap', 'metal', [
+    PlainWay('zinc', 'Zinc', [0xFFC4C9D0, 0xFF6E727A]),
+    PlainWay('brass', 'Brass', [0xFFD9A93D, 0xFF8A6418]),
+    PlainWay('black', 'Black oxide', [0xFF3A3D45, 0xFF16161A]),
+    PlainWay('rusty', 'Rusty', [0xFF7A5A44, 0xFF3A261A]),
+  ], note: 'Two bolts, a screw, a nut, a washer', rests: 'side'),
+  // c: piston, rod, dark.
+  PlainKind('piston', 'Old piston', 'scrap', 'scrap', 'metal', [
+    PlainWay('alu', 'Bare metal', [0xFFC9CED6, 0xFF9A9EA8, 0xFF2A2B31]),
+    PlainWay('oily', 'Oily black', [0xFF55565E, 0xFF3A3D45, 0xFF141418]),
+    PlainWay('rusty', 'Rusty', [0xFF8A6A54, 0xFF7A5A44, 0xFF1E1410]),
+    PlainWay('race', 'Race gold', [0xFFE2B33C, 0xFFD9263A, 0xFF26262B]),
+  ], note: 'An engine part: crown down, its rod up'),
+  // c: ceramic, band, metal.
+  PlainKind('sparkPlug', 'Spark plug', 'scrap', 'scrap', 'metal', [
+    PlainWay('white', 'White', [0xFFF4EFE2, 0xFF2D6BD9, 0xFFB9BEC6]),
+    PlainWay('rusty', 'Rusty', [0xFFD8CCB0, 0xFF8A2D1F, 0xFF7A5A44]),
+    PlainWay('pink', 'Hot pink', [0xFFFF6FB5, 0xFFF4EFE2, 0xFFB9BEC6]),
+    PlainWay('teal', 'Teal', [0xFF2BB3A3, 0xFFF2C81E, 0xFF8A8D93]),
+  ], note: 'An engine part, lying', rests: 'side'),
 ];
 
 Iterable<PlainKind> plainKindsOf(String family) =>

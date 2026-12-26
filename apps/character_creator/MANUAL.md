@@ -1579,7 +1579,7 @@ Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
 Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
-Healing & cures, Repairs & supplies, Key items.**
+Healing & cures, Repairs & supplies, Key items, Scrap.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -1652,6 +1652,10 @@ Each family has its own categories:
     sepia, cool). A game can put its own picture on an exported photo.
     Clear keycards, radios and computers show the coil, board and cells
     inside.
+  - **Scrap** (to collect or sell): Gear, Double gear, Pipe piece, Wire
+    coil, Circuit board, Bent metal plate, Screws and bolts, Old piston,
+    Spark plug. Colourways are the metal or its paint (steel, brass,
+    rusty iron, machine colours); Wear adds rust, tarnish and chips.
 
 **Read and write (books):** opens the book on two facing pages. The d-pad
 moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds

@@ -740,6 +740,7 @@ void main() {
       ('cure', ['Pill bottle', 'First-aid kit']),
       ('supply', ['Toolbox', 'Repair kit (clear lid)']),
       ('keyitem', ['Photograph', 'Hand radio (clear ice)']),
+      ('scrap', ['Gear', 'Old piston']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

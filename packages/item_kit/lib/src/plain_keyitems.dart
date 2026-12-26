@@ -173,19 +173,24 @@ void _flat(
 }
 
 /// A circuit board's printing: traces, chips, solder points.
-void _circuit(PlainArt a, {int chips = 3}) {
+void circuitArt(
+  PlainArt a, {
+  int chips = 3,
+  int trace = _trace,
+  int pad = _gold,
+}) {
   final w = a.w, h = a.h;
   for (var i = 0; i < w ~/ 5; i++) {
     final x = 2 + i * 5;
     final y0 = (_hash(i, 3) * h * 0.5).floor();
     final len = 4 + (_hash(i, 5) * h * 0.5).floor();
-    a.rect(x, y0, 1, math.min(len, h - y0 - 1), _trace);
-    if (i.isEven) a.rect(x, y0 + len ~/ 2, 4, 1, _trace);
-    a.px(x, y0, _gold);
+    a.rect(x, y0, 1, math.min(len, h - y0 - 1), trace);
+    if (i.isEven) a.rect(x, y0 + len ~/ 2, 4, 1, trace);
+    a.px(x, y0, pad);
   }
   for (var i = 0; i < chips; i++) {
-    final cw = 6 + (_hash(i, 11) * 6).floor(),
-        ch = 5 + (_hash(i, 13) * 5).floor();
+    final cw = 6 + (_hash(i, 11) * 6).floor();
+    final ch = 5 + (_hash(i, 13) * 5).floor();
     final x = 2 + (_hash(i, 17) * (w - cw - 4)).floor();
     final y = 2 + (_hash(i, 19) * (h - ch - 4)).floor();
     a.rect(x - 1, y, cw + 2, ch, _steel);
@@ -650,7 +655,7 @@ void _radio(PlainBuild b) {
         _board,
         40,
         88,
-        (a) => _circuit(a, chips: 4),
+        (a) => circuitArt(a, chips: 4),
         edge: 'none',
         wearK: 0,
       ),
@@ -659,7 +664,7 @@ void _radio(PlainBuild b) {
         _board,
         40,
         88,
-        (a) => _circuit(a, chips: 2),
+        (a) => circuitArt(a, chips: 2),
         edge: 'none',
         wearK: 0,
       ),
@@ -820,7 +825,7 @@ void _handheld(PlainBuild b) {
         _board,
         48,
         56,
-        (a) => _circuit(a, chips: 5),
+        (a) => circuitArt(a, chips: 5),
         edge: 'none',
         wearK: 0,
       ),
