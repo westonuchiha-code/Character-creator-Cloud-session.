@@ -603,39 +603,61 @@ const _uprightBend = 50.0;
 /// the wrist stands the wand up where the hand is raised, so it does not
 /// lie across the neck or point back past the head: through the wall, and
 /// with a wand [big] enough to be held out from the lips through the draw
-/// too (an ordinary one is drawn on).
-Move _wandsUp(Move m, double big) => Move(
-  m.id,
-  m.label,
-  m.duration,
-  [
-    for (final (t, k) in m.keys)
-      (
-        t,
-        switch (_stanceWand.where((p) => t > p.$1 && t < p.$2)) {
-          final at when at.isEmpty => k,
-          final at => () {
-            final (from, to, wall) = at.first;
-            // (in and out over a third of a second, never in a flick)
-            final part = _ease((t - from) / 0.35) * _ease((to - t) / 0.35);
-            return _uprightWand(
-              k,
-              (up) => wall
-                  ? part
-                  : part *
-                        _ease((up - 0.2) / 0.3) *
-                        ((big - 0.2) / 0.3).clamp(0.0, 1.0),
-            );
-          }(),
-        },
-      ),
-  ],
-  loop: m.loop,
-  rig: m.rig,
-  levelFeet: m.levelFeet,
-  grounded: m.grounded,
-  floorSlack: m.floorSlack,
-);
+/// too (an ordinary one is drawn on). The wrist turns while the arm is
+/// quiet, before it goes up and after it is down, and stays as it is while
+/// the arm is quick: it never turns faster than the stance's own.
+Move _wandsUp(Move m, double big) {
+  final stood = [
+    for (final (from, up, down, to, at, wall) in _stanceWand)
+      () {
+        final k = m.keys.firstWhere((k) => k.$1 >= at - 1e-6).$2;
+        final (twist, hand) = _uprightWand(
+          k,
+          wall ? 1 : _ease((big - 0.2) / 0.3),
+        );
+        return (from, up, down, to, twist, hand);
+      }(),
+  ];
+  Pose turned(double t, Pose k) {
+    for (final (from, up, down, to, twist, hand) in stood) {
+      if (t <= from || t >= to) continue;
+      final part = math.min(
+        _ramp((t - from) / (up - from)),
+        _ramp((to - t) / (to - down)),
+      );
+      return {
+        ...k,
+        'lowerArmR': _euler(
+          _turnOf(k['lowerArmR'] ?? (0, 0, 0))
+            ..multiply(Matrix4.rotationY(twist * part)),
+        ),
+        'handR': _euler(_between(_turnOf(k['handR'] ?? (0, 0, 0)), hand, part)),
+      };
+    }
+    return k;
+  }
+
+  return Move(
+    m.id,
+    m.label,
+    m.duration,
+    [for (final (t, k) in m.keys) (t, turned(t, k))],
+    loop: m.loop,
+    rig: m.rig,
+    levelFeet: m.levelFeet,
+    grounded: m.grounded,
+    floorSlack: m.floorSlack,
+  );
+}
+
+/// 0 to 1 as [x] goes from 0 to 1, evenly but for a soft start and end.
+double _ramp(double x) {
+  final c = x.clamp(0.0, 1.0);
+  const soft = 0.15, pace = 1 / (1 - soft);
+  if (c < soft) return pace * c * c / (2 * soft);
+  if (c > 1 - soft) return 1 - pace * (1 - c) * (1 - c) / (2 * soft);
+  return pace * (c - soft / 2);
+}
 
 /// 0 to 1 as [x] goes from 0 to 1, slow at both ends.
 double _ease(double x) {
@@ -643,17 +665,15 @@ double _ease(double x) {
   return c * c * (3 - 2 * c);
 }
 
-/// [k] with the wand in the right hand stood up by [much] (0 to 1, by how
-/// far the fore arm points up: 1, straight up), as far as the wrist goes
-/// ([_uprightBend]): the elbow and the wrist stay where they are, the fore
-/// arm turning on itself.
-Pose _uprightWand(Pose k, double Function(double up) much) {
+/// How the wand in the right hand in [k] is stood up, [part] (0 to 1) of
+/// the way, as far as the wrist goes ([_uprightBend]): the elbow and the
+/// wrist stay where they are; how far the fore arm turns on itself
+/// (radians), and the hand's turn on it.
+(double, Matrix4) _uprightWand(Pose k, double part) {
   final upper = _turnOf(k['upperArmR'] ?? (0, 0, 0));
   final fore = upper.multiplied(_turnOf(k['lowerArmR'] ?? (0, 0, 0)));
   final hand = fore.multiplied(_turnOf(k['handR'] ?? (0, 0, 0)));
   final along = -Vector3(fore.entry(0, 1), fore.entry(1, 1), fore.entry(2, 1));
-  final part = much(along.y);
-  if (part <= 0) return k;
   final up = Vector3(-0.1, 1, -0.1).normalized();
   var level = along - up * along.dot(up);
   if (level.length < 0.05) level = Vector3(0, 0, 1);
@@ -666,28 +686,39 @@ Pose _uprightWand(Pose k, double Function(double up) much) {
   }
   final stood = (up - level * up.dot(level)).normalized();
   final front = (stood - along * stood.dot(along)).normalized();
-  Matrix4 between(Matrix4 a, Matrix4 b) {
-    final p = Quaternion.fromRotation(a.getRotation());
-    var q = Quaternion.fromRotation(b.getRotation());
-    if (p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
-      q = Quaternion(-q.x, -q.y, -q.z, -q.w);
-    }
-    final r = Quaternion(
-      p.x + (q.x - p.x) * part,
-      p.y + (q.y - p.y) * part,
-      p.z + (q.z - p.z) * part,
-      p.w + (q.w - p.w) * part,
-    )..normalize();
-    return Matrix4.compose(Vector3.zero(), r, Vector3.all(1));
-  }
+  final f = _between(fore, _frame((-along).cross(front), -along, front), part);
+  final h = _between(hand, _frame((-level).cross(stood), -level, stood), part);
+  final on = fore.transposed()..multiply(f);
+  return (
+    math.atan2(on.entry(0, 2), on.entry(0, 0)),
+    f.transposed()..multiply(h),
+  );
+}
 
-  final f = between(fore, _frame((-along).cross(front), -along, front));
-  final h = between(hand, _frame((-level).cross(stood), -level, stood));
-  return {
-    ...k,
-    'lowerArmR': _euler(upper.transposed()..multiply(f)),
-    'handR': _euler(f.transposed()..multiply(h)),
-  };
+/// [part] of the way from the turn [a] to [b], the short way.
+Matrix4 _between(Matrix4 a, Matrix4 b, double part) {
+  final p = Quaternion.fromRotation(a.getRotation());
+  var q = Quaternion.fromRotation(b.getRotation());
+  if (p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
+    q = Quaternion(-q.x, -q.y, -q.z, -q.w);
+  }
+  var c = p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w;
+  c = c.clamp(-1.0, 1.0);
+  final angle = math.acos(c);
+  // (evenly: the same turn for the same part)
+  final (u, v) = angle < 1e-4
+      ? (1 - part, part)
+      : (
+          math.sin((1 - part) * angle) / math.sin(angle),
+          math.sin(part * angle) / math.sin(angle),
+        );
+  final r = Quaternion(
+    p.x * u + q.x * v,
+    p.y * u + q.y * v,
+    p.z * u + q.z * v,
+    p.w * u + q.w * v,
+  )..normalize();
+  return Matrix4.compose(Vector3.zero(), r, Vector3.all(1));
 }
 
 /// The turn of a joint's degrees [e] ([_euler] back).
@@ -1004,7 +1035,7 @@ final List<(double, double, Pose)> _stanceArms = [];
 
 /// When (seconds into the stance with a wand) the wand is drawn on, and
 /// when it raises the wall (true).
-final List<(double, double, bool)> _stanceWand = [];
+final List<(double, double, double, double, double, bool)> _stanceWand = [];
 
 Move _played(String id) => jrpgMoves.firstWhere((m) => m.id == id);
 
@@ -1111,8 +1142,26 @@ Move _stanceFor(Loadout l) => _stances[l] ??= () {
     ],
     (i, from, to) {
       if (!wand) return;
-      if (i == 2) _stanceWand.add((from + 0.05, from + 1.5, false));
-      if (i == 5) _stanceWand.add((from - 0.05, to + 0.05, true));
+      if (i == 2) {
+        _stanceWand.add((
+          from - 0.55,
+          from + 0.2,
+          from + 1.6,
+          from + 2.3,
+          from + 0.7,
+          false,
+        ));
+      }
+      if (i == 5) {
+        _stanceWand.add((
+          from - 0.75,
+          from + 0.05,
+          to,
+          to + 0.8,
+          from + 0.85,
+          true,
+        ));
+      }
     },
   );
   return Move(
