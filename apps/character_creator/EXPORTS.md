@@ -22,6 +22,40 @@ bits a channel (`UNSIGNED_SHORT`, normalized), so dark shades keep every
 step. Voxel effects exported before 2026-12-19 wrote sRGB in `COLOR_0`
 (drawn washed out): export them again.
 
+## Start here for a turn-based RPG
+
+This file is long: search it for the headings named here rather than
+reading it through. A working example that loads a pack and plays a town,
+a room, an equip screen and a battle from the files alone is in
+`tool/test_drive/` (`game.dart` is the loader, `play_test.dart` the
+scenes).
+
+| To do this | Read |
+|------------|------|
+| find every file | **Game pack**: load `pack.json` first; it lists every thing, its `kind`, `file`, `size` and clips |
+| put a person on the ground and move them | **Character: `<name>.glb`** (`capsuleRadius`, `capsuleHeight`; `walk` and `run` carry `rootSpeed`), then **Animations** in it for the clip names |
+| pick the clip for what they hold | `<moveId>@<loadout>`, else `<moveId>`; the loadout they were exported with is `clipSet.carried` |
+| put gear in their hands | **Attach points**; each character's `carried` in `pack.json` names the files |
+| change clothes | **Equip set**. An item made for another build is not refitted: it is in the set's `skipped`, with the reason, and an outfit can be left with an empty `items` list. Do not offer that one |
+| faces and talking | Faces, moods and `moodTalk` in the character section; menu pictures: **Portraits** |
+| walk about a town or room | **Room: `<name>.glb`**: `marks` (start, exit, npc, chest), doors (`extras.door`), each object's `footprint`, a building's `doors` with the `room` behind each |
+| a fight's places and camera | **Battle set-up**: `battle_party_<i>`, `battle_enemy_<i>`, `battle_camera` (use its own `yfov`) |
+| hits, magic, status effects | **Effects**: a flipbook sheet each. A clip's `events` say when (`t`), what (`effect`) and where (`at`) |
+| energy balls and beams | **Energy attacks**: the events `energyGather`, `energyRelease` and `energyEnd` at `energy_origin` are cues for these pieces, not names of flipbooks |
+| monsters | **Monsters**: the same battle clip names as people |
+| chests, potions, keys, books, bombs | the four **Items** sections |
+| menus | **Game UI** (exported from its own screen, not in the game pack) |
+
+Things that catch people out:
+
+- Effects named by a character's clips are in the pack only if they were
+  ticked. A vape user's magic and limit breaks name `smoke_jet`,
+  `smoke_puff`, `smoke_cloud_big`, `smoke_trick`, `smoke_rings`,
+  `smoke_wisps` and `smoke_haze`, and the summons `summon_fog` and
+  `summon_ring`: tick "Every effect" when such a character is packed.
+- Exporting a pack again never writes over the first: the new folder is
+  `<pack> 2`. Point the game at the newest.
+
 ## Picking between the versions a file ships
 
 The creators never decide what belongs to how a game plays or looks
@@ -729,6 +763,9 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
 | field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
+| field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
+| field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
+| field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
 
 **A fight, clip by clip** (one clip for each thing a JRPG battle does; the
 `@<loadout>` variant first where there is one):
@@ -770,9 +807,6 @@ on the spot the game moves along +Z at `rootSpeed` (the run's speed).
 hand (the right holds the sword): its clip's `props` say `potionLeft` on
 `grip_L` (Props, below). Two swords do not play `useItem` or
 `castChant` (both hands are full), as with `throwItem` and the magic.
-| field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
-| field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
-| field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
 
 **Emotions** (`moves/moves_emotion.dart`). Each mood's body pose
 names its face in its extras: `mood`, `face` and `faceTalk` (the
@@ -3197,7 +3231,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | Key | What |
 |-----|------|
 | `id` | the name as an id (`health_potion`) |
-| `family` | `potion` (keys, coins and gems: next section; later: chests, accessories, food, scrolls and books, bags) |
+| `family` | `potion` (`key`, `coin`, `gem`, `chest`, `book`, `box`, `spikeball`, `orb`, `mushroom` and `desk`: the sections after this) |
 | `container` | `flask`, `vial`, `sports`, `longneck`, `elixir`, `orbitz`, `embossed`, `sculpted`, `pet`, `faceted`, `barrel`, `milk`, `bottlecan`, `can16`, `can12`, `ramune`, `bulbs`, `sake`, `jug`, `fish`, `tube`, `juicebox`, `pouch`, `ivbag`, `twolitre`, `gallon` |
 | `material` | `glass`, `plastic`, `frosted`, `opaque`, `metal`, `ceramic`, `paper` |
 | `cap` | `screw`, `crown`, `sports`, `dome`, `foil`, `cork`, `wax`, `crystal`, `paper`, `straw`, `boba` (wide straw), `ramune`, `tab`, `spout`, `none` |
@@ -3314,6 +3348,96 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 | `loot` | `node` (`loot` or null), `point` (where loot sits: the heap's top, or the floor), `floorY`, `room` (`min`, `max`: the hollow inside; `shape` `box`, or `round` for a barrel: the circle in that box) |
 | `lootSpot`, `front`, `keyhole` | points (also empty nodes) |
 | `restsOn` | `floor` |
+
+## Items: books, boxes, spike balls and bombs, orbs, mushrooms, desk toys: `<name>.glb` + `<name>.item.json`
+
+The rest of the Item Creator's families (package `item_kit`) export like
+keys, coins and gems, with the same shared keys (`units`, `up`,
+`forward`, `id`, `family`, `material`, `hold`, `size`, `bounds`, `extra`)
+and each named point as `[x, y, z]`, also an empty node of that name.
+Sizes are real ones. The values below are those the ready-made items
+have; a design can use the Item Creator's other options.
+
+In the families marked *, and in chests, the game data's own `kind` takes
+the place of the file's (`item`, and `item.game` in the sidecar): tell an
+item by its `family`.
+
+**Books** (`family: book`) stand upright, front cover toward +Z. Nodes:
+`cover`, `pages`, and when it has them `spine`, `ribbon`, `bands`,
+`caps`, `hasp`, `plate`, `strap`, `buckle`, `spiral`. Points: `cover`,
+`spine`. The box includes a ribbon hanging out: use `widthMm` for a
+shelf.
+
+| Key | What |
+|-----|------|
+| `type` | `novel`, `paperback`, `tome`, `comic`, `manga`, `magazine`, `notebook`, `picture` |
+| `title`, `author` | the words on the cover |
+| `pages`, `pageTexts` | how many pages; the words written for them (empty: none) |
+| `readsRightToLeft` | true for a manga: it opens from the other side |
+| `closure` | `none`, `clasp`, `strap`, `lock` |
+| `coverMaterial`, `spineStyle`, `pageEdges`, `corners`, `coverLayout`, `lettering`, `ribbon` | how it is made |
+| `obi`, `indexTabs`, `clearCover`, `priceSticker`, `libraryNumber`, `tape` | the extras on it (false or null: none) |
+| `heightMm`, `widthMm`, `thicknessMm` | the book itself |
+
+**Boxes** (`family: box`). Nodes: `box`, `inside`, `flaps`, `lid`,
+`contents`, `handle` (a stack: `box0`, `box1`...). Points: `front`, `top`.
+
+| Key | What |
+|-----|------|
+| `type` | `shipping`, `lid`, `mailer`, `flat`, `carry`, `pizza`, `flatpack`, `stack` |
+| `state`, `open`, `taped` | `taped`, `closed`, `half`, `open`, as exported; the last two true or false |
+| `container`, `contents` | true; `empty`, `peanuts`, `items` |
+| `surfaceTop` | how high its flat top is, for standing things on (metres; null: no flat top) |
+| `boxes` | how many are in it |
+| `label`, `handlingIcons`, `marker`, `wear` | what is on it; `marker` is a word or null; 0..1 |
+| `widthMm`, `heightMm`, `depthMm` | the box, flaps not counted |
+
+**Spike balls and bombs*** (`family: spikeball`). Nodes: `ball`,
+`spikes`, `fitting`. Points: `top`, `bottom`, `middle`, and by its
+fitting `fuseTip`, `pinRing`, `chainEnd`, `grip`, `haftEnd`.
+
+| Key | What |
+|-----|------|
+| `kind` | `toy`, `sensory`, `bomb`, `grenade`, `mine`, `mace` |
+| `use` | `toy`, `bomb`, `grenade`, `mine`, `mace` |
+| `throwable`, `explosive`, `contactFuse`, `lit`, `bounces`, `sharp`, `soft` | true or false. `lit`: it has a fuse, burning at `fuseTip` |
+| `spikes`, `spikeType` | how many; `cup`, `ribbed`, `peg`, `horn`, `prong` (null: none) |
+| `fitting` | `none`, `fuse`, `pin`, `chain`, `handle` |
+| `body`, `finish`, `wear` | how it looks; 0..1 |
+| `diameterMm`, `sizeMm`, `weightKg` | the ball; the whole of it; a hint |
+
+**Orbs*** (`family: orb`): marbles, bouncy balls, XP orbs, crystal balls,
+pearls, shots and beads. Nodes, as it has them: `glass`, `body`, `core`,
+`vane`, `ribbons`, `coat`, `halo`, `stand`, `jar`, `bowl`, `lid`, `pile`.
+Points: `top`, `bottom`, `middle`, and `seat` (on a stand) or `opening`
+(a jar's or bowl's mouth).
+
+| Key | What |
+|-----|------|
+| `kind` | `marble`, `shooter`, `bouncy`, `xp`, `gem`, `crystal`, `eye`, `pearl`, `shot`, `bead` |
+| `use` | `marble`, `toy`, `xp`, `gem`, `decor`, `eye`, `treasure`, `projectile`, `bead` |
+| `throwable`, `rolls`, `bounces` | true or false |
+| `glow`, `glowColor` | whether it glows, and its colour (`#rrggbb` or null) |
+| `transparent`, `clarity` | see-through or not; `clear`, `light`, `milky`, `opaque` |
+| `stand`, `holder`, `count` | `none`, `ring`, `claw`, `cup`; `none`, `jar`, `bowl`; how many |
+| `shape`, `pattern`, `sparkle`, `finish` | how it looks |
+| `diameterMm`, `sizeMm`, `weightG` | one orb; the whole of it; a hint |
+
+**Mushrooms** (`family: mushroom`) stand on Y = 0. Nodes, as it has them:
+`cap`, `gills`, `ring`, `veil`, `drips`, `drops`, `eyes`. Points: `top`,
+`bottom`. (One that walks and fights is a monster: Monsters.)
+
+| Key | What |
+|-----|------|
+| `form` | `convex`, `cone`, `wavy`, `umbrella`, `bell`, `flat`, `morel`, `funnel`, `shelf`, `cup`, `puffball`, `coral`, `shaggy`, `jelly`, `earthstar`, `fingers` |
+| `count`, `eyes` | how many mushrooms in the group; how many eyes |
+| `glow`, `glowColor` | whether it glows, and its colour (`#rrggbb` or null) |
+| `underside`, `stem`, `ring`, `pattern`, `drips`, `veil` | how it looks |
+| `heightMm`, `capMm` | the group's height; the first cap's width |
+
+**Desk toys*** (`family: desk`): `kind` `rayGun`, `use` `decor`,
+`usable` false, `restsOn` `side` (it lies on its side), `colourway`,
+`lengthMm`. Nodes: `rayGun`, `glass`. Points: `top`, `bottom`, `middle`.
 
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
 
@@ -6044,7 +6168,7 @@ Each entry of `things`:
 | Key | Value |
 |-----|-------|
 | `name` | its name in the Locker |
-| `kind` | the file's `extras.kind` (`character`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`) |
+| `kind` | the file's `extras.kind` (`character`, `monster`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`), or `equip_set` or `effect` (below). For chests, spike balls and bombs, orbs and desk toys it is the item's own `kind` instead (`treasure`, `bomb`, `marble`, `rayGun`...): find items by `file` starting with `items/`, and what sort by `family` |
 | `file` | the .glb, relative to the pack (`/`-separated) |
 | `bytes` | the .glb's size in bytes |
 | `sidecars` | (when it has any) by sidecar: `clips`, `item` or `vehicle` → `{file, bytes}` |
@@ -6052,6 +6176,7 @@ Each entry of `things`:
 | `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
 | `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points |
 | `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
+| `timesOfDay` | (rooms with other times of day) their .glb files (see `timesOfDay`, Room) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `lighting` (the lighting look its design is shown in: an id of `lighting/lighting.json`), `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
 
@@ -6064,7 +6189,9 @@ the things: `name`, `kind` (`equip_set`), `file` (its `equip.json`),
 Effects (every library effect and emote, when ticked) are listed as things
 of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
 `sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
-as the Effects page writes them, as authored (untinted, not voxel).
+as the Effects page writes them, as authored (untinted, not voxel), and
+`rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
+the effects it is for.
 
 A thing that could not be made has `name`, `kind` and `error` instead, and
 no files. Every file in the folder is listed in `pack.json`.
