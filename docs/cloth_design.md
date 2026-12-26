@@ -315,3 +315,29 @@ Measured on every base, every move (in mm at Juno's size):
   bones.
 * **No cape or robe** exists in the wardrobe yet; one built on a panel
   gets cloth bones the same way.
+
+## Kneels: what is left (2026-12-26, not ready for the main branch)
+
+Judge on the worst case per body and garment against the old solver, never on
+averages; no limit raised, no marker added without the owner's yes.
+
+1. **Steadiness.** `cloth_smooth_test` fails 1 of 15: Extreme tall, long skirt,
+   seizaBow at 1.4 s moves 1.9 mm at a nudge (limit 0.5). The jump comes from
+   the front chains; neither the corner push nor the fade causes it. Find the
+   chain and fix it in the walk solve.
+2. **The closed coat over the knee.** The fold alone kept Small's knee covered
+   (5 mm); blended with the hanging front it does not (dogeza 86 > 137 mm, old >
+   now). Each knee chain takes one solve or the other, chosen by how long the
+   coat is against the thigh, never by the pose, so it cannot jump.
+3. **The long skirt inside the shins (Large: kneel 48 > 79 mm, dogeza 28 > 81)
+   and the hip armour standing off at the back (Extreme tall: seizaBow
+   37 > 107).** The push moves cloth out and down, not straight away from the leg.
+4. **Finish the check.** Unmeasured: Extreme tall in dogeza and emoGrief; Mini
+   big in emoGrief and its closed coat in the bows; Large's closed coat and short
+   skirt in the bows and emoGrief; the other seven bodies; emoLoneliness. Then
+   `cloth_kneel_file_test` (Small, hip armour, seizaBow read 55 mm, limit under
+   55) and `manners_moves_test` again, and the old/now pictures.
+
+`manners_moves_test` checks only how far cloth floats, so bare knees pass it:
+add a check to `cloth_kneel_file_test` for a leg out through the cloth in the
+exported .glb, no looser than the old solver's readings.
