@@ -235,11 +235,20 @@ double loopBump(Sig x) {
   return (x[0] - x[x.length - 1]).abs() / biggest;
 }
 
-/// Level change across a loop's join: the last 50 ms against the first
-/// 50 ms, in dB (0 = even).
+/// Level change across a loop's join, in dB: the last 150 ms against
+/// the first 150 ms, less the biggest such change between neighbouring
+/// stretches anywhere inside the loop (a throbbing loop changes level
+/// all the time; the join must not stand out from that). 0 or less: the
+/// join is no rougher than the loop itself.
 double loopLevelStep(Sig x) {
-  final w = samples(0.05);
+  final w = samples(0.15);
   if (x.length < w * 4) return 0;
-  final a = rmsOf(x, 0, w), b = rmsOf(x, x.length - w, x.length);
-  return (gainToDb(a) - gainToDb(b)).abs();
+  double level(int from) => gainToDb(rmsOf(x, from, from + w) + 1e-9);
+  final join = (level(0) - level(x.length - w)).abs();
+  var inside = 0.0;
+  for (var p = 0; p + 2 * w <= x.length; p += w ~/ 2) {
+    final d = (level(p + w) - level(p)).abs();
+    if (d > inside) inside = d;
+  }
+  return join - inside;
 }

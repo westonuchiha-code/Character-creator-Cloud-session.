@@ -1,9 +1,10 @@
 // Every sound in the library, in the order the groups were made.
 import 'sound.dart';
 import 'sounds/battle.dart';
+import 'sounds/magic.dart';
 import 'sounds/ui.dart';
 
-final List<Sfx> allSfx = [...uiSounds, ...battleSounds];
+final List<Sfx> allSfx = [...uiSounds, ...battleSounds, ...magicSounds];
 
 Sfx? sfxByName(String name) {
   for (final s in allSfx) {

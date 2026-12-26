@@ -151,7 +151,7 @@ void main() {
           expect(loopBump(c), lessThan(1.5), reason: '$id jumps at the join');
           expect(
             loopLevelStep(c),
-            lessThan(2.0),
+            lessThan(1.0),
             reason: '$id changes level at the join',
           );
         }
@@ -197,8 +197,9 @@ void main() {
       final small = render(s, size: 0.4).channels[0];
       final big = render(s, size: 2.5).channels[0];
       // A voice keeps its throat when it sings higher: its brightness
-      // need not move with pitch.
-      if (!s.tags.containsKey('voice')) {
+      // need not move with pitch. A broadband crack (thunder) fills the
+      // whole range whatever its pitch.
+      if (!s.tags.containsKey('voice') && !s.tags.containsKey('broadband')) {
         expect(
           centroidOf(up),
           greaterThan(centroidOf(down) * 1.08),

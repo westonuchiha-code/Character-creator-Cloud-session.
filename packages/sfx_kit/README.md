@@ -219,3 +219,55 @@ JRPG first. One batch a group, in this order.
 | `battle_explosion_small` | 3 | A small blast (a thrown bomb, a barrel going up): a crack and a short hard boom. |
 | `battle_explosion` | 3 | An explosion: crack, boom and a rolling rumble with debris coming down. |
 | `battle_explosion_big` | 2 | A very big explosion (a boss, a building, a car wreck): the boom hangs and rolls away. |
+
+### Magic (`magic_*`)
+
+| name | takes | what |
+|---|---|---|
+| `magic_charge_loop` | 1 | Gathering power before a spell (loop): a low hum that throbs, with air and sparks drawn in. |
+| `magic_cast` | 2 | A plain spell let go (no element): the gathered hum snapping upward into a bright release. |
+| `magic_fire_cast` | 2 | Fire thrown: a flame catching and roaring forward. |
+| `magic_fire_hit` | 2 | Fire landing: a whoomph as it catches, then it burns off crackling. |
+| `magic_ice_cast` | 2 | Ice thrown: cold air hissing as crystals ring into shape. |
+| `magic_ice_hit` | 2 | Ice landing: a hard crack and the splinters of it ringing as they scatter. |
+| `magic_lightning_cast` | 2 | Lightning called: the air buzzing and snapping as the charge builds. |
+| `magic_lightning_hit` | 2 | Lightning striking: a tearing crack right overhead and a short roll of thunder after it. |
+| `magic_water_cast` | 2 | Water called up: a rising rush full of bubbles. |
+| `magic_water_hit` | 2 | Water crashing down: the slap of the splash, spray, then drops falling back. |
+| `magic_wind_cast` | 2 | Wind called: a gust building with a whistle in it. |
+| `magic_wind_hit` | 2 | Wind cutting: three fast blades of air one after another. |
+| `magic_earth_cast` | 2 | Earth called: the ground grumbling and stones grinding as they lift. |
+| `magic_earth_hit` | 2 | Rock coming down: a heavy crash and rubble rolling off. |
+| `magic_holy_cast` | 2 | Holy light called: voices rising with a glitter of bells. |
+| `magic_holy_hit` | 2 | Holy light landing: a burst of bells and a bright breath of voices fading up and away. |
+| `magic_dark_cast` | 2 | Darkness called: a low sour drone sinking, with the air sucked backwards. |
+| `magic_dark_hit` | 2 | Darkness landing: a hollow slam that drops away under itself, with a sour ring left behind. |
+| `magic_poison_cast` | 2 | Poison brewed: thick slow bubbles and a hiss of gas. |
+| `magic_poison_hit` | 2 | Poison landing: a wet splat that fizzes as it eats in. |
+| `magic_heal` | 2 | Healing: soft bells stepping up through a warm breath of air, ending in sparkle. |
+| `magic_heal_big` | 1 | A great healing (the whole party, a full cure): voices and bells rising into a held bright chord. |
+| `magic_barrier` | 2 | A barrier going up: a glassy sweep that closes into a humming shell. |
+| `magic_revive` | 1 | Brought back to life: a long swell of light rising, a heartbeat under it, and a chord opening at the top. |
+| `magic_buff` | 2 | Made stronger: three quick steps up, bright and tight. |
+| `magic_debuff` | 2 | Made weaker: three steps down, sagging out of tune. |
+| `magic_cure` | 2 | A status washed away: one clean ping and a rinse of sparkle. |
+| `magic_status_poison` | 3 | Poison taking its bite each turn: a few thick bubbles popping. |
+| `magic_status_sleep` | 2 | Falling asleep: two soft notes sinking, like a slow breath out. |
+| `magic_status_stun` | 2 | Stunned: a knock on the head and a dizzy warble going round. |
+| `magic_status_confuse` | 2 | Confused: a tone wandering up and down in a spiral, unsure where to settle. |
+| `magic_status_burn` | 3 | Burning each turn: a short lick of flame and embers snapping. |
+| `magic_status_freeze` | 2 | Frozen solid: ice creeping over with small cracks, and a last hard ping as it locks. |
+| `magic_status_stone` | 2 | Turned to stone: grinding rock slowing to a stop, and a dull final knock. |
+| `magic_status_berserk` | 2 | Going berserk: a growl of rage winding up fast. |
+| `magic_smoke_draw` | 2 | Drawing on a vape wand: air pulled through with the coil sizzling. |
+| `magic_smoke_jet` | 3 | Smoke blown out in a stream: a long breath, falling away. |
+| `magic_smoke_puff` | 3 | A puff of smoke: one soft short breath. |
+| `magic_smoke_cloud` | 2 | A huge cloud blown up and round (the big spell): a deep long breath that billows and hangs. |
+| `magic_summon_gather` | 2 | A summoning gathering: smoke and air swirling in to one spot, faster and tighter. |
+| `magic_summon_appear` | 2 | The summoned thing arrives: a deep slam, a rush of air out from it, and a dark shimmer. |
+| `magic_teleport_out` | 2 | Vanishing: a tone zipping up out of hearing with sparkle left behind. |
+| `magic_teleport_in` | 2 | Appearing: the tone dropping in from above and a soft thump as feet meet the ground. |
+| `magic_energy_charge` | 2 | An energy attack charging: a whine climbing and tightening until it is ready to burst. |
+| `magic_energy_blast` | 2 | An energy attack let go: a roar of power tearing forward and falling away. |
+| `magic_energy_beam_loop` | 1 | A beam held on its target (loop): a steady fierce roar with a buzz in its core. |
+| `magic_limit_start` | 1 | A limit break begins: everything drawn in, then a great chord slams open over a deep hit. |
