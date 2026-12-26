@@ -65,6 +65,12 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | A new item family needs its page rows typed out by hand, or a test fails | Item session | Open | Rows made from the family itself |
 | 12-26 | Long thin chains made the amulet and dog tags unreadable at icon size | Item session | Fixed, f26c3a0 | The 32-pixel icon on every sheet (now there) |
 | 12-26 | Formatting older files changes hundreds of unrelated lines (items and effects packages) | Item session | Open | Format each package once, in its own commit |
+| 12-26 | Colour versions of the fire breath keep yellow tongues: a layer takes the tint fully or not at all | Effects session | Being fixed | Partial tint in the engine |
+| 12-26 | The wipes are near black, so tinting them hardly shows, though EXPORTS.md says to tint them | Effects session | Being fixed | White versions |
+| 12-26 | Small spells look like another family than the medium and big ones | Effects session | Being fixed | Draw all sizes of a spell on one sheet from the start |
+| 12-26 | An effect's pixels can touch the frame's edge unnoticed | Effects session | Being fixed | An edge check on every effect |
+| 12-26 | The effects sheet tool can't draw older effects or colours | Effects session | Being fixed |  |
+| 12-26 | Long thin items are an unreadable smear at icon size | Main, checking | Being fixed | An icon view of its own for each item |
 
 ## The app, tests and builds
 
