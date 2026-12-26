@@ -318,3 +318,51 @@ JRPG first. One batch a group, in this order.
 | `body_pickup` | 3 | Picking something up off the ground: a reach, a grab and a small lift. |
 | `body_heartbeat_loop` | 1 | A heartbeat when nearly beaten (loop): two soft thuds and a wait. |
 | `body_splash` | 2 | A body going into water: the slap, a column of spray and the water closing back. |
+
+### Doors, chests, switches and machines (`world_*`)
+
+| name | takes | what |
+|---|---|---|
+| `world_door_open` | 3 | A wooden door opening: the latch, the hinges turning and the door swinging on the air. |
+| `world_door_close` | 3 | A wooden door shutting: the swing, the thud into its frame and the latch dropping. |
+| `world_door_locked` | 2 | Trying a locked door: the handle worked twice against the bolt. |
+| `world_door_unlock` | 2 | Unlocking: the key pushed in, turned, and the bolt drawn back. |
+| `world_door_metal_open` | 2 | A heavy steel door opening: the bar thrown, then the door groaning round on dry hinges. |
+| `world_door_metal_close` | 2 | A heavy steel door slammed: a boom that rings through the frame. |
+| `world_door_slide` | 3 | A sliding door: rollers running along the rail and a soft bump at the end. |
+| `world_door_auto` | 2 | An automatic shop door: a puff of air and the panels gliding apart on a small motor. |
+| `world_shutter` | 2 | A roll-up shutter run up or down: slats rattling over the rollers, and the stop at the end. |
+| `world_gate` | 2 | An iron gate swung: a long squeal of the hinge and the clang as it meets its post. |
+| `world_knock` | 3 | Knocking on a door: three raps of knuckles on wood. |
+| `world_chest_open` | 2 | A treasure chest opened: the catch, the lid creaking back and coming to rest. |
+| `world_chest_close` | 2 | A chest lid dropped shut: a hollow wooden thump and the catch. |
+| `world_chest_locked` | 2 | A locked chest or padlock tried: the lid lifts a finger and drops, the lock rattling. |
+| `world_crate_break` | 3 | A wooden crate or barrel smashed: boards cracking apart and pieces clattering down. |
+| `world_pot_break` | 3 | A clay pot or a plate smashed: a sharp crack and shards skittering. |
+| `world_glass_break` | 3 | A window or bottle smashed: the pane cracking through and glass raining down. |
+| `world_wall_break` | 2 | A wall or a fence broken through: a crash, then blocks and dust coming down. |
+| `world_switch` | 2 | A wall switch flicked: a small plastic snap. Take 1 is on, take 2 is off (a touch lower). |
+| `world_lever` | 2 | A big lever thrown: the grip let go, the arm ratcheting over and a heavy clunk home. |
+| `world_button_floor` | 2 | A floor plate stepped on: stone sinking with a grind and settling with a knock. |
+| `world_button_press` | 3 | A machine button pressed: plastic travel and its click. |
+| `world_lift_start` | 2 | A lift setting off: the brake letting go and the motor winding up. |
+| `world_lift_loop` | 1 | A lift moving (loop): the motor droning and the car humming on its rails. |
+| `world_lift_stop` | 2 | A lift arriving: the motor winding down, the car settling and a bell. |
+| `world_drawer_open` | 3 | A drawer pulled out: wood sliding on wood and things shifting inside. |
+| `world_drawer_close` | 3 | A drawer pushed shut: the slide and a wooden bump. |
+| `world_cupboard` | 2 | A wardrobe or cupboard door: the catch popping and a short creak. |
+| `world_locker` | 3 | A metal locker door: thin steel banging and buzzing in its frame. |
+| `world_fridge` | 2 | A fridge opened: the seal peeling off with a soft suck, bottles chinking in the door. |
+| `world_vending` | 2 | A vending machine used: the coin dropping through, a button, a whirr and the can landing in the tray. |
+| `world_arcade_coin` | 2 | A coin into an arcade cabinet: down the chute, and the machine chirping its credit. |
+| `world_arcade_blips` | 4 | An arcade cabinet playing to itself: a burst of chip blips, zaps and a little run of notes. The takes are different machines. |
+| `world_claw` | 2 | A claw machine working: the gantry motor whirring and the claw snapping shut. |
+| `world_tv_on` | 2 | An old tube TV switched on: the button, a thump of the tube charging and static rushing up. |
+| `world_tv_off` | 2 | A tube TV switched off: the button and the picture collapsing with a falling whine and a pop. |
+| `world_tv_static_loop` | 1 | A TV on a dead channel (loop): hiss with the low buzz of the set under it. |
+| `world_tape` | 2 | A cassette deck: the door pushed shut on the tape and the play key going down. |
+| `world_cd` | 2 | A CD player: the lid clicking shut and the disc spinning up to speed. |
+| `world_hifi_on` | 2 | A hi-fi or boombox switched on: the power button, a relay and the speakers thumping awake. |
+| `world_push_loop` | 1 | A heavy block or crate pushed along the floor (loop): a steady grinding scrape. |
+| `world_keys` | 3 | A key or a bunch of keys picked up or handled: small bright metal chinking. |
+| `world_paper` | 3 | A note, a letter or a page turned: paper rasping and snapping flat. |
