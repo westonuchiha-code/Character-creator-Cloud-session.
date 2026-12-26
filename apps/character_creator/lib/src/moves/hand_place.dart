@@ -560,7 +560,9 @@ bool holdsWand(Map<String, Node> joints) {
 /// Keeps the vape wand in the hand out of the fore arm that holds it, the
 /// trunk and the head, in every one of the [count] keys of [clip] (which has
 /// the right arm's joints keyed all alike). [leg]: out of the leg on its
-/// side too (the arm hanging). False: it was clear of them.
+/// side too (the arm hanging). [keepArm]: the arm stays as it is keyed and
+/// the wrist alone gives the wand room (the arm only where no wrist does).
+/// False: it was clear of them.
 bool clearWand(
   Node root,
   Map<String, Node> joints,
@@ -568,10 +570,20 @@ bool clearWand(
   int count,
   void Function() toRest, {
   bool leg = false,
+  bool keepArm = false,
 }) {
   final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
   final hips = joints['hips'], at = hips?.position.clone();
-  final moved = _vape(root, joints, clip, count, toRest, (_) => 0, leg: leg);
+  final moved = _vape(
+    root,
+    joints,
+    clip,
+    count,
+    toRest,
+    (_) => 0,
+    leg: leg,
+    keepArm: keepArm,
+  );
   for (final e in was.entries) {
     joints[e.key]!.rotation = e.value;
   }
@@ -3862,8 +3874,37 @@ Quaternion _part(Quaternion q, double k) {
 class _Shell {
   _Shell._(this.y0, this.y1, this.r) : far = r.isEmpty ? 0 : r.reduce(math.max);
 
-  /// The part of [root] that goes with [joint].
+  /// The part of [root] that goes with [joint]: measured once for a figure
+  /// (every clip made for it asks again), and again if its skin or how it
+  /// stands is another.
   factory _Shell.of(Node root, Node joint, Map<String, Matrix4> rest) {
+    final by = <Object>[];
+    for (final child in root.children) {
+      child.visit(Matrix4.identity(), (n, _) {
+        if (n.skin case final skin? when n.mesh != null) {
+          by
+            ..add(skin)
+            ..add(skin.bindPositions);
+        }
+      });
+    }
+    final at = rest[joint.name]!;
+    final known = (_known[root] ??= {})[joint.name];
+    if (known != null &&
+        known.at == at &&
+        known.by.length == by.length &&
+        by.indexed.every((e) => identical(e.$2, known.by[e.$1]))) {
+      return known.shell;
+    }
+    final shell = _Shell._measured(root, joint, rest);
+    _known[root]![joint.name] = (shell: shell, at: at.clone(), by: by);
+    return shell;
+  }
+
+  static final _known =
+      Expando<Map<String, ({_Shell shell, Matrix4 at, List<Object> by})>>();
+
+  factory _Shell._measured(Node root, Node joint, Map<String, Matrix4> rest) {
     final inv = Matrix4.inverted(rest[joint.name]!);
     final at = <Vector3>[];
     for (final child in root.children) {
@@ -3956,6 +3997,73 @@ class _Shell {
 /// way back from it.
 typedef _In = ({_Shell shell, Matrix4 at, Matrix4 inv});
 
+/// Some of a wand's points that are near each other: a ball round them.
+typedef _Bunch = ({Vector3 at, double r, List<Vector3> pts});
+
+final _bunched = Expando<List<_Bunch>>();
+
+/// [pts] in bunches, along the wand (found once): a bunch far from what is
+/// looked at is passed over whole.
+List<_Bunch> _bunches(List<Vector3> pts) => _bunched[pts] ??= () {
+  if (pts.isEmpty) return const <_Bunch>[];
+  final mid =
+      pts.fold(Vector3.zero(), (Vector3 a, p) => a + p) / pts.length.toDouble();
+  var end = pts.first;
+  for (final p in pts) {
+    if (p.distanceTo(mid) > end.distanceTo(mid)) end = p;
+  }
+  final along = (end - mid).normalized();
+  final by = [...pts]..sort((a, b) => a.dot(along).compareTo(b.dot(along)));
+  const size = 14;
+  return [
+    for (var i = 0; i < by.length; i += size)
+      () {
+        final some = by.sublist(i, math.min(i + size, by.length));
+        final at =
+            some.fold(Vector3.zero(), (Vector3 a, p) => a + p) /
+            some.length.toDouble();
+        final r = some.fold(0.0, (d, p) => math.max(d, p.distanceTo(at)));
+        return (at: at, r: r + 1e-5, pts: some);
+      }(),
+  ];
+}();
+
+final _outer = Expando<List<Vector3>>();
+
+/// Those of [pts] that stand out furthest all round, bunch by bunch along
+/// the wand (found once): a wand's side lies against the body as much as its
+/// ends.
+List<Vector3> _outermost(List<Vector3> pts) => _outer[pts] ??= () {
+  if (pts.length < 60) return pts;
+  final some = _bunches(pts);
+  final along = (some.last.at - some.first.at).normalized();
+  final across = along.cross(
+    along.x.abs() < 0.8 ? Vector3(1, 0, 0) : Vector3(0, 1, 0),
+  )..normalize();
+  final up = along.cross(across);
+  final by = [for (final b in some) ...b.pts];
+  const slices = 24, ways = 16;
+  final lo = by.first.dot(along);
+  final span = math.max(1e-6, by.last.dot(along) - lo);
+  final far = List.filled(slices * ways, double.negativeInfinity);
+  final at = List<Vector3?>.filled(slices * ways, null);
+  for (final p in by) {
+    final i = ((p.dot(along) - lo) / span * slices).floor().clamp(
+      0,
+      slices - 1,
+    );
+    final x = p.dot(across), y = p.dot(up);
+    for (var k = 0; k < ways; k++) {
+      final a = k * 2 * math.pi / ways;
+      final d = x * math.cos(a) + y * math.sin(a);
+      if (d <= far[i * ways + k]) continue;
+      far[i * ways + k] = d;
+      at[i * ways + k] = p;
+    }
+  }
+  return {for (final p in at) ?p}.toList();
+}();
+
 /// The fore arm as it is worn (the skin and what is over it), from the
 /// wrist up to the elbow.
 class _Sleeve {
@@ -3982,13 +4090,21 @@ class _Sleeve {
     final wrist = _rot(arm.rl.conjugated(), arm.d0 * arm.l2);
     var deepest = 0.0;
     final q = Vector3.zero();
-    for (final p in pts) {
-      q.setFrom(p);
+    for (final b in _bunches(pts)) {
+      q.setFrom(b.at);
       m.transform(q);
       q.add(wrist);
-      if (q.y < wrist.y - 0.002) continue;
-      deepest = math.max(deepest, shell.deep(q) + off);
-      if (deepest > most) break;
+      if (q.y + b.r < wrist.y - 0.002 || !shell.near(q, b.r, deepest - off)) {
+        continue;
+      }
+      for (final p in b.pts) {
+        q.setFrom(p);
+        m.transform(q);
+        q.add(wrist);
+        if (q.y < wrist.y - 0.002) continue;
+        deepest = math.max(deepest, shell.deep(q) + off);
+        if (deepest > most) return deepest;
+      }
     }
     return deepest;
   }
@@ -4004,7 +4120,7 @@ class _Sleeve {
         final axis = arm.t0 * math.cos(a) + arm.n0 * math.sin(a);
         final q = (Quaternion.axisAngle(axis, deg * math.pi / 180) * turn)
           ..normalize();
-        if (holds(pts, q) > 0) continue;
+        if (holds(pts, q, 0) > 0) continue;
         final far = _part(q, 1).w;
         if (-far < into) (into, best) = (-far, q);
       }
@@ -4058,6 +4174,27 @@ class _Sleeve {
 /// give it room, in seconds.
 const _wandLead = 0.3;
 
+/// The [n] of [of] that cost least, from the best on.
+List<(double, _VapeHold)> _best(List<(double, _VapeHold)> of, int n) {
+  // (by the numbers alone: a sort of the records takes longer than working
+  // them out)
+  final cost = Float64List.fromList([for (final (c, _) in of) c]);
+  final by = Float64List.fromList(cost)..sort();
+  final most = by[math.min(n, by.length) - 1];
+  final at = [
+    for (var i = 0; i < cost.length; i++)
+      if (cost[i] <= most) i,
+  ]..sort((a, b) => cost[a] < cost[b] ? -1 : (cost[a] > cost[b] ? 1 : a - b));
+  return [for (final i in at.take(n)) of[i]];
+}
+
+/// How far [p] is from [from] along [way].
+double _over(Vector3 p, Vector3 from, Vector3 way) =>
+    (p.x - from.x) * way.x + (p.y - from.y) * way.y + (p.z - from.z) * way.z;
+
+/// How far the wrist bends (radians) to give a wand room.
+const _wristMost = 75 * math.pi / 180;
+
 /// The ways an arm goes out where the short way does not do: forward, up
 /// and back, by the chest.
 final _ways = [Vector3(0, 0, 1), Vector3(0, 1, 0), Vector3(0, 0, -1)];
@@ -4101,6 +4238,9 @@ class _WandKey {
   /// wrist from how it is keyed (each about its own direction, radians).
   Vector3 out = Vector3.zero(), eased = Vector3.zero();
 
+  /// The way the wrist goes in the keys round it, where there is a choice.
+  Vector3? side;
+
   Quaternion get turn => (by * _about(out) * by.conjugated())..normalize();
   set turn(Quaternion q) => out = inChest(q);
   Vector3 inChest(Quaternion q) => _along(by.conjugated() * q * by);
@@ -4141,8 +4281,8 @@ typedef _VapeHold = ({double tilt, double side, double roll, double swing});
 /// to it and back by the hand's own path (where it is, how it is turned,
 /// where the elbow is), the wand kept out of the figure all the way.
 /// [weight]: 0 as keyed, 1 at the lips, by the key's time. [leg]: the leg on
-/// the wand's side is in its way as the trunk is. False: every key is as it
-/// was.
+/// the wand's side is in its way as the trunk is. [keepArm]: [clearWand]'s.
+/// False: every key is as it was.
 bool _vape(
   Node root,
   Map<String, Node> joints,
@@ -4151,6 +4291,7 @@ bool _vape(
   void Function() toRest,
   double Function(double t) weight, {
   bool leg = false,
+  bool keepArm = false,
 }) {
   final head = joints['head'], hips = joints['hips'];
   final chest = joints['chest'] ?? joints['spine'];
@@ -4300,7 +4441,7 @@ bool _vape(
         for (final (j, shell) in of)
           (shell: shell, at: w[j.name]!, inv: Matrix4.inverted(w[j.name]!)),
       ];
-  final q = Vector3.zero(), c = Vector3.zero();
+  final q = Vector3.zero(), c = Vector3.zero(), q0 = Vector3.zero();
   // How deep point [p] is in the one of [of] it is deepest in (-1: beside
   // none of them), that one in [hit] and where it is there in [hitX] and
   // [hitZ].
@@ -4333,7 +4474,11 @@ bool _vape(
   final wandFar =
       wandAll.fold(0.0, (d, p) => math.max(d, p.distanceTo(wandMid))) + 1e-4;
   // (the point that was too deep last: looked at first)
-  var bad = 0;
+  Vector3? bad;
+
+  // (the head as a ball; its skin is a little shorter than the head is
+  // made, and where the wrist alone gives room the wand goes by it close)
+  final headR = headH * 0.4 + (keepArm ? 0.012 * fig : 0);
 
   // The deepest any of [pts] (of the wand) is in the figure in pose [w], the
   // hand at [m] (more than [least]), and the way out of it; [withHead]: the
@@ -4354,41 +4499,64 @@ bool _vape(
     final headC = withHead
         ? w[head.name]!.transformed3(Vector3(0, headH * 0.45, 0))
         : null;
+    if (of.isEmpty &&
+        (headC == null || mid.distanceTo(headC) - wandFar > headR - least)) {
+      return (least, null);
+    }
     final p = Vector3.zero();
     var deepest = least, x = 0.0, z = 0.0;
     _In? at;
     Vector3? out;
-    for (
-      var n = most < double.infinity && bad < pts.length ? -1 : 0;
-      n < pts.length;
-      n++
-    ) {
-      if (deepest > most) {
-        bad = math.max(0, n - 1);
-        break;
-      }
-      p.setFrom(pts[n < 0 ? bad : n]);
+    void look(Vector3 from, List<_In> of) {
+      p.setFrom(from);
       m.transform3(p);
       final deep = shellAt(of, p);
       if (headC != null) {
         c
           ..setFrom(p)
           ..sub(headC);
-        final far = c.length, e = headH * 0.4 - far;
+        final far = c.length, e = headR - far;
         if (e > deep && far > 1e-4) {
           if (e > deepest) {
             deepest = e;
             at = null;
             out = c.normalized();
           }
-          continue;
+          return;
         }
       }
-      if (hit == null || deep <= deepest) continue;
+      if (hit == null || deep <= deepest) return;
       deepest = deep;
       (at, x, z) = (hit, hitX, hitZ);
     }
-    return (deepest, at == null ? out : wayOut(at, x, z));
+
+    if (most < double.infinity && bad != null) {
+      look(bad!, of);
+      if (deepest > most) return (deepest, null);
+    }
+    final near = <_In>[];
+    for (final b in _bunches(pts)) {
+      p.setFrom(b.at);
+      m.transform3(p);
+      near.clear();
+      for (final f in of) {
+        q.setFrom(p);
+        f.inv.transform3(q);
+        if (f.shell.near(q, b.r, deepest)) near.add(f);
+      }
+      if (near.isEmpty &&
+          (headC == null || p.distanceTo(headC) - b.r > headR - deepest)) {
+        continue;
+      }
+      for (final v in b.pts) {
+        look(v, near);
+        if (deepest > most) {
+          bad = v;
+          return (deepest, null);
+        }
+      }
+    }
+    return (deepest, at == null ? out : wayOut(at!, x, z));
   }
 
   // The wand in the figure in pose [w], the hand joint at [hand] (its
@@ -4420,39 +4588,69 @@ bool _vape(
     final trunkAt = framesOf(w, shells), thighsAt = framesOf(w, thighs);
     _In? within;
     var inX = 0.0, inZ = 0.0;
-    final q = Vector3.zero();
-    for (final p in pts) {
-      q.setFrom(p);
-      hand.transform3(q);
-      final d = q - lipsAt;
-      above += math.max(0.0, d.dot(up) + 0.01 * size);
-      // (the trunk as it is, right up to the hand: a big wand's body is
-      // beside the fist)
+    final q = Vector3.zero(), mid = Vector3.zero();
+    // (what is further off than this does not count)
+    const off = 0.02;
+    final near = <_In>[];
+    final x16 = 0.16 * fig, x05 = 0.05 * fig;
+    for (final b in _bunches(pts)) {
+      // What of the figure this bunch is near.
+      mid.setFrom(b.at);
+      hand.transform3(mid);
+      final least = math.max(deepest, -off);
+      near.clear();
       for (final of in [trunkAt, thighsAt]) {
-        final t = shellAt(of, q);
-        if (hit == null || t <= deepest) continue;
-        deepest = t;
-        (within, inX, inZ) = (hit, hitX, hitZ);
+        for (final f in of) {
+          q.setFrom(mid);
+          f.inv.transform3(q);
+          if (f.shell.near(q, b.r, least)) near.add(f);
+        }
       }
-      if ((q - at).length < 0.16 * fig) continue;
-      if (d.length < 0.05 * fig) {
-        // (at the lips the mouthpiece touches them: no room asked there)
-        final e = -d.dot(faceWay) - lipRoom;
-        if (e > deepest) (deepest, out, within) = (e, faceWay, null);
-      } else {
-        final c = q - headC;
-        final e = headH * 0.4 - c.length;
-        if (e > deepest) (deepest, out, within) = (e, c.normalized(), null);
-      }
-      final u = (q - ta).dot(tab) / tab.length2;
-      if (u < 0 || u > 1) continue;
-      final r = q - (ta + tab * u);
-      final x = r.dot(side) / (0.12 * fig), z = r.dot(front) / (0.085 * fig);
-      final e = (1 - math.sqrt(x * x + z * z)) * 0.085 * fig;
-      if (e > deepest) {
-        deepest = e;
-        within = null;
-        out = (side * x + front * z).normalized();
+      final high = _over(mid, lipsAt, up) + b.r + 0.01 * size > 0;
+      final atLips = mid.distanceTo(lipsAt) - b.r < x05;
+      final atHead = headH * 0.4 - mid.distanceTo(headC) + b.r > least;
+      final a = _over(mid, ta, up);
+      final from2 = mid.distanceToSquared(ta) - a * a, wide = x16 + b.r;
+      final atTrunk = from2 < wide * wide && a > -b.r && a < tab.length + b.r;
+      if (near.isEmpty && !high && !atLips && !atHead && !atTrunk) continue;
+      for (final p in b.pts) {
+        q.setFrom(p);
+        hand.transform3(q);
+        if (high) above += math.max(0.0, _over(q, lipsAt, up) + 0.01 * size);
+        // (the trunk as it is, right up to the hand: a big wand's body is
+        // beside the fist)
+        if (near.isNotEmpty) {
+          final (x, y, z) = (q.x, q.y, q.z);
+          final t = shellAt(near, q0..setFrom(q));
+          if (hit != null && t > deepest) {
+            deepest = t;
+            (within, inX, inZ) = (hit, hitX, hitZ);
+          }
+          q.setValues(x, y, z);
+        }
+        if (!atLips && !atHead && !atTrunk) continue;
+        if (q.distanceToSquared(at) < x16 * x16) continue;
+        if (atLips && q.distanceToSquared(lipsAt) < x05 * x05) {
+          // (at the lips the mouthpiece touches them: no room asked there)
+          final e = -_over(q, lipsAt, faceWay) - lipRoom;
+          if (e > deepest) (deepest, out, within) = (e, faceWay, null);
+        } else if (atHead) {
+          final e = headH * 0.4 - q.distanceTo(headC);
+          if (e > deepest) {
+            (deepest, out, within) = (e, (q - headC).normalized(), null);
+          }
+        }
+        if (!atTrunk) continue;
+        final u = _over(q, ta, tab) / tab.length2;
+        if (u < 0 || u > 1) continue;
+        final r = q - (ta + tab * u);
+        final x = r.dot(side) / (0.12 * fig), z = r.dot(front) / (0.085 * fig);
+        final e = (1 - math.sqrt(x * x + z * z)) * 0.085 * fig;
+        if (e > deepest) {
+          deepest = e;
+          within = null;
+          out = (side * x + front * z).normalized();
+        }
       }
     }
     if (within != null) out = wayOut(within, inX, inZ);
@@ -4462,6 +4660,18 @@ bool _vape(
   Matrix4 handAt(Vector3 at, Quaternion turn) =>
       Matrix4.compose(at, turn, Vector3.all(1));
 
+  // The hand's place and turn in a hold, the way the wand points and how far
+  // it is pushed out: the same however the elbow is swung, so kept while
+  // one draw is worked out.
+  final held =
+      Map<
+        Map<String, Matrix4>,
+        Map<
+          (double, double, double),
+          ({Vector3 hand, Quaternion turn, Vector3 way, double push})
+        >
+      >.identity();
+
   // One hold in pose [w]: the hand's place and turn, and where the elbow
   // is sent.
   ({Vector3 hand, Quaternion turn, Vector3 pole, Vector3 way, double push}) aim(
@@ -4469,34 +4679,46 @@ bool _vape(
     _VapeHold h,
   ) {
     final by = _turn(w[hips.name]!);
-    final st = math.sin(h.tilt);
-    // (from the fist up to the mouthpiece: up and back to the face)
-    final way = _rot(
-      by,
-      Vector3(st * math.sin(h.side), math.cos(h.tilt), -st * math.cos(h.side)),
-    );
-    final turn = Quaternion.axisAngle(way, h.roll) * _arc(axis, way);
-    final hw = w[head.name]!;
-    final lipsW = hw.transformed3(lips.clone());
-    var hand = lipsW - _rot(turn, tip.clone());
-    var push = 0.0;
-    if (wandEnds.isNotEmpty) {
-      // (a fat mouthpiece coming in at a slant: its middle at the lips,
-      // its rim on the far side would be in the face, so it comes out
-      // until no part of its end is behind the lips)
-      final out = (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation())
-          .normalized();
-      final m = turn.asRotationMatrix();
-      var deepest = 0.0;
-      for (final p in wandEnds) {
-        final q = hand + m.transformed(p.clone());
-        if ((q - lipsW).length > 0.05 * fig) continue;
-        deepest = math.max(deepest, -(q - lipsW).dot(out));
+    final (
+      :hand,
+      :turn,
+      :way,
+      :push,
+    ) = (held[w] ??= {})[(h.tilt, h.side, h.roll)] ??= () {
+      final st = math.sin(h.tilt);
+      // (from the fist up to the mouthpiece: up and back to the face)
+      final way = _rot(
+        by,
+        Vector3(
+          st * math.sin(h.side),
+          math.cos(h.tilt),
+          -st * math.cos(h.side),
+        ),
+      );
+      final turn = Quaternion.axisAngle(way, h.roll) * _arc(axis, way);
+      final hw = w[head.name]!;
+      final lipsW = hw.transformed3(lips.clone());
+      var hand = lipsW - _rot(turn, tip.clone());
+      var push = 0.0;
+      if (wandEnds.isNotEmpty) {
+        // (a fat mouthpiece coming in at a slant: its middle at the lips,
+        // its rim on the far side would be in the face, so it comes out
+        // until no part of its end is behind the lips)
+        final out = (hw.transformed3(Vector3(0, 0, 1)) - hw.getTranslation())
+            .normalized();
+        final m = turn.asRotationMatrix();
+        var deepest = 0.0;
+        for (final p in wandEnds) {
+          final q = hand + m.transformed(p.clone());
+          if ((q - lipsW).length > 0.05 * fig) continue;
+          deepest = math.max(deepest, -(q - lipsW).dot(out));
+        }
+        // (lips are soft: the rim may sit a little way between them)
+        push = math.max(0.0, deepest - 0.001 * fig);
+        hand += out * push;
       }
-      // (lips are soft: the rim may sit a little way between them)
-      push = math.max(0.0, deepest - 0.001 * fig);
-      hand += out * push;
-    }
+      return (hand: hand, turn: turn, way: way, push: push);
+    }();
     // (the elbow: hanging under the line from the shoulder to the wrist,
     // swung out to the figure's right about it)
     final shoulder = w[arm.upper.name]!.getTranslation();
@@ -4509,23 +4731,32 @@ bool _vape(
     return (hand: hand, turn: turn, pole: pole, way: way, push: push);
   }
 
+  final outside = _outermost(wandAll);
+
   // How badly a hold reads in pose [w] (0: as wanted; what must hold
   // costs a lot, what looks better a little). [full]: with the wand's
-  // points and the face's looked at too.
-  double cost(Map<String, Matrix4> w, _VapeHold h, {bool full = true}) {
+  // points and the face's looked at too. [most]: no more is asked than
+  // whether it is worse than that.
+  double cost(
+    Map<String, Matrix4> w,
+    _VapeHold h, {
+    bool full = true,
+    double most = double.infinity,
+  }) {
     final a = aim(w, h);
-    final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
-    final by = _turn(w[hips.name]!);
-    final up = _rot(by, Vector3(0, 1, 0));
-    final right = _rot(by, Vector3(-1, 0, 0));
-    final ahead = _rot(by, Vector3(0, 0, 1));
-    final s = w[arm.upper.name]!.getTranslation();
-    final e = arm.elbowAt, hd = a.hand;
+    final s = w[arm.upper.name]!.getTranslation(), hd = a.hand;
     // (a fat mouthpiece goes in square: its middle stays at the lips)
     var c = 3000 * a.push / size;
     // Reached without stretching.
     final far = (hd - s).length / (arm.l1 + arm.l2);
     if (far > 0.93) c += 3000 * (far - 0.93);
+    if (c > most) return c;
+    final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
+    final by = _turn(w[hips.name]!);
+    final up = _rot(by, Vector3(0, 1, 0));
+    final right = _rot(by, Vector3(-1, 0, 0));
+    final ahead = _rot(by, Vector3(0, 0, 1));
+    final e = arm.elbowAt;
     // The elbow bent as an arm is, hand to mouth: 60 to 125 degrees (180:
     // straight), best near 85.
     final elbow =
@@ -4536,6 +4767,7 @@ bool _vape(
     if (elbow < 60) c += 0.6 * (60 - elbow);
     if (elbow < 42) c += 10 * (42 - elbow);
     if (elbow > 125) c += 3 * (elbow - 125);
+    if (c > most) return c;
     // The wrist nearly straight: bent toward the palm or the back, and
     // side to side, and the fore arm turned along its length.
     final (flexR, devR) = arm.bent(got.$3);
@@ -4589,6 +4821,7 @@ bool _vape(
       final up = (p - lipsW).dot(headUp);
       if (up > 0) c += 1500 * up / size;
     }
+    if (c > most) return c;
     // The arm out of the trunk and the head: the upper arm from half way
     // down, the elbow, the fore arm, the fist.
     var into = -1.0;
@@ -4608,20 +4841,22 @@ bool _vape(
       into = math.max(into, headH * 0.42 + thick - (p - headC).length);
     }
     if (into > -0.008 * size) c += 10000 * (into + 0.008 * size) / size;
-    if (!full) return c;
+    if (!full || c > most) return c;
     // The fist off the face.
     final inHead = Matrix4.inverted(hw).transformed3(fist);
     for (final q in face) {
       final f = 0.5 * handW + 0.012 * size - (q - inHead).length;
       if (f > 0) c += 1500 * f / size;
     }
+    if (c > most) return c;
     // The wand out of the figure (the gear checker's rules, a little
-    // room kept), and not standing up over the face.
+    // room kept), and not standing up over the face (told by the points of
+    // it that stand out furthest: the way taken is looked at with them all).
     if (wandAll.isNotEmpty) {
       final (deepest, _, above) = wandIn(
         w,
         handAt(hd, a.turn),
-        wandAll,
+        outside,
         lipRoom: 0.009 * fig,
       );
       final d = deepest + 0.006 * fig;
@@ -4629,7 +4864,7 @@ bool _vape(
       c += 600 * above / size;
       // (nor through the arm that holds it: a big one stands up beside the
       // wrist, so the wrist cannot bend that way)
-      final own = sleeve.holds(wandAll, got.$2.conjugated() * a.turn);
+      final own = sleeve.holds(outside, got.$2.conjugated() * a.turn);
       if (own > 0) c += 10000 * own / size;
     }
     return c;
@@ -4674,6 +4909,11 @@ bool _vape(
         }(),
     ];
 
+    // (found by the points that stand out furthest, then looked at with
+    // every one)
+    final outer = _outermost(wandAll);
+    var looked = keepArm ? wandAll : outer;
+
     // How deep the wand is with the arm turned [turn] further and the wrist
     // bent [bend], and the way out.
     (double, Vector3?) deepAt(
@@ -4684,7 +4924,7 @@ bool _vape(
     ]) {
       final at = k.shoulder + _rot(turn, k.hand - k.shoulder);
       final m = handAt(at, turn * k.fore * bend);
-      return deepestIn(k.w, m, wandAll, -k.room, withHead: !draws, most: most);
+      return deepestIn(k.w, m, looked, -k.room, withHead: !draws, most: most);
     }
 
     // The arm turned from [from] on until the wand is out, the short way or
@@ -4720,21 +4960,101 @@ bool _vape(
       return (into, turned);
     }
 
+    // The key's wand taken out of the arm and the figure by the wrist, the
+    // arm as it is: the least turning that does it, the wrist no further
+    // bent than it goes (or than it is keyed). False: none does.
+    var before = Vector3.zero();
+    bool roomAt(_WandKey k, Quaternion q) =>
+        sleeve.holds(wandAll, q, 0) <= 0 &&
+        deepAt(k, k.turn, q, -0.5 * k.room).$1 <= -0.5 * k.room;
+    double swing(Quaternion q) => _rot(q, arm.d0.clone()).dot(arm.d0);
+    double furthest(_WandKey k) =>
+        math.min(math.cos(_wristMost), swing(k.bent) - 1e-6);
+    bool wristOnly(_WandKey k) {
+      bool clear(Quaternion q) => roomAt(k, q);
+      if (clear(k.bend)) return true;
+      final most = furthest(k);
+      // (the way the key before went, as much of it as it takes)
+      if (k.eased.length < 1e-4 && before.length > 1e-4) {
+        for (final part in const [0.25, 0.5, 0.75, 1.0, 1.2]) {
+          final q = (_about(before * part) * k.bent)..normalize();
+          if (swing(q) < most || !clear(q)) continue;
+          k.bend = q;
+          before = k.eased;
+          return true;
+        }
+      }
+      for (final deg in const [
+        1.0,
+        2,
+        3,
+        5,
+        7,
+        10,
+        14,
+        19,
+        25,
+        32,
+        40,
+        50,
+        60,
+      ]) {
+        var least = double.infinity;
+        Quaternion? best;
+        for (final axis in _round) {
+          final q = (Quaternion.axisAngle(axis, deg * math.pi / 180) * k.bend)
+            ..normalize();
+          if (swing(q) < most) continue;
+          // (of those that do, the nearest to the way the keys round it go,
+          // or to how it is keyed)
+          final way = _along(q * k.bent.conjugated());
+          final far = k.side == null ? way.length : way.distanceTo(k.side!);
+          if (far < least && clear(q)) (least, best) = (far, q);
+        }
+        if (best == null) continue;
+        k.bend = best;
+        before = k.eased;
+        return true;
+      }
+      return false;
+    }
+
+    // Every way the wrist can give key [k]'s wand room, about each axis the
+    // least that does it.
+    List<Vector3> wristWays(_WandKey k) {
+      final most = furthest(k);
+      final ways = [k.eased];
+      for (final axis in _round) {
+        for (final deg in const [4.0, 9, 15, 22, 30, 39, 50, 62]) {
+          final way = axis * (deg * math.pi / 180);
+          final q = (_about(way) * k.bent)..normalize();
+          if (swing(q) < most || !roomAt(k, q)) continue;
+          ways.add(way);
+          break;
+        }
+      }
+      return ways;
+    }
+
     // The key's wand taken out of the arm and the figure, from where the
     // arm and the wrist are.
-    void clear(_WandKey k) {
-      if (k.free) return;
-      if (sleeve.holds(wandAll, k.bend) > 0) {
+    void clearOf(_WandKey k) {
+      if (keepArm && wristOnly(k)) return;
+      // (by the points that stand out furthest, then by every one)
+      for (final pts in [outer, wandAll]) {
+        if (sleeve.holds(pts, k.bend, 0) <= 0) continue;
         final turn = k.turn;
         k.bend =
-            sleeve.nudged(wandAll, k.bend) ??
+            sleeve.nudged(pts, k.bend) ??
             sleeve.eased(
-              wandAll,
+              pts,
               k.bend,
               also: (q, most) => deepAt(k, turn, q, most).$1,
             );
       }
-      var (into, turned) = turnedOut(k, k.turn, null);
+      final from = k.turn, near = -k.room + 2e-4;
+      if (deepAt(k, from, k.bend, near).$1 < near) return;
+      var (into, turned) = turnedOut(k, from, null);
       if (into > 0 || (k.inChest(turned) - k.out).length > 0.12) {
         // (caught between two parts of the figure, or sent far: the least
         // turning that does it, whichever way)
@@ -4767,14 +5087,52 @@ bool _vape(
       k.turn = turned;
     }
 
-    for (final k in keys) {
+    var every = false;
+    void clear(_WandKey k) {
+      if (k.free) return;
+      if (every) {
+        // (clear already, mostly; and if not, mostly by the outermost)
+        final near = -0.5 * k.room;
+        bool isClear() =>
+            sleeve.holds(wandAll, k.bend, 0) <= 0 &&
+            deepAt(k, k.turn, k.bend, near).$1 <= near;
+        looked = wandAll;
+        if (isClear()) return;
+        looked = keepArm ? wandAll : outer;
+        clearOf(k);
+        looked = wandAll;
+        if (isClear()) return;
+      }
+      clearOf(k);
+    }
+
+    // (looked at 20 times a second: the arm goes evenly from one of those to
+    // the next, and the keys between are looked at after)
+    final times = arm.cu.times;
+    final step = last < 2
+        ? 1
+        : math.max(
+            1,
+            (0.05 * (last - 1) / (times[last - 1] - times[0])).round(),
+          );
+    final at = [
+      for (var i = 0; i < last; i++)
+        if (i % step == 0 ||
+            i == last - 1 ||
+            keys[i].free != keys[i - 1].free ||
+            keys[i].free != keys[i + 1].free)
+          i,
+    ];
+    final knots = [for (final i in at) keys[i]];
+    for (final k in knots) {
       clear(k);
     }
     bool moved(_WandKey k) => k.out.length > 1e-4 || k.eased.length > 1e-4;
-    if (keys.any(moved)) {
+    if (knots.any(moved)) {
+      final n0 = knots.length;
       final span = clip.duration;
       double apart(int a, int b) {
-        final d = (arm.cu.times[a] - arm.cu.times[b]).abs();
+        final d = (times[at[a]] - times[at[b]]).abs();
         return loops ? math.min(d, span - d) : d;
       }
 
@@ -4782,14 +5140,14 @@ bool _vape(
       // (1: there, 0: that far off).
       Iterable<(int, double)> around(int i, double reach) sync* {
         for (final step in const [1, -1]) {
-          for (var n = step == 1 ? 0 : 1; n < last; n++) {
+          for (var n = step == 1 ? 0 : 1; n < n0; n++) {
             var j = i + step * n;
-            if (j < 0 || j >= last) {
+            if (j < 0 || j >= n0) {
               if (!loops) break;
-              j %= last;
+              j %= n0;
             }
             final d = apart(i, j);
-            if (d >= reach || (loops && 2 * n > last)) break;
+            if (d >= reach || (loops && 2 * n > n0)) break;
             final x = 1 - d / reach;
             yield (j, x * x * (3 - 2 * x));
           }
@@ -4798,13 +5156,13 @@ bool _vape(
 
       final nears = <double, List<List<(int, double)>>>{};
       List<(int, double)> near(int i, double reach) => (nears[reach] ??= [
-        for (var i = 0; i < last; i++) around(i, reach).toList(),
+        for (var i = 0; i < n0; i++) around(i, reach).toList(),
       ])[i];
 
       // The same way out for keys next to each other, where there is more
       // than one: the least turning in all.
       final ways = [
-        for (final k in keys)
+        for (final k in knots)
           if (k.free || k.out.length <= 1e-4)
             [k.out]
           else
@@ -4817,7 +5175,7 @@ bool _vape(
             ],
       ];
       final costs = <List<double>>[], from = <List<int>>[];
-      for (var i = 0; i < last; i++) {
+      for (var i = 0; i < n0; i++) {
         final c = <double>[], f = <int>[];
         for (final v in ways[i]) {
           var least = i == 0 ? 0.0 : double.infinity;
@@ -4838,14 +5196,14 @@ bool _vape(
       for (var m = 1; m < costs.last.length; m++) {
         if (costs.last[m] < costs.last[n]) n = m;
       }
-      for (var i = last - 1; i >= 0; i--) {
-        keys[i].out = ways[i][n];
+      for (var i = n0 - 1; i >= 0; i--) {
+        knots[i].out = ways[i][n];
         n = from[i][n];
       }
 
       // (as far as the furthest key near it, fading with the time between)
       List<Vector3> spread(List<Vector3> of, double reach) => [
-        for (var i = 0; i < last; i++)
+        for (var i = 0; i < n0; i++)
           () {
             var far = 0.0;
             final way = Vector3.zero();
@@ -4858,7 +5216,7 @@ bool _vape(
           }(),
       ];
       List<Vector3> eased(List<Vector3> of, double reach) => [
-        for (var i = 0; i < last; i++)
+        for (var i = 0; i < n0; i++)
           () {
             var all = 0.0;
             final sum = Vector3.zero();
@@ -4870,24 +5228,75 @@ bool _vape(
           }(),
       ];
       void set(List<Vector3> Function(List<Vector3>) f) {
-        final out = f([for (final k in keys) k.out]);
-        final bend = f([for (final k in keys) k.eased]);
-        for (var i = 0; i < last; i++) {
-          keys[i]
+        final out = f([for (final k in knots) k.out]);
+        final bend = f([for (final k in knots) k.eased]);
+        for (var i = 0; i < n0; i++) {
+          knots[i]
             ..out = out[i]
             ..eased = bend[i];
         }
       }
 
+      void oneSide() {
+        // (and the wrist: where it goes one way in a key and another in the
+        // next, the same way for all the keys near, the least in all)
+        final near = <int>{};
+        if (!keepArm) return;
+        for (var i = 0; i < n0; i++) {
+          final j = i + 1 < n0 ? i + 1 : 0;
+          if (j == 0 && !loops) break;
+          if ((knots[i].eased - knots[j].eased).length < 0.2) continue;
+          for (var d = -8; d <= 9; d++) {
+            final n = loops ? (i + d) % n0 : i + d;
+            if (n >= 0 && n < n0 && !knots[n].free) near.add(n);
+          }
+        }
+        if (near.isEmpty) return;
+        final sides = [
+          for (final (i, k) in knots.indexed)
+            near.contains(i) && k.eased.length > 1e-4
+                ? wristWays(k)
+                : [k.eased],
+        ];
+        final costs = <List<double>>[], from = <List<int>>[];
+        for (var i = 0; i < n0; i++) {
+          final c = <double>[], f = <int>[];
+          for (final v in sides[i]) {
+            var least = i == 0 ? 0.0 : double.infinity;
+            var at = 0;
+            if (i > 0) {
+              for (final (n, u) in sides[i - 1].indexed) {
+                final x = costs[i - 1][n] + 6 * (v - u).length;
+                if (x < least) (least, at) = (x, n);
+              }
+            }
+            c.add(least + v.length);
+            f.add(at);
+          }
+          costs.add(c);
+          from.add(f);
+        }
+        var n = 0;
+        for (var m = 1; m < costs.last.length; m++) {
+          if (costs.last[m] < costs.last[n]) n = m;
+        }
+        for (var i = n0 - 1; i >= 0; i--) {
+          knots[i].eased = sides[i][n];
+          if (near.contains(i)) knots[i].side = sides[i][n];
+          n = from[i][n];
+        }
+      }
+
+      oneSide();
       set((v) => eased(spread(v, _wandLead), _wandLead / 2));
       // (over again until nothing in it is hurried)
       bool hurried() {
-        for (var i = 0; i < last; i++) {
-          final j = i + 1 < last ? i + 1 : 0;
+        for (var i = 0; i < n0; i++) {
+          final j = i + 1 < n0 ? i + 1 : 0;
           if (j == 0 && !loops) break;
           final most = 3 * math.max(1 / 60, apart(i, j));
-          if ((keys[i].out - keys[j].out).length > most ||
-              (keys[i].eased - keys[j].eased).length > most) {
+          if ((knots[i].out - knots[j].out).length > most ||
+              (knots[i].eased - knots[j].eased).length > most) {
             return true;
           }
         }
@@ -4895,14 +5304,58 @@ bool _vape(
       }
 
       for (var n = 0; n < 16; n++) {
-        for (final k in keys) {
+        for (final k in knots) {
           clear(k);
         }
+        if (n % 5 == 0 || n == 15) oneSide();
         if (n >= 5 && !hurried()) break;
         set((v) => eased(v, _wandLead / (2 + n % 6)));
       }
+      every = true;
+      for (final k in knots) {
+        clear(k);
+      }
+      // (and as evenly with every point of the wand looked at)
+      for (var n = 0; n < 8 && hurried(); n++) {
+        set((v) => eased(v, _wandLead / (2 + n % 6)));
+        for (final k in knots) {
+          clear(k);
+        }
+      }
+      for (var n = 0; n < n0; n++) {
+        final a = at[n], b = n + 1 < n0 ? at[n + 1] : last;
+        final next = knots[(n + 1) % n0];
+        for (var i = a + 1; i < b; i++) {
+          final f = (i - a) / (b - a), k = keys[i];
+          if (k.free) continue;
+          k
+            ..side = f < 0.5 ? knots[n].side : next.side
+            ..out = knots[n].out * (1 - f) + next.out * f
+            ..eased = knots[n].eased * (1 - f) + next.eased * f;
+          clear(k);
+        }
+      }
+    } else {
+      every = true;
       for (final k in keys) {
         clear(k);
+      }
+    }
+
+    // (the wrist of a key between two others: see [level])
+    void levelWrist(_WandKey k, _WandKey a, _WandKey b) {
+      final mid = (a.eased + b.eased) / 2;
+      final off = k.eased.distanceTo(mid);
+      if (k.free || off < 0.05) return;
+      for (final deg in const [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0]) {
+        if (deg * math.pi / 180 >= off) return;
+        for (final axis in deg == 0 ? _round.take(1) : _round) {
+          final way = mid + axis * (deg * math.pi / 180);
+          final q = (_about(way) * k.bent)..normalize();
+          if (swing(q) < furthest(k) || !roomAt(k, q)) continue;
+          k.eased = way;
+          return;
+        }
       }
     }
 
@@ -4910,10 +5363,11 @@ bool _vape(
     // from one to the next, goes between them, if the wand is clear there or
     // a few degrees from it.
     void level() {
-      for (var n = 0; n < 4 * last; n++) {
+      for (var n = 0; n < (keepArm ? 8 : 4) * last; n++) {
         final i = n % last;
         if (!loops && (i == 0 || i == last - 1)) continue;
         final k = keys[i];
+        if (keepArm) levelWrist(k, keys[(i - 1) % last], keys[(i + 1) % last]);
         final a = keys[(i - 1) % last].out, b = keys[(i + 1) % last].out;
         final mid = (a + b) / 2;
         final off = (k.out - mid).length;
@@ -4958,9 +5412,12 @@ bool _vape(
     put();
     // (between two keys the wand can swing in where neither has it: both
     // are kept that much further off)
+    // (after the first time, only by the keys that went elsewhere)
+    var went = List.filled(count, true);
     for (var pass = 0; pass < 6; pass++) {
       final more = <int, double>{};
       for (var i = 0; i + 1 < count; i++) {
+        if (!went[i] && !went[i + 1]) continue;
         final t0 = arm.cu.times[i], t1 = arm.cu.times[i + 1];
         if (weight(t0) > 0 || weight(t1) > 0) continue;
         var deep = 0.0;
@@ -4974,6 +5431,10 @@ bool _vape(
           deep = deepestIn(w, m, wandAll, deep, withHead: !draws).$1;
         }
         if (deep <= 0) continue;
+        went[i] = went[i + 1] = true;
+        // (over an edge of the figure, clear on one side and deep in it on
+        // the other: a little further off does it)
+        if (keepArm) deep = math.min(deep, 0.004 * fig);
         for (final k in [i, (i + 1) % last]) {
           more[k] = math.max(more[k] ?? 0, deep + 0.001 * fig);
         }
@@ -4984,7 +5445,19 @@ bool _vape(
         clear(keys[e.key]);
       }
       if (pass < 4) level();
+      final was = [
+        for (final c in [arm.cu, arm.ch]) Float32List.fromList(c.values),
+      ];
       put();
+      went = [
+        for (var i = 0; i < count; i++)
+          [arm.cu, arm.ch].indexed.any((c) {
+            for (var n = i * 4; n < i * 4 + 4; n++) {
+              if (c.$2.values[n] != was[c.$1][n]) return true;
+            }
+            return false;
+          }),
+      ];
     }
   }
 
@@ -5007,12 +5480,14 @@ bool _vape(
     }
   }
   final mid = samples[samples.length ~/ 2];
-  double total(_VapeHold h) {
+  // ([most]: no more is asked than whether it is worse than that.)
+  double total(_VapeHold h, [double most = double.infinity]) {
     var c = 0.0, worst = 0.0;
     for (final s in samples) {
-      final one = cost(s, h);
+      final one = cost(s, h, most: most);
       c += one;
       worst = math.max(worst, one);
+      if (c / samples.length + worst > most) break;
     }
     return c / samples.length + worst;
   }
@@ -5026,18 +5501,29 @@ bool _vape(
       all.add(_worlds(root));
     }
   }
-  bool touches(_VapeHold h) => all.any((w) {
+  bool touching(Map<String, Matrix4> w, _VapeHold h) {
     final a = aim(w, h);
     final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
     if (sleeve.holds(wandAll, got.$2.conjugated() * a.turn) > 0) return true;
     final m = handAt(a.hand, a.turn);
     return wandIn(w, m, wandAll, lipRoom: 0.009 * fig).$1 > 0;
-  });
+  }
+
+  // (the key it touched at last is looked at first)
+  bool touches(_VapeHold h) {
+    final at = all.indexWhere((w) => touching(w, h));
+    if (at > 0) all.insert(0, all.removeAt(at));
+    return at >= 0;
+  }
 
   // The ways tried: a coarse look on the middle key (the arm alone), the
   // best of it on every sample key in full, then finer round the best.
   const rad = math.pi / 180;
+  // (one that is worse than 36 others is not worked out to the end: what it
+  // costs is then at least that, [atLeast])
   final coarse = <(double, _VapeHold)>[];
+  final atLeast = <_VapeHold>{};
+  final top = <double>[];
   for (final tilt in const [10.0, 22, 34, 46, 58, 70, 82, 94]) {
     for (final side in const [-90.0, -60, -30, -10, 10, 30, 50, 70, 90]) {
       for (final swing in const [0.0, 20, 40, 60, 80]) {
@@ -5048,44 +5534,110 @@ bool _vape(
             roll: k * 2 * math.pi / 24,
             swing: swing * rad,
           );
-          coarse.add((cost(mid, h, full: false), h));
+          final most = top.length < 36 ? double.infinity : top.last;
+          final c = cost(mid, h, full: false, most: most);
+          coarse.add((c, h));
+          if (c > most) {
+            atLeast.add(h);
+            continue;
+          }
+          var n = top.length;
+          while (n > 0 && top[n - 1] > c) {
+            n--;
+          }
+          top.insert(n, c);
+          if (top.length > 36) top.removeLast();
         }
       }
     }
   }
-  coarse.sort((a, b) => a.$1.compareTo(b.$1));
-  var best = coarse.first.$2;
+  final first = _best(coarse, 36);
+  var best = first.first.$2;
+  // (the poses the best way is hardest in first: another is told worse from
+  // the fewest of them)
+  void worstFirst() {
+    final by = Map<Map<String, Matrix4>, double>.identity();
+    for (final s in samples) {
+      by[s] = cost(s, best);
+    }
+    samples.sort((a, b) => by[b]!.compareTo(by[a]!));
+  }
+
   var least = double.infinity;
-  for (final (_, h) in coarse.take(36)) {
-    final c = total(h);
+  for (final (_, h) in first) {
+    final c = total(h, least);
     if (c < least) (least, best) = (c, h);
   }
   if (wandAll.isNotEmpty && touches(best)) {
     // (none of them has the wand clear of the figure: looked for again
     // with a few of its points in hand, every key at the lips to choose
     // by)
-    samples = all;
-    least = total(best);
+    // (every key told apart by the wand below; every third is enough for how
+    // the arm looks)
+    samples = [for (var i = 0; i < all.length; i += 3) all[i]];
     final few = [
       for (var i = 0; i < wandAll.length; i += 1 + wandAll.length ~/ 60)
         wandAll[i],
     ];
-    double held(Map<String, Matrix4> w, _VapeHold h) {
+    // ([most]: no more is asked than whether it is worse than that.)
+    double deepBy(
+      Map<String, Matrix4> w,
+      _VapeHold h, [
+      double most = double.infinity,
+    ]) {
       final a = aim(w, h);
       final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
-      var deep = sleeve.holds(few, got.$2.conjugated() * a.turn);
+      final by = most * size / 10000;
+      var deep = sleeve.holds(few, got.$2.conjugated() * a.turn, by);
+      if (deep > by) return 10000 * deep / size;
       final m = handAt(a.hand, a.turn);
-      deep = deepestIn(w, m, few, deep).$1;
+      deep = deepestIn(w, m, few, deep, most: by).$1;
       return 10000 * deep / size;
     }
 
     // (and the key where it is deepest in: a head that nods or turns)
-    final worst = all.reduce((a, b) => held(b, best) > held(a, best) ? b : a);
-    final again = [
-      for (final (c, h) in coarse) (c + held(mid, h) + held(worst, h), h),
+    final worst = all.reduce(
+      (a, b) => deepBy(b, best) > deepBy(a, best) ? b : a,
+    );
+    if (!samples.contains(worst)) samples.add(worst);
+    worstFirst();
+    least = total(best);
+    // (the 150 best of them: looked at from the best on, and the wand only
+    // makes a way worse)
+    const most = 150;
+    final again = <(double, _VapeHold)>[];
+    for (final (c, h) in _best(coarse, coarse.length)) {
+      final last = again.length < most ? double.infinity : again.last.$1;
+      if (c >= last) break;
+      var all = c + deepBy(mid, h, last - c);
+      if (all >= last) continue;
+      if (atLeast.contains(h)) {
+        all += cost(mid, h, full: false) - c;
+        if (all >= last) continue;
+      }
+      all += deepBy(worst, h, last - all);
+      if (all >= last) continue;
+      var lo = 0, hi = again.length;
+      while (lo < hi) {
+        final m = (lo + hi) ~/ 2;
+        if (again[m].$1 <= all) {
+          lo = m + 1;
+        } else {
+          hi = m;
+        }
+      }
+      again.insert(lo, (all, h));
+      if (again.length > most) again.removeLast();
+    }
+    var so = least;
+    final looked = [
+      for (final (_, h) in again)
+        () {
+          final c = total(h, so + 100);
+          so = math.min(so, c);
+          return (c, h);
+        }(),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
-    final looked = [for (final (_, h) in again.take(150)) (total(h), h)]
-      ..sort((a, b) => a.$1.compareTo(b.$1));
     if (looked.first.$1 < least) (least, best) = looked.first;
     // (one clear at every key before one a little easier on the arm that
     // is not)
@@ -5096,6 +5648,8 @@ bool _vape(
       break;
     }
   }
+  worstFirst();
+  least = total(best);
   // (a hold clear at every key is not left for one that is not)
   final clear = wandAll.isNotEmpty && !touches(best);
   for (final step in const [1.0, 0.5]) {
@@ -5111,7 +5665,7 @@ bool _vape(
               roll: from.roll + dr * 7.5 * step * rad,
               swing: from.swing + dw * 10 * step * rad,
             );
-            final c = total(h);
+            final c = total(h, least);
             if (c >= least || (clear && touches(h))) continue;
             (least, best) = (c, h);
           }

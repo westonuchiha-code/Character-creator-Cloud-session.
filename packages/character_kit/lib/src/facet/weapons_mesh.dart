@@ -269,6 +269,9 @@ class _Builder {
   /// with their own surface).
   final _ci = {for (final k in ClearKind.values) k: <int>[]};
 
+  /// How far along itself a vape wand was slid ([WeaponModel.slid]).
+  double slid = 0;
+
   /// Slots swapped while a part is built (its material).
   Map<int, int> remap = const {};
 

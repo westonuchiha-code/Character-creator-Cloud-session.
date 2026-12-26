@@ -2008,6 +2008,7 @@ AnimationClip buildClip(Move m, Character c) {
       clip,
       _dense(c, clip, keys.length, const ['upperArmR', 'lowerArmR', 'handR']),
       () => restPose(c),
+      keepArm: armKept.contains(m.id),
     );
     if (!moved) {
       clip.channels
@@ -2038,6 +2039,11 @@ const handAtHead = {'think', 'salute', 'facepalm', 'headbang', 'inspect'};
 const handOnLegs = {
   'kneel', 'sit', 'crouch', 'bowDeep', 'sadKneel', 'saikeirei', //
 };
+
+/// The moves whose arms are held as they are keyed whatever wand is in the
+/// hand: the battle stance, seen the whole fight long. The wrist gives the
+/// wand room there ([clearWand]).
+const armKept = {'gearStance'};
 
 /// Between keys far apart an arm can swing through the body though it
 /// is clear of it in both: the arms of such a clip get a key every 60th
@@ -2070,10 +2076,19 @@ int _dense(
   };
   final at = c.joints['hips']?.position.clone();
   final values = {for (final a in arms) a: Float32List((n + 1) * 4)};
+  restPose(c);
+  final own = AnimationClip(
+    clip.name,
+    [
+      for (final ch in clip.channels)
+        if (ch.path == AnimPath.rotation && arms.contains(ch.target)) ch,
+    ],
+    duration: clip.duration,
+    loop: clip.loop,
+  );
   for (var i = 0; i <= n; i++) {
-    restPose(c);
     // (the last key of a loop is its first)
-    clip.apply(clip.loop && i == n ? 0 : times[i]);
+    own.apply(clip.loop && i == n ? 0 : times[i]);
     for (final a in arms) {
       final q = a.rotation;
       values[a]!.setAll(i * 4, [q.x, q.y, q.z, q.w]);

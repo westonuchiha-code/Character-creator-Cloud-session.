@@ -255,11 +255,13 @@ whatever its body (a slim pen, a big box). A wand tall enough to stand up
 beside the wrist leans out over the finger tips, off the sleeve, and one
 too long for an arm to bring to the lips from its lower end is held
 further up its body (its mouthpiece never more than 34 cm from the fist,
-for a hand 10.5 cm wide). Nothing else is to be done; the clips are posed for it there: in every `vape` clip
-the character's own wand is kept out of the arm that holds it, the trunk
-and the head (the wrist straightened, the arm turned out, only as far as
-that wand needs). The same goes for the file with nothing played: the
-character's joints stand unturned (the bind pose), except that one with a
+for a hand 10.5 cm wide). Nothing else is to be done; the clips are posed
+for it there: in every `vape` clip the character's own wand is kept out of
+the arm that holds it, the ball at the wrist, the trunk and the head (the
+wrist straightened, the arm turned out, only as far as that wand needs; in
+the battle stance, `gearStance`, the arm goes as the stance has it, only
+held further out the bigger the wand, and the wrist alone gives it room).
+The same goes for the file with nothing played: the character's joints stand unturned (the bind pose), except that one with a
 vape wand in its hand has `upperArmR` (and `handR`, if need be) turned out
 in the node's own `rotation`, as far as that wand needs to hang clear of
 the arm, the hip and the leg. The skin's inverse bind matrices are as ever
@@ -268,9 +270,9 @@ changes; a tool that wants the bind pose (retargeting) sets the joints'
 rotations to none. `test/wand_clear_test.dart` checks both on every base,
 from a slim stick to the largest wand, the standing pose read back from
 the .glb: nothing touches, and the arm goes out and back evenly, never in a
-jump. (The ball that fills the bend of the wrist, `mesh_wrist_R`, is not
-counted: on the smallest hands in thick sleeves it reaches into the palm,
-where the wand lies.) (A wand put by a game in the hand of a
+jump; and every wand out of the ball at the wrist and the arm of the
+battle stance where it should be, both read back from the .glb. (A wand
+put by a game in the hand of a
 character exported without one, or a bigger one than it was exported
 with, finds the arm and the clips as made for what it had.)
 
@@ -328,7 +330,9 @@ and `mesh_wrist_R`, on skin 0, every corner on the fore arm alone
 so the hand bends about it. It wears what the end of the fore arm wears
 (skin, or the sleeve that reaches the wrist): that part's material and
 texel, its own baked light in `COLOR_0`. Always shown, whatever hand
-shape is. Mesh extras: `part: wrist`, `wrist` (`L`, `R`), `wears` (the
+shape is. On a hand much smaller than the end of its sleeve (a child's)
+the ball is only as thick as the hand below the end of the fore arm, so
+what lies in the palm lies clear of it. Mesh extras: `part: wrist`, `wrist` (`L`, `R`), `wears` (the
 part: `body`, `outer` or `under`). An arm with no ring at the
 wrist has none. They are in the file's `triangles` (character_kit:
 `FacetModel.wristBalls`, `wristTriangles`; not in `triangleCount`, the

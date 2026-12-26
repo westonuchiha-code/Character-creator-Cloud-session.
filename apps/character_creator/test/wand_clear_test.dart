@@ -11,13 +11,21 @@
 //
 // And standing with nothing played, as an exported .glb opens: read back
 // from the file, every wand on its `grip_R`, out of the arm, the trunk and
-// the leg beside it.
+// the leg beside it. Every wand the Weapon Creator makes, and the smallest
+// and the largest, stays out of the ball at the wrist too, there and in the
+// clips, both read back from the .glb.
+//
+// In the battle stance the arm goes where the stance has it, whatever wand
+// is in the hand: the fore arm and the upper arm of the .glb's clip against
+// the shape the stance was made with. And a wand costs little time to make
+// room for: its clips against those of a sword, made in the same run.
 //
 //   flutter test test/wand_clear_test.dart
 //     [--dart-define=BASES=7,1] [--dart-define=ONLY=gearStance]
 import 'dart:math' as math;
 
-import 'package:character_creator/src/glb_moves.dart' show facetRig, glbStand;
+import 'package:character_creator/src/glb_moves.dart'
+    show bakeGlbClip, facetRig, glbStand;
 import 'package:character_creator/src/moves/gear_moves.dart';
 import 'package:character_creator/src/moves/hand_place.dart' show holdsWand;
 import 'package:character_creator/src/moves/moves.dart';
@@ -28,6 +36,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'equip_fit_common.dart' show equipBases;
+import 'wand_clear_data.dart';
 
 /// How deep (mm) a wand may touch the sleeve and the trunk.
 const _most = 0.5;
@@ -61,6 +70,56 @@ const _moves = [
   'vapePuffStance', 'vapePuffNod', 'vapePuffRock', 'vapeCastBig',
   'vapeSummonGround',
 ];
+
+/// Every wand there is as it comes, and the smallest and the largest.
+final _every = <String, WeaponDesign>{
+  for (final t in weaponTypesOf(WeaponKind.vape)) t.id: WeaponDesign(t.id),
+  'smallest slim pen': const WeaponDesign('steelPen', '', '', {}, {
+    'body.size': 0.7,
+    'body.length': 0.7,
+  }),
+  for (final MapEntry(:key, :value) in _wands.entries)
+    if (value.options.isNotEmpty) key: value,
+};
+
+/// The clips the ball at the wrist is looked at in.
+const _bent = [
+  'gearStance', 'battleIdleHigh', 'castMagic', 'vapePuffNod', //
+  'vapePuffSquat', 'vapeSummonGround', 'victory',
+];
+
+/// How far (degrees) the arm may be from where the stance was made to have
+/// it.
+const _armOff = 5.0;
+
+/// How much of what the clips of a wand's moves took to make before the
+/// arm made room for it ([wandClipPace]) they may take: a little over all
+/// of it, for a busy machine.
+const _slower = 1.25;
+
+/// The time (microseconds) to make every clip [rig]'s figure has with what
+/// it holds ([big]: a vape wand that oversized; null: a sword).
+int _making(Character rig, double? big) {
+  final sw = Stopwatch()..start();
+  for (final id in weaponClassOf.keys) {
+    if (weaponClass(id) == WeaponClass.unarmed) continue;
+    if (big == null ? id.startsWith('vape') : !gearPlays(id, Loadout.vape)) {
+      continue;
+    }
+    buildClip(
+      big == null
+          ? gearMove(moveById(id)!, sword: true)
+          : gearMove(
+              moveById(id)!,
+              sword: true,
+              loadout: Loadout.vape,
+              bigRight: big,
+            ),
+      rig,
+    );
+  }
+  return sw.elapsedMicroseconds;
+}
 
 typedef _Tri = (Vector3, Vector3, Vector3);
 
@@ -424,9 +483,7 @@ void main() {
           ('the trunk', ['chest', 'hips', 'spine'], -0.5, 0.3, 0.25),
           ('the leg', ['upperLegR', 'lowerLegR', 'footR'], -9.0, 9.0, 0.25),
         ]) {
-          // (the ball that fills the bend of the wrist is no surface of the
-          // arm: it is under the cuff and in the heel of the hand, which
-          // the wand lies against)
+          // (the ball that fills the bend of the wrist: by itself, below)
           final of = _facesOf(file.node, joints.toSet())
             ..removeWhere((f) => f.$1.name.startsWith('mesh_wrist'));
           expect(of, isNotEmpty, reason: what);
@@ -447,5 +504,208 @@ void main() {
       }
       expect(bad, isEmpty, reason: bad.join('\n'));
     }, timeout: const Timeout(Duration(minutes: 5)));
+
+    test('$base: no wand in the ball at the wrist, in the .glb', () async {
+      final spec = design.toSpec();
+      final model = FacetModel.holding(
+        spec,
+        FacetLook.ps1,
+        right: true,
+        left: false,
+        rightHand: HandShape.cup,
+      );
+      final bad = <String>[];
+      for (final MapEntry(key: name, value: wand) in _every.entries) {
+        final made = buildWeaponModel(wand)!;
+        final rig = facetRig(model, skinned: true, rightHand: made);
+        final glb = exportFacetGlbInfo(
+          model,
+          faces: false,
+          stand: glbStand(model, made),
+          clips: [
+            for (final id in _bent)
+              bakeGlbClip(
+                id,
+                rig,
+                sword: true,
+                loadout: Loadout.vape,
+                bigRight: gearBigness(made),
+              ),
+          ],
+        );
+        final file = await loadGltfModel(glb.bytes, name: base);
+        final nodes = <String, Node>{};
+        file.node.visit(
+          Matrix4.identity(),
+          (n, _) => nodes.putIfAbsent(n.name, () => n),
+        );
+        final grip = (glb.json['nodes']! as List).cast<Map>().firstWhere(
+          (n) => n['name'] == 'grip_R',
+        );
+        final held = Node(name: 'weapon ${made.type.id}', mesh: made.mesh)
+          ..scale = Vector3.all(
+            ((grip['extras'] as Map)['gearScale'] as num).toDouble(),
+          );
+        nodes['grip_R']!.add(held);
+        // (the ball turns with the fore arm about the middle of the wrist:
+        // only what is that near it can be in it)
+        final fore = nodes['lowerArmR']!;
+        var ball = nodes['mesh_wrist_R']!;
+        while (ball.mesh == null) {
+          ball = ball.children.single;
+        }
+        updateSkins(file.node);
+        var ws = _worlds(file.node);
+        Vector3 wrist() => ws[nodes['handR']!]!.getTranslation();
+        final tris = <_Tri>[];
+        var round = 0.0;
+        {
+          final p = ball.mesh!.positions, ix = ball.mesh!.indices;
+          final to = Matrix4.inverted(ws[fore]!) * ws[ball]! as Matrix4;
+          Vector3 v(int i) =>
+              to.transformed3(Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]));
+          final at = Matrix4.inverted(ws[fore]!).transformed3(wrist());
+          for (var i = 0; i < ix.length; i += 3) {
+            final t = (v(ix[i]), v(ix[i + 1]), v(ix[i + 2]));
+            tris.add(t);
+            for (final c in [t.$1, t.$2, t.$3]) {
+              round = math.max(round, c.distanceTo(at));
+            }
+          }
+        }
+        expect(tris, hasLength(24));
+        final near = _points(made.mesh)
+          ..removeWhere(
+            (p) =>
+                ws[held]!.transformed3(p.clone()).distanceTo(wrist()) > round,
+          );
+        var worst = 0.0, where = 'standing';
+        void look(String at) {
+          ws = _worlds(file.node);
+          final to = Matrix4.inverted(ws[fore]!) * ws[held]! as Matrix4;
+          for (final p in near) {
+            final d = 1000 * _deep(to.transformed3(p.clone()), tris);
+            if (d > worst) (worst, where) = (d, at);
+          }
+        }
+
+        look('standing');
+        for (final id in near.isEmpty ? const <String>[] : _bent) {
+          final clip = file.animations[id]!;
+          final n = math.max(12, (clip.duration * 10).round());
+          for (var i = 0; i < n; i++) {
+            final t = clip.duration * i / n;
+            clip.apply(t);
+            look('$id at ${t.toStringAsFixed(2)} s');
+          }
+        }
+        if (worst > _most) {
+          bad.add('$name: ${worst.toStringAsFixed(1)} mm ($where)');
+        }
+      }
+      expect(bad, isEmpty, reason: bad.join('\n'));
+    }, timeout: const Timeout(Duration(minutes: 20)));
+
+    test('$base: the arm of the battle stance, in the .glb', () async {
+      final model = FacetModel.holding(
+        design.toSpec(),
+        FacetLook.ps1,
+        right: true,
+        left: false,
+        rightHand: HandShape.cup,
+      );
+      final bad = <String>[];
+      for (final MapEntry(key: name, value: made0)
+          in wandStanceArm[base]!.entries) {
+        final made = buildWeaponModel(_wands[name] ?? WeaponDesign(name))!;
+        final glb = exportFacetGlbInfo(
+          model,
+          faces: false,
+          clips: [
+            bakeGlbClip(
+              'gearStance',
+              facetRig(model, skinned: true, rightHand: made),
+              sword: true,
+              loadout: Loadout.vape,
+              bigRight: gearBigness(made),
+            ),
+          ],
+        );
+        final file = await loadGltfModel(glb.bytes, name: base);
+        final nodes = <String, Node>{};
+        file.node.visit(
+          Matrix4.identity(),
+          (n, _) => nodes.putIfAbsent(n.name, () => n),
+        );
+        final clip = file.animations['gearStance']!;
+        for (final (i, t) in wandStanceTimes.indexed) {
+          clip.apply(t);
+          final ws = _worlds(file.node);
+          Vector3 at(String n) => ws[nodes[n]!]!.getTranslation();
+          for (final (k, from, to) in [
+            (0, 'upperArmR', 'lowerArmR'),
+            (3, 'lowerArmR', 'handR'),
+          ]) {
+            final as = Vector3(
+              made0[i * 6 + k] / 100,
+              made0[i * 6 + k + 1] / 100,
+              made0[i * 6 + k + 2] / 100,
+            ).normalized();
+            final off =
+                math.acos(
+                  as.dot((at(to) - at(from)).normalized()).clamp(-1.0, 1.0),
+                ) *
+                180 /
+                math.pi;
+            if (off > _armOff) {
+              bad.add(
+                '$name at ${t.toStringAsFixed(1)} s: $from '
+                '${off.toStringAsFixed(1)} degrees off',
+              );
+            }
+          }
+        }
+      }
+      expect(bad, isEmpty, reason: bad.join('\n'));
+    }, timeout: const Timeout(Duration(minutes: 5)));
+
+    // (how long it takes is told in the time a sword's clips take on the
+    // same figure in the same run, turn about: the same on a slow machine)
+    test('$base: a wand\'s clips take no longer to make than they did', () {
+      final model = FacetModel.holding(
+        design.toSpec(),
+        FacetLook.ps1,
+        right: true,
+        left: false,
+      );
+      Character holding(WeaponDesign d) =>
+          facetRig(model, skinned: true, rightHand: buildWeaponModel(d));
+      final sword = holding(const WeaponDesign('shortSword', 'steel'));
+      final slow = <String>[];
+      _making(sword, null);
+      for (final name in wandPaced) {
+        final wand = holding(_wands[name]!);
+        final big = gearBigness(buildWeaponModel(_wands[name]!)!);
+        _making(wand, big);
+        final swords = <int>[], wands = <int>[];
+        for (var i = 0; i < 3; i++) {
+          swords.add(_making(sword, null));
+          wands.add(_making(wand, big));
+        }
+        swords.sort();
+        wands.sort();
+        final pace = wands[1] / swords[1];
+        final was = wandClipPace[base]![wandPaced.indexOf(name)];
+        // ignore: avoid_print
+        print(
+          '$base, $name: ${pace.toStringAsFixed(2)} times a sword\'s '
+          '($was before)',
+        );
+        if (pace > was * _slower) {
+          slow.add('$name: ${pace.toStringAsFixed(2)}, was $was');
+        }
+      }
+      expect(slow, isEmpty, reason: slow.join('\n'));
+    }, timeout: const Timeout(Duration(minutes: 10)));
   }
 }
