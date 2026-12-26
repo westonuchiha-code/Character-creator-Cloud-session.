@@ -1,0 +1,390 @@
+// The everyday moves (moves_everyday.dart) on every base: the three
+// frames at three sizes, both extreme sliders, and the realistic man and
+// woman, each on its own skinned shape. Played through at 30 frames a
+// second:
+//  * nothing goes through the floor, and a foot flat on the floor stays
+//    where it stands (no sliding);
+//  * the body really rests on its seat, sofa or bed (its own underside
+//    is at the furniture's top), and the hands that rest on a counter
+//    are on it;
+//  * no elbow or wrist goes through the trunk;
+//  * the moves that follow each other join (getting on a stool ends
+//    where sitting there starts, and so on).
+// They are on the Moves page, in a game export with what a game needs to
+// set them up (furniture, what is held and when), and read back from a
+// written .glb.
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:character_creator/src/glb_moves.dart';
+import 'package:character_creator/src/moves/gear_state.dart';
+import 'package:character_creator/src/moves/hand_place.dart' show restUnder;
+import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/moves_everyday.dart';
+import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/moves_picker.dart' show moveGroups;
+import 'package:character_creator/src/realistic_moves.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+import 'equip_fit_common.dart' show equipBases;
+
+/// Only these moves (comma separated), to try one.
+const _only = String.fromEnvironment('MOVES');
+
+/// Every base: its name and its skeleton with its skin on it.
+Future<List<(String, Character)>> _bases() async {
+  final out = <(String, Character)>[];
+  for (final (name, d) in equipBases) {
+    final c = await instantiateFacet(
+      FacetModel.build(d.toSpec(), FacetLook.ps1),
+    );
+    out.add((
+      name,
+      Character(
+        'human',
+        c.root,
+        c.joints,
+        c.rest,
+        c.hipsY,
+        liftRef: FacetCharacter.liftRef,
+      ),
+    ));
+  }
+  for (final sex in RealisticSex.values) {
+    out.add((
+      'Realistic ${sex.name}',
+      realisticRig(RealisticBody.build(RealisticDesign(name: 'r', sex: sex))),
+    ));
+  }
+  return out;
+}
+
+Map<String, Matrix4> _worlds(Character c) {
+  final out = <String, Matrix4>{};
+  c.root.visit(Matrix4.identity(), (n, w) {
+    if (n.name.isNotEmpty) out[n.name] = w.clone();
+  });
+  return out;
+}
+
+/// The lowest point of the body's own skin as posed now.
+double _lowest(Character c) {
+  updateSkins(c.root);
+  var y = double.infinity;
+  for (final n in c.root.children) {
+    if (n.name != 'skin:body' || n.mesh == null) continue;
+    final p = n.mesh!.positions;
+    for (var v = 1; v < p.length; v += 3) {
+      y = math.min(y, p[v]);
+    }
+  }
+  return y;
+}
+
+Map<String, Object?> _json(Uint8List glb) {
+  final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
+  return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
+      as Map<String, Object?>;
+}
+
+/// The pairs of moves that follow each other: the first ends where the
+/// second starts.
+const _joins = [
+  ('stoolSit', 'stoolIdle'),
+  ('stoolIdle', 'stoolDrink'),
+  ('stoolDrink', 'stoolIdle'),
+  ('stoolIdle', 'stoolOff'),
+  ('sofaFlop', 'sofaSlump'),
+  ('bedGetIn', 'bedSleep'),
+  ('bedSleep', 'bedGetUp'),
+];
+
+/// The moves whose hands rest on a counter, and when (seconds; null: to
+/// the end).
+const _onCounter = <String, (double, double?)>{
+  'stoolIdle': (0, null),
+  'stoolSit': (3.25, null),
+  'stoolOff': (0, 0.3),
+};
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  final all = [
+    for (final e in everydayAll)
+      if (_only.isEmpty || _only.split(',').contains(e.id)) e,
+  ];
+
+  test('the everyday moves are on the Moves page and in a game export', () {
+    final listed = {
+      for (final (_, list) in moveGroups)
+        for (final m in list) m.id,
+    };
+    final groups = [
+      for (final (name, list) in moveGroups)
+        if (name.startsWith('Everyday')) [for (final m in list) m.id],
+    ];
+    expect(groups.expand((g) => g), everydayIds);
+    for (final e in everydayAll) {
+      expect(moveById(e.id), isNotNull, reason: e.id);
+      expect(listed, contains(e.id));
+      expect(glbMoveIds(), contains(e.id));
+      expect(gameClips[e.id]?.scene, 'field', reason: e.id);
+      expect(gameClips[e.id]?.group, e.group, reason: e.id);
+      // (ids are not used twice)
+      expect(
+        movesFor('human').where((m) => m.id == e.id).length,
+        1,
+        reason: e.id,
+      );
+    }
+  });
+
+  test('every base plays them on its furniture, feet planted', () async {
+    final bases = await _bases();
+    for (final (name, c) in bases) {
+      final k = everydayScale(c);
+      for (final e in all) {
+        final why = '$name, ${e.id}';
+        final clip = buildClip(moveById(e.id)!, c);
+        final n = (e.duration * 30).ceil();
+        Map<String, Matrix4>? before;
+        double? seat;
+        if (e.seatAt case final at?) {
+          restPose(c);
+          clip.apply(math.min(at, e.duration - 1e-5));
+          seat = restUnder(c.root, lying: true);
+          // The body rests on its furniture: its underside at the top
+          // the move is made for.
+          expect(seat, isNotNull, reason: why);
+          expect(
+            seat! / k,
+            closeTo(e.furniture.first.top, 0.004),
+            reason: '$why: the seat',
+          );
+        }
+        for (var i = 0; i <= n; i++) {
+          final t = math.min(e.duration * i / n, e.duration - 1e-5);
+          restPose(c);
+          clip.apply(t);
+          final w = _worlds(c);
+          final at = '$why at ${t.toStringAsFixed(2)} s';
+          // Nothing under the floor.
+          expect(_lowest(c), greaterThan(-0.02 * k), reason: at);
+          // A foot flat on the floor stays where it stands.
+          if (before != null) {
+            for (final f in ['footL', 'footR']) {
+              final a = before[f]!, b = w[f]!;
+              final stand = c.joints[f]!;
+              restPose(c);
+              final rest = _worlds(c)[stand.name]!.getTranslation().y;
+              clip.apply(t);
+              final pa = a.getTranslation(), pb = b.getTranslation();
+              bool flat(Matrix4 m, Vector3 p) =>
+                  (p.y - rest).abs() < 0.002 * k &&
+                  m.getRotation().up.y > 0.9995;
+              if (flat(a, pa) && flat(b, pb)) {
+                expect(
+                  math.sqrt(
+                    math.pow(pa.x - pb.x, 2) + math.pow(pa.z - pb.z, 2),
+                  ),
+                  lessThan(0.005),
+                  reason: '$at: $f slides',
+                );
+              }
+            }
+          }
+          before = w;
+          // No elbow or wrist inside the trunk.
+          final chest = Matrix4.inverted(w['chest']!);
+          final hips = Matrix4.inverted(w['hips']!);
+          for (final j in ['lowerArmL', 'lowerArmR', 'handL', 'handR']) {
+            final p = w[j]!.getTranslation();
+            final a = chest.transformed3(p.clone()) / k;
+            final b = hips.transformed3(p.clone()) / k;
+            expect(
+              a.x.abs() < 0.08 &&
+                  a.z.abs() < 0.045 &&
+                  a.y > -0.08 &&
+                  a.y < 0.14,
+              isFalse,
+              reason: '$at: $j in the chest $a',
+            );
+            expect(
+              b.x.abs() < 0.08 && b.z.abs() < 0.045 && b.y > -0.02 && b.y < 0.2,
+              isFalse,
+              reason: '$at: $j in the belly $b',
+            );
+          }
+          // Hands resting on the counter are on it: the wrists just
+          // over its top, past its near edge.
+          if (_onCounter[e.id] case (final from, final to)?
+              when t >= from && t <= (to ?? e.duration)) {
+            final top = e.furniture.firstWhere((f) => f.kind == 'counter');
+            for (final j in ['handL', 'handR']) {
+              final p = w[j]!.getTranslation() / k;
+              expect(
+                p.y - top.top,
+                inInclusiveRange(0.0, 0.09),
+                reason: '$at: $j over the counter',
+              );
+              expect(p.z, greaterThan(top.z - top.d / 2 - 0.06), reason: at);
+            }
+          }
+        }
+        // Resting hands of a seated or lying figure never dip into what
+        // it rests on.
+        if (e.id == 'bedSleep' || e.id == 'sofaSlump') {
+          restPose(c);
+          clip.apply(0);
+          final w = _worlds(c);
+          for (final j in ['handL', 'handR']) {
+            expect(
+              w[j]!.getTranslation().y,
+              greaterThan(seat! - 0.005 * k),
+              reason: '$why: $j',
+            );
+          }
+          if (e.id == 'bedSleep') {
+            // Lying flat: the chest no higher than a hand's width over
+            // the hips, the feet at the far end.
+            final hipsAt = w['hips']!.getTranslation();
+            final chestAt = w['chest']!.getTranslation();
+            expect(
+              (chestAt.y - hipsAt.y).abs() / k,
+              lessThan(0.09),
+              reason: why,
+            );
+            expect(
+              (w['footL']!.getTranslation().x - hipsAt.x) / k,
+              greaterThan(0.55),
+              reason: why,
+            );
+            // The right hand lies on the belly, not in it.
+            expect(
+              w['handR']!.getTranslation().y,
+              greaterThan(hipsAt.y),
+              reason: why,
+            );
+          }
+        }
+        if (e.id == 'stoolDrink') {
+          // The glass comes to the mouth: the right wrist by the head.
+          restPose(c);
+          clip.apply(2.5);
+          final w = _worlds(c);
+          final d =
+              (w['handR']!.getTranslation() - w['head']!.getTranslation())
+                  .length /
+              k;
+          expect(d, lessThan(0.3), reason: '$why: the glass at the lips');
+        }
+        restPose(c);
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 30)));
+
+  test('the moves that follow each other join', () async {
+    final bases = await _bases();
+    for (final (name, c) in [bases[1], bases[7], bases.last]) {
+      final k = everydayScale(c);
+      for (final (a, b) in _joins) {
+        if (everydayById[a] == null || everydayById[b] == null) continue;
+        final ca = buildClip(moveById(a)!, c), cb = buildClip(moveById(b)!, c);
+        restPose(c);
+        ca.apply(ca.duration - 1e-5);
+        final wa = _worlds(c);
+        restPose(c);
+        cb.apply(0);
+        final wb = _worlds(c);
+        for (final j in ['hips', 'head', 'handL', 'handR', 'footL', 'footR']) {
+          expect(
+            (wa[j]!.getTranslation() - wb[j]!.getTranslation()).length / k,
+            lessThan(0.03),
+            reason: '$name: $a to $b, $j',
+          );
+        }
+        restPose(c);
+      }
+    }
+  });
+
+  test('a game export says what each move needs', () {
+    final model = buildModelJob((junoDesign.toJson(), FacetLook.ps1.index));
+    final rig = facetRig(model, skinned: true);
+    final k = everydayScale(rig);
+    for (final e in all) {
+      final x = bakeGlbClip(e.id, rig, use: gameClips[e.id]).extras;
+      expect(x['scene'], 'field', reason: e.id);
+      // (gear is put away for them: gear_state.dart)
+      expect(gearStowed(e.id, Loadout.swordShield), isTrue, reason: e.id);
+      final every = x['everyday'] as Map<String, Object?>;
+      expect(every['scale'] as num, closeTo(k, 1e-3));
+      final furniture = every['furniture'] as List;
+      expect(furniture.length, e.furniture.length, reason: e.id);
+      for (final (i, f) in e.furniture.indexed) {
+        final g = furniture[i] as Map;
+        expect(g['kind'], f.kind);
+        final at = g['at'] as List, size = g['size'] as List;
+        expect(at[0] as num, closeTo(f.x * k, 1e-3));
+        expect(at[2] as num, closeTo(f.z * k, 1e-3));
+        expect(at[1] as num, closeTo(f.top * k, 1e-3));
+        expect(size[0] as num, closeTo(f.w * k, 1e-3));
+        expect(size[1] as num, closeTo(f.d * k, 1e-3));
+      }
+      if (e.seatAt != null) {
+        expect((furniture.first as Map)['rests'], isTrue, reason: e.id);
+      }
+      final held = every['held'] as List?;
+      expect(held?.length ?? 0, e.held.length, reason: e.id);
+      for (final (i, h) in e.held.indexed) {
+        final g = held![i] as Map;
+        expect(g['item'], h.item);
+        expect(g['hand'], h.hand);
+        expect(g['attach'], h.hand == 'left' ? 'grip_L' : 'grip_R');
+        if (h.take != null && h.release != null) {
+          expect(g['take'] as num, lessThan(g['release'] as num));
+        }
+        final hands = x['hands'] as Map;
+        if (h.hand != 'left') expect(hands['R'], 'fist', reason: e.id);
+        if (h.hand != 'right') expect(hands['L'], 'fist', reason: e.id);
+      }
+    }
+  });
+
+  test('a written .glb carries them, read back', () async {
+    final glb = facetGlbJob((junoDesign.toJson(), FacetLook.ps1.index));
+    final json = _json(glb);
+    final anims = {
+      for (final a in json['animations'] as List)
+        (a as Map)['name'] as String: a,
+    };
+    for (final e in everydayAll) {
+      final a = anims[e.id];
+      expect(a, isNotNull, reason: e.id);
+      final x = a!['extras'] as Map;
+      expect(x['moveId'], e.id);
+      expect(x['loop'], e.loop);
+      expect(x['group'], e.group);
+      final every = x['everyday'] as Map;
+      expect(
+        [for (final f in every['furniture'] as List) (f as Map)['kind']],
+        [for (final f in e.furniture) f.kind],
+        reason: e.id,
+      );
+      expect((every['held'] as List?)?.length ?? 0, e.held.length);
+    }
+    // engine3d's own reader loads the clips, and they move the skeleton.
+    final model = await loadGltfModel(glb, name: 'juno');
+    for (final e in everydayAll) {
+      final clip = model.animations[e.id];
+      expect(clip, isNotNull, reason: e.id);
+      expect(clip!.duration, closeTo(e.duration, 0.04), reason: e.id);
+      expect(clip.channels.length, greaterThan(10), reason: e.id);
+    }
+  }, timeout: const Timeout(Duration(minutes: 15)));
+}

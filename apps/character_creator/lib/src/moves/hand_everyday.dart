@@ -1,0 +1,468 @@
+// The hands of the everyday moves (moves_everyday.dart: at a counter, on
+// a stool, in bed, at work, with things): each move says, moment by
+// moment, where the middle of each palm goes and how the hand is turned
+// (a point on its furniture, on the figure's own lap, at its own lips or
+// eyes, or held by the other hand), and the arms are solved to put them
+// there on every figure, as the other placed hands are.
+part of 'hand_place.dart';
+
+/// Where a hand goes at one moment: the middle of its palm [at] (the
+/// figure's space, metres), the way the palm [palm] faces and the
+/// [fingers] point, the elbow towards [pole], [by] of the way from where
+/// the move's keys have the arm (0: as keyed, 1: there).
+class HandGoal {
+  const HandGoal(
+    this.at, {
+    required this.palm,
+    required this.fingers,
+    this.pole,
+    this.by = 1,
+    this.reach = 0.96,
+  });
+  final Vector3 at;
+  final Vector3 palm, fingers;
+  final Vector3? pole;
+  final double by;
+
+  /// How much of the arm's length the wrist may be from the shoulder: a
+  /// point further off is brought in level towards the shoulder.
+  final double reach;
+}
+
+/// What a move's hand reads to say where it goes: the figure as it is
+/// posed at this moment.
+class HandScene {
+  HandScene._(
+    this.t,
+    this.k,
+    this.seatTop,
+    this._w,
+    this._lips,
+    this._eyes,
+    this._faces,
+  );
+
+  /// The moment (seconds into the move).
+  final double t;
+
+  /// The figure's size against the base figure's (its hips' height): a
+  /// move's furniture is this much bigger.
+  final double k;
+
+  /// The top of what the body sits or lies on (its own underside is put
+  /// there: [restUnder]); null in a move that rests on nothing.
+  final double? seatTop;
+  final Map<String, Matrix4> _w;
+  final Vector3 _lips, _eyes;
+  final List<(Vector3, Vector3, Vector3)> Function(bool trunk) _faces;
+
+  /// This scene read as at another moment [time] (a move played
+  /// backwards asks for its hands so).
+  HandScene shifted(double time) =>
+      HandScene._(time, k, seatTop, _w, _lips, _eyes, _faces);
+
+  /// Where joint [name] is.
+  Vector3 at(String name) => _w[name]!.getTranslation();
+
+  /// A point of joint [name]'s own space ([p], metres on the base
+  /// figure), where it is now.
+  Vector3 on(String name, Vector3 p) => _w[name]!.transformed3(p * k);
+
+  /// A direction of joint [name]'s own space, as it points now.
+  Vector3 way(String name, Vector3 d) =>
+      (_w[name]!.transformed3(d.clone()) - _w[name]!.getTranslation())
+        ..normalize();
+
+  /// A point of the move's furniture: base figure metres from the root.
+  Vector3 base(double x, double y, double z) => Vector3(x * k, y * k, z * k);
+
+  /// The lips, and the middle between the eyes, as the head is now.
+  Vector3 get lips => _w['head']!.transformed3(_lips.clone());
+  Vector3 get eyes => _w['head']!.transformed3(_eyes.clone());
+
+  /// The top of the lap (thighs, clothes and all) at ([x], [z]), or null
+  /// where nothing of it is.
+  double? lapTop(double x, double z) => _topAt(_faces(false), x, z);
+
+  /// The top of the trunk (hips, belly, chest; clothes and all) at ([x],
+  /// [z]): what a hand lies on in someone lying on the back.
+  double? trunkTop(double x, double z) => _topAt(_faces(true), x, z);
+
+  /// The lowest point of the trunk as it is now: what it lies or sits
+  /// on is there.
+  double get trunkLow {
+    var y = double.infinity;
+    for (final (a, b, c) in _faces(true)) {
+      y = math.min(y, math.min(a.y, math.min(b.y, c.y)));
+    }
+    return y;
+  }
+
+  /// The top of thigh [side] ('L', 'R') [along] of the way from the hip
+  /// to the knee (the lap's own surface there).
+  Vector3 thigh(String side, double along) {
+    final hip = at('upperLeg$side'), knee = at('lowerLeg$side');
+    final c = hip + (knee - hip) * along;
+    return Vector3(c.x, lapTop(c.x, c.z) ?? c.y + 0.06 * k, c.z);
+  }
+}
+
+/// A hand's aim: where it goes in the scene, or null to leave it as the
+/// keys have it.
+typedef HandAim = HandGoal? Function(HandScene s);
+
+/// [_handShape] read through each skin's own bind (a skin bound with the
+/// arms out, a realistic body's, has its hand elsewhere than where the
+/// joints stand at rest): how long the hand is, how far its palm stands
+/// in from the wrist's middle, and its skin in the hand joint's frame.
+(double, double, List<Vector3>) _ownHand(
+  Node root,
+  _Arm arm,
+  Map<String, Matrix4> rest,
+  double size,
+) {
+  final own = <Vector3>[];
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, _) {
+      final mesh = n.mesh, skin = n.skin;
+      if (mesh == null || skin == null) return;
+      final at = skin.joints.indexOf(arm.hand);
+      if (at < 0) return;
+      final inv = skin.inverseBind[at];
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      for (var v = 0; v < mesh.vertexCount; v++) {
+        var w = 0.0;
+        for (var q = 0; q < per; q++) {
+          if (skin.jointIndices[v * per + q] == at) {
+            w += skin.weights[v * per + q];
+          }
+        }
+        if (w < 0.9) continue;
+        own.add(
+          inv.transformed3(
+            Vector3(
+              skin.bindPositions[v * 3],
+              skin.bindPositions[v * 3 + 1],
+              skin.bindPositions[v * 3 + 2],
+            ),
+          ),
+        );
+      }
+    });
+  }
+  if (own.length < 8) return (0.17 * size, 0.02 * size, const []);
+  // (as the hand hangs at rest: its bone down, its palm to the body)
+  final hw = rest[arm.hand.name]!;
+  final wrist = hw.getTranslation();
+  final hung = [for (final p in own) hw.transformed3(p.clone())];
+  var low = wrist.y;
+  for (final p in hung) {
+    low = math.min(low, p.y);
+  }
+  final long = wrist.y - low;
+  if (long < 0.05 * size) return (0.17 * size, 0.02 * size, const []);
+  var thick = 0.02 * size, inner = 0.0;
+  for (final p in hung) {
+    final down = (wrist.y - p.y) / long;
+    if (down > 0.3 && down < 0.75) {
+      inner = math.max(inner, (wrist.x - p.x) * arm.sign);
+    }
+  }
+  if (inner > 0) thick = inner;
+  return (long, thick, own);
+}
+
+/// The lowest point of the body's own surface (`skin:body`: the body
+/// with the clothes that are painted on it, no hanging cloth) under the
+/// hips, or with [lying] under the hips, the back and the chest, as the
+/// figure under [root] is posed now: a seat's or a bed's top is there.
+/// Null on a figure without that skin.
+double? restUnder(Node root, {bool lying = false}) {
+  final worlds = <Node, Matrix4>{};
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, m) => worlds[n] = m.clone());
+  }
+  double? low;
+  for (final child in root.children) {
+    final skin = child.skin, mesh = child.mesh;
+    if (skin == null || mesh == null || child.name != 'skin:body') continue;
+    skin.update(mesh, worlds[child]!, worlds);
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    final p = mesh.positions, m = worlds[child]!;
+    for (var v = 0; v < mesh.vertexCount; v++) {
+      var best = 0;
+      for (var q = 1; q < per; q++) {
+        if (skin.weights[v * per + q] > skin.weights[v * per + best]) best = q;
+      }
+      final j = skin.jointIndices[v * per + best];
+      if (j >= skin.joints.length) continue;
+      final n = skin.joints[j].name;
+      if (n != 'hips' && !(lying && (n == 'spine' || n == 'chest'))) continue;
+      final y = m.transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])).y;
+      if (low == null || y < low) low = y;
+    }
+  }
+  return low;
+}
+
+/// Rests the body on its seat or bed: in each key, by as much as
+/// [rests] (time, 0 to 1) says its weight is on it, the hips are moved
+/// up or down until the body's own underside ([restUnder]) is at [top],
+/// and the legs are bent again so each ankle stays exactly where it was
+/// (on the floor, on a stool's rest, on the bed). So a thick body does
+/// not sink into its seat nor a thin one hover over it.
+void _restOn(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  double top,
+  List<(double, double)> rests,
+) {
+  final hips = joints['hips'];
+  Channel? of(Node? n, AnimPath path) {
+    for (final ch in clip.channels) {
+      if (ch.target == n && ch.path == path) return ch;
+    }
+    return null;
+  }
+
+  final travel = of(hips, AnimPath.translation);
+  if (hips == null || travel == null || rests.isEmpty) return;
+  final legs = [
+    for (final side in ['L', 'R'])
+      (
+        joints['upperLeg$side'],
+        joints['lowerLeg$side'],
+        joints['foot$side'],
+        of(joints['upperLeg$side'], AnimPath.rotation),
+        of(joints['lowerLeg$side'], AnimPath.rotation),
+        of(joints['foot$side'], AnimPath.rotation),
+      ),
+  ];
+  void put(Channel c, int i, Quaternion q) {
+    q.normalize();
+    if (i > 0) {
+      final v = c.values;
+      final dot =
+          v[i * 4 - 4] * q.x +
+          v[i * 4 - 3] * q.y +
+          v[i * 4 - 2] * q.z +
+          v[i * 4 - 1] * q.w;
+      if (dot < 0) q = Quaternion(-q.x, -q.y, -q.z, -q.w);
+    }
+    c.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+  }
+
+  final keys = math.min(count, travel.times.length);
+  // (a loop's last key is its first: copied at the end)
+  final last = clip.loop && keys > 2 ? keys - 1 : keys;
+  for (var i = 0; i < last; i++) {
+    final t = travel.times[i];
+    final by = _eased(rests, t);
+    if (by <= 0) continue;
+    clip.apply(t);
+    final under = restUnder(root, lying: true);
+    if (under == null) return;
+    final dy = by * (top - under);
+    if (dy.abs() < 1e-4) continue;
+    final w = _worlds(root);
+    travel.values[i * 3 + 1] += dy;
+    final above = _turn(w['hips']!);
+    for (final (upper, lower, foot, cu, cl, cf) in legs) {
+      if (upper == null || lower == null || foot == null) continue;
+      if (cu == null || cl == null || cf == null) continue;
+      final h = w[upper.name]!.getTranslation();
+      final kn = w[lower.name]!.getTranslation();
+      final a = w[foot.name]!.getTranslation();
+      final qu = _turn(w[upper.name]!), ql = _turn(w[lower.name]!);
+      final qf = _turn(w[foot.name]!);
+      final l1 = (kn - h).length, l2 = (a - kn).length;
+      final h2 = h + Vector3(0, dy, 0);
+      var to = a - h2;
+      var d = to.length;
+      final most = (l1 + l2) * 0.999;
+      if (d > most) {
+        to = to * (most / d);
+        d = most;
+      }
+      final along = to / d;
+      // (the knee stays on the side of the leg's line it is on)
+      var out = (kn - h) - along * (kn - h).dot(along);
+      if (out.length2 < 1e-8) {
+        out = _rot(qf, Vector3(0, 0, 1));
+        out -= along * out.dot(along);
+      }
+      if (out.length2 < 1e-8) continue;
+      out.normalize();
+      final x = (d * d + l1 * l1 - l2 * l2) / (2 * d);
+      final high = math.sqrt(math.max(0, l1 * l1 - x * x));
+      final k2 = h2 + along * x + out * high;
+      final a2 = h2 + to;
+      final nu = _arc((kn - h).normalized(), (k2 - h2).normalized()) * qu;
+      final nl = _arc((a - kn).normalized(), (a2 - k2).normalized()) * ql;
+      put(cu, i, above.conjugated() * nu);
+      put(cl, i, nu.conjugated() * nl);
+      put(cf, i, nl.conjugated() * qf);
+    }
+  }
+  if (last < keys) _closeLoop(clip, keys);
+}
+
+/// A loop's last key made its first again, in every channel of [count]
+/// keys.
+void _closeLoop(AnimationClip clip, int count) {
+  for (final ch in clip.channels) {
+    final per = ch.path == AnimPath.rotation ? 4 : 3;
+    if (ch.values.length != count * per) continue;
+    ch.values.setAll((count - 1) * per, ch.values.sublist(0, per));
+  }
+}
+
+void _everyday(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  ({HandAim? left, HandAim? right, double? top, List<(double, double)> rests})
+  aims,
+) {
+  final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
+  final head = joints['head'];
+  if (left == null || right == null || head == null) return;
+  toRest();
+  final rest = _worlds(root);
+  left.measure(rest);
+  right.measure(rest);
+  final k = rest['hips']!.getTranslation().y / 0.865;
+  final size = left.l2 / 0.235;
+  final shapes = {
+    for (final a in [left, right]) a: _ownHand(root, a, rest, size),
+  };
+  // The lips and the eyes, in the head's own space.
+  final hr = rest[head.name]!;
+  final back = Matrix4.inverted(hr);
+  final lipsAt = _lips(root, head, hr.getTranslation(), size);
+  final lips = back.transformed3(lipsAt.clone());
+  var top = lipsAt.y;
+  for (final p in _skinOf(root, head, only: 'head')) {
+    top = math.max(top, p.y);
+  }
+  final eyes = back.transformed3(
+    Vector3(lipsAt.x, lipsAt.y + (top - lipsAt.y) * 0.42, lipsAt.z),
+  );
+  // What lies on the lap (skin, trousers, a coat's skirts: the faces
+  // that follow the hips and the thighs) and the trunk's (hips, spine
+  // and chest).
+  Map<Node, List<int>> facesOf(bool Function(String joint) which) {
+    final out = <Node, List<int>>{};
+    for (final child in root.children) {
+      final skin = child.skin, mesh = child.mesh;
+      if (skin == null || mesh == null) continue;
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      final keep = <int>{};
+      for (var v = 0; v < mesh.vertexCount; v++) {
+        var best = 0;
+        for (var q = 1; q < per; q++) {
+          if (skin.weights[v * per + q] > skin.weights[v * per + best]) {
+            best = q;
+          }
+        }
+        final j = skin.jointIndices[v * per + best];
+        if (j >= skin.joints.length) continue;
+        if (which(skin.joints[j].name)) keep.add(v);
+      }
+      final ix = mesh.indices, faces = <int>[];
+      for (var t = 0; t + 2 < ix.length; t += 3) {
+        if (keep.contains(ix[t]) &&
+            keep.contains(ix[t + 1]) &&
+            keep.contains(ix[t + 2])) {
+          faces.addAll([ix[t], ix[t + 1], ix[t + 2]]);
+        }
+      }
+      if (faces.isNotEmpty) out[child] = faces;
+    }
+    return out;
+  }
+
+  final lap = facesOf((n) => n == 'hips' || n.startsWith('upperLeg'));
+  final trunk = facesOf((n) => n == 'hips' || n == 'spine' || n == 'chest');
+  double? seatTop;
+  if (aims.top case final top?) {
+    seatTop = top * k;
+    _restOn(root, joints, clip, count, seatTop, aims.rests);
+  }
+  final last = clip.loop && count > 2 ? count - 1 : count;
+  for (var i = 0; i < last; i++) {
+    final t = left.cu.times[i];
+    for (final (arm, aim) in [(right, aims.right), (left, aims.left)]) {
+      if (aim == null) continue;
+      clip.apply(t);
+      final w = _worlds(root);
+      final made = <bool, List<(Vector3, Vector3, Vector3)>>{};
+      List<(Vector3, Vector3, Vector3)> facesNow(bool ofTrunk) =>
+          made[ofTrunk] ??= () {
+            final worlds = <Node, Matrix4>{};
+            for (final child in root.children) {
+              child.visit(Matrix4.identity(), (n, m) => worlds[n] = m.clone());
+            }
+            final out = <(Vector3, Vector3, Vector3)>[];
+            for (final MapEntry(key: node, value: ix)
+                in (ofTrunk ? trunk : lap).entries) {
+              node.skin!.update(node.mesh!, worlds[node]!, worlds);
+              final p = node.mesh!.positions, m = worlds[node]!;
+              Vector3 at(int v) =>
+                  m.transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]));
+              for (var f = 0; f + 2 < ix.length; f += 3) {
+                out.add((at(ix[f]), at(ix[f + 1]), at(ix[f + 2])));
+              }
+            }
+            return out;
+          }();
+
+      final goal = aim(HandScene._(t, k, seatTop, w, lips, eyes, facesNow));
+      if (goal == null || goal.by <= 0) continue;
+      final s = arm.sign;
+      final (long, thick, skin) = shapes[arm]!;
+      final palm = goal.palm.normalized();
+      final fingers = (goal.fingers - palm * goal.fingers.dot(palm))
+        ..normalize();
+      // The hand's own axes: its palm side is -x on the left hand, +x on
+      // the right; its bone runs down -y.
+      final x = palm * -s, y = -fingers;
+      final z = x.cross(y);
+      final turn = _frame(x, y, z) * arm.rh.conjugated();
+      // How far the wrist's middle stands off what the palm lies on.
+      final under = skin.isEmpty
+          ? thick
+          : skin
+                .map((p) => (x * p.x + y * p.y + z * p.z).dot(palm))
+                .reduce(math.max);
+      var wrist = goal.at - fingers * (long * 0.5) - palm * under;
+      final shoulder = w[arm.upper.name]!.getTranslation();
+      final most = goal.reach * (arm.l1 + arm.l2);
+      if ((wrist - shoulder).length > most) {
+        // Brought in level towards the shoulder until the arm reaches.
+        final dy = wrist.y - shoulder.y;
+        final flat = Vector3(wrist.x - shoulder.x, 0, wrist.z - shoulder.z);
+        final far = math.sqrt(math.max(0.0, most * most - dy * dy));
+        if (flat.length > 1e-6 && far > 0) {
+          wrist = shoulder + flat.normalized() * far + Vector3(0, dy, 0);
+        }
+      }
+      _placeBy(
+        arm,
+        i,
+        w,
+        wrist,
+        turn,
+        goal.pole ?? Vector3(s * 0.7, -0.5, -0.5),
+        goal.by,
+        clip: clip,
+        root: root,
+      );
+    }
+  }
+  if (last < count) _closeLoop(clip, count);
+}

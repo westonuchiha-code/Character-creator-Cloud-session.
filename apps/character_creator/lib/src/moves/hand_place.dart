@@ -32,6 +32,7 @@ import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'moves_brush.dart'
     show BrushFigure, BrushHold, BrushSolve, brushHolds, brushSolved, heldBrush;
 import 'moves_energy.dart' show energyHands;
+import 'moves_everyday.dart' show everydayHands;
 import 'moves_emotion.dart'
     show
         EmotionTouch,
@@ -48,6 +49,8 @@ import 'moves_manners.dart'
     show floorHands, foldedHands, foreheadDown, palmHands, thighHands;
 import 'moves_vape.dart' show wandAtLips;
 import 'potion_prop.dart' show potionAxis, potionBody, potionHand, potionMouth;
+
+part 'hand_everyday.dart';
 
 /// The moves whose right hand holds a mic to the mouth.
 const _micMoves = {'rapMic', 'victoryMic'};
@@ -81,6 +84,7 @@ Set<String> placedHands(String id) =>
     ? const {'handR'}
     : _clapMoves.containsKey(id) ||
           energyHands.containsKey(id) ||
+          everydayHands.containsKey(id) ||
           brushHolds.containsKey(id) ||
           emotionTouch.containsKey(id) ||
           foldedHands.containsKey(id) ||
@@ -555,7 +559,9 @@ void placeHands(
   final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
   final hips = joints['hips'];
   final at = hips?.position.clone();
-  if (clap != null) {
+  if (everydayHands[id] case final aims?) {
+    _everyday(root, joints, clip, count, toRest, aims);
+  } else if (clap != null) {
     _clap(root, joints, clip, count, toRest, clap.$1, clap.$2);
   } else if (emotionTouch[id] case final t?) {
     if (emotionKneel.contains(id)) _kneelOnFloor(root, joints, clip, count);

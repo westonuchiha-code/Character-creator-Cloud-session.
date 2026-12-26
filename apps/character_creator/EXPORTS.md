@@ -771,6 +771,7 @@ hand (the right holds the sword): its clip's `props` say `potionLeft` on
 `grip_L` (Props, below). Two swords do not play `useItem` or
 `castChant` (both hands are full), as with `throwItem` and the magic.
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
+| field | townRest | at a stool and counter, on a sofa, in a bed: see "Everyday moves" below (each clip says where its furniture stands) |
 | field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
 | field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
 
@@ -796,6 +797,44 @@ ends in the same seiza they start from. Trousers bend round the knee
 and long coats and skirts lie over the legs and on the floor while
 kneeling, in the `.glb` as on the stage (the leg bends and the cloth
 bones, keyed in every clip: see "Cloth bones and leg bends").
+
+### Everyday moves
+
+What the people of a town do (`moves/moves_everyday.dart`): each clip is
+played at furniture or with a thing in the hand, and says what a game
+needs to set that up in its extras `everyday`. They are in every
+character's .glb (scene `field`), baked on the character's own shape: a
+seat, a sofa or a bed is under the character's own underside (thick or
+thin, the hips are fitted to the top and the legs bent again so the feet
+stay where they were), and the hands lie on the counter, the lap, the
+bed or the character's own belly and come to its own lips.
+
+`everyday` has:
+
+| Key | What it is |
+|---|---|
+| `scale` | this character's size against the base figure (its hips' height / 0.865): all the numbers below are already multiplied by it |
+| `furniture` | a list, each `kind` (`stool`, `counter`, `sofa`, `bed`), `at` (`[x, y, z]` metres from the root, the clip's start axes, +X her left, +Z ahead: the middle of its top surface, `y` the top's height), `size` (`[wide along X, deep along Z]` of the top) and, on the piece the body sits or lies on, `rests: true` |
+| `held` | only when a hand holds something: a list, each `item` (what to show: `glass`), `hand` (`right`, `left`, or `both`: on the right hand's node, the left hand placed on it too), `attach` (`grip_R` or `grip_L`: the node a game parents its own item to), `take` and `release` (seconds into the clip: in the hand between them; none: held from the start or to the end), `from` and `to` (`[x, y, z]`: where it stands before it is taken and after it is put down) |
+
+A game stands the character on the root, puts its own stool, counter,
+sofa or bed at `at` (a seat's top at `at.y`; a bigger or smaller
+character says its own heights, so furniture of one size fits the
+characters whose numbers match it), and plays the clip. A held item is
+the game's own model: parent it to `attach` from `take` to `release`,
+and stand it at `from` / `to` otherwise. The clip's `hands` says `fist`
+for a hand that holds. Gear is put away for all of them (`gear:
+stowed` when the character carries any).
+
+| Group | Clips |
+|---|---|
+| `townRest` | `stoolSit` (once: a stool behind her, a counter ahead; a hand each side on the counter, one foot up on the stool's rest, pushed up and back onto the seat, ends as `stoolIdle` starts), `stoolIdle` (loop: seated, the fore arms on the counter, a glance aside), `stoolDrink` (once, from and back to `stoolIdle`: takes the `glass` standing by the right hand, drinks with the head back, puts it down), `stoolOff` (once: down off the stool, standing where `stoolSit` started), `sofaFlop` (once, then held: drops back onto a sofa behind her, worn out, and slumps; ends as `sofaSlump` starts), `sofaSlump` (loop: slumped, the legs out on their heels, the head back, slow breaths), `bedGetIn` (once: a bed behind her, lying across, the pillow to her right; sits on its edge, swings the legs up and round, lies back; ends as `bedSleep` starts), `bedSleep` (loop: asleep on the back, the right hand on the belly), `bedGetUp` (once: sits up, legs off the side, stands where `bedGetIn` started) |
+
+Test: `test/everyday_moves_test.dart` (every base, the realistic bodies
+too: on the furniture, feet planted, hands on the counter, the moves
+that follow each other join; the extras, and a written .glb read back).
+Sheets: `tool/everyday_sheet_test.dart` (the furniture drawn from the
+clips' own extras).
 
 ### Car seats
 

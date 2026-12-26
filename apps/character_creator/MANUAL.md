@@ -551,7 +551,8 @@ The **Moves** category has two pages. *Neither is saved with the
 character: they only change how it is shown.*
 
 - **Moves**: a row per group. Left and right play the next move at once; A
-  opens the group as a list. Groups: Standing, Actions, Japanese manners,
+  opens the group as a list. Groups: Standing, Actions, the Everyday groups
+  (bar and rest), Japanese manners,
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
@@ -574,6 +575,17 @@ character: they only change how it is shown.*
   character (EXPORTS.md, Climbing). Long coats and skirts lie over a
   knee raised high (rope, wall) and hang from it (see Long clothes, under
   Clothes).
+- **Everyday**: what the people of a town do, each at its furniture or
+  with a thing in the hand. *Bar and rest*: get onto a bar stool at a
+  counter, sit there with the fore arms on it (loop), drink from a glass
+  standing by the right hand, get off; drop onto a sofa worn out and
+  slump there (loop); get into bed, sleep on the back (loop), get out.
+  The stage shows the character alone (no furniture, empty hands); the
+  exported .glb says for each clip where the stool, counter, sofa or bed
+  stands for this character, what the hand holds and when it is taken and
+  put down, so a game puts its own furniture and glass there (EXPORTS.md,
+  Everyday moves). Every body and size sits right on the seat and lies
+  right on the bed: the hips are fitted to it and the feet stay planted.
 - **Japanese manners**: bows from the hips with a straight back and the
   eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
   (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with
