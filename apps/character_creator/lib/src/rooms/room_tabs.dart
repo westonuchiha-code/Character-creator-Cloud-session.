@@ -3583,7 +3583,7 @@ List<PageRow> _markRows(RoomCtx ctx) {
     ),
     for (final k in MarkKind.values)
       ActionRow(
-        'Add a ${k.label.toLowerCase()} spot',
+        'Add ${k == MarkKind.exit ? 'an' : 'a'} ${k.label.toLowerCase()} spot',
         id: 'addMark_${k.name}',
         icon: switch (k) {
           MarkKind.start => Icons.flag_outlined,
