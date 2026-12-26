@@ -454,3 +454,33 @@ The loops are stereo; the single sounds are mono.
 | `place_owl` | 3 | An owl at night: soft hollow hoots. |
 | `place_crow` | 3 | A crow: two or three hoarse caws. |
 | `place_wolf_howl` | 3 | A wolf howling far away: the note climbing, holding and falling. |
+
+### Skateboards and small rides (`board_*`)
+
+| name | takes | what |
+|---|---|---|
+| `board_roll_loop` | 1 | A skateboard rolling on smooth concrete (loop): the hard roar of the wheels and the bearings hissing. |
+| `board_roll_rough_loop` | 1 | A skateboard on rough tarmac (loop): a loud gritty rattle. |
+| `board_roll_pavement_loop` | 1 | A skateboard along a pavement (loop): rolling, with the wheels clacking over each gap between the slabs. |
+| `board_roll_wood_loop` | 1 | A skateboard on a wooden ramp (loop): a hollow boomy roll. |
+| `board_roll_soft_loop` | 1 | A longboard cruising (loop): big soft wheels, a low smooth hum. |
+| `board_push` | 3 | A push: the shoe scuffing the ground and the wheels picking up speed. |
+| `board_ollie` | 4 | An ollie: the tail cracking off the ground. |
+| `board_land` | 3 | Landing a trick: all four wheels hitting at once and the deck taking the weight. |
+| `board_flip` | 3 | A flip trick: the pop, the board spinning in the air and the feet catching it. |
+| `board_grind_on` | 3 | Trucks landing on a rail: metal clanking onto metal. |
+| `board_grind_loop` | 1 | Grinding a metal rail (loop): the trucks scraping along it, ringing. |
+| `board_slide_loop` | 1 | Sliding the deck along a ledge or rail (loop): waxed wood rubbing on stone. |
+| `board_powerslide` | 3 | A powerslide: the wheels skidding sideways with a rubbery screech. |
+| `board_bail` | 3 | Falling off: the board shooting away, flipping and clattering to a stop. |
+| `board_set_down` | 3 | Putting the board down: four wheels clacking onto the ground. |
+| `board_pick_up` | 3 | Kicking the board up into the hand: the tail tapped, a spin and a slap on the palm. |
+| `board_snow_loop` | 1 | A snowboard running on snow (loop): a steady soft hiss with the edge biting now and then. |
+| `board_snow_turn` | 3 | A hard snowboard turn: the edge cutting in and throwing up a spray of snow. |
+| `board_snow_land` | 3 | A snowboard landing a jump: a soft heavy whump and snow flying. |
+| `board_scooter_loop` | 1 | A kick scooter rolling (loop): small hard wheels buzzing and the frame rattling. |
+| `board_bike_coast_loop` | 1 | A bike coasting (loop): the freewheel ticking and the tyres humming. |
+| `board_bike_pedal_loop` | 1 | A bike being pedalled (loop): the chain running over the teeth, pulsing with each push. |
+| `board_bike_bell` | 3 | A bike bell: two bright rings. |
+| `board_bike_brake` | 3 | Bike brakes: the pads squealing on the rim as it slows. |
+| `board_wheel_spin` | 3 | A wheel spun by hand: the bearings whirring down to a stop. |
