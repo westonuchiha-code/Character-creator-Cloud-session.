@@ -1,6 +1,6 @@
 // The Effects screen: browse, watch and export the effects library of
 // packages/vfx_kit (effects, smoke, vape spells, status loops, magic,
-// field effects, emotes).
+// field effects, emotes, shooting).
 // Opens from the Start menu. A controller: LB/RB flip the groups, the
 // d-pad picks (up/down) and tints (left/right), Select flips 2D / Voxel
 // (effects with a voxel version), A exports this one, X the group, Y all,
@@ -51,6 +51,7 @@ const effectGroups = [
   'Magic',
   'Field',
   'Emotes',
+  'Shooting',
 ];
 
 /// One thing in the list: an effect of the library or an emote.
@@ -65,11 +66,16 @@ class FxItem {
   bool get tintable =>
       group == 'Smoke' ||
       magicTintable.contains(name) ||
+      shootingTintable.contains(name) ||
       fieldTintable.contains(name);
 
   /// The tints it can be given (null: as authored or as made).
   Map<String, int?> get tints =>
-      group == 'Smoke' ? effectTints : magicTintChoices;
+      group == 'Smoke'
+      ? effectTints
+      : group == 'Shooting'
+      ? shootingTintChoices
+      : magicTintChoices;
 }
 
 /// Every library effect and emote, grouped.
@@ -81,11 +87,14 @@ List<FxItem> effectItems() {
   final status = {for (final f in statusEffects) f.name};
   final magic = {for (final f in magicEffects) f.name};
   final field = {for (final f in fieldVoxelEffects) f.name};
+  final shooting = {for (final f in shootingEffects) f.name};
   return [
     for (final f in vfxLibrary)
       FxItem(
         f.name,
-        field.contains(f.name)
+        shooting.contains(f.name)
+            ? 'Shooting'
+            : field.contains(f.name)
             ? 'Field'
             : smoke.contains(f.name)
             ? 'Smoke'
@@ -115,6 +124,9 @@ final effectTints = <String, int?>{'white': null, ...smokeTints};
 
 /// The tints a tintable magic effect can be given (null: as made).
 final magicTintChoices = <String, int?>{'as made': null, ...magicTints};
+
+/// The tints a tintable shooting effect can be given (null: as made).
+final shootingTintChoices = <String, int?>{'as made': null, ...shootingTints};
 
 class _Sheet {
   _Sheet(this.image, this.frames, this.fps, this.loop, this.size)
@@ -277,7 +289,12 @@ class EffectsPageState extends State<EffectsPage>
       final bool loop;
       if (fx != null) {
         sheet = renderSheet(fx);
-        (frames, size, fps, loop) = (fx.frames, 64, fx.fps, fx.loop);
+        (frames, size, fps, loop) = (
+          fx.frames,
+          exportFrameSize(fx),
+          fx.fps,
+          fx.loop,
+        );
       } else {
         final s = emoteSprite(i.name.substring(6));
         sheet = emoteSheet(s);

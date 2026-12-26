@@ -62,8 +62,17 @@ typedef PackEffect = ({
 /// The files of the library effect or emote [name] (an
 /// [effectItems] name), run in the background.
 PackEffect packEffectJob(String name) {
-  final item = effectItems().firstWhere((i) => i.name == name);
   const enc = JsonEncoder.withIndent('  ');
+  // (A colour version of a shooting effect: `<name>_<tint>`.)
+  for (final fx in shootingVariants()) {
+    if (fx.name != name) continue;
+    return (
+      png: encodePng(renderSheet(fx)),
+      json: utf8.encode(enc.convert(sidecar(fx))),
+      rigs: const {},
+    );
+  }
+  final item = effectItems().firstWhere((i) => i.name == name);
   if (item.fx case final fx?) {
     return (
       png: encodePng(renderSheet(fx)),
@@ -93,9 +102,12 @@ PackEffect packEffectJob(String name) {
 Future<PackEffect> packEffectInBackground(String name) =>
     runInBackground(packEffectJob, name);
 
-/// Every effect and emote of the library, by name, with its group.
+/// Every effect and emote of the library, by name, with its group, then
+/// the shooting effects' colour versions (`<name>_<tint>`: a pack holds
+/// every colour, the game picks).
 List<(String name, String group)> allPackEffects() => [
   for (final i in effectItems()) (i.name, i.group),
+  for (final fx in shootingVariants()) (fx.name, 'Shooting'),
 ];
 
 /// A character's portrait for each basic emotion ([portraitEmotions]) as

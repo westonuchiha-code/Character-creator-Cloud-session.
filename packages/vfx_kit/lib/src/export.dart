@@ -7,15 +7,18 @@ import 'png.dart';
 import 'racing.dart' show racingEffects, racingFrame;
 import 'render.dart';
 import 'road.dart' show roadEffects, rimSparkFrame;
+import 'shooting.dart' show isShooting, shootingFrame;
 
 /// The frame size (pixels, square) [fx] is exported at: the size it
 /// was drawn and approved at. The racing effects (racing.dart:
 /// [racingFrame]) and the rim sparks (road.dart: [rimSparkFrame]) are
 /// drawn 64 pixels a metre, so their frames are as big as they need;
-/// every other effect 64.
+/// the shooting effects (shooting.dart: [shootingFrame]) about 40 a
+/// metre; every other effect 64.
 int exportFrameSize(VfxEffect fx) {
   if (racingEffects.contains(fx)) return racingFrame(fx);
   if (roadEffects.contains(fx)) return rimSparkFrame(fx);
+  if (isShooting(fx)) return shootingFrame(fx);
   return 64;
 }
 

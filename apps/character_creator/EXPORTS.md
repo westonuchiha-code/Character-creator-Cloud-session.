@@ -6568,6 +6568,88 @@ drift m/s]` (the spawn point circles from the origin while sliding right).
 Space is the billboard plane in
 metres, +y up, origin at the pivot.
 
+### Shooting
+
+Guns, shots, blasts and hits (`packages/vfx_kit/lib/src/shooting.dart`),
+the Effects screen's **Shooting** group. The same files as every other
+effect (`<name>.png` + `<name>.vfx.json`), played at the same points
+(`anchor`), with the same timing keys as the cast jets.
+
+| effect | what | pivot (`anchor`) |
+|---|---|---|
+| `muzzle_flash_small` | pistol: flash, sparks, a puff, one casing | the muzzle (`hand`) |
+| `muzzle_flash_rapid` | **loop** while the trigger is held: 8 flashes a second, tracers flicking off, casings pouring out | the muzzle (`hand`) |
+| `muzzle_flash_shotgun` | wide flash, a fan of pellets, a fat cloud, one red shell pumped out | the muzzle (`hand`) |
+| `muzzle_flash_cannon` | long tongue, jets out of both sides of the muzzle brake, shock ring, rolling smoke | the muzzle (`hand`) |
+| `muzzle_flash_energy` | energy gun: ring snapping open, a lance, crackles (additive, tintable) | the muzzle (`hand`) |
+| `tracer_shot` | one tracer round to the target | the muzzle (`hand`) |
+| `tracer_burst` | three rounds, 0.07 s apart | the muzzle (`hand`) |
+| `cannon_shell` | a shell, its hot wake, a thin line of smoke | the muzzle (`hand`) |
+| `rocket_shot` | a rocket on its flame; the smoke trail hangs on after it lands | the muzzle (`hand`) |
+| `energy_bolt_shot` | white-cored bolt with crackles (additive, tintable) | the muzzle (`hand`) |
+| `tracer_fly`, `cannon_shell_fly`, `rocket_fly` | **loops** of the same three for a game that moves the shot itself | the shot (`hand`) |
+| `blast_small`, `blast_medium`, `blast_large` | flash, a fireball turning to smoke, shock ring, dirt, rocks, sparks; 2, 3 and 4.4 m frames | the ground under it (`feet`) |
+| `bullet_hit_metal` | white flash, sparks spat back and down | where it struck (`chest`) |
+| `bullet_hit_earth` | a kick of dust and chips off the ground | the ground (`feet`) |
+| `bullet_hit_flesh` | a splat and drops thrown back (tintable: the blood's colour) | where it struck (`chest`) |
+| `bullet_hit_shield` | a hexagon plate lighting up, ripples, the round thrown off (additive, tintable) | where it struck (`chest`) |
+| `bullet_miss` | the round whips past, the air curls behind it | beside the head (`head`) |
+| `gun_charge` | **loop**: motes drawn in, rings closing, a throbbing core (additive, tintable) | the muzzle (`hand`) |
+| `reload_glint` | a glint, a ring, click ticks | the gun (`hand`) |
+| `strafe_burst` | a burst raked across a row: rounds slanting in, a line of hits walking along | the first target (`chest`) |
+
+**Aiming.** Everything fired has `aimDegrees` 0: it points right as
+drawn, its pivot on the muzzle. Rotate the billboard about the pivot to
+the firing direction (or mirror it for left), like the cast jets. The
+`anchor` `hand` is the fallback: a game that knows the weapon's own
+muzzle point puts the pivot there (a vehicle: the end of its barrel).
+
+**Timing.** `tracer_shot`, `tracer_burst`, `cannon_shell`, `rocket_shot`
+and `energy_bolt_shot` carry `reachMetres` (2.5, as the casts) and
+`travelSeconds` (0.1, 0.1, 0.24, 0.42, 0.16): the shot leaves at time 0
+and its front is at `reachMetres` at `travelSeconds`; start the hit or
+the blast then. For a target nearer or further, scale the billboard along
+the aim by distance / `reachMetres` (the flight stretches; the time
+stays), or use the `_fly` loop: move its billboard from muzzle to target
+yourself at any speed, pivot on the shot. `strafe_burst` uses the same
+two keys: its hits walk from the pivot along the aim to `reachMetres`
+(4.5), the last landing at `travelSeconds` (0.42); put the pivot on the
+first target of the row at chest height and scale along the aim to the
+row's length. A blast's pivot is on the ground under it.
+
+**A shot, put together.** Flash at the muzzle at 0; the travelling shot
+from the same point at 0; at `travelSeconds` the hit for what was struck
+(`bullet_hit_metal` / `_earth` / `_flesh` / `_shield`, or a `blast_*`),
+or `bullet_miss` beside the target. `muzzle_flash_rapid` loops for as
+long as the trigger is held (with `tracer_burst` every 0.25 s);
+`gun_charge` loops until the shot.
+
+**Frame size.** About 40 pixels a metre in steps of 32, from 64 to 192
+(`frameWidth` says which), so a pistol flash and a big blast on screen
+together have pixels of much the same size: 64 for most, 96 for the
+shotgun, the small blast and `rocket_fly`, 128 for the medium blast, 160
+for the cannon flash and the travelling shots, 192 for the large blast
+and `strafe_burst`.
+
+**Blend.** Flashes, smoke, blasts, tracers and the metal, earth and
+flesh hits are `alpha` with solid bright colours: they show on a bright
+scene as well as a dark one. The energy flash and bolt, the shield hit
+and the charge glow are `additive` (see `blend` in each file).
+
+**Colours.** `muzzle_flash_energy` (as made: teal), `energy_bolt_shot`
+(teal), `bullet_hit_shield` (blue), `gun_charge` (gold) and
+`bullet_hit_flesh` (red) also come in gold, red, teal, violet, blue,
+white and green, as `<name>_<tint>.png` + `.vfx.json` (the Effects
+screen: left/right picks the colour, A exports it). A game pack made
+with effects holds all of them, every colour (`effects/`); the game
+picks. No voxel versions.
+
+Tests: `packages/vfx_kit/test/shooting_test.dart`,
+`apps/character_creator/test/shooting_effects_test.dart`. Review sheets:
+`dart run tool/shooting_sheet.dart <dir>` and `dart run
+tool/shooting_scene.dart <dir>` in `packages/vfx_kit` (each effect's
+frames over dark and bright; the effects played shooter to target).
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel

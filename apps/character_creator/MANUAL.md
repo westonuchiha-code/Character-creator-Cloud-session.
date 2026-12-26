@@ -3131,7 +3131,7 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Emotes.**
+Field, Emotes, Shooting.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3193,6 +3193,24 @@ Field, Emotes.**
   edge of an area (2 m; set copies side by side). The exit markers can be
   **tinted** like the magic.
 - Emotes: small emote bubbles (5 frames, holding the last).
+- Shooting: everything a gun fight needs, 24 effects. **Muzzle flashes**
+  for a pistol, rapid fire (looping while the trigger is held), a
+  shotgun, a big cannon and an energy gun, each with its smoke and, where
+  the gun throws one, its casing. **Shots in flight**: a tracer round, a
+  burst of three, a cannon shell, a rocket on its smoke trail and an
+  energy bolt, each drawn travelling 2.5 m from the muzzle to the target
+  (the file says how long it takes, so the hit starts on time), and a
+  tracer, a shell and a rocket as short loops for a game that moves the
+  shot itself. **Blasts** in three sizes (small, medium, large). **Hits**
+  on metal (sparks), earth (a kick of dust), flesh and a shield, and a
+  **miss** whipping past the head. A **charge glow** (looping), a **reload
+  glint**, and a **burst raked across a whole row** of targets. Guns point
+  right with the flash's start on the muzzle. The energy flash, the energy
+  bolt, the shield hit, the charge glow and the flesh hit (the blood's
+  colour) can be **tinted** (as made, gold, red, teal, violet, blue,
+  white, green). Flashes, smoke and blasts are drawn in solid colour, so
+  they show on a bright scene as well as a dark one. They are flat
+  effects only (no voxel versions yet).
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

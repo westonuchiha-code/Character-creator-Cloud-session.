@@ -11,6 +11,7 @@ import 'fire.dart';
 import 'magic.dart';
 import 'racing.dart';
 import 'road.dart';
+import 'shooting.dart';
 import 'status.dart';
 
 /// Rising green and gold twinkles (looping, stand it at the feet).
@@ -203,4 +204,5 @@ final vfxLibrary = [
   ...firePartEffects,
   ...roadEffects,
   ...racingEffects,
+  ...shootingEffects,
 ];
