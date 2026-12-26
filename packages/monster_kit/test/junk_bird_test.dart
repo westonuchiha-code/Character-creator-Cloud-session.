@@ -1,7 +1,7 @@
 // The junkyard bird (package:monster_kit): its registry; it builds with
 // every piece on a joint of its own; every move keeps every corner on or
 // above the ground, loops close, its feet stay where they stand; its
-// wings really shut and spread; its death lets every piece go, its tyres
+// wings really shut and spread; no part cuts into another in any move; its death lets every piece go, its tyres
 // roll, and all of it comes to lie still on the ground; every option
 // builds; and all of it is in the exported .glb, which engine3d opens
 // and plays.
@@ -37,6 +37,55 @@ Map<String, Matrix4> clipWorld(MonsterModel m, MonsterClip c, int i) {
   }
   return out;
 }
+
+/// Whether the line from [p] to [q] goes through the triangle [t].
+bool _through(Vector3 p, Vector3 q, List<Vector3> t) {
+  final d = q - p, e1 = t[1] - t[0], e2 = t[2] - t[0];
+  final h = d.cross(e2), det = e1.dot(h);
+  if (det.abs() < 1e-9) return false;
+  final s = p - t[0], u = s.dot(h) / det;
+  if (u < 0 || u > 1) return false;
+  final k = s.cross(e1), v = d.dot(k) / det;
+  if (v < 0 || u + v > 1) return false;
+  final at = e2.dot(k) / det;
+  return at >= 0 && at <= 1;
+}
+
+/// What a piece is bolted to: pieces of one group never move against
+/// each other.
+String _bolted(String name) {
+  for (final (group, names) in [
+    ('body', 'frame|radiator|back|belly|rump|flank'),
+    ('jaw', 'beak_low|tongue|jaw_hinge'),
+    ('head', r'skull|crown|beak$|beak_top|eye|brow|crest'),
+    ('foot', 'hub|toe|claw'),
+    ('thigh', 'hip|thigh'),
+    ('shin', 'heel|spring'),
+    ('arm', 'shoulder|arm_'),
+    ('fore', 'fore_'),
+    ('neck', r'ruff|neck_rod$|neck_tyre_0'),
+    ('neck2', 'neck_rod2|neck_tyre'),
+  ]) {
+    if (RegExp('^($names)').hasMatch(name)) {
+      return {'foot', 'thigh', 'shin', 'arm', 'fore'}.contains(group)
+          ? '$group${name[name.length - 1]}'
+          : group;
+    }
+  }
+  return name.replaceFirst('tip', 'quill').replaceFirst('_glass', '');
+}
+
+/// The bones, sockets and hinges: they run into each other where they
+/// join (and a tyre is threaded on the neck's rod).
+final _bone = RegExp(
+  r'^(frame|collar|hip|thigh_[LR]|spring|heel|hub|toe|claw|neck_rod|skull|'
+  r'arm_[LR]|fore_[LR]|wrist|shoulder|jaw_hinge)',
+);
+bool _joined(String a, String b) =>
+    (_bone.hasMatch(a) && _bone.hasMatch(b)) ||
+    (a.startsWith('neck_rod') && b.startsWith('neck_tyre')) ||
+    // (Its tongue's root and its jaw's pins, in its throat.)
+    ({'skull', 'beak'}.contains(a) && {'tongue', 'jaw_hinge'}.contains(b));
 
 /// The lowest corner of piece [p] under [world].
 double lowest(MonsterPiece p, Matrix4 world) {
@@ -213,6 +262,81 @@ void main() {
         }
       }
     }
+  });
+
+  test('no part cuts into another, in any move', () {
+    final ps = [
+      for (final p in model.pieces)
+        if (!p.name.endsWith('_lit')) p,
+    ];
+    final clash = <String, Set<String>>{};
+    for (final c in model.clips) {
+      if (c.id == 'ko') continue;
+      final step = math.max(1, (c.times.length / 14).round());
+      for (var i = 0; i < c.times.length; i += step) {
+        final world = clipWorld(model, c, i);
+        final pts = <List<Vector3>>[], lo = <Vector3>[], hi = <Vector3>[];
+        for (final p in ps) {
+          final pos = p.mesh.positions;
+          final at = [
+            for (var k = 0; k + 2 < pos.length; k += 3)
+              world[p.joint]!.transformed3(
+                Vector3(pos[k], pos[k + 1], pos[k + 2]),
+              ),
+          ];
+          final a = at.first.clone(), b = at.first.clone();
+          for (final v in at) {
+            Vector3.min(a, v, a);
+            Vector3.max(b, v, b);
+          }
+          pts.add(at);
+          lo.add(a);
+          hi.add(b);
+        }
+        for (var a = 0; a < ps.length; a++) {
+          for (var b = a + 1; b < ps.length; b++) {
+            final l = Vector3.zero(), h = Vector3.zero();
+            Vector3.max(lo[a], lo[b], l);
+            Vector3.min(hi[a], hi[b], h);
+            if (l.x > h.x || l.y > h.y || l.z > h.z) continue;
+            final na = ps[a].name, nb = ps[b].name;
+            if (_bolted(na) == _bolted(nb)) continue;
+            if (_joined(na, nb) || _joined(nb, na)) continue;
+            // (Only the triangles where their boxes meet.)
+            List<List<Vector3>> near(int n) {
+              final idx = ps[n].mesh.indices;
+              final out = <List<Vector3>>[];
+              for (var k = 0; k + 2 < idx.length; k += 3) {
+                final t = [for (var e = 0; e < 3; e++) pts[n][idx[k + e]]];
+                if ([0, 1, 2].any(
+                  (x) =>
+                      t.every((v) => v[x] < l[x]) ||
+                      t.every((v) => v[x] > h[x]),
+                )) {
+                  continue;
+                }
+                out.add(t);
+              }
+              return out;
+            }
+
+            final ta = near(a), tb = near(b);
+            if (ta.any(
+              (s) => tb.any(
+                (t) => [0, 1, 2].any(
+                  (e) =>
+                      _through(s[e], s[(e + 1) % 3], t) ||
+                      _through(t[e], t[(e + 1) % 3], s),
+                ),
+              ),
+            )) {
+              (clash['$na x $nb'] ??= {}).add(c.id);
+            }
+          }
+        }
+      }
+    }
+    expect(clash, isEmpty);
   });
 
   test('its wings shut to its sides and spread wide', () {

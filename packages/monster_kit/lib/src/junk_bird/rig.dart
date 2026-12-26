@@ -33,6 +33,7 @@ final List<(String, String?)> junkBirdJoints = [
   ('tail', 'body'),
   for (var k = 0; k < birdTailFeathers; k++) ('tail_$k', 'tail'),
   for (final s in ['L', 'R']) ...[
+    ('collar_$s', 'body'),
     ('wing_$s', 'body'),
     ('fore_$s', 'wing_$s'),
     ('hand_$s', 'fore_$s'),
@@ -98,6 +99,11 @@ class BirdPose {
   }
 }
 
+double _ease(double t) {
+  final x = t.clamp(0.0, 1.0);
+  return x * x * (3 - 2 * x);
+}
+
 double _mix(double a, double b, double k) => a + (b - a) * k;
 
 /// Where every body joint is in pose [p]: its place and its turn.
@@ -125,24 +131,27 @@ JunkFrame birdFrame(BirdPose p) {
   );
   put(
     'head',
-    from('neck2', Vector3(0, 0.05, 1.0)),
+    from('neck2', Vector3(0, 0.05, 1.3)),
     snakeTurn(yaw + p.headYaw, p.head, p.headRoll),
   );
   put(
     'jaw',
-    from('head', Vector3(0, -0.2, 0.55)),
+    from('head', Vector3(0, -0.36, 0.55)),
     f.turn['head']! * snakeTurn(0, -p.jaw),
   );
   put(
     'tail',
-    from('body', Vector3(0, 0.15, -1.75)),
+    from('body', Vector3(0, 0.22, -2.0)),
     f.turn['body']! * snakeTurn(0, -p.tail),
   );
   for (var k = 0; k < birdTailFeathers; k++) {
     final side = k - (birdTailFeathers - 1) / 2;
     put(
       'tail_$k',
-      from('tail', Vector3(side * 0.12, -0.13 * side.abs(), 0)),
+      from(
+        'tail',
+        Vector3(side * 0.12, -0.1 * (2 * side.abs() - (side > 0 ? 1 : 0)), 0),
+      ),
       f.turn['tail']! * snakeTurn(-side * _mix(0.08, 0.34, p.fan), 0),
     );
   }
@@ -167,14 +176,20 @@ JunkFrame birdFrame(BirdPose p) {
         pl *
         Quaternion.axisAngle(Vector3(0, 1, 0), -sx * _mix(open, closed, shut));
     final outer = bent(1), tip = bent(1.7);
+    // (Its collar bone slides out of the body with the shoulder.)
+    put(
+      'collar_$s',
+      from('body', Vector3(sx * (1.4 + 0.62 * shut), 0.74, 0.8)),
+      f.turn['body']!.clone(),
+    );
     put(
       'wing_$s',
-      from('body', Vector3(sx * (1.1 + 0.8 * shut), 0.75, 0.85)),
+      from('body', Vector3(sx * (1.4 + 0.62 * shut), 0.8, 0.8)),
       way(plane, 0.18, -1.32),
     );
     put(
       'fore_$s',
-      from('wing_$s', Vector3(sx * birdArm, _mix(0, 0.75, shut), 0)),
+      from('wing_$s', Vector3(sx * birdArm, 0.75 * _ease(shut * 2), 0)),
       way(outer, -0.12, 1.2),
     );
     put(
@@ -190,7 +205,7 @@ JunkFrame birdFrame(BirdPose p) {
         from(
           arm ? 'wing_$s' : 'fore_$s',
           Vector3(
-            sx * (arm ? 0.55 + 1.05 * k : 0.3 + 0.95 * (k - 2)),
+            sx * (arm ? 0.74 + 0.96 * k : 0.64 + 0.68 * (k - 2)),
             -0.2 - _mix(0.05, 0.06, shut) * (arm ? k : k - _mix(0, 2, shut)),
             0,
           ),
@@ -203,14 +218,18 @@ JunkFrame birdFrame(BirdPose p) {
         'quill_${k}_$s',
         from(
           'hand_$s',
-          Vector3(sx * 0.1 * k, -_mix(0.42, 1.1, shut) - 0.06 * k, 0),
+          Vector3(
+            sx * 0.1 * k,
+            -_mix(0.56, 1.1, _ease(shut * 2)) - 0.06 * k,
+            0,
+          ),
         ),
         way(tip, -1.2 + 0.29 * k, -1.52 + 0.03 * k),
       );
     }
 
     // The leg: hip to foot, its middle joint bent back (a bird's heel).
-    final hip = from('body', Vector3(sx * 0.8, -0.5, -0.15));
+    final hip = from('body', Vector3(sx * 0.85, -0.78, -0.15));
     var to = p.feet[i].clone();
     var d = to - hip;
     const most = birdThigh + birdShin - 0.03;

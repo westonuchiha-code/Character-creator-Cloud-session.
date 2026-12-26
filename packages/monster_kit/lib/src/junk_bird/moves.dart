@@ -49,7 +49,7 @@ BirdPose _flying(double w) {
     ..body.setValues(0, 6.6 - 0.45 * math.cos(w - 0.9), 0)
     ..pitch = 0.2 + 0.05 * math.sin(w)
     ..open = 1
-    ..lift = 0.14 + 0.62 * beat
+    ..lift = 0.2 + 0.52 * beat
     ..curl = -0.32 * math.cos(w - 1.2)
     ..twist = 0.16 * math.sin(w)
     ..tail = 0.05
@@ -62,8 +62,8 @@ BirdPose _flying(double w) {
     final sx = i == 0 ? 1.0 : -1.0;
     o.feet[i].setValues(
       sx * 0.85,
-      o.body.y - 1.75 + 0.12 * math.sin(w + sx),
-      -2.6,
+      o.body.y - 2.4 + 0.12 * math.sin(w + sx),
+      -2.0,
     );
     o.toes[i] = -1.3;
   }
@@ -115,8 +115,8 @@ BirdPose _hop(double u) {
 BirdPose _peck(double t) {
   final back = _ready(0)
     ..body.setValues(0, 3.6, -0.6)
-    ..pitch = 0.75
-    ..neck = 1.75
+    ..pitch = 0.68
+    ..neck = 1.38
     ..neck2 = 0.9
     ..head = 0.1
     ..open = 1
@@ -303,7 +303,7 @@ final junkBirdMoves = <JunkMove>[
       ..pitch = 0.42 + 0.3 * k
       ..roll = 0.1 * k
       ..lift = 0.42 + 0.4 * k
-      ..neck = 0.95 + 0.55 * k
+      ..neck = 0.95 + 0.3 * k
       ..neck2 = 0.3 + 0.5 * k
       ..head = -0.18 + 0.55 * k
       ..headRoll = -0.3 * k

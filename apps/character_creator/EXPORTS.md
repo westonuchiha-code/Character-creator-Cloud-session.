@@ -3217,15 +3217,16 @@ Ready-made: Coral Clanker, Arcade Viper, Midnight Rattler.
 | `game` | `rig` (`junkSnake`), `boss` (true), `height`, `width`, `length` (metres), `sizeClass` (`huge`), `loosePieces` (the `p_` joints: what its death lets go), `rollingPieces` (those of them that are round: a game with its own physics can let these roll) |
 | Colours | three paints (`paint`: head and scales; `paint2`: hood, lips and bands; `paint3`: pale bands and belly) and `lamps` (its eyes, lit); three colourways (Coral reef, Arcade venom, Night market) |
 
-**A junkyard bird** (a boss, a scavenger about 8 m tall with its wings
-raised and nearly 19 m across them: car doors and rear quarter panels for
+**A junkyard bird** (a boss, a scavenger about 7.5 m tall with its wings
+raised and over 19 m across them: car doors and rear quarter panels for
 feathers with wiper blades for their tips, bonnets down its back and over
 its arms, a hot radiator in its chest, a tyre for its ruff and smaller
 ones up its neck, springs for shins, exhaust pipes for toes, a tow hook
 for a beak). Checked by `packages/monster_kit/test/junk_bird_test.dart`:
 every move keeps every corner on or above the ground, loops close, its
-feet stay where they stand, its feathers slide over each other and never
-through, its shut wings clear its body, the death lays every piece on the
+feet stay where they stand, no part cuts into another in any move
+(only its bones, hinges and sockets run into each other where they join),
+the death lays every piece on the
 ground, and every joint of every move is read back from the `.glb`.
 
 Its swappable parts (`parts` in the design the file carries): `tips`
@@ -3235,7 +3236,7 @@ Ready-made: Flamingo Buzzard, Motel Condor, Plum Vulture.
 
 | What | In the file |
 |---|---|
-| Nodes | joints `root`, `body`, `neck`, `neck2`, `head`, `jaw`, `tail` with `tail_0` to `tail_4` (its fan), and a side (`_L`, `_R`) `wing`, `fore`, `hand`, `feather_0` to `feather_4` (the doors: two on `wing`, three on `fore`), `quill_0` to `quill_4` (on `hand`), `thigh`, `shin`, `foot`. Every part is a piece of its own on a joint of its own, named `p_<piece>` (`p_feather_2L`, `p_quill_0R`, `p_radiator`, `p_ruff`...), a child of the body joint it is bolted to |
+| Nodes | joints `root`, `body`, `neck`, `neck2`, `head`, `jaw`, `tail` with `tail_0` to `tail_4` (its fan), and a side (`_L`, `_R`) `collar` (its collar bone, which slides out of the body as the wing shuts), `wing`, `fore`, `hand`, `feather_0` to `feather_4` (the doors: two on `wing`, three on `fore`), `quill_0` to `quill_4` (on `hand`), `thigh`, `shin`, `foot`. Every part is a piece of its own on a joint of its own, named `p_<piece>` (`p_feather_2L`, `p_quill_0R`, `p_radiator`, `p_ruff`...), a child of the body joint it is bolted to |
 | Attach points | `core`, `chest` (its radiator), `back`, `head`, `head_top`, `mouth` (the hook of its beak), `castPoint`, `wingtip_L`, `wingtip_R`, `claw_L`, `claw_R`, `feet` (on `root`, the ground under it). The attach point `head` and the joint `head` share a name (as on the ape): the point is the one inside the joint |
 | Clips | `idle` (hunched, wings shut, looking about), `battleIdle` (wings raised), `walk` (a hop on the spot with a `rootSpeed`, wings thrown open in the air), `fly` (heavy flaps with a `rootSpeed`: its body about 6.6 m up in the clip, its `root` on the ground under it), `attack` (rears back and pecks: `hit` on `mouth` at 0.64 s), `attackClaw` (beats itself into the air and rakes with both feet: `hit` on `claw_L` at 0.92 s, `claw_R` at 1.01 s), `castMagic` (a screech, wings wide: `cast` on `mouth` at 0.65 s), `hit`, `ko` (its death, 7.4 s: its feathers go from the wing tips in (`break` on `back` at 0.55 s), its legs give way, and its body bursts as it lands (`land` on `core` at 2.1 s); the tyres and wheels roll off and fall over, all of it lying still by the end). There is no take-off or landing clip: a game blends `battleIdle` and `fly` |
 | `game` | `rig` (`junkBird`), `boss` (true), `flies` (true), `height`, `width`, `length` (metres, wings raised), `sizeClass` (`huge`), `loosePieces` (the `p_` joints: what its death lets go), `rollingPieces` (those of them that are round) |

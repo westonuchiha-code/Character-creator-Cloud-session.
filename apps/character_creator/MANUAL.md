@@ -3129,8 +3129,8 @@ its number of legs.
 
 ### Junkyard bird (a boss)
 
-A vulture out of the scrapyard, about 8 m tall with its wings raised and
-nearly 19 m across: car doors and quarter panels for feathers, wiper blades for
+A vulture out of the scrapyard, about 7.5 m tall with its wings raised and
+over 19 m across: car doors and quarter panels for feathers, wiper blades for
 their tips, a hot radiator in its chest, tyres up its neck, springs for
 legs and a tow hook for a beak. Its wings really fold: every feather
 slides over the next. Every piece is a piece of its own, so its death can

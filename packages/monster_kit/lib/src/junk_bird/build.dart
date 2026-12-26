@@ -123,7 +123,7 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
     lit: plate,
   );
   for (final (k, (y, z, tip, w)) in [
-    (0.98, 0.95, 0.12, 1.25),
+    (0.98, 0.76, 0.1, 1.25),
     (0.98, 0.08, -0.02, 1.35),
     (0.8, -0.78, -0.2, 1.1),
     (0.55, -1.45, -0.24, 0.85),
@@ -143,7 +143,7 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
     'bonnet',
     2,
     topY(vec(0, -1.0, -0.15), vec(0, -1, 0), vec(0, 0, -1), 1),
-    by: vec(1.9, 0.8, 0.95),
+    by: vec(1.9, 0.8, 0.66),
   );
   part(
     'rump',
@@ -170,32 +170,31 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
   tyre(
     'ruff',
     'neck',
-    0.98,
-    0.46,
-    JunkAt(vec(0, 0, 0.06), front, up, vec(-1, 0, 0)),
+    0.76,
+    0.4,
+    JunkAt(vec(0, 0, 0.46), front, up, vec(-1, 0, 0)),
   );
   made(
     'neck_rod',
     'neck',
-    junkBar(vec(0, 0, 0), vec(0, 0, 1.25), 0.24, JunkSw.steel),
+    junkBar(vec(0, 0, 0), vec(0, 0, 1.25), 0.29, JunkSw.steel),
   );
   made(
     'neck_rod2',
     'neck2',
-    junkBar(vec(0, 0, -0.1), vec(0, 0.05, 1.05), 0.22, JunkSw.steel),
+    junkBar(vec(0, 0, -0.1), vec(0, 0.05, 1.3), 0.27, JunkSw.steel),
   );
   for (final (k, (j, z, r)) in [
-    ('neck', 0.55, 0.56),
-    ('neck', 0.95, 0.5),
-    ('neck2', 0.18, 0.46),
-    ('neck2', 0.52, 0.43),
-    ('neck2', 0.84, 0.4),
+    ('neck', 0.86, 0.54),
+    ('neck2', 0.26, 0.48),
+    ('neck2', 0.48, 0.44),
+    ('neck2', 0.71, 0.37),
   ].indexed) {
     tyre(
       'neck_tyre_$k',
       j,
       r,
-      0.27,
+      0.21,
       JunkAt(vec(0, 0, z), front, up, vec(-1, 0, 0)),
     );
   }
@@ -242,7 +241,7 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
     by: vec(1.35, 0.8, 0.5),
   );
   final low = junkLoft([
-    (vec(0, -0.02, -0.25), 0.32, 0.1),
+    (vec(0, -0.04, 0.0), 0.32, 0.1),
     (vec(0, -0.04, 0.6), 0.25, 0.09),
     (vec(0, 0.0, 1.2), 0.1, 0.05),
   ]);
@@ -255,8 +254,17 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
   made(
     'tongue',
     'jaw',
-    junkBar(vec(0, 0.12, 0.1), vec(0, 0.14, 1.0), 0.07, JunkSw.red),
+    junkBar(vec(0, 0.1, 0.1), vec(0, 0.1, 1.0), 0.05, JunkSw.red),
   );
+  // (Its hinge: a pin each side, up into the skull.)
+  final hinge = JunkGeo();
+  for (final x in [-0.3, 0.3]) {
+    junkAdd(
+      hinge,
+      junkBar(vec(x, -0.06, 0.22), vec(x, 0.34, -0.12), 0.075, JunkSw.steel),
+    );
+  }
+  made('jaw_hinge', 'jaw', hinge);
   if (opt('crest') != 'none') {
     final pipes = opt('crest') == 'pipes';
     for (var k = 0; k < 4; k++) {
@@ -302,8 +310,8 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
 
     // Its flanks: rear quarter panels, one lapped over the other.
     for (final (k, (x, y, z, w)) in [
-      (0.98, 0.05, 0.45, 1.15),
-      (0.8, 0.0, -0.8, 1.1),
+      (0.98, 0.2, 0.45, 1.15),
+      (0.8, 0.26, -0.8, 1.1),
     ].indexed) {
       part(
         'flank_$k$side',
@@ -311,18 +319,23 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
         'quarter',
         k == 0 ? 0 : 1,
         facingZ(vec(sx * x, y, z), vec(sx, 0, k == 0 ? 0 : -0.22), up, 1),
-        by: vec(w, 1.9, 1),
+        by: vec(w, k == 0 ? 1.3 : 1.1, 1),
       );
     }
 
     // The wing. The arm bones, a wheel at each joint, bonnets over them,
     // a bumper for the leading edge.
     final o = vec(sx, 0, 0);
+    made(
+      'collar_$side',
+      'collar_$side',
+      junkBar(vec(0, 0, 0), vec(-sx * 1.35, 0, 0), 0.1, JunkSw.chrome),
+    );
     tyre(
       'shoulder_$side',
       'wing_$side',
-      0.52,
-      0.34,
+      0.36,
+      0.3,
       JunkAt(vec(0, 0.02, 0), up, vec(0, 0, 1), vec(1, 0, 0)),
     );
     made(
@@ -348,15 +361,15 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
       'fore_$side',
       'bonnet',
       0,
-      topY(vec(sx * 1.25, 0.26, -0.12), up, front, 1),
-      by: vec(1.4, 0.7, 1.85),
+      topY(vec(sx * 1.08, 0.26, -0.12), up, front, 1),
+      by: vec(1.4, 0.7, 1.5),
     );
     part(
       'fore_edge_$side',
       'fore_$side',
       'bumper',
       2,
-      facingX(vec(sx * 1.25, 0.0, 0.42), front, up, 1.2),
+      facingX(vec(sx * 1.08, 0.07, 0.42), front, up, 1.2),
     );
     part(
       'wrist_$side',
@@ -406,7 +419,12 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
             JunkSw.steel,
           ),
         );
-        made('tip_$k$side', 'quill_${k}_$side', blade);
+        // (Flat, to lie in its feather's own layer.)
+        made(
+          'tip_$k$side',
+          'quill_${k}_$side',
+          junkStretch(blade, vec(1, 0.45, 1)),
+        );
       }
     }
 
@@ -426,7 +444,7 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
       'thigh_$side',
       sx > 0 ? 'wingL' : 'wing',
       1,
-      facingZ(vec(sx * 0.4, -0.62, 0.05), vec(-1, 0, 0), vec(0, 1, 0), 1.5),
+      facingZ(vec(sx * 0.35, -0.62, 0.05), vec(-1, 0, 0), vec(0, 1, 0), 1.5),
     );
     part(
       'heel_$side',
@@ -460,7 +478,7 @@ List<JunkItem> _layout(JunkBin bin, String Function(String slot) opt) {
       (0.55, 0.9),
       (0.0, 1.1),
       (-0.55, 0.9),
-      (math.pi, 0.6),
+      (math.pi - sx * 0.8, 0.6),
     ].indexed) {
       final d = vec(math.sin(turn), 0, math.cos(turn));
       final knuckle = d * long + vec(0, 0.02, 0);
@@ -499,12 +517,15 @@ double _letGo(JunkLoose l, int k) {
   if (n.startsWith('tail')) return 1.0 + 0.12 * digit! + 0.05 * h;
   if (n.startsWith('crest')) return 0.8 + 0.1 * h;
   final j = l.parent;
-  if (j.startsWith('wing') || j.startsWith('fore') || j.startsWith('hand')) {
+  if (j.startsWith('collar') ||
+      j.startsWith('wing') ||
+      j.startsWith('fore') ||
+      j.startsWith('hand')) {
     return 1.6 + 0.35 * h;
   }
-  if (n.startsWith('thigh_plate')) return 1.62 + 0.1 * h;
+  if (n.startsWith('thigh_plate')) return 1.58 + 0.08 * h;
   if (j.startsWith('thigh') || j.startsWith('shin') || j.startsWith('foot')) {
-    return 1.85 + 0.3 * h;
+    return 1.68 + 0.2 * h;
   }
   if (j == 'body') return 2.08 + 0.12 * h;
   if (j.startsWith('neck')) return 2.15 + 0.15 * h;
