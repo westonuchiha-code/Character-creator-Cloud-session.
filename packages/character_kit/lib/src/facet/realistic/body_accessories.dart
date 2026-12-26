@@ -2708,7 +2708,11 @@ List<RWornAccessory> _tee(
           math.min(p.$2 - hem, collar - 0.4 * math.max(0.0, p.$3) - p.$2),
       out: (p) {
         final t = ((sp.hipsY + 0.1 - p.$2) / 0.05).clamp(0.0, 1.0);
-        return 0.006 + 0.006 * t * t * (3 - 2 * t);
+        // (Cotton does not cling in at the waist: a little ease there.)
+        final waist = (p.$2 - sp.spineY) / 0.09;
+        return 0.006 +
+            0.006 * t * t * (3 - 2 * t) +
+            0.009 * math.exp(-waist * waist);
       },
       place: (p) => (
         0.5 + math.atan2(p.$1, p.$3) / (2 * math.pi),
@@ -2867,10 +2871,19 @@ List<RWornAccessory> _tee(
             }
             return (lit, false);
           }
-          if (down < 0.07) {
-            return (lit * ((x ~/ 3).isEven ? 1.0 : 0.86), true);
+          if (cut) {
+            // (A T-shirt's collar is its own cloth: a narrow rib, a
+            // seam's shadow under it.)
+            if (down < 0.055) {
+              return (lit * ((x ~/ 2).isEven ? 1.0 : 0.93), false);
+            }
+            if (down < 0.066) lit *= 0.84;
+          } else {
+            if (down < 0.07) {
+              return (lit * ((x ~/ 3).isEven ? 1.0 : 0.86), true);
+            }
+            if (down < 0.085) lit *= 0.8;
           }
-          if (down < 0.085) lit *= 0.8;
         } else {
           // A sleeve: its hem, or a long one's cuff.
           final out = v / 0.28;
@@ -3442,7 +3455,7 @@ List<RWornAccessory> _jeans(
           // turned in under at 14.
 
           // The outside seam's two rows of thread; the inseam, plain.
-          if (stitch(round - 0.493, 0.004) || stitch(round - 0.507, 0.004)) {
+          if (stitch(round - 0.5, 0.0022)) {
             return (1.0, true);
           }
           if ((round - 0.02).abs() < 0.005 || (round - 0.98).abs() < 0.005) {
