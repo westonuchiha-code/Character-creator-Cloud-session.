@@ -372,8 +372,7 @@ final List<CarCategory> carCategories = [
           ?_slot(c, 'mats', 'cabin@doors'),
           ?_slot(c, 'ornament', 'cabin@doors'),
           ?_slot(c, 'curtains', 'cabin@doors'),
-          if (Curtains.of(c.d) != Curtains.none)
-            ..._colours(c, const ['curtain']),
+          ..._colours(c, const ['curtain']),
           ?_slot(c, 'rollCage', 'cabin@doors'),
         ],
       ),
@@ -437,7 +436,8 @@ final List<CarCategory> carCategories = [
           ..._colours(c, const ['livery1', 'livery2', 'livery3']),
           ?_slot(c, 'number', 'side'),
           _text(c, CarTexts.number),
-          ?_slot(c, 'numberTop', 'full'),
+          if (RaceNumber.of(c.d) != RaceNumber.none)
+            ?_slot(c, 'numberTop', 'full'),
           ..._colours(c, const ['number1', 'number2']),
         ],
       ),
@@ -688,9 +688,29 @@ ColourRow _channel(CarCtx ctx, CarChannel ch) {
   );
 }
 
+/// Whether [d] wears the colour [id] anywhere: a livery's colours are
+/// offered once there is a livery, the shift colour on a colour shift.
+bool carColourShows(CarDesign d, String id) => switch (id) {
+  'curtain' => Curtains.of(d) != Curtains.none,
+  'pattern1' || 'pattern2' => BodyPattern.of(d) != BodyPattern.none,
+  'livery1' || 'livery2' || 'livery3' => Livery.of(d) != Livery.none,
+  'number1' || 'number2' => RaceNumber.of(d) != RaceNumber.none,
+  'wrap1' || 'wrap2' => WrapStyle.of(d) != WrapStyle.none,
+  'lettering1' || 'lettering2' =>
+    ScriptStyle.of(d) != ScriptStyle.none || SignStyle.of(d) != SignStyle.none,
+  'paintShift' => PaintFinish.of(d) == PaintFinish.shift,
+  'sign' || 'signMark' => RoofSign.of(d).isTaxi,
+  // (The red lamps on the nose are in the beacons' colours too.)
+  'beacon' => RoofSign.of(d).isPatrol || ServiceSpec.of(d).frontLamps,
+  'beacon2' => RoofSign.of(d).isBar || ServiceSpec.of(d).frontLamps,
+  'glow' => Underglow.of(d) != Underglow.none || DashGlow.of(d) == DashGlow.on,
+  _ => true,
+};
+
 List<PageRow> _colours(CarCtx ctx, List<String> ids) => [
   for (final id in ids)
-    if (CarKit.channel(id) case final ch?) _channel(ctx, ch),
+    if (CarKit.channel(id) case final ch?)
+      if (carColourShows(ctx.d, id)) _channel(ctx, ch),
 ];
 
 /// Whether [d] wears the colourway [w] (its colours and paint choices).

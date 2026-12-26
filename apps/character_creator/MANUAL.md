@@ -111,7 +111,11 @@ A page is a list of rows, like a console menu.
 
 A choice that would not fit is greyed out with a short reason (for example
 "Too bulky with this jacket"). Left and right step over it, so a row never
-gets stuck.
+gets stuck. In the grid the reason is written in full under the pictures.
+
+A row that would change nothing is not listed: a livery's, a wrap's or a
+tail's own colours and sizes come up once there is a livery, a wrap or a
+tail.
 
 Each page remembers which row you were on.
 
@@ -3426,6 +3430,7 @@ note says so.
 
 - **My saves**: what you saved on this device (characters, rides and
   weapons have tabs; each other creator shows its own). Load or delete.
+  Delete is under each picture, or X on a controller; it asks first.
 - **Load ...** (page 1 of the menu, in the other creators): the
   **Ready-made** designs and **My ...** saves.
 - **Load from Asset Locker**: anything that kind of creator saved there.
