@@ -27,8 +27,9 @@ class CarGlbSwitches {
     ) as Map<String, Object?>;
     final extras = (json['extras'] as Map?) ?? const {};
     _walk(root, (n) => _named.putIfAbsent(n.name, () => n));
-    // (A part that opens shares its id with its panel: the panel's node is
-    // the one that holds only itself, its mesh, under its name.)
+    // (In files from before a panel was `<part>.panel`, a part that opens
+    // shares its id with its panel: the panel's node is the one that holds
+    // only itself, its mesh, under its name.)
     final meshNamed = <String, Node>{};
     _walk(root, (n) {
       final own =

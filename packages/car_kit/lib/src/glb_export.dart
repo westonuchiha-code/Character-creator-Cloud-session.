@@ -615,7 +615,7 @@ Uint8List exportCarGlb(
     final lamp = carExports(p) ? p.lamp : null;
     final b = mesh.bounds;
     nodes.add({
-      'name': p.name,
+      'name': _nodeName(m, p),
       'mesh': meshes.length - 1,
       'translation': _v3(
         parent == null ? p.position : p.position - parent.$2.pivot,
@@ -1213,6 +1213,12 @@ Map<String, Object?> _lampAtStage(
   };
 }
 
+/// Piece [p]'s node in the file: its own name, or `<name>.panel` when a
+/// part that opens has that name (the panel of `door.right` stands under
+/// the node `door.right` at its hinge), so no two nodes share one.
+String _nodeName(CarModel m, CarPiece p) =>
+    m.movers.any((mv) => mv.id == p.name) ? '${p.name}.panel' : p.name;
+
 /// What the .glb carries of [m]'s damage (EXPORTS.md, Cars: Damage):
 /// every stage of every part, the stages the design does not show hidden;
 /// each stage's page.
@@ -1230,7 +1236,7 @@ class _DamageExport {
         final list = names[DamageStage.values[s].name] = <String>[];
         for (final p in pieces) {
           if (p.mesh.vertexCount == 0 || p.mesh.indices.isEmpty) continue;
-          list.add(p.name);
+          list.add(_nodeName(m, p));
           _of[p.name] = (part, s);
           if (s != now) {
             hidden.add(p);
