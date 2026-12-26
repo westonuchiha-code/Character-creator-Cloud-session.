@@ -1366,10 +1366,22 @@ double _fold(JunkApeRig rig, ApeFrame f, String s) {
   return math.max(0, rest - now);
 }
 
+/// How far [p] is from the line from [a] to [b].
+double _toSegment(Vector3 p, Vector3 a, Vector3 b) {
+  final ab = b - a;
+  final t = ((p - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
+  return (a + ab * t - p).length;
+}
+
 /// Where loose piece [l] is held in frame [f], and turned how: on its
 /// body joint, taking part of the bend of the one it shares with, and
 /// slid up the arm as the elbow folds.
-(Vector3, Quaternion) _held(JunkApeRig rig, _Loose l, ApeFrame f) {
+(Vector3, Quaternion) _held(
+  JunkApeRig rig,
+  _Loose l,
+  ApeFrame f,
+  Map<String, (Vector3, Vector3)> hands,
+) {
   var turn = f.turn[l.parent]!;
   var at = f.at[l.parent]! + quatTurn(turn, l.rest - rig.bind[l.parent]!);
   if (l.share case (final other, final w)?) {
@@ -1385,10 +1397,61 @@ double _fold(JunkApeRig rig, ApeFrame f, String s) {
     final a = quatTurn(f.turn['elbow_$side']!, along).normalized();
     final b = quatTurn(f.turn['fist_$side']!, along).normalized();
     final wrist = math.acos(a.dot(b).clamp(-1.0, 1.0));
-    final by = (byFold * _fold(rig, f, side) + byWrist * wrist).clamp(
-      -0.6,
-      0.9,
-    );
+    var by = (byFold * _fold(rig, f, side) + byWrist * wrist).clamp(-0.6, 0.9);
+    if (byWrist != 0) {
+      // A forearm plate: slid to where its corners are clear of the
+      // upper arm and of the hand, as near to where it rests as that
+      // lets it be (the bend alone is only a guess at that).
+      final dir = quatTurn(turn, way);
+      final sh = f.at['shoulder_$side']!, el = f.at['elbow_$side']!;
+      final fi = f.at['fist_$side']!, ft = f.turn['fist_$side']!;
+      final sh0 = rig.bind['shoulder_$side']!, el0 = rig.bind['elbow_$side']!;
+      final fi0 = rig.bind['fist_$side']!;
+      final (lo, hi) = hands[side]!;
+      // (How deep a point is inside the hand's box, the box as it
+      // rests: 0 outside it.)
+      double inHand(Vector3 rest) {
+        var d = double.infinity;
+        for (var k = 0; k < 3; k++) {
+          d = math.min(d, math.min(rest[k] - lo[k], hi[k] - rest[k]));
+        }
+        return math.max(0, d);
+      }
+
+      // (The plate's corners, the middles of its edges and its middle.)
+      final pts = [
+        ...l.corners,
+        for (var i = 0; i < l.corners.length; i++)
+          for (var j = i + 1; j < l.corners.length; j++)
+            (l.corners[i] + l.corners[j]) / 2.0,
+      ];
+      // (No nearer either than it rests.)
+      final ru = [
+        for (final c in pts)
+          math.min(1.05, _toSegment(l.rest + c, sh0, el0) - 0.05),
+      ];
+      final rh = [for (final c in pts) inHand(l.rest + c) + 0.03];
+      double cost(double v) {
+        var sum = 0.0;
+        for (final (i, c) in pts.indexed) {
+          final p = at + quatTurn(turn, c) + dir * v;
+          sum += math.max(0, ru[i] - _toSegment(p, sh, el));
+          final back = fi0 + quatTurn(ft.conjugated(), p - fi);
+          sum += math.max(0, inHand(back) - rh[i]);
+        }
+        return sum + 0.02 * v.abs();
+      }
+
+      var best = cost(0);
+      by = 0;
+      for (var v = -0.6; v <= 0.9001; v += 0.025) {
+        final c = cost(v);
+        if (c < best - 1e-9) {
+          best = c;
+          by = v;
+        }
+      }
+    }
     at = at + quatTurn(turn, way) * by;
   }
   return (at, turn);
@@ -1400,6 +1463,20 @@ MonsterClip _bake(
   Map<String, List<Vector3>> low,
   List<_Loose> loose,
 ) {
+  // (Each hand's box as it rests: what the forearm's plates keep out of.)
+  final hands = <String, (Vector3, Vector3)>{};
+  for (final side in ['L', 'R']) {
+    final lo = Vector3.all(double.infinity), hi = Vector3.all(-double.infinity);
+    for (final l in loose) {
+      if (l.parent != 'fist_$side' || l.share != null) continue;
+      for (final c in l.corners) {
+        final p = l.rest + c;
+        Vector3.min(lo, p, lo);
+        Vector3.max(hi, p, hi);
+      }
+    }
+    hands[side] = (lo, hi);
+  }
   final n = (mv.duration * monsterClipFps).ceil();
   final times = Float32List(n + 1);
   final rot = <String, Float32List>{
@@ -1445,7 +1522,7 @@ MonsterClip _bake(
       final go = burst ? 0.62 + 0.3 * _hash(k, 1) : 0.55 + 1.55 * _hash(k, 1);
       final fly = 0.55 + 0.35 * _hash(k, 2);
       final f = _aboveGround(rig, mv.pose(go), low);
-      final (p0, t0) = _held(rig, l, f);
+      final (p0, t0) = _held(rig, l, f, hands);
       // (Out from the middle of the heap, a little to one side.)
       final out = Vector3(p0.x, 0, p0.z + 0.6);
       if (out.length < 0.2) out.setValues(_hash(k, 3) - 0.5, 0, -1);
@@ -1493,7 +1570,7 @@ MonsterClip _bake(
       final o = places[l.joint];
       if (o == null) continue;
       final up = f.at[l.parent]!, upTurn = f.turn[l.parent]!;
-      var (at, turn) = _held(rig, l, f);
+      var (at, turn) = _held(rig, l, f, hands);
       if (drop[l]
           case (final go, final fly, final p0, final t0, final p1, final t1)
           when t > go) {
