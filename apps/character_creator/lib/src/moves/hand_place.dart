@@ -5346,7 +5346,7 @@ bool _vape(
     void levelWrist(_WandKey k, _WandKey a, _WandKey b) {
       final mid = (a.eased + b.eased) / 2;
       final off = k.eased.distanceTo(mid);
-      if (k.free || off < 0.05) return;
+      if (k.free || off < 0.005) return;
       for (final deg in const [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0]) {
         if (deg * math.pi / 180 >= off) return;
         for (final axis in deg == 0 ? _round.take(1) : _round) {
@@ -5363,11 +5363,24 @@ bool _vape(
     // from one to the next, goes between them, if the wand is clear there or
     // a few degrees from it.
     void level() {
-      for (var n = 0; n < (keepArm ? 8 : 4) * last; n++) {
+      if (keepArm) {
+        // (the wrist first from keys further off, then from nearer ones: what
+        // it has to do is spread over the time before and after)
+        for (final far in const [8, 8, 6, 6, 4, 4, 3, 3, 2, 2, 1, 1]) {
+          for (var i = 0; i < last; i++) {
+            if (!loops && (i < far || i >= last - far)) continue;
+            levelWrist(
+              keys[i],
+              keys[(i - far) % last],
+              keys[(i + far) % last],
+            );
+          }
+        }
+      }
+      for (var n = 0; n < 4 * last; n++) {
         final i = n % last;
         if (!loops && (i == 0 || i == last - 1)) continue;
         final k = keys[i];
-        if (keepArm) levelWrist(k, keys[(i - 1) % last], keys[(i + 1) % last]);
         final a = keys[(i - 1) % last].out, b = keys[(i + 1) % last].out;
         final mid = (a + b) / 2;
         final off = (k.out - mid).length;
