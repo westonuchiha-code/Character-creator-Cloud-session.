@@ -2133,11 +2133,12 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
   }
 
   // The foot of a wall standing on the ferrule from [from] to [to], along
-  // [n]: it follows the skin (a wire runs in at one side of it and out at
-  // the other: a wall stepping over it would be notched), a corner more wherever that leaves the line
-  // between two. Where the skin is below [deepest], or there is none, the
-  // wall reaches out past the ferrule and ends at [foot] (and true). A bump
-  // of the skin past the wall's [top] leaves it next to no height there.
+  // [n]: it follows the skin, a corner more wherever that leaves the line
+  // between two (not a wire, which runs in at one side and out at the
+  // other). Where the skin is below [deepest], or there is none, the wall
+  // ends at [foot] (and true): the two the same, or it would jump from one
+  // to the other, a notch in an eye's side. A bump of the skin past the
+  // wall's [top] leaves it next to no height there.
   List<(Vector3, bool)> feetOf(
     Vector3 from,
     Vector3 to,
@@ -2225,14 +2226,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
         for (var i = 0; i < poly.length; i++) {
           final (a0, b0) = poly[i];
           final (a1, b1) = poly[(i + 1) % poly.length];
-          final walk = feetOf(
-            at(a0, b0, 0),
-            at(a1, b1, 0),
-            n,
-            glass ? foot : foot - r * 0.5,
-            foot,
-            top,
-          );
+          final walk = feetOf(at(a0, b0, 0), at(a1, b1, 0), n, foot, foot, top);
           final feet = [for (final (p, _) in walk) p];
           for (final (p, free) in walk) {
             if (free && (hangs.isEmpty || (p - hangs.last).length > 1e-6)) {
