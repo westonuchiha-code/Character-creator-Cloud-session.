@@ -6,8 +6,9 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'body_figure.dart' show V3;
+import 'body_figure.dart' show V3, realisticBindArm;
 import 'face_paint.dart';
+import '../body.dart' show facetBindJoints;
 import '../character.dart';
 import '../mesh.dart';
 import '../parts.dart';
@@ -139,6 +140,13 @@ List<RWornAccessory> buildRealisticAccessories(
   // worn over it, so the hat fits.)
   for (final slot in const ['shoes', 'bottom', 'top', 'hair']) {
     final worn = RAccessory.of(design.accessories[slot] ?? '');
+    // (A garment of the base set's own wardrobe: cut and painted by the
+    // base set for this body's measurements.)
+    if (worn == null && (slot == 'top' || slot == 'bottom')) {
+      final kept = _carried(slot, design.accessories[slot] ?? '', spec);
+      if (kept != null) out.add(kept);
+      continue;
+    }
     final make = worn?.build;
     if (worn != null && worn.slot == slot && make != null) {
       out.addAll(
@@ -153,6 +161,188 @@ List<RWornAccessory> buildRealisticAccessories(
     }
   }
   return out;
+}
+
+// A top or a bottom of the base set's wardrobe ([id]) on the body
+// [spec]: the base set builds the body wearing it and the same body
+// bare; what it painted differently is the garment's cloth, and the
+// triangles drawn with it are the garment. Its picture is see-through
+// where there is no cloth.
+RWornAccessory? _carried(String slot, String id, FacetSpec spec) {
+  final top = slot == 'top';
+  final FacetPart? of = top ? FacetParts.top(id) : FacetParts.bottom(id);
+  if (of == null) return null;
+  final label = of.label;
+  // (Its first colourway; and the same garment in another colour, to
+  // tell its cloth from the skin: only the cloth changes.)
+  final channel = top ? ColorChannel.top : ColorChannel.bottom;
+  final colour = of.colorways.isEmpty
+      ? (top ? 0xFFE4E2DE : 0xFF7C9CC2)
+      : of.colorways.first.colors[channel] ?? 0xFFE4E2DE;
+  FacetSpec? dressed(int c) => realisticClothesSpec(
+    spec,
+    top: top ? id : null,
+    bottom: top ? null : id,
+    topColor: top ? c : null,
+    bottomColor: top ? null : c,
+  );
+  final worn = dressed(colour), other = dressed(colour ^ 0x00808080);
+  if (worn == null || other == null) return null;
+  final m = FacetModel.build(worn, FacetLook.r1080);
+  final size = m.pageSize, page = m.bodyPage;
+  final skin = FacetModel.build(other, FacetLook.r1080).bodyPage;
+  if (skin.length != page.length) return null;
+  // (Its thread, buttons and prints keep their colours: cloth is also
+  // whatever lies within two texels of cloth.)
+  final isCloth = Uint8List(size * size);
+  for (var y = 0; y < size; y++) {
+    for (var x = 0; x < size; x++) {
+      if (page[y * size + x] == skin[y * size + x]) continue;
+      for (var dy = -2; dy <= 2; dy++) {
+        for (var dx = -2; dx <= 2; dx++) {
+          final yy = y + dy, xx = x + dx;
+          if (yy >= 0 && yy < size && xx >= 0 && xx < size) {
+            isCloth[yy * size + xx] = 1;
+          }
+        }
+      }
+    }
+  }
+  bool cloth(double u, double v) {
+    final x = (u * size).floor().clamp(0, size - 1);
+    final y = (v * size).floor().clamp(0, size - 1);
+    return isCloth[y * size + x] == 1;
+  }
+
+  final part = RPart('wear_$slot', RPage.accessory, slot: slot);
+  final bind = facetBindJoints(worn);
+  final corners = <(double, double)>[];
+  var u0 = 1.0, v0 = 1.0, u1 = 0.0, v1 = 0.0;
+  for (final name in const ['body', 'under', 'tail', 'skirt', 'hem']) {
+    final fm = m.parts[name];
+    if (fm == null) continue;
+    final mesh = fm.mesh;
+    final p = mesh.positions, nr = mesh.normals, uv = mesh.uvs;
+    final made = <int, int>{};
+    final idx = mesh.indices;
+    for (var t = 0; t + 2 < idx.length; t += 3) {
+      final a = idx[t], b = idx[t + 1], c = idx[t + 2];
+      final mu = (uv[a * 2] + uv[b * 2] + uv[c * 2]) / 3;
+      final mv = (uv[a * 2 + 1] + uv[b * 2 + 1] + uv[c * 2 + 1]) / 3;
+      var on = cloth(mu, mv) ? 1 : 0;
+      for (final k in [a, b, c]) {
+        if (cloth(
+          mu + (uv[k * 2] - mu) * 0.7,
+          mv + (uv[k * 2 + 1] - mv) * 0.7,
+        )) {
+          on++;
+        }
+      }
+      if (on < 2) continue;
+      for (final k in [a, b, c]) {
+        part.idx.add(
+          made.putIfAbsent(k, () {
+            final weight = <int, double>{};
+            for (var j = 0; j < 4; j++) {
+              final wk = fm.weights[k * 4 + j];
+              if (wk > 0) {
+                weight.update(
+                  fm.joints[k * 4 + j],
+                  (v) => v + wk,
+                  ifAbsent: () => wk,
+                );
+              }
+            }
+            final u = uv[k * 2], v = uv[k * 2 + 1];
+            u0 = math.min(u0, u);
+            u1 = math.max(u1, u);
+            v0 = math.min(v0, v);
+            v1 = math.max(v1, v);
+            corners.add((u, v));
+            // (The base set builds a body with its arms straight down;
+            // this skin is bound with them out in an A: a sleeve is
+            // swung out with its arm, about the shoulder.)
+            var at = (p[k * 3], p[k * 3 + 1], p[k * 3 + 2]);
+            var facing = (nr[k * 3], nr[k * 3 + 1], nr[k * 3 + 2]);
+            for (final (side, joint) in const [(1.0, 'L'), (-1.0, 'R')]) {
+              var on = 0.0;
+              weight.forEach((j, w) {
+                final name = facetJoints[j];
+                if (name.endsWith(joint) &&
+                    (name.contains('Arm') || name.startsWith('hand'))) {
+                  on += w;
+                }
+              });
+              if (on <= 0) continue;
+              final about = bind['upperArm$joint']!;
+              final turn = side * realisticBindArm * math.pi / 180 * on;
+              final c = math.cos(turn), sn = math.sin(turn);
+              final dx = at.$1 - about.x, dy = at.$2 - about.y;
+              at = (
+                about.x + dx * c - dy * sn,
+                about.y + dx * sn + dy * c,
+                at.$3,
+              );
+              facing = (
+                facing.$1 * c - facing.$2 * sn,
+                facing.$1 * sn + facing.$2 * c,
+                facing.$3,
+              );
+            }
+            return part.add(at, facing, u, v, weight);
+          }),
+        );
+      }
+    }
+  }
+  if (part.count == 0) return null;
+  final x0 = (u0 * size).floor().clamp(0, size - 1);
+  final y0 = (v0 * size).floor().clamp(0, size - 1);
+  final x1 = (u1 * size).ceil().clamp(x0 + 1, size);
+  final y1 = (v1 * size).ceil().clamp(y0 + 1, size);
+  final w = x1 - x0, h = y1 - y0;
+  final rgba = Uint8List(w * h * 4);
+  for (var y = 0; y < h; y++) {
+    for (var x = 0; x < w; x++) {
+      final i = (y0 + y) * size + x0 + x, o = (y * w + x) * 4;
+      final c = page[i];
+      rgba[o] = (c >> 16) & 255;
+      rgba[o + 1] = (c >> 8) & 255;
+      rgba[o + 2] = c & 255;
+      rgba[o + 3] = isCloth[i] == 1 ? 255 : 0;
+    }
+  }
+  for (final (k, (u, v)) in corners.indexed) {
+    part.uv[k * 2] = (u * size - x0) / w;
+    part.uv[k * 2 + 1] = (v * size - y0) / h;
+  }
+  return RWornAccessory(
+    slot,
+    id,
+    label,
+    part,
+    rgba,
+    w,
+    h,
+    covers: top
+        ? const [
+            'chest',
+            'belly',
+            'upperArmTopL',
+            'upperArmTopR',
+            'upperArmBottomL',
+            'upperArmBottomR',
+          ]
+        : const [
+            'hips',
+            'thighL',
+            'thighR',
+            'shinTopL',
+            'shinTopR',
+            'shinBottomL',
+            'shinBottomR',
+          ],
+  );
 }
 
 // The outline of the head the base set builds for [spec]: its 'head'
