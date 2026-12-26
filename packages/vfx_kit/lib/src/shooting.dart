@@ -19,6 +19,7 @@ import 'racing.dart' show racingFrame, tyreSmokePuff, tyreSmokes;
 
 part 'driving.dart';
 part 'more.dart';
+part 'walking.dart';
 part 'wasteland.dart';
 
 /// The colours the tintable shooting effects can be given.

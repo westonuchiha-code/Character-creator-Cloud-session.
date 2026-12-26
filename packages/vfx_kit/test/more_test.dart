@@ -38,7 +38,20 @@ import 'package:vfx_kit/vfx_kit.dart';
 
 void main() {
   test('the groups, in the library after the wasteland effects', () {
-    expect(moreEffectGroups.keys, ['Driving']);
+    expect(moreEffectGroups.keys, ['Driving', 'Walking']);
+    expect(walkingEffects.map((e) => e.name), [
+      'step_sand',
+      'step_snow',
+      'step_puddle',
+      'step_grass',
+      'door_light',
+      'food_steam',
+      'chimney_smoke',
+      'bin_flies',
+      'fireflies',
+      'leaves_fall',
+      'campfire_sparks',
+    ]);
     expect(drivingEffects.map((e) => e.name), [
       'wall_sparks',
       'speed_lines',
@@ -133,6 +146,77 @@ void main() {
     expect(hues.length, greaterThanOrEqualTo(5));
     expect(confettiFall.tile, isTrue);
     expect(speedLinesSide.tile, isTrue);
+  });
+
+  test('walking: each has its own shape from the start', () {
+    FxImage at(VfxEffect fx, double t) =>
+        renderFrame(fx, t, size: exportFrameSize(fx));
+    // Four steps, four colours: what is drawn is mostly sand, white,
+    // blue and green.
+    (int, int, int) mean(VfxEffect fx) {
+      var r = 0, g = 0, b = 0, n = 0;
+      for (final f in renderFrames(fx, size: exportFrameSize(fx))) {
+        for (var i = 0; i < f.rgba.length; i += 4) {
+          if (f.rgba[i + 3] < 200) continue;
+          r += f.rgba[i];
+          g += f.rgba[i + 1];
+          b += f.rgba[i + 2];
+          n++;
+        }
+      }
+      return (r ~/ n, g ~/ n, b ~/ n);
+    }
+
+    final sand = mean(stepSand), puddle = mean(stepPuddle);
+    final grass = mean(stepGrass), snow = mean(stepSnow);
+    expect(sand.$1, greaterThan(sand.$3 + 40));
+    expect(puddle.$3, greaterThan(puddle.$1 + 40));
+    expect(grass.$2, greaterThan(grass.$1 + 30));
+    expect(grass.$2, greaterThan(grass.$3 + 30));
+    expect(snow.$1 + snow.$2 + snow.$3, greaterThan(540));
+    // The puddle's ripple runs out along the ground: wide and low.
+    final (pw, _) = _box(at(stepPuddle, 0.25));
+    expect(pw, greaterThan(exportFrameSize(stepPuddle) ~/ 2));
+    // The door's light: a tall thin slit first, a wide wedge after.
+    final (w0, h0) = _box(at(doorLight, 0.02));
+    final (w1, h1) = _box(at(doorLight, 0.6));
+    expect(h0, greaterThan(w0 * 6));
+    expect(w1, greaterThan(w0 * 4));
+    expect(h1, greaterThanOrEqualTo(h0 - 2));
+    // Steam and sparks rise from the pivot; chimney smoke leans right.
+    for (final fx in [foodSteam, campfireSparks, chimneySmoke]) {
+      final n = exportFrameSize(fx), py = (fx.pivotY * n).round();
+      final f = at(fx, 0.5);
+      for (var y = py + 4; y < n; y++) {
+        for (var x = 0; x < n; x++) {
+          expect(f.rgba[(y * n + x) * 4 + 3], lessThan(90), reason: fx.name);
+        }
+      }
+    }
+    final cn = exportFrameSize(chimneySmoke);
+    final cf = at(chimneySmoke, 1.0);
+    var leftOf = 0, rightOf = 0;
+    final cx = (chimneySmoke.pivotX * cn).round();
+    for (var y = 0; y < cn ~/ 2; y++) {
+      for (var x = 0; x < cn; x++) {
+        if (cf.rgba[(y * cn + x) * 4 + 3] < 90) continue;
+        x < cx ? leftOf++ : rightOf++;
+      }
+    }
+    expect(rightOf, greaterThan(leftOf * 2));
+    expect(leavesFall.tile, isTrue);
+    // Loops that go on: flies, fireflies, leaves, steam, smoke, sparks.
+    expect(walkingEffects.where((e) => e.loop).map((e) => e.name), [
+      'food_steam',
+      'chimney_smoke',
+      'bin_flies',
+      'fireflies',
+      'leaves_fall',
+      'campfire_sparks',
+    ]);
+    // The gloom emote is there with the others.
+    expect(emoteGlyphs.keys, contains('gloom'));
+    expect(emoteSprite('gloom').width, emoteSize);
   });
 
   test('skid marks: a strip that meets itself, a start that joins on', () {

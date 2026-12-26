@@ -4,7 +4,10 @@
 part of 'shooting.dart';
 
 /// The later groups, in the order they are shown.
-final moreEffectGroups = <String, List<VfxEffect>>{'Driving': drivingEffects};
+final moreEffectGroups = <String, List<VfxEffect>>{
+  'Driving': drivingEffects,
+  'Walking': walkingEffects,
+};
 
 /// The group of the [moreEffectGroups] effect called [name], or null.
 String? moreGroupOf(String name) {

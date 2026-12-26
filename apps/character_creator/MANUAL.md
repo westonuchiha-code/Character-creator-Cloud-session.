@@ -3131,7 +3131,8 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Emotes, Shooting, Wasteland, Driving.**
+Field, Emotes, Shooting, Wasteland, Driving,
+Walking.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3192,7 +3193,9 @@ Field, Emotes, Shooting, Wasteland, Driving.**
   light over an exit spot, and a low curtain of rising motes along the
   edge of an area (2 m; set copies side by side). The exit markers can be
   **tinted** like the magic.
-- Emotes: small emote bubbles (5 frames, holding the last).
+- Emotes: small emote bubbles (5 frames, holding the last): surprise,
+  question, sad, love, anger, sweat drop, music, silence, sleep, idea,
+  gloom.
 - Shooting: everything a gun fight needs, 24 effects. **Muzzle flashes**
   for a pistol, rapid fire (looping while the trigger is held), a
   shotgun, a big cannon and an energy gun, each with its smoke and, where
@@ -3228,6 +3231,11 @@ Field, Emotes, Shooting, Wasteland, Driving.**
   confetti shot up and confetti coming down. The **tyre smoke** (in the
   Effects group) can now be coloured: left/right picks white, red,
   blue, yellow, green, pink or purple. Flat effects only.
+- Walking: small things for walking round a town or the country. A
+  step in sand, snow, a puddle and grass (dust is in the first group);
+  the light of a door opening; steam off food; chimney smoke; flies
+  round a bin; fireflies; falling leaves (laid side by side like snow);
+  a campfire's sparks. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

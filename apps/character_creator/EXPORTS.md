@@ -6727,6 +6727,34 @@ Tests: `packages/vfx_kit/test/more_test.dart`,
 `dart run tool/shooting_sheet.dart <dir> wall_sparks,speed_lines,skid_mark,car_bonk,confetti`
 in `packages/vfx_kit`.
 
+### Walking around
+
+Eleven effects for a town or the open country, the Effects screen's
+**Walking** group, made and exported like the shooting effects (same
+files, about 40 pixels a metre, all `alpha` with a dark and a light
+tone each). Already in the library and not made again: a step in dust
+(`footstep_dust`), landing (`landing_dust`), a chest opening
+(`chest_open_sparkle`), a found item (`treasure_sparkle`,
+`interact_sparkle`, `item_pickup`), a door's dust (`door_dust`); the
+feelings over a head are the emotes below.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `step_sand` | grains kicked up and back in a low fan | the foot as it lands (`feet`); as drawn the walker goes right |
+| `step_snow` | white clumps hopping up, a puff of powder | the foot (`feet`) |
+| `step_puddle` | a crown of drops and a flat ripple out both ways | the foot (`feet`) |
+| `step_grass` | blades flicked up, turning over | the foot (`feet`) |
+| `door_light` | a bright slit the door's height, then a wedge of warm light across the floor, motes in it; it draws in again at the end | the foot of the door's opening edge (`feet`), light falling to the right; mirror for the other way; hold a middle frame while the door stands open |
+| `food_steam` | **loop**: three thin wisps swaying up | the top of the dish or cup (`feet`) |
+| `chimney_smoke` | **loop**: grey puffs rising, growing, leaning to the right | the chimney's top (`feet`); mirror for the other wind |
+| `bin_flies` | **loop**: dark specks circling, flickering pale | just over the bin (`feet`) |
+| `fireflies` | **loop**: lights that swell, go out to a dark speck and come again, drifting | the ground under a 2 m patch (`feet`) |
+| `leaves_fall` | **loop, tile**: red, orange, yellow and brown leaves coming down | a 2 m tile from the ground up, like `snow` |
+| `campfire_sparks` | **loop**: a narrow column of sparks wavering up, one snapping off now and then | the top of the fire (`feet`); stand a fire under it (`fire_wood_small`) |
+
+Tests and review sheet as Driving above
+(`dart run tool/shooting_sheet.dart <dir> step_,door_light,food_steam,chimney,bin_flies,fireflies,leaves_fall,campfire`).
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
@@ -6780,7 +6808,8 @@ most are under 1,500 triangles.
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 
 Old-JRPG speech bubbles that pop up above a head: `exclaim`, `question`,
-`sad`, `heart`, `anger`, `sweat`, `music`, `dots`, `zzz`, `idea`. Pixel
+`sad`, `heart`, `anger`, `sweat`, `music`, `dots`, `zzz`, `idea`,
+`gloom` (dark lines hanging over a frown). Pixel
 art authored as grids in `packages/vfx_kit/lib/src/emotes.dart`, Sega
 Genesis 9-bit palette only (channels 0, 36, 73, 109, 146, 182, 219, 255;
 the orange accent is on that grid too). 24x24 frames, 4-frame pop-in
