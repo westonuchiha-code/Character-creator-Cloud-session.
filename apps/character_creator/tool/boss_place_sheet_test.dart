@@ -14,6 +14,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighting_kit/lighting_kit.dart' show shadowImage;
 import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -55,6 +56,7 @@ void main() {
         Vector3(0, 1, 0),
         battleFacing(b, spot, party: false),
       );
+    final shade = MonsterShadow(ape, await shadowImage());
     // (The party's spots: a post a person's height on each.)
     final posts = Node(name: 'party');
     for (final s in b.party) {
@@ -106,6 +108,7 @@ void main() {
       ..fogColor = d.sky;
     scene.root
       ..add(v.root)
+      ..add(shade.root)
       ..add(ape.root)
       ..add(posts);
     v.light(scene);

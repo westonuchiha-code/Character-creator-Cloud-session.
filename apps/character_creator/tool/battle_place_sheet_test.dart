@@ -17,6 +17,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighting_kit/lighting_kit.dart' show shadowImage;
 import 'package:monster_kit/monster_kit.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -58,6 +59,7 @@ void main() {
           Vector3(0, 1, 0),
           battleFacing(b, b.huge!, party: false),
         );
+      final shade = MonsterShadow(ape, await shadowImage());
       Node posts(List<BattleSpot> spots, int colour, double h) {
         final n = Node(name: 'posts');
         for (final s in spots) {
@@ -167,11 +169,13 @@ void main() {
         ..add(v.root)
         ..add(party)
         ..add(car)
+        ..add(shade.root)
         ..add(ape.root)
         ..add(group);
       v.light(scene);
       for (final (i, (name, c, o, huge)) in views.indexed) {
         ape.root.visible = huge;
+        shade.root.visible = huge;
         group.visible = !huge;
         final img = await renderer.renderImage(
           scene,
