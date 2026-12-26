@@ -267,8 +267,9 @@ void main() {
   testWidgets('the ready-made rooms are made in the background', (
     tester,
   ) async {
+    final make = ReadyRooms.make;
     addTearDown(() {
-      ReadyRooms.make = _realMake;
+      ReadyRooms.make = make;
       ReadyRooms.inline = true;
       ReadyRooms.forget();
     });
@@ -386,7 +387,10 @@ void main() {
     await tester.pump();
     expect((r.spotting, padScopes.isEmpty), (false, true));
     r.stopWalk();
-    await answerName(tester, '', ask: false);
+    // (Its making finishes here, not in a later test's time.)
+    for (var i = 0; i < 12; i++) {
+      await answerName(tester, '', ask: false);
+    }
     expect(tester.takeException(), isNull);
   });
 
@@ -484,8 +488,6 @@ void main() {
 class _NoContext extends Fake implements BuildContext {}
 
 const _ps1 = FacetLook.ps1;
-
-final _realMake = ReadyRooms.make;
 
 /// One room, named after the isolate that made it.
 List<RoomDesign> _whereMade(int _) => [
