@@ -1848,6 +1848,7 @@ final moves = <Move>[
   ...mannerMoves,
   ...climbMoves,
   ...emotionPoses,
+  ...photoPoses,
   ...rideMoves,
   ...energyMoves,
   ...brushMoves,
@@ -1975,7 +1976,17 @@ AnimationClip buildClip(Move m, Character c) {
   _floorFeet(c, clip, own, keys);
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
   // (an emotion pose's toes, knees and shoes kept on the floor as made)
-  if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
+  if (c.rig == 'human' && photoStand[m.id] != null) {
+    // (a model pose's standing feet, each set on the floor)
+    standFeet(
+      c.root,
+      c.joints,
+      clip,
+      keys.length,
+      () => restPose(c),
+      photoStand[m.id]!,
+    );
+  } else if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
     keepOnFloor(c.root, c.joints, clip, keys.length);
   }
   // (an emotion pose with one hand laid on the figure: the other arm is

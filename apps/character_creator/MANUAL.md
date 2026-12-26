@@ -559,8 +559,8 @@ character: they only change how it is shown.*
   Energy, JRPG world, the JRPG field
   groups (turn; step, strafe and push;
   jump back and fall; sit and get up; items; ladder and ledge; door and hand
-  over), Climbing and ledges, Grooves and Hip hop steps, and the
-  Emotions groups (below).
+  over), Climbing and ledges, Grooves and Hip hop steps, the
+  Emotions groups and Model poses (both below).
   With gear held, moves that don't suit it are marked with a hand icon: the
   gear is put away while they play. The exported .glb says the same in
   each clip (`gear: held` or `stowed`), so a game or Clip Studio hides
@@ -656,8 +656,28 @@ character: they only change how it is shown.*
   need. Kneeling and squatting keep to the floor. Every one goes into
   the exported `.glb` naming its mood and the mood's face textures
   (EXPORTS.md, Emotions).
+- **Model poses**: poses to show a character in, and to check a new
+  body or outfit on. Each is held with a little life in it (breathing, a
+  small shift of the weight) and loops: hands on hips turned away and
+  looking back; hands on hips with a hip out and the legs crossed; the
+  lookout (side on, a knee raised, a hand shading the eyes); sitting on
+  the floor leaning back on the hands with a leg kicked up; a shoulder
+  on a wall with the ankles crossed and a hand to the forehead; ten
+  standing fashion poses (looking back over the shoulder, a hand in the
+  hair, hands behind the head, a hand on the hip looking aside, leaning
+  forward with a hand on the thigh, hands together in front, holding the
+  other elbow, a foot forward, hands on the belt, side on with the arms
+  folded); a foot kicked up behind with a smile; the power stance; a fore
+  arm on the head with a thumb in the pocket. The one-sided ones also
+  come mirrored. The hands are put on each character's own hips, head,
+  thigh, belt, pocket or elbow, and on the floor when sitting, so they
+  fit every body and size. The wall of the leaning pose is not drawn
+  here; the exported `.glb` says which side leans and where the wall
+  stands (EXPORTS.md, Model poses). All of them are also on the Pose
+  page and go into the exported `.glb`.
 - **Pose**: the pose used for the saved picture and the exported `.png`
-  ("As on stage", or a list of portrait poses).
+  ("As on stage", or a list of portrait poses, the model poses among
+  them).
   The list of poses is also written in the exported `.glb`
   (`clipSet.poses`: each pose's move and the second it is stopped at), so
   a game can strike the same poses.

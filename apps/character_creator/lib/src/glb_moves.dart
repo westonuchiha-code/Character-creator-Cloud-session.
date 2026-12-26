@@ -19,7 +19,9 @@ import 'moves/moves.dart';
 import 'moves/moves_brush.dart'
     show brushMoveIds, brushPaint, brushPlays, brushSolved;
 import 'moves/moves_jrpg.dart' show jrpgLimit;
-import 'moves/moves_emotion.dart' show emotionPoses, moodOfMove;
+import 'moves/hand_place.dart' show wallContact;
+import 'moves/moves_emotion.dart'
+    show emotionPoses, moodOfMove, photoPoseIds, photoSeat, photoWall;
 import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
@@ -170,6 +172,8 @@ final Map<String, ClipUse> gameClips = {
   for (final id in mannerIds) id: _f('manners'),
   // ---- a body pose for every mood (moves_emotion.dart)
   for (final m in emotionPoses) m.id: _f('emotion'),
+  // ---- model poses (moves_photo.dart), the mirrored twins too
+  for (final id in photoPoseIds) id: _f('pose'),
   'taunt': _f('emote'),
   'angryFists': _f('emote'),
   'startled': _f('emote'),
@@ -226,6 +230,20 @@ List<String> glbMoveIds({
         (!brushPaint.containsKey(id) || brushPlays(id, brush)))
       id,
 ];
+
+/// Where the wall of a leaning pose stands for [rig]: the side of the
+/// body it is on, the plane `x = <x>` in the character's own space (+x
+/// is its left; it faces +z, so the wall runs along the way it faces),
+/// and how high up the body touches it.
+Map<String, Object?> _wall(Character rig, AnimationClip clip, String side) {
+  final at = wallContact(rig.root, rig.joints, clip, side);
+  restPose(rig);
+  return {
+    'side': side == 'L' ? 'left' : 'right',
+    'x': _r(at.x),
+    'touchHeight': _r(at.y),
+  };
+}
 
 /// A skeleton of [model]'s joints (as instantiateFacet builds them,
 /// without the meshes and pages) for the moves to be played on;
@@ -467,6 +485,11 @@ FacetClip bakeGlbClip(
       // Held props (held_props.dart, EXPORTS.md "Props"): which, on which
       // attach node, and when it is in the hand.
       'props': ?clipProps(id),
+      // A pose that leans on a wall (moves_photo.dart): where the wall
+      // stands for this character (EXPORTS.md "Model poses").
+      if (photoWall[id] case final side?) 'wall': _wall(rig, clip, side),
+      // A pose that sits on the floor.
+      if (photoSeat.containsKey(id)) 'onFloor': true,
       // Cues (a vape spell's cloud at the exhale; a limit break's hits
       // and smoke): EXPORTS.md.
       if (events != null)
