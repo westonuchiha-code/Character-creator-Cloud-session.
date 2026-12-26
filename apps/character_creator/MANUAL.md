@@ -2129,8 +2129,7 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   network), wooded hills (Meadow hollow, Track kit circuit), a city
   skyline (Interchange, Town streets), mountains (Cedar pass, Snowy
   mountain town), a harbour (The works) or desert rocks: low dunes with
-  flat-topped red rocks behind (Railway yard, Roadside camp, Desert
-  ruins). Far peaks stand as high in
+  flat-topped red rocks behind (Railway yard, Desert ruins). Far peaks stand as high in
   the sky round a small area as round a big one, and under snow the
   land past the area's edge is white too. A skyline's city stands small
   and far behind the town's own roofs, not over the streets. Far
@@ -2597,12 +2596,21 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   - **Graveyard** (outdoors): a path of cracked slabs from an arch,
     leaning stones, open graves, glowing flowers and grass gone wild;
     try it at night (time of day).
-  - **Roadside camp** (outdoors): tents round a campfire behind a
-    sandbag wall, a lookout scaffold.
+  - **Roadside camp** (outdoors): army tents in a clearing, trees close
+    behind them, a campfire with tables and stools round it, sandbags
+    and braziers at the way in, a lookout scaffold.
   - **Desert ruins** (outdoors): buttes and mounds round the walls and
     fallen slabs of a lost building, a chest inside.
   - **Windmill farm** (outdoors): the windmill, a hut and a well, a
     fenced plot of sunflowers, hay heaps and a hand cart.
+  - **Farmhouse kitchen**: a table laid for a meal, glass cupboards, a
+    fridge, the range, sink and jar shelves, sacks and fruit crates.
+  - **Reception room**: marble floor, padded dark red walls, a long
+    table with chairs, sofas round a glass table, cabinets and urns.
+  - **Loading yard** (outdoors): a corrugated workshop and a bare
+    concrete shed with an open bay, crates, drums, tyres and cones.
+  - **Dockside** (outdoors): two green sheds with iron roofs by open
+    water, boats pulled up, mooring posts, nets, containers, floodlights.
 - **Palace checker**: a floor finish of cream and rose marble squares
   with gilt lines (the Palace hall's floor).
 - **Railway** (the picker's Railway group): a **goods van**, a **tank

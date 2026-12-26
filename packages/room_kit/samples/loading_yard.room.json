@@ -1,0 +1,613 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Loading yard",
+  "width": 48,
+  "depth": 36,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "phConcrete",
+  "walls": "hedge",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#8CC8F0",
+  "openings": [],
+  "objects": [
+    {
+      "id": "inContainer1",
+      "type": "inContainer",
+      "x": 42,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres1",
+      "type": "wcTyres",
+      "x": 20,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres2",
+      "type": "wcTyres",
+      "x": 20,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum1",
+      "type": "wcDrum",
+      "x": 1,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum2",
+      "type": "wcDrum",
+      "x": 1,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "rust"
+    },
+    {
+      "id": "vgBarrel1",
+      "type": "vgBarrel",
+      "x": 1,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "vgBarrel2",
+      "type": "vgBarrel",
+      "x": 1,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "tar"
+    },
+    {
+      "id": "tkCrate1",
+      "type": "tkCrate",
+      "x": 4,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate2",
+      "type": "tkCrate",
+      "x": 6,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 8,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "avWarnPosts1",
+      "type": "avWarnPosts",
+      "x": 22,
+      "z": 18,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avWarnPosts2",
+      "type": "avWarnPosts",
+      "x": 41,
+      "z": 20,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "sfBarricade1",
+      "type": "sfBarricade",
+      "x": 39,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet1",
+      "type": "dgPallet",
+      "x": 40,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet2",
+      "type": "dgPallet",
+      "x": 42,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate3",
+      "type": "tkCrate",
+      "x": 44,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "sfCone1",
+      "type": "sfCone",
+      "x": 26,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate4",
+      "type": "tkCrate",
+      "x": 31,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum3",
+      "type": "wcDrum",
+      "x": 33,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "rust"
+    },
+    {
+      "id": "wcDrum4",
+      "type": "wcDrum",
+      "x": 32,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet3",
+      "type": "dgPallet",
+      "x": 29,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate5",
+      "type": "tkCrate",
+      "x": 27,
+      "z": 26,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "sfCone2",
+      "type": "sfCone",
+      "x": 36,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wkFuelPump1",
+      "type": "wkFuelPump",
+      "x": 45,
+      "z": 21,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "wkFuelPump2",
+      "type": "wkFuelPump",
+      "x": 45,
+      "z": 24,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfBinBags1",
+      "type": "sfBinBags",
+      "x": 44,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "sfBinSquare1",
+      "type": "sfBinSquare",
+      "x": 44,
+      "z": 29,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "inYardLight1",
+      "type": "inYardLight",
+      "x": 3,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "inYardLight2",
+      "type": "inYardLight",
+      "x": 43,
+      "z": 19,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "cbBarrier1",
+      "type": "cbBarrier",
+      "x": 1,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "state": "intact",
+      "flags": {}
+    },
+    {
+      "id": "cbBarrier2",
+      "type": "cbBarrier",
+      "x": 5,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "state": "intact",
+      "flags": {}
+    },
+    {
+      "id": "cbCrates1",
+      "type": "cbCrates",
+      "x": 2,
+      "z": 19,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "state": "intact",
+      "flags": {}
+    },
+    {
+      "id": "sfLampTall1",
+      "type": "sfLampTall",
+      "x": 43,
+      "z": 31,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall2",
+      "type": "sfLampTall",
+      "x": 13,
+      "z": 31,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avCart1",
+      "type": "avCart",
+      "x": 10,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcSacks1",
+      "type": "wcSacks",
+      "x": 14,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_spill1",
+      "type": "dc_spill",
+      "x": 28,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_spill2",
+      "type": "dc_spill",
+      "x": 16,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcDrumTable1",
+      "type": "wcDrumTable",
+      "x": 32,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles1",
+      "type": "tvBottles",
+      "x": 32,
+      "z": 28,
+      "turn": 0,
+      "on": "wcDrumTable1",
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "buildings": [
+    {
+      "id": "workshop",
+      "x": 4,
+      "z": 1,
+      "facing": "front",
+      "width": 16,
+      "depth": 11,
+      "form": "box",
+      "floors": 2,
+      "storey": 3.2,
+      "ground": "shop",
+      "upper": "windows",
+      "roof": "flat",
+      "wall": "metal",
+      "wallColour": "#5C9088",
+      "trim": "#F0DCB0",
+      "accent": "#E8704C",
+      "roofColour": "#50586C",
+      "roofFinish": "standard",
+      "shutter": "none",
+      "sign": true,
+      "stairs": false,
+      "clutter": true,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": false,
+      "acUnits": true,
+      "fireEscape": true,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    },
+    {
+      "id": "shed",
+      "x": 23,
+      "z": 1,
+      "facing": "front",
+      "width": 17,
+      "depth": 12,
+      "form": "box",
+      "floors": 1,
+      "storey": 4.4,
+      "ground": "garage",
+      "upper": "plain",
+      "roof": "flat",
+      "wall": "cast",
+      "wallColour": "#C8B8A8",
+      "trim": "#484858",
+      "accent": "#F0B838",
+      "roofColour": "#686470",
+      "roofFinish": "standard",
+      "shutter": "open",
+      "sign": true,
+      "stairs": false,
+      "clutter": true,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 7.6,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 8.75,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -11.75,
+      "z": 2.0,
+      "facing": 270
+    },
+    {
+      "kind": "npc",
+      "x": 3.2,
+      "z": -1.0,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": -6.2,
+      "z": -1.6,
+      "facing": 0
+    },
+    {
+      "kind": "chest",
+      "x": 10.0,
+      "z": 5.5,
+      "facing": 270
+    }
+  ],
+  "backdrop": "skyline"
+}

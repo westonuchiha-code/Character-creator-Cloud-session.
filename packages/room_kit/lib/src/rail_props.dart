@@ -123,7 +123,8 @@ void _face(NtKit n, List<Vector3> p, Vector3 out, int c, String? tex) {
 
 /// A box from ([x0], [y0], [z0]) to ([x1], [y1], [z1]), its faces cut
 /// into pieces of at most about half a metre so they sort well; its
-/// underside only with [under], its top only with [top].
+/// underside only with [under], its top only with [top], its front only
+/// with [front] (off where windows are set in it).
 void _cube(
   NtKit n,
   double x0,
@@ -136,6 +137,7 @@ void _cube(
   String? tex, {
   bool under = false,
   bool top = true,
+  bool front = true,
   double cut = 0.55,
 }) {
   final lo = Vector3(x0, y0, z0), hi = Vector3(x1, y1, z1);
@@ -158,13 +160,47 @@ void _cube(
 
   final dx = Vector3(x1 - x0, 0, 0), dy = Vector3(0, y1 - y0, 0);
   final dz = Vector3(0, 0, z1 - z0);
-  grid(Vector3(x0, y0, z1), dx, dy, Vector3(0, 0, 1), t.mid);
+  if (front) grid(Vector3(x0, y0, z1), dx, dy, Vector3(0, 0, 1), t.mid);
   grid(lo, dx, dy, Vector3(0, 0, -1), t.mid);
   grid(Vector3(x1, y0, z0), dz, dy, Vector3(1, 0, 0), t.mid);
   grid(lo, dz, dy, Vector3(-1, 0, 0), t.mid);
   if (top) grid(Vector3(x0, y1, z0), dx, dz, Vector3(0, 1, 0), t.light);
   if (under) grid(lo, dx, dz, Vector3(0, -1, 0), t.dark);
   assert(hi.y > lo.y);
+}
+
+/// A panel cut into cells at [xs] and [ys] on the surface [at]: [cell]
+/// gives a cell's colour, or null for one left out. A lit screen and the
+/// housing round it are two calls that fill each other's gaps, so no
+/// face lies behind a lit one (an exported file's faces are sorted, and
+/// one close behind could be drawn over it).
+void _cells(
+  NtKit n,
+  List<double> xs,
+  List<double> ys,
+  Vector3 Function(double x, double y) at,
+  Vector3 out,
+  String? tex,
+  int? Function(int i, int j) cell,
+) {
+  for (var j = 0; j + 1 < ys.length; j++) {
+    for (var i = 0; i + 1 < xs.length; i++) {
+      final c = cell(i, j);
+      if (c == null) continue;
+      _face(
+        n,
+        [
+          at(xs[i], ys[j]),
+          at(xs[i + 1], ys[j]),
+          at(xs[i + 1], ys[j + 1]),
+          at(xs[i], ys[j + 1]),
+        ],
+        out,
+        c,
+        tex,
+      );
+    }
+  }
 }
 
 /// A round turned on a level axis from [o] along [axis]: through
@@ -517,6 +553,31 @@ void _open(ShapeKit k) => _build(k, (n) {
   );
 });
 
+// (The yard engine's cab: its four walls, each cut round two windows.)
+typedef _Wall = ({
+  List<double> xs,
+  List<double> ys,
+  Vector3 Function(double, double) at,
+  Vector3 out,
+});
+bool _cabPane(int i, int j) => j == 2 && (i == 1 || i == 3);
+final _cabWalls = <_Wall>[
+  for (final e in const [-1.0, 1.0]) ...[
+    (
+      xs: const [-1.86, -1.75, -1.25, -1.07, -0.57, -0.46],
+      ys: const [_deck + 0.004, 1.45, 1.87, 2.37, 2.6],
+      at: (z, y) => Vector3(e * 0.78, y, z),
+      out: Vector3(e, 0, 0),
+    ),
+    (
+      xs: const [-0.78, -0.65, -0.15, 0.15, 0.65, 0.78],
+      ys: [_deck + 0.004, 1.45, e > 0 ? 1.98 : 1.87, e > 0 ? 2.42 : 2.37, 2.6],
+      at: (x, y) => Vector3(x, y, e > 0 ? -0.46 : -1.86),
+      out: Vector3(0, 0, e),
+    ),
+  ],
+];
+
 /// A yard engine, 4.6 m long and 2.9 m tall: a long bonnet with vents
 /// and a chimney to the front, a cab behind with lit windows, striped
 /// ends and two round lamps.
@@ -596,7 +657,17 @@ void _engine(ShapeKit k) {
       apex: 2.08,
     );
     // (The cab.)
-    _cube(n, -0.78, y0, -1.86, 0.78, 2.6, -0.46, t, _paint, top: false);
+    for (final w in _cabWalls) {
+      _cells(
+        n,
+        w.xs,
+        w.ys,
+        w.at,
+        w.out,
+        _paint,
+        (i, j) => _cabPane(i, j) ? null : t.mid,
+      );
+    }
     _roof(n, 0.9, 0.82, 2.656, 0.24, _slate, cz: -1.16);
   });
   // (Stripes across both ends of the frame.)
@@ -621,17 +692,16 @@ void _engine(ShapeKit k) {
     }
   });
   _buildAs(k, 'glow', (n) {
-    void pane(double x, double y, double z, double w, double h, Vector3 out) {
-      final u = Vector3(out.z.abs(), 0, out.x.abs()) * (w / 2);
-      final v = Vector3(0, h / 2, 0), o = Vector3(x, y, z);
-      _face(n, [o - u - v, o + u - v, o + u + v, o - u + v], out, _pane, null);
-    }
-
-    for (final sx in const [-1.0, 1.0]) {
-      pane(sx * 0.79, 2.12, -1.5, 0.5, 0.5, Vector3(sx, 0, 0));
-      pane(sx * 0.79, 2.12, -0.82, 0.5, 0.5, Vector3(sx, 0, 0));
-      pane(sx * 0.4, 2.2, -0.45, 0.5, 0.44, Vector3(0, 0, 1));
-      pane(sx * 0.4, 2.12, -1.87, 0.5, 0.5, Vector3(0, 0, -1));
+    for (final w in _cabWalls) {
+      _cells(
+        n,
+        w.xs,
+        w.ys,
+        w.at,
+        w.out,
+        null,
+        (i, j) => _cabPane(i, j) ? _pane : null,
+      );
     }
     final z = Vector3(0, 0, 1);
     for (final x in const [-0.3, 0.3]) {
@@ -647,6 +717,15 @@ void _engine(ShapeKit k) {
   }, lit: true);
 }
 
+// (The station's front: two pairs of panes, a glazing bar across each.)
+const _stationX = [
+  -2.3, -1.87, -1.42, -1.38, -0.93, -0.42, 0.0, //
+  0.42, 0.93, 1.38, 1.42, 1.87, 2.3,
+];
+const _stationY = [0.304, 0.7, 1.06, 1.5, 1.54, 1.94, 2.5];
+bool _stationPane(int i, int j) =>
+    (j == 2 || j == 4) && (i == 1 || i == 3 || i == 8 || i == 10);
+
 /// A station house, 5 m wide and 3.9 m tall, facing +z: boarded walls
 /// on a stone foot, a tiled gable roof out over the platform side on
 /// four posts, a door between two lit windows.
@@ -659,7 +738,16 @@ void _station(ShapeKit k) {
       mid: _steel.mid,
       dark: _steel.dark,
     ), _stone);
-    _cube(n, -hx, 0.304, z0, hx, eave, z1, b, _wood, top: false);
+    _cube(n, -hx, 0.304, z0, hx, eave, z1, b, _wood, top: false, front: false);
+    _cells(
+      n,
+      _stationX,
+      _stationY,
+      (x, y) => Vector3(x, y, z1),
+      Vector3(0, 0, 1),
+      _wood,
+      (i, j) => _stationPane(i, j) ? null : b.mid,
+    );
     // (Corner boards and a rail under the eaves.)
     for (final x in const [-hx, -0.62, 0.52, hx - 0.1]) {
       _cube(
@@ -848,16 +936,15 @@ void _station(ShapeKit k) {
     );
   });
   _buildAs(k, 'glow', (n) {
-    for (final x in const [-1.95, 0.85]) {
-      for (var i = 0; i < 2; i++) {
-        final x0 = x + 0.08 + i * 0.49;
-        _cube(n, x0, 1.06, z1 + 0.004, x0 + 0.45, 1.94, z1 + 0.03, const (
-          light: _lamp,
-          mid: _pane,
-          dark: _pane,
-        ), null);
-      }
-    }
+    _cells(
+      n,
+      _stationX,
+      _stationY,
+      (x, y) => Vector3(x, y, z1),
+      Vector3(0, 0, 1),
+      null,
+      (i, j) => _stationPane(i, j) ? (j == 2 ? _pane : _lamp) : null,
+    );
   }, lit: true);
 }
 

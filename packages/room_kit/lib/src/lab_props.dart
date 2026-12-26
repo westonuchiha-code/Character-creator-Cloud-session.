@@ -124,7 +124,8 @@ void _face(NtKit n, List<Vector3> p, Vector3 out, int c, String? tex) {
 
 /// A box from ([x0], [y0], [z0]) to ([x1], [y1], [z1]), its faces cut
 /// into pieces of at most about half a metre so they sort well; its
-/// underside only with [under], its top only with [top].
+/// underside only with [under], its top only with [top], its front only
+/// with [front] (off where a screen is set in it).
 void _cube(
   NtKit n,
   double x0,
@@ -137,6 +138,7 @@ void _cube(
   String? tex, {
   bool under = false,
   bool top = true,
+  bool front = true,
   double cut = 0.55,
 }) {
   final lo = Vector3(x0, y0, z0), hi = Vector3(x1, y1, z1);
@@ -159,13 +161,47 @@ void _cube(
 
   final dx = Vector3(x1 - x0, 0, 0), dy = Vector3(0, y1 - y0, 0);
   final dz = Vector3(0, 0, z1 - z0);
-  grid(Vector3(x0, y0, z1), dx, dy, Vector3(0, 0, 1), t.mid);
+  if (front) grid(Vector3(x0, y0, z1), dx, dy, Vector3(0, 0, 1), t.mid);
   grid(lo, dx, dy, Vector3(0, 0, -1), t.mid);
   grid(Vector3(x1, y0, z0), dz, dy, Vector3(1, 0, 0), t.mid);
   grid(lo, dz, dy, Vector3(-1, 0, 0), t.mid);
   if (top) grid(Vector3(x0, y1, z0), dx, dz, Vector3(0, 1, 0), t.light);
   if (under) grid(lo, dx, dz, Vector3(0, -1, 0), t.dark);
   assert(hi.y > lo.y);
+}
+
+/// A panel cut into cells at [xs] and [ys] on the surface [at]: [cell]
+/// gives a cell's colour, or null for one left out. A lit screen and the
+/// housing round it are two calls that fill each other's gaps, so no
+/// face lies behind a lit one (an exported file's faces are sorted, and
+/// one close behind could be drawn over it).
+void _cells(
+  NtKit n,
+  List<double> xs,
+  List<double> ys,
+  Vector3 Function(double x, double y) at,
+  Vector3 out,
+  String? tex,
+  int? Function(int i, int j) cell,
+) {
+  for (var j = 0; j + 1 < ys.length; j++) {
+    for (var i = 0; i + 1 < xs.length; i++) {
+      final c = cell(i, j);
+      if (c == null) continue;
+      _face(
+        n,
+        [
+          at(xs[i], ys[j]),
+          at(xs[i + 1], ys[j]),
+          at(xs[i + 1], ys[j + 1]),
+          at(xs[i], ys[j + 1]),
+        ],
+        out,
+        c,
+        tex,
+      );
+    }
+  }
 }
 
 /// A round turned on a level axis from [o] along [axis]: through
@@ -544,6 +580,17 @@ void _deckOf(ShapeKit k, bool ramp) {
   }, lit: true);
 }
 
+// (The tank machine's gauge: a screen over three small lamps.)
+const _gaugeX = [0.5, 0.56, 0.58, 0.68, 0.74, 0.84, 0.9, 1.0, 1.04, 1.1];
+const _gaugeY = [0.344, 0.42, 0.52, 0.6, 0.9, 0.96];
+Vector3 _onGauge(double x, double y) => Vector3(x, y, 0.72);
+int? _gauge(int i, int j) => switch ((i, j)) {
+  (>= 1 && <= 7, 3) => _green,
+  (2 || 6, 1) => _greenPale,
+  (4, 1) => _beam,
+  _ => null,
+};
+
 /// A tank machine, 2.9 m long and 1.75 m tall: a fat yellow tank lying
 /// in a teal cradle, four stubby pipes standing on it, a hatch wheel, a
 /// gauge box with a lit screen on its front.
@@ -591,8 +638,29 @@ void _tank(ShapeKit k) {
         apex: cy + r + 0.25,
       );
     }
-    // (The gauge box, before the tank.)
-    _cube(n, 0.5, 0.344, 0.64, 1.1, 0.96, 0.72, t, _paint, under: true);
+    // (The gauge box, before the tank, its front cut round what glows.)
+    _cube(
+      n,
+      0.5,
+      0.344,
+      0.64,
+      1.1,
+      0.96,
+      0.72,
+      t,
+      _paint,
+      under: true,
+      front: false,
+    );
+    _cells(
+      n,
+      _gaugeX,
+      _gaugeY,
+      _onGauge,
+      Vector3(0, 0, 1),
+      _paint,
+      (i, j) => _gauge(i, j) == null ? t.mid : null,
+    );
     _drum(
       n,
       Vector3(-0.6, 0.94, r + 0.024),
@@ -608,27 +676,7 @@ void _tank(ShapeKit k) {
     );
   });
   _buildAs(k, 'glow', (n) {
-    _cube(n, 0.56, 0.6, 0.726, 1.04, 0.9, 0.736, const (
-      light: _green,
-      mid: _green,
-      dark: _green,
-    ), null);
-    for (var i = 0; i < 3; i++) {
-      final x = 0.58 + i * 0.16;
-      _cube(
-        n,
-        x,
-        0.42,
-        0.726,
-        x + 0.1,
-        0.52,
-        0.74,
-        i == 1
-            ? const (light: _beamPale, mid: _beam, dark: _beam)
-            : const (light: _greenPale, mid: _green, dark: _green),
-        null,
-      );
-    }
+    _cells(n, _gaugeX, _gaugeY, _onGauge, Vector3(0, 0, 1), null, _gauge);
   }, lit: true);
 }
 
@@ -712,6 +760,20 @@ void _generators(ShapeKit k) {
   }, lit: true);
 }
 
+// (The desk's keys: three rows of nine on its board, some left out.)
+final _keysX = [
+  -0.94,
+  for (var i = 0; i < 9; i++) ...[-0.8 + i * 0.18, -0.68 + i * 0.18],
+  0.94,
+];
+const _keysV = [0.0, 0.14, 0.32, 0.41, 0.59, 0.68, 0.86, 1.0];
+int? _key(int i, int j) {
+  if (i.isEven || j.isEven) return null;
+  final at = i ~/ 2, row = j ~/ 2;
+  if ((at * 7 + row * 5) % 6 == 0) return null;
+  return const [_beam, _green, 0xFFFFC860, 0xFFFF8878][(at * 3 + row) % 4];
+}
+
 /// A control desk, 1.9 m wide and 1.35 m tall, its operator's side to
 /// +z: a wedge of a body, a sloping board of lit keys and a wide screen
 /// standing at the back with plain bars and a wave on it.
@@ -726,13 +788,6 @@ void _desk(ShapeKit k) {
     // (The board: its slope, its ends, its lip.)
     for (var i = 0; i < 4; i++) {
       final a = -0.94 + i * 0.47;
-      _face(
-        n,
-        [on(a, 0), on(a + 0.47, 0), on(a + 0.47, 1), on(a, 1)],
-        out,
-        s.mid,
-        _iron,
-      );
       _face(
         n,
         [
@@ -782,6 +837,15 @@ void _desk(ShapeKit k) {
         _paint,
       );
     }
+    _cells(
+      n,
+      _keysX,
+      _keysV,
+      on,
+      out,
+      _iron,
+      (i, j) => _key(i, j) == null ? s.mid : null,
+    );
     for (final e in const [-0.94, 0.94]) {
       _face(
         n,
@@ -801,67 +865,71 @@ void _desk(ShapeKit k) {
     for (final x in const [-0.5, 0.4]) {
       _cube(n, x, y1 + 0.004, -0.36, x + 0.1, y1 + 0.07, -0.26, s, _iron);
     }
-    _cube(n, -0.8, y1 + 0.074, -0.38, 0.8, 1.52, -0.24, t, _paint, under: true);
+    _cube(
+      n,
+      -0.8,
+      y1 + 0.074,
+      -0.38,
+      0.8,
+      1.52,
+      -0.24,
+      t,
+      _paint,
+      under: true,
+      front: false,
+    );
+    _cells(
+      n,
+      const [-0.8, -0.72, -0.24, 0.24, 0.72, 0.8],
+      const [y1 + 0.074, 1.04, 1.46, 1.52],
+      (x, y) => Vector3(x, y, -0.24),
+      Vector3(0, 0, 1),
+      _paint,
+      (i, j) => i > 0 && i < 4 && j == 1 ? null : t.mid,
+    );
   });
   _buildAs(k, 'glow', (n) {
-    // (The screen and its picture, standing a little off it.)
-    void flat(double x0, double a, double x1, double b, double z, int c) =>
+    // (The screen: upright strips side by side, each cut where its
+    // picture starts and ends, so no lit face lies over another.)
+    const z = -0.24, x0 = -0.72, y0s = 1.04, y1s = 1.46, wide = 0.06;
+    for (var i = 0; i < 24; i++) {
+      final x = x0 + i * wide;
+      // (Bars on the left half, a wave on the right, gaps between.)
+      final (lo, hi, c) = switch (i) {
+        >= 1 && <= 11 when i.isOdd => (
+          1.08,
+          1.14 + 0.07 * ((i * 5 ~/ 2) % 4),
+          i % 4 == 1 ? _green : _beam,
+        ),
+        >= 13 && <= 22 => (
+          1.23 + 0.1 * math.sin(i * 0.9),
+          1.27 + 0.1 * math.sin(i * 0.9),
+          _greenPale,
+        ),
+        _ => (y0s, y0s, 0),
+      };
+      void piece(double a, double b, int c) {
+        if (b - a < 0.001) return;
         _face(
           n,
           [
-            Vector3(x0, a, z),
-            Vector3(x1, a, z),
-            Vector3(x1, b, z),
-            Vector3(x0, b, z),
+            Vector3(x, a, z),
+            Vector3(x + wide, a, z),
+            Vector3(x + wide, b, z),
+            Vector3(x, b, z),
           ],
           Vector3(0, 0, 1),
           c,
           null,
         );
-    const z = -0.232;
-    for (var i = 0; i < 3; i++) {
-      flat(-0.72 + i * 0.48, 1.04, -0.24 + i * 0.48, 1.46, z, 0xFF1C5C78);
-    }
-    for (var i = 0; i < 6; i++) {
-      final x = -0.66 + i * 0.09;
-      flat(
-        x,
-        1.08,
-        x + 0.06,
-        1.14 + 0.07 * ((i * 5) % 4),
-        z + 0.008,
-        i.isEven ? _green : _beam,
-      );
-    }
-    for (var i = 0; i < 8; i++) {
-      final x = 0.02 + i * 0.08, y = 1.24 + 0.09 * math.sin(i * 1.5);
-      flat(x, y, x + 0.065, y + 0.03, z + 0.008, _greenPale);
+      }
+
+      piece(y0s, lo, 0xFF1C5C78);
+      piece(lo, hi, c);
+      piece(hi, y1s, 0xFF1C5C78);
     }
     // (The keys: three rows.)
-    for (var r = 0; r < 3; r++) {
-      for (var i = 0; i < 9; i++) {
-        if ((i * 7 + r * 5) % 6 == 0) continue;
-        final x = -0.8 + i * 0.18, v = 0.14 + r * 0.27;
-        final c = const [
-          _beam,
-          _green,
-          0xFFFFC860,
-          0xFFFF8878,
-        ][(i * 3 + r) % 4];
-        _face(
-          n,
-          [
-            on(x, v, 0.012),
-            on(x + 0.12, v, 0.012),
-            on(x + 0.12, v + 0.18, 0.012),
-            on(x, v + 0.18, 0.012),
-          ],
-          out,
-          c,
-          null,
-        );
-      }
-    }
+    _cells(n, _keysX, _keysV, on, out, null, _key);
   }, lit: true);
 }
 

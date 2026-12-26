@@ -319,12 +319,31 @@ void main() {
       if (!d.outdoor) continue;
       expect(d.backdrop, isNot(AreaBackdrop.none), reason: d.name);
     }
-    for (final d in [railYardArea, roadCampArea, desertRuinsArea]) {
+    for (final d in [railYardArea, desertRuinsArea]) {
       expect(d.backdrop, AreaBackdrop.mesas);
       expect(
         jsonEncode(glbJson(exportRoomGlb(d))),
         contains('"backdrop":"mesas"'),
       );
+    }
+  });
+
+  test("the yard's and the dock's sheds are in their .glb", () {
+    for (final (name, ids) in const [
+      ('Loading yard', ['workshop', 'shed']),
+      ('Dockside', ['shed1', 'shed2']),
+    ]) {
+      final d = jrpgRooms.singleWhere((d) => d.name == name);
+      expect([for (final b in d.buildings) b.id], ids);
+      final names = [
+        for (final n
+            in (glbJson(exportRoomGlb(d))['nodes']! as List)
+                .cast<Map<String, Object?>>())
+          '${n['name']}',
+      ];
+      for (final id in ids) {
+        expect(names.any((n) => n.contains(id)), isTrue, reason: '$name $id');
+      }
     }
   });
 

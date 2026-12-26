@@ -4289,9 +4289,13 @@ room is called in a game, are the game's.
 | `Railway yard` | 26 x 18 m, outdoors | the way in, a way out along the line, someone at the station, a yard hand by the wagons, a chest |
 | `Market village` | 22 x 18 m, outdoors | the way in, two ways out, a buyer at three of the stalls, a villager at the well, a chest |
 | `Graveyard` | 18 x 14 m, outdoors | the way in, a mourner on the path, someone by an open grave, a chest at the columns |
-| `Roadside camp` | 20 x 15 m, outdoors | the way in, three people at the fire, one on watch, a chest |
+| `Roadside camp` | 20 x 17 m, outdoors | the way in, three people at the fire, one on watch, a chest |
 | `Desert ruins` | 24 x 18 m, outdoors | the way in, two ways out, three spots among the walls (enemies or people), the chest |
 | `Windmill farm` | 22 x 16 m, outdoors | the way in, the miller at the door, a farmhand in the plot, a chest behind the hay |
+| `Farmhouse kitchen` | 7 x 5.5 m | the way in (front wall), the cook at the range, someone at the table |
+| `Reception room` | 11 x 8 m | the way in (front wall), a second way out by the back door, the host, a guest on the sofa, a guard |
+| `Loading yard` | 24 x 18 m, outdoors, two buildings | the way in, a way out on the left, a driver by the bay, a trader at the workshop, a chest |
+| `Dockside` | 28 x 20 m, outdoors, two buildings | the way in, a way out at the back, a docker at the crates, someone looking over the water, a chest |
 
 Railway pieces (`rail_props.dart`): `rwVan`, `rwTanker`, `rwOpen`,
 `rwEngine` (4.6 m long, along z like `bkTrack`; the track is a covering,
@@ -4817,9 +4821,9 @@ one flat face of the mesh each: nothing to switch.
 Every ready-made outdoor area has one: Back yard, Lakeside edge of
 town and Road network `hills`, Meadow hollow and Track kit circuit
 `woodedHills`, Interchange and Town streets `skyline`, Cedar pass
-`mountains`, The works `harbour`, Railway yard, Roadside camp and
-Desert ruins `mesas`, Town square `skyline`, Market village and
-Graveyard `woodedHills`, Windmill farm `hills`. The `backdrop` material's extras say
+`mountains`, The works `harbour`, Railway yard and Desert ruins
+`mesas`, Town square and Loading yard `skyline`, Dockside `harbour`,
+Market village, Graveyard and Roadside camp `woodedHills`, Windmill farm `hills`. The `backdrop` material's extras say
 `fogged: false`: its haze toward the far air (blue with distance by
 day) is already in its colours, so a game draws it without its own
 fog, as the Room Creator does (engine3d's loader reads it). Its mesh

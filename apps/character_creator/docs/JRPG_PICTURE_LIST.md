@@ -230,6 +230,8 @@ arch, column, gravestones).
 | 16 | Ready-made outdoor places from pieces already made: **Market village**, **Graveyard**, **Roadside camp**, **Desert ruins** | Room (Load > Ready-made) |
 | 15 | Ready-made places from sets 9 and 10: **Underground lab**, **Town square** (outdoors), **Railway yard** (outdoors) | Room (Load > Ready-made) |
 | 14 | Shop and hall pieces (fruit crate, map board, carpet runner, throne, flower gate, urn) and the rooms **Travel shop** (025) and **Palace hall** (926 033) | Room |
+| 20 | Railway (goods van, tank wagon, ore wagon, yard engine, station house) and Laboratory (light chamber, walkway, ramp, tank machine, generator bank, control desk); **Underground lab** (955) and **Railway yard** (941) rebuilt round them; new far backdrop Desert rocks | Room (groups Railway, Laboratory; Load > Ready-made) |
+| 21 | **Roadside camp** (951) redone; new ready-made places **Farmhouse kitchen** (961), **Reception room** (931), **Loading yard** (954), **Dockside** (946) | Room (Load > Ready-made) |
 
 ## Waiting on the owner's pick
 

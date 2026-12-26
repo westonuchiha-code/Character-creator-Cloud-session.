@@ -153,6 +153,22 @@ const _closeViews =
         ('the ruin', 22, 16, 0.3, -0.4, 10),
         ('the ruins, from a game camera', 24, 18, 0.0, -0.7, 16),
       ],
+      'Farmhouse kitchen': [
+        ('the table', 7, 5, 0.5, -0.4, 5),
+        ('the kitchen, from a game camera', 7, 5, -0.5, -0.65, 7),
+      ],
+      'Reception room': [
+        ('the doors', 9, 5, 0.3, -0.35, 7),
+        ('the room, from a game camera', 11, 8, 0.4, -0.62, 10),
+      ],
+      'Loading yard': [
+        ('the bay', 28, 14, 0.35, -0.3, 11),
+        ('the yard, from a game camera', 25, 18, 0.3, -0.6, 17),
+      ],
+      'Dockside': [
+        ('the water', 8, 12, 0.9, -0.3, 11),
+        ('the dock, from a game camera', 26, 20, 0.35, -0.6, 19),
+      ],
       'Palace hall': [
         ('the throne', 8, 5, 0.15, -0.3, 6),
         ('the hall, from a game camera', 8, 13, 0.5, -0.62, 9),
