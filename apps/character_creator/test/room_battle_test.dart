@@ -35,6 +35,19 @@ void main() {
     expect(c.design.battle, isNotNull);
   });
 
+  test('set up among things and buildings: nothing on a spot, and the '
+      'page warns of what is put there', () {
+    for (final d in roomSamples) {
+      final c = RoomController(d)..setUpBattle();
+      expect(c.blockedSpots, 0, reason: d.name);
+    }
+    final c = RoomController(_field)..setUpBattle();
+    final d = c.design;
+    c.set(d.copyWith(buildings: [BuildingType.house.make('b1', 20, 14)]));
+    expect(c.design.buildings, hasLength(1));
+    expect(c.blockedSpots, greaterThan(0));
+  });
+
   test('a spot is picked up and put down with the cursor', () {
     final c = RoomController(_field)..setUpBattle();
     final s = c.design.battle!.party[0];

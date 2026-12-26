@@ -830,18 +830,16 @@ class RoomController extends ChangeNotifier with SaveSlots {
   void setBattleCamera(BattleCamera? c) =>
       _battle((b) => b.copyWith(camera: () => c));
 
-  /// How many battle spots have something standing on them (a game's
-  /// fighter would stand in it): the Battle page warns.
+  /// How many battle spots have something standing on them (a thing, a
+  /// building, water; a game's fighter would stand in it): the Battle
+  /// page warns.
   int get blockedSpots {
     final b = _design.battle;
     if (b == null) return 0;
-    var n = 0;
-    for (final s in [...b.party, ...b.enemies]) {
-      final x = ((s.x + _design.widthM / 2) / RoomDesign.cell).floor();
-      final z = ((s.z + _design.depthM / 2) / RoomDesign.cell).floor();
-      if (objectsAt(_design, x, z, level: 0).isNotEmpty) n++;
-    }
-    return n;
+    return [
+      for (final s in [...b.party, ...b.enemies])
+        if (battleSpotTaken(_design, s)) s,
+    ].length;
   }
 
   /// The battle camera as it is (its own or framed; null: no battle).

@@ -2721,7 +2721,9 @@ outdoor area. Only the places go in; what happens in a battle is up to
 the game.
 
 - **Set up a battle**: four party spots in a row facing three enemy
-  spots across the middle, and a battle camera.
+  spots across the middle, and a battle camera. Where a building, a big
+  thing, water or a steep slope is in the way, both sides go on the
+  nearest clear ground instead, never in it or off the edge.
 - The page looks through the **battle camera**. Turning or zooming the
   camera leaves it; **Look through the battle camera** goes back.
 - On the ground: blue rings are the party's spots, red rings the
@@ -2736,12 +2738,13 @@ the game.
   along their row.
 - **Battle camera from this view**: the camera as you have turned it
   becomes the battle camera. **Frame both sides** goes back to the camera
-  that frames every spot by itself (it moves with the spots).
+  that frames every spot by itself (it moves with the spots, and goes
+  round or over whatever stands in its way).
 - **Backdrop** (outdoors): None, Far hills, Treeline, or Hills and trees.
   These are silhouettes past the area's edge, hazed into the sky, with
   ground running out to them, so the edges of the battle don't look
   empty. The sky's colour (time of day) is the Room page's **Sky**.
-- A note warns when something in the room stands on a spot.
+- A note warns when something (a thing, a building, water) is on a spot.
 - **Take the battle set-up away** (undo brings it back).
 - In **Walk around** the backdrop is left out.
 

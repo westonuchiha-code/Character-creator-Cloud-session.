@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'battle_space.dart';
 import 'design.dart';
 
 /// A far backdrop round an outdoor battle: silhouettes standing in the
@@ -120,36 +121,140 @@ class RoomBattle {
   final BattleBackdrop backdrop;
 
   /// A set-up for [d]: four party spots in a row in front of the middle,
-  /// three enemies facing them behind it.
+  /// three enemies facing them behind it. Where something stands there (a
+  /// house, a tree, a lake, a slope), the nearest ground to the middle
+  /// with room for both sides and for the camera to see them, turned a
+  /// quarter or closer together if need be.
   factory RoomBattle.standard(RoomDesign d) {
+    final space = BattleSpace.of(d);
     final gap = math.min(3.0, d.depthM / 2 - 0.6);
+    final plain = _sides(0, 0, 0, gap, 1, d);
+    if (_clear(space, plain) && _filmed(d, plain) == 1) return plain;
+    RoomBattle? best;
+    var bestSeen = -1.0, tries = 0;
+    // (At their full size first; then closer together.)
+    for (final size in const [1.0, 0.8, 0.65]) {
+      final reach = math.max(d.widthM, d.depthM) / 2;
+      final step = math.max(0.5, reach / 40);
+      for (var r = 0.0; r <= reach * 1.42; r += step) {
+        final n = r == 0 ? 1 : math.max(8, (r * 2 * math.pi / step).ceil());
+        for (var i = 0; i < n; i++) {
+          final a = i * 2 * math.pi / n;
+          final x = math.cos(a) * r, z = math.sin(a) * r;
+          if (x.abs() > d.widthM / 2 || z.abs() > d.depthM / 2) continue;
+          for (var turn = 0; turn < 4; turn++) {
+            final b = _sides(x, z, turn, 3.0 * size, size, null);
+            if (!_clear(space, b)) continue;
+            final seen = _filmed(d, b);
+            if (seen > bestSeen) {
+              best = b;
+              bestSeen = seen;
+            }
+            if (seen == 1 || ++tries >= 80) return best!;
+          }
+        }
+      }
+      if (best != null) return best;
+    }
+    // (No room for them all together: each on the clear ground nearest
+    // their place in the row.)
+    final taken = <BattleSpot>[];
+    BattleSpot near(BattleSpot s) {
+      final c =
+          space.nearest(s.x, s.z, taken) ??
+          space.nearest(s.x, s.z, taken, apart: 0.6) ??
+          s;
+      taken.add(c);
+      return c;
+    }
+
     return RoomBattle(
-      party: [for (var i = 0; i < 4; i++) _row(d, i, 4, 1.4, gap)],
-      enemies: [for (var i = 0; i < 3; i++) _row(d, i, 3, 2.0, -gap)],
+      party: [for (final s in plain.party) near(s)],
+      enemies: [for (final s in plain.enemies) near(s)],
     );
   }
 
-  /// Spot [i] of [n] in a row [step] apart at [z], kept on the floor.
-  static BattleSpot _row(RoomDesign d, int i, int n, double step, double z) {
-    final w = d.widthM / 2 - 0.4;
-    final x = ((i - (n - 1) / 2) * step).clamp(-w, w);
-    return BattleSpot(_cm(x), _cm(z));
+  /// Both sides round ([x], [z]), [gap] metres either side of it, turned
+  /// [turn] quarters, their rows [size] times as wide ([d]: kept on its
+  /// floor).
+  static RoomBattle _sides(
+    double x,
+    double z,
+    int turn,
+    double gap,
+    double size,
+    RoomDesign? d,
+  ) {
+    BattleSpot at(int i, int n, double step, double out) {
+      var along = (i - (n - 1) / 2) * step * size;
+      if (d != null) {
+        final w = d.widthM / 2 - 0.4;
+        along = along.clamp(-w, w);
+      }
+      final (dx, dz) = switch (turn % 4) {
+        0 => (along, out),
+        1 => (out, -along),
+        2 => (-along, -out),
+        _ => (-out, along),
+      };
+      return BattleSpot(_cm(x + dx), _cm(z + dz));
+    }
+
+    return RoomBattle(
+      party: [for (var i = 0; i < 4; i++) at(i, 4, 1.4, gap)],
+      enemies: [for (var i = 0; i < 3; i++) at(i, 3, 2.0, -gap)],
+    );
   }
+
+  /// Whether every spot of [b] is on clear ground, both sides at about
+  /// one height.
+  static bool _clear(BattleSpace space, RoomBattle b) {
+    var lo = double.infinity, hi = double.negativeInfinity;
+    for (final s in [...b.party, ...b.enemies]) {
+      if (!space.clear(s.x, s.z)) return false;
+      final y = groundHeight(space.d, s.x, s.z);
+      lo = math.min(lo, y);
+      hi = math.max(hi, y);
+    }
+    return hi - lo <= 1.5;
+  }
+
+  /// How well the framed camera sees [b] in [d] (1: every spot).
+  static double _filmed(RoomDesign d, RoomBattle b) => _frame(d, b).$2;
 
   static double _cm(double v) => (v * 100).round() / 100;
 
   /// The next spot for one more of [side] (party or enemies): along the
-  /// row from the last one (null: that side is full).
+  /// row from the last one, on clear ground (null: that side is full, or
+  /// there is no clear ground left).
   BattleSpot? nextSpot(RoomDesign d, {required bool party}) {
     final list = party ? this.party : enemies;
     if (list.length >= (party ? maxParty : maxEnemies)) return null;
-    final last = list.last;
+    final space = BattleSpace.of(d);
     final step = party ? 1.4 : 2.0;
-    final w = d.widthM / 2 - 0.4;
+    // (Across the way they face, along x or z.)
+    final (px, pz) = _middle(this.party);
+    final (ex, ez) = _middle(enemies);
+    final alongX = (ez - pz).abs() >= (ex - px).abs();
+    double of(BattleSpot s) => alongX ? s.x : s.z;
+    BattleSpot at(double v) => alongX
+        ? BattleSpot(_cm(v), list.last.z)
+        : BattleSpot(list.last.x, _cm(v));
+    final all = [...this.party, ...enemies];
+    bool fits(BattleSpot s) =>
+        spotApart(s, all, step * 0.6) && space.clear(s.x, s.z);
     // (On along the row, or back the other way at the room's side.)
-    var x = last.x + step;
-    if (x > w) x = list.map((s) => s.x).reduce(math.min) - step;
-    return BattleSpot(_cm(x.clamp(-w, w)), last.z);
+    final ends = [
+      at(of(list.last) + step),
+      at(list.map(of).reduce(math.min) - step),
+      at(list.map(of).reduce(math.max) + step),
+    ];
+    for (final s in ends) {
+      if (fits(s)) return s;
+    }
+    final s = ends.first;
+    return space.nearest(s.x, s.z, all, apart: step * 0.8) ??
+        space.nearest(s.x, s.z, all, apart: 0.6);
   }
 
   RoomBattle copyWith({
@@ -237,6 +342,11 @@ bool _listEq<T>(List<T> a, List<T> b) {
 (double, double, double) battleSpotAt(RoomDesign d, BattleSpot s) =>
     (s.x, groundHeight(d, s.x, s.z), s.z);
 
+/// Whether something stands on spot [s] of [d], or it is off the floor: a
+/// thing, a building, water (a fighter put there would be in it).
+bool battleSpotTaken(RoomDesign d, BattleSpot s) =>
+    BattleSpace.of(d).taken(s.x, s.z);
+
 /// The middle of [spots] (x, z).
 (double, double) _middle(List<BattleSpot> spots) {
   var x = 0.0, z = 0.0;
@@ -262,8 +372,94 @@ double battleFacing(RoomBattle b, BattleSpot s, {required bool party}) {
 BattleCamera battleCameraOf(RoomDesign d, RoomBattle b) =>
     b.camera ?? battleFraming(d, b);
 
-/// The framed camera for [b] in [d] (see [battleCameraOf]).
+/// The framed camera for [b] in [d] (see [battleCameraOf]): never inside
+/// a building or a thing, nor off the ground. Where the usual place is
+/// taken, or something stands between it and a spot, it goes round the
+/// other shoulder, further round or higher up.
 BattleCamera battleFraming(RoomDesign d, RoomBattle b) {
+  final last = _framed[d];
+  if (last != null && last.$1 == b) return last.$2;
+  final cam = _frame(d, b).$1;
+  _framed[d] = (b, cam);
+  return cam;
+}
+
+/// The last framing worked out for a design (it is asked for each frame
+/// the battle camera is looked through).
+final _framed = Expando<(RoomBattle, BattleCamera)>('battle framing');
+
+/// The framed camera for [b] and how much of it it sees (1: every spot,
+/// head and feet in the picture and nothing in front of them).
+(BattleCamera, double) _frame(RoomDesign d, RoomBattle b) {
+  final space = BattleSpace.of(d);
+  final usual = _cameraFrom(d, b, _shoulder, _rise);
+  BattleCamera? best;
+  var bestSeen = -1.0;
+  for (final rise in const [_rise, 0.45, 0.65, 0.9, 1.15]) {
+    for (final turn in const [
+      _shoulder,
+      -_shoulder,
+      0.35,
+      -0.35,
+      1.0,
+      -1.0,
+      0.0,
+      1.4,
+      -1.4,
+    ]) {
+      final c = turn == _shoulder && rise == _rise
+          ? usual
+          : _cameraFrom(d, b, turn, rise);
+      final (x, y, z) = c.position;
+      if (!space.open(x, y, z, wide: 0.3)) continue;
+      final seen = _seen(space, b, c);
+      if (seen > bestSeen) {
+        best = c;
+        bestSeen = seen;
+      }
+      if (seen == 1) return (c, 1);
+    }
+  }
+  return (best ?? usual, math.max(0, bestSeen));
+}
+
+/// The usual shoulder (radians round from right behind the party) and
+/// rise (about 17 degrees).
+const _shoulder = 0.6435, _rise = 0.3;
+
+/// How much of [b] [c] sees (0..1): a spot counts with its feet and head
+/// in a 4:3 picture and nothing standing in front of it.
+double _seen(BattleSpace space, RoomBattle b, BattleCamera c) {
+  final (yaw, pitch) = c.yawPitch;
+  final sy = math.sin(yaw), cy = math.cos(yaw);
+  final sp = math.sin(pitch), cp = math.cos(pitch);
+  final t = math.tan(c.fov / 2 * math.pi / 180);
+  final all = [...b.party, ...b.enemies];
+  var n = 0;
+  for (final s in all) {
+    final (x, y, z) = battleSpotAt(space.d, s);
+    var good = true;
+    for (final h in const [0.0, 1.8]) {
+      final dx = x - c.position.$1,
+          dy = y + h - c.position.$2,
+          dz = z - c.position.$3;
+      final flat = -sy * dx - cy * dz;
+      final deep = flat * cp + dy * sp;
+      final across = cy * dx - sy * dz, up = dy * cp - flat * sp;
+      if (deep < 0.5 ||
+          across.abs() > deep * t * 4 / 3 * 0.99 ||
+          up.abs() > deep * t * 0.99) {
+        good = false;
+      }
+    }
+    if (good && space.sees(c.position, (x, y + 1.2, z))) n++;
+  }
+  return n / all.length;
+}
+
+/// The camera framing [b] from [turn] radians round from right behind the
+/// party, looking down [rise] radians.
+BattleCamera _cameraFrom(RoomDesign d, RoomBattle b, double turn, double rise) {
   final (px, pz) = _middle(b.party);
   final (ex, ez) = _middle(b.enemies);
   final cx = (px + ex) / 2, cz = (pz + ez) / 2;
@@ -285,9 +481,10 @@ BattleCamera battleFraming(RoomDesign d, RoomBattle b) {
     reach = math.max(reach, math.sqrt(dx * dx + dz * dz));
   }
   reach += 0.9;
-  const fov = BattleCamera.defaultFov, rise = 0.3; // (About 17 degrees.)
+  const fov = BattleCamera.defaultFov;
   final dist = reach / math.tan(fov / 2 * math.pi / 180) * 0.88;
-  var hx = -ax * 0.8 + sx * 0.6, hz = -az * 0.8 + sz * 0.6;
+  final back = math.cos(turn), side = math.sin(turn);
+  var hx = -ax * back + sx * side, hz = -az * back + sz * side;
   final hl = math.sqrt(hx * hx + hz * hz);
   hx /= hl;
   hz /= hl;
