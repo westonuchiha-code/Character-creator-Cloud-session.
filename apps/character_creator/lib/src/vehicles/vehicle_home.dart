@@ -355,16 +355,22 @@ class VehicleHomeState extends State<VehicleHome>
           selected: on,
         ),
     ], empty: 'No ready-made vehicles.');
-    final own = LoadTab('My vehicles ${saved.length}', [
-      for (final r in saved)
-        LoadTile(
-          r.name,
-          (r, true),
-          icon: Icons.directions_car,
-          art: () => art(r),
-          selected: sameVehicle(d, r),
-        ),
-    ], empty: 'No vehicles saved yet: Save is in this menu.');
+    final own = LoadTab(
+      'My vehicles',
+      [
+        for (final r in saved)
+          LoadTile(
+            r.name,
+            (r, true),
+            icon: Icons.directions_car,
+            art: () => art(r),
+            selected: sameVehicle(d, r),
+            delete: () => s.library!.delete(r),
+          ),
+      ],
+      empty: 'No vehicles saved yet: Save is in this menu.',
+      counted: true,
+    );
     final pick = await showLoad<(VehicleDesign, bool)>(
       context,
       title: mine ? 'MY SAVES' : 'LOAD',

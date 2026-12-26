@@ -464,16 +464,22 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
           selected: on,
         ),
     ], empty: 'No ready-made cars.');
-    final own = LoadTab('My cars ${saved.length}', [
-      for (final r in saved)
-        LoadTile(
-          r.name,
-          (r, true),
-          icon: Icons.directions_car_filled,
-          art: () => art(r),
-          selected: sameCar(d, r),
-        ),
-    ], empty: 'No cars saved yet: Save is in this menu.');
+    final own = LoadTab(
+      'My cars',
+      [
+        for (final r in saved)
+          LoadTile(
+            r.name,
+            (r, true),
+            icon: Icons.directions_car_filled,
+            art: () => art(r),
+            selected: sameCar(d, r),
+            delete: () => s.library!.delete(r),
+          ),
+      ],
+      empty: 'No cars saved yet: Save is in this menu.',
+      counted: true,
+    );
     final pick = await showLoad<(CarDesign, bool)>(
       context,
       title: mine ? 'MY SAVES' : 'LOAD',

@@ -469,16 +469,22 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
           note: weaponCarryNote,
           empty: 'No shields.',
         ),
-        LoadTab('My weapons ${mine.length}', [
-          for (final w in mine)
-            LoadTile(
-              w.name,
-              (w, true),
-              icon: weaponIcon(w),
-              art: () => art(w),
-              selected: w == d,
-            ),
-        ], empty: 'No weapons saved yet: Save is in this menu.'),
+        LoadTab(
+          'My weapons',
+          [
+            for (final w in mine)
+              LoadTile(
+                w.name,
+                (w, true),
+                icon: weaponIcon(w),
+                art: () => art(w),
+                selected: w == d,
+                delete: () => s.library!.delete(w),
+              ),
+          ],
+          empty: 'No weapons saved yet: Save is in this menu.',
+          counted: true,
+        ),
         // (After My weapons: the tabs before it keep their places.)
         LoadTab(
           'Vape wands',

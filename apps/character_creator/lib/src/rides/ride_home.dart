@@ -454,16 +454,22 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
               selected: on,
             ),
         ], empty: 'No ready-made ${kind}s.'),
-        LoadTab('My ${kind}s ${mine.length}', [
-          for (final r in mine)
-            LoadTile(
-              r.name,
-              (r, true),
-              icon: Icons.skateboarding,
-              art: () => art(r),
-              selected: sameRide(d, r),
-            ),
-        ], empty: 'No ${kind}s saved yet: Save is in this menu.'),
+        LoadTab(
+          'My ${kind}s',
+          [
+            for (final r in mine)
+              LoadTile(
+                r.name,
+                (r, true),
+                icon: Icons.skateboarding,
+                art: () => art(r),
+                selected: sameRide(d, r),
+                delete: () => s.library!.delete(r),
+              ),
+          ],
+          empty: 'No ${kind}s saved yet: Save is in this menu.',
+          counted: true,
+        ),
       ],
     );
     if (pick == null || !mounted) return;

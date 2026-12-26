@@ -264,28 +264,7 @@ class SavesDialogState extends State<SavesDialog> {
   }
 
   Future<void> _delete(String name, Future<void> Function() remove) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => Theme(
-        data: Cc.theme(),
-        // (A controller: the cursor on "Keep it".)
-        child: PadScope(
-          focusFirst: true,
-          child: SimpleDialog(
-            title: questionTitle(context, 'DELETE "$name"?'),
-            children: [
-              for (final (v, label) in [(false, 'Keep it'), (true, 'Delete')])
-                QuestionOption(
-                  label: label,
-                  color: v ? Cc.pink : Cc.text,
-                  onPressed: () => Navigator.pop(context, v),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (yes != true) return;
+    if (!await _askDelete(context, name)) return;
     await remove();
     if (!mounted) return;
     setState(() => _at = null);
@@ -738,6 +717,13 @@ class _SaveTileState extends State<_SaveTile> {
     widget.picture?.then((p) {
       if (mounted && p != null) setState(() => _png = p);
     });
+    // (The cursor that was on a tab's first tile is on this one already
+    // when the tab is flipped: no change is told, so look.)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _focused || widget.focusNode?.hasFocus != true) return;
+      setState(() => _focused = true);
+      widget.onFocus?.call();
+    });
   }
 
   @override
@@ -858,8 +844,33 @@ class _SaveTileState extends State<_SaveTile> {
   }
 }
 
+/// Asks whether to delete the save called [name].
+Future<bool> _askDelete(BuildContext context, String name) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => Theme(
+        data: Cc.theme(),
+        // (A controller: the cursor on "Keep it".)
+        child: PadScope(
+          focusFirst: true,
+          child: SimpleDialog(
+            title: questionTitle(context, 'DELETE "$name"?'),
+            children: [
+              for (final (v, label) in [(false, 'Keep it'), (true, 'Delete')])
+                QuestionOption(
+                  label: label,
+                  color: v ? Cc.pink : Cc.text,
+                  onPressed: () => Navigator.pop(context, v),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ) ??
+    false;
+
 /// A thing to pick on the Load screen: its name, what picking it gives,
-/// and its picture.
+/// and its picture; a save can be deleted there ([delete]).
 class LoadTile<T> {
   const LoadTile(
     this.name,
@@ -868,6 +879,7 @@ class LoadTile<T> {
     this.art,
     this.picture,
     this.selected = false,
+    this.delete,
   });
   final String name;
   final T value;
@@ -875,13 +887,22 @@ class LoadTile<T> {
   final Widget Function()? art;
   final Future<Uint8List?>? picture;
   final bool selected;
+  final Future<void> Function()? delete;
 }
 
 /// A tab of the Load screen: what is on it, a line about it ([note]),
-/// and what it says when it is empty.
+/// and what it says when it is empty. [counted]: how many it has is said
+/// after its name.
 class LoadTab<T> {
-  const LoadTab(this.label, this.tiles, {this.note, required this.empty});
+  const LoadTab(
+    this.label,
+    this.tiles, {
+    this.note,
+    required this.empty,
+    this.counted = false,
+  });
   final String label;
+  final bool counted;
   final List<LoadTile<T>> tiles;
   final String? note;
   final String empty;
@@ -890,7 +911,7 @@ class LoadTab<T> {
 /// The Load screen of the Weapon and Ride Creators: ready-made designs
 /// and saved ones as pictures, a tab each ([first] on show). Answers the
 /// value of the one picked (null: closed). A controller: the bumpers
-/// flip the tabs, the d-pad moves, A loads and B closes.
+/// flip the tabs, the d-pad moves, A loads, X deletes a save and B closes.
 Future<T?> showLoad<T>(
   BuildContext context, {
   required String title,
@@ -929,6 +950,28 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
   // (The cursor goes on the one being made, or the tab's first.)
   final _first = FocusNode(debugLabel: 'first to load');
 
+  /// The saves deleted since it opened.
+  final _gone = Set<LoadTile<T>>.identity();
+
+  /// The one the cursor is on, for X.
+  LoadTile<T>? _at;
+
+  List<LoadTile<T>> _tilesOf(LoadTab<T> t) => [
+    for (final x in t.tiles)
+      if (!_gone.contains(x)) x,
+  ];
+
+  Future<void> _delete(LoadTile<T> x) async {
+    if (!await _askDelete(context, x.name)) return;
+    await x.delete!();
+    if (!mounted) return;
+    setState(() {
+      _gone.add(x);
+      _at = null;
+    });
+    _focus();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -947,7 +990,10 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
 
   void goTab(int t) {
     final n = widget.tabs.length;
-    setState(() => tab = (t % n + n) % n);
+    setState(() {
+      tab = (t % n + n) % n;
+      _at = null;
+    });
     _focus();
   }
 
@@ -957,6 +1003,8 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
         goTab(tab - 1);
       case PadButton.r1:
         goTab(tab + 1);
+      case PadButton.west:
+        if (_at case final x? when x.delete != null) _delete(x);
       default:
         return false;
     }
@@ -967,16 +1015,17 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
   Widget build(BuildContext context) {
     final big = !compactUi(context);
     final t = widget.tabs[tab];
-    final at = t.tiles.indexWhere((x) => x.selected);
+    final tiles = _tilesOf(t);
+    final at = tiles.indexWhere((x) => x.selected);
     final firstAt = at < 0 ? 0 : at;
-    final Widget grid = t.tiles.isEmpty
+    final Widget grid = tiles.isEmpty
         ? Padding(
             padding: const EdgeInsets.all(14),
             child: Text(t.empty, style: Cc.label(big ? 20 : 15, color: Cc.dim)),
           )
         : SaveGrid(
             tiles: (size) => [
-              for (final (i, x) in t.tiles.indexed)
+              for (final (i, x) in tiles.indexed)
                 _SaveTile(
                   key: ValueKey('load $tab ${x.name} $i'),
                   size: size,
@@ -987,6 +1036,10 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
                   selected: x.selected,
                   focusNode: i == firstAt ? _first : null,
                   onPick: () => Navigator.pop(context, x.value),
+                  onFocus: () => _at = x,
+                  onDelete: widget.pad != null || x.delete == null
+                      ? null
+                      : () => _delete(x),
                 ),
             ],
           );
@@ -996,11 +1049,15 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
       child: PickFrame(
         title: widget.title,
         pad: widget.pad,
-        tabs: [for (final x in widget.tabs) x.label],
+        tabs: [
+          for (final x in widget.tabs)
+            x.counted ? '${x.label} ${_tilesOf(x).length}' : x.label,
+        ],
         tab: tab,
         onTab: goTab,
         prompts: [
-          if (t.tiles.isNotEmpty) (PadButton.south, 'Load'),
+          if (tiles.isNotEmpty) (PadButton.south, 'Load'),
+          if (tiles.any((x) => x.delete != null)) (PadButton.west, 'Delete'),
           (PadButton.east, 'Close'),
         ],
         child: Column(

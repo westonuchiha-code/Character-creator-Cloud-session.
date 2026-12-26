@@ -396,16 +396,22 @@ class MonsterHomeState extends State<MonsterHome>
           selected: on,
         ),
     ], empty: 'No ready-made monsters.');
-    final own = LoadTab('My monsters ${saved.length}', [
-      for (final r in saved)
-        LoadTile(
-          r.name,
-          (r, true),
-          icon: Icons.pest_control_outlined,
-          art: () => art(r),
-          selected: sameMonster(d, r),
-        ),
-    ], empty: 'No monsters saved yet: Save is in this menu.');
+    final own = LoadTab(
+      'My monsters',
+      [
+        for (final r in saved)
+          LoadTile(
+            r.name,
+            (r, true),
+            icon: Icons.pest_control_outlined,
+            art: () => art(r),
+            selected: sameMonster(d, r),
+            delete: () => s.library!.delete(r),
+          ),
+      ],
+      empty: 'No monsters saved yet: Save is in this menu.',
+      counted: true,
+    );
     final pick = await showLoad<(MonsterDesign, bool)>(
       context,
       title: mine ? 'MY SAVES' : 'LOAD',

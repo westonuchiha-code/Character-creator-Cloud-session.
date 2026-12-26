@@ -380,16 +380,22 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
           selected: on,
         ),
     ], empty: 'No ready-made items.');
-    final own = LoadTab('My items ${saved.length}', [
-      for (final r in saved)
-        LoadTile(
-          r.name,
-          (r, true),
-          icon: icon(r),
-          art: () => art(r),
-          selected: sameItem(d, r),
-        ),
-    ], empty: 'No items saved yet: Save is in this menu.');
+    final own = LoadTab(
+      'My items',
+      [
+        for (final r in saved)
+          LoadTile(
+            r.name,
+            (r, true),
+            icon: icon(r),
+            art: () => art(r),
+            selected: sameItem(d, r),
+            delete: () => s.library!.delete(r),
+          ),
+      ],
+      empty: 'No items saved yet: Save is in this menu.',
+      counted: true,
+    );
     final pick = await showLoad<(GameItemDesign, bool)>(
       context,
       title: mine ? 'MY SAVES' : 'LOAD',
