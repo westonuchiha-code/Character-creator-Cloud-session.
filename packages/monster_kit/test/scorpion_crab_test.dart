@@ -475,6 +475,8 @@ void main() {
         'tail_tip',
         'claw_L',
         'claw_R',
+        'leg_L',
+        'leg_R',
       ]);
       final (lo, _) = readExportBounds(extras['bounds'])!;
       expect(lo[1], closeTo(m.bounds.$1.y, 1e-3));

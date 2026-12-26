@@ -3059,8 +3059,11 @@ a hermit's spiral shell, and so on.
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
 - **Moves**: idle, battle idle, walk, run, pinch, tail strike (a crab with
-  no tail smashes with a claw), cast magic, hit, guard (claws up), dodge (a
-  side skitter), KO (flips over onto its back), victory.
+  no tail smashes with a claw), cast magic, whirl (heavy: winds up, then
+  spins its tail or claws through everyone), claw swipe (quick; a shell butt
+  with no claws), toxic spray (poison from the tail; with no tail it froths
+  at the mouth), clack for help, hit, guard (claws up), dodge (a side
+  skitter), KO (flips over onto its back), victory.
 
 25 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
 Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,

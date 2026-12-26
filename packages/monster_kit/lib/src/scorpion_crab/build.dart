@@ -747,6 +747,17 @@ MonsterModel buildScorpionCrabModel(
       );
     }
   }
+  // The front legs' tips: where one with no claws strikes.
+  for (final l in s.legs) {
+    if (l.pair != 0) continue;
+    attach.add(
+      MonsterAttach(
+        'leg_${l.side > 0 ? 'L' : 'R'}',
+        'foot${l.suffix}',
+        rig.restFoot[l.suffix]! - rig.bind['foot${l.suffix}']!,
+      ),
+    );
+  }
 
   final scale = look.textureScale;
   final page = paintScorpionCrabPage(s, scale);
