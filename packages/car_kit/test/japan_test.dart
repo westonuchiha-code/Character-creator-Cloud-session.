@@ -211,22 +211,20 @@ void main() {
     }
   });
 
-  test('the box goes on a bed; the rest say why not', () {
+  test('the box goes on every body: on a bed, or as a box back', () {
     final o = CarKit.slot(BackFit.slot)!.option('shopBox')!;
     var beds = 0;
     for (final b in carBodies) {
-      final why = CarKit.fitProblem(o, b);
-      if (bedBack(CarKit.mountsOf(b)) != null) {
-        beds++;
-        expect(why, isNull, reason: b.id);
-        expect(_car(b.id, {'backFit': 'shopBox'}).parts['backFit'], 'shopBox');
-      } else {
-        expect(why, isNotEmpty, reason: b.id);
-        expect(
-          _car(b.id, {'backFit': 'shopBox'}).parts['backFit'],
-          isNot('shopBox'),
-        );
-      }
+      expect(CarKit.fitProblem(o, b), isNull, reason: b.id);
+      if (bedBack(CarKit.mountsOf(b)) != null) beds++;
+      expect(
+        _car(b.id, {
+          'backFit': 'shopBox',
+          'rearCabin': 'cargoFloor',
+        }).parts['backFit'],
+        'shopBox',
+        reason: b.id,
+      );
     }
     expect(beds, greaterThan(0));
   });
@@ -287,12 +285,15 @@ void main() {
         for (final e in _front.entries) {
           expect(d.parts[e.key], e.value, reason: '${l.label} ${preset.body}');
         }
+        // (On a bed, or as a box back where the rear is a cargo floor.)
         final bed = bedBack(CarKit.mountsOf(carBody(preset.body)!)) != null;
-        expect(
-          d.parts['backFit'] == 'shopBox',
-          bed,
-          reason: '${l.label} ${preset.body}',
-        );
+        if (bed) {
+          expect(
+            d.parts['backFit'],
+            'shopBox',
+            reason: '${l.label} ${preset.body}',
+          );
+        }
         expect(d.colors['rim'], l.colors['rim']);
       }
     }
@@ -396,7 +397,10 @@ void main() {
           final axis = _nums(ex['axis']);
           expect(axis[2].abs(), closeTo(1, 1e-6), reason: 'along the car');
           final kids = (hinge['children'] as List).cast<int>();
-          expect([for (final k in kids) nodes[k]['name']], ['back.box.hatch']);
+          // (The hatch, and its damage stages: the box takes damage.)
+          final names = [for (final k in kids) nodes[k]['name'] as String];
+          expect(names, contains('back.box.hatch'));
+          expect(names.every((n) => n.startsWith('back.box.hatch')), isTrue);
           expect(hatch['states'], ['shut', 'open']);
           expect(hatch['state'], 'shut');
           // On the kerb side: away from the driver.

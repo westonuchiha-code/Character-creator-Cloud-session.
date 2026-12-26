@@ -401,6 +401,11 @@ class _Gltf {
     if (_map(n['extras'])['depthBias'] case final num bias) {
       node.depthBias = bias.toDouble();
     }
+    // (`extras.sortGroup`: Node.sortGroup, its triangles drawn truly far
+    // to near where they overlap on screen: a far backdrop's rows.)
+    if (_map(n['extras'])['sortGroup'] case final int group) {
+      node.sortGroup = group;
+    }
     final m = _list(n['matrix']);
     if (m.length == 16) {
       final mat = Matrix4.fromList([for (final v in m) (v as num).toDouble()]);
@@ -424,7 +429,9 @@ class _Gltf {
       final mesh = await _mesh(_int(n['mesh']));
       if (mesh != null) {
         // (Drawn as its node's mesh: on its layer.)
-        mesh.layer = node.layer;
+        mesh
+          ..layer = node.layer
+          ..sortGroup = node.sortGroup;
         node.add(mesh);
         if (n['skin'] != null && _skinData.containsKey(mesh)) {
           _pendingSkins.add((mesh, _int(n['skin'])));

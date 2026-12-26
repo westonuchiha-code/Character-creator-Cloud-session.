@@ -265,7 +265,12 @@ enum DashOrnament {
   none('None', 'Nothing on the dash'),
   helmet('Helmet', 'A little racing helmet on the dash, a stripe over it'),
   figure('Nodding dog', 'A nodding dog on the dash'),
-  charm('Hanging charm', 'A lucky charm on a cord under the mirror, a tassel');
+  charm('Hanging charm', 'A lucky charm on a cord under the mirror, a tassel'),
+  airHorns(
+    'Musical air horns',
+    'A row of five chrome trumpets on the dash, stepped short to long, '
+        'their bells to the windscreen (photo 52)',
+  );
 
   const DashOrnament(this.label, this.note);
   final String label, note;

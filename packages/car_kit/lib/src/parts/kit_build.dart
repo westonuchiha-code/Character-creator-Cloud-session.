@@ -14,6 +14,7 @@ import '../model.dart';
 import '../mounts.dart';
 import '../paint/page.dart';
 import 'engine.dart' show UnderPlan;
+import 'engine_build.dart' show tailPipeAt;
 import 'kit.dart';
 
 part 'kit_retro.dart';
@@ -81,6 +82,14 @@ const yellowFilm = 0xFFFFD030, smokedLens = 0xFF5C5258;
 /// edge).
 const diffuserFins = [-0.52, -0.2, 0.2, 0.52];
 
+/// How far the long tail reaches back past the rear bumper, and how
+/// tall its fins stand over the bumper's top (metres).
+const longTailReach = 0.32, longTailFin = 0.55;
+
+/// Where a centre exhaust's two pairs of tips are across the rear
+/// bumper (of its half width): between a diffuser's fins.
+const centrePairs = 0.36;
+
 /// How far a kit bumper stands off a body that draws its own.
 const _shell = 0.008;
 
@@ -133,9 +142,36 @@ class _Sec {
 class _Bumper {
   _Bumper(this.mount)
     : stock = [for (final s in mount.sections) _Sec(s.y, s.out, s.half, s.end)],
-      sx = mount.outward.x < 0 ? -1.0 : 1.0;
+      sx = mount.outward.x < 0 ? -1.0 : 1.0,
+      hungFrom = null;
+
+  _Bumper._hung(this.mount, this.stock, this.sx, this.hungFrom);
+
+  /// This bumper as a steel one that needs a face [tall] high (pockets,
+  /// a winch): on a body whose bumper is shorter, it hangs below the
+  /// body's line (as steel bumpers on small four-wheel drives do), its
+  /// face flat from its new bottom to the stock top half; else itself.
+  _Bumper hung(double tall) {
+    if (mount.own || h + 1e-9 >= tall) return this;
+    final low = y1 - tall, mid = at(0.5);
+    return _Bumper._hung(
+      mount,
+      [
+        _Sec(low, outMax, mid.half, Vector3(mid.end.x, low, mid.end.z)),
+        for (final s in stock)
+          if (s.y > y0 + 0.6 * h) s,
+      ],
+      sx,
+      y0,
+    );
+  }
+
   final BumperMount mount;
   final List<_Sec> stock;
+
+  /// The body's own bottom line, where this bumper hangs below it (null:
+  /// it does not).
+  final double? hungFrom;
 
   /// 1 at the front, -1 at the back.
   final double sx;
@@ -401,10 +437,38 @@ class _Kit {
   /// The bumper's face as the tow hook finds it.
   List<_Sec> _frontFace = const [];
 
+  /// Under a bumper hung below the body's line: its underside, from the
+  /// face's bottom edge back to its corners, and a plate up behind it to
+  /// the body, so it is a solid steel box seen from below or the side.
+  void _hangCap(Facets f, _Bumper b, List<_Sec> face) {
+    final top = b.hungFrom;
+    if (top == null) return;
+    final s = face.first, y = s.y;
+    Vector3 e(double side) => Vector3(s.end.x, y, side * s.end.z);
+    f.face(
+      [b.p(s.out, y, -s.half), e(-1), e(1), b.p(s.out, y, s.half)],
+      s.cover,
+      toward: Vector3(0, -1, 0),
+    );
+    f.face(
+      [
+        e(-1),
+        Vector3(s.end.x, top, -s.end.z),
+        Vector3(s.end.x, top, s.end.z),
+        e(1),
+      ],
+      s.cover,
+      toward: Vector3(-b.sx, 0, 0),
+    );
+  }
+
   void front() {
     final mount = m.find(MountKind.bumperF);
     if (mount is! BumperMount) return;
-    final b = _Bumper(mount);
+    final b = switch (k.bumperF) {
+      FrontBumper.rally || FrontBumper.winch => _Bumper(mount).hung(tallBumper),
+      _ => _Bumper(mount),
+    };
     final own = mount.own;
     final off = own ? _shell : 0.0;
     final h = b.h, y0 = b.y0, y1 = b.y1;
@@ -431,6 +495,22 @@ class _Kit {
           FrontBumper.bullBar ||
           FrontBumper.pushBar:
         if (!own) strips(nose, b, face);
+      case FrontBumper.micro:
+        // (Photo 102.) One smooth nose: flat on the body's line, a
+        // rounded moulding standing out of it right across and round
+        // the corners, a dark slot under that down to the foot.
+        face = shell(_micro(b));
+        // (The moulding is its own piece; the nose's skin round it.)
+        final from = face.indexWhere((s) => s.y > y0 + microV0 * h - 1e-6);
+        final to = face.indexWhere((s) => s.y > y0 + microV1 * h + 1e-6);
+        strips(nose, b, face.sublist(0, from));
+        strips(
+          f('bumper.front.micro', paint: true),
+          b,
+          face.sublist(from - 1, to),
+          cols: 3,
+        );
+        strips(nose, b, face.sublist(to - 1));
       case FrontBumper.aero:
         // A jaw under the plate, its chin lower and further forward.
         final jaw = b.outMax + 0.022;
@@ -620,6 +700,7 @@ class _Kit {
         strips(nose, b, face, cols: 3);
     }
     _frontFace = face;
+    _hangCap(nose, b, face);
 
     // Add-ons that grow from the bumper's lines.
     if (k.bumperF == FrontBumper.lip) _lip(b);
@@ -666,6 +747,39 @@ class _Kit {
     }
     fogs(b);
     hook(b);
+  }
+
+  /// A microcar's nose (photo 102): the stock section laid flat on the
+  /// line of its top, a rounded moulding out of it from [microV0] to
+  /// [microV1], the foot under that dark and set back.
+  static List<_Sec> _micro(_Bumper b) {
+    final line = b.stock.last.out;
+    _Sec at(double v, double out, [Cover? cover]) {
+      final s = b.at(v);
+      return _Sec(s.y, out, s.half, s.end, cover);
+    }
+
+    final foot = b.stock.first;
+    const v0 = microV0, v1 = microV1, vb = microBelly, p = microProud;
+    return [
+      _Sec(
+        foot.y,
+        math.min(foot.out, line - 0.02),
+        foot.half,
+        foot.end,
+        _black,
+      ),
+      // (The slot's top, the moulding's underside over it.)
+      at(v0 - 0.01, line - 0.012),
+      at(v0, line + 0.4 * p),
+      at(v0 + 0.42 * (vb - v0), line + 0.86 * p),
+      at(vb, line + p),
+      at(vb + 0.5 * (v1 - vb), line + 0.9 * p),
+      at(v1 - 0.06, line + 0.45 * p),
+      // (Its shoulder, turned in to the nose.)
+      at(v1, line),
+      _Sec(b.y1, line, b.stock.last.half, b.stock.last.end),
+    ];
   }
 
   /// How a bumper's face leans at [y]: along its outward for each metre
@@ -1066,11 +1180,12 @@ class _Kit {
     double depth, {
     bool back = false,
     Cover? wall,
+    double face = 0.76,
   }) {
     final outer = [for (final (x, y) in hole.ring(1.0)) fr.at(x, y, depth)];
     final base = [for (final (x, y) in hole.ring(1.0)) fr.at(x, y, flushGap)];
     final inner = [
-      for (final (x, y) in hole.ring(0.76)) fr.at(x, y, depth * 0.5),
+      for (final (x, y) in hole.ring(face)) fr.at(x, y, depth * 0.5),
     ];
     body.loft([base, outer], wall ?? _black, open: back ? 'last' : 'both');
     final c = fr.at(hole.cx, hole.cy, depth);
@@ -1083,7 +1198,12 @@ class _Kit {
         toward: (c - mid) + fr.n * (c - mid).length,
       );
     }
-    lens.face(inner, Mapped(_lensMap(fr, hole)), toward: fr.n, lamp: true);
+    lens.face(
+      inner,
+      Mapped(_lensMap(fr, hole, face)),
+      toward: fr.n,
+      lamp: true,
+    );
   }
 
   UvMap _lensMap(_Frame fr, _Hole h, [double k = 0.76]) => (p) {
@@ -1098,7 +1218,7 @@ class _Kit {
     switch (k.fogs) {
       case FogLamps.none:
         return;
-      case FogLamps.roundYellow || FogLamps.square:
+      case FogLamps.roundYellow || FogLamps.square || FogLamps.squareYellow:
         for (final (i, (fr, hx, hy)) in _fogSeats.indexed) {
           final name = i == 0 ? 'right' : 'left';
           final round = k.fogs == FogLamps.roundYellow;
@@ -1109,6 +1229,10 @@ class _Kit {
             fr,
             round
                 ? _Hole(0, 0, r, r, 8, Atlas.fog)
+                // (Photo 7: near square yellow pods, as big as the seat
+                // lets them be.)
+                : k.fogs == FogLamps.squareYellow
+                ? _Hole(0, 0, 0.058, 0.05, 4, Atlas.fog)
                 : _Hole(
                     0,
                     0,
@@ -1117,7 +1241,14 @@ class _Kit {
                     4,
                     Atlas.fog,
                   ),
-            round ? 0.04 : 0.032,
+            // (Yellow square pods stand out on their own boxes.)
+            round
+                ? 0.04
+                : k.fogs == FogLamps.squareYellow
+                ? 0.07
+                : 0.032,
+            // (A thin rim: the pod's face is nearly all lens.)
+            face: k.fogs == FogLamps.squareYellow ? 0.88 : 0.76,
           );
         }
       case FogLamps.rallyPods:
@@ -1631,7 +1762,10 @@ class _Kit {
           hole,
           z,
           zLens,
-          _trim,
+          // (Twin round lamps stand in a black panel, as on the retro
+          // vans (photo 35): in the trim colour, a pale trim washed the
+          // small lamps out.)
+          k.headlights == Headlights.roundTwin ? _black : _trim,
           core: core,
         );
         // The glass, just inside the bowl's mouth.
@@ -1723,9 +1857,12 @@ class _Kit {
         switch (k.covers) {
           case LightCovers.none || LightCovers.yellow:
             break;
-          case LightCovers.clear:
+          case LightCovers.clear || LightCovers.smoked:
             final zc = zFront - (socket ? 0.002 : -0.004);
-            f('cover.head.${side.name}', clear: lensTint).face(
+            f(
+              'cover.head.${side.name}',
+              clear: k.covers == LightCovers.smoked ? smokedLens : lensTint,
+            ).face(
               [
                 fr.at(-hw + 0.002, hh - 0.002, zc),
                 fr.at(hw - 0.002, hh - 0.002, zc),
@@ -1811,10 +1948,17 @@ class _Kit {
     switch (k.bumperR) {
       case RearBumper.stock || RearBumper.diffuser || RearBumper.towHitch:
         if (!own) strips(tail, b, b.stock);
+      case RearBumper.longTail:
+        if (!own) strips(tail, b, b.stock);
+        _longTail(b, off);
       case RearBumper.step:
         // A bright girder with a tread plate on top, the body's valance
-        // above and below it.
-        final lo = y0 + 0.28 * h, hi = y0 + 0.8 * h;
+        // above and below it. (On a short bumper the girder takes
+        // nearly all of it: still a step a foot can stand on, and the
+        // exhaust still runs out under it.)
+        final short = h + 1e-9 < tallBumper;
+        final lo = y0 + (short ? 0.06 : 0.28) * h;
+        final hi = y0 + (short ? 0.9 : 0.8) * h;
         final flat = b.outMax + off;
         final top = b.stock.last;
         _Sec s(double y, double out, Cover? cover) {
@@ -1901,6 +2045,86 @@ class _Kit {
         ring(0.012, 0.058),
       ], _chrome);
     }
+  }
+
+  /// The long tail (photo 43): a deck behind the rear bumper [b] from
+  /// above the exhaust's tip up to the bumper's top, [longTailReach]
+  /// back, the body's colour, its front following the bumper's face; up
+  /// each side at its end a tall fin rising from the deck, a blade across
+  /// between their tops. ([off]: a body's own bumper's skin.)
+  void _longTail(_Bumper b, double off) {
+    final top = b.stock.last;
+    final zs = math.max(top.end.z.abs(), b.stock.first.end.z.abs()) - 0.004;
+    // (Clear over the tail pipe's tip.)
+    var yb = b.y0;
+    final pipe = tailPipeAt(m);
+    if (pipe != null) {
+      yb = math.max(yb, pipe.at.y + pipe.r * 1.6 + 0.02);
+    }
+    final y1 = b.y1;
+    // (A slim deck, not a box: no deeper than a hand at its front,
+    // thinner toward its end.)
+    yb = math.max(yb, y1 - 0.12);
+    if (y1 - yb < 0.05) yb = y1 - 0.05;
+    final ybEnd = y1 - 0.6 * (y1 - yb);
+    final o1 = b.outMax + off + longTailReach;
+    // The face the deck starts at, at height y and across at z.
+    double faceAt(double y, double z) {
+      final s = _sectionAt(b.stock, y);
+      if (z.abs() <= s.half) return s.out + off;
+      final endOut = b.sx * s.end.x;
+      final t = ((z.abs() - s.half) / math.max(1e-6, s.end.z.abs() - s.half))
+          .clamp(0.0, 1.0);
+      return s.out + off + (endOut - s.out) * t;
+    }
+
+    final ring = <(double, double)>[];
+    for (final y in [yb, y1]) {
+      final h = math.min(_sectionAt(b.stock, y).half, zs - 0.01);
+      final zz = [-zs, -h, h, zs];
+      ring.addAll([for (final z in y == yb ? zz : zz.reversed) (y, z)]);
+    }
+    final deck = f('bumper.rear.longTail', paint: true);
+    final front = [for (final (y, z) in ring) b.p(faceAt(y, z), y, z)];
+    final back = [for (final (y, z) in ring) b.p(o1, y == yb ? ybEnd : y, z)];
+    deck.loft([front, back], skin.plain, open: 'first', cap: skin.plain);
+    // The fins: up each side at the deck's end, rising from its middle.
+    const t = 0.022;
+    final yf = y1 + longTailFin;
+    final fin = f('bumper.rear.longTail.fins', paint: true);
+    for (final k in [1.0, -1.0]) {
+      final zo = k * zs, zi = k * (zs - t);
+      final oF = faceAt(y1, zs) + 0.02;
+      // (Low at the bumper, sweeping up to its full height at the end:
+      // a fin, not a wall.)
+      final prof = [
+        (oF, y1),
+        (o1, y1),
+        (o1, yf),
+        (o1 - 0.16, yf),
+        (oF + 0.35 * (o1 - oF), y1 + 0.18 * longTailFin),
+      ];
+      List<Vector3> side(double z) => [for (final (o, y) in prof) b.p(o, y, z)];
+      fin.face(side(zo), skin.plain, toward: Vector3(0, 0, k));
+      fin.face(side(zi), skin.plain, toward: Vector3(0, 0, -k));
+      // (Its edges, all but the foot on the deck.)
+      final so = side(zo), si = side(zi);
+      for (var i = 1; i < prof.length; i++) {
+        final j = (i + 1) % prof.length;
+        final mid = (so[i] + so[j] + si[i] + si[j]) / 4.0;
+        final c = (so[0] + so[2] + si[0] + si[2]) / 4.0;
+        fin.face([so[i], so[j], si[j], si[i]], skin.plain, toward: mid - c);
+      }
+    }
+    // The blade across between the fins' tops.
+    final c0 = b.p(o1 - 0.16, yf - 0.04, -(zs - t));
+    final c1 = b.p(o1, yf, zs - t);
+    fin.box(
+      Vector3(math.min(c0.x, c1.x), c0.y, c0.z),
+      Vector3(math.max(c0.x, c1.x), c1.y, c1.z),
+      skin.plain,
+      skip: const {'-z', '+z'},
+    );
   }
 
   // --- The exhaust --------------------------------------------------------
@@ -1999,6 +2223,22 @@ class _Kit {
             r * 1.05,
             n: 6,
           );
+        }
+      case Exhaust.centre:
+        // A wide flat tip in the middle, a pair of round tips either
+        // side of it, between a diffuser's fins where it has them.
+        final c0 = Vector3(at.x, at.y, 0);
+        final rb = m.find(MountKind.bumperR);
+        final half = rb is BumperMount ? rb.sections.first.half : 0.5;
+        final ex = f('exhaust', extra: true);
+        _tip(ex, c0 - d * 0.16, c0 + d * 0.045, r * 1.9, r * 0.95);
+        for (final s in [1.0, -1.0]) {
+          for (final o in [1.0, -1.0]) {
+            final c =
+                Vector3(at.x, at.y, s * centrePairs * half) +
+                across * (o * (r + 0.003));
+            _tip(ex, c - d * 0.16, c + d * 0.045, r, r, n: 6);
+          }
         }
       case Exhaust.sideExit:
         final sill = m.find(MountKind.sill, mount.side);

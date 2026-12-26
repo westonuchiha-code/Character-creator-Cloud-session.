@@ -23,6 +23,16 @@ import '../parts/engine.dart' show EngineSpec;
 import '../parts/bed_gear.dart' show hasBedTop;
 import '../parts/extras.dart' show hasRoofGear;
 import '../parts/kit.dart' show KitSpec;
+import '../parts/shell_cuts.dart'
+    show
+        BubblePlace,
+        bubblePlaceOf,
+        hasRoofWindows,
+        hasShellTop,
+        roofWindowsPart,
+        shellTopPart;
+import '../parts/shell_cuts_build.dart' show isShellTopGear;
+import '../parts/shop_box.dart' show hasShopBox, isShopBoxPiece, shopBoxPart;
 import 'damage_shape.dart';
 
 /// How damaged a part is.
@@ -111,6 +121,9 @@ class DamagePart {
         if (p.length == 2 && p[1] == 'rear') {
           return DamagePart(id, 'Rear window', DamageKind.glass, 'back');
         }
+        if (id == roofWindowsPart) {
+          return DamagePart(id, 'Roof windows', DamageKind.glass, 'full');
+        }
         if (p.length >= 3 && p[1] == 'door') {
           final s = p.last;
           final where = p.length == 4 ? '${_cap(p[2])} ${side(s)}' : _cap(s);
@@ -135,6 +148,10 @@ class DamagePart {
         return DamagePart(id, 'Roof parts', DamageKind.roofGear, 'full');
       case 'bedTop' when p.length == 1:
         return DamagePart(id, 'Bed parts', DamageKind.bedGear, 'back');
+      case shopBoxPart when p.length == 1:
+        return DamagePart(id, 'Shop box', DamageKind.bedGear, 'back');
+      case shellTopPart when p.length == 1:
+        return DamagePart(id, 'Top', DamageKind.bedGear, 'full');
       case 'headlight' when p.length == 2:
         return DamagePart(
           id,
@@ -170,10 +187,13 @@ int _rank(String id) {
     'exhaust',
     'roofGear',
     'bedTop',
+    shopBoxPart,
+    shellTopPart,
     'windscreen',
     'window.door',
     'window.quarter',
     'window.rear',
+    roofWindowsPart,
     'headlight',
     'taillight',
   ];
@@ -199,6 +219,8 @@ const _cabOvers = {'keiTruck', 'keiVan'};
 /// The damage part [p] belongs to on the body [body] (null: none: the
 /// roof, the sills, the floor, the wheels, the cabin...).
 String? damagePartOf(CarPiece p, String body) {
+  // (A piece that says its own: half of one cut in two, a stage's copy.)
+  if (p.damagePart case final part?) return part;
   // (A billboard nose's words: drawn from the cabin's page, moved with
   // the board they are on.)
   if (p.name == 'chin.words') return 'bumper.front';
@@ -206,6 +228,23 @@ String? damagePartOf(CarPiece p, String body) {
   if (isRoofGear(p.name)) return 'roofGear';
   // (What stands on the bed or the back, whatever it is drawn from.)
   if (isBedGear(p.name)) return 'bedTop';
+  // (The shop box: its walls, hatch, awning and doors.)
+  if (isShopBoxPiece(p.name)) return shopBoxPart;
+  // (A pop-up top or a high roof, whatever it is drawn from.)
+  if (isShellTopGear(p.name)) return shellTopPart;
+  // (Roof windows and their rubber; a panel van's bubbles, with the side
+  // they are on.)
+  if (p.name == 'glass.roof' || p.name == 'glass.roof.seal') {
+    return roofWindowsPart;
+  }
+  if (p.name.startsWith('bubble.')) {
+    final s = p.name.contains('.right') ? 'right' : 'left';
+    return switch (bubblePlaceOf(body)) {
+      BubblePlace.panel => 'wing.rear.$s',
+      BubblePlace.back => 'window.rear',
+      BubblePlace.quarter => 'window.quarter.$s',
+    };
+  }
   if (p.wheel || p.cabin || p.engine || p.bay || p.ground || p.picture) {
     return null;
   }
@@ -259,7 +298,11 @@ String? damagePartOf(CarPiece p, String body) {
         ? 'window.$mover'
         : 'window.quarter.${n.split('.').last}';
   }
-  final mover = p.mover;
+  // (A twin rear door is the rear lid it was made of.)
+  final mover = switch (p.mover) {
+    final m? when m.contains('.twin.') => m.substring(0, m.indexOf('.twin.')),
+    final m => m,
+  };
   if (mover != null && mover.startsWith('door.')) return mover;
   if (mover == 'bonnet') return 'bonnet';
   // (A cab-over has no bonnet: its nose panel, with the grille on it, is
@@ -313,6 +356,7 @@ String? damagePartOf(CarPiece p, String body) {
     'canard.right',
     'canard.left',
     'cooler.oil',
+    'cooler.show',
     'spare.nose',
     'spare.nose.post',
   };
@@ -357,7 +401,9 @@ String? damagePartOf(CarPiece p, String body) {
         n == 'flap.rear.$s' ||
         n == 'moulding.rear.$s' ||
         n == 'ribs.rear.$s' ||
-        n == 'bed.$s') {
+        n == 'bed.$s' ||
+        // (An open top's ledge along the side's top: the quarter's.)
+        n == 'top.ledge.$s') {
       return 'wing.rear.$s';
     }
   }
@@ -419,12 +465,19 @@ bool hasExhaustPart(CarDesign d) => !EngineSpec.of(d).engine.isElectric;
 List<DamagePart> damagePartsFor(CarDesign d) {
   final parts = damagePartsOf(d.body);
   final pipe = hasExhaustPart(d), roof = hasRoofGear(d), bed = hasBedTop(d);
-  if (parts.isEmpty || !(pipe || roof || bed)) return parts;
+  final top = hasShellTop(d), windows = hasRoofWindows(d);
+  final box = hasShopBox(d);
+  if (parts.isEmpty || !(pipe || roof || bed || top || windows || box)) {
+    return parts;
+  }
   final ids = [
     for (final p in parts) p.id,
     if (pipe) 'exhaust',
     if (roof) 'roofGear',
     if (bed) 'bedTop',
+    if (box) shopBoxPart,
+    if (top) shellTopPart,
+    if (windows) roofWindowsPart,
   ]..sort(_byRank);
   return [for (final id in ids) DamagePart.of(id)!];
 }
@@ -1654,6 +1707,8 @@ class DamagePlan {
     paint: p.paint,
     plastic: glass == false ? false : p.plastic,
     engine: p.engine,
+    // (Drawn from the cabin's page, as its good self is: the shop box.)
+    cabin: p.cabin,
     room: p.room,
     damagePart: part,
     stage: stage,

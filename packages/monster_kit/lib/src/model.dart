@@ -11,6 +11,7 @@ import 'package:engine3d/engine3d.dart';
 import 'bat/build.dart';
 import 'rat/build.dart';
 import 'design.dart';
+import 'mushroom/build.dart';
 import 'scorpion_crab/build.dart';
 import 'slime/build.dart';
 import 'spider/build.dart';
@@ -116,6 +117,7 @@ class MonsterModel {
     required this.clips,
     required this.attach,
     required this.facts,
+    this.cutOut = false,
   });
   final MonsterDesign design;
   final FacetLook look;
@@ -136,6 +138,11 @@ class MonsterModel {
     }
     return n;
   }
+
+  /// Whether its page has holes (see-through texels: the gaps of a
+  /// mushroom's net veil), so its solid material is cut out by the
+  /// page's alpha.
+  final bool cutOut;
 
   MonsterJoint joint(String name) => joints.firstWhere((j) => j.name == name);
 
@@ -175,6 +182,7 @@ MonsterModel buildMonsterModel(
   'rat' => buildRatModel(d, look),
   'slime' => buildSlimeModel(d, look),
   'scorpionCrab' => buildScorpionCrabModel(d, look),
+  'mushroom' => buildMushroomModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 
@@ -219,7 +227,13 @@ Future<Monster> instantiateMonster(
   bool lit = false,
 }) async {
   final page = await imageFromArgb(model.page, model.pageSize, model.pageSize);
-  final solid = Surface(texture: page, lit: lit, name: 'monster');
+  // (A page with holes in it, a mushroom's net veil: fog would fill them.)
+  final solid = Surface(
+    texture: page,
+    lit: lit,
+    fogged: !model.cutOut,
+    name: 'monster',
+  );
   final legsColor = model.facts['clearTint'] as int? ?? 0xFFFFFFFF;
   final clear = Surface(
     texture: page,

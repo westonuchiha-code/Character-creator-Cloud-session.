@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:car_kit/car_kit.dart';
+import 'package:character_kit/facet.dart' show glbJson;
 import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/flush_check.dart';
 import 'package:engine3d/gpu.dart';
@@ -136,11 +137,10 @@ void main() {
         CarKit.fitProblem(_option('engine', 'fourSwap'), truck),
         allOf(contains('engine bay'), contains('mm')),
       );
-      for (final (slot, id) in [
-        ('intercooler', 'front'),
-        ('strutBrace', 'bar'),
-        ('radiator', 'race'),
-      ]) {
+      // (A front-mount intercooler goes on every body: out on the nose
+      // as a show core where the engine is not in front.)
+      expect(CarKit.fitProblem(_option('intercooler', 'front'), truck), isNull);
+      for (final (slot, id) in [('strutBrace', 'bar'), ('radiator', 'race')]) {
         expect(
           CarKit.fitProblem(_option(slot, id), truck),
           contains('under the seats'),
@@ -449,6 +449,54 @@ void main() {
       CarPiece block(CarModel m) =>
           m.pieces.firstWhere((p) => p.name == 'engine.block');
       expect(block(b).position.y - block(a).position.y, closeTo(0.07, 1e-6));
+    });
+
+    test('where the engine is not in front, the front-mount is a show '
+        'core out on the nose, its hoses looping, in the file', () {
+      for (final b in carBodies) {
+        final m = buildCarModel(
+          CarKit.repair(
+            _car(b.id, {'engine': 'turboThree', 'intercooler': 'front'}),
+          ),
+        );
+        final box = m.mounts.find(MountKind.engineBay) as BoxMount;
+        final front = box.place == EnginePlace.front;
+        final names = {for (final p in m.pieces) p.name};
+        final json = glbJson(exportCarGlb(m))!;
+        final file = {
+          for (final n in (json['nodes'] as List).cast<Map>())
+            n['name'] as String,
+        };
+        final extras =
+            (json['extras'] ??
+                    ((json['scenes'] as List).first as Map)['extras'])
+                as Map;
+        final nose = extras['noseParts'] as Map?;
+        expect(names.contains('cooler.show'), !front, reason: b.id);
+        expect(file.contains('cooler.show'), !front, reason: b.id);
+        expect(
+          nose?['showIntercooler'],
+          front ? isNull : containsPair('nodes', ['cooler.show']),
+          reason: b.id,
+        );
+        expect(names.contains('engine.intercooler'), front, reason: b.id);
+        if (front) continue;
+        // Ahead of the bumper's face, and its hoses down below the nose.
+        final bumper = m.mounts.find(MountKind.bumperF) as BumperMount;
+        final face = bumper.sections
+            .map((s) => s.out)
+            .reduce((a, c) => a > c ? a : c);
+        final show = m.pieces.firstWhere((p) => p.name == 'cooler.show');
+        final bb = show.mesh.bounds;
+        expect(bb[3] + show.position.x, greaterThan(face), reason: b.id);
+        expect(
+          bb[1] + show.position.y - m.lift,
+          lessThan(bumper.sections.first.y),
+          reason: b.id,
+        );
+        // (And a front hit takes it with the bumper.)
+        expect(damagePartOf(show, b.id), 'bumper.front');
+      }
     });
 
     test('the front-mount sits behind the grille that shows it', () {

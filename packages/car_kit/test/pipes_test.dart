@@ -37,7 +37,7 @@ double _roofTop(CarModel m) =>
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('eight show exhausts, and every one fits every body', () {
+  test('nine show exhausts, and every one fits every body', () {
     expect(_show.map((e) => e.name), [
       'quad',
       'sidePipes',
@@ -47,6 +47,7 @@ void main() {
       'takeyariRoof',
       'takeyariZigzag',
       'takeyariOrgan',
+      'takeyariSingle',
     ]);
     for (final e in _show) {
       final o = CarKit.slot('exhaust')!.option(e.name)!;

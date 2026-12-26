@@ -128,7 +128,7 @@ Uint32List litPage(Uint32List page, KitSpec k) {
   });
 
   // The fog lamps and the roof lamps.
-  final fogLight = k.fogs == FogLamps.roundYellow ? fogYellow : headLight;
+  final fogLight = k.fogs.yellow ? fogYellow : headLight;
   for (final (t, light) in [
     (Atlas.fog, fogLight),
     (Atlas.roofLamp, headLight),

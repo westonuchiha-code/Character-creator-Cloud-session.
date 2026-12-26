@@ -585,6 +585,11 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     // (A ground layer under the rest: the floor, a terrain, streets,
     // tracks. engine3d's loader draws it as the Creator does.)
     if (p.layer != 0) extras = {...extras, 'layer': p.layer};
+    // (A far backdrop: its rows drawn far to near where they overlap, as
+    // the Creator draws them. engine3d's loader reads it: Node.sortGroup.)
+    if (p.material == 'backdrop') {
+      extras = {...extras, 'sortGroup': roomBackdropSortGroup};
+    }
     if (extras['materials']
         case {'on': final String on, 'off': final String off}
         when extras['glow'] == true) {

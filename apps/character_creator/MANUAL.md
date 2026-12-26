@@ -1037,7 +1037,9 @@ Categories and pages:
   spare. **Chin**: a splitter on rods, a long deppa shelf, a pointed
   deppa, jaw scoops, tusk blocks or a billboard nose (it shows the sign
   board's words). **Canards**: one or two small wings on each front
-  corner. **Oil cooler**: a cooler before the bumper with its lines.
+  corner. **Oil cooler**: a cooler before the bumper with its lines, or
+  an **Oil cooler pipe**, a short bright pipe sticking out of the bumper
+  beside the plate (photo 29).
   **Nose spare**: a spare wheel on the nose. They fit every body with
   any front bumper, get damaged with the front bumper, and give way to
   a three-wheeler nose.
@@ -1047,12 +1049,54 @@ Categories and pages:
   intercooler's core showing in it and a brake duct each side); grille
   **Chrome bars** (bright bars in a dark band right across the nose,
   from lamp to lamp). The front number plate stands before whichever
-  bumper is fitted.
+  bumper is fitted. Front bumper **Microcar** (photo 102): the nose
+  and bumper are one smooth moulding in the car's first colour (the
+  two-tone's second colour and its line stop at the bumper's ends, and
+  the bumper has no intakes), a rounded bumper standing out of it right
+  across and round the corners, a dark slot under it; the plate stands
+  on it.
+  The steel front bumpers (**Rally**, with fog lamp pockets, and
+  **Winch**) and the **Step** rear bumper fit every body: on the Kei
+  4x4, whose bumper is short, the steel front bumper hangs below the
+  body's line as on a real small four-wheel drive (closed underneath),
+  and the step's girder fills the rear bumper with the exhaust still
+  under it.
+  A **front-mount intercooler** (Engine page, with a turbo engine) fits
+  every body. Where the engine is in front it stands behind the grille;
+  on the bodies whose engine is not (Kei Truck, Kei Van, Micro Van under
+  the seats, Roadster and Gullwing Coupe in the middle, Retro Coupe at
+  the back) it is a show core out on the nose with two thick black
+  hoses looping down and back under the car: hung before the bumper (to
+  one side of an oil cooler when both are fitted), or in the grille's
+  slot when the grille is **Intercooler**. With a chin spoiler the
+  hoses lie on it. It gets damaged with the front bumper.
+  **Twin round** headlights (two round lamps a side, the retro van's
+  quad lamps) fit every body: on a narrow lamp socket the lamps are
+  smaller; each pair stands in a black panel (photo 35), whatever the
+  trim colour. **Light covers**: **Smoked covers** put dark smoked
+  covers over the headlamps (photo 4). **Fog lamps**: **Square yellow**,
+  two square yellow pods standing out on the bumper (photo 7).
+  The **Roof rack**, **Roof basket** and **Ladder rack** fit every
+  body, the Roadster's short roof (on its soft top or the hardtop) and
+  a high roof too; on a short roof the ladder overhangs the rack both
+  ends, a ladder's length.
 - **Rear**: bumper, exhaust, pipe finish. Beyond the plain tips the
   exhaust has show pipes that fit every body: **Quad tips**, **Side
   pipes** (along each sill; not with a step bar or rock sliders), and
   the tall takeyari pipes: raked back, upright, crossed, over the roof,
-  a lightning zigzag and organ pipes. **Pipe finish**: Bright (blued
+  a lightning zigzag, organ pipes and a **single** straight pipe up
+  from the corner (photo 28). **Centre cluster** (photo 77): a wide flat
+  tip in the middle of the tail with a pair of round tips either side
+  (between a diffuser's fins; not with the tow hitch, whose receiver is
+  in its way). Rear bumper **Long tail** (photo 43): a deck stretched
+  back behind the bumper with a tall fin up each side at its end and a
+  blade across between them; it takes the place of a wing, and does not
+  go with the tall takeyari pipes or the shop box. On the bodies whose
+  back doors swing out to the sides (Micro Van, Kei 4x4, twin rear
+  doors) or drop down (the Kei Truck's tailgate) those doors stay shut
+  while it is on, and the car's file says so; a lifting hatch or boot
+  opens clear over it. It gets damaged with the rear bumper.
+  **Pipe finish**: Bright (blued
   toward the mouth), Painted (the accent colour) or Black. An electric
   car has no exhaust. Exhausts take damage (Damage page, Exhaust).
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
@@ -1071,7 +1115,13 @@ Categories and pages:
   Truck's bed rails, or on the roof's back end of a car with side-hung
   back doors; on a hatch or a lid that opens they lift with it. They get damaged with the
   boot or tailgate.
-  More for the **sides**, on every body: overfenders **Box flares**
+  **Bonnet**: **Bulge** (photo 22), a long raised bulge down the middle,
+  tallest at its back, open there toward the windscreen; on a body with no bonnet it runs down the middle
+  of the nose under the windscreen.
+  More for the **sides**, on every body: the bolt-on **riveted**
+  over-fenders come in three sizes (**Riveted, slim**, **Bolt-on
+  riveted**, **Riveted, wide**), each letting wider wheels fit by its
+  own width; overfenders **Box flares**
   (big square race flares on all four wheels; they let wider wheels
   fit), **Fat rear arches** and **Fender skirts** (both on the rear
   wheels only); **Mud flaps** (black, or long ones in the body's
@@ -1092,7 +1142,9 @@ Categories and pages:
   parts): leaning, knocked over, then crushed on the roof.
   More **lamps**, on every body (Lamps page): **Day lights** (LED
   strips under the headlamps, or Halo rings round them), **Across the
-  nose** (a Light strip or a tall Lamp band from lamp to lamp) and
+  nose** (a Light strip or a tall Lamp band from lamp to lamp, or **Red
+  front lamps**: two round red lamps between the headlamps, a fire or
+  rescue van's, photo 46, that flash with the beacons) and
   **Across the tail** (a red Light bar, or Panel louvres in the body's
   colour, between the tail lamps). They light with the car's lights
   (Night switch), run either side of the number plate where it is in
@@ -1113,11 +1165,64 @@ Categories and pages:
   buttons). On the Kei Truck they stand on the bed's sides. A car with
   no bed gets the same part made for its back: on the Retro Coupe, the
   Roadster and the Gullwing Coupe on the boot or tail deck (riding on
-  a lid that opens), on the Hot Hatch and the vans on the roof's back
+  a lid that opens; the lid then opens only as far as its load clears
+  the back window), on the Hot Hatch and the vans on the roof's back
   half. Something greyed out says what is in its place: a load in the
   bed (the cover and the work box take the whole bed), a wing, or what
   stands on the roof. They get damaged together (Damage page, **Bed
   parts**): knocked askew, then sagging, then caved in.
+- **Body, Top & back**: what cuts into the car's shell, on every body.
+  **Open top** takes the roof off above the windows behind the
+  windscreen: the windscreen and its frame stay, the door windows
+  become frameless (shorter, and they still wind down), the Gullwing
+  Coupe's doors swing out from the front instead of up, a hatch opens
+  like a boot lid, and the Roadster has its fabric top folded down
+  behind the seats. People sitting in it have nothing over their heads.
+  What needs a roof is greyed out with the reason (roof racks, signs and
+  everything on the roof, visors, curtains, louvres, a wing on a hatch,
+  a roof scoop). The side ledges get damaged with the rear wings.
+  **Pop-up top** puts a camper's lid on the roof, hinged at the front:
+  open it with the doors and lids (pose buttons) and its back lifts on a
+  slate canvas tent. **High roof** puts a raised box roof on, with a peak
+  over the windscreen and a small window down each side; a roof rack or
+  anything else on the roof stands on top of it. On the Roadster, the
+  Gullwing Coupe and the Retro Coupe either comes with a hardtop: the
+  roof turns hard and body-coloured all over (the Roadster's fabric top
+  goes), the pop-up lid lies across the whole roof out to its edges,
+  and the high roof is the whole roof raised, its sides and back
+  running on from the glass, so it reads as one hard roof conversion,
+  not a box on top. On the Gullwing Coupe the doors' roof glass becomes
+  part of the fixed roof and the doors stay gull-wings: they lift out and
+  up from the hard roof's edge. Roof racks and other
+  roof parts are greyed out with the pop-up top (it has the roof), and a
+  wing on a hatch or a roof scoop with either. Both get damaged as
+  **Top** on the Damage page. **As built** puts the roof back.
+  **Twin rear doors** (same page) makes the rear lid two doors with a
+  seam down the middle: on the hatchbacks and vans barn doors that
+  swing out from their outer edges, on the Kei Truck a tailgate in two
+  halves that swing out, and on the Roadster, Gullwing Coupe and Retro
+  Coupe a deck lid in two halves that lift to the sides. They open
+  with the hatch (or engine cover) pose button. Whatever was on the lid
+  (glass, louvres, lamp covers) goes with its door; the plate and the
+  rear sticker go on the right door. They get damaged as the boot. A
+  wing that stands on the lid (Hot Hatch, Kei Van, Tall Wagon, Retro
+  Coupe) is greyed out with them.
+- **Body, Windows**: besides winding the door windows down, two kinds of
+  glass cut into the shell, on every body. **Bubble windows** make the
+  side windows behind the doors domes bulging out, each with a black
+  rubber ring; a body with no window there (Kei Truck, Roadster,
+  Gullwing Coupe) gets a domed back window instead, and the Micro Van,
+  whose sides are panels, gets a smoked dome on each side. The domes
+  smash with the window they are (on the Micro Van, they get damaged
+  with the rear wings). **Porthole** and **Teardrop** put a round, or a
+  teardrop-shaped (round at the back, pointed forward), domed window in a
+  body-colour panel in the same place instead. Rear louvres and the mesh
+  guard are greyed out over a domed back window. **Roof window strip** cuts a row of small
+  panes along each edge of the roof, black rubber round each, so you
+  see into the car from above; they get damaged together as **Roof
+  windows** on the Damage page. The open top greys out both (no roof,
+  no side windows to dome); the pop-up top and the high roof grey out
+  the roof windows (they cover the roof).
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's
@@ -1177,7 +1282,8 @@ Categories and pages:
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
   curtains, roll cage), Condition and Back. **Dash ornament**: a little
-  striped Helmet or a Nodding dog on the dash on the passenger's side
+  striped Helmet, a Nodding dog or **Musical air horns** (five chrome
+  trumpets standing up in a row, bells up, stepped short to tall, photo 52) on the dash on the passenger's side
   (made smaller on a shallow dash so it stands clear of the glass), or a
   Hanging charm on a cord under the mirror; the helmet and the charm
   take the Accent colour. The dog's head and the charm are parts of
@@ -1199,7 +1305,9 @@ Categories and pages:
   looks in from behind). **Back** is what fills the empty space behind
   the front seats, or a truck's bed: Empty, Lined (carpet over the floor),
   Camper (a plank floor and sides, a bed platform with storage tubs under
-  it, a mattress, a gingham blanket, pillows, a teddy), Tools (a rubber
+  it, a mattress, a gingham blanket, pillows, a teddy; the bed as long as
+  the room behind the seats allows, so the Hot Hatch, Tall Wagon and Kei
+  4x4 take it too; in the Kei Truck the platform stands on the bed), Tools (a rubber
   floor, a pegboard of tools behind the seats, a tool chest, a toolbox, a
   fuel can; in a bed: a checker-plate box across it), Bikes and boards (a
   BMX, two skateboards, a helmet), Skate pile (skateboards as they really
@@ -1231,7 +1339,27 @@ Categories and pages:
   on the bed) and **Sound wall** (speakers stacked right across, facing
   the back, two to four across and up to three rows with a row of horns
   on top where there is room; behind the seats in a cabin, against the
-  cab in a bed; their dust caps in the fit-out colour). Each
+  cab in a bed; their dust caps in the fit-out colour). The fitted
+  interiors are fitted to each body's room: the Retro Coupe's short back
+  takes the show van and the camp kitchen at its size. Where a body has
+  no room even so (the Roadster and the Gullwing Coupe have none behind
+  their seats; the Retro Coupe none for the camper's bed; the Kei Truck's
+  open bed none for the show van's padding) the creator says why, and the
+  car's file lists it (its fit marker). **Shop box** (the
+  owner's ice cream and delivery vans, photos 88, 91, 94, 97): a tall box
+  in the fit-out colour with a stripe in the accent colour along its foot,
+  a big hatch in its kerb side that lifts up, a rolled awning over it,
+  and two tall doors at its back, hung on its corners, that swing right
+  round to stand out from its sides. It takes damage like any part (on
+  the Damage page: Shop box).
+  On the Kei Truck it stands on the bed's walls and reaches out over the
+  cab's roof. On every other body it is a box back: it stands on the body
+  from behind the front doors to the tail, the body above the belt under
+  it cut away (the tail lamps, bumper and lower sides stay). On the cars and vans with
+  room behind the seats it reaches out over the cab's roof; on the Roadster
+  and the Gullwing Coupe it is a shorter rear-deck box behind the cabin.
+  It wants the rear seat set to a cargo floor, and nothing on the roof or
+  a wing on the tail (it says so). Each
   thing is placed where it fits: a smaller car simply gets fewer. The
   cans, bottles and the glass are the Room Creator's low-detail versions
   (the same labels and colours, about a quarter of the triangles); the
@@ -2033,8 +2161,13 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   behind it: hills (Back yard, Lakeside edge of town, Road network),
   wooded hills (Meadow hollow, Track kit circuit), a city skyline
   (Interchange, Town streets), mountains (Cedar pass) or a harbour (The
-  works). Far buildings have a shaded side, ridges and peaks have lit
-  and shaded slopes, and far things fade toward blue. At night the
+  works). Far buildings have a shaded side, ridges have lit and shaded
+  slopes, and far things fade toward blue. The mountains' peaks are
+  shaped mountains: a lit face and a shaded face meeting at a ridge,
+  snow over the tops down to a ragged line (further down, and the rock
+  dusted white, when the area is under snow). The rows always draw in
+  the right order, far ones behind near ones and windows on their
+  walls, from the ground and from high up. At night the
   windows of the skyline and the harbour and a few houses on the hills
   light up. It is the
   same shape at every time of day, only its colours change, so a game
@@ -2802,8 +2935,8 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider**, the **bat**, the **rat**, the **slime** and the
-**scorpion / crab**. The **Monster** row at the top
+creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
+**scorpion / crab** and the **walking mushroom**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -2970,6 +3103,49 @@ Dome Lancer.
 Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
 Legs, Eyes and feelers, From behind, Moving room (the Moves page). The
 caption shows its number of legs.
+
+### Walking mushroom
+
+A mushroom creature on legs. Its cap, underside, stem, legs, arms, face
+and extras are separate parts and every one fits every other. The caps'
+shapes and the paint (patterns, gills, net veil) are the Item Creator's
+mushroom maker's, so a monster and a mushroom item can match.
+
+- **Cap**: Cap (Monster row; cap: round, flat, bell, tall cone, umbrella,
+  wavy rim, funnel, honeycomb head, puffball, shaggy mop; pattern: plain,
+  spots, stripes, scales, frosted, speckled, two-tone fade, rings of
+  colour), Underside (gills, pores, ridges, teeth, smooth) and Sizes (cap
+  width, cap height, cap tipped back or forward).
+- **Stem**: stout, slender, bulb foot, cup at the foot, shaggy, tubby;
+  size (0.15 to 3 m), stem height and width. The stem grows a longer neck
+  on its own when a low cap would cover the face, the arms or a veil.
+- **Face**: eyes (round, beady, angry, sleepy, one big eye, an eye on the
+  cap, none), mouth (smile, frown, fangs, gape, stitched, none), eye size.
+  Eyes are never too small to read: on a thin stem they stand out of it.
+- **Arms**: none, nubs, noodle arms (gilled cuffs), big fists (clubbed,
+  with knuckles), twig claws (crooked root arms and fingers), little caps
+  for hands; arm length. Arms keep clear of the body, the cap, a veil and
+  the ground in every move.
+- **Legs**: two, four or six; stubby (gilled cuffs), long and lanky,
+  stompers (toed), roots (knuckled, three root tips); length, thickness.
+- **Extras**: ring (none, collar, skirt, net veil: a real net you see
+  through), drips (none, ink, drops), on the cap (nothing, baby
+  mushrooms that wobble, spikes, warts), glow (off, on).
+- **Colours**: Colourway (20) and Colours (cap, pattern, underside, stem,
+  limbs, hands and feet, eyes, drips, veil and ring, glow).
+- **Moves**: idle, battle idle, walk, run, rest (planted like a plain
+  mushroom), sprout (an entrance: springs up from planted), cap slam, cap
+  spin, spore puff (cast magic), hit, guard (ducked under its cap), dodge
+  (a hop aside), KO (wilts over till its cap is on the ground), victory.
+
+18 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
+Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding
+Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother,
+Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
+
+Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
+Legs, Side, From behind, Moving room (the Moves page). The caption shows
+its number of legs.
 
 ### Saving and export (all kinds)
 

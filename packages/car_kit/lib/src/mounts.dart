@@ -593,7 +593,50 @@ class CabinMount extends CarMount {
     this.screenFootX,
     this.backFoot,
     this.loadStep,
+    this.roofless = false,
   }) : super(MountKind.cabin, CarSide.centre);
+
+  /// The car has no roof over its cabin (an open top): [headroomY] and
+  /// the lining are where the roof would be (what is built inside to the
+  /// roof's height still is), but nothing is there over a head
+  /// ([ceilingAt]).
+  final bool roofless;
+
+  /// How far over the roof's height the sky is, for a cabin with none.
+  static const openSky = 5.0;
+
+  /// What a head, hair or an arm can reach up to at [x]: the roof's
+  /// underside, or with no roof the open sky.
+  double ceilingAt(double x) => roofless ? headroomY + openSky : headroomAt(x);
+
+  /// The same over the whole cabin.
+  double get ceilingY => roofless ? headroomY + openSky : headroomY;
+
+  /// This cabin with its roof taken off.
+  CabinMount roofOff() => CabinMount(
+    driverSide: driverSide,
+    floorY: floorY,
+    headroomY: headroomY,
+    seats: seats,
+    columnFrom: columnFrom,
+    columnTo: columnTo,
+    pedalMin: pedalMin,
+    pedalMax: pedalMax,
+    halfWidth: halfWidth,
+    doorHalfWidth: doorHalfWidth,
+    roofHalfWidth: roofHalfWidth,
+    sideY: sideY,
+    dashX: dashX,
+    dashTopY: dashTopY,
+    dashLowY: dashLowY,
+    headerX: headerX,
+    roofRearX: roofRearX,
+    rearX: rearX,
+    screenFootX: screenFootX,
+    backFoot: backFoot,
+    loadStep: loadStep,
+    roofless: true,
+  );
 
   /// Where the floor behind the front seats is raised (a step over the
   /// engine or the rear wheels that runs on to the cabin's back): its
@@ -717,6 +760,7 @@ class CabinMount extends CarMount {
     screenFootX: screenFootX,
     backFoot: backFoot,
     loadStep: loadStep,
+    roofless: roofless,
   );
 }
 

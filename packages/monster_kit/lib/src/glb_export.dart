@@ -417,6 +417,8 @@ Uint8List exportMonsterGlb(
           'roughnessFactor': 1,
         },
         'extensions': {'KHR_materials_unlit': <String, Object?>{}},
+        // (Holes in the page, a net veil's gaps: cut out by its alpha.)
+        if (m.cutOut) ...{'alphaMode': 'MASK', 'alphaCutoff': 0.5},
       },
       {
         'name': 'monster_clear',

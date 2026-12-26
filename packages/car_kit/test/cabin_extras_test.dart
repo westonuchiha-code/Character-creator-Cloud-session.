@@ -138,8 +138,9 @@ void main() {
         if (o == DashOrnament.charm) {
           expect(ps.single.position.y - m.lift, closeTo(c.headroomY, 0.02));
         }
-        // Its tiles are painted (a charm uses the accent's own).
-        if (o != DashOrnament.charm) {
+        // Its tiles are painted (a charm uses the accent's own; the air
+        // horns are bare chrome, no tile of their own).
+        if (o != DashOrnament.charm && o != DashOrnament.airHorns) {
           final y0 = o == DashOrnament.helmet ? 48 : 56;
           expect(
             _tile(m, 96, y0, 8).toSet().length,

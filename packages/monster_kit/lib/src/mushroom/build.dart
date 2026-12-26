@@ -1,0 +1,1176 @@
+/// Builds a walking mushroom, faceted like the characters (every face
+/// flat, the light baked into it, detail painted): the stem one skinned
+/// piece that bends and squashes between its three joints, with its
+/// eyes, collar, skirt, cup and shag going with it; the cap rigid on its
+/// joint with what sits on and hangs from it; a net veil on a joint of
+/// its own; arms and legs a rigid piece a joint, a knuckle at each so no
+/// gap opens as they bend.
+library;
+
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'package:character_kit/facet.dart' show FacetLook, TexRect;
+import 'package:engine3d/engine3d.dart';
+
+import '../design.dart';
+import '../mesher.dart';
+import '../model.dart';
+import 'moves.dart';
+import 'paint.dart';
+import 'rig.dart';
+import 'spec.dart';
+
+double _hash(int a, int b) {
+  var h = a * 374761393 + b * 668265263;
+  h = (h ^ (h >> 13)) * 1274126177;
+  h = h ^ (h >> 16);
+  return (h & 0xFFFF) / 65535.0;
+}
+
+/// [d] as plain data (pure: run it with `runInBackground`). Without
+/// [moves] its clips are left out (quick fitting checks).
+MonsterModel buildMushroomModel(
+  MonsterDesign d,
+  FacetLook look, {
+  bool moves = true,
+}) {
+  final s = MushroomSpec(d);
+  final rig = MushroomRig(s);
+  final u = s.u;
+  final pieces = <MonsterPiece>[];
+  void piece(String name, String joint, Mesher m) {
+    if (m.triangles == 0) return;
+    pieces.add(MonsterPiece(name, joint, m.build(), skin: m.skin()));
+  }
+
+  final up = Vector3(0, 1, 0);
+
+  // ------------------------------------------------------------- stem
+  final sm = Mesher(rig.bodyRest, joint: 'body');
+  // (Nine sides: a flat one at the front for the face, the seam behind.)
+  const sk = 9;
+  double sa(int k) => -math.pi + 2 * math.pi * k / sk;
+  final tallStem = s.yTop - s.yLow;
+  double sv(double y) => ((s.yTop - y) / tallStem).clamp(0.0, 1.0);
+  final rb = s.stemRings.first.$2;
+  final rTop = s.stemRings.last.$2;
+  final rings = <(double, double)>[
+    (s.y0 - 0.12 * rb, 0.62 * rb),
+    ...s.stemRings,
+    (s.yTop + 0.1 * u, rTop * 0.85),
+  ];
+  for (var i = 0; i + 1 < rings.length; i++) {
+    final (ya, ra) = rings[i];
+    final (yb, rr) = rings[i + 1];
+    final wa = s.stemWeights(ya), wb = s.stemWeights(yb);
+    for (var k = 0; k < sk; k++) {
+      sm.face(
+        [
+          mushAt(ra, sa(k), ya),
+          mushAt(ra, sa(k + 1), ya),
+          mushAt(rr, sa(k + 1), yb),
+          mushAt(rr, sa(k), yb),
+        ],
+        [
+          MushTex.stem.at(k / sk, sv(ya)),
+          MushTex.stem.at((k + 1) / sk, sv(ya)),
+          MushTex.stem.at((k + 1) / sk, sv(yb)),
+          MushTex.stem.at(k / sk, sv(yb)),
+        ],
+        inside: Vector3(0, (ya + yb) / 2, 0),
+        weights: [wa, wa, wb, wb],
+      );
+    }
+  }
+  // Its rounded foot.
+  {
+    final (ya, ra) = rings.first;
+    final w = s.stemWeights(ya);
+    for (var k = 0; k < sk; k++) {
+      sm.face(
+        [
+          mushAt(ra, sa(k), ya),
+          mushAt(ra, sa(k + 1), ya),
+          Vector3(0, s.yLow, 0),
+        ],
+        [
+          MushTex.stem.at(k / sk, sv(ya)),
+          MushTex.stem.at((k + 1) / sk, sv(ya)),
+          MushTex.stem.at((k + 0.5) / sk, 1),
+        ],
+        inside: Vector3(0, ya, 0),
+        weights: [w, w, w],
+      );
+    }
+  }
+
+  /// A thin sheet turned round the stem through [outline] (radius,
+  /// height), seen from both sides; [ragged]: its last ring's corners
+  /// rise and fall by this much.
+  void sheet(
+    Mesher m,
+    List<(double, double)> outline,
+    TexRect tex,
+    int sides, {
+    double ragged = 0,
+    Map<String, double> Function(double y)? weights,
+  }) {
+    Vector3 at(int i, int k) {
+      final (r, y) = outline[i];
+      final last = i == outline.length - 1 && ragged > 0;
+      final yy = last ? y + ragged * (k.isEven ? 1 : -1) * 0.5 : y;
+      return mushAt(r, -math.pi + 2 * math.pi * (k % sides) / sides, yy);
+    }
+
+    for (var i = 0; i + 1 < outline.length; i++) {
+      final v0 = i / (outline.length - 1), v1 = (i + 1) / (outline.length - 1);
+      for (var k = 0; k < sides; k++) {
+        final pts = [at(i, k), at(i, k + 1), at(i + 1, k + 1), at(i + 1, k)];
+        final uv = [
+          tex.at(k / sides, v0),
+          tex.at((k + 1) / sides, v0),
+          tex.at((k + 1) / sides, v1),
+          tex.at(k / sides, v1),
+        ];
+        final mid = (pts[0] + pts[1] + pts[2] + pts[3]) / 4.0;
+        final axis = Vector3(0, mid.y, 0);
+        final ws = weights == null ? null : [for (final p in pts) weights(p.y)];
+        m.face(pts, uv, inside: axis, weights: ws);
+        m.face(pts, uv, inside: mid + (mid - axis), weights: ws);
+      }
+    }
+  }
+
+  final collar = s.yCollar;
+  if (collar != null) {
+    sheet(
+      sm,
+      [
+        (s.stemR(collar) * 0.96, collar),
+        (s.stemR(collar) + 0.14 * u, collar - 0.035 * u),
+        (s.stemR(collar) + 0.09 * u, collar - 0.09 * u),
+      ],
+      MushTex.ring,
+      sk,
+      ragged: 0.03 * u,
+      weights: s.stemWeights,
+    );
+  }
+  final skirt = s.ySkirt;
+  if (skirt != null) {
+    final len = s.skirtLength;
+    sheet(
+      sm,
+      [
+        (s.stemR(skirt) * 0.96, skirt),
+        (s.stemR(skirt - len * 0.5) + 0.11 * u, skirt - len * 0.5),
+        (s.stemR(skirt - len) + 0.2 * u, skirt - len),
+      ],
+      MushTex.ring,
+      sk,
+      ragged: 0.05 * u,
+      weights: s.stemWeights,
+    );
+  }
+  final cup = s.yCup;
+  if (cup != null) {
+    final mid = (s.y0 + cup) / 2;
+    sheet(
+      sm,
+      [(rb * 0.9, s.y0 - 0.06 * rb), (rb + 0.1 * u, mid), (rb + 0.17 * u, cup)],
+      MushTex.cup,
+      sk,
+      ragged: 0.07 * u,
+      weights: s.stemWeights,
+    );
+  }
+  if (s.stem == 'shaggy') {
+    // Tufts down its sides and back (the face stays clear).
+    for (final (row, f) in const [0.2, 0.42, 0.62, 0.84].indexed) {
+      final y = s.y0 + f * s.stemHeight;
+      for (final a in const [1.25, 2.1, math.pi, -2.1, -1.25]) {
+        final aa = a + (row.isEven ? 0.0 : 0.4);
+        sm.defaultWeights = s.stemWeights(y);
+        spikeAt(
+          sm,
+          mushAt(s.stemR(y) * 0.94, aa, y),
+          s.stemNormal(y, aa),
+          Vector3(0, -1, 0),
+          0.13 * u,
+          0.05 * u,
+          MushTex.shag,
+        );
+      }
+    }
+    sm.defaultWeights = null;
+  }
+  for (final e in s.eyes.where((e) => !e.onCap)) {
+    sm.defaultWeights = s.stemWeights(e.at.y);
+    if (e.bulging) {
+      // (An eye wider than the stem: it stands out of it in a socket.)
+      knuckleAt(
+        sm,
+        e.at - e.normal * (e.radius * 0.45),
+        e.normal,
+        e.radius * 1.04,
+        MushTex.plain,
+      );
+    }
+    eyeDome(
+      sm,
+      e.at,
+      e.normal,
+      e.radius,
+      e.at.x > 1e-6 ? MushTex.eyeMirrored : MushTex.eye,
+    );
+  }
+  sm.defaultWeights = null;
+  piece('stem', 'body', sm);
+
+  // -------------------------------------------------------------- cap
+  final capAt = s.capJoint;
+  final cm = Mesher(capAt);
+  final ck = s.capSides;
+  double ca(int k) => -math.pi + 2 * math.pi * k / ck;
+  (double, double) capUv(double t, double a) => MushTex.cap.at(
+    0.5 + 0.48 * t * math.sin(a),
+    0.5 + 0.48 * t * math.cos(a),
+  );
+  final top = s.capTop, along = s.capAlong;
+  var capLow = double.infinity, capHigh = -double.infinity;
+  for (final (_, y) in [...top, ...s.capUnder]) {
+    capLow = math.min(capLow, y);
+    capHigh = math.max(capHigh, y);
+  }
+  // (Tops that only face up and out are told inside from below; a ball
+  // or a tall head from its own middle.)
+  final round = s.cap == 'puffball' || s.cap == 'morel' || s.cap == 'shaggy';
+  Vector3 within(double y) => round
+      ? s.capPoint(0, y, 0, 0)
+      : s.capPoint(0, capLow - 0.3 * s.capR, 0, 0);
+  for (var i = 0; i + 1 < top.length; i++) {
+    final (r0, y0) = top[i];
+    final (r1, y1) = top[i + 1];
+    final t0 = along[i], t1 = along[i + 1];
+    for (var k = 0; k < ck; k++) {
+      final a0 = ca(k), a1 = ca(k + 1);
+      final pts = [
+        if (r0 > 1e-9) s.capPoint(r0, y0, a0, t0),
+        s.capPoint(r0, y0, r0 > 1e-9 ? a1 : (a0 + a1) / 2, t0),
+        s.capPoint(r1, y1, a1, t1),
+        s.capPoint(r1, y1, a0, t1),
+      ];
+      final uv = [
+        if (r0 > 1e-9) capUv(t0, a0),
+        capUv(t0, r0 > 1e-9 ? a1 : (a0 + a1) / 2),
+        capUv(t1, a1),
+        capUv(t1, a0),
+      ];
+      cm.face(pts, uv, inside: within((y0 + y1) / 2));
+    }
+  }
+  // The lip and the underside, in to the stem.
+  final under = [top.last, ...s.capUnder];
+  final rimR = top.last.$1, inR = under.last.$1;
+  (double, double) underUv(double r, double a) {
+    final out = ((r - inR) / math.max(1e-9, rimR - inR)).clamp(0.0, 1.0);
+    // (The stem's edge is part way out on the round map, so the blades
+    // of the gills have texels to be drawn with all the way in.)
+    final at = 0.48 * (mushUnderInner + (1 - mushUnderInner) * out);
+    return MushTex.under.at(0.5 + at * math.sin(a), 0.5 + at * math.cos(a));
+  }
+
+  final above = s.capPoint(0, capHigh + s.capR, 0, 0);
+  for (var i = 0; i + 1 < under.length; i++) {
+    final (r0, y0) = under[i];
+    final (r1, y1) = under[i + 1];
+    for (var k = 0; k < ck; k++) {
+      final a0 = ca(k), a1 = ca(k + 1);
+      cm.face(
+        [
+          s.capPoint(r0, y0, a0, 1),
+          s.capPoint(r0, y0, a1, 1),
+          s.capPoint(r1, y1, a1, 1),
+          s.capPoint(r1, y1, a0, 1),
+        ],
+        i == 0
+            ? [capUv(1, a0), capUv(1, a1), underUv(r1, a1), underUv(r1, a0)]
+            : [
+                underUv(r0, a0),
+                underUv(r0, a1),
+                underUv(r1, a1),
+                underUv(r1, a0),
+              ],
+        inside: round ? within(math.max(y0, y1) + 0.1 * s.capR) : above,
+      );
+    }
+  }
+  if (s.under == 'teeth') {
+    final (r0, y0) = under[1];
+    final (r1, y1) = under.length > 2 ? under[2] : under[1];
+    final r = (r0 + r1) / 2 * (under.length > 2 ? 1 : 0.85);
+    final y = (y0 + y1) / 2;
+    for (var k = 0; k < 10; k++) {
+      final a = 2 * math.pi * (k + 0.5) / 10;
+      spikeAt(
+        cm,
+        s.capPoint(r, y, a, 1),
+        Vector3(0, -1, 0),
+        mushAt(1, a, 0),
+        0.13 * s.capR,
+        0.045 * s.capR,
+        MushTex.tooth,
+      );
+    }
+  }
+  if (s.cap == 'shaggy') {
+    // The mop: tufts hanging all over it.
+    for (final (row, (t, n)) in const [
+      (1.0, 10),
+      (0.8, 8),
+      (0.55, 6),
+    ].indexed) {
+      for (var k = 0; k < n; k++) {
+        final a = 2 * math.pi * (k + (row.isEven ? 0.0 : 0.5)) / n;
+        final out = (s.capNormal(t, a) * 0.5 + Vector3(0, -1, 0)).normalized();
+        spikeAt(
+          cm,
+          s.capAt(t, a) - s.capNormal(t, a) * (0.02 * s.capR),
+          out,
+          Vector3(0, -1, 0),
+          0.24 * s.capR,
+          0.075 * s.capR,
+          MushTex.shag,
+        );
+      }
+    }
+  }
+  for (final e in s.eyes.where((e) => e.onCap)) {
+    eyeDome(cm, e.at, e.normal, e.radius, MushTex.capEye, sink: 0.3);
+  }
+  final bit = math.max(s.capR, 0.6 * u);
+  switch (s.topper) {
+    case 'spikes':
+      for (final (t, a) in s.topperSpots) {
+        final n = s.capNormal(t, a);
+        spikeAt(
+          cm,
+          s.capAt(t, a),
+          n,
+          Vector3(0, 1, 0),
+          0.2 * bit,
+          0.07 * bit,
+          MushTex.spine,
+        );
+      }
+    case 'warts':
+      for (final (t, a) in s.topperSpots) {
+        final n = s.capNormal(t, a);
+        // A flat fleck stuck on the cap: a low six-sided button.
+        final r = 0.1 * bit, h = 0.035 * bit;
+        final at = s.capAt(t, a);
+        var e1 = Vector3(1, 0, 0) - n * n.x;
+        if (e1.length < 1e-4) e1 = Vector3(0, 0, 1) - n * n.z;
+        e1.normalize();
+        final e2 = n.cross(e1);
+        Vector3 p(double rr, double hh, int j) {
+          final b = 2 * math.pi * (j + 0.37 * t * 9) / 6;
+          final wob =
+              0.8 + 0.4 * _hash(j, (t * 100).round() + (a * 10).round());
+          return at +
+              n * hh +
+              (e1 * math.sin(b) + e2 * math.cos(b)) * (rr * wob);
+        }
+
+        final inside = at - n * r;
+        final sort = n * (r * 0.6);
+        for (var j = 0; j < 6; j++) {
+          cm.face(
+            [
+              p(r, -h * 0.4, j),
+              p(r, -h * 0.4, j + 1),
+              p(r * 0.6, h, j + 1),
+              p(r * 0.6, h, j),
+            ],
+            [
+              MushTex.wart.at(0.1, 0.9),
+              MushTex.wart.at(0.9, 0.9),
+              MushTex.wart.at(0.8, 0.4),
+              MushTex.wart.at(0.2, 0.4),
+            ],
+            inside: inside,
+            sort: sort,
+          );
+          cm.face(
+            [p(r * 0.6, h, j), p(r * 0.6, h, j + 1), at + n * h],
+            [
+              MushTex.wart.at(0.2, 0.4),
+              MushTex.wart.at(0.8, 0.4),
+              MushTex.wart.at(0.5, 0.05),
+            ],
+            inside: inside,
+            sort: sort,
+          );
+        }
+      }
+  }
+  if (s.drips == 'drops') {
+    for (final (t, a) in MushroomSpec.dropSpots) {
+      final n = s.capNormal(t, a);
+      final r = 0.055 * bit;
+      knuckleAt(
+        cm,
+        s.capAt(t, a) + n * (r * 0.5),
+        n,
+        r,
+        MushTex.drop,
+        sort: n * r,
+      );
+    }
+  } else if (s.drips == 'ink') {
+    const n = 8;
+    for (var k = 0; k < n; k++) {
+      final a = 2 * math.pi * (k + 0.2 + 0.5 * _hash(k, 3)) / n;
+      final rim = s.rimAt(a);
+      final at = rim + (capAt - rim).normalized() * (0.04 * s.capR);
+      final len = (0.2 + 0.3 * _hash(k, 7)) * bit;
+      final w = 0.05 * bit;
+      final end = at - Vector3(0, len, 0);
+      tubeAlong(
+        cm,
+        [at + Vector3(0, w, 0), at - Vector3(0, len * 0.6, 0), end],
+        [w * 0.9, w * 0.55, w * 0.9],
+        mushAt(1, a, 0),
+        4,
+        MushTex.drip,
+        pointed: false,
+      );
+      knuckleAt(cm, end, Vector3(0, -1, 0), w * 1.45, MushTex.drip);
+    }
+  }
+  piece('cap', 'cap', cm);
+
+  // ------------------------------------------------------------- veil
+  final hem = s.hemY;
+  if (hem != null) {
+    final vm = Mesher(capAt);
+    const vk = 12;
+    Vector3 ring(int row, int k) {
+      final a = -math.pi + 2 * math.pi * (k % vk) / vk;
+      if (row == 0) {
+        final rim = s.rimAt(a);
+        final inward = Vector3(-rim.x, 0, -rim.z);
+        return rim + inward * 0.06 - Vector3(0, 0.01 * u, 0);
+      }
+      if (row == 1) return mushAt(s.veilR, a, s.rimLow - 0.07 * u);
+      return mushAt(s.hemR, a, hem + (k.isEven ? 0.02 : -0.02) * u);
+    }
+
+    const vs = [0.0, 0.14, 1.0];
+    for (var i = 0; i < 2; i++) {
+      for (var k = 0; k < vk; k++) {
+        final pts = [
+          ring(i, k),
+          ring(i, k + 1),
+          ring(i + 1, k + 1),
+          ring(i + 1, k),
+        ];
+        final uv = [
+          MushTex.veil.at(k / vk, vs[i]),
+          MushTex.veil.at((k + 1) / vk, vs[i]),
+          MushTex.veil.at((k + 1) / vk, vs[i + 1]),
+          MushTex.veil.at(k / vk, vs[i + 1]),
+        ];
+        final mid = (pts[0] + pts[1] + pts[2] + pts[3]) / 4.0;
+        final axis = Vector3(0, mid.y, 0);
+        vm.face(pts, uv, inside: axis);
+        vm.face(pts, uv, inside: mid + (mid - axis));
+      }
+    }
+    piece('veil', 'veil', vm);
+  }
+
+  /// A little cap on [at] along [dir], [r] wide and [h] tall.
+  void littleCap(Mesher m, Vector3 at, Vector3 dir, double r, double h) {
+    var e1 = Vector3(1, 0, 0) - dir * dir.x;
+    if (e1.length < 1e-4) e1 = Vector3(0, 0, 1) - dir * dir.z;
+    e1.normalize();
+    final e2 = dir.cross(e1);
+    const k = 6;
+    Vector3 p(double rr, double hh, int j) {
+      final a = 2 * math.pi * j / k;
+      return at + dir * hh + (e1 * math.sin(a) + e2 * math.cos(a)) * rr;
+    }
+
+    (double, double) uv(double t, int j) => capUv(t, 2 * math.pi * j / k);
+    final apex = at + dir * h;
+    for (var j = 0; j < k; j++) {
+      m.face(
+        [apex, p(r * 0.62, h * 0.72, j + 1), p(r * 0.62, h * 0.72, j)],
+        [uv(0, j), uv(0.5, j + 1), uv(0.5, j)],
+        inside: at,
+      );
+      m.face(
+        [
+          p(r * 0.62, h * 0.72, j),
+          p(r * 0.62, h * 0.72, j + 1),
+          p(r, h * 0.2, j + 1),
+          p(r, h * 0.2, j),
+        ],
+        [uv(0.5, j), uv(0.5, j + 1), uv(1, j + 1), uv(1, j)],
+        inside: at,
+      );
+      m.face(
+        [p(r, h * 0.2, j), p(r, h * 0.2, j + 1), at + dir * (h * 0.3)],
+        [
+          underUv(rimR, 2 * math.pi * j / k),
+          underUv(rimR, 2 * math.pi * (j + 1) / k),
+          underUv(inR, 2 * math.pi * (j + 0.5) / k),
+        ],
+        inside: at + dir * h,
+      );
+    }
+  }
+
+  // ---------------------------------------------------------- sprouts
+  if (s.topper == 'sprouts') {
+    for (final (i, (t, a)) in s.topperSpots.indexed) {
+      final at = s.capAt(t, a);
+      final dir = (s.capNormal(t, a) + Vector3(0, 1.2, 0)).normalized();
+      final k = 1 - 0.18 * i;
+      final h = s.sproutHeight * k, r = s.sproutR * k;
+      final m = Mesher(at);
+      tubeAlong(
+        m,
+        [at - dir * (0.03 * u), at + dir * (h * 0.4), at + dir * (h * 0.8)],
+        [r * 0.34, r * 0.28, r * 0.26],
+        Vector3(0, 0, 1),
+        4,
+        MushTex.plain,
+        pointed: false,
+      );
+      littleCap(m, at + dir * (h * 0.62), dir, r, h * 0.55);
+      piece(rig.sprouts[i], rig.sprouts[i], m);
+    }
+  }
+
+  /// A rounded lump from [a] to [b], [r] across, flattened to [flat] of
+  /// that toward [upward].
+  void lump(
+    Mesher m,
+    Vector3 a,
+    Vector3 b,
+    double r,
+    TexRect tex, {
+    Vector3? upward,
+    double flat = 1,
+    int k = 6,
+    List<double> shape = const [0.2, 0.86, 1, 0.74, 0.25],
+  }) {
+    final n = shape.length;
+    tubeAlong(
+      m,
+      [for (var i = 0; i < n; i++) a + (b - a) * (i / (n - 1))],
+      [for (final f in shape) f * r],
+      upward ?? up,
+      k,
+      tex,
+      pointed: false,
+      flatUp: flat,
+    );
+  }
+
+  /// A frill round a limb at [at], opening along [dir] from [r0] to
+  /// [r1] wide over [len]: gills inside it, seen from both sides.
+  void frill(
+    Mesher m,
+    Vector3 at,
+    Vector3 dir,
+    double r0,
+    double r1,
+    double len,
+  ) {
+    var e1 = Vector3(1, 0, 0) - dir * dir.x;
+    if (e1.length < 1e-4) e1 = Vector3(0, 0, 1) - dir * dir.z;
+    e1.normalize();
+    final e2 = dir.cross(e1);
+    const k = 6;
+    Vector3 p(double rr, double h, int j) {
+      final a = 2 * math.pi * j / k;
+      return at + dir * h + (e1 * math.sin(a) + e2 * math.cos(a)) * rr;
+    }
+
+    for (var j = 0; j < k; j++) {
+      final a0 = 2 * math.pi * j / k, a1 = 2 * math.pi * (j + 1) / k;
+      final pts = [
+        p(r0, 0, j),
+        p(r0, 0, j + 1),
+        p(r1, len * (j.isEven ? 1.0 : 0.8), j + 1),
+        p(r1, len * (j.isEven ? 0.8 : 1.0), j),
+      ];
+      final mid = at + dir * (len * 0.5);
+      final c = (pts[0] + pts[1] + pts[2] + pts[3]) / 4.0;
+      // (Outside: the cap's edge colour; inside: the gills.)
+      m.face(pts, [
+        capUv(0.9, a0),
+        capUv(0.9, a1),
+        capUv(1, a1),
+        capUv(1, a0),
+      ], inside: mid);
+      m.face(pts, [
+        underUv(inR, a0),
+        underUv(inR, a1),
+        underUv(rimR, a1),
+        underUv(rimR, a0),
+      ], inside: c + (c - mid));
+    }
+  }
+
+  /// A knot on a limb at [at], out along [out].
+  void knot(Mesher m, Vector3 at, Vector3 out, double r, TexRect tex) {
+    final n = out.normalized();
+    knuckleAt(m, at + n * (r * 0.5), n, r, tex, sort: n * r);
+  }
+
+  // ------------------------------------------------------------- arms
+  for (final a in s.arms) {
+    final (elbow, wrist, _) = a.points(ArmPose.rest);
+    final x = a.suffix;
+    final r = a.radius;
+    final outward = Vector3(a.side.toDouble(), 0, 0);
+    final fwd = Vector3(0, 0, 1);
+    final kind = s.armKind;
+    final gnarled = kind == 'twigs';
+    final club = kind == 'mitts';
+    final d1 = (elbow - a.shoulder).normalized();
+    final dir = (wrist - elbow).normalized();
+    final am = Mesher(a.shoulder);
+    knuckleAt(am, a.shoulder, d1, r * 1.25, MushTex.armUpper);
+    tubeAlong(
+      am,
+      [
+        a.shoulder,
+        // (A root arm is crooked.)
+        (a.shoulder + elbow) / 2 +
+            (gnarled ? outward * (r * 0.9) : Vector3.zero()),
+        elbow,
+      ],
+      gnarled
+          ? [r * 1.25, r * 0.85, r * 1.05]
+          : club
+          ? [r * 0.9, r * 0.95, r * 1.05]
+          : [r, r * 0.97, r * 0.92],
+      outward,
+      5,
+      MushTex.armUpper,
+      pointed: false,
+    );
+    if (gnarled) {
+      knot(
+        am,
+        a.shoulder + d1 * (a.l1 * 0.3),
+        outward - fwd * 0.5,
+        r * 0.75,
+        MushTex.armUpper,
+      );
+    }
+    piece('arm$x', 'arm$x', am);
+    final fm = Mesher(elbow);
+    knuckleAt(fm, elbow, dir, r * (gnarled ? 1.35 : 1.1), MushTex.armUpper);
+    tubeAlong(
+      fm,
+      [
+        elbow,
+        (elbow + wrist) / 2 - (gnarled ? outward * (r * 0.7) : Vector3.zero()),
+        wrist,
+      ],
+      gnarled
+          ? [r * 1.05, r * 0.8, r * 0.95]
+          : club
+          // (A club: thicker toward the fist.)
+          ? [r * 1.05, r * 1.3, r * 1.6]
+          : [r * 0.92, r * 0.88, r * 0.84],
+      outward,
+      5,
+      MushTex.armLower,
+      pointed: false,
+    );
+    if (gnarled) {
+      // A side shoot off the forearm.
+      spikeAt(
+        fm,
+        elbow + dir * (a.l2 * 0.45),
+        (outward + Vector3(0, 0.7, 0)).normalized(),
+        dir,
+        r * 3.2,
+        r * 0.55,
+        MushTex.armLower,
+      );
+    }
+    piece('fore$x', 'fore$x', fm);
+    final hm = Mesher(wrist);
+    final hr = a.handR;
+    switch (kind) {
+      case 'twigs':
+        knuckleAt(hm, wrist, dir, r * 1.5, MushTex.hand);
+        final across = dir.cross(fwd)..normalize();
+        // Three crooked root fingers, each with a joint.
+        for (final (f, len) in const [(0.0, 1.0), (0.7, 0.85), (-0.7, 0.85)]) {
+          final d = (dir + fwd * f + across * (0.15 * f.abs())).normalized();
+          final mid = wrist + d * (hr * 1.3 * len) + fwd * (hr * 0.25 * f);
+          final end =
+              mid +
+              (d + dir * 0.6 - fwd * (0.5 * f)).normalized() * (hr * 1.4 * len);
+          tubeAlong(
+            hm,
+            [wrist, mid, end],
+            [r * 0.95, r * 0.7, 0],
+            across,
+            3,
+            MushTex.hand,
+          );
+        }
+      case 'caps':
+        littleCap(hm, wrist - dir * (hr * 0.25), dir, hr, hr * 1.25);
+      case 'mitts':
+        // A clubbed fist: a block of a hand, knuckles along its front,
+        // a thumb.
+        lump(
+          hm,
+          wrist - dir * (hr * 0.35),
+          wrist + dir * (hr * 1.55),
+          hr,
+          MushTex.hand,
+          k: 7,
+          shape: const [0.45, 0.9, 1, 0.95, 0.5],
+        );
+        for (final f in const [-0.55, 0.0, 0.55]) {
+          knot(
+            hm,
+            wrist +
+                dir * (hr * 1.25) +
+                fwd * (hr * 0.55) +
+                outward * (hr * f * 0.9),
+            dir + fwd,
+            hr * 0.36,
+            MushTex.hand,
+          );
+        }
+        knuckleAt(
+          hm,
+          wrist + dir * (hr * 0.4) + fwd * (hr * 0.85),
+          fwd,
+          hr * 0.45,
+          MushTex.hand,
+        );
+      case 'noodle':
+        // A gilled cuff, a little hand in it.
+        frill(hm, wrist - dir * (r * 0.6), dir, r * 1.05, hr * 1.25, hr * 0.9);
+        lump(
+          hm,
+          wrist - dir * (hr * 0.3),
+          wrist + dir * (hr * 1.5),
+          hr * 0.82,
+          MushTex.hand,
+        );
+      default:
+        lump(
+          hm,
+          wrist - dir * (hr * 0.4),
+          wrist + dir * (hr * 1.4),
+          hr,
+          MushTex.hand,
+        );
+    }
+    piece('hand$x', 'hand$x', hm);
+  }
+
+  // ------------------------------------------------------------- legs
+  final roots = s.legKind == 'roots';
+  final lanky = s.legKind == 'lanky';
+  for (final l in s.legs) {
+    final x = l.suffix;
+    final hip = l.hip;
+    final knee = rig.bind['shin$x']!, ankle = rig.bind['foot$x']!;
+    final r = l.radius;
+    final k = lanky ? 4 : 5;
+    final down = Vector3(0, -1, 0);
+    final tm = Mesher(hip);
+    knuckleAt(tm, hip, knee - hip, r * 1.2, MushTex.thigh);
+    tubeAlong(
+      tm,
+      [
+        hip,
+        (hip + knee) / 2 + (roots ? l.pole * (r * 0.5) : Vector3.zero()),
+        knee,
+      ],
+      roots ? [r * 1.3, r * 0.95, r * 1.05] : [r, r * 0.96, r * 0.9],
+      l.pole,
+      k,
+      MushTex.thigh,
+      pointed: false,
+    );
+    piece('thigh$x', 'thigh$x', tm);
+    final nm = Mesher(knee);
+    // (A root's knuckle of a knee; a knobbly one on a long thin leg.)
+    knuckleAt(
+      nm,
+      knee,
+      ankle - knee,
+      r *
+          (roots
+              ? 1.4
+              : lanky
+              ? 1.5
+              : 1.02),
+      MushTex.thigh,
+    );
+    tubeAlong(
+      nm,
+      [knee, (knee + ankle) / 2, ankle],
+      roots ? [r * 1.0, r * 0.82, r * 0.7] : [r * 0.9, r * 0.84, r * 0.78],
+      l.pole,
+      k,
+      MushTex.shin,
+      pointed: false,
+    );
+    if (roots) {
+      spikeAt(
+        nm,
+        knee + (ankle - knee) * 0.45,
+        (l.pole + l.toe * 0.3).normalized(),
+        down,
+        r * 2.4,
+        r * 0.4,
+        MushTex.shin,
+      );
+    }
+    piece('shin$x', 'shin$x', nm);
+    final fm = Mesher(ankle);
+    final side = Vector3(l.toe.z, 0, -l.toe.x);
+    switch (s.legKind) {
+      case 'roots':
+        // A root's end: three tips spread on the ground.
+        knuckleAt(fm, ankle, down, r * 0.85, MushTex.shin);
+        final ground = Vector3(ankle.x, 0, ankle.z);
+        for (final (f, len) in const [(0.0, 1.0), (0.9, 0.75), (-0.9, 0.75)]) {
+          final d = (l.toe + side * f).normalized();
+          tubeAlong(
+            fm,
+            [
+              ankle,
+              ground + d * (l.footLength * 0.6 * len) + Vector3(0, r * 0.45, 0),
+              ground + d * (l.footLength * 1.5 * len),
+            ],
+            [r * 0.7, r * 0.45, 0],
+            Vector3(0, 1, 0),
+            3,
+            MushTex.foot,
+          );
+        }
+      case 'lanky':
+        // A long pointed slipper of a foot.
+        knuckleAt(fm, ankle, down, r * 1.1, MushTex.shin);
+        final rise = l.footH * 0.56;
+        final w = l.footWidth / 2;
+        final base = Vector3(ankle.x, rise, ankle.z);
+        lump(
+          fm,
+          base - l.toe * (l.footLength * 0.3),
+          base + l.toe * (l.footLength * 0.95),
+          w,
+          MushTex.foot,
+          flat: rise / w,
+          k: 5,
+          shape: const [0.3, 0.95, 1, 0.6, 0.12],
+        );
+      default:
+        knuckleAt(fm, ankle, down, r * 0.9, MushTex.shin);
+        // A shoe of a foot: its sole on the ground.
+        final rise = l.footH * 0.56;
+        final w = l.footWidth / 2;
+        final base = Vector3(ankle.x, rise, ankle.z);
+        lump(
+          fm,
+          base - l.toe * (l.footLength * 0.34),
+          base + l.toe * (l.footLength * 0.72),
+          w,
+          MushTex.foot,
+          flat: rise / w,
+          k: 6,
+          shape: const [0.2, 0.82, 0.94, 1, 0.7],
+        );
+        if (s.legKind == 'stompers') {
+          // Three stubby toes.
+          for (final f in const [-0.6, 0.0, 0.6]) {
+            final at = base + l.toe * (l.footLength * 0.68) + side * (w * f);
+            at.y = rise * 0.62;
+            knuckleAt(fm, at, l.toe, w * 0.34, MushTex.hand);
+          }
+        } else {
+          // A gilled cuff over the ankle.
+          frill(
+            fm,
+            ankle + Vector3(0, r * 0.9, 0),
+            down,
+            r * 0.95,
+            r * 1.7,
+            r * 1.3,
+          );
+        }
+    }
+    piece('foot$x', 'foot$x', fm);
+  }
+
+  // ------------------------------------------------------ moves, attach
+  final low = _LowPoints(rig, pieces);
+  final clips = <MonsterClip>[
+    if (moves)
+      for (final mv in mushroomMoves) _bake(rig, mv, low),
+  ];
+
+  final stemAt = rig.bind['stem']!;
+  var apex = capAt;
+  for (final (r, y) in top) {
+    final p = s.capPoint(r, y, 0, 0);
+    if (r < 1e-9 || p.y > apex.y) apex = p;
+    if (r < 1e-9) break;
+  }
+  final attach = <MonsterAttach>[
+    MonsterAttach(
+      'mouth',
+      'stem',
+      mushAt(s.stemR(s.yMouth) + 0.03 * u, 0, s.yMouth) - stemAt,
+    ),
+    MonsterAttach('core', 'stem', Vector3.zero()),
+    MonsterAttach('head_top', 'cap', apex - capAt),
+    MonsterAttach('back', 'stem', mushAt(s.stemR(s.yMid), math.pi, 0)),
+  ];
+  for (final side in const [1, -1]) {
+    final x = side > 0 ? 'L' : 'R';
+    final a = s.arms.where((a) => a.side == side).firstOrNull;
+    if (a == null) {
+      attach.add(
+        MonsterAttach(
+          'hand_$x',
+          'stem',
+          mushAt(s.stemR(s.yMid) + 0.05 * u, side * math.pi / 2, 0),
+        ),
+      );
+    } else {
+      final (_, wrist, hand) = a.points(ArmPose.rest);
+      attach.add(MonsterAttach('hand_$x', 'hand$x', hand - wrist));
+    }
+  }
+
+  final scale = look.textureScale;
+  final page = paintMushroomPage(s, scale);
+  final model = MonsterModel(
+    design: s.design,
+    look: look,
+    joints: [
+      for (final j in rig.joints) MonsterJoint(j, rig.parent[j], rig.bind[j]!),
+    ],
+    pieces: pieces,
+    page: page,
+    pageSize: (mushroomPageTexels * scale).round(),
+    clips: clips,
+    attach: attach,
+    facts: {},
+    cutOut: s.hemY != null,
+  );
+  final (lo, hi) = model.bounds;
+  model.facts.addAll({
+    'rig': 'mushroom',
+    'cap': s.cap,
+    'stem': s.stem,
+    'legs': s.legs.length,
+    'legType': s.legKind,
+    'arms': s.armKind,
+    'height': hi.y,
+    'bodyHeight': s.height,
+    'capWidth': 2 * s.capR,
+    'width': math.max(hi.x - lo.x, hi.z - lo.z),
+    'sizeClass': s.height < 0.35
+        ? 'tiny'
+        : s.height < 0.8
+        ? 'small'
+        : s.height < 1.5
+        ? 'medium'
+        : s.height < 2.3
+        ? 'large'
+        : 'huge',
+    'glow': s.glow,
+    if (s.glow) 'glowColor': s.colors['glow'],
+    'veil': s.hemY != null,
+  });
+  return model;
+}
+
+/// Every corner of a mushroom that can touch the ground, and where it is
+/// in a pose: rigid pieces' on their joint, the stem's blended between
+/// its joints (as its skin is).
+class _LowPoints {
+  _LowPoints(this.rig, List<MonsterPiece> pieces) {
+    for (final p in pieces) {
+      final pos = p.mesh.positions;
+      final skin = p.skin;
+      final seen = <(int, int, int)>{};
+      for (var i = 0; i + 2 < pos.length; i += 3) {
+        final key = (
+          (pos[i] * 1e4).round(),
+          (pos[i + 1] * 1e4).round(),
+          (pos[i + 2] * 1e4).round(),
+        );
+        if (!seen.add(key)) continue;
+        final v = Vector3(pos[i], pos[i + 1], pos[i + 2]);
+        if (skin == null) {
+          rigid.putIfAbsent(p.joint, () => []).add(v);
+          continue;
+        }
+        final at = v + rig.bind[p.joint]!;
+        final k = i ~/ 3;
+        skinned.add([
+          for (var q = 0; q < 4; q++)
+            if (skin.weight[k * 4 + q] > 0)
+              (
+                skin.joints[skin.index[k * 4 + q]],
+                skin.weight[k * 4 + q],
+                at - rig.bind[skin.joints[skin.index[k * 4 + q]]]!,
+              ),
+        ]);
+      }
+    }
+  }
+  final MushroomRig rig;
+  final rigid = <String, List<Vector3>>{};
+  final skinned = <List<(String, double, Vector3)>>[];
+
+  /// The lowest any of it is in [p].
+  double lowest(MushPose p) {
+    final world = rig.world(p);
+    var lo = double.infinity;
+    rigid.forEach((j, points) {
+      final w = world[j]!;
+      for (final v in points) {
+        lo = math.min(lo, w.transformed3(v).y);
+      }
+    });
+    for (final v in skinned) {
+      var y = 0.0;
+      for (final (j, wt, rel) in v) {
+        y += world[j]!.transformed3(rel).y * wt;
+      }
+      lo = math.min(lo, y);
+    }
+    return lo;
+  }
+}
+
+/// [p] kept out of the ground: its arms held further out if it is its
+/// hands that would go through it (sat down, wilted over); bent over less
+/// far if it is its cap (a slam with a wide cap on a short stem).
+MushPose _aboveGround(MushroomRig rig, MushPose p, _LowPoints low) {
+  final least = -0.002 * rig.spec.u;
+  bool ok(MushPose q) => low.lowest(q) >= least;
+  if (ok(p)) return p;
+
+  /// The least of [change] (0 to 1) that keeps it out, if 1 does.
+  MushPose? leastOf(MushPose Function(double k) change) {
+    if (!ok(change(1))) return null;
+    var a = 0.0, b = 1.0;
+    for (var i = 0; i < 7; i++) {
+      final m = (a + b) / 2;
+      if (ok(change(m))) {
+        b = m;
+      } else {
+        a = m;
+      }
+    }
+    return change(b);
+  }
+
+  const most = 1.5;
+  final armed = rig.spec.arms.isNotEmpty;
+  // First what no easing of the pose would spare it: lifted till it
+  // clears the ground standing straight, its arms out (a crouch on
+  // thick legs), planted feet staying put.
+  MushPose straight(MushPose q) => (armed ? q.armsOut(most) : q).softened(0);
+  for (var k = 0; k < 3; k++) {
+    final lo = low.lowest(straight(p));
+    if (lo >= least) break;
+    p.offset.y -= lo;
+  }
+  if (ok(p)) return p;
+  if (armed) {
+    final arms = leastOf((k) => p.armsOut(most * k));
+    if (arms != null) return arms;
+  }
+  for (final q in [p, if (armed) p.armsOut(most)]) {
+    final soft = leastOf((k) => q.softened(1 - k));
+    if (soft != null) return soft;
+  }
+  return straight(p);
+}
+
+MonsterClip _bake(MushroomRig rig, MushMove mv, _LowPoints low) {
+  final n = (mv.duration * monsterClipFps).ceil();
+  final times = Float32List(n + 1);
+  final rot = <String, Float32List>{
+    for (final j in rig.joints) j: Float32List((n + 1) * 4),
+  };
+  final place = Float32List((n + 1) * 3);
+  final moved = <String, Float32List>{
+    for (final j in const ['stem', 'neck']) j: Float32List((n + 1) * 3),
+  };
+  final prev = <String, Quaternion>{};
+  for (var i = 0; i <= n; i++) {
+    final t = math.min(mv.duration, i / monsterClipFps);
+    times[i] = t;
+    // (A loop's last key is its first.)
+    final pose = _aboveGround(
+      rig,
+      mv.pose(rig, mv.loop && i == n ? 0 : t),
+      low,
+    );
+    final (at, turns, places) = rig.local(pose);
+    place[i * 3] = at.x;
+    place[i * 3 + 1] = at.y;
+    place[i * 3 + 2] = at.z;
+    places.forEach((j, v) {
+      final o = moved[j]!;
+      o[i * 3] = v.x;
+      o[i * 3 + 1] = v.y;
+      o[i * 3 + 2] = v.z;
+    });
+    for (final j in rig.joints) {
+      final q = turns[j] ?? Quaternion.identity();
+      final p = prev[j];
+      if (p != null && p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
+        q.setValues(-q.x, -q.y, -q.z, -q.w);
+      }
+      prev[j] = q;
+      final o = rot[j]!;
+      o[i * 4] = q.x;
+      o[i * 4 + 1] = q.y;
+      o[i * 4 + 2] = q.z;
+      o[i * 4 + 3] = q.w;
+    }
+  }
+  final (speed, offset) = mushroomRoot(rig.spec, mv.id);
+  return MonsterClip(
+    id: mv.id,
+    label: mv.label,
+    duration: mv.duration,
+    loop: mv.loop,
+    group: mv.group,
+    times: times,
+    rotations: rot,
+    rootPlace: place,
+    events: mv.events?.call(rig.spec) ?? const [],
+    rootSpeed: speed,
+    rootOffset: offset,
+    places: moved,
+  );
+}

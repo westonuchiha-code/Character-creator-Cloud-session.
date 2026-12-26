@@ -51,7 +51,23 @@ export 'src/parts/back_fit.dart';
 export 'src/parts/back_fit_build.dart' show BackBuild, buildBack;
 export 'src/parts/back_fit_paint.dart' show paintBack;
 export 'src/parts/bed_gear.dart';
-export 'src/parts/bed_gear_build.dart' show bedGearTexture, buildBedTop;
+export 'src/parts/bed_gear_build.dart'
+    show bedGearTexture, buildBedTop, clearLoadedLids;
+export 'src/parts/shell_cuts.dart';
+export 'src/parts/shell_cuts_build.dart'
+    show
+        clipPieceBy,
+        cutShell,
+        isShellCutPiece,
+        isShellTopGear,
+        openGlass,
+        openPillar,
+        paneNormal,
+        twinGap,
+        twinRearDoors,
+        shellShownWith,
+        shellTopTexture;
+export 'src/bodies/shell_lines.dart';
 export 'src/parts/engine.dart';
 export 'src/parts/engine_build.dart' show buildEngine, exhaustInlet, tailPipeAt;
 export 'src/parts/engine_picture.dart';
@@ -80,7 +96,15 @@ export 'src/parts/theatre_paint.dart'
     show ivyTexture, muralH, muralW, paintSign, signTile;
 export 'src/parts/three_wheel_build.dart' show buildThreeWheel;
 export 'src/parts/kit_build.dart'
-    show KitSkin, buildKit, lensTint, smokedLens, yellowFilm;
+    show
+        KitSkin,
+        buildKit,
+        centrePairs,
+        lensTint,
+        longTailFin,
+        longTailReach,
+        smokedLens,
+        yellowFilm;
 export 'src/parts/kit_paint.dart' show paintKit;
 export 'src/parts/lights_build.dart'
     show
@@ -150,10 +174,13 @@ export 'src/parts/shop_box.dart'
     show
         ShopAtlas,
         ShopBoxPlan,
+        hasShopBox,
         shopBoxGameData,
+        shopBoxPart,
         shopBoxOverRoof,
         shopBoxRoofGap,
         shopBoxWall,
+        shopDoorOpen,
         shopHatchId,
         shopHatchOpen;
 export 'src/parts/tyres.dart';

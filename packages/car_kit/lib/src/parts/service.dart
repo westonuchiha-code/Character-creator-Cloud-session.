@@ -117,6 +117,7 @@ class ServiceSpec {
     this.signMark = signMarkStart,
     this.beacon = beaconStart,
     this.beacon2 = beaconStart,
+    this.frontLamps = false,
   });
 
   factory ServiceSpec.of(CarDesign d) => ServiceSpec(
@@ -127,6 +128,7 @@ class ServiceSpec {
     signMark: 0xFF000000 | (d.colors['signMark'] ?? signMarkStart),
     beacon: 0xFF000000 | (d.colors['beacon'] ?? beaconStart),
     beacon2: 0xFF000000 | (d.colors['beacon2'] ?? beaconStart),
+    frontLamps: d.parts['noseStrip'] == 'redLamps',
   );
 
   static const signStart = 0xFFF2D640, signMarkStart = 0xFF202226;
@@ -143,7 +145,17 @@ class ServiceSpec {
   static const crestSlot = 'doorCrest';
 
   bool get hasMeter => meter != FareMeter.none;
-  bool get isNone => roof == RoofSign.none && !hasMeter && crest == 'none';
+
+  /// Red lamps on the nose (a fire or rescue van's), lit as beacons.
+  final bool frontLamps;
+
+  /// The flash pattern the beacons start with: the roof's, or side to
+  /// side for the nose's red lamps alone.
+  BeaconPattern get pattern =>
+      roof.isPatrol ? roof.pattern : BeaconPattern.alternate;
+
+  bool get isNone =>
+      roof == RoofSign.none && !hasMeter && crest == 'none' && !frontLamps;
 }
 
 /// How a patrol car's beacons flash: [steps], each [stepMs] long, round
@@ -280,7 +292,7 @@ Map<String, Object?>? serviceGameData(ServiceSpec s, Iterable<String> lamps) {
           if (right.isNotEmpty) 'right': s.beacon2,
         },
         'modes': ['off', 'steady', 'flash'],
-        'pattern': s.roof.pattern.id,
+        'pattern': s.pattern.id,
         'patterns': {for (final p in BeaconPattern.all) p.id: p.toJson()},
       },
   };

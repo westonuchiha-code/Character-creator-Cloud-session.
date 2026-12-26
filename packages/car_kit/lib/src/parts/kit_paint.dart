@@ -235,12 +235,12 @@ void paintKit(
 
   // --- The fog lamps' lens: 8 x 8. ----------------------------------------
   final fog = Atlas.fog;
-  final fogColor = k.fogs == FogLamps.roundYellow ? 0xFFF6CC30 : 0xFFF2F4F6;
+  final fogColor = k.fogs.yellow ? 0xFFF6CC30 : 0xFFF2F4F6;
   page.fill(fog, (x, y, u, v) {
     final tx = x - fog.x.toInt(), ty = y - fog.y.toInt();
     final dx = tx - 3.5, dy = ty - 3.5;
     final q = math.sqrt(dx * dx + dy * dy);
-    if (k.fogs == FogLamps.square) {
+    if (k.fogs.isSquare) {
       if (tx == 0 || ty == 0 || tx == 7 || ty == 7) return _rim;
       return tx.isEven ? fogColor : shade(fogColor, 0.84);
     }
@@ -265,6 +265,19 @@ int _beam(int tx, int ty, {required bool round, required bool high}) {
   if (tx % 3 == (high ? 1 : 0)) c = shade(c, 0.86);
   if (ty > 10) c = shade(c, 0.9);
   if (high && q > 2.4 && q < 3.4) c = shade(c, 0.8);
+  return c;
+}
+
+/// A microcar bumper's moulding on the body's colour [c], [v] up the
+/// bumper (0 its bottom, 1 its top): the light along its shoulder, its
+/// underside in its own shade, the joint where it meets the nose.
+/// [texel]: a texel's height in the same measure.
+int microShade(int c, double v, double texel) {
+  if (v < microV0 || v > microV1 + texel) return c;
+  if (v > microV1) return shade(c, 0.5);
+  final t = (v - microV0) / (microV1 - microV0);
+  if (t > 0.62) return mix(c, _white, 0.24);
+  if (t < 0.34) return shade(c, 0.72);
   return c;
 }
 

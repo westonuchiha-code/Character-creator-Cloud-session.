@@ -17,7 +17,7 @@ import '../mounts.dart';
 import '../paint/page.dart';
 import 'engine_build.dart' show exhaustInlet;
 import 'kit.dart';
-import 'kit_build.dart' show diffuserFins;
+import 'kit_build.dart' show centrePairs, diffuserFins;
 import 'lights_paint.dart';
 import 'service.dart';
 
@@ -159,6 +159,13 @@ GlowPieces buildGlow(
             ? 0.16
             : (kit.exhaust.paired ? 0.14 : 0.1);
         gaps.add((pipe.$1.z - w, pipe.$1.z + w));
+        // (A centre cluster: its two pairs too.)
+        final rb = m.find(MountKind.bumperR);
+        if (kit.exhaust == Exhaust.centre && rb is BumperMount) {
+          final zp = centrePairs * rb.sections.first.half;
+          gaps.add((zp - 0.08, zp + 0.08));
+          gaps.add((-zp - 0.08, -zp + 0.08));
+        }
         // (Four tips, crossed pipes, organ pipes: the other corner too.)
         if (kit.exhaust == Exhaust.quad ||
             kit.exhaust == Exhaust.takeyariCross ||
@@ -457,7 +464,7 @@ List<Map<String, Object?>> lightsGameData(
       case LampKind.reverse:
         add('reverse', reverseWhite);
       case LampKind.fog:
-        add('fog', kit.fogs == FogLamps.roundYellow ? fogYellow : headLight);
+        add('fog', kit.fogs.yellow ? fogYellow : headLight);
       case LampKind.roof:
         add('roof', headLight);
       case LampKind.dash:

@@ -2,6 +2,8 @@
 // gull-wing work box): each on every one of the nine bodies, on its bed
 // or reworked for its boot or roof's back, in the exported .glb with its
 // damage stages and (the work box) its sides that open.
+import 'dart:math' as math;
+
 import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show glbJson;
 import 'package:engine3d/engine3d.dart' show Vector3;
@@ -219,6 +221,78 @@ void main() {
       }
     }
   }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test('a lid with a bed part on it opens only as far as that clears the '
+      'cabin', () {
+    for (final b in carBodies) {
+      final lines = ShellLines.of(b.id);
+      if (lines == null) continue;
+      final stock = {for (final v in buildCarModel(_car(b.id)).movers) v.id: v};
+      for (final id in _options) {
+        final why = '${b.id} $id';
+        final m = buildCarModel(_car(b.id, {'bedTop': id}));
+        final lift = Vector3(0, CarKit.wheelsOf(m.design).ride, 0);
+        for (final v in m.movers) {
+          final load = [
+            for (final p in m.pieces)
+              if (p.mover == v.id && isBedGear(p.name)) p,
+          ];
+          final was = stock[v.id];
+          if (load.isEmpty || was == null) {
+            // (Nothing on it: it opens as the stock car's.)
+            if (was != null) expect(v.angle, was.angle, reason: why);
+            continue;
+          }
+          // Open, what is on it stays behind the back glass.
+          expect(v.angle.abs(), lessThanOrEqualTo(was.angle.abs() + 1e-9));
+          expect(v.angle.abs(), greaterThan(0.3), reason: '$why ${v.id}');
+          for (final p in load) {
+            final vs = p.mesh.positions;
+            for (var i = 0; i < vs.length; i += 3) {
+              final q =
+                  Vector3(vs[i], vs[i + 1], vs[i + 2]) + p.position - v.pivot;
+              final c = math.cos(v.angle), s = math.sin(v.angle);
+              final r =
+                  v.pivot +
+                  q * c +
+                  v.axis.cross(q) * s +
+                  v.axis * (v.axis.dot(q) * (1 - c)) -
+                  lift;
+              if (r.y < lines.rearFootY) continue;
+              expect(
+                r.x,
+                lessThan(lines.backX(math.min(r.y, lines.roofEdgeY)) - 0.02),
+                reason: '$why ${p.name}',
+              );
+            }
+          }
+          // In the file as it opens.
+          final json = glbJson(exportCarGlb(m))!;
+          final node = (json['nodes'] as List).cast<Map>().firstWhere(
+            (n) => n['name'] == v.id && (n['extras'] as Map?)?['opens'] == true,
+          );
+          expect(
+            (node['extras'] as Map)['openAngle'],
+            closeTo(v.angle, 1e-3),
+            reason: why,
+          );
+        }
+      }
+    }
+    // (The Retro Coupe's work box on its short boot lid: the lid stops
+    // short of the back glass.)
+    final retro = {
+      for (final v in buildCarModel(
+        _car('retroCoupe', {'bedTop': 'workBox'}),
+      ).movers)
+        v.id: v.angle.abs(),
+    };
+    final open = {
+      for (final v in buildCarModel(_car('retroCoupe')).movers)
+        v.id: v.angle.abs(),
+    };
+    expect(retro['engineCover'], lessThan(open['engineCover']!));
+  });
 
   test('damage dents it, stage by stage, its foot where it was', () {
     for (final b in carBodies) {

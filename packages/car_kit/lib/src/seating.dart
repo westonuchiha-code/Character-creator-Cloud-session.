@@ -196,7 +196,7 @@ double _overRoof(
 }) {
   final top = _headTop(p, hipY, lean);
   final neckX = _neckX(p, hipX, lean);
-  var over = head ? top + headClearance - c.headroomY : -1.0;
+  var over = head ? top + headClearance - c.ceilingY : -1.0;
   // (The head with the hair over it flattened as far as it goes.)
   final hairAt = {for (final (a, u) in p.hair) a: u};
   for (final (ahead, up) in [
@@ -207,7 +207,7 @@ double _overRoof(
   ]) {
     over = math.max(
       over,
-      top + up + hairClearance - c.headroomAt(neckX + ahead),
+      top + up + hairClearance - c.ceilingAt(neckX + ahead),
     );
   }
   return over;
@@ -972,7 +972,7 @@ SeatFit fitSeat(CabinMount c, InteriorSpec s, CarSeat seat, Sitter p) {
       lean,
       head: false,
     ),
-    roof: c.headroomY,
+    roof: c.ceilingY,
     reaches: set?.reaches ?? true,
     grips: set == null || set.hold != null,
     hold: set?.hold ?? holdHigh,
@@ -1030,6 +1030,8 @@ List<CarSeat> measuredSeats(
 /// under it.
 double backAt(CabinMount c, double y) {
   final foot = c.backFoot;
+  // (No roof, no back glass: hair goes where it likes.)
+  if (c.roofless) return c.rearX - CabinMount.openSky;
   if (foot == null) return c.rearX;
   if (y < foot.$2 || c.headroomY <= foot.$2) {
     return math.max(c.rearX, foot.$1);
@@ -1560,7 +1562,7 @@ hairLimits(CarModel car, SeatedPose pose, FacetSpec spec) {
     // (Where the seat was not set for flattening, only what would still
     // go through the lining.)
     (z) =>
-        c.headroomAt(head.x + (z - bind.z)) +
+        c.ceilingAt(head.x + (z - bind.z)) +
         lift -
         (pose.fit.flattensHair ? hairClearance : 0) -
         head.y +

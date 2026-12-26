@@ -7,10 +7,14 @@
 /// its roof, vents in its nose panel, louvres over any back window.
 library;
 
+import 'dart:math' as math;
+
 import '../design.dart';
 import '../mounts.dart';
 import 'aero.dart' show RoofRack;
 import 'back_fit.dart' show overRoofCombo;
+import 'engine.dart' show EngineSpec, Intercooler;
+import 'kit.dart' show Grille;
 import 'service.dart' show RoofSign;
 import 'theatre.dart' show Decor, SignTopper;
 
@@ -121,6 +125,11 @@ enum OilCooler {
     'Exposed oil cooler',
     'A small cooler hung before the bumper, its two lines looping up '
         'into the nose',
+  ),
+  pipe(
+    'Oil cooler pipe',
+    'A short bright pipe sticking out of the bumper beside the plate '
+        '(photo 29)',
   );
 
   const OilCooler(this.label, this.note);
@@ -270,7 +279,12 @@ enum DayLights {
 enum NoseStrip {
   none('None', ''),
   lightStrip('Light strip', 'A thin strip of light from lamp to lamp'),
-  lampBand('Lamp band', 'A tall fluted lamp band from lamp to lamp');
+  lampBand('Lamp band', 'A tall fluted lamp band from lamp to lamp'),
+  redLamps(
+    'Red front lamps',
+    'Two round red lamps on the nose between the headlamps, flashing with '
+        'the beacons (a fire or rescue van, photo 46)',
+  );
 
   const NoseStrip(this.label, this.note);
   final String label, note;
@@ -317,8 +331,17 @@ String? roofPlaceCombo(CarDesign d, String own, {bool scoopOnRoof = false}) {
 List<String> roofLoadKeepsShut(RoofLoad load, CarMounts m) {
   final shut = <String>[];
   if (load == RoofLoad.none) return shut;
+  // (A gull-wing hinged in over the roof, inside its door's top, swings
+  // up through what is on the roof; one hinged out at its door's top,
+  // at a hardtop's edge, swings out clear of it.)
   for (final d in m.all) {
-    if (d is DoorMount && d.door == DoorKind.gullwing) shut.add(d.id);
+    if (d is! DoorMount || d.door != DoorKind.gullwing) continue;
+    final top = d.cut.map((p) => p.y).reduce(math.max);
+    final edge = d.cut
+        .where((p) => p.y > top - 0.05)
+        .map((p) => p.z.abs())
+        .reduce(math.max);
+    if (d.hingeFrom.z.abs() < edge - 0.05) shut.add(d.id);
   }
   return shut;
 }
@@ -351,6 +374,8 @@ class ExtrasSpec {
     this.dayLights = DayLights.none,
     this.noseStrip = NoseStrip.none,
     this.rearBar = RearBar.none,
+    this.frontCooler = false,
+    this.grilleCore = false,
   });
   factory ExtrasSpec.of(CarDesign d) => ExtrasSpec(
     sideLouvres: SideLouvres.of(d),
@@ -370,6 +395,8 @@ class ExtrasSpec {
     dayLights: DayLights.of(d),
     noseStrip: NoseStrip.of(d),
     rearBar: RearBar.of(d),
+    frontCooler: EngineSpec.of(d).cooler == Intercooler.front,
+    grilleCore: Grille.of(d) == Grille.intercooler,
   );
 
   /// This on a three-wheeler's cowl: what hangs on the front bumper
@@ -406,6 +433,11 @@ class ExtrasSpec {
   final DayLights dayLights;
   final NoseStrip noseStrip;
   final RearBar rearBar;
+
+  /// A front-mount intercooler is chosen (on a body whose engine is not
+  /// in front it is a show core out front, its hoses looping:
+  /// nose_mods_build.dart), and whether the grille is its core.
+  final bool frontCooler, grilleCore;
 
   /// Whether any show lamp is fitted (their lenses are on the page).
   bool get lampShow =>

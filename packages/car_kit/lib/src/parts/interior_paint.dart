@@ -455,7 +455,7 @@ void paintCabinExtras(CabinPage page, InteriorSpec s, CabinColors k) {
     });
   }
   switch (s.ornament) {
-    case DashOrnament.none || DashOrnament.charm:
+    case DashOrnament.none || DashOrnament.charm || DashOrnament.airHorns:
       break;
     case DashOrnament.helmet:
       final enamel = grain('enamel');

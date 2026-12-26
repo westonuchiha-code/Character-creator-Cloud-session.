@@ -39,11 +39,24 @@ const _slots = <String, (String, List<String>)>{
   'overfenders': (
     'sides',
     // (box, fatRear, skirts: test/side_parts_test.dart.)
-    ['none', 'riveted', 'bubble', 'offroad', 'box', 'fatRear', 'skirts'],
+    [
+      'none',
+      'riveted',
+      'rivetedSlim',
+      'rivetedWide',
+      'bubble',
+      'offroad',
+      'box',
+      'fatRear',
+      'skirts',
+    ],
   ),
   'mirrors': ('sides', ['door', 'fender', 'aero', 'bus']),
   'visors': ('sides', ['none', 'smoke']),
-  'bonnet': ('aero', ['stock', 'scoop', 'twinVents', 'ventedRace', 'pins']),
+  'bonnet': (
+    'aero',
+    ['stock', 'scoop', 'twinVents', 'ventedRace', 'pins', 'bulge'],
+  ),
   'wing': (
     'aero',
     [
@@ -254,9 +267,12 @@ void main() {
       // (Not the visors: every body's doors have framed windows. Not
       // the wings: every body takes them, on its roof where its tail
       // has no lid; test/lids_test.dart.)
-      // (Nor the stalk mirrors, the scoop and the louvres: reworked to
-      // go on every body.)
+      // (Nor the stalk mirrors, the scoop, the louvres and the roof
+      // racks: reworked to go on every body.)
       for (final (slot, id) in [
+        ('roofRack', 'rack'),
+        ('roofRack', 'basket'),
+        ('roofRack', 'ladder'),
         ('mirrors', 'fender'),
         ('bonnet', 'scoop'),
         ('louvres', 'slats'),
@@ -267,11 +283,7 @@ void main() {
           expect(CarKit.fitProblem(o, b), isNull, reason: '${b.id} $slot.$id');
         }
       }
-      for (final (slot, id) in [
-        ('bonnet', 'pins'),
-        ('roofRack', 'basket'),
-        ('snorkel', 'snorkel'),
-      ]) {
+      for (final (slot, id) in [('bonnet', 'pins'), ('snorkel', 'snorkel')]) {
         final o = _option(slot, id);
         expect(
           carBodies.any((b) => CarKit.fitProblem(o, b) != null),
@@ -736,6 +748,13 @@ void main() {
           .map((v) => v.z.abs())
           .reduce((a, b) => a > b ? a : b);
       final base = reach(stock);
+      // (The riveted flares come in three sizes, each standing out its
+      // own way.)
+      final riveted = [
+        for (final o in Overfenders.values)
+          if (o.isRiveted) _build('hotHatch', {'overfenders': o.name}),
+      ];
+      expect(riveted.map(reach).toSet(), hasLength(3));
       for (final o in Overfenders.values.skip(1)) {
         final m = _build('hotHatch', {'overfenders': o.name});
         expect(reach(m) - base, closeTo(o.stands, 0.02), reason: o.name);

@@ -347,6 +347,7 @@ extension _LampMods on _Extras {
     final sockets = _sockets(MountKind.headSocket);
     if (sockets.length < 2) return;
     final s = sockets.first;
+    if (e.noseStrip == NoseStrip.redLamps) return _redLamps(s);
     final half = s.centre.z.abs() - s.width / 2 - 0.012;
     final band = e.noseStrip == NoseStrip.lampBand;
     _across(
@@ -360,6 +361,65 @@ extension _LampMods on _Extras {
       lens: band ? lampShowBand : lampShowWhite,
       proud: band ? 0.014 : 0.01,
     );
+  }
+
+  /// Two round red lamps on the nose between the headlamps (their
+  /// socket [s] on the right), low in the lamps' band: each a black cup
+  /// on the face, a red dome in it, lit as a beacon
+  /// (`light.beacon.right.front`, `light.beacon.left.front`, flashed side
+  /// to side with the beacons' switch).
+  void _redLamps(OpeningMount s) {
+    final inner = s.centre.z.abs() - s.width / 2;
+    final r = math.min(0.045, math.min(s.height * 0.42, inner * 0.3));
+    if (r < 0.02) return;
+    final z = math.max(r + 0.03, inner - r - 0.03);
+    final y = s.centre.y - s.height / 2 + r + 0.004;
+    final faces = _faces(1);
+    const n = 10;
+    for (final (side, k) in [('right', 1.0), ('left', -1.0)]) {
+      // (The face under the whole lamp: its foremost point.)
+      (double, String?)? hit;
+      for (final dy in [-r, 0.0, r]) {
+        for (final dz in [-r, 0.0, r]) {
+          final q = _faceAt(faces, 1, y + dy, k * z + dz);
+          if (q != null && (hit == null || q.$1 > hit.$1)) hit = q;
+        }
+      }
+      if (hit == null) continue;
+      final (x, mover) = hit;
+      List<Vector3> ring(double rad, double dx) => [
+        for (var i = 0; i < n; i++)
+          Vector3(
+            x + flushGap + dx,
+            y + rad * math.sin(2 * math.pi * i / n),
+            k * z + rad * math.cos(2 * math.pi * i / n),
+          ),
+      ];
+      final cup = _facets();
+      cup.loft(
+        [ring(r + 0.008, 0), ring(r + 0.008, 0.016), ring(r, 0.016)],
+        _black,
+        open: 'both',
+      );
+      final lens = Facets(page: pageTexels.toDouble());
+      lens.loft(
+        [ring(r, 0.012), ring(r * 0.86, 0.028), ring(r * 0.45, 0.036)],
+        Fitted(k > 0 ? Atlas.beacon2 : Atlas.beacon, turn: true),
+        lamp: true,
+        // (Its back is inside the cup: never seen.)
+        open: 'first',
+      );
+      final tag = mover == null ? '' : '.$mover';
+      _add('lamp.beacon.$side.front$tag', cup, mover: mover);
+      out.add(
+        CarPiece(
+          'light.beacon.$side.front$tag',
+          lens.build(),
+          extra: true,
+          mover: mover,
+        ),
+      );
+    }
   }
 
   // --- Across the tail, between the tail lamps -----------------------------------

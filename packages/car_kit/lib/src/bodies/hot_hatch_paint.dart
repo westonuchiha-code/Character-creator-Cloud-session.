@@ -119,6 +119,9 @@ Uint32List paintHotHatch(CarDesign d) {
   Coat lowAt(double h) => tone.lower && h < splitY ? coat2 : coat;
   final splitLine = tone == TwoTone.sills || tone == TwoTone.roofSills;
   final roofCoat = tone.top ? coat2 : coat;
+  // (A microcar's nose and bumper: one moulding in the first colour.)
+  final oneNose = kit.bumperF.oneNose;
+  const faceH = _S.crease - _S.base;
 
   // The paint at a height: the second colour below the split, a soft
   // light under the shoulder (as glossy as the finish) and the ground's
@@ -126,6 +129,7 @@ Uint32List paintHotHatch(CarDesign d) {
   int bodyAt(int x, int y, double s, double h, PanelFace face) {
     final belt = _S.beltY(s);
     final bumper = h < _S.crease && (s < 0.34 || s > 3.1);
+    final nose = oneNose && h < _S.crease && s < 0.34;
     final light = ((h - _S.base) / (belt - _S.base)).clamp(0.0, 1.0) * 0.9;
     final co =
         livery.coat(
@@ -136,12 +140,16 @@ Uint32List paintHotHatch(CarDesign d) {
           x,
           y,
         ) ??
-        lowAt(h);
+        (nose ? coat : lowAt(h));
     var c = co.at(x, y, light, on: bumper ? plastic : null);
     if (h <= _S.crease) {
       final t = (_S.crease - h) / (_S.crease - _S.base);
       c = shade(c, 0.97 - 0.13 * t);
-      if (splitLine && (h - _S.split).abs() < 0.009) c = line(c);
+      if (nose) {
+        c = microShade(c, artV(h), (fr.y1 - fr.y0) / Atlas.sideR.h / faceH);
+      } else if (splitLine && (h - _S.split).abs() < 0.009) {
+        c = line(c);
+      }
     } else if (h < belt) {
       final t = (h - _S.crease) / (belt - _S.crease);
       if (t > 0.62 && t < 0.86 && co.gloss > 0) {
@@ -269,9 +277,19 @@ Uint32List paintHotHatch(CarDesign d) {
     final z = (u - 0.5) * 2 * w2, h = fr.y0 + (1 - v) * (fr.frontY1 - fr.y0);
     final a = z.abs();
     final light = 0.3 + 0.5 * (h - fr.y0) / (fr.frontY1 - fr.y0);
-    var c = (livery.coat(PanelFace.front, 0, h, z * _S.kz, x, y) ?? lowAt(h))
-        .at(x, y, light, on: h < _S.crease ? plastic : null);
+    var c =
+        (livery.coat(PanelFace.front, 0, h, z * _S.kz, x, y) ??
+                (oneNose && h < _S.crease ? coat : lowAt(h)))
+            .at(x, y, light, on: h < _S.crease ? plastic : null);
     if (h < _S.crease) {
+      // (A microcar's: its moulding, nothing else on it.)
+      if (oneNose) {
+        return microShade(
+          c,
+          artV(h),
+          (fr.frontY1 - fr.y0) / Atlas.front.h / faceH,
+        );
+      }
       if (splitLine && (h - _S.split).abs() < 0.01) c = line(c);
       // The bumper's intakes, as the kit's bumper has them.
       final mark = bumperArtAt(

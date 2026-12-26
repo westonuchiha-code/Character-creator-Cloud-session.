@@ -169,10 +169,27 @@ final _cars = <String, Map<String, String>>{
     'noseSpare': 'nose',
   },
   'noseBoard': {'chin': 'billboard', 'canards': 'single'},
+  // (Group B, test/finish_b_test.dart: the oil cooler pipe, the red
+  // front lamps.)
+  'nosePipe': {'oilCooler': 'pipe', 'noseStrip': 'redLamps'},
   'noseJaws': {'chin': 'jaws'},
   'noseTusks': {'chin': 'tusks', 'oilCooler': 'front'},
   'noseSplit': {'chin': 'splitter', 'canards': 'twin'},
   'nosePoint': {'chin': 'deppaPoint', 'noseSpare': 'nose'},
+  // (A front-mount intercooler where the engine is not in front: a show
+  // core out on the nose, its hoses looping; in the grille; on a chin.)
+  'noseCooler': {'engine': 'turboThree', 'intercooler': 'front'},
+  'noseCoolerGrille': {
+    'engine': 'turboThree',
+    'intercooler': 'front',
+    'grille': 'intercooler',
+  },
+  'noseCoolerChin': {
+    'engine': 'turboThree',
+    'intercooler': 'front',
+    'oilCooler': 'front',
+    'chin': 'deppa',
+  },
   'vents': {
     'mirrors': 'fender',
     'bonnet': 'ventedRace',
@@ -226,6 +243,8 @@ const _own = [
   'canard.',
   'cooler.',
   'spare.nose',
+  'lamp.beacon',
+  'light.beacon',
 ];
 
 bool _isOwn(Node n) => _own.any(n.name.startsWith);

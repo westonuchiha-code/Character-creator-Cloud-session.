@@ -55,8 +55,142 @@ List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'rat' => ratCategories,
   'slime' => slimeCategories,
   'scorpionCrab' => scorpionCrabCategories,
+  'mushroom' => mushroomCategories,
   _ => monsterCategories,
 };
+
+/// The Monster Creator's categories for a walking mushroom: its cap,
+/// stem, legs, arms, face and extras all swap with each other.
+final List<MonsterCategory> mushroomCategories = [
+  MonsterCategory(
+    'cap',
+    'Cap',
+    Icons.beach_access_outlined,
+    [
+      MonsterPage(
+        'Cap',
+        'cap',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'cap', 'full'),
+          ?_slot(c, 'pattern', 'cap'),
+        ],
+      ),
+      MonsterPage('Underside', 'under', (c) => [?_slot(c, 'under', 'under')]),
+      MonsterPage(
+        'Sizes',
+        'full',
+        (c) => [
+          ?_slider(c, 'capSize'),
+          ?_slider(c, 'capHeight'),
+          ?_slider(c, 'capTilt'),
+        ],
+      ),
+    ],
+    const ['cap'],
+  ),
+  MonsterCategory(
+    'body',
+    'Stem',
+    Icons.egg_outlined,
+    [
+      MonsterPage(
+        'Stem',
+        'full',
+        (c) => [
+          ?_slot(c, 'stem', 'full'),
+          ?_slider(c, 'size'),
+          ?_slider(c, 'stemHeight'),
+          ?_slider(c, 'stemWidth'),
+        ],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'face',
+    'Face',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Face',
+        'face',
+        (c) => [
+          ?_slot(c, 'eyes', 'face'),
+          ?_slot(c, 'mouth', 'face'),
+          ?_slider(c, 'eyeSize'),
+        ],
+      ),
+    ],
+    const ['face'],
+  ),
+  MonsterCategory(
+    'arms',
+    'Arms',
+    Icons.back_hand_outlined,
+    [
+      MonsterPage(
+        'Arms',
+        'arms',
+        (c) => [?_slot(c, 'arms', 'arms'), ?_slider(c, 'armLength')],
+      ),
+    ],
+    const ['arms'],
+  ),
+  MonsterCategory(
+    'legs',
+    'Legs',
+    Icons.directions_walk,
+    [
+      MonsterPage(
+        'Legs',
+        'legs',
+        (c) => [
+          ?_slot(c, 'legCount', 'full'),
+          ?_slot(c, 'legs', 'legs'),
+          ?_slider(c, 'legLength'),
+          ?_slider(c, 'legThickness'),
+        ],
+      ),
+    ],
+    const ['legs'],
+  ),
+  MonsterCategory(
+    'extras',
+    'Extras',
+    Icons.auto_awesome_outlined,
+    [
+      MonsterPage(
+        'Extras',
+        'full',
+        (c) => [
+          ?_slot(c, 'ring', 'full'),
+          ?_slot(c, 'drips', 'cap'),
+          ?_slot(c, 'topper', 'cap'),
+          ?_slot(c, 'glow', 'under'),
+        ],
+      ),
+    ],
+    const ['extras'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
 
 /// The Monster Creator's categories for a scorpion / crab: every part
 /// swaps with every other (a crab's shell with a scorpion's tail...).

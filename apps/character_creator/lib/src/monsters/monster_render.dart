@@ -85,6 +85,7 @@ Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'rat') return _ratShots(m);
   if (m.design.type == 'slime') return _slimeShots(m);
   if (m.design.type == 'scorpionCrab') return _scorpionCrabShots(m);
+  if (m.design.type == 'mushroom') return _mushroomShots(m);
   final (lo, hi) = m.bounds;
   final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.35, (lo.z + hi.z) / 2);
   final span = math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y)) * 1.05;
@@ -312,6 +313,76 @@ Map<String, MonsterShot> _scorpionCrabShots(MonsterModel m) {
       -0.35,
       0.7,
     ),
+  };
+}
+
+/// A walking mushroom's shots: 'full' (front three-quarter), 'cap' (the
+/// cap's top, from above), 'under' (up under the cap: gills, pores,
+/// teeth), 'face' (close on the eyes and mouth), 'arms', 'legs', 'side',
+/// 'back' and 'moves' (room to slam, hop aside and wilt over).
+Map<String, MonsterShot> _mushroomShots(MonsterModel m) {
+  final s = MushroomSpec(m.design);
+  final (lo, hi) = m.bounds;
+  final d = hi - lo;
+  final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.5, (lo.z + hi.z) / 2);
+  final span = math.max(d.x, math.max(d.z, d.y)) * 1.08;
+  final u = s.u;
+  final capMid = Vector3(0, (s.rimLow + s.height) / 2, s.capJoint.z);
+  final capSpan = math.max(2 * s.capR, s.height - s.rimLow) * 1.5;
+  // The face: the eyes (on the stem, or the one on the cap) and mouth.
+  var faceLo = s.yMouth - 0.2 * u, faceHi = s.yMouth + 0.2 * u;
+  var faceWide = 2 * s.stemR(s.yMouth);
+  var faceZ = s.stemR(s.yMouth);
+  for (final e in s.eyes) {
+    faceLo = math.min(faceLo, e.at.y - e.radius);
+    faceHi = math.max(faceHi, e.at.y + e.radius);
+    faceWide = math.max(faceWide, 2 * (e.at.x.abs() + e.radius));
+    faceZ = math.max(faceZ, e.at.z);
+  }
+  final face = Vector3(0, (faceLo + faceHi) / 2, faceZ * 0.5);
+  final faceSpan = math.max(faceHi - faceLo, faceWide) * 1.5 + 0.1 * u;
+  // The arms, hanging; with none, where they would be.
+  var armLo = s.yMid - 0.2 * u, armHi = s.yMid + 0.15 * u;
+  var armWide = 2 * s.stemR(s.yMid) + 0.3 * u;
+  for (final a in s.arms) {
+    final (elbow, wrist, hand) = a.points(ArmPose.rest);
+    for (final p in [a.shoulder, elbow, wrist, hand]) {
+      armLo = math.min(armLo, p.y - a.reach);
+      armHi = math.max(armHi, p.y + a.handR);
+      armWide = math.max(armWide, 2 * (p.x.abs() + a.reach));
+    }
+  }
+  var legWide = 2 * s.stemR(s.y0);
+  for (final l in s.legs) {
+    legWide = math.max(legWide, 2 * (l.restFoot.x.abs() + l.footLength));
+    legWide = math.max(legWide, 2 * (l.restFoot.z.abs() + l.footLength));
+  }
+  final legTop = s.y0 + 0.15 * u;
+  return {
+    'full': MonsterShot(mid, span, -0.22, 0.5),
+    'cap': MonsterShot(capMid, capSpan, -0.75, 0.4),
+    'under': MonsterShot(
+      Vector3(0, s.rimLow - 0.1 * s.capR, s.capJoint.z),
+      math.max(2 * s.capR, 0.6 * u) * 1.25,
+      0.6,
+      0.4,
+    ),
+    'face': MonsterShot(face, faceSpan, -0.05, 0.25),
+    'arms': MonsterShot(
+      Vector3(0, (armLo + armHi) / 2, 0),
+      math.max(armHi - armLo, armWide) * 1.3,
+      -0.15,
+      0.3,
+    ),
+    'legs': MonsterShot(
+      Vector3(0, legTop / 2, 0),
+      math.max(legTop, legWide) * 1.5,
+      -0.2,
+      0.6,
+    ),
+    'side': MonsterShot(mid, span, -0.15, math.pi / 2 - 0.1),
+    'back': MonsterShot(mid, span, -0.25, math.pi - 0.5),
+    'moves': MonsterShot(mid, span * 1.45, -0.25, 0.6),
   };
 }
 

@@ -37,6 +37,8 @@ import 'parts/theatre.dart';
 import 'parts/work_load.dart';
 import 'parts/lights_build.dart';
 import 'parts/service.dart';
+import 'parts/shell_cuts.dart';
+import 'bodies/shell_lines.dart';
 import 'parts/wheels.dart';
 
 /// One choice in a slot.
@@ -303,7 +305,61 @@ abstract final class CarKit {
     ...theatreSlots,
     ...extraSlots,
     bedTopSlot,
+    ...shellSlots,
   ];
+
+  /// What cuts into the shell (parts/shell_cuts.dart): on every body,
+  /// kept by a shuffle of everything.
+  static final List<CarSlot> shellSlots = [
+    CarSlot(
+      CarTop.slot,
+      'Top',
+      [for (final v in CarTop.values) CarOption(v.name, v.label, note: v.note)],
+      area: 'body',
+      keep: true,
+      sparse: true,
+    ),
+    CarSlot(
+      Bubbles.slot,
+      'Bubble windows',
+      [
+        for (final v in Bubbles.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'body',
+      keep: true,
+      sparse: true,
+    ),
+    CarSlot(
+      RearDoors.slot,
+      'Rear doors',
+      [
+        for (final v in RearDoors.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'body',
+      keep: true,
+      sparse: true,
+    ),
+    CarSlot(
+      RoofWindows.slot,
+      'Roof windows',
+      [
+        for (final v in RoofWindows.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'body',
+      keep: true,
+      sparse: true,
+    ),
+  ];
+
+  /// The slot each option is in.
+  static final Map<CarOption, String> _slotOf = Map.identity()
+    ..addAll({
+      for (final s in slots)
+        for (final o in s.options) o: s.id,
+    });
 
   static CarOption _kit(
     Enum e,
@@ -362,7 +418,6 @@ abstract final class CarKit {
           v.label,
           v.note,
           needs: v == Intercooler.front ? const {MountKind.grille} : const {},
-          fit: v == Intercooler.front ? fitFrontBay : null,
           requiresAny: v == Intercooler.none
               ? const {}
               : {Engine.slot: Engine.turbos},
@@ -422,15 +477,7 @@ abstract final class CarKit {
   static final List<CarSlot> kitSlots = [
     CarSlot(FrontBumper.slot, 'Front bumper', [
       for (final b in FrontBumper.values)
-        _kit(
-          b,
-          b.label,
-          b.note,
-          needs: const {MountKind.bumperF},
-          fit: b == FrontBumper.rally || b == FrontBumper.winch
-              ? fitTallFront
-              : null,
-        ),
+        _kit(b, b.label, b.note, needs: const {MountKind.bumperF}),
     ], area: 'front'),
     CarSlot(Grille.slot, 'Grille', [
       for (final g in Grille.values)
@@ -439,7 +486,6 @@ abstract final class CarKit {
           g.label,
           g.note,
           needs: const {MountKind.grille},
-          fit: g == Grille.intercooler ? fitIntercooler : null,
           // (The core that shows is the front-mount intercooler's.)
           requires: g == Grille.intercooler
               ? {Intercooler.slot: Intercooler.front.name}
@@ -458,13 +504,7 @@ abstract final class CarKit {
     ], area: 'front'),
     CarSlot(Headlights.slot, 'Headlights', [
       for (final h in Headlights.values)
-        _kit(
-          h,
-          h.label,
-          h.note,
-          needs: const {MountKind.headSocket},
-          fit: h == Headlights.roundTwin ? fitTwinLamps : null,
-        ),
+        _kit(h, h.label, h.note, needs: const {MountKind.headSocket}),
     ], area: 'lights'),
     CarSlot(LightCovers.slot, 'Light covers', [
       for (final c in LightCovers.values)
@@ -498,7 +538,17 @@ abstract final class CarKit {
           b.label,
           b.note,
           needs: const {MountKind.bumperR},
-          fit: b == RearBumper.step ? fitTallRear : null,
+          // (The hitch's receiver is where a centre exhaust's middle tip
+          // comes out.)
+          combo: switch (b) {
+            RearBumper.towHitch =>
+              (d) => Exhaust.of(d) == Exhaust.centre
+                  ? 'The centre exhaust comes out where its receiver '
+                        'goes: take another exhaust first'
+                  : null,
+            RearBumper.longTail => longTailCombo,
+            _ => null,
+          },
         ),
     ], area: 'rear'),
     CarSlot(Exhaust.slot, 'Exhaust', [
@@ -513,7 +563,12 @@ abstract final class CarKit {
             if (e.atCorner) MountKind.arch,
           },
           // (Side pipes hang where a step bar or a rock slider runs.)
-          combo: e != Exhaust.sidePipes
+          combo: e == Exhaust.centre
+              ? (d) => RearBumper.of(d) == RearBumper.towHitch
+                    ? 'Its middle tip comes out where the tow hitch\'s '
+                          'receiver is: take the hitch off first'
+                    : null
+              : e != Exhaust.sidePipes
               ? null
               : (d) => switch (SideSkirts.of(d)) {
                   SideSkirts.stepBar || SideSkirts.rockSliders =>
@@ -630,7 +685,9 @@ abstract final class CarKit {
           // (A show wing stands on any tail: a deck, or a bed's rails.)
           needs: w == Wing.none || w.show ? const {} : const {MountKind.deck},
           fit: w.blade ? fitWing : null,
-          combo: w == Wing.none ? null : (d) => _wingUnderBedTop(w, d),
+          combo: w == Wing.none
+              ? null
+              : (d) => _wingUnderBedTop(w, d) ?? _boxBackOnTail(d),
         ),
     ], area: 'aero'),
     CarSlot(Louvres.slot, 'Rear window louvres', [
@@ -653,10 +710,6 @@ abstract final class CarKit {
           r.label,
           r.note,
           needs: r == RoofRack.none ? const {} : const {MountKind.roof},
-          fit:
-              r == RoofRack.rack || r == RoofRack.basket || r == RoofRack.ladder
-              ? fitRack
-              : null,
           // (A shop box reaches over the cab: the roof is its; bed parts
           // on a car's roof have its back half.)
           combo: r == RoofRack.none
@@ -795,6 +848,12 @@ abstract final class CarKit {
                             : null);
                   final bed = BedTop.of(d);
                   return underRoofCombo(v, onRoof) ??
+                      // (A box back stands on the tail a wing would.)
+                      (v == BackFit.shopBox &&
+                              bedBack(m) == null &&
+                              Wing.of(d) != Wing.none
+                          ? 'The wing is on the tail: take it off first'
+                          : null) ??
                       (bedPlaceOf(m) == BedPlace.bed &&
                               bedTopLoadCombo(bed, v) != null
                           ? 'The ${bed.label.toLowerCase()} is on the bed: '
@@ -821,6 +880,31 @@ abstract final class CarKit {
     for (final e in o.requiresAny.entries) {
       final s = slot(e.key);
       if (s != null && !e.value.contains(s.valueIn(d))) return o.requiresWhy;
+    }
+    // (What has no place with the shell's cuts: an open top's missing
+    // roof.)
+    // (A part that cuts the shell asks too: twin rear doors and a wing.)
+    final shellSlot = _slotOf[o];
+    if (CarTop.of(d) != CarTop.stock ||
+        Bubbles.of(d) != Bubbles.none ||
+        RearDoors.of(d) != RearDoors.none ||
+        shellSlot == RearDoors.slot) {
+      final slotId = shellSlot;
+      if (slotId != null) {
+        final body = bodyOf(d);
+        if (shellClash(
+              d,
+              slotId,
+              o.id,
+              o.needs,
+              back: ShellLines.of(body.id)?.back,
+              bedOnRoof: bedPlaceOf(mountsOf(body)) == BedPlace.roof,
+              scoopOnRoof: _scoopOnRoof(d),
+            )
+            case final why?) {
+          return why;
+        }
+      }
     }
     return o.combo?.call(d);
   }
@@ -1316,6 +1400,13 @@ abstract final class CarKit {
 
   /// Why something on the roof does not go on [d] (null: it does): bed
   /// parts on its roof's back half have the place.
+  /// Why nothing stands on [d]'s tail (null: something may): a box
+  /// back (the shop box on a body with no bed) stands there.
+  static String? _boxBackOnTail(CarDesign d) =>
+      BackFit.of(d) == BackFit.shopBox && bedBack(mountsOf(bodyOf(d))) == null
+      ? 'The box back stands on the tail: take it off first'
+      : null;
+
   static String? _bedOnRoof(CarDesign d) {
     final bed = BedTop.of(d);
     if (bed == BedTop.none ||

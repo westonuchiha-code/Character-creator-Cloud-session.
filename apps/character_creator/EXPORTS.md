@@ -1624,7 +1624,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Units / up / facing | metres, +Y up, the car points along **+Z** like every export (its right side is -X); built nose +X in car_kit and turned on the way out |
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
-| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
+| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A part with `opensWith: '<id>'` in its extras opens by the same amount as that part, each by its own `openAngle` (a pop-up top's canvas wedges with `top.lid`, Cars: Shell cuts). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
 | Measured box | `CarModel.bounds` (in code) is the box round the car as built and shut, bumper to bumper, without door mirrors or bolted-on parts (a bull bar, a wing); every body is the same kei class, so every stock car is 3.395 m long and only the heights differ, and a longer bumper makes it longer. The file's own `bounds` (see Size) is the box round every triangle in it |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
@@ -1673,7 +1673,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `ornament`: `none`, `helmet`, `figure` (a nodding dog: nod its head by
   turning the node `dash.ornament.head` about its own origin, its neck)
   or `charm` (hung under the mirror: swing the node `dash.ornament`
-  about its origin, the top of its cord); `curtains`: `style` (`none`,
+  about its origin, the top of its cord) or `airHorns` (five chrome
+  trumpets standing up in a row on a bar on the dash, bells up, stepped
+  short to tall; node `dash.ornament`); `curtains`: `style` (`none`,
   `tied`, `drawn`), `place` (`sides`: nodes `curtain.left` and
   `curtain.right` down the side windows behind the front seats; `back`:
   node `curtain.back` across the back glass; null with none) and
@@ -1684,8 +1686,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `bikes`, `skatePile`, `lounge`, `trash`, `computers`, `tinyRoom`,
   `bottleCrates`, `bar`, `showVan`, `campKit`, `soundWall`, `parts`,
   `atv`, `lumber`, `crates`, `hay`, `sacks`,
-  `firewood`, `tarp`, `canopy`), `place` (`cabin`: behind the front seats, `bed`: a
-  truck's bed, null when empty), `colors` (`lining`, `fitOut`, ARGB),
+  `firewood`, `tarp`, `canopy`, `paper`, `shopBox`; `camper` also in a
+  bed), `place` (`cabin`: behind the front seats, `bed`: a
+  truck's bed, `belt`: a box back standing on the body, null when empty), `colors` (`lining`, `fitOut`, ARGB),
   `massKg` (added to `mass`), `lights` (fairy lights, lit with the dials:
   their bulbs are the `light.fairy` node, lamp `dash`), `overEngineLid`
   (it lies over the engine's lid in the bed's floor: lift it out before
@@ -1693,7 +1696,27 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   fill draws), `roomTriangles` (how many of those are the Room
   Creator's things in it) and `roomItems` (which things: room_kit
   object ids, e.g. `sdGlass`, `skCrt`, `sfBinBags`); its pieces are the
-  `back.*` nodes. The Room Creator's things (trash, computer junk, the
+  `back.*` nodes. `cannotFit` is the fit marker: every fill this body
+  has no room for even reworked to its space, with why in words (the
+  creator refuses those; e.g. the Roadster's `camper`, `showVan`,
+  `campKit`, `soundWall`: "No room behind the front seats"). The
+  **shop box** (`shopBox`) adds: `hatch` (`node`
+  `box.hatch`, the kerb side's hatch hung on its top edge; `side`,
+  `states` `shut`/`open`, `openAngle`, `opening` `{min, max}`), `inside`
+  (`{min, max}`: the room in the box), `on` (`bed`: on the Kei Truck's
+  bed walls; `belt`: a box back, every other body) and, for a box back,
+  `cut` (`{min, max}`: what of the body was there, behind the front doors
+  and above the belt, is cut away in the file, and what opened there, the
+  tail's door or rear doors and a deck's engine cover, is fixed: no node),
+  and on every body `doors` (`nodes` `box.door.right` and
+  `box.door.left`, the two rear doors, each hung on its rear corner and
+  swung right round to stand out from the side; `states`, `openAngle`).
+  It takes damage as a part of its own, `shopBox` (Cars: Damage; its
+  stages drawn from the cabin page as it is). Its pieces:
+  `back.box.shell`, `back.box.inside`, `back.box.hatch`,
+  `back.box.awning`, `back.box.door.right`, `back.box.door.left`. Pieces
+  and opening are checked on every body by
+  `packages/car_kit/test/back_fit_test.dart`. The Room Creator's things (trash, computer junk, the
   tiny room, the bottle crates, the bar) keep their own materials and
   pictures: each such piece's material is named `room <material>` with
   `extras.room` the room_kit material (`objects`: its colours alone;
@@ -1713,7 +1736,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   lining's underside along the car), `backGlass` (`[y, z]`: how far back
   a head may reach at each height), `sideHalfWidth`, `headClearance`,
   `hairClearance`. A character's `carSeats` (Character: Car seats) use
-  them.
+  them. With an open top (Cars: Shell cuts) it also has `roofless:
+  true`: `roofY` and `lining` are where the roof would be and nothing is
+  over a head (the seats are fitted that way).
 - `bay` (`node`, `shownWhenOpen`, `triangles`), `underglow` (`node`,
   `color`, `triangles`) and `lampLevels`: how bright a lit lamp is at each
   level (`dim` 0.6: tail lamps with the lights on; `low` 0.84: headlamps
@@ -1878,7 +1903,12 @@ sill), and the tall takeyari pipes: `takeyari` (raked back),
 `takeyariTall` (upright), `takeyariCross` (crossed behind the tail),
 `takeyariRoof` (up the tail and forward over the roof),
 `takeyariZigzag` (a lightning bolt up the rear corner) and
-`takeyariOrgan` (stepped pipes leaning out from both corners). The slot
+`takeyariOrgan` (stepped pipes leaning out from both corners), and
+`takeyariSingle` (one straight pipe up from the tail's corner, past the
+roof). A plain tip more: `centre` (a wide flat tip in the middle of the
+tail and a pair of round tips either side of it, between a diffuser's
+fins where one is fitted; node `exhaust`; it refuses the tow hitch,
+whose receiver is where its middle tip comes out). The slot
 `pipeFinish` sets how they are finished: `chrome` (bright, blued toward
 the mouth), `painted` (the accent colour) or `black`. They are laid
 round the car as built: clear behind whatever bumper is fitted, outside
@@ -1919,16 +1949,30 @@ built):
 - `canards`: `single` or `twin` small wings on each front corner (on a
   nose too short before the wheel they sit above the arch).
 - `oilCooler`: `front` (a cooler before the bumper, its two lines
-  looping into the nose).
+  looping into the nose) or `pipe` (a short bright pipe sticking out of
+  the bumper beside the plate, dark in its mouth); node `cooler.oil`.
 - `noseSpare`: `nose` (a spare wheel carried on the nose above the
   bumper).
 
 In the file: the nodes `chin` (with `chin.rods`, `chin.dark`,
 `chin.tusks` or `chin.words` by form), `canard.right`, `canard.left`,
-`cooler.oil`, `spare.nose` and `spare.nose.post`. The file's extras
+`cooler.oil`, `spare.nose` and `spare.nose.post`; and `cooler.show`,
+the show intercooler (below). The file's extras
 carry `noseParts: {chin: {id, reach, nodes}, canards: {id, nodes},
-oilCooler: {id, nodes}, noseSpare: {id, nodes}, damagePart}` (only what
-is fitted). `reach` is how far the chin stands ahead of the bumper's
+oilCooler: {id, nodes}, showIntercooler: {id, inGrille, nodes},
+noseSpare: {id, nodes}, damagePart}` (only what is fitted).
+
+The show intercooler: an `intercooler` of `front` (engine slots) on a
+body whose engine is not in front (`gameData.drivetrain.enginePlace`
+other than `front`: Kei Truck, Kei Van, Micro Van, Roadster, Gullwing
+Coupe, Retro Coupe) is not built in the bay: it is the node
+`cooler.show`, a core out on the nose (hung before the bumper, or in
+the grille's slot when `grille` is `intercooler`: `inGrille`) with two
+thick hoses looping down ahead of the bumper and back under the car
+(on a chin spoiler they lie on it). Its bounds are part of the nose
+for a collision box. Where the engine is in front the front-mount is
+`engine.intercooler` in the bay, as before. `gameData.engine.intercooler`
+is `front` either way. `reach` is how far the chin stands ahead of the bumper's
 foot in metres (0.1 to 0.38); the nodes' own bounds give the real size
 for a collision box and the ground clearance under a chin.
 
@@ -2098,7 +2142,11 @@ Where each stands depends on the body (`bedPlaceOf(mounts)`, the file's
   smaller box on a skirt that follows it. On a lid that opens they ride
   on it (under its node; `bedParts.ridesOn` names it, and the work
   box's sides are hinge nodes on that lid's node, `on` in their
-  extras).
+  extras). A lid opens only as far as what is on it keeps 3 cm off the
+  back glass (the Retro Coupe's short boot lid stops short with the
+  work box on it, about 51 degrees in place of 68): its `openAngle` in
+  the file is that angle (car_kit's `clearLoadedLids`; checked by
+  `bed_parts_test.dart`).
 - `roof` (the Hot Hatch, the Kei Van, the Kei 4x4, the Micro Van, the
   Tall Wagon, whose tail's top is the roof's end): on the roof's back
   half, the same way.
@@ -2157,7 +2205,17 @@ Three slots, on every body (Parts, Lamps):
   pop-up headlights (the lamps are in their boxes).
 - `noseStrip`: `lightStrip` (a thin strip of light from lamp to lamp)
   or `lampBand` (a tall fluted lamp band from lamp to lamp). Nodes
-  `light.strip...` and `lamp.strip...`.
+  `light.strip...` and `lamp.strip...`. Or `redLamps`: two round red
+  lamps on the nose between the headlamps (a fire or rescue van's):
+  their black cups `lamp.beacon.right.front`, `lamp.beacon.left.front`
+  and their lenses `light.beacon.right.front`, `light.beacon.left.front`
+  (a mover's id after it where they lie on a panel that opens), lamps
+  of kind `beacon` with side 1 / -1: they light and flash with the
+  beacons' switches (`beacon`, `beaconLeft`, `beaconRight`, Cars: Taxi
+  and patrol parts), in the beacons' colours (`beacon` left, `beacon2`
+  right), and `gameData.service.beacon` lists them (with no roof light
+  their pattern starts as `alternate`). Their entry in `lampParts` has
+  `lampSwitch: 'beacon'`.
 - `rearBar`: `lightBar` (a red bar of light between the tail lamps) or
   `louvres` (slats in the body's colour between them). Nodes
   `light.bar...` and `lamp.bar...`, or `louvre.tail...` (its dark back)
@@ -2182,7 +2240,12 @@ on a panel that opens (`boot`, `bonnet`). Each has that part's beatUp,
 damaged and wrecked nodes.
 
 Yellow lamps and clear covers were there already (`lightCovers`:
-`yellow`, `clear`; `fogLamps`: `roundYellow`).
+`yellow`, `clear`; `fogLamps`: `roundYellow`). Added: `lightCovers`
+`smoked` (dark smoked covers over the headlamps, nodes
+`cover.head.<side>`, clear in the smoked lens colour) and `fogLamps`
+`squareYellow` (two near-square yellow pods, about 12 by 10 cm, standing
+7 cm out on the bumper, a thin chrome rim round each lens,
+nodes `fog.<side>` and `light.fog.<side>`, lamp `fog`, lit yellow).
 
 Checked on every body (`packages/car_kit/test/lamp_parts_test.dart`,
 the two lamp cars of `show_truck_flush_test.dart`,
@@ -2545,6 +2608,199 @@ every tyre, every edge, the skid plate only when fitted, the rigs named
 are vfx_kit's). Review sheet: `apps/character_creator/tool/racing_fx_sheet_test.dart`
 MODE=seats (all nine bodies; every other MODE reads the seats too).
 
+### Cars: Shell cuts
+
+Parts that cut into the car's shell or stand on its roof in place of it
+(`packages/car_kit/lib/src/parts/shell_cuts.dart`, built by
+`shell_cuts_build.dart` from each body's lines, `bodies/shell_lines.dart`):
+the body is built whole, then cut and the cut closed, or the part laid
+on its roof, the same way on all nine bodies.
+
+Four slots: on Body, Top & back `top` ("Top") and `rearDoors` ("Rear
+doors"), and on Body, Windows `bubbles` ("Bubble windows") and
+`roofWindows` ("Roof windows").
+
+`top`:
+
+| `top` | Name | What |
+|-------|------|------|
+| `stock` | As built | the body's own roof |
+| `open` | Open top | the roof cut away above the belt behind the windscreen. Nodes `top.header` (a bar across the windscreen's top, the roof's colour, with a trim face under it), `top.pillar.right` / `top.pillar.left` (each windscreen pillar's back), `top.ledge.right` / `top.ledge.left` (a trim ledge along each side's top behind the doors, where there is one) and on the Roadster `top.folded` (its fabric top folded down behind the seats) |
+| `popTop` | Pop-up top | a camper's lid on the roof in the body's paint, hinged at its front, a black seal along its foot; open, its back rises on a canvas tent (on the Roadster, Gullwing Coupe and Retro Coupe across a hardtop: below). Nodes `top.lid` (the lid, a part that opens), `top.lid.seal`, `top.canvas.0` (the tent's part that stays on the roof) and `top.canvas.1` ... (its parts that turn with the lid) |
+| `highRoof` | High roof | a raised box roof in the body's paint, 0.3 m over the roof (`highRoofRise`), flat across, its front leaning out over the windscreen (on the Roadster, Gullwing Coupe and Retro Coupe the whole roof raised: Hardtop, below), a small window down each side, dark inside. Nodes `top.high`, `top.high.inside` (its lining), `top.high.glass.right` / `top.high.glass.left` (glass, as the car's other windows) |
+
+**Open top.** The file has no `roof`, `headliner`, back or hatch glass,
+quarter glass or a gullwing door's roof glass. The windscreen stays;
+the door windows are frameless, cut to 0.34 m over the belt
+(`openGlass`), and still wind down. A Gullwing Coupe's doors, with no
+roof to hinge on, swing from their front edge like any other door (axis
+up, 62 degrees). A liftgate, cut down to what is under the belt, opens
+from its new top edge like a boot lid. A truck's cab guard stays (a bar
+behind the seats). The cabin (`extras.cabin`) has `roofless: true`; the
+seats are fitted with nothing over a head. The ledges dent with the
+rear wing on their side (`wing.rear.right` / `wing.rear.left`); the
+header and pillars are part of the windscreen frame and stay.
+
+**Pop-up top.** The roof stays under it (the seats keep their roof).
+`top.lid` is a part that opens like a door (`extras: {opens: true,
+axis, openAngle}`): turned about its hinge at the lid's front by
+`openAngle` times how far open, its back rises (about 0.72 m on the vans,
+less on a short roof: never past about 35 degrees). The tent is a fan of
+wedges: `top.canvas.1` ... are parts that open with `opensWith:
+'top.lid'`, each turning by its own share of the lid's angle, so at any
+amount open the tent is closed all round; `top.canvas.0` stays on the
+roof. Shut, they are folded inside the lid: every `top.canvas.*` piece
+carries `showsWith: 'top.lid'` (a renderer with no depth buffer should
+not draw them while the lid is shut; the creator does not). In car_kit
+the pose key is `top.lid` (`CarPose.allOpen` has it). On a curved roof
+brow (the Kei Truck's) or an arched roof (the Micro Van's) the lid
+starts where the roof is high and its line clears the roof all the way;
+on a rounded roof it keeps to the roof's flat middle.
+
+**High roof.** The roof stays under it. The roof's mount is on the
+box's top (`extras.shellParts.roofRaisedBy`): a rack, a sign or a roof
+load stands on top of the box.
+
+**Hardtop (Roadster, Gullwing Coupe, Retro Coupe).** On the bodies with
+a deck behind the cabin (`hardtopOn`) a pop-up top or a high roof comes
+with a hardtop, and `extras.shellParts.hardtop` is `true`: the roof is
+hard and in the body's paint all over (the Roadster's fabric top is
+gone from the body's page: its roof, its sides behind the doors and its
+back are paint, the back window in a black rubber ring), and the top is
+built across the whole roof, out to its edges. The pop-up lid lies
+close on the roof, follows its crown across, and reaches from just
+behind the windscreen's header (behind a curved brow, as on the other
+bodies) to the roof's back; the tent's sides follow the lid's crown. The
+high roof is the roof itself raised 0.3 m: its top follows the roof's
+crown, raised (`highRoofTop(lines, x, z, hardtop: true)`), its sides
+lean in on with the side glass, its front leans out over the windscreen
+(6 cm, `highRoofPeak`) and its back leans in with the back glass (by
+`hardtopBackLean` of its lean; `hardtopHighSpan` gives its foot's and
+top's ends along the car); the roof's mount stands within its top. On
+the Gullwing Coupe the doors give their roof (its frame and glass) to a
+fixed roof: the file has no `glass.door.*.roof`, the doors end at the
+roof's edge, and `top.roof.right` / `top.roof.left` are body-colour
+panels of the roof where the doors' roofs were (in `shellParts.nodes`;
+the roof takes no damage, as the body's own roof). The doors stay
+gull-wings, hinged along the hard roof's edge instead of its middle:
+each door's node turns about an axis along the car through
+(`roofEdgeHinge`) 3 mm over and 5 mm out from the roof's edge, lifting
+out and up by 95 degrees (`roofEdgeOpen`), clear of the roof and the top
+on it. Their mounts are gull-wing doors with that hinge and angle, and
+`shellParts.doorsHingeAtRoofEdge` lists them. A roof load on the high
+roof keeps no door shut (`roofParts.roofLoad.keepsShut` lists only
+gull-wings hinged in over the roof). With an open top there is no roof
+along the doors' tops to hinge from: they swing from their front edge
+(axis up, 62 degrees), their mounts hinged doors', and
+`shellParts.doorsHingeAtFront` lists them.
+
+Under a pop-up top or a high roof the roof's faces are cut along where
+it stands (nothing changes in its look). Both take battle damage as one
+part, `top` ("Top" on the Damage page): beat up knocked a little askew
+and dented, damaged sagging, wrecked caved in, its foot where it was.
+Every stage of every piece is in the file (`<piece>.<stage>`, Cars:
+Damage); the canvas keeps its stages under its hinge nodes. The canvas,
+seal and lining use one more picture, the image `room:car_shell_top` in
+the .glb (slate canvas, the dark lining, the seal's rubber).
+
+Nothing about the top is refused. What has its place is refused with
+it (the creator greys it out with the reason; repair takes it off):
+
+- Open top: roof parts (rack, basket, ladder, signs, roof show parts,
+  poles, roof loads, the sun visor or lit sign over the windscreen),
+  rear window louvres and the mesh guard, window visors, curtains, the
+  ivy and gear decorations, a shop box over the cab, bed parts on a
+  roof, a wing on a hatch's top or a roof's edge (a wing on a deck or a
+  show wing on a truck's bed rails stays) and a roof scoop.
+- Pop-up top: the roof parts, the ivy and gears, the shop box, bed parts
+  on a roof, a wing on a hatch's top or a roof's edge and a roof scoop.
+- High roof: the ivy, the shop box, a wing on a hatch's top or a roof's
+  edge and a roof scoop (what stands on the roof goes on top).
+
+**Bubble windows** (`bubbles`: `none`, `bubble`, `porthole`,
+`teardrop`). `porthole` and `teardrop` put a round, or a teardrop
+(round at the back, pointed to the front), domed window in a panel of
+the body's colour that fills the rest of the same glass (node
+`bubble.panel.<where>`, `where` the window's: `right`, `left` (on the
+Kei 4x4 `right.0`, `right.1` ...) or `back`; painted, with the window's damage part); the domed glass keeps
+the window's name, so `shellParts.bubbles.nodes` still lists it, and
+`shellParts.bubbles.panels` lists the panels. On the Micro Van the shape is the dome on its panel side. The domes and their
+dark backing sit on the panel's own skin where it stands out past the
+glass line. The glass behind the
+doors made domes, each with a flat border of glass round it and a black
+rubber ring at its foot (`bubble.seal.<side>`), where the body has room:
+
+| Body | Where (`bubblePlaceOf`) | Nodes |
+|------|-------|-------|
+| Hot Hatch, Kei Van, Tall Wagon, Retro Coupe, Kei 4x4 | `quarter`: each side window behind the doors | `glass.quarter.right` / `.left` (on the 4x4 `.right.0`, `.right.1` ...) keep their names, now domed; seals `bubble.seal.right` ... |
+| Kei Truck, Roadster, Gullwing Coupe | `back`: the back window (no side window behind the doors) | `glass.back`, domed; seal `bubble.seal.back` |
+| Micro Van | `panel`: a smoked dome on each panel side behind the door, dark behind it | `bubble.right` / `bubble.left` (glass), `bubble.right.backing` / `.left.backing`, seals `bubble.seal.right` / `.left` |
+
+The domes are glass like the car's other windows (`glass: true`, the
+same tint) and rise along the way their pane faces (2.5 to 7.5 cm,
+with the pane's size). They take damage with the window they are
+(`window.quarter.<side>`, `window.rear`); the Micro Van's with the rear
+wing on their side (`wing.rear.<side>`). A bubble back window refuses
+rear window louvres and the mesh guard (it bulges where they go).
+
+**Roof windows** (`roofWindows`: `none`, `strip`). A row of small panes
+(about a quarter of a metre long, 0.1 m across) along each edge of the roof, from the
+windscreen's header to the roof's back; on the Gullwing Coupe inside
+the doors' roof hinges. The roof's faces under each pane are taken out
+(the cabin shows through); `glass.roof` is the panes (glass, following
+the roof 4 mm under its skin), `glass.roof.seal` the black rubber round
+each. They take damage as one part, `window.roof` ("Roof windows" on
+the Damage page: cracked, then smashed). The open top refuses both
+slots; a pop-up top or a high roof refuses roof windows.
+
+**Twin rear doors** (`rearDoors`: `none`, `twin`). The rear lid made
+two doors with a seam between them (1.6 cm, `twinGap` each side of the
+middle). Every piece on the lid, the body's own and what a kit put on
+it (its glass, louvres, tail lamp covers), goes to the door on its side;
+one that runs across the middle is cut in two, `<piece>.right` and
+`<piece>.left` (`hatch.right`, `glass.hatch.left` ...). The plate, the
+rear sticker and lamps go whole to the right door, and so does
+`<lid>.seam` (`hatch.seam`: dark rubber across the gap along its inner
+edge, a little in, drawn from the picture `room:car_shell_top`).
+
+| Body | The lid | How they open (`style`) | Door parts |
+|------|---------|------------------------|------------|
+| Hot Hatch, Kei Van, Tall Wagon, Micro Van, Kei 4x4 | `hatch` (liftgate or back door) | `barn`: each turns out and back about its outer edge, up the edge (leaning with the back's rake), 80 degrees | `hatch.twin.right`, `hatch.twin.left` |
+| Kei Truck | `hatch` (the bed's tailgate) | `barn`: the tailgate's halves swing out to the sides | `hatch.twin.right`, `hatch.twin.left` |
+| Roadster, Gullwing Coupe, Retro Coupe | `engineCover` (the deck lid: the engine cover or the boot lid) | `butterfly`: each half lifts to its side about its outer edge, 66 degrees | `engineCover.twin.right`, `engineCover.twin.left` |
+
+Each door is a part that opens (`extras: {opens: true, axis, openAngle,
+opensWith}`) with `opensWith` the lid's id: the pose key `hatch` (or
+`engineCover`) opens both, and a game can turn each on its own (its
+own node, pivot and axis). The lid's own part is gone from the file.
+Both doors and every half take damage as the rear lid did (`boot`; the
+glass as `window.rear`); each piece cut in two keeps its stages under
+its door. A wing that stands on the rear lid (the Hot Hatch, Kei Van,
+Tall Wagon and Retro Coupe: a hatch's top, a boot lid) is refused with
+twin rear doors, both ways round; elsewhere the wing stands on the body
+and stays.
+
+The file's extras carry `shellParts: {top, nodes (the nodes it added),
+opens (the parts that open: `top.lid` first), damagePart ('top', a pop-up
+top or a high roof), roofRaisedBy (a high roof), roofless (an open top),
+hardtop (true: a pop-up top or a high roof on the Roadster, Gullwing
+Coupe or Retro Coupe), doorsHingeAtRoofEdge (gull-wing doors hinged along
+a hardtop's edge), doorsHingeAtFront (gullwing doors that swing from
+their front, with an open top), refuses (the list above, in words), bubbles: {id, place, nodes (the
+domed glass), damagePart}, roofWindows: {id, damagePart: 'window.roof'},
+rearDoors: {id, style, doors (right, left), opensWith, nodes (every piece
+on the doors), damagePart: 'boot'}}`, only when one of the four is not
+stock (`bubbles`, `roofWindows` and `rearDoors` only when fitted); the
+design's `parts.top`, `parts.bubbles`, `parts.roofWindows` and
+`parts.rearDoors` are in `extras.design`.
+
+Checked on every body, read back from the .glb
+(`packages/car_kit/test/shell_cuts_test.dart`; the drawing order, shut,
+open and with the windows down: `shell_cuts_flush_test.dart`); review
+sheets: `packages/car_kit/tool/shell_sheet_test.dart` SHEETS=open,
+opendamage, openclose, pop, high, topdamage, gwdoors (the Gullwing
+Coupe's doors open under the hardtop), windows, doors.
+
 ### Cars: Windows
 
 Every door's side window winds down, on all nine bodies (front and rear
@@ -2806,6 +3062,40 @@ order on every body, lamps off and lit, doors shut and open; the
 creator's page: `apps/character_creator/test/car_test.dart`). Review
 sheet: `packages/car_kit/tool/service_sheet_test.dart`.
 
+### Cars: Long tail, bonnet bulge, riveted flares
+
+`bumperR` `longTail` (photo 43): a deck behind the rear bumper, the
+body's colour, from above the tail pipe's tip up to the bumper's top,
+`longTailReach` (0.32 m) back, its front following the bumper's face;
+at its end a tall fin up each side (`longTailFin`, 0.55 m over the
+bumper's top), a blade across between their tops. Nodes
+`bumper.rear.longTail` (the deck) and `bumper.rear.longTail.fins` (the
+fins and the blade); damage part `bumper.rear`. It refuses a wing (its
+fins are the tail's wing), the tall takeyari pipes and the shop box.
+The file's extras carry `tailParts: {longTail: {nodes, reach, fin,
+keepsShut, damagePart}}`. `keepsShut` lists the rear doors it keeps
+shut (their movers' ids): doors that swing out sideways (the Micro
+Van's and the Kei 4x4's barn doors, twin rear doors) or drop down (the
+Kei Truck's tailgate) through its fins and deck. A game leaves them shut
+while it is fitted. A lifting hatch or boot lid opens clear over it.
+
+`bonnet` `bulge` (photo 22): a long raised bulge down the bonnet's
+middle, tallest at its back (open there toward the windscreen: a dark
+mouth in a rim), running
+down into the lid near the nose; node `bonnet.addon`, opening with the
+bonnet. On a body with no bonnet (a cab-over) it stands down the middle
+of the nose panel under the windscreen, most proud at its top.
+
+`overfenders`: the bolt-on riveted flares come in three sizes:
+`rivetedSlim` (widen 0.03 m), `riveted` (0.05 m) and `rivetedWide`
+(0.08 m; kept under a hinged door's shut line as the box flares are).
+Nodes `flare.<axle>.<side>`; their widening is in the wheel fit as
+every flare's.
+
+Checked on every body: `packages/car_kit/test/finish_b_test.dart`
+(every part on every body, read back from the .glb); review sheets:
+`packages/car_kit/tool/finish_sheet_test.dart` SHEETS=b1,b2,b3.
+
 ### Cars: Whole fronts (headlights, grille, front bumper)
 
 Six headlights that replace the whole lamp corner of the nose instead of
@@ -2827,11 +3117,27 @@ other kit part.
 | `bumperF` | `overrider` | Chrome blade | a slim chromed blade on brackets, two upright overriders on it |
 | `bumperF` | `wideMouth` | Wide mouth | a deep jaw, its mouth open right across: an intercooler's core shows in it, a brake duct each side |
 
+Every `bumperF` and `bumperR` fits every body. On a body whose bumper
+is shorter than 200 mm (the Kei 4x4) the steel `rally` and `winch`
+front bumpers hang below the body's line to a 200 mm face (closed
+underneath; the node `bumper.front.nose` reaches lower: use its bounds
+for ground clearance), and the `step` rear bumper's girder fills the
+bumper's face. `headlights` `roundTwin` fits every body (on a narrow
+socket the two round lamps are smaller, in the socket's dark surround).
+`roofRack` `rack`, `basket` and `ladder` fit every body (the Roadster's
+short roof too; on a short roof `roof.ladder` overhangs `roof.rack`).
+
 (The older ids are unchanged: `headlights` `rect`, `roundSingle`,
 `roundTwin`, `roundPod`, `square`, `slant`; `grille` `stock`, `mesh`,
 `slats`, `chromeRetro`, `ribbed`, `delete`, `intercooler`; `bumperF`
 `stock`, `lip`, `aero`, `rally`, `chunky`, `steelBar`, `bullBar`,
-`pushBar`, `winch`.)
+`pushBar`, `winch`.) New: `bumperF` `micro` (the nose and bumper one
+smooth moulding in the first colour: the second colour and its line
+stop at the bumper's ends, no intakes; a rounded bumper standing 52 mm
+out of the nose's line right across and round the corners, a dark slot
+under it; the front plate stands on it; node `bumper.front.micro` is
+the rounded moulding, `bumper.front.nose` the nose's skin over and
+under it, damage part `bumper.front`).
 
 **Piece names** (nodes in the .glb; `<side>` is `right` or `left`):
 
@@ -2898,7 +3204,7 @@ Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a slime or a scorpion / crab, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab or a walking mushroom, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -2970,7 +3276,30 @@ read back by engine3d with every clip):
 | Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground |
 | `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs` |
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime` or `scorpionCrab`), `rig`,
+**A walking mushroom** (its cap, underside, stem, legs, arms, face and
+extras all swap with each other) differs from the spider where this says
+(the rest is the same; checked by
+`packages/monster_kit/test/mushroom_test.dart`: every cap x stem x legs x
+arms, every pair of options, every option at the sliders' ends, every
+option of every slot in the .glb, every preset read back by engine3d with
+every clip):
+
+| What | Value |
+|------|-------|
+| Ground | standing on Y = 0 at rest, its stem (`body`) over X = Z = 0, facing +Z |
+| Nodes | joints `body` (the root: the stem's foot), `stem` (its middle), `neck` (its top: it nods and tips), `cap` (on `neck`: the cap spins on it), `veil` (a net veil only, on `neck`), `sprout1`…`sprout3` (baby mushrooms on the cap only), per arm `arm`, `fore`, `hand` + `L`/`R` (none with no arms), per leg `thigh`, `shin`, `foot` + side and pair (front pair 1; 2, 4 or 6 legs) |
+| Skin | the stem (with its eyes, collar, skirt, cup and shag) is one piece blended between `body`, `stem` and `neck` (up to 2 joints a vertex), so it bends; every other piece is on one joint (weight 1) |
+| Materials | `monster`. With a net veil its page has see-through texels between the threads and the material is `alphaMode: MASK`, `alphaCutoff` 0.5 (draw it cut out, both sides of the veil are in the mesh); without a veil the material is the same as every other kind's |
+| Attach points | `mouth` and `core` and `back` (on `stem`), `head_top` (on `cap`, its top), `hand_L`/`hand_R` (on each `hand`; with no arms on `stem`, at its sides) |
+| Clips | `idle`, `battleIdle` (bouncing), `walk`, `run` (on the spot with a `rootSpeed`), `rest` (planted like a plain mushroom, legs folded out flat: a disguise or a sleep), `sprout` (an entrance: from planted it shivers and springs up; `emerge` at `core`; start the monster on this clip's first key), `attack` (a cap slam: `hit` at `head_top`), `capSpin` (the cap spins twice round: `hit` at `core` twice), `castMagic` (a spore puff: `cast` and `spores` at `head_top`, the spot to start a spore effect), `hit`, `guard` (ducked under its cap), `dodge` (a hop to its left; `rootOffset`), `ko` (staggers, sits and wilts over forward till its cap rests on the ground), `victory` (hopping). `stem` and `neck` **move as well as turn** (the stem squashes and stretches): each clip has a translation track for them, not only the root. Every key has it on or above the ground; nothing ever goes below Y = 0, so `sprout` needs no hole in the floor |
+| `game` | `rig` (`mushroom`), `cap`, `stem`, `legs` (2, 4 or 6), `legType`, `arms`, `height`, `bodyHeight`, `capWidth`, `width`, `sizeClass` (`tiny` to `huge` by height), `glow` (and `glowColor`: a game may light it), `veil` |
+
+Game choices left to the game: which attack it uses (`attack` or
+`capSpin`), whether it waits in `rest` and enters with `sprout`, what the
+`spores` cue does (poison, sleep, a cloud effect) and whether a glowing
+one gives light.
+
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab` or `mushroom`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
@@ -4385,9 +4714,34 @@ towers, windows lit at night) or `harbour` (water out to sheds, tanks,
 ships, cranes and chimneys, a city behind; beacons and windows lit at
 night). In the .glb: one node **`area_backdrop`** (material `backdrop`:
 unlit, double-sided, its haze in its vertex colours, darker under a dark
-sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`), and
-the file extras `backdrop`: `{"kind": …, "node": "area_backdrop"}`.
-Looks only: nothing to drive on or hit.
+sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`,
+`sortGroup: 4`), and the file extras `backdrop`: `{"kind": …, "node":
+"area_backdrop"}`. Looks only: nothing to drive on or hit.
+
+**Its draw order.** The backdrop is rows standing one behind another
+round the area (a far row, nearer rows, windows and lights a little in
+front of their walls) on a flat skirt of ground; every row's foot is at
+the skirt's height, so nothing of it cuts through anything else. A game
+with a depth buffer draws it right as it is. A game that sorts its
+triangles instead must order the backdrop's by which is truly nearer
+where two overlap on screen, not by their middles (by middles a far
+row's big faces come out over a near row's, the ground through the
+hills, a window behind its wall): `sortGroup` says so, and engine3d's
+loader reads it (`Node.sortGroup`), so the file draws as the Room
+Creator does. A battle's `battle_backdrop` has the same `sortGroup`.
+Checked by `packages/room_kit/test/backdrop_order_test.dart` (every
+kind, from eye height and from high up, the Room Creator's view and the
+file read back).
+
+**The mountains' peaks** are a range of mountains about 70 m from top
+to top, each its own height (44 to 106 m), with shoulders and a saddle
+to the next: a lit face and a shaded face meet at a ridge that runs
+down aslant from the top, a spur runs down from each shoulder, and
+every face fades into the far air toward its foot. Snow lies over the
+tops down to a ragged line (tongues down the gullies, bare rock
+between), near 58 m; under snow (`snow` over 0.25) the rock is dusted
+white and the line comes about 22 m further down. All in `COLOR_0`,
+one flat face of the mesh each: nothing to switch.
 
 Every ready-made outdoor area has one: Back yard, Lakeside edge of
 town and Road network `hills`, Meadow hollow and Track kit circuit
@@ -4404,7 +4758,8 @@ as it blends the rest of the area (`timeOfDay`). The lit windows of a
 skyline or harbour and the scattered lights of a house on the hills
 are small faces of the same mesh: lit in the night colours, the hill's
 own colour by day, so nothing to switch. Under snow its hills are
-white. Checked by `packages/room_kit/test/backdrop_test.dart`. (A battle's own backdrop is
+white. Checked by `packages/room_kit/test/backdrop_test.dart` (the peaks
+too, read back from the file). (A battle's own backdrop is
 another thing: `battle_backdrop`, Battle set-up.)
 
 **Group `Forest`** (object type ids; cells are half metres):
@@ -4503,7 +4858,7 @@ In the .glb:
 |------|------------|
 | `battle_party_<i>`, `battle_enemy_<i>` | empty nodes on the ground at each spot, turned so +Z faces the other side; `extras`: `battle` (`party` / `enemy`), `index`, `facing` ([x, z]) |
 | `battle_camera` | a glTF perspective camera (`yfov` from `fov`), looking down the node's -Z at its aim; `extras`: `battle: camera`, `aim`, `fov`, `framed` (true when it was framed automatically) |
-| `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop` |
+| `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop`, `layer: -3`, `sortGroup: 4` (see the far backdrop's draw order, Forest and industrial areas) |
 
 The file extras' `battle` lists the node names: `party`, `enemies`,
 `camera`, and outdoors `backdrop` and `backdropNode`.

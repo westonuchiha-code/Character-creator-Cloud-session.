@@ -161,33 +161,47 @@ class CarPiece {
   /// This piece with [mesh] for its own.
   CarPiece withMesh(Mesh mesh) => _copy(mesh: mesh);
 
-  CarPiece _copy({Vector3? by, String? mover, String? name, Mesh? mesh}) =>
-      CarPiece(
-        name ?? this.name,
-        mesh ?? this.mesh,
-        position: by == null ? position : position + by,
-        wheel: wheel,
-        glass: glass,
-        mover: mover ?? this.mover,
-        extra: extra,
-        tint: tint,
-        paint: paint,
-        axle: axle,
-        unsprung: unsprung,
-        kingpin: kingpin == null || by == null ? kingpin : kingpin! + by,
-        cabin: cabin,
-        plastic: plastic,
-        engine: engine,
-        bay: bay,
-        ground: ground,
-        picture: picture,
-        damagePart: damagePart,
-        stage: stage,
-        base: base,
-        dark: dark,
-        room: room,
-        wear: wear,
-      );
+  /// This piece in the damage part [part] (a piece whose name does not
+  /// say it: half of one cut in two).
+  CarPiece inPart(String part) => _copy(part: part);
+
+  /// This piece riding no part: fixed to the body (a lid a box back
+  /// stands over).
+  CarPiece get fixed => _copy(fix: true);
+
+  CarPiece _copy({
+    Vector3? by,
+    String? mover,
+    bool fix = false,
+    String? name,
+    Mesh? mesh,
+    String? part,
+  }) => CarPiece(
+    name ?? this.name,
+    mesh ?? this.mesh,
+    position: by == null ? position : position + by,
+    wheel: wheel,
+    glass: glass,
+    mover: fix ? null : mover ?? this.mover,
+    extra: extra,
+    tint: tint,
+    paint: paint,
+    axle: axle,
+    unsprung: unsprung,
+    kingpin: kingpin == null || by == null ? kingpin : kingpin! + by,
+    cabin: cabin,
+    plastic: plastic,
+    engine: engine,
+    bay: bay,
+    ground: ground,
+    picture: picture,
+    damagePart: part ?? damagePart,
+    stage: stage,
+    base: base,
+    dark: dark,
+    room: room,
+    wear: wear,
+  );
 }
 
 /// A part that opens: every piece of it turns about [pivot] round
@@ -201,6 +215,7 @@ class CarMover {
     this.slide,
     this.on,
     this.sill,
+    this.opensWith,
   });
 
   /// Its mount's id: 'door.right', 'door.left', 'bonnet', 'hatch'.
@@ -221,9 +236,21 @@ class CarMover {
   /// once it has moved is inside the door.
   final Vector3? sill;
 
+  /// The part it opens with, by the same amount (a pop-up top's canvas:
+  /// its lid). Null: it opens as the pose says for [id].
+  final String? opensWith;
+
   /// This part moved by [by].
-  CarMover moved(Vector3 by) =>
-      CarMover(id, pivot + by, axis, angle, slide: slide, on: on, sill: sill);
+  CarMover moved(Vector3 by) => CarMover(
+    id,
+    pivot + by,
+    axis,
+    angle,
+    slide: slide,
+    on: on,
+    sill: sill,
+    opensWith: opensWith,
+  );
 }
 
 /// A camera shot of a car: looking at [target] across [span] metres, from
@@ -805,7 +832,7 @@ class Car {
     for (final m in model.movers) {
       final node = _movers[m.id];
       if (node == null) continue;
-      final open = openOf(m.id);
+      final open = openOf(m.opensWith ?? m.id);
       final q = Quaternion.axisAngle(m.axis, m.angle * open);
       if (m.slide case final by?) {
         node.position = _restOf(m) + by * open;

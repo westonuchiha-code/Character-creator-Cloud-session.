@@ -257,12 +257,17 @@ void main() {
           // parts are added; the paint's game data adds a few hundred
           // bytes (the rims' and the lettering's colours) and the kitted
           // car's picture is busier, with a pattern, lettering and a
-          // livery's waves on it. What is checked is that the damage
-          // data stays out, below.)
+          // livery's waves on it. The Kei 4x4 now takes the winch
+          // bumper, hung below its short bumper: 1075000 to 1080000.
+          // The car-mods group B parts: the kitted car now carries the
+          // red front lamps (two lamps and their lit looks, about 14 kB,
+          // their lenses' hidden backs left out), air horns on the dash,
+          // the long tail and the teardrop windows: 1080000 to 1105000.
+          // What is checked is that the damage data stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 425000 : 1025000),
+              lessThan(kind == 'plain' ? 425000 : 1105000),
               reason: '$w size',
             );
           }
