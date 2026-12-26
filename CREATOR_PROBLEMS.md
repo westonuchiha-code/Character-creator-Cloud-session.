@@ -74,3 +74,4 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-11 to 12-26 | Every Windows build in this repo failed: its name ends in a dot, which Windows drops, so the checkout never found its folder | Main | Fixed on main, 08e271f: the first Windows build in this repo went through on 12-26, 19:17 UTC | |
 | 12-26 | Large test runs hit their time limit when many run at once, which looks like a failure | Main | Open | Slow suites split; a time-out reported apart from a real failure |
 | 12-26 | Helper sessions can't send a message to the main session (the server refuses), so main has to read their replies | All helpers | Worked around | |
+| 12-26 | An offline package install rolled a lock file back a version (material_ui 1.14.0 to 1.13.0) | Dogs session | Caught, not committed | Commit by path only; one shared, pinned install |
