@@ -16,6 +16,12 @@ import '../graphics_safety.dart';
 WeaponModel buildWeaponJob(Map<String, Object?> json) =>
     buildWeaponModel(WeaponDesign.fromJson(json)!)!;
 
+/// [buildWeaponJob], its triangles' sort points worked out too, so it is not
+/// done while drawing: the Classic renderer sorts by them, and every
+/// renderer its see-through parts.
+WeaponModel buildSortedWeaponJob(Map<String, Object?> json) =>
+    buildWeaponJob(json)..mesh.sortOffsets;
+
 /// Builds weapon models in the background ([inline] in tests: on this
 /// thread), keeping the last few by what they show (not their names).
 class WeaponFactory {
@@ -31,7 +37,14 @@ class WeaponFactory {
     if (have != null) return _recent[key] = have;
     final f = inline
         ? Future.sync(() => buildWeaponJob(json))
-        : runInBackground(buildWeaponJob, json);
+        : runInBackground(
+            GpuRenderer.enabled &&
+                    GpuRenderer.available &&
+                    d.partAt(WeaponSlot.ferrule)?.id != 'clear'
+                ? buildWeaponJob
+                : buildSortedWeaponJob,
+            json,
+          );
     _recent[key] = f;
     f.catchError((Object _) {
       _recent.remove(key);
