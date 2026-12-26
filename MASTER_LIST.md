@@ -385,8 +385,8 @@ Effects
 
 JRPG demo gaps (owner, 2026-12-26, verbatim: "I want to start filling in any gaps that we have in this Creator so that we could create a jrpg with this game as the reference"; asked whether to start these four jobs: "Yes"). Source: apps/character_creator/docs/JRPG_GAP_STUDY.md
 J1. **Unstick finished work**: whole dungeons/buildings with their join file, item icons, fonts, screen pieces, fresh dungeons, all exportable. IN PROGRESS (cloud, branch unstick-exports).
-J2. **Wasteland outdoors**: desert ground and dunes, cactus, dead trees, bones, scrap, ruins, our own cars as wrecks, tent, sandstorm, a ready area and battle setting. IN PROGRESS (cloud, branch wasteland).
-J3. **Town rooms**: bar, weapon shop, bounty office, inn and their pieces. After J2 (same kit).
+J2. **Assets from the owner's Metal Saga screenshots** (owner, 2026-12-26, verbatim: "the whole point of this session is for you to make assets based on the images I'm sending you"): everything in the pictures our creators can't make yet, of EVERY kind (rooms, shops, town, vehicles, items, clothes, monsters, effects, menus, outdoors), each in its own creator, our own designs. The owner picks weapons, monsters, the dog and the tank from numbered sheets. IN PROGRESS (cloud, branch wasteland). Not wasteland only: that was the main session's mistake.
+J3. **Town rooms**: part of J2 now.
 J4. **Shooting effects and screen pieces**: gun flashes, tracers, cannon blasts, hits; wanted poster, item and command icons, vehicle panel, mail. When a session is free.
 Waiting on the owner's ideas, one at a time (NOT started): the fighting vehicle, guns on foot, the dog and machine enemies, wasteland clothes.
 
