@@ -76,6 +76,40 @@ void main() {
     expect(transitionKinds.keys, ['iris', 'slash', 'blinds', 'squares']);
   });
 
+  test('the screen change out of battle: covered, then clearer each frame', () {
+    final p = plain('transition_out_tear');
+    expect(p.kind, UiKind.animation);
+    expect(p.loop, isFalse);
+    expect((p.width, p.height), (48, 27));
+    expect(p.frames, hasLength(8));
+    expect(p.durationsMs, hasLength(8));
+    var before = 48 * 27 + 1;
+    for (final f in p.frames) {
+      final dark = f.px.where((c) => alphaOf(c) != 0);
+      expect(dark.length, lessThan(before));
+      expect(dark.toSet().difference({transitionInk}), isEmpty);
+      before = dark.length;
+    }
+    final first = p.frames.first.px;
+    expect(first.where((c) => alphaOf(c) != 0), hasLength(48 * 27));
+    // Ends with scraps at the two sides and nothing over the middle.
+    expect(before, inInclusiveRange(1, 48 * 27 ~/ 20));
+    final last = p.frames.last;
+    for (var y = 0; y < 27; y++) {
+      for (var x = 6; x < 42; x++) {
+        expect(alphaOf(last.px[y * 48 + x]), 0);
+      }
+    }
+    // Its own shape: no frame of it is one of the ways in.
+    final ins = {
+      for (final k in transitionKinds.keys)
+        for (final f in plain('transition_$k').frames.take(7)) f.px.join(','),
+    };
+    for (final f in p.frames) {
+      expect(ins, isNot(contains(f.px.join(','))));
+    }
+  });
+
   test('rows, slots and the banner stretch and keep their fixed ends', () {
     for (final t in uiThemes) {
       for (final (id, states) in [
@@ -195,6 +229,10 @@ void main() {
     final wipe = side('transition_iris');
     expect(wipe['kind'], 'animation');
     expect(wipe['frameCount'], 8);
+    final out = side('transition_out_tear');
+    expect(out['kind'], 'animation');
+    expect(out['frameCount'], 8);
+    expect(out['loop'], isFalse);
     expect(side('equip_ghost')['frameNames'], equipGhostGrids.keys.toList());
     expect(side('marker_save')['group'], markerGroup);
   });

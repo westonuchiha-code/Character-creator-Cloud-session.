@@ -2,7 +2,7 @@
 // broken, out of shells), a money counter, shop rows and tabs with buy
 // and sell icons, equipment slots with the kinds' ghost icons, a
 // place-name banner, save slots, map markers (shop kinds, save, exit,
-// wanted) and screen changes into battle.
+// wanted) and screen changes into and out of battle.
 part of 'screens.dart';
 
 /// The group the map markers are in.
@@ -396,6 +396,33 @@ List<Px> _transition(bool Function(int, int, double) covers) => [
     }(),
 ];
 
+/// The screen change out of battle: the dark tears down the middle along
+/// a jagged line and its two halves pull apart. Starts with the screen
+/// covered, ends with the last scraps at its sides.
+List<Px> _tearOpen() {
+  // How far down the tear has run, and half its width, frame by frame.
+  const run = [0, 17, 27, 27, 27, 27, 27, 27];
+  const wide = [0.0, 0.9, 1.6, 4.0, 9.0, 15.0, 21.0, 27.0];
+  // The jagged line: how far right of the middle it is, row by row.
+  const jag = [6, 5, 3, 2, 0, 2, 4, 5, 3, 1, -1, -3, -4, -2, 0, 2, 3, 1, -1];
+  const jagEnd = [-3, -5, -3, -1, -2, -4, -6, -7];
+  final line = [...jag, ...jagEnd];
+  return [
+    for (var k = 0; k < _transitionFrames; k++)
+      () {
+        final p = Px(48, 27);
+        for (var y = 0; y < 27; y++) {
+          for (var x = 0; x < 48; x++) {
+            final off = (x - 23.5 - line[y]).abs();
+            if (y < run[k] && off < wide[k]) continue;
+            p.set(x, y, transitionInk);
+          }
+        }
+        return p;
+      }(),
+  ];
+}
+
 /// The pieces with their own colours that this file adds.
 List<UiPiece> screens2PlainPieces() => [
   for (final MapEntry(key: id, value: g) in moreStatusGrids.entries)
@@ -445,6 +472,19 @@ List<UiPiece> screens2PlainPieces() => [
           'Screen change into battle ($id): stretch each frame over the '
           'whole screen (48 x 27, 16:9); the last frame covers it all',
     ),
+  UiPiece(
+    id: 'transition_out_tear',
+    group: screenGroup,
+    frames: _tearOpen(),
+    kind: UiKind.animation,
+    durationsMs: List.filled(_transitionFrames, 50),
+    loop: false,
+    about:
+        'Screen change out of battle (tear): the dark splits along a '
+        'jagged line and pulls apart; the first frame covers the whole '
+        'screen, the last leaves only scraps at the sides (then take '
+        'it away)',
+  ),
 ];
 
 /// A field let into a panel, [w] x [h].

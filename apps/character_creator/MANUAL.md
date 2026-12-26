@@ -3876,8 +3876,9 @@ Groups (LB/RB flip them):
   locked) with grey signs for what an empty one is for (weapon, head,
   body, hands, feet, accessory); a **place-name banner**; a **save
   slot** (empty, filled, selected) with a picture field and three lines;
-  and four **screen changes into battle** (iris, slashes, blinds,
-  squares) to stretch over the whole screen.
+  four **screen changes into battle** (iris, slashes, blinds,
+  squares) and one **out of it** (the dark tears open down the middle),
+  to stretch over the whole screen.
 - **Map markers**: round markers for an item shop, weapon shop, armour
   shop, parts shop, inn, bar, medic, fuel, save point, exit and a wanted
   target, each its own colour and sign.
