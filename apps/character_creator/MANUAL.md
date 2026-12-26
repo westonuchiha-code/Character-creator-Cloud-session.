@@ -4000,4 +4000,11 @@ as WAV files a game can use.
 - **Changing a sound**: each has three knobs, `pitch`, `size` (a bigger
   thing sounds lower and rings longer) and `length`. A sound's recipe
   is a short piece of code in `packages/sfx_kit/lib/src/sounds/`.
+- **Loops**: sounds that go on (rain, wind, a crowd, a skateboard
+  rolling, an engine) are loops that join themselves with no bump.
+  Weather and place loops are in stereo; everything else is mono.
+- **Engines**: each kind of engine a car can have (three-cylinder,
+  turbo three, turbo four, electric) has four loops at different revs.
+  A game plays the nearest one, faster or slower to match the car's
+  revs, and fades to the next as the revs climb.
 

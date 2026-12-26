@@ -2,6 +2,7 @@
 import 'sound.dart';
 import 'sounds/battle.dart';
 import 'sounds/board.dart';
+import 'sounds/car.dart';
 import 'sounds/creature.dart';
 import 'sounds/magic.dart';
 import 'sounds/place.dart';
@@ -19,6 +20,7 @@ final List<Sfx> allSfx = [
   ...creatureSounds,
   ...placeSounds,
   ...boardSounds,
+  ...carSounds,
 ];
 
 Sfx? sfxByName(String name) {

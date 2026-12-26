@@ -484,3 +484,71 @@ The loops are stereo; the single sounds are mono.
 | `board_bike_bell` | 3 | A bike bell: two bright rings. |
 | `board_bike_brake` | 3 | Bike brakes: the pads squealing on the rim as it slows. |
 | `board_wheel_spin` | 3 | A wheel spun by hand: the bearings whirring down to a stop. |
+
+### Cars (`car_*`)
+
+Engine loops carry `tags.engine` (the car export's `soundClass`) and
+`tags.rpm`. Each holds a whole number of engine turns, so it joins
+exactly. A game plays the loop nearest the car's revs at rate =
+revs / `tags.rpm`, and fades to the next loop as the revs pass half way
+between the two. `engine(k, eng, sec, rpm)` in `lib/src/sounds/car.dart`
+makes any other revs, or a run through the revs, when a game wants one.
+
+| name | takes | what |
+|---|---|---|
+| `car_engine_triple_900_loop` | 1 | A small three-cylinder engine at 900 rpm (loop). |
+| `car_engine_triple_2500_loop` | 1 | A small three-cylinder engine at 2500 rpm (loop). |
+| `car_engine_triple_4500_loop` | 1 | A small three-cylinder engine at 4500 rpm (loop). |
+| `car_engine_triple_6500_loop` | 1 | A small three-cylinder engine at 6500 rpm (loop). |
+| `car_engine_triple_turbo_900_loop` | 1 | A turbocharged three-cylinder engine at 900 rpm (loop). |
+| `car_engine_triple_turbo_2500_loop` | 1 | A turbocharged three-cylinder engine at 2500 rpm (loop). |
+| `car_engine_triple_turbo_4500_loop` | 1 | A turbocharged three-cylinder engine at 4500 rpm (loop). |
+| `car_engine_triple_turbo_6500_loop` | 1 | A turbocharged three-cylinder engine at 6500 rpm (loop). |
+| `car_engine_four_turbo_850_loop` | 1 | A turbocharged four-cylinder engine at 850 rpm (loop). |
+| `car_engine_four_turbo_2500_loop` | 1 | A turbocharged four-cylinder engine at 2500 rpm (loop). |
+| `car_engine_four_turbo_4500_loop` | 1 | A turbocharged four-cylinder engine at 4500 rpm (loop). |
+| `car_engine_four_turbo_7000_loop` | 1 | A turbocharged four-cylinder engine at 7000 rpm (loop). |
+| `car_engine_electric_1000_loop` | 1 | An electric motor at 1000 rpm (loop). |
+| `car_engine_electric_3000_loop` | 1 | An electric motor at 3000 rpm (loop). |
+| `car_engine_electric_6000_loop` | 1 | An electric motor at 6000 rpm (loop). |
+| `car_engine_electric_9000_loop` | 1 | An electric motor at 9000 rpm (loop). |
+| `car_engine_start` | 3 | Starting a petrol engine: the starter turning it over, the catch, and it settling to idle. |
+| `car_engine_start_electric` | 2 | Switching on an electric car: a relay, and the electronics humming up, ready. |
+| `car_engine_stop` | 2 | Switching a petrol engine off: it stumbles through its last turns and shudders still. |
+| `car_rev_triple` | 3 | A three-cylinder engine revved: one blip of the throttle. |
+| `car_rev_triple_turbo` | 3 | A turbo three-cylinder revved: the blip, with the turbo whistling up after it. |
+| `car_rev_four_turbo` | 3 | A turbo four-cylinder revved hard: a rasping bark. |
+| `car_turbo_spool` | 3 | A turbo spinning up: a whistle climbing as the boost builds. |
+| `car_blow_off` | 3 | A turbo letting its pressure go when the throttle shuts: a sharp fluttering "pssh". |
+| `car_boost` | 2 | A shot of boost: the valve snapping open, gas rushing and the engine surging on it. |
+| `car_backfire` | 4 | The exhaust backfiring: one or more flat bangs out of the tailpipe. |
+| `car_gear_shift` | 3 | Changing gear: the lever knocking out of one gear and into the next. |
+| `car_gear_grind` | 3 | A missed gear: the teeth grating before they catch. |
+| `car_handbrake` | 3 | Pulling the handbrake: the ratchet clicking up. |
+| `car_indicator_loop` | 1 | The indicator (loop): the relay going tick, tock. |
+| `car_reverse_beep_loop` | 1 | A van or truck backing up (loop): the warning beeper. |
+| `car_lock` | 2 | Locking the car with the key fob: two chirps and the locks dropping. |
+| `car_horn` | 3 | A car horn: two notes together, flat and loud. |
+| `car_horn_small` | 3 | A small car or scooter horn: one thin high "meep". |
+| `car_horn_truck` | 2 | A truck horn: two low notes with a lot of air behind them. |
+| `car_tyre_squeal_loop` | 1 | Tyres sliding on tarmac (loop): a long howling squeal. |
+| `car_tyre_chirp` | 3 | Tyres biting for a moment: a short chirp, at a gear change or a hard launch. |
+| `car_skid_gravel_loop` | 1 | Sliding on gravel (loop): stones spraying and rattling under the car. |
+| `car_skid_dirt_loop` | 1 | Sliding on dirt, sand or mud (loop): a soft heavy tearing with earth thrown up. |
+| `car_road_loop` | 1 | Driving at speed (loop): the tyres roaring on the road and the air going past. |
+| `car_rumble_strip_loop` | 1 | Running over a rumble strip or kerb (loop): a fast hard drumming through the car. |
+| `car_brake_squeal` | 3 | Brakes squealing as the car stops hard. |
+| `car_splash` | 3 | Driving through a puddle: water thrown out in a sheet. |
+| `car_pass_by` | 3 | Another car going past fast: its note rising, then dropping as it goes away. |
+| `car_bump` | 3 | A light knock: a bumper touching a wall or another car. |
+| `car_crash` | 3 | A crash: metal folding, and bits of light and trim scattering. |
+| `car_crash_big` | 2 | A heavy crash: a deep impact, the body crumpling, glass going and wreckage settling. |
+| `car_glass` | 3 | A window or a lamp breaking: the crack and the pieces falling. |
+| `car_scrape_loop` | 1 | Scraping along a wall or barrier (loop): metal dragging, grating and shrieking. |
+| `car_land` | 3 | The car landing after a jump: the suspension bottoming, the body thumping and the tyres chirping. |
+| `car_door_open` | 3 | Opening a car door: the handle and latch letting go. |
+| `car_door_close` | 3 | Shutting a car door: a solid hollow thud and the latch. |
+| `car_lid_open` | 3 | Opening the bonnet or the boot: the catch popping and the struts lifting it. |
+| `car_lid_close` | 3 | Dropping the bonnet or the boot shut: a tinny slam. |
+| `car_race_beep` | 1 | A start light coming on: one count of the countdown. |
+| `car_race_go` | 1 | The lights going out: go! A longer, higher tone. |
