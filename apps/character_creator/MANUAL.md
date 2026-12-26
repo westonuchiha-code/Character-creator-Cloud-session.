@@ -46,7 +46,7 @@ says what each file is for.
 20. [If something goes wrong](#20-if-something-goes-wrong)
 21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
 22. [Game UI](#22-game-ui)
-23. [Realistic Character Creator](#23-realistic-character-creator)
+23. [Character Creator (non-anime)](#23-character-creator-non-anime)
 
 ---
 
@@ -57,7 +57,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Creator | What it makes | Saved as | Main export |
 |---|---|---|---|
 | Character Creator | People: body, face, hair, clothes, jewels, prints, gear | `character` | `.glb` with moves, `.png`, portraits |
-| Realistic Character Creator | People in the painted-texture style: the man or the woman, body sliders (first step) | `character` (model `realistic`) | `.glb` with moves |
+| Character Creator (non-anime) | People as a console of the early 2000s drew them: a low-poly man or woman, dressed, mitten hands, one small painted picture; body sliders | `character` (model `realistic`) | `.glb` with moves |
 | Weapon Creator | Swords, shields and vape wands, built from parts | `weapon` | `.glb`, inventory icon |
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
@@ -216,8 +216,9 @@ right change a setting on the spot; B or Start closes.
   Room Creator, Vehicle Creator, Item Creator, Car Creator, Monster Creator.
   Switching keeps each creator's work, undo history, page and camera, so you
   can come back to it.
-- **Realistic Character Creator** (from the Character Creator): the
-  second, painted-texture style (section 23).
+- **Character Creator (non-anime)** (from the Character Creator): the
+  second style, low-poly people of the early-2000s console kind
+  (section 23).
 - **Effects**: the effects library (section 13).
 - **Game UI**: the game interface kit (section 22).
 - **Game pack** (from the Character Creator). The Poster maker is hidden (see section 14).
@@ -3193,16 +3194,34 @@ Sprites.
 
 ---
 
-## 23. Realistic Character Creator
+## 23. Character Creator (non-anime)
 
-Start menu → **Realistic Character Creator** (from the Character Creator).
-The Character Creator's second style: people with painted skin and faces
-on smooth bodies, on the same skeleton, so every move plays on them. It is
-kept separate from the Character Creator: its characters are saved, loaded
-and exported here.
+Start menu → **Character Creator (non-anime)** (from the Character
+Creator). The Character Creator's second style: ordinary people, not
+anime, drawn the way a console of the early 2000s drew them. Not
+realistic: low-poly. It is on the same skeleton as every character, so
+every move plays, and it is kept separate from the Character Creator: its
+characters are saved, loaded and exported here. (In files and code it is
+still called `realistic`.)
 
-So far: the body, and the beard and moustache. Accessories, shoes,
-clothes and hair are not in the page yet.
+What a character is:
+
+- **One low-poly figure, dressed**: about 2,150 triangles. The clothes are
+  the figure's own skin (one mesh), so nothing worn can cut through
+  anything, and the outline is the clothes': a hoodie's hem and hood, a
+  baggy leg stacking over the shoe, a flare at the ankle.
+- **Mitten hands**: a paddle and a thumb, no fingers.
+- **One small picture** (512 px; 256 on request in the file): the folds,
+  seams, pockets, print, belt, laces, faded denim and the light itself are
+  all painted in it, soft, as that time painted them. The face is painted
+  on the head from the same faces as before.
+- **Two outfits so far, one for each body.** The man: a light grey
+  pullover hoodie with darker raglan sleeves, a big blocky print on the
+  chest, its hood on the back and drawstrings; baggy faded jeans stacking
+  over chunky skate sneakers; a dark beanie with a pale band. The woman: a
+  black fitted crop tank with wide straps, a bare waist; low faded jeans,
+  slim at the hip and flared at the ankle, a dark belt with a silver
+  buckle; a black wristband; sneakers; her hair in a ponytail.
 
 The preview on the right is the exported file itself, read back and
 playing its idle, so what you see is what a game gets. Drag it (or **Y**)
@@ -3223,7 +3242,10 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
-- **Accessories** (and shoes): one row per place, each stepping through None and the
+- **Accessories**: for a low-poly character this page shows its **Outfit**
+  (the whole look, head to foot; each body has its own so far). The rest
+  of this entry is the earlier detailed body only (a character saved
+  before the low-poly look loads as it was, with these): one row per place, each stepping through None and the
   realistic style's own pieces, painted in its look and made on the body's own
   skin so they fit any body shape: **Hat** (Knit beanie, Rust beanie, Black cap,
   Olive cap), **Glasses** (Sunglasses), **Earrings** (Diamond studs, Gold
@@ -3252,6 +3274,8 @@ A chooses, B closes):
   realistic characters load here: a Character Creator character is refused
   with a message); **Export 3D model (.glb)** (every game move baked for
   this body, with its clips sidecar); **Export 3D model, all moves (.glb)**
-  (the dances too); **New character**.
+  (the dances too); **New character** (the low-poly figure in its body's
+  outfit).
 
-What the file holds, for game makers: EXPORTS.md, "Realistic character".
+What the file holds, for game makers: EXPORTS.md, "Character
+(non-anime)".

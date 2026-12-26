@@ -1334,15 +1334,47 @@ Its `body` is the body type's id (`slim`, `lean`, `kid`: what loads) and
 `bodyName` its name as users see it (`Small frame`, `Large frame`, `Mini
 frame`). The same JSON is in a character `.glb`'s `extras.design`.
 
-## Realistic character: `<name>.glb` + `<name>.clips.json`
+## Character (non-anime): `<name>.glb` + `<name>.clips.json`
 
-From the Realistic Character Creator (Start menu). The same kind of file
+From the Character Creator (non-anime) (Start menu; `realistic` in the
+file and the code). The same kind of file
 as a character's: glTF 2.0 binary, metres, +Y up, facing +Z, soles on
 y = 0, the same 17 joints by the same names, the same attach points
 (`extras.attachPoints`), animations at 30 fps under the same clip names
 with the same `extras.clips` and the same clips sidecar. A game that
-plays a Character Creator export plays this one the same way. What
-differs:
+plays a Character Creator export plays this one the same way.
+
+### The low-poly figure (what the creator makes)
+
+A person as a console of the early 2000s drew one. What differs from a
+Character Creator file:
+
+| What | Value |
+|------|-------|
+| Told apart by | `extras.style` = `realistic`, `extras.model` = `realistic`, and `extras.look` = `lowPoly`; `extras.body` is `male` or `female`; `extras.outfit` is what it wears (`hoodie`: hoodie, baggy jeans, skate sneakers, beanie; `cropTank`: crop tank, flared jeans, belt, wristband, sneakers, ponytail) |
+| Size | about 2,150 triangles (`extras.triangles`, `extras.vertices`), always between 1,500 and 3,000 |
+| Mesh | ONE mesh, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints. The clothes are the figure's own skin: a hem, a hood, a baggy leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
+| Hands | `extras.hands` = `mitten`: each hand is a paddle and a thumb (about 75 triangles), all on its hand joint. No fingers: a move's finger poses do nothing here |
+| Skin | one skin; bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
+| Material | one, `body`: unlit (`KHR_materials_unlit`), no vertex colours. The light is painted into the picture (`extras.paintedLight`); draw it as it is |
+| Picture | one, `body`: 512 x 512, opaque (`extras.textureSize`, `extras.texture.size`). Everything is painted in it: folds, seams, pockets, the print, belt, laces, faded denim, the face. `extras.texture.pieces` says where each part is in it, in texels (`x, y, width, height`): `trunk`, `leg` and `arm`, `hand`, `thumb`, `shoe` (each pair shares one, mirrored), `neck`, `head` (the face is its middle), `cap` (the beanie or the hair), and with the crop tank `pony` and `band`. Draw it with smooth (bilinear) filtering for the look of that time, or nearest for an older one |
+| Face | painted into the `body` picture (the `head` piece), from the design's face (`extras.design.face`: the head it starts from, `beard`, `moustache`). There is one face (at rest): no `extras.faces`, no blink or lip-sync pictures yet |
+| Design | `extras.design`: the design (sex, `outfit`, the body sliders, the face); `realisticGlbDesign` reads it back. The Asset Locker save is this same JSON (kind `character`, model `realistic`) |
+
+The body sliders reshape it as they do every character; they are baked
+into the mesh, the joints and every move. Checked by
+`packages/character_kit/test/realistic_ps2_test.dart` (the file read
+back: one mesh, the triangle budget, the mitten hands, the picture) and
+`apps/character_creator/test/realistic_page_test.dart` (the creator's
+own export, with its moves). Review sheet:
+`apps/character_creator/tool/realistic_ps2_sheet_test.dart`.
+
+### The earlier detailed body (a file saved before the low-poly look)
+
+A design with no `outfit` (`extras.look` absent) is the earlier body:
+smooth, about 4,900 triangles, in underwear, with fingers, dressed from
+accessory slots. The creator no longer starts one, but such a file still
+loads and exports as it did. What differs from a Character Creator file:
 
 | What | Value |
 |------|-------|

@@ -1,4 +1,4 @@
-// The Realistic Character Creator's page: opens from the Start menu,
+// The Character Creator (non-anime)'s page: opens from the Start menu,
 // shows the body it will export, its sliders change the design, and the
 // design is saved, loaded and exported as a .glb that reads back.
 import 'dart:convert';
@@ -29,7 +29,7 @@ Map<String, Object?> _glbJson(List<int> glb) {
 }
 
 void main() {
-  testWidgets('Realistic Character Creator: from the Start menu, sliders, '
+  testWidgets('Character Creator (non-anime): from the Start menu, sliders, '
       'saved, loaded and exported', (tester) async {
     tester.view.physicalSize = const Size(1280, 720);
     tester.view.devicePixelRatio = 1;
@@ -204,7 +204,23 @@ void main() {
     final images = [
       for (final i in (_glbJson(glb)['images'] as List).cast<Map>()) i['name'],
     ];
-    expect(images, contains('layer_over'), reason: 'the moustache');
+    // (A new character is the low-poly figure: one picture, the face
+    // painted in it, the moustache with it.)
+    expect(images, ['body']);
+    final low = RealisticBody.build(made).ps2!;
+    expect(
+      Ps2Picture.of(low, made.face, size: 256).rgba,
+      isNot(
+        equals(
+          Ps2Picture.of(
+            low,
+            made.face.copyWith(moustache: false),
+            size: 256,
+          ).rgba,
+        ),
+      ),
+      reason: 'the moustache',
+    );
     final anims = [
       for (final a in (_glbJson(glb)['animations'] as List).cast<Map>())
         a['name'],

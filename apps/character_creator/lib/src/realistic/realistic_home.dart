@@ -1,9 +1,12 @@
-// The Realistic Character Creator (master list 10n): the Character
-// Creator's second style, opened from the Start menu. Step 1: the man or
-// the woman, the body sliders every character has (Proportions and
-// BodyTweaks, the very ones of the Body › Shape page), a live preview,
-// saved to and loaded from the Asset Locker (kind 'character', model
-// 'realistic') and exported as a .glb with every move baked for its body.
+// The Character Creator (non-anime) (master list 10n; 'realistic' in the
+// code): the Character Creator's second style, opened from the Start
+// menu. People as a console of the early 2000s drew them: a low-poly
+// man or woman, dressed (the clothes are the figure's own skin), mitten
+// hands, one small painted picture. The body sliders every character
+// has (Proportions and BodyTweaks, the very ones of the Body › Shape
+// page), a live preview, saved to and loaded from the Asset Locker (kind
+// 'character', model 'realistic') and exported as a .glb with every move
+// baked for its body.
 //
 // A controller: LB and RB flip the pages, up and down move, left and
 // right change a setting, A chooses, Y turns the view, X switches between
@@ -32,9 +35,9 @@ import 'realistic_jobs.dart';
 import 'realistic_stage.dart';
 
 /// What the Start menu calls it.
-const realisticCreatorName = 'Realistic Character Creator';
+const realisticCreatorName = 'Character Creator (non-anime)';
 
-/// Shows the Realistic Character Creator ([pad]: the controller's kind,
+/// Shows the Character Creator (non-anime) ([pad]: the controller's kind,
 /// null for a mouse or fingers), on [start] if given.
 Future<void> openRealistic(
   BuildContext context, {
@@ -118,7 +121,7 @@ class RealisticHome extends StatefulWidget {
 }
 
 class RealisticHomeState extends State<RealisticHome> {
-  late RealisticDesign design = widget.start ?? const RealisticDesign();
+  late RealisticDesign design = widget.start ?? RealisticDesign.dressed();
   int page = 0, at = 0;
   String message = '';
   bool busy = false;
@@ -150,13 +153,19 @@ class RealisticHomeState extends State<RealisticHome> {
     final p = design.proportions;
     Proportions with_(String k, double v) =>
         Proportions.fromJson({...p.toJson(), k: (v * 1000).round() / 1000});
-    void sex(int _) => set(
-      design.copyWith(
-        sex: design.sex == RealisticSex.male
-            ? RealisticSex.female
-            : RealisticSex.male,
-      ),
-    );
+    void sex(int _) {
+      final other = design.sex == RealisticSex.male
+          ? RealisticSex.female
+          : RealisticSex.male;
+      // (Each body has its own outfit.)
+      set(
+        design.copyWith(
+          sex: other,
+          outfit: () => design.outfit == null ? null : ROutfit.of(other),
+        ),
+      );
+    }
+
     return [
       RealisticRow(
         'Body',
@@ -253,8 +262,19 @@ class RealisticHomeState extends State<RealisticHome> {
   }
 
   // What is worn in each accessory slot: none, or one of the realistic
-  // style's own pieces for it.
+  // style's own pieces for it. (The low-poly figure's clothes are its
+  // own skin: its outfit is the whole look, and the slots are for the
+  // earlier detailed body only, as a file saved with it loads.)
   List<RealisticRow> _accessoryRows() {
+    if (design.outfit != null) {
+      return [
+        RealisticRow(
+          'Outfit',
+          value: () => design.outfit!.label,
+          icon: Icons.checkroom_outlined,
+        ),
+      ];
+    }
     const slots = [
       ('hair', 'Hair', Icons.face_outlined),
       ('head', 'Hat', Icons.checkroom_outlined),
@@ -320,7 +340,7 @@ class RealisticHomeState extends State<RealisticHome> {
     RealisticRow(
       'New character',
       icon: Icons.person_add_alt,
-      run: () async => set(RealisticDesign(sex: design.sex)),
+      run: () async => set(RealisticDesign.dressed(sex: design.sex)),
     ),
   ];
 
