@@ -2,17 +2,18 @@ import 'package:character_kit/facet.dart';
 import 'package:flutter/foundation.dart';
 
 import 'catalog.dart';
+import 'saved_library.dart';
 
 /// The character being made, with undo and redo. Every change is checked
 /// ([CharacterDesign.validate]); one that cannot be built is repaired
 /// ([repair]) or, failing that, refused (the reason goes to [problem]).
-class CreatorController extends ChangeNotifier {
+class CreatorController extends ChangeNotifier with SaveSlots {
   CreatorController([CharacterDesign? start])
     : _design = start ?? junoDesign.copyWith(name: 'Juno');
 
   CharacterDesign _design;
-  final _undo = <CharacterDesign>[];
-  final _redo = <CharacterDesign>[];
+  final _undo = <(CharacterDesign, SaveSlot)>[];
+  final _redo = <(CharacterDesign, SaveSlot)>[];
   String? _group;
   DateTime _groupAt = DateTime(0);
 
@@ -86,7 +87,7 @@ class CreatorController extends ChangeNotifier {
         group == _group &&
         now.difference(_groupAt) < const Duration(milliseconds: 900);
     if (!merge) {
-      _undo.add(_design);
+      _undo.add((_design, slot));
       if (_undo.length > history) _undo.removeAt(0);
     }
     _group = group;
@@ -104,23 +105,30 @@ class CreatorController extends ChangeNotifier {
     _redo.clear();
     _group = null;
     _design = repair(d);
+    preview = null;
     problem = null;
     notifyListeners();
   }
 
   void undo() {
     if (_undo.isEmpty) return;
-    _redo.add(_design);
-    _design = _undo.removeLast();
+    _redo.add((_design, slot));
+    final (d, s) = _undo.removeLast();
+    _design = d;
+    slot = s;
     _group = null;
+    preview = null;
     notifyListeners();
   }
 
   void redo() {
     if (_redo.isEmpty) return;
-    _undo.add(_design);
-    _design = _redo.removeLast();
+    _undo.add((_design, slot));
+    final (d, s) = _redo.removeLast();
+    _design = d;
+    slot = s;
     _group = null;
+    preview = null;
     notifyListeners();
   }
 

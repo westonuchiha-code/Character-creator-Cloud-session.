@@ -32,7 +32,8 @@ class CarSession {
   Map<String, double> windows = const {};
 
   /// The id of the save the car was loaded from (or last saved as).
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   CarLibrary? library;
   CarFactory? factory;
   CarThumbs? thumbs;
@@ -266,7 +267,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
 
   void _randomise({bool all = false}) {
     ctl.randomise(all ? null : category.areas);
-    if (all) s.savedId = null;
+    if (all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -435,7 +436,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
     if (bytes == null) return;
     if (isCarBytes(bytes)) {
       ctl.load(carFromBytes(bytes));
-      s.savedId = null;
+      ctl.startSlot();
       sfx.play(Blip.select);
     } else {
       _snack('"${info.name}" is not a car');
@@ -480,7 +481,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
     if (pick == null || !mounted) return;
     final (r, isSaved) = pick;
     ctl.set(r);
-    s.savedId = isSaved ? s.library?.savedIdOf(r) : null;
+    ctl.startSlot(isSaved ? s.library?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 

@@ -20,7 +20,8 @@ class VehicleSession {
   bool lookRead = false;
 
   /// The id of the save the vehicle was loaded from (or last saved as).
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   VehicleLibrary? library;
   VehicleFactory? factory;
   VehicleThumbs? thumbs;
@@ -166,7 +167,7 @@ class VehicleHomeState extends State<VehicleHome>
 
   void _randomise({bool all = false}) {
     ctl.randomise(all ? null : category.area);
-    if (all) s.savedId = null;
+    if (all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -326,7 +327,7 @@ class VehicleHomeState extends State<VehicleHome>
     if (bytes == null) return;
     if (isVehicleBytes(bytes)) {
       ctl.load(vehicleFromBytes(bytes));
-      s.savedId = null;
+      ctl.startSlot();
       sfx.play(Blip.select);
     } else {
       _snack('"${info.name}" is not a vehicle');
@@ -371,7 +372,7 @@ class VehicleHomeState extends State<VehicleHome>
     if (pick == null || !mounted) return;
     final (r, isSaved) = pick;
     ctl.set(r);
-    s.savedId = isSaved ? s.library?.savedIdOf(r) : null;
+    ctl.startSlot(isSaved ? s.library?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 

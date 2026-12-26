@@ -8,13 +8,13 @@ import '../saved_library.dart';
 /// The monster being made, with undo and redo. Every change is repaired
 /// ([MonsterKit.repair]) and checked ([MonsterKit.validate]); one that
 /// still cannot be built is refused (the reason goes to [problem]).
-class MonsterController extends ChangeNotifier {
+class MonsterController extends ChangeNotifier with SaveSlots {
   MonsterController([MonsterDesign? start])
     : _design = MonsterKit.repair(start ?? spiderType.start);
 
   MonsterDesign _design;
-  final _undo = <MonsterDesign>[];
-  final _redo = <MonsterDesign>[];
+  final _undo = <(MonsterDesign, SaveSlot)>[];
+  final _redo = <(MonsterDesign, SaveSlot)>[];
   String? _group;
   DateTime _groupAt = DateTime(0);
 
@@ -69,7 +69,7 @@ class MonsterController extends ChangeNotifier {
         group == _group &&
         now.difference(_groupAt) < const Duration(milliseconds: 900);
     if (!merge) {
-      _undo.add(_design);
+      _undo.add((_design, slot));
       if (_undo.length > history) _undo.removeAt(0);
     }
     _group = group;
@@ -92,10 +92,15 @@ class MonsterController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _step(List<MonsterDesign> from, List<MonsterDesign> to) {
+  void _step(
+    List<(MonsterDesign, SaveSlot)> from,
+    List<(MonsterDesign, SaveSlot)> to,
+  ) {
     if (from.isEmpty) return;
-    to.add(_design);
-    _design = from.removeLast();
+    to.add((_design, slot));
+    final (d, s) = from.removeLast();
+    _design = d;
+    slot = s;
     _group = null;
     preview = null;
     notifyListeners();

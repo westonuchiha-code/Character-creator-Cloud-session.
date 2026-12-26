@@ -13,6 +13,27 @@ String newSaveId() =>
 final _rng = Random();
 final _idShape = RegExp(r'^[a-z0-9]{1,40}$');
 
+/// Which save a design is (null: none yet). One is shared by every step
+/// of a design's making, so saving it names them all.
+class SaveSlot {
+  SaveSlot([this.id]);
+  String? id;
+}
+
+/// What keeps the design being made: undo and redo keep each step's
+/// [slot] with it, so stepping back past a load (or Randomise
+/// everything) is that earlier save again, never the later one.
+mixin SaveSlots {
+  SaveSlot slot = SaveSlot();
+
+  /// The id of the save the design was loaded from (or last saved as).
+  String? get savedId => slot.id;
+  set savedId(String? id) => slot.id = id;
+
+  /// The design is another thing from now on: save [id], or a new one.
+  void startSlot([String? id]) => slot = SaveSlot(id);
+}
+
 /// Things of one kind saved on this device, newest first, with a picture
 /// each. Every save has its own id (kept in the file beside the design):
 /// saving with the id of one replaces just that one; anything else is

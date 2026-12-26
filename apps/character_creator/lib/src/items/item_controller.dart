@@ -8,13 +8,13 @@ import '../saved_library.dart';
 /// The item being made, with undo and redo. Every change is checked
 /// ([ItemKit.validate]) and repaired; one that still cannot be built is
 /// refused (the reason goes to [problem]).
-class ItemController extends ChangeNotifier {
+class ItemController extends ChangeNotifier with SaveSlots {
   ItemController([GameItemDesign? start])
     : _design = ItemKit.repair(start ?? ItemKit.start);
 
   GameItemDesign _design;
-  final _undo = <GameItemDesign>[];
-  final _redo = <GameItemDesign>[];
+  final _undo = <(GameItemDesign, SaveSlot)>[];
+  final _redo = <(GameItemDesign, SaveSlot)>[];
   String? _group;
   DateTime _groupAt = DateTime(0);
 
@@ -63,7 +63,7 @@ class ItemController extends ChangeNotifier {
         group == _group &&
         now.difference(_groupAt) < const Duration(milliseconds: 900);
     if (!merge) {
-      _undo.add(_design);
+      _undo.add((_design, slot));
       if (_undo.length > history) _undo.removeAt(0);
     }
     _group = group;
@@ -86,10 +86,15 @@ class ItemController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _step(List<GameItemDesign> from, List<GameItemDesign> to) {
+  void _step(
+    List<(GameItemDesign, SaveSlot)> from,
+    List<(GameItemDesign, SaveSlot)> to,
+  ) {
     if (from.isEmpty) return;
-    to.add(_design);
-    _design = from.removeLast();
+    to.add((_design, slot));
+    final (d, s) = from.removeLast();
+    _design = d;
+    slot = s;
     _group = null;
     preview = null;
     notifyListeners();

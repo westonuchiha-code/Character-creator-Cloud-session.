@@ -9,13 +9,13 @@ import '../saved_library.dart';
 /// The car being made, with undo and redo. Every change is repaired
 /// ([CarKit.repair]) and checked ([CarKit.validate]); one that still
 /// cannot be built is refused (the reason goes to [problem]).
-class CarController extends ChangeNotifier {
+class CarController extends ChangeNotifier with SaveSlots {
   CarController([CarDesign? start])
     : _design = CarKit.repair(start ?? CarKit.start);
 
   CarDesign _design;
-  final _undo = <CarDesign>[];
-  final _redo = <CarDesign>[];
+  final _undo = <(CarDesign, SaveSlot)>[];
+  final _redo = <(CarDesign, SaveSlot)>[];
   String? _group;
   DateTime _groupAt = DateTime(0);
 
@@ -69,7 +69,7 @@ class CarController extends ChangeNotifier {
         group == _group &&
         now.difference(_groupAt) < const Duration(milliseconds: 900);
     if (!merge) {
-      _undo.add(_design);
+      _undo.add((_design, slot));
       if (_undo.length > history) _undo.removeAt(0);
     }
     _group = group;
@@ -92,10 +92,12 @@ class CarController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _step(List<CarDesign> from, List<CarDesign> to) {
+  void _step(List<(CarDesign, SaveSlot)> from, List<(CarDesign, SaveSlot)> to) {
     if (from.isEmpty) return;
-    to.add(_design);
-    _design = from.removeLast();
+    to.add((_design, slot));
+    final (d, s) = from.removeLast();
+    _design = d;
+    slot = s;
     _group = null;
     preview = null;
     notifyListeners();

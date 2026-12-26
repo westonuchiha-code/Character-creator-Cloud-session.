@@ -24,7 +24,8 @@ class MonsterSession {
   String move = 'idle';
 
   /// The id of the save the monster was loaded from (or last saved as).
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   MonsterLibrary? library;
   MonsterFactory? factory;
   MonsterThumbs? thumbs;
@@ -201,7 +202,7 @@ class MonsterHomeState extends State<MonsterHome>
       return;
     }
     ctl.randomise(all ? null : category.areas);
-    if (all) s.savedId = null;
+    if (all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -368,7 +369,7 @@ class MonsterHomeState extends State<MonsterHome>
     final d = monsterFromBytes(bytes);
     if (d != null) {
       ctl.load(d);
-      s.savedId = null;
+      ctl.startSlot();
       sfx.play(Blip.select);
     } else {
       _snack('"${info.name}" is not a monster');
@@ -413,7 +414,7 @@ class MonsterHomeState extends State<MonsterHome>
     if (pick == null || !mounted) return;
     final (r, isSaved) = pick;
     ctl.set(r);
-    s.savedId = isSaved ? s.library?.savedIdOf(r) : null;
+    ctl.startSlot(isSaved ? s.library?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 

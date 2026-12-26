@@ -313,7 +313,7 @@ class CreatorHomeState extends State<CreatorHome>
     look,
     library: _library,
     onBackView: (_) => cam.go(Framing.back),
-    onLoaded: (d) => savedId = d == null ? null : _library?.savedIdOf(d),
+    onLoaded: (d) => ctl.startSlot(d == null ? null : _library?.savedIdOf(d)),
     onRename: rename,
     onRandomAll: () => _randomise(Shuffle.all),
     weapons: weapons.library,
@@ -404,7 +404,7 @@ class CreatorHomeState extends State<CreatorHome>
     if (what == null && !canShuffle) return;
     ctl.randomise(what ?? category.shuffle);
     // (Everything new: a new character, not the save it came from.)
-    if (what == Shuffle.all) savedId = null;
+    if (what == Shuffle.all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -545,7 +545,8 @@ class CreatorHomeState extends State<CreatorHome>
   /// The id of the save the character was loaded from (or last saved
   /// as): saving replaces just that one. Null: a new character, saved as
   /// a new one (names can repeat).
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
 
   Future<void> save() async {
     final lib = _library!;
@@ -664,13 +665,13 @@ class CreatorHomeState extends State<CreatorHome>
       if (isRideBytes(bytes)) {
         // (A ride: the creator goes over to it.)
         rides.ctl.load(rideFromBytes(bytes));
-        rides.savedId = null;
+        rides.ctl.startSlot();
         setSubject(SubjectKind.rides);
         return;
       }
       if (isWeaponBytes(bytes)) {
         weapons.ctl.load(weaponFromBytes(bytes));
-        weapons.savedId = null;
+        weapons.ctl.startSlot();
         setSubject(SubjectKind.weapons);
         return;
       }
@@ -681,7 +682,7 @@ class CreatorHomeState extends State<CreatorHome>
         return;
       }
       ctl.load(characterFromBytes(bytes));
-      savedId = null;
+      ctl.startSlot();
       sfx.play(Blip.select);
     } on FormatException catch (e) {
       _snack('Not a character, a ride or a weapon: ${e.message}');
@@ -702,15 +703,15 @@ class CreatorHomeState extends State<CreatorHome>
     switch (pick) {
       case PickCharacter(:final design):
         ctl.load(design);
-        savedId = _library?.savedIdOf(design);
+        ctl.startSlot(_library?.savedIdOf(design));
         sfx.play(Blip.select);
       case PickRide(:final design):
         rides.ctl.load(design);
-        rides.savedId = rides.library?.savedIdOf(design);
+        rides.ctl.startSlot(rides.library?.savedIdOf(design));
         setSubject(SubjectKind.rides);
       case PickWeapon(:final design):
         weapons.ctl.load(design);
-        weapons.savedId = weapons.library?.savedIdOf(design);
+        weapons.ctl.startSlot(weapons.library?.savedIdOf(design));
         setSubject(SubjectKind.weapons);
       case PickLocker():
         await loadFromLocker();
@@ -1078,7 +1079,7 @@ class CreatorHomeState extends State<CreatorHome>
   Widget build(BuildContext context) {
     void loadCharacter(CharacterDesign d) {
       ctl.load(d);
-      savedId = _library?.savedIdOf(d);
+      ctl.startSlot(_library?.savedIdOf(d));
       setSubject(SubjectKind.character);
     }
 
@@ -1093,7 +1094,7 @@ class CreatorHomeState extends State<CreatorHome>
         onLoadCharacter: loadCharacter,
         onLoadWeapon: (d) {
           weapons.ctl.load(d);
-          weapons.savedId = weapons.library?.savedIdOf(d);
+          weapons.ctl.startSlot(weapons.library?.savedIdOf(d));
           setSubject(SubjectKind.weapons);
         },
       );
@@ -1129,7 +1130,7 @@ class CreatorHomeState extends State<CreatorHome>
         onLoadCharacter: loadCharacter,
         onLoadRide: (d) {
           rides.ctl.load(d);
-          rides.savedId = rides.library?.savedIdOf(d);
+          rides.ctl.startSlot(rides.library?.savedIdOf(d));
           setSubject(SubjectKind.rides);
         },
       );

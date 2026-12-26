@@ -21,7 +21,8 @@ class RideSession {
 
   /// The id of the save the ride was loaded from (or last saved as):
   /// saving replaces just that one. Null: saved as a new one.
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   RideLibrary? library;
   RideFactory? factory;
   RideThumbs? thumbs;
@@ -210,7 +211,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   void _randomise({bool all = false}) {
     ctl.randomise(all ? null : category.area);
     // (Everything new: a new ride, not the save it came from.)
-    if (all) s.savedId = null;
+    if (all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -385,7 +386,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     try {
       if (isRideBytes(bytes)) {
         ctl.load(rideFromBytes(bytes));
-        s.savedId = null;
+        ctl.startSlot();
         sfx.play(Blip.select);
       } else if (isWeaponBytes(bytes)) {
         widget.onLoadWeapon?.call(weaponFromBytes(bytes));
@@ -411,7 +412,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     switch (pick) {
       case PickRide(:final design):
         ctl.load(design);
-        s.savedId = s.library?.savedIdOf(design);
+        ctl.startSlot(s.library?.savedIdOf(design));
         sfx.play(Blip.select);
       case PickCharacter(:final design):
         widget.onLoadCharacter(design);
@@ -468,7 +469,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     if (pick == null || !mounted) return;
     final (r, saved) = pick;
     ctl.set(r);
-    s.savedId = saved ? s.library?.savedIdOf(r) : null;
+    ctl.startSlot(saved ? s.library?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 

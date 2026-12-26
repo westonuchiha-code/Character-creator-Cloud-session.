@@ -21,7 +21,8 @@ class WeaponSession {
 
   /// The id of the save the weapon was loaded from (or last saved as):
   /// saving replaces just that one. Null: saved as a new one.
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   WeaponLibrary? library;
   WeaponThumbs? thumbs;
 }
@@ -174,7 +175,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
       case WeaponShuffle.all:
         ctl.randomise(all: true);
         // (Everything new: a new weapon, not the save it came from.)
-        s.savedId = null;
+        ctl.startSlot();
       case WeaponShuffle.part:
         slot == null ? ctl.randomiseParts() : ctl.randomiseSlot(slot);
       case WeaponShuffle.sizes:
@@ -389,7 +390,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     try {
       if (isWeaponBytes(bytes)) {
         ctl.load(weaponFromBytes(bytes));
-        s.savedId = null;
+        ctl.startSlot();
         sfx.play(Blip.select);
       } else if (isRideBytes(bytes)) {
         widget.onLoadRide(rideFromBytes(bytes));
@@ -414,7 +415,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     switch (pick) {
       case PickWeapon(:final design):
         ctl.load(design);
-        s.savedId = s.library?.savedIdOf(design);
+        ctl.startSlot(s.library?.savedIdOf(design));
         sfx.play(Blip.select);
       case PickRide(:final design):
         widget.onLoadRide(design);
@@ -497,7 +498,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     final (w, saved) = pick;
     final kind = ctl.type.kind;
     ctl.set(w);
-    s.savedId = saved ? s.library?.savedIdOf(w) : null;
+    ctl.startSlot(saved ? s.library?.savedIdOf(w) : null);
     sfx.play(Blip.select);
     if (ctl.type.kind != kind) goCategory(1, pageIndex: 0);
   }
