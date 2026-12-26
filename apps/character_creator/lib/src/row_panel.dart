@@ -873,6 +873,21 @@ class _RowPanelState extends State<RowPanel> {
             },
           ),
         ),
+        // (A small tile has no room for why it is greyed out, and a
+        // finger or a controller has no tooltip.)
+        if (r is ChoiceRow && at < n)
+          if (r.choices[at] case Choice(:final label, :final note?))
+            Container(
+              key: const Key('gridNote'),
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Cc.line)),
+              ),
+              child: Text(
+                '$label: $note',
+                style: Cc.small(widget.compact ? 14 : 16, color: Cc.text),
+              ),
+            ),
       ],
     );
   }
