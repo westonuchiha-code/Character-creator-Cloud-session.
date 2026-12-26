@@ -1,0 +1,50 @@
+# Problems found in the creators
+
+A log, not a to-do list. The owner, 2026-12-26: "Make sure you're keeping a log of
+the problems the other sessions have with the creators and the bugs they end up
+having to fix so we can maybe maybe use them to make improvements to the Creator
+sometime next week".
+
+The main session adds to it from every session's reports. Nothing here is started
+until the owner picks it. **Fixed** = fixed on the branch named, not always on main
+yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
+"Would help" is an idea for next week, not a plan.
+
+## Characters and moves
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Wide jeans: one shin ran through the other in many steps and dances, and kneeling sat the hips inside the calves (up to 11 cm) | Main, all 361 moves on the non-anime bodies | Better, not gone: nonanime-ps2 cd1b0b4 (kneeling still up to 7 cm) | The all-moves clip check run on every new body before it is shown |
+| 12-26 | Hands let go of a folded bow through the front of the thighs (about 6 cm), and in "resolve" the forearm runs through the chest (non-anime bodies) | Main | Open | Placed hands checked against the body, as free arms already are |
+| 12-26 | Low squat, on every character: the arms hang behind the hips and are never laid on the knees. Its keys name only the upper arms, and the hand placer gave up silently without the forearm | Main | Being fixed at the root, nonanime-ps2 | A test that every move with placed hands really places them (the other moves were checked: this was the only one) |
+| 12-26 | Skateboard push: the pushing shin goes 2 to 4 cm under the floor and the arm cuts the thigh; the ledge drop puts a shin far under it (non-anime bodies) | Main | Open | |
+| 12-26 | The ledge drop has a sudden 121 degree arm jump | Test drive | Being looked into | A check for sudden joint jumps over every move |
+| 12-26 | A knocked-out body floats; lying, getting up and sad kneeling sink; the "confused" arm is wrong | Test drive | Being fixed, export-test-drive | |
+| 12-26 | Long coats, long skirts and tassets stand off the body in the kneeling bows (9 checks in manners_moves_test fail on main) | Skirt and cloth physics, Everyday moves | Being fixed, cloth-physics-3a | |
+| 12-26 | Mirrored twins of the photo poses showed only under "all moves" | Poses | Being fixed, photo-poses | |
+| 12-26 | A Mini frame's big hat pokes up through the vehicle in "work under a vehicle" | Everyday moves | Open, left on purpose; the export gives the vehicle's height | A fit marker |
+
+## Monsters
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Junkyard ape: panels crossed at the elbow, wrist and waist | Lighting set | Mostly fixed, boss-junkyard; the elbow in two big swings is being fixed | Its clip tool over-counts at joints, so it can't be a test yet |
+| 12-26 | Dogs: paws, a collar tag and the nose go into the ground on some builds | Dogs, then cats | Being fixed, dogs-cats | |
+
+## Items, rooms, vehicles, effects
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Chests, crates and bombs were not listed as items in the export | Test drive | Being fixed, export-test-drive | |
+| 12-26 | Finished work a game could not get: whole dungeons, item icons, screen pieces, fonts, backdrops (list in docs/JRPG_GAP_STUDY.md, "Stuck inside") | Gap study | Being fixed, unstick-exports | "Can a game load it?" asked before a job counts as done |
+| 12-26 | Wrecked cars can't be placed in an area | Lighting set, Gap study | Being worked on, unstick-exports | |
+| 12-26 | The vehicle export test failed: its file was not written in time | Bug check | Being looked into | |
+
+## The app, tests and builds
+
+| Found | Problem | Found by | State | Would help |
+|---|---|---|---|---|
+| 12-26 | Long category names, and deleting creator saves | Bug check | Fixed, bug-check (details to come) | |
+| 12-11 to 12-26 | Every Windows build in this repo failed: its name ends in a dot, which Windows drops, so the checkout never found its folder | Main | Fix 08e271f on main; first build with it is running | |
+| 12-26 | Large test runs hit their time limit when many run at once, which looks like a failure | Main | Open | Slow suites split; a time-out reported apart from a real failure |
+| 12-26 | Helper sessions can't send a message to the main session (the server refuses), so main has to read their replies | All helpers | Worked around | |
