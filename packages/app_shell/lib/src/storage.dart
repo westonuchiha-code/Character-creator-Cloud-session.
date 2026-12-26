@@ -17,7 +17,29 @@ class AppStorage {
 
   File file(String name) => File(p.join(directory.path, name));
 
-  Future<void> writeBytes(String name, List<int> bytes) async {
+  /// What is being written or deleted, by path: two changes to one file
+  /// at once would share its temporary file, so they take turns.
+  static final _busy = <String, Future<void>>{};
+
+  Future<void> _inTurn(String name, Future<void> Function() change) {
+    final path = file(name).path;
+    final before = _busy[path];
+    final run = before == null
+        ? change()
+        : before.then((_) => change(), onError: (_) => change());
+    _busy[path] = run;
+    void done() {
+      if (identical(_busy[path], run)) _busy.remove(path);
+    }
+
+    run.then((_) => done(), onError: (_) => done());
+    return run;
+  }
+
+  Future<void> writeBytes(String name, List<int> bytes) =>
+      _inTurn(name, () => _write(name, bytes));
+
+  Future<void> _write(String name, List<int> bytes) async {
     await directory.create(recursive: true);
     final target = file(name);
     final tmp = File('${target.path}.tmp');
@@ -58,11 +80,11 @@ class AppStorage {
     return null;
   }
 
-  Future<void> delete(String name) async {
+  Future<void> delete(String name) => _inTurn(name, () async {
     for (final f in [file(name), File('${file(name).path}.bak')]) {
       if (await f.exists()) await f.delete();
     }
-  }
+  });
 
   Future<bool> exists(String name) => file(name).exists();
 }
