@@ -385,7 +385,8 @@ class Ps2Model {
   // over the hips' joint.
   static const _hipIn = [
     -0.14, 0.965, -0.099, 0.96, -0.073, 0.95, -0.043, 0.945, //
-    -0.012, 0.92, 0.022, 0.99, 0.045, 1.01, 0.08, 0.995, 0.11, 1.0,
+    -0.012, 0.92, 0.022, 1.0, 0.045, 1.035, 0.08, 1.06, 0.13, 1.07, 0.18, //
+    1.05, 0.23, 1.0,
   ];
 
   late double _crotchY;
@@ -601,7 +602,15 @@ class Ps2Model {
       row(ch - 0.064, (deg) => _skin(deg, ch - 0.064, 0), mark: 'under');
       // (The hip bones round the waist out into the hips, not a cone, and
       // she is widest at the top of her thighs, not at her belt.)
-      V3 hip(V3 p) => (p.$1 * rTab(_hipIn, p.$2 - hp), p.$2, p.$3);
+      // (Her belly is a little round, not hollow under the ribs.)
+      V3 hip(V3 p) => (
+        p.$1 * rTab(_hipIn, p.$2 - hp),
+        p.$2,
+        p.$3 +
+            (p.$3 > 0
+                ? 0.007 * rBell(p.$2 - hp - 0.045, 0.07) * rBell(p.$1, 0.09)
+                : 0),
+      );
       for (final y in [
         sp + 0.052,
         sp + 0.01,
@@ -813,20 +822,31 @@ class Ps2Model {
       double flare = 0,
     ]) {
       final b = _legBody(y);
+      // (A leg has a shape through its jeans: the thigh full in front, the
+      // knee narrow with the cloth in behind it, the calf standing out
+      // behind below it. One width all the way down is a column.)
+      final k = s * (f.female ? 1.0 : 0.8);
+      final front = 0.009 * k * rBell(y - (yc + kn) / 2 - 0.03 * s, 0.13 * s);
+      final behind =
+          0.013 * k * rBell(y - kn + 0.135 * s, 0.085 * s) -
+          0.010 * k * rBell(y - kn - 0.01 * s, 0.07 * s);
+      final side = -0.007 * k * rBell(y - kn, 0.1 * s);
       return (
-        front: b.front + ease + flare * 0.058 * s,
+        front: b.front + ease + front + flare * 0.058 * s,
         out:
             b.out +
             ease +
+            side +
             flare * 0.04 * s -
             (f.female ? 0.006 * rSmooth(f.kneeY, _crotchY, y) : 0),
         // (The thigh is full right under the seat.)
         back:
             b.back +
             ease +
+            behind +
             flare * 0.042 * s +
             (f.female ? 0.014 : 0.009) * s * rBell(y - yc + 0.05 * s, 0.1 * s),
-        inn: b.inn + ease + flare * 0.03 * s,
+        inn: b.inn + ease + side * 0.7 + flare * 0.03 * s,
       );
     }
 
@@ -841,8 +861,8 @@ class Ps2Model {
       ring(kn - 0.15, slim(kn - 0.15, 0.028, 0.1));
       ring(0.2 * s, slim(0.2 * s, 0.03, 0.3));
       ring(0.125 * s, slim(0.125 * s, 0.03, 0.46));
-      ring(0.08 * s, slim(0.1 * s, 0.024, 0.34), cz: 0.004);
-      ring(0.03 * s, slim(0.08 * s, 0.03, 0.62), cz: 0.01);
+      ring(0.08 * s, slim(0.1 * s, 0.026, 0.4), cz: 0.006);
+      ring(0.03 * s, slim(0.08 * s, 0.03, 0.56), cz: 0.012);
       ring(0.045 * s, slim(0.08 * s, 0.004, 0.2), cz: 0.004);
     } else {
       // Slim to the knee, flared from it to the ground.
@@ -956,14 +976,16 @@ class Ps2Model {
     }
 
     if (hoodie) {
-      ring(0.34, 0.016);
-      ring(0.55, 0.017);
-      ring(0.85, 0.018);
-      ring(1.0, 0.017);
-      ring(1.18, 0.018);
-      ring(1.5, 0.019);
-      ring(1.8, 0.024);
-      ring(1.9, 0.013);
+      // (The sleeve hangs close to the upper arm, breaks at the elbow,
+      // fills again over the fore arm and bunches above the cuff.)
+      ring(0.34, 0.015);
+      ring(0.55, 0.012);
+      ring(0.85, 0.009);
+      ring(1.0, 0.0085);
+      ring(1.18, 0.013);
+      ring(1.5, 0.012);
+      ring(1.77, 0.023);
+      ring(1.9, 0.011);
       ring(2.0, 0.011);
       ring(1.985, 0.001);
     } else {
@@ -1091,7 +1113,7 @@ class Ps2Model {
   void _shoes() {
     final chunky = hoodie;
     final len = f.footLen * (chunky ? 1.2 : 1.16);
-    final hw = f.footW * (chunky ? 0.72 : 0.64);
+    final hw = f.footW * (chunky ? 0.66 : 0.62);
     final hk = (chunky ? 1.12 : 0.94) * f.footLen / 0.264;
     final cx = f.legX + f.stance;
     const w = {FJ.footL: 1.0};
@@ -1102,11 +1124,12 @@ class Ps2Model {
     final stations = <(double, double, double, double)>[
       (-0.3, 0.44, 0.046, 0.002),
       (-0.26, 0.6, 0.06, 0),
-      (-0.08, 0.78, 0.09, 0),
-      (0.1, 1, 0.118, 0),
-      (0.3, 1.06, 0.09, 0),
-      (0.5, 1.06, 0.068, 0.002),
-      (0.65, 0.84, 0.054, 0.007),
+      (-0.08, 0.74, 0.088, 0),
+      // (Narrow at the ankle: it goes up into the jeans.)
+      (0.1, 0.84, 0.108, 0),
+      (0.3, 1.02, 0.086, 0),
+      (0.5, 1.06, 0.064, 0.002),
+      (0.65, 0.82, 0.05, 0.007),
     ];
     V3 at(double z, double x, double y) =>
         (cx + x, y, z * len + (chunky ? 0.02 : 0.012));
@@ -1158,8 +1181,8 @@ class Ps2Model {
     hoodie
         ? const [0, 0.665, 45, 0.655, 90, 0.6, 135, 0.45, 180, 0.38]
         : const [
-            0, 0.85, 22.5, 0.83, 45, 0.76, 67.5, 0.66, 90, 0.59, 112.5, //
-            0.42, 135, 0.22, 180, 0.12,
+            0, 0.845, 22.5, 0.842, 45, 0.805, 67.5, 0.73, 90, 0.61, //
+            112.5, 0.42, 135, 0.22, 180, 0.12,
           ],
     deg.abs(),
   );
@@ -1176,14 +1199,20 @@ class Ps2Model {
     // a lean face reads as gaunt.)
     final full = f.female
         ? 1 + (0.03 + 0.06 * rBell(h - 0.24, 0.2)) * rSmooth(-0.05, 0.08, h)
-        : 1.0;
+        // (His jaw comes in from its corners to the chin: straight down
+        // to a level chin the front view is a box.)
+        : 1 -
+              0.13 *
+                  rBell(h - 0.03, 0.13) *
+                  rSmooth(8, 35, d.abs()) *
+                  rSmooth(125, 85, d.abs());
     // (Her chin comes forward to under the lips and her jaw climbs from
     // it to the ear: level all the way back, with the chin behind the
     // mouth, the side view is one heavy block.)
     final chin = f.female ? 0.026 * rBell(h - 0.05, 0.075) * rBell(d, 32) : 0.0;
     final jaw = f.female
         ? 0.055 * rSmooth(25, 80, d.abs()) * rSmooth(150, 110, d.abs())
-        : 0.0;
+        : 0.045 * rSmooth(20, 75, d.abs()) * rSmooth(150, 110, d.abs());
     return (
       mid ? 0.0 : x * g * k * full,
       f.chinY + (h + jaw * rBell(h - 0.03, 0.11)) * k,
@@ -1359,11 +1388,15 @@ class Ps2Model {
               final h = _lerp(capLine(deg), 0.965, s) + lift;
               // (Hair combed back lies flat over the brow and the
               // temples and is full behind.)
+              // (Higher up it fills out all round, so the crown is one
+              // dome and no knob on a band.)
+              final flat =
+                  0.24 +
+                  0.12 * rSmooth(25, 90, deg.abs()) +
+                  0.64 * rSmooth(85, 150, deg.abs());
               final full = hoodie || off < 0
                   ? 1.0
-                  : 0.3 +
-                        0.2 * rSmooth(25, 90, deg.abs()) +
-                        0.5 * rSmooth(85, 150, deg.abs());
+                  : _lerp(flat, 1.0, 0.8 * rSmooth(0.15, 0.75, s));
               return c(_headAt(deg, h, off * full));
             }(),
         ];
@@ -1407,9 +1440,9 @@ class Ps2Model {
         ring(0, 0.004);
         ring(0.25, 0.018);
         ring(0.62, 0.03);
-        ring(0.95, 0.026);
-        crown(1.04, 0.79, 1.022, -0.06);
-        crown(1.12, 0.62, 1.068, -0.07);
+        ring(0.95, 0.036);
+        crown(1.04, 0.84, 1.018, -0.06);
+        crown(1.12, 0.62, 1.066, -0.07);
         top = c((0, f.chinY + 1.09 * k, f.headZ - 0.08 * k));
       }
       grid.add([for (var j = 0; j <= headCols; j++) top]);

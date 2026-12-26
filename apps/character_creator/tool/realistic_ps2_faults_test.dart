@@ -17,8 +17,10 @@ import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/ps2');
-const _set =
-    String.fromEnvironment('SET', defaultValue: 'head,torso,hips,feet,full');
+const _set = String.fromEnvironment(
+  'SET',
+  defaultValue: 'head,torso,hips,feet,full',
+);
 const _bg = 0xFF9A9CA2;
 
 Node? _find(Node n, String name) {
@@ -37,6 +39,19 @@ void main() {
     expect(await GpuRenderer.prepare(), isTrue);
     final r = GpuRenderer();
     Directory(_out).createSync(recursive: true);
+    // (Each figure is exported and read back once, then turned.)
+    final made = <RealisticSex, (dynamic, dynamic)>{};
+    for (final sex in RealisticSex.values) {
+      final e = exportRealisticBody(
+        RealisticDesign.dressed(name: sex.label, sex: sex),
+      );
+      final path = '$_out/faults_${sex.name}.glb';
+      File(path).writeAsBytesSync(e.glb);
+      made[sex] = (
+        e,
+        await loadGltfModel(File(path).readAsBytesSync(), name: sex.label),
+      );
+    }
     for (final set in _set.split(',')) {
       const n = 6;
       final w = set == 'full' ? 300 : 340, h = set == 'full' ? 620 : 400;
@@ -44,10 +59,7 @@ void main() {
       final canvas = ui.Canvas(rec)
         ..drawColor(const ui.Color(_bg), ui.BlendMode.src);
       for (final (row, sex) in RealisticSex.values.indexed) {
-        final d = RealisticDesign.dressed(name: sex.label, sex: sex);
-        final e = exportRealisticBody(d);
-        final path = '$_out/faults_${sex.name}.glb';
-        File(path).writeAsBytesSync(e.glb);
+        final (e, m) = made[sex]!;
         final sp = e.body.spec;
         final (at, span, pitch) = switch (set) {
           'head' => (Vector3(0, sp.height - 0.20, 0.0), 0.50, -0.05),
@@ -59,18 +71,19 @@ void main() {
         };
         for (var i = 0; i < n; i++) {
           final yaw = const [0, 45, 90, 135, 180, 270][i] * math.pi / 180;
-          final m = await loadGltfModel(
-            File(path).readAsBytesSync(),
-            name: d.name,
-          );
-          for (final (j, s) in const [('upperArmL', 1.0), ('upperArmR', -1.0)]) {
-            _find(m.node, j)!.rotation =
-                Quaternion.axisAngle(Vector3(0, 0, 1), s * (set == 'hips' && i % 4 != 0 ? 70 : 8) * math.pi / 180);
+          for (final (j, s) in const [
+            ('upperArmL', 1.0),
+            ('upperArmR', -1.0),
+          ]) {
+            _find(m.node, j)!.rotation = Quaternion.axisAngle(
+              Vector3(0, 0, 1),
+              s * (set == 'hips' && i % 4 != 0 ? 70 : 8) * math.pi / 180,
+            );
           }
           const fov = 22.0;
           final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.02);
-          cam.position = at -
-              cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
+          cam.position =
+              at - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
           final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)
             ..root.add(m.node);
           final img = await r.renderImage(
@@ -88,9 +101,10 @@ void main() {
           r.clearCache();
         }
       }
-      final out = await rec
-          .endRecording()
-          .toImage(n * (w + 4), RealisticSex.values.length * (h + 4));
+      final out = await rec.endRecording().toImage(
+        n * (w + 4),
+        RealisticSex.values.length * (h + 4),
+      );
       final png = await out.toByteData(format: ui.ImageByteFormat.png);
       File('$_out/faults_$set.png').writeAsBytesSync(png!.buffer.asUint8List());
     }

@@ -350,7 +350,7 @@ class _Ps2Painter {
     -0.46, -0.12,
   ];
   static const _chevron = <double>[
-    0.62, 0.86, 0.9, 0.86, 1.2, 0.0, 0.9, -0.86, 0.62, -0.86, 0.9, 0.0, //
+    0.66, 0.86, 1.04, 0.86, 1.34, 0.0, 1.04, -0.86, 0.66, -0.86, 0.96, 0.0, //
   ];
 
   // How far from the print's edge (negative: in it), in its own units.
@@ -425,13 +425,12 @@ class _Ps2Painter {
       final gy0 = (ch + sp) / 2 + 0.075, gs = 0.094 * s;
       final g = printAt(p.x / gs, (p.y - gy0) / gs);
       if (g < 0) {
-        final worn = _fbm(p.x * 70, p.y * 70);
-        c = _mix((0.13, 0.14, 0.18), grey, worn > 0.78 ? 0.35 : 0);
+        c = (0.13, 0.14, 0.18);
         l = 0.96 + 0.3 * (l - 0.96);
-      } else if (g < 0.075) {
-        c = (0.96, 0.96, 0.97);
-      } else if (g < 0.13) {
-        c = (0.2, 0.21, 0.25);
+      } else if (g < 0.11) {
+        // (One pale edge: a second, darker line round it is thinner than
+        // the picture's own dots and only smears.)
+        c = (0.97, 0.97, 0.98);
       }
       // The pouch pocket.
       final y0 = m.hoodieHem + 0.058, y1 = m.hoodieHem + 0.2;
@@ -575,40 +574,30 @@ class _Ps2Painter {
         l -= 0.05 * rBell(ax, 0.01);
       }
     } else {
-      // The waist: the navel, the belly's soft line, the hips' bones;
-      // the spine's furrow behind.
-      l -= 0.24 * rSmooth(hemRow + 1.7, hemRow + 1, p.row);
+      // The waist, soft and fit: one broad light down the stomach that
+      // turns into shade at the sides, a small navel, a line above it you
+      // only just see, the belly a little round under it. (Ribs, rows and
+      // hollows drawn in read as starved, not as muscle.) The spine's
+      // furrow behind.
+      l -= 0.2 * rSmooth(hemRow + 1.5, hemRow + 1, p.row);
       if (front) {
-        final ny = hp + 0.058 * s;
+        final ny = hp + 0.056 * s;
+        final wide = m.form.trunkOutline(90, p.y).$1;
+        l += 0.055 * rBell(ax / wide, 0.62);
+        // (The line down the middle, and the long soft edges of the
+        // stomach beside it, gone before the navel.)
+        final above = rSmooth(ny + 0.012, ny + 0.05, p.y);
+        l -= 0.03 * rBell(ax, 0.011) * above;
+        l -= 0.022 * rBell(ax - 0.62 * wide, 0.022) * above;
+        // The belly: round in the light under the navel, then away into
+        // the jeans.
+        l += 0.045 * rBell(ax, 0.05) * rBell(p.y - (ny - 0.026), 0.024);
         final nd = math.sqrt(
-          (p.x * p.x) / (0.006 * 0.006) +
-              (p.y - ny) * (p.y - ny) / (0.012 * 0.012),
+          (p.x * p.x) / (0.0045 * 0.0045) +
+              (p.y - ny) * (p.y - ny) / (0.0085 * 0.0085),
         );
-        l -= 0.38 * (1 - rSmooth(0.5, 1.3, nd));
-        l += 0.05 * rBell(p.x, 0.012) * rBell(p.y - (ny - 0.02), 0.012);
-        // The stomach: a soft line down its middle, the flat of it in
-        // the light either side, the long hollows from the ribs down to
-        // the hips, a light round belly under the navel.
-        final ribs = p.y - (ch - 0.078);
-        l -= 0.07 * rBell(ax, 0.008) * rSmooth(ny + 0.012, ny + 0.04, p.y);
-        l +=
-            0.075 *
-            rBell(ax - 0.032, 0.02) *
-            rSmooth(ny - 0.01, ny + 0.05, p.y);
-        final side = 0.066 + 0.012 * rSmooth(ny + 0.02, ny + 0.12, p.y);
-        l -=
-            0.09 * rBell(ax - side, 0.014) * rSmooth(hp + 0.01, hp + 0.06, p.y);
-        l += 0.04 * rBell(ax - side - 0.024, 0.014);
-        // (The ribs' edge, an arch under the top.)
-        final arch = ribs + 0.035 + 0.55 * ax;
-        l += crease(arch.abs(), 0.011, 0.055) * rSmooth(0.012, 0.03, ax);
-        // (Two faint rows across, as on a fit stomach.)
-        for (final at in const [0.035, 0.078]) {
-          l -= 0.035 * rBell(p.y - ny - at, 0.006) * rBell(ax - 0.03, 0.02);
-        }
-        l += 0.06 * rBell(ax, 0.045) * rBell(p.y - (ny - 0.038), 0.022);
-        final vline = _seg(ax, p.y, 0.112, hp + 0.03, 0.05, hp - 0.03);
-        l += crease(vline, 0.009, 0.09);
+        l -= 0.26 * (1 - rSmooth(0.4, 1.5, nd));
+        l += 0.035 * rBell(p.x, 0.012) * rBell(p.y - (ny - 0.015), 0.009);
       } else {
         l -= 0.09 * rBell(ax, 0.009);
         l -= 0.06 * rBell(ax - 0.035, 0.012) * rBell(p.y - (hp + 0.01), 0.014);
