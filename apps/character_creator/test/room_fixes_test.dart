@@ -463,6 +463,22 @@ void main() {
       w.dispose();
     }
   });
+
+  testWidgets('walk mode left while it is being built keeps nothing', (
+    tester,
+  ) async {
+    final factory = ModelFactory(inline: true);
+    await tester.runAsync(() async {
+      final model = await factory.build(junoDesign, _ps1);
+      final w = RoomWalk(bedroomSample, junoDesign);
+      final loading = w.load(model);
+      w.dispose();
+      await loading;
+      expect(w.ready, isFalse);
+      expect(w.char, isNull);
+      expect(w.scene.root.children, isEmpty);
+    });
+  });
 }
 
 class _NoContext extends Fake implements BuildContext {}

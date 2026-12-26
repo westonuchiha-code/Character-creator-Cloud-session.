@@ -169,11 +169,19 @@ class RoomWalk {
   /// Builds the room and puts [model] in it, at the room's start.
   Future<void> load(FacetModel model) async {
     await _rebuild();
+    if (_disposed) return;
     // (Under a look the walker takes the scene's light.)
     final c = await GraphicsSafety.gpuWork(
       () => instantiateFacet(model, lit: _lightLook != null),
     );
-    if (_lightLook != null) _blots ??= await shadowImage();
+    final blots = _lightLook == null ? null : await shadowImage();
+    // (Left while they were being built: let go of.)
+    if (_disposed) {
+      c.dispose();
+      if (blots != null) releaseImage(blots);
+      return;
+    }
+    _blots = blots;
     joinRoomSort(c.root);
     scene.root.add(c.root);
     char = c;
@@ -255,13 +263,17 @@ class RoomWalk {
     if (_building) return;
     _building = true;
     try {
-      while (_built != design) {
+      while (!_disposed && _built != design) {
         final d = design;
         final v = await GraphicsSafety.gpuWork(
           // (Without the battle set-up: its far backdrop stands past the
           // walk's fog.)
           () => instantiateRoom(buildRoomModel(d.copyWith(battle: () => null))),
         );
+        if (_disposed) {
+          v.dispose();
+          return;
+        }
         final old = _view;
         // (The look comes off before the room's own light is set and
         // goes back on over it.)
@@ -747,6 +759,7 @@ class RoomWalk {
   }
 
   void dispose() {
+    _disposed = true;
     _preview.clear();
     if (_blots case final i?) releaseImage(i);
     _blots = null;
