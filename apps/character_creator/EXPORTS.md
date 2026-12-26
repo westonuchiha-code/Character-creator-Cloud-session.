@@ -3480,6 +3480,23 @@ is waved, or hide nothing and wave the whole flag by the arm, or put
 its own cloth on the pole using `clothHoist`, `clothFly` and `checks`.
 Checked by `packages/character_kit/test/race_flag_test.dart`.
 
+A weapon has room for 8 different colours of its own at once: from the 9th
+on a part keeps its own look, on the stage as in the file.
+
+## Every option of a character and a weapon is in its files
+
+Every option of the Character Creator and the Weapon Creator changes what
+the exported files hold: meshes, pictures, materials, joints or clips, not
+just the saved design. What a character carries is in its own files beside
+it in a game pack (`<name> - carried <slot>.glb`). Moods, mouth shapes and
+blinks are pictures listed in the extras' `faces`. Every move and pose is
+in the "all moves" export. Checked over every page's own rows by
+`apps/character_creator/test/every_option_character_test.dart` and
+`every_option_weapon_test.dart`; a new option that does not reach the file
+fails there. The few that change nothing, on the stage or in the file, are
+listed there with the reason (vent holes on the light saber and glass dome
+vapes; a part set to the material it is made of).
+
 ## Paintbrush: `<name>.glb`, `extras.brush`
 
 A paintbrush is a weapon of `weaponKind` **`brush`** (Weapon Creator,

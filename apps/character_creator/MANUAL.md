@@ -692,6 +692,9 @@ Brushes** (paintbrushes).
 Picking a type starts from its first ready-made design. Ready-made ones are
 in **Load sword or shield** (Start menu, page 1).
 
+A weapon can have up to 8 different colours of its own at once; the same
+colour on several parts counts once.
+
 Then one category per part:
 
 - **Sword:** Blade, Guard, Grip, Pommel. Longer grips take two hands.
@@ -752,7 +755,10 @@ Then one category per part:
     pink, Pastel, White and lemon, Grape soda, Cherry orange). They come at
     140% size, so they read clearly in a character's hand.
   - A wand has a limit of triangles: a heavy mix is built a little plainer
-    to fit (a fancy mouthpiece finish then shows in broader bands).
+    to fit (a fancy mouthpiece finish then shows in broader bands, and
+    small things such as vents, or beads and flowers in the cartridge, may
+    be left out). Vent holes do nothing on the Light saber and Glass dome
+    bodies.
   - Review sheets: `flutter test tool/vape_parts_sheet_test.dart
     --dart-define=OUT=<dir>` (the new parts, and held by every body type).
 - **Paintbrush:** Bristles, Paint, Ferrule, Handle, End, Face, Charm. A
