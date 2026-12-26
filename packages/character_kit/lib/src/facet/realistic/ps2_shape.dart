@@ -379,6 +379,13 @@ class Ps2Model {
     return {FJ.hips: 1 - k, (x > 0 ? FJ.upperLegL : FJ.upperLegL + 3): k};
   }
 
+  // How much narrower than the figure her hips are drawn, by the height
+  // over the hips' joint.
+  static const _hipIn = [
+    -0.14, 0.965, -0.099, 0.96, -0.073, 0.95, -0.043, 0.945, //
+    -0.012, 0.92, 0.022, 0.99, 0.045, 1.01, 0.08, 0.995, 0.11, 1.0,
+  ];
+
   late double _crotchY;
   late List<int> _crotchRing, _neckRing, _armLoop;
 
@@ -586,9 +593,9 @@ class Ps2Model {
       row(ch - 0.04, over(ch - 0.04, 0.014));
       row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0.013), mark: 'hem');
       row(ch - 0.064, (deg) => _skin(deg, ch - 0.064, 0), mark: 'under');
-      // (The hip bones round the waist out into the hips, not a cone.)
-      V3 hip(V3 p) =>
-          (p.$1 * (1 + 0.075 * rBell(p.$2 - hp - 0.032, 0.036)), p.$2, p.$3);
+      // (The hip bones round the waist out into the hips, not a cone, and
+      // she is widest at the top of her thighs, not at her belt.)
+      V3 hip(V3 p) => (p.$1 * rTab(_hipIn, p.$2 - hp), p.$2, p.$3);
       for (final y in [
         sp + 0.052,
         sp + 0.01,
@@ -596,39 +603,41 @@ class Ps2Model {
         (sp + hp) / 2 - 0.005,
         hp + 0.022,
       ]) {
-        row(y, (deg) => hip(_skin(deg, y, 0)));
+        row(y, (deg) => hip(_seat(_skin(deg, y, 0))));
       }
       row(
         hp - 0.004,
-        (deg) => hip(_skin(_seatDeg(deg), hp - 0.004, 0)),
+        (deg) => hip(_seat(_skin(_seatDeg(deg), hp - 0.004, 0))),
         mark: 'waist',
       );
       // (The jeans' top stands a little off the hip.)
       row(
         hp - 0.012,
-        (deg) => _seat(_skin(_seatDeg(deg), hp - 0.012, 0.01)),
+        (deg) => hip(_seat(_skin(_seatDeg(deg), hp - 0.012, 0.01))),
         weight: (_) => {FJ.hips: 1},
         mark: 'jeans',
       );
       for (final y in [hp - 0.043, hp - 0.073, hp - 0.099]) {
         row(
           y,
-          (deg) => _seat(_skin(_seatDeg(deg), y, 0.008)),
+          (deg) => hip(_seat(_skin(_seatDeg(deg), y, 0.008))),
           weight: (p) => _hipWeight(p.$2, p.$1),
         );
       }
       final b = _body(cr);
       row(
         _crotchY,
-        (deg) => _seat(
-          _ring(
-            _seatDeg(deg),
-            _crotchY,
-            b.w + 0.006,
-            b.zf + 0.004,
-            b.zb - 0.006,
-            b.zm,
-            2.5,
+        (deg) => hip(
+          _seat(
+            _ring(
+              _seatDeg(deg),
+              _crotchY,
+              b.w + 0.006,
+              b.zf + 0.004,
+              b.zb - 0.006,
+              b.zm,
+              2.5,
+            ),
           ),
         ),
         weight: (_) => {FJ.hips: 1},
@@ -782,7 +791,11 @@ class Ps2Model {
       final b = _legBody(y);
       return (
         front: b.front + ease + flare * 0.058 * s,
-        out: b.out + ease + flare * 0.04 * s,
+        out:
+            b.out +
+            ease +
+            flare * 0.04 * s -
+            (f.female ? 0.006 * rSmooth(f.kneeY, _crotchY, y) : 0),
         // (The thigh is full right under the seat.)
         back:
             b.back +
@@ -887,7 +900,7 @@ class Ps2Model {
 
     // The arm grows out of the trunk's opening: its first ring is that
     // opening's own corners, then two more round the shoulder's cap.
-    final ease = hoodie ? 0.016 : 0.004;
+    final ease = hoodie ? 0.016 : -0.002;
     grid.add([..._armLoop, _armLoop.first]);
     rowP.add(0);
     final swell = f.female ? 0.005 : 0.011;
@@ -930,15 +943,16 @@ class Ps2Model {
       ring(2.0, 0.011);
       ring(1.985, 0.001);
     } else {
-      ring(0.34, 0.004);
-      ring(0.6, 0.005);
-      ring(0.86, 0.004);
-      ring(1.0, 0.004);
-      ring(1.15, 0.005);
-      ring(1.32, 0.005);
-      ring(1.6, 0.0035);
-      ring(1.86, 0.004);
-      ring(1.94, 0.0035);
+      // (Slim: under the figure's own arm.)
+      ring(0.34, -0.0025);
+      ring(0.6, -0.003);
+      ring(0.86, -0.002);
+      ring(1.0, -0.001);
+      ring(1.15, -0.001);
+      ring(1.32, -0.002);
+      ring(1.6, -0.0025);
+      ring(1.86, -0.0005);
+      ring(1.94, 0.003);
       ring(2.02, -0.002);
     }
     _sheet('arm', PAtlas.arm, grid, colP: armPsi, rowP: rowP, both: true);
@@ -946,10 +960,10 @@ class Ps2Model {
       // Her wristband: a band of its own round the left wrist.
       final band = <List<int>>[];
       for (final (t, ease) in const [
-        (1.80, 0.0005),
-        (1.805, 0.007),
-        (1.9, 0.007),
-        (1.905, 0.0005),
+        (1.80, -0.004),
+        (1.805, 0.0025),
+        (1.9, 0.0045),
+        (1.905, -0.003),
       ]) {
         final row = <int>[
           for (var j = 0; j + 1 < armPsi.length; j++)

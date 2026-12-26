@@ -1468,7 +1468,14 @@ Character Creator file:
 | Design | `extras.design`: the design (sex, `outfit`, the body sliders, the face); `realisticGlbDesign` reads it back. The Asset Locker save is this same JSON (kind `character`, model `realistic`) |
 
 The body sliders reshape it as they do every character; they are baked
-into the mesh, the joints and every move. Checked by
+into the mesh, the joints and every move. On this figure they reach
+further than on the base set (its clothes are its skin, so nothing can
+break), and it has four of its own: `extras.design.shape` holds `waist`,
+`seat`, `thighs` and `calves` (-1 to 1; only the moved ones), beside
+`extras.design.proportions` and `extras.design.tweaks`. The bust is two
+forms of its own, not a wider chest. Every body has the same mesh
+layout, picture and joints, so one picture, one hand set and every move
+work on all of them. Checked by
 `packages/character_kit/test/realistic_ps2_test.dart` (the file read
 back: one mesh, the triangle budget, the hands, every hand shape
 on each side with its node, skin and visibility, the grip point in the

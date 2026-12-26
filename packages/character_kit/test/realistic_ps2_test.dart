@@ -525,6 +525,94 @@ void main() {
     });
   }
 
+  // Every body slider at both its ends, in the file a game loads: the
+  // same mesh (so moves, hands and the picture all still fit), reshaped
+  // where the slider says and nowhere it must not be.
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: every slider reaches the file, both ways', () {
+      final design = RealisticDesign.dressed(sex: sex);
+      List<num> skin(RealisticDesign d, [void Function(_Glb)? also]) {
+        final g = _Glb(exportRealisticBody(d, picture: 64).glb);
+        also?.call(g);
+        // (The body, then a hand: those are pieces of their own.)
+        return [
+          for (final mesh in [
+            g.meshes.firstWhere((m) => m['name'] == 'body'),
+            g.meshes.firstWhere((m) => '${m['name']}'.contains('hand')),
+          ])
+            ...g.read(
+              (((mesh['primitives'] as List).first as Map)['attributes']
+                      as Map)['POSITION']
+                  as int,
+            ),
+        ];
+      }
+
+      final base = skin(design);
+      final f = Ps2Model.of(sex, design.outfit!, design.face.outline).f;
+      // How far a part of the body reaches: the largest [of] in a band.
+      double reach(
+        List<num> p,
+        double lo,
+        double hi,
+        double Function(double x, double z) of,
+      ) {
+        var best = -1e9;
+        for (var i = 0; i < base.length; i += 3) {
+          // (By where the corner is on the body as it starts, arms out.)
+          if (base[i + 1] < lo || base[i + 1] > hi) continue;
+          if (base[i].abs() > 0.21) continue;
+          best = math.max(best, of(p[i].toDouble(), p[i + 2].toDouble()));
+        }
+        return best;
+      }
+
+      double side(double x, double z) => x.abs();
+      double front(double x, double z) => z;
+      double back(double x, double z) => -z;
+      final where = <String, (double, double, double Function(double, double))>{
+        'bust': (f.chestY - 0.05, f.chestY + 0.06, front),
+        'waist': (f.spineY - 0.05, f.spineY + 0.02, side),
+        'seat': (f.hipsY - 0.13, f.hipsY - 0.06, back),
+        'thighs': (f.kneeY + 0.14, f.hipsY - 0.17, side),
+        'calves': (f.kneeY - 0.18, f.kneeY - 0.1, side),
+        'hips': (f.hipsY - 0.1, f.hipsY - 0.03, side),
+      };
+      for (final id in [...RBodyShape.labels.keys, ...BodyTweaks.ids]) {
+        final own = RBodyShape.labels.containsKey(id);
+        final ends = <double>[];
+        for (final v in const [-1.0, 1.0]) {
+          final d = own
+              ? design.copyWith(shape: const RBodyShape().withValue(id, v))
+              : design.copyWith(tweaks: const BodyTweaks().withValue(id, v));
+          final p = skin(d, (g) {
+            final back = realisticGlbDesign(
+              exportRealisticBody(d, picture: 64).glb,
+            )!;
+            expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
+          });
+          expect(p.length, base.length, reason: id);
+          expect(p.every((v) => v.isFinite), isTrue, reason: id);
+          var moved = 0.0, low = 1e9;
+          for (var i = 0; i < p.length; i++) {
+            moved = math.max(moved, (p[i] - base[i]).abs().toDouble());
+            if (i % 3 == 1) low = math.min(low, p[i].toDouble());
+          }
+          expect(moved, greaterThan(0.004), reason: '$id $v does nothing');
+          expect(low, greaterThan(-0.006), reason: '$id $v: in the floor');
+          final w = where[id];
+          if (w != null) ends.add(reach(p, w.$1, w.$2, w.$3));
+        }
+        final w = where[id];
+        if (w != null) {
+          final mid = reach(base, w.$1, w.$2, w.$3);
+          expect(ends[0], lessThan(mid - 0.004), reason: '$id -');
+          expect(ends[1], greaterThan(mid + 0.004), reason: '$id +');
+        }
+      }
+    });
+  }
+
   test('a design without an outfit is the earlier detailed body still', () {
     const d = RealisticDesign();
     expect(d.outfit, isNull);
