@@ -2980,7 +2980,7 @@ Ruin, Old Drain or Rust Works. You get one folder named after it with:
 
 If you changed the room on screen (and kept its doors), it goes out as
 you changed it; the other rooms go out as made. A dungeon is about 3 MB,
-Sunny Court about 35 MB. Where it goes: Windows and Linux:
+Sunny Court about 26 MB. Where it goes: Windows and Linux:
 `Documents/Character Creator/<place>`; Android: `Asset Locker/Places/<place>`.
 The Game pack (section 15) can take whole places too.
 
