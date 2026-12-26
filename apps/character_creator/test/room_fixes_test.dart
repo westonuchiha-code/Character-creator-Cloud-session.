@@ -181,6 +181,153 @@ void main() {
     expect(c.problem, isNotNull, reason: 'told why not');
   });
 
+  test('rough rock and broken walls never take a thing away unsaid', () {
+    SwitchRow row(RoomController c, String id) => roomCategories.first
+        .rows(RoomCtx(c, onHold: (_) {}))
+        .whereType<SwitchRow>()
+        .firstWhere((r) => r.id == id);
+    for (final id in const ['rough', 'crumbled']) {
+      // On, in every indoor ready-made room: nothing goes.
+      for (final d in roomSamples.where((d) => !d.outdoor)) {
+        final c = RoomController(d);
+        final had = c.design;
+        if (!row(c, id).value) row(c, id).step(1);
+        expect(c.design.objects.length, had.objects.length, reason: d.name);
+        expect(c.design.openings.length, had.openings.length, reason: d.name);
+      }
+      // Off again, where the arch under it would come back and take what
+      // was put high on the walls since: told why not, all kept.
+      final c = RoomController(
+        garageSample.copyWith(
+          vaulted: true,
+          rough: id == 'rough',
+          crumbled: id == 'crumbled',
+        ),
+      );
+      final had = c.design;
+      expect(had.objects.length, garageSample.objects.length);
+      row(c, id).step(-1);
+      expect(c.problem, isNotNull, reason: '$id: told why not');
+      expect(c.design, had);
+    }
+  });
+
+  /// What [d] holds that a person put there (its ids).
+  Set<String> made(RoomDesign d) => {
+    for (final o in d.openings) 'opening ${o.id}',
+    for (final o in d.objects) 'object ${o.id}',
+    for (final k in d.decks) 'deck ${k.id}',
+    for (final k in d.decks)
+      for (final s in k.stairs) 'stairs ${k.id} ${s.id}',
+    if (d.terrain == null)
+      for (final a in d.areas) 'patch ${a.id}',
+    for (final p in d.paths) 'path ${p.id}',
+    for (final s in d.streets) 'street ${s.id}',
+    for (final t in d.tracks) 'track ${t.id}',
+    for (final b in d.buildings) 'building ${b.id}',
+    for (final f in d.fenceRuns) 'fence ${f.id}',
+    for (final c in d.closures) 'closure ${c.id}',
+    for (final l in d.linings) 'lining ${l.id}',
+    for (final f in d.landforms) 'level ${f.id}',
+    for (final w in d.waters) 'water ${w.id}',
+    for (var i = 0; i < d.marks.length; i++) 'mark $i',
+    if (d.battle != null) 'battle',
+    if (d.terrain != null) 'terrain',
+    if (d.cut.isNotEmpty) 'plan',
+  };
+
+  test('a choice that takes something away says what, and undo brings it '
+      'back', () {
+    final said = <String>{};
+    // (An outdoor area with one of everything that ground carries.)
+    var all = repairRoom(
+      const RoomDesign(name: 'All', width: 80, depth: 80, outdoor: true),
+    );
+    {
+      final c = RoomController(all)..makeTerrain();
+      c.set(
+        c.design.copyWith(
+          waters: const [
+            RoomWater(id: 'lake1', kind: WaterKind.lake, points: [(20, 60)]),
+          ],
+          streets: const [
+            RoomStreet(id: 'street1', points: [(0, 10), (79, 10)]),
+          ],
+          closures: const [RoomClosure(id: 'closure1', street: 'street1')],
+          buildings: [BuildingType.house.make('b1', 50, 40)],
+        ),
+      );
+      all = c.design;
+      expect(all.waters, isNotEmpty);
+      expect(all.closures, isNotEmpty);
+    }
+    for (final d in [
+      livingRoomSample,
+      garageSample,
+      mezzanineSample,
+      lShapedSample,
+      yardSample,
+      boatPondSample,
+      dungeonBuildings.first.rooms.first.design,
+      all,
+    ]) {
+      final c = RoomController(d);
+      final had = c.design;
+      List<PageRow> rows() => [
+        for (final k in roomCategories)
+          if (const {'room', 'terrain', 'openings', 'buildings'}.contains(k.id))
+            ...k.rows(RoomCtx(c, onHold: (_) {})),
+      ];
+      void check(String what) {
+        final gone = made(had).difference(made(c.design));
+        if (gone.isNotEmpty) {
+          expect(c.notice, isNotNull, reason: '${d.name}, $what: $gone');
+          said.add(what);
+        }
+        while (c.canUndo) {
+          c.undo();
+        }
+        expect(c.design, had, reason: '${d.name}, $what undone');
+        c
+          ..problem = null
+          ..notice = null;
+      }
+
+      for (final r in rows()) {
+        switch (r) {
+          case ChoiceRow():
+            if (r.choices.length > 12) continue; // (Finishes and colours.)
+            // (Its "No" asks for exactly that one thing to go.)
+            if (r.id.startsWith('closure:')) continue;
+            for (final ch in r.choices) {
+              ch.pick();
+              check('${r.id} ${ch.label}');
+            }
+          case NumberRow():
+            for (final v in [r.min, (r.min + r.max) / 2]) {
+              r.onChanged(v);
+              check('${r.id} $v');
+            }
+          case SwitchRow():
+            r.step(r.value ? -1 : 1);
+            check(r.id);
+          default:
+        }
+      }
+      c.makeTerrain();
+      check('makeTerrain');
+    }
+    expect(
+      said,
+      containsAll([
+        'space Outdoors',
+        'space Indoors',
+        'fence None',
+        'makeTerrain',
+      ]),
+    );
+  });
+
   test('a building too narrow for one more terraced house says so', () {
     final c = RoomController(
       repairRoom(
@@ -387,6 +534,23 @@ void main() {
     await done(tester, r.picture(64));
     expect(stage.built, r.ctl.design);
     expect(stage.shown, same(view));
+  });
+
+  testWidgets('going outdoors: the screen says the windows go', (tester) async {
+    final (r, _, _) = await pump(tester, livingRoomSample, page: 'room');
+    final had = r.ctl.design;
+    final space = roomCategories.first
+        .rows(r.roomCtx)
+        .whereType<ChoiceRow>()
+        .firstWhere((x) => x.id == 'space');
+    space.choices.last.pick();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(r.ctl.design.outdoor, isTrue);
+    expect(find.textContaining('window'), findsWidgets);
+    expect(find.textContaining('Undo brings it all back'), findsOneWidget);
+    r.ctl.undo();
+    expect(r.ctl.design, had);
   });
 
   testWidgets('a mode ends when what it works on is gone', (tester) async {

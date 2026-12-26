@@ -1662,7 +1662,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
 - **Width, Depth**: from 3 m up to 40 m indoors, up to 100 m outdoors
   (half-metre steps).
 - **Height** (indoors): 2.2 m to 8 m.
-- **Space**: Indoors or Outdoors.
+- **Space**: Indoors or Outdoors. What the other one has no place for
+  goes (windows and ceiling lamps outdoors; streets, buildings and the
+  terrain indoors). Whenever a choice takes something of yours away, the
+  screen names it, and undo brings it all back.
   - Outdoors has no ceiling or windows. It has a **Fence** (None, 0.6 m,
     1 m, 1.5 m, 2 m; doors in a fence are gateways), a **Sky** (Clear day,
     Overcast, Sunset, Dusk, Night) and **Ground**.

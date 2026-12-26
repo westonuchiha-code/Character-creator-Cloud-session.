@@ -216,35 +216,19 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         'Indoors',
         selected: !d.outdoor,
         pick: () => ctx.controller.setKeeping(
-          // (Indoors has no outdoor ground: patches and paths go.)
-          d.copyWith(
-            outdoor: false,
-            fence: 0,
-            areas: const [],
-            paths: const [],
-            streets: const [],
-          ),
+          // (Indoors has no outdoor ground: patches, paths and streets
+          // go, and the screen says so.)
+          d.copyWith(outdoor: false, fence: 0),
           'Something would no longer fit',
         ),
       ),
       Choice(
         'Outdoors',
         selected: d.outdoor,
-        // (Outdoors has no windows and no ceiling: they go; undo brings
-        // them back.)
+        // (Outdoors has no windows and no ceiling: they go, the screen
+        // says so and undo brings them back.)
         pick: () => ctx.set(
-          d.copyWith(
-            outdoor: true,
-            fence: d.outdoor ? d.fence : 1.0,
-            openings: [
-              for (final o in d.openings)
-                if (o.kind == OpeningKind.door) o,
-            ],
-            objects: [
-              for (final o in d.objects)
-                if (roomObjectType(o.type)?.mount != RoomMount.ceiling) o,
-            ],
-          ),
+          d.copyWith(outdoor: true, fence: d.outdoor ? d.fence : 1.0),
         ),
       ),
     ], id: 'space'),
@@ -260,20 +244,10 @@ List<PageRow> _roomRows(RoomCtx ctx) {
           Choice(
             name,
             selected: d.fence == v,
-            // (No fence: its gateways and wall things go; undo brings
-            // them back.)
+            // (No fence: its gateways and wall things go, the screen says
+            // so and undo brings them back.)
             pick: () => v == 0
-                ? ctx.set(
-                    d.copyWith(
-                      fence: 0,
-                      openings: const [],
-                      objects: [
-                        for (final o in d.objects)
-                          if (roomObjectType(o.type)?.mount != RoomMount.wall)
-                            o,
-                      ],
-                    ),
-                  )
+                ? ctx.set(d.copyWith(fence: 0))
                 : ctx.controller.setKeeping(
                     d.copyWith(fence: v),
                     'Something would no longer fit',

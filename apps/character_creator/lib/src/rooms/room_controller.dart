@@ -41,12 +41,22 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// What a change could not do, in words (shown once, then cleared).
   String? problem;
 
+  /// What a change took away with it, in words (windows of a room going
+  /// outdoors...; shown once, then cleared).
+  String? notice;
+
   /// Changes the room to [next] (made whole first).
-  void set(RoomDesign next) {
-    final d = repairRoom(next);
+  void set(RoomDesign next) => _setTo(next, repairRoom(next));
+
+  /// The room becomes [d]: [next] made whole.
+  void _setTo(RoomDesign next, RoomDesign d) {
     if (d == _design) {
       notifyListeners();
       return;
+    }
+    final gone = _gone(_design, next, d);
+    if (gone.isNotEmpty) {
+      notice = 'Taken away: ${gone.join(', ')}. Undo brings it all back';
     }
     _undo.add((_design, slot));
     if (_undo.length > history) _undo.removeAt(0);
@@ -55,6 +65,77 @@ class RoomController extends ChangeNotifier with SaveSlots {
     // (A smaller room: the cursor stays in it.)
     clampCursor();
     notifyListeners();
+  }
+
+  /// What of [had] a change took away that nobody asked to go: still in
+  /// [next] as it was asked for, but not in [now], the room it came to
+  /// (windows of a room going outdoors, a closed road's street). Named,
+  /// the first few.
+  static List<String> _gone(RoomDesign had, RoomDesign next, RoomDesign now) {
+    final out = <String, int>{};
+    void lost(String name) => out[name] = (out[name] ?? 0) + 1;
+    void ids<T>(
+      List<T> Function(RoomDesign d) of,
+      String Function(T v) id,
+      String Function(T v) name,
+    ) {
+      final mine = {for (final v in of(had)) id(v)};
+      final left = {for (final v in of(now)) id(v)};
+      for (final v in of(next)) {
+        if (mine.contains(id(v)) && !left.contains(id(v))) lost(name(v));
+      }
+    }
+
+    ids((d) => d.openings, (o) => o.id, (o) {
+      if (o.kind == OpeningKind.window) return 'window';
+      return had.outdoor ? 'gateway' : 'door';
+    });
+    ids(
+      (d) => d.objects,
+      (o) => o.id,
+      (o) => (roomObjectType(o.type)?.label ?? 'thing').toLowerCase(),
+    );
+    ids((d) => d.decks, (k) => k.id, (_) => 'deck');
+    // (A deck's stairs, of a deck still there.)
+    ids(
+      (d) => [
+        for (final k in d.decks)
+          if (now.decks.any((n) => n.id == k.id))
+            for (final s in k.stairs) '${k.id} ${s.id}',
+      ],
+      (s) => s,
+      (_) => 'stairs',
+    );
+    ids((d) => d.areas, (a) => a.id, (_) => 'ground patch');
+    ids((d) => d.paths, (p) => p.id, (_) => 'path');
+    ids((d) => d.streets, (s) => s.id, (_) => 'street');
+    ids((d) => d.tracks, (t) => t.id, (_) => 'race track');
+    ids((d) => d.buildings, (b) => b.id, (_) => 'building');
+    ids((d) => d.fenceRuns, (f) => f.id, (_) => 'fence');
+    ids((d) => d.closures, (c) => c.id, (_) => 'road closure');
+    ids((d) => d.linings, (l) => l.id, (l) => l.kind.label.toLowerCase());
+    ids((d) => d.landforms, (f) => f.id, (_) => 'level or ramp');
+    ids((d) => d.waters, (w) => w.id, (_) => 'lake or river');
+    for (var i = now.marks.length; i < next.marks.length; i++) {
+      if (i < had.marks.length) lost('marked spot');
+    }
+    void flag(bool Function(RoomDesign d) on, String name) {
+      if (on(had) && on(next) && !on(now)) lost(name);
+    }
+
+    flag((d) => d.terrain != null, 'terrain');
+    flag((d) => d.cut.isNotEmpty, 'floor plan');
+    flag((d) => d.rough, 'rough rock walls');
+    flag((d) => d.crumbled, 'crumbled walls');
+    flag((d) => d.vaulted && !d.rough && !d.crumbled, 'arched ceiling');
+    flag((d) => d.wires, 'wires');
+    final all = [
+      for (final e in out.entries)
+        e.value == 1 ? e.key : '${e.key} \u00d7${e.value}',
+    ];
+    return all.length <= 5
+        ? all
+        : [...all.take(4), '${all.length - 4} more kinds of things'];
   }
 
   /// [next] only if nothing in it is lost or moved on the way (an object,
@@ -69,7 +150,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
       refuse(why);
       return false;
     }
-    set(d);
+    _setTo(next, d);
     return true;
   }
 
@@ -84,6 +165,7 @@ class RoomController extends ChangeNotifier with SaveSlots {
     _undo.clear();
     _redo.clear();
     _design = repairRoom(d);
+    notice = null;
     _letGo();
     chosenMark = null;
     building = null;
@@ -670,23 +752,12 @@ class RoomController extends ChangeNotifier with SaveSlots {
 
   /// Gives the area a terrain, keeping its ground as it is (the patches'
   /// heights and grounds; an indoor room goes outdoors, as the Room
-  /// page's Outdoors does).
+  /// page's Outdoors does, saying what goes).
   void makeTerrain() {
     var d = _design;
     if (d.terrain != null) return;
     if (!d.outdoor) {
-      d = d.copyWith(
-        outdoor: true,
-        fence: 1.0,
-        openings: [
-          for (final o in d.openings)
-            if (o.kind == OpeningKind.door) o,
-        ],
-        objects: [
-          for (final o in d.objects)
-            if (roomObjectType(o.type)?.mount != RoomMount.ceiling) o,
-        ],
-      );
+      d = d.copyWith(outdoor: true, fence: 1.0);
     }
     final base = d;
     final t = terrainFrom(

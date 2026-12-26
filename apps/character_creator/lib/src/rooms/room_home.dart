@@ -714,6 +714,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       sfx.play(Blip.error);
       _snack(p);
     }
+    // (Something went with the change: said, not a mistake.)
+    if (ctl.notice case final gone?) {
+      ctl.notice = null;
+      _snack(gone);
+    }
     // (What was being worked on is gone, undone or another room loaded:
     // its mode ends, or the buttons would do nothing until B.)
     if (sculpting && ctl.design.terrain == null) stopSculpting();
