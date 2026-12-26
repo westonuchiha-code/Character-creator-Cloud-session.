@@ -2149,6 +2149,18 @@ rocks, flowers and grass, and a battle set-up on the trampled clearing.
 Load it to walk round in, to start your own area from, or to export
 straight away.
 
+**Ready-made boss battle place: The scrapyard.** Also in Load >
+Ready-made: a 64 m × 64 m fenced yard for a boss fight, made from things
+the creator already has. A worn asphalt pad in the dirt, ringed by tyre
+walls; shipping containers down both sides and along the back, the gantry
+crane, tanks and a chimney behind, a press and its conveyor, an engine
+hoist, barrels, crates, pallets and rubble strewn round, floodlights at
+the pad's corners, barricades and cones at the way in, the city behind.
+Its battle set-up has the party's four spots inside the way in and one
+enemy spot across the pad, with 9 m clear round it and a camera that has
+a nine-metre boss whole (the Monster Creator's junkyard ape fits). Wet
+after rain; the export carries its dry look too.
+
 **Ready-made outdoor area: Lakeside edge of town.** Also in Load >
 Ready-made: 50 m × 50 m where a small town meets the wild. A town street
 with pavements runs across the middle. Along its back stand five different

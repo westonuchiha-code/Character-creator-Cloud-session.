@@ -4147,6 +4147,19 @@ battle set-up; its .glb is checked to load back with every thing, the
 ground and the battle nodes where the design has them
 (`packages/room_kit/test/outdoor_sample_test.dart`).
 
+The ready-made boss battle place **The scrapyard** (room_kit's
+`junkyardSample`, `samples/the_scrapyard.room.json`): a fenced yard of
+containers, tyre walls, a gantry crane and scrap round an asphalt pad,
+with a battle set-up for one huge enemy: `battle_party_0`..`3`,
+`battle_enemy_0` (9 m clear round it, the ground level under the whole
+fight) and its own `battle_camera`. A game stands the junkyard ape's root
+on `battle_enemy_0` (its `entrance` clip lands there; its `knockback`
+moves it 2.5 m back, which the pad has room for). Checked by
+`packages/room_kit/test/junkyard_sample_test.dart`: everything placed,
+the room round the boss, the camera having the party and a 9.5 m boss
+whole, and the .glb read back with every thing, spot and the camera
+where the design has them.
+
 The ready-made **Lakeside edge of town** (`townEdgeSample`,
 `samples/lakeside_edge_of_town.room.json`) puts the outdoor pieces together:
 a sculpted, painted terrain, a town street, five buildings of different
