@@ -3208,7 +3208,7 @@ What a character is:
 
 - **One low-poly figure, dressed**: about 2,200 triangles. The clothes are
   the figure's own skin (one mesh), so nothing worn can cut through
-  anything, and the outline is the clothes': a hoodie's hem and hood, a
+  jeans leg stacking on the shoe, a flare at the ankle.
   baggy leg stacking over the shoe, a flare at the ankle.
 - **Mitten hands**: a paddle and a thumb, no fingers.
 - **One small picture** (512 px; 256 on request in the file): the folds,
