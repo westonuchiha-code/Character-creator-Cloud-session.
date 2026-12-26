@@ -5,6 +5,8 @@
 // +x is right, +y is up, the origin is the effect's pivot. Angles are in
 // degrees, 0 = right, 90 = up. Times are in seconds.
 
+import 'dart:math' as math;
+
 import 'anchors.dart';
 import 'reveal.dart';
 
@@ -155,6 +157,15 @@ class Emitter {
   /// core inside a coloured glow.
   final bool ownColour;
 
+  /// The tint this emitter's colours were chosen for: a flame's yellow
+  /// heart inside an orange tint, a red cloud. Under that very tint they
+  /// show as they are; under any other each is turned to the new colour,
+  /// keeping its own light and how strong it was, so a blue fire is blue
+  /// all through and its hottest part stays the palest. Null = the
+  /// colours are white and grey, simply multiplied by the tint. Not used
+  /// with [ownColour].
+  final int? homeTint;
+
   /// Stretch along the motion: the sprite is (1 + stretch * speed m/s)
   /// times longer along its velocity (fast streams, jets).
   final double stretch;
@@ -221,6 +232,7 @@ class Emitter {
     this.twinkle = 0,
     this.twinkleHz = 0,
     this.ownColour = false,
+    this.homeTint,
     this.stretch = 0,
     this.curl = 0,
     this.curlHz = 0,
@@ -269,6 +281,7 @@ class Emitter {
     'twinkle': twinkle,
     'twinkleHz': twinkleHz,
     if (ownColour) 'ownColour': true,
+    if (homeTint != null) 'homeTint': argbHex(homeTint!),
     if (stretch != 0) 'stretch': stretch,
     if (curl != 0) 'curl': [curl, curlHz],
     if (trail != 0) 'trail': [trail, trailGap],
@@ -314,6 +327,9 @@ class Emitter {
       twinkle: d('twinkle'),
       twinkleHz: d('twinkleHz'),
       ownColour: j['ownColour'] as bool? ?? false,
+      homeTint: j['homeTint'] == null
+          ? null
+          : parseArgbHex(j['homeTint'] as String),
       stretch: d('stretch'),
       curl: j['curl'] == null ? 0 : pair('curl')[0].toDouble(),
       curlHz: j['curl'] == null ? 0 : pair('curl')[1].toDouble(),
@@ -365,6 +381,13 @@ class VfxEffect {
 
   /// Alpha steps the dither works between (more = smoother haze).
   final int ditherLevels;
+
+  /// A dark outline, 0 (none) .. 1 (solid), one low-res pixel wide: round
+  /// the whole shape, and round each hard sprite (flame, shard, bolt,
+  /// rock, dot, star) where it stands in front of its own cloud. It is
+  /// each part's own colour darkened, so a pale effect still reads on a
+  /// bright scene. Only [BlendMode.alpha]; voxels have no outline.
+  final double edge;
 
   /// Random seed: the same seed always gives the same frames.
   final int seed;
@@ -424,6 +447,7 @@ class VfxEffect {
     this.pixelScale = 2,
     this.dither = false,
     this.ditherLevels = 4,
+    this.edge = 0,
     this.seed = 1,
     this.tint = 0xFFFFFFFF,
     this.aimDegrees,
@@ -439,8 +463,14 @@ class VfxEffect {
   String get anchorName => anchor ?? vfxAnchors[name] ?? 'feet';
 
   /// The same effect recoloured; the name becomes `<name>_<suffix>`.
-  VfxEffect withTint(int colour, {String? suffix}) => VfxEffect(
-    name: suffix == null ? name : '${name}_$suffix',
+  VfxEffect withTint(int colour, {String? suffix}) =>
+      _copy(suffix == null ? name : '${name}_$suffix', colour, edge);
+
+  /// The same effect with this much [edge].
+  VfxEffect withEdge(double edge) => _copy(name, tint, edge);
+
+  VfxEffect _copy(String name, int colour, double edge) => VfxEffect(
+    name: name,
     emitters: emitters,
     frames: frames,
     fps: fps,
@@ -452,6 +482,7 @@ class VfxEffect {
     pixelScale: pixelScale,
     dither: dither,
     ditherLevels: ditherLevels,
+    edge: edge,
     seed: seed,
     tint: colour,
     aimDegrees: aimDegrees,
@@ -485,6 +516,7 @@ class VfxEffect {
     'pixelScale': pixelScale,
     'dither': dither,
     if (ditherLevels != 4) 'ditherLevels': ditherLevels,
+    if (edge != 0) 'edge': edge,
     'seed': seed,
     if (tint != 0xFFFFFFFF) 'tint': argbHex(tint),
     if (aimDegrees != null) 'aimDegrees': aimDegrees,
@@ -508,6 +540,7 @@ class VfxEffect {
       pixelScale: (j['pixelScale'] as num? ?? 2).toInt(),
       dither: j['dither'] as bool? ?? false,
       ditherLevels: (j['ditherLevels'] as num? ?? 4).toInt(),
+      edge: (j['edge'] as num? ?? 0).toDouble(),
       seed: (j['seed'] as num? ?? 1).toInt(),
       tint: j['tint'] == null ? 0xFFFFFFFF : parseArgbHex(j['tint'] as String),
       aimDegrees: (j['aimDegrees'] as num?)?.toDouble(),
@@ -525,6 +558,41 @@ class VfxEffect {
       ],
     );
   }
+}
+
+/// The colour (0..1) an emitter's [c] shows as under an effect's [tint]
+/// (its red, green and blue; the opacities are not touched): see
+/// [Emitter.ownColour] and [Emitter.homeTint].
+(double, double, double) tinted(Emitter em, int c, int tint) {
+  final r = ((c >> 16) & 0xFF) / 255, g = ((c >> 8) & 0xFF) / 255;
+  final b = (c & 0xFF) / 255;
+  final home = em.homeTint;
+  if (em.ownColour ||
+      (home != null && (home & 0xFFFFFF) == (tint & 0xFFFFFF))) {
+    return (r, g, b);
+  }
+  final tr = ((tint >> 16) & 0xFF) / 255, tg = ((tint >> 8) & 0xFF) / 255;
+  final tb = (tint & 0xFF) / 255;
+  if (home == null) return (r * tr, g * tg, b * tb);
+  double strength(double r, double g, double b) {
+    final hi = math.max(r, math.max(g, b)), lo = math.min(r, math.min(g, b));
+    return hi <= 0 ? 0 : (hi - lo) / hi;
+  }
+
+  final full = strength(
+    ((home >> 16) & 0xFF) / 255,
+    ((home >> 8) & 0xFF) / 255,
+    (home & 0xFF) / 255,
+  );
+  final k = full <= 0
+      ? 1.0
+      : (strength(r, g, b) / full).clamp(0.0, 1.0).toDouble();
+  final v = math.max(r, math.max(g, b));
+  return (
+    v * (1 + (tr - 1) * k),
+    v * (1 + (tg - 1) * k),
+    v * (1 + (tb - 1) * k),
+  );
 }
 
 String argbHex(int c) =>

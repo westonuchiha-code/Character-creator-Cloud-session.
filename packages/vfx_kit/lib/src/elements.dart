@@ -5,6 +5,11 @@
 import 'effect.dart';
 import 'reach.dart';
 
+/// The dark outline of the eight elements' medium and big spells
+/// ([VfxEffect.edge]): it keeps their pale vapour readable on a bright
+/// scene.
+const magicEdge = 0.8;
+
 // Water: deep blue smoke, white-rimmed curling wave crests (woodblock).
 const _deepBlue = [Key(0, 0xFF5C9CE8), Key(0.5, 0xFF2058B8), Key(1, 0x00183C88)];
 const _waveBlue = [Key(0, 0xFF3070D0), Key(0.7, 0xFF1C4CA8), Key(1, 0x00102C70)];
@@ -89,6 +94,7 @@ final vapeLightningCast = jet(const VfxEffect(
 /// it onto the target (pivot at the target's feet).
 const vapeLightning = VfxEffect(
   name: 'vape_lightning',
+  edge: magicEdge,
   frames: 18,
   fps: 18,
   blend: BlendMode.alpha,
@@ -266,6 +272,7 @@ final vapeWaterCast = jet(const VfxEffect(
 /// over, foam and droplets fly.
 const vapeWater = VfxEffect(
   name: 'vape_water',
+  edge: magicEdge,
   frames: 20,
   fps: 16,
   blend: BlendMode.alpha,
@@ -416,6 +423,7 @@ final vapeFireCast = jet(const VfxEffect(
 /// tongues with yellow-white rims and a burst of sparks.
 const vapeFire = VfxEffect(
   name: 'vape_fire',
+  edge: magicEdge,
   frames: 20,
   fps: 16,
   blend: BlendMode.alpha,
@@ -628,6 +636,7 @@ final vapeEarthCast = jet(const VfxEffect(
 /// of the ground at the target.
 const vapeEarth = VfxEffect(
   name: 'vape_earth',
+  edge: magicEdge,
   frames: 20,
   fps: 16,
   blend: BlendMode.alpha,
@@ -789,6 +798,7 @@ final vapeIceCast = jet(const VfxEffect(
 /// crystals that grow up out of them, with shards flying and frost glints.
 const vapeIce = VfxEffect(
   name: 'vape_ice',
+  edge: magicEdge,
   frames: 20,
   fps: 16,
   blend: BlendMode.alpha,

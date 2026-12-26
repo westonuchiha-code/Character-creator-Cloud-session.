@@ -575,7 +575,7 @@ void main() {
   test('magic: every element in three sizes, each smaller one smaller and '
       'shorter, on the same place', () {
     // Metres across and up of all that is drawn over the whole effect.
-    double area(VfxEffect fx) {
+    (double, double) extent(VfxEffect fx) {
       const n = 128;
       var x0 = n, x1 = -1, y0 = n, y1 = -1;
       for (final f in renderFrames(fx, size: n)) {
@@ -590,7 +590,12 @@ void main() {
         }
       }
       final m = fx.billboardMetres / n;
-      return (x1 - x0 + 1) * m * (y1 - y0 + 1) * m;
+      return ((x1 - x0 + 1) * m, (y1 - y0 + 1) * m);
+    }
+
+    double area(VfxEffect fx) {
+      final (w, h) = extent(fx);
+      return w * h;
     }
 
     VfxEffect named(String n) => vfxLibrary.firstWhere((e) => e.name == n);
@@ -601,6 +606,20 @@ void main() {
       expect(area(medium), lessThan(area(big)), reason: e);
       expect(small.duration, lessThan(medium.duration), reason: e);
       expect(small.anchorName, medium.anchorName, reason: e);
+      // Narrower and lower, not just less of it.
+      expect(extent(small).$1, lessThan(extent(medium).$1), reason: e);
+      expect(extent(small).$2, lessThan(extent(medium).$2), reason: e);
+      // One family: the small one's first part is the medium's own vapour
+      // in its own colours, and all three have the outline.
+      final a = small.emitters.first, b = medium.emitters.first;
+      expect(a.sprite, SpriteShape.billow, reason: e);
+      expect(
+        [for (final k in a.colour) (k.t, k.value)],
+        [for (final k in b.colour) (k.t, k.value)],
+        reason: e,
+      );
+      expect(a.homeTint, small.tint, reason: e);
+      expect({small.edge, medium.edge, big.edge}, {magicEdge}, reason: e);
       // The element's vapour is in all three.
       for (final fx in [small, medium, big]) {
         expect(
@@ -632,6 +651,70 @@ void main() {
         );
       }
     }
+  });
+
+  test('edge: a dark line round the shape, nothing else in the frame '
+      'changes; it survives the file', () {
+    for (final name in ['vape_ice', 'vape_wind', 'vape_holy']) {
+      final fx = vfxLibrary.firstWhere((e) => e.name == name);
+      expect(fx.edge, greaterThan(0));
+      expect(VfxEffect.fromJson(fx.toJson()).edge, fx.edge);
+      expect(fx.withTint(0xFFFF0000).edge, fx.edge);
+      final n = exportFrameSize(fx);
+      final (d0, _) = _tones(renderFrames(fx.withEdge(0), size: n));
+      final (d1, _) = _tones(renderFrames(fx, size: n));
+      expect(d1, greaterThan(d0 + 200), reason: name);
+      // It only ever adds: what was solid stays solid.
+      final off = renderFrame(fx.withEdge(0), 0.5, size: n);
+      final on = renderFrame(fx, 0.5, size: n);
+      for (var i = 3; i < on.rgba.length; i += 4) {
+        expect(on.rgba[i], greaterThanOrEqualTo(off.rgba[i]), reason: name);
+      }
+    }
+  });
+
+  test('home tint: as drawn under its own tint, turned all through under '
+      'another', () {
+    double hue(VfxEffect fx, bool Function(int r, int g, int b) want) {
+      var hit = 0, all = 0;
+      for (final f in renderFrames(fx, size: exportFrameSize(fx))) {
+        for (var i = 0; i < f.rgba.length; i += 4) {
+          final r = f.rgba[i], g = f.rgba[i + 1], b = f.rgba[i + 2];
+          if (f.rgba[i + 3] < 120) continue;
+          final hi = [r, g, b].reduce((a, b) => a > b ? a : b);
+          final lo = [r, g, b].reduce((a, b) => a < b ? a : b);
+          if (hi - lo < 40) continue;
+          all++;
+          if (want(r, g, b)) hit++;
+        }
+      }
+      expect(all, greaterThan(100), reason: fx.name);
+      return hit / all;
+    }
+
+    final blue = shootingTints['blue']!, green = shootingTints['green']!;
+    for (final fx in [fireBreath, vapeFireSmall, vapeEarthSmall]) {
+      expect(
+        hue(fx.withTint(blue), (r, g, b) => b >= r && b >= g),
+        greaterThan(0.99),
+        reason: '${fx.name} blue',
+      );
+      expect(
+        hue(fx.withTint(green), (r, g, b) => g >= r && g >= b),
+        greaterThan(0.99),
+        reason: '${fx.name} green',
+      );
+      final back = VfxEffect.fromJson(fx.toJson());
+      expect(
+        back.emitters.map((e) => e.homeTint),
+        fx.emitters.map((e) => e.homeTint),
+      );
+    }
+    // Its own orange keeps the yellow heart.
+    expect(
+      hue(fireBreath, (r, g, b) => r > 200 && g > 190 && b < 190),
+      greaterThan(0.08),
+    );
   });
 
   test('weather: tiles that meet on every edge, each going its own way', () {

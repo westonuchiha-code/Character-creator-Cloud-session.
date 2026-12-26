@@ -20,6 +20,7 @@ const _warmSmoke = [Key(0, 0xFFFFF4D8), Key(0.55, 0xF0FFD890), Key(1, 0x00FFFFFF
 /// mouth).
 const vapeWind = VfxEffect(
   name: 'vape_wind',
+  edge: magicEdge,
   frames: 16,
   fps: 16,
   blend: BlendMode.alpha,
@@ -76,6 +77,7 @@ const vapeWind = VfxEffect(
 /// Luminous white vapour rising in a pillar of light with gold motes.
 const vapeHoly = VfxEffect(
   name: 'vape_holy',
+  edge: magicEdge,
   frames: 20,
   fps: 16,
   blend: BlendMode.alpha,
@@ -145,6 +147,7 @@ const vapeHoly = VfxEffect(
 /// Black smoky vapour swirling in curling wisps with violet glints.
 const vapeDark = VfxEffect(
   name: 'vape_dark',
+  edge: magicEdge,
   frames: 18,
   fps: 16,
   blend: BlendMode.alpha,

@@ -1,14 +1,16 @@
 // The small size of the eight elements' magic (the 'Magic sizes' group):
 // fire, ice, lightning, wind, earth, water, light and dark each have a
 // medium (`vape_<element>`) and a big (`vape_<element>_big`) in the
-// library; these are the first, weakest spell of each. A wisp of the
-// element's own vapour, as in its bigger ones, with its sign drawn as one
-// clear shape, over in half the time. White and grey, given the element's
-// colour with [VfxEffect.withTint].
+// library; these are the first, weakest spell of each: the medium's own
+// vapour at about half the size ([_vapourOf]) with the element's sign drawn
+// as one clear shape in front of it, over in half the time and with the
+// same dark outline ([magicEdge]). The sign is white and grey, given the
+// element's colour with [VfxEffect.withTint]; the vapour keeps the
+// medium's colours and turns with the tint ([Emitter.homeTint]).
 part of 'shooting.dart';
 
-/// The small spells are laid out in a square 1.5 m wide and drawn at this
-/// scale: about 0.8 m tall, under the medium ones.
+/// The small spells' signs are laid out in a square 1.5 m wide and drawn at
+/// this scale (and each at its own share of it).
 const _smallScale = 1.1 / 1.5;
 
 /// [e] drawn [k] times the size (the times stay as they are).
@@ -26,6 +28,56 @@ Emitter _sized(Emitter e, double k) {
   return Emitter.fromJson(j);
 }
 
+/// The parts [which] of [medium] (by their place in its list), [k] times
+/// as big and [secs] times as long, moved by ([x], [y]) metres: a small
+/// spell's vapour. [few] of the particles are left, and [start] more are
+/// there from the first frame. Its colours belong to
+/// the small spell's [tint].
+List<Emitter> _vapourOf(
+  VfxEffect medium,
+  int tint, {
+  List<int> which = const [0],
+  double k = 0.62,
+  double secs = 0.52,
+  double few = 0.8,
+  int start = 0,
+  double x = 0,
+  double y = 0,
+}) => [
+  for (final i in which)
+    () {
+      final j = _sized(medium.emitters[i], k).toJson();
+      double at(String f) => (j[f]! as num).toDouble();
+      final life = (j['life']! as List).cast<num>();
+      j['life'] = [life[0] * secs, life[1] * secs];
+      j['burst'] = (at('burst') * few).ceil() + (i == which.first ? start : 0);
+      j['burstAt'] = at('burstAt') * secs;
+      j['rate'] = at('rate') * few / secs;
+      j['emitFor'] = ((j['emitFor'] as num?) ?? 0) * secs;
+      final speed = (j['speed']! as List).cast<num>();
+      j['speed'] = [speed[0] / secs, speed[1] / secs];
+      j['gravity'] = at('gravity') / (secs * secs);
+      j['drag'] = at('drag') / secs;
+      final o = (j['offset'] as List?)?.cast<num>() ?? const [0, 0];
+      j['offset'] = [o[0] + x, o[1] + y];
+      j['homeTint'] = argbHex(tint);
+      return Emitter.fromJson(j.cast<String, Object?>());
+    }(),
+];
+
+/// A sign's coloured heart (a flame's yellow) belongs to the spell's own
+/// [tint], and turns with any other; a white one stays white.
+Emitter _hearted(Emitter e, int tint) {
+  final c = e.colour.first.value;
+  final white = (c & 0xFFFFFF) == _white;
+  if (!e.ownColour || white) return e;
+  return Emitter.fromJson(
+    e.toJson()
+      ..remove('ownColour')
+      ..['homeTint'] = argbHex(tint),
+  );
+}
+
 VfxEffect _smallSpell(
   String element,
   int seed,
@@ -34,135 +86,129 @@ VfxEffect _smallSpell(
   int frames,
   List<Emitter> emitters, {
   double pivotY = 0.6,
+  double sign = 1,
+  List<Emitter> vapour = const [],
 }) => VfxEffect(
   name: 'vape_${element}_small',
   frames: frames,
   fps: 16,
   blend: BlendMode.alpha,
   dither: true,
+  edge: magicEdge,
   billboardMetres: 1.1,
   pivotY: pivotY,
   anchor: anchor,
   seed: seed,
-  emitters: [for (final e in emitters) _sized(e, _smallScale)],
+  emitters: [
+    ...vapour,
+    // The dark rims the parts bring along are left out: the outline
+    // does their work.
+    for (final e in emitters)
+      if (e.ownColour || (e.colour.first.value & 0xFF) >= 0x60)
+        _hearted(_sized(e, _smallScale * sign), tint),
+  ],
 ).withTint(tint);
 
-/// The element's vapour: a few small lumps at ([x], [y]), going [dir].
-Emitter _wisp(
-  double x,
-  double y, {
-  int n = 4,
-  int rgb = 0xD8D8D8,
-  double width = 0.4,
-  double size = 0.2,
-  double at = 0,
-  double life = 0.6,
-  double dir = 90,
-  double speed = 0.6,
-  bool own = false,
-}) => Emitter(
-  shape: EmitterShape.box,
-  width: width,
-  height: 0.08,
-  offsetX: x,
-  offsetY: y,
-  burst: n,
-  burstAt: at,
-  lifeMin: life * 0.75,
-  lifeMax: life,
-  speedMin: speed * 0.4,
-  speedMax: speed,
-  direction: dir,
-  spread: 50,
-  drag: 1.5,
-  sprite: SpriteShape.billow,
-  size: [Key(0, size * 0.5), Key(0.4, size), Key(1, size * 0.85)],
-  sizeJitter: 0.25,
-  spinMin: 20,
-  spinMax: 60,
-  colour: [Key(0, 0xFF000000 | rgb), Key(0.45, 0xE8000000 | rgb), Key(1, rgb)],
-  ownColour: own,
-);
+const _fireTint = 0xFFFF6A20, _iceTint = 0xFF84CCFF, _boltTint = 0xFFFFE040;
+const _windTint = 0xFF9CE8C0, _earthTint = 0xFFD8AC78, _waterTint = 0xFF3C8CFF;
+const _lightTint = 0xFFFFE070, _darkTint = 0xFFA050FF;
 
 /// Fire: three tongues leap up, the middle one tallest, and tear off.
-final vapeFireSmall = _smallSpell('fire', 841, 'hips', 0xFFFF6A20, 9, [
-  _wisp(0, -0.24, n: 7, rgb: 0xC89888, width: 0.6, size: 0.27, speed: 1.1),
-  for (final (rgb, k, own) in const [
-    (_rim, 1.28, false),
-    (_white, 1.0, false),
-    (0xFFF0A0, 0.5, true),
-  ])
-    for (final (x, dir, s, v, at) in const [
-      (-0.2, 104.0, 0.2, 1.0, 0.03),
-      (0.2, 76.0, 0.18, 0.9, 0.06),
-      (0.0, 90.0, 0.32, 1.3, 0.0),
+final vapeFireSmall = _smallSpell(
+  'fire',
+  841,
+  'hips',
+  _fireTint,
+  9,
+  vapour: _vapourOf(vapeFire, _fireTint, k: 0.52, y: 0.05),
+  sign: 1.15,
+  [
+    for (final (rgb, k, own) in const [
+      (_rim, 1.28, false),
+      (_white, 1.0, false),
+      (0xFFF0A0, 0.5, true),
     ])
-      _put(
-        SpriteShape.flame,
-        x,
-        -0.3 + (own ? 0.0 : 0.02),
-        at,
-        0.48,
-        [
-          Key(0, s * k * 0.55),
-          Key(0.25, s * k),
-          Key(0.6, s * k * 0.85),
-          Key(1, s * k * 0.2),
-        ],
-        _solid(rgb, hold: 0.9),
-        dir: dir,
-        speed: v,
-        own: own,
-      ),
-  ..._bits(3, 0.15, y: 0.1, speed: 1.8, spread: 100, size: 0.03, gravity: 0),
-]);
+      for (final (x, dir, s, v, at) in const [
+        (-0.15, 100.0, 0.2, 1.0, 0.03),
+        (0.15, 80.0, 0.18, 0.9, 0.06),
+        (0.0, 90.0, 0.32, 1.3, 0.0),
+      ])
+        _put(
+          SpriteShape.flame,
+          x,
+          -0.22 + (own ? 0.0 : 0.02),
+          at,
+          0.48,
+          [
+            Key(0, s * k * 0.55),
+            Key(0.25, s * k),
+            Key(0.6, s * k * 0.85),
+            Key(1, s * k * 0.2),
+          ],
+          _solid(rgb, hold: 0.9),
+          dir: dir,
+          speed: v,
+          own: own,
+        ),
+    ..._bits(3, 0.15, y: 0.1, speed: 1.8, spread: 100, size: 0.03, gravity: 0),
+  ],
+);
 
 /// Ice: three crystals snap up in a fan out of a low mist, stand, glint
 /// and break.
-final vapeIceSmall = _smallSpell('ice', 842, 'hips', 0xFF84CCFF, 11, [
-  _wisp(0, -0.28, n: 7, rgb: 0xF0F0F0, width: 0.8, size: 0.27, speed: 0.5),
-  for (final (rgb, k) in const [(0x304050, 1.24), (_white, 1.0)])
-    for (final (x, dir, s, at) in const [
-      (-0.2, 122.0, 0.44, 0.05),
-      (0.21, 60.0, 0.48, 0.03),
-      (0.0, 92.0, 0.64, 0.0),
-    ])
-      _put(
-        SpriteShape.shard,
-        x + 0.2 * s * math.cos(dir * math.pi / 180),
-        -0.36 + 0.5 * s * math.sin(dir * math.pi / 180),
-        at,
-        0.45 - at,
-        [
-          Key(0, s * k * 0.5),
-          Key(0.15, s * k * 1.08),
-          Key(0.3, s * k),
-          Key(1, s * k),
-        ],
-        _solid(rgb, hold: 0.95),
-        dir: dir,
-      ),
-  _put(
-    SpriteShape.star,
-    0.05,
-    0.2,
-    0.18,
-    0.2,
-    const [Key(0, 0.06), Key(0.5, 0.26), Key(1, 0.04)],
-    _solid(_white),
-    own: true,
-  ),
-  ..._bits(
-    5,
-    0.44,
-    y: -0.05,
-    area: 0.25,
-    speed: 2,
-    size: 0.07,
-    life: 0.26,
-    sprite: SpriteShape.rock,
-  ),
-]);
+final vapeIceSmall = _smallSpell(
+  'ice',
+  842,
+  'hips',
+  _iceTint,
+  11,
+  pivotY: 0.7,
+  vapour: _vapourOf(vapeIce, _iceTint, which: [0, 3], k: 0.6),
+  sign: 0.62,
+  [
+    for (final (rgb, k) in const [(0x304050, 1.24), (_white, 1.0)])
+      for (final (x, dir, s, at) in const [
+        (-0.2, 122.0, 0.44, 0.05),
+        (0.21, 60.0, 0.48, 0.03),
+        (0.0, 92.0, 0.64, 0.0),
+      ])
+        _put(
+          SpriteShape.shard,
+          x + 0.2 * s * math.cos(dir * math.pi / 180),
+          -0.4 + 0.5 * s * math.sin(dir * math.pi / 180),
+          at,
+          0.45 - at,
+          [
+            Key(0, s * k * 0.5),
+            Key(0.15, s * k * 1.08),
+            Key(0.3, s * k),
+            Key(1, s * k),
+          ],
+          _solid(rgb, hold: 0.95),
+          dir: dir,
+        ),
+    _put(
+      SpriteShape.star,
+      0.05,
+      0.2,
+      0.18,
+      0.2,
+      const [Key(0, 0.06), Key(0.5, 0.26), Key(1, 0.04)],
+      _solid(_white),
+      own: true,
+    ),
+    ..._bits(
+      5,
+      0.44,
+      y: -0.05,
+      area: 0.25,
+      speed: 2,
+      size: 0.07,
+      life: 0.26,
+      sprite: SpriteShape.rock,
+    ),
+  ],
+);
 
 /// Lightning: one kinked bolt out of a scrap of dark cloud, a spark
 /// where it lands.
@@ -170,20 +216,12 @@ final vapeLightningSmall = _smallSpell(
   'lightning',
   843,
   'feet',
-  0xFFFFE040,
+  _boltTint,
   9,
-  pivotY: 0.92,
+  pivotY: 0.88,
+  vapour: _vapourOf(vapeLightning, _boltTint, k: 0.5, start: 4),
+  sign: 0.95,
   [
-    _wisp(
-      0,
-      1.06,
-      rgb: 0x606488,
-      own: true,
-      n: 8,
-      width: 0.8,
-      size: 0.2,
-      speed: 0.2,
-    ),
     for (final (at, life, m) in const [(0.06, 0.09, 1.0), (0.18, 0.16, -1.0)])
       ..._line(
         [
@@ -213,42 +251,57 @@ final vapeLightningSmall = _smallSpell(
 );
 
 /// Wind: a gust draws one curl in the air, tail first, and it unwinds.
-final vapeWindSmall = _smallSpell('wind', 844, 'hips', 0xFF9CE8C0, 10, [
-  _wisp(-0.2, -0.02, n: 6, dir: 0, speed: 1.2, size: 0.24),
-  ...() {
-    // From the tail at the left, over, and round into the curl.
-    final pts = <(double, double, double)>[
-      (-0.58, -0.17, 0.04),
-      (-0.4, -0.2, 0.08),
-      (-0.12, -0.18, 0.1),
-      for (var i = 0; i <= 8; i++)
-        () {
-          final a = (-80 + i * 52) * math.pi / 180, r = 0.34 - i * 0.03;
-          return (
-            0.16 + r * math.cos(a),
-            0.14 + r * math.sin(a),
-            0.115 - i * 0.008,
-          );
-        }(),
-    ];
-    return [
-      for (final body in const [false, true])
-        for (var i = 0; i + 1 < pts.length; i++)
-          ..._line(
-            [pts[i], pts[i + 1]],
-            i * 0.016,
-            0.4 + i * 0.016,
-          ).skip(body ? 1 : 0).take(1),
-    ];
-  }(),
-  for (final (x, y, at) in const [(-0.3, 0.34, 0.1), (-0.1, -0.42, 0.18)])
-    ..._line(
-      [(x - 0.22, y, 0.03), (x, y + 0.03, 0.06), (x + 0.22, y, 0.03)],
-      at,
-      0.25,
-      core: false,
-    ),
-]);
+final vapeWindSmall = _smallSpell(
+  'wind',
+  844,
+  'hips',
+  _windTint,
+  10,
+  vapour: _vapourOf(
+    vapeWind,
+    _windTint,
+    which: [0, 1],
+    k: 0.5,
+    few: 1.4,
+    x: -0.5,
+  ),
+  sign: 0.8,
+  [
+    ...() {
+      // From the tail at the left, over, and round into the curl.
+      final pts = <(double, double, double)>[
+        (-0.58, -0.17, 0.04),
+        (-0.4, -0.2, 0.08),
+        (-0.12, -0.18, 0.1),
+        for (var i = 0; i <= 8; i++)
+          () {
+            final a = (-80 + i * 52) * math.pi / 180, r = 0.34 - i * 0.03;
+            return (
+              0.16 + r * math.cos(a),
+              0.14 + r * math.sin(a),
+              0.115 - i * 0.008,
+            );
+          }(),
+      ];
+      return [
+        for (final body in const [false, true])
+          for (var i = 0; i + 1 < pts.length; i++)
+            ..._line(
+              [pts[i], pts[i + 1]],
+              i * 0.016,
+              0.4 + i * 0.016,
+            ).skip(body ? 1 : 0).take(1),
+      ];
+    }(),
+    for (final (x, y, at) in const [(-0.3, 0.34, 0.1)])
+      ..._line(
+        [(x - 0.22, y, 0.03), (x, y + 0.03, 0.06), (x + 0.22, y, 0.03)],
+        at,
+        0.25,
+        core: false,
+      ),
+  ],
+);
 
 /// Earth: the ground splits and heaves out a boulder with two lumps
 /// and pebbles round it; they drop back into the dust.
@@ -256,9 +309,11 @@ final vapeEarthSmall = _smallSpell(
   'earth',
   845,
   'feet',
-  0xFFD8AC78,
+  _earthTint,
   10,
   pivotY: 0.85,
+  vapour: _vapourOf(vapeEarth, _earthTint, which: [0, 1], k: 0.66),
+  sign: 0.55,
   [
     // The ground splits: flat cracks both ways from under the boulder.
     for (final (rgb, more) in const [(_rim, 0.08), (0xC0B8B0, 0.0)])
@@ -328,8 +383,6 @@ final vapeEarthSmall = _smallSpell(
           size: [Key(0, s + more)],
           colour: _solid(rgb, hold: 0.9),
         ),
-    for (final dir in const [8.0, 172.0])
-      _wisp(0, 0.12, n: 5, dir: dir, speed: 1.6, size: 0.2, rgb: 0xE8E0D8),
   ],
 );
 
@@ -339,11 +392,12 @@ final vapeWaterSmall = _smallSpell(
   'water',
   846,
   'hips',
-  0xFF3C8CFF,
+  _waterTint,
   10,
-  pivotY: 0.62,
+  pivotY: 0.7,
+  vapour: _vapourOf(vapeWater, _waterTint, which: [0, 1], k: 0.52, x: -0.06),
+  sign: 0.7,
   [
-    _wisp(0, -0.26, n: 7, size: 0.25, width: 0.7, rgb: 0xA0B0C8, speed: 0.6),
     for (final (rgb, more, k, own) in const [
       (_rim, 0.045, 1.0, false),
       (_white, 0.0, 1.0, false),
@@ -352,7 +406,7 @@ final vapeWaterSmall = _smallSpell(
       if (!own)
         for (final (len, wide, at, life) in const [
           (0.6, 0.12, 0.0, 0.14),
-          (1.0, 0.1, 0.12, 0.38),
+          (1.0, 0.1, 0.12, 0.2),
         ])
           _blade(
             0,
@@ -398,11 +452,19 @@ final vapeHolySmall = _smallSpell(
   'holy',
   847,
   'feet',
-  0xFFFFE070,
+  _lightTint,
   9,
   pivotY: 0.92,
+  vapour: _vapourOf(
+    vapeHoly,
+    _lightTint,
+    which: [0, 1],
+    k: 0.6,
+    few: 1.6,
+    start: 2,
+  ),
+  sign: 0.86,
   [
-    _wisp(0, 0.2, n: 7, size: 0.2, width: 0.3, rgb: 0xF8F0E8, speed: 1.6),
     for (final (rgb, more, k, own) in const [
       (0x6A5A40, 0.09, 1.0, false),
       (_white, 0.0, 1.0, false),
@@ -410,7 +472,7 @@ final vapeHolySmall = _smallSpell(
     ]) ...[
       for (final (y, len, wide, at, life) in const [
         (0.2, 0.5, 0.12, 0.0, 0.06),
-        (0.4, 0.86, 0.13, 0.06, 0.3),
+        (0.4, 0.86, 0.13, 0.06, 0.14),
       ])
         _blade(0, y, 90, len + more, wide * k + more, at, life, rgb, own: own),
       for (final (dir, len, wide) in const [
@@ -451,17 +513,18 @@ final vapeHolySmall = _smallSpell(
   ],
 );
 
-/// Dark: hooks close in on a black ball that swells between them, then it
-/// blinks out in a ring.
+/// Dark: a black cloud swells and five hooked tendrils close in on it; a
+/// violet glint, and it sinks into itself.
 final vapeDarkSmall = _smallSpell(
   'dark',
   848,
   'hips',
-  0xFFA050FF,
-  11,
+  _darkTint,
+  10,
   pivotY: 0.5,
+  vapour: _vapourOf(vapeDark, _darkTint, which: [0, 1], k: 0.54),
+  sign: 0.75,
   [
-    _wisp(0, 0, n: 8, rgb: 0x685078, size: 0.34, width: 0.6, speed: 0.4),
     for (var i = 0; i < 5; i++)
       ...() {
         final a = (i * 72 + 20) * math.pi / 180;
@@ -484,25 +547,6 @@ final vapeDarkSmall = _smallSpell(
           ),
         ];
       }(),
-    for (final (rgb, more, own) in const [
-      (_white, 0.05, false),
-      (0x140820, 0.0, true),
-    ])
-      _put(
-        SpriteShape.dot,
-        0,
-        0,
-        0,
-        0.46,
-        [
-          Key(0, 0.07 + more),
-          Key(0.5, 0.21 + more),
-          Key(0.85, 0.25 + more),
-          Key(1, 0.03),
-        ],
-        _solid(rgb, hold: 0.98),
-        own: own,
-      ),
     _put(
       SpriteShape.star,
       0.0,
@@ -513,11 +557,6 @@ final vapeDarkSmall = _smallSpell(
       _solid(0xF0E0FF),
       own: true,
     ),
-    for (final (rgb, more) in const [(_rim, 0.05), (_white, 0.0)])
-      _put(SpriteShape.ring, 0, 0, 0.44, 0.24, [
-        Key(0, 0.2 + more),
-        Key(1, 0.6 + more),
-      ], _solid(rgb, hold: 0.6)),
   ],
 );
 

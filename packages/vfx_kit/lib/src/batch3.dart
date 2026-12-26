@@ -490,6 +490,7 @@ Emitter _grow(Emitter e, {double size = 1.4, double burst = 1.7, double life = 1
       twinkle: e.twinkle,
       twinkleHz: e.twinkleHz,
       ownColour: e.ownColour,
+      homeTint: e.homeTint,
       stretch: e.stretch,
       curl: e.curl * size,
       curlHz: e.curlHz,
@@ -529,6 +530,7 @@ Emitter _later(Emitter e, double dt) => Emitter(
       twinkle: e.twinkle,
       twinkleHz: e.twinkleHz,
       ownColour: e.ownColour,
+      homeTint: e.homeTint,
       offsetX: e.offsetX,
       offsetY: e.offsetY,
     );
@@ -547,6 +549,7 @@ VfxEffect _big(VfxEffect fx, String name, int seed, {double size = 1.4}) => VfxE
       pixelScale: fx.pixelScale,
       dither: fx.dither,
       ditherLevels: fx.ditherLevels,
+      edge: fx.edge,
       seed: seed,
       tint: fx.tint,
       aimDegrees: fx.aimDegrees,
@@ -570,6 +573,7 @@ final vapeWaterBig = _big(vapeWater, 'vape_water_big', 84);
 /// straight onto them, so they stay in view.
 final vapeLightningBig = VfxEffect(
   name: 'vape_lightning_big',
+  edge: magicEdge,
   frames: 21,
   fps: 18,
   blend: BlendMode.alpha,

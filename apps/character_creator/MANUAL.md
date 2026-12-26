@@ -3261,7 +3261,9 @@ Magic sizes, Weather.**
 - Magic sizes: the **small** spell of each element (fire, ice,
   lightning, wind, earth, water, light, dark). The medium and the big of
   each are in Vape spells (`vape_fire`, `vape_fire_big` and so on), so
-  every element now has three sizes. Can be **coloured** with
+  every element now has three sizes that read as one spell growing: the
+  same cloud and colours, with a dark outline that keeps them clear on a
+  bright scene. Can be **coloured** with
   left/right. Flat effects only.
 - Weather: **heavy rain**, a **blizzard** and falling **ash** (laid side
   by side and stacked to cover any area) and a **fog** drifting along

@@ -200,6 +200,10 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
   final ppm = n / fx.billboardMetres;
   final ox = fx.pivotX * n, oy = fx.pivotY * n;
   final additive = fx.blend == BlendMode.additive;
+  // The outline: pixels a hard sprite covers already get none (one line
+  // round a bunch of them, not one round each).
+  final edge = additive ? 0.0 : fx.edge;
+  final hard = edge > 0 ? Uint8List(n * n) : null;
   final cycles = fx.loop ? [0.0, -fx.duration, -2 * fx.duration] : [0.0];
 
   // Oldest first, so newer particles draw on top with alpha blending.
@@ -211,8 +215,7 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
     }
   }
 
-  final tr = ((fx.tint >> 16) & 0xFF) / 255, tg = ((fx.tint >> 8) & 0xFF) / 255;
-  final tb = (fx.tint & 0xFF) / 255, ta = ((fx.tint >> 24) & 0xFF) / 255;
+  final ta = ((fx.tint >> 24) & 0xFF) / 255;
 
   for (final (s, age) in live) {
     final em = s.em;
@@ -228,6 +231,7 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
     if (alpha <= 0.004) continue;
     final cr = ((c >> 16) & 0xFF) / 255, cg = ((c >> 8) & 0xFF) / 255;
     final cb = (c & 0xFF) / 255;
+    final (tintR, tintG, tintB) = tinted(em, c, fx.tint);
     final rad0 = em.sizeAt(life) * s.scale * ppm;
     if (rad0 <= 0) continue;
     final shaded =
@@ -289,6 +293,44 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
             x1 = math.min(n - 1, (px + reach).ceil());
         final y0 = math.max(0, (py - reach).floor()),
             y1 = math.min(n - 1, (py + reach).ceil());
+        if (hard != null && _outlined.contains(em.sprite)) {
+          bool on(int x, int y) {
+            var dx = x + 0.5 - px, dy = y + 0.5 - py;
+            if (el != 1) {
+              final pu = (dx * eca + dy * esa) / el, pv = -dx * esa + dy * eca;
+              dx = pu * eca - pv * esa;
+              dy = pu * esa + pv * eca;
+            }
+            final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+            return (facet
+                    ? _facet(em.sprite, dx, dy, u, v, rad, s.lump, ang).$1
+                    : _coverage(em.sprite, u, v, rad, s.lump)) >
+                0.25;
+          }
+
+          final (er, eg, eb) = _edgeOf(tintR, tintG, tintB);
+          for (var y = y0; y <= y1; y++) {
+            for (var x = x0; x <= x1; x++) {
+              final i = y * n + x;
+              if (on(x, y)) {
+                if (fa > 0.3) hard[i] = 1;
+                continue;
+              }
+              if (hard[i] != 0 ||
+                  !(on(x - 1, y) ||
+                      on(x + 1, y) ||
+                      on(x, y - 1) ||
+                      on(x, y + 1))) {
+                continue;
+              }
+              final a = fa * edge;
+              pr[i] = er * a + pr[i] * (1 - a);
+              pg[i] = eg * a + pg[i] * (1 - a);
+              pb[i] = eb * a + pb[i] * (1 - a);
+              pa[i] = a + pa[i] * (1 - a);
+            }
+          }
+        }
         for (var y = y0; y <= y1; y++) {
           for (var x = x0; x <= x1; x++) {
             var dx = x + 0.5 - px, dy = y + 0.5 - py;
@@ -311,12 +353,7 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
               cov = _coverage(em.sprite, u, v, rad, s.lump);
             }
             if (cov <= 0) continue;
-            var r = cr, g = cg, b = cb;
-            if (!em.ownColour) {
-              r *= tr;
-              g *= tg;
-              b *= tb;
-            }
+            var r = tintR, g = tintG, b = tintB;
             if (facet) {
               // Core/lit parts go whiter; shaded facets darker.
               final wht = _glow.contains(em.sprite)
@@ -328,7 +365,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
               b = (b + (1 - b) * wht) * sh;
             } else if (shaded) {
               // Lit tops keep a whiter core; shadows go cool grey.
-              final wht = ((lit - 0.78) / 0.22).clamp(0.0, 1.0) * 0.6;
+              var wht = ((lit - 0.78) / 0.22).clamp(0.0, 1.0) * 0.6;
+              if (em.homeTint != null) wht = 0;
               r = (r + (cr - r) * wht) * (0.44 + 0.56 * lit);
               g = (g + (cg - g) * wht) * (0.47 + 0.53 * lit);
               b = (b + (cb - b) * wht) * (0.56 + 0.44 * lit);
@@ -350,6 +388,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
       }
     }
   }
+
+  if (edge > 0) _outline(pr, pg, pb, pa, n, edge, wrap: fx.tile);
 
   // Resolve to straight alpha, 15-bit colour (5 bits per channel, like the
   // PS1), then scale up with hard pixels.
@@ -386,6 +426,70 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
     }
   }
   return img;
+}
+
+/// The hard sprites [VfxEffect.edge] draws a line round, each group of
+/// them; soft ones (clouds, puffs, fading streaks) only get the line round
+/// the whole shape.
+const _outlined = {
+  SpriteShape.dot,
+  SpriteShape.star,
+  SpriteShape.flame,
+  SpriteShape.shard,
+  SpriteShape.bolt,
+  SpriteShape.rock,
+};
+
+/// The outline's colour round a part coloured (r, g, b).
+(double, double, double) _edgeOf(double r, double g, double b) =>
+    (r * 0.3, g * 0.28, b * 0.36);
+
+/// Lays a dark line under the edge of everything drawn: a pixel shows as
+/// much of it as its fullest neighbour is fuller than itself, so it fades
+/// with the shape and never darkens the inside.
+void _outline(
+  Float64List pr,
+  Float64List pg,
+  Float64List pb,
+  Float64List pa,
+  int n,
+  double edge, {
+  required bool wrap,
+}) {
+  final r0 = Float64List.fromList(pr), g0 = Float64List.fromList(pg);
+  final b0 = Float64List.fromList(pb), a0 = Float64List.fromList(pa);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      final i = y * n + x;
+      var best = -1, most = a0[i];
+      for (final (dx, dy) in const [(-1, 0), (1, 0), (0, -1), (0, 1)]) {
+        var xx = x + dx, yy = y + dy;
+        if (wrap) {
+          xx %= n;
+          yy %= n;
+        }
+        if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+        final k = yy * n + xx;
+        if (a0[k] > most) {
+          most = a0[k];
+          best = k;
+        }
+      }
+      if (best < 0) continue;
+      final a = (most - a0[i]) * edge, room = 1 - a0[i];
+      if (a <= 0 || room <= 0) continue;
+      final (er, eg, eb) = _edgeOf(
+        r0[best] / most,
+        g0[best] / most,
+        b0[best] / most,
+      );
+      final add = math.min(a, room);
+      pr[i] = r0[i] + er * add;
+      pg[i] = g0[i] + eg * add;
+      pb[i] = b0[i] + eb * add;
+      pa[i] = a0[i] + add;
+    }
+  }
 }
 
 int _q5(double c) {
@@ -740,8 +844,7 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
   final spawns = _spawns(fx);
   final order = {for (final (i, s) in spawns.indexed) s: i};
   final cycles = fx.loop ? [0.0, -fx.duration, -2 * fx.duration] : [0.0];
-  final tr = ((fx.tint >> 16) & 0xFF) / 255, tg = ((fx.tint >> 8) & 0xFF) / 255;
-  final tb = (fx.tint & 0xFF) / 255, ta = ((fx.tint >> 24) & 0xFF) / 255;
+  final ta = ((fx.tint >> 24) & 0xFF) / 255;
   final out = <FxParticle>[];
   for (final c in cycles.reversed) {
     for (final s in spawns) {
@@ -750,6 +853,7 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
       final em = s.em;
       final life = age / s.life;
       final col = em.colourAt(life);
+      final (tintR, tintG, tintB) = tinted(em, col, fx.tint);
       var alpha = ((col >> 24) & 0xFF) / 255 * ta;
       if (em.twinkle > 0) {
         final w =
@@ -787,9 +891,9 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
             vx: vx,
             vy: vy,
             radius: rad0 * (0.55 + 0.45 * fade),
-            r: ((col >> 16) & 0xFF) / 255 * (em.ownColour ? 1 : tr),
-            g: ((col >> 8) & 0xFF) / 255 * (em.ownColour ? 1 : tg),
-            b: (col & 0xFF) / 255 * (em.ownColour ? 1 : tb),
+            r: tintR,
+            g: tintG,
+            b: tintB,
             alpha: alpha * fade,
             angle: ang,
             lump: s.lump,

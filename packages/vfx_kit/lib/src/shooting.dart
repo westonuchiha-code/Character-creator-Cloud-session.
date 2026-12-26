@@ -14,8 +14,10 @@
 import 'dart:math' as math;
 
 import 'effect.dart';
+import 'elements.dart';
 import 'magic.dart' show magicTints;
 import 'racing.dart' show racingFrame, tyreSmokePuff, tyreSmokes;
+import 'spells.dart' show vapeDark, vapeHoly, vapeWind;
 
 part 'battle_more.dart';
 part 'driving.dart';

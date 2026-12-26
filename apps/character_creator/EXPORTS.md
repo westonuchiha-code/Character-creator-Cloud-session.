@@ -6548,7 +6548,9 @@ nearest filtering.
 | `effect` | the full effect description, so a game can rebuild it as real particles |
 
 `effect` holds `frames`, `fps`, `loop`, `blend`, `billboardMetres`,
-`pivot`, `pixelScale`, `dither`, `seed`, optional `tint` and `aimDegrees`,
+`pivot`, `pixelScale`, `dither`, `seed`, optional `tint`, `aimDegrees` and
+`edge` (0..1: how solid the one-pixel dark outline is, round the whole shape
+and round each hard sprite in it; already baked into the PNG),
 and `emitters`. Each emitter:
 `shape` (`point`, `circle`, `ring`, `box`) with `radius`/`width`/`height`;
 `burst` count at `burstAt` seconds and `rate` per second; `life` and `speed`
@@ -6561,7 +6563,12 @@ metres], ...]` and `colour` as `[[t, "#AARRGGBB"], ...]` over life (t 0..1,
 linear between keys); `sizeJitter`; `spin` `[min, max]` deg/s (random
 sign); `twinkle` depth and `twinkleHz`. Optional (absent = off): `ownColour`
 (true: keeps its own colours when the effect has a `tint`, e.g. a white
-core in a coloured glow), `stretch` (sprite
+core in a coloured glow), `homeTint` (`#AARRGGBB`: its colours belong to
+this tint. Under the same `tint` show them as they are; under another,
+turn each to it: with `v` its brightest channel and `k` its saturation
+divided by the home tint's, at most 1, the colour is `v * (1 + (tint - 1)
+* k)` on each channel 0..1. A blue version of a fire is then blue all
+through, its hottest part palest), `stretch` (sprite
 is 1 + stretch * speed times longer along its motion), `curl` `[metres,
 turnsPerSecond]` (swirl radius growing over life), `trail` `[count,
 seconds]` (older copies along the path, smaller and fainter), `emitFor`
@@ -6874,21 +6881,23 @@ sizes** group:
 | light | `vape_holy_cast` | `vape_holy_small` | `vape_holy` | `vape_holy_big` |
 | dark | `vape_dark_cast` | `vape_dark_small` | `vape_dark` | `vape_dark_big` |
 
-A small one sits on the same anchor as its medium, is about 0.8 m
-tall and is over in half the time (0.6 to 0.7 s). It keeps a wisp of
-the element's vapour in the element's colour and shows its sign as one
-clear shape:
+The three are one spell growing. A small one sits on the same anchor as
+its medium, is smaller both ways and over in half the time (0.6 to
+0.7 s): it is the medium's own cloud, in its own colours at about half
+the size, with the element's sign as one clear shape in front. All
+24 (small, medium, big) have a thin dark outline baked in
+(`effect.edge` 0.8), so the pale ones read on a bright scene too:
 
 | effect | what | anchor |
 |---|---|---|
-| `vape_fire_small` | three tongues of flame leap and tear off | `hips` |
-| `vape_ice_small` | three crystals snap up in a fan, glint, break | `hips` |
+| `vape_fire_small` | three tongues of flame leap out of the red cloud and tear off | `hips` |
+| `vape_ice_small` | three crystals snap up in a fan out of the frost, glint, break | `hips` |
 | `vape_lightning_small` | one kinked bolt from a scrap of dark cloud, sparks at its foot | `feet` |
-| `vape_wind_small` | a gust draws one curl in the air and it unwinds | `hips` |
+| `vape_wind_small` | the gust streams right and draws one curl, which unwinds | `hips` |
 | `vape_earth_small` | the ground splits and heaves out a boulder, lumps and pebbles round it | `feet` |
 | `vape_water_small` | a crown of drops thrown up from a flat splash | `hips` |
-| `vape_holy_small` | a thin shaft, an eight-pointed gleam at its head | `feet` |
-| `vape_dark_small` | hooks close in on a black ball, it goes with a glint and a ring | `hips` |
+| `vape_holy_small` | a pillar of pale vapour, an eight-pointed gleam at its head | `feet` |
+| `vape_dark_small` | five hooked tendrils close in on a black cloud, it goes with a glint | `hips` |
 
 Files, frame sizes and colours as the hits above (`alpha`, a dark edge;
 left/right on the Effects screen recolours them). Tests as Hits above;

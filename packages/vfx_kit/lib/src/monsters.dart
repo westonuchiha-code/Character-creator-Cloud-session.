@@ -59,6 +59,7 @@ Emitter _breath(
   double drag = 1.2,
   double gravity = 0,
   bool own = false,
+  int? home,
   double jitter = 0.3,
 }) => Emitter(
   rate: rate,
@@ -79,6 +80,7 @@ Emitter _breath(
   spinMax: 80,
   colour: colour,
   ownColour: own,
+  homeTint: home,
 );
 
 /// What is at the lips in the very first frame of a breath.
@@ -141,7 +143,7 @@ final fireBreath = _monster(
         Key(0.9, 0xFFFFD040),
         Key(1, 0x00FFB020),
       ],
-      own: true,
+      home: 0xFFFF7A1E,
     ),
   ],
 );

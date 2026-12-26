@@ -119,6 +119,8 @@ void main() {
     expect(h, 1514307856); // smoke_jet and smoke_haze left out (reworked)
   });
 
+  // Without their outline ([VfxEffect.edge], added later to the elements'
+  // medium and big spells): what it goes round has not changed.
   test('batch 2: untouched spell effects render exactly as before', () {
     const before = {
       'vape_lightning': 744085492,
@@ -138,7 +140,7 @@ void main() {
     for (final e in before.entries) {
       final fx = spellEffects.firstWhere((f) => f.name == e.key);
       var h = 0;
-      for (final b in renderSheet(fx).rgba) {
+      for (final b in renderSheet(fx.withEdge(0)).rgba) {
         h = (h * 31 + b) & 0x7fffffff;
       }
       expect(h, e.value, reason: e.key);
@@ -336,7 +338,7 @@ void main() {
     // Earlier effects render exactly as before.
     int h(VfxEffect fx) {
       var v = 0;
-      for (final b in renderSheet(fx).rgba) {
+      for (final b in renderSheet(fx.withEdge(0)).rgba) {
         v = (v * 31 + b) & 0x7fffffff;
       }
       return v;
@@ -834,7 +836,7 @@ void main() {
       final want = expected[fx.name];
       if (want == null) continue;
       var h = 0;
-      for (final f in renderFrames(fx)) {
+      for (final f in renderFrames(fx.withEdge(0))) {
         for (final b in f.rgba) {
           h = (h * 31 + b) & 0x7fffffff;
         }
