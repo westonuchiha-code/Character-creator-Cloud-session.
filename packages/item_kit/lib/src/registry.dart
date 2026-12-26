@@ -96,6 +96,13 @@ const itemFamilies = <ItemFamily>[
     main: 'materialKind',
     noun: 'Material',
   ),
+  ItemFamily(
+    'trinket',
+    'Charms & trinkets',
+    ready: true,
+    main: 'trinketKind',
+    noun: 'Trinket',
+  ),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
   ItemFamily('bag', 'Bags'),

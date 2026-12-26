@@ -95,6 +95,7 @@ const plainFamilies = <(String, String, String)>[
   ('scrap', 'Scrap', 'Scrap'),
   ('drop', 'Monster drops', 'Drop'),
   ('material', 'Materials & valuables', 'Material'),
+  ('trinket', 'Charms & trinkets', 'Trinket'),
 ];
 
 bool isPlainFamily(String family) => plainFamilies.any((f) => f.$1 == family);
@@ -1890,6 +1891,258 @@ const plainKinds = <PlainKind>[
     rests: 'side',
     role: 'valuable',
     rarity: 4,
+  ),
+  // --- Things you equip ----------------------------------------------
+  // c: band, stone, setting.
+  PlainKind(
+    'ring',
+    'Ring',
+    'trinket',
+    'equip',
+    'metal',
+    [
+      PlainWay('ruby', 'Gold, ruby', [0xFFF2C81E, 0xFFE8304E, 0xFFF2C81E]),
+      PlainWay('sapphire', 'Silver, sapphire', [
+        0xFFDDE3EC,
+        0xFF2D6BD9,
+        0xFFDDE3EC,
+      ]),
+      PlainWay('emerald', 'Black, emerald', [
+        0xFF3A3D45,
+        0xFF3FE06A,
+        0xFFF2C81E,
+      ]),
+      PlainWay('amethyst', 'Rose gold, amethyst', [
+        0xFFF0A088,
+        0xFFB05CFF,
+        0xFFF4EFE2,
+      ]),
+      PlainWay('ice', 'Platinum, ice', [0xFFF4F6FA, 0xFF9CF0FF, 0xFFF2C81E]),
+    ],
+    note: 'A band on its edge, a big cut stone in a clawed setting',
+    rarity: 3,
+  ),
+  // c: metal, stone, rays, chain.
+  PlainKind(
+    'amulet',
+    'Amulet',
+    'trinket',
+    'equip',
+    'metal',
+    [
+      PlainWay('sun', 'Sun: gold, ruby', [
+        0xFFF2C81E,
+        0xFFE8304E,
+        0xFFFF8A1F,
+        0xFFF2C81E,
+      ]),
+      PlainWay('moon', 'Moon: silver, sapphire', [
+        0xFFDDE3EC,
+        0xFF2D9CFF,
+        0xFF24408A,
+        0xFFDDE3EC,
+      ]),
+      PlainWay('toxic', 'Toxic: black, lime', [
+        0xFF3A3D45,
+        0xFFB8F03A,
+        0xFF5FE03A,
+        0xFF8A8D93,
+      ]),
+      PlainWay('heart', 'Heart: rose, pink', [
+        0xFFF0A088,
+        0xFFFF4F9A,
+        0xFFF4EFE2,
+        0xFFF2C81E,
+      ]),
+    ],
+    note: 'A rayed medallion with a stone, on its chain',
+    rests: 'side',
+    rarity: 4,
+  ),
+  // c: dice, pips, cord.
+  PlainKind(
+    'dice',
+    'Lucky dice',
+    'trinket',
+    'equip',
+    'plastic',
+    [
+      PlainWay('white', 'White', [0xFFF4EFE2, 0xFF26262B, 0xFFE8304E]),
+      PlainWay('red', 'Red', [0xFFD9263A, 0xFFF4EFE2, 0xFFF4EFE2]),
+      PlainWay('lime', 'Lime', [0xFFB8F03A, 0xFF26262B, 0xFF6A3FB8]),
+      PlainWay('purple', 'Purple, gold pips', [
+        0xFF6A3FB8,
+        0xFFF2C81E,
+        0xFFF2C81E,
+      ]),
+      PlainWay('black', 'Black, pink pips', [
+        0xFF26262B,
+        0xFFFF4F9A,
+        0xFF3FE0D0,
+      ]),
+    ],
+    note: 'A pair of dice on one cord',
+    rarity: 2,
+  ),
+  // c: metal, enamel, emblem.
+  PlainKind(
+    'badge',
+    'Badge',
+    'trinket',
+    'equip',
+    'metal',
+    [
+      PlainWay('gold', 'Gold, blue', [0xFFF2C81E, 0xFF2D6BD9, 0xFFF2C81E]),
+      PlainWay('silver', 'Silver, red', [0xFFDDE3EC, 0xFFD9263A, 0xFFF4EFE2]),
+      PlainWay('black', 'Black, lime', [0xFF3A3D45, 0xFF26262B, 0xFFB8F03A]),
+      PlainWay('pink', 'Rose gold, pink', [0xFFF0A088, 0xFFFF4F9A, 0xFFF4EFE2]),
+    ],
+    note: 'A five-pointed star, a bolt of lightning on its boss',
+    rests: 'side',
+    rarity: 2,
+  ),
+  // c: band, stripe, second stripe.
+  PlainKind(
+    'wristband',
+    'Wristband',
+    'trinket',
+    'equip',
+    'cloth',
+    [
+      PlainWay('white', 'White, red and blue', [
+        0xFFF4EFE2,
+        0xFFD9263A,
+        0xFF2D6BD9,
+      ]),
+      PlainWay('black', 'Black, yellow', [0xFF26262B, 0xFFF2C81E, 0xFFF4EFE2]),
+      PlainWay('pink', 'Pink, teal', [0xFFFF4F9A, 0xFFF4EFE2, 0xFF3FE0D0]),
+      PlainWay('green', 'Green, gold and red', [
+        0xFF2E8A5A,
+        0xFFF2C81E,
+        0xFFD9263A,
+      ]),
+      PlainWay('purple', 'Purple, lime', [0xFF6A3FB8, 0xFFB8F03A, 0xFFF4EFE2]),
+    ],
+    note: 'A terry sweatband on its edge, three stripes round it',
+    rarity: 1,
+  ),
+  // c: body, legs, core, glow.
+  PlainKind(
+    'powerChip',
+    'Power chip',
+    'trinket',
+    'equip',
+    'plastic',
+    [
+      PlainWay('black', 'Black, red core', [
+        0xFF26262B,
+        0xFFF2C81E,
+        0xFFD9263A,
+        0xFFFF8A6A,
+      ]),
+      PlainWay('blue', 'Blue, yellow core', [
+        0xFF2D5BA8,
+        0xFFDDE3EC,
+        0xFFF2A81E,
+        0xFFFFF1B0,
+      ]),
+      PlainWay('white', 'White, teal core', [
+        0xFFF4EFE2,
+        0xFFF2C81E,
+        0xFF1FA89A,
+        0xFFBFFFF2,
+      ]),
+      PlainWay('purple', 'Purple, lime core', [
+        0xFF6A3FB8,
+        0xFFDDE3EC,
+        0xFF5FE03A,
+        0xFFE8FFC8,
+      ]),
+      PlainWay('clear', 'Clear orange', [
+        0xFFFF8A1F,
+        0xFFDDE3EC,
+        0xFF2D9CFF,
+        0xFFBFF2FF,
+      ], clear: true),
+    ],
+    note: 'A chip on ten legs, a glowing core proud of its top',
+    rests: 'side',
+    rarity: 3,
+  ),
+  // c: border, fill, face, ink.
+  PlainKind(
+    'sticker',
+    'Sticker',
+    'trinket',
+    'equip',
+    'paper',
+    [
+      PlainWay('hot', 'Hot', [0xFFF4EFE2, 0xFFFF7A1F, 0xFFF2C81E, 0xFF26262B]),
+      PlainWay('cool', 'Cool', [
+        0xFFF4EFE2,
+        0xFF2D9CFF,
+        0xFFB8F03A,
+        0xFF24306B,
+      ]),
+      PlainWay('pink', 'Pink', [
+        0xFF26262B,
+        0xFFFF4F9A,
+        0xFFF4EFE2,
+        0xFF26262B,
+      ]),
+      PlainWay('toxic', 'Toxic', [
+        0xFFB8F03A,
+        0xFF6A3FB8,
+        0xFFB8F03A,
+        0xFF26262B,
+      ]),
+      PlainWay('holo', 'Holo', [
+        0xFFDDE3EC,
+        0xFF3FE0D0,
+        0xFFFFB0D0,
+        0xFF4A2A7A,
+      ]),
+    ],
+    note: 'A die-cut burst, a grinning flame-haired face on it',
+    rests: 'side',
+    rarity: 1,
+  ),
+  // c: tags, silencer, chain, stamp.
+  PlainKind(
+    'dogTags',
+    'Dog tags',
+    'trinket',
+    'equip',
+    'metal',
+    [
+      PlainWay('steel', 'Steel, black rims', [
+        0xFFC9CED6,
+        0xFF26262B,
+        0xFFC9CED6,
+        0xFF4A4A52,
+      ]),
+      PlainWay('gold', 'Gold, red rims', [
+        0xFFF2C81E,
+        0xFFD9263A,
+        0xFFF2C81E,
+        0xFF8A5A0A,
+      ]),
+      PlainWay('black', 'Black, lime rims', [
+        0xFF3A3D45,
+        0xFFB8F03A,
+        0xFF8A8D93,
+        0xFFB8F03A,
+      ]),
+      PlainWay('pink', 'Pink, white rims', [
+        0xFFFF7AC8,
+        0xFFF4EFE2,
+        0xFFDDE3EC,
+        0xFF8A1E5A,
+      ]),
+    ],
+    note: 'Two stamped tags with rubber rims on a ball chain',
+    rests: 'side',
+    rarity: 2,
   ),
 ];
 

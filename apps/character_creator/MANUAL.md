@@ -1579,7 +1579,7 @@ Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
 Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
-Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables.**
+Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables, Charms & trinkets.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -1666,6 +1666,10 @@ Each family has its own categories:
     Wood bundle, Rope coil; Statuette, Goblet, Crown, Coin pouch, Pearl in
     its shell, Pocket watch, Music box, Camera (also clear), Rare trading
     card, Gold record.
+  - **Charms & trinkets** (things a character equips that are not clothes
+    or weapons): Ring, Amulet, Lucky dice, Badge, Wristband, Power chip
+    (also clear), Sticker, Dog tags. One shape each, many colourways; each
+    exports where it might be worn.
   - Every plain item also exports a **suggestion** a game may ignore: what
     it is for (use, material, valuable, equip, key item), how rare (1 to
     5) and which monsters might drop it. Prices and effects are the

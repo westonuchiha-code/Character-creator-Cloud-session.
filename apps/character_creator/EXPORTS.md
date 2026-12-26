@@ -3321,7 +3321,8 @@ Things a game needs one or two models of, not a maker of their own
 (package `item_kit`: `plain_items.dart`, `plain_build.dart`): healing and
 cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
 (family `drop`), materials and valuables to craft with or sell (family
-`material`). Each kind is one model with its colourways and a
+`material`), things to equip that are not clothes or weapons (family
+`trinket`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -3336,9 +3337,9 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket` |
 | `kind` | the model (below) |
-| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
@@ -3490,6 +3491,26 @@ are `valuable` (`use`: `sell`).
 | `record` | an award record: grooves, a light across them, its label | 30 cm | `gold`, `platinum`, `rose`, `ice` | 4; `award`: true |
 
 The clear camera shows its board, film and flash capacitor (`inside`).
+
+**Charms and trinkets (`trinket`)**
+
+All are `suggest.role` `equip`. `wornOn` says where one might go
+(`finger`, `neck`, `chest`, `wrist`; `charm`: carried or hung; `slot`:
+fitted into gear; `stuck`: stuck on something): a hint, like the rest.
+What it does when equipped is the game's.
+
+| `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
+|--------|------|------|--------------------------|----------------------------------|
+| `ring` | a band on its edge, a big cut stone in a clawed setting | 34 mm tall | `ruby`, `sapphire`, `emerald`, `amethyst`, `ice` | 3; `wornOn`: `finger`; `stone` |
+| `amulet` | a rayed medallion with a stone, on its chain | 37 mm across | `sun`, `moon`, `toxic`, `heart` | 4; `wornOn`: `neck`; `stone` |
+| `dice` | a pair of dice on one cord | 24 mm dice | `white`, `red`, `lime`, `purple`, `black` | 2; `wornOn`: `charm` |
+| `badge` | a five-pointed star, a bolt of lightning on its boss | 57 mm | `gold`, `silver`, `black`, `pink` | 2; `wornOn`: `chest` |
+| `wristband` | a terry sweatband on its edge, three stripes round it | 69 mm across | `white`, `black`, `pink`, `green`, `purple` | 1; `wornOn`: `wrist` |
+| `powerChip` | a chip on ten legs, a glowing core proud of its top | 49 x 38 mm | `black`, `blue`, `white`, `purple`, `clear` (clear) | 3; `wornOn`: `slot`; `core` |
+| `sticker` | a die-cut burst, a grinning flame-haired face on it | 64 mm | `hot`, `cool`, `pink`, `toxic`, `holo` | 1; `wornOn`: `stuck` |
+| `dogTags` | two stamped tags with rubber rims on a ball chain | 52 x 87 mm | `steel`, `gold`, `black`, `pink` | 2; `wornOn`: `neck` |
+
+The clear power chip shows its die on a little board (`inside`).
 
 The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
 and the machine eye have a glass `shell` in every colourway.

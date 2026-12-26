@@ -743,6 +743,7 @@ void main() {
       ('scrap', ['Gear', 'Old piston']),
       ('drop', ['Fang', 'Slime jelly']),
       ('material', ['Ore lump', 'Camera (clear grape)']),
+      ('trinket', ['Ring', 'Power chip (clear orange)']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

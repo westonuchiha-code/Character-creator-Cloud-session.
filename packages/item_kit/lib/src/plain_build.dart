@@ -22,6 +22,7 @@ import 'plain_materials.dart';
 import 'plain_keyitems.dart';
 import 'plain_scrap.dart';
 import 'plain_supplies.dart';
+import 'plain_trinkets.dart';
 
 /// A plain item being built.
 class PlainBuild {
@@ -92,6 +93,7 @@ final Map<String, PlainBuilder> _builders = {
   ...scrapBuilders,
   ...dropBuilders,
   ...materialBuilders,
+  ...trinketBuilders,
 };
 
 /// [d] (a plain item) as a model.
