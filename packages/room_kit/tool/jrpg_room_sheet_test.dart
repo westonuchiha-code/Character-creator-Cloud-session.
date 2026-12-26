@@ -132,6 +132,22 @@ const _closeViews =
         ('the buffer stops', 20, 16, 0.4, -0.4, 8),
         ('the yard, from a game camera', 20, 10, 0.0, -0.7, 13),
       ],
+      'Market village': [
+        ('the stalls', 20, 22, 0.3, -0.4, 10),
+        ('the village, from a game camera', 22, 16, 0.0, -0.7, 15),
+      ],
+      'Graveyard': [
+        ('the far end', 18, 6, 0.2, -0.4, 8),
+        ('the rows, from a game camera', 18, 14, 0.0, -0.7, 13),
+      ],
+      'Roadside camp': [
+        ('the fire', 19, 15, 0.3, -0.4, 8),
+        ('the camp, from a game camera', 20, 14, 0.0, -0.7, 14),
+      ],
+      'Desert ruins': [
+        ('the ruin', 22, 16, 0.3, -0.4, 10),
+        ('the ruins, from a game camera', 24, 18, 0.0, -0.7, 16),
+      ],
       'Palace hall': [
         ('the throne', 8, 5, 0.15, -0.3, 6),
         ('the hall, from a game camera', 8, 13, 0.5, -0.62, 9),

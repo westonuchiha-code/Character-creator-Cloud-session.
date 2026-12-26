@@ -2,7 +2,8 @@
 /// with its marked spots (where the player comes in, the way out, where
 /// people stand): a bunker bar, an inn, a travel shop, a palace hall, a vehicle
 /// workshop, a clinic and an underground lab; and, outdoors, a town
-/// square and a railway yard. They load with the other samples. The
+/// square, a railway yard, a market village, a graveyard, a roadside
+/// camp and desert ruins. They load with the other samples. The
 /// places are the pictures'; every design is our own.
 library;
 
@@ -739,6 +740,265 @@ final RoomDesign railYardArea = _room(
   ],
 );
 
+/// A market village, 22 x 18 m, outdoors on trodden dirt: three
+/// thatched huts round a well, market stalls with crates of fruit and
+/// barrels down the middle, a hay heap and a hand cart by the far hut,
+/// a signpost at the way in, a notice board, banners and trees.
+/// Marked: the way in, the ways out, a seller at each stall and a
+/// villager at the well.
+final RoomDesign marketVillageArea = _room(
+  const RoomDesign(
+    name: 'Market village',
+    width: 44,
+    depth: 36,
+    floor: 'phDirt',
+    walls: 'hedge',
+    outdoor: true,
+    marks: [
+      RoomMark(MarkKind.start, 0, 8, facing: 180),
+      RoomMark(MarkKind.exit, 0, 8.8, facing: 0),
+      RoomMark(MarkKind.exit, -10.8, -2, facing: 270),
+      RoomMark(MarkKind.npc, -4.2, 3.2, facing: 0),
+      RoomMark(MarkKind.npc, 3.2, 3.2, facing: 0),
+      RoomMark(MarkKind.npc, 0.5, -2.5, facing: 180),
+      RoomMark(MarkKind.chest, 9.5, -7.5, facing: 180),
+    ],
+  ),
+  [
+    const _Put('avHut', 3, 2, 0),
+    const _Put('avHut', 18, 1, 0),
+    const _Put('avHut', 33, 3, 0),
+    const _Put('avWell', 20, 12, 0),
+    // The stalls and what they sell.
+    const _Put('vgStall', 10, 22, 2),
+    const _Put('hlFruitCrate', 8, 22, 0),
+    const _Put('hlFruitCrate', 15, 23, 0, cw: 'citrus'),
+    const _Put('vgBarrel', 8, 25, 0),
+    const _Put('vgStall', 25, 22, 2),
+    const _Put('hlFruitCrate', 30, 23, 0, cw: 'melon'),
+    const _Put('vgBarrel', 23, 24, 0, cw: 'sea'),
+    const _Put('vgBarrel', 31, 26, 0, cw: 'wine'),
+    const _Put('tvBottles', 31, 26, 0),
+    const _Put('vgStall', 34, 14, 3),
+    const _Put('hlFruitCrate', 35, 19, 0, cw: 'berry'),
+    // Round the huts.
+    const _Put('avHay', 12, 4, 0),
+    const _Put('avCart', 28, 4, 0),
+    const _Put('wcSacks', 12, 8, 0),
+    const _Put('vgBarrel', 1, 11, 0),
+    const _Put('hlUrn', 16, 9, 0),
+    const _Put('hlUrn', 26, 9, 0, cw: 'ruby'),
+    const _Put('avBanner', 4, 12, 0),
+    const _Put('avBanner', 41, 12, 0),
+    const _Put('vgHangSign', 12, 12, 0),
+    const _Put('vgNotice', 26, 30, 2),
+    const _Put('vgSignpost', 17, 30, 0),
+    const _Put('tsBench', 14, 16, 0),
+    const _Put('tsBench', 24, 16, 0),
+    const _Put('tsTwinLamp', 18, 18, 0, state: _on),
+    const _Put('tsTwinLamp', 5, 18, 0, state: _on),
+    const _Put('tsTwinLamp', 38, 24, 0, state: _on),
+    const _Put('ntTreeRound', 2, 28, 0),
+    const _Put('ntTreeTall', 39, 30, 0),
+    const _Put('ntBushBerry', 6, 30, 0),
+    const _Put('ntBushRound', 36, 32, 0),
+    const _Put('ntFlowerMound', 3, 22, 0),
+    const _Put('ntFlowerMound', 40, 20, 0),
+  ],
+);
+
+/// A graveyard, 18 x 14 m, outdoors on grass: a stone arch at the way
+/// in, four rows of headstones with broken ones among them, two
+/// standing columns and urns at the far end by a brazier, lanterns
+/// along the path, dry bushes, mossy boulders and railing down the
+/// sides. Marked: the way in, a mourner, and a place for a chest
+/// behind the columns.
+final RoomDesign graveyardArea = _room(
+  const RoomDesign(
+    name: 'Graveyard',
+    width: 36,
+    depth: 28,
+    floor: 'phGrass',
+    walls: 'hedge',
+    outdoor: true,
+    marks: [
+      RoomMark(MarkKind.start, 0, 5.4, facing: 180),
+      RoomMark(MarkKind.exit, 0, 6.6, facing: 0),
+      RoomMark(MarkKind.npc, -3.5, -1, facing: 180),
+      RoomMark(MarkKind.chest, 0, -6, facing: 0),
+    ],
+  ),
+  [
+    const _Put('vgArch', 15, 24, 0),
+    // The rows each side of the path.
+    for (final (i, z) in [5, 10, 15, 20].indexed) ...[
+      for (final (j, x) in [4, 8, 12].indexed)
+        if ((i + j) % 4 == 3)
+          _Put('vgBrokenStone', x - 1, z, 0)
+        else
+          _Put('vgHeadstone', x, z, 0, cw: (i + j).isEven ? null : 'slate'),
+      for (final (j, x) in [22, 26, 30].indexed)
+        if ((i + j) % 4 == 1)
+          _Put('vgBrokenStone', x - 1, z, 0)
+        else
+          _Put('vgHeadstone', x, z, 0, cw: (i + j).isOdd ? null : 'rose'),
+    ],
+    for (final z in [8, 14, 20]) ...[
+      _Put('avLantern', 16, z, 0, state: _on),
+      _Put('avLantern', 19, z, 0, state: _on),
+    ],
+    // The far end.
+    const _Put('tsColumn', 13, 1, 0),
+    const _Put('tsColumn', 21, 1, 0),
+    const _Put('avBrazier', 17, 2, 0, state: _on),
+    const _Put('hlUrn', 15, 3, 0, cw: 'white'),
+    const _Put('hlUrn', 20, 3, 0, cw: 'white'),
+    const _Put('tsBench', 16, 5, 0),
+    // The sides.
+    for (final z in [6, 10, 14, 18]) ...[
+      _Put('tsRailing', 0, z, 1, cw: 'black'),
+      _Put('tsRailing', 35, z, 3, cw: 'black'),
+    ],
+    const _Put('wlDryBush', 1, 1, 0),
+    const _Put('wlDryBush', 31, 23, 0),
+    const _Put('ntRockMossy', 31, 1, 0),
+    const _Put('ntRockTall', 2, 23, 0),
+    const _Put('ntTreeCypress', 8, 1, 0),
+    const _Put('ntTreeCypress', 27, 1, 0),
+    const _Put('ntGrassTall', 6, 24, 0),
+    const _Put('ntGrassTall', 28, 18, 0),
+    const _Put('ntFern', 10, 23, 0),
+  ],
+);
+
+/// A roadside camp, 20 x 15 m, outdoors on bare earth: four ridge tents
+/// round a campfire, a sandbag wall and warning posts across the way
+/// in, a lookout scaffold, drums, crate and drum tables with bottles,
+/// sacks, tyres, a hand cart, banners. Marked: the way in, three people
+/// at the fire and one on watch, and a chest in the back tent's shade.
+final RoomDesign roadCampArea = _room(
+  const RoomDesign(
+    name: 'Roadside camp',
+    width: 40,
+    depth: 30,
+    floor: 'phEarth',
+    walls: 'hedge',
+    outdoor: true,
+    marks: [
+      RoomMark(MarkKind.start, 0, 6.2, facing: 180),
+      RoomMark(MarkKind.exit, 0, 7.2, facing: 0),
+      RoomMark(MarkKind.npc, -1.4, 0.2, facing: 90),
+      RoomMark(MarkKind.npc, 1.4, 0.2, facing: 270),
+      RoomMark(MarkKind.npc, 0, -1.4, facing: 0),
+      RoomMark(MarkKind.npc, 6.4, 3.6, facing: 180),
+      RoomMark(MarkKind.chest, -6, -5.6, facing: 0),
+    ],
+  ),
+  [
+    const _Put('avCampfire', 19, 14, 0, state: _on),
+    const _Put('wcTent', 5, 2, 0),
+    const _Put('wcTent', 17, 1, 0, cw: 'sand'),
+    const _Put('wcTent', 29, 2, 0),
+    const _Put('wcTent', 2, 13, 1),
+    // Round the fire.
+    const _Put('wcDrumTable', 14, 13, 0),
+    const _Put('tvBottles', 14, 13, 0),
+    const _Put('wcCrateTable', 23, 14, 0),
+    const _Put('tvBottles', 24, 14, 0, cw: 'gold'),
+    const _Put('tvStool', 16, 16, 0),
+    const _Put('tvStool', 22, 16, 0, cw: 'mustard'),
+    const _Put('wcDrum', 19, 10, 0),
+    const _Put('wcSacks', 25, 9, 0),
+    const _Put('wcTyres', 12, 9, 0),
+    const _Put('wcTyres', 10, 10, 0),
+    // The way in.
+    const _Put('wcSandbags', 10, 24, 0),
+    const _Put('wcSandbags', 14, 24, 0),
+    const _Put('wcSandbags', 24, 24, 0),
+    const _Put('wcSandbags', 28, 24, 0),
+    const _Put('avWarnPosts', 19, 26, 0),
+    const _Put('avScaffold', 30, 20, 0),
+    const _Put('avBanner', 9, 22, 0),
+    const _Put('avBanner', 32, 24, 0),
+    const _Put('avBrazier', 16, 22, 0, state: _on),
+    const _Put('avBrazier', 23, 22, 0, state: _on),
+    // The edges.
+    const _Put('avCart', 35, 10, 0),
+    const _Put('vgBarrel', 34, 17, 0),
+    const _Put('vgBarrel', 36, 18, 0, cw: 'tar'),
+    const _Put('tkCrate', 2, 22, 0),
+    const _Put('tkCrate', 4, 23, 0),
+    const _Put('wcDrum', 2, 25, 0),
+    const _Put('wlStones', 34, 25, 0),
+    const _Put('wlShrub', 1, 9, 0),
+    const _Put('wlDryBush', 36, 1, 0),
+  ],
+);
+
+/// Desert ruins, 24 x 18 m, outdoors on hardpan: buttes and rock
+/// mounds round the edge, the low walls, frames and fallen slabs of a
+/// lost building in the middle with broken pillars and a chest inside,
+/// scattered stones, shrubs and dry bushes, a brazier at the way in.
+/// Marked: the way in, two ways out, where enemies wait among the
+/// walls, and the chest.
+final RoomDesign desertRuinsArea = _room(
+  const RoomDesign(
+    name: 'Desert ruins',
+    width: 48,
+    depth: 36,
+    floor: 'wlHardpan',
+    walls: 'hedge',
+    outdoor: true,
+    marks: [
+      RoomMark(MarkKind.start, 0, 7.6, facing: 180),
+      RoomMark(MarkKind.exit, 0, 8.6, facing: 0),
+      RoomMark(MarkKind.exit, 11.6, -2, facing: 90),
+      RoomMark(MarkKind.npc, -3, 0, facing: 0),
+      RoomMark(MarkKind.npc, 3.5, -1.5, facing: 0),
+      RoomMark(MarkKind.npc, 0.5, 3, facing: 0),
+      RoomMark(MarkKind.chest, 0, -2, facing: 0),
+    ],
+  ),
+  [
+    // The rocks round the edge.
+    const _Put('wlButte', 1, 1, 0),
+    const _Put('wlButte', 38, 2, 0),
+    const _Put('wlMound', 12, 0, 0),
+    const _Put('wlMound', 26, 1, 0),
+    const _Put('wlButte', 0, 24, 0),
+    const _Put('wlMound', 38, 28, 0),
+    const _Put('wlMound', 1, 12, 1),
+    // The ruin.
+    const _Put('wlRuinWall', 14, 9, 0),
+    const _Put('wlRuinWall', 26, 9, 0),
+    const _Put('wlRuinFrame', 21, 9, 0),
+    const _Put('wlRuinWall', 12, 12, 1),
+    const _Put('wlRuinWall', 31, 12, 3),
+    const _Put('wlRuinFrame', 13, 19, 1),
+    const _Put('wlRuinWall', 17, 22, 0),
+    const _Put('wlRuinSlab', 26, 22, 0),
+    const _Put('wlRuinSlab', 19, 15, 0),
+    const _Put('dgPillarBroken', 17, 13, 0),
+    const _Put('dgPillar', 27, 13, 0),
+    const _Put('tsColumn', 28, 18, 0),
+    const _Put('avChest', 23, 13, 0),
+    const _Put('hlUrn', 21, 13, 0, cw: 'white'),
+    // The open ground.
+    const _Put('avBrazier', 21, 30, 0, state: _on),
+    const _Put('avBrazier', 26, 30, 0, state: _on),
+    const _Put('wlStones', 8, 16, 0),
+    const _Put('wlStones', 34, 20, 0),
+    const _Put('wlStones', 20, 26, 0),
+    const _Put('wlShrub', 9, 28, 0),
+    const _Put('wlShrub', 36, 12, 0),
+    const _Put('wlShrub', 16, 31, 0),
+    const _Put('wlDryBush', 32, 25, 0),
+    const _Put('wlDryBush', 6, 21, 0),
+    const _Put('wlDryBush', 22, 4, 0),
+    const _Put('vgSignpost', 28, 31, 0),
+  ],
+);
+
 /// The rooms from the JRPG pictures, in order.
 List<RoomDesign> get jrpgRooms => [
   bunkerBarRoom,
@@ -750,4 +1010,8 @@ List<RoomDesign> get jrpgRooms => [
   labRoom,
   townSquareArea,
   railYardArea,
+  marketVillageArea,
+  graveyardArea,
+  roadCampArea,
+  desertRuinsArea,
 ];

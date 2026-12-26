@@ -4287,6 +4287,10 @@ room is called in a game, are the game's.
 | `Underground lab` | 8 x 7 m | the way in (steel door, front wall), the floor hatch as a second way out, someone at the panel and at the bench, a chest |
 | `Town square` | 20 x 16 m, outdoors | the way in at the front, ways out left and right, people by the fountain, at the stall and on the steps |
 | `Railway yard` | 20 x 12 m, outdoors | the way in, a way out along the line, a yard hand |
+| `Market village` | 22 x 18 m, outdoors | the way in, two ways out, a seller at each stall, a villager at the well, a chest |
+| `Graveyard` | 18 x 14 m, outdoors | the way in, a mourner, a chest between the columns |
+| `Roadside camp` | 20 x 15 m, outdoors | the way in, three people at the fire, one on watch, a chest |
+| `Desert ruins` | 24 x 18 m, outdoors | the way in, two ways out, three spots among the walls (enemies or people), the chest |
 
 The workshop's ten bays (`wkBay`, each 4 x 7 m) are empty: a game parks
 its own vehicles in them and numbers the blank plates (`wkBayPlate`)

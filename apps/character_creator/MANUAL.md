@@ -2587,6 +2587,14 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     benches, planters, lamps, steps between columns, a market stall.
   - **Railway yard** (outdoors): two tracks ending in buffer stops,
     signals, a scaffold, a camp along the fence.
+  - **Market village** (outdoors): three thatched huts round a well,
+    market stalls with fruit crates and barrels.
+  - **Graveyard** (outdoors): an arch, rows of headstones, lanterns
+    along the path, columns and a brazier at the far end.
+  - **Roadside camp** (outdoors): tents round a campfire behind a
+    sandbag wall, a lookout scaffold.
+  - **Desert ruins** (outdoors): buttes and mounds round the walls and
+    fallen slabs of a lost building, a chest inside.
 - **More arcade machines** (group **Arcade**), each with blank art
   slots for a game's own artwork, five colourways (four bold, one plain)
   and a switch (off, on, broken):
