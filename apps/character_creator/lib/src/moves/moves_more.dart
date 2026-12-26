@@ -913,14 +913,18 @@ Move _bigJump(String id, String label, {required bool forward}) {
     final tuck = _smoothstep(0.12, 0.42, a) * (1 - _smoothstep(0.62, 0.9, a));
     final reach = _smoothstep(0.55, 1.0, a);
     final h = 0.05 + jt.height * up;
+    // (the stride closes on the way down and the feet level out: landing
+    // with a leg still trailing, its toes swung through the floor)
+    final apart = stride * (1 - _smoothstep(0.6, 0.98, a));
+    final point = 30 * (1 - tuck) * (1 - (stride * 0.5) * reach) + 8 * tuck;
     at(jt.takeOff + a * jt.airTime, {
       'lift': (h, 0, 0),
-      'upperLegL': (-88 * tuck - 8 - 38 * stride * (1 - tuck * 0.4), 0, 0),
-      'upperLegR': (-88 * tuck + 6 + 20 * stride * (1 - tuck * 0.5), 0, 0),
-      'lowerLegL': (100 * tuck + 12 * stride * (1 - tuck), 0, 0),
-      'lowerLegR': (104 * tuck + 40 * stride * (1 - tuck), 0, 0),
-      'footL': (30 * (1 - tuck) + 8 * tuck, 0, 0),
-      'footR': (30 * (1 - tuck) + 8 * tuck, 0, 0),
+      'upperLegL': (-88 * tuck - 8 - 38 * apart * (1 - tuck * 0.4), 0, 0),
+      'upperLegR': (-88 * tuck + 6 + 20 * apart * (1 - tuck * 0.5), 0, 0),
+      'lowerLegL': (100 * tuck + 12 * apart * (1 - tuck), 0, 0),
+      'lowerLegR': (104 * tuck + 40 * apart * (1 - tuck), 0, 0),
+      'footL': (point, 0, 0),
+      'footR': (point, 0, 0),
       'spine': (-4 + (14 + lean) * tuck - 6 * reach, 0, 0),
       'chest': (-6 + 10 * tuck, 0, 0),
       'head': (-12 + 14 * reach, 0, 0),

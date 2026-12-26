@@ -797,7 +797,10 @@ same way: `joyHop` (joy), `shrug` (confusion), `shyTwist` (shyness),
 clip they are baked on the character: hands laid on the figure (cheeks,
 mouth, temples, heart, a hip, the knees) land on it on every build and
 size, folded arms lie across the chest, and kneeling and squatting keep
-to the floor. `emoGrief` and `emoLoneliness` kneel in seiza (as
+to the floor. Where a short arm does not reach round a big head to
+the back of it (or across to its forehead or mouth), the hand lies nearer
+its own side of the head, the first place it reaches in every key without
+going through the head. `emoGrief` and `emoLoneliness` kneel in seiza (as
 `kneel` ends: play it before them and `standUp` after); `emoSulk`
 squats. Test: `test/emotion_moves_test.dart` (every mood's pose in the
 export with its mood; feet, arms and hands on every base).
@@ -6217,6 +6220,11 @@ them:
   `underFloor` (anything of the body under the floor), `hairInBody` (the
   hair, or what is worn on the head, in the trunk or an arm) and
   `bagInBody` (a bag in the trunk, or an arm in the bag).
+- **Set on the character's own shoes.** The dances, the push-ups and the
+  moves on tiptoe or heel are baked with this character's shoes on the
+  floor (a dipping foot tips at the ankle, the hips take the rest, eased
+  in and out), so a game needs no foot fix of its own on flat ground. The
+  slav squat (`squatLow`) rests the fore arms over the knees.
 - **Against the base bodies.** Hands on the thighs when kneeling, crossed
   arms and a fist at the mouth are deep in the body on purpose. So a
   conflict is how much deeper this character goes than the same move does

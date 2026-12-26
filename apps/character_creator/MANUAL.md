@@ -600,6 +600,10 @@ character: they only change how it is shown.*
   knocked out and the grief kneel rest on the floor on every body,
   however thick it is. The stomp dance's (and its arm mix's) lifted foot
   passes beside the standing leg.
+  The dances and push-ups stand on the character's own shoes, big or
+  small, and the slav squat rests its fore arms over the knees. A pose
+  with a hand behind the head puts it at the side of the head on a body
+  whose arms are too short to reach round.
 - **Climbing and ledges**: grab a ledge from a jump, hang from it (loop),
   shimmy left or right along it (loops: the character really moves
   sideways), let go and drop, climb a rope (loop) and climb a wall or vines

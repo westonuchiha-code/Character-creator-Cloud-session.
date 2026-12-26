@@ -2954,7 +2954,22 @@ void _touch(
   for (final t in touches) {
     final arm = t.side == 'L' ? left : right;
     final (long, thick, _) = _handShape(root, arm, rest, size);
-    final spot = _spot(root, joints, rest, left, right, arm, t);
+    final spot = t.spot.index <= Spot.nape.index
+        ? _reachedSpot(
+            root,
+            joints,
+            clip,
+            count,
+            toRest,
+            rest,
+            left,
+            right,
+            arm,
+            t, //
+            long: long,
+            thick: thick,
+          )
+        : _spot(root, joints, rest, left, right, arm, t);
     if (spot == null) continue;
     final (joint, at, back, f, pole) = spot;
     // (the fingers square to the back of the hand)
@@ -3008,6 +3023,106 @@ void _touch(
   }
 }
 
+/// [_spot] for a hand at the head, where [arm] gets to it on this figure:
+/// a short arm does not reach round a big head (it went through it), so
+/// the hand then lies nearer its own side of the head, the first place on
+/// the way there that the arm reaches in every key with the fore arm
+/// outside the head.
+(String, Vector3, Vector3, Vector3, Vector3)? _reachedSpot(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  Map<String, Matrix4> rest,
+  _Arm left,
+  _Arm right,
+  _Arm arm,
+  EmotionTouch t, {
+  required double long,
+  required double thick,
+}) {
+  final first = _spot(root, joints, rest, left, right, arm, t);
+  final head = joints['head'];
+  if (first == null || head == null) return first;
+  // (already on the arm's own side: nowhere nearer to go)
+  if (t.spot == Spot.temple || t.spot == Spot.cheek) return first;
+  final size = left.l2 / 0.235;
+  final skull = _skinOf(root, head, only: 'head');
+  final middle = Vector3.zero();
+  for (final p in skull) {
+    middle.add(p / skull.length.toDouble());
+  }
+  // (how far out the head is, each way from its middle)
+  final ways = [for (final p in skull) (p - middle).normalized()];
+  double deep(Vector3 q) {
+    final o = q - middle, d = o.length;
+    if (d < 1e-6) return 0.1 * size;
+    var out = 0.0, near = 0.9;
+    for (final (i, w) in ways.indexed) {
+      final along = w.dot(o) / d;
+      if (along < near) continue;
+      if (along > 0.98) near = 0.98;
+      out = math.max(out, (skull[i] - middle).length * along);
+    }
+    return math.max(0, out - d);
+  }
+
+  final inv = Matrix4.inverted(rest['head']!);
+  final turnBack = rest['head']!.getRotation()..transpose();
+  final worlds = [
+    for (var i = 0; i < count; i++)
+      () {
+        clip.apply(left.cu.times[i]);
+        return _worlds(root);
+      }(),
+  ];
+  toRest();
+  // How far short the arm falls, or how deep it goes into the head.
+  double miss((String, Vector3, Vector3, Vector3, Vector3) spot) {
+    final (_, at, back, f, pole) = spot;
+    final fingers = (f - back * f.dot(back))..normalize();
+    final wrist =
+        at +
+        Vector3(0, t.lift * size, 0) +
+        back * (thick + 0.004 * size + t.out * size) -
+        fingers * (0.5 * long);
+    var worst = 0.0;
+    for (final w in worlds) {
+      final m = w['head']!;
+      final want = m.transformed3(inv.transformed3(wrist.clone()));
+      final p = m.rotated3(turnBack.transformed(pole.clone()));
+      arm.solve(w, want, p, null);
+      final elbow = arm.elbowAt, got = elbow + arm.foreWay * arm.l2;
+      worst = math.max(worst, (got - want).length);
+      final toRestPose = rest['head']! * Matrix4.inverted(m) as Matrix4;
+      // (the fore arm's near side, and the middle of the hand)
+      final f = m.rotated3(turnBack.transformed(fingers.clone()));
+      for (var k = 0; k <= 8; k++) {
+        final p = elbow + (got - elbow) * (k / 8);
+        worst = math.max(
+          worst,
+          deep(toRestPose.transformed3(p)) + (k < 7 ? 0.6 * thick : 0),
+        );
+      }
+      for (final k in [0.4, 0.8]) {
+        final p = got + f * (long * k);
+        worst = math.max(worst, deep(toRestPose.transformed3(p)) * 1.5);
+      }
+    }
+    return worst;
+  }
+
+  var best = first, least = miss(first);
+  for (var near = 0.1; least > 0.03 * size && near < 1.01; near += 0.1) {
+    final spot = _spot(root, joints, rest, left, right, arm, t, near: near);
+    if (spot == null) continue;
+    final d = miss(spot);
+    if (d < least - 1e-4) (best, least) = (spot, d);
+  }
+  return best;
+}
+
 /// Where touch [t] lays [arm]'s hand on the figure standing at rest: the
 /// joint it rides with, the point on the surface, the way out of it (the
 /// back of the hand), the way the fingers point and the way the elbow
@@ -3019,8 +3134,9 @@ void _touch(
   _Arm left,
   _Arm right,
   _Arm arm,
-  EmotionTouch t,
-) {
+  EmotionTouch t, {
+  double near = 0,
+}) {
   final s = arm.sign;
   final size = left.l2 / 0.235;
   final reach = left.l1 + left.l2;
@@ -3046,7 +3162,7 @@ void _touch(
       c.add(p);
     }
     c.scale(1 / face.length);
-    final (dir, fingers, pole) = switch (t.spot) {
+    var (dir, fingers, pole) = switch (t.spot) {
       Spot.eyes => (
         v(s * 0.33, 0.12, 1),
         v(-s * 0.3, 1, 0),
@@ -3080,6 +3196,21 @@ void _touch(
       ),
       _ => (v(s * 0.15, -0.55, -0.85), v(-s, 0, 0), v(s, -0.2, 0.2)),
     };
+    if (near > 0) {
+      // (nearer the arm: round to the side of the head, then down it to
+      // the cheek)
+      final to = near <= 0.5
+          ? (v(s, 0.3, 0.2), v(0, 1, 0.2), v(s, -0.2, 0.3))
+          : (v(s * 0.8, -0.35, 0.5), v(0, 1, 0.1), v(s * 0.7, -0.7, 0.2));
+      final from = near <= 0.5
+          ? (dir, fingers, pole)
+          : (v(s, 0.3, 0.2), v(0, 1, 0.2), v(s, -0.2, 0.3));
+      final k = near <= 0.5 ? near * 2 : near * 2 - 1;
+      Vector3 mix(Vector3 a, Vector3 b) => (a * (1 - k) + b * k)..normalize();
+      dir = mix(from.$1, to.$1);
+      fingers = mix(from.$2, to.$2);
+      pole = mix(from.$3, to.$3);
+    }
     // The farthest point of the head (over the hair at the back) that
     // way, within a narrow cone of it.
     final pts = t.spot == Spot.backHead || t.spot == Spot.temple ? hair : face;

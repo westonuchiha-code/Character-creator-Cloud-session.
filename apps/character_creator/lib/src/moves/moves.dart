@@ -1915,7 +1915,12 @@ AnimationClip buildClip(Move m, Character c) {
   const special = {'lift', 'rise', 'sit', 'slide', 'fistL', 'fistR'};
   final names = <String>{for (final k in keys) ...k.$2.keys}
     ..removeAll(special);
-  names.addAll(placedHands(m.id));
+  // (a hand that is placed has its whole arm placed: without a track for
+  // the elbow the slav squat's arms were left hanging behind the hips)
+  for (final hand in placedHands(m.id)) {
+    final side = hand.substring(hand.length - 1);
+    names.addAll([hand, 'lowerArm$side', 'upperArm$side']);
+  }
   final hips = c.joints['hips']!;
   final restHips = Vector3(0, c.hipsY, 0);
   final size = c.hipsY / c.liftRef;
@@ -1976,6 +1981,15 @@ AnimationClip buildClip(Move m, Character c) {
     loop: m.loop,
   );
   _floorFeet(c, clip, own, keys);
+  // (a dance, or a foot on its toes: on this figure's own shoes)
+  if (c.rig == 'human' && footed(m.id)) {
+    restPose(c);
+    feetOnFloor(c.root, c.joints, clip);
+    // (the rest of it too: a knee stepping back, a thick body's belly)
+    if (m.id == 'pushUp') {
+      restOnFloor(c.root, c.joints, clip, eased: true);
+    }
+  }
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
   // (an emotion pose's toes, knees and shoes kept on the floor as made;
   // and the moves of [floorKept])
@@ -2331,6 +2345,15 @@ void _ground(Character c, AnimationClip clip, int count, double slack) {
   }
   hips.position = at;
 }
+
+/// The moves whose feet are set on the floor by the figure's own shoes
+/// (feetOnFloor): the dances, tracked on one pair of shoes, and the
+/// moves posed with a foot tipped on its toes or heel.
+bool footed(String id) => _footed.contains(id) || danceOrder.contains(id);
+const _footed = {
+  'pushUp', 'fidget', 'angryFists', 'joyHop', 'startled', //
+  'energyFire', 'energyChest',
+};
 
 /// Every move for [c].
 Map<String, AnimationClip> clipsFor(Character c) => {

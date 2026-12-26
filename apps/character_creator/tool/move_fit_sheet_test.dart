@@ -12,6 +12,10 @@
 // Writes <character>_<move>_<t>.png (the whole figure three ways, then close on the spot four ways;
 // CELL=300 wide each) and
 // cases.json (what each strip shows). FROM=0 COUNT=40: a part of the list.
+//
+// FILM=juno:sadKneel:0.9-2.4 instead: that stretch of the move frame by
+// frame (FPS=15) from the side (YAW=-90) with a camera that stays put, what
+// is under the floor in the shade: <n>.png, to make a moving picture of.
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -29,6 +33,9 @@ const _list = String.fromEnvironment('LIST');
 const _from = int.fromEnvironment('FROM');
 const _count = int.fromEnvironment('COUNT', defaultValue: 40);
 const _cell = int.fromEnvironment('CELL', defaultValue: 300);
+const _film = String.fromEnvironment('FILM');
+const _fps = int.fromEnvironment('FPS', defaultValue: 15);
+const _yaw = int.fromEnvironment('YAW', defaultValue: -90);
 const _bg = 0xFF3A3F47;
 
 Mesh _disc(double r, [int n = 28]) {
@@ -128,6 +135,56 @@ Future<void> _strip(
   _r.clearCache();
 }
 
+/// The figure as it is posed now, from a camera that stays put ([tall]
+/// metres of height shown, the floor a sixth up), to [file].
+Future<void> _frame(MoveFitExport x, String file, double tall) async {
+  updateSkins(x.model.node);
+  const fov = 8.0;
+  final cam = Camera(yaw: _yaw * math.pi / 180, pitch: 0, fov: fov);
+  cam.position =
+      Vector3(0, tall / 3, 0) -
+      cam.forward * (tall / 2 / math.tan(fov / 2 * math.pi / 180));
+  final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)
+    ..root.add(x.model.node);
+  final rec = ui.PictureRecorder();
+  final canvas = ui.Canvas(rec);
+  _r.paint(
+    canvas,
+    ui.Size(_cell * 1.0, _cell * 1.0),
+    scene,
+    cam,
+    FacetLook.ps1.render.copyWith(fog: false),
+  );
+  canvas.drawRect(
+    ui.Rect.fromLTRB(0, _cell * 5 / 6, _cell * 1.0, _cell * 1.0),
+    ui.Paint()..color = const ui.Color(0xAA000000),
+  );
+  final img = await rec.endRecording().toImage(_cell, _cell);
+  final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+  File(file).writeAsBytesSync(bytes!.buffer.asUint8List());
+  img.dispose();
+  scene.root.children.remove(x.model.node);
+  _r.clearCache();
+}
+
+Future<void> _filmOf(String what) async {
+  final [name, id, span] = what.split(':');
+  final [from, to] = [for (final v in span.split('-')) double.parse(v)];
+  Directory(_out).createSync(recursive: true);
+  final x = await MoveFitExport.of(
+    moveFitSpread.firstWhere((c) => c.$1 == name).$2,
+    cache: _cached(name),
+  );
+  x.pose('idle');
+  x.body.measure();
+  final (lo, hi) = x.body.bounds;
+  for (var i = 0; from + i / _fps <= to + 1e-6; i++) {
+    x.pose(id, from + i / _fps);
+    final n = i.toString().padLeft(3, '0');
+    await _frame(x, '$_out/$n.png', (hi.y - lo.y) * 1.35);
+  }
+}
+
 /// CACHE=dir: the exports are kept there (`name.glb`) and read back the
 /// next time; empty it when a design, a move or the exporter changes.
 const _glbCache = String.fromEnvironment('CACHE');
@@ -141,6 +198,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('move fit pictures', () async {
+    if (_film.isNotEmpty) return _filmOf(_film);
     final cases = <Map<String, Object?>>[
       if (_cases.isNotEmpty)
         ...(jsonDecode(File(_cases).readAsStringSync()) as List)
