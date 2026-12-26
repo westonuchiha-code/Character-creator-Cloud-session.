@@ -432,10 +432,9 @@ class CarStageState extends State<CarStage>
         final d = widget.controller.shown, night = widget.night;
         final model = await widget.factory.build(d);
         if (!mounted) return;
-        // (Something newer was asked for while this was built: skip it.)
+        // (Something newer was asked for while this was built: skip it.
+        // What is on show is still what it was built from.)
         if (!identical(widget.controller.shown, d) && _car != null) {
-          _built = d;
-          _builtNight = night;
           continue;
         }
         final c = await GraphicsSafety.gpuWork(
