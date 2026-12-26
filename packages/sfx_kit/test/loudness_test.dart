@@ -16,6 +16,9 @@ void main() {
     expect({
       for (final s in group('voice')) s.tags['event'],
     }, voiceLevel.keys.toSet());
+    expect({
+      for (final s in group('scrap')) s.tags['event'],
+    }, scrapLevel.keys.toSet());
     for (final s in group('thing')) {
       expect(s.level, thingLevel[s.tags['event']], reason: s.name);
     }
@@ -62,6 +65,8 @@ void main() {
       ('body_cloth', 'battle_hit_flesh', 8.0, 18.0),
       ('kit_gameboy_door', 'kit_gameboy_critical', 4.0, 12.0),
       ('ui_move', 'ui_level_up', 1.0, 10.0),
+      ('scrap_bolt_ping', 'scrap_collapse_big_giant', 6.0, 14.0),
+      ('scrap_step_small_tin', 'scrap_step_big_plate', 3.0, 10.0),
     ]) {
       expect(
         loud(louder) - loud(quiet),

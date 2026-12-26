@@ -796,6 +796,80 @@ the AdLib chip (`adlib`), a speech chip (`mouth`) or an old sound chip.
 | `step_ice_*` | A step on ice: a hard tap, a skid and a tiny crack | real, gameboy |
 | `step_slush_*` | A step in slush: wet, with a crunch under it | real, mouth |
 
+### Junkyard machine monsters (`scrap_<what>_<version>`)
+
+Monsters built from car parts and scrap. The versions of one thing are
+made in different ways, so each monster can have its own. `event` is the
+what, `version` the version; the levels are in `scrapLevel`
+(`lib/src/loudness.dart`). Heavier or lighter machine: the `size` knob.
+
+| name | takes | what |
+|---|---|---|
+| `scrap_creak_hinge` | 3 | Metal panels creaking and flexing as a scrap monster moves: a dry door hinge turning. |
+| `scrap_creak_sheet` | 2 | Metal panels creaking and flexing as a scrap monster moves: a big thin panel bending: its note bows down and back. |
+| `scrap_creak_groan` | 2 | Metal panels creaking and flexing as a scrap monster moves: a rusted frame taking the weight: a long low groan. |
+| `scrap_creak_ticking` | 3 | Metal panels creaking and flexing as a scrap monster moves: panels clicking past each other, tin popping in and out. |
+| `scrap_creak_bowed` | 1 | Metal panels creaking and flexing as a scrap monster moves: a wavetable of metal overtones sliding, like a bowed saw blade. |
+| `scrap_step_big_plate` | 3 | A heavy scrap monster's footstep (an ape of car parts): steel plate slapped down flat. |
+| `scrap_step_big_engine_block` | 3 | A heavy scrap monster's footstep (an ape of car parts): solid cast iron: a dead heavy knock and loose parts shaking on it. |
+| `scrap_step_big_tyre` | 3 | A heavy scrap monster's footstep (an ape of car parts): a foot shod in tyres: rubber thud, gravel, a squeak of tread. |
+| `scrap_step_big_girder` | 2 | A heavy scrap monster's footstep (an ape of car parts): a long steel beam set down: it rings right up the leg. |
+| `scrap_step_small_tin` | 4 | A light scrap monster's footstep (a dog of car parts): tin cans for paws: a light hollow tap. |
+| `scrap_step_small_spring` | 3 | A light scrap monster's footstep (a dog of car parts): spring legs: a tap and a small twang as it lifts. |
+| `scrap_step_small_claws` | 3 | A light scrap monster's footstep (a dog of car parts): bolt-ends for claws: three quick clicks and a scratch. |
+| `scrap_step_small_hubcap` | 3 | A light scrap monster's footstep (a dog of car parts): hubcaps for feet: a dish set down with a quick wobble. |
+| `scrap_growl_idle` | 2 | A machine monster growling low: a big worn engine idling rough, then leaning on it. |
+| `scrap_growl_gearbox` | 2 | A machine monster growling low: dry gears grinding against each other. |
+| `scrap_growl_fm` | 1 | A machine monster growling low: AdLib brass held far too low, so it snarls. |
+| `scrap_growl_motor` | 1 | A machine monster growling low: a wavetable motor straining in its casing. |
+| `scrap_roar_revs` | 2 | A machine monster roaring: the engine flung wide open, metal shaking with it. |
+| `scrap_roar_horns` | 1 | A machine monster roaring: car horns jammed on, bending down, with the engine under them. |
+| `scrap_roar_mower` | 2 | A machine monster roaring: a small two-stroke screaming: the little one's roar. |
+| `scrap_roar_steel` | 1 | A machine monster roaring: sheet steel torn open: a shriek over a deep body. |
+| `scrap_roar_c64` | 1 | A machine monster roaring: a Commodore 64 sync roar. |
+| `scrap_engine_dies_cough` | 2 | A machine monster's engine coughing and dying: it catches, coughs three times, and shudders still. |
+| `scrap_engine_dies_backfire` | 1 | A machine monster's engine coughing and dying: it races, backfires twice and drops dead. |
+| `scrap_engine_dies_steam` | 1 | A machine monster's engine coughing and dying: the pressure goes: a hiss sinking under a slowing knock. |
+| `scrap_engine_dies_power_down` | 1 | A machine monster's engine coughing and dying: a wavetable motor running down until it can't turn. |
+| `scrap_jaw_bonnet` | 2 | A jaw of metal snapping shut: a bonnet slammed on its catch. |
+| `scrap_jaw_trap` | 2 | A jaw of metal snapping shut: a spring trap: the twang, then teeth meeting. |
+| `scrap_jaw_press` | 2 | A jaw of metal snapping shut: a crusher's jaw: air, a crunch of tin and a dead stop. |
+| `scrap_jaw_shears` | 2 | A jaw of metal snapping shut: two blades scissoring shut: a rising scrape and a snick. |
+| `scrap_panel_hit_door` | 3 | A body panel hit: a car door punched: a dull boom with the window rattling in it. |
+| `scrap_panel_hit_bonnet` | 3 | A body panel hit: a wide thin panel: it booms, buckles and pops back. |
+| `scrap_panel_hit_barrel` | 3 | A body panel hit: an oil drum: hollow and round. |
+| `scrap_panel_hit_dent` | 3 | A body panel hit: a soft crunch: the panel gives and stays bent. |
+| `scrap_bolt_ping` | 3 | A bolt letting go: it shears with a ping that hangs in the air. |
+| `scrap_bolt_skitter` | 3 | A bolt letting go: it drops and skips away across the ground. |
+| `scrap_bolt_ricochet` | 2 | A bolt letting go: it flies off past your ear, whining down. |
+| `scrap_bolt_rivets` | 2 | A bolt letting go: a row of rivets popping one after another. |
+| `scrap_door_drop_flat` | 2 | A car door dropping off: it lands flat: one great slap and the handle rattling. |
+| `scrap_door_drop_corner` | 2 | A car door dropping off: it lands on a corner, stands a moment and falls over. |
+| `scrap_door_drop_window` | 2 | A car door dropping off: it lands and its window goes. |
+| `scrap_bumper_drop_chrome` | 2 | A bumper falling off and clattering: an old steel one: it rings end to end as each end lands. |
+| `scrap_bumper_drop_plastic` | 2 | A bumper falling off and clattering: a plastic one: dull slaps, flapping flat. |
+| `scrap_bumper_drop_dragged` | 1 | A bumper falling off and clattering: one end still on, it scrapes along and lets go. |
+| `scrap_tyre_drop_bounce` | 2 | A tyre coming off, bouncing and rolling to a stop: bouncing high, then rolling off and flopping over. |
+| `scrap_tyre_drop_wheel` | 2 | A tyre coming off, bouncing and rolling to a stop: a whole wheel with its steel rim: heavy, ringing, few bounces. |
+| `scrap_tyre_drop_wobble` | 1 | A tyre coming off, bouncing and rolling to a stop: a bare tyre wobbling round on its side until it lies flat. |
+| `scrap_hubcap_chrome` | 2 | A hubcap spinning down on the ground: a bright steel one, faster and faster, then still. |
+| `scrap_hubcap_tin` | 2 | A hubcap spinning down on the ground: a thin cheap one: tinny and quick. |
+| `scrap_hubcap_heavy` | 1 | A hubcap spinning down on the ground: a lorry's: slow, deep, a long time settling. |
+| `scrap_hubcap_rolling` | 1 | A hubcap spinning down on the ground: it rolls away on its edge first, hits a stone and falls. |
+| `scrap_lamp_break_headlamp` | 2 | A glass lamp breaking: thick glass: a crack, a pop and heavy pieces. |
+| `scrap_lamp_break_bulb` | 2 | A glass lamp breaking: a bulb: a tiny vacuum pop and thin dust of glass. |
+| `scrap_lamp_break_spark` | 2 | A glass lamp breaking: it breaks still lit: glass, then the wires spitting. |
+| `scrap_spring_coil` | 2 | A spring letting go: a suspension coil: a deep wobbling boing. |
+| `scrap_spring_seat` | 2 | A spring letting go: a seat spring: small, bright, jittering. |
+| `scrap_spring_reverb` | 1 | A spring letting go: a long thin spring shaken: the zap runs up and down it. |
+| `scrap_spring_cartoon` | 1 | A spring letting go: a chip's boing, silly on purpose. |
+| `scrap_chain_shaken` | 3 | A chain rattling: shaken hard: a quick bright jangle. |
+| `scrap_chain_dropped` | 2 | A chain rattling: running out over an edge and piling up. |
+| `scrap_chain_heavy` | 2 | A chain rattling: a tow chain swinging: big slow links and its hook knocking. |
+| `scrap_collapse_small_dog` | 2 | A small scrap monster falling to pieces: light tin parts: a clatter, a spring and a hubcap spinning down. |
+| `scrap_collapse_middle_machine` | 2 | A middle-sized scrap monster falling to pieces: the engine coughs out, a door and a bumper go, a wheel rolls away. |
+| `scrap_collapse_big_giant` | 2 | A huge scrap monster falling to pieces: a groan through the whole frame, then tons of it coming down in waves. |
+
 ## What fits our creators (`creator_sounds.json`)
 
 For every id our creators make (moves, monster clips, effects, weapons,

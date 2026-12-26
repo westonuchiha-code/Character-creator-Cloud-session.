@@ -10,6 +10,7 @@ import 'sounds/magic.dart';
 import 'sounds/areas.dart';
 import 'sounds/place.dart';
 import 'sounds/steps.dart';
+import 'sounds/scrap.dart';
 import 'sounds/things.dart';
 import 'sounds/ui.dart';
 import 'sounds/ui_sets.dart';
@@ -33,6 +34,7 @@ final List<Sfx> allSfx = [
   ...designSounds,
   ...voiceSounds,
   ...thingSounds,
+  ...scrapSounds,
 ];
 
 Sfx? sfxByName(String name) {
@@ -55,6 +57,7 @@ const groupAbout = <String, String>{
   'board': 'Skateboards and snowboards',
   'car': 'Cars',
   'thing': 'Things: phones, taps, tools, food, paint and extra car parts',
+  'scrap': 'Monsters made of junkyard parts: creaks, steps, engine growls, parts coming off, falling apart',
   'voice': 'People: laughs, sighs, gasps and shouts without words',
   'kit': 'Game kits: a fight, magic, a door, a chest and a monster on one old machine',
 };

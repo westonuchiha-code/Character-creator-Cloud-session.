@@ -89,6 +89,30 @@ const thingLevel = <String, double>{
   'clock_tick_loop': -8,
 };
 
+/// Scrap monsters: parts under steps, steps under voices, a whole
+/// machine coming down over all of it.
+const scrapLevel = <String, double>{
+  'collapse_big': 5,
+  'roar': 4,
+  'collapse_middle': 3,
+  'collapse_small': 1,
+  'jaw': 1,
+  'step_big': 1,
+  'door_drop': 1,
+  'panel_hit': 0,
+  'bumper_drop': 0,
+  'engine_dies': 0,
+  'growl': -1,
+  'tyre_drop': -1,
+  'lamp_break': -2,
+  'spring': -3,
+  'hubcap': -3,
+  'chain': -4,
+  'bolt': -5,
+  'creak': -5,
+  'step_small': -5,
+};
+
 const voiceLevel = <String, double>{
   'scream': 4,
   'cry': 0,

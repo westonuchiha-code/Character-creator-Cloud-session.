@@ -165,6 +165,7 @@ const groupLoudness = <String, double>{
   'kit': -17,
   'voice': -17,
   'thing': -18,
+  'scrap': -16,
 };
 
 /// No sample goes above this (-1 dB under full scale).
@@ -238,6 +239,8 @@ Rendered render(
     }
     final over = pk * g / peakCeiling;
     if (over <= 1.0005) {
+      // A hair over still counts as over.
+      if (over > 1) g = peakCeiling / pk;
       ch = [for (final c in ch) gain(c, g)];
       loud += gainToDb(g);
       break;
