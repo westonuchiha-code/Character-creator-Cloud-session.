@@ -288,8 +288,7 @@ Measured on every base, every move (in mm at Juno's size):
   149 -> 160, in dogeza 86 -> 137, `emoGrief` 91 -> 127; the tallest's legs
   through an open coat in seiza 95 -> 131, a skirt 34 -> 77. Where the front
   hands over to the laid sides (`_laidFrom`, `_laidTo`) a knee under a closed
-  coat has cloth of both kinds. Nudged, the tallest's long skirt in
-  `seizaBow` moves 1.9 mm (`cloth_smooth_test`, limit 0.5). On the shortest sliders a long
+  coat has cloth of both kinds. On the shortest sliders a long
   coat's back still lies high over the floor in a bow (`_short` in
   `cloth_kneel_file_test`), and an upright kneel (`sadKneel`) keeps the
   older solve and its flare.
@@ -321,10 +320,9 @@ Measured on every base, every move (in mm at Juno's size):
 Judge on the worst case per body and garment against the old solver, never on
 averages; no limit raised, no marker added without the owner's yes.
 
-1. **Steadiness.** `cloth_smooth_test` fails 1 of 15: Extreme tall, long skirt,
-   seizaBow at 1.4 s moves 1.9 mm at a nudge (limit 0.5). The jump comes from
-   the front chains; neither the corner push nor the fade causes it. Find the
-   chain and fix it in the walk solve.
+1. **Steadiness: done.** A link landing on the floor folded almost exactly
+   back on itself was opened tenfold in each of three passes, so a hair grew a
+   thousandfold. How far it opens is settled once now (`_solveGrid`, `open`).
 2. **The closed coat over the knee.** The fold alone kept Small's knee covered
    (5 mm); blended with the hanging front it does not (dogeza 86 > 137 mm, old >
    now). Each knee chain takes one solve or the other, chosen by how long the

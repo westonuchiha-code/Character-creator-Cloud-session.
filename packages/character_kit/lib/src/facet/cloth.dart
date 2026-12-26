@@ -1375,6 +1375,7 @@ class ClothRig {
         var q = prev + dir * len;
         lying = 0.0;
         final room = g.room[c][k];
+        var open = 1.0;
         for (var it = 0; it < 3; it++) {
           shapes.pushPoint(q, room, g.sides[c][k], (pushed) {
             // (by how far it was pushed, too: a graze is not lying on)
@@ -1385,11 +1386,13 @@ class ClothRig {
           q = _onFloor(prev, q, len, floorY + g.lift[k], shapes);
           q = _onSeat(prev, q, len, shapes, g.lift[k]);
           // (its own length again; folded up on itself, only partly: which
-          // way it would go is not sure)
+          // way it would go is not sure. How far it opens is settled once:
+          // opened again each time, a hair would grow a thousandfold)
           final d = q - prev;
-          q =
-              prev +
-              d * (len / math.max(d.length, len * _foldsAt * bent + 1e-9));
+          final l = d.length;
+          open = math.min(open, l / (len * _foldsAt * bent + 1e-9));
+          final most = len * open;
+          q = prev + d * (most / math.max(l, most * _foldsAt * bent + 1e-9));
         }
         shapes.pushPoint(q, room, g.sides[c][k]);
         p[c].add(q);
