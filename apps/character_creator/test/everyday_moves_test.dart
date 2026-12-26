@@ -86,6 +86,39 @@ double _lowest(Character c) {
   return y;
 }
 
+/// How far forward (+Z) the trunk and the thighs come between the heights
+/// [from] and [to], as posed now, clothes and all.
+double _frontAt(Character c, double from, double to) {
+  updateSkins(c.root);
+  var front = double.negativeInfinity;
+  for (final n in c.root.children) {
+    final skin = n.skin, mesh = n.mesh;
+    if (skin == null || mesh == null) continue;
+    final per = skin.jointIndices.length ~/ mesh.vertexCount;
+    final p = mesh.positions, ix = mesh.indices;
+    bool trunk(int v) {
+      var b = 0;
+      for (var q = 1; q < per; q++) {
+        if (skin.weights[v * per + q] > skin.weights[v * per + b]) b = q;
+      }
+      final j = skin.joints[skin.jointIndices[v * per + b]].name;
+      return const {'hips', 'spine', 'chest'}.contains(j) ||
+          j.startsWith('upperLeg');
+    }
+
+    for (var f = 0; f < ix.length; f++) {
+      final a = ix[f], b = ix[f % 3 == 2 ? f - 2 : f + 1];
+      for (var u = 0.0; u < 1; u += 0.25) {
+        final y = p[a * 3 + 1] + (p[b * 3 + 1] - p[a * 3 + 1]) * u;
+        if (y < from || y > to) continue;
+        final z = p[a * 3 + 2] + (p[b * 3 + 2] - p[a * 3 + 2]) * u;
+        if (z > front && trunk(a) && trunk(b)) front = z;
+      }
+    }
+  }
+  return front;
+}
+
 Map<String, Object?> _json(Uint8List glb) {
   final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
   return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
@@ -917,6 +950,95 @@ void main() {
             );
           }
         }
+        // From the side and the back too: the hands that lie on something
+        // are on it, and what is drawn in or up goes where it reads.
+        Map<String, Matrix4> posed(double t) {
+          restPose(c);
+          clip.apply(t);
+          return _worlds(c);
+        }
+
+        Vector3 joint(Map<String, Matrix4> w, String j) =>
+            w[j]!.getTranslation() / k;
+        if (e.id == 'beckonCome') {
+          for (final (out, near) in [(0.85, 1.15), (1.5, 1.9)]) {
+            final a = posed(out), b = posed(near);
+            // (the middle of the palm, down the hand's bone)
+            Vector3 palm(Map<String, Matrix4> w) =>
+                joint(w, 'handR') -
+                w['handR']!.getColumn(1).xyz.normalized() * 0.08;
+            final from = palm(a), to = palm(b);
+            expect(to.z, lessThan(from.z - 0.06), reason: '$why: drawn in');
+            expect(to.y, greaterThan(from.y + 0.03), reason: '$why: and up');
+            expect(
+              to.y,
+              greaterThan(joint(b, 'upperArmR').y - 0.03),
+              reason: '$why: beside the face',
+            );
+            // (the right hand's palm is its +x side, its fingers run down
+            // its bone)
+            final open = a['handR']!.getColumn(0).xyz.normalized();
+            expect(open.y, greaterThan(0.6), reason: '$why: palm up');
+            final fingers = b['handR']!.getColumn(1).xyz.normalized();
+            expect(-fingers.y, greaterThan(0.6), reason: '$why: fingers up');
+          }
+        }
+        if (e.id == 'kneelToChild' || e.id == 'kneelChildTalk') {
+          final w = posed(e.id == 'kneelToChild' ? e.duration - 0.01 : 0);
+          final hand = joint(w, 'handL'), knee = joint(w, 'lowerLegL');
+          expect(hand.z, lessThan(knee.z + 0.02), reason: '$why: on the thigh');
+          expect(
+            hand.y - knee.y,
+            inInclusiveRange(0.0, 0.24),
+            reason: '$why: the hand lies on the knee',
+          );
+        }
+        if (e.id == 'standStretch') {
+          final w = posed(2.4);
+          final head = joint(w, 'head');
+          expect(
+            joint(w, 'handL').x - head.x,
+            greaterThan(0.08),
+            reason: '$why: the left arm beside the head',
+          );
+          expect(
+            head.x - joint(w, 'handR').x,
+            greaterThan(0.08),
+            reason: '$why: the right arm beside the head',
+          );
+        }
+        if (e.id == 'benchSit' || e.id == 'benchUp') {
+          final seat = e.furniture.first;
+          for (var i = 0; i <= n; i++) {
+            final w = posed(math.min(e.duration * i / n, e.duration - 1e-5));
+            for (final j in ['handL', 'handR']) {
+              final p = joint(w, j);
+              if ((p.z - seat.z).abs() > seat.d / 2) continue;
+              expect(
+                p.y,
+                greaterThan(seat.top),
+                reason: '$why: $j goes through the bench',
+              );
+            }
+          }
+        }
+        if (e.id == 'tableTalk' || e.id == 'tableListen') {
+          final table = e.furniture.firstWhere((f) => f.kind == 'table');
+          final edge = table.z - table.d / 2;
+          for (var i = 0; i < n; i += 3) {
+            final w = posed(e.duration * i / n);
+            for (final j in ['handL', 'handR']) {
+              final p = joint(w, j);
+              expect(p.y, greaterThan(table.top), reason: '$why: $j over it');
+              expect(p.z, greaterThan(edge - 0.14), reason: '$why: $j at it');
+            }
+            expect(
+              _frontAt(c, (table.top - 0.035) * k, (table.top + 0.01) * k) / k,
+              lessThan(edge),
+              reason: '$why: the table cuts into the belly',
+            );
+          }
+        }
         if (e.id == 'stoolDrink') {
           // The glass comes to the mouth: the right wrist by the head.
           restPose(c);
@@ -1017,6 +1139,12 @@ void main() {
         expect(at[1] as num, closeTo(f.top * k, 1e-3));
         expect(size[0] as num, closeTo(f.w * k, 1e-3));
         expect(size[1] as num, closeTo(f.d * k, 1e-3));
+        // (a table drawn in over the knees says where it stands before)
+        final out = g['pushedOut'] as List?;
+        expect(out == null, f.out == 0, reason: e.id);
+        if (out != null) {
+          expect(out[2] as num, closeTo((f.z + f.out) * k, 1e-3));
+        }
       }
       if (e.seatAt != null) {
         expect((furniture.first as Map)['rests'], isTrue, reason: e.id);
@@ -1083,6 +1211,10 @@ void main() {
         [for (final f in e.furniture) f.kind],
         reason: e.id,
       );
+      if (e.id == 'tableTalk' || e.id == 'tableListen') {
+        final table = (every['furniture'] as List).last as Map;
+        expect((table['pushedOut'] as List).length, 3, reason: e.id);
+      }
       expect((every['held'] as List?)?.length ?? 0, e.held.length);
       expect((every['workAt'] as List?)?.length, e.workAt == null ? null : 3);
       expect(

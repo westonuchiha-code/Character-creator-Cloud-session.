@@ -33,6 +33,22 @@ HandGoal? _atBrow(
   );
 }
 
+/// The right fist held before the lips, its thumb's side to them.
+HandGoal? _fistAtLips(HandScene s, double by) {
+  if (by <= 0) return null;
+  final ahead = s.way('head', _v(0, 0, 1));
+  final up = s.way('head', _v(0, 1, 0));
+  final left = s.way('head', _v(1, 0, 0));
+  return HandGoal(
+    s.lips + ahead * (0.055 * s.k) - up * (0.02 * s.k) - left * (0.01 * s.k),
+    palm: left,
+    fingers: up * 0.8 + left * 0.45,
+    pole: left * -0.6 + _v(0, -0.8, 0) + ahead * 0.1,
+    by: by,
+    fist: 1,
+  );
+}
+
 /// The right hand laid on the heart.
 HandGoal? _onHeart(HandScene s, double by) {
   if (by <= 0) return null;
@@ -62,7 +78,13 @@ HandGoal? _hugged(HandScene s, double side) {
   final left = s.way('chest', _v(1, 0, 0));
   final at = other + (elbow - other) * (side > 0 ? 0.55 : 0.8);
   return HandGoal(
-    at + ahead * ((side > 0 ? 0.075 : 0.06) * s.k) + left * (side * 0.02 * s.k),
+    _roundFront(
+      s,
+      side,
+      at +
+          ahead * ((side > 0 ? 0.075 : 0.06) * s.k) +
+          left * (side * 0.02 * s.k),
+    ),
     palm: -ahead + left * (-side * 0.4),
     fingers: left * -side + _v(0, 0.25, 0),
     pole: left * (side * 0.4) + _v(0, -0.9, 0) + ahead * 0.2,
@@ -129,7 +151,8 @@ HandGoal? _pointLeft(HandScene s) {
 }
 
 /// Beckoning: the chin up and the weight back first, then the right
-/// hand out palm up and drawn in to the shoulder twice: come here.
+/// hand out palm up at shoulder height and drawn in from the elbow to
+/// beside the face twice, the fingers coming up and back: come here.
 const _beckonCome = BodyScore(
   s: {
     'lx': [0, 0.03],
@@ -182,16 +205,33 @@ const _beckonCome = BodyScore(
   },
 );
 
-const _beckonR = <_Gest>[
-  (0.0, 0.16, -0.36, 0.16, 0),
-  (0.3, 0.16, -0.36, 0.16, 0),
-  (0.8, 0.2, -0.16, 0.36, 1),
-  (1.15, 0.17, -0.04, 0.16, 1),
-  (1.5, 0.2, -0.16, 0.36, 1),
-  (1.9, 0.17, -0.04, 0.16, 1),
-  (2.3, 0.2, -0.18, 0.3, 1),
-  (3.0, 0.16, -0.36, 0.16, 0),
-];
+HandGoal? _beckonHere(HandScene s) {
+  final by = _smooth(_key([(0.25, 0), (0.8, 1), (2.35, 1), (2.95, 0)], s.t));
+  if (by <= 0) return null;
+  final inn = _key([(0.8, 0), (1.15, 1), (1.5, 0), (1.9, 1), (2.3, 0)], s.t);
+  final sh = s.at('upperArmR');
+  final left = s.way('chest', _v(1, 0, 0));
+  final ahead = s.way('chest', _v(0, 0, 1));
+  final head = s.at('head');
+  // Out: ahead of the shoulder, clear of the head; in: beside the face.
+  final side = math.max(
+    (sh - head).dot(left).abs() + 0.03 * s.k,
+    _headHalf(s) + 0.07 * s.k,
+  );
+  final d = (s.eyes - s.lips).length;
+  final out = sh + left * (-0.03 * s.k) + ahead * (0.42 * s.k);
+  final near =
+      Vector3(head.x, math.min(s.lips.y - 0.4 * d, sh.y + 0.2 * s.k), head.z) +
+      left * -side +
+      ahead * (0.17 * s.k);
+  return HandGoal(
+    out + (near - out) * inn,
+    palm: _v(0, 1 - 0.75 * inn, 0) - ahead * inn + left * 0.15,
+    fingers: ahead * (1 - 1.15 * inn) + _v(0, 0.15 + 0.95 * inn, 0),
+    pole: left * -0.45 + _v(0, -0.9, 0) - ahead * 0.1,
+    by: by,
+  );
+}
 
 /// A step back in surprise: the head and chest jerk back, the hands
 /// fly up before the chest, the right foot catches the weight behind;
@@ -510,9 +550,9 @@ const _kneelToChild = BodyScore(
 /// The left fore arm on the left knee ([by] of the way there).
 HandGoal? _onKnee(HandScene s, double by) {
   if (by <= 0) return null;
-  final knee = s.at('lowerLegL');
   return HandGoal(
-    Vector3(knee.x - 0.05 * s.k, knee.y + 0.075 * s.k, knee.z - 0.02 * s.k),
+    // (on the thigh's own top, just behind the knee)
+    s.thigh('L', 0.72),
     palm: _v(0, -1, 0),
     fingers: _v(-0.8, -0.2, 0.5),
     pole: _v(0.8, -0.3, -0.5),
@@ -818,7 +858,7 @@ final everydayBeats = <Everyday>[
     'Beckon: come here',
     3.0,
     _beckonCome,
-    right: (s) => _gesture(s, -1, _beckonR, up: 0.9, inward: 0.1),
+    right: _beckonHere,
     cues: const [('beckon', 1.15), ('beckon', 1.9)],
     group: 'townBeats',
   ),
@@ -936,11 +976,9 @@ final everydayBeats = <Everyday>[
     'Cough into a fist',
     2.4,
     _cough,
-    right: (s) => _atMouth(
+    right: (s) => _fistAtLips(
       s,
-      -1,
       _smooth(_key([(0.25, 0), (0.7, 1), (1.5, 1), (2.2, 0)], s.t)),
-      shield: 0.25,
     ),
     cues: const [('cough', 0.75), ('cough', 1.2)],
     group: 'townBeats',

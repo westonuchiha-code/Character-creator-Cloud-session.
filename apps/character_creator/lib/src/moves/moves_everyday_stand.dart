@@ -71,6 +71,51 @@ HandGoal? _onHip(HandScene s, double side, {double by = 1}) {
   );
 }
 
+/// How long the arm on [side] is, shoulder to wrist.
+double _armLong(HandScene s, double side) {
+  final n = side > 0 ? 'L' : 'R';
+  final e = s.at('lowerArm$n');
+  return (e - s.at('upperArm$n')).length + (s.at('hand$n') - e).length;
+}
+
+/// Half as wide as the head, as near as the face tells its size.
+double _headHalf(HandScene s) => 1.6 * (s.eyes - s.lips).length;
+
+/// [to], a place in front of the body, for the hand on [side]; where the
+/// arm is too short for the way round a wide body, as far towards it
+/// over the front of the body as the arm does reach (so the hand lies on
+/// the body, not in it).
+Vector3 _roundFront(HandScene s, double side, Vector3 to) {
+  final shoulder = s.at(side > 0 ? 'upperArmL' : 'upperArmR');
+  // (the wrist reaches: the middle of the palm is half a hand further on)
+  final most = 0.93 * _armLong(s, side) + 0.07 * s.k;
+  if ((to - shoulder).length <= most) return to;
+  final c = s.at('chest');
+  final left = s.way('chest', _v(1, 0, 0));
+  final ahead = s.way('chest', _v(0, 0, 1));
+  final near =
+      Vector3(c.x, _trunkY(s, 0.8), c.z) +
+      left * ((shoulder - c).dot(left) * 0.55);
+  Vector3 at(double u) {
+    final p = near + (to - near) * u;
+    final hit = s.onTrunk(p + ahead * (0.8 * s.k), -ahead);
+    if (hit == null) return p;
+    final out = (hit - p).dot(ahead) + 0.02 * s.k;
+    return out > 0 ? p + ahead * out : p;
+  }
+
+  var a = 0.0, b = 1.0;
+  for (var i = 0; i < 12; i++) {
+    final m = (a + b) / 2;
+    if ((at(m) - shoulder).length <= most) {
+      a = m;
+    } else {
+      b = m;
+    }
+  }
+  return at(a);
+}
+
 /// The arms crossed on the chest: the right hand on the left of it,
 /// the left hand tucked in on the right under the other arm.
 HandGoal? _crossed(HandScene s, double side) {
@@ -122,7 +167,7 @@ HandGoal? _inFront(HandScene s, double side) {
       ahead * (0.6 * s.k);
   final hit = s.onTrunk(from, -ahead) ?? from - ahead * (0.5 * s.k);
   return HandGoal(
-    hit + ahead * ((side < 0 ? 0.01 : 0.04) * s.k),
+    _roundFront(s, side, hit + ahead * ((side < 0 ? 0.01 : 0.04) * s.k)),
     palm: -ahead,
     fingers: left * -side + _v(0, -0.7, 0),
     pole: left * (side * 0.7) - ahead * 0.5 + _v(0, -0.3, 0),
@@ -361,6 +406,8 @@ const _standRockHeels = BodyScore(
     'ryaw': [0, 6],
     'lp': [0, 0, 0.9, 13, 1.5, 13, 2.2, 0, 2.9, -9, 3.4, -9, 4.0, 0],
     'rp': [0, 0, 0.9, 13, 1.5, 13, 2.2, 0, 2.9, -9, 3.4, -9, 4.0, 0],
+    // (the legs stay straight: the body goes up with the heels)
+    'py': [0, 0, 0.9, 0.03, 1.5, 0.03, 2.2, 0, 4.0, 0],
     'pz': [
       0,
       0,
@@ -452,7 +499,11 @@ const _standStretch = BodyScore(
     'lp': [0, 0, 1.0, 0, 1.7, 12, 2.9, 12, 3.6, 0, 6.5, 0],
     'rp': [0, 0, 1.0, 0, 1.7, 12, 2.9, 12, 3.6, 0, 6.5, 0],
     'pz': [0, 0, 1.7, 0.035, 2.9, 0.035, 3.6, 0, 6.5, 0],
-    'py': [0, -0.01, 1.0, -0.012, 3.6, -0.02, 4.4, -0.01, 6.5, -0.01],
+    // (up on straight legs as the heels leave the floor)
+    'py': [
+      0, -0.01, 1.0, -0.012, 1.7, 0.022, 2.9, 0.022, 3.6, -0.02, 4.4, //
+      -0.01, 6.5, -0.01,
+    ],
     'pp': [0, 0, 1.7, -5, 2.9, -6, 3.6, 2, 4.6, 0, 6.5, 0],
   },
   j: {
@@ -499,7 +550,9 @@ HandGoal? _stretchHand(HandScene s, double side) {
   // (let down out to the sides, clear of the body, to where they hang)
   final down = _smooth(_key([(2.9, 0), (4.1, 1)], s.t));
   final sh = (s.at('upperArmL') + s.at('upperArmR')) / 2.0;
-  final out = math.sin(math.pi * up) * 0.24 + 0.1 + 0.2 * down;
+  // (up beside the head, however big it is, not through it)
+  final beside = math.max(0.1, _headHalf(s) / s.k + 0.05);
+  final out = math.sin(math.pi * up) * 0.24 + beside + 0.2 * down;
   return HandGoal(
     sh +
         _v(

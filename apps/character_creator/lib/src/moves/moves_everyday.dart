@@ -46,9 +46,21 @@ part 'moves_everyday_work.dart';
 /// its top ([x], [top], [z]) and how wide ([w], along X) and deep ([d],
 /// along Z) the top is; base figure metres from the root.
 class Furniture {
-  const Furniture(this.kind, this.x, this.top, this.z, this.w, this.d);
+  const Furniture(
+    this.kind,
+    this.x,
+    this.top,
+    this.z,
+    this.w,
+    this.d, {
+    this.out = 0,
+  });
   final String kind;
   final double x, top, z, w, d;
+
+  /// How much further ahead (+Z) it stands while the figure sits down to
+  /// it or gets up: a table is drawn in over the knees once she sits.
+  final double out;
 }
 
 /// A thing a hand holds in a move: [item] (what a game shows: `glass`,
@@ -1084,6 +1096,12 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
             'kind': f.kind,
             'at': [_r4(f.x * k), _r4(f.top * k), _r4(f.z * k)],
             'size': [_r4(f.w * k), _r4(f.d * k)],
+            if (f.out > 0)
+              'pushedOut': [
+                _r4(f.x * k),
+                _r4(f.top * k),
+                _r4((f.z + f.out) * k),
+              ],
             if (i == 0 && e.seatAt != null) 'rests': true,
           },
       ],

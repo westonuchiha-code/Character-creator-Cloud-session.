@@ -8,7 +8,12 @@ part of 'moves_everyday.dart';
 /// The bench behind (its seat's top, front edge and depth) and the
 /// table ahead (its top, near edge and depth); base figure.
 const _seatTop = 0.45, _seatFront = -0.14, _seatDeep = 0.4, _seatWide = 1.5;
-const _tableTop = 0.72, _tableEdge = 0.24, _tableDeep = 0.7, _tableWide = 1.2;
+
+/// The table is drawn in over the knees, so the fore arms lie on it (its
+/// edge clear of the widest belly, see the test); while
+/// she sits down or gets up it stands [_tableOut] further off.
+const _tableTop = 0.72, _tableEdge = 0.0, _tableDeep = 0.7, _tableWide = 1.2;
+const _tableOut = 0.24;
 const _seatBench = Furniture(
   'bench',
   0,
@@ -24,6 +29,7 @@ const _table = Furniture(
   _tableEdge + _tableDeep / 2,
   _tableWide,
   _tableDeep,
+  out: _tableOut,
 );
 
 /// Seated: where the hips are, and the feet flat under the knees.
@@ -112,7 +118,7 @@ HandGoal? _onTable(
   double side,
   double by, {
   double x = 0.13,
-  double z = 0.14,
+  double z = 0.06,
 }) {
   if (by <= 0) return null;
   return HandGoal(
@@ -184,14 +190,14 @@ final _benchTalk = BodyScore(
 );
 
 const _benchTalkR = <_Gest>[
-  (0.0, 0.1, -0.3, 0.26, 1),
-  (0.8, 0.02, -0.24, 0.32, 1),
-  (1.6, 0.12, -0.3, 0.28, 1),
-  (2.4, 0.0, -0.22, 0.32, 1),
-  (3.4, 0.1, -0.34, 0.24, 1),
-  (4.4, 0.02, -0.24, 0.32, 1),
-  (5.4, 0.14, -0.28, 0.28, 1),
-  (6.4, 0.1, -0.3, 0.26, 1),
+  (0.0, 0.16, -0.17, 0.27, 1),
+  (0.8, 0.09, -0.09, 0.32, 1),
+  (1.6, 0.2, -0.16, 0.29, 1),
+  (2.4, 0.08, -0.07, 0.32, 1),
+  (3.4, 0.18, -0.2, 0.25, 1),
+  (4.4, 0.09, -0.1, 0.32, 1),
+  (5.4, 0.22, -0.13, 0.28, 1),
+  (6.4, 0.16, -0.17, 0.27, 1),
 ];
 
 /// Listening, seated on the bench (loop): leaning forward with the
@@ -248,17 +254,34 @@ final _tableTalk = BodyScore(
   },
 );
 
-const _tableTalkR = <_Gest>[
-  (0.0, 0.14, -0.14, 0.3, 1),
-  (0.9, 0.2, -0.08, 0.34, 1),
-  (1.8, 0.1, -0.12, 0.36, 1),
-  (2.7, 0.24, -0.1, 0.3, 1),
-  (3.6, 0.14, -0.16, 0.28, 1),
-  (4.5, 0.1, -0.04, 0.3, 1),
-  (5.4, 0.22, -0.1, 0.34, 1),
-  (6.3, 0.12, -0.12, 0.34, 1),
-  (7.2, 0.14, -0.14, 0.3, 1),
-];
+/// The right hand talking over the table: (time, out to the right, over
+/// its top, past its edge), base figure.
+HandGoal _tableTalkRight(HandScene s) {
+  double key(double Function((double, double, double, double)) of) => _key([
+    for (final g in const [
+      (0.0, 0.17, 0.09, 0.1),
+      (0.9, 0.22, 0.16, 0.13),
+      (1.8, 0.12, 0.1, 0.16),
+      (2.7, 0.27, 0.14, 0.11),
+      (3.6, 0.17, 0.07, 0.08),
+      (4.5, 0.13, 0.19, 0.12),
+      (5.4, 0.25, 0.12, 0.14),
+      (6.3, 0.14, 0.11, 0.14),
+      (7.2, 0.17, 0.09, 0.1),
+    ])
+      (g.$1, of(g)),
+  ], s.t);
+  return HandGoal(
+    s.base(
+      -key((g) => g.$2),
+      _tableTop + key((g) => g.$3),
+      _tableEdge - 0.04 + key((g) => g.$4),
+    ),
+    palm: _v(0.35, 0.6, 0.25),
+    fingers: _v(0.15, 0.1, 0.9),
+    pole: _v(-0.7, -0.7, -0.3),
+  );
+}
 
 /// Listening at a table (loop): leaning on both fore arms, the hands
 /// one over the other on the table, nods, a look down at the hands.
@@ -311,7 +334,9 @@ Everyday _seatMove(
   group: 'townSeat',
 );
 
-double _sitHands(double t) => _smooth(_key([(1.5, 0), (2.2, 1)], t));
+/// The hands go onto the thighs as the knees bend, and ride down on them
+/// (clear of the seat the hips come down on).
+double _sitHands(double t) => _smooth(_key([(0.35, 0), (1.0, 1)], t));
 
 /// The sitting and talking moves.
 final everydaySeat = <Everyday>[
@@ -359,8 +384,8 @@ final everydaySeat = <Everyday>[
     _tableTalk,
     table: true,
     left: (s) => _onTable(s, 1, 1),
-    right: (s) => _gesture(s, -1, _tableTalkR, up: 0.6),
-    workAt: (0, 0.95, _tableEdge + _tableDeep + 0.36),
+    right: _tableTalkRight,
+    workAt: (0, 0.95, 2 * _tableEdge + _tableDeep + 0.24),
   ),
   _seatMove(
     'tableListen',
@@ -368,9 +393,9 @@ final everydaySeat = <Everyday>[
     7.0,
     _tableListen,
     table: true,
-    left: (s) => _onTable(s, 1, 1, x: 0.05, z: 0.16),
-    right: (s) => _onTable(s, -1, 1, x: 0.03, z: 0.13),
-    workAt: (0, 0.95, _tableEdge + _tableDeep + 0.36),
+    left: (s) => _onTable(s, 1, 1, x: 0.05, z: 0.08),
+    right: (s) => _onTable(s, -1, 1, x: 0.03, z: 0.06),
+    workAt: (0, 0.95, 2 * _tableEdge + _tableDeep + 0.24),
   ),
   _seatMove(
     'benchUp',

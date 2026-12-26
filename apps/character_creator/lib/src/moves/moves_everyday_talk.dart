@@ -68,7 +68,7 @@ HandGoal? _atMouth(HandScene s, double side, double by, {double shield = 0}) {
   final up = s.way('head', _v(0, 1, 0));
   final left = s.way('head', _v(1, 0, 0));
   final chin =
-      s.lips - up * (1.25 * d) + ahead * (0.35 * d) + left * (side * 0.2 * d);
+      s.lips - up * (0.95 * d) + ahead * (0.12 * d) + left * (side * 0.2 * d);
   final beside =
       s.lips + left * (side * 1.25 * d) + ahead * (0.15 * d) - up * (0.5 * d);
   return HandGoal(

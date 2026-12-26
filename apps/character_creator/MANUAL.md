@@ -604,7 +604,8 @@ character: they only change how it is shown.*
   behind a hand, listen and nod, listen doubtfully with a hand at the
   chin, laugh along. Two people at the exported talking distance never
   touch, whatever they are doing.
-  *Scene beats* (short, from standing and back): point the way, beckon,
+  *Scene beats* (short, from standing and back): point the way, beckon
+  (the hand out palm up, drawn in beside the face twice),
   step back in surprise, look up at something huge, look down over an
   edge, kneel down to a child (then talk on one knee as a loop, and get
   up), a hand to the heart, keep a lookout with a hand over the eyes
@@ -614,7 +615,8 @@ character: they only change how it is shown.*
   *Sitting and talking*: sit down on a bench (starts standing with the
   bench behind, like the stool and the sofa), sit there (loop), talk and
   listen on the bench (loops, turned to someone beside), talk and listen
-  at a table (loops, the fore arms on it), get up. Every seated loop has
+  at a table (loops, the fore arms on it: the table is drawn in close, and
+  the exported file says where it stands while sitting down), get up. Every seated loop has
   the same hips and feet, so they cross-fade into one another.
   The stage shows the character alone (no furniture, empty hands); the
   exported .glb says for each clip where the stool, counter, sofa or bed
