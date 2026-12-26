@@ -383,6 +383,13 @@ Effects
 18. ✅ DONE (2026-12-19) **Field effects**: rain, snow, save-point glow, treasure sparkle, exit
     markers (2D + voxel, like the battle effects).
 
+JRPG demo gaps (owner, 2026-12-26, verbatim: "I want to start filling in any gaps that we have in this Creator so that we could create a jrpg with this game as the reference"; asked whether to start these four jobs: "Yes"). Source: apps/character_creator/docs/JRPG_GAP_STUDY.md
+J1. **Unstick finished work**: whole dungeons/buildings with their join file, item icons, fonts, screen pieces, fresh dungeons, all exportable. IN PROGRESS (cloud, branch unstick-exports).
+J2. **Wasteland outdoors**: desert ground and dunes, cactus, dead trees, bones, scrap, ruins, our own cars as wrecks, tent, sandstorm, a ready area and battle setting. IN PROGRESS (cloud, branch wasteland).
+J3. **Town rooms**: bar, weapon shop, bounty office, inn and their pieces. After J2 (same kit).
+J4. **Shooting effects and screen pieces**: gun flashes, tracers, cannon blasts, hits; wanted poster, item and command icons, vehicle panel, mail. When a session is free.
+Waiting on the owner's ideas, one at a time (NOT started): the fighting vehicle, guns on foot, the dog and machine enemies, wasteland clothes.
+
 ## Questions for the owner (not steps until the owner says)
 - More body types (older people, very large)?
 - A boat or airship for world travel? (The JRPG probably has no cars.)
