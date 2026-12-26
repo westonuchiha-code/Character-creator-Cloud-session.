@@ -419,11 +419,6 @@ void main() {
     () async {
       // (An eye's walls follow the bumps of the ferrule under it: cut wrongly
       // into triangles, some would lie back over the others.)
-      String tri(Float32List p, Uint32List i, int t) => ([
-        for (var k = 0; k < 3; k++)
-          [for (var c = 0; c < 3; c++) (p[i[t * 3 + k] * 3 + c] * 1e5).round()]
-              .join(','),
-      ]..sort()).join(' ');
       final bad = <String>[];
       var seen = 0;
       for (final e in _everyFace()) {
@@ -439,7 +434,7 @@ void main() {
             for (var t = 0; t < model.triangleCount; t++)
               if (model.pieces[model.trianglePieces[t]].slot ==
                   WeaponSlot.brushFace)
-                tri(model.mesh.positions, model.mesh.indices, t),
+                _triangleKey(model.mesh.positions, model.mesh.indices, t),
           };
           final found = <String>{};
           void read(Node node) {
@@ -448,7 +443,7 @@ void main() {
             if (m == null) return;
             final p = m.positions, n = m.normals, i = m.indices;
             for (var t = 0; t < m.triangleCount; t++) {
-              final key = tri(p, i, t);
+              final key = _triangleKey(p, i, t);
               if (!mine.contains(key)) continue;
               found.add(key);
               seen++;
@@ -469,6 +464,66 @@ void main() {
         }
       }
       expect(seen, greaterThan(20000));
+      expect(bad, isEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 10)),
+  );
+
+  test(
+    'an eye is a whole disc, no notch in its side, read back from its .glb',
+    () async {
+      // (Its sides end on the ferrule's skin, or where that falls away at
+      // one depth: a side that stepped from one to the other, or up over a
+      // clear ferrule's wire, was seen as a bite out of the eye.)
+      final bad = <String>[];
+      var eyes = 0;
+      for (final e in _everyFace()) {
+        // (Button eyes on every ferrule, googly ones too on a clear one: on
+        // a solid one what is inside the ferrule could have a hole and no
+        // one would see it.)
+        final face = e.partAt(WeaponSlot.brushFace)!.id;
+        final clear = e.partAt(WeaponSlot.ferrule)!.id == 'clear';
+        if (face != 'button' && !(face == 'googly' && clear)) continue;
+        final head = e.partAt(WeaponSlot.bristles)!.option('size')!;
+        for (final size in [head.min, 0.6, 1.0, 2.0, head.max]) {
+          final d = e.withOption(WeaponSlot.bristles, head, size);
+          final model = buildWeaponModel(d)!;
+          final mine = {
+            for (var t = 0; t < model.triangleCount; t++)
+              if (model.pieces[model.trianglePieces[t]].slot ==
+                  WeaponSlot.brushFace)
+                _triangleKey(model.mesh.positions, model.mesh.indices, t),
+          };
+          final found = <List<Vector3>>[];
+          void read(Node node) {
+            node.children.forEach(read);
+            final m = node.mesh;
+            if (m == null) return;
+            for (var t = 0; t < m.triangleCount; t++) {
+              if (!mine.contains(_triangleKey(m.positions, m.indices, t))) {
+                continue;
+              }
+              found.add([
+                for (var k = 0; k < 3; k++)
+                  Vector3.array(m.positions, m.indices[t * 3 + k] * 3),
+              ]);
+            }
+          }
+
+          read((await loadGltfModel(exportGearGlb(d)!, name: d.type)).node);
+          for (final side in const [-1, 1]) {
+            final step = _worstStep([
+              for (final t in found)
+                if ((t[0].y + t[1].y + t[2].y) * side > 0) t,
+            ]);
+            eyes++;
+            if (step == null || step > _maxStep) {
+              bad.add('${_faceLabel(d)} head $size: $step');
+            }
+          }
+        }
+      }
+      expect(eyes, greaterThanOrEqualTo(500));
       expect(bad, isEmpty);
     },
     timeout: const Timeout(Duration(minutes: 10)),
@@ -730,4 +785,122 @@ class _Framed extends WeaponChecker {
     n.position = n.position + right * (by.$1 * px) + up * (by.$2 * px);
     return (scene, camera, n);
   }
+}
+
+/// The three corners of triangle [t], in any order, as a key.
+String _triangleKey(Float32List p, Uint32List i, int t) => ([
+  for (var k = 0; k < 3; k++)
+    [for (var c = 0; c < 3; c++) (p[i[t * 3 + k] * 3 + c] * 1e5).round()]
+        .join(','),
+]..sort()).join(' ');
+
+/// The most an eye's side may step up or down from one place to the next
+/// (a 128th of the way round it), of the eye's radius.
+const _maxStep = 0.2;
+
+/// The biggest step along the lower edge of any side of the eye made of
+/// [triangles], of its radius; null if its top is not a whole octagon, or
+/// a side has a hole in it.
+double? _worstStep(List<List<Vector3>> triangles) {
+  Vector3 turn(List<Vector3> t) => (t[1] - t[0]).cross(t[2] - t[0]);
+  // Its top: the widest of its planes.
+  final planes = <String, List<List<Vector3>>>{};
+  for (final t in triangles) {
+    final c = turn(t);
+    if (c.length < 1e-9) continue;
+    final n = c.normalized();
+    planes
+        .putIfAbsent(
+          [
+            for (final v in [n.x, n.y, n.z]) (v * 50).round(),
+            (n.dot(t[0]) * 5000).round(),
+          ].join(' '),
+          () => [],
+        )
+        .add(t);
+  }
+  // (Its two corners furthest apart.)
+  (Vector3, Vector3) across(List<List<Vector3>> l) {
+    final points = [for (final t in l) ...t];
+    var best = (points[0], points[1]);
+    for (final p in points) {
+      for (final q in points) {
+        if ((p - q).length > (best.$1 - best.$2).length) best = (p, q);
+      }
+    }
+    return best;
+  }
+
+  List<List<Vector3>>? top;
+  var wide = 0.0;
+  for (final l in planes.values) {
+    final (a, b) = across(l);
+    // (Looking out from the brush: not its underside.)
+    if (turn(l.first).dot(Vector3(a.x, a.y, 0)) <= 0) continue;
+    if ((a - b).length > wide) {
+      wide = (a - b).length;
+      top = l;
+    }
+  }
+  if (top == null) return null;
+  final n = turn(top.first).normalized();
+  final points = [for (final t in top) ...t];
+  final (one, other) = across(top);
+  final c = (one + other) / 2, r = wide / 2;
+  final right = (one - c).normalized();
+  final up = n.cross(right);
+  // The eight corners of it, all there.
+  final corners = [
+    for (var k = 0; k < 8; k++)
+      c +
+          right * (r * math.cos(k * math.pi / 4)) +
+          up * (r * math.sin(k * math.pi / 4)),
+  ];
+  for (final q in corners) {
+    if (!points.any((p) => (p - q).length < r * 0.02)) return null;
+  }
+  // How far down each side goes, at 16 places along it.
+  final depths = <double>[];
+  for (var k = 0; k < 8; k++) {
+    final a = corners[k], b = corners[(k + 1) % 8];
+    final along = (b - a).normalized(), long = (b - a).length;
+    final out = along.cross(n);
+    final wall = [
+      for (final t in triangles)
+        if (t.every((p) => (p - a).dot(out).abs() < r * 0.02))
+          [for (final p in t) ((p - a).dot(along), -(p - a).dot(n))],
+    ];
+    for (var q = 0; q < 16; q++) {
+      final x = long * (q + 0.5) / 16;
+      final spans = <(double, double)>[];
+      for (final t in wall) {
+        final ys = <double>[];
+        for (var i = 0; i < 3; i++) {
+          final (x0, y0) = t[i];
+          final (x1, y1) = t[(i + 1) % 3];
+          if ((x0 - x) * (x1 - x) < 0) {
+            ys.add(y0 + (y1 - y0) * (x - x0) / (x1 - x0));
+          }
+        }
+        if (ys.length == 2) {
+          spans.add((ys.reduce(math.min), ys.reduce(math.max)));
+        }
+      }
+      spans.sort((a, b) => a.$1.compareTo(b.$1));
+      var down = 0.0;
+      for (final (y0, y1) in spans) {
+        if (y0 > down + r * 0.02) return null;
+        down = math.max(down, y1);
+      }
+      depths.add(down);
+    }
+  }
+  var worst = 0.0;
+  for (var i = 0; i < depths.length; i++) {
+    // (Not from one side to the next: on a solid ferrule each has its own
+    // root, as deep as it needs, inside the ferrule.)
+    if (i % 16 == 15) continue;
+    worst = math.max(worst, (depths[i + 1] - depths[i]).abs() / r);
+  }
+  return worst;
 }

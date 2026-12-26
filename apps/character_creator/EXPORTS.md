@@ -3189,6 +3189,16 @@ file extras), held in the right fist like a sword: the handle runs along
 **+Z** through the fist (the origin), the bristles' tip at +Z; a flat
 head is wide along Y and thin along X. `carry` is `rightHand`.
 
+A brush with a face (googly, sleepy or button eyes) has it modelled on the
+ferrule in the .glb, each eye a whole disc whose sides end on the
+ferrule's skin. The Creator works out a drawing order for its own
+previews of such a brush (Classic renderer, and any clear ferrule; about
+0.2-0.3 s on a solid ferrule, 0.4-0.6 s on a clear one, in the
+background). That order is not in the .glb and the export does not run
+it: a game with a depth buffer needs nothing for a solid ferrule, and
+draws the clear one (its `clear_<kind>` material) after the solid parts,
+as with any see-through material.
+
 Ten type ids (`type`): `flatBrush`, `inkBrush`, `giantBrush`,
 `glassQuill`, `fanBrush`, `houseBrush`, `striperBrush`, `combBrush`,
 `decoBrush`, `mopStaff`.
