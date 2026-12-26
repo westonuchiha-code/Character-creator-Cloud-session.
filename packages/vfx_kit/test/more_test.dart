@@ -58,6 +58,13 @@ void main() {
       'Hits',
       'Monster attacks',
       'Magic sizes',
+      'Weather',
+    ]);
+    expect(weatherEffects.map((e) => e.name), [
+      'rain_heavy',
+      'blizzard',
+      'ash_fall',
+      'fog_drift',
     ]);
     expect(smallSpells.map((e) => e.name), [
       for (final e in _elements) 'vape_${e}_small',
@@ -625,6 +632,81 @@ void main() {
         );
       }
     }
+  });
+
+  test('weather: tiles that meet on every edge, each going its own way', () {
+    for (final fx in weatherEffects) {
+      expect(fx.loop && fx.tile, isTrue, reason: fx.name);
+      expect(fx.billboardMetres, 2.0);
+      expect(fx.strip, fx.name == 'fog_drift');
+      final n = exportFrameSize(fx);
+      final edges = {'left': 0, 'right': 0, 'top': 0, 'bottom': 0};
+      for (final f in renderFrames(fx, size: n)) {
+        void look(String e, int x, int y) {
+          if (f.rgba[(y * n + x) * 4 + 3] >= 60) edges[e] = edges[e]! + 1;
+        }
+
+        for (var i = 0; i < n; i++) {
+          look('left', 0, i);
+          look('right', n - 1, i);
+          look('top', i, 0);
+          look('bottom', i, n - 1);
+        }
+      }
+      // As much crosses one edge as the one it meets, near enough.
+      expect(edges['left'], greaterThan(40), reason: fx.name);
+      expect(
+        edges['right']! / edges['left']!,
+        inInclusiveRange(0.6, 1.6),
+        reason: fx.name,
+      );
+      if (fx.strip) {
+        expect(edges['top'], 0, reason: fx.name);
+      } else {
+        expect(edges['top'], greaterThan(40), reason: fx.name);
+        expect(
+          edges['bottom']! / edges['top']!,
+          inInclusiveRange(0.6, 1.6),
+          reason: fx.name,
+        );
+      }
+    }
+    (double, double) way(VfxEffect fx) {
+      var x = 0.0, y = 0.0, n = 0;
+      for (final p in particlesAt(fx, 0.2)) {
+        x += p.vx;
+        y += p.vy;
+        n++;
+      }
+      return (x / n, y / n);
+    }
+
+    // Rain drives down, harder than the light one, and there is more of
+    // it; a blizzard goes across; ash comes down slower than either.
+    final (_, light) = way(rain);
+    final (rx, ry) = way(rainHeavy);
+    expect(ry, lessThan(light * 1.5));
+    expect(ry.abs(), greaterThan(rx.abs() * 3));
+    int lit(VfxEffect fx) => renderFrame(fx, 0.2, size: 96).litPixels;
+    expect(lit(rainHeavy), greaterThan(lit(rain) * 3));
+    expect(rainHeavy.duration, rain.duration);
+    final (bx, by) = way(blizzard);
+    expect(bx.abs(), greaterThan(by.abs() * 2));
+    final (_, ay) = way(ashFall);
+    expect(ay, lessThan(0));
+    expect(ay, greaterThan(-1.5));
+    // Embers in the ash keep their glow whatever the tint.
+    expect(ashFall.emitters.where((e) => e.ownColour), hasLength(1));
+    // The fog lies in the bottom metre or so, going left, with gaps.
+    final n = exportFrameSize(fogDrift);
+    for (final f in renderFrames(fogDrift, size: n)) {
+      for (var y = 0; y < n * 2 ~/ 5; y++) {
+        for (var x = 0; x < n; x++) {
+          expect(f.rgba[(y * n + x) * 4 + 3], lessThan(60));
+        }
+      }
+    }
+    expect(way(fogDrift).$1, lessThan(0));
   });
 
   test('recoloured: same frame size, the tint\'s colour in what is drawn', () {

@@ -6895,6 +6895,28 @@ left/right on the Effects screen recolours them). Tests as Hits above;
 review sheet: `dart run tool/shooting_sheet.dart <dir>
 vape_fire_small,vape_ice_small,vape_lightning_small,vape_wind_small,vape_earth_small,vape_water_small,vape_holy_small,vape_dark_small`.
 
+### Weather
+
+Weather a scene can loop for as long as it likes, the Effects screen's
+**Weather** group. Already in the library and not made again: light
+rain (`rain`), rain landing on the ground (`rain_splashes`), snow
+(`snow`), a sandstorm (`sandstorm`, with `dust_blowing` along the
+ground), falling leaves (`leaves_fall`). New:
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `rain_heavy` | **loop, tile**: long thick drops driving down at a slant, dark ones behind, pale ones in front | one 2 m tile from the ground up (`feet`), side by side and stacked like `rain`; lay `rain_splashes` under it: both loops are 0.67 s, so they keep in step (two rows of it a little apart suit the harder rain) |
+| `blizzard` | **loop, tile**: snow driven nearly level, fat flakes tumbling, long blue-grey wind lines and drifts | a 2 m tile like `snow` |
+| `ash_fall` | **loop, tile**: black, grey and pale flakes turning over as they sway down, a few embers glowing on and off | a 2 m tile like `snow` |
+| `fog_drift` | **loop, tile, strip**: long flat banks of fog sliding past each other at two speeds, gaps between them | a 2 m strip along the ground (`feet`), the fog in its bottom 1 m: lay it side by side once, not stacked; a second row further back, moved half a tile, thickens it |
+
+The wind in all four blows to the left: mirror the frames for the other
+way. All can be recoloured on the Effects screen (a red rain, a green
+fog); the embers in the ash keep their glow. Files and frame sizes as
+the hits above, 96 pixels for the 2 m. Tests as Hits above; review
+sheet: `dart run tool/shooting_sheet.dart <dir>
+rain_heavy,blizzard,ash_fall,fog_drift`.
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
