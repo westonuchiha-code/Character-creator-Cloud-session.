@@ -1147,7 +1147,6 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
             name: '${p.name}$bloodNodeSuffix',
             mesh: over,
             material: blood,
-            depthBias: 0.012 + (p.plastic ? 0.03 : 0),
             sortGroup: carSortGroup,
             sortSlack: carSortSlack,
           ),

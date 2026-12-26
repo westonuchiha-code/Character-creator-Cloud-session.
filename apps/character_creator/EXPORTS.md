@@ -2259,9 +2259,15 @@ materials a **detail texture** on UV2 (`detail_enabled`, `detail_uv_layer
 alpha as its mask). One level for the whole car is the plain case; a
 game that wants a bloody bonnet on a clean car sets the picture on that
 part's meshes alone. In this repo: `CarGlbSwitches.loadBlood()` once,
-then `blood = BloodLevel.heavy` (it draws the bloody faces again just
-over each mesh, under the mesh's own node, so they open, hide and come
-off with it).
+then `blood = BloodLevel.heavy` (it draws the bloody faces again 1.2 mm
+off each mesh along its normals, under the mesh's own node, so they open,
+hide and come off with it; an engine with a depth buffer can lay them
+flush with a depth offset instead).
+
+A file made **without the damage stages** (the lean one) holds only what
+its design shows: no blood pictures and no `TEXCOORD_1` on a clean car,
+and only the design's own level on a bloody one. `extras.blood.switchable`
+says which file it is (true: all three levels are in it).
 
 No wipers are modelled, so the wipers' sweep is part of the medium and
 heavy pictures, not something a game turns on. The blood does not dry or

@@ -21,7 +21,13 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
-    show ExportBox, FacetLook, argbToPng, turnNoseXToZ, turnNoseXToZList;
+    show
+        ExportBox,
+        FacetLook,
+        argbToPalettePng,
+        argbToPng,
+        turnNoseXToZ,
+        turnNoseXToZList;
 import 'package:engine3d/engine3d.dart'
     show Clear, Vector3, linearChannel, renderLookJson;
 import 'package:room_kit/room_kit.dart' show roomTextures;
@@ -126,7 +132,8 @@ Uint8List _png(Uint32List page, int size) {
 /// [m] as a .glb, its pages filtered as [look] draws them (pure: run it
 /// with `runInBackground`). [damage]: every damage stage of every part
 /// in the file, the design's shown and the rest hidden, to be switched
-/// (EXPORTS.md, Cars: Damage); without it, only the design's stages, as
+/// (EXPORTS.md, Cars: Damage) and every level of blood (Cars: Blood);
+/// without it, only the design's stages and its own level of blood, as
 /// the creator draws them, and nothing to switch.
 Uint8List exportCarGlb(
   CarModel m, {
@@ -271,7 +278,13 @@ Uint8List exportCarGlb(
   final bloodSource = m.bloodSource ?? BloodSource(m.undamaged);
   // (A piece of the cabin, the engine bay, a picture or a room's
   // texture never takes any: it carries no second coordinates.)
-  bool bloodCoords(CarPiece p) => bloodLandsOn(p);
+  // (Without the damage stages the file holds only what the design
+  // shows: its own level of blood, or none of it.)
+  final bloodKept = [
+    for (final level in BloodLevel.values.skip(1))
+      if (damage || level == m.blood) level,
+  ];
+  bool bloodCoords(CarPiece p) => bloodKept.isNotEmpty && bloodLandsOn(p);
   // (Each damage stage's page, by stage.)
   final stageMats = <int, int>{};
   // (Each interior condition's page, by stage.)
@@ -786,24 +799,26 @@ Uint8List exportCarGlb(
   // ---- the blood's pictures, a level each, and a material that lays
   // each over a part by its second coordinates (EXPORTS.md, Cars: Blood).
   final bloodLevels = <String, Object?>{};
-  {
+  if (bloodKept.isNotEmpty) {
     final pages = bloodSource.pages([
       for (final p in shown)
         if (bloodCoords(p)) p,
     ]);
-    for (final level in BloodLevel.values.skip(1)) {
+    for (final level in bloodKept) {
       final name = 'blood ${level.name}';
       sizes[name] = [bloodTexels, bloodTexels];
       images.add({
         'name': name,
         'mimeType': 'image/png',
         'bufferView': view(
-          argbToPng(
-            pages[level.index - 1],
-            bloodTexels,
-            bloodTexels,
-            smallest: true,
-          ),
+          // (A few flat colours: a palette's byte a texel.)
+          argbToPalettePng(pages[level.index - 1], bloodTexels, bloodTexels) ??
+              argbToPng(
+                pages[level.index - 1],
+                bloodTexels,
+                bloodTexels,
+                smallest: true,
+              ),
         ),
       });
       textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
@@ -870,6 +885,9 @@ Uint8List exportCarGlb(
       'blood': {
         'level': m.blood.name,
         'levels': bloodLevels,
+        // (False in a file made without the damage stages: it holds
+        // only the design's own level, if any.)
+        'switchable': damage,
         'texCoord': 1,
         'size': [bloodTexels, bloodTexels],
         'filter': 'nearest',

@@ -56,6 +56,63 @@ enum BloodLevel {
       values.firstWhere((s) => s.name == name, orElse: () => none);
 }
 
+/// How far the blood's faces stand off the faces they lie on (a layer
+/// on a surface is never in its plane: docs/MODEL_RULES.md). Not a
+/// height the cars' own layers stand at (trim, glass and badges stand
+/// whole millimetres off their panels), so the blood on a panel is never
+/// in the plane of what is fixed to it.
+const bloodLift = 0.0012;
+
+/// [positions] moved [bloodLift] out along [normals]. Corners at one
+/// place that face much the same way move as one (along their normals'
+/// mean), so faces that meet still meet and none comes to lie over its
+/// neighbour; a sheet's two sides each go their own way.
+Float32List bloodLifted(Float32List positions, Float32List normals) {
+  final n = positions.length ~/ 3;
+  final groups = <(int, int, int), List<int>>{};
+  for (var i = 0; i < n; i++) {
+    (groups[(
+              (positions[i * 3] * 20000).round(),
+              (positions[i * 3 + 1] * 20000).round(),
+              (positions[i * 3 + 2] * 20000).round(),
+            )] ??=
+            [])
+        .add(i);
+  }
+  final out = Float32List(positions.length);
+  for (final g in groups.values) {
+    for (final i in g) {
+      final nx = normals[i * 3],
+          ny = normals[i * 3 + 1],
+          nz = normals[i * 3 + 2];
+      var x = 0.0, y = 0.0, z = 0.0;
+      for (final j in g) {
+        final mx = normals[j * 3],
+            my = normals[j * 3 + 1],
+            mz = normals[j * 3 + 2];
+        if (nx * mx + ny * my + nz * mz < 0.3) continue;
+        x += mx;
+        y += my;
+        z += mz;
+      }
+      final l = math.sqrt(x * x + y * y + z * z);
+      if (l < 1e-6) {
+        x = nx;
+        y = ny;
+        z = nz;
+      } else {
+        x /= l;
+        y /= l;
+        z /= l;
+      }
+      out[i * 3] = positions[i * 3] + x * bloodLift;
+      out[i * 3 + 1] = positions[i * 3 + 1] + y * bloodLift;
+      out[i * 3 + 2] = positions[i * 3 + 2] + z * bloodLift;
+    }
+  }
+  return out;
+}
+
 /// What the node drawing a piece's blood is called after the piece.
 const bloodNodeSuffix = '.blood';
 
@@ -198,6 +255,10 @@ class BloodSource {
     const n = bloodTexels;
     final out = [for (var l = 0; l < 3; l++) Uint32List(n * n)];
     final far = Float32List(n * n);
+    // (What shows at each texel, found first: the blood is worked out
+    // once a texel, for the face that wins it.)
+    final won = Float64List(n * n * 6);
+    final wonScreen = Uint8List(n * n);
     final cx = (_x0 + _x1) / 2, cy = _y0 - 0.4 * (_y1 - _y0);
     for (final p in pieces) {
       if (!bloodLandsOn(p)) continue;
@@ -212,14 +273,13 @@ class BloodSource {
         final d = (vb - vc) * (ua - uc) + (uc - ub) * (va - vc);
         if (d.abs() < 1e-9) continue;
         double pos(int i, int a) => m.positions[i * 3 + a] + p.position[a];
+        final ax = pos(ia, 0), ay = pos(ia, 1), az = pos(ia, 2);
+        final bx = pos(ib, 0), by = pos(ib, 1), bz = pos(ib, 2);
+        final kx = pos(ic, 0), ky = pos(ic, 1), kz = pos(ic, 2);
         // (The face's own way, from its corners: a smooth shell's
         // corners lean.)
-        final e1x = pos(ib, 0) - pos(ia, 0),
-            e1y = pos(ib, 1) - pos(ia, 1),
-            e1z = pos(ib, 2) - pos(ia, 2);
-        final e2x = pos(ic, 0) - pos(ia, 0),
-            e2y = pos(ic, 1) - pos(ia, 1),
-            e2z = pos(ic, 2) - pos(ia, 2);
+        final e1x = bx - ax, e1y = by - ay, e1z = bz - az;
+        final e2x = kx - ax, e2y = ky - ay, e2z = kz - az;
         var nx = e1y * e2z - e1z * e2y,
             ny = e1z * e2x - e1x * e2z,
             nz = e1x * e2y - e1y * e2x;
@@ -248,22 +308,40 @@ class BloodSource {
             final c = 1 - a - b;
             const e = -0.02;
             if (a < e || b < e || c < e) continue;
-            final qx = pos(ia, 0) * a + pos(ib, 0) * b + pos(ic, 0) * c;
-            final qy = pos(ia, 1) * a + pos(ib, 1) * b + pos(ic, 1) * c;
-            final qz = pos(ia, 2) * a + pos(ib, 2) * b + pos(ic, 2) * c;
+            final qx = ax * a + bx * b + kx * c;
+            final qy = ay * a + by * b + ky * c;
+            final qz = az * a + bz * b + kz * c;
             final dx = qx - cx, dy = qy - cy;
             final dist = dx * dx + dy * dy + qz * qz;
             final i = y * n + x;
             if (dist <= far[i]) continue;
             far[i] = dist;
-            final got = _blood(qx, qy, qz, nx, ny, nz, screen);
-            for (var l = 0; l < 3; l++) {
-              out[l][i] = got >> (8 * l) & 0xFF == 0
-                  ? 0
-                  : _tones[got >> (8 * l) & 0xFF];
-            }
+            won[i * 6] = qx;
+            won[i * 6 + 1] = qy;
+            won[i * 6 + 2] = qz;
+            won[i * 6 + 3] = nx;
+            won[i * 6 + 4] = ny;
+            won[i * 6 + 5] = nz;
+            wonScreen[i] = screen ? 2 : 1;
           }
         }
+      }
+    }
+    for (var i = 0; i < n * n; i++) {
+      if (wonScreen[i] == 0) continue;
+      final got = _blood(
+        won[i * 6],
+        won[i * 6 + 1],
+        won[i * 6 + 2],
+        won[i * 6 + 3],
+        won[i * 6 + 4],
+        won[i * 6 + 5],
+        wonScreen[i] == 2,
+      );
+      for (var l = 0; l < 3; l++) {
+        out[l][i] = got >> (8 * l) & 0xFF == 0
+            ? 0
+            : _tones[got >> (8 * l) & 0xFF];
       }
     }
     return out;
@@ -303,7 +381,7 @@ class BloodSource {
     }
     if (keep.isEmpty) return null;
     return Mesh(
-      positions: m.positions,
+      positions: bloodLifted(m.positions, m.normals),
       normals: m.normals,
       uvs: uv,
       indices: Uint32List.fromList(keep),

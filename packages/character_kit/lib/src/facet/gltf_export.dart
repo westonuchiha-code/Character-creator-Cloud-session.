@@ -1274,6 +1274,42 @@ Uint8List argbToPng(
   bool smallest = false,
 }) => _png(argb, width, height, smallest: smallest);
 
+/// [argb] (not premultiplied) as a PNG with a palette: for a picture of
+/// a few flat colours (up to 256, clear ones too), a byte a pixel, so it
+/// is written quickly and small. Null if it has more colours than that.
+Uint8List? argbToPalettePng(Uint32List argb, int width, int height) {
+  final index = <int, int>{};
+  final image = img.Image(
+    width: width,
+    height: height,
+    numChannels: 4,
+    withPalette: true,
+    paletteFormat: img.Format.uint8,
+  );
+  final data = image.toUint8List();
+  for (var i = 0; i < argb.length; i++) {
+    final c = argb[i];
+    var k = index[c];
+    if (k == null) {
+      if (index.length == 256) return null;
+      k = index[c] = index.length;
+    }
+    data[i] = k;
+  }
+  final palette = image.palette!;
+  for (final e in index.entries) {
+    final c = e.key;
+    palette.setRgba(
+      e.value,
+      (c >> 16) & 0xFF,
+      (c >> 8) & 0xFF,
+      c & 0xFF,
+      c >>> 24,
+    );
+  }
+  return img.encodePng(image, level: 9, filter: img.PngFilter.none);
+}
+
 /// The lip-sync mouths, from shut to wide open, with the sounds each is
 /// for (the eyes and brows at rest). The same five the Creator's Mood
 /// page shows and talks with.
@@ -1502,7 +1538,36 @@ bool _hasTransparency(Uint32List argb) {
   return false;
 }
 
+/// Pictures already packed, by what is in them: the same picture (a
+/// shared texture in file after file, a stage's picture in each of its
+/// states) is packed once. Packing is most of an export's time, and the
+/// same pixels always pack to the same bytes. The oldest go once the
+/// packed bytes kept pass [_pngKeptMost].
+final _pngKept = <(int, int, int, int, bool), Uint8List>{};
+var _pngKeptBytes = 0;
+const _pngKeptMost = 48 * 1024 * 1024;
+
 Uint8List _png(Uint32List argb, int w, int h, {bool smallest = false}) {
+  // (Two sums of every pixel, each its own way, with the size.)
+  var a = 0x9E3779B97F4A7C15, b = 0x51ED270B0B5F3A4D;
+  for (final v in argb) {
+    a = (a ^ v) * 0x100000001B3;
+    b = (b + v) * 0x9FB21C651E98DF25;
+    b ^= b >>> 29;
+  }
+  final key = (w, h, a, b, smallest);
+  final kept = _pngKept[key];
+  if (kept != null) return kept;
+  final png = _pngOf(argb, w, h, smallest: smallest);
+  _pngKept[key] = png;
+  _pngKeptBytes += png.length;
+  while (_pngKeptBytes > _pngKeptMost && _pngKept.length > 1) {
+    _pngKeptBytes -= _pngKept.remove(_pngKept.keys.first)!.length;
+  }
+  return png;
+}
+
+Uint8List _pngOf(Uint32List argb, int w, int h, {bool smallest = false}) {
   final opaque = !_hasTransparency(argb);
   final image = img.Image(width: w, height: h, numChannels: opaque ? 3 : 4);
   for (var y = 0; y < h; y++) {

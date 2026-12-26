@@ -13,7 +13,7 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 
 import 'damage/damage.dart' show DamageStage;
-import 'paint/blood.dart' show BloodLevel, bloodNodeSuffix;
+import 'paint/blood.dart' show BloodLevel, bloodLifted, bloodNodeSuffix;
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'lights.dart';
 import 'parts/tyres.dart' show TyreLean, tyreLeanOf;
@@ -410,14 +410,13 @@ class CarGlbSwitches {
       final over = Node(
         name: '${node.name}$bloodNodeSuffix',
         mesh: Mesh(
-          positions: m.positions,
+          positions: bloodLifted(m.positions, m.normals),
           normals: m.normals,
           uvs: uv,
           indices: Uint32List.fromList(keep),
           colors: m.colors,
         ),
         material: surface,
-        depthBias: 0.012,
         sortGroup: node.sortGroup,
         sortSlack: node.sortSlack,
       );

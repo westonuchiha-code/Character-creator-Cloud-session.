@@ -334,4 +334,52 @@ void main() {
       }
     }
   });
+
+  test('a file made without the damage stages holds only the design\'s '
+      'own blood: none of it on a clean car, one level on a bloody one', () {
+    for (final b in carBodies) {
+      final d = plainCar(b.id);
+      final full = _File(exportCarGlb(buildCarModel(d)));
+      expect((full.extras['blood'] as Map)['switchable'], isTrue);
+
+      final clean = _File(exportCarGlb(buildCarModel(d), damage: false));
+      final cb = clean.extras['blood'] as Map;
+      expect(cb['level'], 'none', reason: b.id);
+      expect(cb['levels'], isEmpty, reason: b.id);
+      expect(cb['switchable'], isFalse, reason: b.id);
+      expect(
+        (clean.json['images'] as List).where(
+          (i) => ((i as Map)['name'] as String).startsWith('blood'),
+        ),
+        isEmpty,
+        reason: b.id,
+      );
+      for (var i = 0; i < clean.meshes.length; i++) {
+        expect(clean.corners(i).$2, isNull, reason: '${b.id} mesh $i');
+      }
+
+      final heavy = d.copyWith(
+        parts: {...d.parts, BloodLevel.slot: BloodLevel.heavy.name},
+      );
+      final bloody = _File(exportCarGlb(buildCarModel(heavy), damage: false));
+      final bb = bloody.extras['blood'] as Map;
+      expect(bb['level'], 'heavy', reason: b.id);
+      expect((bb['levels'] as Map).keys, ['heavy'], reason: b.id);
+      expect(
+        [
+          for (final i in bloody.json['images'] as List)
+            if (((i as Map)['name'] as String).startsWith('blood')) i['name'],
+        ],
+        ['blood heavy'],
+        reason: b.id,
+      );
+      var mapped = 0;
+      for (var i = 0; i < bloody.meshes.length; i++) {
+        if (bloody.corners(i).$2 != null) mapped++;
+      }
+      expect(mapped, greaterThan(10), reason: b.id);
+      expect(clean.glb.length, lessThan(bloody.glb.length), reason: b.id);
+      expect(bloody.glb.length, lessThan(full.glb.length), reason: b.id);
+    }
+  });
 }
