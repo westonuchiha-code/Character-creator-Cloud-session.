@@ -3982,11 +3982,23 @@ class _Shell {
       q.y - r <= y1 &&
       far + r - math.sqrt(q.x * q.x + q.z * q.z) > least - 1e-4;
 
+  /// How far it reaches at each height, whichever way.
+  late final Float64List _reach = Float64List.fromList([
+    for (var i = 0; i < r.length; i += _round)
+      r.sublist(i, i + _round).reduce(math.max),
+  ]);
+
   /// How deep in it [q] (from the joint) is, straight out from the middle;
-  /// -1 where it is not beside it.
-  double deep(Vector3 q) {
+  /// -1 where it is not beside it, or no deeper than [least].
+  double deep(Vector3 q, [double least = -1]) {
     if (q.y < y0 || q.y > y1 || r.isEmpty) return -1;
-    final d = math.sqrt(q.x * q.x + q.z * q.z);
+    final sq = q.x * q.x + q.z * q.z;
+    // (told by how far out it is alone, for most: which way it lies takes
+    // the longest to find)
+    final h = ((q.y - y0) / math.max(y1 - y0, 1e-6) * _high).floor();
+    final most = _reach[h < _high ? h : _high - 1] - least + 1e-9;
+    if (most <= 0 || sq > most * most) return -1;
+    final d = math.sqrt(sq);
     if (d > far + 0.05) return -1;
     final reach = r[_bin(q)];
     return reach == 0 ? -1 : reach - d;
@@ -4102,7 +4114,9 @@ class _Sleeve {
         m.transform(q);
         q.add(wrist);
         if (q.y < wrist.y - 0.002) continue;
-        deepest = math.max(deepest, shell.deep(q) + off);
+        final deep = shell.deep(q, deepest - off) + off;
+        if (deep <= deepest) continue;
+        deepest = deep;
         if (deepest > most) return deepest;
       }
     }
@@ -4447,13 +4461,14 @@ bool _vape(
   // [hitZ].
   _In? hit;
   var hitX = 0.0, hitZ = 0.0;
-  double shellAt(List<_In> of, Vector3 p) {
-    var deepest = -1.0;
+  // (none, if it is no deeper than [least])
+  double shellAt(List<_In> of, Vector3 p, double least) {
+    var deepest = math.max(-1.0, least);
     hit = null;
     for (final f in of) {
       q.setFrom(p);
       f.inv.transform3(q);
-      final deep = f.shell.deep(q);
+      final deep = f.shell.deep(q, deepest);
       if (deep <= deepest) continue;
       deepest = deep;
       hit = f;
@@ -4510,7 +4525,7 @@ bool _vape(
     void look(Vector3 from, List<_In> of) {
       p.setFrom(from);
       m.transform3(p);
-      final deep = shellAt(of, p);
+      final deep = shellAt(of, p, deepest);
       if (headC != null) {
         c
           ..setFrom(p)
@@ -4621,7 +4636,7 @@ bool _vape(
         // beside the fist)
         if (near.isNotEmpty) {
           final (x, y, z) = (q.x, q.y, q.z);
-          final t = shellAt(near, q0..setFrom(q));
+          final t = shellAt(near, q0..setFrom(q), deepest);
           if (hit != null && t > deepest) {
             deepest = t;
             (within, inX, inZ) = (hit, hitX, hitZ);
