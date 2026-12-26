@@ -347,7 +347,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     );
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final name = await askWeaponName();
     if (name == null) return;
@@ -373,7 +373,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -505,7 +505,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
 
   /// The weapon or shield as its own .glb (EXPORTS.md), also kept in the
   /// Locker's 3D models.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final thumb = await picture(256);
     if (!mounted) return;
@@ -517,10 +517,10 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
       thumbnail: thumb,
     );
     if (msg != null && mounted) _snack(msg);
-  }
+  });
 
   /// The weapon as a picture, also kept in the Locker's Pictures.
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -544,13 +544,13 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   bool _iconBusy = false;
 
   /// A small menu picture of the weapon (icons.dart), saved to the
   /// Locker's Pictures under its name.
-  Future<void> makeIcon() async {
+  Future<void> makeIcon() => tellTrouble(_snack, () async {
     if (_iconBusy) return;
     final locker = Shell.of(context).locker;
     if (!locker.ready && !await locker.connect()) {
@@ -581,7 +581,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     } finally {
       _iconBusy = false;
     }
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(

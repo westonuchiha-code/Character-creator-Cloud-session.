@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:app_shell/app_shell.dart';
@@ -53,30 +54,88 @@ abstract final class Exports {
     Map<String, Uint8List> companions = const {},
   }) async {
     if (!direct(pad)) {
-      return exporter.exportFile(
+      return _told(
         fileName,
-        bytes,
-        mimeType: mimeType,
-        companions: companions,
+        () => exporter.exportFile(
+          fileName,
+          bytes,
+          mimeType: mimeType,
+          companions: companions,
+        ),
       );
     }
-    final dir = await folder();
-    await dir.create(recursive: true);
-    final base = p.basenameWithoutExtension(fileName);
-    final ext = p.extension(fileName);
-    var file = File(p.join(dir.path, fileName));
-    for (var n = 2; await file.exists(); n++) {
-      file = File(p.join(dir.path, '$base $n$ext'));
+    return _inTurn(
+      () => _told(fileName, () async {
+        final dir = await folder();
+        await dir.create(recursive: true);
+        final base = p.basenameWithoutExtension(fileName);
+        final ext = p.extension(fileName);
+        // (A name free for it and for the files that go with it.)
+        Future<bool> taken(String stem) async {
+          for (final e in [ext, ...companions.keys]) {
+            if (await File(p.join(dir.path, '$stem$e')).exists()) return true;
+          }
+          return false;
+        }
+
+        var stem = base;
+        for (var n = 2; await taken(stem); n++) {
+          stem = '$base $n';
+        }
+        await _write(dir, stem, {ext: bytes, ...companions});
+        return 'Saved $stem$ext in Documents/$folderName';
+      }),
+    );
+  }
+
+  static Future<void>? _last;
+
+  /// Runs [job] after the exports before it: each finds its own free name.
+  static Future<T> _inTurn<T>(Future<T> Function() job) async {
+    final before = _last;
+    final done = Completer<void>();
+    _last = done.future;
+    try {
+      await before;
+      return await job();
+    } finally {
+      if (identical(_last, done.future)) _last = null;
+      done.complete();
     }
-    final tmp = File('${file.path}.part');
-    await tmp.writeAsBytes(bytes, flush: true);
-    await tmp.rename(file.path);
-    // (Files that go with it: `<its name><suffix>` beside it.)
-    for (final e in companions.entries) {
-      await File(p.withoutExtension(file.path) + e.key)
-          .writeAsBytes(e.value, flush: true);
+  }
+
+  /// [job], or what to tell when the file cannot be written (a full disk,
+  /// a folder that is not allowed, a file open elsewhere).
+  static Future<String?> _told(
+    String fileName,
+    Future<String?> Function() job,
+  ) async {
+    try {
+      return await job();
+    } on FileSystemException catch (e) {
+      final why = e.osError?.message ?? e.message;
+      return 'Could not save $fileName${why.isEmpty ? '' : ': $why'}';
     }
-    return 'Saved ${p.basename(file.path)} in Documents/$folderName';
+  }
+
+  /// Writes [files] (by what follows [stem] in their names) in [dir], each
+  /// whole or not at all.
+  static Future<void> _write(
+    Directory dir,
+    String stem,
+    Map<String, Uint8List> files,
+  ) async {
+    for (final e in files.entries) {
+      final path = p.join(dir.path, '$stem${e.key}');
+      final tmp = File('$path.part');
+      try {
+        await tmp.writeAsBytes(e.value, flush: true);
+        await tmp.rename(path);
+      } on FileSystemException {
+        if (await tmp.exists()) await tmp.delete();
+        rethrow;
+      }
+    }
   }
 
   /// Exports [fileName] with the files that go with it ([companions],
@@ -102,20 +161,22 @@ abstract final class Exports {
         companions: companions,
       );
     }
-    final root = await folder();
-    var dir = Directory(p.join(root.path, folderLabel));
-    for (var n = 2; await dir.exists(); n++) {
-      dir = Directory(p.join(root.path, '$folderLabel $n'));
-    }
-    await dir.create(recursive: true);
-    final file = File(p.join(dir.path, fileName));
-    await file.writeAsBytes(bytes, flush: true);
-    for (final e in companions.entries) {
-      await File(p.withoutExtension(file.path) + e.key)
-          .writeAsBytes(e.value, flush: true);
-    }
-    return 'Saved ${1 + companions.length} files in '
-        'Documents/$folderName/${p.basename(dir.path)}';
+    return _inTurn(
+      () => _told(fileName, () async {
+        final root = await folder();
+        var dir = Directory(p.join(root.path, folderLabel));
+        for (var n = 2; await dir.exists(); n++) {
+          dir = Directory(p.join(root.path, '$folderLabel $n'));
+        }
+        await dir.create(recursive: true);
+        await _write(dir, p.basenameWithoutExtension(fileName), {
+          p.extension(fileName): bytes,
+          ...companions,
+        });
+        return 'Saved ${1 + companions.length} files in '
+            'Documents/$folderName/${p.basename(dir.path)}';
+      }),
+    );
   }
 
   /// Exports weapon or shield [d] as its own .glb (EXPORTS.md: its `grip`

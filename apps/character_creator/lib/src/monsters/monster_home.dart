@@ -317,7 +317,7 @@ class MonsterHomeState extends State<MonsterHome>
     'character creator',
   ];
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final was = ctl.design.name.trim();
     final name = await askSaveName(
@@ -352,7 +352,7 @@ class MonsterHomeState extends State<MonsterHome>
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -422,7 +422,7 @@ class MonsterHomeState extends State<MonsterHome>
   /// The monster as a .glb (monster_kit's `exportMonsterGlb`: facing +Z,
   /// skinned, every move a named clip; EXPORTS.md), to the exports folder
   /// and the Locker.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final glb = await runInBackground(monsterGlbVariantsJob, (
@@ -450,9 +450,9 @@ class MonsterHomeState extends State<MonsterHome>
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -476,7 +476,7 @@ class MonsterHomeState extends State<MonsterHome>
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(

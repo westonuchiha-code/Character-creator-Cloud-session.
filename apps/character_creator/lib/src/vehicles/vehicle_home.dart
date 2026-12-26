@@ -276,7 +276,7 @@ class VehicleHomeState extends State<VehicleHome>
     return bytes?.buffer.asUint8List();
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final was = ctl.design.name.trim();
     final name = await askSaveName(
@@ -311,7 +311,7 @@ class VehicleHomeState extends State<VehicleHome>
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -381,7 +381,7 @@ class VehicleHomeState extends State<VehicleHome>
   /// The vehicle as a 3D model with its game data beside it
   /// (`<name>.glb` and `<name>.vehicle.json`); the model is kept in the
   /// Locker's Models too.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final job = (d.toJson(), s.look.index);
@@ -395,13 +395,7 @@ class VehicleHomeState extends State<VehicleHome>
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
-    );
-    await Exports.save(
-      services.exporter,
-      '$base.vehicle.json',
-      utf8.encode(side),
-      pad: inputMode == InputMode.pad,
-      mimeType: 'application/json',
+      companions: {'.vehicle.json': utf8.encode(side)},
     );
     final locker = services.locker;
     if (locker.ready) {
@@ -415,9 +409,9 @@ class VehicleHomeState extends State<VehicleHome>
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -441,7 +435,7 @@ class VehicleHomeState extends State<VehicleHome>
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(

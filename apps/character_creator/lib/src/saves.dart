@@ -1,3 +1,4 @@
+import 'dart:io' show FileSystemException;
 import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart';
@@ -41,6 +42,30 @@ String freeName(String name, Iterable<String> taken) {
 /// A question's title.
 Widget questionTitle(BuildContext context, String text) =>
     Text(text, style: Cc.head(compactUi(context) ? 20 : 24, color: Cc.amber));
+
+/// Runs [job] (a save or an export), telling with [tell] when it could not
+/// be finished (the disk full, a folder gone or not allowed, a file open
+/// elsewhere): nothing said would look like it worked. The error itself
+/// goes on, to the error log.
+Future<void> tellTrouble(
+  void Function(String) tell,
+  Future<void> Function() job,
+) async {
+  try {
+    await job();
+  } on Object catch (e) {
+    final why = switch (e) {
+      FileSystemException(:final osError, :final message) =>
+        osError?.message ?? message,
+      _ => '',
+    };
+    tell(
+      'Could not finish saving'
+      '${why.isEmpty ? '. About › Error log says more' : ': $why'}',
+    );
+    rethrow;
+  }
+}
 
 /// One of a question's answers: an icon and a line of text, with the
 /// controller's cursor drawn round it.

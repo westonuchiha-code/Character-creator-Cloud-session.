@@ -343,7 +343,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     );
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final name = await askRideName();
     if (name == null) return;
@@ -369,7 +369,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -474,7 +474,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   }
 
   /// The ride as a 3D model file, also kept in the Locker's Models.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     // (A rider riding a snowboard: its bindings fitted to the rider's
@@ -505,9 +505,9 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -532,7 +532,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   /// Asks for the ride's name (a controller: on the on-screen keyboard).
   Future<void> rename() async {
