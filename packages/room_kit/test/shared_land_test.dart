@@ -59,4 +59,26 @@ void main() {
       }
     }
   });
+
+  test('a street far off the map (a damaged file) is brought near', () {
+    final d = townStreetsSample;
+    final s = d.streets.first;
+    final r = repairRoom(
+      d.copyWith(
+        objects: const [],
+        streets: [
+          s.copyWith(points: [s.points.first, (1000000000, -1000000000)]),
+        ],
+      ),
+    );
+    expect(r.streets.single.points.last, (d.width + 200, -200));
+    expect(streetNetOf(r).isEmpty, isFalse);
+    // (One that runs on past the edge keeps its points.)
+    final on = d.copyWith(
+      streets: [
+        s.copyWith(points: [(10, 10), (d.width + 20, 10)]),
+      ],
+    );
+    expect(repairRoom(on).streets.single.points.last, (d.width + 20, 10));
+  }, timeout: const Timeout(Duration(seconds: 60)));
 }

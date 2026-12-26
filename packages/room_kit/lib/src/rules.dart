@@ -817,7 +817,7 @@ RoomDesign repairRoom(RoomDesign d) {
     // (A sky's fade and streets are outdoors only.)
     skyFade: () => d.outdoor ? d.skyFade : null,
     streets: d.outdoor
-        ? [for (final s in d.streets.take(maxStreets)) s.fitted]
+        ? [for (final s in d.streets.take(maxStreets)) _near(s, w, dp).fitted]
         : const [],
     // (Race tracks: outdoors only, each starting inside the area.)
     tracks: d.outdoor
@@ -989,6 +989,17 @@ RoomDesign repairRoom(RoomDesign d) {
         o.links.isEmpty ? o : o.copyWith(links: _links(out, o)),
     ],
   );
+}
+
+/// [s] with no point further off a [w] by [d] area than an area's
+/// biggest size (a damaged file: a street a million metres long is never
+/// done being worked out); a street may run on past the edge.
+RoomStreet _near(RoomStreet s, int w, int d) {
+  const far = RoomDesign.maxOutdoorSize;
+  (int, int) near((int, int) p) =>
+      (p.$1.clamp(-far, w + far), p.$2.clamp(-far, d + far));
+  if (s.points.every((p) => near(p) == p)) return s;
+  return s.copyWith(points: [for (final p in s.points) near(p)]);
 }
 
 /// Ground patches made whole: inside the grid, at least a cell, heights
