@@ -1913,7 +1913,13 @@ AnimationClip buildClip(Move m, Character c) {
   const special = {'lift', 'rise', 'sit', 'slide', 'fistL', 'fistR'};
   final names = <String>{for (final k in keys) ...k.$2.keys}
     ..removeAll(special);
-  names.addAll(placedHands(m.id));
+  // (a hand that is placed needs its whole arm keyed, not only what the
+  // move's own keys name: the low squat names just the upper arms, and its
+  // arms were never laid on the knees)
+  for (final hand in placedHands(m.id)) {
+    final side = hand.substring(hand.length - 1);
+    names.addAll(['upperArm$side', 'lowerArm$side', hand]);
+  }
   final hips = c.joints['hips']!;
   final restHips = Vector3(0, c.hipsY, 0);
   final size = c.hipsY / c.liftRef;
@@ -2029,6 +2035,30 @@ AnimationClip buildClip(Move m, Character c) {
     }
   }
   placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+  // (the low-poly bodies: a placed hand keeps its touch, but on its way
+  // there or back, or by its fore arm, it does not cut into the body)
+  if (c.rig == 'human' &&
+      measuredClosely(c.root) &&
+      placedHands(m.id).isNotEmpty &&
+      !_legsPosed(m.id)) {
+    final own = List.of(clip.channels);
+    final n = _dense(c, clip, keys.length, const [
+      'upperArmL', 'lowerArmL', 'handL', 'upperArmR', 'lowerArmR', 'handR', //
+    ]);
+    if (!spaceArms(
+      c.root,
+      c.joints,
+      clip,
+      n,
+      () => restPose(c),
+      head: false,
+      slack: 0.02,
+    )) {
+      clip.channels
+        ..clear()
+        ..addAll(own);
+    }
+  }
   fitClimb(m.id, c, clip);
   fitRide(m.id, c, clip);
   return clip;

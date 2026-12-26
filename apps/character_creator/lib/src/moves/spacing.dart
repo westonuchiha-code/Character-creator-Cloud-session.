@@ -386,7 +386,9 @@ Vector3 _about(Vector3 p, Vector3 pivot, Quaternion q) =>
 /// body of the figure under [root] (see the top of this file). [toRest]
 /// puts the figure in its resting pose. [head]: false for a move whose
 /// hand belongs at the face; [legs]: false for one whose hands lie on the
-/// legs. Returns whether any key was changed.
+/// legs. [slack]: this much (metres) of overlap is left as it is: for
+/// arms whose hands were placed to touch, so only what cuts in is moved.
+/// Returns whether any key was changed.
 bool spaceArms(
   Node root,
   Map<String, Node> joints,
@@ -395,6 +397,7 @@ bool spaceArms(
   void Function() toRest, {
   bool head = true,
   bool legs = true,
+  double slack = 0,
 }) {
   if (count < 1 || joints['hips'] == null) return false;
   Channel? turning(Node? n) {
@@ -437,7 +440,39 @@ bool spaceArms(
   var changed = false;
   final loop = clip.loop && count > 2;
   final n = loop ? count - 1 : count;
-  for (final side in arms) {
+  // How far a point of one arm is in the other's fore arm and hand, with
+  // the way out.
+  (double, Vector3) inArm(Vector3 p, double r, Vector3 elbow, Vector3 tip) {
+    final ab = tip - elbow;
+    final t = ((p - elbow).dot(ab) / ab.length2).clamp(0.0, 1.0);
+    final c = elbow + ab * t;
+    final d = (p - c).length;
+    return (room!.arm + r - d, d > 1e-6 ? (p - c) / d : Vector3.zero());
+  }
+
+  // Placed hands lie on each other: what the two arms touch by is as they
+  // were posed, not as the first of them stands once it has given way, and
+  // each gives way to the other (twice round).
+  final placed = slack > 0 && arms.length == 2;
+  final touching = <(String, int), List<double>>{};
+  if (placed) {
+    for (var i = 0; i < count; i++) {
+      clip.apply(turning(joints['upperArmL'])!.times[i]);
+      final w = _worlds(root);
+      for (final (side, other) in const [('L', 'R'), ('R', 'L')]) {
+        final e = w['lowerArm$side']!.getTranslation();
+        final h = w['hand$side']!.getTranslation();
+        final oe = w['lowerArm$other']!.getTranslation();
+        final oh = w['hand$other']!.getTranslation();
+        final tip = oh + (oh - oe).normalized() * room.hand;
+        touching[(side, i)] = [
+          for (final (p, r) in points(e, h))
+            math.max(0.0, inArm(p, r, oe, tip).$1),
+        ];
+      }
+    }
+  }
+  for (final side in placed ? [...arms, ...arms] : arms) {
     final upper = joints['upperArm$side']!, lower = joints['lowerArm$side']!;
     final upperTurn = turning(upper)!, lowerTurn = turning(lower);
     final shoulderFix = List.generate(count, (_) => Quaternion.identity());
@@ -467,17 +502,15 @@ bool spaceArms(
           : ow + (ow - oe).normalized() * room.hand;
       (double, Vector3) inOther(Vector3 p, double r) {
         if (oe == null || ot == null) return (0, Vector3.zero());
-        final ab = ot - oe;
-        final t = ((p - oe).dot(ab) / ab.length2).clamp(0.0, 1.0);
-        final c = oe + ab * t;
-        final d = (p - c).length;
-        return (room!.arm + r - d, d > 1e-6 ? (p - c) / d : Vector3.zero());
+        return inArm(p, r, oe, ot);
       }
 
-      final posed = [
-        for (final (p, r) in points(elbow, wrist))
-          math.max(0.0, inOther(p, r).$1),
-      ];
+      final posed =
+          touching[(side, i)] ??
+          [
+            for (final (p, r) in points(elbow, wrist))
+              math.max(0.0, inOther(p, r).$1),
+          ];
       for (var step = 0; step < 24; step++) {
         var worst = 0.003 * room.size;
         Vector3? out, where;
@@ -491,10 +524,10 @@ bool spaceArms(
             head: head,
             legs: legs,
           )) {
-            final over = room.over('$side$k$part', depth, normal);
+            final over = room.over('$side$k$part', depth, normal) - slack;
             if (over > worst) (worst, out, where, which) = (over, normal, p, k);
           }
-          if (k > 0 && step > 0) {
+          if (k > 0 && (step > 0 || placed)) {
             final (depth, normal) = inOther(p, r);
             final over = depth - posed[k];
             if (over > worst) (worst, out, where, which) = (over, normal, p, k);

@@ -1480,7 +1480,9 @@ in: what is near the floor is kept on it, not under it (climbs, ledges
 and rides excepted: their floor is the game's), and the arms are kept
 off the trunk and thighs as this body measures. So are the legs: the
 wide trousers keep off each other where a step brings the shins
-together, and kneeling back the seat rests on the calves. Checked by
+together, and kneeling back the seat rests on the calves. A hand that
+is laid somewhere (folded, on the knees, at the chest) keeps its touch
+without the arm cutting into the body on the way. Checked by
 `apps/character_creator/test/realistic_floor_test.dart` (the moves in
 the file, corner by corner, against the floor),
 `apps/character_creator/test/realistic_legs_test.dart` (the legs, read
