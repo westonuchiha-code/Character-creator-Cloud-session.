@@ -6803,7 +6803,9 @@ nearest filtering.
 | `effect` | the full effect description, so a game can rebuild it as real particles |
 
 `effect` holds `frames`, `fps`, `loop`, `blend`, `billboardMetres`,
-`pivot`, `pixelScale`, `dither`, `seed`, optional `tint` and `aimDegrees`,
+`pivot`, `pixelScale`, `dither`, `seed`, optional `tint`, `aimDegrees` and
+`edge` (0..1: how solid the one-pixel dark outline is, round the whole shape
+and round each hard sprite in it; already baked into the PNG),
 and `emitters`. Each emitter:
 `shape` (`point`, `circle`, `ring`, `box`) with `radius`/`width`/`height`;
 `burst` count at `burstAt` seconds and `rate` per second; `life` and `speed`
@@ -6814,7 +6816,15 @@ along motion; size is its length), `puff`, `ring`, `billow` (cluster of
 round lobes, shaded), `torus` (shaded smoke ring)); `size` as `[[t,
 metres], ...]` and `colour` as `[[t, "#AARRGGBB"], ...]` over life (t 0..1,
 linear between keys); `sizeJitter`; `spin` `[min, max]` deg/s (random
-sign); `twinkle` depth and `twinkleHz`. Optional (absent = off): `stretch` (sprite
+sign); `twinkle` depth and `twinkleHz`. Optional (absent = off): `ownColour`
+(true: keeps its own colours when the effect has a `tint`, e.g. a white
+core in a coloured glow), `homeTint` (`#AARRGGBB`: its colours belong to
+this tint. Under the same `tint` show them as they are; under another,
+turn each to it: with `v` its brightest channel and `k` its saturation
+divided by the home tint's, at most 1 (1 when the home tint is white),
+the colour is `v * (1 + (tint - 1)
+* k)` on each channel 0..1. A blue version of a fire is then blue all
+through, its hottest part palest), `stretch` (sprite
 is 1 + stretch * speed times longer along its motion), `curl` `[metres,
 turnsPerSecond]` (swirl radius growing over life), `trail` `[count,
 seconds]` (older copies along the path, smaller and fainter), `emitFor`
@@ -6822,6 +6832,362 @@ seconds]` (older copies along the path, smaller and fainter), `emitFor`
 drift m/s]` (the spawn point circles from the origin while sliding right).
 Space is the billboard plane in
 metres, +y up, origin at the pivot.
+
+### Shooting
+
+Guns, shots, blasts and hits (`packages/vfx_kit/lib/src/shooting.dart`),
+the Effects screen's **Shooting** group. The same files as every other
+effect (`<name>.png` + `<name>.vfx.json`), played at the same points
+(`anchor`), with the same timing keys as the cast jets.
+
+| effect | what | pivot (`anchor`) |
+|---|---|---|
+| `muzzle_flash_small` | pistol: flash, sparks, a puff, one casing | the muzzle (`hand`) |
+| `muzzle_flash_rapid` | **loop** while the trigger is held: 8 flashes a second, tracers flicking off, casings pouring out | the muzzle (`hand`) |
+| `muzzle_flash_shotgun` | wide flash, a fan of pellets, a fat cloud, one red shell pumped out | the muzzle (`hand`) |
+| `muzzle_flash_cannon` | long tongue, jets out of both sides of the muzzle brake, shock ring, rolling smoke | the muzzle (`hand`) |
+| `muzzle_flash_energy` | energy gun: ring snapping open, a lance, crackles (tintable) | the muzzle (`hand`) |
+| `tracer_shot` | one tracer round to the target | the muzzle (`hand`) |
+| `tracer_burst` | three rounds, 0.07 s apart | the muzzle (`hand`) |
+| `cannon_shell` | a shell, its hot wake, a thin line of smoke | the muzzle (`hand`) |
+| `rocket_shot` | a rocket on its flame; the smoke trail hangs on after it lands | the muzzle (`hand`) |
+| `energy_bolt_shot` | white-cored bolt with crackles (tintable) | the muzzle (`hand`) |
+| `tracer_fly`, `cannon_shell_fly`, `rocket_fly` | **loops** of the same three for a game that moves the shot itself | the shot (`hand`) |
+| `blast_small`, `blast_medium`, `blast_large` | flash, a fireball turning to smoke, shock ring, dirt, rocks, sparks; 2, 3 and 4.4 m frames | the ground under it (`feet`) |
+| `bullet_hit_metal` | white flash, sparks spat back and down | where it struck (`chest`) |
+| `bullet_hit_earth` | a kick of dust and chips off the ground | the ground (`feet`) |
+| `bullet_hit_flesh` | a splat and drops thrown back (tintable: the blood's colour) | where it struck (`chest`) |
+| `bullet_hit_shield` | a hexagon plate lighting up, ripples, the round thrown off (tintable) | where it struck (`chest`) |
+| `bullet_miss` | the round whips past, the air curls behind it | beside the head (`head`) |
+| `gun_charge` | **loop**: motes drawn in, rings closing, a throbbing core (tintable) | the muzzle (`hand`) |
+| `reload_glint` | a glint, a ring, click ticks | the gun (`hand`) |
+| `strafe_burst` | a burst raked across a row: rounds slanting in, a line of hits walking along | the first target (`chest`) |
+
+**Aiming.** Everything fired has `aimDegrees` 0: it points right as
+drawn, its pivot on the muzzle. Rotate the billboard about the pivot to
+the firing direction (or mirror it for left), like the cast jets. The
+`anchor` `hand` is the fallback: a game that knows the weapon's own
+muzzle point puts the pivot there (a vehicle: the end of its barrel).
+
+**Timing.** `tracer_shot`, `tracer_burst`, `cannon_shell`, `rocket_shot`
+and `energy_bolt_shot` carry `reachMetres` (2.5, as the casts) and
+`travelSeconds` (0.1, 0.1, 0.24, 0.42, 0.16): the shot leaves at time 0
+and its front is at `reachMetres` at `travelSeconds`; start the hit or
+the blast then. For a target nearer or further, scale the billboard along
+the aim by distance / `reachMetres` (the flight stretches; the time
+stays), or use the `_fly` loop: move its billboard from muzzle to target
+yourself at any speed, pivot on the shot. `strafe_burst` uses the same
+two keys: its hits walk from the pivot along the aim to `reachMetres`
+(4.5), the last landing at `travelSeconds` (0.42); put the pivot on the
+first target of the row at chest height and scale along the aim to the
+row's length. A blast's pivot is on the ground under it.
+
+**A shot, put together.** Flash at the muzzle at 0; the travelling shot
+from the same point at 0; at `travelSeconds` the hit for what was struck
+(`bullet_hit_metal` / `_earth` / `_flesh` / `_shield`, or a `blast_*`),
+or `bullet_miss` beside the target. `muzzle_flash_rapid` loops for as
+long as the trigger is held (with `tracer_burst` every 0.25 s);
+`gun_charge` loops until the shot.
+
+**Frame size.** About 40 pixels a metre in steps of 32, from 64 to 192
+(`frameWidth` says which), so a pistol flash and a big blast on screen
+together have pixels of much the same size: 64 for most, 96 for the
+shotgun, the small blast and `rocket_fly`, 128 for the medium blast, 160
+for the cannon flash and the travelling shots, 192 for the large blast
+and `strafe_burst`.
+
+**Blend.** Every shooting effect is `alpha` with solid bright colours,
+so it shows on a bright scene as well as a dark one. The energy flash
+and bolt, the shield hit and the charge glow are drawn with a dark rim
+of their colour behind and a white core on top (the core stays white in
+every colour version).
+
+**Colours.** `muzzle_flash_energy` (as made: teal), `energy_bolt_shot`
+(teal), `bullet_hit_shield` (blue), `gun_charge` (gold) and
+`bullet_hit_flesh` (red) also come in gold, red, teal, violet, blue,
+white and green, as `<name>_<tint>.png` + `.vfx.json` (the Effects
+screen: left/right picks the colour, A exports it). A game pack made
+with effects holds all of them, every colour (`effects/`); the game
+picks. No voxel versions.
+
+Tests: `packages/vfx_kit/test/shooting_test.dart`,
+`apps/character_creator/test/shooting_effects_test.dart`. Review sheets:
+`dart run tool/shooting_sheet.dart <dir>` and `dart run
+tool/shooting_scene.dart <dir>` in `packages/vfx_kit` (each effect's
+frames over dark and bright; the effects played shooter to target).
+The sheet tool draws any effect in the library: names after `<dir>`
+(`claw_` for all that start so, `claw_heavy!` for just that one), then
+`--colours` (its own and all seven), `--metres` (all to one scale),
+`--tiled` (two by two, for weather), `--frames=N`, `--as=NAME`.
+A one-shot is over after its last frame: take it off the screen then
+(the Effects screen does the same), do not hold the last frame. Single
+pictures (`skid_mark`) stay as long as you like.
+
+### Wasteland
+
+Fifteen effects for a wasteland world, the Effects screen's
+**Wasteland** group, made and exported like the shooting effects (same
+files, same frame sizes of about 40 pixels a metre, same anchors and
+timing fields). All `alpha`, drawn to show on bright sand as well as at
+night.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `sandstorm` | **loop, tile**: sand streaking and dust rolling to the left | one 2 m tile from the ground up, like `rain`: lay tiles side by side and stack them (`tile.metres`) |
+| `dust_blowing` | **loop, strip**: dust along the ground, in the bottom 0.8 m | a 2 m ground strip, like `rain_splashes`: lay it side by side along the ground |
+| `dust_devil` | **loop**: a twisting funnel 2 m tall with grit in it | the ground under it (`feet`) |
+| `heat_shimmer` | **loop**: rows of short pale and dark bars sliding opposite ways and creeping up, faint haze | the ground (`feet`); several side by side for a road |
+| `machine_sparks` | **loop**: a machine shorting out: spurts of sparks from different spots, crackles, a thread of smoke | the machine (`chest`) |
+| `machine_shock` | arcs crawling over a machine, bolts, two rings (tintable; as made: blue) | the machine (`chest`) |
+| `machine_die` | three stutters of sparks, then it blows (at 0.62 s): fireball to black smoke, plates and bolts thrown, smoke pouring | the machine (`chest`) |
+| `oil_spray` | dark oil along the aim: a thin jet first, then globs, mist, drips | the nozzle (`hand`), `aimDegrees` 0 |
+| `acid_splash` | a crown of drops, the splat, glints, fumes (tintable; as made: green) | where it lands (`chest`) |
+| `acid_corrode` | **loop**: acid eating at metal: seething pool, bubbles, pits, drips, fumes (tintable; green) | the spot (`chest`) |
+| `missile_shot` | a missile lobbed in an arc on a hanging smoke trail | the launcher (`hand`); `reachMetres` 2.5, `travelSeconds` 0.6 |
+| `rocket_salvo` | four rockets rippled off, each on its own line and smoke | the launcher (`hand`); `reachMetres` 2.5, `travelSeconds` 0.42 for the first, the others 0.09 s apart after it |
+| `casings_burst` | a handful of casings thrown out, glints, a wisp of smoke | the breech (`hand`) |
+| `casings_stream` | **loop**: casings pouring out while a gun fires | the breech (`hand`) |
+| `sky_strike` | a shell comes down a slanting line and goes up as the big blast | the ground at the target (`feet`); the blast starts at `travelSeconds` (0.32) |
+
+The wind in `sandstorm` and `dust_blowing` blows to the left: mirror
+the frames for the other way. How thick a storm is (how many tiles, one
+layer or several at different distances) is the game's. A hit after
+`missile_shot` or each rocket of `rocket_salvo` is a `blast_*` at the
+target, started at the time above. Colour versions of the three tintable
+ones are `<name>_<tint>` (gold, red, teal, violet, blue, white, green),
+all in the game pack; their white glints and pale fumes keep their own
+colour (`ownColour`). No voxel versions.
+
+Tests: `packages/vfx_kit/test/wasteland_test.dart`,
+`apps/character_creator/test/wasteland_effects_test.dart`. Review sheet:
+`dart run tool/shooting_sheet.dart <dir> sandstorm,dust_,heat_,machine_,oil_,acid_,missile_,rocket_salvo,casings_,sky_`
+in `packages/vfx_kit`.
+
+### Driving (more)
+
+What the racing set lacked, the Effects screen's **Driving** group, made
+and exported like the shooting effects (same files, about 40 pixels a
+metre, all `alpha` in solid colours so they show on a bright road). As
+authored the car goes right. What the racing set already has is not
+made again: tyre smoke, floor scrape sparks, boost and nitro flames,
+backfire pops, dirt, gravel, grass, water and snow spray, the shallows,
+the trails, and steam, oil smoke and black smoke in three strengths
+each (see the racing effects above); a pick-up is `item_pickup`.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `wall_sparks` | **loop**: a fan of sparks thrown back up and down a wall from a white-hot point, a glowing scratch behind it | the point the car's side touches the wall (`impact`); `aimDegrees` 180 (thrown back) |
+| `speed_lines` | **loop**: wedges and lines racing out round the edge, the middle clear | the whole screen (`screen`): stretch it over the view, the pivot on the point the car heads for |
+| `speed_lines_side` | **loop, tile**: streaks flying back past the car, seen from the side | a 2 m tile that meets itself on every edge (`screen`): lay it over the scene or in strips |
+| `skid_mark` | **one still picture**, a decal: where a mark begins, thin and faint at the left, the full stripe at the right edge | lay it flat on the road (`tyreContact`), 1 m square, the stripe along x through the middle; turned round it ends a mark |
+| `skid_mark_strip` | **one still picture, strip**: a 1 m length of one tyre's black stripe that meets itself left and right | lay squares end to end after `skid_mark` for any length (`tile.metres`), bending the row along the car's path; one row a tyre |
+| `car_bonk` | two cars touching: a bright bar across the line of the hit, chips off both its ends, a ring, flecks of red and blue paint | the point they touch (`impact`); `aimDegrees` 0 is the line of the hit |
+| `confetti_burst` | paper in six colours shot up in a fan, slowing and fluttering down, with ribbons | the cannon's mouth on the ground (`feet`) |
+| `confetti_fall` | **loop, tile**: confetti coming down | a 2 m tile from the ground up, like `snow` |
+
+`anchor` `screen` is new: the effect belongs to the view, not to a
+place in the world. **Tyre smoke in colours**: the racing set's
+`tyre_smoke_light`, `_medium`, `_heavy` and `tyre_smoke_puff` also come
+as `<name>_<colour>` in red, blue, yellow, green, pink and purple (the
+Effects screen: left/right on a tyre smoke; a game pack holds every
+colour), at the white smoke's frame size, with `tint` in the file.
+
+Tests: `packages/vfx_kit/test/more_test.dart`,
+`apps/character_creator/test/more_effects_test.dart`. Review sheet:
+`dart run tool/shooting_sheet.dart <dir> wall_sparks,speed_lines,skid_mark,car_bonk,confetti`
+in `packages/vfx_kit`.
+
+### Walking around
+
+Eleven effects for a town or the open country, the Effects screen's
+**Walking** group, made and exported like the shooting effects (same
+files, about 40 pixels a metre, all `alpha` with a dark and a light
+tone each). Already in the library and not made again: a step in dust
+(`footstep_dust`), landing (`landing_dust`), a chest opening
+(`chest_open_sparkle`), a found item (`treasure_sparkle`,
+`interact_sparkle`, `item_pickup`), a door's dust (`door_dust`); the
+feelings over a head are the emotes below.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `step_sand` | grains kicked up and back in a low fan | the foot as it lands (`feet`); as drawn the walker goes right |
+| `step_snow` | white clumps hopping up, a puff of powder | the foot (`feet`) |
+| `step_puddle` | a crown of drops and a flat ripple out both ways | the foot (`feet`) |
+| `step_grass` | blades flicked up, turning over | the foot (`feet`) |
+| `door_light` | a bright slit the door's height, then a wedge of warm light across the floor, motes in it; it draws in again at the end | the foot of the door's opening edge (`feet`), light falling to the right; mirror for the other way; hold a middle frame while the door stands open |
+| `food_steam` | **loop**: three thin wisps swaying up | the top of the dish or cup (`feet`) |
+| `chimney_smoke` | **loop**: grey puffs rising, growing, leaning to the right | the chimney's top (`feet`); mirror for the other wind |
+| `bin_flies` | **loop**: dark specks circling, flickering pale | just over the bin (`feet`) |
+| `fireflies` | **loop**: lights that swell, go out to a dark speck and come again, drifting | the ground under a 2 m patch (`feet`) |
+| `leaves_fall` | **loop, tile**: red, orange, yellow and brown leaves coming down | a 2 m tile from the ground up, like `snow` |
+| `campfire_sparks` | **loop**: a narrow column of sparks wavering up, one snapping off now and then | the top of the fire (`feet`); stand a fire under it (`fire_wood_small`) |
+
+Tests and review sheet as Driving above
+(`dart run tool/shooting_sheet.dart <dir> step_,door_light,food_steam,chimney,bin_flies,fireflies,leaves_fall,campfire`).
+
+### Battle (more)
+
+Seven effects the JRPG set lacked, the Effects screen's **Battle**
+group, made and exported like the shooting effects (same files, about
+40 pixels a metre, all `alpha` with a dark and a light tone each).
+Already in the library and not made again: level up (`level_up`,
+`level_up_column`), revive (`revive_beam`, `phoenix_down_rise`), heal
+over time (`heal_sparkles`, a loop), poison, sleep, confused, burning,
+frozen and stunned (`poison_bubbles`, `sleep_zzz`, `confuse_swirl`,
+`burn_embers`, `freeze_frost`, `stun_stars`, each with its `_hit`),
+stat up and down (`buff_up`, `debuff_down`), shield up (`guard_up`,
+`vape_barrier`), a critical hit (`critical_flash`, `crit_star_burst`),
+a miss (`miss_whiff`), the summon circle (`cast_circle`, `summon_ring`).
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `status_silence` | **loop**: a white speech ring struck through with a throbbing red cross, dots dropping away | over the head (`head`) |
+| `status_blind` | **loop**: a band of black-violet murk with a lilac edge, a spark going out in it | across the eyes (`head`) |
+| `status_slow` | **loop**: thick indigo drips crawling down, pooling out flat at the feet | the ground under the character (`feet`) |
+| `status_haste` | **loop**: gold chevrons racing past sideways at three heights, wind lines | the ground under the character (`feet`); mirror it for one facing left |
+| `shield_break` | a six-sided pane with a white crack, then blue shards flying out and falling, a ring | the middle of the shield (`chest`) |
+| `enemy_fade` | a beaten monster going: dark squares with pale edges breaking away from the feet up, lifting and thinning | the ground under the monster (`feet`); play it while the game fades the model out; covers a body about 1.4 m tall, scale it for bigger ones |
+| `boss_end` | a boss's end, 2.6 s: bursts over the body, quickening; shafts of white-gold light stabbing out and growing; then one blow, two rings, a rain of sparks | the middle of the boss (`chest`); the last blow starts at `travelSeconds` (1.7 s): shake and flash before it, remove the model at it |
+
+Tests and review sheet as Driving above
+(`dart run tool/shooting_sheet.dart <dir> status_silence,status_blind,status_slow,status_haste,shield_break,enemy_fade,boss_end`).
+
+### Hits by the kind of attack
+
+A light and a heavy hit for every kind of attack, the Effects screen's
+**Hits** group with what the first group has. Made and exported like
+the shooting effects (same files, about 40 pixels a metre, all `alpha`
+in solid colours with a dark edge). Already in the library and not made
+again:
+
+| attack | light | heavy |
+|---|---|---|
+| slash | `sword_slash` | `heavy_slash` |
+| blunt | `blunt_hit` (also `punch_impact`, `kick_impact`) | **`blunt_heavy`** |
+| stab | `pierce` | **`stab_heavy`** |
+| claw | **`claw_light`** | **`claw_heavy`** |
+| bite | **`bite_light`** | **`bite_heavy`** |
+| whip | **`whip_light`** | **`whip_heavy`** |
+
+The ones in bold are new:
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `stab_heavy` | a lance of light drives in from the left, a tall slit opens where it went in, a fan of splinters is blown out behind | the point hit (`chest`); `aimDegrees` 0 is the way the stab goes: turn it to the real direction |
+| `blunt_heavy` | a fat eight-pointed star squashed wide, cracks jumping out past it, lumps thrown up at both sides | the point hit (`chest`) |
+| `claw_light`, `claw_heavy` | three lines raked down side by side, curving to the left; the heavy one is wider, longer and throws bits off its end | the middle of the scratch (`chest`); mirror it for the other paw |
+| `bite_light`, `bite_heavy` | two rows of teeth in their gums snap shut on the target; the heavy mouth is bigger, holds on longer and lumps fly | the middle of what is bitten (`chest`); it is shut from 0.08 s (light) and 0.13 s (heavy) |
+| `whip_light` | a wave runs down a lash from the left, it snaps straight and cracks in a thin star at the tip | the point the tip hits (`chest`); `aimDegrees` 0: the lash comes from the left |
+| `whip_heavy` | the lash winds round the target in three coils, pulls tight, bursts off in a big crack | the middle of the target (`chest`); the crack is at 0.29 s |
+
+**Colours**: every one of them can be recoloured (left/right on the
+Effects screen) in gold, red, teal, violet, blue, white and green: the
+edge, body and bits take the colour, the white-hot middle and the teeth
+keep their own. A game pack holds each as `<name>_<colour>` too, for a
+hit with an element on it, with `tint` in the file.
+
+Tests: `packages/vfx_kit/test/more_test.dart`,
+`apps/character_creator/test/more_effects_test.dart`. Review sheet:
+`dart run tool/shooting_sheet.dart <dir> stab_heavy,blunt_heavy,claw_,bite_,whip_`
+in `packages/vfx_kit`.
+
+### What monsters do
+
+Twelve effects for a monster's attacks, the Effects screen's **Monster
+attacks** group, made and exported like the shooting effects (same
+files, about 40 pixels a metre, all `alpha` in solid colours with a
+dark edge). Already in the library and not made again: straight jets
+from a mouth (`fire_stream`, the `vape_<element>_cast` ones), a small
+landing (`landing_dust`), an acid splash (`acid_splash`), a cloud of
+poison on a target (`vape_poison`, `vape_toxic_fog`), a car wreck's
+shock ring (`wreck_shockwave`). Where one of these is near one of the
+new ones the table says how the new one differs.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `fire_breath` | flame tongues in a cone that opens to 1.5 m wide, a pale-yellow heart, dark ends (the older `fire_stream` and `vape_fire_cast` are narrow jets) | the monster's `mouth`; `aimDegrees` 0: turn it to the target; the front gets to `reachMetres` (2.5) at `travelSeconds` |
+| `ice_breath` | long crystals flying in a cone out of a flat blue mist, frost falling | as above |
+| `poison_breath` | fat lumps of vapour rolling out, sagging, bubbles in them | as above |
+| `spit_blob` | **loop**: a glossy wobbling lump with a tail, drips falling | the lump is on the pivot (`mouth` to start); the game moves it, turned along its way (`aimDegrees` 0) |
+| `spit_splat` | the blob bursts flat into a star of round fingers, sticks, runs down in four drips (`acid_splash` is a ring of drops that flies off; this one sticks) | the point hit (`chest`) |
+| `web_shot` | a thread from the mouth, the net on its end opening as it flies | `mouth`; `aimDegrees` 0, `reachMetres` 2.5, there at `travelSeconds` (0.15); then show `web_left` |
+| `web_left` | **loop**: the web on what was caught: eight threads, three rounds, dew winking | the middle of the one caught (`chest`), or flat on a wall or across a gap; as long as it lasts |
+| `spore_cloud` | a haze bursts from the ground, round spores rise out of it and hang | the ground (`feet`) |
+| `roar_ring` | three spiked rings pushed out one after another | the `mouth`; shake the view with it |
+| `stomp_stones` | slabs of ground tip up round the foot, stones leap out to both sides, further and further | the ground under the foot (`feet`); ground reaches 1.6 m each way |
+| `drain_life` | **loop** while the drain lasts: drops with long tails fly in three bowed lines from the target into the mouth | the pivot is the monster's `mouth`, the target is `reachMetres` (2.5) to the right (`aimDegrees` 0): turn it, and scale it to the real distance |
+| `dive_dust` | slanting lines from the upper left, a tall fan of dust thrown on ahead, a long bank ploughed along the ground | the point it lands (`feet`); mirror it for a dive from the right |
+
+**Colours**: every one can be recoloured (left/right on the Effects
+screen) in gold, red, teal, violet, blue, white and green; hearts,
+shines and highlights keep their own. A game pack holds `fire_breath`,
+`spit_blob`, `spit_splat` and `drain_life` as `<name>_<colour>` too.
+
+Tests as Hits above. Review sheet: `dart run tool/shooting_sheet.dart
+<dir> fire_breath,ice_breath,poison_breath,spit_,web_,spore_cloud,roar_ring,stomp_stones,drain_life,dive_dust`.
+
+### Magic in three sizes
+
+Every element has a small, a medium and a big spell. The medium and the
+big (and the breath that carries them to the target) were in the
+library; the eight small ones are new, in the Effects screen's **Magic
+sizes** group:
+
+| element | on the way | small (new) | medium | big |
+|---|---|---|---|---|
+| fire | `vape_fire_cast` | `vape_fire_small` | `vape_fire` | `vape_fire_big` |
+| ice | `vape_ice_cast` | `vape_ice_small` | `vape_ice` | `vape_ice_big` |
+| lightning | `vape_lightning_cast` | `vape_lightning_small` | `vape_lightning` | `vape_lightning_big` |
+| wind | `vape_wind_cast` | `vape_wind_small` | `vape_wind` | `vape_wind_big` |
+| earth | `vape_earth_cast` | `vape_earth_small` | `vape_earth` | `vape_earth_big` |
+| water | `vape_water_cast` | `vape_water_small` | `vape_water` | `vape_water_big` |
+| light | `vape_holy_cast` | `vape_holy_small` | `vape_holy` | `vape_holy_big` |
+| dark | `vape_dark_cast` | `vape_dark_small` | `vape_dark` | `vape_dark_big` |
+
+The three are one spell growing. A small one sits on the same anchor as
+its medium, is smaller both ways and over in half the time (about
+0.7 s): it is the medium's own cloud, in its own colours at about half
+the size, with the element's sign as one clear shape in front. All
+24 (small, medium, big) have a thin dark outline baked in
+(`effect.edge` 0.8), so the pale ones read on a bright scene too:
+
+| effect | what | anchor |
+|---|---|---|
+| `vape_fire_small` | three tongues of flame leap out of the red cloud and tear off | `hips` |
+| `vape_ice_small` | three crystals snap up in a fan out of the frost, glint, break | `hips` |
+| `vape_lightning_small` | one kinked bolt from a scrap of dark cloud, sparks at its foot | `feet` |
+| `vape_wind_small` | the gust streams right and draws one curl, which unwinds | `hips` |
+| `vape_earth_small` | the ground splits and heaves out a boulder, lumps and pebbles round it | `feet` |
+| `vape_water_small` | a crown of drops thrown up from a flat splash | `hips` |
+| `vape_holy_small` | a pillar of pale vapour, an eight-pointed gleam at its head | `feet` |
+| `vape_dark_small` | five hooked tendrils close in on a black cloud, it goes with a glint | `hips` |
+
+Files, frame sizes and colours as the hits above (`alpha`, a dark edge;
+left/right on the Effects screen recolours them). Tests as Hits above;
+review sheet: `dart run tool/shooting_sheet.dart <dir>
+vape_fire_small,vape_ice_small,vape_lightning_small,vape_wind_small,vape_earth_small,vape_water_small,vape_holy_small,vape_dark_small`.
+
+### Weather
+
+Weather a scene can loop for as long as it likes, the Effects screen's
+**Weather** group. Already in the library and not made again: light
+rain (`rain`), rain landing on the ground (`rain_splashes`), snow
+(`snow`), a sandstorm (`sandstorm`, with `dust_blowing` along the
+ground), falling leaves (`leaves_fall`). New:
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `rain_heavy` | **loop, tile**: long thick drops driving down at a slant, dark ones behind, pale ones in front | one 2 m tile from the ground up (`feet`), side by side and stacked like `rain`; lay `rain_splashes` under it: both loops are 0.67 s, so they keep in step (two rows of it a little apart suit the harder rain) |
+| `blizzard` | **loop, tile**: snow driven nearly level, fat flakes tumbling, long blue-grey wind lines and drifts | a 2 m tile like `snow` |
+| `ash_fall` | **loop, tile**: flakes swaying down, each showing its dark side and its pale side as it turns (so it reads by day and by night), a few embers glowing on and off | a 2 m tile like `snow` |
+| `fog_drift` | **loop, tile, strip**: broken, uneven banks of fog at three depths (a thin far haze, middle banks, big torn near ones), the near ones going by faster, clear air between them | a 2 m strip along the ground (`feet`), the fog in its bottom 1.2 m: lay it side by side once, not stacked; a second row further back, moved half a tile, thickens it |
+
+The wind in all four blows to the left: mirror the frames for the other
+way. All can be recoloured on the Effects screen (a red rain, a green
+fog); the embers in the ash keep their glow. Files and frame sizes as
+the hits above, 96 pixels for the 2 m. Tests as Hits above; review
+sheet: `dart run tool/shooting_sheet.dart <dir>
+rain_heavy,blizzard,ash_fall,fog_drift`.
 
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
@@ -6876,7 +7242,8 @@ most are under 1,500 triangles.
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 
 Old-JRPG speech bubbles that pop up above a head: `exclaim`, `question`,
-`sad`, `heart`, `anger`, `sweat`, `music`, `dots`, `zzz`, `idea`. Pixel
+`sad`, `heart`, `anger`, `sweat`, `music`, `dots`, `zzz`, `idea`,
+`gloom` (dark lines hanging over a frown). Pixel
 art authored as grids in `packages/vfx_kit/lib/src/emotes.dart`, Sega
 Genesis 9-bit palette only (channels 0, 36, 73, 109, 146, 182, 219, 255;
 the orange accent is on that grid too). 24x24 frames, 4-frame pop-in
@@ -7436,3 +7803,84 @@ and layouts read back from the files) and, from the creator's Game UI
 page, `apps/character_creator/test/game_ui_page_test.dart` (every style
 reachable; a smooth style exported and its PNGs, sidecars and
 `racing_hud.json` read back).
+
+### Item kinds and screens (wanted poster, vehicle panel, mail)
+
+Two groups at the end of the Game UI page, exported the same way.
+
+**More command icons** (group Icons, 16 x 16, own colours):
+`icon_talk`, `icon_look`, `icon_use`, `icon_get_in`, `icon_get_out`,
+beside the older `icon_attack`, `icon_items`, `icon_defend`, `icon_run`,
+`icon_equip`, `icon_save`. `icon_mail` is two frames: `closed`, `open`.
+
+**Item kinds** (group Item kinds, 16 x 16, own colours), one per kind of
+thing in a bag or shop list: `item_medicine`, `item_food`, `item_drink`,
+`item_ammo`, `item_gun`, `item_blade`, `item_armour`, `item_hat`,
+`item_accessory`, `item_key`, `item_tool`, `item_part`, `item_fuel`,
+`item_scrap`, `item_bomb`, `item_book`.
+
+**Screens** (group Screens). Pieces that leave room for the game's own
+picture and words say where in `areas`: `{name: [x, y, width, height]}`,
+in dots of the frame, top left first.
+
+| piece | what | `areas` |
+|---|---|---|
+| `wanted_poster` | 64 x 92, three frames (`aged`, `pale`, `red` paper): headline band, picture window, name line, reward plate. The window is see-through: draw the picture first, the poster over it, or draw the picture into the area. | `header` (the game's word, e.g. WANTED), `picture`, `name`, `reward` |
+| `vehicle_panel_<theme>` | 126 x 82: a name line and six rows (armour, main gun, sub gun, special, engine, load), each with its icon drawn in, a slot for a number or a bar, and a spot for a state lamp | `name`; `armour`, `main_gun`, `sub_gun`, `special`, `engine`, `load` (the slots); `<row>_lamp` (6 x 6 spots) |
+| `vehicle_state` | 6 x 6 lamp, four frames: `ok`, `damaged`, `broken`, `none` (nothing fitted); fits a `<row>_lamp` spot | |
+| `vehicle_armour`, `vehicle_main_gun`, `vehicle_sub_gun`, `vehicle_special`, `vehicle_engine`, `vehicle_load` | the six row icons on their own (12 x 12), for a game's own layout | |
+| `mail_window_<theme>` | 9-slice window with a header strip and an envelope in it: sender or subject goes on the strip to the right of the envelope (inside the fixed top edge, `slice.top`), the message in the stretched middle | |
+| `badge_new_<theme>` | 20 x 13, three frames: `dot`, `burst` (a sparkle), `word` (a plate reading NEW); `pivot` is its middle: pin it on a corner of an icon, slot or window | |
+
+Which part a row shows, what its number means and when a lamp changes
+are the game's; the panel only gives the places. A game that wants
+other words on the badge uses `dot` or `burst`.
+
+Checked by `packages/game_ui_kit/test/screens_test.dart` (every piece
+there, the poster's window clear, areas inside the frame and not
+overlapping, the mail window stretched, and `areas`, frame names and
+`slice` read back from the exported files); the creator's
+`test/game_ui_page_test.dart` reaches every piece of both groups by
+controller. Sheets: `dart run tool/screen_sheets.dart <folder>` in
+`packages/game_ui_kit`.
+
+### More screens: shop, equipment, saves, map markers, battle changes
+
+Made and exported the same way (`packages/game_ui_kit/lib/src/screens2.dart`).
+
+**Status** (12 x 12, own colours): `status_paralysis`,
+`status_confusion`, `status_acid`, `status_part_broken`,
+`status_out_of_shells`. **Icons** (16 x 16): `icon_buy`, `icon_sell`,
+`icon_money`.
+
+**Screens** group:
+
+| piece | what | `areas` |
+|---|---|---|
+| `money_counter_<theme>` | 60 x 16 field with a coin drawn in | `amount` (right-align the number in it) |
+| `shop_row_<theme>` | 9-slice row, 112 x 22 as drawn, three frames: `normal`, `selected`, `disabled` (e.g. cannot afford). Stretch it sideways: the icon slot is in the fixed left end (`slice.left`), the price field with its coin in the fixed right end (`slice.right`) | `icon` (16 x 16), `name`, `price`, given for the size as drawn: when the row is wider by n dots, `name` is n wider and `price` is n further right |
+| `shop_tab_<theme>` | 9-slice tab, two frames: `off`, `on`; the game writes Buy, Sell or anything else on it | |
+| `equip_slot_<theme>` | 22 x 22, four frames: `empty`, `filled`, `selected`, `locked` | `item` (16 x 16: an item-kind icon or the game's own) |
+| `equip_ghost` | 12 x 12 grey signs for an empty slot, six frames: `weapon`, `head`, `body`, `hands`, `feet`, `accessory` (centre one in the slot's `item` area) | |
+| `place_banner_<theme>` | 9-slice banner with swallow-tail ends: stretch it sideways, the place's name between the two studs | |
+| `save_slot_<theme>` | 9-slice slot, 104 x 40 as drawn, three frames: `empty`, `filled`, `selected`; the picture field is in the fixed left end | `picture` (24 x 24), `title`, `place`, `time`: the three lines grow with the slot's width |
+| `transition_iris`, `transition_slash`, `transition_blinds`, `transition_squares` | screen changes into battle: animations of 8 frames (50 ms each, `loop` false), 48 x 27 (16:9) in one dark colour on clear. Stretch each frame over the whole screen with nearest-neighbour scaling; the last frame covers everything. Play it backwards to open the battle | |
+| `transition_out_tear` | the screen change out of battle: the dark tears down the middle along a jagged line and the halves pull apart. Same size, frames, timing and colour as the four above, the other way round: the first frame covers everything, the last leaves only scraps at the two sides. Put the next scene under it before it starts, and take it away when it ends | |
+| `transition_iris_white`, `transition_slash_white`, `transition_blinds_white`, `transition_squares_white`, `transition_out_tear_white` | the same five in plain white: a white flash of a change as it is, or tint it any colour (multiply; the dark ones stay dark under a tint) | |
+
+`money_counter` and `place_banner` are this set's own variety: any
+other money counter or place-name plate in the kit is a different
+drawing under its own name. Use whichever suits the game.
+
+**Map markers** group (13 x 13 discs, own colours, each kind its own
+colour and sign): `marker_shop_items`, `marker_shop_weapons`,
+`marker_shop_armour`, `marker_shop_parts`, `marker_inn`, `marker_bar`,
+`marker_medic`, `marker_fuel`, `marker_save`, `marker_exit`,
+`marker_wanted`. Which place gets which marker is the game's.
+
+Checked by `packages/game_ui_kit/test/screens2_test.dart` (every piece
+there, markers and states told apart, each screen change covering more
+every frame and ending covered, the 9-slice pieces stretched with their
+ends kept, areas inside and in the fixed ends, and areas, frame names,
+timing and `slice` read back from the exported files). The sheets come
+from the same `tool/screen_sheets.dart`.

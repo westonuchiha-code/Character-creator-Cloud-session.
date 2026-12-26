@@ -67,7 +67,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
-| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations, the racing HUD in ten styles | (pictures) | `.png` strip + `.ui.json` |
+| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, item kinds, windows, bars, loading animations, the racing HUD in ten styles, wanted poster, vehicle panel, mail window, shop rows, equipment and save slots, map markers, battle screen changes | (pictures) | `.png` strip + `.ui.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
@@ -3164,7 +3164,9 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Emotes.**
+Field, Emotes, Shooting, Wasteland, Driving,
+Walking, Battle, Hits, Monster attacks,
+Magic sizes, Weather.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3225,7 +3227,82 @@ Field, Emotes.**
   light over an exit spot, and a low curtain of rising motes along the
   edge of an area (2 m; set copies side by side). The exit markers can be
   **tinted** like the magic.
-- Emotes: small emote bubbles (5 frames, holding the last).
+- Emotes: small emote bubbles (5 frames, holding the last): surprise,
+  question, sad, love, anger, sweat drop, music, silence, sleep, idea,
+  gloom.
+- Shooting: everything a gun fight needs, 24 effects. **Muzzle flashes**
+  for a pistol, rapid fire (looping while the trigger is held), a
+  shotgun, a big cannon and an energy gun, each with its smoke and, where
+  the gun throws one, its casing. **Shots in flight**: a tracer round, a
+  burst of three, a cannon shell, a rocket on its smoke trail and an
+  energy bolt, each drawn travelling 2.5 m from the muzzle to the target
+  (the file says how long it takes, so the hit starts on time), and a
+  tracer, a shell and a rocket as short loops for a game that moves the
+  shot itself. **Blasts** in three sizes (small, medium, large). **Hits**
+  on metal (sparks), earth (a kick of dust), flesh and a shield, and a
+  **miss** whipping past the head. A **charge glow** (looping), a **reload
+  glint**, and a **burst raked across a whole row** of targets. Guns point
+  right with the flash's start on the muzzle. The energy flash, the energy
+  bolt, the shield hit, the charge glow and the flesh hit (the blood's
+  colour) can be **tinted** (as made, gold, red, teal, violet, blue,
+  white, green). Flashes, smoke and blasts are drawn in solid colour, so
+  they show on a bright scene as well as a dark one. They are flat
+  effects only (no voxel versions yet).
+- Wasteland: 15 effects for a wasteland world. **Weather**: a sandstorm
+  and dust blowing along the ground (both made to be laid side by side
+  to cover any area), a dust devil and heat shimmer. **Machines**: one
+  sparking and shorting out (looping), one shocked, one dying (it
+  stutters, then blows). **Oil and acid**: an oil spray, an acid splash
+  and acid eating at metal (looping). **Heavy fire**: a missile lobbed
+  in an arc on its smoke trail, a salvo of four rockets, casings thrown
+  out (a handful, and a looping stream) and a strike from the sky (a
+  shell comes down, then the big blast). The shock and the two acid
+  effects can be **tinted** like the shooting ones. Flat effects only.
+- Driving: what the car effects in the first group lacked. Sparks off
+  a wall (looping), speed lines for the whole screen and a side-on
+  tile of them, a skid mark to lay on the road (a start piece and a
+  strip that joins on for any length), a bonk between two cars,
+  confetti shot up and confetti coming down. The **tyre smoke** (in the
+  Effects group) can now be coloured: left/right picks white, red,
+  blue, yellow, green, pink or purple. Flat effects only.
+- Walking: small things for walking round a town or the country. A
+  step in sand, snow, a puddle and grass (dust is in the first group);
+  the light of a door opening; steam off food; chimney smoke; flies
+  round a bin; fireflies; falling leaves (laid side by side like snow);
+  a campfire's sparks. Flat effects only.
+- Battle: what the battle effects in the other groups lacked. Four
+  states that loop on a character: **silence** (a red cross through a
+  speech ring), **blind** (dark murk over the eyes), **slow** (indigo
+  drips) and **fast** (gold chevrons racing past). A **shield
+  breaking**, a **beaten monster fading** away from the feet up, and a
+  **boss's end** (2.6 seconds: bursts, shafts of light, one last blow).
+  Flat effects only.
+- Hits: a hit for each kind of attack, light and heavy. A **heavy stab**
+  (goes in at the front, out at the back), a **heavy blow** (a big
+  squashed star and cracks), **claws** (three lines), a **bite** (two
+  rows of teeth snapping shut) and a **whip** (the heavy one winds round
+  the target first), the last three in both weights. The light and heavy
+  cut, the light stab and the light blow are in the first group. All can
+  be **coloured** with left/right. Flat effects only.
+- Monster attacks: what a monster does. **Breath** of fire, ice or
+  poison in a widening cone; a **spat blob** (looping, the game moves
+  it) and its **splat**, which sticks and runs down; a **web** shot out
+  and the web it leaves (looping); a **spore cloud**; a **roar's
+  rings**; a **stomp** that throws stones; a **life drain** (looping,
+  drops fly from the target to the monster); the **dust of a dive**. All
+  can be **coloured** with left/right. Flat effects only.
+- Magic sizes: the **small** spell of each element (fire, ice,
+  lightning, wind, earth, water, light, dark). The medium and the big of
+  each are in Vape spells (`vape_fire`, `vape_fire_big` and so on), so
+  every element now has three sizes that read as one spell growing: the
+  same cloud and colours, with a dark outline that keeps them clear on a
+  bright scene. Can be **coloured** with
+  left/right. Flat effects only.
+- Weather: **heavy rain**, a **blizzard** and falling **ash** (laid side
+  by side and stacked to cover any area) and a **fog** drifting along
+  the ground (laid side by side). All loop, and can be **coloured** with
+  left/right. Light rain, its splashes and snow are in Field, the
+  sandstorm in Wasteland. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust
@@ -3821,9 +3898,12 @@ Groups (LB/RB flip them):
   HUD and menu digits, the words MISS, GUARD, WEAK and CRITICAL, and a
   yellow and a red burst to put behind a big hit.
 - **Icons**: menu commands (attack, magic, skills, items, defend, run,
-  equip, status, save, map, settings, party, back, close, confirm).
+  equip, status, save, map, settings, party, back, close, confirm, talk,
+  look, use, get in, get out), a mail envelope (closed, open), and buy,
+  sell and money for a shop.
 - **Status**: poison, sleep, stun, burn, freeze, silence, blind, regen,
-  haste, slow, attack up/down, defense up/down.
+  haste, slow, attack up/down, defense up/down, paralysis, confusion,
+  acid, part broken, out of shells.
 - **Windows**: windows, border-only windows, sunk panels, title plates, a
   speech tail, portrait frames, turn-order slots (ally, current, enemy).
 - **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).
@@ -3831,6 +3911,30 @@ Groups (LB/RB flip them):
   button" blink.
 - **Racing HUD**: everything a racing game shows on screen, in ten
   styles (below).
+- **Item kinds**: one icon per kind of thing in a bag or shop list:
+  medicine, food, drink, ammo, gun, blade, armour, hat, accessory, key,
+  tool, part, fuel, scrap, bomb, book.
+- **Screens**: an empty wanted poster (three papers; a see-through
+  window for the picture, room for the headline, name and reward), a
+  vehicle status panel (armour, main gun, sub gun, special, engine and
+  load, each with an icon, a slot for its number or bar and a spot for
+  its state lamp), the six vehicle icons and the lamp (ok, damaged,
+  broken, none) on their own, a mail window with an envelope on its
+  header strip, and a "new" badge (dot, sparkle, or the word NEW). The
+  exported `.ui.json` says where the game's own picture and words go.
+  Also here: a **money counter**; a **shop row** (normal, selected,
+  disabled) with a slot for the item's icon and a price field, and a
+  **tab** for Buy / Sell; an **equipment slot** (empty, filled, selected,
+  locked) with grey signs for what an empty one is for (weapon, head,
+  body, hands, feet, accessory); a **place-name banner**; a **save
+  slot** (empty, filled, selected) with a picture field and three lines;
+  four **screen changes into battle** (iris, slashes, blinds,
+  squares) and one **out of it** (the dark tears open down the middle),
+  to stretch over the whole screen, each dark and in **white** (for a
+  flash, or for a game to tint any colour).
+- **Map markers**: round markers for an item shop, weapon shop, armour
+  shop, parts shop, inn, bar, medic, fuel, save point, exit and a wanted
+  target, each its own colour and sign.
 
 Left and right change the **theme**: PS1 Blue, Clean Glass, Parchment,
 Neon Arcade, Candy Pop, Iron & Ember. Prompts, numbers and icons keep

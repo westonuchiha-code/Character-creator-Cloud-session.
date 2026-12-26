@@ -1,6 +1,6 @@
 // The Effects screen: browse, watch and export the effects library of
 // packages/vfx_kit (effects, smoke, vape spells, status loops, magic,
-// field effects, emotes).
+// field effects, emotes, shooting, wasteland).
 // Opens from the Start menu. A controller: LB/RB flip the groups, the
 // d-pad picks (up/down) and tints (left/right), Select flips 2D / Voxel
 // (effects with a voxel version), A exports this one, X the group, Y all,
@@ -43,7 +43,7 @@ Future<void> openEffects(BuildContext context, {PadKind? pad}) =>
     );
 
 /// The groups, in tab order.
-const effectGroups = [
+final effectGroups = [
   'Effects',
   'Smoke',
   'Vape spells',
@@ -51,6 +51,9 @@ const effectGroups = [
   'Magic',
   'Field',
   'Emotes',
+  'Shooting',
+  'Wasteland',
+  ...moreEffectGroups.keys,
 ];
 
 /// One thing in the list: an effect of the library or an emote.
@@ -65,11 +68,22 @@ class FxItem {
   bool get tintable =>
       group == 'Smoke' ||
       magicTintable.contains(name) ||
+      shootingTintable.contains(name) ||
+      wastelandTintable.contains(name) ||
+      moreTintable.contains(name) ||
+      tyreSmokeNames.contains(name) ||
       fieldTintable.contains(name);
 
   /// The tints it can be given (null: as authored or as made).
-  Map<String, int?> get tints =>
-      group == 'Smoke' ? effectTints : magicTintChoices;
+  Map<String, int?> get tints => tyreSmokeNames.contains(name)
+      ? tyreSmokeChoices
+      : group == 'Smoke'
+      ? effectTints
+      : group == 'Shooting' ||
+            group == 'Wasteland' ||
+            moreTintable.contains(name)
+      ? shootingTintChoices
+      : magicTintChoices;
 }
 
 /// Every library effect and emote, grouped.
@@ -81,22 +95,29 @@ List<FxItem> effectItems() {
   final status = {for (final f in statusEffects) f.name};
   final magic = {for (final f in magicEffects) f.name};
   final field = {for (final f in fieldVoxelEffects) f.name};
+  final shooting = {for (final f in shootingEffects) f.name};
+  final wasteland = {for (final f in wastelandEffects) f.name};
   return [
     for (final f in vfxLibrary)
       FxItem(
         f.name,
-        field.contains(f.name)
-            ? 'Field'
-            : smoke.contains(f.name)
-            ? 'Smoke'
-            : magic.contains(f.name)
-            ? 'Magic'
-            : spells.contains(f.name) || f.name.startsWith('vape_')
-            ? 'Vape spells'
-            : status.contains(f.name) ||
-                  (f.name.endsWith('_hit') && f.name != 'blunt_hit')
-            ? 'Status'
-            : 'Effects',
+        moreGroupOf(f.name) ??
+            (shooting.contains(f.name)
+                ? 'Shooting'
+                : wasteland.contains(f.name)
+                ? 'Wasteland'
+                : field.contains(f.name)
+                ? 'Field'
+                : smoke.contains(f.name)
+                ? 'Smoke'
+                : magic.contains(f.name)
+                ? 'Magic'
+                : spells.contains(f.name) || f.name.startsWith('vape_')
+                ? 'Vape spells'
+                : status.contains(f.name) ||
+                      (f.name.endsWith('_hit') && f.name != 'blunt_hit')
+                ? 'Status'
+                : 'Effects'),
         fx: f,
       ),
     for (final n in emoteGlyphs.keys) FxItem('emote_$n', 'Emotes'),
@@ -116,14 +137,27 @@ final effectTints = <String, int?>{'white': null, ...smokeTints};
 /// The tints a tintable magic effect can be given (null: as made).
 final magicTintChoices = <String, int?>{'as made': null, ...magicTints};
 
+/// The colours the tyre smoke can be given (null: white).
+final tyreSmokeChoices = <String, int?>{'white': null, ...tyreSmokeTints};
+
+/// The tints a tintable shooting effect can be given (null: as made).
+final shootingTintChoices = <String, int?>{'as made': null, ...shootingTints};
+
 class _Sheet {
-  _Sheet(this.image, this.frames, this.fps, this.loop, this.size)
-    : pictures = null;
+  _Sheet(
+    this.image,
+    this.frames,
+    this.fps,
+    this.loop,
+    this.size, {
+    this.stays = false,
+  }) : pictures = null;
 
   /// The voxel version: one picture a frame.
   _Sheet.voxel(List<ui.Image> this.pictures, this.fps, this.loop)
     : image = null,
       frames = pictures.length,
+      stays = false,
       size = voxelPreviewSize;
 
   final ui.Image? image;
@@ -131,6 +165,10 @@ class _Sheet {
   final int frames, size;
   final double fps;
   final bool loop;
+
+  /// Whether its last picture stays up once it has played (an emote's
+  /// bubble, a single picture); any other effect is gone, as in a game.
+  final bool stays;
   double get duration => frames / fps;
 
   void dispose() {
@@ -190,6 +228,14 @@ class EffectsPageState extends State<EffectsPage>
   void setVoxel(bool on) {
     setState(() => voxel = on);
     _want();
+  }
+
+  /// Picks the effect called [name] (tests).
+  @visibleForTesting
+  void pick(String name) {
+    final i = items.firstWhere((i) => i.name == name);
+    final g = effectGroups.indexOf(i.group);
+    _select(g, items.where((e) => e.group == i.group).toList().indexOf(i));
   }
 
   /// Whether the picture of the one picked is made (tests).
@@ -277,7 +323,12 @@ class EffectsPageState extends State<EffectsPage>
       final bool loop;
       if (fx != null) {
         sheet = renderSheet(fx);
-        (frames, size, fps, loop) = (fx.frames, 64, fx.fps, fx.loop);
+        (frames, size, fps, loop) = (
+          fx.frames,
+          exportFrameSize(fx),
+          fx.fps,
+          fx.loop,
+        );
       } else {
         final s = emoteSprite(i.name.substring(6));
         sheet = emoteSheet(s);
@@ -291,7 +342,16 @@ class EffectsPageState extends State<EffectsPage>
         (img) {
           _loading.remove(key);
           if (!mounted) return img.dispose();
-          setState(() => _sheets[key] = _Sheet(img, frames, fps, loop, size));
+          setState(
+            () => _sheets[key] = _Sheet(
+              img,
+              frames,
+              fps,
+              loop,
+              size,
+              stays: fx == null || frames == 1,
+            ),
+          );
         },
       );
     }
@@ -782,8 +842,8 @@ class _StagePainter extends CustomPainter {
       } else {
         final k = ((u - start) * s.fps).floor();
         start += s.duration;
-        // (Not yet, or over: only the last one holds its end.)
-        if (k < 0 || (k >= s.frames && i < n - 1)) continue;
+        // (Not yet, or over.)
+        if (k < 0 || (k >= s.frames && !(s.stays && i == n - 1))) continue;
         f = math.min(s.frames - 1, k);
       }
       final rect = Rect.fromLTWH(

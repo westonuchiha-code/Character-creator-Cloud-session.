@@ -28,6 +28,7 @@ export 'src/reach.dart';
 export 'src/render.dart';
 export 'src/reveal.dart';
 export 'src/road.dart';
+export 'src/shooting.dart';
 export 'src/smoke.dart';
 export 'src/spells.dart';
 export 'src/status.dart';

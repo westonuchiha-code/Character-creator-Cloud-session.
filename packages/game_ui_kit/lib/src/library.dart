@@ -7,6 +7,7 @@ import 'piece.dart';
 import 'prompts.dart';
 import 'racing_hud.dart';
 import 'racing_styles.dart';
+import 'screens.dart';
 import 'theme.dart';
 import 'windows.dart';
 
@@ -23,6 +24,9 @@ const uiGroups = [
   'Bars',
   'Animations',
   racingGroup,
+  itemKindGroup,
+  screenGroup,
+  markerGroup,
 ];
 
 List<UiPiece>? _plain;
@@ -36,6 +40,8 @@ List<UiPiece> plainPieces() => _plain ??= [
   barFillPiece(),
   pressBlinkPiece(),
   ...racingPlainPieces(),
+  ...screenPlainPieces(),
+  ...screens2PlainPieces(),
 ];
 
 /// The pieces drawn in theme [t]'s colours.
@@ -48,6 +54,8 @@ List<UiPiece> themedPieces(UiTheme t) => [
   ...animationPieces(t),
   ...racingThemedPieces(t),
   ...racingMoreThemedPieces(t),
+  ...screenThemedPieces(t),
+  ...screens2ThemedPieces(t),
 ];
 
 /// Everything as it looks in theme [t], in group order.
