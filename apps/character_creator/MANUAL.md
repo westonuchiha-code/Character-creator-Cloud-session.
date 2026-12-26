@@ -3131,7 +3131,7 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Emotes, Shooting.**
+Field, Emotes, Shooting, Wasteland.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3211,6 +3211,16 @@ Field, Emotes, Shooting.**
   white, green). Flashes, smoke and blasts are drawn in solid colour, so
   they show on a bright scene as well as a dark one. They are flat
   effects only (no voxel versions yet).
+- Wasteland: 15 effects for a wasteland world. **Weather**: a sandstorm
+  and dust blowing along the ground (both made to be laid side by side
+  to cover any area), a dust devil and heat shimmer. **Machines**: one
+  sparking and shorting out (looping), one shocked, one dying (it
+  stutters, then blows). **Oil and acid**: an oil spray, an acid splash
+  and acid eating at metal (looping). **Heavy fire**: a missile lobbed
+  in an arc on its smoke trail, a salvo of four rockets, casings thrown
+  out (a handful, and a looping stream) and a strike from the sky (a
+  shell comes down, then the big blast). The shock and the two acid
+  effects can be **tinted** like the shooting ones. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

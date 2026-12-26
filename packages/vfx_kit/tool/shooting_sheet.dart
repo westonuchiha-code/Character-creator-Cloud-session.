@@ -57,7 +57,10 @@ void main(List<String> a) {
   final dir = a.isEmpty ? 'build/shooting' : a[0];
   final names = a.length > 1 && a[1] != 'all' ? a[1].split(',') : null;
   final list = [
-    for (final fx in a.length > 2 ? shootingVariants() : shootingEffects)
+    for (final fx
+        in a.length > 2
+            ? [...shootingVariants(), ...wastelandVariants()]
+            : [...shootingEffects, ...wastelandEffects])
       if (names == null || names.any((n) => fx.name.startsWith(n))) fx,
   ];
   Directory(dir).createSync(recursive: true);

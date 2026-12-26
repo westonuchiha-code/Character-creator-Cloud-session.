@@ -16,6 +16,8 @@ import 'dart:math' as math;
 import 'effect.dart';
 import 'magic.dart' show magicTints;
 
+part 'wasteland.dart';
+
 /// The colours the tintable shooting effects can be given.
 const shootingTints = {...magicTints, 'green': 0xFF50E040};
 

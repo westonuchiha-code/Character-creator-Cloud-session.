@@ -6653,6 +6653,46 @@ Tests: `packages/vfx_kit/test/shooting_test.dart`,
 tool/shooting_scene.dart <dir>` in `packages/vfx_kit` (each effect's
 frames over dark and bright; the effects played shooter to target).
 
+### Wasteland
+
+Fifteen effects for a wasteland world, the Effects screen's
+**Wasteland** group, made and exported like the shooting effects (same
+files, same frame sizes of about 40 pixels a metre, same anchors and
+timing fields). All `alpha`, drawn to show on bright sand as well as at
+night.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `sandstorm` | **loop, tile**: sand streaking and dust rolling to the left | one 2 m tile from the ground up, like `rain`: lay tiles side by side and stack them (`tile.metres`) |
+| `dust_blowing` | **loop, strip**: dust along the ground, in the bottom 0.8 m | a 2 m ground strip, like `rain_splashes`: lay it side by side along the ground |
+| `dust_devil` | **loop**: a twisting funnel 2 m tall with grit in it | the ground under it (`feet`) |
+| `heat_shimmer` | **loop**: wavering squiggles and faint haze rising | the ground (`feet`); several side by side for a road |
+| `machine_sparks` | **loop**: a machine shorting out: spurts of sparks from different spots, crackles, a thread of smoke | the machine (`chest`) |
+| `machine_shock` | arcs crawling over a machine, bolts, two rings (tintable; as made: blue) | the machine (`chest`) |
+| `machine_die` | three stutters of sparks, then it blows (at 0.62 s): fireball to black smoke, plates and bolts thrown, smoke pouring | the machine (`chest`) |
+| `oil_spray` | dark oil sprayed along the aim, mist, drips | the nozzle (`hand`), `aimDegrees` 0 |
+| `acid_splash` | a crown of drops, the splat, glints, fumes (tintable; as made: green) | where it lands (`chest`) |
+| `acid_corrode` | **loop**: acid eating at metal: seething pool, bubbles, pits, drips, fumes (tintable; green) | the spot (`chest`) |
+| `missile_shot` | a missile lobbed in an arc on a hanging smoke trail | the launcher (`hand`); `reachMetres` 2.5, `travelSeconds` 0.6 |
+| `rocket_salvo` | four rockets rippled off, each on its own line and smoke | the launcher (`hand`); `reachMetres` 2.5, `travelSeconds` 0.42 for the first, the others 0.09 s apart after it |
+| `casings_burst` | a handful of casings thrown out, glints, a wisp of smoke | the breech (`hand`) |
+| `casings_stream` | **loop**: casings pouring out while a gun fires | the breech (`hand`) |
+| `sky_strike` | a shell comes down a slanting line and goes up as the big blast | the ground at the target (`feet`); the blast starts at `travelSeconds` (0.32) |
+
+The wind in `sandstorm` and `dust_blowing` blows to the left: mirror
+the frames for the other way. How thick a storm is (how many tiles, one
+layer or several at different distances) is the game's. A hit after
+`missile_shot` or each rocket of `rocket_salvo` is a `blast_*` at the
+target, started at the time above. Colour versions of the three tintable
+ones are `<name>_<tint>` (gold, red, teal, violet, blue, white, green),
+all in the game pack; their white glints and pale fumes keep their own
+colour (`ownColour`). No voxel versions.
+
+Tests: `packages/vfx_kit/test/wasteland_test.dart`,
+`apps/character_creator/test/wasteland_effects_test.dart`. Review sheet:
+`dart run tool/shooting_sheet.dart <dir> sandstorm,dust_,heat_,machine_,oil_,acid_,missile_,rocket_salvo,casings_,sky_`
+in `packages/vfx_kit`.
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel

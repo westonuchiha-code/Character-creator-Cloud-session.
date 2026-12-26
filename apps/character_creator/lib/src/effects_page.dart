@@ -1,6 +1,6 @@
 // The Effects screen: browse, watch and export the effects library of
 // packages/vfx_kit (effects, smoke, vape spells, status loops, magic,
-// field effects, emotes, shooting).
+// field effects, emotes, shooting, wasteland).
 // Opens from the Start menu. A controller: LB/RB flip the groups, the
 // d-pad picks (up/down) and tints (left/right), Select flips 2D / Voxel
 // (effects with a voxel version), A exports this one, X the group, Y all,
@@ -52,6 +52,7 @@ const effectGroups = [
   'Field',
   'Emotes',
   'Shooting',
+  'Wasteland',
 ];
 
 /// One thing in the list: an effect of the library or an emote.
@@ -67,13 +68,13 @@ class FxItem {
       group == 'Smoke' ||
       magicTintable.contains(name) ||
       shootingTintable.contains(name) ||
+      wastelandTintable.contains(name) ||
       fieldTintable.contains(name);
 
   /// The tints it can be given (null: as authored or as made).
-  Map<String, int?> get tints =>
-      group == 'Smoke'
+  Map<String, int?> get tints => group == 'Smoke'
       ? effectTints
-      : group == 'Shooting'
+      : group == 'Shooting' || group == 'Wasteland'
       ? shootingTintChoices
       : magicTintChoices;
 }
@@ -88,12 +89,15 @@ List<FxItem> effectItems() {
   final magic = {for (final f in magicEffects) f.name};
   final field = {for (final f in fieldVoxelEffects) f.name};
   final shooting = {for (final f in shootingEffects) f.name};
+  final wasteland = {for (final f in wastelandEffects) f.name};
   return [
     for (final f in vfxLibrary)
       FxItem(
         f.name,
         shooting.contains(f.name)
             ? 'Shooting'
+            : wasteland.contains(f.name)
+            ? 'Wasteland'
             : field.contains(f.name)
             ? 'Field'
             : smoke.contains(f.name)

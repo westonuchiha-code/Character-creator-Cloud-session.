@@ -49,7 +49,9 @@ void main() {
       'strafe_burst',
     ]);
     final lib = vfxLibrary.map((e) => e.name).toList();
-    expect(lib.sublist(lib.length - 24), shootingEffects.map((e) => e.name));
+    // (The wasteland effects come after them.)
+    final at = lib.indexOf(shootingEffects.first.name);
+    expect(lib.sublist(at, at + 24), shootingEffects.map((e) => e.name));
     expect(lib.toSet(), hasLength(lib.length));
   });
 

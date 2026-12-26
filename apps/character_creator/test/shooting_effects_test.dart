@@ -31,7 +31,7 @@ void main() {
   test('Shooting: its own group, every shooting effect, five tintable', () {
     final items = effectItems().where((i) => i.group == 'Shooting').toList();
     expect(items.map((i) => i.name), shootingEffects.map((e) => e.name));
-    expect(effectGroups.last, 'Shooting');
+    expect(effectGroups, contains('Shooting'));
     for (final i in items) {
       expect(i.tintable, shootingTintable.contains(i.name), reason: i.name);
       if (i.tintable) {
@@ -100,8 +100,11 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     final page = tester.state<EffectsPageState>(find.byType(EffectsPage));
 
-    // LB from the first group wraps to the last: Shooting.
-    await press(PadButton.l1);
+    // LB from the first group wraps round to the last ones: back to
+    // Shooting.
+    for (var i = 0; i < 4 && effectGroups[page.group] != 'Shooting'; i++) {
+      await press(PadButton.l1);
+    }
     expect(effectGroups[page.group], 'Shooting');
     expect(page.shown.map((i) => i.name), shootingEffects.map((e) => e.name));
 
@@ -152,7 +155,10 @@ void main() {
     expect(red['tint'], '#FFFF5030');
     expect(red['loop'], isTrue);
     expect(red['seamless'], isTrue);
-    expect(File('${out.path}/gun_charge_red.png').lengthSync(), greaterThan(100));
+    expect(
+      File('${out.path}/gun_charge_red.png').lengthSync(),
+      greaterThan(100),
+    );
 
     await press(PadButton.east);
     await tester.pump(const Duration(milliseconds: 200));
