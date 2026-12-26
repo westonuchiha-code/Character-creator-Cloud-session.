@@ -23,6 +23,9 @@ import 'package:room_kit/room_kit.dart' hide glbJson;
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _only = String.fromEnvironment('ONLY');
 
+/// TURN=true: each version from four sides (two rows of pictures).
+const _fourSides = bool.fromEnvironment('TURN');
+
 // Scrap colours.
 const _rustDark = 0xFF5E3322;
 const _steel = 0xFF7E848C;
@@ -543,10 +546,14 @@ Future<Node> scrapFist({int paint = _red, int paint2 = _cream}) async {
 }
 
 // ---------------------------------------------------------------- 1
-/// A hunched ape: a back of overlapping roofs, bonnet chest plates,
-/// bumper ribs, door-plated arms, fists whose knuckles are wheels.
+/// A hunched ape in three colours (yellow, teal, cream over a dark
+/// frame): a back of lapped roofs under a ridge of cones, bonnet chest
+/// plates and shoulder caps, bumper ribs, door-plated arms, fists whose
+/// knuckles are wheels.
 Future<Boss> ape() async {
   final r = Node();
+  Future<Node> pt(String kind, int paint, {String body = 'hotHatch'}) =>
+      part(kind, paint: paint, body: body, wear: 'scratched');
   final t = v(0, 0.75, 0.66), nb = v(0, 0.66, -0.75), nf = v(0, -0.66, 0.75);
   // The frame under the plates.
   r.add(
@@ -556,56 +563,100 @@ Future<Boss> ape() async {
       (v(0, 4.6, -0.5), 2.0, 1.45),
       (v(0, 5.6, 0.6), 2.4, 1.35),
       (v(0, 5.9, 1.6), 1.4, 0.85),
-    ], _rustDark),
+    ], _dark),
   );
-  // Down the back: roofs lapped like an armadillo's plates.
-  r.add(yx(await part('roof', paint: _teal), v(0, 4.2, -2.55), nb, t, s: 1.6));
+  // Down the back: roofs lapped like an armadillo's plates, a ridge of
+  // cones down the spine.
+  r.add(yx(await pt('roof', _teal), v(0, 4.2, -2.55), nb, t, s: 1.3));
   r.add(
     yx(
-      await part('roof', body: 'keiVan', paint: _cream),
-      v(0, 5.8, -1.85),
+      await pt('roof', _cream, body: 'keiVan'),
+      v(0, 5.75, -1.8),
       nb,
       t,
-      s: 1.6,
+      s: 1.35,
     ),
   );
   r.add(
     yx(
-      await part('roof', paint: _teal),
-      v(0, 6.85, -0.6),
+      await pt('roof', _teal),
+      v(0, 6.85, -0.55),
       v(0, 0.85, -0.5),
       v(0, 0.5, 0.85),
-      s: 1.6,
+      s: 1.35,
     ),
   );
-  // The flanks: doors and quarter panels.
+  for (final (i, (y, z)) in [
+    (3.7, -3.0),
+    (4.75, -2.25),
+    (5.7, -1.55),
+    (6.6, -0.9),
+    (7.3, 0.0),
+  ].indexed) {
+    r.add(
+      frame(
+        obj('sfCone'),
+        v(0, y, z),
+        t,
+        i == 4 ? v(0, 1, -0.3) : nb,
+        s: 0.95 + i * 0.12,
+      ),
+    );
+  }
+  r.add(
+    xy(
+      await pt('bumperR', _yellow),
+      v(0, 2.75, -2.75),
+      v(0, -0.25, -1),
+      v(0, 1, -0.25),
+      s: 1.7,
+    ),
+  );
   for (final sx in [-1.0, 1.0]) {
+    // (Scales down each side of the spine: bonnets, long way along it.)
+    for (final (i, (y, z, w)) in [
+      (3.95, -2.3, 0.75),
+      (5.35, -1.5, 1.15),
+      (6.45, -0.35, 1.4),
+    ].indexed) {
+      final n = i == 2 ? v(sx * 0.55, 0.85, -0.5) : nb + v(sx * 0.6, 0, 0);
+      r.add(
+        yx(
+          await pt('bonnet', i == 1 ? _teal : _cream),
+          v(sx * w, y, z),
+          n,
+          v(sx, 0, 0),
+          s: 1.5 + i * 0.2,
+        ),
+      );
+    }
+    // The flanks: a door over a quarter panel.
     r.add(
       zy(
-        await part('door', paint: _purple),
-        v(sx * 2.2, 4.7, -0.5),
+        await pt('door', _teal),
+        v(sx * 2.25, 4.75, -0.45),
         v(sx, 0.15, -0.2),
         t,
-        s: 1.6,
+        s: 1.75,
       ),
     );
     r.add(
       zy(
-        await part('quarter', paint: _teal),
-        v(sx * 1.6, 3.2, -1.55),
+        await pt('quarter', _cream),
+        v(sx * 1.65, 3.25, -1.5),
         v(sx, 0, -0.35),
         t,
-        s: 1.4,
+        s: 1.5,
       ),
     );
     // The chest: a bonnet a side.
     r.add(
       yx(
-        await part('bonnet', paint: sx < 0 ? _red : _orange),
-        v(sx * 1.08, 4.9, 1.82),
-        v(sx * 0.3, -0.3, 0.9),
-        v(0, -1, -0.4),
-        s: 1.75,
+        await pt('bonnet', _yellow),
+        v(sx * 1.12, 4.95, 1.86),
+        v(sx * 0.32, -0.25, 0.9),
+        v(0, -1, -0.35),
+        s: 1.9,
       ),
     );
   }
@@ -618,11 +669,11 @@ Future<Boss> ape() async {
   ].indexed) {
     r.add(
       xy(
-        await part(i.isEven ? 'bumper' : 'bumperR', paint: _cream),
+        await pt(i.isEven ? 'bumper' : 'bumperR', _cream),
         v(0, y, z),
         nf,
         t,
-        s: 1.55 - i * 0.12,
+        s: 1.6 - i * 0.12,
       ),
     );
   }
@@ -634,38 +685,44 @@ Future<Boss> ape() async {
       v(0, 5.7, 3.25),
       v(0, -0.22, 1),
       v(0, 1, 0.22),
-      s: 1.15,
+      s: 1.2,
     ),
   );
   for (final sx in [-1.0, 1.0]) {
-    // The shoulder: a tyre under a wing's arch.
-    r.add(wheel(sx * 3.0, 5.7, 0.7, 1.15, 0.9, rim: _chrome));
+    // The shoulder: a tyre capped by a bonnet.
+    r.add(wheel(sx * 3.0, 5.7, 0.7, 1.05, 0.9, rim: _chrome));
     r.add(
-      zy(
-        await part('wing', paint: _teal),
-        v(sx * 3.35, 6.6, 0.7),
-        v(sx * 0.5, 0.85, 0),
-        v(-sx * 0.85, 0.5, 0),
+      yx(
+        await pt('bonnet', _yellow),
+        v(sx * 3.15, 6.5, 1.0),
+        v(sx * 0.4, 0.7, 0.6),
+        v(sx * 0.9, -0.5, 0),
         s: 2.0,
       ),
     );
-    // The upper arm, a door down its outside.
+    // The upper arm: a door outside, a door in front.
+    final sh = v(sx * 2.9, 5.6, 0.8), el = v(sx * 3.7, 3.6, 1.4);
+    r.add(loft([(sh, 0.52, 0.52), (el, 0.46, 0.46)], _dark));
+    final ua = (el - sh).normalized();
     r.add(
-      loft([
-        (v(sx * 2.9, 5.6, 0.8), 0.52, 0.52),
-        (v(sx * 3.7, 3.6, 1.4), 0.46, 0.46),
-      ], _dark),
-    );
-    r.add(
-      zy(
-        await part('door', paint: _cream),
-        v(sx * 3.95, 4.55, 1.1),
+      zx(
+        await pt('door', _cream),
+        (sh + el) / 2.0 + v(sx * 0.52, 0, -0.1),
         v(sx, 0.3, 0),
-        v(-sx * 0.8, 2, -0.6),
+        -ua,
         s: 1.3,
       ),
     );
-    r.add(wheel(sx * 3.75, 3.5, 1.4, 0.72, 0.7));
+    r.add(
+      zx(
+        await pt('door', _teal),
+        (sh + el) / 2.0 + v(0, 0.1, 0.52),
+        v(0, 0.3, 1),
+        -ua,
+        s: 1.2,
+      ),
+    );
+    r.add(wheel(sx * 3.75, 3.5, 1.4, 0.72, 0.7, rim: _chrome));
     // The forearm, flaring to the wrist, in three doors.
     r.add(
       loft([
@@ -678,19 +735,17 @@ Future<Boss> ape() async {
     final mid = v(sx * 3.75, 2.3, 2.5);
     r.add(
       zy(
-        await part('door', paint: _teal),
+        await pt('door', _teal),
         mid + v(sx * 0.92, 0, 0),
         v(sx, 0, 0),
         up,
         s: 1.5,
       ),
     );
-    r.add(
-      zy(await part('door', paint: _orange), mid + top * 0.9, top, up, s: 1.5),
-    );
+    r.add(zy(await pt('door', _cream), mid + top * 0.9, top, up, s: 1.5));
     r.add(
       zy(
-        await part('door', paint: _cream),
+        await pt('door', _teal),
         mid + v(-sx * 0.92, 0, 0),
         v(-sx, 0, 0),
         up,
@@ -705,7 +760,7 @@ Future<Boss> ape() async {
     );
     r.add(
       frame(
-        await scrapFist(paint: sx < 0 ? _red : _orange),
+        await scrapFist(paint: _yellow, paint2: _cream),
         v(sx * 3.75, 0, 3.95),
         v(-sx * 0.15, 0, 1),
         v(0, 1, 0),
@@ -713,55 +768,44 @@ Future<Boss> ape() async {
       ),
     );
     // Short bowed legs: a quarter panel on the thigh, a wheel for a
-    // knee, a foot of two wheels behind a bumper.
+    // knee, a door on the shin, a foot of two wheels behind a bumper.
+    final hip = v(sx * 1.0, 2.6, -1.7),
+        knee = v(sx * 2.0, 1.6, -1.0),
+        ankle = v(sx * 2.0, 0.7, -1.4);
     r.add(
-      loft([
-        (v(sx * 1.0, 2.6, -1.7), 0.7, 0.7),
-        (v(sx * 2.0, 1.6, -1.0), 0.58, 0.58),
-        (v(sx * 2.0, 0.7, -1.4), 0.5, 0.5),
-      ], _dark),
+      loft([(hip, 0.7, 0.7), (knee, 0.58, 0.58), (ankle, 0.5, 0.5)], _dark),
     );
     r.add(
       zy(
-        await part('quarter', paint: _purple),
-        v(sx * 2.25, 2.15, -1.3),
+        await pt('quarter', _teal),
+        v(sx * 2.25, 2.2, -1.3),
         v(sx, 0.2, 0.3),
         v(-sx * 0.6, 1, -0.5),
-        s: 1.3,
+        s: 1.4,
       ),
     );
-    r.add(wheel(sx * 2.05, 1.6, -1.0, 0.75, 0.7));
-    for (final dx in [-0.5, 0.5]) {
-      r.add(
-        zy(
-          await part('wheel'),
-          v(sx * 2.0 + dx, 0.5, -1.2),
-          _v3(_x),
-          v(0, 1, 0),
-          s: 1.9,
-        ),
-      );
-    }
+    r.add(wheel(knee.x, knee.y, knee.z, 0.75, 0.7, rim: _chrome));
     r.add(
-      xy(
-        await part('bumper', paint: _teal),
-        v(sx * 2.0, 0.36, -0.45),
-        v(0, 0, 1),
-        v(0, 1, 0),
-        s: 1.2,
+      zx(
+        await pt('door', _cream),
+        (knee + ankle) / 2.0 + v(0, -0.05, 0.6),
+        v(0, 0.3, 1),
+        knee - ankle,
+        s: 0.95,
       ),
     );
+    r.add(at(await scrapFoot(_yellow), x: sx * 2.0, z: -1.2, yaw: sx * 0.2));
     // Exhaust stacks.
-    r.add(bar(v(sx * 0.95, 6.2, -0.4), v(sx * 1.4, 8.3, -1.4), 0.17, _chrome));
-    r.add(bar(v(sx * 1.4, 8.2, -1.4), v(sx * 1.42, 8.55, -1.47), 0.22, _dark));
+    r.add(bar(v(sx * 1.15, 6.2, -0.4), v(sx * 1.6, 8.4, -1.4), 0.17, _chrome));
+    r.add(bar(v(sx * 1.6, 8.3, -1.4), v(sx * 1.62, 8.7, -1.48), 0.23, _dark));
   }
   return (
     name: 'Knuckle Wrecker',
     root: r,
-    tall: 8.6,
+    tall: 8.7,
     wide: 11.0,
     person: v(6.2, 0, 3.6),
-    mid: v(0, 4.0, 1.0),
+    mid: v(0, 4.0, 0.6),
   );
 }
 
@@ -1615,7 +1659,8 @@ void main() {
     const cw = 760.0, ch = 620.0, head = 0.0;
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
-    final w = cw * 2, h = head + ch * want.length;
+    const rows = _fourSides ? 2 : 1;
+    final w = cw * 2, h = head + ch * want.length * rows;
     canvas.drawRect(
       ui.Rect.fromLTWH(0, 0, w, h),
       ui.Paint()..color = const ui.Color(0xFF14151A),
@@ -1652,7 +1697,12 @@ void main() {
       const fov = 30.0;
       final dist = span / 2 / math.tan(fov / 2 * math.pi / 180);
       final mid = b.mid;
-      for (final (col, yaw) in [0.0, 0.72].indexed) {
+      for (final (n, yaw)
+          in (_fourSides
+                  ? [0.0, 0.72, math.pi / 2, math.pi - 0.6]
+                  : [0.0, 0.72])
+              .indexed) {
+        final col = n % 2, sub = n ~/ 2;
         final from =
             mid +
             Vector3(math.sin(yaw) * dist, b.tall * 0.12, math.cos(yaw) * dist);
@@ -1663,20 +1713,24 @@ void main() {
           width: cw.round(),
           height: ch.round(),
         );
-        canvas.drawImage(img, ui.Offset(col * cw, head + row * ch), ui.Paint());
+        canvas.drawImage(
+          img,
+          ui.Offset(col * cw, head + (row * rows + sub) * ch),
+          ui.Paint(),
+        );
       }
-      _text(canvas, '${i + 1}', 18, head + row * ch + 2, size: 92);
-      _text(canvas, b.name, 96, head + row * ch + 52, size: 30);
+      _text(canvas, '${i + 1}', 18, head + row * rows * ch + 2, size: 92);
+      _text(canvas, b.name, 96, head + row * rows * ch + 52, size: 30);
       _text(
         canvas,
         '${b.tall.toStringAsFixed(0)} m tall',
         98,
-        head + row * ch + 90,
+        head + row * rows * ch + 90,
         size: 18,
         color: 0xFFD8DCE4,
       );
       canvas.drawRect(
-        ui.Rect.fromLTWH(0, head + (row + 1) * ch - 3, w, 3),
+        ui.Rect.fromLTWH(0, head + (row + 1) * rows * ch - 3, w, 3),
         ui.Paint()..color = const ui.Color(0xFF14151A),
       );
     }
