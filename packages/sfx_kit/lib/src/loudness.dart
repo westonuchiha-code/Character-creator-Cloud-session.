@@ -1,0 +1,108 @@
+/// How loud each everyday thing and each voice is beside its group's
+/// usual loudness (dB; see `groupLoudness`). Every version of a thing
+/// shares its number, so a game can swap one for another and nothing
+/// jumps out; a page turning stays far under a siren.
+///
+/// The spread is a good deal smaller than in life (a siren is some 60 dB
+/// over a page there), or the quiet ones would be lost in a game's mix.
+/// Game kits have no numbers here: each event takes the loudness of the
+/// plain sound it stands in for.
+library;
+
+const thingLevel = <String, double>{
+  // Loud: heard over everything.
+  'air_horn': 5,
+  'siren_loop': 4,
+  'impact_wrench': 4,
+  'bumper_hit': 3,
+  'clang': 3,
+  'press': 3,
+  'wood_smash': 3,
+  'hammer': 2,
+  'bin_lid': 1,
+  'brush_slam': 1,
+  'compressor_loop': 1,
+  'shut': 1,
+  // Middling: a thing that means to be heard, or a machine beside you.
+  'bumper_loop': 0,
+  'crane_loop': 0,
+  'knock': 0,
+  'phone_ring': 0,
+  'puck': 0,
+  'shrine_bell': 0,
+  'steam_loop': 0,
+  'toilet': 0,
+  'tyre_thud': 0,
+  'arc_loop': -1,
+  'cone': -1,
+  'conveyor_loop': -1,
+  'cork': -1,
+  'lid': -1,
+  'locked': -1,
+  'ride_loop': -1,
+  'valve': -1,
+  'window_close': -1,
+  'bounce': -2,
+  'can_open': -2,
+  'computer_start': -2,
+  'crystal': -2,
+  'kettle': -2,
+  'microwave': -2,
+  'mushroom': -2,
+  'washer_loop': -2,
+  'window_open': -2,
+  // Quiet: small things and things in the background.
+  'capsule': -3,
+  'copier': -3,
+  'fabric_top': -3,
+  'flag_loop': -3,
+  'fountain_loop': -3,
+  'marble': -3,
+  'pager': -1,
+  'radio_tune': -3,
+  'ratchet': -3,
+  'shower_loop': -3,
+  'spray_loop': -3,
+  'unlock': -3,
+  'water_cooler': -3,
+  'bite': -4,
+  'camera': -4,
+  'frying': -4,
+  'needle_drop': -4,
+  'orb_glow': -4,
+  'pour': -4,
+  'small_motor': -4,
+  'track_loop': -4,
+  // Very quiet: heard only close by.
+  'brush_flick': -5,
+  'curtain': -5,
+  'fan_loop': -5,
+  'floppy': -5,
+  'lighter': -5,
+  'meter': -5,
+  'tap_loop': -5,
+  'brush_stroke': -6,
+  'keyboard': -6,
+  'leaves': -6,
+  'page': -6,
+  'wrapper': -6,
+  'clock_tick_loop': -8,
+};
+
+const voiceLevel = <String, double>{
+  'scream': 4,
+  'cry': 0,
+  'effort': 0,
+  'laugh': 0,
+  'ugh': 0,
+  'gasp': -3,
+  'giggle': -3,
+  'grumble': -3,
+  'huh': -3,
+  'yawn': -3,
+  'shiver': -4,
+  'sob': -4,
+  'hum': -5,
+  'munch': -6,
+  'sigh': -6,
+};

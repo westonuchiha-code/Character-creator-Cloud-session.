@@ -59,13 +59,19 @@ is on; the effect `hit_spark` goes with a `battle_hit_*`).
 Loudness is in dB like a loudness meter's LUFS (the loudest 200 ms of a
 one-shot, the whole of a loop). Groups sit at different levels on
 purpose (menus under battle, place loops under everything), so a game
-can play the files as they are. No sample goes above -1 dB.
+can play the files as they are. Inside a group each sound sits where it
+belongs (`usualLoudness` on the sound): `lib/src/loudness.dart` lists
+every thing and voice (a page turn 6 dB under its group, a siren 4 over
+it), all versions of one thing share a number, and a game kit's sound is
+as loud as the plain sound it stands in for. No sample goes above -1 dB.
 
 ## Checks
 
 `dart test` renders every sound and checks what numbers can check: no
 clipping, loudness at its group's level, no click at the start or end,
-silence trimmed, a fitting length, loops joining without a bump or a
+no silence in front over 10 ms, versions of one thing equally loud,
+quiet things under loud ones, no two sounds of a group nearly the same,
+a fitting length, loops joining without a bump or a
 level step, takes that really differ, the same seed giving the same
 sound, the knobs doing what they say, every WAV reading back as the
 manifest says, and every name in `fits` really existing in the export

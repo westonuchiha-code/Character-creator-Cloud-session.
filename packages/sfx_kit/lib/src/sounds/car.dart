@@ -60,7 +60,7 @@ const triple = Eng(
 const tripleTurbo = Eng(
   'tripleTurbo',
   3,
-  [(78, 0.08, 1), (160, 0.06, 0.9), (330, 0.04, 0.4), (760, 0.02, 0.18)],
+  [(66, 0.09, 1), (136, 0.07, 0.9), (285, 0.04, 0.35), (610, 0.02, 0.12)],
   [1, 0.76, 0.9],
   rasp: 0.6,
   grit: 0.6,
@@ -714,7 +714,7 @@ final List<Sfx> carSounds = [
       return x;
     },
     [Fit('car', 'indicator')],
-    level: -4,
+    level: -13.5,
     rhythm: true,
   ),
   _cl(

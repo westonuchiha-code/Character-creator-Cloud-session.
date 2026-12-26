@@ -133,12 +133,12 @@ void main() {
         if (!s.keepStart) {
           // Sound from the start (a swell may begin soft, never silent).
           var first = 0;
-          while (first < x.length && x[first].abs() < pk * dbToGain(-55)) {
+          while (first < x.length && x[first].abs() < pk * dbToGain(-50)) {
             first++;
           }
           expect(
             first,
-            lessThan(samples(0.012)),
+            lessThan(samples(0.010)),
             reason: '$id has silence in front',
           );
         }

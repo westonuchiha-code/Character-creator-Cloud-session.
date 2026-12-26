@@ -312,7 +312,17 @@ List<Sig> _trimAndFade(List<Sig> ch, {bool keepStart = false}) {
   var a = 0, b = n - 1;
   bool over(int i, double gate) => ch.any((c) => c[i].abs() > gate);
   if (!keepStart) {
-    while (a < n - 1 && !over(a, headGate)) {
+    // One stray sample over the gate is not the start: the fade below
+    // would wipe it out and leave the silence after it.
+    bool goesOn(int i) {
+      final to = math.min(n, i + samples(0.008));
+      for (var j = i + samples(0.0012); j < to; j++) {
+        if (over(j, headGate)) return true;
+      }
+      return to >= n;
+    }
+
+    while (a < n - 1 && !(over(a, headGate) && goesOn(a))) {
       a++;
     }
     a = math.max(0, a - samples(0.0005));

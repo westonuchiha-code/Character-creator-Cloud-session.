@@ -197,29 +197,39 @@ double decayTime(Sig x, {double dbDown = 30}) {
 
 /// How unlike two takes are: the mean difference of their band spectra
 /// in dB, plus their difference in length and brightness. 0 = the same.
-double difference(Sig a, Sig b) {
-  final sa = bandSpectrum(a), sb = bandSpectrum(b);
-  // Compare shapes, not levels.
-  var ma = 0.0, mb = 0.0;
-  for (var i = 0; i < sa.length; i++) {
-    ma += sa[i];
-    mb += sb[i];
+double difference(Sig a, Sig b) => Print(a).unlike(Print(b));
+
+/// What [difference] looks at in a sound, worked out once, so one sound
+/// can be held against many.
+class Print {
+  Print(Sig x)
+    : bands = bandSpectrum(x),
+      centre = centroidOf(x),
+      length = x.length {
+    mean = bands.reduce((a, b) => a + b) / bands.length;
   }
-  ma /= sa.length;
-  mb /= sb.length;
-  var d = 0.0;
-  var n = 0;
-  for (var i = 0; i < sa.length; i++) {
-    // Only bands that matter in at least one of them.
-    if (sa[i] - ma < -30 && sb[i] - mb < -30) continue;
-    d += ((sa[i] - ma) - (sb[i] - mb)).abs();
-    n++;
+  final List<double> bands;
+  final double centre;
+  final int length;
+  late final double mean;
+
+  double unlike(Print o) {
+    // Compare shapes, not levels.
+    var d = 0.0;
+    var n = 0;
+    for (var i = 0; i < bands.length; i++) {
+      final a = bands[i] - mean, b = o.bands[i] - o.mean;
+      // Only bands that matter in at least one of them.
+      if (a < -30 && b < -30) continue;
+      d += (a - b).abs();
+      n++;
+    }
+    final spec = n == 0 ? 0.0 : d / n;
+    final len = (length - o.length).abs() / math.max(length, o.length);
+    final bright =
+        (centre - o.centre).abs() / math.max(1.0, math.max(centre, o.centre));
+    return spec + len * 20 + bright * 20;
   }
-  final spec = n == 0 ? 0.0 : d / n;
-  final len = (a.length - b.length).abs() / math.max(a.length, b.length);
-  final ca = centroidOf(a), cb = centroidOf(b);
-  final bright = (ca - cb).abs() / math.max(1.0, math.max(ca, cb));
-  return spec + len * 20 + bright * 20;
 }
 
 /// The jump where a loop's end meets its start, against the biggest

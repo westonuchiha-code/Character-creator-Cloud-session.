@@ -441,14 +441,17 @@ final List<Sfx> worldSounds = [
     mono(
       (k) => room(
         mix([
-          creak(
-            k,
-            k.by(const [0.8, 1.0]),
-            from: 110,
-            to: k.by(const [190.0, 150.0]),
-            body: k.by(const [2300.0, 1900.0]),
-            q: 12,
-            rough: 0.4,
+          db(
+            creak(
+              k,
+              k.by(const [0.8, 1.0]),
+              from: 110,
+              to: k.by(const [190.0, 150.0]),
+              body: k.by(const [2300.0, 1900.0]),
+              q: 12,
+              rough: 0.4,
+            ),
+            9,
           ),
           at(
             k.d(k.by(const [0.8, 1.0])),
