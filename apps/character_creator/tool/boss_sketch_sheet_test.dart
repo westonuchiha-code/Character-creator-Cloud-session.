@@ -243,17 +243,17 @@ final _cars = <String, CarModel>{};
 /// What each kind of part is made of: the car pieces whose names start
 /// so.
 const _kinds = <String, List<String>>{
-  'door': ['door.right', 'glass.door.right', 'mirror.right'],
-  'doorL': ['door.left', 'glass.door.left', 'mirror.left'],
+  'door': ['door.right', 'glass.door.right'],
+  'doorL': ['door.left', 'glass.door.left'],
   'bonnet': ['bonnet'],
   'roof': ['roof'],
   'wing': ['wing.right'],
   'wingL': ['wing.left'],
   'quarter': ['quarter.right'],
-  'bumper': ['bumper.front', 'plate.front'],
+  'bumper': ['bumper.front'],
   'bumperR': ['bumper.rear'],
   'face': ['panel.front', 'grille', 'light.head', 'lens.head'],
-  'hatch': ['hatch', 'plate.rear', 'glass.hatch'],
+  'hatch': ['hatch', 'glass.hatch'],
   'wheel': ['wheel.front.right'],
   'seat': ['seat.front.left', 'seatbase.front.left', 'seatback.front.left'],
   'pipe': ['chassis.exhaust', 'exhaust'],
@@ -483,7 +483,7 @@ Future<Node> scrapHead({
   r.add(
     xy(
       await part('bumper', body: body, paint: paint),
-      v(0, -0.66, 0.8),
+      v(0, -0.6, 0.66),
       v(0, -0.25, 1),
       v(0, 1, 0.25),
     ),
@@ -554,7 +554,7 @@ Future<Boss> ape() async {
   final r = Node();
   Future<Node> pt(String kind, int paint, {String body = 'hotHatch'}) =>
       part(kind, paint: paint, body: body, wear: 'scratched');
-  final t = v(0, 0.75, 0.66), nb = v(0, 0.66, -0.75), nf = v(0, -0.66, 0.75);
+  final t = v(0, 0.75, 0.66), nf = v(0, -0.66, 0.75);
   // The frame under the plates.
   r.add(
     loft([
@@ -565,71 +565,87 @@ Future<Boss> ape() async {
       (v(0, 5.9, 1.6), 1.4, 0.85),
     ], _dark),
   );
-  // Down the back: roofs lapped like an armadillo's plates, a ridge of
-  // cones down the spine.
-  r.add(yx(await pt('roof', _teal), v(0, 4.2, -2.55), nb, t, s: 1.3));
-  r.add(
-    yx(
-      await pt('roof', _cream, body: 'keiVan'),
-      v(0, 5.75, -1.8),
-      nb,
-      t,
-      s: 1.35,
-    ),
-  );
-  r.add(
-    yx(
-      await pt('roof', _teal),
-      v(0, 6.85, -0.55),
-      v(0, 0.85, -0.5),
-      v(0, 0.5, 0.85),
-      s: 1.35,
-    ),
-  );
-  for (final (i, (y, z)) in [
-    (3.7, -3.0),
-    (4.75, -2.25),
-    (5.7, -1.55),
-    (6.6, -0.9),
-    (7.3, 0.0),
-  ].indexed) {
+  // Down the back, laid on the frame's own faces: a row of bonnets
+  // lapped like an armadillo's plates, one on the top face and one on
+  // each shoulder face, and a spike on every top plate, in one line.
+  const spine = [
+    (2.3, -1.9, 1.0, 0.8),
+    (3.3, -1.5, 1.45, 1.15),
+    (4.6, -0.5, 2.0, 1.45),
+    (5.6, 0.6, 2.4, 1.35),
+    (5.9, 1.6, 1.4, 0.85),
+  ];
+  for (final (i, u) in [0.35, 1.0, 1.6, 2.2, 2.75, 3.25].indexed) {
+    final k = u.floor(), f = u - k;
+    final (y0, z0, w0, h0) = spine[k];
+    final (y1, z1, w1, h1) = spine[k + 1];
+    final mid = v(0, y0 + (y1 - y0) * f, z0 + (z1 - z0) * f);
+    final w = w0 + (w1 - w0) * f, h = h0 + (h1 - h0) * f;
+    final (ya, za, _, _) = spine[math.max(0, (u - 0.5).floor())];
+    final (yb, zb, _, _) = spine[math.min(4, (u + 0.5).floor() + 1)];
+    final tg = v(0, yb - ya, zb - za)..normalize();
+    final up = tg.cross(v(1, 0, 0));
+    const c = 0.68;
     r.add(
-      frame(
-        obj('sfCone'),
-        v(0, y, z),
-        t,
-        i == 4 ? v(0, 1, -0.3) : nb,
-        s: 0.95 + i * 0.12,
+      yx(
+        await pt('bonnet', _teal),
+        mid + up * (h + 0.05),
+        up + tg * 0.14,
+        tg,
+        s: 2 * w * c * 1.08 / 1.24,
       ),
     );
-  }
-  r.add(
-    xy(
-      await pt('bumperR', _yellow),
-      v(0, 2.75, -2.75),
-      v(0, -0.25, -1),
-      v(0, 1, -0.25),
-      s: 1.7,
-    ),
-  );
-  for (final sx in [-1.0, 1.0]) {
-    // (Scales down each side of the spine: bonnets, long way along it.)
-    for (final (i, (y, z, w)) in [
-      (3.95, -2.3, 0.75),
-      (5.35, -1.5, 1.15),
-      (6.45, -0.35, 1.4),
-    ].indexed) {
-      final n = i == 2 ? v(sx * 0.55, 0.85, -0.5) : nb + v(sx * 0.6, 0, 0);
+    for (final sx in [-1.0, 1.0]) {
+      final n = (v(sx * h, 0, 0) + up * w)..normalize();
+      final down = v(sx * w, 0, 0) - up * h;
+      final at =
+          mid +
+          v(sx * w * (1 + c) / 2, 0, 0) +
+          up * (h * (1 + c) / 2) +
+          n * 0.05;
       r.add(
         yx(
-          await pt('bonnet', i == 1 ? _teal : _cream),
-          v(sx * w, y, z),
-          n,
-          v(sx, 0, 0),
-          s: 1.5 + i * 0.2,
+          await pt('bonnet', _cream),
+          at,
+          n + tg * 0.14,
+          down,
+          s: 1.25 + w * 0.18,
         ),
       );
     }
+    if (i < 5) {
+      final spike = Node(scale: Vector3(1, 2.1, 1))..add(obj('sfCone'));
+      r.add(
+        frame(
+          spike,
+          mid + up * (h + 0.1),
+          tg,
+          up - tg * 0.3,
+          s: 0.95 + i * 0.17,
+        ),
+      );
+    }
+  }
+  // The rump: a hatch over a bumper.
+  r.add(
+    xy(
+      await pt('hatch', _teal),
+      v(0, 2.55, -2.72),
+      v(0, 0.45, 1),
+      v(0, 1, -0.45),
+      s: 1.55,
+    ),
+  );
+  r.add(
+    xy(
+      await pt('bumperR', _yellow),
+      v(0, 1.75, -2.5),
+      v(0, -0.5, -1),
+      v(0, 1, -0.5),
+      s: 1.5,
+    ),
+  );
+  for (final sx in [-1.0, 1.0]) {
     // The flanks: a door over a quarter panel.
     r.add(
       zy(
@@ -694,10 +710,10 @@ Future<Boss> ape() async {
     r.add(
       yx(
         await pt('bonnet', _yellow),
-        v(sx * 3.15, 6.5, 1.0),
-        v(sx * 0.4, 0.7, 0.6),
-        v(sx * 0.9, -0.5, 0),
-        s: 2.0,
+        v(sx * 3.2, 6.55, 0.85),
+        v(sx * 0.35, 0.85, 0.35),
+        v(sx * 0.9, -0.4, 0),
+        s: 1.6,
       ),
     );
     // The upper arm: a door outside, a door in front.
@@ -826,10 +842,10 @@ Future<Node> scrapFoot(int paint, {double s = 1}) async {
   r.add(
     xy(
       await part('bumper', paint: paint),
-      v(0, 0.36, 0.75),
+      v(0, 0.36, 0.5),
       v(0, 0, 1),
       v(0, 1, 0),
-      s: 1.2,
+      s: 0.95,
     ),
   );
   return Node(scale: Vector3.all(s))..add(r);
