@@ -47,6 +47,12 @@ const floorHands = <String, List<(double, double)>>{
   'dogeza': [(0, 0), (0.5, 0), (2.1, 1), (4.2, 1), (5.4, 0)],
 };
 
+/// The same for a fall forward onto the hands (grief): they come down
+/// under the shoulders and stay there.
+const fallOnHands = <String, List<(double, double)>>{
+  'sadKneel': [(6.4, 0), (7.3, 1), (60, 1)],
+};
+
 /// When the hands rest on the thighs in seiza (palms down, fingers
 /// towards the knees): (time, 0 to 1) keys; 'kneel' (moves.dart) ends
 /// there, the kneeling bows start and end there.

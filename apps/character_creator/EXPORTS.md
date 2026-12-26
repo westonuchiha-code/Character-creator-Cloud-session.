@@ -668,6 +668,14 @@ ledge, rope or wall there. Stairs need no clip: `walk` with foot IK. Weapons
 while walking: `walk`, `run` and `idle` have no `@<loadout>` variants
 and are `gear: stowed`: the stage puts the gear away for them, so a game
 does too (see "Gear held or stowed").
+**On the floor.** `ko`, `koLying`, `dead`, `revive`, `sleep`, `lie`,
+`getUp` and `sadKneel` are put on the floor by the character's own skin,
+frame by frame, for its size and clothes: lying, the back or chest, the
+arms and the legs touch y = 0 (thick hair and a hat give up to about
+12 cm), and `ko` ends in the pose `koLying` and `revive` start in. A game
+needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
+joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
+
 
 **Vape magic** (`moves/moves_vape.dart`). With a vape wand (loadout
 `vape`) the magic attack, healing and summons are vape spells: the wand

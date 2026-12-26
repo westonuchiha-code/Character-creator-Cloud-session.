@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 
 import 'ankle_limits.dart';
+import 'floor_rest.dart';
 import 'gear_moves.dart';
 import 'wrist_limits.dart';
 import 'rig.dart';
@@ -1980,7 +1981,12 @@ AnimationClip buildClip(Move m, Character c) {
   }
   // (an emotion pose with one hand laid on the figure: the other arm is
   // given room, then the hand is laid)
-  if (c.rig == 'human' && (armsSpaced(m.id) || emotionSpaced.contains(m.id))) {
+  // (a fall onto the hands: the body on the floor first, the arms given
+  // room on the way down, then the hands planted)
+  final falls = c.rig == 'human' && fallOnHands.containsKey(m.id);
+  if (falls) restOnFloor(c, clip, () => restPose(c));
+  if (c.rig == 'human' &&
+      (armsSpaced(m.id) || emotionSpaced.contains(m.id) || falls)) {
     // (a clip whose arms are clear everywhere keeps its own keys)
     final own = List.of(clip.channels);
     final moved = spaceArms(
@@ -1998,9 +2004,21 @@ AnimationClip buildClip(Move m, Character c) {
         ..addAll(own);
     }
   }
-  placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+  placeHands(
+    m.id,
+    c.root,
+    c.joints,
+    clip,
+    falls ? _dense(c, clip, keys.length, hands: true) : keys.length,
+    () => restPose(c),
+  );
   fitClimb(m.id, c, clip);
   fitRide(m.id, c, clip);
+  // (lying, falling and kneeling down: on the floor by the figure's own
+  // skin)
+  if (c.rig == 'human' && floorRestMoves.contains(m.id) && !falls) {
+    restOnFloor(c, clip, () => restPose(c));
+  }
   return clip;
 }
 
@@ -2025,8 +2043,8 @@ const handOnLegs = {
 /// Between keys far apart an arm can swing through the body though it
 /// is clear of it in both: the arms of such a clip get a key every 60th
 /// of a second (read off the clip as it plays) for [spaceArms] to work
-/// on. Returns how many keys the arms then have.
-int _dense(Character c, AnimationClip clip, int count) {
+/// on ([hands]: and the hands'). Returns how many keys the arms then have.
+int _dense(Character c, AnimationClip clip, int count, {bool hands = false}) {
   if (count < 2 || clip.duration / (count - 1) <= 0.035) return count;
   final n = (clip.duration * 60).ceil();
   final times = Float32List.fromList([
@@ -2038,7 +2056,7 @@ int _dense(Character c, AnimationClip clip, int count) {
   final at = c.joints['hips']?.position.clone();
   final arms = [
     for (final side in ['L', 'R'])
-      for (final part in ['upperArm', 'lowerArm'])
+      for (final part in ['upperArm', 'lowerArm', if (hands) 'hand'])
         if (c.joints['$part$side'] != null) c.joints['$part$side']!,
   ];
   final values = {for (final a in arms) a: Float32List((n + 1) * 4)};
@@ -2171,24 +2189,6 @@ void _floorFeet(
     bool beside(int k) =>
         (loop || k > 0) && back((k + m - 1) % m) ||
         (loop || k + 1 < m) && back((k + 1) % m);
-    for (var k = 0; k < m; k++) {
-      final v = ch.values;
-      if (back(k)) {
-        final w = wanted[k];
-        v.setAll(k * 4, [w.x, w.y, w.z, w.w]);
-      } else if (eased[k] && hold > 0) {
-        final now = Quaternion(
-          v[k * 4],
-          v[k * 4 + 1],
-          v[k * 4 + 2],
-          v[k * 4 + 3],
-        );
-        final h = _nlerp(now, wanted[k], hold);
-        v.setAll(k * 4, [h.x, h.y, h.z, h.w]);
-      }
-    }
-    if (loop) ch.values.setAll((n - 1) * 4, ch.values.sublist(0, 4));
-  }
     // Between two given back close together (a leg drawn up under the body)
     // the foot stays near them too: let go for a key or two and taken back,
     // it fluttered.
@@ -2205,9 +2205,27 @@ void _floorFeet(
       return math.max(0, 1 - away / 0.134);
     }
 
+    for (var k = 0; k < m; k++) {
+      final v = ch.values;
+      final hold = math.max(beside(k) ? 0.5 : 0.0, near(k));
+      if (back(k)) {
+        final w = wanted[k];
+        v.setAll(k * 4, [w.x, w.y, w.z, w.w]);
+      } else if (eased[k] && hold > 0) {
+        final now = Quaternion(
+          v[k * 4],
+          v[k * 4 + 1],
+          v[k * 4 + 2],
+          v[k * 4 + 3],
+        );
+        final h = _nlerp(now, wanted[k], hold);
+        v.setAll(k * 4, [h.x, h.y, h.z, h.w]);
+      }
+    }
+    if (loop) ch.values.setAll((n - 1) * 4, ch.values.sublist(0, 4));
+  }
   for (final e in was.entries) {
     c.joints[e.key]!.rotation = e.value;
-      final hold = math.max(beside(k) ? 0.5 : 0.0, near(k));
   }
   hips.position = at;
 }
