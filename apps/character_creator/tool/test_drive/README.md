@@ -36,3 +36,9 @@ The same for a racing game, with an `OUT` folder of its own:
 
 `race_game.dart` is the racing side: the car, its driver, its effects and
 the HUD, on top of `game.dart`.
+
+A boss's battle, for one big monster and its battle place (frames for a
+GIF in `<dir>/shots`; `<dir>` is a pack with `rooms/`, `monsters/` and
+the party's `characters/`):
+
+`flutter test --enable-impeller --enable-flutter-gpu tool/test_drive/boss_play_test.dart --dart-define=OUT=<dir> --dart-define=PLACE=<room> --dart-define=BOSS=<monster>`
