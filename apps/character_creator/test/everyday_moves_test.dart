@@ -1164,6 +1164,20 @@ void main() {
             reason: '$why: the hand lies on the knee',
           );
         }
+        if (e.id == 'kneelChildTalk') {
+          // The talking hand is up before the chest, not down at the thigh.
+          for (final t in [2.4, 2.9, 3.4]) {
+            final w = posed(t);
+            final hand = joint(w, 'handR');
+            final hips = joint(w, 'hips'), arm = joint(w, 'upperArmR');
+            expect(
+              (hand.y - hips.y) / (arm.y - hips.y),
+              greaterThan(0.3),
+              reason: '$why at $t: the talking hand is up',
+            );
+            expect(hand.z, greaterThan(arm.z + 0.08), reason: '$why at $t');
+          }
+        }
         if (e.id == 'standStretch') {
           final w = posed(2.4);
           final head = joint(w, 'head');

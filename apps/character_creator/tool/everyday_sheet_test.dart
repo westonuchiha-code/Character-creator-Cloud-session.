@@ -508,6 +508,14 @@ Future<List<ui.Image>> _shoot(
     }
     final target = Vector3((minX + maxX) / 2, h * 0.45, (minZ + maxZ) / 2);
     var span = math.max(h * 1.2, wide * 1.15);
+    for (final f in e.furniture) {
+      if (f.kind != 'hatch') continue;
+      // (she stands on the deck behind it too: all of that in the picture)
+      final top = f.top * k + h;
+      final back = (f.z - f.d / 2 - 0.75) * k;
+      target.setValues(target.x, top * 0.48, (back + maxZ) / 2);
+      span = math.max(span, math.max(top, maxZ - back) * 1.12);
+    }
     if (_zoom.isNotEmpty) {
       final z = [for (final v in _zoom.split(',')) double.parse(v)];
       target.setValues(h * z[0], h * z[1], h * z[2]);
