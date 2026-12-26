@@ -36,7 +36,7 @@ scenes).
 | put a person on the ground and move them | **Character: `<name>.glb`** (`capsuleRadius`, `capsuleHeight`; `walk` and `run` carry `rootSpeed`), then **Animations** in it for the clip names |
 | pick the clip for what they hold | `<moveId>@<loadout>`, else `<moveId>`; the loadout they were exported with is `clipSet.carried` |
 | put gear in their hands | **Attach points**; each character's `carried` in `pack.json` names the files |
-| change clothes | **Equip set**. An item made for another build is not refitted: it is in the set's `skipped`, with the reason, and an outfit can be left with an empty `items` list. Do not offer that one |
+| change clothes | **Equip set**. Every outfit has clothes to wear: something cut for one build only is in the set's `skipped` with what is worn `instead` |
 | faces and talking | Faces, moods and `moodTalk` in the character section; menu pictures: **Portraits** |
 | walk about a town or room | **Room: `<name>.glb`**: `marks` (start, exit, npc, chest), doors (`extras.door`), each object's `footprint`, a building's `doors` with the `room` behind each |
 | a fight's places and camera | **Battle set-up**: `battle_party_<i>`, `battle_enemy_<i>`, `battle_camera` (use its own `yfov`) |
@@ -49,11 +49,10 @@ scenes).
 
 Things that catch people out:
 
-- Effects named by a character's clips are in the pack only if they were
-  ticked. A vape user's magic and limit breaks name `smoke_jet`,
-  `smoke_puff`, `smoke_cloud_big`, `smoke_trick`, `smoke_rings`,
-  `smoke_wisps` and `smoke_haze`, and the summons `summon_fog` and
-  `summon_ring`: tick "Every effect" when such a character is packed.
+- The flipbooks a character's clips name (a vape user's smoke and
+  summons) are always in the pack with it. Hits, elements and status
+  effects are the game's to choose, so they are there only when "Every
+  effect" is ticked.
 - Exporting a pack again never writes over the first: the new folder is
   `<pack> 2`. Point the game at the newest.
 
@@ -1307,7 +1306,7 @@ A hood-over file has `hoodFor` (the top's id) and `over` (the jacket's).
 | `clashBody` | `body`: in a piece's `clashes`, the bare body still shows through it in some move |
 | `items` | every item (below), outfit by outfit |
 | `outfits` | each outfit (`name`: the player's own first, then the characters ticked) and the `items` it wears, by id: put them all on to dress the player as that character |
-| `skipped` | (if any) what an outfit wears that is not made for the player's body type: `from`, `slot`, `part`, `reason` |
+| `skipped` | (if any) what an outfit wears that is cut for another body type only: `from`, `slot`, `part`, `reason`, and `instead`: the ids of the items worn in its place, the closest that every body type has, in the outfit's own colours (already in the outfit's `items`; `equipStandIns`). Empty: nothing like it (an accessory) |
 | `iconSize` | the items' inventory icons' size in pixels (128) |
 
 Each item:
@@ -6140,7 +6139,7 @@ is added to the folder's name rather than writing into another).
   characters/<name> - prop - <prop>.glb         (the held props its clips show)
   characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
   portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
-  effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
+  effects/<effect>.png, <effect>.vfx.json       (those its characters' clips and its cars name; all when "Every effect" is ticked)
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
   paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
   energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
@@ -6187,10 +6186,16 @@ Each entry of `things`:
 An equip set (the Game pack's "Equip sets": a character ticked there,
 its outfits every character in the pack; see Equip set) is listed after
 the things: `name`, `kind` (`equip_set`), `file` (its `equip.json`),
-`bytes`, `look`, `body` (its bare body's .glb), `items` (how many) and
-`files` (every file of the set, path: bytes).
+`bytes`, `look`, `body` (its bare body's .glb), `items` (how many),
+`slots` (how many in each slot: 0 says the set has nothing for it),
+`outfits` (`[{name, items}]`: how many each outfit wears), `skipped` (as
+in its `equip.json`) and `files` (every file of the set, path: bytes).
 
-Effects (every library effect and emote, when ticked) are listed as things
+Effects (every library effect and emote, when ticked; always the ones the
+`events` of a packed character's clips name, and those a summon goes on
+to: `summon_rise`, `summon_portal`, `summon_gather`, `summon_swirl`,
+`summon_materialise`; and with a car every racing and fire effect, with
+the rigs its seats take) are listed as things
 of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
 `sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
 as the Effects page writes them, as authored (untinted, not voxel), and

@@ -17,7 +17,8 @@ import 'package:room_kit/room_kit.dart'
     show roomSkidCompanions, roomTimeOfDayFiles;
 import 'package:vehicle_kit/vehicle_kit.dart'
     show exportVehicleGlb, vehicleSidecar;
-import 'package:vfx_kit/vfx_kit.dart' show energyFiles;
+import 'package:vfx_kit/vfx_kit.dart'
+    show energyFiles, fireRigsOf, racingRigEffects, racingRigs;
 
 import '../cars/car_controller.dart' show carFromBytes;
 import '../cars/car_render.dart' show carGlbJob;
@@ -273,6 +274,59 @@ Map<String, Uint8List> packLightingFiles() => {
 bool _isBrush(Uint8List glb) =>
     (_glbJson(glb)['extras'] as Map?)?['weaponKind'] == WeaponKind.brush.name;
 
+/// What a game plays after an effect a clip names, where the summoned
+/// thing comes out of it (EXPORTS.md, Effects: the Summon family).
+const _effectsAfter = {
+  'summon_fog': ['summon_rise'],
+  'summon_ring': ['summon_portal'],
+};
+
+/// The library effects the clips of a file ([json]: its glTF) name in
+/// their `events`, and what is played after them. (An energy attack's
+/// cues are not flipbooks: its pieces are in `energy/`.)
+Set<String> clipEffects(Map<String, Object?> json) {
+  final library = {for (final (n, _) in allPackEffects()) n};
+  final out = <String>{};
+  for (final a in (json['animations'] as List?) ?? const []) {
+    final clip = a as Map;
+    for (final e
+        in (((clip['extras'] as Map?)?['events'] as List?) ?? const [])
+            .cast<Map>()) {
+      final name = e['effect'];
+      if (!library.contains(name)) continue;
+      out.add(name as String);
+      out.addAll(_effectsAfter[name] ?? const []);
+    }
+    // (the summon blown straight up: the cloud gathers into the monster)
+    if (const {'vapeSummon', 'summon@vape'}.contains(clip['name'])) {
+      out.addAll(const ['summon_gather', 'summon_swirl', 'summon_materialise']);
+    }
+  }
+  return out;
+}
+
+/// The library effects a car's file ([json]: its glTF) names: those of
+/// every racing rig laid out for its seats (`racing.rigs`: tyre smoke,
+/// spray, sparks, boost, damage smoke, debris, the wreck) and, where it
+/// says where fires sit (`fire`), every fire with its rigs' parts.
+Set<String> carEffects(Map<String, Object?> json) {
+  final extras = (json['extras'] as Map?) ?? const {};
+  final prefixes = [
+    ...?((extras['racing'] as Map?)?['rigs'] as Map?)?.values.cast<String>(),
+  ];
+  return {
+    for (final r in racingRigs)
+      if (prefixes.any(r.name.startsWith)) ...racingRigEffects(r),
+    if (extras['fire'] != null)
+      for (final (name, _) in allPackEffects())
+        if (fireRigsOf(name) case final rigs when rigs.isNotEmpty) ...[
+          name,
+          for (final r in rigs)
+            for (final c in r.cards) c.effect,
+        ],
+  };
+}
+
 /// What [writeGamePack] did: the folder it wrote (under the [LockerFs]'s
 /// root), how many things went in, and those that could not be made.
 typedef PackResult = ({String folder, int packed, List<String> failed});
@@ -306,8 +360,9 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// every character in [things] as its outfits: equip_set.dart) in
 /// `equip/<name> equip/`, then each of [effects] (library effect and
 /// emote names: its flipbook sheet and description in `effects/`, and
-/// the racing and fire rigs that use it beside them), then
-/// the list file. Each character also gets its held props and carried
+/// the racing and fire rigs that use it beside them) and of those the
+/// packed characters' clips ([clipEffects]) and cars ([carEffects]) name,
+/// then the list file. Each character also gets its held props and carried
 /// weapons as .glbs beside it, and, if [portraits] is given, its
 /// portraits in `portraits/<name>/`. A pack with a paintbrush in it (on
 /// its own or carried) also gets the paint marks, once, in
@@ -353,7 +408,9 @@ Future<PackResult> writeGamePack(
     for (final (kind, _, _) in packKinds)
       ...things.where((t) => t.kind == kind),
   ];
-  final steps = order.length + equipSets.length + effects.length;
+  // (The effects picked, then those the packed clips name.)
+  final fx = <String>{...effects};
+  var steps = order.length + equipSets.length + fx.length;
   for (final (i, t) in order.indexed) {
     onProgress?.call(i, steps);
     final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
@@ -418,6 +475,9 @@ Future<PackResult> writeGamePack(
     }
     final json = _glbJson(files.glb);
     final extras = (json['extras'] as Map?)?.cast<String, Object?>() ?? {};
+    fx
+      ..addAll(clipEffects(json))
+      ..addAll(carEffects(json));
     listed.add({
       'name': t.name,
       'kind': extras['kind'] ?? t.kind,
@@ -482,6 +542,8 @@ Future<PackResult> writeGamePack(
     await fs.write('$folder/$dir/$equipSetFile', files[equipSetFile]!);
     final index = (jsonDecode(utf8.decode(files[equipSetFile]!)) as Map)
         .cast<String, Object?>();
+    fx.addAll(clipEffects(_glbJson(files[(index['body']! as Map)['file']]!)));
+    final items = (index['items']! as List).cast<Map>();
     listed.add({
       'name': e.name,
       'kind': 'equip_set',
@@ -489,17 +551,27 @@ Future<PackResult> writeGamePack(
       'bytes': files[equipSetFile]!.length,
       'look': index['look'],
       'body': '$dir/${(index['body']! as Map)['file']}',
-      'items': (index['items']! as List).length,
+      'items': items.length,
+      'slots': {
+        for (final s in index['slots']! as List)
+          s as String: items.where((i) => i['slot'] == s).length,
+      },
+      'outfits': [
+        for (final o in (index['outfits']! as List).cast<Map>())
+          {'name': o['name'], 'items': (o['items'] as List).length},
+      ],
+      'skipped': ?index['skipped'],
       'files': {for (final f in files.entries) '$dir/${f.key}': f.value.length},
     });
   }
   // Effects: the flipbook sheet and its description each.
   final rigsWritten = <String>{};
-  for (final (i, name) in effects.indexed) {
+  steps = order.length + equipSets.length + fx.length;
+  for (final (i, name) in fx.indexed) {
     onProgress?.call(order.length + equipSets.length + i, steps);
-    final PackEffect fx;
+    final PackEffect sheet;
     try {
-      fx = await buildEffect(name);
+      sheet = await buildEffect(name);
     } catch (err) {
       failed.add('$name (effect)');
       listed.add({'name': name, 'kind': 'effect', 'error': '$err'});
@@ -507,11 +579,11 @@ Future<PackResult> writeGamePack(
     }
     final png = '$packEffectsFolder/$name.png';
     final json = '$packEffectsFolder/$name.vfx.json';
-    await fs.write('$folder/$png', fx.png);
-    await fs.write('$folder/$json', fx.json);
+    await fs.write('$folder/$png', sheet.png);
+    await fs.write('$folder/$json', sheet.json);
     // The racing and fire rigs that use it (a car's extras.racing.rigs
     // and extras.fire.rigs name them), each written once.
-    for (final r in fx.rigs.entries) {
+    for (final r in sheet.rigs.entries) {
       if (rigsWritten.add(r.key)) {
         await fs.write('$folder/$packEffectsFolder/${r.key}', r.value.bytes);
       }
@@ -520,13 +592,13 @@ Future<PackResult> writeGamePack(
       'name': name,
       'kind': 'effect',
       'file': png,
-      'bytes': fx.png.length,
+      'bytes': sheet.png.length,
       'sidecars': {
-        'vfx': {'file': json, 'bytes': fx.json.length},
+        'vfx': {'file': json, 'bytes': sheet.json.length},
       },
-      if (fx.rigs.isNotEmpty)
+      if (sheet.rigs.isNotEmpty)
         'rigs': [
-          for (final r in fx.rigs.entries)
+          for (final r in sheet.rigs.entries)
             {
               'file': '$packEffectsFolder/${r.key}',
               'bytes': r.value.bytes.length,

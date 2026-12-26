@@ -3387,7 +3387,9 @@ things into one folder a game can load.
    Under **Equip sets**, tick characters to get an equip set each (section
    17, "Equip set"): its outfits are the characters ticked above.
    Above the lists: **Every effect and emote** (the flipbook sheets and
-   their descriptions, and the energy attacks' pieces) and **Portraits of each character packed** (a face
+   their descriptions, and the energy attacks' pieces; the smoke and
+   summons a packed character's own moves use always come with it, and the
+   tyre smoke, sparks, boosts, fires and wrecks with a car) and **Portraits of each character packed** (a face
    picture for every basic emotion).
 2. Name the pack.
 3. **Make game pack**.
@@ -3592,8 +3594,9 @@ What you get, in a folder `<name> equip`:
   outfit wears.
 
 The same garment in the same colours from two characters is one item. A
-garment not made for the player's body type is left out (listed in
-`equip.json`). A top with a hood comes with its hood over each jacket
+garment cut for another body type only (Juno's, Kei's and Bo's first
+clothes) is replaced by the closest one that fits, in the same colours,
+and `equip.json` says which. A top with a hood comes with its hood over each jacket
 of the set, as a file of its own: under a jacket the game shows that in
 place of the top's own hood, over the jacket's collar. A jacket worn
 zipped is worn as the top, as in the creator: the game takes the top
