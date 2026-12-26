@@ -33,6 +33,9 @@ class PlainKind {
     this.ways, {
     this.note = '',
     this.rests = 'base',
+    this.role,
+    this.rarity,
+    this.from = const [],
   });
   final String id, label, family, note;
 
@@ -45,7 +48,44 @@ class PlainKind {
   /// How it rests on the ground: standing on its 'base' or lying on its
   /// 'side'.
   final String rests;
+
+  /// What a game might do with it (null: its family's, [plainRoleOf]):
+  /// 'use' (used up), 'material' (crafted with or sold), 'valuable'
+  /// (sold), 'equip' (worn for an effect), 'key' (a key item). A
+  /// suggestion: a game decides.
+  final String? role;
+
+  /// How rare it might be, 1 (everywhere) .. 5 (one of a kind); null:
+  /// its family's.
+  final int? rarity;
+
+  /// The kinds of monster that might leave it behind, by the names
+  /// monsters export with (`type`): 'bat', 'rat', 'slime', 'spider',
+  /// 'scorpionCrab', 'mushroom'; and 'dog', 'cat', 'bird', 'reptile',
+  /// 'machine' for kinds still to come.
+  final List<String> from;
 }
+
+/// What a game might do with [k] ([PlainKind.role]).
+String plainRoleOf(PlainKind k) =>
+    k.role ??
+    const {
+      'cure': 'use',
+      'supply': 'use',
+      'keyitem': 'key',
+      'scrap': 'material',
+      'drop': 'material',
+      'material': 'material',
+      'trinket': 'equip',
+    }[k.family]!;
+
+/// How rare [k] might be, 1 .. 5 ([PlainKind.rarity]).
+int plainRarityOf(PlainKind k) =>
+    k.rarity ??
+    const {'cure': 2, 'supply': 2, 'keyitem': 3, 'scrap': 1}[k.family] ??
+    2;
+
+const plainRarityNames = ['common', 'uncommon', 'rare', 'epic', 'legendary'];
 
 /// The plain families: id, label, what one is called.
 const plainFamilies = <(String, String, String)>[
@@ -53,6 +93,7 @@ const plainFamilies = <(String, String, String)>[
   ('supply', 'Repairs & supplies', 'Supply'),
   ('keyitem', 'Key items', 'Key item'),
   ('scrap', 'Scrap', 'Scrap'),
+  ('drop', 'Monster drops', 'Drop'),
 ];
 
 bool isPlainFamily(String family) => plainFamilies.any((f) => f.$1 == family);
@@ -853,13 +894,13 @@ const plainKinds = <PlainKind>[
     PlainWay('rusty', 'Rusty iron', [0xFF7A5A44, 0xFF5A4030]),
     PlainWay('orange', 'Machine orange', [0xFFFF7A1A, 0xFF26262B]),
     PlainWay('teal', 'Machine teal', [0xFF1FA89A, 0xFFF2C81E]),
-  ], note: 'Fourteen teeth, five holes', rests: 'side'),
+  ], note: 'Fourteen teeth, five holes', from: ['machine'], rests: 'side'),
   PlainKind('gearPair', 'Double gear', 'scrap', 'scrap', 'metal', [
     PlainWay('steel', 'Steel', [0xFFB9BEC6, 0xFF8A8D93]),
     PlainWay('brass', 'Brass', [0xFFD9A93D, 0xFFB07F22]),
     PlainWay('rusty', 'Rusty iron', [0xFF7A5A44, 0xFF5A4030]),
     PlainWay('purple', 'Machine purple', [0xFF7A5CFF, 0xFFA8E61D]),
-  ], note: 'A small gear on a big one', rests: 'side'),
+  ], note: 'A small gear on a big one', from: ['machine'], rests: 'side'),
   // c: pipe, flange and collar, bore.
   PlainKind('pipe', 'Pipe piece', 'scrap', 'scrap', 'metal', [
     PlainWay('copper', 'Copper', [0xFFC8703A, 0xFFD9A93D, 0xFF2A1A12]),
@@ -867,7 +908,7 @@ const plainKinds = <PlainKind>[
     PlainWay('rusty', 'Rusty iron', [0xFF7A5A44, 0xFF5A4030, 0xFF1E1410]),
     PlainWay('red', 'Fire red', [0xFFD9263A, 0xFFF2C81E, 0xFF1E1E24]),
     PlainWay('pvc', 'Grey plastic', [0xFFC9CED6, 0xFFFF7A1A, 0xFF2A2B31]),
-  ], note: 'A bend: a flange one end, a collar the other', rests: 'side'),
+  ], note: 'A bend: a flange one end, a collar the other', from: ['machine'], rests: 'side'),
   // c: wire, between the turns, bare end.
   PlainKind('wire', 'Wire coil', 'scrap', 'scrap', 'metal', [
     PlainWay('copper', 'Bare copper', [0xFFC8703A, 0xFF7A3F1C, 0xFFE09A5A]),
@@ -875,42 +916,149 @@ const plainKinds = <PlainKind>[
     PlainWay('earth', 'Green and yellow', [0xFF2BB36A, 0xFFF2C81E, 0xFFC8703A]),
     PlainWay('black', 'Black', [0xFF2F3038, 0xFF141418, 0xFFC8703A]),
     PlainWay('blue', 'Blue', [0xFF2D6BD9, 0xFF16387A, 0xFFC8703A]),
-  ], note: 'A coil with a loose end', rests: 'side'),
+  ], note: 'A coil with a loose end', from: ['machine'], rests: 'side'),
   // c: board, trace, capacitor, connector.
   PlainKind('board', 'Circuit board', 'scrap', 'scrap', 'plastic', [
     PlainWay('green', 'Green', [0xFF1F7A4D, 0xFF7BE0A0, 0xFF2D6BD9, 0xFFF4EFE2]),
     PlainWay('blue', 'Blue', [0xFF1F4FA8, 0xFF8FC4FF, 0xFFE8304E, 0xFFF2C81E]),
     PlainWay('red', 'Red', [0xFFB3202E, 0xFFFFB0A0, 0xFF26262B, 0xFFF4EFE2]),
     PlainWay('night', 'Black and gold', [0xFF1E1E24, 0xFFE2B33C, 0xFF7A5CFF, 0xFFA8E61D]),
-  ], note: 'A corner snapped off; chips still on it', rests: 'side'),
+  ], note: 'A corner snapped off; chips still on it', from: ['machine'], rests: 'side'),
   // c: plate, second colour, dark.
   PlainKind('plate', 'Bent metal plate', 'scrap', 'scrap', 'metal', [
     PlainWay('steel', 'Steel', [0xFFB9BEC6, 0xFF8A8D93, 0xFF1E1E24]),
     PlainWay('rusty', 'Rusty iron', [0xFF7A5A44, 0xFF5A4030, 0xFF1E1410]),
     PlainWay('hazard', 'Hazard stripes', [0xFFF2C81E, 0xFF26262B, 0xFF1E1E24]),
     PlainWay('blue', 'Chipped blue', [0xFF2D6BD9, 0xFFF4EFE2, 0xFF1E1E24]),
-  ], note: 'Bolt holes, one torn out', rests: 'side'),
+  ], note: 'Bolt holes, one torn out', from: ['machine'], rests: 'side'),
   // c: metal, dark.
   PlainKind('bolts', 'Screws and bolts', 'scrap', 'scrap', 'metal', [
     PlainWay('zinc', 'Zinc', [0xFFC4C9D0, 0xFF6E727A]),
     PlainWay('brass', 'Brass', [0xFFD9A93D, 0xFF8A6418]),
     PlainWay('black', 'Black oxide', [0xFF3A3D45, 0xFF16161A]),
     PlainWay('rusty', 'Rusty', [0xFF7A5A44, 0xFF3A261A]),
-  ], note: 'Two bolts, a screw, a nut, a washer', rests: 'side'),
+  ], note: 'Two bolts, a screw, a nut, a washer', from: ['machine'], rests: 'side'),
   // c: piston, rod, dark.
   PlainKind('piston', 'Old piston', 'scrap', 'scrap', 'metal', [
     PlainWay('alu', 'Bare metal', [0xFFC9CED6, 0xFF9A9EA8, 0xFF2A2B31]),
     PlainWay('oily', 'Oily black', [0xFF55565E, 0xFF3A3D45, 0xFF141418]),
     PlainWay('rusty', 'Rusty', [0xFF8A6A54, 0xFF7A5A44, 0xFF1E1410]),
     PlainWay('race', 'Race gold', [0xFFE2B33C, 0xFFD9263A, 0xFF26262B]),
-  ], note: 'An engine part: crown down, its rod up'),
+  ], note: 'An engine part: crown down, its rod up', from: ['machine']),
   // c: ceramic, band, metal.
   PlainKind('sparkPlug', 'Spark plug', 'scrap', 'scrap', 'metal', [
     PlainWay('white', 'White', [0xFFF4EFE2, 0xFF2D6BD9, 0xFFB9BEC6]),
     PlainWay('rusty', 'Rusty', [0xFFD8CCB0, 0xFF8A2D1F, 0xFF7A5A44]),
     PlainWay('pink', 'Hot pink', [0xFFFF6FB5, 0xFFF4EFE2, 0xFFB9BEC6]),
     PlainWay('teal', 'Teal', [0xFF2BB3A3, 0xFFF2C81E, 0xFF8A8D93]),
-  ], note: 'An engine part, lying', rests: 'side'),
+  ], note: 'An engine part, lying', from: ['machine'], rests: 'side'),
+  // ----------------------------------------------------------- drops
+  // c: tooth, root, tip.
+  PlainKind('fang', 'Fang', 'drop', 'material', 'bone', [
+    PlainWay('ivory', 'Ivory', [0xFFF4EBD0, 0xFFD9435A, 0xFFFFFFFF]),
+    PlainWay('venom', 'Venom tip', [0xFFF4EBD0, 0xFF8A3FB8, 0xFF7BE03A]),
+    PlainWay('black', 'Black', [0xFF34343C, 0xFFD9435A, 0xFFB9BEC6]),
+    PlainWay('gold', 'Gold tooth', [0xFFE2B33C, 0xFFD9435A, 0xFFFFF1B0]),
+  ], note: 'A long curved tooth', rests: 'side', from: ['bat', 'rat', 'spider', 'dog', 'cat']),
+  // c: claw, cuff, tip.
+  PlainKind('claw', 'Claw', 'drop', 'material', 'bone', [
+    PlainWay('black', 'Black', [0xFF34343C, 0xFF8A6A54, 0xFF8A8D93]),
+    PlainWay('ivory', 'Ivory', [0xFFEDE0BC, 0xFF55565E, 0xFFFFFFFF]),
+    PlainWay('red', 'Blood red', [0xFFB3202E, 0xFF2A2B31, 0xFFFF8A5A]),
+    PlainWay('teal', 'Teal', [0xFF1FA89A, 0xFF7A5CFF, 0xFFBFF2E8]),
+  ], note: 'A hooked claw with a tuft of fur', rests: 'side', from: ['rat', 'bat', 'dog', 'cat', 'scorpionCrab']),
+  // c: bone, shade, marrow.
+  PlainKind('bone', 'Bone', 'drop', 'material', 'bone', [
+    PlainWay('white', 'White', [0xFFF4EFE2, 0xFFC8BFA4, 0xFFD9435A]),
+    PlainWay('old', 'Old yellow', [0xFFE0CF9A, 0xFFA8925A, 0xFF7A5A44]),
+    PlainWay('burnt', 'Burnt', [0xFF4A4038, 0xFF26201C, 0xFFFF7A1A]),
+    PlainWay('glow', 'Glow green', [0xFFB8F27A, 0xFF5FB83A, 0xFFFFFFFF]),
+  ], note: 'Two knuckles each end', rests: 'side', rarity: 1, from: ['rat', 'bat', 'dog', 'cat']),
+  // c: fur, marking, skin, cord.
+  PlainKind('pelt', 'Rolled pelt', 'drop', 'material', 'fur', [
+    PlainWay('grey', 'Grey', [0xFF8A8D93, 0xFF55565E, 0xFFE0C8A8, 0xFFD9263A]),
+    PlainWay('tan', 'Tan, dark spots', [0xFFC8914A, 0xFF4A2F1E, 0xFFE8D0A8, 0xFF2D6BD9]),
+    PlainWay('tiger', 'Orange stripe', [0xFFFF8A1F, 0xFF26262B, 0xFFF4E0C0, 0xFFF4EFE2]),
+    PlainWay('snow', 'White, black spots', [0xFFF4EFE2, 0xFF26262B, 0xFFE8C8B0, 0xFFE2B33C]),
+    PlainWay('punk', 'Pink', [0xFFFF4FA8, 0xFF7A5CFF, 0xFFF4D0D8, 0xFFA8E61D]),
+  ], note: 'Fur rolled and tied', rests: 'side', from: ['rat', 'dog', 'cat']),
+  // c: membrane, bone, vein.
+  PlainKind('batWing', 'Bat wing', 'drop', 'material', 'skin', [
+    PlainWay('night', 'Night purple', [0xFF4A2F6E, 0xFF1E1A2A, 0xFFB05CFF]),
+    PlainWay('brown', 'Brown', [0xFF7A4A2E, 0xFF2E1E14, 0xFFD98A5A]),
+    PlainWay('blood', 'Blood red', [0xFFB3202E, 0xFF2A1014, 0xFFFF8A5A]),
+    PlainWay('ghost', 'Ghost white', [0xFFE8E4F0, 0xFF8A8DA8, 0xFFFF9CC4]),
+  ], note: 'A piece of wing: skin between finger bones', rests: 'side', from: ['bat']),
+  // c: slime, lid, label.
+  PlainKind('slimeJar', 'Slime in a jar', 'drop', 'material', 'glass', [
+    PlainWay('green', 'Green', [0xFF5FE03A, 0xFFE8304E, 0xFFF4EFE2]),
+    PlainWay('blue', 'Blue', [0xFF3AA8FF, 0xFFF2C81E, 0xFFF4EFE2]),
+    PlainWay('pink', 'Pink', [0xFFFF5FB0, 0xFF2BB3A3, 0xFFF4EFE2]),
+    PlainWay('tar', 'Tar black', [0xFF3A3050, 0xFFA8E61D, 0xFFF2C81E]),
+  ], note: 'A glass jar of it, lid on', from: ['slime']),
+  // c: slime, core, shine.
+  PlainKind('slimeBlob', 'Slime jelly', 'drop', 'material', 'jelly', [
+    PlainWay('green', 'Green', [0xFF5FE03A, 0xFFF2C81E, 0xFFFFFFFF], clear: true),
+    PlainWay('blue', 'Blue', [0xFF3AA8FF, 0xFFFF5FB0, 0xFFFFFFFF], clear: true),
+    PlainWay('pink', 'Pink', [0xFFFF5FB0, 0xFF7A5CFF, 0xFFFFFFFF], clear: true),
+    PlainWay('gold', 'Gold', [0xFFF2C81E, 0xFFE8304E, 0xFFFFFFFF], clear: true),
+  ], note: 'A see-through blob, its core inside', rarity: 1, from: ['slime']),
+  // c: silk, spool, shine.
+  PlainKind('silk', 'Spider silk', 'drop', 'material', 'cloth', [
+    PlainWay('white', 'White', [0xFFF4F1E8, 0xFF8A5A2E, 0xFFFFFFFF]),
+    PlainWay('moon', 'Moon blue', [0xFFBFD8FF, 0xFF2D3A6E, 0xFFFFFFFF]),
+    PlainWay('gold', 'Gold', [0xFFF2C81E, 0xFF26262B, 0xFFFFF1B0]),
+    PlainWay('widow', 'Widow black', [0xFF34343C, 0xFFD9263A, 0xFF8A8D93]),
+  ], note: 'Wound on a spool', from: ['spider']),
+  // c: sac, vein, duct.
+  PlainKind('venom', 'Venom sac', 'drop', 'material', 'flesh', [
+    PlainWay('green', 'Green', [0xFF7BE03A, 0xFF2F8A2A, 0xFFE8C8A0]),
+    PlainWay('purple', 'Purple', [0xFFB05CFF, 0xFF5A2A9A, 0xFFF4C8D8]),
+    PlainWay('amber', 'Amber', [0xFFFFB020, 0xFFB3502A, 0xFFF4E0B0]),
+    PlainWay('red', 'Red', [0xFFE8304E, 0xFF7A1420, 0xFFF4C8B0]),
+  ], note: 'A full sac with its duct', rests: 'side', rarity: 3, from: ['spider', 'scorpionCrab', 'bat']),
+  // c: shell, bumps, rim, underside.
+  PlainKind('shellPlate', 'Shell plate', 'drop', 'material', 'shell', [
+    PlainWay('red', 'Crab red', [0xFFD9432F, 0xFFFFB07A, 0xFF8A1F1A, 0xFFF4E0C0]),
+    PlainWay('blue', 'Blue', [0xFF2D6BD9, 0xFF9CC4FF, 0xFF16387A, 0xFFE8F0F4]),
+    PlainWay('sand', 'Sand', [0xFFE0BD72, 0xFF8A5A2E, 0xFFB08A4A, 0xFFF4EBD0]),
+    PlainWay('purple', 'Purple', [0xFF7A5CFF, 0xFFA8E61D, 0xFF3A2A8A, 0xFFE8E0F4]),
+  ], note: 'A domed plate, a spike each side', rests: 'side', from: ['scorpionCrab']),
+  // c: bulb, sting, band.
+  PlainKind('stinger', 'Stinger', 'drop', 'material', 'shell', [
+    PlainWay('amber', 'Amber', [0xFFE09A2A, 0xFF26262B, 0xFF8A5A14]),
+    PlainWay('black', 'Black and red', [0xFF34343C, 0xFFE8304E, 0xFF141418]),
+    PlainWay('red', 'Red', [0xFFD9432F, 0xFFF2C81E, 0xFF8A1F1A]),
+    PlainWay('toxic', 'Toxic green', [0xFF7BE03A, 0xFF7A5CFF, 0xFF2F8A2A]),
+  ], note: 'The tail tip: a bulb and its hooked sting', rests: 'side', rarity: 3, from: ['scorpionCrab']),
+  // c: cloth, spots, spores, tie.
+  PlainKind('spore', 'Spore pouch', 'drop', 'material', 'cloth', [
+    PlainWay('red', 'Red, white spots', [0xFFD9432F, 0xFFF4EFE2, 0xFFF2C81E, 0xFF8A5A2E]),
+    PlainWay('purple', 'Purple, lime spots', [0xFF7A4AB8, 0xFFA8E61D, 0xFFA8E61D, 0xFFF2C81E]),
+    PlainWay('teal', 'Teal, orange spots', [0xFF1FA89A, 0xFFFF7A1A, 0xFFFFD86B, 0xFF26262B]),
+    PlainWay('yellow', 'Yellow, black spots', [0xFFF2C81E, 0xFF26262B, 0xFFFF5FB0, 0xFFD9263A]),
+  ], note: 'A tied pouch, spores heaped in its mouth', from: ['mushroom']),
+  // c: vane, tip, shaft.
+  PlainKind('feather', 'Feather', 'drop', 'material', 'feather', [
+    PlainWay('white', 'White, black tip', [0xFFF4F1E8, 0xFF26262B, 0xFFE8D8B0]),
+    PlainWay('crow', 'Crow black', [0xFF34343C, 0xFF2D6BD9, 0xFF8A8D93]),
+    PlainWay('fire', 'Red and yellow', [0xFFE8304E, 0xFFF2C81E, 0xFFFFF1B0]),
+    PlainWay('teal', 'Teal and pink', [0xFF1FA89A, 0xFFFF5FB0, 0xFFF4EFE2]),
+  ], note: 'A flight feather with its quill', rests: 'side', rarity: 1, from: ['bird']),
+  // c: scale, edge, shine.
+  PlainKind('scale', 'Scale', 'drop', 'material', 'scale', [
+    PlainWay('green', 'Emerald', [0xFF2BB36A, 0xFF14703A, 0xFFBFF2C8]),
+    PlainWay('blue', 'Sapphire', [0xFF2D6BD9, 0xFF16387A, 0xFFBFD8FF]),
+    PlainWay('gold', 'Gold', [0xFFE2B33C, 0xFF9A6A14, 0xFFFFF1B0]),
+    PlainWay('holo', 'Holo pink', [0xFFFF7AC8, 0xFF4FC3F7, 0xFFFFF1B0]),
+  ], note: 'One big scale, a keel down it', rests: 'side', rarity: 3, from: ['reptile']),
+  // c: housing, iris, glow, cable.
+  PlainKind('eyeLens', 'Machine eye', 'drop', 'material', 'metal', [
+    PlainWay('red', 'Red eye', [0xFF8A8D93, 0xFFE8304E, 0xFFFFB0A0, 0xFF26262B]),
+    PlainWay('blue', 'Blue eye', [0xFFC9CED6, 0xFF2D9CFF, 0xFFBFF2FF, 0xFFF2C81E]),
+    PlainWay('green', 'Green eye', [0xFF3A3D45, 0xFF5FE03A, 0xFFE8FFC8, 0xFFD9263A]),
+    PlainWay('amber', 'Amber eye', [0xFFD9A93D, 0xFFFF8A1F, 0xFFFFF1B0, 0xFF26262B]),
+  ], note: 'A lens in its housing, a cut cable', rests: 'side', rarity: 3, from: ['machine']),
 ];
 
 Iterable<PlainKind> plainKindsOf(String family) =>

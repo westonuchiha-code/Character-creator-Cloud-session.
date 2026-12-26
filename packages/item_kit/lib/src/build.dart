@@ -51,7 +51,7 @@ ItemModel buildItem(GameItemDesign raw, FacetLook look) {
     'mushroom' => buildMushroom(d, look),
     'desk' => buildDeskToy(d, look),
     'chest' => buildChest(d, look),
-    'cure' || 'supply' || 'keyitem' || 'scrap' => buildPlain(d, look),
+    'cure' || 'supply' || 'keyitem' || 'scrap' || 'drop' || 'material' || 'trinket' => buildPlain(d, look),
     _ => _Builder(d, look).build(),
   };
 }

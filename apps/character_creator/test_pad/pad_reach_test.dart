@@ -741,6 +741,7 @@ void main() {
       ('supply', ['Toolbox', 'Repair kit (clear lid)']),
       ('keyitem', ['Photograph', 'Hand radio (clear ice)']),
       ('scrap', ['Gear', 'Old piston']),
+      ('drop', ['Fang', 'Slime jelly']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

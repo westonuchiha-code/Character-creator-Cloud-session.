@@ -18,6 +18,13 @@ GameItemDesign _of(PlainKind k, PlainWay w, [double? wear]) => ItemKit.repair(
   ),
 );
 
+/// The names monsters export with (monster_kit's types), and the kinds
+/// still to come.
+const _monsterTypes = [
+  'bat', 'rat', 'slime', 'spider', 'scorpionCrab', 'mushroom', //
+  'dog', 'cat', 'bird', 'reptile', 'machine',
+];
+
 void main() {
   test('every plain family is ready, with a ready-made item per kind', () {
     for (final (fam, label, _) in plainFamilies) {
@@ -141,6 +148,19 @@ void main() {
           expect(j['material'], k.material, reason: why);
           expect((j['hold'] as Map)['point'], hasLength(3), reason: why);
           expect(j['size'], hasLength(3), reason: why);
+          // (Suggestions a game may ignore.)
+          final sug = j['suggest'] as Map;
+          expect(
+            ['use', 'material', 'valuable', 'equip', 'key'],
+            contains(sug['role']),
+            reason: why,
+          );
+          expect(sug['rarity'], inInclusiveRange(1, 5), reason: why);
+          expect(plainRarityNames, contains(sug['rarityName']), reason: why);
+          expect(sug['droppedBy'], k.from, reason: why);
+          for (final t in k.from) {
+            expect(_monsterTypes, contains(t), reason: '$why from $t');
+          }
         }
         // (Its texture, its pieces and the hand's grip are in the file.)
         expect(json['images'], hasLength(1), reason: why);

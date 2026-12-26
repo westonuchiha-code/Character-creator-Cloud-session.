@@ -1579,7 +1579,7 @@ Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
 Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
-Healing & cures, Repairs & supplies, Key items, Scrap.**
+Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -1656,6 +1656,15 @@ Each family has its own categories:
     coil, Circuit board, Bent metal plate, Screws and bolts, Old piston,
     Spark plug. Colourways are the metal or its paint (steel, brass,
     rusty iron, machine colours); Wear adds rust, tarnish and chips.
+  - **Monster drops** (what monsters leave behind): Fang, Claw, Bone,
+    Rolled pelt, Bat wing, Slime in a jar, Slime jelly (a see-through
+    blob), Spider silk, Venom sac, Shell plate, Stinger, Spore pouch,
+    Feather, Scale, Machine eye. Each exports which kinds of monster
+    might drop it.
+  - Every plain item also exports a **suggestion** a game may ignore: what
+    it is for (use, material, valuable, equip, key item), how rare (1 to
+    5) and which monsters might drop it. Prices and effects are the
+    game's.
 
 **Read and write (books):** opens the book on two facing pages. The d-pad
 moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds

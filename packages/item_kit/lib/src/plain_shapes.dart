@@ -463,7 +463,8 @@ void turned(
 }
 
 /// A pipe [r] thick along [path] ([loop]: joined end to end), [tex]
-/// round it and along it.
+/// round it and along it. [radii]: its thickness at each point of the
+/// path instead (a horn, a fang).
 void pipe(
   Facets f,
   List<Vector3> path,
@@ -473,6 +474,7 @@ void pipe(
   bool loop = false,
   Vector3? normal,
   double flat = 1,
+  List<double>? radii,
 }) {
   final n = path.length;
   Vector3 tangent(int i) {
@@ -497,8 +499,8 @@ void pipe(
         () {
           final a = 2 * math.pi * (k + 0.5) / sides;
           return path[i] +
-              nrm * (math.cos(a) * r * flat) +
-              bi * (math.sin(a) * r);
+              nrm * (math.cos(a) * (radii?[i] ?? r) * flat) +
+              bi * (math.sin(a) * (radii?[i] ?? r));
         }(),
     ]);
   }

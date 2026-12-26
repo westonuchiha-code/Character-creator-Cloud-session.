@@ -88,6 +88,7 @@ const itemFamilies = <ItemFamily>[
   ItemFamily('supply', 'Repairs & supplies', ready: true, main: 'supplyKind', noun: 'Supply'),
   ItemFamily('keyitem', 'Key items', ready: true, main: 'keyitemKind', noun: 'Key item'),
   ItemFamily('scrap', 'Scrap', ready: true, main: 'scrapKind', noun: 'Scrap'),
+  ItemFamily('drop', 'Monster drops', ready: true, main: 'dropKind', noun: 'Drop'),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
   ItemFamily('bag', 'Bags'),

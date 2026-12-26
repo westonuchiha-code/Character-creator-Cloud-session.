@@ -180,11 +180,11 @@ void main() {
         );
         await s.cell(
           of(k.ways.last),
-          'icon size (48)',
+          'icon size (32)',
           yaw: 0.5,
           pitch: flat ? -0.8 : -0.3,
           zoom: 1.1,
-          res: 48,
+          res: 32,
         );
         // (The pictures a photograph can take.)
         if (ItemKit.slot('${fam}Picture') case final pics?

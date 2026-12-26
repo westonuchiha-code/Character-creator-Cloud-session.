@@ -16,6 +16,7 @@ import 'kit_build.dart';
 import 'model.dart';
 import 'paint.dart';
 import 'plain_cures.dart';
+import 'plain_drops.dart';
 import 'plain_items.dart';
 import 'plain_keyitems.dart';
 import 'plain_scrap.dart';
@@ -88,6 +89,7 @@ final Map<String, PlainBuilder> _builders = {
   ...supplyBuilders,
   ...keyItemBuilders,
   ...scrapBuilders,
+  ...dropBuilders,
 };
 
 /// [d] (a plain item) as a model.
@@ -135,6 +137,13 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
       'clear': way.clear,
       'wear': (wear * 100).round() / 100,
       'restsOn': kind.rests,
+      // (Suggestions a game may ignore: prices and effects are its own.)
+      'suggest': {
+        'role': plainRoleOf(kind),
+        'rarity': plainRarityOf(kind),
+        'rarityName': plainRarityNames[plainRarityOf(kind) - 1],
+        'droppedBy': kind.from,
+      },
       ...b.game,
     },
   );

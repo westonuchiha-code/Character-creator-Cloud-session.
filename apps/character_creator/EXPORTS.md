@@ -3319,8 +3319,8 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 
 Things a game needs one or two models of, not a maker of their own
 (package `item_kit`: `plain_items.dart`, `plain_build.dart`): healing and
-cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`).
-Each kind is one model with its colourways and a
+cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
+(family `drop`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -3335,16 +3335,29 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop` |
 | `kind` | the model (below) |
-| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
 | `restsOn` | `base` (stands) or `side` (lies flat) |
-| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card`, `paper` |
+| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card`, `paper`, `bone`, `fur`, `skin`, `jelly`, `flesh`, `shell`, `feather`, `scale` |
+| `suggest` | suggestions a game may ignore (below): `role`, `rarity`, `rarityName`, `droppedBy` |
 | `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
 | `bounds`, `size` | the item's real box, metres |
+
+**Suggestions (`suggest`).** Every plain item carries a plain hint for a
+game's item table; prices, effects and drop rates are the game's own.
+`role` is one of `use` (used up: cures, supplies), `material` (crafted
+with or sold: scrap, drops), `valuable` (sold), `equip` (worn for an
+effect) or `key` (a key item). `rarity` is 1 (everywhere) to 5 (one of a
+kind), `rarityName` the same in words (`common`, `uncommon`, `rare`,
+`epic`, `legendary`). `droppedBy` lists the kinds of monster that might
+leave it behind, by the `type` monsters export with (`bat`, `rat`,
+`slime`, `spider`, `scorpionCrab`, `mushroom`), and `dog`, `cat`, `bird`,
+`reptile`, `machine` for kinds still to come; empty for things no monster
+drops. Scrap is `droppedBy` `machine`.
 
 A game picks the colourway and wear it wants by exporting that item (or
 building it from the sidecar's `design` with `item_kit`): `parts` holds
@@ -3431,11 +3444,35 @@ texture. The border, back and wear stay as exported.
 | `piston` | an old piston, crown down, its rod up | 165 mm tall | `alu`, `oily`, `rusty`, `race` | `crown`, `bigEnd` |
 | `sparkPlug` | a spark plug, lying | 66 mm long | `white`, `rusty`, `pink`, `teal` | `tip`, `terminal` |
 
+**Monster drops (`drop`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | `droppedBy`, rarity; its own keys and points |
+|--------|------|------|--------------------------|-----------------------------------------------|
+| `fang` | a long curved tooth, its root still red | 65 mm | `ivory`, `venom`, `black`, `gold` | bat, rat, spider, dog, cat; 2; `tip` |
+| `claw` | a hooked claw with a tuft of fur | 66 mm | `black`, `ivory`, `red`, `teal` | rat, bat, dog, cat, scorpionCrab; 2; `tip` |
+| `bone` | a bone, two knuckles each end | 110 mm | `white`, `old`, `burnt`, `glow` | rat, bat, dog, cat; 1 |
+| `pelt` | fur rolled and tied with two cords, its edge loose | 12 x 9 cm | `grey`, `tan`, `tiger`, `snow`, `punk` | rat, dog, cat; 2 |
+| `batWing` | a piece of wing: skin between finger bones | 15 x 8 cm | `night`, `brown`, `blood`, `ghost` | bat; 2 |
+| `slimeJar` | a glass jar of slime, lid on, a label | 76 mm tall | `green`, `blue`, `pink`, `tar` | slime; 2; `holds`: `slime` |
+| `slimeBlob` | a see-through blob of jelly, its core and bubbles inside | 9 cm across | `green`, `blue`, `pink`, `gold` (all clear) | slime; 1; `core` |
+| `silk` | spider silk wound on a spool, an end let down | 46 mm tall | `white`, `moon`, `gold`, `widow` | spider; 2; `metres`: 30 |
+| `venom` | a full venom sac with its duct | 60 mm | `green`, `purple`, `amber`, `red` | spider, scorpionCrab, bat; 3; `holds`: `venom`; `duct` |
+| `shellPlate` | a domed plate of shell, a broken spike each side | 14 x 8 cm | `red`, `blue`, `sand`, `purple` | scorpionCrab; 2 |
+| `stinger` | a tail tip: a bulb and its hooked sting | 76 mm | `amber`, `black`, `red`, `toxic` | scorpionCrab; 3; `tip` |
+| `spore` | a tied spotted pouch, spores heaped in its mouth | 60 mm tall | `red`, `purple`, `teal`, `yellow` | mushroom; 2; `holds`: `spores` |
+| `feather` | a flight feather with its quill | 15 cm | `white`, `crow`, `fire`, `teal` | bird; 1; `quill` |
+| `scale` | one big scale, a keel down it | 54 x 68 mm | `green`, `blue`, `gold`, `holo` | reptile; 3 |
+| `eyeLens` | a machine's eye: a lens under glass in its housing, a cut cable | 53 mm across | `red`, `blue`, `green`, `amber` | machine; 3; `lens` |
+
+The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
+and the machine eye have a glass `shell` in every colourway.
+
 Checked by `packages/item_kit/test/plain_test.dart` (every kind in
 every colourway builds on the ground at its real size; the .glb is read
 back: game data, `grip`, its pieces, its box; the sidecar's design builds
 the same item again; the photograph's picture, rectangle and mesh for
-every picture) and the item_kit flush test (every kind in every
+every picture; every item's `suggest`, its monsters among the names
+above) and the item_kit flush test (every kind in every
 colourway: no coplanar area, at most 0.5 wrong pixels per 10000).
 
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
