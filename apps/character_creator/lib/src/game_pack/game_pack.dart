@@ -22,6 +22,7 @@ import 'package:vfx_kit/vfx_kit.dart' show energyFiles;
 import '../cars/car_controller.dart' show carFromBytes;
 import '../cars/car_render.dart' show carGlbJob;
 import '../exports.dart';
+import '../icons.dart' show inventoryIconSize;
 import '../items/item_controller.dart' show itemFromBytes;
 import '../items/item_render.dart' show buildItemJob;
 import '../library.dart' show characterFromBytes;
@@ -301,6 +302,10 @@ typedef PackPortraits = Future<Map<String, Uint8List>> Function(
   PackSource character,
 );
 
+/// Draws the inventory icon of a thing of [kind] from its design: a PNG
+/// (null: that kind has none).
+typedef PackIcon = Future<Uint8List?> Function(String kind, Uint8List design);
+
 /// Builds one effect's files from its name (the background job).
 typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 
@@ -313,7 +318,9 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// the racing and fire rigs that use it beside them), then
 /// the list file. Each character also gets its held props and carried
 /// weapons as .glbs beside it, and, if [portraits] is given, its
-/// portraits in `portraits/<name>/`. A pack with a paintbrush in it (on
+/// portraits in `portraits/<name>/`. If [icons] is given, each weapon
+/// and item gets its inventory icon beside it (`<name> icon.png`), and
+/// so does each weapon a character carries. A pack with a paintbrush in it (on
 /// its own or carried) also gets the paint marks, once, in
 /// `paint_marks/`. A pack with a character in it (every character's
 /// file has the energy clips), or made with [energy] (every effect
@@ -334,6 +341,7 @@ Future<PackResult> writeGamePack(
   List<RoomBuilding> places = const [],
   bool energy = false,
   PackPortraits? portraits,
+  PackIcon? icons,
   PackEffectBuilder buildEffect = packEffectInBackground,
   PackBuilder build = packInBackground,
   Future<Map<String, Uint8List>> Function(EquipSetJob job) buildEquip =
@@ -399,6 +407,31 @@ Future<PackResult> writeGamePack(
     // and its portraits.
     final props = <Map<String, Object?>>[], carried = <Map<String, Object?>>[];
     final skids = <Map<String, Object?>>[], times = <Map<String, Object?>>[];
+    // Its inventory icon (a weapon's, an item's), and each carried
+    // weapon's: `<its file's name> icon.png` beside it.
+    String? iconError;
+    Future<Map<String, Object?>?> icon(
+      String kind,
+      Uint8List design,
+      String glb,
+    ) async {
+      if (icons == null) return null;
+      try {
+        final png = await icons(kind, design);
+        if (png == null) return null;
+        final path = '${glb.substring(0, glb.length - 4)}$packIconSuffix';
+        await fs.write('$folder/$path', png);
+        return {'file': path, 'size': inventoryIconSize, 'bytes': png.length};
+      } catch (err) {
+        iconError = '$err';
+        return null;
+      }
+    }
+
+    final ownIcon = await icon(t.kind, t.design, glbPath);
+    final carriedDesigns = icons != null && t.kind == 'character'
+        ? carriedWeaponDesigns(t.design)
+        : const <String, Uint8List>{};
     for (final c in files.companions) {
       final path = '$dir/$stem${c.suffix}';
       await fs.write('$folder/$path', c.bytes);
@@ -412,6 +445,9 @@ Future<PackResult> writeGamePack(
         if (c.slot != null) 'slot': c.slot,
         'file': path,
         'bytes': c.bytes.length,
+        if (c.role == 'weapon')
+          if (carriedDesigns[c.slot] case final w?)
+            'icon': ?await icon('weapon', w, path),
       });
     }
     final pics = <Map<String, Object?>>[];
@@ -438,6 +474,8 @@ Future<PackResult> writeGamePack(
         'clips': [for (final c in clips) (c as Map)['name']],
       'file': glbPath,
       'bytes': files.glb.length,
+      'icon': ?ownIcon,
+      'iconError': ?iconError,
       if (sidecars.isNotEmpty) 'sidecars': sidecars,
       if (props.isNotEmpty) 'props': props,
       if (carried.isNotEmpty) 'carried': carried,

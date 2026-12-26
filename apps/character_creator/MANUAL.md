@@ -3406,7 +3406,13 @@ things into one folder a game can load.
    place in `places/<place>/`: every room and the file that says which
    door leads to which room (section 11, "Export whole place"). These
    need nothing saved first.
-   Above the lists: **Every effect and emote** (the flipbook sheets and
+   Above the lists: **Inventory icons of each weapon and item packed**
+   (ticked to begin with): a small square picture of each weapon and item
+   for a game's menus, written beside it as `<name> icon.png`, and one for
+   each weapon a packed character carries. It is the same picture **Make
+   inventory icon** saves, so you no longer need to make them one by one
+   for a pack.
+   Also above the lists: **Every effect and emote** (the flipbook sheets and
    their descriptions, and the energy attacks' pieces) and **Portraits of each character packed** (a face
    picture for every basic emotion).
 2. Name the pack.

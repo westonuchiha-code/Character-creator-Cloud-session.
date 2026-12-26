@@ -6061,6 +6061,8 @@ is added to the folder's name rather than writing into another).
   monsters/<name>.glb
   characters/<name> - prop - <prop>.glb         (the held props its clips show)
   characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
+  weapons/<name> icon.png, items/<name> icon.png   (when "Inventory icons" is ticked: on as made)
+  characters/<name> - carried <slot> icon.png      (the same, for each weapon a character carries)
   portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
   effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
@@ -6098,10 +6100,11 @@ Each entry of `things`:
 | `kind` | the file's `extras.kind` (`character`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`) |
 | `file` | the .glb, relative to the pack (`/`-separated) |
 | `bytes` | the .glb's size in bytes |
+| `icon` | (weapons and items, when "Inventory icons" is ticked) `{file, size, bytes}`: its inventory icon beside it (`<name> icon.png`), a square PNG `size` pixels a side (128), transparent background: the picture the Weapon and Item Creators' "Make inventory icon" draws (the thing alone, filling 90% of the square, in the pack's look; halves cleanly to 64, 32 and 16). The same key as an equip set's items carry. `iconError` instead if it could not be drawn |
 | `sidecars` | (when it has any) by sidecar: `clips`, `item` or `vehicle` → `{file, bytes}` |
 | `clips` | (characters) the animation names in the .glb, in its order |
 | `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
-| `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points |
+| `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points; with "Inventory icons" ticked each also has `icon` (`{file, size, bytes}`: `<name> - carried <slot> icon.png`) |
 | `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `lighting` (the lighting look its design is shown in: an id of `lighting/lighting.json`), `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
@@ -6132,7 +6135,8 @@ Checked by `apps/character_creator/test/game_pack_test.dart` (one of each
 kind: the list matches the files, every file is the creator's own export,
 engine3d reads every .glb back; a monster, effects, portraits, a
 character's props and its carried weapons: the same test file; a whole
-place: `place_export_test.dart`).
+place: `place_export_test.dart`; inventory icons, read back from the list
+as square pictures of the thing: `pack_icons_test.dart`).
 
 ## Fit markers: what works with what (`fitMarkers`)
 

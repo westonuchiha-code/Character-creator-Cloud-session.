@@ -92,6 +92,9 @@ class GamePackPageState extends State<GamePackPage> {
   /// Also: every effect and emote of the library; a portrait set for
   /// each character packed.
   bool withEffects = false, withPortraits = false;
+
+  /// Also: the inventory icon of each weapon and item packed.
+  bool withIcons = true;
   String name = 'Game pack';
   (int, int)? _progress;
   String? _done;
@@ -204,6 +207,9 @@ class GamePackPageState extends State<GamePackPage> {
         energy: withEffects,
         portraits: withPortraits
             ? (c) => packPortraitsOf(c.design, widget.look)
+            : null,
+        icons: withIcons
+            ? (kind, design) => packIconOf(kind, design, widget.look)
             : null,
         look: widget.look,
         onProgress: (d, n) {
@@ -329,6 +335,16 @@ class GamePackPageState extends State<GamePackPage> {
           value: withPortraits,
           onChanged: busy ? null : (v) => setState(() => withPortraits = v!),
           title: const Text('Portraits of each character packed'),
+        ),
+      if (characters.isNotEmpty ||
+          all['weapon']!.isNotEmpty ||
+          all['item']!.isNotEmpty)
+        CheckboxListTile(
+          key: const ValueKey('pack icons'),
+          dense: true,
+          value: withIcons,
+          onChanged: busy ? null : (v) => setState(() => withIcons = v!),
+          title: const Text('Inventory icons of each weapon and item packed'),
         ),
       for (final (kind, label, _) in packKinds)
         if (all[kind]!.isNotEmpty) ...[
