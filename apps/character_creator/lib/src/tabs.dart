@@ -906,8 +906,27 @@ List<PageRow> _socks(TabCtx ctx) {
 
 // ------------------------------------------------------------ outfits
 
+/// The looks worked out last for each list, and for whom: checking them
+/// all takes too long to do at every redraw and press.
+final _outfitOpts = <List<Outfit>, (CharacterDesign, List<Opt>)>{};
+
 PageRow _outfitRow(TabCtx ctx, String label, List<Outfit> list) {
-  final d = ctx.d;
+  var known = _outfitOpts[list];
+  if (known == null || !identical(known.$1, ctx.d)) {
+    known = _outfitOpts[list] = (ctx.d, _outfitsFor(ctx.d, list));
+  }
+  return optRow(
+    ctx,
+    label,
+    known.$2,
+    tile: 1.1,
+    none: 'Your own',
+    help: 'A whole outfit in one go: top, bottoms, shoes and colours.',
+  );
+}
+
+/// The looks of [list] that [d] can wear.
+List<Opt> _outfitsFor(CharacterDesign d, List<Outfit> list) {
   bool wears(Outfit o) =>
       d.top == o.top &&
       d.bottom == o.bottom &&
@@ -937,14 +956,7 @@ PageRow _outfitRow(TabCtx ctx, String label, List<Outfit> list) {
       ),
     );
   }
-  return optRow(
-    ctx,
-    label,
-    opts,
-    tile: 1.1,
-    none: 'Your own',
-    help: 'A whole outfit in one go: top, bottoms, shoes and colours.',
-  );
+  return opts;
 }
 
 List<PageRow> _outfits(TabCtx ctx) => [
