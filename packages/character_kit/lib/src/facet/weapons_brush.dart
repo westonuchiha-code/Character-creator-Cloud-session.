@@ -1978,6 +1978,10 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
     Vector3 at(double a, double bb, double dd) =>
         c + t * a + Vector3(0, 0, bb) + n * dd;
     final h = r * 0.28;
+    // (The pupil on the white and the lid on both: a millimetre apart at
+    // least, or no order of them is right.)
+    final pupilTop = h + math.max(r * 0.1, 0.001);
+    final lidTop = pupilTop + math.max(r * 0.04, 0.001);
     // The white, then the pupil on it (a googly eye's looks down and in;
     // a sleepy one is half a lid).
     if (id == 'googly') {
@@ -2005,7 +2009,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
       () => b.prism(
         [for (final (a, c2) in disc(pr, 6)) (a + pa, c2 + pb)],
         h,
-        h + r * 0.1,
+        pupilTop,
         at,
         _black,
         tone: 0.5,
@@ -2020,7 +2024,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
         () => b.prism(
           [(-r, 0), (r, 0), (r * 0.7, r * 0.72), (-r * 0.7, r * 0.72)],
           h,
-          h + r * 0.14,
+          lidTop,
           at,
           _metal,
           tone: 0.45,
