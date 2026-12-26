@@ -2135,20 +2135,22 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
   // The foot of a wall standing on the ferrule from [from] to [to], along
   // [n]: it follows the skin, a corner more wherever that leaves the line
   // between two. Where the skin is below [deepest], or there is none, the
-  // wall reaches out past the ferrule and ends at [foot] (and true).
+  // wall reaches out past the ferrule and ends at [foot] (and true). A bump
+  // of the skin past the wall's [top] leaves it next to no height there.
   List<(Vector3, bool)> feetOf(
     Vector3 from,
     Vector3 to,
     Vector3 n,
     double deepest,
     double foot,
+    double top,
   ) {
     const steps = 16;
     Vector3 along(int q) => from + (to - from) * (q / steps);
     final depth = [
       for (var q = 0; q <= steps; q++)
         switch (skinAt(along(q), n)) {
-          final d? when d > deepest => d - 0.0003,
+          final d? when d > deepest => math.min(d - 0.0003, top - 0.0002),
           _ => foot,
         },
     ];
@@ -2228,6 +2230,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
             n,
             foot - r * 0.5,
             foot,
+            top,
           );
           final feet = [for (final (p, _) in walk) p];
           for (final (p, free) in walk) {
@@ -2240,14 +2243,25 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
           b.face(
             [at(a0, b0, top), at(a1, b1, top), ...feet.reversed],
             slot,
+            dented: true,
             inside: inside,
             tone: tone,
           );
           if (glass || walk.any((p) => p.$2)) continue;
           // (And its root on into the ferrule.)
+          // (Its lower edge under every corner of the foot.)
+          var down = r * 0.4;
+          final l = feet.last - feet.first;
+          final side = l - n * l.dot(n);
+          for (final p in feet) {
+            final o = p - feet.first;
+            final u = o.dot(side) / side.length2;
+            down = math.max(down, (l * u - o).dot(n) + r * 0.1);
+          }
           b.face(
-            [...feet, feet.last - n * (r * 0.4), feet.first - n * (r * 0.4)],
+            [...feet, feet.last - n * down, feet.first - n * down],
             slot,
+            dented: true,
             inside: inside,
             tone: tone,
           );
@@ -2297,6 +2311,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
       Set<int> open = const {},
       int slot = 0,
       double root = 0,
+      double drawn = 1,
       double tone = 0.5,
     }) {
       b.sortAt =
@@ -2325,8 +2340,8 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
               [
                 at(a0, b0, under),
                 at(a1, b1, under),
-                at(a1, b1, under - root),
-                at(a0, b0, under - root),
+                at(a1 * drawn, b1 * drawn, under - root),
+                at(a0 * drawn, b0 * drawn, under - root),
               ],
               slot,
               inside: inside,
@@ -2350,6 +2365,8 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
         1,
         on: disc(r),
         root: rim * 0.6,
+        // (On a tiny eye it would lie against the rim's own side: drawn in.)
+        drawn: r * 0.18 < 0.001 ? 0.7 : 1,
         slot: 6,
         tone: 0.2,
         () => b.prism(disc(r), rim, h, at, 6, tone: 0.2, capLo: false),
@@ -2445,7 +2462,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
           for (var k = 0; k < 4; k++) {
             final a = ring[k], e = ring[(k + 1) % 4];
             final feet = [
-              for (final (p, _) in feetOf(c + a, c + e, n, -g * 2, -g)) p,
+              for (final (p, _) in feetOf(c + a, c + e, n, -g * 2, -g, 0)) p,
             ];
             b.face(
               [c + a, c + e, c + n * g],
@@ -2456,6 +2473,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
             b.face(
               [c + a, c + e, ...feet.reversed],
               _gem,
+              dented: true,
               inside: c,
               tone: k.isEven ? 0.55 : 0.9,
             );

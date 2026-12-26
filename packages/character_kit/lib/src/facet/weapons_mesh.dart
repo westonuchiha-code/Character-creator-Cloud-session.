@@ -474,6 +474,7 @@ class _Builder {
     double tone = 0.5,
     _Project? paint,
     (int, List<double>)? strip,
+    bool dented = false,
   }) {
     if (hidden?.call(pts) ?? false) return;
     // (A see-through body keeps its picture: in the body's see-through
@@ -618,6 +619,21 @@ class _Builder {
       ox += n.x * _ownLift;
       oy += n.y * _ownLift;
       oz += n.z * _ownLift;
+    }
+    // ([dented]: its outline may have dents, where a fan from one corner
+    // would fold over itself.)
+    if (dented) {
+      final q = [for (final i in order) p[i]];
+      final cut = _cutDented(q, n);
+      if (cut != null) {
+        for (final (i, j, k) in cut) {
+          into.addAll([first + i, first + j, first + k]);
+          tags.add(piece);
+          final m = (q[i] + q[j] + q[k])..scale(1 / 3);
+          offs.addAll([ox + at.x - m.x, oy + at.y - m.y, oz + at.z - m.z]);
+        }
+        return;
+      }
     }
     for (var k = 1; k + 1 < p.length; k++) {
       into.addAll([first, first + k, first + k + 1]);
@@ -1194,6 +1210,60 @@ class _Builder {
     }
     return out;
   }
+}
+
+/// The flat outline [q] (counter-clockwise round [n]) cut into triangles that
+/// do not overlap, an ear at a time, the roundest first; null where a fan
+/// from its first corner does as well.
+List<(int, int, int)>? _cutDented(List<Vector3> q, Vector3 n) {
+  double turn(int a, int b, int c) => (q[b] - q[a]).cross(q[c] - q[a]).dot(n);
+  var folds = false;
+  for (var k = 1; k + 1 < q.length; k++) {
+    if (turn(0, k, k + 1) < -1e-10) folds = true;
+  }
+  if (!folds) return null;
+  final left = [for (var i = 0; i < q.length; i++) i];
+  final out = <(int, int, int)>[];
+  while (left.length > 3) {
+    var best = -1, round = double.negativeInfinity;
+    for (var i = 0; i < left.length; i++) {
+      final a = left[(i - 1 + left.length) % left.length], b = left[i];
+      final c = left[(i + 1) % left.length];
+      final area = turn(a, b, c);
+      if (area <= 1e-12) continue;
+      if (left.any(
+        (e) =>
+            e != a &&
+            e != b &&
+            e != c &&
+            turn(a, b, e) >= 0 &&
+            turn(b, c, e) >= 0 &&
+            turn(c, a, e) >= 0,
+      )) {
+        continue;
+      }
+      final longest = math.max(
+        (q[a] - q[b]).length2,
+        math.max((q[b] - q[c]).length2, (q[c] - q[a]).length2),
+      );
+      if (area / longest > round) {
+        round = area / longest;
+        best = i;
+      }
+    }
+    if (best < 0) break;
+    out.add((
+      left[(best - 1 + left.length) % left.length],
+      left[best],
+      left[(best + 1) % left.length],
+    ));
+    left.removeAt(best);
+  }
+  // (What is left is a triangle, or corners in one line.)
+  for (var k = 1; k + 1 < left.length; k++) {
+    out.add((left[0], left[k], left[k + 1]));
+  }
+  return out;
 }
 
 /// A mesh whose sort points are worked out from its shape ([_sortPoints]) the

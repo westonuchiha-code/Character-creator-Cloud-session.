@@ -377,6 +377,103 @@ void main() {
     expect(bad, isEmpty);
   }, timeout: const Timeout(Duration(minutes: 20)));
 
+  test('button eyes on the clear ferrule draw no worse than before they '
+      'stood off it, on any brush', () {
+    // (Each brush framed the same whatever is on it, from five places a
+    // part of a pixel apart, and those added up: one framing alone says as
+    // much about the rounding to pixels as about the brush.)
+    final checker = _Framed();
+    final bad = <String>[];
+    for (final e in _clearButtonBefore.entries) {
+      final d = WeaponDesign(e.key)
+          .withPart(weaponPart(WeaponSlot.brushFace, 'button')!)
+          .withPart(weaponPart(WeaponSlot.ferrule, 'clear')!);
+      checker.bounds = buildWeaponModel(
+        d.withPart(weaponPart(WeaponSlot.brushFace, 'none')!),
+      )!.mesh.bounds;
+      // (Gaps are looked for on it all solid: through a see-through part
+      // there is always something to see.)
+      var solid = d;
+      for (final slot in slots) {
+        final o = d.partAt(slot)!.option('material');
+        if (o != null) solid = solid.withOption(slot, o, 1);
+      }
+      final now = [0, 0, 0, 0];
+      for (final by in _framings) {
+        checker.by = by;
+        final r = checker.check(FitCase('', d));
+        now[0] += r.wrong.values.fold(0, (a, b) => a + b);
+        now[1] += r.vanish.values.fold(0, (a, b) => a + b);
+        now[2] += r.flicker.values.fold(0, (a, b) => a + b);
+        now[3] += checker.check(FitCase('', solid)).holes;
+      }
+      for (var i = 0; i < 4; i++) {
+        if (now[i] > e.value[i]) bad.add('${e.key}: $now, was ${e.value}');
+      }
+    }
+    expect(bad, isEmpty);
+  }, timeout: const Timeout(Duration(minutes: 15)));
+
+  test(
+    'no part of a face is folded over itself, read back from its .glb',
+    () async {
+      // (An eye's walls follow the bumps of the ferrule under it: cut wrongly
+      // into triangles, some would lie back over the others.)
+      String tri(Float32List p, Uint32List i, int t) => ([
+        for (var k = 0; k < 3; k++)
+          [for (var c = 0; c < 3; c++) (p[i[t * 3 + k] * 3 + c] * 1e5).round()]
+              .join(','),
+      ]..sort()).join(' ');
+      final bad = <String>[];
+      var seen = 0;
+      for (final e in _everyFace()) {
+        final face = e.partAt(WeaponSlot.brushFace)!;
+        for (final size in const [0.6, 1.0, 1.6]) {
+          final d = e.withOption(
+            WeaponSlot.brushFace,
+            face.option('size')!,
+            size,
+          );
+          final model = buildWeaponModel(d)!;
+          final mine = {
+            for (var t = 0; t < model.triangleCount; t++)
+              if (model.pieces[model.trianglePieces[t]].slot ==
+                  WeaponSlot.brushFace)
+                tri(model.mesh.positions, model.mesh.indices, t),
+          };
+          final found = <String>{};
+          void read(Node node) {
+            node.children.forEach(read);
+            final m = node.mesh;
+            if (m == null) return;
+            final p = m.positions, n = m.normals, i = m.indices;
+            for (var t = 0; t < m.triangleCount; t++) {
+              final key = tri(p, i, t);
+              if (!mine.contains(key)) continue;
+              found.add(key);
+              seen++;
+              Vector3 at(Float32List l, int k) => Vector3(
+                l[i[t * 3 + k] * 3],
+                l[i[t * 3 + k] * 3 + 1],
+                l[i[t * 3 + k] * 3 + 2],
+              );
+              final a = at(p, 0);
+              final turn = (at(p, 1) - a).cross(at(p, 2) - a);
+              // (Over a hundredth of a square centimetre.)
+              if (turn.dot(at(n, 0)) < -2e-6) bad.add('${_faceLabel(d)} $size');
+            }
+          }
+
+          read((await loadGltfModel(exportGearGlb(d)!, name: d.type)).node);
+          expect(found.length, mine.length, reason: '${_faceLabel(d)} $size');
+        }
+      }
+      expect(seen, greaterThan(20000));
+      expect(bad, isEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 10)),
+  );
+
   test('a brush .glb, read back, has no two faces in one plane', () async {
     final bad = <String>[];
     for (final t in types) {
@@ -582,3 +679,55 @@ String _faceLabel(WeaponDesign d) =>
 /// The most of an eye's own layers drawn behind the one they stand on, in
 /// pixels over all of the checker's frames.
 const _maxWrongInFace = 75;
+
+/// The clear ferrule with button eyes, on each brush, as it was with the
+/// eyes' layers in one plane with it: wrong pixels, vanished pieces,
+/// flicker and gaps, added up over [_framings].
+const _clearButtonBefore = {
+  'flatBrush': [305, 0, 62, 6],
+  'inkBrush': [61, 0, 0, 160],
+  'giantBrush': [211, 1, 10, 10],
+  'glassQuill': [182, 1, 18, 3],
+  'fanBrush': [4145, 0, 86, 107],
+  'houseBrush': [4024, 0, 348, 337],
+  'striperBrush': [135, 0, 8, 7],
+  'combBrush': [202, 4, 38, 403],
+  'decoBrush': [15446, 68, 309, 50],
+  'mopStaff': [293, 0, 20, 7],
+};
+
+/// How far the picture is moved, in pixels, for each framing.
+const _framings = [
+  (0.0, 0.0),
+  (0.25, 0.1),
+  (-0.3, 0.35),
+  (0.4, -0.2),
+  (-0.15, -0.4),
+];
+
+/// A checker whose camera frames [bounds], not the design it looks at, moved
+/// [by] parts of a pixel.
+class _Framed extends WeaponChecker {
+  late List<double> bounds;
+  (double, double) by = (0, 0);
+
+  @override
+  (Scene, Camera, Node) sceneFor(
+    WeaponModel model,
+    FitView v, {
+    Node? node,
+    int sky = 0xFF000000,
+  }) {
+    final (scene, camera, n) = super.sceneFor(model, v, node: node, sky: sky);
+    final b = bounds;
+    final mid = Vector3(b[0] + b[3], b[1] + b[4], b[2] + b[5]) * 0.5;
+    n.position = -n.rotation.rotated(mid);
+    final span = [b[3] - b[0], b[4] - b[1], b[5] - b[2]].reduce(math.max);
+    camera.position = -camera.forward * (span * 1.08 / 2 / 0.2679491924311227);
+    final px = span * 1.08 / 240;
+    final right = camera.forward.cross(Vector3(0, 1, 0))..normalize();
+    final up = right.cross(camera.forward);
+    n.position = n.position + right * (by.$1 * px) + up * (by.$2 * px);
+    return (scene, camera, n);
+  }
+}
