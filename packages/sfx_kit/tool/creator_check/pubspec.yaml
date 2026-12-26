@@ -1,0 +1,37 @@
+name: sfx_creator_check
+description: "Checks the sounds table (creator_sounds.json) against the creators' real lists. Needs Flutter, so it stands apart from the pure-Dart package."
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+  flutter: '>=3.3.0'
+
+dependencies:
+  car_kit:
+    path: ../../../car_kit
+  character_creator:
+    path: ../../../../apps/character_creator
+  character_kit:
+    path: ../../../character_kit
+  flutter:
+    sdk: flutter
+  item_kit:
+    path: ../../../item_kit
+  monster_kit:
+    path: ../../../monster_kit
+  ride_kit:
+    path: ../../../ride_kit
+  room_kit:
+    path: ../../../room_kit
+  sfx_kit:
+    path: ../..
+  skid_kit:
+    path: ../../../skid_kit
+  vehicle_kit:
+    path: ../../../vehicle_kit
+  vfx_kit:
+    path: ../../../vfx_kit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter

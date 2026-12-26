@@ -4516,3 +4516,67 @@ For each font you get:
 Game pack (section 15) has a tick box, **Our fonts**, that puts all eight
 in the pack's `fonts/` folder. All eight together are about 1 MB.
 
+## 24. Sound effects
+
+The suite has a sound effects library (`packages/sfx_kit`). It is not a
+page in the Creator yet: the sounds are made by a command and come out
+as WAV files a game can use.
+
+- **What is in it**: menus and dialogue first (cursor, confirm, cancel,
+  error, text blips in several voices, level up, save, buy, coins,
+  item get), then battle, magic, footsteps, doors and machines,
+  creatures, weather and places, boards and cars. The full list, with
+  what each sound is for, is in `packages/sfx_kit/README.md`.
+- **How they are made**: every sound is built in code from layers (a
+  click, a body, a tail), the way the real thing makes its noise. No
+  sound is downloaded or sampled. A few menu sounds also come as chip
+  versions (`_chip`), played on our Game Boy and NES chip voices.
+- **Takes**: sounds you hear again and again (steps, hits, text) have
+  several takes, so they never sound like one sample on repeat.
+- **Getting the files**: in `packages/sfx_kit`, run
+  `dart run sfx_kit:export <folder>`. You get a folder a group
+  (`ui`, `battle`, ...) of WAV files and one `sfx.json` that says what
+  every sound is, how long and loud it is, whether it loops, and which
+  of our moves, effects, items, room objects or UI pieces it fits.
+- **Hearing them**: `dart run tool/demo.dart <folder> <group>` makes
+  one MP3 with a group's sounds one after another and a numbered list.
+- **Changing a sound**: each has three knobs, `pitch`, `size` (a bigger
+  thing sounds lower and rings longer) and `length`. A sound's recipe
+  is a short piece of code in `packages/sfx_kit/lib/src/sounds/`.
+- **Menu sets**: the menu sounds (move, confirm, cancel, error, open,
+  close, text, save, buy, item, level up) come in eleven sets, so each
+  game can have its own: clean, Game Boy, NES, Commodore 64, FM,
+  Amiga, SNES, analog synth, glass, wood, and turntable with drums.
+  The chip sets are played on our own chip voices.
+- **Designs**: the sounds a game plays most (hits, guard, parry,
+  footsteps, doors, chests, magic of every element, monsters hurt and
+  dying, pickups) come in five more versions beside the plain
+  one: dry (close and short), heavy (big, in a room), cartoon (zips and
+  boings), adlib (hard FM chip) and mouth (said by a speech chip).
+- **Game kits**: seven of those sources (Game Boy, NES, Commodore 64,
+  FM, Amiga, SNES, analog synth) also have a kit of sixteen game
+  sounds (swing, hits, block, critical, miss, beaten, cast, fire, ice,
+  lightning, heal, door, chest, monster), so a whole game can sound
+  like one machine.
+- **People**: fifteen sounds a person makes without words (laugh,
+  giggle, cry, sob, gasp, sigh, yawn, scream, grumble, hum, "huh?",
+  effort, ugh, shiver, munch), each in five versions: a person's throat,
+  a cartoon synth, a wavetable synth with effects, a speech chip and a
+  Commodore 64. They go with the emotion moves and the battle moves.
+- **Things**: telephones, taps, washers, kettles, tools, sirens, air
+  horns, food, paintbrushes, marbles, crystals and more, each as itself
+  and in stranger versions from the synths and chips.
+- **Which sound goes with what**: the export also writes
+  `creator_sounds.json`. For everything the creators make (every move,
+  monster, effect, weapon, item, room object, door, floor, car and car
+  part) it lists the sounds that suit it, moment by moment, several for
+  each, so a game or the AI writing it can choose. Things that make no
+  sound are listed too, with the reason.
+- **Loops**: sounds that go on (rain, wind, a crowd, a skateboard
+  rolling, an engine) are loops that join themselves with no bump.
+  Weather and place loops are in stereo; everything else is mono.
+- **Engines**: each kind of engine a car can have (three-cylinder,
+  turbo three, turbo four, electric) has four loops at different revs.
+  A game plays the nearest one, faster or slower to match the car's
+  revs, and fades to the next as the revs climb.
+
