@@ -2915,8 +2915,8 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
-**scorpion / crab**, the **walking mushroom** and two bosses, the **junkyard
-ape** and the **junkyard snake**. The **Monster** row at the top
+**scorpion / crab**, the **walking mushroom** and three bosses, the
+**junkyard ape**, the **junkyard snake** and the **junkyard bird**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -3126,6 +3126,29 @@ Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
 Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows
 its number of legs.
+
+### Junkyard bird (a boss)
+
+A vulture out of the scrapyard, about 8 m tall with its wings raised and
+nearly 19 m across: car doors and quarter panels for feathers, wiper blades for
+their tips, a hot radiator in its chest, tyres up its neck, springs for
+legs and a tow hook for a beak. Its wings really fold: every feather
+slides over the next. Every piece is a piece of its own, so its death can
+drop them all.
+
+- **Parts**: Feather tips (wiper blades or none), Crest (wiper blades,
+  exhaust pipes or bald) and Paint wear (scratched, fresh, weathered or
+  rusty). Ready-made ones: Flamingo Buzzard, Motel Condor, Plum Vulture.
+- **Colours**: Colourway (Flamingo scrap, Motel pool, Plum soda), three
+  paints (feathers and back; bands and tail; head, beak and belly) and the
+  colour its eyes and radiator glow.
+- **Moves**: idle (hunched, wings shut), battle idle (wings raised), a hop,
+  flying, a peck, a leaping claw rake, a screech, hit, and its death: the
+  feathers go from the wing tips in, the legs give way and the body bursts
+  as it lands.
+
+Camera shots: Whole monster, Face, Side, From behind, From above, Moving
+room (the Moves page).
 
 ### Junkyard snake (a boss)
 
