@@ -316,5 +316,34 @@ BattleCamera battleFraming(RoomDesign d, RoomBattle b) {
     y = math.max(y, groundHeight(d, x.clamp(-w, w), z.clamp(-dp, dp)) + 1.5);
   }
   double r(double v) => (v * 100).round() / 100;
-  return BattleCamera((r(x), r(y), r(z)), (r(cx), r(ground + 0.8), r(cz)));
+  final c = BattleCamera((r(x), r(y), r(z)), (r(cx), r(ground + 0.8), r(cz)));
+  // (In a cave it stands nearer: a wider lens keeps everyone in.)
+  return d.rough && !d.outdoor
+      ? BattleCamera(c.position, c.aim, fov: _fovFor(d, b, c))
+      : c;
+}
+
+/// The field of view (degrees, [BattleCamera.defaultFov] to 80) with
+/// which [c] has every spot of [b] in a 4:3 picture, feet to head, with a
+/// little room round them.
+double _fovFor(RoomDesign d, RoomBattle b, BattleCamera c) {
+  final (yaw, pitch) = c.yawPitch;
+  final (cy, sy) = (math.cos(yaw), math.sin(yaw));
+  final (cp, sp) = (math.cos(pitch), math.sin(pitch));
+  var t = 0.0;
+  for (final s in [...b.party, ...b.enemies]) {
+    final (x, y, z) = battleSpotAt(d, s);
+    for (final up in const [0.0, 1.8]) {
+      final dx = x - c.position.$1;
+      final dy = y + up - c.position.$2;
+      final dz = z - c.position.$3;
+      final level = -sy * dx - cy * dz;
+      final ahead = math.max(0.5, level * cp + dy * sp);
+      final across = (cy * dx - sy * dz).abs();
+      final high = (dy * cp - level * sp).abs();
+      t = math.max(t, math.max(high, across * 3 / 4) / ahead);
+    }
+  }
+  final fov = math.atan(t * 1.06) * 360 / math.pi;
+  return fov.clamp(BattleCamera.defaultFov, 80.0).ceilToDouble();
 }

@@ -118,6 +118,7 @@ void main() {
             reason: '$w x $dp, flip $flip, along $along: ($x, $y, $z)',
           );
           expect(y, lessThanOrEqualTo(cave.height - roughSag - 0.1));
+          _seesEverySpot(cave.copyWith(battle: () => b));
         }
       }
     }

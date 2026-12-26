@@ -4709,7 +4709,7 @@ game's.
 |-----|-------|
 | `party` | 1-4 spots, each `{x, z}` in room-space metres (the room's middle is 0, 0): where the party stands, in order |
 | `enemies` | 1-6 spots, the same way: where the enemies stand |
-| `camera` | left out: framed to see both sides close up (from behind the party and off to one side, about 17 degrees down, inside the walls indoors and clear of a cave's rough rock). Else `{position: [x, y, z], aim: [x, y, z], fov}`: where it stands, the point it looks at (metres, y up from the floor) and its vertical field of view in degrees |
+| `camera` | left out: framed to see both sides close up (from behind the party and off to one side, about 17 degrees down, inside the walls indoors and clear of a cave's rough rock, with a lens wide enough for everyone there: read `fov`, it is not always 45). Else `{position: [x, y, z], aim: [x, y, z], fov}`: where it stands, the point it looks at (metres, y up from the floor) and its vertical field of view in degrees |
 | `backdrop` | outdoors: `none`, `hills`, `treeline` or `hillsAndTrees`: the far backdrop round the area (indoors it is kept but not built) |
 
 Each spot stands on the ground under it (a terrain's height). The party
