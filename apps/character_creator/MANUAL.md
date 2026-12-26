@@ -2944,7 +2944,8 @@ Camera shots: Whole monster, Side, From above, Eyes and jaws, Abdomen.
 - **Moves**: hanging upside-down (idle), hover, battle idle, fly, glide,
   crawl, bite, screech, swoop (heavy: climbs back, then drops feet first),
   wing slap (quick), gust (three great beats at everybody), dizzy song
-  (confuses), hit, guard (wings wrapped), dodge (barrel roll), KO, victory
+  (confuses), calls for help (wheels up high and shrieks), dark flare (a
+  power-up: wraps up small, then bursts open), hit, guard (wings wrapped), dodge (barrel roll), KO, victory
   (a flip). The preview starts on the hover.
 
 20 ready-made bats (Load): Fruit Bat, Flying Fox, Long-eared, Horseshoe,

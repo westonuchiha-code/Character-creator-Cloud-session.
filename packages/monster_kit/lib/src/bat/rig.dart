@@ -113,6 +113,26 @@ class BatPose {
   /// The tail curled down (+ each joint), and swung to its left (+).
   final double tailCurl, tailSway;
 
+  /// Turned further about up and rolled further.
+  BatPose turned({double yaw = 0, double roll = 0}) => BatPose(
+    offset: offset,
+    yaw: this.yaw + yaw,
+    pitch: pitch,
+    roll: this.roll + roll,
+    headPitch: headPitch,
+    headYaw: headYaw,
+    headRoll: headRoll,
+    jaw: jaw,
+    ears: ears,
+    earsRight: earsRight,
+    left: left,
+    right: right,
+    legL: legL,
+    legR: legR,
+    tailCurl: tailCurl,
+    tailSway: tailSway,
+  );
+
   BatPose lerp(BatPose o, double t) {
     double f(double a, double b) => a + (b - a) * t;
     return BatPose(

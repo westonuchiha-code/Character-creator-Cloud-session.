@@ -616,7 +616,7 @@ void main() {
       const names = String.fromEnvironment('BUILDS');
       const ids = String.fromEnvironment(
         'ATTACKS',
-        defaultValue: 'swoop,wingSlap,gust,dizzySong',
+        defaultValue: 'swoop,wingSlap,gust,dizzySong,callColony,darkFlare',
       );
       const frames = int.fromEnvironment('FRAMES', defaultValue: 10);
       const around = String.fromEnvironment('YAW', defaultValue: '0.7');
@@ -667,8 +667,17 @@ void main() {
               mi * builds.length + bi,
               // (The camera stands still: the whole dive is in frame.)
               shot(
-                Vector3(0, spec.flyHeight, (id == 'swoop' ? 0.12 : 0) * spec.u),
-                spec.u * (id == 'swoop' ? 1.1 : 0.78),
+                Vector3(
+                  0,
+                  spec.flyHeight + (id == 'callColony' ? 0.15 : 0) * spec.u,
+                  (id == 'swoop' ? 0.12 : 0) * spec.u,
+                ),
+                spec.u *
+                    (id == 'swoop' || id == 'callColony'
+                        ? 1.1
+                        : id == 'darkFlare'
+                        ? 0.95
+                        : 0.78),
                 -0.25,
                 double.parse(around),
                 fov: 6,

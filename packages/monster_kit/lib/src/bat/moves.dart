@@ -742,6 +742,144 @@ BatPose _dizzySong(BatRig rig, double t, double length) {
   return base.lerp(song, on);
 }
 
+/// Calls for help: climbs, wheeling right round on the spot, until it is
+/// high over the fight, then throws its head up and shrieks at the sky,
+/// twice, wings spread for all to see; and drops back.
+BatPose _callColony(BatRig rig, double t, double length) {
+  final u = rig.spec.u;
+  final k = t / length;
+  final wheel = _ramp(k, 0.1, 0.48);
+  final bank = _bump(k, 0.1, 0.28, 0.48);
+  BatPose shriek(double loud, double high) => BatPose(
+    offset: Vector3(0, high * u, -0.02 * u),
+    pitch: 0.95 + 0.15 * loud,
+    headPitch: -0.35 + 0.95 * loud,
+    jaw: loud,
+    ears: -0.2 - 0.6 * loud,
+    left: WingPose(
+      flap: 0.1 + 0.3 * loud,
+      sweep: -0.1 - 0.15 * loud,
+      twist: 0.1,
+    ),
+    legL: BatLegPose(raise: -0.3, spread: 0.1 + 0.2 * loud, knee: 0.2),
+    tailCurl: 0.2 - 0.2 * loud,
+  );
+  final p = _keyed(rig, t, length, [
+    (
+      0.1,
+      BatPose(
+        offset: Vector3(0, -0.07 * u, -0.02 * u),
+        pitch: 0.1,
+        headPitch: -0.1,
+        left: const WingPose(flap: 0.8, fold: 0.1),
+        legL: _dangle,
+        tailCurl: 0.4,
+      ),
+      _Go.smooth,
+    ),
+    // Wheels up on great beats.
+    (
+      0.2,
+      BatPose(
+        offset: Vector3(0, 0.08 * u, -0.02 * u),
+        pitch: 0.35,
+        headPitch: 0.1,
+        left: const WingPose(flap: -0.6, sweep: 0.2),
+        legL: _trail,
+        tailCurl: 0.1,
+      ),
+      _Go.settle,
+    ),
+    (
+      0.29,
+      BatPose(
+        offset: Vector3(0, 0.17 * u, -0.02 * u),
+        pitch: 0.4,
+        headPitch: 0.1,
+        left: const WingPose(flap: 0.75, fold: 0.15),
+        legL: _trail,
+        tailCurl: 0.1,
+      ),
+      _Go.smooth,
+    ),
+    (
+      0.39,
+      BatPose(
+        offset: Vector3(0, 0.25 * u, -0.02 * u),
+        pitch: 0.5,
+        headPitch: 0,
+        left: const WingPose(flap: -0.6, sweep: 0.2),
+        legL: _trail,
+        tailCurl: 0.1,
+      ),
+      _Go.settle,
+    ),
+    (0.48, shriek(0, 0.29), _Go.smooth),
+    (0.54, shriek(1, 0.33), _Go.strike),
+    (0.61, shriek(0.95, 0.33), _Go.settle),
+    (0.66, shriek(0.25, 0.3), _Go.smooth),
+    (0.71, shriek(1, 0.33), _Go.strike),
+    (0.8, shriek(0.95, 0.32), _Go.settle),
+    (
+      0.9,
+      BatPose(
+        offset: Vector3(0, 0.12 * u, -0.02 * u),
+        pitch: 0.3,
+        headPitch: -0.4,
+        jaw: 0.1,
+        left: const WingPose(flap: 0.75, fold: 0.2),
+        legL: _dangle,
+        tailCurl: 0.3,
+      ),
+      _Go.smooth,
+    ),
+  ]);
+  return p.turned(yaw: 2 * math.pi * wheel, roll: -0.45 * bank);
+}
+
+/// Power-up: wraps itself up tight in its wings and sinks, trembling,
+/// then flings them open as wide as they go, chest out, and holds there,
+/// roaring, every finger spread and quivering.
+BatPose _darkFlare(BatRig rig, double t, double length) {
+  final u = rig.spec.u;
+  final k = t / length;
+  final gather = _ramp(k, 0.16, 0.4) * (1 - _ramp(k, 0.42, 0.46));
+  final roar = _ramp(k, 0.47, 0.52) * (1 - _ramp(k, 0.76, 0.84));
+  final shake = math.sin(t * 55);
+  BatPose wrapped(double tight) => BatPose(
+    offset: Vector3(0, (-0.03 - 0.07 * tight) * u, -0.02 * u),
+    pitch: 0.6 - 0.1 * tight,
+    headPitch: -0.75 - 0.35 * tight,
+    ears: -0.6,
+    left: WingPose(
+      flap: -0.95 - 0.1 * tight,
+      sweep: 0.3,
+      fold: 0.9 + 0.1 * tight,
+      curl: 0.4,
+      twist: 0.1,
+    ),
+    legL: const BatLegPose(raise: -1.3, spread: 0, knee: 1.1, toe: 0.9),
+    tailCurl: 0.9,
+  );
+  BatPose open(double wide) => BatPose(
+    offset: Vector3(0, 0.1 * u * wide, -0.02 * u),
+    pitch: 1.05,
+    headPitch: -0.95 + 0.25 * wide,
+    jaw: 1,
+    ears: 0.8,
+    left: WingPose(flap: 0.38 * wide, sweep: 0.72 * wide, twist: 0.1),
+    legL: BatLegPose(raise: -0.1, spread: 0.65 * wide, knee: 0.15, toe: 0.7),
+    tailCurl: -0.15,
+  );
+  return _keyed(rig, t, length, [
+    (0.18, wrapped(0), _Go.settle),
+    (0.42, wrapped(1), _Go.smooth),
+    (0.5, open(1), _Go.strike),
+    (0.56, open(0.9), _Go.settle),
+    (0.78, open(1), _Go.smooth),
+  ]).turned(roll: 0.05 * gather * shake + 0.025 * roar * shake);
+}
+
 double _hoverLength(BatSpec s) => _beats(1.6, batBeat(s)).$1;
 
 final batMoves = <BatMove>[
@@ -832,6 +970,22 @@ final batMoves = <BatMove>[
     _dizzySong,
     loop: false,
     events: const [(0.34, 'cast', 'mouth'), (0.34, 'confusion', 'mouth')],
+  ),
+  BatMove(
+    'callColony',
+    'Calls for help, shrieking up high (once)',
+    (s) => _beats(2.8, batBeat(s) * 0.85).$1,
+    _callColony,
+    loop: false,
+    events: const [(0.54, 'call', 'mouth')],
+  ),
+  BatMove(
+    'darkFlare',
+    'Dark flare, a power-up (once)',
+    (s) => _beats(2.4, batBeat(s) * 0.85).$1,
+    _darkFlare,
+    loop: false,
+    events: const [(0.5, 'power', 'core')],
   ),
   BatMove(
     'hit',
