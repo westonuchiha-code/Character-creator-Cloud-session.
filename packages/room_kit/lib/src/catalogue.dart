@@ -1326,6 +1326,8 @@ final roomObjects = <RoomObjectType>[
   ...forestObjects,
   ...forestMassObjects,
   ...industrialObjects,
+  // The scrapyard's heaps, made of the Car Creator's parts.
+  ...scrapObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's

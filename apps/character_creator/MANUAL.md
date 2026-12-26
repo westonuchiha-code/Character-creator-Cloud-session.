@@ -2151,11 +2151,12 @@ straight away.
 
 **Ready-made boss battle place: The scrapyard.** Also in Load >
 Ready-made: a 64 m × 64 m fenced yard for a boss fight, made from things
-the creator already has. A worn asphalt pad in the dirt, ringed by tyre
-walls; shipping containers down both sides and along the back, the gantry
-crane, tanks and a chimney behind, a press and its conveyor, an engine
-hoist, barrels, crates, pallets and rubble strewn round, floodlights at
-the pad's corners, barricades and cones at the way in, the city behind.
+the creator already has. A worn asphalt pad in the dirt; heaps of scrapped
+car parts up to 5 m high behind the boss and down both sides, stacks of
+old tyres taller than a person, piles of doors and bonnets, junk rolled
+off the heaps at their feet; shipping containers along the sides, the
+gantry crane, tanks and a chimney behind, a press and its conveyor, an
+engine hoist, floodlights at the pad's corners, barricades and cones at the way in, the city behind.
 Its battle set-up has the party's four spots inside the way in and one
 enemy spot across the pad, with 9 m clear round it and a camera that has
 a nine-metre boss whole (the Monster Creator's junkyard ape fits). Wet
@@ -2553,7 +2554,10 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
 - **Industrial objects** (group **Industrial**), for yards between
   warehouses: **Tank on legs**, **Pipe run** (sections butt end to
   end), **Pipe bridge** (pipes carried over a road; a car drives
-  under), **Shipping container** (things can stand on it), **Yard
+  under), **Shipping container** (things can stand on it), **Scrap heap,
+  big**, **Scrap heap**, **Piles of car panels** and **Stacks of old
+  tyres** (a junkyard's, made of the Car Creator's own parts; their three
+  paints are colourways: grape, cobalt, rusted through), **Yard
   floodlight** (a strong light on a mast, its beam's pool on the ground
   at night), **Gantry crane** (a car drives under it; a light),
   **Loading dock** (a car drives up its ramp), **Yard wall**, **Concrete
@@ -3178,6 +3182,8 @@ them all.
   powers it up, and a low sweep across the whole front that reaches the
   whole party. Each has a wind-up to read, its hit moment and place in
   the export, and ends standing as it idles.
+- **Shadow**: every monster's export says the soft shadow it stands in (the
+  ape's has one more under each fist and foot, that goes when it lifts).
 
 Poison, burn, freeze, sleep, stun and the buffs are the effect library's
 own, the same as on every monster: the ape's file carries the points they

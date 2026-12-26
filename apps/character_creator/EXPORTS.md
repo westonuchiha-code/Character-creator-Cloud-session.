@@ -4170,7 +4170,8 @@ ground and the battle nodes where the design has them
 
 The ready-made boss battle place **The scrapyard** (room_kit's
 `junkyardSample`, `samples/the_scrapyard.room.json`): a fenced yard of
-containers, tyre walls, a gantry crane and scrap round an asphalt pad,
+containers, high heaps of scrapped car parts, stacks of tyres, piles of
+doors and bonnets and a gantry crane round an asphalt pad,
 with a battle set-up for one huge enemy: `battle_party_0`..`3`,
 `battle_enemy_0` (9 m clear round it, the ground level under the whole
 fight) and its own `battle_camera`. A game stands the junkyard ape's root
@@ -4751,6 +4752,10 @@ object states).
 | `inTank` | a process tank on legs: a cone bottom, bands, a ladder in its hoops | 7 x 7, 6.34 m |
 | `inPipeRun` | 4 m of two pipes on concrete sleepers, flanged at their ends (sections butt end to end), a wheel valve | 8 x 2, 0.95 m |
 | `inPipeBridge` | pipes carried over a road: two lattice towers 9 m apart, girders 5.2 m up | 25 x 3, 5.7 m |
+| `spHeapBig` | a heap of scrapped car parts (the Car Creator's doors, bonnets, wings, bumpers, wheels) | 18 x 12, 4.9 m |
+| `spHeap` | a smaller one | 8 x 8, 2.2 m |
+| `spPanels` | doors and bonnets in piles, two doors leaning on them | 7 x 3, 1.15 m |
+| `spTyres` | four stacks of old tyres | 4 x 3, 2.3 m |
 | `inContainer` | a shipping container, 6.06 m, its doors +z (a surface, top 2.59 m) | 5 x 13, 2.59 m |
 | `inYardLight` | a floodlight mast, three heads; a light: `range` 6, `power` 6, `beam` 50 (Light pools) | 1 x 1, 8.7 m |
 | `inCrane` | a gantry crane on its rails: two A-frames 12 m apart, a girder 6.5 m up, a cab, a trolley and a hook; a light (`range` 16) | 27 x 10, 7.75 m |
