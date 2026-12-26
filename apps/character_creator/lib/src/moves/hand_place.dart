@@ -714,7 +714,9 @@ void placeHands(
       count,
       toRest,
       crossed: id == 'stance',
-      tucked: emotionFolded.contains(id),
+      tucked:
+          emotionFolded.contains(id) ||
+          (id == 'leanWall' && measuredClosely(root)),
     );
   } else if (_kneeMoves.contains(id) || emotionKnees.contains(id)) {
     _onKnees(root, joints, clip, count, toRest);

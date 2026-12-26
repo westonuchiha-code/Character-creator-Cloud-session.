@@ -214,7 +214,11 @@ FacetClip bakeRealisticClip(String id, Character rig) {
         climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride')
         ? null
         : (clip) => keptOnFloor(
-            armsPassIn.contains(id) ? armsApart(clip, on) : clip,
+            // (The low-poly body's arms are folded against the wall, lying
+            // on each other: hand_place.dart.)
+            armsPassIn.contains(id) && !(id == 'leanWall' && body?.ps2 != null)
+                ? armsApart(clip, on)
+                : clip,
             on,
           ),
   );

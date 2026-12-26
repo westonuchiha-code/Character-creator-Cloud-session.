@@ -10,7 +10,7 @@ import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _folded = ['poseArmsFolded', 'emoContempt'];
+const _folded = ['poseArmsFolded', 'emoContempt', 'leanWall'];
 
 void main() {
   final bodies = <String, RealisticDesign>{
