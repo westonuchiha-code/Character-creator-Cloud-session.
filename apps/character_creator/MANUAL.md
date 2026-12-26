@@ -2597,6 +2597,8 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     fallen slabs of a lost building, a chest inside.
   - **Windmill farm** (outdoors): the windmill, a hut and a well, a
     fenced plot of sunflowers, hay heaps and a hand cart.
+- **Palace checker**: a floor finish of cream and rose marble squares
+  with gilt lines (the Palace hall's floor).
 - **Shore** (the picker's Shore group): a **windmill** (6.3 m, four
   cloth sails that can turn), a **sailing boat** (hull, mast and two sails), a
   **mooring post** with its rope and a **net rack** with floats; four

@@ -197,6 +197,32 @@ final roomFinishes = <RoomFinish>[
       }
     }
   }, metres: 1.5),
+  // (A palace's floor: cream and rose marble squares 0.8 m across, a
+  // gilt line between them, a vein or two in each.)
+  RoomFinish('palaceChecker', 'Palace checker', {FinishUse.floor}, 0xFFEADFCB, (
+    p,
+  ) {
+    const cream = 0xFFF0E6D2, creamVein = 0xFFD8CBB4;
+    const rose = 0xFFD08C8C, roseVein = 0xFFB87078;
+    const gilt = 0xFFD8AC4C;
+    for (var y = 0; y < 32; y++) {
+      for (var x = 0; x < 32; x++) {
+        final odd = (x ~/ 16 + y ~/ 16).isOdd;
+        p.set(x, y, x % 16 == 0 || y % 16 == 0 ? gilt : (odd ? rose : cream));
+      }
+    }
+    for (var k = 0; k < 4; k++) {
+      final odd = k == 1 || k == 2;
+      var x = (k % 2) * 16 + 3 + p.rnd.nextInt(9);
+      for (var y = (k ~/ 2) * 16 + 2; y < (k ~/ 2) * 16 + 15; y++) {
+        p.set(x, y, odd ? roseVein : creamVein);
+        x = (x + p.rnd.nextInt(3) - 1).clamp(
+          (k % 2) * 16 + 2,
+          (k % 2) * 16 + 14,
+        );
+      }
+    }
+  }, metres: 1.6),
   // Walls.
   RoomFinish(
     'cream',

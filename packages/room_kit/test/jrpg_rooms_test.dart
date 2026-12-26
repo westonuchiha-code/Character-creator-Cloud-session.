@@ -277,4 +277,17 @@ void main() {
       isNotEmpty,
     );
   });
+
+  test('the palace floor is a finish of its own, in the hall and its .glb', () {
+    final f = roomFinishes.firstWhere((f) => f.id == 'palaceChecker');
+    expect(f.uses, {FinishUse.floor});
+    expect(f.bends, isFalse);
+    expect(palaceHallRoom.floor, f.id);
+    final glb = exportRoomGlb(palaceHallRoom, look: FacetLook.clean);
+    final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
+    final json = jsonDecode(
+      utf8.decode(glb.sublist(20, 20 + len)),
+    ) as Map<String, Object?>;
+    expect(jsonEncode(json), contains('palaceChecker'));
+  });
 }

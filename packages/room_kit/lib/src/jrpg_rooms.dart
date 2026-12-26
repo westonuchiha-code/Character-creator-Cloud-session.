@@ -315,7 +315,7 @@ final RoomDesign palaceHallRoom = _room(
     width: 16,
     depth: 24,
     height: 4,
-    floor: 'checker',
+    floor: 'palaceChecker',
     walls: 'marble',
     ceiling: 'whitePlaster',
     openings: [

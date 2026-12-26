@@ -4293,6 +4293,9 @@ room is called in a game, are the game's.
 | `Desert ruins` | 24 x 18 m, outdoors | the way in, two ways out, three spots among the walls (enemies or people), the chest |
 | `Windmill farm` | 22 x 16 m, outdoors | the way in, the miller at the door, a farmhand in the plot, a chest behind the hay |
 
+The floor finish `palaceChecker` (floors only, laid flat, its pattern
+repeating every 1.6 m) exports like every other finish.
+
 Shore pieces (`shore_props.dart`, nodes `obj_<id>`): `shWindmill`
 (5 x 3 m footprint, 6.3 m tall; its shaft, hub and sails are one
 moving part, `sails`, in `rideParts` like a ride's: pivot 0, 4.1, 1.35,

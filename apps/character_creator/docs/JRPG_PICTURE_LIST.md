@@ -219,6 +219,7 @@ arch, column, gravestones).
 | 11 | Bar pieces (counter, stool, bottle shelf, music box, bottles) and the ready-made room **Bunker bar** (929) | Room (group Bar; Load > Ready-made) |
 | 12 | Workshop and clinic pieces (bay marking, bay plate, fuel pump, jack, hoist; clinic bed, medicine cabinet, bed curtain) and the rooms **Vehicle workshop** (957) and **Clinic** | Room |
 | 13 | Inn pieces (quilted sofa, inn bed, bedside table, glass cabinet, clothed table, folding screen) and the room **Inn** (934 935) | Room (group Inn) |
+| 18 | **Palace checker** floor finish (cream and rose marble, gilt lines), laid in the Palace hall. The mossy stone floor was already there (Mossy stone, dungeon finishes) | Room (floors) |
 | 17 | Shore pieces: windmill, sailing boat, mooring post, net rack; ready-made **Windmill farm** | Room (Shore group; Load > Ready-made) |
 | 16 | Ready-made outdoor places from pieces already made: **Market village**, **Graveyard**, **Roadside camp**, **Desert ruins** | Room (Load > Ready-made) |
 | 15 | Ready-made places from sets 9 and 10: **Underground lab**, **Town square** (outdoors), **Railway yard** (outdoors) | Room (Load > Ready-made) |
@@ -251,4 +252,3 @@ files. Each is described so a session without the pictures can build it.
   the bed), an armoured bus, a fire truck with a ladder, a floating round car.
 - **Effects** (check the shooting-effects session first): a sword slash arc, a hit
   burst, purple smoke from a doorway, a flame stream, an explosion ring with dirt.
-- **Outdoor**: a checker palace floor finish, a mossy stone floor finish.
