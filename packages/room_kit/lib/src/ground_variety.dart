@@ -63,6 +63,12 @@ const _variety = <String, int>{
   'snowIce': 0,
   'snowIcyBrick': 16,
   'snowCobbles': 8,
+  // Dry country (wasteland_ground.dart).
+  'wlHardpan': 0,
+  'wlPebbleSand': 0,
+  'wlCracked': 0,
+  'wlDryRock': 0,
+  'wlCobbles': 8,
 };
 
 /// Grounds whose tone drift scatters few single texels: on a wide road

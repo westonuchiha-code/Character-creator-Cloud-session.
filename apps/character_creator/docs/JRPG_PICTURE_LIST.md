@@ -201,3 +201,15 @@ names (023 to 041). "have" = a creator already makes it; "MISSING" = it can't ye
 Added to the batch order after the mechanic set: **target and map pieces** (Game
 UI), then **village and market pieces** (barrel, signpost, hanging sign, stall,
 arch, column, gravestones).
+
+## Built so far
+
+| Batch | What | Where |
+|-------|------|-------|
+| 1 | Dry-country grounds (5), mounds, butte, stones, scrub, ruins | Room (groups Wasteland, grounds) |
+| 2 | Battle screen pieces: item kinds, status, weapon slot, turn faces | Game UI |
+| 3 | Camp and yard: drums, crate table, sacks, sandbags, tyres, tent | Room (group Camp) |
+| 4 | Targets and maps: lock brackets, range circle, map tiles, radar, compass | Game UI |
+| 5 | Village and market: barrel, signs, notice board, stall, arch, gravestones | Room (group Village) |
+| 6 | Adventure: treasure chest, brazier, campfire, well, hay heap, hand cart, banner | Room (group Adventure) |
+| 7 | Dungeon, shop and farm: wall torch, lantern, scaffold, warning posts, crystal ball, round counter, thatched hut | Room (groups Dungeon, Shop, Village) |

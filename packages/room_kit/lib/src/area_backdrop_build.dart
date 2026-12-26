@@ -695,10 +695,12 @@ RoomPart _areaBackdrop(RoomDesign d) {
           box(a - 1 / r, 12.6, 14, 15.6, craneC);
           box(a - 1 / r, 12.6, 30, 33, craneC);
           box(a + 2 / r, 6, 33, 36.5, steel);
+          // (The boom reaches back over whatever stands before the
+          // crane: a little nearer than it, so it is drawn over it.)
           quad(
             a - 13 / r,
             a - 1 / r,
-            r,
+            r - 0.3,
             lo + 39,
             lo + 31.4,
             craneC,

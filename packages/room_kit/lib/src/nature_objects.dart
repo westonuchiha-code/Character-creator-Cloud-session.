@@ -25,6 +25,10 @@ import 'package:engine3d/engine3d.dart';
 import 'catalogue.dart';
 import 'colourways.dart';
 import 'nature_shapes.dart';
+import 'adventure_props.dart';
+import 'village_props.dart';
+import 'wasteland_camp.dart';
+import 'wasteland_props.dart';
 
 const _leafTex = 'nt_leaf', _needleTex = 'nt_needle', _barkTex = 'nt_bark';
 const _rockTex = 'nt_rock', _frondTex = 'nt_frond';
@@ -1537,6 +1541,10 @@ final natureSlots = <String, List<ColourSlot>>{
     ColourSlot('trim', [_stem, _stemDark]),
     ColourSlot('accent', [_moundSecond]),
   ],
+  ...wastelandSlots,
+  ...campSlots,
+  ...villageSlots,
+  ...adventureSlots,
 };
 
 RoomColourway _way(
@@ -1744,4 +1752,8 @@ final natureColourways = <String, List<RoomColourway>>{
     _way('grape', 'Grape', 0xFF8C5CE8, trim: 0xFF5CB44C, accent: 0xFFFF8CC2),
     _way('snow', 'Snow', 0xFFF6F0E0, trim: 0xFF4CA48C, accent: 0xFFFFD84A),
   ],
+  ...wastelandColourways,
+  ...campColourways,
+  ...villageColourways,
+  ...adventureColourways,
 };

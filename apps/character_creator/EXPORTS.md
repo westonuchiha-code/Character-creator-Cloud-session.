@@ -4137,6 +4137,84 @@ grounds (`phGrass`, `phEarth`, `phLitter`, `phStones`, `phSlabs`) are
 painted into the terrain's own pictures like every ground and named in
 `terrain.grounds` (`packages/room_kit/test/nature_photo_test.dart`).
 
+### Dry-country grounds and wasteland pieces
+
+Five more ground ids, used wherever a ground id is (the area's `floor`,
+`terrain.grounds`, patches, paths, a lake's `shore`): `wlHardpan`,
+`wlPebbleSand`, `wlCracked`, `wlDryRock` (loose ground: they bend with
+the land and bank in themselves) and `wlCobbles` (laid ground: flat,
+graded like paving). Skid marks on them come from the `mud`, `sand`,
+`mud`, `gravel` and `rubber` sets. A road or a loose path meeting one gets
+the roadside edge of earth (`wlHardpan`, `wlCracked`), stones
+(`wlDryRock`) or sand (`wlPebbleSand`).
+
+Eight more object types, exported like every other object (its node,
+its `type`, its colourway, its Photo look as the hidden second look):
+`wlMound`, `wlButte`, `wlStones`, `wlShrub`, `wlDryBush`, `wlRuinWall`,
+`wlRuinFrame`, `wlRuinSlab`. They are scenery: none moves, lights or
+holds anything. A game that wants a battle among ruins places them like
+rocks; `wlMound`, `wlButte` and the three ruins are tall enough to block
+a view, the rest can be walked over.
+
+Seven camp and yard types, exported the same way: `wcDrum`,
+`wcDrumTable`, `wcCrateTable`, `wcSacks`, `wcSandbags`, `wcTyres`,
+`wcTent`. Plain scenery: nothing on them opens, breaks or lights. A
+game that wants cover uses `wcSandbags` (0.66 m: crouch height) and
+`wcDrum` / `wcTyres` (0.85 m); `wcTent` is a shell with a dark doorway,
+not a room to walk into.
+
+Eight village and market types, exported the same way: `vgBarrel`,
+`vgSignpost`, `vgHangSign`, `vgNotice`, `vgStall`, `vgArch`,
+`vgHeadstone`, `vgBrokenStone`. Their boards are blank faces for a
+game's own picture: `vgSignpost`'s three arrows are 0.62 m long at
+2.05, 1.8 and 1.55 m (pointing +x, -x and +z before the object's
+turn); `vgHangSign`'s board is 0.76 x 0.56 m with its middle 1.78 m
+up; `vgNotice`'s is 0.84 x 0.68 m with its middle 0.96 m up; a
+headstone's panel is 0.38 x 0.38 m. `vgArch`'s opening is 1.5 m wide
+and 2.55 m high at its middle: a game lets people walk through it and
+blocks its two piers.
+
+Seven adventure types: `avChest`, `avBrazier`, `avCampfire`, `avWell`,
+`avHay`, `avCart`, `avBanner` (checked, with the three sets above, by
+`packages/room_kit/test/wasteland_test.dart`, which reads each back
+from its .glb in every colourway).
+
+- `avChest` is a container (states `closed`, `open`, `locked`,
+  `empty`). Its lid is the node `<id>_lid`, hinged along the back:
+  `extras: {moves: 'lid', pivot, axis, openAngle}`; turn it by
+  `openAngle` to open it. The gold inside is under `<id>_state_open`
+  (`shownIn: ['open']`): shown while `open`, hidden while shut, and not
+  shown when the chest is `empty` (open, nothing in it). What the chest
+  gives is the game's: the object's `contents`.
+- `avBrazier` and `avCampfire` are lights (states `off`, `on`,
+  `broken`; `logic.light` gives the glow's place, colour and range,
+  8 m for the campfire and 7 m for the brazier). Their flames are a
+  glow part under `<id>_state_on`: show that node while the fire burns
+  and hide it otherwise, and the coals, logs and stones stay. A game
+  that wants the flames to flicker scales or swaps that node itself.
+- `avWell`, `avHay`, `avCart` and `avBanner` are scenery. The banner's
+  cloth is a blank face 0.6 m wide and 1.55 m long, its middle 2.1 m
+  up, for a game's own emblem.
+
+Seven more in the same file, for a dungeon (`avWallTorch`, `avLantern`,
+`avScaffold`, `avWarnPosts`), a shop (`avCrystalBall`,
+`avRoundCounter`) and a farm (`avHut`):
+
+- `avWallTorch`, `avLantern` and `avCrystalBall` are lights (states
+  `off`, `on`, `broken`; `logic.light`: ranges 6, 5 and 4 m). The
+  torch's flame is under `<id>_state_on` like the campfire's. The
+  lantern's glass and the ball are plain glow parts: `<id>_glow` lit,
+  `<id>_glow_off` dark (Room object states). The torch's wall plate is
+  at the object's back edge (-z before its turn): a game or a designer
+  stands it against a wall.
+- `avScaffold`'s deck is 1.96 x 0.92 m, its top 1.56 m up; the ladder
+  is on the front (+z), 0.3 to 0.7 m right of the middle. Whether
+  people climb it is the game's choice: the file has the shapes only.
+- `avRoundCounter` is a surface (`logic.surface.top` 0.95): the ring
+  of counter runs from 0.9 to 1.35 m out from the middle.
+- `avWarnPosts` and `avHut` are scenery. The hut is a shell: its
+  doorway (0.6 x 1.4 m, on +z) is a dark face, not an opening.
+
 ### Levels and ramps (version 5)
 
 An outdoor room with a terrain can have `landforms`: hard-edged ground
@@ -7078,6 +7156,41 @@ Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
 `mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,
 stretched across. A `dialog_tail`'s top row lies over a window's bottom
 edge. `burst` / `burst_red` go behind a number, centred.
+
+Battle pieces (group `Battle`, the same in every theme): `trouble_lamps`
+has two frames a lamp, `<what>_off` and `<what>_on`, for `burn`, `acid`,
+`poison`, `stun`, `down`; show the row and swap a lamp's frame when the
+trouble starts. `weapon_slot` (40 x 14) has frames `empty`, `loaded`,
+`picked`, `broken`; a game draws the weapon's own picture in the socket
+(9 x 7 dots at 3, 4) and the shells left in the window (21 x 7 dots at
+16, 4; `digits_hud` fits, right-aligned). `ride_tag` has frames
+`on_foot` and `driving`. `turn_faces` (frames `person`, `beast`,
+`machine`, `vehicle`, `boss`) fit a turn-order slot. `kind_*` (group
+`Item kinds`) are 16 x 16 like the command icons.
+`item_slot` (20 x 20; frames `empty`, `picked`, `cooling`, `locked`)
+takes a 16 x 16 icon at 2, 2. `party_panel` (64 x 24; frames `idle`,
+`turn`, `down`) takes a face 20 x 20 at 2, 2 and three bars 36 x 3 at
+25, 5 / 12 / 18 (`bar_fill` stretched to the width that is left).
+
+Target pieces (group `Targets`): `target_bar`, `ground_ring` and
+`range_circle` each have frames `foe`, `friend`, `other`, `picked`.
+`target_bar` hangs over a fighter by its `pivotPx` (the arrow's tip);
+fill its track 12 x 2 at 2, 1. `ground_ring` and `range_circle` are
+drawn flat as seen from a raised camera: lay one under a fighter's
+feet, behind the fighter; `range_circle` is see-through and may be
+scaled. `lock_brackets` is a one-shot animation (4 frames): play it
+over the target and hold the last frame while locked.
+
+Map pieces (group `Maps`): `map_tiles` are 8 x 8, laid edge to edge on
+a grid (frames `room`, `room_here`, `room_unseen`, `hall_across`,
+`hall_up`, `door`, `door_locked`, `stairs_up`, `stairs_down`, `chest`,
+`exit`). `map_markers` are 9 x 9 (frames `you`, `friend`, `foe`,
+`boss`, `goal`, `shop`, `save`, `rest`); `you` points up: turn it to
+the way the player faces. `radar` (48 x 48) has the player at its
+middle facing its notch. `compass` has a frame for each of eight
+directions, named for where north is on the screen (`north`: north is
+up). `time_badge` has frames `morning`, `day`, `evening`, `night`: the
+game picks by its own clock.
 
 ### Racing HUD: ten styles (`racing_hud.json`)
 

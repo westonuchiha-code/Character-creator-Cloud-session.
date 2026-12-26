@@ -2488,6 +2488,51 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   **Icy brick paving** and **Frosted cobbles** are in the ground list
   (near the top), for a snowy area's floor, patches and paths, with or
   without the area's **Snow** level.
+- **Dry-country grounds**: **Hard-pan dirt** (packed red-brown dirt),
+  **Pebbled sand** (pale sand strewn with small stones), **Cracked
+  earth**, **Dry rock** and plain **Cobbles** (for a town square) are in
+  the ground list after the snow grounds, for an area's floor, patches
+  and paths. The first four bend with the land; cobbles are laid flat.
+- **Wasteland pieces** (group **Wasteland**), each with five or six
+  colourways and a **Photo** look like the plants and rocks:
+  - **Rock mound** (a long humped outcrop, 3.4 m), **Butte rock** (a
+    flat-topped rock in red and pale bands, 3 m tall; the pale bands are
+    their own colour), **Scattered stones**.
+  - **Desert shrub** (a rosette of stiff blades with a dry flower
+    spike) and **Dry bush** (a tangle of dead twigs).
+  - **Ruin wall**, **Ruin frame** (two posts of a lost doorway, the beam
+    fallen) and **Fallen slab**: broken concrete half sunk in the
+    ground, with a band of old paint (its own colour) and sand drifted
+    against it (its own colour too).
+- **Camp and yard pieces** (group **Camp**), each with four more
+  colourways: **Steel drum**, **Drum table** (a drum with a round board
+  top), **Crate table** (two crates under a striped cloth), **Heap of
+  sacks**, **Sandbag wall** (2 m; set several end to end), **Stack of
+  tyres** (the top one painted) and **Ridge tent** (3 m, its front
+  flaps tied open).
+- **Village and market pieces** (group **Village**), each with four
+  more colourways: **Wooden barrel**, **Crossroads signpost** (three
+  arrow boards), **Hanging sign**, **Notice board**, **Market stall**
+  (a striped awning over a counter with three crates of goods; the two
+  stripes are their own colours), **Stone arch** (to walk through),
+  **Headstone** and **Broken gravestone**. Every board is blank: a game
+  puts its own picture or words on it.
+- **Adventure pieces** (group **Adventure**), each with four more
+  colourways: **Treasure chest** (its lid opens on a heap of gold; it
+  can also be locked or empty), **Standing brazier** and **Campfire**
+  (both are lights: flames and a glow while on, cold coals and logs
+  while off), **Stone well** (a tiled roof and a bucket on its rope),
+  **Hay heap**, **Hand cart** and **Banner** (a long blank cloth on a
+  pole, its field and its border their own colours).
+- **Dungeon, shop and farm pieces**, each with four more colourways.
+  In group **Dungeon**: **Wall torch** (a light; set it with its back
+  to a wall), **Lantern** (a light, to stand on the floor or a table),
+  **Wooden scaffold** (a deck 1.5 m up with a ladder) and **Warning
+  posts** (two banded posts and a rope). In group **Shop**: **Crystal
+  ball** (a light, on a tall stand) and **Round counter** (a ring of
+  counter round a painted pillar; things can stand on it). In group
+  **Village**: **Thatched hut** (round, 4 m across). A glowing part (a
+  lantern's glass, the ball) keeps its own colour in every colourway.
 - **More arcade machines** (group **Arcade**), each with blank art
   slots for a game's own artwork, five colourways (four bold, one plain)
   and a switch (off, on, broken):
@@ -3784,9 +3829,31 @@ Groups (LB/RB flip them):
   HUD and menu digits, the words MISS, GUARD, WEAK and CRITICAL, and a
   yellow and a red burst to put behind a big hit.
 - **Icons**: menu commands (attack, magic, skills, items, defend, run,
-  equip, status, save, map, settings, party, back, close, confirm).
+  equip, status, save, map, settings, party, back, close, confirm; and
+  for games with vehicles and guns: drive, weapon, ammo, repair, tow,
+  mail, new mail, wanted poster, money).
+- **Item kinds**: a small picture for each kind of goods in a list:
+  medicine, food, armour, machine part, key item, scrap.
 - **Status**: poison, sleep, stun, burn, freeze, silence, blind, regen,
-  haste, slow, attack up/down, defense up/down.
+  haste, slow, attack up/down, defense up/down, acid, down, paralysis,
+  confusion.
+- **Battle**: a row of **trouble lamps** (fire, acid, poison, stun,
+  down; each dark or lit), a **weapon slot** for a vehicle's guns
+  (empty, loaded, picked, broken; a window on it for the shells left),
+  an **on foot / driving** tag, and **turn faces** for enemies in the
+  turn order (person, beast, machine, vehicle, boss), an **item slot**
+  for a row of items or skills (empty, picked, cooling down, locked)
+  and a **party panel** (a place for a face and three bars; idle, its
+  turn, down).
+- **Targets**: **lock-on brackets** that close in and turn red, an
+  **arrow with a bar** to hang over a fighter, a **ground ring** to lay
+  under one and a see-through **range circle**, each in foe red, friend
+  green, yellow and picked blue.
+- **Maps**: **map tiles** for a map built room by room (room, the room
+  you are in, a room not seen yet, halls, doors, stairs, chest, exit),
+  **map markers** (you, friend, foe, boss, goal, shop, save, rest), a
+  round **radar**, a **compass** (eight directions) and a **time
+  badge** (morning, day, evening, night).
 - **Windows**: windows, border-only windows, sunk panels, title plates, a
   speech tail, portrait frames, turn-order slots (ally, current, enemy).
 - **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).
