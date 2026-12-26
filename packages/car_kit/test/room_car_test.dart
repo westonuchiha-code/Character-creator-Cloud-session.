@@ -158,6 +158,49 @@ void main() {
     expect(roomCarCompanions(area.toJson()), isEmpty);
   });
 
+  test('outdoors a placed car has the shadow it stands in, in the .glb '
+      'too', () {
+    final d = junkyardSample;
+    final model = buildRoomModel(d);
+    final nodes = {
+      for (final n in (glbJson(exportRoomGlb(d))['nodes'] as List).cast<Map>())
+        n['name'],
+    };
+    for (final o in roomCars(d)) {
+      final s = model.root.all.firstWhere((p) => p.name == '${o.id}_shadow');
+      final t = roomObjectType(o.type)!;
+      var x = 0.0, z = 0.0;
+      for (var i = 0; i + 2 < s.mesh!.positions.length; i += 3) {
+        x = x > s.mesh!.positions[i] ? x : s.mesh!.positions[i];
+        z = z > s.mesh!.positions[i + 2] ? z : s.mesh!.positions[i + 2];
+      }
+      // (Wider than the car all round, longest along it.)
+      expect(x, greaterThan(t.w * RoomDesign.cell / 2), reason: o.id);
+      expect(z, greaterThan(t.d * RoomDesign.cell / 2), reason: o.id);
+      expect(nodes, contains('${o.id}_shadow'));
+    }
+  });
+
+  test('the ready-made scrapyard: its six wrecks are today\'s cars, each '
+      'with its file', () {
+    final cars = roomCars(junkyardSample);
+    expect(cars, hasLength(6));
+    expect({
+      for (final o in cars) (o.car!['parts'] as Map)['body'],
+    }, hasLength(6));
+    for (final o in cars) {
+      // (As tool/yard_wrecks_test.dart writes them: run it again when a
+      // car's size or damage changes.)
+      expect(o.type, carTypeFor(o.car), reason: o.id);
+      expect(sceneryCar(roomCarDesign(o.car)!), o.car, reason: o.id);
+    }
+    final files = roomCarCompanions(junkyardSample.toJson());
+    expect(files.keys, [for (final o in cars) roomCarSuffix(o.id)]);
+    for (final f in files.values) {
+      expect(f.length, greaterThan(10000));
+    }
+  });
+
   testWidgets('on screen the car stands on its node, in its footprint', (
     tester,
   ) async {

@@ -8,7 +8,8 @@
 /// knocked back on it). Round it and high behind it: heaps of scrapped
 /// car parts (the Car Creator's own doors, bonnets, wings and wheels),
 /// stacks of old tyres over a person's head, piles of doors and bonnets,
-/// junk rolled off them at their feet. Beyond: shipping containers down
+/// junk rolled off them at their feet, six wrecked cars (whole Car Creator
+/// cars, [PlacedObject.car]). Beyond: shipping containers down
 /// both sides, the gantry crane over the back of the pad, tanks and a
 /// chimney, a press and its conveyor, an engine hoist and a tyre
 /// changer, pipe runs, floodlight masts at the pad's corners (lit from
@@ -21,27 +22,30 @@
 /// enough to have a nine-metre boss whole.
 library;
 
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'catalogue.dart';
 import 'design.dart';
 import 'rules.dart';
+import 'yard_wrecks.g.dart';
 
 /// The scrapyard (see the library comment).
 final RoomDesign junkyardSample = _scrapyard();
 
-/// Where a wrecked car can stand in [junkyardSample]: (x, z) in
+/// Where the wrecked cars stand in [junkyardSample]: (x, z) in
 /// room-space metres (the area's middle 0, 0) and the way it faces
-/// (degrees about y, 0 faces +z). Each has 2 m clear round its middle, along
+/// (degrees about y, 0 faces +z; [yardWrecks] in the same order, whole
+/// Car Creator designs). Each has 2 m clear round its middle, along
 /// the containers, by the press and at the back, none within 9 m of the
 /// boss's spot.
 const junkyardWreckSpots = <(double, double, int)>[
   (-19.7, -10, 0),
   (20.3, -6.5, 180),
-  (-19, 9.8, 0),
+  (-19, 9.8, 270),
   (19, 11.5, 180),
   (1.5, -25, 90),
-  (-11, 22, 45),
+  (-11, 22, 90),
 ];
 
 /// The heaps of scrap (metres from the back left corner): (type, x, z,
@@ -369,6 +373,34 @@ RoomDesign _scrapyard() {
         ? null
         : kinds[strew.nextInt(kinds.length)];
     put(type, x, z, strew.nextInt(2), way, false);
+  }
+
+  // The wrecked cars, one a spot.
+  for (final (i, (x, z, facing)) in junkyardWreckSpots.indexed) {
+    final (type, json) = yardWrecks[i];
+    final turn = facing ~/ 90;
+    final (fw, fd) = roomObjectType(type)!.footprint(turn);
+    final cx = ((mid + x) / RoomDesign.cell - fw / 2).round(),
+        cz = ((mid + z) / RoomDesign.cell - fd / 2).round();
+    final (next, why) = placeObject(
+      d,
+      type,
+      cx,
+      cz,
+      turn,
+      from: PlacedObject(
+        id: '',
+        type: type,
+        x: cx,
+        z: cz,
+        car: (jsonDecode(json) as Map).cast<String, Object?>(),
+      ),
+    );
+    if (next == null) {
+      _missed[type] = '${_missed[type] ?? ''} ($x, $z) $why';
+      continue;
+    }
+    d = next;
   }
 
   // ---- The battle and the marked spots: the party inside the way in,

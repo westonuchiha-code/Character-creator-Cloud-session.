@@ -500,7 +500,7 @@ RoomModel buildRoomModel(
           o.level == 0 &&
           o.on == null &&
           hasGround(d)) {
-        if (_objectShadow(d, o.id, part) case final s?) part.children.add(s);
+        if (_objectShadow(d, o.id, o.type, part) case final s?) part.children.add(s);
       }
     }
     final l = t.tags.light;

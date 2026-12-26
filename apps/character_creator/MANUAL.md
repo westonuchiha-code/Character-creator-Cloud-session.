@@ -2157,7 +2157,8 @@ Ready-made: a 64 m × 64 m fenced yard for a boss fight, made from things
 the creator already has. A worn asphalt pad in the dirt; heaps of scrapped
 car parts up to 5 m high behind the boss and down both sides, stacks of
 old tyres taller than a person, piles of doors and bonnets, junk rolled
-off the heaps at their feet; shipping containers along the sides, the
+off the heaps at their feet; six wrecked cars from the Car Creator, each
+a different body; shipping containers along the sides, the
 gantry crane, tanks and a chimney behind, a press and its conveyor, an
 engine hoist, floodlights at the pad's corners, barricades and cones at the way in, the city behind.
 Its battle set-up has the party's four spots inside the way in and one

@@ -4180,14 +4180,15 @@ moves it 2.5 m back, which the pad has room for). Checked by
 `packages/room_kit/test/junkyard_sample_test.dart`: everything placed,
 the room round the boss, the camera having the party and a 9.5 m boss
 whole, and the .glb read back with every thing, spot and the camera
-where the design has them. Six spots are kept clear for wrecked cars
-(room_kit's `junkyardWreckSpots`: x, z in room-space metres, facing in
-degrees): (-19.7, -10, 0) by the press, (20.3, -6.5, 180), (-19, 9.8, 0)
-and (19, 11.5, 180) along the containers, (1.5, -25, 90) at the back and
-(-11, 22, 45) by the way in; each has 2 m clear round its middle and
-none is within 9 m of the boss's spot. They are not in the .glb yet: a
-wreck is placed there as an object once the Car Creator's wrecks can
-stand in areas.
+where the design has them. Six wrecked cars stand in it, six
+different bodies, each a placed car as any other (its node `obj_<id>` is
+empty, `extras.car` says its file beside the yard's and its whole design:
+Cars as scenery, below), at room_kit's `junkyardWreckSpots` (x, z in
+room-space metres, facing in degrees): (-19.7, -10, 0) by the press,
+(20.3, -6.5, 180), (-19, 9.8, 270) and (19, 11.5, 180) along the
+containers, (1.5, -25, 90) at the back and (-11, 22, 90) by the way in;
+each has 2 m clear round its middle and none is within 9 m of the boss's
+spot. Checked by `packages/car_kit/test/room_car_test.dart` too.
 
 Three more ready-made battle places (room_kit's `battlePlaces`):
 **The desert road** (`desertRoadBattle`, 64 x 48 m,
@@ -5166,7 +5167,8 @@ own:
   it as a solid thing of that size.
 - **In the room's .glb**: the node `obj_<id>` at the middle of its
   footprint on the floor, turned as its `turn` says, with no mesh of its
-  own. Its `extras` are an object's (`object`: the type, `id`, `label`,
+  own (outdoors its child `<id>_shadow` is the shadow it stands in, as
+  under any object: Shadows). Its `extras` are an object's (`object`: the type, `id`, `label`,
   `cell`, `footprint`, `turn`...) plus `car: {suffix, design}`:
   `suffix` is what follows the room's file name less `.glb` to name the
   car's file (`.car_<id>.glb`), `design` the car's design again.
