@@ -2128,7 +2128,9 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   behind it: hills (Back yard, Lakeside edge of town, Beach town, Road
   network), wooded hills (Meadow hollow, Track kit circuit), a city
   skyline (Interchange, Town streets), mountains (Cedar pass, Snowy
-  mountain town) or a harbour (The works). Far peaks stand as high in
+  mountain town), a harbour (The works) or desert rocks: low dunes with
+  flat-topped red rocks behind (Railway yard, Roadside camp, Desert
+  ruins). Far peaks stand as high in
   the sky round a small area as round a big one, and under snow the
   land past the area's edge is white too. A skyline's city stands small
   and far behind the town's own roofs, not over the streets. Far
@@ -2581,12 +2583,14 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   - **Vehicle workshop**: ten empty bays for big vehicles each side of
     a walkway, a blank plate at each, pumps, a hoist, tools.
   - **Clinic**: two beds with curtains, medicine cabinets, a desk.
-  - **Underground lab**: three glass tubes, lit floor panels leading to
-    a round hatch, a press, a bench, lockers and a bunk.
+  - **Underground lab**: a great chamber of light at the back with a
+    lit ramp and walkway up into it, a yellow tank machine, two banks of
+    generators, glass tubes, a control desk; dim, lit by its machines.
   - **Town square** (outdoors): the fountain inside a ring of railing,
     benches, planters, lamps, steps between columns, a market stall.
-  - **Railway yard** (outdoors): two tracks ending in buffer stops,
-    signals, a scaffold, a camp along the fence.
+  - **Railway yard** (outdoors): a line through with an engine and two
+    vans, a station house, a siding with an ore wagon and a tank wagon,
+    signals, a small camp.
   - **Market village** (outdoors): one long run of eight striped
     stalls, fruit crates and barrels along its foot, windmills and a
     hut behind, an open green with a well in front.
@@ -2601,6 +2605,15 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     fenced plot of sunflowers, hay heaps and a hand cart.
 - **Palace checker**: a floor finish of cream and rose marble squares
   with gilt lines (the Palace hall's floor).
+- **Railway** (the picker's Railway group): a **goods van**, a **tank
+  wagon**, an **ore wagon** and a **yard engine** (lamps on and off),
+  and a **station house**. Lay **Railway track** first and put the
+  wagons over it, lengthways: their wheels sit on the rails. Four more
+  colourways each.
+- **Laboratory** (the picker's Laboratory group): a **light chamber**,
+  the **walkway** and **ramp** that lead up into it, a **tank machine**,
+  a **generator bank** and a **control desk**; all light up. Small
+  things can stand on the walkway. Four more colourways each.
 - **Graveyard** (the picker's Graveyard group): **cracked slabs** (2 m
   square, grass in the gaps), an **open grave** with its lid pushed
   off, a **leaning stone** (1.7 m, blank) and **glowing flowers** (a

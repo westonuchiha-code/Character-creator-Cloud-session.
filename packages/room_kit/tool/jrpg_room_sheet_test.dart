@@ -12,6 +12,7 @@ import 'dart:ui' as ui;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:lighting_kit/lighting_kit.dart';
 import 'package:room_kit/room_kit.dart';
 
 const _bg = 0xFF24222C, _ink = 0xFFF2EEE4;
@@ -121,16 +122,16 @@ const _closeViews =
         ('the desk, from a game camera', 8, 6, -0.6, -0.62, 5),
       ],
       'Underground lab': [
-        ('the tubes', 8, 3, 0.2, -0.4, 5),
-        ('the hatch, from a game camera', 8, 7, 0.6, -0.62, 6),
+        ('the chamber', 10, 6, 0.35, -0.3, 6),
+        ('the lab, from a game camera', 10, 9, 0.6, -0.62, 9),
       ],
       'Town square': [
         ('the fountain', 20, 15, 0.3, -0.4, 9),
         ('the square, from a game camera', 20, 16, 0.0, -0.7, 14),
       ],
       'Railway yard': [
-        ('the buffer stops', 20, 16, 0.4, -0.4, 8),
-        ('the yard, from a game camera', 20, 10, 0.0, -0.7, 13),
+        ('the station', 20, 10, 0.35, -0.25, 9),
+        ('the yard, from a game camera', 26, 15, 0.3, -0.6, 16),
       ],
       'Windmill farm': [
         ('the windmill', 22, 10, 0.25, -0.2, 12),
@@ -242,6 +243,17 @@ void main() {
                   : _scene())
               ..root.add(view.root);
         view.light(scene);
+        // (In the look the room names, as the Room Creator shows it.)
+        if (d.lighting case final id?) {
+          final at = Vector3(0, 1.1, 0);
+          LookPreview(scene).show(
+            lightingLookById(id)!,
+            subject: LightSubject(at, 1.1),
+            cameraTurn: turnOf(cam.position, at),
+            lamps: view.lights,
+            ground: scene.root,
+          );
+        }
         final x = (v % 2) * cw, y = head + (v ~/ 2) * ch;
         canvas.save();
         canvas.translate(x, y);

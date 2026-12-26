@@ -145,6 +145,11 @@ monsters) get a sheet of rough versions first.
 5. **Inn and lounge**, then **rich hall**, then **town square**, then **bunker bar
    bottles and door**, **garage bays**, **railway**, **lab**.
 
+   (Done 2026-12-26, all of them, each with a ready-made place; the railway's
+   goods van, tank wagon, ore wagon, yard engine and station house, and the lab's
+   light chamber, walkway, ramp, tank machine, generators and desk are
+   `rail_props.dart` and `lab_props.dart`.)
+
 Rough-version sheets for the owner to pick from, alongside: tank; dog with a back
 gun; walking machines; flying enemies.
 

@@ -80,6 +80,8 @@ export 'src/adventure_props.dart'
 export 'src/tavern_props.dart'
     show tavernObjects, tavernSlots, tavernColourways;
 export 'src/grave_props.dart' show graveObjects, graveSlots, graveColourways;
+export 'src/rail_props.dart' show railObjects, railSlots, railColourways;
+export 'src/lab_props.dart' show labObjects, labSlots, labColourways;
 export 'src/hall_props.dart' show hallObjects, hallSlots, hallColourways;
 export 'src/shore_props.dart' show shoreObjects, shoreSlots, shoreColourways;
 export 'src/workshop_props.dart'

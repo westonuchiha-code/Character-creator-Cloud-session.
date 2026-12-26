@@ -543,75 +543,74 @@ final RoomDesign clinicRoom = _room(
   ],
 );
 
-/// An underground lab, 8 x 7 m: dark tiled walls and a plate floor;
-/// three glass tubes of glowing liquid along the back wall with
-/// switchgear and a control panel between them, lit panels in the floor
-/// leading from the door to a round hatch in the middle, a press
-/// machine and wall pipes on the left, a bench with a scope, a
-/// computer, lockers and a bunk on the right. Marked: the way in, the
-/// hatch as a way down, someone at the panel and one at the bench, and
-/// a place for a chest.
+/// An underground lab, 10 x 10 m: a great chamber of light at the back,
+/// a lit ramp and walkway leading up into it from the door; a yellow
+/// tank machine and a bank of generators to the left of it, two glass
+/// tubes and a second bank to the right, a control desk facing it, a
+/// work bench, lockers, drums and a round hatch in the floor. No lamps, and shown in
+/// the ship interior look, so the machines are what light it. Marked:
+/// the way in, a way down through the hatch, someone at the desk,
+/// someone at the tank machine, a place for a chest.
 final RoomDesign labRoom = _room(
   const RoomDesign(
     name: 'Underground lab',
-    width: 16,
-    depth: 14,
-    height: 3.2,
+    width: 20,
+    depth: 20,
+    height: 3.6,
     floor: 'dgTreadPlate',
-    walls: 'dgSewerTile',
+    walls: 'dgFactoryTeal',
     ceiling: 'pkCorrugated',
+    lighting: 'sciFiBlue',
     openings: [
       RoomOpening(
         id: 'door1',
         kind: OpeningKind.door,
         wall: RoomWall.front,
-        at: 7,
+        at: 9,
         width: 2,
         style: 'steel',
       ),
     ],
     marks: [
-      RoomMark(MarkKind.start, 0, 2.7, facing: 180),
-      RoomMark(MarkKind.exit, 0, 3.25, facing: 0),
-      RoomMark(MarkKind.exit, 0, -0.2, facing: 180, to: ''),
-      RoomMark(MarkKind.npc, 1.6, -2.3, facing: 0),
-      RoomMark(MarkKind.npc, 2.6, 0.6, facing: 90),
-      RoomMark(MarkKind.chest, -3.4, 2.8, facing: 90),
+      RoomMark(MarkKind.start, 0, 4, facing: 180),
+      RoomMark(MarkKind.exit, 0, 4.75, facing: 0),
+      RoomMark(MarkKind.exit, -3.2, 2.7, facing: 0, to: ''),
+      RoomMark(MarkKind.npc, 2.6, 0.2, facing: 90),
+      RoomMark(MarkKind.npc, -2.1, -1, facing: 270),
+      RoomMark(MarkKind.chest, 4.2, 4.4, facing: 270),
     ],
   ),
   [
-    // The back wall: the tubes and what runs them.
-    const _Put('bkTube', 1, 0, 0, state: _on),
-    const _Put('inCabinet', 4, 0, 0),
-    const _Put('bkTube', 7, 0, 0, state: _on, cw: 'cherry'),
-    const _Put('dgPanel', 10, 0, 0),
-    const _Put('bkTube', 12, 0, 0, state: _on, cw: 'ice'),
-    // The floor: lit panels to the hatch.
-    const _Put('bkHatch', 6, 5, 0),
-    const _Put('bkFloorLight', 7, 10, 0, state: _on),
-    const _Put('bkFloorLight', 7, 8, 0, state: _on),
-    const _Put('bkFloorLight', 3, 6, 0, state: _on, cw: 'pink'),
-    const _Put('bkFloorLight', 10, 6, 0, state: _on, cw: 'pink'),
-    // The left: the press and the pipes.
-    const _Put('dgPress', 0, 4, 1),
-    const _Put('dgPipes', 0, 8, 1),
-    const _Put('wcDrum', 0, 12, 0),
-    const _Put('wcDrum', 2, 12, 0),
-    const _Put('tvBottles', 2, 12, 0, cw: 'gold'),
-    const _Put('bkSignal', 4, 12, 0, state: _on),
-    // The right: the bench, the lockers and a bunk.
-    const _Put('grWorkbench', 14, 4, 3),
-    const _Put('vtScopeBench', 15, 4, 3, state: {'alt': true}),
-    const _Put('apOfficeChair', 13, 5, 1),
-    const _Put('apComputer', 14, 8, 3),
-    const _Put('bkLockers', 15, 9, 3),
-    const _Put('bkBunk', 12, 10, 0),
-    const _Put('crate', 14, 13, 0),
-    const _Put('books', 14, 13, 0),
-    const _Put('skPendant', 4, 3, 0, state: _on, cw: 'mallTeal'),
-    const _Put('skPendant', 11, 3, 0, state: _on, cw: 'mallTeal'),
-    const _Put('skPendant', 7, 8, 0, state: _on, cw: 'mallTeal'),
-    const _Put('dc_spill', 4, 9, 0),
+    // The way up into the light.
+    const _Put('lbChamber', 7, 1, 0, state: _on),
+    const _Put('lbWalkway', 8, 7, 0, state: _on),
+    const _Put('lbRamp', 8, 11, 0, state: _on),
+    const _Put('bkFloorLight', 9, 16, 0, state: _on),
+    // Left of it: the tank, the generators.
+    const _Put('lbGenerators', 1, 0, 0, state: _on),
+    const _Put('lbTank', 0, 4, 1, state: _on),
+    const _Put('dgPipes', 0, 11, 1),
+    const _Put('inCabinet', 4, 4, 1),
+    const _Put('bkHatch', 2, 14, 0),
+    // Right of it: the tubes, the second bank, the desk.
+    const _Put('lbGenerators', 14, 0, 0, state: _on),
+    const _Put('bkTube', 17, 3, 0, state: _on, cw: 'ice'),
+    const _Put('bkTube', 17, 7, 0, state: _on, cw: 'cherry'),
+    const _Put('lbDesk', 16, 11, 3, state: _on),
+    const _Put('apOfficeChair', 14, 12, 1),
+    const _Put('dgPanel', 19, 15, 3),
+    const _Put('bkLockers', 19, 17, 3),
+    // By the door.
+    const _Put('wcDrum', 0, 18, 0),
+    const _Put('wcDrum', 2, 18, 0),
+    const _Put('tvBottles', 2, 18, 0, cw: 'gold'),
+    const _Put('wcDrum', 0, 16, 0, cw: 'rust'),
+    const _Put('tkCrate', 16, 16, 0),
+    const _Put('crate', 6, 18, 0),
+    const _Put('books', 6, 18, 0),
+    const _Put('grWorkbench', 12, 18, 2),
+    const _Put('vtScopeBench', 13, 18, 2, state: {'alt': true}),
+    const _Put('dc_spill', 5, 12, 0),
   ],
 );
 
@@ -630,6 +629,7 @@ final RoomDesign townSquareArea = _room(
     floor: 'paving',
     walls: 'hedge',
     outdoor: true,
+    backdrop: AreaBackdrop.skyline,
     marks: [
       RoomMark(MarkKind.start, 0, 7, facing: 180),
       RoomMark(MarkKind.exit, 0, 7.75, facing: 0),
@@ -688,55 +688,74 @@ final RoomDesign townSquareArea = _room(
   ],
 );
 
-/// A railway yard, 20 x 12 m, outdoors on gravel: two tracks side by
-/// side ending in buffer stops, a signal post by each, a scaffold and
-/// warning posts at the far end, drums, crates, tyres, sandbags and a
-/// tent along the fence. Marked: the way in, the way out along the
-/// line and a yard hand.
+/// A railway yard, 26 x 18 m, outdoors on dry earth: a line right
+/// through at the back with an engine and two vans on it, the station
+/// house before it with lamps, a bench and crates under its roof, a
+/// siding along the front with an ore wagon and a tank wagon up to its
+/// buffer stop, signals, and a camp of drums, sacks and a scaffold in
+/// the open ground before it. Marked: the way in, the way out along the
+/// line, someone at the station door, a yard hand by the wagons, a place
+/// for a chest.
 final RoomDesign railYardArea = _room(
   const RoomDesign(
     name: 'Railway yard',
-    width: 40,
-    depth: 24,
-    floor: 'phGravel',
+    width: 52,
+    depth: 36,
+    floor: 'phEarth',
     walls: 'hedge',
     outdoor: true,
+    backdrop: AreaBackdrop.mesas,
     marks: [
-      RoomMark(MarkKind.start, -8, 5, facing: 180),
-      RoomMark(MarkKind.exit, -8, 5.75, facing: 0),
-      RoomMark(MarkKind.exit, 0, -5.75, facing: 180),
-      RoomMark(MarkKind.npc, 4, 1, facing: 270),
+      RoomMark(MarkKind.start, 0, 7.6, facing: 180),
+      RoomMark(MarkKind.exit, 0, 8.75, facing: 0),
+      RoomMark(MarkKind.exit, -12.75, -6.5, facing: 270),
+      RoomMark(MarkKind.npc, -3.5, -1.6, facing: 0),
+      RoomMark(MarkKind.npc, 5, 3.6, facing: 180),
+      RoomMark(MarkKind.chest, 11.5, 6.5, facing: 270),
     ],
   ),
   [
-    // Two tracks down the yard (each length runs along z), a buffer
-    // stop at the front end of each.
-    for (final x in [14, 22]) ...[
-      for (var z = 0; z < 16; z += 4) _Put('bkTrack', x, z, 0),
-      _Put('bkBuffer', x, 16, 0),
-      _Put('bkSignal', x + 5, 14, 0, state: _on),
-    ],
-    const _Put('avScaffold', 28, 2, 0),
-    const _Put('avWarnPosts', 18, 20, 0),
-    const _Put('wcDrum', 2, 2, 0),
-    const _Put('wcDrum', 4, 2, 0),
-    const _Put('wcDrumTable', 3, 5, 0),
-    const _Put('tkCrate', 8, 1, 0),
-    const _Put('tkCrate', 8, 3, 0),
-    const _Put('wcTyres', 10, 6, 0),
-    const _Put('wcSandbags', 2, 12, 0),
-    const _Put('wcSandbags', 6, 12, 0),
-    const _Put('wcTent', 32, 14, 0),
-    const _Put('wcSacks', 34, 8, 0),
-    const _Put('wcCrateTable', 30, 10, 0),
-    const _Put('tvBottles', 31, 10, 0),
-    const _Put('avCampfire', 28, 16, 0, state: _on),
-    const _Put('tsTwinLamp', 12, 20, 0, state: _on, cw: 'black'),
-    const _Put('tsTwinLamp', 27, 20, 0, state: _on, cw: 'black'),
-    const _Put('wlShrub', 37, 2, 0),
-    const _Put('wlStones', 36, 20, 0),
-    const _Put('wlDryBush', 1, 20, 0),
-    const _Put('vgSignpost', 4, 18, 0),
+    // The line through, and its train.
+    for (var x = 0; x < 52; x += 4) _Put('bkTrack', x, 3, 1),
+    const _Put('rwEngine', 27, 3, 1, state: _on),
+    const _Put('rwVan', 16, 3, 1),
+    const _Put('rwVan', 5, 3, 1, cw: 'sea'),
+    // The station.
+    const _Put('rwStation', 14, 8, 0, state: _on),
+    const _Put('tsBench', 25, 11, 0),
+    const _Put('tkCrate', 11, 9, 0),
+    const _Put('tkCrate', 11, 11, 0),
+    const _Put('vgBarrel', 9, 11, 0),
+    const _Put('tsTwinLamp', 26, 8, 0, state: _on, cw: 'black'),
+    const _Put('tsTwinLamp', 6, 10, 0, state: _on, cw: 'black'),
+    // The siding.
+    for (var x = 24; x < 52; x += 4) _Put('bkTrack', x, 17, 1),
+    const _Put('bkBuffer', 21, 17, 3),
+    const _Put('rwOpen', 27, 17, 1),
+    const _Put('rwTanker', 38, 17, 1),
+    const _Put('bkSignal', 21, 14, 0, state: _on),
+    const _Put('bkSignal', 45, 9, 0, state: _on),
+    // The open ground.
+    const _Put('avScaffold', 40, 11, 0),
+    const _Put('wcSacks', 34, 13, 0),
+    const _Put('wcDrum', 38, 13, 0),
+    const _Put('wcDrum', 31, 13, 0, cw: 'rust'),
+    const _Put('wcTent', 4, 22, 0),
+    const _Put('avCampfire', 13, 24, 0, state: _on),
+    const _Put('wcDrumTable', 16, 22, 0),
+    const _Put('tvBottles', 16, 22, 0),
+    const _Put('wcCrateTable', 12, 28, 0),
+    const _Put('wcTyres', 2, 28, 0),
+    const _Put('wcTyres', 4, 30, 0),
+    const _Put('avWarnPosts', 31, 23, 0),
+    const _Put('avCart', 38, 24, 0),
+    const _Put('wcSandbags', 44, 26, 0),
+    const _Put('vgSignpost', 30, 30, 0),
+    const _Put('wlStones', 44, 30, 0),
+    const _Put('wlShrub', 48, 12, 0),
+    const _Put('wlShrub', 1, 16, 0),
+    const _Put('wlDryBush', 2, 12, 0),
+    const _Put('wlDryBush', 36, 31, 0),
   ],
 );
 
@@ -755,6 +774,7 @@ final RoomDesign marketVillageArea = _room(
     floor: 'phGrass',
     walls: 'hedge',
     outdoor: true,
+    backdrop: AreaBackdrop.woodedHills,
     marks: [
       RoomMark(MarkKind.start, 0, 7.6, facing: 180),
       RoomMark(MarkKind.exit, 0, 8.75, facing: 0),
@@ -839,6 +859,7 @@ final RoomDesign graveyardArea = _room(
     floor: 'phGrass',
     walls: 'hedge',
     outdoor: true,
+    backdrop: AreaBackdrop.woodedHills,
     marks: [
       RoomMark(MarkKind.start, 0, 5.4, facing: 180),
       RoomMark(MarkKind.exit, 0, 6.6, facing: 0),
@@ -938,6 +959,7 @@ final RoomDesign roadCampArea = _room(
     floor: 'phEarth',
     walls: 'hedge',
     outdoor: true,
+    backdrop: AreaBackdrop.mesas,
     marks: [
       RoomMark(MarkKind.start, 0, 6.2, facing: 180),
       RoomMark(MarkKind.exit, 0, 7.2, facing: 0),
@@ -1003,6 +1025,7 @@ final RoomDesign desertRuinsArea = _room(
     floor: 'wlHardpan',
     walls: 'hedge',
     outdoor: true,
+    backdrop: AreaBackdrop.mesas,
     marks: [
       RoomMark(MarkKind.start, 0, 7.6, facing: 180),
       RoomMark(MarkKind.exit, 0, 8.6, facing: 0),
@@ -1067,6 +1090,7 @@ final RoomDesign windmillFarmArea = _room(
     floor: 'phGrass',
     walls: 'hedge',
     outdoor: true,
+    backdrop: AreaBackdrop.hills,
     marks: [
       RoomMark(MarkKind.start, 0, 7, facing: 180),
       RoomMark(MarkKind.exit, 0, 7.75, facing: 0),

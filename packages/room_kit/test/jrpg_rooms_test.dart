@@ -40,6 +40,8 @@ final _pieces = [
   ...workshopObjects,
   ...shoreObjects,
   ...graveObjects,
+  ...railObjects,
+  ...labObjects,
 ];
 
 // (The group each piece is offered in.)
@@ -67,6 +69,8 @@ void main() {
       expect(workshopObjects.length, 8);
       expect(shoreObjects.length, 4);
       expect(graveObjects.length, 4);
+      expect(railObjects.length, 5);
+      expect(labObjects.length, 6);
       // (No id is used twice in the whole catalogue.)
       final ids = <String>{};
       for (final t in roomObjects) {
@@ -89,6 +93,10 @@ void main() {
                   ? 'Shore'
                   : graveObjects.contains(t)
                   ? 'Graveyard'
+                  : railObjects.contains(t)
+                  ? 'Railway'
+                  : labObjects.contains(t)
+                  ? 'Laboratory'
                   : 'Workshop'),
           reason: t.id,
         );
@@ -165,13 +173,16 @@ void main() {
       'hlFlowerGate',
       'gvGlowFlowers',
       'wkFuelPump',
+      'rwEngine',
+      'rwStation',
+      for (final t in labObjects) t.id,
     ]) {
       final j = glbJson(
         exportRoomGlb(
           RoomDesign(
             name: 'Hall',
-            width: 12,
-            depth: 12,
+            width: 20,
+            depth: 20,
             objects: [
               PlacedObject(
                 id: 'p',
@@ -252,6 +263,70 @@ void main() {
       }
     },
   );
+
+  test('wagons stand over the track, their wheels on its rails', () {
+    final top = [
+      for (final p in roomObjectType('bkTrack')!.shape().parts)
+        for (var i = 1; i < p.mesh.positions.length; i += 3)
+          p.mesh.positions[i],
+    ].reduce((a, b) => a > b ? a : b);
+    for (final t in railObjects) {
+      if (t.id == 'rwStation') continue;
+      final low = [
+        for (final p in t.shape().parts)
+          for (var i = 1; i < p.mesh.positions.length; i += 3)
+            p.mesh.positions[i],
+      ].reduce((a, b) => a < b ? a : b);
+      // (On the rails; the wheels' flanges a little below their tops.)
+      expect(low, inInclusiveRange(top - 0.035, top + 0.01), reason: t.id);
+      var d = const RoomDesign(name: 'Line', width: 20, depth: 20);
+      for (var z = 0; z < 16; z += 4) {
+        d = placeObject(d, 'bkTrack', 4, z, 0).$1!;
+      }
+      final (over, why) = placeObject(d, t.id, 4, 2, 0);
+      expect(why, isNull, reason: t.id);
+      final names = {
+        for (final n
+            in (glbJson(exportRoomGlb(over!))['nodes']! as List)
+                .cast<Map<String, Object?>>())
+          n['name'],
+      };
+      expect(names, contains('obj_${over.objects.last.id}'));
+    }
+  });
+
+  test("the chamber's floor, the walkway and the ramp's top are level", () {
+    double at(String id, bool Function(double x, double z) where) => [
+      for (final p in roomObjectType(id)!.shape().parts)
+        if (p.group != 'glow')
+          for (var i = 0; i < p.mesh.positions.length; i += 3)
+            if (where(p.mesh.positions[i], p.mesh.positions[i + 2]))
+              p.mesh.positions[i + 1],
+    ].reduce((a, b) => a > b ? a : b);
+    expect(at('lbWalkway', (_, _) => true), closeTo(0.45, 1e-6));
+    expect(at('lbRamp', (_, z) => z < -0.99), closeTo(0.45, 1e-6));
+    expect(at('lbRamp', (_, z) => z > 0.99), lessThan(0.04));
+    expect(roomObjectType('lbWalkway')!.tags.surfaceTop, 0.45);
+    // (The lab names its lighting look, in its .glb too.)
+    expect(labRoom.lighting, 'sciFiBlue');
+    final j = glbJson(exportRoomGlb(labRoom));
+    expect(jsonEncode(j), contains('"lighting":"sciFiBlue"'));
+  });
+
+  test('every outdoor place has a far backdrop, the dry ones desert '
+      'rocks', () {
+    for (final d in jrpgRooms) {
+      if (!d.outdoor) continue;
+      expect(d.backdrop, isNot(AreaBackdrop.none), reason: d.name);
+    }
+    for (final d in [railYardArea, roadCampArea, desertRuinsArea]) {
+      expect(d.backdrop, AreaBackdrop.mesas);
+      expect(
+        jsonEncode(glbJson(exportRoomGlb(d))),
+        contains('"backdrop":"mesas"'),
+      );
+    }
+  });
 
   test("a windmill's sails are a moving part in the .glb", () {
     final t = roomObjectType('shWindmill')!;

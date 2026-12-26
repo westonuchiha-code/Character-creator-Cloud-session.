@@ -504,5 +504,6 @@
       "z": -2.0,
       "facing": 0
     }
-  ]
+  ],
+  "backdrop": "mesas"
 }

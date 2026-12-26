@@ -26,6 +26,8 @@ const _shore = _set == 'shore';
 const _camp =
     _shore ||
     _set == 'grave' ||
+    _set == 'rail' ||
+    _set == 'lab' ||
     _set == 'camp' ||
     _set == 'village' ||
     _set == 'adventure' ||
@@ -124,7 +126,11 @@ void main() {
       final tiles = <(String, ui.Image)>[];
       final types = [
         for (final t
-            in _set == 'grave'
+            in _set == 'lab'
+                ? labObjects
+                : _set == 'rail'
+                ? railObjects
+                : _set == 'grave'
                 ? graveObjects
                 : _shore
                 ? shoreObjects

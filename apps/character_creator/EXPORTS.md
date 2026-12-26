@@ -4284,14 +4284,31 @@ room is called in a game, are the game's.
 | `Palace hall` | 8 x 12 m | the way in (front wall), a second way out at the flower gate, who sits the throne, two guards |
 | `Vehicle workshop` | 19 x 23 m | the way in at the roller door, a mechanic at the bench, one on the walkway |
 | `Clinic` | 6 x 5 m | the way in (front wall), the doctor at the desk, someone in a bed |
-| `Underground lab` | 8 x 7 m | the way in (steel door, front wall), the floor hatch as a second way out, someone at the panel and at the bench, a chest |
+| `Underground lab` | 10 x 10 m, `lighting: sciFiBlue` | the way in (steel door, front wall), the floor hatch as a second way out, someone at the control desk and at the tank machine, a chest |
 | `Town square` | 20 x 16 m, outdoors | the way in at the front, ways out left and right, people by the fountain, at the stall and on the steps |
-| `Railway yard` | 20 x 12 m, outdoors | the way in, a way out along the line, a yard hand |
+| `Railway yard` | 26 x 18 m, outdoors | the way in, a way out along the line, someone at the station, a yard hand by the wagons, a chest |
 | `Market village` | 22 x 18 m, outdoors | the way in, two ways out, a buyer at three of the stalls, a villager at the well, a chest |
 | `Graveyard` | 18 x 14 m, outdoors | the way in, a mourner on the path, someone by an open grave, a chest at the columns |
 | `Roadside camp` | 20 x 15 m, outdoors | the way in, three people at the fire, one on watch, a chest |
 | `Desert ruins` | 24 x 18 m, outdoors | the way in, two ways out, three spots among the walls (enemies or people), the chest |
 | `Windmill farm` | 22 x 16 m, outdoors | the way in, the miller at the door, a farmhand in the plot, a chest behind the hay |
+
+Railway pieces (`rail_props.dart`): `rwVan`, `rwTanker`, `rwOpen`,
+`rwEngine` (4.6 m long, along z like `bkTrack`; the track is a covering,
+so they are placed over it, wheels on its rails, rail tops 0.29 m up,
+rails at x = ±0.55) and `rwStation`. Each wagon is one node, so a game
+slides it along the line. `rwEngine` and `rwStation` are lamps (lit
+windows and head lamps in `<id>_glow`). Slots: `body`, `trim`, `accent`,
+`metal` (`rwOpen` has no `trim`; its `accent` is the ore).
+
+Laboratory pieces (`lab_props.dart`), all lamps: `lbChamber` (3 m
+across, glass in the `clear` material), `lbWalkway` (2 x 2 m, deck
+0.45 m up, `surfaceTop` 0.45), `lbRamp` (2 x 2 m, up from 0.03 m at its
+front to 0.45 m at its back), `lbTank`, `lbGenerators`, `lbDesk` (its
+screen shows bars and a wave, no words). The chamber's floor, the
+walkway and the ramp's top are level, so a game that walks on their
+meshes goes from the floor up into the chamber. Slots: `body`, `metal`,
+and `trim` / `accent` where they have them.
 
 Graveyard pieces (`grave_props.dart`, nodes `obj_<id>`): `gvSlabs`
 (2 x 2 m, up to 9 cm high), `gvOpenGrave` (2.5 x 2.5 m; its dark is a
@@ -4761,9 +4778,12 @@ twelve far houses), `mountains` (wooded
 foothills under far rocky peaks), `skyline` (a town's roofs at their own size just
 past the area's edge, and behind them a far city drawn small, as far
 things are: its tallest towers about 17 degrees over the horizon from
-the area's middle; windows lit at night) or `harbour` (water out to sheds, tanks,
+the area's middle, round a small area as round a 100 m one; windows
+lit at night), `harbour` (water out to sheds, tanks,
 ships, cranes and chimneys, a city behind; beacons and windows lit at
-night). In the .glb: one node **`area_backdrop`** (material `backdrop`:
+night) or `mesas` (low dunes in the ground's own colour, fourteen far
+houses along them, two rows of flat-topped red rocks in bands behind,
+the far row hazy). In the .glb: one node **`area_backdrop`** (material `backdrop`:
 unlit, double-sided, its haze in its vertex colours, darker under a dark
 sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`,
 `sortGroup: 4`), and the file extras `backdrop`: `{"kind": …, "node":
@@ -4797,7 +4817,9 @@ one flat face of the mesh each: nothing to switch.
 Every ready-made outdoor area has one: Back yard, Lakeside edge of
 town and Road network `hills`, Meadow hollow and Track kit circuit
 `woodedHills`, Interchange and Town streets `skyline`, Cedar pass
-`mountains`, The works `harbour`. The `backdrop` material's extras say
+`mountains`, The works `harbour`, Railway yard, Roadside camp and
+Desert ruins `mesas`, Town square `skyline`, Market village and
+Graveyard `woodedHills`, Windmill farm `hills`. The `backdrop` material's extras say
 `fogged: false`: its haze toward the far air (blue with distance by
 day) is already in its colours, so a game draws it without its own
 fog, as the Room Creator does (engine3d's loader reads it). Its mesh

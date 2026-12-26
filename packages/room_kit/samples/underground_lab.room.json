@@ -2,19 +2,20 @@
   "kind": "room",
   "version": 5,
   "name": "Underground lab",
-  "width": 16,
-  "depth": 14,
+  "width": 20,
+  "depth": 20,
   "cell": 0.5,
-  "height": 3.2,
+  "height": 3.6,
   "floor": "dgTreadPlate",
-  "walls": "dgSewerTile",
+  "walls": "dgFactoryTeal",
   "ceiling": "pkCorrugated",
+  "lighting": "sciFiBlue",
   "openings": [
     {
       "id": "door1",
       "kind": "door",
       "wall": "front",
-      "at": 7,
+      "at": 9,
       "width": 2,
       "style": "steel",
       "open": false,
@@ -24,8 +25,69 @@
   ],
   "objects": [
     {
-      "id": "bkTube1",
-      "type": "bkTube",
+      "id": "lbChamber1",
+      "type": "lbChamber",
+      "x": 7,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lbWalkway1",
+      "type": "lbWalkway",
+      "x": 8,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light",
+        "surface"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lbRamp1",
+      "type": "lbRamp",
+      "x": 8,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "bkFloorLight1",
+      "type": "bkFloorLight",
+      "x": 9,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "lbGenerators1",
+      "type": "lbGenerators",
       "x": 1,
       "z": 0,
       "turn": 0,
@@ -39,19 +101,54 @@
       }
     },
     {
+      "id": "lbTank1",
+      "type": "lbTank",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "dgPipes1",
+      "type": "dgPipes",
+      "x": 0,
+      "z": 11,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
       "id": "inCabinet1",
       "type": "inCabinet",
       "x": 4,
-      "z": 0,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkHatch1",
+      "type": "bkHatch",
+      "x": 2,
+      "z": 14,
       "turn": 0,
       "on": null,
       "tags": [],
       "flags": {}
     },
     {
-      "id": "bkTube2",
-      "type": "bkTube",
-      "x": 7,
+      "id": "lbGenerators2",
+      "type": "lbGenerators",
+      "x": 14,
       "z": 0,
       "turn": 0,
       "on": null,
@@ -61,24 +158,13 @@
       "state": "on",
       "flags": {
         "on": true
-      },
-      "colourway": "cherry"
+      }
     },
     {
-      "id": "dgPanel1",
-      "type": "dgPanel",
-      "x": 10,
-      "z": 0,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "bkTube3",
+      "id": "bkTube1",
       "type": "bkTube",
-      "x": 12,
-      "z": 0,
+      "x": 17,
+      "z": 3,
       "turn": 0,
       "on": null,
       "tags": [
@@ -91,21 +177,27 @@
       "colourway": "ice"
     },
     {
-      "id": "bkHatch1",
-      "type": "bkHatch",
-      "x": 6,
-      "z": 5,
+      "id": "bkTube2",
+      "type": "bkTube",
+      "x": 17,
+      "z": 7,
       "turn": 0,
       "on": null,
-      "tags": [],
-      "flags": {}
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "cherry"
     },
     {
-      "id": "bkFloorLight1",
-      "type": "bkFloorLight",
-      "x": 7,
-      "z": 10,
-      "turn": 0,
+      "id": "lbDesk1",
+      "type": "lbDesk",
+      "x": 16,
+      "z": 11,
+      "turn": 3,
       "on": null,
       "tags": [
         "light"
@@ -116,68 +208,33 @@
       }
     },
     {
-      "id": "bkFloorLight2",
-      "type": "bkFloorLight",
-      "x": 7,
-      "z": 8,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
-    },
-    {
-      "id": "bkFloorLight3",
-      "type": "bkFloorLight",
-      "x": 3,
-      "z": 6,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      },
-      "colourway": "pink"
-    },
-    {
-      "id": "bkFloorLight4",
-      "type": "bkFloorLight",
-      "x": 10,
-      "z": 6,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      },
-      "colourway": "pink"
-    },
-    {
-      "id": "dgPress1",
-      "type": "dgPress",
-      "x": 0,
-      "z": 4,
+      "id": "apOfficeChair1",
+      "type": "apOfficeChair",
+      "x": 14,
+      "z": 12,
       "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "dgPanel1",
+      "type": "dgPanel",
+      "x": 19,
+      "z": 15,
+      "turn": 3,
       "on": null,
       "tags": [],
       "flags": {}
     },
     {
-      "id": "dgPipes1",
-      "type": "dgPipes",
-      "x": 0,
-      "z": 8,
-      "turn": 1,
+      "id": "bkLockers1",
+      "type": "bkLockers",
+      "x": 19,
+      "z": 17,
+      "turn": 3,
       "on": null,
       "tags": [],
       "flags": {}
@@ -186,7 +243,7 @@
       "id": "wcDrum1",
       "type": "wcDrum",
       "x": 0,
-      "z": 12,
+      "z": 18,
       "turn": 0,
       "on": null,
       "tags": [
@@ -198,7 +255,7 @@
       "id": "wcDrum2",
       "type": "wcDrum",
       "x": 2,
-      "z": 12,
+      "z": 18,
       "turn": 0,
       "on": null,
       "tags": [
@@ -210,7 +267,7 @@
       "id": "tvBottles1",
       "type": "tvBottles",
       "x": 2,
-      "z": 12,
+      "z": 18,
       "turn": 0,
       "on": "wcDrum2",
       "tags": [],
@@ -218,98 +275,35 @@
       "colourway": "gold"
     },
     {
-      "id": "bkSignal1",
-      "type": "bkSignal",
-      "x": 4,
-      "z": 12,
+      "id": "wcDrum3",
+      "type": "wcDrum",
+      "x": 0,
+      "z": 16,
       "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
-    },
-    {
-      "id": "grWorkbench1",
-      "type": "grWorkbench",
-      "x": 14,
-      "z": 4,
-      "turn": 3,
       "on": null,
       "tags": [
         "surface"
       ],
-      "flags": {}
+      "flags": {},
+      "colourway": "rust"
     },
     {
-      "id": "vtScopeBench1",
-      "type": "vtScopeBench",
-      "x": 15,
-      "z": 4,
-      "turn": 3,
-      "on": "grWorkbench1",
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": true
-      }
-    },
-    {
-      "id": "apOfficeChair1",
-      "type": "apOfficeChair",
-      "x": 13,
-      "z": 5,
-      "turn": 1,
-      "on": null,
-      "tags": [
-        "seat"
-      ],
-      "flags": {}
-    },
-    {
-      "id": "apComputer1",
-      "type": "apComputer",
-      "x": 14,
-      "z": 8,
-      "turn": 3,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
-    },
-    {
-      "id": "bkLockers1",
-      "type": "bkLockers",
-      "x": 15,
-      "z": 9,
-      "turn": 3,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "bkBunk1",
-      "type": "bkBunk",
-      "x": 12,
-      "z": 10,
+      "id": "tkCrate1",
+      "type": "tkCrate",
+      "x": 16,
+      "z": 16,
       "turn": 0,
       "on": null,
-      "tags": [],
+      "tags": [
+        "breaks"
+      ],
       "flags": {}
     },
     {
       "id": "crate1",
       "type": "crate",
-      "x": 14,
-      "z": 13,
+      "x": 6,
+      "z": 18,
       "turn": 0,
       "on": null,
       "tags": [
@@ -324,8 +318,8 @@
     {
       "id": "books1",
       "type": "books",
-      "x": 14,
-      "z": 13,
+      "x": 6,
+      "z": 18,
       "turn": 0,
       "on": "crate1",
       "tags": [
@@ -334,58 +328,36 @@
       "flags": {}
     },
     {
-      "id": "skPendant1",
-      "type": "skPendant",
-      "x": 4,
-      "z": 3,
-      "turn": 0,
+      "id": "grWorkbench1",
+      "type": "grWorkbench",
+      "x": 12,
+      "z": 18,
+      "turn": 2,
       "on": null,
       "tags": [
-        "light"
+        "surface"
       ],
-      "state": "on",
-      "flags": {
-        "on": true
-      },
-      "colourway": "mallTeal"
+      "flags": {}
     },
     {
-      "id": "skPendant2",
-      "type": "skPendant",
-      "x": 11,
-      "z": 3,
-      "turn": 0,
-      "on": null,
+      "id": "vtScopeBench1",
+      "type": "vtScopeBench",
+      "x": 13,
+      "z": 18,
+      "turn": 2,
+      "on": "grWorkbench1",
       "tags": [
-        "light"
+        "swap"
       ],
-      "state": "on",
       "flags": {
-        "on": true
-      },
-      "colourway": "mallTeal"
-    },
-    {
-      "id": "skPendant3",
-      "type": "skPendant",
-      "x": 7,
-      "z": 8,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      },
-      "colourway": "mallTeal"
+        "alt": true
+      }
     },
     {
       "id": "dc_spill1",
       "type": "dc_spill",
-      "x": 4,
-      "z": 9,
+      "x": 5,
+      "z": 12,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -396,38 +368,38 @@
     {
       "kind": "start",
       "x": 0.0,
-      "z": 2.7,
+      "z": 4.0,
       "facing": 180
     },
     {
       "kind": "exit",
       "x": 0.0,
-      "z": 3.25,
+      "z": 4.75,
       "facing": 0
     },
     {
       "kind": "exit",
-      "x": 0.0,
-      "z": -0.2,
-      "facing": 180
-    },
-    {
-      "kind": "npc",
-      "x": 1.6,
-      "z": -2.3,
+      "x": -3.2,
+      "z": 2.7,
       "facing": 0
     },
     {
       "kind": "npc",
       "x": 2.6,
-      "z": 0.6,
+      "z": 0.2,
       "facing": 90
     },
     {
+      "kind": "npc",
+      "x": -2.1,
+      "z": -1.0,
+      "facing": 270
+    },
+    {
       "kind": "chest",
-      "x": -3.4,
-      "z": 2.8,
-      "facing": 90
+      "x": 4.2,
+      "z": 4.4,
+      "facing": 270
     }
   ]
 }

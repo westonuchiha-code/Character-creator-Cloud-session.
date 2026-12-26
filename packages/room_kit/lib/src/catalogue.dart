@@ -21,6 +21,8 @@ import 'adventure_props.dart';
 import 'bunker_props.dart';
 import 'grave_props.dart';
 import 'hall_props.dart';
+import 'lab_props.dart';
+import 'rail_props.dart';
 import 'shore_props.dart';
 import 'inn_props.dart';
 import 'tavern_props.dart';
@@ -1329,6 +1331,8 @@ final roomObjects = <RoomObjectType>[
   ...hallObjects,
   ...shoreObjects,
   ...graveObjects,
+  ...railObjects,
+  ...labObjects,
   ...innObjects,
   ...workshopObjects,
   ...townSquareObjects,

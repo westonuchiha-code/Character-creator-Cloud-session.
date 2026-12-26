@@ -820,5 +820,6 @@
       "z": -5.0,
       "facing": 0
     }
-  ]
+  ],
+  "backdrop": "woodedHills"
 }

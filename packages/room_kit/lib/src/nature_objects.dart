@@ -29,6 +29,8 @@ import 'adventure_props.dart';
 import 'bunker_props.dart';
 import 'grave_props.dart';
 import 'hall_props.dart';
+import 'lab_props.dart';
+import 'rail_props.dart';
 import 'shore_props.dart';
 import 'inn_props.dart';
 import 'tavern_props.dart';
@@ -1557,6 +1559,8 @@ final natureSlots = <String, List<ColourSlot>>{
   ...hallSlots,
   ...shoreSlots,
   ...graveSlots,
+  ...railSlots,
+  ...labSlots,
   ...innSlots,
   ...workshopSlots,
   ...townSquareSlots,
@@ -1776,6 +1780,8 @@ final natureColourways = <String, List<RoomColourway>>{
   ...hallColourways,
   ...shoreColourways,
   ...graveColourways,
+  ...railColourways,
+  ...labColourways,
   ...innColourways,
   ...workshopColourways,
   ...townSquareColourways,

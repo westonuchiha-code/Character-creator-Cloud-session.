@@ -1638,7 +1638,17 @@ final bunkerObjects = <RoomObjectType>[
   RoomObjectType('bkHatch', 'Round floor hatch', 'Bunker', 3, 3, 0.3, _hatch),
   RoomObjectType('bkBunk', 'Steel bunk', 'Bunker', 2, 4, 1.8, _bunk),
   RoomObjectType('bkLockers', 'Locker row', 'Bunker', 3, 1, 1.95, _lockers),
-  RoomObjectType('bkTrack', 'Railway track', 'Bunker', 4, 4, 0.3, _track),
+  // (A covering: wagons stand over it, their wheels on its rails.)
+  RoomObjectType(
+    'bkTrack',
+    'Railway track',
+    'Bunker',
+    4,
+    4,
+    0.3,
+    _track,
+    cover: true,
+  ),
   RoomObjectType('bkBuffer', 'Buffer stop', 'Bunker', 4, 3, 1.24, _buffer),
   RoomObjectType(
     'bkSignal',

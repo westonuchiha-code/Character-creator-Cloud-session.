@@ -2,11 +2,11 @@
   "kind": "room",
   "version": 5,
   "name": "Railway yard",
-  "width": 40,
-  "depth": 24,
+  "width": 52,
+  "depth": 36,
   "cell": 0.5,
   "height": 2.6,
-  "floor": "phGravel",
+  "floor": "phEarth",
   "walls": "hedge",
   "ceiling": "whitePlaster",
   "outdoor": true,
@@ -17,9 +17,9 @@
     {
       "id": "bkTrack1",
       "type": "bkTrack",
-      "x": 14,
-      "z": 0,
-      "turn": 0,
+      "x": 0,
+      "z": 3,
+      "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
@@ -27,9 +27,9 @@
     {
       "id": "bkTrack2",
       "type": "bkTrack",
-      "x": 14,
-      "z": 4,
-      "turn": 0,
+      "x": 4,
+      "z": 3,
+      "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
@@ -37,9 +37,9 @@
     {
       "id": "bkTrack3",
       "type": "bkTrack",
-      "x": 14,
-      "z": 8,
-      "turn": 0,
+      "x": 8,
+      "z": 3,
+      "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
@@ -47,44 +47,19 @@
     {
       "id": "bkTrack4",
       "type": "bkTrack",
-      "x": 14,
-      "z": 12,
-      "turn": 0,
+      "x": 12,
+      "z": 3,
+      "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
-    },
-    {
-      "id": "bkBuffer1",
-      "type": "bkBuffer",
-      "x": 14,
-      "z": 16,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "bkSignal1",
-      "type": "bkSignal",
-      "x": 19,
-      "z": 14,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
     },
     {
       "id": "bkTrack5",
       "type": "bkTrack",
-      "x": 22,
-      "z": 0,
-      "turn": 0,
+      "x": 16,
+      "z": 3,
+      "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
@@ -92,9 +67,9 @@
     {
       "id": "bkTrack6",
       "type": "bkTrack",
-      "x": 22,
-      "z": 4,
-      "turn": 0,
+      "x": 20,
+      "z": 3,
+      "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
@@ -102,9 +77,9 @@
     {
       "id": "bkTrack7",
       "type": "bkTrack",
-      "x": 22,
-      "z": 8,
-      "turn": 0,
+      "x": 24,
+      "z": 3,
+      "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
@@ -112,28 +87,104 @@
     {
       "id": "bkTrack8",
       "type": "bkTrack",
-      "x": 22,
-      "z": 12,
-      "turn": 0,
+      "x": 28,
+      "z": 3,
+      "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
     },
     {
-      "id": "bkBuffer2",
-      "type": "bkBuffer",
-      "x": 22,
-      "z": 16,
-      "turn": 0,
+      "id": "bkTrack9",
+      "type": "bkTrack",
+      "x": 32,
+      "z": 3,
+      "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
     },
     {
-      "id": "bkSignal2",
-      "type": "bkSignal",
+      "id": "bkTrack10",
+      "type": "bkTrack",
+      "x": 36,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkTrack11",
+      "type": "bkTrack",
+      "x": 40,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkTrack12",
+      "type": "bkTrack",
+      "x": 44,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkTrack13",
+      "type": "bkTrack",
+      "x": 48,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rwEngine1",
+      "type": "rwEngine",
       "x": 27,
-      "z": 14,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "rwVan1",
+      "type": "rwVan",
+      "x": 16,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rwVan2",
+      "type": "rwVan",
+      "x": 5,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "sea"
+    },
+    {
+      "id": "rwStation1",
+      "type": "rwStation",
+      "x": 14,
+      "z": 8,
       "turn": 0,
       "on": null,
       "tags": [
@@ -145,66 +196,22 @@
       }
     },
     {
-      "id": "avScaffold1",
-      "type": "avScaffold",
-      "x": 28,
-      "z": 2,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "avWarnPosts1",
-      "type": "avWarnPosts",
-      "x": 18,
-      "z": 20,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "wcDrum1",
-      "type": "wcDrum",
-      "x": 2,
-      "z": 2,
+      "id": "tsBench1",
+      "type": "tsBench",
+      "x": 25,
+      "z": 11,
       "turn": 0,
       "on": null,
       "tags": [
-        "surface"
-      ],
-      "flags": {}
-    },
-    {
-      "id": "wcDrum2",
-      "type": "wcDrum",
-      "x": 4,
-      "z": 2,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "surface"
-      ],
-      "flags": {}
-    },
-    {
-      "id": "wcDrumTable1",
-      "type": "wcDrumTable",
-      "x": 3,
-      "z": 5,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "surface"
+        "seat"
       ],
       "flags": {}
     },
     {
       "id": "tkCrate1",
       "type": "tkCrate",
-      "x": 8,
-      "z": 1,
+      "x": 11,
+      "z": 9,
       "turn": 0,
       "on": null,
       "tags": [
@@ -215,8 +222,8 @@
     {
       "id": "tkCrate2",
       "type": "tkCrate",
-      "x": 8,
-      "z": 3,
+      "x": 11,
+      "z": 11,
       "turn": 0,
       "on": null,
       "tags": [
@@ -225,60 +232,10 @@
       "flags": {}
     },
     {
-      "id": "wcTyres1",
-      "type": "wcTyres",
-      "x": 10,
-      "z": 6,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "wcSandbags1",
-      "type": "wcSandbags",
-      "x": 2,
-      "z": 12,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "wcSandbags2",
-      "type": "wcSandbags",
-      "x": 6,
-      "z": 12,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "wcTent1",
-      "type": "wcTent",
-      "x": 32,
-      "z": 14,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "wcSacks1",
-      "type": "wcSacks",
-      "x": 34,
-      "z": 8,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "wcCrateTable1",
-      "type": "wcCrateTable",
-      "x": 30,
-      "z": 10,
+      "id": "vgBarrel1",
+      "type": "vgBarrel",
+      "x": 9,
+      "z": 11,
       "turn": 0,
       "on": null,
       "tags": [
@@ -287,35 +244,10 @@
       "flags": {}
     },
     {
-      "id": "tvBottles1",
-      "type": "tvBottles",
-      "x": 31,
-      "z": 10,
-      "turn": 0,
-      "on": "wcCrateTable1",
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "avCampfire1",
-      "type": "avCampfire",
-      "x": 28,
-      "z": 16,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
-    },
-    {
       "id": "tsTwinLamp1",
       "type": "tsTwinLamp",
-      "x": 12,
-      "z": 20,
+      "x": 26,
+      "z": 8,
       "turn": 0,
       "on": null,
       "tags": [
@@ -330,8 +262,8 @@
     {
       "id": "tsTwinLamp2",
       "type": "tsTwinLamp",
-      "x": 27,
-      "z": 20,
+      "x": 6,
+      "z": 10,
       "turn": 0,
       "on": null,
       "tags": [
@@ -344,10 +276,304 @@
       "colourway": "black"
     },
     {
-      "id": "wlShrub1",
-      "type": "wlShrub",
-      "x": 37,
-      "z": 2,
+      "id": "bkTrack14",
+      "type": "bkTrack",
+      "x": 24,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkTrack15",
+      "type": "bkTrack",
+      "x": 28,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkTrack16",
+      "type": "bkTrack",
+      "x": 32,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkTrack17",
+      "type": "bkTrack",
+      "x": 36,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkTrack18",
+      "type": "bkTrack",
+      "x": 40,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkTrack19",
+      "type": "bkTrack",
+      "x": 44,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkTrack20",
+      "type": "bkTrack",
+      "x": 48,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkBuffer1",
+      "type": "bkBuffer",
+      "x": 21,
+      "z": 17,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rwOpen1",
+      "type": "rwOpen",
+      "x": 27,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rwTanker1",
+      "type": "rwTanker",
+      "x": 38,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bkSignal1",
+      "type": "bkSignal",
+      "x": 21,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "bkSignal2",
+      "type": "bkSignal",
+      "x": 45,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avScaffold1",
+      "type": "avScaffold",
+      "x": 40,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcSacks1",
+      "type": "wcSacks",
+      "x": 34,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum1",
+      "type": "wcDrum",
+      "x": 38,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum2",
+      "type": "wcDrum",
+      "x": 31,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "rust"
+    },
+    {
+      "id": "wcTent1",
+      "type": "wcTent",
+      "x": 4,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avCampfire1",
+      "type": "avCampfire",
+      "x": 13,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "wcDrumTable1",
+      "type": "wcDrumTable",
+      "x": 16,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles1",
+      "type": "tvBottles",
+      "x": 16,
+      "z": 22,
+      "turn": 0,
+      "on": "wcDrumTable1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcCrateTable1",
+      "type": "wcCrateTable",
+      "x": 12,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres1",
+      "type": "wcTyres",
+      "x": 2,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres2",
+      "type": "wcTyres",
+      "x": 4,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avWarnPosts1",
+      "type": "avWarnPosts",
+      "x": 31,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avCart1",
+      "type": "avCart",
+      "x": 38,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcSandbags1",
+      "type": "wcSandbags",
+      "x": 44,
+      "z": 26,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgSignpost1",
+      "type": "vgSignpost",
+      "x": 30,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wlStones1",
+      "type": "wlStones",
+      "x": 44,
+      "z": 30,
       "turn": 0,
       "on": null,
       "tags": [
@@ -358,10 +584,24 @@
       }
     },
     {
-      "id": "wlStones1",
-      "type": "wlStones",
-      "x": 36,
-      "z": 20,
+      "id": "wlShrub1",
+      "type": "wlShrub",
+      "x": 48,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlShrub2",
+      "type": "wlShrub",
+      "x": 1,
+      "z": 16,
       "turn": 0,
       "on": null,
       "tags": [
@@ -374,8 +614,8 @@
     {
       "id": "wlDryBush1",
       "type": "wlDryBush",
-      "x": 1,
-      "z": 20,
+      "x": 2,
+      "z": 12,
       "turn": 0,
       "on": null,
       "tags": [
@@ -386,40 +626,57 @@
       }
     },
     {
-      "id": "vgSignpost1",
-      "type": "vgSignpost",
-      "x": 4,
-      "z": 18,
+      "id": "wlDryBush2",
+      "type": "wlDryBush",
+      "x": 36,
+      "z": 31,
       "turn": 0,
       "on": null,
-      "tags": [],
-      "flags": {}
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
     }
   ],
   "marks": [
     {
       "kind": "start",
-      "x": -8.0,
-      "z": 5.0,
+      "x": 0.0,
+      "z": 7.6,
       "facing": 180
-    },
-    {
-      "kind": "exit",
-      "x": -8.0,
-      "z": 5.75,
-      "facing": 0
     },
     {
       "kind": "exit",
       "x": 0.0,
-      "z": -5.75,
-      "facing": 180
+      "z": 8.75,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -12.75,
+      "z": -6.5,
+      "facing": 270
     },
     {
       "kind": "npc",
-      "x": 4.0,
-      "z": 1.0,
+      "x": -3.5,
+      "z": -1.6,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 5.0,
+      "z": 3.6,
+      "facing": 180
+    },
+    {
+      "kind": "chest",
+      "x": 11.5,
+      "z": 6.5,
       "facing": 270
     }
-  ]
+  ],
+  "backdrop": "mesas"
 }
