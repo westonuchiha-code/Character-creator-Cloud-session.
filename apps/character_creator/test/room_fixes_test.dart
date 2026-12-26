@@ -324,7 +324,8 @@ void main() {
     final dialog = tester.state<LoadDialogState<(RoomDesign, bool)>>(
       find.byType(LoadDialog<(RoomDesign, bool)>),
     );
-    expect(dialog.widget.tabs[dialog.tab].label, 'My rooms 1');
+    expect(dialog.widget.tabs[dialog.tab].label, 'My rooms');
+    expect(find.text('MY ROOMS 1'), findsOneWidget);
     expect(find.text('Zebra room'), findsOneWidget);
     await tester.tap(find.text('Zebra room'));
     await answerName(tester, '', ask: false);
