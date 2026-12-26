@@ -604,3 +604,4 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 84. Owner feels flooded with questions. Told Realistic: push questions to main only, owner only for looks; PUSH NOW for its 7 commits after 23:35.
 85. 00:40 PUSH NOW to skirt (cloth-physics-3a, 15 commits). Realistic never pushed its 7 (idle on owner look question).
 86. 00:39 cloth-physics-3a PUSHED 77789d7 (15 + merge). Skirt: brush Q5 clear collar eyes -> one more Opus pass; legwear_shoe_fit report-only -> enforce limits.
+87. 01:35 PUSH NOW re-sent to Realistic (9 commits). It asks the owner whether to check how much of the Character Creator wardrobe works on realistic bodies.
