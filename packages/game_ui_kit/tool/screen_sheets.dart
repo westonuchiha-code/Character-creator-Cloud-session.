@@ -114,4 +114,140 @@ void main(List<String> args) {
     for (final t in [uiThemes[0], uiThemes[5], uiThemes[2]])
       (t.id, [still(panel(t)), still(mail(t))]),
   ], scale: 3);
+
+  // The second batch.
+  final plain2 = screens2PlainPieces();
+  List<UiPiece> of2(bool Function(UiPiece) f) => plain2.where(f).toList();
+  write('screen2_icons', [
+    ('status', of2((p) => p.group == 'Status')),
+    ('shop', of2((p) => p.group == 'Icons')),
+    ('equip ghosts', of2((p) => p.id == 'equip_ghost')),
+    ('markers', of2((p) => p.group == markerGroup)),
+  ], scale: 5);
+  write('screen2_transitions', [
+    for (final p in of2((p) => p.id.startsWith('transition_')))
+      (p.id.substring(11), [p]),
+  ], scale: 2);
+  write('screen2_pieces', [
+    for (final t in uiThemes) (t.id, screens2ThemedPieces(t)),
+  ], scale: 2);
+
+  LaidOutPiece laid(UiTheme t, String id) =>
+      screens2ThemedPieces(t).firstWhere((p) => p.id == id) as LaidOutPiece;
+  UiPiece piece(UiTheme t, String id) =>
+      screens2ThemedPieces(t).firstWhere((p) => p.id == id);
+  final itemIcons = {for (final p in screenPlainPieces()) p.id: p.frames[0]};
+  void words(Px out, UiArea a, String text, int c, {bool right = false}) {
+    final w = textPx(text, 'small', c);
+    out.paste(w, right ? a.x + a.w - w.w : a.x, a.y + (a.h - w.h) ~/ 2);
+  }
+
+  // A shop: tabs, rows, the money counter.
+  Px shop(UiTheme t) {
+    final out = windowPx(t, 170, 112);
+    final tab = piece(t, 'shop_tab');
+    for (final (i, word) in ['BUY', 'SELL'].indexed) {
+      final f = stretchSlice(tab.frames[i == 0 ? 1 : 0], tab.slice!, 40, 15);
+      out.paste(f, 8 + i * 42, 6);
+      final w = textPx(word, 'small', i == 0 ? t.ink : t.label);
+      out.paste(w, 8 + i * 42 + (40 - w.w) ~/ 2, 10);
+    }
+    final money = laid(t, 'money_counter');
+    final m = money.frames[0].copy();
+    words(m, money.areas['amount']!, '4850', t.label, right: true);
+    out.paste(m, 170 - 68, 5);
+    final row = laid(t, 'shop_row');
+    for (final (i, (icon, name, price)) in [
+      ('item_medicine', 'Repair kit', '120'),
+      ('item_ammo', 'Shells x10', '60'),
+      ('item_fuel', 'Fuel can', '45'),
+      ('item_part', 'Engine part', '9000'),
+    ].indexed) {
+      const w = 154;
+      final state = i == 1 ? 1 : (i == 3 ? 2 : 0);
+      final f = stretchSlice(row.frames[state], row.slice!, w, 22);
+      final a = row.areas;
+      f.paste(itemIcons[icon]!, a['icon']!.x, a['icon']!.y);
+      final ink = state == 1 ? t.ink : (state == 2 ? t.grey[0] : t.label);
+      final grow = w - row.width;
+      words(f, (x: a['name']!.x, y: a['name']!.y, w: 80, h: 8), name, ink);
+      final pr = a['price']!;
+      words(
+        f,
+        (x: pr.x + grow, y: pr.y, w: pr.w, h: pr.h),
+        price,
+        state == 2 ? t.grey[2] : t.label,
+        right: true,
+      );
+      out.paste(f, 8, 22 + i * 21);
+    }
+    return out;
+  }
+
+  // Equipment: slots with ghosts, items, the selected and a locked one.
+  Px equip(UiTheme t) {
+    final out = windowPx(t, 92, 64);
+    final slot = laid(t, 'equip_slot');
+    final ghosts = plain2.firstWhere((p) => p.id == 'equip_ghost');
+    final spec = [
+      (1, 'item_gun'),
+      (0, ''),
+      (2, 'item_armour'),
+      (0, ''),
+      (0, ''),
+      (3, ''),
+    ];
+    for (final (i, (state, icon)) in spec.indexed) {
+      final f = slot.frames[state].copy();
+      final a = slot.areas['item']!;
+      if (icon.isNotEmpty) {
+        f.paste(itemIcons[icon]!, a.x, a.y);
+      } else if (state == 0) {
+        f.paste(ghosts.frames[i], a.x + 2, a.y + 2);
+      }
+      out.paste(f, 8 + (i % 3) * 26, 8 + (i ~/ 3) * 26);
+    }
+    return out;
+  }
+
+  Px banner(UiTheme t) {
+    final b = piece(t, 'place_banner');
+    final out = stretchSlice(b.frames[0], b.slice!, 124, 20);
+    final w = textPx('RUST HOLLOW', 'small', t.label);
+    out.paste(w, (124 - w.w) ~/ 2, 6);
+    return out;
+  }
+
+  Px saves(UiTheme t) {
+    final out = windowPx(t, 166, 136);
+    final slot = laid(t, 'save_slot');
+    for (var i = 0; i < 3; i++) {
+      final state = i == 0 ? 2 : (i == 1 ? 1 : 0);
+      final f = stretchSlice(slot.frames[state], slot.slice!, 150, 40);
+      final a = slot.areas;
+      if (state != 0) {
+        final ink = state == 2 ? t.ink : t.label;
+        words(f, a['title']!, i == 0 ? 'File 1  Lv 12' : 'File 2  Lv 7', ink);
+        words(f, a['place']!, i == 0 ? 'Rust Hollow' : 'Salt Flats', ink);
+        words(f, a['time']!, i == 0 ? '12:40' : '5:02', ink);
+        final pic = a['picture']!;
+        f.paste(
+          itemIcons[i == 0 ? 'item_hat' : 'item_key']!,
+          pic.x + 4,
+          pic.y + 4,
+        );
+      } else {
+        words(f, a['title']!, 'Empty', t.grey[2]);
+      }
+      out.paste(f, 8, 6 + i * 42);
+    }
+    return out;
+  }
+
+  write('screens2_in_use', [
+    for (final t in [uiThemes[0], uiThemes[5], uiThemes[2]]) ...[
+      (t.id, [still(shop(t)), still(saves(t))]),
+      ('', [still(equip(t)), still(banner(t))]),
+    ],
+  ], scale: 3);
 }

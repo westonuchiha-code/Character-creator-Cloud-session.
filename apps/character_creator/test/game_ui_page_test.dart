@@ -140,14 +140,18 @@ void main() {
       await press(PadButton.left);
       expect(page.theme.id, uiThemes[0].id);
 
-      // LB from the first group wraps to the last two: the screens and
-      // the item kinds, a picture of each.
+      // LB from the first group wraps to the last three: the map
+      // markers, the screens and the item kinds, a picture of each.
+      await press(PadButton.l1);
+      expect(uiGroups[page.group], markerGroup);
+      await shot('markers');
       await press(PadButton.l1);
       expect(uiGroups[page.group], screenGroup);
       await shot('screens');
       await press(PadButton.l1);
       expect(uiGroups[page.group], itemKindGroup);
       await shot('item_kinds');
+      await press(PadButton.r1);
       await press(PadButton.r1);
       await press(PadButton.r1);
       expect(page.group, 0);

@@ -65,7 +65,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
-| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, item kinds, windows, bars, loading animations, the racing HUD in ten styles, wanted poster, vehicle panel, mail window | (pictures) | `.png` strip + `.ui.json` |
+| Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, item kinds, windows, bars, loading animations, the racing HUD in ten styles, wanted poster, vehicle panel, mail window, shop rows, equipment and save slots, map markers, battle screen changes | (pictures) | `.png` strip + `.ui.json` |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
@@ -3800,9 +3800,11 @@ Groups (LB/RB flip them):
   yellow and a red burst to put behind a big hit.
 - **Icons**: menu commands (attack, magic, skills, items, defend, run,
   equip, status, save, map, settings, party, back, close, confirm, talk,
-  look, use, get in, get out) and a mail envelope (closed, open).
+  look, use, get in, get out), a mail envelope (closed, open), and buy,
+  sell and money for a shop.
 - **Status**: poison, sleep, stun, burn, freeze, silence, blind, regen,
-  haste, slow, attack up/down, defense up/down.
+  haste, slow, attack up/down, defense up/down, paralysis, confusion,
+  acid, part broken, out of shells.
 - **Windows**: windows, border-only windows, sunk panels, title plates, a
   speech tail, portrait frames, turn-order slots (ally, current, enemy).
 - **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).
@@ -3821,6 +3823,17 @@ Groups (LB/RB flip them):
   broken, none) on their own, a mail window with an envelope on its
   header strip, and a "new" badge (dot, sparkle, or the word NEW). The
   exported `.ui.json` says where the game's own picture and words go.
+  Also here: a **money counter**; a **shop row** (normal, selected,
+  disabled) with a slot for the item's icon and a price field, and a
+  **tab** for Buy / Sell; an **equipment slot** (empty, filled, selected,
+  locked) with grey signs for what an empty one is for (weapon, head,
+  body, hands, feet, accessory); a **place-name banner**; a **save
+  slot** (empty, filled, selected) with a picture field and three lines;
+  and four **screen changes into battle** (iris, slashes, blinds,
+  squares) to stretch over the whole screen.
+- **Map markers**: round markers for an item shop, weapon shop, armour
+  shop, parts shop, inn, bar, medic, fuel, save point, exit and a wanted
+  target, each its own colour and sign.
 
 Left and right change the **theme**: PS1 Blue, Clean Glass, Parchment,
 Neon Arcade, Candy Pop, Iron & Ember. Prompts, numbers and icons keep

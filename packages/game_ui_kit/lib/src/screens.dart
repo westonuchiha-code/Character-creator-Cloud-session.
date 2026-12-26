@@ -16,6 +16,8 @@ import 'piece.dart';
 import 'theme.dart';
 import 'windows.dart' show windowPx;
 
+part 'screens2.dart';
+
 /// The groups this file adds.
 const itemKindGroup = 'Item kinds';
 const screenGroup = 'Screens';
@@ -818,7 +820,7 @@ List<UiPiece> screenThemedPieces(UiTheme t) {
       pivot: (10, 6),
       about:
           '"New" badge for a list row or an icon\'s corner: a dot, a '
-          'burst with !, and the word NEW',
+          'sparkle, and the word NEW',
     ),
   ];
 }

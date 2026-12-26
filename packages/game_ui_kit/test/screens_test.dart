@@ -10,7 +10,11 @@ void main() {
   UiPiece plain(String id) => plainPieces().firstWhere((p) => p.id == id);
 
   test('the new groups come last and the pieces asked for are there', () {
-    expect(uiGroups.sublist(uiGroups.length - 2), [itemKindGroup, screenGroup]);
+    expect(uiGroups.sublist(uiGroups.length - 3), [
+      itemKindGroup,
+      screenGroup,
+      markerGroup,
+    ]);
     final ids = {for (final p in plainPieces()) p.id};
     // Commands: the old ones and the new ones together cover the list.
     for (final c in [
@@ -40,7 +44,17 @@ void main() {
           for (final p in themedPieces(t))
             if (p.group == screenGroup) p.id,
         ],
-        ['vehicle_panel', 'mail_window', 'badge_new'],
+        [
+          'vehicle_panel',
+          'mail_window',
+          'badge_new',
+          'money_counter',
+          'shop_row',
+          'shop_tab',
+          'equip_slot',
+          'place_banner',
+          'save_slot',
+        ],
         reason: t.id,
       );
     }
