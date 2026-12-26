@@ -13,6 +13,19 @@ String newSaveId() =>
 final _rng = Random();
 final _idShape = RegExp(r'^[a-z0-9]{1,40}$');
 
+/// The design in a file's [bytes], [read] by the creator's own reader
+/// (null: something else, or broken).
+T? readDesign<T extends Object>(
+  List<int> bytes,
+  T? Function(List<int> bytes) read,
+) {
+  try {
+    return read(bytes);
+  } on Object {
+    return null; // (Broken anywhere inside.)
+  }
+}
+
 /// Which save a design is (null: none yet). One is shared by every step
 /// of a design's making, so saving it names them all.
 class SaveSlot {

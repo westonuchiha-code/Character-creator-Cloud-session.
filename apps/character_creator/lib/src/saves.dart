@@ -10,7 +10,7 @@ import 'package:room_kit/room_kit.dart' show RoomDesign;
 
 import 'library.dart';
 
-export 'saved_library.dart' show newSaveId;
+export 'saved_library.dart' show newSaveId, readDesign;
 import 'pad_core.dart';
 import 'rides/ride_controller.dart';
 import 'weapons/weapon_controller.dart';
@@ -1048,7 +1048,8 @@ class LockerPickDialog extends StatefulWidget {
   final AssetLocker locker;
   final PadKind? pad;
 
-  /// Only these kinds (null: all the creator's).
+  /// Only these kinds (null: what the character's, ride's and weapon's
+  /// screens load: [isCreation]).
   final Set<String>? kinds;
 
   @override
@@ -1090,9 +1091,9 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
       final mine =
           all
               .where(
-                (a) =>
-                    isCreation(a) &&
-                    (kinds == null || kinds.contains(a.extra['kind'])),
+                (a) => kinds == null
+                    ? isCreation(a)
+                    : kinds.contains(a.extra['kind']),
               )
               .toList()
             ..sort((a, b) => b.created.compareTo(a.created));

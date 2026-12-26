@@ -339,7 +339,7 @@ class CreatorHomeState extends State<CreatorHome>
       final w = weaponFromBytes(bytes);
       ctl.set(ctl.design.withWeapon(w.carry!, w));
       sfx.play(Blip.select);
-    } on FormatException {
+    } on Object {
       _snack('"${info.name}" is not a weapon');
     }
   }
@@ -686,6 +686,8 @@ class CreatorHomeState extends State<CreatorHome>
       sfx.play(Blip.select);
     } on FormatException catch (e) {
       _snack('Not a character, a ride or a weapon: ${e.message}');
+    } on Object {
+      _snack('It is broken: there is nothing to load in it');
     }
   }
 

@@ -321,12 +321,14 @@ class VehicleHomeState extends State<VehicleHome>
       context,
       locker,
       pad: inputMode == InputMode.pad ? padKind : null,
+      kinds: const {VehicleDesign.kind},
     );
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
-    if (isVehicleBytes(bytes)) {
-      ctl.load(vehicleFromBytes(bytes));
+    final d = readDesign(bytes, vehicleFromBytes);
+    if (d != null) {
+      ctl.load(d);
       ctl.startSlot();
       sfx.play(Blip.select);
     } else {

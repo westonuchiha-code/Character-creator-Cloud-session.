@@ -362,11 +362,12 @@ class MonsterHomeState extends State<MonsterHome>
       context,
       locker,
       pad: inputMode == InputMode.pad ? padKind : null,
+      kinds: const {MonsterDesign.kind},
     );
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
-    final d = monsterFromBytes(bytes);
+    final d = readDesign(bytes, monsterFromBytes);
     if (d != null) {
       ctl.load(d);
       ctl.startSlot();

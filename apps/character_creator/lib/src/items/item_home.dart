@@ -333,12 +333,14 @@ class ItemHomeState extends State<ItemHome> with CreatorInput<ItemHome> {
       context,
       locker,
       pad: inputMode == InputMode.pad ? padKind : null,
+      kinds: const {GameItemDesign.kind},
     );
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
-    if (isItemBytes(bytes)) {
-      ctl.load(itemFromBytes(bytes));
+    final d = readDesign(bytes, itemFromBytes);
+    if (d != null) {
+      ctl.load(d);
       ctl.startSlot();
       sfx.play(Blip.select);
     } else {

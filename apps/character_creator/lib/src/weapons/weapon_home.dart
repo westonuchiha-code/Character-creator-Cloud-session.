@@ -397,7 +397,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
       } else {
         widget.onLoadCharacter(characterFromBytes(bytes));
       }
-    } on FormatException {
+    } on Object {
       _snack('"${info.name}" is not a weapon, a ride or a character');
     }
   }

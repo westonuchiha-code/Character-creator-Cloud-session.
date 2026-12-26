@@ -394,7 +394,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
         // (A character: the creator goes back to it.)
         widget.onLoadCharacter(characterFromBytes(bytes));
       }
-    } on FormatException {
+    } on Object {
       _snack('"${info.name}" is not a ride, a weapon or a character');
     }
   }

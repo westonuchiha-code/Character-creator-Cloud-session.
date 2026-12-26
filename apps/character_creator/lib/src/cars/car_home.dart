@@ -430,12 +430,14 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       context,
       locker,
       pad: inputMode == InputMode.pad ? padKind : null,
+      kinds: const {CarDesign.kind},
     );
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
-    if (isCarBytes(bytes)) {
-      ctl.load(carFromBytes(bytes));
+    final d = readDesign(bytes, carFromBytes);
+    if (d != null) {
+      ctl.load(d);
       ctl.startSlot();
       sfx.play(Blip.select);
     } else {
