@@ -83,7 +83,7 @@ class MonsterShot {
 Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'bat') return _batShots(m);
   if (m.design.type == 'rat') return _ratShots(m);
-  if (m.design.type == 'dog') return _dogShots(m);
+  if (m.design.type == 'dog' || m.design.type == 'cat') return _dogShots(m);
   if (m.design.type == 'slime') return _slimeShots(m);
   if (m.design.type == 'scorpionCrab') return _scorpionCrabShots(m);
   if (m.design.type == 'mushroom') return _mushroomShots(m);
@@ -202,7 +202,7 @@ Map<String, MonsterShot> _ratShots(MonsterModel m) {
   };
 }
 
-/// A dog's shots: 'full' (front three-quarter), 'side' (its build and
+/// A dog's or cat's shots: 'full' (front three-quarter), 'side' (its build and
 /// legs), 'top' (from above), 'face', 'back' (the tail, from behind) and
 /// 'moves' (room for it to run, rear up and roll over).
 Map<String, MonsterShot> _dogShots(MonsterModel m) {

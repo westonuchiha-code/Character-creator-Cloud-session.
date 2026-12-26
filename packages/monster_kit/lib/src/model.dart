@@ -181,7 +181,7 @@ MonsterModel buildMonsterModel(
 ]) => switch (d.type) {
   'bat' => buildBatModel(d, look),
   'rat' => buildRatModel(d, look),
-  'dog' => buildDogModel(d, look),
+  'dog' || 'cat' => buildDogModel(d, look),
   'slime' => buildSlimeModel(d, look),
   'scorpionCrab' => buildScorpionCrabModel(d, look),
   'mushroom' => buildMushroomModel(d, look),

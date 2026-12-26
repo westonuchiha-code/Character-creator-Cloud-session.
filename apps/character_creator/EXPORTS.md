@@ -3067,7 +3067,7 @@ Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a dog, a slime, a scorpion / crab or a walking mushroom, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a dog, a cat, a slime, a scorpion / crab or a walking mushroom, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -3075,7 +3075,8 @@ against the file's own triangles, joints, attach points and clips by
 name, the design read back, engine3d reads it with every clip; bats:
 `packages/monster_kit/test/bat_test.dart`; rats:
 `packages/monster_kit/test/rat_test.dart`; dogs:
-`packages/monster_kit/test/dog_test.dart`; slimes:
+`packages/monster_kit/test/dog_test.dart`; cats:
+`packages/monster_kit/test/cat_test.dart`; slimes:
 `packages/monster_kit/test/slime_test.dart`).
 
 | What | Value |
@@ -3116,11 +3117,18 @@ name, the design read back, engine3d reads it with every clip; bats:
 | What | Value |
 |------|-------|
 | Ground | standing on all fours on Y = 0 at rest, its hips (`body`) over X = Z = 0, nose toward +Z |
-| Nodes | one skeleton for every dog: `body` (the root, at the hips), `loin`, `chest`, `neck`, `head`, `jaw`, `tongue`, `earL`/`earR` and `earTipL`/`earTipR`, `tail1`-`tail5`; front legs on `chest`: `shoulder`, `elbow`, `wrist`, `pawF` (+ `L`/`R`); hind legs on `body`: `hip`, `knee`, `hock`, `pawH` (+ `L`/`R`). The elbow points back, the knee forward (up by the belly), the hock back |
+| Nodes | one skeleton for every dog: `body` (the root, at the hips), `loin`, `chest`, `neck`, `head`, `jaw`, `tongue`, `lidL`/`lidR` (the eyelids: open at rest, shut by turning down over the eye), `earL`/`earR` and `earTipL`/`earTipR`, `tail1`-`tail5`; front legs on `chest`: `shoulder`, `elbow`, `wrist`, `pawF` (+ `L`/`R`); hind legs on `body`: `hip`, `knee`, `hock`, `pawH` (+ `L`/`R`). The elbow points back, the knee forward (up by the belly), the hock back |
 | Skin | the trunk and neck follow `body`, `loin`, `chest`, `neck` and the legs' top joints; each leg its own joints; the ears and tail theirs (up to 4 joints a vertex). Head, jaw, tongue, paws, collar and fur tufts ride one joint each |
 | Attach points | `mouth`, `head_top` (on `head`), `core` (on `loin`), `back` (on top, for a rider or a load), `tail_tip` (on `tail5`), `collar` (under the throat, for a lead or a tag) |
 | Clips | friendly set (`group` `field`): `idle` (standing), `walk`, `trot`, `run` (a gallop), `creep` (low, stalking), `sniff` (nose to the ground), `sit`, `lie`, `rest` (lying, head down), `sleep`, `bark` (three `bark` cues at `mouth`), `happy` (tail wag), `scratch`, `beg`, `nervous`, `scared`, `irritated`, `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat`, `attack` (a bite: `hit` at `mouth`), `castMagic` (a howl: `cast` at `mouth`), `hit`, `guard`, `dodge` (a hop aside; `rootOffset`), `ko` (falls on its side), `victory` (a play bow and a hop). Every id the rat has is here, so a battle that runs a rat runs a dog unchanged; a game picks either set, or both. `walk`, `trot`, `run` and `creep` play on the spot with a `rootSpeed`: moved at that speed along +Z, every paw on the ground stays where it stands (checked: under 0.4% of the dog's size, on every build and size) |
 | `game` | `rig` (`dog`), `bodyLength` (nose to rump), `height`, `shoulderHeight`, `build`, `coat`, `tail`, `collar`, `sizeClass` (`small`, `medium`, `large` by size) |
+
+**A cat** is a dog here (the same joints, skin and attach points) but for this:
+
+| What | Value |
+|------|-------|
+| Clips | friendly set (`group` `field`): `idle`, `walk`, `trot` (tail up), `run` (bounding), `creep` (a stalk, low), `sniff`, `sit` (upright, tail swept round), `loaf` (paws tucked under), `lie`, `rest`, `sleep` (eyes shut), `stretch` (front down, rump up, then a yawn), `groom` (washing a paw), `meow` (two `meow` cues at `mouth`), `happy` (tail up, treading), `scratch`, `pounce` (a wiggle and a leap; `rootOffset`, `land` at `mouth`), `nervous`, `scared`, `irritated` (tail lashing), `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat` (a hiss side-on, back arched), `attack` (a swipe and a bite: `hit` at `mouth`), `castMagic` (a yowl: `cast` at `mouth`), `hit`, `guard`, `dodge` (`rootOffset`), `ko`, `victory`. It has no `bark` or `beg`; every id the rat has is here. Steps are checked as the dog's are |
+| `game` | `rig` (`cat`) and the dog's keys; `sizeClass` `small`, `medium`, `large` for a cat |
 
 **A slime** differs from the spider where this says (the rest is the same):
 

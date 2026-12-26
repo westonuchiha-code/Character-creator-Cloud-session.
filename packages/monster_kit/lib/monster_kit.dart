@@ -11,11 +11,15 @@ export 'src/bat/moves.dart'
 export 'src/bat/parts.dart';
 export 'src/bat/rig.dart';
 export 'src/bat/spec.dart';
+export 'src/cat/parts.dart';
 export 'src/design.dart';
 export 'src/dog/moves.dart'
     show
         DogGait,
         DogMove,
+        catGait,
+        catMove,
+        catMoves,
         dogCreep,
         dogGait,
         dogMove,

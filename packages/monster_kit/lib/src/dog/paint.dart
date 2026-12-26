@@ -39,6 +39,7 @@ abstract final class DogTex {
   static const tuftCoat = TexRect(64, 96, 16, 16);
   static const tuftUnder = TexRect(80, 96, 16, 16);
   static const tuftPattern = TexRect(96, 96, 16, 16);
+  static const lid = TexRect(112, 96, 16, 16);
 }
 
 const _black = 0xFF000000, _white = 0xFFFFFFFF;
@@ -79,6 +80,10 @@ double _soft(double x, double a, double b) {
   final t = _ramp(x, a, b);
   return t * t * (3 - 2 * t);
 }
+
+/// A fixed number for each part, so its markings are the same on every
+/// machine.
+int _partSeed(String part) => part.codeUnits.fold(7, (a, c) => a * 31 + c);
 
 /// How much of each colour a place of the coat shows: (the pattern, the
 /// underside, the points), each 0..1 with soft edges. [part]: 'torso' (u
@@ -143,7 +148,7 @@ double _soft(double x, double a, double b) {
       for (var dy = -1; dy <= 1; dy++) {
         for (var dx = -1; dx <= 1; dx++) {
           final cx = gu.floor() + dx, cy = gv.floor() + dy;
-          final seed = part.hashCode & 0xFF;
+          final seed = _partSeed(part) & 0xFF;
           if (_hash(cx, cy, 41 + seed) < 0.42) continue;
           final px = cx + 0.25 + 0.5 * _hash(cx, cy, 43 + seed);
           final py = cy + 0.25 + 0.5 * _hash(cx, cy, 47 + seed);
@@ -163,6 +168,51 @@ double _soft(double x, double a, double b) {
             _soft(v + 0.1 * wob, vStop + 0.12, vStop + 0.24) *
             _soft(side + 0.1 * wob, 0.12, 0.3) *
             _soft(side, 0.95, 0.7);
+      }
+    case 'tabby':
+      // (A cat's stripes: bars down the sides from a dark line along the
+      // back, rings round the legs and tail, lines over the forehead and
+      // from the eyes.)
+      if (part == 'tail') {
+        pat = _soft(math.sin(u * 30) + 0.4 * wob, 0.1, 0.5);
+      } else if (leg) {
+        pat = _soft(math.sin(v * 26 + 1.5 * wob) + 0.3 * wob, 0.25, 0.65);
+      } else if (part == 'head') {
+        final lines = math.sin((u - 0.5) * 34 + 2 * wob);
+        pat = math.max(
+          _soft(lines, 0.2, 0.6) *
+              _soft(v, vStop + 0.08, vStop + 0.2) *
+              _soft(side, 0.5, 0.3),
+          // (A bar back from each eye across the cheek.)
+          _soft((side - 0.52).abs() + 0.05 * wob, 0.07, 0.03) *
+              _soft(v, vStop + 0.1, vStop + 0.22),
+        );
+      } else if (part == 'torso') {
+        final spine = _soft(side + 0.06 * wob, 0.1, 0.04);
+        final bars = math.sin(
+          v * 62 + 4 * side + 4 * _noise(u * 4, v * 5, 67, 4),
+        );
+        pat = math.max(
+          spine * _soft(v, neckV - 0.1, neckV),
+          _soft(bars + 0.4 * wob, 0.1, 0.55) * _soft(side, 0.86, 0.7),
+        );
+      } else if (part == 'ear') {
+        pat = 0.3;
+      }
+      pat *= 1 - 0.6 * under;
+    case 'tortie':
+      // (Mottled all over in two colours, in small ragged patches.)
+      final n = _noise(u * 9 + 3.1, v * 11, _partSeed(part) & 0xFF, 6);
+      final m = _noise(u * 3, v * 4, 71 + (_partSeed(part) & 0xF), 3);
+      pat = _soft(0.6 * n + 0.4 * m + 0.08 * wob, 0.46, 0.54);
+    case 'colourpoint':
+      // (Dark at the points: the face, ears, legs and tail.)
+      if (part == 'ear' || part == 'tail') pat = 1;
+      if (leg) pat = _soft(v + 0.08 * wob, 0.3, 0.6);
+      if (part == 'head') {
+        pat =
+            _soft(v + 0.06 * wob, vStop + 0.3, vStop + 0.12) *
+            _soft(side + 0.05 * wob, 0.9, 0.6);
       }
     case 'brindle':
       final lean = part == 'torso' || part == 'head' ? u * 5 : 0.0;
@@ -199,6 +249,42 @@ double _soft(double x, double a, double b) {
         pts = _soft(v + 0.08 * wob, 0.86, 0.94);
       } else if (part == 'tail') {
         pts = _soft(u + 0.05 * wob, 0.84, 0.94);
+      }
+    case 'bib':
+      // (A white chin, throat and chest.)
+      if (part == 'torso') {
+        pts =
+            _soft(side + 0.14 * wob, 0.34, 0.5) *
+            _soft(v + 0.05 * wob, neckV + 0.24, neckV + 0.1);
+      } else if (part == 'head') {
+        pts =
+            _soft(side + 0.1 * wob, 0.44, 0.58) *
+            _soft(v, vStop + 0.25, vStop + 0.05);
+      }
+    case 'piebald':
+      // (White underneath and well up the sides, the legs, the muzzle
+      // and a blaze: the colour left as a cape and a cap.)
+      if (part == 'torso') {
+        pts = math.max(
+          _soft(
+            side + 0.3 * wob + 0.25 * _noise(u * 3, v * 4, 73, 3),
+            0.5,
+            0.7,
+          ),
+          _soft(v + 0.05 * wob, neckV + 0.16, neckV + 0.04) *
+              _soft(side, 0.2, 0.5),
+        );
+      } else if (leg) {
+        pts = _soft(v + 0.1 * wob, 0.12, 0.3);
+      } else if (part == 'head') {
+        pts = math.max(
+          _soft(v + 0.05 * wob, vStop + 0.02, vStop - 0.1),
+          _soft(side + 0.08 * wob, 0.2, 0.08) *
+              _soft(v, vStop + 0.4, vStop + 0.25),
+        );
+        pts = math.max(pts, _soft(side + 0.1 * wob, 0.6, 0.8));
+      } else if (part == 'tail') {
+        pts = _soft(u + 0.05 * wob, 0.86, 0.95);
       }
     case 'mask':
       if (part == 'head') {
@@ -402,15 +488,20 @@ Uint32List paintDogPage(DogSpec s, int scale) {
   });
 
   // The paws: fur on top; the toes; the pads underneath.
-  final (_, _, pawPts) = dogCoatAt(s, 'legF', 0.5, 0.98);
-  final pawCol = mixColor(coatC, pointC, pawPts);
+  final (pawPat, _, pawPts) = dogCoatAt(s, 'legF', 0.5, 0.98);
+  // (Dark-legged coats run down over the paws; a striped or spotted leg's
+  // last mark stops at the wrist.)
+  final pawBase = s.pattern == 'colourpoint'
+      ? mixColor(coatC, patC, pawPat)
+      : coatC;
+  final pawCol = mixColor(pawBase, pointC, pawPts);
   fill(
     DogTex.paw,
     (u, v, x, y) => furry(shadeColor(pawCol, 1.05 - 0.2 * u), x, y),
   );
   fill(DogTex.toe, (u, v, x, y) {
-    // (Its underside is the pad.)
-    final under = (v - 0.75).abs() < 0.2;
+    // (Its underside, the second of its four faces, is the pad.)
+    final under = v > 0.25 && v < 0.5;
     if (under) return grain(rubber, shadeColor(noseC, 0.95), x, y, 0.25);
     return furry(shadeColor(pawCol, 1.0 - 0.25 * u), x, y);
   });
@@ -474,23 +565,61 @@ Uint32List paintDogPage(DogSpec s, int scale) {
     fill(r, (u, v, x, y) => shadeColor(col, 0.8 + 0.34 * u));
   }
 
+  // The eyelid: the coat as it is round the eye, a dark line along its
+  // lower edge.
+  fill(DogTex.lid, (u, v, x, y) {
+    final col = coatCol('head', s.eyeAcross, s.eyeAlong);
+    final edge = 0.7 - 0.5 * (u - 0.5) * (u - 0.5);
+    final lash = _soft((v - edge).abs(), 0.1, 0.04);
+    return mixColor(
+      furry(shadeColor(col, 0.98), x, y),
+      shadeColor(noseC, 0.5),
+      lash,
+    );
+  });
+
   // The eye: a dome seen from the front. A dark rim, a warm iris, a big
   // pupil and a catchlight.
   fill(DogTex.eye, (u, v, x, y) {
     final dx = u - 0.5, dy = v - 0.5;
     final rr = math.sqrt(dx * dx + dy * dy) * 2;
     final iris = c['eyes']!;
+    // (Round eyes stare: a small pupil in a wide iris.)
+    final pupil = s.eyeKind == 'round' ? 0.3 : 0.46;
     int col;
     if (rr > 0.8) {
       col = shadeColor(noseC, 0.8);
-    } else if (rr > 0.46) {
+    } else if (rr > pupil) {
       col = mixColor(
         shadeColor(iris, 1.15),
         shadeColor(iris, 0.6),
-        _ramp(rr, 0.46, 0.8),
+        _ramp(rr, pupil, 0.8),
       );
     } else {
       col = 0xFF0C0A0C;
+    }
+    if (s.cat) {
+      // (A cat's eye: all iris, bright at the middle, and a pupil that is
+      // a slit, a narrow slit when sleepy, or wide and round.)
+      final (pw, ph) = switch (s.eyeKind) {
+        'wide' => (0.3, 0.34),
+        'sleepy' => (0.05, 0.3),
+        _ => (0.1, 0.36),
+      };
+      final px = dx / pw, py = dy / ph;
+      if (rr > 0.84) {
+        col = 0xFF0C0A0C;
+      } else if (px * px + py * py < 1) {
+        col = 0xFF0C0A0C;
+      } else {
+        col = mixColor(
+          shadeColor(iris, 1.25),
+          shadeColor(iris, 0.7),
+          _ramp(rr, 0.2, 0.84),
+        );
+      }
+      // (A sleepy eye's lid, half down.)
+      if (s.eyeKind == 'sleepy' && v < 0.36) col = shadeColor(noseC, 0.5);
     }
     final hx = (u - 0.36) / 0.11, hy = (v - 0.32) / 0.11;
     if (hx * hx + hy * hy < 1) col = mixColor(col, _white, 0.92);

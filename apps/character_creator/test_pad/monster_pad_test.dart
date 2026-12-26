@@ -274,6 +274,11 @@ final _tunedDog = MonsterKit.repair(
   dogType.presets.firstWhere((d) => d.name == 'Golden Dog'),
 );
 
+/// A cat with plenty on (a long coat, a plumed tail, a collar).
+final _tunedCat = MonsterKit.repair(
+  catType.presets.firstWhere((d) => d.name == 'Brown Tabby'),
+);
+
 /// A slime with plenty on.
 final _tunedSlime = MonsterKit.repair(
   slimeType.presets.firstWhere((d) => d.name == 'Sludge Horror'),
@@ -402,6 +407,27 @@ void main() {
           mon.goCategory(ci, pageIndex: pi);
           await tester.pump();
           final w = _Walk(tester, mon, '$screen dog ${c.label} › ${p.label}');
+          await w.reach();
+          await w.everyRow();
+          await w.backOut();
+          expect(mon.category.id, c.id, reason: 'the page never left');
+          expect(mon.page.label, p.label, reason: 'the page never left');
+          expect(tester.takeException(), isNull);
+        }, timeout: const Timeout(Duration(minutes: 4)));
+      }
+    }
+    for (final (ci, c) in dogCategories.indexed) {
+      for (final (pi, p) in c.pages.indexed) {
+        testWidgets('$screen: the pad drives cat ${c.label} › ${p.label}', (
+          tester,
+        ) async {
+          final mon = await _pump(tester, cat: ci, page: pi, size: size);
+          mon.setInputMode(InputMode.pad);
+          mon.ctl.load(_tunedCat);
+          await tester.pump();
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump();
+          final w = _Walk(tester, mon, '$screen cat ${c.label} › ${p.label}');
           await w.reach();
           await w.everyRow();
           await w.backOut();

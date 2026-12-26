@@ -18,6 +18,8 @@ import 'package:engine3d/engine3d.dart';
 import 'rig.dart';
 import 'spec.dart';
 
+part '../cat/moves.dart';
+
 /// A move: [pose] at any time from 0 to its [duration] (seconds, by the
 /// dog: a big one moves slower).
 class DogMove {
@@ -325,6 +327,10 @@ DogPose _run(DogRig rig, double t, double length) {
   );
 }
 
+/// A blink, once in a move [k] of the way through.
+double _blink(double k, [double at = 0.42]) =>
+    _bump(k, at - 0.035, at, at + 0.04);
+
 /// Standing easy: breathing, a look about, an ear flick, the tail slow.
 DogPose _idle(DogRig rig, double t, double length) {
   final k = t / length, w = 2 * math.pi * k;
@@ -337,6 +343,7 @@ DogPose _idle(DogRig rig, double t, double length) {
     headYaw: 0.25 * look,
     headPitch: 0.02 * math.sin(w * 3),
     headRoll: 0.08 * look,
+    lids: _blink(k),
     ears: 0.2 + 0.2 * look,
     earsRight: 0.2 + 0.2 * look - 0.9 * flick,
     tailLift: 0.05,
@@ -350,7 +357,13 @@ DogPose _idle(DogRig rig, double t, double length) {
 /// the hock on the ground, the paw flat ahead of it, the knee up.
 (double, DogLeg) _sitHind(DogSpec s, double k) {
   final l = s.hind;
-  final hipLow = s.pawHeight + l.pastern * 0.16 + l.radius * 2.2;
+  final hipLow =
+      s.pawHeight +
+      l.pastern * 0.16 +
+      l.radius * 2.2 +
+      0.55 * s.fringe +
+      // (Curls pad the thighs it sits on.)
+      (s.coat == 'curly' ? 0.45 * l.radius : 0);
   final drop = (s.standHeight + l.top.y - hipLow) * k;
   return (
     drop,
@@ -370,6 +383,42 @@ DogPose _idle(DogRig rig, double t, double length) {
   );
 }
 
+/// Where the front legs' tops come to (how far ahead of the hips, how
+/// far above where they stood) with the body tipped up by [pitch] and
+/// its back bent by [loin] and [chest].
+(double, double) _along(DogSpec s, double pitch, double loin, double chest) {
+  final top = s.front.top;
+  final a = s.loinJoint, b = s.chestJoint;
+  var y = 0.0, z = 0.0, turn = pitch;
+  void go(Vector3 d) {
+    final c = math.cos(turn), n = math.sin(turn);
+    z += d.z * c - d.y * n;
+    y += d.z * n + d.y * c;
+  }
+
+  go(a);
+  turn -= loin;
+  go(b - a);
+  turn -= chest;
+  go(top - b);
+  return (z, y - top.y);
+}
+
+/// The pitch that keeps the chest up on straight front legs when the
+/// hips have come down by [drop] and the back is bent.
+double _curvedPitch(DogSpec s, double drop, double loin, double chest) {
+  var lo = 0.0, hi = 1.45;
+  for (var i = 0; i < 24; i++) {
+    final m = (lo + hi) / 2;
+    if (_along(s, m, loin, chest).$2 < drop * 0.98) {
+      lo = m;
+    } else {
+      hi = m;
+    }
+  }
+  return lo;
+}
+
 /// The body pose of sitting [k] (0 standing .. 1 sat): the hips down and
 /// a little forward, the chest still up on the front legs.
 DogPose _sat(
@@ -382,6 +431,7 @@ DogPose _sat(
   double headRoll = 0,
   double jaw = 0,
   double tongue = 0,
+  double lids = 0,
   double ears = 0.2,
   double tailSway = 0,
   double tailWave = 0,
@@ -390,29 +440,60 @@ DogPose _sat(
   DogLeg? frontR,
   DogLeg? hindL,
   double lean = 0,
+  double curl = 0,
 }) {
   final s = rig.spec;
-  final (drop, hind) = _sitHind(s, k);
+  final (drop, laid) = _sitHind(s, k);
   // (The chest stays about where it stood: the body tips up by what the
   // hips came down.)
   final back = s.front.top.z;
-  final pitch = math.asin((drop * 0.86 / back).clamp(0.0, 0.92)) + lean;
-  final forward = back * (1 - math.cos(pitch)) * 0.75;
+  // (A cat sits up steep, its back in one round curve.)
+  final (loinBend, chestBend) = s.cat ? (0.62 * k, 0.4 * k) : (0.0, 0.0);
+  final pitch = s.cat
+      ? _curvedPitch(s, drop, loinBend, chestBend) + lean
+      : math.asin((drop * 0.86 / back).clamp(0.0, 0.92)) + lean;
+  final forward = s.cat
+      ? (back - _along(s, pitch, loinBend, chestBend).$1) * 0.75
+      : back * (1 - math.cos(pitch)) * 0.75;
+  // (Which way the chest points, for the neck to hold the head level.)
+  final up = pitch - loinBend - chestBend;
+  // (Its back rounded forward, by as much as keeps the chest up off the
+  // ground: a long low dog sits with its front propped up straight.)
+  final round =
+      (math.asin((_room(s) * 0.35 / back.abs()).clamp(0.0, 1.0)) / 0.26).clamp(
+        0.0,
+        1.0,
+      );
+  // The hind feet come forward with the hips, the hocks just ahead of
+  // them, so the knees fold up in front.
+  final h = s.hind;
+  final hipZ = forward + h.top.z * math.cos(pitch) - h.top.y * math.sin(pitch);
+  final hockZ = h.paw.z + laid.z - h.pastern * 0.98;
+  final hind = DogLeg(
+    z: laid.z + (hipZ + 0.04 * s.u - hockZ) * k,
+    x: laid.x,
+    pastern: laid.pastern,
+    fold: k,
+  );
+  final stood = DogLeg(z: forward * (s.cat ? -0.3 : 0.25), pastern: -0.1 * k);
   return DogPose(
     offset: Vector3(0, -drop, forward),
     pitch: pitch,
-    loin: -0.2 * k,
-    chest: -0.12 * k,
-    neck: -0.32 * pitch + neck,
+    loin: s.cat ? -loinBend : -0.2 * k * round,
+    loinYaw: curl,
+    chest: s.cat ? -chestBend : -0.12 * k * round,
+    chestYaw: curl,
+    neck: -0.32 * up + neck,
     neckYaw: neckYaw,
-    headPitch: -0.42 * pitch + headPitch,
+    headPitch: -0.42 * up + headPitch,
     headYaw: headYaw,
     headRoll: headRoll,
     jaw: jaw,
     tongue: tongue,
+    lids: lids,
     ears: ears,
-    frontL: frontL ?? DogLeg(z: forward * 0.25, pastern: -0.1 * k),
-    frontR: frontR ?? frontL ?? DogLeg(z: forward * 0.25, pastern: -0.1 * k),
+    frontL: frontL ?? stood,
+    frontR: frontR ?? frontL ?? stood,
     hindL: hindL ?? hind,
     hindR: hind,
     tailFlat: k,
@@ -429,6 +510,7 @@ DogPose _sit(DogRig rig, double t, double length) {
     1,
     neck: 0.02 * math.sin(w),
     headYaw: 0.12 * math.sin(w),
+    lids: _blink(t / length),
     headRoll: 0.1 * _bump(t / length, 0.55, 0.65, 0.85),
     tailSway: 0.5 * math.sin(w * 3),
   );
@@ -459,6 +541,8 @@ DogPose _lie(
     neckYaw: 0.25 * side * head,
     headPitch: 0.05 - 0.12 * head + 0.01 * math.sin(w * 2),
     headRoll: 0.2 * side * head,
+    // (Its eyes shut as its head goes down.)
+    lids: math.max(_ramp(head, 0.4, 1), _blink(t / length)),
     ears: 0.1 - 0.5 * head,
     frontL: DogLeg(z: reach, pastern: 1.15, x: 0.01 * s.u),
     hindL: DogLeg(
@@ -556,7 +640,7 @@ DogPose _scratch(DogRig rig, double t, double length) {
   final toNeck = s.neckJoint - l.paw;
   final want =
       l.paw +
-      Vector3(0.06 * s.u, (toNeck.y + 0.1 * s.u) * 0.72, toNeck.z * 0.74) -
+      Vector3(0.09 * s.u, toNeck.y + 0.02 * s.u, toNeck.z * 0.9) -
       l.top;
   final far = (l.upper + l.lower) * 0.88 + l.pastern * 0.3;
   final short = (1 - far / want.length).clamp(0.0, 0.6);
@@ -575,8 +659,10 @@ DogPose _scratch(DogRig rig, double t, double length) {
     rig,
     1,
     lean: 0.02,
-    neck: -(0.15 + 0.9 * short) * up,
-    neckYaw: (0.3 + 0.5 * short) * up,
+    // (Curled round toward the paw, head tipped and brought down to it.)
+    curl: (0.22 + 0.5 * short) * up,
+    neck: -(0.3 + 0.4 * short) * up,
+    neckYaw: (0.45 + 0.6 * short) * up,
     headRoll: 0.4 * up,
     headPitch: 0.1 * up,
     ears: -0.3 * up,
@@ -838,6 +924,7 @@ DogPose _ko(DogRig rig, double t, double length) {
     headRoll: -0.25 * limp,
     jaw: 0.4 * jolt + 0.3 * limp,
     tongue: 0.7 * limp,
+    lids: _ramp(t / length, 0.55, 0.8),
     ears: -0.6 * fall,
     earFlop: 0.6 * fall,
     frontL: leg(0.1, 0.05),
@@ -979,6 +1066,7 @@ DogPose _sick(DogRig rig, double t, double length) {
     neck: -0.75 + 0.03 * math.sin(w),
     headPitch: 0.12,
     headRoll: 0.08,
+    lids: 0.45,
     ears: -0.55,
     earFlop: 0.2,
     tailLift: -0.8,
@@ -1148,10 +1236,11 @@ DogGait? dogGait(String id) => switch (id) {
 /// stepping moves, the speed that keeps its ground paws still; else the
 /// root's offset [x, z] at its end).
 (double?, List<double>?) dogRoot(DogSpec s, String id) {
-  final g = dogGait(id);
+  final g = s.cat ? catGait(id) : dogGait(id);
   if (g != null) return (g.speed(s), null);
   return switch (id) {
     'dodge' => (null, [0.5 * s.u, 0]),
+    'pounce' => (null, [0, catPounce * s.u]),
     _ => (null, null),
   };
 }

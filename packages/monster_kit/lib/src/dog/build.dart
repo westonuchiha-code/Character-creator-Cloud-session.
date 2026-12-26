@@ -149,6 +149,12 @@ List<double> _earWidths(String kind) => switch (kind) {
   'long' => [0.55, 0.78, 0.92, 1.0, 0.98, 0.82, 0.36],
   'bat' => [0.72, 0.98, 1.0, 0.9, 0.72, 0.46, 0.14],
   'rose' => [0.66, 0.92, 1.0, 0.9, 0.7, 0.44, 0.14],
+  'cat' ||
+  'catLarge' ||
+  'catSmall' ||
+  'tufted' ||
+  'folded' ||
+  'curled' => [1.0, 0.95, 0.84, 0.68, 0.49, 0.28, 0.05],
   'button' => [0.7, 0.96, 1.0, 0.9, 0.7, 0.44, 0.12],
   _ => [0.74, 0.96, 0.92, 0.76, 0.56, 0.32, 0.06],
 };
@@ -287,16 +293,58 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     DogTex.head,
   );
   final (eyeAt, eyeN, eyeR) = s.eye;
-  eyeDome(hm, eyeAt + body, eyeN, eyeR, DogTex.eye, sink: 0.42);
+  final sink = s.eyeSink;
+  eyeDome(hm, eyeAt + body, eyeN, eyeR, DogTex.eye, sink: sink);
   eyeDome(
     hm,
     DogRig.mirror(eyeAt) + body,
     DogRig.mirror(eyeN),
     eyeR,
     DogTex.eye,
-    sink: 0.42,
+    sink: sink,
   );
   _nose(hm, s, body);
+  // Eyelids, each on its own joint: drawn back into the head when open.
+  for (final side in DogRig.sides) {
+    final name = 'lid$side';
+    final lm = Mesher(rig.bind[name]!);
+    final n = sideOf(eyeN, side);
+    final turn = Matrix4.identity()..rotate(dogLidAxis(n), dogLidTurn);
+    final c = sideOf(s.eyeCentre, side) + body;
+    _lid(lm, c, n, eyeR * 1.09, turn);
+    piece(name, name, lm);
+  }
+  if (s.cat) {
+    // Whiskers: a fan from each side of the muzzle, and two over each
+    // eye.
+    for (final side in DogRig.sides) {
+      final sx = side == 'L' ? 1.0 : -1.0;
+      for (var i = 0; i < 4; i++) {
+        final sv = s.stop + (1 - s.stop) * (0.6 + 0.07 * i);
+        final at = s.head.point(sv, 1.75 + 0.12 * i);
+        spikeAt(
+          hm,
+          sideOf(at, side) + body,
+          Vector3(sx, 0.22 - 0.16 * i, 0.12 - 0.1 * i).normalized(),
+          Vector3(0, 0, 1),
+          (1.25 - 0.1 * i) * hu,
+          0.028 * hu,
+          DogTex.tooth,
+        );
+      }
+      for (var i = 0; i < 2; i++) {
+        spikeAt(
+          hm,
+          sideOf(eyeAt + Vector3(-0.1 * hu * i, eyeR * 0.9, 0), side) + body,
+          Vector3(sx * (0.35 + 0.25 * i), 1, 0.25).normalized(),
+          Vector3(0, 0, 1),
+          0.6 * hu,
+          0.026 * hu,
+          DogTex.tooth,
+        );
+      }
+    }
+  }
   for (final side in DogRig.sides) {
     final (root, tip) = s.upperFang;
     tubeAlong(
@@ -455,6 +503,20 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
         }
       }
     }
+    if (s.earKind == 'tufted') {
+      // (A lynx's tuft at the tip.)
+      for (var i = -1; i <= 1; i++) {
+        spikeAt(
+          em,
+          sideOf(centres.last - ways.last * (0.06 * hu), side) + body,
+          sideOf(ways.last + e.across * (0.16 * i), side),
+          Vector3(0, 0, -1),
+          0.5 * hu,
+          0.07 * hu,
+          DogTex.tuftPattern,
+        );
+      }
+    }
     piece(name, name, em);
   }
 
@@ -593,6 +655,8 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
         pointed: false,
         flatUp: flat,
       );
+      // (A cat's claws are drawn in: only their points show.)
+      final cl = s.cat ? 0.45 : 1.0;
       for (final q in const [-1.5, -0.5, 0.5, 1.5]) {
         final root =
             ball +
@@ -619,10 +683,10 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
           pm,
           [
             end + Vector3(0, pawR * 0.05, 0),
-            end + dir * (pawR * 0.3) + Vector3(0, -pawR * 0.02, 0),
-            end + dir * (pawR * 0.46) - up * (pawR * 0.24),
+            end + dir * (pawR * 0.3 * cl) + Vector3(0, -pawR * 0.02, 0),
+            end + dir * (pawR * 0.46 * cl) - up * (pawR * 0.24 * cl),
           ],
-          [pawR * 0.13, pawR * 0.09, pawR * 0.02],
+          [pawR * 0.13 * cl, pawR * 0.09 * cl, pawR * 0.02],
           up,
           3,
           DogTex.claw,
@@ -690,7 +754,9 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
 
   // Moves, baked.
   final low = _lowPoints(pieces, rig);
-  final clips = <MonsterClip>[for (final mv in dogMoves) _bake(rig, mv, low)];
+  final clips = <MonsterClip>[
+    for (final mv in s.cat ? catMoves : dogMoves) _bake(rig, mv, low),
+  ];
 
   // Attach points.
   final mouthAt =
@@ -734,7 +800,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
   final (_, hi) = model.bounds;
   final noseZ = s.head.point(1, 0).z, rumpZ = s.trunk.point(-1, 0).z;
   model.facts.addAll({
-    'rig': 'dog',
+    'rig': s.cat ? 'cat' : 'dog',
     'bodyLength': noseZ - rumpZ,
     'height': hi.y,
     'shoulderHeight': body.y + s.trunk.point(0.62, 0).y,
@@ -742,13 +808,50 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     'coat': s.coat,
     'tail': s.tailKind,
     'collar': s.collar,
-    'sizeClass': u < 0.3
+    'sizeClass': u < (s.cat ? 0.18 : 0.3)
         ? 'small'
-        : u < 0.62
+        : u < (s.cat ? 0.32 : 0.62)
         ? 'medium'
         : 'large',
   });
   return model;
+}
+
+/// An eyelid: a dome over the eye at [c], turned back out of the way by
+/// [turn].
+void _lid(Mesher m, Vector3 c, Vector3 normal, double r, Matrix4 turn) {
+  final n = normal.normalized();
+  final a = (Vector3(0, 1, 0) - n * n.y).normalized();
+  final b = n.cross(a);
+  const k = 8;
+  Vector3 p(double rad, double h, int j) =>
+      c +
+      turn.transformed3(
+        n * (r * h) +
+            a * (math.cos(2 * math.pi * j / k) * rad * r) +
+            b * (math.sin(2 * math.pi * j / k) * rad * r),
+      );
+  (double, double) uv(double rad, int j) => DogTex.lid.at(
+    0.5 + 0.5 * rad * math.sin(2 * math.pi * j / k),
+    0.5 - 0.5 * rad * math.cos(2 * math.pi * j / k),
+  );
+  // (Shut, it is drawn over the eye.)
+  final sort = turn.transformed3(n * (r * 2));
+  for (var j = 0; j < k; j++) {
+    final i = j + 1;
+    m.face(
+      [p(1, 0, j), p(1, 0, i), p(0.74, 0.55, i), p(0.74, 0.55, j)],
+      [uv(1, j), uv(1, i), uv(0.74, i), uv(0.74, j)],
+      inside: c,
+      sort: sort,
+    );
+    m.face(
+      [p(0.74, 0.55, j), p(0.74, 0.55, i), p(0, 0.82, 0)],
+      [uv(0.74, j), uv(0.74, i), DogTex.lid.at(0.5, 0.5)],
+      inside: c,
+      sort: sort,
+    );
+  }
 }
 
 /// The nose on the muzzle's tip, facing forward and a little down.
@@ -785,7 +888,7 @@ void _fringes(
   void Function(String, String, Mesher) piece,
 ) {
   final len = s.fringe;
-  if (len <= 0) return;
+  if (len <= 0 && !s.plumed) return;
   final u = s.u, tr = s.trunk;
   double h(int i, double k) => (i * k + 0.13) % 1.0;
   final down = Vector3(0, -1, 0), back = Vector3(0, 0, -1);
@@ -793,7 +896,9 @@ void _fringes(
       (s.coat == 'curly'
           ? 0.024
           : s.coat == 'long'
-          ? 0.026
+          ? 0.055
+          : s.coat == 'medium'
+          ? 0.034
           : 0.016) *
       u;
   TexRect tex(int kind) => switch (kind) {
@@ -804,10 +909,11 @@ void _fringes(
   // The body: under the chest and belly, and the chest's front.
   final rear = Mesher(rig.bind['body']!), chest = Mesher(rig.bind['chest']!);
   final count = switch (s.coat) {
-    'long' => 30,
+    'short' => 0,
+    'long' => 46,
     'curly' => 40,
     'wire' => 16,
-    _ => 14,
+    _ => 22,
   };
   for (var i = 0; i < count; i++) {
     final curly = s.coat == 'curly';
@@ -834,7 +940,16 @@ void _fringes(
     );
   }
   // (The ruff: the chest's front, between the legs and the throat.)
-  for (var i = 0; i < (s.coat == 'long' ? 12 : 6); i++) {
+  for (
+    var i = 0;
+    i <
+        (count == 0
+            ? 0
+            : s.coat == 'long'
+            ? 18
+            : 8);
+    i++
+  ) {
     final a = (i.isEven ? 1 : -1) * (1.5 + 1.5 * h(i, 0.381));
     final p = tr.point(0.86, a) + body;
     spikeAt(
@@ -847,11 +962,13 @@ void _fringes(
       tex(1),
     );
   }
-  piece('furBody', 'body', rear);
-  piece('furChest', 'chest', chest);
+  if (count > 0) {
+    piece('furBody', 'body', rear);
+    piece('furChest', 'chest', chest);
+  }
 
   // Feathers down the backs of the legs (long), tufts (the others).
-  if (s.coat == 'long' || s.coat == 'curly' || s.coat == 'wire') {
+  if (s.coat != 'short') {
     for (final side in DogRig.sides) {
       Vector3 at(Vector3 v) =>
           (side == 'L' ? v.clone() : DogRig.mirror(v)) + body;
@@ -860,8 +977,10 @@ void _fringes(
         final names = front ? DogRig.frontJoints : DogRig.hindJoints;
         for (final (bone, a, b) in [(0, l.top, l.mid), (1, l.mid, l.low)]) {
           if (bone == 0 && front) continue;
+          // (A cat has breeches behind its thighs, and slim forelegs.)
+          if (s.cat && bone == 1) continue;
           final fm = Mesher(rig.bind['${names[bone]}$side']!);
-          final n = s.coat == 'long' ? 5 : 3;
+          final n = s.coat == 'long' ? 7 : 3;
           for (var i = 0; i < n; i++) {
             final f = (i + 0.5) / n;
             // (Down the leg's outer back edge, close to it: they stand
@@ -878,7 +997,12 @@ void _fringes(
               p,
               ((b - a).normalized() + outer * 0.22).normalized(),
               outer,
-              len * (0.7 + 0.4 * h(i, 0.3)),
+              // (Never past the joint below: it would hang into the ground
+              // when that joint rests on it.)
+              math.min(
+                len * (s.coat == 'long' ? 1.25 : 1.0) * (0.7 + 0.4 * h(i, 0.3)),
+                (b - a).length * (1 - f) + l.radius * (bone == 0 ? 1.0 : 0.3),
+              ),
               wide,
               tex(0),
             );
@@ -889,7 +1013,7 @@ void _fringes(
     }
   }
   // Under the tail: a plume.
-  if (s.coat == 'long' || s.tailKind == 'plume' || s.coat == 'curly') {
+  if (s.plumed) {
     for (var i = 0; i < 5; i++) {
       final jn = DogRig.tailJoints[i];
       final fm = Mesher(rig.bind[jn]!);
@@ -904,14 +1028,14 @@ void _fringes(
         // (Fanned to either side and trailing, a little down: it lies
         // out flat when the tail is on the ground.)
         final sideways = q.isEven ? 1.0 : -1.0;
-        final out = (Vector3(sideways, 0, 0) + under * 0.12 + dir * 0.6)
+        final out = (Vector3(sideways, 0, 0) * 0.7 + under * 0.3 + dir * 0.6)
             .normalized();
         spikeAt(
           fm,
           a + (b - a) * f + Vector3(sideways, 0, 0) * (r * 0.6),
           out,
           dir,
-          math.max(len, 0.05 * u) * (1.3 - 0.5 * (i + f) / 5),
+          s.plume * (1.3 - 0.5 * (i + f) / 5),
           wide * 1.2,
           tex(0),
         );
@@ -1134,6 +1258,10 @@ class _Low {
   final paws = <String, List<Vector3>>{};
   final skinned = <(Vector3, List<(String, double)>)>[];
 
+  /// The legs' lower corners: a body let down onto the ground folds them
+  /// no further than they lie clear of it.
+  final shins = <(Vector3, List<(String, double)>)>[];
+
   /// The ears' corners, kept apart as well: they lie out on the ground.
   final ears = <(Vector3, List<(String, double)>)>[];
 }
@@ -1159,6 +1287,7 @@ _Low _lowPoints(List<MonsterPiece> pieces, DogRig rig) {
         (isPaw ? out.paws : out.rigid).putIfAbsent(p.joint, () => []).add(v);
       } else {
         final k = i ~/ 3;
+        var shin = false;
         if (isLeg) {
           // (Only a leg's upper parts: the rig stands the rest on the
           // ground itself.)
@@ -1174,7 +1303,7 @@ _Low _lowPoints(List<MonsterPiece> pieces, DogRig rig) {
               upper += skin.weight[k * 4 + q];
             }
           }
-          if (upper < 0.75) continue;
+          shin = upper < 0.75;
         }
         final point = (
           v + at,
@@ -1184,6 +1313,10 @@ _Low _lowPoints(List<MonsterPiece> pieces, DogRig rig) {
                 (skin.joints[skin.index[k * 4 + q]], skin.weight[k * 4 + q]),
           ],
         );
+        if (shin) {
+          out.shins.add(point);
+          continue;
+        }
         out.skinned.add(point);
         if (p.name.startsWith('ear')) out.ears.add(point);
       }
@@ -1192,7 +1325,6 @@ _Low _lowPoints(List<MonsterPiece> pieces, DogRig rig) {
   return out;
 }
 
-/// The lowest point of the dog's body in [world] (joint matrices).
 /// The lowest corner of any paw in [world].
 double _lowestPaw(Map<String, Matrix4> world, _Low l) {
   var lo = double.infinity;
@@ -1205,15 +1337,36 @@ double _lowestPaw(Map<String, Matrix4> world, _Low l) {
   return lo;
 }
 
+/// The lowest of the skinned corners [points] in [world].
+double _lowestOf(
+  DogRig rig,
+  Map<String, Matrix4> world,
+  List<(Vector3, List<(String, double)>)> points,
+) {
+  var lo = double.infinity;
+  for (final (p, ws) in points) {
+    var y = 0.0;
+    for (final (j, wt) in ws) {
+      y += world[j]!.transformed3(p - rig.bind[j]!).y * wt;
+    }
+    lo = math.min(lo, y);
+  }
+  return lo;
+}
+
+/// The lowest point of the dog's body in [world] (joint matrices).
 double _lowest(
   DogRig rig,
   Map<String, Matrix4> world,
   _Low l, {
   bool resting = true,
+  bool head = true,
   DogPose? pose,
 }) {
   var lo = double.infinity;
+  const ahead = {'neck', 'head', 'jaw', 'tongue', 'lidL', 'lidR'};
   l.rigid.forEach((j, points) {
+    if (!head && ahead.contains(j)) return;
     final w = world[j]!;
     for (final v in points) {
       lo = math.min(lo, w.transformed3(v).y);
@@ -1294,6 +1447,8 @@ MonsterClip _bake(DogRig rig, DogMove mv, _Low low) {
     }
 
     settleDown();
+    // (How far a plume hangs below the tail itself.)
+    final plume = pose.tailFlat >= 1 || !s.plumed ? 0.0 : 0.3 * s.plume;
     // A tail carried low never goes through the ground: it lifts by the
     // least that clears it.
     for (var k = 0; k < 30; k++) {
@@ -1301,32 +1456,82 @@ MonsterClip _bake(DogRig rig, DogMove mv, _Low low) {
       var under = 0.0;
       for (var q = 1; q < DogRig.tailJoints.length; q++) {
         final y = world[DogRig.tailJoints[q]]!.getTranslation().y;
-        under = math.min(under, y - s.tailRadii[q] * 1.15 - 0.002 * s.u);
+        under = math.min(
+          under,
+          y - s.tailRadii[q] * 1.15 - plume - 0.002 * s.u,
+        );
       }
-      final tip = world['tail5']!.transformed3(
-        s.tailPoints[5] - s.tailPoints[4],
+      final last = world['tail5']!;
+      final tip = last.transformed3(s.tailPoints[5] - s.tailPoints[4]);
+      // (A plume trails on past the end of a tail that points down.)
+      final steep = math.max(
+        0.0,
+        (last.getTranslation().y - tip.y) /
+            (s.tailPoints[5] - s.tailPoints[4]).length,
       );
-      under = math.min(under, tip.y - s.tailRadii[5] * 1.3 - 0.002 * s.u);
+      under = math.min(
+        under,
+        tip.y -
+            math.max(s.tailRadii[5] * 1.3, plume * (1 + 2 * steep)) -
+            0.002 * s.u,
+      );
       if (under >= 0) break;
       pose.tailLift += 0.1;
     }
     // Long ears on a head held low lie out to the sides on the ground,
     // not down through it.
-    for (var k = 0; k < 14; k++) {
-      final world = rig.world(pose);
-      var lo = double.infinity;
-      for (final (p, ws) in low.ears) {
-        var y = 0.0;
-        for (final (j, wt) in ws) {
-          y += world[j]!.transformed3(p - rig.bind[j]!).y * wt;
+    final meantFlop = pose.earFlop;
+    void layEars() {
+      // (The least that clears it; or, if none does, whichever holds them
+      // highest: past level they hang down the other way.)
+      final from = meantFlop;
+      var best = from, high = double.negativeInfinity;
+      for (var k = 0; k <= 14; k++) {
+        pose.earFlop = from + 0.12 * k;
+        final lo = _lowestOf(rig, rig.world(pose), low.ears);
+        if (lo > high) {
+          high = lo;
+          best = pose.earFlop;
         }
-        lo = math.min(lo, y);
+        if (lo >= 0.002 * s.u) break;
       }
-      if (lo >= 0.002 * s.u) break;
-      pose.earFlop += 0.12;
+      pose.earFlop = best;
     }
+
+    layEars();
     settleDown();
-    if (pose.settle <= 0) {
+    // (Lying the right way up, its head is held clear by its neck; fallen
+    // on its side, its head rests where it is.)
+    final upright = pose.settle >= 1 && pose.roll.abs() < 0.6;
+    if (upright) {
+      // Its paws and hocks lie where they are put, so they touch before
+      // its body does: the body goes on down, its legs folding, until it
+      // rests on the ground itself.
+      final start = pose.offset.y;
+      final touch = math.min(
+        0.004 * s.u,
+        _lowest(rig, rig.world(pose), low, head: false),
+      );
+      final shin = math.min(0.0, _lowestOf(rig, rig.world(pose), low.shins));
+      var fits = 0.0, stops = s.standHeight * 0.5;
+      for (var k = 0; k < 14; k++) {
+        final by = (fits + stops) / 2;
+        pose.offset.y = start - by;
+        final world = rig.world(pose);
+        final ok =
+            _lowest(rig, world, low, head: false) >= touch - 5e-4 * s.u &&
+            _lowestPaw(world, low) >= -5e-4 * s.u &&
+            _lowestOf(rig, world, low.shins) >= shin - 5e-4 * s.u;
+        if (ok) {
+          fits = by;
+        } else {
+          stops = by;
+        }
+      }
+      pose.offset.y = start - fits;
+      layEars();
+    }
+    if (pose.settle <= 0 || upright) {
       // A head put down to the ground stops at it, and whatever hangs
       // from the collar: the neck lowers them only that far.
       for (var k = 0; k < 24; k++) {
@@ -1348,6 +1553,8 @@ MonsterClip _bake(DogRig rig, DogMove mv, _Low low) {
         }
         if (lo >= 0.002 * s.u) break;
         pose.neck += 0.04;
+        // (Ears laid out for a low head hang down again from a raised one.)
+        layEars();
       }
     }
     if (pose.settle <= 0) {

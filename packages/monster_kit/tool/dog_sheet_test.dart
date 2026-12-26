@@ -152,27 +152,53 @@ Future<void> _fonts() async {
   await l.load();
 }
 
+/// Which animal: the dog, or TYPE=cat.
+const type = String.fromEnvironment('TYPE', defaultValue: 'dog');
+final kind = MonsterKit.of(type)!;
+
 List<String> options(String slot) => [
-  for (final o in dogType.slot(slot)!.options) o.id,
+  for (final o in kind.slot(slot)!.options) o.id,
 ];
 
 /// A build each, sized as it would be.
+/// (The cat's in a coat that shows its shape; its own start is black.)
+MonsterDesign get base => type == 'cat'
+    ? kind.colorways
+          .firstWhere((w) => w.label == 'Marmalade')
+          .applyTo(kind.start)
+    : kind.start;
+
 List<MonsterDesign> builds() => [
-  set(dogType.start, {'build': 'standard'}),
-  set(dogType.start, {'build': 'slender'}, {'size': 0.7}),
-  set(dogType.start, {'build': 'heavy'}, {'size': 0.75}),
-  set(dogType.start, {'build': 'longLow'}, {'size': 0.5}),
-  set(dogType.start, {'build': 'small'}, {'size': 0.3}),
+  for (final (b, size)
+      in type == 'cat'
+          ? const [
+              ('standard', 0.26),
+              ('slender', 0.28),
+              ('cobby', 0.25),
+              ('large', 0.34),
+              ('kitten', 0.15),
+            ]
+          : const [
+              ('standard', 0.55),
+              ('slender', 0.7),
+              ('heavy', 0.75),
+              ('longLow', 0.5),
+              ('small', 0.3),
+            ])
+    set(base, {'build': b}, {'size': size}),
 ];
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const out = String.fromEnvironment('OUT', defaultValue: '.');
   const mode = String.fromEnvironment('MODE', defaultValue: 'builds');
+  // (Where the moves are seen from: side on unless YAW says otherwise.)
+  const yawText = String.fromEnvironment('YAW');
+  final moveYaw = yawText.isEmpty ? math.pi / 2 : double.parse(yawText);
   const moveList = String.fromEnvironment('MOVES', defaultValue: 'walk');
   final modes = mode.split(',');
   bool want(String m) => modes.contains(m) || modes.contains('all');
-  final start = dogType.start;
+  final start = kind.start;
 
   test('dog sheets', () async {
     await _fonts();
@@ -185,7 +211,13 @@ void main() {
         ('back', math.pi * 0.8, -0.2),
         ('above', math.pi / 2, -1.2),
       ];
-      final s = Sheet(views.length, all.length, 300, 250, 'Dog: every build');
+      final s = Sheet(
+        views.length,
+        all.length,
+        300,
+        250,
+        '${kind.label}: every build',
+      );
       for (final (r, d) in all.indexed) {
         final m = await make(d);
         for (final (c, (name, yaw, pitch)) in views.indexed) {
@@ -203,8 +235,8 @@ void main() {
     }
     if (want('presets')) {
       const from = int.fromEnvironment('FROM');
-      final list = dogType.presets.skip(from).take(5).toList();
-      final s = Sheet(list.length, 3, 360, 300, 'Dog: ready-made');
+      final list = kind.presets.skip(from).take(5).toList();
+      final s = Sheet(list.length, 3, 360, 300, '${kind.label}: ready-made');
       for (final (c, d) in list.indexed) {
         final m = await make(d);
         s.cell(
@@ -224,7 +256,7 @@ void main() {
       for (final id in moveList.split(',')) {
         final all = builds();
         const frames = 8;
-        final s = Sheet(frames, all.length, 230, 200, 'Dog: $id');
+        final s = Sheet(frames, all.length, 230, 200, '${kind.label}: $id');
         for (final (r, d) in all.indexed) {
           final m = await make(d);
           final clip = m.model.clip(id)!;
@@ -235,7 +267,7 @@ void main() {
               m,
               f,
               r,
-              whole(m, yaw: math.pi / 2, pitch: -0.06, k: 1.05),
+              whole(m, yaw: moveYaw, pitch: -0.06, k: 1.05),
               label:
                   '${d.parts['build']} ${(t / clip.duration * 100).round()}%',
             );
@@ -263,7 +295,7 @@ void main() {
         all.length,
         240,
         210,
-        'Dog: $slot on every build',
+        '${kind.label}: $slot on every build',
       );
       for (final (r, d) in all.indexed) {
         for (final (c, o) in opts.indexed) {
@@ -280,6 +312,6 @@ void main() {
       }
       await s.save('$out/$slot.png');
     }
-    expect(start.type, 'dog');
+    expect(start.type, type);
   }, timeout: const Timeout(Duration(minutes: 20)));
 }

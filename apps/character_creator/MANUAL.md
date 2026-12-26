@@ -2902,7 +2902,7 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider**, the **bat**, the **rat**, the **dog**, the **slime**, the
+creator offers the **spider**, the **bat**, the **rat**, the **dog**, the **cat**, the **slime**, the
 **scorpion / crab** and the **walking mushroom**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
@@ -2992,7 +2992,8 @@ Camera shots: Whole monster, Side, legs, Markings, Face, Tail, Moving room
 One skeleton for every dog, with a dog's real legs (elbow back, knee forward
 by the belly, hock back), so every move plays on every build.
 
-- **Head**: Head (Monster row; head: standard, long, blocky, short; eyes),
+- **Head**: Head (Monster row; head: standard, long, blocky, short, pointed;
+  eyes),
   Ears (prick, tipped, button, rose, drop, long, bat), Sizes (head size,
   muzzle length, ear size, neck length).
 - **Body**: Body (build: standard, slender, heavy, long and low, small;
@@ -3020,7 +3021,34 @@ the head is down, and a long tail trails along the ground.
 White Pup, Old Black Dog, Yellow Dog, Scruffy Terrier, Lean Runner, Low
 Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog.
 
+It blinks, and sleeps with its eyes shut.
+
 Camera shots: Whole monster, Side, legs, From above, Face, Tail, Moving room.
+
+### Cat
+
+It shares the dog's skeleton and pages, with a cat's own body, face, coats
+and moves.
+
+- **Head**: Head (standard, wedge, round, flat-faced, broad; eyes: slit
+  pupils, wide pupils, half shut), Ears (upright, large, small, tufted tips,
+  folded forward, curled back), Sizes.
+- **Body**: Body (build: standard, slender, round and low, large, kitten;
+  coat: short, medium, long, curly), Markings (pattern: solid, tabby
+  stripes, spots, tortoiseshell, colourpoint, patches; white markings: none,
+  socks and tail tip, chin and bib, white below), Collar (none, plain, tag,
+  studded, bandana), Sizes (size 0.12 to 0.9: a kitten to a big prowler).
+- **Legs & tail**: leg length; tail (long, carried up, fluffy, bobtail) and
+  its length.
+- **Colours**: Colourway (10) and the same ten colours as the dog.
+- **Moves**: friendly: idle, walk, trot, run, stalk, sniff, sit, loaf, lie,
+  rest, sleep, stretch and yawn, wash, meow, pleased, scratch, pounce,
+  nervous, scared, irritated, sick. Enemy: battle idle, hiss with its back
+  arched, swipe and bite, yowl, hit, guard, dodge, KO, victory.
+
+13 ready-made cats (Load): Black Cat, Marmalade Tom, Ginger and White, Brown
+Tabby, Calico, Round Grey, Cream Longhair, Tabby Kitten, Temple Cat, Folded
+Ears, Alley Boss, Ember Prowler, Curly Cat.
 
 ### Slime
 

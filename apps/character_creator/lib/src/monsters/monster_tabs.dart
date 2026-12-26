@@ -53,7 +53,7 @@ class MonsterCategory {
 List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'bat' => batCategories,
   'rat' => ratCategories,
-  'dog' => dogCategories,
+  'dog' || 'cat' => dogCategories,
   'slime' => slimeCategories,
   'scorpionCrab' => scorpionCrabCategories,
   'mushroom' => mushroomCategories,
@@ -638,7 +638,8 @@ final List<MonsterCategory> ratCategories = [
   ], const []),
 ];
 
-/// The Monster Creator's categories for a dog.
+/// The Monster Creator's categories for a dog, and for a cat: the same
+/// pages, each kind's own options on them.
 final List<MonsterCategory> dogCategories = [
   MonsterCategory(
     'head',

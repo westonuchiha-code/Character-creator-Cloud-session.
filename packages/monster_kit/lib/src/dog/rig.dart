@@ -29,6 +29,7 @@ class DogLeg {
     this.pastern = 0,
     this.toes = 0,
     this.out = 0,
+    this.fold = 0,
     this.held = false,
     this.toward,
     this.mix = 0,
@@ -45,6 +46,9 @@ class DogLeg {
   /// pointed down (-) from flat. The elbow or knee turned out (+).
   final double pastern, toes, out;
   final bool held;
+
+  /// Folded tighter than a leg stands (1: sat down on).
+  final double fold;
 
   /// Part way ([mix], 0..1) to another leg's pose told in the other
   /// frame (a planted paw being picked up and held, or set down again).
@@ -63,6 +67,7 @@ class DogLeg {
                 pastern: pastern,
                 toes: toes,
                 out: out,
+                fold: fold,
                 held: held,
                 toward: o,
                 mix: t,
@@ -74,6 +79,7 @@ class DogLeg {
           pastern: pastern + (o.pastern - pastern) * t,
           toes: toes + (o.toes - toes) * t,
           out: out + (o.out - out) * t,
+          fold: fold + (o.fold - fold) * t,
           held: held,
         );
 }
@@ -96,6 +102,7 @@ class DogPose {
     this.headYaw = 0,
     this.headRoll = 0,
     this.jaw = 0,
+    this.lids = 0,
     this.tongue = 0,
     this.ears = 0,
     this.earsRight,
@@ -133,6 +140,9 @@ class DogPose {
 
   /// The jaw open (0 shut .. 1 wide); the tongue out (0 in .. 1 lolling).
   final double jaw, tongue;
+
+  /// The eyelids down (0 open .. 1 shut).
+  final double lids;
 
   /// The ears pricked forward (+) or laid back (-), the right one
   /// [earsRight] if it differs; their flaps swung out (+).
@@ -199,6 +209,17 @@ Quaternion _frameTurn(Vector3 a, Vector3 n, Vector3 b, Vector3 m) {
     ..normalize();
 }
 
+/// How far an eyelid turns from open (drawn back into the head) to shut.
+const dogLidTurn = 2.9;
+
+/// The axis an eye's lid turns about to open, for an eye looking along
+/// [normal].
+Vector3 dogLidAxis(Vector3 normal) {
+  final n = normal.normalized();
+  final a = (_y - n * n.y).normalized();
+  return n.cross(a);
+}
+
 /// The dog's skeleton and how it poses.
 class DogRig {
   DogRig(this.spec) {
@@ -241,6 +262,7 @@ class DogRig {
     _add('tongue', 'jaw', body + s.tongueJoint);
     for (final side in sides) {
       Vector3 at(Vector3 v) => body + (side == 'L' ? v : mirror(v));
+      _add('lid$side', 'head', at(s.eyeCentre));
       _add('ear$side', 'head', at(s.ear.base));
       _add('earTip$side', 'ear$side', at(s.ear.foldAt));
     }
@@ -339,7 +361,12 @@ class DogRig {
           l1 * l1 +
               l2 * l2 -
               // (A leg picked up folds tighter than one stood on.)
-              2 * l1 * l2 * math.cos(pose.held || toward != null ? 0.5 : 0.9),
+              2 *
+                  l1 *
+                  l2 *
+                  math.cos(
+                    pose.held || toward != null ? 0.5 : 0.9 - 0.4 * pose.fold,
+                  ),
         );
     Vector3 wayAt(double more) => _turn(_axis(across, -more), way);
     // (A hock never straightens: it keeps at least this much of its
@@ -447,6 +474,13 @@ class DogRig {
     out['neck'] = _axis(_y, p.neckYaw) * _axis(_x, -p.neck);
     out['head'] =
         _axis(_y, p.headYaw) * _axis(_x, -p.headPitch) * _axis(_z, p.headRoll);
+    for (final side in sides) {
+      final n = side == 'L' ? spec.eye.$2 : mirror(spec.eye.$2);
+      out['lid$side'] = _axis(
+        dogLidAxis(n),
+        -dogLidTurn * p.lids.clamp(0.0, 1.0),
+      );
+    }
     out['jaw'] = _axis(_x, p.jaw.clamp(0.0, 1.2) * 0.62);
     // (The tongue lolls out and down as it comes out; its place along
     // the jaw is the clip's to move: [tongueOut].)
@@ -473,27 +507,70 @@ class DogRig {
           _axis(_x, p.tailLift * k + p.tailCurl * (i == 0 ? 0.2 : 0.5));
     }
     if (p.tailFlat > 0) {
-      // Laid along the ground: straight back from the rump the way the
-      // dog faces, whatever the body's tip.
+      // Laid on the ground: down from the rump as steeply as it needs,
+      // then along the ground behind it, swept round to a side by its
+      // sway, whatever the body's tip.
       final f = _turn(body, _z);
       final heading = math.atan2(f.x, f.z);
-      final c = spec.tailPoints[2] - spec.tailPoints[0];
-      final flat =
-          _axis(_y, heading - p.tailSway) *
-          _axis(_x, math.atan2(c.y, c.z) - math.atan2(-0.04, -1.0));
-      final want = body.conjugated() * flat;
-      final was = out['tail1']!;
       final k = p.tailFlat.clamp(0.0, 1.0);
-      final sign =
-          was.x * want.x + was.y * want.y + was.z * want.z + was.w * want.w < 0
-          ? -1.0
-          : 1.0;
-      out['tail1'] = Quaternion(
-        was.x + (want.x * sign - was.x) * k,
-        was.y + (want.y * sign - was.y) * k,
-        was.z + (want.z * sign - was.z) * k,
-        was.w + (want.w * sign - was.w) * k,
-      )..normalize();
+      var above = body, told = body;
+      var here = bodyRest + p.offset + _turn(body, spec.tailPoints[0]);
+      for (var i = 0; i < tailJoints.length; i++) {
+        final rest = spec.tailPoints[i + 1] - spec.tailPoints[i];
+        final len = rest.length;
+        final floor = spec.tailRadii[i + 1] * 1.3 + 0.006 * spec.u;
+        var fall = ((here.y - floor) / len).clamp(-0.9, 0.94);
+        if (spec.plumed) {
+          // (Its plume trails on past it: it comes down no steeper than
+          // keeps every tuft's tip off the ground.)
+          bool clear(double fall) {
+            final flat = math.sqrt(1 - fall * fall);
+            for (final f in const [0.125, 0.875]) {
+              final tuft = spec.plume * (1.3 - 0.1 * (i + f));
+              final tip =
+                  here.y -
+                  len * f * fall -
+                  tuft * (0.98 * math.max(0.0, fall) + 0.26 * flat);
+              if (tip < 0.006 * spec.u) return false;
+            }
+            return true;
+          }
+
+          while (fall > -0.6 && !clear(fall)) {
+            fall -= 0.02;
+          }
+        }
+        final flat = math.sqrt(1 - fall * fall);
+        final turn =
+            heading -
+            p.tailSway * (0.35 + 0.42 * i) +
+            p.tailWave * math.sin(p.tailPhase - i * 0.9);
+        final back = Vector3(-math.sin(turn), 0, -math.cos(turn));
+        final way = back * flat - _y * fall;
+        here = here + way * len;
+        final want = _frameTurn(
+          rest,
+          _x,
+          way,
+          Vector3(math.cos(turn), 0, -math.sin(turn)),
+        );
+        // (Part way there: between how it is carried and this.)
+        final was = told * out[tailJoints[i]]!;
+        told = was;
+        final sign =
+            was.x * want.x + was.y * want.y + was.z * want.z + was.w * want.w <
+                0
+            ? -1.0
+            : 1.0;
+        final now = Quaternion(
+          was.x + (want.x * sign - was.x) * k,
+          was.y + (want.y * sign - was.y) * k,
+          was.z + (want.z * sign - was.z) * k,
+          was.w + (want.w * sign - was.w) * k,
+        )..normalize();
+        out[tailJoints[i]] = (above.conjugated() * now)..normalize();
+        above = now;
+      }
     }
     // The legs: from where the body has put their top joints.
     final at = bodyRest + p.offset;
