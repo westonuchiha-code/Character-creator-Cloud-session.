@@ -6,7 +6,10 @@
 //    a bed, asleep on the back, getting up again;
 //  * work (moves_everyday_work.dart): a wrench at a bench, a repair
 //    crouched at something low, on the back under a vehicle, welding,
-//    sweeping, hammering.
+//    sweeping, hammering;
+//  * shops (moves_everyday_shop.dart): behind a counter with the hands
+//    on it, waving a customer over, handing something across, wiping a
+//    glass, cooking at a stove.
 //
 // The body is scored from where the weight is (moves_body.dart: the feet
 // stay where they are put). Each move is played at furniture, and says
@@ -26,6 +29,7 @@ import 'moves_body.dart';
 import 'moves_human.dart';
 import 'rig.dart';
 
+part 'moves_everyday_shop.dart';
 part 'moves_everyday_work.dart';
 
 /// A piece of furniture a move is played at: its [kind], the middle of
@@ -960,7 +964,11 @@ final everydayRest = <Everyday>[
 ];
 
 /// Every everyday move, in the order the Moves page lists them.
-final everydayAll = <Everyday>[...everydayRest, ...everydayWork];
+final everydayAll = <Everyday>[
+  ...everydayRest,
+  ...everydayWork,
+  ...everydayShop,
+];
 
 /// The everyday moves by id.
 final everydayById = <String, Everyday>{for (final e in everydayAll) e.id: e};
@@ -972,6 +980,7 @@ final everydayIds = [for (final e in everydayAll) e.id];
 final everydayGroups = <(String, List<String>)>[
   ('Everyday: bar and rest', [for (final e in everydayRest) e.id]),
   ('Everyday: work', [for (final e in everydayWork) e.id]),
+  ('Everyday: shops', [for (final e in everydayShop) e.id]),
 ];
 
 /// The hands hand_place.dart puts for each ([HandAim]s).

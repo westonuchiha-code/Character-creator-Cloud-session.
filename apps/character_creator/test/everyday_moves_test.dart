@@ -102,6 +102,10 @@ const _joins = [
   ('sofaFlop', 'sofaSlump'),
   ('bedGetIn', 'bedSleep'),
   ('bedSleep', 'bedGetUp'),
+  ('counterStand', 'counterBeckon'),
+  ('counterBeckon', 'counterStand'),
+  ('counterStand', 'counterHand'),
+  ('counterHand', 'counterStand'),
 ];
 
 /// The moves whose hands rest on a counter, and when (seconds; null: to
@@ -110,6 +114,7 @@ const _onCounter = <String, (double, double?)>{
   'stoolIdle': (0, null),
   'stoolSit': (3.25, null),
   'stoolOff': (0, 0.3),
+  'counterStand': (0, null),
 };
 
 void main() {
@@ -334,6 +339,92 @@ void main() {
           }
           for (final (_, at) in e.cues) {
             expect(at, inInclusiveRange(0, e.duration), reason: why);
+          }
+        }
+        // Shops: the hand that stays on the counter is on it; a wave is
+        // up over the counter; what is handed over goes out over the far
+        // side; the cloth stays at the glass; the spoon is over the pan.
+        if (e.group == 'townShop') {
+          for (var i = 0; i < n; i++) {
+            final t = e.duration * i / n;
+            restPose(c);
+            clip.apply(t);
+            final w = _worlds(c);
+            final l = w['handL']!.getTranslation() / k;
+            final r = w['handR']!.getTranslation() / k;
+            final top = e.furniture.first;
+            if (e.id == 'counterBeckon' || e.id == 'counterHand') {
+              expect(
+                l.y - top.top,
+                inInclusiveRange(0.0, 0.09),
+                reason: '$why at $t: the left hand on the counter',
+              );
+            }
+            if (e.id == 'wipeGlass') {
+              expect((l - r).length, lessThan(0.3), reason: '$why at $t');
+              expect(l.y, greaterThan(top.top + 0.05), reason: '$why at $t');
+            }
+            if (e.id == 'cookStove') {
+              final (x, y, z) = e.workAt!;
+              expect(r.y, greaterThan(top.top + 0.05), reason: '$why at $t');
+              expect(
+                math.sqrt(math.pow(r.x - x, 2) + math.pow(r.z - z, 2)),
+                lessThan(0.3),
+                reason: '$why at $t: the spoon over the pan',
+              );
+              expect(l.y - y, inInclusiveRange(-0.03, 0.14), reason: why);
+            }
+          }
+          Vector3 right(double t) {
+            restPose(c);
+            clip.apply(t);
+            return _worlds(c)['handR']!.getTranslation() / k;
+          }
+
+          if (e.id == 'counterBeckon') {
+            final top = e.furniture.first;
+            final up = right(1.1);
+            expect(up.y, greaterThan(top.top + 0.15), reason: why);
+            expect(up.z, greaterThan(top.z - top.d / 2), reason: why);
+            // (the fingers are drawn down towards her, then out again)
+            double fingersDown(double t) {
+              restPose(c);
+              clip.apply(t);
+              final up = _worlds(c)['handR']!.getRotation().up..normalize();
+              return up.y;
+            }
+
+            expect(
+              fingersDown(1.075),
+              greaterThan(fingersDown(0.75) + 0.5),
+              reason: '$why: the fingers drawn down',
+            );
+            expect(
+              fingersDown(1.4),
+              lessThan(fingersDown(1.075) - 0.5),
+              reason: '$why: and out again',
+            );
+          }
+          if (e.id == 'counterHand') {
+            final h = e.held.first, top = e.furniture.first;
+            final (fx, fy, fz) = h.from!;
+            final (tx, ty, tz) = h.to!;
+            expect(
+              (right(h.take!) - Vector3(fx, fy, fz)).length,
+              lessThan(0.2),
+              reason: '$why: the hand at the thing as it is taken',
+            );
+            final give = right(h.release!);
+            expect(
+              (give - Vector3(tx, ty, tz)).length,
+              lessThan(0.22),
+              reason: '$why: held out where it is taken',
+            );
+            expect(
+              give.z,
+              greaterThan(top.z),
+              reason: '$why: over the far side',
+            );
           }
         }
         if (e.id == 'stoolDrink') {
