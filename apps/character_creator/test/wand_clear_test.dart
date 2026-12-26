@@ -92,6 +92,15 @@ const _bent = [
 /// it.
 const _armOff = 5.0;
 
+/// How far (degrees) the wrist turns at the most in a 60th of a second of
+/// the stance as it was made, the same on every base, and a hair's breadth
+/// for the file's rounding.
+const _stanceWrist = 2.04 + 0.06;
+
+/// The same for the fore arm on [base].
+double _stanceFore(String base) =>
+    (base == 'Extreme sliders, short' ? 13.6 : 10.5) + 0.1;
+
 /// How much of what the clips of a wand's moves took to make before the
 /// arm made room for it ([wandClipPace]) they may take: a little over all
 /// of it, for a busy machine.
@@ -638,6 +647,33 @@ void main() {
           (n, _) => nodes.putIfAbsent(n.name, () => n),
         );
         final clip = file.animations['gearStance']!;
+        // (the wrist and the fore arm, frame by frame)
+        final was = <String, Quaternion>{};
+        final most = {'handR': _stanceWrist, 'lowerArmR': _stanceFore(base)};
+        final worst = <String, (double, double)>{};
+        for (var f = 0; f / 60 <= clip.duration; f++) {
+          clip.apply(f / 60);
+          for (final n in most.keys) {
+            final now = nodes[n]!.rotation.normalized();
+            final a = was[n];
+            was[n] = now;
+            if (a == null) continue;
+            final dot = a.x * now.x + a.y * now.y + a.z * now.z + a.w * now.w;
+            final deg =
+                2 * math.acos(dot.abs().clamp(0.0, 1.0)) * 180 / math.pi;
+            if (deg > (worst[n]?.$1 ?? 0)) worst[n] = (deg, f / 60);
+          }
+        }
+        for (final MapEntry(key: n, value: (deg, t)) in worst.entries) {
+          // ignore: avoid_print
+          print('$base, $name: $n ${deg.toStringAsFixed(2)} a frame');
+          if (deg > most[n]!) {
+            bad.add(
+              '$name at ${t.toStringAsFixed(2)} s: $n turns '
+              '${deg.toStringAsFixed(1)} degrees in a frame',
+            );
+          }
+        }
         for (final (i, t) in wandStanceTimes.indexed) {
           clip.apply(t);
           final ws = _worlds(file.node);
