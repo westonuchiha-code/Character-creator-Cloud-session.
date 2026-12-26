@@ -336,6 +336,9 @@ void main() {
       for (var i = 0; i < 60; i++) {
         r.cam.update(0.1);
       }
+      for (var i = 0; i < 100 && stage.shown == null; i++) {
+        await answerName(tester, '', ask: false);
+      }
       expect(stage.shown, isNotNull);
       return (await done<Uint8List?>(tester, r.picture(96)))!;
     }
