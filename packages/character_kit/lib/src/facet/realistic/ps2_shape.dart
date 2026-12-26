@@ -12,11 +12,13 @@
 import 'dart:math' as math;
 
 import '../body.dart' show swordSlant;
+import '../design.dart' show BodyTweaks;
 import '../mesh.dart' show FJ;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'body_shape.dart';
 import 'body_spec.dart';
+import 'ps2_reach.dart';
 
 part 'ps2_block_hands.dart';
 part 'ps2_hands.dart';
@@ -324,10 +326,10 @@ class Ps2Model {
   /// how high it is, and how far it runs to the side, up and down.
   ({double x, double y, double wide, double up, double down}) get cheek => (
     x: f.female ? 0.072 : 0.07,
-    y: _crotchY + (f.female ? 0.034 : 0.038),
+    y: _crotchY + (f.female ? 0.026 : 0.03),
     wide: f.female ? 0.066 : 0.064,
-    up: f.female ? 0.082 : 0.085,
-    down: f.female ? 0.062 : 0.06,
+    up: f.female ? 0.108 : 0.105,
+    down: f.female ? 0.056 : 0.055,
   );
 
   // The seat: two round cheeks standing out behind, each its own, fullest
@@ -339,7 +341,7 @@ class Ps2Model {
     final high = rBell(dy, dy > 0 ? c.up : c.down);
     final round = rBell(p.$1.abs() - c.x, c.wide);
     final out =
-        (f.female ? 0.046 : 0.027) * k * high * round -
+        (f.female ? 0.043 : 0.027) * k * high * round -
         (f.female ? 0.01 : 0.005) * k * high * rBell(p.$1, 0.02);
     return (p.$1, p.$2, p.$3 - out * rSmooth(0, -0.05, p.$3));
   }
@@ -584,6 +586,9 @@ class Ps2Model {
       row(ch - 0.04, over(ch - 0.04, 0.014));
       row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0.013), mark: 'hem');
       row(ch - 0.064, (deg) => _skin(deg, ch - 0.064, 0), mark: 'under');
+      // (The hip bones round the waist out into the hips, not a cone.)
+      V3 hip(V3 p) =>
+          (p.$1 * (1 + 0.075 * rBell(p.$2 - hp - 0.032, 0.036)), p.$2, p.$3);
       for (final y in [
         sp + 0.052,
         sp + 0.01,
@@ -591,11 +596,11 @@ class Ps2Model {
         (sp + hp) / 2 - 0.005,
         hp + 0.022,
       ]) {
-        row(y, (deg) => _skin(deg, y, 0));
+        row(y, (deg) => hip(_skin(deg, y, 0)));
       }
       row(
         hp - 0.004,
-        (deg) => _skin(_seatDeg(deg), hp - 0.004, 0),
+        (deg) => hip(_skin(_seatDeg(deg), hp - 0.004, 0)),
         mark: 'waist',
       );
       // (The jeans' top stands a little off the hip.)
@@ -778,7 +783,12 @@ class Ps2Model {
       return (
         front: b.front + ease + flare * 0.058 * s,
         out: b.out + ease + flare * 0.04 * s,
-        back: b.back + ease + flare * 0.042 * s,
+        // (The thigh is full right under the seat.)
+        back:
+            b.back +
+            ease +
+            flare * 0.042 * s +
+            (f.female ? 0.014 : 0.009) * s * rBell(y - yc + 0.05 * s, 0.1 * s),
         inn: b.inn + ease + flare * 0.03 * s,
       );
     }
@@ -1446,11 +1456,16 @@ class Ps2Model {
   }();
 
   /// Where every corner is on [spec]'s body, and its normal.
-  (List<V3>, List<V3>) place(FacetSpec spec) {
+  /// [shape] and [tweaks]: the figure's own sliders (`ps2_reach.dart`).
+  (List<V3>, List<V3>) place(
+    FacetSpec spec, {
+    RBodyShape shape = const RBodyShape(),
+    BodyTweaks tweaks = const BodyTweaks(),
+  }) {
     final fit = RFit(f, realisticBase(sex), spec);
     final at = <V3>[];
     for (final c in corners) {
-      var p = fit.place(c);
+      var p = fit.place(c, ps2Shaped(c, f, cheek, shape, tweaks));
       // (However thick the legs are made, each stays on its own side.)
       if (c.leg > 0 && c.side != 0 && !c.foot && p.$1 * c.side < 0.0006) {
         p = (0.0006 * c.side, p.$2, p.$3);
@@ -1477,8 +1492,13 @@ class Ps2Model {
   ///
   /// Without [hands] it has none: they are pieces of their own
   /// ([handParts]).
-  RPart part(FacetSpec spec, {bool hands = true}) {
-    final (at, nor) = place(spec);
+  RPart part(
+    FacetSpec spec, {
+    bool hands = true,
+    RBodyShape shape = const RBodyShape(),
+    BodyTweaks tweaks = const BodyTweaks(),
+  }) {
+    final (at, nor) = place(spec, shape: shape, tweaks: tweaks);
     final part = RPart('body', RPage.skin, zone: 'body');
     for (final s in sheets) {
       if (!hands && s.name == 'hand') continue;

@@ -1605,9 +1605,10 @@ class RFit {
   }
 
   /// Where the corner [c] is on the body.
-  V3 place(RCorner c) {
-    if (identity) return c.at;
-    final p = c.at;
+  /// ([from]: from there instead of where it was modelled.)
+  V3 place(RCorner c, [V3? from]) {
+    final p = from ?? c.at;
+    if (identity) return p;
     final side = c.side != 0 ? c.side : (p.$1 >= 0 ? 1 : -1);
     var out = _trunk(p);
     if (c.head > 0) out = _lerp(out, _head(p), c.head);
@@ -1737,8 +1738,9 @@ class RealisticBody {
     final spec = design.spec;
     if (design.outfit != null) {
       final low = Ps2Model.of(design.sex, design.outfit!, design.face.outline);
-      return RealisticBody._(design, model, spec, [low.part(spec)], const [])
-        ..ps2 = low;
+      return RealisticBody._(design, model, spec, [
+        low.part(spec, shape: design.shape, tweaks: design.tweaks),
+      ], const [])..ps2 = low;
     }
     final (at, nor) = place(model, spec);
     final parts = <RPart>[];

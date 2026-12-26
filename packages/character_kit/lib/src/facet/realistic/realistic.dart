@@ -13,6 +13,7 @@ export 'body_glb.dart';
 export 'body_pelvis.dart';
 export 'body_paint.dart';
 export 'body_shape.dart';
+export 'ps2_reach.dart' show RBodyShape;
 export 'body_spec.dart';
 export 'body_wear.dart';
 export 'face_art.dart';

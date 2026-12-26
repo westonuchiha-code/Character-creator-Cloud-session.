@@ -7,6 +7,7 @@ import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'face_look.dart';
+import 'ps2_reach.dart';
 
 /// The two bodies.
 enum RealisticSex {
@@ -165,6 +166,7 @@ class RealisticDesign {
     this.sex = RealisticSex.male,
     this.proportions = const Proportions(),
     this.tweaks = const BodyTweaks(),
+    this.shape = const RBodyShape(),
     this.stubble = 0,
     this.underwear = true,
     this.accessories = const {},
@@ -189,6 +191,10 @@ class RealisticDesign {
   /// The body sliders, the very ones of the base set's characters.
   final Proportions proportions;
   final BodyTweaks tweaks;
+
+  /// The low-poly figure's own sliders beside them (its waist, seat,
+  /// thighs and calves).
+  final RBodyShape shape;
 
   /// The man's beard: 0 a clean shave, up to 1 a few days' growth.
   final double stubble;
@@ -217,8 +223,8 @@ class RealisticDesign {
 
   /// Its measurements, with the sliders applied.
   FacetSpec get spec {
-    final s = realisticSpec(sex, proportions, tweaks);
-    if (outfit == null) return s;
+    if (outfit == null) return realisticSpec(sex, proportions, tweaks);
+    final s = realisticSpec(sex, proportions, ps2Reach(tweaks));
     return _with(s, s.torso, s.shoulderX, hands: realisticHands(sex));
   }
 
@@ -227,6 +233,7 @@ class RealisticDesign {
     RealisticSex? sex,
     Proportions? proportions,
     BodyTweaks? tweaks,
+    RBodyShape? shape,
     double? stubble,
     bool? underwear,
     Map<String, String>? accessories,
@@ -238,6 +245,7 @@ class RealisticDesign {
     sex: sex ?? this.sex,
     proportions: proportions ?? this.proportions,
     tweaks: tweaks ?? this.tweaks,
+    shape: shape ?? this.shape,
     stubble: stubble ?? this.stubble,
     underwear: underwear ?? this.underwear,
     accessories: accessories ?? this.accessories,
@@ -252,6 +260,7 @@ class RealisticDesign {
     'body': sex.name,
     if (!proportions.isIdentity) 'proportions': proportions.toJson(),
     if (!tweaks.isIdentity) 'tweaks': tweaks.toJson(),
+    if (!shape.isIdentity) 'shape': shape.toJson(),
     if (stubble != 0) 'stubble': stubble,
     if (!underwear) 'underwear': false,
     if (accessories.isNotEmpty) 'accessories': accessories,
@@ -267,6 +276,7 @@ class RealisticDesign {
     sex: RealisticSex.named(j['body']),
     proportions: Proportions.fromJson(j['proportions']),
     tweaks: BodyTweaks.fromJson(j['tweaks']),
+    shape: RBodyShape.fromJson(j['shape']),
     stubble: ((j['stubble'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
     underwear: j['underwear'] != false,
     accessories: {

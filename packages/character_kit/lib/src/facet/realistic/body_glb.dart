@@ -430,7 +430,10 @@ RealisticBodyExport exportRealisticBody(
   final handOf = {for (final h in hands) h.part: h};
   var shownTriangles = 0;
   for (final p in [
-    if (low != null) low.part(s, hands: false) else ...body.parts,
+    if (low != null)
+      low.part(s, hands: false, shape: design.shape, tweaks: design.tweaks)
+    else
+      ...body.parts,
     for (final h in hands) h.part,
   ]) {
     if (p.triangles == 0) continue;

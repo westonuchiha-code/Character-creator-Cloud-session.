@@ -199,6 +199,7 @@ class RealisticHomeState extends State<RealisticHome> {
           design.copyWith(
             proportions: const Proportions(),
             tweaks: const BodyTweaks(),
+            shape: const RBodyShape(),
           ),
         ),
       ),
@@ -225,10 +226,35 @@ class RealisticHomeState extends State<RealisticHome> {
             ),
           ),
         ),
+      if (design.outfit != null)
+        for (final e in RBodyShape.labels.entries)
+          RealisticRow(
+            e.value,
+            value: () {
+              final v = (design.shape[e.key] * 100).round();
+              return v > 0 ? '+$v' : '$v';
+            },
+            slider: (
+              value: design.shape[e.key],
+              min: RBodyShape.min,
+              max: RBodyShape.max,
+              steps: 20,
+              set: (v) => set(
+                design.copyWith(
+                  shape: design.shape.withValue(e.key, (v * 10).round() / 10),
+                ),
+              ),
+            ),
+          ),
       RealisticRow(
         'Parts as measured',
         icon: Icons.restart_alt,
-        run: () async => set(design.copyWith(tweaks: const BodyTweaks())),
+        run: () async => set(
+          design.copyWith(
+            tweaks: const BodyTweaks(),
+            shape: const RBodyShape(),
+          ),
+        ),
       ),
     ];
   }
