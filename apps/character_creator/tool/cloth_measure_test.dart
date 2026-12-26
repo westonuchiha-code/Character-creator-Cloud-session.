@@ -1,7 +1,9 @@
 // Every cloth measure, moment by moment (docs/cloth_design.md): how far
 // hanging cloth stands off what is under it kneeling, how far a leg is out
 // through it, how deep it is in a leg, how far its edges stretch, how far
-// it is under the floor and how far a hair's nudge of the pose moves it.
+// it is under the floor, how far a hair's nudge of the pose moves it, and
+// in any pose how far it is from the nearest leg, body or arm (a flap
+// standing out over a raised knee).
 // Written as one line per base, garment, move and moment, so two runs
 // (before and after a change to the solver) can be set side by side:
 //
@@ -76,6 +78,28 @@ double _nudged(ClothRig rig, List<Matrix4> joints, double floorY, int n) {
   return worst;
 }
 
+/// How far [q] is from the figure at [joints]: its legs, its body from the
+/// hips to the chest, its arms ([size]: the figure's, for their widths).
+double _offBody(ClothRig rig, List<Matrix4> joints, Vector3 q, double size) {
+  var d = rig.legClearance(joints, q);
+  void bone(int a, int b, double r) {
+    final from = joints[a].getTranslation();
+    final way = joints[b].getTranslation() - from;
+    final t = ((q - from).dot(way) / math.max(way.length2, 1e-12)).clamp(
+      0.0,
+      1.0,
+    );
+    d = math.min(d, (q - from - way * t).length - r);
+  }
+
+  bone(0, 2, rig.thighProfile.first.$2 * 1.1);
+  for (final arm in const [5, 8]) {
+    bone(arm, arm + 1, 0.05 * size);
+    bone(arm + 1, arm + 2, 0.045 * size);
+  }
+  return math.max(0, d);
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   test('cloth measures', () async {
@@ -100,9 +124,11 @@ void main() {
           liftRef: FacetCharacter.liftRef,
         );
         final check = ClothCheck(c.root, model);
-        final skins = <(FacetSkin, Mesh, List<(int, int, double)>, List<double>)>[];
+        final skins =
+            <(FacetSkin, Mesh, List<(int, int, double)>, List<double>)>[];
         final bind = [
-          for (final n in facetJoints) Matrix4.translation(model.bindJoints[n]!),
+          for (final n in facetJoints)
+            Matrix4.translation(model.bindJoints[n]!),
         ];
         for (final n in c.root.children) {
           final skin = n.skin, mesh = n.mesh;
@@ -145,6 +171,7 @@ void main() {
             final state = skins.first.$1.cloth;
             final joints = state.lastJoints;
             var inLeg = 0.0, under = 0.0, stretch = 0.0, sunk = 0.0;
+            var away = 0.0;
             for (final g in rig.lastPoints) {
               for (final chain in g) {
                 sunk = math.max(sunk, state.floorY - chain[0].y);
@@ -159,6 +186,7 @@ void main() {
                     rig.legDepth(joints, q, floorY: state.floorY) - rest[v];
                 inLeg = math.max(inLeg, d / size);
                 under = math.max(under, state.floorY - q.y - sunk);
+                away = math.max(away, _offBody(rig, joints, q, size) / size);
               }
               for (final (a, b, l) in edges) {
                 final now = Vector3(
@@ -186,7 +214,7 @@ void main() {
             sink.writeln(
               '$bi\t$wear\t$id\t${t.toStringAsFixed(3)}\t${mm(off)}\t'
               '${mm(legs)}\t${mm(inLeg)}\t${stretch.toStringAsFixed(3)}\t'
-              '${mm(under)}\t${mm(nudge)}',
+              '${mm(under)}\t${mm(nudge)}\t${mm(away)}',
             );
           }
         }

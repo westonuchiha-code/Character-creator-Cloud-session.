@@ -38,7 +38,7 @@ int _most(String name, String wear, String move) => switch (name) {
 
 /// The shortest sliders, by [_moves]: bowing, the hips are pitched up over
 /// the heels and a coat's back lies high over the floor on them (all of
-/// them 24 mm to 180 mm under what they were before the cloth was let
+/// them 20 mm to 180 mm under what they were before the cloth was let
 /// fall over the legs).
 const _short = {
   'long coat': [30, 170, 210],

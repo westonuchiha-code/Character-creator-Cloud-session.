@@ -120,19 +120,17 @@ a millimetre; see Weak spots for the few moments over it).
    different, never a jump.
 
 **Which side of a leg (2026-12-26).** Cloth keeps to its own side of a leg.
-That used to be settled where it touched the leg's skin: on the wrong side
-the way straight out and the way round pulled against each other, and a
-hair's difference in the pose decided which won (a deep squat jumped up to
-27 cm). Now a link on the wrong side, inside the leg or just beside it, is
-first brought level with the leg's middle and pushed out from there
-(`_Shapes.pushSegment`), so there is only one answer. Where two others are
-about equally good the solver goes between them instead of picking one:
-cloth on two legs whose ways all but cancel leads less (`_sureWay`); right
-on a leg's middle cloth is pushed out only part of the way (`_middle`);
-folded up on itself a link is stretched out only partly (`_foldsAt`); a
-link touching the floor from straight above lies down gently (`_touch`);
-two points both held by legs share a pull evenly (`_heldGive`); a leg's
-width along its length has no corners (`drape.dart`, `_eased`).
+In a deep squat every fold of cloth has a leg on both sides of it, and that
+was settled where it touched the leg's skin: on the wrong side the way
+straight out and the way round pulled against each other, and a hair's
+difference in the pose decided which won (a jump of up to 27 cm). With both
+knees folded right up (`_Shapes.bent`: from `_bentFrom` to `_bentTo`, eased
+in) a link on the wrong side, in the leg or just beside it, is first brought
+most of the way level with the leg's middle and pushed out from there
+(`_Shapes.pushSegment`), and where two ways are about equally good the
+solver goes between them (`_sureWay`, `_middle`, `_foldsAt`, `_touch`,
+`_heldGive`). In every other pose (standing, walking, climbing, sitting)
+`bent` is nought and none of it acts: the cloth is as it was.
 
 **Kneeling sat back on the legs (2026-12-26, `facet/cloth_fold.dart`).** The
 steps above hang each chain from the hips and mend it from there; with both
@@ -276,17 +274,25 @@ Measured on every base, every move (in mm at Juno's size):
   sitting up), where each bone is lifted off the floor on its own, and
   about 4x on a long skirt's lining on the tallest sliders standing up.
   Baggy jeans at a fully folded knee: up to about 3x.
-* **Kneeling (2026-12-26).** Sat back on the heels the cloth lies on the
-  legs and the floor on every base. Left: on the shortest sliders the hips
-  are pitched up over the heels in a bow and a long coat's back lies high
-  over the floor on them (dogeza 20 cm closed, 24 open; 27 before); an
-  upright kneel (`sadKneel`) keeps the older solve and its flare on the
-  Mini frame's skirt and the shortest coat (10-18 cm).
-* **Squats nudged (2026-12-26).** On the short, wide figures about one
-  moment in forty of `squatLow` in a long coat still moves 0.5-1.5 mm for
-  a nudge of a thousandth of a millimetre (up to 27 cm before). The
-  shortest sliders' closed coat shows the thigh 2-6 cm further through in
-  a deep squat than before it was steady.
+* **Kneeling (2026-12-26).** Sat back on the heels the cloth comes down on
+  the legs and the floor on every base, but a leg shows through it, or it
+  lies in one, further than before in some of them. Worst in `kneel` (mm,
+  floating cloth before -> now): the tallest sliders' legs out through an
+  open coat 129 -> 194, a skirt 46 -> 131, a closed coat 76 -> 120; tassets
+  in the legs on the Mini and shortest figures 35 -> 79, 3 -> 80; a long
+  skirt in the Large frame's legs 48 -> 88. On the shortest sliders a long
+  coat's back still lies high over the floor in a bow (`_short` in
+  `cloth_kneel_file_test`), and an upright kneel (`sadKneel`) keeps the
+  older solve and its flare.
+* **Squats (2026-12-26).** On the short, wide figures one moment in thirty
+  of `squatLow` still moves over 0.5 mm (at most 12) for a nudge of a
+  thousandth of a millimetre. Knees come through a long coat 9-11 cm on
+  the Large frame, big: an old fault, up to 2 cm more now at its worst
+  moment.
+* **Cloth turned against the floor.** Lifting a cloth bone whose corners
+  would go under the floor, `ClothRig.solve` turns them the wrong way with
+  the hips except in a kneel; turned the right way, lying down puts the
+  shortest sliders' coat 2 cm further into a leg.
 * **Knee bends a quarter.** A knee's corners are only a quarter on its
   bend helpers, the rest blended as plain skinning does: wholly on them,
   a chunky figure's knee keeps all its round folded right down and goes
