@@ -11,6 +11,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
+import 'geometry.dart' show Tex;
 import 'paint.dart';
 import 'plain_build.dart';
 import 'plain_shapes.dart';
@@ -575,51 +576,188 @@ void _venom(PlainBuild b) {
 // c: shell, bumps, rim, underside.
 void _shellPlate(PlainBuild b) {
   final c = b.c;
-  final top = b.art('plastic', c[0], 48, 32, (a) {
-    // (From the rim up to the crown: growth ridges, a row of knobs.)
-    a.rect(0, 26, 48, 6, c[2]);
-    for (final y in [8, 15, 21]) {
-      a.rect(0, y, 48, 1, shade(c[0], 0.7));
-      a.rect(0, y + 1, 48, 1, mix(c[0], 0xFFFFFFFF, 0.25), a: 0.7);
-    }
-    for (var x = 2; x < 48; x += 6) {
-      a.disc(x, 24, 1.6, c[1]);
-      a.disc(x + 3, 12, 1.2, c[1]);
-    }
-  }, edge: 'none');
-  turned(
-    b.s,
-    Vector3.zero(),
-    const [
-      (0.052, 0),
-      (0.054, 0.004),
-      (0.046, 0.014),
-      (0.03, 0.023),
-      (0.012, 0.028),
-      (0, 0.029),
-    ],
-    top,
-    sides: 10,
-    sz: 0.72,
-    cap0: b.art('plastic', c[3], 32, 32, (a) {
-      a.ring(16, 16, 13, 2, shade(c[3], 0.75));
-      a.ring(16, 16, 7, 1, shade(c[3], 0.75));
-    }, edge: 'none'),
-  );
-  // (A broken-off spike at each side of the rim.)
-  for (final s in [-1.0, 1.0]) {
-    turned(
-      b.s,
-      v3(s * 0.059, 0.0075, 0),
-      const [(0.006, 0), (0.0045, 0.008), (0.0008, 0.018)],
-      b.mat('plastic', c[1], w: 8, h: 16, edge: 'none'),
-      axis: v3(s, 0.45, 0),
-      sides: 5,
-      end0: false,
+  // (A plate of a crab's back, torn off along its near edge: ribs fan out
+  // from there to a scalloped rim, each ending in a blunt point.)
+  const ribs = 5, cols = ribs * 4, rows = 4;
+  const jag = [
+    0,
+    7,
+    3,
+    9,
+    2,
+    5,
+    11,
+    4,
+    8,
+    1,
+    6,
+    10,
+    3,
+    9,
+    5,
+    0,
+    8,
+    4,
+    10,
+    2,
+    6,
+  ];
+  Vector3 raw(int i, int j, {bool under = false}) {
+    final s = i / cols * 2 - 1, t = j / rows;
+    // (0 in the dip between two ribs, 1 on a rib; the rim runs out to a
+    // tooth at each.)
+    final crest = const [0.0, 0.7, 1.0, 0.7][i % 4];
+    final tooth = const [0.0, 0.45, 1.0, 0.45][i % 4];
+    final a = s * 1.62, r = 0.05 + 0.013 * tooth;
+    final rimX = r * math.sin(a) * 1.18, rimZ = -r * math.cos(a) * 1.45;
+    final x = s * 0.047, z = 0.036 - 0.00105 * jag[i] - 0.004 * s * s;
+    // (Domed: highest near the break, down to the rim, and to its sides.)
+    final u = math.sqrt(math.max(0, 1 - t * t * 0.96));
+    final y = 0.005 + 0.03 * u * (1 - 0.55 * s * s) + 0.0042 * crest;
+    final thick = 0.0105 - 0.0045 * t;
+    return v3(
+      x + (rimX - x) * t,
+      under ? y - thick : y,
+      z + (rimZ + 0.02 - z) * t,
     );
   }
-  b.hold = v3(0, 0.012, 0);
-  b.holdRadius = 0.04;
+
+  // (Laid down on its lowest points, over its own middle.)
+  var low = double.infinity, near = -low, far = low;
+  for (var i = 0; i <= cols; i++) {
+    for (var j = 0; j <= rows; j++) {
+      final p = raw(i, j, under: true);
+      low = math.min(low, p.y);
+      near = math.max(near, p.z);
+      far = math.min(far, p.z);
+    }
+  }
+  final rest = v3(0, low, (near + far) / 2);
+  Vector3 at(int i, int j, {bool under = false}) =>
+      raw(i, j, under: under) - rest;
+
+  final top = b.art('plastic', c[0], 80, 48, (a) {
+    // (Across the fan, and from the rim, at the top, to the break.)
+    for (final (y, k) in [(14, 0.86), (24, 0.74), (35, 0.62)]) {
+      // (Older shell, nearer the break, is darker.)
+      a.rect(0, y, 80, 48 - y, shade(c[0], k + 0.1));
+      a.rect(0, y, 80, 2, c[2]);
+      a.rect(0, y + 2, 80, 1, mix(c[0], 0xFFFFFFFF, 0.3));
+    }
+    for (var i = 0; i < ribs; i++) {
+      final x = i * 16;
+      a.rect(x, 0, 1, 48, c[2]);
+      a.rect(x + 15, 0, 1, 48, c[2]);
+      a.disc(x + 8, 10, 2.6, c[1]);
+      a.disc(x + 8, 20, 2.2, c[1]);
+      a.disc(x + 8, 31, 1.8, c[1]);
+    }
+    a.rect(0, 0, 80, 6, c[1]);
+    a.rect(0, 6, 80, 1, c[2]);
+  }, edge: 'none');
+  final below = b.art('plastic', c[3], 40, 32, (a) {
+    for (var x = 0; x < 40; x += 8) {
+      a.rect(x, 0, 1, 32, shade(c[3], 0.75));
+    }
+    for (final y in [8, 17, 25]) {
+      a.rect(0, y, 40, 1, shade(c[3], 0.8));
+    }
+  }, edge: 'none');
+  // (The break shows its layers.)
+  final broken = b.art('board', c[3], 48, 12, (a) {
+    a.rect(0, 0, 48, 2, c[2]);
+    a.rect(0, 5, 48, 1, shade(c[3], 0.65));
+    a.rect(0, 9, 48, 1, shade(c[3], 0.7));
+    for (var x = 2; x < 48; x += 7) {
+      a.rect(x, 3, 1, 7, shade(c[3], 0.6));
+    }
+  }, edge: 'none');
+  final rim = b.mat('plastic', c[1], w: 24, h: 8, edge: 'none');
+  void quad(List<Vector3> q, List<P2> uv, Tex t, Vector3 inside) {
+    // (Two flat triangles: a rib's side is not one plane.)
+    for (final k in [
+      [0, 1, 2],
+      [0, 2, 3],
+    ]) {
+      final p = [for (final i in k) q[i]];
+      b.s.face(p, (v) {
+        final (x, y) = uv[k[p.indexOf(v)]];
+        return t.at(x, y);
+      }, inside: inside);
+    }
+  }
+
+  for (var i = 0; i < cols; i++) {
+    for (var j = 0; j < rows; j++) {
+      final m =
+          (at(i, j) +
+              at(i + 1, j + 1) +
+              at(i, j, under: true) +
+              at(i + 1, j + 1, under: true)) /
+          4;
+      final uv = [
+        (i / cols, 1 - j / rows),
+        ((i + 1) / cols, 1 - j / rows),
+        ((i + 1) / cols, 1 - (j + 1) / rows),
+        (i / cols, 1 - (j + 1) / rows),
+      ];
+      for (final u in [false, true]) {
+        quad(
+          [
+            at(i, j, under: u),
+            at(i + 1, j, under: u),
+            at(i + 1, j + 1, under: u),
+            at(i, j + 1, under: u),
+          ],
+          uv,
+          u ? below : top,
+          m,
+        );
+      }
+    }
+    for (final (j, t) in [(0, broken), (rows, rim)]) {
+      quad(
+        [
+          at(i, j),
+          at(i + 1, j),
+          at(i + 1, j, under: true),
+          at(i, j, under: true),
+        ],
+        [
+          (i / cols, 0),
+          ((i + 1) / cols, 0),
+          ((i + 1) / cols, 1),
+          (i / cols, 1),
+        ],
+        t,
+        (at(i, j == 0 ? 1 : rows - 1) +
+                at(i + 1, j == 0 ? 1 : rows - 1, under: true)) /
+            2,
+      );
+    }
+  }
+  for (final i in [0, cols]) {
+    for (var j = 0; j < rows; j++) {
+      quad(
+        [
+          at(i, j),
+          at(i, j + 1),
+          at(i, j + 1, under: true),
+          at(i, j, under: true),
+        ],
+        [
+          (j / rows, 0),
+          ((j + 1) / rows, 0),
+          ((j + 1) / rows, 1),
+          (j / rows, 1),
+        ],
+        broken,
+        at(i == 0 ? 1 : cols - 1, j),
+      );
+    }
+  }
+  b.hold = v3(0, 0.02, 0);
+  b.holdRadius = 0.035;
 }
 
 // c: bulb, sting, band.
@@ -737,73 +875,120 @@ void _spore(PlainBuild b) {
 // c: vane, tip, shaft.
 void _feather(PlainBuild b) {
   final c = b.c;
-  const x0 = -0.052, x1 = 0.07;
+  const x0 = -0.05, x1 = 0.074;
+  // (The shaft's own curve: the whole feather bends with it.)
+  double bend(double x) =>
+      0.0085 * math.sin((x - x0) / (x1 - x0) * 1.9) - 0.004;
+  const w = 96, h = 44, y0 = -0.03, y1 = 0.032;
   final vane = b.art(
     'paper',
     c[0],
-    64,
-    20,
+    w,
+    h,
     (a) {
-      // (The shaft down its middle, barbs slanting off it, a few splits,
-      // its tip in another colour.)
-      a.rect(44, 0, 20, 20, c[1]);
-      for (var x = 40; x < 44; x++) {
-        a.stripes(x, 0, 1, 20, c[1], period: 2, on: 1, slant: 0);
+      // (Barbs slanting off the shaft to the tip, a downy foot, the end
+      // in another colour with a ragged edge.)
+      for (var x = 0; x < w; x++) {
+        for (var y = 0; y < h; y++) {
+          final px = x0 + (x + 0.5) / w * (x1 - x0);
+          final py = y1 - (y + 0.5) / h * (y1 - y0);
+          final off = (py - bend(px)).abs();
+          final s = (px - off * 0.75 - x0) * 1000;
+          final tip = s > 78 + 2.5 * math.sin(s * 3 + y);
+          final base = tip ? c[1] : c[0];
+          final bar = (s / 2.6).floor();
+          a.px(x, y, shade(base, bar.isEven ? 1.0 : 0.84));
+          if (bar % 7 == 3) a.px(x, y, shade(base, 0.66));
+          if (s < 9) a.px(x, y, mix(base, 0xFFFFFFFF, 0.4), a: 0.8);
+        }
       }
-      for (var x = 0; x < 64; x += 3) {
-        a.line(x, 10, x + 5, 0, shade(c[0], 0.72), a: 0.5);
-        a.line(x, 10, x + 5, 20, shade(c[0], 0.72), a: 0.5);
-      }
-      a.rect(0, 9, 64, 2, c[2]);
-      a.line(20, 0, 17, 6, shade(c[0], 0.3));
-      a.line(36, 20, 33, 13, shade(c[0], 0.3));
     },
     edge: 'none',
-    wearK: 0.6,
+    wearK: 0.5,
+  );
+  // (Broad, blunt at the tip, with splits where the barbs came apart.)
+  const upper = <P2>[
+    (-0.046, 0.007),
+    (-0.036, 0.0165),
+    (-0.018, 0.022),
+    (-0.0215, 0.0085),
+    (-0.009, 0.0235),
+    (0.014, 0.0245),
+    (0.036, 0.022),
+    (0.0335, 0.0105),
+    (0.0445, 0.0195),
+    (0.061, 0.0115),
+  ];
+  const lower = <P2>[
+    (0.062, -0.009),
+    (0.049, -0.0155),
+    (0.027, -0.0195),
+    (0.018, -0.0075),
+    (0.0165, -0.0205),
+    (-0.01, -0.0195),
+    (-0.032, -0.015),
+    (-0.046, -0.006),
+  ];
+  // (The page is laid over the outline's own box.)
+  final out = <P2>[
+    (x0, bend(x0)),
+    for (final (x, y) in lower.reversed) (x, y + bend(x)),
+    (x1, bend(x1)),
+    for (final (x, y) in upper.reversed) (x, y + bend(x)),
+  ];
+  var lo = double.infinity, hi = -double.infinity;
+  for (final (_, y) in out) {
+    lo = math.min(lo, y);
+    hi = math.max(hi, y);
+  }
+  final over = Tex(
+    vane.x,
+    vane.y + (y1 - hi) / (y1 - y0) * vane.h,
+    vane.w,
+    (hi - lo) / (y1 - y0) * vane.h,
   );
   extrude(
     b.s,
-    const [
-      (x0, 0),
-      (-0.032, 0.013),
-      (0.005, 0.018),
-      (0.045, 0.012),
-      (x1, 0),
-      (0.045, -0.013),
-      (0.005, -0.016),
-      (-0.032, -0.011),
-    ],
+    out,
     const [(0, 1), (0.002, 1)],
     frameUp(),
     side: b.mat('paper', shade(c[0], 0.7), w: 8, h: 8, edge: 'none'),
-    cap0: vane,
-    cap1: vane,
+    cap0: over,
+    cap1: over,
   );
-  // (The bare quill.)
+  // (The bare quill, curling on past the vane; its shaft stands proud
+  // down the middle.)
+  final quill = b.mat('plastic', c[2], w: 8, h: 16, edge: 'none');
   pipe(
     b.s,
     [
-      v3(x0 - 0.0004, 0.0013, 0),
-      v3(x0 - 0.016, 0.0013, 0),
-      v3(x0 - 0.03, 0.0013, 0.002),
+      v3(x0 - 0.0005, 0.0018, -bend(x0)),
+      v3(x0 - 0.012, 0.0018, -bend(x0) + 0.0032),
+      v3(x0 - 0.023, 0.0018, -bend(x0) + 0.0085),
+      v3(x0 - 0.032, 0.0018, -bend(x0) + 0.0155),
     ],
-    0.0013,
-    b.mat('plastic', c[2], w: 8, h: 16, edge: 'none'),
+    0.0019,
+    quill,
     sides: 4,
-    radii: const [0.0013, 0.0013, 0.0006],
+    radii: const [0.002, 0.0021, 0.0019, 0.0007],
   );
-  // (Its shaft stands proud down the vane.)
   pipe(
     b.s,
-    [v3(x0 + 0.001, 0.0031, 0), v3(0.02, 0.0031, 0), v3(x1 - 0.012, 0.0028, 0)],
-    0.0014,
-    b.mat('plastic', c[2], w: 8, h: 16, edge: 'none'),
+    [
+      for (var i = 0; i <= 5; i++)
+        () {
+          final x = x0 + 0.001 + (x1 - 0.012 - x0 - 0.001) * i / 5;
+          return v3(x, 0.0036, -bend(x));
+        }(),
+    ],
+    0.0019,
+    quill,
     sides: 4,
-    radii: const [0.0014, 0.0012, 0.0008],
+    radii: const [0.0021, 0.002, 0.0018, 0.0016, 0.0013, 0.0009],
   );
-  b.hold = v3(x0 - 0.012, 0.0013, 0);
+  b.hold = v3(x0 - 0.012, 0.0018, -bend(x0) + 0.0032);
   b.holdRadius = 0.004;
-  b.points['quill'] = v3(x0 - 0.03, 0.0013, 0.002);
+  b.points['quill'] = v3(x0 - 0.032, 0.0018, -bend(x0) + 0.0155);
 }
 
 // c: scale, edge, shine.

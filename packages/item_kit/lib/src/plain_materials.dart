@@ -11,6 +11,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
+import 'geometry.dart' show Tex;
 import 'paint.dart';
 import 'plain_build.dart';
 import 'plain_keyitems.dart' show circuitArt;
@@ -47,51 +48,150 @@ String _metal(PlainBuild b) => switch (b.way.id) {
 // c: rock, metal, shine.
 void _ore(PlainBuild b) {
   final c = b.c;
-  final rock = b.art('rubber', c[0], 48, 32, (a) {
-    // (Cracks, and seams of metal showing in the broken faces.)
-    for (var i = 0; i < 6; i++) {
-      final x = (i * 19 + 3) % 44, y = (i * 11 + 2) % 26;
-      a.line(x, y, x + 6, y + 5, shade(c[0], 0.6));
+  // (Two crooked sheets of metal run through the rock: where they come
+  // out on its broken faces they are veins, going on from face to face.)
+  double sheet(Vector3 p, int k) {
+    final q = p * 1000;
+    return k == 0
+        ? q.x * 0.55 +
+              q.y * 0.8 -
+              14 +
+              3.2 * math.sin(q.z * 0.21 + q.x * 0.1) +
+              1.5 * math.sin(q.x * 0.47 + q.y * 0.3)
+        : q.x * 0.9 -
+              q.y * 0.45 +
+              19 +
+              2.8 * math.sin(q.z * 0.19 + 1) +
+              1.4 * math.sin(q.y * 0.5);
+  }
+
+  // (Few faces, so each break is a big one with a sharp edge.)
+  final planes = <(Vector3, double)>[
+    (v3(0, -1, 0), 0.021),
+    (v3(0.3, 1, 0.12), 0.019),
+    (v3(-0.8, 0.7, 0.35), 0.0245),
+    (v3(0.95, 0.4, 0.4), 0.0275),
+    (v3(0.12, 0.3, 1), 0.0225),
+    (v3(-0.9, -0.15, 0.7), 0.0305),
+    (v3(-0.4, 0.35, -1), 0.0245),
+    (v3(0.8, -0.1, -0.8), 0.0285),
+    (v3(1, -0.7, 0.2), 0.0315),
+  ];
+  final mid = v3(0.004, 0.021, 0);
+  Tex rock(int w, int h, Vector3 Function(double u, double v) at) {
+    // (Which face this is, and the ones it breaks off against.)
+    final m = at(0.5, 0.5) - mid;
+    double off(int i, Vector3 q) =>
+        planes[i].$2 - q.dot(planes[i].$1.normalized());
+    var on = 0;
+    for (var i = 1; i < planes.length; i++) {
+      if (off(i, m).abs() < off(on, m).abs()) on = i;
     }
-    for (var i = 0; i < 8; i++) {
-      final x = (i * 13 + 5) % 42, y = (i * 7 + 3) % 26;
-      a.mat(x, y, 4 + i % 3, 3 + i % 2, 'brass', c[1]);
-      a.px(x + 1, y, c[2]);
-      a.px(x + 2, y + 1, c[2]);
-    }
+    final tone = const [0.7, 1.0, 0.78, 0.7, 1.0, 0.8, 0.8, 1.0, 0.6][on];
+    final base = on == 1 || on == 4 || on == 7
+        ? mix(c[0], 0xFFFFFFFF, 0.16)
+        : shade(c[0], tone);
+    return b.art(
+      'plastic',
+      base,
+      w,
+      h,
+      (a) {
+        for (var y = 0; y < h; y++) {
+          for (var x = 0; x < w; x++) {
+            final p = at((x + 0.5) / w, (y + 0.5) / h);
+            // (Broken in slabs, a crack here and there.)
+            final lay =
+                p.y * 1000 * 0.9 + p.x * 1000 * 0.35 + 2 * math.sin(p.z * 130);
+            final t = (lay / 7).floor();
+            if (t.isEven) a.px(x, y, shade(base, 0.9));
+            if (lay - t * 7 < 0.6 && t % 3 == 0) a.px(x, y, shade(base, 0.55));
+            var edge = 1.0;
+            for (var i = 0; i < planes.length; i++) {
+              if (i != on) edge = math.min(edge, off(i, p - mid));
+            }
+            // (Fresh breaks are paler along their edges.)
+            if (edge < 0.0008) a.px(x, y, mix(base, 0xFFFFFFFF, 0.28));
+            for (var k = 0; k < 2; k++) {
+              final s = sheet(p, k).abs();
+              final wide =
+                  (k == 0 ? 4.4 : 2.8) +
+                  1.3 * math.sin(p.x * 210 + p.z * 160 + k);
+              if (s < wide) {
+                final lit = s < wide * 0.3;
+                a.px(x, y, lit ? c[2] : c[1], as: 'brass');
+              } else if (s < wide + 1.1) {
+                a.px(x, y, shade(base, 0.4));
+              }
+            }
+          }
+        }
+      },
+      edge: 'none',
+      wearK: 0.5,
+    );
+  }
+
+  cutLump(b.s, mid, planes, texel: 0.0011, paint: rock);
+  // (Crystals of the metal grown out of the veins, each standing on one
+  // of the broken faces.)
+  final metal = b.art('brass', c[1], 12, 16, (a) {
+    a.rect(0, 0, 3, 16, c[2]);
+    a.rect(6, 0, 3, 16, mix(c[1], c[2], 0.5));
+    a.rect(9, 0, 3, 16, shade(c[1], 0.7));
   }, edge: 'none');
-  // (A lump broken in flat faces, lopsided.)
-  turned(
+  void crystal(int face, double u, double v, double r, double h, double lean) {
+    final (n0, d) = planes[face];
+    final n = n0.normalized();
+    final e = v3(0, 1, 0).cross(n).normalized(), g = n.cross(e);
+    final o = mid + n * (d + 0.0002) + e * u + g * v;
+    turned(
+      b.s,
+      o,
+      [(r, 0), (r * 1.05, h * 0.62), (0, h)],
+      metal,
+      axis: n,
+      sides: 5,
+      phase: lean,
+      end0: false,
+    );
+  }
+
+  crystal(1, -0.003, 0.004, 0.0078, 0.023, 0.1);
+  crystal(1, 0.0085, -0.004, 0.0056, 0.014, 0.5);
+  crystal(4, 0.009, 0.004, 0.0062, 0.013, 0.3);
+  crystal(4, -0.004, -0.001, 0.0044, 0.008, 0.7);
+  // (Chips broken off beside it, one of them all metal.)
+  cutLump(
     b.s,
-    v3(0.003, 0, 0),
-    const [
-      (0.024, 0),
-      (0.037, 0.008),
-      (0.033, 0.024),
-      (0.022, 0.036),
-      (0.008, 0.041),
+    v3(-0.0265, 0.0062, 0.038),
+    [
+      (v3(0, -1, 0), 0.0062),
+      (v3(0.3, 1, 0.2), 0.006),
+      (v3(1, 0.4, 0.2), 0.0085),
+      (v3(-0.9, 0.5, 0.4), 0.008),
+      (v3(0.2, 0.3, 1), 0.0065),
+      (v3(-0.2, 0.4, -1), 0.007),
     ],
-    rock,
-    sides: 6,
-    sx: 1.18,
-    sz: 0.86,
-    phase: 0.2,
-    cap1: b.art('brass', c[1], 8, 8, (a) {
-      a.px(2, 2, c[2]);
-      a.px(5, 4, c[2]);
-    }, edge: 'none'),
+    texel: 0.0011,
+    paint: (w, h, _) => b.mat('plastic', c[0], w: 12, h: 12, edge: 'none'),
   );
-  // (A chip broken off beside it.)
-  turned(
+  cutLump(
     b.s,
-    v3(-0.048, 0, 0.022),
-    const [(0.007, 0), (0.011, 0.004), (0.006, 0.012), (0.002, 0.013)],
-    rock,
-    sides: 5,
-    phase: 0.4,
+    v3(-0.006, 0.0042, 0.041),
+    [
+      (v3(0, -1, 0), 0.0042),
+      (v3(-0.3, 1, 0.1), 0.004),
+      (v3(1, 0.3, -0.3), 0.0055),
+      (v3(-1, 0.4, 0.2), 0.005),
+      (v3(0.1, 0.5, 1), 0.0045),
+      (v3(0.1, 0.2, -1), 0.0045),
+    ],
+    texel: 0.0011,
+    paint: (w, h, _) => metal,
   );
-  b.hold = v3(0, 0.02, 0);
-  b.holdRadius = 0.033;
+  b.hold = mid;
+  b.holdRadius = 0.028;
 }
 
 // c: metal, stamp.
@@ -406,66 +506,219 @@ void _rope(PlainBuild b) {
 void _statuette(PlainBuild b) {
   final c = b.c,
       kind = b.way.id == 'gold' || b.way.id == 'rose' ? 'brass' : 'plastic';
-  // (A plinth, a seated figure with folded arms, a big round head.)
-  turned(
+  final dark = shade(c[0], 0.5), low = shade(c[0], 0.75);
+  final light = mix(c[0], 0xFFFFFFFF, 0.35);
+  final skin = b.mat(kind, c[0], w: 24, h: 24, edge: 'none');
+  final gem = b.mat(kind, c[1], w: 8, h: 8, edge: 'none');
+  // (A plinth; a figure sat on it cross-legged, its hands on its knees; a
+  // head as wide as its shoulders, with long ears and a rayed headdress.)
+  extrude(
     b.s,
-    Vector3.zero(),
-    const [(0.027, 0), (0.027, 0.01), (0.023, 0.014)],
-    b.art('board', c[2], 32, 8, (a) {
-      a.rect(0, 2, 32, 1, mix(c[2], 0xFFFFFFFF, 0.3));
-      a.print(6, 5, 20, 1, c[0]);
+    roundRect(0.078, 0.064, 0.006, n: 1),
+    const [(0, 1), (0.007, 1), (0.01, 0.92)],
+    frameUp(v3(0, 0, 0.004)),
+    side: b.art('board', c[2], 64, 8, (a) {
+      a.rect(0, 2, 64, 1, mix(c[2], 0xFFFFFFFF, 0.3));
+      for (var x = 2; x < 64; x += 5) {
+        a.rect(x, 4, 3, 2, c[0]);
+      }
     }, edge: 'none'),
-    sides: 4,
-    phase: 0.5,
     cap1: b.mat('board', c[2], w: 16, h: 16, edge: 'none'),
   );
-  turned(
+  // Its folded legs: wide at the knees, the shins crossed in front.
+  const lap = 0.0102;
+  extrude(
     b.s,
-    v3(0, 0.014, 0),
     const [
-      (0.017, 0),
-      (0.02, 0.01),
-      (0.013, 0.026),
-      (0.016, 0.04),
-      (0.014, 0.05),
-      (0.007, 0.054),
+      (0, -0.0255),
+      (0.012, -0.027),
+      (0.028, -0.018),
+      (0.035, -0.003),
+      (0.031, 0.007),
+      (0.014, 0.014),
+      (-0.014, 0.014),
+      (-0.031, 0.007),
+      (-0.035, -0.003),
+      (-0.028, -0.018),
+      (-0.012, -0.027),
     ],
-    b.art(kind, c[0], 32, 32, (a) {
-      // (Arms folded over a belly, a collar.)
-      a.rect(0, 2, 32, 2, shade(c[0], 0.6));
-      a.rect(8, 9, 16, 3, shade(c[0], 0.65));
-      a.rect(8, 13, 16, 1, shade(c[0], 0.65));
-      a.ring(16, 23, 5, 1, shade(c[0], 0.65));
-      a.rect(3, 0, 2, 32, 0xFFFFFFFF, a: 0.3);
+    const [(0, 0.94), (0.004, 1), (0.009, 0.97), (0.013, 0.8)],
+    frameUp(v3(0, lap, 0.002)),
+    side: b.art(kind, c[0], 96, 16, (a) {
+      // (From the middle of the front, round to the back and in again.)
+      a.rect(0, 13, 96, 3, low);
+      for (final (x, s) in [(0, 1), (95, -1)]) {
+        a.line(x, 11, x + s * 14, 3, dark);
+        a.line(x, 12, x + s * 14, 4, dark);
+        a.line(x + s, 5, x + s * 7, 9, dark);
+      }
     }, edge: 'none'),
-    sides: 8,
-    end0: false,
+    cap1: skin,
   );
-  orb(
-    b.s,
-    v3(0, 0.0885, 0),
-    0.02,
-    b.art(kind, c[0], 32, 24, (a) {
-      // (Two eyes and a line of a mouth, a band round its brow.)
-      a.rect(0, 5, 32, 2, shade(c[0], 0.6));
-      a.disc(12, 12, 2.2, c[1]);
-      a.disc(20, 12, 2.2, c[1]);
-      a.rect(13, 17, 6, 1, shade(c[0], 0.5));
-    }, edge: 'none'),
-    sides: 8,
-    bands: 5,
-  );
-  // (A topknot.)
+  // Its body: a round belly, broad shoulders.
+  const seat = lap + 0.0133;
   turned(
     b.s,
-    v3(0, 0.1087, 0),
-    const [(0.004, 0), (0.0065, 0.004), (0.0045, 0.009), (0.001, 0.011)],
-    b.mat(kind, c[1], w: 8, h: 8, edge: 'none'),
-    sides: 6,
-    end0: false,
+    v3(0, seat, -0.003),
+    const [
+      (0.0155, 0),
+      (0.0175, 0.006),
+      (0.0155, 0.014),
+      (0.0175, 0.021),
+      (0.0125, 0.026),
+      (0.0075, 0.0285),
+    ],
+    b.art(kind, c[0], 48, 32, (a) {
+      a.rect(0, 5, 48, 3, c[1]);
+      a.rect(0, 8, 48, 1, dark);
+      a.disc(24, 11, 2, c[1]);
+      a.ring(24, 23, 2, 1, dark);
+      a.rect(0, 29, 48, 3, low);
+    }, edge: 'none'),
+    sides: 8,
+    sz: 0.95,
+    phase: 0.5,
   );
-  b.hold = v3(0, 0.045, 0);
-  b.holdRadius = 0.016;
+  // Its arms: out at the elbows, a hand on each knee.
+  final arm = b.art(kind, c[0], 12, 24, (a) {
+    a.rect(0, 6, 12, 2, c[1]);
+    a.rect(0, 19, 12, 1, dark);
+  }, edge: 'none');
+  for (final s in [-1.0, 1.0]) {
+    pipe(
+      b.s,
+      [
+        v3(s * 0.0212, seat + 0.0215, 0),
+        v3(s * 0.0285, seat + 0.0125, 0.0005),
+        v3(s * 0.0262, seat + 0.0052, 0.008),
+        v3(s * 0.0245, seat + 0.0046, 0.0145),
+      ],
+      0.004,
+      arm,
+      sides: 6,
+      radii: const [0.0042, 0.004, 0.0036, 0.0044],
+    );
+  }
+  // Its head: brow, eyes, nose and mouth cut in a wide flat face.
+  final hy = seat + 0.0287 + 0.0155;
+  final face = b.art(kind, c[0], 48, 34, (a) {
+    a.rect(0, 0, 48, 4, low);
+    for (final s in [-1, 1]) {
+      final x = 24 + s * 11;
+      a.rect(x - 7, 14, 14, 8, dark);
+      a.rect(x - 5, 15, 10, 6, _white);
+      a.rect(x - 2, 15, 5, 6, c[1]);
+      a.rect(x - 1, 16, 2, 4, _dark);
+      a.line(x - 6, 25, x + 4, 25, low);
+    }
+    a.rect(11, 27, 26, 6, dark);
+    for (var x = 12; x < 36; x += 4) {
+      a.rect(x, 28, 3, 4, _white);
+    }
+  }, edge: 'none');
+  extrude(
+    b.s,
+    roundRect(0.042, 0.031, 0.008),
+    const [(-0.016, 0.72), (-0.009, 1), (0.009, 1), (0.0125, 0.93)],
+    frameFwd(v3(0, hy, 0.001)),
+    side: skin,
+    cap0: b.mat(kind, low, w: 16, h: 16, edge: 'none'),
+    cap1: face,
+  );
+  const fz = 0.0137;
+  pbox(
+    b.s,
+    v3(-0.0175, hy + 0.0045, fz),
+    v3(0.0175, hy + 0.0085, fz + 0.0045),
+    b.mat(kind, light, w: 24, h: 8, edge: 'none'),
+  );
+  extrude(
+    b.s,
+    const [
+      (0, -0.0065),
+      (0.0045, -0.0055),
+      (0.0018, 0.004),
+      (-0.0018, 0.004),
+      (-0.0045, -0.0055),
+    ],
+    const [(0, 1), (0.0075, 0.6)],
+    frameFwd(v3(0, hy - 0.0002, fz)),
+    side: b.mat(kind, low, w: 8, h: 8, edge: 'none'),
+    cap1: b.mat(kind, light, w: 8, h: 8, edge: 'none'),
+    about: (0, -0.004),
+  );
+  // Long ears, a stud in each lobe.
+  for (final s in [-1.0, 1.0]) {
+    extrude(
+      b.s,
+      const [
+        (0, -0.016),
+        (0.005, -0.0135),
+        (0.0055, 0.002),
+        (0.0035, 0.008),
+        (-0.0025, 0.008),
+        (-0.004, 0),
+      ],
+      const [(-0.0045, 0.85), (0.0025, 1)],
+      frameFwd(v3(s * 0.0262, hy, 0.001)),
+      side: skin,
+      cap1: b.art(kind, c[0], 12, 24, (a) {
+        a.rect(4, 4, 4, 10, dark);
+        a.disc(6, 19, 2.6, c[1]);
+      }, edge: 'none'),
+    );
+  }
+  // The headdress: a band, and rays standing up from it.
+  final top = hy + 0.0157;
+  extrude(
+    b.s,
+    roundRect(0.046, 0.031, 0.007, n: 1),
+    const [(0, 0.92), (0.0015, 1), (0.005, 1), (0.006, 0.94)],
+    frameUp(v3(0, top, 0)),
+    side: b.art(kind, c[1], 48, 8, (a) {
+      a.stripes(0, 0, 48, 8, c[0], period: 6, on: 2, slant: 0);
+    }, edge: 'none'),
+    cap1: skin,
+  );
+  extrude(
+    b.s,
+    const [
+      (0, 0),
+      (0.017, 0),
+      (0.026, 0.012),
+      (0.0165, 0.0115),
+      (0.0145, 0.0195),
+      (0.0065, 0.0145),
+      (0, 0.0245),
+      (-0.0065, 0.0145),
+      (-0.0145, 0.0195),
+      (-0.0165, 0.0115),
+      (-0.026, 0.012),
+      (-0.017, 0),
+    ],
+    const [(-0.013, 0.55), (-0.004, 0.95), (0.004, 1)],
+    frameFwd(v3(0, top + 0.0062, 0)),
+    side: b.mat(kind, low, w: 16, h: 8, edge: 'none'),
+    cap0: skin,
+    cap1: b.art(kind, c[0], 48, 24, (a) {
+      a.disc(24, 26, 12, c[1]);
+      a.disc(24, 26, 8, c[0]);
+      for (final (x, y) in [(24, 5), (11, 9), (37, 9)]) {
+        a.disc(x, y, 1.6, c[1]);
+      }
+    }, edge: 'none'),
+  );
+  extrude(
+    b.s,
+    circle(0.0042, 6),
+    const [(0, 1), (0.0025, 0.6)],
+    frameFwd(v3(0, top + 0.0105, 0.0043)),
+    side: gem,
+    cap1: b.mat(kind, mix(c[1], 0xFFFFFFFF, 0.45), w: 8, h: 8, edge: 'none'),
+  );
+  b.hold = v3(0, 0.036, 0);
+  b.holdRadius = 0.017;
+  b.points['face'] = v3(0, hy, fz);
 }
 
 // c: metal, gems, wine.
@@ -1161,39 +1414,81 @@ void _card(PlainBuild b) {
 
 // c: disc, label, ink.
 void _record(PlainBuild b) {
-  const r = 0.15;
+  const r = 0.15, rl = 0.051;
   final c = b.c, kind = _metal(b);
+  // (The playing side laid round the disc as one long strip, the rim at
+  // its top: every groove is a true ring and the light on it a clean
+  // wedge from the middle.)
+  const w = 128, h = 48;
   final face = b.art(
     kind,
     c[0],
-    96,
-    96,
+    w,
+    h,
     (a) {
-      // (Grooves in bands, a light across them, the label, the hole.)
-      for (var q = 20; q < 47; q += 2) {
-        a.ring(48, 48, q, 1, shade(c[0], q % 8 == 0 ? 0.55 : 0.8), a: 0.8);
+      const gaps = [10, 19, 31, 39];
+      for (var y = 0; y < h; y++) {
+        final gap = gaps.contains(y) || gaps.contains(y - 1);
+        final k = y < 3
+            ? 1.0
+            : gap || y > h - 4
+            ? 0.52
+            : y.isEven
+            ? 0.92
+            : 0.76;
+        a.rect(0, y, w, 1, shade(c[0], k));
       }
-      for (var i = -3; i <= 3; i++) {
-        a.line(48, 48, 92, 20 + i * 2, 0xFFFFFFFF, a: 0.16);
-        a.line(48, 48, 4, 76 + i * 2, 0xFFFFFFFF, a: 0.16);
+      // (The light: two wedges across from each other, soft at the sides.)
+      for (var x = 0; x < w; x++) {
+        final t = ((x + 0.5) / w * 2 + 0.72) % 1.0;
+        final d = (t - 0.5).abs() * 2;
+        final l = d < 0.1
+            ? 0.62
+            : d < 0.17
+            ? 0.36
+            : d < 0.25
+            ? 0.16
+            : 0.0;
+        if (l > 0) a.rect(x, 0, 1, h, 0xFFFFFFFF, a: l);
+        if (d > 0.72) a.rect(x, 0, 1, h, shade(c[0], 0.35), a: 0.16);
       }
-      a.disc(48, 48, 16, c[1]);
-      a.ring(48, 48, 16, 1, shade(c[1], 0.6));
-      a.print(38, 40, 20, 2, c[2], gap: 3);
-      a.rect(38, 54, 20, 2, c[2]);
-      a.disc(48, 48, 1.6, _dark);
+    },
+    edge: 'none',
+    wearK: 0.35,
+  );
+  final label = b.art(
+    kind,
+    c[1],
+    40,
+    40,
+    (a) {
+      a.ring(20, 20, 19, 1, shade(c[1], 0.6));
+      a.ring(20, 20, 16, 1, c[2]);
+      a.print(10, 11, 20, 2, c[2], gap: 3);
+      a.rect(11, 27, 18, 2, c[2]);
+      a.disc(20, 20, 2, _dark);
     },
     edge: 'none',
     wearK: 0.5,
   );
+  final rim = b.mat(kind, shade(c[0], 0.7), w: 16, h: 8, edge: 'none');
+  // (Seen from below its strip runs the other way up.)
+  final under = Tex(face.x, face.y + face.h - 0.6, face.w, 1.2 - face.h);
   turned(
     b.s,
     Vector3.zero(),
-    const [(r - 0.001, 0), (r, 0.0012), (r - 0.001, 0.0028)],
-    b.mat(kind, shade(c[0], 0.7), w: 16, h: 8, edge: 'none'),
-    sides: 16,
-    cap0: face,
-    cap1: face,
+    const [
+      (rl, 0),
+      (r - 0.001, 0),
+      (r, 0.0014),
+      (r - 0.001, 0.0028),
+      (rl, 0.0028),
+    ],
+    rim,
+    bands: [under, rim, rim, face],
+    sides: 32,
+    cap0: label,
+    cap1: label,
   );
   b.hold = v3(r - 0.02, 0.0014, 0);
   b.holdRadius = 0.01;
