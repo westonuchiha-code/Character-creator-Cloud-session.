@@ -422,6 +422,37 @@ void main() {
     expect(r.s.savedId, lib.idOf(lib.items.single));
   });
 
+  testWidgets('walking by touch: the prompt is tapped, and a button goes '
+      'back', (tester) async {
+    final (r, _, _) = await pump(tester, bedroomSample);
+    r.setInputMode(InputMode.touch);
+    unawaited(r.startWalk(junoDesign));
+    for (var i = 0; i < 100 && !(r.walk?.ready ?? false); i++) {
+      await answerName(tester, '', ask: false);
+    }
+    final w = r.walk!;
+    final door = w.design.openings.firstWhere(
+      (o) => o.kind == OpeningKind.door,
+    );
+    // (Beside the door, facing it.)
+    w.x = w.design.widthM / 2 - 0.6;
+    w.z = (door.at + door.width / 2) * RoomDesign.cell - w.design.depthM / 2;
+    for (final f in [0.0, 1.57, 3.14, 4.71]) {
+      if (w.actions.isNotEmpty) break;
+      w.facing = f;
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(w.actions, isNotEmpty);
+    final before = w.design;
+    await tester.tap(find.text(w.actions.first.label));
+    await tester.pump();
+    expect(w.design, isNot(before));
+    await tester.tap(find.byKey(const Key('walkExit')));
+    await answerName(tester, '', ask: false);
+    expect(r.walk, isNull);
+  });
+
   testWidgets('a lamp switched off while walking stays off under a '
       'lighting look', (tester) async {
     final lamps = [

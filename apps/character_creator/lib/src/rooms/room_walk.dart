@@ -781,8 +781,17 @@ class RoomWalkStage extends StatefulWidget {
     required this.hint,
     required this.look,
     this.backdrop = Backdrop.dark,
+    this.onAct,
+    this.onExit,
   });
   final RoomWalk walk;
+
+  /// The prompt's first or second thing, tapped (null: not by touch).
+  final void Function(int i)? onAct;
+
+  /// Back to the editor: a button in the corner, for a hand on the
+  /// screen (null: the pad's or keyboard's B does it).
+  final VoidCallback? onExit;
 
   /// The walk stick (x right, y away), run held, the camera's turn and
   /// tilt rates: asked each frame.
@@ -864,6 +873,7 @@ class RoomWalkStageState extends State<RoomWalkStage>
         ),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
+    final act = widget.onAct;
     return Container(
       key: const Key('walkPrompt'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -875,10 +885,19 @@ class RoomWalkStageState extends State<RoomWalkStage>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final (b, k, label) in items) ...[
-            widget.hint(b, k),
-            const SizedBox(width: 6),
-            Text(label, style: Cc.label(18, color: Cc.text)),
+          for (final (i, (b, k, label)) in items.indexed) ...[
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: act == null ? null : () => act(i),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  widget.hint(b, k),
+                  const SizedBox(width: 6),
+                  Text(label, style: Cc.label(18, color: Cc.text)),
+                ],
+              ),
+            ),
             const SizedBox(width: 14),
           ],
         ],
@@ -935,12 +954,34 @@ class RoomWalkStageState extends State<RoomWalkStage>
             ),
           Positioned(
             left: 16,
+            right: widget.onExit == null ? 16 : 72,
             top: 12,
             child: Text(
               'WALK · ${w.who.name} · ${w.design.name}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Cc.head(16, color: Cc.cyan),
             ),
           ),
+          if (widget.onExit case final exit?)
+            Positioned(
+              right: 12,
+              top: 12,
+              child: GestureDetector(
+                key: const Key('walkExit'),
+                onTap: exit,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Cc.night.withValues(alpha: 0.88),
+                    border: Border.all(color: Cc.bevelHi, width: 2),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Icon(Icons.close, color: Cc.text),
+                ),
+              ),
+            ),
           Positioned(
             left: 0,
             right: 0,
@@ -951,7 +992,7 @@ class RoomWalkStageState extends State<RoomWalkStage>
             Positioned(
               left: 40,
               right: 40,
-              top: 48,
+              top: widget.onExit == null ? 48 : 72,
               child: Center(
                 child: Container(
                   key: const Key('walkSay'),

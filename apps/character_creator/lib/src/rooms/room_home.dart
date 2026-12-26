@@ -533,6 +533,18 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                   hint: (b, k) => hint(b, k),
                   look: s.look,
                   backdrop: _backdrop,
+                  // (By touch there are no buttons: the prompt is
+                  // tapped, and a corner button goes back.)
+                  onAct: inputMode == InputMode.touch
+                      ? (i) =>
+                            _walkPad(i == 0 ? PadButton.south : PadButton.west)
+                      : null,
+                  onExit: inputMode == InputMode.touch
+                      ? () {
+                          sfx.play(Blip.back);
+                          stopWalk();
+                        }
+                      : null,
                 ),
               ),
               legendBar(big: true),
