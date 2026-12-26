@@ -653,6 +653,52 @@ void main() {
     }
   });
 
+  test('weak spots mended: ash shows at night, fog comes in broken banks, '
+      'ice on bright, teeth clear', () {
+    // Ash: in every frame most of what falls stands out from a night sky.
+    const night = [0x1C, 0x1C, 0x28];
+    final an = exportFrameSize(ashFall);
+    for (final f in renderFrames(ashFall, size: an)) {
+      var seen = 0, all = 0;
+      for (var i = 0; i < f.rgba.length; i += 4) {
+        if (f.rgba[i + 3] < 128) continue;
+        all++;
+        var d = 0;
+        for (var c = 0; c < 3; c++) {
+          d += (f.rgba[i + c] - night[c]).abs();
+        }
+        if (d > 120) seen++;
+      }
+      expect(seen / all, greaterThan(0.6));
+    }
+    // Fog: along the ground its top rises and falls by a quarter of a metre,
+    // at three depths going by at two speeds.
+    final n = exportFrameSize(fogDrift);
+    final f = renderFrame(fogDrift, 1, size: n);
+    final tops = [
+      for (var x = 0; x < n; x++)
+        () {
+          for (var y = n * 2 ~/ 5; y < n; y++) {
+            if (f.rgba[(y * n + x) * 4 + 3] > 120) return y;
+          }
+          return n;
+        }(),
+    ];
+    tops.sort();
+    expect((tops[n * 9 ~/ 10] - tops[n ~/ 10]) * 2.0 / n, greaterThan(0.25));
+    expect(
+      fogDrift.emitters.map((e) => e.speedMin.toStringAsFixed(2)).toSet(),
+      hasLength(2),
+    );
+    expect(iceBreath.edge, greaterThan(0));
+    // The bits of a bite are drawn before (behind) the first tooth.
+    for (final fx in [biteLight, biteHeavy]) {
+      final bits = fx.emitters.lastIndexWhere((e) => e.burst > 1);
+      final teeth = fx.emitters.indexWhere((e) => e.burst == 1);
+      expect(bits, lessThan(teeth), reason: fx.name);
+    }
+  });
+
   test('edge: a dark line round the shape, nothing else in the frame '
       'changes; it survives the file', () {
     for (final name in ['vape_ice', 'vape_wind', 'vape_holy']) {

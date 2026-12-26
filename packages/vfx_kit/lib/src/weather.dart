@@ -102,12 +102,13 @@ final blizzard = _weather('blizzard', 862, 16, 16, [
     curlHz: 1,
   ),
   _fall(
-    SpriteShape.dot,
-    34,
+    SpriteShape.puff,
+    30,
     -8,
     -4,
-    0.065,
+    0.12,
     const [Key(0, 0xFFFFFFFF)],
+    stretch: 0.05,
     curl: 0.16,
     curlHz: 2,
   ),
@@ -117,10 +118,10 @@ final blizzard = _weather('blizzard', 862, 16, 16, [
 /// they sway, slower than snow, and a few embers still glowing on and
 /// off.
 final ashFall = _weather('ash_fall', 863, 36, 12, [
-  for (final (c, rate, v, size) in const [
-    (0x3A3638, 5.0, -0.667, 0.1),
-    (0x6E6868, 4.0, -0.667, 0.085),
-    (0xCFC8C2, 4.0, -1.333, 0.075),
+  for (final (c, back, rate, v, size) in const [
+    (0x3A3638, 0xA29A96, 5.0, -0.667, 0.1),
+    (0x5A5454, 0xBDB5B0, 4.0, -0.667, 0.085),
+    (0xCFC8C2, 0x4A4446, 4.0, -1.333, 0.075),
   ])
     _fall(
       SpriteShape.rock,
@@ -128,7 +129,11 @@ final ashFall = _weather('ash_fall', 863, 36, 12, [
       -0.667,
       v,
       size,
-      [Key(0, 0xFF000000 | c)],
+      // Turning over as it falls, it shows its pale side and its dark one.
+      [
+        for (final (i, side) in [c, c, back, back, c, c, back, back, c].indexed)
+          Key(i / 8 + (i.isOdd ? 0.05 : 0), 0xFF000000 | side),
+      ],
       curl: 0.2,
       curlHz: 0.34,
       spin: 240,
@@ -149,43 +154,96 @@ final ashFall = _weather('ash_fall', 863, 36, 12, [
   ),
 ]);
 
-/// Fog lying on the ground and drifting left: long flat banks sliding
-/// past each other, near ones faster, each pale on top and grey-blue
-/// beneath. A 2 m strip, the fog in its bottom 1 m; lay it side by side
-/// along the ground like `dust_blowing`.
+/// Fog lying on the ground and drifting left at three depths: a thin far
+/// haze high up, broken banks in the middle, big torn ones close by that
+/// slide past faster. Each bank is a heap of lumps of every size, tall at
+/// one end and trailing off at the other, with clear air between banks.
+/// A 2 m strip, the fog in its bottom 1.2 m; lay it side by side along
+/// the ground like `dust_blowing`.
 final fogDrift = _weather('fog_drift', 864, 48, 8, strip: true, [
-  for (final (x, y, len, tall, tiles) in const [
-    (-0.5, 0.95, 0.8, 0.1, 1),
-    (0.45, 0.76, 1.0, 0.13, 2),
-    (-0.65, 0.56, 1.0, 0.14, 1),
-    (0.3, 0.36, 1.2, 0.17, 1),
-    (-0.4, 0.2, 1.1, 0.17, 2),
-    (0.6, 0.05, 1.3, 0.2, 1),
+  for (final (banks, tiles, light, shade, alpha) in const [
+    // (x, foot, length, height) of each bank, far to near.
+    (
+      [
+        (-0.62, 0.74, 0.62, 0.15),
+        (0.3, 0.84, 0.44, 0.1),
+        (0.72, 0.68, 0.36, 0.13),
+      ],
+      1,
+      0xB4C2D4,
+      0x7E8EA6,
+      0x90,
+    ),
+    (
+      [(-0.35, 0.36, 0.95, 0.3), (0.62, 0.44, 0.5, 0.19)],
+      1,
+      0xD6DFEA,
+      0x74849E,
+      0xB0,
+    ),
+    (
+      [(0.1, 0.0, 1.15, 0.36), (-0.8, 0.06, 0.55, 0.24)],
+      2,
+      0xF6F9FD,
+      0x66768F,
+      0xD0,
+    ),
   ])
-    for (final (rgb, alpha, dy, k) in const [
-      (0x5C6A80, 0xB0, -0.045, 1.3),
-      (0xF4F8FC, 0xF0, 0.03, 1.1),
-    ])
-      Emitter(
-        burst: 1,
-        offsetX: x,
-        offsetY: y + dy,
-        lifeMin: 6,
-        lifeMax: 6,
-        speedMin: tiles / 3,
-        speedMax: tiles / 3,
-        direction: 180,
-        sprite: SpriteShape.puff,
-        // The bank breathes: thicker and thinner once a loop.
-        size: [
-          Key(0, tall * k / 2),
-          Key(0.5, tall * k * 0.62),
-          Key(1, tall * k / 2),
-        ],
-        stretch: (len / tall - 1) / (tiles / 3),
-        colour: [Key(0, (alpha << 24) | rgb)],
-      ),
+    for (final (bi, (x, foot, len, tall)) in banks.indexed)
+      ..._fogBank(x, foot, len, tall, tiles, light, shade, alpha, bi + tiles),
 ]);
+
+/// One bank of [fogDrift]: its lumps lie along [len] metres from its thick
+/// end (the left one, or the right with an odd [seed]) to a thin tail,
+/// a dark foot under pale tops.
+List<Emitter> _fogBank(
+  double x,
+  double foot,
+  double len,
+  double tall,
+  int tiles,
+  int light,
+  int shade,
+  int alpha,
+  int seed,
+) {
+  final rnd = math.Random(seed * 131 + (len * 100).round());
+  final n = (len / 0.13).round();
+  final out = <Emitter>[];
+  for (final top in const [false, true]) {
+    for (var i = 0; i < n; i++) {
+      final f = i / (n - 1);
+      // Thick a little way in, thin at the far end, with a notch or two.
+      final swell =
+          math.sin(math.pi * math.pow(f, 0.6)) *
+          (0.55 + 0.45 * rnd.nextDouble());
+      final r = tall * (0.2 + 0.36 * swell);
+      final along = (seed.isOdd ? 1 - f : f) - 0.5;
+      out.add(
+        Emitter(
+          burst: 1,
+          offsetX: x + along * len + (rnd.nextDouble() - 0.5) * 0.05,
+          offsetY: foot + (top ? tall * (0.3 + 0.34 * swell) : r * 0.75),
+          lifeMin: 6,
+          lifeMax: 6,
+          speedMin: tiles / 3,
+          speedMax: tiles / 3,
+          direction: 180,
+          sprite: SpriteShape.puff,
+          stretch: (0.5 + 0.8 * rnd.nextDouble()) * 3 / tiles,
+          // Each lump swells and sinks in its own time, once a loop.
+          size: [
+            Key(0, r),
+            Key(0.25 + 0.5 * rnd.nextDouble(), r * (top ? 1.3 : 1.15)),
+            Key(1, r),
+          ],
+          colour: [Key(0, (alpha << 24) | (top ? light : shade))],
+        ),
+      );
+    }
+  }
+  return out;
+}
 
 /// The weather made here, in display order.
 final weatherEffects = [rainHeavy, blizzard, ashFall, fogDrift];

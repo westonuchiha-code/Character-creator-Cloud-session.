@@ -430,6 +430,8 @@ List<Emitter> _jaws(
 
 /// A nip: a small mouth of pointed teeth snaps shut and lets go.
 final biteLight = _hit('bite_light', 805, 2.0, 9, shootingTints['red']!, [
+  // The bits fly out from behind the teeth.
+  ..._bits(4, 0.09, area: 0.3, speed: 2.4, spread: 360),
   ..._jaws(
     const [(-0.46, 0.32), (-0.23, 0.42), (0, 0.28), (0.23, 0.42), (0.46, 0.32)],
     open: 0.42,
@@ -437,11 +439,21 @@ final biteLight = _hit('bite_light', 805, 2.0, 9, shootingTints['red']!, [
     hold: 0.17,
     gum: 0.14,
   ),
-  ..._bits(4, 0.09, area: 0.3, speed: 2.4, spread: 360),
 ]);
 
 /// A heavy bite.
 final biteHeavy = _hit('bite_heavy', 806, 3.2, 13, shootingTints['red']!, [
+  // The bits fly out from behind the teeth.
+  ..._bits(
+    8,
+    0.13,
+    area: 0.6,
+    speed: 4.4,
+    spread: 360,
+    size: 0.13,
+    life: 0.42,
+    sprite: SpriteShape.rock,
+  ),
   ..._jaws(
     const [
       (-0.72, 0.5),
@@ -455,16 +467,6 @@ final biteHeavy = _hit('bite_heavy', 806, 3.2, 13, shootingTints['red']!, [
     shut: 0.125,
     hold: 0.28,
     gum: 0.2,
-  ),
-  ..._bits(
-    8,
-    0.13,
-    area: 0.6,
-    speed: 4.4,
-    spread: 360,
-    size: 0.13,
-    life: 0.42,
-    sprite: SpriteShape.rock,
   ),
 ]);
 

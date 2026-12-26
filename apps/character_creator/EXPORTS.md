@@ -6916,8 +6916,8 @@ ground), falling leaves (`leaves_fall`). New:
 |---|---|---|
 | `rain_heavy` | **loop, tile**: long thick drops driving down at a slant, dark ones behind, pale ones in front | one 2 m tile from the ground up (`feet`), side by side and stacked like `rain`; lay `rain_splashes` under it: both loops are 0.67 s, so they keep in step (two rows of it a little apart suit the harder rain) |
 | `blizzard` | **loop, tile**: snow driven nearly level, fat flakes tumbling, long blue-grey wind lines and drifts | a 2 m tile like `snow` |
-| `ash_fall` | **loop, tile**: black, grey and pale flakes turning over as they sway down, a few embers glowing on and off | a 2 m tile like `snow` |
-| `fog_drift` | **loop, tile, strip**: long flat banks of fog sliding past each other at two speeds, gaps between them | a 2 m strip along the ground (`feet`), the fog in its bottom 1 m: lay it side by side once, not stacked; a second row further back, moved half a tile, thickens it |
+| `ash_fall` | **loop, tile**: flakes swaying down, each showing its dark side and its pale side as it turns (so it reads by day and by night), a few embers glowing on and off | a 2 m tile like `snow` |
+| `fog_drift` | **loop, tile, strip**: broken, uneven banks of fog at three depths (a thin far haze, middle banks, big torn near ones), the near ones going by faster, clear air between them | a 2 m strip along the ground (`feet`), the fog in its bottom 1.2 m: lay it side by side once, not stacked; a second row further back, moved half a tile, thickens it |
 
 The wind in all four blows to the left: mirror the frames for the other
 way. All can be recoloured on the Effects screen (a red rain, a green

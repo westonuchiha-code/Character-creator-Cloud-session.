@@ -175,7 +175,7 @@ final iceBreath = _monster(
       const [Key(0, 0xE0FFFFFF), Key(0.6, 0xB0FFFFFF), Key(1, 0x00FFFFFF)],
     ),
     for (final (rate, rgb, size) in const [
-      (13.0, 0x405060, 0.52),
+      (13.0, 0x90B4D8, 0.52),
       (30.0, 0xFFFFFF, 0.5),
     ])
       _breath(
@@ -200,7 +200,7 @@ final iceBreath = _monster(
       own: true,
     ),
   ],
-);
+).withEdge(magicEdge);
 
 /// Poison breathed out: fat lumps of vapour rolling out slowly in a
 /// sagging cone, bubbles swelling and popping in it.
