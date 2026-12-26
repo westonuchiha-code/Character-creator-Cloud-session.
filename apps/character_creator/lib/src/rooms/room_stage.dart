@@ -789,19 +789,31 @@ class RoomStageState extends State<RoomStage>
     if (key == _ghostKey) return _ghost?.$1;
     if (_ghostBuilding) return null;
     _ghostBuilding = true;
-    itemObjectNode(h).then((g) {
-      _ghostBuilding = false;
-      if (!mounted) {
-        if (g != null) releaseImage(g.$2);
-        return;
-      }
-      final old = _ghost;
-      _ghost = g;
-      _ghostKey = key;
-      if (old != null) releaseImage(old.$2);
-      _cursorKey = '-';
-      _syncCursor();
-    });
+    itemObjectNode(h).then(
+      (g) {
+        _ghostBuilding = false;
+        if (!mounted) {
+          if (g != null) releaseImage(g.$2);
+          return;
+        }
+        final old = _ghost;
+        _ghost = g;
+        _ghostKey = key;
+        if (old != null) releaseImage(old.$2);
+        _cursorKey = '-';
+        _syncCursor();
+      },
+      onError: (Object e, StackTrace st) {
+        // (No ghost: the frame alone shows where it goes, and the next
+        // item in hand is built as ever.)
+        FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
+        _ghostBuilding = false;
+        final old = _ghost;
+        _ghost = null;
+        _ghostKey = key;
+        if (old != null) releaseImage(old.$2);
+      },
+    );
     return null;
   }
 
