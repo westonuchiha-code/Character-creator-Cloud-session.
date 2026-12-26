@@ -1224,13 +1224,16 @@ class RoomStageState extends State<RoomStage>
     return cam;
   }
 
-  /// The current frame as a picture ([size] in pixels), no cursor.
+  /// The current frame as a picture ([size] in pixels): the room alone,
+  /// none of the editor's marks (the cursor, the links, the battle's and
+  /// the marked spots' rings, the box round a building).
   Future<ui.Image> snapshot(ui.Size size) async {
     final lines = Backdrop.linesFor(widget.look);
     await BackdropCache.instance.ensure(widget.backdrop, size, lines);
-    final cursor = _cursor, logic = _logic;
-    cursor?.visible = false;
-    logic?.visible = false;
+    final marks = [_cursor, _logic, _battle, _marks, _buildingBox];
+    for (final n in marks) {
+      n?.visible = false;
+    }
     try {
       final was = widget.cam.aspect;
       widget.cam.aspect = size.width / size.height;
@@ -1253,8 +1256,9 @@ class RoomStageState extends State<RoomStage>
       _renderer.clearCache();
       return await gradedImage(img, _preview.grade);
     } finally {
-      cursor?.visible = true;
-      logic?.visible = true;
+      for (final n in marks) {
+        n?.visible = true;
+      }
     }
   }
 

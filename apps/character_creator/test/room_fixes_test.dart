@@ -309,6 +309,42 @@ void main() {
     expect(r.ctl.design.name, 'Zebra room');
     expect(r.s.savedId, isNotNull);
   });
+
+  testWidgets('the room\'s picture has none of the editor\'s marks', (
+    tester,
+  ) async {
+    var d = area.copyWith(
+      buildings: [BuildingType.house.make('building1', 12, 12)],
+      marks: const [RoomMark(MarkKind.start, 3, 6)],
+    );
+    d = repairRoom(d);
+    d = d.copyWith(battle: () => RoomBattle.standard(d));
+    final (r, _, _) = await pump(tester, d);
+    final stage = tester.state<RoomStageState>(find.byType(RoomStage));
+    Future<Uint8List> shot(String page) async {
+      r.goCategory(roomCategories.indexWhere((c) => c.id == page));
+      // (One and the same camera on every page.)
+      r.cam
+        ..focusOn(null)
+        ..battleView = false
+        ..go('corner');
+      for (var i = 0; i < 40; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      r.cam.focusOn(null);
+      for (var i = 0; i < 60; i++) {
+        r.cam.update(0.1);
+      }
+      expect(stage.shown, isNotNull);
+      return (await done<Uint8List?>(tester, r.picture(96)))!;
+    }
+
+    final plain = await shot('objects');
+    expect(await shot('objects'), plain, reason: 'pictures repeat');
+    expect(await shot('spots'), plain, reason: 'the marked spots\' rings');
+    expect(await shot('battle'), plain, reason: 'the battle\'s rings');
+    expect(await shot('buildings'), plain, reason: 'the building\'s box');
+  });
 }
 
 class _NoContext extends Fake implements BuildContext {}
