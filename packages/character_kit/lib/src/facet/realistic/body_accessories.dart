@@ -2989,7 +2989,7 @@ List<RWornAccessory> _skirtBlack(RSkinOf s) => _skirt(
   s,
   'r_skirt_black',
   'Black pleated skirt',
-  const (0.1, 0.1, 0.12),
+  const (0.15, 0.15, 0.175),
   const (0.2, 0.2, 0.23),
   pleats: true,
 );
@@ -3032,8 +3032,12 @@ List<RWornAccessory> _skirt(
       continue;
     }
     final far = _radii(ring, centre);
-    // (Worn over a top's hem: clear of it all the way round.)
-    const off = 0.021;
+    // (Worn over a top's hem: clear of the top, by the top's own
+    // measure of how far it stands off the body there.)
+    final t = ((sp.hipsY + 0.1 - y) / 0.05).clamp(0.0, 1.0);
+    final ease = (y - sp.spineY) / 0.09;
+    final off =
+        0.013 + 0.006 * t * t * (3 - 2 * t) + 0.009 * math.exp(-ease * ease);
     for (var k = 0; k < n; k++) {
       far[k] += off;
     }
@@ -3052,6 +3056,16 @@ List<RWornAccessory> _skirt(
     }
   }
   _soften(rings, passes: 3);
+  if (pleats) {
+    // (Knife pleats: each a step out and a slope back in, shallow under
+    // the waistband and deeper to the hem.)
+    for (var r = 1; r <= rows; r++) {
+      final deep = 0.008 * r / rows;
+      for (var k = 0; k < n; k++) {
+        rings[r].$3[k] += deep * (k.isEven ? 1.0 : 0.0);
+      }
+    }
+  }
   _tube(part, rings, 0, 0, 1, 1);
   final rnd = math.Random(11);
   return [
@@ -3079,14 +3093,52 @@ List<RWornAccessory> _skirt(
         if (pleats) {
           // Knife pleats all round: each lit on one side, dark in its
           // fold, wider to the hem.
-          final fold = (u * 22) % 1;
-          lit *= 0.74 + 0.34 * fold;
-          if (fold < 0.06) lit *= 0.7;
-          if (v > 0.975) lit *= 0.85;
+          // (One to each fold of the cloth: n / 2 of them.)
+          final fold = (u * n / 2 + 0.5) % 1;
+          final deep = 0.35 + 0.65 * v;
+          lit *= 1 + deep * (0.5 * fold - 0.22);
+          if (fold < 0.08) lit *= 1 - 0.4 * deep;
+          if (fold > 0.9) lit *= 1 + 0.25 * deep;
+          lit *= 1 + 0.08 * math.cos(2 * math.pi * (u - 0.75));
+          if (v > 0.965) lit *= 0.82;
         } else {
           // Denim: the weave, the fly and a pocket's mouth each side in
           // front, the side seams, the hem's stitching.
           final f = u - 0.75;
+          // (Lit from in front, worn pale over the thighs and the
+          // seat, darker to the sides and under the waistband; a pale
+          // worn edge at the hem.)
+          final side = math.sin(2 * math.pi * f);
+          lit *= 1.03 - 0.14 * side * side;
+          lit *= 1 + 0.2 * _bell(f.abs() - 0.07, 0.05) * _bell(v - 0.6, 0.25);
+          lit *=
+              1 +
+              0.14 *
+                  _bell((u - 0.25).abs() - 0.08, 0.05) *
+                  _bell(v - 0.45, 0.2);
+          lit *=
+              1 +
+              0.07 * _cloud(u * 9, v * 5 + 3) +
+              0.04 * _cloud(u * 27, v * 13);
+          if (v < 0.11) lit *= 0.9;
+          if (v > 0.975) lit *= 1.22;
+          // Behind: the yoke's seam and a patch pocket each side.
+          final back = u - 0.25;
+          if (back.abs() < 0.2) {
+            if (stitch(v - 0.2 - 0.25 * back.abs(), 0.004)) return (1.0, true);
+            final px = (back.abs() - 0.105) / 0.062;
+            final py = (v - 0.52) / 0.2;
+            final edge = math.max(
+              px.abs(),
+              py.abs() + 0.25 * (1 - px.abs()) * (py > 0 ? 1 : 0),
+            );
+            if (edge < 1 && edge > 0.86) {
+              return (x ~/ 3 + y ~/ 3).isEven
+                  ? (1.0, true)
+                  : (lit * 0.9, false);
+            }
+            if (edge < 0.86) lit *= 1.05;
+          }
           if (stitch(f, 0.003) && v < 0.5) return (1.0, true);
           final pocket = (f.abs() - 0.13) / 0.06;
           if (pocket.abs() < 1 &&
