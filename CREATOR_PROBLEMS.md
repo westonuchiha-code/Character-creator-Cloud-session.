@@ -205,3 +205,13 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | Speech pitch hardly changes breathy words; AdLib bells sound far above their note; wavetables lose brightness on very high notes | Sound session | Being fixed | |
 | 12-26 | Leaning parts of items were skewed: a nearly upright axis was taken as upright | Items session | Fixed | |
 | 12-26 | The items' draw-order filter fails without saying so | Items session | Being fixed | |
+| 12-26 | Turns and flee: feet cross each other by 8-11 cm | Old men and women | Being fixed there | A feet-crossing check on every move |
+| 12-26 | Big jumps push the toes through the floor (jumpBigForward); riverBow and pushUp go under the floor; squatLow on the kid | Old men and women | Being fixed there | The floor check on every body, kids too |
+| 12-26 | Grief kneel's feet and lying bodies sink into the floor | Old men and women | See its branch |  |
+| 12-26 | fieldStomp and mixSky: badly tracked keys cross the legs | Old men and women; Poses | Fixed 77ae4f1 on older-people, to merge | Two sessions met the same fault |
+| 12-26 | Puppet Stage's spacing tool rewrites about 60 dances when run; copies of the dance files have drifted apart | Old men and women | Open | One copy of the dance files |
+| 12-26 | Hands go into the head on short bodies; arms into thick vests | Old men and women | Being fixed there |  |
+| 12-26 | The export's markers add 6-9 seconds to each character | Old men and women | Open | Measure once per body and keep it |
+| 12-26 | libasound2-dev is missing on a new cloud machine | Old men and women | Worked round | In the setup script |
+| 12-26 | Non-anime bodies: exported moves squashed the open hand instead of asking for a closed one (69 moves) | Main | Fixed 6ef4c66 on nonanime-ps2 | Checkers must show the hand a clip asks for |
+| 12-26 | Arms were kept out of the body by the palm's middle only, so a hand's edge went up to 4.3 cm into a hip | Main | Fixed cc07542 for the non-anime bodies; the anime bodies still use the palm | Look at the anime bodies next |
