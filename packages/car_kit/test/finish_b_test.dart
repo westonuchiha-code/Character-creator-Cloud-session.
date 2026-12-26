@@ -61,6 +61,54 @@ void main() {
     }
   });
 
+  test('the microcar bumper: a moulding across the nose, one colour', () {
+    const red = 0xFFC02020, blue = 0xFF2040C0;
+    for (final b in carBodies) {
+      final m = buildCarModel(
+        CarKit.repair(
+          CarDesign(
+            parts: {'body': b.id, 'bumperF': 'micro', 'twoTone': 'halves'},
+            colors: const {'paint': red, 'paint2': blue},
+          ),
+        ),
+      );
+      final bm = m.mounts.find(MountKind.bumperF) as BumperMount;
+      final line = bm.sections.last.out, half = bm.sections.last.half;
+      final bar = m.pieces.firstWhere((p) => p.name == 'bumper.front.micro');
+      final bb = bar.mesh.bounds;
+      // It stands out of the nose's line, right across and round the
+      // corners to the bumper's ends.
+      expect(
+        bb[3] + bar.position.x,
+        closeTo(line + microProud, 1e-4),
+        reason: b.id,
+      );
+      expect(bb[5] + bar.position.z, greaterThan(half), reason: b.id);
+      expect(bb[2] + bar.position.z, lessThan(-half), reason: b.id);
+      // The plate stands before it.
+      final plate = m.pieces.firstWhere((p) => p.name == 'plate.front');
+      expect(
+        plate.mesh.bounds[0] + plate.position.x,
+        greaterThan(line + microProud),
+        reason: b.id,
+      );
+      // Its paint on the car's page: the first colour, though the lower
+      // half is in the second. (Read at its foremost vertices: its belly.)
+      final pos = bar.mesh.positions, uv = bar.mesh.uvs;
+      final size = m.pageSize, page = m.page!;
+      var seen = 0;
+      for (var i = 0; i * 3 < pos.length; i++) {
+        if (pos[i * 3] < bb[3] - 1e-4) continue;
+        final x = (uv[i * 2] * size).floor().clamp(0, size - 1);
+        final y = (uv[i * 2 + 1] * size).floor().clamp(0, size - 1);
+        final c = page[y * size + x];
+        expect((c >> 16) & 255, greaterThan(c & 255), reason: b.id);
+        seen++;
+      }
+      expect(seen, greaterThan(3), reason: b.id);
+    }
+  });
+
   test('the three riveted flares stand out three widths', () {
     for (final b in carBodies) {
       double out(String kind) {

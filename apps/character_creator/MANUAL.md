@@ -1017,8 +1017,11 @@ Categories and pages:
   **Chrome bars** (bright bars in a dark band right across the nose,
   from lamp to lamp). The front number plate stands before whichever
   bumper is fitted. Front bumper **Microcar** (photo 102): the nose
-  plain and flat with a small rounded bumper band in the body's colour
-  across its foot and a dark lip under it, either side of the plate.
+  and bumper are one smooth moulding in the car's first colour (the
+  two-tone's second colour and its line stop at the bumper's ends, and
+  the bumper has no intakes), a rounded bumper standing out of it right
+  across and round the corners, a dark slot under it; the plate stands
+  on it.
   The steel front bumpers (**Rally**, with fog lamp pockets, and
   **Winch**) and the **Step** rear bumper fit every body: on the Kei
   4x4, whose bumper is short, the steel front bumper hangs below the

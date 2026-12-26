@@ -817,4 +817,26 @@ List<(String, String, String, List<_Cell>)> _groups(_Part part) => [
       ),
     ],
   ),
+  (
+    'c1',
+    'finish_c1_microcar_bumper.png',
+    'The microcar bumper (photo 102) at the usual distance, the stock '
+        'bumper beside it; then close, and damaged',
+    [
+      part('Stock bumper', const {}, _View.wide),
+      part('Microcar bumper', {'bumperF': 'micro'}, _View.wide),
+      part('Microcar, front', {'bumperF': 'micro'}, _View.front),
+      part('Microcar, nose', {'bumperF': 'micro'}, _View.nose),
+      part('Microcar, lower half two-tone', {
+        'bumperF': 'micro',
+        'twoTone': 'halves',
+      }, _View.wide),
+      part(
+        'Microcar, damaged',
+        {'bumperF': 'micro'},
+        _View.nose,
+        damage: 'damaged',
+      ),
+    ],
+  ),
 ];

@@ -2994,11 +2994,13 @@ short roof too; on a short roof `roof.ladder` overhangs `roof.rack`).
 `roundTwin`, `roundPod`, `square`, `slant`; `grille` `stock`, `mesh`,
 `slats`, `chromeRetro`, `ribbed`, `delete`, `intercooler`; `bumperF`
 `stock`, `lip`, `aero`, `rally`, `chunky`, `steelBar`, `bullBar`,
-`pushBar`, `winch`.) New: `bumperF` `micro` (the nose plain and flat,
-nothing proud of the body's line above it, a small rounded bumper band
-in the body's colour across its foot with a dark lip under it, either side of the number plate where
-that is in the way; node `bumper.front.micro`, damage part
-`bumper.front`).
+`pushBar`, `winch`.) New: `bumperF` `micro` (the nose and bumper one
+smooth moulding in the first colour: the second colour and its line
+stop at the bumper's ends, no intakes; a rounded bumper standing 52 mm
+out of the nose's line right across and round the corners, a dark slot
+under it; the front plate stands on it; node `bumper.front.micro` is
+the rounded moulding, `bumper.front.nose` the nose's skin over and
+under it, damage part `bumper.front`).
 
 **Piece names** (nodes in the .glb; `<side>` is `right` or `left`):
 

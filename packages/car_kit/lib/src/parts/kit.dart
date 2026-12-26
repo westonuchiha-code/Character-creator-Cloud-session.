@@ -37,8 +37,9 @@ enum FrontBumper {
   ),
   micro(
     'Microcar',
-    'The nose plain and flat, a tiny slim bumper bar across its foot '
-        '(photo 102)',
+    'One smooth nose in the body\'s colour, no second colour and no '
+        'intakes on it, a small rounded bumper moulded right across it '
+        'and round the corners, a dark slot under it (photo 102)',
   ),
   steelBar('Steel bar', 'A plain chromed girder on brackets'),
   bullBar('Bull bar', 'A steel hoop and lamp guards over the bumper'),
@@ -61,7 +62,18 @@ enum FrontBumper {
 
   /// It is moulded in the accent colour (not painted with the body).
   bool get moulded => this == chunky;
+
+  /// It is one moulding with the nose, all in the body's first colour:
+  /// the two-tone's second colour and its line stop at the bumper's
+  /// ends ([microShade] paints it).
+  bool get oneNose => this == micro;
 }
+
+/// The microcar bumper's rounded moulding up the bumper's face (0 its
+/// bottom, 1 its top): from [microV0] to [microV1], its belly at
+/// [microBelly], standing [microProud] metres before the nose's line.
+/// Under it, down to the bumper's foot, a dark slot.
+const microV0 = 0.15, microV1 = 0.68, microBelly = 0.4, microProud = 0.052;
 
 /// The grille.
 enum Grille {

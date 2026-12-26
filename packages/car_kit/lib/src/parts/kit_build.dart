@@ -496,72 +496,21 @@ class _Kit {
           FrontBumper.pushBar:
         if (!own) strips(nose, b, face);
       case FrontBumper.micro:
-        // The nose flat (nothing proud of the body's line above it), a
-        // tiny bar across its foot, short of its corners.
-        if (!own) {
-          final line = b.stock.last.out;
-          face = [
-            for (final s in b.stock)
-              _Sec(s.y, math.min(s.out, line), s.half, s.end, s.cover),
-          ];
-          strips(nose, b, face);
-        }
-        // (Photo 102: a small rounded band in the body's colour across
-        // the foot, a dark lip under it; short of the corners.)
-        final bar = f('bumper.front.micro', paint: true);
-        final yb = y0 + 0.3 * h, hh = math.min(0.032, 0.2 * h);
-        final at = _sectionAt(face, yb);
-        final o = at.out + off + flushGap, hz = 0.86 * at.half;
-        final lip = math.min(0.03, yb - hh - y0 - 0.004);
-        // (Either side of the number plate where it is in the way.)
-        final plate = m.find(MountKind.plateF);
-        final spans = <(double, double)>[(-hz, hz)];
-        if (plate is OpeningMount &&
-            (plate.centre.y - yb).abs() <
-                plate.height / 2 + hh + math.max(lip, 0) + 0.004) {
-          final gap = plate.width / 2 + 0.015;
-          spans
-            ..clear()
-            ..addAll([(-hz, -gap), (gap, hz)]);
-        }
-        for (final (za, zb) in spans) {
-          if (zb - za < 0.04) continue;
-          // A rounded band: the face proud, its top and foot set back.
-          final ends = [za, zb];
-          List<Vector3> sec(double z) => [
-            b.p(o, yb - hh, z),
-            b.p(o + 0.026, yb - 0.55 * hh, z),
-            b.p(o + 0.034, yb, z),
-            b.p(o + 0.026, yb + 0.55 * hh, z),
-            b.p(o, yb + hh, z),
-          ];
-          final a0 = sec(ends[0]), a1 = sec(ends[1]);
-          final axis = b.p(o - 0.01, yb, 0);
-          for (var i = 0; i + 1 < a0.length; i++) {
-            final mid = (a0[i] + a0[i + 1]) / 2;
-            bar.quad(
-              a0[i],
-              a1[i],
-              a1[i + 1],
-              a0[i + 1],
-              skin.plain,
-              toward: Vector3(mid.x - axis.x, mid.y - axis.y, 0),
-            );
-          }
-          for (final (ring, z) in [(a0, ends[0]), (a1, ends[1])]) {
-            bar.face(ring, skin.plain, toward: Vector3(0, 0, z.sign));
-          }
-          if (lip > 0.008) {
-            final c0 = b.p(o, yb - hh - lip, za);
-            final c1 = b.p(o + 0.014, yb - hh, zb);
-            bar.box(
-              Vector3(math.min(c0.x, c1.x), c0.y, c0.z),
-              Vector3(math.max(c0.x, c1.x), c1.y, c1.z),
-              _trim,
-              skip: {b.sx > 0 ? '-x' : '+x', '+y'},
-            );
-          }
-        }
+        // (Photo 102.) One smooth nose: flat on the body's line, a
+        // rounded moulding standing out of it right across and round
+        // the corners, a dark slot under that down to the foot.
+        face = shell(_micro(b));
+        // (The moulding is its own piece; the nose's skin round it.)
+        final from = face.indexWhere((s) => s.y > y0 + microV0 * h - 1e-6);
+        final to = face.indexWhere((s) => s.y > y0 + microV1 * h + 1e-6);
+        strips(nose, b, face.sublist(0, from));
+        strips(
+          f('bumper.front.micro', paint: true),
+          b,
+          face.sublist(from - 1, to),
+          cols: 3,
+        );
+        strips(nose, b, face.sublist(to - 1));
       case FrontBumper.aero:
         // A jaw under the plate, its chin lower and further forward.
         final jaw = b.outMax + 0.022;
@@ -798,6 +747,39 @@ class _Kit {
     }
     fogs(b);
     hook(b);
+  }
+
+  /// A microcar's nose (photo 102): the stock section laid flat on the
+  /// line of its top, a rounded moulding out of it from [microV0] to
+  /// [microV1], the foot under that dark and set back.
+  static List<_Sec> _micro(_Bumper b) {
+    final line = b.stock.last.out;
+    _Sec at(double v, double out, [Cover? cover]) {
+      final s = b.at(v);
+      return _Sec(s.y, out, s.half, s.end, cover);
+    }
+
+    final foot = b.stock.first;
+    const v0 = microV0, v1 = microV1, vb = microBelly, p = microProud;
+    return [
+      _Sec(
+        foot.y,
+        math.min(foot.out, line - 0.02),
+        foot.half,
+        foot.end,
+        _black,
+      ),
+      // (The slot's top, the moulding's underside over it.)
+      at(v0 - 0.01, line - 0.012),
+      at(v0, line + 0.4 * p),
+      at(v0 + 0.42 * (vb - v0), line + 0.86 * p),
+      at(vb, line + p),
+      at(vb + 0.5 * (v1 - vb), line + 0.9 * p),
+      at(v1 - 0.06, line + 0.45 * p),
+      // (Its shoulder, turned in to the nose.)
+      at(v1, line),
+      _Sec(b.y1, line, b.stock.last.half, b.stock.last.end),
+    ];
   }
 
   /// How a bumper's face leans at [y]: along its outward for each metre
