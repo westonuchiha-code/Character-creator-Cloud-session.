@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
 
+import 'carried.dart';
 import 'design.dart';
 import 'geometry.dart';
 import 'kit_build.dart';
@@ -93,6 +94,7 @@ final Map<String, PlainBuilder> _builders = {
   ...supplyBuilders,
   ...keyItemBuilders,
   ...paperBuilders,
+  ...carriedBuilders,
   ...scrapBuilders,
   ...dropBuilders,
   ...materialBuilders,

@@ -65,6 +65,11 @@ const plainIcons = <String, IconView>{
   'wantedRoll': IconView(pitch: -0.9, roll: 0.5),
   'trainTicket': _tipped,
   'busTicket': IconView(pitch: -1.4, roll: 0.3),
+  'pager': IconView(yaw: 0.35, pitch: -0.25),
+  'cassettePlayer': IconView(yaw: 0.35, pitch: -0.3),
+  'disposableCamera': IconView(yaw: 0.35, pitch: -0.25),
+  'handheldGame': IconView(pitch: -1.2, roll: 0.15),
+  'tallHandheld': IconView(pitch: -1.3, roll: 0.25),
   // Scrap.
   'gear': IconView(yaw: 0.2, pitch: -1.15),
   'gearPair': IconView(yaw: 0.3, pitch: -0.95),

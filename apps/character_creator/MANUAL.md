@@ -1647,7 +1647,10 @@ Each family has its own categories:
     Ammo belt, Rocket. Brass and copper tarnish instead of rusting.
   - **Key items:** Folded map, Sealed letter, Photograph, ID card,
     Keycard, Hand radio, Hand-held computer, Opened letter, Tied parcel,
-    Wanted notice, Rolled notice, Train ticket, Bus ticket. Both notices
+    Wanted notice, Rolled notice, Train ticket, Bus ticket, and five
+    things the Room Creator has too, the same models: Pager, Cassette
+    player, Disposable camera, Handheld game, Tall handheld game (each
+    with clear colourways). Both notices
     have a **Picture** row for the face on them (Bandit, Punk, Long hair,
     Beast, Robot, Nobody knows). The Photograph has one more
     row, **Picture** (City at dusk, Beach, Desert road, Two friends,

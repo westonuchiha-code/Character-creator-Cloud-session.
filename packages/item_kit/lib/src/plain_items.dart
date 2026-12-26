@@ -1105,6 +1105,139 @@ const plainKinds = <PlainKind>[
     note: 'Torn off the roll, a stub at its end',
     rests: 'side',
   ),
+  // The Room Creator's own objects as items (carried.dart). c: body, trim,
+  // accent.
+  PlainKind('pager', 'Pager', 'keyitem', 'key', 'plastic', [
+    PlainWay('original', 'Original', [0xFF22A49C, 0xFF2E2C36, 0xFFF4C430]),
+    PlainWay('clearGrape', 'Clear grape', [
+      0xFFB48CF4,
+      0xFF2E2C36,
+      0xFF8CEC5C,
+    ], clear: true),
+    PlainWay('clearLime', 'Clear lime', [
+      0xFFB4EC6C,
+      0xFF26306E,
+      0xFFF04C92,
+    ], clear: true),
+    PlainWay('clearSmoke', 'Clear smoke', [
+      0xFF9A98A6,
+      0xFF1E1C24,
+      0xFFF4C430,
+    ], clear: true),
+    PlainWay('hotPink', 'Hot pink and black', [
+      0xFFF04C9C,
+      0xFF1E1C24,
+      0xFF40E0D0,
+    ]),
+  ], note: 'A belt pager: screen, buttons, a clip'),
+  PlainKind('cassettePlayer', 'Cassette player', 'keyitem', 'key', 'plastic', [
+    PlainWay('original', 'Original', [0xFF6C90C8, 0xFF2C2A34, 0xFFF07A1C]),
+    PlainWay('clearIce', 'Clear ice', [
+      0xFFD8E8F4,
+      0xFF2C2A34,
+      0xFFF07A1C,
+    ], clear: true),
+    PlainWay('clearMelon', 'Clear watermelon', [
+      0xFFF4889C,
+      0xFF2A8C44,
+      0xFF40D8C8,
+    ], clear: true),
+    PlainWay('yellowSport', 'Yellow and black', [
+      0xFFF4D020,
+      0xFF1E1C24,
+      0xFFE83C3C,
+    ]),
+  ], note: 'A tape behind its window, keys on top'),
+  PlainKind(
+    'disposableCamera',
+    'Disposable camera',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('original', 'Original', [0xFF2A2830, 0xFFF4C838, 0xFFC0C4CC]),
+      PlainWay('clearIce', 'Clear ice', [
+        0xFFD8E8F4,
+        0xFFF4C838,
+        0xFFC0C4CC,
+      ], clear: true),
+      PlainWay('clearMelon', 'Clear watermelon', [
+        0xFFF4889C,
+        0xFF5CC468,
+        0xFFC0C4CC,
+      ], clear: true),
+      PlainWay('tealPink', 'Teal and pink', [
+        0xFF1E9CA8,
+        0xFFF04C9C,
+        0xFFF4F0E4,
+      ]),
+    ],
+    note: 'A card wrapper, a winding wheel, a flash',
+  ),
+  PlainKind(
+    'handheldGame',
+    'Handheld game',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('original', 'Original', [0xFFD8303C, 0xFFF4C82C, 0xFFF0A81C]),
+      PlainWay('grapeTangerine', 'Grape and tangerine', [
+        0xFF5A3CC0,
+        0xFFF08A1E,
+        0xFF9CE03A,
+      ]),
+      PlainWay('lagoonCoral', 'Lagoon and coral', [
+        0xFF1EAEC8,
+        0xFFF0705A,
+        0xFFF4D838,
+      ]),
+      PlainWay('clearGrape', 'Clear grape, magenta buttons', [
+        0xFFB890F8,
+        0xFF6A2AA8,
+        0xFFF03C9C,
+      ], clear: true),
+      PlainWay('smokeRed', 'Smoke grey, red buttons', [
+        0xFF8E8C94,
+        0xFF3E3C46,
+        0xFFD8303A,
+      ]),
+    ],
+    note: 'A wide game, lying face up',
+    rests: 'side',
+  ),
+  PlainKind(
+    'tallHandheld',
+    'Tall handheld game',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('original', 'Original', [0xFF6CB4E8, 0xFFF0D440, 0xFFF04C92]),
+      PlainWay('tangerinePlum', 'Tangerine and plum', [
+        0xFFF0802C,
+        0xFF6A2A90,
+        0xFF38D0E8,
+      ]),
+      PlainWay('limeNavy', 'Lime and navy', [
+        0xFFA8E040,
+        0xFF26306E,
+        0xFFF04C4C,
+      ]),
+      PlainWay('cherryAqua', 'Cherry and aqua', [
+        0xFFD82A44,
+        0xFF3ED8D0,
+        0xFFF4E040,
+      ]),
+      PlainWay('clearLime', 'Clear lime, pink buttons', [
+        0xFFC4F084,
+        0xFF26306E,
+        0xFFF04C92,
+      ], clear: true),
+    ],
+    note: 'An upright game, lying face up',
+    rests: 'side',
+  ),
   // ----------------------------------------------------------- scrap
   // c: metal, hub.
   PlainKind(

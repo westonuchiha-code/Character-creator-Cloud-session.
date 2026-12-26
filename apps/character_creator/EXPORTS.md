@@ -3431,7 +3431,21 @@ wrench, tool chests and fuel can as scenery; these are the ones to carry.
 | `busTicket` | a strip torn off a roll, a bus, zones, a stub | 98 x 40 mm | `red`, `teal`, `violet`, `mustard` | `ride`: `bus` |
 
 There is no price, name or amount on any of them: those are the game's to
-say. A clear **pager** is in the Room Creator (`ctPager`).
+say.
+
+**The Room Creator's pocket things.** Five of its objects are key items
+too, each the room object's own model (`roomObject` names it) in the
+object's own colourways, given what an item has: an icon view, a hand's
+hold, wear and a page of its own. Lay the object in a room and hand out
+the item for the same thing.
+
+| `kind` | What | Size | Colourways (`colourway`) | `roomObject` |
+|--------|------|------|--------------------------|--------------|
+| `pager` | a belt pager: screen, buttons, a clip | 64 x 49 x 26 mm | `original`, `hotPink`; `clearGrape`, `clearLime`, `clearSmoke` | `ctPager` |
+| `cassettePlayer` | the player alone, a tape in it (its cord and headphones stay in the room) | 12 x 9 x 3 cm | `original`, `yellowSport`; `clearIce`, `clearMelon` | `ctWalkman` |
+| `disposableCamera` | a card wrapper, a winding wheel, a flash | 11 x 6 x 4 cm | `original`, `tealPink`; `clearIce`, `clearMelon` | `ctDisposable` |
+| `handheldGame` | a wide handheld game, face up | 14 x 12 x 3 cm | `original`, `grapeTangerine`, `lagoonCoral`, `smokeRed`; `clearGrape` | `hhClassic` |
+| `tallHandheld` | an upright handheld game, face up | 10 x 15 x 3 cm | `original`, `tangerinePlum`, `limeNavy`, `cherryAqua`; `clearLime` | `hhTall` |
 
 **A wanted notice's face.** `parts.keyitemPicture` picks one of `bandit`,
 `punk`, `longHair`, `beast`, `robot`, `unknown` (a question mark), printed
