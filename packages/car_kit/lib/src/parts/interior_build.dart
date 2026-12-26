@@ -1229,6 +1229,38 @@ class _Interior {
             skip: {e > 0 ? '-z' : '+z'},
           );
         }
+      case DashOrnament.airHorns:
+        // (Photo 52.) Five chrome trumpets standing up in a row on a bar
+        // on the dash, bells up, stepped short to tall (long cones, as
+        // air horns are; each rises from the bar's top, so its foot is
+        // the bar).
+        const count = 5, pitch = 0.032, bell = 0.017, pipe = 0.006;
+        final (o, k) = stand(0.016, const [(0.02, 0.016), (0.12, 0.018)]);
+        final yb = o.y + 0.014 * k;
+        g.box(
+          Vector3(o.x - 0.014 * k, o.y, o.z - pitch * 2.6 * k),
+          Vector3(o.x + 0.014 * k, yb, o.z + pitch * 2.6 * k),
+          _chrome,
+          skip: {'-y'},
+        );
+        List<Vector3> ring(double y, double z, double r) => [
+          for (var i = 0; i < 5; i++)
+            Vector3(
+              o.x + r * math.cos(i * 2 * math.pi / 5),
+              y,
+              z + r * math.sin(i * 2 * math.pi / 5),
+            ),
+        ];
+        for (var i = 0; i < count; i++) {
+          final z = o.z + (i - (count - 1) / 2) * pitch * k;
+          final top = yb + (0.055 + 0.011 * i) * k;
+          g.loft(
+            [ring(yb, z, pipe * k), ring(top, z, bell * k)],
+            _chrome,
+            cap: _dark,
+            open: 'first',
+          );
+        }
       case DashOrnament.charm:
         // Hung under the mirror at the windscreen's top: a cord, a
         // little pouch, a tassel. A part of its own on its cord's top

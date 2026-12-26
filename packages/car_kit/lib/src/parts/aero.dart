@@ -37,6 +37,16 @@ enum SideSkirts {
 enum Overfenders {
   none('None', '', 0),
   riveted('Bolt-on riveted', 'Wide box flares, their flanges riveted on', 0.05),
+  rivetedSlim(
+    'Riveted, slim',
+    'Narrow bolt-on flares, their flanges riveted on',
+    0.03,
+  ),
+  rivetedWide(
+    'Riveted, wide',
+    'Big bolt-on flares standing well out, their flanges riveted on',
+    0.08,
+  ),
   bubble('Bubble flares', 'Round swollen arches', 0.035),
   offroad('Off-road flares', 'Square black plastic flares', 0.045),
   box('Box flares', 'Big square race flares on all four wheels', 0.08),
@@ -48,6 +58,10 @@ enum Overfenders {
 
   /// It is on the rear wheels only.
   bool get rearOnly => this == fatRear || this == skirts;
+
+  /// Bolt-on riveted flares, in three sizes (photos 2, 3, 6, 13, 14).
+  bool get isRiveted =>
+      this == Overfenders.riveted || this == rivetedSlim || this == rivetedWide;
 
   /// How far its skin stands out of the body's side (metres).
   double get stands => switch (this) {
@@ -96,7 +110,8 @@ enum BonnetStyle {
   scoop('Single scoop', 'One scoop in the middle, its mouth forward'),
   twinVents('Twin vents', 'Three raised louvres each side'),
   ventedRace('Vented race', 'A wide heat duct and louvres beside it'),
-  pins('Bonnet pins', 'Two pins on scuff plates at the front corners');
+  pins('Bonnet pins', 'Two pins on scuff plates at the front corners'),
+  bulge('Bulge', 'A long raised bulge down the middle, tallest at the back');
 
   const BonnetStyle(this.label, this.note);
   final String label, note;

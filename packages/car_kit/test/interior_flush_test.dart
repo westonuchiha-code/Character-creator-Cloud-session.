@@ -69,6 +69,7 @@ const interiors = <String, Map<String, String>>{
     'rollCage': 'half',
     'rearCabin': 'foldFlat',
     'shiftKnob': 'tall',
+    'ornament': 'airHorns',
   },
 };
 

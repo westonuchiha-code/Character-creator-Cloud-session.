@@ -533,7 +533,23 @@ abstract final class CarKit {
     ], area: 'lights'),
     CarSlot(RearBumper.slot, 'Rear bumper', [
       for (final b in RearBumper.values)
-        _kit(b, b.label, b.note, needs: const {MountKind.bumperR}),
+        _kit(
+          b,
+          b.label,
+          b.note,
+          needs: const {MountKind.bumperR},
+          // (The hitch's receiver is where a centre exhaust's middle tip
+          // comes out.)
+          combo: switch (b) {
+            RearBumper.towHitch =>
+              (d) => Exhaust.of(d) == Exhaust.centre
+                  ? 'The centre exhaust comes out where its receiver '
+                        'goes: take another exhaust first'
+                  : null,
+            RearBumper.longTail => longTailCombo,
+            _ => null,
+          },
+        ),
     ], area: 'rear'),
     CarSlot(Exhaust.slot, 'Exhaust', [
       for (final e in Exhaust.values)
@@ -547,7 +563,12 @@ abstract final class CarKit {
             if (e.atCorner) MountKind.arch,
           },
           // (Side pipes hang where a step bar or a rock slider runs.)
-          combo: e != Exhaust.sidePipes
+          combo: e == Exhaust.centre
+              ? (d) => RearBumper.of(d) == RearBumper.towHitch
+                    ? 'Its middle tip comes out where the tow hitch\'s '
+                          'receiver is: take the hitch off first'
+                    : null
+              : e != Exhaust.sidePipes
               ? null
               : (d) => switch (SideSkirts.of(d)) {
                   SideSkirts.stepBar || SideSkirts.rockSliders =>

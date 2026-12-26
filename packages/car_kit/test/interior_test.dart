@@ -73,7 +73,7 @@ const _slots = <String, List<String>>{
   'shifter': ['floor', 'column', 'short'],
   'shiftKnob': ['ball', 'tall', 'clear'],
   'dash': ['stock', 'gaugePod', 'screen'],
-  'ornament': ['none', 'helmet', 'figure', 'charm'],
+  'ornament': ['none', 'helmet', 'figure', 'charm', 'airHorns'],
   'curtains': ['none', 'tied', 'drawn'],
   'mats': ['plain', 'chequer'],
   'rollCage': ['none', 'half', 'full'],

@@ -17,6 +17,7 @@ import '../model.dart';
 import '../mounts.dart';
 import '../paint/page.dart';
 
+import 'extras_build.dart' show ShellProbe;
 import 'kit_build.dart' show KitSkin;
 import 'shell_cuts.dart';
 
@@ -212,7 +213,7 @@ const openGlass = 0.34;
       break;
   }
   if (s.bubbles != Bubbles.none && !s.top.roofless) {
-    pieces = _bubbles(pieces, body, lines, skin);
+    pieces = _bubbles(pieces, body, lines, skin, s.bubbles);
   }
   if (s.roofWindows != RoofWindows.none && s.top == CarTop.stock) {
     pieces = _roofWindows(pieces, lines, parts);
@@ -1439,6 +1440,160 @@ List<Vector3> _bubble(
   return ring;
 }
 
+/// A dome over the outline [ring] (in a plane facing [n]), rising
+/// [rise] at its middle.
+void _dome(Facets f, List<Vector3> ring, Vector3 n, double rise, Cover? cover) {
+  final c = ring.fold(Vector3.zero(), (a, b) => a + b) / ring.length.toDouble();
+  const steps = [1.0, 0.8, 0.5];
+  List<Vector3> at(double s) => [
+    for (final q in ring) c + (q - c) * s + n * (rise * (1 - s * s)),
+  ];
+  for (var k = 0; k + 1 < steps.length; k++) {
+    final a = at(steps[k]), b = at(steps[k + 1]);
+    for (var i = 0; i < ring.length; i++) {
+      final j = (i + 1) % ring.length;
+      f.quad(a[i], a[j], b[j], b[i], cover, toward: n);
+    }
+  }
+  final top = at(steps.last), apex = c + n * rise;
+  for (var i = 0; i < ring.length; i++) {
+    final j = (i + 1) % ring.length;
+    f.face([top[i], top[j], apex], cover, toward: n);
+  }
+}
+
+/// The plane of the outline [hull] facing [n]: its middle, the way
+/// along the car in it and the way up in it.
+(Vector3, Vector3, Vector3) _planeOf(List<Vector3> hull, Vector3 n) {
+  final c = hull.fold(Vector3.zero(), (a, b) => a + b) / hull.length.toDouble();
+  var u = Vector3(1, 0, 0) - n * n.x;
+  if (u.length < 0.2) u = Vector3(0, 0, 1) - n * n.z;
+  u.normalize();
+  final w = n.cross(u).normalized();
+  return (c, u, w.y < 0 ? -w : w);
+}
+
+/// A porthole's round outline or a teardrop's (round at the back,
+/// pointed to the front) inside the window [hull] facing [n].
+List<Vector3> _shapedRing(List<Vector3> hull, Vector3 n, Bubbles kind) {
+  final (c, u, w) = _planeOf(hull, n);
+  final pts = [for (final q in hull) ((q - c).dot(u), (q - c).dot(w))];
+  var a0 = double.infinity, a1 = -double.infinity;
+  var b0 = double.infinity, b1 = -double.infinity;
+  for (final (a, b) in pts) {
+    a0 = math.min(a0, a);
+    a1 = math.max(a1, a);
+    b0 = math.min(b0, b);
+    b1 = math.max(b1, b);
+  }
+  // How far (a, b) is inside the window's edge (less than 0: outside).
+  double inside(double a, double b) {
+    var best = double.infinity;
+    var crossings = 0;
+    for (var i = 0; i < pts.length; i++) {
+      final (pa, pb) = pts[i];
+      final (qa, qb) = pts[(i + 1) % pts.length];
+      final ea = qa - pa, eb = qb - pb;
+      final l2 = ea * ea + eb * eb;
+      final t = l2 < 1e-12
+          ? 0.0
+          : (((a - pa) * ea + (b - pb) * eb) / l2).clamp(0.0, 1.0);
+      final da = a - (pa + ea * t), db = b - (pb + eb * t);
+      best = math.min(best, math.sqrt(da * da + db * db));
+      if ((pb > b) != (qb > b) && a < pa + (b - pb) * ea / (qb - pb)) {
+        crossings++;
+      }
+    }
+    return crossings.isOdd ? best : -best;
+  }
+
+  // (The window's roomiest spot, the shape kept inside its edges: a
+  // window cut slanting, as a coupe's quarter light, has its room low
+  // and to the back.)
+  // (Of the roomiest, the one nearest the window's middle.)
+  final ca = (a0 + a1) / 2, cb = (b0 + b1) / 2;
+  double score(double a, double b) =>
+      inside(a, b) - 0.1 * math.sqrt((a - ca) * (a - ca) + (b - cb) * (b - cb));
+  var ma = ca, mb = cb;
+  var room = score(ma, mb);
+  for (var i = 0; i <= 16; i++) {
+    for (var k = 0; k <= 16; k++) {
+      final a = a0 + (a1 - a0) * i / 16, b = b0 + (b1 - b0) * k / 16;
+      final d = score(a, b);
+      if (d > room) {
+        ma = a;
+        mb = b;
+        room = d;
+      }
+    }
+  }
+  final width = a1 - a0, height = b1 - b0;
+  const sides = 16;
+  var shape = <(double, double)>[];
+  if (kind == Bubbles.porthole) {
+    final r = 0.36 * math.min(width, height);
+    shape = [
+      for (var i = 0; i < sides; i++)
+        (
+          r * math.cos(2 * math.pi * i / sides),
+          r * math.sin(2 * math.pi * i / sides),
+        ),
+    ];
+  } else {
+    // A teardrop: a round back of radius r, its point ahead.
+    final len = math.min(0.78 * width, 2.6 * 0.36 * height);
+    final r = math.min(0.33 * height, len * 0.36);
+    final back = -(len / 2 - r), tip = len / 2;
+    final d = tip - back;
+    final t0 = math.acos((r / d).clamp(-1.0, 1.0));
+    shape = [(tip, 0.0)];
+    for (var i = 0; i < sides - 1; i++) {
+      final t = t0 + (2 * math.pi - 2 * t0) * i / (sides - 2);
+      shape.add((back + r * math.cos(t), r * math.sin(t)));
+    }
+  }
+  // Smaller until it is a finger's width inside the edge all round.
+  const margin = 0.02;
+  for (var tries = 0; tries < 30; tries++) {
+    if (shape.every((p) => inside(ma + p.$1, mb + p.$2) >= margin)) break;
+    shape = [for (final (a, b) in shape) (a * 0.92, b * 0.92)];
+  }
+  return [for (final (a, b) in shape) c + u * (ma + a) + w * (mb + b)];
+}
+
+/// A panel over the window [hull] (facing [n]) with the hole [ring] in
+/// it: from each stretch of the ring out to the window's edge, the
+/// window's corners between included.
+void _panelRound(
+  Facets f,
+  List<Vector3> hull,
+  List<Vector3> ring,
+  Vector3 n,
+  Cover cover,
+) {
+  final (_, u, w) = _planeOf(hull, n);
+  final c = ring.fold(Vector3.zero(), (a, b) => a + b) / ring.length.toDouble();
+  double ang(Vector3 q) => math.atan2((q - c).dot(w), (q - c).dot(u));
+  // (The ring runs round one way; the corners are taken in that order.)
+  final turn =
+      (ang(ring[1]) - ang(ring[0]) + 3 * math.pi) % (2 * math.pi) - math.pi;
+  final sign = turn >= 0 ? 1.0 : -1.0;
+  for (var i = 0; i < ring.length; i++) {
+    final j = (i + 1) % ring.length;
+    final ai = ang(ring[i]);
+    final span = (sign * (ang(ring[j]) - ai)) % (2 * math.pi);
+    final corners = [
+      for (final v in hull)
+        if ((sign * (ang(v) - ai)) % (2 * math.pi) case final t
+            when t > 1e-6 && t < span - 1e-6)
+          (t, v),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    final oi = _onHull(hull, c, ring[i], n), oj = _onHull(hull, c, ring[j], n);
+    final poly = [ring[i], oi, for (final (_, v) in corners) v, oj, ring[j]];
+    f.face(poly, cover, toward: n);
+  }
+}
+
 /// The black rubber round a bubble's foot [ring] (its middle [c]),
 /// lying just out from the glass it is set in (facing [n]).
 void _bubbleSeal(Facets f, List<Vector3> ring, Vector3 n) {
@@ -1541,6 +1696,7 @@ List<CarPiece> _bubbles(
   String body,
   ShellLines L,
   KitSkin skin,
+  Bubbles kind,
 ) {
   final place = bubblePlaceOf(body);
   const glassCover = Mapped(_noUv);
@@ -1566,12 +1722,32 @@ List<CarPiece> _bubbles(
     }
     final rise = ((hi - lo) * 0.16).clamp(0.025, 0.075);
     final f = Facets(page: pageTexels.toDouble());
-    final ring = _bubble(f, hull, n, rise, glassCover);
+    final where = quarter ? p.name.substring('glass.quarter.'.length) : 'back';
+    late final List<Vector3> ring;
+    if (kind.shaped) {
+      // (A porthole or a teardrop: the dome in a body-colour panel that
+      // fills the rest of the window.)
+      ring = _shapedRing(hull, n, kind);
+      _dome(f, ring, n, math.min(rise, 0.05), glassCover);
+      final panel = Facets(page: pageTexels.toDouble())
+        ..byNormal = skin.byNormal;
+      _panelRound(panel, hull, ring, n, skin.plain);
+      out.add(
+        CarPiece(
+          'bubble.panel.$where',
+          _at(panel, p.position),
+          position: p.position,
+          paint: true,
+          mover: p.mover,
+        ),
+      );
+    } else {
+      ring = _bubble(f, hull, n, rise, glassCover);
+    }
     out.add(p.withMesh(_at(f, p.position)));
     final seal = Facets(page: _topPage);
     _bubbleSeal(seal, ring, n);
     _registerTop();
-    final where = quarter ? p.name.substring('glass.quarter.'.length) : 'back';
     out.add(
       CarPiece(
         'bubble.seal.$where',
@@ -1589,8 +1765,13 @@ List<CarPiece> _bubbles(
         xa = math.max(xb - 0.7, L.backX(L.beltY(xb)) + 0.15);
     for (final (side, k) in [('right', 1.0), ('left', -1.0)]) {
       final ya = L.beltY(xa) + 0.08, yb = L.roofEdgeY - 0.1;
+      // (On the panel's own skin where it stands out past the glass
+      // line: lower down a van's side bulges out.)
+      final probe = ShellProbe(pieces, 2, k, glass: false);
+      double skin(double x, double y) =>
+          math.max(L.glassZ(y), probe.at(x, y) ?? 0);
       Vector3 on(double x, double y, double out) =>
-          Vector3(x, y, k * (L.glassZ(y) + out));
+          Vector3(x, y, k * (skin(x, y) + out));
       final hull = [
         on(xa, ya, 0.004),
         on(xb, ya, 0.004),
@@ -1599,14 +1780,22 @@ List<CarPiece> _bubbles(
       ];
       final n = Vector3(0, 0, k);
       final dome = Facets(page: pageTexels.toDouble());
-      final foot = _bubble(dome, hull, n, 0.05, glassCover, border: false);
+      final foot = kind.shaped
+          ? [
+              for (final q in _shapedRing(hull, n, kind))
+                Vector3(q.x, q.y, k * (skin(q.x, q.y) + 0.004)),
+            ]
+          : _bubble(dome, hull, n, 0.05, glassCover, border: false);
+      if (kind.shaped) _dome(dome, foot, n, 0.04, glassCover);
       final seal = Facets(page: _topPage);
       _bubbleSeal(seal, foot, n);
       final dark = Facets(page: _topPage);
       final c = hull.fold(Vector3.zero(), (a, b) => a + b) / 4;
-      final ring = _rounded([
-        for (final p in hull) p + (c - p).normalized() * 0.03,
-      ], times: 2);
+      final ring = kind.shaped
+          ? foot
+          : _rounded([
+              for (final p in hull) p + (c - p).normalized() * 0.03,
+            ], times: 2);
       dark.face(ring, Fitted(_lining, density: 30), toward: n);
       _registerTop();
       out

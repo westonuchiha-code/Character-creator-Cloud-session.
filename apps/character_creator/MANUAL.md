@@ -1004,7 +1004,9 @@ Categories and pages:
   spare. **Chin**: a splitter on rods, a long deppa shelf, a pointed
   deppa, jaw scoops, tusk blocks or a billboard nose (it shows the sign
   board's words). **Canards**: one or two small wings on each front
-  corner. **Oil cooler**: a cooler before the bumper with its lines.
+  corner. **Oil cooler**: a cooler before the bumper with its lines, or
+  an **Oil cooler pipe**, a short bright pipe sticking out of the bumper
+  beside the plate (photo 29).
   **Nose spare**: a spare wheel on the nose. They fit every body with
   any front bumper, get damaged with the front bumper, and give way to
   a three-wheeler nose.
@@ -1014,7 +1016,9 @@ Categories and pages:
   intercooler's core showing in it and a brake duct each side); grille
   **Chrome bars** (bright bars in a dark band right across the nose,
   from lamp to lamp). The front number plate stands before whichever
-  bumper is fitted.
+  bumper is fitted. Front bumper **Microcar** (photo 102): the nose
+  plain and flat with a small rounded bumper band in the body's colour
+  across its foot and a dark lip under it, either side of the plate.
   The steel front bumpers (**Rally**, with fog lamp pockets, and
   **Winch**) and the **Step** rear bumper fit every body: on the Kei
   4x4, whose bumper is short, the steel front bumper hangs below the
@@ -1033,7 +1037,9 @@ Categories and pages:
   **Twin round** headlights (two round lamps a side, the retro van's
   quad lamps) fit every body: on a narrow lamp socket the lamps are
   smaller; each pair stands in a black panel (photo 35), whatever the
-  trim colour.
+  trim colour. **Light covers**: **Smoked covers** put dark smoked
+  covers over the headlamps (photo 4). **Fog lamps**: **Square yellow**,
+  two square yellow pods standing out on the bumper (photo 7).
   The **Roof rack**, **Roof basket** and **Ladder rack** fit every
   body, the Roadster's short roof (on its soft top or the hardtop) and
   a high roof too; on a short roof the ladder overhangs the rack both
@@ -1042,7 +1048,19 @@ Categories and pages:
   exhaust has show pipes that fit every body: **Quad tips**, **Side
   pipes** (along each sill; not with a step bar or rock sliders), and
   the tall takeyari pipes: raked back, upright, crossed, over the roof,
-  a lightning zigzag and organ pipes. **Pipe finish**: Bright (blued
+  a lightning zigzag, organ pipes and a **single** straight pipe up
+  from the corner (photo 28). **Centre cluster** (photo 77): a wide flat
+  tip in the middle of the tail with a pair of round tips either side
+  (between a diffuser's fins; not with the tow hitch, whose receiver is
+  in its way). Rear bumper **Long tail** (photo 43): a deck stretched
+  back behind the bumper with a tall fin up each side at its end and a
+  blade across between them; it takes the place of a wing, and does not
+  go with the tall takeyari pipes or the shop box. On the bodies whose
+  back doors swing out to the sides (Micro Van, Kei 4x4, twin rear
+  doors) or drop down (the Kei Truck's tailgate) those doors stay shut
+  while it is on, and the car's file says so; a lifting hatch or boot
+  opens clear over it. It gets damaged with the rear bumper.
+  **Pipe finish**: Bright (blued
   toward the mouth), Painted (the accent colour) or Black. An electric
   car has no exhaust. Exhausts take damage (Damage page, Exhaust).
 - **Aero**: Sides (skirts, over-fenders, mirrors, visors), Aero (bonnet,
@@ -1061,7 +1079,13 @@ Categories and pages:
   Truck's bed rails, or on the roof's back end of a car with side-hung
   back doors; on a hatch or a lid that opens they lift with it. They get damaged with the
   boot or tailgate.
-  More for the **sides**, on every body: overfenders **Box flares**
+  **Bonnet**: **Bulge** (photo 22), a long raised bulge down the middle,
+  tallest at its back, open there toward the windscreen; on a body with no bonnet it runs down the middle
+  of the nose under the windscreen.
+  More for the **sides**, on every body: the bolt-on **riveted**
+  over-fenders come in three sizes (**Riveted, slim**, **Bolt-on
+  riveted**, **Riveted, wide**), each letting wider wheels fit by its
+  own width; overfenders **Box flares**
   (big square race flares on all four wheels; they let wider wheels
   fit), **Fat rear arches** and **Fender skirts** (both on the rear
   wheels only); **Mud flaps** (black, or long ones in the body's
@@ -1082,7 +1106,9 @@ Categories and pages:
   parts): leaning, knocked over, then crushed on the roof.
   More **lamps**, on every body (Lamps page): **Day lights** (LED
   strips under the headlamps, or Halo rings round them), **Across the
-  nose** (a Light strip or a tall Lamp band from lamp to lamp) and
+  nose** (a Light strip or a tall Lamp band from lamp to lamp, or **Red
+  front lamps**: two round red lamps between the headlamps, a fire or
+  rescue van's, photo 46, that flash with the beacons) and
   **Across the tail** (a red Light bar, or Panel louvres in the body's
   colour, between the tail lamps). They light with the car's lights
   (Night switch), run either side of the number plate where it is in
@@ -1152,8 +1178,10 @@ Categories and pages:
   Gullwing Coupe) gets a domed back window instead, and the Micro Van,
   whose sides are panels, gets a smoked dome on each side. The domes
   smash with the window they are (on the Micro Van, they get damaged
-  with the rear wings). Rear louvres and the mesh guard are greyed out
-  over a domed back window. **Roof window strip** cuts a row of small
+  with the rear wings). **Porthole** and **Teardrop** put a round, or a
+  teardrop-shaped (round at the back, pointed forward), domed window in a
+  body-colour panel in the same place instead. Rear louvres and the mesh
+  guard are greyed out over a domed back window. **Roof window strip** cuts a row of small
   panes along each edge of the roof, black rubber round each, so you
   see into the car from above; they get damaged together as **Roof
   windows** on the Damage page. The open top greys out both (no roof,
@@ -1218,7 +1246,8 @@ Categories and pages:
 - **Interior**: Seats (seats, covers, sides, colours, harness, rear cabin),
   Cabin (steering wheel, shifter, knob, dash, mats, dash ornament,
   curtains, roll cage), Condition and Back. **Dash ornament**: a little
-  striped Helmet or a Nodding dog on the dash on the passenger's side
+  striped Helmet, a Nodding dog or **Musical air horns** (five chrome
+  trumpets standing up in a row, bells up, stepped short to tall, photo 52) on the dash on the passenger's side
   (made smaller on a shallow dash so it stands clear of the glass), or a
   Hanging charm on a cord under the mirror; the helmet and the charm
   take the Accent colour. The dog's head and the charm are parts of

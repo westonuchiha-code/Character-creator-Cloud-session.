@@ -39,11 +39,24 @@ const _slots = <String, (String, List<String>)>{
   'overfenders': (
     'sides',
     // (box, fatRear, skirts: test/side_parts_test.dart.)
-    ['none', 'riveted', 'bubble', 'offroad', 'box', 'fatRear', 'skirts'],
+    [
+      'none',
+      'riveted',
+      'rivetedSlim',
+      'rivetedWide',
+      'bubble',
+      'offroad',
+      'box',
+      'fatRear',
+      'skirts',
+    ],
   ),
   'mirrors': ('sides', ['door', 'fender', 'aero', 'bus']),
   'visors': ('sides', ['none', 'smoke']),
-  'bonnet': ('aero', ['stock', 'scoop', 'twinVents', 'ventedRace', 'pins']),
+  'bonnet': (
+    'aero',
+    ['stock', 'scoop', 'twinVents', 'ventedRace', 'pins', 'bulge'],
+  ),
   'wing': (
     'aero',
     [
@@ -735,6 +748,13 @@ void main() {
           .map((v) => v.z.abs())
           .reduce((a, b) => a > b ? a : b);
       final base = reach(stock);
+      // (The riveted flares come in three sizes, each standing out its
+      // own way.)
+      final riveted = [
+        for (final o in Overfenders.values)
+          if (o.isRiveted) _build('hotHatch', {'overfenders': o.name}),
+      ];
+      expect(riveted.map(reach).toSet(), hasLength(3));
       for (final o in Overfenders.values.skip(1)) {
         final m = _build('hotHatch', {'overfenders': o.name});
         expect(reach(m) - base, closeTo(o.stands, 0.02), reason: o.name);

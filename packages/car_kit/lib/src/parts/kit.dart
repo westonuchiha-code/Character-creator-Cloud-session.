@@ -35,6 +35,11 @@ enum FrontBumper {
     'A deep jaw, its mouth open right across: an intercooler\'s core '
         'shows in it, a brake duct each side',
   ),
+  micro(
+    'Microcar',
+    'The nose plain and flat, a tiny slim bumper bar across its foot '
+        '(photo 102)',
+  ),
   steelBar('Steel bar', 'A plain chromed girder on brackets'),
   bullBar('Bull bar', 'A steel hoop and lamp guards over the bumper'),
   pushBar(
@@ -160,6 +165,7 @@ enum LightCovers {
   none('None', ''),
   clear('Clear', 'A smooth clear cover over the socket'),
   yellow('Yellow film', 'The lenses tinted yellow'),
+  smoked('Smoked covers', 'Dark smoked covers over the lamps (photo 4)'),
   eyelids('Eyelids', 'Body-colour lids over the top of the lamps');
 
   const LightCovers(this.label, this.note);
@@ -173,10 +179,18 @@ enum FogLamps {
   none('None', ''),
   roundYellow('Round yellow', 'Two round yellow lamps on the bumper'),
   square('Square', 'Two flat white lamps on the bumper'),
+  squareYellow('Square yellow', 'Two square yellow pods on the bumper'),
   rallyPods('Rally pods', 'Four big lamps on a bar before the grille');
 
   const FogLamps(this.label, this.note);
   final String label, note;
+
+  /// Its lenses are yellow.
+  bool get yellow => this == roundYellow || this == squareYellow;
+
+  /// Its lamps are square.
+  bool get isSquare => this == square || this == squareYellow;
+
   static const slot = 'fogLamps';
   static FogLamps of(CarDesign d) => _named(values, d.parts[slot]);
 }
@@ -198,12 +212,51 @@ enum RearBumper {
   stock('Stock', 'The body\'s own bumper'),
   diffuser('Diffuser', 'Fins under the stock bumper'),
   step('Step', 'A steel step bumper with a tread plate'),
-  towHitch('Tow hitch', 'A receiver and ball under the stock bumper');
+  towHitch('Tow hitch', 'A receiver and ball under the stock bumper'),
+  longTail(
+    'Long tail',
+    'The tail stretched back on a deck behind the bumper, a tall fin up '
+        'each side at its end and a blade across between them (photo 43)',
+  );
 
   const RearBumper(this.label, this.note);
   final String label, note;
   static const slot = 'bumperR';
   static RearBumper of(CarDesign d) => _named(values, d.parts[slot]);
+}
+
+/// Why the long tail does not go with the rest of [d] (null: it does):
+/// its fin is the tail's wing, a tall exhaust would rise through its
+/// deck, a shop box stands where it reaches.
+String? longTailCombo(CarDesign d) {
+  final wing = d.parts['wing'] ?? 'none';
+  if (wing != 'none') {
+    return 'Its fins and blade are the tail\'s wing: take the wing off first';
+  }
+  if (Exhaust.of(d).tall) {
+    return 'The tall pipes would rise through its deck: take another '
+        'exhaust first';
+  }
+  if (d.parts['backFit'] == 'shopBox') {
+    return 'The shop box stands where it reaches: take the box off first';
+  }
+  return null;
+}
+
+/// The doors the long tail keeps shut on a body with [m] (their movers'
+/// ids): rear doors that swing out sideways or drop down through its
+/// fins and deck. A game leaves them shut while it is fitted.
+List<String> longTailKeepsShut(CarMounts m, Iterable<String?> movers) {
+  final shut = <String>{};
+  final hatch = m.find(MountKind.hatch);
+  if (hatch is DoorMount &&
+      (hatch.door == DoorKind.barn || hatch.door == DoorKind.dropSide)) {
+    shut.add(hatch.id);
+  }
+  for (final id in movers) {
+    if (id != null && id.contains('.twin.')) shut.add(id);
+  }
+  return [...shut]..sort();
 }
 
 /// The taillights.
@@ -226,6 +279,11 @@ enum Exhaust {
   singleRound('Single round', 'One bright round tip'),
   oval('Oval', 'One wide oval tip'),
   twin('Twin', 'Two round tips side by side'),
+  centre(
+    'Centre cluster',
+    'A wide flat tip in the middle of the tail, two round tips either side '
+        'of it (photo 77)',
+  ),
   sideExit('Side exit', 'Out under the sill, ahead of the rear wheel'),
   highExit('High exit', 'A stack up the rear corner, clear of water and mud'),
   quad('Quad', 'Two round tips under each corner of the tail'),
@@ -253,6 +311,11 @@ enum Exhaust {
   takeyariOrgan(
     'Takeyari, organ pipes',
     'Four stepped pipes leaning out from each corner of the tail',
+  ),
+  takeyariSingle(
+    'Takeyari, single',
+    'One straight pipe up from the corner of the tail, past the roof '
+        '(photo 28)',
   );
 
   const Exhaust(this.label, this.note);
@@ -429,6 +492,8 @@ class KitSpec {
       BumperArt(ArtKind.hole, 0.76, 0.93, -0.04, 0.4),
       BumperArt(ArtKind.accent, 0.76, 0.93, 0.16, 0.21),
     ],
+    // (A microcar's nose: plain.)
+    FrontBumper.micro ||
     FrontBumper.steelBar ||
     FrontBumper.overrider ||
     FrontBumper.winch ||
@@ -437,10 +502,12 @@ class KitSpec {
 
   /// The marks on the rear bumper's face.
   List<BumperArt> get rearArt => switch (bumperR) {
-    RearBumper.step => const [],
+    RearBumper.step || RearBumper.longTail => const [],
     _ => [
       // The notch over the exhaust (a side or high exit leaves none).
-      if (exhaust != Exhaust.sideExit && exhaust != Exhaust.highExit)
+      if (exhaust != Exhaust.sideExit &&
+          exhaust != Exhaust.highExit &&
+          exhaust != Exhaust.centre)
         const BumperArt(ArtKind.hole, 0.57, 0.78, -0.2, 0.16, side: -1),
       const BumperArt(ArtKind.reflector, 0.69, 0.9, 0.73, 0.88),
       if (bumperR == RearBumper.diffuser)

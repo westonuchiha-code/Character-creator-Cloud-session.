@@ -440,6 +440,8 @@ class _Aero {
       Overfenders.fatRear => 0.085,
       Overfenders.bubble => 0.07,
       Overfenders.offroad => 0.06,
+      Overfenders.rivetedSlim => 0.045,
+      Overfenders.rivetedWide => 0.085,
       _ => 0.058,
     };
     for (final arch in m.arches) {
@@ -460,7 +462,7 @@ class _Aero {
       // door cut right round the arch, as a cab-over's, clears it as
       // it opens.)
       final shut = <(double, double, double)>[];
-      if (kind == Overfenders.box) {
+      if (kind == Overfenders.box || kind == Overfenders.rivetedWide) {
         for (final d in m.all) {
           if (d is! DoorMount || d.side != arch.side || d.cut.isEmpty) continue;
           if (d.door != DoorKind.hinged) continue;
@@ -533,7 +535,7 @@ class _Aero {
             out(rv + 0.004, w - 0.004),
             on(rv, 0.003),
           ],
-          Overfenders.riveted => [
+          _ when kind.isRiveted => [
             on(rv + bw, 0.004),
             on(rv + bw - 0.02, 0.007),
             out(rv + 0.008, w),
@@ -580,7 +582,7 @@ class _Aero {
         for (var j = 0; j < 3; j++) {
           final q = [r0[j], r1[j], r1[j + 1], r0[j + 1]];
           final c = q.fold(Vector3.zero(), (s, v) => s + v) / 4.0;
-          if (kind == Overfenders.riveted && j == 0) {
+          if (kind.isRiveted && j == 0) {
             // The flange, a rivet in each end of every stretch of it.
             fl.face(q, const Whole(Atlas.rivet), toward: Vector3(0, 0, k));
           } else if (j == 2) {
@@ -1048,6 +1050,51 @@ class _Aero {
             );
           }
         }
+      case BonnetStyle.bulge:
+        // Down the middle from near the windscreen, tallest at its back
+        // (a flat face there), running down into the lid near the nose;
+        // its top narrower than its foot (photo 22).
+        final hw = math.min(0.24, lid.half - 0.12);
+        final d0 = 0.06 * l, d1 = 0.88 * l;
+        final h = l < bonnetRoom ? 0.075 : 0.1;
+        const steps = 4;
+        Vector3 foot(double d, double k) =>
+            lid.at(d, k * hw * (1 - 0.15 * (d - d0) / (d1 - d0)), g);
+        Vector3 top(double d, double k) {
+          final t = (d - d0) / (d1 - d0);
+          return lid.at(d, k * hw * 0.62 * (1 - 0.25 * t), g + h * (1 - t * t));
+        }
+
+        for (var i = 0; i < steps; i++) {
+          final da = d0 + (d1 - d0) * i / steps;
+          final db = d0 + (d1 - d0) * (i + 1) / steps;
+          b.bent(
+            top(da, -1),
+            top(da, 1),
+            top(db, 1),
+            top(db, -1),
+            _fin,
+            toward: lid.n,
+          );
+          for (final k in [1.0, -1.0]) {
+            b.bent(
+              foot(da, k),
+              foot(db, k),
+              top(db, k),
+              top(da, k),
+              _fin,
+              toward: lid.n + Vector3(0, 0, k),
+            );
+          }
+        }
+        // Its back: open toward the windscreen (a dark mouth in a rim).
+        scoopMouth(
+          b,
+          [foot(d0, -1), foot(d0, 1), top(d0, 1), top(d0, -1)],
+          lid.fwd,
+          _fin,
+          _black,
+        );
       case BonnetStyle.pins:
         final pins = f('bonnet.pins', mover: mount.id);
         final z = math.min(0.4, lid.half - 0.14), d = l - 0.14;
@@ -2108,4 +2155,36 @@ class _Aero {
       );
     }
   }
+}
+
+/// The face [c] (foot left, foot right, top right, top left) made a rim
+/// in [rim] round a dark mouth set [into] the part (a bulge's open end).
+void scoopMouth(
+  Facets f,
+  List<Vector3> c,
+  Vector3 into,
+  Cover rim,
+  Cover dark,
+) {
+  final mid = (c[0] + c[1] + c[2] + c[3]) / 4.0;
+  final n = (c[1] - c[0]).cross(c[3] - c[0]);
+  final out = n.dot(into) > 0 ? -n : n;
+  final inner = [
+    for (final (i, v) in c.indexed)
+      // (The foot's edge stays a little over the lid.)
+      mid +
+          (v - mid) * (i < 2 ? 0.7 : 0.72) +
+          (i < 2 ? (c[3] - c[0]) * 0.12 : Vector3.zero()),
+  ];
+  final deep = [for (final v in inner) v + into.normalized() * 0.012];
+  for (var i = 0; i < 4; i++) {
+    final j = (i + 1) % 4;
+    f.face([c[i], c[j], inner[j], inner[i]], rim, toward: out);
+    f.face(
+      [inner[i], inner[j], deep[j], deep[i]],
+      dark,
+      toward: mid - (inner[i] + inner[j]) / 2.0,
+    );
+  }
+  f.face(deep, dark, toward: out);
 }

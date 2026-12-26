@@ -154,6 +154,15 @@ const kits = <String, Map<String, String>>{
     'headlights': 'cutIn',
     'exhaust': 'takeyariOrgan',
   },
+  // (The car-mods group B kit parts, test/finish_b_test.dart.)
+  'micro': {
+    'bumperF': 'micro',
+    'lightCovers': 'smoked',
+    'fogLamps': 'squareYellow',
+    'exhaust': 'centre',
+  },
+  'longTail': {'bumperR': 'longTail'},
+  'single': {'exhaust': 'takeyariSingle'},
 };
 
 /// Sides and aero that between them use every option of every aero slot.
@@ -219,6 +228,9 @@ const aeros = <String, Map<String, String>>{
   'goal': {'wing': 'goalPost'},
   'flaps': {'wing': 'butterfly'},
   'stands': {'wing': 'stands', 'mirrors': 'bus', 'louvres': 'mesh'},
+  // (Group B: the riveted flares' other sizes, the bonnet bulge.)
+  'rivetSlim': {'overfenders': 'rivetedSlim', 'bonnet': 'bulge'},
+  'rivetWide': {'overfenders': 'rivetedWide'},
 };
 
 /// Wrong pixels per 10000 at most with only one add-on in the picture

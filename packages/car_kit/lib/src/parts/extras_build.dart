@@ -16,6 +16,7 @@ import '../model.dart';
 import '../mounts.dart';
 import '../paint/page.dart';
 import 'aero.dart';
+import 'aero_build.dart' show scoopMouth;
 import 'extras.dart';
 import 'kit_build.dart' show KitSkin;
 import 'theatre_paint.dart' show signTile;
@@ -463,6 +464,53 @@ class _Extras {
     switch (a.bonnet) {
       case BonnetStyle.stock || BonnetStyle.pins:
         return;
+      case BonnetStyle.bulge:
+        // Down the middle of the nose panel under the windscreen:
+        // standing out most at its top, running into the panel at its
+        // foot.
+        final f = _facets();
+        final p = _nosePanel;
+        if (p == null) return;
+        final hw = math.min(0.24, p.$3 - 0.18);
+        const out = 0.09, steps = 4;
+        Vector3? on(double y, double z, double h) {
+          final x = _front.at(y, z);
+          return x == null ? null : Vector3(x + flushGap + h, y, z);
+        }
+
+        final yt = p.$1, yb = p.$2;
+        if (yt - yb < 0.08) return;
+        Vector3? foot(double t, double k) =>
+            on(yt - (yt - yb) * t, k * hw * (1 - 0.15 * t), 0);
+        Vector3? top(double t, double k) => on(
+          yt - (yt - yb) * t,
+          k * hw * 0.62 * (1 - 0.25 * t),
+          out * (1 - t * t),
+        );
+        final fwd = Vector3(1, 0, 0);
+        for (var i = 0; i < steps; i++) {
+          final ta = i / steps, tb = (i + 1) / steps;
+          final q = [top(ta, -1), top(ta, 1), top(tb, 1), top(tb, -1)];
+          if (q.any((v) => v == null)) return;
+          f.bent(q[0]!, q[1]!, q[2]!, q[3]!, _fin, toward: fwd);
+          for (final k in [1.0, -1.0]) {
+            final r = [foot(ta, k), foot(tb, k), top(tb, k), top(ta, k)];
+            if (r.any((v) => v == null)) return;
+            f.bent(
+              r[0]!,
+              r[1]!,
+              r[2]!,
+              r[3]!,
+              _fin,
+              toward: fwd + Vector3(0, 0, k),
+            );
+          }
+        }
+        final c = [foot(0, -1), foot(0, 1), top(0, 1), top(0, -1)];
+        if (c.every((v) => v != null)) {
+          scoopMouth(f, [for (final v in c) v!], -_up, _fin, _black);
+        }
+        _add('bonnet.addon', f, fin: true);
       case BonnetStyle.scoop:
         _roofScoop();
       case BonnetStyle.twinVents:

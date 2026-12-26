@@ -96,7 +96,15 @@ export 'src/parts/theatre_paint.dart'
     show ivyTexture, muralH, muralW, paintSign, signTile;
 export 'src/parts/three_wheel_build.dart' show buildThreeWheel;
 export 'src/parts/kit_build.dart'
-    show KitSkin, buildKit, lensTint, smokedLens, yellowFilm;
+    show
+        KitSkin,
+        buildKit,
+        centrePairs,
+        lensTint,
+        longTailFin,
+        longTailReach,
+        smokedLens,
+        yellowFilm;
 export 'src/parts/kit_paint.dart' show paintKit;
 export 'src/parts/lights_build.dart'
     show

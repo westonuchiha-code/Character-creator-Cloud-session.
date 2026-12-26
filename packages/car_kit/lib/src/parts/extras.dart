@@ -125,6 +125,11 @@ enum OilCooler {
     'Exposed oil cooler',
     'A small cooler hung before the bumper, its two lines looping up '
         'into the nose',
+  ),
+  pipe(
+    'Oil cooler pipe',
+    'A short bright pipe sticking out of the bumper beside the plate '
+        '(photo 29)',
   );
 
   const OilCooler(this.label, this.note);
@@ -274,7 +279,12 @@ enum DayLights {
 enum NoseStrip {
   none('None', ''),
   lightStrip('Light strip', 'A thin strip of light from lamp to lamp'),
-  lampBand('Lamp band', 'A tall fluted lamp band from lamp to lamp');
+  lampBand('Lamp band', 'A tall fluted lamp band from lamp to lamp'),
+  redLamps(
+    'Red front lamps',
+    'Two round red lamps on the nose between the headlamps, flashing with '
+        'the beacons (a fire or rescue van, photo 46)',
+  );
 
   const NoseStrip(this.label, this.note);
   final String label, note;

@@ -334,6 +334,7 @@ extension _NoseMods on _Extras {
     final foot = _foot;
     final bumper = m.find(MountKind.bumperF);
     if (foot == null || bumper is! BumperMount) return;
+    if (e.oilCooler == OilCooler.pipe) return _coolerPipe(foot, bumper);
     // To one side of the middle, before the bumper's face.
     final zc = -foot.half * 0.42;
     const hw = 0.12, hh = 0.045, deep = 0.03;
@@ -384,6 +385,57 @@ extension _NoseMods on _Extras {
         open: 'both',
       );
     }
+    _add('cooler.oil', f);
+  }
+
+  /// The oil cooler's pipe alone: out of the bumper's face low down, to
+  /// one side of the plate, a hand's width forward and a little out and
+  /// down, bright, dark in its mouth (photo 29).
+  void _coolerPipe(
+    ({List<double> z, List<double> x, double low, double half, double drop})
+    foot,
+    BumperMount bumper,
+  ) {
+    // (Photo 29: a fat bright pipe out of the bumper's foot beside the
+    // plate, a hand's length out.)
+    const r = 0.038;
+    final zc = -foot.half * 0.42;
+    final y0 = bumper.sections.first.y, y1 = bumper.sections.last.y;
+    final y = math.max(y0 + r + 0.01, y0 + 0.25 * (y1 - y0));
+    final face = _noseAll.at(y, zc);
+    if (face == null) return;
+    // (It stands on the bumper's face, never through it: the sort
+    // cannot cut a pipe that runs into the face. The face's foremost
+    // point under the pipe's foot.)
+    var x0 = face;
+    for (final dy in [-r, 0.0, r]) {
+      for (final dz in [-r, 0.0, r]) {
+        x0 = math.max(x0, _noseAll.at(y + dy, zc + dz) ?? x0);
+      }
+    }
+    final from = Vector3(x0 + flushGap, y, zc);
+    final way = Vector3(1, -0.08, -0.12).normalized();
+    final to = from + way * 0.15;
+    final f = _facets();
+    f.loft(
+      _tube([from, from + way * 0.02, to], const [r, r, r], 8),
+      _chrome,
+      open: 'last',
+    );
+    // (Dark in its mouth.)
+    final across = way.cross(_up).normalized();
+    final upw = across.cross(way).normalized();
+    f.face(
+      [
+        for (var i = 0; i < 8; i++)
+          to -
+              way * 0.006 +
+              across * (r * 0.8 * math.cos((i + 0.5) * math.pi / 4)) +
+              upw * (r * 0.8 * math.sin((i + 0.5) * math.pi / 4)),
+      ],
+      _black,
+      toward: way,
+    );
     _add('cooler.oil', f);
   }
 

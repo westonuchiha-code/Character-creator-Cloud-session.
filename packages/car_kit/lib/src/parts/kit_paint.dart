@@ -235,12 +235,12 @@ void paintKit(
 
   // --- The fog lamps' lens: 8 x 8. ----------------------------------------
   final fog = Atlas.fog;
-  final fogColor = k.fogs == FogLamps.roundYellow ? 0xFFF6CC30 : 0xFFF2F4F6;
+  final fogColor = k.fogs.yellow ? 0xFFF6CC30 : 0xFFF2F4F6;
   page.fill(fog, (x, y, u, v) {
     final tx = x - fog.x.toInt(), ty = y - fog.y.toInt();
     final dx = tx - 3.5, dy = ty - 3.5;
     final q = math.sqrt(dx * dx + dy * dy);
-    if (k.fogs == FogLamps.square) {
+    if (k.fogs.isSquare) {
       if (tx == 0 || ty == 0 || tx == 7 || ty == 7) return _rim;
       return tx.isEven ? fogColor : shade(fogColor, 0.84);
     }

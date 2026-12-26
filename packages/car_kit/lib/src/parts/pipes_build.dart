@@ -255,6 +255,8 @@ class _Pipes {
         _zigzag();
       case Exhaust.takeyariOrgan:
         _organ();
+      case Exhaust.takeyariSingle:
+        _single();
       default:
         return;
     }
@@ -406,6 +408,17 @@ class _Pipes {
       Vector3(xb + pr + 0.004, yb + 0.012, at.z + 2 * pr + 0.008),
       _iron,
     );
+  }
+
+  /// One straight pipe up from the tail's corner, past the roof, raked
+  /// back a little as the room behind the tail lets it.
+  void _single() {
+    const pr = 0.03, rake = 0.06;
+    final top = roofY + pipeOver;
+    final xr = _rise(at.z, pr, reach: top - at.y);
+    final h = top - (at.y + 0.05);
+    final lean = math.min(rake, math.max(0.0, xr - (_tailX - pipeBehind)) / h);
+    _spear(at.z, xr, Vector3(xr - h * lean, top, at.z), pr, slash: 0.04);
   }
 
   /// One pipe from each corner, crossing behind the tail.

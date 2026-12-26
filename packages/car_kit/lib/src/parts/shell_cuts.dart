@@ -130,7 +130,21 @@ enum Bubbles {
     'Domed glass bulging out of the side windows behind the doors (on a '
         'body with none there, the back window; on the Micro Van, smoked '
         'domes on its panel sides)',
+  ),
+  porthole(
+    'Porthole',
+    'A round domed window in a body-colour panel where the side window '
+        'behind the doors was (the back window, or the panel side, the '
+        'same way as the bubble windows)',
+  ),
+  teardrop(
+    'Teardrop',
+    'A teardrop-shaped domed window, round at the back and pointed to the '
+        'front, in a body-colour panel (placed as the bubble windows)',
   );
+
+  /// A shaped window in a panel, not the whole window made a dome.
+  bool get shaped => this == porthole || this == teardrop;
 
   const Bubbles(this.label, this.note);
   final String label, note;
@@ -448,7 +462,7 @@ String? _windowClash(
             (d.parts[Wing.slot] ?? Wing.none.name) != Wing.none.name:
       return 'The wing stands on the rear lid they would split';
     case Louvres.slot when option != Louvres.none.name:
-      if (Bubbles.of(d) == Bubbles.bubble &&
+      if (Bubbles.of(d) != Bubbles.none &&
           bubblePlaceOf(d.body) == BubblePlace.back) {
         return 'The bubble back window is in their place';
       }
@@ -492,6 +506,7 @@ Map<String, Object?>? shellGameData(
   String body = '',
   List<String> nodes = const [],
   List<String> bubbleNodes = const [],
+  List<String> bubblePanels = const [],
   List<String> doorNodes = const [],
   List<String> opens = const [],
 }) {
@@ -500,7 +515,7 @@ Map<String, Object?>? shellGameData(
     return {
       'top': s.top.name,
       'nodes': nodes,
-      ..._windowData(s, body, bubbleNodes, doorNodes),
+      ..._windowData(s, body, bubbleNodes, bubblePanels, doorNodes),
       'refuses': [
         if (s.bubbles != Bubbles.none &&
             bubblePlaceOf(body) == BubblePlace.back)
@@ -541,7 +556,7 @@ Map<String, Object?>? shellGameData(
           d.id.replaceAll('.right', '.left'),
         ],
       ],
-    ..._windowData(s, body, bubbleNodes, doorNodes),
+    ..._windowData(s, body, bubbleNodes, bubblePanels, doorNodes),
     // (What a game should not fit on this car: the creator refuses these
     // with this top.)
     'refuses': switch (s.top) {
@@ -583,6 +598,7 @@ Map<String, Object?> _windowData(
   ShellSpec s,
   String body,
   List<String> nodes,
+  List<String> panels,
   List<String> doorNodes,
 ) => {
   if (s.bubbles != Bubbles.none)
@@ -592,6 +608,8 @@ Map<String, Object?> _windowData(
       // (The glass made domes: a window's own node, or its own on a
       // panel van.)
       'nodes': nodes,
+      // (A porthole's or teardrop's painted panel round its dome.)
+      if (panels.isNotEmpty) 'panels': panels,
       'damagePart': switch (bubblePlaceOf(body)) {
         BubblePlace.quarter => 'window.quarter.<side>',
         BubblePlace.back => 'window.rear',

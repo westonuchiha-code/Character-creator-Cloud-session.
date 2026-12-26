@@ -1536,7 +1536,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `ornament`: `none`, `helmet`, `figure` (a nodding dog: nod its head by
   turning the node `dash.ornament.head` about its own origin, its neck)
   or `charm` (hung under the mirror: swing the node `dash.ornament`
-  about its origin, the top of its cord); `curtains`: `style` (`none`,
+  about its origin, the top of its cord) or `airHorns` (five chrome
+  trumpets standing up in a row on a bar on the dash, bells up, stepped
+  short to tall; node `dash.ornament`); `curtains`: `style` (`none`,
   `tied`, `drawn`), `place` (`sides`: nodes `curtain.left` and
   `curtain.right` down the side windows behind the front seats; `back`:
   node `curtain.back` across the back glass; null with none) and
@@ -1764,7 +1766,12 @@ sill), and the tall takeyari pipes: `takeyari` (raked back),
 `takeyariTall` (upright), `takeyariCross` (crossed behind the tail),
 `takeyariRoof` (up the tail and forward over the roof),
 `takeyariZigzag` (a lightning bolt up the rear corner) and
-`takeyariOrgan` (stepped pipes leaning out from both corners). The slot
+`takeyariOrgan` (stepped pipes leaning out from both corners), and
+`takeyariSingle` (one straight pipe up from the tail's corner, past the
+roof). A plain tip more: `centre` (a wide flat tip in the middle of the
+tail and a pair of round tips either side of it, between a diffuser's
+fins where one is fitted; node `exhaust`; it refuses the tow hitch,
+whose receiver is where its middle tip comes out). The slot
 `pipeFinish` sets how they are finished: `chrome` (bright, blued toward
 the mouth), `painted` (the accent colour) or `black`. They are laid
 round the car as built: clear behind whatever bumper is fitted, outside
@@ -1805,7 +1812,8 @@ built):
 - `canards`: `single` or `twin` small wings on each front corner (on a
   nose too short before the wheel they sit above the arch).
 - `oilCooler`: `front` (a cooler before the bumper, its two lines
-  looping into the nose).
+  looping into the nose) or `pipe` (a short bright pipe sticking out of
+  the bumper beside the plate, dark in its mouth); node `cooler.oil`.
 - `noseSpare`: `nose` (a spare wheel carried on the nose above the
   bumper).
 
@@ -2060,7 +2068,17 @@ Three slots, on every body (Parts, Lamps):
   pop-up headlights (the lamps are in their boxes).
 - `noseStrip`: `lightStrip` (a thin strip of light from lamp to lamp)
   or `lampBand` (a tall fluted lamp band from lamp to lamp). Nodes
-  `light.strip...` and `lamp.strip...`.
+  `light.strip...` and `lamp.strip...`. Or `redLamps`: two round red
+  lamps on the nose between the headlamps (a fire or rescue van's):
+  their black cups `lamp.beacon.right.front`, `lamp.beacon.left.front`
+  and their lenses `light.beacon.right.front`, `light.beacon.left.front`
+  (a mover's id after it where they lie on a panel that opens), lamps
+  of kind `beacon` with side 1 / -1: they light and flash with the
+  beacons' switches (`beacon`, `beaconLeft`, `beaconRight`, Cars: Taxi
+  and patrol parts), in the beacons' colours (`beacon` left, `beacon2`
+  right), and `gameData.service.beacon` lists them (with no roof light
+  their pattern starts as `alternate`). Their entry in `lampParts` has
+  `lampSwitch: 'beacon'`.
 - `rearBar`: `lightBar` (a red bar of light between the tail lamps) or
   `louvres` (slats in the body's colour between them). Nodes
   `light.bar...` and `lamp.bar...`, or `louvre.tail...` (its dark back)
@@ -2085,7 +2103,12 @@ on a panel that opens (`boot`, `bonnet`). Each has that part's beatUp,
 damaged and wrecked nodes.
 
 Yellow lamps and clear covers were there already (`lightCovers`:
-`yellow`, `clear`; `fogLamps`: `roundYellow`).
+`yellow`, `clear`; `fogLamps`: `roundYellow`). Added: `lightCovers`
+`smoked` (dark smoked covers over the headlamps, nodes
+`cover.head.<side>`, clear in the smoked lens colour) and `fogLamps`
+`squareYellow` (two near-square yellow pods, about 12 by 10 cm, standing
+7 cm out on the bumper, a thin chrome rim round each lens,
+nodes `fog.<side>` and `light.fog.<side>`, lamp `fog`, lit yellow).
 
 Checked on every body (`packages/car_kit/test/lamp_parts_test.dart`,
 the two lamp cars of `show_truck_flush_test.dart`,
@@ -2557,7 +2580,16 @@ it (the creator greys it out with the reason; repair takes it off):
 - High roof: the ivy, the shop box, a wing on a hatch's top or a roof's
   edge and a roof scoop (what stands on the roof goes on top).
 
-**Bubble windows** (`bubbles`: `none`, `bubble`). The glass behind the
+**Bubble windows** (`bubbles`: `none`, `bubble`, `porthole`,
+`teardrop`). `porthole` and `teardrop` put a round, or a teardrop
+(round at the back, pointed to the front), domed window in a panel of
+the body's colour that fills the rest of the same glass (node
+`bubble.panel.<where>`, `where` the window's: `right`, `left` (on the
+Kei 4x4 `right.0`, `right.1` ...) or `back`; painted, with the window's damage part); the domed glass keeps
+the window's name, so `shellParts.bubbles.nodes` still lists it, and
+`shellParts.bubbles.panels` lists the panels. On the Micro Van the shape is the dome on its panel side. The domes and their
+dark backing sit on the panel's own skin where it stands out past the
+glass line. The glass behind the
 doors made domes, each with a flat border of glass round it and a black
 rubber ring at its foot (`bubble.seal.<side>`), where the body has room:
 
@@ -2893,6 +2925,40 @@ order on every body, lamps off and lit, doors shut and open; the
 creator's page: `apps/character_creator/test/car_test.dart`). Review
 sheet: `packages/car_kit/tool/service_sheet_test.dart`.
 
+### Cars: Long tail, bonnet bulge, riveted flares
+
+`bumperR` `longTail` (photo 43): a deck behind the rear bumper, the
+body's colour, from above the tail pipe's tip up to the bumper's top,
+`longTailReach` (0.32 m) back, its front following the bumper's face;
+at its end a tall fin up each side (`longTailFin`, 0.55 m over the
+bumper's top), a blade across between their tops. Nodes
+`bumper.rear.longTail` (the deck) and `bumper.rear.longTail.fins` (the
+fins and the blade); damage part `bumper.rear`. It refuses a wing (its
+fins are the tail's wing), the tall takeyari pipes and the shop box.
+The file's extras carry `tailParts: {longTail: {nodes, reach, fin,
+keepsShut, damagePart}}`. `keepsShut` lists the rear doors it keeps
+shut (their movers' ids): doors that swing out sideways (the Micro
+Van's and the Kei 4x4's barn doors, twin rear doors) or drop down (the
+Kei Truck's tailgate) through its fins and deck. A game leaves them shut
+while it is fitted. A lifting hatch or boot lid opens clear over it.
+
+`bonnet` `bulge` (photo 22): a long raised bulge down the bonnet's
+middle, tallest at its back (open there toward the windscreen: a dark
+mouth in a rim), running
+down into the lid near the nose; node `bonnet.addon`, opening with the
+bonnet. On a body with no bonnet (a cab-over) it stands down the middle
+of the nose panel under the windscreen, most proud at its top.
+
+`overfenders`: the bolt-on riveted flares come in three sizes:
+`rivetedSlim` (widen 0.03 m), `riveted` (0.05 m) and `rivetedWide`
+(0.08 m; kept under a hinged door's shut line as the box flares are).
+Nodes `flare.<axle>.<side>`; their widening is in the wheel fit as
+every flare's.
+
+Checked on every body: `packages/car_kit/test/finish_b_test.dart`
+(every part on every body, read back from the .glb); review sheets:
+`packages/car_kit/tool/finish_sheet_test.dart` SHEETS=b1,b2,b3.
+
 ### Cars: Whole fronts (headlights, grille, front bumper)
 
 Six headlights that replace the whole lamp corner of the nose instead of
@@ -2928,7 +2994,11 @@ short roof too; on a short roof `roof.ladder` overhangs `roof.rack`).
 `roundTwin`, `roundPod`, `square`, `slant`; `grille` `stock`, `mesh`,
 `slats`, `chromeRetro`, `ribbed`, `delete`, `intercooler`; `bumperF`
 `stock`, `lip`, `aero`, `rally`, `chunky`, `steelBar`, `bullBar`,
-`pushBar`, `winch`.)
+`pushBar`, `winch`.) New: `bumperF` `micro` (the nose plain and flat,
+nothing proud of the body's line above it, a small rounded bumper band
+in the body's colour across its foot with a dark lip under it, either side of the number plate where
+that is in the way; node `bumper.front.micro`, damage part
+`bumper.front`).
 
 **Piece names** (nodes in the .glb; `<side>` is `right` or `left`):
 

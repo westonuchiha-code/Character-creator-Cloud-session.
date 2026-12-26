@@ -40,7 +40,8 @@ import 'parts/aero.dart' show AeroSpec, showWingOn;
 import 'model.dart';
 import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
-import 'parts/kit.dart' show KitSpec, PipeFinish;
+import 'parts/kit.dart' show KitSpec, PipeFinish, RearBumper, longTailKeepsShut;
+import 'parts/kit_build.dart' show longTailFin, longTailReach;
 import 'parts/layout.dart';
 import 'parts/extras.dart'
     show
@@ -880,6 +881,9 @@ Uint8List exportCarGlb(
       // reaches ahead of the bumper, the damage part they go with
       // (EXPORTS.md, Cars: Nose parts).
       'noseParts': ?_noseParts(m),
+      // The long tail: its nodes, how far back it reaches, the doors it
+      // keeps shut (EXPORTS.md, Cars: Long tail).
+      'tailParts': ?_tailParts(m),
       // A show wing: its nodes, how far it stands over the tail, what
       // it stands on and lifts with (EXPORTS.md, Cars: Show wings).
       'showWing': ?_showWing(m),
@@ -920,6 +924,10 @@ Uint8List exportCarGlb(
                     BubblePlace.panel => p.name.startsWith('bubble.'),
                   })
                 p.name,
+        ],
+        bubblePanels: [
+          for (final p in m.pieces)
+            if (p.stage == 0 && p.name.startsWith('bubble.panel.')) p.name,
         ],
         nodes: [
           for (final p in m.pieces)
@@ -1654,12 +1662,38 @@ Map<String, Object?>? _showWing(CarModel m) {
   };
 }
 
+/// The long tail (EXPORTS.md, Cars: Long tail; null: not fitted).
+Map<String, Object?>? _tailParts(CarModel m) {
+  if (KitSpec.of(m.design).bumperR != RearBumper.longTail) return null;
+  final nodes = [
+    for (final p in m.pieces)
+      if (p.stage == 0 && p.name.startsWith('bumper.rear.longTail')) p.name,
+  ];
+  if (nodes.isEmpty) return null;
+  return {
+    'longTail': {
+      'nodes': nodes,
+      'reach': longTailReach,
+      'fin': longTailFin,
+      'keepsShut': longTailKeepsShut(m.mounts, [
+        for (final p in m.pieces) p.mover,
+      ]),
+      'damagePart': 'bumper.rear',
+    },
+  };
+}
+
 /// The show lamps (EXPORTS.md, Cars: Show lamps).
 Map<String, Object?>? _lampParts(CarModel m) {
   final e = ExtrasSpec.of(m.design);
   if (!e.lampShow) return null;
   final body = m.design.parts['body'] ?? '';
-  Map<String, Object?> entry(String id, List<String> starts, bool lamp) {
+  Map<String, Object?> entry(
+    String id,
+    List<String> starts,
+    bool lamp, {
+    String lampSwitch = 'beam',
+  }) {
     final own = [
       for (final p in m.pieces)
         if (p.stage == 0 && starts.any((s) => p.name.startsWith(s))) p,
@@ -1667,7 +1701,7 @@ Map<String, Object?>? _lampParts(CarModel m) {
     return {
       'id': id,
       'nodes': [for (final p in own) p.name],
-      if (lamp) 'lampSwitch': 'beam',
+      if (lamp) 'lampSwitch': lampSwitch,
       // (Each length with the panel it lies on: the bumper's part, or
       // the lid's that it opens with.)
       'damageParts': {for (final p in own) p.name: damagePartOf(p, body)},
@@ -1680,7 +1714,19 @@ Map<String, Object?>? _lampParts(CarModel m) {
         'lamp.day.',
         'light.day.',
       ], true),
-    if (e.noseStrip != NoseStrip.none)
+    if (e.noseStrip == NoseStrip.redLamps)
+      'noseStrip': entry(
+        e.noseStrip.name,
+        const [
+          'lamp.beacon.right.front',
+          'lamp.beacon.left.front',
+          'light.beacon.right.front',
+          'light.beacon.left.front',
+        ],
+        true,
+        lampSwitch: 'beacon',
+      )
+    else if (e.noseStrip != NoseStrip.none)
       'noseStrip': entry(e.noseStrip.name, const [
         'lamp.strip',
         'light.strip',

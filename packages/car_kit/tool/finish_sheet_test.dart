@@ -96,6 +96,14 @@ enum _View {
   tail,
   nose3,
   cutaway,
+  arch,
+  bonnet,
+  // (Close on the part named by a 'focus:<name start>' entry: from ahead
+  // and low, or from ahead and above.)
+  focusFront,
+  focusAbove,
+  focusRear,
+  focusSide,
 }
 
 /// A car read back from its file.
@@ -161,12 +169,30 @@ class _Shown {
     return (lo, hi);
   }();
 
+  /// The box of the shown nodes whose names start with [start].
+  (Vector3, Vector3)? boxOf(String start) {
+    final lo = Vector3.all(1e9), hi = Vector3.all(-1e9);
+    var any = false;
+    root.visit(Matrix4.identity(), (n, w) {
+      final p = n.mesh?.positions;
+      if (p == null || !n.visible || !n.name.startsWith(start)) return;
+      any = true;
+      for (var i = 0; i + 2 < p.length; i += 3) {
+        final v = w.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
+        Vector3.min(lo, v, lo);
+        Vector3.max(hi, v, hi);
+      }
+    });
+    return any ? (lo, hi) : null;
+  }
+
   /// Drawn as [view] has it (the file's nose is +Z, its right -X).
   Future<ui.Image> draw({
     int w = 300,
     int h = 225,
     _View view = _View.wide,
     CarLights lights = CarLights.off,
+    String? focus,
   }) async {
     sw.lights = lights;
     final s = Scene(
@@ -178,7 +204,14 @@ class _Shown {
       fogFar: 300,
     )..root.add(root);
     final top = box.$2.y, nose = box.$2.z, tail = box.$1.z;
+    final fb = focus == null ? null : boxOf(focus);
+    final fc = fb == null ? Vector3(0, top * 0.5, nose) : (fb.$1 + fb.$2) / 2;
+    final fs = fb == null ? 0.6 : math.max(0.25, (fb.$2 - fb.$1).length);
     final (at, from) = switch (view) {
+      _View.focusFront => _look(fc, -0.5, 0.2, 1, 0.5 + fs * 1.6),
+      _View.focusAbove => _look(fc, -0.35, 0.55, 1, 0.5 + fs * 1.6),
+      _View.focusRear => _look(fc, -0.5, 0.12, -1, 0.5 + fs * 1.6),
+      _View.focusSide => _look(fc, -1, 0.15, 0.25, 0.5 + fs * 1.6),
       _View.wide => _look(
         Vector3(0, top * 0.5, 0),
         -0.56,
@@ -209,6 +242,22 @@ class _Shown {
         0.75,
         0.75,
         5.6 + top,
+      ),
+      // (The front wheel's arch, from ahead and to the side.)
+      _View.arch => _look(
+        Vector3(-0.55, 0.42, nose * 0.55),
+        -0.9,
+        0.25,
+        0.55,
+        2.3,
+      ),
+      // (The bonnet, or a cab-over's nose, from ahead and above.)
+      _View.bonnet => _look(
+        Vector3(0, top * 0.55, nose - 0.45),
+        -0.35,
+        0.5,
+        0.8,
+        2.9,
       ),
       _View.cutaway => _look(
         Vector3(0, top * 0.45, 0),
@@ -332,24 +381,41 @@ Future<void> _sheet(
       }
       final image = await shown.draw(
         view: view,
+        focus: [
+          for (final o in open)
+            if (o.startsWith('focus:')) o.substring(6),
+        ].firstOrNull,
         w: cw.round(),
         h: ch.round(),
         // ('lit!': the lights on.)
-        lights: open.contains('lit!') ? CarLights.night : CarLights.off,
+        // ('lit!': the lights on; 'beacon!': the beacons on too.)
+        lights: open.contains('beacon!')
+            ? CarLights.night.copyWith(
+                beacon: true,
+                beaconLeft: true,
+                beaconRight: true,
+              )
+            : open.contains('lit!')
+            ? CarLights.night
+            : CarLights.off,
       );
       canvas.drawImage(
         image,
         ui.Offset(left + c * cw, head + r * ch),
         ui.Paint(),
       );
-      // (A back fill the body has no room for: why, from its fit marker.)
-      final want = asked.parts[BackFit.slot];
-      if (want != null && d.parts[BackFit.slot] != want) {
-        final o = CarKit.slot(BackFit.slot)!.option(want)!;
-        final why =
+      // (A part the body has no room for: why, from its fit marker.)
+      String? why;
+      for (final e in asked.parts.entries) {
+        if (why != null || d.parts[e.key] == e.value) continue;
+        final o = CarKit.slot(e.key)?.option(e.value);
+        if (o == null) continue;
+        why =
             CarKit.fitProblem(o, CarKit.bodyOf(d)) ??
             CarKit.comboProblem(d, o) ??
             'Not with the rest';
+      }
+      if (why != null) {
         canvas.drawRect(
           ui.Rect.fromLTWH(left + c * cw, head + r * ch + ch - 30, cw, 24),
           ui.Paint()..color = const ui.Color(0xCC30323A),
@@ -614,6 +680,140 @@ List<(String, String, String, List<_Cell>)> _groups(_Part part) => [
         _View.cutaway,
         damage: 'damaged',
         open: const {'cut!'},
+      ),
+    ],
+  ),
+  (
+    'b1',
+    'finish_b1_flares_lamps_bonnet.png',
+    'Riveted over-fenders in three sizes, smoked headlamp covers, square '
+        'yellow fog pods, the bonnet bulge',
+    [
+      part('Riveted, slim', {'overfenders': 'rivetedSlim'}, _View.arch),
+      part('Riveted', {'overfenders': 'riveted'}, _View.arch),
+      part('Riveted, wide', {'overfenders': 'rivetedWide'}, _View.arch),
+      part('Smoked covers', {'lightCovers': 'smoked'}, _View.nose),
+      part('Square yellow fogs', {'fogLamps': 'squareYellow'}, _View.nose),
+      part('Bulge', {'bonnet': 'bulge'}, _View.bonnet),
+      part(
+        'Bulge, flares damaged',
+        {'bonnet': 'bulge', 'overfenders': 'rivetedWide'},
+        _View.bonnet,
+        damage: 'damaged',
+      ),
+    ],
+  ),
+  (
+    'b2',
+    'finish_b2_windows_tail_redlamps.png',
+    'Porthole and teardrop windows, the long tail with its fins, red front '
+        'lamps (lit as beacons)',
+    [
+      part('Porthole', {'bubbles': 'porthole'}, _View.side),
+      part('Porthole, behind', {'bubbles': 'porthole'}, _View.rear),
+      part('Teardrop', {'bubbles': 'teardrop'}, _View.side),
+      part('Long tail', {'bumperR': 'longTail'}, _View.rearLeft),
+      part('Long tail, close', {'bumperR': 'longTail'}, _View.tail),
+      part('Long tail, side', {'bumperR': 'longTail'}, _View.side),
+      part(
+        'Long tail, back open',
+        {'bumperR': 'longTail'},
+        _View.side,
+        open: const {'hatch'},
+      ),
+      part(
+        'Long tail, damaged',
+        {'bumperR': 'longTail'},
+        _View.rearLeft,
+        damage: 'damaged',
+      ),
+      part('Red front lamps', {'noseStrip': 'redLamps'}, _View.nose),
+      part(
+        'Red lamps lit',
+        {'noseStrip': 'redLamps'},
+        _View.nose,
+        open: const {'beacon!'},
+      ),
+    ],
+  ),
+  (
+    'b3',
+    'finish_b3_pipes_horns_bumper.png',
+    'Centre exhaust cluster, single takeyari, air horns on the dash, the '
+        'oil cooler pipe, the microcar bumper',
+    [
+      part('Centre cluster', {'exhaust': 'centre'}, _View.tail),
+      part('Single takeyari', {'exhaust': 'takeyariSingle'}, _View.rearLeft),
+      part('Air horns on the dash', {'ornament': 'airHorns'}, _View.bonnet),
+      part('Oil cooler pipe', {'oilCooler': 'pipe'}, _View.nose3),
+      part('Microcar bumper', {'bumperF': 'micro'}, _View.nose),
+      part(
+        'Microcar bumper, damaged',
+        {'bumperF': 'micro'},
+        _View.nose,
+        damage: 'damaged',
+      ),
+    ],
+  ),
+  (
+    'b4',
+    'finish_b4_close_ups.png',
+    'Close up: bonnet bulge, square yellow fog pods, air horns on the dash, '
+        'the oil cooler pipe, the microcar bumper',
+    [
+      part(
+        'Bonnet bulge',
+        {'bonnet': 'bulge'},
+        _View.focusAbove,
+        open: const {'focus:bonnet.addon'},
+      ),
+      part(
+        'Square yellow fogs',
+        {'fogLamps': 'squareYellow'},
+        _View.focusFront,
+        open: const {'focus:fog.'},
+      ),
+      part(
+        'Square yellow fogs, lit',
+        {'fogLamps': 'squareYellow'},
+        _View.focusFront,
+        open: const {'focus:fog.', 'lit!'},
+      ),
+      part(
+        'Air horns on the dash',
+        {'ornament': 'airHorns'},
+        _View.focusAbove,
+        open: const {'focus:dash.ornament'},
+      ),
+      part(
+        'Oil cooler pipe',
+        {'oilCooler': 'pipe'},
+        _View.focusFront,
+        open: const {'focus:cooler.oil'},
+      ),
+      part(
+        'Microcar bumper',
+        {'bumperF': 'micro'},
+        _View.focusFront,
+        open: const {'focus:bumper.front'},
+      ),
+      part(
+        'Centre exhaust, close',
+        {'exhaust': 'centre'},
+        _View.focusRear,
+        open: const {'focus:chassis.exhaust'},
+      ),
+      part(
+        'Porthole, close',
+        {'bubbles': 'porthole'},
+        _View.focusSide,
+        open: const {'focus:bubble.'},
+      ),
+      part(
+        'Stock bumper, to compare',
+        const {},
+        _View.focusFront,
+        open: const {'focus:bumper.front'},
       ),
     ],
   ),

@@ -23,6 +23,7 @@ import '../paint/cabin_page.dart';
 import '../paint/page.dart';
 import 'engine.dart';
 import 'kit.dart';
+import 'kit_build.dart' show centrePairs;
 import 'wheels.dart';
 
 typedef _A = EngineAtlas;
@@ -104,8 +105,19 @@ List<CarPiece> buildEngine(
     case Exhaust.singleRound ||
         Exhaust.oval ||
         Exhaust.takeyariCross ||
-        Exhaust.takeyariOrgan:
+        Exhaust.takeyariOrgan ||
+        Exhaust.takeyariSingle:
       return (at - d * 0.16, d, 0.012);
+    case Exhaust.centre:
+      // (Into a tip of the pair on the run's own side: under a rear
+      // engine the middle is the gearbox's.)
+      final rb = m.find(MountKind.bumperR);
+      final half = rb is BumperMount ? rb.sections.first.half : 0.5;
+      // (Into the pair's outer tip, as into a single tip.)
+      final r = tailPipeAt(m)!.r;
+      final z = at.z.sign * (centrePairs * half + r + 0.003);
+      final c = Vector3(at.x, at.y, z);
+      return (c - d * 0.16, d, 0.012);
     case Exhaust.twin ||
         Exhaust.quad ||
         Exhaust.takeyari ||

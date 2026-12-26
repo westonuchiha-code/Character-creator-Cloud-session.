@@ -56,6 +56,7 @@ const _slots = <String, (String, List<String>)>{
       'chunky',
       'overrider',
       'wideMouth',
+      'micro',
       'steelBar',
       'bullBar',
       'pushBar',
@@ -93,10 +94,13 @@ const _slots = <String, (String, List<String>)>{
       'slant',
     ],
   ),
-  'lightCovers': ('lights', ['none', 'clear', 'yellow', 'eyelids']),
-  'fogLamps': ('lights', ['none', 'roundYellow', 'square', 'rallyPods']),
+  'lightCovers': ('lights', ['none', 'clear', 'yellow', 'smoked', 'eyelids']),
+  'fogLamps': (
+    'lights',
+    ['none', 'roundYellow', 'square', 'squareYellow', 'rallyPods'],
+  ),
   'taillights': ('lights', ['stock', 'round', 'clear', 'smoked', 'ledBar']),
-  'bumperR': ('rear', ['stock', 'diffuser', 'step', 'towHitch']),
+  'bumperR': ('rear', ['stock', 'diffuser', 'step', 'towHitch', 'longTail']),
   'exhaust': (
     'rear',
     [
@@ -104,6 +108,7 @@ const _slots = <String, (String, List<String>)>{
       'singleRound',
       'oval',
       'twin',
+      'centre',
       'sideExit',
       'highExit',
       'quad',
@@ -114,6 +119,7 @@ const _slots = <String, (String, List<String>)>{
       'takeyariRoof',
       'takeyariZigzag',
       'takeyariOrgan',
+      'takeyariSingle',
     ],
   ),
 };

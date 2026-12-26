@@ -20,6 +20,8 @@ const _cuts = [
   {'top': 'popTop'},
   {'top': 'highRoof'},
   {'bubbles': 'bubble'},
+  {'bubbles': 'porthole'},
+  {'bubbles': 'teardrop'},
   {'roofWindows': 'strip'},
   {'rearDoors': 'twin', 'wing': 'none'},
 ];

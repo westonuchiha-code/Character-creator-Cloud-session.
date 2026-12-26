@@ -573,10 +573,10 @@ extension _Retro on _Kit {
     switch (k.covers) {
       case LightCovers.none || LightCovers.yellow:
         break;
-      case LightCovers.clear:
+      case LightCovers.clear || LightCovers.smoked:
         f(
           'cover.head.${side.name}',
-          clear: lensTint,
+          clear: k.covers == LightCovers.smoked ? smokedLens : lensTint,
           extra: true,
           onNose: true,
         ).face(
