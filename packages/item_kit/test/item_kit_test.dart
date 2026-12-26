@@ -22,10 +22,14 @@ void main() {
       expect(ItemKit.validate(d), isEmpty, reason: d.name);
       final m = buildItemModel(d);
       // (A thin soft-cover book is a plain slab: a dozen triangles; a shut
-      // box is its walls and a top.)
+      // box is its walls and a top; a card, a photograph or a bent plate
+      // is as flat.)
       expect(
         m.triangleCount,
-        greaterThan(const {'book': 10, 'box': 6}[d.family] ?? 50),
+        greaterThan(
+          const {'book': 10, 'box': 6, 'keyitem': 10, 'scrap': 10}[d.family] ??
+              50,
+        ),
         reason: d.name,
       );
       if (d.family == 'potion') {
