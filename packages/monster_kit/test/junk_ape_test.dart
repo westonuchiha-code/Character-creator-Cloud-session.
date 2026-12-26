@@ -327,6 +327,43 @@ void main() {
     }
   });
 
+  test('walking, its feet hold the ground at the speed a game moves it', () {
+    final walk = model.clip('walk')!;
+    for (final j in ['foot_L', 'foot_R']) {
+      final at = [
+        for (var i = 0; i < walk.times.length; i++)
+          clipWorld(model, walk, i)[j]!.getTranslation(),
+      ];
+      final floor = at.map((v) => v.y).reduce(math.min);
+      var down = 0;
+      for (var i = 1; i < at.length; i++) {
+        if (at[i].y > floor + 0.005 || at[i - 1].y > floor + 0.005) continue;
+        down++;
+        final dt = walk.times[i] - walk.times[i - 1];
+        final slide = (at[i].z - at[i - 1].z) / dt + walk.rootSpeed!;
+        expect(slide.abs(), lessThan(0.02), reason: '$j ${walk.times[i]}');
+      }
+      expect(down, greaterThan(15), reason: j);
+    }
+  });
+
+  test('a hit can go straight into its death: nothing jumps', () {
+    final hit = model.clip('hit')!, ko = model.clip('ko')!;
+    final a = clipWorld(model, hit, hit.times.length - 1);
+    final b = clipWorld(model, ko, 0);
+    for (final p in model.pieces) {
+      final pos = p.mesh.positions;
+      for (var i = 0; i + 2 < pos.length; i += 3) {
+        final v = Vector3(pos[i], pos[i + 1], pos[i + 2]);
+        expect(
+          (a[p.joint]!.transformed3(v) - b[p.joint]!.transformed3(v)).length,
+          lessThan(0.03),
+          reason: p.name,
+        );
+      }
+    }
+  });
+
   test('death: every loose piece lets go and comes to lie on the ground', () {
     final ko = model.clip('ko')!;
     expect(ko.loop, isFalse);
