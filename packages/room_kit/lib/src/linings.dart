@@ -229,7 +229,7 @@ final _layouts = Expando<List<LiningLayout>>();
 
 /// [d]'s linings, each laid a span at a time (see [RoomLining]).
 List<LiningLayout> liningLayout(RoomDesign d) =>
-    _layouts[d] ??= [for (final l in d.linings) _lay(d, l)];
+    _layouts[d.land] ??= [for (final l in d.linings) _lay(d, l)];
 
 /// How long a span is (points a metre apart).
 const _spanPoints = 8;

@@ -619,7 +619,7 @@ class WaterShape {
 final _shapes = Expando<List<WaterShape>>();
 
 /// [d]'s waters laid on its land (made once per design).
-List<WaterShape> waterShapesOf(RoomDesign d) => _shapes[d] ??= [
+List<WaterShape> waterShapesOf(RoomDesign d) => _shapes[d.land] ??= [
   if (d.outdoor && d.terrain != null)
     for (final w in d.waters) WaterShape.of(d, w),
 ];

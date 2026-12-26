@@ -350,7 +350,7 @@ class LandformSet {
 final _sets = Expando<LandformSet>();
 
 /// [d]'s landforms (worked out once a design).
-LandformSet landformsOf(RoomDesign d) => _sets[d] ??= LandformSet.of(d);
+LandformSet landformsOf(RoomDesign d) => _sets[d.land] ??= LandformSet.of(d);
 
 /// The highest landform ground at room-space ([x], [z]) of [d] (minus
 /// infinity where there is none).

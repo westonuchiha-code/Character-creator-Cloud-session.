@@ -476,7 +476,7 @@ const gradeShoulder = 0.15;
 final _grades = Expando<GradeNet>();
 
 /// [d]'s straight-graded lines (made once per design).
-GradeNet gradeNetOf(RoomDesign d) => _grades[d] ??= GradeNet.of(d);
+GradeNet gradeNetOf(RoomDesign d) => _grades[d.land] ??= GradeNet.of(d);
 
 /// The land at grid point ([gx], [gz]) graded for streets and paths
 /// (buildings left out): under a street or a path that may not bend, the
@@ -616,7 +616,7 @@ final _pads = Expando<List<BuildingPad>>();
 /// where lower the wall stands on its footing, and its yard keeps the
 /// land's shape; its gate has a pad of its own, cut and filled like a
 /// door's, so the gateway meets level ground.
-List<BuildingPad> buildingPadsOf(RoomDesign d) => _pads[d] ??= [
+List<BuildingPad> buildingPadsOf(RoomDesign d) => _pads[d.land] ??= [
   for (final b in d.buildings)
     for (final pc in buildingPieces(b))
       if (!pc.onTop)
@@ -702,7 +702,7 @@ final _levelled = Expando<_Levelled>();
 /// ([RoomFinish.bends] false), each levelled to its plane.
 List<LevelledPatch> levelledPatches(RoomDesign d) => _levelOf(d).patches;
 
-_Levelled _levelOf(RoomDesign d) => _levelled[d] ??= _level(d);
+_Levelled _levelOf(RoomDesign d) => _levelled[d.land] ??= _level(d);
 
 _Levelled _level(RoomDesign d) {
   final t = d.terrain;
@@ -872,7 +872,7 @@ final _fine = Expando<FineLand>();
 
 /// [d]'s terrain as drawn where it is graded ([FineLand]), made once per
 /// design.
-FineLand fineLandOf(RoomDesign d) => _fine[d] ??= FineLand(d);
+FineLand fineLandOf(RoomDesign d) => _fine[d.land] ??= FineLand(d);
 
 /// Whether [d]'s terrain is graded (cut and filled for streets, paths,
 /// levelled patches or building pads), so it is drawn as [FineLand].

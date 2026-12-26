@@ -1132,45 +1132,85 @@ class RoomDesign {
     double? snow,
     double? wet,
     AreaBackdrop? backdrop,
-  }) => RoomDesign(
-    name: name ?? this.name,
-    width: width ?? this.width,
-    depth: depth ?? this.depth,
-    height: height ?? this.height,
-    floor: floor ?? this.floor,
-    walls: walls ?? this.walls,
-    ceiling: ceiling ?? this.ceiling,
-    openings: openings ?? this.openings,
-    objects: objects ?? this.objects,
-    cut: cut ?? this.cut,
-    outdoor: outdoor ?? this.outdoor,
-    fence: fence ?? this.fence,
-    sky: sky ?? this.sky,
-    skyFade: skyFade == null ? this.skyFade : skyFade(),
-    time: time == null ? this.time : time(),
-    lighting: lighting == null ? this.lighting : lighting(),
-    decks: decks ?? this.decks,
-    areas: areas ?? this.areas,
-    paths: paths ?? this.paths,
-    streets: streets ?? this.streets,
-    tracks: tracks ?? this.tracks,
-    landforms: landforms ?? this.landforms,
-    buildings: buildings ?? this.buildings,
-    fenceRuns: fenceRuns ?? this.fenceRuns,
-    closures: closures ?? this.closures,
-    linings: linings ?? this.linings,
-    wires: wires ?? this.wires,
-    terrain: terrain == null ? this.terrain : terrain(),
-    battle: battle == null ? this.battle : battle(),
-    marks: marks ?? this.marks,
-    waters: waters ?? this.waters,
-    rough: rough ?? this.rough,
-    crumbled: crumbled ?? this.crumbled,
-    vaulted: vaulted ?? this.vaulted,
-    snow: snow ?? this.snow,
-    wet: wet ?? this.wet,
-    backdrop: backdrop ?? this.backdrop,
+  }) => _onLandOf(
+    RoomDesign(
+      name: name ?? this.name,
+      width: width ?? this.width,
+      depth: depth ?? this.depth,
+      height: height ?? this.height,
+      floor: floor ?? this.floor,
+      walls: walls ?? this.walls,
+      ceiling: ceiling ?? this.ceiling,
+      openings: openings ?? this.openings,
+      objects: objects ?? this.objects,
+      cut: cut ?? this.cut,
+      outdoor: outdoor ?? this.outdoor,
+      fence: fence ?? this.fence,
+      sky: sky ?? this.sky,
+      skyFade: skyFade == null ? this.skyFade : skyFade(),
+      time: time == null ? this.time : time(),
+      lighting: lighting == null ? this.lighting : lighting(),
+      decks: decks ?? this.decks,
+      areas: areas ?? this.areas,
+      paths: paths ?? this.paths,
+      streets: streets ?? this.streets,
+      tracks: tracks ?? this.tracks,
+      landforms: landforms ?? this.landforms,
+      buildings: buildings ?? this.buildings,
+      fenceRuns: fenceRuns ?? this.fenceRuns,
+      closures: closures ?? this.closures,
+      linings: linings ?? this.linings,
+      wires: wires ?? this.wires,
+      terrain: terrain == null ? this.terrain : terrain(),
+      battle: battle == null ? this.battle : battle(),
+      marks: marks ?? this.marks,
+      waters: waters ?? this.waters,
+      rough: rough ?? this.rough,
+      crumbled: crumbled ?? this.crumbled,
+      vaulted: vaulted ?? this.vaulted,
+      snow: snow ?? this.snow,
+      wet: wet ?? this.wet,
+      backdrop: backdrop ?? this.backdrop,
+    ),
   );
+
+  /// What the ground's shape is worked out for (its streets, water,
+  /// levels, linings: caches are kept by this): the design itself, or,
+  /// where it is a copy with only other things, doors, marks or another
+  /// name, the design it was copied from. A room filled a thing at a
+  /// time has its land worked out once, not once a thing.
+  RoomDesign get land => _land[this] ?? this;
+  static final _land = Expando<RoomDesign>('land');
+
+  /// [c], a copy of this one, on this one's land if it is the same.
+  RoomDesign _onLandOf(RoomDesign c) {
+    if (outdoor &&
+        c.outdoor &&
+        c.width == width &&
+        c.depth == depth &&
+        c.height == height &&
+        c.floor == floor &&
+        c.fence == fence &&
+        c.wires == wires &&
+        c.snow == snow &&
+        c.wet == wet &&
+        identical(c.cut, cut) &&
+        identical(c.decks, decks) &&
+        identical(c.areas, areas) &&
+        identical(c.paths, paths) &&
+        identical(c.streets, streets) &&
+        identical(c.tracks, tracks) &&
+        identical(c.landforms, landforms) &&
+        identical(c.buildings, buildings) &&
+        identical(c.fenceRuns, fenceRuns) &&
+        identical(c.closures, closures) &&
+        identical(c.linings, linings) &&
+        identical(c.terrain, terrain) &&
+        identical(c.waters, waters)) {
+      _land[c] = land;
+    }
+    return c;
+  }
 
   /// [o] in place of the object with its id.
   RoomDesign withObject(PlacedObject o) =>

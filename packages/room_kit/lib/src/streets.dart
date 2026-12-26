@@ -1563,7 +1563,7 @@ class StreetNet {
 final _nets = Expando<StreetNet>();
 
 /// [d]'s streets as one shape (made once per design).
-StreetNet streetNetOf(RoomDesign d) => _nets[d] ??= StreetNet.of(d);
+StreetNet streetNetOf(RoomDesign d) => _nets[d.land] ??= StreetNet.of(d);
 
 /// How far a pavement lifts what stands at ([x], [z]) over the land
 /// (metres): its kerb's height on a pavement (or a median), else 0.

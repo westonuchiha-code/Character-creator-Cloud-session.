@@ -1037,7 +1037,7 @@ class TrackLine {
 final _lines = Expando<List<TrackLine>>();
 
 /// [d]'s tracks' shapes (made once per design; outdoors only).
-List<TrackLine> trackLinesOf(RoomDesign d) => _lines[d] ??= [
+List<TrackLine> trackLinesOf(RoomDesign d) => _lines[d.land] ??= [
   if (d.outdoor)
     for (final t in d.tracks) TrackLine.of(d, t),
 ];

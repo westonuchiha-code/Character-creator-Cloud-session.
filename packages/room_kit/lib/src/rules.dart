@@ -468,12 +468,12 @@ PlaceCheck _crowned(
   for (final o in others) {
     final ot = roomObjectType(o.type);
     if (ot == null || ot.mount == RoomMount.ceiling || ot.cover) continue;
-    final theirs = objectCells(o);
-    // (A wall thing hangs high on its wall: always in a crown's way.)
-    final theirTop = ot.mount == RoomMount.wall
-        ? double.infinity
-        : standHeight(d, o) + ot.height;
-    if (mine.isNotEmpty && theirs.any(mine.contains) && theirTop > under) {
+    // (A wall thing hangs high on its wall: always in a crown's way.
+    // How high the others stand is worked out only where they meet: it
+    // reads the land, and a wood has hundreds.)
+    if (mine.isNotEmpty &&
+        objectCells(o).any(mine.contains) &&
+        (ot.mount == RoomMount.wall || standHeight(d, o) + ot.height > under)) {
       return const PlaceCheck.no('Something tall is under its crown');
     }
     final c = ot.crown;

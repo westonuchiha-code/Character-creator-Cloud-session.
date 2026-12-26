@@ -259,7 +259,7 @@ final _layouts = Expando<List<FenceRunLayout>>();
 
 /// [d]'s fence runs, each laid a panel at a time (see [RoomFence]).
 List<FenceRunLayout> fenceLayout(RoomDesign d) =>
-    _layouts[d] ??= [for (final f in d.fenceRuns) _lay(d, f)];
+    _layouts[d.land] ??= [for (final f in d.fenceRuns) _lay(d, f)];
 
 /// A leg of a run: points along it (x, z) every quarter metre or so,
 /// each usable or not.
