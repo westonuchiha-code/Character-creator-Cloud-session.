@@ -52,7 +52,8 @@ frame rate (no history), so the stage and the export agree. They reach
 the pose by different sums (the file in single precision), a hair apart,
 so every step moves the cloth smoothly with the pose: nothing flips at an
 edge, and a hair's difference in the pose is a hair's difference in the
-cloth (checked: 0.2 mm or less for a pose nudged 2 thousandths of a mm).
+cloth (checked: under half a millimetre for a pose nudged a thousandth of
+a millimetre; see Weak spots for the few moments over it).
 
 1. Each chain point starts where the garment's own skin weights carry it.
 2. Each chain is walked down from the hips: each link keeps its length,
@@ -118,6 +119,37 @@ cloth (checked: 0.2 mm or less for a pose nudged 2 thousandths of a mm).
    pose a hair different (float rounding in a file) gives cloth a hair
    different, never a jump.
 
+**Smooth in a deep squat (2026-12-26).** Wherever two answers are about
+equally good the solver now goes between them instead of picking one: cloth
+on two legs spread apart whose ways all but cancel leads less (`_sureWay`);
+right on a leg's middle, or folded up on itself, cloth is pushed or
+stretched out only part of the way (`_middle`, `_foldsAt`); a link touching
+the floor from straight above lies down gently (`_touch`); a point's side of
+a leg fades out over a fifth of the leg past its ends; the pushes of the
+cells round a point are gathered from the same cloth and shared, instead of
+one setting off the next; two points both held by legs share a pull evenly
+(`_heldGive`); and a leg's width along its length has no corners
+(`drape.dart`, `_eased`).
+
+**Kneeling sat back on the legs (2026-12-26, `facet/cloth_fold.dart`).** The
+steps above hang each chain from the hips and mend it from there; with both
+legs folded under the figure the back chains then stand on the shins and the
+passes collapse them, some against the thighs, some out behind. So there the
+whole sheet is solved together instead (`ClothFold`): it is laid out round
+the hips over the legs, as wide as it goes, and let fall onto the thighs,
+shins, feet and floor, gathered in to its own width as it comes down. A
+chain over each thigh and shin (and the middle of the front) is held on its
+line; what lies on a leg does not slide on it; samples between the points
+keep the legs from coming through the middle of a cell; the last passes take
+out what is still stretched. Each kind of cloth (a long coat, a long skirt,
+a short one, plates) has its own numbers (`FoldCloth`). How much of it is
+used (`ClothRig._kneeling`) goes by the legs' own angles: both knees folded
+hard, the shins level or knee down, the knees not over the hips, the legs
+down on the floor. So it starts at the same moment on short legs as on long
+ones and fades in on the way down; squats, chairs, upright kneels, lying
+down and a coat's tails keep the steps above. Pose-only like the rest: no
+history, the same in the file.
+
 Collision shapes, from the figure's own rings (trousers and all): both
 thighs and shins (round, tapering), both feet (a capsule fitted round
 the shoe's own corners, heel to toe), and the floor: y = 0, or the
@@ -159,6 +191,10 @@ cloth, not a black wedge, on the stage and in the file alike.
   of a hem shows from any side while standing, walking or turning.
 * `packages/character_kit/test/cloth_rig_test.dart`: the panels, the rest
   pose exactly as built, and under 128 joints a skin.
+* `apps/character_creator/test/cloth_smooth_test.dart`: poses where the
+  solver once jumped, nudged; `cloth_kneel_file_test.dart`: the three
+  kneels read back from an exported `.glb` on every base, in a long coat
+  (buttoned and open), a long skirt and tassets: nothing stands off.
 * `packages/car_kit/test/seated_cloth_test.dart`: seated in every car,
   the cloth on the cabin floor.
 * `apps/character_creator/test/skirt_legs_test.dart`: on every base, a long
@@ -193,13 +229,9 @@ on its knees, cloth resting off the floor (`clothOffFloor`: yellow over
 export's background isolates (about a minute of one core's work).
 EXPORTS.md, Cloth markers.
 
-Kneeling, looked at 2026-12-24: in seiza the back of a skirt or coat is
-sat on (its chain runs forward under the body, between the legs) and
-the side hems rest against the folded legs 7-10 cm up; the tucked back
-holds them there. It looks right from every side; the "stands off"
-measure reads 13-24 cm because it cannot tell that cloth from a fin in
-the air. The check is unchanged and still fails those cases; the moves
-carry the yellow marker.
+Kneeling, since 2026-12-26: the cloth lies on the folded legs and the
+floor (Solver, above), so the kneels no longer carry `clothOffFloor` for a
+flare; the measure is unchanged.
 
 ## Weak spots (2026-12-18, legs 2026-12-19)
 
@@ -241,28 +273,7 @@ Measured on every base, every move (in mm at Juno's size):
   sitting up), where each bone is lifted off the floor on its own, and
   about 4x on a long skirt's lining on the tallest sliders standing up.
   Baggy jeans at a fully folded knee: up to about 3x.
-* **Kneeling flare (open, partly fixed).** In seizaBow and dogeza a long
-  coat's, a long skirt's and tassets' cloth still stands 6-14 cm over
-  the floor in places with nothing straight under it
-  (manners_moves_test's "cloth stands off", limit 5.5 cm; 14 cm on the
-  Mini frame). Fixed: each bone's floor lift was taken from its corners'
-  places along the chain too (half a row up a chain lying on the floor
-  read as "under the floor", so the whole bone was lifted 5-7 cm); it
-  now only counts how far its corners stand off the net of points they
-  are skinned between (long skirt 11.6 to 7.8 cm). What is left:
-  - cloth bridging a gap: a closed coat's front lies on both thighs and
-    crosses the gap between them; a skirt's back crosses between the
-    heels. The links across are straight and taut, so the middle chain
-    is held up at the height of what it rests on (about 5 cm over the
-    thighs' tops, measured to the floor in the gap);
-  - in a deep bow the front of a skirt starts below the thigh roots and
-    its chain walks down between the thighs and back under the figure,
-    coming out behind; the across links then pull it back up. A front
-    that followed the thighs onto the lap would need the walk to start
-    along them.
-  More chains would let the cloth sag between supports, but cost bones
-  (a skirt's 8 chains x 5 rows is 40; Kei is at 122 of 128).
-* **Knee bends a quarter.** A knee's corners are only a quarter on its
+@@WEAK@@* **Knee bends a quarter.** A knee's corners are only a quarter on its
   bend helpers, the rest blended as plain skinning does: wholly on them,
   a chunky figure's knee keeps all its round folded right down and goes
   through the floor kneeling. No ankle helpers (they pushed the shoe's

@@ -37,6 +37,17 @@ void main() {
     (0, 'tassets', tassets, 'lie', 0.57),
     (0, 'long skirt', skirt, 'getUp', 1.07),
     (5, 'long coat', coat, 'sleep', 3.20),
+    // (deep squats that jumped 34 to 269 mm)
+    (10, 'long coat', coat, 'squatLow', 1.40),
+    (10, 'long coat', coat, 'squatLow', 2.20),
+    (6, 'long coat', coat, 'squatLow', 3.40),
+    (6, 'open long coat', open, 'squatLow', 1.00),
+    (7, 'long coat', coat, 'squatLow', 0.00),
+    (9, 'long skirt', skirt, 'squatLow', 0.20),
+    // (the kneels, laid over the folded legs)
+    (9, 'long skirt', skirt, 'seizaBow', 1.40),
+    (10, 'open long coat', open, 'dogeza', 3.00),
+    (7, 'tassets', tassets, 'kneel', 1.00),
   ];
   for (final (bi, wear, dress, id, t) in cases) {
     test('${equipBases[bi].$1}, $wear, $id at $t s: nudged, the cloth '

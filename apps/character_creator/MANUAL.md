@@ -442,9 +442,10 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   staying down round the leg stood on, part at a coat's front split round the
   knees, slide off the thighs
   instead of standing out, are sat on when sitting, and spread on the
-  floor (or a car's cabin floor) when kneeling, bowing or lying (kneeling,
-  a skirt's sides come down onto the legs and floor instead of standing
-  out, as far as they can without going into a leg). They
+  floor (or a car's cabin floor) when kneeling, bowing or lying (kneeling
+  sat back on the heels, a long coat, a skirt or tassets fall over the
+  thighs and the folded legs and lie down round them, on every build and
+  size, from the way down to the way up). They
   keep clear of the legs and shoes (only where a thigh folds onto its
   calf, as in seiza, is cloth caught between them) and do not stretch
   like rubber. Hips and knees bend round instead of pinching, in every

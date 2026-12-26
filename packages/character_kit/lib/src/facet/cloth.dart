@@ -20,6 +20,8 @@
 //    the legs too (a knee cannot pass between two chains); then each chain
 //    is walked down once more, its links their own length, out of the
 //    shapes.
+//  * Kneeling sat back on the legs, the whole sheet is laid out over them
+//    and let fall instead ([ClothFold], cloth_fold.dart).
 //  * Leg bends ([ClothRig.bends]): at each hip, knee and ankle, helper
 //    joints turned part of the way the lower joint turns; a point that
 //    follows both joints follows the helpers between them, so a knee bent
@@ -1790,7 +1792,8 @@ class ClothRig {
   /// at the same moment on short legs as on long: on the way down onto the
   /// heels the cloth already lies on the folded legs.
   double _kneeling(List<Matrix4> j, double floorY) {
-    final (heel, toe, _) = footCapsule;
+    final (heel, toe, sole) = footCapsule;
+    final round = FacetDrape.round(shinProfile, 0);
     var most = 1.0;
     for (final hip in const [FJ.upperLegL, 14]) {
       final top = j[hip].getTranslation();
@@ -1799,12 +1802,14 @@ class ClothRig {
       final thigh = knee - top, shin = foot - knee;
       final long = thigh.length, low = shin.length;
       if (long * low < 1e-9) return 0;
+      // (how far off the floor the lowest of it is, with its thickness)
       final down = math.min(
-        knee.y,
+        knee.y - round,
         math.min(
-          j[hip + 2].transformed3(Vector3(heel[0], heel[1], heel[2])).y,
-          j[hip + 2].transformed3(Vector3(toe[0], toe[1], toe[2])).y,
-        ),
+              j[hip + 2].transformed3(Vector3(heel[0], heel[1], heel[2])).y,
+              j[hip + 2].transformed3(Vector3(toe[0], toe[1], toe[2])).y,
+            ) -
+            sole,
       );
       most *=
           _fade(
@@ -2092,7 +2097,7 @@ const _shinFrom = 0.0, _shinTo = 0.3;
 const _kneeOver = 0.3;
 
 /// How far off the floor the lowest of a leg may be (of the shin's length).
-const _legFrom = 0.4, _legTo = 0.8;
+const _legFrom = 0.25, _legTo = 0.6;
 
 /// How far out from a leg's middle (of its width) its top holds cloth
 /// lying on it ([_Shapes.topUnder]): about 45 degrees.
