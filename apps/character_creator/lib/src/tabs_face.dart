@@ -922,6 +922,10 @@ const _paintedMarks = {'stripes', 'star', 'heart', 'shadow'};
 List<PageRow> _marksPage(TabCtx ctx) {
   final f = ctx.d.face;
   return [
+    optRow(ctx, 'Age', [
+      for (final (i, a) in faceAges.indexed)
+        Opt(a.label, _withFace(ctx.d, {'age': i}), f.age == i),
+    ], framing: Framing.face),
     SwitchRow(
       'Freckles',
       value: f.freckles,

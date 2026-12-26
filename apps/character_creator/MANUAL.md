@@ -306,6 +306,20 @@ Pages: **Faces, Eyes, Brows, Nose, Mouth, Beard, Marks, Shape, Mood.**
 - **Nose**: style, width, and position.
 - **Mouth**: style, lips and lip colour, and position.
 - **Beard**: style and beard colour.
+- **Older heads**: three hair styles for them (Hair page): **Thinning on
+  top** (bare crown, short hair round the sides, a few strands combed
+  over), **Bun at the back** and **Short set curls**; and hair colours
+  **Steel grey, Salt and pepper, Snow white** and **Blue rinse** (the brow
+  colour list has them too; beards have Steel grey, Salt and pepper and
+  White). Any character can wear them, at any age.
+- **Age** (first row of Marks): No age, Middle-aged, Older, Old, Very old.
+  Each step paints more years on the face in the same drawn style: lines
+  from the nose round the mouth, crow's feet, a crease and bags under the
+  eyes, forehead lines (a fringe hides them; thin or swept-back hair shows
+  them), heavier upper lids, hollow cheeks, a softer jaw and age spots. It
+  works on every body, skin tone, mood and talking mouth, under any beard,
+  make-up or mark. Brow thickness and grey brow, beard and hair colours
+  are their own options. Old saves have no age.
 - **Marks**: freckles, blush and face paint (up to 6 marks at once: A puts
   one on or takes it off), with paint and accent colours. Face paint
   includes **white all over** and **dark eyes and hollow cheeks** (the

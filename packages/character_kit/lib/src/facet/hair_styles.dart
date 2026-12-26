@@ -3904,3 +3904,52 @@ void buildWildTuftsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
     lined: false,
   );
 }
+
+/// Thinning on top: the crown and forehead bare, short hair left round
+/// the sides and the back, a few strands combed over (all painted on the
+/// skull: see `paintThinningHair`).
+void buildThinningHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  _Hair(b, s).skull(
+    [0.3, 0.32, 0.46, 0.62, 0.76, 0.82, 0.83, 0.82, 0.76, 0.62, 0.46, 0.32],
+    0.012 * s.head.height,
+    topY: 1.045,
+  );
+}
+
+/// A bun at the back: everything drawn back smooth and pinned in a round
+/// knot low on the back of the head.
+void buildLowBunHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.dome(
+    [0.36, 0.38, 0.46, 0.6, 0.76, 0.83, 0.85, 0.83, 0.76, 0.6, 0.46, 0.38],
+    0.035 * hh,
+    topY: 1.06,
+    shoulder: 0.9,
+    shoulderY: 0.98,
+  );
+  h.tail(
+    [
+      Vector3(0, 0.66, -0.4),
+      Vector3(0, 0.64, -0.52),
+      Vector3(0, 0.62, -0.66),
+      Vector3(0, 0.61, -0.76),
+    ],
+    [0.1, 0.19, 0.185, 0.08],
+    sides: 6,
+  );
+}
+
+/// Short set curls: a wash-and-set, tight curls close round the head,
+/// off the forehead and over the ears.
+void buildSetCurlsHair(FacetBuilder b, FacetBuilder hat, FacetSpec s) {
+  final h = _Hair(b, s);
+  final hh = s.head.height;
+  h.ball(
+    [0.4, 0.4, 0.44, 0.54, 0.74, 0.83, 0.85, 0.83, 0.74, 0.54, 0.44, 0.4],
+    0.075 * hh,
+    topY: 1.14,
+    lumps: 0.04,
+    swell: const [0.8, 1.08, 1.0, 1.0, 1.0],
+  );
+}

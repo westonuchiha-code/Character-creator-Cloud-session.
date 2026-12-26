@@ -463,6 +463,20 @@ mouth and no eyes, picture by picture against the painted faces
 drawn from the Creator's own export:
 `apps/character_creator/tool/face_export_sheet_test.dart`.
 
+**Age.** A face's age (`design.face.age`, 0 none to 4 very old; absent in
+old files, read as 0; the steps' names are character_kit's `faceAges`) is
+painted into every face picture in the file (neutral, blink, the lip-sync
+mouths, every named face and mood), so a game does nothing for it: it
+swaps face pictures as for any character. A game that wants to know a
+character is old reads `extras.design.face.age`. Read back from the file
+on every base, picture by picture
+(`packages/character_kit/test/face_age_test.dart`); sheets:
+`packages/character_kit/tool/age_sheet_test.dart`. The older heads' hair
+(`thinningTop`, `lowBun`, `setCurls`) and the grey, salt-and-pepper, white
+and blue-rinse colours are ordinary hair parts and colours: in the file as
+any hair (`packages/character_kit/test/elder_hair_test.dart`).
+
+
 ### Animations
 
 Each clip is a Creator move played on this very character as the stage

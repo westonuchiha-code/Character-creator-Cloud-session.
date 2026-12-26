@@ -314,6 +314,7 @@ class FacetHead {
     this.blushStyle,
     this.beard,
     this.beardColor,
+    this.age = 0,
     this.browColor,
     this.marks = const [],
     this.markColor,
@@ -389,6 +390,7 @@ class FacetHead {
     blushStyle: blushStyle,
     beard: beard,
     beardColor: beardColor,
+    age: age,
     browColor: browColor,
     marks: marks,
     markColor: markColor,
@@ -481,6 +483,10 @@ class FacetHead {
   /// The beard's own colour (null: the hair's): grey in dark hair, or
   /// dyed.
   final int? beardColor;
+
+  /// How old the face is painted (an index into `faceAges`; 0: no age):
+  /// see `face_age.dart`.
+  final int age;
   final int? browColor, markColor;
   final List<String> marks;
 }

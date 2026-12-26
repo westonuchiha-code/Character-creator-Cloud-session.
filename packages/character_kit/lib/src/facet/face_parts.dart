@@ -397,6 +397,21 @@ const hairColorways = <Colorway>[
     ColorChannel.hair: 0xFF1C2038,
     ColorChannel.hairLight: 0xFF7CD8FF,
   }),
+  // Older heads: grey, salt and pepper (dark, its light strands white),
+  // white, and a blue rinse.
+  Colorway('Steel grey', {ColorChannel.hair: 0xFF8E9098}),
+  Colorway('Salt and pepper', {
+    ColorChannel.hair: 0xFF5C5C66,
+    ColorChannel.hairLight: 0xFFE6E6EA,
+  }),
+  Colorway('Snow white', {
+    ColorChannel.hair: 0xFFEEECE6,
+    ColorChannel.hairLight: 0xFFFFFFFF,
+  }),
+  Colorway('Blue rinse', {
+    ColorChannel.hair: 0xFFB4C0EC,
+    ColorChannel.hairLight: 0xFFF0F4FF,
+  }),
 ];
 
 /// Beard tints a creator can offer (in place of the hair's own colour):
@@ -414,6 +429,7 @@ const beardColors = <(String, int)>[
   ('Slime green', 0xFF8CE02C),
   ('Grape soda', 0xFF7A3CD8),
   ('Swimming pool', 0xFF24C8C0),
+  ('Steel grey', 0xFF8E9098),
 ];
 
 /// Hair on the face, painted in the hair's colour (its roots', under
