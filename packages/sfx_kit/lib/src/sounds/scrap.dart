@@ -41,6 +41,17 @@ const _mower = Eng(
   top: 6000,
 );
 
+/// A dog-sized engine: between the two, short pipe, quick to bark.
+const _hound = Eng(
+  'hound',
+  2,
+  [(118, 0.07, 1), (265, 0.055, 1), (610, 0.035, 0.8), (1350, 0.02, 0.5)],
+  [1, 0.7],
+  rasp: 1.3,
+  grit: 0.9,
+  top: 5600,
+);
+
 /// Sheet metal struck: many close notes from [lo] to [hi].
 Sig _sheet(
   Knobs k,
@@ -240,6 +251,59 @@ Sig _links(
     ),
 ]);
 
+/// Loose pieces in a can shaken [perSec] times a second; [can] is the
+/// note of the can itself (0: no can).
+Sig _rattle(
+  Knobs k,
+  double sec,
+  double perSec,
+  double lo,
+  double hi, {
+  required double can,
+}) {
+  final n = (sec * perSec).round();
+  return mix([
+    for (var i = 0; i < n; i++)
+      at(
+        k.d(i / perSec + k.r.range(0, 0.25 / perSec)),
+        gain(
+          mix([
+            for (var j = 0; j < 3; j++)
+              at(
+                k.r.range(0, k.d(0.35 / perSec)),
+                gain(_bit(k, k.r, lo, hi, 0.035), k.r.range(0.3, 0.9)),
+              ),
+            if (can > 0)
+              db(
+                ring(k.d(0.08), [
+                  Mode(k.f(k.r.jit(can, 0.02)), k.d(0.06), 1),
+                  Mode(k.f(can * 1.83), k.d(0.04), 0.5),
+                ], k.r),
+                -3,
+              ),
+          ]),
+          // It swells up and dies off, as a shaken wrist does.
+          0.35 + 0.65 * math.sin(math.pi * (i + 0.5) / n),
+        ),
+      ),
+  ]);
+}
+
+/// Something long pulled along in [pushes] even pushes, joined into a
+/// loop of [sec].
+Sig _dragged(
+  Knobs k,
+  double sec,
+  int pushes,
+  Sig Function(double n, double Function(double t) push) make,
+) {
+  const join = 0.25;
+  final len = k.d(sec);
+  double push(double t) =>
+      0.35 + 0.65 * math.pow(math.sin(math.pi * t * pushes / len), 2);
+  return seamless(take(make(len + join, push), len + join), join);
+}
+
 Sig _air(Sig x, {double size = 0.35, double mix = 0.14}) =>
     room(x, size: size, mix: mix, tail: 0.35);
 
@@ -262,6 +326,14 @@ const _about = <String, String>{
   'lamp_break': 'A glass lamp breaking',
   'spring': 'A spring letting go',
   'chain': 'A chain rattling',
+  'dog_bark': 'The junkyard dog barking',
+  'dog_growl': 'The junkyard dog growling low',
+  'dog_howl': 'The junkyard dog howling',
+  'dog_run': 'The junkyard dog\'s paw at a run on concrete',
+  'snake_hiss': 'The scrap snake hissing',
+  'snake_rattle': 'The scrap snake shaking its rattle',
+  'snake_strike': 'The scrap snake striking',
+  'snake_slither': 'The scrap snake sliding along (loop)',
   'collapse_small': 'A small scrap monster falling to pieces',
   'collapse_middle': 'A middle-sized scrap monster falling to pieces',
   'collapse_big': 'A huge scrap monster falling to pieces',
@@ -276,6 +348,14 @@ const _clips = <String, List<String>>{
   'engine_dies': ['ko'],
   'jaw': ['attack'],
   'panel_hit': ['hit', 'guard'],
+  'dog_bark': ['attack', 'battleIdle'],
+  'dog_growl': ['guard', 'battleIdle'],
+  'dog_howl': ['victory', 'castMagic'],
+  'dog_run': ['run'],
+  'snake_hiss': ['battleIdle', 'guard'],
+  'snake_rattle': ['battleIdle', 'guard'],
+  'snake_strike': ['attack'],
+  'snake_slither': ['walk', 'run'],
 };
 
 final Map<String, List<(String, String, int, _Make)>> _scrap = {
@@ -1452,6 +1532,535 @@ final Map<String, List<(String, String, int, _Make)>> _scrap = {
       ]),
     ),
   ],
+  // --- The dog: an engine, spring legs, a tyre collar, an exhaust tail.
+  // Its bite is any `jaw`, its walk any `step_small`.
+  'dog_bark': [
+    (
+      'cough',
+      'its engine coughing once, hard',
+      3,
+      (k) => mix([
+        _throatOf(
+          k,
+          _hound,
+          k.by(const [0.24, 0.19, 0.3]),
+          (u) => 3400 - 2300 * u,
+        ),
+        db(_grit(k, 0.09, lo: 260, hi: 2600), 1),
+        db(_weight(k, 150, 0.06), -4),
+      ]),
+    ),
+    (
+      'horn',
+      'a small car horn cut short: "bap!"',
+      3,
+      (k) {
+        final d = k.d(k.by(const [0.2, 0.15, 0.26]));
+        return mix([
+          for (final (f, g) in const [(415.0, 0.0), (523.0, -2.0)])
+            db(
+              env(
+                bp(
+                  osc(
+                    d,
+                    (double t) =>
+                        k.f(f * k.by(const [1.0, 1.13, 0.9])) *
+                        (1 - 0.3 * math.pow(t / d, 2)),
+                    wave: Wave.saw,
+                  ),
+                  slide(k.f(900), k.f(2100), d * 0.5),
+                  q: 1.1,
+                ),
+                [0, 0, 0.008, 1, d * 0.6, 0.8, d, 0],
+              ),
+              g,
+            ),
+          db(_grit(k, 0.04, lo: 500, hi: 4000), -6),
+        ]);
+      },
+    ),
+    (
+      'backfire',
+      'a bang out of its exhaust tail, ringing down the pipe',
+      2,
+      (k) => mix([
+        _weight(k, 125, 0.09),
+        comb(
+          burst(k.r, k.d(0.3), lo: k.f(250), hi: k.f(5000), tau: k.d(0.018)),
+          k.f(k.by(const [196.0, 247.0])),
+          feedback: 0.82,
+          damp: 0.35,
+        ),
+      ]),
+    ),
+    (
+      'yap',
+      'two quick high yaps off a mower\'s engine',
+      2,
+      (k) => mix([
+        for (final (i, t) in k.by(const [
+          [0.0, 0.19],
+          [0.0, 0.14, 0.29],
+        ]).indexed)
+          at(
+            k.d(t),
+            db(
+              _throatOf(k, _mower, 0.12, (u) => 6800 + 700 * i - 3600 * u),
+              i.isEven ? 0 : -2,
+            ),
+          ),
+      ]),
+    ),
+    (
+      'c64',
+      'a Commodore 64 woof',
+      1,
+      (k) => fadeOut(
+        chipLine(
+          k,
+          'sid',
+          'sync',
+          const [(-14, 0, 0.17)],
+          bend: -9,
+          to: 0.1,
+          timbre: 0.8,
+          timbreTo: 0.2,
+        ),
+      ),
+    ),
+  ],
+  'dog_growl': [
+    (
+      'idle',
+      'a small engine idling so rough it nearly stalls',
+      2,
+      (k) => _throatOf(
+        k,
+        _hound,
+        k.by(const [1.3, 0.95]),
+        (u) => 980 + 330 * math.sin(2 * math.pi * (u * 1.5)),
+        throttle: 0.7,
+        rough: 0.55,
+      ),
+    ),
+    (
+      'exhaust',
+      'a loose exhaust pipe buzzing against its bracket',
+      2,
+      (k) {
+        final d = k.d(k.by(const [1.0, 1.3]));
+        final hz = k.f(k.by(const [82.0, 98.0]));
+        return swell(
+          mix([
+            comb(
+              flutter(
+                bp(pink(d, k.r), k.f(520), q: 0.8),
+                k.r,
+                hz: 31,
+                depth: 0.95,
+              ),
+              hz,
+              feedback: 0.93,
+              damp: 0.25,
+            ),
+            db(
+              bp(
+                tremolo(white(d, k.r), hz / 2, 0.95, wave: Wave.square),
+                k.f(2500),
+                q: 3,
+              ),
+              -11,
+            ),
+          ]),
+          peakAt: 0.55,
+          sharp: 0.9,
+        );
+      },
+    ),
+  ],
+  'dog_howl': [
+    (
+      'revs',
+      'its engine wound up and held, then let fall',
+      2,
+      (k) => _air(
+        _throatOf(
+          k,
+          _hound,
+          k.by(const [1.9, 1.5]),
+          (u) =>
+              1300 +
+              (k.by(const [5600.0, 4300.0])) *
+                  math.pow(math.max(0, math.sin(math.pi * u)), 0.6),
+        ),
+        size: 0.6,
+        mix: 0.22,
+      ),
+    ),
+    (
+      'siren',
+      'an old hand-cranked siren winding up and running down',
+      2,
+      (k) {
+        final d = k.d(k.by(const [2.3, 1.8]));
+        double f(double t) {
+          final u = t / d;
+          final wind = u < 0.4
+              ? 1 - math.pow(1 - u / 0.4, 2.2)
+              : 1 - 0.75 * math.pow((u - 0.4) / 0.6, 1.6);
+          return k.f(170 + 430.0 * wind);
+        }
+
+        return _air(
+          env(
+            mix([
+              bp(osc(d, f, wave: Wave.saw), (t) => f(t) * 2, q: 0.8),
+              db(osc(d, (double t) => f(t) * 1.2, wave: Wave.tri), -5),
+              db(bp(white(d, k.r), (t) => f(t) * 3, q: 3), -8),
+            ]),
+            [0, 0, d * 0.25, 0.9, d * 0.6, 1, d, 0],
+          ),
+          size: 0.7,
+          mix: 0.25,
+        );
+      },
+    ),
+    (
+      'pipe',
+      'wind drawn through its exhaust tail: hollow and lonely',
+      1,
+      (k) {
+        final d = k.d(1.9);
+        double f(double t) =>
+            k.f(330) *
+            (1 +
+                0.42 * math.sin(math.pi * math.pow(t / d, 0.7)) +
+                0.012 * math.sin(2 * math.pi * 5.2 * t));
+        return _air(
+          swell(
+            mix([
+              osc(d, f, wave: Wave.tri),
+              db(osc(d, (double t) => f(t) * 3), -13),
+              bp(pink(d, k.r), f, q: 14),
+              db(bp(white(d, k.r), (t) => f(t) * 5, q: 2), -14),
+            ]),
+            peakAt: 0.4,
+            sharp: 0.8,
+          ),
+          size: 0.7,
+          mix: 0.28,
+        );
+      },
+    ),
+    (
+      'saw',
+      'a wavetable of metal overtones bending up and away',
+      1,
+      (k) => labPlay(k, metalTable, const [
+        (0, 0.55, 220, 440, 0.3, 0.6, -3),
+        (0.5, 0.75, 440, 415, 0.6, 0.5, 0),
+        (1.2, 0.5, 415, 262, 0.5, 0.1, -2),
+      ]),
+    ),
+  ],
+  'dog_run': [
+    (
+      'spring',
+      'spring legs landing hard and throwing it on',
+      4,
+      (k) => mix([
+        clack(k, k.by(const [900.0, 760.0, 1050.0, 840.0]), low: 0.9),
+        db(_grit(k, 0.06, lo: 1200, hi: 7000), -4),
+        at(
+          k.d(0.02),
+          db(
+            _coil(
+              k,
+              k.by(const [265.0, 330.0, 215.0, 400.0]),
+              k.by(const [0.16, 0.12, 0.2, 0.14]),
+              wob: 38,
+            ),
+            -4,
+          ),
+        ),
+      ]),
+    ),
+    (
+      'claws',
+      'bolt-ends digging in and flicking grit',
+      4,
+      (k) => mix([
+        _weight(k, 170, 0.05),
+        for (var i = 0; i < 3; i++)
+          at(k.d(i * k.r.range(0.005, 0.012)), _bit(k, k.r, 1700, 3300, 0.03)),
+        at(
+          k.d(0.035),
+          db(
+            swell(bp(white(k.d(0.07), k.r), k.f(3300), q: 1), peakAt: 0.2),
+            -5,
+          ),
+        ),
+      ]),
+    ),
+    (
+      'tyre',
+      'pads cut from tyre: a quick thud and a scuff',
+      4,
+      (k) => mix([
+        _weight(k, k.r.jit(150, 0.1), 0.07),
+        decay(
+          bp(pink(k.d(0.12), k.r), k.f(k.r.jit(640, 0.2)), q: 1.3),
+          k.d(0.025),
+        ),
+        at(k.d(0.03), db(_grit(k, 0.08, lo: 1800, hi: 6500), -5)),
+      ]),
+    ),
+  ],
+  // --- The snake: tyres on a chain, a can of nuts for a rattle.
+  'snake_hiss': [
+    (
+      'valve',
+      'air let out of a tyre by its valve: a thin hard jet',
+      2,
+      (k) {
+        final d = k.d(k.by(const [1.0, 0.65]));
+        return env(
+          mix([
+            bp(white(d, k.r), (t) => k.f(6400 - 1500 * t / d), q: 1.6),
+            db(bp(white(d, k.r), k.f(3300), q: 7), -5),
+          ]),
+          [0, 0, 0.012, 1, d * 0.55, 0.6, d, 0],
+        );
+      },
+    ),
+    (
+      'puncture',
+      'a slit in the rubber: it flaps as the air rushes out',
+      2,
+      (k) {
+        final d = k.d(k.by(const [1.1, 0.8]));
+        return env(
+          tremolo(
+            mix([
+              bp(white(d, k.r), k.f(2300), q: 0.8),
+              db(bp(pink(d, k.r), k.f(760), q: 2), -3),
+            ]),
+            (t) => k.f(62 - 34 * t / d),
+            0.8,
+          ),
+          [0, 0, 0.02, 1, d * 0.5, 0.7, d, 0],
+        );
+      },
+    ),
+    (
+      'brakes',
+      'a lorry\'s air brakes: a burst, then a long spit',
+      2,
+      (k) {
+        final d = k.d(k.by(const [0.9, 1.2]));
+        return mix([
+          burst(k.r, k.d(0.14), lo: k.f(700), hi: k.f(9000), tau: k.d(0.03)),
+          at(
+            k.d(0.07),
+            env(bp(white(d, k.r), slide(k.f(2600), k.f(5200), d), q: 0.7), [
+              0,
+              0,
+              0.03,
+              0.55,
+              d * 0.3,
+              0.35,
+              d,
+              0,
+            ]),
+          ),
+          at(k.d(0.02), db(_bit(k, k.r, 1100, 1500, 0.08), -8)),
+        ]);
+      },
+    ),
+    (
+      'nes',
+      'an NES noise hiss',
+      1,
+      (k) => fadeOut(
+        chipLine(k, 'nes', 'noise', const [(38, 0, 0.6)], bend: -7, to: 0.1),
+      ),
+    ),
+  ],
+  'snake_rattle': [
+    (
+      'can',
+      'nuts shaken in a tin can',
+      2,
+      (k) => _rattle(k, k.by(const [0.9, 0.6]), 19, 1100, 2700, can: 930),
+    ),
+    (
+      'spray',
+      'the ball in a spray can: one hard bead, side to side',
+      2,
+      (k) => mix([
+        for (var i = 0; i < k.by(const [8, 5]); i++)
+          at(
+            k.d(i * 0.085 + k.r.range(0, 0.012)),
+            db(
+              mix([
+                _bit(k, k.r, i.isEven ? 1750 : 2050, i.isEven ? 1850 : 2150),
+                db(ring(k.d(0.06), [Mode(k.f(690), k.d(0.05))], k.r), -5),
+              ]),
+              i.isEven ? 0 : -2,
+            ),
+          ),
+      ]),
+    ),
+    (
+      'bolts',
+      'big bolts in an oil can: slower, deeper',
+      2,
+      (k) => _rattle(k, k.by(const [1.0, 0.7]), 11, 520, 1300, can: 340),
+    ),
+    (
+      'keys',
+      'loose washers on a rod, fast as a real rattlesnake',
+      2,
+      (k) => _rattle(k, k.by(const [1.1, 0.75]), 42, 3300, 6200, can: 0),
+    ),
+  ],
+  'snake_strike': [
+    (
+      'whip',
+      'the body whips out and tin jaws clap shut',
+      2,
+      (k) => mix([
+        whoosh(k.d(0.15), k.r, from: k.f(500), to: k.f(2600)),
+        at(
+          k.d(0.13),
+          mix([
+            _sheet(k, 480, 4200, 0.13),
+            db(_weight(k, 145, 0.07), -2),
+            db(clack(k, 1900), 0),
+          ]),
+        ),
+      ]),
+    ),
+    (
+      'chain',
+      'its chain pulled dead tight, then the bite',
+      2,
+      (k) => mix([
+        _links(
+          k,
+          0.2,
+          15,
+          900,
+          2900,
+          when: (u) => math.pow(u, 0.55).toDouble(),
+          t60: 0.035,
+        ),
+        at(
+          k.d(0.2),
+          mix([_bit(k, k.r, 620, 860, 0.24), db(_weight(k, 120, 0.09), -1)]),
+        ),
+      ]),
+    ),
+    (
+      'air',
+      'a shot of air throws it, rubber slaps home',
+      2,
+      (k) => mix([
+        db(
+          env(bp(white(k.d(0.17), k.r), k.f(3300), q: 1.6), [
+            0,
+            0,
+            0.006,
+            0.8,
+            k.d(0.17),
+            0,
+          ]),
+          -5,
+        ),
+        at(
+          k.d(0.11),
+          mix([
+            db(
+              decay(bp(pink(k.d(0.14), k.r), k.f(720), q: 1.2), k.d(0.022)),
+              5,
+            ),
+            db(_weight(k, 230, 0.06), -5),
+          ]),
+        ),
+      ]),
+    ),
+    (
+      'spring',
+      'a coil lets go and fangs of bolt meet',
+      2,
+      (k) => mix([
+        db(_coil(k, 190, 0.3, wob: 24, deep: 0.35), -3),
+        at(k.d(0.12), _bit(k, k.r, 2100, 2700, 0.12)),
+        at(k.d(0.132), db(_bit(k, k.r, 2900, 3700, 0.1), -2)),
+      ]),
+    ),
+  ],
+  'snake_slither': [
+    (
+      'rubber',
+      'tyre after tyre dragged over concrete',
+      1,
+      (k) => _dragged(
+        k,
+        2.4,
+        3,
+        (n, push) => mix([
+          shape(bp(pink(n, k.r), k.f(620), q: 0.9), push),
+          db(shape(bp(white(n, k.r), k.f(2400), q: 0.8), push), -9),
+        ]),
+      ),
+    ),
+    (
+      'chain',
+      'the chain through its middle, link by link over the ground',
+      1,
+      (k) => _dragged(
+        k,
+        2.6,
+        2,
+        (n, push) => mix([
+          db(shape(bp(pink(n, k.r), k.f(1300), q: 0.7), push), -4),
+          for (var t = 0.0; t < n - 0.1; t += k.d(k.r.range(0.02, 0.06)))
+            at(
+              t,
+              gain(
+                _bit(k, k.r, 1300, 3600, 0.05),
+                0.12 + 0.5 * push(t) * k.r.u(),
+              ),
+            ),
+        ]),
+      ),
+    ),
+    (
+      'plates',
+      'belly plates of number-plate tin ticking down one after another',
+      1,
+      (k) => _dragged(
+        k,
+        2,
+        2,
+        (n, push) => mix([
+          db(shape(bp(white(n, k.r), k.f(3400), q: 1), push), -13),
+          for (var t = 0.0; t < n - 0.1; t += k.d(0.07))
+            at(
+              t + k.r.range(0, 0.006),
+              gain(
+                mix([
+                  clack(k, 1250, t60: k.d(0.025)),
+                  db(_sheet(k, 700, 3100, 0.05, count: 5), -5),
+                ]),
+                0.15 + 0.6 * push(t),
+              ),
+            ),
+        ]),
+      ),
+    ),
+  ],
   // The whole machine: the blow that does it, the parts going one after
   // another, the last one coming to rest.
   'collapse_small': [
@@ -1595,16 +2204,20 @@ final Map<String, List<(String, String, int, _Make)>> _scrap = {
   ],
 };
 
+const _loops = {'snake_slither'};
+
 /// Every version of every scrap sound: `scrap_<what>_<version>`.
 final List<Sfx> scrapSounds = [
   for (final e in _scrap.entries)
     for (final (version, how, takes, make) in e.value)
       Sfx(
-        'scrap_${e.key}_$version',
+        'scrap_${e.key}_$version${_loops.contains(e.key) ? '_loop' : ''}',
+
         '${_about[e.key]}: $how.',
         mono(make),
         variations: takes,
         level: scrapLevel[e.key]!,
+        loop: _loops.contains(e.key),
         maxSeconds: 3.4,
         fits: [
           for (final c
@@ -1617,9 +2230,12 @@ final List<Sfx> scrapSounds = [
         tags: {
           'event': e.key,
           'version': version,
+          if (_loops.contains(e.key)) 'rhythm': true,
+          if (e.key.startsWith('dog_')) 'animal': 'dog',
+          if (e.key.startsWith('snake_')) 'animal': 'snake',
           if (version == 'c64') 'chip': 'sid',
           if (version == 'fm') 'chip': 'opl2',
-          if (version == 'cartoon') 'chip': 'nes',
+          if (version == 'cartoon' || version == 'nes') 'chip': 'nes',
         },
       ),
 ];

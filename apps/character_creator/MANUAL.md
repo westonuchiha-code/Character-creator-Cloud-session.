@@ -4039,12 +4039,13 @@ as WAV files a game can use.
   weather has at least two background loops to choose from (a harbour, a
   main road, a garden, an office, an arcade hall, a tin garage, a house
   at night, snow falling, a storm...). They are sounds only, never music.
-- **Junkyard monsters**: 64 sounds for machines made of scrap: creaking
+- **Junkyard monsters**: 93 sounds for machines made of scrap: creaking
   panels, heavy and light steps, growls, roars, an engine dying, metal
   jaws, dented panels, single parts coming off (bolts, doors, bumpers,
   tyres, hubcaps, lamps, springs, chains) and a small, a middle-sized and
   a huge machine falling to pieces. Each comes in different versions, so
-  two monsters need not sound the same.
+  two monsters need not sound the same. The scrap dog barks, growls,
+  howls and runs; the scrap snake hisses, rattles, strikes and slides.
 - **Engines**: each kind of engine a car can have (three-cylinder,
   turbo three, turbo four, electric) has four loops at different revs.
   A game plays the nearest one, faster or slower to match the car's

@@ -866,6 +866,35 @@ what, `version` the version; the levels are in `scrapLevel`
 | `scrap_chain_shaken` | 3 | A chain rattling: shaken hard: a quick bright jangle. |
 | `scrap_chain_dropped` | 2 | A chain rattling: running out over an edge and piling up. |
 | `scrap_chain_heavy` | 2 | A chain rattling: a tow chain swinging: big slow links and its hook knocking. |
+| `scrap_dog_bark_cough` | 3 | The junkyard dog barking: its engine coughing once, hard. |
+| `scrap_dog_bark_horn` | 3 | The junkyard dog barking: a small car horn cut short: "bap!". |
+| `scrap_dog_bark_backfire` | 2 | The junkyard dog barking: a bang out of its exhaust tail, ringing down the pipe. |
+| `scrap_dog_bark_yap` | 2 | The junkyard dog barking: two quick high yaps off a mower's engine. |
+| `scrap_dog_bark_c64` | 1 | The junkyard dog barking: a Commodore 64 woof. |
+| `scrap_dog_growl_idle` | 2 | The junkyard dog growling low: a small engine idling so rough it nearly stalls. |
+| `scrap_dog_growl_exhaust` | 2 | The junkyard dog growling low: a loose exhaust pipe buzzing against its bracket. |
+| `scrap_dog_howl_revs` | 2 | The junkyard dog howling: its engine wound up and held, then let fall. |
+| `scrap_dog_howl_siren` | 2 | The junkyard dog howling: an old hand-cranked siren winding up and running down. |
+| `scrap_dog_howl_pipe` | 1 | The junkyard dog howling: wind drawn through its exhaust tail: hollow and lonely. |
+| `scrap_dog_howl_saw` | 1 | The junkyard dog howling: a wavetable of metal overtones bending up and away. |
+| `scrap_dog_run_spring` | 4 | The junkyard dog's paw at a run on concrete: spring legs landing hard and throwing it on. |
+| `scrap_dog_run_claws` | 4 | The junkyard dog's paw at a run on concrete: bolt-ends digging in and flicking grit. |
+| `scrap_dog_run_tyre` | 4 | The junkyard dog's paw at a run on concrete: pads cut from tyre: a quick thud and a scuff. |
+| `scrap_snake_hiss_valve` | 2 | The scrap snake hissing: air let out of a tyre by its valve: a thin hard jet. |
+| `scrap_snake_hiss_puncture` | 2 | The scrap snake hissing: a slit in the rubber: it flaps as the air rushes out. |
+| `scrap_snake_hiss_brakes` | 2 | The scrap snake hissing: a lorry's air brakes: a burst, then a long spit. |
+| `scrap_snake_hiss_nes` | 1 | The scrap snake hissing: an NES noise hiss. |
+| `scrap_snake_rattle_can` | 2 | The scrap snake shaking its rattle: nuts shaken in a tin can. |
+| `scrap_snake_rattle_spray` | 2 | The scrap snake shaking its rattle: the ball in a spray can: one hard bead, side to side. |
+| `scrap_snake_rattle_bolts` | 2 | The scrap snake shaking its rattle: big bolts in an oil can: slower, deeper. |
+| `scrap_snake_rattle_keys` | 2 | The scrap snake shaking its rattle: loose washers on a rod, fast as a real rattlesnake. |
+| `scrap_snake_strike_whip` | 2 | The scrap snake striking: the body whips out and tin jaws clap shut. |
+| `scrap_snake_strike_chain` | 2 | The scrap snake striking: its chain pulled dead tight, then the bite. |
+| `scrap_snake_strike_air` | 2 | The scrap snake striking: a shot of air throws it, rubber slaps home. |
+| `scrap_snake_strike_spring` | 2 | The scrap snake striking: a coil lets go and fangs of bolt meet. |
+| `scrap_snake_slither_rubber_loop` | 1 | The scrap snake sliding along (loop): tyre after tyre dragged over concrete. |
+| `scrap_snake_slither_chain_loop` | 1 | The scrap snake sliding along (loop): the chain through its middle, link by link over the ground. |
+| `scrap_snake_slither_plates_loop` | 1 | The scrap snake sliding along (loop): belly plates of number-plate tin ticking down one after another. |
 | `scrap_collapse_small_dog` | 2 | A small scrap monster falling to pieces: light tin parts: a clatter, a spring and a hubcap spinning down. |
 | `scrap_collapse_middle_machine` | 2 | A middle-sized scrap monster falling to pieces: the engine coughs out, a door and a bumper go, a wheel rolls away. |
 | `scrap_collapse_big_giant` | 2 | A huge scrap monster falling to pieces: a groan through the whole frame, then tons of it coming down in waves. |
