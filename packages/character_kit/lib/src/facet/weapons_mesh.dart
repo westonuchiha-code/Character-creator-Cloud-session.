@@ -1210,14 +1210,27 @@ class _Builder {
 }
 
 /// The flat outline [q] (counter-clockwise round [n]) cut into triangles that
-/// do not overlap, an ear at a time, the roundest first.
+/// do not overlap, an ear at a time, the roundest first; where that leaves it
+/// stuck, another corner is cut off first.
 List<(int, int, int)> _cutDented(List<Vector3> q, Vector3 n) {
+  final roundest = _cutEars(q, n, -1);
+  if (roundest.length == q.length - 2) return roundest;
+  for (var i = 0; i < q.length; i++) {
+    final other = _cutEars(q, n, i);
+    if (other.length == q.length - 2) return other;
+  }
+  return roundest;
+}
+
+/// [_cutDented], corner [start] first (-1: the roundest).
+List<(int, int, int)> _cutEars(List<Vector3> q, Vector3 n, int start) {
   double turn(int a, int b, int c) => (q[b] - q[a]).cross(q[c] - q[a]).dot(n);
   final left = [for (var i = 0; i < q.length; i++) i];
   final out = <(int, int, int)>[];
   while (left.length > 3) {
     var best = -1, round = double.negativeInfinity;
     for (var i = 0; i < left.length; i++) {
+      if (start >= 0 && out.isEmpty && i != start) continue;
       final a = left[(i - 1 + left.length) % left.length], b = left[i];
       final c = left[(i + 1) % left.length];
       final area = turn(a, b, c);
