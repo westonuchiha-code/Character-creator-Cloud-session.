@@ -539,12 +539,16 @@ class PickFrame extends StatelessWidget {
                         child: Row(
                           children: [
                             for (final (i, t) in tabs.indexed)
-                              _PickTab(
-                                key: ValueKey('pickTab$i'),
+                              _InSight(
+                                on: i == tab,
                                 label: t,
-                                selected: i == tab,
-                                big: big,
-                                onTap: () => onTab?.call(i),
+                                child: _PickTab(
+                                  key: ValueKey('pickTab$i'),
+                                  label: t,
+                                  selected: i == tab,
+                                  big: big,
+                                  onTap: () => onTab?.call(i),
+                                ),
                               ),
                           ],
                         ),
@@ -596,6 +600,48 @@ class PickFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Scrolls [child] into sight when it is first shown and whenever it
+/// comes [on] (or its [label], its width, changes while it is).
+class _InSight extends StatefulWidget {
+  const _InSight({required this.on, required this.label, required this.child});
+  final bool on;
+  final String label;
+  final Widget child;
+
+  @override
+  State<_InSight> createState() => _InSightState();
+}
+
+class _InSightState extends State<_InSight> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.on) _show(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(_InSight old) {
+    super.didUpdateWidget(old);
+    if (widget.on && (!old.on || old.label != widget.label)) {
+      _show(const Duration(milliseconds: 160));
+    }
+  }
+
+  void _show(Duration time) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.5,
+          duration: time,
+          curve: Curves.easeOut,
+        );
+      });
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _PickTab extends StatelessWidget {

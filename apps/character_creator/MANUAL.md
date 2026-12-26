@@ -2685,7 +2685,7 @@ The d-pad moves the cursor over the floor.
 |---|---|---|
 | A | Enter | Put down what is in hand / pick up what is here |
 | B | Esc | Put away what is in hand / pick up |
-| X | C | Copy the thing here |
+| X | C | Copy the thing here; with nothing to copy, or something in hand, up on the deck and down again |
 | LB / RB | Q / E | Turn it (for a door: its way of opening) |
 | Y | K | Colour: the thing's colourway grid (or camera mode) |
 
@@ -2783,6 +2783,8 @@ characters (they are only read, never changed).
   a ride). B stands up, or goes back to editing.
 - Keyboard: WASD or arrows walk, Shift runs, Q/E turn the camera, Enter is
   A, R is X, Esc is B.
+- By touch: a finger turns the camera, the prompt is tapped, and the X in
+  the corner goes back to editing.
 - Walkers stay on the floor, go round furniture, and climb stairs and ramps.
 - Back in the editor, the room keeps the states the walk left (one undo
   step).
