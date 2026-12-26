@@ -737,6 +737,13 @@ void main() {
         ["Classic Cat's Eye", 'Crystal Ball on a Stand', 'Jar of Marbles'],
       ),
       ('mushroom', ['Eyeball Mushrooms', 'Turkey Tail']),
+      ('cure', ['Pill bottle', 'First-aid kit']),
+      ('supply', ['Toolbox', 'Repair kit (clear lid)']),
+      ('keyitem', ['Photograph', 'Hand radio (clear ice)']),
+      ('scrap', ['Gear', 'Old piston']),
+      ('drop', ['Fang', 'Slime jelly']),
+      ('material', ['Ore lump', 'Camera (clear grape)']),
+      ('trinket', ['Ring', 'Power chip (clear orange)']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {

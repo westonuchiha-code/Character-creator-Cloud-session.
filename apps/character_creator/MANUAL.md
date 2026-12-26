@@ -63,7 +63,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
 | Car Creator | Detailed road cars (nine bodies) with tuning parts | `car` | `.glb` |
-| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys, chests | `item` | `.glb` + `.item.json`, inventory icon |
+| Item Creator | Potions and drinks, keys, coins, gems, books, boxes, spiky balls, orbs, mushrooms, desk toys, chests, plain items (healing and cures) | `item` | `.glb` + `.item.json`, inventory icon |
 | Room Creator | Rooms, yards, big spaces and sculpted outdoor land, with furniture, logic and battle settings | `room` | `.glb` (+ the room design) |
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
@@ -1611,7 +1611,8 @@ can also star in posters.
 Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
-Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests.**
+Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
+Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables, Charms & trinkets.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -1664,6 +1665,48 @@ Each family has its own categories:
   (kind, `padlock` node a game can take off, `keyhole` point), `loot`
   (`loot` node, `point`, `room` min/max, `shape` box or round),
   `contents`, `state`, and the points `lootSpot`, `front`, `keyhole`.
+- **Plain items** are things a game needs one or two models of, so they
+  have only two pages: Type (the **Kind**) and Colour (its **Colourway**
+  and a **Wear** slider from new to well used: scuffs, grime, chipped
+  paint, rust, stains). A colourway marked clear has a see-through shell
+  with what is inside modelled. Each exports with its `kind`, a `use`
+  hint, `colourway`, `clear`, `wear`, `restsOn` and where a hand holds it.
+  - **Healing & cures:** Pill bottle, Capsule, Blister pack, Bandage roll,
+    First-aid kit (a carry case), First-aid pouch, Syringe, Auto-injector,
+    Ointment tube, Salve tin, Antidote vial, Ampoule.
+  - **Repairs & supplies:** Toolbox, Wrench, Repair kit (clear lids show
+    the patches, glue and tool inside), Fuel can, Oil bottle, Oil can,
+    Car battery, Battery cell, Box of bullets, Shotgun shell, Rifle round,
+    Ammo belt, Rocket. Brass and copper tarnish instead of rusting.
+  - **Key items:** Folded map, Sealed letter, Photograph, ID card,
+    Keycard, Hand radio, Hand-held computer. The Photograph has one more
+    row, **Picture** (City at dusk, Beach, Desert road, Two friends,
+    House, Not developed); its colourways tone the picture (yellowed,
+    sepia, cool). A game can put its own picture on an exported photo.
+    Clear keycards, radios and computers show the coil, board and cells
+    inside.
+  - **Scrap** (to collect or sell): Gear, Double gear, Pipe piece, Wire
+    coil, Circuit board, Bent metal plate, Screws and bolts, Old piston,
+    Spark plug. Colourways are the metal or its paint (steel, brass,
+    rusty iron, machine colours); Wear adds rust, tarnish and chips.
+  - **Monster drops** (what monsters leave behind): Fang, Claw, Bone,
+    Rolled pelt, Bat wing, Slime in a jar, Slime jelly (a see-through
+    blob), Spider silk, Venom sac, Shell plate, Stinger, Spore pouch,
+    Feather, Scale, Machine eye. Each exports which kinds of monster
+    might drop it.
+  - **Materials & valuables** (to craft with or sell): Ore lump and Ingot
+    (iron, copper, silver, gold, star metal), Bolt of cloth, Leather roll,
+    Wood bundle, Rope coil; Statuette, Goblet, Crown, Coin pouch, Pearl in
+    its shell, Pocket watch, Music box, Camera (also clear), Rare trading
+    card, Gold record.
+  - **Charms & trinkets** (things a character equips that are not clothes
+    or weapons): Ring, Amulet, Lucky dice, Badge, Wristband, Power chip
+    (also clear), Sticker, Dog tags. One shape each, many colourways; each
+    exports where it might be worn.
+  - Every plain item also exports a **suggestion** a game may ignore: what
+    it is for (use, material, valuable, equip, key item), how rare (1 to
+    5) and which monsters might drop it. Prices and effects are the
+    game's.
 
 **Read and write (books):** opens the book on two facing pages. The d-pad
 moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds

@@ -3482,6 +3482,214 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 | `lootSpot`, `front`, `keyhole` | points (also empty nodes) |
 | `restsOn` | `floor` |
 
+## Items: plain items: `<name>.glb` + `<name>.item.json`
+
+Things a game needs one or two models of, not a maker of their own
+(package `item_kit`: `plain_items.dart`, `plain_build.dart`): healing and
+cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
+(family `drop`), materials and valuables to craft with or sell (family
+`material`), things to equip that are not clothes or weapons (family
+`trinket`). Each kind is one model with its colourways and a
+wear slider (new to well used); nothing else is chosen. They export like
+the other items: one unlit texture page (the owner's photo tiles: moulded
+plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
+light in `COLOR_0`, the game data in the file extras and the sidecar, the
+empty node `grip` where a hand holds it, and its inventory icon from **Make
+inventory icon**. Real sizes; an item stands on Y = 0 over its own middle,
+its front toward +Z; long things lie along X.
+
+Nodes: `item` (its solid parts), and in the kinds that have them `shell`
+(a clear shell: glass, or clear plastic in a clear colourway; a material
+with `BLEND`), `inside` (what shows through it) and `liquid`.
+
+| Key | What |
+|-----|------|
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket` |
+| `kind` | the model (below) |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip` |
+| `colourway` | the colourway's id (below) |
+| `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
+| `wear` | 0 (new) .. 1 (well used), as exported |
+| `restsOn` | `base` (stands) or `side` (lies flat) |
+| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card`, `paper`, `bone`, `fur`, `skin`, `jelly`, `flesh`, `shell`, `feather`, `scale`, `stone`, `wood`, `rope` |
+| `suggest` | suggestions a game may ignore (below): `role`, `rarity`, `rarityName`, `droppedBy` |
+| `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
+| `bounds`, `size` | the item's real box, metres |
+
+**Suggestions (`suggest`).** Every plain item carries a plain hint for a
+game's item table; prices, effects and drop rates are the game's own.
+`role` is one of `use` (used up: cures, supplies), `material` (crafted
+with or sold: scrap, drops), `valuable` (sold), `equip` (worn for an
+effect) or `key` (a key item). `rarity` is 1 (everywhere) to 5 (one of a
+kind), `rarityName` the same in words (`common`, `uncommon`, `rare`,
+`epic`, `legendary`). `droppedBy` lists the kinds of monster that might
+leave it behind, by the `type` monsters export with (`bat`, `rat`,
+`slime`, `spider`, `scorpionCrab`, `mushroom`), and `dog`, `cat`, `bird`,
+`reptile`, `machine` for kinds still to come; empty for things no monster
+drops. Scrap is `droppedBy` `machine`.
+
+A game picks the colourway and wear it wants by exporting that item (or
+building it from the sidecar's `design` with `item_kit`): `parts` holds
+`<family>Kind` and `<family>Way` (`<kind>.<colourway>`), `sliders` holds
+`<family>Wear`.
+
+**Healing and cures (`cure`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `pillBottle` | a pill bottle with a push-and-turn cap and a paper label | 86 mm tall | `amber`, `cobalt`, `bubblegum` (clear: the capsules show), `clinic` (solid white) | `holds`: `capsules` |
+| `capsule` | one big capsule | 24 mm long | `redWhite`, `toxic`; `beads`, `sunset` (one half clear, beads inside) | |
+| `blister` | a foil blister pack: ten pockets, two pushed out | 96 x 58 mm | `silver`, `gold`, `candy`, `night` | `tablets`: 8 |
+| `bandage` | a bandage roll, its end held by two clips | 50 mm tall | `white`, `tan`, `sport`, `field` | |
+| `aidKit` | a first-aid carry case: handle, two latches, a cross | 26 x 21 x 8.5 cm | `green`, `white`, `orange`; `aqua` (clear: a bandage, a bottle and boxes inside) | `handle` (the hold) |
+| `aidPouch` | a zipped first-aid belt pouch | 16 x 13 cm | `red`, `olive`, `teal` | |
+| `syringe` | a glass syringe with its dose | 147 mm long | `green`, `red`, `blue`, `violet` (the dose's colour) | `tip` (the needle's point), `plunger` |
+| `injector` | an auto-injector pen with a pull-off cap | 139 mm long | `yellow`, `white`; `grape` (clear: spring and dose inside) | `tip` (the end pressed to the skin) |
+| `ointment` | a squeezed metal ointment tube | 134 mm long | `teal`, `sun`, `berry`, `bare` | `nozzle` |
+| `salveTin` | a flat round salve tin | 62 mm across | `mint`, `tiger`, `navy` | |
+| `antidote` | a stoppered medicine vial with a crimped cap | 53 mm tall | `green`, `violet`, `amber`, `cyan` (the liquid's colour) | |
+| `ampoule` | a sealed glass ampoule | 59 mm tall | `clear`, `brown`, `toxic` | `neck` (where it snaps) |
+
+The cross on the first-aid kit and pouch is a plain plus in the
+colourway's own colours (green, white, orange, red), not any real emblem.
+A fantasy vial with a cork or wax cap is a potion (above), not one of
+these.
+
+**Repairs and supplies (`supply`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `toolbox` | a steel hand toolbox with a ridged lid, two latches | 42 x 23 x 20 cm | `red`, `blue`, `army`; `plastic`, `grape` (moulded plastic, two colours) | `handle` |
+| `wrench` | a spanner: open jaw one end, ring the other | 196 mm long | `chrome`, `black`, `old` (rusty); `red`, `lime` (a dipped grip) | `jaw`, `ring` |
+| `repairKit` | a flat case of patches, glue and a small tool | 15 x 9.5 x 3.6 cm | `orange`, `blue`; `clear`, `lime` (clear lid: the contents show) | |
+| `fuelCan` | a 20 litre can: pressed sides, three carry bars | 34 x 45 x 15 cm | `red`, `olive`, `yellow`, `blue` | `holds`: `fuel`, `litres`: 20; `spout`, `handle` |
+| `oilBottle` | a litre of motor oil, its neck to one side | 236 mm tall | `gold`, `red`, `teal`, `silver` | `holds`: `oil`, `litres`: 1; `spout` |
+| `oiler` | a thumb-pump oil can with a long spout | 181 mm tall | `copper`, `red`, `green`, `brass` | `holds`: `oil`; `spout` |
+| `carBattery` | a twelve-volt battery: two posts, six cell caps | 24 x 20 x 17 cm | `black`, `white`, `green`, `grape` | `volts`: 12; `plus`, `minus` (the posts) |
+| `cell` | a fat torch battery | 61 mm tall | `copper`, `volt`, `lime`, `pink` | `volts`: 1.5; `plus` |
+| `bulletBox` | a card box of rounds, its tray pulled out a little | 10 x 5 x 3.6 cm | `buff`, `green`, `black`, `blue` | `rounds`: 20 |
+| `shell` | one shotgun shell, standing | 61 mm tall | `red`, `green`, `blue`, `black` | `rounds`: 1; `primer` |
+| `cartridge` | one rifle round, standing | 71 mm tall | `brass`, `tracer` (red tip), `steel`, `silver` | `rounds`: 1; `tip` |
+| `ammoBelt` | eleven linked rounds laid in a slow bend | 172 mm long | `brass`, `tracer`, `steel` | `rounds`: 11 |
+| `rocket` | a finned rocket, standing on its fins | 53 cm tall | `olive`, `white`, `grey`, `orange` | `rounds`: 1, `explosive`: true; `tip`, `nozzle` |
+
+The numbers (`litres`, `volts`, `rounds`) describe the model, for a game
+to use or ignore. Labels are pictures and unreadable small print: a drop
+for oil and fuel, a bolt for power. The room and car kits have their own
+wrench, tool chests and fuel can as scenery; these are the ones to carry.
+
+**Key items (`keyitem`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `map` | a folded map, one fold lifted: hills, a river, a dotted way to a cross | 20 x 11 cm | `cream`, `survey`, `tourist`, `night` | `folded`: true |
+| `letter` | a sealed envelope, back up, a wax seal on the flap; stamp and address lines under | 16 x 11 cm | `cream`, `airmail` (striped edge), `pink`, `black` | `sealed`: true; `seal` |
+| `photo` | an instant photograph, lying face up | 88 x 107 mm | `white`, `aged`, `sepia`, `black` (they tone the picture) | `picture`, `pictureRect`, `pictureSize`; `pictureCentre` |
+| `idCard` | a clip-on pass: a head-and-shoulders picture, print, a bar code | 86 x 54 mm + clip | `staff`, `visitor`, `lab`, `hazard` | `clip` |
+| `keycard` | a chip card with a stripe and arrows | 86 x 54 mm | `white`, `black`, `red`; `ice`, `pink` (clear: aerial coil and chip inside) | `chip` |
+| `radio` | a hand radio: screen, speaker, talk key, knob, aerial | 21 cm tall with its aerial | `black`, `olive`, `rescue`; `ice`, `grape` (clear: board, speaker, cells inside) | `aerial`, `speaker`, `talkKey` |
+| `handheld` | a hand-held computer: screen, little keyboard, a pen down its side | 13 x 9 x 1.6 cm | `graphite`, `silver`; `atomic`, `lime` (clear: board and cells inside) | `screen`, `pen` |
+
+**The photograph's picture.** The design's `parts.keyitemPicture` picks
+one of `skyline`, `beach`, `road`, `friends`, `house`, `blank` (exported
+as `picture`). To show its own picture a game has two ways, both from the
+file alone: the picture is its own mesh, `picture` (a flat square in the
+plane of the photo's face, `pictureSize` metres), so a game can give that
+mesh its own material; or it can paint over the square `pictureRect`
+(`[u0, v0, u1, v1]`, 0..1 of the texture page, v down) in the item's
+texture. The border, back and wear stay as exported.
+
+**Scrap (`scrap`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `gear` | a gear lying flat: fourteen teeth, a bore, five holes | 90 mm across | `steel`, `brass`, `rusty`, `orange`, `teal` | `teeth`: 14 |
+| `gearPair` | a small gear on a big one, one bore through both | 76 mm across | `steel`, `brass`, `rusty`, `purple` | `teeth`: [12, 7] |
+| `pipe` | a pipe bend: a bolted flange one end, a threaded collar the other | 14 x 13 cm | `copper`, `steel`, `rusty`, `red`, `pvc` | `flange`, `thread` |
+| `wire` | a coil of wire with a loose, stripped end | 12 cm across | `copper` (bare), `red`, `earth`, `black`, `blue` | `metres`: 10; `end` |
+| `board` | a circuit board, a corner snapped off: chips, capacitors, a socket, a cell | 10 x 7 cm | `green`, `blue`, `red`, `night` | |
+| `plate` | a bent sheet of metal: bolt holes, one torn out | 13 x 9 cm | `steel`, `rusty`, `hazard`, `blue` | `bent`: true |
+| `bolts` | two bolts, a screw, a nut and a washer | 9 x 8 cm together | `zinc`, `brass`, `black`, `rusty` | `pieces`: 5 |
+| `piston` | an old piston, crown down, its rod up | 165 mm tall | `alu`, `oily`, `rusty`, `race` | `crown`, `bigEnd` |
+| `sparkPlug` | a spark plug, lying | 66 mm long | `white`, `rusty`, `pink`, `teal` | `tip`, `terminal` |
+
+**Monster drops (`drop`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | `droppedBy`, rarity; its own keys and points |
+|--------|------|------|--------------------------|-----------------------------------------------|
+| `fang` | a long curved tooth, its root still red | 65 mm | `ivory`, `venom`, `black`, `gold` | bat, rat, spider, dog, cat; 2; `tip` |
+| `claw` | a hooked claw with a tuft of fur | 66 mm | `black`, `ivory`, `red`, `teal` | rat, bat, dog, cat, scorpionCrab; 2; `tip` |
+| `bone` | a bone, two knuckles each end | 110 mm | `white`, `old`, `burnt`, `glow` | rat, bat, dog, cat; 1 |
+| `pelt` | fur rolled and tied with two cords, its edge loose | 12 x 9 cm | `grey`, `tan`, `tiger`, `snow`, `punk` | rat, dog, cat; 2 |
+| `batWing` | a piece of wing: skin between finger bones | 15 x 8 cm | `night`, `brown`, `blood`, `ghost` | bat; 2 |
+| `slimeJar` | a glass jar of slime, lid on, a label | 76 mm tall | `green`, `blue`, `pink`, `tar` | slime; 2; `holds`: `slime` |
+| `slimeBlob` | a see-through blob of jelly, its core and bubbles inside | 9 cm across | `green`, `blue`, `pink`, `gold` (all clear) | slime; 1; `core` |
+| `silk` | spider silk wound on a spool, an end let down | 46 mm tall | `white`, `moon`, `gold`, `widow` | spider; 2; `metres`: 30 |
+| `venom` | a full venom sac with its duct | 60 mm | `green`, `purple`, `amber`, `red` | spider, scorpionCrab, bat; 3; `holds`: `venom`; `duct` |
+| `shellPlate` | a domed plate of shell, a broken spike each side | 14 x 8 cm | `red`, `blue`, `sand`, `purple` | scorpionCrab; 2 |
+| `stinger` | a tail tip: a bulb and its hooked sting | 76 mm | `amber`, `black`, `red`, `toxic` | scorpionCrab; 3; `tip` |
+| `spore` | a tied spotted pouch, spores heaped in its mouth | 60 mm tall | `red`, `purple`, `teal`, `yellow` | mushroom; 2; `holds`: `spores` |
+| `feather` | a flight feather with its quill | 15 cm | `white`, `crow`, `fire`, `teal` | bird; 1; `quill` |
+| `scale` | one big scale, a keel down it | 54 x 68 mm | `green`, `blue`, `gold`, `holo` | reptile; 3 |
+| `eyeLens` | a machine's eye: a lens under glass in its housing, a cut cable | 53 mm across | `red`, `blue`, `green`, `amber` | machine; 3; `lens` |
+
+**Materials and valuables (`material`)**
+
+The first six are `suggest.role` `material` (`use`: `craft`); the rest
+are `valuable` (`use`: `sell`).
+
+| `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
+|--------|------|------|--------------------------|----------------------------------|
+| `ore` | a broken lump of rock, seams of metal in it, a chip beside it | 10 cm | `iron`, `copper`, `silver`, `gold`, `star` | 1 |
+| `ingot` | a poured bar, its mark and fineness sunk in the top | 100 x 46 x 24 mm | `iron`, `copper`, `silver`, `gold`, `star` | 2 |
+| `cloth` | a flat bolt of cloth in a paper band, its end pulled out | 17 x 11 cm | `stripe`, `check`, `denim`, `dots` | 1; `metres`: 5 |
+| `leather` | a hide rolled up and strapped, on its end | 12 cm tall | `tan`, `black`, `red`, `blue` | 2 |
+| `wood` | three logs bound with two ropes | 16 x 9 cm | `oak`, `birch`, `cherry`, `blue` | 1; `logs`: 3 |
+| `rope` | a rope coiled in a stack, its whipped end let down | 12 cm across | `hemp`, `climb`, `hazard`, `sea` | 1; `metres`: 20 |
+| `statuette` | a little idol with a big round head, on a plinth | 12 cm tall | `gold`, `jade`, `rose`, `onyx` | 4 |
+| `goblet` | a stemmed cup, a band of gems, filled to the brim | 10 cm tall | `gold`, `silver`, `copper`, `black` | 3 |
+| `crown` | a band with five points, a gem under each | 11 cm across | `gold`, `silver`, `rose`, `black` | 5; `wornOn`: `head` |
+| `coinPouch` | a tied pouch, coins in its mouth, three fallen out | 11 cm | `brown`, `red`, `purple`, `green` | 2; `holds`: `coins` |
+| `pearl` | a ribbed shell hinged open, the pearl on its lower half | 8 cm | `white`, `black`, `pink`, `gold` | 4; `pearl` |
+| `watch` | a pocket watch on its back: winder, bow and chain | 52 mm across | `gold`, `silver`, `copper`, `black` | 3; `winder` |
+| `musicBox` | lid open on a mirror, the pinned drum and comb, a crank | 10 x 7 cm | `walnut`, `white`, `pink`, `teal` | 3; `plays`: `tune`; `crank` |
+| `camera` | a compact camera: big lens, flash, grip, button | 112 x 64 x 34 mm | `black`, `silver`, `yellow`, `pink`, `clear` (clear) | 3; `lens`, `button` |
+| `card` | a rare foil trading card, a horned little creature on it | 63 x 88 mm | `holo`, `gold`, `toxic`, `shadow` | 4; `number`: `1/9` |
+| `record` | an award record: grooves, a light across them, its label | 30 cm | `gold`, `platinum`, `rose`, `ice` | 4; `award`: true |
+
+The clear camera shows its board, film and flash capacitor (`inside`).
+
+**Charms and trinkets (`trinket`)**
+
+All are `suggest.role` `equip`. `wornOn` says where one might go
+(`finger`, `neck`, `chest`, `wrist`; `charm`: carried or hung; `slot`:
+fitted into gear; `stuck`: stuck on something): a hint, like the rest.
+What it does when equipped is the game's.
+
+| `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
+|--------|------|------|--------------------------|----------------------------------|
+| `ring` | a band on its edge, a big cut stone in a clawed setting | 34 mm tall | `ruby`, `sapphire`, `emerald`, `amethyst`, `ice` | 3; `wornOn`: `finger`; `stone` |
+| `amulet` | a rayed medallion with a stone, on its chain | 37 mm across | `sun`, `moon`, `toxic`, `heart` | 4; `wornOn`: `neck`; `stone` |
+| `dice` | a pair of dice on one cord | 24 mm dice | `white`, `red`, `lime`, `purple`, `black` | 2; `wornOn`: `charm` |
+| `badge` | a five-pointed star, a bolt of lightning on its boss | 57 mm | `gold`, `silver`, `black`, `pink` | 2; `wornOn`: `chest` |
+| `wristband` | a terry sweatband on its edge, three stripes round it | 69 mm across | `white`, `black`, `pink`, `green`, `purple` | 1; `wornOn`: `wrist` |
+| `powerChip` | a chip on ten legs, a glowing core proud of its top | 49 x 38 mm | `black`, `blue`, `white`, `purple`, `clear` (clear) | 3; `wornOn`: `slot`; `core` |
+| `sticker` | a die-cut burst, a grinning flame-haired face on it | 64 mm | `hot`, `cool`, `pink`, `toxic`, `holo` | 1; `wornOn`: `stuck` |
+| `dogTags` | two stamped tags with rubber rims on a ball chain | 52 x 87 mm | `steel`, `gold`, `black`, `pink` | 2; `wornOn`: `neck` |
+
+The clear power chip shows its die on a little board (`inside`).
+
+The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
+and the machine eye have a glass `shell` in every colourway.
+
+Checked by `packages/item_kit/test/plain_test.dart` (every kind in
+every colourway builds on the ground at its real size; the .glb is read
+back: game data, `grip`, its pieces, its box; the sidecar's design builds
+the same item again; the photograph's picture, rectangle and mesh for
+every picture; every item's `suggest`, its monsters among the names
+above) and the item_kit flush test (every kind in every
+colourway: no coplanar area, at most 0.5 wrong pixels per 10000).
+
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
 
 "Export with separate equipment" (Save page) writes the character without
