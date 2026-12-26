@@ -27,6 +27,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart' show movesFitRedMm, movesFitYellowMm;
 import 'package:engine3d/engine3d.dart';
 
 /// What is measured, in the order of [MoveFitBody.measure]'s answer.
@@ -62,6 +63,10 @@ const moveFitParts = [
   'hair',
   'bag',
 ];
+
+/// The meshes that are the head itself (an exported file's and the
+/// stage rig's names); anything else on the head is worn on it.
+const _bareHead = ['body', 'face', 'head', 'skull'];
 
 const _hips = 0, _spine = 1, _chest = 2, _head = 3;
 const _uaL = 4, _uaR = 5, _faL = 6, _faR = 7, _hL = 8, _hR = 9;
@@ -214,7 +219,7 @@ class MoveFitBody {
           : null;
       // (what is worn on the head, a hat, a hood's brim, headphones,
       // goes with the hair: the head's own outline is the body's)
-      final bare = m.node.name.contains('body') || m.node.name.contains('face');
+      final bare = _bareHead.any(m.node.name.contains);
       // (what is carried on the trunk, a backpack, a bum bag, a pouch
       // on its strap, is the bag)
       final gear = m.node.name.contains('gear');
@@ -519,6 +524,18 @@ class MoveFitBody {
     _mid[s] = mid;
   }
 
+  /// Whether a sample of part [f] can be in part [t]: their boxes meet (a
+  /// part of too few samples for an outline has no box: it is tried).
+  bool _boxesMeet(int f, int t) {
+    if (_count[t] == 0) return false;
+    if (_count[f] == 0) return true;
+    for (var k = 0; k < 3; k++) {
+      if (_box[f * 6 + k] > _box[t * 6 + 3 + k]) return false;
+      if (_box[f * 6 + 3 + k] < _box[t * 6 + k]) return false;
+    }
+    return true;
+  }
+
   /// Metres the sample [i] is inside the part [s] (below 0: outside).
   double _depth(int i, int s) {
     final n = _count[s];
@@ -603,7 +620,7 @@ class MoveFitBody {
     for (var s = 0; s < _parts; s++) {
       _outline(s);
     }
-    final near = 0.01 * size;
+    final deep = 0.01 * size;
     final out = <MoveFitHit>[];
     for (final kind in moveFitKinds) {
       var deepest = 0.0, count = 0, part = -1, into = -1, where = -1;
@@ -611,7 +628,7 @@ class MoveFitBody {
         for (var i = 0; i < _at.length; i++) {
           if (_part[i] >= _hair) continue;
           final d = -_pos[i * 3 + 1];
-          if (d > near) count++;
+          if (d > deep) count++;
           if (d > deepest) {
             deepest = d;
             part = _part[i];
@@ -621,16 +638,21 @@ class MoveFitBody {
       } else {
         for (final (from, to) in _pairs[kind]!) {
           for (final f in from) {
+            final near = [
+              for (final t in to)
+                if (_boxesMeet(f, t)) t,
+            ];
+            if (near.isEmpty) continue;
             for (final i in _of[f]) {
               var most = 0.0, mostIn = -1;
-              for (final t in to) {
+              for (final t in near) {
                 final d = _depth(i, t);
                 if (d > most) {
                   most = d;
                   mostIn = t;
                 }
               }
-              if (most > near) count++;
+              if (most > deep) count++;
               if (most > deepest) {
                 deepest = most;
                 part = f;
@@ -659,4 +681,105 @@ class MoveFitBody {
     }
     return out;
   }
+}
+
+// ------------------------------------------------------------ fit markers
+
+/// How many moments of a clip the export measures (evenly through it).
+const moveFitMoments = 8;
+
+/// The conflict code of each of [moveFitKinds] (EXPORTS.md, Fit markers:
+/// `fitMarkers.moves`).
+const moveFitCodes = [
+  'armInTrunk',
+  'armInHead',
+  'armInLeg',
+  'legInLeg',
+  'handInHand',
+  'underFloor',
+  'hairInBody',
+  'bagInBody',
+];
+
+/// The tool that writes move_fit_base.dart sets this: every clip's `fit`
+/// then also says what was measured (`measured`: each of [moveFitKinds]
+/// in thousandths of the figure's size).
+bool moveFitKeepMeasured = false;
+
+/// The figure of [body] played through a clip of [duration] seconds
+/// ([pose] stands it at a time): for each of [moveFitKinds] the deepest
+/// it goes at [moveFitMoments] moments, beyond what already touches
+/// standing still ([MoveFitBody.rest]), and when.
+List<(MoveFitHit, double)> measureClipFit(
+  MoveFitBody body,
+  double duration,
+  void Function(double t) pose,
+) {
+  final worst = [for (final _ in moveFitKinds) (MoveFitHit.none, 0.0)];
+  final depth = [for (final _ in moveFitKinds) 0.0];
+  for (var i = 0; i < moveFitMoments; i++) {
+    final t = duration * (i + 0.5) / moveFitMoments;
+    pose(t);
+    final now = body.measure();
+    for (var k = 0; k < now.length; k++) {
+      final over = now[k].depth - body.rest[k].depth.clamp(0.0, 1.0);
+      if (over > depth[k]) {
+        depth[k] = over;
+        worst[k] = (
+          MoveFitHit(over, now[k].count, now[k].part, now[k].into, now[k].at),
+          t,
+        );
+      }
+    }
+  }
+  return worst;
+}
+
+/// A clip's `fit` extras from what [measureClipFit] found on a figure of
+/// [size] (against Juno's): how much deeper than the move goes on the
+/// base bodies ([base]: each of [moveFitKinds] in thousandths of the
+/// size; null: nothing to compare with, no marker).
+Map<String, Object?>? moveFitExtras(
+  List<(MoveFitHit, double)> found,
+  double size,
+  List<int>? base,
+) {
+  final measured = [
+    for (final (h, _) in found) (h.depth / size * 1000).round(),
+  ];
+  if (base == null) {
+    return moveFitKeepMeasured ? {'measured': measured} : null;
+  }
+  final conflicts = <Map<String, Object?>>[];
+  for (final (k, (h, t)) in found.indexed) {
+    final mm = h.depth * 1000, usual = base[k] * size;
+    // (whole millimetres, as written: the level and the number agree)
+    final over = (mm - usual).round();
+    if (over <= movesFitYellowMm || h.part < 0) continue;
+    final part = moveFitParts[h.part];
+    final into = h.into < 0 ? 'floor' : moveFitParts[h.into];
+    conflicts.add({
+      'code': moveFitCodes[k],
+      'level': over > movesFitRedMm ? 'red' : 'yellow',
+      'part': part,
+      'into': into,
+      'node': h.part >= _hair ? _frameJoint[h.into] : _frameJoint[h.part],
+      'mm': over,
+      'time': (t * 1000).round() / 1000,
+      'says':
+          'the $part goes ${mm.round()} mm '
+          '${h.into < 0 ? 'under the floor' : 'into the $into'}'
+          '${usual >= 1 ? ' (${usual.round()} mm on the base bodies)' : ''}',
+    });
+  }
+  conflicts.sort((a, b) => (b['mm'] as int).compareTo(a['mm'] as int));
+  return {
+    'marker': conflicts.isEmpty
+        ? 'green'
+        : conflicts.any((c) => c['level'] == 'red')
+        ? 'red'
+        : 'yellow',
+    if (conflicts.isNotEmpty) 'conflicts': conflicts,
+    if (moveFitKeepMeasured) 'measured': measured,
+  };
 }

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 
 import 'ankle_limits.dart';
+import 'floor_rest.dart';
 import 'gear_moves.dart';
 import 'wrist_limits.dart';
 import 'rig.dart';
@@ -1981,6 +1982,10 @@ AnimationClip buildClip(Move m, Character c) {
   if (c.rig == 'human' &&
       (emotionPoseIds.contains(m.id) || floorKept.contains(m.id))) {
     keepOnFloor(c.root, c.joints, clip, keys.length);
+  }
+  // (lying down: the body's own thickness kept out of the floor)
+  if (c.rig == 'human' && floorRested.contains(m.id)) {
+    restOnFloor(c.root, c.joints, clip);
   }
   // (an emotion pose with one hand laid on the figure: the other arm is
   // given room, then the hand is laid)

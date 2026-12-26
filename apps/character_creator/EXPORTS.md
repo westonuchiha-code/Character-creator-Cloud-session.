@@ -6181,6 +6181,74 @@ character or a car): `kind: 'fit_profile'`, `version`, `profile`,
 `where` (where each file keeps its markers) and `bodies` (every car
 body's `seats`, as each plainly built body's own file has them).
 
+### Moves (a body running into itself): `fitMarkers.moves`
+
+Every move plays on every character, but not every body can do every
+move cleanly: a short, wide body's arms cannot get round its big head, a
+padded vest is thicker than the arms' room, long hair lies through a
+raised shoulder. Each move's clip in a character's .glb says how well it
+fits **that** character, and the file's `extras.fitMarkers.moves` gathers
+them:
+
+```json
+"fitMarkers": {"moves": {
+  "profile": "moves", "version": "fit-profile/1", "blocks": false,
+  "marker": "red",
+  "cutoffs": {"yellowClipMm": 25, "redClipMm": 60},
+  "counts": {"green": 273, "yellow": 121, "red": 16},
+  "clips": {"ledgeDrop": {"marker": "red", "conflicts": [
+    {"code": "armInHead", "level": "red", "part": "right fore arm",
+     "into": "head", "node": "lowerArmR", "mm": 150, "time": 0.325,
+     "says": "the right fore arm goes 150 mm into the head"}]}}
+}}
+```
+
+- Each clip's own extras have `fit`: `marker` (`green`, `yellow`, `red`)
+  and, unless green, its `conflicts`. `fitMarkers.moves.clips` lists every
+  yellow and red clip again (a clip not listed there is green); `counts`
+  counts them all and `marker` is the worst. The seat and driver clips
+  (`carSeat_`, `carDrive_`) are not in it: `fitMarkers.racing` judges
+  those.
+- What is measured: the character's own skinned triangles (body,
+  clothes, hair, hat, a bag on the trunk) at eight moments of the clip.
+  Codes: `armInTrunk` (a fore arm or hand in the hips, spine or chest),
+  `armInHead`, `armInLeg` (in a thigh or shin), `legInLeg` (a shin or
+  foot in the other leg), `handInHand` (a hand or fore arm in the other),
+  `underFloor` (anything of the body under the floor), `hairInBody` (the
+  hair, or what is worn on the head, in the trunk or an arm) and
+  `bagInBody` (a bag in the trunk, or an arm in the bag).
+- **Against the base bodies.** Hands on the thighs when kneeling, crossed
+  arms and a fist at the mouth are deep in the body on purpose. So a
+  conflict is how much deeper this character goes than the same move does
+  on the base bodies (Juno and Kei, the worst of the two, scaled to the
+  character's size): `mm` is that difference, `says` gives the whole
+  depth and the base bodies'. More than 25 mm deeper is yellow, more than
+  60 mm red (`cutoffs`); every conflict has its `mm`, so a game can draw
+  its own line. The base bodies themselves are green throughout.
+- `part` is what goes in, `into` what it goes into (`floor` for
+  `underFloor`), `node` the joint to look at in the file, `time` the
+  moment of the clip (seconds) it is worst at.
+- Nothing is refused or changed: a red clip is in the file as made. A
+  game (or the AI writing it) reads the marker and offers the move,
+  swaps it for another of the same group (`clips.<name>.group`), or
+  plays it anyway.
+- A loadout's variant (`<move>@<loadout>`) is measured against the same
+  variant on the base bodies.
+
+Made where the clips are baked (`apps/character_creator/lib/src/move_fit.dart`,
+`glb_moves.dart`'s `bakeGlbClip`; the base bodies' numbers:
+`lib/src/move_fit_base.dart`, written by `tool/move_fit_test.dart`
+`PART=base`, to be written again when a move, a base body or the
+measuring changes) and gathered by character_kit's
+`move_fit_markers.dart`. Read back from the files by
+`apps/character_creator/test/move_fit_export_test.dart` (a base body:
+every move marked, none red; the short wide body: red where its arms
+meet its head, checked against the file's own triangles at that moment).
+To see them: `tool/move_fit_test.dart` measures every move of fourteen
+hard cases from their exported files (`worst.md`), and
+`tool/move_fit_sheet_test.dart` pictures any of them from the front,
+the side and the back with close-ups.
+
 ## Effects: `<name>.png` + `<name>.vfx.json`
 
 Game effects (JRPG style) made entirely in code by `packages/vfx_kit`: no

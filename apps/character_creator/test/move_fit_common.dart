@@ -93,7 +93,17 @@ final moveFitSpread = <(String, CharacterDesign)>[
 
 /// A character's export, read back, ready to pose and measure.
 class MoveFitExport {
-  MoveFitExport._(this.design, this.size, this.model, this.body, this._rest);
+  MoveFitExport._(
+    this.design,
+    this.size,
+    this.model,
+    this.body,
+    this._rest,
+    this.glb,
+  );
+
+  /// The exported file itself.
+  final Uint8List glb;
 
   final CharacterDesign design;
 
@@ -137,6 +147,7 @@ class MoveFitExport {
       loaded,
       MoveFitBody(loaded.node, size: size),
       rest,
+      glb,
     );
     // (standing as a game has it: the idle's first moment)
     x.pose('idle');

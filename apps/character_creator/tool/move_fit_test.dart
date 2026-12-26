@@ -7,6 +7,9 @@
 //   cd apps/character_creator
 //   flutter test tool/move_fit_test.dart --dart-define=OUT=/some/dir
 //       --dart-define=PART=juno     (one of the spread; writes juno.json)
+//   flutter test tool/move_fit_test.dart --dart-define=PART=base
+//       (writes lib/src/move_fit_base.dart: what the export's fit
+//        markers measure every character against)
 //   flutter test tool/move_fit_test.dart --dart-define=OUT=/some/dir
 //       --dart-define=PART=report   (reads every .json there: worst.md,
 //                                    worst.json for move_fit_sheet_test)
@@ -15,8 +18,11 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/move_fit.dart';
 import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import '../test/move_fit_common.dart';
@@ -189,12 +195,60 @@ File? _cached(String name) {
   return File('$_glbCache/$name.glb');
 }
 
+/// The base bodies the fit markers measure every character against.
+const _bases = ['juno', 'kei'];
+
+/// Writes lib/src/move_fit_base.dart: what every clip (every loadout's)
+/// measures on the base bodies, the worst of them, as the export itself
+/// measures it (glb_moves.dart's bakeGlbClip).
+void _base() {
+  moveFitKeepMeasured = true;
+  final worst = <String, List<int>>{};
+  for (final name in _bases) {
+    final design = moveFitSpread.firstWhere((c) => c.$1 == name).$2;
+    final model = buildModelJob((design.toJson(), FacetLook.ps1.index));
+    final clips = glbClips(
+      model,
+      loadout: designLoadout(design),
+      all: true,
+      allLoadouts: true,
+    );
+    for (final c in clips) {
+      final m = ((c.extras['fit'] as Map?)?['measured'] as List?)?.cast<int>();
+      if (m == null) continue;
+      final had = worst[c.name];
+      worst[c.name] = [
+        for (final (k, v) in m.indexed) had == null || v > had[k] ? v : had[k],
+      ];
+    }
+  }
+  moveFitKeepMeasured = false;
+  final names = worst.keys.toList()..sort();
+  File('lib/src/move_fit_base.dart').writeAsStringSync('''
+// Written by tool/move_fit_test.dart (PART=base). Do not edit by hand.
+//
+// How deep each move goes into the body on the base bodies, the worst of
+// them (${_bases.join(', ')}), for each of move_fit.dart's moveFitKinds,
+// in thousandths of the figure's size (millimetres on a body of Juno's
+// size): what a character's own clips are measured against for their fit
+// markers. Write it again when a move, a base body or the measuring
+// changes.
+const moveFitBase = <String, List<int>>{
+${[for (final n in names) "  '$n': ${worst[n]},"].join('\n')}
+};
+''');
+  // ignore: avoid_print
+  print('${names.length} clips');
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('move fit: $_part', () async {
     if (_part == 'report') {
       _report();
+    } else if (_part == 'base') {
+      _base();
     } else if (_part.isEmpty) {
       // ignore: avoid_print
       print(

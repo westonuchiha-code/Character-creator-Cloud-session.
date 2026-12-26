@@ -11,6 +11,8 @@ import 'package:engine3d/engine3d.dart';
 import 'brush_clips.dart';
 import 'energy_clips.dart';
 import 'held_props.dart' show clipProps, glbPropSet;
+import 'move_fit.dart';
+import 'move_fit_base.dart';
 import 'moves/gear_moves.dart';
 import 'moves/gear_state.dart';
 
@@ -305,6 +307,22 @@ Character facetRig(
   return rig;
 }
 
+final _fitBodies = Expando<MoveFitBody>();
+
+/// What measures how the moves fit [rig] (move_fit.dart), standing as
+/// the idle starts; null for a rig without its skins.
+MoveFitBody? _fitBody(Character rig) {
+  final had = _fitBodies[rig];
+  if (had != null) return had;
+  if (!rig.root.children.any((n) => n.skin != null)) return null;
+  restPose(rig);
+  buildClip(moveById('idle')!, rig).apply(0);
+  final body = MoveFitBody(rig.root, size: rig.hipsY / rig.liftRef, step: 0.03);
+  body.rest = body.measure();
+  restPose(rig);
+  return _fitBodies[rig] = body;
+}
+
 /// Move [id] baked for [rig] as the stage plays it with a [sword] in the
 /// right hand and a [shield] on the left fore arm, for [loadout] (by
 /// default that of the sword and the shield) ([use]: its group). [named]:
@@ -435,6 +453,21 @@ FacetClip bakeGlbClip(
       paint?.events ??
       vapeEvents(m.id) ??
       limitEvents(id, loadout ?? loadoutOf(sword: sword, shield: shield));
+  // How it fits this body (EXPORTS.md, Fit markers: `fitMarkers.moves`):
+  // measured on the stage's own skins, against the base bodies.
+  final fitBody = _fitBody(rig);
+  final lo = loadout ?? loadoutOf(sword: sword, shield: shield);
+  final fit = fitBody == null
+      ? null
+      : moveFitExtras(
+          measureClipFit(fitBody, d, (t) {
+            restPose(rig);
+            clip.apply(math.min(t, d - 1e-7));
+          }),
+          rig.hipsY / rig.liftRef,
+          moveFitBase['$id@${lo.name}'] ?? moveFitBase[id],
+        );
+  restPose(rig);
   return FacetClip(
     name: clipName(id, named ? loadout : null),
     times: Float32List.fromList(times),
@@ -449,6 +482,7 @@ FacetClip bakeGlbClip(
       if (energy != null) facetEnergyOriginNode: energy.translations,
     },
     extras: {
+      'fit': ?fit,
       // An energy attack's clip (EXPORTS.md "Energy attacks"): its
       // origin, its times and whether it fits this character.
       if (energy != null) 'energy': energy.extras,

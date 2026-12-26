@@ -586,6 +586,20 @@ character: they only change how it is shown.*
   gear is put away while they play. The exported .glb says the same in
   each clip (`gear: held` or `stowed`), so a game or Clip Studio hides
   the gear for exactly those moves.
+- **Which moves fit which body**: every move plays on every character,
+  but some bodies can't do some moves cleanly (a short, wide body's arms
+  don't get round its head; a padded vest or a long coat is thicker than
+  the arms' room; long hair lies through a raised shoulder). Nothing is
+  locked: the exported .glb marks each move for that character,
+  **green** (as clean as on the base bodies), **yellow** (something goes
+  a little into the body, 25 to 60 mm deeper than on the base bodies) or
+  **red** (clearly into it), with what goes into what, how far and when
+  (EXPORTS.md, Fit markers: Moves). A game reads the marks and picks.
+  The turns on the spot end with both feet square, the big jumps push
+  off and land on their toes on the floor, and lying down, sleeping,
+  knocked out and the grief kneel rest on the floor on every body,
+  however thick it is. The stomp dance's (and its arm mix's) lifted foot
+  passes beside the standing leg.
 - **Climbing and ledges**: grab a ledge from a jump, hang from it (loop),
   shimmy left or right along it (loops: the character really moves
   sideways), let go and drop, climb a rope (loop) and climb a wall or vines
