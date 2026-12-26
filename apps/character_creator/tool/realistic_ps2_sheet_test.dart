@@ -108,10 +108,11 @@ void main() {
       return (model.node, e);
     }
 
-    const w = 250, h = 500, cw = 330, chh = 400;
+    const w = 250, h = 500, cw = 250, chh = 400, hh = 300;
     const pad = 10.0;
     final rec = ui.PictureRecorder();
-    const width = 6 * (w + pad) + pad, height = 44.0 + h + 30 + chh + 34;
+    const width = 6 * (w + pad) + pad,
+        height = 44.0 + h + 30 + chh + 34 + hh + 30;
     final canvas = ui.Canvas(rec)
       ..drawRect(
         const ui.Rect.fromLTWH(0, 0, width, height),
@@ -120,6 +121,8 @@ void main() {
     var x = pad;
     final notes = <String>[];
     final close =
+        <(RealisticDesign, String, Vector3, double, double, double)>[];
+    final hands =
         <(RealisticDesign, String, Vector3, double, double, double)>[];
     for (final sex in RealisticSex.values) {
       final d = RealisticDesign.dressed(name: sex.label, sex: sex);
@@ -165,6 +168,13 @@ void main() {
         (d, 'hips and hands', Vector3(0, sp.hipsY - 0.02, 0), 0.74, 0.5, -0.03),
         (d, 'feet', Vector3(0, 0.16, 0.05), 0.56, 0.75, -0.38),
       ]);
+      // The left hand from three sides.
+      final hand = Vector3(sp.shoulderX + 0.105, sp.hipsY - 0.17, 0.01);
+      hands.addAll([
+        (d, '${sex.label.toLowerCase()}\'s hand: front', hand, 0.34, 0, 0),
+        (d, 'from its side', hand, 0.34, 1.5708, 0),
+        (d, 'three-quarter, from above', hand, 0.34, 0.8, -0.7),
+      ]);
     }
     x = pad;
     final scale = (width - pad) / 6 - pad;
@@ -178,6 +188,15 @@ void main() {
         ui.Paint()..filterQuality = ui.FilterQuality.medium,
       );
       _text(canvas, label, x, 46.0 + h + 26 + chh, scale, 14);
+      x += scale + pad;
+    }
+    x = pad;
+    for (final (d, label, at, span, yaw, pitch) in hands) {
+      final (node, _) = await body(d);
+      final img = await _shot(r, node, at, span, yaw, cw, hh, pitch: pitch);
+      final top = 44.0 + h + 30 + chh + 34;
+      canvas.drawImage(img, ui.Offset(x, top), ui.Paint());
+      _text(canvas, label, x, top + hh + 2, scale, 14);
       x += scale + pad;
     }
     _text(

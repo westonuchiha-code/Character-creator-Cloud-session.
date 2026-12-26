@@ -825,12 +825,16 @@ class Ps2Model {
     final grid = <List<int>>[];
     final rowP = <double>[];
     const angles = <double>[180, 240, 300, 360, 420, 480];
-    for (final (s, ho, hz, curl) in const [
-      (-0.05, 0.017, 0.02, 0.0),
-      (0.2, 0.027, 0.04, 0.001),
-      (0.52, 0.028, 0.048, -0.003),
-      (0.8, 0.023, 0.045, -0.013),
-      (0.97, 0.014, 0.034, -0.025),
+    // A relaxed hand as the consoles of that time built it: the palm a
+    // flat block, the four fingers one piece curling in toward the
+    // thigh, set a little back from the thumb's edge so a notch shows
+    // between them.
+    for (final (s, ho, hz, curl, zc) in const [
+      (-0.05, 0.017, 0.021, 0.0, 0.0),
+      (0.18, 0.025, 0.039, 0.001, 0.0),
+      (0.47, 0.027, 0.047, -0.004, -0.002),
+      (0.72, 0.021, 0.043, -0.02, -0.008),
+      (0.93, 0.014, 0.034, -0.044, -0.011),
     ]) {
       final row = <int>[
         for (final deg in angles)
@@ -839,7 +843,7 @@ class Ps2Model {
             // (Flat on the back of the hand, rounder in the palm.)
             final sn = math.sin(r), cs = math.cos(r);
             return c(
-              at(s, curl + ho * sn, hz * cs * (sn.abs() > 0.5 ? 0.82 : 1)),
+              at(s, curl + ho * sn, zc + hz * cs * (sn.abs() > 0.5 ? 0.82 : 1)),
             );
           }(),
       ];
@@ -847,7 +851,7 @@ class Ps2Model {
       grid.add(row);
       rowP.add(s);
     }
-    final tip = c(at(1.03, -0.032, 0));
+    final tip = c(at(1.0, -0.056, -0.011));
     grid.add([for (var j = 0; j <= angles.length; j++) tip]);
     rowP.add(1.02);
     _sheet(
@@ -858,14 +862,17 @@ class Ps2Model {
       rowP: rowP,
       both: true,
     );
-    // The thumb, from the palm's front edge, forward and down.
+    // The thumb: a wedge of its own from the heel of the palm, lying
+    // along the palm's front edge, turned a little forward and in
+    // toward the palm; wide where it joins the heel, its tip at the
+    // knuckles.
     final thumb = <List<int>>[];
-    final from = (0.14, -0.005, 0.034), to = (0.5, -0.02, 0.09);
+    final from = (0.1, -0.006, 0.03), to = (0.55, -0.03, 0.06);
     final dir = _unit(
       _sub(at(to.$1, to.$2, to.$3), at(from.$1, from.$2, from.$3)),
     );
     final n1 = o, n2 = _unit(_cross(dir, o));
-    for (final (u, r) in const [(0.0, 0.019), (0.55, 0.017), (0.92, 0.012)]) {
+    for (final (u, r) in const [(0.0, 0.026), (0.5, 0.021), (0.9, 0.017)]) {
       final mid = at(
         _lerp(from.$1, to.$1, u),
         _lerp(from.$2, to.$2, u),
@@ -886,14 +893,14 @@ class Ps2Model {
       row.add(row.first);
       thumb.add(row);
     }
-    final end = c(at(to.$1 + 0.04, to.$2 - 0.002, to.$3 + 0.006));
+    final end = c(at(to.$1 + 0.035, to.$2 - 0.004, to.$3 + 0.001));
     thumb.add([for (var j = 0; j < 5; j++) end]);
     _sheet(
       'thumb',
       PAtlas.thumb,
       thumb,
       colP: const [0, 90, 180, 270, 360],
-      rowP: const [0, 0.55, 0.92, 1],
+      rowP: const [0, 0.5, 0.9, 1],
       both: true,
     );
   }

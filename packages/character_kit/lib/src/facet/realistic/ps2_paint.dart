@@ -685,7 +685,7 @@ class _Ps2Painter {
     if (back) {
       // The fingers: lines between them, the knuckles a little lighter.
       for (final at in const [45.0, 90.0, 135.0]) {
-        l -= 0.3 * rBell((a - at) * 0.0007, 0.002) * rSmooth(0.48, 0.6, sAt);
+        l -= 0.5 * rBell((a - at) * 0.0007, 0.0024) * rSmooth(0.44, 0.56, sAt);
       }
       l += 0.06 * rBell(sAt - 0.5, 0.05);
     } else {
@@ -697,6 +697,18 @@ class _Ps2Painter {
     l += crease((sAt - 0.03).abs() * 0.1, 0.004, 0.08);
     l -= 0.12 * rSmooth(0.85, 1.02, sAt);
     return skinLit(l);
+  }
+
+  // The thumb: its root's crease on the heel of the palm, a knuckle, a
+  // pale nail on its back.
+  _Rgb thumb(_At p) {
+    final t = p.rowP;
+    var l = lit(p) + 0.04;
+    l -= 0.14 * rSmooth(0.16, 0, t);
+    l += crease((t - 0.5).abs() * 0.1, 0.004, 0.07);
+    final back = rBell((p.col % 360) - 90, 50);
+    final nail = back * rSmooth(0.72, 0.8, t) * rSmooth(1.0, 0.94, t);
+    return _mix(skinLit(l), (0.9, 0.78, 0.72), 0.5 * nail);
   }
 
   // ------------------------------------------------------------ the shoes
@@ -951,7 +963,8 @@ class _Ps2Painter {
     'trunk' => hoodie ? trunkHoodie(p) : trunkTank(p),
     'leg' => leg(p),
     'arm' => arm(p),
-    'hand' || 'thumb' => p.sheet.name == 'hand' ? hand(p) : skinLit(lit(p)),
+    'hand' => hand(p),
+    'thumb' => thumb(p),
     'shoe' => shoe(p),
     'neck' => neck(p),
     'head' => head(p),
