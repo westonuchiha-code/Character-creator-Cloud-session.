@@ -189,6 +189,53 @@ void main() {
     );
   });
 
+  test(
+    'a skyline\'s windows stand clear of their walls, corner and middle',
+    () {
+      // (The smaller the area, the more a wall's flat face cuts the circle
+      // it stands on.)
+      for (final size in const [8, 32, 128]) {
+        final d = RoomDesign(
+          name: 'Windows $size',
+          width: size,
+          depth: size,
+          outdoor: true,
+          backdrop: AreaBackdrop.skyline,
+        );
+        final m = _backdrop(d).mesh!, p = m.positions;
+        Vector3 v(int i) => Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
+        var windows = 0;
+        final walls = <int>[];
+        for (var q = 0; q + 5 < m.indices.length; q += 6) {
+          final a = m.indices[q], b = m.indices[q + 1], c = m.indices[q + 2];
+          final h = v(c).y - v(a).y;
+          if ((h - 1.8).abs() > 1e-3) {
+            if (h > 3) walls.add(a);
+            continue;
+          }
+          // Its wall: the last one standing across the way it is seen.
+          final mid = (v(a) + v(b)) / 2.0;
+          for (final w in walls.reversed.take(3)) {
+            final l = v(w), r = v(w + 1);
+            double cross(Vector3 s, Vector3 t) => s.x * t.z - s.z * t.x;
+            if (cross(l, mid) * cross(mid, r) <= 0) continue;
+          // (A roof block stands over the windows, not behind them.)
+          if (l.y > v(a).y) continue;
+            // (How far in front of the wall's flat face each corner is.)
+            final n = Vector3(r.z - l.z, 0, l.x - r.x)..normalize();
+            if (n.dot(l) > 0) n.negate();
+            for (final e in [v(a), v(b)]) {
+              expect(n.dot(e - l), inInclusiveRange(0.3, 0.5), reason: '$size');
+            }
+            windows++;
+            break;
+          }
+        }
+        expect(windows, greaterThan(100), reason: '$size');
+      }
+    },
+  );
+
   test('the file says how to order the backdrop: its own sort group', () {
     final j = glbJson(exportRoomGlb(_range()));
     final node = (j['nodes']! as List).cast<Map>().firstWhere(

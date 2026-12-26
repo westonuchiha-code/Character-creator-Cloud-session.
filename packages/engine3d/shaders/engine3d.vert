@@ -187,8 +187,13 @@ void main() {
         // to their distance ([bias] metres a metre away): one step in
         // clip z for the whole node, which holds at every pixel of a
         // big triangle (a nudge worked out at the corners fades across
-        // it and loses the layers' order by the camera).
-        nudged = clip.z + (nudged - clip.z) * (dist - bias);
+        // it and loses the layers' order by the camera). That step is
+        // [bias] times the depth row's constant: the clip z of the eye
+        // itself. Never the difference of two depths far off, which is
+        // all rounding there: every corner got another nudge, and a
+        // skyline's windows sank into their walls in torn pieces.
+        nudged = clip.z +
+            (frame_info.view_proj * vec4(frame_info.eye_pos.xyz, 1.0)).z * bias;
       }
       clip.z = nudged;
     }

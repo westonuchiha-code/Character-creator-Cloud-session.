@@ -482,6 +482,97 @@ void main() {
     },
   );
 
+  test('a far backdrop on a ground layer keeps its windows whole: what '
+      'stands a little nearer hides what is behind it', () async {
+    if (!await GpuRenderer.prepare()) {
+      markTestSkipped('no Flutter GPU here');
+      return;
+    }
+    // A wall 130 m off with windows 0.4 m nearer, in one mesh on layer
+    // -3 (a skyline's), beside the same windows without their wall.
+    Mesh mesh({required bool wall}) {
+      final p = <double>[], n = <double>[], uv = <double>[], c = <int>[];
+      final idx = <int>[];
+      void quad(double x, double y, double w, double h, double z, int col) {
+        final v = p.length ~/ 3;
+        for (final (dx, dy) in const [(0, 0), (1, 0), (0, 1), (1, 1)]) {
+          p.addAll([x + dx * w, y + dy * h, z]);
+          n.addAll([0, 0, 1]);
+          uv.addAll([0, 0]);
+          c.add(col);
+        }
+        idx.addAll([v, v + 1, v + 2, v + 1, v + 3, v + 2]);
+      }
+
+      if (wall) quad(-30, -2, 60, 70, -130, 0xFF20C020);
+      for (var i = 0; i < 12; i++) {
+        for (var j = 0; j < 12; j++) {
+          quad(-28.0 + i * 4.8, 3 + j * 5.2, 2.6, 2.4, -129.6, 0xFFE02020);
+        }
+      }
+      return Mesh(
+        positions: Float32List.fromList(p),
+        normals: Float32List.fromList(n),
+        uvs: Float32List.fromList(uv),
+        indices: Uint32List.fromList(idx),
+        colors: Uint32List.fromList(c),
+      );
+    }
+
+    final r = GpuRenderer();
+    const w = 320, h = 240;
+    for (final (x, yaw, pitch) in [
+      (0.0, 0.0, 0.2),
+      (11.5, 0.12, 0.16),
+      (-7.3, -0.2, 0.1),
+    ]) {
+      final cam = Camera(fov: 52, near: 0.05)
+        ..position = Vector3(x, 5, 21)
+        ..yaw = yaw
+        ..pitch = pitch;
+      for (final low in [0, 240]) {
+        final o = RenderOptions(
+          lowRes: low,
+          wobble: low > 0,
+          drawDistance: 400,
+        );
+        Future<int> red(bool wall) async {
+          final s = Scene(sky: 0xFF000000, fogNear: 900, fogFar: 1000);
+          s.root.add(
+            Node(
+              mesh: mesh(wall: wall),
+              material: Surface(
+                color: 0xFFFFFFFF,
+                lit: false,
+                doubleSided: true,
+              ),
+              layer: -3,
+            ),
+          );
+          final img = await r.renderImage(s, cam, o, width: w, height: h);
+          final px = (await img.toByteData(format: ui.ImageByteFormat.rawRgba))!
+              .buffer
+              .asUint8List();
+          img.dispose();
+          var count = 0;
+          for (var i = 0; i < px.length; i += 4) {
+            if (px[i] > 120 && px[i + 1] < 90) count++;
+          }
+          return count;
+        }
+
+        final alone = await red(false), onWall = await red(true);
+        expect(alone, greaterThan(500));
+        expect(
+          onWall / alone,
+          greaterThan(0.97),
+          reason: 'from ($x, $yaw), low res ${o.lowRes}: $onWall of $alone',
+        );
+      }
+    }
+    r.dispose();
+  });
+
   test('PS1 look: a road on layer -1 over grass on -2 holds far off '
       '(no grass speckling through it)', () async {
     if (!await GpuRenderer.prepare()) {
