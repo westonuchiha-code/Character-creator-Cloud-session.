@@ -82,7 +82,6 @@ void main() {
         ('shop_row', ['normal', 'selected', 'disabled']),
         ('shop_tab', ['off', 'on']),
         ('save_slot', ['empty', 'filled', 'selected']),
-        ('place_banner', null),
       ]) {
         final p = themed(t, id);
         expect(p.kind, UiKind.nineSlice, reason: id);
@@ -119,12 +118,7 @@ void main() {
 
   test('areas sit inside their pieces, in the fixed ends where they must', () {
     for (final t in uiThemes) {
-      for (final id in [
-        'money_counter',
-        'shop_row',
-        'equip_slot',
-        'save_slot',
-      ]) {
+      for (final id in ['shop_row', 'equip_slot', 'save_slot']) {
         final p = themed(t, id) as LaidOutPiece;
         final boxes = p.areas.values.toList();
         for (final a in boxes) {
@@ -191,7 +185,6 @@ void main() {
       'place',
       'time',
     ]);
-    expect((side('money_counter_${t.id}')['areas'] as Map).keys, ['amount']);
     final wipe = side('transition_iris');
     expect(wipe['kind'], 'animation');
     expect(wipe['frameCount'], 8);

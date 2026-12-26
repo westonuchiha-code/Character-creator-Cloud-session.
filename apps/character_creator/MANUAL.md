@@ -3823,12 +3823,12 @@ Groups (LB/RB flip them):
   broken, none) on their own, a mail window with an envelope on its
   header strip, and a "new" badge (dot, sparkle, or the word NEW). The
   exported `.ui.json` says where the game's own picture and words go.
-  Also here: a **money counter**; a **shop row** (normal, selected,
-  disabled) with a slot for the item's icon and a price field, and a
-  **tab** for Buy / Sell; an **equipment slot** (empty, filled, selected,
-  locked) with grey signs for what an empty one is for (weapon, head,
-  body, hands, feet, accessory); a **place-name banner**; a **save
-  slot** (empty, filled, selected) with a picture field and three lines;
+  Also here: a **shop row** (normal, selected, disabled) with a slot
+  for the item's icon and a price field, and a **tab** for Buy / Sell;
+  an **equipment slot** (empty, filled, selected, locked) with grey
+  signs for what an empty one is for (weapon, head, body, hands, feet,
+  accessory); a **save slot** (empty, filled, selected) with a picture
+  field and three lines;
   and four **screen changes into battle** (iris, slashes, blinds,
   squares) to stretch over the whole screen.
 - **Map markers**: round markers for an item shop, weapon shop, armour
