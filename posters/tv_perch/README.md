@@ -17,4 +17,4 @@ One 3D scene, nothing added to the picture afterwards.
   `OUTER=jacket_bolero TVSCALE=1.9 DIST=3.9 TY=0.8 TZ=0.15 TX=0.1 CX=0.1 CZ=0.0 SOLE=0.125 SEATUP=0.131 UPX=-165
   DNX=-90 DNFOOT=23 DNKNEEMAX=85 TVTURN=90 TVZ=0 HANDFWD=-0.02 HANDOUT=0.07 HEADYAW=55 TWIST=15 SMILE=0.9
   EOPEN=0.62 HEADTILT=8 UALX=-35 UALZ=-27 LALX=-83 LALZ=-52 UARX=-35 UARZ=27 LARX=-83 LARZ=52 YAW=65`
-- `polaroid.py` makes `tv_perch_polaroid.png`.
+- `polaroid.py` makes `tv_perch_polaroid.png` from `tv_perch_square.png` (the same run with `W=1400 H=1400 TY=0.72 DIST=4.1`).

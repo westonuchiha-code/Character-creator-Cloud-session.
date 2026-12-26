@@ -1,7 +1,7 @@
-# The Polaroid version: the same picture, cropped square on the woman and the TV, in an instant-photo card.
+# The Polaroid version: the same picture, from the square render, in an instant-photo card.
 from PIL import Image, ImageDraw, ImageFilter, ImageEnhance
-im=Image.open('tv_perch.png').convert('RGB')
-W,H=im.size; s=W; y=H-s-60
+im=Image.open('tv_perch_square.png').convert('RGB')
+W,H=im.size; s=W; y=0
 ph=im.crop((0,y,s,y+s)).resize((1000,1000),Image.LANCZOS)
 ph=ImageEnhance.Contrast(ph).enhance(0.93); ph=ImageEnhance.Color(ph).enhance(0.95)
 warm=Image.new('RGB',ph.size,'#fff3dc'); ph=Image.blend(ph,warm,0.07)
