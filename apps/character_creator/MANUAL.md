@@ -2903,7 +2903,8 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
-**scorpion / crab** and the **walking mushroom**. The **Monster** row at the top
+**scorpion / crab**, the **walking mushroom** and the **junkyard ape** (a
+boss). The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -3113,6 +3114,34 @@ Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
 Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows
 its number of legs.
+
+### Junkyard ape (a boss)
+
+A scrapyard gorilla about 9 m tall that walks on its knuckles: a dark
+frame plated in the Car Creator's own doors, bonnets, bumpers, wings and
+wheels, with traffic cones down its spine and for teeth, tyres for
+shoulders, elbows and knees, four wheels a fist for knuckles and two
+exhaust stacks. Every plate is a piece of its own, so its death can drop
+them all.
+
+- **Colours**: Colourway (Site yellow, Fire truck, Grape soda, Bubblegum)
+  and three paints: head, chest and fists; spine and arms; sides and ribs.
+  Each is a car paint with the Car Creator's scratched wear.
+- **Moves**: idle, battle idle, low on health idle (sagging, leaning on
+  one fist), buffed up idle (reared up, fists pumping), double fist slam,
+  backhand swipe, lunging bite, hit, knocked back (shoved 2.5 m), and its
+  death: it buckles and falls apart, every plate, cone, tyre and wheel
+  coming to lie on the ground.
+
+Poison, burn, freeze, sleep, stun and the buffs are the effect library's
+own, the same as on every monster: the ape's file carries the points they
+play on (feet, hips, chest, head, mouth) and its height.
+
+Camera shots: Whole monster, Face, Fists, Side, Spine from behind, From
+above, Moving room (the Moves page).
+
+Still to come for it: a walk, an entrance, a stagger, a weak point, a
+second phase and parts a game can damage one by one.
 
 ### Saving and export (all kinds)
 

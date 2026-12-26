@@ -529,6 +529,15 @@ class MonsterHomeState extends State<MonsterHome>
     'moves': 'Moving room',
   };
 
+  static const _junkApeViewNames = <String, String>{
+    'face': 'Face',
+    'fists': 'Fists',
+    'side': 'Side',
+    'back': 'Spine from behind',
+    'top': 'From above',
+    'moves': 'Moving room',
+  };
+
   static const _mushroomViewNames = <String, String>{
     'cap': 'Cap from above',
     'under': 'Under the cap',
@@ -549,6 +558,7 @@ class MonsterHomeState extends State<MonsterHome>
           'slime' => _slimeViewNames[v],
           'scorpionCrab' => _scorpionCrabViewNames[v],
           'mushroom' => _mushroomViewNames[v],
+          'junkApe' => _junkApeViewNames[v],
           _ => null,
         } ??
         _viewNames[v] ??

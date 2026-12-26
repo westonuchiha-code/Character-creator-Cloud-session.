@@ -56,8 +56,31 @@ List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'slime' => slimeCategories,
   'scorpionCrab' => scorpionCrabCategories,
   'mushroom' => mushroomCategories,
+  'junkApe' => junkApeCategories,
   _ => monsterCategories,
 };
+
+/// The Monster Creator's categories for the junkyard ape (a boss): its
+/// three paints and its moves.
+final List<MonsterCategory> junkApeCategories = [
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      MonsterPage('Colourway', 'full', (c) => [_kind(c), ..._colourway(c)]),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
 
 /// The Monster Creator's categories for a walking mushroom: its cap,
 /// stem, legs, arms, face and extras all swap with each other.

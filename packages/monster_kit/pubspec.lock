@@ -25,6 +25,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
+  car_kit:
+    dependency: "direct main"
+    description:
+      path: "../car_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   character_kit:
     dependency: "direct main"
     description:
@@ -145,6 +152,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  landscape:
+    dependency: transitive
+    description:
+      path: "../landscape"
+      relative: true
+    source: path
+    version: "0.1.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -240,6 +254,20 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "6.5.4"
+  room_kit:
+    dependency: transitive
+    description:
+      path: "../room_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
+  skid_kit:
+    dependency: transitive
+    description:
+      path: "../skid_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   sky_engine:
     dependency: transitive
     description: flutter
@@ -301,6 +329,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.4.4"
+  vfx_kit:
+    dependency: transitive
+    description:
+      path: "../vfx_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   vm_service:
     dependency: transitive
     description:
@@ -311,4 +346,4 @@ packages:
     version: "15.4.0"
 sdks:
   dart: ">=3.14.0 <4.0.0"
-  flutter: ">=3.47.0"
+  flutter: ">=3.50.0"

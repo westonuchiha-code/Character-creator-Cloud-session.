@@ -19,6 +19,10 @@ dependencies:
   # The mushroom maker's cap outlines and paint: the walking mushroom's.
   item_kit:
     path: ../item_kit
+  # The junkyard ape's plates: the Car Creator's own doors, bonnets,
+  # bumpers, wings and wheels.
+  car_kit:
+    path: ../car_kit
 
 dev_dependencies:
   flutter_test:
