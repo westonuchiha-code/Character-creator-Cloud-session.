@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:app_shell/app_shell.dart';
+import 'package:character_creator/src/chrome.dart';
 import 'package:character_creator/main.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
@@ -12,9 +13,10 @@ import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
+import 'package:character_creator/src/theme.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Size;
+import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:pad_input/pad_input.dart';
 
@@ -441,6 +443,70 @@ void main() {
     expect(mon.ctl.design.type, 'spider');
     expect(mon.category.id, 'body');
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every kind: its caption says its size, or nothing', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    for (final t in MonsterKit.types.values) {
+      mon.ctl.load(MonsterKit.repair(t.start));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining(t.label), findsWidgets, reason: t.id);
+      expect(find.textContaining('null'), findsNothing, reason: t.id);
+      if (t.id != 'bat') {
+        expect(find.textContaining('m wings'), findsNothing, reason: t.id);
+      }
+    }
+  });
+
+  testWidgets('a long category name is not cut off on a small screen', (
+    tester,
+  ) async {
+    for (final label in ['Head', 'Legs & tail', 'Body and markings']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: SizedBox(
+              width: 390,
+              height: 60,
+              child: CategoryStrip(
+                tabs: [(Icons.pets, label), (Icons.face, 'Face')],
+                selected: 0,
+                big: false,
+                onPick: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final name = tester.getRect(find.text(label.toUpperCase()));
+      final button = tester.getRect(
+        find.ancestor(
+          of: find.text(label.toUpperCase()),
+          matching: find.byType(BevelPanel),
+        ),
+      );
+      expect(name.right, lessThanOrEqualTo(button.right), reason: label);
+      expect(name.left, greaterThan(button.left), reason: label);
+    }
+  });
+
+  test('every kind: no camera stands further off than the stage draws', () {
+    for (final t in MonsterKit.types.values) {
+      final m = buildMonsterModel(MonsterKit.repair(t.start));
+      final (lo, hi) = m.bounds;
+      for (final MapEntry(key: name, value: shot) in monsterShots(m).entries) {
+        // (Zoomed right out, on a tall narrow screen.)
+        final eye = shot.camera(room: 4).position;
+        expect(
+          (eye - shot.target).length + (hi - lo).length,
+          lessThan(monsterDrawDistance),
+          reason: '${t.id}: $name',
+        );
+      }
+    }
   });
 
   test('every slot, size and colour of the slime is on a page; shots', () {

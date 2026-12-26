@@ -377,7 +377,10 @@ class MonsterStageState extends State<MonsterStage>
       size,
       _scene,
       cam,
-      GraphicsSafety.stage(widget.look),
+      // (A boss is seen from further off than a look's own draw distance:
+      // nothing on the stage may be cut away.)
+      GraphicsSafety.stage(widget.look)
+          .copyWith(drawDistance: monsterDrawDistance),
       pixelRatio: pixelRatio,
     );
   }

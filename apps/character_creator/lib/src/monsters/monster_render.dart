@@ -16,6 +16,10 @@ import '../graphics_safety.dart';
 /// a battle's enemy, a few on screen at once.
 const monsterTriangleBudget = 3200;
 
+/// How far the stage draws (metres): past the furthest camera on the
+/// biggest boss.
+const monsterDrawDistance = 400.0;
+
 /// Builds a monster's model (meshes, painted page and baked moves) from
 /// its design's JSON and the look's index: the slow part, run in the
 /// background.

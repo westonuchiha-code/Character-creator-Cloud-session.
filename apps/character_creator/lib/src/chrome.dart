@@ -699,15 +699,21 @@ class _CategoryButtonState extends State<_CategoryButton> {
       size: big ? 30 : 22,
       color: sel ? Cc.ink : Cc.text,
     );
-    final name = Text(
-      widget.label.toUpperCase(),
-      maxLines: 1,
-      overflow: TextOverflow.clip,
-      softWrap: false,
-      style: Cc.head(
-        big ? 17 : 14,
-        color: sel ? Cc.ink : Cc.text,
-      ).copyWith(shadows: const []),
+    // (A long name is made smaller, never cut off.)
+    final name = Padding(
+      padding: EdgeInsets.symmetric(horizontal: big ? 4 : 0),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          widget.label.toUpperCase(),
+          maxLines: 1,
+          softWrap: false,
+          style: Cc.head(
+            big ? 17 : 14,
+            color: sel ? Cc.ink : Cc.text,
+          ).copyWith(shadows: const []),
+        ),
+      ),
     );
     return Tooltip(
       message: widget.label,
@@ -729,13 +735,16 @@ class _CategoryButtonState extends State<_CategoryButton> {
                       children: [icon, const SizedBox(height: 3), name],
                     )
                   : sel
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        icon,
-                        const SizedBox(width: 5),
-                        Flexible(child: name),
-                      ],
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          icon,
+                          const SizedBox(width: 5),
+                          Flexible(child: name),
+                        ],
+                      ),
                     )
                   : icon,
             ),

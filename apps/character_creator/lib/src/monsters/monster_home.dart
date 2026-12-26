@@ -671,7 +671,13 @@ class MonsterHomeState extends State<MonsterHome>
         ? '${_dogHeight(d).toStringAsFixed(2)} m at the shoulder'
         : ctl.type.id == 'slime'
         ? '${_slimeHeight(d).toStringAsFixed(2)} m tall'
-        : '${wings?.valueIn(d).toStringAsFixed(2)} m wings';
+        : wings == null
+        ? null
+        : '${wings.valueIn(d).toStringAsFixed(2)} m${switch (ctl.type.id) {
+            'bat' => ' wings',
+            'mushroom' => ' tall',
+            _ => '',
+          }}';
     return inputScope(
       child: Focus(
         focusNode: _root,
@@ -690,7 +696,7 @@ class MonsterHomeState extends State<MonsterHome>
               onPage: goPage,
               name: d.name,
               caption:
-                  '${ctl.type.label} · $what · '
+                  '${ctl.type.label} · ${what == null ? '' : '$what · '}'
                   '${category.label} › ${page.label}',
               shot: _shotName,
               onMenu: _menu,
