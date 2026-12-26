@@ -2915,8 +2915,8 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
-**scorpion / crab**, the **walking mushroom** and the **junkyard ape** (a
-boss). The **Monster** row at the top
+**scorpion / crab**, the **walking mushroom**, the **junkyard ape** (a
+boss) and the **junkyard cat**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -3167,6 +3167,27 @@ throws its chest out and the outer armour flies off, baring a glowing
 furnace in its chest, its weak point. Its file also lists its parts
 (head, chest armour, back and spikes, each arm, each leg) with the pieces
 of each, so a game can knock them off one part at a time.
+
+### Junkyard cat
+
+A big low prowling cat, about 11 m long with its tail, built from the same
+car parts as the junkyard ape: bonnets down its back, wings over its
+shoulders, doors on its ribs, shock absorbers in its legs, headlamps for
+eyes and wiper blades for whiskers.
+
+- **Parts**: Head (Ears: bent plate or door mirrors), Tail (coil springs
+  or exhaust pipe) and Wear (the paint: scratched, fresh, weathered or
+  rusty). Ready-made ones: Scrap Panther, Rust Tabby, Hubcat.
+- **Colours**: Colourway (Plum and lime; Burnt orange and teal; Mustard,
+  navy and pink), three paints (back, shoulders and head; doors, haunches
+  and ears; springs, muzzle and toes) and the headlamps.
+- **Moves**: idle, battle idle (crouched), stalk, run, paw swipe, pounce
+  (it leaps 5 m), hit, and its death: it falls apart from the tail's tip
+  to the head, every part dropping, bouncing or rolling away and coming to
+  lie on the ground.
+
+Camera shots: Whole monster, Face, Paws, Side, Tail from behind, From
+above, Moving room (the Moves page).
 
 ### Saving and export (all kinds)
 

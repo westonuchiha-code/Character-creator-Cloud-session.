@@ -3067,7 +3067,7 @@ Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab, a walking mushroom or a junkyard ape (a boss), each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape (a boss) or a junkyard cat, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -3185,6 +3185,25 @@ Crusher.
 | `game` | `rig` (`junkApe`), `boss` (true), `height`, `width`, `length` (metres), `sizeClass` (`huge`), `loosePieces` (the `p_` joints, in order: what its death lets go), `phase2Pieces` (the outer armour `phase2` bursts off: the chest and belly plates, the shoulder caps, the plates down the sides of its back and its flanks. Every other clip holds them on the body, so after `phase2` a game keeps those joints at scale 0 for the rest of the fight), `weakPoint` (`weak_point`: the attach point on its bared heart), `parts` (what a game can knock off it part by part: `head`, `chest`, `back`, `arm_L`, `arm_R`, `leg_L`, `leg_R`, each `{id, label, at (the attach point to aim at), pieces (its `p_` joints)}`; a part is broken off by setting its joints to scale 0, and the game drops its own debris there) |
 | Colours | three paints (`paint`: head, chest and fists; `paint2`: spine and arms; `paint3`: sides and ribs), each a car paint with the Car Creator's scratched wear; four colourways |
 
+**A junkyard cat** (about 4.8 m to its ear tips and 11 m long with its
+tail: a big low prowling cat built from the ape's car parts, in three
+paints). Bonnets down its back, wings over its shoulders, doors on its
+ribs, quarter panels on its haunches, shock absorbers in its legs, a tail
+of coil springs or exhaust pipe, headlamps for eyes, ears of bent plate or
+door mirrors, wiper blades for whiskers. Checked by
+`packages/monster_kit/test/junk_cat_test.dart`: in every move of every
+option nothing goes under the ground and no paw that is down slides; loops
+close; in its death every part ends lying on the ground, none in another;
+and all of it is read back from the `.glb`.
+
+| What | In the file |
+|---|---|
+| Nodes | joints `root`, `body` (the hips), `chest`, `neck`, `head`, `jaw`, `tail_1` to `tail_7`, and a side (`_L`, `_R`) `blade` (the shoulder blade, sliding up and down), `shoulder`, `elbow`, `wrist`, `pawF`, `hip`, `knee`, `hock`, `pawH`. Every part, the dark frame too, is a piece of its own on a joint of its own, named `p_<piece>` (`p_back_2`, `p_shoulder_tyre_L`, `p_eye_R`, `p_tail_3`, `p_frame_chest`...), a child of the body joint it is bolted to |
+| Attach points | `core`, `chest`, `back` (on `chest`), `hips` (on `body`), `head`, `head_top`, `mouth`, `castPoint` (on `head`), `feet` (on `root`), `paw_L`, `paw_R` (its front claws) and `tail_tip` |
+| Clips | `idle` (a look about), `battleIdle` (crouched, the tail lashing), `stalk` (belly low, the head level, the shoulder blades rolling; on the spot, with a `rootSpeed`), `run` (bounds, with a `rootSpeed`), `attack` (a raking swipe of its left paw, `hit` on `paw_L` at 0.56 s), `attackPounce` (crouches, wiggles, leaps 5 m and lands: `jump` on `feet` at 0.62 s, `hit` on `paw_L` at 1.1 s; its `rootOffset` says where it ends), `hit`, `ko` (its death: it stiffens and rattles, the tail goes link by link from its tip, then the legs and plates, the frame and last the head; every part drops, bounces and comes to lie on the ground clear of the others, the wheels and tyres landing on their rims, rolling off and tipping over; `break` on `back` at 0.5 s, `land` on `core` at 2 s). In `ko` each `p_` joint has a translation track of its own; in every clip `body` and the `blade` joints have one, and so have the plates either side of the waist |
+| `game` | `rig` (`junkCat`), `height`, `width`, `length` (metres), `sizeClass` (`large`), `loosePieces` (the `p_` joints: every part), `parts` (what a game can knock off it: `head`, `chest`, `hips`, `tail`, `front_L`, `front_R`, `hind_L`, `hind_R`, each `{id, label, at, pieces}` as on the ape: a part is broken off by setting its joints to scale 0) |
+| Parts and colours | `parts` in the design the file carries: `ears` (`plate`, `mirrors`), `tail` (`springs`, `pipes`), `wear` (`scratched`, `showroom`, `weathered`, `rusty`); `paint` (back, shoulders, head), `paint2` (doors, haunches, ears), `paint3` (springs, muzzle, toes) and `eyes` (the headlamps, drawn at full brightness). Ready-made: Scrap Panther, Rust Tabby, Hubcat |
+
 Status effects and buffs are not in the file: a game plays the effect
 library's own (`poison_bubbles`, `burn_embers`, `freeze_frost`,
 `sleep_zzz`, `stun_stars`, `confuse_swirl`, `buff_up`, `debuff_down`,
@@ -3198,7 +3217,7 @@ Game choices left to the game: which attack it uses (`attack` or
 `spores` cue does (poison, sleep, a cloud effect) and whether a glowing
 one gives light.
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom` or `junkApe`), `rig`,
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom`, `junkApe` or `junkCat`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,

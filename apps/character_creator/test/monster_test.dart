@@ -355,6 +355,52 @@ void main() {
     },
   );
 
+  testWidgets(
+    'the Monster row makes the junkyard cat: its pages, moves and undo',
+    (tester) async {
+      await _pump(tester);
+      final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+      final rows = mon.panelNav.rows();
+      expect(rowKey(rows.first), 'kind');
+      final kind = rows.first as ChoiceRow;
+      kind.choices.firstWhere((c) => c.label == junkCatType.label).pick();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'junkCat');
+      expect(mon.widget.session.move, junkCatType.showMove);
+      for (final (ci, c) in junkCatCategories.indexed) {
+        for (var pi = 0; pi < c.pages.length; pi++) {
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+          expect(mon.cam.shot, c.pages[pi].view);
+          expect(tester.takeException(), isNull);
+        }
+      }
+      // Every move plays; X on Moves plays another.
+      mon.goCategory(junkCatCategories.indexWhere((c) => c.id == 'moves'));
+      await tester.pump(const Duration(milliseconds: 30));
+      for (final m in junkCatType.moves) {
+        mon.setMove(m.id);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.takeException(), isNull, reason: m.id);
+      }
+      // Randomising the cat keeps it the cat; undo brings the spider back.
+      mon.goCategory(0);
+      for (var i = 0; i < 5; i++) {
+        mon.shuffleHere();
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.ctl.design.type, 'junkCat');
+        expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+      }
+      while (mon.ctl.canUndo) {
+        mon.ctl.undo();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'spider');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test('every slot, size and colour of the slime is on a page; shots', () {
     final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
     for (final s in slimeType.slots) {

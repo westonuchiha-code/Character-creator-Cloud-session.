@@ -17,6 +17,9 @@ export 'src/junk_ape/build.dart' show buildJunkApeModel, junkApeSlotStarts;
 export 'src/junk_ape/moves.dart' show ApeMove, junkApeMove, junkApeMoves;
 export 'src/junk_ape/parts.dart';
 export 'src/junk_ape/rig.dart';
+export 'src/junk_cat/build.dart' show buildJunkCatModel, junkCatSlotStarts;
+export 'src/junk_cat/moves.dart' show JunkCatMove, junkCatMove, junkCatMoves;
+export 'src/junk_cat/parts.dart';
 export 'src/model.dart';
 export 'src/mushroom/build.dart' show buildMushroomModel;
 export 'src/mushroom/moves.dart'

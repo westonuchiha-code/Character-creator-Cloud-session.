@@ -57,6 +57,7 @@ List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'scorpionCrab' => scorpionCrabCategories,
   'mushroom' => mushroomCategories,
   'junkApe' => junkApeCategories,
+  'junkCat' => junkCatCategories,
   _ => monsterCategories,
 };
 
@@ -79,6 +80,39 @@ final List<MonsterCategory> junkApeCategories = [
         (c) => [?_slot(c, 'shoulders', 'full'), ?_slot(c, 'knuckles', 'fists')],
       ),
       MonsterPage('Head', 'face', (c) => [?_slot(c, 'teeth', 'face')]),
+      MonsterPage('Wear', 'full', (c) => [?_slot(c, 'wear', 'full')]),
+    ],
+    const ['parts'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      MonsterPage('Colourway', 'full', (c) => [_kind(c), ..._colourway(c)]),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+/// The Monster Creator's categories for the junkyard cat: its swappable
+/// parts, its three paints and headlamps, and its moves.
+final List<MonsterCategory> junkCatCategories = [
+  MonsterCategory(
+    'parts',
+    'Parts',
+    Icons.build_outlined,
+    [
+      MonsterPage('Head', 'face', (c) => [?_slot(c, 'ears', 'face')]),
+      MonsterPage('Tail', 'back', (c) => [?_slot(c, 'tail', 'back')]),
       MonsterPage('Wear', 'full', (c) => [?_slot(c, 'wear', 'full')]),
     ],
     const ['parts'],
