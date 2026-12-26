@@ -240,41 +240,148 @@ Node obj(String id, {String? colourway}) =>
 
 final _cars = <String, CarModel>{};
 
-/// A wreck of [body], its middle at the origin, its nose at +z.
-Future<Node> car(
-  String body,
-  int paint, {
-  String stage = 'wrecked',
-  int? paint2,
-  List<String> spare = const [],
+/// What each kind of part is made of: the car pieces whose names start
+/// so.
+const _kinds = <String, List<String>>{
+  'door': ['door.right', 'glass.door.right', 'mirror.right'],
+  'doorL': ['door.left', 'glass.door.left', 'mirror.left'],
+  'bonnet': ['bonnet'],
+  'roof': ['roof'],
+  'wing': ['wing.right'],
+  'wingL': ['wing.left'],
+  'quarter': ['quarter.right'],
+  'bumper': ['bumper.front', 'plate.front'],
+  'bumperR': ['bumper.rear'],
+  'face': ['panel.front', 'grille', 'light.head', 'lens.head'],
+  'hatch': ['hatch', 'plate.rear', 'glass.hatch'],
+  'wheel': ['wheel.front.right'],
+  'seat': ['seat.front.left', 'seatbase.front.left', 'seatback.front.left'],
+  'pipe': ['chassis.exhaust', 'exhaust'],
+  'bedside': ['bed.right'],
+  'tailgate': ['tailgate'],
+  'screen': ['glass.windscreen'],
+};
+
+bool _isOf(String name, List<String> prefixes) =>
+    prefixes.any((p) => name == p || name.startsWith('$p.'));
+
+/// One part off a car ([kind]: a door, a bonnet, a bumper...), on its
+/// own, its middle at the origin, lying as it does on the car: the
+/// car's nose towards +x, its roof +y, its right side +z. So a right
+/// door's outside faces +z, a bonnet's and a roof's +y, a front
+/// bumper's +x, and a wheel's axle runs along z.
+Future<Node> part(
+  String kind, {
+  String body = 'hotHatch',
+  int paint = _cream,
+  String wear = 'weathered',
+  String stage = 'beatUp',
 }) async {
-  final key = '$body $paint $stage $paint2 $spare';
+  final names = _kinds[kind]!;
+  final key = '$body $paint $wear $stage';
   final m = _cars[key] ??= () {
     var d = CarKit.repair(
       CarDesign(
         name: body,
-        parts: {'body': body},
-        colors: {'paint': paint, 'paint2': ?paint2},
+        parts: {'body': body, 'wear': wear},
+        colors: {'paint': paint},
       ),
     );
-    d = d.copyWith(
-      damage: {
-        for (final p in damagePartsFor(d))
-          if (!spare.any(p.id.startsWith)) p.id: stage,
-      },
-    );
+    d = d.copyWith(damage: {for (final p in damagePartsFor(d)) p.id: stage});
     return buildCarModel(CarKit.repair(d));
   }();
   final c = await instantiateCar(m, lit: true);
-  final b = m.bounds;
-  c.root.position = Vector3(
-    -(b[0] + b[3]) / 2,
-    -(b[1] + b[4]) / 2,
-    -(b[2] + b[5]) / 2,
+  bool keep(Node n) {
+    n.children.removeWhere((ch) => !keep(ch));
+    return n.children.isNotEmpty || n.mesh != null && _isOf(n.name, names);
+  }
+
+  keep(c.root);
+  final lo = Vector3.all(1e9), hi = Vector3.all(-1e9);
+  for (final p in m.pieces) {
+    if (!_isOf(p.name, names)) continue;
+    final b = p.mesh.bounds;
+    for (var k = 0; k < 3; k++) {
+      lo[k] = math.min(lo[k], b[k] + p.position[k]);
+      hi[k] = math.max(hi[k], b[k + 3] + p.position[k]);
+    }
+  }
+  expect(lo.x, lessThan(1e8), reason: '$body has no $kind');
+  c.root.position = -(lo + hi) / 2;
+  return Node()..add(c.root);
+}
+
+Node _framed(
+  Node n,
+  Vector3 pos,
+  Vector3 ex,
+  Vector3 ey,
+  Vector3 ez,
+  double s,
+) =>
+    Node(position: pos, rotation: _quat(ex, ey, ez), scale: Vector3.all(s))
+      ..add(n);
+
+/// The turn that takes x, y and z to [ex], [ey] and [ez].
+Quaternion _quat(Vector3 ex, Vector3 ey, Vector3 ez) {
+  final tr = ex.x + ey.y + ez.z;
+  if (tr > 0) {
+    final k = math.sqrt(tr + 1) * 2;
+    return Quaternion(
+      (ey.z - ez.y) / k,
+      (ez.x - ex.z) / k,
+      (ex.y - ey.x) / k,
+      k / 4,
+    );
+  } else if (ex.x > ey.y && ex.x > ez.z) {
+    final k = math.sqrt(1 + ex.x - ey.y - ez.z) * 2;
+    return Quaternion(
+      k / 4,
+      (ey.x + ex.y) / k,
+      (ez.x + ex.z) / k,
+      (ey.z - ez.y) / k,
+    );
+  } else if (ey.y > ez.z) {
+    final k = math.sqrt(1 + ey.y - ex.x - ez.z) * 2;
+    return Quaternion(
+      (ey.x + ex.y) / k,
+      k / 4,
+      (ez.y + ey.z) / k,
+      (ez.x - ex.z) / k,
+    );
+  }
+  final k = math.sqrt(1 + ez.z - ex.x - ey.y) * 2;
+  return Quaternion(
+    (ez.x + ex.z) / k,
+    (ez.y + ey.z) / k,
+    k / 4,
+    (ex.y - ey.x) / k,
   );
-  // (A car's nose is at +x.)
-  return Node(rotation: Quaternion.axisAngle(Vector3(0, 1, 0), -math.pi / 2))
-    ..add(c.root);
+}
+
+/// [n] at [pos], its own z turned to [z] and its y as near [y] as that
+/// allows (a door: [z] is the way its outside faces, [y] its top).
+Node zy(Node n, Vector3 pos, Vector3 z, Vector3 y, {double s = 1.5}) {
+  final ez = z.normalized();
+  final ey = (y - ez * y.dot(ez))..normalize();
+  return _framed(n, pos, ey.cross(ez), ey, ez, s);
+}
+
+/// [n] at [pos], its own y turned to [y] and its x as near [x] as that
+/// allows (a bonnet or a roof: [y] is the way its top faces, [x] its
+/// front edge).
+Node yx(Node n, Vector3 pos, Vector3 y, Vector3 x, {double s = 1.5}) {
+  final ey = y.normalized();
+  final ex = (x - ey * x.dot(ey))..normalize();
+  return _framed(n, pos, ex, ey, ex.cross(ey), s);
+}
+
+/// [n] at [pos], its own x turned to [x] and its y as near [y] as that
+/// allows (a bumper or a face: [x] is the way it faces, [y] its top).
+Node xy(Node n, Vector3 pos, Vector3 x, Vector3 y, {double s = 1.5}) {
+  final ex = x.normalized();
+  final ey = (y - ex * y.dot(ex))..normalize();
+  return _framed(n, pos, ex, ey, ex.cross(ey), s);
 }
 
 /// A row of traffic cones as teeth, points down (or up), [n] across
@@ -312,642 +419,1137 @@ typedef Boss = ({
 
 Vector3 v(double x, double y, double z) => Vector3(x, y, z);
 
+/// [n] (made facing +z, its top +y) at [pos], facing [f], its top as
+/// near [u] as that allows.
+Node frame(Node n, Vector3 pos, Vector3 f, Vector3 u, {double s = 1}) {
+  final ez = f.normalized();
+  final ey = (u - ez * u.dot(ez))..normalize();
+  return _framed(n, pos, ey.cross(ez), ey, ez, s);
+}
+
+const _x = (1.0, 0.0, 0.0);
+Vector3 _v3((double, double, double) t) => Vector3(t.$1, t.$2, t.$3);
+
+/// A head of car parts, facing +z, its middle at the origin (about 2.2
+/// wide, 1.7 tall): a lamp-and-grille strip for eyes, a bonnet brow, a
+/// second bonnet over the crown, wing cheeks, a bumper jaw, cone teeth.
+Future<Node> scrapHead({
+  String body = 'hotHatch',
+  int paint = _yellow,
+  int paint2 = _cream,
+}) async {
+  final r = Node();
+  r.add(loft([(v(0, 0, -0.95), 0.9, 0.62), (v(0, 0, 0.55), 0.8, 0.55)], _dark));
+  r.add(
+    xy(
+      await part('face', body: body, paint: paint),
+      v(0, 0.06, 0.92),
+      v(0, 0, 1),
+      v(0, 1, 0),
+    ),
+  );
+  r.add(
+    yx(
+      await part('bonnet', body: body, paint: paint),
+      v(0, 0.66, 0.32),
+      v(0, 0.92, 0.38),
+      v(0, -0.38, 1),
+    ),
+  );
+  r.add(
+    yx(
+      await part('bonnet', body: body, paint: paint2),
+      v(0, 0.7, -0.6),
+      v(0, 1, -0.12),
+      v(0, 0.12, 1),
+    ),
+  );
+  r.add(
+    zy(
+      await part('wing', body: body, paint: paint2),
+      v(-0.9, -0.1, 0.05),
+      v(-1, 0, 0),
+      v(0, 1, 0),
+    ),
+  );
+  r.add(
+    zy(
+      await part('wingL', body: body, paint: paint2),
+      v(0.9, -0.1, 0.05),
+      v(-1, 0, 0),
+      v(0, 1, 0),
+    ),
+  );
+  r.add(
+    xy(
+      await part('bumper', body: body, paint: paint),
+      v(0, -0.66, 0.8),
+      v(0, -0.25, 1),
+      v(0, 1, 0.25),
+    ),
+  );
+  for (var k = -2; k <= 2; k++) {
+    r.add(at(obj('sfCone'), x: k * 0.36, y: -0.5, z: 1.02, s: 0.36));
+  }
+  for (var k = -2; k < 2; k++) {
+    r.add(
+      at(
+        obj('sfCone'),
+        x: k * 0.36 + 0.18,
+        y: -0.08,
+        z: 1.06,
+        roll: math.pi,
+        s: 0.3,
+      ),
+    );
+  }
+  return r;
+}
+
+/// A fist of car parts resting on y = 0, its knuckles (four wheels)
+/// towards +z, a bonnet over the back of the hand, a door down each
+/// side.
+Future<Node> scrapFist({int paint = _red, int paint2 = _cream}) async {
+  final r = Node();
+  r.add(
+    loft([
+      (v(0, 0.78, -0.8), 0.92, 0.68),
+      (v(0, 0.72, 0.62), 0.98, 0.62),
+    ], _dark),
+  );
+  for (final k in [-0.93, -0.31, 0.31, 0.93]) {
+    r.add(
+      zy(await part('wheel'), v(k, 0.45, 0.95), _v3(_x), v(0, 1, 0), s: 1.7),
+    );
+  }
+  r.add(
+    yx(
+      await part('bonnet', paint: paint),
+      v(0, 1.47, 0.12),
+      v(0, 1, 0.22),
+      v(0, -0.22, 1),
+      s: 1.6,
+    ),
+  );
+  for (final sx in [-1.0, 1.0]) {
+    r.add(
+      zy(
+        await part('door', paint: paint2),
+        v(sx * 1.08, 0.8, -0.15),
+        v(sx, 0, 0),
+        v(0, 1, 0),
+        s: 1.15,
+      ),
+    );
+  }
+  return r;
+}
+
 // ---------------------------------------------------------------- 1
-/// A hunched ape that walks on whole cars for fists.
+/// A hunched ape: a back of overlapping roofs, bonnet chest plates,
+/// bumper ribs, door-plated arms, fists whose knuckles are wheels.
 Future<Boss> ape() async {
   final r = Node();
-  // The trunk, hunched forward, a van welded down its back.
+  final t = v(0, 0.75, 0.66), nb = v(0, 0.66, -0.75), nf = v(0, -0.66, 0.75);
+  // The frame under the plates.
   r.add(
     loft([
-      (v(0, 2.3, -1.9), 1.1, 0.9),
-      (v(0, 3.3, -1.5), 1.6, 1.3),
-      (v(0, 4.6, -0.5), 2.2, 1.6),
-      (v(0, 5.6, 0.6), 2.6, 1.5),
-      (v(0, 5.9, 1.6), 1.5, 0.9),
-    ], _rust),
+      (v(0, 2.3, -1.9), 1.0, 0.8),
+      (v(0, 3.3, -1.5), 1.45, 1.15),
+      (v(0, 4.6, -0.5), 2.0, 1.45),
+      (v(0, 5.6, 0.6), 2.4, 1.35),
+      (v(0, 5.9, 1.6), 1.4, 0.85),
+    ], _rustDark),
   );
+  // Down the back: roofs lapped like an armadillo's plates.
+  r.add(yx(await part('roof', paint: _teal), v(0, 4.2, -2.55), nb, t, s: 1.6));
   r.add(
-    at(
-      await car('keiVan', _teal, paint2: _cream),
-      y: 5.25,
-      z: -1.25,
-      up: 0.78,
-      s: 1.3,
-    ),
-  );
-  r.add(at(obj('sfBarricade'), y: 3.9, z: 1.05, up: -0.75, s: 1.0));
-  // Head: a roadster's nose, low between the shoulders, a jaw of cones.
-  r.add(
-    loft([(v(0, 5.7, 1.5), 1.0, 0.75), (v(0, 5.6, 2.7), 0.85, 0.6)], _rustDark),
-  );
-  r.add(
-    at(
-      await car('roadster', _yellow, spare: ['headlight']),
-      y: 5.75,
-      z: 3.1,
-      up: -0.3,
-      s: 0.92,
+    yx(
+      await part('roof', body: 'keiVan', paint: _cream),
+      v(0, 5.8, -1.85),
+      nb,
+      t,
+      s: 1.6,
     ),
   );
   r.add(
-    loft([
-      (v(0, 4.6, 2.3), 0.78, 0.24),
-      (v(0, 4.25, 3.5), 0.75, 0.22),
-      (v(0, 4.2, 4.3), 0.62, 0.17),
-    ], _steel),
+    yx(
+      await part('roof', paint: _teal),
+      v(0, 6.85, -0.6),
+      v(0, 0.85, -0.5),
+      v(0, 0.5, 0.85),
+      s: 1.6,
+    ),
   );
-  r.add(at(teeth(5, 1.0, down: false, s: 0.5), y: 4.32, z: 4.15));
-  r.add(at(teeth(4, 0.85, s: 0.42), y: 4.92, z: 4.35, up: -0.3));
-  // Chest plates and a belt of tyres.
+  // The flanks: doors and quarter panels.
   for (final sx in [-1.0, 1.0]) {
     r.add(
-      loft([
-        (v(sx * 1.25, 5.35, 1.75), 1.05, 0.2),
-        (v(sx * 1.1, 4.3, 1.45), 0.95, 0.2),
-        (v(sx * 0.8, 3.6, 0.75), 0.6, 0.18),
-      ], sx < 0 ? _teal : _cream),
+      zy(
+        await part('door', paint: _purple),
+        v(sx * 2.2, 4.7, -0.5),
+        v(sx, 0.15, -0.2),
+        t,
+        s: 1.6,
+      ),
     );
-    r.add(wheel(sx * 1.55, 2.75, -1.35, 0.62, 0.5));
+    r.add(
+      zy(
+        await part('quarter', paint: _teal),
+        v(sx * 1.6, 3.2, -1.55),
+        v(sx, 0, -0.35),
+        t,
+        s: 1.4,
+      ),
+    );
+    // The chest: a bonnet a side.
+    r.add(
+      yx(
+        await part('bonnet', paint: sx < 0 ? _red : _orange),
+        v(sx * 1.08, 4.9, 1.82),
+        v(sx * 0.3, -0.3, 0.9),
+        v(0, -1, -0.4),
+        s: 1.75,
+      ),
+    );
   }
-  r.add(wheel(0, 2.6, -0.95, 0.7, 0.6, rim: _chrome));
+  // The belly: bumpers for ribs.
+  for (final (i, (y, z)) in [
+    (3.95, 1.02),
+    (3.4, 0.48),
+    (2.85, -0.12),
+    (2.4, -0.5),
+  ].indexed) {
+    r.add(
+      xy(
+        await part(i.isEven ? 'bumper' : 'bumperR', paint: _cream),
+        v(0, y, z),
+        nf,
+        t,
+        s: 1.55 - i * 0.12,
+      ),
+    );
+  }
+  // The neck and head.
+  r.add(loft([(v(0, 5.8, 1.5), 0.9, 0.65), (v(0, 5.7, 2.6), 0.8, 0.6)], _dark));
+  r.add(
+    frame(
+      await scrapHead(),
+      v(0, 5.7, 3.25),
+      v(0, -0.22, 1),
+      v(0, 1, 0.22),
+      s: 1.15,
+    ),
+  );
   for (final sx in [-1.0, 1.0]) {
-    // Shoulder tyre, upper arm, elbow, a flared forearm in a vending
-    // machine's shell, a hatchback for a fist.
+    // The shoulder: a tyre under a wing's arch.
     r.add(wheel(sx * 3.0, 5.7, 0.7, 1.15, 0.9, rim: _chrome));
     r.add(
-      loft([
-        (v(sx * 2.9, 5.6, 0.8), 0.6, 0.6),
-        (v(sx * 3.7, 3.6, 1.4), 0.5, 0.5),
-      ], _rustDark),
+      zy(
+        await part('wing', paint: _teal),
+        v(sx * 3.35, 6.6, 0.7),
+        v(sx * 0.5, 0.85, 0),
+        v(-sx * 0.85, 0.5, 0),
+        s: 2.0,
+      ),
     );
-    r.add(wheel(sx * 3.75, 3.5, 1.4, 0.75, 0.7));
+    // The upper arm, a door down its outside.
     r.add(
       loft([
-        (v(sx * 3.7, 3.5, 1.4), 0.55, 0.55),
-        (v(sx * 3.75, 2.3, 2.5), 0.85, 0.8),
-        (v(sx * 3.75, 1.3, 3.3), 1.0, 0.9),
-      ], _steel),
+        (v(sx * 2.9, 5.6, 0.8), 0.52, 0.52),
+        (v(sx * 3.7, 3.6, 1.4), 0.46, 0.46),
+      ], _dark),
+    );
+    r.add(
+      zy(
+        await part('door', paint: _cream),
+        v(sx * 3.95, 4.55, 1.1),
+        v(sx, 0.3, 0),
+        v(-sx * 0.8, 2, -0.6),
+        s: 1.3,
+      ),
+    );
+    r.add(wheel(sx * 3.75, 3.5, 1.4, 0.72, 0.7));
+    // The forearm, flaring to the wrist, in three doors.
+    r.add(
+      loft([
+        (v(sx * 3.7, 3.5, 1.4), 0.5, 0.5),
+        (v(sx * 3.75, 2.3, 2.5), 0.78, 0.74),
+        (v(sx * 3.75, 1.4, 3.2), 0.9, 0.82),
+      ], _dark),
+    );
+    final up = v(0, 0.76, -0.65), top = v(0, 0.65, 0.76);
+    final mid = v(sx * 3.75, 2.3, 2.5);
+    r.add(
+      zy(
+        await part('door', paint: _teal),
+        mid + v(sx * 0.92, 0, 0),
+        v(sx, 0, 0),
+        up,
+        s: 1.5,
+      ),
+    );
+    r.add(
+      zy(await part('door', paint: _orange), mid + top * 0.9, top, up, s: 1.5),
+    );
+    r.add(
+      zy(
+        await part('door', paint: _cream),
+        mid + v(-sx * 0.92, 0, 0),
+        v(-sx, 0, 0),
+        up,
+        s: 1.5,
+      ),
     );
     r.add(
       loft([
-        (v(sx * 3.75, 1.75, 2.93), 1.0, 0.92),
-        (v(sx * 3.75, 1.5, 3.14), 1.04, 0.95),
+        (v(sx * 3.75, 1.62, 3.03), 1.05, 0.95),
+        (v(sx * 3.75, 1.4, 3.22), 1.08, 0.98),
       ], _yellow),
     );
     r.add(
-      at(
-        obj('grVending'),
-        x: sx * 4.55,
-        y: 0.9,
-        z: 3.0,
-        yaw: sx * math.pi / 2,
-        roll: -sx * 0.75,
-        s: 1.25,
+      frame(
+        await scrapFist(paint: sx < 0 ? _red : _orange),
+        v(sx * 3.75, 0, 3.95),
+        v(-sx * 0.15, 0, 1),
+        v(0, 1, 0),
+        s: 1.1,
       ),
     );
-    r.add(
-      at(
-        await car('hotHatch', sx < 0 ? _red : _orange, stage: 'damaged'),
-        x: sx * 3.75,
-        y: 0.62,
-        z: 4.0,
-        yaw: -sx * 0.18,
-        s: 0.82,
-      ),
-    );
-    // Short bowed legs on tyre feet.
+    // Short bowed legs: a quarter panel on the thigh, a wheel for a
+    // knee, a foot of two wheels behind a bumper.
     r.add(
       loft([
-        (v(sx * 1.0, 2.6, -1.7), 0.75, 0.75),
-        (v(sx * 2.0, 1.6, -1.0), 0.62, 0.62),
-        (v(sx * 2.0, 0.6, -1.4), 0.55, 0.55),
-      ], _rustDark),
+        (v(sx * 1.0, 2.6, -1.7), 0.7, 0.7),
+        (v(sx * 2.0, 1.6, -1.0), 0.58, 0.58),
+        (v(sx * 2.0, 0.7, -1.4), 0.5, 0.5),
+      ], _dark),
     );
-    r.add(wheel(sx * 2.05, 1.6, -1.0, 0.8, 0.7));
-    r.add(at(tyreStack(2, 0.95, w: 0.4), x: sx * 2.0, z: -1.2));
+    r.add(
+      zy(
+        await part('quarter', paint: _purple),
+        v(sx * 2.25, 2.15, -1.3),
+        v(sx, 0.2, 0.3),
+        v(-sx * 0.6, 1, -0.5),
+        s: 1.3,
+      ),
+    );
+    r.add(wheel(sx * 2.05, 1.6, -1.0, 0.75, 0.7));
+    for (final dx in [-0.5, 0.5]) {
+      r.add(
+        zy(
+          await part('wheel'),
+          v(sx * 2.0 + dx, 0.5, -1.2),
+          _v3(_x),
+          v(0, 1, 0),
+          s: 1.9,
+        ),
+      );
+    }
+    r.add(
+      xy(
+        await part('bumper', paint: _teal),
+        v(sx * 2.0, 0.36, -0.45),
+        v(0, 0, 1),
+        v(0, 1, 0),
+        s: 1.2,
+      ),
+    );
     // Exhaust stacks.
-    r.add(bar(v(sx * 0.9, 5.9, -0.6), v(sx * 1.3, 8.0, -1.5), 0.19, _chrome));
-    r.add(bar(v(sx * 1.3, 7.9, -1.5), v(sx * 1.32, 8.25, -1.56), 0.24, _dark));
+    r.add(bar(v(sx * 0.95, 6.2, -0.4), v(sx * 1.4, 8.3, -1.4), 0.17, _chrome));
+    r.add(bar(v(sx * 1.4, 8.2, -1.4), v(sx * 1.42, 8.55, -1.47), 0.22, _dark));
   }
-  r.add(at(obj('sfSignRoad'), x: 0, y: 6.0, z: -2.2, up: 0.5, s: 0.9));
   return (
     name: 'Knuckle Wrecker',
     root: r,
-    tall: 8.4,
+    tall: 8.6,
     wide: 11.0,
     person: v(6.2, 0, 3.6),
-    mid: v(0, 3.9, 1.0),
+    mid: v(0, 4.0, 1.0),
   );
 }
 
+/// A door (or any part made like one) facing [z], its long way [x].
+Node zx(Node n, Vector3 pos, Vector3 z, Vector3 x, {double s = 1.5}) =>
+    zy(n, pos, z, z.cross(x), s: s);
+
+/// A bumper (or any part made like one) facing [x], its long way [z].
+Node xz(Node n, Vector3 pos, Vector3 x, Vector3 z, {double s = 1.5}) =>
+    xy(n, pos, x, z.cross(x), s: s);
+
+/// A foot on y = 0, its toes to +z: two wheels behind a bumper.
+Future<Node> scrapFoot(int paint, {double s = 1}) async {
+  final r = Node();
+  for (final dx in [-0.5, 0.5]) {
+    r.add(zy(await part('wheel'), v(dx, 0.5, 0), _v3(_x), v(0, 1, 0), s: 1.9));
+  }
+  r.add(
+    xy(
+      await part('bumper', paint: paint),
+      v(0, 0.36, 0.75),
+      v(0, 0, 1),
+      v(0, 1, 0),
+      s: 1.2,
+    ),
+  );
+  return Node(scale: Vector3.all(s))..add(r);
+}
+
 // ---------------------------------------------------------------- 2
-/// A centipede of wrecked cars on jointed legs, its front reared.
+/// A centipede: every segment a roof over two doors on a pair of
+/// exhaust-pipe legs, rearing up to a bonnet-and-bumper head.
 Future<Boss> centipede() async {
   final r = Node();
-  const bodies = [
-    'retroCoupe',
-    'keiVan',
-    'hotHatch',
-    'tallWagon',
-    'keiTruck',
-    'microVan',
-    'roadster',
+  final path = [
+    v(-6.2, 0.95, 0.6),
+    v(-5.0, 0.95, -0.9),
+    v(-3.5, 0.95, -1.9),
+    v(-1.8, 0.95, -2.0),
+    v(-0.3, 0.95, -1.2),
+    v(0.8, 1.05, 0.0),
+    v(1.5, 1.7, 1.2),
+    v(1.6, 3.0, 1.9),
+    v(1.2, 4.4, 2.0),
+    v(0.5, 5.6, 2.3),
   ];
-  const paints = [_red, _cream, _purple, _yellow, _teal, _orange, _blue];
-  final p = [
-    v(0, 5.4, 3.6),
-    v(0, 3.9, 1.6),
-    v(0.5, 2.2, -0.7),
-    v(1.9, 1.55, -3.2),
-    v(3.8, 1.55, -5.5),
-    v(4.0, 1.55, -8.4),
-    v(2.0, 1.55, -10.7),
-  ];
-  // What holds them together: a spine through every car.
-  r.add(loft([for (final c in p) (c + v(0, -0.15, 0), 0.55, 0.5)], _rustDark));
-  for (var i = 0; i < p.length; i++) {
-    final a = p[math.max(0, i - 1)], b = p[math.min(p.length - 1, i + 1)];
-    final d = a - b;
-    var yaw = math.atan2(d.x, d.z);
-    var up = math.atan2(d.y, math.sqrt(d.x * d.x + d.z * d.z));
-    if (i == 0) (yaw, up) = (0, -0.38);
+  final paints = [_teal, _cream, _orange, _purple, _yellow];
+  for (var i = 0; i < path.length; i++) {
+    final p = path[i];
+    final t =
+        ((i + 1 < path.length ? path[i + 1] : p) - (i > 0 ? path[i - 1] : p))
+            .normalized();
+    final ref = v(0, 1, -1.4 * t.y);
+    final u = (ref - t * ref.dot(t))..normalize();
+    final side = t.cross(u);
+    final k = 0.95 + 0.3 * i / path.length;
     r.add(
-      at(
-        await car(
-          bodies[i],
-          paints[i],
-          spare: i == 0 ? ['headlight'] : const [],
-        ),
-        x: p[i].x,
-        y: p[i].y,
-        z: p[i].z,
-        yaw: yaw,
-        up: up,
-        s: 0.9,
+      loft([
+        (p - t * 0.8, 0.62 * k, 0.5 * k),
+        (p + t * 0.8, 0.62 * k, 0.5 * k),
+      ], _dark),
+    );
+    if (i + 1 < path.length)
+      r.add(ball((p + path[i + 1]) / 2.0, 0.42 * k, _rustDark));
+    final c = paints[i % paints.length], c2 = paints[(i + 2) % paints.length];
+    r.add(
+      yx(
+        await part('roof', paint: c),
+        p + u * 0.62 * k,
+        u + t * 0.12,
+        t,
+        s: 1.3 * k,
       ),
     );
-    final side = v(math.cos(yaw), 0, -math.sin(yaw));
     for (final sx in [-1.0, 1.0]) {
-      if (i == 1 || i == 2 && false) {
-        // The reared part: its legs held up as claws.
-        final hip = p[i] + side * (sx * 0.7);
-        final knee = p[i] + v(sx * 2.3, 0.9, 1.3);
-        final tip = p[i] + v(sx * 1.5, -0.9, 2.6);
-        r.add(leg(hip, knee, tip, 0.17, _yellow));
-        r.add(
-          at(obj('sfCone'), x: tip.x, y: tip.y, z: tip.z, up: -2.2, s: 0.6),
-        );
-      } else if (i > 1) {
-        final hip = p[i] + side * (sx * 0.7) + v(0, -0.2, 0);
-        final swing = (i.isEven ? 0.6 : -0.6) * sx;
-        final knee = p[i] + side * (sx * 2.5) + v(0, 1.6, swing * 0.5);
-        final foot = p[i] + side * (sx * 3.4) + v(0, -p[i].y, swing);
-        r.add(leg(hip, knee, foot, 0.17, _yellow));
-        r.add(at(tyre(0.4, 0.3), x: foot.x, y: 0.15, z: foot.z));
-      }
-    }
-    if (i > 1 && i < p.length - 1) {
+      final sd = side * sx;
       r.add(
-        at(
-          obj(i.isEven ? 'sfSignRoad' : 'sfSignBlade'),
-          x: p[i].x,
-          y: p[i].y + 0.45,
-          z: p[i].z,
-          yaw: yaw,
-          s: 0.85,
+        zx(
+          await part('door', paint: c2),
+          p + sd * 0.72 * k - u * 0.05,
+          sd + u * 0.25,
+          t,
+          s: 1.05 * k,
+        ),
+      );
+      final hip = p + sd * 0.6 * k - u * 0.2;
+      final knee = hip + sd * 1.25 * k + u * 0.75 * k;
+      final foot = hip + sd * 1.9 * k - u * (t.y > 0.4 ? 0.3 : 0.95) + t * 0.3;
+      r.add(bar(hip, knee, 0.17 * k, _chrome));
+      r.add(zy(await part('wheel'), knee, t, u, s: 1.1 * k));
+      r.add(
+        xz(
+          await part('bumperR', paint: c),
+          (knee + foot) / 2.0,
+          sd,
+          foot - knee,
+          s: 1.0 * k,
+        ),
+      );
+    }
+    if (t.y > 0.4) {
+      r.add(
+        xy(
+          await part('bumper', paint: _cream),
+          p - u * 0.55 * k,
+          -u,
+          t,
+          s: 1.0 * k,
         ),
       );
     }
   }
-  // The head: mandibles, feelers with lamps, teeth.
-  final h = p[0];
+  // The tail: a pair of bumper pincers.
   for (final sx in [-1.0, 1.0]) {
     r.add(
-      loft([
-        (h + v(sx * 0.7, -0.75, 0.9), 0.24, 0.24),
-        (h + v(sx * 1.8, -1.6, 1.9), 0.2, 0.2),
-        (h + v(sx * 1.2, -2.3, 2.9), 0.14, 0.14),
-        (h + v(sx * 0.35, -2.5, 3.3), 0.05, 0.05),
-      ], _yellow),
+      xz(
+        await part('bumper', paint: _red),
+        v(-7.1, 1.3, 1.2 + sx * 0.5),
+        v(0, 1, 0),
+        v(-0.8, 0.5, 0.8 + sx * 0.5),
+        s: 1.3,
+      ),
+    );
+  }
+  // The head, and its bumper mandibles.
+  final hp = v(0.1, 6.0, 3.3), hf = v(-0.05, -0.3, 1), hu = v(0, 1, 0.3);
+  r.add(
+    loft([(v(0.5, 5.6, 2.3), 0.6, 0.55), (hp - hf * 0.6, 0.7, 0.55)], _dark),
+  );
+  r.add(
+    frame(await scrapHead(paint: _red, paint2: _yellow), hp, hf, hu, s: 1.15),
+  );
+  for (final sx in [-1.0, 1.0]) {
+    r.add(
+      xz(
+        await part('bumper', paint: _cream),
+        hp + v(sx * 1.35, -0.9, 0.9),
+        v(sx, 0, 0.3),
+        v(-sx * 0.35, -0.5, 1),
+        s: 1.3,
+      ),
     );
     r.add(
-      bar(h + v(sx * 0.5, 0.5, 0.6), h + v(sx * 1.3, 1.6, 1.7), 0.06, _dark),
+      bar(
+        hp + v(sx * 0.6, 0.9, 0.2),
+        hp + v(sx * 1.7, 2.6, 1.0),
+        0.06,
+        _chrome,
+      ),
     );
-    r.add(ball(h + v(sx * 1.3, 1.6, 1.7), 0.24, 0xFFFFD75A, glow: true));
+    r.add(ball(hp + v(sx * 1.7, 2.6, 1.0), 0.16, _red, glow: true));
   }
-  r.add(
-    at(teeth(4, 0.9, s: 0.42), x: h.x, y: h.y - 0.95, z: h.z + 1.15, up: -0.38),
-  );
-  // The tail: a traffic light held up like a sting.
-  final t = p.last;
-  r.add(bar(t + v(-0.8, 0.2, -0.8), t + v(-2.2, 2.4, -1.4), 0.18, _rustDark));
-  r.add(
-    at(
-      obj('sfTrafficLight'),
-      x: t.x - 2.2,
-      y: t.y + 0.6,
-      z: t.z - 1.4,
-      roll: 0.5,
-      yaw: 2.2,
-      s: 0.6,
-    ),
-  );
   return (
     name: 'Pile-up',
     root: r,
-    tall: 8.4,
-    wide: 15.5,
-    person: v(-3.6, 0, 2.4),
-    mid: v(1.2, 3.3, -3.0),
+    tall: 8.6,
+    wide: 13.5,
+    person: v(4.6, 0, 3.4),
+    mid: v(-1.4, 4.0, 0.5),
   );
 }
 
 // ---------------------------------------------------------------- 3
-/// An upright giant whose chest is a sound system.
+/// An upright giant: a sound system for a chest, door-plated limbs, a
+/// traffic light for a club.
 Future<Boss> giant() async {
   final r = Node();
-  for (final sx in [-1.0, 1.0]) {
-    // Legs: a thigh, a knee tyre, a shin of tyres behind an arcade
-    // cabinet, a wide foot.
-    r.add(
-      loft([
-        (v(sx * 1.3, 3.7, 0), 0.8, 0.8),
-        (v(sx * 1.5, 2.1, 0.1), 0.7, 0.7),
-      ], _steel),
-    );
-    r.add(wheel(sx * 1.5, 2.1, 0.15, 0.95, 1.0, rim: _chrome));
-    r.add(at(tyreStack(4, 0.8, w: 0.46), x: sx * 1.5, z: -0.25));
-    r.add(at(obj('grArcade'), x: sx * 1.5, z: 0.55, s: 1.05));
-    r.add(at(box(1.7, 0.45, 2.6, _yellow), x: sx * 1.5, y: 0.22, z: 0.6));
-    r.add(at(box(1.74, 0.2, 0.5, _dark), x: sx * 1.5, y: 0.3, z: 1.75));
-  }
-  // Hips.
-  r.add(at(box(4.5, 0.9, 2.0, _steel), y: 3.5));
-  r.add(at(obj('sfBarricade'), y: 3.05, z: 1.05, s: 1.1));
-  // Chest: four cabinets, a sub in the middle, a roll cage round it.
-  r.add(at(speaker(2.3, 2.1, 1.7, cone: _orange), x: -1.2, y: 5.1, z: 0.25));
-  r.add(at(speaker(2.3, 2.1, 1.7, cone: _orange), x: 1.2, y: 5.1, z: 0.25));
-  r.add(at(speaker(2.0, 1.5, 1.6), x: -1.4, y: 6.95, z: 0.1, roll: 0.06));
-  r.add(at(speaker(2.0, 1.5, 1.6), x: 1.4, y: 6.95, z: 0.1, roll: -0.06));
+  final up = v(0, 1, 0), f = v(0, 0, 1);
+  // The chest: a cabinet of speakers in a frame of doors.
   r.add(
-    at(speaker(1.2, 1.2, 0.5, cone: _purple, ring: _yellow), y: 6.1, z: 1.15),
+    loft([
+      (v(0, 3.9, 0), 1.2, 0.8),
+      (v(0, 5.0, 0), 1.9, 1.0),
+      (v(0, 7.3, 0), 2.1, 1.05),
+    ], _rustDark),
+  );
+  r.add(
+    at(speaker(2.5, 2.5, 0.6, cone: _dark, ring: _yellow), y: 6.1, z: 0.95),
   );
   for (final sx in [-1.0, 1.0]) {
-    r.add(bar(v(sx * 2.45, 3.9, 1.15), v(sx * 2.5, 7.85, 0.95), 0.1, _yellow));
     r.add(
-      bar(v(sx * 2.45, 3.9, -0.75), v(sx * 2.5, 7.85, -0.75), 0.1, _yellow),
+      at(
+        speaker(0.95, 0.95, 0.5, ring: _chrome),
+        x: sx * 0.65,
+        y: 4.35,
+        z: 0.9,
+      ),
     );
-    r.add(bar(v(sx * 2.5, 7.85, 0.95), v(sx * 2.5, 7.85, -0.75), 0.1, _yellow));
+    r.add(
+      zy(
+        await part('door', paint: _purple),
+        v(sx * 2.15, 6.2, 0.1),
+        v(sx, 0, 0.15),
+        up,
+        s: 1.9,
+      ),
+    );
+    r.add(
+      zy(
+        await part('quarter', paint: _teal),
+        v(sx * 1.75, 4.5, 0.1),
+        v(sx, -0.2, 0.2),
+        up,
+        s: 1.4,
+      ),
+    );
+    // Over the shoulders: a bonnet, a tyre under it, a horn on top.
+    r.add(wheel(sx * 2.9, 7.3, 0, 1.0, 0.85, rim: _chrome));
+    r.add(
+      yx(
+        await part('bonnet', paint: _orange),
+        v(sx * 2.9, 8.2, 0.05),
+        v(sx * 0.35, 1, 0.1),
+        v(sx, -0.35, 0),
+        s: 2.0,
+      ),
+    );
+    r.add(
+      frame(
+        speaker(0.9, 0.9, 0.7, ring: _yellow),
+        v(sx * 2.6, 8.95, 0.2),
+        v(sx * 0.3, 0.15, 1),
+        up,
+      ),
+    );
   }
-  r.add(bar(v(-2.5, 7.85, 0.95), v(2.5, 7.85, 0.95), 0.1, _yellow));
-  // Head: a boombox, an aerial.
-  r.add(at(obj('obBoombox'), y: 7.9, z: 0.3, s: 5.2));
-  r.add(bar(v(1.3, 9.2, 0.2), v(2.2, 11.4, -0.2), 0.05, _chrome));
+  // The back: roofs.
+  r.add(
+    yx(
+      await part('roof', paint: _teal),
+      v(0, 6.2, -1.1),
+      v(0, 0.1, -1),
+      up,
+      s: 1.8,
+    ),
+  );
+  r.add(
+    yx(
+      await part('bonnet', paint: _cream),
+      v(0, 7.75, 0.75),
+      v(0, 0.75, 0.66),
+      v(0, -0.66, 0.75),
+      s: 2.2,
+    ),
+  );
+  // The head: small and low between the shoulders.
+  r.add(
+    frame(
+      await scrapHead(body: 'retroCoupe', paint: _teal, paint2: _cream),
+      v(0, 8.75, 0.5),
+      v(0, -0.12, 1),
+      up,
+      s: 0.85,
+    ),
+  );
+  // The hips: a bumper belt.
+  r.add(loft([(v(0, 3.3, 0), 1.35, 0.8), (v(0, 4.0, 0), 1.2, 0.75)], _dark));
+  r.add(
+    xy(await part('bumper', paint: _yellow), v(0, 3.65, 0.8), f, up, s: 1.75),
+  );
   for (final sx in [-1.0, 1.0]) {
-    // Shoulder tyres with a traffic light each for a horn; arms: a
-    // vending machine for a forearm, a barrel for a fist.
-    r.add(wheel(sx * 3.15, 7.25, 0.2, 1.0, 0.9, rim: _chrome));
+    // The legs: a bonnet on the thigh, a wheel knee, a door shin.
+    final hip = v(sx * 0.95, 3.3, 0),
+        knee = v(sx * 1.3, 1.95, 0.35),
+        ankle = v(sx * 1.4, 0.7, 0);
     r.add(
-      at(
-        obj('sfTrafficLight'),
-        x: sx * 3.0,
-        y: 7.9,
-        z: -0.3,
-        yaw: sx * 0.5,
-        roll: -sx * 0.3,
-        s: 0.42,
+      loft([(hip, 0.6, 0.6), (knee, 0.5, 0.5), (ankle, 0.45, 0.45)], _dark),
+    );
+    r.add(
+      yx(
+        await part('bonnet', paint: _teal),
+        (hip + knee) / 2.0 + v(sx * 0.1, 0, 0.62),
+        v(0, 0.25, 1),
+        knee - hip,
+        s: 1.5,
+      ),
+    );
+    r.add(wheel(knee.x, knee.y, knee.z, 0.6, 0.75));
+    r.add(
+      zx(
+        await part('door', paint: _cream),
+        (knee + ankle) / 2.0 + v(0, -0.1, 0.5),
+        v(0, -0.2, 1),
+        knee - ankle,
+        s: 1.1,
       ),
     );
     r.add(
-      loft([
-        (v(sx * 3.2, 7.2, 0.2), 0.5, 0.5),
-        (v(sx * 4.3, 5.2, 0.6), 0.45, 0.45),
-      ], _rust),
-    );
-    r.add(wheel(sx * 4.3, 5.2, 0.6, 0.7, 0.75));
-    r.add(
       at(
-        obj('grVending'),
-        x: sx * 4.35,
-        y: 2.7,
-        z: 0.7,
-        up: 0.06,
-        roll: sx * 0.05,
-        s: 1.3,
+        await scrapFoot(_orange, s: 1.1),
+        x: sx * 1.45,
+        z: 0.05,
+        yaw: sx * 0.15,
       ),
     );
-    r.add(at(obj('tkBarrel'), x: sx * 4.35, y: 1.45, z: 0.75, s: 1.45));
-    r.add(at(teeth(3, 0.9, s: 0.5), x: sx * 4.35, y: 1.5, z: 0.75));
   }
-  // A mast on the back.
-  r.add(bar(v(-1.6, 7.6, -0.9), v(-1.9, 10.6, -1.2), 0.07, _steel));
-  r.add(at(obj('sfSignRoad'), x: -1.9, y: 8.5, z: -1.2, s: 0.8));
+  // The arms: the right hangs to a fist, the left holds a traffic
+  // light up as a club.
+  Future<void> arm(double sx, Vector3 elbow, Vector3 wrist) async {
+    final sh = v(sx * 2.9, 7.2, 0);
+    r.add(loft([(sh, 0.5, 0.5), (elbow, 0.45, 0.45)], _dark));
+    r.add(wheel(elbow.x, elbow.y, elbow.z, 0.62, 0.7));
+    r.add(loft([(elbow, 0.48, 0.48), (wrist, 0.72, 0.72)], _dark));
+    final a = (wrist - elbow).normalized();
+    final out = v(sx, 0, 0), fw = a.cross(out)..normalize();
+    final mid = (elbow + wrist) / 2.0 + a * 0.2;
+    r.add(
+      zx(
+        await part('door', paint: _orange),
+        (sh + elbow) / 2.0 + out * 0.55,
+        out,
+        elbow - sh,
+        s: 1.25,
+      ),
+    );
+    r.add(
+      zx(await part('door', paint: _teal), mid + out * 0.72, out, a, s: 1.35),
+    );
+    r.add(
+      zx(
+        await part('door', paint: _cream),
+        mid + fw * 0.72 * sx,
+        fw * sx,
+        a,
+        s: 1.35,
+      ),
+    );
+    r.add(
+      zx(
+        await part('door', paint: _purple),
+        mid - fw * 0.72 * sx,
+        fw * -sx,
+        a,
+        s: 1.35,
+      ),
+    );
+  }
+
+  await arm(1, v(3.7, 5.0, 0.2), v(3.8, 2.9, 0.9));
+  r.add(
+    frame(
+      await scrapFist(paint: _red),
+      v(3.8, 2.75, 0.95) - v(0, 1.9, 0) * 0.0,
+      v(0, -1, 0.2),
+      v(0, 0.2, 1),
+      s: 0.95,
+    ),
+  );
+  await arm(-1, v(-4.2, 6.2, 0.6), v(-4.6, 8.0, 1.5));
+  r.add(
+    frame(
+      await scrapFist(paint: _red),
+      v(-4.65, 8.2, 1.6),
+      v(-0.2, 0.75, 0.6),
+      v(0, -0.6, 0.75),
+      s: 0.95,
+    ),
+  );
+  r.add(
+    frame(
+      obj('sfTrafficLight'),
+      v(-4.2, 8.6, 4.4),
+      v(-0.3, 1, 0.2),
+      v(0.25, -0.2, -1),
+      s: 1.0,
+    ),
+  );
   return (
     name: 'Bass Tower',
     root: r,
-    tall: 11.6,
+    tall: 10.4,
     wide: 11.0,
-    person: v(6.0, 0, 2.2),
-    mid: v(0, 5.4, 0),
+    person: v(5.6, 0, 2.2),
+    mid: v(-0.3, 5.1, 0.5),
   );
 }
 
 // ---------------------------------------------------------------- 4
-/// A tow-truck bird: a truck body on two tall legs, a crane neck, wings
-/// of street signs.
+/// A vulture: wings feathered in doors and bumpers, a breast of lapped
+/// bonnets, a bonnet beak, a ruff of tyres.
 Future<Boss> bird() async {
   final r = Node();
-  r.add(
-    at(
-      await car('keiTruck', _yellow, paint2: _dark, stage: 'damaged'),
-      y: 5.0,
-      z: -0.2,
-      up: 0.5,
-      s: 1.35,
-    ),
-  );
-  // A keel under the truck, so it is a body and not a truck on sticks.
+  final f = v(0, 0, 1);
   r.add(
     loft([
-      (v(0, 5.6, 1.6), 0.7, 0.5),
-      (v(0, 4.3, 0.2), 1.0, 0.8),
-      (v(0, 3.9, -1.6), 0.8, 0.6),
-      (v(0, 4.4, -2.8), 0.3, 0.25),
+      (v(0, 3.3, -1.9), 0.7, 0.6),
+      (v(0, 4.0, -0.9), 1.4, 1.2),
+      (v(0, 4.9, 0.2), 1.6, 1.35),
+      (v(0, 5.8, 0.9), 1.0, 0.85),
     ], _rustDark),
   );
-  for (final sx in [-1.0, 1.0]) {
-    // Legs: a drumstick, back-kneed, three cone claws and a spur.
-    final hip = v(sx * 1.0, 4.3, -0.7);
-    final knee = v(sx * 1.4, 2.5, -2.3);
-    final ankle = v(sx * 1.4, 0.4, -0.2);
-    r.add(loft([(hip, 0.7, 0.7), (knee, 0.3, 0.3)], _rust));
-    r.add(bar(knee, ankle, 0.2, _steel));
-    r.add(ball(knee, 0.4, _yellow));
-    r.add(wheel(hip.x * 1.5, hip.y, hip.z, 0.65, 0.5));
-    for (final (dx, dz) in [
-      (0.0, 1.7),
-      (sx * 1.0, 1.3),
-      (-sx * 0.8, 1.3),
-      (0.0, -1.1),
-    ]) {
-      final toe = ankle + v(dx, -0.25, dz);
-      r.add(bar(ankle, toe, 0.14, _yellow));
-      r.add(at(obj('sfCone'), x: toe.x, z: toe.z, s: 0.55));
-    }
-    // Wings: an arm, and a fan of signs for feathers, half open.
-    final shoulder = v(sx * 1.1, 5.8, 0.3), wrist = v(sx * 3.6, 7.2, -0.9);
+  // The breast: bonnets lapped like a pigeon's.
+  for (final (i, c) in [_cream, _teal, _cream].indexed) {
     r.add(
-      loft(
-        [(shoulder, 0.35, 0.35), (wrist, 0.22, 0.22)],
-        _rust,
-        side: v(0, 0, 1),
+      yx(
+        await part('bonnet', paint: c),
+        v(0, 5.6 - i * 0.85, 1.62 - i * 0.42),
+        v(0, 0.25 - i * 0.3, 1),
+        v(0, -1, -0.3),
+        s: 2.3 - i * 0.2,
       ),
     );
-    for (var i = 0; i < 7; i++) {
-      final f = i / 6;
-      final root = shoulder + (wrist - shoulder) * (0.15 + f * 0.85);
-      r.add(
-        at(
-          obj(i.isEven ? 'sfSignBlade' : 'sfSignRoad'),
-          x: root.x,
-          y: root.y,
-          z: root.z,
-          roll: -sx * (math.pi - 0.25 - f * 0.75),
-          up: 0.25 + f * 0.2,
-          s: 1.05 + f * 0.35,
-        ),
-      );
-    }
   }
-  // The neck: a crane boom of two rails and braces, in an S.
-  final pts = [v(0, 6.1, 1.3), v(0, 7.9, 2.7), v(0, 9.7, 2.6), v(0, 10.7, 3.6)];
-  for (var i = 0; i < pts.length - 1; i++) {
-    for (final sx in [-1.0, 1.0]) {
-      r.add(
-        bar(
-          pts[i] + v(sx * 0.42, 0, 0),
-          pts[i + 1] + v(sx * 0.42, 0, 0),
-          0.11,
-          _yellow,
-        ),
-      );
-    }
-    for (var k = 0; k < 3; k++) {
-      final a = pts[i] + (pts[i + 1] - pts[i]) * (k / 3);
-      final b = pts[i] + (pts[i + 1] - pts[i]) * ((k + 1) / 3);
-      r.add(
-        bar(
-          a + v(k.isEven ? -0.4 : 0.4, 0, 0),
-          b + v(k.isEven ? 0.4 : -0.4, 0, 0),
-          0.05,
-          _dark,
-        ),
-      );
-    }
-    r.add(ball(pts[i], 0.3, _dark));
-  }
-  // The head: a cab block, a cone beak, lamp eyes, the tow hook.
-  final hd = pts.last + v(0, 0.3, 0.5);
   r.add(
-    loft([
-      (hd + v(0, 0.1, -0.9), 0.6, 0.55),
-      (hd + v(0, 0, 0.1), 0.72, 0.6),
-      (hd + v(0, -0.35, 1.0), 0.5, 0.35),
-    ], _yellow),
-  );
-  r.add(
-    loft([
-      (hd + v(0, -0.3, 0.8), 0.42, 0.3),
-      (hd + v(0, -1.0, 2.3), 0.2, 0.14),
-      (hd + v(0, -1.7, 2.9), 0.03, 0.03),
-    ], _orange),
-  );
-  r.add(
-    loft([
-      (hd + v(0, -0.7, 0.6), 0.34, 0.14),
-      (hd + v(0, -1.3, 2.0), 0.14, 0.07),
-    ], _rustDark),
-  );
-  for (final sx in [-1.0, 1.0]) {
-    r.add(ball(hd + v(sx * 0.68, 0.2, 0.25), 0.26, 0xFFFF5A3A, glow: true));
-    r.add(
-      bar(hd + v(sx * 0.3, 0.5, -0.6), hd + v(sx * 0.8, 1.3, -1.5), 0.06, _red),
-    );
-  }
-  r.add(bar(hd + v(0, -0.5, -0.5), hd + v(0, -2.0, -0.4), 0.04, _dark));
-  r.add(
-    at(
-      tyre(0.32, 0.1, rim: _dark),
-      x: hd.x,
-      y: hd.y - 2.2,
-      z: hd.z - 0.4,
-      up: math.pi / 2,
+    yx(
+      await part('roof', paint: _purple),
+      v(0, 5.7, -0.75),
+      v(0, 0.8, -0.6),
+      v(0, 0.6, 0.8),
+      s: 1.9,
     ),
   );
-  // Tail: three sign posts.
-  for (final a in [-0.45, 0.0, 0.45]) {
-    r.add(at(obj('sfSignPost'), y: 4.5, z: -2.6, yaw: a, up: 1.95, s: 1.15));
+  // The tail: a fan of doors.
+  for (final k in [-1.0, 0.0, 1.0]) {
+    final d = v(k * 0.55, -0.35, -1);
+    r.add(
+      zx(
+        await part('door', paint: k == 0 ? _orange : _purple),
+        v(k * 0.75, 3.1, -2.9),
+        v(0, 1, -0.3),
+        d,
+        s: 1.5,
+      ),
+    );
+  }
+  // The neck, a ruff of tyres round its root, and the head.
+  r.add(
+    loft([
+      (v(0, 5.8, 0.9), 0.55, 0.5),
+      (v(0, 7.2, 0.9), 0.4, 0.4),
+      (v(0, 8.3, 1.6), 0.36, 0.36),
+      (v(0, 8.5, 2.6), 0.5, 0.48),
+    ], 0xFFB86A5A),
+  );
+  for (var i = 0; i < 7; i++) {
+    final a = i * math.pi * 2 / 7;
+    r.add(
+      zy(
+        await part('wheel'),
+        v(
+          math.sin(a) * 0.85,
+          6.15 + math.cos(a) * 0.12,
+          0.9 + math.cos(a) * 0.8,
+        ),
+        v(math.cos(a), 0, -math.sin(a)),
+        v(0, 1, 0),
+        s: 1.5,
+      ),
+    );
+  }
+  final hp = v(0, 8.45, 2.9);
+  r.add(loft([(hp - f * 0.5, 0.55, 0.5), (hp + f * 0.5, 0.5, 0.42)], _dark));
+  r.add(
+    yx(
+      Node(scale: Vector3(1.5, 1, 0.75))
+        ..add(await part('bonnet', paint: _red)),
+      hp + v(0, 0.5, 0.0),
+      v(0, 1, 0.15),
+      f,
+      s: 1.0,
+    ),
+  );
+  // (The beak: a bonnet over a bonnet, hooked at the tip.)
+  r.add(
+    yx(
+      Node(scale: Vector3(1.7, 1, 0.55))
+        ..add(await part('bonnet', paint: _yellow)),
+      hp + v(0, -0.05, 1.3),
+      v(0, 0.9, 0.42),
+      v(0, -0.42, 0.9),
+      s: 1.45,
+    ),
+  );
+  r.add(
+    yx(
+      Node(scale: Vector3(1.6, 1, 0.5))
+        ..add(await part('bonnet', paint: _yellow)),
+      hp + v(0, -0.5, 1.0),
+      v(0, -1, 0.2),
+      v(0, 0.2, 1),
+      s: 1.0,
+    ),
+  );
+  r.add(
+    at(
+      obj('sfCone'),
+      x: 0,
+      y: hp.y - 0.25,
+      z: hp.z + 2.4,
+      roll: math.pi,
+      s: 0.7,
+    ),
+  );
+  for (final sx in [-1.0, 1.0]) {
+    r.add(ball(hp + v(sx * 0.52, 0.12, 0.25), 0.17, 0xFFFFD21F, glow: true));
+    // The wings, half open: an arm of pipe, doors for the covert
+    // feathers, bumpers for the long ones.
+    final sh = v(sx * 1.4, 5.7, 0.2),
+        el = v(sx * 3.4, 7.1, -0.3),
+        tip = v(sx * 6.4, 6.3, -0.5);
+    r.add(bar(sh, el, 0.26, _dark));
+    r.add(bar(el, tip, 0.2, _dark));
+    r.add(wheel(el.x, el.y, el.z, 0.5, 0.5));
+    final cols = [_teal, _cream, _purple, _teal, _orange, _cream, _teal];
+    for (var i = 0; i < 7; i++) {
+      final t = i / 6;
+      final root = t < 0.4
+          ? sh + (el - sh) * (t / 0.4)
+          : el + (tip - el) * ((t - 0.4) / 0.6);
+      final d = v(sx * (0.05 + t * 0.6), -1, -0.08).normalized();
+      r.add(
+        zx(
+          await part('door', paint: cols[i]),
+          root + d * 0.95 + v(0, 0, 0.12 - i * 0.02),
+          v(0, 0, 1),
+          d,
+          s: 1.65,
+        ),
+      );
+      r.add(
+        xz(
+          await part(i.isEven ? 'bumper' : 'bumperR', paint: cols[(i + 3) % 7]),
+          root + d * 2.7 + v(0, 0, -0.1),
+          v(0, 0, 1),
+          d,
+          s: 1.7 + t * 0.5,
+        ),
+      );
+    }
+    // The legs: pipe, a wheel knee, three bumper talons.
+    final hip = v(sx * 0.9, 3.7, -0.4),
+        knee = v(sx * 1.2, 2.0, 0.3),
+        foot = v(sx * 1.3, 0.3, -0.1);
+    r.add(bar(hip, knee, 0.3, _dark));
+    r.add(bar(knee, foot, 0.28, _yellow));
+    r.add(
+      zy(
+        await part('quarter', paint: _teal),
+        (hip + knee) / 2.0 + v(sx * 0.35, 0, 0),
+        v(sx, 0, 0),
+        hip - knee,
+        s: 1.1,
+      ),
+    );
+    r.add(wheel(knee.x, knee.y, knee.z, 0.5, 0.5));
+    for (final a in [-0.5, 0.0, 0.5]) {
+      final d = v(math.sin(a), 0, math.cos(a));
+      r.add(
+        xz(
+          await part('bumperR', paint: _yellow),
+          foot + d * 1.3 + v(0, 0.0, 0),
+          v(0, 1, 0),
+          d,
+          s: 1.9,
+        ),
+      );
+      r.add(
+        frame(
+          obj('sfCone'),
+          foot + d * 2.7 + v(0, 0.05, 0),
+          v(0, -1, 0),
+          d,
+          s: 0.9,
+        ),
+      );
+    }
   }
   return (
-    name: 'Tow Vulture',
+    name: 'Scrap Vulture',
     root: r,
-    tall: 12.2,
-    wide: 12.5,
-    person: v(3.8, 0, 2.6),
-    mid: v(0, 5.6, 0.3),
+    tall: 9.3,
+    wide: 13.6,
+    person: v(4.4, 0, 2.6),
+    mid: v(0, 4.6, 0),
   );
 }
 
 // ---------------------------------------------------------------- 5
-/// A crab under a shipping container, one great claw of two cars.
+/// A crab: a shell of lapped bonnets round a roof, bonnet pincers,
+/// bumper-shinned legs, lamps on stalks.
 Future<Boss> crab() async {
   final r = Node();
-  // The shell: a container across its back, tipped up behind, junk on
-  // top.
   r.add(
-    at(
-      obj('inContainer'),
-      y: 2.1,
-      z: -1.2,
-      yaw: math.pi / 2,
-      roll: 0.1,
-      s: 1.2,
+    loft([
+      (v(0, 2.9, -2.3), 1.6, 0.8),
+      (v(0, 3.5, -0.6), 2.9, 1.75),
+      (v(0, 3.3, 0.9), 2.7, 1.5),
+      (v(0, 2.7, 1.9), 1.7, 0.7),
+    ], _rustDark),
+  );
+  // The shell: a roof on the crown, bonnets lapped round it.
+  r.add(
+    yx(
+      await part('roof', body: 'keiVan', paint: _teal),
+      v(0, 5.3, -0.3),
+      v(0, 1, 0),
+      v(0, 0, 1),
+      s: 1.9,
     ),
   );
-  r.add(
-    at(
-      await car('microVan', _cream, paint2: _red),
-      x: -1.6,
-      y: 6.0,
-      z: -1.4,
-      yaw: 0.5,
-      roll: 0.08,
-      s: 1.0,
-    ),
-  );
-  r.add(at(tyreStack(3, 0.8), x: 1.8, y: 5.3, z: -1.3));
-  r.add(at(obj('sfSignRoad'), x: 3.0, y: 5.2, z: -1.6, roll: -0.25, s: 1.0));
-  // An underbelly.
-  r.add(
-    loft(
-      [
-        (v(-3.4, 2.0, -1.0), 1.3, 0.5),
-        (v(0, 1.7, -0.8), 1.7, 0.7),
-        (v(3.4, 2.0, -1.0), 1.3, 0.5),
-      ],
-      _rustDark,
-      side: v(0, 0, 1),
-    ),
-  );
-  // The face: a 4x4's front peering out from under it.
-  r.add(
-    at(
-      await car(
-        'kei4x4',
-        _lime,
-        paint2: _dark,
-        stage: 'damaged',
-        spare: ['headlight'],
-      ),
-      y: 1.75,
-      z: 1.0,
-      up: 0.1,
-      s: 1.25,
-    ),
-  );
-  r.add(at(teeth(6, 1.5, s: 0.42), y: 1.3, z: 3.05));
-  for (final sx in [-1.0, 1.0]) {
-    // Eyes: traffic lights on stalks.
+  final ring = [
+    _orange,
+    _cream,
+    _purple,
+    _teal,
+    _cream,
+    _orange,
+    _purple,
+    _cream,
+  ];
+  for (var i = 0; i < 8; i++) {
+    final a = (i + 0.5) * math.pi / 4;
+    final out = v(math.sin(a), 0, math.cos(a));
+    final dir = v(out.x * 0.8, 0.6, out.z * 0.8);
+    final pos = v(dir.x * 3.2, 3.5 + dir.y * 2.15, -0.2 + dir.z * 2.75);
     r.add(
-      at(
-        obj('sfTrafficLight'),
-        x: sx * 0.8,
-        y: 2.5,
-        z: 1.3,
-        yaw: sx * 0.35,
-        roll: -sx * 0.28,
-        s: 0.5,
+      yx(
+        await part('bonnet', paint: ring[i]),
+        pos,
+        v(out.x * 0.8, 0.6, out.z * 0.8),
+        out + v(0, -1.3, 0),
+        s: 2.2,
       ),
     );
-    // Legs: three a side, knees high.
-    for (var i = 0; i < 3; i++) {
-      final z = 0.2 - i * 1.3;
-      final hip = v(sx * 3.7, 2.7, z);
-      final knee = v(sx * (5.9 + i * 0.2), 4.9 - i * 0.3, z - i * 0.4);
-      final foot = v(sx * (7.2 + i * 0.3), 0, z - 0.3 - i * 1.1);
-      r.add(loft([(hip, 0.4, 0.4), (knee, 0.3, 0.3)], _rust, side: v(0, 0, 1)));
+  }
+  for (var i = 0; i < 5; i++) {
+    r.add(
+      at(
+        obj('sfCone'),
+        x: -1.4 + i * 0.7,
+        y: 5.35,
+        z: -0.9 - (i - 2).abs() * 0.1,
+        s: 0.75,
+      ),
+    );
+  }
+  // The face: a lamp strip, a bumper mouth, lamps on stalks.
+  r.add(
+    xy(
+      await part('face', paint: _yellow),
+      v(0, 2.75, 2.5),
+      v(0, 0, 1),
+      v(0, 1, 0),
+      s: 1.6,
+    ),
+  );
+  r.add(
+    xy(
+      await part('bumper', paint: _cream),
+      v(0, 2.05, 2.5),
+      v(0, -0.3, 1),
+      v(0, 1, 0.3),
+      s: 1.7,
+    ),
+  );
+  for (var k = -3; k <= 3; k++) {
+    r.add(
+      at(obj('sfCone'), x: k * 0.36, y: 2.38, z: 2.72, roll: math.pi, s: 0.34),
+    );
+  }
+  for (final sx in [-1.0, 1.0]) {
+    final top = v(sx * 0.95, 5.3, 2.5);
+    r.add(bar(v(sx * 0.7, 3.4, 2.0), top, 0.09, _chrome));
+    r.add(
+      xy(
+        await part('face', body: 'keiTruck', paint: _red),
+        top,
+        v(0, -0.1, 1),
+        v(0, 1, 0),
+        s: 0.6,
+      ),
+    );
+    // The pincers: an arm in doors, a claw of two bonnets and teeth.
+    final sh = v(sx * 2.5, 2.7, 1.4),
+        el = v(sx * 4.6, 3.3, 2.2),
+        wr = v(sx * 4.3, 2.6, 4.2);
+    r.add(loft([(sh, 0.5, 0.5), (el, 0.55, 0.55)], _dark));
+    r.add(wheel(el.x, el.y, el.z, 0.75, 0.8));
+    r.add(loft([(el, 0.55, 0.55), (wr, 0.8, 0.75)], _dark));
+    r.add(
+      zx(
+        await part('door', paint: _teal),
+        (sh + el) / 2.0 + v(0, 0.55, 0.1),
+        v(0, 1, 0.2),
+        el - sh,
+        s: 1.5,
+      ),
+    );
+    final a = (wr - el).normalized();
+    r.add(
+      zx(
+        await part('door', paint: _orange),
+        (el + wr) / 2.0 + v(0, 0.78, 0),
+        v(0, 1, 0),
+        a,
+        s: 1.6,
+      ),
+    );
+    r.add(
+      zx(
+        await part('door', paint: _cream),
+        (el + wr) / 2.0 + v(sx * 0.78, 0, 0),
+        v(sx, 0, 0),
+        a,
+        s: 1.6,
+      ),
+    );
+    final c = sx < 0 ? 1.25 : 1.0;
+    r.add(
+      loft([
+        (wr, 0.85 * c, 0.8 * c),
+        (wr + a * 0.9 * c, 0.9 * c, 0.6 * c),
+      ], _dark),
+    );
+    final hand = wr + a * 0.8 * c;
+    r.add(
+      yx(
+        await part('bonnet', paint: _red),
+        hand + a * 1.0 * c + v(0, 0.75 * c, 0),
+        v(0, 1, 0) - a * 0.75,
+        a + v(0, 0.75, 0),
+        s: 2.5 * c,
+      ),
+    );
+    r.add(
+      yx(
+        await part('bonnet', paint: _red),
+        hand + a * 0.8 * c + v(0, -0.6 * c, 0),
+        v(0, -1, 0) - a * 0.5,
+        a + v(0, -0.5, 0),
+        s: 2.0 * c,
+      ),
+    );
+    for (var k = -1; k <= 1; k++) {
       r.add(
-        loft(
-          [
-            (knee, 0.3, 0.3),
-            (foot + v(0, 0.5, 0), 0.16, 0.16),
-            (foot, 0.03, 0.03),
-          ],
-          _rust,
-          side: v(0, 0, 1),
+        frame(
+          obj('sfCone'),
+          hand + a * 1.75 * c + v(k * 0.75 * c, 0.42 * c, 0),
+          v(0, -1, 0),
+          a,
+          s: 0.55 * c,
         ),
       );
-      r.add(ball(knee, 0.48, _yellow));
+    }
+    // Three legs a side: pipe up to a wheel knee, a bumper shin down.
+    for (var i = 0; i < 3; i++) {
+      final z = 0.7 - i * 1.25;
+      final hip = v(sx * 2.4, 2.6, z);
+      final knee = v(
+        sx * (4.3 + (i == 1 ? 0.5 : 0)),
+        4.3 - i * 0.2,
+        z - i * 0.5,
+      );
+      final foot = v(sx * (5.5 + (i == 1 ? 0.6 : 0)), 0, z - i * 0.9 + 0.3);
+      r.add(bar(hip, knee, 0.24, _dark));
+      r.add(zy(await part('wheel'), knee, v(0, 0, 1), v(0, 1, 0), s: 2.0));
+      r.add(bar(knee, foot, 0.15, _dark));
+      final d = foot - knee;
+      r.add(
+        xz(
+          await part('bumper', paint: i == 1 ? _cream : _teal),
+          knee + d * 0.5 + v(sx * 0.2, 0, 0),
+          v(sx, 0.35, 0),
+          d,
+          s: 2.2,
+        ),
+      );
+      r.add(
+        zx(
+          await part('wing', paint: _purple),
+          (hip + knee) / 2.0 + v(0, 0.3, 0),
+          v(-sx * 0.4, 1, 0),
+          knee - hip,
+          s: 1.5,
+        ),
+      );
     }
   }
-  // The claws: two cars for jaws, on a thick arm.
-  Future<void> claw(
-    double sx,
-    double s,
-    String upper,
-    String lower,
-    int c1,
-    int c2,
-  ) async {
-    final sh = v(sx * 2.6, 2.4, 0.6);
-    final el = v(sx * 4.6, 3.3, 2.6);
-    final wr = v(sx * 3.9, 2.5, 4.4);
-    r.add(loft([(sh, 0.5 * s, 0.5 * s), (el, 0.45 * s, 0.45 * s)], _rust));
-    r.add(loft([(el, 0.45 * s, 0.45 * s), (wr, 0.7 * s, 0.7 * s)], _steel));
-    r.add(wheel(el.x, el.y, el.z, 0.85 * s, 0.8 * s, rim: _chrome));
-    r.add(wheel(wr.x, wr.y, wr.z, 1.0 * s, 1.2 * s));
-    r.add(
-      at(
-        await car(upper, c1),
-        x: wr.x,
-        y: wr.y + 0.95 * s,
-        z: wr.z + 1.7 * s,
-        up: 0.2,
-        yaw: -sx * 0.12,
-        s: 1.1 * s,
-      ),
-    );
-    r.add(
-      at(
-        await car(lower, c2),
-        x: wr.x,
-        y: wr.y - 0.75 * s,
-        z: wr.z + 1.6 * s,
-        up: -0.12,
-        roll: math.pi,
-        yaw: -sx * 0.12,
-        s: 1.0 * s,
-      ),
-    );
-    r.add(
-      at(
-        teeth(3, 0.9 * s, down: false, s: 0.45 * s),
-        x: wr.x,
-        y: wr.y - 0.5 * s,
-        z: wr.z + 3.0 * s,
-      ),
-    );
-  }
-
-  await claw(1, 1, 'gullwingCoupe', 'retroCoupe', _red, _orange);
-  await claw(-1, 0.6, 'roadster', 'roadster', _blue, _purple);
   return (
-    name: 'Container Crab',
+    name: 'Bonnet Crab',
     root: r,
-    tall: 7.4,
-    wide: 13.5,
-    person: v(-5.6, 0, 6.2),
-    mid: v(0, 3.0, 1.2),
+    tall: 5.9,
+    wide: 13.6,
+    person: v(6.6, 0, 3.4),
+    mid: v(0, 2.8, 1.0),
   );
 }
 
