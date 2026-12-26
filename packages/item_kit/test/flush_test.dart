@@ -12,6 +12,9 @@
 // two triangles may lie flat on each other (docs/MODEL_RULES.md).
 // FLUSH_OUT=<file> writes the numbers (name, per 10000, worst view,
 // coplanar cm²) there too.
+// FLUSH_ONLY=<part of a name> checks only those; FLUSH_PART=2/4 the second
+// quarter of what is picked (run the four side by side: the whole takes
+// long). All three are environment variables, not --dart-define.
 import 'dart:io';
 
 import 'package:engine3d/engine3d.dart';
@@ -454,14 +457,70 @@ Iterable<GameItemDesign> plainCombos() sync* {
   }
 }
 
+/// The designs to check: those whose name holds [only] (null: all), and of
+/// those part [part] ("2/4": the second quarter, every fourth one; null:
+/// all). Throws when that leaves nothing to check, so a mistyped filter
+/// can't pass for a clean run.
+List<GameItemDesign> flushPick(
+  List<GameItemDesign> all, {
+  String? only,
+  String? part,
+}) {
+  var picked = [
+    for (final d in all)
+      if (only == null || d.name.contains(only)) d,
+  ];
+  if (picked.isEmpty) {
+    throw ArgumentError('FLUSH_ONLY="$only" matches no item');
+  }
+  if (part != null) {
+    final m = RegExp(r'^(\d+)/(\d+)$').firstMatch(part);
+    final i = int.parse(m?.group(1) ?? '0'), n = int.parse(m?.group(2) ?? '0');
+    if (i < 1 || i > n) {
+      throw ArgumentError('FLUSH_PART="$part" is not a part such as 2/4');
+    }
+    picked = [for (var k = i - 1; k < picked.length; k += n) picked[k]];
+    if (picked.isEmpty) throw ArgumentError('FLUSH_PART="$part" is empty');
+  }
+  return picked;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  test('a filter that would check nothing, or is not read, says so', () {
+    GameItemDesign named(String n) =>
+        GameItemDesign(name: n, family: 'scrap', parts: const {});
+    final all = [for (final n in ['a1', 'a2', 'a3', 'b1']) named(n)];
+    List<String> pick({String? only, String? part}) =>
+        [for (final d in flushPick(all, only: only, part: part)) d.name];
+    expect(pick(), ['a1', 'a2', 'a3', 'b1']);
+    expect(pick(only: 'a'), ['a1', 'a2', 'a3']);
+    expect(pick(only: 'a', part: '1/2'), ['a1', 'a3']);
+    expect(pick(only: 'a', part: '2/2'), ['a2']);
+    expect(() => pick(only: 'nothing'), throwsArgumentError);
+    for (final bad in ['3/2', '0/2', '2', 'x', '4/4']) {
+      expect(() => pick(only: 'a', part: bad), throwsArgumentError, reason: bad);
+    }
+    // (These are read from the environment: FLUSH_ONLY=... flutter test.)
+    expect(
+      const bool.hasEnvironment('FLUSH_ONLY') ||
+          const bool.hasEnvironment('FLUSH_PART') ||
+          const bool.hasEnvironment('FLUSH_OUT'),
+      isFalse,
+      reason: 'FLUSH_ONLY, FLUSH_PART and FLUSH_OUT are environment '
+          'variables: put them before "flutter test", not in --dart-define',
+    );
+  });
   test('every container and cap, and the ready-made items, draw in order', () async {
     final out = StringBuffer();
     final bad = <String>[];
-    final only = Platform.environment['FLUSH_ONLY'];
-    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...orbCombos(), ...chestCombos(), ...plainCombos(), ...gameItemPresets]) {
-      if (only != null && !d.name.contains(only)) continue;
+    final picked = flushPick([...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...orbCombos(), ...chestCombos(), ...plainCombos(), ...gameItemPresets],
+      only: Platform.environment['FLUSH_ONLY'],
+      part: Platform.environment['FLUSH_PART'],
+    );
+    // ignore: avoid_print
+    print('Checking ${picked.length} items');
+    for (final d in picked) {
       final v = await buildItemNode(d);
       final scene = Scene(sky: 0xFF000000)..root.add(v.root);
       final r = flushCheck(d.name, scene, subject: v.root);
