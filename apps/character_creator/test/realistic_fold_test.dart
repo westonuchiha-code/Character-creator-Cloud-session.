@@ -6,7 +6,6 @@
 import 'dart:math' as math;
 
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
-import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
