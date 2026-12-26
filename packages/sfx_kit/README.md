@@ -48,7 +48,7 @@ place loops; loops carry a `smpl` chunk) and `sfx.json`:
 | `groups` | each group's `about` and `usualLoudness` |
 | `fitKinds` | for each kind of fit, where in the repo its names are defined |
 | `sounds[]` | `name`, `group`, `about` (what it is and is for), `channels`, `loop`, `fits`, `variations`, and extra facts (`chip`: which chip; engine loops: `rpm`, `engine`) |
-| `sounds[].fits[]` | `{kind, name, when?}`: something we already export that the sound goes with, by the name it has there: `move` (a character clip), `effect` (a vfx_kit effect), `monster` / `monsterClip`, `roomSound` (a room object's `sound.clip`), `roomObject`, `roomState`, `ground`, `item`, `ui` (a Game UI piece), `ride`, `car`, `weapon` |
+| `sounds[].fits[]` | `{kind, name, when?}`: something we already export that the sound goes with, by the name it has there: `move` (a character clip), `effect` (a vfx_kit effect), `monster` / `monsterClip`, `roomSound` (a room object's `sound.clip`), `roomObject`, `roomState`, `ground`, `item`, `ui` (a Game UI piece), `ride`, `car`, `weapon`, `place` (a dungeon theme or kind of area), `look` (a lighting look: weather, time of day, mood), `light` (a light fixture) |
 | `sounds[].variations[]` | `file`, `seconds`, `samples`, `loudness`, `peakDb`, `centreHz`; loops: `loopStart`, `loopEnd` (samples; the whole file) |
 
 The game decides when to play what: `fits` is the hint for the person
@@ -409,3 +409,48 @@ JRPG first. One batch a group, in this order.
 | `creature_cat_meow` | 4 | A cat meowing: the mouth opening from "mee" to "ow". |
 | `creature_cat_hiss` | 3 | A cat hissing: a long breathy spit. |
 | `creature_cat_purr_loop` | 1 | A cat purring (loop): a soft slow rattle, in on the breath and out. |
+
+### Weather and places (`place_*`)
+
+The loops are stereo; the single sounds are mono.
+
+| name | takes | what |
+|---|---|---|
+| `place_rain_light_loop` | 1 | Light rain: a soft hiss with single drops pattering near by. |
+| `place_rain_loop` | 1 | Steady rain: the wash of it on the ground and drops close to. |
+| `place_rain_heavy_loop` | 1 | A downpour: a roar of water with splatter over it. |
+| `place_rain_roof_loop` | 1 | Rain on a tin roof, heard from under it: every drop pinging on the metal. |
+| `place_rain_window_loop` | 1 | Rain heard from indoors: muffled outside, with drops tapping on the glass. |
+| `place_wind_loop` | 1 | A light wind: air moving, rising and dropping. |
+| `place_wind_strong_loop` | 1 | A hard wind: gusts that howl round corners, with weight under them. |
+| `place_wind_desert_loop` | 1 | Desert wind: a dry wind with sand hissing along the ground in the gusts. |
+| `place_wind_high_loop` | 1 | Wind high up, on a roof or a mountain: thin, steady and whistling. |
+| `place_crickets_loop` | 1 | Crickets at night: several, each chirping at its own pace. |
+| `place_cicadas_loop` | 1 | Cicadas on a hot day: a hard buzz that swells and sinks from tree to tree. |
+| `place_frogs_loop` | 1 | Frogs at a pond at night: low croaks answering each other and small peepers. |
+| `place_birds_loop` | 1 | Morning birdsong: a handful of small birds calling back and forth. |
+| `place_forest_loop` | 1 | In the woods: leaves moving in the wind and a bird now and then. |
+| `place_city_loop` | 1 | A city by day: the steady rumble of traffic and cars going by a street away. |
+| `place_city_night_loop` | 1 | A city at night: a far-off hum, a sign buzzing and one car now and then. |
+| `place_crowd_loop` | 1 | People in a busy place (a mall, a market, an arcade): many voices, no words. |
+| `place_room_tone_loop` | 1 | A quiet room indoors: the air, and the low hum of something electric. |
+| `place_neon_loop` | 1 | A neon sign or a bad strip light: a thin electric buzz that stutters. |
+| `place_machine_room_loop` | 1 | A factory floor or engine room: a big motor droning, a slow thump and air hissing. |
+| `place_dungeon_drips_loop` | 1 | A dungeon: water dripping into pools, each drop echoing off stone. |
+| `place_cave_loop` | 1 | Deep in a cave: slow heavy air and a low moan in the rock. |
+| `place_sewer_loop` | 1 | A sewer: water running along the channel, drips, and the tunnel ringing. |
+| `place_lava_loop` | 1 | Lava: thick slow bubbles bursting over a deep rumble and a hiss of heat. |
+| `place_river_loop` | 1 | A stream running over stones: a bright babble that never repeats. |
+| `place_waterfall_loop` | 1 | A waterfall or a big fountain: a full steady roar of falling water. |
+| `place_waves_loop` | 1 | The sea on a beach: each wave rolling in, breaking and drawing back through the sand. |
+| `place_underwater_loop` | 1 | Under water: everything dulled, a slow pressure in the ears and bubbles going up. |
+| `place_fire_loop` | 1 | A campfire or a hearth: the low flutter of flames, with wood cracking and popping. |
+| `place_torch_loop` | 1 | A burning torch close by: a small flame fluttering and spitting. |
+| `place_thunder_near` | 3 | Thunder overhead: the sky splitting with a crack, then the long roll after it. |
+| `place_thunder_far` | 3 | Thunder a long way off: no crack, only a low roll that comes and goes. |
+| `place_wind_gust` | 3 | One gust of wind coming through: it rises, whistles a little and drops. |
+| `place_drip` | 4 | One drop of water falling into a pool in an echoing place. |
+| `place_bird_call` | 4 | One bird calling: a short phrase of whistles. |
+| `place_owl` | 3 | An owl at night: soft hollow hoots. |
+| `place_crow` | 3 | A crow: two or three hoarse caws. |
+| `place_wolf_howl` | 3 | A wolf howling far away: the note climbing, holding and falling. |

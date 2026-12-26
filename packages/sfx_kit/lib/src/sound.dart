@@ -49,6 +49,11 @@ const fitSources = <String, List<String>>{
   'ride': ['packages/ride_kit/lib/src', 'apps/character_creator/lib/src'],
   // A car's export data (engine `soundClass`, parts, states).
   'car': ['packages/car_kit/lib/src'],
+  // A dungeon theme or a kind of area (cave, sewer, street, beach).
+  'place': ['packages/room_kit/lib/src'],
+  // A lighting look (weather, time of day, mood) and a light fixture.
+  'look': ['packages/lighting_kit/lib/src'],
+  'light': ['packages/lighting_kit/lib/src'],
   // A weapon family or part.
   'weapon': ['packages/character_kit/lib/src'],
 };
@@ -213,7 +218,7 @@ Rendered render(
   var ch = s.build(k);
   if (s.stereo && ch.length == 1) ch = [ch[0], ch[0]];
   if (!s.stereo && ch.length == 2) ch = [mix(ch)];
-  ch = [for (final c in ch) _dcBlock(c)];
+  ch = [for (final c in ch) _dcBlock(c, loop: s.loop)];
   if (!s.loop) ch = _trimAndFade(ch, keepStart: s.keepStart);
   final target = (groupLoudness[s.group] ?? -18) + s.level;
   // Bring it to its group's loudness. A short, peaky sound would have
@@ -270,13 +275,20 @@ Sig _limit(Sig x) {
   return out;
 }
 
-Sig _dcBlock(Sig x) {
+Sig _dcBlock(Sig x, {bool loop = false}) {
   // One-pole high-pass at 20 Hz, run from a state that starts on the
-  // first sample so it adds no step of its own.
+  // first sample so it adds no step of its own. A loop is run round
+  // once first, so the filter is where it will be when the loop comes
+  // round again and the join stays smooth.
   final out = Float64List(x.length);
   if (x.isEmpty) return out;
   final a = 1 - math.exp(-2 * math.pi * 20 / sampleRate);
   var y = 0.0;
+  if (loop) {
+    for (var i = 0; i < x.length; i++) {
+      y += a * (x[i] - y);
+    }
+  }
   for (var i = 0; i < x.length; i++) {
     y += a * (x[i] - y);
     out[i] = x[i] - y;
