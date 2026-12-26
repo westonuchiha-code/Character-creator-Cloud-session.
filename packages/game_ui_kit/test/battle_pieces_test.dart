@@ -133,6 +133,27 @@ void main() {
     }
   });
 
+  test('the party face pieces are in the kit, their windows blank', () {
+    final all = {for (final p in partyPieces()) p.id: p};
+    expect(all.keys, ['face_badge', 'party_head']);
+    expect({for (final p in plainPieces()) p.id}, containsAll(all.keys));
+    void clear(String id, int x, int y, int w, int h) {
+      for (final (n, f) in all[id]!.frames.indexed) {
+        expect(
+          {
+            for (var j = y; j < y + h; j++)
+              for (var i = x; i < x + w; i++) f.get(i, j),
+          }.length,
+          1,
+          reason: '$id $n',
+        );
+      }
+    }
+
+    clear('face_badge', 6, 6, 16, 16);
+    clear('party_head', 2, 2, 10, 10);
+  });
+
   test('the talking and counting pieces are in the kit, blank where a '
       'game writes', () {
     final all = {for (final p in talkPieces()) p.id: p};
@@ -204,7 +225,12 @@ void main() {
   test('every piece exports and reads back the same', () {
     final dir = Directory.systemTemp.createTempSync('battle_ui');
     addTearDown(() => dir.deleteSync(recursive: true));
-    final pieces = [...battlePieces(), ...explorePieces(), ...talkPieces()];
+    final pieces = [
+      ...battlePieces(),
+      ...explorePieces(),
+      ...talkPieces(),
+      ...partyPieces(),
+    ];
     expect(exportUiKit(dir.path, pieces: pieces), pieces.length);
     for (final p in pieces) {
       final side = jsonDecode(

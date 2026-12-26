@@ -14,7 +14,10 @@ void main(List<String> args) {
   // the talking, choosing and counting pieces.)
   final explore = args.length > 1 && args[1] == 'explore';
   final talk = args.length > 1 && args[1] == 'talk';
-  final made = talk
+  final party = args.length > 1 && args[1] == 'party';
+  final made = party
+      ? partyPieces()
+      : talk
       ? talkPieces()
       : explore
       ? explorePieces()
@@ -73,7 +76,7 @@ void main(List<String> args) {
   UiPiece still(Px p) => UiPiece(id: 'x', group: 'x', frames: [p]);
   var number = 0;
   String tag(String what) => '${++number}  $what';
-  final rows = explore || talk
+  final rows = explore || talk || party
       ? <(String, List<UiPiece>)>[
           for (final p in pieces) (tag(p.id.replaceAll('_', ' ')), [p]),
         ]
@@ -173,13 +176,21 @@ void main(List<String> args) {
       [still(list), still(gauge), still(hits), still(money), still(floor)],
     ));
   }
-  final name = talk
+  final name = party
+      ? 'party_pieces'
+      : talk
       ? 'talk_pieces'
       : explore
       ? 'explore_pieces'
       : 'battle_pieces';
   File('$dir/$name.png').writeAsBytesSync(
-    pngOf(reviewSheet(rows, scale: explore || talk ? 5 : 6, labelWidth: 60)),
+    pngOf(
+      reviewSheet(
+        rows,
+        scale: explore || talk || party ? 5 : 6,
+        labelWidth: 60,
+      ),
+    ),
   );
   stdout.writeln('$dir/$name.png');
 }

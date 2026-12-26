@@ -9,6 +9,7 @@ import 'piece.dart';
 import 'prompts.dart';
 import 'racing_hud.dart';
 import 'racing_styles.dart';
+import 'party_pieces.dart';
 import 'talk_pieces.dart';
 import 'theme.dart';
 import 'windows.dart';
@@ -44,6 +45,7 @@ List<UiPiece> plainPieces() => _plain ??= [
   ...battlePieces(),
   ...explorePieces(),
   ...talkPieces(),
+  ...partyPieces(),
   barFillPiece(),
   pressBlinkPiece(),
   ...racingPlainPieces(),
