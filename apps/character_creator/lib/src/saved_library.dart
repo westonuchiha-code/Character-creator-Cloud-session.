@@ -43,18 +43,44 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
   /// [d]'s id if it is one of [items] (picked from the saves), else null.
   String? savedIdOf(T d) => items.any((x) => identical(x, d)) ? idOf(d) : null;
 
+  /// What the file holds that can't be read (a broken entry, one from a
+  /// later version): kept in it as it is, never dropped.
+  final _unread = <Object?>[];
+  Future<void>? _loading;
+
   int _indexOf(String id) => items.indexWhere((x) => idOf(x) == id);
 
   String _thumbFile(String id) => 'thumb_${thumbKind}_id_$id.png';
 
-  Future<void> load() async {
+  T? _decode(Object? json) {
+    try {
+      return decode(json);
+    } on Object {
+      return null; // (Broken inside: kept in the file, not shown.)
+    }
+  }
+
+  /// Reads the file.
+  Future<void> load() => _loading = _load();
+
+  /// The file read before it is written again: a save made first would
+  /// put the list back without what is in it.
+  Future<void> _read() async {
+    if (!loaded) await (_loading ?? load());
+  }
+
+  Future<void> _load() async {
     final j = await storage.readJson(file);
     items.clear();
+    _unread.clear();
     final fresh = <T>[];
     if (j is Map && j[listKey] is List) {
       for (final e in j[listKey] as List) {
-        final d = decode(e);
-        if (d == null) continue;
+        final d = _decode(e);
+        if (d == null) {
+          _unread.add(e);
+          continue;
+        }
         final id = e is Map ? e['id'] : null;
         if (id is String && _idShape.hasMatch(id) && _indexOf(id) < 0) {
           _ids[d] = id;
@@ -73,8 +99,8 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
       await storage.writeBytes(_thumbFile(idOf(d)), bytes);
       await storage.delete(old);
     }
-    if (fresh.isNotEmpty) await _write();
     loaded = true;
+    if (fresh.isNotEmpty) await _write();
     notifyListeners();
   }
 
@@ -82,6 +108,7 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
     'version': 1,
     listKey: [
       for (final d in items) {...encode(d), 'id': idOf(d)},
+      ..._unread,
     ],
   });
 
@@ -90,6 +117,7 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
   /// replaced; with no id, or one not saved yet, it is a new save.
   /// Returns the id it is saved under.
   Future<String> save(T d, {String? id, List<int>? thumb}) async {
+    if (!loaded) await _read();
     // (A copy of its own, so no two saves are ever one object.)
     final kept = decode(encode(d)) ?? d;
     final key = id != null && _idShape.hasMatch(id) ? id : newSaveId();
@@ -118,6 +146,7 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
 
   /// Deletes [d] (one of [items]) and its picture.
   Future<void> delete(T d) async {
+    if (!loaded) await _read();
     final id = idOf(d);
     items.removeWhere((x) => idOf(x) == id);
     notifyListeners();
