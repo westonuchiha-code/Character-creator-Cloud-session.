@@ -40,6 +40,76 @@ Map<String, Matrix4> clipWorld(MonsterModel m, MonsterClip c, int i) {
   return out;
 }
 
+/// Going from [a] (at its key [from]) to [b]'s start as a game fades one
+/// into the other over [frames] frames, both playing on: the farthest a
+/// corner goes in one frame, and the lowest one goes. The root and the
+/// joints in [cut] are not faded, and the [cut] ones not looked at.
+(double, double) fade(
+  MonsterModel m,
+  MonsterClip a,
+  int from,
+  MonsterClip b,
+  int frames, [
+  Set<String> cut = const {},
+]) {
+  final bind = {for (final j in m.joints) j.name: j.bind};
+  (Vector3, Quaternion) at(MonsterClip c, MonsterJoint j, int i) {
+    final n = c.times.length - 1, k = c.loop ? i % n : math.min(i, n);
+    final r = c.rotations[j.name];
+    final v = j.parent == null ? c.rootPlace : c.places[j.name];
+    return (
+      v == null
+          ? j.bind - bind[j.parent]!
+          : Vector3(v[k * 3], v[k * 3 + 1], v[k * 3 + 2]),
+      r == null
+          ? Quaternion.identity()
+          : Quaternion(r[k * 4], r[k * 4 + 1], r[k * 4 + 2], r[k * 4 + 3]),
+    );
+  }
+
+  var far = 0.0, low = 0.0;
+  List<Vector3>? last;
+  // (Frame -1 is still all [a].)
+  for (var f = -1; f <= frames; f++) {
+    final world = <String, Matrix4>{};
+    for (final j in m.joints) {
+      final whole = j.parent == null || cut.contains(j.name) || frames == 0;
+      final k = f < 0 ? 0.0 : (whole ? 1.0 : f / frames);
+      final (pa, qa) = at(a, j, from + math.max(f, 0));
+      final (pb, qb) = at(b, j, math.max(f, 0));
+      final near = qa.x * qb.x + qa.y * qb.y + qa.z * qb.z + qa.w * qb.w < 0
+          ? -k
+          : k;
+      final q = Quaternion(
+        qa.x * (1 - k) + qb.x * near,
+        qa.y * (1 - k) + qb.y * near,
+        qa.z * (1 - k) + qb.z * near,
+        qa.w * (1 - k) + qb.w * near,
+      )..normalize();
+      final l = Matrix4.compose(pa + (pb - pa) * k, q, Vector3.all(1));
+      world[j.name] = j.parent == null ? l : world[j.parent]! * l;
+    }
+    final now = [
+      for (final p in m.pieces)
+        if (!cut.contains(p.joint))
+          for (var i = 0; i + 2 < p.mesh.positions.length; i += 9)
+            world[p.joint]!.transformed3(
+              Vector3(
+                p.mesh.positions[i],
+                p.mesh.positions[i + 1],
+                p.mesh.positions[i + 2],
+              ),
+            ),
+    ];
+    for (final (i, v) in now.indexed) {
+      low = math.min(low, v.y);
+      if (last != null) far = math.max(far, (v - last[i]).length);
+    }
+    last = now;
+  }
+  return (far, low);
+}
+
 /// The lowest corner of piece [p] under [world].
 double lowest(MonsterPiece p, Matrix4 world) {
   var y = double.infinity;
@@ -362,6 +432,64 @@ void main() {
         );
       }
     }
+  });
+
+  // (What EXPORTS.md tells a game: fade into a move made once over 0.1 s,
+  // into a loop over 0.2 s; stagger, staggered and staggerUp, and hit and
+  // ko, follow on with no fade; ko's last frame stays.)
+  test('from move to move: the fades EXPORTS.md gives', () {
+    final idle = model.clip('battleIdle')!;
+    final shed = (model.facts['phase2Pieces'] as List).cast<String>().toSet();
+    for (final c in model.clips) {
+      if (c.id == 'battleIdle') continue;
+      // Into it, from anywhere in the battle idle.
+      if (c.id != 'entrance') {
+        for (var i = 0; i < idle.times.length - 1; i += 15) {
+          final (far, low) = fade(model, idle, i, c, c.loop ? 6 : 3);
+          expect(far, lessThan(c.loop ? 2.2 : 1.6), reason: '${c.id} $i');
+          expect(low, greaterThan(-0.2), reason: '${c.id} $i');
+        }
+      }
+      // And back out of the ones that end standing.
+      if (c.loop || {'ko', 'stagger', 'knockback'}.contains(c.id)) continue;
+      final cut = switch (c.id) {
+        'attackThrow' => {'p_scrap_lump'},
+        'phase2' => shed,
+        _ => <String>{},
+      };
+      final end = c.times.length - 1;
+      final (far, low) = fade(model, c, end, idle, 6, cut);
+      expect(far, lessThan(0.15), reason: c.id);
+      expect(low, greaterThan(-0.03), reason: c.id);
+      expect(fade(model, c, end, idle, 0, cut).$1, greaterThan(0.5));
+    }
+    for (final (a, b) in [
+      ('stagger', 'staggered'),
+      ('staggered', 'staggerUp'),
+      ('hit', 'ko'),
+    ]) {
+      final from = model.clip(a)!;
+      final (far, _) = fade(
+        model,
+        from,
+        from.times.length - 1,
+        model.clip(b)!,
+        0,
+      );
+      expect(far, lessThan(0.1), reason: '$a to $b');
+    }
+    // The bare frame it leaves standing in its scrap.
+    final ko = model.clip('ko')!;
+    final end = clipWorld(model, ko, ko.times.length - 1);
+    var top = 0.0;
+    for (final p in model.pieces) {
+      final pos = p.mesh.positions;
+      for (var i = 0; i + 2 < pos.length; i += 3) {
+        final v = Vector3(pos[i], pos[i + 1], pos[i + 2]);
+        top = math.max(top, end[p.joint]!.transformed3(v).y);
+      }
+    }
+    expect(top, closeTo(5.1, 0.1));
   });
 
   test('death: every loose piece lets go and comes to lie on the ground', () {
