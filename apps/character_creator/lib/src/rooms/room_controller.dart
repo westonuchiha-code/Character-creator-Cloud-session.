@@ -50,6 +50,8 @@ class RoomController extends ChangeNotifier with SaveSlots {
     if (_undo.length > history) _undo.removeAt(0);
     _redo.clear();
     _design = d;
+    // (A smaller room: the cursor stays in it.)
+    clampCursor();
     notifyListeners();
   }
 
@@ -80,13 +82,24 @@ class RoomController extends ChangeNotifier with SaveSlots {
     _undo.clear();
     _redo.clear();
     _design = repairRoom(d);
+    _letGo();
+    chosenMark = null;
+    building = null;
+    logicPick = null;
+    cursorLevel = 0;
+    clampCursor();
+    notifyListeners();
+  }
+
+  /// The room under the hand is another one (loaded, undone, redone):
+  /// nothing of the one before stays in hand, and a brush stroke ends.
+  void _letGo() {
     held = null;
     heldOpening = null;
     heldSpot = null;
+    heldMark = null;
     _incoming = const [];
-    logicPick = null;
-    cursorLevel = 0;
-    notifyListeners();
+    endStroke();
   }
 
   void _step(
@@ -98,10 +111,8 @@ class RoomController extends ChangeNotifier with SaveSlots {
     final (d, s) = from.removeLast();
     _design = d;
     slot = s;
-    held = null;
-    heldOpening = null;
-    heldSpot = null;
-    _incoming = const [];
+    _letGo();
+    clampCursor();
     notifyListeners();
   }
 

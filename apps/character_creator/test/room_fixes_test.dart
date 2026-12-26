@@ -53,6 +53,53 @@ void main() {
     }
   });
 
+  test('a load or an undo leaves nothing of the other room in hand', () {
+    final c = RoomController(area);
+    c
+      ..cursorX = 30
+      ..cursorZ = 30;
+    expect(c.addMark(MarkKind.start), isTrue);
+    expect(c.markAction(), isTrue);
+    expect(c.heldMark, 0);
+    c.load(const RoomDesign(name: 'Small', width: 8, depth: 8));
+    expect((c.heldMark, c.chosenMark), (null, null));
+    expect((c.cursorX, c.cursorZ), (7, 7), reason: 'in the room');
+
+    // A smaller room, and an undo back to one: the cursor stays in it.
+    c.set(c.design.copyWith(width: 16));
+    c.cursorX = 15;
+    c.undo();
+    expect(c.cursorX, 7);
+    c.redo();
+    c.cursorX = 15;
+    c.set(c.design.copyWith(width: 8));
+    expect(c.cursorX, 7);
+
+    // A spot in hand, then undo: it is not put down in the other step.
+    c
+      ..load(area)
+      ..addMark(MarkKind.start)
+      ..cursorX = 20
+      ..addMark(MarkKind.exit)
+      ..markAction();
+    expect(c.heldMark, 1);
+    c.undo();
+    expect(c.heldMark, isNull);
+  });
+
+  test('a brush stroke ends with an undo: the next dab can be undone', () {
+    final c = RoomController(area)..makeTerrain();
+    final flat = c.design;
+    expect(c.sculptAt(0, 0), isTrue);
+    c.undo();
+    expect(c.design, flat);
+    // (The finger still down: the drag goes on.)
+    expect(c.sculptAt(0.5, 0, stroke: true), isTrue);
+    expect(c.canUndo, isTrue);
+    c.undo();
+    expect(c.design, flat);
+  });
+
   /// The Room Creator on [d], on page [page].
   Future<(RoomHomeState, RoomLibrary, ShellServices)> pump(
     WidgetTester tester,
