@@ -106,6 +106,9 @@ const _joins = [
   ('counterBeckon', 'counterStand'),
   ('counterStand', 'counterHand'),
   ('counterHand', 'counterStand'),
+  ('boxIdle', 'boxPutDown'),
+  ('boxPickUp', 'boxIdle'),
+  ('boxPutDown', 'boxPickUp'),
 ];
 
 /// The moves whose hands rest on a counter, and when (seconds; null: to
@@ -181,7 +184,9 @@ void main() {
           // Nothing under the floor.
           expect(_lowest(c), greaterThan(-0.02 * k), reason: at);
           // A foot flat on the floor stays where it stands.
-          if (before != null) {
+          // (a walk on the spot is the one move the floor goes by under:
+          // its clip says how fast, `rootSpeed`)
+          if (before != null && e.made == null) {
             for (final f in ['footL', 'footR']) {
               final a = before[f]!, b = w[f]!;
               final stand = c.joints[f]!;
@@ -281,12 +286,10 @@ void main() {
         // bench, a broom keeps its length between the hands, and under a
         // vehicle nothing of the arms or the head is up through it.
         if (e.group == 'townWork') {
-          final tool = e.held.first;
           final hits = [
             for (final (name, at) in e.cues)
               if (name == 'hit') at,
           ];
-          double? between;
           for (var i = 0; i < n; i++) {
             final t = e.duration * i / n;
             restPose(c);
@@ -314,11 +317,6 @@ void main() {
               );
               expect(l.z, greaterThan(bench.z - bench.d / 2), reason: why);
             }
-            if (tool.hand == 'both') {
-              final d = (l - r).length;
-              between ??= d;
-              expect(d, closeTo(between, 0.06), reason: '$why at $t: broom');
-            }
             if (e.id == 'underCarWork') {
               final under = e.furniture[1].top;
               for (final j in ['handL', 'handR', 'lowerArmL', 'lowerArmR']) {
@@ -339,6 +337,155 @@ void main() {
           }
           for (final (_, at) in e.cues) {
             expect(at, inInclusiveRange(0, e.duration), reason: why);
+          }
+        }
+        // A thing in both hands keeps them the same way apart while it
+        // is held.
+        for (final h in e.held) {
+          if (h.hand != 'both') continue;
+          double? between;
+          for (var i = 0; i < n; i++) {
+            final t = e.duration * i / n;
+            if (t < (h.take ?? 0) + 0.3 || t > (h.release ?? 1e9) - 0.05) {
+              continue;
+            }
+            restPose(c);
+            clip.apply(t);
+            final w = _worlds(c);
+            final d =
+                (w['handL']!.getTranslation() - w['handR']!.getTranslation())
+                    .length /
+                k;
+            between ??= d;
+            expect(
+              d,
+              closeTo(between, 0.06),
+              reason: '$why at $t: both hands on the ${h.item}',
+            );
+          }
+        }
+        // With things: the radio at the mouth, the binoculars at the
+        // eyes, the hands over the keys, the box before the belly and
+        // down on the floor, the stroking hand at the animal, the throw
+        // from behind the shoulder to ahead of it.
+        if (e.group == 'townThings') {
+          Map<String, Vector3> at(double t) {
+            restPose(c);
+            clip.apply(t);
+            final w = _worlds(c);
+            return {
+              for (final j in ['handL', 'handR', 'head', 'chest', 'hips'])
+                j: w[j]!.getTranslation() / k,
+            };
+          }
+
+          for (var i = 0; i < n; i++) {
+            final t = e.duration * i / n;
+            final p = at(t);
+            final l = p['handL']!, r = p['handR']!, head = p['head']!;
+            if (e.id == 'radioTalk') {
+              // (up by the face all through: over the chest, ahead of it)
+              expect(
+                r.y,
+                greaterThan(p['chest']!.y - 0.08),
+                reason: '$why at $t',
+              );
+              expect(r.z, greaterThan(p['chest']!.z), reason: '$why at $t');
+            }
+            if (e.id == 'binocularsLook') {
+              for (final h in [l, r]) {
+                // (up at the eyes: over the neck, before the face)
+                expect(h.y, greaterThan(head.y), reason: '$why at $t');
+                expect(h.y, lessThan(head.y + 0.4), reason: '$why at $t');
+              }
+            }
+            if (e.id == 'typeStand') {
+              final keys = e.furniture.first;
+              for (final h in [l, r]) {
+                expect(
+                  h.y - keys.top,
+                  inInclusiveRange(0.0, 0.1),
+                  reason: '$why at $t: over the keys',
+                );
+                expect(
+                  h.z,
+                  greaterThan(keys.z - keys.d / 2 - 0.08),
+                  reason: why,
+                );
+              }
+            }
+            if (e.id == 'boxIdle' || e.id == 'boxWalk' || e.id == 'mapRead') {
+              // (held before the body, between the hips and the chin)
+              for (final h in [l, r]) {
+                expect(
+                  h.z,
+                  greaterThan(p['hips']!.z + 0.1),
+                  reason: '$why at $t',
+                );
+                expect(h.y, greaterThan(p['hips']!.y), reason: '$why at $t');
+                expect(h.y, lessThan(head.y), reason: '$why at $t');
+              }
+            }
+          }
+          if (e.id == 'radioTalk') {
+            // (nearer the mouth while she talks than while she listens;
+            // a big head keeps the wrist further from its joint)
+            final talk = at(1.2), listen = at(3.3);
+            expect(
+              (talk['handR']! - talk['head']!).length,
+              lessThan((listen['handR']! - listen['head']!).length - 0.05),
+              reason: why,
+            );
+          }
+          if (e.id == 'boxPutDown') {
+            final h = e.held.first;
+            final p = at(h.release!);
+            // (the hands are on the box's sides as it stands on the floor,
+            // as near as the arms reach)
+            for (final j in ['handL', 'handR']) {
+              expect(
+                p[j]!.y,
+                lessThan(0.4),
+                reason: '$why: $j down at the box',
+              );
+              expect(p[j]!.z, greaterThan(0.1), reason: '$why: $j');
+            }
+            final end = at(e.duration - 1e-5);
+            expect(end['handR']!.y, greaterThan(0.6), reason: '$why: up again');
+          }
+          if (e.id == 'petAnimal') {
+            final (x, y, z) = e.workAt!;
+            for (final (_, t) in e.cues) {
+              final r = at(t + 0.2)['handR']!;
+              expect(
+                (r - Vector3(x, y, z)).length,
+                lessThan(0.25),
+                reason: '$why: the hand on the animal at $t',
+              );
+            }
+          }
+          if (e.id == 'throwWindup') {
+            final back = at(0.8), go = at(e.held.first.release!);
+            expect(
+              back['handR']!.z,
+              lessThan(back['chest']!.z - 0.1),
+              reason: '$why: pulled back',
+            );
+            expect(
+              back['handR']!.y,
+              greaterThan(back['chest']!.y),
+              reason: '$why: pulled back and up',
+            );
+            expect(
+              go['handR']!.z,
+              greaterThan(go['chest']!.z + 0.2),
+              reason: '$why: let go ahead',
+            );
+            expect(
+              go['handR']!.z - back['handR']!.z,
+              greaterThan(0.6),
+              reason: '$why: a long throw',
+            );
           }
         }
         // Shops: the hand that stays on the counter is on it; a wave is
@@ -477,6 +624,10 @@ void main() {
       expect(x['scene'], 'field', reason: e.id);
       // (gear is put away for them: gear_state.dart)
       expect(gearStowed(e.id, Loadout.swordShield), isTrue, reason: e.id);
+      // (the walk with a box says how fast the root goes)
+      if (e.id == 'boxWalk') {
+        expect(x['rootSpeed'] as num, inInclusiveRange(0.4, 1.2));
+      }
       final every = x['everyday'] as Map<String, Object?>;
       expect(every['scale'] as num, closeTo(k, 1e-3));
       final furniture = every['furniture'] as List;
@@ -518,12 +669,20 @@ void main() {
         expect(g['item'], h.item);
         expect(g['hand'], h.hand);
         expect(g['attach'], h.hand == 'left' ? 'grip_L' : 'grip_R');
+        if (h.size case (final sw, final sh, final sd)?) {
+          final size = g['size'] as List;
+          expect(size[0] as num, closeTo(sw * k, 1e-3), reason: e.id);
+          expect(size[1] as num, closeTo(sh * k, 1e-3), reason: e.id);
+          expect(size[2] as num, closeTo(sd * k, 1e-3), reason: e.id);
+        }
         if (h.take != null && h.release != null) {
           expect(g['take'] as num, lessThan(g['release'] as num));
         }
         final hands = x['hands'] as Map;
-        if (h.hand != 'left') expect(hands['R'], 'fist', reason: e.id);
-        if (h.hand != 'right') expect(hands['L'], 'fist', reason: e.id);
+        // (a holding hand is a fist; flat on a box's sides it is not)
+        final shape = h.open ? isNot('fist') : equals('fist');
+        if (h.hand != 'left') expect(hands['R'], shape, reason: e.id);
+        if (h.hand != 'right') expect(hands['L'], shape, reason: e.id);
       }
     }
   });

@@ -9,7 +9,11 @@
 //    sweeping, hammering;
 //  * shops (moves_everyday_shop.dart): behind a counter with the hands
 //    on it, waving a customer over, handing something across, wiping a
-//    glass, cooking at a stove.
+//    glass, cooking at a stove;
+//  * with things (moves_everyday_things.dart): a hand radio, a map,
+//    typing standing up, binoculars, carrying a box (standing, walking,
+//    putting it down, picking it up), petting an animal, a throw with a
+//    pull first.
 //
 // The body is scored from where the weight is (moves_body.dart: the feet
 // stay where they are put). Each move is played at furniture, and says
@@ -26,10 +30,12 @@ import 'package:engine3d/engine3d.dart';
 import 'hand_place.dart' show HandAim, HandGoal, HandScene;
 import 'moves.dart';
 import 'moves_body.dart';
+import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'rig.dart';
 
 part 'moves_everyday_shop.dart';
+part 'moves_everyday_things.dart';
 part 'moves_everyday_work.dart';
 
 /// A piece of furniture a move is played at: its [kind], the middle of
@@ -56,8 +62,17 @@ class Held {
     this.release,
     this.from,
     this.to,
+    this.size,
+    this.open = false,
   });
   final String item, hand;
+
+  /// Held with open hands (flat on a box's sides), not in a fist.
+  final bool open;
+
+  /// How big the thing is the hands are placed for, where that matters
+  /// (a box, a map: wide between the hands, tall, deep; base figure).
+  final (double, double, double)? size;
   final double? take, release;
   final (double, double, double)? from, to;
 }
@@ -80,11 +95,16 @@ class Everyday {
     this.group = 'townRest',
     this.workAt,
     this.cues = const [],
+    this.made,
   });
   final String id, label;
   final double duration;
   final bool loop;
   final BodyScore score;
+
+  /// The move itself where it is not played from [score] (a walk made
+  /// by moves_gait.dart); the hands are placed on it all the same.
+  final Move Function()? made;
   final HandAim? left, right;
   final List<Furniture> furniture;
   final List<Held> held;
@@ -968,6 +988,7 @@ final everydayAll = <Everyday>[
   ...everydayRest,
   ...everydayWork,
   ...everydayShop,
+  ...everydayThings,
 ];
 
 /// The everyday moves by id.
@@ -981,6 +1002,7 @@ final everydayGroups = <(String, List<String>)>[
   ('Everyday: bar and rest', [for (final e in everydayRest) e.id]),
   ('Everyday: work', [for (final e in everydayWork) e.id]),
   ('Everyday: shops', [for (final e in everydayShop) e.id]),
+  ('Everyday: with things', [for (final e in everydayThings) e.id]),
 ];
 
 /// The hands hand_place.dart puts for each ([HandAim]s).
@@ -1007,12 +1029,13 @@ final everydayHands =
 /// The everyday moves as played.
 final everydayMoves = <Move>[
   for (final e in everydayAll)
-    humanMove(
-      scoredMove(
-        Move(e.id, e.label, e.duration, const [], loop: e.loop),
-        e.score,
-      ),
-    ),
+    e.made?.call() ??
+        humanMove(
+          scoredMove(
+            Move(e.id, e.label, e.duration, const [], loop: e.loop),
+            e.score,
+          ),
+        ),
 ];
 
 /// A figure's size against the base figure's: its furniture is this much
@@ -1067,6 +1090,7 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
               'release': ?h.release,
               if (h.from case final p?) 'from': p3(p),
               if (h.to case final p?) 'to': p3(p),
+              if (h.size case final p?) 'size': p3(p),
             },
         ],
     },
@@ -1076,8 +1100,9 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
 /// The hand shapes move [id] is posed for where a hand holds something
 /// (`L`, `R`: `fist`); empty for a move that holds nothing.
 Map<String, String> everydayHandShapes(String id) => {
-  for (final h in everydayById[id]?.held ?? const <Held>[]) ...{
-    if (h.hand != 'left') 'R': 'fist',
-    if (h.hand != 'right') 'L': 'fist',
-  },
+  for (final h in everydayById[id]?.held ?? const <Held>[])
+    if (!h.open) ...{
+      if (h.hand != 'left') 'R': 'fist',
+      if (h.hand != 'right') 'L': 'fist',
+    },
 };

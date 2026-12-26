@@ -236,6 +236,8 @@ const _things = <String, (double, double, double, (double, double, double))>{
   'cloth': (0.05, 0.03, 0.03, (0, 0, 0)),
   'pan': (0.025, 0.17, 0.05, (0.26, 0.26, 1)),
   'spoon': (0.02, 0.2, 0.05, (0, 0, 0)),
+  'radio': (0.045, 0.1, 0.05, (0, 0, 0)),
+  'thrown': (0.06, 0.03, 0.03, (0, 0, 0)),
   'broom': (0.025, 0.42, 0.93, (0.3, 0.07, -1)),
 };
 
@@ -255,6 +257,62 @@ List<Node> _held(
         (h.release == null || t <= h.release!);
     final (thick, up, down, head) =
         _things[h.item] ?? (0.05, 0.08, 0.08, (0.0, 0.0, 0.0));
+    if (h.size case (final w, final tall, final deep)?) {
+      // A thing held between the hands: drawn midway between them,
+      // turned as the line from one to the other; or standing where it
+      // is put down.
+      if (!inHand) {
+        final at = t < (h.take ?? 0) ? h.from : h.to;
+        if (at == null) continue;
+        out.add(
+          _box(
+            at.$1 * k,
+            (at.$2 + tall / 2) * k,
+            at.$3 * k,
+            w * k,
+            tall * k,
+            math.max(deep, 0.01) * k,
+            0xFFC9A26B,
+          ),
+        );
+        continue;
+      }
+      Vector3 grip(String side) {
+        Matrix4? m;
+        root.visit(Matrix4.identity(), (n, w) {
+          if (identical(n, joints['hand$side'])) m = w.clone();
+        });
+        final r = m!.getRotation();
+        final s = side == 'L' ? 1.0 : -1.0;
+        return m!.getTranslation() +
+            (r.getColumn(0)..normalize()) * (-s * 0.045 * k) +
+            (r.getColumn(1)..normalize()) * (-0.07 * k);
+      }
+
+      final l = grip('L'), r = grip('R');
+      final across = l - r;
+      final flat = h.item == 'map';
+      out.add(
+        Node(
+          mesh: boxMesh(
+            (w - 0.05) * k,
+            (flat ? 0.01 : tall) * k,
+            (flat ? tall : deep) * k,
+            split: 1,
+          ),
+          material: Surface(color: 0xFFC9A26B),
+          position:
+              (l + r) / 2 + Vector3(0, (h.item == 'box' ? 0.05 : 0) * k, 0),
+          rotation:
+              Quaternion.axisAngle(
+                Vector3(0, 1, 0),
+                math.atan2(-across.z, across.x),
+              ) *
+              Quaternion.axisAngle(Vector3(1, 0, 0), flat ? -0.8 : 0),
+        ),
+      );
+      continue;
+    }
     if (!inHand) {
       final at = t < (h.take ?? 0) ? h.from : h.to;
       if (at == null) continue;
