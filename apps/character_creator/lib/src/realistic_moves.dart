@@ -12,14 +12,23 @@ import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 
 import 'glb_moves.dart';
+import 'moves/gear_moves.dart' show gearMove;
+import 'moves/moves.dart' show Move, moveById;
 import 'moves/moves_remix.dart' show climbIds, rigSpecs;
 import 'moves/rig.dart';
 import 'moves/spacing.dart' show measureClosely;
+import 'realistic_arms.dart';
 
 /// A skeleton of [body]'s joints with its skin on it (one mesh,
 /// `skin:body`, as the base set's rigs have theirs), for the moves to be
 /// played on.
-Character realisticRig(RealisticBody body) {
+///
+/// [hands]: the hand shape it has on each side (`L`, `R`; the straight
+/// one otherwise), so a fist laid on the chest is measured as a fist.
+Character realisticRig(
+  RealisticBody body, {
+  Map<String, String> hands = const {},
+}) {
   final at = facetBindJoints(body.spec);
   final root = Node(name: 'actor');
   final joints = <String, Node>{};
@@ -38,7 +47,7 @@ Character realisticRig(RealisticBody body) {
   // what they mean on any other. The moves measure the body as it is
   // bound (how long a hand is, where its palm lies, how thick an arm):
   // so it is bound here as the joints stand, not in the A.
-  final skin = body.skin;
+  final skin = body.skinWith(hands);
   final bind = realisticBind(body.spec);
   final down = [
     for (final j in facetJoints)
@@ -97,19 +106,119 @@ Character realisticRig(RealisticBody body) {
   );
   rigSpecs[rig] = body.spec;
   measureClosely(root);
+  _bodyOf[rig] = body;
   return rig;
 }
 
+final _bodyOf = Expando<RealisticBody>();
+
+/// The rigs of a figure with its hands closed, by their shapes.
+final _handed = Expando<Map<String, Character>>();
+
+/// What a closing hand closes to in move [id]: round a rung, a rope or a
+/// handle, over an edge or a thing given, a fist otherwise.
+String _closedHand(String id) => switch (id) {
+  'ladderClimb' || 'ladderClimbTop' || 'ropeClimb' => 'grip',
+  'doorOpen' || 'doorPull' => 'grip',
+  'wallClimb' || 'giveItem' || 'receiveItem' => 'grab',
+  _ when id.startsWith('ledge') => 'grab',
+  _ => 'fist',
+};
+
+/// How far a hand is closed ('fistL' / 'fistR', 0 to 1) as one of its
+/// shapes: these figures' hands are swapped, never squashed.
+String _handAt(double closed, String id) => switch (closed) {
+  >= 0.5 => _closedHand(id),
+  >= 0.3 => 'relaxed',
+  _ => 'open',
+};
+
+/// The shapes [m]'s hands take as it plays: at its start, and each change
+/// after it.
+({Map<String, String> first, List<HandChange> then}) _handsIn(Move m) {
+  final first = <String, String>{};
+  final then = <HandChange>[];
+  for (final side in const ['L', 'R']) {
+    final at = [for (final k in m.keys) (k.$1, k.$2['fist$side']?.$1 ?? 0)];
+    if (at.every((k) => k.$2 == 0)) continue;
+    var was = first[side] = _handAt(at.first.$2, m.id);
+    for (var i = 1; i < at.length; i++) {
+      final (a, from) = at[i - 1];
+      final (b, to) = at[i];
+      final n = math.max(1, ((b - a) * glbClipFps).round());
+      for (var k = 1; k <= n; k++) {
+        final now = _handAt(from + (to - from) * k / n, m.id);
+        if (now == was) continue;
+        was = now;
+        then.add((at: a + (b - a) * k / n, hand: side, shape: now));
+      }
+    }
+  }
+  then.sort((a, b) => a.at.compareTo(b.at));
+  return (first: first, then: then);
+}
+
+/// [m] without the squashing of its hands ('fistL', 'fistR').
+Move _unsquashed(Move m) => Move(
+  m.id,
+  m.label,
+  m.duration,
+  [
+    for (final (t, pose) in m.keys)
+      (
+        t,
+        {
+          for (final e in pose.entries)
+            if (e.key != 'fistL' && e.key != 'fistR') e.key: e.value,
+        },
+      ),
+  ],
+  loop: m.loop,
+  rig: m.rig,
+  levelFeet: m.levelFeet,
+  grounded: m.grounded,
+  floorSlack: m.floorSlack,
+);
+
 /// Move [id] baked for [rig] (a [realisticRig]) as a named animation, as
 /// every character's are (`bakeGlbClip`).
-FacetClip bakeRealisticClip(String id, Character rig) => bakeGlbClip(
-  id,
-  rig,
-  settle:
-      climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride')
-      ? null
-      : (clip) => keptOnFloor(clip, rig),
-);
+///
+/// Its hands close by taking another shape (EXPORTS.md, Hands): each clip
+/// says which it starts with (`hands`) and when it changes
+/// (`handChanges`), and is posed with the hand it closes to.
+FacetClip bakeRealisticClip(String id, Character rig) {
+  final hands = _handsIn(gearMove(moveById(id)!));
+  var on = rig;
+  final body = _bodyOf[rig];
+  if (hands.first.isNotEmpty && body?.ps2 != null) {
+    // (Posed with the most closed shape it takes.)
+    int closed(String s) => const ['open', 'relaxed'].indexOf(s) % 3;
+    final shapes = {...hands.first};
+    for (final h in hands.then) {
+      if (closed(h.shape) > closed(shapes[h.hand]!)) shapes[h.hand] = h.shape;
+    }
+    on = (_handed[rig] ??= {})['$shapes'] ??= realisticRig(
+      body!,
+      hands: shapes,
+    );
+  }
+  return bakeGlbClip(
+    id,
+    on,
+    ready: body?.ps2 == null ? null : _unsquashed,
+    handShapes: body?.ps2 == null
+        ? null
+        : {'L': 'open', 'R': 'open', ...hands.first},
+    handChanges: body?.ps2 == null ? const [] : hands.then,
+    settle:
+        climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride')
+        ? null
+        : (clip) => keptOnFloor(
+            armsPassIn.contains(id) ? armsApart(clip, on) : clip,
+            on,
+          ),
+  );
+}
 
 /// [clip] with nothing of the figure under the floor. The moves keep feet
 /// and knees on it by a shoe and a knee guessed from the ankle; this

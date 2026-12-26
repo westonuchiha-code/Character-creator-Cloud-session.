@@ -4045,7 +4045,10 @@ What a character is:
   shoe, a flare at the ankle.
 - **Block hands**: rough, chunky hands as the games of that time had
   them, with the fingers and knuckles painted on. Each hand shape is a
-  model of its own, swapped in; no hand is ever bent into another.
+  model of its own, swapped in; no hand is ever bent into another. The
+  moves do it by themselves: a guard shows fists, a ladder two gripping
+  hands that open to reach, a ledge two hands hooked over it, and the file
+  tells a game which hand to show when.
 - **Hand shapes**, the same set, under the same names, as the Character
   Creator's (section 21, Hands), swapped the same way: Straight (the
   open hand: waving, a handshake), Fist (one solid block; a sword, bat or

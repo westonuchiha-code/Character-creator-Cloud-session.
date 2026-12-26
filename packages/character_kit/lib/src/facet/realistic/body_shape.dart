@@ -1620,6 +1620,17 @@ class RFit {
 
 // ----------------------------------------------------------- a body
 
+/// A body's skin: its corners' places, normals and picture places, its
+/// triangles, and each corner's joints and weights (four a corner).
+typedef RealisticSkin = ({
+  Float32List pos,
+  Float32List nor,
+  Float32List uv,
+  Uint32List idx,
+  Uint16List joints,
+  Float32List weights,
+});
+
 /// A realistic body, built: its pieces, each skinned to the skeleton's
 /// joints (`facetJoints`' numbers), bound with the arms in an A.
 class RealisticBody {
@@ -1980,15 +1991,30 @@ class RealisticBody {
 
   /// The skin's corners as one list (for the moves to be measured on):
   /// places, normals, joints and weights, and the triangles.
-  ({
-    Float32List pos,
-    Float32List nor,
-    Float32List uv,
-    Uint32List idx,
-    Uint16List joints,
-    Float32List weights,
-  })
-  get skin {
+  RealisticSkin get skin => skinWith(const {});
+
+  /// [skin] with other hands: on side `L` or `R` the shape of that name
+  /// (`ps2HandShapes`) in place of the straight one it is built with (a
+  /// low-poly figure only; the earlier bodies have the one).
+  RealisticSkin skinWith(Map<String, String> hands) {
+    final low = ps2;
+    final parts = low == null || hands.values.every((h) => h == 'open')
+        ? this.parts
+        : [
+            for (final p in this.parts)
+              if (p.zone == 'body')
+                low.part(
+                  spec,
+                  hands: false,
+                  face: false,
+                  shape: design.shape,
+                  tweaks: design.tweaks,
+                )
+              else
+                p,
+            for (final h in low.handParts(spec))
+              if (h.shape.name == (hands[h.side] ?? 'open')) h.part,
+          ];
     final pos = <double>[], nor = <double>[], uv = <double>[];
     final idx = <int>[], ji = <int>[], jw = <double>[];
     for (final p in parts) {

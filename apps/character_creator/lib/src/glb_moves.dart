@@ -318,7 +318,10 @@ Map<String, Quaternion> glbStand(FacetModel model, WeaponModel? rightHand) =>
 /// and [bigLeft]: how oversized the carried gear is ([carriedBigness]):
 /// held that much further out, as the stage holds it. [settle]: a last
 /// word on the clip as built for this figure, before anything is read off
-/// it (the realistic bodies' [keptOnFloor]).
+/// it (the realistic bodies' [keptOnFloor]). [ready]: the move as this
+/// figure plays it, before it is built; [handChanges]: when a hand takes
+/// another shape as it plays (both for figures whose hands close by
+/// swapping shapes, not by being squashed: realistic_moves.dart).
 FacetClip bakeGlbClip(
   String id,
   Character rig, {
@@ -331,8 +334,10 @@ FacetClip bakeGlbClip(
   double bigLeft = 0,
   Map<String, String>? handShapes,
   AnimationClip Function(AnimationClip clip)? settle,
+  Move Function(Move move)? ready,
+  List<HandChange> handChanges = const [],
 }) {
-  final m = gearMove(
+  final geared = gearMove(
     moveById(id)!,
     sword: sword,
     shield: shield,
@@ -340,6 +345,7 @@ FacetClip bakeGlbClip(
     bigRight: bigRight,
     bigLeft: bigLeft,
   );
+  final m = ready?.call(geared) ?? geared;
   final built = buildClip(m, rig);
   final clip = settle?.call(built) ?? built;
   final d = m.duration;
@@ -508,6 +514,12 @@ FacetClip bakeGlbClip(
         // (the left fist on a staff brush's second grip)
         if (paint != null && paint.two) 'L': HandShape.fist.name,
       },
+      // (A hand that opens or closes on the way: when, and to what.)
+      if (handChanges.isNotEmpty)
+        'handChanges': [
+          for (final h in handChanges)
+            {'at': _r(h.at), 'hand': h.hand, 'shape': h.shape},
+        ],
       // What it expects on which attach node (a game attaches the gear's
       // own .glb there; none: bare hands).
       'carry': loadoutCarry(
@@ -624,6 +636,9 @@ double climbSpeed(Map<String, List<Vector3>> feet, List<double> times) {
 const shieldArmChain = ['hips', 'spine', 'chest', 'upperArmL', 'lowerArmL'];
 
 double _r(double v) => (v * 10000).round() / 10000;
+
+/// A hand (`L`, `R`) taking another shape [at] seconds into a clip.
+typedef HandChange = ({double at, String hand, String shape});
 
 /// The hand shapes (`L`, `R`: [HandShape] names) loadout [l] holds its
 /// gear with: a sword in a fist, a vape wand in the cup hand, the rest open.

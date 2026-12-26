@@ -14,6 +14,9 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import 'hands_shown.dart';
+
 import 'package:material_ui/material_ui.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/ps2_moves');
@@ -66,9 +69,8 @@ void main() {
     const tile = 230.0, gap = 4.0, label = 20.0, across = 2;
     const views = [0.0, 1.5708, 2.5];
     for (final sex in _sexes.split(',')) {
-      final model = await loadGltfModel(
-        File('$_out/ps2_moves_$sex.glb').readAsBytesSync(),
-      );
+      final glb = File('$_out/ps2_moves_$sex.glb').readAsBytesSync();
+      final models = <String, GltfModel>{};
       final rows = (want.length / across).ceil();
       final cell = views.length * tile + 14;
       final w = (across * cell).round();
@@ -83,6 +85,10 @@ void main() {
         final x0 = (i % across) * cell,
             y0 = (i ~/ across) * (tile + label + gap);
         _text(canvas, '$id  ${at}s', x0, y0 + 2, views.length * tile, 13);
+        final hands = handsAt(glb, id, at);
+        final model = models['$hands'] ??= await loadGltfModel(
+          withHands(glb, hands),
+        );
         model.animations[id]!.apply(at);
         // (Follow the body: a move may lie down or leave the ground.)
         final hips = _find(model.node, 'hips')!.position;

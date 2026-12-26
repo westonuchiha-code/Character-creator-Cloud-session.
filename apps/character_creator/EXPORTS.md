@@ -299,6 +299,18 @@ bottle: `R: fist`), the loadout's in another loadout's variants (see
 Loadouts below). A mesh's extras: `part: hand`, `hand` (`L`, `R`),
 `handShape`, `visible`, and `optional: true` on a gesture hand.
 
+A non-anime (low-poly) figure's clips say more: its hands close by taking
+another shape, never by being squashed (no clip scales a hand joint). A
+clip's `hands` is what each hand is when it starts (`fist` in a guard,
+`relaxed` in an easy stance), and `handChanges`, where a hand opens or
+closes on the way, is a list in time order of `{at, hand, shape}`: at `at`
+seconds, `hand` (`L`, `R`) becomes `shape` (`grip` on a rung, a rope or a
+door's handle, `grab` over a ledge or round a thing given, `fist`
+otherwise, and back to `relaxed` or `open`). When the clip starts again, so
+do its `hands`. A game that reads only `hands` still looks right at the
+start. `test/realistic_hand_shapes_test.dart` reads it back from the
+file.
+
 character_kit's stage does the same with no rebuild:
 `FacetCharacter.setHandShape(side, shape)` (`side` `L` or `R`, one of
 `facetHandShapes`) puts that shape's node on the figure in place of the
