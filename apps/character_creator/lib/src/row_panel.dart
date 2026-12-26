@@ -1521,19 +1521,27 @@ class _ChoiceTile extends StatelessWidget {
         : Cc.line;
     final small = width < 110;
     final note = choice.note;
+    final words = note == null ? choice.label : '${choice.label}\n$note';
+    final ink = sel
+        ? Cc.ink
+        : note != null
+        ? Cc.dim
+        : Cc.text;
+    // (Under a picture there is one height for the name: a long one is set
+    // smaller, so two things never read as the same "Handheld game...".
+    // A card without a picture grows with its name.)
+    final (points, lines) = picture
+        ? cardNameSize(context, words, width - 2 * 3 - 2 * 3, small)
+        : (small ? 13.0 : 16.0, 4);
     final label = Text(
-      note == null ? choice.label : '${choice.label}\n$note',
-      maxLines: 2,
+      words,
+      maxLines: lines,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
       style: Cc.label(
-        small ? 13 : 16,
-        color: sel
-            ? Cc.ink
-            : note != null
-            ? Cc.dim
-            : Cc.text,
-      ).copyWith(height: 1.05),
+        points,
+        color: ink,
+      ).copyWith(height: cardNameSpacing(lines)),
     );
     final tile = SizedBox(
       width: width,
@@ -1769,3 +1777,40 @@ class PadHelp extends StatelessWidget {
     );
   }
 }
+
+/// The size of letters, and the lines, that show [words] whole in
+/// [room] under a card's picture: as big as they can be.
+(double, int) cardNameSize(
+  BuildContext context,
+  String words,
+  double room,
+  bool small,
+) {
+  final sizes = small
+      ? const [(13.0, 2), (12.0, 2), (11.0, 2), (10.0, 3), (9.0, 3)]
+      : const [(16.0, 2), (14.0, 2), (12.0, 3)];
+  final painter = TextPainter(
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  );
+  var best = sizes.last;
+  for (final (points, lines) in sizes) {
+    painter
+      ..text = TextSpan(
+        text: words,
+        style: DefaultTextStyle.of(context).style
+            .merge(Cc.label(points).copyWith(height: 1.05)),
+      )
+      ..maxLines = lines
+      ..layout(maxWidth: room);
+    if (!painter.didExceedMaxLines) {
+      best = (points, lines);
+      break;
+    }
+  }
+  painter.dispose();
+  return best;
+}
+
+/// How far apart a card's lines are set (three stand closer).
+double cardNameSpacing(int lines) => lines == 3 ? 1.0 : 1.05;
