@@ -86,7 +86,7 @@ final RoomDesign bunkerBarRoom = _room(
     ],
     marks: [
       RoomMark(MarkKind.start, 2.6, 1.5, facing: 270),
-      RoomMark(MarkKind.exit, 3.3, 1.5, facing: 90),
+      RoomMark(MarkKind.exit, 3.25, 1.5, facing: 90),
       RoomMark(MarkKind.npc, 0.5, -2.1, facing: 0),
       RoomMark(MarkKind.npc, -2.4, 0.4, facing: 90),
       RoomMark(MarkKind.npc, 0.2, 2.0, facing: 315),
@@ -178,7 +178,7 @@ final RoomDesign innRoom = _room(
     ],
     marks: [
       RoomMark(MarkKind.start, 0.9, 2.2, facing: 180),
-      RoomMark(MarkKind.exit, 0.9, 2.8, facing: 0),
+      RoomMark(MarkKind.exit, 0.9, 2.75, facing: 0),
       RoomMark(MarkKind.npc, 3.4, 1.9, facing: 270),
       RoomMark(MarkKind.npc, -1.6, 0.9, facing: 0),
       RoomMark(MarkKind.chest, -3.6, -0.2, facing: 90),
@@ -258,7 +258,7 @@ final RoomDesign travelShopRoom = _room(
     ],
     marks: [
       RoomMark(MarkKind.start, 0, 2.7, facing: 180),
-      RoomMark(MarkKind.exit, 0, 3.3, facing: 0),
+      RoomMark(MarkKind.exit, 0, 3.25, facing: 0),
       RoomMark(MarkKind.npc, -0.4, 1.9, facing: 0),
       RoomMark(MarkKind.npc, 2.8, -1.4, facing: 90),
       RoomMark(MarkKind.chest, -3.2, 2.6, facing: 90),
@@ -357,7 +357,7 @@ final RoomDesign palaceHallRoom = _room(
     ],
     marks: [
       RoomMark(MarkKind.start, 0, 5.2, facing: 180),
-      RoomMark(MarkKind.exit, 0, 5.8, facing: 0),
+      RoomMark(MarkKind.exit, 0, 5.75, facing: 0),
       RoomMark(MarkKind.exit, 2.25, -5.2, facing: 0),
       RoomMark(MarkKind.npc, 0, -4.6, facing: 0),
       RoomMark(MarkKind.npc, -1.6, -3.9, facing: 0),
@@ -426,7 +426,7 @@ final RoomDesign workshopRoom = _room(
     ],
     marks: [
       RoomMark(MarkKind.start, 0, 10.2, facing: 180),
-      RoomMark(MarkKind.exit, 0, 11.3, facing: 0),
+      RoomMark(MarkKind.exit, 0, 11.25, facing: 0),
       RoomMark(MarkKind.npc, -4.5, -10.2, facing: 180),
       RoomMark(MarkKind.npc, 1.2, -2, facing: 270),
     ],
@@ -504,7 +504,7 @@ final RoomDesign clinicRoom = _room(
     ],
     marks: [
       RoomMark(MarkKind.start, 0.5, 1.7, facing: 180),
-      RoomMark(MarkKind.exit, 0.5, 2.3, facing: 0),
+      RoomMark(MarkKind.exit, 0.5, 2.25, facing: 0),
       RoomMark(MarkKind.npc, 1.9, 0.2, facing: 90),
       RoomMark(MarkKind.npc, -2.0, -1.4, facing: 0),
     ],
@@ -572,7 +572,7 @@ final RoomDesign labRoom = _room(
     ],
     marks: [
       RoomMark(MarkKind.start, 0, 2.7, facing: 180),
-      RoomMark(MarkKind.exit, 0, 3.3, facing: 0),
+      RoomMark(MarkKind.exit, 0, 3.25, facing: 0),
       RoomMark(MarkKind.exit, 0, -0.2, facing: 180, to: ''),
       RoomMark(MarkKind.npc, 1.6, -2.3, facing: 0),
       RoomMark(MarkKind.npc, 2.6, 0.6, facing: 90),
@@ -632,9 +632,9 @@ final RoomDesign townSquareArea = _room(
     outdoor: true,
     marks: [
       RoomMark(MarkKind.start, 0, 7, facing: 180),
-      RoomMark(MarkKind.exit, 0, 7.8, facing: 0),
-      RoomMark(MarkKind.exit, -9.8, 0, facing: 270),
-      RoomMark(MarkKind.exit, 9.8, 0, facing: 90),
+      RoomMark(MarkKind.exit, 0, 7.75, facing: 0),
+      RoomMark(MarkKind.exit, -9.75, 0, facing: 270),
+      RoomMark(MarkKind.exit, 9.75, 0, facing: 90),
       RoomMark(MarkKind.npc, -2.6, 1.2, facing: 45),
       RoomMark(MarkKind.npc, 6.2, 4.2, facing: 180),
       RoomMark(MarkKind.npc, 0.8, -5.4, facing: 0),
@@ -703,8 +703,8 @@ final RoomDesign railYardArea = _room(
     outdoor: true,
     marks: [
       RoomMark(MarkKind.start, -8, 5, facing: 180),
-      RoomMark(MarkKind.exit, -8, 5.8, facing: 0),
-      RoomMark(MarkKind.exit, 0, -5.8, facing: 180),
+      RoomMark(MarkKind.exit, -8, 5.75, facing: 0),
+      RoomMark(MarkKind.exit, 0, -5.75, facing: 180),
       RoomMark(MarkKind.npc, 4, 1, facing: 270),
     ],
   ),
@@ -756,8 +756,8 @@ final RoomDesign marketVillageArea = _room(
     outdoor: true,
     marks: [
       RoomMark(MarkKind.start, 0, 8, facing: 180),
-      RoomMark(MarkKind.exit, 0, 8.8, facing: 0),
-      RoomMark(MarkKind.exit, -10.8, -2, facing: 270),
+      RoomMark(MarkKind.exit, 0, 8.75, facing: 0),
+      RoomMark(MarkKind.exit, -10.75, -2, facing: 270),
       RoomMark(MarkKind.npc, -4.2, 3.2, facing: 0),
       RoomMark(MarkKind.npc, 3.2, 3.2, facing: 0),
       RoomMark(MarkKind.npc, 0.5, -2.5, facing: 180),
@@ -1015,7 +1015,7 @@ final RoomDesign windmillFarmArea = _room(
     outdoor: true,
     marks: [
       RoomMark(MarkKind.start, 0, 7, facing: 180),
-      RoomMark(MarkKind.exit, 0, 7.8, facing: 0),
+      RoomMark(MarkKind.exit, 0, 7.75, facing: 0),
       RoomMark(MarkKind.npc, 0, -3, facing: 0),
       RoomMark(MarkKind.npc, 6.5, 2.5, facing: 270),
       RoomMark(MarkKind.chest, -8, 4.2, facing: 0),

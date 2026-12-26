@@ -242,6 +242,8 @@ void main() {
         }
         final root = (await loadGltfModel(bytes)).node;
         expect(_triangles(root), greaterThan(1000), reason: d.name);
+        // (Loading it changes nothing: every mark is clear of the walls.)
+        expect(repairRoom(d), d, reason: d.name);
       }
     },
   );

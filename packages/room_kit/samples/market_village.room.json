@@ -1,0 +1,489 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Market village",
+  "width": 44,
+  "depth": 36,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "phDirt",
+  "walls": "hedge",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#8CC8F0",
+  "openings": [],
+  "objects": [
+    {
+      "id": "avHut1",
+      "type": "avHut",
+      "x": 3,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avHut2",
+      "type": "avHut",
+      "x": 18,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avHut3",
+      "type": "avHut",
+      "x": 33,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avWell1",
+      "type": "avWell",
+      "x": 20,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgStall1",
+      "type": "vgStall",
+      "x": 10,
+      "z": 22,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlFruitCrate1",
+      "type": "hlFruitCrate",
+      "x": 8,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlFruitCrate2",
+      "type": "hlFruitCrate",
+      "x": 15,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "citrus"
+    },
+    {
+      "id": "vgBarrel1",
+      "type": "vgBarrel",
+      "x": 8,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "vgStall2",
+      "type": "vgStall",
+      "x": 25,
+      "z": 22,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlFruitCrate3",
+      "type": "hlFruitCrate",
+      "x": 30,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "melon"
+    },
+    {
+      "id": "vgBarrel2",
+      "type": "vgBarrel",
+      "x": 23,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "sea"
+    },
+    {
+      "id": "vgBarrel3",
+      "type": "vgBarrel",
+      "x": 31,
+      "z": 26,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "wine"
+    },
+    {
+      "id": "tvBottles1",
+      "type": "tvBottles",
+      "x": 31,
+      "z": 26,
+      "turn": 0,
+      "on": "vgBarrel3",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgStall3",
+      "type": "vgStall",
+      "x": 34,
+      "z": 14,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlFruitCrate4",
+      "type": "hlFruitCrate",
+      "x": 35,
+      "z": 19,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "berry"
+    },
+    {
+      "id": "avHay1",
+      "type": "avHay",
+      "x": 12,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avCart1",
+      "type": "avCart",
+      "x": 28,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcSacks1",
+      "type": "wcSacks",
+      "x": 12,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgBarrel4",
+      "type": "vgBarrel",
+      "x": 1,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "hlUrn1",
+      "type": "hlUrn",
+      "x": 16,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlUrn2",
+      "type": "hlUrn",
+      "x": 26,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "ruby"
+    },
+    {
+      "id": "avBanner1",
+      "type": "avBanner",
+      "x": 4,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avBanner2",
+      "type": "avBanner",
+      "x": 41,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHangSign1",
+      "type": "vgHangSign",
+      "x": 12,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgNotice1",
+      "type": "vgNotice",
+      "x": 26,
+      "z": 30,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgSignpost1",
+      "type": "vgSignpost",
+      "x": 17,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsBench1",
+      "type": "tsBench",
+      "x": 14,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tsBench2",
+      "type": "tsBench",
+      "x": 24,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tsTwinLamp1",
+      "type": "tsTwinLamp",
+      "x": 18,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "tsTwinLamp2",
+      "type": "tsTwinLamp",
+      "x": 5,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "tsTwinLamp3",
+      "type": "tsTwinLamp",
+      "x": 38,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "ntTreeRound1",
+      "type": "ntTreeRound",
+      "x": 2,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeTall1",
+      "type": "ntTreeTall",
+      "x": 39,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushBerry1",
+      "type": "ntBushBerry",
+      "x": 6,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntBushRound1",
+      "type": "ntBushRound",
+      "x": 36,
+      "z": 32,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerMound1",
+      "type": "ntFlowerMound",
+      "x": 3,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFlowerMound2",
+      "type": "ntFlowerMound",
+      "x": 40,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 8.0,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 8.75,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -10.75,
+      "z": -2.0,
+      "facing": 270
+    },
+    {
+      "kind": "npc",
+      "x": -4.2,
+      "z": 3.2,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 3.2,
+      "z": 3.2,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 0.5,
+      "z": -2.5,
+      "facing": 180
+    },
+    {
+      "kind": "chest",
+      "x": 9.5,
+      "z": -7.5,
+      "facing": 180
+    }
+  ]
+}

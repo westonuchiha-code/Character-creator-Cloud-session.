@@ -1,0 +1,410 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Clinic",
+  "width": 12,
+  "depth": 10,
+  "cell": 0.5,
+  "height": 2.8,
+  "floor": "pkLinoleum",
+  "walls": "mint",
+  "ceiling": "ceilingTiles",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "at": 6,
+      "width": 2,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "left",
+      "at": 2,
+      "width": 2
+    }
+  ],
+  "objects": [
+    {
+      "id": "wkClinicBed1",
+      "type": "wkClinicBed",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkCurtain1",
+      "type": "wkCurtain",
+      "x": 3,
+      "z": 0,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkClinicBed2",
+      "type": "wkClinicBed",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "sun"
+    },
+    {
+      "id": "wkCurtain2",
+      "type": "wkCurtain",
+      "x": 6,
+      "z": 0,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "coral"
+    },
+    {
+      "id": "skStool1",
+      "type": "skStool",
+      "x": 0,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skStool2",
+      "type": "skStool",
+      "x": 4,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wkMedCabinet1",
+      "type": "wkMedCabinet",
+      "x": 7,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkMedCabinet2",
+      "type": "wkMedCabinet",
+      "x": 9,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "coral"
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 11,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "desk1",
+      "type": "desk",
+      "x": 10,
+      "z": 3,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "books1",
+      "type": "books",
+      "x": 10,
+      "z": 3,
+      "turn": 0,
+      "on": "desk1",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tableLamp1",
+      "type": "tableLamp",
+      "x": 11,
+      "z": 5,
+      "turn": 0,
+      "on": "desk1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "apOfficeChair1",
+      "type": "apOfficeChair",
+      "x": 9,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktSchoolChair1",
+      "type": "ktSchoolChair",
+      "x": 8,
+      "z": 4,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "apFiler1",
+      "type": "apFiler",
+      "x": 11,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "apFiler2",
+      "type": "apFiler",
+      "x": 11,
+      "z": 8,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "ktSink1",
+      "type": "ktSink",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "apBasket1",
+      "type": "apBasket",
+      "x": 0,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "ktSchoolChair2",
+      "type": "ktSchoolChair",
+      "x": 1,
+      "z": 9,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktSchoolChair3",
+      "type": "ktSchoolChair",
+      "x": 2,
+      "z": 9,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktSchoolChair4",
+      "type": "ktSchoolChair",
+      "x": 3,
+      "z": 9,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "smallPlant1",
+      "type": "smallPlant",
+      "x": 4,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 9,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "books2",
+      "type": "books",
+      "x": 9,
+      "z": 9,
+      "turn": 0,
+      "on": "crate1",
+      "tags": [
+        "readable"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 2,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 5,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPendant3",
+      "type": "skPendant",
+      "x": 8,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "dc_splat1",
+      "type": "dc_splat",
+      "x": 6,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.5,
+      "z": 1.7,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.5,
+      "z": 2.25,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 1.9,
+      "z": 0.2,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": -2.0,
+      "z": -1.4,
+      "facing": 0
+    }
+  ]
+}

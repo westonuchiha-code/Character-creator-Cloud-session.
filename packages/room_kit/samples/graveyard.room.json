@@ -1,0 +1,676 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Graveyard",
+  "width": 36,
+  "depth": 28,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "phGrass",
+  "walls": "hedge",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#8CC8F0",
+  "openings": [],
+  "objects": [
+    {
+      "id": "vgArch1",
+      "type": "vgArch",
+      "x": 15,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone1",
+      "type": "vgHeadstone",
+      "x": 4,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone2",
+      "type": "vgHeadstone",
+      "x": 8,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "slate"
+    },
+    {
+      "id": "vgHeadstone3",
+      "type": "vgHeadstone",
+      "x": 12,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone4",
+      "type": "vgHeadstone",
+      "x": 22,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "rose"
+    },
+    {
+      "id": "vgBrokenStone1",
+      "type": "vgBrokenStone",
+      "x": 25,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone5",
+      "type": "vgHeadstone",
+      "x": 30,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "rose"
+    },
+    {
+      "id": "vgHeadstone6",
+      "type": "vgHeadstone",
+      "x": 4,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "slate"
+    },
+    {
+      "id": "vgHeadstone7",
+      "type": "vgHeadstone",
+      "x": 8,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgBrokenStone2",
+      "type": "vgBrokenStone",
+      "x": 11,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgBrokenStone3",
+      "type": "vgBrokenStone",
+      "x": 21,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone8",
+      "type": "vgHeadstone",
+      "x": 26,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "rose"
+    },
+    {
+      "id": "vgHeadstone9",
+      "type": "vgHeadstone",
+      "x": 30,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone10",
+      "type": "vgHeadstone",
+      "x": 4,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgBrokenStone4",
+      "type": "vgBrokenStone",
+      "x": 7,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone11",
+      "type": "vgHeadstone",
+      "x": 12,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone12",
+      "type": "vgHeadstone",
+      "x": 22,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "rose"
+    },
+    {
+      "id": "vgHeadstone13",
+      "type": "vgHeadstone",
+      "x": 26,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone14",
+      "type": "vgHeadstone",
+      "x": 30,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "rose"
+    },
+    {
+      "id": "vgBrokenStone5",
+      "type": "vgBrokenStone",
+      "x": 3,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone15",
+      "type": "vgHeadstone",
+      "x": 8,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone16",
+      "type": "vgHeadstone",
+      "x": 12,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "slate"
+    },
+    {
+      "id": "vgHeadstone17",
+      "type": "vgHeadstone",
+      "x": 22,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone18",
+      "type": "vgHeadstone",
+      "x": 26,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "rose"
+    },
+    {
+      "id": "vgBrokenStone6",
+      "type": "vgBrokenStone",
+      "x": 29,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avLantern1",
+      "type": "avLantern",
+      "x": 16,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avLantern2",
+      "type": "avLantern",
+      "x": 19,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avLantern3",
+      "type": "avLantern",
+      "x": 16,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avLantern4",
+      "type": "avLantern",
+      "x": 19,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avLantern5",
+      "type": "avLantern",
+      "x": 16,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avLantern6",
+      "type": "avLantern",
+      "x": 19,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "tsColumn1",
+      "type": "tsColumn",
+      "x": 13,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsColumn2",
+      "type": "tsColumn",
+      "x": 21,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avBrazier1",
+      "type": "avBrazier",
+      "x": 17,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "hlUrn1",
+      "type": "hlUrn",
+      "x": 15,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "white"
+    },
+    {
+      "id": "hlUrn2",
+      "type": "hlUrn",
+      "x": 20,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "white"
+    },
+    {
+      "id": "tsBench1",
+      "type": "tsBench",
+      "x": 16,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tsRailing1",
+      "type": "tsRailing",
+      "x": 0,
+      "z": 6,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing2",
+      "type": "tsRailing",
+      "x": 35,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing3",
+      "type": "tsRailing",
+      "x": 0,
+      "z": 10,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing4",
+      "type": "tsRailing",
+      "x": 35,
+      "z": 10,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing5",
+      "type": "tsRailing",
+      "x": 0,
+      "z": 14,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing6",
+      "type": "tsRailing",
+      "x": 35,
+      "z": 14,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing7",
+      "type": "tsRailing",
+      "x": 0,
+      "z": 18,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing8",
+      "type": "tsRailing",
+      "x": 35,
+      "z": 18,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "wlDryBush1",
+      "type": "wlDryBush",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlDryBush2",
+      "type": "wlDryBush",
+      "x": 31,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockMossy1",
+      "type": "ntRockMossy",
+      "x": 31,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockTall1",
+      "type": "ntRockTall",
+      "x": 2,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeCypress1",
+      "type": "ntTreeCypress",
+      "x": 8,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeCypress2",
+      "type": "ntTreeCypress",
+      "x": 27,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall1",
+      "type": "ntGrassTall",
+      "x": 6,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall2",
+      "type": "ntGrassTall",
+      "x": 28,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFern1",
+      "type": "ntFern",
+      "x": 10,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 5.4,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 6.6,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -3.5,
+      "z": -1.0,
+      "facing": 180
+    },
+    {
+      "kind": "chest",
+      "x": 0.0,
+      "z": -6.0,
+      "facing": 0
+    }
+  ]
+}

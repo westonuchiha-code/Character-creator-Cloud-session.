@@ -1,0 +1,508 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Desert ruins",
+  "width": 48,
+  "depth": 36,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "wlHardpan",
+  "walls": "hedge",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#8CC8F0",
+  "openings": [],
+  "objects": [
+    {
+      "id": "wlButte1",
+      "type": "wlButte",
+      "x": 1,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlButte2",
+      "type": "wlButte",
+      "x": 38,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlMound1",
+      "type": "wlMound",
+      "x": 12,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlMound2",
+      "type": "wlMound",
+      "x": 26,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlButte3",
+      "type": "wlButte",
+      "x": 0,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlMound3",
+      "type": "wlMound",
+      "x": 38,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlMound4",
+      "type": "wlMound",
+      "x": 1,
+      "z": 12,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlRuinWall1",
+      "type": "wlRuinWall",
+      "x": 14,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlRuinWall2",
+      "type": "wlRuinWall",
+      "x": 26,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlRuinFrame1",
+      "type": "wlRuinFrame",
+      "x": 21,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlRuinWall3",
+      "type": "wlRuinWall",
+      "x": 12,
+      "z": 12,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlRuinWall4",
+      "type": "wlRuinWall",
+      "x": 31,
+      "z": 12,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlRuinFrame2",
+      "type": "wlRuinFrame",
+      "x": 13,
+      "z": 19,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlRuinWall5",
+      "type": "wlRuinWall",
+      "x": 17,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlRuinSlab1",
+      "type": "wlRuinSlab",
+      "x": 26,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlRuinSlab2",
+      "type": "wlRuinSlab",
+      "x": 19,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "dgPillarBroken1",
+      "type": "dgPillarBroken",
+      "x": 17,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar1",
+      "type": "dgPillar",
+      "x": 27,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsColumn1",
+      "type": "tsColumn",
+      "x": 28,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avChest1",
+      "type": "avChest",
+      "x": 23,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "hlUrn1",
+      "type": "hlUrn",
+      "x": 21,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "white"
+    },
+    {
+      "id": "avBrazier1",
+      "type": "avBrazier",
+      "x": 21,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avBrazier2",
+      "type": "avBrazier",
+      "x": 26,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "wlStones1",
+      "type": "wlStones",
+      "x": 8,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlStones2",
+      "type": "wlStones",
+      "x": 34,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlStones3",
+      "type": "wlStones",
+      "x": 20,
+      "z": 26,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlShrub1",
+      "type": "wlShrub",
+      "x": 9,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlShrub2",
+      "type": "wlShrub",
+      "x": 36,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlShrub3",
+      "type": "wlShrub",
+      "x": 16,
+      "z": 31,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlDryBush1",
+      "type": "wlDryBush",
+      "x": 32,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlDryBush2",
+      "type": "wlDryBush",
+      "x": 6,
+      "z": 21,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlDryBush3",
+      "type": "wlDryBush",
+      "x": 22,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "vgSignpost1",
+      "type": "vgSignpost",
+      "x": 28,
+      "z": 31,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 7.6,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 8.6,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": 11.6,
+      "z": -2.0,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": -3.0,
+      "z": 0.0,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 3.5,
+      "z": -1.5,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 0.5,
+      "z": 3.0,
+      "facing": 0
+    },
+    {
+      "kind": "chest",
+      "x": 0.0,
+      "z": -2.0,
+      "facing": 0
+    }
+  ]
+}

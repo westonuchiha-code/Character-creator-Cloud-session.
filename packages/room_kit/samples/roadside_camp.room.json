@@ -1,0 +1,449 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Roadside camp",
+  "width": 40,
+  "depth": 30,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "phEarth",
+  "walls": "hedge",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#8CC8F0",
+  "openings": [],
+  "objects": [
+    {
+      "id": "avCampfire1",
+      "type": "avCampfire",
+      "x": 19,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "wcTent1",
+      "type": "wcTent",
+      "x": 5,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcTent2",
+      "type": "wcTent",
+      "x": 17,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "sand"
+    },
+    {
+      "id": "wcTent3",
+      "type": "wcTent",
+      "x": 29,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcTent4",
+      "type": "wcTent",
+      "x": 2,
+      "z": 13,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcDrumTable1",
+      "type": "wcDrumTable",
+      "x": 14,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles1",
+      "type": "tvBottles",
+      "x": 14,
+      "z": 13,
+      "turn": 0,
+      "on": "wcDrumTable1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcCrateTable1",
+      "type": "wcCrateTable",
+      "x": 23,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles2",
+      "type": "tvBottles",
+      "x": 24,
+      "z": 14,
+      "turn": 0,
+      "on": "wcCrateTable1",
+      "tags": [],
+      "flags": {},
+      "colourway": "gold"
+    },
+    {
+      "id": "tvStool1",
+      "type": "tvStool",
+      "x": 16,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tvStool2",
+      "type": "tvStool",
+      "x": 22,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "mustard"
+    },
+    {
+      "id": "wcDrum1",
+      "type": "wcDrum",
+      "x": 19,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcSacks1",
+      "type": "wcSacks",
+      "x": 25,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres1",
+      "type": "wcTyres",
+      "x": 12,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres2",
+      "type": "wcTyres",
+      "x": 10,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcSandbags1",
+      "type": "wcSandbags",
+      "x": 10,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcSandbags2",
+      "type": "wcSandbags",
+      "x": 14,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcSandbags3",
+      "type": "wcSandbags",
+      "x": 24,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcSandbags4",
+      "type": "wcSandbags",
+      "x": 28,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avWarnPosts1",
+      "type": "avWarnPosts",
+      "x": 19,
+      "z": 26,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avScaffold1",
+      "type": "avScaffold",
+      "x": 30,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avBanner1",
+      "type": "avBanner",
+      "x": 9,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avBanner2",
+      "type": "avBanner",
+      "x": 32,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avBrazier1",
+      "type": "avBrazier",
+      "x": 16,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avBrazier2",
+      "type": "avBrazier",
+      "x": 23,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avCart1",
+      "type": "avCart",
+      "x": 35,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgBarrel1",
+      "type": "vgBarrel",
+      "x": 34,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "vgBarrel2",
+      "type": "vgBarrel",
+      "x": 36,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "tar"
+    },
+    {
+      "id": "tkCrate1",
+      "type": "tkCrate",
+      "x": 2,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate2",
+      "type": "tkCrate",
+      "x": 4,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum2",
+      "type": "wcDrum",
+      "x": 2,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wlStones1",
+      "type": "wlStones",
+      "x": 34,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlShrub1",
+      "type": "wlShrub",
+      "x": 1,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlDryBush1",
+      "type": "wlDryBush",
+      "x": 36,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 6.2,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 7.2,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -1.4,
+      "z": 0.2,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": 1.4,
+      "z": 0.2,
+      "facing": 270
+    },
+    {
+      "kind": "npc",
+      "x": 0.0,
+      "z": -1.4,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 6.4,
+      "z": 3.6,
+      "facing": 180
+    },
+    {
+      "kind": "chest",
+      "x": -6.0,
+      "z": -5.6,
+      "facing": 0
+    }
+  ]
+}
