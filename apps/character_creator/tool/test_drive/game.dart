@@ -425,6 +425,10 @@ Camera lookAt(Vector3 from, Vector3 to, {double fov = 45}) {
 }
 
 /// The stage: a place, who is in it, the effects playing.
+/// What shines by itself (a lit lamp, a glow, a halo): no light changes it.
+bool shines(Surface s) =>
+    s.name.endsWith(' lit') || s.name.contains('glow') || s.name == 'halo';
+
 class Stage {
   Stage(this.out);
   final String out;
@@ -432,6 +436,9 @@ class Stage {
   Place? place;
   final actors = <Actor>[];
   final extra = <Node>[];
+
+  /// Lamps lighting the place and all in it (a car's beams).
+  final lights = <PointLight>[];
   int _n = 0;
 
   Future<File> shot(
@@ -464,12 +471,45 @@ class Stage {
       scene.root.add(a.root);
     }
     extra.forEach(scene.root.add);
+    // (Everything is exported with its light in its colours: lit fully by
+    // the scene's ambient it stays as it is, and the lamps add to that. A
+    // night place's colours are dark, so a lamp is as much stronger as the
+    // night is darker: a lit road is its day's colour.)
+    final was = <(Node, Surface?, List<(int, int, Surface)>?)>[];
+    if (lights.isNotEmpty) {
+      Surface lit(Surface s) =>
+          s.lit || s.clear != null || shines(s) || !s.fogged
+          ? s
+          : Surface(
+              name: s.name,
+              color: s.color,
+              texture: s.texture,
+              doubleSided: s.doubleSided,
+              crisp: s.crisp,
+            );
+      scene.root.visit(Matrix4.identity(), (n, _) {
+        was.add((n, n.material, n.parts));
+        if (n.material case final m?) n.material = lit(m);
+        if (n.parts case final p?) {
+          n.parts = [for (final (a, b, s) in p) (a, b, lit(s))];
+        }
+      });
+      final night = num_(asJson(asJson(e['light'])['onThings'])['strength'], 1);
+      scene
+        ..ambient = 0xFFFFFFFF
+        ..sunColor = 0xFF000000;
+      for (final l in lights) {
+        scene.lights.add(l..intensity = l.intensity / night);
+      }
+    }
     fx.whereType<Node>().forEach(scene.root.add);
     final o = RenderOptions(
       fog: false,
       drawDistance: _far,
       lowRes: ps1 ? 240 : 0,
       wobble: false,
+      // (A road's triangles are long: a beam on it is lit by the pixel.)
+      pixelLighting: lights.isNotEmpty,
     );
     final img = await GpuRenderer().renderImage(
       scene,
@@ -478,6 +518,11 @@ class Stage {
       width: w,
       height: h,
     );
+    for (final (n, m, p) in was) {
+      n
+        ..material = m
+        ..parts = p;
+    }
     var pic = img;
     if (over != null) {
       final rec = ui.PictureRecorder();

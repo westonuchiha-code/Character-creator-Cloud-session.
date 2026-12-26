@@ -156,7 +156,7 @@ void main() {
     final track = await _room('Track kit circuit');
     final t = asJson((track.glb.extras['tracks']! as List).first);
     final grid = [for (final g in t['grid']! as List) asJson(g)];
-    final hud = await Hud.load('$_out/Game UI', 'dash');
+    final hud = await Hud.load('$_dir/ui/racing', 'dash');
     clear();
     stage.place = track;
     final cars = <Car>[];
@@ -248,10 +248,7 @@ void main() {
     );
     for (final (time, on) in [
       ('.dusk.glb', const {'head': 'low', 'tail': 'dim'}),
-      (
-        '.night.glb',
-        const {'head': 'full', 'high': 'full', 'tail': 'full', 'dash': 'full'},
-      ),
+      ('.night.glb', const {'head': 'low', 'tail': 'dim', 'dash': 'full'}),
     ]) {
       stage.place = await _room('Track kit circuit', time);
       final tint = nightTint(stage.place!.glb.extras);
@@ -261,7 +258,10 @@ void main() {
         shade(c.root, tint);
         c.lamps(on);
       }
+      // (A spotlight shines through the car in front: only the lamps with
+      // an open road ahead light it. The player's, then the front row's.)
       final n = time.split('.')[1];
+      stage.lights.addAll(last.beams());
       await stage.shot(
         'grid_$n',
         _off(last, -5.5, 0.6, 2.2, fov: 60, lookAhead: 6, look: 0.5),
@@ -269,6 +269,9 @@ void main() {
         h: 720,
         ps1: false,
       );
+      stage.lights
+        ..clear()
+        ..addAll([for (final c in cars.take(2)) ...c.beams()]);
       await stage.shot(
         'grid_${n}_front',
         _off(cars.first, 7, 2.5, 1.6, fov: 50, lookAhead: -4),
@@ -276,11 +279,54 @@ void main() {
         h: 720,
         ps1: false,
       );
+      stage.lights.clear();
       for (final (i, c) in cars.indexed) {
         c.lamps(const {});
         c.restore(own[i]);
       }
     }
+
+    // One car alone on the track by night: low beam, high beam, braking.
+    clear();
+    stage.place = await _room('Track kit circuit', '.night.glb');
+    final alone = await _car('Roadster');
+    alone.seat(await _actor('Juno'), alone.driverSeat);
+    shade(alone.root, nightTint(stage.place!.glb.extras));
+    stage.extra.add(alone.root);
+    // (Where the yard lights reach least.)
+    final names = asJson(stage.place!.glb.extras['lightPools'])['lights'];
+    final pools = [
+      for (final n in names! as List)
+        stage.place!.glb.byName[n as String]!.position,
+    ];
+    double near(Json g) =>
+        [for (final l in pools) (l - vec(g['position'])).length]
+            .reduce(math.min);
+    final dark = [for (final g in t['respawns']! as List) asJson(g)]
+        .reduce((a, b) => near(a) > near(b) ? a : b);
+    final spot = vec(dark['position']);
+    _stand(alone, stage.place!, spot.x, spot.z, num_(dark['yaw']));
+    for (final (n, on) in [
+      ('off', const <String, String>{}),
+      ('low', const {'head': 'low', 'tail': 'dim'}),
+      ('high', const {'head': 'full', 'high': 'full', 'tail': 'dim'}),
+      ('brake', const {'head': 'low', 'tail': 'full'}),
+    ]) {
+      alone.lamps(on);
+      stage.lights
+        ..clear()
+        ..addAll(alone.beams());
+      await stage.shot(
+        'beam_$n',
+        n == 'brake'
+            ? _off(alone, -6, 2.4, 1.5, fov: 50)
+            : _off(alone, -7, -3.4, 3.4, fov: 60, lookAhead: 9),
+        w: 1280,
+        h: 720,
+        ps1: false,
+      );
+    }
+    stage.lights.clear();
 
     // A burnout's marks across a yard light's pool, by night.
     final night = stage.place!;
@@ -517,6 +563,7 @@ void main() {
         if (time.isNotEmpty) {
           shade(c.root, nightTint(shop.glb.extras));
           c.lamps(const {'head': 'low', 'tail': 'dim'});
+          stage.lights.addAll(c.beams());
         }
         stage.extra.add(c.root);
       }

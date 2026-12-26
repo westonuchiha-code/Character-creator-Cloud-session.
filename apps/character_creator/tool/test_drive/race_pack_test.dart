@@ -1,9 +1,8 @@
 // The racing test drive, step 1: writes what a small racing game needs
-// into OUT with the app's own export code (the game pack, the Game UI
-// screen's export): every car body, two drivers, the track circuit at
-// each time of day, a road network, a street with an auto shop, a garage
-// with a lift, a racing HUD style. No effect is picked: the pack brings
-// those its cars name. Step 2 (race_play_test.dart) loads it back.
+// into OUT with the app's own export code (the game pack): every car
+// body, two drivers, the track circuit at each time of day, a road
+// network, a street with an auto shop, a garage with a lift, the racing
+// HUD. No effect is picked: the pack brings those its cars name. Step 2 (race_play_test.dart) loads it back.
 //
 //   cd apps/character_creator && flutter test
 //     tool/test_drive/race_pack_test.dart --dart-define=OUT=/some/dir
@@ -18,7 +17,6 @@ import 'package:character_creator/src/game_pack/game_pack.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_ui_kit/game_ui_kit.dart' show allUiPieces, exportPiece;
 import 'package:room_kit/room_kit.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/race_drive');
@@ -88,6 +86,7 @@ void main() {
       parent: '',
       name: 'Race',
       look: FacetLook.ps1,
+      ui: const {PackUi.racing},
       things: [
         for (final d in CarKit.presets) src('car', d.name, carBytes(d)),
         for (final d in [junoDesign, keiDesign])
@@ -103,12 +102,6 @@ void main() {
       },
     );
     expect(r.failed, isEmpty);
-    // The Game UI screen's "Export all": the racing HUD of two styles.
-    for (final p in allUiPieces()) {
-      if (p.id.startsWith('dash_') || p.id.startsWith('neon_')) {
-        exportPiece(p, '$_out/Game UI');
-      }
-    }
     File('$_out/pack_at.txt').writeAsStringSync('${out.path}/${r.folder}');
   }, timeout: const Timeout(Duration(minutes: 60)));
 }

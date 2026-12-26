@@ -166,6 +166,27 @@ class Car {
 
   final _litOwn = <String, Surface>{};
 
+  /// The spotlights of the lamps lit now (EXPORTS.md, Cars: Lamp beams):
+  /// a headlamp at `full` with its high beam.
+  List<SpotLight> beams() => [
+    for (final l in (game['lights']! as List).map(asJson))
+      if (_lit[l['kind']] case final level?)
+        if (node(l['litNode']! as String).visible)
+          if ((level == 'full' ? l['highBeam'] : null) ?? l['beam']
+              case final Map b)
+            SpotLight(
+              position: world(vec(l['position'])),
+              direction: way(vec(b['direction'])),
+              color:
+                  0xFF000000 |
+                  int.parse((b['colour'] as String).substring(1), radix: 16),
+              range: num_(b['range']),
+              intensity: num_(b['strength']),
+              inner: num_(b['inner']),
+              outer: num_(b['cone']),
+            ),
+  ];
+
   // ---- people
   /// Sits [a] in [seat] (EXPORTS.md, Car seats). Null if it fits.
   String? seat(Actor a, String seat) {
@@ -227,26 +248,12 @@ class Car {
   Json get racing => asJson(asJson(x['racing'])['seats']);
 }
 
-/// The light of [area]'s time of day on a thing exported in daylight (a
-/// car, a person, an item): what to multiply its colour by (EXPORTS.md,
-/// Start here for a racing game).
+/// What to multiply the colours of a thing added to [area] by (a car, a
+/// person, an item: EXPORTS.md, Light on added things).
 int nightTint(Json area) {
-  final t = asJson(area['timeOfDay']);
-  final looks = [for (final l in (t['looks'] as List?) ?? const []) asJson(l)];
-  if (looks.isEmpty) return 0xFFFFFFFF;
-  Json look(Object? n) => looks.firstWhere((l) => l['name'] == n);
-  double at(Json l, int shift) {
-    int c(String k) =>
-        int.parse((l[k]! as String).substring(1), radix: 16) >> shift & 255;
-    return c('ambient') + c('sun') / 2;
-  }
-
-  final day = look('day'), now = look(t['now']);
-  var out = 0xFF;
-  for (final s in [16, 8, 0]) {
-    out = out << 8 | (255 * math.min(1, at(now, s) / at(day, s))).round();
-  }
-  return out;
+  final on = asJson(asJson(area['light'])['onThings']);
+  return 0xFF000000 |
+      int.parse((on['multiply']! as String).substring(1), radix: 16);
 }
 
 /// Multiplies [root]'s own colours by [tint]; what shines (lit lamps, a
@@ -261,8 +268,7 @@ void shade(Node root, int tint) {
   }
 
   final dim = (tint >> 8 & 255) / 255;
-  Surface of(Surface s) =>
-      s.name.endsWith(' lit') || s.name.contains('glow') || s.name == 'halo'
+  Surface of(Surface s) => shines(s)
       ? s
       : Surface(
           name: s.name,
