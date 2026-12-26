@@ -1308,9 +1308,10 @@ List<MenuPage> creatorMenuPages(
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
       const MenuEntry('gameui', Icons.grid_view, 'Game UI'),
-      // (Our own pixel fonts, as .ttf and glyph sheets for a game.)
-      if (subject == SubjectKind.character)
-        const MenuEntry('fonts', Icons.font_download_outlined, 'Fonts'),
+      // (Our own pixel fonts, as .ttf and glyph sheets for a game. Like
+      // Effects, Game UI and the Game pack: the suite's own tools, the
+      // same in every creator, each creator's menu opening them.)
+      const MenuEntry('fonts', Icons.font_download_outlined, 'Fonts'),
       // (Posters of characters and cars, to the Locker's Pictures. Hidden
       // (owner, 2026-12-24): shown only in a build made with
       // --dart-define=POSTERS=true.)
@@ -1322,8 +1323,7 @@ List<MenuPage> creatorMenuPages(
           'Poster maker',
         ),
       // (What the creators saved, written into one folder a game loads.)
-      if (subject == SubjectKind.character)
-        const MenuEntry('gamepack', Icons.inventory_2_outlined, 'Game pack'),
+      const MenuEntry('gamepack', Icons.inventory_2_outlined, 'Game pack'),
     ]),
     MenuPage('Save', [
       MenuEntry('save', Icons.save_outlined, 'Save ${label.toLowerCase()}'),

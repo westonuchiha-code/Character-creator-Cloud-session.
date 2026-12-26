@@ -6083,7 +6083,7 @@ clips, design, portrait}`, paths relative to OUT.
 
 ## Game pack: `<pack>/pack.json`
 
-Start menu, "Game pack" (`lib/src/game_pack/`): tick characters, weapons,
+Start menu of any creator, "Game pack" (`lib/src/game_pack/`; Game UI and Fonts are in every creator's Start menu too, `test/suite_tools_menu_test.dart`): tick characters, weapons,
 rides, rooms, items, vehicles, cars and monsters the creators saved to the
 Asset Locker (Presets, by `extra.kind`; old character saves with no kind count
 as characters), name the pack, and one button writes them into one

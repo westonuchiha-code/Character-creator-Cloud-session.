@@ -219,8 +219,8 @@ right change a setting on the spot; B or Start closes.
   can come back to it.
 - **Effects**: the effects library (section 13).
 - **Game UI**: the game interface kit (section 22).
-- **Fonts** (from the Character Creator): our own pixel fonts as game files (section 24).
-- **Game pack** (from the Character Creator). The Poster maker is hidden (see section 14).
+- **Fonts**: our own pixel fonts as game files (section 24).
+- **Game pack**. Effects, Game UI, Fonts and the Game pack are the suite's own tools: they are in every creator's Start menu and open the same from each. The Poster maker is hidden (see section 14).
 
 **Page 2: Save**
 
@@ -3448,7 +3448,7 @@ makes them all as PNGs in review/food_ads (MODE=<id> for one).
 
 ## 15. Game pack
 
-Start menu → **Game pack** (from the Character Creator). Puts many saved
+Start menu → **Game pack** (from any creator). Puts many saved
 things into one folder a game can load.
 
 1. Tick what goes in, from what the creators saved to the Asset Locker:
@@ -3838,7 +3838,7 @@ in the app): new cast characters, more battle effects
 
 ## 22. Game UI
 
-Start menu → **Game UI**. Browse and export a kit of game interface
+Start menu → **Game UI** (from any creator). Browse and export a kit of game interface
 pieces, all made in code (no bought art), for JRPGs and other games.
 
 Groups (LB/RB flip them):
@@ -4071,7 +4071,7 @@ any other look of the set.
 
 ## 24. Fonts
 
-Start menu → **Fonts** (from the Character Creator). Our own eight pixel
+Start menu → **Fonts** (from any creator). Our own eight pixel
 fonts, for a game's text: **Dialog**, **Small**, **Arcade**, **Terminal**,
 **Blackletter**, **Handwriting**, **Comic** and **Runes** (a made-up
 alphabet). Dialog, Arcade, Terminal, Handwriting and Comic also have

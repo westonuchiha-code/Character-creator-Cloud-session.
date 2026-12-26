@@ -967,8 +967,8 @@ Future<void> _menuPages(
     'Effects',
     'Game UI',
     // (Our pixel fonts as game files.)
-    if (subject == SubjectKind.character) 'Fonts',
-    if (subject == SubjectKind.character) 'Game pack',
+    'Fonts',
+    'Game pack',
     'Save $what',
     'My saves', 'Load from Asset Locker',
     if (subject == SubjectKind.character) 'Load .glb file',
