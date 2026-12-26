@@ -70,7 +70,11 @@ void main() {
     // crossed by what goes through them.)
     final pieces = [
       for (final p in m.pieces)
-        if (!p.clear && !p.name.startsWith('wrist_band')) p,
+        if (!p.clear &&
+            !p.name.startsWith('wrist_band') &&
+            // (Stowed inside its chest until it is thrown.)
+            p.name != 'scrap_lump')
+          p,
     ];
     List<_Posed> pose(Map<String, Matrix4> world) => [
       for (final p in pieces)

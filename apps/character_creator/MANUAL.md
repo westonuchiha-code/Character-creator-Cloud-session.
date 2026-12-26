@@ -3154,6 +3154,13 @@ them all.
   victory, its second phase, and its
   death: it buckles and falls apart, every plate, cone, tyre and wheel
   coming to lie on the ground.
+  More attacks: a leaping ground pound (both fists down together, a spot
+  in the export for a shock ring), a thrown lump of scrap (dug out of its
+  own chest; the lump is a piece of its own a game can fly anywhere), a
+  charge that ends in a shoulder hit and backs off again, a roar that
+  powers it up, and a low sweep across the whole front that reaches the
+  whole party. Each has a wind-up to read, its hit moment and place in
+  the export, and ends standing as it idles.
 
 Poison, burn, freeze, sleep, stun and the buffs are the effect library's
 own, the same as on every monster: the ape's file carries the points they

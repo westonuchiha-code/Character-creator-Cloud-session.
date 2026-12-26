@@ -187,6 +187,106 @@ void main() {
     expect(kb.rootPlace[2], closeTo(0, 1e-6));
   });
 
+  test('more attacks: a pound, a throw, a charge, a power-up, a sweep', () {
+    MonsterClip clip(String id) => model.clips.firstWhere((c) => c.id == id);
+    final points = {for (final a in model.attach) a.name};
+    final cues = {
+      'attackPound': ['hit', 'shock'],
+      'attackThrow': ['throw', 'hit'],
+      'attackCharge': ['hit'],
+      'powerUp': ['roar', 'buff'],
+      'attackSweep': ['hit'],
+    };
+    for (final e in cues.entries) {
+      final c = clip(e.key);
+      expect(c.loop, isFalse, reason: e.key);
+      expect([for (final ev in c.events) ev.$2], e.value, reason: e.key);
+      for (final ev in c.events) {
+        expect(points, contains(ev.$3), reason: '${e.key} ${ev.$2}');
+        // (A wind-up a player can read before anything lands.)
+        expect(ev.$1, greaterThan(0.6), reason: '${e.key} ${ev.$2}');
+        expect(ev.$1, lessThan(c.duration - 0.4), reason: e.key);
+      }
+      // Each starts and ends as the idle stands (root and every joint).
+      final n = c.times.length - 1;
+      final idle = clip('idle');
+      for (final i in [0, n]) {
+        expect(c.rootPlace.sublist(i * 3, i * 3 + 3), [0, 0, 0]);
+        final w = clipWorld(model, c, i), w0 = clipWorld(model, idle, 0);
+        for (final j in ['fist_L', 'fist_R', 'foot_L', 'foot_R', 'head']) {
+          expect(
+            (w[j]!.getTranslation() - w0[j]!.getTranslation()).length,
+            lessThan(0.12),
+            reason: '${e.key} key $i: $j',
+          );
+        }
+      }
+    }
+    // The pound leaves the ground; the charge goes in and comes back.
+    double rootMax(String id, int axis) {
+      final r = clip(id).rootPlace;
+      var m = 0.0;
+      for (var i = axis; i < r.length; i += 3) {
+        m = math.max(m, r[i]);
+      }
+      return m;
+    }
+
+    expect(rootMax('attackPound', 1), greaterThan(2.5));
+    expect(rootMax('attackCharge', 2), greaterThan(6));
+    // The sweep crosses the whole front, low: its right fist from out on
+    // its right to out on its left, its wrist within 0.8 m of the height
+    // it rests at (1.4 m).
+    final sweep = clip('attackSweep');
+    var lo = double.infinity, hi = -double.infinity;
+    for (var i = 0; i < sweep.times.length; i++) {
+      if (sweep.times[i] < 0.6 || sweep.times[i] > 1.05) continue;
+      final p = clipWorld(model, sweep, i)['fist_R']!.getTranslation();
+      lo = math.min(lo, p.x);
+      hi = math.max(hi, p.x);
+      expect(p.y, lessThan(2.2));
+    }
+    expect(lo, lessThan(-4));
+    expect(hi, greaterThan(4));
+    // The thrown lump: stowed inside the chest in every other clip, in
+    // the fist at the release, on the ground where the data says at the
+    // landing.
+    final thrown = model.facts['thrown'] as Map;
+    expect(thrown['piece'], 'p_scrap_lump');
+    final t = clip('attackThrow');
+    int key(num s) => (s * monsterClipFps).round();
+    final rest = clipWorld(model, clip('idle'), 0);
+    final home =
+        rest['p_scrap_lump']!.getTranslation() -
+        rest['chest']!.getTranslation();
+    for (final c in model.clips) {
+      if (c.id == 'attackThrow' || c.id == 'ko') continue;
+      expect(c.places.keys, contains('p_scrap_lump'), reason: c.id);
+      for (final i in [0, c.times.length ~/ 2, c.times.length - 1]) {
+        final w = clipWorld(model, c, i);
+        final off =
+            w['p_scrap_lump']!.getTranslation() - w['chest']!.getTranslation();
+        expect(off.length, closeTo(home.length, 1e-3), reason: c.id);
+      }
+    }
+    final atRelease = clipWorld(model, t, key(thrown['release'] as num));
+    expect(
+      (atRelease['p_scrap_lump']!.getTranslation() -
+              atRelease['fist_R']!.getTranslation())
+          .length,
+      lessThan(1.6),
+    );
+    final landed = clipWorld(
+      model,
+      t,
+      key(thrown['land'] as num),
+    )['p_scrap_lump']!.getTranslation();
+    final to = (thrown['landsAt'] as List).cast<double>();
+    expect(landed.x, closeTo(to[0], 0.05));
+    expect(landed.z, closeTo(to[1], 0.05));
+    expect(landed.y, lessThan(1.2));
+  });
+
   test('every move keeps every corner on or above the ground', () {
     for (final c in model.clips) {
       for (var i = 0; i < c.times.length; i++) {

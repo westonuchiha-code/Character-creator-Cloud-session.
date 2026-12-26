@@ -643,6 +643,15 @@ List<_Item> _layout(_Bin bin, String Function(String slot) opt) {
     );
   }
   out.add(_Item('heart', 'chest', block, heart, loose: false));
+  // The lump of scrap it throws: a crushed wheel stowed inside its chest
+  // (its `attackThrow` digs it out).
+  part(
+    'scrap_lump',
+    'chest',
+    'wheel',
+    yellow,
+    _zy(_v(0, 4.9, -0.2), _v(1, 0, 0), _v(0, 1, 0), 2.0),
+  );
   out.add(
     _Item('heart_glow', 'chest', grate, heart, loose: false, bright: true),
   );
@@ -1223,6 +1232,15 @@ MonsterModel buildJunkApeModel(
     MonsterAttach('fist_R', 'fist_R', from('fist_R', -3.6, 0.5, 5.0)),
     // (Its heart, bared in its second phase.)
     MonsterAttach('weak_point', 'chest', from('chest', 0, 4.85, 1.9)),
+    // (Where its pound's fists land and its shock ring starts; the
+    // shoulder its charge rams with; the lump it throws.)
+    MonsterAttach('pound', 'root', Vector3(0, 0, 5.9)),
+    MonsterAttach(
+      'shoulder_L',
+      'shoulder_L',
+      from('shoulder_L', 3.6, 5.9, 1.4),
+    ),
+    MonsterAttach('scrap_lump', 'p_scrap_lump', Vector3.zero()),
   ];
 
   final model = MonsterModel(
@@ -1253,6 +1271,17 @@ MonsterModel buildJunkApeModel(
         if (junkApeSheds(l.joint)) l.joint,
     ],
     'weakPoint': 'weak_point',
+    // (What `attackThrow` throws: a game can take the joint over from
+    // `release` and fly it where it likes; left alone it lands at
+    // `landsAt` ([x, z] metres from where the ape stands) at `land`.)
+    'thrown': {
+      'clip': 'attackThrow',
+      'piece': 'p_scrap_lump',
+      'at': 'scrap_lump',
+      'release': junkApeThrowRelease,
+      'land': junkApeThrowLand,
+      'landsAt': junkApeThrowTo,
+    },
     // (What a game can knock off it part by part, the same way.)
     'parts': [
       for (final (id, label, at) in _parts)
@@ -1301,7 +1330,9 @@ String _partOf(_Loose l) {
     }
     if (j == 'hip_$s' || j == 'knee_$s' || j == 'foot_$s') return 'leg_$s';
   }
-  return l.joint.startsWith('p_pec_') || l.joint.startsWith('p_rib_')
+  return l.joint.startsWith('p_pec_') ||
+          l.joint.startsWith('p_rib_') ||
+          l.joint == 'p_scrap_lump'
       ? 'chest'
       : 'back';
 }
@@ -1335,7 +1366,8 @@ double _lowest(ApeFrame f, Map<String, List<Vector3>> low) {
 }
 
 /// Pose [p] with its body lifted until nothing on it is under the
-/// ground.
+/// ground, and a fist lifted that a turn of its wrist would push its
+/// knuckles under.
 ApeFrame _aboveGround(
   JunkApeRig rig,
   ApePose p,
@@ -1343,9 +1375,24 @@ ApeFrame _aboveGround(
 ) {
   var f = rig.frame(p);
   for (var k = 0; k < 4; k++) {
+    var moved = false;
     final y = _lowest(f, low);
-    if (y >= 0.02) break;
-    p.body.y += 0.02 - y;
+    if (y < 0.02) {
+      p.body.y += 0.02 - y;
+      moved = true;
+    }
+    for (final (side, fist) in [('L', p.fistL), ('R', p.fistR)]) {
+      final at = f.at['fist_$side']!, turn = f.turn['fist_$side']!;
+      var fy = double.infinity;
+      for (final c in low['fist_$side'] ?? const <Vector3>[]) {
+        fy = math.min(fy, at.y + quatTurn(turn, c).y);
+      }
+      if (fy < -0.005) {
+        fist.y -= fy;
+        moved = true;
+      }
+    }
+    if (!moved) break;
     f = rig.frame(p);
   }
   return f;
@@ -1512,7 +1559,12 @@ MonsterClip _bake(
   final drop =
       <_Loose, (double, double, Vector3, Quaternion, Vector3, Quaternion)>{};
   for (final j in loose) {
-    if (j.share != null || j.slide != null || (falls && going.contains(j))) {
+    if (j.share != null ||
+        j.slide != null ||
+        (falls && going.contains(j)) ||
+        // (The lump it throws has its place in every clip, so that it
+        // is back inside its chest whatever plays after the throw.)
+        j.joint == 'p_scrap_lump') {
       rot[j.joint] = Float32List((n + 1) * 4);
       places[j.joint] = Float32List((n + 1) * 3);
     }
@@ -1584,6 +1636,35 @@ MonsterClip _bake(
           lowY = math.min(lowY, at.y + quatTurn(turn, c).y);
         }
         if (lowY < 0.02) at.y += 0.02 - lowY;
+      }
+      if (mv.id == 'attackThrow' && l.joint == 'p_scrap_lump') {
+        // In its fist, then through the air to where it lands.
+        (Vector3, Quaternion) inFist(ApeFrame g) {
+          final ft = g.turn['fist_R']!;
+          return (g.at['fist_R']! + quatTurn(ft, Vector3(0, -0.2, 0.9)), ft);
+        }
+
+        final (hand, handTurn) = inFist(f);
+        at = at + (hand - at) * pose.lumpHold;
+        turn = quatSlerp(turn, handTurn, pose.lumpHold);
+        if (t > junkApeThrowRelease) {
+          final (p0, t0) = inFist(
+            _aboveGround(rig, mv.pose(junkApeThrowRelease), low),
+          );
+          final s =
+              ((t - junkApeThrowRelease) /
+                      (junkApeThrowLand - junkApeThrowRelease))
+                  .clamp(0.0, 1.0);
+          final p1 = Vector3(junkApeThrowTo[0], 0, junkApeThrowTo[1]);
+          at = p0 + (p1 - p0) * s;
+          at.y += 3.0 * 4 * s * (1 - s);
+          turn = Quaternion.axisAngle(Vector3(1, 0, 0), -s * 9) * t0;
+          var lowY = double.infinity;
+          for (final c in l.corners) {
+            lowY = math.min(lowY, at.y + quatTurn(turn, c).y);
+          }
+          if (lowY < 0.02) at.y += 0.02 - lowY;
+        }
       }
       final inv = upTurn.conjugated();
       final lp = quatTurn(inv, at - up);

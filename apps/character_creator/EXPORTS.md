@@ -3165,6 +3165,27 @@ shoulders, elbows and knees). It walks on its knuckles. Checked by
 corner on or above the ground, loops close, the death lays every loose
 piece on the ground, and all of it is read back from the `.glb`.
 
+More attacks, each with a wind-up before its cue and ending as `idle`
+stands: `attackPound` (crouches, leaps 3.4 m with both fists clasped
+overhead and comes down on them: `hit` and `shock` on `pound` at 1.15 s,
+an attach point on `root` on the ground 5.9 m in front of it, where a
+shock ring starts), `attackThrow` (digs a lump of scrap out of its chest,
+winds it back and hurls it: `throw` on `fist_R` at 1.05 s, `hit` on
+`scrap_lump` at 1.75 s), `attackCharge` (drops its left shoulder, runs in
+7.5 m on its knuckles, rams and backs off to where it stood: `hit` on
+`shoulder_L` at 1.1 s), `powerUp` (rears up and roars, arms flung wide:
+`roar` on `mouth` at 0.8 s, `buff` on `core` at 1.2 s; play `idleBuffed`
+after it) and `attackSweep` (drops low and drags its right arm across the
+whole front from one side to the other, its left arm lifted clear: `hit`
+on `fist_R` at 0.82 s, the fist crossing from x -4 to +4 m between 0.6
+and 1.05 s). The lump it throws is the joint `p_scrap_lump` (attach point
+`scrap_lump`), a node of its own: it has a translation track in every
+clip, inside the chest in all but `attackThrow`, so it is back there
+whatever plays next. `game.thrown` says `clip`, `piece`, `at`, `release`
+and `land` (seconds) and `landsAt` ([x, z] metres from where the ape
+stands: 16 m straight ahead); a game that wants it to land elsewhere
+takes the joint's translation over from `release`.
+
 Its swappable parts (`parts` in the design the file carries): `spine`
 (`cones`, `tall`, `pipes`: cut exhaust pipes, `bare`), `stacks` (`two`,
 `four`, `none`), `shoulders` (`capped`: tyres under bonnets, `bare`),
