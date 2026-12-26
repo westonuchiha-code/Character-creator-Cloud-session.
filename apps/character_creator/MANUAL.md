@@ -558,7 +558,8 @@ away again along the wand's own length. A big wand leans out of the hand,
 clear of the sleeve, a very long one is held further up its body, and in
 every move the wrist and the arm give it the room it needs. In the battle
 stance the arm keeps its pose (a big wand is held further out), and the
-wrist stands the wand up, clear of the neck and the sleeve. An exported
+wrist stands the wand up, clear of the neck and the sleeve, turning
+slowly before the arm goes up and after it is down. An exported
 character with a wand stands with that arm out just far enough for the
 wand to hang clear of the hip and the leg, before any move is played. For
 the summon the wand comes down after the draw and the cloud is blown straight

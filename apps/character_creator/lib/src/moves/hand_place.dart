@@ -3982,11 +3982,23 @@ class _Shell {
       q.y - r <= y1 &&
       far + r - math.sqrt(q.x * q.x + q.z * q.z) > least - 1e-4;
 
+  /// How far it reaches at each height, whichever way.
+  late final Float64List _reach = Float64List.fromList([
+    for (var i = 0; i < r.length; i += _round)
+      r.sublist(i, i + _round).reduce(math.max),
+  ]);
+
   /// How deep in it [q] (from the joint) is, straight out from the middle;
-  /// -1 where it is not beside it.
-  double deep(Vector3 q) {
+  /// -1 where it is not beside it, or no deeper than [least].
+  double deep(Vector3 q, [double least = -1]) {
     if (q.y < y0 || q.y > y1 || r.isEmpty) return -1;
-    final d = math.sqrt(q.x * q.x + q.z * q.z);
+    final sq = q.x * q.x + q.z * q.z;
+    // (told by how far out it is alone, for most: which way it lies takes
+    // the longest to find)
+    final h = ((q.y - y0) / math.max(y1 - y0, 1e-6) * _high).floor();
+    final most = _reach[h < _high ? h : _high - 1] - least + 1e-9;
+    if (most <= 0 || sq > most * most) return -1;
+    final d = math.sqrt(sq);
     if (d > far + 0.05) return -1;
     final reach = r[_bin(q)];
     return reach == 0 ? -1 : reach - d;
@@ -4102,7 +4114,9 @@ class _Sleeve {
         m.transform(q);
         q.add(wrist);
         if (q.y < wrist.y - 0.002) continue;
-        deepest = math.max(deepest, shell.deep(q) + off);
+        final deep = shell.deep(q, deepest - off) + off;
+        if (deep <= deepest) continue;
+        deepest = deep;
         if (deepest > most) return deepest;
       }
     }
@@ -4447,13 +4461,14 @@ bool _vape(
   // [hitZ].
   _In? hit;
   var hitX = 0.0, hitZ = 0.0;
-  double shellAt(List<_In> of, Vector3 p) {
-    var deepest = -1.0;
+  // (none, if it is no deeper than [least])
+  double shellAt(List<_In> of, Vector3 p, double least) {
+    var deepest = math.max(-1.0, least);
     hit = null;
     for (final f in of) {
       q.setFrom(p);
       f.inv.transform3(q);
-      final deep = f.shell.deep(q);
+      final deep = f.shell.deep(q, deepest);
       if (deep <= deepest) continue;
       deepest = deep;
       hit = f;
@@ -4510,7 +4525,7 @@ bool _vape(
     void look(Vector3 from, List<_In> of) {
       p.setFrom(from);
       m.transform3(p);
-      final deep = shellAt(of, p);
+      final deep = shellAt(of, p, deepest);
       if (headC != null) {
         c
           ..setFrom(p)
@@ -4621,7 +4636,7 @@ bool _vape(
         // beside the fist)
         if (near.isNotEmpty) {
           final (x, y, z) = (q.x, q.y, q.z);
-          final t = shellAt(near, q0..setFrom(q));
+          final t = shellAt(near, q0..setFrom(q), deepest);
           if (hit != null && t > deepest) {
             deepest = t;
             (within, inX, inZ) = (hit, hitX, hitZ);
@@ -5346,7 +5361,7 @@ bool _vape(
     void levelWrist(_WandKey k, _WandKey a, _WandKey b) {
       final mid = (a.eased + b.eased) / 2;
       final off = k.eased.distanceTo(mid);
-      if (k.free || off < 0.05) return;
+      if (k.free || off < 0.005) return;
       for (final deg in const [0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 7.0, 10.0]) {
         if (deg * math.pi / 180 >= off) return;
         for (final axis in deg == 0 ? _round.take(1) : _round) {
@@ -5363,11 +5378,20 @@ bool _vape(
     // from one to the next, goes between them, if the wand is clear there or
     // a few degrees from it.
     void level() {
-      for (var n = 0; n < (keepArm ? 8 : 4) * last; n++) {
+      if (keepArm) {
+        // (the wrist first from keys further off, then from nearer ones: what
+        // it has to do is spread over the time before and after)
+        for (final far in const [8, 8, 6, 6, 4, 4, 3, 3, 2, 2, 1, 1]) {
+          for (var i = 0; i < last; i++) {
+            if (!loops && (i < far || i >= last - far)) continue;
+            levelWrist(keys[i], keys[(i - far) % last], keys[(i + far) % last]);
+          }
+        }
+      }
+      for (var n = 0; n < 4 * last; n++) {
         final i = n % last;
         if (!loops && (i == 0 || i == last - 1)) continue;
         final k = keys[i];
-        if (keepArm) levelWrist(k, keys[(i - 1) % last], keys[(i + 1) % last]);
         final a = keys[(i - 1) % last].out, b = keys[(i + 1) % last].out;
         final mid = (a + b) / 2;
         final off = (k.out - mid).length;
@@ -5483,8 +5507,14 @@ bool _vape(
   // ([most]: no more is asked than whether it is worse than that.)
   double total(_VapeHold h, [double most = double.infinity]) {
     var c = 0.0, worst = 0.0;
+    final n = samples.length;
     for (final s in samples) {
-      final one = cost(s, h, most: most);
+      // (what is left of [most] for this one, as part of the whole and as
+      // the worst of them)
+      final left = most - c / n;
+      final asWorst = left * n / (n + 1);
+      final room = asWorst >= worst ? asWorst : (left - worst) * n;
+      final one = cost(s, h, most: room + 1e-6);
       c += one;
       worst = math.max(worst, one);
       if (c / samples.length + worst > most) break;
@@ -5579,20 +5609,33 @@ bool _vape(
       for (var i = 0; i < wandAll.length; i += 1 + wandAll.length ~/ 60)
         wandAll[i],
     ];
+    // (how deep in the figure it is does not hang on how the elbow swings:
+    // told once for a place of the hand; false: it is at least that)
+    final into = Map<Vector3, (double, bool)>.identity();
+    double bodyBy(Map<String, Matrix4> w, _VapeHold h, double by) {
+      final a = aim(w, h);
+      var body = into[a.hand];
+      if (body == null || !body.$2 && body.$1 <= by) {
+        final m = handAt(a.hand, a.turn);
+        final deep = deepestIn(w, m, few, 0, most: by).$1;
+        body = into[a.hand] = (deep, deep <= by);
+      }
+      return body.$1;
+    }
+
     // ([most]: no more is asked than whether it is worse than that.)
     double deepBy(
       Map<String, Matrix4> w,
       _VapeHold h, [
       double most = double.infinity,
     ]) {
+      final by = most * size / 10000;
+      final body = bodyBy(w, h, by);
+      if (body > by) return 10000 * body / size;
       final a = aim(w, h);
       final got = arm.solve(w, a.hand, a.pole, a.turn, alongFore: true);
-      final by = most * size / 10000;
-      var deep = sleeve.holds(few, got.$2.conjugated() * a.turn, by);
-      if (deep > by) return 10000 * deep / size;
-      final m = handAt(a.hand, a.turn);
-      deep = deepestIn(w, m, few, deep, most: by).$1;
-      return 10000 * deep / size;
+      final own = sleeve.holds(few, got.$2.conjugated() * a.turn, by);
+      return 10000 * math.max(own, body) / size;
     }
 
     // (and the key where it is deepest in: a head that nods or turns)
@@ -5609,10 +5652,19 @@ bool _vape(
     for (final (c, h) in _best(coarse, coarse.length)) {
       final last = again.length < most ? double.infinity : again.last.$1;
       if (c >= last) break;
+      // (the trunk and the head first, in both poses: the arm is not worked
+      // out for a hand they have no room for)
+      var least = c;
+      for (final w in [mid, worst]) {
+        if (least >= last) break;
+        least +=
+            10000 * bodyBy(w, h, (last - least) * size / 10000 + 1e-9) / size;
+      }
+      if (least >= last) continue;
       var all = c + deepBy(mid, h, last - c);
       if (all >= last) continue;
       if (atLeast.contains(h)) {
-        all += cost(mid, h, full: false) - c;
+        all += cost(mid, h, full: false, most: last - all + c + 1e-6) - c;
         if (all >= last) continue;
       }
       all += deepBy(worst, h, last - all);
@@ -5782,11 +5834,17 @@ bool _vape(
     return (deep, out);
   }
 
+  // (a stretch neither of whose keys has been placed anew since it was
+  // looked at is as it was)
+  final anew = List.filled(count, 1), seen = List.filled(count, 0);
+  var at = 1;
   for (var pass = 0; pass < 6; pass++) {
     var moved = false;
     for (var i = 0; i + 1 < count; i++) {
       final a = us[i] ?? 0, b = us[i + 1] ?? 0;
       if (a <= 0 && b <= 0) continue;
+      if (math.max(anew[i], anew[i + 1]) <= seen[i]) continue;
+      seen[i] = at++;
       var deepest = 0.0, own = 0.0;
       Vector3? out;
       final t0 = arm.cu.times[i], t1 = arm.cu.times[i + 1];
@@ -5805,6 +5863,7 @@ bool _vape(
           if (u <= 0 || u >= 1) continue;
           bend[k] = (bend[k] ?? 1.0) * 0.8;
           place(k);
+          anew[k] = at;
           moved = true;
         }
       }
@@ -5815,6 +5874,7 @@ bool _vape(
         if (u <= 0 || u >= 1) continue;
         push[k] = (push[k] ?? Vector3.zero()) + out * (deepest + 0.002 * fig);
         place(k);
+        anew[k] = at;
         any = true;
       }
       moved = moved || any;
