@@ -254,6 +254,426 @@ SlimePose _spit(SlimeRig rig, double t, double length) {
   );
 }
 
+/// How a key pose is come into: eased both ends, speeding up (a strike),
+/// or slowing down (a follow-through, a settle).
+enum _Go { smooth, strike, settle }
+
+/// The battle idle, bouncing on, with [keys] taking over from it: (share,
+/// the pose then, how it gets there); [jiggle] more on top. It starts
+/// and ends on the idle's first pose.
+SlimePose _keyed(
+  SlimeRig rig,
+  double t,
+  double length,
+  List<(double, SlimePose, _Go)> keys, {
+  double jiggle = 0,
+}) {
+  final k = t / length;
+  final cycle = 1.2 * _pace(rig.spec);
+  final turns = math.max(1, (length / cycle).round());
+  final base = _battleIdle(rig, k * turns, 1);
+  // (Its waves run on from the idle's.)
+  final phase = base.tendrilPhase;
+  var from = (0.0, base);
+  for (final (at, pose, how) in keys) {
+    if (k < at) {
+      final x = (k - from.$1) / (at - from.$1);
+      return from.$2.lerp(
+        pose,
+        switch (how) {
+          _Go.smooth => _ease(x),
+          _Go.strike => x * x,
+          _Go.settle => 1 - (1 - x) * (1 - x),
+        },
+        jiggle: jiggle,
+        phase: phase,
+      );
+    }
+    from = (at, pose);
+  }
+  final x = (k - from.$1) / (1 - from.$1);
+  return from.$2.lerp(base, _ease(x), jiggle: jiggle * (1 - x), phase: phase);
+}
+
+/// A settling jiggle as one number.
+double _ring(double k, double k0, double amount, double length) {
+  final (a, ph) = _settle(k, k0, amount, length);
+  return a * math.sin(ph);
+}
+
+/// Heavy: flattens right down, quivering, springs up high over its foe,
+/// hangs there drawn tall, drops and splats; then a hop back.
+SlimePose _bodySlam(SlimeRig rig, double t, double length) {
+  final s = rig.spec;
+  final k = t / length;
+  final far = _slamFar(s);
+  // (A puddle is all but flat already.)
+  final flat = s.shape == 'puddle' ? 0.54 : 0.62;
+  final charge = _ramp(k, 0.1, 0.26) * (1 - _ramp(k, 0.27, 0.32));
+  return _keyed(
+    rig,
+    t,
+    length,
+    [
+      (
+        0.17,
+        SlimePose(
+          squash: flat - 0.12,
+          pitch: -0.12,
+          nod: -0.1,
+          jaw: 0.1,
+          lookPitch: 0.35,
+          tendrilLift: -0.05,
+          tendrilCurl: 0.5,
+        ),
+        _Go.settle,
+      ),
+      (
+        0.28,
+        SlimePose(
+          squash: flat,
+          pitch: -0.18,
+          nod: -0.1,
+          jaw: 0.1,
+          lookPitch: 0.45,
+          tendrilCurl: 0.7,
+        ),
+        _Go.smooth,
+      ),
+      // Springs.
+      (
+        0.35,
+        SlimePose(
+          offset: Vector3(0, 0, far * 0.3),
+          squash: -0.42,
+          heap: 1,
+          pitch: 0.1,
+          jaw: 0.4,
+          tendrilLift: -0.4,
+        ),
+        _Go.settle,
+      ),
+      (
+        0.47,
+        SlimePose(
+          offset: Vector3(0, 0, far * 0.85),
+          squash: -0.2,
+          heap: 1,
+          pitch: 0.12,
+          nod: 0.2,
+          jaw: 0.9,
+          lookPitch: -0.4,
+          tendrilLift: 0.8,
+          tendrilWave: 0.2,
+        ),
+        _Go.smooth,
+      ),
+      (
+        0.545,
+        SlimePose(
+          offset: Vector3(0, 0, far),
+          squash: -0.35,
+          heap: 1.1,
+          pitch: 0.05,
+          nod: 0.15,
+          jaw: 1.0,
+          lookPitch: -0.4,
+          tendrilLift: 1.0,
+        ),
+        _Go.smooth,
+      ),
+      // Splat.
+      (
+        0.58,
+        SlimePose(
+          offset: Vector3(0, 0, far),
+          squash: flat,
+          jaw: 0.4,
+          lookPitch: -0.2,
+          tendrilLift: 0.55,
+        ),
+        _Go.settle,
+      ),
+      (
+        0.7,
+        SlimePose(
+          offset: Vector3(0, 0, far),
+          squash: flat - 0.08,
+          pitch: 0.05,
+          jaw: 0.3,
+          tendrilLift: 0.3,
+        ),
+        _Go.smooth,
+      ),
+      // And back.
+      (
+        0.79,
+        SlimePose(
+          offset: Vector3(0, 0, far * 0.5),
+          squash: -0.2,
+          heap: 0.6,
+          pitch: -0.12,
+          jaw: 0.1,
+          tendrilLift: 0.4,
+        ),
+        _Go.smooth,
+      ),
+      (
+        0.88,
+        SlimePose(squash: 0.35, pitch: 0.05, jaw: 0.15, tendrilLift: 0.1),
+        _Go.smooth,
+      ),
+    ],
+    jiggle:
+        0.03 * charge * math.sin(t * 45) +
+        _ring(k, 0.58, 0.07, length) * (1 - _ramp(k, 0.68, 0.74)),
+  );
+}
+
+double _slamFar(SlimeSpec s) => 0.6 * s.u + 0.4 * s.radius;
+
+double _bodySlamLift(SlimeSpec s, double k) {
+  final h = 0.55 * s.height + 0.35 * s.u;
+  if (k < 0.28 || k > 0.88) return 0;
+  // Up fast, hangs, drops faster.
+  if (k < 0.47) {
+    final x = 1 - (k - 0.28) / 0.19;
+    return h * (1 - x * x);
+  }
+  if (k < 0.57) {
+    final x = (k - 0.47) / 0.1;
+    return h * (1 - x * x * x);
+  }
+  if (k <= 0.7) return 0;
+  return 0.3 * h * math.sin(math.pi * (k - 0.7) / 0.18);
+}
+
+/// Quick: winds round, then lashes its first tendril straight through;
+/// one with none long enough throws out a lump of its own front.
+SlimePose _lash(SlimeRig rig, double t, double length) {
+  final k = t / length;
+  final arm = rig.spec.lashes;
+  final round = rig.lashAngle * SlimeRig.whipLead;
+  return _keyed(rig, t, length, [
+    (
+      0.3,
+      SlimePose(
+        squash: 0.1,
+        twist: 0.75,
+        tilt: arm ? -0.12 : 0,
+        pitch: -0.18,
+        nod: -0.1,
+        heap: 0.8,
+        reach: arm ? 0 : -0.15,
+        jaw: 0.1,
+        lookYaw: -0.5,
+        tendrilLift: 0.2,
+        whip: -1,
+      ),
+      _Go.settle,
+    ),
+    (
+      0.42,
+      SlimePose(
+        squash: 0.12,
+        twist: arm ? 0.1 - round : -0.1,
+        pitch: 0.3,
+        nod: 0.15,
+        reach: arm ? 0.12 : 0.75,
+        lump: arm ? 0.8 : 2.3,
+        jaw: 0.6,
+        lookYaw: 0.2,
+        tendrilLift: -0.1,
+        whip: 1,
+      ),
+      _Go.strike,
+    ),
+    (
+      0.56,
+      SlimePose(
+        squash: 0.18,
+        twist: arm ? -0.1 - round : -0.15,
+        pitch: 0.32,
+        nod: 0.2,
+        reach: arm ? 0.1 : 0.7,
+        lump: arm ? 0.8 : 2.1,
+        jaw: 0.5,
+        lookYaw: 0.3,
+        tendrilLift: -0.05,
+        whip: 0.9,
+      ),
+      _Go.settle,
+    ),
+  ], jiggle: _ring(k, 0.42, 0.06, length));
+}
+
+/// Hits everybody: draws itself up and blows up, shaking, then bursts
+/// out flat all round in a wave of sticky jelly, and pulls together.
+SlimePose _splash(SlimeRig rig, double t, double length) {
+  final k = t / length;
+  final shake = _ramp(k, 0.14, 0.36) * (1 - _ramp(k, 0.38, 0.42));
+  return _keyed(
+    rig,
+    t,
+    length,
+    [
+      (
+        0.12,
+        SlimePose(squash: 0.4, jaw: 0.05, tendrilCurl: 0.5, tendrilLift: 0),
+        _Go.settle,
+      ),
+      (
+        0.3,
+        SlimePose(
+          squash: -0.4,
+          swell: 0.16,
+          heap: 1,
+          jaw: 0.05,
+          nod: -0.1,
+          lookPitch: 0.35,
+          tendrilLift: 0.6,
+          tendrilCurl: 0.6,
+        ),
+        _Go.smooth,
+      ),
+      (
+        0.4,
+        SlimePose(
+          squash: -0.42,
+          swell: 0.26,
+          heap: 1.5,
+          jaw: 0.1,
+          nod: -0.1,
+          lookPitch: 0.45,
+          tendrilLift: 0.7,
+          tendrilCurl: 0.8,
+        ),
+        _Go.smooth,
+      ),
+      (
+        0.46,
+        SlimePose(
+          squash: 0.7,
+          swell: 0.36,
+          jaw: 1.0,
+          lookPitch: 0.1,
+          tendrilLift: 0.3,
+          tendrilCurl: -0.5,
+        ),
+        _Go.strike,
+      ),
+      // The wave runs back and out once more.
+      (
+        0.56,
+        SlimePose(squash: 0.5, swell: 0.12, jaw: 0.6, tendrilLift: 0.4),
+        _Go.smooth,
+      ),
+      (
+        0.66,
+        SlimePose(squash: 0.68, swell: 0.26, jaw: 0.6, tendrilLift: 0.2),
+        _Go.smooth,
+      ),
+      (
+        0.78,
+        SlimePose(
+          squash: 0.62,
+          swell: 0.15,
+          jaw: 0.3,
+          lookPitch: -0.1,
+          tendrilLift: 0.1,
+        ),
+        _Go.settle,
+      ),
+      (
+        0.9,
+        SlimePose(squash: -0.15, heap: 0.4, jaw: 0.1, tendrilLift: 0.35),
+        _Go.smooth,
+      ),
+    ],
+    jiggle:
+        0.05 * shake * math.sin(t * 42) +
+        _ring(k, 0.46, 0.08, length) * (1 - _ramp(k, 0.7, 0.85)),
+  );
+}
+
+/// Power-up: three great gulps, each blowing it up bigger; holds there,
+/// huge and quivering, then settles.
+SlimePose _swellUp(SlimeRig rig, double t, double length) {
+  final k = t / length;
+  SlimePose gape(double big, double side) => SlimePose(
+    squash: -0.12,
+    swell: big,
+    heap: big * 3 + 0.3,
+    pitch: -0.1,
+    nod: -0.3,
+    tilt: 0.12 * side,
+    jaw: 1.0,
+    lookPitch: 0.3,
+    tendrilLift: 0.6,
+  );
+  SlimePose gulp(double big, double side) => SlimePose(
+    squash: 0.2,
+    swell: big,
+    heap: big * 3,
+    pitch: 0.06,
+    nod: 0.12,
+    tilt: -0.08 * side,
+    jaw: 0,
+    lookPitch: -0.1,
+    tendrilLift: 0.2,
+    tendrilCurl: 0.4,
+  );
+  final hold = _ramp(k, 0.66, 0.72) * (1 - _ramp(k, 0.8, 0.88));
+  return _keyed(
+    rig,
+    t,
+    length,
+    [
+      (0.12, gape(0, 1), _Go.settle),
+      (0.2, gulp(0.12, 1), _Go.strike),
+      (0.32, gape(0.1, -1), _Go.settle),
+      (0.4, gulp(0.24, -1), _Go.strike),
+      (0.54, gape(0.2, 1), _Go.settle),
+      (0.62, gulp(0.45, 1), _Go.strike),
+      (
+        0.7,
+        SlimePose(
+          squash: -0.2,
+          swell: 0.52,
+          heap: 1.8,
+          pitch: 0.12,
+          nod: 0.12,
+          jaw: 0.7,
+          lookPitch: -0.2,
+          tendrilLift: 0.9,
+          tendrilWave: 0.3,
+        ),
+        _Go.settle,
+      ),
+      (
+        0.84,
+        SlimePose(
+          squash: -0.16,
+          swell: 0.47,
+          heap: 1.7,
+          pitch: 0.12,
+          nod: 0.12,
+          jaw: 0.6,
+          lookPitch: -0.2,
+          tendrilLift: 0.9,
+          tendrilWave: 0.3,
+        ),
+        _Go.smooth,
+      ),
+    ],
+    jiggle:
+        0.02 * hold * math.sin(t * 40) +
+        _ring(k, 0.2, 0.05, length) * (1 - _ramp(k, 0.28, 0.32)) +
+        _ring(k, 0.4, 0.06, length) * (1 - _ramp(k, 0.48, 0.54)) +
+        _ring(k, 0.62, 0.07, length) * (1 - _ramp(k, 0.8, 0.9)),
+  );
+}
+
 /// Hit: knocked back and squashed, jiggling as it settles.
 SlimePose _hit(SlimeRig rig, double t, double length) {
   final k = t / length;
@@ -416,6 +836,39 @@ final slimeMoves = <SlimeMove>[
     _spit,
     loop: false,
     events: const [(0.47, 'cast', 'mouth')],
+  ),
+  SlimeMove(
+    'bodySlam',
+    'Body slam, a heavy leap and splat (once)',
+    (s) => 2.2 * _pace(s),
+    _bodySlam,
+    loop: false,
+    events: const [(0.58, 'hit', 'core')],
+    lift: _bodySlamLift,
+  ),
+  SlimeMove(
+    'lash',
+    'Lash, quick (once)',
+    (s) => 0.85 * _pace(s),
+    _lash,
+    loop: false,
+    events: const [(0.42, 'hit', 'lash')],
+  ),
+  SlimeMove(
+    'splash',
+    'Splash, sticks everybody down (once)',
+    (s) => 2.2 * _pace(s),
+    _splash,
+    loop: false,
+    events: const [(0.46, 'cast', 'core'), (0.46, 'web', 'core')],
+  ),
+  SlimeMove(
+    'swellUp',
+    'Swells up, a power-up (once)',
+    (s) => 2.4 * _pace(s),
+    _swellUp,
+    loop: false,
+    events: const [(0.62, 'power', 'core')],
   ),
   SlimeMove('hit', 'Hit (once)', (s) => 0.9 * _pace(s), _hit, loop: false),
   SlimeMove('guard', 'Guard, pulled in flat (loop)', (s) => 1.6, _guard),

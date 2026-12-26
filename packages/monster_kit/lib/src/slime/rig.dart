@@ -39,6 +39,10 @@ class SlimePose {
     this.tendrilWave = 0,
     this.tendrilPhase = 0,
     this.tendrilReach = 0,
+    this.swell = 0,
+    this.whip = 0,
+    this.heap = 0,
+    this.lump = 0,
   }) : offset = offset ?? Vector3.zero();
 
   /// The root moved from where it stands at rest.
@@ -78,6 +82,52 @@ class SlimePose {
       tendrilWave,
       tendrilPhase,
       tendrilReach;
+
+  /// Blown up bigger all over (a share of its size).
+  final double swell;
+
+  /// Its first tendril (on its left): drawn back (-1) .. whipped through
+  /// straight ahead (1).
+  final double whip;
+
+  /// A flat body heaped up in the middle, and its front lifted in a lump
+  /// (shares of [SlimeSpec.heapRoom]: nothing on a body with height of
+  /// its own).
+  final double heap, lump;
+
+  /// The jiggle as it stands now.
+  double get jiggle => wobble * math.cos(wobblePhase);
+
+  /// Part way to [o]; [jiggle] more on top, and the tendrils' waves at
+  /// [phase].
+  SlimePose lerp(SlimePose o, double t, {double jiggle = 0, double? phase}) {
+    double f(double a, double b) => a + (b - a) * t;
+    return SlimePose(
+      offset: offset + (o.offset - offset) * t,
+      yaw: f(yaw, o.yaw),
+      pitch: f(pitch, o.pitch),
+      roll: f(roll, o.roll),
+      twist: f(twist, o.twist),
+      nod: f(nod, o.nod),
+      tilt: f(tilt, o.tilt),
+      squash: f(squash, o.squash),
+      reach: f(reach, o.reach),
+      jaw: f(jaw, o.jaw),
+      lookYaw: f(lookYaw, o.lookYaw),
+      lookPitch: f(lookPitch, o.lookPitch),
+      tendrilLift: f(tendrilLift, o.tendrilLift),
+      tendrilCurl: f(tendrilCurl, o.tendrilCurl),
+      tendrilSway: f(tendrilSway, o.tendrilSway),
+      tendrilWave: f(tendrilWave, o.tendrilWave),
+      tendrilPhase: phase ?? f(tendrilPhase, o.tendrilPhase),
+      tendrilReach: f(tendrilReach, o.tendrilReach),
+      swell: f(swell, o.swell),
+      whip: f(whip, o.whip),
+      heap: f(heap, o.heap),
+      lump: f(lump, o.lump),
+      wobble: f(this.jiggle, o.jiggle) + jiggle,
+    );
+  }
 }
 
 Quaternion _axis(Vector3 a, double angle) =>
@@ -164,6 +214,13 @@ class SlimeRig {
         Vector3(0, -(SlimeSpec.crownT - SlimeSpec.coreT) * h * sq, 0) +
         Vector3(p.roll + p.tilt * 0.6, 0, p.pitch + p.nod * 0.6) *
             ((SlimeSpec.crownT - SlimeSpec.coreT) * h * squat * 1.1);
+    out['core']!.y += SlimeSpec.coreT * h * p.swell;
+    out['crown']!.y += (SlimeSpec.crownT - SlimeSpec.coreT) * h * p.swell;
+    final room = s.heapRoom;
+    if (room > 0) {
+      out['core']!.y += room * p.heap * 0.35;
+      out['crown']!.y += room * (p.heap * 0.65 + p.lump * 0.45);
+    }
     // (What floats inside sinks as it flattens, but never through its
     // foot.)
     final insideY = math.max(
@@ -184,6 +241,19 @@ class SlimeRig {
     out['jaw'] =
         Vector3(0, -j * s.jawDrop, j * s.jawDrop * 0.15) * squat +
         Vector3(0, (SlimeSpec.coreT - s.mouthT) * h * sq, 0);
+    if (room > 0) {
+      // (A flat body's mouth is up on its top, so the skin round it goes
+      // partly with the crown: the jaw goes with the skin.)
+      final k = s.weightsAt(s.mouthT, 0)['crown'] ?? 0.0;
+      final up =
+          (SlimeSpec.crownT - SlimeSpec.coreT) * h * p.swell +
+          room * (p.heap * 0.65 + p.lump * 0.45);
+      final front = (s.sideJoint(0) - s.centre(SlimeSpec.coreT))..y = 0;
+      final push = p.swell + p.reach * p.lump.clamp(0.0, 1.0);
+      out['jaw']!
+        ..y += k * (up - room * p.lump)
+        ..z -= k * front.length * push;
+    }
     for (var i = 0; i < 4; i++) {
       final a = SlimeSpec.sideAngles[i];
       final dir = Vector3(math.sin(a), 0, math.cos(a));
@@ -193,10 +263,39 @@ class SlimeRig {
       final jig = p.wobble * math.cos(p.wobblePhase) * (i.isEven ? 1 : -1);
       final push = i == 0 ? p.reach : (i == 2 ? -p.reach * 0.3 : 0.0);
       out[SlimeSpec.rimNames[i]] =
-          dir * (rimR.length * (wide * 0.7 + jig * 0.4));
-      out[SlimeSpec.sideNames[i]] = dir * (sideR.length * (wide + jig + push));
+          dir * (rimR.length * (wide * 0.7 + jig * 0.4 + p.swell * 0.5));
+      out[SlimeSpec.sideNames[i]] =
+          dir * (sideR.length * (wide + jig + push + p.swell));
+      if (i == 0) out['sideF']!.y += room * p.lump;
     }
     return out;
+  }
+
+  /// How much of the way round to the front a lash leaves to the body's
+  /// own twist.
+  static const whipLead = 0.6;
+
+  /// The way its first tendril grows, about up from straight ahead.
+  double get lashAngle {
+    final o = spec.tendrilList[0].out;
+    return math.atan2(o.x, o.z);
+  }
+
+  /// How far joint [k] of a tendril turns for a whip of [w]: about up,
+  /// and down (+) about the way across it. Drawn back it cocks up and
+  /// away; whipped through it lies out straight and level, ahead.
+  static (double, double) _whip(SlimeTendril t, int k, double w) {
+    Vector3 way(int i) => (t.points[i + 1] - t.points[i]).normalized();
+    double rise(int i) => math.asin(way(i).y.clamp(-1.0, 1.0));
+    final a = math.atan2(t.out.x, t.out.z);
+    if (k == 0) {
+      return w < 0
+          ? (0.7 * -w, -0.35 * -w)
+          : (-a * (1 - whipLead) * w, (rise(0) - 0.12) * w);
+    }
+    // (Its own curl laid out straight.)
+    final curl = math.acos(way(k - 1).dot(way(k)).clamp(-1.0, 1.0));
+    return (0, curl * (w > 0 ? w : 0.6 * w));
   }
 
   /// Every joint's turn against its parent, and every place a joint
@@ -231,7 +330,10 @@ class SlimeRig {
         final sway = k == 0
             ? -p.tendrilSway * side - p.tendrilReach * front * side * 0.5
             : 0.0;
-        out[names[k]] = _axis(_y, sway) * _axis(across, lift);
+        final (turn, dip) = i == 0 && p.whip != 0
+            ? _whip(t, k, p.whip)
+            : (0.0, 0.0);
+        out[names[k]] = _axis(_y, sway + turn) * _axis(across, lift + dip);
       }
     }
     final places = <String, Vector3>{};

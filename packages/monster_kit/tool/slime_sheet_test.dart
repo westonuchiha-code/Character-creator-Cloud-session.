@@ -11,6 +11,7 @@
 //   inside.png         everything that floats inside, on every shape
 //   colourways_<n>.png every colourway, clean and PS1
 //   moves_<n>.png      strips of every move on a spread of slimes
+//   attacks.png        strips of its attacks (ATTACKS) on BUILDS, FRAMES each
 //   shuffle.png        random slimes
 //
 //   flutter test tool/slime_sheet_test.dart --dart-define=OUT=/some/dir \
@@ -93,6 +94,17 @@ class Sheet {
         headerH + row * ch + ch - 18,
         size: 11,
       );
+    }
+  }
+
+  /// A line round every cell.
+  void frames() {
+    final line = ui.Paint()..color = const ui.Color(0xFF9C9CA2);
+    for (var c = 1; c < cols; c++) {
+      canvas.drawRect(ui.Rect.fromLTWH(c * cw, headerH, 1, ch * rows), line);
+    }
+    for (var r = 1; r < rows; r++) {
+      canvas.drawRect(ui.Rect.fromLTWH(0, headerH + r * ch, w, 1), line);
     }
   }
 
@@ -438,6 +450,84 @@ void main() {
         }
         await s.save('$out/moves_$bi.png');
       }
+    }
+
+    if (want('attacks')) {
+      const names = String.fromEnvironment(
+        'BUILDS',
+        defaultValue: 'Green Blob,Ooze Brute,Tentacle Ooze',
+      );
+      const ids = String.fromEnvironment(
+        'ATTACKS',
+        defaultValue: 'bodySlam,lash,splash,swellUp',
+      );
+      const frames = int.fromEnvironment('FRAMES', defaultValue: 10);
+      const around = String.fromEnvironment('YAW', defaultValue: '0.7');
+      final builds = names.isEmpty
+          ? [
+              for (final i in const [0, 4, 18]) slimeType.presets[i].name,
+            ]
+          : names.split(',');
+      final moves = ids.split(',');
+      final s = Sheet(
+        frames,
+        builds.length * moves.length,
+        240,
+        170,
+        'Slime attacks: each row one move, the hit marked *',
+      );
+      for (final (mi, id) in moves.indexed) {
+        for (final (bi, name) in builds.indexed) {
+          final m = await make(
+            slimeType.presets.firstWhere((p) => p.name == name),
+          );
+          final spec = SlimeSpec(m.model.design);
+          final tall = id == 'bodySlam'
+              ? math.max(
+                  2.6 * spec.height + 0.5 * spec.u,
+                  3 * spec.radius + 0.4 * spec.u,
+                )
+              : math.max(2.0 * spec.height, 2.7 * spec.radius) + 0.1 * spec.u;
+          final c = m.model.clip(id)!;
+          final cues = [for (final e in c.events) e.$1];
+          final times = [
+            for (var f = 0; f < frames; f++) c.duration * f / (frames - 1),
+          ];
+          for (final cue in cues) {
+            var near = 1;
+            for (var f = 1; f < frames - 1; f++) {
+              if ((times[f] - cue).abs() < (times[near] - cue).abs()) near = f;
+            }
+            times[near] = cue;
+          }
+          for (final (f, t) in times.indexed) {
+            m.pose(id, t);
+            s.cell(
+              m,
+              f,
+              mi * builds.length + bi,
+              // (The camera stands still: the whole leap is in frame.)
+              shot(
+                Vector3(
+                  0,
+                  tall * 0.36,
+                  (id == 'bodySlam' ? 0.35 : 0.1) * spec.u,
+                ),
+                tall,
+                -0.25,
+                // (A lash is seen from its side.)
+                double.parse(around) + (id == 'lash' ? 0.6 : 0),
+                fov: 6,
+              ),
+              label:
+                  '${f == 0 ? '$name: $id ' : ''}${t.toStringAsFixed(2)}'
+                  '${cues.contains(t) ? ' *' : ''}',
+            );
+          }
+        }
+      }
+      s.frames();
+      await s.save('$out/attacks.png');
     }
 
     if (want('shuffle')) {

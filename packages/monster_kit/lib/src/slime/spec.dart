@@ -133,6 +133,14 @@ class SlimeSpec {
   late final double mouthWidth, mouthT;
 
   late final List<SlimeTendril> tendrilList;
+
+  /// How much a flat body falls short of a height that shows (metres; a
+  /// share of its width): what its moves heap up beside their share of
+  /// its own height. Nothing on any but a puddle.
+  double get heapRoom => math.max(0.0, 0.59 * radius - height);
+
+  /// Whether its first tendril is long enough to lash with.
+  bool get lashes => tendrils != 'none' && tendrils != 'nubs';
   late final List<SlimeThing> things;
 
   /// The ring's shape: its radius share at [t] (of the foot's radius).

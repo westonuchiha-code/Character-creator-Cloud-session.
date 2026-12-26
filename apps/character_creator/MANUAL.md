@@ -3014,9 +3014,11 @@ Camera shots: Whole monster, Side, legs, Markings, Face, Tail, Moving room
   body).
 - **Moves**: idle (jiggling), battle idle (bouncing), walk (a squishing
   slide), run (bounding hops), creep, resting (melted low), happy, scared
-  (shivering), aggressive (reared up), lunge, spit, hit, guard (pulled in
-  flat), dodge (a hop aside), KO (melts), victory (springing). The body
-  squashes and stretches as it moves.
+  (shivering), aggressive (reared up), lunge, spit, body slam (heavy: leaps
+  high and splats), lash (quick: a tendril, or a lump of its front when it
+  has none), splash (sticks everybody down), swells up (a power-up), hit,
+  guard (pulled in flat), dodge (a hop aside), KO (melts), victory
+  (springing). The body squashes and stretches as it moves.
 
 25 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
 Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
