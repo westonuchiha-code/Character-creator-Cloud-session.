@@ -344,6 +344,7 @@ Map<String, String> _hurt(String stage) => {
     'bonnet',
     'roofGear',
     'bedTop',
+    'shopBox',
     'door.right',
   ])
     p: stage,
@@ -536,6 +537,46 @@ List<(String, String, String, List<_Cell>)> _groups(_Part part) => [
         {'backFit': 'shopBox', 'rearCabin': 'cargoFloor'},
         _View.rearLeft,
         damage: 'damaged',
+      ),
+    ],
+  ),
+  (
+    'a6',
+    'finish_a6_fitted_backs.png',
+    'Camper, show van, camp kitchen and sound wall reworked to each body\'s '
+        'room (shown empty where a body has no room even reworked: that is '
+        'marked in its file)',
+    [
+      part(
+        'Camper',
+        {'backFit': 'camper', 'rearCabin': 'cargoFloor'},
+        _View.inside,
+        open: const {'hatch', 'door.right'},
+      ),
+      part(
+        'Show van',
+        {'backFit': 'showVan', 'rearCabin': 'cargoFloor'},
+        _View.inside,
+        open: const {'hatch', 'door.right'},
+      ),
+      part(
+        'Camp kitchen',
+        {'backFit': 'campKit', 'rearCabin': 'cargoFloor'},
+        _View.inside,
+        open: const {'hatch', 'door.right'},
+      ),
+      part(
+        'Sound wall',
+        {'backFit': 'soundWall', 'rearCabin': 'cargoFloor'},
+        _View.inside,
+        open: const {'hatch', 'door.right'},
+      ),
+      part(
+        'Camper, damaged',
+        {'backFit': 'camper', 'rearCabin': 'cargoFloor'},
+        _View.inside,
+        damage: 'damaged',
+        open: const {'hatch', 'door.right'},
       ),
     ],
   ),

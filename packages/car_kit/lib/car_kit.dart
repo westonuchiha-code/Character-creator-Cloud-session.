@@ -166,10 +166,13 @@ export 'src/parts/shop_box.dart'
     show
         ShopAtlas,
         ShopBoxPlan,
+        hasShopBox,
         shopBoxGameData,
+        shopBoxPart,
         shopBoxOverRoof,
         shopBoxRoofGap,
         shopBoxWall,
+        shopDoorOpen,
         shopHatchId,
         shopHatchOpen;
 export 'src/parts/tyres.dart';

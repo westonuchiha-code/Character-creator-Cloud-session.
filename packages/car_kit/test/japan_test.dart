@@ -397,7 +397,10 @@ void main() {
           final axis = _nums(ex['axis']);
           expect(axis[2].abs(), closeTo(1, 1e-6), reason: 'along the car');
           final kids = (hinge['children'] as List).cast<int>();
-          expect([for (final k in kids) nodes[k]['name']], ['back.box.hatch']);
+          // (The hatch, and its damage stages: the box takes damage.)
+          final names = [for (final k in kids) nodes[k]['name'] as String];
+          expect(names, contains('back.box.hatch'));
+          expect(names.every((n) => n.startsWith('back.box.hatch')), isTrue);
           expect(hatch['states'], ['shut', 'open']);
           expect(hatch['state'], 'shut');
           // On the kerb side: away from the driver.

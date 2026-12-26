@@ -22,6 +22,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
+import '../design.dart';
 import '../geometry.dart';
 import '../model.dart';
 import '../mounts.dart';
@@ -38,8 +39,18 @@ const shopHatchOpen = 82 * math.pi / 180;
 
 /// How thick the box's walls are, how tall it stands over the cab's
 /// roof, and how far its floor over the cab clears the roof.
+/// The shop box's damage part (damage/damage.dart): its walls, hatch,
+/// awning and doors, whatever they are drawn from.
+const shopBoxPart = 'shopBox';
+
+/// Whether [d] has a shop box to damage.
+bool hasShopBox(CarDesign d) => BackFit.of(d) == BackFit.shopBox;
+
+/// Whether the piece called [name] is the shop box's.
+bool isShopBoxPiece(String name) => name.startsWith('back.box.');
+
 /// How far a box back's rear doors swing open (radians).
-const shopDoorOpen = 1.75;
+const shopDoorOpen = 3.4;
 
 const shopBoxWall = 0.03, shopBoxOverRoof = 0.5, shopBoxRoofGap = 0.025;
 
@@ -351,16 +362,12 @@ void paintShopBox(
   }
   cross(shell, xr, -zo, zo, y0, sa, sheetAcross, -1);
   cross(shell, xr, -zo, zo, sa, sb, stripe, -1);
-  // (A box back: its double doors' opening in the back wall.)
+  // (Its double doors' opening in the back wall.)
   final dz = zo - 0.04, by0 = sb + 0.02, by1 = y1 - 0.05;
-  if (p.onBelt) {
-    cross(shell, xr, -zo, zo, sb, by0, sheetAcross, -1);
-    cross(shell, xr, -zo, zo, by1, y1, sheetAcross, -1);
-    cross(shell, xr, -zo, -dz, by0, by1, sheetAcross, -1);
-    cross(shell, xr, dz, zo, by0, by1, sheetAcross, -1);
-  } else {
-    cross(shell, xr, -zo, zo, sb, y1, sheetAcross, -1);
-  }
+  cross(shell, xr, -zo, zo, sb, by0, sheetAcross, -1);
+  cross(shell, xr, -zo, zo, by1, y1, sheetAcross, -1);
+  cross(shell, xr, -zo, -dz, by0, by1, sheetAcross, -1);
+  cross(shell, xr, dz, zo, by0, by1, sheetAcross, -1);
   cross(shell, xf, -zo, zo, y0, ys, sheetAcross, 1);
   cross(shell, xn, -zo, zo, ys, y1, sheetAcross, 1);
   final nosed = xn - xf > 1e-6;
@@ -385,7 +392,7 @@ void paintShopBox(
   if (nosed) {
     side(inner, near, xf - t, xn - t, ys + t, y1 - t, lining, -p.side);
   }
-  if (p.onBelt) {
+  {
     cross(inner, xr + t, -zi, zi, y0, by0, lining, 1);
     cross(inner, xr + t, -zi, zi, by1, y1 - t, lining, 1);
     cross(inner, xr + t, -zi, -dz, by0, by1, lining, 1);
@@ -408,8 +415,6 @@ void paintShopBox(
         toward: way,
       );
     }
-  } else {
-    cross(inner, xr + t, -zi, zi, y0, y1 - t, lining, 1);
   }
   cross(inner, xf - t, -zi, zi, y0, nosed ? ys + t : y1 - t, lining, -1);
   if (nosed) {
@@ -511,16 +516,18 @@ void paintShopBox(
     return mesh;
   }
 
-  // --- A box back's double doors at its back, hung on its corners ------
+  // --- The double doors at its back, hung on its rear corners -----------
   // (Photo 97: two tall doors, a latch where they meet.)
   final doors = <CarPiece>[];
   final doorMovers = <CarMover>[];
-  if (p.onBelt) {
+  {
     const thick = 0.016;
     final xo = xr - thick;
     for (final k in [1.0, -1.0]) {
       final f = Facets(page: cabinTexels.toDouble());
-      final zEdge = k * dz, zMid = k * shutGap;
+      // (Out to the box's corner: hung there, each swings right round
+      // to stand out from the side.)
+      final zEdge = k * (zo + 0.004), zMid = k * shutGap;
       final (za, zb) = k > 0 ? (zEdge, zMid) : (zMid, zEdge);
       // (Its face shows the panel tile whole: top first, left to right
       // seen from behind.)
@@ -560,7 +567,7 @@ void paintShopBox(
       rim(Vector3(0, by0, zEdge), Vector3(0, by1, zEdge), Vector3(0, 0, k));
       rim(Vector3(0, by0, zMid), Vector3(0, by1, zMid), Vector3(0, 0, -k));
       final id = 'box.door.${k > 0 ? 'right' : 'left'}';
-      final hinge = Vector3(xr, (by0 + by1) / 2, zEdge);
+      final hinge = Vector3(xo, (by0 + by1) / 2, zEdge);
       final mesh = f.build();
       final v = mesh.positions;
       for (var i = 0; i < v.length; i += 3) {
@@ -631,13 +638,12 @@ Map<String, Object?>? shopBoxGameData(CarMounts m) {
     // the front doors, above the belt) is cut away; its rear doors stand
     // on its back.)
     'on': p.onBelt ? 'belt' : 'bed',
-    if (p.onBelt)
-      'doors': {
-        'nodes': ['box.door.right', 'box.door.left'],
-        'states': ['shut', 'open'],
-        'state': 'shut',
-        'openAngle': shopDoorOpen,
-      },
+    'doors': {
+      'nodes': ['box.door.right', 'box.door.left'],
+      'states': ['shut', 'open'],
+      'state': 'shut',
+      'openAngle': shopDoorOpen,
+    },
     if (p.onBelt)
       'cut': {
         'min': [p.rear, p.foot, -p.half],

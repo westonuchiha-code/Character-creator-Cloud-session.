@@ -1547,7 +1547,8 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `bikes`, `skatePile`, `lounge`, `trash`, `computers`, `tinyRoom`,
   `bottleCrates`, `bar`, `showVan`, `campKit`, `soundWall`, `parts`,
   `atv`, `lumber`, `crates`, `hay`, `sacks`,
-  `firewood`, `tarp`, `canopy`, `paper`, `shopBox`), `place` (`cabin`: behind the front seats, `bed`: a
+  `firewood`, `tarp`, `canopy`, `paper`, `shopBox`; `camper` also in a
+  bed), `place` (`cabin`: behind the front seats, `bed`: a
   truck's bed, `belt`: a box back standing on the body, null when empty), `colors` (`lining`, `fitOut`, ARGB),
   `massKg` (added to `mass`), `lights` (fairy lights, lit with the dials:
   their bulbs are the `light.fairy` node, lamp `dash`), `overEngineLid`
@@ -1556,16 +1557,23 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   fill draws), `roomTriangles` (how many of those are the Room
   Creator's things in it) and `roomItems` (which things: room_kit
   object ids, e.g. `sdGlass`, `skCrt`, `sfBinBags`); its pieces are the
-  `back.*` nodes. The **shop box** (`shopBox`) adds: `hatch` (`node`
+  `back.*` nodes. `cannotFit` is the fit marker: every fill this body
+  has no room for even reworked to its space, with why in words (the
+  creator refuses those; e.g. the Roadster's `camper`, `showVan`,
+  `campKit`, `soundWall`: "No room behind the front seats"). The
+  **shop box** (`shopBox`) adds: `hatch` (`node`
   `box.hatch`, the kerb side's hatch hung on its top edge; `side`,
   `states` `shut`/`open`, `openAngle`, `opening` `{min, max}`), `inside`
   (`{min, max}`: the room in the box), `on` (`bed`: on the Kei Truck's
   bed walls; `belt`: a box back, every other body) and, for a box back,
   `cut` (`{min, max}`: what of the body was there, behind the front doors
   and above the belt, is cut away in the file, and what opened there, the
-  tail's door or rear doors and a deck's engine cover, is fixed: no node)
-  and `doors` (`nodes` `box.door.right` and `box.door.left`, the two rear
-  doors, each hung on its outer edge; `states`, `openAngle`). Its pieces:
+  tail's door or rear doors and a deck's engine cover, is fixed: no node),
+  and on every body `doors` (`nodes` `box.door.right` and
+  `box.door.left`, the two rear doors, each hung on its rear corner and
+  swung right round to stand out from the side; `states`, `openAngle`).
+  It takes damage as a part of its own, `shopBox` (Cars: Damage; its
+  stages drawn from the cabin page as it is). Its pieces:
   `back.box.shell`, `back.box.inside`, `back.box.hatch`,
   `back.box.awning`, `back.box.door.right`, `back.box.door.left`. Pieces
   and opening are checked on every body by

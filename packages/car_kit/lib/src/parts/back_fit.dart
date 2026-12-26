@@ -42,10 +42,11 @@ enum BackFit {
   camper(
     'Camper',
     'Wood-lined: a raised bed with a mattress, a blanket, pillows and a '
-        'teddy, storage tubs under it',
-    {BackPlace.cabin},
+        'teddy, storage tubs under it (in a truck\'s bed: the bed platform '
+        'on the bed)',
+    {BackPlace.cabin, BackPlace.bed},
     70,
-    length: 1.3,
+    length: 0.9,
     height: 0.85,
   ),
   tools(
@@ -130,7 +131,7 @@ enum BackFit {
         'panel along the other',
     {BackPlace.cabin},
     75,
-    length: 0.9,
+    length: 0.45,
     height: 0.75,
   ),
   campKit(
@@ -140,7 +141,7 @@ enum BackFit {
         'is high (in a truck\'s bed: the bench and the unit on the bed)',
     {BackPlace.cabin, BackPlace.bed},
     65,
-    length: 0.9,
+    length: 0.45,
     height: 0.75,
   ),
   soundWall(

@@ -1240,7 +1240,9 @@ Categories and pages:
   looks in from behind). **Back** is what fills the empty space behind
   the front seats, or a truck's bed: Empty, Lined (carpet over the floor),
   Camper (a plank floor and sides, a bed platform with storage tubs under
-  it, a mattress, a gingham blanket, pillows, a teddy), Tools (a rubber
+  it, a mattress, a gingham blanket, pillows, a teddy; the bed as long as
+  the room behind the seats allows, so the Hot Hatch, Tall Wagon and Kei
+  4x4 take it too; in the Kei Truck the platform stands on the bed), Tools (a rubber
   floor, a pegboard of tools behind the seats, a tool chest, a toolbox, a
   fuel can; in a bed: a checker-plate box across it), Bikes and boards (a
   BMX, two skateboards, a helmet), Skate pile (skateboards as they really
@@ -1272,15 +1274,23 @@ Categories and pages:
   on the bed) and **Sound wall** (speakers stacked right across, facing
   the back, two to four across and up to three rows with a row of horns
   on top where there is room; behind the seats in a cabin, against the
-  cab in a bed; their dust caps in the fit-out colour). **Shop box** (the
+  cab in a bed; their dust caps in the fit-out colour). The fitted
+  interiors are fitted to each body's room: the Retro Coupe's short back
+  takes the show van and the camp kitchen at its size. Where a body has
+  no room even so (the Roadster and the Gullwing Coupe have none behind
+  their seats; the Retro Coupe none for the camper's bed; the Kei Truck's
+  open bed none for the show van's padding) the creator says why, and the
+  car's file lists it (its fit marker). **Shop box** (the
   owner's ice cream and delivery vans, photos 88, 91, 94, 97): a tall box
   in the fit-out colour with a stripe in the accent colour along its foot,
-  a big hatch in its kerb side that lifts up, and a rolled awning over it.
+  a big hatch in its kerb side that lifts up, a rolled awning over it,
+  and two tall doors at its back, hung on its corners, that swing right
+  round to stand out from its sides. It takes damage like any part (on
+  the Damage page: Shop box).
   On the Kei Truck it stands on the bed's walls and reaches out over the
   cab's roof. On every other body it is a box back: it stands on the body
   from behind the front doors to the tail, the body above the belt under
-  it cut away (the tail lamps, bumper and lower sides stay), with two tall
-  doors at its back that swing out to the sides. On the cars and vans with
+  it cut away (the tail lamps, bumper and lower sides stay). On the cars and vans with
   room behind the seats it reaches out over the cab's roof; on the Roadster
   and the Gullwing Coupe it is a shorter rear-deck box behind the cabin.
   It wants the rear seat set to a cargo floor, and nothing on the roof or

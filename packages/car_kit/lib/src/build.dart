@@ -698,6 +698,12 @@ Map<String, Object?> _backData(
     ),
     if (f == BackFit.shopBox)
       ...?(up(shopBoxGameData(m)) as Map?)?.cast<String, Object?>(),
+    // (The fit marker: each fill this body has no room for even reworked
+    // to its space, and why; the creator refuses those.)
+    'cannotFit': {
+      for (final v in BackFit.values)
+        if (v != BackFit.none) v.name: ?fitBack(v, m),
+    },
   };
 }
 

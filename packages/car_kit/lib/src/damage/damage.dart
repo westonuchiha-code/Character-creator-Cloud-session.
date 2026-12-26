@@ -32,6 +32,7 @@ import '../parts/shell_cuts.dart'
         roofWindowsPart,
         shellTopPart;
 import '../parts/shell_cuts_build.dart' show isShellTopGear;
+import '../parts/shop_box.dart' show hasShopBox, isShopBoxPiece, shopBoxPart;
 import 'damage_shape.dart';
 
 /// How damaged a part is.
@@ -147,6 +148,8 @@ class DamagePart {
         return DamagePart(id, 'Roof parts', DamageKind.roofGear, 'full');
       case 'bedTop' when p.length == 1:
         return DamagePart(id, 'Bed parts', DamageKind.bedGear, 'back');
+      case shopBoxPart when p.length == 1:
+        return DamagePart(id, 'Shop box', DamageKind.bedGear, 'back');
       case shellTopPart when p.length == 1:
         return DamagePart(id, 'Top', DamageKind.bedGear, 'full');
       case 'headlight' when p.length == 2:
@@ -184,6 +187,7 @@ int _rank(String id) {
     'exhaust',
     'roofGear',
     'bedTop',
+    shopBoxPart,
     shellTopPart,
     'windscreen',
     'window.door',
@@ -224,6 +228,8 @@ String? damagePartOf(CarPiece p, String body) {
   if (isRoofGear(p.name)) return 'roofGear';
   // (What stands on the bed or the back, whatever it is drawn from.)
   if (isBedGear(p.name)) return 'bedTop';
+  // (The shop box: its walls, hatch, awning and doors.)
+  if (isShopBoxPiece(p.name)) return shopBoxPart;
   // (A pop-up top or a high roof, whatever it is drawn from.)
   if (isShellTopGear(p.name)) return shellTopPart;
   // (Roof windows and their rubber; a panel van's bubbles, with the side
@@ -460,12 +466,16 @@ List<DamagePart> damagePartsFor(CarDesign d) {
   final parts = damagePartsOf(d.body);
   final pipe = hasExhaustPart(d), roof = hasRoofGear(d), bed = hasBedTop(d);
   final top = hasShellTop(d), windows = hasRoofWindows(d);
-  if (parts.isEmpty || !(pipe || roof || bed || top || windows)) return parts;
+  final box = hasShopBox(d);
+  if (parts.isEmpty || !(pipe || roof || bed || top || windows || box)) {
+    return parts;
+  }
   final ids = [
     for (final p in parts) p.id,
     if (pipe) 'exhaust',
     if (roof) 'roofGear',
     if (bed) 'bedTop',
+    if (box) shopBoxPart,
     if (top) shellTopPart,
     if (windows) roofWindowsPart,
   ]..sort(_byRank);
@@ -1697,6 +1707,8 @@ class DamagePlan {
     paint: p.paint,
     plastic: glass == false ? false : p.plastic,
     engine: p.engine,
+    // (Drawn from the cabin's page, as its good self is: the shop box.)
+    cabin: p.cabin,
     room: p.room,
     damagePart: part,
     stage: stage,

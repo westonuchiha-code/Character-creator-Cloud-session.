@@ -17,6 +17,7 @@ import 'package:room_kit/room_kit.dart' show roomObjectType, roomTextures;
 /// What each body takes (beside 'none'), the rest marked with a reason.
 const _takes = {
   'hotHatch': {
+    'camper',
     'shopBox',
     'paper',
     'lined',
@@ -30,6 +31,7 @@ const _takes = {
     ..._fitted,
   },
   'keiTruck': {
+    'camper',
     'paper',
     'tools',
     'bikes',
@@ -63,6 +65,7 @@ const _takes = {
     ..._fitted,
   },
   'tallWagon': {
+    'camper',
     'shopBox',
     'paper',
     'lined',
@@ -86,8 +89,16 @@ const _takes = {
     ..._room,
     ..._fitted,
   },
-  'retroCoupe': {'paper', 'lined', 'soundWall', 'shopBox'},
+  'retroCoupe': {
+    'paper',
+    'lined',
+    'soundWall',
+    'shopBox',
+    'showVan',
+    'campKit',
+  },
   'kei4x4': {
+    'camper',
     'shopBox',
     'paper',
     'lined',
@@ -211,8 +222,8 @@ void main() {
           for (final p in ps) {
             for (final q in _points(p)) {
               final why = '${b.id} $f ${p.name} $q';
-              // (A box back's rear doors stand on its back.)
-              final doors = plan.onBelt ? 0.016 : 0.0;
+              // (Its rear doors stand on its back.)
+              const doors = 0.016;
               expect(
                 q.x,
                 greaterThanOrEqualTo(plan.rear - doors - eps),
@@ -244,6 +255,33 @@ void main() {
               }
             }
           }
+          // (It takes damage as a part of its own, its stages drawn
+          // from the cabin's page as it is; every stage is in the file.)
+          for (final p in ps) {
+            expect(damagePartOf(p, b.id), shopBoxPart, reason: p.name);
+          }
+          expect([
+            for (final dp in damagePartsFor(d)) dp.id,
+          ], contains(shopBoxPart));
+          final hurt = buildCarModel(
+            d.copyWith(damage: {'shopBox': 'wrecked'}),
+          );
+          final staged = [
+            for (final p in hurt.pieces)
+              if (p.name.startsWith('back.box.')) p,
+          ];
+          expect(staged, isNotEmpty, reason: b.id);
+          for (final p in staged) {
+            expect(p.stage, 3, reason: p.name);
+            expect(p.cabin, isTrue, reason: p.name);
+          }
+          final stages = {
+            for (final n
+                in glbJson(exportCarGlb(m, damage: true))!['nodes'] as List)
+              if (((n as Map)['extras'] as Map?)?['damagePart'] == shopBoxPart)
+                (n['extras'] as Map)['damageStage'],
+          };
+          expect(stages, containsAll(['good', 'beatUp', 'damaged', 'wrecked']));
           if (plan.onBelt) {
             // (A box back: the body it stands over is cut away under it,
             // and what opened there is fixed; its doors open.)
@@ -345,6 +383,27 @@ void main() {
       }
     });
   }
+
+  test('the fit marker: what a body has no room for is in its file', () {
+    for (final b in carBodies) {
+      final m = buildCarModel(_car(b.id, 'none'));
+      final json = glbJson(exportCarGlb(m))!;
+      final back = ((json['extras'] as Map)['gameData'] as Map)['back'] as Map;
+      final cannot = (back['cannotFit'] as Map).cast<String, Object?>();
+      for (final o in slot.options) {
+        if (o.id == 'none') continue;
+        final why = CarKit.fitProblem(o, b);
+        expect(cannot[o.id], why, reason: '${b.id} ${o.id}');
+      }
+    }
+    // (The two-seaters have no room behind the seats for the fitted
+    // interiors; the Retro Coupe none for the camper's bed.)
+    final road = buildCarModel(_car('roadster', 'none'));
+    expect(
+      ((road.gameData['back'] as Map)['cannotFit'] as Map).keys,
+      containsAll(['camper', 'showVan', 'campKit', 'soundWall']),
+    );
+  });
 
   test('a box back and a wing on the tail say they do not go together', () {
     final box = slot.options.firstWhere((o) => o.id == 'shopBox');

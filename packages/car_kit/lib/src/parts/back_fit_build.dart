@@ -811,7 +811,12 @@ class _Back {
 
   void camper() {
     const boards = Fitted(BackAtlas.boards, density: 48);
-    lining(boards, sides: true);
+    // (In a truck's bed: the platform on the bed's floor, no lining.)
+    if (r.bed) {
+      base = floor;
+    } else {
+      lining(boards, sides: true);
+    }
     final hw = r.half - 0.03;
     // The bed: as long as a bed and no longer than the room; high
     // enough for tubs under it, low enough to sit up on it.
