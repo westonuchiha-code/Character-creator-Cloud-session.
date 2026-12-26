@@ -270,8 +270,14 @@ The **Origins** page is where you begin.
 - **Origin**: start from a ready-made character: Juno, Kei, Bo, or one of
   nine random "Rookies". Then change anything.
 - **Cast**: ready-made characters, each styled after a soda, a sweet or a
-  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 74
-  at the time of writing). Comet and Nova are on the Mini frame.
+  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 80
+  at the time of writing). Comet and Nova are on the Mini frame. The last
+  six are **elders** with aged faces, grey or white hair and their own
+  style: Butterscotch (gold-chain track-top grandad), Peppermint (white
+  curls and a mint windbreaker), Seltzer (bucket hat, white beard, skater
+  shorts), Toffee (a small great-gran in a gold sequin tracksuit), Malt
+  (long coat, grey goatee) and Rosehip (silver locs, long red skirt). Play
+  the Older people moves on them to see them stand and walk.
   Pick one, then change anything.
 - **Randomise everything**.
 
