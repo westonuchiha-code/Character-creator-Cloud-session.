@@ -306,7 +306,7 @@ class Ps2Model {
   final marks = <String, int>{};
 
   /// The hoodie's hem.
-  double get hoodieHem => f.hipsY - 0.125;
+  double get hoodieHem => f.hipsY - 0.23;
 
   void _trunk() {
     final nk = f.neckY, sh = f.shoulderY, ch = f.chestY;
@@ -403,31 +403,32 @@ class Ps2Model {
             2.2,
           ),
           deg,
-          0.04,
+          0.052,
         ),
         weight: (_) => {FJ.chest: 1},
       );
       row(
         sh - 0.004,
-        (deg) => hood(cloth(sh - 0.004, 0.014, box: 0)(deg), deg, 0.058),
+        (deg) => hood(cloth(sh - 0.004, 0.014, box: 0)(deg), deg, 0.125),
       );
       row(
         sh - 0.085,
-        (deg) => hood(cloth(sh - 0.085, 0.03, box: 0.3)(deg), deg, 0.034),
+        (deg) => hood(cloth(sh - 0.085, 0.03, box: 0.3)(deg), deg, 0.115),
       );
-      row(ch - 0.01, cloth(ch - 0.01, 0.036));
+      row(ch - 0.01, (deg) => hood(cloth(ch - 0.01, 0.036)(deg), deg, 0.06));
       row((ch + sp) / 2, cloth((ch + sp) / 2, 0.04));
       row(sp, cloth(sp, 0.044));
       // (It blouses over its ribbed band.)
       final hem = hoodieHem;
-      row(hem + 0.115, cloth(hem + 0.115, 0.052));
+      row(hem + 0.2, cloth(hem + 0.2, 0.06));
+      row(hem + 0.115, cloth(hem + 0.115, 0.078));
       row(
         hem + 0.055,
-        cloth(hem + 0.055, 0.04),
+        cloth(hem + 0.055, 0.06),
         weight: (_) => {FJ.hips: 1},
         mark: 'band',
       );
-      row(hem, cloth(hem, 0.032), weight: (_) => {FJ.hips: 1}, mark: 'hem');
+      row(hem, cloth(hem, 0.046), weight: (_) => {FJ.hips: 1}, mark: 'hem');
       // The band's under side, in to the jeans.
       V3 Function(double) jeans(double y, double ease) {
         final b = _body(math.max(y, cr));
@@ -588,7 +589,7 @@ class Ps2Model {
       final b = _legBody(y);
       final cx = b.cx + shift;
       // (The two legs never run into each other.)
-      final inn = math.min(r.inn, cx - 0.004);
+      final inn = math.min(r.inn, cx - 0.0006);
       final row = <int>[];
       for (var j = 0; j + 1 < legPsi.length; j++) {
         final psi = legPsi[j] * math.pi / 180;
@@ -623,10 +624,12 @@ class Ps2Model {
       ring(kn + 0.07, bag(0.116 * s), shift: 0.02 * s);
       ring(kn - 0.04, bag(0.114 * s), shift: 0.02 * s);
       ring((kn + 0.21 * s) / 2, bag(0.115 * s), shift: 0.02 * s);
-      ring(0.215 * s, bag(0.117 * s), shift: 0.02 * s);
-      ring(0.15 * s, bag(0.131 * s), shift: 0.02 * s, cz: 0.012 * s);
-      ring(0.095 * s, bag(0.121 * s), shift: 0.02 * s, cz: 0.014 * s);
-      ring(0.035 * s, bag(0.136 * s), shift: 0.02 * s, cz: 0.016 * s);
+      ring(0.27 * s, bag(0.118 * s), shift: 0.02 * s);
+      ring(0.215 * s, bag(0.15 * s), shift: 0.02 * s, cz: 0.008 * s);
+      ring(0.165 * s, bag(0.118 * s), shift: 0.02 * s, cz: 0.012 * s);
+      ring(0.115 * s, bag(0.16 * s), shift: 0.02 * s, cz: 0.016 * s);
+      ring(0.07 * s, bag(0.122 * s), shift: 0.02 * s, cz: 0.016 * s);
+      ring(0.03 * s, bag(0.168 * s), shift: 0.02 * s, cz: 0.022 * s);
       ring(0.05 * s, bag(0.07 * s), shift: 0.01 * s, cz: 0.012 * s);
     } else {
       // Slim to the knee, flared from it to the ground.
@@ -756,26 +759,26 @@ class Ps2Model {
     }
 
     if (hoodie) {
-      root(-0.052, 0.07, 0.02, 0.028);
-      ring(0.3, 0.028);
-      ring(0.55, 0.03);
-      ring(0.85, 0.03);
-      ring(1.0, 0.029);
-      ring(1.18, 0.03);
-      ring(1.5, 0.03);
-      ring(1.78, 0.035);
-      ring(1.9, 0.013);
-      ring(1.99, 0.011);
-      ring(1.975, 0.001);
+      root(-0.052, 0.074, 0.024, 0.034);
+      ring(0.3, 0.036);
+      ring(0.55, 0.038);
+      ring(0.85, 0.038);
+      ring(1.0, 0.036);
+      ring(1.18, 0.04);
+      ring(1.5, 0.046);
+      ring(1.78, 0.06);
+      ring(1.9, 0.02);
+      ring(2.0, 0.016);
+      ring(1.98, 0.002);
     } else {
-      root(-0.046, 0.05, 0, 0);
-      ring(0.3, 0);
-      ring(0.6, 0);
-      ring(0.86, 0);
-      ring(1.0, 0);
-      ring(1.15, 0);
-      ring(1.5, 0);
-      ring(1.99, 0);
+      root(-0.046, 0.052, 0.003, 0.005);
+      ring(0.3, 0.005);
+      ring(0.6, 0.005);
+      ring(0.86, 0.004);
+      ring(1.0, 0.004);
+      ring(1.15, 0.005);
+      ring(1.5, 0.004);
+      ring(1.99, 0.002);
     }
     _sheet('arm', PAtlas.arm, grid, colP: armPsi, rowP: rowP, both: true);
     if (!hoodie) {
@@ -815,7 +818,7 @@ class Ps2Model {
   void _hands() {
     final wrist = _add(_shoulder, _mul(RForm.armAlong, f.upperArm + f.foreArm));
     final a = RForm.armAlong, o = RForm.armOut;
-    final len = f.handLen * 0.93, k = f.handW / 0.09;
+    final len = f.handLen * 1.2, k = f.handW / 0.09 * 1.42;
     V3 at(double s, double out, double z) => _add(
       _add(wrist, _mul(a, s * len)),
       _add(_mul(o, out * k), (0.0, 0.0, z * k)),
@@ -826,11 +829,11 @@ class Ps2Model {
     final rowP = <double>[];
     const angles = <double>[180, 240, 300, 360, 420, 480];
     for (final (s, ho, hz, curl) in const [
-      (-0.04, 0.021, 0.027, 0.0),
-      (0.22, 0.021, 0.04, 0.0),
-      (0.52, 0.019, 0.046, -0.002),
-      (0.8, 0.015, 0.041, -0.009),
-      (0.97, 0.01, 0.03, -0.017),
+      (-0.05, 0.017, 0.02, 0.0),
+      (0.2, 0.027, 0.04, 0.001),
+      (0.52, 0.028, 0.048, -0.003),
+      (0.8, 0.023, 0.045, -0.013),
+      (0.97, 0.014, 0.034, -0.025),
     ]) {
       final row = <int>[
         for (final deg in angles)
@@ -847,7 +850,7 @@ class Ps2Model {
       grid.add(row);
       rowP.add(s);
     }
-    final tip = c(at(1.02, -0.02, 0));
+    final tip = c(at(1.03, -0.032, 0));
     grid.add([for (var j = 0; j <= angles.length; j++) tip]);
     rowP.add(1.02);
     _sheet(
@@ -860,12 +863,12 @@ class Ps2Model {
     );
     // The thumb, from the palm's front edge, forward and down.
     final thumb = <List<int>>[];
-    final from = (0.16, -0.004, 0.03), to = (0.5, -0.012, 0.074);
+    final from = (0.14, -0.005, 0.034), to = (0.5, -0.02, 0.09);
     final dir = _unit(
       _sub(at(to.$1, to.$2, to.$3), at(from.$1, from.$2, from.$3)),
     );
     final n1 = o, n2 = _unit(_cross(dir, o));
-    for (final (u, r) in const [(0.0, 0.016), (0.55, 0.014), (0.92, 0.01)]) {
+    for (final (u, r) in const [(0.0, 0.019), (0.55, 0.017), (0.92, 0.012)]) {
       final mid = at(
         _lerp(from.$1, to.$1, u),
         _lerp(from.$2, to.$2, u),
@@ -904,9 +907,9 @@ class Ps2Model {
   // hoodie's are chunky skate shoes; the other's are slimmer.
   void _shoes() {
     final chunky = hoodie;
-    final len = f.footLen * (chunky ? 1.2 : 1.08);
-    final hw = f.footW * (chunky ? 0.7 : 0.56);
-    final hk = (chunky ? 1.0 : 0.82) * f.footLen / 0.264;
+    final len = f.footLen * (chunky ? 1.25 : 1.16);
+    final hw = f.footW * (chunky ? 0.78 : 0.64);
+    final hk = (chunky ? 1.12 : 0.94) * f.footLen / 0.264;
     final cx = f.legX + f.stance;
     const w = {FJ.footL: 1.0};
     int c(V3 p) => _c(p, w, leg: 1, side: 1, foot: true);
@@ -986,7 +989,14 @@ class Ps2Model {
     final r = math.sqrt(x * x + z * z);
     final g = r < 1e-6 ? 1.0 : 1 + off / k / r;
     final mid = d == 0 || d == 180;
-    return (mid ? 0.0 : x * g * k, f.chinY + h * k, f.headZ + z * g * k);
+    // (Her jaw and cheeks a little fuller than the head as measured: at
+    // this size a lean face reads as gaunt.)
+    final full = f.female ? 1.05 + 0.2 * rBell(h - 0.2, 0.2) : 1.0;
+    return (
+      mid ? 0.0 : x * g * k * full,
+      f.chinY + h * k,
+      f.headZ + z * g * k * (z > 0 ? 1 + (full - 1) * 0.4 : 1),
+    );
   }
 
   void _head() {
@@ -1195,8 +1205,8 @@ class Ps2Model {
     for (final c in corners) {
       var p = fit.place(c);
       // (However thick the legs are made, each stays on its own side.)
-      if (c.leg > 0 && c.side != 0 && !c.foot && p.$1 * c.side < 0.003) {
-        p = (0.003 * c.side, p.$2, p.$3);
+      if (c.leg > 0 && c.side != 0 && !c.foot && p.$1 * c.side < 0.0006) {
+        p = (0.0006 * c.side, p.$2, p.$3);
       }
       at.add(p);
     }
