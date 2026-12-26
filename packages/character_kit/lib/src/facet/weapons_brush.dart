@@ -2116,16 +2116,16 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
   ];
   final glass =
       p.ferrule.id == 'clear' && b.pieces.any((q) => q.role == 'core');
-  // The ferrule's skin, its wires with it.
-  final skins = [
-    [for (final ring in _ferruleRings(p, rTop)) ring.points(8)],
+  // The ferrule's skin, and a clear one's wires round it.
+  final skin = [for (final ring in _ferruleRings(p, rTop)) ring.points(8)];
+  final wires = [
     if (glass)
       for (final wire in _wireRings(p, rTop))
         [for (final ring in wire) ring.points(8)],
   ];
-  double? skinAt(Vector3 q, Vector3 n) {
+  double? skinAt(Vector3 q, Vector3 n, {bool wired = false}) {
     double? best;
-    for (final skin in skins) {
+    for (final skin in [skin, if (wired) ...wires]) {
       final d = _skinAt(skin, q, n);
       if (d != null && (best == null || d > best)) best = d;
     }
@@ -2133,7 +2133,8 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
   }
 
   // The foot of a wall standing on the ferrule from [from] to [to], along
-  // [n]: it follows the skin, a corner more wherever that leaves the line
+  // [n]: it follows the skin (a wire runs in at one side of it and out at
+  // the other: a wall stepping over it would be notched), a corner more wherever that leaves the line
   // between two. Where the skin is below [deepest], or there is none, the
   // wall reaches out past the ferrule and ends at [foot] (and true). A bump
   // of the skin past the wall's [top] leaves it next to no height there.
@@ -2228,7 +2229,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
             at(a0, b0, 0),
             at(a1, b1, 0),
             n,
-            foot - r * 0.5,
+            glass ? foot : foot - r * 0.5,
             foot,
             top,
           );
@@ -2446,7 +2447,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
       lift: (Vector3(1, 0, 0), 0.024),
       () {
         final q = Vector3(x, 0, z - r * 1.25);
-        final d = math.max(skinAt(q, n) ?? rTop - x, -mx * 0.8);
+        final d = math.max(skinAt(q, n, wired: true) ?? rTop - x, -mx * 0.8);
         // (A cut gem to the front; from its girdle straight down to the
         // skin, each corner to where the skin is: a ball's own back would
         // leave a slit between the two.)
