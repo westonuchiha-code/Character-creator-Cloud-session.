@@ -263,6 +263,32 @@ void main() {
     expect(ready, isTrue);
     return v as T;
   }
+
+  testWidgets('the ready-made rooms are made in the background', (
+    tester,
+  ) async {
+    addTearDown(() {
+      ReadyRooms.make = _realMake;
+      ReadyRooms.inline = true;
+      ReadyRooms.forget();
+    });
+    ReadyRooms.make = _whereMade;
+    ReadyRooms.inline = false;
+    ReadyRooms.forget();
+    final (r, _, _) = await pump(tester, bedroomSample);
+    final load = r.openLoad();
+    await answerName(tester, '', ask: false);
+    final dialog = tester.state<LoadDialogState<(RoomDesign, bool)>>(
+      find.byType(LoadDialog<(RoomDesign, bool)>),
+    );
+    final made = dialog.widget.tabs.first.tiles.single.name;
+    expect(made, startsWith('Made in '));
+    expect(made, isNot('Made in ${Isolate.current.hashCode}'));
+    await tester.tap(find.text(made));
+    await answerName(tester, '', ask: false);
+    await load;
+    expect(r.ctl.design.name, made);
+  });
 }
 
 class _NoContext extends Fake implements BuildContext {}

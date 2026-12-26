@@ -224,7 +224,7 @@ List<PageRow> buildingRows(RoomCtx ctx) {
       rows.add(
         ChoiceRow('${_doorName(k)} leads to', [
           Choice('No room', selected: now == null, pick: () => link(null)),
-          for (final r in {...ctx.rooms, ?now})
+          for (final r in {...ctx.rooms(), ?now})
             Choice(r, selected: r == now, pick: () => link(r)),
         ], id: 'buildingRoom:$k'),
       );

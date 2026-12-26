@@ -639,6 +639,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     cam.battlePose = () => ctl.battleCamera;
     cam.go(category.shot);
     startInput();
+    // (Made ahead, for Load and for where the doors lead. One that fails
+    // is told when Load is opened.)
+    if (!ReadyRooms.inline) {
+      ReadyRooms.load().then((_) => _redraw(), onError: (Object _) {});
+    }
   }
 
   @override
@@ -726,9 +731,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         ),
     ],
     onHoldItem: holdItem,
-    rooms: {
+    rooms: () => {
       for (final r in s.library?.items ?? const <RoomDesign>[]) r.name,
-      for (final r in roomSamples) r.name,
+      for (final r in ReadyRooms.now) r.name,
     }.toList(),
   );
 
@@ -1222,6 +1227,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
 
   /// The Load screen: the ready-made rooms and the ones saved here.
   Future<void> openLoad() async {
+    final ready = await ReadyRooms.load();
+    if (!mounted) return;
     final d = ctl.design;
     final lib = s.library;
     final mine = lib?.items ?? const <RoomDesign>[];
@@ -1232,7 +1239,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       pad: inputMode == InputMode.pad ? padKind : null,
       tabs: [
         LoadTab('Ready-made', [
-          for (final r in roomSamples)
+          for (final r in ready)
             LoadTile(
               r.name,
               (r, false),
@@ -1384,10 +1391,12 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       case 'png':
         await exportPng();
       case 'random':
+        final ready = await ReadyRooms.load();
+        if (!mounted) return;
         // (A ready-made room, one step to undo: a new one, never the save
         // it was.)
         ctl
-          ..set(roomSamples[DateTime.now().microsecond % roomSamples.length])
+          ..set(ready[DateTime.now().microsecond % ready.length])
           ..startSlot();
         sfx.play(Blip.random);
       case 'subject:character':

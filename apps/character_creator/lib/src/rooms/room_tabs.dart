@@ -9,6 +9,8 @@ import 'room_buildings.dart';
 import 'room_controller.dart';
 import 'room_stage.dart';
 
+List<String> _noRooms() => const [];
+
 /// What a room page needs: the room, how to change it, what to do when
 /// an object or a door or window is picked from a grid (go and place
 /// it: [onHoldOpening] gets a style id, or 'plain:door' / 'plain:window'),
@@ -33,7 +35,7 @@ class RoomCtx {
     this.onBattleCameraHere,
     this.ask,
     this.items = const [],
-    this.rooms = const [],
+    this.rooms = _noRooms,
     ValueChanged<Map<String, Object?>>? onHoldItem,
   }) : onHoldOpening = onHoldOpening ?? ((_) {}),
        onHoldItem = onHoldItem ?? ((_) {});
@@ -42,8 +44,8 @@ class RoomCtx {
   final List<SavedRoomItem> items;
 
   /// The rooms a building's door can lead to (saved and ready-made
-  /// rooms' names).
-  final List<String> rooms;
+  /// rooms' names): asked for only by the pages that list them.
+  final List<String> Function() rooms;
   final ValueChanged<Map<String, Object?>> onHoldItem;
   final ValueChanged<String> onHoldOpening;
   final bool inside;
@@ -3628,7 +3630,7 @@ List<PageRow> _markRows(RoomCtx ctx) {
               selected: m.to.isEmpty,
               pick: () => c.setMarkTo(''),
             ),
-            for (final r in {...ctx.rooms, if (m.to.isNotEmpty) m.to})
+            for (final r in {...ctx.rooms(), if (m.to.isNotEmpty) m.to})
               if (r != d.name)
                 Choice(r, selected: m.to == r, pick: () => c.setMarkTo(r)),
           ],

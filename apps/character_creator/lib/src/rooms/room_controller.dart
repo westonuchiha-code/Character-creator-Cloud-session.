@@ -7,6 +7,8 @@ import 'package:room_kit/room_kit.dart';
 
 import '../saved_library.dart';
 
+export 'ready_rooms.dart';
+
 /// The room being made, with undo and redo, and what the hand holds in
 /// Place: an object or a door or window, picked from a grid or picked up
 /// from the room. A door or window in hand rides the cursor along the
