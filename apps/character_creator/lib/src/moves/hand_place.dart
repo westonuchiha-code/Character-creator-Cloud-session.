@@ -342,6 +342,43 @@ List<Vector3> _skinOf(
   return scan(false);
 }
 
+/// Every skin's points as [root] is posed now, seen through [view].
+Map<Skin, Float32List> _skinned(Node root, Matrix4 view) {
+  final out = <Skin, Float32List>{};
+  // (by the joint itself: some have no name)
+  final w = <Node, Matrix4>{};
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, m) => w[n] = m.clone());
+  }
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, _) {
+      final mesh = n.mesh, skin = n.skin;
+      if (mesh == null || skin == null) return;
+      final mats = [
+        for (final (i, j) in skin.joints.indexed)
+          (view * w[j]! * skin.inverseBind[i] as Matrix4).storage,
+      ];
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      final bind = skin.bindPositions;
+      final p = Float32List(bind.length);
+      for (var v = 0; v < mesh.vertexCount; v++) {
+        final x = bind[v * 3], y = bind[v * 3 + 1], z = bind[v * 3 + 2];
+        for (var k = 0; k < per; k++) {
+          final share = skin.weights[v * per + k];
+          if (share == 0) continue;
+          final m = mats[skin.jointIndices[v * per + k]];
+          for (var a = 0; a < 3; a++) {
+            p[v * 3 + a] +=
+                share * (m[a] * x + m[4 + a] * y + m[8 + a] * z + m[12 + a]);
+          }
+        }
+      }
+      out[skin] = p;
+    });
+  }
+  return out;
+}
+
 /// Where the lips are (the figure standing at rest): read off the front
 /// of the head's own skin, a sixth of the way up from the chin. A figure
 /// without a skinned head gets a guess from its size.
@@ -3207,6 +3244,9 @@ void _touch(
           _Arm arm,
           String joint,
           Vector3 centre,
+          Matrix4 inverse,
+          Spot spot,
+          Vector3 outwards,
           Vector3 fingers,
           Vector3 back,
           Vector3 pole,
@@ -3215,12 +3255,48 @@ void _touch(
           int rubs,
         })
       >[];
+  final arms = {
+    for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
+  };
+  // The front as the move bends it (a belly folds as the body bows over):
+  // every skin's points at a few moments, as seen from the joint a hand
+  // rides with, put back where that joint is at rest. (The low-poly bodies
+  // only: the others have bending joints that are not on the figure.)
+  final bent = <String, List<Map<Skin, Float32List>>>{};
+  List<Map<Skin, Float32List>> bends(String joint) => bent[joint] ??= () {
+    final all = <Map<Skin, Float32List>>[];
+    if (!measuredClosely(root)) return all;
+    for (final part in const [0.0, 0.3, 0.6, 0.9]) {
+      toRest();
+      clip.apply(clip.duration * part);
+      final w = _worlds(root);
+      final home = rest[joint]! * Matrix4.inverted(w[joint]!) as Matrix4;
+      all.add(_skinned(root, home));
+    }
+    toRest();
+    return all;
+  }();
+  // How far the hands on a spot come out to clear the front.
+  final out = <Spot, double>{};
   for (final t in touches) {
     final arm = t.side == 'L' ? left : right;
-    final (long, thick, _) = _handShape(root, arm, rest, size);
+    final (long, thick, skin) = _handShape(root, arm, rest, size);
     final spot = _spot(root, joints, rest, left, right, arm, t);
     if (spot == null) continue;
     final (joint, at, back, f, pole) = spot;
+    if (t.spot == Spot.belly &&
+        touches.where((o) => o.spot == t.spot && o.out == t.out).length > 1) {
+      // (side by side: the finger tips meet at the middle, not cross)
+      final mid =
+          (rest[left.upper.name]!.getTranslation().x +
+              rest[right.upper.name]!.getTranslation().x) /
+          2;
+      final own = (at.x - mid) * arm.sign, least = long * 0.5 + 0.004 * size;
+      if (own < least) {
+        at.x = mid + arm.sign * least;
+        at.z = _frontRay(root, arms, at.x, at.y, at.z);
+      }
+    }
     // (the fingers square to the back of the hand)
     final fingers = (f - back * f.dot(back))..normalize();
     final jr = rest[joint]!;
@@ -3230,10 +3306,30 @@ void _touch(
         at +
         Vector3(0, t.lift * size, 0) +
         back * (thick + 0.004 * size + t.out * size);
+    if (t.spot == Spot.heart || t.spot == Spot.belly) {
+      // (the whole hand on the front, not only its middle: a chest rises
+      // beside the spot, and the hand lies on the highest of it)
+      final x = back * arm.sign, y = -fingers, z = x.cross(y);
+      final wrist = centre - fingers * (long * 0.5);
+      var inside = 0.0;
+      for (final p in skin) {
+        final q = wrist + x * p.x + y * p.y + z * p.z;
+        const none = double.negativeInfinity;
+        inside = math.max(inside, _frontRay(root, arms, q.x, q.y, none) - q.z);
+        for (final skins in bends(joint)) {
+          final front = _frontRay(root, arms, q.x, q.y, none, points: skins);
+          inside = math.max(inside, front - q.z);
+        }
+      }
+      out[t.spot] = math.max(out[t.spot] ?? 0, math.min(inside, 0.08 * size));
+    }
     plan.add((
       arm: arm,
       joint: joint,
-      centre: inv.transformed3(centre),
+      centre: centre,
+      inverse: inv,
+      spot: t.spot,
+      outwards: back,
       fingers: turnBack.transformed(fingers),
       back: turnBack.transformed(back),
       pole: turnBack.transformed(pole),
@@ -3242,12 +3338,17 @@ void _touch(
       rubs: t.rubs,
     ));
   }
+  // (both hands on one spot come out together: one lies on the other)
+  final centres = [
+    for (final p in plan)
+      p.inverse.transformed3(p.centre + p.outwards * (out[p.spot] ?? 0)),
+  ];
   final d = clip.duration;
   for (var i = 0; i < count; i++) {
     final time = left.cu.times[i];
     clip.apply(time);
     final w = _worlds(root);
-    for (final p in plan) {
+    for (final (n, p) in plan.indexed) {
       final m = w[p.joint]!;
       final r = m.getRotation();
       final k = r.getColumn(0).length;
@@ -3256,7 +3357,7 @@ void _touch(
       final b = r.transformed(p.back.clone());
       final x = b * p.arm.sign, y = -f;
       final rub = p.rub * math.sin(2 * math.pi * p.rubs * time / d);
-      final centre = m.transformed3(p.centre.clone()) + f * rub;
+      final centre = m.transformed3(centres[n].clone()) + f * rub;
       _placeBy(
         p.arm,
         i,
@@ -3450,7 +3551,16 @@ void _touch(
 /// How far forward the body (clothes and all, not the arms) comes at the
 /// point ([x], [y]) seen from the front, the figure at rest: the nearest of
 /// its surfaces there; [or] if none is there.
-double _frontRay(Node root, Set<Node> arms, double x, double y, double or) {
+///
+/// [points]: the skins' points to go by, if not those of the figure at rest.
+double _frontRay(
+  Node root,
+  Set<Node> arms,
+  double x,
+  double y,
+  double or, {
+  Map<Skin, Float32List>? points,
+}) {
   var front = or;
   var found = false;
   for (final child in root.children) {
@@ -3458,7 +3568,7 @@ double _frontRay(Node root, Set<Node> arms, double x, double y, double or) {
       final mesh = n.mesh, skin = n.skin;
       if (mesh == null || skin == null) return;
       final per = skin.jointIndices.length ~/ mesh.vertexCount;
-      final p = skin.bindPositions, ix = mesh.indices;
+      final p = points?[skin] ?? skin.bindPositions, ix = mesh.indices;
       bool arm(int v) {
         var best = 0;
         for (var k = 1; k < per; k++) {
