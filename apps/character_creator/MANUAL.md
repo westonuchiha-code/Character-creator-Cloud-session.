@@ -798,6 +798,12 @@ Then one category per part:
   - **End**: Plain tip, Hanging loop, Spike, Cap, Tassel.
   - **Face** (on the ferrule): None, Googly eyes, Sleepy eyes, Button
     eyes and nose. **Charm**: None, Bead charm, Wrist cord, Flower.
+    An eye is a whole disc on every ferrule and at every head size. With a
+    face on, the preview can take up to about half a second longer to
+    appear: with **Graphics: Gentle** (Settings), or on the **Clear quill**
+    ferrule with either setting, the Creator first works out which piece
+    shows in front of which. It does so in the background; exporting never
+    waits for it.
   - Colours: Main is the bristles' hair, Jewel the paint, Second the
     second paint and the accents (tape, cord, tassel), Metal the ferrule
     and fittings, Wrap the handle.

@@ -474,6 +474,7 @@ class _Builder {
     double tone = 0.5,
     _Project? paint,
     (int, List<double>)? strip,
+    bool dented = false,
   }) {
     if (hidden?.call(pts) ?? false) return;
     // (A see-through body keeps its picture: in the body's see-through
@@ -618,6 +619,18 @@ class _Builder {
       ox += n.x * _ownLift;
       oy += n.y * _ownLift;
       oz += n.z * _ownLift;
+    }
+    // ([dented]: its outline may have dents, where a fan from one corner
+    // would fold over itself.)
+    if (dented) {
+      final q = [for (final i in order) p[i]];
+      for (final (i, j, k) in _cutDented(q, n)) {
+        into.addAll([first + i, first + j, first + k]);
+        tags.add(piece);
+        final m = (q[i] + q[j] + q[k])..scale(1 / 3);
+        offs.addAll([ox + at.x - m.x, oy + at.y - m.y, oz + at.z - m.z]);
+      }
+      return;
     }
     for (var k = 1; k + 1 < p.length; k++) {
       into.addAll([first, first + k, first + k + 1]);
@@ -986,6 +999,133 @@ class _Builder {
     return most * 1.7;
   }
 
+  /// Cuts [slot]'s solid faces near [round] (within [reach] of one of
+  /// them) into triangles with no edge longer than [most], each sorting
+  /// where it is ([lift]: how far out a role's faces sort besides): what
+  /// stands on a big face near its end sorts wrong against its one
+  /// middle. They look as they did: same surface, light and colours. An
+  /// edge is cut on both its sides or not at all, and never at a piece's
+  /// open end (another part's corners meet it there), so no crack opens.
+  void cutNear(
+    WeaponSlot slot,
+    List<Vector3> round,
+    double reach,
+    double most, {
+    double? Function(String role)? lift,
+  }) {
+    // ([lift] null: that role is left as it is.)
+    bool mine(int piece) =>
+        pieces[piece].slot == slot &&
+        (lift == null || lift(pieces[piece].role) != null);
+    String key(int v) {
+      int q(double d) => (d * 1e6).round();
+      return '${q(_p[v * 3])},${q(_p[v * 3 + 1])},${q(_p[v * 3 + 2])}';
+    }
+
+    String edge(int a, int b) {
+      final x = key(a), y = key(b);
+      return x.compareTo(y) < 0 ? '$x|$y' : '$y|$x';
+    }
+
+    Vector3 at(int v) => Vector3(_p[v * 3], _p[v * 3 + 1], _p[v * 3 + 2]);
+    bool long(int a, int b) {
+      final p = at(a), q = at(b);
+      if ((p - q).length <= most) return false;
+      final m = (p + q)..scale(0.5);
+      return round.any((c) => (c - m).length < reach);
+    }
+
+    int half(int a, int b) {
+      for (final l in [_p, _n]) {
+        for (var i = 0; i < 3; i++) {
+          l.add((l[a * 3 + i] + l[b * 3 + i]) / 2);
+        }
+      }
+      for (var i = 0; i < 2; i++) {
+        _uv.add((_uv[a * 2 + i] + _uv[b * 2 + i]) / 2);
+      }
+      _c.add(_c[a]);
+      return _c.length - 1;
+    }
+
+    for (final (tris, tags, offs) in [
+      (_i, _ip, _io),
+      for (final k in ClearKind.values) (_ci[k]!, _cp[k]!, _co[k]!),
+    ]) {
+      for (var round = 0; round < 6; round++) {
+        final faces = <String, int>{};
+        for (var t = 0; t < tags.length; t++) {
+          if (!mine(tags[t])) continue;
+          for (var k = 0; k < 3; k++) {
+            final e =
+                '${tags[t]} ${edge(tris[t * 3 + k], tris[t * 3 + (k + 1) % 3])}';
+            faces[e] = (faces[e] ?? 0) + 1;
+          }
+        }
+        final i0 = [...tris], p0 = [...tags], o0 = [...offs];
+        tris.clear();
+        tags.clear();
+        offs.clear();
+        var any = false;
+        for (var t = 0; t < p0.length; t++) {
+          final v = i0.sublist(t * 3, t * 3 + 3);
+          final piece = pieces[p0[t]];
+          final cut = [
+            for (var k = 0; k < 3; k++)
+              mine(p0[t]) &&
+                  long(v[k], v[(k + 1) % 3]) &&
+                  faces['${p0[t]} ${edge(v[k], v[(k + 1) % 3])}']! > 1,
+          ];
+          if (!cut.contains(true)) {
+            tris.addAll(v);
+            tags.add(p0[t]);
+            offs.addAll(o0.sublist(t * 3, t * 3 + 3));
+            continue;
+          }
+          any = true;
+          final n = Vector3(_n[v[0] * 3], _n[v[0] * 3 + 1], _n[v[0] * 3 + 2])
+            ..scale(lift?.call(piece.role) ?? 0);
+          void tri(int a, int b, int c) {
+            tris.addAll([a, b, c]);
+            tags.add(p0[t]);
+            offs.addAll([n.x, n.y, n.z]);
+          }
+
+          final m = [
+            for (var k = 0; k < 3; k++)
+              cut[k] ? half(v[k], v[(k + 1) % 3]) : -1,
+          ];
+          final count = cut.where((c) => c).length;
+          if (count == 3) {
+            tri(v[0], m[0], m[2]);
+            tri(m[0], v[1], m[1]);
+            tri(m[2], m[1], v[2]);
+            tri(m[0], m[1], m[2]);
+          } else if (count == 1) {
+            final k = cut.indexOf(true);
+            tri(v[k], m[k], v[(k + 2) % 3]);
+            tri(m[k], v[(k + 1) % 3], v[(k + 2) % 3]);
+          } else {
+            // (k: the edge left whole.)
+            final k = cut.indexOf(false);
+            final a = v[k], b = v[(k + 1) % 3], c = v[(k + 2) % 3];
+            final bc = m[(k + 1) % 3], ca = m[(k + 2) % 3];
+            tri(bc, c, ca);
+            tri(a, b, bc);
+            tri(a, bc, ca);
+          }
+        }
+        if (!any) break;
+      }
+    }
+  }
+
+  /// Has where [slots]' triangles sort worked out from the shape itself (see
+  /// [_sortPoints]), [set] being what stands on the rest: when the mesh is
+  /// first drawn sorted, as an exported file needs none of it.
+  void settle(Set<WeaponSlot> slots, WeaponSlot set) => _settled = (slots, set);
+  (Set<WeaponSlot>, WeaponSlot)? _settled;
+
   /// How far out (+x) the shape's own faces built so far stand at (y,
   /// z) (a shield's front; its bosses and extras left out): where a
   /// jewel set there must sit (null: none there).
@@ -1018,26 +1158,42 @@ class _Builder {
   ]);
 
   /// The mesh: the solid triangles, then the see-through ones by kind.
-  Mesh build() => Mesh(
-    positions: Float32List.fromList(_p),
-    normals: Float32List.fromList(_n),
-    uvs: Float32List.fromList(_uv),
-    indices: Uint32List.fromList([
-      ..._i,
-      for (final k in ClearKind.values) ..._ci[k]!,
-    ]),
-    colors: Uint32List.fromList(_c),
-    sortOffsets:
-        [
-          ..._io,
-          for (final k in ClearKind.values) ..._co[k]!,
-        ].any((v) => v != 0)
-        ? Float32List.fromList([
-            ..._io,
-            for (final k in ClearKind.values) ..._co[k]!,
-          ])
-        : null,
-  );
+  Mesh build() {
+    final kinds = ClearKind.values;
+    final positions = Float32List.fromList(_p);
+    final normals = Float32List.fromList(_n), uvs = Float32List.fromList(_uv);
+    final idx = [..._i, for (final k in kinds) ..._ci[k]!];
+    final indices = Uint32List.fromList(idx);
+    final colors = Uint32List.fromList(_c);
+    final io = [..._io, for (final k in kinds) ..._co[k]!];
+    if (_settled case (final slots, final set)) {
+      final piece = Int32List.fromList([
+        ..._ip,
+        for (final k in kinds) ..._cp[k]!,
+      ]);
+      return _SettledMesh(
+        positions: positions,
+        normals: normals,
+        uvs: uvs,
+        indices: indices,
+        colors: colors,
+        corners: Float64List.fromList(_p),
+        rest: Float64List.fromList(io),
+        piece: piece,
+        solid: _ip.length,
+        moves: [for (final p in piece) slots.contains(pieces[p].slot)],
+        theirs: [for (final p in piece) pieces[p].slot != set],
+      );
+    }
+    return Mesh(
+      positions: positions,
+      normals: normals,
+      uvs: uvs,
+      indices: indices,
+      colors: colors,
+      sortOffsets: io.any((v) => v != 0) ? Float32List.fromList(io) : null,
+    );
+  }
 
   /// [build]'s triangles of each kind of see-through material (start,
   /// count), after the solid ones.
@@ -1051,6 +1207,531 @@ class _Builder {
     }
     return out;
   }
+}
+
+/// The flat outline [q] (counter-clockwise round [n]) cut into triangles that
+/// do not overlap, an ear at a time, the roundest first; where that leaves it
+/// stuck, another corner is cut off first.
+List<(int, int, int)> _cutDented(List<Vector3> q, Vector3 n) {
+  final roundest = _cutEars(q, n, -1);
+  if (roundest.length == q.length - 2) return roundest;
+  for (var i = 0; i < q.length; i++) {
+    final other = _cutEars(q, n, i);
+    if (other.length == q.length - 2) return other;
+  }
+  return roundest;
+}
+
+/// [_cutDented], corner [start] first (-1: the roundest).
+List<(int, int, int)> _cutEars(List<Vector3> q, Vector3 n, int start) {
+  double turn(int a, int b, int c) => (q[b] - q[a]).cross(q[c] - q[a]).dot(n);
+  final left = [for (var i = 0; i < q.length; i++) i];
+  final out = <(int, int, int)>[];
+  while (left.length > 3) {
+    var best = -1, round = double.negativeInfinity;
+    for (var i = 0; i < left.length; i++) {
+      if (start >= 0 && out.isEmpty && i != start) continue;
+      final a = left[(i - 1 + left.length) % left.length], b = left[i];
+      final c = left[(i + 1) % left.length];
+      final area = turn(a, b, c);
+      if (area <= 1e-12) continue;
+      if (left.any(
+        (e) =>
+            e != a &&
+            e != b &&
+            e != c &&
+            turn(a, b, e) >= 0 &&
+            turn(b, c, e) >= 0 &&
+            turn(c, a, e) >= 0,
+      )) {
+        continue;
+      }
+      final longest = math.max(
+        (q[a] - q[b]).length2,
+        math.max((q[b] - q[c]).length2, (q[c] - q[a]).length2),
+      );
+      if (area / longest > round) {
+        round = area / longest;
+        best = i;
+      }
+    }
+    if (best < 0) break;
+    out.add((
+      left[(best - 1 + left.length) % left.length],
+      left[best],
+      left[(best + 1) % left.length],
+    ));
+    left.removeAt(best);
+  }
+  // (What is left is a triangle, or lies in one line: nothing to show.)
+  if (left.length == 3 && turn(left[0], left[1], left[2]) > 1e-12) {
+    out.add((left[0], left[1], left[2]));
+  }
+  return out;
+}
+
+/// A mesh whose sort points are worked out from its shape ([_sortPoints]) the
+/// first time they are asked for.
+class _SettledMesh extends Mesh {
+  _SettledMesh({
+    required super.positions,
+    required super.normals,
+    required super.uvs,
+    required super.indices,
+    required super.colors,
+    required this.corners,
+    required this.rest,
+    required this.piece,
+    required this.solid,
+    required this.moves,
+    required this.theirs,
+  });
+
+  final Float64List corners, rest;
+  final Int32List piece;
+  final int solid;
+  final List<bool> moves, theirs;
+
+  @override
+  Float32List get sortOffsets => _sorted;
+  late final Float32List _sorted = _sortPoints(
+    corners: corners,
+    idx: indices,
+    io: rest,
+    piece: piece,
+    n: solid,
+    moves: moves,
+    theirs: theirs,
+  );
+}
+
+/// Works out where the triangles that [moves] sort from the shape itself:
+/// looked at from all round, whichever is nearest at a spot must sort in
+/// front of every other there. Each triangle sorts at one point, so each
+/// spot asks that one point lies further toward the eye than another; the
+/// points start where they are and are moved, a little at a time, until
+/// as much as can be is right. (Set out by hand, one distance is too
+/// little for a big eye and too much for a small one.)
+///
+/// [corners] three numbers a corner, [idx] three corners a triangle, [io]
+/// where each sorts now (from its middle), [piece] what it is part of; the
+/// first [n] are solid, the rest see-through. [theirs]: not of what was set
+/// on last.
+Float32List _sortPoints({
+  required List<double> corners,
+  required List<int> idx,
+  required List<double> io,
+  required Int32List piece,
+  required int n,
+  required List<bool> moves,
+  required List<bool> theirs,
+}) {
+  final out = Float32List.fromList(io);
+  final all = piece.length;
+  // Each corner, where each triangle sorts and faces, and the ball round
+  // those that move.
+  final corner = Float64List(all * 9);
+  final at = Float64List(all * 3), normal = Float64List(all * 3);
+  final lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+  // (The whole weapon's middle and length: it is looked at from about
+  // twice its length off, so a part near its end is seen a little aslant
+  // of the way the triangles are sorted.)
+  final whole = [0.0, 0.0, 0.0];
+  var length = 0.0;
+  for (var k = 0; k < 3; k++) {
+    var least = 1e9, most = -1e9;
+    final i = (k + 1) % 3, j = (k + 2) % 3;
+    for (var t = 0; t < all; t++) {
+      final a = idx[t * 3] * 3, b = idx[t * 3 + 1] * 3, c = idx[t * 3 + 2] * 3;
+      corner[t * 9 + k] = corners[a + k];
+      corner[t * 9 + 3 + k] = corners[b + k];
+      corner[t * 9 + 6 + k] = corners[c + k];
+      at[t * 3 + k] =
+          (corners[a + k] + corners[b + k] + corners[c + k]) / 3 +
+          io[t * 3 + k];
+      normal[t * 3 + k] =
+          (corners[b + i] - corners[a + i]) *
+              (corners[c + j] - corners[a + j]) -
+          (corners[b + j] - corners[a + j]) * (corners[c + i] - corners[a + i]);
+      final low = math.min(
+        corners[a + k],
+        math.min(corners[b + k], corners[c + k]),
+      );
+      final high = math.max(
+        corners[a + k],
+        math.max(corners[b + k], corners[c + k]),
+      );
+      least = math.min(least, low);
+      most = math.max(most, high);
+      if (moves[t]) {
+        lo[k] = math.min(lo[k], low);
+        hi[k] = math.max(hi[k], high);
+      }
+    }
+    whole[k] = (least + most) / 2;
+    length = math.max(length, most - least);
+  }
+  if (lo[0] > hi[0]) return out;
+  final mid = [for (var k = 0; k < 3; k++) (lo[k] + hi[k]) / 2];
+  var size = 0.0;
+  for (var k = 0; k < 3; k++) {
+    size += (hi[k] - lo[k]) * (hi[k] - lo[k]);
+  }
+  size = math.sqrt(size) / 2;
+  const grid = 64;
+  final cell = size * 2 / grid, half = grid / 2;
+
+  // (Round each triangle: its middle from [mid], and how near the way the
+  // eye looks that may pass for it to be in the picture, squared.)
+  final ball = Float64List(all * 4);
+  for (var t = 0; t < all; t++) {
+    var wide = 0.0;
+    for (var k = 0; k < 3; k++) {
+      ball[t * 4 + k] =
+          (corner[t * 9 + k] + corner[t * 9 + 3 + k] + corner[t * 9 + 6 + k]) /
+              3 -
+          mid[k];
+    }
+    for (var c = 0; c < 3; c++) {
+      var l = 0.0;
+      for (var k = 0; k < 3; k++) {
+        final d = corner[t * 9 + c * 3 + k] - mid[k] - ball[t * 4 + k];
+        l += d * d;
+      }
+      wide = math.max(wide, l);
+    }
+    final reach = size * math.sqrt2 + cell * 2 + math.sqrt(wide);
+    ball[t * 4 + 3] = reach * reach;
+  }
+
+  double least(double a, double b, double c) =>
+      a < b ? (a < c ? a : c) : (b < c ? b : c);
+  double top3(double a, double b, double c) =>
+      a > b ? (a > c ? a : c) : (b > c ? b : c);
+  int within(double d) => d <= 0
+      ? 0
+      : d >= grid - 1
+      ? grid - 1
+      : d.toInt();
+
+  // What is asked: from a view, that one triangle sorts before another,
+  // and at how many spots.
+  const count = 880;
+  final views = Float64List(count * 3);
+  const far = 0.06;
+  var askV = Int32List(1 << 16), front = Int32List(1 << 16);
+  var back = Int32List(1 << 16), much = Float64List(1 << 16);
+  var asksUsed = 0;
+  final heads = Int32List(grid * grid);
+  final asks = Float64List(all * all), asked = <int>[];
+  var who = Int32List(grid * grid * 4), next = Int32List(grid * grid * 4);
+  var deep = Float64List(grid * grid * 4);
+  for (var q = 0; q < count; q++) {
+    final vz = 1 - 2 * (q + 0.5) / count, turn = q * 2.399963229728653;
+    final vr = math.sqrt(1 - vz * vz);
+    final v = [vr * math.cos(turn), vr * math.sin(turn), vz];
+    views.setAll(q * 3, v);
+    if (q.isEven) {
+      // (Every other view from as near as a whole weapon is looked at,
+      // the rest from far off.)
+      var l = 0.0;
+      for (var k = 0; k < 3; k++) {
+        v[k] = v[k] * length * 2 + whole[k] - mid[k];
+        l += v[k] * v[k];
+      }
+      for (var k = 0; k < 3; k++) {
+        v[k] /= math.sqrt(l);
+      }
+    }
+    final v0 = v[0], v1 = v[1], v2 = v[2];
+    final flat = math.sqrt(math.max(1e-12, v0 * v0 + v1 * v1));
+    final r0 = -v1 / flat / cell, r1 = v0 / flat / cell;
+    final u0 = -v2 * r1, u1 = v2 * r0, u2 = v0 * r1 - v1 * r0;
+    final ox = half - mid[0] * r0 - mid[1] * r1;
+    final oy = half - mid[0] * u0 - mid[1] * u1 - mid[2] * u2;
+    heads.fillRange(0, heads.length, -1);
+    var used = 0;
+    for (var t = 0; t < all; t++) {
+      final facing =
+          normal[t * 3] * v0 + normal[t * 3 + 1] * v1 + normal[t * 3 + 2] * v2;
+      if (facing.abs() < 1e-12 || (t < n && facing <= 0)) continue;
+      final o = t * 9;
+      // (Nowhere near what moves: most of the handle, from most sides.)
+      final m0 = ball[t * 4] * v0 + ball[t * 4 + 1] * v1 + ball[t * 4 + 2] * v2;
+      if (ball[t * 4] * ball[t * 4] +
+              ball[t * 4 + 1] * ball[t * 4 + 1] +
+              ball[t * 4 + 2] * ball[t * 4 + 2] -
+              m0 * m0 >
+          ball[t * 4 + 3]) {
+        continue;
+      }
+      final ax = corner[o] * r0 + corner[o + 1] * r1 + ox;
+      final bx = corner[o + 3] * r0 + corner[o + 4] * r1 + ox;
+      final cx = corner[o + 6] * r0 + corner[o + 7] * r1 + ox;
+      final x0 = within(least(ax, bx, cx)), x1 = within(top3(ax, bx, cx) + 1);
+      if (top3(ax, bx, cx) < 0 || least(ax, bx, cx) > grid) continue;
+      final ay = corner[o] * u0 + corner[o + 1] * u1 + corner[o + 2] * u2 + oy;
+      final by =
+          corner[o + 3] * u0 + corner[o + 4] * u1 + corner[o + 5] * u2 + oy;
+      final cy =
+          corner[o + 6] * u0 + corner[o + 7] * u1 + corner[o + 8] * u2 + oy;
+      final y0 = within(least(ay, by, cy)), y1 = within(top3(ay, by, cy) + 1);
+      final area = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay);
+      if (area.abs() < 1e-9) continue;
+      final az = corner[o] * v0 + corner[o + 1] * v1 + corner[o + 2] * v2;
+      final bz = corner[o + 3] * v0 + corner[o + 4] * v1 + corner[o + 5] * v2;
+      final cz = corner[o + 6] * v0 + corner[o + 7] * v1 + corner[o + 8] * v2;
+      // (How far in from each side a spot is.)
+      final p0 = (by - cy) / area, q0 = (cx - bx) / area;
+      final p1 = (cy - ay) / area, q1 = (ax - cx) / area;
+      final s0 = (bx * cy - cx * by) / area, s1 = (cx * ay - ax * cy) / area;
+      for (var j = y0; j <= y1; j++) {
+        // (The row's stretch inside it, by each side in turn.)
+        final r0 = s0 + q0 * (j + 0.5), r1 = s1 + q1 * (j + 0.5);
+        var from = x0 + 0.0, to = x1 + 0.0;
+        if (p0 > 1e-9) {
+          final x = -r0 / p0;
+          if (x > from) from = x;
+        } else if (p0 < -1e-9) {
+          final x = -r0 / p0;
+          if (x < to) to = x;
+        }
+        if (p1 > 1e-9) {
+          final x = -r1 / p1;
+          if (x > from) from = x;
+        } else if (p1 < -1e-9) {
+          final x = -r1 / p1;
+          if (x < to) to = x;
+        }
+        final p2 = -p0 - p1;
+        if (p2 > 1e-9) {
+          final x = (r0 + r1 - 1) / p2;
+          if (x > from) from = x;
+        } else if (p2 < -1e-9) {
+          final x = (r0 + r1 - 1) / p2;
+          if (x < to) to = x;
+        }
+        if (from > to + 1) continue;
+        final last = to.toInt();
+        for (var i = from > 1 ? from.toInt() - 1 : 0; i <= last; i++) {
+          final w0 = r0 + p0 * (i + 0.5), w1 = r1 + p1 * (i + 0.5);
+          final w2 = 1 - w0 - w1;
+          if (w0 < 0 || w1 < 0 || w2 < 0) continue;
+          if (used == who.length) {
+            who = Int32List(used * 2)..setAll(0, who);
+            next = Int32List(used * 2)..setAll(0, next);
+            deep = Float64List(used * 2)..setAll(0, deep);
+          }
+          next[used] = heads[j * grid + i];
+          heads[j * grid + i] = used;
+          who[used] = t;
+          deep[used++] = w0 * az + w1 * bz + w2 * cz;
+        }
+      }
+    }
+    for (final head in heads) {
+      var top = -1;
+      for (var e = head; e >= 0; e = next[e]) {
+        if (who[e] < n && (top < 0 || deep[e] > deep[top])) top = e;
+      }
+      if (top < 0) continue;
+      final b = who[top];
+      for (var e = head; e >= 0; e = next[e]) {
+        final a = who[e];
+        if (e == top || !(moves[a] || moves[b])) continue;
+        final d = deep[top] - deep[e];
+        if (d.abs() < 0.001) continue;
+        // (Within a piece it shows least; a see-through one over what
+        // stands in front of it dulls that.)
+        final w = a >= n && d > 0
+            ? 3.0
+            : piece[a] == piece[b]
+            ? 0.25
+            // (What was there before [set] is not to come off worse.)
+            : theirs[a] && theirs[b]
+            ? 10.0
+            : 1.0;
+        final key = d > 0 ? b * all + a : a * all + b;
+        if (asks[key] == 0) asked.add(key);
+        asks[key] += w;
+      }
+    }
+    for (final key in asked) {
+      final f = key ~/ all, g = key % all;
+      final w = asks[key];
+      asks[key] = 0;
+      // (Never in doubt: none moves that far.)
+      if ((at[f * 3] - at[g * 3]) * views[q * 3] +
+              (at[f * 3 + 1] - at[g * 3 + 1]) * views[q * 3 + 1] +
+              (at[f * 3 + 2] - at[g * 3 + 2]) * views[q * 3 + 2] >
+          far) {
+        continue;
+      }
+      if (asksUsed == askV.length) {
+        Int32List more(Int32List l) => Int32List(l.length * 2)..setAll(0, l);
+        askV = more(askV);
+        front = more(front);
+        back = more(back);
+        much = Float64List(much.length * 2)..setAll(0, much);
+      }
+      askV[asksUsed] = q * 3;
+      front[asksUsed] = f;
+      back[asksUsed] = g;
+      much[asksUsed++] = w;
+    }
+    asked.clear();
+  }
+
+  // First all of it together, for where the see-through ones go; then the
+  // solid ones by themselves, from where they were; then the see-through
+  // ones round them; then all again, but only as far as costs the solid
+  // ones nothing.
+  // (By pairs: all that is asked of the same two stands together, so two
+  // that are far from wrong are passed over at once.)
+  final both = [
+    for (final solid in const [true, false])
+      () {
+        final pair = Int32List(all * all), first = <int>[], many = <int>[];
+        bool here(int e) => (front[e] < n && back[e] < n) == solid;
+        for (var e = 0; e < asksUsed; e++) {
+          if (!here(e)) continue;
+          final key = front[e] * all + back[e];
+          if (pair[key] == 0) {
+            first.add(e);
+            many.add(0);
+            pair[key] = many.length;
+          }
+          many[pair[key] - 1]++;
+        }
+        final fs = Int32List(many.length), gs = Int32List(many.length);
+        final to = Int32List(many.length + 1), ms = Float64List(many.length);
+        for (var i = 0; i < many.length; i++) {
+          final f = fs[i] = front[first[i]] * 3;
+          final g = gs[i] = back[first[i]] * 3;
+          to[i + 1] = to[i] + many[i];
+          // (Two that sort far apart to the side change places with little
+          // of a turn: the further, the more room they need between the
+          // views.)
+          final l0 = at[f] - at[g], l1 = at[f + 1] - at[g + 1];
+          final l2 = at[f + 2] - at[g + 2];
+          ms[i] = 0.004 + 0.05 * math.sqrt(l0 * l0 + l1 * l1 + l2 * l2);
+        }
+        final asked = Float64List(to.last * 4);
+        final next = Int32List.fromList(to);
+        for (var e = 0; e < asksUsed; e++) {
+          if (!here(e)) continue;
+          final k = next[pair[front[e] * all + back[e]] - 1]++ * 4;
+          for (var i = 0; i < 3; i++) {
+            asked[k + i] = views[askV[e] + i];
+          }
+          asked[k + 3] = much[e];
+        }
+        return (fs, gs, to, ms, asked);
+      }(),
+  ];
+  final push = Float64List(all * 3), weight = Float64List(all);
+  // One pass over what is asked of [of], counting [scale] each: how much
+  // is drawn wrong, as likely as each spot is (a near tie goes either
+  // way), and which way each triangle must go.
+  // (Two far from wrong are passed over until both have [gone] far enough
+  // for it to matter.)
+  final wake = [for (final p in both) Float64List(p.$1.length)];
+  final gone = Float64List(all);
+  double pass(int of, double scale) {
+    final wakes = wake[of];
+    final (fs, gs, to, ms, asked) = both[of];
+    var wrong = 0.0;
+    for (var i = 0; i < fs.length; i++) {
+      final f = fs[i], g = gs[i];
+      final path = gone[f ~/ 3] + gone[g ~/ 3];
+      if (wakes[i] > path) continue;
+      final d0 = at[f] - at[g], d1 = at[f + 1] - at[g + 1];
+      final d2 = at[f + 2] - at[g + 2];
+      final margin = ms[i];
+      var spare = double.infinity;
+      var p0 = 0.0, p1 = 0.0, p2 = 0.0, sum = 0.0;
+      for (var e = to[i] * 4; e < to[i + 1] * 4; e += 4) {
+        final v0 = asked[e], v1 = asked[e + 1], v2 = asked[e + 2];
+        final d = d0 * v0 + d1 * v1 + d2 * v2 - margin;
+        if (d < spare) spare = d;
+        if (d >= 0) continue;
+        final w = asked[e + 3] * scale, off = -d / (2 * margin);
+        wrong += off < 1 ? w * off : w;
+        p0 += v0 * w;
+        p1 += v1 * w;
+        p2 += v2 * w;
+        sum += w;
+      }
+      wakes[i] = path + spare;
+      if (sum == 0) continue;
+      push[f] += p0;
+      push[f + 1] += p1;
+      push[f + 2] += p2;
+      push[g] -= p0;
+      push[g + 1] -= p1;
+      push[g + 2] -= p2;
+      weight[f ~/ 3] += sum;
+      weight[g ~/ 3] += sum;
+    }
+    return wrong;
+  }
+
+  final rest = Float64List.fromList(at);
+  var kept = double.infinity;
+  for (final (stage, rounds, solid, skin) in [
+    if (all > n) (0, 40, 1.0, 0.1),
+    (1, 80, 1.0, 0.0),
+    if (all > n) (2, 40, 0.0, 1.0),
+    if (all > n) (3, 60, 1.0, 0.02),
+  ]) {
+    final best = Float64List.fromList(at);
+    var least = double.infinity;
+    for (var round = 0; round <= rounds; round++) {
+      push.fillRange(0, push.length, 0);
+      weight.fillRange(0, weight.length, 0);
+      final a = solid > 0 ? pass(0, solid) : 0.0;
+      final b = skin > 0 ? pass(1, skin) : 0.0;
+      final wrong = stage < 3
+          ? a + b
+          : a <= kept
+          ? b
+          : double.infinity;
+      if (wrong < least) {
+        least = wrong;
+        best.setAll(0, at);
+      }
+      final step =
+          (stage == 3 ? 0.002 : 0.006) * (1 - round / (rounds + 1)) + 0.0003;
+      for (var t = stage == 2 ? n : 0; t < all; t++) {
+        if (!moves[t]) continue;
+        // (What was there before goes no further from its own place than
+        // it is asked to.)
+        final home = theirs[t] && t < n ? 0.01 : 0.0;
+        final k = weight[t] == 0 ? 0.0 : step / weight[t];
+        var far = 0.0;
+        for (var i = t * 3; i < t * 3 + 3; i++) {
+          final by = (rest[i] - at[i]) * home + push[i] * k;
+          at[i] += by;
+          far += by * by;
+        }
+        gone[t] += math.sqrt(far);
+      }
+    }
+    at.setAll(0, best);
+    if (stage == 0) at.setRange(0, n * 3, rest);
+    if (stage == 1) kept = least;
+    for (final w in wake) {
+      w.fillRange(0, w.length, 0);
+    }
+  }
+  for (var i = 0; i < out.length; i++) {
+    final t = i ~/ 3, k = i % 3;
+    if (!moves[t]) continue;
+    out[i] =
+        at[i] -
+        (corner[t * 9 + k] + corner[t * 9 + 3 + k] + corner[t * 9 + 6 + k]) / 3;
+  }
+  return out;
 }
 
 // ---- painting helpers (in the painted face's -1..1 square)
