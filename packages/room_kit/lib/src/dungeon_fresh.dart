@@ -1062,8 +1062,8 @@ List<String> dungeonProblems(RoomBuilding b) {
     }
     for (final k in d.marks) {
       if (k.kind == MarkKind.start || k.kind == MarkKind.exit) continue;
-      // (A person's spot is stood on; a chest's is stood beside.)
-      if (!reached(k.x, k.z, null, k.kind == MarkKind.chest ? 1.0 : 0.3)) {
+      // (Every spot is stood on, a chest's too: clear floor.)
+      if (!reached(k.x, k.z, null, 0.3)) {
         out.add('${r.key}: a ${k.kind.name} spot cannot be walked to');
       }
     }

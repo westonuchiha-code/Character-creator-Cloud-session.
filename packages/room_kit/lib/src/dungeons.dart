@@ -628,7 +628,8 @@ RoomBuilding _ruin(int seed) {
   shrine.put('dgPillar', 9, 1, 0);
   shrine.put('dgPillar', 9, 11, 0);
   shrine.put('dgRubble', 10, 5, 1);
-  shrine.mark(MarkKind.chest, 10, 7, facing: 270);
+  // (By the wall, clear of the rubble and of the ways round it.)
+  shrine.mark(MarkKind.chest, 12, 10, facing: 270);
   shrine.mark(MarkKind.npc, 2, 9, facing: 90);
 
   // Level 2: the crypt stair's ledge is level 1's floor (3 m up), along

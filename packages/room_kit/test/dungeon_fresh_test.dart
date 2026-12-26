@@ -4,8 +4,9 @@
 // and fifty numbers of each kind can all be walked: every link has its
 // way at both ends, the hoard is reached from the way in, a locked
 // door's lever is walked to before the door, nothing stands in a
-// doorway. The check itself is checked: it finds a blocked doorway, a
-// lever that opens nothing and a room cut off. A fresh dungeon's rooms
+// doorway, every chest mark is walked to within 0.3 m. The check itself
+// is checked: it finds a blocked doorway, a lever that opens nothing, a
+// chest mark on rubble and a room cut off. A fresh dungeon's rooms
 // export like the ready ones', and a room saved from one finds its
 // dungeon again by the number in its name.
 import 'dart:convert';
@@ -13,6 +14,49 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
+
+/// Every chest mark of [b] no one coming in can walk to within 0.3 m
+/// (walked here on its own, not by [dungeonProblems]).
+List<String> _chestMarksOff(RoomBuilding b) {
+  final ends = [
+    ...b.outside,
+    for (final l in b.links) ...[l.a, l.b],
+  ];
+  final out = <String>[];
+  for (final r in b.rooms) {
+    final d = r.design;
+    final left = [
+      for (final k in d.marks)
+        if (k.kind == MarkKind.chest) k,
+    ];
+    if (left.isEmpty) continue;
+    final m = WalkMap(d);
+    final way = ends.firstWhere((e) => e.room == r.key).thing;
+    final (sx, sz, sy, _) = arrivalSpot(m, way);
+    // (Steps of a quarter of a metre from where one arrives.)
+    final seen = {(0, 0, (sy * 20).round())};
+    final todo = [(0, 0, sy)];
+    while (todo.isNotEmpty && left.isNotEmpty) {
+      final (i, j, y) = todo.removeLast();
+      final x = sx + i * 0.25, z = sz + j * 0.25;
+      left.removeWhere((k) {
+        final dx = k.x - x, dz = k.z - z;
+        return dx * dx + dz * dz <= 0.3 * 0.3;
+      });
+      for (final (a, c) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        final nx = x + a * 0.25, nz = z + c * 0.25;
+        final h = m.standAt(nx, nz, y);
+        if (h == null || !m.fits(nx, nz, h)) continue;
+        final at = (i + a, j + c, h);
+        if (seen.add((at.$1, at.$2, (h * 20).round()))) todo.add(at);
+      }
+    }
+    for (final k in left) {
+      out.add('${r.key}: chest mark ${k.x}, ${k.z}');
+    }
+  }
+  return out;
+}
 
 void main() {
   const enc = JsonEncoder.withIndent('  ');
@@ -48,6 +92,7 @@ void main() {
   test('the ready dungeons walk', () {
     for (final b in dungeonBuildings) {
       expect(dungeonProblems(b), isEmpty, reason: b.name);
+      expect(_chestMarksOff(b), isEmpty, reason: b.name);
     }
   });
 
@@ -97,6 +142,24 @@ void main() {
         .join('\n');
     expect(cut, contains('locked door vault has no lever'));
     expect(cut, contains('vault cannot be reached'));
+    // The shrine's chest mark on its rubble: near it is not enough.
+    final shrine = b.room('shrine')!.design;
+    final heap = shrine.objects.firstWhere((o) => o.type == 'dgRubble');
+    final (hx, hz) = objectCells(heap).last;
+    final (mx, mz) = shrine.cellCentre(hx, hz);
+    final onHeap = swap(
+      'shrine',
+      shrine.copyWith(
+        marks: [
+          for (final k in shrine.marks)
+            k.kind == MarkKind.chest ? k.copyWith(x: mx, z: mz) : k,
+        ],
+      ),
+    );
+    expect(dungeonProblems(onHeap), [
+      'shrine: a chest spot cannot be walked to',
+    ]);
+    expect(_chestMarksOff(onHeap), hasLength(1));
     // A wall of crates across the gatehouse: the court cannot be
     // walked to.
     var gate = b.room('gate')!.design.copyWith(objects: const []);
@@ -127,6 +190,7 @@ void main() {
         expect(b.dungeon, kind);
         expect(b.name, endsWith(' $seed'), reason: why);
         expect(dungeonProblems(b), isEmpty, reason: why);
+        expect(_chestMarksOff(b), isEmpty, reason: why);
         seen.add(jsonEncode(b.toJson()));
         counts.add(b.rooms.length);
 
