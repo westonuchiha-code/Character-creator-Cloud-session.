@@ -727,34 +727,44 @@ RatPose _scratch(RatRig rig, double t, double length) {
   final s = rig.spec;
   final k = t / length;
   final u = s.u, h = s.standHeight;
-  // [side] 1: its left paw struck, the right drawn back.
-  RatPose swipe(double side, double pitch, double z) {
+  double mix(double a, double b, double t) => a + (b - a) * t;
+  // [side] 1: its left paw struck, the right drawn back. Its arms are
+  // short: each rake is thrown with the whole body, out past the snout
+  // ([reach] 0: both paws drawn back, 1: the blow landed).
+  RatPose swipe(double side, double pitch, double z, double reach) {
     const back = RatLegPose(swing: 1.5, bend: 1.2, foot: 0.6, spread: 0.6);
-    const out = RatLegPose(swing: 1.0, bend: 0.15, foot: -0.35, spread: -0.35);
+    const out = RatLegPose(swing: 1.0, bend: 0, foot: -0.3, spread: -0.2);
+    final paw = RatLegPose(
+      swing: mix(1.9, out.swing, reach),
+      bend: mix(0.9, out.bend, reach),
+      foot: mix(0.4, out.foot, reach),
+      spread: mix(0.45, out.spread, reach),
+    );
     return RatPose(
       offset: Vector3(0, -0.04 * h, z * u),
       pitch: pitch,
-      yaw: -0.16 * side,
+      yaw: mix(0.2, -0.3, reach) * side,
       roll: -0.08 * side,
       spine: 0.1,
-      spineYaw: -0.34 * side,
-      headPitch: -0.35 - pitch,
-      headYaw: 0.4 * side,
+      spineYaw: mix(0.25, -0.4, reach) * side,
+      headPitch: 0.1 - pitch,
+      headYaw: mix(-0.2, 0.55, reach) * side,
       jaw: 0.45,
       ears: -0.9,
-      frontL: side > 0 ? out : back,
-      frontR: side > 0 ? back : out,
+      frontL: side > 0 ? paw : back,
+      frontR: side > 0 ? back : paw,
       tailLift: 0.05,
-      tailSway: -0.4 * side,
+      tailSway: -0.4 * side * reach,
     );
   }
 
   return _keyed(rig, k, [
-    (0.22, swipe(1, 0.62, -0.05), _Go.smooth),
-    (0.36, swipe(-1, 0.46, 0.03), _Go.strike),
-    (0.44, swipe(-1, 0.46, 0.035), _Go.settle),
-    (0.58, swipe(1, 0.42, 0.05), _Go.strike),
-    (0.68, swipe(1, 0.4, 0.05), _Go.settle),
+    (0.22, swipe(-1, 0.72, -0.1, 0), _Go.smooth),
+    (0.36, swipe(-1, 0.2, 0.16, 1), _Go.strike),
+    (0.41, swipe(-1, 0.18, 0.17, 1), _Go.settle),
+    (0.49, swipe(1, 0.5, 0.06, 0), _Go.smooth),
+    (0.58, swipe(1, 0.16, 0.2, 1), _Go.strike),
+    (0.68, swipe(1, 0.14, 0.2, 1), _Go.settle),
   ]);
 }
 
