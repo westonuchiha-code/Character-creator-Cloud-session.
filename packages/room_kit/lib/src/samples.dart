@@ -18,7 +18,8 @@ import 'showcase_rooms.dart';
 
 export 'forest_sample.dart' show forestSample;
 export 'industrial_sample.dart' show industrialSample;
-export 'junkyard_sample.dart' show junkyardSample, junkyardSampleMissed;
+export 'junkyard_sample.dart'
+    show junkyardSample, junkyardSampleMissed, junkyardWreckSpots;
 export 'outdoor_sample.dart' show meadowHollowSample;
 export 'pond_sample.dart' show boatPondSample;
 export 'town_edge_sample.dart' show townEdgeSample;

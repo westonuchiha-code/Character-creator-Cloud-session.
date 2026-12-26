@@ -28,6 +28,20 @@ import 'rules.dart';
 /// The scrapyard (see the library comment).
 final RoomDesign junkyardSample = _scrapyard();
 
+/// Where a wrecked car can stand in [junkyardSample]: (x, z) in
+/// room-space metres (the area's middle 0, 0) and the way it faces
+/// (degrees about y, 0 faces +z). Each has 2 m clear round its middle, along
+/// the containers, by the press and at the back, none within 9 m of the
+/// boss's spot.
+const junkyardWreckSpots = <(double, double, int)>[
+  (-19.7, -10, 0),
+  (20.3, -6.5, 180),
+  (-19, 9.8, 0),
+  (19, 11.5, 180),
+  (1.5, -25, 90),
+  (-11, 22, 45),
+];
+
 /// Why things were not placed (for the sheet tool).
 final _missed = <String, String>{};
 
@@ -207,6 +221,15 @@ RoomDesign _scrapyard() {
   for (var a = 47; a <= 313; a += 14) {
     final r = a * math.pi / 180;
     if ((a > 140 && a < 220) || a % 4 == 1) continue;
+    // (The spots kept for wrecked cars stay clear.)
+    if (junkyardWreckSpots.any(
+      (w) =>
+          math.pow(math.sin(r) * 19.8 - w.$1, 2) +
+              math.pow(math.cos(r) * 19.8 - 1 - w.$2, 2) <
+          16,
+    )) {
+      continue;
+    }
     put(
       'tkTyreWall',
       mid + math.sin(r) * 19.8,
@@ -233,8 +256,8 @@ RoomDesign _scrapyard() {
     (20.5, 15.4),
     (44.0, 13.5),
     (45.2, 13.9),
-    (12.5, 44.5),
-    (13.6, 45.0),
+    (11.6, 45.8),
+    (12.7, 46.3),
     (51.5, 52.0),
     (52.6, 52.4),
     (51.9, 53.4),
@@ -245,8 +268,8 @@ RoomDesign _scrapyard() {
     (13.0, 51.0, null),
     (14.2, 51.0, 'old'),
     (13.5, 52.2, 'painted'),
-    (50.0, 41.5, 'red'),
-    (51.2, 41.7, null),
+    (49.5, 39.5, 'red'),
+    (50.7, 39.7, null),
     (25.0, 9.5, 'old'),
   ]) {
     put('tkCrate', x, z, 0, way);
@@ -263,10 +286,10 @@ RoomDesign _scrapyard() {
   // Rubble, girders and fallen blocks where the scrap spills.
   for (final (type, x, z, turn, way) in const [
     ('dgRubble', 14.0, 27.5, 0, 'rustSky'),
-    ('dgRubble', 50.5, 27.0, 1, null),
+    ('dgRubble', 52.0, 28.5, 1, null),
     ('dgRubble', 27.0, 6.0, 0, 'mustardPanel'),
     ('dgRubble', 37.0, 6.0, 0, null),
-    ('dgFallenBlocks', 12.5, 39.0, 1, null),
+    ('dgFallenBlocks', 17.5, 51.5, 1, null),
     ('dgFallenBlocks', 52.0, 37.5, 0, 'mustardPanel'),
     ('dgGirder', 16.0, 30.0, 0, 'rustSky'),
     ('dgGirder', 48.5, 30.5, 0, 'rustSky'),
@@ -324,6 +347,12 @@ RoomDesign _scrapyard() {
     final x = 4 + strew.nextDouble() * 56, z = 4 + strew.nextDouble() * 56;
     final far = math.sqrt(math.pow(x - mid, 2) + math.pow(z - (mid - 1), 2));
     if (far < 21.5 || ((x - mid).abs() < 6 && z > mid)) continue;
+    // (The spots kept for wrecked cars stay clear.)
+    if (junkyardWreckSpots.any(
+      (w) => math.pow(x - mid - w.$1, 2) + math.pow(z - mid - w.$2, 2) < 12.25,
+    )) {
+      continue;
+    }
     final (type, kinds) = strewn[strew.nextInt(strewn.length)];
     final way = strew.nextInt(3) == 0
         ? null

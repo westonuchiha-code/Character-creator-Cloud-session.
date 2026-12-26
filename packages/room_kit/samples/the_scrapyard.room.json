@@ -682,8 +682,8 @@
     {
       "id": "tkTyreWall19",
       "type": "tkTyreWall",
-      "x": 102,
-      "z": 51,
+      "x": 93,
+      "z": 34,
       "turn": 1,
       "on": null,
       "tags": [
@@ -695,31 +695,6 @@
     {
       "id": "tkTyreWall20",
       "type": "tkTyreWall",
-      "x": 93,
-      "z": 34,
-      "turn": 1,
-      "on": null,
-      "tags": [
-        "breaks"
-      ],
-      "flags": {},
-      "colourway": "blueWhite"
-    },
-    {
-      "id": "tkTyreWall21",
-      "type": "tkTyreWall",
-      "x": 28,
-      "z": 42,
-      "turn": 1,
-      "on": null,
-      "tags": [
-        "breaks"
-      ],
-      "flags": {}
-    },
-    {
-      "id": "tkTyreWall22",
-      "type": "tkTyreWall",
       "x": 23,
       "z": 61,
       "turn": 1,
@@ -728,20 +703,7 @@
         "breaks"
       ],
       "flags": {},
-      "colourway": "bare"
-    },
-    {
-      "id": "tkTyreWall23",
-      "type": "tkTyreWall",
-      "x": 28,
-      "z": 79,
-      "turn": 1,
-      "on": null,
-      "tags": [
-        "breaks"
-      ],
-      "flags": {},
-      "colourway": "yellowBlack"
+      "colourway": "blueWhite"
     },
     {
       "id": "dgPress1",
@@ -865,8 +827,8 @@
     {
       "id": "tkBarrel6",
       "type": "tkBarrel",
-      "x": 24,
-      "z": 88,
+      "x": 22,
+      "z": 91,
       "turn": 0,
       "on": null,
       "tags": [
@@ -877,8 +839,8 @@
     {
       "id": "tkBarrel7",
       "type": "tkBarrel",
-      "x": 26,
-      "z": 89,
+      "x": 24,
+      "z": 92,
       "turn": 0,
       "on": null,
       "tags": [
@@ -967,8 +929,8 @@
     {
       "id": "tkCrate4",
       "type": "tkCrate",
-      "x": 99,
-      "z": 82,
+      "x": 98,
+      "z": 78,
       "turn": 0,
       "on": null,
       "tags": [
@@ -980,8 +942,8 @@
     {
       "id": "tkCrate5",
       "type": "tkCrate",
-      "x": 101,
-      "z": 82,
+      "x": 100,
+      "z": 78,
       "turn": 0,
       "on": null,
       "tags": [
@@ -1058,8 +1020,8 @@
     {
       "id": "dgRubble2",
       "type": "dgRubble",
-      "x": 100,
-      "z": 53,
+      "x": 103,
+      "z": 56,
       "turn": 1,
       "on": null,
       "tags": [],
@@ -1089,8 +1051,8 @@
     {
       "id": "dgFallenBlocks1",
       "type": "dgFallenBlocks",
-      "x": 24,
-      "z": 77,
+      "x": 34,
+      "z": 102,
       "turn": 1,
       "on": null,
       "tags": [],
@@ -1555,52 +1517,6 @@
     {
       "id": "sfCone8",
       "type": "sfCone",
-      "x": 21,
-      "z": 39,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "breaks"
-      ],
-      "flags": {}
-    },
-    {
-      "id": "dgGirder5",
-      "type": "dgGirder",
-      "x": 116,
-      "z": 112,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {},
-      "colourway": "rustSky"
-    },
-    {
-      "id": "rpTrestle2",
-      "type": "rpTrestle",
-      "x": 24,
-      "z": 85,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "breaks"
-      ],
-      "flags": {},
-      "colourway": "rustSky"
-    },
-    {
-      "id": "dgGirder6",
-      "type": "dgGirder",
-      "x": 101,
-      "z": 88,
-      "turn": 1,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "sfCone9",
-      "type": "sfCone",
       "x": 81,
       "z": 109,
       "turn": 0,
@@ -1611,7 +1527,7 @@
       "flags": {}
     },
     {
-      "id": "rpTrestle3",
+      "id": "rpTrestle2",
       "type": "rpTrestle",
       "x": 89,
       "z": 107,
@@ -1637,7 +1553,7 @@
       "colourway": "old"
     },
     {
-      "id": "dgGirder7",
+      "id": "dgGirder5",
       "type": "dgGirder",
       "x": 18,
       "z": 53,
@@ -1658,7 +1574,7 @@
       "flags": {}
     },
     {
-      "id": "sfCone10",
+      "id": "sfCone9",
       "type": "sfCone",
       "x": 28,
       "z": 8,
@@ -1671,7 +1587,7 @@
       "colourway": "faded"
     },
     {
-      "id": "rpTrestle4",
+      "id": "rpTrestle3",
       "type": "rpTrestle",
       "x": 25,
       "z": 91,
@@ -1720,7 +1636,7 @@
       "colourway": "painted"
     },
     {
-      "id": "rpTrestle5",
+      "id": "rpTrestle4",
       "type": "rpTrestle",
       "x": 92,
       "z": 8,
@@ -1732,61 +1648,29 @@
       "flags": {}
     },
     {
-      "id": "dgFallenBlocks5",
-      "type": "dgFallenBlocks",
-      "x": 60,
-      "z": 12,
+      "id": "dgPallet8",
+      "type": "dgPallet",
+      "x": 32,
+      "z": 103,
       "turn": 1,
       "on": null,
       "tags": [],
       "flags": {},
       "colourway": "mustardPanel"
+    },
+    {
+      "id": "gtJackStand2",
+      "type": "gtJackStand",
+      "x": 31,
+      "z": 103,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "orange"
     },
     {
       "id": "sfBinBags4",
-      "type": "sfBinBags",
-      "x": 22,
-      "z": 90,
-      "turn": 1,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "dgPallet8",
-      "type": "dgPallet",
-      "x": 97,
-      "z": 117,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "dgPallet9",
-      "type": "dgPallet",
-      "x": 113,
-      "z": 33,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {},
-      "colourway": "mustardPanel"
-    },
-    {
-      "id": "rpTrestle6",
-      "type": "rpTrestle",
-      "x": 93,
-      "z": 95,
-      "turn": 1,
-      "on": null,
-      "tags": [
-        "breaks"
-      ],
-      "flags": {}
-    },
-    {
-      "id": "sfBinBags5",
       "type": "sfBinBags",
       "x": 106,
       "z": 78,
@@ -1796,7 +1680,7 @@
       "flags": {}
     },
     {
-      "id": "dgFallenBlocks6",
+      "id": "dgFallenBlocks5",
       "type": "dgFallenBlocks",
       "x": 8,
       "z": 17,
@@ -1817,7 +1701,7 @@
       "flags": {}
     },
     {
-      "id": "sfBinBags6",
+      "id": "sfBinBags5",
       "type": "sfBinBags",
       "x": 93,
       "z": 109,
@@ -1828,7 +1712,7 @@
       "colourway": "grey"
     },
     {
-      "id": "rpTrestle7",
+      "id": "rpTrestle5",
       "type": "rpTrestle",
       "x": 88,
       "z": 99,
@@ -1841,7 +1725,7 @@
       "colourway": "rustSky"
     },
     {
-      "id": "dgPallet10",
+      "id": "dgPallet9",
       "type": "dgPallet",
       "x": 101,
       "z": 40,
@@ -1852,7 +1736,7 @@
       "colourway": "mustardPanel"
     },
     {
-      "id": "dgGirder8",
+      "id": "dgGirder6",
       "type": "dgGirder",
       "x": 92,
       "z": 108,
@@ -1862,7 +1746,7 @@
       "flags": {}
     },
     {
-      "id": "gtJackStand2",
+      "id": "gtJackStand3",
       "type": "gtJackStand",
       "x": 98,
       "z": 119,
@@ -1873,7 +1757,7 @@
       "colourway": "yellow"
     },
     {
-      "id": "gtJackStand3",
+      "id": "gtJackStand4",
       "type": "gtJackStand",
       "x": 9,
       "z": 112,
@@ -1884,7 +1768,7 @@
       "colourway": "orange"
     },
     {
-      "id": "sfBinBags7",
+      "id": "sfBinBags6",
       "type": "sfBinBags",
       "x": 18,
       "z": 7,
@@ -1905,17 +1789,17 @@
       "flags": {}
     },
     {
-      "id": "sfBinBags8",
-      "type": "sfBinBags",
-      "x": 62,
-      "z": 17,
+      "id": "dgFallenBlocks6",
+      "type": "dgFallenBlocks",
+      "x": 101,
+      "z": 7,
       "turn": 1,
       "on": null,
       "tags": [],
       "flags": {}
     },
     {
-      "id": "sfCone11",
+      "id": "sfCone10",
       "type": "sfCone",
       "x": 52,
       "z": 19,
@@ -1928,7 +1812,7 @@
       "colourway": "faded"
     },
     {
-      "id": "rpTrestle8",
+      "id": "rpTrestle6",
       "type": "rpTrestle",
       "x": 106,
       "z": 33,

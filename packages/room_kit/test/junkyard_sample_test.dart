@@ -77,6 +77,31 @@ void main() {
     }
   });
 
+  test('spots kept clear for wrecked cars', () {
+    expect(junkyardWreckSpots.length, greaterThanOrEqualTo(5));
+    final boss = d.battle!.enemies.single;
+    for (final (wx, wz, _) in junkyardWreckSpots) {
+      expect(
+        math.sqrt(math.pow(wx - boss.x, 2) + math.pow(wz - boss.z, 2)),
+        greaterThan(9),
+      );
+      expect(groundHeight(d, wx, wz), closeTo(0, 1e-6));
+      for (final o in d.objects) {
+        final (x, _, z, _) = objectPlacement(d, o);
+        // (From the thing's own edges to the spot's middle.)
+        final (fw, fd) = roomObjectType(o.type)!.footprint(o.turn);
+        final dx = math.max(0.0, (x - wx).abs() - fw * RoomDesign.cell / 2);
+        final dz = math.max(0.0, (z - wz).abs() - fd * RoomDesign.cell / 2);
+        // (A container stands beside the spot, a car's width off.)
+        expect(
+          math.sqrt(dx * dx + dz * dz),
+          greaterThan(o.type == 'inContainer' ? 1.2 : 2.0),
+          reason: '${o.type} ${o.id} by ($wx, $wz)',
+        );
+      }
+    }
+  });
+
   test('its .glb loads back and matches the design', () async {
     final glb = exportRoomGlb(d);
     final x = glbJson(glb)['extras']! as Map;

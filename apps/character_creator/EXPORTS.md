@@ -4158,7 +4158,14 @@ moves it 2.5 m back, which the pad has room for). Checked by
 `packages/room_kit/test/junkyard_sample_test.dart`: everything placed,
 the room round the boss, the camera having the party and a 9.5 m boss
 whole, and the .glb read back with every thing, spot and the camera
-where the design has them.
+where the design has them. Six spots are kept clear for wrecked cars
+(room_kit's `junkyardWreckSpots`: x, z in room-space metres, facing in
+degrees): (-19.7, -10, 0) by the press, (20.3, -6.5, 180), (-19, 9.8, 0)
+and (19, 11.5, 180) along the containers, (1.5, -25, 90) at the back and
+(-11, 22, 45) by the way in; each has 2 m clear round its middle and
+none is within 9 m of the boss's spot. They are not in the .glb yet: a
+wreck is placed there as an object once the Car Creator's wrecks can
+stand in areas.
 
 The ready-made **Lakeside edge of town** (`townEdgeSample`,
 `samples/lakeside_edge_of_town.room.json`) puts the outdoor pieces together:
