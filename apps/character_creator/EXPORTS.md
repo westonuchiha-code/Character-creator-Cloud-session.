@@ -3165,6 +3165,18 @@ shoulders, elbows and knees). It walks on its knuckles. Checked by
 corner on or above the ground, loops close, the death lays every loose
 piece on the ground, and all of it is read back from the `.glb`.
 
+Its swappable parts (`parts` in the design the file carries): `spine`
+(`cones`, `tall`, `pipes`: cut exhaust pipes, `bare`), `stacks` (`two`,
+`four`, `none`), `shoulders` (`capped`: tyres under bonnets, `bare`),
+`knuckles` (`wheels`: four a fist, `bumper`), `teeth` (`cones`, `tusks`,
+`none`) and `wear` (the Car Creator's paint wear: `scratched`, `showroom`,
+`weathered`, `rusty`). Whatever is chosen, the pieces are loose joints
+like the rest (`p_spike_tip_3`, `p_tusk_0`, `p_stack_low_L`...), listed in
+`game.loosePieces` and in a part of `game.parts`, dropped by `ko`, and the
+same test checks every option in every move and reads each back from its
+file. Ready-made: Knuckle Wrecker, Rust Kong, Showroom Bruiser, Grape
+Crusher.
+
 | What | In the file |
 |---|---|
 | Nodes | joints `root`, `body` (the hips), `chest`, `head`, `jaw`, and a side (`_L`, `_R`) `shoulder`, `elbow`, `fist`, `hip`, `knee`, `foot`. Every plate, cone, tyre, knuckle wheel and exhaust stack is a piece of its own on a joint of its own, named `p_<piece>` (`p_back_top_2`, `p_shoulder_tyre_L`, `p_jaw`...), a child of the body joint it is bolted to. The frame under the plates stays on the body joints |

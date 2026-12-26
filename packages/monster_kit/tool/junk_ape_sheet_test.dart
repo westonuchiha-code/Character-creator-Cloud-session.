@@ -25,6 +25,13 @@ const _moves = String.fromEnvironment('MOVES');
 const _frames = int.fromEnvironment('FRAMES', defaultValue: 6);
 const _gif = bool.fromEnvironment('GIF');
 
+/// DESIGN=name: one of the ready-made ones instead of the start.
+const _design = String.fromEnvironment('DESIGN');
+
+/// PARTS=true: every option of every slot, and the ready-made ones, into
+/// parts.png.
+const _parts = bool.fromEnvironment('PARTS');
+
 /// CHECK=true: every move at three moments from the front and from
 /// behind, into `check_<n>.png` (PHASE2=true: with its outer armour off).
 const _check = bool.fromEnvironment('CHECK');
@@ -129,7 +136,53 @@ void main() {
     await _fonts();
     await GpuRenderer.prepare();
     Directory(_out).createSync(recursive: true);
-    final model = buildMonsterModel(junkApeType.start);
+    if (_parts) {
+      const cw = 360.0, ch = 320.0, cols = 6;
+      final t = junkApeType;
+      final list = <(String, MonsterDesign)>[
+        for (final slot in t.slots)
+          for (final o in slot.options)
+            (
+              '${slot.label}: ${o.label}',
+              MonsterKit.repair(
+                t.start.copyWith(parts: {...t.start.parts, slot.id: o.id}),
+              ),
+            ),
+        for (final d in t.presets) (d.name, MonsterKit.repair(d)),
+      ];
+      final rows = (list.length / cols).ceil();
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      for (final (i, (name, d)) in list.indexed) {
+        final one = await instantiateMonster(buildMonsterModel(d));
+        one.pose('battleIdle', 0);
+        final img = await _shot(
+          one,
+          i.isEven ? 0.6 : math.pi - 0.9,
+          cw,
+          ch,
+          span: 15,
+        );
+        final at = ui.Offset((i % cols) * cw, (i ~/ cols) * ch);
+        canvas.drawImage(img, at, ui.Paint());
+        _text(canvas, name, at.dx + 8, at.dy + 6, size: 13);
+      }
+      final img = await rec.endRecording().toImage(
+        (cw * cols).round(),
+        (ch * rows).round(),
+      );
+      final png = await img.toByteData(format: ui.ImageByteFormat.png);
+      File('$_out/parts.png').writeAsBytesSync(png!.buffer.asUint8List());
+      return;
+    }
+    final model = buildMonsterModel(
+      MonsterKit.repair(
+        junkApeType.presets.firstWhere(
+          (d) => d.name == _design,
+          orElse: () => junkApeType.start,
+        ),
+      ),
+    );
     final m = await instantiateMonster(model);
     Future<void> save(
       ui.PictureRecorder rec,
@@ -204,7 +257,8 @@ void main() {
       const cw = 300.0, ch = 250.0, rows = 7;
       final clips = [
         for (final c in model.clips)
-          if (!_phase2 || (c.id != 'phase2' && c.id != 'ko')) c,
+          if (!_phase2 || (c.id != 'phase2' && c.id != 'ko'))
+            if (_moves.isEmpty || _moves.split(',').contains(c.id)) c,
       ];
       for (var page = 0; page * rows < clips.length; page++) {
         final rec = ui.PictureRecorder();
@@ -229,7 +283,7 @@ void main() {
           rec,
           cw * 6,
           ch * part.length,
-          'check${_phase2 ? '_p2' : ''}_$page',
+          'check${_phase2 ? '_p2' : ''}${_design.isEmpty ? '' : '_${_design.replaceAll(' ', '')}'}_$page',
         );
       }
       return;

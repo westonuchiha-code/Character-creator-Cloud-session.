@@ -3124,6 +3124,13 @@ shoulders, elbows and knees, four wheels a fist for knuckles and two
 exhaust stacks. Every plate is a piece of its own, so its death can drop
 them all.
 
+- **Parts**: Back (Spine: traffic cones, tall cones, cut exhaust pipes or
+  bare; Exhaust stacks: two, four or none), Arms (Shoulders: tyres under
+  bonnets or bare tyres; Knuckles: four wheels or a bumper), Head (Teeth:
+  cones, cones and tusks, or none) and Wear (the paint: scratched, fresh,
+  weathered or rusty). Every choice works in every move, in its second
+  phase and in its death. Ready-made ones: Knuckle Wrecker, Rust Kong,
+  Showroom Bruiser, Grape Crusher.
 - **Colours**: Colourway (Site yellow, Fire truck, Grape soda, Bubblegum)
   and three paints: head, chest and fists; spine and arms; sides and ribs.
   Each is a car paint with the Car Creator's scratched wear.

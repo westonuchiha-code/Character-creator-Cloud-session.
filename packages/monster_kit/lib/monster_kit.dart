@@ -13,7 +13,7 @@ export 'src/bat/rig.dart';
 export 'src/bat/spec.dart';
 export 'src/design.dart';
 export 'src/glb_export.dart';
-export 'src/junk_ape/build.dart' show buildJunkApeModel;
+export 'src/junk_ape/build.dart' show buildJunkApeModel, junkApeSlotStarts;
 export 'src/junk_ape/moves.dart' show ApeMove, junkApeMove, junkApeMoves;
 export 'src/junk_ape/parts.dart';
 export 'src/junk_ape/rig.dart';

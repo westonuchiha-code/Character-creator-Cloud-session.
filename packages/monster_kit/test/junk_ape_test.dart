@@ -347,6 +347,82 @@ void main() {
     );
   });
 
+  test('swappable parts: every option builds, fits every move and '
+      'exports', () async {
+    final t = junkApeType;
+    expect([for (final s in t.slots) s.id], junkApeSlotStarts.keys.toSet());
+    for (final s in t.slots) {
+      expect(s.start, junkApeSlotStarts[s.id], reason: s.id);
+    }
+    final designs = <MonsterDesign>[
+      for (final slot in t.slots)
+        for (final o in slot.options.skip(1))
+          t.start.copyWith(
+            name: '${slot.id} ${o.id}',
+            parts: {...t.start.parts, slot.id: o.id},
+          ),
+      ...t.presets,
+    ];
+    final seen = <String>{};
+    for (final raw in designs) {
+      // (As the creator saves it: every slot and colour written out.)
+      final d = MonsterKit.repair(raw);
+      expect(MonsterKit.validate(raw), isEmpty, reason: d.name);
+      final m = buildMonsterModel(d);
+      // (Each option really changes what is built or painted.)
+      final sum = [
+        for (final p in m.pieces)
+          '${p.name}:${Object.hashAll([for (final v in p.mesh.positions) (v * 100).round()])}',
+        Object.hashAll(m.page),
+      ].join(',');
+      expect(seen.add(sum), isTrue, reason: '${d.name} looks like another');
+      // Every loose piece is in a part a game can knock off, once.
+      final loose = (m.facts['loosePieces'] as List).cast<String>();
+      final inParts = [
+        for (final p in (m.facts['parts'] as List).cast<Map>())
+          ...(p['pieces'] as List).cast<String>(),
+      ];
+      expect(inParts.toSet(), loose.toSet(), reason: d.name);
+      expect(inParts.length, loose.length, reason: d.name);
+      // Nothing under the ground in any move.
+      for (final c in m.clips) {
+        for (var i = 0; i < c.times.length; i += 3) {
+          final world = clipWorld(m, c, i);
+          for (final p in m.pieces) {
+            expect(
+              lowest(p, world[p.joint]!),
+              greaterThan(-0.03),
+              reason: '${d.name}: ${c.id} at ${c.times[i]} s: ${p.name}',
+            );
+          }
+        }
+      }
+      // Its second phase sheds only pieces it has; death drops them all.
+      final shed = (m.facts['phase2Pieces'] as List).cast<String>();
+      expect(loose.toSet().containsAll(shed), isTrue, reason: d.name);
+      expect(shed, isNotEmpty, reason: d.name);
+      final ko = m.clips.firstWhere((c) => c.id == 'ko');
+      expect(ko.places.keys.toSet().containsAll(loose), isTrue, reason: d.name);
+      // The file carries the design back, with every joint and clip.
+      final bytes = exportMonsterGlb(m);
+      expect(
+        MonsterDesign.fromJson(monsterGlbDesign(bytes))!.toJson(),
+        d.toJson(),
+        reason: d.name,
+      );
+      final json = glbJson(bytes)!;
+      final names = {
+        for (final n in (json['nodes'] as List).cast<Map>()) n['name'],
+      };
+      expect(names.containsAll(loose), isTrue, reason: d.name);
+      expect(
+        (json['animations'] as List).length,
+        m.clips.length,
+        reason: d.name,
+      );
+    }
+  });
+
   test('.glb: all of it exports, and engine3d plays it back', () async {
     final glb = exportMonsterGlb(model);
     final json = glbJson(glb)!;

@@ -61,8 +61,28 @@ List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
 };
 
 /// The Monster Creator's categories for the junkyard ape (a boss): its
-/// three paints and its moves.
+/// swappable parts, its three paints and its moves.
 final List<MonsterCategory> junkApeCategories = [
+  MonsterCategory(
+    'parts',
+    'Parts',
+    Icons.build_outlined,
+    [
+      MonsterPage(
+        'Back',
+        'back',
+        (c) => [?_slot(c, 'spine', 'back'), ?_slot(c, 'stacks', 'back')],
+      ),
+      MonsterPage(
+        'Arms',
+        'fists',
+        (c) => [?_slot(c, 'shoulders', 'full'), ?_slot(c, 'knuckles', 'fists')],
+      ),
+      MonsterPage('Head', 'face', (c) => [?_slot(c, 'teeth', 'face')]),
+      MonsterPage('Wear', 'full', (c) => [?_slot(c, 'wear', 'full')]),
+    ],
+    const ['parts'],
+  ),
   MonsterCategory(
     'colours',
     'Colours',

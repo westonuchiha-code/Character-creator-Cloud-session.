@@ -332,14 +332,14 @@ bool _isOf(String name, List<String> prefixes) =>
 /// The parts bin: three cars (one a paint), their pages side by side on
 /// the monster's page.
 class _Bin {
-  _Bin(List<int> paints)
+  _Bin(List<int> paints, String wear)
     : cars = [
         for (final c in paints)
           buildCarModel(
             CarKit.repair(
               CarDesign(
                 name: 'parts',
-                parts: const {'body': 'hotHatch', 'wear': 'scratched'},
+                parts: {'body': 'hotHatch', 'wear': wear},
                 colors: {'paint': c},
               ),
             ),
@@ -441,7 +441,7 @@ const _spine = [
 ];
 
 /// Everything it is made of, where it stands at rest.
-List<_Item> _layout(_Bin bin) {
+List<_Item> _layout(_Bin bin, String Function(String slot) opt) {
   final out = <_Item>[];
   const yellow = 0, teal = 1, cream = 2;
   void part(
@@ -549,13 +549,39 @@ List<_Item> _layout(_Bin bin) {
       }
     }
     final size = 0.95 + i * 0.17;
-    loose(
-      'spike_$i',
-      joint,
-      _cone(0.7 * 2.1),
-      _facing(mid + up * (h + 0.1), tg, up - tg * 0.3, size),
-      share: waist,
-    );
+    final lean = (up - tg * 0.3).normalized();
+    switch (opt('spine')) {
+      case 'cones' || 'tall':
+        loose(
+          'spike_$i',
+          joint,
+          _cone(0.7 * (opt('spine') == 'tall' ? 3.1 : 2.1)),
+          _facing(mid + up * (h + 0.1), tg, up - tg * 0.3, size),
+          share: waist,
+        );
+      case 'pipes':
+        // (Cut-off exhausts, their tips burnt dark.)
+        final foot = mid + up * (h + 0.05), len = 1.15 * size;
+        loose(
+          'spike_$i',
+          joint,
+          _bar(foot, foot + lean * len, 0.13 * size, _Sw.chrome),
+          _At.plain(),
+          share: waist,
+        );
+        loose(
+          'spike_tip_$i',
+          joint,
+          _bar(
+            foot + lean * (len - 0.06),
+            foot + lean * (len + 0.22 * size),
+            0.17 * size,
+            _Sw.frame,
+          ),
+          _At.plain(),
+          share: waist,
+        );
+    }
   }
   part(
     'rump',
@@ -680,7 +706,19 @@ List<_Item> _layout(_Bin bin) {
     yellow,
     head.then(_xy(_v(0, -0.6, 0.66), _v(0, -0.25, 1), _v(0, 1, 0.25))),
   );
-  for (var k = -2; k <= 2; k++) {
+  final teeth = opt('teeth');
+  if (teeth == 'tusks') {
+    for (final (i, x) in [-0.78, 0.78].indexed) {
+      loose(
+        'tusk_$i',
+        'jaw',
+        _cone(0.7),
+        head.then(upright(_v(x, -0.52, 0.98), 0.95)),
+      );
+    }
+  }
+  for (var k = -2; teeth != 'none' && k <= 2; k++) {
+    if (teeth == 'tusks' && k.abs() == 2) continue;
     loose(
       'tooth_low_${k + 2}',
       'jaw',
@@ -688,7 +726,7 @@ List<_Item> _layout(_Bin bin) {
       head.then(upright(_v(k * 0.36, -0.5, 1.02), 0.36)),
     );
   }
-  for (var k = -2; k < 2; k++) {
+  for (var k = -2; teeth != 'none' && k < 2; k++) {
     loose(
       'tooth_top_${k + 2}',
       'head',
@@ -720,18 +758,54 @@ List<_Item> _layout(_Bin bin) {
       ),
     );
     // Exhaust stacks.
-    loose(
-      'stack_$s',
-      'chest',
-      _bar(_v(sx * 1.15, 6.2, -0.4), _v(sx * 1.6, 8.4, -1.4), 0.17, _Sw.chrome),
-      _At.plain(),
-    );
-    loose(
-      'stack_tip_$s',
-      'chest',
-      _bar(_v(sx * 1.6, 8.3, -1.4), _v(sx * 1.62, 8.7, -1.48), 0.23, _Sw.frame),
-      _At.plain(),
-    );
+    if (opt('stacks') != 'none') {
+      loose(
+        'stack_$s',
+        'chest',
+        _bar(
+          _v(sx * 1.15, 6.2, -0.4),
+          _v(sx * 1.6, 8.4, -1.4),
+          0.17,
+          _Sw.chrome,
+        ),
+        _At.plain(),
+      );
+      loose(
+        'stack_tip_$s',
+        'chest',
+        _bar(
+          _v(sx * 1.6, 8.3, -1.4),
+          _v(sx * 1.62, 8.7, -1.48),
+          0.23,
+          _Sw.frame,
+        ),
+        _At.plain(),
+      );
+    }
+    if (opt('stacks') == 'four') {
+      loose(
+        'stack_low_$s',
+        'chest',
+        _bar(
+          _v(sx * 1.95, 6.0, -0.2),
+          _v(sx * 2.75, 7.7, -1.0),
+          0.14,
+          _Sw.chrome,
+        ),
+        _At.plain(),
+      );
+      loose(
+        'stack_low_tip_$s',
+        'chest',
+        _bar(
+          _v(sx * 2.72, 7.62, -0.97),
+          _v(sx * 2.84, 7.95, -1.1),
+          0.19,
+          _Sw.frame,
+        ),
+        _At.plain(),
+      );
+    }
     // The shoulder: a tyre capped by a bonnet.
     loose(
       'shoulder_tyre_$s',
@@ -739,18 +813,20 @@ List<_Item> _layout(_Bin bin) {
       _tyre(1.05, 0.9),
       upright(_v(sx * 3.0, 5.7, 0.7)),
     );
-    part(
-      'shoulder_cap_$s',
-      'shoulder_$s',
-      'bonnet',
-      yellow,
-      _yx(
-        _v(sx * 3.2, 6.55, 0.85),
-        _v(sx * 0.35, 0.85, 0.35),
-        _v(sx * 0.9, -0.4, 0),
-        1.6,
-      ),
-    );
+    if (opt('shoulders') == 'capped') {
+      part(
+        'shoulder_cap_$s',
+        'shoulder_$s',
+        'bonnet',
+        yellow,
+        _yx(
+          _v(sx * 3.2, 6.55, 0.85),
+          _v(sx * 0.35, 0.85, 0.35),
+          _v(sx * 0.9, -0.4, 0),
+          1.6,
+        ),
+      );
+    }
     // The upper arm: a door down its outside, a wing down its front.
     final sh = _v(sx * 2.9, 5.6, 0.8), el = _v(sx * 3.7, 3.6, 1.4);
     frame(
@@ -855,7 +931,17 @@ List<_Item> _layout(_Bin bin) {
         (fist.point(_v(0, 0.72, 0.62)), 0.98 * 1.1, 0.62 * 1.1),
       ]),
     );
+    if (opt('knuckles') == 'bumper') {
+      part(
+        'knuckle_${s}_0',
+        'fist_$s',
+        'bumper',
+        yellow,
+        fist.then(_xy(_v(0, 0.5, 0.78), _v(0, 0, 1), _v(0, 1, 0), 1.3)),
+      );
+    }
     for (final (i, k) in [-0.93, -0.31, 0.31, 0.93].indexed) {
+      if (opt('knuckles') != 'wheels') break;
       part(
         'knuckle_${s}_$i',
         'fist_$s',
@@ -996,9 +1082,11 @@ MonsterModel buildJunkApeModel(
     colour('paint2', junkApePaint2),
     colour('paint3', junkApePaint3),
   ];
-  final bin = _Bin(paints);
+  String opt(String slot) =>
+      d.parts[slot] ?? junkApeSlotStarts[slot] ?? (throw ArgumentError(slot));
+  final bin = _Bin(paints, opt('wear'));
   final rig = JunkApeRig();
-  final items = _layout(bin);
+  final items = _layout(bin, opt);
 
   // The page: the three cars' pages and a corner of swatches.
   final cp = bin.carPage, size = cp * 2;
@@ -1217,6 +1305,16 @@ String _partOf(_Loose l) {
       ? 'chest'
       : 'back';
 }
+
+/// What each of its slots starts as.
+const junkApeSlotStarts = <String, String>{
+  'wear': 'scratched',
+  'spine': 'cones',
+  'stacks': 'two',
+  'shoulders': 'capped',
+  'knuckles': 'wheels',
+  'teeth': 'cones',
+};
 
 const junkApePaint = 0xFFE9B31F;
 const junkApePaint2 = 0xFF2FA69A;
