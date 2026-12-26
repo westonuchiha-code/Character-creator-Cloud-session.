@@ -65,19 +65,50 @@ void main() {
     }
     // The camera has the party and a nine-metre boss whole.
     final cam = battleCameraOf(d, b);
-    final (yaw, pitch) = cam.yawPitch;
-    final c = Camera(yaw: yaw, pitch: pitch, fov: cam.fov, near: 0.05)
-      ..position = Vector3(cam.position.$1, cam.position.$2, cam.position.$3);
-    final tan = math.tan(cam.fov * math.pi / 360);
-    for (final p in [
-      for (final s in b.party) ...[Vector3(s.x, 0, s.z), Vector3(s.x, 2, s.z)],
-      for (final dx in [-4.5, 4.5])
-        for (final y in [0.0, 9.5]) Vector3(boss.x + dx, y, boss.z),
-    ]) {
+    // (Where [p] is in [cam]'s picture, 4:3: -1 to 1 across and up.)
+    (double, double) seen(BattleCamera cam, Vector3 p) {
+      final (yaw, pitch) = cam.yawPitch;
+      final c = Camera(yaw: yaw, pitch: pitch, fov: cam.fov, near: 0.05)
+        ..position = Vector3(cam.position.$1, cam.position.$2, cam.position.$3);
+      final tan = math.tan(cam.fov * math.pi / 360);
       final v = c.view.transform3(p.clone());
       expect(v.z, lessThan(0), reason: '$p');
-      expect((v.x / (-v.z * tan * 4 / 3)).abs(), lessThan(1), reason: '$p');
-      expect((v.y / (-v.z * tan)).abs(), lessThan(1), reason: '$p');
+      return (v.x / (-v.z * tan * 4 / 3), v.y / (-v.z * tan));
+    }
+
+    final bossBox = [
+      for (final dx in [-4.5, 4.5])
+        for (final y in [0.0, 9.5]) Vector3(boss.x + dx, y, boss.z),
+    ];
+    final people = [
+      for (final s in b.party) ...[Vector3(s.x, 0, s.z), Vector3(s.x, 2, s.z)],
+    ];
+    for (final p in [...people, ...bossBox]) {
+      final (x, y) = seen(cam, p);
+      expect(x.abs(), lessThan(1), reason: '$p');
+      expect(y.abs(), lessThan(1), reason: '$p');
+    }
+    // The closer one has the boss whole too, at least half as big again,
+    // and nobody of the party in the way of it.
+    final close = b.closeCamera!;
+    double tall(BattleCamera c) =>
+        seen(c, bossBox[1]).$2 - seen(c, bossBox[0]).$2;
+    for (final p in bossBox) {
+      final (x, y) = seen(close, p);
+      expect(x.abs(), lessThan(1), reason: '$p');
+      expect(y.abs(), lessThan(1), reason: '$p');
+    }
+    expect(tall(close), greaterThan(1.5 * tall(cam)));
+    final (cx, _, cz) = close.position;
+    for (final s in b.party) {
+      final (dx, dz) = (boss.x - cx, boss.z - cz);
+      final ahead = (s.x - cx) * dx + (s.z - cz) * dz;
+      if (ahead <= 0) continue;
+      expect(
+        seen(close, Vector3(s.x, 1, s.z)).$1.abs(),
+        greaterThan(1),
+        reason: '${s.x}',
+      );
     }
   });
 
@@ -119,6 +150,7 @@ void main() {
     final x = glbJson(glb)['extras']! as Map;
     expect(RoomDesign.fromJson(x['design']), d);
     expect((x['battle']! as Map)['camera'], 'battle_camera');
+    expect((x['battle']! as Map)['closeCamera'], 'battle_camera_close');
     // (Each wreck's node says which car stands there, whole.)
     final nodes = {
       for (final n in (glbJson(glb)['nodes']! as List).cast<Map>())
@@ -162,5 +194,21 @@ void main() {
     expect(cam.x, closeTo(b.camera!.position.$1, 1e-3));
     expect(cam.y, closeTo(b.camera!.position.$2, 1e-3));
     expect(cam.z, closeTo(b.camera!.position.$3, 1e-3));
+    // (The closer one: where it stands, the way it looks, its lens.)
+    final near = world['battle_camera_close']!, want = b.closeCamera!;
+    final at = near.getTranslation();
+    expect(at.x, closeTo(want.position.$1, 1e-3));
+    expect(at.y, closeTo(want.position.$2, 1e-3));
+    expect(at.z, closeTo(want.position.$3, 1e-3));
+    final aim = Vector3(want.aim.$1, want.aim.$2, want.aim.$3);
+    final ahead = near.transformed3(Vector3(0, 0, -(aim - at).length));
+    expect((ahead - aim).length, lessThan(0.02));
+    final node = nodes['battle_camera_close']!;
+    final lens =
+        (glbJson(glb)['cameras']! as List)[node['camera'] as int] as Map;
+    expect(
+      (lens['perspective'] as Map)['yfov'],
+      closeTo(want.fov * math.pi / 180, 1e-6),
+    );
   });
 }

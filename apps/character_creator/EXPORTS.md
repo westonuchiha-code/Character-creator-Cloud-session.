@@ -4196,12 +4196,16 @@ containers, high heaps of scrapped car parts, stacks of tyres, piles of
 doors and bonnets and a gantry crane round an asphalt pad,
 with a battle set-up for one huge enemy: `battle_party_0`..`3`,
 `battle_enemy_0` (9 m clear round it, the ground level under the whole
-fight) and its own `battle_camera`. A game stands the junkyard ape's root
+fight), its own `battle_camera`, which has the whole fight, and a second,
+`battle_camera_close`, near and low with the boss whole and nobody of the
+party in the way: a game picks one or cuts between them. A game stands the
+junkyard ape's root
 on `battle_enemy_0` (its `entrance` clip lands there; its `knockback`
 moves it 2.5 m back, which the pad has room for). Checked by
 `packages/room_kit/test/junkyard_sample_test.dart`: everything placed,
 the room round the boss, the camera having the party and a 9.5 m boss
-whole, and the .glb read back with every thing, spot and the camera
+whole, the closer one the boss, and the .glb read back with every thing,
+spot and both cameras
 where the design has them. Six wrecked cars stand in it, six
 different bodies, each a placed car as any other (its node `obj_<id>` is
 empty, `extras.car` says its file beside the yard's and its whole design:
@@ -4852,10 +4856,12 @@ In the .glb:
 | `battle_huge` | only where the set-up has one: an empty node where one huge enemy stands in place of the group, +Z toward the party; `extras`: `battle: huge`, `facing` |
 | `battle_vehicle_<i>` | when the set-up has parked vehicles: an empty node on the ground at each one's spot, +Z the way it faces: toward the enemies, or its own way where the place was made with one (a car or vehicle export faces +Z, so it stands on the node as it is); `extras`: `battle: vehicle`, `index`, `facing` ([x, z]), and with a way of its own `turn` (degrees) and `room` ([width, length] of the clear ground, metres) |
 | `battle_camera` | a glTF perspective camera (`yfov` from `fov`), looking down the node's -Z at its aim; `extras`: `battle: camera`, `aim`, `fov`, `framed` (true when it was framed automatically) |
+| `battle_camera_close` | only where the place was made with one (The scrapyard): a second camera of the same kind, close on the enemy; `extras`: `battle: closeCamera`, `aim`, `fov`, `framed` (false) |
 | `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop`, `layer: -3`, `sortGroup: 4` (see the far backdrop's draw order, Forest and industrial areas) |
 
 The file extras' `battle` lists the node names: `party`, `enemies`,
-`huge` and `vehicles` (only when it has any), `camera`, and outdoors `backdrop` and
+`huge` and `vehicles` (only when it has any), `camera`, `closeCamera` (only
+where it has one), and outdoors `backdrop` and
 `backdropNode`. Checked by `packages/room_kit/test/battle_test.dart` and
 `more_spots_test.dart`.
 

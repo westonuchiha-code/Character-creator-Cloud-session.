@@ -2163,7 +2163,9 @@ gantry crane, tanks and a chimney behind, a press and its conveyor, an
 engine hoist, floodlights at the pad's corners, barricades and cones at the way in, the city behind.
 Its battle set-up has the party's four spots inside the way in and one
 enemy spot across the pad, with 9 m clear round it and a camera that has
-a nine-metre boss whole (the Monster Creator's junkyard ape fits). Wet
+a nine-metre boss whole (the Monster Creator's junkyard ape fits). A second,
+closer camera, low and near the boss, goes out in the export beside it; the
+Battle page looks through the first one and leaves the second as it is. Wet
 after rain; the export carries its dry look too.
 
 **Ready-made battle places: The desert road, The town street, The great

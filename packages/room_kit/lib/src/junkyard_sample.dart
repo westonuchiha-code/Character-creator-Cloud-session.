@@ -415,6 +415,7 @@ RoomDesign _scrapyard() {
       ],
       enemies: [BattleSpot(0, -9)],
       camera: BattleCamera((11.5, 5, 21), (-0.5, 3.6, -4), fov: 52),
+      closeCamera: BattleCamera((8.5, 3, 8), (-1, 4.6, -9), fov: 44),
       backdrop: BattleBackdrop.none,
     ),
     marks: const [

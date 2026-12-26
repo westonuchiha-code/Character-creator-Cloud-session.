@@ -73,9 +73,19 @@ void main() {
     final (yaw, pitch) = cam.yawPitch;
     final battle = Camera(yaw: yaw, pitch: pitch, fov: cam.fov, near: 0.05)
       ..position = Vector3(cam.position.$1, cam.position.$2, cam.position.$3);
+    final near = b.closeCamera!;
     final views = <(String, Camera, RenderOptions)>[
       ('the battle camera', battle, RenderOptions.clean),
       ('the battle camera, PS1 look', battle, RenderOptions()),
+      (
+        'the closer battle camera',
+        _look(
+          Vector3(near.position.$1, near.position.$2, near.position.$3),
+          Vector3(near.aim.$1, near.aim.$2, near.aim.$3),
+          near.fov,
+        ),
+        RenderOptions.clean,
+      ),
       (
         'from above',
         _look(Vector3(26, 46, 44), Vector3(0, 0, -1), 50),
@@ -110,11 +120,11 @@ void main() {
     const cw = 800, ch = 560, cols = 2;
     final rec = ui.PictureRecorder();
     final canvas = ui.Canvas(rec);
-    final (near, far) = roomFogRange(d);
+    final (fogNear, far) = roomFogRange(d);
     final v = await instantiateRoom(buildRoomModel(d));
     await attachRoomCars(v, d);
     final scene = roomScene()
-      ..fogNear = near
+      ..fogNear = fogNear
       ..fogFar = far
       ..sky = d.sky
       ..fogColor = d.sky;

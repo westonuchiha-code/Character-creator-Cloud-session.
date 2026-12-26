@@ -186,12 +186,14 @@ enum BattleSide {
 /// [enemies]' (1 to [maxEnemies]), the parked [vehicles]' (0 to
 /// [maxVehicles]), the one [huge] enemy's in the group's place (or
 /// none), the [camera] (null: framed to see both sides,
-/// [battleFraming]) and, outdoors, the [backdrop].
+/// [battleFraming]), a second, closer camera ([closeCamera]: none unless
+/// the place was made with one) and, outdoors, the [backdrop].
 class RoomBattle {
   const RoomBattle({
     required this.party,
     required this.enemies,
     this.camera,
+    this.closeCamera,
     this.backdrop = BattleBackdrop.hillsAndTrees,
     this.huge,
     this.vehicles = const [],
@@ -264,6 +266,10 @@ class RoomBattle {
   }
 
   final BattleCamera? camera;
+
+  /// A second camera, close on the enemy, beside [camera], which has the
+  /// whole fight: a game picks, or cuts between them (null: none).
+  final BattleCamera? closeCamera;
   final BattleBackdrop backdrop;
 
   /// A set-up for [d]: four party spots in a row in front of the middle,
@@ -304,12 +310,14 @@ class RoomBattle {
     List<BattleSpot>? enemies,
     List<BattleSpot>? vehicles,
     BattleCamera? Function()? camera,
+    BattleCamera? Function()? closeCamera,
     BattleBackdrop? backdrop,
     BattleSpot? Function()? huge,
   }) => RoomBattle(
     party: party ?? this.party,
     enemies: enemies ?? this.enemies,
     camera: camera == null ? this.camera : camera(),
+    closeCamera: closeCamera == null ? this.closeCamera : closeCamera(),
     backdrop: backdrop ?? this.backdrop,
     huge: huge == null ? this.huge : huge(),
     vehicles: vehicles ?? this.vehicles,
@@ -346,6 +354,7 @@ class RoomBattle {
     'party': [for (final s in party) s.toJson()],
     'enemies': [for (final s in enemies) s.toJson()],
     if (camera != null) 'camera': camera!.toJson(),
+    if (closeCamera != null) 'closeCamera': closeCamera!.toJson(),
     'backdrop': backdrop.name,
     if (huge != null) 'huge': huge!.toJson(),
     if (vehicles.isNotEmpty) 'vehicles': [for (final v in vehicles) v.toJson()],
@@ -363,6 +372,7 @@ class RoomBattle {
       party: p,
       enemies: e,
       camera: BattleCamera.fromJson(j['camera']),
+      closeCamera: BattleCamera.fromJson(j['closeCamera']),
       backdrop: BattleBackdrop.byName(j['backdrop']),
       huge: BattleSpot.fromJson(j['huge']),
       vehicles: [
@@ -378,6 +388,7 @@ class RoomBattle {
       _listEq(other.party, party) &&
       _listEq(other.enemies, enemies) &&
       other.camera == camera &&
+      other.closeCamera == closeCamera &&
       other.backdrop == backdrop &&
       other.huge == huge &&
       _listEq(other.vehicles, vehicles);
@@ -387,6 +398,7 @@ class RoomBattle {
     Object.hashAll(party),
     Object.hashAll(enemies),
     camera,
+    closeCamera,
     backdrop,
     huge,
     Object.hashAll(vehicles),

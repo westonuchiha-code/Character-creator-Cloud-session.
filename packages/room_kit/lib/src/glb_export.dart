@@ -600,11 +600,11 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       };
     }
     final q = p.rotation;
-    // (The battle camera: a glTF camera, looking down the node's -z.)
+    // (The battle cameras: glTF cameras, looking down the node's -z.)
     int? camera;
-    if (p.name == 'battle_camera') {
+    if (p.name == 'battle_camera' || p.name == 'battle_camera_close') {
       cameras.add({
-        'name': 'battle_camera',
+        'name': p.name,
         'type': 'perspective',
         'perspective': {
           'yfov': (p.extras['fov'] as num? ?? 45) * math.pi / 180,
@@ -943,6 +943,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
               for (var i = 0; i < b.vehicles.length; i++) 'battle_vehicle_$i',
             ],
           'camera': 'battle_camera',
+          if (b.closeCamera != null) 'closeCamera': 'battle_camera_close',
           if (b.huge != null) 'huge': 'battle_huge',
           if (b.vehicles.isNotEmpty)
             'vehicles': [
