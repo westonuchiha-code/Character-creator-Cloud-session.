@@ -672,6 +672,11 @@ arms and the legs touch y = 0 (thick hair and a hat give up to about
 needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
 joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
 
+A big jump (`jumpBig`, `jumpBigForward`) is on it too, whatever the size
+and the shoes: crouching and after the landing the feet stand on it, and
+pushing off and landing on the toes nothing goes under it. Checked, with
+the others, on every base size in `test/floor_rest_test.dart`.
+
 **Root motion** (field moves, `moves/moves_remix.dart`). A looping
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
 the game moves the root along +Z (negative: backwards), measured off a

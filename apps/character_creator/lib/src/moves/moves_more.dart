@@ -883,19 +883,21 @@ Move _bigJump(String id, String label, {required bool forward}) {
     [
       (jt.takeOff - 0.17, -78, 118, wound),
       (
-        jt.takeOff - 0.06,
+        // (right up to leaving the floor: no hanging still before it)
+        jt.takeOff - 0.04,
         0,
         0,
         {
           ...driven,
           'footL': (30, 0, 0),
           'footR': (30, 0, 0),
-          'lift': (0.05, 0, 0),
+          // (a little under the first of the air's: still going up)
+          'lift': (0.035, 0, 0),
         },
       ),
     ],
     (t, p) {
-      final k = (t - (jt.takeOff - 0.17)) / 0.11;
+      final k = (t - (jt.takeOff - 0.17)) / 0.13;
       at(t, mixPose(p, {'footL': (30 * k, 0, 0), 'footR': (30 * k, 0, 0)}));
     },
   );

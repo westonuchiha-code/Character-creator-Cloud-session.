@@ -2019,6 +2019,18 @@ AnimationClip buildClip(Move m, Character c) {
   if (c.rig == 'human' && floorRestMoves.contains(m.id) && !falls) {
     restOnFloor(c, clip, () => restPose(c));
   }
+  // (a big jump: pushing off and landing on the toes)
+  if (jumpTimings[m.id] case final jump? when c.rig == 'human') {
+    jumpOverFloor(
+      c,
+      clip,
+      () => restPose(c),
+      push: jump.takeOff - 0.17,
+      off: jump.takeOff,
+      apex: jump.apex,
+      down: jump.land,
+    );
+  }
   return clip;
 }
 

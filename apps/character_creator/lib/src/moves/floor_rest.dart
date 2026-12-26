@@ -181,6 +181,75 @@ void restOnFloor(Character c, AnimationClip clip, void Function() toRest) {
   hips.position = at;
 }
 
+/// A jump: pushing off and landing, the feet point down, and the figure's
+/// own shoes say how much higher the body is over its toes. Raises
+/// [clip]'s body wherever its skin would be under the floor, by as much
+/// as it is; crouching to [push] and from [down] on (seconds) it stands
+/// on the floor, neither in it nor over it. What the push raised it by it
+/// keeps until it leaves the floor at [off], easing out by [apex] (the
+/// top of the jump), so the body goes up in one.
+void jumpOverFloor(
+  Character c,
+  AnimationClip clip,
+  void Function() toRest, {
+  required double push,
+  required double off,
+  required double apex,
+  required double down,
+}) {
+  final hips = c.joints['hips'];
+  if (hips == null) return;
+  final skins = _Skins(c.root);
+  if (!skins.points.containsKey('trunk')) return;
+  final was = {
+    for (final e in c.joints.entries) e.key: e.value.rotation.clone(),
+  };
+  final at = hips.position.clone();
+  // (twice an export's frames, so each of its frames is one of these)
+  final n = math.max(1, (clip.duration * 60).round());
+  final times = Float32List.fromList([
+    for (var i = 0; i <= n; i++) clip.duration * i / n,
+  ]);
+  final move = Float32List((n + 1) * 3);
+  final raise = Float32List(n + 1);
+  for (var i = 0; i <= n; i++) {
+    toRest();
+    clip.apply(i == n ? clip.duration - 1e-6 : times[i]);
+    final p = hips.position;
+    move.setAll(i * 3, [p.x, p.y, p.z]);
+    final under = -_lowest(skins.now().$1), t = times[i];
+    // (how far it is standing: fading over a tenth of a second)
+    final stands = t < apex ? (push - t) / 0.1 : (t - down) / 0.1;
+    raise[i] = under > 0 ? under : under * stands.clamp(0.0, 1.0);
+  }
+  // (the push's most, and when)
+  var top = 0;
+  for (var i = 0; i <= n && times[i] < apex; i++) {
+    if (raise[i] > raise[top]) top = i;
+  }
+  for (var i = 0; i <= n; i++) {
+    var up = raise[i];
+    if (i > top && times[i] < apex) {
+      final u = 1 - math.max(0, times[i] - off) / (apex - off);
+      up = math.max(up, raise[top] * u * u * (3 - 2 * u));
+    }
+    move[i * 3 + 1] += up;
+  }
+  clip.channels
+    ..removeWhere((ch) => ch.path == AnimPath.translation && ch.target == hips)
+    ..add(Channel(hips, AnimPath.translation, times, move));
+  for (final e in was.entries) {
+    c.joints[e.key]!.rotation = e.value;
+  }
+  hips.position = at;
+}
+
+/// The lowest of the figure (not the hair).
+double _lowest(Map<String, List<Vector3>> points) => [
+  for (final e in points.entries)
+    if (e.key != 'hair') _low(e.value),
+].reduce(math.min);
+
 double _track(List<(double, double)>? keys, double t) {
   if (keys == null || t <= keys.first.$1 || t >= keys.last.$1) return 0;
   final i = keys.indexWhere((k) => t <= k.$1);
@@ -215,11 +284,7 @@ void _settle(Character c, _Skins skins, double size, double sat) {
     (points, worlds) = skins.now();
   }
   // Whatever is lowest (not the hair) touches the floor.
-  final low = [
-    for (final e in points.entries)
-      if (e.key != 'hair') _low(e.value),
-  ].reduce(math.min);
-  hips.position = hips.position - Vector3(0, low, 0);
+  hips.position = hips.position - Vector3(0, _lowest(points), 0);
 }
 
 /// The way the chest faces.

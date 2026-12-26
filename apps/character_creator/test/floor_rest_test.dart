@@ -6,6 +6,7 @@ import 'dart:math' as math;
 import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/moves/floor_rest.dart';
 import 'package:character_creator/src/moves/moves.dart' show restPose;
+import 'package:character_creator/src/moves/moves_more.dart' show jumpTimings;
 import 'package:character_creator/src/moves/rig.dart' show Character;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
@@ -141,6 +142,41 @@ void main() {
             reason: '$name $next hips',
           );
         }
+      }
+    });
+
+    test('$name: a big jump pushes off and lands on the floor', () {
+      final model = FacetModel.build(design.toSpec(), FacetLook.ps1);
+      final rig = facetRig(model, skinned: true);
+      final stand = rig.joints['hips']!.position.y;
+      for (final MapEntry(key: id, value: jump) in jumpTimings.entries) {
+        final clip = bakeGlbClip(id, rig);
+        double hips(int i) => clip.hips[i * 3 + 1];
+        var top = 0.0, crouch = 1e9;
+        for (var i = 0; i < clip.times.length; i++) {
+          final t = clip.times[i];
+          final at = '$name $id ${t.toStringAsFixed(2)} s';
+          _pose(rig, clip, i);
+          final low = _lows(rig).body;
+          // Never sunk in; on it before the push and after the landing.
+          expect(low, greaterThan(-0.5), reason: at);
+          if (t < jump.takeOff - 0.17 || t > jump.land + 0.1) {
+            expect(low, lessThan(1.5), reason: at);
+          }
+          top = math.max(top, hips(i));
+          if (t < jump.takeOff) crouch = math.min(crouch, hips(i));
+          // From the crouch to the top the body only goes up.
+          if (t > jump.takeOff - 0.13 && t < jump.apex - 0.04) {
+            expect(hips(i), greaterThan(hips(i - 1)), reason: at);
+          }
+        }
+        // As high a jump as its data says, for its size.
+        expect(
+          (top - stand) / stand,
+          closeTo((jump.height + 0.05) / 0.95, 0.12),
+          reason: '$name $id: how high',
+        );
+        expect(crouch, lessThan(stand * 0.75), reason: '$name $id');
       }
     });
   }
