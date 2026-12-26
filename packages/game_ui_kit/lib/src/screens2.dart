@@ -423,6 +423,30 @@ List<Px> _tearOpen() {
   ];
 }
 
+/// A screen change, dark as drawn or all [white]: the one a game tints,
+/// since a tint multiplies and the dark one stays dark under any.
+UiPiece _screenChange(
+  String id,
+  List<Px> frames,
+  String about, {
+  required bool white,
+}) => UiPiece(
+  id: 'transition_$id${white ? '_white' : ''}',
+  group: screenGroup,
+  frames: [
+    for (final f in frames)
+      if (white)
+        Px(f.w, f.h)
+          ..px.setAll(0, [for (final c in f.px) c >>> 24 == 0 ? c : 0xFFFFFFFF])
+      else
+        f,
+  ],
+  kind: UiKind.animation,
+  durationsMs: List.filled(_transitionFrames, 50),
+  loop: false,
+  about: white ? '$about. White: a flash, or tint it any colour' : about,
+);
+
 /// The pieces with their own colours that this file adds.
 List<UiPiece> screens2PlainPieces() => [
   for (final MapEntry(key: id, value: g) in moreStatusGrids.entries)
@@ -460,31 +484,25 @@ List<UiPiece> screens2PlainPieces() => [
       frames: [_marker(ramp, sign)],
       about: 'Map marker: ${id.replaceAll('_', ' ')}',
     ),
-  for (final MapEntry(key: id, value: covers) in transitionKinds.entries)
-    UiPiece(
-      id: 'transition_$id',
-      group: screenGroup,
-      frames: _transition(covers),
-      kind: UiKind.animation,
-      durationsMs: List.filled(_transitionFrames, 50),
-      loop: false,
-      about:
-          'Screen change into battle ($id): stretch each frame over the '
-          'whole screen (48 x 27, 16:9); the last frame covers it all',
+  for (final white in const [false, true]) ...[
+    for (final MapEntry(key: id, value: covers) in transitionKinds.entries)
+      _screenChange(
+        id,
+        _transition(covers),
+        'Screen change into battle ($id): stretch each frame over the '
+        'whole screen (48 x 27, 16:9); the last frame covers it all',
+        white: white,
+      ),
+    _screenChange(
+      'out_tear',
+      _tearOpen(),
+      'Screen change out of battle (tear): the dark splits along a '
+          'jagged line and pulls apart; the first frame covers the whole '
+          'screen, the last leaves only scraps at the sides (then take '
+          'it away)',
+      white: white,
     ),
-  UiPiece(
-    id: 'transition_out_tear',
-    group: screenGroup,
-    frames: _tearOpen(),
-    kind: UiKind.animation,
-    durationsMs: List.filled(_transitionFrames, 50),
-    loop: false,
-    about:
-        'Screen change out of battle (tear): the dark splits along a '
-        'jagged line and pulls apart; the first frame covers the whole '
-        'screen, the last leaves only scraps at the sides (then take '
-        'it away)',
-  ),
+  ],
 ];
 
 /// A field let into a panel, [w] x [h].

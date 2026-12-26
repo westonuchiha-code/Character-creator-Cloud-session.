@@ -110,6 +110,24 @@ void main() {
     }
   });
 
+  test('every screen change comes in white too, the same shapes', () {
+    for (final id in [...transitionKinds.keys, 'out_tear']) {
+      final dark = plain('transition_$id');
+      final white = plain('transition_${id}_white');
+      expect(white.durationsMs, dark.durationsMs);
+      expect((white.kind, white.loop), (dark.kind, dark.loop));
+      expect(white.frames, hasLength(dark.frames.length));
+      for (final (i, f) in white.frames.indexed) {
+        expect(f.px.where((c) => alphaOf(c) != 0).toSet(), {0xFFFFFFFF});
+        expect(
+          [for (final c in f.px) alphaOf(c)],
+          [for (final c in dark.frames[i].px) alphaOf(c)],
+          reason: '$id $i',
+        );
+      }
+    }
+  });
+
   test('rows, slots and the banner stretch and keep their fixed ends', () {
     for (final t in uiThemes) {
       for (final (id, states) in [
@@ -233,6 +251,7 @@ void main() {
     expect(out['kind'], 'animation');
     expect(out['frameCount'], 8);
     expect(out['loop'], isFalse);
+    expect(side('transition_out_tear_white')['frameCount'], 8);
     expect(side('equip_ghost')['frameNames'], equipGhostGrids.keys.toList());
     expect(side('marker_save')['group'], markerGroup);
   });

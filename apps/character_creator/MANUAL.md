@@ -3880,7 +3880,8 @@ Groups (LB/RB flip them):
   slot** (empty, filled, selected) with a picture field and three lines;
   four **screen changes into battle** (iris, slashes, blinds,
   squares) and one **out of it** (the dark tears open down the middle),
-  to stretch over the whole screen.
+  to stretch over the whole screen, each dark and in **white** (for a
+  flash, or for a game to tint any colour).
 - **Map markers**: round markers for an item shop, weapon shop, armour
   shop, parts shop, inn, bar, medic, fuel, save point, exit and a wanted
   target, each its own colour and sign.

@@ -7602,8 +7602,9 @@ Made and exported the same way (`packages/game_ui_kit/lib/src/screens2.dart`).
 | `equip_ghost` | 12 x 12 grey signs for an empty slot, six frames: `weapon`, `head`, `body`, `hands`, `feet`, `accessory` (centre one in the slot's `item` area) | |
 | `place_banner_<theme>` | 9-slice banner with swallow-tail ends: stretch it sideways, the place's name between the two studs | |
 | `save_slot_<theme>` | 9-slice slot, 104 x 40 as drawn, three frames: `empty`, `filled`, `selected`; the picture field is in the fixed left end | `picture` (24 x 24), `title`, `place`, `time`: the three lines grow with the slot's width |
-| `transition_iris`, `transition_slash`, `transition_blinds`, `transition_squares` | screen changes into battle: animations of 8 frames (50 ms each, `loop` false), 48 x 27 (16:9) in one dark colour on clear. Stretch each frame over the whole screen with nearest-neighbour scaling; the last frame covers everything. Play it backwards to open the battle, or tint it | |
+| `transition_iris`, `transition_slash`, `transition_blinds`, `transition_squares` | screen changes into battle: animations of 8 frames (50 ms each, `loop` false), 48 x 27 (16:9) in one dark colour on clear. Stretch each frame over the whole screen with nearest-neighbour scaling; the last frame covers everything. Play it backwards to open the battle | |
 | `transition_out_tear` | the screen change out of battle: the dark tears down the middle along a jagged line and the halves pull apart. Same size, frames, timing and colour as the four above, the other way round: the first frame covers everything, the last leaves only scraps at the two sides. Put the next scene under it before it starts, and take it away when it ends | |
+| `transition_iris_white`, `transition_slash_white`, `transition_blinds_white`, `transition_squares_white`, `transition_out_tear_white` | the same five in plain white: a white flash of a change as it is, or tint it any colour (multiply; the dark ones stay dark under a tint) | |
 
 `money_counter` and `place_banner` are this set's own variety: any
 other money counter or place-name plate in the kit is a different
