@@ -26,3 +26,4 @@ Notes on what happened. Not the plan: work lives in MASTER_LIST.md.
 
 ## 2026-12-24: Poster maker hidden
 Owner: the poster maker was never wanted ("I wanted you to create posters ... I did not want you to create a poster Creator in the software"); the same mistake as the engine creator. Hidden from the Start menu (shown only with --dart-define=POSTERS=true), code kept; maybe moved out as a standalone tool later.
+- 2026-12-26 18:46 UTC: pushed `export-test-drive` (4fb8cd7) by its session, on the owner's 12-hour yes. Next push not before 19:06.
