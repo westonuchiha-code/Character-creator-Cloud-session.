@@ -57,8 +57,49 @@ List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'scorpionCrab' => scorpionCrabCategories,
   'mushroom' => mushroomCategories,
   'junkApe' => junkApeCategories,
+  'junkSnake' => junkSnakeCategories,
   _ => monsterCategories,
 };
+
+/// The Monster Creator's categories for the junkyard snake (a boss): its
+/// swappable parts, its paints and its moves.
+final List<MonsterCategory> junkSnakeCategories = [
+  MonsterCategory(
+    'parts',
+    'Parts',
+    Icons.build_outlined,
+    [
+      MonsterPage(
+        'Parts',
+        'full',
+        (c) => [
+          _kind(c),
+          ?_slot(c, 'hood', 'full'),
+          ?_slot(c, 'tail', 'back'),
+          ?_slot(c, 'wear', 'full'),
+        ],
+      ),
+    ],
+    const ['parts'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      MonsterPage('Colourway', 'full', (c) => _colourway(c)),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
 
 /// The Monster Creator's categories for the junkyard ape (a boss): its
 /// swappable parts, its three paints and its moves.

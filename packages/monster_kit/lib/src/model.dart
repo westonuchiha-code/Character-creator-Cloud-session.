@@ -12,6 +12,7 @@ import 'bat/build.dart';
 import 'rat/build.dart';
 import 'design.dart';
 import 'junk_ape/build.dart';
+import 'junk_snake/build.dart';
 import 'mushroom/build.dart';
 import 'scorpion_crab/build.dart';
 import 'slime/build.dart';
@@ -185,6 +186,7 @@ MonsterModel buildMonsterModel(
   'scorpionCrab' => buildScorpionCrabModel(d, look),
   'mushroom' => buildMushroomModel(d, look),
   'junkApe' => buildJunkApeModel(d, look),
+  'junkSnake' => buildJunkSnakeModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 

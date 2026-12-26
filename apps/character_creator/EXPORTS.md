@@ -3067,7 +3067,7 @@ Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab, a walking mushroom or a junkyard ape (a boss), each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape or a junkyard snake (bosses), each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -3192,13 +3192,38 @@ library's own (`poison_bubbles`, `burn_embers`, `freeze_frost`,
 `game.height`, as on every other monster, and picks `idleWeak` or
 `idleBuffed` for its idle itself.
 
+**A junkyard snake** (a boss, about 7 m tall raised to strike and 23 m
+along its body: tyres on a jointed shaft, thinning to car wheels and a
+rattle of hub caps with an aerial for its tip; bonnets for the scales down
+its back and its pale belly, wings on its flanks, car doors for its hood,
+bonnets and bumpers for its head, headlamps for eyes, bent exhaust tips
+for fangs, a forked battery lead for a tongue). Checked by
+`packages/monster_kit/test/junk_snake_test.dart`: every move keeps every
+corner on or above the ground, loops close, the body lies still while it
+idles, it slithers along its own track and not sideways, the death lays
+every piece on the ground with no tyre in another, and every joint of
+every move is read back from the `.glb`.
+
+Its swappable parts (`parts` in the design the file carries): `hood`
+(`doors`, `bonnets`, `none`), `tail` (`rattle`, `aerial`) and `wear` (the
+Car Creator's paint wear: `scratched`, `showroom`, `weathered`, `rusty`).
+Ready-made: Coral Clanker, Arcade Viper, Midnight Rattler.
+
+| What | In the file |
+|---|---|
+| Nodes | joints `root`, `seg_0` (behind the head) to `seg_<n>` (the tail's end), `head`, `jaw` (on `head`), `hood_L`, `hood_R` (on `seg_2`). Every tyre, wheel, bonnet, door and length of shaft is a piece of its own on a joint of its own, named `p_<piece>` (`p_tyre_4`, `p_scale_4`, `p_belly_2`, `p_hood_1_L`, `p_crown`...), a child of the body joint it is bolted to |
+| Attach points | `core`, `chest`, `back`, `head`, `head_top`, `mouth`, `castPoint` (in front of its mouth), `tail` (its end), `feet` (on `root`, the ground under the foot of its neck). The attach point `head` and the joint `head` share a name (as on the ape): the point is the one inside the joint |
+| Clips | `idle` (swaying, hood folded), `battleIdle` (raised, hood spread, rattle up), `walk` (a slither on the spot with a `rootSpeed`: moved at that speed, every segment goes where the one in front went), `attack` (draws back into an S and strikes: `hit` on `mouth` at 0.62 s), `attackTail` (the tail sweeps round its right side: `hit` on `tail` at 0.85 s), `castMagic` (a hiss: `cast` on `mouth` at 0.6 s), `hit`, `ko` (its death, 7.4 s: the hood and fangs drop, the neck gives way, the head thumps down (`land` on `head` at 1.5 s) and bursts, then piece after piece lets go down to the tail; the tyres and wheels land on their treads, roll off, wobble and fall over; all of it lies still by the end). Every body joint has a translation track in every clip (each hangs from `root`); in `ko` every `p_` joint has one too |
+| `game` | `rig` (`junkSnake`), `boss` (true), `height`, `width`, `length` (metres), `sizeClass` (`huge`), `loosePieces` (the `p_` joints: what its death lets go), `rollingPieces` (those of them that are round: a game with its own physics can let these roll) |
+| Colours | three paints (`paint`: head and scales; `paint2`: hood, lips and bands; `paint3`: pale bands and belly) and `lamps` (its eyes, lit); three colourways (Coral reef, Arcade venom, Night market) |
+
 
 Game choices left to the game: which attack it uses (`attack` or
 `capSpin`), whether it waits in `rest` and enters with `sprout`, what the
 `spores` cue does (poison, sleep, a cloud effect) and whether a glowing
 one gives light.
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom` or `junkApe`), `rig`,
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom`, `junkApe` or `junkSnake`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,

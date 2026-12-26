@@ -17,6 +17,12 @@ export 'src/junk_ape/build.dart' show buildJunkApeModel, junkApeSlotStarts;
 export 'src/junk_ape/moves.dart' show ApeMove, junkApeMove, junkApeMoves;
 export 'src/junk_ape/parts.dart';
 export 'src/junk_ape/rig.dart';
+export 'src/junk_snake/build.dart'
+    show buildJunkSnakeModel, junkSnakeSlotStarts;
+export 'src/junk_snake/moves.dart'
+    show SnakeMove, junkSnakeMove, junkSnakeMoves;
+export 'src/junk_snake/parts.dart';
+export 'src/junk_snake/rig.dart' hide quatFromAxes, quatSlerp, quatTurn;
 export 'src/model.dart';
 export 'src/mushroom/build.dart' show buildMushroomModel;
 export 'src/mushroom/moves.dart'

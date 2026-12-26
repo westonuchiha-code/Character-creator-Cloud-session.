@@ -2915,8 +2915,8 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
-**scorpion / crab**, the **walking mushroom** and the **junkyard ape** (a
-boss). The **Monster** row at the top
+**scorpion / crab**, the **walking mushroom** and two bosses, the **junkyard
+ape** and the **junkyard snake**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -3126,6 +3126,28 @@ Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
 Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows
 its number of legs.
+
+### Junkyard snake (a boss)
+
+A cobra out of the scrapyard, 23 m of it, raised about 7 m to strike: tyres
+on a jointed shaft, thinning to car wheels and a rattle of hub caps;
+bonnets for scales, car doors for its hood, headlamps for eyes, exhaust
+tips for fangs. Every piece is a piece of its own, so its death can drop
+them all.
+
+- **Parts**: Hood (car doors, bonnets or none), Tail (hub cap rattle or a
+  bare aerial) and Paint wear (scratched, fresh, weathered or rusty).
+  Ready-made ones: Coral Clanker, Arcade Viper, Midnight Rattler.
+- **Colours**: Colourway (Coral reef, Arcade venom, Night market), three
+  paints (head and scales; hood, lips and bands; pale bands and belly) and
+  the colour its eyes shine.
+- **Moves**: idle (swaying, hood folded), battle idle (hood spread), a
+  slither, a striking bite, a tail sweep, a hiss, hit, and its death: the
+  neck gives way, the head bursts, the tyres roll off and fall over, and
+  all of it stays lying there.
+
+Camera shots: Whole monster, Face, Side, From behind, From above, Moving
+room (the Moves page).
 
 ### Junkyard ape (a boss)
 
