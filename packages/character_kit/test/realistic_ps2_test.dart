@@ -324,7 +324,7 @@ void main() {
         final inv = g.read(skins[0]['inverseBindMatrices'] as int);
         // A hand's corners in its joint's own frame, as (distance from
         // the bar's line, place along it).
-        List<(double, double)> round(String shape, {List<num>? along}) {
+        List<(double, double, int)> round(String shape, {List<num>? along}) {
           final axis = along ?? bar3;
           final node = g.nodes.singleWhere(
             (n) => n['name'] == 'mesh_hand_${side}_$shape',
@@ -346,7 +346,13 @@ void main() {
                 ];
                 final far = l[0] * axis[0] + l[1] * axis[1] + l[2] * axis[2];
                 final d2 = l[0] * l[0] + l[1] * l[1] + l[2] * l[2] - far * far;
-                return (math.sqrt(math.max(d2, 0)), far.toDouble());
+                // (and which side of the grip point it is on, through the
+                // hand and along it)
+                return (
+                  math.sqrt(math.max(d2, 0)),
+                  far.toDouble(),
+                  (l[0] > 0 ? 1 : 0) + (l[1] > 0 ? 2 : 0),
+                );
               }(),
           ];
         }
@@ -362,6 +368,13 @@ void main() {
           greaterThan(bar * 2),
           reason: 'fist $side',
         );
+        // (Both go right round the grip point: corners on every side of
+        // it, and to both sides along the bar.)
+        for (final hand in [fist, gripHand]) {
+          expect({for (final v in hand) v.$3}, {0, 1, 2, 3});
+          expect(hand.map((v) => v.$2).reduce(math.min), lessThan(-bar));
+          expect(hand.map((v) => v.$2).reduce(math.max), greaterThan(bar));
+        }
         expect(
           gripHand.map((v) => v.$1).reduce(math.min),
           greaterThanOrEqualTo(bar),

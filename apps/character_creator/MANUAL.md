@@ -3879,6 +3879,12 @@ What a character is:
   same wrist: switching one never changes the arm, a cuff or a
   wristband. Both hands of both bodies have them all; the exported file
   carries every one, the straight hands showing.
+- **Hand shapes to try** (marked as try-outs in the file; any that does
+  not look good is simply taken out): Straight + thumb and Relaxed +
+  thumb (a small thumb of its own, as many models of that time had),
+  Fist + thumb, Loose fist, Spread, Beckon, Horns, OK sign, Two fingers
+  (a cigarette between them), Thin grip (a thin brush or pen), Wide hold
+  (a bottle or a can) and Phone hold.
 - **One small picture** (512 px; 256 on request in the file): the folds,
   seams, pockets, print, belt, laces, faded denim and the light itself are
   all painted in it, soft, as that time painted them. The face is painted

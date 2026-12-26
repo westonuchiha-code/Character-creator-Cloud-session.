@@ -60,6 +60,7 @@ const ps2HandShapes = <PHandShape>[
   PHandShape('peace', 'Peace', optional: true),
   PHandShape('fingerGun', 'Finger gun', optional: true),
   PHandShape('thumbsUp', 'Thumbs up', optional: true),
+  ...ps2TryOutHands,
 ];
 
 // A finger, or a few together as one block ([i0] to [i1]: 0 the index, 3
@@ -254,7 +255,7 @@ extension _Ps2Hands on Ps2Model {
     const angles = <double>[180, 240, 300, 360, 420, 480];
 
     for (final shape in ps2HandShapes) {
-      final plan = _handPlans[shape.name];
+      final plan = _handPlans[shape.name] ?? _tryOutPlans[shape.name];
       if (plan == null) continue;
       final out = <PSheet>[];
       final wide = 0.046 * k * plan.wide;
@@ -514,11 +515,12 @@ extension _Ps2Hands on Ps2Model {
             _mul(_unit(th.toward), math.sin(bend)),
           ),
         );
-        final start = (
+        // (It starts inside the palm, so no gap shows at its root.)
+        final start = _add((
           th.base.$1 * len,
-          -0.004 * k + th.base.$2 * thick,
-          th.base.$3 * wide,
-        );
+          -0.004 * k + th.base.$2 * thick * 0.6,
+          th.base.$3 * 0.036 * k * plan.wide,
+        ), _mul(d1, -0.006));
         final l = th.len * len;
         final mid = _add(start, _mul(d1, l * 0.5));
         final end = _add(mid, _mul(d2, l * 0.5));

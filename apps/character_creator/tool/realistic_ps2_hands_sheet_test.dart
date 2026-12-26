@@ -86,6 +86,98 @@ void _show(Node root, String shape) {
   }
 }
 
+// A stand-in for what a hand holds, sized as the real thing is for this
+// hand: a round bar of radius [r] from [from] to [to] along the +Z of
+// [on] (an attach point of the file), or along [along] from [at] in its
+// frame.
+void _bar(
+  Node root,
+  String on,
+  double r,
+  double from,
+  double to,
+  int colour, {
+  Vector3? at,
+  Quaternion? turn,
+}) {
+  final parent = _all(root).firstWhere((n) => n.name == on);
+  final lie = Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2);
+  parent.add(
+    Node(
+      name: 'held',
+      position: at,
+      rotation: (turn ?? Quaternion.identity()) * lie,
+      children: [
+        Node(
+          mesh: cylinderMesh(r, to - from, segments: 10),
+          material: Surface(color: colour, doubleSided: true),
+          position: Vector3(0, from, 0),
+        ),
+      ],
+    ),
+  );
+}
+
+// What each holding shape is shown holding (and so measured with), for a
+// hand [handW] wide; gear is scaled by [gear] (`gearScale`).
+const _held = {
+  'fist': 'a sword grip, 1.65 cm radius as it comes (x gearScale)',
+  'grip': 'a wheel rim or handlebar: the grip bar, 0.152 x the hand\'s width',
+  'cup': 'a vape pen, 1.2 cm radius, lying along the C',
+  'gripThin': 'a brush handle, 1.2 cm radius as it comes (x gearScale)',
+  'bottle': 'a bottle or spray can, 3 cm radius for a 9 cm hand',
+  'smoke': 'a cigarette, 0.4 cm radius, between the two fingers',
+};
+
+void _hold(Node root, String shape, FacetSpec sp, Ps2Model low) {
+  final gear = weaponScale(sp);
+  final straight = Quaternion.axisAngle(Vector3(1, 0, 0), -swordSeat);
+  switch (shape) {
+    case 'fist':
+      _bar(root, 'grip_L', 0.0165 * gear, -0.07, 0.07, 0xFF4A3524);
+      _bar(root, 'grip_L', 0.007 * gear, 0.07, 0.42, 0xFFC9CED6);
+    case 'grip':
+      _bar(root, 'grip_L', gripBar(sp.handW), -0.2, 0.2, 0xFF30343A);
+    case 'gripThin':
+      _bar(root, 'grip_L', 0.012 * gear, -0.08, 0.2, 0xFF8A5A2B);
+    case 'cup':
+      _bar(
+        root,
+        'grip_L',
+        0.0123 * gear,
+        -0.07,
+        0.07,
+        0xFF7A3FB0,
+        turn: straight,
+      );
+    case 'bottle':
+      _bar(
+        root,
+        'grip_L',
+        0.03 * sp.handW / 0.09,
+        -0.08,
+        0.12,
+        0xFF3F8A5A,
+        turn: straight,
+      );
+    case 'smoke':
+      // Between the first two fingers, across them (the hand's frame:
+      // along the hand is the joint's -Y, out of its back the joint's X).
+      final len = low.f.handLen * (low.f.female ? 1.3 : 1.12);
+      final k = low.f.handW / 0.09 * (low.f.female ? 1.62 : 1.34);
+      _bar(
+        root,
+        'hand_L',
+        0.004,
+        -0.03,
+        0.05,
+        0xFFF2F0EA,
+        at: Vector3(-0.004 * k, -0.7 * len, 0.5 * 0.046 * k),
+        turn: Quaternion.axisAngle(Vector3(0, 1, 0), math.pi / 2),
+      );
+  }
+}
+
 Future<ui.Image> _shot(
   GpuRenderer r,
   Node node,
@@ -154,8 +246,9 @@ void main() {
       }
 
       const w = 150, h = 190, fw = 130;
-      const cols = 4;
-      final cellW = (_full ? fw : 0) + 3 * w + 16.0, cellH = h + 46.0;
+      final low = e.body.ps2!;
+      const cols = 3;
+      final cellW = (_full ? fw : 0) + 4 * w + 16.0, cellH = h + 46.0;
       final rows = (shapes.length / cols).ceil();
       final width = cols * cellW + 10, height = 40 + rows * cellH + 6;
       final rec = ui.PictureRecorder();
@@ -167,7 +260,8 @@ void main() {
       _text(
         canvas,
         'Character Creator (non-anime): the ${sex.label.toLowerCase()}\'s '
-        'hand shapes (each: thumb side, back of the hand, from above)',
+        'hand shapes (each: thumb side, back of the hand, from above; '
+        'holding hands: with a stand-in of what they hold)',
         0,
         8,
         width,
@@ -223,6 +317,14 @@ void main() {
           );
           canvas.drawImage(img, ui.Offset(x, y + 34), ui.Paint());
           x += w;
+        }
+        // Holding its thing (a stand-in of the real thing's size).
+        if (_held.containsKey(shape.name)) {
+          final node = await figure(shape.name);
+          _hold(node, shape.name, sp, low);
+          final img = await _shot(r, node, hand, 0.5, 0.55, w, h, pitch: -0.35);
+          canvas.drawImage(img, ui.Offset(x, y + 34), ui.Paint());
+          _text(canvas, 'holding', x, y + 34 + h - 16, w.toDouble(), 11);
         }
       }
       final out = await rec.endRecording().toImage(

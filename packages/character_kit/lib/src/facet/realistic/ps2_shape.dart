@@ -19,6 +19,7 @@ import 'body_shape.dart';
 import 'body_spec.dart';
 
 part 'ps2_hands.dart';
+part 'ps2_hands_more.dart';
 
 /// A piece of the picture (texels of a [PAtlas.size] picture).
 class PRect {
