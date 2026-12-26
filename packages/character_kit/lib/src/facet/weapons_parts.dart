@@ -854,7 +854,6 @@ class _ShieldCtx {
   _ShieldCtx({
     required this.face,
     required this.paint,
-    required this.swap,
     required this.rimSlot,
     required this.studSlot,
     required this.rim,
@@ -869,7 +868,6 @@ class _ShieldCtx {
   /// The face's id (the first two shapes draw theirs in facets).
   final String face;
   final _Paint? paint;
-  final bool swap;
   final int rimSlot, studSlot;
 
   /// How far in the rim reaches (1: none), its studs and how pointed
@@ -978,7 +976,6 @@ class _ShieldOn {
   final ctx = _ShieldCtx(
     face: face.id,
     paint: fd.paint,
-    swap: swap,
     rimSlot: ro.material() ?? rd.slot,
     studSlot: rd.studSlot ?? (rd.slot == _metal ? _gem : _metal),
     rim: 1 - ro['band'],

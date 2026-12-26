@@ -2,9 +2,11 @@
 // why it does not: walks the pages of many designs without a screen.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_creator/src/rows.dart';
+import 'package:engine3d/engine3d.dart' show Mesh;
 import 'package:flutter_test/flutter_test.dart';
 
 /// What a .glb shows: its pictures, shapes and settings, without its name
@@ -31,6 +33,45 @@ int bytesLook(Uint8List b, [int from = 0]) {
   return h;
 }
 
+/// What [meshes] wear of their page ([page], [size] square): every texel
+/// under one of their triangles, by its place (a tile no piece wears is
+/// not seen, a rivet half a texel wide is).
+int wornLook(Iterable<Mesh> meshes, List<int> page, int size) {
+  final worn = Uint8List(size * size);
+  for (final m in meshes) {
+    final uv = m.uvs, ix = m.indices;
+    for (var t = 0; t + 2 < ix.length; t += 3) {
+      final [ax, ay, bx, by, cx, cy] = [
+        for (var k = 0; k < 3; k++) ...[
+          uv[ix[t + k] * 2] * size,
+          uv[ix[t + k] * 2 + 1] * size,
+        ],
+      ];
+      int low(double a, double b, double c) =>
+          math.min(a, math.min(b, c)).floor().clamp(0, size - 1);
+      int high(double a, double b, double c) =>
+          math.max(a, math.max(b, c)).floor().clamp(0, size - 1);
+      double side(double px, double py, double qx, double qy, int x, int y) =>
+          (qx - px) * (y + 0.5 - py) - (qy - py) * (x + 0.5 - px);
+      for (var y = low(ay, by, cy); y <= high(ay, by, cy); y++) {
+        for (var x = low(ax, bx, cx); x <= high(ax, bx, cx); x++) {
+          final a = side(ax, ay, bx, by, x, y);
+          final b = side(bx, by, cx, cy, x, y);
+          final c = side(cx, cy, ax, ay, x, y);
+          if ((a >= 0 && b >= 0 && c >= 0) || (a <= 0 && b <= 0 && c <= 0)) {
+            worn[y * size + x] = 1;
+          }
+        }
+      }
+    }
+  }
+  var h = 7;
+  for (var i = 0; i < worn.length; i++) {
+    if (worn[i] != 0) h = (h * 31 + page[i] + i) & 0x3FFFFFFFFFFFFF;
+  }
+  return h;
+}
+
 /// A row that changes nothing on some designs, and the note its page has
 /// then: `(the row's id, words of the note)`.
 typedef Said = (String, String);
@@ -41,8 +82,9 @@ typedef Said = (String, String);
 ///
 /// [preview]: ids of rows that play a move or show a state, no part of
 /// the design. [said]: rows that may change nothing where their page
-/// says why. [data]: choices that only a game's data tells apart
-/// (`row id/choice`), with a reason beside each in the test.
+/// says why. [asMade]: choices (`row id/choice`) that are how the part
+/// starts, under another name. [everyChoice] off: only each row, not each
+/// of its choices (looked at on another design).
 void walkRows<D extends Object>({
   required List<(String, D)> designs,
   required void Function(D d) load,
@@ -52,7 +94,8 @@ void walkRows<D extends Object>({
   required int Function(D d) look,
   bool Function(PageRow row, String page) preview = _never,
   List<Said> said = const [],
-  Set<String> data = const {},
+  RegExp? asMade,
+  bool everyChoice = true,
 }) {
   final looks = <String, int>{};
   String key(D d) => jsonEncode({...json(d)}..remove('name'));
@@ -90,7 +133,10 @@ void walkRows<D extends Object>({
             for (final fresh in [true, false]) {
               for (final c in open) {
                 final id = '${r.id}/${c.label}';
-                if (seen.contains(id) == fresh || (!fresh && works)) continue;
+                if (seen.contains(id) == fresh ||
+                    ((!fresh || !everyChoice) && works)) {
+                  continue;
+                }
                 any = true;
                 if (shows(c.pick)) {
                   works = true;
@@ -127,8 +173,10 @@ void walkRows<D extends Object>({
     }
   }
   final idle = {
-    for (final MapEntry(:key, :value) in tried.entries)
-      if (!seen.contains(key) && !data.contains(key)) key: value,
+    if (everyChoice)
+      for (final MapEntry(:key, :value) in tried.entries)
+        if (!seen.contains(key) && !(asMade?.hasMatch(key) ?? false))
+          key: value,
   };
   final report = Platform.environment['ROWS_OUT'];
   if (report != null) {

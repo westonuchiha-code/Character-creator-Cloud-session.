@@ -4730,6 +4730,32 @@ int _vapeDisplay(double x, double y, WeaponColors c, int show) {
   return on ? glow : _rgb(bg);
 }
 
+/// Whether [d]'s body is an all-in-one's: it holds its own oil, and no
+/// cartridge hangs on it.
+bool vapeOwnTank(WeaponDesign d) => const {
+  'pill',
+  'tallSquare',
+  'slimFlat',
+  'pod',
+}.contains(d.partAt(WeaponSlot.body)?.id);
+
+/// Whether [slot]'s part (or its option [option]) makes a difference on
+/// [d]: an all-in-one's own tank takes only the oil's glass and fill, the
+/// mouthpiece's width and the slots (a game's), and a cup's straw stands
+/// where the mouthpiece would.
+bool vapeOptionShows(WeaponDesign d, WeaponSlot slot, [String? option]) =>
+    switch (slot) {
+      WeaponSlot.cart when vapeOwnTank(d) => const {
+        'count',
+        'fill',
+        'glass',
+        'width',
+      }.contains(option),
+      WeaponSlot.tip when d.partAt(WeaponSlot.body)?.id == 'cup' =>
+        option != null && option != 'finish',
+      _ => true,
+    };
+
 /// How many cartridge slots [d] has (a game's materia slots; 0: not a
 /// vape wand).
 int vapeSlots(WeaponDesign d) {
