@@ -29,6 +29,7 @@ import 'parts/bed_gear.dart';
 import 'parts/engine.dart';
 import 'parts/engine_picture.dart';
 import 'parts/interior.dart';
+import 'paint/blood.dart' show BloodLevel;
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart';
 import 'parts/layout.dart';
@@ -306,6 +307,7 @@ abstract final class CarKit {
     ...extraSlots,
     bedTopSlot,
     ...shellSlots,
+    bloodSlot,
   ];
 
   /// What cuts into the shell (parts/shell_cuts.dart): on every body,
@@ -819,6 +821,33 @@ abstract final class CarKit {
       sparse: true,
     ),
   ];
+
+  /// Blood on the outside (paint/blood.dart): none, light, medium or
+  /// heavy, on every body. A shuffle leaves it off.
+  static const bloodSlot = CarSlot(
+    BloodLevel.slot,
+    'Blood',
+    [
+      CarOption('none', 'None', note: 'Clean'),
+      CarOption(
+        'light',
+        'Light',
+        note: 'A few drops and a splat or two on the nose and the bonnet',
+      ),
+      CarOption(
+        'medium',
+        'Medium',
+        note: 'Splats and runs over the front, the windscreen smeared',
+      ),
+      CarOption(
+        'heavy',
+        'Heavy',
+        note: 'The front drenched, runs down every panel, the sills sprayed',
+      ),
+    ],
+    area: 'livery',
+    keep: true,
+  );
 
   /// [d]'s interior choices.
   static InteriorSpec interiorOf(CarDesign d) => InteriorSpec.of(d);

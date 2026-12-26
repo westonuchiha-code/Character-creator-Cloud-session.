@@ -41,6 +41,7 @@ export 'src/paint/livery.dart';
 export 'src/paint/patterns.dart';
 export 'src/paint/rim_split.dart';
 export 'src/paint/wrap.dart';
+export 'src/paint/blood.dart';
 export 'src/paint/page.dart' show pageTexels;
 export 'src/paint/service_crests.dart';
 export 'src/paint/stickers.dart';

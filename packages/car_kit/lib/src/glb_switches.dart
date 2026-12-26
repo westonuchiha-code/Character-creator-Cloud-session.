@@ -6,11 +6,14 @@
 library;
 
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
 
 import 'damage/damage.dart' show DamageStage;
+import 'paint/blood.dart' show BloodLevel, bloodNodeSuffix;
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'lights.dart';
 import 'parts/tyres.dart' show TyreLean, tyreLeanOf;
@@ -19,17 +22,21 @@ import 'model.dart' show carGlowLight;
 
 /// The switches of a car read from [glb] into [root].
 class CarGlbSwitches {
-  CarGlbSwitches(this.root, Uint8List glb) {
+  CarGlbSwitches(this.root, Uint8List glb) : _glb = glb {
     final bd = ByteData.sublistView(glb);
     final len = bd.getUint32(12, Endian.little);
     final json = jsonDecode(
       utf8.decode(Uint8List.sublistView(glb, 20, 20 + len)),
     ) as Map<String, Object?>;
     final extras = (json['extras'] as Map?) ?? const {};
+    _json = json;
+    _extras = extras;
+    // (The binary chunk's data: after the JSON chunk and its own header.)
+    _bin = 20 + len + 8;
     _walk(root, (n) => _named.putIfAbsent(n.name, () => n));
     // (A part that opens shares its id with its panel: the panel's node is
     // the one that holds only itself, its mesh, under its name.)
-    final meshNamed = <String, Node>{};
+    final meshNamed = _meshNamed;
     _walk(root, (n) {
       final own =
           n.mesh != null ||
@@ -304,6 +311,159 @@ class CarGlbSwitches {
     for (final part in _parts.keys) {
       setDamage(part, stages[part] ?? DamageStage.good);
     }
+  }
+
+  // ---- blood (EXPORTS.md, Cars: Blood)
+
+  final Uint8List _glb;
+  late final Map<String, Object?> _json;
+  late final Map _extras;
+  late final int _bin;
+  final _meshNamed = <String, Node>{};
+
+  /// Each level's picture and its texels (read by [loadBlood]).
+  final _bloodLooks = <BloodLevel, (Surface, Uint8List, int)>{};
+
+  /// The nodes drawing the blood now (each with the node it is under),
+  /// and each node that takes blood with its corners' places in the
+  /// pictures.
+  final _bloodNodes = <(Node, Node)>[];
+  late final List<(Node, Float32List)> _bloodCoords = _readBloodCoords();
+  BloodLevel _blood = BloodLevel.none;
+
+  /// Reads the blood's pictures from the file (once; needed before
+  /// [blood] is set to a level).
+  Future<void> loadBlood() async {
+    if (_bloodLooks.isNotEmpty) return;
+    final levels = ((_extras['blood'] as Map?)?['levels'] as Map?) ?? const {};
+    final images = (_json['images'] as List?) ?? const [];
+    final views = (_json['bufferViews'] as List?) ?? const [];
+    for (final e in levels.entries) {
+      final image = images[(e.value as Map)['image'] as int] as Map;
+      final view = views[image['bufferView'] as int] as Map;
+      final at = _bin + ((view['byteOffset'] as int?) ?? 0);
+      final png = Uint8List.sublistView(
+        _glb,
+        at,
+        at + (view['byteLength'] as int),
+      );
+      final codec = await ui.instantiateImageCodec(png);
+      final img = (await codec.getNextFrame()).image;
+      final px = (await img.toByteData())!.buffer.asUint8List();
+      _bloodLooks[BloodLevel.named(e.key as String)] = (
+        Surface(texture: img, lit: false, name: 'blood ${e.key}'),
+        px,
+        img.width,
+      );
+    }
+  }
+
+  /// The blood the file's design shows.
+  BloodLevel get fileBlood =>
+      BloodLevel.named((_extras['blood'] as Map?)?['level'] as String?);
+
+  /// How much blood is on the car now.
+  BloodLevel get blood => _blood;
+
+  /// How many nodes draw blood now.
+  int get bloodNodes => _bloodNodes.length;
+
+  /// Shows [level]'s blood: on every mesh that takes blood, the faces
+  /// its picture has blood on drawn again just over them, skinned from
+  /// that picture by the mesh's second coordinates, under the mesh's own
+  /// node (so it moves, opens and hides with it: a hidden damage stage's
+  /// blood is hidden too). [loadBlood] must have run.
+  set blood(BloodLevel level) {
+    for (final (on, n) in _bloodNodes) {
+      on.children.remove(n);
+    }
+    _bloodNodes.clear();
+    _blood = level;
+    final look = _bloodLooks[level];
+    if (look == null) return;
+    final (surface, px, size) = look;
+    for (final (node, uv) in _bloodCoords) {
+      final m = node.mesh!;
+      final keep = <int>[];
+      for (var t = 0; t + 2 < m.indices.length; t += 3) {
+        var x0 = size, x1 = 0, y0 = size, y1 = 0;
+        for (var k = 0; k < 3; k++) {
+          final i = m.indices[t + k];
+          final x = (uv[i * 2] * size).floor();
+          final y = (uv[i * 2 + 1] * size).floor();
+          x0 = math.min(x0, x);
+          x1 = math.max(x1, x);
+          y0 = math.min(y0, y);
+          y1 = math.max(y1, y);
+        }
+        var any = false;
+        for (var y = math.max(0, y0); y <= math.min(size - 1, y1); y++) {
+          for (var x = math.max(0, x0); x <= math.min(size - 1, x1); x++) {
+            if (px[(y * size + x) * 4 + 3] != 0) any = true;
+          }
+        }
+        if (any) {
+          keep.addAll([m.indices[t], m.indices[t + 1], m.indices[t + 2]]);
+        }
+      }
+      if (keep.isEmpty) continue;
+      final over = Node(
+        name: '${node.name}$bloodNodeSuffix',
+        mesh: Mesh(
+          positions: m.positions,
+          normals: m.normals,
+          uvs: uv,
+          indices: Uint32List.fromList(keep),
+          colors: m.colors,
+        ),
+        material: surface,
+        depthBias: 0.012,
+        sortGroup: node.sortGroup,
+        sortSlack: node.sortSlack,
+      );
+      node.add(over);
+      _bloodNodes.add((node, over));
+    }
+  }
+
+  /// Every node whose mesh has second coordinates in the file.
+  List<(Node, Float32List)> _readBloodCoords() {
+    final out = <(Node, Float32List)>[];
+    final meshes = (_json['meshes'] as List?) ?? const [];
+    final accessors = (_json['accessors'] as List?) ?? const [];
+    final views = (_json['bufferViews'] as List?) ?? const [];
+    final seen = <Node>{};
+    for (final n in (_json['nodes'] as List).cast<Map<String, Object?>>()) {
+      final mesh = n['mesh'];
+      if (mesh is! int) continue;
+      final prims = (meshes[mesh] as Map)['primitives'] as List;
+      final a = ((prims.first as Map)['attributes'] as Map)['TEXCOORD_1'];
+      if (a is! int) continue;
+      // (The loader may hold a node's mesh in a child of its name.)
+      var node = _meshNamed[n['name']] ?? _named[n['name']];
+      while (node != null && node.mesh == null) {
+        node = node.children.where((c) => c.name == n['name']).firstOrNull;
+      }
+      final m = node?.mesh;
+      if (node == null || m == null || !seen.add(node)) continue;
+      final acc = accessors[a] as Map;
+      final count = acc['count'] as int;
+      if (count != m.vertexCount) continue;
+      final view = views[acc['bufferView'] as int] as Map;
+      final at =
+          _bin +
+          ((view['byteOffset'] as int?) ?? 0) +
+          ((acc['byteOffset'] as int?) ?? 0);
+      final bd = ByteData.sublistView(_glb, at, at + count * 4);
+      out.add((
+        node,
+        Float32List.fromList([
+          for (var i = 0; i < count * 2; i++)
+            bd.getUint16(i * 2, Endian.little) / 65535,
+        ]),
+      ));
+    }
+    return out;
   }
 
   /// Each wheel's nodes at each tyre state (EXPORTS.md, Cars: Tyres).

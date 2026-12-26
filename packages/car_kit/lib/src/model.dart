@@ -13,6 +13,7 @@ import 'design.dart';
 import 'geometry.dart';
 import 'lights.dart';
 import 'mounts.dart';
+import 'paint/blood.dart';
 import 'paint/finish.dart';
 import 'paint/patterns.dart' show SecondFinish;
 import 'paint/livery.dart';
@@ -305,6 +306,9 @@ class CarModel {
     this.bayPictureSize = 0,
     List<CarPiece>? undamaged,
     this.damagePages = const {},
+    this.blood = BloodLevel.none,
+    this.bloodPage,
+    this.bloodSource,
     this.wearStage = 0,
     this.wearPage,
     this.wearSource,
@@ -336,6 +340,13 @@ class CarModel {
   /// damaged, 3 wrecked): [page] with that stage's scrapes and bare metal
   /// painted on every part that takes damage.
   final Map<int, Uint32List> damagePages;
+
+  /// How much blood is on it (paint/blood.dart), that level's picture
+  /// ([bloodTexels] square; null: none) and where every piece's corners
+  /// are in it. The .glb carries all three levels' pictures.
+  final BloodLevel blood;
+  final Uint32List? bloodPage;
+  final BloodSource? bloodSource;
 
   /// The body's mounts, where they are on the body: the body stands
   /// [lift] higher in the car than they say (its ride height).
@@ -852,6 +863,10 @@ class Car {
         final cut = windowMeshAt(whole, m, open, at: n.position);
         n.mesh = cut ?? whole;
         n.visible = cut != null;
+        // (Its blood goes down with the glass: shown while it is up.)
+        for (final c in n.children) {
+          if (c.name.endsWith(bloodNodeSuffix)) c.visible = open <= 0;
+        }
       }
     }
   }
@@ -1042,6 +1057,13 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       name: 'room $m',
     );
   }();
+  // The blood: its level's picture, drawn over every piece it lands on.
+  Surface? blood;
+  if (model.bloodPage case final b?) {
+    final img = await imageFromArgb(b, bloodTexels, bloodTexels);
+    damageImages.add(img);
+    blood = Surface(texture: img, lit: lit, name: 'car blood');
+  }
   final named = <String, Node>{};
   final top = Node(name: 'car');
   // (On a flat or a bare rim: the body leans on its tyres, under the
@@ -1116,6 +1138,22 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       ),
     );
     named[p.name] = n;
+    if (blood != null) {
+      if (model.bloodSource?.overlay(p, model.bloodPage!) case final over?) {
+        // (Its blood: the same faces again just over it, under its node,
+        // so it moves, turns and hides with it.)
+        n.add(
+          Node(
+            name: '${p.name}$bloodNodeSuffix',
+            mesh: over,
+            material: blood,
+            depthBias: 0.012 + (p.plastic ? 0.03 : 0),
+            sortGroup: carSortGroup,
+            sortSlack: carSortSlack,
+          ),
+        );
+      }
+    }
     // (The engine bay is shut, the glow off.)
     if (p.bay || p.ground) n.visible = false;
     // (Inside the body until its part opens.)

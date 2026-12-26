@@ -1526,6 +1526,16 @@ Categories and pages:
   it meets the interior (`room`, `roomInside`), so a game keeps its
   suspension inside the car (the Kei Truck's rear wheels have 12 cm under
   its flat bed).
+  **Blood**: **None**, **Light**, **Medium** or **Heavy** blood on the
+  outside of the car, on every body and every part, kit parts and
+  damaged parts too. Light is a few drops and a splat or two on the nose
+  and bonnet; medium adds a splat on the nose, runs down the front and a
+  windscreen smeared by the wipers; heavy drenches the front, with runs
+  down every panel and spray along the sills. It is thickest at the
+  front and thins toward the back. Randomising the car leaves it as it
+  is. Every exported car carries all three levels, so a game can switch
+  it during play, on a clean car too (EXPORTS.md, Cars: Blood). Bloody
+  tyre marks for the ground are under Skid marks.
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
 glow light up.

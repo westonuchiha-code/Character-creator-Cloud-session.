@@ -16,6 +16,7 @@ import 'greybox.dart';
 import 'lights.dart';
 import 'model.dart';
 import 'mounts.dart' show CarMounts;
+import 'paint/blood.dart';
 import 'paint/finish.dart';
 import 'paint/livery.dart';
 import 'paint/cabin_page.dart';
@@ -558,11 +559,18 @@ CarModel _build(CarDesign d, bool fit) {
             ),
           ];
         }();
+  final blood = BloodLevel.of(r);
+  final bloodSource = BloodSource(pieces);
   return CarModel(
     design: r,
     body: body,
     pieces: worn,
     undamaged: pieces,
+    blood: blood,
+    bloodSource: bloodSource,
+    bloodPage: blood == BloodLevel.none
+        ? null
+        : bloodSource.pages(worn)[blood.index - 1],
     wearStage: wearStage,
     wearPage: wearStage == 0 ? null : wear.page(wearStage),
     wearSource: wear,

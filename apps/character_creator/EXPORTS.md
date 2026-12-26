@@ -2216,6 +2216,70 @@ Marked, not built: no backrest breaks on the Roadster or Gullwing Coupe
 (no room behind the seats) or in fixed-back racing seats; the Roadster's
 roof lining (part of its body piece) does not age; the gear knob stays on.
 
+### Cars: Blood
+
+Blood on the outside of the car (`packages/car_kit/lib/src/paint/blood.dart`):
+**none, light, medium, heavy**, on every body. Light is a few drops and a
+splat or two on the nose and the bonnet; medium adds an impact splat on
+the nose, runs down the front and the wipers' sweep smeared on the
+windscreen; heavy drenches the front, runs down every upright panel,
+streaks the bonnet and roof backward and sprays the sills and arches. It
+is thickest on the nose, the front bumper, the bonnet, the windscreen
+and the front wheels and arches, and thins toward the back. A design
+keeps its level in its `blood` part (a shuffle of everything leaves it
+alone).
+
+It is a layer, not new shapes: **every file carries all three levels**,
+whatever the design shows, so a game switches it mid-race without
+loading anything.
+
+- Three pictures, `blood light`, `blood medium`, `blood heavy`, each
+  512x512: a texel is solid blood or clear (alpha 0 or 255), nearest
+  filter. One picture covers the whole car.
+- Every outside mesh has a second set of coordinates, `TEXCOORD_1`
+  (16-bit, 0..1): where each of its corners is in those pictures. That
+  includes every damage stage's meshes, every tyre state's, the glass,
+  the lamps, kit parts, soft tops and loads, so blood stays on a part
+  as it dents, breaks or comes off. Meshes of the cabin, the engine bay
+  and a light's glow have none and take no blood.
+- `extras.blood`: `level` (the design's: `none` or a level), `levels`
+  (`light`, `medium`, `heavy`: each with its `label`, `note`, `image`,
+  `texture` and `material` index), `texCoord` (1), `size`, `filter`,
+  `blend` and `clearUv` (a place in every picture that is always clear).
+- Three materials, `blood light/medium/heavy`: the level's picture on
+  `texCoord` 1, alpha mask, unlit. No mesh uses them; they are there to
+  be put over one.
+
+How a game picks a level: draw the level's picture over each mesh that
+has `TEXCOORD_1`, by those coordinates, and swap the picture to change
+level (no picture: clean). In Godot, either set the level's material as
+each mesh's **next pass** (`material.next_pass`), or give the car's
+materials a **detail texture** on UV2 (`detail_enabled`, `detail_uv_layer
+= UV2`, `detail_albedo` = the level's picture, blend mix, the picture's
+alpha as its mask). One level for the whole car is the plain case; a
+game that wants a bloody bonnet on a clean car sets the picture on that
+part's meshes alone. In this repo: `CarGlbSwitches.loadBlood()` once,
+then `blood = BloodLevel.heavy` (it draws the bloody faces again just
+over each mesh, under the mesh's own node, so they open, hide and come
+off with it).
+
+No wipers are modelled, so the wipers' sweep is part of the medium and
+heavy pictures, not something a game turns on. The blood does not dry or
+wash off by itself: a game that wants that steps the level down.
+
+Checked by `packages/car_kit/test/blood_test.dart` on every body, plain
+and kitted: the file read back carries the three pictures (their size,
+solid-or-clear texels, more blood at each level), every outside mesh at
+every damage stage has its coordinates, far more of the front is bloody
+than the back, the front bumper and bonnet are bloody at every stage,
+and a level switched on the file draws what the creator draws. The blood
+adds about 0.13 MB to a plain car's file and 0.3-0.4 MB to a kitted
+one's (the coordinates; the three pictures are about 16 KB together).
+Review sheets: `packages/car_kit/tool/blood_sheet_test.dart` (VIEW=front,
+back or side; KIT=true; FILE=true for the file read back).
+
+The ground's side of it, bloody tyre marks, is under Skid marks.
+
 ### Cars: Tyres
 
 Popped tyres (master list 10j6): every wheel of every car can be **good**,

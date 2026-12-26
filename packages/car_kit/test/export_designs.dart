@@ -23,6 +23,10 @@ CarDesign kittedCar(String body) {
         // kitted car keeps its own nose and its kit; the cowl is checked
         // on every body in test/show_truck_test.dart.)
         s == CarKit.noseSlot ||
+        // (Blood is not a part fitted either: the same faces drawn
+        // again with its picture. Checked at every level on every body
+        // in test/blood_test.dart.)
+        s == CarKit.bloodSlot ||
         s.id == InteriorWear.slot) {
       continue;
     }
