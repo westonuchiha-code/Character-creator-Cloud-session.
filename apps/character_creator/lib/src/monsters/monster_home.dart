@@ -419,7 +419,7 @@ class MonsterHomeState extends State<MonsterHome>
 
   /// The monster as a .glb (monster_kit's `exportMonsterGlb`: facing +Z,
   /// skinned, every move a named clip; EXPORTS.md), to the exports folder
-  /// and the Locker.
+  /// and the Locker, its pictures beside it ([monsterPictures]).
   Future<void> exportGlb() async {
     final services = Shell.of(context);
     final d = ctl.design;
@@ -428,6 +428,14 @@ class MonsterHomeState extends State<MonsterHome>
       s.look.index,
       services.settings.get(monsterColourwaysSetting),
     ));
+    // (A graphics card that will not draw them must not cost the .glb.)
+    var pictures = const <String, Uint8List>{};
+    Object? noPictures;
+    try {
+      pictures = await monsterPictures(d);
+    } catch (e) {
+      noPictures = e;
+    }
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,
@@ -435,10 +443,11 @@ class MonsterHomeState extends State<MonsterHome>
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
+      companions: pictures,
     );
     final locker = services.locker;
     if (locker.ready) {
-      await locker.save(
+      final info = await locker.save(
         type: AssetType.model,
         name: d.name,
         bytes: glb,
@@ -446,8 +455,18 @@ class MonsterHomeState extends State<MonsterHome>
         tags: _tags(d),
         thumbnail: await picture(256),
       );
+      for (final e in pictures.entries) {
+        await locker.fs.write(
+          '${info.type.folder}/${info.id}${e.key}',
+          e.value,
+        );
+      }
     }
-    if (msg != null) _snack(msg);
+    if (msg != null) {
+      _snack(
+        noPictures == null ? msg : '$msg, without its pictures ($noPictures)',
+      );
+    }
   }
 
   Future<void> exportPng() async {

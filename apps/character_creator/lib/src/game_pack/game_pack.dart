@@ -13,6 +13,7 @@ import 'package:character_kit/facet.dart';
 import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
 import 'package:lighting_kit/lighting_kit.dart'
     show lightingSetBytes, lightingSetFile, shadowBlotsFile, shadowBlotsPng;
+import 'package:monster_kit/monster_kit.dart' show monsterPictureList;
 import 'package:room_kit/room_kit.dart'
     show roomSkidCompanions, roomTimeOfDayFiles;
 import 'package:vehicle_kit/vehicle_kit.dart'
@@ -297,6 +298,12 @@ typedef PackPortraits = Future<Map<String, Uint8List>> Function(
   PackSource character,
 );
 
+/// Draws a monster's pictures: PNGs by what replaces `.glb` in their names
+/// (`monsterPictureSuffix`).
+typedef PackMonsterPictures = Future<Map<String, Uint8List>> Function(
+  Uint8List design,
+);
+
 /// Builds one effect's files from its name (the background job).
 typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 
@@ -309,7 +316,8 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// the racing and fire rigs that use it beside them), then
 /// the list file. Each character also gets its held props and carried
 /// weapons as .glbs beside it, and, if [portraits] is given, its
-/// portraits in `portraits/<name>/`. A pack with a paintbrush in it (on
+/// portraits in `portraits/<name>/`. Each monster also gets its pictures
+/// and icons beside it. A pack with a paintbrush in it (on
 /// its own or carried) also gets the paint marks, once, in
 /// `paint_marks/`. A pack with a character in it (every character's
 /// file has the energy clips), or made with [energy] (every effect
@@ -326,6 +334,7 @@ Future<PackResult> writeGamePack(
   List<String> effects = const [],
   bool energy = false,
   PackPortraits? portraits,
+  PackMonsterPictures monsterPictures = packMonsterPicturesOf,
   PackEffectBuilder buildEffect = packEffectInBackground,
   PackBuilder build = packInBackground,
   Future<Map<String, Uint8List>> Function(EquipSetJob job) buildEquip =
@@ -416,6 +425,27 @@ Future<PackResult> writeGamePack(
         picsError = '$err';
       }
     }
+    // A monster: its pictures and icons, as its creator's export writes
+    // them.
+    final shots = <Map<String, Object?>>[];
+    if (t.kind == 'monster') {
+      try {
+        final made = await monsterPictures(t.design);
+        for (final p in monsterPictureList()) {
+          final bytes = made[p['suffix']];
+          if (bytes == null) continue;
+          final path = '$dir/$stem${p['suffix']}';
+          await fs.write('$folder/$path', bytes);
+          shots.add({
+            for (final k in const ['kind', 'look', 'size']) k: p[k],
+            'file': path,
+            'bytes': bytes.length,
+          });
+        }
+      } catch (err) {
+        picsError = '$err';
+      }
+    }
     final json = _glbJson(files.glb);
     final extras = (json['extras'] as Map?)?.cast<String, Object?>() ?? {};
     listed.add({
@@ -433,7 +463,8 @@ Future<PackResult> writeGamePack(
       if (skids.isNotEmpty) 'skidMarks': skids,
       if (times.isNotEmpty) 'timesOfDay': times,
       if (pics.isNotEmpty) 'portraits': pics,
-      'portraitsError': ?picsError,
+      if (shots.isNotEmpty) 'pictures': shots,
+      (t.kind == 'monster' ? 'picturesError' : 'portraitsError'): ?picsError,
     });
   }
   // Equip sets: each picked character's, its outfits every character

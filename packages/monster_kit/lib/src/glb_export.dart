@@ -35,6 +35,31 @@ final _linear = Uint16List.fromList([
         .round(),
 ]);
 
+/// The looks a monster's pictures are made in (`FacetLook` names).
+const monsterPictureLookIds = ['ps1', 'clean'];
+
+/// Its pictures and how many pixels square each is: `picture`, its face
+/// and upper body; `icon`, small, for a turn-order bar or a list; and
+/// `icon32`, that icon made 32 pixels across.
+const monsterPictureSizes = {'picture': 256, 'icon': 128, 'icon32': 32};
+
+/// What replaces `.glb` in the name of a monster's picture of [kind] in
+/// [look] (`.icon_ps1.png`).
+String monsterPictureSuffix(String kind, String look) => '.${kind}_$look.png';
+
+/// The pictures written beside a monster's .glb, as its extras list them
+/// (`pictures`; EXPORTS.md, "A monster's pictures").
+List<Map<String, Object?>> monsterPictureList() => [
+  for (final look in monsterPictureLookIds)
+    for (final e in monsterPictureSizes.entries)
+      {
+        'kind': e.key,
+        'look': look,
+        'size': e.value,
+        'suffix': monsterPictureSuffix(e.key, look),
+      },
+];
+
 double _r(double v) => (v * 10000).round() / 10000;
 List<double> _v3(Vector3 v) => [_r(v.x), _r(v.y), _r(v.z)];
 
@@ -393,6 +418,7 @@ Uint8List exportMonsterGlb(
         'idle': {'battle': 'battleIdle', 'field': 'idle'},
       },
       'game': m.facts,
+      'pictures': monsterPictureList(),
       'design': m.design.toJson(),
     },
     'extensionsUsed': [

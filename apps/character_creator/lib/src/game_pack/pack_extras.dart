@@ -10,6 +10,8 @@ import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
 
 import '../effects_page.dart' show effectItems;
 import '../library.dart' show characterFromBytes;
+import '../monsters/monster_controller.dart' show monsterFromBytes;
+import '../monsters/monster_pictures.dart' show monsterPictures;
 import '../portraits.dart';
 import '../render.dart' show buildModelJob, facetPropsJob, gearGlbJob;
 import '../graphics_safety.dart';
@@ -117,4 +119,11 @@ Future<Map<String, Uint8List>> packPortraitsOf(
   } finally {
     rig.dispose();
   }
+}
+
+/// A monster's pictures and icons (the files its creator's export writes
+/// beside its .glb) by what replaces `.glb` in their names.
+Future<Map<String, Uint8List>> packMonsterPicturesOf(Uint8List design) async {
+  final d = monsterFromBytes(design);
+  return d == null ? const {} : monsterPictures(d);
 }
