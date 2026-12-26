@@ -554,7 +554,14 @@ Future<void> _sheet(Everyday e, String view) async {
       ? _bodies.sublist(0, 6)
       : [
           for (final r in _rows.split(';'))
-            int.tryParse(r) == null ? r : _bodies[int.parse(r)],
+            switch (int.tryParse(r)) {
+              null => r,
+              final i when i >= 0 && i < _bodies.length => _bodies[i],
+              final i => throw ArgumentError(
+                'ROWS: there is no body $i. Use 0 to ${_bodies.length - 1}: '
+                '${[for (final (n, b) in _bodies.indexed) '$n $b'].join(', ')}',
+              ),
+            },
         ];
   final cols = times.length, rows = bodies.length;
   final width = _gap + cols * (_cell + _gap);

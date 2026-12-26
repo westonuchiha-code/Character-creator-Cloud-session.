@@ -29,6 +29,7 @@ import 'dart:math' as math;
 
 import 'package:engine3d/engine3d.dart';
 
+import 'free_arm.dart' show freeArm, freeArmLeft;
 import 'hand_place.dart' show DeckFeet, HandAim, HandGoal, HandScene, faceReach;
 import 'moves.dart';
 import 'moves_body.dart';
@@ -1094,7 +1095,9 @@ double _r4(double v) => (v * 10000).round() / 10000;
 /// on its own solved arms when the move was built for it (a big head on
 /// short arms stays out of reach). Graded like the other fit markers: up
 /// to 10 mm short is yellow, more is red; under 1 mm it is there. Null for
-/// a move with no hand at the face. It never refuses anything.
+/// a move with no hand at the face. It never refuses anything. An arm that
+/// hangs free in it and stays in the body or its clothes (free_arm.dart
+/// could not clear it) is a conflict too.
 Map<String, Object>? _faceFit(String id, Character rig) {
   final reach = faceReach[rig.root]?[id];
   if (reach == null) return null;
@@ -1107,11 +1110,17 @@ Map<String, Object>? _faceFit(String id, Character rig) {
       if (r.short >= 0.001) r,
   ];
   String level(double short) => short > 0.01 ? 'red' : 'yellow';
+  final hangs = freeArmLeft[rig.root]?[id] ?? 0.0;
+  final sunk = hangs > 0.012;
   return {
-    'marker': far.isEmpty ? 'green' : level(worst),
+    'marker': sunk
+        ? 'red'
+        : far.isEmpty
+        ? 'green'
+        : level(worst),
     'handReachesFace': worst <= 0.01,
     'short': far.isEmpty ? 0.0 : _r4(worst),
-    if (far.isNotEmpty)
+    if (far.isNotEmpty || sunk)
       'conflicts': [
         for (final r in far)
           {
@@ -1124,6 +1133,81 @@ Map<String, Object>? _faceFit(String id, Character rig) {
                 'the ${r.hand} hand stays ${(r.short * 1000).round()} mm short '
                 'of the ${r.place}: the arm is too short for the head',
           },
+        if (sunk)
+          {
+            'code': 'armInBody',
+            'level': 'red',
+            'part': '${freeArm(id) == 'L' ? 'left' : 'right'} arm',
+            'into': 'body',
+            'mm': (hangs * 1000).round(),
+            'says':
+                'the arm that hangs free is ${(hangs * 1000).round()} mm in '
+                'the body or its clothes',
+          },
+      ],
+    'blocks': false,
+  };
+}
+
+/// The `fit` of a move played under a vehicle: whether the head, with its
+/// hair and what is worn on it (a tall hat), stays under the vehicle's
+/// underside on the figure [rig], measured on its own posed shape. Graded
+/// like [_faceFit]. Null for any other move.
+Map<String, Object>? _underFit(Everyday e, Character rig) {
+  final under = e.furniture.where((f) => f.kind == 'vehicleUnderside');
+  if (under.isEmpty) return null;
+  final f = under.first, k = everydayScale(rig);
+  final was = {for (final n in rig.joints.values) n: n.rotation.clone()};
+  final hips = rig.joints['hips'], at = hips?.position.clone();
+  final clip = buildClip(moveById(e.id)!, rig);
+  final through = <String, double>{};
+  for (var t = 0.0; t < clip.duration; t += 0.2) {
+    restPose(rig);
+    clip.apply(t);
+    updateSkins(rig.root);
+    for (final n in rig.root.children) {
+      final skin = n.skin, mesh = n.mesh;
+      if (skin == null || mesh == null) continue;
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      final p = mesh.positions;
+      for (var v = 0; v < mesh.vertexCount; v++) {
+        final deep = p[v * 3 + 1] - f.top * k;
+        if (deep <= 0 || (p[v * 3 + 2] - f.z * k).abs() > f.d / 2 * k) continue;
+        var b = v * per;
+        for (var q = 1; q < per; q++) {
+          if (skin.weights[v * per + q] > skin.weights[b]) b = v * per + q;
+        }
+        if (skin.joints[skin.jointIndices[b]].name != 'head') continue;
+        through[n.name] = math.max(through[n.name] ?? 0, deep);
+      }
+    }
+  }
+  for (final j in was.entries) {
+    j.key.rotation = j.value;
+  }
+  if (at != null) hips!.position = at;
+  var worst = 0.0;
+  for (final v in through.values) {
+    worst = math.max(worst, v);
+  }
+  final clear = worst < 0.001;
+  final level = worst > 0.01 ? 'red' : 'yellow';
+  return {
+    'marker': clear ? 'green' : level,
+    'headFitsUnder': worst <= 0.01,
+    'through': clear ? 0.0 : _r4(worst),
+    if (!clear)
+      'conflicts': [
+        {
+          'code': 'headThroughVehicle',
+          'level': level,
+          'part': 'head',
+          'into': 'vehicleUnderside',
+          'mm': (worst * 1000).round(),
+          'says':
+              'the head or what is worn on it goes ${(worst * 1000).round()} '
+              'mm through the underside of the vehicle',
+        },
       ],
     'blocks': false,
   };
@@ -1150,7 +1234,7 @@ Map<String, Object>? everydayExtras(String id, Character rig) {
   return {
     'everyday': {
       'scale': _r4(k),
-      'fit': ?_faceFit(id, rig),
+      'fit': ?(_faceFit(id, rig) ?? _underFit(e, rig)),
       'furniture': [
         for (final (i, f) in e.furniture.indexed)
           {

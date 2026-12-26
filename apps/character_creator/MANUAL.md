@@ -637,6 +637,8 @@ character: they only change how it is shown.*
   and binoculars stop short there. Nothing is locked out; the exported clip
   says so for that character (`everyday.fit`: `handReachesFace` and how far
   short), so a game can pick another beat.
+  Working under a vehicle is marked the same way (`headFitsUnder`) when a
+  big head or a tall hat goes through the vehicle's underside.
 - **Japanese manners**: bows from the hips with a straight back and the
   eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
   (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with

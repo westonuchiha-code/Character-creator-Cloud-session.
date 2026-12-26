@@ -43,6 +43,11 @@ double freeArmOverlap(Character c, String free) {
   return where.startsWith(free) ? over : 0;
 }
 
+/// For each figure (its root node), how far (metres) the free arm of each
+/// move built for it is still in the body or its clothes at the worst
+/// moment, room made or not.
+final freeArmLeft = Expando<Map<String, double>>();
+
 /// Less than this (metres) is clear.
 const _clear = 0.004;
 
@@ -143,6 +148,7 @@ void spaceFreeArm(
       }
     }
   }
+  (freeArmLeft[c.root] ??= {})[clip.name] = best == null ? before : least;
   if (best != null) {
     put(best);
   } else {

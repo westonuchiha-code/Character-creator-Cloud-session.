@@ -1016,8 +1016,41 @@ void main() {
         // the marker tells the truth about the pose: where it says the
         // arm is too short, the arm is at full stretch.
         final fit = (everydayExtras(e.id, c)!['everyday'] as Map)['fit'];
-        expect(fit != null, _atFace.containsKey(e.id), reason: why);
-        if (fit is Map) {
+        expect(
+          fit != null,
+          _atFace.containsKey(e.id) || e.id == 'underCarWork',
+          reason: why,
+        );
+        if (e.id == 'underCarWork') {
+          // Whether the head and its hat stay under the vehicle (the top
+          // of the head's own shape, by a second way of reading it).
+          final under = e.furniture[1];
+          var high = double.negativeInfinity;
+          for (var t = 0.0; t < e.duration; t += 0.2) {
+            final w = posed(t);
+            updateSkins(c.root);
+            final neck = joint(w, 'neck').z * k;
+            for (final n in c.root.children) {
+              final p = n.skin == null ? null : n.mesh?.positions;
+              for (var i = 0; p != null && i < p.length; i += 3) {
+                // (past the neck, and under the vehicle)
+                if (p[i + 2] > neck &&
+                    p[i + 2] < (under.z + under.d / 2) * k &&
+                    p[i].abs() < 0.12 * k) {
+                  high = math.max(high, p[i + 1]);
+                }
+              }
+            }
+          }
+          final over = high - under.top * k;
+          final through = (fit as Map)['through'] as double;
+          expect(through, closeTo(math.max(0, over), 0.012), reason: why);
+          expect(fit['headFitsUnder'], through <= 0.01, reason: why);
+          expect(fit['blocks'], isFalse, reason: why);
+          final tall = name.startsWith('Mini') || name.endsWith('short');
+          expect(fit['marker'], tall ? 'red' : 'green', reason: why);
+          expect(fit['conflicts'] != null, tall, reason: why);
+        } else if (fit is Map) {
           final w = posed(_atFace[e.id]!);
           double arm(String side) {
             final u = joint(w, 'upperArm$side'), l = joint(w, 'lowerArm$side');
@@ -1455,6 +1488,28 @@ void main() {
           a['name'] as String: fit,
     };
     final yes = fits(junoDesign.toJson()), no = fits(short.toJson());
+    // A tall hat (and head) under a vehicle: said for that move.
+    final fitsUnder = yes.remove('underCarWork')!;
+    expect(fitsUnder['headFitsUnder'], isTrue);
+    expect(fitsUnder['marker'], 'green');
+    final under = no.remove('underCarWork')!;
+    expect(under['headFitsUnder'], isFalse);
+    expect(under['marker'], 'red');
+    expect(under['blocks'], isFalse);
+    expect(under['through'] as num, greaterThan(0.05));
+    expect(
+      ((under['conflicts'] as List).single as Map)['code'],
+      'headThroughVehicle',
+    );
+    // The arm hanging free in the shorts: said on the lookout.
+    expect(
+      [
+        for (final e in no.entries)
+          for (final c in (e.value['conflicts'] as List? ?? const []))
+            if ((c as Map)['code'] == 'armInBody') (e.key, c['part']),
+      ],
+      [('lookout', 'left arm')],
+    );
     // Every one of them still exports, on both.
     expect(yes.keys, unorderedEquals(_atFace.keys));
     expect(no.keys, unorderedEquals(_atFace.keys));
