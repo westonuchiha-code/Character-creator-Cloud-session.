@@ -3,6 +3,7 @@
 // has no tooltip.
 import 'package:character_creator/src/row_panel.dart';
 import 'package:character_creator/src/rows.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -75,4 +76,63 @@ void main() {
       expect(find.byKey(const Key('gridNote')), findsNothing);
     });
   }
+
+  testWidgets('long names are whole on a narrow panel', (tester) async {
+    const long = 'Three-wheeler nose, one lamp';
+    final nav = PanelNav()..page = 'p';
+    addTearDown(nav.dispose);
+    List<PageRow> rows() => [
+      ChoiceRow('A much longer name for a row', [
+        for (final (i, name) in ['Short', long].indexed)
+          Choice(
+            name,
+            selected: i == 0,
+            pick: () {},
+            picture: () => const SizedBox(),
+          ),
+      ]),
+    ];
+    nav.source = rows;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 170,
+              height: 300,
+              child: ListenableBuilder(
+                listenable: nav,
+                builder: (_, _) => RowPanel(
+                  nav: nav,
+                  rows: rows(),
+                  showCursor: true,
+                  compact: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final name = tester.renderObject<RenderParagraph>(
+      find.text('A much longer name for a row'),
+    );
+    expect(name.didExceedMaxLines, isFalse);
+    expect(
+      name.size.width,
+      greaterThanOrEqualTo(name.getMaxIntrinsicWidth(99)),
+    );
+    nav.activate(tester.element(find.byType(RowPanel)), rows(), 0);
+    nav.setCell(1);
+    await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('gridNote')),
+        matching: find.text(long),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -873,10 +873,8 @@ class _RowPanelState extends State<RowPanel> {
             },
           ),
         ),
-        // (A small tile has no room for why it is greyed out, and a
-        // finger or a controller has no tooltip.)
         if (r is ChoiceRow && at < n)
-          if (r.choices[at] case Choice(:final label, :final note?))
+          if (_saidOf(r.choices[at]) case final said?)
             Container(
               key: const Key('gridNote'),
               padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
@@ -884,13 +882,21 @@ class _RowPanelState extends State<RowPanel> {
                 border: Border(top: BorderSide(color: Cc.line)),
               ),
               child: Text(
-                '$label: $note',
+                said,
                 style: Cc.small(widget.compact ? 14 : 16, color: Cc.text),
               ),
             ),
       ],
     );
   }
+
+  /// What a small tile has no room for, said under the grid (a finger or
+  /// a controller has no tooltip): why a choice is greyed out, or a long
+  /// name (null: the tile says it all).
+  String? _saidOf(Choice c) => switch (c.note) {
+    final note? => '${c.label}: $note',
+    null => widget.compact && c.label.length > 22 ? c.label : null,
+  };
 
   Widget _picker(PickerLayer l, ColourRow r) {
     final rows = nav.pickerRows(l, r);
@@ -1139,7 +1145,15 @@ class RowTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                GestureDetector(onTap: onPoint, child: label),
+                GestureDetector(
+                  onTap: onPoint,
+                  // (A long name a little smaller, not cut off.)
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: label,
+                  ),
+                ),
                 const SizedBox(height: 1),
                 // (Finger sized for fingers; with a controller the rows
                 // are shorter, so more of them show.)
