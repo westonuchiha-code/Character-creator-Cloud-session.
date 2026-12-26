@@ -1579,7 +1579,7 @@ Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
 Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
-Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops.**
+Healing & cures, Repairs & supplies, Key items, Scrap, Monster drops, Materials & valuables.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -1661,6 +1661,11 @@ Each family has its own categories:
     blob), Spider silk, Venom sac, Shell plate, Stinger, Spore pouch,
     Feather, Scale, Machine eye. Each exports which kinds of monster
     might drop it.
+  - **Materials & valuables** (to craft with or sell): Ore lump and Ingot
+    (iron, copper, silver, gold, star metal), Bolt of cloth, Leather roll,
+    Wood bundle, Rope coil; Statuette, Goblet, Crown, Coin pouch, Pearl in
+    its shell, Pocket watch, Music box, Camera (also clear), Rare trading
+    card, Gold record.
   - Every plain item also exports a **suggestion** a game may ignore: what
     it is for (use, material, valuable, equip, key item), how rare (1 to
     5) and which monsters might drop it. Prices and effects are the

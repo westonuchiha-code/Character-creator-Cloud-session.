@@ -288,6 +288,20 @@ void _batWing(PlainBuild b) {
     cap0: skin,
     cap1: skin,
   );
+  // (The arm bone stands proud along its leading edge, to the wrist and
+  // on down the first finger.)
+  pipe(
+    b.s,
+    [
+      v3(-0.066, 0.0062, -0.012),
+      v3(-0.022, 0.0062, -0.034),
+      v3(0.03, 0.0056, -0.034),
+    ],
+    0.003,
+    b.mat('leather', c[1], w: 8, h: 16, edge: 'none'),
+    sides: 5,
+    radii: const [0.003, 0.0028, 0.0018],
+  );
   b.hold = v3(-0.06, 0.0015, 0);
   b.holdRadius = 0.01;
 }
@@ -778,6 +792,15 @@ void _feather(PlainBuild b) {
     sides: 4,
     radii: const [0.0013, 0.0013, 0.0006],
   );
+  // (Its shaft stands proud down the vane.)
+  pipe(
+    b.s,
+    [v3(x0 + 0.001, 0.0031, 0), v3(0.02, 0.0031, 0), v3(x1 - 0.012, 0.0028, 0)],
+    0.0014,
+    b.mat('plastic', c[2], w: 8, h: 16, edge: 'none'),
+    sides: 4,
+    radii: const [0.0014, 0.0012, 0.0008],
+  );
   b.hold = v3(x0 - 0.012, 0.0013, 0);
   b.holdRadius = 0.004;
   b.points['quill'] = v3(x0 - 0.03, 0.0013, 0.002);
@@ -810,7 +833,7 @@ void _scale(PlainBuild b) {
       (-0.027, -0.01),
       (-0.027, 0.014),
     ],
-    const [(0, 0.93), (0.003, 1), (0.0075, 0.8)],
+    const [(0, 0.93), (0.003, 1), (0.0058, 0.93), (0.0075, 0.8)],
     frameUp(),
     about: (0, 0.02),
     side: b.mat('foil', shade(c[0], 0.7), w: 16, h: 8, edge: 'none'),

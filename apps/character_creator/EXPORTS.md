@@ -3320,7 +3320,8 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 Things a game needs one or two models of, not a maker of their own
 (package `item_kit`: `plain_items.dart`, `plain_build.dart`): healing and
 cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`), scrap to collect or sell (family `scrap`), what monsters leave behind
-(family `drop`). Each kind is one model with its colourways and a
+(family `drop`), materials and valuables to craft with or sell (family
+`material`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -3335,14 +3336,14 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop` |
+| `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material` |
 | `kind` | the model (below) |
-| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
 | `restsOn` | `base` (stands) or `side` (lies flat) |
-| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card`, `paper`, `bone`, `fur`, `skin`, `jelly`, `flesh`, `shell`, `feather`, `scale` |
+| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card`, `paper`, `bone`, `fur`, `skin`, `jelly`, `flesh`, `shell`, `feather`, `scale`, `stone`, `wood`, `rope` |
 | `suggest` | suggestions a game may ignore (below): `role`, `rarity`, `rarityName`, `droppedBy` |
 | `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
 | `bounds`, `size` | the item's real box, metres |
@@ -3463,6 +3464,32 @@ texture. The border, back and wear stay as exported.
 | `feather` | a flight feather with its quill | 15 cm | `white`, `crow`, `fire`, `teal` | bird; 1; `quill` |
 | `scale` | one big scale, a keel down it | 54 x 68 mm | `green`, `blue`, `gold`, `holo` | reptile; 3 |
 | `eyeLens` | a machine's eye: a lens under glass in its housing, a cut cable | 53 mm across | `red`, `blue`, `green`, `amber` | machine; 3; `lens` |
+
+**Materials and valuables (`material`)**
+
+The first six are `suggest.role` `material` (`use`: `craft`); the rest
+are `valuable` (`use`: `sell`).
+
+| `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
+|--------|------|------|--------------------------|----------------------------------|
+| `ore` | a broken lump of rock, seams of metal in it, a chip beside it | 10 cm | `iron`, `copper`, `silver`, `gold`, `star` | 1 |
+| `ingot` | a poured bar, its mark and fineness sunk in the top | 100 x 46 x 24 mm | `iron`, `copper`, `silver`, `gold`, `star` | 2 |
+| `cloth` | a flat bolt of cloth in a paper band, its end pulled out | 17 x 11 cm | `stripe`, `check`, `denim`, `dots` | 1; `metres`: 5 |
+| `leather` | a hide rolled up and strapped, on its end | 12 cm tall | `tan`, `black`, `red`, `blue` | 2 |
+| `wood` | three logs bound with two ropes | 16 x 9 cm | `oak`, `birch`, `cherry`, `blue` | 1; `logs`: 3 |
+| `rope` | a rope coiled in a stack, its whipped end let down | 12 cm across | `hemp`, `climb`, `hazard`, `sea` | 1; `metres`: 20 |
+| `statuette` | a little idol with a big round head, on a plinth | 12 cm tall | `gold`, `jade`, `rose`, `onyx` | 4 |
+| `goblet` | a stemmed cup, a band of gems, filled to the brim | 10 cm tall | `gold`, `silver`, `copper`, `black` | 3 |
+| `crown` | a band with five points, a gem under each | 11 cm across | `gold`, `silver`, `rose`, `black` | 5; `wornOn`: `head` |
+| `coinPouch` | a tied pouch, coins in its mouth, three fallen out | 11 cm | `brown`, `red`, `purple`, `green` | 2; `holds`: `coins` |
+| `pearl` | a ribbed shell hinged open, the pearl on its lower half | 8 cm | `white`, `black`, `pink`, `gold` | 4; `pearl` |
+| `watch` | a pocket watch on its back: winder, bow and chain | 52 mm across | `gold`, `silver`, `copper`, `black` | 3; `winder` |
+| `musicBox` | lid open on a mirror, the pinned drum and comb, a crank | 10 x 7 cm | `walnut`, `white`, `pink`, `teal` | 3; `plays`: `tune`; `crank` |
+| `camera` | a compact camera: big lens, flash, grip, button | 112 x 64 x 34 mm | `black`, `silver`, `yellow`, `pink`, `clear` (clear) | 3; `lens`, `button` |
+| `card` | a rare foil trading card, a horned little creature on it | 63 x 88 mm | `holo`, `gold`, `toxic`, `shadow` | 4; `number`: `1/9` |
+| `record` | an award record: grooves, a light across them, its label | 30 cm | `gold`, `platinum`, `rose`, `ice` | 4; `award`: true |
+
+The clear camera shows its board, film and flash capacitor (`inside`).
 
 The slime jelly's shell is clear (`shell`, with `inside`); the slime jar
 and the machine eye have a glass `shell` in every colourway.

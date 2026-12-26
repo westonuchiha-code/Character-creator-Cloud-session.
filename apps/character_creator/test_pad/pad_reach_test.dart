@@ -742,6 +742,7 @@ void main() {
       ('keyitem', ['Photograph', 'Hand radio (clear ice)']),
       ('scrap', ['Gear', 'Old piston']),
       ('drop', ['Fang', 'Slime jelly']),
+      ('material', ['Ore lump', 'Camera (clear grape)']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {
