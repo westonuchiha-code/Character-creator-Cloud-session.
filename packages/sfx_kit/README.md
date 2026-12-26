@@ -1,0 +1,176 @@
+# sfx_kit: the sound effects library
+
+Sound effects for the games made with the suite (a JRPG first, then a
+car racing game), built entirely in code with our own tools: no
+downloaded or sampled sound. Pure Dart; uses `fx_kit` (reverb, echo,
+chorus, compressor), `chip_synth` (real chip voices for the chip
+versions) and `mp3_kit` (the listening demos).
+
+Sound effects only: no music, no soundtrack.
+
+## How a sound is made
+
+Each sound is a **recipe** (`Sfx` in `lib/src/sounds/*.dart`): a name,
+what it is for, what in our exports it fits, and a function that builds
+it in layers from how the real thing makes its noise: the first click,
+the body, the tail. The parts are in `lib/src/dsp.dart` (noise, band
+limited oscillators, FM, struck modes for metal, wood and glass,
+filters that sweep, envelopes, scattered grains for rain and gravel, a
+throat for creatures) and `lib/src/sounds/common.dart` (glass, coin,
+pluck, whoosh, thump, the chip player).
+
+Recipes are kept in git; audio is rendered on export. The same recipe,
+take and seed give the same samples every time.
+
+**Knobs** (every recipe): `pitch` (higher / lower), `size` (a bigger
+thing: lower and ringing longer), `length` (a longer tail).
+**Takes**: sounds heard over and over (steps, hits, text blips) have
+several takes that differ on purpose, not one sample repeated.
+
+```dart
+final r = render(sfxByName('ui_confirm')!, variation: 0, pitch: 1.1);
+r.channels; // Float64List per channel, 44.1 kHz, -1..1
+```
+
+## Export
+
+    cd packages/sfx_kit
+    dart run sfx_kit:export <folder>            # everything
+    dart run sfx_kit:export <folder> ui battle  # some groups or names
+
+writes `<group>/<name>_NN.wav` (16 bit, 44.1 kHz, mono; stereo only for
+place loops; loops carry a `smpl` chunk) and `sfx.json`:
+
+| field | what |
+|---|---|
+| `format` | `"sfx-library/1"` |
+| `sampleRate`, `bits`, `seed` | 44100, 16, the seed it was rendered with |
+| `groups` | each group's `about` and `usualLoudness` |
+| `fitKinds` | for each kind of fit, where in the repo its names are defined |
+| `sounds[]` | `name`, `group`, `about` (what it is and is for), `channels`, `loop`, `fits`, `variations`, and extra facts (`chip`: which chip; engine loops: `rpm`, `engine`) |
+| `sounds[].fits[]` | `{kind, name, when?}`: something we already export that the sound goes with, by the name it has there: `move` (a character clip), `effect` (a vfx_kit effect), `monster` / `monsterClip`, `roomSound` (a room object's `sound.clip`), `roomObject`, `roomState`, `ground`, `item`, `ui` (a Game UI piece), `ride`, `car`, `weapon` |
+| `sounds[].variations[]` | `file`, `seconds`, `samples`, `loudness`, `peakDb`, `centreHz`; loops: `loopStart`, `loopEnd` (samples; the whole file) |
+
+The game decides when to play what: `fits` is the hint for the person
+or AI wiring a game up (the `walk` clip plays `step_*` by the ground it
+is on; the effect `hit_spark` goes with a `battle_hit_*`).
+
+Loudness is in dB like a loudness meter's LUFS (the loudest 200 ms of a
+one-shot, the whole of a loop). Groups sit at different levels on
+purpose (menus under battle, place loops under everything), so a game
+can play the files as they are. No sample goes above -1 dB.
+
+## Checks
+
+`dart test` renders every sound and checks what numbers can check: no
+clipping, loudness at its group's level, no click at the start or end,
+silence trimmed, a fitting length, loops joining without a bump or a
+level step, takes that really differ, the same seed giving the same
+sound, the knobs doing what they say, every WAV reading back as the
+manifest says, and every name in `fits` really existing in the export
+it names. **The numbers pass; only ears decide whether a sound is
+good.**
+
+Tools: `dart run tool/demo.dart <folder> <group>` makes one MP3 of a
+group with its numbered list and a sheet of waveforms and spectrograms;
+`dart run tool/report.dart <group>` prints each sound's numbers.
+
+## The plan: what needs a sound
+
+What the suite already makes that will need sound, most useful for a
+JRPG first. One batch a group, in this order.
+
+1. **Menus and dialogue** (`ui_*`): Game UI pieces (`select_bar`,
+   `button`, `checkbox`, `toggle`, `window`, `arrow_target`,
+   `turn_slot`, `bar_fill`, `race_start_lights`), text blips for the
+   `talk` clip in several voices, the level up, save, buy, sell, coin
+   and item stings (effects `level_up`, `save_point_glow`,
+   `coin_burst`, `item_pickup`, `treasure_sparkle`), battle start
+   (`battleEnter`). Chip versions of the main ones.
+2. **Battle** (`battle_*`): swings by weapon size for `attack`,
+   `special`, `swordCut`, `punch`, `kick` and the limit breaks' `hit`
+   events; hits on flesh, metal, wood and stone (effects `sword_slash`,
+   `heavy_slash`, `pierce`, `blunt_hit`, `punch_impact`, `kick_impact`,
+   `hit_spark`); block, parry, critical, miss, counter (`shield_block`,
+   `parry_clang`, `crit_star_burst`, `miss_whiff`, `counter_flash`);
+   `ko`, `revive`, `flee`; guns, reload, explosions
+   (`bomb_throw_explosion`); item use (`useItem`, `throwItem`,
+   `drinkPotion`).
+3. **Magic** (`magic_*`): a charge loop (`castChant`), a cast and an
+   impact for each element the effects have (fire, ice, lightning,
+   water, wind, earth, holy, dark, poison), heal, barrier, revive,
+   buff, debuff, the status effects (`poison_bubbles`, `sleep_zzz`,
+   `stun_stars`, `confuse_swirl`, `burn_embers`, `freeze_frost`),
+   vape smoke (`smoke_jet`, `smoke_puff`), summons, energy attacks.
+4. **Steps and body** (`step_*`, `body_*`): steps on concrete, wood,
+   grass, sand, gravel, water, metal, carpet, snow for `walk`, `run`
+   and the rest; `jump`, `land`, rolls and slides (`dodgeSlide`,
+   `runStop`), cloth, ladders and ledges, falling down (`ko`).
+5. **World** (`world_*`): doors, chests (`openChest`), switches,
+   levers, lifts, locks and keys, vending and arcade machines (the
+   room objects' `sound` clips `arcade`, `boombox`, `cdplayer`,
+   `remote`, `tape`, `hifi`), fences and walls that break, pushing a
+   block (`push`, `pull`).
+6. **Creatures** (`creature_*`): a voice for each Monster Creator kind
+   (spider, bat, rat, slime, scorpion / crab, mushroom) for their
+   `attack`, `hit`, `ko` and idle clips, plus dog and cat sounds.
+7. **Places** (`place_*`, stereo loops): rain, wind, crickets, city
+   hum, dungeon drips, indoor room tone, beach, snow wind, fire;
+   thunder one-shots.
+8. **Boards and cars** (`board_*`, `car_*`): skateboard roll, ollie
+   pop and land, grind, snowboard carve; engine loops for each engine
+   `soundClass` (`triple`, `tripleTurbo`, `fourTurbo`, `electric`) at
+   several revs, tyre squeal and skid by ground, boost, gear shift,
+   turbo blow-off, crashes by damage stage, horn, door.
+
+## The sounds
+
+### Menus and dialogue (`ui_*`)
+
+| name | takes | what |
+|---|---|---|
+| `ui_move` | 3 | Cursor moves one step in a menu: a soft wooden tick. |
+| `ui_move_page` | 2 | Changes page or tab: a quick paper-like flick and a tick. |
+| `ui_confirm` | 1 | Confirm / OK: a button click, then two glass notes going up. |
+| `ui_confirm_big` | 1 | A big yes (start game, accept a quest): a rising swell into a bright chord. |
+| `ui_cancel` | 1 | Cancel / back: the confirm turned round, two darker notes going down, softer. |
+| `ui_error` | 1 | Not allowed (no money, greyed-out choice): two dull low buzzes, like a hand refused. |
+| `ui_open` | 1 | A window or menu opens: air rushing up into a small glass ping. |
+| `ui_close` | 1 | A window or menu closes: the air falling away and a low tap. |
+| `ui_toggle_on` | 1 | A switch or checkbox turned on: a click and a small note up. |
+| `ui_toggle_off` | 1 | A switch or checkbox turned off: the click and a small note down. |
+| `ui_slider` | 3 | A slider or number moving one notch. Raise the pitch knob with the value for a rising run. |
+| `ui_target` | 2 | Picking a target in battle: a sharper, glassier tick than the menu cursor. |
+| `ui_turn_ready` | 1 | A fighter's turn comes up: one clear ding with an octave above. |
+| `ui_text_low` | 6 | Dialogue text blip, a deep voice: a tiny spoken vowel a letter. The takes are different vowels: play them in random order. |
+| `ui_text_mid` | 6 | Dialogue text blip, an everyday voice: a tiny spoken vowel a letter. The takes are different vowels: play them in random order. |
+| `ui_text_high` | 6 | Dialogue text blip, a child or small creature: a tiny spoken vowel a letter. The takes are different vowels: play them in random order. |
+| `ui_text_type` | 5 | Text typed out by a machine or a narrator: a small key tap a letter. |
+| `ui_text_robot` | 5 | Text blip for a robot or a computer screen: a short buzzy tone, the takes on different notes. |
+| `ui_text_next` | 1 | Dialogue moves on to the next box: a soft pluck. |
+| `ui_level_up` | 1 | Level up: bell notes running up into a held bright chord with sparkle falling off it. A sting, not a tune. |
+| `ui_save` | 1 | Game saved: three quick data chirps, then a warm two-note chime. |
+| `ui_load` | 1 | Game loaded / continue: the save chime the other way round, ending on the higher note. |
+| `ui_buy` | 2 | Bought something: coins poured out, a till drawer and its bell. |
+| `ui_sell` | 2 | Sold something: a handful of coins dropped into a palm. |
+| `ui_coin` | 4 | One coin picked up: a single bright ring. |
+| `ui_item_get` | 1 | Got an item: four glass notes skipping upward and a little sparkle. |
+| `ui_item_rare` | 1 | Got something important (a key item, a rare drop): a swell, a full bright chord and a long shimmer. |
+| `ui_equip` | 2 | Putting gear on: cloth pulled over, then a buckle snapping shut. |
+| `ui_unequip` | 2 | Taking gear off: the buckle let go, then cloth sliding away. |
+| `ui_notify` | 1 | Something new to look at (a quest, a message): two soft bells with one echo. |
+| `ui_quest_done` | 1 | A quest or goal finished: three notes up to a chord, with sparkle. Shorter than the level up. |
+| `ui_pause` | 1 | Game paused: a soft low note dipping down, as if the sound were held under a hand. |
+| `ui_unpause` | 1 | Game goes on: the same note opening back up. |
+| `ui_encounter` | 2 | A battle begins: air sucked in fast, a slam, and steel shimmer ringing off it. |
+| `ui_count_beep` | 1 | A countdown light: one plain beep (3, 2, 1) with the relay click of the lamp. |
+| `ui_count_go` | 1 | The countdown ends (GO): the beep an octave up, held longer, with a ring. |
+| `ui_tally` | 6 | Numbers counting up (experience, money, score): one small tick; the takes step upward so a run of them climbs. |
+| `ui_move_chip` | 1 | Cursor move on a Game Boy pulse channel. |
+| `ui_confirm_chip` | 1 | Confirm on a Game Boy pulse channel: two notes up. |
+| `ui_cancel_chip` | 1 | Cancel on a Game Boy pulse channel: two notes down. |
+| `ui_error_chip` | 1 | Not allowed, on an NES pulse channel: two low buzzes. |
+| `ui_coin_chip` | 1 | A coin on a Game Boy pulse channel: three quick notes climbing. |
+| `ui_item_get_chip` | 1 | Item got, on an NES pulse channel: a fast run up five notes. |
+| `ui_level_up_chip` | 1 | Level up on an NES pulse channel: a run up two octaves and a held trill. |
+| `ui_text_chip` | 4 | Dialogue text blip on the Game Boy wave channel; the takes are on different notes. |

@@ -487,6 +487,30 @@ as written and shown as no look. Read back from the files in
 Review sheets: `packages/lighting_kit/tool/look_sheet_test.dart`; small
 copies in `packages/lighting_kit/doc/sheets/`.
 
+## Sound effects (`sfx.json` + WAV files)
+
+The sound effects library (`packages/sfx_kit`): every sound is a recipe
+in code (no sampled or downloaded sound), rendered on export.
+
+    cd packages/sfx_kit
+    dart run sfx_kit:export <folder> [group or name ...] [--seed=N]
+
+| Rule | Value |
+|------|-------|
+| Files | `<group>/<name>_NN.wav`, one a take (`ui/ui_confirm_01.wav`); `sfx.json` beside the group folders |
+| Audio | WAV, 16 bit PCM, 44.1 kHz, mono; stereo only for place loops (`place_*`) |
+| Loops | `loop: true` in the manifest; the whole file is the loop (`loopStart` 0, `loopEnd` = its samples; also a `smpl` chunk in the WAV). It joins itself: play it end to start with no crossfade |
+| Levels | no sample above -1 dB; each group at its own loudness (`groups.<id>.usualLoudness`), so the files can be played as they are; each take states its own `loudness` and `peakDb` |
+| Takes | a sound heard often has several (`variations`): pick one at random each time, never the same twice running |
+| What fits what | each sound's `fits`: `{kind, name, when?}`, the names our other exports already use: `move` (a character clip: `walk`), `effect` (a vfx_kit effect: `hit_spark`), `monster`, `monsterClip`, `roomSound` (a room object's `sound.clip`: `arcade`), `roomObject`, `roomState`, `ground`, `item`, `ui` (a Game UI piece: `button`), `ride`, `car` (an engine's `soundClass`), `weapon` |
+| Game choices | the game decides when to play what; nothing is wired in. A clip's `events` (`hit`, an effect cue) and the effect sidecars give the moments |
+| Knobs | not in the files: a game that wants a higher, bigger or longer version renders it itself with `render(sfx, pitch:, size:, length:, variation:, seed:)`, or just plays the WAV faster or slower |
+
+The manifest's fields, the list of sounds and the plan are in
+`packages/sfx_kit/README.md`. Read back by
+`packages/sfx_kit/test/library_test.dart` (every WAV against the
+manifest; every `fits` name looked up in the package that exports it).
+
 ## Still open (the owner decides)
 
 1. **No turn on `back` and `hip_*`.** They carry the character's axes

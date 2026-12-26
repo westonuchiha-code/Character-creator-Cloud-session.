@@ -3972,3 +3972,32 @@ used for its thumbnail and its PNG export (so a screenshot or a poster
 frame is taken under it), and named in its .glb (`extras.lighting`), so
 a game or a video knows which look it was shown in. A game can still use
 any other look of the set.
+
+## 24. Sound effects
+
+The suite has a sound effects library (`packages/sfx_kit`). It is not a
+page in the Creator yet: the sounds are made by a command and come out
+as WAV files a game can use.
+
+- **What is in it**: menus and dialogue first (cursor, confirm, cancel,
+  error, text blips in several voices, level up, save, buy, coins,
+  item get), then battle, magic, footsteps, doors and machines,
+  creatures, weather and places, boards and cars. The full list, with
+  what each sound is for, is in `packages/sfx_kit/README.md`.
+- **How they are made**: every sound is built in code from layers (a
+  click, a body, a tail), the way the real thing makes its noise. No
+  sound is downloaded or sampled. A few menu sounds also come as chip
+  versions (`_chip`), played on our Game Boy and NES chip voices.
+- **Takes**: sounds you hear again and again (steps, hits, text) have
+  several takes, so they never sound like one sample on repeat.
+- **Getting the files**: in `packages/sfx_kit`, run
+  `dart run sfx_kit:export <folder>`. You get a folder a group
+  (`ui`, `battle`, ...) of WAV files and one `sfx.json` that says what
+  every sound is, how long and loud it is, whether it loops, and which
+  of our moves, effects, items, room objects or UI pieces it fits.
+- **Hearing them**: `dart run tool/demo.dart <folder> <group>` makes
+  one MP3 with a group's sounds one after another and a numbered list.
+- **Changing a sound**: each has three knobs, `pitch`, `size` (a bigger
+  thing sounds lower and rings longer) and `length`. A sound's recipe
+  is a short piece of code in `packages/sfx_kit/lib/src/sounds/`.
+

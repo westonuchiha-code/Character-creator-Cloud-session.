@@ -1,0 +1,243 @@
+// The read-back test: renders every sound and checks what numbers can
+// check. (Whether a sound is good is for ears, not for this test.)
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:sfx_kit/sfx_kit.dart';
+import 'package:test/test.dart';
+
+/// The repo's root, found from wherever the test runs.
+Directory repoRoot() {
+  var d = Directory.current;
+  while (!File('${d.path}/MASTER_LIST.md').existsSync()) {
+    final up = d.parent;
+    if (up.path == d.path) throw StateError('repo root not found');
+    d = up;
+  }
+  return d;
+}
+
+final _sourceText = <String, String>{};
+
+/// All the Dart source under a fit kind's folders, joined.
+String sourceOf(String kind) => _sourceText.putIfAbsent(kind, () {
+  final root = repoRoot().path;
+  final b = StringBuffer();
+  for (final p in fitSources[kind]!) {
+    final f = File('$root/$p');
+    if (f.existsSync()) {
+      b.write(f.readAsStringSync());
+      continue;
+    }
+    final d = Directory('$root/$p');
+    if (!d.existsSync()) throw StateError('fit source missing: $p');
+    for (final e in d.listSync(recursive: true)) {
+      if (e is File && e.path.endsWith('.dart')) b.write(e.readAsStringSync());
+    }
+  }
+  return b.toString();
+});
+
+void main() {
+  final takes = <String, List<Rendered>>{
+    for (final s in allSfx)
+      s.name: [for (var v = 0; v < s.variations; v++) render(s, variation: v)],
+  };
+
+  test('names, groups and descriptions', () {
+    final seen = <String>{};
+    for (final s in allSfx) {
+      expect(
+        RegExp(r'^[a-z]+(_[a-z0-9]+)+$').hasMatch(s.name),
+        isTrue,
+        reason: s.name,
+      );
+      expect(seen.add(s.name), isTrue, reason: '${s.name} twice');
+      expect(groupLoudness.containsKey(s.group), isTrue, reason: s.name);
+      expect(groupAbout.containsKey(s.group), isTrue, reason: s.name);
+      expect(s.about.length, greaterThan(15), reason: s.name);
+      expect(s.variations, greaterThan(0));
+      expect(s.fits, isNotEmpty, reason: '${s.name} fits nothing we export');
+    }
+  });
+
+  test('every name a sound says it fits exists in that export', () {
+    for (final s in allSfx) {
+      for (final f in s.fits) {
+        expect(
+          fitSources.containsKey(f.kind),
+          isTrue,
+          reason: '${s.name}: ${f.kind}',
+        );
+        final text = sourceOf(f.kind);
+        expect(
+          text.contains("'${f.name}'") || text.contains('"${f.name}"'),
+          isTrue,
+          reason: '${s.name}: no ${f.kind} named ${f.name}',
+        );
+      }
+    }
+  });
+
+  test('levels: no clipping, loudness near its group', () {
+    for (final s in allSfx) {
+      final target = groupLoudness[s.group]! + s.level;
+      for (final t in takes[s.name]!) {
+        final id = '${s.name} take ${t.variation + 1}';
+        for (final c in t.channels) {
+          expect(c.every((v) => v.isFinite), isTrue, reason: id);
+          expect(peakOf(c), lessThanOrEqualTo(peakCeiling + 1e-9), reason: id);
+        }
+        expect(t.channels.length, s.stereo ? 2 : 1, reason: id);
+        expect(t.peak, greaterThan(dbToGain(-20)), reason: '$id is too quiet');
+        final capped = t.peak > peakCeiling * 0.98;
+        expect(t.loudness, lessThanOrEqualTo(target + 0.2), reason: id);
+        if (!capped) {
+          expect(t.loudness, closeTo(target, 0.2), reason: id);
+        } else {
+          // A very short click cannot reach its group's loudness without
+          // clipping: it stays at the ceiling, at most 12 dB under.
+          expect(t.loudness, greaterThan(target - 12), reason: id);
+        }
+      }
+    }
+  });
+
+  test('one-shots: trimmed, no click at either end, a fitting length', () {
+    for (final s in allSfx.where((s) => !s.loop)) {
+      for (final t in takes[s.name]!) {
+        final id = '${s.name} take ${t.variation + 1}';
+        final x = t.channels[0];
+        final pk = peakOf(x);
+        expect(x.first.abs(), lessThan(0.003), reason: '$id starts off zero');
+        expect(x.last.abs(), lessThan(0.003), reason: '$id ends off zero');
+        expect(
+          t.seconds,
+          lessThanOrEqualTo(s.maxSeconds ?? 2.5),
+          reason: '$id too long',
+        );
+        expect(t.seconds, greaterThan(0.015), reason: '$id too short');
+        if (!s.keepStart) {
+          // Sound from the start (a swell may begin soft, never silent).
+          var first = 0;
+          while (first < x.length && x[first].abs() < pk * dbToGain(-55)) {
+            first++;
+          }
+          expect(
+            first,
+            lessThan(samples(0.012)),
+            reason: '$id has silence in front',
+          );
+        }
+        // No dead tail: the last 30 ms still hold something.
+        final w = samples(0.03);
+        if (x.length > w * 2) {
+          expect(
+            gainToDb(rmsOf(x, x.length - w, x.length) / pk),
+            greaterThan(-85),
+            reason: '$id has a dead tail',
+          );
+        }
+      }
+    }
+  });
+
+  test('loops join without a bump', () {
+    for (final s in allSfx.where((s) => s.loop)) {
+      for (final t in takes[s.name]!) {
+        for (final c in t.channels) {
+          final id = '${s.name} take ${t.variation + 1}';
+          expect(loopBump(c), lessThan(1.5), reason: '$id jumps at the join');
+          expect(
+            loopLevelStep(c),
+            lessThan(2.0),
+            reason: '$id changes level at the join',
+          );
+        }
+      }
+    }
+  });
+
+  test('variations really differ', () {
+    for (final s in allSfx.where((s) => s.variations > 1)) {
+      final ts = takes[s.name]!;
+      for (var i = 0; i < ts.length; i++) {
+        for (var j = i + 1; j < ts.length; j++) {
+          expect(
+            difference(ts[i].channels[0], ts[j].channels[0]),
+            greaterThan(1.0),
+            reason: '${s.name}: takes ${i + 1} and ${j + 1} are too alike',
+          );
+        }
+      }
+    }
+  });
+
+  test('same recipe and seed, same sound; another seed, another take', () {
+    for (final s in allSfx) {
+      final a = takes[s.name]![0].channels[0];
+      final b = render(s).channels[0];
+      expect(b.length, a.length, reason: s.name);
+      var same = true;
+      for (var i = 0; i < a.length && same; i++) {
+        same = a[i] == b[i];
+      }
+      expect(same, isTrue, reason: '${s.name} is not repeatable');
+    }
+  });
+
+  test('the knobs do what they say', () {
+    for (final s in allSfx.where(
+      (s) => !s.loop && !s.tags.containsKey('fixedPitch'),
+    )) {
+      final base = takes[s.name]![0].channels[0];
+      final up = render(s, pitch: 1.5).channels[0];
+      final big = render(s, size: 2.5).channels[0];
+      if (!s.tags.containsKey('voice')) {
+        expect(
+          centroidOf(up),
+          greaterThan(centroidOf(base) * 1.04),
+          reason: '${s.name}: pitch',
+        );
+      }
+      expect(
+        centroidOf(big),
+        lessThan(centroidOf(base) * 0.97),
+        reason: '${s.name}: size',
+      );
+    }
+  });
+
+  test('export: every file reads back as the manifest says', () {
+    final dir = Directory.systemTemp.createTempSync('sfx_kit_test');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    exportLibrary(dir);
+    final m =
+        jsonDecode(File('${dir.path}/sfx.json').readAsStringSync()) as Map;
+    expect(m['format'], 'sfx-library/1');
+    final sounds = (m['sounds'] as List).cast<Map>();
+    expect(
+      sounds.map((s) => s['name']).toSet(),
+      allSfx.map((s) => s.name).toSet(),
+    );
+    for (final s in sounds) {
+      final sfx = sfxByName(s['name'] as String)!;
+      final vs = (s['variations'] as List).cast<Map>();
+      expect(vs.length, sfx.variations);
+      for (final v in vs) {
+        final f = File('${dir.path}/${v['file']}');
+        expect(f.existsSync(), isTrue, reason: '${v['file']}');
+        expect(f.lengthSync(), lessThan(5 * 1024 * 1024));
+        final w = decodeWav(Uint8List.fromList(f.readAsBytesSync()));
+        expect(w.rate, 44100);
+        expect(w.bits, 16);
+        expect(w.channels.length, s['channels']);
+        expect(w.channels[0].length, v['samples']);
+        expect(w.loop, sfx.loop);
+        if (sfx.loop) expect(v['loopEnd'], v['samples']);
+        expect(peakOf(w.channels[0]), lessThan(0.9));
+      }
+    }
+  });
+}

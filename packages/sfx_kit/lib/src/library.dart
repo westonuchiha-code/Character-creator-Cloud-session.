@@ -1,0 +1,26 @@
+// Every sound in the library, in the order the groups were made.
+import 'sound.dart';
+import 'sounds/ui.dart';
+
+final List<Sfx> allSfx = [...uiSounds];
+
+Sfx? sfxByName(String name) {
+  for (final s in allSfx) {
+    if (s.name == name) return s;
+  }
+  return null;
+}
+
+/// What each group is, for the manifest and the manual.
+const groupAbout = <String, String>{
+  'ui': 'Menus and dialogue',
+  'battle': 'Battle: swings, hits, guards, guns, explosions',
+  'magic': 'Magic by element, healing, buffs and status',
+  'step': 'Footsteps by floor',
+  'body': 'Body sounds: jumps, landings, rolls, cloth',
+  'world': 'Doors, chests, switches and machines',
+  'creature': 'Monsters and animals',
+  'place': 'Weather and place loops',
+  'board': 'Skateboards and snowboards',
+  'car': 'Cars',
+};
