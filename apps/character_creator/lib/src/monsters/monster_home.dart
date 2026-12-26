@@ -538,6 +538,14 @@ class MonsterHomeState extends State<MonsterHome>
     'moves': 'Moving room',
   };
 
+  static const _junkDogViewNames = <String, String>{
+    'face': 'Face',
+    'side': 'Side',
+    'back': 'Tail and haunches',
+    'top': 'From above',
+    'moves': 'Moving room',
+  };
+
   static const _mushroomViewNames = <String, String>{
     'cap': 'Cap from above',
     'under': 'Under the cap',
@@ -559,6 +567,7 @@ class MonsterHomeState extends State<MonsterHome>
           'scorpionCrab' => _scorpionCrabViewNames[v],
           'mushroom' => _mushroomViewNames[v],
           'junkApe' => _junkApeViewNames[v],
+          'junkDog' => _junkDogViewNames[v],
           _ => null,
         } ??
         _viewNames[v] ??
@@ -664,7 +673,9 @@ class MonsterHomeState extends State<MonsterHome>
         ? '${wings?.valueIn(d).toStringAsFixed(2)} m long'
         : ctl.type.id == 'slime'
         ? '${_slimeHeight(d).toStringAsFixed(2)} m tall'
-        : '${wings?.valueIn(d).toStringAsFixed(2)} m wings';
+        : wings == null
+        ? ctl.type.label
+        : '${wings.valueIn(d).toStringAsFixed(2)} m wings';
     return inputScope(
       child: Focus(
         focusNode: _root,

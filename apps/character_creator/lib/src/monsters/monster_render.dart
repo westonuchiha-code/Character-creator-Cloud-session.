@@ -87,6 +87,7 @@ Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'scorpionCrab') return _scorpionCrabShots(m);
   if (m.design.type == 'mushroom') return _mushroomShots(m);
   if (m.design.type == 'junkApe') return _junkApeShots(m);
+  if (m.design.type == 'junkDog') return _junkDogShots(m);
   final (lo, hi) = m.bounds;
   final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.35, (lo.z + hi.z) / 2);
   final span = math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y)) * 1.05;
@@ -340,6 +341,25 @@ Map<String, MonsterShot> _junkApeShots(MonsterModel m) {
     'back': MonsterShot(mid, span, -0.35, math.pi - 0.6),
     'top': MonsterShot(mid, span, -1.15, 0.35),
     'moves': MonsterShot(Vector3(0, d.y * 0.4, 0), span * 1.75, -0.2, 0.7),
+  };
+}
+
+/// The junkyard dog's shots: 'full' (front three-quarter), 'face',
+/// 'side', 'back' (its tail and haunches), 'top' and 'moves' (room to
+/// leap and fall apart).
+Map<String, MonsterShot> _junkDogShots(MonsterModel m) {
+  final (lo, hi) = m.bounds;
+  final mid = (lo + hi) / 2;
+  final d = hi - lo;
+  final span = math.max(d.y, d.z) * 1.1;
+  final head = m.joint('head').bind;
+  return {
+    'full': MonsterShot(mid, span, -0.18, 0.6),
+    'face': MonsterShot(head + Vector3(0, 0.02, 0.2), d.y * 0.6, -0.05, 0.5),
+    'side': MonsterShot(mid, span, -0.1, math.pi / 2 - 0.15),
+    'back': MonsterShot(mid, span, -0.25, math.pi - 0.6),
+    'top': MonsterShot(mid, span, -1.15, 0.35),
+    'moves': MonsterShot(Vector3(0, d.y * 0.4, 0), span * 1.75, -0.25, 0.7),
   };
 }
 
