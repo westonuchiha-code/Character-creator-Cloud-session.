@@ -716,8 +716,9 @@ void main() {
       return s;
     }
 
-    for (final fx in moreEffects) {
-      if (fx.frames < 2) continue;
+    // Every loop there is; the one-shots of this batch.
+    for (final fx in vfxLibrary) {
+      if (fx.frames < 2 || !fx.loop && !moreEffects.contains(fx)) continue;
       final f = renderFrames(fx, size: drawnFrameSize(fx));
       if (fx.loop) {
         final steps = [
