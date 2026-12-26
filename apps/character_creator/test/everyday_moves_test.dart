@@ -711,6 +711,124 @@ void main() {
             }
           }
         }
+        // Scene beats: each does what its name says.
+        if (e.group == 'townBeats') {
+          Vector3 at(String j, double t) {
+            restPose(c);
+            clip.apply(t);
+            return _worlds(c)[j]!.getTranslation() / k;
+          }
+
+          switch (e.id) {
+            case 'pointWay':
+              // (the arm out to her left at shoulder height)
+              expect(
+                at('handL', 1.6).x,
+                greaterThan(at('upperArmL', 1.6).x + 0.25),
+                reason: why,
+              );
+              expect(
+                (at('handL', 1.6).y - at('upperArmL', 1.6).y).abs(),
+                lessThan(0.12),
+                reason: why,
+              );
+            case 'surpriseBack':
+              expect(
+                at('footR', 1.0).z,
+                lessThan(at('footR', 0).z - 0.2),
+                reason: why,
+              );
+              expect(
+                at('hips', 1.0).z,
+                lessThan(at('hips', 0).z - 0.1),
+                reason: why,
+              );
+              expect(
+                (at('footR', 2.59).z - at('footR', 0).z).abs(),
+                lessThan(0.01),
+                reason: why,
+              );
+            case 'lookUpHuge':
+              expect(
+                at('head', 3.0).z,
+                lessThan(at('head', 0).z - 0.08),
+                reason: why,
+              );
+            case 'lookDownEdge':
+              expect(
+                at('head', 2.4).z,
+                greaterThan(at('head', 0).z + 0.15),
+                reason: why,
+              );
+              expect(
+                at('hips', 2.4).z,
+                lessThan(at('hips', 0).z),
+                reason: '$why: hips back',
+              );
+            case 'kneelToChild' || 'kneelChildTalk':
+              // (the right knee down by the left foot's height, well
+              // under where it is standing)
+              final t = e.id == 'kneelToChild' ? e.duration - 0.01 : 1.0;
+              restPose(c);
+              final stood = _worlds(c)['lowerLegR']!.getTranslation().y / k;
+              expect(
+                at('lowerLegR', t).y,
+                lessThan(stood * 0.6),
+                reason: '$why: the knee down',
+              );
+              expect(
+                at('lowerLegR', t).y,
+                lessThan(at('lowerLegL', t).y - 0.1),
+                reason: '$why: the other knee up',
+              );
+            case 'kneelChildUp':
+              restPose(c);
+              final stood = _worlds(c)['lowerLegR']!.getTranslation().y / k;
+              expect(at('lowerLegR', 0).y, lessThan(stood * 0.6), reason: why);
+              expect(
+                at('lowerLegR', e.duration - 0.01).y,
+                greaterThan(stood * 0.9),
+                reason: why,
+              );
+            case 'handToHeart':
+              expect(
+                at('handR', 1.7).y,
+                greaterThan(at('chest', 1.7).y - 0.06),
+                reason: why,
+              );
+              expect(
+                at('handR', 1.7).z,
+                greaterThan(at('chest', 1.7).z + 0.03),
+                reason: why,
+              );
+            case 'lookout' || 'wipeBrow':
+              final t = e.id == 'lookout' ? 3.0 : 1.8;
+              expect(
+                at('handR', t).y,
+                greaterThan(at('upperArmR', t).y + 0.05),
+                reason: why,
+              );
+            case 'shiverCold':
+              expect(
+                at('handR', 1).x,
+                greaterThan(at('handL', 1).x),
+                reason: '$why: hugged',
+              );
+            case 'cough':
+              expect(
+                (at('handR', 1.2) - at('head', 1.2)).length,
+                // (as near as the arm reaches: the shortest arms with the
+                // biggest head do not get all the way)
+                lessThan((at('handR', 0) - at('head', 0)).length * 0.85),
+                reason: '$why: the fist at the mouth',
+              );
+              expect(
+                at('head', 1.2).z,
+                greaterThan(at('head', 0).z + 0.04),
+                reason: why,
+              );
+          }
+        }
         // Shops: the hand that stays on the counter is on it; a wave is
         // up over the counter; what is handed over goes out over the far
         // side; the cloth stays at the glass; the spoon is over the pan.
