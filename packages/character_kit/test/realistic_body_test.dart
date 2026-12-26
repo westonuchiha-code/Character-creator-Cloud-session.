@@ -402,8 +402,8 @@ void main() {
           },
         };
         for (final MapEntry(key: name, value: d) in cases.entries) {
-          final f = _Glb(_export(d).glb);
-          final now = places(f);
+          final file = _export(d).glb;
+          final now = places(_Glb(file));
           expect(now.keys, base.keys, reason: name);
           var moved = 0.0;
           for (final k in base.keys) {
@@ -415,7 +415,7 @@ void main() {
             }
           }
           expect(moved, greaterThan(0.002), reason: name);
-          expect(realisticGlbDesign(_export(d).glb)!.toJson(), d.toJson());
+          expect(realisticGlbDesign(file)!.toJson(), d.toJson());
         }
         // Taller is taller, in the file.
         final tall = _Glb(

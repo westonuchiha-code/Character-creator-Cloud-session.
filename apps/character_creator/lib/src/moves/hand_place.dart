@@ -2084,7 +2084,9 @@ double _frontAt(
 
 /// Puts [arm]'s wrist at [wrist], the hand turned by [turn] (from how it
 /// hangs at rest), the elbow towards [pole], [by] of the way from where
-/// the keys have them (0: as keyed, 1: placed).
+/// the keys have them (0: as keyed, 1: placed). On the way there the wrist
+/// swings out by [round] at the most (halfway), so a hand coming from the
+/// side goes round the thigh, not through it.
 void _placeBy(
   _Arm arm,
   int i,
@@ -2095,6 +2097,7 @@ void _placeBy(
   double by, {
   required AnimationClip clip,
   required Node root,
+  Vector3? round,
 }) {
   if (by <= 0) return;
   final kw = w[arm.hand.name]!;
@@ -2110,6 +2113,7 @@ void _placeBy(
       ? pole
       : keyedPole.normalized() * (1 - by) + pole.normalized() * by;
   final want = at + (wrist - at) * by;
+  if (round != null) want.add(round * math.sin(math.pi * by.clamp(0.0, 1.0)));
   final hand = by >= 1 ? turn : _nlerpQ(kq, turn, by);
   // (The bones of a figure do not hang quite straight at rest: the wrist
   // lands a little off where it is sent; sent again that much further,
@@ -2248,6 +2252,7 @@ void _folded(
         e,
         clip: clip,
         root: root,
+        round: r.transformed(Vector3(s * 0.04, 0, 0.16) * reach),
       );
     }
   }

@@ -1718,10 +1718,11 @@ final _ladderTop = () {
   final s = _ladderAt(0);
   final hy = _track([
     (0, _hipsUp), (0.3, _hipsUp + 0.015), (0.7, 1.1), (1.1, 1.35), //
-    (1.5, 1.6), (1.8, 1.8), (2.2, 2.2), (2.6, h + _hipsUp), (d, h + _hipsUp),
+    (1.35, 1.6), (1.55, 1.72), (1.8, 1.82), (2.2, 2.2), (2.6, h + _hipsUp), //
+    (d, h + _hipsUp),
   ]);
   final hz = _track([
-    (0, 0), (1.1, 0), (1.5, 0.08), (1.8, 0.2), (2.2, 0.4), (2.6, onZ), //
+    (0, 0), (1.1, 0), (1.5, 0.05), (1.8, 0.2), (2.2, 0.4), (2.6, onZ), //
     (d, onZ),
   ]);
   final lean = _track([
@@ -1777,27 +1778,47 @@ final _ladderTop = () {
       final (rf, aR) = t < 1.8
           ? move(s.rf, rf1, 0.7, 1.1, t)
           : move(rf1, (-0.096, onY, onZ), 1.8, 2.3, t, over: true);
+      // (the left foot swings out to the side and over, its knee out: in
+      // front the leg would fold flat and the knee go through the chest)
+      final out = math.sin(math.pi * _rise(t, 1.2, 1.7));
+      final wide = _add(lf, (0.08 * out, 0, 0));
       final toeL = t < 1.2 ? 8 + 20 * aL : 8 * (1 - _rise(t, 1.2, 1.7));
       final toeR = t < 1.8 ? 8 + 20 * aR : 8 * (1 - _rise(t, 1.8, 2.3));
       // Both hands up onto the floor's edge.
       final (rh, oR) = move(s.rh, (-0.2, gripY, gripZ), 0, 0.45, t);
       final (lh, oL) = move(s.lh, (0.2, gripY, gripZ), 0.25, 0.6, t);
-      final p = _onLadder(
-        (s.at.$1, hy(t), hz(t)),
-        lf,
+      final hips = (s.at.$1, hy(t), hz(t));
+      // The left hand lets go first and swings out for balance, over the
+      // knee coming round under it; the right one bears on the edge, a
+      // little further out as the thigh under it straightens.
+      final free = _rise(t, 1.02, 1.36), bear = _rise(t, 1.15, 1.45);
+      final lh1 = (
+        lh.$1 + (0.46 - lh.$1) * free,
+        lh.$2 + (hips.$2 + 0.17 - lh.$2) * free,
+        lh.$3 + (hips.$3 + 0.2 - lh.$3) * free,
+      );
+      final rh1 = _add(rh, (-0.09 * bear, 0.03 * bear, -0.04 * bear));
+      final q = _onLadder(
+        hips,
+        wide,
         rf,
-        lh,
-        rh,
+        lh1,
+        rh1,
         toeL: toeL,
         toeR: toeR,
-        shutL: 1 - 0.8 * oL,
+        shutL: (1 - 0.8 * oL) * (1 - 0.7 * free),
         shutR: 1 - 0.8 * oR,
         sp: lean(t),
         neck: neck(t),
         head: head(t),
       );
+      final p = {
+        ...q,
+        if (t > 1.2)
+          ..._legKnee(hips, 1, wide, (1.7 * out, 0.4 * out, 1), toe: toeL),
+      };
       // Let go as the body comes up over the hands; then stand.
-      final upR = _rise(t, 1.5, 1.9), upL = _rise(t, 1.6, 2.0);
+      final upR = _rise(t, 1.45, 1.85), upL = _rise(t, 1.65, 2.2);
       final up = _rise(t, 2.3, d);
       final armsOff = _take(_take(p, stand, [..._armsR, 'fistR'], upR), stand, [
         ..._armsL,
