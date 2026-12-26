@@ -231,12 +231,13 @@ class CarDesign {
       if (e.value[parts[e.key]] case final now?) parts[e.key] = now;
     }
     return CarDesign(
-      name: j['name'] as String? ?? 'Car',
+      name: j['name'] is String ? j['name'] as String : 'Car',
       parts: parts,
       colors: {
         if (j['colors'] case final Map m)
           for (final e in m.entries)
-            if (e.key is String && e.value is num)
+            // (A number past counting is no colour.)
+            if (e.key is String && e.value is num && (e.value as num).isFinite)
               e.key as String: (e.value as num).toInt(),
       },
       texts: words(j['texts']),
