@@ -8,6 +8,7 @@
 import 'dart:math' as math;
 
 import 'anchors.dart';
+import 'endings.dart';
 import 'reveal.dart';
 import 'room.dart';
 
@@ -357,8 +358,21 @@ class VfxEffect {
   final String name;
 
   /// Flipbook length and speed. The effect lasts [frames] / [fps] seconds.
-  final int frames;
+  /// [frames] is the authored length ([ownFrames]) and the [ending].
+  int get frames => ownFrames + ending;
+
+  /// The authored frames, the ones particles are given off in.
+  final int ownFrames;
   final double fps;
+
+  /// Frames added to a one-shot after its [ownFrames] so that what is
+  /// still on screen finishes instead of vanishing (endings.dart). Null =
+  /// looked up by name in [vfxEndings].
+  final int? endingFrames;
+
+  /// [endingFrames], or the ones listed for this effect's name (most
+  /// need none; loops have none).
+  int get ending => loop ? 0 : endingFrames ?? vfxEndings[name] ?? 0;
 
   /// Looping effects repeat seamlessly (particles from the previous cycle
   /// are still alive at the start); one-shots start empty.
@@ -442,7 +456,8 @@ class VfxEffect {
   const VfxEffect({
     required this.name,
     required this.emitters,
-    this.frames = 12,
+    int frames = 12,
+    this.endingFrames,
     this.fps = 12,
     this.loop = false,
     this.blend = BlendMode.additive,
@@ -463,7 +478,7 @@ class VfxEffect {
     this.room,
     this.tile = false,
     this.strip = false,
-  });
+  }) : ownFrames = frames;
 
   /// [room], or the one listed for this effect's name (most: none).
   FrameRoom get frameRoom => room ?? vfxRooms[name] ?? FrameRoom.none;
@@ -500,7 +515,8 @@ class VfxEffect {
   VfxEffect _copy(String name, int colour, double edge) => VfxEffect(
     name: name,
     emitters: emitters,
-    frames: frames,
+    frames: ownFrames,
+    endingFrames: ending,
     fps: fps,
     loop: loop,
     blend: blend,
@@ -525,6 +541,10 @@ class VfxEffect {
 
   double get duration => frames / fps;
 
+  /// Seconds of its [ownFrames]: particles are given off in these, and
+  /// after them a one-shot only ends.
+  double get ownDuration => ownFrames / fps;
+
   /// A loop that plays on without a seam: the last frame runs into the
   /// first as any frame into the next (every particle lives at most two
   /// loops, so the frames hold exactly what the endless loop shows).
@@ -534,6 +554,7 @@ class VfxEffect {
   Map<String, Object?> toJson() => {
     'name': name,
     'frames': frames,
+    if (ending > 0) 'endingFrames': ending,
     'fps': fps,
     'loop': loop,
     'blend': blend.name,
@@ -560,7 +581,10 @@ class VfxEffect {
     final pivot = (j['pivot'] as List).cast<num>();
     return VfxEffect(
       name: j['name'] as String,
-      frames: (j['frames'] as num).toInt(),
+      frames:
+          (j['frames'] as num).toInt() -
+          (j['endingFrames'] as num? ?? 0).toInt(),
+      endingFrames: (j['endingFrames'] as num? ?? 0).toInt(),
       fps: (j['fps'] as num).toDouble(),
       loop: j['loop'] as bool,
       blend: BlendMode.values.byName(j['blend'] as String),

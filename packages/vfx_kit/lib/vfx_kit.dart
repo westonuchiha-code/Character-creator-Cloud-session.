@@ -12,6 +12,7 @@ export 'src/batch5.dart';
 export 'src/effect.dart';
 export 'src/elements.dart';
 export 'src/emotes.dart';
+export 'src/endings.dart';
 export 'src/energy.dart';
 export 'src/energy_attacks.dart';
 export 'src/energy_export.dart';

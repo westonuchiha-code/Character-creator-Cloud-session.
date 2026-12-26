@@ -539,7 +539,7 @@ Emitter _later(Emitter e, double dt) => Emitter(
 /// frame, a longer run, plus a second wave of the same shapes a beat later.
 VfxEffect _big(VfxEffect fx, String name, int seed, {double size = 1.4}) => VfxEffect(
       name: name,
-      frames: (fx.frames * 1.15).round(),
+      frames: (fx.ownFrames * 1.15).round(),
       fps: fx.fps,
       loop: fx.loop,
       blend: fx.blend,

@@ -3293,7 +3293,10 @@ character's Energy moves are played with (EXPORTS.md, "Energy attacks").
 Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
 flipbook sheet) and `<name>.vfx.json` (its timing, frame size and pivot).
 Frames differ in size: one whose stones, spray or smoke fly wide has a
-bigger frame, so nothing is cut off at its side; the file says how big. They are also
+bigger frame, so nothing is cut off at its side; the file says how big.
+An effect that plays once also finishes by itself: smoke thins out, sparks
+go out, coins shrink away, instead of all vanishing at once (in the preview
+the hit after a cast starts while the cast's last smoke clears). They are also
 saved to the Asset Locker's Sprites. In **Voxel** the export follows the
 view: `<name>.voxel.glb` (a 3D model for game engines, one piece per frame
 played by its animation), `<name>.vox` (for MagicaVoxel, every frame side by

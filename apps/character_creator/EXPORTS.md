@@ -6509,7 +6509,7 @@ trail's clumps fall). The same seat sizes always give the same rig.
 | `name`, `seat` | its name; the seat it was laid out for: `panel`, `pipe`, `under`, `tyre`, `scrape`, `impact`, `wreck` (Cars: Racing seats) |
 | `space`, `draw` | seat space and how to draw (as below), written in the file |
 | `cards` | each: `effect`, `at` `[x, y, z]` (its pivot, seat space), `scale` (times the effect's `billboardMetres`), `frame` (frames a loop starts ahead), `facing`, `dir` (the way it points, seat space; not always unit length: normalise it), `tint` (`#AARRGGBB` multiplied in), `delay` (seconds after the rig starts that it starts), `fadeIn` (seconds), `opacity` |
-| `duration`, `loop` | a rig with a `duration` plays once (its light's flicker too); without, it loops while its cause lasts |
+| `duration`, `loop` | a rig with a `duration` plays once, till its last card is over (its light's flicker too: a flicker shorter than that is out after it, or stays at its last value where the rig has a `handOver`); without, it loops while its cause lasts |
 | `trails`, `trailsHow` | what it leaves along the car's path: each `effect` (a one-shot), `every` (metres travelled between drops), `at` (the point of the seat it is dropped at), `scale`, `jitter` (each drop up to this many metres off its point any way along the ground, mirrored or not, at random), `facing` (`upright`, or `ground`: flat, a wake). Dropped in the world and left there |
 | `light`, `lightLoops` | the glow it throws (a fire rig's: `at`, `colour`, `range`, `intensity`, `flicker`) |
 | `scorch` | the burn it leaves (the wreck) |
@@ -6541,6 +6541,7 @@ nearest filtering.
 | `image` | the sheet's file name |
 | `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | layout (rows is 1) |
 | `fps`, `loop` | playback; one-shots start empty and should be removed after the last frame |
+| `endingFrames` | on many one-shots: how many of the last frames only let the effect finish (see Endings) |
 | `seamless` | on loops: true when the last frame runs into the first like any other frame (play it round and round) |
 | `tile` | only on weather tiles: `metres` `[w, h]` of one tile and `wraps` (which ways frames meet without seams: `x and y` for rain and snow, `x` for the `rain_splashes` ground strip) |
 | `blend` | `additive` (glows: use additive blending; alpha holds brightness, so plain alpha over dark scenes also works) or `alpha` |
@@ -6550,6 +6551,23 @@ nearest filtering.
 | `tint` | only on tinted variants: the `#AARRGGBB` colour multiplied in (already baked into the PNG) |
 | `aimDegrees` | only on aimed effects (jets, rings, tricks): the direction the effect points in the sheet, degrees, 0 = right, 90 = up |
 | `effect` | the full effect description, so a game can rebuild it as real particles |
+
+**Endings.** A one-shot does not vanish: by its last frame it is empty or
+nearly so (3% at most of its fullest frame): smoke has thinned, sparks
+have gone out, coins and shards have shrunk away. `endingFrames` says how
+many of `frameCount` were added for that at the end. The frames before
+them, and so every time in this file (`travelSeconds`, `reveal`), are
+unchanged. Play all of them; nothing has to wait for them: whatever
+follows (the hit after a cast, the next turn) can start
+`(frameCount - endingFrames) / fps` seconds in and overlap them. The
+sheet is `frameCount` frames wide: read it, do not write down a number.
+Three stay on purpose: `summon_gather` (its cloud is taken over by
+`summon_swirl`: start that on its last frame), `skid_mark` and
+`skid_mark_strip` (a mark on the road). In `effect`, `frames` counts the
+ending too and `endingFrames` is repeated: particles are given off only
+before it, and one still showing when its life is over goes out in 3
+frames (hard ones shrink, clouds and rings thin); the car's broken
+pieces (`debris_*`, `wreck_debris`) start to go out as it begins.
 
 **Room round the drawing.** Every effect is drawn in a square of its own.
 Where something in it flies out of that square (stones, spray, smoke),
@@ -6579,21 +6597,20 @@ their drawing (pixels square):
   `vape_holy_small`, `vape_dark_small`;
 - 96: `vape_earth`, `vape_ice`, `vape_dark_big`, `rim_sparks_end`,
   `scrape_sparks_medium_end`;
-- 112: `vape_ice_big`, `vape_water_big`, `vape_earth_big`, `rim_sparks`,
+- 112: `vape_ice_big`, `vape_water_big`, `rim_sparks`,
   `muzzle_flash_shotgun`, `blast_small`, `wall_sparks`;
-- 128: `scrape_sparks_medium`, `scrape_sparks_heavy_end`, `spray_dirt_end`,
+- 128: `vape_earth_big`, `scrape_sparks_medium`, `scrape_sparks_heavy_end`, `spray_dirt_end`,
   `spray_gravel_end`, `machine_die`;
 - 144: `rim_sparks_shower_end`, `spray_grass_end`, `blast_medium`,
   `dust_devil`;
 - 160: `spray_dirt`;
 - 176: `spray_grass`, `boss_end`;
 - 192: `rim_sparks_shower`;
-- 208: `scrape_sparks_heavy`, `debris_glass`, `wreck_flash`,
-  `wreck_fireball`, `wreck_dust`, `blast_large`;
-- 224: `spray_gravel`, `sky_strike`;
-- 240: `debris_metal`;
-- 256: `debris_plastic`;
-- 272: `wreck_debris`.
+- 208: `scrape_sparks_heavy`, `debris_glass`, `wreck_flash`, `wreck_dust`,
+  `blast_large`;
+- 224: `spray_gravel`, `sky_strike`, `wreck_fireball`;
+- 272: `debris_metal`, `wreck_debris`;
+- 288: `debris_plastic`.
 
 `effect` holds `frames`, `fps`, `loop`, `blend`, `billboardMetres`,
 `pivot`, `pixelScale`, `dither`, `seed`, optional `room` (below), `tint`,
@@ -7021,7 +7038,7 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
   side by side along x in the scene; up to 255 colours (the most used kept,
   the rest to the nearest). MagicaVoxel's z is up.
 - **Sidecar** (`format: "vfx-voxel/1"`): `name`, `glb`, `vox`,
-  `frameCount`, `fps`, `loop`, `cellMetres` (cube size), `anchor` (as the
+  `frameCount`, `endingFrames` (as the flipbook's), `fps`, `loop`, `cellMetres` (cube size), `anchor` (as the
   flipbook's), `reachMetres` / `travelSeconds` / `aim: "+x"` on casts,
   `axes`, `material`, and `frames` (`voxels`, `triangles` per frame).
   Loops add `seamless` (as the flipbook's). Weather adds `tile`: `cells`

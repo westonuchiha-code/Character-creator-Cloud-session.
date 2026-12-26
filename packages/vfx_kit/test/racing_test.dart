@@ -147,7 +147,20 @@ void main() {
       );
     }
     expect(wreckExplosionRig().handOver, isNotNull);
-    expect(wreckExplosionRig().duration, 1.75);
+    // A rig that plays once is not over before its last card is.
+    for (final r in racingRigs) {
+      final d = r.duration;
+      if (d == null) continue;
+      for (final c in r.cards) {
+        final fx = byName[c.effect]!;
+        if (fx.loop) continue;
+        expect(
+          d,
+          greaterThanOrEqualTo(c.delay + fx.duration - 1e-9),
+          reason: '${r.name} ${c.effect}',
+        );
+      }
+    }
   });
 
   test('racing rigs: every kind at every strength', () {

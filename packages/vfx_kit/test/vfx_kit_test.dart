@@ -7,10 +7,11 @@ import 'package:test/test.dart';
 import 'package:vfx_kit/vfx_kit.dart';
 
 /// The bytes of [fx]'s drawings side by side, without the room round
-/// them (room.dart): what the sheets were before some got room.
+/// them (room.dart) and the ending after them (endings.dart): what the
+/// sheets were before some got those.
 Iterable<int> _drawnSheet(VfxEffect fx) sync* {
   final n = drawnFrameSize(fx);
-  final frames = renderFrames(fx, size: n);
+  final frames = renderFrames(fx, size: n).take(fx.ownFrames);
   for (var y = 0; y < n; y++) {
     for (final f in frames) {
       yield* f.rgba.getRange(y * n * 4, (y + 1) * n * 4);
@@ -32,8 +33,10 @@ void main() {
                 batch4Effects.contains(fx) ||
                 batch5Effects.contains(fx) ||
                 magicEffects.contains(fx)) &&
-            (i == 0 || i == fx.frames - 1))
+            (i == 0 || i == fx.ownFrames - 1))
           continue;
+        // (Its ending: test/endings_test.dart, at the size it is exported.)
+        if (i >= fx.ownFrames) continue;
         expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
       }
       // (At the size it is exported at: 64, the racing effects and the
@@ -51,6 +54,8 @@ void main() {
       expect(frames, hasLength(fx.frames));
       for (final (i, f) in frames.indexed) {
         expect((f.width, f.height), (64, 64));
+        // (Its ending: test/endings_test.dart, at the size it is exported.)
+        if (i >= fx.ownFrames) continue;
         expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
       }
     });
@@ -849,7 +854,7 @@ void main() {
       final want = expected[fx.name];
       if (want == null) continue;
       var h = 0;
-      for (final f in renderFrames(fx.withEdge(0))) {
+      for (final f in renderFrames(fx.withEdge(0)).take(fx.ownFrames)) {
         for (final b in f.rgba) {
           h = (h * 31 + b) & 0x7fffffff;
         }

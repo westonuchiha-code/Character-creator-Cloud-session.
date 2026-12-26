@@ -147,7 +147,10 @@ void main() {
       final frames = renderFrames(fx, size: n);
       expect(frames, hasLength(fx.frames));
       for (final (i, f) in frames.indexed) {
-        expect(f.litPixels, greaterThan(2), reason: '${fx.name} frame $i');
+        // (An ending may finish on an empty one.)
+        if (fx.ending == 0 || i < fx.frames - 1) {
+          expect(f.litPixels, greaterThan(2), reason: '${fx.name} frame $i');
+        }
       }
       if (fx.loop) expect(fx.seamless, isTrue, reason: fx.name);
     }

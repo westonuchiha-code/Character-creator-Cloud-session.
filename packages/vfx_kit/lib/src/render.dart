@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'effect.dart';
+import 'endings.dart';
 
 /// A straight-alpha RGBA8 image.
 class FxImage {
@@ -52,8 +53,8 @@ List<_Spawn> _spawns(VfxEffect fx) {
     double r(double a, double b) => a + (b - a) * rnd.nextDouble();
     final times = <double>[for (var k = 0; k < em.burst; k++) em.burstAt];
     final span = em.emitFor > 0
-        ? math.min(em.emitFor, fx.duration)
-        : fx.duration;
+        ? math.min(em.emitFor, fx.ownDuration)
+        : fx.ownDuration;
     final n = (em.rate * span).round();
     for (var k = 0; k < n; k++) {
       times.add((k + 0.6 * rnd.nextDouble()) / n * span);
@@ -197,6 +198,74 @@ List<FxImage> renderFrames(VfxEffect fx, {int size = 64, bool room = false}) {
   ];
 }
 
+/// How [s] still shows at [age] seconds: how far through its life (1 when
+/// past it), where on its way (seconds), and what is left of its size and
+/// its opacity. Null: not there. Only in an effect's ending
+/// ([VfxEffect.ending]) does one that would vanish while it still shows go
+/// out over [endingLinger] frames.
+({double life, double at, double size, double alpha})? _shows(
+  VfxEffect fx,
+  _Spawn s,
+  double age,
+) {
+  if (age < 0) return null;
+  final natural = age < s.life
+      ? (life: age / s.life, at: age, size: 1.0, alpha: 1.0)
+      : null;
+  final lastOwn = (fx.ownFrames - 1) / fx.fps + 1e-9;
+  // (The authored frames, and what is gone in them: as they were.)
+  if (fx.ending == 0 || s.born + age <= lastOwn || s.born + s.life <= lastOwn) {
+    return natural;
+  }
+  final em = s.em;
+  // Where it starts to go out: the end of its life, or, if its own fade is
+  // too quick to be seen, where that starts (unless it is in it already).
+  var from = 1.0;
+  final fade = _fadeFrom(em);
+  if (vfxThrown.contains(fx.name)) {
+    from = (lastOwn - s.born) / s.life;
+  } else if ((1 - fade) * s.life * fx.fps < endingLinger &&
+      s.born + fade * s.life > lastOwn) {
+    from = fade;
+  }
+  if (age < from * s.life) return natural;
+  final k = (age - from * s.life) * fx.fps / endingLinger;
+  if (k >= 1) return null;
+  final left = 1 - k;
+  // (A shot that has got to its target stays there, a coin on the floor.)
+  final at = fx.reachMetres != null
+      ? math.min(age, s.life)
+      : em.sprite == SpriteShape.coin
+      ? from * s.life
+      : age;
+  if (_soft.contains(em.sprite)) {
+    final last = em.sizeAt(from);
+    final grows = last > 0 ? (last - em.sizeAt(from - 0.1)) / last * 10 : 0.0;
+    final size = 1 + math.max(0.0, grows) * (age / s.life - from);
+    return (life: from, at: at, size: size, alpha: left);
+  }
+  return (life: from, at: at, size: left, alpha: 1);
+}
+
+/// How far through its life a particle of [em] starts its last fade to
+/// nothing (1: it has none).
+double _fadeFrom(Emitter em) {
+  final keys = em.colour;
+  if (keys.length < 2 || (keys.last.value >> 24) & 0xFF != 0) return 1;
+  for (final k in keys.reversed) {
+    if ((k.value >> 24) & 0xFF != 0) return k.t;
+  }
+  return 1;
+}
+
+/// The sprites that thin out at the end; the others shrink.
+const _soft = {
+  SpriteShape.puff,
+  SpriteShape.billow,
+  SpriteShape.torus,
+  SpriteShape.ring,
+};
+
 const _bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 FxImage _render(
@@ -224,21 +293,22 @@ FxImage _render(
   final cycles = fx.loop ? [0.0, -fx.duration, -2 * fx.duration] : [0.0];
 
   // Oldest first, so newer particles draw on top with alpha blending.
-  final live = <(_Spawn, double)>[];
+  final live =
+      <(_Spawn, ({double life, double at, double size, double alpha}))>[];
   for (final c in cycles.reversed) {
     for (final s in spawns) {
-      final age = t - (s.born + c);
-      if (age >= 0 && age < s.life) live.add((s, age));
+      final shows = _shows(fx, s, t - (s.born + c));
+      if (shows != null) live.add((s, shows));
     }
   }
 
   final ta = ((fx.tint >> 24) & 0xFF) / 255;
 
-  for (final (s, age) in live) {
+  for (final (s, shows) in live) {
     final em = s.em;
-    final life = age / s.life;
+    final life = shows.life, age = shows.at;
     final c = em.colourAt(life);
-    var alpha = ((c >> 24) & 0xFF) / 255 * ta;
+    var alpha = ((c >> 24) & 0xFF) / 255 * ta * shows.alpha;
     if (em.twinkle > 0) {
       final w =
           0.5 +
@@ -249,7 +319,7 @@ FxImage _render(
     final cr = ((c >> 16) & 0xFF) / 255, cg = ((c >> 8) & 0xFF) / 255;
     final cb = (c & 0xFF) / 255;
     final (tintR, tintG, tintB) = tinted(em, c, fx.tint);
-    final rad0 = em.sizeAt(life) * s.scale * ppm;
+    final rad0 = em.sizeAt(life) * s.scale * shows.size * ppm;
     if (rad0 <= 0) continue;
     final shaded =
         em.sprite == SpriteShape.billow || em.sprite == SpriteShape.torus;
@@ -865,13 +935,13 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
   final out = <FxParticle>[];
   for (final c in cycles.reversed) {
     for (final s in spawns) {
-      final age = t - (s.born + c);
-      if (age < 0 || age >= s.life) continue;
+      final shows = _shows(fx, s, t - (s.born + c));
+      if (shows == null) continue;
       final em = s.em;
-      final life = age / s.life;
+      final life = shows.life, age = shows.at;
       final col = em.colourAt(life);
       final (tintR, tintG, tintB) = tinted(em, col, fx.tint);
-      var alpha = ((col >> 24) & 0xFF) / 255 * ta;
+      var alpha = ((col >> 24) & 0xFF) / 255 * ta * shows.alpha;
       if (em.twinkle > 0) {
         final w =
             0.5 +
@@ -879,7 +949,7 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
         alpha *= 1 - em.twinkle * w;
       }
       if (alpha <= 0.004) continue;
-      final rad0 = em.sizeAt(life) * s.scale;
+      final rad0 = em.sizeAt(life) * s.scale * shows.size;
       if (rad0 <= 0) continue;
       final turn = s.lump > math.pi ? 1.0 : -1.0;
       for (var j = em.trail; j >= 0; j--) {

@@ -61,6 +61,7 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
   'frameCount': fx.frames,
   'columns': fx.frames,
   'rows': 1,
+  if (fx.ending > 0) 'endingFrames': fx.ending,
   'fps': fx.fps,
   'loop': fx.loop,
   if (fx.loop) 'seamless': fx.seamless,
