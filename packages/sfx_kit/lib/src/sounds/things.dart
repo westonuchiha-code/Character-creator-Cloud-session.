@@ -2634,7 +2634,7 @@ final Map<String, _Make> _lab = {
   'valve': (k) => labPlay(k, buzzTable, const [
     (0, 0.22, 480, 610, 0.2, 0.6, 0),
     (0.27, 0.22, 520, 680, 0.2, 0.6, 0),
-    (0.52, 0.4, 2300, 3100, 1, 1, -8),
+    (0.52, 0.4, 1150, 1550, 1, 1, -8),
   ], chain: labPhase),
   'capsule': (k) => labPlay(
     k,

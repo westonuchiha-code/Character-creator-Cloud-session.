@@ -84,21 +84,58 @@ Float32List prepareCycle(List<double> points, {int size = tableSize}) {
   return out;
 }
 
-/// Up to a few single-cycle waves to morph between, each band-limited at
-/// every octave so high notes don't alias.
+/// Up to a few single-cycle waves to morph between, each band-limited
+/// at every octave (every overtone for high notes) so none alias.
 class Wavetable {
-  Wavetable._(this.cycles, this._mips);
+  Wavetable._(this.cycles, this._mips, this._high);
 
   /// Builds a table from drawn cycles (any length each).
   factory Wavetable.fromCycles(List<List<double>> drawn) {
     final cycles = [for (final d in drawn) prepareCycle(d)];
     if (cycles.isEmpty) cycles.add(Float32List(tableSize));
-    return Wavetable._(cycles, [for (final c in cycles) _bandLimit(c)]);
+    return Wavetable._(
+      cycles,
+      [for (final c in cycles) _bandLimit(c)],
+      [for (final c in cycles) _highNotes(c)],
+    );
   }
 
   /// Prepared cycles (tableSize each).
   final List<Float32List> cycles;
   final List<List<Float32List>> _mips;
+
+  /// For high notes, one wave per overtone count ([_exact] - 1 down to 1):
+  /// an octave step there would drop overtones that still fit, and the
+  /// note would go dull at each step.
+  final List<List<Float32List>> _high;
+  static const _exact = 16;
+
+  static List<Float32List> _highNotes(Float32List cycle) {
+    final sum = Float64List(tableSize);
+    final out = <Float32List>[];
+    for (var h = 1; h < _exact; h++) {
+      var a = 0.0, b = 0.0;
+      for (var i = 0; i < tableSize; i++) {
+        final p = 2 * math.pi * ((h * i) & (tableSize - 1)) / tableSize;
+        a += cycle[i] * math.cos(p);
+        b += cycle[i] * math.sin(p);
+      }
+      for (var i = 0; i < tableSize; i++) {
+        final p = 2 * math.pi * ((h * i) & (tableSize - 1)) / tableSize;
+        sum[i] += (a * math.cos(p) + b * math.sin(p)) * 2 / tableSize;
+      }
+      out.add(Float32List.fromList(sum));
+    }
+    return out;
+  }
+
+  /// Cycle [c] with every overtone that fits a note of phase increment
+  /// [inc], and none that would fold back.
+  Float32List _waveFor(int c, double inc) {
+    if (inc * _exact < 0.5) return _mips[c][levelFor(inc)];
+    final fits = (0.5 / inc).ceil() - 1;
+    return _high[c][fits.clamp(1, _exact - 1) - 1];
+  }
 
   int get length => cycles.length;
 
@@ -149,15 +186,14 @@ class Wavetable {
   /// One sample at [phase] (0..1), morph position [morph] (0..1 across
   /// the cycles) and phase increment [inc] (for band-limiting).
   double sample(double phase, double morph, double inc) {
-    final level = levelFor(inc);
-    if (cycles.length == 1) return _read(_mips[0][level], phase);
+    if (cycles.length == 1) return _read(_waveFor(0, inc), phase);
     final pos = morph.clamp(0.0, 1.0) * (cycles.length - 1);
     final i0 = pos.floor().clamp(0, cycles.length - 1);
     final i1 = math.min(i0 + 1, cycles.length - 1);
     final t = pos - i0;
-    final a = _read(_mips[i0][level], phase);
+    final a = _read(_waveFor(i0, inc), phase);
     if (t == 0 || i0 == i1) return a;
-    return a + (_read(_mips[i1][level], phase) - a) * t;
+    return a + (_read(_waveFor(i1, inc), phase) - a) * t;
   }
 
   /// The full-bandwidth cycle at a morph position (for export/preview).

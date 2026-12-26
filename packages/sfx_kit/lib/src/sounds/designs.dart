@@ -108,23 +108,21 @@ Sig say(
   chips.SpeechChip chip = chips.SpeechChip.tms5220,
   double rate = 1.2,
   bool whisper = false,
-}) => speed(
-  _f(
-    chips.renderSpeech(
-      chips.textToSpeech(text),
-      chips.SpeechSettings(
-        chip: chip,
-        pitch: hz,
-        speed: (rate / k.d(1)).clamp(0.5, 2.0),
-        contour: chips.Contour.flat,
-        whisper: whisper,
-      ),
-      rate: sampleRate.toDouble(),
+}) => _f(
+  chips.renderSpeech(
+    chips.textToSpeech(text),
+    chips.SpeechSettings(
+      chip: chip,
+      pitch: hz,
+      speed: (rate / k.d(1)).clamp(0.5, 2.0),
+      contour: chips.Contour.flat,
+      whisper: whisper,
+      // The pitch knob turns the chip's clock: the one thing that moves a
+      // breathy word too.
+      clock: k.f(1).clamp(0.5, 2.0),
     ),
+    rate: sampleRate.toDouble(),
   ),
-  // The knobs play the whole sound faster or slower: breathy words have
-  // no pitch of their own to move.
-  k.f(1),
 );
 
 /// The cartoon synth: one saw and a square with a long glide, so notes

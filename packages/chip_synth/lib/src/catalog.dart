@@ -882,9 +882,23 @@ const _opl2Melodic = [
   PatchInfo(id: 'brass', name: 'Brass', shape: 'Brightness'),
   PatchInfo(id: 'bass', name: 'Bass', shape: 'Brightness', transpose: -12),
   PatchInfo(id: 'lead', name: 'Buzz Lead', shape: 'Brightness'),
-  PatchInfo(id: 'bell', name: 'Bell', shape: 'Brightness'),
+  PatchInfo(
+    id: 'bell',
+    name: 'Bell',
+    shape: 'Brightness',
+    note: 'Rings mostly 6 and 8 times above its note; Chime sounds at it.',
+  ),
+  PatchInfo(id: 'chime', name: 'Chime', shape: 'Brightness'),
 ];
-const _opl2MelodicIds = ['piano', 'organ', 'brass', 'bass', 'lead', 'bell'];
+const _opl2MelodicIds = [
+  'piano',
+  'organ',
+  'brass',
+  'bass',
+  'lead',
+  'bell',
+  'chime',
+];
 
 ChipInfo chipById(String id) =>
     chipCatalog.firstWhere((c) => c.id == id, orElse: () => chipCatalog.first);
