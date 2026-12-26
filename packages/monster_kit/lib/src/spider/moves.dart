@@ -791,6 +791,120 @@ double _drumBeat(double t) {
   return math.pi * (3.2 * x + 2.2 * x * x);
 }
 
+const _scytheTime = 2.2, _scytheRight = 0.94, _scytheLeft = 1.38;
+
+/// Leg scythe: rears up with its front legs thrown wide, turned to its
+/// right; then the right one is swept low across the whole front with the
+/// body swinging behind it, and the left one back the other way.
+SpiderPose _legScythe(SpiderRig rig, double t, double room) {
+  final s = rig.spec;
+  final f = _striker(s);
+  // (Each lands swept a little past straight ahead, and stays there a
+  // moment.)
+  const r0 = 0.74, r1 = _scytheRight, l0 = 1.18, l1 = _scytheLeft;
+  const rest = 1.58, end = 2.14;
+  final open = _ramp(t, 0.04, 0.55);
+  final right = _snap(t, r0, r1), left = _snap(t, l0, l1);
+  final home = _ramp(t, rest, end);
+  _Sway sway(double t) {
+    final rear =
+        _ramp(t, 0.06, 0.55) * (1 - _snap(t, r0, r1)) +
+        0.35 * _bump(t, 1.0, 1.14, l1);
+    final low = _ramp(t, r0, r1) * (1 - _ramp(t, rest, end));
+    return _Sway(
+      y: (0.12 * rear - 0.12 * low) * s.height,
+      z: (-0.14 * rear + 0.16 * low) * s.u,
+      yaw:
+          -0.4 * _ramp(t, 0.1, 0.6) +
+          0.85 * _snap(t, r0, r1) -
+          0.9 * _snap(t, l0, l1) +
+          0.45 * _ramp(t, rest, end),
+      pitch: 0.34 * rear - 0.1 * low,
+      roll:
+          -0.08 * _ramp(t, 0.1, 0.6) +
+          0.17 * _snap(t, r0, r1) -
+          0.18 * _snap(t, l0, l1) +
+          0.09 * _ramp(t, rest, end),
+    );
+  }
+
+  final k =
+      room * _reach(rig, 'legScythe', _scytheTime, sway, (l) => l.pair != f);
+  final stood = rig.legAngles(_swayed(rig, sway(t), k));
+  final legs = <String, LegCommand>{};
+  for (final l in s.legs) {
+    if (l.feeler) {
+      // Feelers held up out of the way.
+      legs[l.suffix] = _lead(
+        rig,
+        l,
+        SpiderRig.feelerAngles.plus(0.1, 0.55, 0.5, 0.4),
+        open * (1 - home),
+      );
+    }
+    if (l.pair != f) continue;
+    // The right one is drawn out again, clear of the left one coming in.
+    final again = l.side > 0 ? 0.0 : _ramp(t, 1.04, 1.28);
+    // Wide, but ahead of the next leg, which the turning body brings
+    // forward.
+    final next = stood['${l.side > 0 ? 'L' : 'R'}${l.pair + 2}'];
+    final wide = LegAngles(
+      math.max(0.3, math.min(1.05, (next?.yaw ?? 9) - 0.15)),
+      1.05,
+      0.7,
+      0.45,
+    );
+    // Down low in front of it, however tall it stands, and off the ground.
+    final hit = _swayed(rig, sway(l.side > 0 ? l1 : r1), k);
+    final turn = hit.yaw;
+    final hip = rig.bodyRest + hit.offset + turnBy(rig.bodyTurn(hit), l.hip);
+    final toe = math.max(0.35 * hip.y, 0.16 * s.u + 1.5 * l.radius);
+    final drop =
+        math.asin(
+          ((toe - hip.y - l.lengths[0] * math.sin(0.35 + hit.pitch)) /
+                  (l.lengths[1] + l.lengths[2]))
+              .clamp(-0.75, 0.3),
+        ) -
+        hit.pitch;
+    final swept = LegAngles(
+      // (Aimed ahead whatever way the body has turned.)
+      l.side * (-0.25 * l.side - turn),
+      0.35,
+      drop,
+      drop,
+    );
+    // (Down only as it comes in past the next leg's knee, and up first as
+    // it is drawn out.)
+    final inward = l.side > 0 ? left : right;
+    final down = _ramp(inward, 0.25, 1) * (1 - _ramp(again, 0, 0.7));
+    final across = inward * (1 - again);
+    final a = wide.lerp(swept, down);
+    legs[l.suffix] = _lead(
+      rig,
+      l,
+      LegAngles(
+        wide.yaw + (swept.yaw - wide.yaw) * across,
+        a.thigh,
+        a.shin,
+        a.foot,
+      ),
+      open * (1 - home),
+    );
+  }
+  final swing = _snap(t, r0, r1) - 2 * _snap(t, l0, l1) + home;
+  return _swayed(
+    rig,
+    sway(t),
+    k,
+    legs: legs,
+    // (The abdomen swings the other way, a moment behind.)
+    abdomenPitch: room * 0.25 * open * (1 - home),
+    abdomenYaw: room * -0.3 * swing,
+    jaws: 0.55 * open * (1 - home),
+    palps: 0.45 * open * (1 - home),
+  );
+}
+
 final spiderMoves = <SpiderMove>[
   SpiderMove('idle', 'Idle (loop)', 3.0, group: 'field', (rig, t) {
     final s = rig.spec;
@@ -948,6 +1062,17 @@ final spiderMoves = <SpiderMove>[
     _roomy('legJab', _jabTime, _legJab),
     loop: false,
     events: const [(_jabHit, 'hit', 'leg_L')],
+  ),
+  SpiderMove(
+    'legScythe',
+    'Leg scythe, hits everyone (once)',
+    _scytheTime,
+    _roomy('legScythe', _scytheTime, _legScythe),
+    loop: false,
+    events: const [
+      (_scytheRight, 'hit', 'leg_R'),
+      (_scytheLeft, 'hit', 'leg_L'),
+    ],
   ),
   SpiderMove(
     'venomSpray',

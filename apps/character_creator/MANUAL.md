@@ -2918,7 +2918,8 @@ categories, pages and moves.
 - **Colours**: Colourway and Colours.
 - **Moves**: pick a move to watch: idle, battle idle, walk, run, bite, web
   shot, leg spear (heavy: it rears up, then leaps in on its front legs), leg
-  jab (quick), venom spray (over everyone, poison), drum for help, hit,
+  jab (quick), leg scythe (hits everyone: its front legs sweep across one
+  after the other), venom spray (over everyone, poison), drum for help, hit,
   guard, dodge, KO, victory. Every move goes into the exported `.glb`.
 
 Some choices are greyed out with a reason (for example feelers need six legs

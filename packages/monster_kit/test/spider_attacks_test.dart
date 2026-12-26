@@ -1,5 +1,5 @@
-// The spider's battle moves (leg spear, leg jab, venom spray, drum for
-// help) on every option of every slot at the sliders' ends and every
+// The spider's battle moves (leg spear, leg jab, leg scythe, venom spray,
+// drum for help) on every option of every slot at the sliders' ends and every
 // leg count: each starts and ends in the battle idle, keeps above the
 // ground, never slides a standing foot, keeps its legs out of its body,
 // and comes back out of the .glb with its cues, range and advance.
@@ -13,6 +13,7 @@ import 'package:monster_kit/monster_kit.dart';
 const attacks = {
   'legSpear': (['hit'], true),
   'legJab': (['hit'], true),
+  'legScythe': (['hit', 'hit'], null),
   'venomSpray': (['cast', 'poison', 'poison', 'poison'], null),
   'drumCall': (['call'], null),
 };
@@ -84,6 +85,63 @@ double depth(Lofted l, Vector3 p) {
   return math.sqrt(x * x + yy * yy);
 }
 
+/// The least room between [m]'s striking front legs and every other leg
+/// in clip [id]: how far apart their middles come, over how thick the two
+/// are (1: they touch). Their first halves, side by side at the body,
+/// don't count against each other.
+double legRoom(MonsterModel m, SpiderSpec s, SpiderRig rig, String id) {
+  double apart(Vector3 p, Vector3 q, Vector3 a, Vector3 b) {
+    final d = b - a;
+    var least = double.infinity;
+    for (var i = 0; i <= 8; i++) {
+      final x = p + (q - p) * (i / 8);
+      final k = ((x - a).dot(d) / d.length2).clamp(0.0, 1.0);
+      least = math.min(least, (x - (a + d * k)).length);
+    }
+    return least;
+  }
+
+  final c = m.clip(id)!;
+  final front = s.legs.first.feeler ? 1 : 0;
+  var room = double.infinity;
+  for (var i = 0; i < c.times.length; i++) {
+    final world = clipWorld(m, c, i);
+    final at = {
+      for (final l in s.legs)
+        l: () {
+          final x = l.suffix;
+          final p = [
+            for (final j in const ['thigh', 'shin', 'foot'])
+              world['$j$x']!.getTranslation(),
+            world['foot$x']!.transformed3(
+              rig.restFoot[x]! - rig.bind['foot$x']!,
+            ),
+          ];
+          p[0] = (p[0] + p[1]) / 2;
+          return p;
+        }(),
+    };
+    for (final a in s.legs.where((l) => l.pair == front)) {
+      for (final b in s.legs) {
+        if (identical(a, b)) continue;
+        for (var x = 0; x < 3; x++) {
+          for (var y = 0; y < 3; y++) {
+            if (x == 0 && y == 0) continue;
+            final gap = apart(
+              at[a]![x],
+              at[a]![x + 1],
+              at[b]![y],
+              at[b]![y + 1],
+            );
+            room = math.min(room, gap / (a.radius + b.radius));
+          }
+        }
+      }
+    }
+  }
+  return room;
+}
+
 void main() {
   test('every attack fits every spider', () {
     // (Every fault, not only the first.)
@@ -108,6 +166,12 @@ void main() {
               ),
           },
       };
+      // The scythe's sweeping legs pass clear of the others.
+      final room = legRoom(m, s, rig, 'legScythe');
+      check(
+        room > math.min(1, legRoom(m, s, rig, 'battleIdle') - 0.02),
+        '${d.name} legScythe: legs run into each other ${room.toStringAsFixed(2)}',
+      );
       for (final id in attacks.keys) {
         final c = m.clip(id)!;
         final why = '${d.name} $id';
