@@ -233,14 +233,39 @@ void main() {
       ).paint(canvas, ui.Offset(8, head + _size + 6.0));
       final img = await rec.endRecording().toImage(w, h);
       final px = (await img.toByteData())!.buffer.asUint8List();
+      // A GIF frame holds 256 colours: the 255 most used (at 5 bits a
+      // channel) are kept, the rest go to the nearest of those.
       final out = Uint32List(w * h);
+      final used = <int, int>{};
       for (var p = 0; p < w * h; p++) {
-        // (4 bits a channel: a GIF frame holds 256 colours.)
-        out[p] =
+        final c =
             0xFF000000 |
-            (px[p * 4] & 0xF0) << 16 |
-            (px[p * 4 + 1] & 0xF0) << 8 |
-            (px[p * 4 + 2] & 0xF0);
+            (px[p * 4] & 0xF8) << 16 |
+            (px[p * 4 + 1] & 0xF8) << 8 |
+            (px[p * 4 + 2] & 0xF8);
+        out[p] = c;
+        used[c] = (used[c] ?? 0) + 1;
+      }
+      final byUse = used.keys.toList()
+        ..sort((a, b) => used[b]!.compareTo(used[a]!));
+      final kept = byUse.take(255).toList();
+      final near = <int, int>{for (final c in kept) c: c};
+      for (var p = 0; p < w * h; p++) {
+        final c = out[p];
+        out[p] = near[c] ??= () {
+          var best = kept.first, bestD = 1 << 30;
+          for (final k in kept) {
+            final dr = (c >> 16 & 255) - (k >> 16 & 255);
+            final dg = (c >> 8 & 255) - (k >> 8 & 255);
+            final db = (c & 255) - (k & 255);
+            final d = dr * dr + dg * dg + db * db;
+            if (d < bestD) {
+              bestD = d;
+              best = k;
+            }
+          }
+          return best;
+        }();
       }
       sprite.frames.add(Frame([out], durationMs: _ms));
       img.dispose();
