@@ -568,14 +568,17 @@ class Ps2Model {
     } else {
       // The crop tank: the skin itself, a little off it, its hem
       // standing off; a bare waist; low jeans.
+      // (Her neck is slim and runs out into the shoulders in a slope: as
+      // wide as measured at so few corners it was a stump on a shelf.)
+      V3 slope(V3 p, double wide) => (p.$1 * wide, p.$2, p.$3);
       row(
         nk + 0.02,
-        (deg) => _skin(deg, nk + 0.02, 0),
+        (deg) => slope(_skin(deg, nk + 0.02, 0), 0.86),
         weight: (_) => {FJ.chest: 1},
       );
       row(
         nk - 0.006,
-        (deg) => _skin(deg, nk - 0.006, 0),
+        (deg) => slope(_skin(deg, nk - 0.006, 0), 0.8),
         weight: (_) => {FJ.chest: 1},
       );
       // (The three rows an arm leaves the trunk between.)
@@ -965,12 +968,15 @@ class Ps2Model {
       ring(1.985, 0.001);
     } else {
       // (Slim: under the figure's own arm.)
-      ring(0.34, -0.0025);
-      ring(0.6, -0.003);
-      ring(0.86, -0.002);
-      ring(1.0, -0.001);
-      ring(1.15, -0.001);
-      ring(1.32, -0.002);
+      // (The shoulder's cap, in under it, the elbow narrow and the fore
+      // arm full below it, down to a slim wrist: a straight taper is a
+      // tube.)
+      ring(0.34, -0.0005);
+      ring(0.6, -0.004);
+      ring(0.86, -0.0045);
+      ring(1.0, -0.0035);
+      ring(1.15, 0.001);
+      ring(1.32, 0.0005);
       ring(1.6, -0.0025);
       ring(1.86, -0.0005);
       ring(1.94, 0.003);
@@ -1305,7 +1311,7 @@ class Ps2Model {
       return row..add(row.first);
     }
 
-    final join = ring(neckTop);
+    final join = hoodie ? ring(neckTop) : ring(neckTop, 0.94, 0.98);
     {
       final foot = (f.neckY - 0.035 - f.chinY) / k;
       final grid = <List<int>>[
@@ -1317,7 +1323,7 @@ class Ps2Model {
             for (var j = 0; j <= headCols; j++)
               _neckRing[(j + 3 * trunkCols ~/ 4) % trunkCols],
           ],
-        ring(hoodie ? -0.2 : -0.13, 1.03, 1.02),
+        hoodie ? ring(-0.2, 1.03, 1.02) : ring(-0.13, 0.9, 0.96),
         join,
       ];
       _sheet(
@@ -1367,7 +1373,7 @@ class Ps2Model {
       }
 
       // The crown's last ring, rounded over: the ring before it drawn in.
-      void crown(double wide, double h, double z) {
+      void crown(double at, double wide, double h, double z) {
         final last = grid.last, zm = f.headZ + z * k;
         final row = <int>[
           for (var j = 0; j < headCols; j++)
@@ -1378,7 +1384,7 @@ class Ps2Model {
         ];
         row.add(row.first);
         grid.add(row);
-        rowP.add(1.1);
+        rowP.add(at);
       }
 
       late final int top;
@@ -1391,7 +1397,7 @@ class Ps2Model {
         ring(0, 0.011, lift: 0.112);
         ring(0.55, 0.015, lift: 0.05);
         ring(0.9, 0.026, lift: 0.02);
-        crown(0.62, 1.055, -0.05);
+        crown(1.1, 0.62, 1.055, -0.05);
         top = c((0, f.chinY + 1.085 * k, f.headZ - 0.07 * k));
       } else {
         // Her hair: drawn back off the face. It starts flat on the skin
@@ -1402,8 +1408,9 @@ class Ps2Model {
         ring(0.25, 0.018);
         ring(0.62, 0.03);
         ring(0.95, 0.026);
-        crown(0.66, 1.055, -0.06);
-        top = c((0, f.chinY + 1.085 * k, f.headZ - 0.08 * k));
+        crown(1.04, 0.79, 1.022, -0.06);
+        crown(1.12, 0.62, 1.068, -0.07);
+        top = c((0, f.chinY + 1.09 * k, f.headZ - 0.08 * k));
       }
       grid.add([for (var j = 0; j <= headCols; j++) top]);
       rowP.add(1.2);
@@ -1425,8 +1432,8 @@ class Ps2Model {
       grid.add([for (var j = 0; j <= 5; j++) root]);
       rowP.add(0.74);
       for (final (h, zc, r) in [
-        (0.71, back(0.7) - 0.034, 0.02),
-        (0.62, back(0.6) - 0.074, 0.038),
+        (0.69, back(0.7) - 0.03, 0.032),
+        (0.59, back(0.6) - 0.066, 0.043),
         (0.4, back(0.5) - 0.094, 0.05),
         (0.12, back(0.5) - 0.084, 0.043),
         (-0.1, back(0.45) - 0.058, 0.026),

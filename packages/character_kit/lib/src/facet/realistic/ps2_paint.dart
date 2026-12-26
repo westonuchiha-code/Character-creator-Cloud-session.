@@ -523,7 +523,8 @@ class _Ps2Painter {
       // The armhole: round the shoulder, down to the armpit.
       final ex =
           (ax - (f.shoulderX + 0.022)) / (f.shoulderX + 0.022 - strapOut);
-      final ey = (p.y - (sh - 0.012)) / 0.098;
+      // (over the shoulder the strap runs straight, front to back)
+      final ey = math.min(0.0, (p.y - (sh - 0.012)) / 0.098);
       final arm = math.sqrt(ex * ex + ey * ey);
       tank = p.y < ny && arm > 1;
       edge = math.min((p.y - ny).abs(), (arm - 1).abs() * 0.07);
