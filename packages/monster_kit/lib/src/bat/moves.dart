@@ -423,6 +423,325 @@ BatPose _victory(BatRig rig, double t, double length) {
   );
 }
 
+/// How a key pose is come into: eased both ends, speeding up (a strike),
+/// or slowing down (a follow-through, a settle).
+enum _Go { smooth, strike, settle }
+
+/// The battle hover, beating on, with [keys] taking over from it: (share,
+/// the pose then, how it gets there). It starts and ends on the hover
+/// itself.
+BatPose _keyed(
+  BatRig rig,
+  double t,
+  double length,
+  List<(double, BatPose, _Go)> keys,
+) {
+  final k = t / length;
+  final base = _hover(rig, t, length, battle: true);
+  var from = (0.0, base);
+  for (final (at, pose, how) in keys) {
+    if (k < at) {
+      final x = (k - from.$1) / (at - from.$1);
+      return from.$2.lerp(pose, switch (how) {
+        _Go.smooth => _ease(x),
+        _Go.strike => x * x,
+        _Go.settle => 1 - (1 - x) * (1 - x),
+      });
+    }
+    from = (at, pose);
+  }
+  return from.$2.lerp(base, _ease((k - from.$1) / (1 - from.$1)));
+}
+
+/// Heavy: climbs back and hangs there, wings thrown up wide; folds them
+/// and drops on its foe feet first, then beats its way back up.
+BatPose _swoop(BatRig rig, double t, double length) {
+  final u = rig.spec.u;
+  return _keyed(rig, t, length, [
+    // Gathers itself: a deep downstroke.
+    (
+      0.1,
+      BatPose(
+        offset: Vector3(0, -0.05 * u, -0.03 * u),
+        pitch: 0.15,
+        headPitch: -0.3,
+        jaw: 0.1,
+        left: const WingPose(flap: 0.75, sweep: -0.1),
+        legL: _dangle,
+        tailCurl: 0.3,
+      ),
+      _Go.smooth,
+    ),
+    (
+      0.24,
+      BatPose(
+        offset: Vector3(0, 0.2 * u, -0.22 * u),
+        pitch: 0.75,
+        headPitch: -0.85,
+        jaw: 0.4,
+        ears: 0.3,
+        left: const WingPose(flap: -0.6, sweep: 0.35),
+        legL: _dangle,
+        tailCurl: 0.5,
+      ),
+      _Go.settle,
+    ),
+    // Hangs at the top, wide.
+    (
+      0.34,
+      BatPose(
+        offset: Vector3(0, 0.27 * u, -0.27 * u),
+        pitch: 0.95,
+        headPitch: -1.15,
+        jaw: 0.8,
+        ears: 0.6,
+        left: const WingPose(flap: 0.85, sweep: -0.35, twist: 0.2),
+        legL: const BatLegPose(raise: -0.9, spread: 0.3, knee: 0.7, toe: 0.2),
+        tailCurl: 0.6,
+      ),
+      _Go.settle,
+    ),
+    (
+      0.42,
+      BatPose(
+        offset: Vector3(0, 0.28 * u, -0.28 * u),
+        pitch: 0.8,
+        headPitch: -1.15,
+        jaw: 0.9,
+        ears: 0.6,
+        left: const WingPose(flap: 0.95, sweep: -0.45, twist: 0.2),
+        legL: const BatLegPose(raise: -0.8, spread: 0.3, knee: 0.8, toe: 0.2),
+        tailCurl: 0.6,
+      ),
+      _Go.smooth,
+    ),
+    // Folds and drops, head first.
+    (
+      0.5,
+      BatPose(
+        offset: Vector3(0, 0.12 * u, 0.12 * u),
+        pitch: -0.7,
+        headPitch: 0.4,
+        jaw: 0.3,
+        ears: -0.8,
+        left: const WingPose(flap: 0.35, sweep: -0.55, fold: 0.55),
+        legL: _trail,
+        tailCurl: -0.1,
+      ),
+      _Go.strike,
+    ),
+    // Swings its feet through: the hit.
+    (
+      0.56,
+      BatPose(
+        offset: Vector3(0, -0.12 * u, 0.48 * u),
+        pitch: 0.85,
+        headPitch: -0.75,
+        jaw: 1.0,
+        ears: -0.4,
+        left: const WingPose(flap: 0.8, sweep: -0.35, fold: 0.1, twist: 0.3),
+        legL: const BatLegPose(
+          raise: -2.1,
+          spread: 0.25,
+          knee: -0.3,
+          toe: -0.4,
+        ),
+        tailCurl: 0.9,
+      ),
+      _Go.strike,
+    ),
+    (
+      0.66,
+      BatPose(
+        offset: Vector3(0, -0.13 * u, 0.52 * u),
+        pitch: 1.0,
+        headPitch: -0.9,
+        jaw: 0.9,
+        ears: -0.5,
+        left: const WingPose(flap: 0.95, sweep: -0.2, twist: 0.3),
+        legL: const BatLegPose(raise: -2.0, spread: 0.2, knee: 0.1, toe: 0.9),
+        tailCurl: 0.9,
+      ),
+      _Go.settle,
+    ),
+    // One great beat off it and back.
+    (
+      0.76,
+      BatPose(
+        offset: Vector3(0, 0.06 * u, 0.2 * u),
+        pitch: 0.75,
+        headPitch: -0.7,
+        jaw: 0.3,
+        left: const WingPose(flap: -0.65, sweep: 0.4),
+        legL: _dangle,
+        tailCurl: 0.4,
+      ),
+      _Go.smooth,
+    ),
+    (
+      0.87,
+      BatPose(
+        offset: Vector3(0, 0.05 * u, -0.05 * u),
+        pitch: 0.4,
+        headPitch: -0.5,
+        jaw: 0.2,
+        ears: 0.2,
+        left: const WingPose(flap: 0.8, fold: 0.15),
+        legL: _dangle,
+        tailCurl: 0.3,
+      ),
+      _Go.smooth,
+    ),
+  ]);
+}
+
+/// Quick: rears upright with a wing hauled up behind it, then slaps it
+/// down across its foe, the whole body rolling after it.
+BatPose _wingSlap(BatRig rig, double t, double length) {
+  final u = rig.spec.u;
+  return _keyed(rig, t, length, [
+    (
+      0.3,
+      BatPose(
+        offset: Vector3(0, 0.05 * u, -0.08 * u),
+        yaw: 0.4,
+        pitch: 0.8,
+        roll: 0.5,
+        headPitch: -0.75,
+        headYaw: -0.4,
+        headRoll: -0.35,
+        jaw: 0.3,
+        ears: -0.3,
+        left: const WingPose(flap: 0.85, sweep: -0.55, twist: 0.3),
+        right: const WingPose(flap: -0.15, sweep: 0.2, fold: 0.35),
+        legL: _dangle,
+        tailCurl: 0.5,
+        tailSway: -0.4,
+      ),
+      _Go.settle,
+    ),
+    (
+      0.42,
+      BatPose(
+        offset: Vector3(0, 0, 0.14 * u),
+        yaw: -0.6,
+        pitch: 0.75,
+        roll: -0.65,
+        headPitch: -0.75,
+        headYaw: 0.5,
+        headRoll: 0.35,
+        jaw: 0.8,
+        ears: -0.6,
+        left: const WingPose(flap: -0.25, sweep: 0.95, twist: -0.3),
+        right: const WingPose(flap: 0.55, sweep: -0.5, fold: 0.15),
+        legL: const BatLegPose(raise: -0.8, spread: 0.2, knee: 0.5),
+        tailCurl: 0.5,
+        tailSway: 0.5,
+      ),
+      _Go.strike,
+    ),
+    (
+      0.6,
+      BatPose(
+        offset: Vector3(-0.02 * u, -0.02 * u, 0.16 * u),
+        yaw: -0.75,
+        pitch: 0.7,
+        roll: -0.7,
+        headPitch: -0.75,
+        headYaw: 0.65,
+        headRoll: 0.45,
+        jaw: 0.6,
+        ears: -0.5,
+        left: const WingPose(flap: -0.4, sweep: 1.0, fold: 0.1, twist: -0.3),
+        right: const WingPose(flap: 0.6, sweep: -0.5, fold: 0.15),
+        legL: const BatLegPose(raise: -0.7, spread: 0.2, knee: 0.6),
+        tailCurl: 0.5,
+        tailSway: 0.4,
+      ),
+      _Go.settle,
+    ),
+  ]);
+}
+
+/// Hits everybody: sits back on the air, wings hauled right up, and
+/// fans three great gusts, each throwing it back a little.
+BatPose _gust(BatRig rig, double t, double length) {
+  final u = rig.spec.u;
+  BatPose up(double back, double high) => BatPose(
+    offset: Vector3(0, 0.05 * u * high, -back * u),
+    pitch: 0.55 + 0.2 * high,
+    headPitch: -0.6 - 0.15 * high,
+    jaw: 0.25,
+    ears: -0.2,
+    left: WingPose(flap: 0.75 + 0.25 * high, sweep: -0.55, twist: 0.35),
+    legL: _dangle,
+    tailCurl: 0.2,
+  );
+  BatPose down(double back) => BatPose(
+    offset: Vector3(0, 0.09 * u, -back * u),
+    pitch: 0.95,
+    headPitch: -0.85,
+    jaw: 0.8,
+    ears: 0.5,
+    left: const WingPose(flap: -0.35, sweep: 0.95, twist: -0.35, curl: 0.15),
+    legL: const BatLegPose(raise: -1.1, spread: 0.2, knee: 0.4, toe: 0.4),
+    tailCurl: 0.8,
+  );
+  return _keyed(rig, t, length, [
+    (0.2, up(0.04, 0.7), _Go.settle),
+    (0.29, up(0.06, 1), _Go.smooth),
+    (0.36, down(0.09), _Go.strike),
+    (0.4, down(0.11), _Go.settle),
+    (0.5, up(0.08, 0.5), _Go.smooth),
+    (0.56, down(0.12), _Go.strike),
+    (0.6, down(0.14), _Go.settle),
+    (0.7, up(0.1, 0.5), _Go.smooth),
+    (0.76, down(0.15), _Go.strike),
+    (0.84, down(0.17), _Go.settle),
+  ]);
+}
+
+/// Confuses: upright on the air, wings opening and closing like a cloak,
+/// head and body swaying round in rings as it hums.
+BatPose _dizzySong(BatRig rig, double t, double length) {
+  final u = rig.spec.u;
+  final k = t / length;
+  final on = _ramp(k, 0.04, 0.24) * (1 - _ramp(k, 0.8, 1));
+  final w = 2 * math.pi * 3 * k;
+  final ring = 2 * math.pi * 3 * (k - 0.1);
+  final open = 0.5 - 0.5 * math.cos(w);
+  final hum = _ramp(k, 0.24, 0.34) * (1 - _ramp(k, 0.76, 0.84));
+  final pulse = math.sin(2 * math.pi * t * 7) * hum;
+  final base = _hover(rig, t, length, battle: true);
+  final cloak = const WingPose(
+    flap: -0.3,
+    sweep: 0.8,
+    fold: 0.35,
+    curl: 0.8,
+    twist: -0.2,
+  ).lerp(const WingPose(flap: 0.35, sweep: 0.15, twist: 0.1), open);
+  final song = BatPose(
+    offset: Vector3(
+      0.09 * u * math.sin(ring),
+      0.04 * u * math.cos(ring) + 0.03 * u,
+      0.02 * u,
+    ),
+    yaw: 0.22 * math.sin(ring),
+    pitch: 0.85,
+    roll: -0.35 * math.sin(ring),
+    headPitch: -0.85 + 0.3 * math.cos(ring),
+    headYaw: 0.35 * math.sin(ring + 0.6),
+    headRoll: 0.5 * math.sin(ring + 0.4),
+    jaw: 0.25 + 0.45 * hum + 0.12 * pulse,
+    ears: 0.5 * hum + 0.3 * pulse,
+    left: cloak,
+    legL: _dangle,
+    tailCurl: 0.5,
+    tailSway: 0.4 * math.sin(ring - 0.8),
+  );
+  return base.lerp(song, on);
+}
+
 double _hoverLength(BatSpec s) => _beats(1.6, batBeat(s)).$1;
 
 final batMoves = <BatMove>[
@@ -477,6 +796,42 @@ final batMoves = <BatMove>[
     _screech,
     loop: false,
     events: const [(0.45, 'cast', 'mouth')],
+  ),
+  BatMove(
+    'swoop',
+    'Swoop, a heavy dive, feet first (once)',
+    (s) => _beats(2.1, batBeat(s) * 0.85).$1,
+    _swoop,
+    loop: false,
+    events: const [(0.56, 'hit', 'foot_L')],
+  ),
+  BatMove(
+    'wingSlap',
+    'Wing slap, quick (once)',
+    (s) => _beats(0.8, batBeat(s) * 0.85).$1,
+    _wingSlap,
+    loop: false,
+    events: const [(0.42, 'hit', 'wing_L')],
+  ),
+  BatMove(
+    'gust',
+    'Gust, three great beats at everybody (once)',
+    (s) => _beats(2.2, batBeat(s) * 0.85).$1,
+    _gust,
+    loop: false,
+    events: const [
+      (0.36, 'cast', 'core'),
+      (0.56, 'cast', 'core'),
+      (0.76, 'cast', 'core'),
+    ],
+  ),
+  BatMove(
+    'dizzySong',
+    'Dizzy song, confuses (once)',
+    (s) => _beats(2.6, batBeat(s) * 0.85).$1,
+    _dizzySong,
+    loop: false,
+    events: const [(0.34, 'cast', 'mouth'), (0.34, 'confusion', 'mouth')],
   ),
   BatMove(
     'hit',

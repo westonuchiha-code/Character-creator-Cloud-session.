@@ -2942,8 +2942,10 @@ Camera shots: Whole monster, Side, From above, Eyes and jaws, Abdomen.
   sheath, free, mouse; feet: small, talons), Sizes (body, legs, tail).
 - **Colours**: Colourway (20, some with sheer wings) and Colours.
 - **Moves**: hanging upside-down (idle), hover, battle idle, fly, glide,
-  crawl, bite, screech, hit, guard (wings wrapped), dodge (barrel roll), KO,
-  victory (a flip). The preview starts on the hover.
+  crawl, bite, screech, swoop (heavy: climbs back, then drops feet first),
+  wing slap (quick), gust (three great beats at everybody), dizzy song
+  (confuses), hit, guard (wings wrapped), dodge (barrel roll), KO, victory
+  (a flip). The preview starts on the hover.
 
 20 ready-made bats (Load): Fruit Bat, Flying Fox, Long-eared, Horseshoe,
 Vampire, Leaf-nosed, Spear-nosed, Trident, Tube-nosed, Free-tailed,

@@ -3092,8 +3092,9 @@ along the ground from where the monster stands to where its furthest `hit`
 lands: how far off to stand its foe; left out when it has no `hit`) and
 `advances` (true when the move itself carries the root forward, a lunge or
 a leap; false when it stays where it stands). The event words: `hit`, `cast`,
-`poison` (a status goes on: the game says which, on whom and for how long)
-and `call` (helpers come: the game says who).
+`poison`, `confusion` and `web` (stuck fast): that status goes on (the game
+says on whom and for how long), `power` (it grows stronger: the game says
+how) and `call` (helpers come: the game says who).
 
 **A bat** differs from the spider where this says (the rest is the same):
 
@@ -3103,8 +3104,8 @@ and `call` (helpers come: the game says who).
 | Nodes | joints `body` (the root), `head`, `jaw`, `earL`/`earR`, per side `arm`, `forearm`, `hand`, `finger3`/`finger4`/`finger5` (at the wrist) and `finger3tip`/`finger4tip`/`finger5tip` (at the knuckles), `hips`, `thigh`, `shin`, `foot` (+ `L`/`R`), `tail1`-`tail3` |
 | Skin | the wing, arm-to-leg and tail membranes are one piece whose corners follow **up to 4 joints** (`JOINTS_0`/`WEIGHTS_0`) so they stretch and fold with the fingers; every other vertex on one joint (weight 1) |
 | Materials | sheer wings (`game.sheerWings`) are `monster_clear`, tinted `game.clearTint` |
-| Attach points | `mouth`, `head_top` (on `head`), `core` (on `body`), `feet` (on `hips`, where it hangs from) |
-| Clips | `idle` (hanging upside-down from a perch at `game.hangHeight`: its feet at the top), `hover`, `battleIdle`, `fly`, `glide`, `crawl` (on its wrists and feet, on the ground), `attack` (a bite: `hit` at `mouth`), `castMagic` (a screech, sonar rings: `cast` at `mouth`), `hit`, `guard` (wings wrapped round), `dodge` (a barrel roll; `rootOffset`), `ko` (falls to the ground), `victory` (a flip); `fly`, `glide` and `crawl` play on the spot with a `rootSpeed` |
+| Attach points | `mouth`, `head_top` (on `head`), `core` (on `body`), `feet` (on `hips`, where it hangs from), `wing_L`/`wing_R` (each wing's tip, on `finger3tip`), `foot_L`/`foot_R` (each foot's toes, on `foot`) |
+| Clips | `idle` (hanging upside-down from a perch at `game.hangHeight`: its feet at the top), `hover`, `battleIdle`, `fly`, `glide`, `crawl` (on its wrists and feet, on the ground), `attack` (a bite: `hit` at `mouth`), `castMagic` (a screech, sonar rings: `cast` at `mouth`), `swoop` (heavy: climbs back, hangs there wide, folds and drops feet first: `hit` at `foot_L`), `wingSlap` (quick: `hit` at `wing_L`), `gust` (three great beats at everybody: a `cast` at `core` for each), `dizzySong` (upright, swaying round in rings: `cast` and `confusion` at `mouth`; these last four start and end on the first key of `battleIdle`), `hit`, `guard` (wings wrapped round), `dodge` (a barrel roll; `rootOffset`), `ko` (falls to the ground), `victory` (a flip); `fly`, `glide` and `crawl` play on the spot with a `rootSpeed` |
 | `game` | `rig` (`bat`), `wingspan`, `height`, `bodyLength`, `flyHeight`, `hangHeight`, `tail`, `sizeClass` (`tiny` to `huge` by wingspan), `sheerWings`, `clearTint` |
 
 **A rat** differs from the spider where this says (the rest is the same):
