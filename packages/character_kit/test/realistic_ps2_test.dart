@@ -512,6 +512,44 @@ void main() {
       );
     });
 
+    test('${sex.label}: a chin over the throat, hair lying on the brow', () {
+      final g = _Glb(exportRealisticBody(design, faces: false).glb);
+      final f = Ps2Model.of(sex, design.outfit!).f, k = f.headH;
+      // The side view's outline: the corners on the middle line in front,
+      // as (height over the chin, out from the head's middle), in heads.
+      final line = <(double, double)>{};
+      for (final n in g.nodes.where(
+        (n) => n['name'] == 'body' || n['name'] == 'body_face',
+      )) {
+        final prim =
+            ((g.meshes[n['mesh'] as int])['primitives'] as List).single as Map;
+        final pos = g.read((prim['attributes'] as Map)['POSITION'] as int);
+        for (var i = 0; i < pos.length; i += 3) {
+          final z = (pos[i + 2] - f.headZ) / k;
+          if (pos[i].abs() > 1e-4 || z < 0) continue;
+          line.add(((pos[i + 1] - f.chinY) / k, z));
+        }
+      }
+      // (The throat used to meet the jaw 1 cm under the chin: the line
+      // ran on down behind it, a double chin.)
+      expect(line.where((p) => p.$1 > -0.1 && p.$1 < -0.01), isEmpty);
+      // The chin's front edge stands well out over the throat.
+      final under = line.where((p) => p.$1.abs() < 0.03).toList();
+      final front = under.map((p) => p.$2).reduce(math.max);
+      final throat = under.map((p) => p.$2).reduce(math.min);
+      expect(front - throat, greaterThan(0.2));
+      if (sex == RealisticSex.female) {
+        // (From just over its front edge up: hers is a slightly small
+        // head. Her hair's front stood out in a peak over its own edge.)
+        final hair = line.where((p) => p.$1 > 0.77).toList()
+          ..sort((a, b) => a.$1.compareTo(b.$1));
+        expect(hair.length, greaterThan(4));
+        for (var i = 1; i < hair.length; i++) {
+          expect(hair[i].$2, lessThan(hair[i - 1].$2 + 0.005));
+        }
+      }
+    });
+
     test('${sex.label}: the sliders reshape it, a smaller picture', () {
       final base = _Glb(
         exportRealisticBody(design, picture: 256, faces: false).glb,

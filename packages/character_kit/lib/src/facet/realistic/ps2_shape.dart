@@ -1222,7 +1222,11 @@ class Ps2Model {
     // (Her chin comes forward to under the lips and her jaw climbs from
     // it to the ear: level all the way back, with the chin behind the
     // mouth, the side view is one heavy block.)
-    final chin = f.female ? 0.026 * rBell(h - 0.05, 0.075) * rBell(d, 32) : 0.0;
+    // (And both chins keep their front edge down to the underside: drawn
+    // back under it, the side view has hardly a chin at all.)
+    final chin =
+        (f.female ? 0.026 * rBell(h - 0.05, 0.075) * rBell(d, 32) : 0.0) +
+        0.035 * rBell(h, 0.045) * rBell(d, 30);
     final jaw = f.female
         ? 0.055 * rSmooth(25, 80, d.abs()) * rSmooth(150, 110, d.abs())
         : 0.045 * rSmooth(20, 75, d.abs()) * rSmooth(150, 110, d.abs());
@@ -1329,7 +1333,16 @@ class Ps2Model {
     // skull's base run down into the neck, the neck spreads into the
     // shoulders.
     int skin(double deg, double h, [double wide = 1, double deep = 1]) {
-      final p = _headAt(deg, h);
+      var p = _headAt(deg, h);
+      // (The throat meets the jaw's underside level with the chin: any
+      // lower and the line from the chin runs down to it, a double chin.)
+      if (h == neckTop) {
+        p = (
+          p.$1,
+          p.$2 - neckTop * 1.15 * k * rSmooth(75, 25, deg.abs()),
+          p.$3,
+        );
+      }
       final zm = f.headZ + f.neck.$5 * k;
       final (_, face) = form.headRadius(deg, h);
       final turn = math.max(face, rSmooth(-0.08, 0.16, h));
@@ -1409,7 +1422,13 @@ class Ps2Model {
                   0.64 * rSmooth(85, 150, deg.abs());
               final full = hoodie || off < 0
                   ? 1.0
-                  : _lerp(flat, 1.0, 0.8 * rSmooth(0.15, 0.75, s));
+                  : _lerp(
+                      flat,
+                      // (Less over the brow: as full as the sides there,
+                      // it stood out past its own front edge, a peak.)
+                      0.6 + 0.4 * rSmooth(20, 90, deg.abs()),
+                      0.8 * rSmooth(0.15, 0.75, s),
+                    );
               return c(_headAt(deg, h, off * full));
             }(),
         ];
