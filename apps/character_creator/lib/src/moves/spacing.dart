@@ -37,8 +37,10 @@ class _Slab {
   double cx = 0;
 
   /// Its name in what the arms touch standing: a length of leg is its own.
-  String get part => length < 0 ? joint : '$joint$length';
+  /// The bust is its own part beside the rest of the chest.
+  String get part => bust ? 'bust' : (length < 0 ? joint : '$joint$length');
   int length = -1;
+  bool bust = false;
 }
 
 class _Room {
@@ -200,12 +202,36 @@ _Room _measure(Node root, Map<String, Matrix4> rest) {
             .length;
         if (out <= local.length * 0.1) break;
       }
+      // A bust stands out from the rest of the chest: its own part.
+      if (joint == 'chest') {
+        final bust = [
+          for (final v in local)
+            if (v.z > slab.front * 0.9) v,
+        ];
+        final most = _part([for (final v in local) v.z], 1);
+        if (bust.length > 3 && most > slab.front * 1.08) {
+          final tall = (slab.y1 - slab.y0) * 0.08;
+          room.slabs.add(
+            _Slab(
+                joint,
+                _part([for (final v in bust) v.x.abs()], 1) * 1.1,
+                most,
+                slab.back,
+                _part([for (final v in bust) v.y], 0) - tall,
+                _part([for (final v in bust) v.y], 1) + tall,
+              )
+              ..square = 2.8
+              ..bust = true,
+          );
+        }
+      }
     }
   }
   if (close) {
     // Each part meets the next: no gap between two an arm could go in.
     for (var i = 0; i + 1 < room.slabs.length; i++) {
       final a = room.slabs[i], b = room.slabs[i + 1];
+      if (a.joint == b.joint) continue;
       final ya = rest[a.joint]!.getTranslation().y;
       final yb = rest[b.joint]!.getTranslation().y;
       if (a.y1 + ya >= b.y0 + yb) continue;
@@ -312,9 +338,11 @@ List<(String, double, Vector3)> _depths(
   required bool head,
   bool legs = true,
   bool evenLegs = false,
+  bool bust = true,
 }) {
   final out = <(String, double, Vector3)>[];
   for (final slab in room.slabs) {
+    if (slab.bust && !bust) continue;
     final m = w[slab.joint];
     if (m == null) continue;
     final k = m.getColumn(0).xyz.length;
@@ -339,7 +367,7 @@ List<(String, double, Vector3)> _depths(
     final depth =
         (g < 1e-6 ? a : flat * (1 / g - 1)) * (inY / rl).clamp(0.0, 1.0) * k;
     final n = m.transformed3(dir) - m.transformed3(Vector3.zero());
-    out.add((slab.joint, depth, n..normalize()));
+    out.add((slab.part, depth, n..normalize()));
   }
   final centre = room.headCentre, hm = w['head'];
   if (head && centre != null && hm != null) {
@@ -625,6 +653,11 @@ bool spaceArms(
             for (final (p, r) in points(elbow, wrist))
               math.max(0.0, inOther(p, r).$1),
           ];
+      // (folded arms: one near enough to be pushed into the other)
+      final crossed = points(
+        elbow,
+        wrist,
+      ).any((at) => inOther(at.$1, at.$2 + 0.04 * room!.size).$1 > 0);
       for (var step = 0; step < 24; step++) {
         var worst = 0.003 * room.size;
         Vector3? out, where;
@@ -638,6 +671,8 @@ bool spaceArms(
             head: head,
             legs: legs,
             evenLegs: evenLegs,
+            // (arms crossed over each other rest on the ribs under it)
+            bust: placed && !crossed,
           )) {
             final over = room.over('$side$k$part', depth, normal) - slack;
             if (over > worst) (worst, out, where, which) = (over, normal, p, k);
