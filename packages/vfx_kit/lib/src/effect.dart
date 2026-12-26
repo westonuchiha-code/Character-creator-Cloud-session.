@@ -150,6 +150,11 @@ class Emitter {
   /// Brightness flicker: [twinkle] 0..1 depth at [twinkleHz].
   final double twinkle, twinkleHz;
 
+  /// Keeps its own colours when the effect is recoloured
+  /// ([VfxEffect.tint] leaves it alone, but for its opacity): a white-hot
+  /// core inside a coloured glow.
+  final bool ownColour;
+
   /// Stretch along the motion: the sprite is (1 + stretch * speed m/s)
   /// times longer along its velocity (fast streams, jets).
   final double stretch;
@@ -215,6 +220,7 @@ class Emitter {
     this.spinMax = 0,
     this.twinkle = 0,
     this.twinkleHz = 0,
+    this.ownColour = false,
     this.stretch = 0,
     this.curl = 0,
     this.curlHz = 0,
@@ -262,6 +268,7 @@ class Emitter {
     'spin': [spinMin, spinMax],
     'twinkle': twinkle,
     'twinkleHz': twinkleHz,
+    if (ownColour) 'ownColour': true,
     if (stretch != 0) 'stretch': stretch,
     if (curl != 0) 'curl': [curl, curlHz],
     if (trail != 0) 'trail': [trail, trailGap],
@@ -306,6 +313,7 @@ class Emitter {
       spinMax: pair('spin')[1].toDouble(),
       twinkle: d('twinkle'),
       twinkleHz: d('twinkleHz'),
+      ownColour: j['ownColour'] as bool? ?? false,
       stretch: d('stretch'),
       curl: j['curl'] == null ? 0 : pair('curl')[0].toDouble(),
       curlHz: j['curl'] == null ? 0 : pair('curl')[1].toDouble(),

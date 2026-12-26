@@ -6559,7 +6559,9 @@ along motion; size is its length), `puff`, `ring`, `billow` (cluster of
 round lobes, shaded), `torus` (shaded smoke ring)); `size` as `[[t,
 metres], ...]` and `colour` as `[[t, "#AARRGGBB"], ...]` over life (t 0..1,
 linear between keys); `sizeJitter`; `spin` `[min, max]` deg/s (random
-sign); `twinkle` depth and `twinkleHz`. Optional (absent = off): `stretch` (sprite
+sign); `twinkle` depth and `twinkleHz`. Optional (absent = off): `ownColour`
+(true: keeps its own colours when the effect has a `tint`, e.g. a white
+core in a coloured glow), `stretch` (sprite
 is 1 + stretch * speed times longer along its motion), `curl` `[metres,
 turnsPerSecond]` (swirl radius growing over life), `trail` `[count,
 seconds]` (older copies along the path, smaller and fainter), `emitFor`
@@ -6581,20 +6583,20 @@ effect (`<name>.png` + `<name>.vfx.json`), played at the same points
 | `muzzle_flash_rapid` | **loop** while the trigger is held: 8 flashes a second, tracers flicking off, casings pouring out | the muzzle (`hand`) |
 | `muzzle_flash_shotgun` | wide flash, a fan of pellets, a fat cloud, one red shell pumped out | the muzzle (`hand`) |
 | `muzzle_flash_cannon` | long tongue, jets out of both sides of the muzzle brake, shock ring, rolling smoke | the muzzle (`hand`) |
-| `muzzle_flash_energy` | energy gun: ring snapping open, a lance, crackles (additive, tintable) | the muzzle (`hand`) |
+| `muzzle_flash_energy` | energy gun: ring snapping open, a lance, crackles (tintable) | the muzzle (`hand`) |
 | `tracer_shot` | one tracer round to the target | the muzzle (`hand`) |
 | `tracer_burst` | three rounds, 0.07 s apart | the muzzle (`hand`) |
 | `cannon_shell` | a shell, its hot wake, a thin line of smoke | the muzzle (`hand`) |
 | `rocket_shot` | a rocket on its flame; the smoke trail hangs on after it lands | the muzzle (`hand`) |
-| `energy_bolt_shot` | white-cored bolt with crackles (additive, tintable) | the muzzle (`hand`) |
+| `energy_bolt_shot` | white-cored bolt with crackles (tintable) | the muzzle (`hand`) |
 | `tracer_fly`, `cannon_shell_fly`, `rocket_fly` | **loops** of the same three for a game that moves the shot itself | the shot (`hand`) |
 | `blast_small`, `blast_medium`, `blast_large` | flash, a fireball turning to smoke, shock ring, dirt, rocks, sparks; 2, 3 and 4.4 m frames | the ground under it (`feet`) |
 | `bullet_hit_metal` | white flash, sparks spat back and down | where it struck (`chest`) |
 | `bullet_hit_earth` | a kick of dust and chips off the ground | the ground (`feet`) |
 | `bullet_hit_flesh` | a splat and drops thrown back (tintable: the blood's colour) | where it struck (`chest`) |
-| `bullet_hit_shield` | a hexagon plate lighting up, ripples, the round thrown off (additive, tintable) | where it struck (`chest`) |
+| `bullet_hit_shield` | a hexagon plate lighting up, ripples, the round thrown off (tintable) | where it struck (`chest`) |
 | `bullet_miss` | the round whips past, the air curls behind it | beside the head (`head`) |
-| `gun_charge` | **loop**: motes drawn in, rings closing, a throbbing core (additive, tintable) | the muzzle (`hand`) |
+| `gun_charge` | **loop**: motes drawn in, rings closing, a throbbing core (tintable) | the muzzle (`hand`) |
 | `reload_glint` | a glint, a ring, click ticks | the gun (`hand`) |
 | `strafe_burst` | a burst raked across a row: rounds slanting in, a line of hits walking along | the first target (`chest`) |
 
@@ -6631,10 +6633,11 @@ shotgun, the small blast and `rocket_fly`, 128 for the medium blast, 160
 for the cannon flash and the travelling shots, 192 for the large blast
 and `strafe_burst`.
 
-**Blend.** Flashes, smoke, blasts, tracers and the metal, earth and
-flesh hits are `alpha` with solid bright colours: they show on a bright
-scene as well as a dark one. The energy flash and bolt, the shield hit
-and the charge glow are `additive` (see `blend` in each file).
+**Blend.** Every shooting effect is `alpha` with solid bright colours,
+so it shows on a bright scene as well as a dark one. The energy flash
+and bolt, the shield hit and the charge glow are drawn with a dark rim
+of their colour behind and a white core on top (the core stays white in
+every colour version).
 
 **Colours.** `muzzle_flash_energy` (as made: teal), `energy_bolt_shot`
 (teal), `bullet_hit_shield` (blue), `gun_charge` (gold) and

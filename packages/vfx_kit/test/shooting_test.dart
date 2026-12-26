@@ -233,4 +233,65 @@ void main() {
       isNot(renderFrame(bulletHitFlesh, 0.1).rgba),
     );
   });
+
+  test('the energy effects read on bright and dark: dark rim, white core', () {
+    for (final fx in [
+      muzzleFlashEnergy,
+      energyBoltShot,
+      bulletHitShield,
+      gunCharge,
+    ]) {
+      expect(fx.blend, BlendMode.alpha, reason: fx.name);
+      expect(fx.emitters.any((e) => e.ownColour), isTrue, reason: fx.name);
+      // In every colour version: some solid pixels far darker than a
+      // bright sky, and some near white.
+      for (final tint in shootingTints.entries) {
+        final v = fx.withTint(tint.value, suffix: tint.key);
+        var dark = 0, white = 0;
+        for (final f in renderFrames(v, size: exportFrameSize(v))) {
+          for (var i = 0; i < f.rgba.length; i += 4) {
+            if (f.rgba[i + 3] < 200) continue;
+            final hi = [f.rgba[i], f.rgba[i + 1], f.rgba[i + 2]]..sort();
+            if (hi[2] < 120) dark++;
+            if (hi[0] > 215) white++;
+          }
+        }
+        expect(dark, greaterThan(8), reason: '${v.name} dark rim');
+        expect(white, greaterThan(4), reason: '${v.name} white core');
+      }
+    }
+    // The field is saved and read back.
+    final e = Emitter.fromJson(
+      muzzleFlashEnergy.emitters.firstWhere((e) => e.ownColour).toJson(),
+    );
+    expect(e.ownColour, isTrue);
+    expect(
+      muzzleFlashSmall.emitters.first.toJson().containsKey('ownColour'),
+      isFalse,
+    );
+  });
+
+  test('a blast starts as a burst with spikes, not a plain blob', () {
+    for (final fx in [blastSmall, blastMedium, blastLarge]) {
+      final f = renderFrame(fx, 0, size: exportFrameSize(fx));
+      final colours = <int>{};
+      var minX = f.width, maxX = 0, minY = f.height, maxY = 0, n = 0;
+      for (var y = 0; y < f.height; y++) {
+        for (var x = 0; x < f.width; x++) {
+          final i = (y * f.width + x) * 4;
+          if (f.rgba[i + 3] < 128) continue;
+          n++;
+          colours.add((f.rgba[i] << 16) | (f.rgba[i + 1] << 8) | f.rgba[i + 2]);
+          minX = x < minX ? x : minX;
+          maxX = x > maxX ? x : maxX;
+          minY = y < minY ? y : minY;
+          maxY = y > maxY ? y : maxY;
+        }
+      }
+      expect(colours.length, greaterThan(3), reason: fx.name);
+      // Spikes: it fills well under its own box (a disc fills 78%).
+      final box = (maxX - minX + 1) * (maxY - minY + 1);
+      expect(n / box, lessThan(0.7), reason: fx.name);
+    }
+  });
 }

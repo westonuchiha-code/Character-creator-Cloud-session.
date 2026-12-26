@@ -489,6 +489,7 @@ Emitter _grow(Emitter e, {double size = 1.4, double burst = 1.7, double life = 1
       spinMax: e.spinMax,
       twinkle: e.twinkle,
       twinkleHz: e.twinkleHz,
+      ownColour: e.ownColour,
       stretch: e.stretch,
       curl: e.curl * size,
       curlHz: e.curlHz,
@@ -527,6 +528,7 @@ Emitter _later(Emitter e, double dt) => Emitter(
       spinMax: e.spinMax,
       twinkle: e.twinkle,
       twinkleHz: e.twinkleHz,
+      ownColour: e.ownColour,
       offsetX: e.offsetX,
       offsetY: e.offsetY,
     );

@@ -311,7 +311,12 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
               cov = _coverage(em.sprite, u, v, rad, s.lump);
             }
             if (cov <= 0) continue;
-            var r = cr * tr, g = cg * tg, b = cb * tb;
+            var r = cr, g = cg, b = cb;
+            if (!em.ownColour) {
+              r *= tr;
+              g *= tg;
+              b *= tb;
+            }
             if (facet) {
               // Core/lit parts go whiter; shaded facets darker.
               final wht = _glow.contains(em.sprite)
@@ -782,9 +787,9 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
             vx: vx,
             vy: vy,
             radius: rad0 * (0.55 + 0.45 * fade),
-            r: ((col >> 16) & 0xFF) / 255 * tr,
-            g: ((col >> 8) & 0xFF) / 255 * tg,
-            b: (col & 0xFF) / 255 * tb,
+            r: ((col >> 16) & 0xFF) / 255 * (em.ownColour ? 1 : tr),
+            g: ((col >> 8) & 0xFF) / 255 * (em.ownColour ? 1 : tg),
+            b: (col & 0xFF) / 255 * (em.ownColour ? 1 : tb),
             alpha: alpha * fade,
             angle: ang,
             lump: s.lump,

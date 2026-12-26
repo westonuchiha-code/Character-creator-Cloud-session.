@@ -140,6 +140,18 @@ void main() {
       await press(PadButton.left);
       expect(page.theme.id, uiThemes[0].id);
 
+      // LB from the first group wraps to the last two: the screens and
+      // the item kinds, a picture of each.
+      await press(PadButton.l1);
+      expect(uiGroups[page.group], screenGroup);
+      await shot('screens');
+      await press(PadButton.l1);
+      expect(uiGroups[page.group], itemKindGroup);
+      await shot('item_kinds');
+      await press(PadButton.r1);
+      await press(PadButton.r1);
+      expect(page.group, 0);
+
       // A picture of a window, an animation and the icons.
       for (var i = 0; i < 7; i++) {
         await press(PadButton.r1);

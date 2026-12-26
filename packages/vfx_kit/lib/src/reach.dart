@@ -45,6 +45,7 @@ Emitter _retune(
   spinMax: e.spinMax,
   twinkle: e.twinkle,
   twinkleHz: e.twinkleHz,
+  ownColour: e.ownColour,
   stretch: e.stretch,
   curl: e.curl,
   curlHz: e.curlHz,

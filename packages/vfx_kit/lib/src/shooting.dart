@@ -9,7 +9,7 @@
 // `travelSeconds` like the cast jets: the hit starts `travelSeconds`
 // after the shot. Flashes and smoke are alpha blended with solid bright
 // colours, so they read on a bright scene as well as a dark one; the
-// energy ones are additive, drawn white and recoloured with
+// energy ones are drawn white (dark rim, white core) and recoloured with
 // [shootingTints].
 import 'dart:math' as math;
 
@@ -372,7 +372,7 @@ final muzzleFlashCannon = VfxEffect(
   ],
 );
 
-/// Energy gun (additive, tintable): a ring snapping open, a hot lance
+/// Energy gun (tintable): a ring snapping open, a hot lance
 /// forward, crackles and motes.
 final _muzzleFlashEnergy = VfxEffect(
   name: 'muzzle_flash_energy',
@@ -381,78 +381,130 @@ final _muzzleFlashEnergy = VfxEffect(
   billboardMetres: 1.4,
   pivotX: 0.3,
   pivotY: 0.5,
+  blend: BlendMode.alpha,
   seed: 305,
   aimDegrees: 0,
   anchor: 'hand',
-  emitters: const [
-    Emitter(
-      burst: 1,
-      lifeMin: 0.2,
-      lifeMax: 0.2,
-      sprite: SpriteShape.ring,
-      size: [Key(0, 0.08), Key(1, 0.4)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00808080)],
+  emitters: _lit([
+    (
+      const Emitter(
+        burst: 1,
+        lifeMin: 0.2,
+        lifeMax: 0.2,
+        sprite: SpriteShape.ring,
+        size: [Key(0, 0.08), Key(1, 0.4)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00808080)],
+      ),
+      1.25,
+      0,
     ),
-    Emitter(
-      burst: 1,
-      burstAt: 0.06,
-      lifeMin: 0.22,
-      lifeMax: 0.22,
-      sprite: SpriteShape.ring,
-      size: [Key(0, 0.05), Key(1, 0.26)],
-      colour: [Key(0, 0xC0FFFFFF), Key(1, 0x00808080)],
+    (
+      const Emitter(
+        burst: 1,
+        burstAt: 0.06,
+        lifeMin: 0.22,
+        lifeMax: 0.22,
+        sprite: SpriteShape.ring,
+        size: [Key(0, 0.05), Key(1, 0.26)],
+        colour: [Key(0, 0xC0FFFFFF), Key(1, 0x00808080)],
+      ),
+      0,
+      0,
     ),
-    Emitter(
-      burst: 1,
-      lifeMin: 0.13,
-      lifeMax: 0.13,
-      speedMin: 1.5,
-      speedMax: 1.5,
-      direction: 0,
-      offsetX: 0.16,
-      sprite: SpriteShape.flame,
-      size: [Key(0, 0.2), Key(1, 0.34)],
-      colour: [Key(0, 0xFFFFFFFF), Key(0.6, 0xFFC0C0C0), Key(1, 0x00606060)],
+    (
+      const Emitter(
+        burst: 1,
+        lifeMin: 0.13,
+        lifeMax: 0.13,
+        speedMin: 1.5,
+        speedMax: 1.5,
+        direction: 0,
+        offsetX: 0.16,
+        sprite: SpriteShape.flame,
+        size: [Key(0, 0.2), Key(1, 0.34)],
+        colour: [Key(0, 0xFFFFFFFF), Key(0.6, 0xFFC0C0C0), Key(1, 0x00606060)],
+      ),
+      1.35,
+      0.5,
     ),
-    Emitter(
-      burst: 6,
-      lifeMin: 0.1,
-      lifeMax: 0.2,
-      speedMin: 1.2,
-      speedMax: 2.6,
-      outward: true,
-      shape: EmitterShape.ring,
-      radius: 0.1,
-      drag: 4,
-      sprite: SpriteShape.zap,
-      size: [Key(0, 0.1), Key(1, 0.17)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00909090)],
+    (
+      const Emitter(
+        burst: 6,
+        lifeMin: 0.1,
+        lifeMax: 0.2,
+        speedMin: 1.2,
+        speedMax: 2.6,
+        outward: true,
+        shape: EmitterShape.ring,
+        radius: 0.1,
+        drag: 4,
+        sprite: SpriteShape.zap,
+        size: [Key(0, 0.1), Key(1, 0.17)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00909090)],
+      ),
+      0,
+      0,
     ),
-    Emitter(
-      burst: 1,
-      lifeMin: 0.1,
-      lifeMax: 0.1,
-      sprite: SpriteShape.star,
-      size: [Key(0, 0.24), Key(1, 0.4)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00B0B0B0)],
+    (
+      const Emitter(
+        burst: 1,
+        lifeMin: 0.1,
+        lifeMax: 0.1,
+        sprite: SpriteShape.star,
+        size: [Key(0, 0.24), Key(1, 0.4)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00B0B0B0)],
+      ),
+      1.25,
+      0.5,
     ),
-    Emitter(
-      burst: 9,
-      lifeMin: 0.22,
-      lifeMax: 0.38,
-      speedMin: 1.5,
-      speedMax: 4,
-      direction: 0,
-      spread: 70,
-      drag: 4,
-      sprite: SpriteShape.dot,
-      size: [Key(0, 0.035), Key(1, 0.015)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00808080)],
-      twinkle: 0.5,
-      twinkleHz: 9,
+    (
+      const Emitter(
+        burst: 9,
+        lifeMin: 0.22,
+        lifeMax: 0.38,
+        speedMin: 1.5,
+        speedMax: 4,
+        direction: 0,
+        spread: 70,
+        drag: 4,
+        sprite: SpriteShape.dot,
+        size: [Key(0, 0.035), Key(1, 0.015)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00808080)],
+        twinkle: 0.5,
+        twinkleHz: 9,
+      ),
+      0,
+      0,
     ),
-  ],
+  ]),
 );
+
+/// Emitters made to read over bright scenes as well as dark ones: each
+/// comes with how much bigger its dark rim is drawn behind everything (0:
+/// none) and how big its white core is drawn on top (0: none; the core
+/// keeps white when the effect is recoloured). Only for emitters with one
+/// fixed place (no random spread), so rim, body and core line up.
+List<Emitter> _lit(List<(Emitter, double, double)> parts) {
+  Emitter again(Emitter e, double scale, int rgb, bool own) {
+    final j = e.toJson();
+    j['size'] = [
+      for (final k in e.size) [k.t, k.value * scale],
+    ];
+    j['colour'] = [
+      for (final k in e.colour) [k.t, argbHex((k.value & 0xFF000000) | rgb)],
+    ];
+    if (own) j['ownColour'] = true;
+    return Emitter.fromJson(j);
+  }
+
+  return [
+    for (final (e, rim, _) in parts)
+      if (rim > 0) again(e, rim, 0x404040, false),
+    for (final (e, _, _) in parts) e,
+    for (final (e, _, core) in parts)
+      if (core > 0) again(e, core, 0xFFFFFF, true),
+  ];
+}
 
 /// How far the travelling shots are drawn to reach (the cast jets' too).
 const shotReach = 2.5;
@@ -473,7 +525,9 @@ Emitter _slug({
   required int colour,
   double at = 0,
   double y = 0,
+  bool own = false,
 }) => Emitter(
+  ownColour: own,
   burst: 1,
   burstAt: at,
   offsetX: from,
@@ -500,6 +554,8 @@ List<Emitter> _tracer({
   double r = 0.05,
   int outer = 0xFFFF9020,
   int inner = 0xFFFFF8C0,
+  double innerPart = 0.5,
+  bool own = false,
 }) {
   final start = len / 2 + 0.05;
   final speed = (shotReach - len / 2 - start) / secs;
@@ -518,9 +574,10 @@ List<Emitter> _tracer({
       from: start + len * 0.12,
       speed: speed,
       secs: secs,
-      len: len * 0.7,
-      r: r * 0.5,
+      len: len * (innerPart > 0.5 ? 0.92 : 0.7),
+      r: r * innerPart,
       colour: inner,
+      own: own,
       at: at,
       y: y,
     ),
@@ -697,7 +754,7 @@ final rocketShot = VfxEffect(
   ],
 );
 
-/// An energy bolt to the target (additive, tintable): a white-cored
+/// An energy bolt to the target (tintable): a white-cored
 /// lance with crackles and a string of motes behind it.
 final _energyBoltShot = VfxEffect(
   name: 'energy_bolt_shot',
@@ -705,6 +762,7 @@ final _energyBoltShot = VfxEffect(
   fps: 30,
   billboardMetres: _shotBoard(shotReach),
   pivotX: 0.06,
+  blend: BlendMode.alpha,
   seed: 315,
   aimDegrees: 0,
   anchor: 'hand',
@@ -743,11 +801,13 @@ final _energyBoltShot = VfxEffect(
     ),
     ..._tracer(
       secs: 0.16,
-      len: 0.9,
-      r: 0.09,
-      outer: 0xFFA0A0A0,
+      len: 0.96,
+      r: 0.125,
+      outer: 0xFF484848,
       inner: 0xFFFFFFFF,
+      innerPart: 0.72,
     ),
+    _tracer(secs: 0.16, len: 0.9, r: 0.09, inner: 0xFFFFFFFF, own: true)[1],
   ],
 );
 
@@ -1054,7 +1114,20 @@ VfxEffect _blast(String name, double s, int frames, int seed) {
         offsetY: 0.2 * s,
         lifeMin: 0.12,
         lifeMax: 0.12,
-        size: [Key(0, 0.2 * s), Key(1, 0.36 * s)],
+        sprite: SpriteShape.star,
+        size: [Key(0, 0.52 * s), Key(1, 0.66 * s)],
+        colour: const [
+          Key(0, 0xFFFFC030),
+          Key(0.6, 0xFFFF9020),
+          Key(1, 0x00F06010),
+        ],
+      ),
+      Emitter(
+        burst: 1,
+        offsetY: 0.2 * s,
+        lifeMin: 0.12,
+        lifeMax: 0.12,
+        size: [Key(0, 0.1 * s), Key(1, 0.26 * s)],
         colour: const [
           Key(0, 0xFFFFFFFF),
           Key(0.6, 0xFFFFF4B0),
@@ -1280,79 +1353,104 @@ const _bulletHitFlesh = VfxEffect(
   ],
 );
 
-/// A bullet stopped by a shield (additive, tintable): a hexagon plate
+/// A bullet stopped by a shield (tintable): a hexagon plate
 /// lighting up where it struck, ripples, crackles, the round thrown off.
-const _bulletHitShield = VfxEffect(
+final _bulletHitShield = VfxEffect(
   name: 'bullet_hit_shield',
   frames: 7,
   fps: 20,
   billboardMetres: 1.4,
+  blend: BlendMode.alpha,
   seed: 334,
   anchor: 'chest',
-  emitters: [
-    Emitter(
-      burst: 1,
-      lifeMin: 0.34,
-      lifeMax: 0.34,
-      sprite: SpriteShape.hex,
-      size: [Key(0, 0.16), Key(0.3, 0.3), Key(1, 0.36)],
-      colour: [Key(0, 0xFFFFFFFF), Key(0.5, 0xD0C0C0C0), Key(1, 0x00707070)],
+  emitters: _lit([
+    (
+      const Emitter(
+        burst: 1,
+        lifeMin: 0.34,
+        lifeMax: 0.34,
+        sprite: SpriteShape.hex,
+        size: [Key(0, 0.16), Key(0.3, 0.3), Key(1, 0.36)],
+        colour: [Key(0, 0xFFFFFFFF), Key(0.5, 0xD0C0C0C0), Key(1, 0x00707070)],
+      ),
+      1.2,
+      0,
     ),
-    Emitter(
-      shape: EmitterShape.ring,
-      radius: 0.36,
-      burst: 6,
-      burstAt: 0.04,
-      lifeMin: 0.2,
-      lifeMax: 0.3,
-      sprite: SpriteShape.hex,
-      size: [Key(0, 0.1), Key(1, 0.13)],
-      colour: [Key(0, 0xA0FFFFFF), Key(1, 0x00606060)],
+    (
+      const Emitter(
+        shape: EmitterShape.ring,
+        radius: 0.36,
+        burst: 6,
+        burstAt: 0.04,
+        lifeMin: 0.2,
+        lifeMax: 0.3,
+        sprite: SpriteShape.hex,
+        size: [Key(0, 0.1), Key(1, 0.13)],
+        colour: [Key(0, 0xA0FFFFFF), Key(1, 0x00606060)],
+      ),
+      0,
+      0,
     ),
-    Emitter(
-      burst: 1,
-      lifeMin: 0.3,
-      lifeMax: 0.3,
-      sprite: SpriteShape.ring,
-      size: [Key(0, 0.08), Key(1, 0.56)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00707070)],
+    (
+      const Emitter(
+        burst: 1,
+        lifeMin: 0.3,
+        lifeMax: 0.3,
+        sprite: SpriteShape.ring,
+        size: [Key(0, 0.08), Key(1, 0.56)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00707070)],
+      ),
+      1.2,
+      0,
     ),
-    Emitter(
-      burst: 1,
-      lifeMin: 0.1,
-      lifeMax: 0.1,
-      sprite: SpriteShape.star,
-      size: [Key(0, 0.22), Key(1, 0.38)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00C0C0C0)],
+    (
+      const Emitter(
+        burst: 1,
+        lifeMin: 0.1,
+        lifeMax: 0.1,
+        sprite: SpriteShape.star,
+        size: [Key(0, 0.22), Key(1, 0.38)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00C0C0C0)],
+      ),
+      1.25,
+      0.5,
     ),
-    Emitter(
-      burst: 5,
-      shape: EmitterShape.ring,
-      radius: 0.14,
-      outward: true,
-      lifeMin: 0.12,
-      lifeMax: 0.22,
-      speedMin: 0.8,
-      speedMax: 1.8,
-      drag: 3,
-      sprite: SpriteShape.zap,
-      size: [Key(0, 0.1), Key(1, 0.16)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00909090)],
+    (
+      const Emitter(
+        burst: 5,
+        shape: EmitterShape.ring,
+        radius: 0.14,
+        outward: true,
+        lifeMin: 0.12,
+        lifeMax: 0.22,
+        speedMin: 0.8,
+        speedMax: 1.8,
+        drag: 3,
+        sprite: SpriteShape.zap,
+        size: [Key(0, 0.1), Key(1, 0.16)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00909090)],
+      ),
+      0,
+      0,
     ),
-    Emitter(
-      burst: 3,
-      lifeMin: 0.16,
-      lifeMax: 0.24,
-      speedMin: 4,
-      speedMax: 6.5,
-      direction: 150,
-      spread: 110,
-      drag: 4,
-      sprite: SpriteShape.streak,
-      size: [Key(0, 0.26), Key(1, 0.06)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00A0A0A0)],
+    (
+      const Emitter(
+        burst: 3,
+        lifeMin: 0.16,
+        lifeMax: 0.24,
+        speedMin: 4,
+        speedMax: 6.5,
+        direction: 150,
+        spread: 110,
+        drag: 4,
+        sprite: SpriteShape.streak,
+        size: [Key(0, 0.26), Key(1, 0.06)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00A0A0A0)],
+      ),
+      0,
+      0,
     ),
-  ],
+  ]),
 );
 
 /// A miss: the round whips past the head and the air curls behind it.
@@ -1419,58 +1517,75 @@ final bulletMiss = VfxEffect(
   ],
 );
 
-/// A gun charging up (looping, additive, tintable): motes drawn in to
+/// A gun charging up (looping, tintable): motes drawn in to
 /// the muzzle, rings closing on it, a core that throbs.
-const _gunCharge = VfxEffect(
+final _gunCharge = VfxEffect(
   name: 'gun_charge',
   frames: 12,
   fps: 16,
   loop: true,
   billboardMetres: 1.2,
+  blend: BlendMode.alpha,
   seed: 336,
   anchor: 'hand',
-  emitters: [
-    Emitter(
-      rate: 4,
-      lifeMin: 0.4,
-      lifeMax: 0.4,
-      sprite: SpriteShape.ring,
-      size: [Key(0, 0.44), Key(1, 0.06)],
-      colour: [Key(0, 0x00808080), Key(0.5, 0xB0C0C0C0), Key(1, 0xFFFFFFFF)],
+  emitters: _lit([
+    (
+      const Emitter(
+        rate: 4,
+        lifeMin: 0.4,
+        lifeMax: 0.4,
+        sprite: SpriteShape.ring,
+        size: [Key(0, 0.44), Key(1, 0.06)],
+        colour: [Key(0, 0x00808080), Key(0.5, 0xB0C0C0C0), Key(1, 0xFFFFFFFF)],
+      ),
+      0,
+      0,
     ),
-    Emitter(
-      shape: EmitterShape.ring,
-      radius: 0.46,
-      rate: 30,
-      outward: true,
-      lifeMin: 0.3,
-      lifeMax: 0.4,
-      speedMin: -1.5,
-      speedMax: -1.1,
-      sprite: SpriteShape.dot,
-      size: [Key(0, 0.016), Key(1, 0.034)],
-      colour: [Key(0, 0x00808080), Key(0.3, 0xFFC0C0C0), Key(1, 0xFFFFFFFF)],
-      trail: 3,
-      trailGap: 0.03,
+    (
+      const Emitter(
+        shape: EmitterShape.ring,
+        radius: 0.46,
+        rate: 30,
+        outward: true,
+        lifeMin: 0.3,
+        lifeMax: 0.4,
+        speedMin: -1.5,
+        speedMax: -1.1,
+        sprite: SpriteShape.dot,
+        size: [Key(0, 0.016), Key(1, 0.034)],
+        colour: [Key(0, 0x00808080), Key(0.3, 0xFFC0C0C0), Key(1, 0xFFFFFFFF)],
+        trail: 3,
+        trailGap: 0.03,
+      ),
+      0,
+      0,
     ),
-    Emitter(
-      rate: 16,
-      lifeMin: 0.12,
-      lifeMax: 0.16,
-      size: [Key(0, 0.05), Key(1, 0.1)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00909090)],
+    (
+      const Emitter(
+        rate: 16,
+        lifeMin: 0.12,
+        lifeMax: 0.16,
+        size: [Key(0, 0.05), Key(1, 0.1)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x00909090)],
+      ),
+      1.6,
+      0.5,
     ),
-    Emitter(
-      rate: 8,
-      lifeMin: 0.12,
-      lifeMax: 0.12,
-      sprite: SpriteShape.star,
-      size: [Key(0, 0.12), Key(0.5, 0.26), Key(1, 0.1)],
-      colour: [Key(0, 0xFFFFFFFF), Key(1, 0x40C0C0C0)],
-      spinMin: 60,
-      spinMax: 120,
+    (
+      const Emitter(
+        rate: 8,
+        lifeMin: 0.12,
+        lifeMax: 0.12,
+        sprite: SpriteShape.star,
+        size: [Key(0, 0.12), Key(0.5, 0.26), Key(1, 0.1)],
+        colour: [Key(0, 0xFFFFFFFF), Key(1, 0x40C0C0C0)],
+        spinMin: 60,
+        spinMax: 120,
+      ),
+      0,
+      0.5,
     ),
-  ],
+  ]),
 );
 
 /// A reload snapping home: a glint off the gun, a ring and click ticks.
