@@ -1375,19 +1375,6 @@ class ClothRig {
       // (each cell of cloth between two chains and two rows out of the
       // legs as well as its edges: a leg is never left poking through the
       // middle of one)
-      // (all of them from the same cloth, each point then by what its cells
-      // ask together, less the more of them ask: one cell's push does not
-      // set off the next, and four of them do not throw it four times as far)
-      final sums = [
-        for (var c = 0; c < g.chains; c++) List.filled(g.rows + 1, 0.0),
-      ];
-      final mosts = [
-        for (var c = 0; c < g.chains; c++) List.filled(g.rows + 1, 0.0),
-      ];
-      final pushes = [
-        for (var c = 0; c < g.chains; c++)
-          [for (var k = 0; k <= g.rows; k++) Vector3.zero()],
-      ];
       for (var c = 0; c < n; c++) {
         final c1 = (c + 1) % g.chains;
         for (var k = 1; k <= g.rows; k++) {
@@ -1396,18 +1383,12 @@ class ClothRig {
           shapes.pushPoint(mid, g.roomCell[c][k], g.sidesAcross[c][k]);
           final push = mid - was;
           if (push.length2 < 1e-12) continue;
-          for (final (c, k) in [(c, k - 1), (c1, k - 1), (c, k), (c1, k)]) {
-            pushes[c][k].add(push);
-            final l = push.length;
-            sums[c][k] += l;
-            mosts[c][k] = math.max(mosts[c][k], l);
+          if (k > 1) {
+            p[c][k - 1].add(push);
+            p[c1][k - 1].add(push);
           }
-        }
-      }
-      for (var c = 0; c < g.chains; c++) {
-        for (var k = 1; k <= g.rows; k++) {
-          if (sums[c][k] <= 0) continue;
-          p[c][k].add(pushes[c][k] * math.sqrt(mosts[c][k] / sums[c][k]));
+          p[c][k].add(push);
+          p[c1][k].add(push);
         }
       }
       for (var c = 0; c < g.chains; c++) {
@@ -1964,7 +1945,7 @@ const _reach = 1.6, _reachLeast = 0.25;
 const _iterations = 16;
 
 /// How short (of its length) a link is folded up on itself as it falls.
-const _foldsAt = 0.5;
+const _foldsAt = 0.1;
 
 /// How far each point sags in each of those times (of its link's length).
 const _sag = 0.2;
@@ -2033,11 +2014,11 @@ class _Capsule {
 
 /// Two ways that all but cancel (cloth on two legs spread apart) lead only as
 /// far as what is left of them, below this much: which way is not sure.
-const _sureWay = 0.4;
+const _sureWay = 0.1;
 
 /// What a point a leg holds wholly still gives in a pull, so two of them
 /// share it evenly.
-const _heldGive = 0.002;
+const _heldGive = 0.0005;
 
 /// How gently a link coming straight down lies down along what it lands on
 /// (a length, squared: 4 cm).
@@ -2503,8 +2484,7 @@ class _Shapes {
           final up = off.dot(axis);
           final across = (off - w * along - axis * up).length;
           final sure =
-              _fade((across - r * 0.3) / (r * 0.7)) *
-              _fade(up.abs() / (r * 1.0));
+              _fade((across - r * 0.3) / (r * 0.7)) * _fade(up.abs() / r);
           back.setFrom(w * (-along * sure));
           off.add(back);
         }
@@ -2517,7 +2497,7 @@ class _Shapes {
       // (sinking in, it turns from straight out to its own way: at the
       // surface it is pushed nowhere, as the plain push is)
       if (w != null && l < r) {
-        final m = math.min(1.0, (r - l) / (0.3 * r));
+        final m = math.min(1.0, (r - l) / (0.2 * r));
         push =
             off * ((r - l) / math.max(l, 1e-6) * (1 - m)) +
             w * ((r - off.dot(w)) * m);
