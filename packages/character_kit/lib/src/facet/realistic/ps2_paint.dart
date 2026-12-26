@@ -125,7 +125,7 @@ class _Ps2Painter {
     : f = m.f,
       face = RFacePainter.of(look, m.sex) {
     skin = face.skin;
-    front = face.picture(RFaceParts.rest);
+    front = lipTint(face.picture(RFaceParts.rest));
   }
 
   final Ps2Model m;
@@ -1006,9 +1006,43 @@ class _Ps2Painter {
 
   // ------------------------------------------------------------ the head
 
+  // Asked in place of the face's picture, when only what is made of it
+  // is wanted (see [Ps2FacePictures]).
+  _Rgb Function(double tx, double ty)? probe;
+
+  // A face picture (or a layer of one) of hers with its lips made up a
+  // little: whatever is redder than the skin about the mouth.
+  Uint8List lipTint(Uint8List px, [int across = 1]) {
+    if (!f.female) return px;
+    const n = RFacePainter.size;
+    final w = n * across, out = Uint8List.fromList(px);
+    final own = skin.$2 / skin.$1;
+    for (var y = 0; y < w; y++) {
+      final ty = y % n;
+      if (ty < 104 || ty > 146) continue;
+      for (var x = 0; x < w; x++) {
+        final tx = x % n;
+        if (tx < 52 || tx > 108) continue;
+        final i = (y * w + x) * 4;
+        if (px[i + 3] == 0 || px[i] < 40) continue;
+        final k =
+            0.4 *
+            rSmooth(0.02, 0.13, own - px[i + 1] / px[i]) *
+            rBell(tx - 80.0, 22);
+        if (k <= 0) continue;
+        for (final (ch, to) in const [(0, 168.0), (1, 76.0), (2, 78.0)]) {
+          out[i + ch] = (px[i + ch] + (to - px[i + ch]) * k).round();
+        }
+      }
+    }
+    return out;
+  }
+
   // The face painter's picture (the head seen from in front) at a place
   // of it.
   _Rgb faceAt(double tx, double ty) {
+    final ask = probe;
+    if (ask != null) return ask(tx, ty);
     const n = RFacePainter.size;
     final x = tx.clamp(0.0, n - 1.001), y = ty.clamp(0.0, n - 1.001);
     final x0 = x.floor(), y0 = y.floor();
@@ -1054,15 +1088,10 @@ class _Ps2Painter {
       }
       var fc = faceAt(tx, ty);
       if (f.female) {
-        // (Softer in the cheek and jaw, the lips a little fuller.)
+        // (Softer in the cheek and jaw.)
         final cheek =
             rBell(hx.abs() - 0.19, 0.11) * rBell(h - 0.26, 0.16) * 0.8;
         fc = _mix(fc, skinLit(l + 0.03), cheek);
-        final lip =
-            rBell(hx, 0.07) *
-            rBell(h - 0.2, 0.022) *
-            (1 - rBell(h - 0.207, 0.004) * 0.6);
-        fc = _mix(fc, (0.66, 0.3, 0.3), 0.42 * lip);
       }
       c = _mix(c, fc, seen);
     }
@@ -1254,39 +1283,122 @@ class _Ps2Painter {
 
   // A soft brush over a piece, within itself (its edge texels stay its
   // own: nothing of the piece beside it comes in).
-  static void _soften(Float32List px, int size, int x0, int y0, int w, int h) {
-    final was = Float32List(w * h * 3);
+  static void _soften(
+    Float32List px,
+    int size,
+    int x0,
+    int y0,
+    int w,
+    int h, [
+    int n = 3,
+  ]) {
+    final was = Float32List(w * h * n);
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
-        for (var ch = 0; ch < 3; ch++) {
-          was[(y * w + x) * 3 + ch] = px[((y0 + y) * size + x0 + x) * 3 + ch];
+        for (var ch = 0; ch < n; ch++) {
+          was[(y * w + x) * n + ch] = px[((y0 + y) * size + x0 + x) * n + ch];
         }
       }
     }
     for (var y = 0; y < h; y++) {
       for (var x = 0; x < w; x++) {
-        for (var ch = 0; ch < 3; ch++) {
+        for (var ch = 0; ch < n; ch++) {
           var sum = 0.0;
           for (var dy = -1; dy <= 1; dy++) {
             final yy = (y + dy).clamp(0, h - 1);
             for (var dx = -1; dx <= 1; dx++) {
               final xx = (x + dx).clamp(0, w - 1);
               sum +=
-                  was[(yy * w + xx) * 3 + ch] *
+                  was[(yy * w + xx) * n + ch] *
                   (dx == 0 ? 2 : 1) *
                   (dy == 0 ? 2 : 1);
             }
           }
-          px[((y0 + y) * size + x0 + x) * 3 + ch] =
-              was[(y * w + x) * 3 + ch] * 0.45 + sum / 16 * 0.55;
+          px[((y0 + y) * size + x0 + x) * n + ch] =
+              was[(y * w + x) * n + ch] * 0.45 + sum / 16 * 0.55;
         }
       }
     }
   }
 
   Uint8List paint(int size) {
-    final k = size / PAtlas.size;
     final px = Float32List(size * size * 3);
+    samples(size, [...m.sheets, ...m.handPaint], (sheet, tx, ty, p) {
+      final c = at(p);
+      final o = (ty * size + tx) * 3;
+      px[o] += c.$1 / (sub * sub);
+      px[o + 1] += c.$2 / (sub * sub);
+      px[o + 2] += c.$3 / (sub * sub);
+    });
+    final k = size / PAtlas.size;
+    for (final s in [...m.sheets, ...m.handPaint]) {
+      if (s.twin) continue;
+      _soften(
+        px,
+        size,
+        (s.rect.x * k).round(),
+        (s.rect.y * k).round(),
+        (s.rect.w * k).round(),
+        (s.rect.h * k).round(),
+      );
+    }
+    // (The gaps between the pieces take the nearest piece's edge, so
+    // nothing dark comes in when a game shrinks or blurs the picture.)
+    var gaps = <int>[
+      for (var i = 0; i < size * size; i++)
+        if (px[i * 3] == 0 && px[i * 3 + 1] == 0 && px[i * 3 + 2] == 0) i,
+    ];
+    final empty = Uint8List(size * size);
+    for (final i in gaps) {
+      empty[i] = 1;
+    }
+    while (gaps.isNotEmpty) {
+      final next = <int>[], done = <(int, int)>[];
+      for (final i in gaps) {
+        final x = i % size, y = i ~/ size;
+        final from = x > 0 && empty[i - 1] == 0
+            ? i - 1
+            : x + 1 < size && empty[i + 1] == 0
+            ? i + 1
+            : y > 0 && empty[i - size] == 0
+            ? i - size
+            : y + 1 < size && empty[i + size] == 0
+            ? i + size
+            : -1;
+        from < 0 ? next.add(i) : done.add((i, from));
+      }
+      if (done.isEmpty) break;
+      for (final (i, from) in done) {
+        for (var ch = 0; ch < 3; ch++) {
+          px[i * 3 + ch] = px[from * 3 + ch];
+        }
+      }
+      for (final (i, _) in done) {
+        empty[i] = 0;
+      }
+      gaps = next;
+    }
+    final out = Uint8List(size * size * 4);
+    for (var i = 0; i < size * size; i++) {
+      for (var ch = 0; ch < 3; ch++) {
+        out[i * 4 + ch] = (px[i * 3 + ch] * 255).round().clamp(0, 255);
+      }
+      out[i * 4 + 3] = 255;
+    }
+    return out;
+  }
+
+  // How finely a texel is looked at (samples a side).
+  static const sub = 2;
+
+  // Every sample of the pieces [of] in a picture [size] texels a side:
+  // the texel it is in and where on the figure it is.
+  void samples(
+    int size,
+    List<PSheet> of,
+    void Function(PSheet s, int tx, int ty, _At p) each,
+  ) {
+    final k = size / PAtlas.size;
     final corners = [for (final c in m.corners) c.at];
     final p = _At();
     // Every corner's normal over all the pieces it is in (as the figure
@@ -1309,7 +1421,7 @@ class _Ps2Painter {
         }
       }
     }
-    for (final s in [...m.sheets, ...m.handPaint]) {
+    for (final s in of) {
       if (s.twin) continue;
       // The sheet's corners and their normals (its own, smooth).
       final nor = List<V3>.filled(s.rows * s.cols, (0.0, 0.0, 0.0));
@@ -1352,10 +1464,8 @@ class _Ps2Painter {
       p.sheet = s;
       final x0 = (s.rect.x * k).round(), y0 = (s.rect.y * k).round();
       final w = (s.rect.w * k).round(), h = (s.rect.h * k).round();
-      const sub = 2;
       for (var ty = 0; ty < h; ty++) {
         for (var tx = 0; tx < w; tx++) {
-          var r = 0.0, g = 0.0, b = 0.0;
           for (var sy = 0; sy < sub; sy++) {
             for (var sx = 0; sx < sub; sx++) {
               final u =
@@ -1420,62 +1530,181 @@ class _Ps2Painter {
                 ..nx = nl < 1e-9 ? 0 : nx / nl
                 ..ny = nl < 1e-9 ? 1 : ny / nl
                 ..nz = nl < 1e-9 ? 0 : nz / nl;
-              final c = at(p);
-              r += c.$1;
-              g += c.$2;
-              b += c.$3;
+              each(s, x0 + tx, y0 + ty, p);
             }
           }
-          final o = ((y0 + ty) * size + x0 + tx) * 3;
-          px[o] = r / (sub * sub);
-          px[o + 1] = g / (sub * sub);
-          px[o + 2] = b / (sub * sub);
         }
       }
-      _soften(px, size, x0, y0, w, h);
     }
-    // (The gaps between the pieces take the nearest piece's edge, so
-    // nothing dark comes in when a game shrinks or blurs the picture.)
-    var gaps = <int>[
-      for (var i = 0; i < size * size; i++)
-        if (px[i * 3] == 0 && px[i * 3 + 1] == 0 && px[i * 3 + 2] == 0) i,
-    ];
-    final empty = Uint8List(size * size);
-    for (final i in gaps) {
-      empty[i] = 1;
-    }
-    while (gaps.isNotEmpty) {
-      final next = <int>[], done = <(int, int)>[];
-      for (final i in gaps) {
-        final x = i % size, y = i ~/ size;
-        final from = x > 0 && empty[i - 1] == 0
-            ? i - 1
-            : x + 1 < size && empty[i + 1] == 0
-            ? i + 1
-            : y > 0 && empty[i - size] == 0
-            ? i - size
-            : y + 1 < size && empty[i + size] == 0
-            ? i + size
-            : -1;
-        from < 0 ? next.add(i) : done.add((i, from));
+  }
+}
+
+/// The face's own pictures for a low-poly figure: any picture of the face
+/// painter's (a blink, a mood, a speech mouth) laid round the head as the
+/// one at rest is in the figure's whole picture, with the very same light
+/// and softness: the part [Ps2Model.faceBox] of it. So a face put in the
+/// place of another changes nothing round it.
+class Ps2FacePictures {
+  Ps2FacePictures._(this._by, this.size) {
+    final k = size / PAtlas.size;
+    const box = Ps2Model.faceBox;
+    side = (box.w * k).round();
+    // (Two texels more all round, inside the head's piece, so the soft
+    // brush does at the edges what it does in the whole picture.)
+    const head = PAtlas.head;
+    _x0 = math.max((box.x * k).round() - 2, (head.x * k).round());
+    _y0 = math.max((box.y * k).round() - 2, (head.y * k).round());
+    _w =
+        math.min(
+          (box.x * k).round() + side + 2,
+          ((head.x + head.w) * k).round(),
+        ) -
+        _x0;
+    _h =
+        math.min(
+          (box.y * k).round() + side + 2,
+          ((head.y + head.h) * k).round(),
+        ) -
+        _y0;
+    _inX = (box.x * k).round() - _x0;
+    _inY = (box.y * k).round() - _y0;
+    // What the head is with no light from the face at all, and how much
+    // of the face each sample lets through (the painting is even in it).
+    _base = Float32List(_w * _h * 3);
+    const n = _Ps2Painter.sub * _Ps2Painter.sub;
+    final to = <int>[], at = <double>[];
+    var tx = 0.0, ty = 0.0;
+    _by.samples(size, [_by.m.sheets.firstWhere((s) => s.name == 'head')], (
+      _,
+      x,
+      y,
+      p,
+    ) {
+      final i = x - _x0, j = y - _y0;
+      if (i < 0 || j < 0 || i >= _w || j >= _h) return;
+      _by.probe = (x, y) {
+        tx = x;
+        ty = y;
+        return (0, 0, 0);
+      };
+      final a = _by.head(p);
+      _by.probe = (_, _) => (1, 1, 1);
+      final b = _by.head(p);
+      final o = j * _w + i;
+      _base[o * 3] += a.$1 / n;
+      _base[o * 3 + 1] += a.$2 / n;
+      _base[o * 3 + 2] += a.$3 / n;
+      final through = b.$1 - a.$1;
+      if (through < 1e-4) return;
+      const last = RFacePainter.size - 1.001;
+      to.add(o);
+      at.addAll([tx.clamp(0.0, last), ty.clamp(0.0, last), through / n]);
+    });
+    _by.probe = null;
+    _to = Int32List.fromList(to);
+    _at = Float32List.fromList(at);
+  }
+
+  static final _made = <String, Ps2FacePictures>{};
+
+  /// Those of [model] with the face [look], cut from a whole picture
+  /// [size] texels a side. Kept, as [Ps2Picture.of]'s are.
+  static Ps2FacePictures of(Ps2Model model, RFaceLook look, {int size = 512}) {
+    final key = '${model.sex.name} ${model.outfit.name} ${look.key} $size';
+    if (_made.length > 6) _made.clear();
+    return _made.putIfAbsent(
+      key,
+      () => Ps2FacePictures._(_Ps2Painter(model, look), size),
+    );
+  }
+
+  final _Ps2Painter _by;
+
+  /// The whole picture's size, and the face pictures' ([side] a side).
+  final int size;
+  late final int side;
+  late final int _x0, _y0, _w, _h, _inX, _inY;
+  late final Float32List _base, _at;
+  late final Int32List _to;
+
+  // [px] (RGBA, [across] face pictures a row; the one at column [cx],
+  // row [cy]) laid round the head: RGB, or RGBA if it is a layer.
+  Uint8List _lay(Uint8List px, int across, int cx, int cy, bool layer) {
+    const n = RFacePainter.size;
+    final row = n * across, from = (cy * n * row + cx * n) * 4;
+    final chs = layer ? 4 : 3;
+    final to = Float32List(_w * _h * chs);
+    if (!layer) to.setAll(0, _base);
+    final got = Float32List(4);
+    for (var s = 0; s < _to.length; s++) {
+      final x = _at[s * 3], y = _at[s * 3 + 1], k = _at[s * 3 + 2];
+      final x0 = x.toInt(), y0 = y.toInt();
+      final fx = x - x0, fy = y - y0;
+      got.fillRange(0, 4, 0);
+      for (final (i, w) in [
+        (0, (1 - fx) * (1 - fy)),
+        (4, fx * (1 - fy)),
+        (row * 4, (1 - fx) * fy),
+        (row * 4 + 4, fx * fy),
+      ]) {
+        final o = from + (y0 * row + x0) * 4 + i;
+        final a = layer ? px[o + 3] / 255 * w : w;
+        if (a == 0) continue;
+        got[0] += px[o] / 255 * a;
+        got[1] += px[o + 1] / 255 * a;
+        got[2] += px[o + 2] / 255 * a;
+        got[3] += a;
       }
-      if (done.isEmpty) break;
-      for (final (i, from) in done) {
-        for (var ch = 0; ch < 3; ch++) {
-          px[i * 3 + ch] = px[from * 3 + ch];
-        }
-      }
-      for (final (i, _) in done) {
-        empty[i] = 0;
-      }
-      gaps = next;
-    }
-    final out = Uint8List(size * size * 4);
-    for (var i = 0; i < size * size; i++) {
+      final o = _to[s] * chs;
       for (var ch = 0; ch < 3; ch++) {
-        out[i * 4 + ch] = (px[i * 3 + ch] * 255).round().clamp(0, 255);
+        to[o + ch] += got[ch] * k;
       }
-      out[i * 4 + 3] = 255;
+      if (layer) to[o + 3] += got[3] / (_Ps2Painter.sub * _Ps2Painter.sub);
+    }
+    if (layer) {
+      // (A layer over the bare face must come out as the whole picture
+      // does: its colour has the head's own under it, as much as it
+      // covers.)
+      for (var i = 0; i < _w * _h; i++) {
+        final a = to[i * 4 + 3];
+        for (var ch = 0; ch < 3; ch++) {
+          to[i * 4 + ch] += _base[i * 3 + ch] * a;
+        }
+      }
+    }
+    _Ps2Painter._soften(to, _w, 0, 0, _w, _h, chs);
+    final out = Uint8List(side * side * 4);
+    int b(double v) => (v * 255).round().clamp(0, 255);
+    for (var y = 0; y < side; y++) {
+      for (var x = 0; x < side; x++) {
+        final i = ((y + _inY) * _w + x + _inX) * chs, o = (y * side + x) * 4;
+        final a = layer ? to[i + 3] : 1.0;
+        if (a <= 0) continue;
+        for (var ch = 0; ch < 3; ch++) {
+          out[o + ch] = b(to[i + ch] / a);
+        }
+        out[o + 3] = b(a);
+      }
+    }
+    return out;
+  }
+
+  /// A whole face picture of the face painter's, laid round the head.
+  Uint8List picture(Uint8List face) => _lay(_by.lipTint(face), 1, 0, 0, false);
+
+  /// A layer of one (its see-through kept).
+  Uint8List layer(Uint8List tile) => _lay(_by.lipTint(tile), 1, 0, 0, true);
+
+  /// An atlas of 4 by 4 of them.
+  Uint8List atlas(Uint8List tiles) {
+    final px = _by.lipTint(tiles, 4);
+    final row = side * 4, out = Uint8List(row * row * 4);
+    for (var k = 0; k < 16; k++) {
+      final t = _lay(px, 4, k % 4, k ~/ 4, true);
+      for (var y = 0; y < side; y++) {
+        final o = ((k ~/ 4 * side + y) * row + k % 4 * side) * 4;
+        out.setRange(o, o + side * 4, t, y * side * 4);
+      }
     }
     return out;
   }

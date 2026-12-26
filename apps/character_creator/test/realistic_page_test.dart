@@ -204,9 +204,11 @@ void main() {
     final images = [
       for (final i in (_glbJson(glb)['images'] as List).cast<Map>()) i['name'],
     ];
-    // (A new character is the low-poly figure: one picture, the face
-    // painted in it, the moustache with it.)
-    expect(images, ['body']);
+    // (A new character is the low-poly figure: one picture, the face at
+    // rest in it, the moustache with it, and the face's own pictures to
+    // swap.)
+    expect(images.first, 'body');
+    expect(images, containsAll(['face_neutral', 'face_blink', 'mouth_laugh']));
     final low = RealisticBody.build(made).ps2!;
     expect(
       Ps2Picture.of(low, made.face, size: 256).rgba,

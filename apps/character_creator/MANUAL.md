@@ -4060,8 +4060,11 @@ What a character is:
   showing.
 - **One small picture** (512 px; 256 on request in the file): the folds,
   seams, pockets, print, belt, laces, faded denim and the light itself are
-  all painted in it, soft, as that time painted them. The face is painted
-  on the head from the same faces as before.
+  all painted in it, soft, as that time painted them.
+- **A face that moves**: every expression, mood, blink and talking mouth
+  the Character Creator's people have, under the same names, each a small
+  picture (128 px) a game swaps on the front of the head. All of them are
+  in the exported file.
 - **Two outfits so far, one for each body.** The man: a light grey
   pullover hoodie with darker raglan sleeves, a big blocky print on the
   chest, its hood on the back and drawstrings; relaxed faded jeans stacking a little

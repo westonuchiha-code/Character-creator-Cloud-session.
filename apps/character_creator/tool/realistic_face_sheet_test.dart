@@ -243,6 +243,55 @@ void main() {
       ('back', 3.14159),
     ];
 
+    if (which.contains('ps2')) {
+      // The low-poly figures' faces, swapped on the exported file as a
+      // game does: the same pictures' names as every character's.
+      const w = 220.0, across = 7;
+      for (final sex in RealisticSex.values) {
+        final c = await read(
+          RealisticDesign.dressed(sex: sex),
+          file: 'nonanime_ps2_faces_${sex.name}',
+        );
+        final names = [
+          for (final n in c.textures.keys)
+            if (!n.startsWith('en_') && !n.startsWith('ja_')) n,
+        ];
+        final show = <String>[
+          'face_neutral',
+          'face_blink',
+          for (final n in names)
+            if (n.startsWith('face_') &&
+                n != 'face_neutral' &&
+                n != 'face_blink')
+              n,
+        ].take(16).toList();
+        for (final p in const ['eyes_', 'mouth_', 'en_']) {
+          show.addAll(
+            c.textures.keys
+                .where((n) => n.startsWith(p))
+                .take(p == 'en_' ? 5 : 7),
+          );
+        }
+        final rows = (show.length / across).ceil();
+        final sheet = _Sheet(
+          (12 + across * (w + 8)).round(),
+          (50 + rows * (w + 26)).round(),
+          '${sex.label}: the PS2-look face, swapped in the exported file',
+        );
+        for (final (i, n) in show.indexed) {
+          await c.show(n);
+          sheet.put(
+            await shot(c, i.isEven ? 0 : 0.45, 440, zoom: 1.15),
+            12 + (i % across) * (w + 8),
+            50 + (i ~/ across) * (w + 26),
+            n,
+            w,
+          );
+        }
+        await sheet.save('ps2_faces_${sex.name}');
+      }
+    }
+
     if (which.contains('heads')) {
       // Ours beside the owner's heads: each head's own three pictures,
       // then the same head read back from its exported file.

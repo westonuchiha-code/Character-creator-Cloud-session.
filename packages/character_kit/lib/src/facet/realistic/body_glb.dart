@@ -291,11 +291,15 @@ RealisticBodyExport exportRealisticBody(
   // ---- the face's pictures: the face at rest, then every other, each
   // its own image and texture (ones that come out the same share one).
   final painter = RFacePainter.of(design.face, design.sex);
-  const side = RFacePainter.size;
+  // (The low-poly figure's are the same faces, laid round its own head
+  // as its picture is: a small piece of it.)
+  final laid = low == null
+      ? null
+      : Ps2FacePictures.of(low, design.face, size: lowPicture!.size);
+  final side = laid?.side ?? RFacePainter.size;
   final faceTextures = <String, int>{};
-  if (low != null) faces = false;
   final moodSet = faces ? moodFaceSet(faceSets) : null;
-  if (low == null) {
+  {
     final seen = <Uint8List, int>{};
     final list = faces
         ? realisticFaceList(faceSets, moodSet)
@@ -306,7 +310,7 @@ RealisticBodyExport exportRealisticBody(
         images.add({
           'name': name,
           'mimeType': 'image/png',
-          'bufferView': bin.image(_pngRgb(px, side, side)),
+          'bufferView': bin.image(_pngRgb(laid?.picture(px) ?? px, side, side)),
         });
         return images.length - 1;
       });
@@ -325,18 +329,27 @@ RealisticBodyExport exportRealisticBody(
       layers[name] = images.length - 1;
     }
 
-    layer('layer_bare', painter.bare, side);
-    layer('layer_brows', painter.browsLayer, side);
+    Uint8List tile(Uint8List px) => laid?.layer(px) ?? px;
+    Uint8List tiles(Uint8List px) => laid?.atlas(px) ?? px;
+    layer('layer_bare', laid?.picture(painter.bare) ?? painter.bare, side);
+    layer('layer_brows', tile(painter.browsLayer), side);
     final over = painter.overLayer;
-    if (over != null) layer('layer_over', over, side);
-    layer('atlas_eyes', painter.atlas(), side * 4);
-    layer('atlas_mouths', painter.atlas(mouths: RMouthSet.mouths), side * 4);
-    layer('atlas_en', painter.atlas(mouths: RMouthSet.en), side * 4);
-    layer('atlas_ja', painter.atlas(mouths: RMouthSet.ja), side * 4);
+    if (over != null) layer('layer_over', tile(over), side);
+    layer('atlas_eyes', tiles(painter.atlas()), side * 4);
+    for (final (name, set) in const [
+      ('mouths', RMouthSet.mouths),
+      ('en', RMouthSet.en),
+      ('ja', RMouthSet.ja),
+    ]) {
+      layer('atlas_$name', tiles(painter.atlas(mouths: set)), side * 4);
+    }
   }
   final faceMaterial = body.worn.isNotEmpty ? 2 : 1;
   final materials = [
-    if (low != null) material('body', 0),
+    if (low != null) ...[
+      material('body', 0),
+      material('face', faceTextures['face_neutral']!),
+    ],
     if (low == null) ...[
       material('skin', 0),
       if (body.worn.isNotEmpty) material('under', 1, cut: true),
@@ -430,9 +443,16 @@ RealisticBodyExport exportRealisticBody(
   final handOf = {for (final h in hands) h.part: h};
   var shownTriangles = 0;
   for (final p in [
-    if (low != null)
-      low.part(s, hands: false, shape: design.shape, tweaks: design.tweaks)
-    else
+    if (low != null) ...[
+      low.part(
+        s,
+        hands: false,
+        face: false,
+        shape: design.shape,
+        tweaks: design.tweaks,
+      ),
+      low.facePart(s, shape: design.shape, tweaks: design.tweaks),
+    ] else
       ...body.parts,
     for (final h in hands) h.part,
   ]) {
@@ -747,45 +767,44 @@ RealisticBodyExport exportRealisticBody(
       ],
       // The face: the mesh `body_face` on the `face` material; put
       // another of the face pictures on it to change the expression.
-      if (low == null) 'faceMaterial': 'face',
-      if (low == null)
-        'faces': {
-          if (moodSet != null)
-            ...facetFacesExtras(
-              faceTextures,
-              side,
-              moodSet,
-              faceSets,
-              design.name,
-            )
-          else ...{
-            'material': 'face',
-            'default': 'face_neutral',
-            'size': [side, side],
-            'textures': faceTextures,
+      'faceMaterial': 'face',
+      'faces': {
+        if (moodSet != null)
+          ...facetFacesExtras(
+            faceTextures,
+            side,
+            moodSet,
+            faceSets,
+            design.name,
+          )
+        else ...{
+          'material': 'face',
+          'default': 'face_neutral',
+          'size': [side, side],
+          'textures': faceTextures,
+        },
+        'node': 'body_face',
+        // The whole head the face starts from, and how old it looks
+        // (young, adult, older, elderly: a marker for a game).
+        if (design.face.head != null)
+          'head': {
+            'index': design.face.head,
+            'age': RFaceArt.headAges[design.face.head!].name,
           },
-          'node': 'body_face',
-          // The whole head the face starts from, and how old it looks
-          // (young, adult, older, elderly: a marker for a game).
-          if (design.face.head != null)
-            'head': {
-              'index': design.face.head,
-              'age': RFaceArt.headAges[design.face.head!].name,
-            },
-          if (moodSet != null) ...{
-            ...realisticFaceSetsJson(),
-            // The pictures' layers, each laid out as the face's picture
-            // is: `bare` (the face with no eyes, mouth or brows), an eyes
-            // tile, a mouth tile, `brows`, then `over` (what is worn on
-            // it). The atlases are 4 x 4 tiles of the face's size, in the
-            // order of `eyes`, `mouths` and `speech`.
-            'layers': {
-              'order': ['bare', 'mouth', 'eyes', 'brows', 'over'],
-              'tile': [side, side],
-              'textures': layers,
-            },
+        if (moodSet != null) ...{
+          ...realisticFaceSetsJson(),
+          // The pictures' layers, each laid out as the face's picture
+          // is: `bare` (the face with no eyes, mouth or brows), an eyes
+          // tile, a mouth tile, `brows`, then `over` (what is worn on
+          // it). The atlases are 4 x 4 tiles of the face's size, in the
+          // order of `eyes`, `mouths` and `speech`.
+          'layers': {
+            'order': ['bare', 'mouth', 'eyes', 'brows', 'over'],
+            'tile': [side, side],
+            'textures': layers,
           },
         },
+      },
       'attachPoints': facetAttachNames,
       'textureSize': lowPicture?.size ?? pics!.size,
       'paintedLight': paintedLight,

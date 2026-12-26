@@ -75,7 +75,7 @@ void main() {
 
     test('${sex.label}: one low-poly figure, mitten hands, one picture', () {
       expect(design.outfit, ROutfit.of(sex));
-      final e = exportRealisticBody(design);
+      final e = exportRealisticBody(design, faces: false);
       final g = _Glb(e.glb);
       final x = g.extras;
       expect(x['look'], 'lowPoly');
@@ -83,10 +83,11 @@ void main() {
       expect(x['handStyle'], 'mitten');
       expect(x['joints'], facetJoints);
 
-      // One figure, skinned, on one material with one picture: the body
-      // one mesh, and the hands that show (the open ones) a small mesh
-      // each, so a game can swap them (below). Read together here: what
-      // a game draws.
+      // One figure, skinned: the body one mesh on one picture, the face
+      // a mesh of its own on its own picture (to swap: its expressions,
+      // below), and the hands that show (the open ones) a small mesh
+      // each, so a game can swap them too. Read together here: what a
+      // game draws.
       final shown = g.nodes
           .where(
             (n) =>
@@ -96,6 +97,7 @@ void main() {
           .toList();
       expect(shown.map((n) => n['name']), [
         'body',
+        'body_face',
         'mesh_hand_L_open',
         'mesh_hand_R_open',
       ]);
@@ -105,11 +107,19 @@ void main() {
         expect(node['skin'], 0);
         final mesh = g.meshes[node['mesh'] as int];
         final prim = (mesh['primitives'] as List).single as Map;
-        expect(prim['material'], 0, reason: 'one material');
+        final isFace = node['name'] == 'body_face';
+        expect(prim['material'], isFace ? 1 : 0);
         final at = prim['attributes'] as Map;
         final from = pos.length ~/ 3;
         pos.addAll(g.read(at['POSITION'] as int));
-        uv.addAll(g.read(at['TEXCOORD_0'] as int));
+        // (The face's own picture is a square of the whole one: its
+        // corners are put back there.)
+        final own = g.read(at['TEXCOORD_0'] as int);
+        const box = Ps2Model.faceBox;
+        uv.addAll([
+          for (final (i, v) in own.indexed)
+            isFace ? (v * box.w + (i.isEven ? box.x : box.y)) / PAtlas.size : v,
+        ]);
         joints.addAll(g.read(at['JOINTS_0'] as int));
         weights.addAll(g.read(at['WEIGHTS_0'] as int));
         idx.addAll([for (final i in g.read(prim['indices'] as int)) i + from]);
@@ -430,12 +440,15 @@ void main() {
         }
       }
 
-      // One picture, small, opaque, painted all over its pieces; every
-      // corner's place in it is inside one of them.
+      // One picture for all of it, small, opaque, painted all over its
+      // pieces; every corner's place in it is inside one of them. (The
+      // others are the face's.)
       final images = (g.json['images']! as List).cast<Map>();
-      expect(images, hasLength(1));
-      expect(images.single['name'], 'body');
-      expect((g.json['materials']! as List), hasLength(1));
+      expect(images.first['name'], 'body');
+      expect(
+        [for (final m in g.json['materials']! as List) (m as Map)['name']],
+        ['body', 'face'],
+      );
       final pic = img.decodePng(g.image(0))!;
       expect(pic.width, 512);
       expect(pic.height, 512);
@@ -500,14 +513,16 @@ void main() {
     });
 
     test('${sex.label}: the sliders reshape it, a smaller picture', () {
-      final base = _Glb(exportRealisticBody(design, picture: 256).glb);
+      final base = _Glb(
+        exportRealisticBody(design, picture: 256, faces: false).glb,
+      );
       expect(img.decodePng(base.image(0))!.width, 256);
       expect(base.extras['textureSize'], 256);
       final big = design.copyWith(
         proportions: const Proportions(height: 1.08, build: 1.2, legs: 1.05),
         tweaks: BodyTweaks.fromJson({BodyTweaks.ids.first: 0.8}),
       );
-      final g = _Glb(exportRealisticBody(big, picture: 256).glb);
+      final g = _Glb(exportRealisticBody(big, picture: 256, faces: false).glb);
       expect(g.extras['triangles'], base.extras['triangles']);
       expect(
         (g.extras['height'] as num).toDouble(),
@@ -525,6 +540,78 @@ void main() {
     });
   }
 
+  // The face: the very system every character has, under the same names,
+  // laid round this figure's own head.
+  for (final sex in RealisticSex.values) {
+    test('${sex.label}: every expression is in the file, to swap', () {
+      final design = RealisticDesign.dressed(sex: sex);
+      final g = _Glb(exportRealisticBody(design, faceSets: FaceSets.small).glb);
+      final x = g.extras, f = x['faces'] as Map;
+      expect(x['faceMaterial'], 'face');
+      expect(f['node'], 'body_face');
+      expect(f['material'], 'face');
+      expect(f['default'], 'face_neutral');
+      final side = (f['size'] as List).first as int;
+      expect(f['size'], [side, side]);
+      expect(side, Ps2Model.faceBox.w.round());
+      final textures = (f['textures'] as Map).cast<String, int>();
+      for (final (name, _) in realisticFaceList(FaceSets.small)) {
+        expect(textures, contains(name));
+      }
+      img.Image face(int texture) {
+        final t = (g.json['textures']! as List)[texture] as Map;
+        final p = img.decodePng(g.image(t['source'] as int))!;
+        expect((p.width, p.height), (side, side));
+        return p;
+      }
+
+      // The face at rest is, texel for texel, that part of the whole
+      // picture (so nothing shows round it); another one changes the
+      // eyes or the mouth and leaves its edges as they are, so any of
+      // them runs on into the head.
+      final whole = img.decodePng(g.image(0))!;
+      final rest = face(textures['face_neutral']!);
+      final x0 = Ps2Model.faceBox.x.round(), y0 = Ps2Model.faceBox.y.round();
+      double off(img.Pixel a, img.Pixel b) =>
+          ((a.r - b.r).abs() + (a.g - b.g).abs() + (a.b - b.b).abs()) / 3;
+      for (var y = 0; y < side; y++) {
+        for (var xx = 0; xx < side; xx++) {
+          expect(
+            off(rest.getPixel(xx, y), whole.getPixel(x0 + xx, y0 + y)),
+            lessThan(2.1),
+            reason: 'at rest, $xx, $y',
+          );
+        }
+      }
+      for (final name in ['face_blink', 'mouth_laugh', 'eyes_surprise']) {
+        final p = face(textures[name]!);
+        var changed = 0;
+        for (var y = 0; y < side; y++) {
+          for (var xx = 0; xx < side; xx++) {
+            final d = off(p.getPixel(xx, y), rest.getPixel(xx, y));
+            if (d > 12) changed++;
+            if (xx < 3 || xx >= side - 3 || y < 2) {
+              expect(d, lessThan(4), reason: '$name, its edge at $xx, $y');
+            }
+          }
+        }
+        expect(changed, greaterThan(60), reason: name);
+      }
+      // The layers, laid over one another as the file says, come out as
+      // the picture of the same parts does.
+      final layers = ((f['layers'] as Map)['textures'] as Map)
+          .cast<String, int>();
+      img.Image layer(String n) {
+        final t = (g.json['textures']! as List)[layers[n]!] as Map;
+        return img.decodePng(g.image(t['source'] as int))!;
+      }
+
+      expect(layer('atlas_eyes').width, side * 4);
+      final bare = layer('layer_bare');
+      expect(bare.getPixel(side ~/ 2, side ~/ 2).a, 255);
+    });
+  }
+
   // Every body slider at both its ends, in the file a game loads: the
   // same mesh (so moves, hands and the picture all still fit), reshaped
   // where the slider says and nowhere it must not be.
@@ -532,7 +619,7 @@ void main() {
     test('${sex.label}: every slider reaches the file, both ways', () {
       final design = RealisticDesign.dressed(sex: sex);
       List<num> skin(RealisticDesign d, [void Function(_Glb)? also]) {
-        final g = _Glb(exportRealisticBody(d, picture: 64).glb);
+        final g = _Glb(exportRealisticBody(d, picture: 64, faces: false).glb);
         also?.call(g);
         // (The body, then a hand: those are pieces of their own.)
         return [
@@ -587,7 +674,7 @@ void main() {
               : design.copyWith(tweaks: const BodyTweaks().withValue(id, v));
           final p = skin(d, (g) {
             final back = realisticGlbDesign(
-              exportRealisticBody(d, picture: 64).glb,
+              exportRealisticBody(d, picture: 64, faces: false).glb,
             )!;
             expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()));
           });

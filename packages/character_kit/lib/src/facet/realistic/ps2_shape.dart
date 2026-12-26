@@ -1505,10 +1505,12 @@ class Ps2Model {
   /// sheet's).
   ///
   /// Without [hands] it has none: they are pieces of their own
-  /// ([handParts]).
+  /// ([handParts]). Without [face] it has a gap where the face goes, a
+  /// piece of its own too ([facePart]).
   RPart part(
     FacetSpec spec, {
     bool hands = true,
+    bool face = true,
     RBodyShape shape = const RBodyShape(),
     BodyTweaks tweaks = const BodyTweaks(),
   }) {
@@ -1516,8 +1518,43 @@ class Ps2Model {
     final part = RPart('body', RPage.skin, zone: 'body');
     for (final s in sheets) {
       if (!hands && s.name == 'hand') continue;
-      _write(part, s, at, nor);
+      _write(
+        part,
+        s,
+        at,
+        nor,
+        keep: face || s.name != 'head' ? null : (i, j) => !_inFace(i, j),
+      );
     }
+    return part;
+  }
+
+  /// The part of the picture the face's own picture is of (texels of the
+  /// whole one): the same texels, so the face runs into the head with no
+  /// line round it.
+  static const faceBox = PRect(320, 0, 128, 128, 0);
+
+  // The head's squares that are the face: the front, chin to brow.
+  static bool _inFace(int i, int j) =>
+      i < 10 && j >= headCols ~/ 2 - 3 && j < headCols ~/ 2 + 3;
+
+  /// The face, a piece of its own (`body_face`) on its own picture, as
+  /// on every character: another picture put there changes the face.
+  RPart facePart(
+    FacetSpec spec, {
+    RBodyShape shape = const RBodyShape(),
+    BodyTweaks tweaks = const BodyTweaks(),
+  }) {
+    final (at, nor) = place(spec, shape: shape, tweaks: tweaks);
+    final part = RPart('body_face', RPage.face, zone: 'face');
+    _write(
+      part,
+      sheets.firstWhere((s) => s.name == 'head'),
+      at,
+      nor,
+      keep: _inFace,
+      box: faceBox,
+    );
     return part;
   }
 
@@ -1547,24 +1584,47 @@ class Ps2Model {
     ];
   }
 
-  void _write(RPart part, PSheet s, List<V3> at, List<V3> nor) {
-    {
-      final base = part.count;
-      for (var i = 0; i < s.rows; i++) {
-        for (var j = 0; j < s.cols; j++) {
-          final n = s.at(i, j);
-          part.add(
-            at[n],
-            nor[n],
-            (s.rect.x + s.rect.pad + s.us[j] * (s.rect.w - 2 * s.rect.pad)) /
-                PAtlas.size,
-            (s.rect.y + s.rect.pad + s.vs[i] * (s.rect.h - 2 * s.rect.pad)) /
-                PAtlas.size,
-            corners[n].weight,
-          );
-        }
+  // Only the squares [keep] says (all of them without it), on the
+  // picture that is the part [box] of the whole one.
+  void _write(
+    RPart part,
+    PSheet s,
+    List<V3> at,
+    List<V3> nor, {
+    bool Function(int i, int j)? keep,
+    PRect box = const PRect(0, 0, PAtlas.size, PAtlas.size, 0),
+  }) {
+    final tris = triangles(s, at);
+    // (A triangle's first corner is its square's.)
+    final use = [
+      for (var t = 0; t < tris.length; t += 3)
+        if (keep?.call(tris[t] ~/ s.cols, tris[t] % s.cols) ?? true)
+          for (var k = 0; k < 3; k++) tris[t + k],
+    ];
+    final used = keep == null ? null : use.toSet();
+    final to = <int, int>{};
+    for (var i = 0; i < s.rows; i++) {
+      for (var j = 0; j < s.cols; j++) {
+        final c = i * s.cols + j;
+        if (used != null && !used.contains(c)) continue;
+        final n = s.ids[c];
+        to[c] = part.add(
+          at[n],
+          nor[n],
+          (s.rect.x +
+                  s.rect.pad +
+                  s.us[j] * (s.rect.w - 2 * s.rect.pad) -
+                  box.x) /
+              box.w,
+          (s.rect.y +
+                  s.rect.pad +
+                  s.vs[i] * (s.rect.h - 2 * s.rect.pad) -
+                  box.y) /
+              box.h,
+          corners[n].weight,
+        );
       }
-      part.idx.addAll([for (final t in triangles(s, at)) base + t]);
     }
+    part.idx.addAll([for (final t in use) to[t]!]);
   }
 }

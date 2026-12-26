@@ -1739,7 +1739,8 @@ class RealisticBody {
     if (design.outfit != null) {
       final low = Ps2Model.of(design.sex, design.outfit!, design.face.outline);
       return RealisticBody._(design, model, spec, [
-        low.part(spec, shape: design.shape, tweaks: design.tweaks),
+        low.part(spec, face: false, shape: design.shape, tweaks: design.tweaks),
+        low.facePart(spec, shape: design.shape, tweaks: design.tweaks),
       ], const [])..ps2 = low;
     }
     final (at, nor) = place(model, spec);
