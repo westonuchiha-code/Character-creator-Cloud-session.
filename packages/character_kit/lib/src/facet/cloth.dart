@@ -33,6 +33,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'body.dart' show TailHinge, tailHingeMatrix, tailSwing;
 import 'character.dart' show FacetModel;
+import 'cloth_fold.dart';
 import 'drape.dart';
 import 'mesh.dart';
 import 'spec.dart';
@@ -863,7 +864,27 @@ class ClothRig {
       ..normalize();
     final facing = Matrix4.compose(Vector3.zero(), turn, Vector3.all(1));
     for (final g in grids) {
-      final p = _solveGrid(g, joints, shapes, floorY);
+      // (kneeling, it is let fall over the legs folded under the figure
+      // instead; going down and up again, the one turns into the other)
+      final fold = g.panel == ClothPanel.tail
+          ? 0.0
+          : _kneeling(joints, floorY) * (1 - (shapes.seat?.sure ?? 0));
+      var p = fold < 1
+          ? _solveGrid(g, joints, shapes, floorY)
+          : const <List<Vector3>>[];
+      if (fold > 0) {
+        final over = (_folds[g] ??= ClothFold(this, g)).solve(joints, [
+          for (var c = 0; c < g.chains; c++) _targetOf(g, joints, c, 0),
+        ], floorY);
+        if (fold < 1) {
+          for (var c = 0; c < g.chains; c++) {
+            for (var k = 0; k <= g.rows; k++) {
+              p[c][k].add((over[c][k] - p[c][k]) * fold);
+            }
+          }
+        }
+        if (fold >= 1) p = over;
+      }
       points.add(p);
       for (var c = 0; c < g.chains; c++) {
         for (var k = 0; k < g.rows; k++) {
@@ -871,7 +892,7 @@ class ClothRig {
           // (none of its corners under the floor: lifted that much)
           var low = double.infinity;
           for (final v in g.corners[c * g.rows + k]) {
-            low = math.min(low, p[c][k + 1].y + turn.rotated(v).y);
+            low = math.min(low, p[c][k + 1].y + _turnBy(turn, v).y);
           }
           if (low < floorY) {
             m.setTranslation(m.getTranslation()..y += floorY - low);
@@ -1053,6 +1074,21 @@ class ClothRig {
     )..sure = sure;
   }
 
+  final _folds = <ClothGrid, ClothFold>{};
+
+  Vector3 _targetOf(ClothGrid g, List<Matrix4> j, int c, int k) {
+    final b = g.bind[c][k];
+    final out = Vector3.zero();
+    var sum = 0.0;
+    for (final (jt, w) in g.follow[c][k]) {
+      final hinge = jt == FJ.tailHinge;
+      final at = bindJoints[hinge ? 'hips' : facetJoints[jt]]!;
+      out.add(j[hinge ? FJ.hips : jt].transformed3(b - at) * w);
+      sum += w;
+    }
+    return sum > 0 ? out / sum : out;
+  }
+
   List<List<Vector3>> _solveGrid(
     ClothGrid g,
     List<Matrix4> j,
@@ -1145,7 +1181,7 @@ class ClothRig {
         if (way != null && rides > 0) {
           // (both: between the two ways, by how much each leads)
           final both = (along ?? Vector3.zero()) * lead + way * rides;
-          if (both.length2 > 1e-12) along = both.normalized();
+          along = both / math.max(both.length, _sureWay);
           // (lying on a leg no thigh leads it along: past the knee)
           past = math.max(past, 1 - lead);
           lead = math.max(lead, rides);
@@ -1153,7 +1189,8 @@ class ClothRig {
         }
         if (tent > tents[k]) tents[k] = tent;
         if (along != null && lead > 0) {
-          dir = (dir * (1 - lead) + along * lead)..normalize();
+          dir = dir * (1 - lead) + along * lead;
+          dir.scale(1 / math.max(dir.length, _sureWay));
         }
         on[c][k] = lead;
         if (lead > 0 && along != null) {
@@ -1203,7 +1240,10 @@ class ClothRig {
           });
           q = _onFloor(prev, q, len, floorY + g.lift[k], shapes.hips);
           q = _onSeat(prev, q, len, shapes.seat, g.lift[k]);
-          q = prev + (q - prev).normalized() * len;
+          // (its own length again; folded up on itself, only partly: which
+          // way it would go is not sure)
+          final d = q - prev;
+          q = prev + d * (len / math.max(d.length, len * _foldsAt));
         }
         shapes.pushPoint(q, room, g.sides[c][k]);
         p[c].add(q);
@@ -1276,7 +1316,10 @@ class ClothRig {
           final l = d.length;
           if (l < 1e-9) continue;
           final from = math.acos((-d.y / l).clamp(-1.0, 1.0));
-          final out = 1 - _fade((from - g.slant[c][k - 1]) / 0.4);
+          // (folded up on itself, it has no sure way)
+          final out =
+              (1 - _fade((from - g.slant[c][k - 1]) / 0.4)) *
+              math.min(1.0, l / (g.down[c][k - 1] * _foldsAt));
           if (out > 0) {
             p[c][k].y -=
                 _sag *
@@ -1330,6 +1373,19 @@ class ClothRig {
       // (each cell of cloth between two chains and two rows out of the
       // legs as well as its edges: a leg is never left poking through the
       // middle of one)
+      // (all of them from the same cloth, each point then by what its cells
+      // ask together, less the more of them ask: one cell's push does not
+      // set off the next, and four of them do not throw it four times as far)
+      final sums = [
+        for (var c = 0; c < g.chains; c++) List.filled(g.rows + 1, 0.0),
+      ];
+      final mosts = [
+        for (var c = 0; c < g.chains; c++) List.filled(g.rows + 1, 0.0),
+      ];
+      final pushes = [
+        for (var c = 0; c < g.chains; c++)
+          [for (var k = 0; k <= g.rows; k++) Vector3.zero()],
+      ];
       for (var c = 0; c < n; c++) {
         final c1 = (c + 1) % g.chains;
         for (var k = 1; k <= g.rows; k++) {
@@ -1338,12 +1394,18 @@ class ClothRig {
           shapes.pushPoint(mid, g.roomCell[c][k], g.sidesAcross[c][k]);
           final push = mid - was;
           if (push.length2 < 1e-12) continue;
-          if (k > 1) {
-            p[c][k - 1].add(push);
-            p[c1][k - 1].add(push);
+          for (final (c, k) in [(c, k - 1), (c1, k - 1), (c, k), (c1, k)]) {
+            pushes[c][k].add(push);
+            final l = push.length;
+            sums[c][k] += l;
+            mosts[c][k] = math.max(mosts[c][k], l);
           }
-          p[c][k].add(push);
-          p[c1][k].add(push);
+        }
+      }
+      for (var c = 0; c < g.chains; c++) {
+        for (var k = 1; k <= g.rows; k++) {
+          if (sums[c][k] <= 0) continue;
+          p[c][k].add(pushes[c][k] * math.sqrt(mosts[c][k] / sums[c][k]));
         }
       }
       for (var c = 0; c < g.chains; c++) {
@@ -1479,7 +1541,7 @@ class ClothRig {
           // hips are)
           Vector3 corner(int i, Vector3 x) {
             final (share, off) = g.mesh[i];
-            final at = hipsTurn.rotated(off.clone());
+            final at = _turnBy(hipsTurn, off);
             for (final (cc, kk, w) in share) {
               at.add((cc == c && kk == k ? x : p[cc][kk]) * w);
             }
@@ -1700,14 +1762,10 @@ class ClothRig {
   /// How a link's two ends share a pull ([ha], [hb]: how much a leg holds
   /// each): half each, or all on the end no leg holds.
   static (double, double) _shares(double ha, double hb) {
-    final fa = 1 - ha, fb = 1 - hb;
-    final sum = fa + fb;
-    if (sum < 1e-9) return (0.5, 0.5);
-    return (fa / sum, fb / sum);
+    final fa = 1 - ha + _heldGive, fb = 1 - hb + _heldGive;
+    return (fa / (fa + fb), fb / (fa + fb));
   }
 
-  /// [q], a link from [prev], kept on or over the floor: what would go
-  /// under it lies along it, away from the figure.
   /// How low the hips are, 0 (as high as a crouch, or higher) to 1 (on
   /// the heels): smooth between.
   double _lowness(List<Matrix4> j, double floorY) {
@@ -1725,6 +1783,44 @@ class ClothRig {
         (1 - _smooth((knee / stand - _kneeFrom) / (_kneeTo - _kneeFrom)));
   }
 
+  /// How much it kneels sat back on its legs, 0 to 1: both shins folded back
+  /// under their thighs and lying level or knee down (squatting, the knees are
+  /// up; on its back with its legs drawn up, over the hips), the legs down on
+  /// the floor (not tucked up in a jump). By the legs' own angles, so it starts
+  /// at the same moment on short legs as on long: on the way down onto the
+  /// heels the cloth already lies on the folded legs.
+  double _kneeling(List<Matrix4> j, double floorY) {
+    final (heel, toe, _) = footCapsule;
+    var most = 1.0;
+    for (final hip in const [FJ.upperLegL, 14]) {
+      final top = j[hip].getTranslation();
+      final knee = j[hip + 1].getTranslation();
+      final foot = j[hip + 2].getTranslation();
+      final thigh = knee - top, shin = foot - knee;
+      final long = thigh.length, low = shin.length;
+      if (long * low < 1e-9) return 0;
+      final down = math.min(
+        knee.y,
+        math.min(
+          j[hip + 2].transformed3(Vector3(heel[0], heel[1], heel[2])).y,
+          j[hip + 2].transformed3(Vector3(toe[0], toe[1], toe[2])).y,
+        ),
+      );
+      most *=
+          _fade(
+            (thigh.dot(shin) / (long * low) - _foldFrom) /
+                (_foldTo - _foldFrom),
+          ) *
+          _fade((-shin.y / low - _shinFrom) / (_shinTo - _shinFrom)) *
+          _fade(thigh.y / long / _kneeOver) *
+          _fade(((down - floorY) / low - _legFrom) / (_legTo - _legFrom));
+      if (most <= 0) return 0;
+    }
+    return most;
+  }
+
+  /// [q], a link from [prev], kept on or over the floor: what would go
+  /// under it lies along it, away from the figure.
   static Vector3 _onFloor(
     Vector3 prev,
     Vector3 q,
@@ -1774,13 +1870,34 @@ class ClothRig {
     double len,
   ) {
     final depth = top - q.y;
-    final flat = Vector3(q.x - prev.x, 0, q.z - prev.z)
-      ..add(pull * (depth * 2).clamp(0.0, 0.25 * len));
-    if (flat.length2 < 1e-12) flat.setFrom(pull);
-    flat.normalize();
+    final drawn = pull * (depth * 2).clamp(0.0, 0.25 * len);
+    final flat = Vector3(q.x - prev.x, 0, q.z - prev.z)..add(drawn);
+    // (coming in under the figure, against the way it is drawn: between
+    // the two ways it folds up on itself, it does not flip from the one
+    // to the other)
+    final most = math.max(flat.length, drawn.length);
+    if (most < 1e-6) {
+      flat.setFrom(pull);
+    } else {
+      flat.scale(1 / most);
+    }
     final l = math.min((q - prev).length, len);
     final dy = prev.y - top;
-    final left = math.sqrt(math.max(0.0, l * l - dy * dy));
+    // (its own way across, and what its length leaves on top of that: the
+    // first of it eased in, or a link hanging straight down onto the floor
+    // would slide off to the side at the first touch)
+    final across =
+        (q.x - prev.x) * (q.x - prev.x) + (q.z - prev.z) * (q.z - prev.z);
+    final reach = l * l - dy * dy, more = reach - across;
+    double left;
+    if (more >= 0) {
+      left = math.sqrt(across + more * more / (more + _touch));
+    } else {
+      // (too short for its own way across: down to nothing where it only
+      // just reaches)
+      final share = math.max(0.0, reach / across);
+      left = math.sqrt(across) * share * (1.5 - 0.5 * share);
+    }
     return Vector3(prev.x, top, prev.z) + flat * left;
   }
 }
@@ -1840,6 +1957,9 @@ const _reach = 1.6, _reachLeast = 0.25;
 
 /// How many times the points are drawn together (and out of the shapes).
 const _iterations = 16;
+
+/// How short (of its length) a link is folded up on itself as it falls.
+const _foldsAt = 0.5;
 
 /// How far each point sags in each of those times (of its link's length).
 const _sag = 0.2;
@@ -1906,6 +2026,22 @@ class _Capsule {
   }
 }
 
+/// Two ways that all but cancel (cloth on two legs spread apart) lead only as
+/// far as what is left of them, below this much: which way is not sure.
+const _sureWay = 0.4;
+
+/// What a point a leg holds wholly still gives in a pull, so two of them
+/// share it evenly.
+const _heldGive = 0.02;
+
+/// How gently a link coming straight down lies down along what it lands on
+/// (a length, squared: 4 cm).
+const _touch = 0.0016;
+
+/// How near a leg's middle (of its width) cloth in it is pushed out only
+/// part of the way: right on it, which way is out is not sure.
+const _middle = 0.5;
+
 /// How near a leg cloth must be, standing, to keep to its side of it.
 const _sideReach = 0.2;
 
@@ -1943,6 +2079,20 @@ const _lowFrom = 0.45, _lowTo = 0.65;
 /// The same for the lower knee's height: all of it by [_kneeFrom], none
 /// from [_kneeTo] up.
 const _kneeFrom = 0.12, _kneeTo = 0.25;
+
+/// How far a knee is folded (the cosine from its thigh to its shin: -1,
+/// shin along the thigh) for the figure to sit on its heels.
+const _foldFrom = -0.5, _foldTo = -0.15;
+
+/// How far its shin leans up from the ankle to the knee (of its length):
+/// level or less, kneeling.
+const _shinFrom = 0.0, _shinTo = 0.3;
+
+/// How far a knee may be over its hip (of the thigh's length).
+const _kneeOver = 0.3;
+
+/// How far off the floor the lowest of a leg may be (of the shin's length).
+const _legFrom = 0.4, _legTo = 0.8;
 
 /// How far out from a leg's middle (of its width) its top holds cloth
 /// lying on it ([_Shapes.topUnder]): about 45 degrees.
@@ -2105,7 +2255,7 @@ class _Shapes {
       var held = 0.0;
       if (side != null && c.len2 > 1e-12) {
         final t = (q - c.a).dot(c.ab) / c.len2;
-        held = _fade((-t) / 0.1) * _fade((t - 1) / 0.1);
+        held = _fade((-t) / 0.2) * _fade((t - 1) / 0.2);
         if (held > 0) {
           final tc = t.clamp(0.0, 1.0);
           final axis = c.ab / math.sqrt(c.len2);
@@ -2146,8 +2296,8 @@ class _Shapes {
       final l = off.length;
       final r = c.radius(t) + room;
       if (l >= r) continue;
-      final out = l < 1e-6 ? Vector3(0, 1, 0) : off / l;
-      final push = out * ((r - l) * (1 - held));
+      // (near its middle only part of the way, as [pushSegment])
+      final push = off * ((r - l) / math.max(l, r * _middle) * (1 - held));
       q.add(push);
       pushed?.call(push);
     }
@@ -2217,7 +2367,7 @@ class _Shapes {
     for (final c in capsules) {
       if (c.from == c.to || c.len2 < 1e-12) continue;
       final t = (q - c.a).dot(c.ab) / c.len2;
-      if (t < 0 || t > 1) continue;
+      if (t < -0.1 || t > 1) continue;
       final axis = c.ab / math.sqrt(c.len2);
       final rel = q - c.a;
       final off = rel - axis * rel.dot(axis);
@@ -2225,7 +2375,7 @@ class _Shapes {
       if (l < 1e-6) continue;
       final up = _fade((0.7 - off.y / l) / 0.4);
       final near = _fade((l - c.radius(t.clamp(0.0, 1.0)) - room) / 0.05);
-      final end = _fade((t - 0.85) / 0.15);
+      final end = _fade((t - 0.85) / 0.15) * _fade(-t / 0.1);
       final w = up * near * end;
       if (w <= 0) continue;
       // (on two legs at once: between their ways)
@@ -2234,7 +2384,7 @@ class _Shapes {
       way.add(axis * w);
     }
     if (most <= 0 || way.length2 < 1e-12) return (0.0, null, 0.0);
-    return (most, way.normalized(), high);
+    return (most, way / math.max(way.length, most * _sureWay), high);
   }
 
   /// How much the legs [sides] names have turned the side a point keeps
@@ -2296,7 +2446,13 @@ class _Shapes {
       weigh += up * near;
     }
     if (most <= 0 || way.length2 < 1e-12) return (0.0, null, 0.0, 0.0, 1.0);
-    return (most, way.normalized(), slip / weigh, tent, past / weigh);
+    return (
+      most,
+      way / math.max(way.length, most * _sureWay),
+      slip / weigh,
+      tent,
+      past / weigh,
+    );
   }
 
   /// Pushes the link [p0]-[p1] (in place) out of every shape: the ends
@@ -2322,8 +2478,9 @@ class _Shapes {
       final l = off.length;
       final r = c.radius(t) + room;
       if (l >= r) continue;
-      var out = l < 1e-6 ? Vector3(0, 1, 0) : off / l;
-      var need = r - l;
+      // (straight out; near its middle, where which way is out turns with
+      // a hair's move, only part of the way)
+      var push = off * ((r - l) / math.max(l, r * _middle));
       for (final (k, side) in sides) {
         if (k != i || c.len2 < 1e-12) continue;
         final axis = c.ab / math.sqrt(c.len2);
@@ -2332,13 +2489,12 @@ class _Shapes {
         if (w.length2 < 1e-9) break;
         w.normalize();
         // (sinking in, it turns from straight out to that way: at the
-        // surface it is pushed nowhere, as the plain push is)
-        final m = math.min(1.0, (r - l) / (0.3 * r));
-        final along = off.dot(w);
-        out = (out * (1 - m) + w * m);
-        if (out.length2 < 1e-9) out = w;
-        out.normalize();
-        need = (r - l) * (1 - m) + (r - along) * m;
+        // surface it is pushed nowhere, as the plain push is; right on
+        // the far side the two pushes add up, neither wins at a hair)
+        final m = math.min(1.0, (r - l) / (0.8 * r));
+        push =
+            off * ((r - l) / math.max(l, 1e-6) * (1 - m)) +
+            w * ((r - off.dot(w)) * m);
         break;
       }
       final wa = a ? 1 - s : 0.0, wb = b ? s : 0.0;
@@ -2346,8 +2502,8 @@ class _Shapes {
       // far to clear it, so it only goes part of the way, never thrown)
       final k = math.max(wa * wa + wb * wb, 0.25);
       if (wa + wb < 1e-9) continue;
-      if (a) p0.add(out * (need * wa / k));
-      if (b) p1.add(out * (need * wb / k));
+      if (a) p0.add(push * (wa / k));
+      if (b) p1.add(push * (wb / k));
     }
   }
 
@@ -2416,3 +2572,7 @@ List<Matrix4> facetJointWorlds(
   }
   return [for (final n in facetJoints) out[n]!];
 }
+
+/// [v] turned by [q] the way [q]'s own matrix turns it (its
+/// `rotated` turns it the other way round).
+Vector3 _turnBy(Quaternion q, Vector3 v) => q.conjugated().rotated(v);

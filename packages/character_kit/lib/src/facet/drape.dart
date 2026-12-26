@@ -44,10 +44,61 @@ class FacetDrape {
     }
     return FacetDrape(
       topY: spec.hipsY,
-      thigh: thigh,
-      shin: shin,
+      thigh: _eased(thigh, spec.hipsY - spec.kneeY),
+      shin: _eased(shin, spec.kneeY - spec.ankleY),
       waist: hip == null ? (0, 0, 0, 0) : (hip.w, hip.front, hip.back, hip.z),
     );
+  }
+
+  /// [profile] along a bone [length] long with no step in it (a trouser's
+  /// edge, a flared hem over a boot): past its wide side it narrows no
+  /// faster than one to one, never narrower than it is. Over a step, a
+  /// hair's move would throw cloth by the step's height.
+  static List<(double, double)> _eased(
+    List<(double, double)> profile,
+    double length,
+  ) {
+    if (profile.length < 2) return profile;
+    // (where two rings lie at one place, the wider)
+    double width(double t) {
+      var r = round(profile, t);
+      for (final (t1, r1) in profile) {
+        r = math.max(r, r1 - (t - t1).abs() * length);
+      }
+      return r;
+    }
+
+    final at = <double>{for (final (t, _) in profile) t};
+    for (final (t, r) in profile) {
+      for (var i = 1; i < profile.length; i++) {
+        final (t0, r0) = profile[i - 1];
+        final (t1, r1) = profile[i];
+        if (t1 - t0 < 1e-9) continue;
+        final slope = (r1 - r0) / (t1 - t0);
+        // (where narrowing from t meets the line from ring to ring)
+        for (final way in [length, -length]) {
+          final fall = way + slope;
+          if (fall.abs() < 1e-9) continue;
+          final x = (r + way * t - r0 + slope * t0) / fall;
+          if (x > t0 && x < t1 && (x - t) * way > 0) at.add(x);
+        }
+      }
+    }
+    final out = <(double, double)>[];
+    for (final t in at.toList()..sort()) {
+      if (out.isNotEmpty && t - out.last.$1 < 1e-6) continue;
+      out.add((t, width(t)));
+    }
+    // (none that lies on the line between its neighbours)
+    for (var i = out.length - 2; i > 0; i--) {
+      final (t0, r0) = out[i - 1];
+      final (t1, r1) = out[i + 1];
+      final (t, r) = out[i];
+      if ((r - (r0 + (r1 - r0) * (t - t0) / (t1 - t0))).abs() < 1e-6) {
+        out.removeAt(i);
+      }
+    }
+    return out;
   }
 
   final double topY;
