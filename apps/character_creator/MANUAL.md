@@ -599,6 +599,11 @@ character: they only change how it is shown.*
   front, scratch the head, stretch with the arms over the head. The
   hands lie on the character's own hips, chest and back, whatever its
   build. (Look around and Lean on a wall are in JRPG world.)
+  *Talking* (all loops, cut anywhere, for two people facing each other):
+  talk calmly, talk excitedly, argue, explain with the hands, whisper
+  behind a hand, listen and nod, listen doubtfully with a hand at the
+  chin, laugh along. Two people at the exported talking distance never
+  touch, whatever they are doing.
   The stage shows the character alone (no furniture, empty hands); the
   exported .glb says for each clip where the stool, counter, sofa or bed
   stands for this character, what the hand holds and when it is taken and

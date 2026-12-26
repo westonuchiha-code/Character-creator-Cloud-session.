@@ -621,6 +621,96 @@ void main() {
             );
           }
         }
+        // Talking: nothing of a talker comes past half the way to the
+        // other one, so two of them facing each other never touch.
+        if (e.group == 'townTalk') {
+          final half = e.workAt!.$3 / 2;
+          for (var i = 0; i < n; i++) {
+            final t = e.duration * i / n;
+            restPose(c);
+            clip.apply(t);
+            final w = _worlds(c);
+            for (final j in [
+              'handL',
+              'handR',
+              'head',
+              'lowerArmL',
+              'lowerArmR',
+            ]) {
+              final p = w[j]!.getTranslation() / k;
+              // (a hand is 0.1 long past its joint; the whisper's hand
+              // stands upright by the mouth, its fingers up)
+              final past = !j.startsWith('hand')
+                  ? 0.02
+                  : e.id == 'talkWhisper'
+                  ? 0.04
+                  : 0.1;
+              expect(
+                p.z,
+                lessThan(half - past),
+                reason: '$why at $t: $j too far forward',
+              );
+            }
+          }
+          Vector3 at(String j, double t) {
+            restPose(c);
+            clip.apply(t);
+            return _worlds(c)[j]!.getTranslation() / k;
+          }
+
+          if (e.id == 'talkWhisper') {
+            expect(
+              at('handR', 3.5).y,
+              greaterThan(at('head', 3.5).y - 0.2),
+              reason: '$why: the hand by the mouth',
+            );
+            expect(
+              at('handR', 0.3).y,
+              lessThan(at('hips', 0.3).y + 0.05),
+              reason: why,
+            );
+            expect(
+              at('head', 3.5).z,
+              greaterThan(at('head', 0.3).z + 0.03),
+              reason: '$why: leans in',
+            );
+          }
+          if (e.id == 'listenDoubt') {
+            expect(
+              at('handR', 2).y,
+              greaterThan(at('handL', 2).y + 0.06),
+              reason: '$why: the hand at the chin',
+            );
+            expect(
+              at('handL', 2).z,
+              greaterThan(at('hips', 2).z + 0.03),
+              reason: why,
+            );
+          }
+          if (e.id == 'talkArgue') {
+            // (the weight goes forward with each point made)
+            expect(
+              at('hips', 1.5).z,
+              greaterThan(at('hips', 3.2).z + 0.05),
+              reason: why,
+            );
+            expect(
+              at('handR', 1.5).y,
+              lessThan(at('handR', 1.3).y - 0.1),
+              reason: why,
+            );
+          }
+          if (e.id == 'talkExcited' || e.id == 'talkExplain') {
+            for (final j in ['handL', 'handR']) {
+              final t = e.id == 'talkExcited' ? 2.4 : 5.8;
+              expect(
+                at(j, t).y,
+                greaterThan(at('hips', t).y + 0.02),
+                reason: '$why: $j',
+              );
+            }
+          }
+        }
         // Shops: the hand that stays on the counter is on it; a wave is
         // up over the counter; what is handed over goes out over the far
         // side; the cloth stays at the glass; the spoon is over the pan.

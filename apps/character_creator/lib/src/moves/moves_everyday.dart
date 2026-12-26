@@ -36,6 +36,7 @@ import 'rig.dart';
 
 part 'moves_everyday_shop.dart';
 part 'moves_everyday_stand.dart';
+part 'moves_everyday_talk.dart';
 part 'moves_everyday_things.dart';
 part 'moves_everyday_work.dart';
 
@@ -128,7 +129,7 @@ class Everyday {
   final List<(String, double)> cues;
 
   /// Its group in a game export (`townRest`, `townWork`, `townShop`,
-  /// `townThings`, `townStand`).
+  /// `townThings`, `townStand`, `townTalk`).
   final String group;
 }
 
@@ -991,6 +992,7 @@ final everydayAll = <Everyday>[
   ...everydayShop,
   ...everydayThings,
   ...everydayStand,
+  ...everydayTalk,
 ];
 
 /// The everyday moves by id.
@@ -1006,6 +1008,7 @@ final everydayGroups = <(String, List<String>)>[
   ('Everyday: shops', [for (final e in everydayShop) e.id]),
   ('Everyday: with things', [for (final e in everydayThings) e.id]),
   ('Everyday: standing about', [for (final e in everydayStand) e.id]),
+  ('Everyday: talking', [for (final e in everydayTalk) e.id]),
 ];
 
 /// The hands hand_place.dart puts for each ([HandAim]s).
