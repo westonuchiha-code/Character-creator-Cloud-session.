@@ -311,6 +311,28 @@ void main() {
     expect(find.byType(EffectsPage), findsNothing);
   });
 
+  test('Blood: every bloody effect in every colour, and the spatter '
+      'textures written with them', () {
+    final blood = effectItems().where((i) => i.group == 'Blood').toList();
+    expect(blood.map((i) => i.name), [for (final fx in bloodEffects) fx.name]);
+    expect(effectGroups, contains('Blood'));
+    final files = spatterFilesJob(null);
+    expect(files.keys, contains(spatterDataFile));
+    for (final s in spatterLibrary) {
+      expect(files.keys, contains(spatterFile(s)), reason: s.id);
+      expect(
+        files.keys,
+        contains(spatterFile(s, colour: bloodGreen)),
+        reason: s.id,
+      );
+    }
+    // (Small: the whole set of pictures under 2 MB.)
+    expect(
+      files.values.fold<int>(0, (n, f) => n + f.length),
+      lessThan(2 * 1024 * 1024),
+    );
+  });
+
   test('Field: the field effects, each with a voxel version; exits tint', () {
     final field = effectItems().where((i) => i.group == 'Field').toList();
     expect(field.map((i) => i.name), [

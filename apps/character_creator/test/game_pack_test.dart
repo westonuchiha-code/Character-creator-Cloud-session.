@@ -40,10 +40,14 @@ import 'package:vfx_kit/vfx_kit.dart'
     show
         RacingRig,
         emoteGlyphs,
+        encodePng,
         energyFiles,
         energyPieces,
         racingRigEffects,
         racingRigs,
+        spatterDataFile,
+        spatterFiles,
+        spatterLibrary,
         vfxLibrary;
 import 'package:room_kit/room_kit.dart' hide glbJson;
 import 'package:vehicle_kit/vehicle_kit.dart';
@@ -789,6 +793,72 @@ void main() {
     for (final f in files.entries) {
       expect(File('${tmp.path}/Fx/${f.key}').lengthSync(), f.value);
     }
+  });
+
+  test('a bloody effect packed: its flipbook names the spatters it '
+      'leaves, and the spatter textures come with it', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    const name = 'blood_slash_green';
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Gore',
+      things: const [],
+      effects: [name],
+      look: FacetLook.ps1,
+      buildEffect: (n) async => packEffectJob(n),
+      buildSpatter: () async => packSpatterJob(null),
+    );
+    expect(r.failed, isEmpty);
+    final list = jsonDecode(
+      File('${tmp.path}/Gore/$packListFile').readAsStringSync(),
+    ) as Map;
+    final spatter = list['bloodSpatter'] as Map;
+    expect(spatter['file'], '$packSpatterFolder/$spatterDataFile');
+    final data = jsonDecode(
+      File('${tmp.path}/Gore/${spatter['file']}').readAsStringSync(),
+    ) as Map;
+    expect(data['format'], 'blood-spatter/1');
+    final spatters = (data['spatters'] as List).cast<Map>();
+    expect(spatters, hasLength(spatterLibrary.length));
+    expect(spatter['pictures'], spatterFiles(encodePng).length - 1);
+    // What the effect leaves is there, in its own colour, wet and dried.
+    final side = jsonDecode(
+      File('${tmp.path}/Gore/effects/$name.vfx.json').readAsStringSync(),
+    ) as Map;
+    expect(side['colour'], 'green');
+    for (final id in (side['leaves'] as List).cast<String>()) {
+      final files =
+          (spatters.firstWhere((s) => s['id'] == id)['files'] as Map)['green']
+              as Map;
+      for (final f in files.values) {
+        expect(
+          File('${tmp.path}/Gore/$packSpatterFolder/$f').existsSync(),
+          isTrue,
+          reason: '$id $f',
+        );
+      }
+    }
+    // (A pack with no bloody effect carries none of it.)
+    final plain = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Plain',
+      things: const [],
+      effects: [vfxLibrary.first.name],
+      look: FacetLook.ps1,
+      buildEffect: (n) async => packEffectJob(n),
+    );
+    expect(plain.failed, isEmpty);
+    final other = jsonDecode(
+      File('${tmp.path}/Plain/$packListFile').readAsStringSync(),
+    ) as Map;
+    expect(other.containsKey('bloodSpatter'), isFalse);
+    expect(
+      Directory('${tmp.path}/Plain/$packSpatterFolder').existsSync(),
+      isFalse,
+    );
   });
 
   test('a car and its racing effects packed: every rig the car names, '

@@ -462,6 +462,8 @@ void main() {
       'head',
       'hand',
       'rimContact',
+      // (The screen's middle: blood_fx.dart's splash on the screen.)
+      'screen',
       // (A car's: racing.dart's effects, its file's racing seats.)
       ...racingAnchors,
     };

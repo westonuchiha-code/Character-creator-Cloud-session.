@@ -3097,7 +3097,7 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Emotes.**
+Field, Blood, Emotes.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3158,6 +3158,20 @@ Field, Emotes.**
   light over an exit spot, and a low curtain of rising motes along the
   edge of an area (2 m; set copies side by side). The exit markers can be
   **tinted** like the magic.
+- Blood: bloody battle effects for a hit that draws blood: a slash's
+  spray, a stab's jet, a blunt burst, a bite, a claw rake, a bullet hit,
+  a critical hit, a gory burst with chunks, a wound dripping (loops), a
+  pool spreading under the fallen, and a splash on the screen; and a
+  cartoon set (a comic splat, big round drops, an ink blot, a silly
+  fountain). Each comes in red, green, blue and yellow blood
+  (`blood_slash_green`). Exporting any of them also writes the **blood
+  spatter textures** into `Effects/blood_spatter`: 129 numbered marks
+  (mist, drops, cast-off arcs, impact bursts, sprays, splats, pools, runs
+  down a wall, smears, drag marks, hand, foot and shoe prints, wipes,
+  dried and flaking, corners and edges, and 16 cartoon ones), each in the
+  four colours wet and dried, plus a grey one a game can tint to any
+  colour. Each effect's file names the spatters that suit what it leaves
+  behind, so a game can lay one on the floor or wall after the hit.
 - Emotes: small emote bubbles (5 frames, holding the last).
 
 **2D / Voxel**: effects with a voxel version (every battle effect and

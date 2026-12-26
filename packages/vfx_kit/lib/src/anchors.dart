@@ -3,7 +3,8 @@
 // billboard so its pivot sits on that point of the body. (Not a body's:
 // `rimContact`, where a car's bare rim meets the road, road.dart; the
 // car anchors of the racing effects, racing.dart's `racingAnchors`:
-// `bonnet`, `exhaust`, `tyreContact`, `scrape`, `impact`, `wreck`.)
+// `bonnet`, `exhaust`, `tyreContact`, `scrape`, `impact`, `wreck`; and
+// `screen`, the middle of the screen, for blood_fx.dart's splash on it.)
 
 const vfxAnchors = <String, String>{
   // castPoint: a fixed spot just in front of the face at head height, where

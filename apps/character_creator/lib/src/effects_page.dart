@@ -50,6 +50,7 @@ const effectGroups = [
   'Status',
   'Magic',
   'Field',
+  'Blood',
   'Emotes',
 ];
 
@@ -85,7 +86,9 @@ List<FxItem> effectItems() {
     for (final f in vfxLibrary)
       FxItem(
         f.name,
-        field.contains(f.name)
+        bloodEffectBase(f.name) != null
+            ? 'Blood'
+            : field.contains(f.name)
             ? 'Field'
             : smoke.contains(f.name)
             ? 'Smoke'
@@ -102,6 +105,16 @@ List<FxItem> effectItems() {
     for (final n in emoteGlyphs.keys) FxItem('emote_$n', 'Emotes'),
   ];
 }
+
+/// The folder, in Effects, the blood spatter textures are written to.
+const spatterFolder = 'blood_spatter';
+
+/// Every blood spatter file by name (vfx_kit's [spatterFiles]), for the
+/// background.
+Map<String, Uint8List> spatterFilesJob(Object? _) => {
+  for (final e in spatterFiles(encodePng, text: utf8.encode).entries)
+    e.key: Uint8List.fromList(e.value),
+};
 
 /// The folder, in Effects, the energy attacks' pieces are written to.
 const energyFolder = 'energy';
@@ -488,6 +501,21 @@ class EffectsPageState extends State<EffectsPage>
     return files.keys.where((n) => n.endsWith('.glb')).length;
   }
 
+  /// Writes the blood spatter textures (every spatter's pictures in
+  /// every colour, wet and dried, the ones to tint, and
+  /// `blood_spatter.json`: what the Blood effects name as what they
+  /// leave) into `blood_spatter` in [into] (default: [folder]); how many
+  /// spatters.
+  Future<int> exportSpatterTextures({Directory? into}) async {
+    final dir = Directory(p.join((into ?? await folder()).path, spatterFolder));
+    await dir.create(recursive: true);
+    final files = await runInBackground(spatterFilesJob, null);
+    for (final e in files.entries) {
+      File(p.join(dir.path, e.key)).writeAsBytesSync(e.value);
+    }
+    return spatterLibrary.length;
+  }
+
   void _exportEmote(String name, String dir) {
     final s = emoteSprite(name);
     File(p.join(dir, 'emote_$name.png'))
@@ -512,6 +540,10 @@ class EffectsPageState extends State<EffectsPage>
     try {
       var n = await exportList(list);
       if (energy) n += await exportEnergyPieces();
+      // (With any Blood effect: the spatter textures they leave.)
+      if (list.any((i) => i.group == 'Blood')) {
+        n += await exportSpatterTextures();
+      }
       msg =
           'Saved $what ($n) in Documents/${Exports.folderName}/Effects'
           '${lockerSaved > 0 ? ' and the Asset Locker' : ''}';

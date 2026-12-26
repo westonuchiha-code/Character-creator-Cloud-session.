@@ -6,7 +6,9 @@ import 'effect.dart';
 import 'png.dart';
 import 'racing.dart' show racingEffects, racingFrame;
 import 'render.dart';
+import 'blood_fx.dart';
 import 'road.dart' show roadEffects, rimSparkFrame;
+import 'spatter.dart';
 
 /// The frame size (pixels, square) [fx] is exported at: the size it
 /// was drawn and approved at. The racing effects (racing.dart:
@@ -72,6 +74,11 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
   if (fx.tint != 0xFFFFFFFF) 'tint': argbHex(fx.tint),
   if (fx.aimDegrees != null) 'aimDegrees': fx.aimDegrees,
   if (fx.reveal != null) 'reveal': fx.reveal!.toJson(),
+  // (A bloody effect: the spatter textures that suit what it leaves.)
+  if (bloodEffectBase(fx.name) case final base?) ...{
+    'colour': fx.name.substring(base.length + 1),
+    'leaves': bloodLeaves[base],
+  },
   'effect': fx.toJson(),
 };
 
@@ -126,4 +133,16 @@ FxImage contactSheet(
     }
   }
   return out;
+}
+
+/// Writes the blood spatter textures into [dir]: every picture and
+/// `blood_spatter.json` (EXPORTS.md, Effects: Blood spatter). Returns
+/// the data file.
+File exportSpatters(String dir, {List<BloodTones> colours = bloodColours}) {
+  Directory(dir).createSync(recursive: true);
+  final files = spatterFiles(encodePng, colours: colours, text: utf8.encode);
+  for (final e in files.entries) {
+    File('$dir/${e.key}').writeAsBytesSync(e.value);
+  }
+  return File('$dir/$spatterDataFile');
 }

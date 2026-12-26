@@ -6588,6 +6588,7 @@ nearest filtering.
 | `billboardMetres` | suggested camera-facing quad size in metres (the frame covers this much world) |
 | `pivot` | `[x, y]` 0..1 in the frame (0,0 = top-left): the point to place on the target (feet for heal, impact point for hits) |
 | `tint` | only on tinted variants: the `#AARRGGBB` colour multiplied in (already baked into the PNG) |
+| `colour`, `leaves` | only on the Blood effects: the blood's colour (`red`, `green`, `blue`, `yellow`), and the ids of the spatter textures that suit what the effect leaves on the ground or wall (likeliest first; Effects: Blood) |
 | `aimDegrees` | only on aimed effects (jets, rings, tricks): the direction the effect points in the sheet, degrees, 0 = right, 90 = up |
 | `effect` | the full effect description, so a game can rebuild it as real particles |
 
@@ -6661,6 +6662,108 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
 
 A frame is up to about 3,000 cubes and 7,500 triangles (the big vape spells);
 most are under 1,500 triangles.
+
+### Blood: battle effects and spatter textures
+
+Two things that go together: flipbook effects for a hit that draws blood,
+and still textures of the blood it leaves. Both come in four colours
+(**red, green, blue, yellow**: each its own dark, mid and light tones,
+not red shifted round), and the textures can also be tinted to any
+colour a game picks. Nothing in them is marked or rated: which a game
+shows is the game's choice.
+
+**The effects** (Effects screen, group **Blood**; ordinary flipbooks,
+`<name>.png` + `<name>.vfx.json` as above, plus `colour` and `leaves` in
+the sidecar). Each is named `<effect>_<colour>`:
+
+| effect | what it draws | pivot |
+|---|---|---|
+| `blood_slash` | a spray thrown along a cut, lower left to upper right (mirror the card for the other way) | chest |
+| `blood_stab` | a tight jet out of the wound, aimed (`aimDegrees` 0) | chest |
+| `blood_blunt` | a short burst all round with a haze | chest |
+| `blood_bite` | two rows of punctures that squirt, then drip | chest |
+| `blood_claw` | three torn lines, thrown down and to the right | chest |
+| `blood_shot` | a bullet hit: a small puff back, a long fine cone out the far side, aimed (`aimDegrees` 0) | chest |
+| `blood_crit` | a critical hit: a big burst with long streaks | chest |
+| `blood_gore` | a heavy burst with tumbling chunks | chest |
+| `blood_drip` | bleeding over time: drops welling and falling; loops | chest |
+| `blood_pool` | a pool spreading on the ground; hold its last frame, then lay a pool texture | feet |
+| `blood_screen` | fat splashes landing on the screen and running down; draw it over the whole screen (`anchor: "screen"`) | screen |
+| `blood_toon_splat` | cartoon: a comic splat with an outline | chest |
+| `blood_toon_drops` | cartoon: three big round drops | chest |
+| `blood_toon_ink` | cartoon: an ink blot flung out on stalks | chest |
+| `blood_toon_fountain` | cartoon: a silly fountain; loops | feet |
+
+They are drawn with normal transparency (`blend: alpha`) at the full 64
+pixels (finer than the chunky effects), hard edged; only the haze is
+dithered. Play a hit's effect on the target, and when it ends lay one of
+its `leaves` on the ground or the wall behind.
+
+**The spatter textures** (written to `Effects/blood_spatter/` with any
+Blood effect, the Blood group or Export all; in a game pack, to
+`blood_spatter/` when it holds a Blood effect or every effect): 129
+small transparent pictures, every one a different mark, numbered as on
+the review sheets (`number`; a number once given never changes, new
+ones are added at the end). 113 gory ones in 14 groups and a cartoon
+set of 16:
+
+| group | what |
+|---|---|
+| `mist` | fine mist |
+| `drops` | drops and drips fallen from above |
+| `castOff` | arcs thrown off a swung weapon |
+| `impact` | bursts where a blow landed |
+| `spray` | sprays with a direction |
+| `splat` | thick splats |
+| `pool` | pools |
+| `run` | drips and runs down a wall |
+| `smear` | smears |
+| `drag` | drag marks |
+| `print` | hand, foot, shoe, boot and paw prints |
+| `wipe` | wipes |
+| `dried` | dried and flaking blood |
+| `edge` | at a wall's foot, a corner or an edge |
+| `toon` | the cartoon set: bold shapes with an outline |
+
+Files, per spatter `<id>`:
+
+- `<id>_<colour>.png`: wet, in each of the four colours;
+- `<id>_<colour>_dried.png`: the same mark dried (darker, duller, a dark
+  rim, no shine); the cartoon set has no dried ones;
+- `<id>_tint.png`: greys to colour yourself.
+
+The pictures are 64 x 64, or 128 on a side for long and big marks
+(`size`), straight alpha, sampled nearest. A **hard** one (`edge:
+"hard"`) is solid or clear at every texel (a cutout: PS1 style); a
+**soft** one also has a faint see-through haze round it (alpha 110).
+
+`blood_spatter.json` (`format: "blood-spatter/1"`) lists everything:
+
+| key | meaning |
+|---|---|
+| `count` | how many spatters |
+| `groups` | each group's `label` and its `spatters` (ids) |
+| `colours` | each colour's `tint` (one colour to multiply the tint picture by) and its tones `fresh`, `dried` and `cartoon` (`thin`, `body`, `deep`, `shine`, `outline`...), as `#RRGGBB` |
+| `tint` | how to colour a `_tint.png`: `greys` gives the grey each tone is painted in (`thin`, `body`, `deep`, `shine`, `outline`), `hazeAlpha` the haze's alpha |
+| `spatters` | every spatter: `id`, `number`, `group`, `label`, `surfaces`, `size` `[w, h]`, `edge` (`hard`, `soft`), `style` (`gory`, `cartoon`), `lay`, `cover` (the share of it that is blood), and `files` (`tint`, and per colour `fresh` and `dried`) |
+
+`surfaces` says what a mark suits: `floor`, `wall`, `object`, `vehicle`,
+`character`. `lay` says how it sits: `anywhere` (turn it any way), `upright`
+(a run: its top is up the wall), `along x` (a drag or a trail: it runs
+left to right), `bottom edge`, `top edge` or `corner` (it belongs
+against that edge of what it is laid on), `fold at the middle` (half on
+the floor, half up the wall).
+
+**Another colour of blood.** Either multiply `<id>_tint.png` by one
+colour (quick: every tone a shade of it), or, for a proper set, swap
+each grey for a tone of your own (the five greys in `tint.greys`). In
+this repo: `BloodTones.from(0xRRGGBB)` works the tones out from one
+colour, `renderSpatter(spatter, tones, dried: ...)` paints the picture,
+and `bloodEffect(name, tones)` makes any of the effects in it.
+
+Checked by `packages/vfx_kit/test/spatter_test.dart` (every spatter
+different from every other, every file read back) and
+`packages/vfx_kit/test/blood_fx_test.dart`.
 
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 
