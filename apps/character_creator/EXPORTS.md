@@ -2994,11 +2994,13 @@ short roof too; on a short roof `roof.ladder` overhangs `roof.rack`).
 `roundTwin`, `roundPod`, `square`, `slant`; `grille` `stock`, `mesh`,
 `slats`, `chromeRetro`, `ribbed`, `delete`, `intercooler`; `bumperF`
 `stock`, `lip`, `aero`, `rally`, `chunky`, `steelBar`, `bullBar`,
-`pushBar`, `winch`.) New: `bumperF` `micro` (the nose plain and flat,
-nothing proud of the body's line above it, a small rounded bumper band
-in the body's colour across its foot with a dark lip under it, either side of the number plate where
-that is in the way; node `bumper.front.micro`, damage part
-`bumper.front`).
+`pushBar`, `winch`.) New: `bumperF` `micro` (the nose and bumper one
+smooth moulding in the first colour: the second colour and its line
+stop at the bumper's ends, no intakes; a rounded bumper standing 52 mm
+out of the nose's line right across and round the corners, a dark slot
+under it; the front plate stands on it; node `bumper.front.micro` is
+the rounded moulding, `bumper.front.nose` the nose's skin over and
+under it, damage part `bumper.front`).
 
 **Piece names** (nodes in the .glb; `<side>` is `right` or `left`):
 
@@ -3065,7 +3067,7 @@ Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a slime or a scorpion / crab, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab or a walking mushroom, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -3137,7 +3139,30 @@ read back by engine3d with every clip):
 | Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground |
 | `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs` |
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime` or `scorpionCrab`), `rig`,
+**A walking mushroom** (its cap, underside, stem, legs, arms, face and
+extras all swap with each other) differs from the spider where this says
+(the rest is the same; checked by
+`packages/monster_kit/test/mushroom_test.dart`: every cap x stem x legs x
+arms, every pair of options, every option at the sliders' ends, every
+option of every slot in the .glb, every preset read back by engine3d with
+every clip):
+
+| What | Value |
+|------|-------|
+| Ground | standing on Y = 0 at rest, its stem (`body`) over X = Z = 0, facing +Z |
+| Nodes | joints `body` (the root: the stem's foot), `stem` (its middle), `neck` (its top: it nods and tips), `cap` (on `neck`: the cap spins on it), `veil` (a net veil only, on `neck`), `sprout1`…`sprout3` (baby mushrooms on the cap only), per arm `arm`, `fore`, `hand` + `L`/`R` (none with no arms), per leg `thigh`, `shin`, `foot` + side and pair (front pair 1; 2, 4 or 6 legs) |
+| Skin | the stem (with its eyes, collar, skirt, cup and shag) is one piece blended between `body`, `stem` and `neck` (up to 2 joints a vertex), so it bends; every other piece is on one joint (weight 1) |
+| Materials | `monster`. With a net veil its page has see-through texels between the threads and the material is `alphaMode: MASK`, `alphaCutoff` 0.5 (draw it cut out, both sides of the veil are in the mesh); without a veil the material is the same as every other kind's |
+| Attach points | `mouth` and `core` and `back` (on `stem`), `head_top` (on `cap`, its top), `hand_L`/`hand_R` (on each `hand`; with no arms on `stem`, at its sides) |
+| Clips | `idle`, `battleIdle` (bouncing), `walk`, `run` (on the spot with a `rootSpeed`), `rest` (planted like a plain mushroom, legs folded out flat: a disguise or a sleep), `sprout` (an entrance: from planted it shivers and springs up; `emerge` at `core`; start the monster on this clip's first key), `attack` (a cap slam: `hit` at `head_top`), `capSpin` (the cap spins twice round: `hit` at `core` twice), `castMagic` (a spore puff: `cast` and `spores` at `head_top`, the spot to start a spore effect), `hit`, `guard` (ducked under its cap), `dodge` (a hop to its left; `rootOffset`), `ko` (staggers, sits and wilts over forward till its cap rests on the ground), `victory` (hopping). `stem` and `neck` **move as well as turn** (the stem squashes and stretches): each clip has a translation track for them, not only the root. Every key has it on or above the ground; nothing ever goes below Y = 0, so `sprout` needs no hole in the floor |
+| `game` | `rig` (`mushroom`), `cap`, `stem`, `legs` (2, 4 or 6), `legType`, `arms`, `height`, `bodyHeight`, `capWidth`, `width`, `sizeClass` (`tiny` to `huge` by height), `glow` (and `glowColor`: a game may light it), `veil` |
+
+Game choices left to the game: which attack it uses (`attack` or
+`capSpin`), whether it waits in `rest` and enters with `sprout`, what the
+`spores` cue does (poison, sleep, a cloud effect) and whether a glowing
+one gives light.
+
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab` or `mushroom`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
@@ -4552,9 +4577,34 @@ towers, windows lit at night) or `harbour` (water out to sheds, tanks,
 ships, cranes and chimneys, a city behind; beacons and windows lit at
 night). In the .glb: one node **`area_backdrop`** (material `backdrop`:
 unlit, double-sided, its haze in its vertex colours, darker under a dark
-sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`), and
-the file extras `backdrop`: `{"kind": …, "node": "area_backdrop"}`.
-Looks only: nothing to drive on or hit.
+sky; `extras`: `area: "backdrop"`, `backdrop: <kind>`, `layer: -3`,
+`sortGroup: 4`), and the file extras `backdrop`: `{"kind": …, "node":
+"area_backdrop"}`. Looks only: nothing to drive on or hit.
+
+**Its draw order.** The backdrop is rows standing one behind another
+round the area (a far row, nearer rows, windows and lights a little in
+front of their walls) on a flat skirt of ground; every row's foot is at
+the skirt's height, so nothing of it cuts through anything else. A game
+with a depth buffer draws it right as it is. A game that sorts its
+triangles instead must order the backdrop's by which is truly nearer
+where two overlap on screen, not by their middles (by middles a far
+row's big faces come out over a near row's, the ground through the
+hills, a window behind its wall): `sortGroup` says so, and engine3d's
+loader reads it (`Node.sortGroup`), so the file draws as the Room
+Creator does. A battle's `battle_backdrop` has the same `sortGroup`.
+Checked by `packages/room_kit/test/backdrop_order_test.dart` (every
+kind, from eye height and from high up, the Room Creator's view and the
+file read back).
+
+**The mountains' peaks** are a range of mountains about 70 m from top
+to top, each its own height (44 to 106 m), with shoulders and a saddle
+to the next: a lit face and a shaded face meet at a ridge that runs
+down aslant from the top, a spur runs down from each shoulder, and
+every face fades into the far air toward its foot. Snow lies over the
+tops down to a ragged line (tongues down the gullies, bare rock
+between), near 58 m; under snow (`snow` over 0.25) the rock is dusted
+white and the line comes about 22 m further down. All in `COLOR_0`,
+one flat face of the mesh each: nothing to switch.
 
 Every ready-made outdoor area has one: Back yard, Lakeside edge of
 town and Road network `hills`, Meadow hollow and Track kit circuit
@@ -4571,7 +4621,8 @@ as it blends the rest of the area (`timeOfDay`). The lit windows of a
 skyline or harbour and the scattered lights of a house on the hills
 are small faces of the same mesh: lit in the night colours, the hill's
 own colour by day, so nothing to switch. Under snow its hills are
-white. Checked by `packages/room_kit/test/backdrop_test.dart`. (A battle's own backdrop is
+white. Checked by `packages/room_kit/test/backdrop_test.dart` (the peaks
+too, read back from the file). (A battle's own backdrop is
 another thing: `battle_backdrop`, Battle set-up.)
 
 **Group `Forest`** (object type ids; cells are half metres):
@@ -4670,7 +4721,7 @@ In the .glb:
 |------|------------|
 | `battle_party_<i>`, `battle_enemy_<i>` | empty nodes on the ground at each spot, turned so +Z faces the other side; `extras`: `battle` (`party` / `enemy`), `index`, `facing` ([x, z]) |
 | `battle_camera` | a glTF perspective camera (`yfov` from `fov`), looking down the node's -Z at its aim; `extras`: `battle: camera`, `aim`, `fov`, `framed` (true when it was framed automatically) |
-| `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop` |
+| `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop`, `layer: -3`, `sortGroup: 4` (see the far backdrop's draw order, Forest and industrial areas) |
 
 The file extras' `battle` lists the node names: `party`, `enemies`,
 `camera`, and outdoors `backdrop` and `backdropNode`.

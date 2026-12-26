@@ -7,6 +7,7 @@ library;
 import 'dart:math' as math;
 
 import 'bat/parts.dart';
+import 'mushroom/parts.dart';
 import 'rat/parts.dart';
 import 'scorpion_crab/parts.dart';
 import 'slime/parts.dart';
@@ -201,6 +202,7 @@ abstract final class MonsterKit {
     ratType.id: ratType,
     slimeType.id: slimeType,
     scorpionCrabType.id: scorpionCrabType,
+    mushroomType.id: mushroomType,
   };
 
   static MonsterType? of(String type) => types[type];

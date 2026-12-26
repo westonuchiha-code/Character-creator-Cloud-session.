@@ -1017,8 +1017,11 @@ Categories and pages:
   **Chrome bars** (bright bars in a dark band right across the nose,
   from lamp to lamp). The front number plate stands before whichever
   bumper is fitted. Front bumper **Microcar** (photo 102): the nose
-  plain and flat with a small rounded bumper band in the body's colour
-  across its foot and a dark lip under it, either side of the plate.
+  and bumper are one smooth moulding in the car's first colour (the
+  two-tone's second colour and its line stop at the bumper's ends, and
+  the bumper has no intakes), a rounded bumper standing out of it right
+  across and round the corners, a dark slot under it; the plate stands
+  on it.
   The steel front bumpers (**Rally**, with fog lamp pockets, and
   **Winch**) and the **Step** rear bumper fit every body: on the Kei
   4x4, whose bumper is short, the steel front bumper hangs below the
@@ -2125,8 +2128,13 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   behind it: hills (Back yard, Lakeside edge of town, Road network),
   wooded hills (Meadow hollow, Track kit circuit), a city skyline
   (Interchange, Town streets), mountains (Cedar pass) or a harbour (The
-  works). Far buildings have a shaded side, ridges and peaks have lit
-  and shaded slopes, and far things fade toward blue. At night the
+  works). Far buildings have a shaded side, ridges have lit and shaded
+  slopes, and far things fade toward blue. The mountains' peaks are
+  shaped mountains: a lit face and a shaded face meeting at a ridge,
+  snow over the tops down to a ragged line (further down, and the rock
+  dusted white, when the area is under snow). The rows always draw in
+  the right order, far ones behind near ones and windows on their
+  walls, from the ground and from high up. At night the
   windows of the skyline and the harbour and a few houses on the hills
   light up. It is the
   same shape at every time of day, only its colours change, so a game
@@ -2894,8 +2902,8 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider**, the **bat**, the **rat**, the **slime** and the
-**scorpion / crab**. The **Monster** row at the top
+creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
+**scorpion / crab** and the **walking mushroom**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -3062,6 +3070,49 @@ Dome Lancer.
 Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
 Legs, Eyes and feelers, From behind, Moving room (the Moves page). The
 caption shows its number of legs.
+
+### Walking mushroom
+
+A mushroom creature on legs. Its cap, underside, stem, legs, arms, face
+and extras are separate parts and every one fits every other. The caps'
+shapes and the paint (patterns, gills, net veil) are the Item Creator's
+mushroom maker's, so a monster and a mushroom item can match.
+
+- **Cap**: Cap (Monster row; cap: round, flat, bell, tall cone, umbrella,
+  wavy rim, funnel, honeycomb head, puffball, shaggy mop; pattern: plain,
+  spots, stripes, scales, frosted, speckled, two-tone fade, rings of
+  colour), Underside (gills, pores, ridges, teeth, smooth) and Sizes (cap
+  width, cap height, cap tipped back or forward).
+- **Stem**: stout, slender, bulb foot, cup at the foot, shaggy, tubby;
+  size (0.15 to 3 m), stem height and width. The stem grows a longer neck
+  on its own when a low cap would cover the face, the arms or a veil.
+- **Face**: eyes (round, beady, angry, sleepy, one big eye, an eye on the
+  cap, none), mouth (smile, frown, fangs, gape, stitched, none), eye size.
+  Eyes are never too small to read: on a thin stem they stand out of it.
+- **Arms**: none, nubs, noodle arms (gilled cuffs), big fists (clubbed,
+  with knuckles), twig claws (crooked root arms and fingers), little caps
+  for hands; arm length. Arms keep clear of the body, the cap, a veil and
+  the ground in every move.
+- **Legs**: two, four or six; stubby (gilled cuffs), long and lanky,
+  stompers (toed), roots (knuckled, three root tips); length, thickness.
+- **Extras**: ring (none, collar, skirt, net veil: a real net you see
+  through), drips (none, ink, drops), on the cap (nothing, baby
+  mushrooms that wobble, spikes, warts), glow (off, on).
+- **Colours**: Colourway (20) and Colours (cap, pattern, underside, stem,
+  limbs, hands and feet, eyes, drips, veil and ring, glow).
+- **Moves**: idle, battle idle, walk, run, rest (planted like a plain
+  mushroom), sprout (an entrance: springs up from planted), cap slam, cap
+  spin, spore puff (cast magic), hit, guard (ducked under its cap), dodge
+  (a hop aside), KO (wilts over till its cap is on the ground), victory.
+
+18 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
+Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding
+Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother,
+Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
+
+Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
+Legs, Side, From behind, Moving room (the Moves page). The caption shows
+its number of legs.
 
 ### Saving and export (all kinds)
 

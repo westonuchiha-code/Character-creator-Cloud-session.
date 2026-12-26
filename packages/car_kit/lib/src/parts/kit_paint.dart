@@ -268,6 +268,19 @@ int _beam(int tx, int ty, {required bool round, required bool high}) {
   return c;
 }
 
+/// A microcar bumper's moulding on the body's colour [c], [v] up the
+/// bumper (0 its bottom, 1 its top): the light along its shoulder, its
+/// underside in its own shade, the joint where it meets the nose.
+/// [texel]: a texel's height in the same measure.
+int microShade(int c, double v, double texel) {
+  if (v < microV0 || v > microV1 + texel) return c;
+  if (v > microV1) return shade(c, 0.5);
+  final t = (v - microV0) / (microV1 - microV0);
+  if (t > 0.62) return mix(c, _white, 0.24);
+  if (t < 0.34) return shade(c, 0.72);
+  return c;
+}
+
 /// The texel of a bumper's face at [a] across (signed, 1 the face's
 /// edge), [v] up (see [BumperArt]) where one of [art] covers it (null:
 /// the bumper's own colour). [x], [y]: the page texel.

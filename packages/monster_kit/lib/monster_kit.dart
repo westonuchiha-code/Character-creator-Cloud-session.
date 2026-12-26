@@ -1,5 +1,6 @@
 /// Monsters for the Monster Creator, each kind on its own skeleton (the
-/// spider, the bat, the rat, the slime, the scorpion / crab): a registry of slots, sliders, colours and colourways
+/// spider, the bat, the rat, the slime, the scorpion / crab, the walking
+/// mushroom): a registry of slots, sliders, colours and colourways
 /// per kind ([MonsterKit]), [buildMonsterModel] to turn a
 /// [MonsterDesign] into plain data off the UI thread, [instantiateMonster]
 /// to put it in a scene with its moves, and [exportMonsterGlb].
@@ -13,6 +14,20 @@ export 'src/bat/spec.dart';
 export 'src/design.dart';
 export 'src/glb_export.dart';
 export 'src/model.dart';
+export 'src/mushroom/build.dart' show buildMushroomModel;
+export 'src/mushroom/moves.dart'
+    show
+        MushGait,
+        MushMove,
+        mushRunGait,
+        mushWalkGait,
+        mushroomMove,
+        mushroomMoves,
+        mushroomRoot;
+export 'src/mushroom/paint.dart' show MushTex, mushroomPageTexels;
+export 'src/mushroom/parts.dart';
+export 'src/mushroom/rig.dart';
+export 'src/mushroom/spec.dart';
 export 'src/rat/moves.dart' show RatMove, ratMoves, ratMove, ratRoot;
 export 'src/rat/parts.dart';
 export 'src/rat/rig.dart';

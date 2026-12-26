@@ -92,7 +92,10 @@ void _seatFrontPlate(List<CarPiece> shell, List<CarPiece> kit) {
       z1 = math.max(z1, v[i + 2]);
     }
     var front = -1e9;
-    for (final p in kit.where((p) => p.name == 'bumper.front.nose')) {
+    // (A microcar's moulding is skin too.)
+    for (final p in kit.where(
+      (p) => p.name == 'bumper.front.nose' || p.name == 'bumper.front.micro',
+    )) {
       final q = p.mesh.positions, ix = p.mesh.indices;
       for (var t = 0; t + 2 < ix.length; t += 3) {
         var tx = -1e9, ty0 = 1e9, ty1 = -1e9, tz0 = 1e9, tz1 = -1e9;

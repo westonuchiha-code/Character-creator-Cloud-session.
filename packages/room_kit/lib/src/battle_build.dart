@@ -72,7 +72,9 @@ RoomPart _backdrop(RoomDesign d, BattleBackdrop kind) {
   final sky = d.skyFade?.horizon ?? d.sky;
   final (rTrees, rHills) = backdropRadii(d);
   final lo = math.min(0.0, d.terrain?.span.$1 ?? 0);
-  final base = lo - 1.5;
+  // (Its rows stand on the skirt, not down through it: see the area's
+  // backdrop.)
+  final base = lo - 0.06;
   // (A dark sky darkens the land: night, dusk.)
   int luma(int c) =>
       ((c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255)) ~/ 10;

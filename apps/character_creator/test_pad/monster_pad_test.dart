@@ -279,6 +279,11 @@ final _tunedScorpionCrab = MonsterKit.repair(
   scorpionCrabType.presets.firstWhere((d) => d.name == 'Crabpion'),
 );
 
+/// A walking mushroom with plenty on (arms, sprouts, a skirt).
+final _tunedMushroom = MonsterKit.repair(
+  mushroomType.presets.firstWhere((d) => d.name == 'Sprout Mother'),
+);
+
 void main() {
   for (final (screen, size) in [
     ('TV', const Size(1280, 720)),
@@ -299,6 +304,33 @@ void main() {
               tester,
               mon,
               '$screen scorpion / crab ${c.label} › ${p.label}',
+            );
+            await w.reach();
+            await w.everyRow();
+            await w.backOut();
+            expect(mon.category.id, c.id, reason: 'the page never left');
+            expect(mon.page.label, p.label, reason: 'the page never left');
+            expect(tester.takeException(), isNull);
+          },
+          timeout: const Timeout(Duration(minutes: 4)),
+        );
+      }
+    }
+    for (final (ci, c) in mushroomCategories.indexed) {
+      for (final (pi, p) in c.pages.indexed) {
+        testWidgets(
+          '$screen: the pad drives walking mushroom ${c.label} › ${p.label}',
+          (tester) async {
+            final mon = await _pump(tester, cat: ci, page: pi, size: size);
+            mon.setInputMode(InputMode.pad);
+            mon.ctl.load(_tunedMushroom);
+            await tester.pump();
+            mon.goCategory(ci, pageIndex: pi);
+            await tester.pump();
+            final w = _Walk(
+              tester,
+              mon,
+              '$screen walking mushroom ${c.label} › ${p.label}',
             );
             await w.reach();
             await w.everyRow();
