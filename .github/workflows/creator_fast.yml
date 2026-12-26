@@ -51,11 +51,39 @@ jobs:
     timeout-minutes: 40
     permissions:
       contents: write
+    # The repository's name ends in a dot, which Windows drops from a
+    # folder's name: the runner's own workspace folder is then "not there"
+    # for actions/checkout. The code is fetched with git into SRC instead,
+    # and every step below works there (hashFiles only looks inside the
+    # workspace, so the cache key is made here too).
+    env:
+      SRC: D:/a/src
     defaults:
       run:
-        working-directory: apps/character_creator
+        working-directory: D:/a/src/apps/character_creator
     steps:
-      - uses: actions/checkout@v5
+      - name: Get the code
+        id: code
+        shell: bash
+        working-directory: ${{ runner.temp }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git init -q "$SRC"
+          cd "$SRC"
+          git config core.longpaths true
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
+          for i in 1 2 3; do
+            git fetch -q --depth 1 origin "$GITHUB_SHA" && break
+            [ "$i" = 3 ] && exit 1
+            sleep $((i * 10))
+          done
+          git checkout -q --detach FETCH_HEAD
+          key=$(git ls-tree -r HEAD apps/character_creator/pubspec.lock apps/character_creator/windows |
+            grep -E '(pubspec\.lock|CMakeLists\.txt)$' | git hash-object --stdin)
+          echo "native=$key" >> "$GITHUB_OUTPUT"
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}
@@ -70,18 +98,18 @@ jobs:
         uses: actions/cache@v4
         with:
           path: |
-            apps/character_creator/build/windows
-            apps/character_creator/.dart_tool/hooks_runner
-          key: creator-fast-win-${{ env.FLUTTER_VERSION }}-${{ hashFiles('apps/character_creator/pubspec.lock', 'apps/character_creator/windows/**/CMakeLists.txt') }}
+            ${{ env.SRC }}/apps/character_creator/build/windows
+            ${{ env.SRC }}/apps/character_creator/.dart_tool/hooks_runner
+          key: creator-fast-win-${{ env.FLUTTER_VERSION }}-${{ steps.code.outputs.native }}
           restore-keys: |
             creator-fast-win-${{ env.FLUTTER_VERSION }}-
       - run: flutter pub get
       - run: flutter build windows --release --dart-define=BUILD_SHA=${{ github.sha }}
       # SDL3.dll next to the .exe, as ci.yml does for windows/needs_sdl3 apps.
       - name: Add SDL3.dll (apps that need it)
-        if: hashFiles('apps/character_creator/windows/needs_sdl3') != ''
         shell: pwsh
         run: |
+          if (-not (Test-Path "windows\needs_sdl3")) { exit 0 }
           $zip = Join-Path $env:RUNNER_TEMP "SDL3.zip"
           $url = "https://github.com/libsdl-org/SDL/releases/download/release-$env:SDL3_VERSION/SDL3-$env:SDL3_VERSION-win32-x64.zip"
           for ($i = 1; $i -le 3; $i++) {
@@ -105,7 +133,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           FILE: ${{ runner.temp }}/character_creator-windows-x64.zip
-        run: bash "$GITHUB_WORKSPACE/.github/creator_fast_publish.sh"
+        run: bash "$SRC/.github/creator_fast_publish.sh"
 
   android:
     name: Android (character_creator, fast)
