@@ -1180,6 +1180,7 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
             ...l,
             'position': at(l['position']),
             'direction': at(l['direction']),
+            ..._beams(l, at),
             'litNode': '${l['node']}.lit',
             // (The part whose damage breaks it: at a stage, its node is
             // `<node>.<stage>`; wrecked, it is dark.)
@@ -1190,11 +1191,30 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
             ...l,
             'position': at(l['position']),
             'direction': at(l['direction']),
+            // (A wrecked lamp is dark: it throws nothing.)
+            ..._beams(
+              l,
+              at,
+              dark:
+                  _lampAtStage(m, l['node'] as String, partOf)['litNode'] ==
+                  null,
+            ),
             ..._lampAtStage(m, l['node'] as String, partOf),
           },
     ],
   };
 }
+
+/// Lamp [l]'s beams in the file's space ([at]); [dark]: none.
+Map<String, Object?> _beams(
+  Map<String, Object?> l,
+  Object? Function(Object?) at, {
+  bool dark = false,
+}) => {
+  for (final k in ['beam', 'highBeam'])
+    if (l[k] case final Map<String, Object?> b)
+      k: dark ? null : {...b, 'direction': at(b['direction'])},
+};
 
 /// The node and lit node of the lamp piece [node] as [m]'s design shows
 /// it: at its part's stage (`<node>.<stage>`; wrecked: dark, no lit node).

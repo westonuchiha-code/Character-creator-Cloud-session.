@@ -1230,7 +1230,9 @@ Categories and pages:
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
   (underglow, dash glow, glow colour). Lit, a tail lamp is a deeper,
   brighter red than unlit (never pink), on every taillight style; an LED
-  bar's points are a deep red until lit.
+  bar's points are a deep red until lit. The exported car says what light
+  every lamp throws (colour, how far, how wide, where it is aimed), so in
+  a game the headlamps light the road, on low and high beam.
   Six headlights are whole new corners of the nose rather than lamps in
   the stock holes, on every body: **Round eyes** (one big round lamp in
   a deep chrome bezel, a round amber indicator by it), **Frog eyes**

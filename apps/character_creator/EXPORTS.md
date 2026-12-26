@@ -69,7 +69,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | stand a car on the road and drive it | **Cars: `<name>.glb`**: the wheels (`extras.wheel`, `radius`, `steer`, `drive`) roll about their X and the front ones turn about Y; how far a wheel may rise is its `room` (Cars: Tyres); weight, power and drive in `gameData` |
 | sit a driver in it | **Car seats** in the character section: put the character under the car at the seat's `root`, play its `clip`, swap to its `hairMesh`, move the seat by `cushionMove`. Then **Driver moves** (leaning, looking back, throwing, spinning out) |
 | open doors, the bonnet, the boot | every node with `extras.opens`: turn it about `axis` by `openAngle` (or move it by `slide`); show `bay.node` while `bay.shownWhenOpen` is open |
-| lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights` |
+| lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights`, with the light it throws (`beam`, `highBeam`: Cars: Lamp beams) |
 | dents, broken glass, popped tyres | **Cars: Damage**, **Cars: Tyres**: show the nodes of the stage wanted, hide the part's others |
 | throw parts off in a crash | **Cars: Parts that come off** |
 | tyre smoke, spray, sparks, nitro, engine smoke, a wreck | **Cars: Racing seats** says where, **Racing rigs** (in Effects) what and how to draw the cards |
@@ -99,10 +99,12 @@ the file's `lightPools.lights` lists the ones that are on).
 
 Things that catch people out:
 
-- A headlamp's `litNode` makes the lamp shine; it throws no light on the
+- A lamp's `litNode` makes the lamp shine; it throws no light on the
   road. A game that wants the beam puts a spotlight at the lamp's
-  `position` along its `direction` (`gameData.lights`), under the car's
-  node.
+  `position`, aimed along `beam.direction`, with the beam's `colour`,
+  `range` and cone (`gameData.lights`; Cars: Lamp beams), under the car's
+  node. Not along the lamp's own `direction`: that is the way its glass
+  faces, and raked glass faces up (19 degrees on the Gullwing Coupe).
 - `door.right` is the door on its hinge with everything on it;
   `door.right.panel` is only its good panel, one of the damage stages.
   Turn the first, never hide it.
@@ -1618,8 +1620,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `intake`, `powerClass`, `powerKw`, `soundClass`, `exhaust`, the bay's
   box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
   `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
-  `side`, `position`, `direction`, `color`; a tail lamp is listed as
-  `tail` and `brake`; a pop-up head lamp also `behind:
+  `side`, `position`, `direction` (the way its glass faces), `color`,
+  `beam` and a headlamp's `highBeam` (the light it throws: Lamp beams,
+  below); a tail lamp is listed as `tail` and `brake`; a pop-up head lamp also `behind:
   "lamps"`, Cars: Whole fronts), `glow` (`underglow`, `dash`, `color`),
   `livery` (its kind, colours, race number, plates, wear, dirt),
   `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`,
@@ -1717,6 +1720,43 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   can draw darker than the same lamp switched off; a game that wants
   tails never darker than off draws the brighter of the two (the lit
   node over the sunlit lens) — its choice.
+- **Lamp beams.** Every entry of `gameData.lights` whose lamp shines out
+  of the car has `beam`, the spotlight a game puts at its `position`; a
+  headlamp has `highBeam` too, used instead while its high beam is on.
+  The dials, the dash glow and a taxi's meter have none; a wrecked lamp's
+  is `null`. The entries stand on the lamp's own `node`: a game that
+  opens or breaks a part finds the lamp again by it. Suggestions: a game
+  turns them up or down, or lights only the head lamps.
+
+  | Key | What |
+  |-----|------|
+  | `colour` | `#RRGGBB`, the lamp's (yellow under yellow covers) |
+  | `range` | how far it reaches, metres |
+  | `inner`, `cone` | degrees from the beam's middle: full to `inner`, faded to nothing at `cone`; 180 is all round (a roof sign, a beacon): a point light |
+  | `strength` | how strong, as engine3d's `SpotLight.intensity` (a headlamp 0.6 of it under smoked covers). Another engine scales them all by one number of its own. An area's night is baked dark into its colours and a lamp multiplies those, so in a night area divide by the area's `light.onThings.strength`: a road fully lit then has its day's colours |
+  | `direction` | where it is aimed, in the car's axes: along the road and dipped, however the glass is raked |
+  | `width` | how wide the lamp is, metres: a bar across the car looks better as two or three lights along it, each a share of the strength |
+
+  | Lamp | range | inner, cone | strength |
+  |------|-------|-------------|----------|
+  | headlamp, low / high beam | 28 / 55 | 14, 24 / 12, 20 | 1.6 / 2.8 |
+  | `high` (its own high-beam lamp) | 60 | 9, 16 | 2.8 |
+  | halo rings, daytime strips, a nose strip | 5 | 45, 75 | 0.35 |
+  | fog lamps / rally pods | 14 / 50 | 28, 42 / 10, 18 | 1.6 / 3 |
+  | roof lamps | 55 | 12, 22 | 3 |
+  | indicators | 4 | 45, 75 | 0.6 |
+  | tail / brake | 3 / 6 | 40, 70 | 0.3 / 0.8 |
+  | reverse | 8 | 30, 50 | 0.8 |
+  | underglow (straight down) | 1.6 | 60, 80 | 0.8 |
+  | roof sign / beacon (all round) | 3 / 14 | 180 | 0.4 / 1 |
+
+  Light a road's beams by the pixel: its triangles are long, and lit at
+  their corners alone a beam falls between them. A spotlight without
+  shadows shines through the car in front, so on a full grid light the
+  beams of the player's car and of those with an open road ahead.
+
+  Read back from the files on every body with every lamp option:
+  `packages/car_kit/test/lamp_beam_test.dart`.
 - `fire`: where fires sit on the car (`seats`: the engine, the dash, the
   front, the tank's leaks, the cabin floor, every window, every wheel
   arch), in fire-rig seat space (Cars: Fire seats).
