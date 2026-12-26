@@ -10,6 +10,7 @@ final moreEffectGroups = <String, List<VfxEffect>>{
   'Battle': battleMoreEffects,
   'Hits': hitEffects,
   'Monster attacks': monsterEffects,
+  'Magic sizes': smallSpells,
 };
 
 /// The group of the [moreEffectGroups] effect called [name], or null.
@@ -32,7 +33,7 @@ final moreEffects = [for (final g in moreEffectGroups.values) ...g];
 /// The [moreEffectGroups] effects that can be recoloured with
 /// [shootingTints].
 final moreTintable = {
-  for (final fx in [...hitEffects, ...monsterEffects]) fx.name,
+  for (final fx in [...hitEffects, ...monsterEffects, ...smallSpells]) fx.name,
 };
 
 /// Those of [moreTintable] a game wants in several colours at once (a hit

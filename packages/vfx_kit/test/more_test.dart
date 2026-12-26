@@ -37,6 +37,18 @@ import 'package:vfx_kit/vfx_kit.dart';
   return x1 < 0 ? (0, 0) : (x1 - x0 + 1, y1 - y0 + 1);
 }
 
+/// The eight elements whose spells come in three sizes.
+const _elements = [
+  'fire',
+  'ice',
+  'lightning',
+  'wind',
+  'earth',
+  'water',
+  'holy',
+  'dark',
+];
+
 void main() {
   test('the groups, in the library after the wasteland effects', () {
     expect(moreEffectGroups.keys, [
@@ -45,6 +57,10 @@ void main() {
       'Battle',
       'Hits',
       'Monster attacks',
+      'Magic sizes',
+    ]);
+    expect(smallSpells.map((e) => e.name), [
+      for (final e in _elements) 'vape_${e}_small',
     ]);
     expect(monsterEffects.map((e) => e.name), [
       'fire_breath',
@@ -547,6 +563,68 @@ void main() {
       'web_left',
       'drain_life',
     ]);
+  });
+
+  test('magic: every element in three sizes, each smaller one smaller and '
+      'shorter, on the same place', () {
+    // Metres across and up of all that is drawn over the whole effect.
+    double area(VfxEffect fx) {
+      const n = 128;
+      var x0 = n, x1 = -1, y0 = n, y1 = -1;
+      for (final f in renderFrames(fx, size: n)) {
+        for (var y = 0; y < n; y++) {
+          for (var x = 0; x < n; x++) {
+            if (f.rgba[(y * n + x) * 4 + 3] < 90) continue;
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      final m = fx.billboardMetres / n;
+      return (x1 - x0 + 1) * m * (y1 - y0 + 1) * m;
+    }
+
+    VfxEffect named(String n) => vfxLibrary.firstWhere((e) => e.name == n);
+    for (final e in _elements) {
+      final small = named('vape_${e}_small');
+      final medium = named('vape_$e'), big = named('vape_${e}_big');
+      expect(area(small), lessThan(area(medium)), reason: e);
+      expect(area(medium), lessThan(area(big)), reason: e);
+      expect(small.duration, lessThan(medium.duration), reason: e);
+      expect(small.anchorName, medium.anchorName, reason: e);
+      // The element's vapour is in all three.
+      for (final fx in [small, medium, big]) {
+        expect(
+          fx.emitters.any((x) => x.sprite == SpriteShape.billow),
+          isTrue,
+          reason: fx.name,
+        );
+      }
+    }
+    // Eight shapes: no two of them cover the same cells half way.
+    final shapes = [
+      for (final fx in smallSpells)
+        () {
+          final f = renderFrame(fx, 0.25, size: 64);
+          return {
+            for (var i = 0; i < 64 * 64; i += 2)
+              if (f.rgba[i * 4 + 3] >= 200) i,
+          };
+        }(),
+    ];
+    for (var i = 0; i < shapes.length; i++) {
+      for (var j = i + 1; j < shapes.length; j++) {
+        final both = shapes[i].intersection(shapes[j]).length;
+        final all = shapes[i].union(shapes[j]).length;
+        expect(
+          both / all,
+          lessThan(0.6),
+          reason: '${smallSpells[i].name} ${smallSpells[j].name}',
+        );
+      }
+    }
   });
 
   test('recoloured: same frame size, the tint\'s colour in what is drawn', () {

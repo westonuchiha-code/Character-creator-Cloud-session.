@@ -3132,7 +3132,8 @@ effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Emotes, Shooting, Wasteland, Driving,
-Walking, Battle, Hits, Monster attacks.**
+Walking, Battle, Hits, Monster attacks,
+Magic sizes.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3257,6 +3258,11 @@ Walking, Battle, Hits, Monster attacks.**
   rings**; a **stomp** that throws stones; a **life drain** (looping,
   drops fly from the target to the monster); the **dust of a dive**. All
   can be **coloured** with left/right. Flat effects only.
+- Magic sizes: the **small** spell of each element (fire, ice,
+  lightning, wind, earth, water, light, dark). The medium and the big of
+  each are in Vape spells (`vape_fire`, `vape_fire_big` and so on), so
+  every element now has three sizes. Can be **coloured** with
+  left/right. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

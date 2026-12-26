@@ -22,6 +22,7 @@ part 'driving.dart';
 part 'hits.dart';
 part 'monsters.dart';
 part 'more.dart';
+part 'spells_small.dart';
 part 'walking.dart';
 part 'wasteland.dart';
 

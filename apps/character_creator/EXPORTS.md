@@ -6856,6 +6856,45 @@ shines and highlights keep their own. A game pack holds `fire_breath`,
 Tests as Hits above. Review sheet: `dart run tool/shooting_sheet.dart
 <dir> fire_breath,ice_breath,poison_breath,spit_,web_,spore_cloud,roar_ring,stomp_stones,drain_life,dive_dust`.
 
+### Magic in three sizes
+
+Every element has a small, a medium and a big spell. The medium and the
+big (and the breath that carries them to the target) were in the
+library; the eight small ones are new, in the Effects screen's **Magic
+sizes** group:
+
+| element | on the way | small (new) | medium | big |
+|---|---|---|---|---|
+| fire | `vape_fire_cast` | `vape_fire_small` | `vape_fire` | `vape_fire_big` |
+| ice | `vape_ice_cast` | `vape_ice_small` | `vape_ice` | `vape_ice_big` |
+| lightning | `vape_lightning_cast` | `vape_lightning_small` | `vape_lightning` | `vape_lightning_big` |
+| wind | `vape_wind_cast` | `vape_wind_small` | `vape_wind` | `vape_wind_big` |
+| earth | `vape_earth_cast` | `vape_earth_small` | `vape_earth` | `vape_earth_big` |
+| water | `vape_water_cast` | `vape_water_small` | `vape_water` | `vape_water_big` |
+| light | `vape_holy_cast` | `vape_holy_small` | `vape_holy` | `vape_holy_big` |
+| dark | `vape_dark_cast` | `vape_dark_small` | `vape_dark` | `vape_dark_big` |
+
+A small one sits on the same anchor as its medium, is about 0.8 m
+tall and is over in half the time (0.6 to 0.7 s). It keeps a wisp of
+the element's vapour in the element's colour and shows its sign as one
+clear shape:
+
+| effect | what | anchor |
+|---|---|---|
+| `vape_fire_small` | three tongues of flame leap and tear off | `hips` |
+| `vape_ice_small` | three crystals snap up in a fan, glint, break | `hips` |
+| `vape_lightning_small` | one kinked bolt from a scrap of dark cloud, sparks at its foot | `feet` |
+| `vape_wind_small` | a gust draws one curl in the air and it unwinds | `hips` |
+| `vape_earth_small` | the ground splits and heaves out a boulder, lumps and pebbles round it | `feet` |
+| `vape_water_small` | a crown of drops thrown up from a flat splash | `hips` |
+| `vape_holy_small` | a thin shaft, an eight-pointed gleam at its head | `feet` |
+| `vape_dark_small` | hooks close in on a black ball, it goes with a glint and a ring | `hips` |
+
+Files, frame sizes and colours as the hits above (`alpha`, a dark edge;
+left/right on the Effects screen recolours them). Tests as Hits above;
+review sheet: `dart run tool/shooting_sheet.dart <dir>
+vape_fire_small,vape_ice_small,vape_lightning_small,vape_wind_small,vape_earth_small,vape_water_small,vape_holy_small,vape_dark_small`.
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
