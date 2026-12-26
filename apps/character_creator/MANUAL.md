@@ -47,6 +47,7 @@ says what each file is for.
 21. [Keeping this manual up to date](#21-keeping-this-manual-up-to-date)
 22. [Game UI](#22-game-ui)
 23. [Lighting](#23-lighting)
+24. [Fonts](#24-fonts)
 
 ---
 
@@ -66,6 +67,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
 | Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, windows, bars, loading animations, the racing HUD in ten styles | (pictures) | `.png` strip + `.ui.json` |
+| Fonts | Our own eight pixel fonts for a game's text | (fonts) | `.ttf` + glyph sheet `.png` with `.fnt` metrics |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
 
@@ -217,7 +219,8 @@ right change a setting on the spot; B or Start closes.
   can come back to it.
 - **Effects**: the effects library (section 13).
 - **Game UI**: the game interface kit (section 22).
-- **Game pack** (from the Character Creator). The Poster maker is hidden (see section 14).
+- **Fonts**: our own pixel fonts as game files (section 24).
+- **Game pack**. Effects, Game UI, Fonts and the Game pack are the suite's own tools: they are in every creator's Start menu and open the same from each. The Poster maker is hidden (see section 14).
 
 **Page 2: Save**
 
@@ -1651,7 +1654,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.**
+Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, Logic, Battle, Spots.**
 
 ### Room
 
@@ -2216,6 +2219,16 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   and it is in your hand in Place.
 - **Items**: your saved Item Creator items, by their pictures. Pick one and
   place it like any object. It is saved and exported with the room.
+- **Wrecked cars**: your saved Car Creator cars, then the ready-made ones.
+  Pick one and it is in your hand in Place as a wreck (every part of it at
+  the wrecked stage): scenery for a scrapyard, a roadside or a back lot. It
+  takes up its real size (each of the nine bodies its own), turns like any
+  object, nothing else can be put on it and nobody walks through it; Place
+  calls it "Wrecked" and the car's name. It is saved with the room and
+  exported with it every way: Export 3D model writes the car as its own
+  file beside the room's, and a Game pack and Export whole place do the
+  same (EXPORTS.md, Cars standing in a room). A game can show the same car
+  less damaged: its file holds every damage stage.
 - **Low detail, for other creators**: the soda cans (shut, open, crushed,
   tall), the glass and plastic bottles and the beer glass also come in a
   low-detail version (8 sides, fewer rings, no pull tab or cap underside:
@@ -2573,13 +2586,12 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   bridges and the crane over them, floodlights, poles with wires from
   one to the next, a harbour and a city behind, and ways through an
   alley, the container stacks, a shed whose walls break, and the
-  loading dock. These two areas also use three things that have no
-  page of their own in the Room Creator yet (they are in the saved room
-  and in the export, and stay when you edit the area): **linings**
-  (walls of cedars or cut rock that follow a road round its bends),
-  **wires** hung from utility pole to utility pole, and a **far
-  backdrop** round the area (hills, wooded hills, mountains, a city
-  skyline or a harbour). EXPORTS.md, "Forest and industrial areas".
+  loading dock. These two areas also use three things picked on the
+  **Surroundings** page (below): **walls** of cedars or cut rock that
+  follow a road round its bends, **wires** hung from utility pole to
+  utility pole, and a **far backdrop** round the area (hills, wooded
+  hills, mountains, a city skyline or a harbour). EXPORTS.md, "Forest
+  and industrial areas".
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
@@ -2706,6 +2718,38 @@ step), so if a game hides or swaps a building, the ground is still
 there. Everything is in the exported room .glb (see EXPORTS.md,
 Buildings).
 
+### Surroundings (outdoor areas)
+
+What closes an outdoor area in, so a road never runs out into empty sky.
+Indoors the page only says so.
+
+- **Backdrop**: what stands far off all the way round the area: None, Far
+  hills, Wooded hills, Mountains, City skyline or Harbour.
+- **Wires**: Off or On. On hangs wires from pole to pole between the
+  area's utility poles (Objects, Street group). With fewer than two poles
+  near each other there is nothing to hang them on.
+- **Tree and rock walls**: a wall of cedars or a cut rock face that
+  follows a street round its bends and up its slopes. It needs a street
+  (Terrain, Streets). Up to 24.
+  - **Add a wall**: Wall of cedars or Cut rock face. It goes along the
+    street the wall you were changing is on (else the first street), on
+    its left, or its right if the left is taken.
+  - **Wall**: which one you are changing, when there is more than one.
+  - **Kind**, **Colourway**.
+  - **Along** (which street), **Side** (Left or Right of the way the
+    street was laid), **From** and **To** (where along the street it
+    starts and ends), **Out from the road** (0 to 12 m beyond the pavement
+    or guardrail).
+  - **Height**: cedars 8 to 18 m, rock 1.5 to 9 m.
+  - **Remove this wall**.
+
+  Where a wall would cross another road, a building, a bridge, water or
+  the area's edge it stops and starts again past it. A wall is solid: a
+  car does not go through it.
+
+All three are saved with the area and are in its `.glb` (EXPORTS.md,
+"Forest and industrial areas").
+
 ### Place
 
 The d-pad moves the cursor over the floor.
@@ -2755,7 +2799,8 @@ the game.
   camera leaves it; **Look through the battle camera** goes back.
 - On the ground: blue rings are the party's spots, red rings the
   enemies'. Each has a tick showing which way it faces (each side faces
-  the other).
+  the other). A purple ring is one huge
+  enemy's; teal rings are parked vehicles.
 - **Move the spots**: the d-pad moves the cursor; A picks up the spot
   there (it turns amber) and A again puts it down where the cursor is;
   B lets go of it, and B again is done. With a mouse or touch, click or
@@ -2763,6 +2808,13 @@ the game.
   than 0.6 m.
 - **Party**: 1 to 4 spots. **Enemies**: 1 to 6 spots. New ones go on
   along their row.
+- **Huge enemy**: None or One: the spot of a boss that stands alone in the
+  group's place. The set-up can hold both; the game uses one or the other.
+- **Parked vehicles**: None to 4 spots, for a game where the party's
+  cars, tanks or mounts stand in the fight. The first goes behind the
+  party, the rest along a row; move them like any spot. What stands on
+  them is the game's choice. They point at the enemies; one that came with
+  a ready-made battle place keeps its own way when moved.
 - **Battle camera from this view**: the camera as you have turned it
   becomes the battle camera. **Frame both sides** goes back to the camera
   that frames every spot by itself (it moves with the spots).
@@ -2775,7 +2827,7 @@ the game.
 - In **Walk around** the backdrop is left out.
 
 Saved with the room. In its `.glb` the spots are empty nodes
-(`battle_party_0`... and `battle_enemy_0`...), the camera is a real glTF
+(`battle_party_0`..., `battle_enemy_0`... and `battle_vehicle_0`...), the camera is a real glTF
 camera (`battle_camera`), and the backdrop is `battle_backdrop` (see
 EXPORTS.md, "Battle set-up"). The rings are only in the editor.
 
@@ -2783,8 +2835,12 @@ EXPORTS.md, "Battle set-up"). The rings are only in the editor.
 
 Named points a game puts things at, in a room or an outdoor area:
 
-- **Add a start / exit / person / chest spot** puts one on the cursor's
-  square (not on top of another; up to 16 of each).
+- **Add a start / exit / person / chest / shop counter / bed / parked
+  vehicle spot** puts one on the cursor's square (not on top of another;
+  up to 16 of each). A shop counter spot faces the way the shopkeeper
+  faces; a parked vehicle spot faces the way its nose points. The spots
+  only mark the places: what a game does at a counter, a bed or a parked
+  vehicle is the game's.
 - **Move the spots**: the d-pad moves the cursor, A picks up the spot
   under it and puts it down, X (R on a keyboard) turns it an eighth, B is
   done. A click or tap does what A does.
@@ -2792,11 +2848,13 @@ Named points a game puts things at, in a room or an outdoor area:
   for an exit **Leads to** (a saved or ready-made room's name, like a
   building's door), and **Take this spot away** (undo brings it back).
 - On the ground: green rings are starts, amber exits, blue people, gold
-  chests; a tick shows the way each faces, a white ring the chosen one.
+  chests, pink shop counters, violet beds, teal parked vehicles; a tick
+  shows the way each faces, a white ring the chosen one.
   A spot on a deck stands on the deck.
 
 Saved with the room. In its `.glb` each is an empty node named
-`mark_start_0`, `mark_exit_0`, `mark_npc_0`, `mark_chest_0`... (see
+`mark_start_0`, `mark_exit_0`, `mark_npc_0`, `mark_chest_0`,
+`mark_shop_0`, `mark_bed_0`, `mark_vehicle_0`... (see
 EXPORTS.md, "Marked spots"). The rings are only in the editor.
 
 ### Walk around
@@ -2883,6 +2941,42 @@ come in from outside, an exit just inside every way through (named for
 the room it leads to), people and chests. Exports: each room is its own
 `.room.json` and `.glb`, and a `.building.json` joins them (EXPORTS.md,
 Dungeons).
+
+**New dungeons from a number.** At the top of the Dungeons tab are **New
+cave**, **New ruin**, **New sewer** and **New factory**. Pick one and a
+number is offered; take it as it is (Done, or Start on a controller) and
+a new dungeon of that kind is made from it and opened at its way in:
+other rooms, other sizes, doors, stairs, the locked door and its lever,
+chests, water and rubble all somewhere else, in the same finishes and
+with the same things as the ready dungeon of that kind. Its name ends in
+its number (Hollow Grotto 4821), and the message says so. To get the
+same dungeon again later, pick the same kind and type that number over
+the one offered: the same number always makes the same dungeon. Each
+kind's own number (cave 1987, ruin 1998, sewer 2001, factory 2003) is
+its ready dungeon. Every new dungeon is checked by walking it before you
+see it: every room can be reached from the way in, the lever before its
+locked door, and nothing stands in a doorway. The new ones made this
+session are listed in the Dungeons tab above the ready ones (the newest
+first, twelve at most), walk mode goes through them room to room, and
+they are offered under Export whole place and in the Game pack's Whole
+places. A room you save from one finds its dungeon again by the number
+in its name.
+
+**Export whole place** (Start menu, Save page) writes a whole dungeon or
+the whole apartment building for a game in one go. Pick the place (the
+one the room on screen belongs to is first): Sunny Court, Echo Cave, Moss
+Ruin, Old Drain or Rust Works. You get one folder named after it with:
+- `<place>.building.json`: the list of rooms and which door leads to
+  which room;
+- for every room, `<key>.room.json` (the room, as the Room Creator opens
+  it) and `<key>.glb` (its model, the same file **Export 3D model**
+  writes, with its skid marks and other times of day beside it).
+
+If you changed the room on screen (and kept its doors), it goes out as
+you changed it; the other rooms go out as made. A dungeon is about 3 MB,
+Sunny Court about 35 MB. Where it goes: Windows and Linux:
+`Documents/Character Creator/<place>`; Android: `Asset Locker/Places/<place>`.
+The Game pack (section 15) can take whole places too.
 
 Camera shots: From the corner, From the front, From above, Low down,
 Inside. The walls on the camera's side cut away so you can see in.
@@ -3462,7 +3556,7 @@ makes them all as PNGs in review/food_ads (MODE=<id> for one).
 
 ## 15. Game pack
 
-Start menu → **Game pack** (from the Character Creator). Puts many saved
+Start menu → **Game pack** (from any creator). Puts many saved
 things into one folder a game can load.
 
 1. Tick what goes in, from what the creators saved to the Asset Locker:
@@ -3470,7 +3564,25 @@ things into one folder a game can load.
    tick or clear the lot.)
    Under **Equip sets**, tick characters to get an equip set each (section
    17, "Equip set"): its outfits are the characters ticked above.
-   Above the lists: **Every effect and emote** (the flipbook sheets and
+   Under **Whole places**, tick Sunny Court or a dungeon to get the whole
+   place in `places/<place>/`: every room and the file that says which
+   door leads to which room (section 11, "Export whole place"). These
+   need nothing saved first.
+   Above the lists: **Inventory icons of each weapon and item packed**
+   (ticked to begin with): a small square picture of each weapon and item
+   for a game's menus, written beside it as `<name> icon.png`, and one for
+   each weapon a packed character carries. It is the same picture **Make
+   inventory icon** saves, so you no longer need to make them one by one
+   for a pack.
+   Under **Game UI**, tick a theme (PS1, Clean, Parchment, Neon, Candy,
+   Iron) to get the menu and battle pieces in that theme (arrows, cursors,
+   buttons, prompts, numbers, icons, windows, bars: under 1 MB), and tick
+   a **Racing HUD** style to get that style (about 2.5 MB each). They go in
+   `ui/` with `ui.json` listing them (section 22). The racing HUD is a
+   style at a time because all ten together are 25 MB.
+   **Our fonts** puts all eight pixel fonts in `fonts/` (section 24; about
+   1 MB).
+   Also above the lists: **Every effect and emote** (the flipbook sheets and
    their descriptions, and the energy attacks' pieces) and **Portraits of each character packed** (a face
    picture for every basic emotion).
 2. Name the pack.
@@ -3697,9 +3809,11 @@ EXPORTS.md, "Equip set".
 | Car | `<name>.glb`, `.png` |
 | Item | `<name>.glb` + `<name>.item.json`, `.png`, inventory icon |
 | Room | `<name>.glb`, `.png` (the room design is in the Locker's Presets) |
+| Room: Export whole place | A folder: `<place>.building.json` (which door leads to which room) and every room's `<key>.room.json` and `<key>.glb` |
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |
+| Fonts | `<id>.ttf`, `<id>.png` + `<id>.fnt` + `<id>.bmfont.json`, and `fonts.json` |
 
 ### Using exports in Clip Studio
 
@@ -3832,7 +3946,7 @@ in the app): new cast characters, more battle effects
 
 ## 22. Game UI
 
-Start menu → **Game UI**. Browse and export a kit of game interface
+Start menu → **Game UI** (from any creator). Browse and export a kit of game interface
 pieces, all made in code (no bought art), for JRPGs and other games.
 
 Groups (LB/RB flip them):
@@ -3918,6 +4032,10 @@ screens with soft edges, so they come as `<name>.png` and
 style (`neon_speedo`). Full detail for game makers: EXPORTS.md, "Racing
 HUD: ten styles". A single export also goes to the Asset Locker's
 Sprites.
+
+The **Game pack** (section 15) can take the kit too: tick the themes and
+the racing HUD styles you want under **Game UI** there, and they go in the
+pack's `ui/` folder with a list file, `ui.json`.
 
 ---
 
@@ -4056,3 +4174,29 @@ used for its thumbnail and its PNG export (so a screenshot or a poster
 frame is taken under it), and named in its .glb (`extras.lighting`), so
 a game or a video knows which look it was shown in. A game can still use
 any other look of the set.
+
+---
+
+## 24. Fonts
+
+Start menu → **Fonts** (from any creator). Our own eight pixel
+fonts, for a game's text: **Dialog**, **Small**, **Arcade**, **Terminal**,
+**Blackletter**, **Handwriting**, **Comic** and **Runes** (a made-up
+alphabet). Dialog, Arcade, Terminal, Handwriting and Comic also have
+Japanese kana. Each is shown in a sample line.
+
+- **Export all 8 fonts** writes every font.
+- Picking one font exports just that one.
+- A controller: up and down pick, A exports, B closes.
+
+For each font you get:
+- `<id>.ttf`: a real font file any engine or program loads;
+- `<id>.png`: a sheet with every letter, white on clear;
+- `<id>.fnt` and `<id>.bmfont.json`: where each letter is on the sheet
+  and how far to move on after it (the BMFont layout most engines read).
+
+`fonts.json` lists the fonts exported. Where they go: Windows and Linux:
+`Documents/Character Creator/Fonts`; Android: `Asset Locker/Fonts`. The
+Game pack (section 15) has a tick box, **Our fonts**, that puts all eight
+in the pack's `fonts/` folder. All eight together are about 1 MB.
+

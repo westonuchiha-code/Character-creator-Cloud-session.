@@ -632,6 +632,23 @@ class MonsterHomeState extends State<MonsterHome>
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      // (The suite's own tools: the same in every creator.)
+      case 'gameui':
+        await openGameUi(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'fonts':
+        await openFonts(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'gamepack':
+        await openGamePack(
+          context,
+          look: s.look,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'settings':
         await openShellPage(context, const SettingsPage());
       case 'about':

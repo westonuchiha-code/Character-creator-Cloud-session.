@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:lighting_kit/lighting_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart' show PadButton;
+import 'package:car_kit/car_kit.dart' show RoomCars, attachRoomCars;
 import 'package:room_kit/room_kit.dart';
 
 import '../backdrops/backdrop.dart';
@@ -52,6 +53,7 @@ class RoomWalk {
   final scene = roomScene();
   final renderer = GpuRenderer();
   RoomView? _view;
+  RoomCars? _cars;
   RoomDesign? _built;
   bool _building = false;
   FacetCharacter? char;
@@ -256,6 +258,8 @@ class RoomWalk {
           // walk's fog.)
           () => instantiateRoom(buildRoomModel(d.copyWith(battle: () => null))),
         );
+        // (The cars standing in it as scenery, on their nodes.)
+        final cars = await GraphicsSafety.gpuWork(() => attachRoomCars(v, d));
         final old = _view;
         // (The look comes off before the room's own light is set and
         // goes back on over it.)
@@ -266,6 +270,8 @@ class RoomWalk {
         _view = v;
         _built = d;
         old?.dispose();
+        _cars?.dispose();
+        _cars = cars;
         final (near, far) = roomWalkFogRange(d);
         scene
           ..fogNear = near
@@ -740,6 +746,8 @@ class RoomWalk {
     _blots = null;
     _view?.dispose();
     _view = null;
+    _cars?.dispose();
+    _cars = null;
     char?.dispose();
     char = null;
   }

@@ -1,6 +1,7 @@
 /// Marked spots: named points in a room or an outdoor area that a game
 /// puts things at: where the player starts, the exits (to another room
-/// or area), where people (NPCs) stand and where chests go. Only the
+/// or area), where people (NPCs) stand, where chests go, where a shop's
+/// counter is, where a bed is and where a vehicle is parked. Only the
 /// places and which way they face: what happens there is the game's.
 library;
 
@@ -13,7 +14,10 @@ enum MarkKind {
   start('Start', 'Where the player starts (or arrives)'),
   exit('Exit', 'A way out: a door, a gap, a stair, the area\'s edge'),
   npc('Person', 'Where someone (an NPC) stands'),
-  chest('Chest', 'Where a chest (or other pick-up) goes');
+  chest('Chest', 'Where a chest (or other pick-up) goes'),
+  shop('Shop counter', 'Where a shop is served: the keeper faces this way'),
+  bed('Bed', 'Where someone sleeps or rests: an inn bed, a camp, a bench'),
+  vehicle('Parked vehicle', 'Where a vehicle is parked, nose this way');
 
   const MarkKind(this.label, this.help);
   final String label, help;

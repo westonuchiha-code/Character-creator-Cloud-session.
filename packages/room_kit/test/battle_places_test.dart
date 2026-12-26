@@ -78,7 +78,7 @@ void main() {
             reason: '${d.name}: ${o.type} on a spot',
           );
         }
-        for (final v in b.vehicles) {
+        for (final v in b.vehicles.cast<BattleParking>()) {
           // (Nothing stands on the vehicle's own ground: its width by
           // its length, turned the way it faces.)
           final along = v.turn % 180 == 0;
@@ -130,7 +130,7 @@ void main() {
           expect(far(p, e.x, e.z), greaterThan(9), reason: d.name);
         }
       }
-      for (final v in b.vehicles) {
+      for (final v in b.vehicles.cast<BattleParking>()) {
         expect(far(h, v.x, v.z), greaterThan(20), reason: d.name);
         for (final p in b.party) {
           expect(far(p, v.x, v.z), greaterThan(3), reason: d.name);
@@ -215,7 +215,7 @@ void main() {
         greaterThan(15),
         reason: d.name,
       );
-      final v = b.vehicles.single;
+      final v = b.vehicles.cast<BattleParking>().single;
       final car = node('battle_vehicle_0');
       final carAt = (car['translation'] as List).cast<num>();
       expect(carAt[0], closeTo(v.x, 1e-3), reason: d.name);

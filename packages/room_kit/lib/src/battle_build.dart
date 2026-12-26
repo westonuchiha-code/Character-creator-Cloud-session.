@@ -1,8 +1,9 @@
 part of 'build.dart';
 
 /// The battle set-up's parts (battle.dart): an empty node for each spot
-/// (`battle_party_<i>`, `battle_enemy_<i>`: standing on the ground,
-/// turned to face the other side) and the camera (`battle_camera`:
+/// (`battle_party_<i>`, `battle_enemy_<i>`, `battle_vehicle_<i>`:
+/// standing on the ground, turned to face the other side; a parked
+/// vehicle faces the enemies as the party does) and the camera (`battle_camera`:
 /// looking down its -z at its aim, as a glTF camera does), and outdoors
 /// the far backdrop (`battle_backdrop`). The spots and the camera have
 /// no mesh: a game puts its people and its view there.
@@ -53,17 +54,24 @@ List<RoomPart> _battleParts(RoomDesign d, RoomBattle b) {
     );
   }
   for (final (i, v) in b.vehicles.indexed) {
-    final turn = v.turn * math.pi / 180;
+    final (x, y, z) = battleSpotAt(d, v);
+    final turn = battleSideFacing(b, v, BattleSide.vehicles);
     parts.add(
       RoomPart(
         'battle_vehicle_$i',
-        position: Vector3(v.x, groundHeight(d, v.x, v.z), v.z),
+        position: Vector3(x, y, z),
         rotation: Quaternion.axisAngle(Vector3(0, 1, 0), turn),
         extras: {
           'battle': 'vehicle',
           'index': i,
-          'turn': v.turn,
-          'room': [v.width, v.length],
+          'facing': [
+            (math.sin(turn) * 1000).round() / 1000,
+            (math.cos(turn) * 1000).round() / 1000,
+          ],
+          if (v is BattleParking) ...{
+            'turn': v.turn,
+            'room': [v.width, v.length],
+          },
         },
       ),
     );

@@ -76,6 +76,9 @@ void main() {
       'addMark_exit',
       'addMark_npc',
       'addMark_chest',
+      'addMark_shop',
+      'addMark_bed',
+      'addMark_vehicle',
     ]);
     c.addMark(MarkKind.exit);
     expect(ids(), [
@@ -83,6 +86,9 @@ void main() {
       'addMark_exit',
       'addMark_npc',
       'addMark_chest',
+      'addMark_shop',
+      'addMark_bed',
+      'addMark_vehicle',
       'moveMarks',
       'chosenMark',
       'markFacing',
@@ -93,5 +99,34 @@ void main() {
       ..cursorX = 5
       ..addMark(MarkKind.chest);
     expect(ids(), isNot(contains('markTo')));
+  });
+
+  test('a shop counter, a bed and a parked vehicle: added, turned, saved', () {
+    final c = RoomController(_field);
+    for (final (i, k) in [
+      MarkKind.shop,
+      MarkKind.bed,
+      MarkKind.vehicle,
+    ].indexed) {
+      c
+        ..cursorX = 6 + i * 4
+        ..cursorZ = 10;
+      expect(c.addMark(k), isTrue, reason: k.name);
+    }
+    expect(markNames(c.design.marks), ['shop_0', 'bed_0', 'vehicle_0']);
+    // (The one just added is chosen: it turns in steps of 45.)
+    expect(c.turnMark(1), isTrue);
+    expect(c.design.marks.last.kind, MarkKind.vehicle);
+    expect(c.design.marks.last.facing, isNot(0));
+    final back = RoomDesign.fromJson(c.design.toJson())!;
+    expect(back.marks, c.design.marks);
+    // (Only an exit leads somewhere.)
+    final page = roomCategories.firstWhere((x) => x.id == 'spots');
+    expect([
+      for (final r in page.rows(
+        RoomCtx(c, onHold: (_) {}, onSpots: () {}, rooms: const ['Inn']),
+      ))
+        if (r.selectable) r.id,
+    ], isNot(contains('markTo')));
   });
 }

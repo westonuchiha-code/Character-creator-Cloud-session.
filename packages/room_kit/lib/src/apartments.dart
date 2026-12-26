@@ -14,7 +14,7 @@ import 'dart:math' as math;
 
 import 'catalogue.dart';
 import 'design.dart';
-import 'dungeons.dart' show dungeonBuildings;
+import 'dungeons.dart' show dungeonBuildings, freshDungeons, freshDungeonNamed;
 import 'logic.dart';
 import 'rules.dart';
 import 'walk.dart';
@@ -48,9 +48,15 @@ class BuildingRoom {
   /// Its file, beside the building's.
   String get file => '$key.room.json';
 
-  Map<String, Object?> toJson() => {
+  /// Its exported model, beside the building's file (a whole place
+  /// exported for a game: the Room Creator's "Export whole place").
+  String get glbFile => '$key.glb';
+
+  /// [glb]: also naming its exported model ([glbFile]).
+  Map<String, Object?> toJson({bool glb = false}) => {
     'key': key,
     'file': file,
+    if (glb) 'glb': glbFile,
     'name': design.name,
     'floor': floor,
     'role': role,
@@ -152,6 +158,47 @@ class RoomBuilding {
     return null;
   }
 
+  /// This building with the room called as [d] is replaced by [d] (a
+  /// room of it changed in the Room Creator), if [d] still has every
+  /// door and deck its links and ways out go through; else (and when no
+  /// room is called so) this building as it is.
+  RoomBuilding withRoom(RoomDesign d) {
+    final r = roomNamed(d.name);
+    if (r == null || r.design == d) return this;
+    bool has(BuildingEnd e) =>
+        e.room != r.key ||
+        d.opening(e.thing) != null ||
+        d.deck(e.thing) != null;
+    if (!links.every((l) => has(l.a) && has(l.b)) || !outside.every(has)) {
+      return this;
+    }
+    return RoomBuilding(
+      name: name,
+      seed: seed,
+      dungeon: dungeon,
+      down: down,
+      outside: outside,
+      links: links,
+      rooms: [
+        for (final x in rooms)
+          x.key != r.key
+              ? x
+              : BuildingRoom(
+                  key: x.key,
+                  floor: x.floor,
+                  role: x.role,
+                  design: d,
+                  x: x.x,
+                  z: x.z,
+                  turn: x.turn,
+                  unit: x.unit,
+                  resident: x.resident,
+                  who: x.who,
+                ),
+      ],
+    );
+  }
+
   /// The link from [room]'s [thing] and the end it leads to.
   (BuildingLink, BuildingEnd)? across(String room, String thing) {
     final e = BuildingEnd(room, thing);
@@ -162,7 +209,9 @@ class RoomBuilding {
     return null;
   }
 
-  Map<String, Object?> toJson() => {
+  /// [glb]: each room also names its exported model (a whole place
+  /// written out for a game, every room's `.glb` beside the file).
+  Map<String, Object?> toJson({bool glb = false}) => {
     'kind': kind,
     'version': version,
     'name': name,
@@ -188,7 +237,7 @@ class RoomBuilding {
             ],
         },
     ],
-    'rooms': [for (final r in rooms) r.toJson()],
+    'rooms': [for (final r in rooms) r.toJson(glb: glb)],
     'links': [for (final l in links) l.toJson()],
     if (outside.isNotEmpty) 'outside': [for (final e in outside) e.toJson()],
   };
@@ -200,6 +249,7 @@ class RoomBuilding {
 List<RoomBuilding> get roomBuildings => [
   apartmentBuilding,
   ...dungeonBuildings,
+  ...freshDungeons,
 ];
 
 /// The building room [d] is (by its name), if any.
@@ -208,7 +258,11 @@ List<RoomBuilding> get roomBuildings => [
     final r = b.roomNamed(d.name);
     if (r != null) return (b, r);
   }
-  return null;
+  // (A fresh dungeon's room, saved earlier: its dungeon is made again
+  // from the number in its name.)
+  final fresh = freshDungeonNamed(d.name);
+  final r = fresh?.roomNamed(d.name);
+  return r == null ? null : (fresh!, r);
 }
 
 /// Where going through [thing] of a building room leads: the room, the

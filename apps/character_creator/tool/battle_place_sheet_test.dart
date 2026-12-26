@@ -77,7 +77,7 @@ void main() {
       final party = posts(b.party, 0xFFE8457A, 1.75);
       final group = posts(b.enemies, 0xFF3A7CF0, 2.4);
       final car = Node(name: 'vehicle');
-      for (final v in b.vehicles) {
+      for (final v in b.vehicles.cast<BattleParking>()) {
         car.add(
           Node(
               mesh: boxMesh(1.7, 1.45, 4.2),
@@ -98,7 +98,7 @@ void main() {
       final toEnemy = (Vector3(hx, 0, hz) - Vector3(px, 0, pz)).normalized();
       final side = Vector3(-toEnemy.z, 0, toEnemy.x);
       final top = d.outdoor ? 40.0 : d.height - 0.3;
-      final v0 = b.vehicles.first;
+      final v0 = b.vehicles.cast<BattleParking>().first;
       final views = <(String, Camera, RenderOptions, bool)>[
         (
           'the battle camera: one huge enemy',
