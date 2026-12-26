@@ -17,16 +17,11 @@ double _ext(CarPiece p, int i) => p.mesh.bounds[i] + p.position[i % 3];
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('the ladder rack: on every roof long enough, in the .glb', () {
+  test('the ladder rack: on every roof (on a short one the ladder '
+      'overhangs the rack), in the .glb', () {
     var fitted = 0;
     for (final b in carBodies) {
-      final m0 = CarKit.mountsOf(b);
       final d = _car(b.id, {'roofRack': 'ladder'});
-      if (fitRack(m0) != null) {
-        // (Too short a roof: as the other racks, it says why.)
-        expect(d.parts['roofRack'], isNot('ladder'), reason: b.id);
-        continue;
-      }
       fitted++;
       expect(d.parts['roofRack'], 'ladder', reason: b.id);
       final m = buildCarModel(d);
@@ -39,8 +34,14 @@ void main() {
       expect(_ext(rack, 5), lessThan(b.width / 2 + 0.03), reason: b.id);
       final names = _names(glbJson(exportCarGlb(m))!);
       expect(names, containsAll(['roof.rack', 'roof.ladder']), reason: b.id);
+      // (A ladder at least 1.1 m long.)
+      expect(
+        _ext(ladder, 3) - _ext(ladder, 0),
+        greaterThan(1.09),
+        reason: b.id,
+      );
     }
-    expect(fitted, 8);
+    expect(fitted, 9);
   });
 
   test('the guard frame: behind the cab on every body with room', () {

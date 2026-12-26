@@ -1886,7 +1886,11 @@ class _Aero {
         final ly = top + 2 * rt + 2 * flushGap;
         final lz = w * 0.38;
         const lw = 0.17;
-        final la = x0 + 0.1, lb = x1 - 0.14;
+        // (A ladder is a ladder's length: on a short roof, the
+        // Roadster's, it overhangs the rack both ends.)
+        final lc = (x0 + 0.1 + x1 - 0.14) / 2;
+        final ll = math.max(x0 + 0.1 - (x1 - 0.14), 1.1);
+        final la = lc + ll / 2, lb = lc - ll / 2;
         for (final k in [1.0, -1.0]) {
           _block(
             ladder,

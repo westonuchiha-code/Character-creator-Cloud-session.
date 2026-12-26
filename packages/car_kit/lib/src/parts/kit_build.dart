@@ -133,9 +133,36 @@ class _Sec {
 class _Bumper {
   _Bumper(this.mount)
     : stock = [for (final s in mount.sections) _Sec(s.y, s.out, s.half, s.end)],
-      sx = mount.outward.x < 0 ? -1.0 : 1.0;
+      sx = mount.outward.x < 0 ? -1.0 : 1.0,
+      hungFrom = null;
+
+  _Bumper._hung(this.mount, this.stock, this.sx, this.hungFrom);
+
+  /// This bumper as a steel one that needs a face [tall] high (pockets,
+  /// a winch): on a body whose bumper is shorter, it hangs below the
+  /// body's line (as steel bumpers on small four-wheel drives do), its
+  /// face flat from its new bottom to the stock top half; else itself.
+  _Bumper hung(double tall) {
+    if (mount.own || h + 1e-9 >= tall) return this;
+    final low = y1 - tall, mid = at(0.5);
+    return _Bumper._hung(
+      mount,
+      [
+        _Sec(low, outMax, mid.half, Vector3(mid.end.x, low, mid.end.z)),
+        for (final s in stock)
+          if (s.y > y0 + 0.6 * h) s,
+      ],
+      sx,
+      y0,
+    );
+  }
+
   final BumperMount mount;
   final List<_Sec> stock;
+
+  /// The body's own bottom line, where this bumper hangs below it (null:
+  /// it does not).
+  final double? hungFrom;
 
   /// 1 at the front, -1 at the back.
   final double sx;
@@ -401,10 +428,38 @@ class _Kit {
   /// The bumper's face as the tow hook finds it.
   List<_Sec> _frontFace = const [];
 
+  /// Under a bumper hung below the body's line: its underside, from the
+  /// face's bottom edge back to its corners, and a plate up behind it to
+  /// the body, so it is a solid steel box seen from below or the side.
+  void _hangCap(Facets f, _Bumper b, List<_Sec> face) {
+    final top = b.hungFrom;
+    if (top == null) return;
+    final s = face.first, y = s.y;
+    Vector3 e(double side) => Vector3(s.end.x, y, side * s.end.z);
+    f.face(
+      [b.p(s.out, y, -s.half), e(-1), e(1), b.p(s.out, y, s.half)],
+      s.cover,
+      toward: Vector3(0, -1, 0),
+    );
+    f.face(
+      [
+        e(-1),
+        Vector3(s.end.x, top, -s.end.z),
+        Vector3(s.end.x, top, s.end.z),
+        e(1),
+      ],
+      s.cover,
+      toward: Vector3(-b.sx, 0, 0),
+    );
+  }
+
   void front() {
     final mount = m.find(MountKind.bumperF);
     if (mount is! BumperMount) return;
-    final b = _Bumper(mount);
+    final b = switch (k.bumperF) {
+      FrontBumper.rally || FrontBumper.winch => _Bumper(mount).hung(tallBumper),
+      _ => _Bumper(mount),
+    };
     final own = mount.own;
     final off = own ? _shell : 0.0;
     final h = b.h, y0 = b.y0, y1 = b.y1;
@@ -620,6 +675,7 @@ class _Kit {
         strips(nose, b, face, cols: 3);
     }
     _frontFace = face;
+    _hangCap(nose, b, face);
 
     // Add-ons that grow from the bumper's lines.
     if (k.bumperF == FrontBumper.lip) _lip(b);
@@ -1813,8 +1869,12 @@ class _Kit {
         if (!own) strips(tail, b, b.stock);
       case RearBumper.step:
         // A bright girder with a tread plate on top, the body's valance
-        // above and below it.
-        final lo = y0 + 0.28 * h, hi = y0 + 0.8 * h;
+        // above and below it. (On a short bumper the girder takes
+        // nearly all of it: still a step a foot can stand on, and the
+        // exhaust still runs out under it.)
+        final short = h + 1e-9 < tallBumper;
+        final lo = y0 + (short ? 0.06 : 0.28) * h;
+        final hi = y0 + (short ? 0.9 : 0.8) * h;
         final flat = b.outMax + off;
         final top = b.stock.last;
         _Sec s(double y, double out, Cover? cover) {

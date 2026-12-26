@@ -254,9 +254,12 @@ void main() {
       // (Not the visors: every body's doors have framed windows. Not
       // the wings: every body takes them, on its roof where its tail
       // has no lid; test/lids_test.dart.)
-      // (Nor the stalk mirrors, the scoop and the louvres: reworked to
-      // go on every body.)
+      // (Nor the stalk mirrors, the scoop, the louvres and the roof
+      // racks: reworked to go on every body.)
       for (final (slot, id) in [
+        ('roofRack', 'rack'),
+        ('roofRack', 'basket'),
+        ('roofRack', 'ladder'),
         ('mirrors', 'fender'),
         ('bonnet', 'scoop'),
         ('louvres', 'slats'),
@@ -269,7 +272,6 @@ void main() {
       }
       for (final (slot, id) in [
         ('bonnet', 'pins'),
-        ('roofRack', 'basket'),
         ('snorkel', 'snorkel'),
       ]) {
         final o = _option(slot, id);

@@ -1790,10 +1790,23 @@ built):
 
 In the file: the nodes `chin` (with `chin.rods`, `chin.dark`,
 `chin.tusks` or `chin.words` by form), `canard.right`, `canard.left`,
-`cooler.oil`, `spare.nose` and `spare.nose.post`. The file's extras
+`cooler.oil`, `spare.nose` and `spare.nose.post`; and `cooler.show`,
+the show intercooler (below). The file's extras
 carry `noseParts: {chin: {id, reach, nodes}, canards: {id, nodes},
-oilCooler: {id, nodes}, noseSpare: {id, nodes}, damagePart}` (only what
-is fitted). `reach` is how far the chin stands ahead of the bumper's
+oilCooler: {id, nodes}, showIntercooler: {id, inGrille, nodes},
+noseSpare: {id, nodes}, damagePart}` (only what is fitted).
+
+The show intercooler: an `intercooler` of `front` (engine slots) on a
+body whose engine is not in front (`gameData.drivetrain.enginePlace`
+other than `front`: Kei Truck, Kei Van, Micro Van, Roadster, Gullwing
+Coupe, Retro Coupe) is not built in the bay: it is the node
+`cooler.show`, a core out on the nose (hung before the bumper, or in
+the grille's slot when `grille` is `intercooler`: `inGrille`) with two
+thick hoses looping down ahead of the bumper and back under the car
+(on a chin spoiler they lie on it). Its bounds are part of the nose
+for a collision box. Where the engine is in front the front-mount is
+`engine.intercooler` in the bay, as before. `gameData.engine.intercooler`
+is `front` either way. `reach` is how far the chin stands ahead of the bumper's
 foot in metres (0.1 to 0.38); the nodes' own bounds give the real size
 for a collision box and the ground clearance under a chin.
 
@@ -2879,6 +2892,16 @@ other kit part.
 | `grille` | `chromeBar` | Chrome bars | bright bars in a dark band right across the nose, from lamp to lamp |
 | `bumperF` | `overrider` | Chrome blade | a slim chromed blade on brackets, two upright overriders on it |
 | `bumperF` | `wideMouth` | Wide mouth | a deep jaw, its mouth open right across: an intercooler's core shows in it, a brake duct each side |
+
+Every `bumperF` and `bumperR` fits every body. On a body whose bumper
+is shorter than 200 mm (the Kei 4x4) the steel `rally` and `winch`
+front bumpers hang below the body's line to a 200 mm face (closed
+underneath; the node `bumper.front.nose` reaches lower: use its bounds
+for ground clearance), and the `step` rear bumper's girder fills the
+bumper's face. `headlights` `roundTwin` fits every body (on a narrow
+socket the two round lamps are smaller, in the socket's dark surround).
+`roofRack` `rack`, `basket` and `ladder` fit every body (the Roadster's
+short roof too; on a short roof `roof.ladder` overhangs `roof.rack`).
 
 (The older ids are unchanged: `headlights` `rect`, `roundSingle`,
 `roundTwin`, `roundPod`, `square`, `slant`; `grille` `stock`, `mesh`,

@@ -701,7 +701,12 @@ class _Build {
       // where there is one, round the gearbox's end to the throttle.
       final a = p(0.52, 0.27, -0.1);
       final end = p(0.115, 0.23, zB - 0.017);
-      switch (s.cooler) {
+      // (A front-mount core on a body whose engine is not in front is
+      // a show core out on the nose, its hoses looping: extras. Here
+      // the pipe runs as with none.)
+      switch (front || s.cooler != Intercooler.front
+          ? s.cooler
+          : Intercooler.none) {
         case Intercooler.none:
           tube(
             boost,

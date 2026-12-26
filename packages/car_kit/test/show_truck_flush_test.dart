@@ -173,6 +173,20 @@ final _cars = <String, Map<String, String>>{
   'noseTusks': {'chin': 'tusks', 'oilCooler': 'front'},
   'noseSplit': {'chin': 'splitter', 'canards': 'twin'},
   'nosePoint': {'chin': 'deppaPoint', 'noseSpare': 'nose'},
+  // (A front-mount intercooler where the engine is not in front: a show
+  // core out on the nose, its hoses looping; in the grille; on a chin.)
+  'noseCooler': {'engine': 'turboThree', 'intercooler': 'front'},
+  'noseCoolerGrille': {
+    'engine': 'turboThree',
+    'intercooler': 'front',
+    'grille': 'intercooler',
+  },
+  'noseCoolerChin': {
+    'engine': 'turboThree',
+    'intercooler': 'front',
+    'oilCooler': 'front',
+    'chin': 'deppa',
+  },
   'vents': {
     'mirrors': 'fender',
     'bonnet': 'ventedRace',

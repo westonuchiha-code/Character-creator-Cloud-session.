@@ -1607,9 +1607,14 @@ Map<String, Object?>? _noseParts(CarModel m) {
   ];
   final chin = nodes(const ['chin']),
       canards = nodes(const ['canard']),
-      cooler = nodes(const ['cooler']),
+      cooler = nodes(const ['cooler.oil']),
+      show = nodes(const ['cooler.show']),
       spare = nodes(const ['spare.nose']);
-  if (chin.isEmpty && canards.isEmpty && cooler.isEmpty && spare.isEmpty) {
+  if (chin.isEmpty &&
+      canards.isEmpty &&
+      cooler.isEmpty &&
+      show.isEmpty &&
+      spare.isEmpty) {
     return null;
   }
   return {
@@ -1618,6 +1623,14 @@ Map<String, Object?>? _noseParts(CarModel m) {
     if (canards.isNotEmpty) 'canards': {'id': e.canards.name, 'nodes': canards},
     if (cooler.isNotEmpty)
       'oilCooler': {'id': e.oilCooler.name, 'nodes': cooler},
+    // (A front-mount intercooler on a body whose engine is not in front:
+    // a show core out on the nose, its hoses looping.)
+    if (show.isNotEmpty)
+      'showIntercooler': {
+        'id': 'front',
+        'inGrille': e.grilleCore,
+        'nodes': show,
+      },
     if (spare.isNotEmpty) 'noseSpare': {'id': e.noseSpare.name, 'nodes': spare},
     'damagePart': 'bumper.front',
   };

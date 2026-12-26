@@ -59,6 +59,7 @@ extension _NoseMods on _Extras {
     chin();
     canards();
     oilCooler();
+    showCooler();
     noseSpare();
   }
 
@@ -386,6 +387,99 @@ extension _NoseMods on _Extras {
     _add('cooler.oil', f);
   }
 
+  /// A front-mount intercooler on a body whose engine is not in front
+  /// (a cab-over's under the seats, a mid or rear engine): a show core
+  /// out on the nose, as on the owner's kei cars and vans (photos 45,
+  /// 48, 51, 52). Hung before the bumper (to one side of an oil cooler),
+  /// or in the grille's slot when the grille is its core; a thick hose
+  /// out of each end loops forward and down (lying on a chin spoiler
+  /// where there is one) and back in under the nose.
+  void showCooler() {
+    if (!e.frontCooler) return;
+    final bay = m.find(MountKind.engineBay);
+    if (bay is BoxMount && bay.place == EnginePlace.front) return;
+    final foot = _foot;
+    final bumper = m.find(MountKind.bumperF);
+    if (foot == null || bumper is! BumperMount) return;
+    final f = _facets();
+    final top = bumper.sections.last.y, low = foot.low;
+    var xf = foot.x.reduce(math.max);
+    // (Each hose's start, the way across it leaves.)
+    final starts = <(Vector3, double)>[];
+    final grille = m.find(MountKind.grille);
+    if (e.grilleCore && grille is OpeningMount) {
+      final hw = grille.width / 2 * 0.9;
+      final y = grille.centre.y - grille.height / 2 + 0.03;
+      for (final k in [1.0, -1.0]) {
+        final z = grille.centre.z + k * hw;
+        final x = (_noseAll.at(y, z) ?? grille.centre.x) + 0.004;
+        starts.add((Vector3(x, y, z), k));
+        xf = math.max(xf, x);
+      }
+    } else {
+      final beside = e.oilCooler != OilCooler.none;
+      final zc = beside ? foot.half * 0.42 : 0.0;
+      final hw = beside
+          ? math.min(0.13, foot.half * 0.3)
+          : math.min(0.24, foot.half * 0.55);
+      const hh = 0.055, deep = 0.045, tank = 0.024;
+      final yc = low + 0.015 + hh;
+      var xb = foot.x[foot.z.length ~/ 2];
+      for (final z in [zc - hw - tank, zc - hw, zc, zc + hw, zc + hw + tank]) {
+        for (final y in [yc - hh, yc, yc + hh]) {
+          xb = math.max(xb, _noseAll.at(y, z) ?? xb);
+        }
+      }
+      xb += 0.02;
+      f.box(
+        Vector3(xb, yc - hh, zc - hw),
+        Vector3(xb + deep, yc + hh, zc + hw),
+        _trim,
+        covers: {'+x': const Fitted(Atlas.grille), '-x': _black},
+        skip: const {'-z', '+z'},
+      );
+      for (final k in [1.0, -1.0]) {
+        final z0 = zc + k * (hw + flushGap), z1 = zc + k * (hw + tank);
+        f.box(
+          Vector3(xb - 0.003, yc - hh - 0.006, math.min(z0, z1)),
+          Vector3(xb + deep + 0.003, yc + hh + 0.006, math.max(z0, z1)),
+          _chrome,
+        );
+        starts.add((
+          Vector3(xb + deep / 2, yc + hh * 0.3, z1 + k * flushGap),
+          k,
+        ));
+      }
+      xf = math.max(xf, xb + deep);
+    }
+    // (On a chin: the loop lies on it and goes back into the bumper's
+    // foot; else it hangs near the ground and goes back under the nose.)
+    final chin = e.chin != ChinSpoiler.none;
+    final yg = chin ? low + 0.022 : math.max(0.07, low - 0.15);
+    const r = 0.022;
+    for (final (a, k) in starts) {
+      final zl = a.z + k * 0.035;
+      final path = _smooth([
+        a,
+        Vector3(a.x + 0.04, a.y + 0.012, a.z + k * 0.02),
+        if (a.y > top + 0.02) Vector3(xf + 0.08, top + 0.03, zl),
+        Vector3(xf + 0.15, (math.min(a.y, top) + yg) / 2, zl),
+        Vector3(xf + 0.09, yg, zl),
+        Vector3(xf - (chin ? 0.03 : 0.1), yg + (chin ? 0 : 0.02), zl),
+        if (!chin) Vector3(xf - 0.24, low - 0.03, zl),
+      ]);
+      f.loft(
+        // (Five sides: none of them in a plane of the nose's own.)
+        _tube(path, [for (final _ in path) r], 5),
+        // (Black rubber.)
+        Fitted(Atlas.dark),
+        // (Its start on the core; its far end in under the nose.)
+        open: 'first',
+      );
+    }
+    _add('cooler.show', f);
+  }
+
   void noseSpare() {
     if (e.noseSpare == NoseSpare.none) return;
     final bumper = m.find(MountKind.bumperF);
@@ -440,4 +534,24 @@ extension _NoseMods on _Extras {
     out.add(CarPiece('spare.nose', f.build(), extra: true));
     _add('spare.nose.post', post);
   }
+}
+
+/// A smooth path through [pts] (Catmull-Rom, [per] steps a span).
+List<Vector3> _smooth(List<Vector3> pts, {int per = 4}) {
+  final out = <Vector3>[pts.first];
+  for (var i = 0; i + 1 < pts.length; i++) {
+    final p0 = pts[math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1];
+    final p3 = pts[math.min(pts.length - 1, i + 2)];
+    for (var j = 1; j <= per; j++) {
+      final t = j / per, t2 = t * t, t3 = t2 * t;
+      out.add(
+        (p1 * 2 +
+                (p2 - p0) * t +
+                (p0 * 2 - p1 * 5 + p2 * 4 - p3) * t2 +
+                (p1 * 3 - p0 - p2 * 3 + p3) * t3) *
+            0.5,
+      );
+    }
+  }
+  return out;
 }

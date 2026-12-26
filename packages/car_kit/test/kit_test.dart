@@ -177,41 +177,36 @@ void main() {
 
     test('what does not fit says why', () {
       final retro = carBody('retroCoupe')!, four = carBody('kei4x4')!;
-      expect(
-        CarKit.fitProblem(_option('bumperF', 'rally'), four),
-        allOf(contains('200 mm tall'), contains('120 mm')),
-      );
-      expect(
-        CarKit.fitProblem(_option('bumperF', 'winch'), four),
-        contains('200 mm tall'),
-      );
-      expect(
-        CarKit.fitProblem(_option('bumperR', 'step'), four),
-        contains('120 mm'),
-      );
+      // (A short bumper takes the steel ones: they hang below its line.)
+      for (final (slot, id) in const [
+        ('bumperF', 'rally'),
+        ('bumperF', 'winch'),
+        ('bumperR', 'step'),
+      ]) {
+        expect(CarKit.fitProblem(_option(slot, id), four), isNull);
+      }
       expect(CarKit.fitProblem(_option('bumperF', 'lip'), retro), isNull);
-      expect(
-        CarKit.fitProblem(_option('grille', 'intercooler'), retro),
-        contains('engine in front'),
-      );
-      expect(
-        CarKit.fitProblem(
-          _option('grille', 'intercooler'),
-          carBody('keiTruck')!,
-        ),
-        contains('under the seats'),
-      );
+      // (The intercooler's core in the grille: on every body.)
+      for (final b in carBodies) {
+        expect(
+          CarKit.fitProblem(_option('grille', 'intercooler'), b),
+          isNull,
+          reason: b.id,
+        );
+      }
       expect(
         CarKit.fitProblem(_option('grille', 'intercooler'), carBody('kei4x4')!),
         isNull,
       );
-      expect(
-        CarKit.fitProblem(
-          _option('headlights', 'roundTwin'),
-          carBody('keiVan')!,
-        ),
-        contains('wider headlight sockets'),
-      );
+      // (Twin round lamps on every body: on a narrow socket they are
+      // smaller, in a dark surround.)
+      for (final b in carBodies) {
+        expect(
+          CarKit.fitProblem(_option('headlights', 'roundTwin'), b),
+          isNull,
+          reason: b.id,
+        );
+      }
     });
 
     test('validate names a part that cannot fit; repair swaps it', () {
@@ -226,33 +221,56 @@ void main() {
         'exhaust': 'twin',
         'fogLamps': 'square',
       });
-      final problems = CarKit.validate(bad);
-      // (With them: a front-mount intercooler, on an engine in the back.)
-      expect(problems, hasLength(3), reason: problems.join('\n'));
-      expect(problems.join('\n'), contains('engine in front'));
+      // (All of it fits: the intercooler and its grille core are a show
+      // core out front on a rear engine, the twin lamps smaller.)
+      expect(CarKit.validate(bad), isEmpty);
       final fixed = CarKit.repair(bad);
-      expect(CarKit.validate(fixed), isEmpty);
-      expect(fixed.parts['grille'], 'stock');
-      expect(fixed.parts['intercooler'], 'none');
-      expect(fixed.parts['headlights'], 'rect');
+      expect(fixed.parts['grille'], 'intercooler');
+      expect(fixed.parts['intercooler'], 'front');
+      expect(fixed.parts['headlights'], 'roundTwin');
       // What fits is kept.
       expect(fixed.parts['bumperF'], 'winch');
       expect(fixed.parts['bumperR'], 'step');
       expect(fixed.parts['exhaust'], 'twin');
       expect(fixed.parts['fogLamps'], 'square');
-      // Bumpers that need a tall face, on a body whose is short.
+      // Bumpers that need a tall face, on a body whose is short: kept.
       final low = _car('kei4x4', {
         ...CarKit.repair(_car('kei4x4')).parts,
         'bumperF': 'winch',
         'bumperR': 'step',
       });
-      final why = CarKit.validate(low);
-      expect(why, hasLength(2), reason: why.join('\n'));
-      expect(why.join('\n'), contains('200 mm tall'));
-      final up = CarKit.repair(low);
-      expect(CarKit.validate(up), isEmpty);
-      expect(up.parts['bumperF'], 'stock');
-      expect(up.parts['bumperR'], 'stock');
+      expect(CarKit.validate(low), isEmpty);
+    });
+
+    test('a steel bumper hangs below a short bumper\'s line', () {
+      double bottom(String body, String bumper) {
+        final m = buildCarModel(CarKit.repair(_car(body, {'bumperF': bumper})));
+        var lo = 9.0;
+        for (final p in m.pieces) {
+          if (p.name != 'bumper.front.nose') continue;
+          final q = p.mesh.positions;
+          for (var i = 1; i < q.length; i += 3) {
+            if (q[i] < lo) lo = q[i];
+          }
+        }
+        return lo;
+      }
+
+      for (final id in const ['winch', 'rally']) {
+        // The 4x4's bumper is 120 mm: the steel one is 200 mm, its
+        // extra hanging under the body's line.
+        expect(
+          bottom('kei4x4', id),
+          lessThan(bottom('kei4x4', 'stock') - 0.07),
+          reason: id,
+        );
+        // A body whose bumper is tall enough keeps its line.
+        expect(
+          bottom('hotHatch', id),
+          closeTo(bottom('hotHatch', 'stock'), 0.06),
+          reason: id,
+        );
+      }
     });
 
     test('an unknown option is repaired to stock', () {
@@ -278,8 +296,8 @@ void main() {
         CarDesign(parts: {...hatch.parts, 'body': 'kei4x4'}),
       );
       expect(CarKit.validate(four), isEmpty);
-      expect(four.parts['bumperF'], 'stock');
-      expect(four.parts['headlights'], CarKit.slot('headlights')!.start);
+      expect(four.parts['bumperF'], 'rally');
+      expect(four.parts['headlights'], 'roundTwin');
       expect(four.parts['grille'], 'intercooler');
       expect(four.parts['taillights'], 'round');
     });

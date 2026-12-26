@@ -350,6 +350,7 @@ String? damagePartOf(CarPiece p, String body) {
     'canard.right',
     'canard.left',
     'cooler.oil',
+    'cooler.show',
     'spare.nose',
     'spare.nose.post',
   };

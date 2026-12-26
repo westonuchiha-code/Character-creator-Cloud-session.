@@ -462,40 +462,10 @@ double bumperFace(CarMounts m, MountKind k) {
   return b == null ? 0 : b.sections.last.y - b.sections.first.y;
 }
 
-/// The least bumper face a bumper with pockets, a winch or a step needs.
+/// The least bumper face a bumper with pockets or a winch needs: on a
+/// body whose bumper is shorter it hangs below the body's line, and a
+/// step's girder fills the face (parts/kit_build.dart).
 const tallBumper = 0.2;
-
-/// Why a bumper that needs a tall face cannot go on [m] (null: it can).
-String? fitTallFront(CarMounts m) => _tall(m, MountKind.bumperF);
-String? fitTallRear(CarMounts m) => _tall(m, MountKind.bumperR);
-
-String? _tall(CarMounts m, MountKind k) {
-  final h = bumperFace(m, k);
-  return h + 1e-9 >= tallBumper
-      ? null
-      : 'Needs a bumper at least ${_mm(tallBumper)} mm tall '
-            '(this one: ${_mm(h)} mm)';
-}
-
-/// Two round lamps side by side need a socket about twice as wide as it
-/// is tall.
-String? fitTwinLamps(CarMounts m) {
-  final s = m.find(MountKind.headSocket, CarSide.right);
-  if (s is! OpeningMount) return null;
-  return s.width + 1e-9 >= 1.8 * s.height
-      ? null
-      : 'Needs wider headlight sockets: two round lamps side by side '
-            '(${_mm(1.8 * s.height)} mm, these are ${_mm(s.width)} mm)';
-}
-
-/// An intercooler behind the grille needs the engine in front.
-String? fitIntercooler(CarMounts m) {
-  final bay = m.find(MountKind.engineBay);
-  return bay is BoxMount && bay.place != EnginePlace.front
-      ? 'Needs the engine in front '
-            '(here: ${bay.place!.label.toLowerCase()})'
-      : null;
-}
 
 /// Pods on a bar before the grille need the bumper's top below the
 /// lamps.

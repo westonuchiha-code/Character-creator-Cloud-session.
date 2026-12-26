@@ -1015,6 +1015,28 @@ Categories and pages:
   **Chrome bars** (bright bars in a dark band right across the nose,
   from lamp to lamp). The front number plate stands before whichever
   bumper is fitted.
+  The steel front bumpers (**Rally**, with fog lamp pockets, and
+  **Winch**) and the **Step** rear bumper fit every body: on the Kei
+  4x4, whose bumper is short, the steel front bumper hangs below the
+  body's line as on a real small four-wheel drive (closed underneath),
+  and the step's girder fills the rear bumper with the exhaust still
+  under it.
+  A **front-mount intercooler** (Engine page, with a turbo engine) fits
+  every body. Where the engine is in front it stands behind the grille;
+  on the bodies whose engine is not (Kei Truck, Kei Van, Micro Van under
+  the seats, Roadster and Gullwing Coupe in the middle, Retro Coupe at
+  the back) it is a show core out on the nose with two thick black
+  hoses looping down and back under the car: hung before the bumper (to
+  one side of an oil cooler when both are fitted), or in the grille's
+  slot when the grille is **Intercooler**. With a chin spoiler the
+  hoses lie on it. It gets damaged with the front bumper.
+  **Twin round** headlights (two round lamps a side, the retro van's
+  quad lamps) fit every body: on a narrow lamp socket the lamps are
+  smaller, in a dark surround.
+  The **Roof rack**, **Roof basket** and **Ladder rack** fit every
+  body, the Roadster's short roof (on its soft top or the hardtop) and
+  a high roof too; on a short roof the ladder overhangs the rack both
+  ends, a ladder's length.
 - **Rear**: bumper, exhaust, pipe finish. Beyond the plain tips the
   exhaust has show pipes that fit every body: **Quad tips**, **Side
   pipes** (along each sill; not with a step bar or rock sliders), and

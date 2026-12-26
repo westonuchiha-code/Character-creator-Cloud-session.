@@ -13,6 +13,8 @@ import '../design.dart';
 import '../mounts.dart';
 import 'aero.dart' show RoofRack;
 import 'back_fit.dart' show overRoofCombo;
+import 'engine.dart' show EngineSpec, Intercooler;
+import 'kit.dart' show Grille;
 import 'service.dart' show RoofSign;
 import 'theatre.dart' show Decor, SignTopper;
 
@@ -362,6 +364,8 @@ class ExtrasSpec {
     this.dayLights = DayLights.none,
     this.noseStrip = NoseStrip.none,
     this.rearBar = RearBar.none,
+    this.frontCooler = false,
+    this.grilleCore = false,
   });
   factory ExtrasSpec.of(CarDesign d) => ExtrasSpec(
     sideLouvres: SideLouvres.of(d),
@@ -381,6 +385,8 @@ class ExtrasSpec {
     dayLights: DayLights.of(d),
     noseStrip: NoseStrip.of(d),
     rearBar: RearBar.of(d),
+    frontCooler: EngineSpec.of(d).cooler == Intercooler.front,
+    grilleCore: Grille.of(d) == Grille.intercooler,
   );
 
   /// This on a three-wheeler's cowl: what hangs on the front bumper
@@ -417,6 +423,11 @@ class ExtrasSpec {
   final DayLights dayLights;
   final NoseStrip noseStrip;
   final RearBar rearBar;
+
+  /// A front-mount intercooler is chosen (on a body whose engine is not
+  /// in front it is a show core out front, its hoses looping:
+  /// nose_mods_build.dart), and whether the grille is its core.
+  final bool frontCooler, grilleCore;
 
   /// Whether any show lamp is fitted (their lenses are on the page).
   bool get lampShow =>

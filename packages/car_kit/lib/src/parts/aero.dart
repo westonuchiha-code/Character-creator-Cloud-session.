@@ -360,9 +360,6 @@ String? fitWing(CarMounts m) {
             '(this one: ${_mm(w)} mm)';
 }
 
-/// The least flat roof a rack or a basket needs, front to back.
-const rackRoom = 0.7;
-
 /// How long [m]'s flat roof is (0: it has none).
 double roofLength(CarMounts m) {
   final r = m.find(MountKind.roof);
@@ -373,15 +370,6 @@ double roofLength(CarMounts m) {
     if (p.x > hi) hi = p.x;
   }
   return hi - lo;
-}
-
-/// A rack or a basket needs a flat roof long enough for its feet.
-String? fitRack(CarMounts m) {
-  final l = roofLength(m);
-  return l + 1e-9 >= rackRoom
-      ? null
-      : 'Needs a flat roof at least ${_mm(rackRoom)} mm long '
-            '(this one: ${_mm(l)} mm)';
 }
 
 /// A snorkel runs from the wing beside the bonnet up the windscreen

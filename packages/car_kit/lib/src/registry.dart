@@ -418,7 +418,6 @@ abstract final class CarKit {
           v.label,
           v.note,
           needs: v == Intercooler.front ? const {MountKind.grille} : const {},
-          fit: v == Intercooler.front ? fitFrontBay : null,
           requiresAny: v == Intercooler.none
               ? const {}
               : {Engine.slot: Engine.turbos},
@@ -478,15 +477,7 @@ abstract final class CarKit {
   static final List<CarSlot> kitSlots = [
     CarSlot(FrontBumper.slot, 'Front bumper', [
       for (final b in FrontBumper.values)
-        _kit(
-          b,
-          b.label,
-          b.note,
-          needs: const {MountKind.bumperF},
-          fit: b == FrontBumper.rally || b == FrontBumper.winch
-              ? fitTallFront
-              : null,
-        ),
+        _kit(b, b.label, b.note, needs: const {MountKind.bumperF}),
     ], area: 'front'),
     CarSlot(Grille.slot, 'Grille', [
       for (final g in Grille.values)
@@ -495,7 +486,6 @@ abstract final class CarKit {
           g.label,
           g.note,
           needs: const {MountKind.grille},
-          fit: g == Grille.intercooler ? fitIntercooler : null,
           // (The core that shows is the front-mount intercooler's.)
           requires: g == Grille.intercooler
               ? {Intercooler.slot: Intercooler.front.name}
@@ -514,13 +504,7 @@ abstract final class CarKit {
     ], area: 'front'),
     CarSlot(Headlights.slot, 'Headlights', [
       for (final h in Headlights.values)
-        _kit(
-          h,
-          h.label,
-          h.note,
-          needs: const {MountKind.headSocket},
-          fit: h == Headlights.roundTwin ? fitTwinLamps : null,
-        ),
+        _kit(h, h.label, h.note, needs: const {MountKind.headSocket}),
     ], area: 'lights'),
     CarSlot(LightCovers.slot, 'Light covers', [
       for (final c in LightCovers.values)
@@ -549,13 +533,7 @@ abstract final class CarKit {
     ], area: 'lights'),
     CarSlot(RearBumper.slot, 'Rear bumper', [
       for (final b in RearBumper.values)
-        _kit(
-          b,
-          b.label,
-          b.note,
-          needs: const {MountKind.bumperR},
-          fit: b == RearBumper.step ? fitTallRear : null,
-        ),
+        _kit(b, b.label, b.note, needs: const {MountKind.bumperR}),
     ], area: 'rear'),
     CarSlot(Exhaust.slot, 'Exhaust', [
       for (final e in Exhaust.values)
@@ -709,10 +687,6 @@ abstract final class CarKit {
           r.label,
           r.note,
           needs: r == RoofRack.none ? const {} : const {MountKind.roof},
-          fit:
-              r == RoofRack.rack || r == RoofRack.basket || r == RoofRack.ladder
-              ? fitRack
-              : null,
           // (A shop box reaches over the cab: the roof is its; bed parts
           // on a car's roof have its back half.)
           combo: r == RoofRack.none
