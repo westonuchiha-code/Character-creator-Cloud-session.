@@ -1,8 +1,8 @@
 // The non-anime creator's low-poly figures (a test): the man and the
 // woman, each dressed, exported as a .glb a game loads and read back
 // here: one skinned piece on every character's 17 joints, inside the
-// triangle budget of a console of the early 2000s, mitten hands (a
-// paddle and a thumb, no fingers), one small picture with everything
+// triangle budget of a console of the early 2000s, mitten hands (one
+// simple shape, no fingers), one small picture with everything
 // painted in it, the body sliders changing the file, the design read
 // back from it.
 import 'dart:convert';
@@ -113,8 +113,8 @@ void main() {
         expect(sum, closeTo(1, 1e-4));
       }
 
-      // The hands are mittens: all that follows a hand's joint is two
-      // small closed shapes, a paddle and a thumb (the detailed body's
+      // The hands are mittens: all that follows a hand's joint is one
+      // small closed shape (the detailed body's
       // hand is a palm and five fingers of three joints each).
       for (final hand in ['handL', 'handR']) {
         final j = facetJoints.indexOf(hand);
@@ -146,7 +146,7 @@ void main() {
           group[root(key(t[2]))] = a;
         }
         final shapes = {for (final k in group.keys) root(k)};
-        expect(shapes, hasLength(2), reason: '$hand: a paddle and a thumb');
+        expect(shapes, hasLength(1), reason: '$hand: one simple shape');
       }
       expect(
         e.body.ps2!.sheets.map((s) => s.name).toSet(),
@@ -184,7 +184,7 @@ void main() {
       final pieces = (texture['pieces'] as Map).cast<String, List>();
       expect(
         pieces.keys,
-        containsAll(['trunk', 'leg', 'arm', 'hand', 'thumb', 'shoe', 'head']),
+        containsAll(['trunk', 'leg', 'arm', 'hand', 'shoe', 'head']),
       );
       for (var v = 0; v < n; v++) {
         final px = uv[v * 2] * 512, py = uv[v * 2 + 1] * 512;

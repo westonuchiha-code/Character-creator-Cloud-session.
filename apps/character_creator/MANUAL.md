@@ -3210,7 +3210,8 @@ What a character is:
   the figure's own skin (one mesh), so nothing worn can cut through
   jeans leg stacking on the shoe, a flare at the ankle.
   baggy leg stacking over the shoe, a flare at the ankle.
-- **Mitten hands**: a paddle and a thumb, no fingers.
+- **Mitten hands**: one rough hand shape; the thumb, fingers and
+  knuckles are painted on it.
 - **One small picture** (512 px; 256 on request in the file): the folds,
   seams, pockets, print, belt, laces, faded denim and the light itself are
   all painted in it, soft, as that time painted them. The face is painted

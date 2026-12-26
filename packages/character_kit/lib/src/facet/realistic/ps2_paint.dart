@@ -693,22 +693,21 @@ class _Ps2Painter {
       l -= 0.1 + 0.08 * rBell(sAt - 0.45, 0.25);
       l += crease((sAt - 0.42).abs() * 0.1, 0.005, 0.08);
     }
+    // The thumb, painted lying along the palm's front edge: its outline
+    // round the tip, its own light, a nail.
+    final da = a > 180 ? a - 360 : a;
+    final e = math.sqrt(
+      (da / 52) * (da / 52) + ((sAt - 0.26) / 0.36) * ((sAt - 0.26) / 0.36),
+    );
+    if (sAt > 0.2) l += crease((e - 1).abs() * 0.05, 0.004, 0.2);
+    if (e < 1) {
+      l += 0.05 * (1 - e);
+      l += 0.08 * rBell(da - 12, 14) * rBell(sAt - 0.54, 0.035);
+    }
     // The wrist's crease, the fingertips turning under.
     l += crease((sAt - 0.03).abs() * 0.1, 0.004, 0.08);
     l -= 0.12 * rSmooth(0.85, 1.02, sAt);
     return skinLit(l);
-  }
-
-  // The thumb: its root's crease on the heel of the palm, a knuckle, a
-  // pale nail on its back.
-  _Rgb thumb(_At p) {
-    final t = p.rowP;
-    var l = lit(p) + 0.04;
-    l -= 0.14 * rSmooth(0.16, 0, t);
-    l += crease((t - 0.5).abs() * 0.1, 0.004, 0.07);
-    final back = rBell((p.col % 360) - 90, 50);
-    final nail = back * rSmooth(0.72, 0.8, t) * rSmooth(1.0, 0.94, t);
-    return _mix(skinLit(l), (0.9, 0.78, 0.72), 0.5 * nail);
   }
 
   // ------------------------------------------------------------ the shoes
@@ -964,7 +963,6 @@ class _Ps2Painter {
     'leg' => leg(p),
     'arm' => arm(p),
     'hand' => hand(p),
-    'thumb' => thumb(p),
     'shoe' => shoe(p),
     'neck' => neck(p),
     'head' => head(p),

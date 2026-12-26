@@ -2,7 +2,7 @@
 // one low-poly skin, dressed. The clothes ARE the skin (a hoodie's hem,
 // a jeans leg's stack over the shoe, a crop top's edge are corners of
 // the one mesh, so nothing worn can cut through anything), the hands
-// are mittens (a paddle and a thumb), and every detail is painted in
+// are mittens (one simple shape, no fingers), and every detail is painted in
 // one small picture (`ps2_paint.dart`).
 //
 // It is made from the same figures as the detailed bodies
@@ -35,7 +35,6 @@ abstract final class PAtlas {
   static const neck = PRect(400, 208, 64, 48);
   static const band = PRect(400, 256, 64, 16);
   static const hand = PRect(160, 416, 64, 96);
-  static const thumb = PRect(224, 416, 32, 48);
   static const pony = PRect(224, 464, 48, 48);
 }
 
@@ -55,7 +54,7 @@ class PSheet {
     this.twin = false,
   });
 
-  /// What it is: 'trunk', 'leg', 'arm', 'hand', 'thumb', 'shoe', 'neck',
+  /// What it is: 'trunk', 'leg', 'arm', 'hand', 'shoe', 'neck',
   /// 'head', 'cap', 'pony', 'band'.
   final String name;
   final PRect rect;
@@ -808,8 +807,8 @@ class Ps2Model {
     _hands();
   }
 
-  // A mitten: the palm and the fingers one paddle, a little curled, and
-  // a thumb.
+  // A mitten: the palm and the fingers one simple shape, a little
+  // curled.
   void _hands() {
     final wrist = _add(_shoulder, _mul(RForm.armAlong, f.upperArm + f.foreArm));
     final a = RForm.armAlong, o = RForm.armOut;
@@ -825,16 +824,17 @@ class Ps2Model {
     final grid = <List<int>>[];
     final rowP = <double>[];
     const angles = <double>[180, 240, 300, 360, 420, 480];
-    // A relaxed hand as the consoles of that time built it: the palm a
-    // flat block, the four fingers one piece curling in toward the
-    // thigh, set a little back from the thumb's edge so a notch shows
-    // between them.
-    for (final (s, ho, hz, curl, zc) in const [
-      (-0.05, 0.017, 0.021, 0.0, 0.0),
-      (0.18, 0.025, 0.039, 0.001, 0.0),
-      (0.47, 0.027, 0.047, -0.004, -0.002),
-      (0.72, 0.021, 0.043, -0.02, -0.008),
-      (0.93, 0.014, 0.034, -0.044, -0.011),
+    // A rough model of a hand, as the consoles of that time built it:
+    // one simple closed shape. The palm is a flat block, a little
+    // thicker along its front edge where the thumb lies against it; the
+    // fingers are one piece, curling in toward the thigh. The thumb, the
+    // fingers and the knuckles themselves are painted.
+    for (final (s, ho, hz, curl, zc, tb) in const [
+      (-0.05, 0.017, 0.021, 0.0, 0.0, 0.0),
+      (0.18, 0.025, 0.039, 0.001, 0.0, 0.009),
+      (0.47, 0.027, 0.046, -0.004, 0.0, 0.014),
+      (0.72, 0.021, 0.043, -0.02, -0.006, 0.0),
+      (0.93, 0.014, 0.034, -0.044, -0.009, 0.0),
     ]) {
       final row = <int>[
         for (final deg in angles)
@@ -843,7 +843,13 @@ class Ps2Model {
             // (Flat on the back of the hand, rounder in the palm.)
             final sn = math.sin(r), cs = math.cos(r);
             return c(
-              at(s, curl + ho * sn, zc + hz * cs * (sn.abs() > 0.5 ? 0.82 : 1)),
+              at(
+                s,
+                curl + ho * sn,
+                zc +
+                    hz * cs * (sn.abs() > 0.5 ? 0.82 : 1) +
+                    tb * (cs > 0 ? cs * cs : 0),
+              ),
             );
           }(),
       ];
@@ -860,47 +866,6 @@ class Ps2Model {
       grid,
       colP: [...angles, 540],
       rowP: rowP,
-      both: true,
-    );
-    // The thumb: a wedge of its own from the heel of the palm, lying
-    // along the palm's front edge, turned a little forward and in
-    // toward the palm; wide where it joins the heel, its tip at the
-    // knuckles.
-    final thumb = <List<int>>[];
-    final from = (0.1, -0.006, 0.03), to = (0.55, -0.03, 0.06);
-    final dir = _unit(
-      _sub(at(to.$1, to.$2, to.$3), at(from.$1, from.$2, from.$3)),
-    );
-    final n1 = o, n2 = _unit(_cross(dir, o));
-    for (final (u, r) in const [(0.0, 0.026), (0.5, 0.021), (0.9, 0.017)]) {
-      final mid = at(
-        _lerp(from.$1, to.$1, u),
-        _lerp(from.$2, to.$2, u),
-        _lerp(from.$3, to.$3, u),
-      );
-      final row = <int>[
-        for (var j = 0; j < 4; j++)
-          c(
-            _add(
-              mid,
-              _add(
-                _mul(n1, r * k * 0.8 * math.sin(j * math.pi / 2)),
-                _mul(n2, r * k * math.cos(j * math.pi / 2)),
-              ),
-            ),
-          ),
-      ];
-      row.add(row.first);
-      thumb.add(row);
-    }
-    final end = c(at(to.$1 + 0.035, to.$2 - 0.004, to.$3 + 0.001));
-    thumb.add([for (var j = 0; j < 5; j++) end]);
-    _sheet(
-      'thumb',
-      PAtlas.thumb,
-      thumb,
-      colP: const [0, 90, 180, 270, 360],
-      rowP: const [0, 0.5, 0.9, 1],
       both: true,
     );
   }
