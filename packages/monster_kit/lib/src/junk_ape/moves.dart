@@ -437,6 +437,29 @@ final junkApeMoves = <ApeMove>[
       ..fistTwistR = math.pi;
   }),
   ApeMove(
+    'phase2',
+    'Second phase: bursts its armour off (once)',
+    2.6,
+    loop: false,
+    events: [(0.62, 'break', 'chest'), (1.0, 'roar', 'mouth')],
+    (t) {
+      // It curls in, then throws its chest out: the armour flies off and
+      // its heart is bare.
+      final curl = _bump(t, 0, 0.4, 0.66);
+      final flex = _bump(t, 0.5, 0.7, 2.4);
+      final shake = flex * math.sin(t * 42);
+      return ApePose()
+        ..body.setValues(0, -0.4 * curl + 0.6 * flex, 0.3 * curl - 0.4 * flex)
+        ..bodyPitch = 0.2 * curl - 0.3 * flex
+        ..chestPitch = 0.14 * curl - 0.14 * flex + 0.012 * shake
+        ..headPitch = 0.4 * curl - 0.4 * flex
+        ..headRoll = 0.03 * shake
+        ..jaw = 0.1 + 0.75 * flex
+        ..fistL.setValues(-0.6 * curl + 1.6 * flex, 2.4 * flex, -1.4 * flex)
+        ..fistR.setValues(0.6 * curl - 1.6 * flex, 2.4 * flex, -1.4 * flex);
+    },
+  ),
+  ApeMove(
     'ko',
     'Death: falls apart (once)',
     junkApeKoSeconds,

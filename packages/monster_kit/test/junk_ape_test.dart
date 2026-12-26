@@ -3,7 +3,9 @@
 // of its own on a joint of its own; every move keeps every corner on or
 // above the ground, loops close, its fists and feet stay planted while
 // it idles; its death lets every loose piece go and lays each one down
-// on the ground; a knock back ends where it says; and all of it is in
+// on the ground; its second phase bursts only its outer armour off and
+// bares its heart; its parts list covers every loose piece; a knock back
+// ends where it says; and all of it is in
 // the exported .glb, which engine3d opens and plays.
 import 'dart:math' as math;
 
@@ -132,6 +134,7 @@ void main() {
         'staggered',
         'staggerUp',
         'victory',
+        'phase2',
       ]),
     );
     // It walks on the spot, a game moving it; it lands where it stands;
@@ -273,6 +276,77 @@ void main() {
     expect(top, lessThan((model.facts['height'] as double) * 0.7));
   });
 
+  test('second phase: the outer armour bursts off and bares its heart', () {
+    final c = model.clip('phase2')!;
+    expect(c.loop, isFalse);
+    final shed = (model.facts['phase2Pieces'] as List).cast<String>().toSet();
+    final loose = (model.facts['loosePieces'] as List).cast<String>().toSet();
+    expect(shed, isNotEmpty);
+    expect(loose.containsAll(shed), isTrue);
+    expect(shed.length, lessThan(loose.length ~/ 2));
+    final n = c.times.length - 1;
+    final first = clipWorld(model, c, 0), end = clipWorld(model, c, n);
+    final bind = {for (final j in model.joints) j.name: j.bind};
+    for (final p in model.pieces) {
+      if (!loose.contains(p.joint)) continue;
+      final up = model.joint(p.joint).parent!;
+      final held = end[up]!.transformed3(bind[p.joint]! - bind[up]!);
+      final off = (end[p.joint]!.getTranslation() - held).length;
+      if (shed.contains(p.joint)) {
+        // Thrown clear of it, lying on the ground.
+        expect(off, greaterThan(2), reason: p.name);
+        expect(
+          lowest(p, end[p.joint]!),
+          inInclusiveRange(-0.001, 0.25),
+          reason: p.name,
+        );
+      } else {
+        // Everything else stays bolted on.
+        expect(off, lessThan(1e-4), reason: p.name);
+      }
+      expect(
+        (first[p.joint]!.getTranslation() -
+                first[up]!.transformed3(bind[p.joint]! - bind[up]!))
+            .length,
+        lessThan(1e-4),
+        reason: p.name,
+      );
+    }
+    // Its heart is on its chest, a point to aim at, with nothing left in
+    // front of it but what was shed.
+    expect(model.facts['weakPoint'], 'weak_point');
+    final at = model.attach.firstWhere((a) => a.name == 'weak_point');
+    expect(at.joint, 'chest');
+    expect(model.pieces.where((p) => p.name == 'heart_glow'), hasLength(1));
+    final heart = model.pieces.firstWhere((p) => p.name == 'heart_glow');
+    expect(heart.joint, 'chest');
+    // (It glows: full brightness whichever way it faces.)
+    expect(heart.mesh.colors!.toSet(), {0xFFFFFFFF});
+  });
+
+  test('parts a game can knock off: every loose piece is in one', () {
+    final parts = (model.facts['parts'] as List).cast<Map>();
+    expect(
+      [for (final p in parts) p['id']],
+      ['head', 'chest', 'back', 'arm_L', 'arm_R', 'leg_L', 'leg_R'],
+    );
+    final loose = (model.facts['loosePieces'] as List).cast<String>();
+    final all = [
+      for (final p in parts) ...(p['pieces'] as List).cast<String>(),
+    ];
+    expect(all.toSet().length, all.length);
+    expect(all.toSet(), loose.toSet());
+    final points = {for (final a in model.attach) a.name};
+    for (final p in parts) {
+      expect(p['pieces'], isNotEmpty, reason: '${p['id']}');
+      expect(points, contains(p['at']), reason: '${p['id']}');
+    }
+    expect(
+      (parts.firstWhere((p) => p['id'] == 'arm_L')['pieces'] as List).length,
+      (parts.firstWhere((p) => p['id'] == 'arm_R')['pieces'] as List).length,
+    );
+  });
+
   test('.glb: all of it exports, and engine3d plays it back', () async {
     final glb = exportMonsterGlb(model);
     final json = glbJson(glb)!;
@@ -282,6 +356,12 @@ void main() {
     expect(extras['rig'], 'junkApe');
     expect((extras['game'] as Map)['height'], closeTo(model.bounds.$2.y, 1e-3));
     expect((extras['game'] as Map)['boss'], isTrue);
+    expect(
+      (extras['game'] as Map)['phase2Pieces'],
+      model.facts['phase2Pieces'],
+    );
+    expect((extras['game'] as Map)['parts'], model.facts['parts']);
+    expect((extras['game'] as Map)['weakPoint'], 'weak_point');
     expect(extras['attachPoints'], [for (final a in model.attach) a.name]);
     expect(
       MonsterDesign.fromJson(monsterGlbDesign(glb)),

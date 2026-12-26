@@ -137,7 +137,7 @@ _At _facing(Vector3 pos, Vector3 f, Vector3 u, [double s = 1]) {
 /// The swatches of the page's own corner (the car pages fill the other
 /// three): the frame, rubber, chrome, a wheel's steel, the wrist bands,
 /// a cone's orange and white, glass.
-enum _Sw { frame, rubber, chrome, steel, band, cone, coneBand, glass }
+enum _Sw { frame, rubber, chrome, steel, band, cone, coneBand, glass, glow }
 
 const _swatchColors = <_Sw, int>{
   _Sw.frame: 0xFF26282C,
@@ -147,6 +147,7 @@ const _swatchColors = <_Sw, int>{
   _Sw.cone: 0xFFE8752A,
   _Sw.coneBand: 0xFFF2F0E8,
   _Sw.glass: 0xFF9FB8C8,
+  _Sw.glow: 0xFFFF9A1F,
 };
 
 (double, double) _sw(_Sw s) =>
@@ -408,12 +409,16 @@ class _Item {
     this.at, {
     this.glass,
     this.loose = true,
+    this.bright = false,
   });
   final String name, joint;
   final _Geo geo;
   final _Geo? glass;
   final _At at;
   final bool loose;
+
+  /// Glowing: drawn at full brightness whichever way it faces.
+  final bool bright;
 }
 
 const _spine = [
@@ -530,6 +535,42 @@ List<_Item> _layout(_Bin bin) {
       _xy(_v(0, y, z), nf, t, 1.6 - i * 0.12),
     );
   }
+  // Its heart, under the chest plates (its second phase bares it): a
+  // furnace block bolted to the frame, its grate glowing.
+  final heart = _facing(_v(0, 4.95, 1.5), _v(0, -0.25, 0.97), _v(0, 1, 0.25));
+  final block = _Geo(), grate = _Geo();
+  void box(_Geo g, Vector3 lo, Vector3 hi, _Sw sw) {
+    final mid = (lo + hi) / 2.0;
+    Vector3 c(int i) => _v(
+      i & 1 == 0 ? lo.x : hi.x,
+      i & 2 == 0 ? lo.y : hi.y,
+      i & 4 == 0 ? lo.z : hi.z,
+    );
+    for (final f in const [
+      [0, 1, 3, 2],
+      [4, 5, 7, 6],
+      [0, 1, 5, 4],
+      [2, 3, 7, 6],
+      [0, 2, 6, 4],
+      [1, 3, 7, 5],
+    ]) {
+      g.face([for (final i in f) c(i)], mid, _sw(sw));
+    }
+  }
+
+  box(block, _v(-0.95, -0.62, -0.3), _v(0.95, 0.62, 0.3), _Sw.steel);
+  for (var k = -2; k <= 2; k++) {
+    box(
+      grate,
+      _v(k * 0.34 - 0.11, -0.46, 0.3),
+      _v(k * 0.34 + 0.11, 0.46, 0.36),
+      _Sw.glow,
+    );
+  }
+  out.add(_Item('heart', 'chest', block, heart, loose: false));
+  out.add(
+    _Item('heart_glow', 'chest', grate, heart, loose: false, bright: true),
+  );
   // The neck and head: a lamp-and-grille strip for eyes, a bonnet brow,
   // a second bonnet over the crown, wing cheeks, a bumper jaw, cone
   // teeth.
@@ -915,7 +956,7 @@ MonsterModel buildJunkApeModel(
   final loose = <_Loose>[];
   // (Each body joint's own corners, for keeping it above the ground.)
   final low = <String, List<Vector3>>{};
-  Mesh mesh(_Geo g, _At at, Vector3 origin) {
+  Mesh mesh(_Geo g, _At at, Vector3 origin, {bool bright = false}) {
     final n = g.p.length ~/ 3;
     final pos = Float32List(n * 3), nor = Float32List(n * 3);
     final col = Uint32List(n);
@@ -930,7 +971,9 @@ MonsterModel buildJunkApeModel(
       nor[i * 3] = nn.x;
       nor[i * 3 + 1] = nn.y;
       nor[i * 3 + 2] = nn.z;
-      final shade = (facetShade(nn).clamp(0.0, 1.0) * 255).round();
+      final shade = bright
+          ? 255
+          : (facetShade(nn).clamp(0.0, 1.0) * 255).round();
       col[i] = 0xFF000000 | (shade << 16) | (shade << 8) | shade;
     }
     return Mesh(
@@ -970,7 +1013,13 @@ MonsterModel buildJunkApeModel(
         ], thin),
       );
     }
-    pieces.add(MonsterPiece(it.name, joint, mesh(it.geo, it.at, origin)));
+    pieces.add(
+      MonsterPiece(
+        it.name,
+        joint,
+        mesh(it.geo, it.at, origin, bright: it.bright),
+      ),
+    );
     if (it.glass case final g?) {
       pieces.add(
         MonsterPiece(
@@ -1002,6 +1051,8 @@ MonsterModel buildJunkApeModel(
     MonsterAttach('feet', 'root', Vector3.zero()),
     MonsterAttach('fist_L', 'fist_L', from('fist_L', 3.6, 0.5, 5.0)),
     MonsterAttach('fist_R', 'fist_R', from('fist_R', -3.6, 0.5, 5.0)),
+    // (Its heart, bared in its second phase.)
+    MonsterAttach('weak_point', 'chest', from('chest', 0, 4.85, 1.9)),
   ];
 
   final model = MonsterModel(
@@ -1025,8 +1076,64 @@ MonsterModel buildJunkApeModel(
     'sizeClass': 'huge',
     // (What its death lets go: a game can also drop them one by one.)
     'loosePieces': [for (final l in loose) l.joint],
+    // (Its outer armour, which `phase2` bursts off to bare its heart:
+    // after that clip a game keeps these joints at scale 0.)
+    'phase2Pieces': [
+      for (final l in loose)
+        if (junkApeSheds(l.joint)) l.joint,
+    ],
+    'weakPoint': 'weak_point',
+    // (What a game can knock off it part by part, the same way.)
+    'parts': [
+      for (final (id, label, at) in _parts)
+        {
+          'id': id,
+          'label': label,
+          'at': at,
+          'pieces': [
+            for (final l in loose)
+              if (_partOf(l) == id) l.joint,
+          ],
+        },
+    ],
   });
   return model;
+}
+
+/// Whether loose joint [joint] is outer armour, shed in its second
+/// phase: the chest and belly plates, the shoulder caps, the plates down
+/// the sides of its back and its flanks.
+bool junkApeSheds(String joint) => const [
+  'p_pec_',
+  'p_rib_',
+  'p_shoulder_cap_',
+  'p_back_side_',
+  'p_flank_',
+].any(joint.startsWith);
+
+/// The parts a game can damage: (id, label, the attach point to aim at).
+const _parts = <(String, String, String)>[
+  ('head', 'Head', 'head'),
+  ('chest', 'Chest armour', 'chest'),
+  ('back', 'Back and spikes', 'back'),
+  ('arm_L', 'Left arm', 'fist_L'),
+  ('arm_R', 'Right arm', 'fist_R'),
+  ('leg_L', 'Left leg', 'hips'),
+  ('leg_R', 'Right leg', 'hips'),
+];
+
+String _partOf(_Loose l) {
+  final j = l.parent;
+  if (j == 'head' || j == 'jaw') return 'head';
+  for (final s in ['L', 'R']) {
+    if (j == 'shoulder_$s' || j == 'elbow_$s' || j == 'fist_$s') {
+      return 'arm_$s';
+    }
+    if (j == 'hip_$s' || j == 'knee_$s' || j == 'foot_$s') return 'leg_$s';
+  }
+  return l.joint.startsWith('p_pec_') || l.joint.startsWith('p_rib_')
+      ? 'chest'
+      : 'back';
 }
 
 const junkApePaint = 0xFFE9B31F;
@@ -1092,18 +1199,25 @@ MonsterClip _bake(
     o[i * 4 + 3] = q.w;
   }
 
-  final falls = mv.id == 'ko';
+  // (Its death lets everything go; its second phase bursts the outer
+  // armour off, sooner and further.)
+  final burst = mv.id == 'phase2';
+  final falls = mv.id == 'ko' || burst;
+  final going = [
+    for (final l in loose)
+      if (!burst || junkApeSheds(l.joint)) l,
+  ];
   // A piece's fall: when it lets go, how long it flies, where it comes
   // to lie (flat on the ground) and turned how.
   final drop =
       <_Loose, (double, double, Vector3, Quaternion, Vector3, Quaternion)>{};
   if (falls) {
-    for (final j in loose) {
+    for (final j in going) {
       rot[j.joint] = Float32List((n + 1) * 4);
       places[j.joint] = Float32List((n + 1) * 3);
     }
-    for (final (k, l) in loose.indexed) {
-      final go = 0.55 + 1.55 * _hash(k, 1);
+    for (final (k, l) in going.indexed) {
+      final go = burst ? 0.62 + 0.3 * _hash(k, 1) : 0.55 + 1.55 * _hash(k, 1);
       final fly = 0.55 + 0.35 * _hash(k, 2);
       final f = _aboveGround(rig, mv.pose(go), low);
       final t0 = f.turn[l.parent]!;
@@ -1113,7 +1227,7 @@ MonsterClip _bake(
       if (out.length < 0.2) out.setValues(_hash(k, 3) - 0.5, 0, -1);
       out.normalize();
       final side = Vector3(out.z, 0, -out.x) * (_hash(k, 4) - 0.5);
-      final far = 0.8 + 2.4 * _hash(k, 5);
+      final far = burst ? 3.5 + 3.5 * _hash(k, 5) : 0.8 + 2.4 * _hash(k, 5);
       final thin = quatTurn(t0, l.thin);
       final flat = _arc(thin, Vector3(0, thin.y >= 0 ? 1 : -1, 0)) * t0;
       final t1 =
