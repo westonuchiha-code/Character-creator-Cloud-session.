@@ -343,16 +343,21 @@ const _stShaftZ = 0.068;
   const z = _stShaftZ;
   Vector3 at(double y, [double dz = 0, double x = 0]) => Vector3(x, y, z + dz);
 
+  // A bent rod. (No end faces at its bends, where two would lie nearly
+  // flat on each other: only its far end is closed, by a little dome.)
   void path(List<(Vector3, double)> pts, int slot, {int sides = 8}) {
-    for (var i = 1; i < pts.length; i++) {
+    final (last, lr) = pts.last;
+    final way = (last - pts[pts.length - 2].$1).normalized();
+    final all = [...pts, (last + way * lr * 0.5, lr * 0.1)];
+    for (var i = 1; i < all.length; i++) {
       b.rod(
-        pts[i - 1].$1,
-        pts[i].$1,
-        pts[i - 1].$2,
+        all[i - 1].$1,
+        all[i].$1,
+        all[i - 1].$2,
         slot,
-        r2: pts[i].$2,
+        r2: all[i].$2,
         sides: sides,
-        caps: i == 1 || i == pts.length - 1,
+        caps: false,
       );
     }
   }
@@ -365,13 +370,13 @@ const _stShaftZ = 0.068;
         case 'crook':
           path([
             (at(neck), 0.0125),
-            (at(-0.024, -0.002), 0.0125),
-            (at(-0.006, -0.014), 0.0125),
-            (at(0, -0.034), 0.0125),
+            (at(-0.028, -0.002), 0.0125),
+            (at(-0.009, -0.013), 0.0125),
+            (at(0, -0.036), 0.0125),
             (at(0, -0.1), 0.0125),
-            (at(-0.008, -0.12), 0.0125),
-            (at(-0.028, -0.134), 0.0125),
-            (at(-0.056, -0.136), 0.0115),
+            (at(-0.011, -0.123), 0.0122),
+            (at(-0.032, -0.137), 0.0118),
+            (at(-0.058, -0.14), 0.0112),
           ], _wrap);
         case 'derby':
           path([(at(neck), 0.013), (at(-0.006), 0.0135)], _wrap);
@@ -437,95 +442,92 @@ const _stShaftZ = 0.068;
     _ => 0.03,
   };
   final top = neck, end = -len + foot;
+  // (how far up the shaft the foot reaches)
+  final under = switch (tip.id) {
+    'quad' => 0.03,
+    'ball' => 0.012,
+    'rubber' => 0.022,
+    _ => 0.02,
+  };
   b.with_(
     () => b.tagged(WeaponSlot.shaft, () {
-      b.rod(at(top + 0.006), at(top - 0.012), r * 1.4, _metal, sides: 8);
-      // (Hidden joints have no end faces: a collar, a ring or the foot
-      // covers them, and two flat on each other sort badly.)
-      final from = top - 0.009;
-      final span = from - end;
+      // (Nothing runs on inside its neighbour: each piece stops where the
+      // next begins, without a face there, or they sort badly.)
+      b.rod(at(top), at(top - 0.014), r * 1.4, _metal, sides: 8);
+      final from = top - 0.014;
+      final to = end + under;
+      final span = from - to;
+      void bar(double a, double c, double r1, int slot, [double? r2]) =>
+          b.rod(at(a), at(c), r1, slot, r2: r2 ?? r1, sides: 8, caps: false);
       switch (shaft.id) {
         case 'bamboo':
           const n = 5;
           for (var i = 0; i < n; i++) {
             final a = from - span * i / n, c = from - span * (i + 1) / n;
-            b.rod(
-              at(a),
-              at(c + 0.008),
-              r * 1.08,
-              _main,
-              r2: r,
-              sides: 8,
-              caps: false,
-            );
-            b.rod(at(c + 0.008), at(c), r * 1.3, _second, sides: 8);
+            final ring = i < n - 1 ? 0.008 : 0.0;
+            final mid = (a + c + ring) / 2;
+            bar(a, mid, r * 1.08, _main, r * 1.04);
+            bar(mid, c + ring, r * 1.04, _main, r);
+            if (ring > 0) {
+              b.rod(at(c + ring), at(c), r * 1.3, _second, sides: 8);
+            }
           }
         case 'twist':
-        case 'candy':
-          final n = shaft.id == 'twist' ? 22 : 9;
+          // (two strands side by side, turning on down the stick)
+          const n = 22;
+          Vector3 strand(int i) {
+            final t = i * math.pi / 7;
+            return Vector3(math.cos(t), 0, math.sin(t)) * (r * 0.62);
+          }
           for (var i = 0; i < n; i++) {
             final a = from - span * i / n, c = from - span * (i + 1) / n;
-            // (a twist: each short length a flat bar turned on from the
-            // last; candy: broad round bands)
-            if (shaft.id == 'candy') {
+            for (final (side, slot) in [(1.0, _main), (-1.0, _second)]) {
               b.rod(
-                at(a),
-                at(c),
-                r,
-                i.isEven ? _main : _second,
-                sides: 8,
-                caps: false,
-              );
-            } else {
-              final t = i * math.pi / 7;
-              final o = Vector3(math.cos(t), 0, math.sin(t)) * (r * 0.42);
-              final t2 = (i + 1) * math.pi / 7;
-              final o2 = Vector3(math.cos(t2), 0, math.sin(t2)) * (r * 0.42);
-              b.rod(
-                at(a) + o,
-                at(c) + o2,
-                r * 0.66,
-                _main,
-                sides: 6,
-                caps: false,
-              );
-              b.rod(
-                at(a) - o,
-                at(c) - o2,
-                r * 0.66,
-                _second,
+                at(a) + strand(i) * side,
+                at(c) + strand(i + 1) * side,
+                r * 0.6,
+                slot,
                 sides: 6,
                 caps: false,
               );
             }
+          }
+        case 'candy':
+          const n = 9;
+          for (var i = 0; i < n; i++) {
+            bar(
+              from - span * i / n,
+              from - span * (i + 1) / n,
+              r,
+              i.isEven ? _main : _second,
+            );
           }
         case 'folding':
           const n = 4;
           for (var i = 0; i < n; i++) {
-            final a = from - span * i / n, c = from - span * (i + 1) / n;
-            final k = 1.12 - 0.08 * i;
-            b.rod(
-              at(a),
-              at(c),
-              r * k,
-              i.isEven ? _main : _second,
-              sides: 8,
-              caps: false,
-            );
+            final a = from - span * i / n - (i > 0 ? 0.012 : 0);
+            final c = from - span * (i + 1) / n + (i < n - 1 ? 0.012 : 0);
+            final k = r * (1.12 - 0.08 * i);
+            final slot = i.isEven ? _main : _second;
+            final mid = (a + c) / 2;
+            bar(a, mid, k, slot);
+            bar(mid, c, k, slot);
             if (i > 0) {
-              b.rod(at(a + 0.012), at(a - 0.012), r * 1.4, _metal, sides: 8);
+              b.rod(at(a + 0.024), at(a), r * 1.4, _metal, sides: 8);
             }
           }
         default:
-          b.rod(
-            at(from),
-            at(end),
-            r * 1.12,
-            _main,
-            r2: r * 0.92,
-            sides: 8,
-            caps: false,
-          );
+          const n = 8;
+          double thick(int i) => r * (1.12 - 0.2 * i / n);
+          for (var i = 0; i < n; i++) {
+            bar(
+              from - span * i / n,
+              from - span * (i + 1) / n,
+              thick(i),
+              _main,
+              thick(i + 1),
+            );
+          }
       }
     }),
     remap: _as(_main, so.material()),
