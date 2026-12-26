@@ -403,6 +403,14 @@ void main() {
       ((road.gameData['back'] as Map)['cannotFit'] as Map).keys,
       containsAll(['camper', 'showVan', 'campKit', 'soundWall']),
     );
+    // (The Kei Truck has room in its bed: what it cannot take says the
+    // true reason, its open bed, not a lack of room.)
+    final truck = buildCarModel(_car('keiTruck', 'none'));
+    final why =
+        ((truck.gameData['back'] as Map)['cannotFit'] as Map)['showVan']
+            as String;
+    expect(why, contains('open bed'));
+    expect(why, isNot(contains('No room')));
   });
 
   test('a box back and a wing on the tail say they do not go together', () {

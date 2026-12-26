@@ -340,7 +340,17 @@ String? fitBack(BackFit f, CarMounts m) {
   }
   if (!f.places.contains(BackPlace.cabin)) return 'Needs an open bed';
   final r = cabinBack(m.cabin);
-  if (r == null) return 'No room behind the front seats';
+  if (r == null) {
+    // (A body whose back is an open bed: room enough, but no walls or
+    // roof round it.)
+    if (bedBack(m) != null) {
+      return f == BackFit.showVan
+          ? 'Its padded walls and ceiling need a closed back: '
+                'this body\'s back is an open bed'
+          : 'Goes inside a closed back: this body\'s back is an open bed';
+    }
+    return 'No room behind the front seats';
+  }
   if (r.length + 1e-9 < f.length) {
     return 'Needs ${_m(f.length)} behind the front seats '
         '(here: ${_m(r.length)})';
