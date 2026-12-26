@@ -29,6 +29,8 @@ import 'body_spec.dart';
 import 'face_glb.dart';
 import 'face_paint.dart';
 import 'head_glb.dart' show RBin, rPng;
+import 'ps2_paint.dart';
+import 'ps2_shape.dart';
 
 const _parents = {
   'spine': 'hips', 'chest': 'spine', 'neck': 'chest', 'head': 'neck', //
@@ -186,11 +188,17 @@ RealisticBodyExport exportRealisticBody(
 }) {
   final body = RealisticBody.build(design);
   final s = body.spec;
-  final pics =
-      pictures != null &&
-          pictures.sex == design.sex &&
-          pictures.stubble == design.stubble &&
-          pictures.face == design.face
+  // The low-poly figure: one piece, one small picture.
+  final low = body.ps2;
+  final lowPicture = low == null
+      ? null
+      : Ps2Picture.of(low, design.face, size: picture >= 512 ? 512 : 256);
+  final pics = low != null
+      ? null
+      : pictures != null &&
+            pictures.sex == design.sex &&
+            pictures.stubble == design.stubble &&
+            pictures.face == design.face
       ? pictures
       : RealisticPictures.paint(
           design.sex,
@@ -202,12 +210,21 @@ RealisticBodyExport exportRealisticBody(
   final bind = realisticBind(s);
   final bin = RBin();
   final images = [
-    {
-      'name': 'skin',
-      'mimeType': 'image/png',
-      'bufferView': bin.image(rPng(pics.skin, pics.size, pics.size)),
-    },
-    if (body.worn.isNotEmpty)
+    if (lowPicture != null)
+      {
+        'name': 'body',
+        'mimeType': 'image/png',
+        'bufferView': bin.image(
+          _pngRgb(lowPicture.rgba, lowPicture.size, lowPicture.size),
+        ),
+      },
+    if (pics != null)
+      {
+        'name': 'skin',
+        'mimeType': 'image/png',
+        'bufferView': bin.image(rPng(pics.skin, pics.size, pics.size)),
+      },
+    if (pics != null && body.worn.isNotEmpty)
       {
         'name': 'under',
         'mimeType': 'image/png',
@@ -232,8 +249,9 @@ RealisticBodyExport exportRealisticBody(
   final painter = RFacePainter.of(design.face, design.sex);
   const side = RFacePainter.size;
   final faceTextures = <String, int>{};
+  if (low != null) faces = false;
   final moodSet = faces ? moodFaceSet(faceSets) : null;
-  {
+  if (low == null) {
     final seen = <Uint8List, int>{};
     final list = faces
         ? realisticFaceList(faceSets, moodSet)
@@ -274,12 +292,15 @@ RealisticBodyExport exportRealisticBody(
   }
   final faceMaterial = body.worn.isNotEmpty ? 2 : 1;
   final materials = [
-    material('skin', 0),
-    if (body.worn.isNotEmpty) material('under', 1, cut: true),
-    material('face', faceTextures['face_neutral']!),
+    if (low != null) material('body', 0),
+    if (low == null) ...[
+      material('skin', 0),
+      if (body.worn.isNotEmpty) material('under', 1, cut: true),
+      material('face', faceTextures['face_neutral']!),
+    ],
   ];
   final gearMaterial = <RPage, int>{};
-  if (design.face.glasses) {
+  if (design.face.glasses && low == null) {
     gearMaterial[RPage.glasses] = materials.length;
     images.add({
       'name': 'glasses',
@@ -526,6 +547,27 @@ RealisticBodyExport exportRealisticBody(
       'kind': 'character',
       'style': 'realistic',
       'model': RealisticDesign.model,
+      // The low-poly figure: its clothes are its skin (one mesh,
+      // `body`, on one picture, `body`), its hands mittens.
+      if (low != null && lowPicture != null) ...{
+        'look': 'lowPoly',
+        'outfit': low.outfit.name,
+        'hands': 'mitten',
+        'texture': {
+          'material': 'body',
+          'size': [lowPicture.size, lowPicture.size],
+          // Where each part is in the picture (x, y, width, height, in
+          // texels): the face is the middle of `head`.
+          'pieces': {
+            for (final sh in low.sheets)
+              if (!sh.twin)
+                sh.name: [
+                  for (final v in [sh.rect.x, sh.rect.y, sh.rect.w, sh.rect.h])
+                    (v * lowPicture.size / PAtlas.size).round(),
+                ],
+          },
+        },
+      },
       'body': design.sex.name,
       'units': 'metres',
       'up': '+Y',
@@ -559,46 +601,47 @@ RealisticBodyExport exportRealisticBody(
       ],
       // The face: the mesh `body_face` on the `face` material; put
       // another of the face pictures on it to change the expression.
-      'faceMaterial': 'face',
-      'faces': {
-        if (moodSet != null)
-          ...facetFacesExtras(
-            faceTextures,
-            side,
-            moodSet,
-            faceSets,
-            design.name,
-          )
-        else ...{
-          'material': 'face',
-          'default': 'face_neutral',
-          'size': [side, side],
-          'textures': faceTextures,
-        },
-        'node': 'body_face',
-        // The whole head the face starts from, and how old it looks
-        // (young, adult, older, elderly: a marker for a game).
-        if (design.face.head != null)
-          'head': {
-            'index': design.face.head,
-            'age': RFaceArt.headAges[design.face.head!].name,
+      if (low == null) 'faceMaterial': 'face',
+      if (low == null)
+        'faces': {
+          if (moodSet != null)
+            ...facetFacesExtras(
+              faceTextures,
+              side,
+              moodSet,
+              faceSets,
+              design.name,
+            )
+          else ...{
+            'material': 'face',
+            'default': 'face_neutral',
+            'size': [side, side],
+            'textures': faceTextures,
           },
-        if (moodSet != null) ...{
-          ...realisticFaceSetsJson(),
-          // The pictures' layers, each laid out as the face's picture
-          // is: `bare` (the face with no eyes, mouth or brows), an eyes
-          // tile, a mouth tile, `brows`, then `over` (what is worn on
-          // it). The atlases are 4 x 4 tiles of the face's size, in the
-          // order of `eyes`, `mouths` and `speech`.
-          'layers': {
-            'order': ['bare', 'mouth', 'eyes', 'brows', 'over'],
-            'tile': [side, side],
-            'textures': layers,
+          'node': 'body_face',
+          // The whole head the face starts from, and how old it looks
+          // (young, adult, older, elderly: a marker for a game).
+          if (design.face.head != null)
+            'head': {
+              'index': design.face.head,
+              'age': RFaceArt.headAges[design.face.head!].name,
+            },
+          if (moodSet != null) ...{
+            ...realisticFaceSetsJson(),
+            // The pictures' layers, each laid out as the face's picture
+            // is: `bare` (the face with no eyes, mouth or brows), an eyes
+            // tile, a mouth tile, `brows`, then `over` (what is worn on
+            // it). The atlases are 4 x 4 tiles of the face's size, in the
+            // order of `eyes`, `mouths` and `speech`.
+            'layers': {
+              'order': ['bare', 'mouth', 'eyes', 'brows', 'over'],
+              'tile': [side, side],
+              'textures': layers,
+            },
           },
         },
-      },
       'attachPoints': facetAttachNames,
-      'textureSize': pics.size,
+      'textureSize': lowPicture?.size ?? pics!.size,
       'paintedLight': paintedLight,
       'animationFps': 30,
       if (clips.isNotEmpty) 'clips': {for (final c in clips) c.name: c.extras},

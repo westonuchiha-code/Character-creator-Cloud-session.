@@ -1,0 +1,1058 @@
+// The low-poly figures' one picture (`ps2_shape.dart`), painted as the
+// early 2000s painted theirs: small, soft, every fold, seam, pocket,
+// lace and print brushed in, and the light itself (the shade under a
+// hem, the turn of a sleeve) painted with them. Nothing in it is a
+// photograph of cloth; the face is the face painter's own
+// (`face_paint.dart`), laid round the head.
+import 'dart:math' as math;
+import 'dart:typed_data';
+
+import 'body_figure.dart';
+import 'face_look.dart';
+import 'face_paint.dart';
+import 'ps2_shape.dart';
+
+typedef _Rgb = (double, double, double);
+
+_Rgb _mix(_Rgb a, _Rgb b, double t) {
+  final k = t.clamp(0.0, 1.0);
+  return (
+    a.$1 + (b.$1 - a.$1) * k,
+    a.$2 + (b.$2 - a.$2) * k,
+    a.$3 + (b.$3 - a.$3) * k,
+  );
+}
+
+_Rgb _mul(_Rgb a, double k) => (a.$1 * k, a.$2 * k, a.$3 * k);
+
+double _hash(int x, int y) {
+  var h = (x * 374761393 + y * 668265263) & 0x7fffffff;
+  h = ((h ^ (h >> 13)) * 1274126177) & 0x7fffffff;
+  return ((h ^ (h >> 16)) & 0xffff) / 65535.0;
+}
+
+// Smooth noise, 0-1.
+double _noise(double x, double y) {
+  final x0 = x.floor(), y0 = y.floor();
+  final fx = x - x0, fy = y - y0;
+  final sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
+  final a = _hash(x0, y0), b = _hash(x0 + 1, y0);
+  final c = _hash(x0, y0 + 1), d = _hash(x0 + 1, y0 + 1);
+  return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+}
+
+double _fbm(double x, double y) =>
+    0.57 * _noise(x, y) +
+    0.29 * _noise(x * 2.1 + 7, y * 2.1 + 3) +
+    0.14 * _noise(x * 4.3 + 1, y * 4.3 + 9);
+
+double _seg(double px, double py, double ax, double ay, double bx, double by) {
+  final dx = bx - ax, dy = by - ay;
+  final l = dx * dx + dy * dy;
+  final t = l == 0
+      ? 0.0
+      : (((px - ax) * dx + (py - ay) * dy) / l).clamp(0.0, 1.0);
+  final ex = px - ax - dx * t, ey = py - ay - dy * t;
+  return math.sqrt(ex * ex + ey * ey);
+}
+
+// How far inside a box (negative: inside).
+double _box(double px, double py, double cx, double cy, double hx, double hy) {
+  final dx = (px - cx).abs() - hx, dy = (py - cy).abs() - hy;
+  final ox = math.max(dx, 0.0), oy = math.max(dy, 0.0);
+  return math.sqrt(ox * ox + oy * oy) + math.min(math.max(dx, dy), 0.0);
+}
+
+// How far from a shape's edge (negative: inside it).
+double _poly(List<double> v, double px, double py) {
+  final n = v.length ~/ 2;
+  var d = double.infinity;
+  var inside = false;
+  for (var i = 0, j = n - 1; i < n; j = i++) {
+    final ax = v[i * 2], ay = v[i * 2 + 1];
+    final bx = v[j * 2], by = v[j * 2 + 1];
+    d = math.min(d, _seg(px, py, ax, ay, bx, by));
+    if ((ay > py) != (by > py) && px < (bx - ax) * (py - ay) / (by - ay) + ax) {
+      inside = !inside;
+    }
+  }
+  return inside ? -d : d;
+}
+
+// A place on a sheet as the painter sees it.
+class _At {
+  late PSheet sheet;
+
+  /// Across and down its piece (0-1), and its row counted with its part.
+  double u = 0, v = 0, row = 0;
+
+  /// What its column and row are on the figure.
+  double col = 0, rowP = 0;
+
+  /// Where it is and which way it faces.
+  double x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0;
+}
+
+/// A low-poly figure's picture.
+class Ps2Picture {
+  Ps2Picture(this.size, this.rgba);
+  final int size;
+
+  /// [size] by [size], RGBA (all of it opaque).
+  final Uint8List rgba;
+
+  static final _made = <String, Ps2Picture>{};
+
+  /// The picture of [model] with the face [look], [size] texels a side
+  /// (512, or 256 for a console of the time). Kept: it is the same
+  /// however the body's sliders stand.
+  static Ps2Picture of(Ps2Model model, RFaceLook look, {int size = 512}) {
+    final key = '${model.sex.name} ${model.outfit.name} ${look.key} $size';
+    if (_made.length > 6) _made.clear();
+    return _made.putIfAbsent(
+      key,
+      () => Ps2Picture(size, _Ps2Painter(model, look).paint(size)),
+    );
+  }
+}
+
+class _Ps2Painter {
+  _Ps2Painter(this.m, this.look)
+    : f = m.f,
+      face = RFacePainter.of(look, m.sex) {
+    skin = face.skin;
+    front = face.picture(RFaceParts.rest);
+  }
+
+  final Ps2Model m;
+  final RFaceLook look;
+  final RFigure f;
+  final RFacePainter face;
+  late final _Rgb skin;
+  late final Uint8List front;
+
+  bool get hoodie => m.hoodie;
+  double get s => f.height / (f.female ? 1.66 : 1.78);
+
+  // ------------------------------------------------------------ paints
+
+  // Skin, [l] lit (1: full light).
+  _Rgb skinLit(double l) {
+    final shade = (skin.$1 * 0.6, skin.$2 * 0.5, skin.$3 * 0.47);
+    final light = (
+      math.min(1.0, skin.$1 * 1.08),
+      math.min(1.0, skin.$2 * 1.07),
+      math.min(1.0, skin.$3 * 1.05),
+    );
+    return l <= 1
+        ? _mix(shade, skin, ((l - 0.55) / 0.45).clamp(0.0, 1.0))
+        : _mix(skin, light, (l - 1) / 0.1);
+  }
+
+  // The painted light on a surface facing (nx, ny, nz): from above and
+  // a little in front, the same seen from behind.
+  static double lit(_At p) =>
+      (0.79 + 0.14 * p.ny + 0.12 * p.nz.abs() - 0.08 * p.nx.abs()).clamp(
+        0.5,
+        1.06,
+      );
+
+  // A crease: a dark line [w] wide at distance [d], a lighter edge
+  // beside it.
+  static double crease(double d, double w, [double deep = 0.16]) =>
+      -deep * rBell(d, w) + deep * 0.45 * rBell(d - 1.7 * w, w);
+
+  _Rgb get denim => hoodie ? (0.47, 0.58, 0.72) : (0.42, 0.59, 0.8);
+  _Rgb get denimLight => hoodie ? (0.74, 0.81, 0.89) : (0.74, 0.85, 0.95);
+  _Rgb get denimDark => hoodie ? (0.24, 0.31, 0.44) : (0.2, 0.31, 0.5);
+
+  // Denim at a place: how faded ([fade] 0-1) and how lit.
+  _Rgb denimAt(double fade, double l, double x, double y) {
+    final grain = _fbm(x * 260, y * 60) - 0.5;
+    var c = fade >= 0
+        ? _mix(denim, denimLight, fade)
+        : _mix(denim, denimDark, -fade);
+    c = _mul(c, l * (1 + 0.07 * grain));
+    return c;
+  }
+
+  // ------------------------------------------------------------ the trunk
+
+  // The jeans' top: the waistband, belt, fly, pockets ([top]: the
+  // waistband's upper edge).
+  _Rgb jeansHips(_At p, double top, {required bool belt}) {
+    final d = top - p.y;
+    final front = p.nz > 0;
+    final ax = p.x.abs();
+    final deg = _wrap(p.col);
+    var fade =
+        0.5 * rBell(deg.abs() - (front ? 35 : 150), 30) -
+        0.25 * rBell(ax, 0.02);
+    var l = lit(p);
+    // The side seams.
+    l += crease((deg.abs() - 90).abs() * 0.0028, 0.0035, 0.2);
+    if (front) {
+      // The fly: a stitched line down the middle and its curve.
+      l += crease((p.x - 0.004).abs(), 0.003, 0.2);
+      if (d > 0.03 && d < 0.15) {
+        final cx = 0.03 - 0.03 * rSmooth(0.1, 0.15, d);
+        l += crease((p.x - cx).abs(), 0.0025, 0.12);
+      }
+      // The front pockets: a curve from the waistband out to the seam.
+      final px = ax - 0.055, py = d - 0.03;
+      if (px > 0 && py > -0.005) {
+        final r = math.sqrt(px * px / (0.1 * 0.1) + py * py / (0.07 * 0.07));
+        l += crease((r - 1).abs() * 0.07, 0.004, 0.22);
+        if (r < 1) fade -= 0.12;
+      }
+      // Whiskers from the crotch.
+      final w = math.sin((p.x.abs() * 0.9 + d * 1.6) * 150);
+      fade += 0.22 * math.pow(math.max(0.0, w), 5) * rSmooth(0.06, 0.14, d);
+    } else {
+      // The yoke and the back pockets.
+      final yoke = 0.045 + 0.035 * (1 - ax / 0.16).clamp(0.0, 1.0);
+      l += crease((d - yoke).abs(), 0.003, 0.2);
+      l += crease(p.x.abs(), 0.003, 0.18);
+      final pk = _poly(
+        const [-0.045, 0, 0.045, 0, 0.045, 0.07, 0, 0.095, -0.045, 0.07],
+        ax - 0.085,
+        d - 0.085 - 0.012 * (ax - 0.085) / 0.045,
+      );
+      l += crease(pk.abs(), 0.003, 0.24);
+      if (pk < -0.008) {
+        l += crease((pk + 0.012).abs(), 0.002, 0.08);
+        fade += 0.18;
+      }
+    }
+    var c = denimAt(fade, l, p.x + (front ? 0 : 3), p.y);
+    // The waistband.
+    const band = 0.034;
+    if (d < band) {
+      c = denimAt(0.1, l * (0.92 + 0.1 * rBell(d - band / 2, 0.012)), p.x, p.y);
+      if (belt) {
+        // A dark belt in its loops, a silver buckle.
+        if (d > 0.005 && d < band - 0.004) {
+          final sheen = 0.5 + 0.5 * rBell(d - 0.012, 0.007);
+          c = _mul((0.13, 0.11, 0.1), l * (0.7 + 0.6 * sheen));
+          // (Its holes' side: a stitched edge.)
+          c = _mul(c, 1 + crease((d - band + 0.008).abs(), 0.002, 0.3));
+        }
+        final loop = [
+          22.0,
+          80.0,
+          150.0,
+        ].map((a) => (deg.abs() - a).abs()).reduce(math.min);
+        if (loop * 0.0026 < 0.006 && !(front && ax < 0.03)) {
+          c = denimAt(0.25, l * (loop * 0.0026 < 0.004 ? 1.02 : 0.7), p.x, p.y);
+        }
+        if (front) {
+          final frame = _box(p.x, d, 0, band / 2, 0.026, 0.017);
+          if (frame < 0) {
+            final inner = _box(p.x, d, 0, band / 2, 0.016, 0.009);
+            c = inner < 0
+                ? (0.16, 0.14, 0.13)
+                : _mix(
+                    (0.52, 0.55, 0.6),
+                    (0.95, 0.96, 0.98),
+                    0.5 +
+                        0.5 * math.sin((p.x * 60 - d * 90)) +
+                        0.4 * rBell(d - 0.006, 0.004),
+                  );
+            // The prong.
+            if (_seg(p.x, d, -0.014, band / 2, 0.02, band / 2) < 0.003) {
+              c = (0.86, 0.88, 0.9);
+            }
+          } else if (frame < 0.003) {
+            c = _mul(c, 0.55);
+          }
+        }
+      } else {
+        // A button, belt loops.
+        if (front && _seg(p.x, d, 0.012, band / 2, 0.012, band / 2) < 0.006) {
+          c = (0.6, 0.55, 0.42);
+        }
+      }
+      c = _mul(c, 1 + crease((d - band).abs(), 0.0025, 0.3));
+    }
+    return c;
+  }
+
+  static double _wrap(double deg) {
+    var d = deg % 360;
+    if (d > 180) d -= 360;
+    return d;
+  }
+
+  // The hoodie's own print: big, blocky, dark (a bolt between two
+  // chevrons over a broken bar; no letters).
+  static const _bolt = <double>[
+    -0.12, 1.0, 0.46, 1.0, 0.1, 0.2, 0.5, 0.2, -0.36, -1.0, -0.04, -0.12, //
+    -0.46, -0.12,
+  ];
+  static const _chevron = <double>[
+    0.62, 0.86, 0.9, 0.86, 1.2, 0.0, 0.9, -0.86, 0.62, -0.86, 0.9, 0.0, //
+  ];
+
+  // How far from the print's edge (negative: in it), in its own units.
+  double printAt(double gx, double gy) {
+    var d = _poly(_bolt, gx, gy);
+    d = math.min(d, _poly(_chevron, gx.abs(), gy));
+    for (final cx in const [-0.78, 0.0, 0.78]) {
+      d = math.min(d, _box(gx, gy, cx, -1.33, 0.32, 0.11));
+    }
+    return d;
+  }
+
+  _Rgb trunkHoodie(_At p) {
+    final nk = f.neckY, sh = f.shoulderY, ch = f.chestY;
+    final sp = f.spineY, hp = f.hipsY;
+    final front = p.nz > 0;
+    final ax = p.x.abs();
+    final deg = _wrap(p.col);
+    final band = m.marks['band']! + 0.0, hem = m.marks['hem']! + 0.0;
+    if (p.row >= hem + 1) {
+      // The jeans under its band, in its shade.
+      final c = jeansHips(p, hp + 0.02, belt: false);
+      return _mul(c, 0.5 + 0.35 * rSmooth(hem + 1.2, hem + 2, p.row));
+    }
+    if (p.row >= hem) return (0.2, 0.2, 0.22);
+    const grey = (0.8, 0.81, 0.83), dark = (0.4, 0.42, 0.47);
+    var l = lit(p);
+    if (p.row < 1) return _mul(dark, 0.5);
+    // Soft folds: it hangs from the shoulders and blouses on its band.
+    final hang = _fbm(p.x * 9 + (front ? 0 : 5), p.y * 3.2);
+    l += 0.16 * (hang - 0.5);
+    final pleat =
+        math.sin(deg * 0.23 + 4 * _noise(deg * 0.02, 3)) *
+        rSmooth(m.hoodieHem + 0.24, m.hoodieHem + 0.06, p.y);
+    l += 0.09 * pleat;
+    // The folds from the armpits.
+    for (final sx in const [1.0, -1.0]) {
+      final d = _seg(p.x, p.y, sx * 0.17, sh - 0.11, sx * 0.07, sp + 0.03);
+      l += crease(d, 0.012, 0.11) * (front ? 1 : 0.6);
+    }
+    var c = grey;
+    // The raglan sleeves' top: darker past the line from the neck to
+    // the armpit.
+    final ax0 = f.neck.$1 * f.headH + 0.03, ay0 = nk + 0.01;
+    final bx0 = f.shoulderX + 0.012, by0 = sh - 0.105;
+    final side =
+        (bx0 - ax0) * (p.y - ay0) - (by0 - ay0) * (ax - ax0); // > 0: sleeve
+    final dl = _seg(ax, p.y, ax0, ay0, bx0, by0);
+    if (p.row >= 2 && side > 0 && p.y > by0 - 0.01) c = dark;
+    if (p.row >= 2) l += crease(dl, 0.003, 0.22);
+    if (p.row < 2) {
+      // The hood's rim round the neck.
+      l += 0.05 - 0.2 * rSmooth(1.75, 2.0, p.row) * (front ? 1 : 0.3);
+      l += crease((p.row - 1.12).abs() * 0.03, 0.003, 0.18);
+    } else if (front) {
+      // The drawstrings.
+      for (final sx in const [1.0, -1.0]) {
+        final top = nk - 0.05, end = ch + 0.015;
+        final d = _seg(p.x, p.y, sx * 0.03, top, sx * 0.043, end);
+        if (d < 0.0042) {
+          c = p.y < end + 0.016 ? (0.3, 0.31, 0.34) : (0.95, 0.95, 0.94);
+          l = 1;
+        } else if (d < 0.009) {
+          l -= 0.16 * (1 - (d - 0.0042) / 0.0048);
+        }
+      }
+      // The print on the chest.
+      final gy0 = (ch + sp) / 2 + 0.075, gs = 0.094 * s;
+      final g = printAt(p.x / gs, (p.y - gy0) / gs);
+      if (g < 0) {
+        final worn = _fbm(p.x * 70, p.y * 70);
+        c = _mix((0.13, 0.14, 0.18), grey, worn > 0.78 ? 0.35 : 0);
+        l = 0.96 + 0.3 * (l - 0.96);
+      } else if (g < 0.075) {
+        c = (0.96, 0.96, 0.97);
+      } else if (g < 0.13) {
+        c = (0.2, 0.21, 0.25);
+      }
+      // The pouch pocket.
+      final y0 = m.hoodieHem + 0.058, y1 = m.hoodieHem + 0.2;
+      final pk = _poly(
+        [
+          -0.15,
+          y0,
+          0.15,
+          y0,
+          0.15,
+          y0 + 0.05,
+          0.085,
+          y1,
+          -0.085,
+          y1,
+          -0.15,
+          y0 + 0.05,
+        ],
+        p.x,
+        p.y,
+      );
+      if (pk < 0) l += 0.03;
+      l += crease(pk.abs(), 0.0035, 0.26);
+      // (Its openings: a shadow inside each slanted side.)
+      final open = _seg(ax, p.y, 0.15, y0 + 0.05, 0.085, y1);
+      if (pk < 0 && open < 0.02) l -= 0.3 * (1 - open / 0.02);
+      if (pk > 0 && pk < 0.02 && p.y < y0 + 0.05) l -= 0.1 * (1 - pk / 0.02);
+    } else if (p.row >= 2) {
+      // The hood lying on the back.
+      final hx = p.x / 0.135,
+          hy = (p.y - (nk - 0.005)) / (nk - 0.005 - (sh - 0.115));
+      final r = math.sqrt(hx * hx + hy * hy);
+      if (hy < 0) {
+        if (r < 1) {
+          l += 0.07 - 0.1 * r * r;
+          l += crease(p.x.abs(), 0.003, 0.16);
+        } else {
+          l -= 0.26 * (1 - rSmooth(1.0, 1.3, r));
+        }
+        l += crease((r - 1).abs() * 0.1, 0.004, 0.2);
+      }
+    }
+    // Its ribbed band.
+    if (p.row >= band) {
+      l *= 0.93 + 0.07 * math.cos(deg * math.pi / 180 * 56);
+      l -= 0.05;
+    }
+    l += crease((p.row - band).abs() * 0.05, 0.004, 0.2);
+    // The shade of the arms on its sides.
+    l -=
+        0.12 *
+        rSmooth(0.75, 1, ax / (f.shoulderX + 0.03)) *
+        rSmooth(sp, ch, p.y);
+    return _mul(c, l.clamp(0.3, 1.1));
+  }
+
+  _Rgb trunkTank(_At p) {
+    final nk = f.neckY, sh = f.shoulderY, ch = f.chestY;
+    final hp = f.hipsY;
+    final front = p.nz > 0;
+    final ax = p.x.abs();
+    var l = lit(p);
+    final top = hp - 0.012;
+    final hemRow = m.marks['hem']! + 0.0, jeans = m.marks['jeans']! + 0.0;
+    if (p.row >= jeans) return jeansHips(p, top, belt: true);
+    if (p.row >= jeans - 0.5) return _mul(skinLit(l), 0.72);
+    if (p.row > hemRow && p.row < hemRow + 1) return (0.05, 0.05, 0.06);
+    // Is this the tank? Under its scooped neck, inside its armholes,
+    // its straps over the shoulders.
+    final hem = p.row <= hemRow;
+    var tank = false;
+    var edge = 1.0;
+    if (hem) {
+      final scoopY = front ? sh - 0.088 : sh - 0.05;
+      final strapIn = 0.06 * s, strapOut = 0.1 * s;
+      // The neck's scoop.
+      final t = ax / strapIn;
+      final ny = t >= 1
+          ? double.infinity
+          : scoopY + (sh + 0.03 - scoopY) * (1 - math.sqrt(1 - t * t * t));
+      // The armhole: round the shoulder, down to the armpit.
+      final ex =
+          (ax - (f.shoulderX + 0.022)) / (f.shoulderX + 0.022 - strapOut);
+      final ey = (p.y - (sh - 0.012)) / 0.098;
+      final arm = math.sqrt(ex * ex + ey * ey);
+      tank = p.y < ny && arm > 1;
+      edge = math.min((p.y - ny).abs(), (arm - 1).abs() * 0.07);
+      if (p.row < 1.2 && ax < strapIn) tank = false;
+    }
+    if (tank) {
+      // Black, its form in a soft sheen.
+      final sheen = ((l - 0.72) / 0.34).clamp(0.0, 1.0);
+      var c = _mix((0.035, 0.035, 0.045), (0.25, 0.25, 0.28), sheen * sheen);
+      // (Its bound edges and its hem.)
+      if (edge < 0.006) c = _mix(c, (0.3, 0.3, 0.33), 0.6);
+      if (p.row > hemRow - 0.6) {
+        c = _mix(c, (0.26, 0.26, 0.29), rBell(p.row - hemRow + 0.15, 0.12));
+      }
+      final fold = _fbm(p.x * 22, p.y * 60) - 0.5;
+      return _mul(c, 1 + 0.5 * fold * rSmooth(ch + 0.02, ch - 0.06, p.y));
+    }
+    // Skin.
+    if (hem) {
+      // (The tank's shade on the skin beside it.)
+      l -= 0.1 * (1 - rSmooth(0, 0.012, edge));
+      // The collarbones, the hollow of the throat.
+      if (front) {
+        l += crease(
+          _seg(ax, p.y, 0.02, nk - 0.032, 0.12, nk - 0.012),
+          0.006,
+          0.07,
+        );
+        l -= 0.07 * rBell(ax, 0.014) * rBell(p.y - (nk - 0.03), 0.014);
+      } else {
+        l -= 0.05 * rBell(ax, 0.01);
+      }
+    } else {
+      // The waist: the navel, the belly's soft line, the hips' bones;
+      // the spine's furrow behind.
+      l -= 0.1 * rSmooth(hemRow + 1.5, hemRow + 1, p.row);
+      if (front) {
+        final ny = hp + 0.058 * s;
+        final nd = math.sqrt(
+          (p.x * p.x) / (0.006 * 0.006) +
+              (p.y - ny) * (p.y - ny) / (0.011 * 0.011),
+        );
+        l -= 0.38 * (1 - rSmooth(0.5, 1.3, nd));
+        l += 0.05 * rBell(p.x, 0.012) * rBell(p.y - (ny - 0.02), 0.012);
+        l -= 0.035 * rBell(ax, 0.007) * rSmooth(ny + 0.015, ny + 0.05, p.y);
+        l += 0.035 * rBell(ax - 0.04, 0.02) * rSmooth(ny, ny + 0.06, p.y);
+        final vline = _seg(ax, p.y, 0.1, hp + 0.02, 0.045, hp - 0.03);
+        l += crease(vline, 0.008, 0.05);
+      } else {
+        l -= 0.09 * rBell(ax, 0.009);
+        l -= 0.06 * rBell(ax - 0.035, 0.012) * rBell(p.y - (hp + 0.01), 0.014);
+      }
+      l -= 0.07 * rSmooth(0.7, 1.0, ax / (m.form.trunkOutline(90, p.y).$1));
+      l -= 0.1 * rSmooth(jeans - 1.0, jeans - 0.5, p.row);
+    }
+    final warm = _fbm(p.x * 30, p.y * 30) - 0.5;
+    return skinLit(l + 0.03 * warm);
+  }
+
+  // ------------------------------------------------------------ the legs
+
+  _Rgb leg(_At p) {
+    final psi = p.col % 360;
+    final kn = f.kneeY;
+    final last = p.sheet.rows - 2;
+    if (p.row >= last) {
+      return _mul(denimDark, 0.45);
+    }
+    var l = lit(p);
+    final front = rBell(psi > 180 ? psi - 360 : psi, 50);
+    final back = rBell(psi - 180, 50);
+    final up = rSmooth(kn - 0.02, kn + 0.12, p.y);
+    // Faded where it is worn: the thighs' fronts, the knees, the seat
+    // and the calves; dark down its seams.
+    var fade =
+        0.62 * front * (0.55 + 0.45 * up) +
+        0.42 * back * rSmooth(kn + 0.05, kn + 0.3, p.y) +
+        0.3 * back * rBell(p.y - (kn - 0.17), 0.1) +
+        0.22 * front * rBell(p.y - kn, 0.05);
+    fade -= 0.4 * rBell(psi - 90, 16) + 0.45 * rBell(psi - 270, 30);
+    fade += 0.25 * (_fbm(psi * 0.05, p.y * 9) - 0.5);
+    // Brushed streaks down it.
+    fade += 0.12 * (_noise(psi * 0.45, p.y * 2.5) - 0.5);
+    // The side seam.
+    l += crease((psi - 90).abs() * 0.0018, 0.003, 0.22);
+    // Creases at the knee: in front and, deeper, behind.
+    for (final (dy, deep) in const [
+      (0.035, 0.09),
+      (-0.01, 0.12),
+      (-0.05, 0.08),
+    ]) {
+      final wob = 0.012 * math.sin(psi * 0.06 + dy * 90);
+      l +=
+          crease((p.y - kn - dy - wob).abs(), 0.007, deep) *
+          (0.5 * front + back);
+    }
+    if (hoodie) {
+      // It stacks over the shoe: folds one over the next, deeper toward
+      // the hem.
+      final deep = rSmooth(0.3 * s, 0.06 * s, p.y);
+      final wave = math.sin(
+        p.y / s * 2 * math.pi / 0.062 +
+            2.2 * _noise(psi * 0.02, p.y * 14) +
+            0.9 * math.sin(psi * math.pi / 180 * 2),
+      );
+      l += 0.17 * deep * wave;
+      fade += 0.25 * deep * math.max(0.0, wave);
+      // Its shade under the hoodie's band.
+      l -= 0.3 * rSmooth(m.hoodieHem - 0.09, m.hoodieHem, p.y);
+      // Whiskers and the hang from the seat.
+      final hang = _seg(
+        psi > 180 ? psi - 360 : psi,
+        p.y * 300,
+        -30,
+        (kn + 0.3) * 300,
+        60,
+        (kn + 0.08) * 300,
+      );
+      l += crease(hang * 0.0018, 0.012, 0.05);
+    } else {
+      // The flare's soft folds from the knee to the hem.
+      final fl = rSmooth(kn - 0.05, 0.08, p.y);
+      l +=
+          0.08 *
+          fl *
+          math.sin(psi * math.pi / 180 * 5 + 3 * _noise(psi * 0.01, 2));
+      // Whiskers across the thigh's top.
+      final w = math.sin(
+        (p.y * 1.5 + (psi > 180 ? psi - 360 : psi) * 0.0012) * 170,
+      );
+      fade +=
+          0.2 *
+          math.pow(math.max(0.0, w), 5) *
+          front *
+          rSmooth(kn + 0.2, kn + 0.32, p.y);
+      l -=
+          0.1 *
+          rSmooth(f.crotchY - 0.06, f.crotchY - 0.01, p.y) *
+          rBell(psi - 270, 60);
+    }
+    // The hem: a stitched line, a worn pale edge.
+    final hemY = (hoodie ? 0.035 : 0.022) * s;
+    l += crease((p.y - hemY - 0.018).abs(), 0.003, 0.2);
+    fade += 0.4 * rSmooth(hemY + 0.008, hemY, p.y);
+    return denimAt(fade.clamp(-1.0, 1.0), l, psi * 0.002, p.y);
+  }
+
+  // ------------------------------------------------------------ the arms
+
+  _Rgb arm(_At p) {
+    final psi = p.col % 360;
+    final t = p.rowP;
+    var l = lit(p);
+    if (hoodie) {
+      final last = p.sheet.rows - 2;
+      if (p.row >= last) return (0.16, 0.16, 0.18);
+      const dark = (0.4, 0.42, 0.47);
+      // Creases round the elbow, the sleeve bunched above its cuff.
+      for (final (at, deep) in const [(0.9, 0.08), (1.0, 0.13), (1.1, 0.09)]) {
+        final wob = 0.03 * math.sin(psi * math.pi / 180 * 2 + at * 20);
+        l += crease((t - at - wob).abs() * 0.27, 0.008, deep);
+      }
+      final bunch = rSmooth(1.4, 1.75, t) * rSmooth(1.92, 1.86, t);
+      l +=
+          0.15 *
+          bunch *
+          math.sin(t * 2 * math.pi / 0.12 + 2.5 * _noise(psi * 0.02, t * 5));
+      l += 0.08 * (_fbm(psi * 0.03, t * 3) - 0.5);
+      // The seam along it.
+      l += crease((psi - 270).abs() * 0.0013, 0.003, 0.12);
+      if (p.row >= last - 1) {
+        // The ribbed cuff.
+        l *= 0.9 + 0.1 * math.cos(psi * math.pi / 180 * 22);
+        l -= 0.04;
+      }
+      l += crease((p.row - (last - 1)).abs() * 0.03, 0.004, 0.22);
+      return _mul(dark, l.clamp(0.3, 1.15) / 0.9);
+    }
+    // A bare arm: rounder in the light, the elbow and its crease.
+    l -= 0.07 * rBell(psi - 270, 60);
+    l -= 0.06 * rBell(psi - 180, 30) * rBell(t - 1.02, 0.06);
+    l += crease((t - 0.97).abs() * 0.25, 0.006, 0.05) * rBell(psi % 360, 50);
+    l += 0.03 * rBell(psi - 60, 40) * rBell(t - 0.45, 0.25);
+    l -= 0.05 * rSmooth(1.9, 2.0, t);
+    return skinLit(l + 0.03 * (_fbm(psi * 0.05, t * 6) - 0.5));
+  }
+
+  // A mitten: the back of the hand and the palm, the fingers only
+  // painted lines.
+  _Rgb hand(_At p) {
+    final a = p.col % 360;
+    final sAt = p.rowP;
+    var l = lit(p) + 0.03;
+    final back = a > 0 && a < 180;
+    if (back) {
+      for (final at in const [45.0, 90.0, 135.0]) {
+        l -= 0.2 * rBell((a - at) * 0.0007, 0.0016) * rSmooth(0.5, 0.62, sAt);
+      }
+      l += 0.05 * rBell(sAt - 0.52, 0.05);
+    } else {
+      l -= 0.05;
+      l += crease((sAt - 0.45).abs() * 0.1, 0.004, 0.06);
+    }
+    l -= 0.1 * rSmooth(0.85, 1.02, sAt);
+    return skinLit(l);
+  }
+
+  // ------------------------------------------------------------ the shoes
+
+  _Rgb shoe(_At p) {
+    final c = p.col, z = p.rowP;
+    var l = lit(p) + 0.05;
+    final chunky = hoodie;
+    final upper = chunky ? (0.6, 0.61, 0.65) : (0.88, 0.88, 0.89);
+    final pale = chunky ? (0.86, 0.86, 0.87) : (0.95, 0.95, 0.95);
+    final dark = chunky ? (0.2, 0.21, 0.25) : (0.16, 0.2, 0.36);
+    final side = c < 4 ? c : 8 - c; // 0 the sole's middle .. 4 the top
+    // The sole's under side.
+    if (side < 1) {
+      return _mul((0.17, 0.17, 0.19), 0.8 + 0.2 * math.cos(z * 90));
+    }
+    // The sole's side: a thick pale midsole over a dark tread, a line
+    // pressed along it.
+    if (side < 1.6) {
+      if (side < 1.12) return (0.17, 0.17, 0.19);
+      final groove = crease((side - 1.38).abs() * 0.03, 0.002, 0.16);
+      return _mul(pale, (0.84 + groove) * l);
+    }
+    var col = upper;
+    // The toe: a pale cap, stitched round, a bumper at its tip.
+    final cap = z - 0.55 + 0.05 * (side - 2.8).abs();
+    if (cap > 0) col = pale;
+    l += crease(cap.abs() * 0.3, 0.005, 0.3);
+    // The heel's tab and collar.
+    if (z < -0.16) col = dark;
+    l += crease((z + 0.16).abs() * 0.3, 0.004, 0.18);
+    // A plain block on the side, a pale stripe behind it.
+    final blk = _poly(
+      const [0.02, 1.7, 0.36, 1.7, 0.5, 2.8, 0.22, 2.8],
+      z,
+      side,
+    );
+    if (blk < 0) col = dark;
+    if (blk > 0 && blk < 0.045 && side > 1.7 && side < 2.8) col = pale;
+    l += crease(blk.abs() * 0.1, 0.004, 0.12);
+    // The laces over the tongue.
+    if (side > 3.0 && z > -0.04 && z < 0.53) {
+      final eyelet = side < 3.28;
+      final bar = ((z + 0.04) / 0.072) % 1.0;
+      col = eyelet ? _mul(upper, 0.8) : _mul(upper, 0.55);
+      if (!eyelet && bar > 0.28 && bar < 0.76) {
+        col = (0.97, 0.97, 0.96);
+        l = math.max(l, 0.96);
+      } else if (eyelet && bar > 0.4 && bar < 0.64) {
+        col = dark;
+      }
+    } else if (side > 3.0 && z <= -0.04) {
+      // The tongue's top and the collar's lining.
+      col = z > -0.13 ? pale : _mul(dark, 0.7);
+    }
+    l -= 0.1 * rSmooth(0.58, 0.7, z);
+    return _mul(col, l.clamp(0.4, 1.1));
+  }
+
+  // ------------------------------------------------------------ the head
+
+  // The face painter's picture (the head seen from in front) at a place
+  // of it.
+  _Rgb faceAt(double tx, double ty) {
+    const n = RFacePainter.size;
+    final x = tx.clamp(0.0, n - 1.001), y = ty.clamp(0.0, n - 1.001);
+    final x0 = x.floor(), y0 = y.floor();
+    final fx = x - x0, fy = y - y0;
+    double ch(int k) {
+      double at(int xx, int yy) => front[(yy * n + xx) * 4 + k] / 255.0;
+      return (at(x0, y0) * (1 - fx) + at(x0 + 1, y0) * fx) * (1 - fy) +
+          (at(x0, y0 + 1) * (1 - fx) + at(x0 + 1, y0 + 1) * fx) * fy;
+    }
+
+    return (ch(0), ch(1), ch(2));
+  }
+
+  static const _hairBrown = (0.2, 0.125, 0.085);
+  static const _hairLight = (0.5, 0.33, 0.2);
+  static const _stubble = (0.17, 0.15, 0.14);
+
+  _Rgb head(_At p) {
+    final deg = _wrap(p.col);
+    final h = p.rowP;
+    final ad = deg.abs();
+    var l = lit(p) + 0.06;
+    if (p.row < 1) return skinLit(0.72 + 0.1 * p.row);
+    final (hx, _) = m.form.headShare(deg, h.clamp(0.0, 1.0));
+    final half = m.form.headShare(90, h.clamp(0.0, 1.0)).$1;
+    // The face, as far round as its picture is good; skin past it.
+    final seen = (1 - RFaceMap.turned(hx, h, half)) * rSmooth(100, 62, ad);
+    l -= 0.1 * rSmooth(0.12, 0.0, h);
+    var c = skinLit(l - 0.04 * rSmooth(60, 120, ad));
+    if (seen > 0) {
+      c = _mix(c, faceAt(RFaceMap.x(hx), RFaceMap.y(h)), seen);
+    }
+    // The ears: a painted rim and hollow.
+    final ex = (ad - 93) / 15, ey = (h - 0.47) / 0.13;
+    final er = math.sqrt(ex * ex + ey * ey);
+    if (er < 1.15) {
+      final rim = (er - 0.8).abs();
+      var e = skinLit(l + 0.04 - 0.22 * (1 - rSmooth(0.0, 0.7, er)));
+      if (rim < 0.18) e = skinLit(l + 0.05);
+      if (er > 0.98) e = skinLit(l - 0.2);
+      c = _mix(c, e, 1 - rSmooth(1.0, 1.15, er));
+    }
+    // The hair under what is on the head.
+    final line = m.capLine(deg);
+    if (hoodie) {
+      // Cropped short: round the ears and down the nape, a sideburn.
+      final low = rTab(const [
+        60,
+        0.6,
+        75,
+        0.44,
+        88,
+        0.6,
+        104,
+        0.52,
+        120,
+        0.3,
+        180,
+        0.2,
+      ], ad);
+      var hair = rSmooth(low - 0.02, low + 0.05, h) * rSmooth(58, 70, ad);
+      hair *= 0.75 + 0.25 * _noise(deg * 0.6, h * 40);
+      if (er < 1) hair = 0;
+      c = _mix(c, _mul(_stubble, 0.8 + 0.5 * l), 0.85 * hair);
+      // (The beanie's shade.)
+      c = _mul(c, 1 - 0.3 * rSmooth(line - 0.07, line, h));
+    } else {
+      final grow = rSmooth(
+        line - 0.055,
+        line - 0.005,
+        h + 0.02 * (_noise(deg * 0.5, 1) - 0.5),
+      );
+      c = _mix(c, _mul(_hairBrown, 0.9 + 0.3 * l), grow);
+    }
+    return c;
+  }
+
+  _Rgb neck(_At p) {
+    var l = lit(p) + 0.02;
+    final deg = _wrap(p.col);
+    // The chin's shade.
+    l -= 0.2 * rSmooth(0.35, 0.95, p.v) * rSmooth(120, 40, deg.abs());
+    l += crease((deg.abs() - 38).abs() * 0.001, 0.006, 0.04);
+    if (hoodie) l -= 0.15 * rSmooth(0.5, 0.0, p.v);
+    return skinLit(l);
+  }
+
+  _Rgb cap(_At p) {
+    final deg = _wrap(p.col);
+    var l = lit(p) + 0.04;
+    if (hoodie) {
+      if (p.row < 1) return (0.05, 0.05, 0.06);
+      if (p.row < 2) {
+        // The turned-up band: pale, a row of dark blocks round it.
+        final t = p.row - 1;
+        var c = (0.72, 0.78, 0.86);
+        final cell = ((deg + 180) / 22.5) % 1.0;
+        final odd = ((deg + 180) / 22.5).floor().isOdd;
+        if (t > 0.26 && t < 0.74) {
+          if (odd ? (cell > 0.12 && cell < 0.88) : (cell > 0.3 && cell < 0.7)) {
+            c = (0.13, 0.15, 0.22);
+          }
+        }
+        l += crease((t - 0.1).abs() * 0.02, 0.002, 0.16);
+        l += crease((t - 0.9).abs() * 0.02, 0.002, 0.16);
+        l *= 0.95 + 0.05 * math.cos(deg * math.pi / 180 * 64);
+        return _mul(c, l);
+      }
+      if (p.row < 3) return (0.04, 0.04, 0.05);
+      // The knit.
+      l *= 0.8 + 0.2 * math.cos(deg * math.pi / 180 * 40);
+      return _mix(
+        (0.06, 0.06, 0.08),
+        (0.3, 0.31, 0.36),
+        ((l - 0.55) / 0.6).clamp(0.0, 1.0),
+      );
+    }
+    // Her hair, drawn back: strands from the hairline to the ponytail.
+    if (p.row < 1) return _mul(_hairBrown, 0.5);
+    final strand =
+        _noise(deg * 0.55, p.row * 0.7) * 0.6 +
+        _noise(deg * 1.7, p.row * 0.4) * 0.4;
+    final shine = rBell(p.row - 2.6, 0.75) * (0.4 + 0.6 * strand);
+    var c = _mix(
+      _mul(_hairBrown, 0.75 + 0.5 * strand),
+      _hairLight,
+      0.55 * shine,
+    );
+    c = _mul(c, 0.72 + 0.4 * (l - 0.6));
+    c = _mul(c, 1 - 0.25 * rSmooth(1.5, 1.0, p.row));
+    return c;
+  }
+
+  _Rgb pony(_At p) {
+    final l = lit(p);
+    final strand =
+        _noise(p.col * 0.12, p.v * 1.5) * 0.6 +
+        _noise(p.col * 0.3, p.v * 3) * 0.4;
+    var c = _mix(
+      _mul(_hairBrown, 0.75 + 0.5 * strand),
+      _hairLight,
+      0.5 * rBell(p.v - 0.42, 0.16) * strand,
+    );
+    c = _mul(c, 0.7 + 0.45 * (l - 0.6));
+    // (Tied at its root.)
+    if ((p.v - 0.2).abs() < 0.035) c = (0.08, 0.08, 0.1);
+    return c;
+  }
+
+  _Rgb band(_At p) {
+    if (p.row < 1 || p.row > 2) return (0.04, 0.04, 0.05);
+    final t = p.row - 1;
+    final l = lit(p);
+    var c = _mul((0.12, 0.12, 0.14), 0.6 + 0.6 * l);
+    if ((t - 0.5).abs() > 0.32) c = _mul(c, 1.7);
+    return c;
+  }
+
+  _Rgb at(_At p) => switch (p.sheet.name) {
+    'trunk' => hoodie ? trunkHoodie(p) : trunkTank(p),
+    'leg' => leg(p),
+    'arm' => arm(p),
+    'hand' || 'thumb' => p.sheet.name == 'hand' ? hand(p) : skinLit(lit(p)),
+    'shoe' => shoe(p),
+    'neck' => neck(p),
+    'head' => head(p),
+    'cap' => cap(p),
+    'pony' => pony(p),
+    'band' => band(p),
+    _ => (1, 0, 1),
+  };
+
+  // ------------------------------------------------------------ painting
+
+  // A soft brush over a piece, within itself (its edge texels stay its
+  // own: nothing of the piece beside it comes in).
+  static void _soften(Float32List px, int size, int x0, int y0, int w, int h) {
+    final was = Float32List(w * h * 3);
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        for (var ch = 0; ch < 3; ch++) {
+          was[(y * w + x) * 3 + ch] = px[((y0 + y) * size + x0 + x) * 3 + ch];
+        }
+      }
+    }
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        for (var ch = 0; ch < 3; ch++) {
+          var sum = 0.0;
+          for (var dy = -1; dy <= 1; dy++) {
+            final yy = (y + dy).clamp(0, h - 1);
+            for (var dx = -1; dx <= 1; dx++) {
+              final xx = (x + dx).clamp(0, w - 1);
+              sum +=
+                  was[(yy * w + xx) * 3 + ch] *
+                  (dx == 0 ? 2 : 1) *
+                  (dy == 0 ? 2 : 1);
+            }
+          }
+          px[((y0 + y) * size + x0 + x) * 3 + ch] =
+              was[(y * w + x) * 3 + ch] * 0.45 + sum / 16 * 0.55;
+        }
+      }
+    }
+  }
+
+  Uint8List paint(int size) {
+    final k = size / PAtlas.size;
+    final px = Float32List(size * size * 3);
+    final corners = [for (final c in m.corners) c.at];
+    final p = _At();
+    for (final s in m.sheets) {
+      if (s.twin) continue;
+      // The sheet's corners and their normals (its own, smooth).
+      final nor = List<V3>.filled(s.rows * s.cols, (0.0, 0.0, 0.0));
+      final t = m.triangles(s, corners);
+      for (var i = 0; i < t.length; i += 3) {
+        final a = corners[s.ids[t[i]]], b = corners[s.ids[t[i + 1]]];
+        final c = corners[s.ids[t[i + 2]]];
+        final ux = b.$1 - a.$1, uy = b.$2 - a.$2, uz = b.$3 - a.$3;
+        final vx = c.$1 - a.$1, vy = c.$2 - a.$2, vz = c.$3 - a.$3;
+        final n = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+        for (final v in [t[i], t[i + 1], t[i + 2]]) {
+          // (A column's first and last corner are one: both get it.)
+          for (final w in [
+            v,
+            if (v % s.cols == 0) v + s.cols - 1,
+            if (v % s.cols == s.cols - 1) v - s.cols + 1,
+          ]) {
+            nor[w] = (nor[w].$1 + n.$1, nor[w].$2 + n.$2, nor[w].$3 + n.$3);
+          }
+        }
+      }
+      // (A row closed to a point: one normal for all of it.)
+      for (var i = 0; i < s.rows; i++) {
+        if (s.at(i, 0) != s.at(i, 1)) continue;
+        var sum = (0.0, 0.0, 0.0);
+        for (var j = 0; j < s.cols; j++) {
+          final n = nor[i * s.cols + j];
+          sum = (sum.$1 + n.$1, sum.$2 + n.$2, sum.$3 + n.$3);
+        }
+        for (var j = 0; j < s.cols; j++) {
+          nor[i * s.cols + j] = sum;
+        }
+      }
+      for (var i = 0; i < nor.length; i++) {
+        final n = nor[i];
+        final len = math.sqrt(n.$1 * n.$1 + n.$2 * n.$2 + n.$3 * n.$3);
+        nor[i] = len < 1e-12 ? (0, 1, 0) : (n.$1 / len, n.$2 / len, n.$3 / len);
+      }
+      p.sheet = s;
+      final x0 = (s.rect.x * k).round(), y0 = (s.rect.y * k).round();
+      final w = (s.rect.w * k).round(), h = (s.rect.h * k).round();
+      const sub = 2;
+      for (var ty = 0; ty < h; ty++) {
+        for (var tx = 0; tx < w; tx++) {
+          var r = 0.0, g = 0.0, b = 0.0;
+          for (var sy = 0; sy < sub; sy++) {
+            for (var sx = 0; sx < sub; sx++) {
+              final u = ((tx + (sx + 0.5) / sub - 0.5 * k) / (w - k)).clamp(
+                0.0,
+                1.0,
+              );
+              final v = ((ty + (sy + 0.5) / sub - 0.5 * k) / (h - k)).clamp(
+                0.0,
+                1.0,
+              );
+              var j = 0;
+              while (j + 2 < s.cols && s.us[j + 1] < u) {
+                j++;
+              }
+              var i = 0;
+              while (i + 2 < s.rows && s.vs[i + 1] < v) {
+                i++;
+              }
+              final fu = ((u - s.us[j]) / (s.us[j + 1] - s.us[j])).clamp(
+                0.0,
+                1.0,
+              );
+              final fv = ((v - s.vs[i]) / (s.vs[i + 1] - s.vs[i])).clamp(
+                0.0,
+                1.0,
+              );
+              final w00 = (1 - fu) * (1 - fv), w10 = fu * (1 - fv);
+              final w01 = (1 - fu) * fv, w11 = fu * fv;
+              final a = i * s.cols + j;
+              final c00 = corners[s.ids[a]], c10 = corners[s.ids[a + 1]];
+              final c01 = corners[s.ids[a + s.cols]];
+              final c11 = corners[s.ids[a + s.cols + 1]];
+              final n00 = nor[a], n10 = nor[a + 1];
+              final n01 = nor[a + s.cols], n11 = nor[a + s.cols + 1];
+              p
+                ..u = u
+                ..v = v
+                ..row = i + fv
+                ..col = s.colP[j] + (s.colP[j + 1] - s.colP[j]) * fu
+                ..rowP = s.rowP[i] + (s.rowP[i + 1] - s.rowP[i]) * fv
+                ..x = c00.$1 * w00 + c10.$1 * w10 + c01.$1 * w01 + c11.$1 * w11
+                ..y = c00.$2 * w00 + c10.$2 * w10 + c01.$2 * w01 + c11.$2 * w11
+                ..z = c00.$3 * w00 + c10.$3 * w10 + c01.$3 * w01 + c11.$3 * w11;
+              final nx =
+                  n00.$1 * w00 + n10.$1 * w10 + n01.$1 * w01 + n11.$1 * w11;
+              final ny =
+                  n00.$2 * w00 + n10.$2 * w10 + n01.$2 * w01 + n11.$2 * w11;
+              final nz =
+                  n00.$3 * w00 + n10.$3 * w10 + n01.$3 * w01 + n11.$3 * w11;
+              final nl = math.sqrt(nx * nx + ny * ny + nz * nz);
+              p
+                ..nx = nl < 1e-9 ? 0 : nx / nl
+                ..ny = nl < 1e-9 ? 1 : ny / nl
+                ..nz = nl < 1e-9 ? 0 : nz / nl;
+              final c = at(p);
+              r += c.$1;
+              g += c.$2;
+              b += c.$3;
+            }
+          }
+          final o = ((y0 + ty) * size + x0 + tx) * 3;
+          px[o] = r / (sub * sub);
+          px[o + 1] = g / (sub * sub);
+          px[o + 2] = b / (sub * sub);
+        }
+      }
+      _soften(px, size, x0, y0, w, h);
+    }
+    final out = Uint8List(size * size * 4);
+    for (var i = 0; i < size * size; i++) {
+      for (var ch = 0; ch < 3; ch++) {
+        out[i * 4 + ch] = (px[i * 3 + ch] * 255).round().clamp(0, 255);
+      }
+      out[i * 4 + 3] = 255;
+    }
+    return out;
+  }
+}

@@ -20,3 +20,5 @@ export 'face_light.dart';
 export 'face_look.dart';
 export 'face_paint.dart';
 export 'face_glb.dart';
+export 'ps2_paint.dart';
+export 'ps2_shape.dart';

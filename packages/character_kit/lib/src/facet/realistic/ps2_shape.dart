@@ -1,0 +1,1241 @@
+// The non-anime characters as a console of the early 2000s built them:
+// one low-poly skin, dressed. The clothes ARE the skin (a hoodie's hem,
+// a jeans leg's stack over the shoe, a crop top's edge are corners of
+// the one mesh, so nothing worn can cut through anything), the hands
+// are mittens (a paddle and a thumb), and every detail is painted in
+// one small picture (`ps2_paint.dart`).
+//
+// It is made from the same figures as the detailed bodies
+// (`body_figure.dart`: the same proportions, the same skeleton, bound
+// with the arms in the same A), sampled coarsely, so every move plays
+// and the body sliders reshape it by the very same rule (`RFit`).
+import 'dart:math' as math;
+
+import '../mesh.dart' show FJ;
+import '../spec.dart';
+import 'body_figure.dart';
+import 'body_shape.dart';
+import 'body_spec.dart';
+
+/// A piece of the picture (texels of a [PAtlas.size] picture).
+class PRect {
+  const PRect(this.x, this.y, this.w, this.h);
+  final double x, y, w, h;
+}
+
+/// Where the picture's pieces are.
+abstract final class PAtlas {
+  static const size = 512.0;
+  static const trunk = PRect(0, 0, 256, 208);
+  static const head = PRect(256, 0, 256, 144);
+  static const cap = PRect(256, 144, 256, 64);
+  static const leg = PRect(0, 208, 160, 304);
+  static const arm = PRect(160, 208, 112, 208);
+  static const shoe = PRect(272, 208, 128, 112);
+  static const neck = PRect(400, 208, 64, 48);
+  static const band = PRect(400, 256, 64, 16);
+  static const hand = PRect(160, 416, 64, 96);
+  static const thumb = PRect(224, 416, 32, 48);
+  static const pony = PRect(224, 464, 48, 48);
+}
+
+/// A grid of corners, [rows] by [cols]: a tube (or a tube closed to a
+/// point at an end), laid out straight in its piece of the picture.
+class PSheet {
+  PSheet(
+    this.name,
+    this.rect,
+    this.rows,
+    this.cols,
+    this.ids,
+    this.us,
+    this.vs, {
+    required this.colP,
+    required this.rowP,
+    this.twin = false,
+  });
+
+  /// What it is: 'trunk', 'leg', 'arm', 'hand', 'thumb', 'shoe', 'neck',
+  /// 'head', 'cap', 'pony', 'band'.
+  final String name;
+  final PRect rect;
+  final int rows, cols;
+
+  /// Its corners' numbers, row by row.
+  final List<int> ids;
+
+  /// Each column's place across its piece and each row's down it (0-1).
+  final List<double> us, vs;
+
+  /// What a column and a row are on the figure (a column: degrees round;
+  /// a row: its height, or how far along a limb), for the painter.
+  final List<double> colP, rowP;
+
+  /// The right side's copy of a left piece (it shares the picture).
+  final bool twin;
+
+  int at(int i, int j) => ids[i * cols + j];
+}
+
+double _lerp(double a, double b, double t) => a + (b - a) * t;
+
+V3 _add(V3 a, V3 b) => (a.$1 + b.$1, a.$2 + b.$2, a.$3 + b.$3);
+V3 _sub(V3 a, V3 b) => (a.$1 - b.$1, a.$2 - b.$2, a.$3 - b.$3);
+V3 _mul(V3 a, double k) => (a.$1 * k, a.$2 * k, a.$3 * k);
+V3 _cross(V3 a, V3 b) => (
+  a.$2 * b.$3 - a.$3 * b.$2,
+  a.$3 * b.$1 - a.$1 * b.$3,
+  a.$1 * b.$2 - a.$2 * b.$1,
+);
+double _dot(V3 a, V3 b) => a.$1 * b.$1 + a.$2 * b.$2 + a.$3 * b.$3;
+double _len(V3 a) => math.sqrt(_dot(a, a));
+V3 _unit(V3 a) {
+  final l = _len(a);
+  return l < 1e-12 ? (0, 1, 0) : (a.$1 / l, a.$2 / l, a.$3 / l);
+}
+
+/// A dressed figure as modelled (the same however its sliders stand):
+/// made once for each body, outfit and head.
+class Ps2Model {
+  Ps2Model._(this.sex, this.outfit, this.form) {
+    _build();
+  }
+
+  static final _made = <(RealisticSex, ROutfit, int?), Ps2Model>{};
+
+  static Ps2Model of(RealisticSex sex, ROutfit outfit, [int? head]) =>
+      _made[(sex, outfit, head)] ??= Ps2Model._(
+        sex,
+        outfit,
+        RForm.of(sex, head),
+      );
+
+  final RealisticSex sex;
+  final ROutfit outfit;
+  final RForm form;
+  RFigure get f => form.f;
+
+  final corners = <RCorner>[];
+  final sheets = <PSheet>[];
+  final _twins = <int, int>{};
+
+  /// How many columns go round the trunk, a leg, an arm and the head.
+  static const trunkCols = 16, armCols = 8, headCols = 16;
+
+  bool get hoodie => outfit == ROutfit.hoodie;
+
+  // ------------------------------------------------------------ corners
+
+  int _c(
+    V3 p,
+    Map<int, double> w, {
+    double head = 0,
+    double arm = 0,
+    double leg = 0,
+    int side = 0,
+    bool hand = false,
+    bool foot = false,
+  }) {
+    corners.add(
+      RCorner(p, w)
+        ..head = head
+        ..arm = arm
+        ..leg = leg
+        ..side = side
+        ..hand = hand
+        ..foot = foot,
+    );
+    return corners.length - 1;
+  }
+
+  // The right side's copy of a corner (itself, on the middle line).
+  int _twin(int id) => _twins.putIfAbsent(id, () {
+    final c = corners[id];
+    if (c.at.$1.abs() < 1e-9 && c.side == 0) return id;
+    final t = _c(
+      (-c.at.$1, c.at.$2, c.at.$3),
+      {for (final e in c.weight.entries) FJ.mirror(e.key): e.value},
+      head: c.head,
+      arm: c.arm,
+      leg: c.leg,
+      side: -c.side,
+      hand: c.hand,
+      foot: c.foot,
+    );
+    _twins[t] = id;
+    return t;
+  });
+
+  PSheet _sheet(
+    String name,
+    PRect rect,
+    List<List<int>> grid, {
+    required List<double> colP,
+    required List<double> rowP,
+    List<double>? us,
+    bool both = false,
+  }) {
+    final rows = grid.length, cols = grid.first.length;
+    // Rows are set down the picture by how far apart they are on the
+    // figure (a hem's under side still gets a few texels of its own).
+    final d = <double>[0];
+    for (var i = 1; i < rows; i++) {
+      var sum = 0.0;
+      for (var j = 0; j < cols; j++) {
+        sum += _len(_sub(corners[grid[i][j]].at, corners[grid[i - 1][j]].at));
+      }
+      d.add(sum / cols);
+    }
+    final total = d.fold(0.0, (a, b) => a + b);
+    var run = 0.0;
+    final vs = <double>[];
+    final least = total * 0.014;
+    final all = d.skip(1).fold(0.0, (a, b) => a + math.max(b, least));
+    for (var i = 0; i < rows; i++) {
+      if (i > 0) run += math.max(d[i], least);
+      vs.add(run / all);
+    }
+    final s = PSheet(
+      name,
+      rect,
+      rows,
+      cols,
+      [for (final r in grid) ...r],
+      us ?? [for (var j = 0; j < cols; j++) j / (cols - 1)],
+      vs,
+      colP: colP,
+      rowP: rowP,
+    );
+    sheets.add(s);
+    if (both) {
+      sheets.add(
+        PSheet(
+          name,
+          rect,
+          rows,
+          cols,
+          [for (final id in s.ids) _twin(id)],
+          s.us,
+          vs,
+          colP: colP,
+          rowP: rowP,
+          twin: true,
+        ),
+      );
+    }
+    return s;
+  }
+
+  // ------------------------------------------------------------ the trunk
+
+  static double trunkDeg(int j) => -90 + 360 * j / trunkCols;
+
+  ({double w, double zf, double zb, double zm, double sq}) _body(double y) => (
+    w: form.trunkOutline(90, y).$1,
+    zf: form.trunkOutline(0, y).$3,
+    zb: form.trunkOutline(180, y).$3,
+    zm: form.trunkOutline(90, y).$3,
+    sq: rTab(f.trunk, y, stride: 6, col: 5),
+  );
+
+  static V3 _ring(
+    double deg,
+    double y,
+    double w,
+    double zf,
+    double zb,
+    double zm,
+    double sq,
+  ) {
+    final th = deg * math.pi / 180;
+    final s = math.sin(th), c = math.cos(th);
+    final e = 2 / sq;
+    final ax = w * math.pow(s.abs(), e);
+    final z = c >= 0
+        ? zm + (zf - zm) * math.pow(c, e)
+        : zm - (zm - zb) * math.pow(-c, e);
+    return ((s.abs() < 1e-9 ? 0.0 : s.sign) * ax, y, z);
+  }
+
+  // The skin itself, [off] out from it.
+  V3 _skin(double deg, double y, double off) {
+    var d = deg;
+    while (d > 180) {
+      d -= 360;
+    }
+    if ((d.abs() - 180).abs() < 1e-9) d = 180;
+    var p = form.trunkPoint(d, y);
+    if (d == 0 || d == 180) p = (0, p.$2, p.$3);
+    if (off == 0) return p;
+    final zm = form.trunkOutline(90, y).$3;
+    final n = _unit((p.$1, 0, p.$3 - zm));
+    return _add(p, _mul(n, off));
+  }
+
+  Map<int, double> _trunkWeight(double y) {
+    final w = <int, double>{};
+    if (y <= f.hipsY) {
+      w[FJ.hips] = 1;
+    } else if (y <= f.spineY) {
+      final t = (y - f.hipsY) / (f.spineY - f.hipsY);
+      w[FJ.hips] = 1 - t;
+      w[FJ.spine] = t;
+    } else if (y <= f.chestY) {
+      final t = (y - f.spineY) / (f.chestY - f.spineY);
+      w[FJ.spine] = 1 - t;
+      w[FJ.chest] = t;
+    } else {
+      w[FJ.chest] = 1;
+    }
+    return w;
+  }
+
+  // The seat and the hips' sides go a little with the thigh.
+  Map<int, double> _hipWeight(double y, double x) {
+    final k =
+        0.35 * rSmooth(f.hipsY, f.crotchY, y) * rSmooth(0.03, 0.1, x.abs());
+    if (k <= 0) return {FJ.hips: 1};
+    return {FJ.hips: 1 - k, (x > 0 ? FJ.upperLegL : FJ.upperLegL + 3): k};
+  }
+
+  late double _crotchY;
+  late List<int> _crotchRing;
+
+  /// The trunk's rows a painter needs to know: where a hem, its under
+  /// side and the jeans' top are.
+  final marks = <String, int>{};
+
+  /// The hoodie's hem.
+  double get hoodieHem => f.hipsY - 0.125;
+
+  void _trunk() {
+    final nk = f.neckY, sh = f.shoulderY, ch = f.chestY;
+    final sp = f.spineY, hp = f.hipsY, cr = f.crotchY;
+    final grid = <List<int>>[];
+    final rowP = <double>[];
+    void row(
+      double y,
+      V3 Function(double deg) at, {
+      Map<int, double> Function(V3 p)? weight,
+      String? mark,
+    }) {
+      if (mark != null) marks[mark] = grid.length;
+      final r = <int>[];
+      for (var j = 0; j < trunkCols; j++) {
+        final p = at(trunkDeg(j));
+        r.add(_c(p, weight?.call(p) ?? _trunkWeight(p.$2)));
+      }
+      r.add(r.first);
+      grid.add(r);
+      rowP.add(y);
+    }
+
+    // How much a place faces the front (1) or the back (-1).
+    double front(double deg) => math.cos(deg * math.pi / 180);
+
+    if (hoodie) {
+      final wBox = math.max(_body(hp).w, _body(ch + 0.05).w);
+      final zfBox = _body(ch).zf, zbBox = _body(ch).zb;
+      V3 Function(double) cloth(double y, double ease, {double box = 0.8}) {
+        final b = _body(y);
+        return (deg) => _ring(
+          deg,
+          y,
+          _lerp(b.w, wBox, box) + ease,
+          _lerp(b.zf, math.max(b.zf, zfBox), box * 0.7) + ease,
+          _lerp(b.zb, math.min(b.zb, zbBox), box * 0.7) - ease * 0.9,
+          b.zm,
+          2.7,
+        );
+      }
+
+      // The hood, lying on the back: a lump under the collar.
+      V3 hood(V3 p, double deg, double deep) {
+        var d = deg;
+        if (d < 0) d += 360;
+        return (p.$1, p.$2, p.$3 - deep * rBell(d - 180, 62));
+      }
+
+      final k = f.headH;
+      final nw = f.neck.$1 * k, nd = f.neck.$3 * k, nz = f.neck.$5 * k;
+      // The collar: the hood's rim round the neck, standing off it,
+      // lower in front.
+      row(
+        nk + 0.03,
+        (deg) => _ring(
+          deg,
+          nk + 0.034 - 0.045 * rSmooth(0.2, 1, front(deg)),
+          nw + 0.006,
+          nz + nd + 0.008,
+          nz - nd - 0.012,
+          nz,
+          2,
+        ),
+        weight: (_) => {FJ.chest: 1},
+      );
+      row(
+        nk + 0.035,
+        (deg) => hood(
+          _ring(
+            deg,
+            nk + 0.042 - 0.05 * rSmooth(0.2, 1, front(deg)),
+            nw + 0.034,
+            nz + nd + 0.034,
+            nz - nd - 0.04,
+            nz,
+            2.1,
+          ),
+          deg,
+          0.012,
+        ),
+        weight: (_) => {FJ.chest: 1},
+      );
+      row(
+        nk - 0.012,
+        (deg) => hood(
+          _ring(
+            deg,
+            nk - 0.008 - 0.03 * rSmooth(0.2, 1, front(deg)),
+            nw + 0.052,
+            _body(nk - 0.03).zf + 0.02,
+            _body(nk - 0.03).zb - 0.02,
+            nz,
+            2.2,
+          ),
+          deg,
+          0.04,
+        ),
+        weight: (_) => {FJ.chest: 1},
+      );
+      row(
+        sh - 0.004,
+        (deg) => hood(cloth(sh - 0.004, 0.014, box: 0)(deg), deg, 0.058),
+      );
+      row(
+        sh - 0.085,
+        (deg) => hood(cloth(sh - 0.085, 0.03, box: 0.3)(deg), deg, 0.034),
+      );
+      row(ch - 0.01, cloth(ch - 0.01, 0.036));
+      row((ch + sp) / 2, cloth((ch + sp) / 2, 0.04));
+      row(sp, cloth(sp, 0.044));
+      // (It blouses over its ribbed band.)
+      final hem = hoodieHem;
+      row(hem + 0.115, cloth(hem + 0.115, 0.052));
+      row(
+        hem + 0.055,
+        cloth(hem + 0.055, 0.04),
+        weight: (_) => {FJ.hips: 1},
+        mark: 'band',
+      );
+      row(hem, cloth(hem, 0.032), weight: (_) => {FJ.hips: 1}, mark: 'hem');
+      // The band's under side, in to the jeans.
+      V3 Function(double) jeans(double y, double ease) {
+        final b = _body(math.max(y, cr));
+        return (deg) =>
+            _ring(deg, y, b.w + ease, b.zf + ease, b.zb - ease, b.zm, 2.6);
+      }
+
+      row(
+        hem + 0.012,
+        jeans(hem + 0.012, 0.016),
+        weight: (_) => {FJ.hips: 1},
+        mark: 'under',
+      );
+      _crotchY = math.min(cr - 0.05, hem - 0.04);
+      row(_crotchY, jeans(_crotchY, 0.024), weight: (_) => {FJ.hips: 1});
+    } else {
+      // The crop tank: the skin itself, a little off it, its hem
+      // standing off; a bare waist; low jeans.
+      row(
+        nk + 0.02,
+        (deg) => _skin(deg, nk + 0.02, 0),
+        weight: (_) => {FJ.chest: 1},
+      );
+      row(
+        nk - 0.006,
+        (deg) => _skin(deg, nk - 0.006, 0),
+        weight: (_) => {FJ.chest: 1},
+      );
+      row(sh + 0.012, (deg) => _skin(deg, sh + 0.012, 0.002));
+      row(sh - 0.03, (deg) => _skin(deg, sh - 0.03, 0.004));
+      row(sh - 0.07, (deg) => _skin(deg, sh - 0.07, 0.005));
+      row(ch + 0.035, (deg) => _skin(deg, ch + 0.035, 0.005));
+      row(ch - 0.005, (deg) => _skin(deg, ch - 0.005, 0.006));
+      row(ch - 0.045, (deg) => _skin(deg, ch - 0.045, 0.008));
+      row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0.013), mark: 'hem');
+      row(ch - 0.064, (deg) => _skin(deg, ch - 0.064, 0), mark: 'under');
+      row(sp + 0.01, (deg) => _skin(deg, sp + 0.01, 0));
+      row((sp + hp) / 2 - 0.005, (deg) => _skin(deg, (sp + hp) / 2 - 0.005, 0));
+      row(hp - 0.004, (deg) => _skin(deg, hp - 0.004, 0), mark: 'waist');
+      // (The jeans' top stands a little off the hip.)
+      row(
+        hp - 0.012,
+        (deg) => _skin(deg, hp - 0.012, 0.01),
+        weight: (_) => {FJ.hips: 1},
+        mark: 'jeans',
+      );
+      row(
+        hp - 0.06,
+        (deg) => _skin(deg, hp - 0.06, 0.008),
+        weight: (p) => _hipWeight(p.$2, p.$1),
+      );
+      row(
+        cr + 0.012,
+        (deg) => _skin(deg, cr + 0.012, 0.008),
+        weight: (p) => _hipWeight(p.$2, p.$1),
+      );
+      _crotchY = cr - 0.014;
+      final b = _body(cr);
+      row(
+        _crotchY,
+        (deg) => _ring(
+          deg,
+          _crotchY,
+          b.w + 0.006,
+          b.zf + 0.004,
+          b.zb - 0.006,
+          b.zm,
+          2.5,
+        ),
+        weight: (_) => {FJ.hips: 1},
+      );
+    }
+    // (Each side's corner is the other's twin.)
+    for (final r in grid) {
+      for (var j = 0; j < trunkCols; j++) {
+        _twins[r[j]] = r[(trunkCols ~/ 2 - j) % trunkCols];
+      }
+    }
+    _crotchRing = grid.last;
+    _sheet(
+      'trunk',
+      PAtlas.trunk,
+      grid,
+      colP: [for (var j = 0; j <= trunkCols; j++) trunkDeg(j)],
+      rowP: rowP,
+    );
+  }
+
+  // ------------------------------------------------------------ the legs
+
+  /// A leg's columns: degrees round it (0 the front, 90 out, 180 the
+  /// back, 270 in, where the picture's seam is).
+  static const legPsi = <double>[
+    270, 315, 360, 382.5, 405, 427.5, 450, 472.5, 495, 517.5, 540, 585, 630, //
+  ];
+
+  // The bare leg at height [y]: its middle and how far its skin is from
+  // it to the front, out, the back and in.
+  ({double cx, double cz, double front, double out, double back, double inn})
+  _legBody(double y) {
+    final t = math.max(form.legLine(y).$2, 0.3);
+    final yy = form.legHeight(t);
+    final a = form.legPoint(t, 0), b = form.legPoint(t, 90);
+    final c = form.legPoint(t, 180), d = form.legPoint(t, 270);
+    final cx = form.legLine(y).$1 + (a.$1 - form.legLine(yy).$1);
+    return (
+      cx: cx,
+      cz: (b.$3 + d.$3) / 2,
+      front: a.$3 - (b.$3 + d.$3) / 2,
+      out: b.$1 - a.$1,
+      back: (b.$3 + d.$3) / 2 - c.$3,
+      inn: a.$1 - d.$1,
+    );
+  }
+
+  Map<int, double> _legWeight(double y) {
+    const up = FJ.upperLegL, low = FJ.lowerLegL;
+    if (y < f.kneeY - 0.07) return {low: 1};
+    final k = rSmooth(f.kneeY - 0.07, f.kneeY + 0.07, y);
+    final h = 0.3 * rSmooth(_crotchY - 0.11, _crotchY, y);
+    return {
+      if (h > 0) FJ.hips: h,
+      up: k * (1 - h),
+      if (k < 1) low: (1 - k) * (1 - h),
+    };
+  }
+
+  void _legs() {
+    final kn = f.kneeY, yc = _crotchY;
+    final s = f.height / (f.female ? 1.66 : 1.78);
+    final b0 = _body(math.max(yc, f.crotchY));
+    final grid = <List<int>>[];
+    final rowP = <double>[];
+    // The top ring is the trunk's last, one side of it, closed under
+    // the body by three corners both legs share.
+    final under = [
+      _c((0, yc - 0.012, b0.zb * 0.55), {FJ.hips: 1}),
+      _c((0, yc - 0.03, b0.zm), {FJ.hips: 1}),
+      _c((0, yc - 0.012, b0.zf * 0.55), {FJ.hips: 1}),
+    ];
+    const q = trunkCols ~/ 4;
+    grid.add([
+      under[1],
+      under[2],
+      for (var j = q; j <= 3 * q; j++) _crotchRing[j],
+      under[0],
+      under[1],
+    ]);
+    rowP.add(yc);
+
+    void ring(
+      double y,
+      ({double front, double out, double back, double inn}) r, {
+      double shift = 0,
+      double? cz,
+      Map<int, double>? weight,
+    }) {
+      final b = _legBody(y);
+      final cx = b.cx + shift;
+      // (The two legs never run into each other.)
+      final inn = math.min(r.inn, cx - 0.004);
+      final row = <int>[];
+      for (var j = 0; j + 1 < legPsi.length; j++) {
+        final psi = legPsi[j] * math.pi / 180;
+        final sn = math.sin(psi), cs = math.cos(psi);
+        final p = (
+          cx + sn * (sn >= 0 ? r.out : inn),
+          y,
+          (cz ?? b.cz) + cs * (cs >= 0 ? r.front : r.back),
+        );
+        row.add(
+          _c(
+            p,
+            weight ?? _legWeight(y),
+            leg: rSmooth(yc, yc - 0.08, y),
+            side: 1,
+          ),
+        );
+      }
+      row.add(row.first);
+      grid.add(row);
+      rowP.add(y);
+    }
+
+    if (hoodie) {
+      // Baggy: one wide straight leg from the seat, stacking over the
+      // shoe.
+      ({double front, double out, double back, double inn}) bag(double r) =>
+          (front: r * 0.93, out: r, back: r * 0.95, inn: r * 0.92);
+      final top = yc - 0.075;
+      ring(top, bag(0.122 * s), shift: 0.02 * s);
+      ring((top + kn) / 2 + 0.02, bag(0.12 * s), shift: 0.02 * s);
+      ring(kn + 0.07, bag(0.116 * s), shift: 0.02 * s);
+      ring(kn - 0.04, bag(0.114 * s), shift: 0.02 * s);
+      ring((kn + 0.21 * s) / 2, bag(0.115 * s), shift: 0.02 * s);
+      ring(0.215 * s, bag(0.117 * s), shift: 0.02 * s);
+      ring(0.15 * s, bag(0.131 * s), shift: 0.02 * s, cz: 0.012 * s);
+      ring(0.095 * s, bag(0.121 * s), shift: 0.02 * s, cz: 0.014 * s);
+      ring(0.035 * s, bag(0.136 * s), shift: 0.02 * s, cz: 0.016 * s);
+      ring(0.05 * s, bag(0.07 * s), shift: 0.01 * s, cz: 0.012 * s);
+    } else {
+      // Slim to the knee, flared from it to the ground.
+      ({double front, double out, double back, double inn}) slim(
+        double y,
+        double ease, [
+        double flare = 0,
+      ]) {
+        final b = _legBody(y);
+        return (
+          front: b.front + ease + flare * 0.058 * s,
+          out: b.out + ease + flare * 0.04 * s,
+          back: b.back + ease + flare * 0.042 * s,
+          inn: b.inn + ease + flare * 0.03 * s,
+        );
+      }
+
+      final top = yc - 0.06;
+      ring(top, slim(top, 0.007));
+      ring((top + kn) / 2 + 0.03, slim((top + kn) / 2 + 0.03, 0.007));
+      ring(kn + 0.065, slim(kn + 0.065, 0.007));
+      ring(kn - 0.03, slim(kn - 0.03, 0.009));
+      ring(kn - 0.15, slim(kn - 0.15, 0.012, 0.12));
+      ring(0.2 * s, slim(0.2 * s, 0.012, 0.5));
+      ring(0.1 * s, slim(0.1 * s, 0.012, 0.85), cz: 0.004);
+      ring(0.022 * s, slim(0.08 * s, 0.012, 1.12), cz: 0.01);
+      ring(0.036 * s, slim(0.08 * s, 0.004, 0.2), cz: 0.004);
+    }
+    _sheet(
+      'leg',
+      PAtlas.leg,
+      grid,
+      colP: legPsi,
+      rowP: rowP,
+      us: [for (final p in legPsi) (p - 270) / 360],
+      both: true,
+    );
+  }
+
+  // ------------------------------------------------------------ the arms
+
+  static const armPsi = <double>[270, 315, 360, 405, 450, 495, 540, 585, 630];
+
+  V3 get _shoulder => (f.shoulderX, f.shoulderY, 0.0);
+
+  // The left arm's skin [t] along it, [psi] round it, [ease] off it.
+  V3 _armPoint(double t, double psi, double ease) {
+    double v(int col) => rTab(f.arm, math.max(t, 0.34), stride: 7, col: col);
+    final r = psi * math.pi / 180;
+    final s = math.sin(r), c = math.cos(r);
+    final o = s * ((s >= 0 ? v(1) : v(2)) + ease);
+    final z = c * ((c >= 0 ? v(3) : v(4)) + ease);
+    final mid = _add(_shoulder, _mul(RForm.armAlong, form.armLength(t)));
+    return _add(_add(mid, _mul(RForm.armOut, o + v(5))), (0, 0, z + v(6)));
+  }
+
+  Map<int, double> _armWeight(double t) {
+    const up = FJ.upperArmL, low = FJ.lowerArmL;
+    final k = rSmooth(0.84, 1.16, t);
+    return {if (k < 1) up: 1 - k, if (k > 0) low: k};
+  }
+
+  void _arms() {
+    final grid = <List<int>>[];
+    final rowP = <double>[];
+    void ring(double t, double ease) {
+      final row = <int>[];
+      for (var j = 0; j + 1 < armPsi.length; j++) {
+        row.add(
+          _c(_armPoint(t, armPsi[j], ease), _armWeight(t), arm: 1, side: 1),
+        );
+      }
+      row.add(row.first);
+      grid.add(row);
+      rowP.add(t);
+    }
+
+    // The arm leaves the trunk through an upright opening, shoulder's
+    // top to armpit (so the shoulder slopes into the arm, as a sleeve
+    // is set in), closed to a point inside the trunk.
+    V3 hole(double psi, double yc, double ry, double ease) {
+      double v(int col) => rTab(f.arm, 0.34, stride: 7, col: col);
+      final r = psi * math.pi / 180;
+      final sn = math.sin(r), cs = math.cos(r);
+      final y = f.shoulderY + yc + ry * sn;
+      // (On the trunk's own side, where that is inside the joint.)
+      final x = math.min(f.shoulderX - 0.006, _body(y).w - 0.006 + ease);
+      return (
+        x + 0.012 * math.max(0.0, sn),
+        y,
+        v(6) + cs * ((cs >= 0 ? v(3) : v(4)) + ease),
+      );
+    }
+
+    void root(double yc, double ry, double ease, double next) {
+      final tip = _c(
+        (f.shoulderX - 0.055, f.shoulderY + yc, -0.004),
+        {FJ.chest: 0.7, FJ.upperArmL: 0.3},
+        arm: 1,
+        side: 1,
+      );
+      grid.add([for (var j = 0; j < armPsi.length; j++) tip]);
+      rowP.add(-0.12);
+      for (final (k, w) in const [(0.0, 0.62), (0.5, 0.22)]) {
+        final row = <int>[];
+        for (var j = 0; j + 1 < armPsi.length; j++) {
+          final a = hole(armPsi[j], yc, ry, ease);
+          final b = _armPoint(0.3, armPsi[j], next);
+          final sn = math.max(0.0, math.sin(armPsi[j] * math.pi / 180));
+          row.add(
+            _c(
+              _add((
+                _lerp(a.$1, b.$1, k),
+                _lerp(a.$2, b.$2, k),
+                _lerp(a.$3, b.$3, k),
+              ), _mul(RForm.armOut, 0.02 * k * sn)),
+              {FJ.chest: w, FJ.upperArmL: 1 - w},
+              arm: 1,
+              side: 1,
+            ),
+          );
+        }
+        row.add(row.first);
+        grid.add(row);
+        rowP.add(0.15 * k);
+      }
+    }
+
+    if (hoodie) {
+      root(-0.052, 0.07, 0.02, 0.028);
+      ring(0.3, 0.028);
+      ring(0.55, 0.03);
+      ring(0.85, 0.03);
+      ring(1.0, 0.029);
+      ring(1.18, 0.03);
+      ring(1.5, 0.03);
+      ring(1.78, 0.035);
+      ring(1.9, 0.013);
+      ring(1.99, 0.011);
+      ring(1.975, 0.001);
+    } else {
+      root(-0.046, 0.05, 0, 0);
+      ring(0.3, 0);
+      ring(0.6, 0);
+      ring(0.86, 0);
+      ring(1.0, 0);
+      ring(1.15, 0);
+      ring(1.5, 0);
+      ring(1.99, 0);
+    }
+    _sheet('arm', PAtlas.arm, grid, colP: armPsi, rowP: rowP, both: true);
+    if (!hoodie) {
+      // Her wristband: a band of its own round the left wrist.
+      final band = <List<int>>[];
+      for (final (t, ease) in const [
+        (1.80, 0.0005),
+        (1.805, 0.007),
+        (1.9, 0.007),
+        (1.905, 0.0005),
+      ]) {
+        final row = <int>[
+          for (var j = 0; j + 1 < armPsi.length; j++)
+            _c(
+              _armPoint(t, armPsi[j], ease),
+              {FJ.lowerArmL: 1},
+              arm: 1,
+              side: 1,
+            ),
+        ];
+        row.add(row.first);
+        band.add(row);
+      }
+      _sheet(
+        'band',
+        PAtlas.band,
+        band,
+        colP: armPsi,
+        rowP: const [1.8, 1.805, 1.9, 1.905],
+      );
+    }
+    _hands();
+  }
+
+  // A mitten: the palm and the fingers one paddle, a little curled, and
+  // a thumb.
+  void _hands() {
+    final wrist = _add(_shoulder, _mul(RForm.armAlong, f.upperArm + f.foreArm));
+    final a = RForm.armAlong, o = RForm.armOut;
+    final len = f.handLen * 0.93, k = f.handW / 0.09;
+    V3 at(double s, double out, double z) => _add(
+      _add(wrist, _mul(a, s * len)),
+      _add(_mul(o, out * k), (0.0, 0.0, z * k)),
+    );
+    const w = {FJ.handL: 1.0};
+    int c(V3 p) => _c(p, w, arm: 1, side: 1, hand: true);
+    final grid = <List<int>>[];
+    final rowP = <double>[];
+    const angles = <double>[180, 240, 300, 360, 420, 480];
+    for (final (s, ho, hz, curl) in const [
+      (-0.04, 0.021, 0.027, 0.0),
+      (0.22, 0.021, 0.04, 0.0),
+      (0.52, 0.019, 0.046, -0.002),
+      (0.8, 0.015, 0.041, -0.009),
+      (0.97, 0.01, 0.03, -0.017),
+    ]) {
+      final row = <int>[
+        for (final deg in angles)
+          () {
+            final r = deg * math.pi / 180;
+            // (Flat on the back of the hand, rounder in the palm.)
+            final sn = math.sin(r), cs = math.cos(r);
+            return c(
+              at(s, curl + ho * sn, hz * cs * (sn.abs() > 0.5 ? 0.82 : 1)),
+            );
+          }(),
+      ];
+      row.add(row.first);
+      grid.add(row);
+      rowP.add(s);
+    }
+    final tip = c(at(1.02, -0.02, 0));
+    grid.add([for (var j = 0; j <= angles.length; j++) tip]);
+    rowP.add(1.02);
+    _sheet(
+      'hand',
+      PAtlas.hand,
+      grid,
+      colP: [...angles, 540],
+      rowP: rowP,
+      both: true,
+    );
+    // The thumb, from the palm's front edge, forward and down.
+    final thumb = <List<int>>[];
+    final from = (0.16, -0.004, 0.03), to = (0.5, -0.012, 0.074);
+    final dir = _unit(
+      _sub(at(to.$1, to.$2, to.$3), at(from.$1, from.$2, from.$3)),
+    );
+    final n1 = o, n2 = _unit(_cross(dir, o));
+    for (final (u, r) in const [(0.0, 0.016), (0.55, 0.014), (0.92, 0.01)]) {
+      final mid = at(
+        _lerp(from.$1, to.$1, u),
+        _lerp(from.$2, to.$2, u),
+        _lerp(from.$3, to.$3, u),
+      );
+      final row = <int>[
+        for (var j = 0; j < 4; j++)
+          c(
+            _add(
+              mid,
+              _add(
+                _mul(n1, r * k * 0.8 * math.sin(j * math.pi / 2)),
+                _mul(n2, r * k * math.cos(j * math.pi / 2)),
+              ),
+            ),
+          ),
+      ];
+      row.add(row.first);
+      thumb.add(row);
+    }
+    final end = c(at(to.$1 + 0.04, to.$2 - 0.002, to.$3 + 0.006));
+    thumb.add([for (var j = 0; j < 5; j++) end]);
+    _sheet(
+      'thumb',
+      PAtlas.thumb,
+      thumb,
+      colP: const [0, 90, 180, 270, 360],
+      rowP: const [0, 0.55, 0.92, 1],
+      both: true,
+    );
+  }
+
+  // ------------------------------------------------------------ the shoes
+
+  // A sneaker: lofted heel to toe, its sole flat on the ground. The
+  // hoodie's are chunky skate shoes; the other's are slimmer.
+  void _shoes() {
+    final chunky = hoodie;
+    final len = f.footLen * (chunky ? 1.2 : 1.08);
+    final hw = f.footW * (chunky ? 0.7 : 0.56);
+    final hk = (chunky ? 1.0 : 0.82) * f.footLen / 0.264;
+    final cx = f.legX + f.stance;
+    const w = {FJ.footL: 1.0};
+    int c(V3 p) => _c(p, w, leg: 1, side: 1, foot: true);
+    final grid = <List<int>>[];
+    final rowP = <double>[];
+    // (Along it: where, how wide, how high, the sole's lift.)
+    final stations = <(double, double, double, double)>[
+      (-0.3, 0.62, 0.1, 0.004),
+      (-0.26, 0.8, 0.118, 0),
+      (-0.08, 0.95, 0.128, 0),
+      (0.1, 1, 0.118, 0),
+      (0.3, 1.06, 0.09, 0),
+      (0.5, 1.06, 0.068, 0.002),
+      (0.65, 0.84, 0.054, 0.007),
+    ];
+    V3 at(double z, double x, double y) =>
+        (cx + x, y, z * len + (chunky ? 0.02 : 0.012));
+    final heel = c(at(-0.315, 0, 0.05 * hk));
+    grid.add([for (var j = 0; j <= 8; j++) heel]);
+    rowP.add(-0.315);
+    for (final (z, wide, high, lift) in stations) {
+      final ww = hw * wide, h = high * hk;
+      final row = <int>[
+        c(at(z, 0, lift)),
+        c(at(z, ww * 0.94, lift)),
+        c(at(z, ww, lift + (h - lift) * 0.36)),
+        c(at(z, ww * 0.66, lift + (h - lift) * 0.93)),
+        c(at(z, 0, h)),
+        c(at(z, -ww * 0.66, lift + (h - lift) * 0.93)),
+        c(at(z, -ww, lift + (h - lift) * 0.36)),
+        c(at(z, -ww * 0.94, lift)),
+      ];
+      row.add(row.first);
+      grid.add(row);
+      rowP.add(z);
+    }
+    final toe = c(at(0.705, 0, 0.024 * hk));
+    grid.add([for (var j = 0; j <= 8; j++) toe]);
+    rowP.add(0.705);
+    _sheet(
+      'shoe',
+      PAtlas.shoe,
+      grid,
+      colP: const [0, 1, 2, 3, 4, 5, 6, 7, 8],
+      rowP: rowP,
+      both: true,
+    );
+  }
+
+  // ------------------------------------------------------------ the head
+
+  static double headDeg(int j) => -180 + 360 * j / headCols;
+
+  /// The heights of the head's rows (shares of its height above the
+  /// chin).
+  static const headRows = <double>[
+    0, 0.07, 0.16, 0.26, 0.335, 0.4, 0.47, 0.545, 0.64, 0.76, 0.87, //
+  ];
+
+  /// Where what is on the head (the beanie, the hair) begins, by how far
+  /// round from the front (shares of the head's height).
+  double capLine(double deg) => rTab(
+    hoodie
+        ? const [0, 0.665, 45, 0.655, 90, 0.6, 135, 0.45, 180, 0.38]
+        : const [
+            0, 0.87, 22.5, 0.86, 45, 0.83, 67.5, 0.75, 90, 0.6, 112.5, //
+            0.42, 135, 0.27, 180, 0.18,
+          ],
+    deg.abs(),
+  );
+
+  V3 _headAt(double deg, double h, [double off = 0]) {
+    var d = deg;
+    if (d <= -180) d += 360;
+    final (x, z) = form.headShare(d, h.clamp(0.0, 1.0));
+    final k = f.headH;
+    final r = math.sqrt(x * x + z * z);
+    final g = r < 1e-6 ? 1.0 : 1 + off / k / r;
+    final mid = d == 0 || d == 180;
+    return (mid ? 0.0 : x * g * k, f.chinY + h * k, f.headZ + z * g * k);
+  }
+
+  void _head() {
+    final k = f.headH;
+    const w = {FJ.head: 1.0};
+    int c(V3 p) => _c(p, w, head: 1);
+    // The neck.
+    {
+      final grid = <List<int>>[];
+      final (nw, dTop, dFoot, zTop, zFoot) = f.neck;
+      final ys = [f.neckY - 0.035, f.neckY + 0.03, f.chinY + 0.13 * k];
+      for (final (i, y) in ys.indexed) {
+        final t = i / 2;
+        final row = <int>[
+          for (var j = 0; j < 8; j++)
+            () {
+              final th = (-180 + 45 * j) * math.pi / 180;
+              final wide = (i == 0 ? 1.12 : 1.0) * nw * k;
+              final deep = _lerp(dFoot, dTop, t) * k;
+              return _c(
+                (
+                  wide * math.sin(th),
+                  y,
+                  _lerp(zFoot, zTop, t) * k + deep * math.cos(th),
+                ),
+                switch (i) {
+                  0 => {FJ.chest: 0.6, FJ.neck: 0.4},
+                  1 => {FJ.neck: 1},
+                  _ => {FJ.neck: 0.5, FJ.head: 0.5},
+                },
+                head: t,
+              );
+            }(),
+        ];
+        row.add(row.first);
+        grid.add(row);
+      }
+      _sheet(
+        'neck',
+        PAtlas.neck,
+        grid,
+        colP: [for (var j = 0; j <= 8; j++) -180.0 + 45 * j],
+        rowP: ys,
+      );
+    }
+    // The head, up to under what is on it.
+    {
+      final grid = <List<int>>[];
+      final under = c((0, f.chinY + 0.035 * k, f.headZ + 0.02 * k));
+      grid.add([for (var j = 0; j <= headCols; j++) under]);
+      for (final h in headRows) {
+        final row = <int>[
+          for (var j = 0; j < headCols; j++) c(_headAt(headDeg(j), h)),
+        ];
+        row.add(row.first);
+        grid.add(row);
+      }
+      _sheet(
+        'head',
+        PAtlas.head,
+        grid,
+        colP: [for (var j = 0; j <= headCols; j++) headDeg(j)],
+        rowP: [-0.04, ...headRows],
+      );
+    }
+    // What is on it: a shell from its line up over the crown.
+    {
+      final grid = <List<int>>[];
+      final rowP = <double>[];
+      void ring(double s, double off, {double lift = 0}) {
+        final row = <int>[
+          for (var j = 0; j < headCols; j++)
+            () {
+              final deg = headDeg(j);
+              final h = _lerp(capLine(deg), 0.965, s) + lift;
+              return c(_headAt(deg, h, off));
+            }(),
+        ];
+        row.add(row.first);
+        grid.add(row);
+        rowP.add(s);
+      }
+
+      late final int top;
+      if (hoodie) {
+        // The beanie: a turned-up band, then the knit up to a slouchy
+        // crown.
+        ring(0, 0.001);
+        ring(0, 0.017);
+        ring(0, 0.02, lift: 0.105);
+        ring(0, 0.011, lift: 0.112);
+        ring(0.55, 0.015, lift: 0.05);
+        ring(1, 0.03, lift: 0.01);
+        top = c((0, f.chinY + 1.085 * k, f.headZ - 0.09 * k));
+      } else {
+        // Her hair: drawn back off the face, close to the head.
+        ring(0, 0.001);
+        ring(0, 0.011);
+        ring(0.4, 0.016);
+        ring(0.75, 0.016);
+        ring(1, 0.016);
+        top = c((0, f.chinY + 1.045 * k, f.headZ - 0.03 * k));
+      }
+      grid.add([for (var j = 0; j <= headCols; j++) top]);
+      rowP.add(1.2);
+      _sheet(
+        'cap',
+        PAtlas.cap,
+        grid,
+        colP: [for (var j = 0; j <= headCols; j++) headDeg(j)],
+        rowP: rowP,
+      );
+    }
+    if (!hoodie) {
+      // Her ponytail, from the back of the head down to the shoulders.
+      double back(double h) => f.headZ + form.headShare(180, h).$2 * k;
+      final grid = <List<int>>[];
+      final rowP = <double>[];
+      final root = c((0, f.chinY + 0.74 * k, back(0.74) + 0.012));
+      grid.add([for (var j = 0; j <= 5; j++) root]);
+      rowP.add(0.74);
+      for (final (h, zc, r) in [
+        (0.69, back(0.69) - 0.022, 0.03),
+        (0.5, back(0.55) - 0.05, 0.04),
+        (0.24, back(0.5) - 0.052, 0.036),
+        (-0.02, back(0.45) - 0.03, 0.024),
+      ]) {
+        final row = <int>[
+          for (var j = 0; j < 5; j++)
+            c((
+              r * 1.1 * math.sin(j * 2 * math.pi / 5),
+              f.chinY + h * k,
+              zc - r * 0.8 * math.cos(j * 2 * math.pi / 5),
+            )),
+        ];
+        row.add(row.first);
+        grid.add(row);
+        rowP.add(h);
+      }
+      final tip = c((0, f.chinY - 0.2 * k, back(0.45) - 0.02));
+      grid.add([for (var j = 0; j <= 5; j++) tip]);
+      rowP.add(-0.2);
+      _sheet(
+        'pony',
+        PAtlas.pony,
+        grid,
+        colP: const [0, 72, 144, 216, 288, 360],
+        rowP: rowP,
+      );
+    }
+  }
+
+  void _build() {
+    _trunk();
+    _legs();
+    _arms();
+    _shoes();
+    _head();
+  }
+
+  /// A sheet's triangles, wound facing out, as numbers into [s.ids].
+  List<int> triangles(PSheet s, List<V3> at) {
+    // Which way round faces out: by the faces' normals against the way
+    // out from each row's middle (a tube is wound one way throughout).
+    V3 p(int i, int j) => at[s.at(i, j)];
+    var sum = 0.0;
+    final tris = <int>[];
+    for (var i = 0; i + 1 < s.rows; i++) {
+      var mid = (0.0, 0.0, 0.0);
+      for (var j = 0; j + 1 < s.cols; j++) {
+        mid = _add(mid, _add(p(i, j), p(i + 1, j)));
+      }
+      mid = _mul(mid, 1 / (2 * (s.cols - 1)));
+      for (var j = 0; j + 1 < s.cols; j++) {
+        final a = i * s.cols + j, b = a + s.cols, c = b + 1, d = a + 1;
+        for (final (x, y, z) in [(a, b, c), (a, c, d)]) {
+          final ix = s.ids[x], iy = s.ids[y], iz = s.ids[z];
+          if (ix == iy || iy == iz || ix == iz) continue;
+          final n = _cross(_sub(at[iy], at[ix]), _sub(at[iz], at[ix]));
+          final m = _mul(_add(_add(at[ix], at[iy]), at[iz]), 1 / 3);
+          sum += _dot(n, _sub(m, mid));
+          tris.addAll([x, y, z]);
+        }
+      }
+    }
+    if (sum < 0) {
+      for (var i = 0; i < tris.length; i += 3) {
+        final t = tris[i + 1];
+        tris[i + 1] = tris[i + 2];
+        tris[i + 2] = t;
+      }
+    }
+    return tris;
+  }
+
+  /// How many triangles it is.
+  late final int triangleCount = () {
+    final at = [for (final c in corners) c.at];
+    return sheets.fold(0, (a, s) => a + triangles(s, at).length ~/ 3);
+  }();
+
+  /// Where every corner is on [spec]'s body, and its normal.
+  (List<V3>, List<V3>) place(FacetSpec spec) {
+    final fit = RFit(f, realisticBase(sex), spec);
+    final at = <V3>[];
+    for (final c in corners) {
+      var p = fit.place(c);
+      // (However thick the legs are made, each stays on its own side.)
+      if (c.leg > 0 && c.side != 0 && !c.foot && p.$1 * c.side < 0.003) {
+        p = (0.003 * c.side, p.$2, p.$3);
+      }
+      at.add(p);
+    }
+    final nor = List<V3>.filled(at.length, (0.0, 0.0, 0.0));
+    for (final s in sheets) {
+      final t = triangles(s, at);
+      for (var i = 0; i < t.length; i += 3) {
+        final a = s.ids[t[i]], b = s.ids[t[i + 1]], c = s.ids[t[i + 2]];
+        final n = _cross(_sub(at[b], at[a]), _sub(at[c], at[a]));
+        for (final v in [a, b, c]) {
+          nor[v] = _add(nor[v], n);
+        }
+      }
+    }
+    return (at, [for (final n in nor) _unit(n)]);
+  }
+
+  /// The one piece a body of [spec] is: every sheet, each corner written
+  /// once for each sheet it is in (its place in the picture is the
+  /// sheet's).
+  RPart part(FacetSpec spec) {
+    final (at, nor) = place(spec);
+    final part = RPart('body', RPage.skin, zone: 'body');
+    for (final s in sheets) {
+      final base = part.count;
+      for (var i = 0; i < s.rows; i++) {
+        for (var j = 0; j < s.cols; j++) {
+          final n = s.at(i, j);
+          part.add(
+            at[n],
+            nor[n],
+            (s.rect.x + 0.5 + s.us[j] * (s.rect.w - 1)) / PAtlas.size,
+            (s.rect.y + 0.5 + s.vs[i] * (s.rect.h - 1)) / PAtlas.size,
+            corners[n].weight,
+          );
+        }
+      }
+      part.idx.addAll([for (final t in triangles(s, at)) base + t]);
+    }
+    return part;
+  }
+}

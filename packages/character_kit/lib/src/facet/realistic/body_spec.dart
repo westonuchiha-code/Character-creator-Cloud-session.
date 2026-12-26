@@ -128,6 +128,33 @@ final FacetSpec realisticFemale = _measured(RFigure.woman);
 FacetSpec realisticBase(RealisticSex sex) =>
     sex == RealisticSex.female ? realisticFemale : realisticMale;
 
+/// What a low-poly character wears: its clothes are its own skin (one
+/// mesh, one small picture: `ps2_shape.dart`), so an outfit is a whole
+/// look, head to foot.
+enum ROutfit {
+  /// A pullover hoodie with raglan sleeves, baggy faded jeans stacking
+  /// over skate sneakers, a beanie.
+  hoodie('Hoodie and baggy jeans'),
+
+  /// A fitted crop tank, low flared jeans with a belt, a wristband,
+  /// sneakers; the hair drawn back in a ponytail.
+  cropTank('Crop tank and flared jeans');
+
+  const ROutfit(this.label);
+  final String label;
+
+  /// The outfit a body starts in.
+  static ROutfit of(RealisticSex sex) =>
+      sex == RealisticSex.female ? cropTank : hoodie;
+
+  static ROutfit? named(Object? name) {
+    for (final o in values) {
+      if (o.name == name) return o;
+    }
+    return null;
+  }
+}
+
 /// A realistic character as it is saved: which body, and the same body
 /// sliders every character has. (Clothes, hair and the face's own
 /// choices are later layers; the file says `model: realistic`, where the
@@ -141,8 +168,16 @@ class RealisticDesign {
     this.stubble = 0,
     this.underwear = true,
     this.accessories = const {},
+    this.outfit,
     RFaceLook? face,
   }) : _face = face; // ignore: prefer_initializing_formals
+
+  /// A new character as the creator starts one: the low-poly figure in
+  /// its body's own outfit.
+  RealisticDesign.dressed({
+    String name = 'Character',
+    RealisticSex sex = RealisticSex.male,
+  }) : this(name: name, sex: sex, outfit: ROutfit.of(sex));
 
   static const kind = 'character';
   static const model = 'realistic';
@@ -166,6 +201,12 @@ class RealisticDesign {
   /// slot's name to the id of one of the base set's accessory parts.
   final Map<String, String> accessories;
 
+  /// The low-poly look: the whole figure dressed in this outfit, one
+  /// mesh with mitten hands and one small painted picture
+  /// (`ps2_shape.dart`). Null: the detailed body of the earlier passes
+  /// (underwear and accessory slots), kept for files saved with it.
+  final ROutfit? outfit;
+
   final RFaceLook? _face;
 
   /// Its face: which bare face, skin tone, nose, eyes, ears, lips and
@@ -185,8 +226,10 @@ class RealisticDesign {
     double? stubble,
     bool? underwear,
     Map<String, String>? accessories,
+    ROutfit? Function()? outfit,
     RFaceLook? face,
   }) => RealisticDesign(
+    outfit: outfit == null ? this.outfit : outfit(),
     name: name ?? this.name,
     sex: sex ?? this.sex,
     proportions: proportions ?? this.proportions,
@@ -208,6 +251,7 @@ class RealisticDesign {
     if (stubble != 0) 'stubble': stubble,
     if (!underwear) 'underwear': false,
     if (accessories.isNotEmpty) 'accessories': accessories,
+    if (outfit != null) 'outfit': outfit!.name,
     if (_face != null) 'face': _face.toJson(),
   };
 
@@ -226,6 +270,7 @@ class RealisticDesign {
         for (final e in m.entries)
           if (e.value is String) '${e.key}': e.value as String,
     },
+    outfit: ROutfit.named(j['outfit']),
     face: j['face'] is Map ? RFaceLook.fromJson(j['face']) : null,
   );
 }

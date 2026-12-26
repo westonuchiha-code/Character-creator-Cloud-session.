@@ -33,6 +33,7 @@ import 'face_heads_shape.g.dart';
 import 'face_art.dart';
 import 'body_accessories.dart';
 import 'face_paint.dart' show RFaceMap;
+import 'ps2_shape.dart';
 
 /// The pictures a body's pieces are drawn with: its skin, and what its
 /// underwear is painted on (laid out exactly as the skin's, see-through
@@ -1623,6 +1624,10 @@ class RFit {
 class RealisticBody {
   RealisticBody._(this.design, this.model, this.spec, this.parts, this.worn);
 
+  /// The low-poly figure, when the design is one ([RealisticDesign
+  /// .outfit]): the one piece it is, is [parts]' only one.
+  Ps2Model? ps2;
+
   final RealisticDesign design;
   final RModel model;
 
@@ -1730,6 +1735,11 @@ class RealisticBody {
   factory RealisticBody.build(RealisticDesign design) {
     final model = RModel.of(design.sex, design.face.outline);
     final spec = design.spec;
+    if (design.outfit != null) {
+      final low = Ps2Model.of(design.sex, design.outfit!, design.face.outline);
+      return RealisticBody._(design, model, spec, [low.part(spec)], const [])
+        ..ps2 = low;
+    }
     final (at, nor) = place(model, spec);
     final parts = <RPart>[];
     final byZone = <String, RPart>{};
