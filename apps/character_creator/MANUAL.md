@@ -2161,6 +2161,23 @@ enemy spot across the pad, with 9 m clear round it and a camera that has
 a nine-metre boss whole (the Monster Creator's junkyard ape fits). Wet
 after rain; the export carries its dry look too.
 
+**Ready-made battle places: The desert road, The town street, The great
+hall.** Also in Load > Ready-made. Each has four party spots, four enemy
+spots for a small group, one spot for a huge enemy instead of the group,
+room for a parked vehicle, and its own camera.
+- *The desert road* (64 m x 48 m): a two-lane road through sand and low
+  dunes, poles and wires down one side, a roadside stop with a water tank,
+  standing stones, palms and a farm fence. The fight is on the road.
+- *The town street* (64 m x 48 m): a wide street with a row of different
+  buildings behind it and a paved square in front, a bus stop, benches and
+  lamps, road works shutting the far end. The fight runs along the street.
+- *The great hall* (40 m x 34 m, 8 m high): stone walls and slabs under a
+  beamed ceiling, a row of pillars, tables and benches, an open archway at
+  each end. The fight runs along the hall.
+The huge enemy's spot and the vehicle's place come with these set-ups and
+are saved and exported with them; the Battle page moves only the party,
+the enemies and the camera.
+
 **Ready-made outdoor area: Lakeside edge of town.** Also in Load >
 Ready-made: 50 m × 50 m where a small town meets the wild. A town street
 with pavements runs across the middle. Along its back stand five different

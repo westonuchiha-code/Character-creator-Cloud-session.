@@ -4188,6 +4188,20 @@ none is within 9 m of the boss's spot. They are not in the .glb yet: a
 wreck is placed there as an object once the Car Creator's wrecks can
 stand in areas.
 
+Three more ready-made battle places (room_kit's `battlePlaces`):
+**The desert road** (`desertRoadBattle`, 64 x 48 m,
+`samples/the_desert_road.room.json`), **The town street**
+(`townStreetBattle`, 64 x 48 m, `samples/the_town_street.room.json`) and
+**The great hall** (`greatHallBattle`, indoors, 40 x 34 m and 8 m high,
+`samples/the_great_hall.room.json`). Each has `battle_party_0`..`3`,
+`battle_enemy_0`..`3` for a small group, `battle_huge` for one huge enemy
+standing in the group's place, `battle_vehicle_0` for a parked vehicle
+and its own `battle_camera`, which has both sides whole up to 8 m high.
+The game picks the group or the huge enemy; they are never both used.
+Nothing stands within 7.5 m of the middle of the huge enemy's spot
+(buildings 6.5 m), nor on the vehicle's ground. Checked by
+`packages/room_kit/test/battle_places_test.dart`, the .glb read back.
+
 The ready-made **Lakeside edge of town** (`townEdgeSample`,
 `samples/lakeside_edge_of_town.room.json`) puts the outdoor pieces together:
 a sculpted, painted terrain, a town street, five buildings of different
@@ -4797,10 +4811,13 @@ In the .glb:
 | Node | What it is |
 |------|------------|
 | `battle_party_<i>`, `battle_enemy_<i>` | empty nodes on the ground at each spot, turned so +Z faces the other side; `extras`: `battle` (`party` / `enemy`), `index`, `facing` ([x, z]) |
+| `battle_huge` | only where the set-up has one: an empty node where one huge enemy stands in place of the group, +Z toward the party; `extras`: `battle: huge`, `facing` |
+| `battle_vehicle_<i>` | only where the set-up has them: an empty node on the ground at the middle of a parked vehicle's place, +Z the way it faces; `extras`: `battle: vehicle`, `index`, `turn` (degrees), `room` ([width, length] of the clear ground, metres) |
 | `battle_camera` | a glTF perspective camera (`yfov` from `fov`), looking down the node's -Z at its aim; `extras`: `battle: camera`, `aim`, `fov`, `framed` (true when it was framed automatically) |
 | `battle_backdrop` | outdoors, unless `none`: one mesh, material `backdrop` (unlit, two-sided, colours in `COLOR_0` already hazed toward the sky): a flat skirt of ground from the area's edge out under it, then rows of tree and hill silhouettes past the area's corners (trees about 12 m past them, hills about 34 m); `extras`: `battle: backdrop`, `backdrop`, `layer: -3`, `sortGroup: 4` (see the far backdrop's draw order, Forest and industrial areas) |
 
-The file extras' `battle` lists the node names: `party`, `enemies`,
+The file extras' `battle` lists the node names: `party`, `enemies`, `huge` and
+`vehicles` (only where the set-up has them),
 `camera`, and outdoors `backdrop` and `backdropNode`.
 
 ### Marked spots

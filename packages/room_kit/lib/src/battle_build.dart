@@ -32,6 +32,42 @@ List<RoomPart> _battleParts(RoomDesign d, RoomBattle b) {
 
   spots(b.party, 'party', true);
   spots(b.enemies, 'enemy', false);
+  // (The one huge enemy's spot, `battle_huge`, and where vehicles stand
+  // parked, `battle_vehicle_<i>`: turned the way they face.)
+  if (b.huge case final h?) {
+    final (x, y, z) = battleSpotAt(d, h);
+    final turn = battleFacing(b, h, party: false);
+    parts.add(
+      RoomPart(
+        'battle_huge',
+        position: Vector3(x, y, z),
+        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), turn),
+        extras: {
+          'battle': 'huge',
+          'facing': [
+            (math.sin(turn) * 1000).round() / 1000,
+            (math.cos(turn) * 1000).round() / 1000,
+          ],
+        },
+      ),
+    );
+  }
+  for (final (i, v) in b.vehicles.indexed) {
+    final turn = v.turn * math.pi / 180;
+    parts.add(
+      RoomPart(
+        'battle_vehicle_$i',
+        position: Vector3(v.x, groundHeight(d, v.x, v.z), v.z),
+        rotation: Quaternion.axisAngle(Vector3(0, 1, 0), turn),
+        extras: {
+          'battle': 'vehicle',
+          'index': i,
+          'turn': v.turn,
+          'room': [v.width, v.length],
+        },
+      ),
+    );
+  }
   final cam = battleCameraOf(d, b);
   final (yaw, pitch) = cam.yawPitch;
   parts.add(

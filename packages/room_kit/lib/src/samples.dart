@@ -4,6 +4,7 @@
 /// written out by test/samples_test.dart.)
 library;
 
+import 'battle_places.dart';
 import 'design.dart';
 import 'forest_sample.dart';
 import 'industrial_sample.dart';
@@ -16,6 +17,14 @@ import 'track_sample.dart';
 import 'rules.dart';
 import 'showcase_rooms.dart';
 
+export 'battle_places.dart'
+    show
+        battlePlaces,
+        battlePlaceHugeClear,
+        battlePlacesMissed,
+        desertRoadBattle,
+        greatHallBattle,
+        townStreetBattle;
 export 'forest_sample.dart' show forestSample;
 export 'industrial_sample.dart' show industrialSample;
 export 'junkyard_sample.dart'
@@ -778,6 +787,7 @@ List<RoomDesign> get roomSamples => [
   forestSample,
   industrialSample,
   junkyardSample,
+  ...battlePlaces,
   ...showcaseRooms,
 ];
 
