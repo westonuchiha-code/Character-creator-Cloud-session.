@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import 'body_figure.dart';
 import 'face_look.dart';
 import 'face_paint.dart';
+import 'body_shape.dart' show RForm;
 import 'ps2_shape.dart';
 
 typedef _Rgb = (double, double, double);
@@ -730,6 +731,108 @@ class _Ps2Painter {
     return _mix(skinLit(l), (0.9, 0.76, 0.7), 0.55 * nail);
   }
 
+  // The closed fist: the back of the hand plain, light on the knuckles;
+  // four fingers told apart by soft dark lines down the front and under
+  // it to their tips, then the shade of the palm they are folded into.
+  _Rgb fist(_At p) {
+    final c = p.col, z = p.rowP;
+    var l = lit(p) + 0.04;
+    l += 0.03 * (_noise((c * 2).floorToDouble() * 3.1, z * 5) - 0.5);
+    final fingers = rSmooth(1.75, 2.25, c) * rSmooth(6.5, 6.1, c);
+    for (final at in const [-0.5, 0.0, 0.5]) {
+      l -= (c < 3 ? 0.14 : 0.24) * rBell(z - at, 0.075) * fingers;
+      // The dip between two knuckles.
+      l -= 0.07 * rBell(z - at, 0.13) * rBell(c - 1.95, 0.3);
+    }
+    if (z.abs() < 1) l += 0.07 * rBell(c - 2.05, 0.22);
+    // The joint the fingers bend at.
+    l -= 0.08 * rBell(c - 4.6, 0.25) * fingers;
+    // From the side: the finger rolled in on itself, its inner edge a
+    // soft dark line from the knuckle round to its tip.
+    if (z.abs() > 1) {
+      final into = (z.abs() - 1) / 0.3;
+      l -=
+          0.2 *
+          rBell(into - 0.52, 0.09) *
+          rSmooth(2.0, 3.0, c) *
+          rSmooth(7.0, 6.4, c);
+    }
+    // The fingertips pressed into the palm.
+    l -= 0.3 * rBell(c - 6.6, 0.4);
+    l -= 0.1 * rSmooth(6.5, 7.2, c) * rSmooth(9.4, 8.6, c);
+    return skinLit(l);
+  }
+
+  // The light where the fingers join the back of the hand: one light for
+  // both blocks, so no line shows between them.
+  late final double _knuckleLight =
+      lit(
+        _At()
+          ..nx = RForm.armOut.$1
+          ..ny = RForm.armOut.$2
+          ..nz = RForm.armOut.$3,
+      ) +
+      0.05;
+
+  // The open hand's block: its back as the fist's, the palm in its own
+  // shade with two soft lines across it.
+  _Rgb palm(_At p) {
+    final c = p.col, z = p.rowP;
+    var l = lit(p) + 0.04;
+    l += 0.03 * (_noise((c * 2).floorToDouble() * 3.1, z * 5) - 0.5);
+    for (final at in const [-0.5, 0.0, 0.5]) {
+      l -= 0.05 * rBell(z - at, 0.1) * rBell(c - 2.1, 0.3);
+    }
+    if (z.abs() < 1.05) {
+      l += (_knuckleLight - l) * rSmooth(1.4, 1.95, c) * rSmooth(3.0, 2.6, c);
+    }
+    l -= 0.05 * rSmooth(4.5, 5.5, c) * rSmooth(9.4, 8.8, c);
+    if (z.abs() < 0.95) {
+      l -= 0.1 * rBell(c - 5.7 - 0.25 * z, 0.13);
+      l -= 0.1 * rBell(c - 7.1 + 0.4 * z, 0.14);
+    }
+    return skinLit(l);
+  }
+
+  // Fingers: soft dark lines between them, light on their joints from
+  // behind, a crease at each joint inside, a pale hint of nails.
+  _Rgb fingers(_At p) {
+    final c = p.col, t = p.rowP;
+    var l = lit(p) + 0.04;
+    final back = c <= 4, inside = c >= 6 && c <= 10;
+    var nail = 0.0;
+    if (back || inside) {
+      final at = back ? c : 10 - c;
+      final edge = (at - at.roundToDouble()).abs();
+      l -= (back ? 0.2 : 0.24) * rBell(edge, 0.085) * rSmooth(-0.02, 0.14, t);
+      if (back) {
+        l += (_knuckleLight - l) * rSmooth(0.16, 0.02, t);
+        l += 0.035 * (rBell(t - 0.4, 0.05) + rBell(t - 0.7, 0.045));
+        nail =
+            rBell(at - at.floorToDouble() - 0.5, 0.2) *
+            rSmooth(0.83, 0.86, t) *
+            rSmooth(0.97, 0.94, t);
+      } else {
+        l -= 0.12 * (rBell(t - 0.4, 0.02) + rBell(t - 0.7, 0.02));
+      }
+    } else {
+      l -= 0.05;
+    }
+    return _mix(skinLit(l), (0.9, 0.76, 0.7), 0.4 * nail);
+  }
+
+  // The thumb folded over the fingers: lit along its middle, dark where
+  // it lies on them, its nail near the end.
+  _Rgb thumb(_At p) {
+    final c = p.col, t = p.rowP;
+    var l = lit(p) + 0.06;
+    l -= 0.22 * (rSmooth(1.0, 0.2, c) + rSmooth(4.0, 4.8, c));
+    l += 0.05 * rBell(c - 2.5, 1.0);
+    l -= 0.07 * rBell(t - 1.15, 0.12);
+    final nail = rBell(c - 2.5, 0.75) * rSmooth(2.25, 2.4, t);
+    return _mix(skinLit(l), (0.9, 0.76, 0.7), 0.5 * nail);
+  }
+
   // ------------------------------------------------------------ the shoes
 
   _Rgb shoe(_At p) {
@@ -983,6 +1086,10 @@ class _Ps2Painter {
     'leg' => leg(p),
     'arm' => arm(p),
     'hand' => hand(p),
+    'fist' => fist(p),
+    'thumb' => thumb(p),
+    'palm' => palm(p),
+    'fingers' => fingers(p),
     'shoe' => shoe(p),
     'neck' => neck(p),
     'head' => head(p),
@@ -1031,7 +1138,7 @@ class _Ps2Painter {
     final px = Float32List(size * size * 3);
     final corners = [for (final c in m.corners) c.at];
     final p = _At();
-    for (final s in m.sheets) {
+    for (final s in [...m.sheets, ...m.handPaint]) {
       if (s.twin) continue;
       // The sheet's corners and their normals (its own, smooth).
       final nor = List<V3>.filled(s.rows * s.cols, (0.0, 0.0, 0.0));

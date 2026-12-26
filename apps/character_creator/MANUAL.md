@@ -58,7 +58,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Creator | What it makes | Saved as | Main export |
 |---|---|---|---|
 | Character Creator | People: body, face, hair, clothes, jewels, prints, gear | `character` | `.glb` with moves, `.png`, portraits |
-| Character Creator (non-anime) | People as a console of the early 2000s drew them: a low-poly man or woman, dressed, mitten hands, one small painted picture; body sliders | `character` (model `realistic`) | `.glb` with moves |
+| Character Creator (non-anime) | People as a console of the early 2000s drew them: a low-poly man or woman, dressed, block hands to swap, one small painted picture; body sliders | `character` (model `realistic`) | `.glb` with moves |
 | Weapon Creator | Swords, shields and vape wands, built from parts | `weapon` | `.glb`, inventory icon |
 | Ride Creator | Skateboards | `ride` | `.glb` |
 | Vehicle Creator | Karts, cars, monster trucks and boats (toy-like, mix and match) | `vehicle` | `.glb` + `.vehicle.json` |
@@ -3865,26 +3865,23 @@ What a character is:
   the figure's own skin (one mesh), so nothing worn can cut through
   anything in any move: a hem over the jeans, a jeans leg stacking on the
   shoe, a flare at the ankle.
-- **Mitten hands**: one rough hand shape; the thumb, fingers and
-  knuckles are painted on it.
+- **Block hands**: rough, chunky hands as the games of that time had
+  them, with the fingers and knuckles painted on. Each hand shape is a
+  model of its own, swapped in; no hand is ever bent into another.
 - **Hand shapes**, the same set, under the same names, as the Character
   Creator's (section 21, Hands), swapped the same way: Straight (the
-  open hand: waving, a handshake), Fist (closed solid, with knuckles;
-  what a sword, bat or brush is held in), Cup (an open C: a vape wand
-  lies in it), Relaxed, Flat, Grip (closed round a bar and open right
-  through: a steering wheel, a handlebar, a rail), Pinch, Grab, Clasped
-  and Chop, and the four gesture hands (Point, Peace, Finger gun, Thumbs
-  up). Each is a small low-poly hand of its own (about 55 to 170
-  triangles) in the same skin and painting as the straight hand, on the
-  same wrist: switching one never changes the arm, a cuff or a
-  wristband. Both hands of both bodies have them all; the exported file
-  carries every one, the straight hands showing.
-- **Hand shapes to try** (marked as try-outs in the file; any that does
-  not look good is simply taken out): Straight + thumb and Relaxed +
-  thumb (a small thumb of its own, as many models of that time had),
-  Fist + thumb, Loose fist, Spread, Beckon, Horns, OK sign, Two fingers
-  (a cigarette between them), Thin grip (a thin brush or pen), Wide hold
-  (a bottle or a can) and Phone hold.
+  open hand: waving, a handshake), Fist (one solid block; a sword, bat or
+  brush goes through it), Cup (an open C: a vape wand lies in it),
+  Relaxed, Flat, Grip (closed round a bar: a steering wheel, a handlebar,
+  a rail), Pinch, Grab, Clasped and Chop, and the four gesture hands
+  (Point, Peace, Finger gun, Thumbs up). Eight more this creator adds:
+  Straight + thumb, Spread, Three, Four, Horns, Shaka, OK sign and Two
+  fingers (a cigarette between them). A hand is about 55 to 170
+  triangles. Only the hands that are about a thumb have one (Finger gun,
+  Thumbs up, Straight + thumb, Shaka, OK sign). Switching a hand never
+  changes the arm, a cuff or a wristband. Both hands of both bodies have
+  them all; the exported file carries every one, the straight hands
+  showing.
 - **One small picture** (512 px; 256 on request in the file): the folds,
   seams, pockets, print, belt, laces, faded denim and the light itself are
   all painted in it, soft, as that time painted them. The face is painted

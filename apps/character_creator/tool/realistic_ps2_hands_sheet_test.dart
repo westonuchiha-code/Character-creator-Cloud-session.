@@ -22,6 +22,9 @@ import 'package:material_ui/material_ui.dart';
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/ps2');
 const _shapes = String.fromEnvironment('SHAPES');
 const _full = bool.fromEnvironment('FULL');
+
+/// Large, from six sides (thumb, back, palm, little finger, above, below).
+const _close = bool.fromEnvironment('CLOSE');
 const _name = String.fromEnvironment('NAME', defaultValue: 'nonanime_hands');
 const _hang = 8;
 const _bg = 0xFF9A9CA2;
@@ -124,8 +127,6 @@ const _held = {
   'fist': 'a sword grip, 1.65 cm radius as it comes (x gearScale)',
   'grip': 'a wheel rim or handlebar: the grip bar, 0.152 x the hand\'s width',
   'cup': 'a vape pen, 1.2 cm radius, lying along the C',
-  'gripThin': 'a brush handle, 1.2 cm radius as it comes (x gearScale)',
-  'bottle': 'a bottle or spray can, 3 cm radius for a 9 cm hand',
   'smoke': 'a cigarette, 0.4 cm radius, between the two fingers',
 };
 
@@ -138,8 +139,6 @@ void _hold(Node root, String shape, FacetSpec sp, Ps2Model low) {
       _bar(root, 'grip_L', 0.007 * gear, 0.07, 0.42, 0xFFC9CED6);
     case 'grip':
       _bar(root, 'grip_L', gripBar(sp.handW), -0.2, 0.2, 0xFF30343A);
-    case 'gripThin':
-      _bar(root, 'grip_L', 0.012 * gear, -0.08, 0.2, 0xFF8A5A2B);
     case 'cup':
       _bar(
         root,
@@ -148,16 +147,6 @@ void _hold(Node root, String shape, FacetSpec sp, Ps2Model low) {
         -0.07,
         0.07,
         0xFF7A3FB0,
-        turn: straight,
-      );
-    case 'bottle':
-      _bar(
-        root,
-        'grip_L',
-        0.03 * sp.handW / 0.09,
-        -0.08,
-        0.12,
-        0xFF3F8A5A,
         turn: straight,
       );
     case 'smoke':
@@ -187,9 +176,18 @@ Future<ui.Image> _shot(
   int w,
   int h, {
   double pitch = -0.03,
+  double clip = 0,
 }) async {
   const fov = 22.0;
-  final cam = Camera(yaw: yaw, pitch: pitch, fov: fov, near: 0.02);
+  final cam = Camera(
+    yaw: yaw,
+    pitch: pitch,
+    fov: fov,
+    // ([clip]: nothing nearer than this in front of the target is drawn.)
+    near: clip == 0
+        ? 0.02
+        : span / 2 / math.tan(fov / 2 * math.pi / 180) - clip,
+  );
   cam.position =
       target - cam.forward * (span / 2 / math.tan(fov / 2 * math.pi / 180));
   final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)..root.add(node);
@@ -245,10 +243,11 @@ void main() {
         return model.node;
       }
 
-      const w = 150, h = 190, fw = 130;
+      const w = _close ? 260 : 150, h = _close ? 260 : 190, fw = 130;
       final low = e.body.ps2!;
-      const cols = 3;
-      final cellW = (_full ? fw : 0) + 4 * w + 16.0, cellH = h + 46.0;
+      const cols = _close ? 1 : 3;
+      final cellW = (_full ? fw : 0) + (_close ? 7 : 4) * w + 16.0,
+          cellH = h + 46.0;
       final rows = (shapes.length / cols).ceil();
       final width = cols * cellW + 10, height = 40 + rows * cellH + 6;
       final rec = ui.PictureRecorder();
@@ -277,7 +276,7 @@ void main() {
           canvas,
           '$number  ${shape.label}'
           '${shape.tryOut
-              ? '  (try-out)'
+              ? '  (extra)'
               : shape.optional
               ? '  (gesture)'
               : ''}  \u00b7 $tris tris',
@@ -303,17 +302,20 @@ void main() {
         for (final (yaw, pitch) in const [
           (0.0, 0.0),
           (1.5708, 0.0),
+          if (_close) ...[(-1.5708, 0.0), (3.1416, 0.0)],
           (0.8, -0.7),
+          if (_close) (0.5, 1.2),
         ]) {
           final img = await _shot(
             r,
             await figure(shape.name),
             hand,
-            0.36,
+            _close ? 0.24 : 0.36,
             yaw,
             w,
             h,
             pitch: pitch,
+            clip: _close && yaw < 0 ? 0.1 : 0,
           );
           canvas.drawImage(img, ui.Offset(x, y + 34), ui.Paint());
           x += w;

@@ -701,7 +701,7 @@ RealisticBodyExport exportRealisticBody(
           // Where each part is in the picture (x, y, width, height, in
           // texels): the face is the middle of `head`.
           'pieces': {
-            for (final sh in low.sheets)
+            for (final sh in [...low.sheets, ...low.handPaint])
               if (!sh.twin)
                 sh.name: [
                   for (final v in [sh.rect.x, sh.rect.y, sh.rect.w, sh.rect.h])

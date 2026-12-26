@@ -18,8 +18,8 @@ import 'body_figure.dart';
 import 'body_shape.dart';
 import 'body_spec.dart';
 
+part 'ps2_block_hands.dart';
 part 'ps2_hands.dart';
-part 'ps2_hands_more.dart';
 
 /// A piece of the picture (texels of a [PAtlas.size] picture).
 class PRect {
@@ -40,6 +40,10 @@ abstract final class PAtlas {
   static const band = PRect(400, 256, 64, 16);
   static const hand = PRect(160, 416, 64, 96);
   static const pony = PRect(224, 464, 48, 48);
+  static const fist = PRect(272, 320, 128, 112);
+  static const thumb = PRect(400, 320, 48, 64);
+  static const palm = PRect(400, 384, 112, 112);
+  static const fingers = PRect(272, 432, 128, 80);
 }
 
 /// A grid of corners, [rows] by [cols]: a tube (or a tube closed to a
@@ -125,15 +129,15 @@ class Ps2Model {
   /// sheets, the left hand's then the right's (`ps2_hands.dart`).
   final handSheets = <String, List<PSheet>>{};
 
+  /// What the hand shapes' pieces of the picture are painted from.
+  final handPaint = <PSheet>[];
+
   /// The point a holding hand is closed round, in the left hand's own
   /// frame (metres: along the hand from the wrist, out of its back,
   /// toward the thumb's side): where every character's fist closes
   /// (`fistGrip`), so what is held sits the same.
   V3 get handGrip => (0.56 * f.handLen, -0.24 * f.handW, 0.003);
 
-  // The open hand's rows: how far along the hand each is, and where
-  // down the hand's piece of the picture.
-  late final List<double> _handRowP, _handVs;
   final _twins = <int, int>{};
 
   /// How many columns go round the trunk, a leg, an arm and the head.
@@ -878,7 +882,7 @@ class Ps2Model {
     final tip = c(at(1.0, -0.056, -0.011));
     grid.add([for (var j = 0; j <= angles.length; j++) tip]);
     rowP.add(1.02);
-    final open = _sheet(
+    _sheet(
       'hand',
       PAtlas.hand,
       grid,
@@ -886,8 +890,6 @@ class Ps2Model {
       rowP: rowP,
       both: true,
     );
-    _handRowP = open.rowP;
-    _handVs = open.vs;
   }
 
   // ------------------------------------------------------------ the shoes
@@ -1150,7 +1152,8 @@ class Ps2Model {
     _arms();
     _shoes();
     _head();
-    _handShapes();
+
+    _buildHandShapes();
   }
 
   /// A sheet's triangles, wound facing out, as numbers into [s.ids].

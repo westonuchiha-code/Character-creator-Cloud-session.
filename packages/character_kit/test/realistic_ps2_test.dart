@@ -206,7 +206,7 @@ void main() {
       final skins = (g.json['skins']! as List).cast<Map>();
       expect(skins, hasLength(2));
       expect(skins[1]['name'], '${design.name}_hiddenHands');
-      final piece = ((x['texture'] as Map)['pieces'] as Map)['hand'] as List;
+      final handPieces = (x['texture'] as Map)['pieces'] as Map;
       for (final side in ['L', 'R']) {
         final j = facetJoints.indexOf('hand$side');
         // (The hidden skin: the figure's own joints, but for this hand's
@@ -249,18 +249,32 @@ void main() {
             expect(hj[i], j, reason: name);
             expect(hw[i], closeTo(1, 1e-6), reason: name);
           }
-          for (var i = 0; i < huv.length; i += 2) {
-            // (pieces: x, y, width, height in the picture's pixels)
-            final size = x['textureSize'] as int;
+          // (pieces: x, y, width, height in the picture's pixels. The open
+          // hand is in its own; every other shape's triangles are each
+          // wholly in one of the pieces hands are made of.)
+          final size = x['textureSize'] as int;
+          final own = [
+            for (final p
+                in open
+                    ? const ['hand']
+                    : const ['fist', 'palm', 'fingers', 'thumb'])
+              (handPieces[p] as List).cast<num>(),
+          ];
+          final hi = g.read(prim['indices'] as int);
+          for (var t = 0; t < hi.length; t += 3) {
             expect(
-              huv[i] * size,
-              inInclusiveRange(piece[0] - 0.01, piece[0] + piece[2] + 0.01),
-              reason: name,
-            );
-            expect(
-              huv[i + 1] * size,
-              inInclusiveRange(piece[1] - 0.01, piece[1] + piece[3] + 0.01),
-              reason: name,
+              own.any(
+                (p) =>
+                    [for (var c = 0; c < 3; c++) hi[t + c].toInt()].every((v) {
+                      final u = huv[v * 2] * size, w = huv[v * 2 + 1] * size;
+                      return u >= p[0] - 0.01 &&
+                          u <= p[0] + p[2] + 0.01 &&
+                          w >= p[1] - 0.01 &&
+                          w <= p[1] + p[3] + 0.01;
+                    }),
+              ),
+              isTrue,
+              reason: '$name triangle ${t ~/ 3}',
             );
           }
           final tris = g.read(prim['indices'] as int).length ~/ 3;
