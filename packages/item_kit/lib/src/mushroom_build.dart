@@ -429,6 +429,18 @@ List<(double, double)> _thin(
   _ => ([(0, 0), (.18, 0), (.175, .06), (.155, .45), (.145, .85)], .14),
 };
 
+/// The mushroom maker's outlines for another maker (the Monster Creator's
+/// walking mushroom): a cap's top from the apex to the rim and its
+/// underside from the lip inward, in cap radii, the stem's top at height
+/// 0 ([form]: a capped `mushForm`).
+(List<(double, double)>, List<(double, double)>) mushCapOutline(String form) =>
+    _capProfile(form);
+
+/// A stem's outline from the ground up, in cap radii across and stem
+/// heights up, and the radius at its top ([stem]: a `mushStem`).
+(List<(double, double)>, double) mushStemOutline(String stem) =>
+    _stemProfile(stem);
+
 // ------------------------------------------------------------ one mushroom
 
 /// What one mushroom of a group is: its size against the first, height,

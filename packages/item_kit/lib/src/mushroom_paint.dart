@@ -428,3 +428,32 @@ Uint32List paintMushroomPage(GameItemDesign d, int scale) {
   _MushPaint(p, d).paint();
   return _scaled(p, scale);
 }
+
+/// The mushroom maker's paint for another maker to use on its own page
+/// (the Monster Creator's walking mushroom): the same cap patterns,
+/// undersides, stems, net veil and lidded eye, as colours at a place.
+/// [d] is a mushroom design: its `mushForm`, `mushSurface`, `mushUnder`,
+/// `mushStem`, `mushGlow` and `mushVeil` parts and its colours are read.
+/// The texel ([x], [y]) only places the grain.
+class MushSkin {
+  MushSkin(GameItemDesign d) : _p = _MushPaint(_blank(), d);
+  final _MushPaint _p;
+
+  /// The cap's top: [s] 0 at the apex to 1 at the rim, [a] round it.
+  int cap(int x, int y, double s, double a) => _p.capAt(x, y, s, a);
+
+  /// The underside: [s] 0.3 at the stem to 1 at the rim.
+  int under(int x, int y, double s, double a) => _p.underAt(x, y, s, a);
+
+  /// The stem: [u] round it, [v] 0 at its top to 1 at its foot.
+  int stem(int x, int y, double u, double v) => _p.stemAt(x, y, u, v);
+
+  /// The net veil ([u] round, [v] down): 0 between its threads.
+  int veil(int x, int y, double u, double v) => _p.veilAt(x, y, u, v);
+
+  /// A lidded eye seen from the front (its lid in the cap's colour).
+  int eye(int x, int y, double u, double v) => _p.eyeAt(x, y, u, v);
+
+  /// [c] as it glows when the design does (else [c]).
+  int lit(int c, [double k = 1]) => _p.lit(c, k);
+}

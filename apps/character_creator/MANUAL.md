@@ -2902,8 +2902,8 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider**, the **bat**, the **rat**, the **slime** and the
-**scorpion / crab**. The **Monster** row at the top
+creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
+**scorpion / crab** and the **walking mushroom**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -3070,6 +3070,49 @@ Dome Lancer.
 Camera shots: Whole monster, Side, From above, Shell and back, Claws, Tail,
 Legs, Eyes and feelers, From behind, Moving room (the Moves page). The
 caption shows its number of legs.
+
+### Walking mushroom
+
+A mushroom creature on legs. Its cap, underside, stem, legs, arms, face
+and extras are separate parts and every one fits every other. The caps'
+shapes and the paint (patterns, gills, net veil) are the Item Creator's
+mushroom maker's, so a monster and a mushroom item can match.
+
+- **Cap**: Cap (Monster row; cap: round, flat, bell, tall cone, umbrella,
+  wavy rim, funnel, honeycomb head, puffball, shaggy mop; pattern: plain,
+  spots, stripes, scales, frosted, speckled, two-tone fade, rings of
+  colour), Underside (gills, pores, ridges, teeth, smooth) and Sizes (cap
+  width, cap height, cap tipped back or forward).
+- **Stem**: stout, slender, bulb foot, cup at the foot, shaggy, tubby;
+  size (0.15 to 3 m), stem height and width. The stem grows a longer neck
+  on its own when a low cap would cover the face, the arms or a veil.
+- **Face**: eyes (round, beady, angry, sleepy, one big eye, an eye on the
+  cap, none), mouth (smile, frown, fangs, gape, stitched, none), eye size.
+  Eyes are never too small to read: on a thin stem they stand out of it.
+- **Arms**: none, nubs, noodle arms (gilled cuffs), big fists (clubbed,
+  with knuckles), twig claws (crooked root arms and fingers), little caps
+  for hands; arm length. Arms keep clear of the body, the cap, a veil and
+  the ground in every move.
+- **Legs**: two, four or six; stubby (gilled cuffs), long and lanky,
+  stompers (toed), roots (knuckled, three root tips); length, thickness.
+- **Extras**: ring (none, collar, skirt, net veil: a real net you see
+  through), drips (none, ink, drops), on the cap (nothing, baby
+  mushrooms that wobble, spikes, warts), glow (off, on).
+- **Colours**: Colourway (20) and Colours (cap, pattern, underside, stem,
+  limbs, hands and feet, eyes, drips, veil and ring, glow).
+- **Moves**: idle, battle idle, walk, run, rest (planted like a plain
+  mushroom), sprout (an entrance: springs up from planted), cap slam, cap
+  spin, spore puff (cast magic), hit, guard (ducked under its cap), dodge
+  (a hop aside), KO (wilts over till its cap is on the ground), victory.
+
+18 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
+Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding
+Tooth, Candy Stripe, Chanterelle Dancer, Foxfire Sprite, Sprout Mother,
+Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
+
+Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
+Legs, Side, From behind, Moving room (the Moves page). The caption shows
+its number of legs.
 
 ### Saving and export (all kinds)
 

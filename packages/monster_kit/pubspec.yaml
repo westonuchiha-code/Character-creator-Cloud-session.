@@ -16,6 +16,9 @@ dependencies:
   # writer, the looks: so monsters match the characters beside them.
   character_kit:
     path: ../character_kit
+  # The mushroom maker's cap outlines and paint: the walking mushroom's.
+  item_kit:
+    path: ../item_kit
 
 dev_dependencies:
   flutter_test:

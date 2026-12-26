@@ -22,10 +22,12 @@ export 'src/design.dart';
 export 'src/glb_export.dart';
 export 'src/item_json.dart';
 export 'src/model.dart';
+export 'src/mushroom_build.dart' show mushCapOutline, mushStemOutline;
 export 'src/paint.dart'
     show
         CoverImage,
         CoverSide,
+        MushSkin,
         bookTabColours,
         coverEmblemIds,
         coverPaletteSize,
