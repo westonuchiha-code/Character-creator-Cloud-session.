@@ -21,7 +21,8 @@ import 'package:character_creator/src/moves/rig.dart';
 import 'package:character_creator/src/moves_picker.dart'
     show moveGroups, portraitPoses;
 import 'package:character_creator/src/realistic_moves.dart';
-import 'package:character_creator/src/render.dart' show facetGlbJob;
+import 'package:character_creator/src/render.dart'
+    show facetGlbAllMovesJob, facetGlbJob;
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -256,8 +257,35 @@ void main() {
     }
   });
 
-  test('every model pose is in the game export', () {
+  test('the game export holds the model poses and names their twins', () {
     final json = _json(facetGlbJob((junoDesign.toJson(), FacetLook.ps1.index)));
+    final anims = {
+      for (final a in json['animations']! as List) (a as Map)['name'] as String,
+    };
+    final listed = {
+      for (final p
+          in (((json['extras']! as Map)['clipSet'] as Map)['poses'] as List))
+        (p as Map)['id'] as String: p,
+    };
+    expect(photoMirrorIds, isNotEmpty);
+    for (final id in photoPoseIds) {
+      final twin = photoMirrorIds.contains(id);
+      expect(anims.contains(id), !twin, reason: id);
+      expect(listed[id], isNotNull, reason: id);
+      expect(listed[id]!['inFile'], !twin, reason: id);
+      expect(listed[id]!['twin'], photoTwin[id], reason: id);
+      if (photoTwin[id] case final other?) {
+        expect(photoTwin[other], id);
+        expect(photoMirrorIds.contains(other), !twin, reason: id);
+        expect(listed[other], isNotNull, reason: id);
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 10)));
+
+  test('every model pose and twin is in the all-moves export', () {
+    final json = _json(
+      facetGlbAllMovesJob((junoDesign.toJson(), FacetLook.ps1.index)),
+    );
     final anims = {
       for (final a in json['animations']! as List)
         (a as Map)['name'] as String: a,
@@ -279,6 +307,8 @@ void main() {
       expect(listed[id], isNotNull, reason: id);
       expect(listed[id]!['clip'], id);
       expect(listed[id]!['inFile'], isTrue, reason: id);
+      expect(x['twin'], photoTwin[id], reason: id);
+      expect(listed[id]!['twin'], photoTwin[id], reason: id);
       expect(x.containsKey('wall'), photoWall.containsKey(id), reason: id);
       expect(x['onFloor'] == true, photoSeat.containsKey(id), reason: id);
     }

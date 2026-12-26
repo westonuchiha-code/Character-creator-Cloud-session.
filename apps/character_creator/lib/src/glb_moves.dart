@@ -21,7 +21,14 @@ import 'moves/moves_brush.dart'
 import 'moves/moves_jrpg.dart' show jrpgLimit;
 import 'moves/hand_place.dart' show wallContact;
 import 'moves/moves_emotion.dart'
-    show emotionPoses, moodOfMove, photoPoseIds, photoSeat, photoWall;
+    show
+        emotionPoses,
+        moodOfMove,
+        photoMirrorIds,
+        photoPoseIds,
+        photoSeat,
+        photoTwin,
+        photoWall;
 import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
@@ -172,8 +179,10 @@ final Map<String, ClipUse> gameClips = {
   for (final id in mannerIds) id: _f('manners'),
   // ---- a body pose for every mood (moves_emotion.dart)
   for (final m in emotionPoses) m.id: _f('emotion'),
-  // ---- model poses (moves_photo.dart), the mirrored twins too
-  for (final id in photoPoseIds) id: _f('pose'),
+  // ---- model poses (moves_photo.dart); their mirrored twins go in
+  // with "all moves" (clip extras `twin`)
+  for (final id in photoPoseIds)
+    if (!photoMirrorIds.contains(id)) id: _f('pose'),
   'taunt': _f('emote'),
   'angryFists': _f('emote'),
   'startled': _f('emote'),
@@ -210,6 +219,11 @@ final Map<String, ClipUse> gameClips = {
 /// The clip name of move [moveId] posed for [loadout] (none: as carried).
 String clipName(String moveId, [Loadout? loadout]) =>
     loadout == null ? moveId : '$moveId@${loadout.name}';
+
+/// What [id] is for: the game set's own entry; a model pose's mirrored
+/// twin (only in the "all moves" file) is a pose like the one it mirrors.
+ClipUse? clipUse(String id) =>
+    gameClips[id] ?? (photoMirrorIds.contains(id) ? _f('pose') : null);
 
 /// The move ids an export carries ([all]: every human move, dances too);
 /// vape magic only for a vape wand's [loadout]; the paintbrush moves only
@@ -488,6 +502,8 @@ FacetClip bakeGlbClip(
       // A pose that leans on a wall (moves_photo.dart): where the wall
       // stands for this character (EXPORTS.md "Model poses").
       if (photoWall[id] case final side?) 'wall': _wall(rig, clip, side),
+      // A one-sided model pose's mirrored twin (in the "all moves" file).
+      'twin': ?photoTwin[id],
       // A pose that sits on the floor.
       if (photoSeat.containsKey(id)) 'onFloor': true,
       // Cues (a vape spell's cloud at the exhale; a limit break's hits
@@ -727,7 +743,7 @@ List<FacetClip> glbClips(
         sword: sword,
         shield: shield,
         loadout: l,
-        use: gameClips[id],
+        use: clipUse(id),
         bigRight: bigRight,
         bigLeft: bigLeft,
         handShapes: own,
@@ -739,7 +755,7 @@ List<FacetClip> glbClips(
           sword: sword,
           shield: shield,
           loadout: l,
-          use: gameClips[id],
+          use: clipUse(id),
           named: true,
           bigRight: bigRight,
           bigLeft: bigLeft,
@@ -756,7 +772,7 @@ List<FacetClip> glbClips(
               sword: o != Loadout.unarmed && o != Loadout.vape,
               shield: o == Loadout.swordShield,
               loadout: o,
-              use: gameClips[id],
+              use: clipUse(id),
               named: true,
             ),
   ];

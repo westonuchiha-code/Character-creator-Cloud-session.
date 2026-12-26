@@ -156,9 +156,10 @@ File extras (three.js: `gltf.userData`): `character`, `kind` (`character`), `loo
   `battleVariant`: `battleIdle@<loadout>`; `field`: `idle`; `showcase`:
   `gearStance`, the Gear page's long loop with attacks and blocks, not
   an idle) and `poses`: the Pose page's poses (`pose_export.dart`), each
-  `{id, label, clip, at, inFile}` (+ `clipVariant`): freeze `clip` `at`
-  seconds in for that pose; `inFile` says whether the file's set holds the
-  clip (the game's set holds the common moves, "all" every one).
+  `{id, label, clip, at, inFile}` (+ `clipVariant`, `twin`): freeze
+  `clip` `at` seconds in for that pose; `inFile` says whether the file's
+  set holds the clip (the game's set holds the common moves, "all" every
+  one); `twin` is a one-sided model pose's mirrored pose (Model poses).
 - `clips`: each clip's extras by clip name (three.js drops an
   animation's own extras; they are on each animation as well).
 
@@ -773,7 +774,7 @@ hand (the right holds the sword): its clip's `props` say `potionLeft` on
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
 | field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
 | field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
-| field | pose | the model poses, each held with a little life (the breath, a small shift of the weight), looping: `poseHipsBack` (hands on hips, turned three-quarters away, looking back), `poseHipsCross` (hands on hips, a hip out, legs crossed), `poseLookout` (side on, a knee raised, a hand shading the eyes, the other on the hip), `poseSitBack` (sitting on the floor leaning back on the hands, a leg kicked up), `poseWallLean` (a shoulder on a wall, ankles crossed, the back of the hand to the forehead), `poseOverShoulder`, `poseHandInHair`, `poseHandsBehindHead`, `poseHipLookAside`, `poseLeanThigh`, `poseHandsFront`, `poseHoldElbow`, `poseStep`, `poseBelt`, `poseArmsFolded` (ten standing fashion poses), `poseHemKick` (a foot kicked up behind, hands low in front, looking down over the shoulder; carries the mood `contentment`), `posePower` (a leg straight out to the side, chin up), `poseArmOnHead` (a fore arm on the head, a thumb in the pocket). Each one-sided pose has a mirrored twin, `<id>Mirror` (all but `poseHandsBehindHead`, `poseHandsFront`, `poseBelt`). |
+| field | pose | the model poses, each held with a little life (the breath, a small shift of the weight), looping: `poseHipsBack` (hands on hips, turned three-quarters away, looking back), `poseHipsCross` (hands on hips, a hip out, legs crossed), `poseLookout` (side on, a knee raised, a hand shading the eyes, the other on the hip), `poseSitBack` (sitting on the floor leaning back on the hands, a leg kicked up), `poseWallLean` (a shoulder on a wall, ankles crossed, the back of the hand to the forehead), `poseOverShoulder`, `poseHandInHair`, `poseHandsBehindHead`, `poseHipLookAside`, `poseLeanThigh`, `poseHandsFront`, `poseHoldElbow`, `poseStep`, `poseBelt`, `poseArmsFolded` (ten standing fashion poses), `poseHemKick` (a foot kicked up behind, hands low in front, looking down over the shoulder; carries the mood `contentment`), `posePower` (a leg straight out to the side, chin up), `poseArmOnHead` (a fore arm on the head, a thumb in the pocket). Each one-sided pose has a mirrored twin, `<id>Mirror` (all but `poseHandsBehindHead`, `poseHandsFront`, `poseBelt`): the twins are in the "all moves" file only, and both name each other (`twin`, see Model poses). |
 
 **Model poses** (`moves/moves_photo.dart`). Poses to show a character
 in, and to test a body on. Like every clip they are baked on the
@@ -786,8 +787,17 @@ it is shown from the front (the character's +z): `poseHipsBack` and
 `poseOverShoulder` show the back with the head turned round,
 `poseLookout` and `poseArmsFolded` are side on. A game that wants
 another view turns the character. Each is also on the Pose page
-(`clipSet.poses`, stopped at 0 s). Two kinds carry extra data in the
-clip's extras:
+(`clipSet.poses`, stopped at 0 s).
+
+The mirrored twins stay out of the game's set of moves: they are baked
+only into the "all moves" file. Every file still lists all of them in
+`clipSet.poses`, and each one-sided pose's entry there has
+`twin: <the other's id>` beside `inFile`, so a game reads a pose, sees
+its twin's name and whether this file holds it, and asks for the
+"all moves" export when it wants it. In the "all moves" file the clip's
+own extras carry the same `twin`.
+
+Two kinds carry extra data in the clip's extras:
 
 - `poseWallLean` (and its twin): `wall: {side, x, touchHeight}`. The
   wall is not in the clip. `side` is the side of the body that leans

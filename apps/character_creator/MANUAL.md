@@ -674,7 +674,9 @@ character: they only change how it is shown.*
   fit every body and size. The wall of the leaning pose is not drawn
   here; the exported `.glb` says which side leans and where the wall
   stands (EXPORTS.md, Model poses). All of them are also on the Pose
-  page and go into the exported `.glb`.
+  page. The poses as made go into every exported `.glb`; the mirrored
+  ones go in with "all moves", and the file names each pose's mirrored
+  twin so a game can ask for it.
 - **Pose**: the pose used for the saved picture and the exported `.png`
   ("As on stage", or a list of portrait poses, the model poses among
   them).

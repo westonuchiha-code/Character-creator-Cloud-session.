@@ -768,6 +768,20 @@ final photoPoses = <Move>[for (final e in _photo) _held(e)];
 /// The model poses' ids (the mirrored twins too).
 final photoPoseIds = [for (final e in _photo) e.id];
 
+/// Each one-sided pose and its mirrored twin, both ways round. The game
+/// set of an export holds the poses as made; the twins go in with "all
+/// moves", and both name each other in the file (EXPORTS.md).
+final photoTwin = <String, String>{
+  for (final p in _poses)
+    if (p.twin) ...{p.e.id: '${p.e.id}Mirror', '${p.e.id}Mirror': p.e.id},
+};
+
+/// The mirrored twins' ids.
+final photoMirrorIds = <String>{
+  for (final p in _poses)
+    if (p.twin) '${p.e.id}Mirror',
+};
+
 /// The poses that lean on a wall: the side of the body the wall is on
 /// ('L' or 'R'). The wall is not part of the move: an export says where
 /// it stands for the character (EXPORTS.md).
