@@ -371,7 +371,7 @@ final junkApeMoves = <ApeMove>[
     },
   ),
   ApeMove('guard', 'Guard (loop)', 1.6, (t) {
-    // Hunched behind its forearms.
+    // Hunched, its fists crossed over its chest and its heart.
     final w = _tau * t / 1.6, b = math.sin(w);
     return ApePose()
       ..body.setValues(0, -0.25 + 0.03 * b, -0.5)
@@ -379,8 +379,8 @@ final junkApeMoves = <ApeMove>[
       ..chestPitch = 0.1
       ..headPitch = 0.3
       ..jaw = 0.05
-      ..fistL.setValues(-1.9, 3.1 + 0.05 * b, 0.5)
-      ..fistR.setValues(1.9, 3.1 - 0.05 * b, 0.5)
+      ..fistL.setValues(-1.9, 3.0 + 0.05 * b, 0.5)
+      ..fistR.setValues(1.9, 3.0 - 0.05 * b, 0.5)
       // (The backs of its hands to whatever is coming.)
       ..fistTwistL = math.pi
       ..fistTwistR = math.pi;
@@ -431,8 +431,8 @@ final junkApeMoves = <ApeMove>[
       ..chestYaw = 0.08 * math.sin(2 * w)
       ..headPitch = -0.1 + 0.06 * math.sin(w)
       ..jaw = 0.45 + 0.2 * math.sin(4 * w)
-      ..fistL.setValues(-1.6 - 0.5 * l, 3.6, -1.0 - 0.45 * l)
-      ..fistR.setValues(1.6 + 0.5 * r, 3.6, -1.0 - 0.45 * r)
+      ..fistL.setValues(-1.3 - 0.4 * l, 3.3, 0.6 - 0.45 * l)
+      ..fistR.setValues(1.3 + 0.4 * r, 3.3, 0.6 - 0.45 * r)
       ..fistTwistL = math.pi
       ..fistTwistR = math.pi;
   }),

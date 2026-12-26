@@ -66,9 +66,11 @@ void main() {
     final parent = {for (final j in m.joints) j.name: j.parent};
     String body(MonsterPiece p) =>
         p.joint.startsWith('p_') ? parent[p.joint]! : p.joint;
+    // (The cuffs are rings round the wrists: they are meant to be
+    // crossed by what goes through them.)
     final pieces = [
       for (final p in m.pieces)
-        if (!p.clear) p,
+        if (!p.clear && !p.name.startsWith('wrist_band')) p,
     ];
     List<_Posed> pose(Map<String, Matrix4> world) => [
       for (final p in pieces)
@@ -116,7 +118,7 @@ void main() {
     // (The frame and the tyres are one dark colour: where two of them
     // meet at a joint nothing shows, so those pairs are left out.)
     bool dark(MonsterPiece p) =>
-        (!p.joint.startsWith('p_') && !p.name.startsWith('wrist_band')) ||
+        !p.joint.startsWith('p_') ||
         p.name.contains('_tyre_') ||
         p.name.startsWith('stack_tip');
     final pairs = <(int, int)>[

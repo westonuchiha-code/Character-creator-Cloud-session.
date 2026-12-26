@@ -427,9 +427,9 @@ class _Item {
   /// dig into what is on the far side.
   final (String, double)? share;
 
-  /// A plate on the inside of the elbow: the way it slides (up the arm)
-  /// as the elbow folds.
-  final Vector3? slide;
+  /// A plate by the elbow or wrist: the way it slides along the arm, and
+  /// how far (metres a radian) as the elbow folds and as the wrist bends.
+  final (Vector3, double, double)? slide;
 }
 
 const _spine = [
@@ -451,7 +451,7 @@ List<_Item> _layout(_Bin bin) {
     int paint,
     _At at, {
     (String, double)? share,
-    Vector3? slide,
+    (Vector3, double, double)? slide,
   }) {
     final (solid, glass) = bin.part(kind, paint);
     out.add(
@@ -772,7 +772,7 @@ List<_Item> _layout(_Bin bin) {
       'wing',
       teal,
       _zx(am + _v(-sx * 0.1, 0.05, 0.58), _v(0, 0.3, 1), -ua, 1.45),
-      slide: -ua,
+      slide: (-ua, 0.85, 0),
     );
     loose(
       'elbow_tyre_$s',
@@ -792,12 +792,18 @@ List<_Item> _layout(_Bin bin) {
     );
     final up = _v(0, 0.76, -0.65), top = _v(0, 0.65, 0.76);
     final mid = _v(sx * 3.75, 2.3, 2.5);
+    // (The forearm's doors slide: toward the wrist as the elbow folds,
+    // so they clear the upper arm, and back as the wrist bends, so they
+    // clear the hand.)
+    final fw = (_v(sx * 3.75, 1.4, 3.2) - _v(sx * 3.7, 3.5, 1.4)).normalized();
+    final doors = (fw, 0.45, -0.6);
     part(
       'forearm_door_out_$s',
       'elbow_$s',
       'door',
       teal,
       _zy(mid + _v(sx * 0.92, 0, 0), _v(sx, 0, 0), up),
+      slide: doors,
     );
     part(
       'forearm_door_top_$s',
@@ -805,6 +811,7 @@ List<_Item> _layout(_Bin bin) {
       'door',
       cream,
       _zy(mid + top * 0.9, top, up),
+      slide: doors,
     );
     part(
       'forearm_door_in_$s',
@@ -812,6 +819,7 @@ List<_Item> _layout(_Bin bin) {
       'door',
       teal,
       _zy(mid + _v(-sx * 0.92, 0, 0), _v(-sx, 0, 0), up),
+      slide: doors,
     );
     final band = _loft([
       (_v(sx * 3.75, 1.62, 3.03), 1.05, 0.95),
@@ -969,7 +977,7 @@ class _Loose {
   });
   final String joint, parent;
   final (String, double)? share;
-  final Vector3? slide;
+  final (Vector3, double, double)? slide;
   final Vector3 rest;
   final List<Vector3> corners;
   final Vector3 thin;
@@ -1272,9 +1280,17 @@ double _fold(JunkApeRig rig, ApeFrame f, String s) {
     at = at + (at2 - at) * w;
     turn = quatSlerp(turn, t2, w);
   }
-  if (l.slide case final way?) {
+  if (l.slide case (final way, final byFold, final byWrist)?) {
     final side = l.parent.substring(l.parent.length - 1);
-    final by = math.min(0.9, 0.85 * _fold(rig, f, side));
+    // (How far the hand is bent off the line of the forearm.)
+    final along = rig.bind['fist_$side']! - rig.bind['elbow_$side']!;
+    final a = quatTurn(f.turn['elbow_$side']!, along).normalized();
+    final b = quatTurn(f.turn['fist_$side']!, along).normalized();
+    final wrist = math.acos(a.dot(b).clamp(-1.0, 1.0));
+    final by = (byFold * _fold(rig, f, side) + byWrist * wrist).clamp(
+      -0.6,
+      0.9,
+    );
     at = at + quatTurn(turn, way) * by;
   }
   return (at, turn);

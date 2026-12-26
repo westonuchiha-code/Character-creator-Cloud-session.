@@ -25,6 +25,11 @@ const _moves = String.fromEnvironment('MOVES');
 const _frames = int.fromEnvironment('FRAMES', defaultValue: 6);
 const _gif = bool.fromEnvironment('GIF');
 
+/// CHECK=true: every move at three moments from the front and from
+/// behind, into `check_<n>.png` (PHASE2=true: with its outer armour off).
+const _check = bool.fromEnvironment('CHECK');
+const _phase2 = bool.fromEnvironment('PHASE2');
+
 /// Close looks: `move:seconds:joint` entries, comma separated; each is
 /// drawn from two sides round that joint into close.png.
 const _close = String.fromEnvironment('CLOSE');
@@ -186,6 +191,47 @@ void main() {
         _text(canvas, e, 10, i * ch + 8);
       }
       await save(rec, cw * 2, ch * list.length, 'close');
+      return;
+    }
+    if (_phase2) {
+      // (As a game does after `phase2`: the shed joints at scale 0.)
+      final shed = (model.facts['phase2Pieces'] as List).cast<String>().toSet();
+      m.root.visit(Matrix4.identity(), (n, _) {
+        if (shed.contains(n.name)) n.scale = Vector3.zero();
+      });
+    }
+    if (_check) {
+      const cw = 300.0, ch = 250.0, rows = 7;
+      final clips = [
+        for (final c in model.clips)
+          if (!_phase2 || (c.id != 'phase2' && c.id != 'ko')) c,
+      ];
+      for (var page = 0; page * rows < clips.length; page++) {
+        final rec = ui.PictureRecorder();
+        final canvas = ui.Canvas(rec);
+        final part = clips.skip(page * rows).take(rows).toList();
+        for (final (r, c) in part.indexed) {
+          for (var k = 0; k < 3; k++) {
+            final t = c.duration * (k + 0.5) / 3;
+            for (final (v, yaw) in [0.6, math.pi - 0.8].indexed) {
+              m.pose(c.id, t);
+              final img = await _shot(m, yaw, cw, ch, span: 16);
+              canvas.drawImage(
+                img,
+                ui.Offset((v * 3 + k) * cw, r * ch),
+                ui.Paint(),
+              );
+            }
+          }
+          _text(canvas, c.id, 8, r * ch + 6);
+        }
+        await save(
+          rec,
+          cw * 6,
+          ch * part.length,
+          'check${_phase2 ? '_p2' : ''}_$page',
+        );
+      }
       return;
     }
     final want = _moves.isEmpty ? null : _moves.split(',');
