@@ -86,7 +86,11 @@ void main() {
       final glb = exportRoomGlb(d);
       final skid = (_extras(glb)['skidMarks']! as Map).cast<String, Object?>();
       final mats = skid['materials']! as Map;
-      expect(mats['floor'], groundSkidSets[d.floor], reason: d.name);
+      // (Under snow the ground's marks are snow's: the kit's own rule.)
+      expect(mats['floor'], roomGroundSkidSet(d, d.floor), reason: d.name);
+      if (!d.snowy) {
+        expect(mats['floor'], groundSkidSets[d.floor], reason: d.name);
+      }
       expect(skid['treads'], hasLength(treadPatterns.length));
       final sets = (skid['sets']! as Map).cast<String, Map>();
       for (final v in mats.values) {

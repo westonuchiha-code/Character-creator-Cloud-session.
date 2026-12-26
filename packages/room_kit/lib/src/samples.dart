@@ -4,6 +4,7 @@
 /// written out by test/samples_test.dart.)
 library;
 
+import 'beach_snow_samples.dart';
 import 'design.dart';
 import 'forest_sample.dart';
 import 'industrial_sample.dart';
@@ -19,6 +20,7 @@ export 'forest_sample.dart' show forestSample;
 export 'industrial_sample.dart' show industrialSample;
 export 'outdoor_sample.dart' show meadowHollowSample;
 export 'pond_sample.dart' show boatPondSample;
+export 'beach_snow_samples.dart' show beachTownSample, snowTownSample;
 export 'town_edge_sample.dart' show townEdgeSample;
 export 'road_sample.dart' show interchangeSample, roadSample, townStreetsSample;
 export 'track_sample.dart' show trackSample, sampleCircuit;
@@ -768,6 +770,8 @@ List<RoomDesign> get roomSamples => [
   boatPondSample,
   meadowHollowSample,
   townEdgeSample,
+  beachTownSample,
+  snowTownSample,
   trackSample,
   roadSample,
   interchangeSample,

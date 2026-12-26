@@ -1,0 +1,498 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Snowy mountain town",
+  "width": 70,
+  "depth": 70,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "phGrass",
+  "walls": "cream",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#A8C4E0",
+  "openings": [],
+  "objects": [
+    {
+      "id": "ntTreePine1",
+      "type": "ntTreePine",
+      "x": 10,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine2",
+      "type": "ntTreePine",
+      "x": 35,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine3",
+      "type": "ntTreePine",
+      "x": 25,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine4",
+      "type": "ntTreePine",
+      "x": 59,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine5",
+      "type": "ntTreePine",
+      "x": 42,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine6",
+      "type": "ntTreePine",
+      "x": 48,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine7",
+      "type": "ntTreePine",
+      "x": 9,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine8",
+      "type": "ntTreePine",
+      "x": 2,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine9",
+      "type": "ntTreePine",
+      "x": 27,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine10",
+      "type": "ntTreePine",
+      "x": 5,
+      "z": 61,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine11",
+      "type": "ntTreePine",
+      "x": 65,
+      "z": 63,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreePine12",
+      "type": "ntTreePine",
+      "x": 27,
+      "z": 65,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "sfLampPost1",
+      "type": "sfLampPost",
+      "x": 11,
+      "z": 48,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampPost2",
+      "type": "sfLampPost",
+      "x": 35,
+      "z": 48,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampPost3",
+      "type": "sfLampPost",
+      "x": 59,
+      "z": 48,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "wnSnowman1",
+      "type": "wnSnowman",
+      "x": 7,
+      "z": 56,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wnSnowKid1",
+      "type": "wnSnowKid",
+      "x": 9,
+      "z": 61,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wnSled1",
+      "type": "wnSled",
+      "x": 34,
+      "z": 56,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wnFirewood1",
+      "type": "wnFirewood",
+      "x": 12,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wnStovePipe1",
+      "type": "wnStovePipe",
+      "x": 6,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wnSkiRack1",
+      "type": "wnSkiRack",
+      "x": 48,
+      "z": 47,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wnStringLights1",
+      "type": "wnStringLights",
+      "x": 29,
+      "z": 49,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "wnDriftBank1",
+      "type": "wnDriftBank",
+      "x": 59,
+      "z": 56,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wnDrift1",
+      "type": "wnDrift",
+      "x": 45,
+      "z": 63,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wnSnowmanBig1",
+      "type": "wnSnowmanBig",
+      "x": 53,
+      "z": 60,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "streets": [
+    {
+      "id": "street1",
+      "width": 6.0,
+      "walk": 2.5,
+      "kerb": 0.12,
+      "style": "town",
+      "centre": "dashed",
+      "edges": false,
+      "crossings": true,
+      "points": [
+        [
+          0,
+          40
+        ],
+        [
+          69,
+          40
+        ]
+      ]
+    }
+  ],
+  "terrain": {
+    "grid": [
+      36,
+      36
+    ],
+    "spacing": 1.0,
+    "heights": "CwA2AF8AiAC6AOoAAwH0AMUAhgBKAB0ABgAgAFcAnQDoABcBFgHjAJgAUQAeAAcAJgBZAKAA5QAcATUBMgESAdkAkwBNABUAEgBIAHUAqADdAA4BHgH/AMoAiQBVACYADQAvAG4AtwAFATIBLwH9AK8AZwArAAwAMABsALAA9QAoAUYBRgEkAe0AogBeAB0AEQBJAHsAtgDvABoBGQHoAKkAbABGACQAEAA1AHIAuAD9ACABGAHsAKcAYwApAAoALwBpAKcA4QAPATABOAEcAeYAngBbABwACwA7AHIAqgDjAAQB/ADKAIcAUQAvABwAEAAtAGAAnADQAOkA5ADFAJAAVAAhAAgAJQBQAIYAsgDaAPoACgH7AMoAiwBJABUAAwApAFEAgACwANAAzgCiAGcANgAfABIACgAcAEYAcQCQAJwAmQCKAGgAPAATAAQAGQA4AFoAfQCgAMAA0QDFAJ8AaQA3AAwA9f8NACgASABuAIkAjwB1AEkAJAARAAkADgAOAB4APgBQAFkAWgBRAD0AHQANAA8ADwAgADcAUABsAH8AigCCAGYAPwAbAP3/9v/5/wgAHAAxAEkAUgBAACsAEwAHAAwAEQANAAoAFAAfACUAJgAhABUADAARABUAEwAQAB4ALQA5AEUASAA9ADIAGQADAPz//f/6//j/BQARABsAHwAYABAABgAMABMAFAARAA4ACwAMAA4ADgAMAAsAEAATABYAFgAQAAwAEQAVABUAFQARAAwA///+////AgADAAIAAQAEAAMABAAHAAcADQASABUAFQAUABQAFAAUABMAEwASABEAEAARABEAEwARAA4ABQAEAP7//v//////AgACAAEABQAGAAgACgAKAAkACQALAA0AEAASABMAEwAUABYAFwAXABcAFgAUABEADwAOAA4AEAARABAACwAJAAcABwAFAAUABQAEAAMABgAHAAkACgALAAwADQAOAA8AEAAPABAAEAASABMAFAAUABQAFAASABAADQAMAA0AEAARABAADQAMAAsACgAIAAcABgAFAAQABQAFAAcACAAKAAsADAANAA0ADgANAA0ADgAPABAAEQARABEAEQAQAA4ADAAMAA0AEAARABAADQALAAkACAAGAAYABQAFAAQABAAEAAUABgAHAAkACgALAAwADAAMAAwADAAMAA0ADQAOAA4ADgAOAA0ADAAMAA0ADwAQAA8ADAAJAAcABQAFAAUABQAEAAQAAwADAAMABAAFAAcACAAJAAoACwALAAsACgALAAsACwAMAAwADAAMAAsACwAMAAwADQANAA0ACwAIAAUABAAEAAQABAADAAMAAgACAAMAAwAEAAUABgAHAAgACQAKAAoACQAJAAkACQAKAAoACgAKAAoACgALAAsACwAKAAoACgAHAAUABAADAAMAAwADAAIAAQABAAIAAwAEAAQABQAGAAYACAAJAAkACAAIAAgACAAIAAgACAAHAAgACQAKAAoACQAIAAgACAAHAAUAAwADAAMAAgACAAIAAQABAAIAAgADAAMABAAFAAUABwAHAAgABwAHAAYABwAHAAcABgAGAAYABwAIAAgABwAGAAYABgAGAAQAAwACAAIAAgABAAEAAQABAAEAAgACAAMAAwAEAAUABgAGAAcABgAFAAUABgAGAAYABQAEAAQABQAGAAYABQAFAAUABQAFAAQAAwACAAEAAQABAAEAAAABAAEAAQACAAIAAwADAAQABQAFAAUABQAFAAUABQAFAAQABAADAAMABAAEAAQABAADAAMAAwADAAMAAgACAAEAAQABAAEAAAABAAEAAQABAAIAAgADAAMABAAEAAQABAAEAAQABAAEAAQAAwADAAMAAwADAAMAAwADAAMAAwADAAIAAgABAAEAAQABAAEAAAAAAAEAAQABAAEAAgACAAIAAwADAAMAAwADAAMAAwADAAMAAgACAAIAAwADAAIAAgACAAIAAgACAAIAAgABAAEAAQAAAAAAAAAAAAEAAQABAAEAAQACAAIAAgADAAMAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAQABAAEAAQABAAEAAQABAAEAAQAAAAAAAAAAAAAAAQABAAEAAQABAAEAAgACAAIAAgACAAIAAgACAAIAAgACAAIAAgABAAEAAQABAAEAAQABAAEAAQABAAEAAAAAAAAAAAAAAAAAAAABAAEAAQABAAEAAQACAAIAAgABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAAAAAABAAEAAAAAAAAAAAAAAAAAAAAAAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAAAAAAAAAAAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAQABAAEAAQABAAEAAQABAAEAAQAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAQABAAAAAAABAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQABAAEAAQAAAAAAAAAAAAEAAQABAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAEAAAAAAAAAAAAAAAEAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+  },
+  "buildings": [
+    {
+      "id": "building1",
+      "x": 1,
+      "z": 19,
+      "facing": "front",
+      "width": 14,
+      "depth": 12,
+      "form": "box",
+      "floors": 1,
+      "storey": 3.0,
+      "ground": "house",
+      "upper": "windows",
+      "roof": "pitched",
+      "wall": "logs",
+      "trim": "#E8DCC0",
+      "accent": "#C8402E",
+      "roofColour": "#4A4650",
+      "roofFinish": "standard",
+      "shutter": "none",
+      "sign": false,
+      "stairs": false,
+      "clutter": false,
+      "arches": false,
+      "deck": true,
+      "beams": false,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    },
+    {
+      "id": "building2",
+      "x": 17,
+      "z": 15,
+      "facing": "front",
+      "width": 18,
+      "depth": 16,
+      "form": "box",
+      "floors": 2,
+      "storey": 3.0,
+      "ground": "house",
+      "upper": "windows",
+      "roof": "pitched",
+      "wall": "siding",
+      "trim": "#F0ECE2",
+      "accent": "#3E6A8C",
+      "roofColour": "#5A5660",
+      "roofFinish": "standard",
+      "shutter": "none",
+      "sign": true,
+      "stairs": false,
+      "clutter": true,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    },
+    {
+      "id": "building3",
+      "x": 37,
+      "z": 15,
+      "facing": "front",
+      "width": 20,
+      "depth": 16,
+      "form": "box",
+      "floors": 2,
+      "storey": 3.0,
+      "ground": "house",
+      "upper": "windows",
+      "roof": "pitched",
+      "wall": "stucco",
+      "wallColour": "#EFE4C8",
+      "trim": "#F0ECE2",
+      "accent": "#7A3E2A",
+      "roofColour": "#6E5A4A",
+      "roofFinish": "standard",
+      "shutter": "none",
+      "sign": true,
+      "stairs": false,
+      "clutter": true,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": true,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    }
+  ],
+  "waters": [
+    {
+      "id": "pond1",
+      "kind": "lake",
+      "points": [
+        [
+          22,
+          60
+        ]
+      ],
+      "width": 9.0,
+      "length": 5.0,
+      "depth": 0.8,
+      "colour": "#3E7C8C",
+      "shore": "phPebbles",
+      "beach": 1.5,
+      "frozen": true
+    }
+  ],
+  "snow": 0.7,
+  "backdrop": "mountains"
+}
