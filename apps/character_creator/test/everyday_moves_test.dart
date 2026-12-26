@@ -488,6 +488,139 @@ void main() {
             );
           }
         }
+        // Standing about: the hands are where the pose says, on the
+        // figure's own body and not in it.
+        if (e.group == 'townStand') {
+          Map<String, Vector3> at(double t) {
+            restPose(c);
+            clip.apply(t);
+            final w = _worlds(c);
+            return {
+              for (final j in [
+                'handL',
+                'handR',
+                'head',
+                'chest',
+                'hips',
+                'footL',
+                'footR',
+                'upperArmL',
+                'upperArmR',
+              ])
+                j: w[j]!.getTranslation() / k,
+            };
+          }
+
+          for (var i = 0; i < n; i++) {
+            final t = e.duration * i / n;
+            final p = at(t);
+            final l = p['handL']!, r = p['handR']!;
+            final hips = p['hips']!, chest = p['chest']!;
+            if (e.id == 'standHandsHips' || e.id == 'standTapFoot') {
+              // (on the waist's side: out from the middle, between the
+              // hips and the shoulders, the elbow out)
+              for (final h in [l, if (e.id == 'standHandsHips') r]) {
+                expect(
+                  (h.x - hips.x).abs(),
+                  greaterThan(0.06),
+                  reason: '$why at $t',
+                );
+                expect(h.y, greaterThan(hips.y - 0.03), reason: '$why at $t');
+                expect(
+                  h.y,
+                  lessThan(p['upperArmL']!.y - 0.08),
+                  reason: '$why at $t',
+                );
+              }
+            }
+            if (e.id == 'standHandsBack') {
+              for (final h in [l, r]) {
+                expect(
+                  h.z,
+                  lessThan(hips.z - 0.04),
+                  reason: '$why at $t: behind',
+                );
+                expect(
+                  (h.x - hips.x).abs(),
+                  lessThan(0.2),
+                  reason: '$why at $t',
+                );
+              }
+            }
+            if (e.id == 'standArmsCrossed') {
+              // (each hand over on the other side, before the chest)
+              expect(r.x, greaterThan(l.x), reason: '$why at $t: crossed');
+              for (final h in [l, r]) {
+                expect(h.z, greaterThan(chest.z + 0.03), reason: '$why at $t');
+                expect(h.y, greaterThan(hips.y + 0.08), reason: '$why at $t');
+              }
+            }
+            if (e.id == 'standRockHeels') {
+              for (final h in [l, r]) {
+                expect(h.z, greaterThan(hips.z + 0.03), reason: '$why at $t');
+                expect(
+                  (h.x - hips.x).abs(),
+                  lessThan(0.16),
+                  reason: '$why at $t',
+                );
+              }
+            }
+          }
+          if (e.id == 'standCheckWatch') {
+            final look = at(1.7), down = at(4.4);
+            expect(
+              look['handL']!.z,
+              greaterThan(look['chest']!.z + 0.12),
+              reason: why,
+            );
+            expect(
+              look['handL']!.y,
+              greaterThan(look['hips']!.y + 0.15),
+              reason: why,
+            );
+            expect(
+              down['handL']!.y,
+              lessThan(down['hips']!.y + 0.05),
+              reason: why,
+            );
+          }
+          if (e.id == 'standScratchHead') {
+            final p = at(1.8);
+            expect(p['handR']!.y, greaterThan(p['head']!.y), reason: why);
+            expect(p['handR']!.z, lessThan(p['head']!.z + 0.06), reason: why);
+          }
+          if (e.id == 'standStretch') {
+            final p = at(2.4);
+            for (final j in ['handL', 'handR']) {
+              expect(
+                p[j]!.y,
+                greaterThan(p['head']!.y + 0.1),
+                reason: '$why: $j up',
+              );
+            }
+            // (up on the toes at the top, down again after)
+            expect(
+              p['footL']!.y,
+              greaterThan(at(5.5)['footL']!.y + 0.008),
+              reason: why,
+            );
+          }
+          if (e.id == 'standRockHeels') {
+            expect(
+              at(1.2)['footL']!.y,
+              greaterThan(at(0)['footL']!.y + 0.008),
+              reason: why,
+            );
+          }
+          if (e.id == 'standEasy') {
+            // (the weight goes from one leg over onto the other)
+            expect(
+              at(1.5)['hips']!.x - at(5.5)['hips']!.x,
+              greaterThan(0.05),
+              reason: why,
+            );
+          }
+        }
         // Shops: the hand that stays on the counter is on it; a wave is
         // up over the counter; what is handed over goes out over the far
         // side; the cloth stays at the glass; the spoon is over the pan.

@@ -592,6 +592,13 @@ character: they only change how it is shown.*
   through binoculars (loop), carry a box (stand with it, walk with it,
   put it down, pick it up), pet an animal at knee height, throw with a
   pull first.
+  *Standing about* (all loops, for people waiting in a street): stand
+  easy with the weight going from one leg to the other, arms crossed,
+  hands on the hips, hands behind the back, check a wristwatch, tap a
+  foot with a hand on the hip, rock on the heels with the hands in
+  front, scratch the head, stretch with the arms over the head. The
+  hands lie on the character's own hips, chest and back, whatever its
+  build. (Look around and Lean on a wall are in JRPG world.)
   The stage shows the character alone (no furniture, empty hands); the
   exported .glb says for each clip where the stool, counter, sofa or bed
   stands for this character, what the hand holds and when it is taken and

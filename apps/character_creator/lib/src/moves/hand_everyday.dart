@@ -100,6 +100,31 @@ class HandScene {
   /// [z]): what a hand lies on in someone lying on the back.
   double? trunkTop(double x, double z) => _topAt(_faces(true), x, z);
 
+  /// Where a line from [from] along [way] first meets the trunk's own
+  /// surface (hips, belly, chest; clothes and all) as it is now: a hand
+  /// laid on the hip, the chest or the small of the back lands there.
+  /// Null where the line misses it.
+  Vector3? onTrunk(Vector3 from, Vector3 way) {
+    final d = way.normalized();
+    double? best;
+    for (final (a, b, c) in _faces(true)) {
+      // (Moller-Trumbore)
+      final e1 = b - a, e2 = c - a;
+      final p = d.cross(e2);
+      final det = e1.dot(p);
+      if (det.abs() < 1e-12) continue;
+      final t = from - a;
+      final u = t.dot(p) / det;
+      if (u < 0 || u > 1) continue;
+      final q = t.cross(e1);
+      final v = d.dot(q) / det;
+      if (v < 0 || u + v > 1) continue;
+      final at = e2.dot(q) / det;
+      if (at > 0 && (best == null || at < best)) best = at;
+    }
+    return best == null ? null : from + d * best;
+  }
+
   /// The lowest point of the trunk as it is now: what it lies or sits
   /// on is there.
   double get trunkLow {
