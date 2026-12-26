@@ -60,6 +60,53 @@ List<Map<String, Object?>> monsterPictureList() => [
       },
 ];
 
+/// The event words of a monster's moves that put a status on whoever they
+/// land on (EXPORTS.md, "A monster's book").
+const monsterStatuses = ['poison', 'sleep', 'confusion', 'web'];
+
+/// The other event words: a blow, a spell or spray going off, itself made
+/// stronger, helpers called, a puff of spores, and coming out of the
+/// ground.
+const monsterEffects = ['hit', 'cast', 'power', 'call', 'spores', 'emerge'];
+
+/// [m]'s page for a game's monster book, all of it worked out from the
+/// monster and its moves' own [clips] (their extras, as the file has
+/// them): nothing here is written by hand, so it can not disagree with
+/// them.
+Map<String, Object?> _book(MonsterModel m, Map<String, Object?> clips) {
+  final moves = <String, Object?>{};
+  final gives = <String, List<String>>{};
+  for (final MapEntry(key: id, :value) in clips.entries) {
+    final clip = value! as Map<String, Object?>;
+    final events = (clip['events'] as List?)?.cast<Map<String, Object?>>();
+    if (events == null) continue;
+    final does = {for (final e in events) e['event']! as String};
+    moves[id] = {
+      'label': clip['label'],
+      'does': [...does],
+      if (does.contains('hit'))
+        'hits': events.where((e) => e['event'] == 'hit').length,
+      for (final k in const ['range', 'advances'])
+        if (clip.containsKey(k)) k: clip[k],
+    };
+    for (final w in does) {
+      if (monsterStatuses.contains(w)) (gives[w] ??= []).add(id);
+    }
+  }
+  return {
+    'family': m.design.type,
+    'familyLabel': MonsterKit.types[m.design.type]!.label,
+    'sizeClass': m.facts['sizeClass'],
+    'moves': moves,
+    // (Ideas, which a game may ignore: what a monster gives does not
+    // work on itself.)
+    'suggests': {
+      'gives': gives,
+      'resists': [...gives.keys],
+    },
+  };
+}
+
 double _r(double v) => (v * 10000).round() / 10000;
 List<double> _v3(Vector3 v) => [_r(v.x), _r(v.y), _r(v.z)];
 
@@ -419,6 +466,7 @@ Uint8List exportMonsterGlb(
       },
       'game': m.facts,
       'pictures': monsterPictureList(),
+      'book': _book(m, clipData),
       'design': m.design.toJson(),
     },
     'extensionsUsed': [
