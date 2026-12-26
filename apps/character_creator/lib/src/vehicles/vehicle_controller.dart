@@ -57,6 +57,11 @@ class VehicleController extends ChangeNotifier with SaveSlots {
       return false;
     }
     problem = null;
+    if (sameVehicle(d, _design)) {
+      preview = null;
+      notifyListeners();
+      return true;
+    }
     final now = DateTime.now();
     final merge =
         group != null &&

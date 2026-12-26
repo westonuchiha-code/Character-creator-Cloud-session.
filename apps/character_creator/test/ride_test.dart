@@ -303,6 +303,8 @@ void main() {
     final mine = RideKit.repair(skateboardType.presets.last)
         .copyWith(name: 'My deck');
     home.rides.library!.items.add(mine);
+    // (On another board than the first ready-made one, picked below.)
+    home.rides.ctl.load(skateboardType.presets[1]);
     ride.setInputMode(InputMode.pad);
     Future<void> press(PadButton b) async {
       ride.handlePad(b);

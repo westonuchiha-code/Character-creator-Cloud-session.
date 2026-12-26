@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:character_kit/facet.dart';
 import 'package:flutter/foundation.dart';
 
@@ -81,6 +83,11 @@ class CreatorController extends ChangeNotifier with SaveSlots {
       return false;
     }
     problem = null;
+    if (_same(d, _design)) {
+      preview = null;
+      notifyListeners();
+      return true;
+    }
     final now = DateTime.now();
     final merge =
         group != null &&
@@ -109,6 +116,9 @@ class CreatorController extends ChangeNotifier with SaveSlots {
     problem = null;
     notifyListeners();
   }
+
+  static bool _same(CharacterDesign a, CharacterDesign b) =>
+      identical(a, b) || jsonEncode(a.toJson()) == jsonEncode(b.toJson());
 
   void undo() {
     if (_undo.isEmpty) return;
