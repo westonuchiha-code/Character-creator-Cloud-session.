@@ -43,6 +43,8 @@ class SlimePose {
     this.whip = 0,
     this.heap = 0,
     this.lump = 0,
+    this.neck = 0,
+    this.wave = 0,
   }) : offset = offset ?? Vector3.zero();
 
   /// The root moved from where it stands at rest.
@@ -95,6 +97,10 @@ class SlimePose {
   /// its own).
   final double heap, lump;
 
+  /// Its top drawn up on a neck, its middle pulled in (0 .. 1), and that
+  /// top swung over to its left (+), as a share of how high it is.
+  final double neck, wave;
+
   /// The jiggle as it stands now.
   double get jiggle => wobble * math.cos(wobblePhase);
 
@@ -125,6 +131,8 @@ class SlimePose {
       whip: f(whip, o.whip),
       heap: f(heap, o.heap),
       lump: f(lump, o.lump),
+      neck: f(neck, o.neck),
+      wave: f(wave, o.wave),
       wobble: f(this.jiggle, o.jiggle) + jiggle,
     );
   }
@@ -221,6 +229,11 @@ class SlimeRig {
       out['core']!.y += room * p.heap * 0.35;
       out['crown']!.y += room * (p.heap * 0.65 + p.lump * 0.45);
     }
+    final rise = p.neck * (0.5 * h + 1.2 * room);
+    final aside = p.wave * (0.55 * h + 0.9 * room);
+    out['crown']!
+      ..x += aside
+      ..y += rise;
     // (What floats inside sinks as it flattens, but never through its
     // foot.)
     final insideY = math.max(
@@ -254,6 +267,13 @@ class SlimeRig {
         ..y += k * (up - room * p.lump)
         ..z -= k * front.length * push;
     }
+    if (rise != 0 || aside != 0) {
+      // (The jaw goes with the skin round it, partly the crown's.)
+      final k = s.weightsAt(s.mouthT, 0)['crown'] ?? 0.0;
+      out['jaw']!
+        ..x += k * aside
+        ..y += k * rise;
+    }
     for (var i = 0; i < 4; i++) {
       final a = SlimeSpec.sideAngles[i];
       final dir = Vector3(math.sin(a), 0, math.cos(a));
@@ -265,7 +285,7 @@ class SlimeRig {
       out[SlimeSpec.rimNames[i]] =
           dir * (rimR.length * (wide * 0.7 + jig * 0.4 + p.swell * 0.5));
       out[SlimeSpec.sideNames[i]] =
-          dir * (sideR.length * (wide + jig + push + p.swell));
+          dir * (sideR.length * (wide + jig + push + p.swell - p.neck * 0.3));
       if (i == 0) out['sideF']!.y += room * p.lump;
     }
     return out;
@@ -309,7 +329,7 @@ class SlimeRig {
     final tip = math.min(1.0, spec.height / (spec.radius * 1.2));
     out['crown'] =
         _axis(_x, (p.nod + p.pitch * 0.4) * tip) *
-        _axis(_z, -(p.tilt + p.roll * 0.4) * tip);
+        _axis(_z, -(p.tilt + p.roll * 0.4 + p.wave * 0.8) * tip);
     out['jaw'] = _axis(_x, -p.jaw.clamp(0.0, 1.2) * 0.2);
     for (final e in eyeJoints) {
       out[e] = _axis(_y, p.lookYaw) * _axis(_x, -p.lookPitch);

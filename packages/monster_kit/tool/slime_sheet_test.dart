@@ -455,11 +455,11 @@ void main() {
     if (want('attacks')) {
       const names = String.fromEnvironment(
         'BUILDS',
-        defaultValue: 'Green Blob,Ooze Brute,Tentacle Ooze',
+        defaultValue: 'Green Blob,Tentacle Ooze,Toxic Puddle',
       );
       const ids = String.fromEnvironment(
         'ATTACKS',
-        defaultValue: 'bodySlam,lash,splash,swellUp',
+        defaultValue: 'bodySlam,lash,splash,swellUp,callBlobs',
       );
       const frames = int.fromEnvironment('FRAMES', defaultValue: 10);
       const around = String.fromEnvironment('YAW', defaultValue: '0.7');
@@ -482,7 +482,7 @@ void main() {
             slimeType.presets.firstWhere((p) => p.name == name),
           );
           final spec = SlimeSpec(m.model.design);
-          final tall = id == 'bodySlam'
+          final tall = id == 'bodySlam' || id == 'callBlobs'
               ? math.max(
                   2.6 * spec.height + 0.5 * spec.u,
                   3 * spec.radius + 0.4 * spec.u,

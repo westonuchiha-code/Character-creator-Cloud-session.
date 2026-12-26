@@ -674,6 +674,46 @@ SlimePose _swellUp(SlimeRig rig, double t, double length) {
   );
 }
 
+/// Calls for help: draws its top up on a long neck to be seen over the
+/// fight, and swings it from side to side like a waving arm, mouth open,
+/// three times over; then lets itself down.
+SlimePose _callBlobs(SlimeRig rig, double t, double length) {
+  final k = t / length;
+  SlimePose up(double side, double loud) => SlimePose(
+    squash: -0.22,
+    neck: 1 - 0.12 * side.abs(),
+    wave: 0.9 * side,
+    twist: 0.15 * side,
+    nod: -0.12,
+    jaw: loud,
+    lookPitch: 0.35,
+    lookYaw: 0.4 * side,
+    tendrilLift: 0.9,
+    tendrilSway: 0.5 * side,
+    tendrilWave: 0.45,
+  );
+  return _keyed(rig, t, length, [
+    (
+      0.12,
+      SlimePose(
+        squash: 0.32,
+        jaw: 0.05,
+        lookPitch: 0.3,
+        tendrilLift: 0.1,
+        tendrilCurl: 0.4,
+      ),
+      _Go.settle,
+    ),
+    (0.24, up(0, 0.2), _Go.smooth),
+    (0.34, up(1, 1), _Go.smooth),
+    (0.46, up(-1, 0.9), _Go.smooth),
+    (0.58, up(1, 1), _Go.smooth),
+    (0.7, up(-1, 0.9), _Go.smooth),
+    (0.79, up(0, 0.4), _Go.smooth),
+    (0.89, SlimePose(squash: 0.25, jaw: 0.15, tendrilLift: 0.2), _Go.smooth),
+  ], jiggle: _ring(k, 0.88, 0.04, length));
+}
+
 /// Hit: knocked back and squashed, jiggling as it settles.
 SlimePose _hit(SlimeRig rig, double t, double length) {
   final k = t / length;
@@ -869,6 +909,14 @@ final slimeMoves = <SlimeMove>[
     _swellUp,
     loop: false,
     events: const [(0.62, 'power', 'core')],
+  ),
+  SlimeMove(
+    'callBlobs',
+    'Calls for help, waving up tall (once)',
+    (s) => 2.6 * _pace(s),
+    _callBlobs,
+    loop: false,
+    events: const [(0.34, 'call', 'mouth')],
   ),
   SlimeMove('hit', 'Hit (once)', (s) => 0.9 * _pace(s), _hit, loop: false),
   SlimeMove('guard', 'Guard, pulled in flat (loop)', (s) => 1.6, _guard),

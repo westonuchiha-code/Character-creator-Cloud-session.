@@ -270,7 +270,7 @@ void main() {
     print('foot at most ${worst.toStringAsFixed(4)} m off the ground');
   });
 
-  const attacks = ['bodySlam', 'lash', 'splash', 'swellUp'];
+  const attacks = ['bodySlam', 'lash', 'splash', 'swellUp', 'callBlobs'];
 
   // (In two halves, so they can run side by side.)
   for (var half = 0; half < 2; half++) {
@@ -392,6 +392,7 @@ void main() {
         expect(cues('lash'), ['hit lash']);
         expect(cues('splash'), ['cast core', 'web core']);
         expect(cues('swellUp'), ['power core']);
+        expect(cues('callBlobs'), ['call mouth']);
         for (final id in attacks) {
           final x = clips[id] as Map;
           expect(x['loop'], isFalse);
@@ -413,6 +414,8 @@ void main() {
         );
         expect((clips['splash'] as Map)['range'], isNull);
         expect((clips['swellUp'] as Map)['advances'], isFalse);
+        expect((clips['callBlobs'] as Map)['advances'], isFalse);
+        expect((clips['callBlobs'] as Map)['range'], isNull);
       }
     },
   );
