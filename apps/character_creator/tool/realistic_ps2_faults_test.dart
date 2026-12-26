@@ -56,7 +56,7 @@ void main() {
           _ => (Vector3(0, sp.height / 2, 0), 1.98, -0.03),
         };
         for (var i = 0; i < n; i++) {
-          final yaw = i * math.pi / 3 + (i == 1 || i == 5 ? 0 : 0);
+          final yaw = const [0, 45, 90, 135, 180, 270][i] * math.pi / 180;
           final m = await loadGltfModel(
             File(path).readAsBytesSync(),
             name: d.name,

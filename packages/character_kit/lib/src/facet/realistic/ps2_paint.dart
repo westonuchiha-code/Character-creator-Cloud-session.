@@ -92,6 +92,9 @@ class _At {
 
   /// Where it is and which way it faces.
   double x = 0, y = 0, z = 0, nx = 0, ny = 0, nz = 0;
+
+  /// How much it is an arm's (0 the trunk's, 0.5 the shoulder's join).
+  double arm = 0;
 }
 
 /// A low-poly figure's picture.
@@ -158,6 +161,28 @@ class _Ps2Painter {
         1.06,
       );
 
+  // Where two pieces of the picture meet on the skin (the shoulder, the
+  // legs' tops) both are painted by the same rule, so no line shows:
+  // [atShoulder] is 1 on the join and 0 a little way off, on either side.
+  static double atShoulder(_At p) =>
+      rSmooth(0, 1, 1 - ((p.arm - 0.5).abs() / 0.42).clamp(0.0, 1.0));
+
+  // The light there: with the armpit's shade.
+  double shoulderLight(_At p) =>
+      lit(p) - 0.16 * rSmooth(f.shoulderY - 0.02, f.shoulderY - 0.085, p.y);
+
+  // How near the legs' tops, on either side.
+  double atCrotch(double y) {
+    final d = y - m.crotchTop;
+    return d >= 0 ? rSmooth(0.055, 0.004, d) : rSmooth(-0.13, -0.004, d);
+  }
+
+  // How faded the jeans are there.
+  double crotchFade(_At p) =>
+      0.34 * p.nz.abs() * rBell(p.x.abs() - 0.09 * s, 0.055) -
+      0.22 * rSmooth(0.62, 1, p.nx.abs()) -
+      0.2 * rBell(p.x, 0.02);
+
   // A crease: a dark line [w] wide at distance [d], a lighter edge
   // beside it.
   static double crease(double d, double w, [double deep = 0.16]) =>
@@ -208,7 +233,7 @@ class _Ps2Painter {
       }
       // Whiskers from the crotch.
       final w = math.sin((p.x.abs() * 0.9 + d * 1.6) * 150);
-      fade += 0.22 * math.pow(math.max(0.0, w), 5) * rSmooth(0.06, 0.14, d);
+      fade += 0.12 * math.pow(math.max(0.0, w), 5) * rSmooth(0.06, 0.14, d);
     } else {
       // The yoke and the back pockets.
       final yoke = 0.045 + 0.035 * (1 - ax / 0.16).clamp(0.0, 1.0);
@@ -225,7 +250,10 @@ class _Ps2Painter {
         fade += 0.18;
       }
     }
-    var c = denimAt(fade, l, p.x + (front ? 0 : 3), p.y);
+    final join = atCrotch(p.y);
+    fade += (crotchFade(p) - fade) * join;
+    l += (lit(p) - l) * join;
+    var c = denimAt(fade, l, p.x, p.y);
     // The waistband.
     const band = 0.034;
     if (d < band) {
@@ -340,7 +368,7 @@ class _Ps2Painter {
     // The raglan sleeves' top: darker past the line from the neck to
     // the armpit.
     final ax0 = f.neck.$1 * f.headH + 0.03, ay0 = nk + 0.01;
-    final bx0 = f.shoulderX + 0.02, by0 = sh - 0.13;
+    final bx0 = f.shoulderX + 0.012, by0 = sh - 0.135;
     final side =
         (bx0 - ax0) * (p.y - ay0) - (by0 - ay0) * (ax - ax0); // > 0: sleeve
     final dl = _seg(ax, p.y, ax0, ay0, bx0, by0);
@@ -432,7 +460,9 @@ class _Ps2Painter {
         0.1 *
         rSmooth(band - 0.6, band, p.row) *
         rSmooth(band + 0.3, band, p.row);
-    return _mul(c, l.clamp(0.3, 1.1));
+    final join = atShoulder(p);
+    if (c == dark) l = l / 0.9 + (shoulderLight(p) / 0.9 - l / 0.9) * join;
+    return _mul(c, l.clamp(0.3, 1.15));
   }
 
   _Rgb trunkTank(_At p) {
@@ -518,8 +548,10 @@ class _Ps2Painter {
       l -= 0.07 * rSmooth(0.7, 1.0, ax / (m.form.trunkOutline(90, p.y).$1));
       l -= 0.2 * rSmooth(jeans - 1.2, jeans - 0.5, p.row);
     }
-    final warm = _fbm(p.x * 30, p.y * 30) - 0.5;
-    return skinLit(l + 0.03 * warm);
+    final join = atShoulder(p);
+    l += (shoulderLight(p) - l) * join;
+    if (p.row < 1) l = lit(p);
+    return skinLit(l);
   }
 
   // ------------------------------------------------------------ the legs
@@ -558,10 +590,11 @@ class _Ps2Painter {
       (-0.01, 0.16),
       (-0.05, 0.11),
     ]) {
-      final wob = 0.012 * math.sin(psi * 0.06 + dy * 90);
+      // (Short soft folds running in from the sides, not closed rings.)
+      final wob = 0.014 * math.sin((psi - 180) * math.pi / 180 + dy * 30);
       l +=
-          crease((p.y - kn - dy - wob).abs(), 0.007, deep) *
-          (0.5 * front + back);
+          crease((p.y - kn - dy - wob).abs(), 0.009, deep * 0.6) *
+          (0.35 * front + back * rSmooth(4, 26, (psi - 180).abs()));
     }
     if (hoodie) {
       // It stacks over the shoe: folds one over the next, deeper toward
@@ -627,7 +660,10 @@ class _Ps2Painter {
     final hemY = (hoodie ? 0.035 : 0.022) * s;
     l += crease((p.y - hemY - 0.018).abs(), 0.003, 0.2);
     fade += 0.4 * rSmooth(hemY + 0.008, hemY, p.y);
-    final c = denimAt(fade.clamp(-1.0, 1.0), l, psi * 0.002, p.y);
+    final join = atCrotch(p.y);
+    fade += (crotchFade(p) - fade) * join;
+    l += (lit(p) - l) * join;
+    final c = denimAt(fade.clamp(-1.0, 1.0), l, p.x, p.y);
     return shade > 0
         ? _mix(c, denimAt(0, lit(p) * 0.6, psi * 0.002, p.y), shade)
         : c;
@@ -645,8 +681,10 @@ class _Ps2Painter {
       const dark = (0.4, 0.42, 0.47);
       // Creases round the elbow, the sleeve bunched above its cuff.
       for (final (at, deep) in const [(0.9, 0.1), (1.0, 0.16), (1.1, 0.11)]) {
-        final wob = 0.03 * math.sin(psi * math.pi / 180 * 2 + at * 20);
-        l += crease((t - at - wob).abs() * 0.27, 0.008, deep);
+        final wob = 0.05 * math.sin(psi * math.pi / 180 + at * 9);
+        l +=
+            crease((t - at - wob).abs() * 0.27, 0.01, deep * 0.7) *
+            (0.35 + 0.65 * _noise(psi * 0.03, at * 40));
       }
       final bunch = rSmooth(1.3, 1.7, t) * rSmooth(1.96, 1.9, t);
       // (The armpit's shade down the sleeve's inside.)
@@ -664,7 +702,8 @@ class _Ps2Painter {
         l -= 0.04;
       }
       l += crease((p.row - (last - 1)).abs() * 0.03, 0.004, 0.22);
-      return _mul(dark, l.clamp(0.3, 1.15) / 0.9);
+      l += (shoulderLight(p) - l) * atShoulder(p);
+      return _mul(dark, (l / 0.9).clamp(0.3, 1.15));
     }
     // A bare arm: rounder in the light, the elbow and its crease.
     l -= 0.1 * rBell(psi - 270, 60);
@@ -673,7 +712,8 @@ class _Ps2Painter {
     l += crease((t - 0.97).abs() * 0.25, 0.006, 0.05) * rBell(psi % 360, 50);
     l += 0.03 * rBell(psi - 60, 40) * rBell(t - 0.45, 0.25);
     l -= 0.05 * rSmooth(1.9, 2.0, t);
-    return skinLit(l + 0.03 * (_fbm(psi * 0.05, t * 6) - 0.5));
+    l += (shoulderLight(p) - l) * atShoulder(p);
+    return skinLit(l);
   }
 
   // A mitten: the back of the hand and the palm, the fingers only
@@ -844,6 +884,7 @@ class _Ps2Painter {
     final dark = chunky ? (0.2, 0.21, 0.25) : (0.16, 0.2, 0.36);
     final side = c < 4 ? c : 8 - c; // 0 the sole's middle .. 4 the top
     // The sole's under side.
+    if (side < 1 && z < -0.3) return _mul((0.95, 0.95, 0.94), 0.8 * l);
     if (side < 1) {
       return _mul((0.17, 0.17, 0.19), 0.8 + 0.2 * math.cos(z * 90));
     }
@@ -920,13 +961,13 @@ class _Ps2Painter {
     final h = p.rowP;
     final ad = deg.abs();
     var l = lit(p) + 0.06;
-    if (p.row < 1) return skinLit(0.72 + 0.1 * p.row);
+    if (h < 0) return skinLit(underJaw(p, h));
     final (hx, _) = m.form.headShare(deg, h.clamp(0.0, 1.0));
     final half = m.form.headShare(90, h.clamp(0.0, 1.0)).$1;
     // The face, as far round as its picture is good; skin past it.
     final seen = (1 - RFaceMap.turned(hx, h, half)) * rSmooth(100, 62, ad);
-    l -= 0.1 * rSmooth(0.12, 0.0, h);
-    var c = skinLit(l - 0.04 * rSmooth(60, 120, ad));
+    l += (underJaw(p, h) - l) * rSmooth(0.1, 0.0, h);
+    var c = skinLit(l - 0.04 * rSmooth(60, 120, ad) * rSmooth(0.0, 0.1, h));
     if (seen > 0) {
       var tx = RFaceMap.x(hx), ty = RFaceMap.y(h);
       if (f.female) {
@@ -955,16 +996,10 @@ class _Ps2Painter {
       }
       c = _mix(c, fc, seen);
     }
-    // The ears: a painted rim and hollow.
-    final ex = (ad - 93) / 15, ey = (h - 0.47) / 0.13;
+    // The ear's soft shade on the head behind it.
+    final ex = (ad - 108) / 13, ey = (h - 0.43) / 0.13;
     final er = math.sqrt(ex * ex + ey * ey);
-    if (er < 1.15) {
-      final rim = (er - 0.8).abs();
-      var e = skinLit(l + 0.04 - 0.22 * (1 - rSmooth(0.0, 0.7, er)));
-      if (rim < 0.18) e = skinLit(l + 0.05);
-      if (er > 0.98) e = skinLit(l - 0.2);
-      c = _mix(c, e, 1 - rSmooth(1.0, 1.15, er));
-    }
+    c = _mul(c, 1 - 0.16 * (1 - rSmooth(0.6, 1.2, er)));
     // The hair under what is on the head.
     final line = m.capLine(deg);
     if (hoodie) {
@@ -1000,14 +1035,59 @@ class _Ps2Painter {
     return c;
   }
 
-  _Rgb neck(_At p) {
+  // The light under the jaw and on the neck at height [h] (shares of the
+  // head's height above the chin): the jaw's own shade on it, the two
+  // muscles running from behind the ears down to the throat's hollow.
+  double underJaw(_At p, double h) {
+    final ad = _wrap(p.col).abs();
     var l = lit(p) + 0.02;
-    final deg = _wrap(p.col);
-    // The chin's shade.
-    l -= 0.2 * rSmooth(0.35, 0.95, p.v) * rSmooth(120, 40, deg.abs());
-    l += crease((deg.abs() - 38).abs() * 0.001, 0.006, 0.04);
-    if (hoodie) l -= 0.15 * rSmooth(0.5, 0.0, p.v);
+    l -= 0.17 * rSmooth(-0.26, -0.03, h) * rSmooth(125, 55, ad);
+    l -= 0.06 * rSmooth(-0.2, -0.02, h) * rSmooth(120, 150, ad);
+    final line = 22 + 78 * rSmooth(-0.36, 0.02, h);
+    final d = (ad - line) / 90;
+    l += 0.05 * rBell(d, 0.1) - 0.06 * rBell(d + 0.2, 0.09);
+    if (hoodie) l -= 0.15 * rSmooth(-0.1, -0.3, h);
+    return l;
+  }
+
+  _Rgb neck(_At p) {
+    final h = p.rowP;
+    var l = underJaw(p, h);
+    // (Its foot is the trunk's own top.)
+    if (!hoodie) l += (lit(p) - l) * rSmooth(1, 0, p.row);
     return skinLit(l);
+  }
+
+  // An ear from the side: the rim's light roll, the fold inside it, the
+  // hollow, the small flap at its front edge, the soft lobe.
+  _Rgb ear(_At p) {
+    final u = p.u, v = p.v;
+    var l = 0.85;
+    if (u > 0.86) return skinLit(0.7);
+    // (Seen flat: its outline is the flap's own.)
+    final rim = (u - 0.76).abs();
+    l += 0.08 * rBell(rim, 0.05) * rSmooth(0.85, 0.6, v);
+    // The groove inside the rim, over the top and down the back.
+    final gx = (u - 0.38) / 0.3, gy = (v - 0.4) / 0.33;
+    final g = math.sqrt(gx * gx + gy * gy);
+    l -= 0.2 * rBell(g - 1, 0.12) * rSmooth(0.95, 0.6, v);
+    // The inner fold, lit; then the hollow, darkest by the front.
+    l += 0.05 * rBell(g - 0.72, 0.12);
+    final hx = (u - 0.32) / 0.16, hy = (v - 0.55) / 0.16;
+    final ho = math.sqrt(hx * hx + hy * hy);
+    l -= 0.34 * (1 - rSmooth(0.5, 1.15, ho));
+    // The flap in front of the hollow; the notch under it.
+    l += 0.12 * rBell(u - 0.13, 0.05) * rBell(v - 0.54, 0.09);
+    l -= 0.1 * rBell(u - 0.28, 0.06) * rBell(v - 0.72, 0.04);
+    l += 0.03 * rBell(v - 0.88, 0.08);
+    // (Its front edge runs into the cheek.)
+    l += (0.73 - l) * rSmooth(0.14, 0.02, u);
+    final c = skinLit(l);
+    return _mix(c, (
+      c.$1,
+      c.$2 * 0.86,
+      c.$3 * 0.84,
+    ), 0.35 * rSmooth(0.6, 0.95, v) * rSmooth(0.05, 0.3, u));
   }
 
   _Rgb cap(_At p) {
@@ -1092,6 +1172,7 @@ class _Ps2Painter {
     'fingers' => fingers(p),
     'shoe' => shoe(p),
     'neck' => neck(p),
+    'ear' => ear(p),
     'head' => head(p),
     'cap' => cap(p),
     'pony' => pony(p),
@@ -1138,6 +1219,26 @@ class _Ps2Painter {
     final px = Float32List(size * size * 3);
     final corners = [for (final c in m.corners) c.at];
     final p = _At();
+    // Every corner's normal over all the pieces it is in (as the figure
+    // is lit in a game), so the painted light runs on across a join.
+    final whole = List<V3>.filled(corners.length, (0.0, 0.0, 0.0));
+    for (final s in m.sheets) {
+      final t = m.triangles(s, corners);
+      for (var i = 0; i < t.length; i += 3) {
+        final ia = s.ids[t[i]], ib = s.ids[t[i + 1]], ic = s.ids[t[i + 2]];
+        final a = corners[ia], b = corners[ib], c = corners[ic];
+        final ux = b.$1 - a.$1, uy = b.$2 - a.$2, uz = b.$3 - a.$3;
+        final vx = c.$1 - a.$1, vy = c.$2 - a.$2, vz = c.$3 - a.$3;
+        final n = (uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
+        for (final v in [ia, ib, ic]) {
+          whole[v] = (
+            whole[v].$1 + n.$1,
+            whole[v].$2 + n.$2,
+            whole[v].$3 + n.$3,
+          );
+        }
+      }
+    }
     for (final s in [...m.sheets, ...m.handPaint]) {
       if (s.twin) continue;
       // The sheet's corners and their normals (its own, smooth).
@@ -1172,8 +1273,9 @@ class _Ps2Painter {
           nor[i * s.cols + j] = sum;
         }
       }
+      final own = m.sheets.contains(s);
       for (var i = 0; i < nor.length; i++) {
-        final n = nor[i];
+        final n = own ? whole[s.ids[i]] : nor[i];
         final len = math.sqrt(n.$1 * n.$1 + n.$2 * n.$2 + n.$3 * n.$3);
         nor[i] = len < 1e-12 ? (0, 1, 0) : (n.$1 / len, n.$2 / len, n.$3 / len);
       }
@@ -1186,14 +1288,14 @@ class _Ps2Painter {
           var r = 0.0, g = 0.0, b = 0.0;
           for (var sy = 0; sy < sub; sy++) {
             for (var sx = 0; sx < sub; sx++) {
-              final u = ((tx + (sx + 0.5) / sub - 0.5 * k) / (w - k)).clamp(
-                0.0,
-                1.0,
-              );
-              final v = ((ty + (sy + 0.5) / sub - 0.5 * k) / (h - k)).clamp(
-                0.0,
-                1.0,
-              );
+              final u =
+                  ((tx + (sx + 0.5) / sub - s.rect.pad * k) /
+                          (w - 2 * s.rect.pad * k))
+                      .clamp(0.0, 1.0);
+              final v =
+                  ((ty + (sy + 0.5) / sub - s.rect.pad * k) /
+                          (h - 2 * s.rect.pad * k))
+                      .clamp(0.0, 1.0);
               var j = 0;
               while (j + 2 < s.cols && s.us[j + 1] < u) {
                 j++;
@@ -1210,15 +1312,25 @@ class _Ps2Painter {
                 0.0,
                 1.0,
               );
-              final w00 = (1 - fu) * (1 - fv), w10 = fu * (1 - fv);
-              final w01 = (1 - fu) * fv, w11 = fu * fv;
+              // (By the very triangle it is drawn on, so a curve painted
+              // across two of them stays a curve on the figure.)
+              final low = fu <= fv;
+              final w00 = !own ? (1 - fu) * (1 - fv) : (low ? 1 - fv : 1 - fu);
+              final w10 = !own ? fu * (1 - fv) : (low ? 0.0 : fu - fv);
+              final w01 = !own ? (1 - fu) * fv : (low ? fv - fu : 0.0);
+              final w11 = !own ? fu * fv : (low ? fu : fv);
               final a = i * s.cols + j;
               final c00 = corners[s.ids[a]], c10 = corners[s.ids[a + 1]];
               final c01 = corners[s.ids[a + s.cols]];
               final c11 = corners[s.ids[a + s.cols + 1]];
               final n00 = nor[a], n10 = nor[a + 1];
               final n01 = nor[a + s.cols], n11 = nor[a + s.cols + 1];
+              final a00 = m.corners[s.ids[a]].arm;
+              final a10 = m.corners[s.ids[a + 1]].arm;
+              final a01 = m.corners[s.ids[a + s.cols]].arm;
+              final a11 = m.corners[s.ids[a + s.cols + 1]].arm;
               p
+                ..arm = a00 * w00 + a10 * w10 + a01 * w01 + a11 * w11
                 ..u = u
                 ..v = v
                 ..row = i + fv
@@ -1251,6 +1363,42 @@ class _Ps2Painter {
         }
       }
       _soften(px, size, x0, y0, w, h);
+    }
+    // (The gaps between the pieces take the nearest piece's edge, so
+    // nothing dark comes in when a game shrinks or blurs the picture.)
+    var gaps = <int>[
+      for (var i = 0; i < size * size; i++)
+        if (px[i * 3] == 0 && px[i * 3 + 1] == 0 && px[i * 3 + 2] == 0) i,
+    ];
+    final empty = Uint8List(size * size);
+    for (final i in gaps) {
+      empty[i] = 1;
+    }
+    while (gaps.isNotEmpty) {
+      final next = <int>[], done = <(int, int)>[];
+      for (final i in gaps) {
+        final x = i % size, y = i ~/ size;
+        final from = x > 0 && empty[i - 1] == 0
+            ? i - 1
+            : x + 1 < size && empty[i + 1] == 0
+            ? i + 1
+            : y > 0 && empty[i - size] == 0
+            ? i - size
+            : y + 1 < size && empty[i + size] == 0
+            ? i + size
+            : -1;
+        from < 0 ? next.add(i) : done.add((i, from));
+      }
+      if (done.isEmpty) break;
+      for (final (i, from) in done) {
+        for (var ch = 0; ch < 3; ch++) {
+          px[i * 3 + ch] = px[from * 3 + ch];
+        }
+      }
+      for (final (i, _) in done) {
+        empty[i] = 0;
+      }
+      gaps = next;
     }
     final out = Uint8List(size * size * 4);
     for (var i = 0; i < size * size; i++) {

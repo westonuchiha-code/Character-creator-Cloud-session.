@@ -23,21 +23,27 @@ part 'ps2_hands.dart';
 
 /// A piece of the picture (texels of a [PAtlas.size] picture).
 class PRect {
-  const PRect(this.x, this.y, this.w, this.h);
+  const PRect(this.x, this.y, this.w, this.h, [this.pad = 2]);
   final double x, y, w, h;
+
+  /// How far inside its edges the figure's corners are: what is past
+  /// them is the edge painted on, so nothing of the piece beside it shows
+  /// where the skin is seen at a slant or from far off.
+  final double pad;
 }
 
 /// Where the picture's pieces are.
 abstract final class PAtlas {
   static const size = 512.0;
-  static const trunk = PRect(0, 0, 256, 208);
+  static const trunk = PRect(0, 0, 256, 208, 5);
   static const head = PRect(256, 0, 256, 144);
   static const cap = PRect(256, 144, 256, 64);
   static const leg = PRect(0, 208, 160, 304);
   static const arm = PRect(160, 208, 112, 208);
   static const shoe = PRect(272, 208, 128, 112);
-  static const neck = PRect(400, 208, 64, 48);
-  static const band = PRect(400, 256, 64, 16);
+  static const neck = PRect(400, 208, 112, 56, 8);
+  static const ear = PRect(448, 320, 64, 64);
+  static const band = PRect(400, 272, 64, 16);
   static const hand = PRect(160, 416, 64, 96);
   static const pony = PRect(224, 464, 48, 48);
   static const fist = PRect(272, 320, 128, 112);
@@ -80,6 +86,9 @@ class PSheet {
 
   /// The right side's copy of a left piece (it shares the picture).
   final bool twin;
+
+  /// Squares left out (where an arm leaves the trunk).
+  bool Function(int i, int j)? hole;
 
   int at(int i, int j) => ids[i * cols + j];
 }
@@ -311,6 +320,20 @@ class Ps2Model {
     return w;
   }
 
+  // The seat: two round forms standing out behind, fullest a little under
+  // the hip joints, tucked in to the thigh under them.
+  V3 _seat(V3 p, [double k = 1]) {
+    if (p.$3 > 0) return p;
+    final dy = p.$2 - f.legTopY + (f.female ? 0.04 : 0.042);
+    final out =
+        (f.female ? 0.04 : 0.024) *
+        k *
+        rBell(dy, dy > 0 ? 0.06 : 0.066) *
+        rBell(p.$1.abs() - 0.066, 0.068) *
+        rSmooth(0, -0.05, p.$3);
+    return (p.$1, p.$2, p.$3 - out);
+  }
+
   // The seat and the hips' sides go a little with the thigh.
   Map<int, double> _hipWeight(double y, double x) {
     final k =
@@ -320,7 +343,10 @@ class Ps2Model {
   }
 
   late double _crotchY;
-  late List<int> _crotchRing;
+  late List<int> _crotchRing, _neckRing, _armLoop;
+
+  /// The height the legs part from the trunk at.
+  double get crotchTop => _crotchY;
 
   /// The trunk's rows a painter needs to know: where a hem, its under
   /// side and the jeans' top are.
@@ -371,10 +397,10 @@ class Ps2Model {
       }
 
       // The hood, lying on the back: a lump under the collar.
-      V3 hood(V3 p, double deg, double deep) {
+      V3 hood(V3 p, double deg, double deep, [double wide = 62]) {
         var d = deg;
         if (d < 0) d += 360;
-        return (p.$1, p.$2, p.$3 - deep * rBell(d - 180, 62));
+        return (p.$1, p.$2, p.$3 - deep * rBell(d - 180, wide));
       }
 
       final k = f.headH;
@@ -386,9 +412,9 @@ class Ps2Model {
         (deg) => _ring(
           deg,
           nk + 0.034 - 0.045 * rSmooth(0.2, 1, front(deg)),
-          nw + 0.006,
-          nz + nd + 0.008,
-          nz - nd - 0.012,
+          nw + 0.013,
+          nz + nd + 0.012,
+          nz - nd - 0.014,
           nz,
           2,
         ),
@@ -417,8 +443,8 @@ class Ps2Model {
           _ring(
             deg,
             nk - 0.008 - 0.03 * rSmooth(0.2, 1, front(deg)),
-            nw + 0.052,
-            _body(nk - 0.03).zf + 0.02,
+            nw + 0.046,
+            _body(nk - 0.03).zf + 0.006,
             _body(nk - 0.03).zb - 0.02,
             nz,
             2.2,
@@ -428,13 +454,25 @@ class Ps2Model {
         ),
         weight: (_) => {FJ.chest: 1},
       );
+      // (The three rows an arm leaves the trunk between.)
+      row(sh + 0.02, (deg) {
+        // (The shoulders slope away from the neck.)
+        final p = hood(cloth(sh + 0.02, 0.008, box: 0)(deg), deg, 0.07, 44);
+        return (
+          p.$1,
+          p.$2 -
+              0.016 * rSmooth(0.07, 0.17, p.$1.abs()) -
+              0.036 * rSmooth(0.2, 1, front(deg)),
+          p.$3,
+        );
+      }, mark: 'arm');
+      row(sh - 0.028, (deg) {
+        final p = hood(cloth(sh - 0.028, 0.014, box: 0.1)(deg), deg, 0.08, 44);
+        return (p.$1, p.$2 - 0.016 * rSmooth(0.2, 1, front(deg)), p.$3);
+      });
       row(
-        sh - 0.004,
-        (deg) => hood(cloth(sh - 0.004, 0.012, box: 0)(deg), deg, 0.075),
-      );
-      row(
-        sh - 0.085,
-        (deg) => hood(cloth(sh - 0.085, 0.022, box: 0.2)(deg), deg, 0.06),
+        sh - 0.082,
+        (deg) => hood(cloth(sh - 0.082, 0.022, box: 0.2)(deg), deg, 0.062, 50),
       );
       row(ch - 0.01, (deg) => hood(cloth(ch - 0.01, 0.026)(deg), deg, 0.02));
       row((ch + sp) / 2, cloth((ch + sp) / 2, 0.026));
@@ -444,16 +482,22 @@ class Ps2Model {
       row(hem + 0.115, cloth(hem + 0.115, 0.03));
       row(
         hem + 0.055,
-        cloth(hem + 0.055, 0.03),
+        (deg) => _seat(cloth(hem + 0.055, 0.03)(deg)),
         weight: (_) => {FJ.hips: 1},
         mark: 'band',
       );
-      row(hem, cloth(hem, 0.022), weight: (_) => {FJ.hips: 1}, mark: 'hem');
+      row(
+        hem,
+        (deg) => _seat(cloth(hem, 0.022)(deg)),
+        weight: (_) => {FJ.hips: 1},
+        mark: 'hem',
+      );
       // The band's under side, in to the jeans.
       V3 Function(double) jeans(double y, double ease) {
         final b = _body(math.max(y, cr));
-        return (deg) =>
-            _ring(deg, y, b.w + ease, b.zf + ease, b.zb - ease, b.zm, 2.6);
+        return (deg) => _seat(
+          _ring(deg, y, b.w + ease, b.zf + ease, b.zb - ease, b.zm, 2.6),
+        );
       }
 
       row(
@@ -463,6 +507,7 @@ class Ps2Model {
         mark: 'under',
       );
       _crotchY = math.min(cr - 0.025, hem - 0.04);
+      row(hem - 0.045, jeans(hem - 0.045, 0.02), weight: (_) => {FJ.hips: 1});
       row(_crotchY, jeans(_crotchY, 0.024), weight: (_) => {FJ.hips: 1});
     } else {
       // The crop tank: the skin itself, a little off it, its hem
@@ -477,12 +522,22 @@ class Ps2Model {
         (deg) => _skin(deg, nk - 0.006, 0),
         weight: (_) => {FJ.chest: 1},
       );
-      row(sh + 0.012, (deg) => _skin(deg, sh + 0.012, 0.002));
-      row(sh - 0.03, (deg) => _skin(deg, sh - 0.03, 0.004));
-      row(sh - 0.07, (deg) => _skin(deg, sh - 0.07, 0.005));
-      row(ch + 0.035, (deg) => _skin(deg, ch + 0.035, 0.005));
-      row(ch - 0.005, (deg) => _skin(deg, ch - 0.005, 0.006));
-      row(ch - 0.045, (deg) => _skin(deg, ch - 0.045, 0.008));
+      // (The three rows an arm leaves the trunk between.)
+      row(sh + 0.014, (deg) => _skin(deg, sh + 0.014, 0.002), mark: 'arm');
+      row(sh - 0.018, (deg) => _skin(deg, sh - 0.018, 0.004));
+      row(sh - 0.052, (deg) => _skin(deg, sh - 0.052, 0.005));
+      // (The cloth over the chest: smoother than the skin under it.)
+      V3 Function(double) over(double y, double off) => (deg) {
+        var p = (0.0, 0.0, 0.0);
+        for (final d in const [-0.024, -0.012, 0.0, 0.012, 0.024]) {
+          p = _add(p, _mul(_skin(deg, y + d, off), 0.2));
+        }
+        return p;
+      };
+      row(ch + 0.052, over(ch + 0.052, 0.005));
+      row(ch + 0.022, over(ch + 0.022, 0.007));
+      row(ch - 0.01, over(ch - 0.01, 0.009));
+      row(ch - 0.044, over(ch - 0.044, 0.008));
       row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0.013), mark: 'hem');
       row(ch - 0.064, (deg) => _skin(deg, ch - 0.064, 0), mark: 'under');
       row(sp + 0.01, (deg) => _skin(deg, sp + 0.01, 0));
@@ -491,32 +546,31 @@ class Ps2Model {
       // (The jeans' top stands a little off the hip.)
       row(
         hp - 0.012,
-        (deg) => _skin(deg, hp - 0.012, 0.01),
+        (deg) => _seat(_skin(deg, hp - 0.012, 0.01)),
         weight: (_) => {FJ.hips: 1},
         mark: 'jeans',
       );
-      row(
-        hp - 0.06,
-        (deg) => _skin(deg, hp - 0.06, 0.008),
-        weight: (p) => _hipWeight(p.$2, p.$1),
-      );
-      row(
-        cr + 0.012,
-        (deg) => _skin(deg, cr + 0.012, 0.008),
-        weight: (p) => _hipWeight(p.$2, p.$1),
-      );
+      for (final y in [hp - 0.05, hp - 0.085]) {
+        row(
+          y,
+          (deg) => _seat(_skin(deg, y, 0.008)),
+          weight: (p) => _hipWeight(p.$2, p.$1),
+        );
+      }
       _crotchY = cr - 0.014;
       final b = _body(cr);
       row(
         _crotchY,
-        (deg) => _ring(
-          deg,
-          _crotchY,
-          b.w + 0.006,
-          b.zf + 0.004,
-          b.zb - 0.006,
-          b.zm,
-          2.5,
+        (deg) => _seat(
+          _ring(
+            deg,
+            _crotchY,
+            b.w + 0.006,
+            b.zf + 0.004,
+            b.zb - 0.006,
+            b.zm,
+            2.5,
+          ),
         ),
         weight: (_) => {FJ.hips: 1},
       );
@@ -528,13 +582,41 @@ class Ps2Model {
       }
     }
     _crotchRing = grid.last;
+    _neckRing = grid.first;
+    // The arms' openings: the corners round each are the arm's own first
+    // ring, so the shoulder is one skin with no seam in it.
+    final r0 = marks['arm']!;
+    _armLoop = [
+      grid[r0 + 2][8], grid[r0 + 2][7], grid[r0 + 1][7], grid[r0][7], //
+      grid[r0][8], grid[r0][9], grid[r0 + 1][9], grid[r0 + 2][9],
+    ];
+    for (final (k, id) in _armLoop.indexed) {
+      final psi = armPsi[k];
+      final share =
+          0.3 + 0.14 * rSmooth(0.2, -0.8, math.sin(psi * math.pi / 180));
+      final t = _twin(id);
+      corners[id]
+        ..at = _armRoot(psi)
+        ..weight = {FJ.chest: 1 - share, FJ.upperArmL: share}
+        ..arm = 0.5
+        ..side = 1;
+      final p = corners[id].at;
+      corners[t]
+        ..at = (-p.$1, p.$2, p.$3)
+        ..weight = {FJ.chest: 1 - share, FJ.upperArmL + 3: share}
+        ..arm = 0.5
+        ..side = -1;
+    }
     _sheet(
       'trunk',
       PAtlas.trunk,
       grid,
       colP: [for (var j = 0; j <= trunkCols; j++) trunkDeg(j)],
       rowP: rowP,
-    );
+    ).hole = (i, j) =>
+        i >= r0 &&
+        i < r0 + 2 &&
+        (j == 7 || j == 8 || j == 0 || j == trunkCols - 1);
   }
 
   // ------------------------------------------------------------ the legs
@@ -542,7 +624,7 @@ class Ps2Model {
   /// A leg's columns: degrees round it (0 the front, 90 out, 180 the
   /// back, 270 in, where the picture's seam is).
   static const legPsi = <double>[
-    270, 315, 360, 382.5, 405, 427.5, 450, 472.5, 495, 517.5, 540, 585, 630, //
+    270, 292.5, 315, 337.5, 365, 405, 450, 495, 535, 562.5, 585, 607.5, 630, //
   ];
 
   // The bare leg at height [y]: its middle and how far its skin is from
@@ -614,11 +696,11 @@ class Ps2Model {
       for (var j = 0; j + 1 < legPsi.length; j++) {
         final psi = legPsi[j] * math.pi / 180;
         final sn = math.sin(psi), cs = math.cos(psi);
-        final p = (
+        final p = _seat((
           cx + sn * (sn >= 0 ? r.out : inn),
           y,
           (cz ?? b.cz) + cs * (cs >= 0 ? r.front : r.back),
-        );
+        ), 0.5);
         row.add(
           _c(
             p,
@@ -664,6 +746,7 @@ class Ps2Model {
     } else {
       // Slim to the knee, flared from it to the ground.
       final top = yc - 0.06;
+      ring(yc - 0.022, slim(yc - 0.022, 0.006));
       ring(top, slim(top, 0.007));
       ring((top + kn) / 2 + 0.03, slim((top + kn) / 2 + 0.03, 0.007));
       ring(kn + 0.065, slim(kn + 0.065, 0.007));
@@ -702,6 +785,21 @@ class Ps2Model {
     return _add(_add(mid, _mul(RForm.armOut, o + v(5))), (0, 0, z + v(6)));
   }
 
+  // The edge of the arm's opening in the trunk's side, [psi] round it
+  // (90 its top, 270 the armpit).
+  V3 _armRoot(double psi) {
+    final a = hoodie
+        ? const [-0.012, 0.012, 0.006, -0.084, 0.066, 0.064, -0.008]
+        : f.armRoot;
+    final r = psi * math.pi / 180;
+    final s = math.sin(r), c = math.cos(r);
+    return (
+      f.shoulderX + (a[0] + a[2]) / 2 + (a[0] - a[2]) / 2 * s,
+      f.shoulderY + (a[1] + a[3]) / 2 + (a[1] - a[3]) / 2 * s,
+      a[6] + c * (c >= 0 ? a[4] : a[5]),
+    );
+  }
+
   Map<int, double> _armWeight(double t) {
     const up = FJ.upperArmL, low = FJ.lowerArmL;
     final k = rSmooth(0.84, 1.16, t);
@@ -723,60 +821,41 @@ class Ps2Model {
       rowP.add(t);
     }
 
-    // The arm leaves the trunk through an upright opening, shoulder's
-    // top to armpit (so the shoulder slopes into the arm, as a sleeve
-    // is set in), closed to a point inside the trunk.
-    V3 hole(double psi, double yc, double ry, double ease) {
-      double v(int col) => rTab(f.arm, 0.34, stride: 7, col: col);
-      final r = psi * math.pi / 180;
-      final sn = math.sin(r), cs = math.cos(r);
-      final y = f.shoulderY + yc + ry * sn;
-      // (On the trunk's own side, where that is inside the joint.)
-      final x = math.min(f.shoulderX - 0.006, _body(y).w - 0.006 + ease);
-      return (
-        x + 0.012 * math.max(0.0, sn),
-        y,
-        v(6) + cs * ((cs >= 0 ? v(3) : v(4)) + ease),
-      );
-    }
-
-    void root(double yc, double ry, double ease, double next) {
-      final tip = _c(
-        (f.shoulderX - 0.055, f.shoulderY + yc, -0.004),
-        {FJ.chest: 0.7, FJ.upperArmL: 0.3},
-        arm: 1,
-        side: 1,
-      );
-      grid.add([for (var j = 0; j < armPsi.length; j++) tip]);
-      rowP.add(-0.12);
-      for (final (k, w) in const [(0.0, 0.62), (0.5, 0.22)]) {
-        final row = <int>[];
-        for (var j = 0; j + 1 < armPsi.length; j++) {
-          final a = hole(armPsi[j], yc, ry, ease);
-          final b = _armPoint(0.3, armPsi[j], next);
-          final sn = math.max(0.0, math.sin(armPsi[j] * math.pi / 180));
-          row.add(
-            _c(
-              _add((
-                _lerp(a.$1, b.$1, k),
-                _lerp(a.$2, b.$2, k),
-                _lerp(a.$3, b.$3, k),
-              ), _mul(RForm.armOut, 0.02 * k * sn)),
-              {FJ.chest: w, FJ.upperArmL: 1 - w},
-              arm: 1,
-              side: 1,
+    // The arm grows out of the trunk's opening: its first ring is that
+    // opening's own corners, then two more round the shoulder's cap.
+    final ease = hoodie ? 0.016 : 0.004;
+    grid.add([..._armLoop, _armLoop.first]);
+    rowP.add(0);
+    final swell = f.female ? 0.005 : 0.011;
+    for (var r = 1; r <= 2; r++) {
+      final row = <int>[];
+      for (var j = 0; j + 1 < armPsi.length; j++) {
+        final rad = armPsi[j] * math.pi / 180;
+        final a = _armRoot(armPsi[j]), b = _armPoint(0.34, armPsi[j], ease);
+        final k = r / 3, top = math.max(0.0, math.sin(rad));
+        final out = swell * (r == 1 ? 0.8 : 1.0) * (0.25 + 0.75 * top);
+        row.add(
+          _c(
+            (
+              _lerp(a.$1, b.$1, k) + out * (0.75 * top + 0.1),
+              _lerp(a.$2, b.$2, k) + out * 0.35 * top,
+              _lerp(a.$3, b.$3, k) + out * 0.8 * math.cos(rad),
             ),
-          );
-        }
-        row.add(row.first);
-        grid.add(row);
-        rowP.add(0.15 * k);
+            r == 1
+                ? {FJ.chest: 0.36, FJ.upperArmL: 0.64}
+                : {FJ.chest: 0.1, FJ.upperArmL: 0.9},
+            arm: r == 1 ? 0.85 : 1,
+            side: 1,
+          ),
+        );
       }
+      row.add(row.first);
+      grid.add(row);
+      rowP.add(0.11 * r);
     }
 
     if (hoodie) {
-      root(-0.05, 0.062, 0.012, 0.016);
-      ring(0.3, 0.016);
+      ring(0.34, 0.016);
       ring(0.55, 0.017);
       ring(0.85, 0.018);
       ring(1.0, 0.017);
@@ -787,14 +866,16 @@ class Ps2Model {
       ring(2.0, 0.011);
       ring(1.985, 0.001);
     } else {
-      root(-0.046, 0.052, 0.003, 0.005);
-      ring(0.3, 0.005);
+      ring(0.34, 0.004);
       ring(0.6, 0.005);
       ring(0.86, 0.004);
       ring(1.0, 0.004);
       ring(1.15, 0.005);
-      ring(1.5, 0.004);
-      ring(1.99, 0.002);
+      ring(1.32, 0.005);
+      ring(1.6, 0.0035);
+      ring(1.86, 0.004);
+      ring(1.94, 0.0035);
+      ring(2.02, -0.002);
     }
     _sheet('arm', PAtlas.arm, grid, colP: armPsi, rowP: rowP, both: true);
     if (!hoodie) {
@@ -908,9 +989,9 @@ class Ps2Model {
     final rowP = <double>[];
     // (Along it: where, how wide, how high, the sole's lift.)
     final stations = <(double, double, double, double)>[
-      (-0.3, 0.62, 0.1, 0.004),
-      (-0.26, 0.8, 0.118, 0),
-      (-0.08, 0.95, 0.128, 0),
+      (-0.3, 0.44, 0.046, 0.002),
+      (-0.26, 0.6, 0.06, 0),
+      (-0.08, 0.78, 0.09, 0),
       (0.1, 1, 0.118, 0),
       (0.3, 1.06, 0.09, 0),
       (0.5, 1.06, 0.068, 0.002),
@@ -918,9 +999,9 @@ class Ps2Model {
     ];
     V3 at(double z, double x, double y) =>
         (cx + x, y, z * len + (chunky ? 0.02 : 0.012));
-    final heel = c(at(-0.315, 0, 0.05 * hk));
+    final heel = c(at(-0.312, 0, 0.026 * hk));
     grid.add([for (var j = 0; j <= 8; j++) heel]);
-    rowP.add(-0.315);
+    rowP.add(-0.312);
     for (final (z, wide, high, lift) in stations) {
       final ww = hw * wide, h = high * hk;
       final row = <int>[
@@ -966,8 +1047,8 @@ class Ps2Model {
     hoodie
         ? const [0, 0.665, 45, 0.655, 90, 0.6, 135, 0.45, 180, 0.38]
         : const [
-            0, 0.85, 22.5, 0.83, 45, 0.75, 67.5, 0.6, 90, 0.44, 112.5, //
-            0.3, 135, 0.2, 180, 0.14,
+            0, 0.85, 22.5, 0.83, 45, 0.76, 67.5, 0.66, 90, 0.59, 112.5, //
+            0.42, 135, 0.22, 180, 0.12,
           ],
     deg.abs(),
   );
@@ -975,19 +1056,107 @@ class Ps2Model {
   V3 _headAt(double deg, double h, [double off = 0]) {
     var d = deg;
     if (d <= -180) d += 360;
-    final (x, z) = form.headShare(d, h.clamp(0.0, 1.0));
+    final (x, z) = form.headShare(d, math.min(h, 1.0));
     final k = f.headH;
     final r = math.sqrt(x * x + z * z);
     final g = r < 1e-6 ? 1.0 : 1 + off / k / r;
     final mid = d == 0 || d == 180;
-    // (Her face rounder than the head as measured, the jaw shorter and
-    // softer: at this size a lean face reads as gaunt.)
-    final full = f.female ? 1.1 + 0.22 * rBell(h - 0.2, 0.22) : 1.0;
-    final lift = f.female ? 0.075 * rSmooth(0.36, 0, h) : 0.0;
+    // (Her face a little rounder than the head as measured: at this size
+    // a lean face reads as gaunt.)
+    final full = f.female
+        ? 1 + (0.03 + 0.06 * rBell(h - 0.24, 0.2)) * rSmooth(-0.05, 0.08, h)
+        : 1.0;
     return (
       mid ? 0.0 : x * g * k * full,
-      f.chinY + (h + lift) * k,
-      f.headZ + z * g * k * (z > 0 ? 1 + (full - 1) * 0.4 : 1),
+      f.chinY + h * k,
+      f.headZ +
+          z * g * k * (z > 0 ? 1 + (full - 1) * 0.4 : 1) -
+          (d == 0 ? 0.02 * k * rBell(h - 0.35, 0.07) : 0),
+    );
+  }
+
+  /// The height (as [headRows]) the neck's piece of the picture ends at:
+  /// the crease under the chin.
+  static const neckTop = -0.045;
+
+  // The ears: each a flap of its own standing off the head, as every
+  // character's (`body.dart`), with a rim, a hollow and a lobe. Rows top
+  // to lobe; columns from its front edge over the hollow and the rim to
+  // its back, both edges inside the head.
+  void _ears() {
+    final k = f.headH;
+    int c(double back, double h, double out) {
+      // (Where the head's skin is that far back at that height.)
+      final z = back + 0.055;
+      var lo = 30.0, hi = 150.0;
+      for (var i = 0; i < 18; i++) {
+        final mid = (lo + hi) / 2;
+        if ((_headAt(mid, h).$3 - f.headZ) / k > z) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      return _c(
+        (
+          _headAt((lo + hi) / 2, h).$1 + out * k,
+          f.chinY + h * k,
+          f.headZ + z * k,
+        ),
+        const {FJ.head: 1},
+        head: 1,
+        side: 1,
+      );
+    }
+
+    const rows = <List<(double, double, double)>>[
+      [
+        (-0.03, 0.535, -0.02),
+        (-0.06, 0.552, 0.014),
+        (-0.1, 0.558, 0.024),
+        (-0.12, 0.53, -0.03),
+      ],
+      [
+        (-0.004, 0.5, -0.02),
+        (-0.055, 0.51, 0.018),
+        (-0.152, 0.528, 0.052),
+        (-0.125, 0.51, -0.03),
+      ],
+      [
+        (0.0, 0.45, -0.02),
+        (-0.055, 0.455, 0.018),
+        (-0.168, 0.468, 0.066),
+        (-0.125, 0.46, -0.03),
+      ],
+      [
+        (-0.002, 0.39, -0.02),
+        (-0.05, 0.395, 0.016),
+        (-0.145, 0.395, 0.056),
+        (-0.11, 0.4, -0.03),
+      ],
+      [
+        (-0.012, 0.335, -0.02),
+        (-0.045, 0.335, 0.018),
+        (-0.095, 0.332, 0.036),
+        (-0.09, 0.345, -0.03),
+      ],
+      [
+        (-0.03, 0.315, -0.02),
+        (-0.045, 0.302, 0.006),
+        (-0.065, 0.306, 0.012),
+        (-0.07, 0.325, -0.03),
+      ],
+    ];
+    _sheet(
+      'ear',
+      PAtlas.ear,
+      [
+        for (final r in rows) [for (final (b, h, o) in r) c(b, h, o)],
+      ],
+      colP: const [0, 1, 2, 3],
+      rowP: const [0, 1, 2, 3, 4, 5],
+      us: const [0, 0.3, 0.8, 1],
+      both: true,
     );
   }
 
@@ -995,69 +1164,70 @@ class Ps2Model {
     final k = f.headH;
     const w = {FJ.head: 1.0};
     int c(V3 p) => _c(p, w, head: 1);
-    // The neck.
+    // The neck and the head are one skin: the jaw's under side and the
+    // skull's base run down into the neck, the neck spreads into the
+    // shoulders.
+    int skin(double deg, double h, [double wide = 1, double deep = 1]) {
+      final p = _headAt(deg, h);
+      final zm = f.headZ + f.neck.$5 * k;
+      final (_, face) = form.headRadius(deg, h);
+      final turn = math.max(face, rSmooth(-0.08, 0.16, h));
+      final low = rSmooth(-0.16, -0.36, h);
+      return _c(
+        (p.$1 * wide, p.$2, zm + (p.$3 - zm) * deep),
+        {
+          if (turn > 0) FJ.head: turn,
+          if (turn < 1) FJ.neck: (1 - turn) * (1 - 0.6 * low),
+          if (low > 0 && turn < 1) FJ.chest: (1 - turn) * 0.6 * low,
+        },
+        head: math.max(turn, rSmooth(-0.25, 0.05, h)),
+      );
+    }
+
+    final colP = [for (var j = 0; j <= headCols; j++) headDeg(j)];
+    List<int> ring(double h, [double wide = 1, double deep = 1]) {
+      final row = <int>[
+        for (var j = 0; j < headCols; j++) skin(headDeg(j), h, wide, deep),
+      ];
+      return row..add(row.first);
+    }
+
+    final join = ring(neckTop);
     {
-      final grid = <List<int>>[];
-      final (nw, dTop, dFoot, zTop, zFoot) = f.neck;
-      final ys = [f.neckY - 0.035, f.neckY + 0.03, f.chinY + 0.13 * k];
-      for (final (i, y) in ys.indexed) {
-        final t = i / 2;
-        final row = <int>[
-          for (var j = 0; j < 8; j++)
-            () {
-              final th = (-180 + 45 * j) * math.pi / 180;
-              final wide = (i == 0 ? 1.12 : 1.0) * nw * k;
-              final deep = _lerp(dFoot, dTop, t) * k;
-              return _c(
-                (
-                  wide * math.sin(th),
-                  y,
-                  _lerp(zFoot, zTop, t) * k + deep * math.cos(th),
-                ),
-                switch (i) {
-                  0 => {FJ.chest: 0.6, FJ.neck: 0.4},
-                  1 => {FJ.neck: 1},
-                  _ => {FJ.neck: 0.5, FJ.head: 0.5},
-                },
-                head: t,
-              );
-            }(),
-        ];
-        row.add(row.first);
-        grid.add(row);
-      }
+      final foot = (f.neckY - 0.035 - f.chinY) / k;
+      final grid = <List<int>>[
+        if (hoodie)
+          ring(foot, 1.2, 1.12)
+        else
+          [
+            // (The trunk's own top corners.)
+            for (var j = 0; j <= headCols; j++)
+              _neckRing[(j + 3 * trunkCols ~/ 4) % trunkCols],
+          ],
+        ring(hoodie ? -0.2 : -0.13, 1.03, 1.02),
+        join,
+      ];
       _sheet(
         'neck',
         PAtlas.neck,
         grid,
-        colP: [for (var j = 0; j <= 8; j++) -180.0 + 45 * j],
-        rowP: ys,
+        colP: colP,
+        rowP: [
+          hoodie ? foot : (f.neckY + 0.02 - f.chinY) / k,
+          hoodie ? -0.2 : -0.13,
+          neckTop,
+        ],
       );
     }
     // The head, up to under what is on it.
-    {
-      final grid = <List<int>>[];
-      final under = c((
-        0,
-        f.chinY + (f.female ? 0.1 : 0.035) * k,
-        f.headZ + 0.02 * k,
-      ));
-      grid.add([for (var j = 0; j <= headCols; j++) under]);
-      for (final h in headRows) {
-        final row = <int>[
-          for (var j = 0; j < headCols; j++) c(_headAt(headDeg(j), h)),
-        ];
-        row.add(row.first);
-        grid.add(row);
-      }
-      _sheet(
-        'head',
-        PAtlas.head,
-        grid,
-        colP: [for (var j = 0; j <= headCols; j++) headDeg(j)],
-        rowP: [-0.04, ...headRows],
-      );
-    }
+    _sheet(
+      'head',
+      PAtlas.head,
+      [join, for (final h in headRows) ring(h)],
+      colP: colP,
+      rowP: [neckTop, ...headRows],
+    );
+    _ears();
     // What is on it: a shell from its line up over the crown.
     {
       final grid = <List<int>>[];
@@ -1076,6 +1246,21 @@ class Ps2Model {
         rowP.add(s);
       }
 
+      // The crown's last ring, rounded over: the ring before it drawn in.
+      void crown(double wide, double h, double z) {
+        final last = grid.last, zm = f.headZ + z * k;
+        final row = <int>[
+          for (var j = 0; j < headCols; j++)
+            () {
+              final p = corners[last[j]].at;
+              return c((p.$1 * wide, f.chinY + h * k, zm + (p.$3 - zm) * wide));
+            }(),
+        ];
+        row.add(row.first);
+        grid.add(row);
+        rowP.add(1.1);
+      }
+
       late final int top;
       if (hoodie) {
         // The beanie: a turned-up band, then the knit up to a slouchy
@@ -1085,17 +1270,19 @@ class Ps2Model {
         ring(0, 0.02, lift: 0.105);
         ring(0, 0.011, lift: 0.112);
         ring(0.55, 0.015, lift: 0.05);
-        ring(1, 0.03, lift: 0.01);
-        top = c((0, f.chinY + 1.085 * k, f.headZ - 0.09 * k));
+        ring(0.9, 0.026, lift: 0.02);
+        crown(0.62, 1.055, -0.05);
+        top = c((0, f.chinY + 1.085 * k, f.headZ - 0.07 * k));
       } else {
         // Her hair: drawn back off the face, full round the head, its
         // edge standing off the brow and the cheeks.
-        ring(0, 0.002);
+        ring(0, -0.014);
         ring(0, 0.024);
         ring(0.35, 0.04);
         ring(0.7, 0.042);
-        ring(1, 0.036);
-        top = c((0, f.chinY + 1.09 * k, f.headZ - 0.03 * k));
+        ring(0.92, 0.036);
+        crown(0.7, 1.045, -0.05);
+        top = c((0, f.chinY + 1.09 * k, f.headZ - 0.06 * k));
       }
       grid.add([for (var j = 0; j <= headCols; j++) top]);
       rowP.add(1.2);
@@ -1170,6 +1357,7 @@ class Ps2Model {
       }
       mid = _mul(mid, 1 / (2 * (s.cols - 1)));
       for (var j = 0; j + 1 < s.cols; j++) {
+        if (s.hole?.call(i, j) ?? false) continue;
         final a = i * s.cols + j, b = a + s.cols, c = b + 1, d = a + 1;
         for (final (x, y, z) in [(a, b, c), (a, c, d)]) {
           final ix = s.ids[x], iy = s.ids[y], iz = s.ids[z];
@@ -1274,8 +1462,10 @@ class Ps2Model {
           part.add(
             at[n],
             nor[n],
-            (s.rect.x + 0.5 + s.us[j] * (s.rect.w - 1)) / PAtlas.size,
-            (s.rect.y + 0.5 + s.vs[i] * (s.rect.h - 1)) / PAtlas.size,
+            (s.rect.x + s.rect.pad + s.us[j] * (s.rect.w - 2 * s.rect.pad)) /
+                PAtlas.size,
+            (s.rect.y + s.rect.pad + s.vs[i] * (s.rect.h - 2 * s.rect.pad)) /
+                PAtlas.size,
             corners[n].weight,
           );
         }
