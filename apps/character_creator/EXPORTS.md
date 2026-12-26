@@ -4287,11 +4287,18 @@ room is called in a game, are the game's.
 | `Underground lab` | 8 x 7 m | the way in (steel door, front wall), the floor hatch as a second way out, someone at the panel and at the bench, a chest |
 | `Town square` | 20 x 16 m, outdoors | the way in at the front, ways out left and right, people by the fountain, at the stall and on the steps |
 | `Railway yard` | 20 x 12 m, outdoors | the way in, a way out along the line, a yard hand |
-| `Market village` | 22 x 18 m, outdoors | the way in, two ways out, a seller at each stall, a villager at the well, a chest |
-| `Graveyard` | 18 x 14 m, outdoors | the way in, a mourner, a chest between the columns |
+| `Market village` | 22 x 18 m, outdoors | the way in, two ways out, a buyer at three of the stalls, a villager at the well, a chest |
+| `Graveyard` | 18 x 14 m, outdoors | the way in, a mourner on the path, someone by an open grave, a chest at the columns |
 | `Roadside camp` | 20 x 15 m, outdoors | the way in, three people at the fire, one on watch, a chest |
 | `Desert ruins` | 24 x 18 m, outdoors | the way in, two ways out, three spots among the walls (enemies or people), the chest |
 | `Windmill farm` | 22 x 16 m, outdoors | the way in, the miller at the door, a farmhand in the plot, a chest behind the hay |
+
+Graveyard pieces (`grave_props.dart`, nodes `obj_<id>`): `gvSlabs`
+(2 x 2 m, up to 9 cm high), `gvOpenGrave` (2.5 x 2.5 m; its dark is a
+flat face inside the kerb, not a hole in the ground), `gvTallStone`,
+`gvGlowFlowers` (a light: `logic.light`, states and the
+`gvGlowFlowers_glow` part like every lamp). Slots: `body`, `trim`,
+`accent`.
 
 The floor finish `palaceChecker` (floors only, laid flat, its pattern
 repeating every 1.6 m) exports like every other finish.

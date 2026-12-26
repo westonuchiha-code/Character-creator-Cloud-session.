@@ -19,6 +19,7 @@ import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
 import 'adventure_props.dart';
 import 'bunker_props.dart';
+import 'grave_props.dart';
 import 'hall_props.dart';
 import 'shore_props.dart';
 import 'inn_props.dart';
@@ -1327,6 +1328,7 @@ final roomObjects = <RoomObjectType>[
   ...tavernObjects,
   ...hallObjects,
   ...shoreObjects,
+  ...graveObjects,
   ...innObjects,
   ...workshopObjects,
   ...townSquareObjects,

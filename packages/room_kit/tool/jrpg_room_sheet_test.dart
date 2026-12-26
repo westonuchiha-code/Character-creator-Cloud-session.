@@ -137,12 +137,12 @@ const _closeViews =
         ('the farm, from a game camera', 22, 14, 0.0, -0.7, 15),
       ],
       'Market village': [
-        ('the stalls', 20, 22, 0.3, -0.4, 10),
+        ('the stalls', 21, 14, 0.25, -0.18, 9),
         ('the village, from a game camera', 22, 16, 0.0, -0.7, 15),
       ],
       'Graveyard': [
         ('the far end', 18, 6, 0.2, -0.4, 8),
-        ('the rows, from a game camera', 18, 14, 0.0, -0.7, 13),
+        ('the path, from a game camera', 18, 16, 0.0, -0.6, 10),
       ],
       'Roadside camp': [
         ('the fire', 19, 15, 0.3, -0.4, 8),
@@ -176,8 +176,12 @@ void main() {
     Directory(out).createSync(recursive: true);
     const cw = 640.0, ch = 480.0, ratio = 2.0, head = 40.0;
     final renderer = Renderer();
-    for (final (i, d) in jrpgRooms.indexed) {
+    for (final (i, made) in jrpgRooms.indexed) {
       if (only >= 0 && i != only) continue;
+      // (NIGHT=true: as it loads at night, its lights on.)
+      final d = const bool.fromEnvironment('NIGHT')
+          ? withTimeOfDay(made, DayTime.night, lightsOn: true)
+          : made;
       final rec = ui.PictureRecorder();
       final canvas = ui.Canvas(rec);
       final w = cw * 2, h = head + ch * 2;
@@ -215,10 +219,28 @@ void main() {
             RenderOptions.clean,
           ),
       ];
-      for (final (v, (name, cam, look)) in views.indexed) {
+      // (Outdoors, seen as far as the Room Creator does, under the
+      // place's own sky.)
+      final (near, far) = roomFogRange(d);
+      for (final (v, (name, cam, own)) in views.indexed) {
+        final look = !d.outdoor || own.drawDistance >= far
+            ? own
+            : own.copyWith(drawDistance: far);
         final view = await instantiateRoom(buildRoomModel(d));
         view.cutaway(cam.forward);
-        final scene = _scene()..root.add(view.root);
+        if (d.outdoor) view.skyAt(cam.position, look.drawDistance);
+        final scene =
+            (d.outdoor
+                  ? Scene(
+                      sky: d.sky,
+                      ambient: outdoorLight(d).$1,
+                      sunDirection: roomSunDirection,
+                      sunColor: outdoorLight(d).$2,
+                      fogNear: near,
+                      fogFar: far,
+                    )
+                  : _scene())
+              ..root.add(view.root);
         view.light(scene);
         final x = (v % 2) * cw, y = head + (v ~/ 2) * ch;
         canvas.save();

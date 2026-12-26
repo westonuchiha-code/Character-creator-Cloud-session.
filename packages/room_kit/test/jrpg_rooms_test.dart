@@ -39,6 +39,7 @@ final _pieces = [
   ...innObjects,
   ...workshopObjects,
   ...shoreObjects,
+  ...graveObjects,
 ];
 
 // (The group each piece is offered in.)
@@ -65,6 +66,7 @@ void main() {
       expect(innObjects.length, 6);
       expect(workshopObjects.length, 8);
       expect(shoreObjects.length, 4);
+      expect(graveObjects.length, 4);
       // (No id is used twice in the whole catalogue.)
       final ids = <String>{};
       for (final t in roomObjects) {
@@ -85,6 +87,8 @@ void main() {
                   ? 'Inn'
                   : shoreObjects.contains(t)
                   ? 'Shore'
+                  : graveObjects.contains(t)
+                  ? 'Graveyard'
                   : 'Workshop'),
           reason: t.id,
         );
@@ -159,6 +163,7 @@ void main() {
       'bkFloorLight',
       'bkSignal',
       'hlFlowerGate',
+      'gvGlowFlowers',
       'wkFuelPump',
     ]) {
       final j = glbJson(

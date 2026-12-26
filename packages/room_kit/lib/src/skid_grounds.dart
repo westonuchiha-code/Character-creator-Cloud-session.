@@ -27,6 +27,7 @@ const groundSkidSets = <String, String?>{
   'terracotta': 'rubber',
   'concrete': 'rubber',
   'marble': 'rubber',
+  'palaceChecker': 'rubber',
   'skaterOak': 'rubber',
   'pkBathroom': 'rubber',
   'pkCarpet': null,

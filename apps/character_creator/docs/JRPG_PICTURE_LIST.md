@@ -219,6 +219,7 @@ arch, column, gravestones).
 | 11 | Bar pieces (counter, stool, bottle shelf, music box, bottles) and the ready-made room **Bunker bar** (929) | Room (group Bar; Load > Ready-made) |
 | 12 | Workshop and clinic pieces (bay marking, bay plate, fuel pump, jack, hoist; clinic bed, medicine cabinet, bed curtain) and the rooms **Vehicle workshop** (957) and **Clinic** | Room |
 | 13 | Inn pieces (quilted sofa, inn bed, bedside table, glass cabinet, clothed table, folding screen) and the room **Inn** (934 935) | Room (group Inn) |
+| 19 | Graveyard pieces: cracked slabs, open grave, leaning stone, glowing flowers; the ready-made **Graveyard**, **Market village** and **Windmill farm** rebuilt after comparing each with its picture | Room (Graveyard group; Load > Ready-made) |
 | 18 | **Palace checker** floor finish (cream and rose marble, gilt lines), laid in the Palace hall. The mossy stone floor was already there (Mossy stone, dungeon finishes) | Room (floors) |
 | 17 | Shore pieces: windmill, sailing boat, mooring post, net rack; ready-made **Windmill farm** | Room (Shore group; Load > Ready-made) |
 | 16 | Ready-made outdoor places from pieces already made: **Market village**, **Graveyard**, **Roadside camp**, **Desert ruins** | Room (Load > Ready-made) |

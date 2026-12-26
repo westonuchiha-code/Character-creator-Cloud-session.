@@ -6,7 +6,7 @@
   "depth": 36,
   "cell": 0.5,
   "height": 2.6,
-  "floor": "phDirt",
+  "floor": "phGrass",
   "walls": "hedge",
   "ceiling": "whitePlaster",
   "outdoor": true,
@@ -15,19 +15,24 @@
   "openings": [],
   "objects": [
     {
-      "id": "avHut1",
-      "type": "avHut",
-      "x": 3,
+      "id": "shWindmill1",
+      "type": "shWindmill",
+      "x": 6,
       "z": 2,
       "turn": 0,
       "on": null,
-      "tags": [],
-      "flags": {}
+      "tags": [
+        "ride"
+      ],
+      "state": "off",
+      "flags": {
+        "running": false
+      }
     },
     {
-      "id": "avHut2",
+      "id": "avHut1",
       "type": "avHut",
-      "x": 18,
+      "x": 17,
       "z": 1,
       "turn": 0,
       "on": null,
@@ -35,40 +40,140 @@
       "flags": {}
     },
     {
-      "id": "avHut3",
-      "type": "avHut",
-      "x": 33,
-      "z": 3,
+      "id": "shWindmill2",
+      "type": "shWindmill",
+      "x": 27,
+      "z": 1,
       "turn": 0,
       "on": null,
-      "tags": [],
-      "flags": {}
+      "tags": [
+        "ride"
+      ],
+      "state": "off",
+      "flags": {
+        "running": false
+      },
+      "colourway": "brick"
     },
     {
-      "id": "avWell1",
-      "type": "avWell",
-      "x": 20,
-      "z": 12,
+      "id": "ntTreeRound1",
+      "type": "ntTreeRound",
+      "x": 39,
+      "z": 4,
       "turn": 0,
       "on": null,
-      "tags": [],
-      "flags": {}
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeTall1",
+      "type": "ntTreeTall",
+      "x": 2,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
     },
     {
       "id": "vgStall1",
       "type": "vgStall",
-      "x": 10,
-      "z": 22,
-      "turn": 2,
+      "x": 2,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "sky"
+    },
+    {
+      "id": "vgStall2",
+      "type": "vgStall",
+      "x": 7,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "sky"
+    },
+    {
+      "id": "vgStall3",
+      "type": "vgStall",
+      "x": 12,
+      "z": 11,
+      "turn": 0,
       "on": null,
       "tags": [],
       "flags": {}
     },
     {
+      "id": "vgStall4",
+      "type": "vgStall",
+      "x": 17,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgStall5",
+      "type": "vgStall",
+      "x": 22,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "teal"
+    },
+    {
+      "id": "vgStall6",
+      "type": "vgStall",
+      "x": 27,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "teal"
+    },
+    {
+      "id": "vgStall7",
+      "type": "vgStall",
+      "x": 32,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "sky"
+    },
+    {
+      "id": "vgStall8",
+      "type": "vgStall",
+      "x": 37,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "sky"
+    },
+    {
       "id": "hlFruitCrate1",
       "type": "hlFruitCrate",
-      "x": 8,
-      "z": 22,
+      "x": 3,
+      "z": 15,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -77,8 +182,8 @@
     {
       "id": "hlFruitCrate2",
       "type": "hlFruitCrate",
-      "x": 15,
-      "z": 23,
+      "x": 5,
+      "z": 15,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -86,32 +191,31 @@
       "colourway": "citrus"
     },
     {
-      "id": "vgBarrel1",
-      "type": "vgBarrel",
-      "x": 8,
-      "z": 25,
+      "id": "hlFruitCrate3",
+      "type": "hlFruitCrate",
+      "x": 13,
+      "z": 15,
       "turn": 0,
       "on": null,
-      "tags": [
-        "surface"
-      ],
-      "flags": {}
+      "tags": [],
+      "flags": {},
+      "colourway": "berry"
     },
     {
-      "id": "vgStall2",
-      "type": "vgStall",
-      "x": 25,
-      "z": 22,
-      "turn": 2,
+      "id": "hlFruitCrate4",
+      "type": "hlFruitCrate",
+      "x": 18,
+      "z": 15,
+      "turn": 0,
       "on": null,
       "tags": [],
       "flags": {}
     },
     {
-      "id": "hlFruitCrate3",
+      "id": "hlFruitCrate5",
       "type": "hlFruitCrate",
-      "x": 30,
-      "z": 23,
+      "x": 20,
+      "z": 15,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -119,23 +223,54 @@
       "colourway": "melon"
     },
     {
-      "id": "vgBarrel2",
+      "id": "hlFruitCrate6",
+      "type": "hlFruitCrate",
+      "x": 28,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "citrus"
+    },
+    {
+      "id": "hlFruitCrate7",
+      "type": "hlFruitCrate",
+      "x": 33,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "plum"
+    },
+    {
+      "id": "hlFruitCrate8",
+      "type": "hlFruitCrate",
+      "x": 35,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgBarrel1",
       "type": "vgBarrel",
-      "x": 23,
-      "z": 24,
+      "x": 8,
+      "z": 15,
       "turn": 0,
       "on": null,
       "tags": [
         "surface"
       ],
-      "flags": {},
-      "colourway": "sea"
+      "flags": {}
     },
     {
-      "id": "vgBarrel3",
+      "id": "vgBarrel2",
       "type": "vgBarrel",
-      "x": 31,
-      "z": 26,
+      "x": 10,
+      "z": 15,
       "turn": 0,
       "on": null,
       "tags": [
@@ -145,71 +280,33 @@
       "colourway": "wine"
     },
     {
-      "id": "tvBottles1",
-      "type": "tvBottles",
-      "x": 31,
-      "z": 26,
-      "turn": 0,
-      "on": "vgBarrel3",
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "vgStall3",
-      "type": "vgStall",
-      "x": 34,
-      "z": 14,
-      "turn": 3,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "hlFruitCrate4",
-      "type": "hlFruitCrate",
-      "x": 35,
-      "z": 19,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {},
-      "colourway": "berry"
-    },
-    {
-      "id": "avHay1",
-      "type": "avHay",
-      "x": 12,
-      "z": 4,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "avCart1",
-      "type": "avCart",
-      "x": 28,
-      "z": 4,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
       "id": "wcSacks1",
       "type": "wcSacks",
-      "x": 12,
-      "z": 8,
+      "x": 23,
+      "z": 15,
       "turn": 0,
       "on": null,
       "tags": [],
       "flags": {}
+    },
+    {
+      "id": "vgBarrel3",
+      "type": "vgBarrel",
+      "x": 30,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "sea"
     },
     {
       "id": "vgBarrel4",
       "type": "vgBarrel",
-      "x": 1,
-      "z": 11,
+      "x": 38,
+      "z": 15,
       "turn": 0,
       "on": null,
       "tags": [
@@ -221,17 +318,7 @@
       "id": "hlUrn1",
       "type": "hlUrn",
       "x": 16,
-      "z": 9,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "hlUrn2",
-      "type": "hlUrn",
-      "x": 26,
-      "z": 9,
+      "z": 15,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -239,50 +326,10 @@
       "colourway": "ruby"
     },
     {
-      "id": "avBanner1",
-      "type": "avBanner",
-      "x": 4,
-      "z": 12,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "avBanner2",
-      "type": "avBanner",
-      "x": 41,
-      "z": 12,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "vgHangSign1",
-      "type": "vgHangSign",
-      "x": 12,
-      "z": 12,
-      "turn": 0,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "vgNotice1",
-      "type": "vgNotice",
-      "x": 26,
-      "z": 30,
-      "turn": 2,
-      "on": null,
-      "tags": [],
-      "flags": {}
-    },
-    {
-      "id": "vgSignpost1",
-      "type": "vgSignpost",
-      "x": 17,
-      "z": 30,
+      "id": "avWell1",
+      "type": "avWell",
+      "x": 9,
+      "z": 22,
       "turn": 0,
       "on": null,
       "tags": [],
@@ -291,8 +338,8 @@
     {
       "id": "tsBench1",
       "type": "tsBench",
-      "x": 14,
-      "z": 16,
+      "x": 4,
+      "z": 22,
       "turn": 0,
       "on": null,
       "tags": [
@@ -303,8 +350,8 @@
     {
       "id": "tsBench2",
       "type": "tsBench",
-      "x": 24,
-      "z": 16,
+      "x": 29,
+      "z": 22,
       "turn": 0,
       "on": null,
       "tags": [
@@ -313,10 +360,50 @@
       "flags": {}
     },
     {
+      "id": "avCart1",
+      "type": "avCart",
+      "x": 36,
+      "z": 20,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avHay1",
+      "type": "avHay",
+      "x": 38,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgNotice1",
+      "type": "vgNotice",
+      "x": 15,
+      "z": 29,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgSignpost1",
+      "type": "vgSignpost",
+      "x": 26,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
       "id": "tsTwinLamp1",
       "type": "tsTwinLamp",
-      "x": 18,
-      "z": 18,
+      "x": 12,
+      "z": 26,
       "turn": 0,
       "on": null,
       "tags": [
@@ -330,8 +417,8 @@
     {
       "id": "tsTwinLamp2",
       "type": "tsTwinLamp",
-      "x": 5,
-      "z": 18,
+      "x": 33,
+      "z": 26,
       "turn": 0,
       "on": null,
       "tags": [
@@ -340,56 +427,13 @@
       "state": "on",
       "flags": {
         "on": true
-      }
-    },
-    {
-      "id": "tsTwinLamp3",
-      "type": "tsTwinLamp",
-      "x": 38,
-      "z": 24,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "light"
-      ],
-      "state": "on",
-      "flags": {
-        "on": true
-      }
-    },
-    {
-      "id": "ntTreeRound1",
-      "type": "ntTreeRound",
-      "x": 2,
-      "z": 28,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
-      }
-    },
-    {
-      "id": "ntTreeTall1",
-      "type": "ntTreeTall",
-      "x": 39,
-      "z": 30,
-      "turn": 0,
-      "on": null,
-      "tags": [
-        "swap"
-      ],
-      "flags": {
-        "alt": false
       }
     },
     {
       "id": "ntBushBerry1",
       "type": "ntBushBerry",
-      "x": 6,
-      "z": 30,
+      "x": 2,
+      "z": 27,
       "turn": 0,
       "on": null,
       "tags": [
@@ -402,8 +446,8 @@
     {
       "id": "ntBushRound1",
       "type": "ntBushRound",
-      "x": 36,
-      "z": 32,
+      "x": 38,
+      "z": 31,
       "turn": 0,
       "on": null,
       "tags": [
@@ -416,8 +460,8 @@
     {
       "id": "ntFlowerMound1",
       "type": "ntFlowerMound",
-      "x": 3,
-      "z": 22,
+      "x": 6,
+      "z": 28,
       "turn": 0,
       "on": null,
       "tags": [
@@ -430,8 +474,78 @@
     {
       "id": "ntFlowerMound2",
       "type": "ntFlowerMound",
-      "x": 40,
-      "z": 20,
+      "x": 34,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch1",
+      "type": "ntGrassPatch",
+      "x": 5,
+      "z": 31,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch2",
+      "type": "ntGrassPatch",
+      "x": 20,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch3",
+      "type": "ntGrassPatch",
+      "x": 31,
+      "z": 32,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch4",
+      "type": "ntGrassPatch",
+      "x": 41,
+      "z": 29,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch5",
+      "type": "ntGrassPatch",
+      "x": 1,
+      "z": 19,
       "turn": 0,
       "on": null,
       "tags": [
@@ -446,7 +560,7 @@
     {
       "kind": "start",
       "x": 0.0,
-      "z": 8.0,
+      "z": 7.6,
       "facing": 180
     },
     {
@@ -458,26 +572,38 @@
     {
       "kind": "exit",
       "x": -10.75,
-      "z": -2.0,
+      "z": 3.0,
       "facing": 270
     },
     {
-      "kind": "npc",
-      "x": -4.2,
-      "z": 3.2,
-      "facing": 0
+      "kind": "exit",
+      "x": 10.75,
+      "z": 3.0,
+      "facing": 90
     },
     {
       "kind": "npc",
-      "x": 3.2,
-      "z": 3.2,
-      "facing": 0
-    },
-    {
-      "kind": "npc",
-      "x": 0.5,
-      "z": -2.5,
+      "x": -7.5,
+      "z": 0.6,
       "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": 0.0,
+      "z": 0.6,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": 7.5,
+      "z": 0.6,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": -4.8,
+      "z": 3.8,
+      "facing": 90
     },
     {
       "kind": "chest",

@@ -352,7 +352,8 @@ void main() {
             hallObjects.length -
             innObjects.length -
             workshopObjects.length -
-            shoreObjects.length,
+            shoreObjects.length -
+            graveObjects.length,
         inInclusiveRange(15, 20),
       );
       expect(roomObjects.toSet().containsAll(skaterObjects), isTrue);

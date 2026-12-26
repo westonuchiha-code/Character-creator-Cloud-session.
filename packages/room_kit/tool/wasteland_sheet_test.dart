@@ -25,6 +25,7 @@ const _set = String.fromEnvironment('SET');
 const _shore = _set == 'shore';
 const _camp =
     _shore ||
+    _set == 'grave' ||
     _set == 'camp' ||
     _set == 'village' ||
     _set == 'adventure' ||
@@ -123,7 +124,9 @@ void main() {
       final tiles = <(String, ui.Image)>[];
       final types = [
         for (final t
-            in _shore
+            in _set == 'grave'
+                ? graveObjects
+                : _shore
                 ? shoreObjects
                 : _dressing
                 ? adventureObjects.skip(7)

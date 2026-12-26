@@ -2587,10 +2587,12 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     benches, planters, lamps, steps between columns, a market stall.
   - **Railway yard** (outdoors): two tracks ending in buffer stops,
     signals, a scaffold, a camp along the fence.
-  - **Market village** (outdoors): three thatched huts round a well,
-    market stalls with fruit crates and barrels.
-  - **Graveyard** (outdoors): an arch, rows of headstones, lanterns
-    along the path, columns and a brazier at the far end.
+  - **Market village** (outdoors): one long run of eight striped
+    stalls, fruit crates and barrels along its foot, windmills and a
+    hut behind, an open green with a well in front.
+  - **Graveyard** (outdoors): a path of cracked slabs from an arch,
+    leaning stones, open graves, glowing flowers and grass gone wild;
+    try it at night (time of day).
   - **Roadside camp** (outdoors): tents round a campfire behind a
     sandbag wall, a lookout scaffold.
   - **Desert ruins** (outdoors): buttes and mounds round the walls and
@@ -2599,6 +2601,10 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     fenced plot of sunflowers, hay heaps and a hand cart.
 - **Palace checker**: a floor finish of cream and rose marble squares
   with gilt lines (the Palace hall's floor).
+- **Graveyard** (the picker's Graveyard group): **cracked slabs** (2 m
+  square, grass in the gaps), an **open grave** with its lid pushed
+  off, a **leaning stone** (1.7 m, blank) and **glowing flowers** (a
+  light); four more colourways each.
 - **Shore** (the picker's Shore group): a **windmill** (6.3 m, four
   cloth sails that can turn), a **sailing boat** (hull, mast and two sails), a
   **mooring post** with its rope and a **net rack** with floats; four

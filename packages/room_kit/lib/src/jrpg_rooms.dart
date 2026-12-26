@@ -740,79 +740,97 @@ final RoomDesign railYardArea = _room(
   ],
 );
 
-/// A market village, 22 x 18 m, outdoors on trodden dirt: three
-/// thatched huts round a well, market stalls with crates of fruit and
-/// barrels down the middle, a hay heap and a hand cart by the far hut,
-/// a signpost at the way in, a notice board, banners and trees.
-/// Marked: the way in, the ways out, a seller at each stall and a
+/// A market village, 22 x 18 m, outdoors on grass: one long run of
+/// eight striped stalls side by side right across it, crates of fruit,
+/// barrels and sacks along its foot; behind them two windmills, huts
+/// and trees over the awnings; in front an open green with a well,
+/// benches, a hand cart and the signpost at the way in. Marked: the way
+/// in, the ways out left and right, a buyer at three of the stalls, a
 /// villager at the well.
 final RoomDesign marketVillageArea = _room(
   const RoomDesign(
     name: 'Market village',
     width: 44,
     depth: 36,
-    floor: 'phDirt',
+    floor: 'phGrass',
     walls: 'hedge',
     outdoor: true,
     marks: [
-      RoomMark(MarkKind.start, 0, 8, facing: 180),
+      RoomMark(MarkKind.start, 0, 7.6, facing: 180),
       RoomMark(MarkKind.exit, 0, 8.75, facing: 0),
-      RoomMark(MarkKind.exit, -10.75, -2, facing: 270),
-      RoomMark(MarkKind.npc, -4.2, 3.2, facing: 0),
-      RoomMark(MarkKind.npc, 3.2, 3.2, facing: 0),
-      RoomMark(MarkKind.npc, 0.5, -2.5, facing: 180),
+      RoomMark(MarkKind.exit, -10.75, 3, facing: 270),
+      RoomMark(MarkKind.exit, 10.75, 3, facing: 90),
+      RoomMark(MarkKind.npc, -7.5, 0.6, facing: 180),
+      RoomMark(MarkKind.npc, 0, 0.6, facing: 180),
+      RoomMark(MarkKind.npc, 7.5, 0.6, facing: 180),
+      RoomMark(MarkKind.npc, -4.8, 3.8, facing: 90),
       RoomMark(MarkKind.chest, 9.5, -7.5, facing: 180),
     ],
   ),
   [
-    const _Put('avHut', 3, 2, 0),
-    const _Put('avHut', 18, 1, 0),
-    const _Put('avHut', 33, 3, 0),
-    const _Put('avWell', 20, 12, 0),
-    // The stalls and what they sell.
-    const _Put('vgStall', 10, 22, 2),
-    const _Put('hlFruitCrate', 8, 22, 0),
-    const _Put('hlFruitCrate', 15, 23, 0, cw: 'citrus'),
-    const _Put('vgBarrel', 8, 25, 0),
-    const _Put('vgStall', 25, 22, 2),
-    const _Put('hlFruitCrate', 30, 23, 0, cw: 'melon'),
-    const _Put('vgBarrel', 23, 24, 0, cw: 'sea'),
-    const _Put('vgBarrel', 31, 26, 0, cw: 'wine'),
-    const _Put('tvBottles', 31, 26, 0),
-    const _Put('vgStall', 34, 14, 3),
-    const _Put('hlFruitCrate', 35, 19, 0, cw: 'berry'),
-    // Round the huts.
-    const _Put('avHay', 12, 4, 0),
-    const _Put('avCart', 28, 4, 0),
-    const _Put('wcSacks', 12, 8, 0),
-    const _Put('vgBarrel', 1, 11, 0),
-    const _Put('hlUrn', 16, 9, 0),
-    const _Put('hlUrn', 26, 9, 0, cw: 'ruby'),
-    const _Put('avBanner', 4, 12, 0),
-    const _Put('avBanner', 41, 12, 0),
-    const _Put('vgHangSign', 12, 12, 0),
-    const _Put('vgNotice', 26, 30, 2),
-    const _Put('vgSignpost', 17, 30, 0),
-    const _Put('tsBench', 14, 16, 0),
-    const _Put('tsBench', 24, 16, 0),
-    const _Put('tsTwinLamp', 18, 18, 0, state: _on),
-    const _Put('tsTwinLamp', 5, 18, 0, state: _on),
-    const _Put('tsTwinLamp', 38, 24, 0, state: _on),
-    const _Put('ntTreeRound', 2, 28, 0),
-    const _Put('ntTreeTall', 39, 30, 0),
-    const _Put('ntBushBerry', 6, 30, 0),
-    const _Put('ntBushRound', 36, 32, 0),
-    const _Put('ntFlowerMound', 3, 22, 0),
-    const _Put('ntFlowerMound', 40, 20, 0),
+    // Behind the stalls, over their awnings.
+    const _Put('shWindmill', 6, 2, 0),
+    const _Put('avHut', 17, 1, 0),
+    const _Put('shWindmill', 27, 1, 0, cw: 'brick'),
+    const _Put('ntTreeRound', 39, 4, 0),
+    const _Put('ntTreeTall', 2, 4, 0),
+    // The run of stalls.
+    for (final (i, cw) in const [
+      'sky',
+      'sky',
+      null,
+      null,
+      'teal',
+      'teal',
+      'sky',
+      'sky',
+    ].indexed)
+      _Put('vgStall', 2 + 5 * i, 11, 0, cw: cw),
+    // Along their foot.
+    for (final (x, cw) in const [
+      (3, null),
+      (5, 'citrus'),
+      (13, 'berry'),
+      (18, null),
+      (20, 'melon'),
+      (28, 'citrus'),
+      (33, 'plum'),
+      (35, null),
+    ])
+      _Put('hlFruitCrate', x, 15, 0, cw: cw),
+    const _Put('vgBarrel', 8, 15, 0),
+    const _Put('vgBarrel', 10, 15, 0, cw: 'wine'),
+    const _Put('wcSacks', 23, 15, 0),
+    const _Put('vgBarrel', 30, 15, 0, cw: 'sea'),
+    const _Put('vgBarrel', 38, 15, 0),
+    const _Put('hlUrn', 16, 15, 0, cw: 'ruby'),
+    // The green.
+    const _Put('avWell', 9, 22, 0),
+    const _Put('tsBench', 4, 22, 0),
+    const _Put('tsBench', 29, 22, 0),
+    const _Put('avCart', 36, 20, 1),
+    const _Put('avHay', 38, 25, 0),
+    const _Put('vgNotice', 15, 29, 0),
+    const _Put('vgSignpost', 26, 28, 0),
+    const _Put('tsTwinLamp', 12, 26, 0, state: _on),
+    const _Put('tsTwinLamp', 33, 26, 0, state: _on),
+    const _Put('ntBushBerry', 2, 27, 0),
+    const _Put('ntBushRound', 38, 31, 0),
+    const _Put('ntFlowerMound', 6, 28, 0),
+    const _Put('ntFlowerMound', 34, 30, 0),
+    for (final (x, z) in const [(5, 31), (20, 23), (31, 32), (41, 29), (1, 19)])
+      _Put('ntGrassPatch', x, z, 0),
   ],
 );
 
-/// A graveyard, 18 x 14 m, outdoors on grass: a stone arch at the way
-/// in, four rows of headstones with broken ones among them, two
-/// standing columns and urns at the far end by a brazier, lanterns
-/// along the path, dry bushes, mossy boulders and railing down the
-/// sides. Marked: the way in, a mourner, and a place for a chest
-/// behind the columns.
+/// An old graveyard, 18 x 14 m, outdoors on grass gone wild: cracked
+/// slabs winding up the middle from a stone arch, leaning stones and
+/// broken ones set unevenly each side, three open graves, clumps of
+/// glowing flowers, tall grass and dry bushes over everything, two
+/// standing columns and a brazier at the far end, dark trees and
+/// railing round it. Made to be seen at night as well as by day (any
+/// time of day loads on it). Marked: the way in, a mourner on the path,
+/// where an enemy climbs out, a place for a chest at the columns.
 final RoomDesign graveyardArea = _room(
   const RoomDesign(
     name: 'Graveyard',
@@ -824,50 +842,86 @@ final RoomDesign graveyardArea = _room(
     marks: [
       RoomMark(MarkKind.start, 0, 5.4, facing: 180),
       RoomMark(MarkKind.exit, 0, 6.6, facing: 0),
-      RoomMark(MarkKind.npc, -3.5, -1, facing: 180),
-      RoomMark(MarkKind.chest, 0, -6, facing: 0),
+      RoomMark(MarkKind.npc, -1.2, -1.2, facing: 90),
+      RoomMark(MarkKind.npc, 5.2, 0.6, facing: 270),
+      RoomMark(MarkKind.chest, 0, -5, facing: 0),
     ],
   ),
   [
-    const _Put('vgArch', 15, 24, 0),
-    // The rows each side of the path.
-    for (final (i, z) in [5, 10, 15, 20].indexed) ...[
-      for (final (j, x) in [4, 8, 12].indexed)
-        if ((i + j) % 4 == 3)
-          _Put('vgBrokenStone', x - 1, z, 0)
-        else
-          _Put('vgHeadstone', x, z, 0, cw: (i + j).isEven ? null : 'slate'),
-      for (final (j, x) in [22, 26, 30].indexed)
-        if ((i + j) % 4 == 1)
-          _Put('vgBrokenStone', x - 1, z, 0)
-        else
-          _Put('vgHeadstone', x, z, 0, cw: (i + j).isOdd ? null : 'rose'),
-    ],
-    for (final z in [8, 14, 20]) ...[
-      _Put('avLantern', 16, z, 0, state: _on),
-      _Put('avLantern', 19, z, 0, state: _on),
-    ],
+    const _Put('vgArch', 15, 25, 0),
+    // The path of slabs.
+    for (final (x, z) in const [(16, 20), (15, 16), (16, 12), (17, 8)])
+      _Put('gvSlabs', x, z, 0),
+    const _Put('gvSlabs', 10, 13, 1),
+    // The graves, none quite in a row.
+    const _Put('gvOpenGrave', 9, 18, 0),
+    const _Put('gvOpenGrave', 26, 12, 0),
+    const _Put('gvOpenGrave', 4, 6, 0),
+    for (final (x, z, cw) in const [
+      (3, 4, null),
+      (9, 5, 'night'),
+      (13, 9, null),
+      (5, 16, 'night'),
+      (22, 6, null),
+      (30, 4, 'night'),
+      (24, 18, null),
+      (29, 20, null),
+    ])
+      _Put('gvTallStone', x, z, 0, cw: cw),
+    for (final (x, z, cw) in const [
+      (7, 12, 'slate'),
+      (3, 13, null),
+      (22, 10, 'slate'),
+      (31, 10, null),
+      (27, 7, 'slate'),
+      (6, 21, null),
+      (23, 22, 'slate'),
+    ])
+      _Put('vgHeadstone', x, z, 0, cw: cw),
+    const _Put('vgBrokenStone', 16, 5, 0),
+    const _Put('vgBrokenStone', 30, 17, 0, cw: 'slate'),
+    const _Put('vgBrokenStone', 9, 24, 0, cw: 'slate'),
+    // What glows.
+    for (final (x, z) in const [
+      (14, 20),
+      (21, 14),
+      (12, 11),
+      (25, 4),
+      (2, 18),
+      (32, 13),
+      (21, 25),
+      (7, 2),
+    ])
+      _Put('gvGlowFlowers', x, z, 0),
+    const _Put('avLantern', 14, 24, 0, state: _on),
+    const _Put('avLantern', 21, 24, 0, state: _on),
     // The far end.
-    const _Put('tsColumn', 13, 1, 0),
-    const _Put('tsColumn', 21, 1, 0),
-    const _Put('avBrazier', 17, 2, 0, state: _on),
-    const _Put('hlUrn', 15, 3, 0, cw: 'white'),
-    const _Put('hlUrn', 20, 3, 0, cw: 'white'),
-    const _Put('tsBench', 16, 5, 0),
-    // The sides.
-    for (final z in [6, 10, 14, 18]) ...[
-      _Put('tsRailing', 0, z, 1, cw: 'black'),
-      _Put('tsRailing', 35, z, 3, cw: 'black'),
-    ],
-    const _Put('wlDryBush', 1, 1, 0),
-    const _Put('wlDryBush', 31, 23, 0),
-    const _Put('ntRockMossy', 31, 1, 0),
-    const _Put('ntRockTall', 2, 23, 0),
-    const _Put('ntTreeCypress', 8, 1, 0),
-    const _Put('ntTreeCypress', 27, 1, 0),
-    const _Put('ntGrassTall', 6, 24, 0),
-    const _Put('ntGrassTall', 28, 18, 0),
-    const _Put('ntFern', 10, 23, 0),
+    const _Put('tsColumn', 14, 1, 0),
+    const _Put('tsColumn', 20, 1, 0),
+    const _Put('avBrazier', 17, 1, 0, state: _on),
+    // Gone wild.
+    for (final (x, z) in const [
+      (1, 10),
+      (5, 24),
+      (14, 6),
+      (20, 18),
+      (28, 23),
+      (33, 7),
+      (24, 14),
+      (14, 22),
+    ])
+      _Put('ntGrassTall', x, z, 0),
+    for (final (x, z) in const [(2, 21), (22, 3), (32, 19), (10, 9)])
+      _Put('ntGrassPatch', x, z, 0),
+    const _Put('ntFern', 25, 25, 0),
+    const _Put('wlDryBush', 32, 23, 0),
+    const _Put('wlDryBush', 1, 24, 0),
+    const _Put('ntTreeCypress', 10, 1, 0),
+    const _Put('ntTreeCypress', 24, 1, 0),
+    const _Put('ntTreeCypress', 32, 1, 0),
+    const _Put('ntRockMossy', 28, 1, 0),
+    for (final z in const [5, 14]) _Put('tsRailing', 0, z, 1, cw: 'black'),
+    for (final z in const [9, 15]) _Put('tsRailing', 35, z, 3, cw: 'black'),
   ],
 );
 
@@ -1034,14 +1088,19 @@ final RoomDesign windmillFarmArea = _room(
       _Put('fcFarm', x, 24, 0),
     ],
     for (final z in [13, 19]) _Put('fcFarm', 40, z, 3),
-    for (final z in [14, 17, 20])
-      for (final x in [29, 31, 33, 35, 37])
-        _Put(z == 17 ? 'ntGrassTall' : 'ntSunflower', x, z, 0),
+    for (final (i, z) in const [13, 15, 17, 19, 21].indexed)
+      for (var x = 28 + i % 2; x < 39; x += 2)
+        _Put(i == 2 ? 'ntGrassTall' : 'ntSunflower', x, z, 0),
+    // A rail fence along the way in, the grass grown up against it.
+    for (final x in const [1, 7]) _Put('fcFarm', x, 20, 0),
+    for (final x in const [0, 3, 6, 9]) _Put('ntGrassTall', x, 18, 0),
+    for (final (x, z) in const [(17, 18), (21, 21), (25, 16), (14, 15)])
+      _Put('ntGrassPatch', x, z, 0),
     // Hay, the cart and what is for sale.
     const _Put('avHay', 2, 22, 0),
     const _Put('avHay', 7, 24, 0),
     const _Put('avHay', 3, 27, 0),
-    const _Put('avCart', 12, 19, 0),
+    const _Put('avCart', 14, 19, 0),
     const _Put('hlFruitCrate', 20, 24, 0),
     const _Put('hlFruitCrate', 18, 27, 0, cw: 'citrus'),
     const _Put('vgSignpost', 24, 27, 0),
@@ -1049,15 +1108,14 @@ final RoomDesign windmillFarmArea = _room(
     const _Put('avLantern', 19, 9, 0, state: _on),
     const _Put('avLantern', 24, 9, 0, state: _on),
     // The edges.
-    const _Put('ntTreeRound', 38, 2, 0),
+    const _Put('ntTreeSpread', 37, 4, 0),
     const _Put('ntTreePine', 13, 28, 0),
     const _Put('ntTreeTall', 40, 28, 0),
-    const _Put('ntBushBerry', 34, 4, 0),
+    const _Put('ntBushBerry', 31, 2, 0),
     const _Put('ntFlowerMound', 30, 27, 0),
     const _Put('ntFlowerMound', 12, 3, 0),
     const _Put('ntRockFlat', 20, 15, 0),
     const _Put('ntGrassTuft', 23, 20, 0),
-    const _Put('ntGrassTuft', 9, 18, 0),
   ],
 );
 
