@@ -3,6 +3,7 @@
 // frames, and read back from its exported files.
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:test/test.dart';
 import 'package:vfx_kit/vfx_kit.dart';
@@ -38,7 +39,27 @@ import 'package:vfx_kit/vfx_kit.dart';
 
 void main() {
   test('the groups, in the library after the wasteland effects', () {
-    expect(moreEffectGroups.keys, ['Driving', 'Walking', 'Battle', 'Hits']);
+    expect(moreEffectGroups.keys, [
+      'Driving',
+      'Walking',
+      'Battle',
+      'Hits',
+      'Monster attacks',
+    ]);
+    expect(monsterEffects.map((e) => e.name), [
+      'fire_breath',
+      'ice_breath',
+      'poison_breath',
+      'spit_blob',
+      'spit_splat',
+      'web_shot',
+      'web_left',
+      'spore_cloud',
+      'roar_ring',
+      'stomp_stones',
+      'drain_life',
+      'dive_dust',
+    ]);
     expect(hitEffects.map((e) => e.name), [
       'stab_heavy',
       'blunt_heavy',
@@ -402,6 +423,130 @@ void main() {
       }
       expect(at(fx, crack).rgba[(n ~/ 2 * n + px) * 4 + 3], 255);
     }
+  });
+
+  test('monster attacks: each has its own shape from the start', () {
+    FxImage at(VfxEffect fx, double t) =>
+        renderFrame(fx, t, size: exportFrameSize(fx));
+    bool on(FxImage f, int x, int y) => f.rgba[(y * f.width + x) * 4 + 3] >= 90;
+
+    /// How tall what is drawn is between metres [a] and [b] to the right
+    /// of the pivot.
+    double tall(VfxEffect fx, FxImage f, double a, double b) {
+      final ppm = f.width / fx.billboardMetres, px = fx.pivotX * f.width;
+      var y0 = f.height, y1 = -1;
+      for (var x = (px + a * ppm).round(); x < px + b * ppm; x++) {
+        for (var y = 0; y < f.height; y++) {
+          if (!on(f, x, y)) continue;
+          if (y < y0) y0 = y;
+          if (y > y1) y1 = y;
+        }
+      }
+      return y1 < 0 ? 0 : (y1 - y0 + 1) / ppm;
+    }
+
+    // The breaths: cones that open away from the mouth and get as far as
+    // they say, when they say.
+    for (final fx in [fireBreath, iceBreath, poisonBreath]) {
+      final f = at(fx, 0.55);
+      final near = tall(fx, f, 0, 0.35);
+      expect(tall(fx, f, 1.1, 1.8), greaterThan(near * 2), reason: fx.name);
+      expect(tall(fx, f, 1.1, 1.8), greaterThan(0.9), reason: fx.name);
+      expect(fx.aimDegrees, 0);
+      expect(fx.reachMetres, monsterReach);
+      expect(tall(fx, at(fx, 0.05), 1.5, 2.5), 0, reason: fx.name);
+      final far = particlesAt(fx, fx.travelSeconds! + 0.1).map((p) => p.x);
+      expect(far.reduce((a, b) => a > b ? a : b), greaterThan(2.0));
+    }
+    // The three breaths are drawn with different sprites, not one breath
+    // in three colours.
+    expect({
+      for (final fx in [fireBreath, iceBreath, poisonBreath])
+        fx.emitters.map((e) => e.sprite.name).toSet().join(' '),
+    }, hasLength(3));
+
+    // The blob is a loop with its lump ahead of its tail; the splat is
+    // flat out at once, then runs down.
+    expect(spitBlob.loop, isTrue);
+    expect(
+      tall(spitBlob, at(spitBlob, 0), 0, 0.1),
+      greaterThan(tall(spitBlob, at(spitBlob, 0), -0.4, -0.35) * 1.5),
+    );
+    int lowest(VfxEffect fx, double t) {
+      final f = at(fx, t);
+      for (var y = f.height - 1; y >= 0; y--) {
+        for (var x = 0; x < f.width; x++) {
+          if (on(f, x, y)) return y;
+        }
+      }
+      return 0;
+    }
+
+    expect(_box(at(spitSplat, 0.06)).$1, greaterThan(60));
+    expect(lowest(spitSplat, 0.6), greaterThan(lowest(spitSplat, 0) + 8));
+
+    // The net opens as it flies; the web left behind is mostly holes,
+    // the same all through the loop.
+    for (final (a, b) in [(0.0, 0.06), (0.06, 0.12), (0.12, 0.2)]) {
+      expect(_box(at(webShot, b)).$2, greaterThan(_box(at(webShot, a)).$2 + 6));
+    }
+    expect(webLeft.loop, isTrue);
+    final web = renderFrames(webLeft, size: exportFrameSize(webLeft));
+    for (final f in web) {
+      final (w, h) = _box(f);
+      expect(f.litPixels, lessThan(w * h * 0.5));
+      expect((f.litPixels - web.first.litPixels).abs(), lessThan(160));
+    }
+
+    // Spores go up and hang; the roar goes out the same all round.
+    expect(_box(at(sporeCloud, 0)).$2, lessThan(24));
+    expect(_box(at(sporeCloud, 0.6)).$2, greaterThan(60));
+    for (final t in [0.1, 0.3, 0.5]) {
+      final (w, h) = _box(at(roarRing, t));
+      expect((w - h).abs(), lessThan(14));
+    }
+    expect(
+      _box(at(roarRing, 0.3)).$1,
+      greaterThan(_box(at(roarRing, 0.05)).$1 * 2),
+    );
+
+    // A stomp's stones land further out than they started, on both sides.
+    final stones = particlesAt(
+      stompStones,
+      0.3,
+    ).where((p) => stompStones.emitters[p.emitter].sprite.name == 'rock');
+    expect(stones.where((p) => p.x < -1), isNotEmpty);
+    expect(stones.where((p) => p.x > 1), isNotEmpty);
+    expect(stones.where((p) => p.y > 0.4), isNotEmpty);
+
+    // The drain flows from the target (at its reach) to the mouth at the
+    // pivot: every drop is born there, goes left and ends at the mouth.
+    expect(drainLife.loop, isTrue);
+    expect(drainLife.reachMetres, monsterReach);
+    final drops = drainLife.emitters.where((e) => e.gravity != 0).toList();
+    expect(drops, hasLength(18));
+    for (final e in drops) {
+      expect(e.offsetX, monsterReach);
+      final a = e.direction * 3.141592653589793 / 180, t = e.lifeMax;
+      final vx = e.speedMax * math.cos(a), vy = e.speedMax * math.sin(a);
+      expect(e.offsetX + vx * t, closeTo(0, 0.02));
+      expect(vy * t + 0.5 * e.gravity * t * t, closeTo(0, 0.02));
+    }
+
+    // The dive comes down from the upper left and throws its dust on to
+    // the right.
+    final (dx0, dx1) = (
+      particlesAt(diveDust, 0).map((p) => p.x).reduce((a, b) => a + b),
+      particlesAt(diveDust, 0.5).map((p) => p.x).reduce((a, b) => a + b),
+    );
+    expect(dx0, lessThan(0));
+    expect(dx1, greaterThan(0));
+
+    expect(monsterEffects.where((e) => e.loop).map((e) => e.name), [
+      'spit_blob',
+      'web_left',
+      'drain_life',
+    ]);
   });
 
   test('recoloured: same frame size, the tint\'s colour in what is drawn', () {

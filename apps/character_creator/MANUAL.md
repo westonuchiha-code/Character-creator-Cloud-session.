@@ -3132,7 +3132,7 @@ effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Emotes, Shooting, Wasteland, Driving,
-Walking, Battle, Hits.**
+Walking, Battle, Hits, Monster attacks.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
   sparks a car on a bare rim throws on the road (light, steady, shower;
@@ -3250,6 +3250,13 @@ Walking, Battle, Hits.**
   the target first), the last three in both weights. The light and heavy
   cut, the light stab and the light blow are in the first group. All can
   be **coloured** with left/right. Flat effects only.
+- Monster attacks: what a monster does. **Breath** of fire, ice or
+  poison in a widening cone; a **spat blob** (looping, the game moves
+  it) and its **splat**, which sticks and runs down; a **web** shot out
+  and the web it leaves (looping); a **spore cloud**; a **roar's
+  rings**; a **stomp** that throws stones; a **life drain** (looping,
+  drops fly from the target to the monster); the **dust of a dive**. All
+  can be **coloured** with left/right. Flat effects only.
 
 **2D / Voxel**: effects with a voxel version (every battle effect and
 everything in Field; not the other field and world effects such as dust

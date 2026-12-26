@@ -6821,6 +6821,41 @@ Tests: `packages/vfx_kit/test/more_test.dart`,
 `dart run tool/shooting_sheet.dart <dir> stab_heavy,blunt_heavy,claw_,bite_,whip_`
 in `packages/vfx_kit`.
 
+### What monsters do
+
+Twelve effects for a monster's attacks, the Effects screen's **Monster
+attacks** group, made and exported like the shooting effects (same
+files, about 40 pixels a metre, all `alpha` in solid colours with a
+dark edge). Already in the library and not made again: straight jets
+from a mouth (`fire_stream`, the `vape_<element>_cast` ones), a small
+landing (`landing_dust`), an acid splash (`acid_splash`), a cloud of
+poison on a target (`vape_poison`, `vape_toxic_fog`), a car wreck's
+shock ring (`wreck_shockwave`). Where one of these is near one of the
+new ones the table says how the new one differs.
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `fire_breath` | flame tongues in a cone that opens to 1.5 m wide, a pale-yellow heart, dark ends (the older `fire_stream` and `vape_fire_cast` are narrow jets) | the monster's `mouth`; `aimDegrees` 0: turn it to the target; the front gets to `reachMetres` (2.5) at `travelSeconds` |
+| `ice_breath` | long crystals flying in a cone out of a flat blue mist, frost falling | as above |
+| `poison_breath` | fat lumps of vapour rolling out, sagging, bubbles in them | as above |
+| `spit_blob` | **loop**: a glossy wobbling lump with a tail, drips falling | the lump is on the pivot (`mouth` to start); the game moves it, turned along its way (`aimDegrees` 0) |
+| `spit_splat` | the blob bursts flat into a star of round fingers, sticks, runs down in four drips (`acid_splash` is a ring of drops that flies off; this one sticks) | the point hit (`chest`) |
+| `web_shot` | a thread from the mouth, the net on its end opening as it flies | `mouth`; `aimDegrees` 0, `reachMetres` 2.5, there at `travelSeconds` (0.15); then show `web_left` |
+| `web_left` | **loop**: the web on what was caught: eight threads, three rounds, dew winking | the middle of the one caught (`chest`), or flat on a wall or across a gap; as long as it lasts |
+| `spore_cloud` | a haze bursts from the ground, round spores rise out of it and hang | the ground (`feet`) |
+| `roar_ring` | three spiked rings pushed out one after another | the `mouth`; shake the view with it |
+| `stomp_stones` | slabs of ground tip up round the foot, stones leap out to both sides, further and further | the ground under the foot (`feet`); ground reaches 1.6 m each way |
+| `drain_life` | **loop** while the drain lasts: drops with long tails fly in three bowed lines from the target into the mouth | the pivot is the monster's `mouth`, the target is `reachMetres` (2.5) to the right (`aimDegrees` 0): turn it, and scale it to the real distance |
+| `dive_dust` | slanting lines from the upper left, a tall fan of dust thrown on ahead, a long bank ploughed along the ground | the point it lands (`feet`); mirror it for a dive from the right |
+
+**Colours**: every one can be recoloured (left/right on the Effects
+screen) in gold, red, teal, violet, blue, white and green; hearts,
+shines and highlights keep their own. A game pack holds `fire_breath`,
+`spit_blob`, `spit_splat` and `drain_life` as `<name>_<colour>` too.
+
+Tests as Hits above. Review sheet: `dart run tool/shooting_sheet.dart
+<dir> fire_breath,ice_breath,poison_breath,spit_,web_,spore_cloud,roar_ring,stomp_stones,drain_life,dive_dust`.
+
 ### Voxel effects: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json`
 
 The Effects screen's **Voxel** view (Select) exports an effect's voxel
