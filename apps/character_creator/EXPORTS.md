@@ -127,6 +127,8 @@ file extras (and in its sidecar, for vehicles and items), the same way:
   not in the size).
 - Rooms: walls (their outer faces), decks and everything in them; `width`,
   `depth` and `height` stay the floor plan and the walls' height.
+  Outdoors it takes in the far backdrop and the sky too (a 100 m town
+  says 341 m): for the ground itself use `width` and `depth`.
 - Written by character_kit's `ExportBox`; `readExportBounds` also reads
   the flat `[minX, minY, minZ, maxX, maxY, maxZ]` weapons and equipment
   wrote before. Checked by each kit's `test/export_size_test.dart` (and
