@@ -2916,9 +2916,10 @@ categories, pages and moves.
   front legs, stance) and Leg look (marks, finish, length, thickness).
 - **Eyes & jaws**: Eyes and Jaws (jaws, jaw size, palps).
 - **Colours**: Colourway and Colours.
-- **Moves**: pick a move to watch: idle, battle idle, walk, run, attack, cast
-  magic, hit, guard, dodge, KO, victory. Every move goes into the exported
-  `.glb`.
+- **Moves**: pick a move to watch: idle, battle idle, walk, run, bite, web
+  shot, leg spear (heavy: it rears up, then leaps in on its front legs), leg
+  jab (quick), venom spray (over everyone, poison), drum for help, hit,
+  guard, dodge, KO, victory. Every move goes into the exported `.glb`.
 
 Some choices are greyed out with a reason (for example feelers need six legs
 or more).
