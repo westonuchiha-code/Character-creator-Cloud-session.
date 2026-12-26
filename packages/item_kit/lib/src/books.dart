@@ -597,6 +597,18 @@ bool _showsEmblem(GameItemDesign d) {
   return coverLayoutOf(l)?.picture != null;
 }
 
+/// Ink is on the cover: printed words, or ones on a pasted label; a blind
+/// or gilt stamp has none, but for an issue number's box, the words on a
+/// layout's own label (gilt on a gilt book) and a comic's panels.
+bool _printsInk(GameItemDesign d) {
+  final stamp = d.part('bookLetters', 'ink');
+  if (stamp == 'ink' || stamp == 'label') return true;
+  final id = d.part('bookLayout');
+  final l = coverLayoutOf(id);
+  if (l == null) return id == 'panels';
+  return l.badge != null || (l.pasted && stamp != 'foil');
+}
+
 bool _usesMetal(GameItemDesign d) =>
     const {'spiral', 'rings', 'stapled'}.contains(d.part('bookSpine')) ||
     d.part('bookEdges') == 'gilded' ||
@@ -619,12 +631,13 @@ final List<ItemChannel> bookChannels = [
     area: 'cover',
     family: 'book',
   ),
-  const ItemChannel(
+  ItemChannel(
     'bookInk',
     'Lettering',
     0xFFF4EFE2,
     area: 'cover',
     family: 'book',
+    when: _printsInk,
   ),
   const ItemChannel(
     'bookPages',

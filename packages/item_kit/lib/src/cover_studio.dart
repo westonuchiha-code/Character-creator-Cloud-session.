@@ -468,8 +468,8 @@ class _Studio {
     final col =
         colour ??
         (onPaper
-            ? _pick(paper, [ink, cover, _dark])
-            : _pick(bg, [ink, accent]));
+            ? _inkOn(paper, ink, [cover, _dark])
+            : _inkOn(bg, ink, [accent]));
     for (var j = 0; j < h; j++) {
       for (var i = 0; i < w; i++) {
         if (m[j * w + i] < 0.5) continue;

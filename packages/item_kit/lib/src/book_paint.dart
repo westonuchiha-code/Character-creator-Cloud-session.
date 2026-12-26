@@ -81,6 +81,11 @@ int _pick(int bg, List<int> options) {
   return best;
 }
 
+/// [ink], the colour picked for the lettering, where it reads on [bg];
+/// else the one of [others] that reads best.
+int _inkOn(int bg, int ink, List<int> others) =>
+    (_lum(ink) - _lum(bg)).abs() >= 0.34 ? ink : _pick(bg, others);
+
 // ------------------------------------------------------------ materials
 
 /// The owner's photo tiles a book is made of (character_kit's): paper
@@ -430,7 +435,7 @@ void _title(_Face fc, _Art a, _Ink ink, double cxm, double cym) {
     );
     fc.rectBy(x0, y0, pw, ph, (x, y) => _paperTile.texel(paper, x + 7, y + 3));
     // (Printed in a dark ink that reads on the paper.)
-    final dark = _pick(paper, [a.ink, a.cover, 0xFF1E1B26]);
+    final dark = _inkOn(paper, a.ink, [a.cover, 0xFF1E1B26]);
     final b = PixelBuffer(ink.buf.width, ink.buf.height);
     for (var i = 0; i < b.pixels.length; i++) {
       if ((ink.buf.pixels[i] >> 24) & 255 > 0) b.pixels[i] = dark;
