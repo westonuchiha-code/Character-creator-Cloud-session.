@@ -7,6 +7,7 @@ library;
 import 'dart:math' as math;
 
 import 'bat/parts.dart';
+import 'dog/parts.dart';
 import 'mushroom/parts.dart';
 import 'rat/parts.dart';
 import 'scorpion_crab/parts.dart';
@@ -200,6 +201,7 @@ abstract final class MonsterKit {
     spiderType.id: spiderType,
     batType.id: batType,
     ratType.id: ratType,
+    dogType.id: dogType,
     slimeType.id: slimeType,
     scorpionCrabType.id: scorpionCrabType,
     mushroomType.id: mushroomType,

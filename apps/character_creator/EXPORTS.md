@@ -3067,14 +3067,15 @@ Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab or a walking mushroom, each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a dog, a slime, a scorpion / crab or a walking mushroom, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
 against the file's own triangles, joints, attach points and clips by
 name, the design read back, engine3d reads it with every clip; bats:
 `packages/monster_kit/test/bat_test.dart`; rats:
-`packages/monster_kit/test/rat_test.dart`; slimes:
+`packages/monster_kit/test/rat_test.dart`; dogs:
+`packages/monster_kit/test/dog_test.dart`; slimes:
 `packages/monster_kit/test/slime_test.dart`).
 
 | What | Value |
@@ -3109,6 +3110,17 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Attach points | `mouth`, `head_top` (on `head`), `core` and `back` (on `body`; `back` is on top, for a rider or a load), `tail_tip` (on `tail5`) |
 | Clips | `idle` (sniffing), `battleIdle` (alert), `walk`, `run` (a gallop; kangaroo-legged rats hop on their hind legs), `creep` (cautious, low), `sniff` (rears up to investigate), `rest` (lying down), `happy`, `nervous`, `scared` (frozen upright), `irritated` (tail lashing), `threat` (side-on, back arched), `sick` (hunched), `attack` (a bite: `hit` at `mouth`), `castMagic` (a squeal: `cast` at `mouth`), `hit`, `guard` (curled up), `dodge` (a hop to its left; `rootOffset`), `ko` (keels over on its side), `victory` (hops on its hind legs); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. Every key has the rat on the ground (or off it only while it hops) |
 | `game` | `rig` (`rat`), `bodyLength` (nose to rump), `tailLength`, `height`, `shoulderHeight`, `legs`, `tail`, `coat`, `sizeClass` (`tiny` to `large` by length) |
+
+**A dog** differs from the spider where this says (the rest is the same):
+
+| What | Value |
+|------|-------|
+| Ground | standing on all fours on Y = 0 at rest, its hips (`body`) over X = Z = 0, nose toward +Z |
+| Nodes | one skeleton for every dog: `body` (the root, at the hips), `loin`, `chest`, `neck`, `head`, `jaw`, `tongue`, `earL`/`earR` and `earTipL`/`earTipR`, `tail1`-`tail5`; front legs on `chest`: `shoulder`, `elbow`, `wrist`, `pawF` (+ `L`/`R`); hind legs on `body`: `hip`, `knee`, `hock`, `pawH` (+ `L`/`R`). The elbow points back, the knee forward (up by the belly), the hock back |
+| Skin | the trunk and neck follow `body`, `loin`, `chest`, `neck` and the legs' top joints; each leg its own joints; the ears and tail theirs (up to 4 joints a vertex). Head, jaw, tongue, paws, collar and fur tufts ride one joint each |
+| Attach points | `mouth`, `head_top` (on `head`), `core` (on `loin`), `back` (on top, for a rider or a load), `tail_tip` (on `tail5`), `collar` (under the throat, for a lead or a tag) |
+| Clips | friendly set (`group` `field`): `idle` (standing), `walk`, `trot`, `run` (a gallop), `creep` (low, stalking), `sniff` (nose to the ground), `sit`, `lie`, `rest` (lying, head down), `sleep`, `bark` (three `bark` cues at `mouth`), `happy` (tail wag), `scratch`, `beg`, `nervous`, `scared`, `irritated`, `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat`, `attack` (a bite: `hit` at `mouth`), `castMagic` (a howl: `cast` at `mouth`), `hit`, `guard`, `dodge` (a hop aside; `rootOffset`), `ko` (falls on its side), `victory` (a play bow and a hop). Every id the rat has is here, so a battle that runs a rat runs a dog unchanged; a game picks either set, or both. `walk`, `trot`, `run` and `creep` play on the spot with a `rootSpeed`: moved at that speed along +Z, every paw on the ground stays where it stands (checked: under 0.4% of the dog's size, on every build and size) |
+| `game` | `rig` (`dog`), `bodyLength` (nose to rump), `height`, `shoulderHeight`, `build`, `coat`, `tail`, `collar`, `sizeClass` (`small`, `medium`, `large` by size) |
 
 **A slime** differs from the spider where this says (the rest is the same):
 

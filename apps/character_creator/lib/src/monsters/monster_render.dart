@@ -83,6 +83,7 @@ class MonsterShot {
 Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'bat') return _batShots(m);
   if (m.design.type == 'rat') return _ratShots(m);
+  if (m.design.type == 'dog') return _dogShots(m);
   if (m.design.type == 'slime') return _slimeShots(m);
   if (m.design.type == 'scorpionCrab') return _scorpionCrabShots(m);
   if (m.design.type == 'mushroom') return _mushroomShots(m);
@@ -196,6 +197,36 @@ Map<String, MonsterShot> _ratShots(MonsterModel m) {
       Vector3(0, u * 0.3, body.z),
       u * 1.4 + tail * 0.2,
       -0.25,
+      1.0,
+    ),
+  };
+}
+
+/// A dog's shots: 'full' (front three-quarter), 'side' (its build and
+/// legs), 'top' (from above), 'face', 'back' (the tail, from behind) and
+/// 'moves' (room for it to run, rear up and roll over).
+Map<String, MonsterShot> _dogShots(MonsterModel m) {
+  final s = DogSpec(m.design);
+  final (lo, hi) = m.bounds;
+  final mid = Vector3(0, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2);
+  final long = hi.z - lo.z, tall = hi.y - lo.y;
+  final whole = math.max(long * 1.05, tall * 1.5);
+  final head = m.joint('head').bind;
+  return {
+    'full': MonsterShot(mid, whole, -0.3, 0.7),
+    'side': MonsterShot(mid, whole * 1.05, -0.05, math.pi / 2 - 0.12),
+    'top': MonsterShot(mid, long * 1.1, -1.3, 0.3),
+    'face': MonsterShot(
+      head + Vector3(0, -s.hu * 0.3, s.hu * 0.6),
+      s.hu * 7 + s.ear.height * 1.2,
+      -0.1,
+      0.4,
+    ),
+    'back': MonsterShot(mid, whole, -0.45, math.pi - 0.6),
+    'moves': MonsterShot(
+      Vector3(0, tall * 0.5, mid.z),
+      math.max(long * 1.6, tall * 2.2),
+      -0.2,
       1.0,
     ),
   };

@@ -9,6 +9,7 @@ import 'package:character_kit/facet.dart' show FacetLook, facetSortGroup;
 import 'package:engine3d/engine3d.dart';
 
 import 'bat/build.dart';
+import 'dog/build.dart';
 import 'rat/build.dart';
 import 'design.dart';
 import 'mushroom/build.dart';
@@ -180,6 +181,7 @@ MonsterModel buildMonsterModel(
 ]) => switch (d.type) {
   'bat' => buildBatModel(d, look),
   'rat' => buildRatModel(d, look),
+  'dog' => buildDogModel(d, look),
   'slime' => buildSlimeModel(d, look),
   'scorpionCrab' => buildScorpionCrabModel(d, look),
   'mushroom' => buildMushroomModel(d, look),

@@ -53,6 +53,7 @@ class MonsterCategory {
 List<MonsterCategory> monsterCategoriesOf(MonsterType t) => switch (t.id) {
   'bat' => batCategories,
   'rat' => ratCategories,
+  'dog' => dogCategories,
   'slime' => slimeCategories,
   'scorpionCrab' => scorpionCrabCategories,
   'mushroom' => mushroomCategories,
@@ -614,6 +615,93 @@ final List<MonsterCategory> ratCategories = [
           ?_slot(c, 'tailLook', 'back'),
           ?_slider(c, 'tail'),
         ],
+      ),
+    ],
+    const ['tail'],
+  ),
+  MonsterCategory(
+    'colours',
+    'Colours',
+    Icons.palette_outlined,
+    [
+      const MonsterPage('Colourway', 'full', _colourway),
+      MonsterPage(
+        'Colours',
+        'full',
+        (c) => [for (final ch in c.type.channels) _channel(c, ch)],
+      ),
+    ],
+    const ['colours'],
+  ),
+  MonsterCategory('moves', 'Moves', Icons.directions_run, [
+    MonsterPage('Moves', 'moves', _moves),
+  ], const []),
+];
+
+/// The Monster Creator's categories for a dog.
+final List<MonsterCategory> dogCategories = [
+  MonsterCategory(
+    'head',
+    'Head',
+    Icons.face_outlined,
+    [
+      MonsterPage(
+        'Head',
+        'face',
+        (c) => [_kind(c), ?_slot(c, 'head', 'face'), ?_slot(c, 'eyes', 'face')],
+      ),
+      MonsterPage('Ears', 'face', (c) => [?_slot(c, 'ears', 'face')]),
+      MonsterPage(
+        'Sizes',
+        'face',
+        (c) => [
+          ?_slider(c, 'head'),
+          ?_slider(c, 'muzzle'),
+          ?_slider(c, 'ears'),
+          ?_slider(c, 'neck'),
+        ],
+      ),
+    ],
+    const ['head'],
+  ),
+  MonsterCategory(
+    'body',
+    'Body',
+    Icons.pets_outlined,
+    [
+      MonsterPage(
+        'Body',
+        'side',
+        (c) => [?_slot(c, 'build', 'side'), ?_slot(c, 'coat', 'side')],
+      ),
+      MonsterPage(
+        'Markings',
+        'full',
+        (c) => [?_slot(c, 'pattern', 'full'), ?_slot(c, 'points', 'full')],
+      ),
+      MonsterPage('Collar', 'face', (c) => [?_slot(c, 'collar', 'full')]),
+      MonsterPage(
+        'Sizes',
+        'side',
+        (c) => [
+          ?_slider(c, 'size'),
+          ?_slider(c, 'bulk'),
+          ?_slider(c, 'length'),
+        ],
+      ),
+    ],
+    const ['body'],
+  ),
+  MonsterCategory(
+    'tail',
+    'Legs & tail',
+    Icons.gesture,
+    [
+      MonsterPage('Legs', 'side', (c) => [?_slider(c, 'legs')]),
+      MonsterPage(
+        'Tail',
+        'back',
+        (c) => [?_slot(c, 'tail', 'back'), ?_slider(c, 'tail')],
       ),
     ],
     const ['tail'],

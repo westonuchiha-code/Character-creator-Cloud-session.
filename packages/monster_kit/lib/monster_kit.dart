@@ -12,6 +12,21 @@ export 'src/bat/parts.dart';
 export 'src/bat/rig.dart';
 export 'src/bat/spec.dart';
 export 'src/design.dart';
+export 'src/dog/moves.dart'
+    show
+        DogGait,
+        DogMove,
+        dogCreep,
+        dogGait,
+        dogMove,
+        dogMoves,
+        dogRoot,
+        dogRun,
+        dogTrot,
+        dogWalk;
+export 'src/dog/parts.dart';
+export 'src/dog/rig.dart';
+export 'src/dog/spec.dart';
 export 'src/glb_export.dart';
 export 'src/model.dart';
 export 'src/mushroom/build.dart' show buildMushroomModel;
