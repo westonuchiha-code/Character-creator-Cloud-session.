@@ -96,6 +96,18 @@ Future<List<(String, List<(String, Uint8List, Uint8List)>)>> _check(
         for (final n in (json['nodes'] as List).cast<Map>())
           if ((n['extras'] as Map?)?['glow'] == true) n['name'] as String,
       };
+      // (Parts of one state only, a fire's flames: `shownIn` names the
+      // states their node is shown in.)
+      final shownIn = {
+        for (final n in (json['nodes'] as List).cast<Map>())
+          if ((n['extras'] as Map?)?['shownIn'] case final List l)
+            n['name'] as String: l.cast<String>(),
+      };
+      // (Its halo is drawn only while it glows.)
+      final halos = {
+        for (final n in (json['nodes'] as List).cast<Map>())
+          if ((n['extras'] as Map?)?['halo'] == true) n['name'] as String,
+      };
       if (names.isEmpty) continue;
       lights++;
       final shots = <(String, Uint8List, Uint8List)>[];
@@ -112,7 +124,12 @@ Future<List<(String, List<(String, Uint8List, Uint8List)>)>> _check(
         final file = (await loadGltfModel(glb, name: 'f')).node;
         final copies = <String>{};
         void flip(Node n) {
-          if (names.contains(n.name)) n.visible = lit;
+          if (shownIn[n.name] case final only?) {
+            n.visible = only.contains(state);
+          }
+          if (names.contains(n.name) || halos.contains(n.name)) {
+            n.visible = lit;
+          }
           if (n.name.endsWith('_off') &&
               names.contains(n.name.substring(0, n.name.length - 4))) {
             n.visible = !lit;

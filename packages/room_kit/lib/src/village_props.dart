@@ -748,7 +748,16 @@ void _brokenStone(ShapeKit k) => _build(k, (n) {
 
 /// The village and market pieces.
 final villageObjects = <RoomObjectType>[
-  RoomObjectType('vgBarrel', 'Wooden barrel', 'Village', 2, 2, 0.9, _barrel),
+  RoomObjectType(
+    'vgBarrel',
+    'Wooden barrel',
+    'Village',
+    2,
+    2,
+    0.9,
+    _barrel,
+    tags: const RoomTags(surfaceTop: 0.9),
+  ),
   RoomObjectType(
     'vgSignpost',
     'Crossroads signpost',

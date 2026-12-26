@@ -214,6 +214,13 @@ arch, column, gravestones).
 | 6 | Adventure: treasure chest, brazier, campfire, well, hay heap, hand cart, banner | Room (group Adventure) |
 | 7 | Dungeon, shop and farm: wall torch, lantern, scaffold, warning posts, crystal ball, round counter, thatched hut | Room (groups Dungeon, Shop, Village) |
 | 8 | Talk and counters: name tag, choice box, place plate, enemy tag, command row, timing gauge, hit burst, order tags, money plate, pause and floor badges, ride bubbles | Game UI (groups Talk, Battle, Maps, Icons) |
+| 9 | Town square: fountain, twin lamp, railing, bench, planter, steps, column | Room (group Town square) |
+| 10 | Bunker, lab and railway: glass tube, lit floor panel, floor hatch, bunk, lockers, track, buffer stop, signal post | Room (group Bunker) |
+| 11 | Bar pieces (counter, stool, bottle shelf, music box, bottles) and the ready-made room **Bunker bar** (929) | Room (group Bar; Load > Ready-made) |
+| 12 | Workshop and clinic pieces (bay marking, bay plate, fuel pump, jack, hoist; clinic bed, medicine cabinet, bed curtain) and the rooms **Vehicle workshop** (957) and **Clinic** | Room |
+| 13 | Inn pieces (quilted sofa, inn bed, bedside table, glass cabinet, clothed table, folding screen) and the room **Inn** (934 935) | Room (group Inn) |
+| 15 | Ready-made places from sets 9 and 10: **Underground lab**, **Town square** (outdoors), **Railway yard** (outdoors) | Room (Load > Ready-made) |
+| 14 | Shop and hall pieces (fruit crate, map board, carpet runner, throne, flower gate, urn) and the rooms **Travel shop** (025) and **Palace hall** (926 033) | Room |
 
 ## Waiting on the owner's pick
 
@@ -229,14 +236,7 @@ arch, column, gravestones).
 Things in the pictures this session will not reach. None needs this session's
 files. Each is described so a session without the pictures can build it.
 
-- **Ready-made rooms.** A wasteland bar (long counter, stools, a shelf of bottles,
-  a music-box corner, a wanted board by the door); an inn lounge (reception desk,
-  sofas round a low table, stairs up, potted plants); a clinic (two beds with
-  curtains, a medicine cabinet, a desk); a garage with ten numbered bays in two
-  rows, a vehicle in each, tool chests and a fuel pump; a travel shop (the round
-  counter `avRoundCounter`, hanging signs, fruit crates, bookshelves, wall maps, a
-  rope barrier); a rich palace hall (black and white checker floor, tall columns,
-  a glowing flower-shaped door at the far end).
+- (The ready-made rooms are built: see batches 11 to 14.)
 - **Mechanic clothes** (Character Creator): padded leather helmet with ear flaps,
   goggles pushed up on the forehead, radio headset, many-pocket vest, fingerless
   gloves, knee-length cargo shorts, heavy boots.

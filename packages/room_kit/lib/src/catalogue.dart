@@ -18,6 +18,12 @@ import 'candy_objects.dart';
 import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
 import 'adventure_props.dart';
+import 'bunker_props.dart';
+import 'hall_props.dart';
+import 'inn_props.dart';
+import 'tavern_props.dart';
+import 'town_square_props.dart';
+import 'workshop_props.dart';
 import 'nature_objects.dart';
 import 'village_props.dart';
 import 'wasteland_props.dart';
@@ -1317,6 +1323,12 @@ final roomObjects = <RoomObjectType>[
   ...villageObjects,
   // Adventure dressing (a chest, fires, a well, hay, a cart, a banner).
   ...adventureObjects,
+  ...tavernObjects,
+  ...hallObjects,
+  ...innObjects,
+  ...workshopObjects,
+  ...townSquareObjects,
+  ...bunkerObjects,
   ...dungeonObjects,
   // Along the streets: lamps, signs, bins, the bus stop and the rest.
   ...streetObjects,

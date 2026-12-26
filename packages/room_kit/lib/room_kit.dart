@@ -77,6 +77,16 @@ export 'src/snow_ground.dart'
 export 'src/walk.dart';
 export 'src/adventure_props.dart'
     show adventureObjects, adventureSlots, adventureColourways;
+export 'src/tavern_props.dart'
+    show tavernObjects, tavernSlots, tavernColourways;
+export 'src/hall_props.dart' show hallObjects, hallSlots, hallColourways;
+export 'src/workshop_props.dart'
+    show workshopObjects, workshopSlots, workshopColourways;
+export 'src/inn_props.dart' show innObjects, innSlots, innColourways;
+export 'src/town_square_props.dart'
+    show townSquareObjects, townSquareSlots, townSquareColourways;
+export 'src/bunker_props.dart'
+    show bunkerObjects, bunkerSlots, bunkerColourways;
 export 'src/village_props.dart'
     show villageObjects, villageSlots, villageColourways;
 export 'src/wasteland_camp.dart' show campObjects, campSlots, campColourways;

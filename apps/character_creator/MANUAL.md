@@ -2533,6 +2533,60 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   counter round a painted pillar; things can stand on it). In group
   **Village**: **Thatched hut** (round, 4 m across). A glowing part (a
   lantern's glass, the ball) keeps its own colour in every colourway.
+- **Bar pieces** (group **Bar**), each with four more colourways: **Bar
+  counter** (3 m long, a brass foot rail; things can stand on it),
+  **Bar stool**, **Back-bar shelf** (2 m wide, three rows of bottles),
+  **Music box** (a light: its window and side tubes glow) and **Huddle
+  of bottles** (a small thing: put it on the counter, a drum, a drum
+  table, a crate table or a barrel, which now all take small things on
+  top).
+- **Town square pieces** (group **Town square**), each with four more
+  colourways: **Octagonal fountain** (3 m across), **Twin-arm street
+  lamp** (a light), **Low iron railing** (a 2 m run, to set end to
+  end), **Stone bench**, **Flower planter**, **Stone steps** and
+  **Standing column** (3 m, ivy on it).
+- **Bunker, lab and railway pieces** (group **Bunker**), each with four
+  more colourways: **Glass tube** (a light: a see-through tube of
+  glowing liquid on a floor pad), **Lit floor panel** (a light),
+  **Round floor hatch**, **Steel bunk**, **Locker row**, **Railway
+  track** (a 2 m length, to set end to end), **Buffer stop** and
+  **Signal post** (a light).
+- **Shop and hall pieces**, each with four more colourways: **Crate of
+  fruit** and **Map board** (a made-up coast in squares) in group
+  **Shop**; **Carpet runner** (1.9 x 4 m, lies under things) in
+  **Floor**; **Throne** in **Seats**; **Flower gate** (a light: six
+  glowing petals) and **Tall urn** in **Adventure**.
+- **Inn pieces** (group **Inn**), each with four more colourways:
+  **Quilted sofa**, **Inn bed** (a flowered cover), **Bedside table**
+  and **Round table with a cloth** (things can stand on both),
+  **Glass-front cabinet** (see-through panes) and **Folding screen**.
+- **Workshop pieces** (group **Workshop**): **Vehicle bay marking**
+  (floor paint for a 4 x 7 m bay, lies under things), **Bay plate** (a
+  blank plate on a stand for a game's own number), **Fuel pump** (a
+  light), **Trolley jack** and **Engine hoist**. **Clinic pieces**
+  (group **Clinic**): **Clinic bed**, **Medicine cabinet** and **Bed
+  curtain**. Each with four more colourways.
+- **Ready-made rooms from the JRPG pictures** (Load > Ready-made), each
+  full and with its marked spots already set (the way in, the way out,
+  where people stand):
+  - **Bunker bar**: the counter and bottle shelves along the back,
+    drums, barrels and crates for tables all over the floor, a music
+    box, a notice board by the steel door.
+  - **Inn**: two beds, a clothed table and a cabinet at the back, two
+    sofas over a glass table in front, the keeper's desk by the door.
+  - **Travel shop**: the round counter in the middle, bookshelves down
+    one wall, fruit crates down the other, map boards, a crystal ball.
+  - **Palace hall**: a checker floor, a carpet runner to the throne
+    between pillars and braziers, a glowing flower gate.
+  - **Vehicle workshop**: ten empty bays for big vehicles each side of
+    a walkway, a blank plate at each, pumps, a hoist, tools.
+  - **Clinic**: two beds with curtains, medicine cabinets, a desk.
+  - **Underground lab**: three glass tubes, lit floor panels leading to
+    a round hatch, a press, a bench, lockers and a bunk.
+  - **Town square** (outdoors): the fountain inside a ring of railing,
+    benches, planters, lamps, steps between columns, a market stall.
+  - **Railway yard** (outdoors): two tracks ending in buffer stops,
+    signals, a scaffold, a camp along the fence.
 - **More arcade machines** (group **Arcade**), each with blank art
   slots for a game's own artwork, five colourways (four bold, one plain)
   and a switch (off, on, broken):
@@ -3861,7 +3915,8 @@ Groups (LB/RB flip them):
   battles (group Battle): an **enemy tag** with a bar, a **command
   row** with a socket for a button, a **timing gauge** and its marker,
   a **hit-count burst** and **order tags**; and with the icons, a
-  **money counter** and a **pause badge**. Every plate is blank: a
+  **money counter** and a **pause badge**; a round **face badge** and
+  a small **head frame** for a row of party heads. Every plate is blank: a
   game writes its own words and numbers on it.
 - **Windows**: windows, border-only windows, sunk panels, title plates, a
   speech tail, portrait frames, turn-order slots (ally, current, enemy).

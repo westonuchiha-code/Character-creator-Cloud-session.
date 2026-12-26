@@ -1,0 +1,240 @@
+// The bar, town square, bunker, shop and hall, inn, workshop and
+// clinic pieces (tavern_props.dart, town_square_props.dart,
+// bunker_props.dart, hall_props.dart, inn_props.dart,
+// workshop_props.dart) and the ready-made rooms
+// built from the owner's JRPG pictures (jrpg_rooms.dart): every piece
+// is in the catalogue inside its footprint with its colourways and goes
+// into the room's .glb in each of them, read back; what lights is a
+// light there; every room loads with the samples and exports whole,
+// its pieces and its marked spots in the file.
+import 'package:engine3d/engine3d.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:room_kit/room_kit.dart';
+
+int _triangles(Node n) {
+  var t = n.mesh?.triangleCount ?? 0;
+  for (final c in n.children) {
+    t += _triangles(c);
+  }
+  return t;
+}
+
+Node? _find(Node n, bool Function(Node) test) {
+  if (test(n)) return n;
+  for (final c in n.children) {
+    if (_find(c, test) case final hit?) return hit;
+  }
+  return null;
+}
+
+final _pieces = [
+  ...tavernObjects,
+  ...townSquareObjects,
+  ...bunkerObjects,
+  ...hallObjects,
+  ...innObjects,
+  ...workshopObjects,
+];
+
+// (The group each piece is offered in.)
+const _groups = {
+  'hlFruitCrate': 'Shop',
+  'hlMapBoard': 'Shop',
+  'hlRunner': 'Floor',
+  'hlThrone': 'Seats',
+  'hlFlowerGate': 'Adventure',
+  'hlUrn': 'Adventure',
+  'wkClinicBed': 'Clinic',
+  'wkMedCabinet': 'Clinic',
+  'wkCurtain': 'Clinic',
+};
+
+void main() {
+  test(
+    'every piece is in the catalogue, in its footprint, with colourways',
+    () {
+      expect(tavernObjects.length, 5);
+      expect(townSquareObjects.length, 7);
+      expect(bunkerObjects.length, 8);
+      expect(hallObjects.length, 6);
+      expect(innObjects.length, 6);
+      expect(workshopObjects.length, 8);
+      // (No id is used twice in the whole catalogue.)
+      final ids = <String>{};
+      for (final t in roomObjects) {
+        expect(ids.add(t.id), isTrue, reason: t.id);
+      }
+      for (final t in _pieces) {
+        expect(roomObjectType(t.id), same(t), reason: t.id);
+        expect(
+          t.group,
+          _groups[t.id] ??
+              (tavernObjects.contains(t)
+                  ? 'Bar'
+                  : townSquareObjects.contains(t)
+                  ? 'Town square'
+                  : bunkerObjects.contains(t)
+                  ? 'Bunker'
+                  : innObjects.contains(t)
+                  ? 'Inn'
+                  : 'Workshop'),
+          reason: t.id,
+        );
+        final parts = t.shape().parts;
+        expect(parts, isNotEmpty, reason: t.id);
+        final tex = {for (final p in parts) p.tex};
+        expect(
+          tex.every((x) => x == null || roomTexture(x) != null),
+          isTrue,
+          reason: '${t.id} $tex',
+        );
+        for (final p in parts) {
+          final m = p.mesh.positions;
+          for (var i = 0; i < m.length; i += 3) {
+            expect(
+              m[i].abs(),
+              lessThanOrEqualTo(t.w * 0.25 + 0.06),
+              reason: t.id,
+            );
+            expect(
+              m[i + 2].abs(),
+              lessThanOrEqualTo(t.d * 0.25 + 0.06),
+              reason: t.id,
+            );
+            expect(
+              m[i + 1],
+              inInclusiveRange(-1e-6, t.height + 0.02),
+              reason: t.id,
+            );
+          }
+        }
+        expect(colourwaysOf(t).length, 5, reason: t.id);
+        expect(colourSlotsOf(t), isNotEmpty, reason: t.id);
+      }
+    },
+  );
+
+  test(
+    'every piece, in every colourway, goes into the .glb',
+    timeout: const Timeout(Duration(minutes: 5)),
+    () async {
+      for (final t in _pieces) {
+        for (final w in colourwaysOf(t)) {
+          final d = RoomDesign(
+            name: 'Hall',
+            width: 16,
+            depth: 16,
+            objects: [
+              PlacedObject(
+                id: 'piece',
+                type: t.id,
+                x: 5,
+                z: 5,
+                colourway: w.id == originalColourway.id ? null : w.id,
+              ),
+            ],
+          );
+          final root = (await loadGltfModel(exportRoomGlb(d))).node;
+          final node = _find(root, (n) => n.name.contains('piece'));
+          expect(node, isNotNull, reason: '${t.id} ${w.id}');
+          expect(_triangles(node!), greaterThan(7), reason: '${t.id} ${w.id}');
+        }
+      }
+    },
+  );
+
+  test('what lights is a light in the .glb, and bottles stand on tables', () {
+    for (final type in [
+      'tvMusicBox',
+      'tsTwinLamp',
+      'bkTube',
+      'bkFloorLight',
+      'bkSignal',
+      'hlFlowerGate',
+      'wkFuelPump',
+    ]) {
+      final j = glbJson(
+        exportRoomGlb(
+          RoomDesign(
+            name: 'Hall',
+            width: 12,
+            depth: 12,
+            objects: [
+              PlacedObject(
+                id: 'p',
+                type: type,
+                x: 4,
+                z: 4,
+                state: const {'on': true},
+              ),
+            ],
+          ),
+        ),
+      );
+      final node = [
+        for (final n in (j['nodes']! as List).cast<Map<String, Object?>>())
+          if (n['name'] == 'obj_p') n,
+      ].last;
+      final extras = (node['extras']! as Map).cast<String, Object?>();
+      expect(extras['states'], ['off', 'on', 'broken'], reason: type);
+      expect((extras['logic']! as Map)['light'], isNotNull, reason: type);
+    }
+    // (A huddle of bottles goes on a counter, a drum, a crate table and
+    // a barrel: on its top, not the floor.)
+    for (final (table, top) in const [
+      ('tvCounter', 1.08),
+      ('wcDrum', 0.89),
+      ('wcDrumTable', 0.94),
+      ('wcCrateTable', 0.6),
+      ('vgBarrel', 0.9),
+    ]) {
+      final (d, _) = placeObject(
+        const RoomDesign(name: 'Hall', width: 12, depth: 12),
+        table,
+        4,
+        4,
+        0,
+      );
+      final (d2, problem) = placeObject(d!, 'tvBottles', 4, 4, 0);
+      expect(problem, isNull, reason: table);
+      expect(d2!.objects.last.on, d.objects.last.id, reason: table);
+      expect(roomObjectType(table)!.tags.surfaceTop, top, reason: table);
+    }
+  });
+
+  test(
+    'every room loads with the samples and exports whole, its marks in it',
+    timeout: const Timeout(Duration(minutes: 5)),
+    () async {
+      expect(jrpgRooms, isNotEmpty);
+      for (final d in jrpgRooms) {
+        expect(roomSamples, contains(d), reason: d.name);
+        // (Full: things all over the floor, not a few along the walls.)
+        expect(d.objects.length, greaterThan(25), reason: d.name);
+        expect(d.marks.any((m) => m.kind == MarkKind.start), isTrue);
+        expect(d.marks.any((m) => m.kind == MarkKind.exit), isTrue);
+        expect(d.marks.any((m) => m.kind == MarkKind.npc), isTrue);
+        // (It saves and loads as itself.)
+        expect(
+          RoomDesign.fromJson(d.toJson())!.toJson(),
+          d.toJson(),
+          reason: d.name,
+        );
+        final bytes = exportRoomGlb(d);
+        final j = glbJson(bytes);
+        final names = {
+          for (final n in (j['nodes']! as List).cast<Map<String, Object?>>())
+            n['name'],
+        };
+        for (final o in d.objects) {
+          expect(names, contains('obj_${o.id}'), reason: '${d.name} ${o.type}');
+        }
+        for (final n in markNames(d.marks)) {
+          expect(names, contains('mark_$n'), reason: '${d.name} $n');
+        }
+        final root = (await loadGltfModel(bytes)).node;
+        expect(_triangles(root), greaterThan(1000), reason: d.name);
+      }
+    },
+  );
+}

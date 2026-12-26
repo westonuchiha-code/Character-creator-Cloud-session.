@@ -26,6 +26,12 @@ import 'catalogue.dart';
 import 'colourways.dart';
 import 'nature_shapes.dart';
 import 'adventure_props.dart';
+import 'bunker_props.dart';
+import 'hall_props.dart';
+import 'inn_props.dart';
+import 'tavern_props.dart';
+import 'town_square_props.dart';
+import 'workshop_props.dart';
 import 'village_props.dart';
 import 'wasteland_camp.dart';
 import 'wasteland_props.dart';
@@ -1545,6 +1551,12 @@ final natureSlots = <String, List<ColourSlot>>{
   ...campSlots,
   ...villageSlots,
   ...adventureSlots,
+  ...tavernSlots,
+  ...hallSlots,
+  ...innSlots,
+  ...workshopSlots,
+  ...townSquareSlots,
+  ...bunkerSlots,
 };
 
 RoomColourway _way(
@@ -1756,4 +1768,10 @@ final natureColourways = <String, List<RoomColourway>>{
   ...campColourways,
   ...villageColourways,
   ...adventureColourways,
+  ...tavernColourways,
+  ...hallColourways,
+  ...innColourways,
+  ...workshopColourways,
+  ...townSquareColourways,
+  ...bunkerColourways,
 };

@@ -4215,6 +4215,83 @@ Seven more in the same file, for a dungeon (`avWallTorch`, `avLantern`,
 - `avWarnPosts` and `avHut` are scenery. The hut is a shell: its
   doorway (0.6 x 1.4 m, on +z) is a dark face, not an opening.
 
+Bar pieces (`tavern_props.dart`, group `Bar`; checked with the two sets
+below and the ready-made rooms by
+`packages/room_kit/test/jrpg_rooms_test.dart`):
+
+- `tvCounter` is a surface (`logic.surface.top` 1.08), 3 x 0.72 m; the
+  drinkers' side is +z (the foot rail). `tvStool`'s seat is 0.76 m up.
+- `tvShelf` is scenery: its bottles are part of it. `tvBottles` is a
+  small thing (four bottles and a box) that stands on any surface;
+  `wcDrum` (0.89), `wcDrumTable` (0.94), `wcCrateTable` (0.6) and
+  `vgBarrel` (0.9) are surfaces now too.
+- `tvMusicBox` is a light (`off`, `on`, `broken`; range 4 m); its
+  window and tubes are `<id>_glow` / `<id>_glow_off`. It makes no
+  sound: what plays is the game's.
+
+Town square pieces (`town_square_props.dart`, group `Town square`):
+`tsFountain` (3 m across; the water is a still surface, not moving),
+`tsTwinLamp` (a light; one `logic.light` between its two lanterns,
+3.25 m tall), `tsRailing` (2 m; posts at +-0.5 m so runs join evenly),
+`tsBench` (two seat spots), `tsPlanter`, `tsSteps` (three steps, 2 m
+wide, 0.55 m tall: scenery, a game makes them walkable if it wants)
+and `tsColumn`.
+
+Bunker, lab and railway pieces (`bunker_props.dart`, group `Bunker`):
+
+- `bkTube`, `bkFloorLight` and `bkSignal` are lights. The tube's glass
+  is a see-through part round the glowing liquid; the liquid keeps its
+  colour in every colourway.
+- `bkTrack` runs along z and is exactly 2 m long, both ends alike, so
+  lengths meet; `bkBuffer` faces +z with its posts in line with the
+  rails. Trains and whether anything rolls are the game's.
+- `bkHatch`, `bkBunk` (pillows at -z, rungs at +z) and `bkLockers`
+  (doors do not open) are scenery.
+
+Shop and hall pieces (`hall_props.dart`): `hlFruitCrate`, `hlMapBoard`
+(the chart is 48 coloured squares, no writing), `hlRunner` (flat, 1.9 x
+4 m along z, a cover like a rug: set lengths end to end), `hlThrone`
+(seat top 0.56 m), `hlFlowerGate` (a light, range 7 m; its petals are
+`<id>_glow` / `<id>_glow_off`; it is one flat flower on a sill, and how
+it opens is the game's) and `hlUrn`.
+
+Inn pieces (`inn_props.dart`, group `Inn`): `inSofa` (three seat
+spots), `inBed` (head at -z; one seat spot on its +x side), `inBedside`
+(`logic.surface.top` 0.52), `inClothTable` (surface, 0.74),
+`inGlassCabinet` (its panes are see-through parts; doors do not open) and
+`inScreen`.
+
+Workshop and clinic pieces (`workshop_props.dart`, groups `Workshop`
+and `Clinic`): `wkBay` is flat paint, 4 x 7 m, open at +z with hazard
+stripes across -z, a cover like a rug; `wkBayPlate` is a blank plate
+(no number: a game writes its own); `wkFuelPump` is a light with a
+glowing dial (no figures on it); `wkJack`, `wkHoist`, `wkClinicBed`
+(head at -z), `wkMedCabinet` and `wkCurtain` are scenery.
+
+### Ready-made rooms from the JRPG pictures
+
+`jrpgRooms` (`jrpg_rooms.dart`) load with the other samples and export
+whole like any room. Each has its marked spots set, so the file's
+`extras.marks` already names `mark_start_1`, `mark_exit_1` and a
+`mark_npc_<n>` for each person's place; who stands there, and what the
+room is called in a game, are the game's.
+
+| Room | Size | Marked |
+|------|------|--------|
+| `Bunker bar` | 7 x 5.5 m | the way in by the steel door (right wall), the barkeeper behind the counter, two drinkers at the tables |
+| `Inn` | 8 x 6 m | the way in (front wall), the keeper at the desk, a guest on a sofa, a chest |
+| `Travel shop` | 8 x 7 m | the way in (front wall), the keeper at the counter, a reader at the shelves, a chest |
+| `Palace hall` | 8 x 12 m | the way in (front wall), a second way out at the flower gate, who sits the throne, two guards |
+| `Vehicle workshop` | 19 x 23 m | the way in at the roller door, a mechanic at the bench, one on the walkway |
+| `Clinic` | 6 x 5 m | the way in (front wall), the doctor at the desk, someone in a bed |
+| `Underground lab` | 8 x 7 m | the way in (steel door, front wall), the floor hatch as a second way out, someone at the panel and at the bench, a chest |
+| `Town square` | 20 x 16 m, outdoors | the way in at the front, ways out left and right, people by the fountain, at the stall and on the steps |
+| `Railway yard` | 20 x 12 m, outdoors | the way in, a way out along the line, a yard hand |
+
+The workshop's ten bays (`wkBay`, each 4 x 7 m) are empty: a game parks
+its own vehicles in them and numbers the blank plates (`wkBayPlate`)
+however it likes.
+
 ### Levels and ramps (version 5)
 
 An outdoor room with a terrain can have `landforms`: hard-edged ground
@@ -7215,6 +7292,8 @@ the piece's top left.
 | `order_tag` | 22 x 9 | `now`, `next`, `later`, `foe` | number 18 x 5 at 2, 2 |
 | `money_plate` | 56 x 14 | one | coin (`icon_money`) at 0, 0; digits 38 x 8 at 15, 3 |
 | `pause_badge` | 16 x 16 | `paused`, `playing` | none |
+| `face_badge` | 28 x 28 | `idle`, `lead`, `hurt` | face 16 x 16 at 6, 6 (`party_pieces.dart`) |
+| `party_head` | 14 x 14 | `ok`, `turn`, `hurt`, `down` | head 10 x 10 at 2, 2 |
 
 Where the timing marker stops, which zone counts and what a chain is
 worth are the game's rules: the gauge only gives the zones' places.
