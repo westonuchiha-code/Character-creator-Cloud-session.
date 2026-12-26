@@ -605,3 +605,4 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 85. 00:40 PUSH NOW to skirt (cloth-physics-3a, 15 commits). Realistic never pushed its 7 (idle on owner look question).
 86. 00:39 cloth-physics-3a PUSHED 77789d7 (15 + merge). Skirt: brush Q5 clear collar eyes -> one more Opus pass; legwear_shoe_fit report-only -> enforce limits.
 87. 01:35 PUSH NOW re-sent to Realistic (9 commits). It asks the owner whether to check how much of the Character Creator wardrobe works on realistic bodies.
+88. Owner (frustrated): "you got to keep the sessions in line ... you are not giving them enough information". Sent Realistic + Skirt standing rules: questions only to main with a recommendation, keep working; owner only sees finished pictures; pushes only on PUSH NOW. Realistic told: yes, check CC wardrobe on realistic bodies first. Every new session prompt from now on carries these rules.
