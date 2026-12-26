@@ -1450,6 +1450,66 @@ Pose _legsTo(_V hips, _V l, _V r, {double toeL = 0, double toeR = 0}) {
   };
 }
 
+/// One leg ([sx] +1 the left) with its ankle at [at], as [_legsTo], but
+/// the knee pointing toward [knee]: for a foot beside or above the hip,
+/// where the bend and side of [_legsTo] turn the knee any way at all.
+Pose _legKnee(_V hips, double sx, _V at, _V knee, {double toe = 0}) {
+  Vector3 v(_V p) => Vector3(p.$1, p.$2, p.$3);
+  final to = v(_sub(at, _add(hips, (sx * _hipX, -_hipDown, 0))));
+  final d = to.length.clamp(0.12, _thigh + _shin - 0.0005);
+  final line = to.normalized();
+  final way = v(knee)..sub(line * line.dot(v(knee)));
+  way.normalize();
+  // Along the line to the ankle as far as the thigh goes, the rest of it
+  // toward the knee.
+  final along = (_thigh * _thigh + d * d - _shin * _shin) / (2 * d);
+  final off = math.sqrt(math.max(0, _thigh * _thigh - along * along));
+  final thigh = (line * along + way * off)..normalize();
+  final bend = math.acos(
+    ((d * d - _thigh * _thigh - _shin * _shin) / (2 * _thigh * _shin)).clamp(
+      -1.0,
+      1.0,
+    ),
+  );
+  final x = way.cross(line)..normalize();
+  final y = -thigh;
+  final z = x.cross(y);
+  final upper = Matrix4(
+    x.x,
+    x.y,
+    x.z,
+    0, //
+    y.x,
+    y.y,
+    y.z,
+    0,
+    z.x,
+    z.y,
+    z.z,
+    0,
+    0,
+    0,
+    0,
+    1,
+  );
+  // The foot flat, whatever the leg does.
+  final foot = Matrix4.rotationX(-bend)
+    ..multiply(upper.transposed())
+    ..multiply(Matrix4.rotationX(toe / _deg));
+  // (the angles a pose names: about Y, then X, then Z)
+  _V angles(Matrix4 m) => (
+    math.asin((-m.entry(1, 2)).clamp(-1.0, 1.0)) * _deg,
+    math.atan2(m.entry(0, 2), m.entry(2, 2)) * _deg,
+    math.atan2(m.entry(1, 0), m.entry(1, 1)) * _deg,
+  );
+  final s = sx > 0 ? 'L' : 'R';
+  return {
+    'upperLeg$s': angles(upper),
+    'lowerLeg$s': (bend * _deg, 0, 0),
+    'foot$s': angles(foot),
+  };
+}
+
 /// The arms' angles that set the wrists at [l] and [r] (metres from the
 /// root; null: that arm left out), the hips at [hips], the spine leaning
 /// [sp] and the chest [cp] degrees forward.
@@ -1750,24 +1810,27 @@ final _ladderTop = () {
 
 /// Hanging from a ledge 1.7 m up, then climbing onto it: the hands on its
 /// edge, the body pulled up, pressed over the edge leaning on the hands,
-/// the right foot up onto it, then the left, and standing on it (the
-/// root then goes up and ahead: `rootRise`, `rootOffset`).
+/// the right foot swung out to the side and up onto it (straight up, the
+/// leg would have to fold flat and the knee go through the chest), then
+/// the left, the right one brought in under the hips, and standing on it
+/// (the root then goes up and ahead: `rootRise`, `rootOffset`).
 final _ledge = () {
   const d = 2.6, h = 1.7, gripY = h + 0.03, gripZ = 0.26;
   final hy = _track([
-    (0, h - 0.675), (0.3, h - 0.67), (1.0, h - 0.25), (1.4, h + 0.03), //
-    (1.8, h + 0.25), (2.3, h + _hipsUp), (2.6, h + _hipsUp),
+    (0, h - 0.675), (0.3, h - 0.67), (1.0, h - 0.25), (1.4, h + 0.08), //
+    (1.65, h + 0.17), (1.85, h + 0.35), (2.3, h + _hipsUp),
+    (2.6, h + _hipsUp),
   ]);
   final hz = _track([
-    (0, 0.1), (0.3, 0.1), (1.0, 0.08), (1.4, 0.12), (1.8, 0.25), //
-    (2.3, 0.45), (2.6, 0.45),
+    (0, 0.1), (0.3, 0.1), (1.0, 0.08), (1.4, 0.08), (1.65, 0.13), //
+    (1.85, 0.24), (2.3, 0.45), (2.6, 0.45),
   ]);
   final lean = _track([
     (0, -3),
     (0.3, -3),
     (1.0, 8),
-    (1.4, 24),
-    (1.8, 27),
+    (1.4, 20),
+    (1.8, 22),
     (2.3, 4),
     (2.6, 0),
   ]);
@@ -1776,15 +1839,25 @@ final _ledge = () {
   // A dangling foot, the knee a little bent, the toes pointing down.
   _V dangle(double t, double sx) =>
       _add(hipsAt(t), (sx * 0.09, -_hipDown - 0.66, -0.08));
-  // A foot coming up onto the ledge from dangling, over [a] to [b].
-  _V climb(double t, double sx, double a, double b) {
+  // A foot coming up onto the ledge from dangling, over [a] to [b],
+  // swung [wide] out to the side on its way and set down [apart] from the
+  // middle.
+  _V climb(
+    double t,
+    double sx,
+    double a,
+    double b, {
+    double wide = 0,
+    double apart = 0.096,
+  }) {
     final from = dangle(a, sx);
     const to = (0.0, h + _ankleUp, 0.45);
     final up = _rise(t, a, a + (b - a) * 0.7);
     final ahead = _rise(t, a + (b - a) * 0.3, b);
     final hop = 0.08 * math.sin(math.pi * ((t - a) / (b - a)).clamp(0.0, 1.0));
+    final out = wide * math.sin(math.pi * _rise(t, a, b));
     return (
-      sx * 0.096,
+      sx * (0.09 + (apart - 0.09) * up + out),
       from.$2 + (to.$2 - from.$2) * up + hop,
       from.$3 + (to.$3 - from.$3) * ahead,
     );
@@ -1799,15 +1872,36 @@ final _ledge = () {
     grounded: false,
     (t) {
       final hips = hipsAt(t);
-      final r = t < 1.15 ? dangle(t, -1) : climb(t, -1, 1.15, 1.6);
+      var r = t < 1.15
+          ? dangle(t, -1)
+          : climb(t, -1, 1.15, 1.65, wide: 0.24, apart: 0.2);
+      // (brought in under the hips once the left one stands)
+      final inward = _rise(t, 2.25, 2.5);
+      final out =
+          _rise(t, 1.12, 1.28) * (1 - 0.6 * _rise(t, 1.65, 2.3)) * (1 - inward);
+      if (inward > 0) {
+        r = (
+          r.$1 + (0.2 - 0.096) * inward,
+          r.$2 + 0.03 * math.sin(math.pi * inward),
+          r.$3,
+        );
+      }
       final l = t < 1.8 ? dangle(t, 1) : climb(t, 1, 1.8, 2.3);
-      final pointR = 45 * (1 - _rise(t, 1.15, 1.6));
+      final pointR = 45 * (1 - _rise(t, 1.15, 1.65));
       final pointL = 45 * (1 - _rise(t, 1.8, 2.3));
       final sp = lean(t) * 0.6, cp = lean(t) * 0.4;
+      // (the right hand, inside the raised knee, comes up in front of the
+      // chest before it goes down at the side: over the thigh, not
+      // through it)
+      final off = _rise(t, 1.6, 1.9);
       final grip = _armsTo(
         hips,
         (0.2, gripY, gripZ),
-        (-0.2, gripY, gripZ),
+        (
+          -0.2 - 0.04 * off + 0.09 * math.sin(math.pi * off),
+          gripY + (hips.$2 + 0.24 - gripY) * off,
+          gripZ + (hips.$3 + 0.34 - gripZ) * off,
+        ),
         sp: sp,
         cp: cp,
       );
@@ -1815,7 +1909,7 @@ final _ledge = () {
         _take(stand, grip, _armsL, 1 - _rise(t, 1.6, 2.0)),
         grip,
         _armsR,
-        1 - _rise(t, 1.55, 1.95),
+        1 - _rise(t, 1.95, 2.3),
       );
       return {
         ...arms,
@@ -1823,7 +1917,10 @@ final _ledge = () {
         'chest': (cp, 0, 0),
         'head': (look(t), 0, 0),
         ..._legsTo(hips, l, r, toeL: pointL, toeR: pointR),
-        ..._fists(1 - _rise(t, 1.6, 1.8), 1 - _rise(t, 1.55, 1.75)),
+        // (the knee out to the side and up as the foot comes over the
+        // edge, ahead again once the left one stands beside it)
+        ..._legKnee(hips, -1, r, (-1.7 * out, 0.5 * out, 1), toe: pointR),
+        ..._fists(1 - _rise(t, 1.6, 1.8), 1 - _rise(t, 1.65, 1.85)),
       };
     },
   );
