@@ -760,11 +760,11 @@ RatPose _scratch(RatRig rig, double t, double length) {
 
   return _keyed(rig, k, [
     (0.22, swipe(-1, 0.72, -0.1, 0), _Go.smooth),
-    (0.36, swipe(-1, 0.2, 0.16, 1), _Go.strike),
-    (0.41, swipe(-1, 0.18, 0.17, 1), _Go.settle),
-    (0.49, swipe(1, 0.5, 0.06, 0), _Go.smooth),
-    (0.58, swipe(1, 0.16, 0.2, 1), _Go.strike),
-    (0.68, swipe(1, 0.14, 0.2, 1), _Go.settle),
+    (0.36, swipe(-1, 0.24, 0.1, 1), _Go.strike),
+    (0.41, swipe(-1, 0.22, 0.11, 1), _Go.settle),
+    (0.49, swipe(1, 0.5, 0.0, 0), _Go.smooth),
+    (0.58, swipe(1, 0.24, 0.1, 1), _Go.strike),
+    (0.68, swipe(1, 0.22, 0.11, 1), _Go.settle),
   ]);
 }
 
