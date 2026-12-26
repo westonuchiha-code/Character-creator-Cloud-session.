@@ -179,8 +179,10 @@ class RoomController extends ChangeNotifier with SaveSlots {
 
   void clampCursor() {
     final (w, d) = cursorSize;
-    cursorX = cursorX.clamp(0, _design.width - w);
-    cursorZ = cursorZ.clamp(0, _design.depth - d);
+    // (A thing bigger than the room keeps to its back left corner: it
+    // shows that it does not fit.)
+    cursorX = cursorX.clamp(0, math.max(0, _design.width - w));
+    cursorZ = cursorZ.clamp(0, math.max(0, _design.depth - d));
   }
 
   void moveCursor(int dx, int dz) {
