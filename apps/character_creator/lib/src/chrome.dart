@@ -636,8 +636,19 @@ class _CategoryStripState extends State<CategoryStrip> {
               _chosen = _each;
             } else {
               // The chosen one carries its name; the rest are icons.
+              // (As wide as a long name needs.)
               _each = fingerSize;
-              _chosen = 112;
+              final name = TextPainter(
+                text: TextSpan(
+                  text: widget.tabs[widget.selected].$2.toUpperCase(),
+                  style: Cc.head(14),
+                ),
+                textDirection: TextDirection.ltr,
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: 1,
+              )..layout();
+              _chosen = math.max(112, name.width.ceilToDouble() + 48);
+              name.dispose();
             }
             final row = Row(
               mainAxisSize: MainAxisSize.min,
@@ -726,7 +737,11 @@ class _CategoryButtonState extends State<_CategoryButton> {
               child: big
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
-                      children: [icon, const SizedBox(height: 3), name],
+                      children: [
+                        icon,
+                        const SizedBox(height: 3),
+                        FittedBox(fit: BoxFit.scaleDown, child: name),
+                      ],
                     )
                   : sel
                   ? Row(
