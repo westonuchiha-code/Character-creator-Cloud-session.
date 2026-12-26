@@ -2037,7 +2037,7 @@ const _sureWay = 0.4;
 
 /// What a point a leg holds wholly still gives in a pull, so two of them
 /// share it evenly.
-const _heldGive = 0.02;
+const _heldGive = 0.002;
 
 /// How gently a link coming straight down lies down along what it lands on
 /// (a length, squared: 4 cm).
@@ -2260,7 +2260,7 @@ class _Shapes {
       var held = 0.0;
       if (side != null && c.len2 > 1e-12) {
         final t = (q - c.a).dot(c.ab) / c.len2;
-        held = _fade((-t) / 0.2) * _fade((t - 1) / 0.2);
+        held = _fade((-t) / 0.1) * _fade((t - 1) / 0.1);
         if (held > 0) {
           final tc = t.clamp(0.0, 1.0);
           final axis = c.ab / math.sqrt(c.len2);
@@ -2480,28 +2480,49 @@ class _Shapes {
       final on = c.a + c.ab * t;
       final at = p0 + (p1 - p0) * s;
       final off = at - on;
-      final l = off.length;
       final r = c.radius(t) + room;
-      if (l >= r) continue;
-      // (straight out; near its middle, where which way is out turns with
-      // a hair's move, only part of the way)
-      var push = off * ((r - l) / math.max(l, r * _middle));
+      Vector3? w;
       for (final (k, side) in sides) {
         if (k != i || c.len2 < 1e-12) continue;
         final axis = c.ab / math.sqrt(c.len2);
-        var w = turned(c, side);
-        w = w - axis * w.dot(axis);
-        if (w.length2 < 1e-9) break;
-        w.normalize();
-        // (sinking in, it turns from straight out to that way: at the
-        // surface it is pushed nowhere, as the plain push is; right on
-        // the far side the two pushes add up, neither wins at a hair)
-        final m = math.min(1.0, (r - l) / (0.8 * r));
+        final v = turned(c, side);
+        final flat = v - axis * v.dot(axis);
+        if (flat.length2 < 1e-9) break;
+        w = flat..normalize();
+        break;
+      }
+      // (on the wrong side of the leg it is first brought level with the
+      // leg's middle, inside it or just beside it alike: which way it goes
+      // is never decided at the leg's skin, where the way out and the way
+      // round pull against each other)
+      final back = Vector3.zero();
+      if (w != null) {
+        final along = off.dot(w);
+        if (along < 0 && off.length < r * 1.3) {
+          final axis = c.ab / math.sqrt(c.len2);
+          final up = off.dot(axis);
+          final across = (off - w * along - axis * up).length;
+          final sure =
+              _fade((across - r * 0.3) / (r * 0.7)) *
+              _fade(up.abs() / (r * 1.0));
+          back.setFrom(w * (-along * sure));
+          off.add(back);
+        }
+      }
+      final l = off.length;
+      if (l >= r && back.length2 < 1e-14) continue;
+      // (straight out; near its middle, where which way is out turns with
+      // a hair's move, only part of the way)
+      var push = off * (math.max(0.0, r - l) / math.max(l, r * _middle));
+      // (sinking in, it turns from straight out to its own way: at the
+      // surface it is pushed nowhere, as the plain push is)
+      if (w != null && l < r) {
+        final m = math.min(1.0, (r - l) / (0.3 * r));
         push =
             off * ((r - l) / math.max(l, 1e-6) * (1 - m)) +
             w * ((r - off.dot(w)) * m);
-        break;
       }
+      push.add(back);
       final wa = a ? 1 - s : 0.0, wb = b ? s : 0.0;
       // (one end held: near that end the free one would have to move
       // far to clear it, so it only goes part of the way, never thrown)
