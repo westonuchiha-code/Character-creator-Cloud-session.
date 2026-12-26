@@ -43,6 +43,13 @@ void main() {
   });
 
   testWidgets('Randomise, then save: the saved room is kept', (tester) async {
+    final make = ReadyRooms.make;
+    addTearDown(() {
+      ReadyRooms.make = make;
+      ReadyRooms.forget();
+    });
+    ReadyRooms.make = (_) => [bedroomSample];
+    ReadyRooms.forget();
     tester.view.physicalSize = const Size(1280, 800);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);

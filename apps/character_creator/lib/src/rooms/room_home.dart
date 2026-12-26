@@ -756,7 +756,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         ),
     ],
     onHoldItem: holdItem,
-    rooms: () => {
+    roomsOf: () => {
       for (final r in s.library?.items ?? const <RoomDesign>[]) r.name,
       for (final r in ReadyRooms.now) r.name,
     }.toList(),
