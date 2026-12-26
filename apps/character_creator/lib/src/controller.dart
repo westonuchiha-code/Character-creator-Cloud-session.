@@ -152,8 +152,9 @@ class CreatorController extends ChangeNotifier with SaveSlots {
 
   /// Randomises [what] (a fresh seed each time).
   void randomise(Shuffle what) {
-    for (var tries = 0; tries < 6; tries++) {
-      if (set(shuffle(_design, what, ++_seed))) return;
+    final was = _design;
+    for (var tries = 0; tries < 8; tries++) {
+      if (set(shuffle(_design, what, ++_seed)) && !_same(was, _design)) return;
     }
   }
 

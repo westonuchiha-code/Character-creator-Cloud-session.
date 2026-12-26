@@ -143,7 +143,16 @@ class RideController extends ChangeNotifier with SaveSlots {
 
   /// Randomises [area] (a `RideArea.id`, or null: everything), with a
   /// fresh seed each time.
-  void randomise(String? area) => set(RideKit.shuffle(_design, area, ++_seed));
+  ///
+  /// (A page with few choices often lands on the ones it has: tried again,
+  /// so a shuffle is always seen.)
+  void randomise(String? area) {
+    var d = _design;
+    for (var tries = 0; tries < 8 && sameRide(d, _design); tries++) {
+      d = RideKit.shuffle(_design, area, ++_seed);
+    }
+    set(d);
+  }
 }
 
 /// Whether [a] and [b] are the same design.

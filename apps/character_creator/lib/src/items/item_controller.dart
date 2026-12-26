@@ -117,7 +117,16 @@ class ItemController extends ChangeNotifier with SaveSlots {
   int _seed = DateTime.now().microsecondsSinceEpoch & 0xFFFFF;
 
   /// Randomises [area] (a slot area, or null: everything).
-  void randomise(String? area) => set(ItemKit.shuffle(_design, area, ++_seed));
+  ///
+  /// (A page with few choices often lands on the ones it has: tried again,
+  /// so a shuffle is always seen.)
+  void randomise(String? area) {
+    var d = _design;
+    for (var tries = 0; tries < 8 && sameItem(d, _design); tries++) {
+      d = ItemKit.shuffle(_design, area, ++_seed);
+    }
+    set(d);
+  }
 }
 
 bool sameItem(GameItemDesign a, GameItemDesign b) =>

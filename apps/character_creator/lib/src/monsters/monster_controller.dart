@@ -119,13 +119,18 @@ class MonsterController extends ChangeNotifier with SaveSlots {
 
   /// Randomises the areas [areas] (monster_kit's area ids; null:
   /// everything).
+  ///
+  /// (A page with few choices often lands on the ones it has: tried again,
+  /// so a shuffle is always seen.)
   void randomise(List<String>? areas) {
     var d = _design;
-    if (areas == null) {
-      d = MonsterKit.shuffle(d, null, ++_seed);
-    } else {
-      for (final a in areas) {
-        d = MonsterKit.shuffle(d, a, ++_seed);
+    for (var tries = 0; tries < 8 && sameMonster(d, _design); tries++) {
+      if (areas == null) {
+        d = MonsterKit.shuffle(d, null, ++_seed);
+      } else {
+        for (final a in areas) {
+          d = MonsterKit.shuffle(d, a, ++_seed);
+        }
       }
     }
     set(d);
