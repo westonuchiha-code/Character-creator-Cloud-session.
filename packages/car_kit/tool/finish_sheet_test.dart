@@ -95,6 +95,7 @@ enum _View {
   top,
   tail,
   nose3,
+  cutaway,
 }
 
 /// A car read back from its file.
@@ -209,6 +210,13 @@ class _Shown {
         0.75,
         5.6 + top,
       ),
+      _View.cutaway => _look(
+        Vector3(0, top * 0.45, 0),
+        -0.55,
+        0.85,
+        0.6,
+        5.0 + top * 0.7,
+      ),
       _View.side => _look(Vector3(0, top * 0.48, 0), -1, 0.08, 0.1, 6.6),
       _View.rear => _look(
         Vector3(0, top * 0.5, 0),
@@ -302,9 +310,18 @@ Future<void> _sheet(
     final row = CarKit.presets.indexWhere((p) => p.body == preset.body);
     _text(canvas, CarKit.bodyOf(preset).label, 8, head + r * ch + ch / 2 - 8);
     for (final (c, (_, design, open, view)) in cells.indexed) {
-      final d = CarKit.repair(design(preset, row));
+      final asked = design(preset, row);
+      final d = CarKit.repair(asked);
       final shown = await _Shown.of(d)
         ..open(open);
+      // ('cut!': the roof, its lining, the glass and the back door off,
+      // to see what is in the back.)
+      if (open.contains('cut!')) {
+        const top = ['roof', 'headliner', 'glass', 'visor', 'louvre', 'hatch'];
+        shown.root.visit(Matrix4.identity(), (n, _) {
+          if (top.any(n.name.startsWith)) n.visible = false;
+        });
+      }
       // ('loose!': what broke off a wrecked exhaust shown too, set down
       // behind the car as a game would fling it.)
       if (open.contains('loose!')) {
@@ -325,6 +342,26 @@ Future<void> _sheet(
         ui.Offset(left + c * cw, head + r * ch),
         ui.Paint(),
       );
+      // (A back fill the body has no room for: why, from its fit marker.)
+      final want = asked.parts[BackFit.slot];
+      if (want != null && d.parts[BackFit.slot] != want) {
+        final o = CarKit.slot(BackFit.slot)!.option(want)!;
+        final why =
+            CarKit.fitProblem(o, CarKit.bodyOf(d)) ??
+            CarKit.comboProblem(d, o) ??
+            'Not with the rest';
+        canvas.drawRect(
+          ui.Rect.fromLTWH(left + c * cw, head + r * ch + ch - 30, cw, 24),
+          ui.Paint()..color = const ui.Color(0xCC30323A),
+        );
+        _text(
+          canvas,
+          why,
+          left + c * cw + 8,
+          head + r * ch + ch - 26,
+          size: 12,
+        );
+      }
     }
   }
   final sheet = await rec.endRecording().toImage(w.round(), h.round());
@@ -544,39 +581,39 @@ List<(String, String, String, List<_Cell>)> _groups(_Part part) => [
     'a6',
     'finish_a6_fitted_backs.png',
     'Camper, show van, camp kitchen and sound wall reworked to each body\'s '
-        'room (shown empty where a body has no room even reworked: that is '
-        'marked in its file)',
+        'room, seen from above with the roof and glass off (no room even '
+        'reworked: the reason, as its file marks it)',
     [
       part(
         'Camper',
         {'backFit': 'camper', 'rearCabin': 'cargoFloor'},
-        _View.inside,
-        open: const {'hatch', 'door.right'},
+        _View.cutaway,
+        open: const {'cut!'},
       ),
       part(
         'Show van',
         {'backFit': 'showVan', 'rearCabin': 'cargoFloor'},
-        _View.inside,
-        open: const {'hatch', 'door.right'},
+        _View.cutaway,
+        open: const {'cut!'},
       ),
       part(
         'Camp kitchen',
         {'backFit': 'campKit', 'rearCabin': 'cargoFloor'},
-        _View.inside,
-        open: const {'hatch', 'door.right'},
+        _View.cutaway,
+        open: const {'cut!'},
       ),
       part(
         'Sound wall',
         {'backFit': 'soundWall', 'rearCabin': 'cargoFloor'},
-        _View.inside,
-        open: const {'hatch', 'door.right'},
+        _View.cutaway,
+        open: const {'cut!'},
       ),
       part(
         'Camper, damaged',
         {'backFit': 'camper', 'rearCabin': 'cargoFloor'},
-        _View.inside,
+        _View.cutaway,
         damage: 'damaged',
-        open: const {'hatch', 'door.right'},
+        open: const {'cut!'},
       ),
     ],
   ),
