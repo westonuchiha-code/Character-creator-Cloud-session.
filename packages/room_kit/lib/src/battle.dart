@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'build.dart' show roughClearance, roughSag;
 import 'design.dart';
 
 /// A far backdrop round an outdoor battle: silhouettes standing in the
@@ -258,7 +259,8 @@ double battleFacing(RoomBattle b, BattleSpot s, {required bool party}) {
 
 /// [b]'s camera: its own, or framed to see both sides: from behind the
 /// party and off to one side, a little above, looking at the middle of
-/// the field (indoors kept inside the walls and under the ceiling).
+/// the field (indoors kept inside the walls, clear of a cave's rough rock,
+/// and under the ceiling).
 BattleCamera battleCameraOf(RoomDesign d, RoomBattle b) =>
     b.camera ?? battleFraming(d, b);
 
@@ -298,7 +300,17 @@ BattleCamera battleFraming(RoomDesign d, RoomBattle b) {
   if (!d.outdoor) {
     x = x.clamp(-d.widthM / 2 + 0.3, d.widthM / 2 - 0.3);
     z = z.clamp(-d.depthM / 2 + 0.3, d.depthM / 2 - 0.3);
-    y = y.clamp(1.2, d.height - 0.3);
+    y = y.clamp(1.2, d.height - 0.3 - (d.rough ? roughSag : 0));
+    // (A cave's walls bulge in past that: on toward the middle of the
+    // field until it is clear of the rock.)
+    if (d.rough) {
+      final (fx, fz) = (x, z);
+      for (var t = 0.0; t < 0.9; t += 0.02) {
+        x = fx + (cx - fx) * t;
+        z = fz + (cz - fz) * t;
+        if (roughClearance(d, x, z, y: y - 0.6) >= 0.3) break;
+      }
+    }
   } else {
     final w = d.widthM / 2 - 0.3, dp = d.depthM / 2 - 0.3;
     y = math.max(y, groundHeight(d, x.clamp(-w, w), z.clamp(-dp, dp)) + 1.5);

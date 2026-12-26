@@ -90,6 +90,39 @@ void main() {
     expect(c.position.$2, lessThan(d.height));
   });
 
+  test('in a cave the framed camera stays out of the rock', () {
+    // (Rough walls bulge into the room and the ceiling hangs down: 0.3 m
+    // inside the room's edge can be inside the rock.)
+    for (final (w, dp) in [(22, 18), (16, 16), (28, 14)]) {
+      final cave = RoomDesign(
+        name: 'Cave',
+        width: w,
+        depth: dp,
+        height: 4,
+        rough: true,
+      );
+      for (final flip in [1.0, -1.0]) {
+        for (final along in [true, false]) {
+          BattleSpot at(double a, double b) =>
+              along ? BattleSpot(a, b) : BattleSpot(b, a);
+          final b = RoomBattle(
+            party: [for (var i = 0; i < 4; i++) at(2.5 * flip, -1.8 + 1.2 * i)],
+            enemies: [
+              for (var i = 0; i < 3; i++) at(-2.3 * flip, -1.5 + 1.5 * i),
+            ],
+          );
+          final (x, y, z) = battleCameraOf(cave, b).position;
+          expect(
+            roughClearance(cave, x, z, y: y - 0.6),
+            greaterThanOrEqualTo(0.25),
+            reason: '$w x $dp, flip $flip, along $along: ($x, $y, $z)',
+          );
+          expect(y, lessThanOrEqualTo(cave.height - roughSag - 0.1));
+        }
+      }
+    }
+  });
+
   test('read back, and kept inside the area when it shrinks', () {
     final b = RoomBattle.standard(park).copyWith(
       camera: () => const BattleCamera((3, 4, 12), (0, 1, 0), fov: 50),
