@@ -624,16 +624,13 @@ class _Builder {
     // would fold over itself.)
     if (dented) {
       final q = [for (final i in order) p[i]];
-      final cut = _cutDented(q, n);
-      if (cut != null) {
-        for (final (i, j, k) in cut) {
-          into.addAll([first + i, first + j, first + k]);
-          tags.add(piece);
-          final m = (q[i] + q[j] + q[k])..scale(1 / 3);
-          offs.addAll([ox + at.x - m.x, oy + at.y - m.y, oz + at.z - m.z]);
-        }
-        return;
+      for (final (i, j, k) in _cutDented(q, n)) {
+        into.addAll([first + i, first + j, first + k]);
+        tags.add(piece);
+        final m = (q[i] + q[j] + q[k])..scale(1 / 3);
+        offs.addAll([ox + at.x - m.x, oy + at.y - m.y, oz + at.z - m.z]);
       }
+      return;
     }
     for (var k = 1; k + 1 < p.length; k++) {
       into.addAll([first, first + k, first + k + 1]);
@@ -1213,15 +1210,9 @@ class _Builder {
 }
 
 /// The flat outline [q] (counter-clockwise round [n]) cut into triangles that
-/// do not overlap, an ear at a time, the roundest first; null where a fan
-/// from its first corner does as well.
-List<(int, int, int)>? _cutDented(List<Vector3> q, Vector3 n) {
+/// do not overlap, an ear at a time, the roundest first.
+List<(int, int, int)> _cutDented(List<Vector3> q, Vector3 n) {
   double turn(int a, int b, int c) => (q[b] - q[a]).cross(q[c] - q[a]).dot(n);
-  var folds = false;
-  for (var k = 1; k + 1 < q.length; k++) {
-    if (turn(0, k, k + 1) < -1e-10) folds = true;
-  }
-  if (!folds) return null;
   final left = [for (var i = 0; i < q.length; i++) i];
   final out = <(int, int, int)>[];
   while (left.length > 3) {

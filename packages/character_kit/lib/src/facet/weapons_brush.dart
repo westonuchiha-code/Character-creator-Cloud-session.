@@ -2150,13 +2150,13 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
     final depth = [
       for (var q = 0; q <= steps; q++)
         switch (skinAt(along(q), n)) {
-          final d? when d > deepest => math.min(d - 0.0003, top - 0.0002),
+          final d? when d > deepest => math.min(d, top - 0.0002),
           _ => foot,
         },
     ];
     final cuts = [0, steps];
     while (cuts.length < 5) {
-      var worst = 0.0003, where = -1;
+      var worst = 0.0008, where = -1;
       for (var c = 0; c + 1 < cuts.length; c++) {
         final f0 = cuts[c], f1 = cuts[c + 1];
         for (var q = f0 + 1; q < f1; q++) {
