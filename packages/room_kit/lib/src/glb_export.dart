@@ -909,15 +909,18 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // them: the clouds' colours, the stars' strength, where the sun
       // and the moon stand and their colours.)
       if (d.outdoor)
-        'skyThings': {
-          'node': skyNode,
-          'radius': round4(skyRadius(d)),
-          'parts': ['sky_stars', 'sky_sun', 'sky_moon', 'sky_clouds'],
-          'now': SkyLook.of(d).toJson(),
-          'times': {
-            for (final t in DayTime.values) t.name: SkyLook.at(t).toJson(),
-          },
+        // (The light it is baked with, as on its root node, and what a
+        // game puts on the things it adds.)
+        'light': ?m.root.extras['light'],
+      'skyThings': {
+        'node': skyNode,
+        'radius': round4(skyRadius(d)),
+        'parts': ['sky_stars', 'sky_sun', 'sky_moon', 'sky_clouds'],
+        'now': SkyLook.of(d).toJson(),
+        'times': {
+          for (final t in DayTime.values) t.name: SkyLook.at(t).toJson(),
         },
+      },
       if (d.terrain case final t?)
         'terrain': {
           'grid': [t.nx, t.nz],

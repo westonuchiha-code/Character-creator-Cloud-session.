@@ -1884,7 +1884,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.
     `.night.glb`), the same meshes in each so a game can blend between
     them while its own clock runs (see EXPORTS.md). Whether lamps are
     still on at dawn is left to the game: dawn comes both ways, with
-    them on and with them off (`.dawn.lightsoff.glb`).
+    them on and with them off (`.dawn.lightsoff.glb`). Each file also says
+    what light a game puts on the cars, people and items it adds, so
+    nothing glows at night (its tint, its strength, and where the sun or
+    moon shines from).
 - **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
   a small oval in the middle of the area. A track is pieces laid end to
   end from its start line; each piece starts where the last one ends.

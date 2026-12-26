@@ -83,23 +83,19 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | a garage or a repair shop | **The garage set and the auto shop**: the lift's `pads` and `slide`, each bay's shut, open and lit door |
 | which people suit which car | **Fit markers** and `fit_profiles/racing.json` |
 
-**Cars and people at night.** An area's light is baked into each time's
-own file, but a car or a person is exported once, in daylight. Put into a
-night area as it is, it glows. So multiply its materials' colour, each of
-red, green and blue on its own, by
-
-    (ambient + sun / 2) of the time it is now
-    ------------------------------------------
-    (ambient + sun / 2) of `day`
-
-with `ambient` and `sun` (`#RRGGBB`) from the area's
-`extras.timeOfDay.looks`. By night that comes to about `#363A4B`, at dusk
-`#9A8176`. Leave what shines as it is: lit lamps (`car lit`, `cabin lit`),
-glows, effects. Glass keeps its colour, and its `clear` numbers `cover`,
-`edge` and `shine` are multiplied by the same share. Near a street lamp or
-in a lit bay add that light on top (an object's `logic.light`; the file's
-`lightPools.lights` lists the ones that are on). A game that lights its
-cars with real lights instead uses `ambient` and `sun` for them.
+**Cars, people and items at night.** An area's light is baked into each
+time's own file, but a car, a person or an item is exported once, in
+daylight. Put into a night area as it is, it glows. So every outdoor
+area's file says what light to put on them: `onThings`, in the file
+extras' `light` (the file's own light) and in every time's entry of
+`timeOfDay.looks`. Multiply their materials' colour by its `multiply`
+(#363A4B or so by night, #9A8176 at dusk, #FFFFFF by day), or light them
+yourself from its `direction` and `colour` (see **Light on added
+things**). Leave what shines as it is: lit lamps (`car lit`, `cabin
+lit`), glows, effects. Glass keeps its colour, and its `clear` numbers
+`cover`, `edge` and `shine` are multiplied by `strength`. Near a street
+lamp or in a lit bay add that light on top (an object's `logic.light`;
+the file's `lightPools.lights` lists the ones that are on).
 
 Things that catch people out:
 
@@ -125,7 +121,7 @@ where each is written; every row's section has the details.
 
 | The choice | What the file ships | How a game picks |
 |------------|--------------------|------------------|
-| **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
+| **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `onThings` (the light to put on cars, people and items a game adds), `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
 | **Lamps on or off at dawn** | dawn both ways (`lightsEitherWay: true`): `file` with the lamps on and their pools baked, `fileLightsOff` (`.dawn.lightsoff.glb`) with them off; top-level `lightsOn` says which this file is | use the one it wants, or crossfade from one to the other at the hour it switches them off |
 | **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn`; a light's halo `<id>_halo` inside its `<id>_glow` node | show one node, hide the other (Room object states); the halo goes with its glow node (Night lighting). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
 | **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
@@ -5106,7 +5102,7 @@ the time it was exported at, and every time in order of its hour, each
 `{name: dawn|day|dusk|night, hour (6, 12, 18.5, 22: a suggestion; the
 game's clock decides), sky, horizon, glow, glowTurn, glowHeight,
 fadeHeight (as skyFade), fog, ambient, sun (the light's colours, as
-baked), night (0..1: how much night, the pools' strength), lightsOn
+baked), onThings (the light for what a game adds: Light on added things), night (0..1: how much night, the pools' strength), lightsOn
 (lamps, lights and lit windows on), file}` where `file` is the suffix of
 that time's .glb beside this one (`.dusk.glb`; empty for this file).
 Whether the lamps are still on at dawn is the game's choice, so dawn
@@ -5951,6 +5947,34 @@ ground). A game that casts shadows of its own hides (or removes) every
 node with `extras.shadow`; nothing else depends on them.
 
 Checked by `packages/room_kit/test/shadow_test.dart`.
+
+### Light on added things: `onThings`
+
+What a game puts on the cars, people and items it adds to an outdoor
+area, so they are lit as the area is. It is worked out from the very
+light the area is baked with at that time (snow on the ground included),
+over the day's. In the file extras `light.onThings` for the file's own
+light (with or without a time of day set; `light` also has `ambient`,
+`sun` and `sunDirection`, the light baked into the area), and in every
+`timeOfDay.looks[]` entry for that time.
+
+| Key | Value |
+|-----|-------|
+| `multiply` | #RRGGBB: multiply a thing's own colours by it, and it stands in the area's light. By day #FFFFFF |
+| `tint`, `strength` | the same in two parts: the colour with its brightest channel full, and how strong (0..1): `multiply` = `tint` x `strength`. For a game that wants the night's colour but its own brightness, or the other way round |
+| `from` | `sun` or `moon`: whichever is the brighter in that time's sky |
+| `turn`, `height` | where it stands, degrees (as `skyThings`: round from the area's back, clockwise from above; over the horizon) |
+| `direction` | the way its light goes, `[x, y, z]`, from it down to the area: a directional light's direction |
+| `colour` | the directional light's colour |
+
+Two ways to use it, the game picks: **multiply** (flat, as the area's own
+look is: nothing else to do), or **light** things with a directional light
+(`direction`, `colour`) and the time's `ambient`, on lit materials.
+Between two times, mix the numbers as the sky and fog. The area's own
+shading is baked from `light.sunDirection` at every time, so that its
+files blend; `direction` follows the sun or moon seen in the sky. Checked
+by `packages/room_kit/test/thing_light_test.dart` (every ready-made
+outdoor area, read back from the file).
 
 ### The sky: `area_sky`
 
