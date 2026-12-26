@@ -8,3 +8,4 @@ export 'src/export.dart';
 export 'src/library.dart';
 export 'src/sound.dart';
 export 'src/sounds/common.dart';
+export 'src/sounds/ui_sets.dart' show setAbout, setEvents;

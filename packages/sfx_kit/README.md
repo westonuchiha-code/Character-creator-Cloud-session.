@@ -552,3 +552,32 @@ makes any other revs, or a run through the revs, when a game wants one.
 | `car_lid_close` | 3 | Dropping the bonnet or the boot shut: a tinny slam. |
 | `car_race_beep` | 1 | A start light coming on: one count of the countdown. |
 | `car_race_go` | 1 | The lights going out: go! A longer, higher tone. |
+
+### Menu sets (`ui_<set>_<event>`)
+
+The menu sounds come in eleven sets, so each game can have its own.
+Every set has the same eleven events (`move`, `confirm`, `cancel`,
+`error`, `open`, `close`, `text`, `save`, `buy`, `item`, `level_up`)
+and each set is made from its own source: a real chip voice from
+chip_synth (played a video frame at a time through that machine's
+filter, inside its real pitch range), chip_synth's analog PolySynth,
+struck glass, wood, or the album's drums and record scratches
+(`lib/src/album`, copied from `tool/album/lib`). In the manifest a
+sound's `set` and `event` say where it belongs, `sets` describes each
+set and `setEvents` lists the events. Take a whole set, or mix them.
+
+| set | what it sounds like |
+|---|---|
+| `clean` | Clean and modern, Dreamcast / PS2 style: the plain `ui_move`, `ui_confirm`, `ui_cancel`, `ui_error`, `ui_open`, `ui_close`, `ui_text_type`, `ui_save`, `ui_buy`, `ui_item_get`, `ui_level_up` |
+| `gameboy` | Game Boy chip: bright square bleeps and quick runs |
+| `nes` | NES chip: octave jumps, a round triangle and noise |
+| `c64` | Commodore 64 SID chip: buzzing chords and filter sweeps |
+| `fm` | FM chip (Mega Drive style): glassy bells, electric piano, brass |
+| `amiga` | Amiga Paula chip: gritty sampled organ and sliding saws |
+| `snes` | SNES chip: soft plucks and strings with an echo |
+| `analog` | Analog synth: warm, smooth, filtered |
+| `glass` | Struck glass and small bells: clear and delicate |
+| `wood` | Wood: blocks, knocks and marimba bars |
+| `turntable` | Turntable and drum machine: scratches, kicks, snares, hats |
+
+Hear them set by set: `dart run tool/demo.dart <folder> set:gameboy set:nes ...`

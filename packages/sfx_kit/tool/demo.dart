@@ -13,9 +13,15 @@ void main(List<String> args) {
   final dir = Directory(args.first)..createSync(recursive: true);
   final want = args.skip(1).toSet();
   final sounds = allSfx
-      .where((s) => want.contains(s.group) || want.contains(s.name))
+      .where(
+        (s) =>
+            want.contains(s.group) ||
+            want.contains(s.name) ||
+            want.contains('set:${s.tags['set']}'),
+      )
       .toList();
-  final tag = args.skip(1).join('_');
+  final tag = args.skip(1).join('_').replaceAll(':', '_');
+  String? set;
   final pcm = <int>[];
   final list = StringBuffer();
   final cells = <(String, Sig)>[];
@@ -23,6 +29,13 @@ void main(List<String> args) {
   pause(0.4);
   var n = 0;
   for (final s in sounds) {
+    // Menu sets are heard set by set, each under its name.
+    final of = s.tags['set'] as String?;
+    if (of != null && of != set) {
+      set = of;
+      list.writeln('\nSet "$of": ${setAbout[of]}');
+      pause(0.8);
+    }
     n++;
     final at = pcm.length / 2 / sampleRate;
     // A loop is heard twice through, so its join can be judged.

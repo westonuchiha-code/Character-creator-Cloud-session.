@@ -4000,6 +4000,11 @@ as WAV files a game can use.
 - **Changing a sound**: each has three knobs, `pitch`, `size` (a bigger
   thing sounds lower and rings longer) and `length`. A sound's recipe
   is a short piece of code in `packages/sfx_kit/lib/src/sounds/`.
+- **Menu sets**: the menu sounds (move, confirm, cancel, error, open,
+  close, text, save, buy, item, level up) come in eleven sets, so each
+  game can have its own: clean, Game Boy, NES, Commodore 64, FM,
+  Amiga, SNES, analog synth, glass, wood, and turntable with drums.
+  The chip sets are played on our own chip voices.
 - **Loops**: sounds that go on (rain, wind, a crowd, a skateboard
   rolling, an engine) are loops that join themselves with no bump.
   Weather and place loops are in stereo; everything else is mono.

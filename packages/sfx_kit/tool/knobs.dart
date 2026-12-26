@@ -16,8 +16,11 @@ void main(List<String> args) {
         centroidOf(render(s, size: 2.5).channels[0]) /
         centroidOf(render(s, size: 0.4).channels[0]);
     final skipPitch =
-        s.tags.containsKey('voice') || s.tags.containsKey('broadband');
-    if ((p <= 1.08 && !skipPitch) || z >= 0.94) {
+        s.tags.containsKey('voice') ||
+        s.tags.containsKey('broadband') ||
+        s.tags.containsKey('chip');
+    if ((p <= 1.08 && !skipPitch) ||
+        (z >= 0.94 && !s.tags.containsKey('chip'))) {
       stdout.writeln(
         '${s.name}: pitch x${p.toStringAsFixed(2)} size x${z.toStringAsFixed(2)}',
       );

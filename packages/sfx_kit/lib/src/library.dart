@@ -8,10 +8,12 @@ import 'sounds/magic.dart';
 import 'sounds/place.dart';
 import 'sounds/steps.dart';
 import 'sounds/ui.dart';
+import 'sounds/ui_sets.dart';
 import 'sounds/world.dart';
 
 final List<Sfx> allSfx = [
   ...uiSounds,
+  ...uiSetSounds,
   ...battleSounds,
   ...magicSounds,
   ...stepSounds,

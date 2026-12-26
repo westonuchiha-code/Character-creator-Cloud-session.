@@ -11,6 +11,7 @@ const _c6 = 15, _d6 = 17, _e6 = 19, _g6 = 22, _a6 = 24, _c7 = 27;
 
 final List<Sfx> uiSounds = [
   Sfx(
+    tags: {'set': 'clean', 'event': 'move'},
     'ui_move',
     'Cursor moves one step in a menu: a soft wooden tick.',
     mono((k) {
@@ -49,6 +50,7 @@ final List<Sfx> uiSounds = [
     fits: [Fit('ui', 'arrow_next'), Fit('ui', 'pill')],
   ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'confirm'},
     'ui_confirm',
     'Confirm / OK: a button click, then two glass notes going up.',
     mono(
@@ -98,6 +100,7 @@ final List<Sfx> uiSounds = [
     fits: [Fit('ui', 'title_plate'), Fit('ui', 'button')],
   ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'cancel'},
     'ui_cancel',
     'Cancel / back: the confirm turned round, two darker notes going '
         'down, softer.',
@@ -122,6 +125,7 @@ final List<Sfx> uiSounds = [
     fits: [Fit('ui', 'button')],
   ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'error'},
     'ui_error',
     'Not allowed (no money, greyed-out choice): two dull low buzzes, '
         'like a hand refused.',
@@ -152,6 +156,7 @@ final List<Sfx> uiSounds = [
     fits: [Fit('ui', 'button')],
   ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'open'},
     'ui_open',
     'A window or menu opens: air rushing up into a small glass ping.',
     mono(
@@ -174,6 +179,7 @@ final List<Sfx> uiSounds = [
     ],
   ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'close'},
     'ui_close',
     'A window or menu closes: the air falling away and a low tap.',
     mono(
@@ -310,6 +316,7 @@ final List<Sfx> uiSounds = [
       fits: [Fit('move', 'talk'), Fit('ui', 'dialog_tail')],
     ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'text'},
     'ui_text_type',
     'Text typed out by a machine or a narrator: a small key tap a '
         'letter.',
@@ -357,6 +364,7 @@ final List<Sfx> uiSounds = [
     fits: [Fit('ui', 'arrow_next'), Fit('ui', 'dialog_tail')],
   ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'level_up'},
     'ui_level_up',
     'Level up: bell notes running up into a held bright chord with '
         'sparkle falling off it. A sting, not a tune.',
@@ -405,6 +413,7 @@ final List<Sfx> uiSounds = [
     ],
   ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'save'},
     'ui_save',
     'Game saved: three quick data chirps, then a warm two-note chime.',
     mono(
@@ -457,6 +466,7 @@ final List<Sfx> uiSounds = [
     fits: [Fit('effect', 'save_point_glow'), Fit('ui', 'loading_spinner')],
   ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'buy'},
     'ui_buy',
     'Bought something: coins poured out, a till drawer and its bell.',
     mono(
@@ -530,6 +540,7 @@ final List<Sfx> uiSounds = [
     ],
   ),
   Sfx(
+    tags: {'set': 'clean', 'event': 'item'},
     'ui_item_get',
     'Got an item: four glass notes skipping upward and a little '
         'sparkle.',

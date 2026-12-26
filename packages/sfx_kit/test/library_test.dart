@@ -203,18 +203,35 @@ void main() {
       // A voice keeps its throat when it sings higher: its brightness
       // need not move with pitch. A broadband crack (thunder) fills the
       // whole range whatever its pitch.
-      if (!s.tags.containsKey('voice') && !s.tags.containsKey('broadband')) {
+      // A chip has its own top note and patches whose brightness does not
+      // follow the pitch: there the sound must change, however it does.
+      if (s.tags.containsKey('chip')) {
+        expect(
+          difference(up, down),
+          greaterThan(1.0),
+          reason: '${s.name}: pitch',
+        );
+      } else if (!s.tags.containsKey('voice') &&
+          !s.tags.containsKey('broadband')) {
         expect(
           centroidOf(up),
           greaterThan(centroidOf(down) * 1.08),
           reason: '${s.name}: pitch',
         );
       }
-      expect(
-        centroidOf(big),
-        lessThan(centroidOf(small) * 0.94),
-        reason: '${s.name}: size',
-      );
+      if (s.tags.containsKey('chip')) {
+        expect(
+          difference(big, small),
+          greaterThan(1.0),
+          reason: '${s.name}: size',
+        );
+      } else {
+        expect(
+          centroidOf(big),
+          lessThan(centroidOf(small) * 0.94),
+          reason: '${s.name}: size',
+        );
+      }
     }
   });
 
