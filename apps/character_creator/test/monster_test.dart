@@ -509,6 +509,9 @@ void main() {
     kind.choices.firstWhere((c) => c.label == mushroomType.label).pick();
     await tester.pump(const Duration(milliseconds: 50));
     expect(mon.ctl.design.type, 'mushroom');
+    // (One that glows: the glow's colour is offered only on those.)
+    final d = mon.ctl.design;
+    mon.ctl.set(d.copyWith(parts: {...d.parts, 'glow': 'on'}));
     final keys = <String>{};
     for (final (ci, c) in mushroomCategories.indexed) {
       for (var pi = 0; pi < c.pages.length; pi++) {
