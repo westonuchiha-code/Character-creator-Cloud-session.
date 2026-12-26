@@ -6666,11 +6666,11 @@ night.
 | `sandstorm` | **loop, tile**: sand streaking and dust rolling to the left | one 2 m tile from the ground up, like `rain`: lay tiles side by side and stack them (`tile.metres`) |
 | `dust_blowing` | **loop, strip**: dust along the ground, in the bottom 0.8 m | a 2 m ground strip, like `rain_splashes`: lay it side by side along the ground |
 | `dust_devil` | **loop**: a twisting funnel 2 m tall with grit in it | the ground under it (`feet`) |
-| `heat_shimmer` | **loop**: wavering squiggles and faint haze rising | the ground (`feet`); several side by side for a road |
+| `heat_shimmer` | **loop**: rows of short pale and dark bars sliding opposite ways and creeping up, faint haze | the ground (`feet`); several side by side for a road |
 | `machine_sparks` | **loop**: a machine shorting out: spurts of sparks from different spots, crackles, a thread of smoke | the machine (`chest`) |
 | `machine_shock` | arcs crawling over a machine, bolts, two rings (tintable; as made: blue) | the machine (`chest`) |
 | `machine_die` | three stutters of sparks, then it blows (at 0.62 s): fireball to black smoke, plates and bolts thrown, smoke pouring | the machine (`chest`) |
-| `oil_spray` | dark oil sprayed along the aim, mist, drips | the nozzle (`hand`), `aimDegrees` 0 |
+| `oil_spray` | dark oil along the aim: a thin jet first, then globs, mist, drips | the nozzle (`hand`), `aimDegrees` 0 |
 | `acid_splash` | a crown of drops, the splat, glints, fumes (tintable; as made: green) | where it lands (`chest`) |
 | `acid_corrode` | **loop**: acid eating at metal: seething pool, bubbles, pits, drips, fumes (tintable; green) | the spot (`chest`) |
 | `missile_shot` | a missile lobbed in an arc on a hanging smoke trail | the launcher (`hand`); `reachMetres` 2.5, `travelSeconds` 0.6 |

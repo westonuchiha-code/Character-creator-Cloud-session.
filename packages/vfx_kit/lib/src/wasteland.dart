@@ -172,9 +172,11 @@ final dustDevil = VfxEffect(
   ],
 );
 
-/// Heat shimmer off hot ground: wavering lines rising, pale and dark
-/// ones together so it shows over sand and over shadow. Stand it on the
-/// ground; lay several side by side for a stretch of road.
+/// Heat shimmer off hot ground, as over a road: rows of short bars
+/// lying across, pale and dark together so it shows over sand and over
+/// asphalt, each row sliding the other way from the one under it and
+/// creeping up as it fades. Stand it on
+/// the ground; lay several side by side for a stretch of road.
 final heatShimmer = VfxEffect(
   name: 'heat_shimmer',
   frames: 16,
@@ -187,35 +189,32 @@ final heatShimmer = VfxEffect(
   pixelScale: 1,
   seed: 404,
   emitters: [
-    // Squiggles: a dot rising on a wobble, drawn with its own wake.
-    for (final (c, hz, rate) in [
-      (0xC0FFFFF0, 1.7, 7.0),
-      (0x90604428, 1.4, 6.0),
-    ])
-      Emitter(
-        shape: EmitterShape.box,
-        width: 1.5,
-        height: 0.4,
-        offsetY: 0.25,
-        rate: rate,
-        lifeMin: 1.2,
-        lifeMax: 1.6,
-        speedMin: 0.5,
-        speedMax: 0.7,
-        direction: 90,
-        curl: 0.06,
-        curlHz: hz,
-        sprite: SpriteShape.dot,
-        size: const [Key(0, 0.012)],
-        trail: 9,
-        trailGap: 0.05,
-        colour: [
-          Key(0, c & 0x00FFFFFF),
-          Key(0.25, c),
-          Key(0.7, c),
-          Key(1, c & 0x00FFFFFF),
-        ],
-      ),
+    // Ripples: short bars lying across, each row sliding the other
+    // way from the one under it and creeping up.
+    for (var i = 0; i < 7; i++)
+      for (final (c, shift) in const [(0xE8FFFFF0, 0.0), (0xD8503820, 0.02)])
+        Emitter(
+          shape: EmitterShape.box,
+          width: 1.3,
+          height: 0.01,
+          offsetY: 0.08 + i * 0.1 + shift,
+          rate: 3.5,
+          lifeMin: 0.5,
+          lifeMax: 0.8,
+          speedMin: 0.35,
+          speedMax: 0.6,
+          direction: i.isEven ? 0 : 180,
+          gravity: 0.25,
+          sprite: SpriteShape.streak,
+          size: [Key(0, 0.16), Key(0.5, 0.36 - i * 0.02), Key(1, 0.12)],
+          sizeJitter: 0.3,
+          colour: [
+            Key(0, c & 0x00FFFFFF),
+            Key(0.3, c),
+            Key(0.7, c),
+            Key(1, c & 0x00FFFFFF),
+          ],
+        ),
     // The haze itself: faint pale air wobbling up.
     Emitter(
       shape: EmitterShape.box,
@@ -231,8 +230,8 @@ final heatShimmer = VfxEffect(
       curl: 0.05,
       curlHz: 1.2,
       sprite: SpriteShape.puff,
-      size: const [Key(0, 0.1), Key(1, 0.2)],
-      colour: _inOut(0xFFF8E0, 0x18),
+      size: const [Key(0, 0.12), Key(1, 0.24)],
+      colour: _inOut(0xFFF8E0, 0x16),
     ),
   ],
 );
@@ -672,6 +671,46 @@ const oilSpray = VfxEffect(
   aimDegrees: 0,
   anchor: 'hand',
   emitters: [
+    // The first frames: a thin jet out of the nozzle, dark with an
+    // amber edge.
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.42,
+      height: 0.012,
+      offsetX: 0.24,
+      burst: 16,
+      lifeMin: 0.1,
+      lifeMax: 0.2,
+      speedMin: 4.5,
+      speedMax: 6.5,
+      direction: 6,
+      spread: 5,
+      gravity: -3,
+      sprite: SpriteShape.dot,
+      stretch: 0.05,
+      size: [Key(0, 0.034), Key(1, 0.026)],
+      sizeJitter: 0.2,
+      colour: [Key(0, 0xFF2A1C12), Key(0.7, 0xFF46301C), Key(1, 0x0046301C)],
+    ),
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.4,
+      height: 0.01,
+      offsetX: 0.23,
+      offsetY: 0.014,
+      burst: 8,
+      lifeMin: 0.1,
+      lifeMax: 0.18,
+      speedMin: 4.5,
+      speedMax: 6.5,
+      direction: 6,
+      spread: 4,
+      gravity: -3,
+      sprite: SpriteShape.dot,
+      stretch: 0.05,
+      size: [Key(0, 0.014)],
+      colour: [Key(0, 0xFFD89030), Key(1, 0x00B87020)],
+    ),
     Emitter(
       rate: 40,
       emitFor: 0.26,
@@ -689,7 +728,6 @@ const oilSpray = VfxEffect(
       colour: [Key(0, 0xA0704C24), Key(0.5, 0x70604020), Key(1, 0x00503418)],
     ),
     Emitter(
-      burst: 5,
       rate: 80,
       emitFor: 0.28,
       offsetX: 0.08,
