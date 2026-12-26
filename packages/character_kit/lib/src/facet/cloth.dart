@@ -1030,30 +1030,8 @@ class ClothRig {
       Vector3 stood(int x, int y) =>
           (bindJoints[facetJoints[y]]! - bindJoints[facetJoints[x]]!)
             ..normalize();
-      legs.add(
-        _Capsule(
-          a,
-          b,
-          _drape.thigh,
-          hip,
-          knee,
-          stood(hip, knee),
-          _drape.thighEased,
-          bent,
-        ),
-      );
-      legs.add(
-        _Capsule(
-          b,
-          c,
-          _drape.shin,
-          knee,
-          foot,
-          stood(knee, foot),
-          _drape.shinEased,
-          bent,
-        ),
-      );
+      legs.add(_Capsule(a, b, _drape.thigh, hip, knee, stood(hip, knee)));
+      legs.add(_Capsule(b, c, _drape.shin, knee, foot, stood(knee, foot)));
       // The foot (the shoe), heel to toe.
       final (h, t, r) = footCapsule;
       final heel = j[foot].transformed3(Vector3(h[0], h[1], h[2]));
@@ -1377,7 +1355,7 @@ class ClothRig {
           if (out > 0) {
             p[c][k].y -=
                 _sag *
-                (1 - _bentLight * bent) *
+                (1 + _bentMore * bent) *
                 (1 + shared * _sagMore) *
                 out *
                 (1 - on[c][k]) *
@@ -2016,9 +1994,9 @@ const _foldsAt = 0.1;
 /// How far each point sags in each of those times (of its link's length).
 const _sag = 0.2;
 
-/// How much less of that in a deep squat ([_Shapes.bent]): its cloth lies
-/// on the legs.
-const _bentLight = 0.25;
+/// How much more of that in a deep squat ([_Shapes.bent]): cloth pushed
+/// off a raised knee comes down beside it.
+const _bentMore = 0.06;
 
 Quaternion _slerp(Quaternion a, Quaternion b, double t) {
   var cos = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
@@ -2049,17 +2027,9 @@ Quaternion _slerp(Quaternion a, Quaternion b, double t) {
 /// A round shape along a bone: from [a] (0) to [b] (1), as round as
 /// [profile] says along it ((t, radius)), between joints [from] and [to].
 class _Capsule {
-  _Capsule(
-    this.a,
-    this.b,
-    this.profile,
-    this.from,
-    this.to, [
-    this.bindAxis,
-    this.eased,
-    this.bent = 0,
-  ]) : ab = b - a,
-       most = profile.fold(0.0, (m, e) => math.max(m, e.$2)) {
+  _Capsule(this.a, this.b, this.profile, this.from, this.to, [this.bindAxis])
+    : ab = b - a,
+      most = profile.fold(0.0, (m, e) => math.max(m, e.$2)) {
     len2 = ab.length2;
   }
   final Vector3 a, b, ab;
@@ -2071,16 +2041,7 @@ class _Capsule {
   /// Which way it ran standing (unit), if it is a bone.
   final Vector3? bindAxis;
 
-  /// Its width with no step in it, taken the more the further the legs are
-  /// folded up ([_Shapes.bent]).
-  final List<(double, double)>? eased;
-  final double bent;
-
-  double radius(double t) {
-    final r = FacetDrape.round(profile, t);
-    if (bent <= 0 || eased == null) return r;
-    return r + (FacetDrape.round(eased!, t) - r) * bent;
-  }
+  double radius(double t) => FacetDrape.round(profile, t);
 
   /// The way [q] is from this leg's axis, across it (unit), if [q] is
   /// beside it and near ([_sideReach] of its surface); null if not.
@@ -2121,14 +2082,14 @@ const _touch = 0.0016;
 
 /// How near a leg's middle (of its width) cloth in it is pushed out only
 /// part of the way: right on it, which way is out is not sure.
-const _middle = 0.35;
+const _middle = 0.2;
 
 /// Cloth on the wrong side of a leg (up to [_wrongReach] of its width from
 /// its middle) is brought this much of the way level with the middle at a
 /// time ([_level]), wholly right across the leg from its own side, not at
 /// all where it is already on its way round: from [_midFrom] to [_midTo]
 /// of the leg's width beside that line.
-const _wrongReach = 1.3, _level = 0.65, _midFrom = 0.1, _midTo = 0.5;
+const _wrongReach = 1.3, _level = 0.85, _midFrom = 0.1, _midTo = 0.5;
 
 /// How near a leg cloth must be, standing, to keep to its side of it.
 const _sideReach = 0.2;
