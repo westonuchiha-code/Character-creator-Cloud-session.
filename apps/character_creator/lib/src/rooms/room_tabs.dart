@@ -8,6 +8,7 @@ import '../rows.dart';
 import 'room_buildings.dart';
 import 'room_controller.dart';
 import 'room_stage.dart';
+import 'room_surround.dart';
 
 /// What a room page needs: the room, how to change it, what to do when
 /// an object or a door or window is picked from a grid (go and place
@@ -129,6 +130,13 @@ final roomCategories = <RoomCategory>[
     Icons.location_city,
     'corner',
     buildingRows,
+  ),
+  RoomCategory(
+    'surround',
+    'Surroundings',
+    Icons.landscape_outlined,
+    'corner',
+    surroundRows,
   ),
   RoomCategory('place', 'Place', Icons.open_with, 'corner', _placeRows),
   RoomCategory('logic', 'Logic', Icons.lightbulb_outline, 'corner', _logicRows),

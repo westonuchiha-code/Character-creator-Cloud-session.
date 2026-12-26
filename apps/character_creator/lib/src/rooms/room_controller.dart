@@ -36,6 +36,16 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The tree or cliff wall the Surroundings page is changing (an id;
+  /// null: the first).
+  String? lining;
+
+  /// Makes [id] the wall being changed.
+  void pickLining(String id) {
+    lining = id;
+    notifyListeners();
+  }
+
   /// What a change could not do, in words (shown once, then cleared).
   String? problem;
 

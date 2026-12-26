@@ -4521,7 +4521,11 @@ What closes a road in, so a driving area reads as a place the whole way
 along (master list 10j8; `room_kit/lib/src/linings.dart`,
 `wire_build.dart`, `area_backdrop.dart`, `forest_props.dart`,
 `forest_masses.dart`, `industrial_props.dart`). Three new keys in an
-outdoor room's JSON, and two groups of objects.
+outdoor room's JSON, and two groups of objects. All three keys are picked
+on the Room Creator's **Surroundings** page
+(`lib/src/rooms/room_surround.dart`; checked by
+`apps/character_creator/test/room_surround_test.dart`: each picked with
+the page's rows, saved, and found in the .glb as described here).
 
 **`linings`** (up to 24): a wall of cedars or a cut rock face that
 follows a street round its bends and up its slopes, or a line of cells.

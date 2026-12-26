@@ -1654,7 +1654,7 @@ Builds rooms, yards and big spaces, fills them with objects, and gives the
 objects logic (a lamp that switches, a door that locks, a chest with things
 inside). A character can walk around in it.
 
-Categories: **Room, Terrain, Openings, Objects, Buildings, Place, Logic, Battle.**
+Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, Logic, Battle, Spots.**
 
 ### Room
 
@@ -2543,13 +2543,12 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   bridges and the crane over them, floodlights, poles with wires from
   one to the next, a harbour and a city behind, and ways through an
   alley, the container stacks, a shed whose walls break, and the
-  loading dock. These two areas also use three things that have no
-  page of their own in the Room Creator yet (they are in the saved room
-  and in the export, and stay when you edit the area): **linings**
-  (walls of cedars or cut rock that follow a road round its bends),
-  **wires** hung from utility pole to utility pole, and a **far
-  backdrop** round the area (hills, wooded hills, mountains, a city
-  skyline or a harbour). EXPORTS.md, "Forest and industrial areas".
+  loading dock. These two areas also use three things picked on the
+  **Surroundings** page (below): **walls** of cedars or cut rock that
+  follow a road round its bends, **wires** hung from utility pole to
+  utility pole, and a **far backdrop** round the area (hills, wooded
+  hills, mountains, a city skyline or a harbour). EXPORTS.md, "Forest
+  and industrial areas".
 - A note shows how many objects are in the room against the limit: 60 for a
   room up to 12 m square, more for bigger spaces (up to 200).
 
@@ -2675,6 +2674,38 @@ skirt down to the land beside it (between a terraced row's houses: the
 step), so if a game hides or swaps a building, the ground is still
 there. Everything is in the exported room .glb (see EXPORTS.md,
 Buildings).
+
+### Surroundings (outdoor areas)
+
+What closes an outdoor area in, so a road never runs out into empty sky.
+Indoors the page only says so.
+
+- **Backdrop**: what stands far off all the way round the area: None, Far
+  hills, Wooded hills, Mountains, City skyline or Harbour.
+- **Wires**: Off or On. On hangs wires from pole to pole between the
+  area's utility poles (Objects, Street group). With fewer than two poles
+  near each other there is nothing to hang them on.
+- **Tree and rock walls**: a wall of cedars or a cut rock face that
+  follows a street round its bends and up its slopes. It needs a street
+  (Terrain, Streets). Up to 24.
+  - **Add a wall**: Wall of cedars or Cut rock face. It goes along the
+    street the wall you were changing is on (else the first street), on
+    its left, or its right if the left is taken.
+  - **Wall**: which one you are changing, when there is more than one.
+  - **Kind**, **Colourway**.
+  - **Along** (which street), **Side** (Left or Right of the way the
+    street was laid), **From** and **To** (where along the street it
+    starts and ends), **Out from the road** (0 to 12 m beyond the pavement
+    or guardrail).
+  - **Height**: cedars 8 to 18 m, rock 1.5 to 9 m.
+  - **Remove this wall**.
+
+  Where a wall would cross another road, a building, a bridge, water or
+  the area's edge it stops and starts again past it. A wall is solid: a
+  car does not go through it.
+
+All three are saved with the area and are in its `.glb` (EXPORTS.md,
+"Forest and industrial areas").
 
 ### Place
 

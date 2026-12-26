@@ -495,6 +495,33 @@ void main() {
         final r = tester.state<RoomHomeState>(find.byType(RoomHome));
         // (A room with lights, lids and doors to switch.)
         if (c.id == 'logic') r.ctl.load(bedroomSample);
+        // (An outdoor area with a street and a wall of cedars along it:
+        // every row of the page is there.)
+        if (c.id == 'surround') {
+          r.ctl.load(
+            const RoomDesign(
+              name: 'Pass',
+              width: 60,
+              depth: 40,
+              floor: 'phGrass',
+              outdoor: true,
+            ).copyWith(
+              streets: const [
+                RoomStreet(id: 'street1', points: [(0, 20), (59, 20)]),
+                RoomStreet(id: 'street2', points: [(30, 0), (30, 12)]),
+              ],
+              linings: const [
+                RoomLining(id: 'lining1', street: 'street1'),
+                RoomLining(
+                  id: 'lining2',
+                  kind: LiningKind.rock,
+                  street: 'street1',
+                  right: true,
+                ),
+              ],
+            ),
+          );
+        }
         // (An outdoor area with a building and a wing, its door linked.)
         if (c.id == 'buildings') {
           r.ctl.load(
