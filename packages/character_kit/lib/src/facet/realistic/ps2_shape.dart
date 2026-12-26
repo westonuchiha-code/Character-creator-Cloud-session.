@@ -1404,8 +1404,8 @@ class Ps2Model {
               // (Higher up it fills out all round, so the crown is one
               // dome and no knob on a band.)
               final flat =
-                  0.24 +
-                  0.12 * rSmooth(25, 90, deg.abs()) +
+                  0.08 +
+                  0.28 * rSmooth(25, 90, deg.abs()) +
                   0.64 * rSmooth(85, 150, deg.abs());
               final full = hoodie || off < 0
                   ? 1.0
@@ -1451,7 +1451,7 @@ class Ps2Model {
         // fills out over the head.
         ring(0, -0.014);
         ring(0, 0.004);
-        ring(0.25, 0.018);
+        ring(0.25, 0.016);
         ring(0.62, 0.03);
         ring(0.95, 0.036);
         crown(1.04, 0.84, 1.018, -0.06);

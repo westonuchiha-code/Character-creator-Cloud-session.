@@ -410,15 +410,17 @@ class _Ps2Painter {
       l += 0.05 - 0.2 * rSmooth(1.75, 2.0, p.row) * (front ? 1 : 0.3);
       l += crease((p.row - 1.12).abs() * 0.03, 0.003, 0.18);
     } else if (front) {
-      // The drawstrings.
+      // The drawstrings: short, their dark ends hanging just clear of the
+      // print's top.
       for (final sx in const [1.0, -1.0]) {
-        final top = nk - 0.05, end = ch + 0.015;
-        final d = _seg(p.x, p.y, sx * 0.03, top, sx * 0.043, end);
-        if (d < 0.0042) {
-          c = p.y < end + 0.016 ? (0.3, 0.31, 0.34) : (0.95, 0.95, 0.94);
+        final top = nk - 0.036;
+        final end = (ch + sp) / 2 + 0.075 + 0.118 * s;
+        final d = _seg(p.x, p.y, sx * 0.032, top, sx * 0.04, end);
+        if (d < 0.0046) {
+          c = p.y < end + 0.014 ? (0.2, 0.21, 0.25) : (0.62, 0.64, 0.68);
           l = 1;
         } else if (d < 0.009) {
-          l -= 0.16 * (1 - (d - 0.0042) / 0.0048);
+          l -= 0.12 * (1 - (d - 0.0046) / 0.0044);
         }
       }
       // The print on the chest.
