@@ -345,9 +345,8 @@ String? fitBack(BackFit f, CarMounts m) {
     // roof round it.)
     if (bedBack(m) != null) {
       return f == BackFit.showVan
-          ? 'Its padded walls and ceiling need a closed back: '
-                'this body\'s back is an open bed'
-          : 'Goes inside a closed back: this body\'s back is an open bed';
+          ? 'Its padding needs walls and a roof, not an open bed'
+          : 'Goes in a closed back, not an open bed';
     }
     return 'No room behind the front seats';
   }
