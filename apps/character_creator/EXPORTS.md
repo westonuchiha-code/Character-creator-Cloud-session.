@@ -45,6 +45,7 @@ scenes).
 | monsters | **Monsters**: the same battle clip names as people |
 | chests, potions, keys, books, bombs | the four **Items** sections |
 | menus | **Game UI** (exported from its own screen, not in the game pack) |
+| words | **Game UI**'s `<style>_text` glyph sets: capitals, digits and `: . ' / + - %` only. There is no lowercase, comma, `!` or `?`, so dialogue needs a font of the game's own |
 
 Things that catch people out:
 
