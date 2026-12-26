@@ -3132,7 +3132,7 @@ effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Emotes, Shooting, Wasteland, Driving,
-Walking, Battle, Hits, Monster attacks,
+Walking, Battle, Hits, Monster attacks, Junkyard,
 Magic sizes, Weather.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
@@ -3258,6 +3258,15 @@ Magic sizes, Weather.**
   rings**; a **stomp** that throws stones; a **life drain** (looping,
   drops fly from the target to the monster); the **dust of a dive**. All
   can be **coloured** with left/right. Flat effects only.
+- Junkyard: what comes out of a monster built of car parts when it is hit
+  and when it falls to pieces. **Sparks** off its plates (a hit, a heavy
+  hit), dirty **exhaust** (a cough, a belch, a loop while it runs),
+  **steam** from a split hose (a burst, a leak that loops, a blowout),
+  black **oil** (a spurt, a gush) and three **oil splats** for the floor
+  (round, thrown one way, drips; still pictures that stay), **bolts** and
+  washers (a burst, a shower, a few dropping) and **rust dust** (a puff
+  for one part, a cloud for the whole heap, a fall from above). Flat
+  effects only.
 - Magic sizes: the **small** spell of each element (fire, ice,
   lightning, wind, earth, water, light, dark). The medium and the big of
   each are in Vape spells (`vape_fire`, `vape_fire_big` and so on), so

@@ -12,8 +12,16 @@
 const endingLinger = 3;
 
 /// The one-shots that do not end by themselves, on purpose: the gathered
-/// cloud is taken over by `summon_swirl`, a skid mark stays on the road.
-const vfxStays = {'summon_gather', 'skid_mark', 'skid_mark_strip'};
+/// cloud is taken over by `summon_swirl`, a skid mark stays on the road, oil on
+/// the floor.
+const vfxStays = {
+  'summon_gather',
+  'skid_mark',
+  'skid_mark_strip',
+  'oil_splat_round',
+  'oil_splat_streak',
+  'oil_splat_drips',
+};
 
 /// Pieces thrown far, which would fly out of the frame if they lived on in
 /// the ending: they all go out as they fall, from its first frame.
@@ -149,4 +157,10 @@ const vfxEndings = <String, int>{
   'vape_water_small': 1,
   'vape_holy_small': 2,
   'vape_dark_small': 1,
+  'exhaust_belch': 1,
+  'steam_burst': 1,
+  'oil_spurt': 1,
+  'bolts_drop': 1,
+  'rust_cloud': 1,
+  'bolts_burst': 1,
 };

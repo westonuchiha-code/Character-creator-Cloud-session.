@@ -130,4 +130,8 @@ const vfxRooms = <String, FrameRoom>{
   'boss_end': FrameRoom(160, 8, 8, 8, 8),
   'vape_holy_small': FrameRoom(64, 8, 8, 8, 8),
   'vape_dark_small': FrameRoom(64, 8, 8, 8, 8),
+  'junk_sparks': FrameRoom(96, 16, 0, 16, 32),
+  'junk_sparks_heavy': FrameRoom(160, 40, 0, 24, 64),
+  'oil_spurt': FrameRoom(96, 8, 0, 8, 16),
+  'rust_puff': FrameRoom(128, 8, 0, 8, 16),
 };

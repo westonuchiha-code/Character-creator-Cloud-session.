@@ -10,6 +10,7 @@ final moreEffectGroups = <String, List<VfxEffect>>{
   'Battle': battleMoreEffects,
   'Hits': hitEffects,
   'Monster attacks': monsterEffects,
+  'Junkyard': junkyardEffects,
   'Magic sizes': smallSpells,
   'Weather': weatherEffects,
 };

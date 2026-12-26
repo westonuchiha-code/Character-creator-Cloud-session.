@@ -6561,9 +6561,10 @@ unchanged. Play all of them; nothing has to wait for them: whatever
 follows (the hit after a cast, the next turn) can start
 `(frameCount - endingFrames) / fps` seconds in and overlap them. The
 sheet is `frameCount` frames wide: read it, do not write down a number.
-Three stay on purpose: `summon_gather` (its cloud is taken over by
-`summon_swirl`: start that on its last frame), `skid_mark` and
-`skid_mark_strip` (a mark on the road). In `effect`, `frames` counts the
+Some stay on purpose: `summon_gather` (its cloud is taken over by
+`summon_swirl`: start that on its last frame), and the still pictures
+`skid_mark`, `skid_mark_strip` and the `oil_splat_*` (marks on the
+ground). In `effect`, `frames` counts the
 ending too and `endingFrames` is repeated: particles are given off only
 before it, and one still showing when its life is over goes out in 3
 frames (hard ones shrink, clouds and rings thin); the car's broken
@@ -6597,18 +6598,18 @@ their drawing (pixels square):
   `vape_holy_small`, `vape_dark_small`;
 - 96: `vape_earth`, `vape_ice`, `vape_dark_big`, `rim_sparks_end`,
   `scrape_sparks_medium_end`;
-- 112: `vape_ice_big`, `vape_water_big`, `rim_sparks`,
+- 112: `oil_spurt`, `vape_ice_big`, `vape_water_big`, `rim_sparks`,
   `muzzle_flash_shotgun`, `blast_small`, `wall_sparks`;
-- 128: `vape_earth_big`, `scrape_sparks_medium`, `scrape_sparks_heavy_end`, `spray_dirt_end`,
+- 128: `vape_earth_big`, `junk_sparks`, `scrape_sparks_medium`, `scrape_sparks_heavy_end`, `spray_dirt_end`,
   `spray_gravel_end`, `machine_die`;
-- 144: `rim_sparks_shower_end`, `spray_grass_end`, `blast_medium`,
+- 144: `rust_puff`, `rim_sparks_shower_end`, `spray_grass_end`, `blast_medium`,
   `dust_devil`;
 - 160: `spray_dirt`;
 - 176: `spray_grass`, `boss_end`;
 - 192: `rim_sparks_shower`;
 - 208: `scrape_sparks_heavy`, `debris_glass`, `wreck_flash`, `wreck_dust`,
   `blast_large`;
-- 224: `spray_gravel`, `sky_strike`, `wreck_fireball`;
+- 224: `junk_sparks_heavy`, `spray_gravel`, `sky_strike`, `wreck_fireball`;
 - 272: `debris_metal`, `wreck_debris`;
 - 288: `debris_plastic`.
 
@@ -6936,6 +6937,51 @@ shines and highlights keep their own. A game pack holds `fire_breath`,
 
 Tests as Hits above. Review sheet: `dart run tool/shooting_sheet.dart
 <dir> fire_breath,ice_breath,poison_breath,spit_,web_,spore_cloud,roar_ring,stomp_stones,drain_life,dive_dust`.
+
+### Junkyard monsters
+
+Nineteen effects for monsters built of car parts (`monster_kit`'s
+junkyard ape and any like it), the Effects screen's **Junkyard** group,
+made and exported like the shooting effects (same files, about 40 pixels
+a metre, all `alpha` in solid colours). Already in the library and not
+made again: small sparks (`bullet_hit_metal`, `debris_sparks`), metal
+grinding on something (`wall_sparks`, a loop), a machine shorting out
+(`machine_sparks`, a loop) and blowing up (`machine_die`), oil sprayed at
+someone (`oil_spray`), broken car plastic, glass and metal (`debris_*`),
+the stones of a stomp (`stomp_stones`).
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `junk_sparks` | a white snap, sparks thrown back in a fan, embers falling | the point hit (`impact`); `aimDegrees` 180: thrown back at the hitter, turn or mirror it |
+| `junk_sparks_heavy` | the same from a blow that dents: twice as big, blue crackles, scraps of plate | as above |
+| `exhaust_puff` | one cough of black smoke with a lick of flame | the end of a stack (`exhaust`), up (`aimDegrees` 90) |
+| `exhaust_belch` | three coughs, the last the biggest: starting up, a roar | as above |
+| `exhaust_chug` | **loop**: the stack running, for as long as it lives | as above |
+| `steam_burst` | a hose splits: one hard jet that opens into a cloud and dies | the split (`impact`); `aimDegrees` 0, turn it the way it points |
+| `steam_leak` | **loop**: it goes on hissing | as above |
+| `steam_blowout` | three splits at once, up and to both sides | the middle of them (`impact`) |
+| `oil_spurt` | a spurt of black oil, up and over to the right | the wound (`impact`); `aimDegrees` 58: mirror it for the left, do not turn it (the oil falls) |
+| `oil_gush` | oil pumping out in three beats, each weaker | as above |
+| `oil_splat_round`, `oil_splat_streak`, `oil_splat_drips` | **one still picture each**, decals seen from above: a pool with a ragged rim, one thrown to the right, a few small pools and drops (2, 2.8 and 2 m) | lay it flat on the floor (`feet` is the point under it), turned any way; it stays until the game takes it away |
+| `bolts_burst` | a handful of nuts, washers and bolts knocked out | the point hit (`impact`) |
+| `bolts_shower` | a bucketful in two goes: a joint letting go | the joint (`impact`) |
+| `bolts_drop` | a few shaken loose, dropping | under the part they fall from (`impact`) |
+| `rust_puff` | rust dust pushed out to both sides: one part landing | the ground under it (`feet`) |
+| `rust_cloud` | the whole heap landing: a wide bank, a second lot coming up in it | the ground under the middle of it (`feet`) |
+| `rust_fall` | a veil of dust and flakes shaken down | what it falls from (`impact`), the pivot at its top |
+
+They are drawn for a monster 3 to 4 m tall. For a bigger one scale
+`billboardMetres` up with it (the ape is about 9 m: 2 to 2.5 times), or
+play several at different points. A game turns none of this on by itself:
+it picks what to play when. For the ape's `ko` (it lets go of its parts
+and is down at 2.3 s) one way is `bolts_shower` at the shoulders and
+`steam_blowout` at the chest as it starts to fall, `rust_puff` where
+parts land, `rust_cloud` under it when it is down and an oil splat left
+there.
+
+Tests: `packages/vfx_kit/test/junkyard_test.dart` and `more_test.dart`.
+Review sheet: `dart run tool/shooting_sheet.dart <dir>
+junk_,exhaust_,steam_,oil_,bolts_,rust_` in `packages/vfx_kit`.
 
 ### Magic in three sizes
 

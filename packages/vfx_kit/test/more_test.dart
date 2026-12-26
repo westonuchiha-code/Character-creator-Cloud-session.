@@ -57,6 +57,7 @@ void main() {
       'Battle',
       'Hits',
       'Monster attacks',
+      'Junkyard',
       'Magic sizes',
       'Weather',
     ]);
