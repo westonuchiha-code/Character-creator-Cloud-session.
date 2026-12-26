@@ -341,6 +341,7 @@ void main() {
             forestObjects.length -
             forestMassObjects.length -
             industrialObjects.length -
+            scrapObjects.length -
             garageToolObjects.length,
         inInclusiveRange(15, 20),
       );

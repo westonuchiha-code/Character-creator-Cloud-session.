@@ -143,8 +143,8 @@ class BattleSpace {
 
   /// Whether someone fits at ([x], [z]) on the ground: on the floor, clear
   /// of what stands there, off a building's front steps, out of the water
-  /// and not on a steep slope.
-  bool clear(double x, double z) {
+  /// and not on a steep slope ([tall] metres free over it).
+  bool clear(double x, double z, {double tall = 2}) {
     if (x.abs() > d.widthM / 2 - _edge + 1e-6 ||
         z.abs() > d.depthM / 2 - _edge + 1e-6) {
       return false;
@@ -157,7 +157,7 @@ class BattleSpace {
       if (!d.isFloor(c.$1, c.$2)) return false;
       if ((groundHeight(d, px, pz) - y).abs() > 0.3) return false;
       for (final (from, to) in _cells[c] ?? const <(double, double)>[]) {
-        if (to > y + 0.15 && from < y + 2) return false;
+        if (to > y + 0.15 && from < y + tall) return false;
       }
     }
     for (final b in d.outdoor ? d.buildings : const <AreaBuilding>[]) {
@@ -165,6 +165,50 @@ class BattleSpace {
     }
     if (d.waters.isNotEmpty && waterEdge(d, x, z).$1 < room) return false;
     return roomClearanceOk(d, x, z, room - 0.05);
+  }
+
+  final _clearCells = <(int, int, double), bool>{};
+
+  /// Whether the ground all round ([x], [z]) that [inside] says (metres
+  /// from it, at most [reach] away) is [clear], [tall] metres up, and
+  /// about level.
+  bool clearOver(
+    double x,
+    double z,
+    double reach,
+    bool Function(double dx, double dz) inside, {
+    double tall = 2,
+  }) {
+    if (!clear(x, z, tall: tall)) return false;
+    final from = _cell(x - reach, z - reach), to = _cell(x + reach, z + reach);
+    final y = groundHeight(d, x, z);
+    for (var i = from.$1; i <= to.$1; i++) {
+      for (var j = from.$2; j <= to.$2; j++) {
+        final cx = (i + 0.5) * RoomDesign.cell - d.widthM / 2;
+        final cz = (j + 0.5) * RoomDesign.cell - d.depthM / 2;
+        if (!inside(cx - x, cz - z)) continue;
+        final ok = _clearCells[(i, j, tall)] ??= clear(cx, cz, tall: tall);
+        if (!ok || (groundHeight(d, cx, cz) - y).abs() > 0.8) return false;
+      }
+    }
+    return true;
+  }
+
+  /// Whether something [taken] is on the ground round ([x], [z]) that
+  /// [inside] says (metres from it, at most [reach] away).
+  bool takenOver(
+    double x,
+    double z,
+    double reach,
+    bool Function(double dx, double dz) inside,
+  ) {
+    if (taken(x, z)) return true;
+    for (var dx = -reach; dx <= reach; dx += 0.25) {
+      for (var dz = -reach; dz <= reach; dz += 0.25) {
+        if (inside(dx, dz) && taken(x + dx, z + dz)) return true;
+      }
+    }
+    return false;
   }
 
   /// Whether something is at ([x], [z]) where a person's body would be: a
@@ -227,8 +271,23 @@ class BattleSpace {
     Iterable<BattleSpot> others, {
     double apart = 1.0,
   }) {
-    final reach = d.widthM + d.depthM;
-    for (var r = 0.0; r <= reach; r += 0.25) {
+    return nearestWhere(
+      x,
+      z,
+      (s) => _apart(s, others, apart) && clear(s.x, s.z),
+    );
+  }
+
+  /// The place nearest ([x], [z]) that [fits], at most [reach] metres off
+  /// (null: anywhere in the area; none: null).
+  BattleSpot? nearestWhere(
+    double x,
+    double z,
+    bool Function(BattleSpot s) fits, {
+    double? reach,
+  }) {
+    final far = reach ?? d.widthM + d.depthM;
+    for (var r = 0.0; r <= far; r += 0.25) {
       final n = r == 0 ? 1 : math.max(8, (r * 2 * math.pi / 0.4).ceil());
       for (var i = 0; i < n; i++) {
         final a = i * 2 * math.pi / n;
@@ -236,8 +295,7 @@ class BattleSpace {
           ((x + math.cos(a) * r) * 100).round() / 100,
           ((z + math.sin(a) * r) * 100).round() / 100,
         );
-        if (!_apart(s, others, apart) || !clear(s.x, s.z)) continue;
-        return s;
+        if (fits(s)) return s;
       }
     }
     return null;

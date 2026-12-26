@@ -1,5 +1,6 @@
 // Walks the Room Creator's rows on ready-made rooms (a file for each few:
 // a room takes a while to build).
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_creator/src/rooms/room_controller.dart';
@@ -76,13 +77,60 @@ RoomDesign trackArea() => repairRoom(
   ),
 );
 
+/// A bare area with a street, for the Surroundings page: no wall, no
+/// poles, no backdrop yet.
+RoomDesign roadArea() => repairRoom(
+  const RoomDesign(
+    name: 'Road',
+    width: 48,
+    depth: 48,
+    outdoor: true,
+    streets: [
+      RoomStreet(id: 'street1', points: [(0, 24), (47, 24)]),
+    ],
+  ),
+);
+
+/// The same with two streets, a wall along each and a line of poles.
+RoomDesign closedInArea() {
+  var d = repairRoom(
+    roadArea().copyWith(
+      name: 'Closed in',
+      streets: const [
+        RoomStreet(id: 'street1', points: [(0, 12), (47, 12)]),
+        RoomStreet(id: 'street2', points: [(0, 34), (47, 34)]),
+      ],
+      linings: const [
+        RoomLining(id: 'lining1', street: 'street1'),
+        RoomLining(id: 'lining2', street: 'street2', kind: LiningKind.rock),
+      ],
+    ),
+  );
+  final pole = roomObjects.firstWhere((t) => t.label == 'Utility pole').id;
+  for (final x in const [6, 24, 40]) {
+    d = placeObject(d, pole, x, 24, 0).$1 ?? d;
+  }
+  return d;
+}
+
+/// A yard with one [type] of thing in it.
+RoomDesign yardWith(String type) => placeObject(
+  RoomDesign(name: type, width: 32, depth: 32, outdoor: true),
+  type,
+  10,
+  10,
+  0,
+).$1!;
+
 bool _all(String category) => true;
 
-/// Every row of every page (or of those [which] says) on the ready-made rooms named [names] (and
-/// 'Ground' and 'Track', the areas above).
+/// Every row of every page (or of those [which] says) on the ready-made
+/// rooms named [names] (and 'Ground' and 'Track', the areas above) and
+/// [more], the cursor on each one's first thing.
 void walkRooms(
   Set<String> names, {
   bool Function(String category) which = _all,
+  List<RoomDesign> Function()? more,
 }) => test('every row changes the room or says why', () {
   TestWidgetsFlutterBinding.ensureInitialized();
   final c = RoomController();
@@ -90,20 +138,34 @@ void walkRooms(
   final rooms = [
     for (final d in [...roomSamples, groundArea(), trackArea()])
       if (names.contains(d.name)) (d.name, d),
+    for (final d in more?.call() ?? const <RoomDesign>[]) (d.name, d),
   ];
-  expect(rooms.length, names.length);
+  expect(rooms.length, greaterThanOrEqualTo(math.max(1, names.length)));
   walkRows<RoomDesign>(
     designs: rooms,
     // (Things picked to put in hand or to show, no part of the room yet.)
-    preview: (r, _) =>
-        const {'addOpening', 'Add', 'logic:pick', 'level'}.contains(r.id),
+    preview: (r, _) => const {
+      'addOpening',
+      'Add',
+      'logic:pick',
+      'level',
+      'lining',
+    }.contains(r.id),
     everyChoice: false,
     refused: () {
       final why = c.problem;
       c.problem = null;
       return why != null;
     },
-    load: c.load,
+    load: (d) {
+      c.load(d);
+      if (more == null) return;
+      if (d.objects.firstOrNull case final o?) {
+        c
+          ..cursorX = o.x
+          ..cursorZ = o.z;
+      }
+    },
     design: () => c.design,
     pages: () => [
       for (final cat in roomCategories)

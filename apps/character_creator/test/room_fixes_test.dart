@@ -454,8 +454,8 @@ void main() {
     final (r, _, _) = await pump(tester, bedroomSample);
     final load = r.openLoad();
     await answerName(tester, '', ask: false);
-    final dialog = tester.state<LoadDialogState<(RoomDesign, bool)>>(
-      find.byType(LoadDialog<(RoomDesign, bool)>),
+    final dialog = tester.state<LoadDialogState<(RoomDesign?, bool, String?)>>(
+      find.byType(LoadDialog<(RoomDesign?, bool, String?)>),
     );
     final made = dialog.widget.tabs.first.tiles.single.name;
     expect(made, startsWith('Made in '));
@@ -474,8 +474,8 @@ void main() {
     );
     final load = r.openLoad();
     await answerName(tester, '', ask: false);
-    final dialog = tester.state<LoadDialogState<(RoomDesign, bool)>>(
-      find.byType(LoadDialog<(RoomDesign, bool)>),
+    final dialog = tester.state<LoadDialogState<(RoomDesign?, bool, String?)>>(
+      find.byType(LoadDialog<(RoomDesign?, bool, String?)>),
     );
     expect(dialog.widget.tabs[dialog.tab].label, 'My rooms');
     expect(find.text('MY ROOMS 1'), findsOneWidget);

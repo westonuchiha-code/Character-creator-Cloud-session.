@@ -1,0 +1,584 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "The great hall",
+  "width": 80,
+  "depth": 68,
+  "cell": 0.5,
+  "height": 8.0,
+  "floor": "paving",
+  "walls": "dgRuinCourses",
+  "ceiling": "beams",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "right",
+      "at": 32,
+      "width": 3,
+      "style": "archway"
+    },
+    {
+      "id": "door2",
+      "kind": "door",
+      "wall": "left",
+      "at": 32,
+      "width": 3,
+      "style": "archway"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "back",
+      "at": 7,
+      "width": 2,
+      "style": "arch"
+    },
+    {
+      "id": "window2",
+      "kind": "window",
+      "wall": "back",
+      "at": 17,
+      "width": 2,
+      "style": "arch"
+    },
+    {
+      "id": "window3",
+      "kind": "window",
+      "wall": "back",
+      "at": 27,
+      "width": 2,
+      "style": "arch"
+    },
+    {
+      "id": "window4",
+      "kind": "window",
+      "wall": "back",
+      "at": 37,
+      "width": 2,
+      "style": "arch"
+    },
+    {
+      "id": "window5",
+      "kind": "window",
+      "wall": "back",
+      "at": 47,
+      "width": 2,
+      "style": "arch"
+    },
+    {
+      "id": "window6",
+      "kind": "window",
+      "wall": "back",
+      "at": 57,
+      "width": 2,
+      "style": "arch"
+    },
+    {
+      "id": "window7",
+      "kind": "window",
+      "wall": "back",
+      "at": 67,
+      "width": 2,
+      "style": "arch"
+    }
+  ],
+  "objects": [
+    {
+      "id": "dgPillar1",
+      "type": "dgPillar",
+      "x": 4,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar2",
+      "type": "dgPillar",
+      "x": 14,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar3",
+      "type": "dgPillar",
+      "x": 24,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar4",
+      "type": "dgPillar",
+      "x": 34,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar5",
+      "type": "dgPillar",
+      "x": 44,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar6",
+      "type": "dgPillar",
+      "x": 54,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar7",
+      "type": "dgPillar",
+      "x": 64,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar8",
+      "type": "dgPillar",
+      "x": 74,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillarBroken1",
+      "type": "dgPillarBroken",
+      "x": 2,
+      "z": 60,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgFallenBlocks1",
+      "type": "dgFallenBlocks",
+      "x": 8,
+      "z": 63,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgRubble1",
+      "type": "dgRubble",
+      "x": 3,
+      "z": 54,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "table1",
+      "type": "table",
+      "x": 9,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench1",
+      "type": "bench",
+      "x": 9,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "table2",
+      "type": "table",
+      "x": 29,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench2",
+      "type": "bench",
+      "x": 29,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "table3",
+      "type": "table",
+      "x": 49,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench3",
+      "type": "bench",
+      "x": 49,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "table4",
+      "type": "table",
+      "x": 69,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench4",
+      "type": "bench",
+      "x": 69,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench5",
+      "type": "bench",
+      "x": 27,
+      "z": 66,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench6",
+      "type": "bench",
+      "x": 39,
+      "z": 66,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bench7",
+      "type": "bench",
+      "x": 51,
+      "z": 66,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 77,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "crate2",
+      "type": "crate",
+      "x": 78,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "crate3",
+      "type": "crate",
+      "x": 77,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 78,
+      "z": 66,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant2",
+      "type": "plant",
+      "x": 2,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant3",
+      "type": "plant",
+      "x": 78,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant4",
+      "type": "plant",
+      "x": 78,
+      "z": 41,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant5",
+      "type": "plant",
+      "x": 78,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "shelf1",
+      "type": "shelf",
+      "x": 63,
+      "z": 67,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "shelf2",
+      "type": "shelf",
+      "x": 67,
+      "z": 67,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "shelf3",
+      "type": "shelf",
+      "x": 15,
+      "z": 67,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar9",
+      "type": "dgPillar",
+      "x": 76,
+      "z": 46,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar10",
+      "type": "dgPillar",
+      "x": 76,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar11",
+      "type": "dgPillar",
+      "x": 2,
+      "z": 46,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar12",
+      "type": "dgPillar",
+      "x": 2,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "battle": {
+    "party": [
+      {
+        "x": 8.0,
+        "z": -3.6
+      },
+      {
+        "x": 8.6,
+        "z": -1.2
+      },
+      {
+        "x": 8.6,
+        "z": 1.2
+      },
+      {
+        "x": 8.0,
+        "z": 3.6
+      }
+    ],
+    "enemies": [
+      {
+        "x": -3.6,
+        "z": -3.9
+      },
+      {
+        "x": -4.8,
+        "z": -1.3
+      },
+      {
+        "x": -4.8,
+        "z": 1.3
+      },
+      {
+        "x": -3.6,
+        "z": 3.9
+      }
+    ],
+    "camera": {
+      "position": [
+        -1.5,
+        5.6,
+        16.4
+      ],
+      "aim": [
+        -2.0,
+        3.0,
+        0.0
+      ],
+      "fov": 62.0
+    },
+    "backdrop": "hillsAndTrees",
+    "huge": {
+      "x": -11.0,
+      "z": 0.0
+    },
+    "vehicles": [
+      {
+        "x": 14.5,
+        "z": 11.5,
+        "turn": 270,
+        "width": 2.6,
+        "length": 5.5
+      }
+    ]
+  },
+  "marks": [
+    {
+      "kind": "start",
+      "x": 17.5,
+      "z": -0.5,
+      "facing": 270
+    },
+    {
+      "kind": "exit",
+      "x": 19.2,
+      "z": -0.5,
+      "facing": 90,
+      "to": "Hall door"
+    }
+  ]
+}

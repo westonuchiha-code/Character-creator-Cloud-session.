@@ -8,16 +8,25 @@ import 'package:app_shell/app_shell.dart' show runInBackground;
 import 'package:character_kit/facet.dart';
 import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
 
+import 'package:item_kit/item_kit.dart' show ItemModel;
+
 import '../effects_page.dart' show effectItems;
+import '../icons.dart';
+import '../items/item_controller.dart' show itemFromBytes;
+import '../items/item_render.dart' show buildItemJob;
 import '../library.dart' show characterFromBytes;
 import '../portraits.dart';
 import '../render.dart' show buildModelJob, facetPropsJob, gearGlbJob;
 import '../graphics_safety.dart';
+import '../weapons/weapon_controller.dart' show weaponBytes, weaponFromBytes;
+import '../weapons/weapon_render.dart' show buildWeaponJob;
 
 /// One file written beside a character's (or room's) .glb: [suffix]
 /// replaces `.glb` in its name; [role] says what it is: `prop` (a held
 /// prop its clips show), `weapon` (a weapon or shield it carries, in
-/// [slot]) or `skid` (a room's skid marks of set [slot]).
+/// [slot]), `skid` (a room's skid marks of set [slot]), `time` (a
+/// room at another time of day) or `car` (a car standing in a room as
+/// scenery, [slot] its object's id).
 typedef PackCompanion = ({
   String suffix,
   String role,
@@ -117,4 +126,50 @@ Future<Map<String, Uint8List>> packPortraitsOf(
   } finally {
     rig.dispose();
   }
+}
+
+/// The suffix that replaces `.glb` in an inventory icon's name: beside
+/// its thing, as an equip set's items have theirs (worn_icons.dart).
+const packIconSuffix = ' icon.png';
+
+/// The inventory icon (icons.dart: the picture the Weapon and Item
+/// Creators' "Make inventory icon" saves) of the weapon or item [design]
+/// in [look], as a PNG; null for a kind that has none. Drawn on this
+/// thread (the graphics need it), its model built off it.
+Future<Uint8List?> packIconOf(
+  String kind,
+  Uint8List design,
+  FacetLook look,
+) async {
+  final render = GraphicsSafety.stage(look);
+  switch (kind) {
+    case 'weapon':
+      final WeaponModel m = await runInBackground(
+        buildWeaponJob,
+        weaponFromBytes(design).toJson(),
+      );
+      return weaponIconPng(m, render);
+    case 'item':
+      final ItemModel m = await runInBackground(buildItemJob, (
+        itemFromBytes(design).toJson(),
+        look.index,
+      ));
+      return itemIconPng(m, render);
+  }
+  return null;
+}
+
+/// The weapons and shield the character [design] carries, by slot
+/// (`rightHand`, `leftArm`, `leftHand`), each as the Weapon Creator
+/// saves it (for its icon: [packIconOf]).
+Map<String, Uint8List> carriedWeaponDesigns(Uint8List design) {
+  final d = characterFromBytes(design);
+  return {
+    for (final (slot, w) in [
+      ('rightHand', d.rightHand),
+      ('leftArm', d.leftArm),
+      ('leftHand', d.leftHand),
+    ])
+      if (w != null) slot: Uint8List.fromList(weaponBytes(w)),
+  };
 }

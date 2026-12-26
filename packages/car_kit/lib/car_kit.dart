@@ -189,5 +189,6 @@ export 'src/window_fit.dart';
 export 'src/windows.dart';
 export 'src/racing_seats.dart' show carRacingSeats;
 export 'src/registry.dart';
+export 'src/room_car.dart';
 export 'src/seated_export.dart';
 export 'src/seating.dart';

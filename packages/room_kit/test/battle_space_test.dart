@@ -30,6 +30,9 @@ String? _taken(RoomDesign d, double x, double z, [double? y]) {
   return null;
 }
 
+double _far(BattleSpot a, BattleSpot b) =>
+    math.sqrt(math.pow(a.x - b.x, 2) + math.pow(a.z - b.z, 2));
+
 List<String> _problems(RoomDesign d) {
   final b = d.battle!;
   final out = <String>[];
@@ -42,10 +45,64 @@ List<String> _problems(RoomDesign d) {
       if (far < 0.6) out.add('${d.name}: spot $i on another');
     }
   }
+  // The huge enemy: off things for two metres across, apart from the
+  // party. A parked vehicle: its whole body off things and people. (A
+  // small room may have no such place: then each still stands on clear
+  // floor, and the page's warning counts it.)
+  final tight = math.min(d.widthM, d.depthM) < 16;
+  bool told(BattleSpot s, BattleSide side) {
+    final p = _taken(d, s.x, s.z);
+    if (p != null) out.add('${d.name}: ${side.name} $p');
+    return tight && battleSideSpotTaken(d, b, s, side);
+  }
+
+  if (b.huge case final h? when !told(h, BattleSide.huge)) {
+    for (final (dx, dz) in const [(0, 0), (1, 0), (-1, 0), (0, 1), (0, -1)]) {
+      final p = _taken(d, h.x + dx, h.z + dz);
+      if (p != null) out.add('${d.name}: the huge enemy $p');
+    }
+    for (final s in [...b.party, ...b.vehicles]) {
+      if (_far(s, h) < 1.8) out.add('${d.name}: the huge enemy on a spot');
+    }
+  }
+  for (final (i, v) in b.vehicles.indexed) {
+    if (told(v, BattleSide.vehicles)) continue;
+    final f = battleSideFacing(b, v, BattleSide.vehicles);
+    final (ax, az) = (math.sin(f), math.cos(f));
+    for (final along in const [-1.6, -0.8, 0.0, 0.8, 1.6]) {
+      for (final out0 in const [-0.7, 0.0, 0.7]) {
+        final x = v.x + ax * along + az * out0;
+        final z = v.z + az * along - ax * out0;
+        final p = _taken(d, x, z);
+        if (p != null) out.add('${d.name}: vehicle $i $p');
+        for (final s in all) {
+          if (_far(s, BattleSpot(x, z)) < 0.3) {
+            out.add('${d.name}: vehicle $i on someone');
+          }
+        }
+      }
+    }
+    for (final o in b.vehicles.skip(i + 1)) {
+      if (_far(v, o) < 1.7) out.add('${d.name}: vehicle $i on another');
+    }
+  }
   final (x, y, z) = battleCameraOf(d, b).position;
   final p = _taken(d, x, z, y);
   if (p != null) out.add('${d.name}: the camera $p');
   return out;
+}
+
+/// [d] with every spot of every kind, asked for in [order].
+RoomDesign _all(RoomDesign d, List<BattleSide> order) {
+  var b = d.battle!;
+  for (final side in order) {
+    for (var i = b.spotsOf(side).length; i < side.max; i++) {
+      final s = b.nextSpotOf(d, side);
+      if (s == null) break;
+      b = b.withSpots(side, [...b.spotsOf(side), s]);
+    }
+  }
+  return d.copyWith(battle: () => b);
 }
 
 RoomDesign _more(RoomDesign d) {
@@ -70,6 +127,26 @@ void main() {
       final more = _more(d);
       expect(_problems(more), isEmpty);
       expect(repairRoom(more).battle, more.battle);
+      // The huge enemy and the parked vehicles too, whichever was first.
+      for (final order in [
+        BattleSide.values,
+        BattleSide.values.reversed.toList(),
+      ]) {
+        final all = _all(d, order);
+        expect(_problems(all), isEmpty, reason: '$order');
+        expect(repairRoom(all).battle, all.battle);
+      }
+      // A place with its battle made for it: that one too, and what is
+      // added to it.
+      if (sample.battle case final made?) {
+        for (final side in BattleSide.values) {
+          for (final s in made.spotsOf(side)) {
+            expect(battleSideSpotTaken(sample, made, s, side), isFalse);
+          }
+        }
+        expect(_problems(sample), isEmpty);
+        expect(_problems(_all(sample, BattleSide.values)), isEmpty);
+      }
     });
   }
 
@@ -94,6 +171,22 @@ void main() {
       expect(d.buildings, hasLength(1), reason: t.name);
       d = d.copyWith(battle: () => RoomBattle.standard(d));
       expect(_problems(_more(d)), isEmpty);
+      expect(_problems(_all(d, BattleSide.values)), isEmpty);
+    }
+  });
+
+  test('sides turned to face along x: the huge enemy is still behind its '
+      'group, the vehicles behind the party', () {
+    const b = RoomBattle(
+      party: [BattleSpot(-3, -0.7), BattleSpot(-3, 0.7)],
+      enemies: [BattleSpot(3, -1), BattleSpot(3, 1)],
+    );
+    final all = _all(park.copyWith(battle: () => b), BattleSide.values);
+    expect(_problems(all), isEmpty);
+    expect(all.battle!.huge!.x, greaterThan(4.5));
+    expect(all.battle!.vehicles, hasLength(4));
+    for (final v in all.battle!.vehicles) {
+      expect(v.x, lessThan(-4.5));
     }
   });
 

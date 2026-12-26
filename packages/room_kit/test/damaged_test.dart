@@ -55,6 +55,7 @@ void main() {
     trackSample,
     interchangeSample,
     forestSample,
+    townStreetBattle,
     dungeonBuildings.first.rooms[1].design,
   ];
 
