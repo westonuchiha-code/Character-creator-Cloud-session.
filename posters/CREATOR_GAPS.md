@@ -58,3 +58,16 @@ What came up while making posters (the poster session's notes, not the owner's w
 - Posters that struggled for want of it: buttercup (hands on the glass), maroon sedan (both hands on the hood),
   four cars (sitting on the bonnet, hands resting), the abandoned window poster (arm over the door).
 - Not checked: whether the Character Creator already has parts of this beyond its moves.
+
+## Jaw underside pokes out past the neck in a simple head pose (owner, 2026-12-26)
+
+The owner's words: "What's this weird Jagged flesh piece here?"; "I'm not sure that issue should be something
+we are having with just a simple pose".
+
+Seen on the glance close-up (cast "Lima" base, hair `himeCut`, creators at main 08dbbd9). With the head tipped
+back only 8 degrees and the camera a little below the face (looking up about 5 degrees), the flat underside of
+the head shows as a sharp skin triangle behind the jaw, sticking out past the neck toward the hair. Turning the
+head harder (about 60 degrees between neck and head) also shears the neck into an angular wedge under the jaw.
+
+A plain look-up or look-over-the-shoulder should not show either. The poster only avoids it by keeping the
+camera level and the head upright. To see it: `posters/glance/pictures_test.dart` with `PITCH=0.08 HEAD=-8`.
