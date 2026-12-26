@@ -1475,7 +1475,12 @@ break), and it has four of its own: `extras.design.shape` holds `waist`,
 `extras.design.proportions` and `extras.design.tweaks`. The bust is two
 forms of its own, not a wider chest. Every body has the same mesh
 layout, picture and joints, so one picture, one hand set and every move
-work on all of them. Checked by
+work on all of them. Every move in the file is fitted to the body it is
+in: what is near the floor is kept on it, not under it (climbs, ledges
+and rides excepted: their floor is the game's), and the arms are kept
+off the trunk and thighs as this body measures. Checked by
+`apps/character_creator/test/realistic_floor_test.dart` (the moves in
+the file, corner by corner, against the floor),
 `packages/character_kit/test/realistic_ps2_test.dart` (the file read
 back: the meshes, the triangle budget, the faces and their seam, the hands, every hand shape
 on each side with its node, skin and visibility, the grip point in the

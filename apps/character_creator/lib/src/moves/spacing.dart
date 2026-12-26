@@ -27,7 +27,11 @@ import 'package:engine3d/engine3d.dart';
 class _Slab {
   _Slab(this.joint, this.rx, this.front, this.back, this.y0, this.y1);
   final String joint;
-  final double rx, front, back, y0, y1;
+  final double rx, front, back;
+  double y0, y1;
+
+  /// How square it is round: 2 an oval, more a box with round corners.
+  double square = 2;
 }
 
 class _Room {
@@ -54,6 +58,14 @@ class _Room {
 }
 
 final _rooms = Expando<_Room>();
+final _close = Expando<bool>();
+
+/// The body under [root] is measured closely before its arms are given
+/// room: for a figure of few corners, most of them shared between two
+/// joints (the low-poly realistic bodies). The base set's characters are
+/// many rounded pieces and are measured by the corners a joint has to
+/// itself; here those miss the hips' sides and half the waist.
+void measureClosely(Node root) => _close[root] = true;
 
 Map<String, Matrix4> _worlds(Node root) {
   final out = <String, Matrix4>{};
@@ -78,6 +90,8 @@ _Room _measure(Node root, Map<String, Matrix4> rest) {
   if (hips == null) return room;
   room.size = hips.getTranslation().y / 0.865;
   final byJoint = <String, List<Vector3>>{};
+  final close = _close[root] ?? false;
+  const trunk = ['hips', 'spine', 'chest'];
   for (final n in root.children) {
     final skin = n.skin;
     if (skin == null || n.mesh == null || n.name.contains('hair')) continue;
@@ -87,7 +101,20 @@ _Room _measure(Node root, Map<String, Matrix4> rest) {
       for (var k = 1; k < 4; k++) {
         if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
       }
-      if (skin.weights[v * 4 + best] < 0.55) continue;
+      if (skin.weights[v * 4 + best] < 0.55) {
+        if (!close) continue;
+        // Shared: the trunk's where at least half of it is.
+        var all = 0.0, most = -1;
+        for (var k = 0; k < 4; k++) {
+          final j = skin.joints[skin.jointIndices[v * 4 + k]].name;
+          final share = skin.weights[v * 4 + k];
+          if (share <= 0 || !trunk.contains(j)) continue;
+          all += share;
+          if (most < 0 || share > skin.weights[v * 4 + most]) most = k;
+        }
+        if (all < 0.495) continue;
+        best = most;
+      }
       final joint = skin.joints[skin.jointIndices[v * 4 + best]].name;
       (byJoint[joint] ??= []).add(
         Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]),
@@ -148,6 +175,29 @@ _Room _measure(Node root, Map<String, Matrix4> rest) {
         _part([for (final v in local) v.y], 0.97),
       ),
     );
+    if (close) {
+      // As square as holds nine in ten of its corners.
+      final slab = room.slabs.last;
+      for (final n in const [2.0, 2.4, 2.8, 3.2, 3.6, 4.0]) {
+        slab.square = n;
+        final out = local
+            .where((v) => v.x.abs() <= slab.rx * 1.02 && _round(slab, v) > 1.02)
+            .length;
+        if (out <= local.length * 0.1) break;
+      }
+    }
+  }
+  if (close) {
+    // Each part meets the next: no gap between two an arm could go in.
+    for (var i = 0; i + 1 < room.slabs.length; i++) {
+      final a = room.slabs[i], b = room.slabs[i + 1];
+      final ya = rest[a.joint]!.getTranslation().y;
+      final yb = rest[b.joint]!.getTranslation().y;
+      if (a.y1 + ya >= b.y0 + yb) continue;
+      final mid = (a.y1 + ya + b.y0 + yb) / 2;
+      a.y1 = mid - ya;
+      b.y0 = mid - yb;
+    }
   }
   final head = rest['head'];
   final headVerts = byJoint['head'];
@@ -164,6 +214,16 @@ _Room _measure(Node root, Map<String, Matrix4> rest) {
       ..headR = _part([for (final v in local) (v - c).length], 0.75);
   }
   return room;
+}
+
+/// How far out [q] is in [slab], [r] wider (1: on its surface).
+double _round(_Slab slab, Vector3 q, [double r = 0]) {
+  final a = slab.rx + r, b = (q.z >= 0 ? slab.front : slab.back) + r;
+  final n = slab.square;
+  if (n == 2) return math.sqrt(q.x * q.x / (a * a) + q.z * q.z / (b * b));
+  return math
+      .pow(math.pow(q.x.abs() / a, n) + math.pow(q.z.abs() / b, n), 1 / n)
+      .toDouble();
 }
 
 /// How deep a ball at [p] (radius [r]) is in each part of the body as
@@ -186,12 +246,19 @@ List<(String, double, Vector3)> _depths(
     final inY = math.min(q.y - (slab.y0 - rl), slab.y1 + rl - q.y);
     if (inY <= 0) continue;
     final a = slab.rx + rl, b = (q.z >= 0 ? slab.front : slab.back) + rl;
-    final g = math.sqrt(q.x * q.x / (a * a) + q.z * q.z / (b * b));
+    final g = _round(slab, q, rl);
     if (g >= 1) continue;
     final flat = math.sqrt(q.x * q.x + q.z * q.z);
+    final n1 = slab.square - 1;
     final dir = g < 1e-6
         ? Vector3(1, 0, 0)
-        : (Vector3(q.x / (a * a), 0, q.z / (b * b))..normalize());
+        : (n1 == 1
+              ? (Vector3(q.x / (a * a), 0, q.z / (b * b))..normalize())
+              : (Vector3(
+                  q.x.sign * math.pow(q.x.abs() / a, n1) / a,
+                  0,
+                  q.z.sign * math.pow(q.z.abs() / b, n1) / b,
+                )..normalize()));
     final depth =
         (g < 1e-6 ? a : flat * (1 / g - 1)) * (inY / rl).clamp(0.0, 1.0) * k;
     final n = m.transformed3(dir) - m.transformed3(Vector3.zero());

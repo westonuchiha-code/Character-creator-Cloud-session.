@@ -4,6 +4,7 @@
 // the move files are only read), on its own skinned shape, so the moves
 // that give the arms room from the body and place the hands measure this
 // body and not a cartoon's.
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart';
@@ -11,8 +12,9 @@ import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 
 import 'glb_moves.dart';
-import 'moves/moves_remix.dart' show rigSpecs;
+import 'moves/moves_remix.dart' show climbIds, rigSpecs;
 import 'moves/rig.dart';
+import 'moves/spacing.dart' show measureClosely;
 
 /// A skeleton of [body]'s joints with its skin on it (one mesh,
 /// `skin:body`, as the base set's rigs have theirs), for the moves to be
@@ -94,9 +96,178 @@ Character realisticRig(RealisticBody body) {
     liftRef: FacetCharacter.liftRef,
   );
   rigSpecs[rig] = body.spec;
+  measureClosely(root);
   return rig;
 }
 
 /// Move [id] baked for [rig] (a [realisticRig]) as a named animation, as
 /// every character's are (`bakeGlbClip`).
-FacetClip bakeRealisticClip(String id, Character rig) => bakeGlbClip(id, rig);
+FacetClip bakeRealisticClip(String id, Character rig) => bakeGlbClip(
+  id,
+  rig,
+  settle:
+      climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride')
+      ? null
+      : (clip) => keptOnFloor(clip, rig),
+);
+
+/// [clip] with nothing of the figure under the floor. The moves keep feet
+/// and knees on it by a shoe and a knee guessed from the ankle; this
+/// figure's own shoes, back, hands and head reach a few centimetres
+/// further. Read off its own skin, picture by picture: the hips go up as
+/// far as the lowest of it needs (into the lift and out of it over a few
+/// pictures, never in one), and a figure lying down or on its hands is
+/// first tipped by the few degrees that lay both its ends on the floor.
+/// (Not hanging from a ledge, nor on a board: those have no floor here.)
+AnimationClip keptOnFloor(AnimationClip clip, Character rig) {
+  final skinned = rig.root.children.firstWhere((n) => n.skin != null);
+  final skin = skinned.skin!, mesh = skinned.mesh!;
+  final hips = rig.joints['hips']!;
+  final d = clip.duration;
+  final n = math.max(2, (d * glbClipFps).ceil() + 1);
+  final times = Float32List.fromList([
+    for (var k = 0; k < n; k++) math.min(d, k / glbClipFps),
+  ]);
+  // Which end of the figure each corner is at.
+  const upper = {
+    'chest', 'neck', 'head', //
+    'upperArmL', 'lowerArmL', 'handL', 'upperArmR', 'lowerArmR', 'handR',
+  };
+  const lower = {'lowerLegL', 'lowerLegR', 'footL', 'footR'};
+  final count = mesh.vertexCount, per = skin.jointIndices.length ~/ count;
+  final end = Uint8List(count);
+  for (var v = 0; v < count; v++) {
+    var best = 0;
+    for (var k = 1; k < per; k++) {
+      if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
+    }
+    final j = skin.joints[skin.jointIndices[v * per + best]].name;
+    end[v] = upper.contains(j) ? 1 : (lower.contains(j) ? 2 : 0);
+  }
+  final was = {
+    for (final e in rig.joints.entries) e.key: e.value.rotation.clone(),
+  };
+  final at = hips.position.clone();
+  Map<Node, Matrix4> pose() {
+    final w = <Node, Matrix4>{};
+    for (final c in rig.root.children) {
+      c.visit(Matrix4.identity(), (n, m) => w[n] = m.clone());
+    }
+    skin.update(mesh, w[skinned]!, w);
+    return w;
+  }
+
+  // The lowest of each end ([1] upper, [2] lower) and of it all ([0]).
+  List<Vector3> lows() {
+    final out = [for (var i = 0; i < 3; i++) Vector3(0, double.infinity, 0)];
+    final p = mesh.positions;
+    for (var v = 0; v < count; v++) {
+      final y = p[v * 3 + 1];
+      if (y < out[0].y) out[0] = Vector3(p[v * 3], y, p[v * 3 + 2]);
+      final e = end[v];
+      if (e > 0 && y < out[e].y) out[e] = Vector3(p[v * 3], y, p[v * 3 + 2]);
+    }
+    return out;
+  }
+
+  final loop = clip.loop && n > 8;
+  // At least [v] everywhere, and no corner sharper than a few pictures.
+  List<double> soft(List<double> v) {
+    final m = loop ? n - 1 : n;
+    double get(List<double> a, int k) =>
+        a[loop ? (k % m + m) % m : k.clamp(0, m - 1)];
+    final most = [
+      for (var k = 0; k < m; k++)
+        [for (var j = -3; j <= 3; j++) get(v, k + j)].reduce(math.max),
+    ];
+    final out = [
+      for (var k = 0; k < m; k++)
+        [for (var j = -3; j <= 3; j++) get(most, k + j)]
+                .reduce((a, b) => a + b) /
+            7,
+    ];
+    return [...out, if (loop) math.max(out.first, v.last)];
+  }
+
+  const slack = 0.003;
+  final hipsAt = <Vector3>[], hipsTurn = <Quaternion>[];
+  final tips = List.filled(n, 0.0), axes = List.filled(n, Vector3.zero());
+  for (var k = 0; k < n; k++) {
+    clip.apply(math.min(times[k], d - 1e-7));
+    hipsAt.add(hips.position.clone());
+    hipsTurn.add(hips.rotation.clone());
+    final w = pose();
+    // Lying down or on its hands: the trunk near level.
+    final up = w[rig.joints['chest']!]!.getColumn(1).xyz..normalize();
+    final level = ((0.55 - up.y.abs()) / 0.2).clamp(0.0, 1.0);
+    if (level <= 0) continue;
+    final low = lows();
+    final a = low[1], b = low[2];
+    if (a.y >= -slack && b.y >= -slack || a.y > 0.03 || b.y > 0.03) continue;
+    final across = Vector3(a.x - b.x, 0, a.z - b.z);
+    final far = across.length;
+    if (far < 0.4) continue;
+    axes[k] = across.cross(Vector3(0, 1, 0))..normalize();
+    tips[k] = math.atan2(b.y - a.y, far) * level;
+  }
+  final tipped = tips.any((t) => t != 0);
+  if (tipped) {
+    // (one way round: about the axis of the most)
+    var most = 0;
+    for (var k = 0; k < n; k++) {
+      if (tips[k].abs() > tips[most].abs()) most = k;
+    }
+    final axis = axes[most];
+    final signed = [
+      for (var k = 0; k < n; k++) axes[k].dot(axis) < 0 ? -tips[k] : tips[k],
+    ];
+    for (var k = 0; k < n; k++) {
+      var sum = 0.0;
+      for (var j = -3; j <= 3; j++) {
+        sum += signed[(k + j).clamp(0, n - 1)];
+      }
+      hipsTurn[k] = (Quaternion.axisAngle(axis, sum / 7) * hipsTurn[k])
+        ..normalize();
+    }
+  }
+  final need = List.filled(n, 0.0);
+  for (var k = 0; k < n; k++) {
+    clip.apply(math.min(times[k], d - 1e-7));
+    hips.rotation = hipsTurn[k];
+    pose();
+    need[k] = math.max(0, -lows()[0].y - slack);
+  }
+  for (final e in was.entries) {
+    rig.joints[e.key]!.rotation = e.value;
+  }
+  hips.position = at;
+  if (!tipped && need.every((v) => v == 0)) return clip;
+  final lift = soft(need);
+  final travel = Float32List(n * 3), turn = Float32List(n * 4);
+  for (var k = 0; k < n; k++) {
+    final p = hipsAt[k];
+    travel.setAll(k * 3, [p.x, p.y + lift[k], p.z]);
+    var q = hipsTurn[k];
+    if (k > 0) {
+      final o = turn.sublist(k * 4 - 4, k * 4);
+      if (q.x * o[0] + q.y * o[1] + q.z * o[2] + q.w * o[3] < 0) {
+        q = Quaternion(-q.x, -q.y, -q.z, -q.w);
+      }
+    }
+    turn.setAll(k * 4, [q.x, q.y, q.z, q.w]);
+  }
+  return AnimationClip(
+    clip.name,
+    [
+      for (final c in clip.channels)
+        if (c.target != hips ||
+            c.path != AnimPath.translation &&
+                (!tipped || c.path != AnimPath.rotation))
+          c,
+      Channel(hips, AnimPath.translation, times, travel),
+      if (tipped) Channel(hips, AnimPath.rotation, times, turn),
+    ],
+    duration: d,
+    loop: clip.loop,
+  );
+}

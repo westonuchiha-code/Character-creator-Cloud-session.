@@ -316,7 +316,9 @@ Map<String, Quaternion> glbStand(FacetModel model, WeaponModel? rightHand) =>
 /// default that of the sword and the shield) ([use]: its group). [named]:
 /// the clip is the loadout's variant, named `<id>@<loadout>`. [bigRight]
 /// and [bigLeft]: how oversized the carried gear is ([carriedBigness]):
-/// held that much further out, as the stage holds it.
+/// held that much further out, as the stage holds it. [settle]: a last
+/// word on the clip as built for this figure, before anything is read off
+/// it (the realistic bodies' [keptOnFloor]).
 FacetClip bakeGlbClip(
   String id,
   Character rig, {
@@ -328,6 +330,7 @@ FacetClip bakeGlbClip(
   double bigRight = 0,
   double bigLeft = 0,
   Map<String, String>? handShapes,
+  AnimationClip Function(AnimationClip clip)? settle,
 }) {
   final m = gearMove(
     moveById(id)!,
@@ -337,7 +340,8 @@ FacetClip bakeGlbClip(
     bigRight: bigRight,
     bigLeft: bigLeft,
   );
-  final clip = buildClip(m, rig);
+  final built = buildClip(m, rig);
+  final clip = settle?.call(built) ?? built;
   final d = m.duration;
   final times = <double>[
     for (var k = 0; k / glbClipFps < d - 1e-6; k++) k / glbClipFps,
@@ -373,7 +377,7 @@ FacetClip bakeGlbClip(
     rig,
     times,
     loadout ?? loadoutOf(sword: sword, shield: shield),
-    brushSolved[clip],
+    brushSolved[built],
   );
   for (var k = 0; k < n; k++) {
     restPose(rig);

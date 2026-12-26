@@ -371,10 +371,12 @@ class Ps2Model {
     return d < 0 ? -to : to;
   }
 
-  // The seat and the hips' sides go a little with the thigh.
+  // The seat and the hips' sides go with the thigh, more the lower they
+  // are, down through the ring the legs begin at to the thigh itself
+  // (`_legWeight`): a ring that stayed with the hips between two that
+  // turn with the leg stood in or out of the outline as a notch.
   Map<int, double> _hipWeight(double y, double x) {
-    final k =
-        0.35 * rSmooth(f.hipsY, f.crotchY, y) * rSmooth(0.03, 0.1, x.abs());
+    final k = 0.5 * rSmooth(f.hipsY, _crotchY, y) * rSmooth(0.03, 0.1, x.abs());
     if (k <= 0) return {FJ.hips: 1};
     return {FJ.hips: 1 - k, (x > 0 ? FJ.upperLegL : FJ.upperLegL + 3): k};
   }
@@ -560,8 +562,9 @@ class Ps2Model {
         weight: (_) => {FJ.hips: 1},
         mark: 'under',
       );
-      row(hem - 0.045, jeans(hem - 0.045, 0.02), weight: (_) => {FJ.hips: 1});
-      row(_crotchY, jeans(_crotchY, 0.024), weight: (_) => {FJ.hips: 1});
+      for (final (y, ease) in [(hem - 0.045, 0.02), (_crotchY, 0.024)]) {
+        row(y, jeans(y, ease), weight: (p) => _hipWeight(p.$2, p.$1));
+      }
     } else {
       // The crop tank: the skin itself, a little off it, its hem
       // standing off; a bare waist; low jeans.
@@ -617,30 +620,48 @@ class Ps2Model {
         weight: (_) => {FJ.hips: 1},
         mark: 'jeans',
       );
-      for (final y in [hp - 0.043, hp - 0.073, hp - 0.099]) {
+      // (Towards the thighs the hips fill out at their corners, front and
+      // back, to where the two thighs are: an oval there is thinner than
+      // the legs under it and leaves a step in the outline.)
+      V3 thigh(V3 p, double ahead, double behind) {
+        final a = math.atan2(p.$1.abs(), p.$3) * 180 / math.pi;
+        final k = 1 + ahead * rBell(a - 47, 22) + behind * rBell(a - 143, 18);
+        return (p.$1 * k, p.$2, p.$3 * k);
+      }
+
+      for (final (y, ahead, behind) in [
+        (hp - 0.043, 0.0, 0.0),
+        (hp - 0.073, 0.015, 0.0),
+        (hp - 0.099, 0.045, 0.012),
+      ]) {
         row(
           y,
-          (deg) => hip(_seat(_skin(_seatDeg(deg), y, 0.008))),
+          (deg) =>
+              thigh(hip(_seat(_skin(_seatDeg(deg), y, 0.008))), ahead, behind),
           weight: (p) => _hipWeight(p.$2, p.$1),
         );
       }
       final b = _body(cr);
       row(
         _crotchY,
-        (deg) => hip(
-          _seat(
-            _ring(
-              _seatDeg(deg),
-              _crotchY,
-              b.w + 0.006,
-              b.zf + 0.004,
-              b.zb - 0.006,
-              b.zm,
-              2.5,
+        (deg) => thigh(
+          hip(
+            _seat(
+              _ring(
+                _seatDeg(deg),
+                _crotchY,
+                b.w + 0.006,
+                b.zf + 0.004,
+                b.zb - 0.011,
+                b.zm,
+                2.5,
+              ),
             ),
           ),
+          0.082,
+          0.025,
         ),
-        weight: (_) => {FJ.hips: 1},
+        weight: (p) => _hipWeight(p.$2, p.$1),
       );
     }
     // (Each side's corner is the other's twin.)
@@ -1150,11 +1171,19 @@ class Ps2Model {
     final full = f.female
         ? 1 + (0.03 + 0.06 * rBell(h - 0.24, 0.2)) * rSmooth(-0.05, 0.08, h)
         : 1.0;
+    // (Her chin comes forward to under the lips and her jaw climbs from
+    // it to the ear: level all the way back, with the chin behind the
+    // mouth, the side view is one heavy block.)
+    final chin = f.female ? 0.026 * rBell(h - 0.05, 0.075) * rBell(d, 32) : 0.0;
+    final jaw = f.female
+        ? 0.055 * rSmooth(25, 80, d.abs()) * rSmooth(150, 110, d.abs())
+        : 0.0;
     return (
       mid ? 0.0 : x * g * k * full,
-      f.chinY + h * k,
+      f.chinY + (h + jaw * rBell(h - 0.03, 0.11)) * k,
       f.headZ +
-          z * g * k * (z > 0 ? 1 + (full - 1) * 0.4 : 1) -
+          z * g * k * (z > 0 ? 1 + (full - 1) * 0.4 : 1) +
+          chin * k -
           (d == 0 ? 0.02 * k * rBell(h - 0.35, 0.07) : 0),
     );
   }
@@ -1322,7 +1351,14 @@ class Ps2Model {
             () {
               final deg = headDeg(j);
               final h = _lerp(capLine(deg), 0.965, s) + lift;
-              return c(_headAt(deg, h, off));
+              // (Hair combed back lies flat over the brow and the
+              // temples and is full behind.)
+              final full = hoodie || off < 0
+                  ? 1.0
+                  : 0.3 +
+                        0.2 * rSmooth(25, 90, deg.abs()) +
+                        0.5 * rSmooth(85, 150, deg.abs());
+              return c(_headAt(deg, h, off * full));
             }(),
         ];
         row.add(row.first);
@@ -1358,15 +1394,16 @@ class Ps2Model {
         crown(0.62, 1.055, -0.05);
         top = c((0, f.chinY + 1.085 * k, f.headZ - 0.07 * k));
       } else {
-        // Her hair: drawn back off the face, full round the head, its
-        // edge standing off the brow and the cheeks.
+        // Her hair: drawn back off the face. It starts flat on the skin
+        // (an edge standing off the brow reads as a cap's brim) and
+        // fills out over the head.
         ring(0, -0.014);
-        ring(0, 0.024);
-        ring(0.35, 0.04);
-        ring(0.7, 0.042);
-        ring(0.92, 0.036);
-        crown(0.7, 1.045, -0.05);
-        top = c((0, f.chinY + 1.09 * k, f.headZ - 0.06 * k));
+        ring(0, 0.004);
+        ring(0.25, 0.018);
+        ring(0.62, 0.03);
+        ring(0.95, 0.026);
+        crown(0.66, 1.055, -0.06);
+        top = c((0, f.chinY + 1.085 * k, f.headZ - 0.08 * k));
       }
       grid.add([for (var j = 0; j <= headCols; j++) top]);
       rowP.add(1.2);
@@ -1383,14 +1420,16 @@ class Ps2Model {
       double back(double h) => f.headZ + form.headShare(180, h).$2 * k;
       final grid = <List<int>>[];
       final rowP = <double>[];
-      final root = c((0, f.chinY + 0.8 * k, back(0.8) - 0.01));
+      // (Its root is inside the hair, so it comes out of it gathered.)
+      final root = c((0, f.chinY + 0.72 * k, back(0.72) + 0.01));
       grid.add([for (var j = 0; j <= 5; j++) root]);
       rowP.add(0.74);
       for (final (h, zc, r) in [
-        (0.72, back(0.72) - 0.055, 0.044),
-        (0.5, back(0.55) - 0.095, 0.062),
-        (0.22, back(0.5) - 0.095, 0.054),
-        (-0.06, back(0.45) - 0.065, 0.034),
+        (0.71, back(0.7) - 0.034, 0.02),
+        (0.62, back(0.6) - 0.074, 0.038),
+        (0.4, back(0.5) - 0.094, 0.05),
+        (0.12, back(0.5) - 0.084, 0.043),
+        (-0.1, back(0.45) - 0.058, 0.026),
       ]) {
         final row = <int>[
           for (var j = 0; j < 5; j++)

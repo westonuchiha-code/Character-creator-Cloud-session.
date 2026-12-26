@@ -1839,6 +1839,98 @@ void _energy(
   final placed = [for (final k in keys) (k.$1, k.$2)];
   final thrust = [for (final k in keys) (k.$1, k.$3)];
   Vector3 square(Vector3 v, Vector3 to) => (v - to * v.dot(to)).normalized();
+  // The left arm reaches across the belly to the ball. On a figure whose
+  // arms are short for its trunk (or its trunk deep) that would run
+  // through the body: there the ball is held further forward and the
+  // left elbow comes forward with it, [ahead] (0 to 1) of the way, just
+  // as far as its fore arm needs to pass before the body.
+  Vector3 poleOf(_Arm arm, double ahead) => arm == right
+      ? Vector3(-0.45, -0.1, -0.9)
+      : Vector3(
+          0.75 - 0.2 * math.min(ahead, 1),
+          -0.6,
+          0.3 + 0.9 * math.min(ahead, 1),
+        );
+  // (past 1 the arm is as good as straight and still in the body: the
+  // ball comes in towards the middle too, before the hip and not beside
+  // it)
+  Vector3 shift(double ahead) => Vector3(
+    0.12 * size * math.max(0, ahead - 1),
+    0,
+    0.2 * size * math.min(ahead, 1) + 0.08 * size * math.max(0, ahead - 1),
+  );
+  var ahead = 0.0;
+  final spine = joints['spine'];
+  if (mode == 'both' && spine != null) {
+    // (each row in the frame of the joint that carries it: the chest turns
+    // on the waist as the arms swing round to the hip)
+    final spineRest = rest[spine.name]!.getTranslation();
+    ({double y, double front, double side}) row(double y, Vector3 from) => (
+      y: y - from.y,
+      front:
+          _frontAt(root, arms, y, 0.06 * size, 0.05 * size, 0.1 * size) -
+          from.z,
+      side: -_rightSideAt(root, arms, y, 0.05 * size, -0.15 * size),
+    );
+    final trunk = [
+      (
+        spine.name,
+        [row(waist, spineRest), row((waist + chestRest.y) / 2, spineRest)],
+      ),
+      (
+        chest.name,
+        [
+          for (final up in [0.0, 0.08, 0.16])
+            row(chestRest.y + up * size, chestRest),
+        ],
+      ),
+    ];
+    final fore = left.thick(root, rest);
+    // How deep the fore arm (elbow to wrist) is in the trunk.
+    double into(Map<String, Matrix4> w) {
+      var deep = 0.0;
+      final elbow = left.elbowAt, way = left.foreWay;
+      for (final (part, rows) in trunk) {
+        final back = Matrix4.inverted(w[part]!);
+        for (var k = 0; k <= 8; k++) {
+          final p = back.transformed3(elbow + way * (left.l2 * k / 8));
+          final below = chestRest.y - spineRest.y;
+          if (part == chest.name ? p.y < 0 : p.y > below) continue;
+          var at = rows.first;
+          for (final r in rows) {
+            if (p.y >= r.y) at = r;
+          }
+          final a = at.side + fore * 0.8, b = at.front + fore * 0.8;
+          final x = p.x.abs() / a;
+          if (x >= 1) continue;
+          // (a chest is squarer round than an oval)
+          final edge = b * math.pow(1 - math.pow(x, 2.6), 1 / 2.6);
+          deep = math.max(deep, edge - p.z);
+        }
+      }
+      return deep;
+    }
+
+    for (var i = 0; i < count; i++) {
+      final t = left.cu.times[i];
+      if (_eased(placed, t) < 1 || _eased(thrust, t) > 0) continue;
+      clip.apply(t);
+      final w = _worlds(root);
+      while (ahead < 2) {
+        final at = w[hips.name]!.getTranslation() + cup + shift(ahead);
+        final nc = -across;
+        left.solve(
+          w,
+          at + across * ball - nc * thick,
+          poleOf(left, ahead),
+          null,
+        );
+        if (into(w) < 0.01 * size) break;
+        ahead += 0.05;
+      }
+    }
+    cup.add(shift(ahead));
+  }
   for (var i = 0; i < count; i++) {
     final t = left.cu.times[i];
     final e = _eased(placed, t);
@@ -1858,9 +1950,7 @@ void _energy(
           ? across * -s
           : Vector3(0.25, 0.75, 0.6).normalized();
       final pc = mode == 'both' ? at + across * (s * ball) : at - nc * ball;
-      final poleC = arm == right
-          ? Vector3(-0.45, -0.1, -0.9)
-          : Vector3(0.75, -0.6, 0.3);
+      final poleC = poleOf(arm, ahead);
       // (the fingers run on from the fore arm, as near as the palm lets)
       arm.solve(w, pc - nc * thick, poleC, null);
       final fc = square(arm.foreWay, nc);
