@@ -1,9 +1,12 @@
 // A greyed-out choice says why in full, on the smallest panel too: its
 // tile has room for two short lines only, and a finger or a controller
 // has no tooltip.
+import 'dart:io';
+
 import 'package:character_creator/src/row_panel.dart';
 import 'package:character_creator/src/rows.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -126,6 +129,70 @@ void main() {
     nav.activate(tester.element(find.byType(RowPanel)), rows(), 0);
     nav.setCell(1);
     await tester.pumpAndSettle();
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('gridNote')),
+        matching: find.text(long),
+      ),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('long names are whole on a wide panel', (tester) async {
+    const row = 'JRPG battle: enter, step out and flee';
+    const long =
+        'White pocket tee, black wide trousers, black embroidered '
+        'bucket hat, white mask';
+    final nav = PanelNav()..page = 'p';
+    addTearDown(nav.dispose);
+    List<PageRow> rows() => [
+      ChoiceRow(row, [
+        for (final (i, name) in ['Short', long].indexed)
+          Choice(name, selected: i == 0, pick: () {}),
+      ], grid: true),
+    ];
+    nav.source = rows;
+    await tester.runAsync(() async {
+      final font = FontLoader('Barlow');
+      for (final w in ['600', '700']) {
+        font.addFont(
+          Future.value(
+            ByteData.sublistView(
+              File('assets/fonts/Barlow-$w.ttf').readAsBytesSync(),
+            ),
+          ),
+        );
+      }
+      await font.load();
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Align(
+            alignment: Alignment.topLeft,
+            child: SizedBox(
+              width: 440,
+              height: 500,
+              child: ListenableBuilder(
+                listenable: nav,
+                builder: (_, _) =>
+                    RowPanel(nav: nav, rows: rows(), showCursor: true),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final name = tester.renderObject<RenderParagraph>(find.text(row));
+    expect(name.didExceedMaxLines, isFalse);
+    nav.activate(tester.element(find.byType(RowPanel)), rows(), 0);
+    nav.setCell(1);
+    await tester.pumpAndSettle();
+    final title = tester.renderObject<RenderParagraph>(
+      find.text(row.toUpperCase()),
+    );
+    expect(title.didExceedMaxLines, isFalse);
     expect(
       find.descendant(
         of: find.byKey(const Key('gridNote')),

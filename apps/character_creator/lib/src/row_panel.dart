@@ -774,11 +774,14 @@ class _RowPanelState extends State<RowPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                title.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Cc.head(widget.compact ? 16 : 22, color: Cc.amber),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  title.toUpperCase(),
+                  maxLines: 1,
+                  style: Cc.head(widget.compact ? 16 : 22, color: Cc.amber),
+                ),
               ),
               if (under != null)
                 Text(under, maxLines: 1, style: Cc.small(13, color: Cc.text)),
@@ -895,7 +898,7 @@ class _RowPanelState extends State<RowPanel> {
   /// name (null: the tile says it all).
   String? _saidOf(Choice c) => switch (c.note) {
     final note? => '${c.label}: $note',
-    null => widget.compact && c.label.length > 22 ? c.label : null,
+    null => c.label.length > (widget.compact ? 22 : 40) ? c.label : null,
   };
 
   Widget _picker(PickerLayer l, ColourRow r) {
@@ -1133,11 +1136,15 @@ class RowTile extends StatelessWidget {
       builder: (context, box) {
         // A narrow panel (the Retroid's): the name over the controls.
         final stacked = box.maxWidth < 330;
+        // (Beside the controls a long name has three smaller lines.)
+        final long = !stacked && r.label.length > 24;
         final label = Text(
           r.label,
-          maxLines: stacked ? 1 : 2,
+          maxLines: stacked ? 1 : (long ? 3 : 2),
           overflow: TextOverflow.ellipsis,
-          style: labelStyle,
+          style: long
+              ? labelStyle.copyWith(fontSize: compact ? 13 : 16, height: 1.1)
+              : labelStyle,
         );
         if (stacked) {
           return Padding(
