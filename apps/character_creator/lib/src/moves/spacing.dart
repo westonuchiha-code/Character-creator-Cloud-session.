@@ -52,7 +52,7 @@ class _Room {
   final legs = <_Slab>[];
   Vector3? headCentre;
   double headR = 0;
-  double arm = 0.035, hand = 0.08, thigh = 0.07, shin = 0.05;
+  double arm = 0.035, hand = 0.08, palm = 0.03, thigh = 0.07, shin = 0.05;
   double size = 1;
 
   /// What each point already overlaps standing (side, point, obstacle):
@@ -159,6 +159,7 @@ _Room _measure(Node root, Map<String, Matrix4> rest) {
   final handVerts = byJoint['handL'];
   if (hand != null && handVerts != null && handVerts.length > 5) {
     room.hand = _part([for (final v in handVerts) (v - hand).length], 0.9);
+    room.palm = _part([for (final v in handVerts) (v - hand).z.abs()], 0.9);
   } else {
     room.hand = 0.08 * s;
   }
@@ -438,13 +439,17 @@ List<(String, double, Vector3)> _depths(
 }
 
 /// The points of an arm that are kept clear, each with its radius: the
-/// elbow, along the fore arm, the wrist and the middle of the hand.
+/// elbow, along the fore arm, the wrist and the middle of the hand; with
+/// [open] (the way the hand points and the way it is wide, for a figure
+/// measured closely) both edges of the knuckles and of the finger tips
+/// too, wherever the wrist turns them.
 List<(Vector3, double)> _points(
   _Room room,
   Vector3 elbow,
   Vector3 wrist,
-  double gap,
-) {
+  double gap, [
+  _Open? open,
+]) {
   final along = wrist - elbow;
   final dir = along.normalized();
   return [
@@ -453,8 +458,37 @@ List<(Vector3, double)> _points(
     (elbow + along * 0.75, room.arm + gap),
     (wrist, room.arm + gap),
     (wrist + dir * (room.hand * 0.7), room.arm * 1.05 + gap),
+    if (open != null)
+      for (final edge in const [-1.0, 1.0]) ...[
+        (
+          wrist +
+              open.along * (room.hand * 0.55) +
+              open.across * (room.palm * 0.75 * edge),
+          room.arm * 0.6 + gap,
+        ),
+        (
+          wrist +
+              open.along * (room.hand * 0.92) +
+              open.across * (room.palm * 0.6 * edge),
+          room.arm * 0.4 + gap,
+        ),
+      ],
   ];
 }
+
+/// The way a hand points, from its wrist to its tips, and the way it is
+/// wide.
+typedef _Open = ({Vector3 along, Vector3 across});
+
+_Open _openOf(Matrix4 hand) => (
+  along: -hand.getColumn(1).xyz.normalized(),
+  across: hand.getColumn(2).xyz.normalized(),
+);
+
+_Open _turned(_Open o, Quaternion q) => (
+  along: _about(o.along, Vector3.zero(), q),
+  across: _about(o.across, Vector3.zero(), q),
+);
 
 /// Notes what the arms already overlap when the figure just stands.
 void _standing(_Room room, Map<String, Matrix4> rest) {
@@ -465,7 +499,8 @@ void _standing(_Room room, Map<String, Matrix4> rest) {
     final e = rest['lowerArm$side']?.getTranslation();
     final w = rest['hand$side']?.getTranslation();
     if (e == null || w == null) continue;
-    for (final (i, (p, r)) in _points(room, e, w, gap).indexed) {
+    final f = room.legs.isEmpty ? null : _openOf(rest['hand$side']!);
+    for (final (i, (p, r)) in _points(room, e, w, gap, f).indexed) {
       for (final (part, depth, out) in _depths(room, rest, p, r, head: true)) {
         // (a leg measured close is as thick as it is: only the gap the arm
         // keeps is forgiven, not its way into the leg)
@@ -493,7 +528,8 @@ void _standing(_Room room, Map<String, Matrix4> rest) {
     final e = w['lowerArm$side']?.getTranslation();
     final h = w['hand$side']?.getTranslation();
     if (e == null || h == null) continue;
-    for (final (k, (p, r)) in _points(room, e, h, 0).indexed) {
+    final open = room.legs.isEmpty ? null : _openOf(w['hand$side']!);
+    for (final (k, (p, r)) in _points(room, e, h, 0, open).indexed) {
       for (final (part, depth, out) in _depths(
         room,
         w,
@@ -576,8 +612,10 @@ bool spaceArms(
     return false;
   }
   final gap = 0.012 * room.size;
-  List<(Vector3, double)> points(Vector3 elbow, Vector3 wrist) =>
-      _points(room!, elbow, wrist, gap);
+  List<(Vector3, double)> points(Vector3 elbow, Vector3 wrist, [_Open? f]) =>
+      _points(room!, elbow, wrist, gap, f);
+  // (Where a hand is placed it is where it belongs.)
+  final tips = slack == 0 && room.legs.isNotEmpty;
   _standing(room, rest);
   var changed = false;
   final loop = clip.loop && count > 2;
@@ -632,6 +670,7 @@ bool spaceArms(
       final shoulder = w['upperArm$side']!.getTranslation();
       var elbow = w['lowerArm$side']!.getTranslation();
       var wrist = w['hand$side']!.getTranslation();
+      var open = tips ? _openOf(w['hand$side']!) : null;
       var cs = Quaternion.identity(), cf = Quaternion.identity();
       var bestCs = cs, bestCf = cf, best = double.infinity;
       // The other fore arm and hand: an arm given room from the body is
@@ -650,7 +689,7 @@ bool spaceArms(
       final posed =
           touching[(side, i)] ??
           [
-            for (final (p, r) in points(elbow, wrist))
+            for (final (p, r) in points(elbow, wrist, open))
               math.max(0.0, inOther(p, r).$1),
           ];
       // (folded arms: one near enough to be pushed into the other)
@@ -662,7 +701,7 @@ bool spaceArms(
         var worst = 0.003 * room.size;
         Vector3? out, where;
         var which = 0;
-        for (final (k, (p, r)) in points(elbow, wrist).indexed) {
+        for (final (k, (p, r)) in points(elbow, wrist, open).indexed) {
           for (final (part, depth, normal) in _depths(
             room,
             w,
@@ -706,6 +745,7 @@ bool spaceArms(
           elbow = _about(elbow, shoulder, s);
           wrist = _about(wrist, shoulder, s);
           where = _about(where, shoulder, s);
+          if (open != null) open = _turned(open, s);
           cs = s * cs;
           cf = s * cf;
         }
@@ -713,6 +753,7 @@ bool spaceArms(
           final e = turn(elbow, 0.7, 0.12);
           if (e != null) {
             wrist = _about(wrist, elbow, e);
+            if (open != null) open = _turned(open, e);
             cf = e * cf;
           }
         }
