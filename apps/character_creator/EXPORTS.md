@@ -56,6 +56,63 @@ Things that catch people out:
 - Exporting a pack again never writes over the first: the new folder is
   `<pack> 2`. Point the game at the newest.
 
+## Start here for a racing game
+
+A working example that loads a pack and puts a full grid on a track, by
+day, dusk and night, breaks a car, blows it up, lifts one in a garage and
+fills a road with traffic, from the files alone, is in `tool/test_drive/`
+(`race_game.dart` is the loader, `race_play_test.dart` the scenes).
+
+| To do this | Read |
+|------------|------|
+| find every file | **Game pack**: load `pack.json` first. A pack with a car in it also has every racing and fire effect and the rigs that lay them on a car, unticked |
+| stand a car on the road and drive it | **Cars: `<name>.glb`**: the wheels (`extras.wheel`, `radius`, `steer`, `drive`) roll about their X and the front ones turn about Y; how far a wheel may rise is its `room` (Cars: Tyres); weight, power and drive in `gameData` |
+| sit a driver in it | **Car seats** in the character section: put the character under the car at the seat's `root`, play its `clip`, swap to its `hairMesh`, move the seat by `cushionMove`. Then **Driver moves** (leaning, looking back, throwing, spinning out) |
+| open doors, the bonnet, the boot | every node with `extras.opens`: turn it about `axis` by `openAngle` (or move it by `slide`); show `bay.node` while `bay.shownWhenOpen` is open |
+| lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights` |
+| dents, broken glass, popped tyres | **Cars: Damage**, **Cars: Tyres**: show the nodes of the stage wanted, hide the part's others |
+| throw parts off in a crash | **Cars: Parts that come off** |
+| tyre smoke, spray, sparks, nitro, engine smoke, a wreck | **Cars: Racing seats** says where, **Racing rigs** (in Effects) what and how to draw the cards |
+| fire on a car | **Cars: Fire seats** and the `fire_rig_*` files |
+| tyre marks | **Skid marks**: by the ground's material and the tyre's `tread` |
+| a race track | **Track kit**: start grid, checkpoints, laps, a racing line for AI cars, respawns, ramps, jumps, boosts, barriers. The road to drive on is every node whose `trackPart` is `surface`: the flat stretches and the raised ones are separate nodes |
+| roads with traffic | **Roads and traffic**: each lane's `points` in the order its traffic drives |
+| day, dusk and night | the area's file for each time (Picking between the versions a file ships), then the rule below for the cars |
+| a sky | **The sky**: keep `area_sky` round the camera, scaled to fit inside its draw distance |
+| speedo, map, laps, position | **Racing HUD** (exported from the Game UI screen, not in the game pack): `racing_hud.json` first, then a style's `layout` |
+| a garage or a repair shop | **The garage set and the auto shop**: the lift's `pads` and `slide`, each bay's shut, open and lit door |
+| which people suit which car | **Fit markers** and `fit_profiles/racing.json` |
+
+**Cars and people at night.** An area's light is baked into each time's
+own file, but a car or a person is exported once, in daylight. Put into a
+night area as it is, it glows. So multiply its materials' colour, each of
+red, green and blue on its own, by
+
+    (ambient + sun / 2) of the time it is now
+    ------------------------------------------
+    (ambient + sun / 2) of `day`
+
+with `ambient` and `sun` (`#RRGGBB`) from the area's
+`extras.timeOfDay.looks`. By night that comes to about `#363A4B`, at dusk
+`#9A8176`. Leave what shines as it is: lit lamps (`car lit`, `cabin lit`),
+glows, effects. Glass keeps its colour, and its `clear` numbers `cover`,
+`edge` and `shine` are multiplied by the same share. Near a street lamp or
+in a lit bay add that light on top (an object's `logic.light`; the file's
+`lightPools.lights` lists the ones that are on). A game that lights its
+cars with real lights instead uses `ambient` and `sun` for them.
+
+Things that catch people out:
+
+- A headlamp's `litNode` makes the lamp shine; it throws no light on the
+  road. A game that wants the beam puts a spotlight at the lamp's
+  `position` along its `direction` (`gameData.lights`), under the car's
+  node.
+- `door.right` is the door on its hinge with everything on it;
+  `door.right.panel` is only its good panel, one of the damage stages.
+  Turn the first, never hide it.
+- The rigs move with the car, but what they leave behind (`trails`) stays
+  where it was dropped.
+
 ## Picking between the versions a file ships
 
 The creators never decide what belongs to how a game plays or looks
@@ -611,6 +668,14 @@ same by move id (`held`, `stowed`), and a variant `<move>@<loadout>`
 has the flag of its loadout. (A file from before this has no `gear`:
 treat as `held`.) Test: `test/gear_flag_test.dart`.
 
+**On the floor.** `ko`, `koLying`, `dead`, `revive`, `sleep`, `lie`,
+`getUp` and `sadKneel` are put on the floor by the character's own skin,
+frame by frame, for its size and clothes: lying, the back or chest, the
+arms and the legs touch y = 0 (thick hair and a hat give up to about
+12 cm), and `ko` ends in the pose `koLying` and `revive` start in. A game
+needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
+joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
+
 **Root motion** (field moves, `moves/moves_remix.dart`). A looping
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
 the game moves the root along +Z (negative: backwards), measured off a
@@ -668,14 +733,6 @@ ledge, rope or wall there. Stairs need no clip: `walk` with foot IK. Weapons
 while walking: `walk`, `run` and `idle` have no `@<loadout>` variants
 and are `gear: stowed`: the stage puts the gear away for them, so a game
 does too (see "Gear held or stowed").
-**On the floor.** `ko`, `koLying`, `dead`, `revive`, `sleep`, `lie`,
-`getUp` and `sadKneel` are put on the floor by the character's own skin,
-frame by frame, for its size and clothes: lying, the back or chest, the
-arms and the legs touch y = 0 (thick hair and a hat give up to about
-12 cm), and `ko` ends in the pose `koLying` and `revive` start in. A game
-needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
-joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
-
 
 **Vape magic** (`moves/moves_vape.dart`). With a vape wand (loadout
 `vape`) the magic attack, healing and summons are vape spells: the wand
@@ -2778,9 +2835,9 @@ data read back from the `.glb`). Review sheet:
 
 ### Cars: Parts that come off
 
-`extras.racing.breakOff` lists the pieces a wreck can throw off the car,
+`extras.racing.breakOff.pieces` lists the pieces a wreck can throw off the car,
 each its own nodes in the file, so a game tears them off and throws them
-as bodies of their own (master list 10l):
+as bodies of their own (master list 10l; `breakOff.how` says it in short):
 
 | key | meaning |
 |---|---|
@@ -6151,7 +6208,7 @@ is added to the folder's name rather than writing into another).
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
   paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
   energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
-  lighting/lighting.json, shadow_blots.png      (every pack: the lighting set; the suite's EXPORTS.md, Lighting)
+  lighting/lighting.json, shadow_blots.png      (every pack: the lighting set: the EXPORTS.md in the repo's top folder, Lighting)
   equip/<name> equip/equip.json and its files   (equip sets)
 ```
 
@@ -6171,7 +6228,7 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
 | `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
 | `energy` | (when it holds a character, or "Every effect" is ticked) `{file, bytes, files}`: `energy/energy_attacks.json` and every file of `energy/` (path: bytes); see Energy attacks |
-| `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the suite's `EXPORTS.md`, Lighting |
+| `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the `EXPORTS.md` in the repo's top folder, Lighting |
 | `fitProfiles` | (when it holds a character or a car) `[{profile, file, bytes}]`: each fit profile's file (`fit_profiles/racing.json`; see Fit markers) |
 
 Each entry of `things`:

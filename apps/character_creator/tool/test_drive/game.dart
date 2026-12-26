@@ -120,7 +120,9 @@ class Place {
     glb.node.visit(Matrix4.identity(), (n, w) {
       final m = n.mesh;
       if (m == null) return;
-      if (n.layer >= 0 && !_walk.hasMatch(n.name)) return;
+      // (A track's raised stretches are solid nodes: `trackPart` says.)
+      final track = glb.nodeExtras[n.name]?['trackPart'] == 'surface';
+      if (n.layer >= 0 && !track && !_walk.hasMatch(n.name)) return;
       if (n.name.contains('backdrop') || n.name.startsWith('sky')) return;
       for (var t = 0; t + 2 < m.indices.length; t += 3) {
         final p = [
@@ -426,6 +428,7 @@ Camera lookAt(Vector3 from, Vector3 to, {double fov = 45}) {
 class Stage {
   Stage(this.out);
   final String out;
+  static const _far = 260.0;
   Place? place;
   final actors = <Actor>[];
   final extra = <Node>[];
@@ -448,6 +451,15 @@ class Stage {
     final sky = colour(e['sky'], outdoor ? 0xFF7FB2D8 : 0xFF14141C);
     final scene = Scene(sky: sky, fogColor: sky, fogNear: 200, fogFar: 400);
     if (place != null) scene.root.add(place!.glb.node);
+    // The sky stays round the camera, inside what it can see
+    // (EXPORTS.md, The sky).
+    if (place?.glb.byName['area_sky'] case final dome?) {
+      dome
+        ..position = cam.position.clone()
+        ..scale = Vector3.all(
+          _far * 0.74 / num_(asJson(e['skyThings'])['radius'], 1),
+        );
+    }
     for (final a in actors) {
       scene.root.add(a.root);
     }
@@ -455,7 +467,7 @@ class Stage {
     fx.whereType<Node>().forEach(scene.root.add);
     final o = RenderOptions(
       fog: false,
-      drawDistance: 150,
+      drawDistance: _far,
       lowRes: ps1 ? 240 : 0,
       wobble: false,
     );

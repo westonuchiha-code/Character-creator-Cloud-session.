@@ -18,3 +18,21 @@ is in the app. Run in `apps/character_creator`, with one `OUT` folder:
 
 Exporting twice into one `OUT` writes `Drive 2` beside the first pack;
 `pack_at.txt` names the newest, and steps 2 and 3 read that one.
+
+## The racing game
+
+The same for a racing game, with an `OUT` folder of its own:
+
+1. `flutter test tool/test_drive/race_pack_test.dart --dart-define=OUT=<dir>`
+   writes every car body, two drivers, a race track at each time of day,
+   roads, a street with an auto shop, a garage and two racing HUD styles
+   (about 2 minutes).
+2. `flutter test --enable-impeller --enable-flutter-gpu tool/test_drive/race_play_test.dart --dart-define=OUT=<dir>`
+   checks the track's grid, respawns and driving lines against its ground
+   and draws every car shut and open with a driver, the grid by day, dusk
+   and night with a HUD, the ramps and the jump, tyre marks, damage, every
+   kind of racing effect, a fire, a wreck, the lift, the auto shop and
+   traffic into `<dir>/shots/`. Look at the pictures.
+
+`race_game.dart` is the racing side: the car, its driver, its effects and
+the HUD, on top of `game.dart`.
