@@ -49,6 +49,7 @@ class PlainKind {
 /// The plain families: id, label, what one is called.
 const plainFamilies = <(String, String, String)>[
   ('cure', 'Healing & cures', 'Cure'),
+  ('supply', 'Repairs & supplies', 'Supply'),
 ];
 
 bool isPlainFamily(String family) => plainFamilies.any((f) => f.$1 == family);
@@ -350,18 +351,256 @@ const plainKinds = <PlainKind>[
   ], note: 'Sealed glass: snap the neck'),
   // ---------------------------------------------------------- supplies
   // c: body, lid, handle, latches (a fifth: moulded plastic, not steel).
+  PlainKind('toolbox', 'Toolbox', 'supply', 'repair', 'metal', [
+    PlainWay('red', 'Shop red', [0xFFC8342E, 0xFFC8342E, _steel, _steel]),
+    PlainWay('blue', 'Hammered blue', [
+      0xFF2D5FA8,
+      0xFF2D5FA8,
+      0xFF2D2A33,
+      _steel,
+    ]),
+    PlainWay('army', 'Army green', [
+      0xFF5A6A3A,
+      0xFF5A6A3A,
+      0xFF3A3A36,
+      0xFF3A3A36,
+    ]),
+    PlainWay('plastic', 'Yellow and black plastic', [
+      0xFF2D2A33,
+      0xFFF2C81E,
+      0xFFF2C81E,
+      0xFFF2C81E,
+      1,
+    ]),
+    PlainWay('grape', 'Grape and lime plastic', [
+      0xFF7A3FD9,
+      0xFFA8E61D,
+      0xFFA8E61D,
+      0xFFF2E26B,
+      1,
+    ]),
+  ], note: 'A steel hand toolbox with a ridged lid'),
   // c: steel, dipped grip (the steel's own colour: none).
+  PlainKind(
+    'wrench',
+    'Wrench',
+    'supply',
+    'repair',
+    'metal',
+    [
+      PlainWay('chrome', 'Chrome', [0xFFC8CDD6, 0xFFC8CDD6]),
+      PlainWay('black', 'Black oxide', [0xFF4A4A52, 0xFF4A4A52]),
+      PlainWay('red', 'Red grip', [0xFFB9BEC6, 0xFFD23A2E]),
+      PlainWay('lime', 'Lime grip', [0xFF8A8D93, 0xFFA8E61D]),
+      PlainWay('old', 'Old and rusty', [0xFF6A5A4A, 0xFF6A5A4A]),
+    ],
+    note: 'Open jaw one end, ring the other',
+    rests: 'side',
+  ),
   // c: base, lid, picture, latch and spanner.
+  PlainKind('repairKit', 'Repair kit', 'supply', 'repair', 'plastic', [
+    PlainWay('orange', 'Orange', [0xFF2D2A33, 0xFFFF7A1A, _white, 0xFF2D2A33]),
+    PlainWay('blue', 'Blue', [0xFF2E3A6E, 0xFF3D7BD9, 0xFFF2E26B, _white]),
+    PlainWay('clear', 'Clear lid', [
+      0xFF2D2A33,
+      0xFFBFE8FF,
+      _white,
+      0xFFFF7A1A,
+    ], clear: true),
+    PlainWay('lime', 'Clear lime lid', [
+      0xFF7A3FD9,
+      0xFFA8E61D,
+      _white,
+      0xFFF2E26B,
+    ], clear: true),
+  ], note: 'A flat case: patches, glue, a small tool'),
   // c: can, cap, handle bars, label (a fifth: moulded plastic).
+  PlainKind('fuelCan', 'Fuel can', 'supply', 'fuel', 'metal', [
+    PlainWay('red', 'Red', [0xFFC8342E, 0xFF2D2A33, 0xFFC8342E, 0xFFF2E26B]),
+    PlainWay('olive', 'Olive', [
+      0xFF5A6A3A,
+      0xFF3A3A36,
+      0xFF5A6A3A,
+      0xFFE8E0C0,
+    ]),
+    PlainWay('yellow', 'Yellow', [
+      0xFFF2C81E,
+      0xFF2D2A33,
+      0xFFF2C81E,
+      0xFF2D2A33,
+    ]),
+    PlainWay('blue', 'Blue plastic', [
+      0xFF2D6BD9,
+      _white,
+      0xFF2D6BD9,
+      _white,
+      1,
+    ]),
+  ], note: 'A 20 litre can: pressed sides, three carry bars'),
   // c: bottle, label, print, cap.
+  PlainKind('oilBottle', 'Oil bottle', 'supply', 'oil', 'plastic', [
+    PlainWay('gold', 'Black and gold', [
+      0xFF2D2A33,
+      0xFFD9A93D,
+      0xFF2D2A33,
+      0xFFD9A93D,
+    ]),
+    PlainWay('red', 'Red and white', [0xFFC8342E, _white, 0xFFC8342E, _white]),
+    PlainWay('teal', 'Teal and yellow', [
+      0xFF1FA39A,
+      0xFFF2E26B,
+      0xFF7A3FD9,
+      0xFFF2E26B,
+    ]),
+    PlainWay('silver', 'Silver and blue', [
+      0xFFB9BEC6,
+      0xFF2D5FA8,
+      _white,
+      0xFF2D2A33,
+    ]),
+  ], note: 'A litre of motor oil, its neck to one side'),
   // c: can, spout and lever.
+  PlainKind('oiler', 'Oil can', 'supply', 'oil', 'metal', [
+    PlainWay('copper', 'Copper', [0xFFC8703A, 0xFFD9A93D]),
+    PlainWay('red', 'Red', [0xFFC8342E, _steel]),
+    PlainWay('green', 'Green', [0xFF2CA05A, 0xFFD9A93D]),
+    PlainWay('brass', 'Brass', [0xFFD9A93D, _steel]),
+  ], note: 'A thumb-pump oiler with a long spout'),
   // c: case, top, label, print and cell caps.
+  PlainKind('carBattery', 'Car battery', 'supply', 'power', 'plastic', [
+    PlainWay('black', 'Black and red', [
+      0xFF2D2A33,
+      0xFFC8342E,
+      0xFFF2E26B,
+      0xFF2D2A33,
+    ]),
+    PlainWay('white', 'White and blue', [
+      0xFFE8E6DD,
+      0xFF2D5FA8,
+      0xFF2D5FA8,
+      _white,
+    ]),
+    PlainWay('green', 'Green and yellow', [
+      0xFF1E6E40,
+      0xFFF2C81E,
+      _white,
+      0xFF1E6E40,
+    ]),
+    PlainWay('grape', 'Grape and orange', [
+      0xFF4A2E8A,
+      0xFFFF7A1A,
+      0xFF2D2A33,
+      0xFFFF7A1A,
+    ]),
+  ], note: 'Twelve volts: two posts, six cell caps'),
   // c: wrap, top band, print.
+  PlainKind('cell', 'Battery cell', 'supply', 'power', 'metal', [
+    PlainWay('copper', 'Black and copper', [
+      0xFF2D2A33,
+      0xFFC8703A,
+      0xFFF2E26B,
+    ]),
+    PlainWay('volt', 'Yellow', [0xFFF2C81E, 0xFF2D2A33, 0xFF2D2A33]),
+    PlainWay('lime', 'Lime and silver', [0xFFA8E61D, 0xFFB9BEC6, 0xFF2D2A4A]),
+    PlainWay('pink', 'Pink and cyan', [0xFFFF3EA5, 0xFF19D3F0, _white]),
+  ], note: 'A fat torch battery'),
   // c: card, bands, brass, bullet.
+  PlainKind('bulletBox', 'Box of bullets', 'supply', 'ammo', 'card', [
+    PlainWay('buff', 'Buff and red', [
+      0xFFD9C8A0,
+      0xFFB02E26,
+      0xFFD9A93D,
+      0xFFC8703A,
+    ]),
+    PlainWay('green', 'Green and yellow', [
+      0xFF2E5A3A,
+      0xFFF2C81E,
+      0xFFD9A93D,
+      0xFF8A8D93,
+    ]),
+    PlainWay('black', 'Black and gold', [
+      0xFF2D2A33,
+      0xFFD9A93D,
+      0xFFD9A93D,
+      0xFFC8703A,
+    ]),
+    PlainWay('blue', 'Blue and white', [
+      0xFF2D5FA8,
+      _white,
+      0xFFB9BEC6,
+      0xFFC8703A,
+    ]),
+  ], note: 'Its tray pulled out a little'),
   // c: hull, brass, print.
+  PlainKind('shell', 'Shotgun shell', 'supply', 'ammo', 'plastic', [
+    PlainWay('red', 'Red', [0xFFC8342E, 0xFFD9A93D, 0xFFF2E26B]),
+    PlainWay('green', 'Green', [0xFF2CA05A, 0xFFD9A93D, _white]),
+    PlainWay('blue', 'Blue', [0xFF2D6BD9, 0xFFB9BEC6, _white]),
+    PlainWay('black', 'Black', [0xFF2D2A33, 0xFFD9A93D, 0xFFFF7A1A]),
+  ], note: 'One shell, standing'),
   // c: case, bullet, tip.
+  PlainKind('cartridge', 'Rifle round', 'supply', 'ammo', 'metal', [
+    PlainWay('brass', 'Brass and copper', [0xFFD9A93D, 0xFFC8703A, 0xFFC8703A]),
+    PlainWay('tracer', 'Red tip', [0xFFD9A93D, 0xFFC8703A, 0xFFE8304E]),
+    PlainWay('steel', 'Steel, black tip', [0xFF8A8D93, 0xFFC8703A, 0xFF2D2A33]),
+    PlainWay('silver', 'Silver, blue tip', [
+      0xFFC8CDD6,
+      0xFFB9BEC6,
+      0xFF2D9BFF,
+    ]),
+  ], note: 'One round, standing'),
   // c: case, bullet, tip, links.
+  PlainKind(
+    'ammoBelt',
+    'Ammo belt',
+    'supply',
+    'ammo',
+    'metal',
+    [
+      PlainWay('brass', 'Brass', [
+        0xFFD9A93D,
+        0xFFC8703A,
+        0xFFC8703A,
+        0xFF3A3A40,
+      ]),
+      PlainWay('tracer', 'Red tips', [
+        0xFFD9A93D,
+        0xFFC8703A,
+        0xFFE8304E,
+        0xFF3A3A40,
+      ]),
+      PlainWay('steel', 'Steel', [
+        0xFF8A8D93,
+        0xFFC8703A,
+        0xFF2D2A33,
+        0xFF5A6A3A,
+      ]),
+    ],
+    note: 'Eleven linked rounds',
+    rests: 'side',
+  ),
   // c: warhead, band and fins, print, tube.
+  PlainKind('rocket', 'Rocket', 'supply', 'ammo', 'metal', [
+    PlainWay('olive', 'Olive', [
+      0xFF5A6A3A,
+      0xFFF2C81E,
+      0xFFE8E0C0,
+      0xFF4A5632,
+    ]),
+    PlainWay('white', 'White and red', [_white, 0xFFD23A2E, _ink, 0xFFE8E6DD]),
+    PlainWay('grey', 'Grey and blue', [
+      0xFF8A8D93,
+      0xFF2D6BD9,
+      _white,
+      0xFF6E6E78,
+    ]),
+    PlainWay('orange', 'Orange and black', [
+      0xFFFF7A1A,
+      0xFF2D2A33,
+      _white,
+      0xFF2D2A33,
+    ]),
+  ], note: 'Stands on its fins'),
 ];
 
 Iterable<PlainKind> plainKindsOf(String family) =>

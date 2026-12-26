@@ -1579,7 +1579,7 @@ Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
 Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
-Healing & cures.**
+Healing & cures, Repairs & supplies.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -1641,6 +1641,10 @@ Each family has its own categories:
   - **Healing & cures:** Pill bottle, Capsule, Blister pack, Bandage roll,
     First-aid kit (a carry case), First-aid pouch, Syringe, Auto-injector,
     Ointment tube, Salve tin, Antidote vial, Ampoule.
+  - **Repairs & supplies:** Toolbox, Wrench, Repair kit (clear lids show
+    the patches, glue and tool inside), Fuel can, Oil bottle, Oil can,
+    Car battery, Battery cell, Box of bullets, Shotgun shell, Rifle round,
+    Ammo belt, Rocket. Brass and copper tarnish instead of rusting.
 
 **Read and write (books):** opens the book on two facing pages. The d-pad
 moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds

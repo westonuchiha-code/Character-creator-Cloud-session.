@@ -85,6 +85,7 @@ const itemFamilies = <ItemFamily>[
     noun: 'Chest',
   ),
   ItemFamily('cure', 'Healing & cures', ready: true, main: 'cureKind', noun: 'Cure'),
+  ItemFamily('supply', 'Repairs & supplies', ready: true, main: 'supplyKind', noun: 'Supply'),
   ItemFamily('accessory', 'Accessories'),
   ItemFamily('food', 'Food'),
   ItemFamily('bag', 'Bags'),

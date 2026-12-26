@@ -3319,10 +3319,10 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 
 Things a game needs one or two models of, not a maker of their own
 (package `item_kit`: `plain_items.dart`, `plain_build.dart`): healing and
-cures (family `cure`). Each kind is one model with its colourways and a
+cures (family `cure`), repairs and supplies (family `supply`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
-plastic, rubber, enamel paint, metal, foil, paper, cardboard, cloth), baked
+plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
 light in `COLOR_0`, the game data in the file extras and the sidecar, the
 empty node `grip` where a hand holds it, and its inventory icon from **Make
 inventory icon**. Real sizes; an item stands on Y = 0 over its own middle,
@@ -3334,14 +3334,14 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure` |
+| `family` | `cure`, `supply` |
 | `kind` | the model (below) |
-| `use` | a hint for the game, never a rule: `heal`, `cure` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
 | `restsOn` | `base` (stands) or `side` (lies flat) |
-| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth` |
+| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card` |
 | `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
 | `bounds`, `size` | the item's real box, metres |
 
@@ -3370,7 +3370,32 @@ building it from the sidecar's `design` with `item_kit`): `parts` holds
 The cross on the first-aid kit and pouch is a plain plus in the
 colourway's own colours (green, white, orange, red), not any real emblem.
 A fantasy vial with a cork or wax cap is a potion (above), not one of
-these. Checked by `packages/item_kit/test/plain_test.dart` (every kind in
+these.
+
+**Repairs and supplies (`supply`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `toolbox` | a steel hand toolbox with a ridged lid, two latches | 42 x 23 x 20 cm | `red`, `blue`, `army`; `plastic`, `grape` (moulded plastic, two colours) | `handle` |
+| `wrench` | a spanner: open jaw one end, ring the other | 196 mm long | `chrome`, `black`, `old` (rusty); `red`, `lime` (a dipped grip) | `jaw`, `ring` |
+| `repairKit` | a flat case of patches, glue and a small tool | 15 x 9.5 x 3.6 cm | `orange`, `blue`; `clear`, `lime` (clear lid: the contents show) | |
+| `fuelCan` | a 20 litre can: pressed sides, three carry bars | 34 x 45 x 15 cm | `red`, `olive`, `yellow`, `blue` | `holds`: `fuel`, `litres`: 20; `spout`, `handle` |
+| `oilBottle` | a litre of motor oil, its neck to one side | 236 mm tall | `gold`, `red`, `teal`, `silver` | `holds`: `oil`, `litres`: 1; `spout` |
+| `oiler` | a thumb-pump oil can with a long spout | 181 mm tall | `copper`, `red`, `green`, `brass` | `holds`: `oil`; `spout` |
+| `carBattery` | a twelve-volt battery: two posts, six cell caps | 24 x 20 x 17 cm | `black`, `white`, `green`, `grape` | `volts`: 12; `plus`, `minus` (the posts) |
+| `cell` | a fat torch battery | 61 mm tall | `copper`, `volt`, `lime`, `pink` | `volts`: 1.5; `plus` |
+| `bulletBox` | a card box of rounds, its tray pulled out a little | 10 x 5 x 3.6 cm | `buff`, `green`, `black`, `blue` | `rounds`: 20 |
+| `shell` | one shotgun shell, standing | 61 mm tall | `red`, `green`, `blue`, `black` | `rounds`: 1; `primer` |
+| `cartridge` | one rifle round, standing | 71 mm tall | `brass`, `tracer` (red tip), `steel`, `silver` | `rounds`: 1; `tip` |
+| `ammoBelt` | eleven linked rounds laid in a slow bend | 172 mm long | `brass`, `tracer`, `steel` | `rounds`: 11 |
+| `rocket` | a finned rocket, standing on its fins | 53 cm tall | `olive`, `white`, `grey`, `orange` | `rounds`: 1, `explosive`: true; `tip`, `nozzle` |
+
+The numbers (`litres`, `volts`, `rounds`) describe the model, for a game
+to use or ignore. Labels are pictures and unreadable small print: a drop
+for oil and fuel, a bolt for power. The room and car kits have their own
+wrench, tool chests and fuel can as scenery; these are the ones to carry.
+
+Checked by `packages/item_kit/test/plain_test.dart` (every kind in
 every colourway builds on the ground at its real size; the .glb is read
 back: game data, `grip`, its pieces, its box; the sidecar's design builds
 the same item again) and the item_kit flush test (every kind in every

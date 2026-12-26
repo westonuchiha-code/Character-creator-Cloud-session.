@@ -17,6 +17,7 @@ import 'model.dart';
 import 'paint.dart';
 import 'plain_cures.dart';
 import 'plain_items.dart';
+import 'plain_supplies.dart';
 
 /// A plain item being built.
 class PlainBuild {
@@ -80,7 +81,10 @@ class PlainBuild {
 
 typedef PlainBuilder = void Function(PlainBuild b);
 
-final Map<String, PlainBuilder> _builders = {...cureBuilders};
+final Map<String, PlainBuilder> _builders = {
+  ...cureBuilders,
+  ...supplyBuilders,
+};
 
 /// [d] (a plain item) as a model.
 ItemModel buildPlain(GameItemDesign d, FacetLook look) {
