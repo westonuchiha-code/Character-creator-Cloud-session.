@@ -26,6 +26,7 @@ class RatMove {
     this.group = 'battle',
     this.events = const [],
     this.lift,
+    this.stand,
   });
   final String id, label;
   final double Function(RatSpec s) duration;
@@ -42,6 +43,25 @@ class RatMove {
   /// How high off the ground its lowest point is at a share of the move
   /// (metres; null: always on it).
   final double Function(RatSpec s, double share)? lift;
+
+  /// Which paws are planted at a share of the move: they stay on their
+  /// spots while the body moves over them ([pose]'s offset is then from
+  /// where the battle idle stands). Null: the legs only turn, and the
+  /// body is set on the ground.
+  final RatFooting Function(RatSpec s, double share)? stand;
+}
+
+/// How firmly each paw is planted (0 free .. 1 on its spot), and how far
+/// ahead of the battle idle's spots they stand now (metres).
+class RatFooting {
+  const RatFooting({
+    this.handL = 1,
+    this.handR = 1,
+    this.footL = 1,
+    this.footR = 1,
+    this.along = 0,
+  });
+  final double handL, handR, footL, footR, along;
 }
 
 double _ease(double t) {
@@ -504,6 +524,408 @@ double _victoryLift(RatSpec s, double k) {
   return 0.08 * s.u * h.abs();
 }
 
+/// How a key pose is come into: eased both ends, steadily (through the
+/// air), speeding up (a strike),
+/// or slowing down (a landing, a settle).
+enum _Go { smooth, fly, strike, settle }
+
+/// The battle idle's first pose with [keys] added over it: (share, what is
+/// added, how it gets there). It starts and ends on that pose itself.
+RatPose _keyed(RatRig rig, double k, List<(double, RatPose, _Go)> keys) {
+  final base = _battleIdle(rig, 0, 1);
+  if (k <= 0 || k >= 1) return base;
+  var from = (0.0, RatPose());
+  for (final (at, add, how) in keys) {
+    if (k < at) {
+      final x = (k - from.$1) / (at - from.$1);
+      final e = switch (how) {
+        _Go.smooth => _ease(x),
+        _Go.fly => x,
+        _Go.strike => x * x,
+        _Go.settle => 1 - (1 - x) * (1 - x),
+      };
+      return base + from.$2.lerp(add, e);
+    }
+    from = (at, add);
+  }
+  final x = _ease((k - from.$1) / (1 - from.$1));
+  return base + from.$2.lerp(RatPose(), x);
+}
+
+/// How far a pounce leaps.
+double _leap(RatSpec s) => (s.legs == 'kangaroo' ? 1.15 : 0.9) * s.u;
+
+/// Heavy: rears back on its haunches, wriggling to aim, then leaps on its foe
+/// with both front paws and its teeth, holds it down and springs back.
+RatPose _pounce(RatRig rig, double t, double length) {
+  final s = rig.spec;
+  final k = t / length;
+  final u = s.u, h = s.standHeight, far = _leap(s);
+  final aim = _bump(k, 0.2, 0.28, 0.42);
+  final wriggle = aim * math.sin(2 * math.pi * (k - 0.2) / 0.075);
+  final p = _keyed(rig, k, [
+    (
+      0.1,
+      RatPose(
+        offset: Vector3(0, -0.18 * h, -0.1 * h),
+        spine: -0.14,
+        headPitch: -0.1,
+        ears: -0.6,
+      ),
+      _Go.smooth,
+    ),
+    (
+      0.25,
+      RatPose(
+        offset: Vector3(0, -0.02 * h, -0.3 * h),
+        pitch: 0.82,
+        spine: 0.05,
+        headPitch: -0.95,
+        jaw: 0.35,
+        ears: -1.0,
+        frontL: const RatLegPose(swing: 1.2, bend: 1.3, foot: 0.5, spread: 0.3),
+      ),
+      _Go.settle,
+    ),
+    (
+      0.42,
+      RatPose(
+        offset: Vector3(0, -0.2 * h, -0.42 * h),
+        pitch: 0.72,
+        spine: -0.12,
+        headPitch: -0.8,
+        jaw: 0.5,
+        ears: -1.1,
+        frontL: const RatLegPose(swing: 1.3, bend: 1.5, foot: 0.5, spread: 0.3),
+      ),
+      _Go.smooth,
+    ),
+    // Up and off: the haunches drive it, paws reaching.
+    (
+      0.49,
+      RatPose(
+        offset: Vector3(0, 0.12 * h, 0.6 * h),
+        pitch: 0.34,
+        spine: 0.12,
+        headPitch: -0.2,
+        jaw: 0.5,
+        ears: -0.3,
+        frontL: const RatLegPose(swing: 0.85, bend: 0.6, foot: 0.3),
+        hindL: const RatLegPose(swing: -0.75, bend: -0.45, foot: -0.4),
+        tailLift: -0.1,
+      ),
+      _Go.strike,
+    ),
+    (
+      0.58,
+      RatPose(
+        offset: Vector3(0, 0, 0.85 * far),
+        pitch: -0.05,
+        spine: -0.05,
+        headPitch: 0.1,
+        jaw: 1.1,
+        ears: 0.1,
+        frontL: const RatLegPose(swing: 1.1, bend: 0.2, foot: 0.2),
+        hindL: const RatLegPose(swing: -0.3, bend: 0.5, foot: -0.2),
+        tailLift: 0.3,
+      ),
+      _Go.fly,
+    ),
+    // Down on it, all its weight on the front.
+    (
+      0.64,
+      RatPose(
+        offset: Vector3(0, -0.02 * h, far + 0.06 * u),
+        pitch: -0.24,
+        spine: -0.22,
+        headPitch: -0.2,
+        jaw: 0.2,
+        ears: -0.6,
+        tailLift: 0.5,
+      ),
+      _Go.strike,
+    ),
+    (
+      0.75,
+      RatPose(
+        offset: Vector3(0, -0.12 * h, far + 0.08 * u),
+        pitch: -0.2,
+        spine: -0.26,
+        headPitch: -0.26,
+        ears: -0.7,
+        tailLift: 0.35,
+      ),
+      _Go.settle,
+    ),
+    // Springs back.
+    (
+      0.84,
+      RatPose(
+        offset: Vector3(0, 0.1 * h, 0.4 * far),
+        pitch: 0.16,
+        spine: 0.05,
+        ears: -0.3,
+        frontL: const RatLegPose(swing: 0.35, bend: 0.5),
+        hindL: const RatLegPose(swing: 0.25, bend: 0.4),
+        tailLift: 0.1,
+      ),
+      _Go.smooth,
+    ),
+    (
+      0.91,
+      RatPose(offset: Vector3(0, -0.2 * h, -0.05 * u), spine: -0.1),
+      _Go.settle,
+    ),
+  ]);
+  return p +
+      RatPose(
+        offset: Vector3(0.05 * u * wriggle, 0, 0),
+        roll: 0.1 * wriggle,
+        yaw: 0.14 * wriggle,
+        spineYaw: -0.12 * wriggle,
+        tailSway: 0.35 * wriggle,
+      );
+}
+
+double _pounceLift(RatSpec s, double k) {
+  final high = (s.legs == 'kangaroo' ? 0.42 : 0.24) * s.u;
+  if (k > 0.49 && k < 0.635) {
+    return high * math.sin(math.pi * (k - 0.49) / 0.145);
+  }
+  if (k > 0.78 && k < 0.88) {
+    return 0.09 * s.u * math.sin(math.pi * (k - 0.78) / 0.1);
+  }
+  return 0;
+}
+
+RatFooting _pounceStand(RatSpec s, double k) {
+  final far = _leap(s);
+  final front =
+      1 -
+      _ramp(k, 0.09, 0.15) +
+      _ramp(k, 0.61, 0.64) -
+      _ramp(k, 0.755, 0.78) +
+      _ramp(k, 0.87, 0.895);
+  final hind =
+      1 -
+      _ramp(k, 0.47, 0.505) +
+      _ramp(k, 0.63, 0.66) -
+      _ramp(k, 0.76, 0.785) +
+      _ramp(k, 0.87, 0.89);
+  return RatFooting(
+    handL: front,
+    handR: front,
+    footL: hind,
+    footR: hind,
+    along: k > 0.55 && k < 0.82 ? far : 0,
+  );
+}
+
+/// Quick: half up on its haunches, one paw rakes across, then the other,
+/// the whole back turning into each.
+RatPose _scratch(RatRig rig, double t, double length) {
+  final s = rig.spec;
+  final k = t / length;
+  final u = s.u, h = s.standHeight;
+  // [side] 1: its left paw struck, the right drawn back.
+  RatPose swipe(double side, double pitch, double z) {
+    const back = RatLegPose(swing: 1.5, bend: 1.2, foot: 0.6, spread: 0.6);
+    const out = RatLegPose(swing: 1.0, bend: 0.15, foot: -0.35, spread: -0.35);
+    return RatPose(
+      offset: Vector3(0, -0.04 * h, z * u),
+      pitch: pitch,
+      yaw: -0.16 * side,
+      roll: -0.08 * side,
+      spine: 0.1,
+      spineYaw: -0.34 * side,
+      headPitch: -0.35 - pitch,
+      headYaw: 0.4 * side,
+      jaw: 0.45,
+      ears: -0.9,
+      frontL: side > 0 ? out : back,
+      frontR: side > 0 ? back : out,
+      tailLift: 0.05,
+      tailSway: -0.4 * side,
+    );
+  }
+
+  return _keyed(rig, k, [
+    (0.22, swipe(1, 0.62, -0.05), _Go.smooth),
+    (0.36, swipe(-1, 0.46, 0.03), _Go.strike),
+    (0.44, swipe(-1, 0.46, 0.035), _Go.settle),
+    (0.58, swipe(1, 0.42, 0.05), _Go.strike),
+    (0.68, swipe(1, 0.4, 0.05), _Go.settle),
+  ]);
+}
+
+RatFooting _scratchStand(RatSpec s, double k) {
+  final front = 1 - _ramp(k, 0.0, 0.08) + _ramp(k, 0.9, 1);
+  return RatFooting(handL: front, handR: front);
+}
+
+/// Hits everybody, and poisons: hunkers down with its back up, then
+/// shakes like a wet dog, the twist running from its head down its back
+/// to its tail, throwing filth all round; it stands braced a moment, and
+/// settles.
+RatPose _filthShake(RatRig rig, double t, double length) {
+  final s = rig.spec;
+  final k = t / length;
+  final h = s.standHeight;
+  final hard = _ramp(k, 0.28, 0.33) * (1 - _ramp(k, 0.56, 0.68));
+  final w = 2 * math.pi * 3.5 * (k - 0.28) / 0.38;
+  // (The head leads, the shoulders and hips follow, each against the
+  // last.)
+  double shake(double late) => hard * math.sin(w - late);
+  final hips = 0.5 * shake(2.6), chest = 0.62 * shake(1.1);
+  final p = _keyed(rig, k, [
+    (
+      0.18,
+      RatPose(
+        offset: Vector3(0, -0.3 * h, -0.22 * h),
+        pitch: -0.06,
+        spine: -0.46,
+        headPitch: -0.35,
+        ears: -1.1,
+        tailLift: 0.15,
+      ),
+      _Go.smooth,
+    ),
+    (
+      0.28,
+      RatPose(
+        offset: Vector3(0, -0.36 * h, -0.28 * h),
+        pitch: -0.06,
+        spine: -0.52,
+        headPitch: -0.4,
+        jaw: 0.1,
+        ears: -1.2,
+        tailLift: 0.2,
+      ),
+      _Go.smooth,
+    ),
+    (
+      0.34,
+      RatPose(
+        offset: Vector3(0, -0.32 * h, 0.02 * h),
+        spine: -0.06,
+        headPitch: 0.1,
+        jaw: 0.4,
+        ears: -0.5,
+        tailLift: 0.15,
+      ),
+      _Go.strike,
+    ),
+    (
+      0.66,
+      RatPose(
+        offset: Vector3(0, -0.32 * h, 0.02 * h),
+        spine: -0.06,
+        headPitch: 0.1,
+        jaw: 0.4,
+        ears: -0.5,
+        tailLift: 0.15,
+      ),
+      _Go.smooth,
+    ),
+    // Braced, head low, glaring over what it threw.
+    (
+      0.72,
+      RatPose(
+        offset: Vector3(0, -0.32 * h, 0.08 * h),
+        pitch: -0.05,
+        spine: -0.2,
+        headPitch: -0.12,
+        jaw: 0.7,
+        ears: -1.0,
+        tailLift: 0.3,
+      ),
+      _Go.settle,
+    ),
+    (
+      0.82,
+      RatPose(
+        offset: Vector3(0, -0.34 * h, 0.08 * h),
+        pitch: -0.05,
+        spine: -0.22,
+        headPitch: -0.12,
+        jaw: 0.6,
+        ears: -1.0,
+        tailLift: 0.26,
+      ),
+      _Go.smooth,
+    ),
+  ]);
+  return p +
+      RatPose(
+        offset: Vector3(0.3 * h * shake(2.6), 0, 0),
+        roll: hips,
+        yaw: -0.2 * shake(2.6),
+        spineRoll: chest - hips,
+        spineYaw: 0.42 * shake(1.1),
+        headYaw: 0.4 * shake(0),
+        headRoll: 1.25 * shake(0) - chest,
+        ears: 0.6 * shake(-0.8),
+        earsRight: -0.6 * shake(-0.8),
+        tailSway: 0.75 * shake(3.4),
+      );
+}
+
+RatFooting _filthStand(RatSpec s, double k) => const RatFooting();
+
+/// Calls for help: sits right up on its haunches, chitters over one
+/// shoulder, then the other.
+RatPose _callPack(RatRig rig, double t, double length) {
+  final s = rig.spec;
+  final k = t / length;
+  final u = s.u, h = s.standHeight;
+  RatPose up(double side, double head, double jaw) => RatPose(
+    offset: Vector3(0, 0.12 * h, -0.06 * u),
+    pitch: 0.92,
+    yaw: 0.12 * side,
+    spine: 0.12,
+    spineYaw: 0.3 * side,
+    headPitch: -1.3 + head,
+    headYaw: 0.65 * side,
+    jaw: jaw,
+    ears: 0.2,
+    frontL: _pawsUp + const RatLegPose(swing: 0.1, spread: 0.1),
+    tailSway: 0.4 * side,
+  );
+  final p = _keyed(rig, k, [
+    (
+      0.12,
+      RatPose(
+        offset: Vector3(0, -0.2 * h, -0.04 * u),
+        spine: -0.16,
+        headPitch: -0.2,
+        ears: -0.3,
+      ),
+      _Go.smooth,
+    ),
+    (0.3, up(1, -0.1, 0.1), _Go.settle),
+    (0.36, up(1, 0.35, 1.0), _Go.strike),
+    (0.5, up(1, 0.3, 0.8), _Go.smooth),
+    (0.6, up(-1, -0.1, 0.1), _Go.smooth),
+    (0.66, up(-1, 0.35, 1.0), _Go.strike),
+    (0.8, up(-1, 0.3, 0.8), _Go.smooth),
+  ]);
+  // (Three quick squeaks in each call.)
+  final call = _bump(k, 0.34, 0.37, 0.52) + _bump(k, 0.64, 0.67, 0.82);
+  final squeak = call * math.sin(2 * math.pi * (k - 0.34) / 0.05);
+  return p +
+      RatPose(
+        spine: 0.03 * squeak,
+        headPitch: 0.06 * squeak,
+        jaw: 0.3 * squeak,
+        ears: 0.15 * squeak,
+      );
+}
+
+RatFooting _callStand(RatSpec s, double k) {
+  final front = 1 - _ramp(k, 0.1, 0.17) + _ramp(k, 0.93, 1);
+  return RatFooting(handL: front, handR: front);
+}
+
 final ratMoves = <RatMove>[
   RatMove('idle', 'Idle, sniffing (loop)', (s) => 4.0, _idle, group: 'field'),
   RatMove(
@@ -581,6 +1003,43 @@ final ratMoves = <RatMove>[
     _squeal,
     loop: false,
     events: const [(0.45, 'cast', 'mouth')],
+  ),
+  RatMove(
+    'pounce',
+    'Pounce, a heavy leap (once)',
+    (s) => 1.9 * _pace(s),
+    _pounce,
+    loop: false,
+    events: const [(0.64, 'hit', 'mouth')],
+    lift: _pounceLift,
+    stand: _pounceStand,
+  ),
+  RatMove(
+    'scratch',
+    'Scratch, two quick rakes (once)',
+    (s) => 0.85 * _pace(s),
+    _scratch,
+    loop: false,
+    events: const [(0.36, 'hit', 'hand_R'), (0.58, 'hit', 'hand_L')],
+    stand: _scratchStand,
+  ),
+  RatMove(
+    'filthShake',
+    'Filthy shake, poisons everybody (once)',
+    (s) => 1.95 * _pace(s),
+    _filthShake,
+    loop: false,
+    events: const [(0.38, 'cast', 'core'), (0.38, 'poison', 'core')],
+    stand: _filthStand,
+  ),
+  RatMove(
+    'callPack',
+    'Calls for help, sitting up (once)',
+    (s) => 2.2 * _pace(s),
+    _callPack,
+    loop: false,
+    events: const [(0.36, 'call', 'mouth')],
+    stand: _callStand,
   ),
   RatMove('hit', 'Hit (once)', (s) => 0.7 * _pace(s), _hit, loop: false),
   RatMove('guard', 'Guard, curled up (loop)', (s) => 1.6, _guard),

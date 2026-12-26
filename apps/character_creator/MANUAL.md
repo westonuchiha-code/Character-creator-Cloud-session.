@@ -2975,9 +2975,11 @@ flies with its wings spread; the `.glb`'s origin is the ground under it.
   teeth, claws, whiskers, inside ears and mouth).
 - **Moves**: idle (sniffing), battle idle (alert), walk, run (kangaroo legs
   hop), creep, investigate (rears up), relaxed (lying down), happy, nervous,
-  startled, irritated, aggressive (arched back), sick, bite, squeal, hit,
-  guard (curled up), dodge (a hop aside), KO, victory (hops on its hind
-  legs). The preview starts on the idle.
+  startled, irritated, aggressive (arched back), sick, bite, squeal, pounce
+  (heavy: rears back, then leaps on its foe), scratch (two quick rakes),
+  filthy shake (poisons everybody), call for help, hit, guard (curled up),
+  dodge (a hop aside), KO, victory (hops on its hind legs). The preview
+  starts on the idle.
 
 26 ready-made rats (Load): Brown Rat, Roof Rat, Wood Rat, Rice Rat, Pocket
 Gopher, Pocket Mouse, Kangaroo Rat, Kangaroo Mouse, Giant Pouched Rat,

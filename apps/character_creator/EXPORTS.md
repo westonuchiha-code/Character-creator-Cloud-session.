@@ -3087,6 +3087,14 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Attach points | `mouth`, `core`, `head_top` (on `body`), `spinnerets` (on `abdomen`), `leg_L`/`leg_R` (the tips of its front legs, the first pair that is not feelers): empty nodes with `extras.attach` |
 | Clips | `idle`, `battleIdle`, `walk`, `run`, `attack`, `castMagic`, `legSpear`, `legJab`, `venomSpray`, `drumCall`, `hit`, `guard`, `dodge`, `ko`, `victory`; 30 keys a second, joint rotations + the body's translation; each with `extras`: `label`, `duration`, `fps`, `loop`, `group` (`battle` / `field`), `rootSpeed` (walk and run play on the spot: the game moves it at this speed along +Z, m/s), `rootOffset` (dodge: `[x, z]` metres by the end), `events` (`attack`: `hit` at `mouth`; `castMagic`: `cast` at `spinnerets`; `legSpear`, heavy, rears up and leaps in on its front legs: `hit` at `leg_L`; `legJab`, quick: `hit` at `leg_L`; `venomSpray`, over everyone, sweeping from its right to its left: `cast` and three `poison` at `mouth`, at the start, middle and end of the sweep; `drumCall`, calls for help: `call` at `core`). `legSpear`, `legJab`, `venomSpray` and `drumCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/spider_attacks_test.dart`) |
 
+Every kind's once-only move with `events` also carries `range` (metres
+along the ground from where the monster stands to where its furthest `hit`
+lands: how far off to stand its foe; left out when it has no `hit`) and
+`advances` (true when the move itself carries the root forward, a lunge or
+a leap; false when it stays where it stands). The event words: `hit`, `cast`,
+`poison` (a status goes on: the game says which, on whom and for how long)
+and `call` (helpers come: the game says who).
+
 **A bat** differs from the spider where this says (the rest is the same):
 
 | What | Value |
@@ -3106,8 +3114,8 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Ground | standing on all fours on Y = 0 at rest, its hips (`body`) over X = Z = 0, nose toward +Z |
 | Nodes | joints `body` (the root, at the hips), `chest` (the back bends between them), `head`, `jaw`, `earL`/`earR`, per side `arm`, `forearm`, `hand` and `thigh`, `shin`, `foot` (+ `L`/`R`), `tail1`-`tail5` |
 | Skin | the torso follows `body` and `chest` (up to 2 joints a vertex), the tail its five joints (up to 2); every other vertex on one joint (weight 1) |
-| Attach points | `mouth`, `head_top` (on `head`), `core` and `back` (on `body`; `back` is on top, for a rider or a load), `tail_tip` (on `tail5`) |
-| Clips | `idle` (sniffing), `battleIdle` (alert), `walk`, `run` (a gallop; kangaroo-legged rats hop on their hind legs), `creep` (cautious, low), `sniff` (rears up to investigate), `rest` (lying down), `happy`, `nervous`, `scared` (frozen upright), `irritated` (tail lashing), `threat` (side-on, back arched), `sick` (hunched), `attack` (a bite: `hit` at `mouth`), `castMagic` (a squeal: `cast` at `mouth`), `hit`, `guard` (curled up), `dodge` (a hop to its left; `rootOffset`), `ko` (keels over on its side), `victory` (hops on its hind legs); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. Every key has the rat on the ground (or off it only while it hops) |
+| Attach points | `mouth`, `head_top` (on `head`), `core` and `back` (on `body`; `back` is on top, for a rider or a load), `tail_tip` (on `tail5`), `hand_L`/`hand_R` (each front paw's toes, on `handL`/`handR`) |
+| Clips | `idle` (sniffing), `battleIdle` (alert), `walk`, `run` (a gallop; kangaroo-legged rats hop on their hind legs), `creep` (cautious, low), `sniff` (rears up to investigate), `rest` (lying down), `happy`, `nervous`, `scared` (frozen upright), `irritated` (tail lashing), `threat` (side-on, back arched), `sick` (hunched), `attack` (a bite: `hit` at `mouth`), `castMagic` (a squeal: `cast` at `mouth`), `pounce` (heavy: rears back wriggling, leaps about a body length and pins its foe, springs back: `hit` at `mouth`), `scratch` (quick: `hit` at `hand_R`, then at `hand_L`), `filthShake` (a wet-dog shake over everybody: `cast` and `poison` at `core`), `callPack` (sits up and squeals for help: `call` at `mouth`; these last four start and end on the first key of `battleIdle`, planted paws still), `hit`, `guard` (curled up), `dodge` (a hop to its left; `rootOffset`), `ko` (keels over on its side), `victory` (hops on its hind legs); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. Every key has the rat on the ground (or off it only while it hops) |
 | `game` | `rig` (`rat`), `bodyLength` (nose to rump), `tailLength`, `height`, `shoulderHeight`, `legs`, `tail`, `coat`, `sizeClass` (`tiny` to `large` by length) |
 
 **A slime** differs from the spider where this says (the rest is the same):
