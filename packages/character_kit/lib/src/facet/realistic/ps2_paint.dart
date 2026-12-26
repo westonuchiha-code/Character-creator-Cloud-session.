@@ -789,7 +789,20 @@ class _Ps2Painter {
     l -= 0.1 * rSmooth(0.12, 0.0, h);
     var c = skinLit(l - 0.04 * rSmooth(60, 120, ad));
     if (seen > 0) {
-      var fc = faceAt(RFaceMap.x(hx), RFaceMap.y(h));
+      var tx = RFaceMap.x(hx), ty = RFaceMap.y(h);
+      if (f.female) {
+        // (Her eyes painted larger, as that time drew a heroine's.)
+        for (final ex in const [57.5, 103.0]) {
+          final dx = tx - ex, dy = ty - 76.0;
+          final r = math.sqrt(dx * dx / (24 * 24) + dy * dy / (13 * 13));
+          if (r < 1) {
+            final pull = 1 - 0.36 * rSmooth(1, 0.45, r);
+            tx = ex + dx * pull;
+            ty = 76.0 + dy * pull;
+          }
+        }
+      }
+      var fc = faceAt(tx, ty);
       if (f.female) {
         // (Softer in the cheek and jaw, the lips a little fuller.)
         final cheek =

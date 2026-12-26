@@ -818,7 +818,9 @@ class Ps2Model {
   void _hands() {
     final wrist = _add(_shoulder, _mul(RForm.armAlong, f.upperArm + f.foreArm));
     final a = RForm.armAlong, o = RForm.armOut;
-    final len = f.handLen * 1.2, k = f.handW / 0.09 * 1.42;
+    // (Hers of the same build as his, a little slimmer.)
+    final len = f.handLen * (f.female ? 1.3 : 1.2);
+    final k = f.handW / 0.09 * (f.female ? 1.62 : 1.42);
     V3 at(double s, double out, double z) => _add(
       _add(wrist, _mul(a, s * len)),
       _add(_mul(o, out * k), (0.0, 0.0, z * k)),
@@ -975,8 +977,8 @@ class Ps2Model {
     hoodie
         ? const [0, 0.665, 45, 0.655, 90, 0.6, 135, 0.45, 180, 0.38]
         : const [
-            0, 0.87, 22.5, 0.86, 45, 0.83, 67.5, 0.75, 90, 0.6, 112.5, //
-            0.42, 135, 0.27, 180, 0.18,
+            0, 0.85, 22.5, 0.83, 45, 0.75, 67.5, 0.6, 90, 0.44, 112.5, //
+            0.3, 135, 0.2, 180, 0.14,
           ],
     deg.abs(),
   );
@@ -989,12 +991,13 @@ class Ps2Model {
     final r = math.sqrt(x * x + z * z);
     final g = r < 1e-6 ? 1.0 : 1 + off / k / r;
     final mid = d == 0 || d == 180;
-    // (Her jaw and cheeks a little fuller than the head as measured: at
-    // this size a lean face reads as gaunt.)
-    final full = f.female ? 1.05 + 0.2 * rBell(h - 0.2, 0.2) : 1.0;
+    // (Her face rounder than the head as measured, the jaw shorter and
+    // softer: at this size a lean face reads as gaunt.)
+    final full = f.female ? 1.1 + 0.22 * rBell(h - 0.2, 0.22) : 1.0;
+    final lift = f.female ? 0.075 * rSmooth(0.36, 0, h) : 0.0;
     return (
       mid ? 0.0 : x * g * k * full,
-      f.chinY + h * k,
+      f.chinY + (h + lift) * k,
       f.headZ + z * g * k * (z > 0 ? 1 + (full - 1) * 0.4 : 1),
     );
   }
@@ -1045,7 +1048,11 @@ class Ps2Model {
     // The head, up to under what is on it.
     {
       final grid = <List<int>>[];
-      final under = c((0, f.chinY + 0.035 * k, f.headZ + 0.02 * k));
+      final under = c((
+        0,
+        f.chinY + (f.female ? 0.1 : 0.035) * k,
+        f.headZ + 0.02 * k,
+      ));
       grid.add([for (var j = 0; j <= headCols; j++) under]);
       for (final h in headRows) {
         final row = <int>[
@@ -1092,13 +1099,14 @@ class Ps2Model {
         ring(1, 0.03, lift: 0.01);
         top = c((0, f.chinY + 1.085 * k, f.headZ - 0.09 * k));
       } else {
-        // Her hair: drawn back off the face, close to the head.
-        ring(0, 0.001);
-        ring(0, 0.011);
-        ring(0.4, 0.016);
-        ring(0.75, 0.016);
-        ring(1, 0.016);
-        top = c((0, f.chinY + 1.045 * k, f.headZ - 0.03 * k));
+        // Her hair: drawn back off the face, full round the head, its
+        // edge standing off the brow and the cheeks.
+        ring(0, 0.002);
+        ring(0, 0.024);
+        ring(0.35, 0.04);
+        ring(0.7, 0.042);
+        ring(1, 0.036);
+        top = c((0, f.chinY + 1.09 * k, f.headZ - 0.03 * k));
       }
       grid.add([for (var j = 0; j <= headCols; j++) top]);
       rowP.add(1.2);
@@ -1115,14 +1123,14 @@ class Ps2Model {
       double back(double h) => f.headZ + form.headShare(180, h).$2 * k;
       final grid = <List<int>>[];
       final rowP = <double>[];
-      final root = c((0, f.chinY + 0.74 * k, back(0.74) + 0.012));
+      final root = c((0, f.chinY + 0.8 * k, back(0.8) - 0.01));
       grid.add([for (var j = 0; j <= 5; j++) root]);
       rowP.add(0.74);
       for (final (h, zc, r) in [
-        (0.69, back(0.69) - 0.022, 0.03),
-        (0.5, back(0.55) - 0.05, 0.04),
-        (0.24, back(0.5) - 0.052, 0.036),
-        (-0.02, back(0.45) - 0.03, 0.024),
+        (0.72, back(0.72) - 0.055, 0.044),
+        (0.5, back(0.55) - 0.095, 0.062),
+        (0.22, back(0.5) - 0.095, 0.054),
+        (-0.06, back(0.45) - 0.065, 0.034),
       ]) {
         final row = <int>[
           for (var j = 0; j < 5; j++)
@@ -1136,7 +1144,7 @@ class Ps2Model {
         grid.add(row);
         rowP.add(h);
       }
-      final tip = c((0, f.chinY - 0.2 * k, back(0.45) - 0.02));
+      final tip = c((0, f.chinY - 0.26 * k, back(0.45) - 0.045));
       grid.add([for (var j = 0; j <= 5; j++) tip]);
       rowP.add(-0.2);
       _sheet(
