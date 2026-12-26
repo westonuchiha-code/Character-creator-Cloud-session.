@@ -24,7 +24,6 @@ const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _only = String.fromEnvironment('ONLY');
 
 // Scrap colours.
-const _rust = 0xFF8E4B2A;
 const _rustDark = 0xFF5E3322;
 const _steel = 0xFF7E848C;
 const _dark = 0xFF26282C;
@@ -37,8 +36,6 @@ const _teal = 0xFF2FA69A;
 const _purple = 0xFF6B3FA0;
 const _orange = 0xFFE8752A;
 const _cream = 0xFFE9E1C8;
-const _blue = 0xFF2F62B8;
-const _lime = 0xFF9BC53D;
 
 final _surfaces = <int, Surface>{};
 Surface _flat(int c) => _surfaces[c] ??= Surface(color: c);
@@ -827,8 +824,9 @@ Future<Boss> centipede() async {
         (p + t * 0.8, 0.62 * k, 0.5 * k),
       ], _dark),
     );
-    if (i + 1 < path.length)
+    if (i + 1 < path.length) {
       r.add(ball((p + path[i + 1]) / 2.0, 0.42 * k, _rustDark));
+    }
     final c = paints[i % paints.length], c2 = paints[(i + 2) % paints.length];
     r.add(
       yx(
