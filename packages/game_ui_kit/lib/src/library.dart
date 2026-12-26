@@ -1,6 +1,8 @@
 // The whole kit: every piece, grouped, and exporting all of it.
 import 'arrows.dart';
+import 'battle_pieces.dart';
 import 'buttons.dart';
+import 'explore_pieces.dart';
 import 'icons.dart';
 import 'numbers.dart';
 import 'piece.dart';
@@ -18,7 +20,11 @@ const uiGroups = [
   'Prompts',
   'Numbers',
   'Icons',
+  'Item kinds',
   'Status',
+  'Battle',
+  'Targets',
+  'Maps',
   'Windows',
   'Bars',
   'Animations',
@@ -33,6 +39,8 @@ List<UiPiece> plainPieces() => _plain ??= [
   ...promptPieces(),
   ...numberPieces(),
   ...iconPieces(),
+  ...battlePieces(),
+  ...explorePieces(),
   barFillPiece(),
   pressBlinkPiece(),
   ...racingPlainPieces(),

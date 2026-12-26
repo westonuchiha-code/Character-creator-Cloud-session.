@@ -147,3 +147,57 @@ monsters) get a sheet of rough versions first.
 
 Rough-version sheets for the owner to pick from, alongside: tank; dog with a back
 gun; walking machines; flying enemies.
+
+## Second set: 19 more pictures (2026-12-26)
+
+From many games, as ideas only. Named by the last three digits of the owner's file
+names (023 to 041). "have" = a creator already makes it; "MISSING" = it can't yet;
+"check" = not looked up yet.
+
+| Picture | What is in it |
+|---|---|
+| 041 | Stone village: tiled roofs, wooden barrels, crossroads signpost, hanging shop sign, standing notice board, stone steps, window planter, cobbled lane |
+| 040 | Hangar battle with a walking machine: two fighter panels (face, three bars), command list with a button beside each line, radar with distance, target arrow over the enemy |
+| 039 | Stone corridor dungeon: wall torches, room-by-room map, weapon speed bar, enemy name tag with a bar |
+| 036 | Cave fight: wooden scaffold and walkway, striped warning posts, big burst explosion, four party panels with an order tag under each, small map |
+| 037 | Open-air market: striped awning stalls, produce crates, windmill, place-name plate, compass, time-of-day badge |
+| 038 | Beach: palms, big boulders, broken wooden fence, hotbar of eight item slots, face badge with two bars |
+| 035 | Graveyard at night: gravestones, cracked slabs, open graves, glowing flowers, lightning burst |
+| 034 | Car fight in a scrapyard: armed truck, plank and sheet fences, weapon picker with ammo count, target arrows with a bar, round radar |
+| 033 | Palace hall: checker floor, hooded enemy, lock-on corner brackets, glowing flower door, party heads row, room map |
+| 032 | Farm village: round thatched huts, rail fences, hay heaps, huge tree, flying fish creature |
+| 031 | Ruins battle: stone arches, broken columns, turn-order faces down the side, command list, glowing ring under each fighter |
+| 030 | Talk scene: speech box with a pointed name tag, face picture above it, "more" arrow; cabin with banners, studded chests, high chair |
+| 029 | Cave with skeletons: glowing lantern, money counter, pause badge, cave map |
+| 028 | Mossy stone floor with a wall wheel; harbour with a sailing boat, rock cliff, ring under the player |
+| 027 | Machine yard: round floor hatches, pipes, barrels, mesh fence, target marker, red range circle on the ground |
+| 026 | Field battle: sword slash arc, hit burst, hit counter and damage total, four party panels with a face each |
+| 025 | Travel shop: round counter round a painted pillar, hanging signs, fruit crates, bookshelves, crystal ball on a stand, wall maps, rope barrier |
+| 024 | Temple dungeon: barrels, dark doorway with purple smoke, three party panels with big faces, floor map with a floor number |
+| 023 | Sea cave: rock arches in shallow water, lizard enemy, lock-on brackets, gun flash, heads row |
+
+### What shows up most in the second set
+
+| Thing | Pictures | Stand | Creator |
+|---|---|---|---|
+| Target pieces: lock-on corner brackets, arrow over an enemy with a small bar, ring under a fighter, range circle on the ground | 023 027 028 031 033 034 040 | thin (one target arrow, one diamond marker) | Game UI |
+| Party panels: face, name, two or three bars, an order tag | 024 026 033 036 038 040 | thin (portrait frame, bars; no put-together panel) | Game UI |
+| Map pieces: room-by-room map tiles, round radar, compass, time-of-day badge, place-name plate, floor number | 024 029 033 034 036 037 039 040 | MISSING (racing map only) | Game UI |
+| Item hotbar slots, money counter, hit counter | 026 029 038 | MISSING | Game UI |
+| Wooden barrel | 024 027 041 | MISSING (steel and explosive drums only) | Room |
+| Village street pieces: crossroads signpost, hanging shop sign, notice board, planter | 041 025 | thin (road signs; no hanging sign) | Room, outdoor |
+| Market stall with striped awning, produce crates | 037 025 | MISSING | Room, outdoor |
+| Ruins: stone arch, standing and broken columns | 031 023 | thin (pillars; no arch) | Room, outdoor |
+| Graveyard: gravestones, cracked slab, open grave | 035 | check | Room, outdoor |
+| Farm: round thatched hut, hay heap, rail fence | 032 | check (farm fence exists) | Room, outdoor |
+| Dungeon dressing: wall torch, wooden scaffold, warning posts, glowing lantern | 029 036 039 | check | Room |
+| Shop dressing: round counter, crystal ball, wall map, rope barrier | 025 | check | Room |
+| Checker palace floor, flower door | 033 | check | Room |
+| Slash arc, hit burst, lightning burst, purple smoke, gun flash | 023 024 026 035 036 | check | Effects |
+| Walking machine, hooded floating enemy, lizard, skeleton, flying fish, hay creature | 023 029 032 033 040 | owner picks | Monster |
+| Armed truck | 034 | parts on existing bodies (owner picks) | Car |
+| Sailing boat | 028 | MISSING | Room, outdoor |
+
+Added to the batch order after the mechanic set: **target and map pieces** (Game
+UI), then **village and market pieces** (barrel, signpost, hanging sign, stall,
+arch, column, gravestones).
