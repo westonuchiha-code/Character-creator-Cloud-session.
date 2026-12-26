@@ -214,4 +214,13 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | The export's markers add 6-9 seconds to each character | Old men and women | Open | Measure once per body and keep it |
 | 12-26 | libasound2-dev is missing on a new cloud machine | Old men and women | Worked round | In the setup script |
 | 12-26 | Non-anime bodies: exported moves squashed the open hand instead of asking for a closed one (69 moves) | Main | Fixed 6ef4c66 on nonanime-ps2 | Checkers must show the hand a clip asks for |
-| 12-26 | Arms were kept out of the body by the palm's middle only, so a hand's edge went up to 4.3 cm into a hip | Main | Fixed cc07542 for the non-anime bodies; the anime bodies still use the palm | Look at the anime bodies next |
+| 12-26 | Arms were kept out of the body by the palm's middle only, so a hand's edge went up to 4.3 cm into a hip | Main | Fixed cc07542 and 3191918 for the non-anime bodies; the anime bodies still use the palm | Look at the anime bodies next |
+| 12-26 | Non-anime heads: a double chin from the side (the throat met the jaw 1 cm under the chin); her hair stood out in a peak over the brow | Main | Fixed 26f2f44 on nonanime-ps2 | Look at every head from the side, not only the front |
+| 12-26 | Non-anime trousers: the shoe came out through the front of the hem; the heel's sole was painted as a zigzag | Main | Being fixed on nonanime-ps2 | A hem-over-shoe check, now in the test |
+| 12-26 | Dogs: short legs dip through the ground, a scratching paw goes into the body, the small cat's run takes too long a stride, long legs sit badly | Dogs and cats | Being fixed there | Measure every ready-made animal and both ends of every slider |
+| 12-26 | Items: parts meant to touch did not (the claw's fur cuff, the rolled pelt) | Items session | Being fixed there | A touching-parts check on every item |
+| 12-26 | Effects: some one-shots vanish half drawn instead of ending | Effects session | Being fixed there | The last frame of every one-shot must be empty |
+| 12-26 | A move with one placed hand gives the other arm no spacing, so it hangs into wide shorts | Everyday moves | Being fixed there | A free-arm check on every base |
+| 12-26 | Legs are solved for a floor at 0 only: feet sank into a raised deck on small and short bodies | Everyday moves | Fixed for the hatch moves only | Any move that stands on something raised needs its height |
+| 12-26 | Everyday moves were judged from the front on ordinary bodies: from the side hands missed the knee, the bench and the mouth | Everyday moves | Fixed b620786, 67dddd2, 80d3411 | Side and back pictures of every new move |
+| 12-26 | Wide shorts gape and show their dark inside when the shortest body sits with its knees up | Everyday moves | Open | A deep-crouch picture of every garment |
