@@ -1,7 +1,8 @@
 // More screen pieces: status icons (paralysis, confusion, acid, part
-// broken, out of shells), shop rows and tabs with buy and sell icons,
-// equipment slots with the kinds' ghost icons, save slots, map markers
-// (shop kinds, save, exit, wanted) and screen changes into battle.
+// broken, out of shells), a money counter, shop rows and tabs with buy
+// and sell icons, equipment slots with the kinds' ghost icons, a
+// place-name banner, save slots, map markers (shop kinds, save, exit,
+// wanted) and screen changes into battle.
 part of 'screens.dart';
 
 /// The group the map markers are in.
@@ -469,6 +470,17 @@ Px _plate(UiTheme t, int w, int h, int top, int bottom, {int cut = 2}) => bevel(
 
 const _coinDot = ['.YYYY.', 'YyyyyY', 'YyYYyY', 'YyYYyY', 'YyyyyY', '.YYYY.'];
 
+/// The money counter's places.
+const moneyCounterAreas = <String, UiArea>{
+  'amount': (x: 13, y: 4, w: 43, h: 8),
+};
+
+Px _moneyCounter(UiTheme t) {
+  final p = _sunk(t, 60, 16, floor: 0.7, cut: 2);
+  p.stamp(_coinDot, iconInks, 4, 5);
+  return p;
+}
+
 const _rowStates = ['normal', 'selected', 'disabled'];
 
 /// The shop row's places (as drawn, 112 wide: the name's box grows with
@@ -564,6 +576,39 @@ Px _equipSlot(UiTheme t, String state) {
   return p;
 }
 
+Px _placeBanner(UiTheme t) {
+  const w = 56, h = 20;
+  final m = Px(w, h);
+  // A plate with swallow-tail ends.
+  for (var y = 0; y < h; y++) {
+    final notch = 5 - ((y - (h - 1) / 2).abs()).round().clamp(0, 5);
+    for (var x = notch; x < w - notch; x++) {
+      m.set(x, y, 0xFFFFFFFF);
+    }
+  }
+  final p = bevel(
+    m,
+    ink: t.ink,
+    light: t.frame[3],
+    dark: t.frame[0],
+    top: t.panel[0],
+    bottom: t.panel[1],
+  );
+  for (var x = 8; x < w - 8; x++) {
+    p.set(x, 3, t.accent[2]);
+    p.set(x, h - 4, t.accent[1]);
+  }
+  for (final x in [10, w - 13]) {
+    p.stamp(
+      const ['.a.', 'aAa', '.a.'],
+      {'a': t.accent[2], 'A': t.accent[3]},
+      x,
+      8,
+    );
+  }
+  return p;
+}
+
 const _saveStates = ['empty', 'filled', 'selected'];
 
 /// The save slot's places (as drawn, 104 wide: the three lines' boxes
@@ -598,6 +643,14 @@ Px _saveSlot(UiTheme t, String state) {
 
 /// The pieces drawn in theme [t]'s colours that this file adds.
 List<UiPiece> screens2ThemedPieces(UiTheme t) => [
+  LaidOutPiece(
+    id: 'money_counter',
+    group: screenGroup,
+    theme: t,
+    frames: [_moneyCounter(t)],
+    areas: moneyCounterAreas,
+    about: 'Money counter: a coin and a field for the amount (see areas)',
+  ),
   LaidOutPiece(
     id: 'shop_row',
     group: screenGroup,
@@ -635,6 +688,18 @@ List<UiPiece> screens2ThemedPieces(UiTheme t) => [
     about:
         'Equipment slot: empty, filled, selected, locked; a 16 x 16 '
         'icon goes in it (see areas), or an equip_ghost when empty',
+  ),
+  UiPiece(
+    id: 'place_banner',
+    group: screenGroup,
+    theme: t,
+    frames: [_placeBanner(t)],
+    kind: UiKind.nineSlice,
+    slice: (left: 16, top: 9, right: 16, bottom: 9),
+    demoSize: (120, 20),
+    about:
+        'Place-name banner (9-slice, stretch it sideways): the name '
+        'goes between the two studs',
   ),
   LaidOutPiece(
     id: 'save_slot',

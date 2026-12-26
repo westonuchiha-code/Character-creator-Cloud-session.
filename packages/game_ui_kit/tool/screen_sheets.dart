@@ -152,6 +152,10 @@ void main(List<String> args) {
       final w = textPx(word, 'small', i == 0 ? t.ink : t.label);
       out.paste(w, 8 + i * 42 + (40 - w.w) ~/ 2, 10);
     }
+    final money = laid(t, 'money_counter');
+    final m = money.frames[0].copy();
+    words(m, money.areas['amount']!, '4850', t.label, right: true);
+    out.paste(m, 170 - 68, 5);
     final row = laid(t, 'shop_row');
     for (final (i, (icon, name, price)) in [
       ('item_medicine', 'Repair kit', '120'),
@@ -206,6 +210,14 @@ void main(List<String> args) {
     return out;
   }
 
+  Px banner(UiTheme t) {
+    final b = piece(t, 'place_banner');
+    final out = stretchSlice(b.frames[0], b.slice!, 124, 20);
+    final w = textPx('RUST HOLLOW', 'small', t.label);
+    out.paste(w, (124 - w.w) ~/ 2, 6);
+    return out;
+  }
+
   Px saves(UiTheme t) {
     final out = windowPx(t, 166, 136);
     final slot = laid(t, 'save_slot');
@@ -235,7 +247,7 @@ void main(List<String> args) {
   write('screens2_in_use', [
     for (final t in [uiThemes[0], uiThemes[5], uiThemes[2]]) ...[
       (t.id, [still(shop(t)), still(saves(t))]),
-      ('', [still(equip(t))]),
+      ('', [still(equip(t)), still(banner(t))]),
     ],
   ], scale: 3);
 }

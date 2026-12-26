@@ -7585,12 +7585,18 @@ Made and exported the same way (`packages/game_ui_kit/lib/src/screens2.dart`).
 
 | piece | what | `areas` |
 |---|---|---|
+| `money_counter_<theme>` | 60 x 16 field with a coin drawn in | `amount` (right-align the number in it) |
 | `shop_row_<theme>` | 9-slice row, 112 x 22 as drawn, three frames: `normal`, `selected`, `disabled` (e.g. cannot afford). Stretch it sideways: the icon slot is in the fixed left end (`slice.left`), the price field with its coin in the fixed right end (`slice.right`) | `icon` (16 x 16), `name`, `price`, given for the size as drawn: when the row is wider by n dots, `name` is n wider and `price` is n further right |
 | `shop_tab_<theme>` | 9-slice tab, two frames: `off`, `on`; the game writes Buy, Sell or anything else on it | |
 | `equip_slot_<theme>` | 22 x 22, four frames: `empty`, `filled`, `selected`, `locked` | `item` (16 x 16: an item-kind icon or the game's own) |
 | `equip_ghost` | 12 x 12 grey signs for an empty slot, six frames: `weapon`, `head`, `body`, `hands`, `feet`, `accessory` (centre one in the slot's `item` area) | |
+| `place_banner_<theme>` | 9-slice banner with swallow-tail ends: stretch it sideways, the place's name between the two studs | |
 | `save_slot_<theme>` | 9-slice slot, 104 x 40 as drawn, three frames: `empty`, `filled`, `selected`; the picture field is in the fixed left end | `picture` (24 x 24), `title`, `place`, `time`: the three lines grow with the slot's width |
 | `transition_iris`, `transition_slash`, `transition_blinds`, `transition_squares` | screen changes into battle: animations of 8 frames (50 ms each, `loop` false), 48 x 27 (16:9) in one dark colour on clear. Stretch each frame over the whole screen with nearest-neighbour scaling; the last frame covers everything. Play it backwards to open the battle, or tint it | |
+
+`money_counter` and `place_banner` are this set's own variety: any
+other money counter or place-name plate in the kit is a different
+drawing under its own name. Use whichever suits the game.
 
 **Map markers** group (13 x 13 discs, own colours, each kind its own
 colour and sign): `marker_shop_items`, `marker_shop_weapons`,
