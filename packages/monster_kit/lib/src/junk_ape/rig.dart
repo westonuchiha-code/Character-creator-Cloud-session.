@@ -57,6 +57,10 @@ class ApePose {
   double jaw = 0;
   final fistL = Vector3.zero(), fistR = Vector3.zero();
   double fistPitchL = 0, fistPitchR = 0, fistYawL = 0, fistYawR = 0;
+
+  /// Each fist turned about its own length (a lifted fist lies along
+  /// its forearm: this turns the back of the hand round it).
+  double fistTwistL = 0, fistTwistR = 0;
   final footL = Vector3.zero(), footR = Vector3.zero();
 }
 
@@ -104,6 +108,29 @@ Quaternion quatFromAxes(Vector3 ex, Vector3 ey, Vector3 ez) {
     k / 4,
     (ex.y - ey.x) / k,
   );
+}
+
+/// From turn [a] to turn [b] by [t] (0 to 1), the short way.
+Quaternion quatSlerp(Quaternion a, Quaternion b, double t) {
+  var d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+  final s = d < 0 ? -1.0 : 1.0;
+  d = d.abs();
+  double ka, kb;
+  if (d > 0.9995) {
+    ka = 1 - t;
+    kb = t;
+  } else {
+    final th = math.acos(d), sn = math.sin(th);
+    ka = math.sin((1 - t) * th) / sn;
+    kb = math.sin(t * th) / sn;
+  }
+  kb *= s;
+  return Quaternion(
+    a.x * ka + b.x * kb,
+    a.y * ka + b.y * kb,
+    a.z * ka + b.z * kb,
+    a.w * ka + b.w * kb,
+  )..normalize();
 }
 
 /// The turn that takes the pair ([a1] with [n1] square to it) onto the
@@ -154,6 +181,7 @@ class JunkApeRig {
     String c,
     Vector3 target,
     Quaternion end,
+    double follow,
   ) {
     final up = parent[a]!;
     final root = f.at[up]! + quatTurn(f.turn[up]!, bind[a]! - bind[up]!);
@@ -178,7 +206,10 @@ class JunkApeRig {
     f.at[b] = mid;
     f.turn[b] = _pairTurn(l.normalized(), n1, (tip - mid).normalized(), n2);
     f.at[c] = tip;
-    f.turn[c] = end;
+    // (A lifted end turns with the limb it is on; a planted one lies as
+    // it is put.)
+    f.turn[c] = (quatSlerp(Quaternion.identity(), f.turn[b]!, follow) * end)
+      ..normalize();
   }
 
   /// Where every body joint is in pose [p].
@@ -191,9 +222,9 @@ class JunkApeRig {
     _child(f, 'chest', _turn(p.chestPitch, p.chestYaw, p.chestRoll));
     _child(f, 'head', _turn(p.headPitch, p.headYaw, p.headRoll));
     _child(f, 'jaw', _turn(p.jaw, 0, 0));
-    for (final (s, fist, pitch, yaw, foot) in [
-      ('L', p.fistL, p.fistPitchL, p.fistYawL, p.footL),
-      ('R', p.fistR, p.fistPitchR, p.fistYawR, p.footR),
+    for (final (s, fist, pitch, yaw, twist, foot) in [
+      ('L', p.fistL, p.fistPitchL, p.fistYawL, p.fistTwistL, p.footL),
+      ('R', p.fistR, p.fistPitchR, p.fistYawR, p.fistTwistR, p.footR),
     ]) {
       _limb(
         f,
@@ -201,7 +232,8 @@ class JunkApeRig {
         'elbow_$s',
         'fist_$s',
         bind['fist_$s']! + fist,
-        _turn(pitch, yaw, 0),
+        _turn(pitch, yaw, twist),
+        (fist.y / 0.9).clamp(0.0, 1.0),
       );
       _limb(
         f,
@@ -210,6 +242,7 @@ class JunkApeRig {
         'foot_$s',
         bind['foot_$s']! + foot,
         Quaternion.identity(),
+        0,
       );
     }
     return f;

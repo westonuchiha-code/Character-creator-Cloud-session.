@@ -855,28 +855,6 @@ Quaternion _arc(Vector3 a, Vector3 b) {
   return Quaternion.axisAngle(a.cross(b)..normalize(), math.acos(d));
 }
 
-Quaternion _slerp(Quaternion a, Quaternion b, double t) {
-  var d = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
-  final s = d < 0 ? -1.0 : 1.0;
-  d = d.abs();
-  double ka, kb;
-  if (d > 0.9995) {
-    ka = 1 - t;
-    kb = t;
-  } else {
-    final th = math.acos(d), sn = math.sin(th);
-    ka = math.sin((1 - t) * th) / sn;
-    kb = math.sin(t * th) / sn;
-  }
-  kb *= s;
-  return Quaternion(
-    a.x * ka + b.x * kb,
-    a.y * ka + b.y * kb,
-    a.z * ka + b.z * kb,
-    a.w * ka + b.w * kb,
-  )..normalize();
-}
-
 /// A loose piece as its death needs it: the body joint it hangs from,
 /// where it rests, the corners of its box from there, and the way it is
 /// thinnest (so it can lie flat).
@@ -1189,7 +1167,7 @@ MonsterClip _bake(
       final s = ((t - go) / fly).clamp(0.0, 1.0);
       final at = p0 + (p1 - p0) * s;
       at.y += (0.6 + 0.5 * (p0.y - p1.y).abs() * 0.3) * 4 * s * (1 - s);
-      final turn = _slerp(t0, t1, s * s * (3 - 2 * s));
+      final turn = quatSlerp(t0, t1, s * s * (3 - 2 * s));
       // (Never under the ground on the way.)
       var lowY = double.infinity;
       for (final c in l.corners) {

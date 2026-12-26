@@ -24,6 +24,10 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/junk_ape');
 const _moves = String.fromEnvironment('MOVES');
 const _frames = int.fromEnvironment('FRAMES', defaultValue: 6);
 const _gif = bool.fromEnvironment('GIF');
+
+/// Close looks: `move:seconds:joint` entries, comma separated; each is
+/// drawn from two sides round that joint into close.png.
+const _close = String.fromEnvironment('CLOSE');
 const _gifFps = int.fromEnvironment('GIF_FPS', defaultValue: 15);
 
 Future<void> _fonts() async {
@@ -153,6 +157,36 @@ void main() {
         10,
       );
       await save(rec, cw * 2, ch * 2, 'turn');
+    }
+    if (_close.isNotEmpty) {
+      const cw = 640.0, ch = 560.0;
+      final list = _close.split(',');
+      final rec = ui.PictureRecorder();
+      final canvas = ui.Canvas(rec);
+      for (final (i, e) in list.indexed) {
+        final [move, time, joint] = e.split(':');
+        m.pose(move, double.parse(time));
+        var at = Vector3.zero();
+        m.root.visit(Matrix4.identity(), (n, world) {
+          if (n.name == joint) at = world.getTranslation();
+        });
+        for (final (k, yaw) in [0.5, 2.2].indexed) {
+          final side = at.x < 0 ? -yaw : yaw;
+          final img = await _shot(
+            m,
+            side,
+            cw,
+            ch,
+            span: 5.5,
+            mid: at,
+            up: 0.25,
+          );
+          canvas.drawImage(img, ui.Offset(k * cw, i * ch), ui.Paint());
+        }
+        _text(canvas, e, 10, i * ch + 8);
+      }
+      await save(rec, cw * 2, ch * list.length, 'close');
+      return;
     }
     final want = _moves.isEmpty ? null : _moves.split(',');
     for (final c in model.clips) {

@@ -104,8 +104,8 @@ ApePose _mix(ApePose a, ApePose b, double k) {
     ..headYaw = m(a.headYaw, b.headYaw)
     ..headRoll = m(a.headRoll, b.headRoll)
     ..jaw = m(a.jaw, b.jaw)
-    ..fistPitchL = m(a.fistPitchL, b.fistPitchL)
-    ..fistPitchR = m(a.fistPitchR, b.fistPitchR)
+    ..fistTwistL = m(a.fistTwistL, b.fistTwistL)
+    ..fistTwistR = m(a.fistTwistR, b.fistTwistR)
     ..fistYawL = m(a.fistYawL, b.fistYawL)
     ..fistYawR = m(a.fistYawR, b.fistYawR);
   for (final (o, x, y) in [
@@ -177,9 +177,7 @@ final junkApeMoves = <ApeMove>[
       ..jaw = 0.25 + 0.15 * q
       // (Reared up, its fists off the ground and pumping.)
       ..fistL.setValues(0.8, 2.3 + 0.3 * q, -1.5)
-      ..fistR.setValues(-0.8, 2.3 - 0.3 * q, -1.5)
-      ..fistPitchL = -0.6
-      ..fistPitchR = -0.6;
+      ..fistR.setValues(-0.8, 2.3 - 0.3 * q, -1.5);
   }),
   ApeMove(
     'attack',
@@ -207,8 +205,8 @@ final junkApeMoves = <ApeMove>[
           6.2 * up + 0.03 * shake,
           -0.6 * up + 1.5 * down,
         )
-        ..fistPitchL = -1.2 * up
-        ..fistPitchR = -1.2 * up;
+        ..fistTwistL = math.pi * up
+        ..fistTwistR = -math.pi * up;
     },
   ),
   ApeMove(
@@ -235,8 +233,7 @@ final junkApeMoves = <ApeMove>[
           2.2 * wind + 1.4 * go,
           -1.6 * wind + 0.9 * go,
         )
-        ..fistYawR = -0.5 * wind + 0.9 * go
-        ..fistPitchR = -0.3 * math.max(wind, go);
+        ..fistYawR = -0.5 * wind + 0.9 * go;
     },
   ),
   ApeMove(
@@ -316,8 +313,6 @@ final junkApeMoves = <ApeMove>[
         ..jaw = 0.08
         ..fistL.setValues(0, yl, zl)
         ..fistR.setValues(0, yr, zr)
-        ..fistPitchL = -0.5 * yl
-        ..fistPitchR = -0.5 * yr
         ..footL.setValues(0, fyl, fzl)
         ..footR.setValues(0, fyr, fzr);
     },
@@ -347,9 +342,7 @@ final junkApeMoves = <ApeMove>[
         ..headRoll = 0.03 * shake
         ..jaw = 0.1 + 0.75 * roar
         ..fistL.setValues(0.5 * squash + 1.0 * roar, 1.9 * roar, -1.3 * roar)
-        ..fistR.setValues(-0.5 * squash - 1.0 * roar, 1.9 * roar, -1.3 * roar)
-        ..fistPitchL = -0.5 * roar
-        ..fistPitchR = -0.5 * roar;
+        ..fistR.setValues(-0.5 * squash - 1.0 * roar, 1.9 * roar, -1.3 * roar);
     },
   ),
   ApeMove(
@@ -388,10 +381,9 @@ final junkApeMoves = <ApeMove>[
       ..jaw = 0.05
       ..fistL.setValues(-1.9, 3.1 + 0.05 * b, -0.2)
       ..fistR.setValues(1.9, 3.1 - 0.05 * b, -0.2)
-      ..fistPitchL = 1.0
-      ..fistPitchR = 1.0
-      ..fistYawL = -0.25
-      ..fistYawR = 0.25;
+      // (The backs of its hands to whatever is coming.)
+      ..fistTwistL = math.pi
+      ..fistTwistR = math.pi;
   }),
   ApeMove(
     'stagger',
@@ -410,9 +402,7 @@ final junkApeMoves = <ApeMove>[
         ..headRoll = -0.2
         ..jaw = 0.6
         ..fistL.setValues(0.6, 2.2, -1.2)
-        ..fistR.setValues(-0.9, 2.9, -1.6)
-        ..fistPitchL = -0.5
-        ..fistPitchR = -0.7;
+        ..fistR.setValues(-0.9, 2.9, -1.6);
       final a = _mix(ApePose(), reeled, reel);
       return _mix(a, _dazed(0), _ramp(t, 0.5, 1.0));
     },
@@ -443,10 +433,8 @@ final junkApeMoves = <ApeMove>[
       ..jaw = 0.45 + 0.2 * math.sin(4 * w)
       ..fistL.setValues(-1.6 - 0.5 * l, 3.6, -1.6 - 0.5 * l)
       ..fistR.setValues(1.6 + 0.5 * r, 3.6, -1.6 - 0.5 * r)
-      ..fistPitchL = -0.2
-      ..fistPitchR = -0.2
-      ..fistYawL = -1.2
-      ..fistYawR = 1.2;
+      ..fistTwistL = math.pi
+      ..fistTwistR = math.pi;
   }),
   ApeMove(
     'ko',
