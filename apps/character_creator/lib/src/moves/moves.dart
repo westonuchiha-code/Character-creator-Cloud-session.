@@ -2010,6 +2010,7 @@ AnimationClip buildClip(Move m, Character c) {
       () => restPose(c),
       head: !handAtHead.contains(m.id) && !emotionAtHead.contains(m.id),
       legs: !handOnLegs.contains(m.id),
+      evenLegs: _evenLegs.contains(m.id),
     );
     if (!moved) {
       clip.channels
@@ -2061,6 +2062,14 @@ AnimationClip buildClip(Move m, Character c) {
   }
   fitClimb(m.id, c, clip);
   fitRide(m.id, c, clip);
+  // (the low-poly bodies: riding, the legs are put on the board last, so
+  // the arms are given room from them where they are now)
+  if (c.rig == 'human' &&
+      measuredClosely(c.root) &&
+      m.id.startsWith('ride') &&
+      placedHands(m.id).isEmpty) {
+    spaceArms(c.root, c.joints, clip, keys.length, () => restPose(c));
+  }
   return clip;
 }
 
@@ -2079,6 +2088,10 @@ bool _legsPosed(String id) =>
 /// Whether the arms of move [id] are given room from the body (not the
 /// moves left as posed, nor those whose hands are placed to touch).
 bool armsSpaced(String id) => placedHands(id).isEmpty && !_asPosed.contains(id);
+
+/// Moves whose arms do best with the legs taken as even tubes (a knee
+/// swung up between arm and body leaves no way round its real shape).
+const _evenLegs = {'ladderClimbTop', 'riverBow'};
 
 /// Moves with a hand that belongs at the head, and moves whose hands lie
 /// on the legs (the spacing rule lets them touch there).

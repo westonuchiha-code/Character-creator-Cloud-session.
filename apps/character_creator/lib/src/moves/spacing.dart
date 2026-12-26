@@ -32,10 +32,22 @@ class _Slab {
 
   /// How square it is round: 2 an oval, more a box with round corners.
   double square = 2;
+
+  /// Its middle to the side (a length of leg: not quite on its bone).
+  double cx = 0;
+
+  /// Its name in what the arms touch standing: a length of leg is its own.
+  String get part => length < 0 ? joint : '$joint$length';
+  int length = -1;
 }
 
 class _Room {
   final slabs = <_Slab>[];
+
+  /// The legs in short lengths, each as thick as its skin (a figure that
+  /// is [measureClosely]; empty: a leg is one even tube, [thigh] and
+  /// [shin] thick).
+  final legs = <_Slab>[];
   Vector3? headCentre;
   double headR = 0;
   double arm = 0.035, hand = 0.08, thigh = 0.07, shin = 0.05;
@@ -202,6 +214,7 @@ _Room _measure(Node root, Map<String, Matrix4> rest) {
       b.y0 = mid - yb;
     }
   }
+  if (close) _measureLegs(root, rest, room);
   final head = rest['head'];
   final headVerts = byJoint['head'];
   if (head != null && headVerts != null && headVerts.length > 8) {
@@ -217,6 +230,66 @@ _Room _measure(Node root, Map<String, Matrix4> rest) {
       ..headR = _part([for (final v in local) (v - c).length], 0.75);
   }
   return room;
+}
+
+/// The legs of a closely measured figure: each thigh and shin in four
+/// lengths, so the top of a thigh is as thick as it is and not as its
+/// middle.
+void _measureLegs(Node root, Map<String, Matrix4> rest, _Room room) {
+  const parts = 4;
+  for (final side in const ['L', 'R']) {
+    for (final (from, to) in [
+      ('upperLeg$side', 'lowerLeg$side'),
+      ('lowerLeg$side', 'foot$side'),
+    ]) {
+      final a = rest[from], b = rest[to];
+      if (a == null || b == null) continue;
+      final back = Matrix4.inverted(a);
+      final end = back.transformed3(b.getTranslation()).y;
+      if (end >= 0) continue;
+      final skinned = <Vector3>[];
+      for (final n in root.children) {
+        final skin = n.skin;
+        if (skin == null || n.mesh == null) continue;
+        final p = skin.bindPositions;
+        for (var v = 0; v < p.length ~/ 3; v++) {
+          var share = 0.0;
+          for (var k = 0; k < 4; k++) {
+            if (skin.joints[skin.jointIndices[v * 4 + k]].name == from) {
+              share += skin.weights[v * 4 + k];
+            }
+          }
+          if (share < 0.3) continue;
+          skinned.add(
+            back.transformed3(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2])),
+          );
+        }
+      }
+      for (var i = 0; i < parts; i++) {
+        final y1 = end * i / parts, y0 = end * (i + 1) / parts;
+        final near = -end / parts * 0.35;
+        final ring = [
+          for (final v in skinned)
+            if (v.y <= y1 + near && v.y >= y0 - near) v,
+        ];
+        if (ring.length < 5) continue;
+        final xs = [for (final v in ring) v.x];
+        final x0 = _part(xs, 0.05), x1 = _part(xs, 0.95);
+        room.legs.add(
+          _Slab(
+              from,
+              (x1 - x0) / 2,
+              math.max(0.01, _part([for (final v in ring) v.z], 0.95)),
+              math.max(0.01, _part([for (final v in ring) -v.z], 0.95)),
+              y0,
+              y1,
+            )
+            ..cx = (x0 + x1) / 2
+            ..length = i,
+        );
+      }
+    }
+  }
 }
 
 /// How far out [q] is in [slab], [r] wider (1: on its surface).
@@ -238,6 +311,7 @@ List<(String, double, Vector3)> _depths(
   double r, {
   required bool head,
   bool legs = true,
+  bool evenLegs = false,
 }) {
   final out = <(String, double, Vector3)>[];
   for (final slab in room.slabs) {
@@ -275,7 +349,39 @@ List<(String, double, Vector3)> _depths(
     final depth = room.headR * k + r - d;
     if (depth > 0 && d > 1e-6) out.add(('head', depth, (p - c) / d));
   }
-  for (final side in legs ? ['L', 'R'] : const <String>[]) {
+  final close = room.legs.isNotEmpty && !evenLegs;
+  if (legs && close) {
+    final hips = w['hips'];
+    for (final slab in room.legs) {
+      final m = w[slab.joint];
+      if (m == null) continue;
+      final k = m.getColumn(0).xyz.length;
+      final q = Matrix4.inverted(m).transformed3(p)..x -= slab.cx;
+      final rl = r / k;
+      final inY = math.min(q.y - (slab.y0 - rl), slab.y1 + rl - q.y);
+      if (inY <= 0) continue;
+      final g = _round(slab, q, rl);
+      if (g >= 1) continue;
+      final a = slab.rx + rl, b = (q.z >= 0 ? slab.front : slab.back) + rl;
+      final flat = math.sqrt(q.x * q.x + q.z * q.z);
+      final depth =
+          (g < 1e-6 ? a : flat * (1 / g - 1)) * (inY / rl).clamp(0.0, 1.0) * k;
+      final dir = Vector3(q.x / (a * a), 0, q.z / (b * b));
+      final n = m.transformed3(dir) - m.transformed3(Vector3.zero());
+      if (n.length > 1e-9) n.normalize();
+      // (to its outside, as below)
+      if (hips != null) {
+        final outside = hips.getColumn(0).xyz..normalize();
+        n.add(
+          outside *
+              ((slab.joint.endsWith('L') ? 1.5 : -1.5) *
+                  (1 - g / 0.6).clamp(0.0, 1.0)),
+        );
+      }
+      if (n.length > 1e-6) out.add((slab.part, depth, n..normalize()));
+    }
+  }
+  for (final side in legs && !close ? ['L', 'R'] : const <String>[]) {
     for (final (from, to, rad) in [
       ('upperLeg$side', 'lowerLeg$side', room.thigh),
       ('lowerLeg$side', 'foot$side', room.shin),
@@ -333,7 +439,13 @@ void _standing(_Room room, Map<String, Matrix4> rest) {
     if (e == null || w == null) continue;
     for (final (i, (p, r)) in _points(room, e, w, gap).indexed) {
       for (final (part, depth, out) in _depths(room, rest, p, r, head: true)) {
-        room.resting['$side$i$part'] = (depth, out);
+        // (a leg measured close is as thick as it is: only the gap the arm
+        // keeps is forgiven, not its way into the leg)
+        final own = room.legs.isNotEmpty && part.contains('Leg');
+        room.resting['$side$i$part'] = (
+          own ? math.min(depth, gap) : depth,
+          out,
+        );
       }
     }
   }
@@ -388,7 +500,8 @@ Vector3 _about(Vector3 p, Vector3 pivot, Quaternion q) =>
 /// hand belongs at the face; [legs]: false for one whose hands lie on the
 /// legs. [slack]: this much (metres) of overlap is left as it is: for
 /// arms whose hands were placed to touch, so only what cuts in is moved.
-/// Returns whether any key was changed.
+/// [evenLegs]: the legs as even tubes even where they were measured in
+/// lengths. Returns whether any key was changed.
 bool spaceArms(
   Node root,
   Map<String, Node> joints,
@@ -398,6 +511,7 @@ bool spaceArms(
   bool head = true,
   bool legs = true,
   double slack = 0,
+  bool evenLegs = false,
 }) {
   if (count < 1 || joints['hips'] == null) return false;
   Channel? turning(Node? n) {
@@ -523,6 +637,7 @@ bool spaceArms(
             r,
             head: head,
             legs: legs,
+            evenLegs: evenLegs,
           )) {
             final over = room.over('$side$k$part', depth, normal) - slack;
             if (over > worst) (worst, out, where, which) = (over, normal, p, k);
