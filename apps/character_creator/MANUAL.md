@@ -1579,7 +1579,7 @@ Makes small game items that a game needs many versions of.
 
 Pick the **Family** on the first page. Ready now: **Potions & drinks, Keys,
 Coins, Gems, Books, Boxes, Spiky balls, Orbs, Mushrooms, Desk toys, Chests,
-Healing & cures, Repairs & supplies.**
+Healing & cures, Repairs & supplies, Key items.**
 Coming later (shown as a note): Accessories, Food, Bags.
 
 Each family has its own categories:
@@ -1645,6 +1645,13 @@ Each family has its own categories:
     the patches, glue and tool inside), Fuel can, Oil bottle, Oil can,
     Car battery, Battery cell, Box of bullets, Shotgun shell, Rifle round,
     Ammo belt, Rocket. Brass and copper tarnish instead of rusting.
+  - **Key items:** Folded map, Sealed letter, Photograph, ID card,
+    Keycard, Hand radio, Hand-held computer. The Photograph has one more
+    row, **Picture** (City at dusk, Beach, Desert road, Two friends,
+    House, Not developed); its colourways tone the picture (yellowed,
+    sepia, cool). A game can put its own picture on an exported photo.
+    Clear keycards, radios and computers show the coil, board and cells
+    inside.
 
 **Read and write (books):** opens the book on two facing pages. The d-pad
 moves between pages; LB/RB turn a whole spread; A writes on the page; Y adds

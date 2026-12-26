@@ -9,6 +9,7 @@
 library;
 
 import 'design.dart';
+import 'plain_keyitems.dart' show photoPictures;
 import 'registry.dart';
 
 /// A colourway of a plain item: its colours in the kind's own order
@@ -50,6 +51,7 @@ class PlainKind {
 const plainFamilies = <(String, String, String)>[
   ('cure', 'Healing & cures', 'Cure'),
   ('supply', 'Repairs & supplies', 'Supply'),
+  ('keyitem', 'Key items', 'Key item'),
 ];
 
 bool isPlainFamily(String family) => plainFamilies.any((f) => f.$1 == family);
@@ -601,6 +603,247 @@ const plainKinds = <PlainKind>[
       0xFF2D2A33,
     ]),
   ], note: 'Stands on its fins'),
+  // ------------------------------------------------------- key items
+  // c: paper, accent, contour, water.
+  PlainKind(
+    'map',
+    'Folded map',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('cream', 'Old cream', [
+        0xFFE9DDB8,
+        0xFFC8452E,
+        0xFF9A7B4A,
+        0xFF4A90C8,
+      ]),
+      PlainWay('survey', 'Survey blue', [
+        0xFFDCE8F0,
+        0xFF1F4FA8,
+        0xFF6A8FB8,
+        0xFF2D9CDB,
+      ]),
+      PlainWay('tourist', 'Tourist orange', [
+        0xFFFFF1C2,
+        0xFFFF5A1F,
+        0xFF2BB3A3,
+        0xFF3A7BFF,
+      ]),
+      PlainWay('night', 'Night neon', [
+        0xFF1D2340,
+        0xFFFF3EA5,
+        0xFF4FE0D0,
+        0xFF7A5CFF,
+      ]),
+    ],
+    note: 'One fold lifted',
+    rests: 'side',
+  ),
+  // c: paper, wax, ink, stamp.
+  PlainKind(
+    'letter',
+    'Sealed letter',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('cream', 'Cream, red wax', [
+        0xFFEFE4C4,
+        0xFFB3202E,
+        0xFF3A3340,
+        0xFF2D6BD9,
+      ]),
+      PlainWay('airmail', 'Airmail', [
+        0xFFF4F1E8,
+        0xFFE8304E,
+        0xFF26262B,
+        0xFF2D6BD9,
+      ]),
+      PlainWay('pink', 'Pink, gold wax', [
+        0xFFFFC6DC,
+        0xFFD9A93D,
+        0xFF8A2D6B,
+        0xFF7A5CFF,
+      ]),
+      PlainWay('black', 'Black, silver wax', [
+        0xFF24242C,
+        0xFFB9BEC6,
+        0xFFB9BEC6,
+        0xFFA8E61D,
+      ]),
+    ],
+    note: 'Wax seal on the flap',
+    rests: 'side',
+  ),
+  // c: border, back, tint, how much of the tint (0..100).
+  PlainKind(
+    'photo',
+    'Photograph',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('white', 'White border', [
+        0xFFF4F1E8,
+        0xFFE4E0D4,
+        0xFFFFFFFF,
+        0,
+      ]),
+      PlainWay('aged', 'Yellowed', [0xFFE9DCB4, 0xFFD8C99C, 0xFFE0B060, 35]),
+      PlainWay('sepia', 'Sepia', [0xFFEFE4C4, 0xFFDCCFA8, 0xFFC08A4A, 100]),
+      PlainWay('black', 'Black border, cool', [
+        0xFF1E1E24,
+        0xFF2C2C34,
+        0xFF6FA8FF,
+        30,
+      ]),
+    ],
+    note: 'An instant photo; pick its picture',
+    rests: 'side',
+  ),
+  // c: card, band, photo ground, ink.
+  PlainKind(
+    'idCard',
+    'ID card',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('staff', 'Staff blue', [
+        0xFFF4EFE2,
+        0xFF2D6BD9,
+        0xFF9CC4FF,
+        0xFF26262B,
+      ]),
+      PlainWay('visitor', 'Visitor red', [
+        0xFFFFF1C2,
+        0xFFE8304E,
+        0xFFFFC6A0,
+        0xFF26262B,
+      ]),
+      PlainWay('lab', 'Lab green', [
+        0xFFE8F4EC,
+        0xFF2BB36A,
+        0xFFBFE8C8,
+        0xFF26262B,
+      ]),
+      PlainWay('hazard', 'Hazard yellow', [
+        0xFFF2C81E,
+        0xFF26262B,
+        0xFFFF7A1A,
+        0xFF26262B,
+      ]),
+    ],
+    note: 'A clip-on pass with a picture',
+    rests: 'side',
+  ),
+  // c: card, stripe, chip, mark.
+  PlainKind(
+    'keycard',
+    'Keycard',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('white', 'White and blue', [
+        0xFFF4EFE2,
+        0xFF2D6BD9,
+        0xFFE2B33C,
+        0xFF26262B,
+      ]),
+      PlainWay('black', 'Black and gold', [
+        0xFF24242C,
+        0xFFE2B33C,
+        0xFFE2B33C,
+        0xFFE2B33C,
+      ]),
+      PlainWay('red', 'Red', [0xFFD9263A, 0xFFF4EFE2, 0xFFE2B33C, 0xFFF4EFE2]),
+      PlainWay('ice', 'Clear ice', [
+        0xFF4FC3F7,
+        0xFFF4EFE2,
+        0xFFE2B33C,
+        0xFFF4EFE2,
+      ], clear: true),
+      PlainWay('pink', 'Clear pink', [
+        0xFFFF6FB5,
+        0xFFA8E61D,
+        0xFFE2B33C,
+        0xFFF4EFE2,
+      ], clear: true),
+    ],
+    note: 'A chip card with a stripe',
+    rests: 'side',
+  ),
+  // c: body, accent, dark, screen.
+  PlainKind('radio', 'Hand radio', 'keyitem', 'key', 'plastic', [
+    PlainWay('black', 'Black and yellow', [
+      0xFF2F3038,
+      0xFFF2C81E,
+      0xFF141418,
+      0xFF9BD45A,
+    ]),
+    PlainWay('olive', 'Olive', [
+      0xFF66753F,
+      0xFFFF7A1A,
+      0xFF22261A,
+      0xFFD9B24A,
+    ]),
+    PlainWay('rescue', 'Rescue orange', [
+      0xFFFF6A1A,
+      0xFFF4EFE2,
+      0xFF26262B,
+      0xFF7FD8E8,
+    ]),
+    PlainWay('ice', 'Clear ice', [
+      0xFF4FC3F7,
+      0xFFF4EFE2,
+      0xFF1F2A44,
+      0xFFBFF2C8,
+    ], clear: true),
+    PlainWay('grape', 'Clear grape', [
+      0xFF9A6CF0,
+      0xFFA8E61D,
+      0xFF2A1F44,
+      0xFFBFF2C8,
+    ], clear: true),
+  ], note: 'A walkie-talkie: talk key, knob, aerial'),
+  // c: body, keys, dark, screen.
+  PlainKind(
+    'handheld',
+    'Hand-held computer',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('graphite', 'Graphite', [
+        0xFF4A4D57,
+        0xFFFF5A1F,
+        0xFF1C1D22,
+        0xFFA9C48A,
+      ]),
+      PlainWay('silver', 'Silver and blue', [
+        0xFFC9CED6,
+        0xFF2D6BD9,
+        0xFF3A3D45,
+        0xFF9CC4B0,
+      ]),
+      PlainWay('atomic', 'Clear purple', [
+        0xFF8A5CF0,
+        0xFFF2C81E,
+        0xFF2A1F44,
+        0xFFA9C48A,
+      ], clear: true),
+      PlainWay('lime', 'Clear lime', [
+        0xFFA8E61D,
+        0xFFFF3EA5,
+        0xFF1F3A1A,
+        0xFFC8D8A0,
+      ], clear: true),
+    ],
+    note: 'Screen, little keyboard, a pen down its side',
+    rests: 'side',
+  ),
 ];
 
 Iterable<PlainKind> plainKindsOf(String family) =>
@@ -667,6 +910,18 @@ final List<ItemSlot> plainSlots = [
       },
     ),
   ],
+  // (The photograph's picture: a game can also put in its own.)
+  ItemSlot(
+    'keyitemPicture',
+    'Picture',
+    [
+      for (final (id, label, note) in photoPictures)
+        ItemOption(id, label, note: note),
+    ],
+    area: 'colour',
+    family: 'keyitem',
+    when: (d) => d.parts['keyitemKind'] == 'photo',
+  ),
 ];
 
 final List<ItemSlider> plainSliders = [
@@ -692,6 +947,7 @@ final List<GameItemDesign> plainPresets = [
       parts: {
         '${k.family}Kind': k.id,
         '${k.family}Way': '${k.id}.${k.ways.first.id}',
+        if (k.family == 'keyitem') 'keyitemPicture': photoPictures.first.$1,
       },
       sliders: {'${k.family}Wear': plainWearRest},
     ),
@@ -700,7 +956,11 @@ final List<GameItemDesign> plainPresets = [
         GameItemDesign(
           name: '${k.label} (${w.label.toLowerCase()})',
           family: k.family,
-          parts: {'${k.family}Kind': k.id, '${k.family}Way': '${k.id}.${w.id}'},
+          parts: {
+            '${k.family}Kind': k.id,
+            '${k.family}Way': '${k.id}.${w.id}',
+            if (k.family == 'keyitem') 'keyitemPicture': photoPictures.first.$1,
+          },
           sliders: {'${k.family}Wear': plainWearRest},
         ),
   ],

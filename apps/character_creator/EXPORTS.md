@@ -3319,7 +3319,7 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 
 Things a game needs one or two models of, not a maker of their own
 (package `item_kit`: `plain_items.dart`, `plain_build.dart`): healing and
-cures (family `cure`), repairs and supplies (family `supply`). Each kind is one model with its colourways and a
+cures (family `cure`), repairs and supplies (family `supply`), key items (family `keyitem`). Each kind is one model with its colourways and a
 wear slider (new to well used); nothing else is chosen. They export like
 the other items: one unlit texture page (the owner's photo tiles: moulded
 plastic, rubber, enamel paint, metal, brass, foil, paper, cardboard, cloth), baked
@@ -3334,14 +3334,14 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 
 | Key | What |
 |-----|------|
-| `family` | `cure`, `supply` |
+| `family` | `cure`, `supply`, `keyitem` |
 | `kind` | the model (below) |
-| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo` |
+| `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
 | `wear` | 0 (new) .. 1 (well used), as exported |
 | `restsOn` | `base` (stands) or `side` (lies flat) |
-| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card` |
+| `material` | `plastic`, `glass`, `metal`, `foil`, `cloth`, `card`, `paper` |
 | `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
 | `bounds`, `size` | the item's real box, metres |
 
@@ -3395,10 +3395,32 @@ to use or ignore. Labels are pictures and unreadable small print: a drop
 for oil and fuel, a bolt for power. The room and car kits have their own
 wrench, tool chests and fuel can as scenery; these are the ones to carry.
 
+**Key items (`keyitem`)**
+
+| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+|--------|------|------|--------------------------|-------------------------|
+| `map` | a folded map, one fold lifted: hills, a river, a dotted way to a cross | 20 x 11 cm | `cream`, `survey`, `tourist`, `night` | `folded`: true |
+| `letter` | a sealed envelope, back up, a wax seal on the flap; stamp and address lines under | 16 x 11 cm | `cream`, `airmail` (striped edge), `pink`, `black` | `sealed`: true; `seal` |
+| `photo` | an instant photograph, lying face up | 88 x 107 mm | `white`, `aged`, `sepia`, `black` (they tone the picture) | `picture`, `pictureRect`, `pictureSize`; `pictureCentre` |
+| `idCard` | a clip-on pass: a head-and-shoulders picture, print, a bar code | 86 x 54 mm + clip | `staff`, `visitor`, `lab`, `hazard` | `clip` |
+| `keycard` | a chip card with a stripe and arrows | 86 x 54 mm | `white`, `black`, `red`; `ice`, `pink` (clear: aerial coil and chip inside) | `chip` |
+| `radio` | a hand radio: screen, speaker, talk key, knob, aerial | 21 cm tall with its aerial | `black`, `olive`, `rescue`; `ice`, `grape` (clear: board, speaker, cells inside) | `aerial`, `speaker`, `talkKey` |
+| `handheld` | a hand-held computer: screen, little keyboard, a pen down its side | 13 x 9 x 1.6 cm | `graphite`, `silver`; `atomic`, `lime` (clear: board and cells inside) | `screen`, `pen` |
+
+**The photograph's picture.** The design's `parts.keyitemPicture` picks
+one of `skyline`, `beach`, `road`, `friends`, `house`, `blank` (exported
+as `picture`). To show its own picture a game has two ways, both from the
+file alone: the picture is its own mesh, `picture` (a flat square in the
+plane of the photo's face, `pictureSize` metres), so a game can give that
+mesh its own material; or it can paint over the square `pictureRect`
+(`[u0, v0, u1, v1]`, 0..1 of the texture page, v down) in the item's
+texture. The border, back and wear stay as exported.
+
 Checked by `packages/item_kit/test/plain_test.dart` (every kind in
 every colourway builds on the ground at its real size; the .glb is read
 back: game data, `grip`, its pieces, its box; the sidecar's design builds
-the same item again) and the item_kit flush test (every kind in every
+the same item again; the photograph's picture, rectangle and mesh for
+every picture) and the item_kit flush test (every kind in every
 colourway: no coplanar area, at most 0.5 wrong pixels per 10000).
 
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`

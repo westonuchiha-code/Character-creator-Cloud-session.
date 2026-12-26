@@ -169,4 +169,45 @@ void main() {
       }
     }
   });
+
+  test("the photograph's picture is chosen, exported and can be swapped", () {
+    final k = plainKind('photo')!;
+    final slot = ItemKit.slot('keyitemPicture')!;
+    final pages = <String>{};
+    for (final o in slot.options) {
+      final d = _of(
+        k,
+        k.ways.first,
+      ).copyWith(parts: {..._of(k, k.ways.first).parts, slot.id: o.id});
+      expect(ItemKit.validate(d), isEmpty, reason: o.id);
+      final m = buildItemModel(d);
+      pages.add(base64Encode(m.page.buffer.asUint8List()));
+      final glb = exportItemGlb(m);
+      final json = glbJson(glb)!;
+      final extras = json['extras'] as Map;
+      expect(extras['picture'], o.id);
+      // (Where the picture is on the texture, for a game's own picture:
+      // a square inside the page.)
+      final r = [for (final v in extras['pictureRect'] as List) v as num];
+      expect(r, hasLength(4));
+      expect(r.every((v) => v >= 0 && v <= 1), isTrue, reason: '$r');
+      expect(r[2] - r[0], closeTo(r[3] - r[1], 1e-6));
+      expect(r[2] - r[0], greaterThan(0.2));
+      expect(extras['pictureSize'], hasLength(2));
+      // (And the picture is a piece of its own in the file.)
+      final meshes = {
+        for (final n in json['meshes'] as List) (n as Map)['name'],
+      };
+      expect(meshes, containsAll(['item', 'picture']));
+      final side = jsonDecode(itemSidecar(m)) as Map;
+      final back = GameItemDesign.fromJson(side['design']);
+      expect(back.part(slot.id), o.id);
+    }
+    expect(pages, hasLength(slot.options.length));
+    // (Only the photograph has a picture to pick.)
+    for (final other in plainKindsOf('keyitem')) {
+      final d = _of(other, other.ways.first);
+      expect(slot.when!(d), other.id == 'photo', reason: other.id);
+    }
+  });
 }

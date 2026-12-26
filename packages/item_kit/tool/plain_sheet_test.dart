@@ -186,6 +186,23 @@ void main() {
           zoom: 1.1,
           res: 48,
         );
+        // (The pictures a photograph can take.)
+        if (ItemKit.slot('${fam}Picture') case final pics?
+            when pics.when?.call(d) ?? true) {
+          if (s.col != 0) {
+            s.col = 0;
+            s.y += _ch;
+          }
+          for (final o in pics.options) {
+            await s.cell(
+              d.copyWith(parts: {...d.parts, pics.id: o.id}),
+              o.label,
+              yaw: 0,
+              pitch: -1.3,
+              zoom: 1.1,
+            );
+          }
+        }
       }
       await s.save('$out/plain_$fam.png');
     });

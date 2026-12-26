@@ -17,6 +17,7 @@ import 'model.dart';
 import 'paint.dart';
 import 'plain_cures.dart';
 import 'plain_items.dart';
+import 'plain_keyitems.dart';
 import 'plain_supplies.dart';
 
 /// A plain item being built.
@@ -84,6 +85,7 @@ typedef PlainBuilder = void Function(PlainBuild b);
 final Map<String, PlainBuilder> _builders = {
   ...cureBuilders,
   ...supplyBuilders,
+  ...keyItemBuilders,
 };
 
 /// [d] (a plain item) as a model.

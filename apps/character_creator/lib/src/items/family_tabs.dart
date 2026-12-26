@@ -902,7 +902,9 @@ List<ItemCategory> plainCategories(String family) =>
           'item',
           (c) => [
             ?_slot(c, '${family}Way', 'item'),
-            ?_slot(c, '${family}Picture', 'label'),
+            if (ItemKit.slot('${family}Picture') case final pic?
+                when pic.when?.call(c.d) ?? true)
+              ?_slot(c, pic.id, 'label'),
             ?_slider(c, '${family}Wear'),
             NoteRow(
               'Wear runs from new to well used: scuffs, grime, chipped '

@@ -739,6 +739,7 @@ void main() {
       ('mushroom', ['Eyeball Mushrooms', 'Turkey Tail']),
       ('cure', ['Pill bottle', 'First-aid kit']),
       ('supply', ['Toolbox', 'Repair kit (clear lid)']),
+      ('keyitem', ['Photograph', 'Hand radio (clear ice)']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {
