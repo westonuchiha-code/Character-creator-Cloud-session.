@@ -3217,7 +3217,7 @@ What a character is:
   on the head from the same faces as before.
 - **Two outfits so far, one for each body.** The man: a light grey
   pullover hoodie with darker raglan sleeves, a big blocky print on the
-  chest, its hood on the back and drawstrings; baggy faded jeans stacking
+  chest, its hood on the back and drawstrings; relaxed faded jeans stacking a little
   over chunky skate sneakers; a dark beanie with a pale band. The woman: a
   black fitted crop tank with wide straps, a bare waist; low faded jeans,
   slim at the hip and flared at the ankle, a dark belt with a silver

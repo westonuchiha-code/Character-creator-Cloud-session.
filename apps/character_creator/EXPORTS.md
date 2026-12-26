@@ -1351,9 +1351,9 @@ Character Creator file:
 
 | What | Value |
 |------|-------|
-| Told apart by | `extras.style` = `realistic`, `extras.model` = `realistic`, and `extras.look` = `lowPoly`; `extras.body` is `male` or `female`; `extras.outfit` is what it wears (`hoodie`: hoodie, baggy jeans, skate sneakers, beanie; `cropTank`: crop tank, flared jeans, belt, wristband, sneakers, ponytail) |
+| Told apart by | `extras.style` = `realistic`, `extras.model` = `realistic`, and `extras.look` = `lowPoly`; `extras.body` is `male` or `female`; `extras.outfit` is what it wears (`hoodie`: hoodie, relaxed jeans, skate sneakers, beanie; `cropTank`: crop tank, flared jeans, belt, wristband, sneakers, ponytail) |
 | Size | about 2,200 triangles (`extras.triangles`, `extras.vertices`), always between 1,500 and 3,000 |
-| Mesh | ONE mesh, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints. The clothes are the figure's own skin: a hem, a hood, a baggy leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
+| Mesh | ONE mesh, `body` (`extras.bodyZones` = [`body`]), skinned to the 17 joints. The clothes are the figure's own skin: a hem, a hood, a jeans leg, a shoe are corners of this mesh, so nothing worn can cut through anything in any move. There are no separate garment or skin-zone meshes to hide (`extras.wear` is empty) |
 | Hands | `extras.hands` = `mitten`: each hand is a paddle and a thumb (about 75 triangles), all on its hand joint. No fingers: a move's finger poses do nothing here |
 | Skin | one skin; bound with the arms out in an A (`extras.bindPose`: `{arms: A, degrees: 40}`). The joints rest with the arms straight down, as on every character, so a move's rotations mean the same |
 | Material | one, `body`: unlit (`KHR_materials_unlit`), no vertex colours. The light is painted into the picture (`extras.paintedLight`); draw it as it is |

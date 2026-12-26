@@ -312,7 +312,12 @@ class _Ps2Painter {
     final band = m.marks['band']! + 0.0, hem = m.marks['hem']! + 0.0;
     if (p.row >= hem + 1) {
       // The jeans under its band, in its shade.
-      return denimAt(0, lit(p) * 0.6, p.x, p.y);
+      // (The jeans' top: the hoodie's shade on it, soon gone.)
+      final c = jeansHips(p, f.hipsY + 0.02, belt: false);
+      return _mul(
+        c,
+        0.66 + 0.34 * rSmooth(m.hoodieHem - 0.004, m.hoodieHem - 0.045, p.y),
+      );
     }
     if (p.row >= hem) return (0.2, 0.2, 0.22);
     const grey = (0.8, 0.81, 0.83), dark = (0.4, 0.42, 0.47);
@@ -560,7 +565,7 @@ class _Ps2Painter {
     if (hoodie) {
       // It stacks over the shoe: folds one over the next, deeper toward
       // the hem.
-      final deep = rSmooth(0.3 * s, 0.06 * s, p.y);
+      final deep = rSmooth(0.17 * s, 0.05 * s, p.y);
       final wave = math.sin(
         (p.y / s - 0.03) * 2 * math.pi / 0.092 +
             math.pi / 2 +
@@ -585,7 +590,7 @@ class _Ps2Painter {
         l += crease(d * 0.002, 0.012, 0.07);
       }
       // Its shade under the hoodie's band.
-      shade = rSmooth(m.hoodieHem - 0.13, m.hoodieHem - 0.03, p.y);
+      shade = 0.4 * rSmooth(m.hoodieHem - 0.06, m.hoodieHem - 0.01, p.y);
       // Whiskers and the hang from the seat.
       final hang = _seg(
         psi > 180 ? psi - 360 : psi,

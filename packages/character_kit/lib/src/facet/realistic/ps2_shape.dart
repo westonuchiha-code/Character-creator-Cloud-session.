@@ -306,7 +306,7 @@ class Ps2Model {
   final marks = <String, int>{};
 
   /// The hoodie's hem.
-  double get hoodieHem => f.hipsY - 0.23;
+  double get hoodieHem => f.hipsY - 0.075;
 
   void _trunk() {
     final nk = f.neckY, sh = f.shoulderY, ch = f.chestY;
@@ -336,7 +336,7 @@ class Ps2Model {
     if (hoodie) {
       final wBox = math.max(_body(hp).w, _body(ch + 0.05).w);
       final zfBox = _body(ch).zf, zbBox = _body(ch).zb;
-      V3 Function(double) cloth(double y, double ease, {double box = 0.8}) {
+      V3 Function(double) cloth(double y, double ease, {double box = 0.3}) {
         final b = _body(y);
         return (deg) => _ring(
           deg,
@@ -409,26 +409,25 @@ class Ps2Model {
       );
       row(
         sh - 0.004,
-        (deg) => hood(cloth(sh - 0.004, 0.014, box: 0)(deg), deg, 0.125),
+        (deg) => hood(cloth(sh - 0.004, 0.012, box: 0)(deg), deg, 0.075),
       );
       row(
         sh - 0.085,
-        (deg) => hood(cloth(sh - 0.085, 0.03, box: 0.3)(deg), deg, 0.115),
+        (deg) => hood(cloth(sh - 0.085, 0.022, box: 0.2)(deg), deg, 0.06),
       );
-      row(ch - 0.01, (deg) => hood(cloth(ch - 0.01, 0.036)(deg), deg, 0.06));
-      row((ch + sp) / 2, cloth((ch + sp) / 2, 0.04));
-      row(sp, cloth(sp, 0.044));
+      row(ch - 0.01, (deg) => hood(cloth(ch - 0.01, 0.026)(deg), deg, 0.02));
+      row((ch + sp) / 2, cloth((ch + sp) / 2, 0.026));
+      row(sp, cloth(sp, 0.024));
       // (It blouses over its ribbed band.)
       final hem = hoodieHem;
-      row(hem + 0.2, cloth(hem + 0.2, 0.06));
-      row(hem + 0.115, cloth(hem + 0.115, 0.078));
+      row(hem + 0.115, cloth(hem + 0.115, 0.03));
       row(
         hem + 0.055,
-        cloth(hem + 0.055, 0.06),
+        cloth(hem + 0.055, 0.03),
         weight: (_) => {FJ.hips: 1},
         mark: 'band',
       );
-      row(hem, cloth(hem, 0.046), weight: (_) => {FJ.hips: 1}, mark: 'hem');
+      row(hem, cloth(hem, 0.022), weight: (_) => {FJ.hips: 1}, mark: 'hem');
       // The band's under side, in to the jeans.
       V3 Function(double) jeans(double y, double ease) {
         final b = _body(math.max(y, cr));
@@ -442,7 +441,7 @@ class Ps2Model {
         weight: (_) => {FJ.hips: 1},
         mark: 'under',
       );
-      _crotchY = math.min(cr - 0.05, hem - 0.04);
+      _crotchY = math.min(cr - 0.025, hem - 0.04);
       row(_crotchY, jeans(_crotchY, 0.024), weight: (_) => {FJ.hips: 1});
     } else {
       // The crop tank: the skin itself, a little off it, its hem
@@ -613,40 +612,36 @@ class Ps2Model {
       rowP.add(y);
     }
 
+    ({double front, double out, double back, double inn}) slim(
+      double y,
+      double ease, [
+      double flare = 0,
+    ]) {
+      final b = _legBody(y);
+      return (
+        front: b.front + ease + flare * 0.058 * s,
+        out: b.out + ease + flare * 0.04 * s,
+        back: b.back + ease + flare * 0.042 * s,
+        inn: b.inn + ease + flare * 0.03 * s,
+      );
+    }
+
     if (hoodie) {
-      // Baggy: one wide straight leg from the seat, stacking over the
-      // shoe.
-      ({double front, double out, double back, double inn}) bag(double r) =>
-          (front: r * 0.93, out: r, back: r * 0.95, inn: r * 0.92);
-      final top = yc - 0.075;
-      ring(top, bag(0.122 * s), shift: 0.02 * s);
-      ring((top + kn) / 2 + 0.02, bag(0.12 * s), shift: 0.02 * s);
-      ring(kn + 0.07, bag(0.116 * s), shift: 0.02 * s);
-      ring(kn - 0.04, bag(0.114 * s), shift: 0.02 * s);
-      ring((kn + 0.21 * s) / 2, bag(0.115 * s), shift: 0.02 * s);
-      ring(0.27 * s, bag(0.118 * s), shift: 0.02 * s);
-      ring(0.215 * s, bag(0.15 * s), shift: 0.02 * s, cz: 0.008 * s);
-      ring(0.165 * s, bag(0.118 * s), shift: 0.02 * s, cz: 0.012 * s);
-      ring(0.115 * s, bag(0.16 * s), shift: 0.02 * s, cz: 0.016 * s);
-      ring(0.07 * s, bag(0.122 * s), shift: 0.02 * s, cz: 0.016 * s);
-      ring(0.03 * s, bag(0.168 * s), shift: 0.02 * s, cz: 0.022 * s);
-      ring(0.05 * s, bag(0.07 * s), shift: 0.01 * s, cz: 0.012 * s);
+      // Relaxed and straight: it follows the leg, a little loose, and
+      // stacks a little on the shoe.
+      final top = yc - 0.06;
+      ring(top, slim(top, 0.016));
+      ring((top + kn) / 2 + 0.03, slim((top + kn) / 2 + 0.03, 0.018));
+      ring(kn + 0.065, slim(kn + 0.065, 0.022));
+      ring(kn - 0.03, slim(kn - 0.03, 0.026));
+      ring(kn - 0.15, slim(kn - 0.15, 0.028, 0.1));
+      ring(0.2 * s, slim(0.2 * s, 0.03, 0.3));
+      ring(0.125 * s, slim(0.125 * s, 0.03, 0.46));
+      ring(0.08 * s, slim(0.1 * s, 0.024, 0.34), cz: 0.004);
+      ring(0.03 * s, slim(0.08 * s, 0.03, 0.62), cz: 0.01);
+      ring(0.045 * s, slim(0.08 * s, 0.004, 0.2), cz: 0.004);
     } else {
       // Slim to the knee, flared from it to the ground.
-      ({double front, double out, double back, double inn}) slim(
-        double y,
-        double ease, [
-        double flare = 0,
-      ]) {
-        final b = _legBody(y);
-        return (
-          front: b.front + ease + flare * 0.058 * s,
-          out: b.out + ease + flare * 0.04 * s,
-          back: b.back + ease + flare * 0.042 * s,
-          inn: b.inn + ease + flare * 0.03 * s,
-        );
-      }
-
       final top = yc - 0.06;
       ring(top, slim(top, 0.007));
       ring((top + kn) / 2 + 0.03, slim((top + kn) / 2 + 0.03, 0.007));
@@ -759,17 +754,17 @@ class Ps2Model {
     }
 
     if (hoodie) {
-      root(-0.052, 0.074, 0.024, 0.034);
-      ring(0.3, 0.036);
-      ring(0.55, 0.038);
-      ring(0.85, 0.038);
-      ring(1.0, 0.036);
-      ring(1.18, 0.04);
-      ring(1.5, 0.046);
-      ring(1.78, 0.06);
-      ring(1.9, 0.02);
-      ring(2.0, 0.016);
-      ring(1.98, 0.002);
+      root(-0.05, 0.062, 0.012, 0.016);
+      ring(0.3, 0.016);
+      ring(0.55, 0.017);
+      ring(0.85, 0.018);
+      ring(1.0, 0.017);
+      ring(1.18, 0.018);
+      ring(1.5, 0.019);
+      ring(1.8, 0.024);
+      ring(1.9, 0.013);
+      ring(2.0, 0.011);
+      ring(1.985, 0.001);
     } else {
       root(-0.046, 0.052, 0.003, 0.005);
       ring(0.3, 0.005);
@@ -819,8 +814,8 @@ class Ps2Model {
     final wrist = _add(_shoulder, _mul(RForm.armAlong, f.upperArm + f.foreArm));
     final a = RForm.armAlong, o = RForm.armOut;
     // (Hers of the same build as his, a little slimmer.)
-    final len = f.handLen * (f.female ? 1.3 : 1.2);
-    final k = f.handW / 0.09 * (f.female ? 1.62 : 1.42);
+    final len = f.handLen * (f.female ? 1.3 : 1.12);
+    final k = f.handW / 0.09 * (f.female ? 1.62 : 1.34);
     V3 at(double s, double out, double z) => _add(
       _add(wrist, _mul(a, s * len)),
       _add(_mul(o, out * k), (0.0, 0.0, z * k)),
@@ -909,8 +904,8 @@ class Ps2Model {
   // hoodie's are chunky skate shoes; the other's are slimmer.
   void _shoes() {
     final chunky = hoodie;
-    final len = f.footLen * (chunky ? 1.25 : 1.16);
-    final hw = f.footW * (chunky ? 0.78 : 0.64);
+    final len = f.footLen * (chunky ? 1.2 : 1.16);
+    final hw = f.footW * (chunky ? 0.72 : 0.64);
     final hk = (chunky ? 1.12 : 0.94) * f.footLen / 0.264;
     final cx = f.legX + f.stance;
     const w = {FJ.footL: 1.0};
