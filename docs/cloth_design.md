@@ -143,7 +143,11 @@ chain over each thigh and shin (and the middle of the front) is held on its
 line; what lies on a leg does not slide on it; samples between the points
 keep the legs from coming through the middle of a cell; the last passes take
 out what is still stretched. Each kind of cloth (a long coat, a long skirt,
-a short one, plates) has its own numbers (`FoldCloth`). How much of it is
+plates) has its own numbers (`FoldCloth`). Only the back and the sides take
+it (`_laid`, fading out round to the front): the front chains keep the steps
+above, which hold them over the thighs and knees. Where the two meet, the
+garment's own corners are then moved out of the legs (`_clearLaid`). A skirt
+that ends above the knee is not laid at all. How much of it is
 used (`ClothRig._kneeling`) goes by the legs' own angles: both knees folded
 hard, the shins level or knee down, the knees not over the hips, the legs
 down on the floor. So it starts at the same moment on short legs as on long
@@ -276,14 +280,16 @@ Measured on every base, every move (in mm at Juno's size):
   Baggy jeans at a fully folded knee: up to about 3x.
 * **Kneeling (2026-12-26).** Sat back on the heels the cloth comes down on
   the legs and the floor on every base, but a leg shows through it, or it
-  lies in one, further than before in some of them. Worst in `kneel` (mm,
-  floating cloth before -> now): the tallest sliders' legs out through an
-  open coat 129 -> 194, a skirt 46 -> 131, a closed coat 76 -> 120; tassets
-  in the legs on the Mini and shortest figures 35 -> 79, 3 -> 80; a long
-  skirt in the Large frame's legs 48 -> 88. The bows and `emoGrief` have
-  the same fault: an open coat on the tallest sliders in dogeza 18 -> 185,
-  on the Mini frame, big, in seiza 35 -> 203. The settings in `FoldCloth`
-  were chosen on averages over every base, which hid it. On the shortest sliders a long
+  lies in one, further than before in some of them (mm, floating cloth
+  before -> now; looked at on the tallest sliders, Large, Small and Mini
+  big). `kneel`: a long skirt out over the tallest's legs 46 -> 80 and in
+  them 35 -> 54, in the Large frame's 48 -> 79; the tallest's tassets stand
+  off 34 -> 62. The bows: the Small frame's knees through a closed coat
+  149 -> 160, in dogeza 86 -> 137, `emoGrief` 91 -> 127; the tallest's legs
+  through an open coat in seiza 95 -> 131, a skirt 34 -> 77. Where the front
+  hands over to the laid sides (`_laidFrom`, `_laidTo`) a knee under a closed
+  coat has cloth of both kinds. Nudged, the tallest's long skirt in
+  `seizaBow` moves 1.9 mm (`cloth_smooth_test`, limit 0.5). On the shortest sliders a long
   coat's back still lies high over the floor in a bow (`_short` in
   `cloth_kneel_file_test`), and an upright kneel (`sadKneel`) keeps the
   older solve and its flare.

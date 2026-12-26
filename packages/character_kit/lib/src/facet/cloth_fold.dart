@@ -175,45 +175,6 @@ class FoldCloth {
     hang: 0.4304,
   );
 
-  /// A short skirt: it lies on the thighs.
-  static const short = FoldCloth(
-    fall: 23,
-    passes: 6,
-    settle: 9,
-    last: 18,
-    gravity: 0.001648,
-    rest: 0.01075,
-    close: 0.8503,
-    gather: 0.5057,
-    bend: 0.3537,
-    pull: 0.01293,
-    stretch: 1.805,
-    lastStretch: 1.05,
-    slant: 1.4,
-    lastSlant: 1.138,
-    grip: 1,
-    lastGrip: 1,
-    hug: 0.001584,
-    hugReach: 0.1192,
-    rise: 0.288,
-    front: 0.7182,
-    side: 0.9,
-    back: 0.5,
-    room: 0.0009488,
-    foot: 0.6821,
-    core: 1,
-    wall: 0.7534,
-    onThigh: 0.06642,
-    onShin: 0,
-    middle: 1,
-    level: 0.3157,
-    lie: 0.04009,
-    lieFrom: 0.3259,
-    lieRoom: 0.02795,
-    lieSlope: 4.024,
-    hang: 0.2605,
-  );
-
   /// Tassets: stiffer, all the way round.
   static const plates = FoldCloth(
     fall: 5,
@@ -253,12 +214,12 @@ class FoldCloth {
     hang: 0.37,
   );
 
-  /// The kind [g] is. [knee]: how high the knees are, standing.
-  static FoldCloth of(ClothGrid g, double knee) {
-    if (!g.cut.tents) return plates;
-    if (!g.cut.loop) return coat;
-    return g.bind.every((chain) => chain.last.y > knee) ? short : skirt;
-  }
+  /// The kind [g] is.
+  static FoldCloth of(ClothGrid g) => !g.cut.tents
+      ? plates
+      : g.cut.loop
+      ? skirt
+      : coat;
 }
 
 /// Hanging cloth over a kneeling figure: laid out round the hips over the
@@ -270,8 +231,7 @@ class FoldCloth {
 /// Every step is small and nothing in it flips at an edge, so the same
 /// pose nudged gives the same cloth nudged.
 class ClothFold {
-  ClothFold(this.rig, this.g)
-    : _cloth = FoldCloth.of(g, rig.bindJoints['lowerLegL']!.y) {
+  ClothFold(this.rig, this.g) : _cloth = FoldCloth.of(g) {
     final rows = _rows = g.rows + 1, chains = g.chains;
     final f = _cloth;
     int at(int c, int k) => (c % chains) * rows + k;
