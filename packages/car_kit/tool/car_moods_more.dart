@@ -1428,8 +1428,33 @@ final _more = <Act>[
       p.tintK = 0.25 + 0.1 * _s(t, 6);
     },
     fx: [
-      _stay(vfx.burnEmbers, on: 'mid', y: -0.1, scale: 2),
-      _stay(vfx.burnEmbers, on: 'nose', y: 0.2, x: -0.3, scale: 1.4),
+      // (Alight inside, front and back, and a thread of smoke out of it.)
+      for (final (x, y, scale) in const [
+        (-1.15, -0.2, 0.52),
+        (-0.45, -0.2, 0.52),
+        (0.35, -0.16, 0.56),
+      ])
+        Fx(
+          vfx.fireWoodMedium,
+          0,
+          on: 'mid',
+          off: Vector3(x, y, 0),
+          scale: scale,
+          stay: true,
+          inside: true,
+        ),
+      for (final a in [0.3, 1.6, 2.9])
+        _puff(
+          a,
+          'roof',
+          tint: 0xB0605A5C,
+          scale: 0.75,
+          off: Vector3(-0.5, 0, 0.5),
+          drift: Vector3(-0.15, 0.45, 0),
+          rate: 0.8,
+        ),
+      _stay(vfx.burnEmbers, on: 'nose', y: 0.15, x: -0.2, scale: 1.2),
+      _stay(vfx.burnEmbers, on: 'rearWheel', y: 0.45, z: 0.7, scale: 1.2),
     ],
   ),
   _act('status_frozen', 1, (p, t, r) {
@@ -1560,7 +1585,8 @@ final _more = <Act>[
     p.yaw += 0.12 * _s(t, 2);
     p.steer = 0.4 * _s(t, 2);
     _eyes(p, 1, lit: false);
-  }, fx: [_stay(vfx.statusBlind, on: 'nose', x: -0.2, y: 0.45, scale: 1.7)]),
+    p.fog = 1;
+  }),
   _act('status_silenced', 8, (p, t, r) {
     _idle(p, t);
     // (Tries to say something. Nothing.)
@@ -1585,47 +1611,143 @@ final _more = <Act>[
     'status_hastened',
     1,
     (p, t, r) {
+      // (It cannot stay still: a burnout on the spot, two little donuts
+      // round its own nose, another burnout, all of it bouncing.)
+      const from = 0.95, to = 2.95;
+      final going = _on(t, from, to, 0.35);
+      final spot = 1 - going;
+      p.yaw = key(t, [
+        (from, 0, E.io),
+        (from + 0.4, 0.09 * 4 * math.pi, E.inn),
+        (to - 0.35, 0.93 * 4 * math.pi, E.lin),
+        (to, 4 * math.pi, E.out),
+      ]);
+      // (Its tail wagging while it stands.)
+      p.yaw += 0.11 * spot * _s(t, 6) * _on(t, 0, 4, 0.2);
+      final round = r.xF * 0.75;
+      p.x = round - round * math.cos(p.yaw);
+      p.z = round * math.sin(p.yaw);
       p.heave = 0.035 * _wave(t, 0.2).abs();
-      p.front += 0.03 * _wave(t, 0.2);
-      p.steer = 0.25 * _s(t, 10);
-      p.spinF = p.spinR = -2 * math.pi * 12 * t / _t4;
-      p.roll += 0.02 * _wave(t, 0.25);
+      p.front += 0.03 * _wave(t, 0.2) + 0.05 * going;
+      p.rear -= 0.03 * going;
+      p.roll += 0.02 * _wave(t, 0.25) + 0.07 * going;
+      p.steer = 0.25 * spot * _s(t, 10) + 0.5 * going;
+      p.spinF = -2 * math.pi * 3 * t / _t4;
+      p.spinR = -2 * math.pi * 17 * t / _t4;
       _eyes(p, 1, high: true);
+      p.marksFrom = 0.1;
+      p.marks = _on(t, 0.05, 3.95, 0.6);
     },
     fx: [
-      _stay(vfx.statusHaste, on: 'mid', y: 0.2, scale: 2),
-      for (var i = 0; i < 9; i++)
-        _puff(0.1 + i * 0.42, 'exhaust', scale: 0.7, behind: true),
+      for (var i = 0; i < 26; i++)
+        for (final z in const [-0.55, 0.55])
+          _puff(
+            i * 0.15 + (z > 0 ? 0.07 : 0),
+            'rearWheel',
+            tint: 0xE0F0F0F4,
+            scale: 0.85 + 0.25 * (i % 3),
+            off: Vector3(-0.15, 0.1, z),
+            drift: Vector3(0, 0.45, 0),
+            behind: true,
+            rate: 0.85,
+          ),
+      // (Thickest where it stands and spins them.)
+      for (final a in [0.05, 0.25, 0.45, 0.65, 3.05, 3.25, 3.45, 3.65, 3.85])
+        _puff(
+          a,
+          'rearWheel',
+          tint: 0xE8F4F4F8,
+          scale: 1.25,
+          off: Vector3(-0.3, 0.12, 0.75),
+          drift: Vector3(-0.7, 0.3, 0.1),
+          rate: 0.8,
+        ),
     ],
+    span: 5.0,
   ),
   _act(
     'status_stronger',
     2,
     (p, t, r) {
       _idle(p, t);
-      final g = key(t, [
-        (0.3, 0, E.io),
-        (0.8, 1, E.back),
-        (3.3, 1, E.lin),
-        (3.8, 0, E.io),
+      // (Blipped three times, each harder, then held flat out: the turbo
+      // full, the whole car shaking to be let go.)
+      final blips = [
+        for (final (a, k) in const [(0.2, 0.45), (0.65, 0.65), (1.1, 0.85)])
+          key(t, [(a, 0, E.lin), (a + 0.1, k, E.out), (a + 0.42, 0, E.io)]),
+      ].reduce(math.max);
+      final held = key(t, [
+        (1.5, 0, E.lin),
+        (1.7, 1, E.out),
+        (3.35, 1, E.lin),
+        (3.85, 0, E.io),
       ]);
-      p.heave = 0.12 * g;
-      p.roll += 0.03 * g * _s(t, 4);
-      _arms(p, 0.35 * g);
-      _eyes(p, 1, high: g > 0.6, fogs: g > 0.6);
+      final g = math.max(blips, held);
+      // (The engine's twist throws it onto one side; it squats on its
+      // driven wheels with its nose up.)
+      p.yaw = 0.52;
+      p.roll += 0.075 * g + (0.012 + 0.022 * held) * g * _wave(t, 0.1);
+      p.front += 0.085 * g + 0.02 * held * _wave(t, 0.1, 0.25);
+      p.rear += -0.04 * g + 0.014 * held * _wave(t, 0.1, 0.6);
+      p.x = 0.012 * held * _wave(t, 0.1, 0.4);
+      p.yaw += 0.012 * held * _wave(t, 0.1, 0.15);
+      p.spinR = -2 * math.pi * 14 * held * (t - 1.5) / 2;
+      _eyes(p, 1, high: g > 0.4, fogs: held > 0.5);
       p.tint = 0xFFFFC020;
-      p.tintK = 0.2 * g;
+      p.tintK = 0.12 * g + 0.14 * held * (0.5 + 0.5 * _wave(t, 0.2));
     },
     fx: [
+      for (final (a, i) in const [(0.24, 0), (0.69, 1), (1.14, 1)])
+        Fx(
+          vfx.boostFlames[i],
+          a,
+          on: 'exhaust',
+          aim: Vector3(-1, 0, 0),
+          scale: 1.35,
+          until: a + 0.3,
+          stay: true,
+          behind: true,
+        ),
+      Fx(
+        vfx.nitroFlames[2],
+        1.6,
+        on: 'exhaust',
+        scale: 1.1,
+        aim: Vector3(-1, 0, 0),
+        until: 3.4,
+        stay: true,
+        behind: true,
+      ),
+      for (var i = 0; i < 9; i++)
+        for (final z in const [-0.6, 0.6])
+          _puff(
+            1.65 + i * 0.2,
+            'rearWheel',
+            scale: 0.95,
+            tint: 0xE0F0F0F4,
+            off: Vector3(-0.2, 0.08, z),
+            drift: Vector3(-0.5, 0.35, 0),
+            behind: true,
+          ),
+      for (var i = 0; i < 7; i++)
+        _puff(
+          1.7 + i * 0.25,
+          'rearWheel',
+          scale: 1.15,
+          tint: 0xE8F4F4F8,
+          off: Vector3(-0.3, 0.1, 0.72),
+          drift: Vector3(-0.8, 0.3, 0.1),
+        ),
       Fx(
         vfx.buffUp,
-        0.3,
+        1.55,
         on: 'ground',
         off: Vector3(0, 0.1, 0),
         scale: 2,
         until: 3.6,
       ),
     ],
+    span: 4.3,
   ),
   _act(
     'status_weakened',
@@ -1713,16 +1835,32 @@ final _more = <Act>[
       ),
     ],
   ),
-  _act('status_healing', 6, (p, t, r) {
-    _idle(p, t);
-    final g = _on(t, 0.3, 3.8, 0.8);
-    p.heave = 0.05 * g + 0.02 * g * _s(t, 3);
-    p.roll += 0.02 * g * _s(t, 2);
-    _eyes(p, 0.3 + 0.7 * g);
-    p.blush = 0.6 * g;
-    p.tint = 0xFF60F0A0;
-    p.tintK = 0.2 * g;
-  }, fx: [_stay(vfx.healSparkles, on: 'mid', y: 0, scale: 2)]),
+  _act(
+    'status_healing',
+    6,
+    (p, t, r) {
+      _idle(p, t);
+      final g = _on(t, 0.3, 3.8, 0.8);
+      p.heave = 0.05 * g + 0.02 * g * _s(t, 3);
+      p.roll += 0.02 * g * _s(t, 2);
+      // (A wash of its own face: eyes shut as the water comes up, a shake
+      // with the wipers, and wide open after.)
+      const wash = 0.75;
+      p.wash = t - wash;
+      final wet = _on(t, wash - 0.1, wash + 2.35, 0.2);
+      p.roll += 0.03 * wet * _sweep(t - wash - 0.7, 0.9, 2);
+      p.front += 0.03 * _on(t, wash, wash + 0.75, 0.15);
+      _eyes(
+        p,
+        (0.3 + 0.7 * g) * (1 - 0.92 * _on(t, wash - 0.05, wash + 1, 0.15)),
+      );
+      p.blush = 0.6 * g;
+      p.tint = 0xFF60F0A0;
+      p.tintK = 0.2 * g;
+    },
+    fx: [_stay(vfx.healSparkles, on: 'mid', y: 0, scale: 2)],
+    span: 3.3,
+  ),
   _act(
     'status_corroded',
     8,

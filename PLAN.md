@@ -766,6 +766,8 @@ Hot Hatch and Kei Truck; springs, wheels, lights and effects only, nothing bends
 - **Healing:** "For the healing animation I'm wondering if we could like I know we have windshield wipers so I'm wondering if we could have like a little water spray up from the hood and then the windshield wipers wipe it away like it's cleaning its windshield, like if you if you do what you already have but then add that in somewhere as like a flourish to the animation I think that could be really cool."
 - **Burning:** "I also think it would be cool for the burning animation to have a little bit of fire on the interior as well like it's burning on the inside maybe with a tiny bit of smoke thrown in I wouldn't overdo it but I think that there's something there."
 
+**All five redone and sent 2026-12-27/28** (GIFs only, waiting on the owner). For the real build: no car has wipers modelled (the blood layer only paints their sweep), so wipers and washer jets are a new moving part for all nine cars; the fire inside can use `fire_seats.dart`'s cabin seat, the donut `skid_kit`'s burnout marks, the revving `vfx_kit`'s boost and nitro flames.
+
 **Made 2026-12-27, sent to the owner:** a GIF for each of the characters' other moods and each status effect the suite has (`packages/car_kit/tool/car_moods_more.dart`, spread over all nine cars, pop-up lamps for eyes). Only GIFs so far: nothing is in the Car Creator or its files. For step 4 the cars need: each pop-up lamp on its own lid (a wink; now both share one), the body moving on its springs with each wheel stopped at its arch, and emote bubbles, tears, blush and colour as effects a game switches on.
 
 ## Lift or lower a vehicle (owner, 2026-12-27; goes with Cars with feelings)

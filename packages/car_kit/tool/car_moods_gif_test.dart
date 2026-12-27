@@ -34,8 +34,10 @@ import 'package:engine3d/engine3d.dart';
 import 'package:engine3d/gpu.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:skid_kit/skid_kit.dart' as skid;
 import 'package:vfx_kit/vfx_kit.dart' as vfx;
 
+part 'car_moods_glass.dart';
 part 'car_moods_more.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
@@ -167,6 +169,15 @@ class Pose {
   double grey = 0, tintK = 0;
   int tint = 0xFFFFFFFF;
 
+  /// Fog over its windscreen (0..1), and seconds since its washers began
+  /// (null: no wipers drawn).
+  double fog = 0;
+  double? wash;
+
+  /// How much of the rubber its driven wheels left is still there (0..1),
+  /// laid from [marksFrom] on.
+  double marks = 0, marksFrom = 0;
+
   /// The whole picture lightened (a hit's flash), 0..1.
   double flash = 0;
 
@@ -197,6 +208,8 @@ class Fx {
     this.stay = false,
     this.until = double.infinity,
     this.rate = 1,
+    this.inside = false,
+    this.aim,
   });
   final vfx.VfxEffect fx;
 
@@ -220,6 +233,13 @@ class Fx {
   /// It stays on the car (stars round a roof) instead of where it began.
   final bool stay;
   final double until;
+
+  /// In the cabin: seen through its windows only.
+  final bool inside;
+
+  /// Which way it points, along the car (an aimed effect, a flame out of
+  /// a pipe).
+  final Vector3? aim;
 
   /// How fast it plays.
   final double rate;
@@ -483,6 +503,7 @@ class Rig {
   final shadow = Node(name: 'shadow');
   final points = <String, Node>{};
   final eyes = <double, Vector3>{};
+  late final screen = _Screen(car.model);
   final _corners = <_Corner>[];
   late final double xF, xR, hubY, radius, track, room;
   double get wheelbase => xF - xR;
@@ -1374,12 +1395,19 @@ void main() {
         final t = k / _fps;
         final pose = poseAt(t);
         rig.apply(pose);
-        final base = await _shot([_groundNode, rig.shadow, rig.stage], cam);
+        final base = await _shot([
+          _groundNode,
+          if (pose.marks > 0)
+            await _marks(rig, poseAt, pose.marksFrom, t, pose.marks),
+          rig.shadow,
+          rig.stage,
+        ], cam);
         // The cards showing now, far ones first.
         final showing = <(Fx, ui.Image, Vector3)>[];
         for (final f in act.fx) {
           var age = t - f.at;
-          if (loops && age < 0) age += act.seconds;
+          // (One with an end has gone out by the time the act comes round.)
+          if (loops && age < 0 && f.until.isInfinite) age += act.seconds;
           if (age < 0 || t > f.until) continue;
           final n = (age * f.fx.fps * f.rate).floor();
           if (!f.fx.loop && n >= f.fx.frames) continue;
@@ -1429,6 +1457,17 @@ void main() {
             side,
             side,
           );
+          canvas.save();
+          if (f.aim case final aim?) {
+            final (tx, ty, _) = project(at + _turn(rig.turned, aim) * 0.3);
+            canvas
+              ..translate(sx, sy)
+              ..rotate(
+                math.atan2(ty - sy, tx - sx) +
+                    (f.fx.aimDegrees ?? 0) * math.pi / 180,
+              )
+              ..translate(-sx, -sy);
+          }
           canvas.drawImageRect(
             card,
             ui.Rect.fromLTWH(
@@ -1448,6 +1487,7 @@ void main() {
                 ui.BlendMode.modulate,
               ),
           );
+          canvas.restore();
         }
 
         if (mask != null) {
@@ -1460,7 +1500,22 @@ void main() {
           );
           canvas.restore();
         }
-        showing.where((s) => !s.$1.behind).forEach(draw);
+        // What is behind its glass, and what is on it.
+        if (showing.any((s) => s.$1.inside)) {
+          _inside(canvas, await rig.glassMask(cam), () {
+            showing.where((s) => s.$1.inside).forEach(draw);
+          });
+        }
+        if (pose.fog > 0 || pose.wash != null) {
+          final glass = await rig.glassMask(cam, screenOnly: true);
+          _inside(canvas, glass, () {
+            if (pose.fog > 0) _drawFog(canvas, rig, project, t, pose.fog);
+            if (pose.wash case final a?) _drawWater(canvas, rig, project, a);
+          });
+          if (pose.fog > 0) _drawBillows(canvas, rig, project, t);
+          if (pose.wash case final a?) _drawJets(canvas, rig, project, a);
+        }
+        showing.where((s) => !s.$1.behind && !s.$1.inside).forEach(draw);
         // The lamps' glow: what makes them read as eyes. Only those
         // that face the camera.
         final worlds = <Node, Vector3>{};
