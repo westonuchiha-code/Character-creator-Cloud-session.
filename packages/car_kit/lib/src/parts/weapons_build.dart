@@ -14,11 +14,15 @@ import 'package:engine3d/engine3d.dart';
 import '../geometry.dart';
 import '../model.dart';
 import '../mounts.dart';
+import '../paint/stickers.dart' show Decal, arcadeNumerals;
+import 'derby.dart';
+import 'derby_paint.dart';
 import 'weapons.dart';
 import 'weapons_paint.dart';
 
 part 'weapons_guns.dart';
 part 'weapons_clear.dart';
+part 'derby_build.dart';
 
 final _up = Vector3(0, 1, 0);
 const _coat = Fitted(coat, density: 170), _steel = Fitted(steel, density: 170);

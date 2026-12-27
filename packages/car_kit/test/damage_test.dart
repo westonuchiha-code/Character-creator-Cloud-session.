@@ -266,11 +266,13 @@ void main() {
           // Its lamps each say what light they throw: to 1115000.
           // The kitted car now carries a roof, a bonnet and a side weapon,
           // about 300 kB: to 1460000.
+          // And bonnet stacks, a number board and bonnet chains with
+          // their picture, about 80 kB: to 1530000.
           // What is checked is that the damage data stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 425000 : 1460000),
+              lessThan(kind == 'plain' ? 425000 : 1530000),
               reason: '$w size',
             );
           }

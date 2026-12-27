@@ -61,6 +61,7 @@ import 'parts/work_load_build.dart';
 import 'parts/theatre_build.dart';
 import 'parts/theatre_paint.dart';
 import 'parts/tyres.dart';
+import 'parts/derby.dart';
 import 'parts/weapons.dart';
 import 'parts/weapons_build.dart';
 import 'parts/wheel_paint.dart';
@@ -484,7 +485,18 @@ CarModel _build(CarDesign d, bool fit) {
     lift: wheels.ride,
     paint: col(WeaponFinish.channel),
   );
-  final pieces = [...car, ...weapons.pieces];
+  // (The derby parts last: parts/derby.dart.)
+  final derby = buildDerby(
+    DerbySpec.of(r),
+    mounts,
+    body: body.id,
+    car: [...car, ...weapons.pieces],
+    movers: weapons.movers,
+    lift: wheels.ride,
+    number: livery.numberText,
+    colors: livery.numberColors,
+  );
+  final pieces = [...car, ...weapons.pieces, ...derby.pieces];
   final glowColor = col('glow');
   // The damage the design asks for: each part damaged swapped for its
   // stage's pieces, skinned from its stage's page (damage/damage.dart).
@@ -575,8 +587,9 @@ CarModel _build(CarDesign d, bool fit) {
     wearSource: wear,
     damagePages: {for (final s in stages) s: damagePage(page.px, damage, s)},
     mounts: mounts,
-    movers: weapons.movers,
+    movers: derby.movers,
     weapons: weapons.weapons,
+    derby: derby.fit,
     windows: windows,
     shownWith: {...kitShownWith(kit), ...shellShownWith(pieces)},
     page: page.px,

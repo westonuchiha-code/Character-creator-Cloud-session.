@@ -71,6 +71,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | open doors, the bonnet, the boot | every node with `extras.opens`: turn it about `axis` by `openAngle` (or move it by `slide`); show `bay.node` while `bay.shownWhenOpen` is open |
 | lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights`, with the light it throws (`beam`, `highBeam`: Cars: Lamp beams) |
 | dents, broken glass, popped tyres | **Cars: Damage**, **Cars: Tyres**: show the nodes of the stage wanted, hide the part's others |
+| put flames on a car's bonnet stacks, know its bonnet is chained shut | **Cars: Derby parts**: `extras.derby` lists each pipe's mouth, the number board and the parts the chains hold shut |
 | aim and fire a car's guns, launch its rockets | **Cars: Weapons**: `extras.weapons` names the nodes to turn, how far, and where each shot leaves |
 | throw parts off in a crash | **Cars: Parts that come off** |
 | tyre smoke, spray, sparks, nitro, engine smoke, a wreck | **Cars: Racing seats** says where, **Racing rigs** (in Effects) what and how to draw the cards |
@@ -2649,6 +2650,51 @@ Checked on every body, every option, read back from the .glb
 (`packages/car_kit/test/weapons_test.dart`); review sheets:
 `packages/car_kit/tool/weapons_sheet_test.dart`.
 
+### Cars: Derby parts
+
+Three slots, on every body (Derby;
+`packages/car_kit/lib/src/parts/derby.dart`, built by
+`derby_build.dart`). A shuffle of everything leaves them off.
+
+| Slot | Option | What |
+|------|--------|------|
+| `bonnetStacks` | `two` | two thick exhaust stacks up through the bonnet |
+| | `four` | a row of four short open pipes |
+| | `eight` | two rows of four |
+| `numberBoard` | `flat` | the race number on an upright board on the roof, on both sides |
+| | `frame` | two boards leant together, the number on each |
+| | `octagon` | an eight-sided board, on both sides |
+| `bonnetChains` | `corners` | a heavy chain over each front corner of the bonnet |
+| | `three` | those and a third right across |
+
+The stacks stand on the panel over the engine: the bonnet, or the lid at
+the back on the Roadster, the Gullwing Coupe and the Retro Coupe. The Kei
+Truck and the Kei Van have no bonnet: their pipes come out of the nose
+panel and turn up in front of the windscreen, and the chains go over the
+nose panel.
+
+`extras.derby` is there only on a car with any, a key for each fitted:
+
+| key | meaning |
+|---|---|
+| `stacks` | `id`, `nodes`, `mouths`, `ridesOn` (the lid they lift with; none on a cab-over), `damagePart` (`bonnet`, `boot`), `markers` |
+| `stacks.mouths` | each pipe's open end, as a gun's `muzzles`: `node` (the lid it moves with; null: the car), `at` and `direction` in that node's space, `bore` (across), `onCar` (on the car, everything shut). Flames and smoke are the game's: none are modelled |
+| `numberBoard` | `id`, `nodes`, `number` (the words on it), `damagePart` (`roofGear`), `markers`. The number is the design's text `number`, its colours the design's `number1` (the board) and `number2` (the numerals) |
+| `chains` | `id`, `nodes`, `keepsShut` (the parts that open they hold shut: `['bonnet']`; empty on a cab-over), `damagePart` (`bonnet`) |
+
+A lid with stacks on it opens only as far as they clear the car: its
+`openAngle` in the file is that angle. The chains do not lift: a game
+that opens the bonnet hides their nodes first, or leaves it shut.
+`markers`: something else fitted that they stand through, `code`
+`derbyInto`, `level` `yellow`, the `node`, a `text`.
+
+They dent and come off with the damage part they belong to (Cars:
+Damage), and are drawn from one more picture, `room:car_derby`.
+
+Checked on every body, read back from the .glb
+(`packages/car_kit/test/derby_test.dart`); review sheets:
+`packages/car_kit/tool/weapons_sheet_test.dart` with `SLOT=derby`.
+
 ### Cars: Show lamps
 
 Three slots, on every body (Parts, Lamps):
@@ -3683,10 +3729,12 @@ know is in `gameData`:
   game to switch on. Bolt-on parts (box arches, skirts, a wing) are
   painted in the car's plain `paint` colour, as with every livery.
 - `livery.number` (the numerals, or null), `livery.numberStyle`
-  (`plain`, `panel`, `roundel`, `disc`, `board`, `shadowed`),
+  (`plain`, `panel`, `roundel`, `disc`, `board`, `shadowed`, `sprayed`:
+  rough numerals sprayed on by hand),
   `livery.numberTop` (`none`, `bonnet`, `roof`, `both`: where it is
   painted besides the doors) and `livery.numberColors` (two opaque ARGB
-  numbers; used by `disc`, `board` and `shadowed`). A game that numbers
+  numbers; used by `disc`, `board`, `shadowed`, `sprayed` and the roof's
+  number board). A game that numbers
   its own grid sets the design's text `number` and builds each car; the
   numerals are part of the picture.
 - `livery.script` (the side script's words, when it has one) and
