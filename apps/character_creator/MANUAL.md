@@ -1662,6 +1662,16 @@ Categories and pages:
   it meets the interior (`room`, `roomInside`), so a game keeps its
   suspension inside the car (the Kei Truck's rear wheels have 12 cm under
   its flat bed).
+  **Blood**: **None**, **Light**, **Medium** or **Heavy** blood on the
+  outside of the car, on every body and every part, kit parts and
+  damaged parts too. Light is a few drops and a splat or two on the nose
+  and bonnet; medium adds a splat on the nose, runs down the front and a
+  windscreen smeared by the wipers; heavy drenches the front, with runs
+  down every panel and spray along the sills. It is thickest at the
+  front and thins toward the back. Randomising the car leaves it as it
+  is. Every exported car carries all three levels, so a game can switch
+  it during play, on a clean car too (EXPORTS.md, Cars: Blood). Bloody
+  tyre marks for the ground are under Skid marks.
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
 glow light up.
@@ -3191,6 +3201,13 @@ burnout on soft ground. Popped tyres leave two more on every ground: a
 flat tyre's wide smear and a bare rim's scrape (two pale gouges). Each comes as a start, a middle that repeats,
 and an end.
 
+Every mark also has a **blood version**, for a tyre that has just run
+through blood: a pool where it started, the mark printed in dark red,
+thinning and browning as the tyre dries over a few metres, then gone.
+On soft ground the rut stays under it. Its pictures go beside the room's
+file too (`<name>.skid_rubber_blood.png`...); how long a tyre stays
+bloody is up to the game.
+
 You don't place them in the creator: a game lays them behind its wheels.
 The room's export carries what it needs: its `.glb` says which marks go
 on each of its grounds (and at every point of a terrain), and a picture
@@ -3570,7 +3587,7 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Emotes, Shooting, Wasteland, Driving,
+Field, Blood, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks,
 Magic sizes, Weather.**
 
@@ -3633,6 +3650,20 @@ Magic sizes, Weather.**
   light over an exit spot, and a low curtain of rising motes along the
   edge of an area (2 m; set copies side by side). The exit markers can be
   **tinted** like the magic.
+- Blood: bloody battle effects for a hit that draws blood: a slash's
+  spray, a stab's jet, a blunt burst, a bite, a claw rake, a bullet hit,
+  a critical hit, a gory burst with chunks, a wound dripping (loops), a
+  pool spreading under the fallen, and a splash on the screen; and a
+  cartoon set (a comic splat, big round drops, an ink blot, a silly
+  fountain). Each comes in red, green, blue and yellow blood
+  (`blood_slash_green`). Exporting any of them also writes the **blood
+  spatter textures** into `Effects/blood_spatter`: 129 numbered marks
+  (mist, drops, cast-off arcs, impact bursts, sprays, splats, pools, runs
+  down a wall, smears, drag marks, hand, foot and shoe prints, wipes,
+  dried and flaking, corners and edges, and 16 cartoon ones), each in the
+  four colours wet and dried, plus a grey one a game can tint to any
+  colour. Each effect's file names the spatters that suit what it leaves
+  behind, so a game can lay one on the floor or wall after the hit.
 - Emotes: small emote bubbles (5 frames, holding the last): surprise,
   question, sad, love, anger, sweat drop, music, silence, sleep, idea,
   gloom.

@@ -21,7 +21,13 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart'
-    show ExportBox, FacetLook, argbToPng, turnNoseXToZ, turnNoseXToZList;
+    show
+        ExportBox,
+        FacetLook,
+        argbToPalettePng,
+        argbToPng,
+        turnNoseXToZ,
+        turnNoseXToZList;
 import 'package:engine3d/engine3d.dart'
     show Clear, Vector3, linearChannel, renderLookJson;
 import 'package:room_kit/room_kit.dart' show roomTextures;
@@ -38,6 +44,7 @@ import 'parts/shell_cuts.dart';
 import 'parts/shell_cuts_build.dart' show isShellCutPiece;
 import 'parts/aero.dart' show AeroSpec, showWingOn;
 import 'model.dart';
+import 'paint/blood.dart';
 import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart' show KitSpec, PipeFinish, RearBumper, longTailKeepsShut;
@@ -125,7 +132,8 @@ Uint8List _png(Uint32List page, int size) {
 /// [m] as a .glb, its pages filtered as [look] draws them (pure: run it
 /// with `runInBackground`). [damage]: every damage stage of every part
 /// in the file, the design's shown and the rest hidden, to be switched
-/// (EXPORTS.md, Cars: Damage); without it, only the design's stages, as
+/// (EXPORTS.md, Cars: Damage) and every level of blood (Cars: Blood);
+/// without it, only the design's stages and its own level of blood, as
 /// the creator draws them, and nothing to switch.
 Uint8List exportCarGlb(
   CarModel m, {
@@ -264,6 +272,19 @@ Uint8List exportCarGlb(
     ])
       if (p.mesh.vertexCount > 0 && p.mesh.indices.isNotEmpty) p,
   ];
+  // (The blood: where every piece's corners are in its pictures, and
+  // the three levels' pictures over everything the file holds, every
+  // damage stage and tyre state with it: EXPORTS.md, Cars: Blood.)
+  final bloodSource = m.bloodSource ?? BloodSource(m.undamaged);
+  // (A piece of the cabin, the engine bay, a picture or a room's
+  // texture never takes any: it carries no second coordinates.)
+  // (Without the damage stages the file holds only what the design
+  // shows: its own level of blood, or none of it.)
+  final bloodKept = [
+    for (final level in BloodLevel.values.skip(1))
+      if (damage || level == m.blood) level,
+  ];
+  bool bloodCoords(CarPiece p) => bloodKept.isNotEmpty && bloodLandsOn(p);
   // (Each damage stage's page, by stage.)
   final stageMats = <int, int>{};
   // (Each interior condition's page, by stage.)
@@ -599,6 +620,24 @@ Uint8List exportCarGlb(
               'VEC4',
               normalized: true,
             ),
+            // (Where its corners are in the blood pictures: 16 bits each
+            // way, 0..1.)
+            if (bloodCoords(p))
+              'TEXCOORD_1': accessor(
+                view(
+                  bytesOf(
+                    Uint16List.fromList([
+                      for (final v in bloodSource.uvs(p))
+                        (v.clamp(0.0, 1.0) * 65535).round(),
+                    ]),
+                  ),
+                  target: _arrayBuffer,
+                ),
+                _ushort,
+                n,
+                'VEC2',
+                normalized: true,
+              ),
           },
           'indices': accessor(
             view(indices, target: _elementBuffer),
@@ -757,6 +796,52 @@ Uint8List exportCarGlb(
       textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
     }
   }
+  // ---- the blood's pictures, a level each, and a material that lays
+  // each over a part by its second coordinates (EXPORTS.md, Cars: Blood).
+  final bloodLevels = <String, Object?>{};
+  if (bloodKept.isNotEmpty) {
+    final pages = bloodSource.pages([
+      for (final p in shown)
+        if (bloodCoords(p)) p,
+    ]);
+    for (final level in bloodKept) {
+      final name = 'blood ${level.name}';
+      sizes[name] = [bloodTexels, bloodTexels];
+      images.add({
+        'name': name,
+        'mimeType': 'image/png',
+        'bufferView': view(
+          // (A few flat colours: a palette's byte a texel.)
+          argbToPalettePng(pages[level.index - 1], bloodTexels, bloodTexels) ??
+              argbToPng(
+                pages[level.index - 1],
+                bloodTexels,
+                bloodTexels,
+                smallest: true,
+              ),
+        ),
+      });
+      textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
+      materials.add({
+        'name': name,
+        'pbrMetallicRoughness': {
+          'baseColorTexture': {'index': textures.length - 1, 'texCoord': 1},
+          'metallicFactor': 0,
+          'roughnessFactor': 1,
+        },
+        'alphaMode': 'MASK',
+        'alphaCutoff': 0.5,
+        'extensions': unlit,
+      });
+      bloodLevels[level.name] = {
+        'label': level.label,
+        'note': level.note,
+        'image': images.length - 1,
+        'texture': textures.length - 1,
+        'material': materials.length - 1,
+      };
+    }
+  }
   // ---- seats: an empty node at each one's hips spot, as built (EXPORTS.md,
   // Cars: Seats).
   for (final seat in m.seats) {
@@ -793,6 +878,22 @@ Uint8List exportCarGlb(
       // widest flipbook when the file carries them.)
       'textureSize': sizes.values.expand((s) => s).fold(m.pageSize, math.max),
       'textureSizes': sizes,
+      // Blood (EXPORTS.md, Cars: Blood): the level the design shows
+      // (`none`, or one of `levels`), each level's picture, and how it
+      // is laid: over any mesh that has `TEXCOORD_1`, by those
+      // coordinates, a texel solid blood or clear.
+      'blood': {
+        'level': m.blood.name,
+        'levels': bloodLevels,
+        // (False in a file made without the damage stages: it holds
+        // only the design's own level, if any.)
+        'switchable': damage,
+        'texCoord': 1,
+        'size': [bloodTexels, bloodTexels],
+        'filter': 'nearest',
+        'blend': 'cutout (alpha 0 or 1), drawn over the part',
+        'clearUv': [bloodClearUv, bloodClearUv],
+      },
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',

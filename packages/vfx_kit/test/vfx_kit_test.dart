@@ -464,7 +464,7 @@ void main() {
       'head',
       'hand',
       'rimContact',
-      // (The whole screen: speed lines.)
+      // (The whole screen: speed lines, blood_fx.dart's splash.)
       'screen',
       // (A car's: racing.dart's effects, its file's racing seats.)
       ...racingAnchors,

@@ -2546,6 +2546,76 @@ Marked, not built: no backrest breaks on the Roadster or Gullwing Coupe
 (no room behind the seats) or in fixed-back racing seats; the Roadster's
 roof lining (part of its body piece) does not age; the gear knob stays on.
 
+### Cars: Blood
+
+Blood on the outside of the car (`packages/car_kit/lib/src/paint/blood.dart`):
+**none, light, medium, heavy**, on every body. Light is a few drops and a
+splat or two on the nose and the bonnet; medium adds an impact splat on
+the nose, runs down the front and the wipers' sweep smeared on the
+windscreen; heavy drenches the front, runs down every upright panel,
+streaks the bonnet and roof backward and sprays the sills and arches. It
+is thickest on the nose, the front bumper, the bonnet, the windscreen
+and the front wheels and arches, and thins toward the back. A design
+keeps its level in its `blood` part (a shuffle of everything leaves it
+alone).
+
+It is a layer, not new shapes: **every file carries all three levels**,
+whatever the design shows, so a game switches it mid-race without
+loading anything.
+
+- Three pictures, `blood light`, `blood medium`, `blood heavy`, each
+  512x512: a texel is solid blood or clear (alpha 0 or 255), nearest
+  filter. One picture covers the whole car.
+- Every outside mesh has a second set of coordinates, `TEXCOORD_1`
+  (16-bit, 0..1): where each of its corners is in those pictures. That
+  includes every damage stage's meshes, every tyre state's, the glass,
+  the lamps, kit parts, soft tops and loads, so blood stays on a part
+  as it dents, breaks or comes off. Meshes of the cabin, the engine bay
+  and a light's glow have none and take no blood.
+- `extras.blood`: `level` (the design's: `none` or a level), `levels`
+  (`light`, `medium`, `heavy`: each with its `label`, `note`, `image`,
+  `texture` and `material` index), `texCoord` (1), `size`, `filter`,
+  `blend` and `clearUv` (a place in every picture that is always clear).
+- Three materials, `blood light/medium/heavy`: the level's picture on
+  `texCoord` 1, alpha mask, unlit. No mesh uses them; they are there to
+  be put over one.
+
+How a game picks a level: draw the level's picture over each mesh that
+has `TEXCOORD_1`, by those coordinates, and swap the picture to change
+level (no picture: clean). In Godot, either set the level's material as
+each mesh's **next pass** (`material.next_pass`), or give the car's
+materials a **detail texture** on UV2 (`detail_enabled`, `detail_uv_layer
+= UV2`, `detail_albedo` = the level's picture, blend mix, the picture's
+alpha as its mask). One level for the whole car is the plain case; a
+game that wants a bloody bonnet on a clean car sets the picture on that
+part's meshes alone. In this repo: `CarGlbSwitches.loadBlood()` once,
+then `blood = BloodLevel.heavy` (it draws the bloody faces again 1.2 mm
+off each mesh along its normals, under the mesh's own node, so they open,
+hide and come off with it; an engine with a depth buffer can lay them
+flush with a depth offset instead).
+
+A file made **without the damage stages** (the lean one) holds only what
+its design shows: no blood pictures and no `TEXCOORD_1` on a clean car,
+and only the design's own level on a bloody one. `extras.blood.switchable`
+says which file it is (true: all three levels are in it).
+
+No wipers are modelled, so the wipers' sweep is part of the medium and
+heavy pictures, not something a game turns on. The blood does not dry or
+wash off by itself: a game that wants that steps the level down.
+
+Checked by `packages/car_kit/test/blood_test.dart` on every body, plain
+and kitted: the file read back carries the three pictures (their size,
+solid-or-clear texels, more blood at each level), every outside mesh at
+every damage stage has its coordinates, far more of the front is bloody
+than the back, the front bumper and bonnet are bloody at every stage,
+and a level switched on the file draws what the creator draws. The blood
+adds about 0.13 MB to a plain car's file and 0.3-0.4 MB to a kitted
+one's (the coordinates; the three pictures are about 16 KB together).
+Review sheets: `packages/car_kit/tool/blood_sheet_test.dart` (VIEW=front,
+back or side; KIT=true; FILE=true for the file read back).
+
+The ground's side of it, bloody tyre marks, is under Skid marks.
+
 ### Cars: Tyres
 
 Popped tyres (master list 10j6): every wheel of every car can be **good**,
@@ -6028,6 +6098,37 @@ pieces (they tile) while it goes on, an `end` piece where it stops. A
 few millimetres over the ground, drawn after it, nearest filtering,
 alpha blended. A sideways slide turns the strip with the path.
 
+**Blood** (a tyre that has run through blood): every mark of every
+tread on every set has a blood version, in a picture of its own beside
+the file, `<name>.skid_<set>_blood.png` (each set's `blood`: `suffix`,
+`size`, `strip`, `pieces`, `wetness`, `tiles`, `suggestedRepeats`,
+`over`, `rects`: tread → type → piece → [x, y, w, h]). The same rows as
+the plain picture, six pieces a row instead of three, left to right as
+they are laid:
+
+| piece | what |
+|-------|------|
+| `start` | the pool the tyre went through (a splat across the track, droplets round it) and the mark leaving it wet |
+| `wet`, `tacky`, `drying`, `faint` | the mark in blood as the tyre dries (`wetness` 1, 0.72, 0.48, 0.28): dark red with a little shine, then thinning in streaks and browning. Each tiles along the track with itself |
+| `end` | the last of it fading to nothing |
+
+The blood is in the mark's own shape (a rolling tyre prints its tread
+in it, a locked one drags its stripes). On `rubber` the strip is the
+blood alone: lay it over the ground, over a plain mark too if the wheel
+is skidding. On the soft sets it is the ground's own mark with the
+blood in it: lay it in place of the plain mark. How long the tyre stays
+bloody is the game's choice: `suggestedRepeats` (2) of each tiling
+piece fades it over a few metres; lay more of each for a longer trail,
+or stop on any piece. When the blood is gone, go on with the plain
+mark. The `start` piece's right edge meets `wet`'s left and `end`'s
+left meets `faint`'s right, pixel for pixel. Made by skid_kit's
+`blood.dart` (`paintSkidBloodAtlas`, `bloodJson`); checked by
+`packages/skid_kit/test/marks_test.dart` (every mark has one, it fades
+piece by piece, the pieces join) and
+`packages/room_kit/test/skid_marks_test.dart` (the room's file read
+back: the picture beside it and its layout). Review sheet:
+`packages/room_kit/tool/blood_marks_sheet_test.dart`.
+
 In Godot:
 
     var skid: Dictionary = room.get_meta("extras", {})["skidMarks"]
@@ -7684,6 +7785,7 @@ nearest filtering.
 | `billboardMetres` | suggested camera-facing quad size in metres (the frame covers this much world) |
 | `pivot` | `[x, y]` 0..1 in the frame (0,0 = top-left): the point to place on the target (feet for heal, impact point for hits) |
 | `tint` | only on tinted variants: the `#AARRGGBB` colour multiplied in (already baked into the PNG) |
+| `colour`, `leaves` | only on the Blood effects: the blood's colour (`red`, `green`, `blue`, `yellow`), and the ids of the spatter textures that suit what the effect leaves on the ground or wall (likeliest first; Effects: Blood) |
 | `aimDegrees` | only on aimed effects (jets, rings, tricks): the direction the effect points in the sheet, degrees, 0 = right, 90 = up |
 | `effect` | the full effect description, so a game can rebuild it as real particles |
 
@@ -8123,6 +8225,108 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
 
 A frame is up to about 3,000 cubes and 7,500 triangles (the big vape spells);
 most are under 1,500 triangles.
+
+### Blood: battle effects and spatter textures
+
+Two things that go together: flipbook effects for a hit that draws blood,
+and still textures of the blood it leaves. Both come in four colours
+(**red, green, blue, yellow**: each its own dark, mid and light tones,
+not red shifted round), and the textures can also be tinted to any
+colour a game picks. Nothing in them is marked or rated: which a game
+shows is the game's choice.
+
+**The effects** (Effects screen, group **Blood**; ordinary flipbooks,
+`<name>.png` + `<name>.vfx.json` as above, plus `colour` and `leaves` in
+the sidecar). Each is named `<effect>_<colour>`:
+
+| effect | what it draws | pivot |
+|---|---|---|
+| `blood_slash` | a spray thrown along a cut, lower left to upper right (mirror the card for the other way) | chest |
+| `blood_stab` | a tight jet out of the wound, aimed (`aimDegrees` 0) | chest |
+| `blood_blunt` | a short burst all round with a haze | chest |
+| `blood_bite` | two rows of punctures that squirt, then drip | chest |
+| `blood_claw` | three torn lines, thrown down and to the right | chest |
+| `blood_shot` | a bullet hit: a small puff back, a long fine cone out the far side, aimed (`aimDegrees` 0) | chest |
+| `blood_crit` | a critical hit: a big burst with long streaks | chest |
+| `blood_gore` | a heavy burst with tumbling chunks | chest |
+| `blood_drip` | bleeding over time: drops welling and falling; loops | chest |
+| `blood_pool` | a pool spreading on the ground; hold its last frame, then lay a pool texture | feet |
+| `blood_screen` | fat splashes landing on the screen and running down; draw it over the whole screen (`anchor: "screen"`) | screen |
+| `blood_toon_splat` | cartoon: a comic splat with an outline | chest |
+| `blood_toon_drops` | cartoon: three big round drops | chest |
+| `blood_toon_ink` | cartoon: an ink blot flung out on stalks | chest |
+| `blood_toon_fountain` | cartoon: a silly fountain; loops | feet |
+
+They are drawn with normal transparency (`blend: alpha`) at the full 64
+pixels (finer than the chunky effects), hard edged; only the haze is
+dithered. Play a hit's effect on the target, and when it ends lay one of
+its `leaves` on the ground or the wall behind.
+
+**The spatter textures** (written to `Effects/blood_spatter/` with any
+Blood effect, the Blood group or Export all; in a game pack, to
+`blood_spatter/` when it holds a Blood effect or every effect): 129
+small transparent pictures, every one a different mark, numbered as on
+the review sheets (`number`; a number once given never changes, new
+ones are added at the end). 113 gory ones in 14 groups and a cartoon
+set of 16:
+
+| group | what |
+|---|---|
+| `mist` | fine mist |
+| `drops` | drops and drips fallen from above |
+| `castOff` | arcs thrown off a swung weapon |
+| `impact` | bursts where a blow landed |
+| `spray` | sprays with a direction |
+| `splat` | thick splats |
+| `pool` | pools |
+| `run` | drips and runs down a wall |
+| `smear` | smears |
+| `drag` | drag marks |
+| `print` | hand, foot, shoe, boot and paw prints |
+| `wipe` | wipes |
+| `dried` | dried and flaking blood |
+| `edge` | at a wall's foot, a corner or an edge |
+| `toon` | the cartoon set: bold shapes with an outline |
+
+Files, per spatter `<id>`:
+
+- `<id>_<colour>.png`: wet, in each of the four colours;
+- `<id>_<colour>_dried.png`: the same mark dried (darker, duller, a dark
+  rim, no shine); the cartoon set has no dried ones;
+- `<id>_tint.png`: greys to colour yourself.
+
+The pictures are 64 x 64, or 128 on a side for long and big marks
+(`size`), straight alpha, sampled nearest. A **hard** one (`edge:
+"hard"`) is solid or clear at every texel (a cutout: PS1 style); a
+**soft** one also has a faint see-through haze round it (alpha 110).
+
+`blood_spatter.json` (`format: "blood-spatter/1"`) lists everything:
+
+| key | meaning |
+|---|---|
+| `count` | how many spatters |
+| `groups` | each group's `label` and its `spatters` (ids) |
+| `colours` | each colour's `tint` (one colour to multiply the tint picture by) and its tones `fresh`, `dried` and `cartoon` (`thin`, `body`, `deep`, `shine`, `outline`...), as `#RRGGBB` |
+| `tint` | how to colour a `_tint.png`: `greys` gives the grey each tone is painted in (`thin`, `body`, `deep`, `shine`, `outline`), `hazeAlpha` the haze's alpha |
+| `spatters` | every spatter: `id`, `number`, `group`, `label`, `surfaces`, `size` `[w, h]`, `edge` (`hard`, `soft`), `style` (`gory`, `cartoon`), `lay`, `cover` (the share of it that is blood), and `files` (`tint`, and per colour `fresh` and `dried`) |
+
+`surfaces` says what a mark suits: `floor`, `wall`, `object`, `vehicle`,
+`character`. `lay` says how it sits: `anywhere` (turn it any way), `upright`
+(a run: its top is up the wall), `along x` (a drag or a trail: it runs
+left to right), `bottom edge`, `top edge` or `corner` (it belongs
+against that edge of what it is laid on), `fold at the middle` (half on
+the floor, half up the wall).
+
+**Another colour of blood.** Either multiply `<id>_tint.png` by one
+colour (quick: every tone a shade of it), or, for a proper set, swap
+each grey for a tone of your own (the five greys in `tint.greys`). In
+this repo: `BloodTones.from(0xRRGGBB)` works the tones out from one
+colour, `renderSpatter(spatter, tones, dried: ...)` paints the picture,
+and `bloodEffect(name, tones)` makes any of the effects in it.
+
+Checked by `packages/vfx_kit/test/spatter_test.dart` (every spatter
+different from every other, every file read back) and
+`packages/vfx_kit/test/blood_fx_test.dart`.
 
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 

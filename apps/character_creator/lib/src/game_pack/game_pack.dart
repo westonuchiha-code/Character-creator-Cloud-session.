@@ -19,7 +19,8 @@ import 'package:room_kit/room_kit.dart'
     show RoomBuilding, roomSkidCompanions, roomTimeOfDayFiles;
 import 'package:vehicle_kit/vehicle_kit.dart'
     show exportVehicleGlb, vehicleSidecar;
-import 'package:vfx_kit/vfx_kit.dart' show energyFiles;
+import 'package:vfx_kit/vfx_kit.dart'
+    show bloodEffectBase, encodePng, energyFiles, spatterDataFile, spatterFiles;
 
 import '../cars/car_controller.dart' show carFromBytes;
 import '../cars/car_render.dart' show carGlbJob;
@@ -291,6 +292,23 @@ Future<Map<String, Uint8List>> packUiInBackground(
 /// The pack's folder for our fonts (EXPORTS.md, Fonts).
 const packFontsFolder = 'fonts';
 
+/// The pack's folder for the blood spatter textures (EXPORTS.md,
+/// Effects: Blood spatter).
+const packSpatterFolder = 'blood_spatter';
+
+/// The blood spatter textures a pack holding a bloody effect, or every
+/// effect, carries (every spatter's pictures in every colour, wet and
+/// dried, the ones to tint, and `blood_spatter.json`), by file name, run
+/// in the background.
+Map<String, Uint8List> packSpatterJob(Object? _) => {
+  for (final e in spatterFiles(encodePng, text: utf8.encode).entries)
+    e.key: Uint8List.fromList(e.value),
+};
+
+/// [packSpatterJob] in the background.
+Future<Map<String, Uint8List>> packSpatterInBackground() =>
+    runInBackground(packSpatterJob, null);
+
 /// The pack's folder for the lighting set (EXPORTS.md, Lighting).
 const packLightingFolder = 'lighting';
 
@@ -371,6 +389,9 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// Each of [places] (whole buildings and dungeons: place_export.dart)
 /// goes in a folder of its own, `places/<name>/`: its join file, every
 /// room's design and every room's model.
+/// A pack with a bloody effect in it (or made with [energy]) also gets
+/// the blood spatter textures those effects leave, once, in
+/// `blood_spatter/`.
 /// [onProgress] hears each
 /// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
@@ -406,6 +427,8 @@ Future<PackResult> writeGamePack(
   Future<Map<String, Uint8List>> Function((List<String>, List<String>) job)
       buildUi =
       packUiInBackground,
+  Future<Map<String, Uint8List>> Function() buildSpatter =
+      packSpatterInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -797,6 +820,21 @@ Future<PackResult> writeGamePack(
       },
     };
   }
+  // The blood spatter textures, where a bloody effect was packed (each
+  // names the ones it leaves) or every effect was asked for.
+  Map<String, Object?>? spatter;
+  if (energy || effects.any((e) => bloodEffectBase(e) != null)) {
+    final files = await buildSpatter();
+    for (final e in files.entries) {
+      await fs.write('$folder/$packSpatterFolder/${e.key}', e.value);
+    }
+    spatter = {
+      'file': '$packSpatterFolder/$spatterDataFile',
+      'bytes': files[spatterDataFile]!.length,
+      'pictures': files.length - 1,
+      'totalBytes': files.values.fold<int>(0, (n, f) => n + f.length),
+    };
+  }
   // The lighting set: in every pack.
   final lightingFiles = packLightingFiles();
   for (final e in lightingFiles.entries) {
@@ -824,6 +862,7 @@ Future<PackResult> writeGamePack(
     'energy': ?energyFx,
     'ui': ?ui,
     'fonts': ?fontSet,
+    'bloodSpatter': ?spatter,
     'lighting': lighting,
   };
   await fs.write(

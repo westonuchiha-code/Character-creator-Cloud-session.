@@ -531,6 +531,8 @@ final List<CarCategory> carCategories = [
         'wheel',
         (c) => [_allTyres(c), for (final w in tyreWheelsOf(c.d)) _tyre(c, w)],
       ),
+      // (Blood on the outside: none, light, medium, heavy.)
+      CarPage('Blood', 'full', (c) => [?_slot(c, 'blood', 'full')]),
     ],
     const [carDamageArea],
   ),

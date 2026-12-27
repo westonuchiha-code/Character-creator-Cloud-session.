@@ -6,6 +6,7 @@ import 'spells.dart';
 import 'batch3.dart';
 import 'batch4.dart';
 import 'batch5.dart';
+import 'blood_fx.dart';
 import 'field.dart';
 import 'fire.dart';
 import 'magic.dart';
@@ -204,6 +205,7 @@ final vfxLibrary = [
   ...firePartEffects,
   ...roadEffects,
   ...racingEffects,
+  ...bloodEffects,
   ...shootingEffects,
   ...wastelandEffects,
   ...moreEffects,

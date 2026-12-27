@@ -30,6 +30,8 @@ export 'src/reveal.dart';
 export 'src/road.dart';
 export 'src/shooting.dart';
 export 'src/smoke.dart';
+export 'src/blood_fx.dart';
+export 'src/spatter.dart';
 export 'src/spells.dart';
 export 'src/status.dart';
 export 'src/summon.dart';
