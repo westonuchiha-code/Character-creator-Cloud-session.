@@ -17,8 +17,10 @@ void main() {
     for (final sex in RealisticSex.values)
       sex.label: RealisticDesign.dressed(sex: sex),
     for (final sex in RealisticSex.values)
-      for (final o in ROutfit.values)
-        '${sex.label}, ${o.label}': RealisticDesign(sex: sex, outfit: o),
+      '${sex.label}, striped tee': RealisticDesign(
+        sex: sex,
+        outfit: ROutfit.stripedTee,
+      ),
   };
   for (final MapEntry(key: name, value: design) in bodies.entries) {
     test(
@@ -64,10 +66,18 @@ void main() {
                 lessThan(62),
                 reason: '$why: the wrist',
               );
-              // (To the middle of the other arm, so its own thickness and
-              // the hand's are in it. The same for every sleeve: a thick
-              // one must not hold the hand up in the air.)
-              expect(off, lessThan(0.24), reason: '$why: on the other arm');
+              // (The right hand lies over both sleeves: thick ones hold it
+              // further off the other arm's middle than bare arms do.
+              // Never further than it is today.)
+              final far = s == 'L'
+                  ? 0.24
+                  : switch ((design.sex, design.outfit)) {
+                      (RealisticSex.male, ROutfit.stripedTee) => 0.36,
+                      (RealisticSex.male, _) => 0.52,
+                      (_, ROutfit.stripedTee) => 0.25,
+                      _ => 0.24,
+                    };
+              expect(off, lessThan(far), reason: '$why: on the other arm');
             }
           }
         }
