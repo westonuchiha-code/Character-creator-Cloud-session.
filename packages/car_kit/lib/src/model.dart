@@ -6,7 +6,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
-import 'package:room_kit/room_kit.dart' show roomTextureImage;
+import 'package:room_kit/room_kit.dart'
+    show RoomTexture, roomTextureImage, roomTextures;
 
 import 'bodies/body.dart';
 import 'design.dart';
@@ -313,7 +314,32 @@ class CarModel {
     this.wearStage = 0,
     this.wearPage,
     this.wearSource,
-  }) : undamaged = undamaged ?? pieces;
+  }) : undamaged = undamaged ?? pieces,
+       pictures = _picturesOf(undamaged ?? pieces);
+
+  /// The car's own pictures its pieces are drawn from (`CarPiece.room`
+  /// 'tex:car_...': armour, roof show parts, bed parts, art panels), by
+  /// id: width, height, texels. They are made where the car is built,
+  /// often another isolate, and go with it ([keepPictures]).
+  final Map<String, (int, int, Uint32List)> pictures;
+
+  static Map<String, (int, int, Uint32List)> _picturesOf(
+    List<CarPiece> pieces,
+  ) => {
+    for (final id in {
+      for (final p in pieces)
+        if (p.room?.startsWith('tex:car_') ?? false) p.room!.substring(4),
+    })
+      if (roomTextures[id] case final t?) id: (t.w, t.h, t.pixels),
+  };
+
+  /// Puts [pictures] where this isolate looks for them (its own kept).
+  void keepPictures() {
+    for (final MapEntry(key: id, value: (w, h, px)) in pictures.entries) {
+      roomTextures.putIfAbsent(id, () => RoomTexture.made(id, w, h, () => px));
+    }
+  }
+
   final CarDesign design;
   final CarBody body;
 
@@ -1041,6 +1067,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   // Room Creator objects' materials: their own textures (room_kit's
   // pictures, made once and kept by room_kit), their light baked in as
   // the car's.
+  model.keepPictures();
   final rooms = <String, Surface>{};
   Surface roomSurface(String m) => rooms[m] ??= () {
     final at = m.indexOf(':');

@@ -26,6 +26,8 @@ import 'paint/tiles.dart' show mix;
 import 'parts/aero.dart';
 import 'parts/aero_build.dart';
 import 'parts/aero_paint.dart';
+import 'parts/armour.dart' show ArmourSpec;
+import 'parts/armour_build.dart' show buildArmour;
 import 'parts/back_fit.dart';
 import 'parts/back_fit_build.dart';
 import 'parts/back_fit_paint.dart';
@@ -206,6 +208,23 @@ CarModel _build(CarDesign d, bool fit) {
   // The front plate stands on the bumper that is fitted: before a face
   // that comes further forward than the stock one, never sunk in it.
   _seatFrontPlate(shell, kitPieces);
+  // The armour: laid on the car as it now stands, over what is fitted
+  // (parts/armour_build.dart).
+  final armour = ArmourSpec.of(r);
+  final (armourPieces, ramPlate) = buildArmour(
+    armour,
+    body: body.id,
+    shell: shell,
+    kit: kitPieces,
+    parts: {for (final p in damagePartsFor(r)) p.id},
+    coat: _coat(r),
+    ride: wheels.ride,
+  );
+  kitPieces.addAll(armourPieces);
+  // (The front plate on the ram, where it is seen.)
+  if (ramPlate != null) {
+    shell[shell.indexWhere((p) => p.name == ramPlate.name)] = ramPlate;
+  }
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).
   if (modelled != null) {

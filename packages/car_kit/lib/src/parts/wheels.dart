@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 import 'package:skid_kit/skid_kit.dart' show TreadPattern, treadOfCarTyre;
 
+import 'armour.dart' show TyreArmour;
 import '../bodies/body.dart';
 import '../design.dart';
 import '../geometry.dart';
@@ -275,6 +276,7 @@ class WheelSpec {
     required this.radius,
     this.rimFront,
     this.rimRear,
+    this.armour = TyreArmour.none,
   });
 
   /// [d]'s wheels on [b].
@@ -320,6 +322,7 @@ class WheelSpec {
       // (Rear rims in a colour of their own: paint/rim_split.dart.)
       rimFront: split ? d.colors['rim'] ?? 0xFFC4C8CC : null,
       rimRear: split ? d.colors[RimSplit.channel] ?? 0xFFE8742A : null,
+      armour: TyreArmour.of(d),
     );
   }
 
@@ -332,6 +335,9 @@ class WheelSpec {
       finish == RimFinish.polishedLip ||
       (finish == RimFinish.painted &&
           (rim == RimStyle.deepDish || rim == RimStyle.mesh));
+
+  /// Studs in its tyre, a spike at its hub (parts/armour.dart).
+  final TyreArmour armour;
 
   final RimStyle rim;
   final RimFinish finish;
@@ -824,6 +830,7 @@ class _Wheel {
         bare();
     }
     rim();
+    if (w.armour.spiked) hubSpike();
     return f.build();
   }
 
@@ -970,6 +977,24 @@ class _Wheel {
         }
       }
     }
+    // Its studs, but where it lies on the road.
+    if (!w.armour.studded) return;
+    for (var i = 0; i < nf; i += 2) {
+      final m = 2 * math.pi * (i + 0.5) / nf;
+      if (math.sin(m) < -0.62) continue;
+      final o = p(math.cos(m), math.sin(m), 0);
+      for (final t in const [0.15, 0.5, 0.85]) {
+        final a = (point(i, 0, -1) + point(i + 1, 0, -1)) / 2.0;
+        final b = (point(i, 0, 1) + point(i + 1, 0, 1)) / 2.0;
+        stud(a + (b - a) * t, o, 0.009, 0.012);
+      }
+      final c = (point(i, 1, 1) + point(i + 1, 1, 1)) / 2.0;
+      final d = (point(i, 2, 1) + point(i + 1, 2, 1)) / 2.0;
+      final u = point(i + 1, 1, 1) - point(i, 1, 1);
+      var out = u.cross(d - c).normalized();
+      if (out.dot(p(0, 0, 1)) < 0) out = -out;
+      stud(c + (d - c) * 0.35, out, 0.014, 0.015);
+    }
   }
 
   void tyre() {
@@ -1050,6 +1075,75 @@ class _Wheel {
     band(r - wall, th, w.rimRadius, w.zLip, polar, 0, 1);
     band(r - wall, -th, w.rimRadius, -w.zLip, polar, 0, -1);
     fan(w.rimRadius, -w.zLip, -w.zLip, hidden, -1);
+    if (w.armour.studded) studs();
+  }
+
+  static final steel = Fitted(Atlas.chrome, density: 200);
+
+  /// A stud at [c], out along [o]: a four-sided point, [r] at its foot.
+  void stud(Vector3 c, Vector3 o, double high, double r) {
+    var s = o.cross(p(0, 0, 1));
+    if (s.length < 0.1) s = o.cross(Vector3(1, 0, 0));
+    s.normalize();
+    final t = o.cross(s).normalized();
+    final q = [c + s * r, c + t * r, c - s * r, c - t * r];
+    for (var i = 0; i < 4; i++) {
+      final a = q[i], b = q[(i + 1) % 4];
+      f.face([a, b, c + o * high], steel, toward: (a + b) / 2.0 - c + o * r);
+    }
+  }
+
+  /// Studs all round the tyre: across the middle of each of its flat
+  /// treads and on its outer shoulder. None reaches past the tread's
+  /// corners: the wheel stands and turns as it did.
+  void studs() {
+    final r = w.radius, th = w.treadH, edge = w.shoulder;
+    final mid = math.cos(math.pi / n);
+    for (var i = 0; i < n; i++) {
+      final a = 2 * math.pi * (i + 0.5) / n;
+      final low = w.tyre.chunky && i.isOdd ? 0.009 : 0.0;
+      final o = p(math.cos(a), math.sin(a), 0);
+      final across = p(-math.sin(a), math.cos(a), 0);
+      final foot = (r - low) * mid;
+      final high = math.min(0.012, r * (1 - mid) - 0.0005);
+      for (final (z, x) in const [(-0.72, 0.0), (0.0, 0.4), (0.72, 0.0)]) {
+        final side = across * (x * r * 0.26);
+        stud(o * foot + side + p(0, 0, z * (th - edge)), o, high, 0.012);
+      }
+      // (On the sidewall under the shoulder, looking out.)
+      const wall = WheelSpec.shoulderDrop;
+      final zr = (r - wall) * 0.82 + w.rimRadius * 0.18;
+      final z = th + (w.zLip - th) * 0.18;
+      stud(o * (zr * mid) + p(0, 0, z), p(0, 0, 1), 0.014, 0.015);
+    }
+  }
+
+  /// A long spike out of the hub, on a collar.
+  void hubSpike() {
+    const s = 8;
+    final z0 = w.zFace + 0.002;
+    final tip = math.max(w.treadH, w.zLip) + 0.085;
+    const foot = 0.05, neck = 0.032;
+    final zn = z0 + 0.022;
+    for (var i = 0; i < s; i++) {
+      final a = 2 * math.pi * (i + 0.5) / s;
+      final o = p(math.cos(a), math.sin(a), 0);
+      f.face(
+        [
+          at(i, foot, z0, s),
+          at(i + 1, foot, z0, s),
+          at(i + 1, neck, zn, s),
+          at(i, neck, zn, s),
+        ],
+        steel,
+        toward: o + p(0, 0, 1),
+      );
+      f.face(
+        [at(i, neck, zn, s), at(i + 1, neck, zn, s), p(0, 0, tip)],
+        steel,
+        toward: o,
+      );
+    }
   }
 
   void rim() {

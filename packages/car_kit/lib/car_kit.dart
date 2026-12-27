@@ -49,6 +49,7 @@ export 'src/paint/stickers.dart';
 export 'src/parts/aero.dart';
 export 'src/parts/aero_build.dart' show buildAero, smokeVisor;
 export 'src/parts/aero_paint.dart' show paintAero;
+export 'src/parts/armour.dart';
 export 'src/parts/back_fit.dart';
 export 'src/parts/back_fit_build.dart' show BackBuild, buildBack;
 export 'src/parts/back_fit_paint.dart' show paintBack;

@@ -10,6 +10,7 @@ import 'package:character_kit/facet.dart' show clearTint, clearTints;
 import 'bodies/bodies.dart';
 import 'body_mounts.dart';
 import 'damage/damage.dart' show damageProblems, repairDamage;
+import 'parts/armour.dart' show armourSlots;
 import 'parts/tyres.dart' show repairTyres, tyreProblems;
 import 'design.dart';
 import 'lights.dart';
@@ -259,6 +260,7 @@ abstract final class CarKit {
     // an area of their own, so that shuffling the front, the sides or
     // the roof never turns a car into one.)
     CarArea('special', 'Show and work parts', 'full'),
+    CarArea('armour', 'Armour', 'full'),
     CarArea('wheels', 'Wheels', 'wheel'),
     CarArea('interior', 'Interior', 'cabin'),
     CarArea('engine', 'Engine', 'engine'),
@@ -309,6 +311,7 @@ abstract final class CarKit {
     bloodSlot,
     bulletSlot,
     ...insideSlots,
+    ...armourSlots,
   ];
 
   /// What cuts into the shell (parts/shell_cuts.dart): on every body,
