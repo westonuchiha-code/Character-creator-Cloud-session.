@@ -20,6 +20,10 @@ class RoomSession {
   /// The Item Creator's saved items (read only: the Objects page's Items).
   ItemLibrary? items;
 
+  /// The Car Creator's saved cars (read only: the Objects page's
+  /// Wrecked cars).
+  CarLibrary? cars;
+
   /// Who walked the room last (walk mode).
   CharacterDesign? walker;
 }
@@ -658,10 +662,27 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       (s.items ??= ItemLibrary(
         Shell.of(context).storage,
       )).load().then((_) => _redraw());
+      (s.cars ??= CarLibrary(
+        Shell.of(context).storage,
+      )).load().then((_) => _redraw());
     }
   }
 
   bool _itemsRead = false;
+
+  /// The cars to stand as wrecks: the saved ones, then the ready-made.
+  late final _wrecks = <CarDesign, Map<String, Object?>>{};
+  Map<String, Object?> _wreckOf(CarDesign c) =>
+      _wrecks[c] ??= sceneryCar(c, stage: DamageStage.wrecked);
+
+  /// Puts a car (its design's JSON) in hand and goes to Place.
+  void holdCar(Map<String, Object?> car) {
+    if (!ctl.holdCar(car)) return;
+    final place = roomCategories.indexWhere((c) => c.id == 'place');
+    Future.microtask(() {
+      if (mounted) goCategory(place);
+    });
+  }
 
   @override
   void dispose() {
@@ -725,6 +746,13 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         ),
     ],
     onHoldItem: holdItem,
+    cars: [
+      for (final c in s.cars?.items ?? const <CarDesign>[])
+        (name: c.name, item: _wreckOf(c), picture: s.cars!.thumb(c)),
+      for (final c in CarKit.presets)
+        (name: c.name, item: _wreckOf(c), picture: null),
+    ],
+    onHoldCar: holdCar,
     rooms: {
       for (final r in s.library?.items ?? const <RoomDesign>[]) r.name,
       for (final r in roomSamples) r.name,
@@ -1223,7 +1251,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     final d = ctl.design;
     final lib = s.library;
     final mine = lib?.items ?? const <RoomDesign>[];
-    final pick = await showLoad<(RoomDesign, bool)>(
+    final pick = await showLoad<(RoomDesign?, bool, String?)>(
       context,
       title: 'LOAD',
       first: mine.isEmpty ? 0 : 2,
@@ -1233,7 +1261,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
           for (final r in roomSamples)
             LoadTile(
               r.name,
-              (r, false),
+              (r, false, null),
               icon: Icons.meeting_room_outlined,
               selected: r == d,
             ),
@@ -1244,7 +1272,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
           for (final r in apartmentBuilding.rooms)
             LoadTile(
               r.design.name,
-              (r.design, false),
+              (r.design, false, null),
               icon: Icons.apartment,
               selected: r.design == d,
             ),
@@ -1252,12 +1280,20 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         // (The dungeons: caves, ruins, sewers, factories, every room of
         // each on its levels; walk mode goes through their passages and
         // down (or up) their ledges' stairs.)
+        // (First: a new one of each kind from a number, then the new
+        // ones made so far, newest first, then the four ready ones.)
         LoadTab('Dungeons', [
-          for (final b in dungeonBuildings)
+          for (final k in dungeonKinds)
+            LoadTile('New ${dungeonKindWords[k]}', (
+              null,
+              false,
+              k,
+            ), icon: Icons.casino_outlined),
+          for (final b in [...freshDungeons.reversed, ...dungeonBuildings])
             for (final r in b.rooms)
               LoadTile(
                 '${r.design.name} (level ${r.floor})',
-                (r.design, false),
+                (r.design, false, null),
                 icon: Icons.terrain_outlined,
                 selected: r.design == d,
               ),
@@ -1266,7 +1302,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
           for (final r in mine)
             LoadTile(
               r.name,
-              (r, true),
+              (r, true, null),
               icon: Icons.meeting_room_outlined,
               picture: lib!.thumb(r),
               selected: r == d,
@@ -1275,10 +1311,51 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       ],
     );
     if (pick == null || !mounted) return;
-    final (r, saved) = pick;
-    ctl.load(r);
+    final (r, saved, kind) = pick;
+    if (kind != null) return newDungeon(kind);
+    ctl.load(r!);
     s.savedId = saved ? lib?.savedIdOf(r) : null;
     sfx.play(Blip.select);
+  }
+
+  /// The number offered for the next new dungeon (tests set it).
+  @visibleForTesting
+  int Function() nextDungeonNumber = () => 1 + math.Random().nextInt(99999);
+
+  /// A new dungeon of [kind] from a number: a fresh number is offered
+  /// (taken as it is, or typed over with an earlier one to get that
+  /// dungeon again); its way in is opened, and the dungeon joins the
+  /// Load screen's Dungeons and the whole places that can be exported.
+  Future<void> newDungeon(String kind) async {
+    final word = dungeonKindWords[kind]!;
+    final text = await askText(
+      context,
+      title: 'New $word: its number',
+      initial: '${nextDungeonNumber()}',
+      maxLength: 9,
+      allowed: RegExp('[0-9]'),
+      pad: inputMode == InputMode.pad ? padKind : null,
+    );
+    if (text == null || !mounted) return;
+    final n = int.tryParse(text.trim());
+    if (n == null || n < 0) {
+      _snack('A dungeon\'s number is digits only');
+      return;
+    }
+    final RoomBuilding b;
+    try {
+      b = freshDungeon(kind, n);
+    } on StateError {
+      _snack('No $word comes of $n: try another number');
+      return;
+    }
+    ctl.load(b.room(b.outside.first.room)!.design);
+    s.savedId = null;
+    sfx.play(Blip.select);
+    _snack(
+      '${b.name}: ${b.rooms.length} rooms on ${b.floors} levels. '
+      'Number $n makes it again',
+    );
   }
 
   Future<void> exportGlb() async {
@@ -1292,6 +1369,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       d.toJson(),
       s.look.index,
     ));
+    // (And each car standing in it, as its own file.)
+    final cars = await runInBackground(roomCarsJob, (d.toJson(), s.look.index));
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,
@@ -1299,9 +1378,70 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
-      companions: {...skids, ...times},
+      companions: {...skids, ...times, ...cars},
     );
     if (msg != null) _snack(msg);
+  }
+
+  /// Where whole places are written (tests: a folder of their own).
+  @visibleForTesting
+  Future<PackPlace> Function()? placePlace;
+
+  bool _placeBusy = false;
+
+  /// Exports a whole place: asks which (the one this room is of first),
+  /// then writes its join file, every room's design and every room's
+  /// model into a folder of its own (place_export.dart). The room in
+  /// hand goes out as it is now, if it still has the place's doors.
+  Future<void> exportPlace() async {
+    if (_placeBusy) return;
+    final d = ctl.design;
+    final mine = buildingRoomOf(d)?.$1;
+    final picked = await showLoad<RoomBuilding>(
+      context,
+      title: 'EXPORT WHOLE PLACE',
+      pad: inputMode == InputMode.pad ? padKind : null,
+      tabs: [
+        LoadTab('Places', [
+          for (final b in [?mine, ...readyPlaces.where((b) => b != mine)])
+            LoadTile(
+              '${b.name} (${b.rooms.length} rooms)',
+              b,
+              icon: b.dungeon == null
+                  ? Icons.apartment
+                  : Icons.terrain_outlined,
+              selected: b == mine,
+            ),
+        ], empty: 'No places.'),
+      ],
+    );
+    if (picked == null || !mounted) return;
+    final locker = Shell.of(context).locker;
+    _placeBusy = true;
+    _snack('Exporting ${picked.name}: ${picked.rooms.length} rooms…');
+    try {
+      final place =
+          await (placePlace ??
+              () => defaultPackPlace(locker, androidFolder: 'Places'))();
+      final folder = await place_export.exportPlace(
+        place.fs,
+        place.parent,
+        picked.withRoom(d),
+        look: s.look,
+      );
+      final where = place.parent.isEmpty
+          ? folder
+          : folder.substring(place.parent.length + 1);
+      sfx.play(Blip.save);
+      _snack(
+        'Saved ${picked.name} (${picked.rooms.length} rooms) in '
+        '${place.shown}/$where',
+      );
+    } catch (e) {
+      _snack('Could not export ${picked.name}: $e');
+    } finally {
+      _placeBusy = false;
+    }
   }
 
   Future<void> exportPng() async {
@@ -1381,6 +1521,8 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         await exportGlb();
       case 'png':
         await exportPng();
+      case 'place':
+        await exportPlace();
       case 'random':
         // (A ready-made room, one step to undo.)
         ctl.set(roomSamples[DateTime.now().microsecond % roomSamples.length]);
@@ -1404,6 +1546,23 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       case 'effects':
         await openEffects(
           context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      // (The suite's own tools: the same in every creator.)
+      case 'gameui':
+        await openGameUi(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'fonts':
+        await openFonts(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'gamepack':
+        await openGamePack(
+          context,
+          look: s.look,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
       case 'settings':

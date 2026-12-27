@@ -156,7 +156,7 @@ void main() {
     final track = await _room('Track kit circuit');
     final t = asJson((track.glb.extras['tracks']! as List).first);
     final grid = [for (final g in t['grid']! as List) asJson(g)];
-    final hud = await Hud.load('$_dir/ui/racing', 'dash');
+    final hud = await Hud.load('$_dir/ui', 'dash');
     clear();
     stage.place = track;
     final cars = <Car>[];

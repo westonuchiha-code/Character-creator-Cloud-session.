@@ -13,6 +13,10 @@ export 'src/bat/rig.dart';
 export 'src/bat/spec.dart';
 export 'src/design.dart';
 export 'src/glb_export.dart';
+export 'src/junk_ape/build.dart' show buildJunkApeModel, junkApeSlotStarts;
+export 'src/junk_ape/moves.dart' show ApeMove, junkApeMove, junkApeMoves;
+export 'src/junk_ape/parts.dart';
+export 'src/junk_ape/rig.dart';
 export 'src/model.dart';
 export 'src/mushroom/build.dart' show buildMushroomModel;
 export 'src/mushroom/moves.dart'
@@ -33,6 +37,7 @@ export 'src/rat/parts.dart';
 export 'src/rat/rig.dart';
 export 'src/rat/spec.dart';
 export 'src/registry.dart';
+export 'src/shadow.dart';
 export 'src/scorpion_crab/build.dart' show buildScorpionCrabModel;
 export 'src/scorpion_crab/moves.dart'
     show ScMove, scorpionCrabMoves, scorpionCrabMove, scorpionCrabRoot;

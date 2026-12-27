@@ -17,6 +17,7 @@ import 'package:character_creator/src/game_pack/game_pack.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_ui_kit/game_ui_kit.dart' show racingStyles;
 import 'package:room_kit/room_kit.dart';
 
 const _out = String.fromEnvironment('OUT', defaultValue: 'build/race_drive');
@@ -86,7 +87,7 @@ void main() {
       parent: '',
       name: 'Race',
       look: FacetLook.ps1,
-      ui: const {PackUi.racing},
+      uiStyles: [for (final h in racingStyles) h.id],
       things: [
         for (final d in CarKit.presets) src('car', d.name, carBytes(d)),
         for (final d in [junoDesign, keiDesign])

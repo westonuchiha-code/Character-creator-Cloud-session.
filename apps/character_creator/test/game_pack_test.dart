@@ -32,7 +32,8 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:game_ui_kit/game_ui_kit.dart' show allUiPieces;
+import 'package:game_ui_kit/game_ui_kit.dart'
+    show allUiPieces, racingStyles, uiThemes;
 import 'package:item_kit/item_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
@@ -1034,9 +1035,9 @@ void main() {
     expect(plain.containsKey('lighting'), isFalse);
   });
 
-  test('the game UI sets ticked: every piece, the racing HUD\'s index, '
+  test('all the Game UI ticked: every piece, the racing HUD\'s index, '
       'all listed; none unless ticked', () async {
-    Future<(IoLockerFs, String, Map)> pack(Set<PackUi> ui) async {
+    Future<(IoLockerFs, String, Map)> pack({required bool all}) async {
       final tmp = await Directory.systemTemp.createTemp('pack_ui');
       addTearDown(() => tmp.delete(recursive: true));
       final fs = IoLockerFs(tmp);
@@ -1046,57 +1047,56 @@ void main() {
         parent: '',
         name: 'UI',
         things: const [],
-        ui: ui,
+        uiThemes: [
+          if (all)
+            for (final t in uiThemes) t.id,
+        ],
+        uiStyles: [
+          if (all)
+            for (final h in racingStyles) h.id,
+        ],
         look: FacetLook.ps1,
         onProgress: (d, _) => steps.add(d),
       );
       expect(r.failed, isEmpty);
-      expect(r.packed, ui.length);
-      expect(steps, [for (var i = 0; i <= ui.length; i++) i]);
+      expect(r.packed, all ? 1 : 0);
+      expect(steps, [0, if (all) 1]);
       final list = jsonDecode(
         utf8.decode((await fs.read('${r.folder}/$packListFile'))!),
       );
       return (fs, r.folder, list as Map);
     }
 
-    final (_, _, none) = await pack(const {});
-    expect(none.containsKey('gameUi'), isFalse);
-    final (fs, folder, list) = await pack({...PackUi.values});
-    final sets = list['gameUi'] as Map;
-    expect(sets.keys, ['rpg', 'racing']);
-    for (final set in PackUi.values) {
-      final s = sets[set.name] as Map;
-      final files = (s['files'] as Map).cast<String, int>();
-      for (final e in files.entries) {
-        expect(e.key, startsWith('${set.folder}/'));
-        expect((await fs.read('$folder/${e.key}'))?.length, e.value);
-      }
-      final pieces = (s['pieces'] as List).cast<Map>();
-      expect(pieces.map((p) => p['name']).toSet(), {
-        for (final p in allUiPieces().where(set.holds)) p.name,
-      });
-      for (final p in pieces) {
-        final car = jsonDecode(
-          utf8.decode(
-            (await fs.read('$folder/${set.folder}/${p['name']}.ui.json'))!,
-          ),
-        ) as Map;
-        expect(files, contains('${set.folder}/${car['image']}'));
-        expect(car['group'], p['group']);
-        expect(car['theme'], p['theme']);
-        if (car['palette'] case final String pal) {
-          expect(files, contains('${set.folder}/$pal'));
-        }
+    final (_, _, none) = await pack(all: false);
+    expect(none.containsKey('ui'), isFalse);
+    final (fs, folder, list) = await pack(all: true);
+    final ui = list['ui'] as Map;
+    final files = (ui['files'] as Map).cast<String, int>();
+    for (final e in files.entries) {
+      expect(e.key, startsWith('$packUiFolder/'));
+      expect((await fs.read('$folder/${e.key}'))?.length, e.value);
+    }
+    Future<Map> json(String path) async =>
+        jsonDecode(utf8.decode((await fs.read('$folder/$path'))!)) as Map;
+    final kit = await json(ui['file'] as String);
+    final pieces = (kit['pieces'] as List).cast<Map>();
+    // Every piece there is, each once.
+    expect(pieces.map((p) => p['name']).toSet(), {
+      for (final p in allUiPieces()) p.name,
+    });
+    expect(pieces, hasLength(pieces.map((p) => p['name']).toSet().length));
+    for (final p in pieces) {
+      final car = await json('$packUiFolder/${p['sidecar']}');
+      expect(files, contains('$packUiFolder/${car['image']}'));
+      expect(car['group'], p['group']);
+      expect(car['theme'], p['theme']);
+      if (car['palette'] case final String pal) {
+        expect(files, contains('$packUiFolder/$pal'));
       }
     }
     // Every piece a racing style's layout places is there.
-    final racing = sets['racing'] as Map;
-    final index = jsonDecode(
-      utf8.decode((await fs.read('$folder/${racing['file']}'))!),
-    ) as Map;
-    final ids = {
-      for (final p in (racing['pieces'] as List).cast<Map>()) p['id'],
-    };
+    final index = await json('$packUiFolder/${kit['racingHud']}');
+    final ids = {for (final p in pieces) p['id']};
     for (final style in (index['styles'] as List).cast<Map>()) {
       final own = (style['pieces'] as Map).values.cast<Map>();
       expect(own, isNotEmpty);
@@ -1104,10 +1104,7 @@ void main() {
     }
     // An RPG's screens: windows, bars, cursors, numbers, icons.
     expect(
-      {
-        for (final p in ((sets['rpg'] as Map)['pieces'] as List).cast<Map>())
-          p['group'],
-      },
+      {for (final p in pieces) p['group']},
       containsAll(['Windows', 'Bars', 'Cursors', 'Numbers', 'Icons', 'Status']),
     );
   }, timeout: const Timeout.factor(6));
@@ -1159,12 +1156,28 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.text('Game pack'), findsOneWidget);
       expect(find.text('Characters (2)'), findsOneWidget);
+      // (Below the tick boxes above the lists: scrolled to on a small
+      // screen.)
+      await t.scrollUntilVisible(
+        find.text('All').first,
+        80,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.ensureVisible(find.text('All').first);
+      await t.pump();
       await t.tap(find.text('All').first);
       await t.pump();
       expect(state.picked, hasLength(2));
-      // The game UI's tick boxes: off to start, as the others.
-      for (final set in PackUi.values) {
-        final box = find.byKey(ValueKey('pack ui ${set.name}'));
+      // The Game UI's "every" tick boxes: off to start, as the others;
+      // each ticks all its themes or styles, and clears them.
+      for (final (key, ids) in [
+        ('rpg', [for (final u in uiThemes) GamePackPageState.uiThemeId(u.id)]),
+        (
+          'racing',
+          [for (final h in racingStyles) GamePackPageState.uiStyleId(h.id)],
+        ),
+      ]) {
+        final box = find.byKey(ValueKey('pack ui $key'));
         await t.scrollUntilVisible(
           box,
           80,
@@ -1176,8 +1189,12 @@ void main() {
         await t.tap(box);
         await t.pump();
         expect(t.widget<CheckboxListTile>(box).value, isTrue);
+        expect(state.picked, containsAll(ids));
+        await t.tap(box);
+        await t.pump();
+        expect(state.picked.intersection({...ids}), isEmpty);
       }
-      expect(state.ui, {...PackUi.values});
+      expect(state.picked, hasLength(2));
       await t.runAsync(() => tmp!.delete(recursive: true));
     });
   }

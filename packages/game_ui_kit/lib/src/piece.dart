@@ -372,14 +372,11 @@ Px glyphLine(UiPiece p, {String? text}) {
 /// PNG bytes of [img].
 Uint8List pngOf(Px p) => img.encodePng(toImage(p.px, p.w, p.h));
 
-/// The racing HUD's index: its styles, which piece is which kind in
-/// each, and each style's layout.
-const racingIndexFile = 'racing_hud.json';
-Uint8List racingIndexBytes() =>
-    utf8.encode(const JsonEncoder.withIndent('  ').convert(racingHudIndex()));
+/// The folders that got racing_hud.json in this run.
+final _indexed = <String>{};
 
-/// [p]'s files by name: `<name>.png`, `<name>.ui.json`, for pixel art
-/// `<name>.pixelforge.json`, and its theme's palette.
+/// The files of [p] by name: `<name>.png`, `<name>.ui.json` and, for
+/// pixel art, `<name>.pixelforge.json`.
 Map<String, Uint8List> pieceFiles(UiPiece p) => {
   '${p.name}.png': pngOf(p.sheet),
   '${p.name}.ui.json': utf8.encode(
@@ -387,26 +384,40 @@ Map<String, Uint8List> pieceFiles(UiPiece p) => {
   ),
   if (p.pixelArt)
     '${p.name}.pixelforge.json': utf8.encode(jsonEncode(p.sprite.toJson())),
-  if (p.theme case final t?)
-    'ui_${t.id}.palette.json': utf8.encode(jsonEncode(t.palette.toJson())),
 };
 
-/// The folders that got racing_hud.json in this run.
-final _indexed = <String>{};
+/// The racing HUD's index file (it goes with any of its pieces): its
+/// styles, which piece is which kind in each, and each style's layout.
+const racingHudIndexFile = 'racing_hud.json';
 
-/// Writes [pieceFiles] into [dir] (a palette or the racing HUD's index
-/// already there stays); returns the PNG.
+/// The racing HUD's index, as its file holds it.
+Uint8List racingHudIndexBytes() =>
+    utf8.encode(const JsonEncoder.withIndent('  ').convert(racingHudIndex()));
+
+/// The palette file of theme [t] and what it holds.
+String paletteFileOf(UiTheme t) => 'ui_${t.id}.palette.json';
+Uint8List paletteBytesOf(UiTheme t) =>
+    utf8.encode(jsonEncode(t.palette.toJson()));
+
+/// Writes `<name>.png`, `<name>.ui.json` and, for pixel art,
+/// `<name>.pixelforge.json` into [dir]; returns the PNG.
 File exportPiece(UiPiece p, String dir) {
   Directory(dir).createSync(recursive: true);
   for (final e in pieceFiles(p).entries) {
-    final f = File('$dir/${e.key}');
-    if (e.key.endsWith('.palette.json') && f.existsSync()) continue;
-    f.writeAsBytesSync(e.value);
+    File('$dir/${e.key}').writeAsBytesSync(e.value);
   }
+  final png = File('$dir/${p.name}.png');
   // The racing HUD's index goes with any of its pieces.
-  final index = File('$dir/$racingIndexFile');
+  final index = File('$dir/$racingHudIndexFile');
   if (p.group == racingGroup && (_indexed.add(dir) || !index.existsSync())) {
-    index.writeAsBytesSync(racingIndexBytes());
+    index.writeAsBytesSync(racingHudIndexBytes());
   }
-  return File('$dir/${p.name}.png');
+  final t = p.theme;
+  if (t != null) {
+    final pal = File('$dir/${paletteFileOf(t)}');
+    if (!pal.existsSync()) {
+      pal.writeAsBytesSync(paletteBytesOf(t));
+    }
+  }
+  return png;
 }

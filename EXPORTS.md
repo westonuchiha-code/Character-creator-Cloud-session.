@@ -359,6 +359,15 @@ L = stretch x min(h / tan(max(height, 12)), 1.5 h): L longer along the
 sun's line on the ground, its middle moved L / 2 that way. A game with
 real shadows of its own leaves it out.
 
+A monster's file says its own shadow (`game.shadow`): a blot `width` by
+`depth` metres (as laid: no soft factor to add), its middle `dx`, `dz`
+from the joint `under`, at the ground, `strength` of the way, the picture
+`blot`. A boss that stands on hands and feet has `contacts` too: a second
+blot (`contactBlot`, `contactStrength`) under each `joint`, whole while
+the joint is `rest` metres up and shrinking to nothing by `gone` metres
+over that, so a raised fist takes its shadow with it. The suite's own
+helper is monster_kit's `MonsterShadow`.
+
 **Grade.** `{saturation, contrast, brightness, tint, tintAmount,
 vignette}`: per channel, saturation toward the grey
 0.2126 R + 0.7152 G + 0.0722 B, times (1 + (tint - 1) x tintAmount),
