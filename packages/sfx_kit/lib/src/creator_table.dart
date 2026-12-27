@@ -209,7 +209,7 @@ const List<CreatorRule> creatorRules = [
   ('move', 'shrineBow gassho', {'the shrine': 'thing:shrine_bell'}),
   (
     'move',
-    'seizaBow dogeza kneel sadKneel crouch squatLow',
+    'seizaBow dogeza kneel sadKneel crouch',
     {'going down': 'body_kneel body_cloth_big'},
   ),
   ('move', 'pushUp', {'each push': 'voice:effort body_cloth'}),

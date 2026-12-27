@@ -122,14 +122,6 @@ const vapeTiming = <String, VapeTiming>{
     at: 'mouth',
     dir: [0.68, 0.3, 0.67],
   ),
-  'vapePuffSquat': (
-    mouthFrom: 0.85,
-    mouthTo: 1.6,
-    exhale: 1.78,
-    effect: 'smoke_puff',
-    at: 'mouth',
-    dir: [0, 0.25, 0.97],
-  ),
   'vapePuffNod': (
     mouthFrom: 0.55,
     mouthTo: 1.3,
@@ -176,15 +168,14 @@ const vapeTiming = <String, VapeTiming>{
 const vapeSummonIds = ['vapeSummon', 'vapeSummonGround', 'vapeSummonRing'];
 
 /// The puffs: a draw on the wand and the cloud let out, each in a pose and
-/// a body language of its own (leaning back, a B-boy stance, a low squat,
-/// nodding to a beat, a hand on the hip, rocking a two-step, blown aside,
+/// a body language of its own (leaning back, a B-boy stance, nodding
+/// to a beat, a hand on the hip, rocking a two-step, blown aside,
 /// blown at the sky), so a character drawing between turns or in a scene
 /// does not draw the same way every time. A game plays any of them with a
 /// vape wand held (battle idles, field life).
 const vapePuffIds = [
   'vapePuffLean',
   'vapePuffStance',
-  'vapePuffSquat',
   'vapePuffNod',
   'vapePuffHip',
   'vapePuffRock',
@@ -773,7 +764,7 @@ final _vapeSummonRing = Move(
 // pose of its own (the hand at the lips is solved on each body:
 // [vapeTiming]), the wand comes down and the cloud is let out, then back
 // to the stand. The body language is borrowed from the hip hop moves
-// (moves.dart's Lean back, B-boy stance, Slav squat, Bounce, Two-step):
+// (moves.dart's Lean back, B-boy stance, Bounce, Two-step):
 // attitude, not anyone's likeness.
 
 /// An easy stand, the wand low in the fist at the side.
@@ -934,30 +925,6 @@ final _puffStance = _puff('vapePuffStance', 'Puff, B-boy stance', 3.4, [
     }),
   ),
   (2.95, mixPose(_easy, _bboy(0.3))),
-]);
-
-/// Low on the heels: the hips down and back, the free fore arm over the
-/// knee, the face up, blown out ahead.
-Pose _low(double k) => {
-  'lift': (-0.3 * k, 0, 0),
-  'slide': (0, -0.16 * k, 0),
-  'spine': (18 * k, 0, 0),
-  'chest': (6 * k, 0, 0),
-  'neck': (-8 * k, 0, 0),
-  'head': (-14 * k, 0, 0),
-};
-const _overKnee = <String, (double, double, double)>{
-  'upperArmL': (-40, 0, 14),
-  'lowerArmL': (-34, 0, 0),
-  'handL': (-10, 0, 0),
-};
-final _puffSquat = _puff('vapePuffSquat', 'Puff, low squat', 3.8, [
-  (0.6, mixPose(_low(1), _raise, _overKnee)),
-  (1.2, mixPose(_low(1), _drawing(_overKnee, {}, 0.8))),
-  (1.6, mixPose(_low(1), _drawing(_overKnee, {}, 1.0))),
-  (1.85, mixPose(_low(1), _wandLow, _overKnee, {'head': (-6, 0, 0)})),
-  (2.7, mixPose(_low(1), _wandLow, _overKnee, {'head': (-2, 0, 0)})),
-  (3.25, mixPose(_low(0.25), _easy)),
 ]);
 
 /// Nodding to a beat: a bounce in the knees and a nod of the head and
@@ -1159,7 +1126,6 @@ final List<Move> vapeMoves = [
     _vapeSummonRing,
     _puffLean,
     _puffStance,
-    _puffSquat,
     _puffNod,
     _puffHip,
     _puffRock,

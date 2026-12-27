@@ -22,7 +22,6 @@ const shoeMarkerPoses = <(String?, double)>[
   ('walk', 0.75),
   ('run', 0.3),
   ('run', 0.8),
-  ('squatLow', 0.5),
   ('kneel', 0.5),
   ('kneel', 0.98),
 ];

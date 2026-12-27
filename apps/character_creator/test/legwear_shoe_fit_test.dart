@@ -1,6 +1,6 @@
 // A leg goes down inside a shoe's shaft (the work boot, the high tops):
 // in tights, in socks and bare, on every base, standing and with the
-// ankles bent (walking, running, squatting, kneeling):
+// ankles bent (walking, running, kneeling):
 //  * the shoe is one closed shell that faces outward all round. (The
 //    front of the work boot's shaft once faced into the boot on the
 //    narrower bases: its collar and tongue were not drawn from outside,

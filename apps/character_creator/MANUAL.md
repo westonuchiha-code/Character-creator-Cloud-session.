@@ -499,8 +499,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   thickest legs over the smallest feet can be wider than a shoe's collar
   (the high-tops, for one), and on a kid the quilted platform hi-tops
   reach the knee, so the leg comes out of them kneeling. Nothing is
-  refused; the exported .glb says so, standing and in a walk, a run, a
-  squat and a kneel, with how many millimetres: yellow (a little, or
+  refused; the exported .glb says so, standing and in a walk, a run and
+  a kneel, with how many millimetres: yellow (a little, or
   hidden under a hem), red (it clearly shows). No marker: the shoes take
   the legs. To clear it, make the legs thinner or the feet bigger, or
   pick a wide shoe such as the puffy skate shoes (EXPORTS.md, Shoe
@@ -606,8 +606,8 @@ up from the lips. Two more summons: **ground fog** (she bends over and
 blows the cloud down; it rolls out over the ground as a low fog and the
 monster rises out of it) and **ring portal** (she blows one big smoke ring
 that flies out, grows and stands up as a portal; the monster walks out of
-it). The **Vape puffs** are eight ways to take a draw, each its own pose
-(leaning back, a low wide stance, a squat, nodding to a beat, a hand on
+it). The **Vape puffs** are seven ways to take a draw, each its own pose
+(leaning back, a low wide stance, nodding to a beat, a hand on
 the hip, rocking side to side, turning aside to blow, blowing at the sky).
 The lips are measured on each character's own face, and the smoke in
 exported moves starts at that same point.
@@ -650,7 +650,7 @@ character: they only change how it is shown.*
   however thick it is. The stomp dance's (and its arm mix's) lifted foot
   passes beside the standing leg.
   The dances and push-ups stand on the character's own shoes, big or
-  small, and the slav squat rests its fore arms over the knees. A pose
+  small. A pose
   with a hand behind the head puts it at the side of the head on a body
   whose arms are too short to reach round.
 - **Climbing and ledges**: grab a ledge from a jump, hang from it (loop),

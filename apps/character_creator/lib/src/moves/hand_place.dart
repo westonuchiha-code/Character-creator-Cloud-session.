@@ -83,10 +83,9 @@ const _clapMoves = <String, (List<double>, bool)>{
   'victoryClap': ([0.25, 0.75], true),
 };
 
-/// Moves that stand with the arms folded, that rest the fore arms on the
-/// knees, and that hold one thing in both hands.
+/// Moves that stand with the arms folded, and that hold one thing in both
+/// hands.
 const _foldMoves = {'stance', 'leanWall'};
-const _kneeMoves = {'squatLow'};
 const _gripMoves = {'swordCut'};
 
 /// The hand joints [placeHands] turns in move [id] (a clip of it needs
@@ -110,7 +109,6 @@ Set<String> placedHands(String id) =>
           thighHands.containsKey(id) ||
           emotionLap.containsKey(id) ||
           _foldMoves.contains(id) ||
-          _kneeMoves.contains(id) ||
           emotionKnees.contains(id) ||
           _gripMoves.contains(id)
     ? const {'handL', 'handR'}
@@ -768,7 +766,7 @@ void placeHands(
           emotionFolded.contains(id) ||
           (id == 'leanWall' && measuredClosely(root)),
     );
-  } else if (_kneeMoves.contains(id) || emotionKnees.contains(id)) {
+  } else if (emotionKnees.contains(id)) {
     _onKnees(root, joints, clip, count, toRest);
   } else if (_gripMoves.contains(id)) {
     _grip(root, joints, clip, count, toRest);

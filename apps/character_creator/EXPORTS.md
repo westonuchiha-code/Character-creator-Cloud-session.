@@ -889,9 +889,9 @@ body, and the events below in the .glb):
   (`summon_ring` from the `castPoint`); where it lands, play
   `summon_portal` and walk the monster out through it (see the Summon
   family under Effects).
-- Eight puffs, each a draw in its own pose then the cloud blown its own
+- Seven puffs, each a draw in its own pose then the cloud blown its own
   way (one event each): `vapePuffLean`, `vapePuffStance`,
-  `vapePuffSquat`, `vapePuffNod`, `vapePuffHip`, `vapePuffRock`,
+  `vapePuffNod`, `vapePuffHip`, `vapePuffRock`,
   `vapePuffAside`, `vapePuffSky` (`smoke_puff`, `smoke_wisps`,
   `smoke_rings` or `smoke_haze`). Idle flavour for a game to pick from at
   random, so a vaping character never looks the same twice.
@@ -935,7 +935,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | emote | `taunt`, `angryFists`, `startled`, `shyTwist`, `sad`, `sadKneel` |
 | field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
-| field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
+| field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `sleep`, `lie`, `getUp` (from lying) |
 | field | townRest | at a stool and counter, on a sofa, in a bed: see "Everyday moves" below (each clip says where its furniture stands) |
 | field | townWork | work with a tool in the hand (wrench, hammer, welding torch, broom) at a bench, at something low, under a vehicle: see "Everyday moves" below |
 | field | townShop | the keeper behind a shop counter (standing, waving a customer over, handing something across, wiping a glass) and cooking at a stove: see "Everyday moves" below |
@@ -8185,7 +8185,7 @@ uses; read back from the exported file by `test/shoe_bodies_test.dart`
 | `shoe` | the shoe's part id |
 | `covered` | true: the hems of what it wears lie over the shoes and hide it, so every level is yellow at most (in shorts it would show) |
 | `marker`, `conflicts` | standing, and so in any move: `green`, `yellow` or `red`, and why (empty when green) |
-| `checked` | the moves measured with the ankles bent: `walk`, `run`, `squatLow`, `kneel` (other moves are not measured: one that squats or kneels does about the same as `squatLow` or `kneel`) |
+| `checked` | the moves measured with the ankles bent: `walk`, `run`, `kneel` (other moves are not measured: one that kneels does about the same as `kneel`) |
 | `moves` | by move id, **only the checked moves that are not green**: `marker` and `conflicts` |
 
 Each conflict: `code` (`shinOutOfShoe`, or `legwearThroughShoe`: the socks
@@ -8198,7 +8198,7 @@ heels, bare feet) never have a block.
 
 Of the 11 base sizes: the quilted platform hi-tops on the Mini frame
 (small, normal and big) are green standing, yellow or red walking and red
-squatting and kneeling; and the fattest legs over the smallest feet are
+kneeling; and the fattest legs over the smallest feet are
 marked in every shoe with a collar but the puffy skate shoes and the grind
 shoes.
 
@@ -8241,8 +8241,7 @@ them:
 - **Set on the character's own shoes.** The dances, the push-ups and the
   moves on tiptoe or heel are baked with this character's shoes on the
   floor (a dipping foot tips at the ankle, the hips take the rest, eased
-  in and out), so a game needs no foot fix of its own on flat ground. The
-  slav squat (`squatLow`) rests the fore arms over the knees. A shoe passing
+  in and out), so a game needs no foot fix of its own on flat ground. A shoe passing
   the other leg is not tipped into it, and a move played once starts and
   ends as made, so it follows on from the one before.
 - **Against the base bodies.** Hands on the thighs when kneeling, crossed

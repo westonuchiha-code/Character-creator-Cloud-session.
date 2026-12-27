@@ -28,7 +28,6 @@ const _moves = [
   'fleeRun',
   'sit',
   'crouch',
-  'squatLow',
   'ropeClimb',
   'wallClimb',
   'ledgeHang',
@@ -47,12 +46,12 @@ const _dbg = String.fromEnvironment('DBG');
 const _most = <String, Map<String, double>>{
   'long skirt': {
     'idle': 1, 'kick': 7, 'jumpBig': 5, 'jump': 5, 'run': 6, //
-    'fleeRun': 10, 'sit': 10, 'crouch': 5, 'squatLow': 15, 'ropeClimb': 10,
+    'fleeRun': 10, 'sit': 10, 'crouch': 5, 'ropeClimb': 10,
     'wallClimb': 28, 'ledgeHang': 1, 'ledgeGrab': 1.5,
   },
   'tassets': {
     'idle': 1, 'kick': 4, 'jumpBig': 5.5, 'jump': 1, 'run': 3, //
-    'fleeRun': 4, 'sit': 9, 'crouch': 1, 'squatLow': 12, 'ropeClimb': 10,
+    'fleeRun': 4, 'sit': 9, 'crouch': 1, 'ropeClimb': 10,
     'wallClimb': 9, 'ledgeHang': 1, 'ledgeGrab': 1,
   },
 };

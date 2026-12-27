@@ -29,7 +29,6 @@ CharacterDesign tassets(CharacterDesign d) =>
 void main() {
   final cases = [
     (8, 'long skirt', skirt, 'fieldKnees', 2.37),
-    (10, 'long skirt', skirt, 'squatLow', 3.20),
     (10, 'long skirt', skirt, 'sit', 0.80),
     (0, 'tassets', tassets, 'lie', 0.57),
     (0, 'long skirt', skirt, 'getUp', 1.07),

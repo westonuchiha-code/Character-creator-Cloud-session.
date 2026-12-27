@@ -169,7 +169,6 @@ const weaponClassOf = <String, WeaponClass>{
   'vapeSummonRing': WeaponClass.staff,
   'vapePuffLean': WeaponClass.staff,
   'vapePuffStance': WeaponClass.staff,
-  'vapePuffSquat': WeaponClass.staff,
   'vapePuffNod': WeaponClass.staff,
   'vapePuffHip': WeaponClass.staff,
   'vapePuffRock': WeaponClass.staff,

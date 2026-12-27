@@ -808,11 +808,6 @@ const _keyedMoves = <Move>[
     ),
   ]),
   // ---- Music video moves (loops timed for ~86 BPM: one beat 0.7 s) ----
-  // (played from its score in moves_body.dart; the arms by hand_place.dart)
-  Move('squatLow', 'Slav squat', 4.0, [
-    (0, {..._arms}),
-    (4.0, {..._arms}),
-  ]),
   Move('rap', 'Rap', 1.4, [
     (
       0.0,
@@ -1925,7 +1920,7 @@ AnimationClip buildClip(Move m, Character c) {
   final names = <String>{for (final k in keys) ...k.$2.keys}
     ..removeAll(special);
   // (a hand that is placed has its whole arm placed: without a track for
-  // the elbow the slav squat's arms were left hanging behind the hips)
+  // the elbow a low squat's arms were left hanging behind the hips)
   for (final hand in [
     ...placedHands(m.id),
     if (stickMoveIds.contains(m.id)) 'handR',

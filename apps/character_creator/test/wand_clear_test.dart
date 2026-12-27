@@ -85,7 +85,7 @@ final _every = <String, WeaponDesign>{
 /// The clips the ball at the wrist is looked at in.
 const _bent = [
   'gearStance', 'battleIdleHigh', 'castMagic', 'vapePuffNod', //
-  'vapePuffSquat', 'vapeSummonGround', 'victory',
+  'vapeSummonGround', 'victory',
 ];
 
 /// How far (degrees) the arm may be from where the stance was made to have

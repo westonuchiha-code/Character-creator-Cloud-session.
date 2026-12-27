@@ -112,21 +112,7 @@ void main() {
     // it, then write lib/src/move_fit_base.dart again)
     expect(_moves(json)['counts'], containsPair('red', 0));
     _checkFloor(x);
-    // The slav squat's fore arms lie over the knees: the hands in front
-    // of them, not hanging behind the hips.
-    for (var t = 0.0; t < 4; t += 0.25) {
-      x.pose('squatLow', t);
-      final at = <String, Vector3>{};
-      x.model.node.visit(
-        Matrix4.identity(),
-        (n, w) => at[n.name] = w.getTranslation(),
-      );
-      for (final side in ['L', 'R']) {
-        final hand = at['hand$side']!, knee = at['lowerLeg$side']!;
-        expect(hand.z, greaterThan(knee.z + 0.05), reason: 'squatLow at $t');
-        expect(hand.y, greaterThan(knee.y), reason: 'squatLow at $t');
-      }
-    }
+    expect(x.moveIds, isNot(contains('squatLow')));
     // Falling to the knees, the hips go down all the way (feet swung over
     // too low would be pushed up by the floor, and the body with them).
     var last = double.infinity;

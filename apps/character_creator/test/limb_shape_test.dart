@@ -31,7 +31,7 @@ bool _left(String name, String id) =>
 /// The moves that bend the body the furthest: these on every body, every
 /// move on the three usual ones.
 const _deep = [
-  'kneel', 'seizaBow', 'dogeza', 'sadKneel', 'emoGrief', 'squatLow', //
+  'kneel', 'seizaBow', 'dogeza', 'sadKneel', 'emoGrief', //
   'poseSitBack', 'sit', 'crouch', 'pushUp', 'fall', 'emoGuilt',
   'emoEmbarrassment', 'poseHipsBackMirror', 'clubCheer',
 ];
