@@ -1,6 +1,9 @@
 // Review sheets of the armour (parts/armour.dart): every body a row, a
 // column an option.
 //   MODE=doors | bonnet | screen | sides | rear | ram | tyres | finish |
+//     sets (each set, front, side and back) | new (its pieces) |
+//     shields (the shield set, closer) | close (its bonnet and door) |
+//     arms (each coat of arms) | materials |
 //     damage (all of it, at each stage) | open (all of it, everything
 //     open) | full (one armoured car a body, front and back; default).
 //   KIT=true: on the bodies kitted (test/export_designs.dart).
@@ -188,6 +191,21 @@ final List<Map<String, String>> _full = [
   {..._all, 'armourDoors': 'spiked', 'armourFinish': 'paint'},
 ];
 
+/// The middle of the bonnet (a cab-over's nose), or of the front door.
+Vector3 _on(CarModel m, bool door, bool open) {
+  final p = m.pieces.firstWhere(
+    (p) => door
+        ? p.name.startsWith('armour.whole.door.') && p.name.endsWith('right')
+        : p.name == 'armour.whole.bonnet',
+  );
+  final b = p.mesh.bounds;
+  return (Vector3(b[0], b[1], b[2]) + Vector3(b[3], b[4], b[5])) / 2.0 +
+      p.position +
+      Vector3(0, open ? 0.25 : 0, 0);
+}
+
+Map<String, String> _sets(int i) => armourSets[i].parts;
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final mode = Platform.environment['MODE'] ?? 'full';
@@ -218,6 +236,51 @@ void main() {
       'rear' => of('armourRear', [back]),
       'ram' => of('armourRam', [front, side]),
       'tyres' => of('armourTyres', [0.35, 1.25]),
+      'sets' => [
+        for (final v in armourSets)
+          for (final y in [front, side, back])
+            (v.label, v.parts, y, false, null),
+      ],
+      'new' => [
+        ('Riveted doors', {'armourDoors': 'riveted'}, side, false, null),
+        ('Riveted bonnet', {'armourBonnet': 'riveted'}, front, false, null),
+        ('Girders', {'armourBumpers': 'riveted'}, front, false, null),
+        ('Girders, rear', {'armourBumpers': 'riveted'}, back, false, null),
+        (
+          'Shield doors, round shields',
+          {'armourDoors': 'shields', 'armourWheels': 'shields'},
+          side,
+          false,
+          null,
+        ),
+        ('Shield bonnet', {'armourBonnet': 'shields'}, 1.75, false, null),
+      ],
+      'shields' => [
+        for (final y in [1.6, front, side])
+          ('Shield wall', armourSets[1].parts, y, false, null),
+      ],
+      'close' => [
+        for (final (l, y, open) in [
+          ('Bonnet', 1.5, false),
+          ('Door', side, false),
+          ('Bonnet open', 1.9, true),
+        ])
+          (l, armourSets[1].parts, y, open, null),
+      ],
+      'arms' => [
+        for (final v in CoatOfArms.values)
+          (v.label, {..._sets(1), 'armourArms': v.name}, 1.75, false, null),
+      ],
+      'materials' => [
+        for (final v in ArmourFinish.values)
+          (
+            v.label,
+            {..._sets(1), 'armourFinish': v.name, 'armourTrim': 'match'},
+            front,
+            false,
+            null,
+          ),
+      ],
       'finish' => [
         for (final o in CarKit.slot('armourFinish')!.options)
           (o.label, {..._all, 'armourFinish': o.id}, front, false, null),
@@ -278,7 +341,9 @@ void main() {
           yaw,
           b.height,
           file: file,
-          span: open ? 3.8 : 2.9,
+          span: mode == 'close' ? (open ? 2.0 : 1.35) : (open ? 3.8 : 2.9),
+          pitch: mode == 'close' && !open && j == 0 ? -0.62 : -0.3,
+          target: mode == 'close' ? _on(m, j == 1, open) : null,
         );
       }
     }

@@ -16,9 +16,14 @@ import '../geometry.dart';
 import '../lights.dart';
 import '../model.dart';
 import '../paint/finish.dart' show Coat;
+import '../paint/page.dart' show Atlas, Page, pageTexels;
 import '../paint/tiles.dart';
 import 'armour.dart';
 import 'extras_build.dart' show ShellProbe;
+import 'wheels.dart' show coverRim, coverTile;
+
+part 'armour_shields.dart';
+part 'armour_whole.dart';
 
 /// The armour's own picture (the .glb's image `room:car_armour_...`), in
 /// its finish: 128 x 128, its tiles below.
@@ -26,20 +31,38 @@ const _page = 128.0;
 const _plateTile = Tex(0, 0, 64, 64), _otherTile = Tex(64, 0, 64, 64);
 const _patchTile = Tex(0, 64, 64, 32), _rodTile = Tex(64, 64, 64, 16);
 const _studTile = Tex(64, 80, 16, 16), _darkTile = Tex(80, 80, 16, 16);
+const _trimTile = Tex(0, 96, 64, 16), _bossTile = Tex(96, 80, 16, 16);
+const _trim = Fitted(_trimTile, density: 90);
+const _boss = Fitted(_bossTile, density: 120);
 const _plate = Fitted(_plateTile), _other = Fitted(_otherTile);
 const _patch = Fitted(_patchTile);
 const _rod = Fitted(_rodTile, density: 90), _dark = Fitted(_darkTile);
 const _stud = Fitted(_studTile, density: 200);
 
-/// The texture of [f] on a car painted [coat] (made once, kept).
-String _textureOf(ArmourFinish f, Coat coat) {
-  final id = f == ArmourFinish.paint
-      ? 'car_armour_paint_${(coat.base & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}'
-      : 'car_armour_${f.name}';
+/// Two old shields' faded paint, and the welds between them.
+const _paintATile = Tex(64, 96, 32, 32), _paintBTile = Tex(96, 96, 32, 32);
+const _weldTile = Tex(0, 112, 64, 16);
+const _paintA = Fitted(_paintATile, density: 50);
+const _paintB = Fitted(_paintBTile, density: 50);
+const _weld = Fitted(_weldTile, density: 120);
+
+/// The texture of [m] on a car painted [coat] (made once, kept).
+String _textureOf(ArmourMetal m, Coat coat) {
+  String hex(int c) => (c & 0xFFFFFF).toRadixString(16).padLeft(6, '0');
+  final f = m.finish;
+  final id = [
+    'car_armour_${f.name}',
+    if (f == ArmourFinish.paint) hex(coat.base),
+    if (m.colour case final c?) 'dyed_${hex(c)}',
+    if (m.trim case final t?) ...[
+      t.name,
+      if (t == ArmourFinish.paint) hex(coat.base),
+    ],
+  ].join('_');
   final base = coat.base;
   roomTextures.putIfAbsent(
     id,
-    () => RoomTexture.made(id, 128, 128, () => _paintPage(f, base)),
+    () => RoomTexture.made(id, 128, 128, () => _paintPage(m, base)),
   );
   return id;
 }
@@ -61,11 +84,68 @@ String _textureOf(ArmourFinish f, Coat coat) {
     0xFFB4B6B8,
     0.68,
   ),
+  ArmourFinish.iron => (0xFF55524F, 0xFF45423F, 0xFF67625C, 0xFF7C5A42, 0.6),
+  ArmourFinish.bronze => (0xFFB07A3C, 0xFF90602E, 0xFFC8924C, 0xFF5E9A80, 0.66),
+  ArmourFinish.lacquer => (
+    0xFFA0222A,
+    0xFF7C1A24,
+    0xFFC23A34,
+    0xFF2A1A1E,
+    0.78,
+  ),
+  ArmourFinish.silver => (0xFFC6CCD6, 0xFFAAB2C0, 0xFFDCE0E6, 0xFFF6F8FF, 0.62),
+  ArmourFinish.gold => (0xFFE0AC34, 0xFFC48A22, 0xFFF0C850, 0xFFFFECA0, 0.62),
+  ArmourFinish.crystal => (
+    0xFF58B8D8,
+    0xFF5A7CD0,
+    0xFF8CE4E4,
+    0xFFE8FFFF,
+    0.58,
+  ),
 };
 
-Uint32List _paintPage(ArmourFinish f, int paint) {
+/// What a material's rims and rivets are of when none is picked.
+ArmourFinish? _matching(ArmourFinish f) => switch (f) {
+  ArmourFinish.black || ArmourFinish.lacquer => ArmourFinish.gold,
+  ArmourFinish.bronze => ArmourFinish.iron,
+  ArmourFinish.silver => ArmourFinish.gold,
+  ArmourFinish.gold => ArmourFinish.silver,
+  ArmourFinish.crystal => ArmourFinish.silver,
+  _ => null,
+};
+
+/// The wheel covers' metals on the car's own page.
+void paintWheelArmour(Page page, ArmourMetal m, Coat coat) {
+  final from = _paintPage(m, coat.base);
+  for (final (to, t) in [(coverTile, _plateTile), (coverRim, _trimTile)]) {
+    page.fill(
+      to,
+      (x, y, u, v) =>
+          from[(t.y.toInt() + (y * 2) % t.h.toInt()) * 128 +
+              t.x.toInt() +
+              x % t.w.toInt()],
+    );
+  }
+}
+
+Uint32List _paintPage(ArmourMetal m, int paint) {
+  final f = m.finish;
   final px = Uint32List(128 * 128);
-  final (one, two, three, worn, from) = _coloursOf(f, paint);
+  // (Dyed: as paint of that colour, worn to the material's own metal.)
+  final (one, two, three, worn, from) = switch (m.colour) {
+    null => _coloursOf(f, paint),
+    final c => (
+      c,
+      shade(c, 0.78),
+      mix(c, 0xFFFFFFFF, 0.2),
+      f == ArmourFinish.paint ? 0xFFB4B6B8 : _coloursOf(f, paint).$1,
+      0.6,
+    ),
+  };
+  final trim = m.trim ?? _matching(f);
+  final (rim, _, _, rimWorn, _) = trim == null
+      ? (mix(one, worn, 0.45), one, one, mix(worn, 0xFFFFFFFF, 0.2), 0.0)
+      : _coloursOf(trim, paint);
   final metal = grain('gunmetal'), bright = grain('chrome');
   final rusty = f == ArmourFinish.rust;
   void fill(Tex t, int Function(int x, int y) c) {
@@ -102,14 +182,36 @@ Uint32List _paintPage(ArmourFinish f, int paint) {
   });
   fill(_studTile, (x, y) => metal.tint(mix(one, worn, 0.75), x, y, 0.1));
   fill(_darkTile, (x, y) => metal.tint(0xFF1C1B1D, x, y, 0.2));
+  // (Dyed: a lighter and a darker of the colour.)
+  final (red, cream) = switch (m.colour) {
+    null => (mix(0xFF2F6F78, one, 0.18), mix(0xFFC4973E, one, 0.18)),
+    final c => (mix(c, 0xFFFFFFFF, 0.42), shade(c, 0.55)),
+  };
+  sheet(_paintATile, red, 4);
+  sheet(_paintBTile, cream, 5);
+  fill(_weldTile, (x, y) {
+    final c = bright.tint(mix(0xFF55504E, one, 0.1), x, y, 0.3);
+    final n = damageNoise(x * 0.4, y * 0.4, 1.5, 4650);
+    return n > 0.5 ? mix(c, 0xFF241C1C, 0.6) : c;
+  });
+  // Rims: lit along their upper side, dark along the lower.
+  fill(_trimTile, (x, y) {
+    final c = metal.tint(rim, x, y, 0.16);
+    if (damageNoise(x * 0.35, y * 0.5, 2.5, 4600) > 0.62) {
+      return mix(c, rimWorn, 0.5);
+    }
+    return y < 3 ? mix(c, rimWorn, 0.35) : (y > 12 ? shade(c, 0.74) : c);
+  });
+  fill(_bossTile, (x, y) => bright.tint(mix(rim, rimWorn, 0.3), x, y, 0.16));
   return px;
 }
 
 /// The armour [a] on the car made of [shell] (its panels and panes) and
 /// [kit] (what is fitted on them); [parts]: the damage parts it has (no
 /// guard where there is no window), [ride]: how far the body is raised.
-/// Its pieces, and the front plate moved onto the ram (null: it stays).
-(List<CarPiece>, CarPiece?) buildArmour(
+/// Its pieces, the number plates moved onto the ram or the girders, and
+/// the panels a whole door, bonnet or bumper replaces ([_Armour.replaced]).
+(List<CarPiece>, List<CarPiece>, Map<CarPiece, CarPiece?>) buildArmour(
   ArmourSpec a, {
   required String body,
   required List<CarPiece> shell,
@@ -119,7 +221,7 @@ Uint32List _paintPage(ArmourFinish f, int paint) {
   double ride = 0,
 }) {
   final lines = ShellLines.of(body);
-  if (!a.plated || lines == null) return (const [], null);
+  if (!a.plated || lines == null) return (const [], const [], const {});
   return _Armour(a, lines, shell, kit, parts, ride, coat).build();
 }
 
@@ -137,13 +239,23 @@ class _Armour {
     this.parts,
     this.ride,
     Coat c,
-  ) : room = 'tex:${_textureOf(a.finish, c)}';
+  ) : _rooms = {
+        for (final MapEntry(:key, :value) in a.metals.entries)
+          key: 'tex:${_textureOf(value, c)}',
+      };
   final ArmourSpec a;
   final ShellLines lines;
   final List<CarPiece> shell, kit;
   final Set<String> parts;
   final double ride;
-  final String room;
+  final Map<String, String> _rooms;
+
+  /// The group (a slot of [armourMetalSlots]) of the pieces being built.
+  String _of = armourMetalSlots.keys.first;
+
+  /// What of the shell and the kit the whole doors, bonnet and bumpers
+  /// take the place of: each piece without it (null: nothing is left).
+  final replaced = <CarPiece, CarPiece?>{};
   final out = <CarPiece>[];
 
   late final all = [
@@ -178,8 +290,8 @@ class _Armour {
   final _heads = <Vector3>[];
   final _sorts = <(int, Vector3)>[];
 
-  void add(String name, Mesh mesh, String? mover) {
-    _heads.clear();
+  /// [mesh] with its faces' own sort offsets where [_sorts] gives them.
+  Mesh _sorted(Mesh mesh) {
     if (mesh.sortOffsets case final o?) {
       for (final (i, (from, by)) in _sorts.indexed) {
         final to = i + 1 < _sorts.length ? _sorts[i + 1].$1 : o.length ~/ 3;
@@ -189,22 +301,44 @@ class _Armour {
       }
     }
     _sorts.clear();
-    if (mesh.vertexCount == 0) return;
-    out.add(CarPiece(name, mesh, mover: mover, extra: true, room: room));
+    return mesh;
   }
 
-  (List<CarPiece>, CarPiece?) build() {
-    CarPiece? plate;
+  void add(String name, Mesh mesh, String? mover) {
+    _heads.clear();
+    _sorted(mesh);
+    if (mesh.vertexCount == 0) return;
+    out.add(CarPiece(name, mesh, mover: mover, extra: true, room: _rooms[_of]));
+  }
+
+  (List<CarPiece>, List<CarPiece>, Map<CarPiece, CarPiece?>) build() {
+    final plates = <CarPiece>[];
     if (a.doors != DoorArmour.none) {
+      _of = 'armourDoorsMetal';
       for (final p in shell) {
         final door = p.mover;
         if (door == null || p.name != door || !door.startsWith('door.')) {
           continue;
         }
-        _door(p);
+        switch (a.doors) {
+          case DoorArmour.riveted:
+            _wholeDoor(p);
+          case DoorArmour.shields:
+            _shieldDoor(p);
+          default:
+            _door(p);
+        }
       }
     }
-    if (a.bonnet != BonnetArmour.none) _bonnet();
+    _of = 'armourBonnetMetal';
+    if (a.bonnet == BonnetArmour.riveted) {
+      _wholeBonnet();
+    } else if (a.bonnet == BonnetArmour.shields) {
+      _shieldBonnet();
+    } else if (a.bonnet != BonnetArmour.none) {
+      _bonnet();
+    }
+    _of = 'armourWindowsMetal';
     if (a.screen != WindowArmour.none && parts.contains('windscreen')) {
       _guard('armour.windscreen', a.screen, ['glass.windscreen'], null);
     }
@@ -231,14 +365,33 @@ class _Armour {
         ], null);
       }
     }
-    if (a.ram != RamArmour.none) plate = _ram();
-    return (out, plate);
+    if (a.bumpers != BumperArmour.none) {
+      _of = 'armourBumpersMetal';
+      for (final way in [1.0, -1.0]) {
+        if (_wholeBumper(way) case final p?) plates.add(p);
+      }
+    }
+    if (a.ram != RamArmour.none) {
+      _of = 'armourRamMetal';
+      if (_ram() case final p?) {
+        plates
+          ..removeWhere((q) => q.name == p.name)
+          ..add(p);
+      }
+    }
+    return (out, plates, replaced);
   }
 
   // ---- Small pieces.
 
   /// A rivet's head at [c], standing out along [n]: a low pyramid.
-  void rivet(Facets f, Vector3 c, Vector3 n, [double r = 0.014]) {
+  void rivet(
+    Facets f,
+    Vector3 c,
+    Vector3 n, [
+    double r = 0.014,
+    Fitted cover = _stud,
+  ]) {
     if (_heads.any((h) => (h - c).length < r * 2.2)) return;
     _heads.add(c);
     final s = (n.y.abs() > 0.8 ? Vector3(1, 0, 0) : Vector3(0, 1, 0))
@@ -249,7 +402,7 @@ class _Armour {
     final q = [c + s * r, c + t * r, c - s * r, c - t * r];
     for (var i = 0; i < 4; i++) {
       final m = (q[i] + q[(i + 1) % 4]) / 2.0 - c;
-      f.face([q[i], q[(i + 1) % 4], tip], _stud, toward: m + n * r);
+      f.face([q[i], q[(i + 1) % 4], tip], cover, toward: m + n * r);
     }
   }
 
@@ -301,11 +454,12 @@ class _Armour {
 
   // ---- Plates laid on a panel.
 
-  void _door(CarPiece door) {
+  /// The door's panel seen from its side [k], up to its top (under the
+  /// windows' foot and the mirror's), and its handle's height (painted on
+  /// the skin under the belt, at the back of a hinged door).
+  (_Panel, double, double) _doorPanel(CarPiece door, double k) {
     final b = door.mesh.bounds;
-    final k = b[2] + b[5] + 2 * door.position.z >= 0 ? 1.0 : -1.0;
     final x0 = b[0] + door.position.x, x1 = b[3] + door.position.x;
-    // (Its top: under the windows' foot and the mirror's.)
     var top = double.infinity;
     for (var i = 1; i < 10; i++) {
       top = math.min(top, lines.beltY(x0 + (x1 - x0) * i / 10));
@@ -323,10 +477,14 @@ class _Armour {
       tall: 0.05,
       only: door.mover,
     );
+    return (panel, top, lines.beltY(x0) - 0.105);
+  }
+
+  void _door(CarPiece door) {
+    final b = door.mesh.bounds;
+    final k = b[2] + b[5] + 2 * door.position.z >= 0 ? 1.0 : -1.0;
+    final (panel, top, handleY) = _doorPanel(door, k);
     final f = Facets(page: _page)..sortBy = Vector3(0, 0, k * 0.03);
-    // (The handle: painted on the skin under the belt, at the back of a
-    // hinged door.)
-    final handleY = lines.beltY(x0) - 0.105;
     final mid = math.min(top - 0.1, handleY - 0.02);
     final low = panel.v0 + 0.04;
     if (a.doors == DoorArmour.scrap) {
@@ -499,53 +657,51 @@ class _Armour {
     return null;
   }
 
-  void _bonnet() {
+  /// The bonnet, or a cab-over's nose, as a panel ([tall]: what stands
+  /// lower on it is plated over), and its faces' builder.
+  ({CarPiece? under, _Panel? panel, bool lid, Facets f}) _bonnetPanel(
+    double tall,
+  ) {
     final lid = shell.where((p) => p.name == 'bonnet').firstOrNull;
-    final nose = shell.where((p) => p.name == 'panel.front').firstOrNull;
-    final under = lid ?? nose;
-    if (under == null) return;
-    final b = under.mesh.bounds, o = under.position;
+    final under =
+        lid ?? shell.where((p) => p.name == 'panel.front').firstOrNull;
     final f = Facets(page: _page);
-    final others = _fittings;
-    final _Panel panel;
-    if (lid != null) {
-      f.sortBy = Vector3(0, 0.03, 0);
-      panel = _Panel(
+    if (under == null) return (under: null, panel: null, lid: false, f: f);
+    final b = under.mesh.bounds, o = under.position;
+    final up = lid != null;
+    f.sortBy = up ? Vector3(0, 0.03, 0) : Vector3(0.08, 0, 0);
+    return (
+      under: under,
+      panel: _Panel(
         [under],
-        others,
-        axis: 1,
+        _fittings,
+        axis: up ? 1 : 0,
         sign: 1,
         u0: b[2] + o.z,
         u1: b[5] + o.z,
-        v0: b[0] + o.x,
-        v1: b[3] + o.x,
-        tall: 0.03,
-      );
-    } else {
-      f.sortBy = Vector3(0.08, 0, 0);
-      panel = _Panel(
-        [under],
-        others,
-        axis: 0,
-        sign: 1,
-        u0: b[2] + o.z,
-        u1: b[5] + o.z,
-        v0: b[1] + o.y,
-        v1: b[4] + o.y,
-        tall: 0.03,
-      );
-    }
+        v0: up ? b[0] + o.x : b[1] + o.y,
+        v1: up ? b[3] + o.x : b[4] + o.y,
+        tall: tall,
+      ),
+      lid: up,
+      f: f,
+    );
+  }
+
+  void _bonnet() {
+    final (:under, :panel, :lid, :f) = _bonnetPanel(0.03);
+    if (under == null || panel == null) return;
     final size = panel.v1 - panel.v0;
     final sheet = panel.sheet(
       panel.v0 + 0.045,
-      panel.v1 - (lid != null ? math.min(0.07, size * 0.14) : 0.04),
+      panel.v1 - (lid ? math.min(0.07, size * 0.14) : 0.04),
       inset: 0.05,
       cols: const [0.3, 0.7],
     );
     sheet.build(f, _plate);
     _rivets(f, sheet);
-    if (a.bonnet == BonnetArmour.slotted) _hood(f, panel, sheet, lid == null);
-    add('armour.bonnet', f.build(), lid?.mover);
+    if (a.bonnet == BonnetArmour.slotted) _hood(f, panel, sheet, !lid);
+    add('armour.bonnet', f.build(), lid ? under.mover : null);
   }
 
   /// A raised hood on [s]: open at its front (a nose's: its foot), dark
@@ -1035,7 +1191,17 @@ class _Armour {
     if (plate == null) return null;
     final b = plate.mesh.bounds, o = plate.position;
     final (px, py) = x;
-    // (It draws after the ram it is on, wherever their middles are.)
+    return _standing(
+      plate,
+      1,
+      Vector3(px - (b[3] + o.x), py == null ? 0 : py - (b[1] + o.y), 0),
+      armourRamPart,
+    );
+  }
+
+  /// A number plate moved [by] onto what now stands behind it, looking
+  /// [way] along the car: it draws after that, wherever their middles are.
+  CarPiece _standing(CarPiece plate, double way, Vector3 by, String part) {
     final m = plate.mesh;
     return plate
         .withMesh(
@@ -1046,14 +1212,12 @@ class _Armour {
             indices: m.indices,
             colors: m.colors,
             sortOffsets: Float32List.fromList([
-              for (var t = 0; t < m.triangleCount; t++) ...[0.09, 0, 0],
+              for (var t = 0; t < m.triangleCount; t++) ...[0.09 * way, 0, 0],
             ]),
           ),
         )
-        .moved(
-          Vector3(px - (b[3] + o.x), py == null ? 0 : py - (b[1] + o.y), 0),
-        )
-        .inPart(armourRamPart);
+        .moved(by)
+        .inPart(part);
   }
 
   /// The foot of the head lamps: the rams' own faces stay under it.
@@ -1330,6 +1494,15 @@ class _Panel {
         _ => (b[0] + o.x, b[3] + o.x, b[1] + o.y, b[4] + o.y),
       };
       if (pu1 < u0 || pu0 > u1 || pv1 < v0 || pv0 > v1) continue;
+      // (A nose's grille is left open, in a hole of its own; one right
+      // across the nose is plated over.)
+      if (axis == 0 &&
+          tall < 0.05 &&
+          p.name.startsWith('grille') &&
+          pu1 - pu0 < (u1 - u0) * 0.5) {
+        tallAt.add((pu0 - 0.01, pu1 + 0.01, pv0 - 0.01, pv1 + 0.01));
+        continue;
+      }
       final far = sign * (sign > 0 ? b[axis + 3] : b[axis]);
       final face = sign * o[axis] + far;
       // (How tall it stands, over the panel under it.)
@@ -1349,10 +1522,15 @@ class _Panel {
           p.name.startsWith('lens.') ||
           p.name.startsWith('lid.') ||
           p.name.startsWith('cover.head');
+      if (lamp && (under == null || face > under - 0.05)) {
+        lampsAt.add((pu0, pu1, pv0, pv1));
+      }
       if (under == null) continue;
       if (face < under - 0.05) continue;
       if (lamp || face - under > tall) {
-        tallAt.add((pu0 - 0.014, pu1 + 0.014, pv0 - 0.014, pv1 + 0.014));
+        final at = (pu0 - 0.014, pu1 + 0.014, pv0 - 0.014, pv1 + 0.014);
+        tallAt.add(at);
+        if (lamp) _lampsAt.add(at);
       } else {
         low.add(p);
       }
@@ -1371,6 +1549,12 @@ class _Panel {
 
   /// What stands too tall to plate over: u from, to, v from, to.
   final tallAt = <(double, double, double, double)>[];
+
+  /// Every lamp in it, its own size (one in a hole of its own too).
+  final lampsAt = <(double, double, double, double)>[];
+
+  /// The lamps of those too tall to plate over.
+  final _lampsAt = <(double, double, double, double)>[];
 
   Vector3 get out => switch (axis) {
     0 => Vector3(sign, 0, 0),
@@ -1431,20 +1615,21 @@ class _Panel {
     final (a, b) = _spans.putIfAbsent((v * 1e4).round(), () {
       const n = 60;
       double u(int i) => u0 + (u1 - u0) * i / n;
-      var best = (0, -1), from = -1;
+      var best = (0, -1), from = -1, last = -1;
       for (var i = 0; i <= n + 1; i++) {
         final x = i == 0
             ? u0 + 1e-4
             : i == n
             ? u1 - 1e-4
             : u(i);
-        // (Over a grille in a hole of its own too; never over a lamp.)
-        final on = i <= n && (_skinAt(x, v) ?? _probe(_over, x, v)) != null;
-        if (on) {
-          if (from < 0) from = i;
-          if (i - from > best.$2 - best.$1) best = (from, i);
-        } else {
+        // (Across a hole in it too, a grille's; never across a lamp.)
+        if (i > n ||
+            _lampsAt.any((l) => x > l.$1 && x < l.$2 && v > l.$3 && v < l.$4)) {
           from = -1;
+        } else if (_skinAt(x, v) != null) {
+          if (from < 0) from = i;
+          last = i;
+          if (last - from > best.$2 - best.$1) best = (from, last);
         }
       }
       return best.$2 < best.$1
@@ -1499,12 +1684,19 @@ class _Panel {
     double to, {
     required double inset,
     double? from,
+    double? till,
+    (double, double) Function(double a, double b)? within,
+    double thick = _thick,
     List<double> cols = const [],
   }) {
     const n = 14;
     (double, double) sp(double v) {
       final (a, b) = span(v, inset);
-      return (from == null ? a : math.max(a, from), b);
+      if (within != null) return within(a, b);
+      return (
+        from == null ? a : math.max(a, from),
+        till == null ? b : math.min(b, till),
+      );
     }
 
     // The rows it may fold at; at each, its columns.
@@ -1580,7 +1772,7 @@ class _Panel {
       [for (final i in keep) rows[i].$1],
       [for (final i in keep) rows[i].$2],
       [
-        for (final i in keep) [for (final h in rows[i].$3) h + _off + _thick],
+        for (final i in keep) [for (final h in rows[i].$3) h + _off + thick],
       ],
     );
   }

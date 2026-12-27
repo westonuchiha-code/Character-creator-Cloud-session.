@@ -29,7 +29,8 @@ import '../parts/armour.dart'
         armourRearPart,
         armourScreenPart,
         armourSidePart,
-        isArmour;
+        isArmour,
+        isWholeArmour;
 import '../parts/bed_gear.dart' show hasBedTop;
 import '../parts/extras.dart' show hasRoofGear;
 import '../parts/kit.dart' show KitSpec;
@@ -594,7 +595,7 @@ bool _hangs(String name) =>
     name.startsWith('rearWing') ||
     name == 'louvres' ||
     name.startsWith('louvres.') ||
-    (isArmour(name) && name != 'armour.ram') ||
+    (isArmour(name) && name != 'armour.ram' && !isWholeArmour(name)) ||
     _stem(name);
 
 /// What stands up from its foot.
@@ -840,7 +841,9 @@ class DamagePlan {
       // (Not what was added to the part and hangs on it its own way.)
       if (!p.glass &&
           !_stem(p.name) &&
-          !(isArmour(p.name) && kind != DamageKind.armour) &&
+          !(isArmour(p.name) &&
+              kind != DamageKind.armour &&
+              !isWholeArmour(p.name)) &&
           !p.name.startsWith('art.') &&
           !p.name.startsWith('louvres.side.') &&
           !(kind == DamageKind.roof && p.name == 'louvres'))
@@ -2360,6 +2363,8 @@ class DamagePlan {
                 ? null
                 : p.name == 'armour.bonnet'
                 ? 0.12
+                : isWholeArmour(p.name)
+                ? _cutTo
                 : isArmour(p.name)
                 ? 0.4
                 : _grimes(p.name)

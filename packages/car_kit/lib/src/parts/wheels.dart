@@ -14,7 +14,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 import 'package:skid_kit/skid_kit.dart' show TreadPattern, treadOfCarTyre;
 
-import 'armour.dart' show TyreArmour;
+import 'armour.dart' show TyreArmour, WheelArmour;
 import '../bodies/body.dart';
 import '../design.dart';
 import '../geometry.dart';
@@ -277,6 +277,7 @@ class WheelSpec {
     this.rimFront,
     this.rimRear,
     this.armour = TyreArmour.none,
+    this.cover = WheelArmour.none,
   });
 
   /// [d]'s wheels on [b].
@@ -323,6 +324,7 @@ class WheelSpec {
       rimFront: split ? d.colors['rim'] ?? 0xFFC4C8CC : null,
       rimRear: split ? d.colors[RimSplit.channel] ?? 0xFFE8742A : null,
       armour: TyreArmour.of(d),
+      cover: WheelArmour.of(d),
     );
   }
 
@@ -338,6 +340,9 @@ class WheelSpec {
 
   /// Studs in its tyre, a spike at its hub (parts/armour.dart).
   final TyreArmour armour;
+
+  /// What covers its rim (the same).
+  final WheelArmour cover;
 
   final RimStyle rim;
   final RimFinish finish;
@@ -760,6 +765,11 @@ const flatTyreSides = 24;
 Mesh flatTyreMesh(WheelSpec w, double sign) =>
     (_Wheel(w, sign)..flat()).f.build();
 
+/// Where the page has the wheel covers' two metals, on a car with them
+/// (room that is free on any other).
+final coverTile = Tex(Atlas.free[0].x, Atlas.free[0].y, 38, 6);
+final coverRim = Tex(Atlas.free[0].x + 38, Atlas.free[0].y, 26, 6);
+
 class _Wheel {
   _Wheel(this.w, this.sign) : polar = Mapped(wheelPolar(w.radius));
   final WheelSpec w;
@@ -830,7 +840,8 @@ class _Wheel {
         bare();
     }
     rim();
-    if (w.armour.spiked) hubSpike();
+    final z = w.cover == WheelArmour.none ? w.zFace : cover();
+    if (w.armour.spiked) hubSpike(z);
     return f.build();
   }
 
@@ -1118,11 +1129,101 @@ class _Wheel {
     }
   }
 
+  /// The armour's two metals on the wheels' part of the page (painted
+  /// there by `paintWheelArmour`, only on a car with covers).
+  static final coverMetal = Fitted(coverTile, density: 110);
+  static final coverTrim = Fitted(coverRim, density: 110);
+
+  /// A disc bolted over the rim, or a round shield with its boss: just
+  /// off the rim's lip, inside the tyre's bead. Returns how far out its
+  /// middle is.
+  double cover() {
+    const s = 12;
+    final shield = w.cover == WheelArmour.shields;
+    final r = w.rimRadius * (shield ? 1.02 : 0.97);
+    final z0 = math.max(math.max(w.zLip, w.zFace + 0.02), w.treadH - 0.01);
+    // Its rings: (radius, how far out), from the edge in.
+    final rings = shield
+        ? [
+            (r, z0 + 0.004),
+            (r, z0 + 0.016),
+            (r * 0.9, z0 + 0.021),
+            (r * 0.84, z0 + 0.014),
+            (r * 0.55, z0 + 0.034),
+            (r * 0.3, z0 + 0.042),
+          ]
+        : [
+            (r, z0 + 0.004),
+            (r, z0 + 0.016),
+            (r * 0.7, z0 + 0.018),
+            (r * 0.66, z0 + 0.028),
+            (r * 0.34, z0 + 0.03),
+          ];
+    for (var k = 0; k + 1 < rings.length; k++) {
+      final (ra, za) = rings[k];
+      final (rb, zb) = rings[k + 1];
+      for (var i = 0; i < s; i++) {
+        final a = 2 * math.pi * (i + 0.5) / s;
+        final o = p(math.cos(a), math.sin(a), 0);
+        final trim = shield ? k < 3 : k == 0 || k == 2;
+        f.face(
+          [
+            at(i, ra, za, s),
+            at(i + 1, ra, za, s),
+            at(i + 1, rb, zb, s),
+            at(i, rb, zb, s),
+          ],
+          trim ? coverTrim : coverMetal,
+          toward: k == 0 ? o : p(0, 0, 1) + o * 0.05,
+        );
+      }
+    }
+    // The boss, or a cap; bolts round it.
+    final (ri, zi) = rings.last;
+    final high = shield ? 0.03 : 0.012;
+    for (var i = 0; i < s; i++) {
+      final a = 2 * math.pi * (i + 0.5) / s;
+      final o = p(math.cos(a), math.sin(a), 0);
+      f
+        ..face(
+          [
+            at(i, ri, zi, s),
+            at(i + 1, ri, zi, s),
+            at(i + 1, ri * 0.7, zi + high * 0.75, s),
+            at(i, ri * 0.7, zi + high * 0.75, s),
+          ],
+          coverTrim,
+          toward: o + p(0, 0, 0.3),
+        )
+        ..face(
+          [
+            at(i, ri * 0.7, zi + high * 0.75, s),
+            at(i + 1, ri * 0.7, zi + high * 0.75, s),
+            p(0, 0, zi + high),
+          ],
+          coverTrim,
+          toward: p(0, 0, 1),
+        );
+    }
+    final bolts = shield ? 6 : 8;
+    final (rb, zb) = shield ? (r * 0.95, z0 + 0.019) : (r * 0.85, z0 + 0.0175);
+    for (var i = 0; i < bolts; i++) {
+      final a = 2 * math.pi * (i + 0.25) / bolts;
+      stud(
+        p(rb * math.cos(a), rb * math.sin(a), zb),
+        p(0, 0, 1),
+        shield ? 0.008 : 0.014,
+        shield ? 0.009 : 0.017,
+      );
+    }
+    return zi + high;
+  }
+
   /// A long spike out of the hub, on a collar.
-  void hubSpike() {
+  void hubSpike(double from) {
     const s = 8;
-    final z0 = w.zFace + 0.002;
-    final tip = math.max(w.treadH, w.zLip) + 0.085;
+    final z0 = from + 0.002;
+    final tip = math.max(math.max(w.treadH, w.zLip), from) + 0.085;
     const foot = 0.05, neck = 0.032;
     final zn = z0 + 0.022;
     for (var i = 0; i < s; i++) {

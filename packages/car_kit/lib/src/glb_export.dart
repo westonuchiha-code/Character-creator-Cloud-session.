@@ -39,7 +39,7 @@ import 'fit_markers.dart';
 import 'racing_seats.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount;
-import 'parts/armour.dart' show TyreArmour, armourGameData;
+import 'parts/armour.dart' show TyreArmour, WheelArmour, armourGameData;
 import 'parts/bed_gear.dart';
 import 'parts/shell_cuts.dart';
 import 'parts/shell_cuts_build.dart' show isShellCutPiece;
@@ -1657,11 +1657,17 @@ class _TyreExport {
   final bool every;
   late final WheelSpec w = WheelSpec.of(m.design, m.body);
 
-  /// The same without studs or spikes: what its size and its room are
+  /// The same without studs, spikes or covers: what its size and its room are
   /// measured on.
-  late final WheelSpec plain = w.armour == TyreArmour.none
+  late final WheelSpec plain =
+      w.armour == TyreArmour.none && w.cover == WheelArmour.none
       ? w
-      : WheelSpec.of(m.design.withPart(TyreArmour.slot, 'none'), m.body);
+      : WheelSpec.of(
+          m.design
+              .withPart(TyreArmour.slot, 'none')
+              .withPart(WheelArmour.slot, 'none'),
+          m.body,
+        );
   late final Map<TyreState, double> drops = tyreDrops(w);
   final wheels = <String, Object?>{};
   final _reach = <String, double>{};
