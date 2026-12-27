@@ -759,6 +759,8 @@ Hot Hatch and Kei Truck; springs, wheels, lights and effects only, nothing bends
 
 **Owner, verbatim (2026-12-27, about the six):** "All of the gifs look good I would like more of them like for every emotion and every status effect"
 
+**Made 2026-12-27, sent to the owner:** a GIF for each of the characters' other moods and each status effect the suite has (`packages/car_kit/tool/car_moods_more.dart`, spread over all nine cars, pop-up lamps for eyes). Only GIFs so far: nothing is in the Car Creator or its files. For step 4 the cars need: each pop-up lamp on its own lid (a wink; now both share one), the body moving on its springs with each wheel stopped at its arch, and emote bubbles, tears, blush and colour as effects a game switches on.
+
 ## Lift or lower a vehicle (owner, 2026-12-27; goes with Cars with feelings)
 
 **Owner, verbatim:** "Since you're working on suspension or whatever for the hydraulic sort of emotion system or whatever maybe we should also add a feature to lift or lower your vehicle"

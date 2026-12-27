@@ -36,6 +36,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:vfx_kit/vfx_kit.dart' as vfx;
 
+part 'car_moods_more.dart';
+
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _strips = String.fromEnvironment('STRIPS', defaultValue: '');
 const _acts = String.fromEnvironment('ACTS', defaultValue: '');
@@ -143,6 +145,27 @@ class Pose {
 
   /// The sleeper's bubble (its radius, metres; 0 none).
   double bubble = 0;
+
+  /// Each pop-up lamp's own lid (0 shut to 1 up; [lidL] the car's left).
+  /// Null: both as [open] says.
+  double? lidL, lidR;
+
+  /// An emote bubble over its roof (vfx_kit's emotes), popped up 0..1.
+  String? emote;
+  double emoteK = 0;
+
+  /// Tears from its lamps (0..1), thrown up in two arcs if [fountain];
+  /// colour in its cheeks (0..1).
+  double tears = 0, blush = 0;
+  bool fountain = false;
+
+  /// Strands holding it to the ground (0..1).
+  double web = 0;
+
+  /// The car's colour drained (0..1), then laid over with [tint] by
+  /// [tintK].
+  double grey = 0, tintK = 0;
+  int tint = 0xFFFFFFFF;
 
   /// The whole picture lightened (a hit's flash), 0..1.
   double flash = 0;
@@ -281,9 +304,13 @@ class Rig {
   Rig(this.car) {
     final m = car.model;
     final byName = <String, Node>{};
+    final parentOf = <Node, Node>{};
     void walk(Node n) {
       byName[n.name] = n;
-      n.children.forEach(walk);
+      for (final c in n.children) {
+        parentOf[c] = n;
+        walk(c);
+      }
     }
 
     walk(car.root);
@@ -371,6 +398,39 @@ class Rig {
         p.position.x + mid.x > 0,
       ));
     }
+    // Each side's pop-up lamp pieces: moved on their one lid by hand, so
+    // that one can shut without the other.
+    for (final p in m.pieces) {
+      final n = byName[p.name];
+      if (p.mover != 'lamps' || n == null || p.mesh.positions.isEmpty) continue;
+      final z =
+          n.position.z +
+          [
+                for (var i = 2; i < p.mesh.positions.length; i += 3)
+                  p.mesh.positions[i],
+              ].reduce((a, b) => a + b) /
+              (p.mesh.positions.length / 3);
+      _lid = parentOf[n];
+      _lids.add((n, n.position.clone(), n.rotation.clone(), z > 0));
+    }
+    // Its eyes, from the nose: the middle of each side's head lamps.
+    for (final z in const [-1.0, 1.0]) {
+      final sum = Vector3.zero();
+      var n = 0;
+      for (final p in m.pieces) {
+        if (p.lamp?.kind != LampKind.head || p.position.x < 0) continue;
+        final ps = p.mesh.positions;
+        for (var i = 0; i + 2 < ps.length; i += 3) {
+          final v = p.position + Vector3(ps[i], ps[i + 1], ps[i + 2]);
+          if (v.z * z <= 0) continue;
+          sum.add(v);
+          n++;
+        }
+      }
+      eyes[z] = n == 0
+          ? Vector3(0, 0.1, z * b.width * 0.32)
+          : sum / n.toDouble() - Vector3(b.length / 2, 0.5, 0);
+    }
     stage.add(car.root);
     // The shadow on the ground under it.
     List<(double, double)> blob(double k) => [
@@ -404,6 +464,11 @@ class Rig {
 
   final Car car;
 
+  /// The pop-up lamps' one lid, and each piece on it: where it is on the
+  /// lid, and whether it is the right one's.
+  Node? _lid;
+  final _lids = <(Node, Vector3, Quaternion, bool)>[];
+
   /// How the whole car is turned on the ground, as posed.
   Quaternion turned = Quaternion.identity();
 
@@ -417,6 +482,7 @@ class Rig {
   final sprung = Node(name: 'sprung');
   final shadow = Node(name: 'shadow');
   final points = <String, Node>{};
+  final eyes = <double, Vector3>{};
   final _corners = <_Corner>[];
   late final double xF, xR, hubY, radius, track, room;
   double get wheelbase => xF - xR;
@@ -450,6 +516,14 @@ class Rig {
         Quaternion.axisAngle(Vector3(1, 0, 0), p.roll);
     final c = Vector3((xF + xR) / 2, hubY, 0);
     final up = Vector3(0, (p.front + p.rear) / 2, 0);
+    // (Down on its stops: no wheel goes further into its arch than there
+    // is room for, however low the act asks.)
+    var over = 0.0;
+    for (final cn in _corners.where((c) => c.piece.wheel)) {
+      final home = cn.piece.position;
+      over = math.max(over, -cn.room - (_turn(q, home - c) + c + up - home).y);
+    }
+    up.y += over;
     sprung
       ..rotation = q
       ..position = c - _turn(q, c) + up;
@@ -485,7 +559,32 @@ class Rig {
                   Quaternion.axisAngle(cn.piece.axle, front ? p.spinF : p.spinR)
             : turn;
     }
-    car.pose = CarPose(p.open, p.lights);
+    final lid = _lid;
+    if (lid != null && p.lidL != null && p.lidR != null) {
+      (Vector3, Quaternion) at(double v) {
+        car.pose = CarPose({'lamps': v});
+        return (lid.position.clone(), lid.rotation.clone());
+      }
+
+      final left = at(p.lidL!), right = at(p.lidR!);
+      // (What is behind the lids is drawn while they are up.)
+      p.open['lamps'] = math.max(p.lidL!, p.lidR!);
+      car.pose = CarPose(p.open, p.lights);
+      final back = lid.rotation.conjugated();
+      for (final (n, home, turn, isRight) in _lids) {
+        final (at, q) = isRight ? right : left;
+        n
+          ..position = _turn(back, at + _turn(q, home) - lid.position)
+          ..rotation = back * q * turn;
+      }
+    } else {
+      for (final (n, home, turn, _) in _lids) {
+        n
+          ..position = home.clone()
+          ..rotation = turn.clone();
+      }
+      car.pose = CarPose(p.open, p.lights);
+    }
   }
 
   /// Where the point [name] of the car is in the scene, as posed.
@@ -506,6 +605,18 @@ class Rig {
       out += _turn(turned, off);
     }
     return out;
+  }
+}
+
+extension on Node {
+  /// How far up the lid is that this lamp's point is on (1: on none).
+  double parentLid(Rig rig, Pose p) {
+    for (final (n, _, _, isRight) in rig._lids) {
+      if (identical(n, this) || n.children.contains(this)) {
+        return (isRight ? p.lidR : p.lidL) ?? 1;
+      }
+    }
+    return 1;
   }
 }
 
@@ -915,7 +1026,9 @@ void _knockedOut(Pose p, double t, Rig r) {
 
 const _green = 0xFF9CE060, _dark = 0xFF8A8890, _dust = 0xFFD8CCB8;
 
-final _all = <Act>[
+final _all = <Act>[..._first, ..._more];
+
+final _first = <Act>[
   Act(
     'happy',
     'hotHatch',
@@ -1160,6 +1273,33 @@ Future<ui.Image> _card(vfx.VfxEffect fx, int k) async {
   return _cards[(fx.name, k)] = await imageFromArgb(px, f.width, f.height);
 }
 
+final _emotes = <(String, int), ui.Image>{};
+
+/// The emote [name], as far up as [k] (0..1) says.
+Future<ui.Image> _emote(String name, double k) async {
+  final frame = k > 0.9
+      ? 3
+      : k > 0.55
+      ? 1
+      : 0;
+  if (_emotes[(name, frame)] case final c?) return c;
+  const n = vfx.emoteSize;
+  final sheet = vfx.emoteSheet(vfx.emoteSprite(name));
+  final px = Uint32List(n * n);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      final i = (y * sheet.width + frame * n + x) * 4, a = sheet.rgba[i + 3];
+      int pm(int c) => (c * a + 127) ~/ 255;
+      px[y * n + x] =
+          a << 24 |
+          pm(sheet.rgba[i]) << 16 |
+          pm(sheet.rgba[i + 1]) << 8 |
+          pm(sheet.rgba[i + 2]);
+    }
+  }
+  return _emotes[(name, frame)] = await imageFromArgb(px, n, n);
+}
+
 Future<ui.Image> _toImage(Uint8List rgba) async {
   final px = Uint32List(_w * _h);
   for (var i = 0; i < px.length; i++) {
@@ -1250,7 +1390,10 @@ void main() {
         }
         showing.sort((a, b) => project(b.$3).$3.compareTo(project(a.$3).$3));
         ui.Image? mask;
-        if (showing.any((s) => s.$1.behind)) {
+        if (showing.any((s) => s.$1.behind) ||
+            pose.blush > 0 ||
+            pose.grey > 0 ||
+            pose.tintK > 0) {
           // (The car alone on a colour no car has: where it is, it hides
           // what is behind it.)
           final alone = await _shot([rig.stage], cam, sky: _key);
@@ -1261,6 +1404,16 @@ void main() {
             m[i + 3] = isKey ? 0 : 255;
           }
           mask = await _toImage(m);
+          // (Its colour: drained, then laid over.)
+          for (var i = 0; i < m.length; i += 4) {
+            if (m[i + 3] == 0) continue;
+            final l = 0.3 * base[i] + 0.59 * base[i + 1] + 0.11 * base[i + 2];
+            for (final (c, shift) in const [(0, 16), (1, 8), (2, 0)]) {
+              final v = base[i + c] + (l - base[i + c]) * pose.grey;
+              final over = ((pose.tint >> shift) & 0xFF) * (0.45 + l / 340);
+              base[i + c] = (v + (over - v) * pose.tintK).round().clamp(0, 255);
+            }
+          }
         }
         final rec = ui.PictureRecorder();
         final canvas = ui.Canvas(rec);
@@ -1320,6 +1473,8 @@ void main() {
           final level = pose.lights.level(lamp);
           if (level == LampLevel.off) continue;
           if (lamp.kind == LampKind.tail && level != LampLevel.full) continue;
+          final lid = node.parentLid(rig, pose);
+          if (lid < 0.12) continue;
           final at = worlds[node];
           if (at == null) continue;
           final facing = _turn(
@@ -1337,7 +1492,7 @@ void main() {
             LampKind.fog => (0.16, 0xFFFFE8A0),
             _ => (0.14, 0xFFFFFFFF),
           };
-          final pr = size * focal / depth;
+          final pr = size * (0.55 + 0.45 * lid) * focal / depth;
           final c = ui.Offset(gx, gy);
           canvas.drawCircle(
             c,
@@ -1411,6 +1566,123 @@ void main() {
               height: pr * 0.3,
             ),
             ui.Paint()..color = const ui.Color(0xF0FFFFFF),
+          );
+        }
+        final size = rig.car.model.body;
+        for (final z in const [-1.0, 1.0]) {
+          final eye = rig.eyes[z]!;
+          // Colour in its cheeks, under each lamp.
+          if (pose.blush > 0) {
+            final (cx, cy, depth) = project(
+              rig.at('nose', eye + Vector3(0.05, -0.17, z * 0.07)),
+            );
+            final pr = 0.17 * focal / depth;
+            final c = ui.Offset(cx, cy);
+            canvas.saveLayer(whole, ui.Paint());
+            canvas.drawOval(
+              ui.Rect.fromCenter(center: c, width: pr * 2.1, height: pr * 1.3),
+              ui.Paint()
+                ..color = const ui.Color(0xFFFF5C8C)
+                    .withValues(alpha: 0.62 * pose.blush.clamp(0.0, 1.0)),
+            );
+            // (On the car only.)
+            canvas.drawImage(
+              mask!,
+              ui.Offset.zero,
+              ui.Paint()..blendMode = ui.BlendMode.dstIn,
+            );
+            canvas.restore();
+          }
+          // Tears: drops one after another, down its face or thrown up.
+          if (pose.tears > 0) {
+            final n = (2 + 6 * pose.tears).round();
+            for (var i = 0; i < n; i++) {
+              // (Each falls four times in the act, so that it loops.)
+              final u = (t / _t4 * (pose.fountain ? 5 : 4) + i / n) % 1.0;
+              final out = pose.fountain
+                  ? Vector3(
+                      0.05 + 0.35 * u,
+                      0.1 + 1.5 * u - 2.4 * u * u,
+                      z * 0.8 * u,
+                    )
+                  : Vector3(0.07, 0.04 - 0.55 * u * u, z * 0.05 * u);
+              final (dx, dy, depth) = project(rig.at('nose', eye + out));
+              final pr =
+                  (pose.fountain ? 0.075 : 0.045 + 0.02 * pose.tears) *
+                  focal /
+                  depth;
+              final path = ui.Path()
+                ..moveTo(dx, dy - pr * 2.1)
+                ..quadraticBezierTo(dx + pr * 1.3, dy, dx, dy + pr)
+                ..quadraticBezierTo(dx - pr * 1.3, dy, dx, dy - pr * 2.1);
+              canvas
+                ..drawPath(path, ui.Paint()..color = const ui.Color(0xFF58B4FF))
+                ..drawPath(
+                  path,
+                  ui.Paint()
+                    ..style = ui.PaintingStyle.stroke
+                    ..strokeWidth = 1.2
+                    ..color = const ui.Color(0xFFE4F6FF),
+                );
+            }
+          }
+        }
+        if (pose.web > 0) {
+          // Strands from its edges down to pegs that do not move.
+          final x = size.length / 2, w = size.width / 2, h = size.height;
+          for (final (i, (from, to)) in [
+            (Vector3(x * 0.9, h * 0.45, w * 0.8), Vector3(x + 0.7, 0, w + 0.5)),
+            (Vector3(x * 0.9, h * 0.45, -w * 0.8), Vector3(x + 0.6, 0, -w)),
+            (Vector3(x * 0.3, h * 0.9, w * 0.7), Vector3(x * 0.6, 0, w + 0.9)),
+            (Vector3(-x * 0.2, h * 0.95, w * 0.7), Vector3(-x * 0.1, 0, w + 1)),
+            (
+              Vector3(-x * 0.7, h * 0.6, w * 0.8),
+              Vector3(-x - 0.3, 0, w + 0.7),
+            ),
+            (Vector3(-x, h * 0.5, 0), Vector3(-x - 1.0, 0, 0.1)),
+          ].indexed) {
+            final (ax, ay, _) = project(
+              rig.at('mid', from - Vector3(0, h * 0.5, 0)),
+            );
+            final (bx, by, _) = project(to);
+            for (final (off, wide) in const [
+              (0.0, 3.0),
+              (7.0, 1.6),
+              (-6.0, 1.6),
+            ]) {
+              canvas.drawPath(
+                ui.Path()
+                  ..moveTo(ax + off * 0.4, ay)
+                  ..quadraticBezierTo(
+                    (ax + bx) / 2,
+                    (ay + by) / 2 + 12 + i % 3 * 4,
+                    bx + off,
+                    by,
+                  ),
+                ui.Paint()
+                  ..style = ui.PaintingStyle.stroke
+                  ..strokeWidth = wide
+                  ..color = const ui.Color(0xE8F4F4FF),
+              );
+            }
+          }
+        }
+        if (pose.emote != null && pose.emoteK > 0.05) {
+          final card = await _emote(pose.emote!, pose.emoteK);
+          final (ex, ey, _) = project(rig.at('roof', Vector3(0, 0.12, 0)));
+          const side = 96.0, n = vfx.emoteSize;
+          final left = ex - vfx.emoteAnchorX * side / n;
+          final top = math.max(2.0, ey - vfx.emoteAnchorY * side / n);
+          canvas.drawImageRect(
+            card,
+            const ui.Rect.fromLTWH(0, 0, 24, 24),
+            ui.Rect.fromLTWH(
+              left.roundToDouble(),
+              top.roundToDouble(),
+              side,
+              side,
+            ),
+            ui.Paint()..filterQuality = ui.FilterQuality.none,
           );
         }
         if (pose.flash > 0) {
