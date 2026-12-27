@@ -64,31 +64,61 @@ void _cyl(
   if (capB != null) cap(gb, b, rb, capB, d);
 }
 
-/// A belt of rounds through [path], [half] wide each way along [across].
+/// A belt of rounds through [path], [half] wide each way along [across],
+/// its lengths mitred where it bends.
 void _belt(Facets f, List<Vector3> path, Vector3 across, double half) {
   const t = 0.007;
+  final n = [
+    for (var i = 0; i + 1 < path.length; i++)
+      across.cross(path[i + 1] - path[i]).normalized(),
+  ];
+  // (Half its thickness at each point: along the bend's middle.)
+  final off = [
+    for (var i = 0; i < path.length; i++)
+      if (i == 0)
+        n.first * t
+      else if (i == path.length - 1)
+        n.last * t
+      else
+        (n[i - 1] + n[i]) * (t / (1 + n[i - 1].dot(n[i]))),
+  ];
   for (var i = 0; i + 1 < path.length; i++) {
-    final a = path[i], b = path[i + 1];
-    final n = across.cross(b - a).normalized();
+    final a = path[i], b = path[i + 1], oa = off[i], ob = off[i + 1];
     for (final s in const [1.0, -1.0]) {
-      final o = n * (s * t);
+      final w = across * half;
       f.face(
-        [
-          a + across * half + o,
-          b + across * half + o,
-          b - across * half + o,
-          a - across * half + o,
-        ],
+        [a + w + oa * s, b + w + ob * s, b - w + ob * s, a - w + oa * s],
         const Whole(rounds),
-        toward: o,
+        toward: n[i] * s,
       );
       final e = across * (s * half);
       f.face(
-        [a + e + n * t, b + e + n * t, b + e - n * t, a + e - n * t],
+        [a + e + oa, b + e + ob, b + e - ob, a + e - oa],
         Whole(_row(brass, 0)),
         toward: e,
       );
     }
+  }
+}
+
+/// A bar across the pitch pivot out to [far] each side, [lo] to [hi]
+/// high, [w] half its width: cut where a yoke's cheeks and trunnions are
+/// ([half]: the yoke's), so that nothing runs through anything.
+void _crossbar(
+  _Rig r,
+  double half,
+  double far,
+  double w,
+  double lo,
+  double hi,
+) {
+  final past = half + 0.0245;
+  for (final (a, b) in [
+    (-far, -past),
+    (0.001 - half, half - 0.001),
+    (past, far),
+  ]) {
+    r.gun.box(r.g(-w, lo, a), r.g(w, hi, b), _coat);
   }
 }
 
@@ -418,7 +448,7 @@ void _minigun(_Rig r, double k, {required bool belt, required bool handle}) {
       capB: dark,
     );
     // (A sight ahead of it.)
-    box(0.066, 0.082, 0.0615, 0.09, -0.016, 0.016, _steel);
+    box(0.0685, 0.0845, 0.0615, 0.09, -0.016, 0.016, _steel);
   } else {
     // A round pod under each side of the housing (its drive and its
     // rounds), as the photo's.
@@ -679,8 +709,8 @@ void _rocketRack(_Rig r, bool wide) {
 
   if (wide) {
     const half = (2 * cell + 3 * wall) / 2;
-    const z = 0.075 + half;
-    f.box(r.g(-0.03, -0.028, -0.0735), r.g(0.03, 0.028, 0.0735), _coat);
+    const z = 0.085 + half;
+    _crossbar(r, 0.05, 0.0835, 0.03, -0.028, 0.028);
     for (final s in const [1.0, -1.0]) {
       rack(s * z, 2, 2, -half);
     }

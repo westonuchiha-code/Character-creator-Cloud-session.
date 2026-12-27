@@ -415,11 +415,7 @@ class _Build {
         _post(r.base, Vector3(cx, deckY + 0.02, 0), 0.108);
         _yoke(r, 0.1, 0.05);
         // (The crossbar both guns are clamped to.)
-        r.gun.box(
-          r.g(-0.022, -0.02, -gap - 0.03),
-          r.g(0.022, 0.018, gap + 0.03),
-          _coat,
-        );
+        _crossbar(r, 0.05, gap + 0.03, 0.022, -0.02, 0.018);
         for (final s in const [1.0, -1.0]) {
           _machineGun(
             r,
