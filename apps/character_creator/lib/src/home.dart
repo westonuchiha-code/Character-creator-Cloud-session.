@@ -51,6 +51,7 @@ import 'effects_page.dart';
 import 'game_ui_page.dart';
 import 'menu.dart';
 import 'monsters/monster_controller.dart';
+import 'monsters/monster_pictures.dart' show monsterPictures;
 import 'monsters/monster_render.dart';
 import 'monsters/monster_stage.dart';
 import 'monsters/monster_tabs.dart';

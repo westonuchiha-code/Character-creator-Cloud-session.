@@ -3310,7 +3310,7 @@ Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab, a walking mushroom or a junkyard ape (a boss), each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape, a junkyard snake or a junkyard bird (bosses), each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -3327,8 +3327,17 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Nodes | node 0 the monster (named after it), then its joints (`body` the root, `abdomen`, `fan`, `jawL`/`jawR`, `palpL`/`palpTipL`/`palpR`/`palpTipR`, and per leg `thigh`, `shin`, `foot` + side and pair, front pair 1: `thighL1`), then the attach points, then the skinned mesh |
 | Skin | one mesh, each vertex on one joint (weight 1); bind pose = standing at rest, no turns |
 | Materials | unlit: `monster` (its painted page) and, with glass legs, `monster_clear` (`alphaMode: BLEND`); the baked light in `COLOR_0` |
-| Attach points | `mouth`, `core`, `head_top` (on `body`), `spinnerets` (on `abdomen`): empty nodes with `extras.attach` |
-| Clips | `idle`, `battleIdle`, `walk`, `run`, `attack`, `castMagic`, `hit`, `guard`, `dodge`, `ko`, `victory`; 30 keys a second, joint rotations + the body's translation; each with `extras`: `label`, `duration`, `fps`, `loop`, `group` (`battle` / `field`), `rootSpeed` (walk and run play on the spot: the game moves it at this speed along +Z, m/s), `rootOffset` (dodge: `[x, z]` metres by the end), `events` (`attack`: `hit` at `mouth`; `castMagic`: `cast` at `spinnerets`) |
+| Attach points | `mouth`, `core`, `head_top` (on `body`), `spinnerets` (on `abdomen`), `leg_L`/`leg_R` (the tips of its front legs, the first pair that is not feelers): empty nodes with `extras.attach` |
+| Clips | `idle`, `battleIdle`, `walk`, `run`, `attack`, `castMagic`, `legSpear`, `legJab`, `legScythe`, `venomSpray`, `drumCall`, `hit`, `guard`, `dodge`, `ko`, `victory`; 30 keys a second, joint rotations + the body's translation; each with `extras`: `label`, `duration`, `fps`, `loop`, `group` (`battle` / `field`), `rootSpeed` (walk and run play on the spot: the game moves it at this speed along +Z, m/s), `rootOffset` (dodge: `[x, z]` metres by the end), `events` (`attack`: `hit` at `mouth`; `castMagic`: `cast` at `spinnerets`; `legSpear`, heavy, rears up and leaps in on its front legs: `hit` at `leg_L`; `legJab`, quick: `hit` at `leg_L`; `legScythe`, over everyone, its front legs swept low across the whole front one after the other: `hit` at `leg_R`, then `hit` at `leg_L`; `venomSpray`, over everyone, sweeping from its right to its left: `cast` and three `poison` at `mouth`, at the start, middle and end of the sweep; `drumCall`, calls for help: `call` at `core`). `legSpear`, `legJab`, `legScythe`, `venomSpray` and `drumCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/spider_attacks_test.dart`) |
+
+Every kind's once-only move with `events` also carries `range` (metres
+along the ground from where the monster stands to where its furthest `hit`
+lands: how far off to stand its foe; left out when it has no `hit`) and
+`advances` (true when the move itself carries the root forward, a lunge or
+a leap; false when it stays where it stands). The event words: `hit`, `cast`,
+`poison`, `confusion` and `web` (stuck fast): that status goes on (the game
+says on whom and for how long), `power` (it grows stronger: the game says
+how) and `call` (helpers come: the game says who).
 
 **A bat** differs from the spider where this says (the rest is the same):
 
@@ -3338,8 +3347,8 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Nodes | joints `body` (the root), `head`, `jaw`, `earL`/`earR`, per side `arm`, `forearm`, `hand`, `finger3`/`finger4`/`finger5` (at the wrist) and `finger3tip`/`finger4tip`/`finger5tip` (at the knuckles), `hips`, `thigh`, `shin`, `foot` (+ `L`/`R`), `tail1`-`tail3` |
 | Skin | the wing, arm-to-leg and tail membranes are one piece whose corners follow **up to 4 joints** (`JOINTS_0`/`WEIGHTS_0`) so they stretch and fold with the fingers; every other vertex on one joint (weight 1) |
 | Materials | sheer wings (`game.sheerWings`) are `monster_clear`, tinted `game.clearTint` |
-| Attach points | `mouth`, `head_top` (on `head`), `core` (on `body`), `feet` (on `hips`, where it hangs from) |
-| Clips | `idle` (hanging upside-down from a perch at `game.hangHeight`: its feet at the top), `hover`, `battleIdle`, `fly`, `glide`, `crawl` (on its wrists and feet, on the ground), `attack` (a bite: `hit` at `mouth`), `castMagic` (a screech, sonar rings: `cast` at `mouth`), `hit`, `guard` (wings wrapped round), `dodge` (a barrel roll; `rootOffset`), `ko` (falls to the ground), `victory` (a flip); `fly`, `glide` and `crawl` play on the spot with a `rootSpeed` |
+| Attach points | `mouth`, `head_top` (on `head`), `core` (on `body`), `feet` (on `hips`, where it hangs from), `wing_L`/`wing_R` (each wing's tip, on `finger3tip`), `foot_L`/`foot_R` (each foot's toes, on `foot`) |
+| Clips | `idle` (hanging upside-down from a perch at `game.hangHeight`: its feet at the top), `hover`, `battleIdle`, `fly`, `glide`, `crawl` (on its wrists and feet, on the ground), `attack` (a bite: `hit` at `mouth`), `castMagic` (a screech, sonar rings: `cast` at `mouth`), `swoop` (heavy: climbs back, hangs there wide, folds and drops feet first: `hit` at `foot_L`), `wingSlap` (quick: `hit` at `wing_L`), `gust` (three great beats at everybody: a `cast` at `core` for each), `dizzySong` (upright, swaying round in rings: `cast` and `confusion` at `mouth`), `callColony` (wheels right round, climbing high, and shrieks at the sky for help: `call` at `mouth`), `darkFlare` (a power-up: wraps itself up small in its wings, then flings them open, roaring: `power` at `core`; these last six start and end on the first key of `battleIdle`), `hit`, `guard` (wings wrapped round), `dodge` (a barrel roll; `rootOffset`), `ko` (falls to the ground), `victory` (a flip); `fly`, `glide` and `crawl` play on the spot with a `rootSpeed` |
 | `game` | `rig` (`bat`), `wingspan`, `height`, `bodyLength`, `flyHeight`, `hangHeight`, `tail`, `sizeClass` (`tiny` to `huge` by wingspan), `sheerWings`, `clearTint` |
 
 **A rat** differs from the spider where this says (the rest is the same):
@@ -3349,8 +3358,8 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Ground | standing on all fours on Y = 0 at rest, its hips (`body`) over X = Z = 0, nose toward +Z |
 | Nodes | joints `body` (the root, at the hips), `chest` (the back bends between them), `head`, `jaw`, `earL`/`earR`, per side `arm`, `forearm`, `hand` and `thigh`, `shin`, `foot` (+ `L`/`R`), `tail1`-`tail5` |
 | Skin | the torso follows `body` and `chest` (up to 2 joints a vertex), the tail its five joints (up to 2); every other vertex on one joint (weight 1) |
-| Attach points | `mouth`, `head_top` (on `head`), `core` and `back` (on `body`; `back` is on top, for a rider or a load), `tail_tip` (on `tail5`) |
-| Clips | `idle` (sniffing), `battleIdle` (alert), `walk`, `run` (a gallop; kangaroo-legged rats hop on their hind legs), `creep` (cautious, low), `sniff` (rears up to investigate), `rest` (lying down), `happy`, `nervous`, `scared` (frozen upright), `irritated` (tail lashing), `threat` (side-on, back arched), `sick` (hunched), `attack` (a bite: `hit` at `mouth`), `castMagic` (a squeal: `cast` at `mouth`), `hit`, `guard` (curled up), `dodge` (a hop to its left; `rootOffset`), `ko` (keels over on its side), `victory` (hops on its hind legs); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. Every key has the rat on the ground (or off it only while it hops) |
+| Attach points | `mouth`, `head_top` (on `head`), `core` and `back` (on `body`; `back` is on top, for a rider or a load), `tail_tip` (on `tail5`), `hand_L`/`hand_R` (each front paw's toes, on `handL`/`handR`) |
+| Clips | `idle` (sniffing), `battleIdle` (alert), `walk`, `run` (a gallop; kangaroo-legged rats hop on their hind legs), `creep` (cautious, low), `sniff` (rears up to investigate), `rest` (lying down), `happy`, `nervous`, `scared` (frozen upright), `irritated` (tail lashing), `threat` (side-on, back arched), `sick` (hunched), `attack` (a bite: `hit` at `mouth`), `castMagic` (a squeal: `cast` at `mouth`), `pounce` (heavy: rears back wriggling, leaps about a body length and pins its foe, springs back: `hit` at `mouth`), `scratch` (quick: `hit` at `hand_R`, then at `hand_L`), `filthShake` (a wet-dog shake over everybody: `cast` and `poison` at `core`), `callPack` (sits up and squeals for help: `call` at `mouth`; these last four start and end on the first key of `battleIdle`, planted paws still), `hit`, `guard` (curled up), `dodge` (a hop to its left; `rootOffset`), `ko` (keels over on its side), `victory` (hops on its hind legs); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. Every key has the rat on the ground (or off it only while it hops) |
 | `game` | `rig` (`rat`), `bodyLength` (nose to rump), `tailLength`, `height`, `shoulderHeight`, `legs`, `tail`, `coat`, `sizeClass` (`tiny` to `large` by length) |
 
 **A slime** differs from the spider where this says (the rest is the same):
@@ -3361,8 +3370,8 @@ name, the design read back, engine3d reads it with every clip; bats:
 | Nodes | joints `body` (the root), `rimF`/`rimL`/`rimB`/`rimR` (the foot's edge), `core`, `sideF`/`sideL`/`sideB`/`sideR`, `crown` (the top), `jaw`, `eyeL`/`eyeR` (stalk eyes), `inside` (what floats in it), `tendril1`-`tendril6` with `a`/`b`/`c` (unused tendrils rest inside the body) |
 | Skin | the body follows the rims, sides, core and crown smoothly (up to 4 joints a vertex), the eyes and mouth go with it; tendrils, stalk eyes, toppings and what is inside are on one joint |
 | Materials | the body, tendrils and bubbles are `monster_clear` (`alphaMode: BLEND`) unless the finish is solid; what floats inside, the eyes and the mouth are `monster` |
-| Attach points | `mouth` (on `jaw`), `core` (on `inside`), `head_top` (on `crown`), `back` (on `sideB`) |
-| Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root. Every key has the slime on the ground (or off it only while it hops) |
+| Attach points | `mouth` (on `jaw`), `core` (on `inside`), `head_top` (on `crown`), `back` (on `sideB`), `lash` (what it lashes with: its first tendril's tip, on `tendril1c`; on `sideF`, its front, with no tendrils or only nubs) |
+| Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `bodySlam` (heavy: flattens quivering, leaps high and splats: `hit` at `core`), `lash` (quick: whips its first tendril through, or throws out a lump of its front: `hit` at `lash`), `splash` (blows up and bursts out flat, sticking everybody down: `cast` and `web` at `core`), `swellUp` (a power-up, three gulps bigger: `power` at `core`), `callBlobs` (draws its top up on a tall neck and waves it from side to side for help: `call` at `mouth`; these last five start and end on the first key of `battleIdle`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root. Every key has the slime on the ground (or off it only while it hops) |
 | `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `tendrils`, `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height) |
 
 **A scorpion / crab** (one kind: scorpions, crabs and mixes, every part
@@ -3378,8 +3387,8 @@ read back by engine3d with every clip):
 | Nodes | joints `body` (the root), `back` (scorpion segments, a spiral shell or a horseshoe plate; none when tucked under), the tail's `tail1`… (5 and `tailTip` on a curled or held-out tail, 3 on a thread whip, 1 on a spike; none on a crab), `eyeL`/`eyeR` (eye stalks only), `antennaL`/`antennaR` or `whipL`/`whipR` + `whipTipL`/`whipTipR` (feelers), per claw `arm`, `fore`, `hand`, `finger` (the moving finger) + `L`/`R`, per leg `thigh`, `shin`, `foot` + side and pair (front pair 1) |
 | Skin | each vertex on one joint (weight 1) |
 | Materials | `monster`, and with clear legs `monster_clear` (legs and feelers) |
-| Attach points | `mouth`, `core`, `head_top` (on `body`), `back` (on `back`, on top of the segments or the spiral shell; on `body` when tucked), `tail_tip` (the tail's last joint; behind the shell on `body` with no tail), `claw_L`/`claw_R` (in each claw's grip, on `hand`; on `body` at the front corners with no claws) |
-| Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground |
+| Attach points | `mouth`, `core`, `head_top` (on `body`), `back` (on `back`, on top of the segments or the spiral shell; on `body` when tucked), `tail_tip` (the tail's last joint; behind the shell on `body` with no tail), `claw_L`/`claw_R` (in each claw's grip, on `hand`; on `body` at the front corners with no claws), `leg_L`/`leg_R` (the front legs' tips) |
+| Clips | `idle`, `battleIdle`, `walk`, `run` (on the spot with a `rootSpeed`), `attack` (a pinch: `hit` at `claw_L`, or `mouth` with no claws), `sting` (a tail strike: `hit` at `tail_tip`; with no tail a claw smash: `hit` at `claw_L` or `mouth`), `castMagic` (`cast` at `core`), `whirl` (heavy, over everyone: winds up low, then spins right round: `hit` at `tail_tip` as it passes the front; with no tail at `claw_L`, with no claws either at `leg_L`), `clawSwipe` (quick: `hit` at `claw_L`; with no claws a shell butt: `hit` at `mouth`), `toxicSpray` (the tail squirts over the head: `cast` and `poison` at `tail_tip`; with no tail it froths: both at `mouth`), `clackCall` (calls for help, claws clacking, or front legs beating with no claws: `call` at `core`), `hit`, `guard` (claws up), `dodge` (a side skitter; `rootOffset`), `ko` (flips onto its back), `victory`. Every key has it on or above the ground; `whirl`, `clawSwipe`, `toxicSpray` and `clackCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/scorpion_crab_attacks_test.dart`) |
 | `game` | `rig` (`scorpionCrab`), `shell`, `back`, `tail`, `claws`, `legs`, `height`, `legSpan`, `bodyLength`, `sizeClass` (`tiny` to `huge` by leg span), `clearLegs` |
 
 **A walking mushroom** (its cap, underside, stem, legs, arms, face and
@@ -3396,8 +3405,8 @@ every clip):
 | Nodes | joints `body` (the root: the stem's foot), `stem` (its middle), `neck` (its top: it nods and tips), `cap` (on `neck`: the cap spins on it), `veil` (a net veil only, on `neck`), `sprout1`…`sprout3` (baby mushrooms on the cap only), per arm `arm`, `fore`, `hand` + `L`/`R` (none with no arms), per leg `thigh`, `shin`, `foot` + side and pair (front pair 1; 2, 4 or 6 legs) |
 | Skin | the stem (with its eyes, collar, skirt, cup and shag) is one piece blended between `body`, `stem` and `neck` (up to 2 joints a vertex), so it bends; every other piece is on one joint (weight 1) |
 | Materials | `monster`. With a net veil its page has see-through texels between the threads and the material is `alphaMode: MASK`, `alphaCutoff` 0.5 (draw it cut out, both sides of the veil are in the mesh); without a veil the material is the same as every other kind's |
-| Attach points | `mouth` and `core` and `back` (on `stem`), `head_top` (on `cap`, its top), `hand_L`/`hand_R` (on each `hand`; with no arms on `stem`, at its sides) |
-| Clips | `idle`, `battleIdle` (bouncing), `walk`, `run` (on the spot with a `rootSpeed`), `rest` (planted like a plain mushroom, legs folded out flat: a disguise or a sleep), `sprout` (an entrance: from planted it shivers and springs up; `emerge` at `core`; start the monster on this clip's first key), `attack` (a cap slam: `hit` at `head_top`), `capSpin` (the cap spins twice round: `hit` at `core` twice), `castMagic` (a spore puff: `cast` and `spores` at `head_top`, the spot to start a spore effect), `hit`, `guard` (ducked under its cap), `dodge` (a hop to its left; `rootOffset`), `ko` (staggers, sits and wilts over forward till its cap rests on the ground), `victory` (hopping). `stem` and `neck` **move as well as turn** (the stem squashes and stretches): each clip has a translation track for them, not only the root. Every key has it on or above the ground; nothing ever goes below Y = 0, so `sprout` needs no hole in the floor |
+| Attach points | `mouth` and `core` and `back` (on `stem`), `head_top` (on `cap`, its top), `hand_L`/`hand_R` (on each `hand`; with no arms on `stem`, at its sides), `cap_front` (on `cap`, its furthest point straight ahead) |
+| Clips | `idle`, `battleIdle` (bouncing), `walk`, `run` (on the spot with a `rootSpeed`), `rest` (planted like a plain mushroom, legs folded out flat: a disguise or a sleep), `sprout` (an entrance: from planted it shivers and springs up; `emerge` at `core`; start the monster on this clip's first key), `attack` (a cap slam: `hit` at `head_top`), `capSpin` (the cap spins twice round: `hit` at `core` twice), `castMagic` (a spore puff: `cast` and `spores` at `head_top`, the spot to start a spore effect), `quake` (heavy, over everyone: squeezes down, leaps and lands on its foot: `hit` at `cap_front` as it lands), `capSwat` (quick: the cap's rim whipped across: `hit` at `cap_front`), `sleepSpores` (rocks like a cradle, then bows and shakes spores out: `cast`, then `sleep` three times, at `cap_front`), `stampCall` (three stamps, then up tall with its arms up, calling for help: `call` at `core`), `hit`, `guard` (ducked under its cap), `dodge` (a hop to its left; `rootOffset`), `ko` (staggers, sits and wilts over forward till its cap rests on the ground), `victory` (hopping). `stem` and `neck` **move as well as turn** (the stem squashes and stretches): each clip has a translation track for them, not only the root. Every key has it on or above the ground; nothing ever goes below Y = 0, so `sprout` needs no hole in the floor. `quake`, `capSwat`, `sleepSpores` and `stampCall` start and end on `battleIdle`'s first key (`packages/monster_kit/test/mushroom_attacks_test.dart`) |
 | `game` | `rig` (`mushroom`), `cap`, `stem`, `legs` (2, 4 or 6), `legType`, `arms`, `height`, `bodyHeight`, `capWidth`, `width`, `sizeClass` (`tiny` to `huge` by height), `glow` (and `glowColor`: a game may light it), `veil` |
 
 **A junkyard ape** (a boss, about 9 m tall: a dark frame plated in the Car
@@ -3456,13 +3465,63 @@ library's own (`poison_bubbles`, `burn_embers`, `freeze_frost`,
 `game.height`, as on every other monster, and picks `idleWeak` or
 `idleBuffed` for its idle itself.
 
+**A junkyard snake** (a boss, about 7 m tall raised to strike and 23 m
+along its body: tyres on a jointed shaft, thinning to car wheels and a
+rattle of hub caps with an aerial for its tip; bonnets for the scales down
+its back and its pale belly, wings on its flanks, car doors for its hood,
+bonnets and bumpers for its head, headlamps for eyes, bent exhaust tips
+for fangs, a forked battery lead for a tongue). Checked by
+`packages/monster_kit/test/junk_snake_test.dart`: every move keeps every
+corner on or above the ground, loops close, the body lies still while it
+idles, it slithers along its own track and not sideways, the death lays
+every piece on the ground with no tyre in another, and every joint of
+every move is read back from the `.glb`.
+
+Its swappable parts (`parts` in the design the file carries): `hood`
+(`doors`, `bonnets`, `none`), `tail` (`rattle`, `aerial`) and `wear` (the
+Car Creator's paint wear: `scratched`, `showroom`, `weathered`, `rusty`).
+Ready-made: Coral Clanker, Arcade Viper, Midnight Rattler.
+
+| What | In the file |
+|---|---|
+| Nodes | joints `root`, `seg_0` (behind the head) to `seg_<n>` (the tail's end), `head`, `jaw` (on `head`), `hood_L`, `hood_R` (on `seg_2`). Every tyre, wheel, bonnet, door and length of shaft is a piece of its own on a joint of its own, named `p_<piece>` (`p_tyre_4`, `p_scale_4`, `p_belly_2`, `p_hood_1_L`, `p_crown`...), a child of the body joint it is bolted to |
+| Attach points | `core`, `chest`, `back`, `head`, `head_top`, `mouth`, `castPoint` (in front of its mouth), `tail` (its end), `feet` (on `root`, the ground under the foot of its neck). The attach point `head` and the joint `head` share a name (as on the ape): the point is the one inside the joint |
+| Clips | `idle` (swaying, hood folded), `battleIdle` (raised, hood spread, rattle up), `walk` (a slither on the spot with a `rootSpeed`: moved at that speed, every segment goes where the one in front went), `attack` (draws back into an S and strikes: `hit` on `mouth` at 0.62 s), `attackTail` (the tail sweeps round its right side: `hit` on `tail` at 0.85 s), `castMagic` (a hiss: `cast` on `mouth` at 0.6 s), `hit`, `ko` (its death, 7.4 s: the hood and fangs drop, the neck gives way, the head thumps down (`land` on `head` at 1.5 s) and bursts, then piece after piece lets go down to the tail; the tyres and wheels land on their treads, roll off, wobble and fall over; all of it lies still by the end). Every body joint has a translation track in every clip (each hangs from `root`); in `ko` every `p_` joint has one too |
+| `game` | `rig` (`junkSnake`), `boss` (true), `height`, `width`, `length` (metres), `sizeClass` (`huge`), `loosePieces` (the `p_` joints: what its death lets go), `rollingPieces` (those of them that are round: a game with its own physics can let these roll) |
+| Colours | three paints (`paint`: head and scales; `paint2`: hood, lips and bands; `paint3`: pale bands and belly) and `lamps` (its eyes, lit); three colourways (Coral reef, Arcade venom, Night market) |
+
+**A junkyard bird** (a boss, a scavenger about 7.5 m tall with its wings
+raised and over 19 m across them: car doors and rear quarter panels for
+feathers with wiper blades for their tips, bonnets down its back and over
+its arms, a hot radiator in its chest, a tyre for its ruff and smaller
+ones up its neck, springs for shins, exhaust pipes for toes, a tow hook
+for a beak). Checked by `packages/monster_kit/test/junk_bird_test.dart`:
+every move keeps every corner on or above the ground, loops close, its
+feet stay where they stand, no part cuts into another in any move
+(only its bones, hinges and sockets run into each other where they join),
+the death lays every piece on the
+ground, and every joint of every move is read back from the `.glb`.
+
+Its swappable parts (`parts` in the design the file carries): `tips`
+(`wipers`, `none`), `crest` (`wipers`, `pipes`, `none`) and `wear` (the
+Car Creator's paint wear: `scratched`, `showroom`, `weathered`, `rusty`).
+Ready-made: Flamingo Buzzard, Motel Condor, Plum Vulture.
+
+| What | In the file |
+|---|---|
+| Nodes | joints `root`, `body`, `neck`, `neck2`, `head`, `jaw`, `tail` with `tail_0` to `tail_4` (its fan), and a side (`_L`, `_R`) `collar` (its collar bone, which slides out of the body as the wing shuts), `wing`, `fore`, `hand`, `feather_0` to `feather_4` (the doors: two on `wing`, three on `fore`), `quill_0` to `quill_4` (on `hand`), `thigh`, `shin`, `foot`. Every part is a piece of its own on a joint of its own, named `p_<piece>` (`p_feather_2L`, `p_quill_0R`, `p_radiator`, `p_ruff`...), a child of the body joint it is bolted to |
+| Attach points | `core`, `chest` (its radiator), `back`, `head`, `head_top`, `mouth` (the hook of its beak), `castPoint`, `wingtip_L`, `wingtip_R`, `claw_L`, `claw_R`, `feet` (on `root`, the ground under it). The attach point `head` and the joint `head` share a name (as on the ape): the point is the one inside the joint |
+| Clips | `idle` (hunched, wings shut, looking about), `battleIdle` (wings raised), `walk` (a hop on the spot with a `rootSpeed`, wings thrown open in the air), `fly` (heavy flaps with a `rootSpeed`: its body about 6.6 m up in the clip, its `root` on the ground under it), `attack` (rears back and pecks: `hit` on `mouth` at 0.64 s), `attackClaw` (beats itself into the air and rakes with both feet: `hit` on `claw_L` at 0.92 s, `claw_R` at 1.01 s), `castMagic` (a screech, wings wide: `cast` on `mouth` at 0.65 s), `hit`, `ko` (its death, 7.4 s: its feathers go from the wing tips in (`break` on `back` at 0.55 s), its legs give way, and its body bursts as it lands (`land` on `core` at 2.1 s); the tyres and wheels roll off and fall over, all of it lying still by the end). There is no take-off or landing clip: a game blends `battleIdle` and `fly` |
+| `game` | `rig` (`junkBird`), `boss` (true), `flies` (true), `height`, `width`, `length` (metres, wings raised), `sizeClass` (`huge`), `loosePieces` (the `p_` joints: what its death lets go), `rollingPieces` (those of them that are round) |
+| Colours | three paints (`paint`: feathers and back; `paint2`: bands and tail; `paint3`: head, beak and belly) and `lamps` (its eyes and radiator, lit); three colourways (Flamingo scrap, Motel pool, Plum soda) |
+
 
 Game choices left to the game: which attack it uses (`attack` or
 `capSpin`), whether it waits in `rest` and enters with `sprout`, what the
 `spores` cue does (poison, sleep, a cloud effect) and whether a glowing
 one gives light.
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom` or `junkApe`), `rig`,
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom`, `junkApe`, `junkSnake` or `junkBird`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
@@ -3470,8 +3529,46 @@ File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `sli
 `clipSet` (`idle`: `battle` / `field`), `game` (`legs`, `height`,
 `legSpan`, `bodyLength`, `sizeClass`: `tiny` to `huge` by leg span,
 `clearLegs`) and `design` (the whole monster design, Asset Locker kind
-`monster`: it can be rebuilt from the .glb alone). The Locker gets the
-model tagged `monster` and its type.
+`monster`: it can be rebuilt from the .glb alone), `pictures` (the
+pictures beside it, next) and `book` (A monster's book, below). The
+Locker gets the model tagged `monster` and its type, and the pictures
+beside it.
+
+### A monster's pictures
+
+Export writes these beside every monster's `.glb`, drawn from the model,
+for menus, a turn-order bar or a bestiary. PNG, square, a transparent
+background (straight alpha, no dark edge); both looks always, whichever
+look the `.glb` is in (`apps/character_creator/test/monster_pictures_test.dart`).
+
+| File | Pixels | What |
+|------|--------|------|
+| `<name>.picture_ps1.png`, `<name>.picture_clean.png` | 256 x 256 | its face and upper body, or all of it where that shows as big. Only the bottom edge ever cuts it, so set it on the bottom of a box or frame |
+| `<name>.icon_ps1.png`, `<name>.icon_clean.png` | 128 x 128 | a close icon framed on what tells it apart: a bat's head, ears and shoulders, a spider's body, eyes and fangs, a scorpion's or crab's shell and claws, a slime's body and face, a whole rat, a mushroom's cap and face, a junkyard ape's face, a junkyard snake's head and hood, a junkyard bird's hooked head. Wings, legs and tails may run off any edge |
+| `<name>.icon32_ps1.png`, `<name>.icon32_clean.png` | 32 x 32 | that icon made small, every pixel the average of all it covers. For 32 pixels use this file: shrinking the 128 one with ordinary (bilinear) filtering skips pixels and looks rough |
+
+The framing is worked out from the model itself, so it holds for every
+option and size. File extras `pictures`: one `{kind, look, size, suffix}`
+each (`kind`: `picture`, `icon`, `icon32`; `suffix` takes the place of
+`.glb` in the file's name). A `.glb` with colourways in it has pictures of
+its own colours only. A game pack writes the same files and lists them
+(`pictures`, see Game pack).
+
+### A monster's book
+
+File extras `book`: what a game's monster book, or its battle code, would
+want to know, as plain data. It is worked out at export from the monster
+and its clips' own extras, so it always agrees with them
+(`packages/monster_kit/test/book_test.dart`, every kind).
+
+| Key | What |
+|-----|------|
+| `family`, `familyLabel` | its kind (`bat`) and that kind's name to show (`Bat`) |
+| `sizeClass` | `tiny` to `huge`, the same as `game.sizeClass` |
+| `moves` | every move with `events`, by clip name: `{label, does, hits, range, advances}`. `does` is its event words, each once, in order: `hit`, `cast`, `power` (makes itself stronger), `call` (helpers come), `spores`, `emerge`, a junkyard animal's `shock` (a shock wave along the ground), `roar`, `buff` (its own strength built up), `land` (a heavy landing), `break` (parts of it come off) and `throw` (scrap leaves its hand), and the statuses `poison`, `sleep`, `confusion`, `web`; `hits` how many `hit`s (left out when none); `range` and `advances` as in the clip |
+| `suggests` | ideas only, which a game may ignore: `gives` (`{<status>: [the moves that put it on]}`) and `resists` (the statuses it gives itself: a poisonous one is not easily poisoned) |
+
+It has no health, strength or odds: those are the game's.
 
 ## Items: potions: `<name>.glb` + `<name>.item.json`
 
@@ -6819,7 +6916,7 @@ is added to the folder's name rather than writing into another).
   items/<name>.glb, <name>.item.json
   vehicles/<name>.glb, <name>.vehicle.json
   cars/<name>.glb
-  monsters/<name>.glb
+  monsters/<name>.glb, <name>.picture_<look>.png, <name>.icon_<look>.png, <name>.icon32_<look>.png
   characters/<name> - prop - <prop>.glb         (the held props its clips show)
   characters/<name> - carried <slot>.glb        (the weapons and shield it carries)
   weapons/<name> icon.png, items/<name> icon.png   (when "Inventory icons" is ticked: on as made)
@@ -6876,6 +6973,7 @@ Each entry of `things`:
 | `timesOfDay` | (outdoor areas set to a time of day) `[{slot, file, bytes}]`, `slot` = the time's id (`dawn`, `day`, `dusk`, `night`, and `dawn.lightsoff`: dawn with its lamps off, when the area has lights): the area's own .glb at each other time, beside the room's (its .glb's `extras.timeOfDay` says what each one is) |
 | `cars` | (rooms with a car standing in them) `[{slot, file, bytes}]`, `slot` = the object's id: each car's own .glb beside the room's (see Cars standing in a room) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
+| `pictures` | (monsters, always) `[{kind, look, size, file, bytes}]`: its picture (`picture`, 256 px) and icons (`icon`, 128 px; `icon32`, 32 px), transparent PNGs in the `ps1` and `clean` looks (see A monster's pictures) |
 | from the file extras, when the file has them | `weaponKind`, `type`, `family`, `body`, `forward`, `size`, `bounds`, `look`, `lighting` (the lighting look its design is shown in: an id of `lighting/lighting.json`), `textureFilter`, `holdNode`, `attachPoints`, `capsuleRadius`, `capsuleHeight`, `clipSet`: the same values as in the .glb (see each kind's section above) |
 
 An equip set (the Game pack's "Equip sets": a character ticked there,

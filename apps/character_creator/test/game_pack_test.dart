@@ -19,6 +19,8 @@ import 'package:character_creator/src/monsters/monster_controller.dart';
 import 'package:character_creator/src/items/item_controller.dart';
 import 'package:character_creator/src/items/item_render.dart';
 import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/monsters/monster_pictures.dart'
+    show monsterPictures;
 import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
@@ -450,6 +452,28 @@ void main() {
     expect(
       read(beast['file'] as String),
       monsterGlbJob((monster.toJson(), look.index)),
+    );
+    // Its pictures and icons beside it, listed; the files its creator's
+    // own export writes.
+    final shots = (beast['pictures'] as List).cast<Map>();
+    final drawn = await monsterPictures(monster);
+    expect(shots.length, drawn.length);
+    for (final (i, p) in monsterPictureList().indexed) {
+      final s = shots[i];
+      expect(s['file'], 'monsters/Beast${p['suffix']}');
+      expect(
+        (s['kind'], s['look'], s['size']),
+        (p['kind'], p['look'], p['size']),
+      );
+      expect(read(s['file'] as String), drawn[p['suffix']]);
+      expect(s['bytes'], drawn[p['suffix']]!.length);
+    }
+    expect(
+      {
+        for (final f in Directory('$root/monsters').listSync())
+          f.uri.pathSegments.last,
+      },
+      {'Beast.glb', for (final k in drawn.keys) 'Beast$k'},
     );
 
     // The character: its props and the weapons it carries, beside it.

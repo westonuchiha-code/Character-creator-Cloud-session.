@@ -13,6 +13,8 @@ import 'scorpion_crab/parts.dart';
 import 'slime/parts.dart';
 import 'design.dart';
 import 'junk_ape/parts.dart';
+import 'junk_bird/parts.dart';
+import 'junk_snake/parts.dart';
 import 'spider/parts.dart';
 
 /// One choice in a slot.
@@ -205,6 +207,8 @@ abstract final class MonsterKit {
     scorpionCrabType.id: scorpionCrabType,
     mushroomType.id: mushroomType,
     junkApeType.id: junkApeType,
+    junkSnakeType.id: junkSnakeType,
+    junkBirdType.id: junkBirdType,
   };
 
   static MonsterType? of(String type) => types[type];

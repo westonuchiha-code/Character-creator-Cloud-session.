@@ -3130,8 +3130,8 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 
 Makes monsters on their own skeleton, with their own moves. Today the
 creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
-**scorpion / crab**, the **walking mushroom** and the **junkyard ape** (a
-boss). The **Monster** row at the top
+**scorpion / crab**, the **walking mushroom** and three bosses, the
+**junkyard ape**, the **junkyard snake** and the **junkyard bird**. The **Monster** row at the top
 of each kind's first page switches between them (each starts from its own
 first monster; Undo brings the last one back). Each kind has its own
 categories, pages and moves.
@@ -3144,9 +3144,11 @@ categories, pages and moves.
   front legs, stance) and Leg look (marks, finish, length, thickness).
 - **Eyes & jaws**: Eyes and Jaws (jaws, jaw size, palps).
 - **Colours**: Colourway and Colours.
-- **Moves**: pick a move to watch: idle, battle idle, walk, run, attack, cast
-  magic, hit, guard, dodge, KO, victory. Every move goes into the exported
-  `.glb`.
+- **Moves**: pick a move to watch: idle, battle idle, walk, run, bite, web
+  shot, leg spear (heavy: it rears up, then leaps in on its front legs), leg
+  jab (quick), leg scythe (hits everyone: its front legs sweep across one
+  after the other), venom spray (over everyone, poison), drum for help, hit,
+  guard, dodge, KO, victory. Every move goes into the exported `.glb`.
 
 Some choices are greyed out with a reason (for example feelers need six legs
 or more).
@@ -3169,8 +3171,11 @@ Camera shots: Whole monster, Side, From above, Eyes and jaws, Abdomen.
   sheath, free, mouse; feet: small, talons), Sizes (body, legs, tail).
 - **Colours**: Colourway (20, some with sheer wings) and Colours.
 - **Moves**: hanging upside-down (idle), hover, battle idle, fly, glide,
-  crawl, bite, screech, hit, guard (wings wrapped), dodge (barrel roll), KO,
-  victory (a flip). The preview starts on the hover.
+  crawl, bite, screech, swoop (heavy: climbs back, then drops feet first),
+  wing slap (quick), gust (three great beats at everybody), dizzy song
+  (confuses), calls for help (wheels up high and shrieks), dark flare (a
+  power-up: wraps up small, then bursts open), hit, guard (wings wrapped), dodge (barrel roll), KO, victory
+  (a flip). The preview starts on the hover.
 
 20 ready-made bats (Load): Fruit Bat, Flying Fox, Long-eared, Horseshoe,
 Vampire, Leaf-nosed, Spear-nosed, Trident, Tube-nosed, Free-tailed,
@@ -3202,9 +3207,11 @@ flies with its wings spread; the `.glb`'s origin is the ground under it.
   teeth, claws, whiskers, inside ears and mouth).
 - **Moves**: idle (sniffing), battle idle (alert), walk, run (kangaroo legs
   hop), creep, investigate (rears up), relaxed (lying down), happy, nervous,
-  startled, irritated, aggressive (arched back), sick, bite, squeal, hit,
-  guard (curled up), dodge (a hop aside), KO, victory (hops on its hind
-  legs). The preview starts on the idle.
+  startled, irritated, aggressive (arched back), sick, bite, squeal, pounce
+  (heavy: rears back, then leaps on its foe), scratch (two quick rakes),
+  filthy shake (poisons everybody), call for help, hit, guard (curled up),
+  dodge (a hop aside), KO, victory (hops on its hind legs). The preview
+  starts on the idle.
 
 26 ready-made rats (Load): Brown Rat, Roof Rat, Wood Rat, Rice Rat, Pocket
 Gopher, Pocket Mouse, Kangaroo Rat, Kangaroo Mouse, Giant Pouched Rat,
@@ -3237,9 +3244,12 @@ Camera shots: Whole monster, Side, legs, Markings, Face, Tail, Moving room
   body).
 - **Moves**: idle (jiggling), battle idle (bouncing), walk (a squishing
   slide), run (bounding hops), creep, resting (melted low), happy, scared
-  (shivering), aggressive (reared up), lunge, spit, hit, guard (pulled in
-  flat), dodge (a hop aside), KO (melts), victory (springing). The body
-  squashes and stretches as it moves.
+  (shivering), aggressive (reared up), lunge, spit, body slam (heavy: leaps
+  high and splats), lash (quick: a tendril, or a lump of its front when it
+  has none), splash (sticks everybody down), swells up (a power-up), calls
+  for help (stretches up tall and waves), hit, guard (pulled in flat), dodge
+  (a hop aside), KO (melts), victory (springing). The body squashes and
+  stretches as it moves.
 
 25 ready-made slimes (Load): Green Blob, Ice Cube, Toxic Puddle, Sand
 Pyramid, Sprout Slime, Cherry Jelly, Bone Cube, Treasure Cube, Moss Mound,
@@ -3286,8 +3296,11 @@ a hermit's spiral shell, and so on.
   underside, pattern, claws, claw tips, legs, leg markings, tail, tail tip,
   eyes, spines and knobs, spiral shell).
 - **Moves**: idle, battle idle, walk, run, pinch, tail strike (a crab with
-  no tail smashes with a claw), cast magic, hit, guard (claws up), dodge (a
-  side skitter), KO (flips over onto its back), victory.
+  no tail smashes with a claw), cast magic, whirl (heavy: winds up, then
+  spins its tail or claws through everyone), claw swipe (quick; a shell butt
+  with no claws), toxic spray (poison from the tail; with no tail it froths
+  at the mouth), clack for help, hit, guard (claws up), dodge (a side
+  skitter), KO (flips over onto its back), victory.
 
 25 ready-made ones (Load). Scorpions: Emperor, Desert, Fat-tail, Bark,
 Forest, Hairy, Whip Scorpion, Tailless Whip. Crabs: Red Rock, Blue Swimmer,
@@ -3330,8 +3343,10 @@ mushroom maker's, so a monster and a mushroom item can match.
   limbs, hands and feet, eyes, drips, veil and ring, glow).
 - **Moves**: idle, battle idle, walk, run, rest (planted like a plain
   mushroom), sprout (an entrance: springs up from planted), cap slam, cap
-  spin, spore puff (cast magic), hit, guard (ducked under its cap), dodge
-  (a hop aside), KO (wilts over till its cap is on the ground), victory.
+  spin, spore puff (cast magic), jump and quake (heavy: leaps and lands so
+  hard it hits everyone), cap swat (quick), sleepy spores (sleep), stamps
+  for help, hit, guard (ducked under its cap), dodge (a hop aside), KO
+  (wilts over till its cap is on the ground), victory.
 
 18 ready-made ones (Load): Toadstool Bruiser, Ink Cap Stalker, Veiled
 Lady, Puffball Trotter, Root Crawler, Shag Brute, Blue Parasol, Bleeding
@@ -3341,6 +3356,51 @@ Frost Cap, Watcher, Bog King, Morel Monk, Hazard Hopper, Arcade Creeper.
 Camera shots: Whole monster, Cap from above, Under the cap, Face, Arms,
 Legs, Side, From behind, Moving room (the Moves page). The caption shows
 its number of legs.
+
+### Junkyard bird (a boss)
+
+A vulture out of the scrapyard, about 7.5 m tall with its wings raised and
+over 19 m across: car doors and quarter panels for feathers, wiper blades for
+their tips, a hot radiator in its chest, tyres up its neck, springs for
+legs and a tow hook for a beak. Its wings really fold: every feather
+slides over the next. Every piece is a piece of its own, so its death can
+drop them all.
+
+- **Parts**: Feather tips (wiper blades or none), Crest (wiper blades,
+  exhaust pipes or bald) and Paint wear (scratched, fresh, weathered or
+  rusty). Ready-made ones: Flamingo Buzzard, Motel Condor, Plum Vulture.
+- **Colours**: Colourway (Flamingo scrap, Motel pool, Plum soda), three
+  paints (feathers and back; bands and tail; head, beak and belly) and the
+  colour its eyes and radiator glow.
+- **Moves**: idle (hunched, wings shut), battle idle (wings raised), a hop,
+  flying, a peck, a leaping claw rake, a screech, hit, and its death: the
+  feathers go from the wing tips in, the legs give way and the body bursts
+  as it lands.
+
+Camera shots: Whole monster, Face, Side, From behind, From above, Moving
+room (the Moves page).
+
+### Junkyard snake (a boss)
+
+A cobra out of the scrapyard, 23 m of it, raised about 7 m to strike: tyres
+on a jointed shaft, thinning to car wheels and a rattle of hub caps;
+bonnets for scales, car doors for its hood, headlamps for eyes, exhaust
+tips for fangs. Every piece is a piece of its own, so its death can drop
+them all.
+
+- **Parts**: Hood (car doors, bonnets or none), Tail (hub cap rattle or a
+  bare aerial) and Paint wear (scratched, fresh, weathered or rusty).
+  Ready-made ones: Coral Clanker, Arcade Viper, Midnight Rattler.
+- **Colours**: Colourway (Coral reef, Arcade venom, Night market), three
+  paints (head and scales; hood, lips and bands; pale bands and belly) and
+  the colour its eyes shine.
+- **Moves**: idle (swaying, hood folded), battle idle (hood spread), a
+  slither, a striking bite, a tail sweep, a hiss, hit, and its death: the
+  neck gives way, the head bursts, the tyres roll off and fall over, and
+  all of it stays lying there.
+
+Camera shots: Whole monster, Face, Side, From behind, From above, Moving
+room (the Moves page).
 
 ### Junkyard ape (a boss)
 
@@ -3395,7 +3455,12 @@ of each, so a game can knock them off one part at a time.
 ### Saving and export (all kinds)
 
 Saving: Asset Locker Presets (kind `monster`). Export: one `.glb` with every
-move. **Colourways in .glb** on the Save menu (also in Settings, off by
+move, and beside it pictures of the monster for a game's menus: a face or
+upper-body picture (256 pixels), a square icon (128) and a tiny icon (32,
+for a turn-order bar), each in the PS1 and the clean look, with nothing
+behind them. The `.glb` also carries a monster book entry for the game to
+read: its kind, its size class, what each attack does, and which statuses
+(poison, sleep...) it gives and might resist, as suggestions. **Colourways in .glb** on the Save menu (also in Settings, off by
 default) puts every colourway of the monster's kind in its `.glb` as
 another colour set of it: one file, and a game switches between them for
 its enemy variants (a red spider, a pale one...). A colourway that also
@@ -3768,7 +3833,8 @@ things into one folder a game can load.
 Each thing is written exactly as its own Export would write it, in the look
 set now. A `pack.json` lists everything. Each character also gets, beside its file,
 the props its moves hold (the potion bottle...) and the weapons and shield
-it carries, each as its own `.glb`.
+it carries, each as its own `.glb`. Each monster gets its pictures and
+icons beside its file.
 A pack with characters or cars also gets `fit_profiles/racing.json`: what
 the fit markers in their files mean (which sizes suit which cars).
 A pack with a character (or with every effect ticked) also gets `energy/`:

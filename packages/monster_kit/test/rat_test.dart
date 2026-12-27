@@ -246,6 +246,124 @@ void main() {
     }
   });
 
+  const attacks = ['pounce', 'scratch', 'filthShake', 'callPack'];
+
+  test('the battle moves on every base: from the battle idle and back to it, '
+      'over the ground, the planted paws still', () {
+    for (final d in designs) {
+      final m = buildMonsterModel(d, FacetLook.ps1);
+      final s = RatSpec(d);
+      final idle = m.clip('battleIdle')!;
+      final stood = clipWorld(m, idle, 0);
+      for (final id in attacks) {
+        final c = m.clip(id)!, mv = ratMove(id)!;
+        final n = c.times.length - 1;
+        for (final k in [0, n]) {
+          final why = '${d.name} $id key $k';
+          for (final j in m.joints) {
+            final a = c.rotations[j.name]!, b = idle.rotations[j.name]!;
+            var dot = 0.0;
+            for (var q = 0; q < 4; q++) {
+              dot += a[k * 4 + q] * b[q];
+            }
+            expect(dot.abs(), closeTo(1, 1e-6), reason: '$why ${j.name}');
+          }
+          for (var a = 0; a < 3; a++) {
+            expect(
+              c.rootPlace[k * 3 + a],
+              closeTo(idle.rootPlace[a], 1e-3 * s.u),
+              reason: why,
+            );
+          }
+        }
+        for (var i = 0; i <= n; i++) {
+          final share = c.times[i] / c.duration;
+          final why = '${d.name} $id at ${share.toStringAsFixed(3)}';
+          final world = clipWorld(m, c, i);
+          var low = double.infinity;
+          for (final v in vertices(m, world)) {
+            low = math.min(low, v.y);
+          }
+          expect(low, greaterThan(-1e-4 * s.u), reason: why);
+          expect(
+            low,
+            closeTo(0.002 * s.u + (mv.lift?.call(s, share) ?? 0), 0.01 * s.u),
+            reason: why,
+          );
+          final f = mv.stand!(s, share);
+          for (final (paw, w) in [
+            ('handL', f.handL),
+            ('handR', f.handR),
+            ('footL', f.footL),
+            ('footR', f.footR),
+          ]) {
+            if (w < 1) continue;
+            final slid =
+                world[paw]!.getTranslation() - stood[paw]!.getTranslation();
+            expect(slid.x, closeTo(0, 0.01 * s.u), reason: '$why $paw');
+            expect(slid.z, closeTo(f.along, 0.01 * s.u), reason: '$why $paw');
+          }
+        }
+      }
+    }
+  }, timeout: const Timeout(Duration(minutes: 20)));
+
+  test(
+    'the battle moves in the .glb: cues, range, whether they advance',
+    () async {
+      for (final d in [t.start, ...t.presets]) {
+        final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
+        final glb = exportMonsterGlb(m);
+        final json = glbJson(glb)!;
+        final clips = (json['extras'] as Map)['clips'] as Map;
+        final g = await loadGltfModel(glb, name: d.name);
+        List<String> cues(String id) => [
+          for (final e in ((clips[id] as Map)['events'] as List).cast<Map>())
+            '${e['event']} ${e['at']}',
+        ];
+        expect(cues('pounce'), ['hit mouth']);
+        expect(cues('scratch'), ['hit hand_R', 'hit hand_L']);
+        expect(cues('filthShake'), ['cast core', 'poison core']);
+        expect(cues('callPack'), ['call mouth']);
+        for (final id in attacks) {
+          final x = clips[id] as Map;
+          expect(x['loop'], isFalse);
+          expect(x['group'], 'battle');
+          expect(g.animations[id]!.duration, closeTo(x['duration'], 1e-3));
+          for (final e in (x['events'] as List).cast<Map>()) {
+            expect(e['time'], inExclusiveRange(0, x['duration']));
+          }
+        }
+        expect((clips['pounce'] as Map)['advances'], isTrue);
+        expect((clips['filthShake'] as Map)['advances'], isFalse);
+        expect((clips['callPack'] as Map)['advances'], isFalse);
+        expect((clips['callPack'] as Map)['range'], isNull);
+        final reach = [
+          for (final id in ['scratch', 'attack', 'pounce'])
+            (clips[id] as Map)['range'] as double,
+        ];
+        // (It leaps on a foe much further off than it bites one.)
+        expect(reach[2], greaterThan(reach[1] * 1.3), reason: d.name);
+        expect(reach[0], greaterThan(0), reason: d.name);
+        // The file's own keys put the bite where `range` says.
+        final hit = ((clips['pounce'] as Map)['events'] as List).first as Map;
+        // (At the baked key nearest the cue.)
+        final key = ((hit['time'] as num) * monsterClipFps).round();
+        g.animations['pounce']!.apply(key / monsterClipFps);
+        var at = Vector3.zero();
+        g.node.visit(Matrix4.identity(), (n, world) {
+          if (n.name == 'mouth') at = world.getTranslation();
+        });
+        final u = RatSpec(MonsterKit.repair(d)).u;
+        expect(
+          math.sqrt(at.x * at.x + at.z * at.z),
+          closeTo(reach[2], 0.03 * u),
+          reason: d.name,
+        );
+      }
+    },
+  );
+
   for (final d in [t.start, t.presets.first, t.presets.last]) {
     test('.glb: ${d.name}', () async {
       final m = buildMonsterModel(MonsterKit.repair(d), FacetLook.ps1);
@@ -260,6 +378,8 @@ void main() {
         'head_top',
         'back',
         'tail_tip',
+        'hand_L',
+        'hand_R',
       ]);
       final (lo, _) = readExportBounds(extras['bounds'])!;
       expect(lo[1], closeTo(m.bounds.$1.y, 1e-3));

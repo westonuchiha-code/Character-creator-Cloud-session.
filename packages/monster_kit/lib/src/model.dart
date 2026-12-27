@@ -13,6 +13,8 @@ import 'rat/build.dart';
 import 'design.dart';
 import 'shadow.dart';
 import 'junk_ape/build.dart';
+import 'junk_bird/build.dart';
+import 'junk_snake/build.dart';
 import 'mushroom/build.dart';
 import 'scorpion_crab/build.dart';
 import 'slime/build.dart';
@@ -192,6 +194,8 @@ MonsterModel _buildMonster(MonsterDesign d, FacetLook look) => switch (d.type) {
   'scorpionCrab' => buildScorpionCrabModel(d, look),
   'mushroom' => buildMushroomModel(d, look),
   'junkApe' => buildJunkApeModel(d, look),
+  'junkSnake' => buildJunkSnakeModel(d, look),
+  'junkBird' => buildJunkBirdModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 

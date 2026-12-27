@@ -96,7 +96,7 @@ class BatPose {
   final Vector3 offset;
 
   /// The body turned: about up (+ to its left), its nose up (+), rolled
-  /// (+ its left side down).
+  /// (+ its left side up).
   final double yaw, pitch, roll;
 
   /// The head: nose up (+), turned to its left (+), tilted.
@@ -112,6 +112,48 @@ class BatPose {
 
   /// The tail curled down (+ each joint), and swung to its left (+).
   final double tailCurl, tailSway;
+
+  /// Turned further about up and rolled further.
+  BatPose turned({double yaw = 0, double roll = 0}) => BatPose(
+    offset: offset,
+    yaw: this.yaw + yaw,
+    pitch: pitch,
+    roll: this.roll + roll,
+    headPitch: headPitch,
+    headYaw: headYaw,
+    headRoll: headRoll,
+    jaw: jaw,
+    ears: ears,
+    earsRight: earsRight,
+    left: left,
+    right: right,
+    legL: legL,
+    legR: legR,
+    tailCurl: tailCurl,
+    tailSway: tailSway,
+  );
+
+  BatPose lerp(BatPose o, double t) {
+    double f(double a, double b) => a + (b - a) * t;
+    return BatPose(
+      offset: offset + (o.offset - offset) * t,
+      yaw: f(yaw, o.yaw),
+      pitch: f(pitch, o.pitch),
+      roll: f(roll, o.roll),
+      headPitch: f(headPitch, o.headPitch),
+      headYaw: f(headYaw, o.headYaw),
+      headRoll: f(headRoll, o.headRoll),
+      jaw: f(jaw, o.jaw),
+      ears: f(ears, o.ears),
+      earsRight: f(earsRight ?? ears, o.earsRight ?? o.ears),
+      left: left.lerp(o.left, t),
+      right: right.lerp(o.right, t),
+      legL: legL.lerp(o.legL, t),
+      legR: legR.lerp(o.legR, t),
+      tailCurl: f(tailCurl, o.tailCurl),
+      tailSway: f(tailSway, o.tailSway),
+    );
+  }
 }
 
 Quaternion _axis(Vector3 a, double angle) =>
@@ -152,6 +194,10 @@ class BatRig {
   }
 
   static Vector3 mirror(Vector3 v) => Vector3(-v.x, v.y, v.z);
+
+  /// A left side's [v] as it is on [side].
+  static Vector3 onSide(String side, Vector3 v) =>
+      side == 'L' ? v.clone() : mirror(v);
 
   void _setUp() {
     final s = spec, body = bodyRest;

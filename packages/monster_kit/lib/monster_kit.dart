@@ -17,6 +17,17 @@ export 'src/junk_ape/build.dart' show buildJunkApeModel, junkApeSlotStarts;
 export 'src/junk_ape/moves.dart' show ApeMove, junkApeMove, junkApeMoves;
 export 'src/junk_ape/parts.dart';
 export 'src/junk_ape/rig.dart';
+export 'src/junk/assemble.dart' show JunkFrame, JunkMove;
+export 'src/junk_bird/build.dart' show buildJunkBirdModel, junkBirdSlotStarts;
+export 'src/junk_bird/moves.dart' show junkBirdMove, junkBirdMoves;
+export 'src/junk_bird/parts.dart';
+export 'src/junk_bird/rig.dart';
+export 'src/junk_snake/build.dart'
+    show buildJunkSnakeModel, junkSnakeSlotStarts;
+export 'src/junk_snake/moves.dart'
+    show SnakeMove, junkSnakeMove, junkSnakeMoves;
+export 'src/junk_snake/parts.dart';
+export 'src/junk_snake/rig.dart' hide quatFromAxes, quatSlerp, quatTurn;
 export 'src/model.dart';
 export 'src/mushroom/build.dart' show buildMushroomModel;
 export 'src/mushroom/moves.dart'
@@ -32,7 +43,8 @@ export 'src/mushroom/paint.dart' show MushTex, mushroomPageTexels;
 export 'src/mushroom/parts.dart';
 export 'src/mushroom/rig.dart';
 export 'src/mushroom/spec.dart';
-export 'src/rat/moves.dart' show RatMove, ratMoves, ratMove, ratRoot;
+export 'src/rat/moves.dart'
+    show RatFooting, RatMove, ratMoves, ratMove, ratRoot;
 export 'src/rat/parts.dart';
 export 'src/rat/rig.dart';
 export 'src/rat/spec.dart';
