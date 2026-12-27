@@ -1745,12 +1745,7 @@ class CharacterDesign {
       handW: b.handW,
       torso: topFit.torso,
       arm: jointRings(topFit.arm),
-      leg: legRings(
-        leg,
-        kneeY: b.kneeY,
-        ankleY: b.ankleY,
-        shoeH: shoe.height,
-      ),
+      leg: legRings(leg, kneeY: b.kneeY, ankleY: b.ankleY, shoeH: shoe.height),
       footLen: shoe.len,
       footW: shoe.width,
       soleH: shoe.sole,

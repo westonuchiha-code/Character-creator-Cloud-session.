@@ -267,3 +267,4 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-27 | Indoor rooms' files said they had an outdoor sky (`extras.skyThings`), a slip when two branches were joined | Main | Fixed on merge-next | `sky_test` |
 | 12-27 | Battle page: with every spot of every kind asked for, a parked vehicle or the huge enemy can overlap a thing or a person in seven ready-made places (likely: a vehicle turns when enemies are added after it) | Main | Open: only when the place is filled up; `battle_space_test` fails for them | |
 | 12-27 | Drawing order in the Classic renderer: the vape window box, clear tubes and stand, and the junk heaps, are over the check's limit | Main | Open: `flush_test` | |
+| 12-27 | Kneeling to a child: the shortest extreme body's hand stands a little off its knee, and the biggest body's knee goes 2.5 mm deeper into the floor than the usual limit | Main | Open: `everyday_moves_test` fails for the hand | |

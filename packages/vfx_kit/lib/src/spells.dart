@@ -9,12 +9,36 @@ import 'casts.dart';
 import 'effect.dart';
 import 'elements.dart';
 
-const _windSmoke = [Key(0, 0xFFF0FFF4), Key(0.55, 0xE0B8F0D0), Key(1, 0x00FFFFFF)];
-const _holySmoke = [Key(0, 0xFFFFFFF8), Key(0.55, 0xF0FFF0B8), Key(1, 0x00FFFFFF)];
-const _poisonSmoke = [Key(0, 0xFFC8F060), Key(0.55, 0xF08CC838), Key(1, 0x00406018)];
-const _healSmoke = [Key(0, 0xFFF0FFE8), Key(0.55, 0xE8B0FFB0), Key(1, 0x00FFFFFF)];
-const _shellSmoke = [Key(0, 0xFFE0F0FF), Key(0.55, 0xE890C0FF), Key(1, 0x00FFFFFF)];
-const _warmSmoke = [Key(0, 0xFFFFF4D8), Key(0.55, 0xF0FFD890), Key(1, 0x00FFFFFF)];
+const _windSmoke = [
+  Key(0, 0xFFF0FFF4),
+  Key(0.55, 0xE0B8F0D0),
+  Key(1, 0x00FFFFFF),
+];
+const _holySmoke = [
+  Key(0, 0xFFFFFFF8),
+  Key(0.55, 0xF0FFF0B8),
+  Key(1, 0x00FFFFFF),
+];
+const _poisonSmoke = [
+  Key(0, 0xFFC8F060),
+  Key(0.55, 0xF08CC838),
+  Key(1, 0x00406018),
+];
+const _healSmoke = [
+  Key(0, 0xFFF0FFE8),
+  Key(0.55, 0xE8B0FFB0),
+  Key(1, 0x00FFFFFF),
+];
+const _shellSmoke = [
+  Key(0, 0xFFE0F0FF),
+  Key(0.55, 0xE890C0FF),
+  Key(1, 0x00FFFFFF),
+];
+const _warmSmoke = [
+  Key(0, 0xFFFFF4D8),
+  Key(0.55, 0xF0FFD890),
+  Key(1, 0x00FFFFFF),
+];
 
 /// Smoke swept sideways into curved gust streaks (aimed right, from the
 /// mouth).
@@ -408,7 +432,12 @@ const vapeRevive = VfxEffect(
       sprite: SpriteShape.feather,
       size: [Key(0, 0.12), Key(0.2, 0.3), Key(0.85, 0.28), Key(1, 0.24)],
       sizeJitter: 0.2,
-      colour: [Key(0, 0xFFFFFFFF), Key(0.5, 0xFFFFF4C8), Key(0.85, 0xFFFFE890), Key(1, 0x00FFE090)],
+      colour: [
+        Key(0, 0xFFFFFFFF),
+        Key(0.5, 0xFFFFF4C8),
+        Key(0.85, 0xFFFFE890),
+        Key(1, 0x00FFE090),
+      ],
       spinMin: 25,
       spinMax: 45,
       curl: 0.12,

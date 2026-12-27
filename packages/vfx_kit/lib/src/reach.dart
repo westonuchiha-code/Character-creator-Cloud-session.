@@ -104,7 +104,10 @@ VfxEffect jet(
   ];
   var secs = 0.0;
   for (final e in emitters.where(_flies)) {
-    secs = math.max(secs, (e.emitFor > 0 ? e.emitFor : e.burstAt) + e.lifeMax * 0.8);
+    secs = math.max(
+      secs,
+      (e.emitFor > 0 ? e.emitFor : e.burstAt) + e.lifeMax * 0.8,
+    );
   }
   const px = 0.06;
   final board = (((reach + 0.6) / (1 - px)) * 10).ceil() / 10;

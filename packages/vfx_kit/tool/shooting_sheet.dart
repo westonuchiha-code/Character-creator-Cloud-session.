@@ -45,9 +45,7 @@ FxImage sheet(
 }) {
   const gap = 3;
   // To scale: every cell is as big as the biggest, 80 sheet pixels a metre.
-  final span = metres
-      ? list.map((e) => e.frameMetres).reduce(math.max)
-      : 0.0;
+  final span = metres ? list.map((e) => e.frameMetres).reduce(math.max) : 0.0;
   final rows = <(List<FxImage>, double, int, int)>[];
   var w = 0, h = gap;
   for (final fx in list) {

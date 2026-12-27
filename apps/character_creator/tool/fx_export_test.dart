@@ -24,14 +24,18 @@ void main() {
       );
     }
     File('$out/smoke.png').writeAsBytesSync(
-        encodePng(contactSheet(smokeVariants(), frameSize: frame)));
+      encodePng(contactSheet(smokeVariants(), frameSize: frame)),
+    );
     exportEmotes(out);
-    File('$out/fx.png').writeAsBytesSync(
-        encodePng(contactSheet(vfxLibrary, frameSize: frame)));
-    File('$out/spells.png').writeAsBytesSync(
-        encodePng(contactSheet(spellEffects, frameSize: frame)));
+    File(
+      '$out/fx.png',
+    ).writeAsBytesSync(encodePng(contactSheet(vfxLibrary, frameSize: frame)));
+    File(
+      '$out/spells.png',
+    ).writeAsBytesSync(encodePng(contactSheet(spellEffects, frameSize: frame)));
     File('$out/status.png').writeAsBytesSync(
-        encodePng(contactSheet(statusEffects, frameSize: frame)));
+      encodePng(contactSheet(statusEffects, frameSize: frame)),
+    );
     File('$out/emotes.png').writeAsBytesSync(encodePng(emoteContactSheet()));
   });
 }

@@ -891,8 +891,7 @@ class LegSkin {
   /// far as they do, by how high over the ankle each stands.)
   double shareAt(double t, Vector3 p, Vector3 c) {
     const n = Tex.legSides;
-    var k =
-        math.atan2(p.x - c.x, c.z - p.z) / (2 * math.pi) * n - Tex.legTurn;
+    var k = math.atan2(p.x - c.x, c.z - p.z) / (2 * math.pi) * n - Tex.legTurn;
     k = (k % n + n) % n;
     final k0 = k.floor() % n, k1 = (k0 + 1) % n, f = k - k.floorToDouble();
     double of(int i) => shares[i][k0] * (1 - f) + shares[i][k1] * f;

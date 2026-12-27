@@ -357,7 +357,10 @@ const _earR = {
 };
 // Arms low with the elbows bent forward: the way from a hand by the head
 // to a hand on the hip, so the elbow never straightens and flips.
-const _passL = {'upperArmL': (-20.0, 0.0, 30.0), 'lowerArmL': (-70.0, 0.0, 10.0)};
+const _passL = {
+  'upperArmL': (-20.0, 0.0, 30.0),
+  'lowerArmL': (-70.0, 0.0, 10.0),
+};
 const _passR = {
   'upperArmR': (-20.0, 0.0, -30.0),
   'lowerArmR': (-70.0, 0.0, -10.0),
@@ -383,8 +386,7 @@ Pose _groove(double beat, Pose arms) {
   return {
     ...arms,
     for (final (j, k) in const [('upperArmL', 1.0), ('upperArmR', -1.0)])
-      if (arms[j] case final a?)
-        j: (a.$1 + swing, a.$2, a.$3 + k * lift),
+      if (arms[j] case final a?) j: (a.$1 + swing, a.$2, a.$3 + k * lift),
   };
 }
 
