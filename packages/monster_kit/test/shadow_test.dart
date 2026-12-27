@@ -30,7 +30,7 @@ void main() {
         expect(c['depth'], inInclusiveRange(0.3, 6));
       }
       expect((s['contacts'] as List?)?.length ?? 0, switch (t.id) {
-        'junkApe' => 4,
+        'junkApe' || 'junkCat' => 4,
         'junkBird' => 2,
         _ => 0,
       });

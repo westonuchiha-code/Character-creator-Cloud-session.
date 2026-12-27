@@ -15,6 +15,7 @@ import 'shadow.dart';
 import 'junk_ape/build.dart';
 import 'junk_bird/build.dart';
 import 'junk_snake/build.dart';
+import 'junk_cat/build.dart';
 import 'mushroom/build.dart';
 import 'scorpion_crab/build.dart';
 import 'slime/build.dart';
@@ -196,6 +197,7 @@ MonsterModel _buildMonster(MonsterDesign d, FacetLook look) => switch (d.type) {
   'junkApe' => buildJunkApeModel(d, look),
   'junkSnake' => buildJunkSnakeModel(d, look),
   'junkBird' => buildJunkBirdModel(d, look),
+  'junkCat' => buildJunkCatModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 

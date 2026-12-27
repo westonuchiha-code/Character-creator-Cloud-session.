@@ -71,7 +71,7 @@ const monsterStatuses = ['poison', 'sleep', 'confusion', 'web'];
 /// and scrap let go of in a throw.
 const monsterEffects = [
   'hit', 'cast', 'power', 'call', 'spores', 'emerge', //
-  'shock', 'roar', 'buff', 'land', 'break', 'throw',
+  'shock', 'roar', 'buff', 'jump', 'land', 'break', 'throw',
 ];
 
 /// [m]'s page for a game's monster book, all of it worked out from the

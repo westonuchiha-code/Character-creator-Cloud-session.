@@ -573,6 +573,15 @@ class MonsterHomeState extends State<MonsterHome>
     'moves': 'Moving room',
   };
 
+  static const _junkCatViewNames = <String, String>{
+    'face': 'Face',
+    'paws': 'Paws',
+    'side': 'Side',
+    'back': 'Tail from behind',
+    'top': 'From above',
+    'moves': 'Moving room',
+  };
+
   static const _mushroomViewNames = <String, String>{
     'cap': 'Cap from above',
     'under': 'Under the cap',
@@ -596,6 +605,7 @@ class MonsterHomeState extends State<MonsterHome>
           'junkApe' => _junkApeViewNames[v],
           'junkSnake' => _junkSnakeViewNames[v],
           'junkBird' => _junkBirdViewNames[v],
+          'junkCat' => _junkCatViewNames[v],
           _ => null,
         } ??
         _viewNames[v] ??
@@ -718,7 +728,13 @@ class MonsterHomeState extends State<MonsterHome>
         ? '${wings?.valueIn(d).toStringAsFixed(2)} m long'
         : ctl.type.id == 'slime'
         ? '${_slimeHeight(d).toStringAsFixed(2)} m tall'
-        : '${wings?.valueIn(d).toStringAsFixed(2)} m wings';
+        : wings == null
+        ? null
+        : '${wings.valueIn(d).toStringAsFixed(2)} m${switch (ctl.type.id) {
+            'bat' => ' wings',
+            'mushroom' => ' tall',
+            _ => '',
+          }}';
     return inputScope(
       child: Focus(
         focusNode: _root,
@@ -737,7 +753,7 @@ class MonsterHomeState extends State<MonsterHome>
               onPage: goPage,
               name: d.name,
               caption:
-                  '${ctl.type.label} · $what · '
+                  '${ctl.type.label} · ${what == null ? '' : '$what · '}'
                   '${category.label} › ${page.label}',
               shot: _shotName,
               onMenu: _menu,

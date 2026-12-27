@@ -23,6 +23,7 @@ const monsterShadowSoft = 0.8, monsterShadowFirm = 0.75;
 const _standsOn = {
   'junkApe': ['fist_L', 'fist_R', 'foot_L', 'foot_R'],
   'junkBird': ['foot_L', 'foot_R'],
+  'junkCat': ['pawF_L', 'pawF_R', 'pawH_L', 'pawH_R'],
 };
 
 /// The shadow [m] stands in, at rest: `under` the joint its wide blot
