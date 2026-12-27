@@ -279,6 +279,10 @@ class CharacterStage extends StatefulWidget {
 
 class CharacterStageState extends State<CharacterStage>
     with SingleTickerProviderStateMixin {
+  /// Above 0: another 3D creator is open over this one, which stands
+  /// still meanwhile (two at once would share the machine's drawing).
+  static int covered = 0;
+
   late final Ticker _ticker;
   final _repaint = ValueNotifier<int>(0);
   final _renderer = GpuRenderer();
@@ -763,7 +767,7 @@ class CharacterStageState extends State<CharacterStage>
   }
 
   void _tick(Duration now) {
-    if (_snapping > 0 || skipFrame(now, _last)) return;
+    if (covered > 0 || _snapping > 0 || skipFrame(now, _last)) return;
     final dt = _last == Duration.zero
         ? 1 / 60
         : math.min(0.1, (now - _last).inMicroseconds / 1e6);

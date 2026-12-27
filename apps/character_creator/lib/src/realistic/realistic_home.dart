@@ -28,6 +28,7 @@ import '../exports.dart';
 import '../look_setting.dart';
 import '../pad_core.dart';
 import '../saves.dart' show PickFrame, pickCreation;
+import '../stage.dart' show CharacterStageState;
 import '../text_entry.dart';
 import '../theme.dart';
 import '../widgets.dart' show compactUi;
@@ -43,13 +44,20 @@ Future<void> openRealistic(
   BuildContext context, {
   PadKind? pad,
   RealisticDesign? start,
-}) => showDialog<void>(
-  context: context,
-  builder: (context) => Theme(
-    data: Cc.theme(),
-    child: RealisticHome(pad: pad, start: start),
-  ),
-);
+}) async {
+  CharacterStageState.covered++;
+  try {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => Theme(
+        data: Cc.theme(),
+        child: RealisticHome(pad: pad, start: start),
+      ),
+    );
+  } finally {
+    CharacterStageState.covered--;
+  }
+}
 
 /// A realistic design as the Asset Locker keeps it.
 Uint8List realisticBytes(RealisticDesign d) =>

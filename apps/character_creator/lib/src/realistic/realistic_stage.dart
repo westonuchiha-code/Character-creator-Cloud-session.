@@ -5,7 +5,6 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
@@ -19,7 +18,8 @@ import '../frame_cap.dart';
 import '../graphics_safety.dart';
 import '../stage.dart' show StageBackdrop;
 import '../theme.dart';
-import 'realistic_jobs.dart';
+import 'realistic_jobs.dart' show realisticPreviewMove;
+import 'realistic_worker.dart';
 
 /// Where the preview looks from.
 enum RealisticShot {
@@ -52,8 +52,12 @@ class RealisticCam {
     pitch = _gPitch;
   }
 
+  double get _bodySpan => math.max(2.135, height * 1.1);
+
   ({double y, double span}) get _goal => switch (shot) {
-    RealisticShot.body => (y: height * 0.52, span: height * 1.22),
+    // (The same frame for every body that fits it, the feet in one place:
+    // so a taller one looks taller. Only a very tall one moves it back.)
+    RealisticShot.body => (y: _bodySpan * 0.426, span: _bodySpan),
     RealisticShot.face => (y: height * 0.935, span: height * 0.2),
   };
 
@@ -116,6 +120,7 @@ class RealisticStageState extends State<RealisticStage>
   AnimationClip? _idle;
   RealisticDesign? _built;
   bool _building = false;
+  final _worker = RealisticWorker();
   double _time = 0;
   Duration _last = Duration.zero;
 
@@ -146,6 +151,7 @@ class RealisticStageState extends State<RealisticStage>
   @override
   void dispose() {
     _ticker.dispose();
+    _worker.close();
     _repaint.dispose();
     _renderer.clearCache();
     super.dispose();
@@ -158,10 +164,10 @@ class RealisticStageState extends State<RealisticStage>
     try {
       while (mounted && !identical(_built, widget.design)) {
         final d = widget.design;
-        final glb = await runInBackground(realisticPreviewJob, d.toJson());
+        // (Shown even if something newer was asked for meanwhile: so the
+        // body follows a slider as it is dragged.)
+        final glb = await _worker.preview(d.toJson());
         if (!mounted) return;
-        // (Something newer was asked for while this was built: that next.)
-        if (!identical(widget.design, d) && _body != null) continue;
         final model = await GraphicsSafety.gpuWork(
           () => loadGltfModel(glb, name: d.name),
         );
@@ -181,10 +187,12 @@ class RealisticStageState extends State<RealisticStage>
         if (mounted) setState(() {});
       }
     } catch (e, st) {
+      if (!mounted) return;
       FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
     } finally {
       _building = false;
       GraphicsSafety.stageBusy(false);
+      if (mounted) setState(() {});
     }
   }
 
@@ -270,6 +278,19 @@ class RealisticStageState extends State<RealisticStage>
                 style: Cc.head(
                   22,
                   color: widget.backdrop.pale ? Cc.night : Cc.dim,
+                ),
+              ),
+            )
+          else if (busy)
+            Positioned(
+              right: 8,
+              bottom: 6,
+              child: Text(
+                'Updating…',
+                key: const Key('realisticUpdating'),
+                style: Cc.label(
+                  14,
+                  color: widget.backdrop.pale ? Cc.night : Cc.amber,
                 ),
               ),
             ),
