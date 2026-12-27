@@ -403,6 +403,7 @@ RealisticBodyExport exportRealisticBody(
   final skirt = body.skirt;
   final skirtMaterial = materials.length;
   if (skirt != null) {
+    final open = (skirt.part.paint as LowSkirtPaint).open;
     final p = LowSkirtPicture.of(
       low!,
       skirt,
@@ -412,9 +413,13 @@ RealisticBodyExport exportRealisticBody(
     images.add({
       'name': 'skirt',
       'mimeType': 'image/png',
-      'bufferView': bin.image(_pngRgb(p.rgba, p.width, p.height)),
+      'bufferView': bin.image(
+        open
+            ? rPng(p.rgba, p.width, p.height)
+            : _pngRgb(p.rgba, p.width, p.height),
+      ),
     });
-    materials.add(material('skirt', images.length - 1));
+    materials.add(material('skirt', images.length - 1, cut: open));
   }
 
   // ---- the skeleton: node 0 the figure, then the 17 joints in the

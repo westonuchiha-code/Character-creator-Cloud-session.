@@ -77,7 +77,7 @@ void main() {
     const w = 200, h = 330, k = 2;
     final rows = [
       for (final p in lowParts)
-        if (p.slot == PartSlot.bottom && p.id.contains(_only))
+        if (p.slot == PartSlot.bottom && _only.split(',').any(p.id.contains))
           for (final s in _sexes.split(',')) (p, RealisticSex.values.byName(s)),
     ];
     final rec = ui.PictureRecorder();

@@ -36,6 +36,7 @@ class LowSkirt {
     this.soft = 0.0,
     this.tiers = const [],
     this.ruffle = 0.02,
+    this.dip = 0,
     this.fan = 1,
   });
 
@@ -56,6 +57,9 @@ class LowSkirt {
   /// are the cloth's own rows.
   final List<double> tiers;
   final double ruffle;
+
+  /// How much lower its hem hangs on her left than on her right.
+  final double dip;
 
   /// How far a turn carries it out: 1 loose cloth, 0 a tight one.
   final double fan;
@@ -207,7 +211,10 @@ class LowSkirtBody {
       final a = way(c);
       return Vector3(
         math.sin(a) * r,
-        top - (top - hemY) * t - drop,
+        top -
+            (top - hemY) * t -
+            drop -
+            k.dip * size * t * t * rSmooth(-0.4, 1, math.sin(a)),
         zMid + math.cos(a) * r,
       );
     }

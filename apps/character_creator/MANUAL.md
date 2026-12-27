@@ -5110,8 +5110,10 @@ A chooses, B closes):
   flares, cargos, track trousers, capris, leggings and shorts, each with its
   own colours, stitching, buttons or metal to change. The low ones show the
   waist under a cropped top; the high ones come up over it. **Skirts** are
-  on the same page (pleated tennis, denim with snaps, ruffled tiers with a
-  heart belt and chains): real hanging cloth on either body, cut to its
+  on the same page, 24 of them (pleated, ruffled, plain and tight minis,
+  denim, leather with fringe or lacing, satin, metallic, sequins, plaid,
+  dots, stripes, herringbone, flowers, one long on one side), each with
+  its own colours and trims to change: real hanging cloth on either body, cut to its
   sliders, that swings with the legs and flies out in a fast turn, the bare
   legs and the underwear under it; a longer top hangs over its waist.
   **Underwear**
