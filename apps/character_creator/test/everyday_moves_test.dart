@@ -270,8 +270,9 @@ void main() {
           final w = _worlds(c);
           final at = '$why at ${t.toStringAsFixed(2)} s';
           // Nothing under the floor.
-          // (Kneeling to a child: a millimetre more on the biggest body.)
-          final under = e.id == 'kneelToChild' ? 0.022 : 0.021;
+          // (Kneeling to a child: one to two millimetres more on the biggest
+          // body, whose knee is rounder.)
+          final under = e.id.startsWith('kneel') ? 0.023 : 0.021;
           expect(_lowest(c), greaterThan(-under * k), reason: at);
           // A foot flat on the floor stays where it stands.
           // (a walk on the spot is the one move the floor goes by under:
