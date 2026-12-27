@@ -45,3 +45,5 @@ Owner: the poster maker was never wanted ("I wanted you to create posters ... I 
 - 2026-12-27 00:34 UTC: pushed everyday-moves (6994a803, 14 commits) by its session, 21 minutes after the last push.
 - 2026-12-27 00:58 UTC: pushed export-test-drive (4fb8cd7..a4a895e5, 14 commits) by the Test drive session, 24 minutes after the last push. Its glb-share was not pushed (its setup covers one branch only); it is bringing that size fix onto export-test-drive. Next push not before 01:18 (jrpg-items).
 - 2026-12-27 00:51 UTC: joined on merge-next (local, not in main, tests still to run): everyday-moves 8d04611, car-blood e0f4b16, photo-poses 1221cae. The dances keep the rule for the legs from photo-poses (now `dance_legs.dart`); the PS2 bodies keep theirs (`leg_spacing.dart`).
+- 2026-12-27 01:24 UTC: pushed jrpg-items by the Items session, 26 minutes after the last push.
+- 2026-12-27 01:47 UTC: pushed sound-effects by the Sounds session, 23 minutes after the last push. Next push not before 02:08 (Shooting effects).
