@@ -1,5 +1,4 @@
-// What the acts draw on a car's windows and on the road: fog over the
-// windscreen, water and wipers, a fire inside, and the marks its driven
+// What the acts draw on a car's windows and on the road: water and wipers, a fire inside, and the marks its driven
 // wheels leave.
 //
 // Only here, not in the cars: no wiper is modelled on them, so the blades
@@ -114,80 +113,6 @@ void _inside(ui.Canvas canvas, ui.Image mask, void Function() paint) {
     ..restore();
 }
 
-/// Fog over the whole windscreen, [k] thick: dark, rolling, a paler
-/// billow through it.
-void _drawFog(ui.Canvas canvas, Rig rig, _Project project, double t, double k) {
-  const cols = 46, rows = 28;
-  final s = rig.screen;
-  double roll(double u, double v) {
-    var n = 0.0;
-    for (final (i, (a, b, c)) in _spots.take(46).indexed) {
-      // (Each billow goes round whole times in the act.)
-      final way = 2 * math.pi * ((1 + i % 2) * t / _t4 + c);
-      final du = u - (a + 0.1 * math.cos(way));
-      final dv = (v - (b + 0.13 * math.sin(way))) * 0.7;
-      n += math.exp(-(du * du + dv * dv) * 95);
-    }
-    return n;
-  }
-
-  ui.Offset at(double u, double v) {
-    final (x, y, _) = project(rig.onBody(s.at(u, v, 0.01)));
-    return ui.Offset(x, y);
-  }
-
-  for (var j = -1; j <= rows; j++) {
-    for (var i = -1; i <= cols; i++) {
-      final n = roll((i + 0.5) / cols, (j + 0.5) / rows);
-      // (Smoke-grey with a little of the blinding's purple in it, in steps.)
-      final deep = ((n / 2.6).clamp(0.0, 1.0) * 6).round() / 6;
-      final c = _mix(0xFF34303E, 0xFFB4AEC2, deep);
-      final a = at(i / cols, j / rows), b = at((i + 1) / cols, j / rows);
-      final d = at(i / cols, (j + 1) / rows);
-      final e = at((i + 1) / cols, (j + 1) / rows);
-      canvas.drawPath(
-        ui.Path()..addPolygon([a, b, e, d], true),
-        ui.Paint()
-          ..isAntiAlias = false
-          ..color = ui.Color(c).withValues(alpha: 0.94 * k),
-      );
-    }
-  }
-}
-
-/// The fog standing off the glass: billows that rise out of it and thin.
-void _drawBillows(ui.Canvas canvas, Rig rig, _Project project, double t) {
-  final s = rig.screen;
-  for (final (i, (a, b, c)) in _spots.take(22).indexed) {
-    final u = (t / _t4 * 2 + i / 22) % 1.0;
-    final off = s.at(0.06 + 0.88 * a, 0.12 + 0.6 * b + 0.3 * u, 0.02 + 0.2 * u);
-    final (x, y, depth) = project(rig.onBody(off));
-    final m = _h / 2 / math.tan(_fov * math.pi / 360) / depth;
-    final r = (0.09 + 0.12 * c) * (0.6 + 0.7 * u) * m;
-    // (Pixels, as the flipbooks are.)
-    const px = 3.0;
-    final fade = math.sin(math.pi * u);
-    for (var j = -(r / px).ceil(); j <= r / px; j++) {
-      for (var k = -(r / px).ceil(); k <= r / px; k++) {
-        final d = math.sqrt(j * j + k * k) * px / r;
-        if (d > 1 || fade * (1.25 - d) < 0.3 + 0.35 * ((j + k) & 1)) continue;
-        canvas.drawRect(
-          ui.Rect.fromLTWH(
-            ((x + k * px) / px).floor() * px,
-            ((y + j * px) / px).floor() * px,
-            px,
-            px,
-          ),
-          ui.Paint()
-            ..isAntiAlias = false
-            ..color = ui.Color(_mix(0xFF5C566C, 0xFFC2BCD0, c))
-                .withValues(alpha: 0.6),
-        );
-      }
-    }
-  }
-}
-
 /// Water on the windscreen and the wipers going over it. [age]: seconds
 /// since the washers began (before 0: only the wipers, lying down).
 void _drawWater(ui.Canvas canvas, Rig rig, _Project project, double age) {
@@ -287,6 +212,61 @@ void _drawJets(ui.Canvas canvas, Rig rig, _Project project, double age) {
           ..isAntiAlias = false
           ..color = ui.Color(c > 0.6 ? 0xFFFFFFFF : 0xFFA8DCFF),
       );
+    }
+  }
+}
+
+/// A little arrow of fire, a letter a pixel (y yellow, o orange, r red).
+const _flameArrow = [
+  '...y...',
+  '..yyy..',
+  '.yyoyy.',
+  'yoooooy',
+  '..ooo..',
+  '..oro..',
+  '..rrr..',
+  '...r...',
+  '..r....',
+];
+
+/// Three little arrows of fire licking up out of the exhaust's flame, one
+/// after another, [age] seconds after the first.
+void _drawFlameArrows(ui.Canvas canvas, Rig rig, _Project project, double age) {
+  const life = 0.75;
+  for (final (i, (back, high)) in const [
+    (0.8, 0.55),
+    (1.15, 0.45),
+    (0.95, 0.7),
+  ].indexed) {
+    final u = (age - i * 0.28) / life;
+    if (u <= 0 || u >= 1) continue;
+    final at = Vector3(
+      -back + 0.03 * math.sin(u * 9 + i),
+      0.08 + high * (1 - (1 - u) * (1 - u)),
+      0,
+    );
+    final (x, y, depth) = project(rig.at('exhaust', at));
+    final m = _h / 2 / math.tan(_fov * math.pi / 360) / depth;
+    final px = 0.03 * m * (u < 0.15 ? 0.6 + 2.7 * u : 1);
+    for (final (r, row) in _flameArrow.indexed) {
+      // (Its tail burns away from the bottom as it goes.)
+      if (r > 8 - 5 * math.max(0, u - 0.35)) continue;
+      for (var c = 0; c < row.length; c++) {
+        final colour = switch (row[c]) {
+          'y' => 0xFFFFE070,
+          'o' => 0xFFFF9A2C,
+          'r' => 0xFFE8481C,
+          _ => 0,
+        };
+        if (colour == 0) continue;
+        canvas.drawRect(
+          ui.Rect.fromLTWH(x + (c - 3.5) * px, y + (r - 4.5) * px, px, px),
+          ui.Paint()
+            ..isAntiAlias = false
+            ..color = ui.Color(colour)
+                .withValues(alpha: 0.9 * math.min(1, (1 - u) * 2.5)),
+        );
+      }
     }
   }
 }

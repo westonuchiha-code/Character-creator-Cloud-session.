@@ -169,10 +169,9 @@ class Pose {
   double grey = 0, tintK = 0;
   int tint = 0xFFFFFFFF;
 
-  /// Fog over its windscreen (0..1), and seconds since its washers began
-  /// (null: no wipers drawn).
-  double fog = 0;
-  double? wash;
+  /// Seconds since its washers began (null: no wipers drawn), and since
+  /// the first little arrow of fire left its exhaust (null: none).
+  double? wash, flameArrows;
 
   /// How much of the rubber its driven wheels left is still there (0..1),
   /// laid from [marksFrom] on.
@@ -217,7 +216,7 @@ class Fx {
   final double at;
 
   /// The point of the car it starts at ('nose', 'roof', 'exhaust',
-  /// 'rearWheel', 'mid'; 'ground': the ground under its middle), and how
+  /// 'rearWheel', 'mid', 'screen': the windscreen's middle; 'ground': the ground under its middle), and how
   /// far from it (along the car as it stands, not as it is tipped).
   final String on;
   final Vector3? off;
@@ -390,6 +389,7 @@ class Rig {
       ('roof', Vector3(roofX, b.height, 0)),
       ('rearWheel', Vector3(xR, 0.05, 0)),
       ('mid', Vector3(0, b.height * 0.5, 0)),
+      ('screen', screen.at(0.5, 0.5, 0.05)),
     ]) {
       points[name] = sprung.add(Node(name: 'point.$name', position: at));
     }
@@ -1506,16 +1506,16 @@ void main() {
             showing.where((s) => s.$1.inside).forEach(draw);
           });
         }
-        if (pose.fog > 0 || pose.wash != null) {
-          final glass = await rig.glassMask(cam, screenOnly: true);
-          _inside(canvas, glass, () {
-            if (pose.fog > 0) _drawFog(canvas, rig, project, t, pose.fog);
-            if (pose.wash case final a?) _drawWater(canvas, rig, project, a);
+        if (pose.wash case final a?) {
+          _inside(canvas, await rig.glassMask(cam, screenOnly: true), () {
+            _drawWater(canvas, rig, project, a);
           });
-          if (pose.fog > 0) _drawBillows(canvas, rig, project, t);
-          if (pose.wash case final a?) _drawJets(canvas, rig, project, a);
+          _drawJets(canvas, rig, project, a);
         }
         showing.where((s) => !s.$1.behind && !s.$1.inside).forEach(draw);
+        if (pose.flameArrows case final a?) {
+          _drawFlameArrows(canvas, rig, project, a);
+        }
         // The lamps' glow: what makes them read as eyes. Only those
         // that face the camera.
         final worlds = <Node, Vector3>{};

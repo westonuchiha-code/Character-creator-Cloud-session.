@@ -768,6 +768,8 @@ Hot Hatch and Kei Truck; springs, wheels, lights and effects only, nothing bends
 
 **All five redone and sent 2026-12-27/28** (GIFs only, waiting on the owner). For the real build: no car has wipers modelled (the blood layer only paints their sweep), so wipers and washer jets are a new moving part for all nine cars; the fire inside can use `fire_seats.dart`'s cabin seat, the donut `skid_kit`'s burnout marks, the revving `vfx_kit`'s boost and nitro flames.
 
+**Owner, verbatim (about those five):** "I think you're mistook what I meant about the windshield and the blindness I just wanted you to take the effect you were using and move it up onto the windshield. Also with the car doing the burnout you don't need the up arrows like maybe you can have a brief one if you really wanted to or maybe you can incorporate it into the Flames like there's like two or three little flame arrows that come out of a fire that point up but just do it in a subtle way. Also can i get gifs"
+
 **Made 2026-12-27, sent to the owner:** a GIF for each of the characters' other moods and each status effect the suite has (`packages/car_kit/tool/car_moods_more.dart`, spread over all nine cars, pop-up lamps for eyes). Only GIFs so far: nothing is in the Car Creator or its files. For step 4 the cars need: each pop-up lamp on its own lid (a wink; now both share one), the body moving on its springs with each wheel stopped at its arch, and emote bubbles, tears, blush and colour as effects a game switches on.
 
 ## Lift or lower a vehicle (owner, 2026-12-27; goes with Cars with feelings)

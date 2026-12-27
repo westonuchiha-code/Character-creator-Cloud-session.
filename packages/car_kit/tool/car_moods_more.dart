@@ -1585,8 +1585,7 @@ final _more = <Act>[
     p.yaw += 0.12 * _s(t, 2);
     p.steer = 0.4 * _s(t, 2);
     _eyes(p, 1, lit: false);
-    p.fog = 1;
-  }),
+  }, fx: [_stay(vfx.statusBlind, on: 'screen', y: -0.08, z: 0.12, scale: 1.7)]),
   _act('status_silenced', 8, (p, t, r) {
     _idle(p, t);
     // (Tries to say something. Nothing.)
@@ -1693,6 +1692,7 @@ final _more = <Act>[
       p.yaw += 0.012 * held * _wave(t, 0.1, 0.15);
       p.spinR = -2 * math.pi * 14 * held * (t - 1.5) / 2;
       _eyes(p, 1, high: g > 0.4, fogs: held > 0.5);
+      p.flameArrows = t - 1.9;
       p.tint = 0xFFFFC020;
       p.tintK = 0.12 * g + 0.14 * held * (0.5 + 0.5 * _wave(t, 0.2));
     },
@@ -1738,14 +1738,6 @@ final _more = <Act>[
           off: Vector3(-0.3, 0.1, 0.72),
           drift: Vector3(-0.8, 0.3, 0.1),
         ),
-      Fx(
-        vfx.buffUp,
-        1.55,
-        on: 'ground',
-        off: Vector3(0, 0.1, 0),
-        scale: 2,
-        until: 3.6,
-      ),
     ],
     span: 4.3,
   ),
