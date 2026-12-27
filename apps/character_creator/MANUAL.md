@@ -5092,12 +5092,19 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
-- **Clothes**: **Outfit** puts on a whole ready-made look. Under it, a row
-  each for **Hair, Top, Bottoms, Shoes, Neck** and **Wrist** (the last two
-  can be None), and under each piece its **colours**: ready-made sets
+- **Clothes** works like the Character Creator's own clothes pages. It has a
+  page each for **Outfit, Hair, Top, Bottoms, Shoes, Neck, Wrist, Underwear**
+  and **Bra**: LT and RT go from one to the next (or tap its name). ◀ ▶ step
+  through what there is; **A** (or a tap) opens all of it as pictures of your
+  character wearing each one. The one under the cursor shows on the big model;
+  A puts it on, B goes back. Below are its **colours**: ready-made colourways
   first (Lime and violet, Tangerine and teal, Night bus...), then a row for
   every colour of its own (the tee: main, stripes, long sleeves, sleeve
-  print). **Bottoms** has 43 more pairs beside the first ones: jeans
+  print), where A opens the palette and any colour you mix, and **Reset
+  colours**. **Outfit** puts on a whole ready-made look. The underwear pages
+  show your character without the clothes over it; they stay on. Neck, Wrist,
+  Top and Bottoms can be None.
+  **Bottoms** has 43 more pairs beside the first ones: jeans
   (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
@@ -5105,7 +5112,7 @@ A chooses, B closes):
   waist under a cropped top; the high ones come up over it. **Underwear**
   (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
   and **Bra** (12) are always on under the rest, on either body, each with
-  its own colours. To see them, set **Top** or **Bottoms** to None. They lie
+  its own colours. They lie
   on the body's own skin, so every body slider resizes them. **Bust** goes from nearly flat to
   very full under a bra, the middle a medium chest. A man's bra can
   be None (a bare chest); a woman always has one on. **Outfit as it

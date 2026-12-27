@@ -92,7 +92,7 @@ List<PageRow> _underJacket(TabCtx ctx, {required bool back}) {
   ];
 }
 
-Opt _printOpt(
+Opt<CharacterDesign> _printOpt(
   TabCtx ctx,
   String field,
   String? current,
@@ -107,12 +107,12 @@ Opt _printOpt(
       : PrintPicture(id: id, ground: _ground(ctx.d), tiles: tiles),
 );
 
-Opt _noneOpt(TabCtx ctx, String field, String? current) =>
+Opt<CharacterDesign> _noneOpt(TabCtx ctx, String field, String? current) =>
     Opt('None', withField(ctx.d, field, null), current == null);
 
 /// "Paint your own": the character wearing its painting, or a brush
 /// before there is one.
-Opt _ownOpt(TabCtx ctx, {required bool back}) {
+Opt<CharacterDesign> _ownOpt(TabCtx ctx, {required bool back}) {
   final d = ctx.d;
   return Opt(
     'Paint your own',

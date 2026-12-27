@@ -494,6 +494,35 @@ class _Arm {
     return d[(d.length * 0.6).floor()];
   }
 
+  /// How thick the fore arm (or the upper one) is along it, 0 at its top
+  /// joint and 1 at the next: the clothes on it with it.
+  double Function(double t) girth(
+    Node root,
+    Map<String, Matrix4> rest, {
+    bool upperArm = false,
+  }) {
+    final (from, to) = upperArm ? (upper, lower) : (lower, hand);
+    final a = rest[from.name]!.getTranslation();
+    final ab = rest[to.name]!.getTranslation() - a;
+    final skin = [
+      for (final p in _skinOf(root, from))
+        if ((p - a).dot(ab) / ab.length2 case final t when t > -0.2 && t < 1.2)
+          (t, (p - (a + ab * t)).length),
+    ];
+    final plain = 0.035 * l2 / 0.235;
+    if (skin.length < 6) return (_) => plain;
+    // (Each place by the skin near it, the nearest most.)
+    return (t) {
+      var sum = 0.0, weight = 0.0;
+      for (final (at, d) in skin) {
+        final w = math.exp(-math.pow((at - t) / 0.14, 2)) + 1e-6;
+        sum += d * w;
+        weight += w;
+      }
+      return sum / weight;
+    };
+  }
+
   /// The arm with its wrist at [wrist] (as near as it reaches), the elbow
   /// towards [pole], the hand turned by [turn] from how it hangs at rest.
   /// Returns the three joints' turns in the world, and how far the wrist
@@ -5169,19 +5198,50 @@ void _foldClose(
   final arms = {
     for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
   };
-  double frontAt(double x, double y) =>
-      _frontRay(root, arms, x, y, mid.z - 0.05 * size);
+  // (Kept to 4 mm: the search below asks for the same places many times.)
+  final fronts = <(int, int), double>{};
+  double frontAt(double x, double y) {
+    final step = 0.004 * size;
+    final kx = (x / step).round(), ky = (y / step).round();
+    return fronts[(kx, ky)] ??= _frontRay(
+      root,
+      arms,
+      kx * step,
+      ky * step,
+      mid.z - 0.05 * size,
+    );
+  }
+
   final jr = rest[body.name]!;
   final inv = Matrix4.inverted(jr);
   final turnBack = jr.getRotation()..transpose();
   final plan = <(_Arm, Vector3, Vector3, Vector3, Vector3)>[];
-  var under = sl; // (the left elbow, once it is known)
-  for (final (arm, over) in [(left, false), (right, true)]) {
+  // How thick the arms are, a place at a time: the fore arm from the elbow
+  // to the wrist, and the left one above its elbow.
+  final fore = [left.girth(root, rest), right.girth(root, rest)];
+  final above = left.girth(root, rest, upperArm: true);
+  // (Loose cloth gives under an arm lying on it: half of what a sleeve is
+  // thicker than the arm in it.)
+  final bare = 0.035 * size;
+  double pressed(double girth) =>
+      girth > bare ? bare + 0.5 * (girth - bare) : girth;
+  final palm = 0.016 * size, reach = 0.17 * (left.l1 + left.l2);
+
+  /// [arm]'s elbow (at the side, [tuck] in from it, [ahead] of its upper
+  /// arm forward; none if that lifts it off the body's side) and its
+  /// wrist: across the body, [up] over the elbow, brought forward until
+  /// [clear] all along.
+  (Vector3, Vector3)? laid(
+    _Arm arm,
+    double ahead,
+    double up,
+    bool Function(Vector3 p, double q) clear, {
+    double tuck = 0,
+  }) {
     final s = arm.sign;
     final shoulder = rest[arm.upper.name]!.getTranslation();
-    // The elbow: down at the side, forward by about a third of the arm.
-    final ex = mid.x + s * (half + 0.4 * r);
-    final ez = shoulder.z + (over ? 0.56 : 0.38) * arm.l1;
+    final ex = mid.x + s * (half + 0.4 * r - tuck);
+    final ez = shoulder.z + ahead * arm.l1;
     final ey =
         shoulder.y -
         math.sqrt(
@@ -5192,59 +5252,160 @@ void _foldClose(
                 math.pow(ez - shoulder.z, 2),
           ),
         );
+    if (shoulder.y - ey < 0.42 * (arm.l1 + arm.l2)) return null;
     final elbow = Vector3(ex, ey, ez);
-    // The wrist: across the body and a little up; the fore arm brought
-    // forward until it is clear all along.
-    final up = (over ? 0.05 : 0.03) * size;
-    var wz = ez - 0.06 * size;
-    var wrist = elbow;
     for (var k = 0; k < 40; k++) {
-      final dz = wz - ez;
+      final dz = (k * 0.006 - 0.06) * size;
       final dx = math.sqrt(math.max(0.0, arm.l2 * arm.l2 - dz * dz - up * up));
-      wrist = Vector3(ex - s * dx, ey + up, wz);
-      var clear = true;
-      for (var q = 0.35; q <= 1.0; q += 0.13) {
-        // (Over the other hand near the elbow, over its fore arm past the
-        // middle.)
-        final off = !over
-            ? 0.95 * r
-            : q < 0.55
-            ? 1.7 * r
-            : 2.7 * r;
-        final p = elbow + (wrist - elbow) * q;
-        for (final dy in [-0.6 * r, 0.6 * r]) {
-          if (p.z < frontAt(p.x, p.y + dy) + off) clear = false;
-        }
+      final way = Vector3(-s * dx, up, dz);
+      var free = true;
+      for (var q = 0.35; q <= 1.0 && free; q += 0.13) {
+        free = clear(elbow + way * q, q);
       }
-      if (clear) break;
-      wz += 0.006 * size;
+      if (free) return (elbow, elbow + way);
     }
-    // The left hand goes on along the fore arm, bent round the body; the
-    // right one bends down onto the left arm, above its elbow.
-    final fore = (wrist - elbow).normalized();
-    var fingers = (fore + Vector3(0, 0.2, -0.55))..normalize();
-    if (over) {
-      final onto = sl + (under - sl) * 0.7 + Vector3(0, 0, r);
-      fingers = (onto - wrist).normalized();
-      const most = 0.95;
-      final bend = math.acos(fore.dot(fingers).clamp(-1.0, 1.0));
-      if (bend > most) {
-        final side = (fingers - fore * fore.dot(fingers)).normalized();
-        fingers = fore * math.cos(most) + side * math.sin(most);
-      }
-    } else {
-      under = elbow;
-    }
-    final out = Vector3(-s * 0.45, 0, 1);
-    final back = (out - fingers * out.dot(fingers))..normalize();
+    return null;
+  }
+
+  void plans(_Arm arm, Vector3 wrist, Vector3 elbow, Vector3 to, Vector3 out) {
     plan.add((
       arm,
       inv.transformed3(wrist),
       inv.transformed3(elbow),
-      turnBack.transformed(fingers),
-      turnBack.transformed(back),
+      turnBack.transformed(to),
+      turnBack.transformed((out - to * out.dot(to))..normalize()),
     ));
   }
+
+  bool offBody(Vector3 p, double off) =>
+      p.z >= frontAt(p.x, p.y - 0.6 * r) + off &&
+      p.z >= frontAt(p.x, p.y + 0.6 * r) + off;
+
+  // The left arm lies on the ribs; the right one over it. How far forward
+  // each elbow is and how high the right wrist: what lays the right hand
+  // closest on the left arm, near the elbow, with the fore arm clear of
+  // the arm and the body under it. (Thick sleeves lie higher than bare
+  // arms; a set distance off the body left the hand in the air over them.)
+  ({
+    double cost,
+    (Vector3, Vector3) left,
+    (Vector3, Vector3) right,
+    Vector3 fingers,
+    Vector3 out,
+  })?
+  best;
+  for (final (leftAhead, leftUp) in [
+    for (final a in const [0.38, 0.46, 0.54]) ...[
+      (a, 0.03),
+      (a, 0.0),
+      (a, -0.03),
+    ],
+  ]) {
+    final low = laid(
+      left,
+      leftAhead,
+      leftUp * size,
+      (p, q) => offBody(p, 0.95 * pressed(fore[0](q))),
+    );
+    if (low == null) continue;
+    final (under, underWrist) = low;
+
+    // The left arm from the shoulder to the fingers: the nearest place on
+    // its middle to a point, and how thick it is there.
+    (Vector3, double) onLeft(Vector3 p) {
+      (Vector3, double) near(
+        Vector3 a,
+        Vector3 b,
+        double Function(double) girth,
+      ) {
+        final ab = b - a;
+        final t = ((p - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
+        return (a + ab * t, girth(t));
+      }
+
+      final u = near(sl, under, above), f = near(under, underWrist, fore[0]);
+      return (p - u.$1).length - u.$2 < (p - f.$1).length - f.$2 ? u : f;
+    }
+
+    // (Never lower than the left elbow: it lies over that arm.)
+    for (var ahead = leftAhead; ahead < 0.665; ahead += 0.06) {
+      for (final (up, tuck) in [
+        for (var up = -0.02; up < 0.11; up += 0.02)
+          for (final tuck in const [0.0, 0.025, 0.05]) (up, tuck * size),
+      ]) {
+        final at = laid(right, ahead, up * size, (p, q) {
+          final own = fore[1](q);
+          final (n, girth) = onLeft(p);
+          return p.z > n.z &&
+              (p - n).length >= 0.9 * (pressed(own) + pressed(girth)) &&
+              offBody(p, 0.9 * pressed(own));
+        }, tuck: tuck);
+        if (at == null) continue;
+        final (elbow, wrist) = at;
+        final way = (wrist - elbow).normalized();
+        var to = way;
+        for (var k = 0; k < 4; k++) {
+          final hand = wrist + to * reach;
+          final (n, girth) = onLeft(hand);
+          final onto = n + (hand - n).normalized() * (girth + palm);
+          to = (onto - wrist).normalized();
+          const most = 0.95;
+          final bend = math.acos(way.dot(to).clamp(-1.0, 1.0));
+          if (bend > most) {
+            final side = (to - way * way.dot(to)).normalized();
+            to = way * math.cos(most) + side * math.sin(most);
+          }
+        }
+        final hand = wrist + to * reach, tip = wrist + to * (reach * 1.9);
+        final (n, girth) = onLeft(hand);
+        final (tn, tipGirth) = onLeft(tip);
+        // (Over that arm, not under it: where they cross, and at the wrist.)
+        var sunk = 0.0;
+        for (final q in const [0.55, 0.7, 0.85, 1.0]) {
+          final p = elbow + (wrist - elbow) * q;
+          final (m, thick) = onLeft(p);
+          sunk = math.max(sunk, m.y + (q < 1 ? 0.0 : 0.5 * thick) - p.y);
+        }
+        final gap = (hand - n).length - girth - palm;
+        final inside = math.max(0.0, tipGirth - (tip - tn).length);
+        final chest = math.max(0.0, frontAt(hand.x, hand.y) + palm - hand.z);
+        final bend = math.acos(way.dot(to).clamp(-1.0, 1.0));
+        final cost =
+            gap.abs() +
+            inside +
+            sunk +
+            chest +
+            0.1 * tuck +
+            (0.02 * bend +
+                    0.04 * (ahead - 0.5).abs() +
+                    0.1 * (up - 0.05).abs() +
+                    0.04 * (leftAhead - 0.38) +
+                    0.1 * (0.03 - leftUp)) *
+                size;
+        if (best == null || cost < best.cost) {
+          best = (
+            cost: cost,
+            left: low,
+            right: at,
+            fingers: to,
+            out: (hand - n).normalized() + Vector3(-right.sign * 0.45, 0, 1),
+          );
+        }
+      }
+    }
+  }
+  if (best == null) return;
+  final (under, underWrist) = best.left;
+  // (Its hand goes on along the fore arm, bent round the body.)
+  final along = (underWrist - under).normalized();
+  plans(
+    left,
+    underWrist,
+    under,
+    (along + Vector3(0, 0.2, -0.55))..normalize(),
+    Vector3(-left.sign * 0.45, 0, 1),
+  );
+  plans(right, best.right.$2, best.right.$1, best.fingers, best.out);
   for (var i = 0; i < count; i++) {
     clip.apply(left.cu.times[i]);
     final w = _worlds(root);

@@ -8,7 +8,16 @@ import 'package:material_ui/material_ui.dart';
 
 import 'brush_clips.dart' show brushSizeOf;
 import 'catalog.dart';
-import 'catalog_wear.dart' show armourInGlassOf, steelOfGlass, wearsGlassArmour;
+import 'catalog_wear.dart'
+    show
+        armourInGlassOf,
+        ownLooksLikeFirstColourway,
+        partChannelLabel,
+        requiredChannels,
+        resetColours,
+        steelOfGlass,
+        wearing,
+        wearsGlassArmour;
 import 'controller.dart';
 import 'library.dart';
 import 'mood_preview.dart';
@@ -27,9 +36,57 @@ import 'tabs_wear.dart';
 part 'tabs_face.dart';
 part 'tabs_mood.dart';
 
+/// What the pages' rows need of the character on show, whichever creator
+/// it is made in ([D]: its design): how to change it, show an option on
+/// it, picture it, and what it wears in a slot in which colours.
+abstract class PageCtx<D> {
+  D get d;
+  void set(D next, {String? group});
+
+  /// Shows [d] on the big model without choosing it, until [endPreview].
+  void startPreview(D d);
+  void endPreview();
+
+  /// Why [next] cannot be chosen (null: it can).
+  String? blocked(D next);
+
+  /// A picture of [d], framed as [framing].
+  Widget picture(D d, Framing framing);
+
+  /// The parts [slot] can hold, the id of the one worn there (null:
+  /// none), and [d] with [id] there.
+  List<FacetPart> partsIn(PartSlot slot);
+  String? wornIn(PartSlot slot);
+  D wearingIn(PartSlot slot, String? id);
+
+  /// Whether [slot] can have nothing in it.
+  bool canBeBare(PartSlot slot) => true;
+
+  /// The colours chosen (for the clothes of [scope] alone).
+  Map<String, int> colours([String? scope]);
+
+  /// [d] with the colour [c] on the channel [ch] (null: its own again),
+  /// in the colourway [way], and with [part] in its own colours.
+  D withColour(String ch, int? c);
+  D withWay(FacetPart part, Colorway way, [String? scope]);
+  D withoutWays(FacetPart part);
+
+  /// Whether [ch] always has a colour chosen (it cannot be a part's own).
+  bool alwaysChosen(String ch) => false;
+
+  /// The colour [part] has on [ch] while none is chosen, where known.
+  int? ownColour(FacetPart part, String ch) => null;
+
+  /// What [part] calls its colour [ch].
+  String colourName(FacetPart part, String ch) => partChannelLabel(part, ch);
+
+  /// Whether [part] in its own colours looks like its first colourway.
+  bool ownIsFirstWay(FacetPart part) => false;
+}
+
 /// What a tab's page needs: the character, how to change it, the look
 /// its pictures are drawn in.
-class TabCtx {
+class TabCtx extends PageCtx<CharacterDesign> {
   TabCtx(
     this.controller,
     this.look, {
@@ -68,9 +125,47 @@ class TabCtx {
   final WeaponThumbs? weaponThumbs;
   final VoidCallback? onLockerWeapon;
 
+  @override
   CharacterDesign get d => controller.design;
+  @override
   void set(CharacterDesign next, {String? group}) =>
       controller.set(next, group: group);
+
+  @override
+  void startPreview(CharacterDesign d) => controller.startPreview(d);
+  @override
+  void endPreview() => controller.endPreview();
+  @override
+  String? blocked(CharacterDesign next) => blockedNote(controller.design, next);
+  @override
+  Widget picture(CharacterDesign d, Framing framing) =>
+      CharThumb(design: d, framing: framing, look: look);
+
+  @override
+  List<FacetPart> partsIn(PartSlot slot) => partsFor(d, slot);
+  @override
+  String? wornIn(PartSlot slot) => d.accessories[slot];
+  @override
+  CharacterDesign wearingIn(PartSlot slot, String? id) => wearing(d, slot, id);
+
+  @override
+  Map<String, int> colours([String? scope]) =>
+      scope == null ? d.colors : d.colorsIn(scope);
+  @override
+  CharacterDesign withColour(String ch, int? c) =>
+      c == null ? withoutColors(d, [ch]) : withColors(d, {ch: c});
+  @override
+  CharacterDesign withWay(FacetPart part, Colorway way, [String? scope]) =>
+      scope == null
+      ? withColorway(d, way)
+      : withScopedColors(d, scope, way.colors);
+  @override
+  CharacterDesign withoutWays(FacetPart part) => resetColours(d, part);
+  @override
+  bool alwaysChosen(String ch) => requiredChannels.contains(ch);
+  @override
+  bool ownIsFirstWay(FacetPart part) =>
+      ownLooksLikeFirstColourway.contains(part.id);
 }
 
 /// One page of a category: what it is called, where the camera goes for
@@ -152,7 +247,7 @@ final List<Category> categories = [
 // ------------------------------------------------------------ helpers
 
 /// An option of a row: what choosing it makes, and whether it is on.
-class Opt {
+class Opt<D> {
   const Opt(
     this.label,
     this.result,
@@ -162,7 +257,7 @@ class Opt {
     this.swatch,
   });
   final String label;
-  final CharacterDesign result;
+  final D result;
   final bool selected;
 
   /// A picture of its own (a print), in place of the character.
@@ -177,10 +272,10 @@ class Opt {
 /// opens a grid of pictures of the character wearing each ([framing]),
 /// and the cursor on a picture shows it on the big model. [pictures]
 /// false: a grid of names.
-ChoiceRow optRow(
-  TabCtx ctx,
+ChoiceRow optRow<D>(
+  PageCtx<D> ctx,
   String label,
-  List<Opt> opts, {
+  List<Opt<D>> opts, {
   Framing framing = Framing.full,
   bool pictures = true,
   String? group,
@@ -189,7 +284,7 @@ ChoiceRow optRow(
   String? help,
   String none = '—',
   ChoiceKind kind = ChoiceKind.one,
-  ValueChanged<Opt>? onPicked,
+  ValueChanged<Opt<D>>? onPicked,
 }) => ChoiceRow(
   label,
   [
@@ -201,17 +296,15 @@ ChoiceRow optRow(
         swatch: o.swatch,
         blocked: o.selected || kind != ChoiceKind.one
             ? null
-            : () => blockedNote(ctx.controller.design, o.result),
+            : () => ctx.blocked(o.result),
         pick: () {
           ctx.set(o.result, group: group);
           onPicked?.call(o);
         },
-        preview: () => ctx.controller.startPreview(o.result),
+        preview: () => ctx.startPreview(o.result),
         picture: !pictures
             ? null
-            : () =>
-                  o.art ??
-                  CharThumb(design: o.result, framing: framing, look: ctx.look),
+            : () => o.art ?? ctx.picture(o.result, framing),
       ),
   ],
   id: id,
@@ -219,17 +312,17 @@ ChoiceRow optRow(
   none: none,
   kind: kind,
   tile: tile,
-  endPreview: ctx.controller.endPreview,
+  endPreview: ctx.endPreview,
 );
 
 /// A row choosing a colour: [result] is the design with colour c (null:
 /// none).
-ColourRow colourRow(
-  TabCtx ctx,
+ColourRow colourRow<D>(
+  PageCtx<D> ctx,
   String label,
   int? value,
   List<(String, int)> palette,
-  CharacterDesign Function(int? c) result, {
+  D Function(int? c) result, {
   bool allowNone = false,
   String noneLabel = 'Auto',
   String? group,
@@ -250,8 +343,8 @@ ColourRow colourRow(
   id: id,
   help: help,
   onPick: (c) => ctx.set(result(c), group: group),
-  onPreview: (c) => ctx.controller.startPreview(result(c)),
-  endPreview: ctx.controller.endPreview,
+  onPreview: (c) => ctx.startPreview(result(c)),
+  endPreview: ctx.endPreview,
 );
 
 /// A row for one colour channel of the design.
@@ -292,8 +385,8 @@ ColourRow channelRow(
 );
 
 /// A row of ready-made colourings of [part] (null if it has none).
-ChoiceRow? colourwayRow(
-  TabCtx ctx,
+ChoiceRow? colourwayRow<D>(
+  PageCtx<D> ctx,
   FacetPart? part, {
   String label = 'Colourway',
   String? none,
@@ -302,7 +395,7 @@ ChoiceRow? colourwayRow(
   Set<String> skip = const {},
 }) {
   if (part == null || part.colorways.isEmpty) return null;
-  final set = scope == null ? ctx.d.colors : ctx.d.colorsIn(scope);
+  final set = ctx.colours(scope);
   // (A part that looks like its first colourway while nothing is set.)
   final own = ownIsFirst && !part.channels.any(set.containsKey);
   final now = own ? {...set, ...part.colorways.first.colors} : set;
@@ -322,9 +415,7 @@ ChoiceRow? colourwayRow(
       for (final c in ways)
         Opt(
           c.name,
-          scope == null
-              ? withColorway(ctx.d, c)
-              : withScopedColors(ctx.d, scope, c.colors),
+          ctx.withWay(part, c, scope),
           c.colors.entries.every((e) => now[e.key] == e.value),
           swatch: c.colors.values.firstOrNull,
         ),
@@ -452,7 +543,7 @@ CharacterDesign _withFace(CharacterDesign d, Map<String, Object?> changes) =>
 /// [piercing]: the one worn, kept when another plain style is picked
 /// (`style+piercing`; the style's own with it is the piercing's own
 /// style), so stepping away and back gives the same face.
-List<Opt> _featureOpts(
+List<Opt<CharacterDesign>> _featureOpts(
   TabCtx ctx,
   List<FaceFeature> list,
   String key,
@@ -932,7 +1023,8 @@ List<PageRow> _socks(TabCtx ctx) {
 
 /// The looks worked out last for each list, and for whom: checking them
 /// all takes too long to do at every redraw and press.
-final _outfitOpts = <List<Outfit>, (CharacterDesign, List<Opt>)>{};
+final _outfitOpts =
+    <List<Outfit>, (CharacterDesign, List<Opt<CharacterDesign>>)>{};
 
 PageRow _outfitRow(TabCtx ctx, String label, List<Outfit> list) {
   var known = _outfitOpts[list];
@@ -950,7 +1042,7 @@ PageRow _outfitRow(TabCtx ctx, String label, List<Outfit> list) {
 }
 
 /// The looks of [list] that [d] can wear.
-List<Opt> _outfitsFor(CharacterDesign d, List<Outfit> list) {
+List<Opt<CharacterDesign>> _outfitsFor(CharacterDesign d, List<Outfit> list) {
   bool wears(Outfit o) =>
       d.top == o.top &&
       d.bottom == o.bottom &&
@@ -968,7 +1060,7 @@ List<Opt> _outfitsFor(CharacterDesign d, List<Outfit> list) {
       if (n > most) most = n;
     }
   }
-  final opts = <Opt>[];
+  final opts = <Opt<CharacterDesign>>[];
   for (final o in list) {
     final r = o.on(d).copyWith(necklaces: d.necklaces);
     if (r.validate().isNotEmpty) continue;

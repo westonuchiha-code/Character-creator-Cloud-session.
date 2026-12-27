@@ -1,0 +1,212 @@
+/// The Character Creator (non-anime)'s Clothes pages: the Character
+/// Creator's own (tabs_wear.dart: a grid of pictures of the character
+/// wearing each part, its colourways, a row a colour), told what a
+/// realistic design wears. The parts are read from the registry
+/// (`FacetParts.lowIn`), so one added there shows here by itself.
+library;
+
+import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:engine3d/engine3d.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../catalog_wear.dart' show partChannelLabel, partChannels;
+import '../render.dart';
+import '../rows.dart';
+import '../tabs.dart';
+import '../tabs_wear.dart';
+import 'realistic_jobs.dart';
+
+/// One page of the clothes: a slot, or (null) the whole outfit.
+typedef RealisticWearPage = ({String label, PartSlot? slot, Framing framing});
+
+const realisticWearPages = <RealisticWearPage>[
+  (label: 'Outfit', slot: null, framing: Framing.full),
+  (label: 'Hair', slot: PartSlot.hair, framing: Framing.head),
+  (label: 'Top', slot: PartSlot.top, framing: Framing.torso),
+  (label: 'Bottoms', slot: PartSlot.bottom, framing: Framing.legs),
+  (label: 'Shoes', slot: PartSlot.shoes, framing: Framing.feet),
+  (label: 'Neck', slot: PartSlot.neck, framing: Framing.neck),
+  (label: 'Wrist', slot: PartSlot.wrists, framing: Framing.wrist),
+  (label: 'Underwear', slot: PartSlot.underpants, framing: Framing.hips),
+  (label: 'Bra', slot: PartSlot.bra, framing: Framing.torso),
+];
+
+/// [d] as [slot]'s page shows it: underwear without what is worn over it
+/// (that stays on the character).
+RealisticDesign uncovered(RealisticDesign d, PartSlot? slot) => switch (slot) {
+  PartSlot.underpants => d.copyWith(
+    clothes: {...d.clothes, 'top': LowWear.bare, 'bottom': LowWear.bare},
+  ),
+  PartSlot.bra => d.copyWith(clothes: {...d.clothes, 'top': LowWear.bare}),
+  _ => d,
+};
+
+/// What the shared pages need of a realistic design.
+class RealisticWearCtx extends PageCtx<RealisticDesign> {
+  RealisticWearCtx({
+    required this.design,
+    required this.slot,
+    required this.look,
+    required this.onSet,
+    required this.onPreview,
+  });
+  final RealisticDesign Function() design;
+
+  /// The page's slot (null: the outfit's page).
+  final PartSlot? slot;
+  final FacetLook look;
+  final ValueChanged<RealisticDesign> onSet;
+  final ValueChanged<RealisticDesign?> onPreview;
+
+  LowWear get _wear => d.wear!;
+
+  @override
+  RealisticDesign get d => design();
+  @override
+  void set(RealisticDesign next, {String? group}) => onSet(next);
+  @override
+  void startPreview(RealisticDesign d) => onPreview(d);
+  @override
+  void endPreview() => onPreview(null);
+  @override
+  String? blocked(RealisticDesign next) => null;
+
+  @override
+  Widget picture(RealisticDesign d, Framing framing) {
+    final shown = uncovered(d, slot);
+    // (Its name is not in the picture.)
+    final json = shown.copyWith(name: '').toJson();
+    return KeptPicture(
+      'realistic|${framing.name}|${look.name}|${jsonEncode(json)}',
+      (cache) => _draw(cache, shown, json, framing),
+    );
+  }
+
+  Future<ui.Image> _draw(
+    ThumbCache cache,
+    RealisticDesign d,
+    Map<String, Object?> json,
+    Framing framing,
+  ) async {
+    final glb = await runInBackground(realisticThumbJob, json);
+    return cache.inTurn(() async {
+      final model = await loadGltfModel(glb, name: 'picture');
+      for (final (name, side) in const [('upperArmL', 1), ('upperArmR', -1)]) {
+        model.node.find(name)?.rotation = Quaternion.axisAngle(
+          Vector3(0, 0, 1),
+          side * 24 * math.pi / 180,
+        );
+      }
+      return cache.drawn(model.node, d.spec, framing, look);
+    });
+  }
+
+  @override
+  List<FacetPart> partsIn(PartSlot slot) => FacetParts.lowIn(slot);
+  @override
+  String? wornIn(PartSlot slot) => _wear.at(slot)?.id;
+  @override
+  bool canBeBare(PartSlot slot) => !LowWear.neededOn(d.sex).contains(slot.name);
+
+  @override
+  RealisticDesign wearingIn(PartSlot slot, String? id) {
+    final next = id ?? LowWear.bare;
+    // (Back to the outfit's own: nothing to keep.)
+    final own = LowWear.outfitParts(d.outfit!, d.sex)[slot.name];
+    return d.copyWith(
+      clothes: {
+        for (final e in d.clothes.entries)
+          if (e.key != slot.name) e.key: e.value,
+        if (next != (own ?? LowWear.bare)) slot.name: next,
+      },
+    );
+  }
+
+  @override
+  Map<String, int> colours([String? scope]) => d.colors;
+  @override
+  RealisticDesign withColour(String ch, int? c) => d.copyWith(
+    colors: {
+      for (final e in d.colors.entries)
+        if (e.key != ch) e.key: e.value,
+      ch: ?c,
+    },
+  );
+  @override
+  RealisticDesign withWay(FacetPart part, Colorway way, [String? scope]) =>
+      _recoloured(part, way.colors);
+  @override
+  RealisticDesign withoutWays(FacetPart part) => _recoloured(part, const {});
+
+  RealisticDesign _recoloured(FacetPart part, Map<String, int> to) =>
+      d.copyWith(
+        colors: {
+          for (final e in d.colors.entries)
+            if (!part.channels.contains(e.key)) e.key: e.value,
+          ...to,
+        },
+      );
+
+  @override
+  int? ownColour(FacetPart part, String ch) => (part as LowPart).own[ch];
+  @override
+  String colourName(FacetPart part, String ch) =>
+      (part as LowPart).names[ch] ?? partChannelLabel(part, ch);
+  @override
+  bool ownIsFirstWay(FacetPart part) {
+    final own = (part as LowPart).own;
+    final way = part.colorways.firstOrNull;
+    return way != null &&
+        partChannels(part).every((c) => (way.colors[c] ?? own[c]) == own[c]);
+  }
+}
+
+/// The rows of [page].
+List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
+  final slot = page.slot;
+  if (slot == null) return _outfitRows(ctx);
+  final (row, worn) = slotRow(
+    ctx,
+    slot,
+    title: page.label,
+    framing: page.framing,
+    list: ctx.partsIn(slot),
+  );
+  return [
+    row,
+    if (slot == PartSlot.underpants || slot == PartSlot.bra)
+      NoteRow('Shown without the clothes over it. They stay on.'),
+    if (worn != null) ...partColourRows(ctx, worn),
+  ];
+}
+
+List<PageRow> _outfitRows(RealisticWearCtx ctx) {
+  final d = ctx.d;
+  final asMade = d.clothes.isEmpty && d.colors.isEmpty;
+  RealisticDesign whole(ROutfit o) =>
+      d.copyWith(outfit: () => o, clothes: const {}, colors: const {});
+  return [
+    optRow(
+      ctx,
+      'Outfit',
+      [
+        for (final o in ROutfit.values)
+          Opt(o.label, whole(o), asMade && d.outfit == o),
+      ],
+      framing: Framing.full,
+      none: 'Your mix (${d.outfit!.label})',
+    ),
+    if (!asMade)
+      ActionRow(
+        'Outfit as it comes',
+        icon: Icons.restart_alt,
+        run: (_) => ctx.set(whole(ctx.d.outfit!)),
+      ),
+  ];
+}

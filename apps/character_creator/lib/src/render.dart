@@ -484,6 +484,9 @@ enum Framing {
 
   /// Face on to the chest (painting a chest print).
   chest,
+
+  /// Waist to mid thigh (underwear).
+  hips,
 }
 
 /// How [f] frames [s]: the height looked at, the height of the view
@@ -511,6 +514,7 @@ enum Framing {
       0.42,
     ),
     Framing.legs => (s.legTopY * 0.5, s.legTopY * 1.25, -0.1, 0.42),
+    Framing.hips => (s.legTopY * 0.97, s.legTopY * 0.8, -0.05, 0.42),
     Framing.feet => (0.12, 0.62, -0.42, 0.65),
     // (Chin to stomach: a choker and a long chain both show.)
     Framing.neck => (
@@ -602,17 +606,17 @@ class ThumbCache {
     return i;
   }
 
-  /// The picture of [d] framed as [f], when it is ready.
-  Future<ui.Image>? request(CharacterDesign d, Framing f, FacetLook look) {
+  /// The picture kept as [key], when it is ready ([draw] makes it, with
+  /// this cache's renderer, in its turn).
+  Future<ui.Image>? request(String key, PictureMaker draw) {
     if (!enabled) return null;
-    final key = keyOf(d, f, look);
     final have = peek(key);
     if (have != null) return Future.value(have);
     final w = _waiting[key];
     if (w != null) {
       return w.done.future;
     }
-    final job = _Job(d, f, look);
+    final job = _Job(draw);
     _waiting[key] = job;
     _order.add(key);
     _pump();
@@ -643,7 +647,8 @@ class ThumbCache {
       if (job == null || job.started) continue;
       job.started = true;
       _running++;
-      _render(job)
+      job
+          .draw(this)
           .then(
             (img) {
               _done[key] = img;
@@ -666,42 +671,61 @@ class ThumbCache {
     }
   }
 
-  Future<ui.Image> _render(_Job j) async {
-    final model = await factory.build(j.design, j.look);
-    // (The preview comes first; pictures wait their turn.)
-    await GraphicsSafety.beforeThumb();
-    return GraphicsSafety.gpuWork(() => _draw(j, model));
+  /// The picture of a Character Creator character [d] framed as [f].
+  Future<ui.Image> character(
+    CharacterDesign d,
+    Framing f,
+    FacetLook look,
+  ) async {
+    final model = await factory.build(d, look);
+    return inTurn(() async {
+      final c = await instantiateFacet(model);
+      try {
+        relaxArms(c);
+        return await drawn(c.root, model.spec, f, look);
+      } finally {
+        c.dispose();
+      }
+    });
   }
 
-  Future<ui.Image> _draw(_Job j, FacetModel model) async {
-    final c = await instantiateFacet(model);
-    try {
-      relaxArms(c);
-      final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
-        ..root.add(c.root);
-      final img = await _renderer.renderImage(
-        scene,
-        frameCamera(model.spec, j.framing),
-        j.look.render.copyWith(
-          fog: false,
-          lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
-        ),
-        width: size,
-        height: size,
-      );
-      _renderer.clearCache();
-      return img;
-    } finally {
-      c.dispose();
-    }
+  /// [work] on the graphics card when it is a picture's turn (the preview
+  /// comes first).
+  Future<ui.Image> inTurn(Future<ui.Image> Function() work) async {
+    await GraphicsSafety.beforeThumb();
+    return GraphicsSafety.gpuWork(work);
+  }
+
+  /// [root], a body of [spec], framed as [f] on nothing.
+  Future<ui.Image> drawn(
+    Node root,
+    FacetSpec spec,
+    Framing f,
+    FacetLook look,
+  ) async {
+    final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
+      ..root.add(root);
+    final img = await _renderer.renderImage(
+      scene,
+      frameCamera(spec, f),
+      look.render.copyWith(
+        fog: false,
+        lowRes: GraphicsSafety.thumbLowRes(look, 120),
+      ),
+      width: size,
+      height: size,
+    );
+    _renderer.clearCache();
+    return img;
   }
 }
 
+/// Makes one picture for a [ThumbCache].
+typedef PictureMaker = Future<ui.Image> Function(ThumbCache cache);
+
 class _Job {
-  _Job(this.design, this.framing, this.look);
-  final CharacterDesign design;
-  final Framing framing;
-  final FacetLook look;
+  _Job(this.draw);
+  final PictureMaker draw;
   final done = Completer<ui.Image>();
   bool started = false;
 }
@@ -733,7 +757,7 @@ class Studio extends InheritedWidget {
 
 /// A picture of [design] framed as [framing]; the last picture stays up
 /// while a new one is made.
-class CharThumb extends StatefulWidget {
+class CharThumb extends StatelessWidget {
   const CharThumb({
     super.key,
     required this.design,
@@ -745,10 +769,24 @@ class CharThumb extends StatefulWidget {
   final FacetLook look;
 
   @override
-  State<CharThumb> createState() => _ThumbState();
+  Widget build(BuildContext context) => KeptPicture(
+    ThumbCache.keyOf(design, framing, look),
+    (cache) => cache.character(design, framing, look),
+  );
 }
 
-class _ThumbState extends State<CharThumb> {
+/// The picture the shared [ThumbCache] keeps as [name], made by [draw]
+/// when it is first asked for.
+class KeptPicture extends StatefulWidget {
+  const KeptPicture(this.name, this.draw, {super.key});
+  final String name;
+  final PictureMaker draw;
+
+  @override
+  State<KeptPicture> createState() => _ThumbState();
+}
+
+class _ThumbState extends State<KeptPicture> {
   ui.Image? _image;
   String? _key;
   ThumbCache? _cache;
@@ -760,14 +798,14 @@ class _ThumbState extends State<CharThumb> {
   }
 
   @override
-  void didUpdateWidget(CharThumb old) {
+  void didUpdateWidget(KeptPicture old) {
     super.didUpdateWidget(old);
     _ask();
   }
 
   void _ask() {
     final cache = _cache = Studio.of(context).thumbs;
-    final key = ThumbCache.keyOf(widget.design, widget.framing, widget.look);
+    final key = widget.name;
     if (key == _key) return;
     if (_key != null) cache.cancel(_key!);
     _key = key;
@@ -776,7 +814,7 @@ class _ThumbState extends State<CharThumb> {
       _image = have;
       return;
     }
-    cache.request(widget.design, widget.framing, widget.look)?.then((img) {
+    cache.request(key, widget.draw)?.then((img) {
       if (mounted && _key == key) setState(() => _image = img);
     }, onError: (Object _) {});
   }

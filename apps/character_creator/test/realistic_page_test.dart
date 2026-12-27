@@ -13,7 +13,10 @@ import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/realistic/realistic_home.dart';
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_creator/src/realistic/realistic_stage.dart';
+import 'package:character_creator/src/realistic/realistic_wear.dart';
 import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/row_panel.dart';
+import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
@@ -108,7 +111,7 @@ void main() {
         await real(100);
       }
       expect(stage.busy, isFalse, reason: 'the preview was not built');
-      expect(identical(stage.built, page.shown), isTrue);
+      expect(identical(stage.built, page.seen), isTrue);
     }
 
     // The preview is the exported file read back: it carries the design.
@@ -122,6 +125,7 @@ void main() {
     // Every page has rows; every slider row moves its value both ways
     // and comes back.
     for (var p = 0; p < realisticPages.length; p++) {
+      if (realisticPages[p] == 'Clothes') continue;
       expect(page.rowsOf(p), isNotEmpty, reason: realisticPages[p]);
     }
     expect(page.shown.sex, RealisticSex.male);
@@ -182,25 +186,97 @@ void main() {
       jsonEncode(made.toJson()),
     );
 
-    // The clothes: every row changes what is worn and comes back; an
-    // outfit goes on whole and stays on through a change of body.
+    // The clothes: the Character Creator's own pages. On each, every row
+    // changes what is worn and comes back, every part there is can be
+    // picked, and the triggers go to the next.
     page.selectPage(realisticPages.indexOf('Clothes'));
     await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byType(RealisticHome),
+        matching: find.byType(RowPanel),
+      ),
+      findsOneWidget,
+    );
     final before = page.shown;
-    for (var i = 1; i < page.rows.length - 1; i++) {
-      page.moveTo(i);
-      final label = page.rows[i].label;
-      final was = page.shown.wear!.paintKey;
-      final value = page.rows[i].value!();
-      await pad(PadButton.right);
-      expect(page.shown.wear!.paintKey, isNot(was), reason: label);
-      expect(page.rows[i].label, label);
-      await pad(PadButton.left);
-      expect(page.rows[i].value!(), value, reason: label);
-      page.set(before);
-      await tester.pump();
+    for (final (n, wear) in realisticWearPages.indexed) {
+      expect(page.wearPage, n);
+      final slot = wear.slot;
+      final rows = page.wearRows();
+      if (slot != null) {
+        final names = [
+          for (final c in (rows.first as ChoiceRow).choices) c.label,
+        ];
+        for (final p in FacetParts.lowIn(slot)) {
+          expect(names, contains(p.label), reason: wear.label);
+        }
+        expect(
+          names.contains('None'),
+          !LowWear.neededOn(before.sex).contains(slot.name),
+          reason: wear.label,
+        );
+      }
+      for (var i = 0; i < rows.length; i++) {
+        if (!rows[i].steps) continue;
+        final label = '${wear.label}: ${rows[i].label}';
+        final was = page.shown.wear!.paintKey;
+        page.nav.stepRow(page.wearRows(), i, 1);
+        await tester.pump();
+        expect(page.shown.wear!.paintKey, isNot(was), reason: label);
+        page.set(before);
+        await tester.pump();
+        page.nav.stepRow(page.wearRows(), i, -1);
+        await tester.pump();
+        expect(page.shown.wear!.paintKey, isNot(was), reason: label);
+        page.set(before);
+        await tester.pump();
+      }
+      await pad(PadButton.r2);
     }
-    page.moveTo(0);
+    expect(page.wearPage, 0);
+
+    // A opens the grid of pictures; the cursor on one shows it on the big
+    // model alone, B puts the model back, A chooses.
+    page.selectWear(realisticWearPages.indexWhere((p) => p.label == 'Bottoms'));
+    await tester.pump();
+    page.nav.setCursor(page.wearRows(), 0);
+    await pad(PadButton.south);
+    expect(page.nav.layer, isA<GridLayer>());
+    expect(find.byType(KeptPicture), findsWidgets);
+    await pad(PadButton.right);
+    expect(page.shown, same(before));
+    final looked = page.seen.wear!.at(PartSlot.bottom)!.id;
+    expect(looked, isNot(before.wear!.at(PartSlot.bottom)!.id));
+    await pad(PadButton.east);
+    expect(page.nav.layer, isNull);
+    expect(page.seen, same(before));
+    await pad(PadButton.south);
+    await pad(PadButton.right);
+    await pad(PadButton.south);
+    expect(page.nav.layer, isNull);
+    expect(page.shown.wear!.at(PartSlot.bottom)!.id, looked);
+    // Its colour, changed and reset.
+    final own = page.shown.wear!.paintKey;
+    final ch = page.shown.wear!.at(PartSlot.bottom)!.channels.first;
+    int rowOf(String id) => page.wearRows().indexWhere((r) => r.id == id);
+    page.nav.stepRow(page.wearRows(), rowOf('colour:$ch'), 1);
+    expect(page.shown.wear!.paintKey, isNot(own));
+    await tester.pump();
+    page.nav.setCursor(page.wearRows(), rowOf('Reset colours'));
+    await pad(PadButton.south);
+    expect(page.shown.wear!.paintKey, own);
+    // Underwear is seen without the clothes over it; they stay on.
+    page.selectWear(
+      realisticWearPages.indexWhere((p) => p.label == 'Underwear'),
+    );
+    await tester.pump();
+    expect(page.seen.wear!.at(PartSlot.bottom), isNull);
+    expect(page.shown.wear!.at(PartSlot.bottom)!.id, looked);
+    page.set(before);
+    page.selectWear(0);
+    await tester.pump();
+
+    // An outfit goes on whole and stays on through a change of body.
     for (var i = 0; i < 4 && page.shown.outfit != ROutfit.stripedTee; i++) {
       await pad(PadButton.right);
     }
