@@ -10,6 +10,8 @@ import 'package:character_kit/facet.dart' show clearTint, clearTints;
 import 'bodies/bodies.dart';
 import 'body_mounts.dart';
 import 'damage/damage.dart' show damageProblems, repairDamage;
+import 'parts/armour.dart'
+    show armourColourChannel, armourColourStart, armourSlots;
 import 'parts/tyres.dart' show repairTyres, tyreProblems;
 import 'design.dart';
 import 'lights.dart';
@@ -260,6 +262,7 @@ abstract final class CarKit {
     // an area of their own, so that shuffling the front, the sides or
     // the roof never turns a car into one.)
     CarArea('special', 'Show and work parts', 'full'),
+    CarArea('armour', 'Armour', 'full'),
     CarArea('wheels', 'Wheels', 'wheel'),
     CarArea('interior', 'Interior', 'cabin'),
     CarArea('engine', 'Engine', 'engine'),
@@ -315,6 +318,7 @@ abstract final class CarKit {
     bulletSlot,
     ...insideSlots,
     ...weaponSlots,
+    ...armourSlots,
   ];
 
   /// What cuts into the shell (parts/shell_cuts.dart): on every body,
@@ -2178,6 +2182,13 @@ abstract final class CarKit {
       0xFFFF4FA0, 0xFFFFD42A, 0xFF2AD0C8, 0xFFFF7A1E, 0xFF7ADC3C, //
       0xFF8A5CF0, 0xFF3C7CF4, 0xFFE8322C, 0xFFFFFFFF, 0xFF33343A,
     ], area: 'livery'),
+    CarChannel(
+      armourColourChannel,
+      'Armour colour',
+      armourColourStart,
+      _patternSwatches,
+      area: 'armour',
+    ),
   ];
 
   static const _beaconSwatches = [
@@ -2835,8 +2846,12 @@ abstract final class CarKit {
     if (area == null || channels.any((c) => c.area == area)) {
       final colors = {...out.colors};
       for (final c in channels) {
-        // (Everything: not the weapons', which it leaves alone.)
-        if (area == null ? c.area == 'weapons' : c.area != area) continue;
+        // (Everything: not the weapons' or the armour's, left alone.)
+        if (area == null
+            ? c.area == 'weapons' || c.area == 'armour'
+            : c.area != area) {
+          continue;
+        }
         colors[c.id] = c.swatches[r.nextInt(c.swatches.length)];
       }
       out = out.copyWith(colors: colors);

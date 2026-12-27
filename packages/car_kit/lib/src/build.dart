@@ -26,6 +26,8 @@ import 'paint/tiles.dart' show mix;
 import 'parts/aero.dart';
 import 'parts/aero_build.dart';
 import 'parts/aero_paint.dart';
+import 'parts/armour.dart' show ArmourSpec, WheelArmour, isWholeArmour;
+import 'parts/armour_build.dart' show buildArmour, paintWheelArmour;
 import 'parts/back_fit.dart';
 import 'parts/back_fit_build.dart';
 import 'parts/back_fit_paint.dart';
@@ -208,6 +210,34 @@ CarModel _build(CarDesign d, bool fit) {
   // The front plate stands on the bumper that is fitted: before a face
   // that comes further forward than the stock one, never sunk in it.
   _seatFrontPlate(shell, kitPieces);
+  // The armour: laid on the car as it now stands, over what is fitted
+  // (parts/armour_build.dart).
+  final armour = ArmourSpec.of(r);
+  final (armourPieces, movedPlates, replaced) = buildArmour(
+    armour,
+    body: body.id,
+    shell: shell,
+    kit: kitPieces,
+    parts: {for (final p in damagePartsFor(r)) p.id},
+    coat: _coat(r),
+    ride: wheels.ride,
+  );
+  kitPieces.addAll(armourPieces);
+  // (The number plates on the ram or the girders, where they are seen;
+  // the panels a whole door, bonnet or bumper takes the place of.)
+  for (final p in movedPlates) {
+    shell[shell.indexWhere((q) => q.name == p.name)] = p;
+  }
+  for (final list in [shell, kitPieces]) {
+    for (var i = list.length - 1; i >= 0; i--) {
+      if (!replaced.containsKey(list[i])) continue;
+      if (replaced[list[i]] case final left?) {
+        list[i] = left;
+      } else {
+        list.removeAt(i);
+      }
+    }
+  }
   // The finish's answer to the light, baked into the painted faces'
   // colours (a grey box keeps its plain grey).
   if (modelled != null) {
@@ -248,6 +278,9 @@ CarModel _build(CarDesign d, bool fit) {
     },
     caliper: col('caliper'),
   );
+  if (armour.wheels != WheelArmour.none) {
+    paintWheelArmour(page, armour.metals['armourWheelsMetal']!, _coat(r));
+  }
   if (livery.wear == Wear.barnFind) {
     paintWheelRust(page, wheels.radius, wheels.rimRadius);
   }
@@ -297,7 +330,7 @@ CarModel _build(CarDesign d, bool fit) {
   final theatrePieces = buildTheatre(
     theatre,
     mounts,
-    body: shell,
+    body: [...shell, ...armourPieces.where((p) => isWholeArmour(p.name))],
     box: back.place != null && backFit == BackFit.shopBox
         ? ShopBoxPlan.of(mounts)
         : null,

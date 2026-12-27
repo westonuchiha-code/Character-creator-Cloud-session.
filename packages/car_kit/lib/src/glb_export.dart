@@ -40,6 +40,7 @@ import 'fit_markers.dart';
 import 'racing_seats.dart';
 import 'lights.dart';
 import 'mounts.dart' show ArchMount;
+import 'parts/armour.dart' show TyreArmour, WheelArmour, armourGameData;
 import 'parts/bed_gear.dart';
 import 'parts/shell_cuts.dart';
 import 'parts/shell_cuts_build.dart' show isShellCutPiece;
@@ -159,6 +160,7 @@ Uint8List exportCarGlb(
   FacetLook look = FacetLook.ps1,
   bool damage = true,
 }) {
+  m.keepPictures();
   final data = BytesBuilder(copy: false);
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
@@ -692,7 +694,7 @@ Uint8List exportCarGlb(
           'axis': 'X',
           'steer': p.kingpin != null,
           'radius': _round(tyreStates.radius(p) ?? (b[4] - b[1]) / 2),
-          'width': _round(b[5] - b[2]),
+          'width': _round(tyreStates.width(p) ?? b[5] - b[2]),
           'drive': wheelDriven == 'all' || p.name.split('.')[1] == wheelDriven,
           'tyre': tyre.name,
           'tread': tyre.tread.id,
@@ -1043,6 +1045,7 @@ Uint8List exportCarGlb(
           into: (w) => weaponInto(m, w),
         ),
       'lampParts': ?_lampParts(m),
+      'armour': ?armourGameData(m),
       // What stands on the bed, or a car's boot or roof's back: which,
       // where, its nodes, the work box's sides that open (EXPORTS.md,
       // Cars: Bed parts).
@@ -1650,9 +1653,9 @@ class _TyreExport {
       // (Measured on the tyre whole, whatever state it is in now.)
       final whole = [
         for (final p
-            in now == TyreState.good
+            in now == TyreState.good && identical(plain, w)
                 ? m.pieces.where((p) => tyrePieceOf(p.name) == (id, now))
-                : wheelStatePieces(w, a, TyreState.good))
+                : wheelStatePieces(plain, a, TyreState.good))
           if (p.wheel) p,
       ];
       final room = wheelRoom(whole, m.pieces);
@@ -1688,6 +1691,18 @@ class _TyreExport {
   final CarModel m;
   final bool every;
   late final WheelSpec w = WheelSpec.of(m.design, m.body);
+
+  /// The same without studs, spikes or covers: what its size and its room are
+  /// measured on.
+  late final WheelSpec plain =
+      w.armour == TyreArmour.none && w.cover == WheelArmour.none
+      ? w
+      : WheelSpec.of(
+          m.design
+              .withPart(TyreArmour.slot, 'none')
+              .withPart(WheelArmour.slot, 'none'),
+          m.body,
+        );
   late final Map<TyreState, double> drops = tyreDrops(w);
   final wheels = <String, Object?>{};
   final _reach = <String, double>{};
@@ -1706,6 +1721,16 @@ class _TyreExport {
 
   /// The hub's height off the road at [s] (its rolling radius).
   double rolling(TyreState s) => w.reach - drops[s]!;
+
+  /// A studded or spiked wheel's width without them (null: any other
+  /// piece's is its own).
+  double? width(CarPiece p) {
+    final t = tyrePieceOf(p.name);
+    if (t == null || !p.wheel || identical(plain, w)) return null;
+    final a = m.mounts.arches.firstWhere((a) => wheelIdOf(a) == t.$1);
+    final b = wheelStatePieces(plain, a, t.$2).first.mesh.bounds;
+    return b[5] - b[2];
+  }
 
   /// A wheel's rolling radius at its state (null: not a wheel's piece).
   double? radius(CarPiece p) {

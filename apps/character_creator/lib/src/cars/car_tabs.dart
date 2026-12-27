@@ -297,6 +297,84 @@ final List<CarCategory> carCategories = [
     ],
     const ['special'],
   ),
+  // Plates, mesh, bars, a ram, studs (EXPORTS.md, Cars: Armour).
+  CarCategory(
+    'armour',
+    'Armour',
+    Icons.shield_outlined,
+    [
+      CarPage(
+        'Sets',
+        'full',
+        (c) => [
+          NoteRow(
+            'A set fills every row of the Armour pages; change any of them '
+            'after.',
+          ),
+          for (final v in armourSets)
+            ActionRow(
+              v.label,
+              id: 'armour:set:${v.id}',
+              icon: Icons.shield_outlined,
+              value: 'Grade ${v.grade}',
+              help: v.note,
+              run: (_) => c.set(v.applyTo(c.d), group: 'armour set'),
+            ),
+          ActionRow(
+            'Take all armour off',
+            id: 'armour:set:none',
+            icon: Icons.remove_moderator_outlined,
+            enabled: !ArmourSpec.of(c.d).isEmpty,
+            run: (_) => c.set(
+              c.d.copyWith(
+                parts: {
+                  ...c.d.parts,
+                  for (final s in armourSlots)
+                    if (s.options.first.id == 'none') s.id: 'none',
+                },
+              ),
+              group: 'armour set',
+            ),
+          ),
+        ],
+      ),
+      CarPage(
+        'Panels',
+        'full',
+        (c) => [
+          ?_slot(c, 'armourDoors', 'side'),
+          ?_slot(c, 'armourBonnet', 'front'),
+          if (BonnetArmour.of(c.d) == BonnetArmour.shields)
+            ?_slot(c, 'armourArms', 'front'),
+          ?_slot(c, 'armourBumpers', 'full'),
+          ?_slot(c, 'armourRam', 'front'),
+          ?_slot(c, 'armourTyres', 'side'),
+          ?_slot(c, 'armourWheels', 'side'),
+        ],
+      ),
+      CarPage(
+        'Windows',
+        'full',
+        (c) => [
+          ?_slot(c, 'armourScreen', 'front'),
+          ?_slot(c, 'armourSides', 'side'),
+          ?_slot(c, 'armourRear', 'back'),
+        ],
+      ),
+      CarPage(
+        'Materials',
+        'full',
+        (c) => [
+          ?_slot(c, 'armourFinish', 'full'),
+          ?_slot(c, 'armourTrim', 'full'),
+          ?_slot(c, 'armourColour', 'full'),
+          ..._colours(c, const [armourColourChannel]),
+          for (final id in armourMetalSlots.keys) ?_slot(c, id, 'full'),
+        ],
+      ),
+    ],
+    const ['armour'],
+  ),
   // A taxi's sign and meter, a patrol car's lights; the doors' crest
   // (EXPORTS.md, Cars: Taxi and patrol parts).
   CarCategory(
@@ -814,6 +892,9 @@ bool carColourShows(CarDesign d, String id) => switch (id) {
     WrapStyle.mural,
   }.contains(WrapStyle.of(d)),
   'paint2' => TwoTone.of(d) != TwoTone.mono,
+  armourColourChannel =>
+    ArmourMetal.of(d, 'armourDoorsMetal').colour != null &&
+        !ArmourSpec.of(d).isEmpty,
   'trim' => TrimStyle.of(d) == TrimStyle.plastic,
   // (Chrome, gold and gunmetal are the metal's own colour.)
   'rim' || 'rimRear' => const {

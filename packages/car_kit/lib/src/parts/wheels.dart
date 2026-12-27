@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 import 'package:skid_kit/skid_kit.dart' show TreadPattern, treadOfCarTyre;
 
+import 'armour.dart' show TyreArmour, WheelArmour;
 import '../bodies/body.dart';
 import '../design.dart';
 import '../geometry.dart';
@@ -275,6 +276,8 @@ class WheelSpec {
     required this.radius,
     this.rimFront,
     this.rimRear,
+    this.armour = TyreArmour.none,
+    this.cover = WheelArmour.none,
   });
 
   /// [d]'s wheels on [b].
@@ -320,6 +323,8 @@ class WheelSpec {
       // (Rear rims in a colour of their own: paint/rim_split.dart.)
       rimFront: split ? d.colors['rim'] ?? 0xFFC4C8CC : null,
       rimRear: split ? d.colors[RimSplit.channel] ?? 0xFFE8742A : null,
+      armour: TyreArmour.of(d),
+      cover: WheelArmour.of(d),
     );
   }
 
@@ -332,6 +337,12 @@ class WheelSpec {
       finish == RimFinish.polishedLip ||
       (finish == RimFinish.painted &&
           (rim == RimStyle.deepDish || rim == RimStyle.mesh));
+
+  /// Studs in its tyre, a spike at its hub (parts/armour.dart).
+  final TyreArmour armour;
+
+  /// What covers its rim (the same).
+  final WheelArmour cover;
 
   final RimStyle rim;
   final RimFinish finish;
@@ -754,6 +765,11 @@ const flatTyreSides = 24;
 Mesh flatTyreMesh(WheelSpec w, double sign) =>
     (_Wheel(w, sign)..flat()).f.build();
 
+/// Where the page has the wheel covers' two metals, on a car with them
+/// (room that is free on any other).
+final coverTile = Tex(Atlas.free[0].x, Atlas.free[0].y, 38, 6);
+final coverRim = Tex(Atlas.free[0].x + 38, Atlas.free[0].y, 26, 6);
+
 class _Wheel {
   _Wheel(this.w, this.sign) : polar = Mapped(wheelPolar(w.radius));
   final WheelSpec w;
@@ -824,6 +840,8 @@ class _Wheel {
         bare();
     }
     rim();
+    final z = w.cover == WheelArmour.none ? w.zFace : cover(state);
+    if (w.armour.spiked) hubSpike(z);
     return f.build();
   }
 
@@ -970,6 +988,24 @@ class _Wheel {
         }
       }
     }
+    // Its studs, but where it lies on the road.
+    if (!w.armour.studded) return;
+    for (var i = 0; i < nf; i += 2) {
+      final m = 2 * math.pi * (i + 0.5) / nf;
+      if (math.sin(m) < -0.62) continue;
+      final o = p(math.cos(m), math.sin(m), 0);
+      for (final t in const [0.15, 0.5, 0.85]) {
+        final a = (point(i, 0, -1) + point(i + 1, 0, -1)) / 2.0;
+        final b = (point(i, 0, 1) + point(i + 1, 0, 1)) / 2.0;
+        stud(a + (b - a) * t, o, 0.009, 0.012);
+      }
+      final c = (point(i, 1, 1) + point(i + 1, 1, 1)) / 2.0;
+      final d = (point(i, 2, 1) + point(i + 1, 2, 1)) / 2.0;
+      final u = point(i + 1, 1, 1) - point(i, 1, 1);
+      var out = u.cross(d - c).normalized();
+      if (out.dot(p(0, 0, 1)) < 0) out = -out;
+      stud(c + (d - c) * 0.35, out, 0.014, 0.015);
+    }
   }
 
   void tyre() {
@@ -1050,6 +1086,167 @@ class _Wheel {
     band(r - wall, th, w.rimRadius, w.zLip, polar, 0, 1);
     band(r - wall, -th, w.rimRadius, -w.zLip, polar, 0, -1);
     fan(w.rimRadius, -w.zLip, -w.zLip, hidden, -1);
+    if (w.armour.studded) studs();
+  }
+
+  static final steel = Fitted(Atlas.chrome, density: 200);
+
+  /// A stud at [c], out along [o]: a four-sided point, [r] at its foot.
+  void stud(Vector3 c, Vector3 o, double high, double r) {
+    var s = o.cross(p(0, 0, 1));
+    if (s.length < 0.1) s = o.cross(Vector3(1, 0, 0));
+    s.normalize();
+    final t = o.cross(s).normalized();
+    final q = [c + s * r, c + t * r, c - s * r, c - t * r];
+    for (var i = 0; i < 4; i++) {
+      final a = q[i], b = q[(i + 1) % 4];
+      f.face([a, b, c + o * high], steel, toward: (a + b) / 2.0 - c + o * r);
+    }
+  }
+
+  /// Studs all round the tyre: across the middle of each of its flat
+  /// treads and on its outer shoulder. None reaches past the tread's
+  /// corners: the wheel stands and turns as it did.
+  void studs() {
+    final r = w.radius, th = w.treadH, edge = w.shoulder;
+    final mid = math.cos(math.pi / n);
+    for (var i = 0; i < n; i++) {
+      final a = 2 * math.pi * (i + 0.5) / n;
+      final low = w.tyre.chunky && i.isOdd ? 0.009 : 0.0;
+      final o = p(math.cos(a), math.sin(a), 0);
+      final across = p(-math.sin(a), math.cos(a), 0);
+      final foot = (r - low) * mid;
+      final high = math.min(0.012, r * (1 - mid) - 0.0005);
+      for (final (z, x) in const [(-0.72, 0.0), (0.0, 0.4), (0.72, 0.0)]) {
+        final side = across * (x * r * 0.26);
+        stud(o * foot + side + p(0, 0, z * (th - edge)), o, high, 0.012);
+      }
+      // (On the sidewall under the shoulder, looking out.)
+      const wall = WheelSpec.shoulderDrop;
+      final zr = (r - wall) * 0.82 + w.rimRadius * 0.18;
+      final z = th + (w.zLip - th) * 0.18;
+      stud(o * (zr * mid) + p(0, 0, z), p(0, 0, 1), 0.014, 0.015);
+    }
+  }
+
+  /// The armour's two metals on the wheels' part of the page (painted
+  /// there by `paintWheelArmour`, only on a car with covers).
+  static final coverMetal = Fitted(coverTile, density: 110);
+  static final coverTrim = Fitted(coverRim, density: 110);
+
+  /// A disc bolted over the rim, or a round shield with its boss: just
+  /// off the rim's lip, inside the tyre's bead. Returns how far out its
+  /// middle is.
+  double cover(TyreState state) {
+    const s = 12;
+    final shield = w.cover == WheelArmour.shields;
+    // (A bare rim meets the road on its flanges, not on the shield.)
+    final over = state == TyreState.rim ? 0.99 : 1.02;
+    final r = w.rimRadius * (shield ? over : 0.97);
+    final z0 = math.max(math.max(w.zLip, w.zFace + 0.02), w.treadH - 0.01);
+    // Its rings: (radius, how far out), from the edge in.
+    final rings = shield
+        ? [
+            (r, z0 + 0.004),
+            (r, z0 + 0.016),
+            (r * 0.9, z0 + 0.021),
+            (r * 0.84, z0 + 0.014),
+            (r * 0.55, z0 + 0.034),
+            (r * 0.3, z0 + 0.042),
+          ]
+        : [
+            (r, z0 + 0.004),
+            (r, z0 + 0.016),
+            (r * 0.7, z0 + 0.018),
+            (r * 0.66, z0 + 0.028),
+            (r * 0.34, z0 + 0.03),
+          ];
+    for (var k = 0; k + 1 < rings.length; k++) {
+      final (ra, za) = rings[k];
+      final (rb, zb) = rings[k + 1];
+      for (var i = 0; i < s; i++) {
+        final a = 2 * math.pi * (i + 0.5) / s;
+        final o = p(math.cos(a), math.sin(a), 0);
+        final trim = shield ? k < 3 : k == 0 || k == 2;
+        f.face(
+          [
+            at(i, ra, za, s),
+            at(i + 1, ra, za, s),
+            at(i + 1, rb, zb, s),
+            at(i, rb, zb, s),
+          ],
+          trim ? coverTrim : coverMetal,
+          toward: k == 0 ? o : p(0, 0, 1) + o * 0.05,
+        );
+      }
+    }
+    // The boss, or a cap; bolts round it.
+    final (ri, zi) = rings.last;
+    final high = shield ? 0.03 : 0.012;
+    for (var i = 0; i < s; i++) {
+      final a = 2 * math.pi * (i + 0.5) / s;
+      final o = p(math.cos(a), math.sin(a), 0);
+      f
+        ..face(
+          [
+            at(i, ri, zi, s),
+            at(i + 1, ri, zi, s),
+            at(i + 1, ri * 0.7, zi + high * 0.75, s),
+            at(i, ri * 0.7, zi + high * 0.75, s),
+          ],
+          coverTrim,
+          toward: o + p(0, 0, 0.3),
+        )
+        ..face(
+          [
+            at(i, ri * 0.7, zi + high * 0.75, s),
+            at(i + 1, ri * 0.7, zi + high * 0.75, s),
+            p(0, 0, zi + high),
+          ],
+          coverTrim,
+          toward: p(0, 0, 1),
+        );
+    }
+    final bolts = shield ? 6 : 8;
+    final (rb, zb) = shield ? (r * 0.95, z0 + 0.019) : (r * 0.85, z0 + 0.0175);
+    for (var i = 0; i < bolts; i++) {
+      final a = 2 * math.pi * (i + 0.25) / bolts;
+      stud(
+        p(rb * math.cos(a), rb * math.sin(a), zb),
+        p(0, 0, 1),
+        shield ? 0.008 : 0.014,
+        shield ? 0.009 : 0.017,
+      );
+    }
+    return zi + high;
+  }
+
+  /// A long spike out of the hub, on a collar.
+  void hubSpike(double from) {
+    const s = 8;
+    final z0 = from + 0.002;
+    final tip = math.max(math.max(w.treadH, w.zLip), from) + 0.085;
+    const foot = 0.05, neck = 0.032;
+    final zn = z0 + 0.022;
+    for (var i = 0; i < s; i++) {
+      final a = 2 * math.pi * (i + 0.5) / s;
+      final o = p(math.cos(a), math.sin(a), 0);
+      f.face(
+        [
+          at(i, foot, z0, s),
+          at(i + 1, foot, z0, s),
+          at(i + 1, neck, zn, s),
+          at(i, neck, zn, s),
+        ],
+        steel,
+        toward: o + p(0, 0, 1),
+      );
+      f.face(
+        [at(i, neck, zn, s), at(i + 1, neck, zn, s), p(0, 0, tip)],
+        steel,
+        toward: o,
+      );
+    }
   }
 
   void rim() {

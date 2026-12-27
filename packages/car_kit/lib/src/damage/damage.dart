@@ -21,6 +21,16 @@ import '../model.dart';
 import '../paint/page.dart' show Atlas, pageTexels;
 import '../parts/engine.dart' show EngineSpec;
 import '../parts/aero.dart' show RoofRack;
+import '../parts/armour.dart'
+    show
+        armourPartOf,
+        armourPartsFor,
+        armourRamPart,
+        armourRearPart,
+        armourScreenPart,
+        armourSidePart,
+        isArmour,
+        isWholeArmour;
 import '../parts/bed_gear.dart' show hasBedTop;
 import '../parts/extras.dart' show hasRoofGear;
 import '../parts/kit.dart' show KitSpec;
@@ -93,6 +103,10 @@ enum DamageKind {
 
   /// A pickup's bed floor, its guard and the lid in it.
   bed,
+
+  /// Armour not on a door or the bonnet: a guard before a window, the
+  /// front ram (parts/armour.dart).
+  armour,
 }
 
 /// A part that takes damage: its id (the .glb's and the design's), its
@@ -209,6 +223,33 @@ class DamagePart {
           DamageKind.weapon,
           sideView(p[2]),
         );
+      case armourRamPart when p.length == 1:
+        return DamagePart(id, 'Front ram', DamageKind.armour, 'front');
+      case 'guard':
+        if (id == armourScreenPart) {
+          return DamagePart(
+            id,
+            'Windscreen armour',
+            DamageKind.armour,
+            'front',
+          );
+        }
+        if (id == armourRearPart) {
+          return DamagePart(
+            id,
+            'Rear window armour',
+            DamageKind.armour,
+            'back',
+          );
+        }
+        if (p.length == 3 && id.startsWith('$armourSidePart.')) {
+          return DamagePart(
+            id,
+            '${_cap(p[2])} side window armour',
+            DamageKind.armour,
+            sideView(p[2]),
+          );
+        }
       case 'headlight' when p.length == 2:
         return DamagePart(
           id,
@@ -262,6 +303,8 @@ int _rank(String id) {
     roofWindowsPart,
     'headlight',
     'taillight',
+    armourRamPart,
+    'guard',
   ];
   for (final (i, o) in order.indexed) {
     if (id == o || id.startsWith('$o.')) return i;
@@ -287,6 +330,8 @@ const _cabOvers = {'keiTruck', 'keiVan'};
 String? damagePartOf(CarPiece p, String body) {
   // (A piece that says its own: half of one cut in two, a stage's copy.)
   if (p.damagePart case final part?) return part;
+  // (Armour, whatever it is drawn from.)
+  if (isArmour(p.name)) return armourPartOf(p);
   // (A billboard nose's words: drawn from the cabin's page, moved with
   // the board they are on.)
   if (p.name == 'chin.words') return 'bumper.front';
@@ -570,6 +615,7 @@ bool _hangs(String name) =>
     name.startsWith('rearWing') ||
     name == 'louvres' ||
     name.startsWith('louvres.') ||
+    (isArmour(name) && name != 'armour.ram' && !isWholeArmour(name)) ||
     _stem(name);
 
 /// What stands up from its foot.
@@ -649,7 +695,10 @@ List<DamagePart> damagePartsFor(CarDesign d) {
     if (hasShellTop(d)) shellTopPart,
     if (hasRoofWindows(d)) roofWindowsPart,
     ...weaponDamageParts(d),
-  ]..sort(_byRank);
+  ];
+  ids
+    ..addAll(armourPartsFor(d, ids))
+    ..sort(_byRank);
   return [for (final id in ids) DamagePart.of(id)!];
 }
 
@@ -826,6 +875,9 @@ class DamagePlan {
       // (Not what was added to the part and hangs on it its own way.)
       if (!p.glass &&
           !_stem(p.name) &&
+          !(isArmour(p.name) &&
+              kind != DamageKind.armour &&
+              !isWholeArmour(p.name)) &&
           !p.name.startsWith('art.') &&
           !p.name.startsWith('louvres.side.') &&
           !(kind == DamageKind.roof && p.name == 'louvres'))
@@ -1017,6 +1069,8 @@ class DamagePlan {
         _hatch(s, size, mid, f: -1);
       case DamageKind.bed:
         _bedFloor(s, size, mid);
+      case DamageKind.armour:
+        if (part == armourRamPart) _ramKnock(s, size, mid);
       case DamageKind.glass || DamageKind.headlight || DamageKind.taillight:
         break;
     }
@@ -1182,6 +1236,95 @@ class DamagePlan {
     });
   }
 
+  // ---- The front ram: one end shaken down and forward on its posts,
+  // then hanging, its bars and blade buckled (outward: never back into
+  // the car behind it).
+  void _ramKnock(double s, Vector3 size, Vector3 mid) {
+    double end(Vector3 p) =>
+        ((p.z * s) / math.max(0.1, size.z / 2) + 1).clamp(0.0, 2.0) / 2;
+    final swing = const [0.0, 0.012, 0.045, 0.1][stage];
+    final buckle = const [0.0, 0.008, 0.022, 0.045][stage];
+    _shapes.add((p) {
+      final t = end(p);
+      final n = damageNoise(p.x * 4, p.y * 5, p.z * 4, _seed + 70);
+      final m = damageNoise(p.x * 5, p.y * 4, p.z * 5, _seed + 71);
+      // (Its posts' feet stay where they are fixed.)
+      final free = ((p.x - lo.x) / math.max(0.05, size.x)).clamp(0.0, 1.0);
+      return Vector3(
+        swing * t * t + buckle * (0.5 + 0.5 * n) * free,
+        buckle * 0.6 * m * free,
+        0,
+      );
+    });
+    final pivot = Vector3(mid.x, hi.y, -s * size.z / 2);
+    var angle = const [0.0, 0.008, 0.03, 0.07][stage];
+    for (var i = 0; i < 12; i++) {
+      if (_lowest(_hang(pivot, s * angle), buckle * 0.6) >= 0.02) break;
+      angle *= 0.75;
+    }
+    _whole = _hang(pivot, s * angle);
+  }
+
+  /// Armour bolted on a panel or before a window: its bolts gone at one
+  /// corner, it peels away from what it covers, and is buckled; always
+  /// outward, clear of the panel or the glass under it.
+  Vector3 Function(Vector3) _peeled(CarPiece p, Vector3 a, Vector3 b) {
+    final n = Vector3.zero();
+    final m = p.mesh;
+    // (Out of the plate: the way its bigger faces look, and up and out
+    // of the car.)
+    final c = (a + b) * 0.5;
+    final size = b - a;
+    for (var t = 0; t + 2 < m.indices.length; t += 3) {
+      Vector3 v(int i) => Vector3(
+        m.positions[i * 3],
+        m.positions[i * 3 + 1],
+        m.positions[i * 3 + 2],
+      );
+      final q = v(m.indices[t]);
+      var x = (v(m.indices[t + 1]) - q).cross(v(m.indices[t + 2]) - q);
+      final i = m.indices[t] * 3;
+      final way = Vector3(m.normals[i], m.normals[i + 1], m.normals[i + 2]);
+      if (x.dot(way) < 0) x = -x;
+      n.add(x);
+      // (A sheet's two sides cancel: each counted the way out.)
+      if (way.dot(_outOf(p, c, size)) < 0) n.sub(x * 2.0);
+    }
+    final out = n.length < 1e-9 ? _outOf(p, c, size) : n.normalized();
+    // Across it and up it.
+    var e = Vector3(0, 1, 0).cross(out);
+    e = e.length < 0.2 ? Vector3(0, 0, 1) : e.normalized();
+    final g = out.cross(e).normalized();
+    double along(Vector3 q, Vector3 d) {
+      final half =
+          (d.x * size.x).abs() + (d.y * size.y).abs() + (d.z * size.z).abs();
+      return half < 1e-6 ? 0 : ((q - c).dot(d) / half + 0.5).clamp(0.0, 1.0);
+    }
+
+    final flip = damageHash('${p.base ?? p.name}/peel').isEven;
+    final lid = p.name == 'armour.bonnet';
+    final peel = const [0.0, 0.014, 0.05, 0.11][stage] * (lid ? 0.5 : 1);
+    final wave = const [0.0, 0.004, 0.012, 0.022][stage];
+    final droop = lid ? 0.0 : const [0.0, 0.004, 0.016, 0.035][stage];
+    return (q) {
+      final s = flip ? along(q, e) : 1 - along(q, e);
+      final t = along(q, g);
+      final w = _smooth((s + t) / 2 * 1.5 - 0.35);
+      final r = damageNoise(q.x * 5, q.y * 5, q.z * 5, _seed + 80);
+      final off = peel * w + wave * (0.5 + 0.5 * r);
+      // (On a bonnet, a nose: carried with it as it buckles.)
+      final under = lid ? move(q) + out * (0.004 * _k) : q;
+      return under + out * off - g * (droop * s * s);
+    };
+  }
+
+  /// Roughly the way out of the car at the plate [p] round [c].
+  static Vector3 _outOf(CarPiece p, Vector3 c, Vector3 size) {
+    if (size.z < size.x && size.z < size.y) return Vector3(0, 0, c.z.sign);
+    if (size.y < size.x && size.y < size.z) return Vector3(0, 1, 0);
+    return Vector3(c.x.sign, 0.3, 0)..normalize();
+  }
+
   // ---- What hangs on a part as a thing of its own.
 
   /// The piece being bent now ([pieces]).
@@ -1224,6 +1367,7 @@ class DamagePlan {
     double part(double v, double from, double to) => (to - from).abs() < 1e-6
         ? 0
         : ((v - from) / (to - from)).clamp(0.0, 1.0);
+    if (isArmour(n)) return _peeled(p, a, b);
     if (n.startsWith('mirror.')) {
       // Folded back and drooping from its foot, on the car's side.
       final fold = const [0.0, 0.03, 0.07, 0.11][stage];
@@ -2303,6 +2447,12 @@ class DamagePlan {
             // long.)
             maxEdge: p.glass || lamp || p.plastic
                 ? null
+                : p.name == 'armour.bonnet'
+                ? 0.12
+                : isWholeArmour(p.name)
+                ? _cutTo
+                : isArmour(p.name)
+                ? 0.4
                 : _grimes(p.name)
                 ? 0.16
                 : hangs
@@ -2325,7 +2475,8 @@ class DamagePlan {
       n.startsWith('art.') ||
       n.startsWith('sign.') ||
       n.startsWith('decor.') ||
-      isWeapon(n);
+      isWeapon(n) ||
+      isArmour(n);
 
   /// Dirt and scorch in patches over [m]'s colours, more at each stage.
   void _grime(Mesh m, Vector3 at) {

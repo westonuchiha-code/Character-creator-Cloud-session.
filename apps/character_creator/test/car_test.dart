@@ -15,7 +15,7 @@ import 'package:character_creator/src/row_panel.dart';
 import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
-import 'package:character_kit/facet.dart' show glbJson;
+import 'package:character_kit/facet.dart' show FacetLook, glbJson;
 import 'package:engine3d/engine3d.dart' show TextureCache;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Size;
@@ -62,11 +62,27 @@ int _cat(String id) => carCategories.indexWhere((c) => c.id == id);
 void main() {
   test('every slot, colour and text of the kit is on a page', () {
     final src = File('lib/src/cars/car_tabs.dart').readAsStringSync();
+    // (By name in the source, or among the rows the pages show.)
+    final ctx = CarCtx(
+      CarController(
+        armourSets.last
+            .applyTo(CarKit.presets.first)
+            .withPart(armourColourSlot, 'dyed'),
+      ),
+      FacetLook.values.first,
+      CarThumbs(CarFactory(), enabled: false),
+    );
+    final shown = {
+      for (final c in carCategories)
+        for (final p in c.pages)
+          for (final r in p.rows(ctx)) r.id.split(':').last,
+    };
+    bool on(String id) => src.contains("'$id'") || shown.contains(id);
     for (final s in CarKit.slots) {
-      expect(src.contains("'${s.id}'"), isTrue, reason: 'slot ${s.id}');
+      expect(on(s.id), isTrue, reason: 'slot ${s.id}');
     }
     for (final c in CarKit.channels) {
-      expect(src.contains("'${c.id}'"), isTrue, reason: 'colour ${c.id}');
+      expect(on(c.id), isTrue, reason: 'colour ${c.id}');
     }
     expect(src.contains('CarTexts.plate'), isTrue);
     expect(src.contains('CarTexts.number'), isTrue);
