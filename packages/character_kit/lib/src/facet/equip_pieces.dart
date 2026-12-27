@@ -1573,7 +1573,7 @@ EquipPiece? _bottomPiece(CharacterDesign d, FacetLook look, String end) {
     ),
     pieceBottoms,
   );
-  final s = worn.toSpec().jointed();
+  final s = worn.toSpec();
   final page = paintBody(s, look.textureScale);
   final flat = _flatOf(s, page, look.textureScale);
   // (Bare skin to tell the cloth from: in boxers, and in underwear.)
@@ -1852,7 +1852,7 @@ EquipPiece? _sockPiece(CharacterDesign d, FacetLook look) {
   final part = FacetParts.find(PartSlot.socks, d.socks);
   if (part is! SockPart) return null;
   final worn = _wearing(d, pieceSocks);
-  final s = worn.toSpec().jointed();
+  final s = worn.toSpec();
   final page = paintBody(s, look.textureScale);
   final flat = _flatOf(s, page, look.textureScale);
   final plain = _flatBody(
