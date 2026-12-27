@@ -590,6 +590,27 @@ final List<CarCategory> carCategories = [
     ],
     const [carDamageArea],
   ),
+  CarCategory(
+    'weapons',
+    'Weapons',
+    Icons.gps_fixed,
+    [
+      CarPage(
+        'Weapons',
+        'full',
+        (c) => [
+          ?_slot(c, RoofWeapon.slot, 'full'),
+          ?_slot(c, BonnetWeapon.slot, 'full'),
+          ?_slot(c, SideWeapon.slot, 'full'),
+          if (!WeaponSpec.of(c.d).isEmpty) ...[
+            ?_slot(c, WeaponFinish.slot, 'full'),
+            ..._colours(c, const [WeaponFinish.channel]),
+          ],
+        ],
+      ),
+    ],
+    const ['weapons'],
+  ),
 ];
 
 // ------------------------------------------------------------ damage
@@ -752,6 +773,8 @@ ColourRow _channel(CarCtx ctx, CarChannel ch) {
 /// offered once there is a livery, the shift colour on a colour shift.
 bool carColourShows(CarDesign d, String id) => switch (id) {
   'curtain' => Curtains.of(d) != Curtains.none,
+  WeaponFinish.channel =>
+    WeaponFinish.of(d) == WeaponFinish.painted && !WeaponSpec.of(d).isEmpty,
   'seat3' => const {
     SeatCover.boucle,
     SeatCover.sportCloth,
