@@ -503,6 +503,12 @@ copies in `packages/lighting_kit/doc/sheets/`.
 The sound effects library (`packages/sfx_kit`): every sound is a recipe
 in code (no sampled or downloaded sound), rendered on export.
 
+From the app: Start menu, **Sound effects** (this sound, its group, what
+Find found, or all). They go in `Documents/Character Creator/Sound
+effects` (Windows, Linux) or `Asset Locker/Sound effects` (Android).
+Exporting more adds to the same folder: `sfx.json` always names every
+sound in it. By command:
+
     cd packages/sfx_kit
     dart run sfx_kit:export <folder> [group or name ...] [--seed=N]
 
@@ -521,7 +527,7 @@ in code (no sampled or downloaded sound), rendered on export.
 | People and things | `voice/voice_<what>_<version>` (laugh, sob, gasp, effort...) and `thing/thing_<what>_<version>` (telephone, tap, washer, hammer, siren...): `set` is the version (`human` or `real`, `cartoon`, `lab`, `adlib`, `mouth`, or a chip), `event` the what. A loop's name still ends in `_loop` |
 | Junkyard machine monsters | `scrap/scrap_<what>_<version>`: creak, step_big, step_small, growl, roar, engine_dies, jaw, panel_hit; single parts coming off (bolt, door_drop, bumper_drop, tyre_drop, hubcap, lamp_break, spring, chain); the whole machine in one sound (collapse_small, collapse_middle, collapse_big, 2 to 3 seconds). Two animals have voices of their own, tagged `animal`: the dog (dog_bark, dog_growl, dog_howl, dog_run; its bite is any `jaw`, its walk any `step_small`) and the snake (snake_hiss, snake_rattle, snake_strike, and the loop snake_slither). `event` is the what, `version` how that one is made; `fits` names the monster clips. For a falling-apart clip, play one `collapse` sound, or time the single parts to the pieces landing |
 | Game choices | the game decides when to play what; nothing is wired in. A clip's `events` (`hit`, an effect cue) and the effect sidecars give the moments |
-| Knobs | not in the files: a game that wants a higher, bigger or longer version renders it itself with `render(sfx, pitch:, size:, length:, variation:, seed:)`, or just plays the WAV faster or slower |
+| Knobs | a sound that is not a loop can be exported higher, bigger or longer from the app's page: it is written beside the plain one under its own name (`ui_confirm_p125_l50`: pitch 125%, length 50%; `s`: size), with `of` (the plain sound's name) and `knobs` (`{pitch, size, length}`, 1 = as made) in `sfx.json`. `creator_sounds.json` lists the plain names. In code: `exportSound(sfx, pitch:, size:, length:, seed:)`; or a game just plays the WAV faster or slower |
 
 ### Which sounds suit what (`creator_sounds.json`)
 
@@ -560,7 +566,8 @@ every sound exists, and `packages/sfx_kit/tool/creator_check`
 
 The manifest's fields, the list of sounds and the plan are in
 `packages/sfx_kit/README.md`. Read back by
-`packages/sfx_kit/test/library_test.dart` (every WAV against the
+`apps/character_creator/test/sounds_page_test.dart` (the page's own
+export) and `packages/sfx_kit/test/library_test.dart` (every WAV against the
 manifest; every `fits` name looked up in the package that exports it).
 
 ## Still open (the owner decides)

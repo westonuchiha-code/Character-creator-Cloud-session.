@@ -51,6 +51,8 @@ says what each file is for.
 
 24. [Fonts](#24-fonts)
 
+24. [Sound effects](#24-sound-effects)
+
 ---
 
 ## 1. What each creator makes
@@ -70,6 +72,7 @@ All creators are inside the one app. Open them from the Start menu.
 | Monster Creator | Monsters on their own skeleton (spider, bat, rat) | `monster` | `.glb` with moves |
 | Effects | Battle and magic effects, smoke, status loops, emote bubbles | (pictures; voxels: models) | `.png` sheet + `.vfx.json`; voxels `.voxel.glb` + `.vox` |
 | Game UI | Arrows, pointing hands, buttons, button prompts, damage numbers, icons, item kinds, windows, bars, loading animations, the racing HUD in ten styles, wanted poster, vehicle panel, mail window, shop rows, equipment and save slots, map markers, battle screen changes | (pictures) | `.png` strip + `.ui.json` |
+| Sound effects | Sounds for menus, battle, magic, steps, doors, monsters, weather, cars, people and things | (sounds) | `.wav` files + `sfx.json` |
 | Fonts | Our own eight pixel fonts for a game's text | (fonts) | `.ttf` + glyph sheet `.png` with `.fnt` metrics |
 | Poster maker | Posters of characters and cars | (picture) | `.png` in the Asset Locker |
 | Game pack | One folder with many saved things for a game | (folder) | `pack.json` + files |
@@ -229,8 +232,9 @@ right change a setting on the spot; B or Start closes.
   (section 24).
 - **Effects**: the effects library (section 13).
 - **Game UI**: the game interface kit (section 22).
+- **Sound effects**: find, hear and export sounds (section 24).
 - **Fonts**: our own pixel fonts as game files (section 24).
-- **Game pack**. Effects, Game UI, Fonts and the Game pack are the suite's own tools: they are in every creator's Start menu and open the same from each. The Poster maker is hidden (see section 14).
+- **Game pack**. Effects, Game UI, Sound effects, Fonts and the Game pack are the suite's own tools: they are in every creator's Start menu and open the same from each. The Poster maker is hidden (see section 14).
 
 **Page 2: Save**
 
@@ -4580,6 +4584,7 @@ EXPORTS.md, "Equip set".
 | Monster | `<name>.glb` with every move, `.png` |
 | Effects | `<name>.png` + `<name>.vfx.json`; Voxel: `<name>.voxel.glb` + `<name>.vox` + `<name>.voxel.json` |
 | Game UI | `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json` |
+| Sound effects | `<group>/<name>_NN.wav` (one a take), `sfx.json` and `creator_sounds.json` |
 | Fonts | `<id>.ttf`, `<id>.png` + `<id>.fnt` + `<id>.bmfont.json`, and `fonts.json` |
 
 ### Using exports in Clip Studio
@@ -5145,9 +5150,49 @@ in the pack's `fonts/` folder. All eight together are about 1 MB.
 
 ## 24. Sound effects
 
-The suite has a sound effects library (`packages/sfx_kit`). It is not a
-page in the Creator yet: the sounds are made by a command and come out
-as WAV files a game can use.
+Start menu → **Sound effects** (from any creator). The suite's sound
+effects library (`packages/sfx_kit`): find a sound, hear it, and export
+it as a WAV file a game can use. The menu's music waits while the page
+is open.
+
+- **The groups** are the tabs: Menus, Battle, Magic, Footsteps, Body,
+  Doors and machines, Monsters and animals, Weather and places, Boards,
+  Cars, Things, Junkyard monsters, People, Game kits.
+- **Play**: tap a sound. It plays, and what it is for is written beside
+  the list. A sound with a round arrow is a loop: it goes on until you
+  press **Stop** or pick another.
+- **Take**: a sound that has several takes shows them as numbers; tap one
+  to hear it.
+- **Find**: type a word (`door`, `coin`, `rain`, `nes`) and every sound
+  that has it in its name or in what it is for is listed, from all the
+  groups. **Show all** (or Find with nothing typed) goes back.
+- **Pitch, Size, Length**: make a sound higher or lower, bigger or
+  smaller, longer or shorter, from 50% to 200%, and hear it each time.
+  Picking another sound puts them back to 100%. Loops do not have them (a
+  changed loop may no longer join its own start; a game can play a loop
+  faster or slower itself), and a few car sounds have no Pitch.
+- **Export this** writes the sound with all its takes, changed as it is
+  set: a changed sound gets its own name (`ui_confirm_p125` is pitch
+  125%), so the plain one stays. **Export (the group)** and **Export
+  all** write the sounds as made. While Find is on, the group is what it
+  found. A big export shows how far it is; you can close the page and it
+  goes on. All of it is 1,152 sounds, 1,876 files, about 195 MB.
+- **Where they go**: Windows and Linux: `Documents/Character
+  Creator/Sound effects`; Android: `Asset Locker/Sound effects`. A folder
+  a group (`ui`, `battle`, ...) of WAV files, `sfx.json`, which says what
+  every sound is, how long and loud it is, whether it loops, and which of
+  our moves, effects, items, room objects or UI pieces it fits, and
+  `creator_sounds.json` (below). Exporting more adds to the folder, and
+  `sfx.json` names everything in it.
+- **A controller**: LB/RB flip the groups, up and down pick, left and
+  right change the take, A plays, X exports (a small menu: this sound,
+  the group, all), Y goes to Pitch, Size and Length (up and down pick
+  one, left and right turn it, B goes back to the list), Select finds, B
+  closes.
+- **A keyboard**: the arrows, Page Up and Page Down (groups), Enter
+  (play), E (export), K (Pitch, Size, Length), F (find), Escape.
+
+What is in the library:
 
 - **What is in it**: menus and dialogue first (cursor, confirm, cancel,
   error, text blips in several voices, level up, save, buy, coins,
@@ -5160,16 +5205,11 @@ as WAV files a game can use.
   versions (`_chip`), played on our Game Boy and NES chip voices.
 - **Takes**: sounds you hear again and again (steps, hits, text) have
   several takes, so they never sound like one sample on repeat.
-- **Getting the files**: in `packages/sfx_kit`, run
-  `dart run sfx_kit:export <folder>`. You get a folder a group
-  (`ui`, `battle`, ...) of WAV files and one `sfx.json` that says what
-  every sound is, how long and loud it is, whether it loops, and which
-  of our moves, effects, items, room objects or UI pieces it fits.
-- **Hearing them**: `dart run tool/demo.dart <folder> <group>` makes
-  one MP3 with a group's sounds one after another and a numbered list.
-- **Changing a sound**: each has three knobs, `pitch`, `size` (a bigger
-  thing sounds lower and rings longer) and `length`. A sound's recipe
-  is a short piece of code in `packages/sfx_kit/lib/src/sounds/`.
+- **By command** (instead of the page): in `packages/sfx_kit`,
+  `dart run sfx_kit:export <folder>` writes the same files, and
+  `dart run tool/demo.dart <folder> <group>` makes one MP3 with a group's
+  sounds one after another and a numbered list. A sound's recipe is a
+  short piece of code in `packages/sfx_kit/lib/src/sounds/`.
 - **Menu sets**: the menu sounds (move, confirm, cancel, error, open,
   close, text, save, buy, item, level up) come in eleven sets, so each
   game can have its own: clean, Game Boy, NES, Commodore 64, FM,

@@ -683,6 +683,12 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      case 'sounds':
+        await openSounds(
+          context,
+          sfx: sfx,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'fonts':
         await openFonts(
           context,

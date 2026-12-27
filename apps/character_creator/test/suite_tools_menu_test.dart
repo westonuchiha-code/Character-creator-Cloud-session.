@@ -1,5 +1,5 @@
-// The suite's own tools (Game UI, Fonts, Game pack) are in every
-// creator's Start menu and open from every one of them, with a
+// The suite's own tools (Game UI, Sound effects, Fonts, Game pack) are in
+// every creator's Start menu and open from every one of them, with a
 // controller: a row that is shown does something, whichever creator is
 // on screen. B comes back to the creator.
 import 'dart:io';
@@ -16,6 +16,7 @@ import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
 import 'package:character_creator/src/rooms/room_controller.dart';
 import 'package:character_creator/src/sfx.dart';
+import 'package:character_creator/src/sounds/sounds_page.dart';
 import 'package:character_creator/src/subject.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,9 +24,7 @@ import 'package:pad_input/pad_input.dart';
 
 void main() {
   for (final subject in SubjectKind.values) {
-    testWidgets('${subject.name}: Game UI, Fonts and Game pack open', (
-      tester,
-    ) async {
+    testWidgets('${subject.name}: the suite\'s tools open', (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -93,6 +92,7 @@ void main() {
 
       for (final (row, page) in [
         ('Game UI', GameUiPage),
+        ('Sound effects', SoundsPage),
         ('Fonts', FontsPage),
         ('Game pack', GamePackPage),
       ]) {

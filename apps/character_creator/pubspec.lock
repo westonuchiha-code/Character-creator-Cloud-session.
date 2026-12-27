@@ -301,6 +301,13 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
+  fx_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/fx_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   game_ui_kit:
     dependency: "direct main"
     description:
@@ -509,6 +516,13 @@ packages:
       relative: true
     source: path
     version: "0.1.0"
+  mp3_kit:
+    dependency: transitive
+    description:
+      path: "../../packages/mp3_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   native_toolchain_c:
     dependency: transitive
     description:
@@ -713,6 +727,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.2.2"
+  sfx_kit:
+    dependency: "direct main"
+    description:
+      path: "../../packages/sfx_kit"
+      relative: true
+    source: path
+    version: "0.1.0"
   share_plus:
     dependency: transitive
     description:

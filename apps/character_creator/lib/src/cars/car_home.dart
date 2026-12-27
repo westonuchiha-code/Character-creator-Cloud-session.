@@ -659,6 +659,12 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      case 'sounds':
+        await openSounds(
+          context,
+          sfx: sfx,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'fonts':
         await openFonts(
           context,

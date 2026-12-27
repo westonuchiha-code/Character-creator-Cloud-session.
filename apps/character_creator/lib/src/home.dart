@@ -78,6 +78,7 @@ import 'rooms/room_walk.dart';
 import 'row_panel.dart';
 import 'saves.dart';
 import 'sfx.dart';
+import 'sounds/sounds_page.dart' show openSounds;
 import 'stage.dart';
 import 'subject.dart';
 import 'tabs.dart';
@@ -1070,6 +1071,12 @@ class CreatorHomeState extends State<CreatorHome>
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      case 'sounds':
+        await openSounds(
+          context,
+          sfx: sfx,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'fonts':
         await openFonts(
           context,
@@ -1326,8 +1333,9 @@ List<MenuPage> creatorMenuPages(
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
       const MenuEntry('gameui', Icons.grid_view, 'Game UI'),
+      const MenuEntry('sounds', Icons.volume_up_outlined, 'Sound effects'),
       // (Our own pixel fonts, as .ttf and glyph sheets for a game. Like
-      // Effects, Game UI and the Game pack: the suite's own tools, the
+      // Effects, Game UI, Sound effects and the Game pack: the suite's own tools, the
       // same in every creator, each creator's menu opening them.)
       const MenuEntry('fonts', Icons.font_download_outlined, 'Fonts'),
       // (Posters of characters and cars, to the Locker's Pictures. Hidden

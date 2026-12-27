@@ -62,7 +62,7 @@ class Sfx {
   AudioSource? _theme;
   SoundHandle? _music;
   bool _starting = false, _ready = false, _failed = false;
-  bool _musicOn = false, _paused = false;
+  bool _musicOn = false, _paused = false, _hushed = false;
   double _musicVolume = 0.5;
 
   Future<void> _start() async {
@@ -138,6 +138,12 @@ class Sfx {
     if (_ready) _syncMusic();
   }
 
+  /// Holds the loop while a page plays sounds of its own.
+  void hush(bool on) {
+    _hushed = on;
+    if (_ready) _syncMusic();
+  }
+
   void _syncMusic() {
     final theme = _theme;
     if (theme == null) return;
@@ -152,10 +158,15 @@ class Sfx {
       }
       final vol = _musicVolume * 0.7;
       if (h == null || !s.getIsValidVoiceHandle(h)) {
-        _music = s.play(theme, volume: vol, looping: true, paused: _paused);
+        _music = s.play(
+          theme,
+          volume: vol,
+          looping: true,
+          paused: _paused || _hushed,
+        );
       } else {
         s.setVolume(h, vol);
-        s.setPause(h, _paused);
+        s.setPause(h, _paused || _hushed);
       }
     } catch (_) {}
   }
