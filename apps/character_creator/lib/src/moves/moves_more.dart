@@ -438,7 +438,10 @@ Pose _getDown(double t) {
         );
     pose['upperLeg$side'] = ((to - inside) * _deg, 0, 0);
     pose['lowerLeg$side'] = (knee * _deg, 0, 0);
-    pose['foot$side'] = (pitch - pelvis, 0, 0);
+    // (A foot in the air on its way back hangs with its shin: no ankle
+    // folds the toes up further than they are tucked on the floor.)
+    final shin = pelvis + (to - inside + knee) * _deg;
+    pose['foot$side'] = (math.max(pitch, shin - _tucked) - pelvis, 0, 0);
   }
   // The arms hang, reach down and then stand on the floor.
   final tr = trunk * _rad;
@@ -467,6 +470,9 @@ Pose _getDown(double t) {
     ),
   };
 }
+
+/// How far (degrees) the toes are tucked towards the shin in a push-up.
+const _tucked = 42.0;
 
 double _ease(double x) => x * x * (3 - 2 * x);
 
@@ -581,10 +587,12 @@ final _angry = Move('angryFists', 'Angry fists', 2.4, levelFeet: true, [
 /// Upright on the knees: thighs vertical, shins flat behind, insteps down.
 Pose _knees(double lift) => {
   'lift': (lift, 0, 0),
-  'lowerLegL': (90, 0, 0),
-  'lowerLegR': (90, 0, 0),
-  'footL': (90, 0, 0),
-  'footR': (90, 0, 0),
+  'lowerLegL': (95, 0, 0),
+  'lowerLegR': (95, 0, 0),
+  // (The ankles a little up and the toes down: no foot points straight
+  // back along its shin.)
+  'footL': (70, 0, 0),
+  'footR': (70, 0, 0),
   'upperLegL': (0, 0, -4),
   'upperLegR': (0, 0, 4),
 };

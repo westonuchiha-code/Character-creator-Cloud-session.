@@ -1248,7 +1248,7 @@ const _keyedMoves = <Move>[
       },
     ),
   ]),
-  Move('kneel', 'Kneel (seiza)', 1.2, loop: false, [
+  Move('kneel', 'Kneel', 1.2, loop: false, [
     (0.0, {..._arms}),
     (
       1.2,
@@ -1981,6 +1981,7 @@ AnimationClip buildClip(Move m, Character c) {
     loop: m.loop,
   );
   _floorFeet(c, clip, own, keys);
+  if (c.rig == 'human') _legsAfterFeet(c, clip);
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
   // (an emotion pose's toes, knees and shoes kept on the floor as made)
   if (c.rig == 'human' && photoStand[m.id] != null) {
@@ -2194,6 +2195,85 @@ Map<String, Matrix4> _jointWorlds(Character c) {
     });
   }
   return out;
+}
+
+/// How far (degrees) a foot turns round its shin: eased from [_toeEase],
+/// never past [_toeMost].
+const _toeEase = 40.0, _toeMost = 60.0;
+
+/// Legs that follow their feet. A foot turned further out (or in) than an
+/// ankle and a shin go was turned by the hip: the leg is swung round the
+/// line from its hip to its ankle, the knee going the way the toes point,
+/// till the ankle has a turn it can make. The hip, the ankle and the foot
+/// stay where they are. (Left at the ankle, a foot half way round wrung
+/// the bottom of the leg thin.)
+void _legsAfterFeet(Character c, AnimationClip clip) {
+  for (final side in ['L', 'R']) {
+    final joints = [
+      for (final n in ['upperLeg', 'lowerLeg', 'foot']) c.joints['$n$side'],
+    ];
+    final channels = [
+      for (final j in joints)
+        clip.channels
+            .where((x) => x.target == j && x.path == AnimPath.rotation)
+            .firstOrNull,
+    ];
+    if (joints.contains(null) || channels.contains(null)) continue;
+    final [upper, lower, foot] = joints.cast<Node>();
+    final times = channels[2]!.times;
+    for (var i = 0; i < times.length; i++) {
+      clip.apply(times[i]);
+      var moved = false;
+      for (var pass = 0; pass < 4; pass++) {
+        final f = foot.rotation;
+        var turn = 2 * math.atan2(f.y, f.w) * 180 / math.pi;
+        turn = (turn + 180) % 360 - 180;
+        final most = turn.abs() <= _toeEase
+            ? turn.abs()
+            : _toeMost -
+                  (_toeMost - _toeEase) *
+                      math.exp(
+                        -(turn.abs() - _toeEase) / (_toeMost - _toeEase),
+                      );
+        final over = pass == 0 ? turn.abs() - most : turn.abs() - _toeMost;
+        if (over < 0.5) break;
+        final w = _jointWorlds(c);
+        final hip = w['upperLeg$side']!.getTranslation();
+        final knee = w['lowerLeg$side']!.getTranslation();
+        final ankle = w['foot$side']!.getTranslation();
+        final down = ankle - hip;
+        // (a leg folded right up has no line to swing round)
+        if (down.length <
+            0.45 * ((knee - hip).length + (ankle - knee).length)) {
+          break;
+        }
+        Quaternion world(String n) =>
+            Quaternion.fromRotation(w[n]!.getRotation())..normalize();
+        final qu = world('upperLeg$side'), qf = world('foot$side');
+        final above = qu * upper.rotation.conjugated();
+        final by = Quaternion.fromRotation(
+          Matrix4.compose(
+            Vector3.zero(),
+            Quaternion.axisAngle(
+              down.normalized(),
+              -turn.sign * over * math.pi / 180,
+            ),
+            Vector3.all(1),
+          ).getRotation(),
+        );
+        final nu = (by * qu)..normalize();
+        upper.rotation = (above.conjugated() * nu)..normalize();
+        final nl = (nu * lower.rotation)..normalize();
+        foot.rotation = (nl.conjugated() * qf)..normalize();
+        moved = true;
+      }
+      if (!moved) continue;
+      for (final (ch, j) in [(channels[0]!, upper), (channels[2]!, foot)]) {
+        final q = j.rotation;
+        ch.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+      }
+    }
+  }
 }
 
 /// A foot that ankle_limits.dart eased and that would then go into the

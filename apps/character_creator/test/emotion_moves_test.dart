@@ -18,6 +18,7 @@ import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_emotion.dart';
 import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/moves/skin_bones.dart';
 import 'package:character_creator/src/moves/spacing.dart' show armOverlap;
 import 'package:character_creator/src/moves_picker.dart' show moveGroups;
 import 'package:character_creator/src/render.dart' show facetGlbJob;
@@ -48,7 +49,7 @@ List<(Node, List<String>)> _skins(FacetCharacter c) => [
                   best = k;
                 }
               }
-              return skin.joints[skin.jointIndices[v * 4 + best]].name;
+              return boneAt(skin, v * 4 + best).name;
             }(),
         ],
       ),

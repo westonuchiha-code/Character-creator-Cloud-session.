@@ -292,7 +292,7 @@ void main() {
             }
             // From below: up into the hem there is shade (or the legs),
             // never the background.
-            final hemY = legY(s, d.bottom == 'skirt_long_flowy' ? 1.72 : 0.4);
+            final hemY = legY(s, d.bottom == 'skirt_long_flowy' ? 0.6 : 0.4);
             for (var deg = 0.0; deg < 360; deg += 45) {
               for (final lift in [-0.55, -0.3]) {
                 final cam = _orbit(

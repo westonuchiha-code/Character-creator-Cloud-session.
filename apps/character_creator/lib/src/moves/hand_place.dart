@@ -51,6 +51,7 @@ import 'moves_manners.dart'
     show floorHands, foldedHands, foreheadDown, palmHands, thighHands;
 import 'moves_vape.dart' show wandAtLips;
 import 'potion_prop.dart' show potionAxis, potionBody, potionHand, potionMouth;
+import 'skin_bones.dart';
 import 'spacing.dart' show measuredClosely;
 
 /// The moves whose right hand holds a mic to the mouth.
@@ -1484,7 +1485,7 @@ void _fold(
               best = k;
             }
           }
-          if (arms.contains(skin.joints[skin.jointIndices[v * per + best]])) {
+          if (arms.contains(boneAt(skin, v * per + best))) {
             continue;
           }
           final pz = skin.bindPositions[v * 3 + 2];
@@ -1848,7 +1849,7 @@ double _rightSideAt(
             best = k;
           }
         }
-        if (arms.contains(skin.joints[skin.jointIndices[v * per + best]])) {
+        if (arms.contains(boneAt(skin, v * per + best))) {
           continue;
         }
         final x = skin.bindPositions[v * 3];
@@ -2139,7 +2140,7 @@ double _frontAt(
             best = k;
           }
         }
-        if (arms.contains(skin.joints[skin.jointIndices[v * per + best]])) {
+        if (arms.contains(boneAt(skin, v * per + best))) {
           continue;
         }
         final pz = skin.bindPositions[v * 3 + 2];
@@ -2698,7 +2699,7 @@ const _kneesDown = <String, List<(double, double)>>{
 };
 
 /// The same on the low-poly realistic bodies, whose trousers are their
-/// legs: sitting on the heels too, the wide hem would hold the knees up.
+/// legs: kneeling too, the wide hem would hold the knees up.
 const _kneesDownClose = <String, List<(double, double)>>{
   'kneel': [(0, 0), (0.4, 0), (0.6, 1)],
   'seizaBow': [(0, 1)],
@@ -2817,7 +2818,7 @@ void standFeet(
             best = k;
           }
         }
-        if (skin.joints[skin.jointIndices[v * per + best]] == f) {
+        if (boneAt(skin, v * per + best) == f) {
           points.add((skin, v));
         }
       }
@@ -2914,7 +2915,7 @@ void standFeet(
   hips.position = at;
 }
 
-/// Kneeling (seiza): the hips go up, key by key, as far as keeps the
+/// Kneeling: the hips go up, key by key, as far as keeps the
 /// figure's own legs and feet (their skin, as the stage has it: thick
 /// legs, big shoes) out of the floor; on a figure without skin the moves'
 /// own grounding stands. By [settle] they go down to it too (the moves'
@@ -2961,7 +2962,7 @@ void _kneelOnFloor(
       for (var k = 1; k < per; k++) {
         if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
       }
-      final j = skin.joints[skin.jointIndices[v * per + best]].name;
+      final j = boneAt(skin, v * per + best).name;
       if (!legs.contains(j)) continue;
       if (!j.startsWith('foot')) {
         // (the leg itself and what is on it, not a coat's skirts round it)
@@ -3101,7 +3102,7 @@ double? _topAt(List<(Vector3, Vector3, Vector3)> faces, double x, double z) {
   return out;
 }
 
-/// Seiza's hands: resting on the thighs, palms down, the fingers towards
+/// Kneeling hands: resting on the thighs, palms down, the fingers towards
 /// the knees and turned in a little, the elbows easy at the sides;
 /// [weight] (time, 0 to 1) of the way from the keyed arms. They ride
 /// on the thighs as the body moves.
@@ -3136,9 +3137,8 @@ void _onThighs(
       for (var k = 1; k < per; k++) {
         if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
       }
-      final j = skin.jointIndices[v * per + best];
-      if (j >= skin.joints.length) continue;
-      final n = skin.joints[j].name;
+      if (skin.jointIndices[v * per + best] >= skin.joints.length) continue;
+      final n = boneAt(skin, v * per + best).name;
       if (n == 'hips' || n.startsWith('upperLeg')) keep.add(v);
     }
     final on = keep.toSet(), ix = mesh.indices, faces = <int>[];
@@ -3358,8 +3358,9 @@ bool _dogezaReach(
 
 /// A kneeling bow that is not meant to touch the floor with the head:
 /// where the head (hat, hair and all, as the stage draws them) would go
-/// down to it, the neck lifts it clear (up to 40 degrees), [above] (of
-/// the figure's size) over it.
+/// down to it, the neck lifts it clear (up to 40 degrees, a big head then
+/// tips back on it by up to 35 more), [above] (of the figure's size) over
+/// it.
 void _headClear(
   Node root,
   Map<String, Node> joints,
@@ -3370,9 +3371,11 @@ void _headClear(
 }) {
   final neck = joints['neck'], head = joints['head'];
   if (neck == null || head == null) return;
-  Channel? cn;
+  Channel? cn, ch;
   for (final c in clip.channels) {
-    if (c.target == neck && c.path == AnimPath.rotation) cn = c;
+    if (c.path != AnimPath.rotation) continue;
+    if (c.target == neck) cn = c;
+    if (c.target == head) ch = c;
   }
   if (cn == null) return;
   // The head's points: (mesh node, vertices that follow the head).
@@ -3420,32 +3423,38 @@ void _headClear(
   for (var i = 0; i < count && i < cn.times.length; i++) {
     clip.apply(cn.times[i]);
     if (lowest() >= clear) continue;
-    final qn = neck.rotation.clone();
-    double at(double deg) {
-      neck.rotation =
-          qn * Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
-      return lowest();
-    }
+    // How far [joint] turns back, up to [most] degrees, for the head to
+    // clear the floor, set in its key.
+    void lift(Node joint, Channel to, double most) {
+      final was = joint.rotation.clone();
+      double at(double deg) {
+        joint.rotation =
+            was * Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
+        return lowest();
+      }
 
-    // (which way of turning lifts the head)
-    final up = at(10) > at(-10) ? 1.0 : -1.0;
-    var a = 0.0, b = 40.0 * up;
-    if (at(b) < clear) {
-      a = b;
-    } else {
-      for (var k = 0; k < 16; k++) {
-        final m = (a + b) / 2;
-        if (at(m) < clear) {
-          a = m;
-        } else {
-          b = m;
+      // (which way of turning lifts the head)
+      final up = at(10) > at(-10) ? 1.0 : -1.0;
+      var a = 0.0, b = most * up;
+      if (at(b) >= clear) {
+        for (var k = 0; k < 16; k++) {
+          final m = (a + b) / 2;
+          if (at(m) < clear) {
+            a = m;
+          } else {
+            b = m;
+          }
         }
       }
+      at(b);
+      final q = joint.rotation..normalize();
+      to.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
     }
-    final q = qn * Quaternion.axisAngle(Vector3(1, 0, 0), b * math.pi / 180)
-      ..normalize();
-    neck.rotation = qn;
-    cn.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+
+    lift(neck, cn, 40);
+    if (ch != null && i < ch.times.length && lowest() < clear - 1e-4) {
+      lift(head, ch, 35);
+    }
   }
 }
 
@@ -3482,9 +3491,7 @@ Vector3 wallContact(
       for (var k = 1; k < per; k++) {
         if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
       }
-      if (!upper.contains(
-        skin.joints[skin.jointIndices[v * per + best]].name,
-      )) {
+      if (!upper.contains(boneAt(skin, v * per + best).name)) {
         continue;
       }
       final q = worlds[child]!.transformed3(
@@ -3563,7 +3570,7 @@ void _sitBack(
       for (var k = 1; k < per; k++) {
         if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
       }
-      if (seat.contains(skin.joints[skin.jointIndices[v * per + best]].name)) {
+      if (seat.contains(boneAt(skin, v * per + best).name)) {
         points.add((skin, v));
       }
     }
@@ -4040,7 +4047,7 @@ void _touch(
               best = q;
             }
           }
-          if (arms.contains(skin.joints[skin.jointIndices[k * per + best]])) {
+          if (arms.contains(boneAt(skin, k * per + best))) {
             continue;
           }
           final px = skin.bindPositions[k * 3] * s;
@@ -4128,7 +4135,7 @@ double _frontRay(
             best = k;
           }
         }
-        return arms.contains(skin.joints[skin.jointIndices[v * per + best]]);
+        return arms.contains(boneAt(skin, v * per + best));
       }
 
       for (var t = 0; t + 2 < ix.length; t += 3) {

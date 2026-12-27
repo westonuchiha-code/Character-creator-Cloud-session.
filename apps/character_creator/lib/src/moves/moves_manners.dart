@@ -6,8 +6,9 @@
 //    light bow, about 15 degrees), keirei (the ordinary bow, about 30)
 //    and saikeirei (the deepest, about 45, held longer), each with the
 //    hands at the sides or folded in front (left over right);
-//  * from seiza (sitting on the heels, the feet tucked under: where
-//    'kneel' ends, so a game plays that first): the kneeling bow (zarei:
+//  * from the knees (the body up over them, off the heels, the feet laid
+//    back: where 'kneel' ends, so a game plays that first): the kneeling
+//    bow (zarei:
 //    the hands slide down to the floor in front of the knees, the body
 //    bows over them and comes back up) and dogeza (the hands flat on the
 //    floor, the forehead down to it, held);
@@ -47,7 +48,7 @@ const floorHands = <String, List<(double, double)>>{
   'dogeza': [(0, 0), (0.5, 0), (2.1, 1), (4.2, 1), (5.4, 0)],
 };
 
-/// When the hands rest on the thighs in seiza (palms down, fingers
+/// When the hands rest on the thighs kneeling (palms down, fingers
 /// towards the knees): (time, 0 to 1) keys; 'kneel' (moves.dart) ends
 /// there, the kneeling bows start and end there.
 const thighHands = <String, List<(double, double)>>{
@@ -210,23 +211,23 @@ BodyScore _saikeirei({bool folded = false, double at = 0}) => _bow(
   slide: !folded,
 );
 
-// ---- seiza (where 'kneel' ends)
+// ---- kneeling (where 'kneel' ends)
 
 /// A kneeling bow: the hands go down to the floor (hand_place.dart), the
 /// body bows from the hips over them, holds, comes up, and the hands go
 /// back to the thighs.
 const _seizaBow = BodyScore(
   s: {
-    'pz': [0, 0.285, 0.95, 0.3, 1.7, 0.31, 2.65, 0.31, 3.45, 0.29, 4.2, 0.285],
-    'py': [0, -0.5],
+    'pz': [0, 0.47, 0.95, 0.42, 1.7, 0.34, 2.65, 0.34, 3.45, 0.45, 4.2, 0.47],
+    'py': [0, -0.38],
     'kf': [0, 1],
-    'pp': [0, 0, 0.3, -1, 0.95, 18, 1.75, 50, 2.65, 51, 3.45, 4, 4.2, 0],
+    'pp': [0, 0, 0.3, -1, 0.95, 24, 1.7, 62, 2.7, 63, 3.5, 5, 4.2, 0],
     'lp': [0, 165],
     'rp': [0, 165],
     'ly': [0, 0.135],
     'ry': [0, 0.135],
-    'lz': [0, -0.21],
-    'rz': [0, -0.21],
+    'lz': [0, -0.28],
+    'rz': [0, -0.28],
     'lk': [0, 7],
     'rk': [0, 7],
   },
@@ -258,19 +259,19 @@ const _seizaBow = BodyScore(
 
 /// Dogeza: the hands to the floor, the body folds right down over the
 /// knees, the back rounding, until the forehead is on the floor between
-/// the hands; held; back up to seiza.
+/// the hands; held; back up over the knees.
 const _dogeza = BodyScore(
   s: {
-    'pz': [0, 0.285, 1.0, 0.3, 2.1, 0.36, 4.2, 0.36, 5.3, 0.3, 6.4, 0.285],
-    'py': [0, -0.5],
+    'pz': [0, 0.47, 1.0, 0.44, 2.1, 0.4, 4.2, 0.4, 5.3, 0.45, 6.4, 0.47],
+    'py': [0, -0.38],
     'kf': [0, 1],
     'pp': [0, 0, 0.3, -1, 1.0, 20, 2.1, 62, 4.2, 63, 5.3, 12, 6.4, 0],
     'lp': [0, 165],
     'rp': [0, 165],
     'ly': [0, 0.135],
     'ry': [0, 0.135],
-    'lz': [0, -0.21],
-    'rz': [0, -0.21],
+    'lz': [0, -0.28],
+    'rz': [0, -0.28],
     'lk': [0, 9],
     'rk': [0, 9],
   },
@@ -453,11 +454,11 @@ final mannerMoves = <Move>[
   ),
   _scored(
     'seizaBow',
-    'Kneeling bow (from seiza, hands on the floor)',
+    'Kneeling bow (hands on the floor)',
     4.2,
     _seizaBow,
   ),
-  _scored('dogeza', 'Dogeza (from seiza, held)', 6.4, _dogeza),
+  _scored('dogeza', 'Dogeza (from kneeling, held)', 6.4, _dogeza),
   _scored('shrineBow', 'Shrine: two bows, two claps, one bow', 11.1, _shrine()),
   _scored('gassho', 'Prayer hands (gassho, held)', 4.0, _gassho),
   humanMove(_nodSmall),

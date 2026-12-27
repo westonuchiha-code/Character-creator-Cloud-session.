@@ -370,7 +370,7 @@ Map<String, Object?> shoeMarkers(CharacterDesign d) {
     final mm = math.max(1, w.$1.round());
     return {
       'code': wear ? 'legwearThroughShoe' : 'shinOutOfShoe',
-      'level': w.$1 > shoeYellowMm && !covered ? 'red' : 'yellow',
+      'level': mm > shoeYellowMm && !covered ? 'red' : 'yellow',
       'part': wear ? 'socks' : 'shins',
       'into': 'shoes',
       'mm': mm,

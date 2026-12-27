@@ -148,7 +148,7 @@ glTF 2.0 binary. Opens in Blender, three.js, Godot and engine3d.
 | Up / facing | +Y up, the character faces **+Z** |
 | Floor | the soles stand on y = 0 |
 | Height | 1.0-2.2 m (the Mini frame at the low end) |
-| Size | about 800-1150 triangles; flat faces (each triangle has its own corners) |
+| Size | about 1,100-1,600 triangles (a figure's own body, in plain clothes, stays under 2,000; clothes, hair and gear add to it); flat faces (each triangle has its own corners) |
 | Skeleton | 17 joints, as glTF nodes under the root node (named after the character): `hips` (top), `spine`, `chest`, `neck`, `head`, `upperArmL`, `lowerArmL`, `handL`, `upperArmR`, `lowerArmR`, `handR`, `upperLegL`, `lowerLegL`, `footL`, `upperLegR`, `lowerLegR`, `footR`. These are Puppet Stage's names: every Puppet Stage move plays on any export. Long hair and a hanging top's tail add swaying joints after these 17 (see Swaying bones below). |
 | Skin | `<name>_skin`, every mesh node skinned to it but the moving parts (their own nodes); a second, `<name>_hiddenHands`, holds the hand shapes not shown (see Hands below) |
 | Attach points | empty nodes on the joints: `grip_R`, `grip_L`, `back`, `hip_R`, `hip_L`, `head_top`, `shield_L`, and for equipment `face`, `ear_L`, `ear_R`, `shoulder_L`, `shoulder_R`, `forearm_L`, `forearm_R`, `hand_L`, `hand_R`, `waist` (see Attach points below) |
@@ -846,7 +846,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | field | world | `lookAround`, `inspect`, `openChest`, `pickUp`, `leanWall`, `doorOpen`, `doorPull`, `ledgeClimbUp`, `ledgeGrab`, `ledgeHang`, `ledgeShimmyLeft`, `ledgeShimmyRight`, `ledgeDrop`, `giveItem`, `receiveItem` |
 | field | item | `drinkPotion` |
 | field | rest | `sit`, `standUp` (from the floor), `sitChair`, `standFromChair`, `kneel`, `crouch`, `squatLow`, `sleep`, `lie`, `getUp` (from lying) |
-| field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (from seiza, the hands down flat on the floor), `dogeza` (from seiza, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
+| field | manners | `eshaku`, `keirei`, `saikeirei` (standing bows of 15°, 30° and 45° from the hips, the hands at the sides), `eshakuFolded`, `keireiFolded`, `saikeireiFolded` (the same with the hands folded in front), `seizaBow` (kneeling, the hands down flat on the floor), `dogeza` (from kneeling, the hands flat and the forehead down, held), `shrineBow` (two deep bows, two claps, the hands held together, one deep bow), `gassho` (prayer hands, held), `nodSmall` (once), `aizuchi` (listening nods, loop) |
 | field | emotion | a body pose for every mood on the Mood page (84), held with a gentle idle loop (breath, weight shifts, a shiver where it fits): `emo<Mood>`, e.g. `emoJoy`, `emoContempt`, `emoCuriosity`, `emoGrief`, `emoSulk`, `emoBlankStare`; sadness, anger, thinking and cheer use the older `sad`, `angryFists`, `think` and `cheer` (in their own groups above). Every one loops. |
 | field | pose | the model poses, each held with a little life (the breath, a small shift of the weight), looping: `poseHipsBack` (hands on hips, turned three-quarters away, looking back), `poseHipsCross` (hands on hips, a hip out, legs crossed), `poseLookout` (side on, a knee raised, a hand shading the eyes, the other on the hip), `poseSitBack` (sitting on the floor leaning back on the hands, a leg kicked up), `poseWallLean` (a shoulder on a wall, ankles crossed, the back of the hand to the forehead), `poseOverShoulder`, `poseHandInHair`, `poseHandsBehindHead`, `poseHipLookAside`, `poseLeanThigh`, `poseHandsFront`, `poseHoldElbow`, `poseStep`, `poseBelt`, `poseArmsFolded` (ten standing fashion poses), `poseHemKick` (a foot kicked up behind, hands low in front, looking down over the shoulder; carries the mood `contentment`), `posePower` (a leg straight out to the side, chin up), `poseArmOnHead` (a fore arm on the head, a thumb in the pocket). Each one-sided pose has a mirrored twin, `<id>Mirror` (all but `poseHandsBehindHead`, `poseHandsFront`, `poseBelt`): the twins are in the "all moves" file only, and both name each other (`twin`, see Model poses). |
 
@@ -937,16 +937,16 @@ same way: `joyHop` (joy), `shrug` (confusion), `shyTwist` (shyness),
 clip they are baked on the character: hands laid on the figure (cheeks,
 mouth, temples, heart, a hip, the knees) land on it on every build and
 size, folded arms lie across the chest, and kneeling and squatting keep
-to the floor. `emoGrief` and `emoLoneliness` kneel in seiza (as
-`kneel` ends: play it before them and `standUp` after); `emoSulk`
+to the floor. `emoGrief` and `emoLoneliness` kneel (as
+`kneel` ends, up off the heels: play it before them and `standUp` after); `emoSulk`
 squats. Test: `test/emotion_moves_test.dart` (every mood's pose in the
 export with its mood; feet, arms and hands on every base).
 
-`seizaBow` and `dogeza` start and end kneeling in seiza (play `kneel`
+`seizaBow` and `dogeza` start and end kneeling (play `kneel`
 before them and `standUp` after). Like every clip, the manners clips
 are baked on the character's own skin, so their hands land flat on the
 floor and the forehead touches it on every build and size, and `kneel`
-ends in the same seiza they start from. Trousers bend round the knee
+ends in the same pose they start from: up on the knees, off the heels. Trousers bend round the knee
 and long coats and skirts lie over the legs and on the floor while
 kneeling, in the `.glb` as on the stage (the leg bends and the cloth
 bones, keyed in every clip: see "Cloth bones and leg bends").
@@ -1224,7 +1224,7 @@ skin, before any swaying bones (`extras.joints` still lists the 17).
 
 | Joints | Parent | What |
 |--------|--------|------|
-| `bend_<child>_<pct>` (`upperLegL/R`, `lowerLegL/R` at 25, 50, 75) | the child's parent (`hips`, `upperLeg`) | the hips and knees bend round (the ankles bend as the foot and shin's weights blend): each is at the child joint, turned `pct` % of the child's turn; the legs' corners between the two joints follow them, so a raised or bent knee stays round and baggy trousers don't stretch from the knee to the hip |
+| `bend_<child>_<pct>`: `upperLegL/R`, `lowerLegL/R` and `footL/R` at 25, 50, 75; `upperArmL/R` at 50, 75; `lowerArmL/R` at 50 | the child's parent (`hips`, `upperLeg`, `lowerLeg`, `chest`, `upperArm`) | the hips, knees, ankles, shoulders and elbows bend round: each is at the child joint, turned `pct` % of the child's turn. The skin near a joint follows these instead of a mix of the two bones (a mix of two bones far apart in angle pulls the skin flat), so a limb keeps its thickness however far it bends, and so do the sleeves, trousers, socks and greaves on it |
 | `tailHinge` | `hips` | a shirt tail's front flap, swung up by a lifted thigh |
 | `cloth_<panel>_<chain>_<k>` | `k` = 0: `hips`; else `cloth_<panel>_<chain>_<k-1>` | long cloth: panels `skirt` (skirts and tassets, a closed ring of 8 chains), `coat` (a long coat's skirt, 9 chains from the right front edge round the back to the left one) and `tail` (a long top's tail); a bone per ~15 cm of length. Each sits on a point of the cloth and turns only as `hips` does (no chain of turns); the cloth's corners are shared by the up to four points round them |
 
@@ -1238,7 +1238,11 @@ along it; a foot's capsule is fitted round its shoe) and `colliderNote`. A game 
 wants live cloth instead (wind, its own floor) can run its spring bones
 on the same chains with these settings; the baked keys are the default.
 File extras `legBends`: `joints` (each bend's `name`, `parent`, the
-joint it `follows` and its `fraction`) and `how`. A clip's extras `clothFloor`: where the cloth lies down, when
+joint it `follows` and its `fraction`) and `how`. (The name is from when
+only the legs had them; it lists every bend, the arms' too.) That limbs
+stay round is checked by `apps/character_creator/test/limb_shape_test.dart`:
+every arm, leg and neck, cut into slices, in every move, on the stage and
+in the file read back. A clip's extras `clothFloor`: where the cloth lies down, when
 it is not y = 0 (the car seats: the cabin floor).
 
 Sitting (thighs about level, feet down) the cloth under the thighs lies
@@ -1255,7 +1259,7 @@ of it is in the baked keys, so the file shows it as the stage does.
 
 Bones (worst case, a long coat over a long skirt, a long tee's tail
 under them and a high ponytail): 88 to 122 joints a skin by figure (17 +
-12 leg bends + the cloth + the hair's sway), under the 128 many engines
+24 bends + the cloth + the hair's sway), under the 128 many engines
 skin with. Checked by `apps/character_creator/test/cloth_moves_test.dart`
 (every move, every base: the file's cloth bones where the stage has
 them, cloth in the legs, under the floor, edges stretched),
@@ -7153,7 +7157,7 @@ sentence). Codes:
   is not counted, only passing through the cloth. Mostly deep squats,
   wall and ladder climbs, lying down, and a closed long coat with the
   knees wide apart.
-- `clothOffFloor`: on its knees (seiza, the kneeling bows, kneel), some
+- `clothOffFloor`: on its knees (kneel, the kneeling bows), some
   of the cloth rests off the floor: tucked under the body or against the
   folded legs. The measure cannot tell hidden cloth from cloth that
   shows, so this is always yellow, never red.

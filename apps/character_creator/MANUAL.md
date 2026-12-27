@@ -370,8 +370,10 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   - The **clear plastic jacket** has its own **Plastic** tint and a
     **Ready-made** pairing of tint and trims. The top shows through it.
 - Some pieces to know about (each fits every body, adults and children):
-  - **Long coat**: a long coat to below the knee, with lapels; worn open over a top,
-    or buttoned as the top itself.
+  - **Knee-length coat**: a coat to just above the knee, with lapels; worn
+    open over a top, or buttoned as the top itself.
+  - **Flowy skirt**: a loose skirt with little flowers, to just above the
+    knee.
   - **Sequin track jacket** and **Sequin track pants**: a sparkly
     tracksuit.
   - **Tied flannel**: a flannel shirt worn open and knotted at the waist
@@ -445,7 +447,7 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     only with no jacket over it. Leather pieces and the tassets' mail
     and cloth stay as they are. "Its own" under Made of turns the piece
     back into metal.
-- **Long clothes** (a long coat, buttoned or open, a long skirt, tassets,
+- **Hanging clothes** (a coat, buttoned or open, a skirt, tassets,
   a long tee's tail) hang like cloth in every move, on every body and
   size: they fall from the hips, lie over a raised knee and hang from it,
   drape over both knees in a wide squat, slip back down a leg kicked
@@ -456,11 +458,15 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   instead of standing out, are sat on when sitting, and spread on the
   floor (or a car's cabin floor) when kneeling, bowing or lying (kneeling,
   a skirt's sides come down onto the legs and floor instead of standing
-  out, as far as they can without going into a leg). They
-  keep clear of the legs and shoes (only where a thigh folds onto its
-  calf, as in seiza, is cloth caught between them) and do not stretch
-  like rubber. Hips and knees bend round instead of pinching, in every
-  outfit. Nothing to set: it is worked out from the pose, the same every
+  out, as far as they can without going into a leg). Kneeling and bowing,
+  the back of it lies over the seat and falls short of the shoes, never
+  out over them, and a coat covers the seat of what is worn under it (on
+  the smallest body, and at the sliders' ends, a long coat's or the
+  floral skirt's hem may come down on the shoes). They
+  keep clear of the legs and shoes (only where a thigh folds down onto
+  its calf is cloth caught between them) and do not stretch like rubber.
+  Hips, knees, ankles, shoulders and elbows bend round and keep their
+  thickness instead of pinching flat, in every outfit and every move. Nothing to set: it is worked out from the pose, the same every
   time.
 - **Cloth markers**: long clothes don't suit every move (a deep squat
   or a wall climb in a buttoned long coat, lying down in a long skirt).
@@ -484,7 +490,8 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
   the same marker.
 - **In the exported .glb** the same cloth is in every clip: each long
   garment has hidden cloth bones (`cloth_<panel>_<chain>_<k>`, under the
-  hips) and each hip and knee has bend helpers (`bend_...`), keyed every
+  hips) and each hip, knee, ankle, shoulder and elbow has bend helpers
+  (`bend_...`), keyed every
   frame, so any game engine's plain skinning shows exactly what the stage
   shows. The file also lists the cloth's chains, lengths and the legs'
   and feet's shapes (extras `cloth`), so a game can run its own live
@@ -617,14 +624,15 @@ character: they only change how it is shown.*
 - **Japanese manners**: bows from the hips with a straight back and the
   eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
   (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with
-  the hands at the sides or folded in front; the kneeling bow from seiza
+  the hands at the sides or folded in front; the kneeling bow
   (the hands go down flat on the floor before the knees); dogeza (from
-  seiza, the hands flat and the forehead to the floor, held); the shrine
+  kneeling, the hands flat and the forehead to the floor, held); the shrine
   bow (two deep bows, two claps, the hands held together, one more bow);
   prayer hands (gassho, held); a small nod; and listening nods (aizuchi,
-  looping). The kneeling ones start and end in seiza, like Kneel: shins
-  and the tops of the feet flat on the floor, sitting on the heels,
-  upright, the hands resting on the thighs. In dogeza the hands lie flat
+  looping). The kneeling ones start and end as Kneel does: up on the
+  knees, the shins on the floor behind and the toes back, the body
+  upright over the knees and off the heels, the hands resting on the
+  thighs. In dogeza the hands lie flat
   in a little triangle under the forehead, which comes down onto them;
   on a body whose arms cannot reach under its forehead (a big head on
   short arms: Mini, the shortest sliders; measured on the body itself)

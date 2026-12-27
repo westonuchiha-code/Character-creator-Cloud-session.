@@ -102,7 +102,17 @@ void _liningApart(
   final r = legAt(s, t);
   final y = s.kneeY - (t - 1) * (s.kneeY - s.ankleY);
   final c = Vector3(s.legX + s.stance * (t / 2).clamp(0.0, 1.0) + r.x, y, r.z);
-  return (ringPoints(c, Tex.legSides, r.rx + pad, r.rz + pad, r.rz + pad), c);
+  return (
+    ringPoints(
+      c,
+      Tex.legSides,
+      r.rx + pad,
+      r.rz + pad,
+      r.rz + pad,
+      turn: Tex.legTurn,
+    ),
+    c,
+  );
 }
 
 /// Whether socks show on [s]: not under trousers (legs much wider than an

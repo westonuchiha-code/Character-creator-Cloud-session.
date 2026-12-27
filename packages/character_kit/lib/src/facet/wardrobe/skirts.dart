@@ -11,8 +11,8 @@ import 'legwear.dart';
 
 const _white = 0xFFFFFFFF;
 
-/// Skirts: a pleated mini, a plaid mini, a denim mini and a long flowy
-/// skirt. Each is a tube of its own from the seat at the hips (see
+/// Skirts: a pleated mini, a plaid mini, a denim mini, a floral skater
+/// skirt and a flowy one to just above the knee. Each is a tube of its own from the seat at the hips (see
 /// `legwear.dart`: `buildSkirt`), sorted with the bare legs inside it, a
 /// dark plate under its hem; its waistband and yoke are the seat on the
 /// torso picture.
@@ -39,12 +39,15 @@ const _skaterCut = SkirtCut(
   rows: 16,
   follow: 0.4,
 );
+
+/// (To just above the knee: cloth past it has to fold over the bent knee
+/// when the figure kneels or sits, more than so few points can.)
 const _flowyCut = SkirtCut(
-  hemT: 1.72,
-  flare: 2.05,
-  mid: [(0.2, 0.14), (0.5, 0.45), (0.78, 0.78)],
-  rows: 44,
-  follow: 0.85,
+  hemT: 0.6,
+  flare: 1.5,
+  mid: [(0.25, 0.2), (0.6, 0.6)],
+  rows: 22,
+  follow: 0.5,
 );
 
 SkirtCut _cut(_Kind k) => switch (k) {
@@ -420,7 +423,7 @@ final List<BottomPart> skirts = [
   _part(
     _Kind.flowy,
     'skirt_long_flowy',
-    'Long flowy skirt',
+    'Flowy skirt',
     [ColorChannel.bottom, ColorChannel.bottomTrim],
     const [
       Colorway('Marigold, little white flowers', {

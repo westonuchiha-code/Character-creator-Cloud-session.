@@ -346,6 +346,7 @@ class FacetModel {
     HandShape rightHand = HandShape.open,
     bool smoothLight = true,
   }) {
+    spec = spec.jointed();
     HandShape shape(HandShape asked, bool fist) =>
         asked != HandShape.open || !fist ? asked : HandShape.fist;
     final shapeL = shape(leftHand, left), shapeR = shape(rightHand, right);

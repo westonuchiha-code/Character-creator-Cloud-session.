@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:pixel_kit/pixel_kit.dart' show PaintedArt;
 
 import 'jewel.dart';
@@ -30,6 +32,76 @@ class LimbRing {
     : rz = rz ?? rx;
   final double t, rx, rz, z, x;
   final double? v;
+}
+
+/// How far either side of an elbow or knee (as a part of the bone) the
+/// two bones share the skin: rings further off than this ride wholly on
+/// their own bone, so a deep bend cannot drag a shin or a fore arm flat
+/// ([jointRings] puts one there on each side).
+const jointBand = 0.1;
+
+/// The rings of a limb ([rings], 0 its top, 1 the elbow or knee, 2 the
+/// wrist or ankle) with one just above the joint, one at it and one just
+/// below it, all on the limb's own outline (its shape and its picture
+/// stay as they are). The outer two ride on their own bones and the
+/// middle one turns half way (`legBends`), so the limb keeps its
+/// thickness however far it bends. A single ring at the joint would have
+/// to make the whole bend and pull the skin flat as far as the next one.
+List<LimbRing> jointRings(List<LimbRing> rings) =>
+    _ringsAt(rings, const [1 - jointBand, 1.0, 1 + jointBand]);
+
+/// A leg's rings: [jointRings], and the same round the ankle. The skin
+/// there goes with the foot at the shoe's rim (at the height [shoeH]) and
+/// all with the shin soon above it (`collarGiveAt`): a ring at each and
+/// one between them, so a foot bent far back curves the leg over the rim
+/// instead of drawing it in from the calf down to a point. Two more down
+/// the shin do that for a trouser leg, whose hem lies on the shoe.
+List<LimbRing> legRings(
+  List<LimbRing> rings, {
+  required double kneeY,
+  required double ankleY,
+  required double shoeH,
+}) {
+  final high = math.max(0.02, shoeH - ankleY) / (kneeY - ankleY);
+  return _ringsAt(jointRings(rings), [
+    ...const [1.5, 1.65],
+    for (final up in const [1 + collarOut, 1 + collarOut / 2, 1.0])
+      if (2 - up * high > 1 + jointBand + 0.035) 2 - up * high,
+  ]);
+}
+
+/// How far above a shoe's rim the leg is all the shin's, as a part of the
+/// collar's own height over the ankle.
+const collarOut = 0.8;
+
+/// [rings] with one at each of [places] that has none near it, on the
+/// limb's own outline.
+List<LimbRing> _ringsAt(List<LimbRing> rings, List<double> places) {
+  final out = [...rings];
+  for (final at in places) {
+    // (A hem or a ring of its own about there does as well.)
+    if (out.any((r) => (r.t - at).abs() < 0.035)) continue;
+    final i = out.lastIndexWhere((r) => r.t < at);
+    if (i < 0 || i + 1 >= out.length) continue;
+    final a = out[i], c = out[i + 1];
+    if (c.t < at) continue;
+    final f = (at - a.t) / (c.t - a.t);
+    double l(double x, double y) => x + (y - x) * f;
+    final va = a.v ?? (a.t / 2).clamp(0.0, 1.0);
+    final vc = c.v ?? (c.t / 2).clamp(0.0, 1.0);
+    out.insert(
+      i + 1,
+      LimbRing(
+        at,
+        l(a.rx, c.rx),
+        rz: l(a.rz, c.rz),
+        v: a.v == null && c.v == null ? null : l(va, vc),
+        z: l(a.z, c.z),
+        x: l(a.x, c.x),
+      ),
+    );
+  }
+  return out;
 }
 
 /// A see-through jacket worn over the top (`TopPart.clearFit`): the top
@@ -590,12 +662,24 @@ class FacetSpec {
     return withLook(palette: pal);
   }
 
-  /// This spec with its head or palette changed (all else the same).
+  /// This spec with the rings its elbows, knees and ankles need to stay
+  /// round ([jointRings], [legRings]): itself where it has them, as every design's has.
+  FacetSpec jointed() {
+    final arms = jointRings(arm);
+    final legs = legRings(leg, kneeY: kneeY, ankleY: ankleY, shoeH: shoeH);
+    if (arms.length == arm.length && legs.length == leg.length) return this;
+    return withLook(arm: arms, leg: legs);
+  }
+
+  /// This spec with its head, palette or limbs' rings changed (all else
+  /// the same).
   FacetSpec withLook({
     FacetHead? head,
     FacetPalette? palette,
     ({TopStyle style, String? part})? wearing,
     FacetStyle? style,
+    List<LimbRing>? arm,
+    List<LimbRing>? leg,
   }) {
     return FacetSpec(
       name: name,
@@ -622,8 +706,8 @@ class FacetSpec {
       handLen: handLen,
       handW: handW,
       torso: torso,
-      arm: arm,
-      leg: leg,
+      arm: arm ?? this.arm,
+      leg: leg ?? this.leg,
       footLen: footLen,
       footW: footW,
       soleH: soleH,

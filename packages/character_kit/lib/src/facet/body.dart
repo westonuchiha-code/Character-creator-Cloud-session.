@@ -82,13 +82,17 @@ abstract final class Tex {
   /// in front of the head's middle.
   static const sideFront = 0.08, sideBack = -0.54;
 
-  /// Sides of the torso, arm and leg rings.
-  static const torsoSides = 8, armSides = 5, legSides = 6;
-  static const armTurn = 0.25;
+  /// Sides of the torso, arm and leg rings. (The arms and legs were 5 and
+  /// 6: twice that has every corner they had and one between each two, so
+  /// the pictures, and what is worn on them, stay where they were.)
+  static const torsoSides = 8, armSides = 10, legSides = 12;
+
+  /// How far round a ring's first corner is from the back, in sides.
+  static const armTurn = 0.5, legTurn = 1.0;
 
   /// Where the middle of the front is across each picture (0..1).
   static const torsoFront = 0.5 - 0.5 / torsoSides;
-  static const legFront = 0.5 - 0.5 / legSides;
+  static const legFront = 0.5 - legTurn / legSides;
   static const armFront = 0.5 - armTurn / armSides;
 }
 
@@ -164,12 +168,9 @@ List<int> _ring(
     ),
 ];
 
-/// A limb ring whose points follow the joints on their own: at an elbow
-/// or knee the outside of the bend (the kneecap, the point of the elbow)
-/// stays with the upper bone until just past the joint, while the inside
-/// folds half way. One ring then bends deep without pinching thin.
-/// [t] is the ring's place (1: the joint), [band] how far either side of
-/// the joint the bones share the skin, [outsideFront] true for knees.
+/// A limb ring: it rides on the bone it is on, and within [jointBand] of
+/// the elbow or knee on both, every point of it alike, so it stays round
+/// through the bend. [t] is the ring's place (1: the joint).
 List<int> _limbRing(
   FacetBuilder b,
   List<Vector3> pts,
@@ -179,21 +180,14 @@ List<int> _limbRing(
   required int lower,
   required int parent,
   required double parentShare,
-  required double band,
-  required bool outsideFront,
   int? next,
   List<double>? nextShare,
 }) {
-  var z0 = double.infinity, z1 = -double.infinity;
-  for (final p in pts) {
-    z0 = math.min(z0, p.z);
-    z1 = math.max(z1, p.z);
-  }
   final out = <int>[];
   for (final (i, p) in pts.indexed) {
     Wt w;
     final on = nextShare?[i] ?? 0;
-    if (next != null && on > 0 && t >= 1 + band) {
+    if (next != null && on > 0 && t >= 1 + jointBand) {
       // (Past the joint's band: the lower bone alone, and what it wears
       // and the skin over the ankle the next joint.)
       w = Wt(lower, next, on);
@@ -204,15 +198,11 @@ List<int> _limbRing(
         (parentShare * (1 - t / 0.2)).clamp(0.0, parentShare + 0.2).toDouble(),
       );
     } else {
-      // 0 at the back of the ring .. 1 at the front.
-      final f = z1 - z0 < 1e-9 ? 0.5 : (p.z - z0) / (z1 - z0);
-      final outside = outsideFront ? f : 1 - f;
-      final te = t - band * 0.7 * outside;
-      final k = ((te - (1 - band)) / (2 * band)).clamp(0.0, 1.0);
+      final k = ((t - (1 - jointBand)) / (2 * jointBand)).clamp(0.0, 1.0);
       final smooth = k * k * (3 - 2 * k);
-      w = smooth <= 0
+      w = smooth <= 1e-6
           ? Wt(upper)
-          : (smooth >= 1 ? Wt(lower) : Wt(upper, lower, smooth));
+          : (smooth >= 1 - 1e-6 ? Wt(lower) : Wt(upper, lower, smooth));
     }
     out.add(b.vert(Vector3(p.x * side, p.y, p.z), side < 0 ? w.mirrored : w));
   }
@@ -767,8 +757,6 @@ List<int> armRing(FacetBuilder b, FacetSpec s, LimbRing r, double side) {
     lower: FJ.lowerArmL,
     parent: FJ.chest,
     parentShare: 0.45,
-    band: 0.25,
-    outsideFront: false,
   );
 }
 
@@ -789,9 +777,6 @@ void buildArm(FacetBuilder b, FacetSpec s, double side) {
   );
   b.tube(rings, Tex.arm, vs, capStart: true, capEnd: true);
 }
-
-/// How far either side of the knee the thigh and shin share the skin.
-const _legBand = 0.22;
 
 /// [shares] (how much each point of each ring, at [ts] down the leg,
 /// follows the foot) spread up the shin: from one ring to the next no
@@ -820,6 +805,13 @@ List<List<double>> ankleBlend(
       final least = out[i - 1][k] - (ts[i] - ts[i - 1]).abs() * slope;
       if (out[i][k] < least) out[i][k] = least;
     }
+  }
+  // Clear of the shoe a ring goes with the foot as one: its front and its
+  // back by different amounts squeezed it flat.
+  for (final (i, r) in out.indexed) {
+    if (shares[i].any((v) => v > 0)) continue;
+    final mean = r.fold(0.0, (a, v) => a + v) / r.length;
+    r.fillRange(0, r.length, mean);
   }
   return out;
 }
@@ -855,13 +847,14 @@ class LegSkin {
           r.rx,
           r.rz,
           r.rz,
+          turn: Tex.legTurn,
         ),
       );
     }
     // Round the shoe and on top of it, not through it (`ankle.dart`).
     final inCollar = <bool>[];
     final onFoot = drapeOverShoe(s, ts, pts, inCollar: inCollar);
-    final bend = ankleBlend(ts, onFoot, from: 1 + _legBand);
+    final bend = ankleBlend(ts, onFoot, from: 1 + jointBand);
     return LegSkin._(ts, pts, inCollar, onFoot, bend);
   }
 
@@ -897,9 +890,9 @@ class LegSkin {
   /// the skin is stretched straight from one to the other, so it goes as
   /// far as they do, by how high over the ankle each stands.)
   double shareAt(double t, Vector3 p, Vector3 c) {
-    // (Its rings' corners are half a side round from the back.)
     const n = Tex.legSides;
-    var k = math.atan2(p.x - c.x, c.z - p.z) / (2 * math.pi) * n - 0.5;
+    var k =
+        math.atan2(p.x - c.x, c.z - p.z) / (2 * math.pi) * n - Tex.legTurn;
     k = (k % n + n) % n;
     final k0 = k.floor() % n, k1 = (k0 + 1) % n, f = k - k.floorToDouble();
     double of(int i) => shares[i][k0] * (1 - f) + shares[i][k1] * f;
@@ -959,8 +952,6 @@ class LegSkin {
       lower: FJ.lowerLegL,
       parent: FJ.hips,
       parentShare: 0.5,
-      band: _legBand,
-      outsideFront: true,
       next: FJ.footL,
       nextShare: shares[i],
     );
@@ -1288,18 +1279,14 @@ void buildShoe(FacetBuilder b, FacetSpec s, double side) {
   _buildShoe(b, s, side);
   // The collar gives with the shin (a foot bent at the ankle does not
   // drive its stiff rim through the leg or the trousers): round the
-  // ankle, from the joint's height up, it goes half way with the leg.
+  // ankle, from the joint's height up, it goes more and more with the leg.
   final reach = s.footW * 0.75;
   for (var i = from; i < b.vertCount; i++) {
     final p = b.pos(i);
-    final up = ((p.y - s.ankleY) / math.max(0.02, s.shoeH - s.ankleY)).clamp(
-      0.0,
-      1.0,
-    );
     final dx = p.x * side - s.footX;
     final off = math.sqrt(dx * dx + p.z * p.z);
     final near = (1.6 - off / reach).clamp(0.0, 1.0);
-    final share = collarGive * up * near;
+    final share = collarGiveAt(s, p.y) * near;
     if (share < 0.02) continue;
     final w = Wt(FJ.footL, FJ.lowerLegL, share);
     b.setWeight(i, side < 0 ? w.mirrored : w);
