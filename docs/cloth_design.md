@@ -339,3 +339,44 @@ averages; no limit raised, no marker added without the owner's yes.
 `manners_moves_test` checks only how far cloth floats, so bare knees pass it:
 add a check to `cloth_kneel_file_test` for a leg out through the cloth in the
 exported .glb, no looser than the old solver's readings.
+
+## Kneeling: stopped, unfinished (2026-12-27)
+
+**Not to be merged as it is.** The owner stopped this work after seeing the
+kneels in pictures. This branch holds the last version, a sheet laid from
+where the cloth hangs (`FoldCloth.by`, `keep`, `over`) with its own settings
+for a buttoned coat. Before and after, drawn from the exported file:
+
+- Buttoned coat: better from behind, and no skin through the side on the small
+  frame; worse from the front (it slides off the far leg, which is left bare)
+  and it gapes at the waist on the shortest sliders in the bows.
+- Open coat: no better. The patch at the side on the shortest sliders stays,
+  and the shoes' soles come through behind.
+- Long skirt: better on the small Mini frame, slightly worse on the shortest
+  sliders, about the same on adults.
+- Tassets: about the same.
+
+Not run on it: cloth_smooth_test, manners_moves_test, cloth_kneel_file_test and
+the other cloth tests.
+
+What it taught:
+
+- Draw it first. The readings in millimetres do not see cloth sliding off a leg,
+  a gap at the waist or soles through the hem, and read high on skirts and
+  tassets that look fine.
+- The fold lies on the smoothed legs (`easedThigh`, `easedShin`), not the
+  measured ones. Settings fitted outside the creator must use the same.
+- The knee and thigh reading in `legsOut` is all or nothing (5 of 8 rays): 4 mm
+  of cloth can turn 0 into 180 mm.
+- Short thick legs (the Mini frames, the shortest sliders) want other settings
+  than long ones.
+
+The last settings found for each, fitted on the measured legs, so only
+starting points (long legs, then short):
+
+```
+coatOpen long: BEND=0.9788,CE=0.9266,CF=0.5064,CG=0.02899,CH=0.2961,CL=0.01201,COAT=2,CSL=1.15,DIAG=2,ELIM=1.05,EPOST=0.9127,EX=0,FOOT=0.5871,FROM=0.95,GRAV=0.00245,HARD=1.134,ITERS=3,KB=1,KF=0.8245,KG=0.4003,KS=1,KT=0.3996,LAT=0.06076,LATB=0.07869,LATM=0.01151,LATW=0.25,LEAST=0.3264,MID=0,MU=0.6119,MUREST=0.1818,PD=1.456,PHARD=1.843,POST=9,REST=0.0101,ROOM=0.001946,SETTLE=33,SIG=0.3279,SOFT=0.007506,SOFTT=0.02269,SPB=0.95,SPF=0.5319,SPS=0.95,STEPS=12,STIFF=2.147,TASS=1.576,UP=0.702,WALL=0.06451,
+skirt long: BEND=0.07434,CE=0.06255,CF=0.2603,CG=0.004795,CH=0.6206,CL=0.001427,COAT=2,CSL=19.9,DIAG=1.207,ELIM=1.522,EPOST=0.6262,EX=0,FOOT=0.8903,FROM=0.95,GRAV=0.002124,HARD=1.902,ITERS=3,KB=0,KF=-1,KG=0.873,KS=3.036,KT=0.6344,LAT=0.004263,LATB=0.0001188,LATM=0.9756,LATW=0.9374,LEAST=0.02425,MID=2,MU=0.5816,MUREST=0.5767,PD=2,PHARD=1.05,POST=29,REST=0.006751,ROOM=0.0001415,SETTLE=8,SIG=1,SOFT=0.05725,SOFTT=0.01833,SPB=0.4,SPF=0.5527,SPS=0.95,STEPS=11,STIFF=1.267,TASS=1.5,UP=0.293,WALL=0.02083,
+skirt short: BEND=0.1688,CE=0.02389,CF=0.1708,CG=0.00068,CH=0.5679,CL=0.01346,COAT=2,CSL=30.77,DIAG=1.207,ELIM=1.522,EPOST=0.6262,EX=0,FOOT=0.8228,FROM=0.6473,GRAV=0.001653,HARD=1.949,ITERS=5,KB=0,KF=-1,KG=0.873,KS=4.964,KT=0.8317,LAT=0.004211,LATB=0.003132,LATM=0.27,LATW=1.052,LEAST=0.00716,MID=2,MU=0.1863,MUREST=1,PD=1.193,PHARD=1.05,POST=29,REST=0.07696,ROOM=0.001894,SETTLE=20,SIG=1,SOFT=0.1104,SOFTT=0.01833,SPB=0.4,SPF=0.2497,SPS=0.95,STEPS=30,STIFF=1.267,TASS=1.5,UP=0.25,WALL=0.0475,
+tassets short: BEND=3.059,CE=0.1692,CF=0.2952,CG=0.01227,CH=0.3547,CL=0.0003433,COAT=1.53,CSL=19.45,DIAG=1.729,ELIM=1.836,EPOST=0.7233,EX=0.006321,FOOT=1,FROM=0.2778,GRAV=0.008437,HARD=1.452,ITERS=4,KB=1,KF=0.2627,KG=1,KS=1,KT=0.9296,LAT=0.07245,LATB=0.01749,LATM=0.05587,LATW=1.625,LEAST=1.257,MID=2,MU=0.2464,MUREST=0.2505,PD=1.331,PHARD=1.141,POST=19,REST=0.3432,ROOM=2.88e-06,SETTLE=19,SIG=0.1658,SOFT=0.06486,SOFTT=1.186e-05,SPB=0.5563,SPF=0.05358,SPS=0.1854,STEPS=11,STIFF=0.1893,TASS=1.135,UP=0.25,WALL=0.1699,
+```

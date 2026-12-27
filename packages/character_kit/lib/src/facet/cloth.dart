@@ -881,16 +881,20 @@ class ClothRig {
           : _shapes(joints, floorY, 1 - kneeling);
       final p = _solveGrid(g, joints, shapes, floorY);
       if (fold > 0) {
-        final over = (_folds[g] ??= ClothFold(this, g)).solve(joints, [
-          for (var c = 0; c < g.chains; c++) _targetOf(g, joints, c, 0),
-        ], floorY);
-        final lay = [for (final w in _laid(g)) w * fold];
+        final sheet = _folds[g] ??= ClothFold(this, g);
+        final over = sheet.solve(
+          joints,
+          [for (var c = 0; c < g.chains; c++) _targetOf(g, joints, c, 0)],
+          floorY,
+          p,
+          fold,
+        );
+        final share = sheet.share(fold);
         for (var c = 0; c < g.chains; c++) {
           for (var k = 0; k <= g.rows; k++) {
-            p[c][k].add((over[c][k] - p[c][k]) * lay[c]);
+            p[c][k].add((over[c][k] - p[c][k]) * share);
           }
         }
-        _clearLaid(g, p, shapes, lay, floorY, turn);
       }
       points.add(p);
       for (var c = 0; c < g.chains; c++) {
@@ -915,110 +919,6 @@ class ClothRig {
     lastPoints = points;
     return out;
   }
-
-  /// Grid [g]'s points [p] moved until the garment's own corners (not only
-  /// its points: cloth between two of them bows in) are out of the legs, as
-  /// far as each point is laid ([lay], per chain). A corner in a folded knee,
-  /// in a thigh and its own shin at once, has no way out and is left.
-  void _clearLaid(
-    ClothGrid g,
-    List<List<Vector3>> p,
-    _Shapes shapes,
-    List<double> lay,
-    double floorY,
-    Quaternion turn,
-  ) {
-    final caps = shapes.capsules;
-    final depth = Float64List(caps.length);
-    final way = [for (final _ in caps) Vector3.zero()];
-    final turned = [for (final (_, off) in g.mesh) turn.rotated(off)];
-    final rest = _restDeep[g] ??= () {
-      final still = _shapes([
-        for (final j in facetJoints) Matrix4.translation(bindJoints[j]!),
-      ]);
-      return [
-        for (final (share, off) in g.mesh)
-          () {
-            final x = off.clone();
-            for (final (c, k, w) in share) {
-              x.add(g.bind[c][k] * w);
-            }
-            return math.max(0.0, -still.clearance(x));
-          }(),
-      ];
-    }();
-    void clear(int m) {
-      final (share, _) = g.mesh[m];
-      final x = turned[m].clone();
-      var loose = 0.0;
-      for (final (c, k, w) in share) {
-        x.add(p[c][k] * w);
-        if (k > 0) loose += w * w;
-      }
-      if (loose < 1e-6) return;
-      var any = false;
-      for (final (i, c) in caps.indexed) {
-        depth[i] = 0;
-        final t = c.len2 < 1e-12
-            ? 0.0
-            : ((x - c.a).dot(c.ab) / c.len2).clamp(0.0, 1.0);
-        final on = c.a + c.ab * t;
-        final off = x - on;
-        final r = c.radius(t) - _laidIn - rest[m];
-        final l = off.length;
-        if (l >= r) continue;
-        any = true;
-        depth[i] = r - l;
-        if (off.y < 0) off.y *= _smooth((on.y - r - floorY) / 0.03);
-        way[i] = off / math.max(off.length, r * 0.3);
-      }
-      if (!any) return;
-      final by = Vector3.zero();
-      for (final (i, a) in caps.indexed) {
-        if (depth[i] <= 0) continue;
-        var free = 1.0;
-        for (final (k, b) in caps.indexed) {
-          if (k == i || depth[k] <= 0) continue;
-          if ((a.to == b.from || b.to == a.from) && a.ab.dot(b.ab) < 0) {
-            free *= 1 - _smooth(depth[k] / 0.02);
-          }
-        }
-        by.add(way[i] * (depth[i] * free));
-      }
-      final far = by.length;
-      if (far > _clearMost) by.scale(_clearMost / far);
-      for (final (c, k, w) in share) {
-        if (k > 0) p[c][k].add(by * (lay[c] * w / math.max(loose, 0.3)));
-      }
-    }
-
-    for (var it = 0; it < _clearPasses; it++) {
-      for (var m = 0; m < g.mesh.length; m++) {
-        clear(it.isOdd ? g.mesh.length - 1 - m : m);
-      }
-    }
-    for (final ch in p) {
-      for (var k = 1; k <= g.rows; k++) {
-        ch[k].y += math.max(ch[k].y, floorY + 0.003) - ch[k].y;
-      }
-    }
-  }
-
-  final _restDeep = <ClothGrid, List<double>>{};
-
-  /// How much each chain of [g] is laid over the legs folded under a
-  /// kneeling figure ([ClothFold]): the back and the sides are; those in
-  /// front hang over the thighs and the knees as they always do.
-  List<double> _laid(ClothGrid g) => _laidOf[g] ??= [
-    for (final chain in g.bind)
-      () {
-        final b = chain[0] - bindJoints['hips']!
-          ..y = 0
-          ..normalize();
-        return 1 - _smooth((b.z - _laidFrom) / (_laidTo - _laidFrom));
-      }(),
-  ];
-  final _laidOf = <ClothGrid, List<double>>{};
 
   /// Whether [g] is laid over folded legs at all: a skirt that ends over the
   /// knees is not.
@@ -2104,15 +2004,6 @@ const _reach = 1.6, _reachLeast = 0.25;
 
 /// How many times the points are drawn together (and out of the shapes).
 const _iterations = 16;
-
-/// Where round the hips a kneeling figure's cloth is laid over its legs
-/// ([ClothRig._laid]; how far to the front, 0 beside it, 1 straight ahead):
-/// wholly up to the first, not at all from the second.
-const _laidFrom = 0.3, _laidTo = 0.95;
-
-/// How far into a leg laid cloth may still lie (m: a leg is rounder than its
-/// own facets), how far it is moved out of one at a time and how often.
-const _laidIn = 0.02, _clearMost = 0.008, _clearPasses = 3;
 
 /// How short (of its length) a link is folded up on itself as it falls.
 const _foldsAt = 0.1;

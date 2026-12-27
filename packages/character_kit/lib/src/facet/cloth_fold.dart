@@ -46,6 +46,11 @@ class FoldCloth {
     required this.lieRoom,
     required this.lieSlope,
     required this.hang,
+    this.keep = 0,
+    this.keepFrom = 0,
+    this.keepTo = 1,
+    this.by = 0,
+    this.over = 0,
   });
 
   /// Steps it falls in, passes over the links in each, steps it settles
@@ -97,121 +102,194 @@ class FoldCloth {
   /// leg; or it hangs, at least [hang] of its length under the hips.
   final double lie, lieFrom, lieRoom, lieSlope, hang;
 
+  /// How much the front keeps to where it hangs, over the thighs and the
+  /// knees, and where round the hips that is (how far to the front: 0 beside
+  /// it, 1 straight ahead): none up to [keepFrom], all of it from [keepTo].
+  final double keep, keepFrom, keepTo;
+
+  /// Going down into a kneel: it is laid from where it hangs, further the
+  /// lower it kneels, and is wholly that sheet from 1 / [by] of the way (0: it
+  /// goes over from the one to the other evenly).
+  final double by;
+
+  /// How much further off the legs it is laid than its links (m, by size):
+  /// the garment's own corners between them bow in.
+  final double over;
+
+  /// A buttoned coat's skirt.
+  static const buttoned = FoldCloth(
+    fall: 4,
+    passes: 8,
+    settle: 10,
+    last: 6,
+    gravity: 0.006239,
+    rest: 0.9269,
+    close: 0.2682,
+    gather: 0.2279,
+    bend: 1.79,
+    pull: 0.01381,
+    stretch: 1.96,
+    lastStretch: 1.707,
+    slant: 1.613,
+    lastSlant: 2,
+    grip: 1,
+    lastGrip: 0.04057,
+    hug: 0.005598,
+    hugReach: 0.454,
+    rise: 0.3393,
+    front: 0.95,
+    side: 0.7487,
+    back: 0.95,
+    room: 0.001309,
+    foot: 0.6097,
+    core: 0,
+    wall: 0.015,
+    onThigh: 0.1061,
+    onShin: 0.006164,
+    middle: 0.00479,
+    level: 0.25,
+    lie: 0.237,
+    lieFrom: 0.3531,
+    lieRoom: 0.03588,
+    lieSlope: 0.9843,
+    hang: 0.4278,
+    keep: 0,
+    keepFrom: 0.4844,
+    keepTo: 1.1,
+    by: 1.405,
+    over: 0,
+  );
+
   /// An open coat's skirt.
   static const coat = FoldCloth(
-    fall: 13,
+    fall: 12,
     passes: 3,
-    settle: 18,
-    last: 14,
-    gravity: 0.004759,
-    rest: 0.09526,
-    close: 0.3174,
-    gather: 0.3473,
-    bend: 1.221,
-    pull: 0.006732,
-    stretch: 1.96,
-    lastStretch: 1.63,
-    slant: 1.4,
-    lastSlant: 1.365,
-    grip: 0.8793,
-    lastGrip: 0.2106,
-    hug: 0.01245,
-    hugReach: 0.1286,
-    rise: 0.6183,
-    front: 1,
-    side: 1,
-    back: 0.9,
-    room: 0.001666,
-    foot: 0.7,
+    settle: 33,
+    last: 10,
+    gravity: 0.002513,
+    rest: 0.001394,
+    close: 0.5531,
+    gather: 0.3264,
+    bend: 1.155,
+    pull: 0.008595,
+    stretch: 1.999,
+    lastStretch: 1.843,
+    slant: 2,
+    lastSlant: 1.728,
+    grip: 0.7454,
+    lastGrip: 0.1895,
+    hug: 0.01201,
+    hugReach: 0.6472,
+    rise: 0.6733,
+    front: 0.5319,
+    side: 0.95,
+    back: 0.95,
+    room: 0.002963,
+    foot: 0.5871,
     core: 0,
-    wall: 0.02851,
-    onThigh: 0.05604,
-    onShin: 0.02383,
-    middle: 0.007572,
-    level: 0.44,
-    lie: 0.6951,
-    lieFrom: 0.5039,
-    lieRoom: 0.008526,
-    lieSlope: 1.141,
-    hang: 0.4325,
+    wall: 0.06618,
+    onThigh: 0.06088,
+    onShin: 0.06339,
+    middle: 0.007714,
+    level: 0.25,
+    lie: 0.9249,
+    lieFrom: 0.5064,
+    lieRoom: 0.03116,
+    lieSlope: 1.15,
+    hang: 0.2961,
+    keep: 0,
+    keepFrom: 0.8859,
+    keepTo: 0.9359,
+    by: 1.935,
+    over: 0,
   );
 
   /// A long skirt: soft, all the way round.
   static const skirt = FoldCloth(
-    fall: 18,
-    passes: 5,
-    settle: 9,
+    fall: 11,
+    passes: 3,
+    settle: 8,
     last: 29,
-    gravity: 0.001718,
-    rest: 0.1066,
-    close: 0.4403,
-    gather: 0.02502,
-    bend: 0.1981,
-    pull: 0.03065,
-    stretch: 1.945,
-    lastStretch: 1.356,
-    slant: 1.296,
-    lastSlant: 1.16,
-    grip: 1,
-    lastGrip: 0.5911,
-    hug: 0.007829,
-    hugReach: 0.05016,
-    rise: 0.25,
-    front: 0.9,
-    side: 0.9,
-    back: 0.5865,
-    room: 0.001,
-    foot: 0.55,
+    gravity: 0.001437,
+    rest: 0.006751,
+    close: 0.95,
+    gather: 0.01083,
+    bend: 0.09134,
+    pull: 0.05725,
+    stretch: 1.902,
+    lastStretch: 1.05,
+    slant: 1.136,
+    lastSlant: 1.917,
+    grip: 0.4733,
+    lastGrip: 1,
+    hug: 0.002976,
+    hugReach: 1,
+    rise: 0.2835,
+    front: 0.814,
+    side: 0.95,
+    back: 0.4202,
+    room: 0.0004827,
+    foot: 0.8228,
     core: 2,
-    wall: 0.04487,
-    onThigh: 0.06338,
-    onShin: 0.006702,
-    middle: 0.07949,
-    level: 0.7704,
-    lie: 0.1244,
-    lieFrom: 0.2562,
-    lieRoom: 0.001102,
-    lieSlope: 35.26,
-    hang: 0.4304,
+    wall: 0.02995,
+    onThigh: 0.004263,
+    onShin: 0.0002278,
+    middle: 0.7267,
+    level: 2.129,
+    lie: 0.03284,
+    lieFrom: 0.2603,
+    lieRoom: 0.001786,
+    lieSlope: 19.9,
+    hang: 0.6206,
+    keep: 0.873,
+    keepFrom: -1,
+    keepTo: 0.6344,
+    by: 1.844,
+    over: 0,
   );
 
   /// Tassets: stiffer, all the way round.
   static const plates = FoldCloth(
-    fall: 5,
-    passes: 7,
+    fall: 4,
+    passes: 2,
     settle: 40,
     last: 21,
-    gravity: 0.002855,
-    rest: 0.6075,
-    close: 0.9,
-    gather: 0.4157,
-    bend: 0.8039,
-    pull: 0.009946,
-    stretch: 1.689,
-    lastStretch: 1.35,
-    slant: 1.35,
-    lastSlant: 1.05,
-    grip: 0.04621,
-    lastGrip: 0.626,
-    hug: 0.000907,
-    hugReach: 0.2995,
-    rise: 1.122,
-    front: 0.8057,
-    side: 0.4462,
-    back: 0.5924,
-    room: 4.065e-06,
-    foot: 0.5658,
-    core: 1.5,
-    wall: 0.3944,
-    onThigh: 0.01864,
-    onShin: 0.02017,
-    middle: 0.003448,
-    level: 1.034,
-    lie: 0.1695,
-    lieFrom: 0.3045,
-    lieRoom: 0.009986,
-    lieSlope: 9.682,
-    hang: 0.37,
+    gravity: 0.007487,
+    rest: 0.1073,
+    close: 0.4663,
+    gather: 0.04961,
+    bend: 1.322,
+    pull: 0.0002278,
+    stretch: 1.412,
+    lastStretch: 1.248,
+    slant: 1.644,
+    lastSlant: 1.181,
+    grip: 0.05964,
+    lastGrip: 0.2302,
+    hug: 0.0002591,
+    hugReach: 0.1016,
+    rise: 1.4,
+    front: 0.07901,
+    side: 0.211,
+    back: 0.4,
+    room: 2.309e-07,
+    foot: 0.8925,
+    core: 2,
+    wall: 0.1524,
+    onThigh: 0.04828,
+    onShin: 0.01625,
+    middle: 0.1721,
+    level: 0.25,
+    lie: 0.1692,
+    lieFrom: 0.301,
+    lieRoom: 0.01227,
+    lieSlope: 11.66,
+    hang: 0.3547,
+    keep: 0.9841,
+    keepFrom: 0.3,
+    keepTo: 0.9493,
+    by: 0,
+    over: 0,
   );
 
   /// The kind [g] is.
@@ -219,7 +297,13 @@ class FoldCloth {
       ? plates
       : g.cut.loop
       ? skirt
+      : _closed(g)
+      ? buttoned
       : coat;
+
+  /// Whether a coat is worn closed: its two front edges meet.
+  static bool _closed(ClothGrid g) =>
+      (g.bind.first[1] - g.bind.last[1]).length < 0.25 * g.across[0][1];
 }
 
 /// Hanging cloth over a kneeling figure: laid out round the hips over the
@@ -359,8 +443,19 @@ class ClothFold {
       _loose[s] = math.max(sum, 0.2);
       _gain[s] = sum / _loose[s];
       for (var c = 0; c < 6; c++) {
-        _room[s * 6 + c] = math.min(f.room, _out(x, y, z, c) - 0.0005);
+        _room[s * 6 + c] =
+            math.min(f.room, _out(x, y, z, c) - 0.0005) +
+            f.over * _size * (1 - _pinned[s]);
       }
+    }
+    // How much each chain keeps to where it hangs: those in front.
+    for (final chain in g.bind) {
+      final b = chain[0] - hips
+        ..y = 0
+        ..normalize();
+      _front.add(
+        f.keep * _smooth((b.z - f.keepFrom) / (f.keepTo - f.keepFrom)),
+      );
     }
     // The chains over the legs: the nearest to each hip joint in front
     // (over the thigh) and behind (over the shin), and those in the
@@ -412,7 +507,7 @@ class ClothFold {
   /// How far each sample goes when it is moved by one (its pinned share does
   /// not go with it).
   late final Float64List _gain;
-  final _round = <Float64List>[], _middle = <double>[];
+  final _round = <Float64List>[], _middle = <double>[], _front = <double>[];
 
   /// The shapes near sample s: [_near] from [_nearFrom] of s to of s + 1.
   late final Uint8List _near;
@@ -563,8 +658,16 @@ class ClothFold {
   }
 
   /// The cloth's points for the joints at [j], its top row at [top] and
-  /// the floor at [floorY].
-  List<List<Vector3>> solve(List<Matrix4> j, List<Vector3> top, double floorY) {
+  /// the floor at [floorY]. [hung]: where it hangs; the front keeps to
+  /// that ([FoldCloth.keep]) and, going down, so does all of it the less it
+  /// kneels ([kneel], 0-1; [FoldCloth.by]), and the rest is laid to it: one sheet, never two mixed.
+  List<List<Vector3>> solve(
+    List<Matrix4> j,
+    List<Vector3> top,
+    double floorY,
+    List<List<Vector3>> hung,
+    double kneel,
+  ) {
     final rows = _rows, chains = g.chains, f = _cloth;
     final hipsBind = rig.bindJoints['hips']!;
     final tall = hipsBind.y;
@@ -647,6 +750,18 @@ class ClothFold {
         p[o + 2] = top[c].z + out.z * long * flat;
       }
     }
+    for (var c = 0; c < chains; c++) {
+      final keep = 1 - (1 - _front[c]) * (f.by > 0 ? kneel : 1);
+      for (var k = 0; k < rows; k++) {
+        final i = c * rows + k, o = i * 3;
+        _free[i] = k == 0 ? 0 : 1 - keep;
+        _keep[i] = k == 0 ? 0 : keep * keep;
+        for (var e = 0; e < 3; e++) {
+          _hang[o + e] = hung[c][k][e];
+          p[o + e] += (_hang[o + e] - p[o + e]) * keep;
+        }
+      }
+    }
     final links = _most.length;
     final wide = Float64List(links), most = Float64List(links);
     for (var l = 0; l < links; l++) {
@@ -711,7 +826,16 @@ class ClothFold {
     ];
   }
 
+  /// How much of the laid sheet is used, kneeling [kneel] (0-1).
+  double share(double kneel) =>
+      _cloth.by > 0 ? _smooth(kneel * _cloth.by) : kneel;
+
   double _lie = 0;
+
+  /// How freely each point is laid, how firmly it is kept to where it hangs,
+  /// and where that is.
+  late final _free = Float64List(_count), _keep = Float64List(_count);
+  late final _hang = Float64List(_count * 3);
 
   /// The points drawn in, level, [far] towards the legs near them.
   void _hug(Float64List p, double far, double tall) {
@@ -767,7 +891,7 @@ class ClothFold {
     for (var m = 0; m < most.length; m++) {
       final i = back ? most.length - 1 - m : m;
       final a = _ends[i * 2], b = _ends[i * 2 + 1];
-      final wa = a % rows == 0 ? 0.0 : 1.0, wb = b % rows == 0 ? 0.0 : 1.0;
+      final wa = _free[a], wb = _free[b];
       final x = p[b * 3] - p[a * 3];
       final y = p[b * 3 + 1] - p[a * 3 + 1];
       final z = p[b * 3 + 2] - p[a * 3 + 2];
@@ -789,7 +913,7 @@ class ClothFold {
       } else {
         continue;
       }
-      if (l < 1e-9 || wa + wb == 0) continue;
+      if (l < 1e-9 || wa + wb < 1e-6) continue;
       final k = off / l / (wa + wb);
       p[a * 3] += x * k * wa;
       p[a * 3 + 1] += y * k * wa;
@@ -802,9 +926,18 @@ class ClothFold {
       for (var k = 1; k < rows; k++) {
         final o = (c * rows + k) * 3;
         final off =
-            ((p[o] - at.x) * side.x + (p[o + 2] - at.z) * side.z) * firm;
+            ((p[o] - at.x) * side.x + (p[o + 2] - at.z) * side.z) *
+            firm *
+            _free[c * rows + k];
         p[o] -= side.x * off;
         p[o + 2] -= side.z * off;
+      }
+    }
+    for (var i = 0; i < _count; i++) {
+      final hold = _keep[i];
+      if (hold <= 0) continue;
+      for (var o = i * 3; o < i * 3 + 3; o++) {
+        p[o] += (_hang[o] - p[o]) * hold;
       }
     }
     final samples = _hung.length;
