@@ -43,6 +43,10 @@ bool _known(String id, String joint) =>
     // A pop and a half turn on the spot in two frames, measured from a
     // dancer: the hips spin and the limbs hang back.
     id.startsWith('breakPop') ||
+    // The throw itself: the arm whips from beside the body to straight
+    // ahead in a tenth of a second.
+    (id == 'energyFire' && joint == 'lowerArmL') ||
+    (id == 'energyBlast' && joint == 'lowerArmR') ||
     // The room made for the arms (spacing.dart) turns a fore arm out in one
     // key where it starts to touch the body, on the widest bodies. Known,
     // and to be mended there: with that pass off there are none.

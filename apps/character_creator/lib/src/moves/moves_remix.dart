@@ -1958,9 +1958,10 @@ final _ledge = () {
         'chest': (cp, 0, 0),
         'head': (look(t), 0, 0),
         ..._legsTo(hips, l, r, toeL: pointL, toeR: pointR),
-        // (the knee out to the side and up as the foot comes over the
-        // edge, ahead again once the left one stands beside it)
-        ..._legKnee(hips, -1, r, (-1.7 * out, 0.5 * out, 1), toe: pointR),
+        // (the knee up, a little out to the side, as the foot comes over the
+        // edge, ahead again once the left one stands beside it. Aimed out
+        // to the side, along the leg itself there, it flipped over)
+        ..._legKnee(hips, -1, r, (-0.3 * out, 1.4 * out, 1), toe: pointR),
         ..._fists(1 - _rise(t, 1.6, 1.8), 1 - _rise(t, 1.65, 1.85)),
       };
     },

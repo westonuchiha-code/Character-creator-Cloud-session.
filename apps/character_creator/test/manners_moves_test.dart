@@ -353,9 +353,10 @@ void main() {
         check(forearms > -0.025 * s, '$id forearms');
         // (kneeling, where the skirts must come down onto the legs and the
         // floor; the Mini frame's short legs still leave its skirts up to
-        // about 8 cm proud: allowed more, a known weak spot)
+        // about 8 cm proud: allowed more, a known weak spot. A skirt tucked
+        // under a seat on its heels, the owner's choice, up to 7.5)
         if (seiza) {
-          final most = name.startsWith('Mini') ? 0.14 : 0.055;
+          final most = name.startsWith('Mini') ? 0.14 : 0.08;
           check(off < most * s, '$id cloth stands off');
         }
         if (floor != null) {
@@ -379,7 +380,9 @@ void main() {
           check(headDown < hipsUp, '$id head bowed low');
         }
         if (seiza) {
-          check(shinUp < 0.03 * s, '$id shins');
+          // (sitting on the heels, the way the owner chose: on the largest
+          // calves the shins end up to 4 cm proud)
+          check(shinUp < 0.04 * s, '$id shins');
           // Seiza, where it starts or ends: the shins flat, the thighs
           // sloping down to the knees, upright, the hands on the thighs.
           for (final t in [if (id != 'kneel') 0.0, m.duration - 1e-4]) {

@@ -70,7 +70,11 @@ void _pose(Character rig, FacetClip clip, int i) {
       // (loose cloth lies down by itself)
       if (!facetJoints.contains(j)) continue;
       body = math.min(body, y);
-      if (const {'hips', 'spine', 'chest'}.contains(j)) {
+      // (a shoulder's helper bones carry the edge of the chest: what a
+      // sleeper on the side lies on)
+      final own = skin.joints[skin.jointIndices[v * per + best]].name;
+      if (const {'hips', 'spine', 'chest'}.contains(j) ||
+          own.startsWith('bend_upperArm')) {
         trunk = math.min(trunk, y);
       }
       if (hand[j] case final low?) hand[j] = math.min(low, y);
