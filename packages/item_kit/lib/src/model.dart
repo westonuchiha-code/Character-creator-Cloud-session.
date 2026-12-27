@@ -327,29 +327,43 @@ class Item {
   void dispose() => releaseImage(_page);
 }
 
+/// How [model]'s pieces of [surf] are seen through, on the stage and by
+/// its .glb's `extras.clear` (null: solid).
+Clear? itemClear(ItemModel model, Surf surf) => switch (surf) {
+  Surf.solid => null,
+  Surf.body => model.clearBody,
+  Surf.liquid => liquidClear(model.clarity, glow: model.info.glow),
+  Surf.smoke => smokeClear,
+  Surf.gem => Clear.glass,
+};
+
 /// Makes [model]'s texture and nodes (drawn in the characters' sort
 /// group: a hand holds it).
 Future<Item> instantiateItem(ItemModel model, {bool lit = false}) async {
   final page = await imageFromArgb(model.page, model.pageSize, model.pageSize);
   final fogged = !model.seeThrough;
   final solid = Surface(texture: page, lit: lit, fogged: fogged, name: 'item');
-  final bodyClear = model.clearBody;
+  final bodyClear = itemClear(model, Surf.body);
   final body = bodyClear == null
       ? solid
       : Surface(texture: page, lit: lit, clear: bodyClear, name: 'item body');
-  final glow = model.info.glow;
-  final lc = liquidClear(model.clarity, glow: glow);
+  final lc = itemClear(model, Surf.liquid);
   final liquid = lc == null
       ? solid
       : Surface(texture: page, lit: lit, clear: lc, name: 'item liquid');
   final smoke = Surface(
     texture: page,
     lit: lit,
-    clear: smokeClear,
+    clear: itemClear(model, Surf.smoke),
     doubleSided: true,
     name: 'item smoke',
   );
-  final gem = Surface(texture: page, lit: lit, clear: Clear.glass, name: 'item gem');
+  final gem = Surface(
+    texture: page,
+    lit: lit,
+    clear: itemClear(model, Surf.gem),
+    name: 'item gem',
+  );
   final root = Node(name: 'item');
   final moving = <(Node, ItemPiece)>[];
   final smokes = <Node>[];

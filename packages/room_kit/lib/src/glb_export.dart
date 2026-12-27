@@ -12,7 +12,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show ExportBox, FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
-import 'package:item_kit/item_kit.dart' show Surf;
+import 'package:item_kit/item_kit.dart' show Surf, itemAlpha, itemClearJson;
 
 import 'build.dart';
 import 'catalogue.dart';
@@ -779,6 +779,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
           'alphaCutoff': 0.5,
         },
         if (how == Surf.smoke) 'doubleSided': true,
+        if (itemClearJson(im, how) case final look?) 'extras': {'clear': look},
       };
     }
     var tex = ['floor', 'walls', 'ceiling'].indexOf(name);

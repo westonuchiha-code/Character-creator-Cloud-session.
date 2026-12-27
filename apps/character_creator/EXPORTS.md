@@ -1740,6 +1740,12 @@ sole may stand on, from the bolt inward), `stance` (the deck's stance class,
 e.g. `s80`: which riding clips fit it, see "Riding"), `seat` (a seated ride's; see Attach points), and `design` (the whole ride design: the ride
 can be rebuilt from the .glb alone).
 
+Every option of the Ride Creator (parts, colours, graphics and their
+colourways, stickers and their sliders) changes what this file draws.
+Checked over every page's own rows by
+`apps/character_creator/test/every_option_ride_test.dart`. The rider's
+moves are in the character's file (Riding).
+
 ### Snowboards
 
 A board ridden on snow (design part `rideOn: snow`; the twin-ski
@@ -1808,6 +1814,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `lights` | `kind` (`head` / `tail`), `position`, `direction`, `color` |
 | `waterline`, `prop` | boats: the waterline's Y and where the prop is (start a wake there); an outboard on a car has a `prop` too |
 | `roofUnderside` | the Y under a roof, if the body has one |
+| `markers` | the fit markers: what is chosen that does not go with the rest, `[{code, level, part, option, text}]` (`level` as in Fit markers; empty: nothing to say). `rackNeedsFlatRoof` (`yellow`): a roof rack (`option`: `rails`, `basket`) chosen on a body with a round roof (`bug`, `pod`), which has no flat roof to stand on, so it is not drawn. Checked on every chassis, body and rack by `packages/vehicle_kit/test/markers_test.dart` |
 
 The sidecar also carries `kind: "vehicle.game"`, `version`, `name` and the
 `design` (Asset Locker kind `vehicle`): load it in the Vehicle Creator to
@@ -1835,7 +1842,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
 | Lamps | each lamp piece `extras: {lamp, side, litNode}` (`lamp`: `head`, `high`, `indicator`, `tail`, `reverse`, `fog`, `roof`, `dash`, `glow`, `dashGlow`, and a taxi's or a patrol car's `sign`, `beacon`, `meter`: Cars: Taxi and patrol parts); beside it, hidden, `<piece>.lit`: the same triangles on the lit page (`car lit`, `cabin lit`; the glow lamps in the glow's colour) |
-| Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open |
+| Engine bay | hidden under `engineBay` (`extras: {bay: true, shownWhenOpen}`): shown while `shownWhenOpen` (the `bonnet`, or `engineCover` for a body that shows its engine cut away) is open. With a drawn bay (`engineView` `picture1` or `picture2`; a new car starts with the first) the bay holds one flat picture (node `engine.picture`, material `bay`), not the engine's parts: pick the modelled engine in the Car Creator for those. `gameData.engine` names the engine, intake and intercooler either way |
 | Underglow | its light on the ground, hidden under `underglow`: the glow's colour fading out (the `glow` picture's alpha, blended), shown while the glow is on |
 | Materials | unlit; `car` (the body's page: paint, livery, stickers, plates, wear, kit parts) and `cabin` (the interior's and the engine's page), the baked light in `COLOR_0` (linear, 16 bits); glass, lenses, films and clear plastic their tint, blended (`alphaMode: BLEND`), with `extras.clear` (`tint`, `cover`, `edge`, `shine`: how the creator draws them see-through; engine3d's loader reads it, and draws any BLEND material as clear glass or plastic without it) |
 | Stickers | painted into the `car` page (the glass ones into the glass tiles); which ones are in the file's `design.parts`: `stickerDoor` (a row of makers' labels: `rowTurbo`, `rowStreet`, `rowTrack`, `rowLoud`), `stickerQuarter`, `stickerBonnet`, `stickerWindow`, `stickerRear` (`stripYellow`, `shopGreen`, `moonNavy`, `starRed`, `bearYellow`, or a scene sticker) and `banner` (`plain`, `text`, `shopGreen`, `bearYellow`, `moonNavy`). The words on them are the owner's own (Best, wang, kill, take, Bean, butt, yama, Fart, よかった, ding, Okay, bong, ウエスト), plain stickers like any other. A car saved with a sticker's first id (`hiRev`, `toki`, `yoru`, `kei`, `kuma`; banners `tokiAuto`, `kumaTune`, `yoruClub`) loads with the same design under its id of today. Checked by `packages/car_kit/test/livery_test.dart` |
@@ -1974,6 +1981,14 @@ lit lamp hides its piece and shows its `litNode`. car_kit's
 `bayShown`); checked against the creator, triangle for triangle, with
 everything on and the bay open, on every body plain and kitted
 (`packages/car_kit/test/car_glb_data_test.dart`).
+
+Every option of the Car Creator changes what this file draws (its meshes,
+materials, pictures or nodes), not only the `design` in its extras.
+Checked over every page's own rows by
+`apps/character_creator/test/every_option_car_test.dart` and
+`every_option_car_2_test.dart`: a new option that does not reach the file
+fails there. The Lamps and side window rows are previews: a game switches
+the lit nodes and winds the windows itself.
 
 ### Cars: Damage
 
@@ -3511,6 +3526,11 @@ a leap; false when it stays where it stands). The event words: `hit`, `cast`,
 says on whom and for how long), `power` (it grows stronger: the game says
 how) and `call` (helpers come: the game says who).
 
+A see-through monster's `monster_clear` material has `extras.clear` (`tint`,
+`cover`, `edge`, `shine`: how the creator draws it, as See-through parts
+above): glass legs, a bat's sheer wings, and a slime's clear, cloudy or
+glowing jelly each have their own numbers.
+
 **A bat** differs from the spider where this says (the rest is the same):
 
 | What | Value |
@@ -3581,7 +3601,7 @@ play it anyway. Measured on the exported moves; read back by
 | Ground | sitting on Y = 0 at rest, its middle over X = Z = 0, its face toward +Z |
 | Nodes | joints `body` (the root), `rimF`/`rimL`/`rimB`/`rimR` (the foot's edge), `core`, `sideF`/`sideL`/`sideB`/`sideR`, `crown` (the top), `jaw`, `eyeL`/`eyeR` (stalk eyes), `inside` (what floats in it), `tendril1`-`tendril6` with `a`/`b`/`c` (unused tendrils rest inside the body) |
 | Skin | the body follows the rims, sides, core and crown smoothly (up to 4 joints a vertex), the eyes and mouth go with it; tendrils, stalk eyes, toppings and what is inside are on one joint |
-| Materials | the body, tendrils and bubbles are `monster_clear` (`alphaMode: BLEND`) unless the finish is solid; what floats inside, the eyes and the mouth are `monster` |
+| Materials | the body, tendrils and bubbles are `monster_clear` (`alphaMode: BLEND`) unless the finish is solid; what floats inside, the eyes and the mouth are `monster`. `monster_clear`'s alpha is 0.45, 0.66 for the cloudy finish |
 | Attach points | `mouth` (on `jaw`), `core` (on `inside`), `head_top` (on `crown`), `back` (on `sideB`), `lash` (what it lashes with: its first tendril's tip, on `tendril1c`; on `sideF`, its front, with no tendrils or only nubs) |
 | Clips | `idle` (jiggling), `battleIdle` (bouncing), `walk` (a squishing slide), `run` (bounding hops), `creep` (oozing low), `rest` (melted low), `happy`, `scared` (shivering), `threat` (reared up), `attack` (a lunge: `hit` at `mouth`), `castMagic` (a spit: `cast` at `mouth`), `bodySlam` (heavy: flattens quivering, leaps high and splats: `hit` at `core`), `lash` (quick: whips its first tendril through, or throws out a lump of its front: `hit` at `lash`), `splash` (blows up and bursts out flat, sticking everybody down: `cast` and `web` at `core`), `swellUp` (a power-up, three gulps bigger: `power` at `core`), `callBlobs` (draws its top up on a tall neck and waves it from side to side for help: `call` at `mouth`; these last five start and end on the first key of `battleIdle`), `hit`, `guard` (pulled in flat), `dodge` (a hop to its left; `rootOffset`), `ko` (melts), `victory` (springing); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. The joints **move as well as turn** (squash and stretch): each clip has a translation track for every joint that moves, not only the root. Every key has the slime on the ground (or off it only while it hops) |
 | `game` | `rig` (`slime`), `shape`, `finish`, `surface`, `inside`, `tendrils`, `height` (with toppings), `bodyHeight`, `width`, `sizeClass` (`tiny` to `large` by body height) |
@@ -3840,7 +3860,7 @@ a 12 oz can is 12 cm tall.
 | Ground | the item stands on Y = 0 (a fish bottle lies on its side, mouth +X; a blood bag hangs upside down, its spout tip at Y = 0) |
 | Nodes | one node per piece: `body` (the container; glass or clear plastic is a hollow shell with a real neck), `liquid`, `cap`, `cap2`, `wax`, `stopper`, `straw`, `spout`, `label`, `neckLabel`, `tag`, `emboss`, `drops`, `handle`, `fin`; `smoke` (spins about its own Y, `extras.motion: "smoke"`); each floatie its own node `floatie_N` / `bubble_N` / `marble`, at rest, `extras.motion` = `orbitz`, `boba`, `bubble` or `marble`, and `extras.motionData` = `{name, seed, speed, phase}` (+ `hopScale` on boba, `spinRadPerSec` on smoke): `speed` (0.6..1.4) and `phase` (0..6.3) are what the seed gives, so a game need not repeat Dart's random numbers; a carton's or opener's nodes have `extras.carrier` (a node with both keeps both in one `extras`) |
 | Empty nodes | `grip` (where a hand grips: on the axis, `extras: {attach: 'hand', radius}`, `radius` = how thick it is there; a point on the upright item, not turned to a `grip_R` frame) and `spout` (where a mouth goes: the straw tip, the opening, a can's drink hole) |
-| Materials | one unlit texture page, the baked light in `COLOR_0`; see-through pieces are `alphaMode: BLEND` with their alpha in `baseColorFactor` (glass 0.35, frosted 0.7, liquid by clarity: clear 0.45, see-through 0.62, cloudy 0.88, opaque 1; smoke 0.4 double-sided); printed-on-glass labels are cut out (`MASK`) |
+| Materials | one unlit texture page, the baked light in `COLOR_0`; see-through pieces are `alphaMode: BLEND` with their alpha in `baseColorFactor` (glass and clear plastic 0.35; frosted plastic, or any see-through body with the Frosted chill, 0.7; liquid by clarity: clear 0.45, see-through 0.62, cloudy 0.88, opaque 1; smoke 0.4 double-sided); each see-through material the item uses has `extras.clear` (`tint`, `cover`, `edge`, `shine`): how the creator draws it, and what tells glass from clear plastic; printed-on-glass labels are cut out (`MASK`) |
 
 Game data (file extras and the sidecar; `[x, y, z]` in metres):
 
@@ -3849,7 +3869,7 @@ Game data (file extras and the sidecar; `[x, y, z]` in metres):
 | `id` | the name as an id (`health_potion`) |
 | `family` | `potion` (`key`, `coin`, `gem`, `chest`, `book`, `box`, `spikeball`, `orb`, `mushroom` and `desk`: the sections after this) |
 | `container` | `flask`, `vial`, `sports`, `longneck`, `elixir`, `orbitz`, `embossed`, `sculpted`, `pet`, `faceted`, `barrel`, `milk`, `bottlecan`, `can16`, `can12`, `ramune`, `bulbs`, `sake`, `jug`, `fish`, `tube`, `juicebox`, `pouch`, `ivbag`, `twolitre`, `gallon` |
-| `material` | `glass`, `plastic`, `frosted`, `opaque`, `metal`, `ceramic`, `paper` |
+| `material` | `glass`, `plastic`, `frosted`, `opaque`, `metal`, `ceramic`, `paper` (`opaque` and `paper` look the same: only this field tells them apart) |
 | `cap` | `screw`, `crown`, `sports`, `dome`, `foil`, `cork`, `wax`, `crystal`, `paper`, `straw`, `boba` (wide straw), `ramune`, `tab`, `spout`, `none` |
 | `label` | `none`, `wrap`, `sleeve`, `printed`, `sticker` |
 | `volumeMl`, `volumeHint` | what it holds, and a word for it: `sip` (< 100 ml), `small`, `regular`, `big`, `huge` (2.5 l and up) |
@@ -3915,7 +3935,7 @@ across; POGs and slammers 42 mm). Nodes: `coin`; beside it (`extras.carrier`)
 | `faceStyle` | `stamped` (relief), `printed`, `holo` (rainbow foil) |
 | `front`, `back` | an icon (`star`, `heart`, `crown`, `moon`, `bolt`, `skull`, `cat`, `ghost`, `flame`, `gem`, `key`, `sun`), `value` (the number), `plain` |
 | `background` | `plain`, `burst`, `spiral`, `checker`, `rings`, `stars` |
-| `value`, `currency` | the face value (1, 5, 10, 25, 50, 100) and a hint: `gold`, `silver`, `copper`, `brass`, `iron`, `token` (plastic), `pog` (card) |
+| `value`, `currency` | the face value (1, 5, 10, 25, 50, 100) and a hint: `gold`, `silver`, `copper`, `brass`, `iron`, `token` (plastic), `pog` (card). A plastic and a card POG look the same: `material` and `currency` tell them apart |
 | `diameterMm`, `thicknessMm`, `stack` | its size; how many coins in the stack beside it (0: none) |
 | `face` | the front face's middle |
 
@@ -4263,6 +4283,27 @@ Points: `top`, `bottom`, `middle`, and `seat` (on a stand) or `opening`
 `usable` false, `restsOn` `side` (it lies on its side), `colourway`,
 `lengthMm`. Nodes: `rayGun`, `glass`. Points: `top`, `bottom`, `middle`.
 
+## Items: books: `<name>.glb` + `<name>.item.json`
+
+Files and shared keys as keys, coins and gems. `pageTexts` is what is
+written on the pages, one text each in reading order (empty: a blank
+book); it is not drawn on the closed book, so a game shows it itself.
+`pages` is only how many sheets thick it looks. `readsRightToLeft`: which
+way the pages turn. Also `type`, `title`, `author`, `coverMaterial`,
+`coverLayout`, `lettering`, `spineStyle`, `pageEdges`, `corners`,
+`closure`, `ribbon`, `obi`, `indexTabs`, `clearCover`, `priceSticker`,
+`libraryNumber`, `tape`, `heightMm`, `widthMm`, `thicknessMm`; points
+`cover` and `spine`.
+
+## Every option of a monster, a vehicle and an item is in its files
+
+Every option of these three creators changes what the .glb draws, or (a
+few items) a field named above. Checked over every page's own rows by
+`apps/character_creator/test/every_option_monster_test.dart` (every
+kind), `every_option_vehicle_test.dart` (every chassis and body) and
+`every_option_item_test.dart` (every family); a new option that does not
+reach the file fails there.
+
 ## Equipment: `<name>.glb` + `<name> - <slot> - <item>.glb`
 
 "Export with separate equipment" (Save page) writes the character without
@@ -4386,6 +4427,23 @@ export the flag at several `fly` values and switch between them as it
 is waved, or hide nothing and wave the whole flag by the arm, or put
 its own cloth on the pole using `clothHoist`, `clothFly` and `checks`.
 Checked by `packages/character_kit/test/race_flag_test.dart`.
+
+A weapon has room for 8 different colours of its own at once: from the 9th
+on a part keeps its own look, on the stage as in the file.
+
+## Every option of a character and a weapon is in its files
+
+Every option of the Character Creator and the Weapon Creator changes what
+the exported files hold: meshes, pictures, materials, joints or clips, not
+just the saved design. What a character carries is in its own files beside
+it in a game pack (`<name> - carried <slot>.glb`). Moods, mouth shapes and
+blinks are pictures listed in the extras' `faces`. Every move and pose is
+in the "all moves" export. Checked over every page's own rows by
+`apps/character_creator/test/every_option_character_test.dart` and
+`every_option_weapon_test.dart`; a new option that does not reach the file
+fails there. The few that change nothing, on the stage or in the file, are
+listed there with the reason (vent holes on the light saber and glass dome
+vapes; a part set to the material it is made of).
 
 ## Paintbrush: `<name>.glb`, `extras.brush`
 
@@ -4674,7 +4732,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 |-----|-------|
 | `kind`, `version` | `room`, 5 (older versions still load: see below) |
 | `name` | the room's name |
-| `width`, `depth` | the grid's size in cells (6-80: up to 40 m) |
+| `width`, `depth` | the grid's size in cells (6-80: up to 40 m; outdoors 6-200: up to 100 m) |
 | `cell` | metres a cell (0.5) |
 | `height` | wall height in metres (2.2-8.0) |
 | `floor`, `walls`, `ceiling` | finish ids (room_kit's `roomFinishes`; outdoors `walls` is the fence's look) |
@@ -4700,8 +4758,8 @@ can stand on it), `container` (a part opens; holds contents), `storage`
 `trigger` (a wall switch, floor button, lever or key: used, it works
 what it links to), `readable` (a sign, book, poster or note: it has
 `text`). Doors (`door`) are openings. Stacking: one level, a small thing
-on a surface; at most 40 objects a room up to 576 floor cells (a 12 m
-square), one more for every 144 cells (36 m²) over that, 80 at most;
+on a surface; at most 60 objects a room up to 576 floor cells (a 12 m
+square), one more for every 48 cells (12 m²) over that, 200 at most;
 doors and windows 8, one more for every 8 cells of wall over 96, 32 at
 most.
 
@@ -4713,7 +4771,7 @@ most.
   reaches on over the corner's square, at an inside corner it stops
   short of it, so walls never overlap. Openings and wall things go on
   any run.
-- **Big spaces.** Up to 80 × 80 cells (40 m). Floors, ceilings and
+- **Big spaces.** Up to 80 × 80 cells (40 m), outdoors 200 × 200 (100 m). Floors, ceilings and
   walls are cut in coarser triangles over 12 m (1 m, then 2 m) so a hall
   costs about what a room does; the object budget grows with the floor.
   A frame (1280 × 1080, the exact sort order): a full 12 m room of 40
@@ -5960,7 +6018,7 @@ with a controller.
 | Walls | whole, one node a run (`wall_back` ... when a side has one run, as in a rectangle; `wall_<side>_<line>_<from>` when it has more), `extras`: `wall` (its side), `inward` (a game cuts away the walls whose `inward` faces away from its camera), `line`, `cells` (from, to along it), `from`, `to` (its inside face's ends, [x, z] metres), `height`, `fence: true` outdoors; each with its cut-away stub (`stub_...`, `stub: true`) |
 | Decks | `deck_<id>` (its `_top` in the floor material, `_slab` (a solid ledge: `_rock`, its sides down to the floor and its lip in the `walls` material, or `ledge:<finish>` when it has a `finish` of its own: that picture is in the file under the same name), `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `solid` (a solid ledge only), `parapet` (its height: a solid ledge's `lip`), `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them)) |
 | Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`; what breaks: `breaks` `{kind, speed, blast}`, see Track kit), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
-| Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
+| Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb, frosted plastic at 0.7, with the same `extras.clear`: `tint`, `cover`, `edge`, `shine`, and `glow` when it glows) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
 | Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines: laid in the surface, `inRoad: true`, see Streets), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` (a guardrail's and a concrete wall's lengths mitred where they meet: no gap on a curve; the rail's steel tile runs on along it, a quarter metre a repeat) and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
@@ -6059,6 +6117,18 @@ room JSON: it can be rebuilt from the .glb).
 Beside it: `<name>.skid_<set>.png` for each set of skid marks its grounds
 take (see Skid marks), and `<name>.car_<object id>.glb` for each car
 standing in it (see Cars standing in a room).
+
+### Every option of a room is in its files
+
+Every option of the Room Creator changes what its files draw (the .glb,
+its other times of day, its skid marks, its cars), or a field a game reads
+in the extras: `skyFade`, `roads`, `shortcuts`, `tracks`, an object's
+`logic` and `colourway`, a door's `room`, an exit's `to`. Checked over
+every page's own rows by
+`apps/character_creator/test/every_option_room_test.dart`,
+`every_option_room_2_test.dart`, `every_option_room_things_test.dart` and
+`every_option_room_lists_test.dart`; a new option that does not reach the
+files fails there.
 
 ### Cars standing in a room
 

@@ -451,4 +451,49 @@ void main() {
       expect(tris, m.triangles);
     });
   }
+
+  // Each finish as it is on the stage: the look's numbers in the file and
+  // read back, and cloudy jelly thicker than clear in any other engine.
+  test('.glb: the finishes', () async {
+    final alpha = <String, double>{};
+    for (final o in t.slot('finish')!.options) {
+      final m = buildMonsterModel(
+        MonsterKit.repair(t.start.copyWith(parts: {'finish': o.id})),
+        FacetLook.ps1,
+      );
+      final glb = exportMonsterGlb(m);
+      final mat = (glbJson(glb)!['materials'] as List).last as Map;
+      expect(mat['name'], 'monster_clear');
+      final say = (mat['extras'] as Map?)?['clear'] as Map?;
+      if (o.id == 'solid') {
+        expect(say, isNull);
+        continue;
+      }
+      final look = monsterClear(m);
+      expect(say, {
+        'tint': look.tint,
+        'cover': look.cover,
+        'edge': look.edge,
+        'shine': look.shine,
+      });
+      alpha[o.id] =
+          (((mat['pbrMetallicRoughness'] as Map)['baseColorFactor'] as List)[3]
+                  as num)
+              .toDouble();
+      Surface? read;
+      void find(Node n) {
+        for (final s in [
+          ?n.material,
+          for (final p in n.parts ?? const []) p.$3,
+        ]) {
+          if (s.name == 'monster_clear') read = s;
+        }
+        n.children.forEach(find);
+      }
+
+      find((await loadGltfModel(glb, name: o.id)).node);
+      expect(read?.clear?.cover, look.cover, reason: o.id);
+    }
+    expect(alpha['cloudy'], greaterThan(alpha['clear']!));
+  });
 }
