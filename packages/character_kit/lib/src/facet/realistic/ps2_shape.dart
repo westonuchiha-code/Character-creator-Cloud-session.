@@ -442,15 +442,28 @@ class Ps2Model {
       final zfBox = _body(ch).zf, zbBox = _body(ch).zb;
       V3 Function(double) cloth(double y, double ease, {double box = 0.3}) {
         final b = _body(y);
-        return (deg) => _ring(
-          deg,
-          y,
-          _lerp(b.w, wBox, box) + ease,
-          _lerp(b.zf, math.max(b.zf, zfBox), box * 0.7) + ease,
-          _lerp(b.zb, math.min(b.zb, zbBox), box * 0.7) - ease * 0.9,
-          b.zm,
-          2.7,
-        );
+        // (From the side the cloth hangs off the chest, falls in under it
+        // and bags out over its band; without, a board from the collar to
+        // the hem.)
+        final full = 0.013 * rBell(y - ch - 0.004, 0.062);
+        final fall =
+            0.008 * rBell(y - hoodieHem - 0.08, 0.058) -
+            0.006 * rBell(y - sp - 0.005, 0.062);
+        return (deg) {
+          final p = _ring(
+            deg,
+            y,
+            _lerp(b.w, wBox, box) + ease,
+            _lerp(b.zf, math.max(b.zf, zfBox), box * 0.7) + ease,
+            _lerp(b.zb, math.min(b.zb, zbBox), box * 0.7) - ease * 0.9,
+            b.zm,
+            2.7,
+          );
+          final ahead = rSmooth(0, 0.09, p.$3);
+          // (each side of the chest its own, a little flatter between)
+          final chest = 0.7 + 0.55 * rBell(p.$1.abs() - 0.085, 0.07);
+          return (p.$1, p.$2, p.$3 + ahead * (full * chest + fall));
+        };
       }
 
       // The hood, lying on the back: a lump under the collar.
@@ -945,7 +958,34 @@ class Ps2Model {
   Map<int, double> _armWeight(double t) {
     const up = FJ.upperArmL, low = FJ.lowerArmL;
     final k = rSmooth(0.84, 1.16, t);
+    if (t > _wristFrom) {
+      // (Skin runs over the wrist: the arm's end goes with the hand, as
+      // much as the hand's own first corners there do.)
+      final h = rSmooth(_wristFrom, 2.06, t);
+      return {if (h < 1) low: 1 - h, FJ.handL: h};
+    }
     return {if (k < 1) up: 1 - k, if (k > 0) low: k};
+  }
+
+  // Where along the arm (2 the wrist) the skin starts to go with the hand,
+  // and where the hand's own skin begins.
+  static const _wristFrom = 1.7;
+  // (Up the arm where it is bare; at the very mouth of a sleeve, or the
+  // hand has widened before it is out of the cuff and stands through it.)
+  double get _handStart => hoodie ? -0.003 : -0.02;
+  double get _handFrom => 2 + _handStart / f.foreArm;
+
+  // The arm where the hand begins: half how thick and half how wide the
+  // hand is there (metres), just over the arm's own skin (in the sleeve,
+  // under the cuff).
+  ({double out, double z, double zc}) get _wristSize {
+    double v(int col) => rTab(f.arm, _handFrom, stride: 7, col: col);
+    final e = hoodie ? -0.001 : 0.0005;
+    return (
+      out: (v(1) + v(2)) / 2 + e,
+      z: (v(3) + v(4)) / 2 + e,
+      zc: v(6) + (v(3) - v(4)) / 2,
+    );
   }
 
   void _arms() {
@@ -1006,9 +1046,10 @@ class Ps2Model {
       ring(1.18, 0.008);
       ring(1.5, 0.007);
       ring(1.77, 0.018);
-      ring(1.9, 0.009);
-      ring(2.0, 0.011);
-      ring(1.985, 0.001);
+      ring(1.9, 0.0075);
+      ring(2.0, 0.006);
+      // (Turned in against the skin: no gap to see into, bent or not.)
+      ring(1.985, -0.004);
     } else {
       // (Slim: under the figure's own arm.)
       // (The shoulder's cap, in under it, the elbow narrow and the fore
@@ -1021,19 +1062,48 @@ class Ps2Model {
       ring(1.15, 0.001);
       ring(1.32, 0.0005);
       ring(1.6, -0.0025);
-      ring(1.86, -0.0005);
-      ring(1.94, 0.003);
-      ring(2.02, -0.002);
+      ring(1.8, -0.002);
+      // (The very corners the hand's own skin begins with.)
+      final cuff = _wristSize;
+      final end = _add(
+        _shoulder,
+        _mul(RForm.armAlong, f.upperArm + f.foreArm + _handStart),
+      );
+      final last = <int>[
+        for (var j = 0; j + 1 < armPsi.length; j++)
+          () {
+            final a = armPsi[j] * math.pi / 180;
+            final s = math.sin(a), c = math.cos(a);
+            return _c(
+              _add(
+                _add(
+                  end,
+                  _mul(RForm.armOut, s.abs() < 0.5 ? 0 : s.sign * cuff.out),
+                ),
+                (0, 0, cuff.zc + (s.abs() < 0.5 ? c.sign : c * 1.03) * cuff.z),
+              ),
+              _armWeight(_handFrom),
+              arm: 1,
+              side: 1,
+            );
+          }(),
+      ];
+      last.add(last.first);
+      grid.add(last);
+      rowP.add(_handFrom);
+      // (In under the hand's own skin.)
+      ring(2.04, -0.008);
     }
     _sheet('arm', PAtlas.arm, grid, colP: armPsi, rowP: rowP, both: true);
     if (!hoodie) {
-      // Her wristband: a band of its own round the left wrist.
+      // Her wristband: a band of its own round the left arm, just above
+      // the wrist's bend (over it, it folded flat).
       final band = <List<int>>[];
       for (final (t, ease) in const [
-        (1.80, -0.004),
-        (1.805, 0.0025),
-        (1.9, 0.0045),
-        (1.905, -0.003),
+        (1.63, -0.006),
+        (1.635, 0.001),
+        (1.735, 0.0025),
+        (1.74, -0.005),
       ]) {
         final row = <int>[
           for (var j = 0; j + 1 < armPsi.length; j++)
@@ -1052,7 +1122,7 @@ class Ps2Model {
         PAtlas.band,
         band,
         colP: armPsi,
-        rowP: const [1.8, 1.805, 1.9, 1.905],
+        rowP: const [1.63, 1.635, 1.735, 1.74],
       );
     }
     _hands();
@@ -1066,6 +1136,11 @@ class Ps2Model {
   /// measurements, so what is held goes with them.)
   double get handScale => f.handW / 0.09 * (f.female ? 1.62 : 1.34);
 
+  /// How wide a hand is for its length (owner, 2026-12-26: too big for
+  /// the body, odd at the wrist): about half as wide again as the wrist,
+  /// not a paddle on a stick.
+  double get handSlim => f.female ? 0.9 : 0.94;
+
   void _hands() {
     final wrist = _add(_shoulder, _mul(RForm.armAlong, f.upperArm + f.foreArm));
     final a = RForm.armAlong, o = RForm.armOut;
@@ -1074,10 +1149,11 @@ class Ps2Model {
     final k = handScale;
     V3 at(double s, double out, double z) => _add(
       _add(wrist, _mul(a, s * len)),
-      _add(_mul(o, out * k), (0.0, 0.0, z * k)),
+      _add(_mul(o, out * k), (0.0, 0.0, z * k * handSlim)),
     );
-    const w = {FJ.handL: 1.0};
-    int c(V3 p) => _c(p, w, arm: 1, side: 1, hand: true);
+    int c(V3 p, [Map<int, double> w = const {FJ.handL: 1.0}]) =>
+        _c(p, w, arm: 1, side: 1, hand: true);
+    final cuff = _wristSize;
     final grid = <List<int>>[];
     final rowP = <double>[];
     const angles = <double>[180, 240, 300, 360, 420, 480];
@@ -1086,19 +1162,39 @@ class Ps2Model {
     // thicker along its front edge where the thumb lies against it; the
     // fingers are one piece, curling in toward the thigh. The thumb, the
     // fingers and the knuckles themselves are painted.
-    for (final (s, ho, hz, curl, zc, tb) in const [
-      (-0.05, 0.017, 0.021, 0.0, 0.0, 0.0),
-      (0.18, 0.025, 0.039, 0.001, 0.0, 0.009),
-      (0.47, 0.027, 0.046, -0.004, 0.0, 0.014),
-      (0.72, 0.021, 0.043, -0.02, -0.006, 0.0),
-      (0.93, 0.014, 0.034, -0.044, -0.009, 0.0),
-    ]) {
+    // (It begins as wide as the arm it runs on from, and widens evenly to
+    // the knuckles.)
+    for (final (n, (s, ho, hz, curl, zc, tb)) in [
+      (
+        _handStart / len,
+        cuff.out / k,
+        cuff.z / k / handSlim,
+        0.0,
+        cuff.zc / k / handSlim,
+        0.0,
+      ),
+      (0.13, 0.0205, 0.031, 0.0005, 0.0, 0.004),
+      (0.44, 0.0245, 0.045, -0.004, 0.0, 0.007),
+      (0.72, 0.0195, 0.043, -0.02, -0.004, 0.0),
+      (0.93, 0.013, 0.033, -0.044, -0.007, 0.0),
+    ].indexed) {
       final row = <int>[
         for (final deg in angles)
           () {
             final r = deg * math.pi / 180;
             // (Flat on the back of the hand, rounder in the palm.)
             final sn = math.sin(r), cs = math.cos(r);
+            if (n == 0) {
+              final flat = sn.abs() < 0.5;
+              return c(
+                at(
+                  s,
+                  flat ? 0 : sn.sign * ho * 1.02,
+                  zc + cs.sign * hz * (flat ? 1.02 : 0.76),
+                ),
+                _armWeight(_handFrom),
+              );
+            }
             return c(
               at(
                 s,

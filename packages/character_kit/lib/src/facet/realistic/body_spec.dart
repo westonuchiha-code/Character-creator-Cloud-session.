@@ -343,7 +343,7 @@ FacetSpec _with(
 /// the moves' hold on things all follow. The slider still reaches either
 /// side of it.
 double realisticHands(RealisticSex sex) =>
-    sex == RealisticSex.female ? 0.82 : 0.86;
+    sex == RealisticSex.female ? 0.785 : 0.83;
 
 /// The body of [sex] with the sliders applied: the base set's own rule
 /// for every joint and limb (`proportionedSpec`), and for the trunk the
