@@ -2601,7 +2601,7 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   hills, mountains, a city skyline or a harbour). EXPORTS.md, "Forest
   and industrial areas".
 - A note shows how many objects are in the room against the limit: 60 for a
-  room up to 12 m square, more for bigger spaces (up to 200).
+  room up to 12 m square, one more for every 12 m² over that (up to 200).
 
 ### Buildings (outdoor areas)
 
