@@ -248,6 +248,20 @@ void main() {
 
   const attacks = ['pounce', 'scratch', 'filthShake', 'callPack'];
 
+  test('its own moves are named, and on every rat', () {
+    // (Those are the moves a dog or a cat need not have.)
+    expect(ratOwnMoves, attacks.toSet());
+    for (final d in designs) {
+      final m = buildMonsterModel(d, FacetLook.ps1);
+      for (final mv in ratMoves) {
+        expect(m.clip(mv.id), isNotNull, reason: '${d.name} ${mv.id}');
+      }
+      for (final id in ratOwnMoves) {
+        expect(m.clip(id), isNotNull, reason: '${d.name} $id');
+      }
+    }
+  });
+
   test('the battle moves on every base: from the battle idle and back to it, '
       'over the ground, the planted paws still', () {
     for (final d in designs) {

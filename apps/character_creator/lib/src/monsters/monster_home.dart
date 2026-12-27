@@ -529,6 +529,14 @@ class MonsterHomeState extends State<MonsterHome>
     'moves': 'Moving room',
   };
 
+  static const _dogViewNames = <String, String>{
+    'face': 'Face',
+    'side': 'Side, legs',
+    'top': 'From above',
+    'back': 'Tail',
+    'moves': 'Moving room',
+  };
+
   static const _slimeViewNames = <String, String>{
     'face': 'Face',
     'back': 'Back',
@@ -599,6 +607,7 @@ class MonsterHomeState extends State<MonsterHome>
     return switch (ctl.type.id) {
           'bat' => _batViewNames[v],
           'rat' => _ratViewNames[v],
+          'dog' || 'cat' => _dogViewNames[v],
           'slime' => _slimeViewNames[v],
           'scorpionCrab' => _scorpionCrabViewNames[v],
           'mushroom' => _mushroomViewNames[v],
@@ -716,6 +725,12 @@ class MonsterHomeState extends State<MonsterHome>
     return h;
   }
 
+  /// A dog's or cat's height at the shoulder, in metres.
+  double _dogHeight(MonsterDesign d) {
+    final s = DogSpec(d);
+    return s.standHeight + s.trunk.point(0.62, 0).y;
+  }
+
   @override
   Widget build(BuildContext context) {
     _syncNav();
@@ -726,6 +741,8 @@ class MonsterHomeState extends State<MonsterHome>
         ? '$legs legs'
         : ctl.type.id == 'rat'
         ? '${wings?.valueIn(d).toStringAsFixed(2)} m long'
+        : ctl.type.id == 'dog' || ctl.type.id == 'cat'
+        ? '${_dogHeight(d).toStringAsFixed(2)} m at the shoulder'
         : ctl.type.id == 'slime'
         ? '${_slimeHeight(d).toStringAsFixed(2)} m tall'
         : wings == null

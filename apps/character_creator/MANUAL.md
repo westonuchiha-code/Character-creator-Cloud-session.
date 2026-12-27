@@ -3228,7 +3228,7 @@ export says each tyre's tread. Details: EXPORTS.md, Skid marks.
 ## 12. Monster Creator
 
 Makes monsters on their own skeleton, with their own moves. Today the
-creator offers the **spider**, the **bat**, the **rat**, the **slime**, the
+creator offers the **spider**, the **bat**, the **rat**, the **dog**, the **cat**, the **slime**, the
 **scorpion / crab**, the **walking mushroom** and four bosses, the
 **junkyard ape**, the **junkyard snake**, the **junkyard bird** and the
 **junkyard cat**. The **Monster** row at the top
@@ -3321,6 +3321,74 @@ Dalmatian Rat, Blaze Rat, Plague King, Masked Rat.
 
 Camera shots: Whole monster, Side, legs, Markings, Face, Tail, Moving room
 (the Moves page: room to rear up and hop).
+
+### Dog
+
+One skeleton for every dog, with a dog's real legs (elbow back, knee forward
+by the belly, hock back), so every move plays on every build.
+
+- **Head**: Head (Monster row; head: standard, long, blocky, short, pointed;
+  eyes),
+  Ears (prick, tipped, button, rose, drop, long, bat), Sizes (head size,
+  muzzle length, ear size, neck length).
+- **Body**: Body (build: standard, slender, heavy, long and low, small;
+  coat: short, medium, long, wire, curly), Markings (pattern: solid,
+  patches, saddle, spots, brindle, coloured head and ears; points: none,
+  socks, blaze, mask, tan points, greying muzzle), Collar (none, plain, tag,
+  studded, chain, bandana), Sizes (size 0.18 to 1.0, body bulk, body
+  length).
+- **Legs & tail**: Legs (leg length) and Tail (otter, sickle, curled, whip,
+  plume, bob, screw; tail length).
+- **Colours**: Colourway (13) and Colours (coat, pattern, underside, points,
+  nose and pads, eyes, claws, tongue and mouth, collar, tag and studs).
+- **Moves**: friendly: idle, walk, trot, run, creep, sniff, sit, lie down,
+  rest, sleep, bark, happy (tail wag), scratch, beg, nervous, scared,
+  irritated, sick. Enemy: battle idle, threat, bite, howl, hit, guard,
+  dodge, KO, victory (a play bow). A game uses either set or both. The preview
+  starts on the idle.
+
+Its paws stay planted while they are on the ground in the walk, trot, run
+and creep. Whatever the build, nothing goes through the ground: a low dog
+crouches and bows only as far as it has room, long ears lie out flat when
+the head is down, and a long tail trails along the ground.
+
+13 ready-made dogs (Load): Golden Dog, Black and Tan Guard, White Bulldog,
+White Pup, Old Black Dog, Yellow Dog, Scruffy Terrier, Lean Runner, Low
+Rider, Pocket Pup, Snow Fox Dog, Spotted Coach Dog, Woolly Water Dog.
+
+It blinks, and sleeps with its eyes shut.
+
+Camera shots: Whole monster, Side, legs, From above, Face, Tail, Moving room.
+
+### Cat
+
+It shares the dog's skeleton and pages, with a cat's own body, face, coats
+and moves.
+
+- **Head**: Head (standard, wedge, round, flat-faced, broad; eyes: slit
+  pupils, wide pupils, half shut), Ears (upright, large, small, tufted tips,
+  folded forward, curled back), Sizes.
+- **Body**: Body (build: standard, slender, round and low, large, kitten;
+  coat: short, medium, long, curly), Markings (pattern: solid, tabby
+  stripes, spots, tortoiseshell, colourpoint, patches; white markings: none,
+  socks and tail tip, chin and bib, white below), Collar (none, plain, tag,
+  studded, bandana), Sizes (size 0.12 to 0.9: a kitten to a big prowler).
+- **Legs & tail**: leg length; tail (long, carried up, fluffy, bobtail) and
+  its length.
+- **Colours**: Colourway (10) and the same ten colours as the dog.
+- **Moves**: friendly: idle, walk, trot, run, stalk, sniff, sit, loaf, lie,
+  rest, sleep, stretch and yawn, wash, meow, pleased, scratch, pounce,
+  nervous, scared, irritated, sick. Enemy: battle idle, hiss with its back
+  arched, swipe and bite, yowl, hit, guard, dodge, KO, victory.
+
+13 ready-made cats (Load): Black Cat, Marmalade Tom, Ginger and White, Brown
+Tabby, Calico, Round Grey, Cream Longhair, Tabby Kitten, Temple Cat, Folded
+Ears, Alley Boss, Ember Prowler, Curly Cat.
+
+Dogs and cats: with several sliders pushed to their ends (very short legs
+under a deep body), a paw can touch the body in a scratch, a swipe or a
+wash. Nothing is locked: the exported file marks which move and how far
+(`fitMarkers.moves`), so a game can choose another move.
 
 ### Slime
 

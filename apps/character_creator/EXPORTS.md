@@ -3480,14 +3480,16 @@ Sheets: `packages/car_kit/tool/japan_sheet_test.dart`
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape, a junkyard snake, a junkyard bird or a junkyard cat (bosses), each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a dog, a cat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape, a junkyard snake, a junkyard bird or a junkyard cat (bosses), each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
 against the file's own triangles, joints, attach points and clips by
 name, the design read back, engine3d reads it with every clip; bats:
 `packages/monster_kit/test/bat_test.dart`; rats:
-`packages/monster_kit/test/rat_test.dart`; slimes:
+`packages/monster_kit/test/rat_test.dart`; dogs:
+`packages/monster_kit/test/dog_export_test.dart`; cats:
+`packages/monster_kit/test/cat_export_test.dart`; slimes:
 `packages/monster_kit/test/slime_test.dart`).
 
 | What | Value |
@@ -3531,6 +3533,46 @@ how) and `call` (helpers come: the game says who).
 | Attach points | `mouth`, `head_top` (on `head`), `core` and `back` (on `body`; `back` is on top, for a rider or a load), `tail_tip` (on `tail5`), `hand_L`/`hand_R` (each front paw's toes, on `handL`/`handR`) |
 | Clips | `idle` (sniffing), `battleIdle` (alert), `walk`, `run` (a gallop; kangaroo-legged rats hop on their hind legs), `creep` (cautious, low), `sniff` (rears up to investigate), `rest` (lying down), `happy`, `nervous`, `scared` (frozen upright), `irritated` (tail lashing), `threat` (side-on, back arched), `sick` (hunched), `attack` (a bite: `hit` at `mouth`), `castMagic` (a squeal: `cast` at `mouth`), `pounce` (heavy: rears back wriggling, leaps about a body length and pins its foe, springs back: `hit` at `mouth`), `scratch` (quick: `hit` at `hand_R`, then at `hand_L`), `filthShake` (a wet-dog shake over everybody: `cast` and `poison` at `core`), `callPack` (sits up and squeals for help: `call` at `mouth`; these last four start and end on the first key of `battleIdle`, planted paws still), `hit`, `guard` (curled up), `dodge` (a hop to its left; `rootOffset`), `ko` (keels over on its side), `victory` (hops on its hind legs); `walk`, `run` and `creep` play on the spot with a `rootSpeed`. Every key has the rat on the ground (or off it only while it hops) |
 | `game` | `rig` (`rat`), `bodyLength` (nose to rump), `tailLength`, `height`, `shoulderHeight`, `legs`, `tail`, `coat`, `sizeClass` (`tiny` to `large` by length) |
+
+**Moves every four-legged monster has** (rat, dog, cat; checked on every
+build by `packages/monster_kit/test/pet_checks.dart`): `idle`,
+`battleIdle`, `walk`, `run`, `creep`, `sniff`, `rest`, `happy`, `nervous`,
+`scared`, `irritated`, `threat`, `sick`, `attack`, `castMagic`, `hit`,
+`guard`, `dodge`, `ko`, `victory`.
+Only the rat has these four attacks: `pounce`, `scratch`, `filthShake`,
+`callPack`. (A cat has a `pounce` and dogs and cats a `scratch` too, but
+those are play and an itch: they carry no `hit`.)
+
+**A dog** differs from the spider where this says (the rest is the same):
+
+| What | Value |
+|------|-------|
+| Ground | standing on all fours on Y = 0 at rest, its hips (`body`) over X = Z = 0, nose toward +Z |
+| Nodes | one skeleton for every dog: `body` (the root, at the hips), `loin`, `chest`, `neck`, `head`, `jaw`, `tongue`, `lidL`/`lidR` (the eyelids: open at rest, shut by turning down over the eye), `earL`/`earR` and `earTipL`/`earTipR`, `tail1`-`tail5`; front legs on `chest`: `shoulder`, `elbow`, `wrist`, `pawF` (+ `L`/`R`); hind legs on `body`: `hip`, `knee`, `hock`, `pawH` (+ `L`/`R`). The elbow points back, the knee forward (up by the belly), the hock back |
+| Skin | the trunk and neck follow `body`, `loin`, `chest`, `neck` and the legs' top joints; each leg its own joints; the ears and tail theirs (up to 4 joints a vertex). Head, jaw, tongue, paws, collar and fur tufts ride one joint each |
+| Attach points | `mouth`, `head_top` (on `head`), `core` (on `loin`), `back` (on top, for a rider or a load), `tail_tip` (on `tail5`), `collar` (under the throat, for a lead or a tag) |
+| Clips | friendly set (`group` `field`): `idle` (standing), `walk`, `trot`, `run` (a gallop), `creep` (low, stalking), `sniff` (nose to the ground), `sit`, `lie`, `rest` (lying, head down), `sleep`, `bark` (three `bark` cues at `mouth`), `happy` (tail wag), `scratch`, `beg`, `nervous`, `scared`, `irritated`, `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat`, `attack` (a bite: `hit` at `mouth`), `castMagic` (a howl: `cast` at `mouth`), `hit`, `guard`, `dodge` (a hop aside; `rootOffset`), `ko` (falls on its side), `victory` (a play bow and a hop). Every id the rat has is here but the rat's own `pounce`, `filthShake` and `callPack` (its `scratch` is an attack, the dog's is only scratching an itch), so a battle that keeps to the shared ids runs a rat or a dog unchanged; a game picks either set, or both. `walk`, `trot`, `run` and `creep` play on the spot with a `rootSpeed`: moved at that speed along +Z, every paw on the ground stays where it stands (checked: under 0.4% of the dog's size, on every build and size) |
+| `game` | `rig` (`dog`), `bodyLength` (nose to rump), `height`, `shoulderHeight`, `build`, `coat`, `tail`, `collar`, `sizeClass` (`small`, `medium`, `large` by size) |
+
+**A cat** is a dog here (the same joints, skin and attach points) but for this:
+
+| What | Value |
+|------|-------|
+| Clips | friendly set (`group` `field`): `idle`, `walk`, `trot` (tail up), `run` (bounding), `creep` (a stalk, low), `sniff`, `sit` (upright, tail swept round), `loaf` (paws tucked under), `lie`, `rest`, `sleep` (eyes shut), `stretch` (front down, rump up, then a yawn), `groom` (washing a paw), `meow` (two `meow` cues at `mouth`), `happy` (tail up, treading), `scratch`, `pounce` (a wiggle and a leap; `rootOffset`, `land` at `mouth`), `nervous`, `scared`, `irritated` (tail lashing), `sick`. Enemy set (`group` `battle`): `battleIdle`, `threat` (a hiss side-on, back arched), `attack` (a swipe and a bite: `hit` at `mouth`), `castMagic` (a yowl: `cast` at `mouth`), `hit`, `guard`, `dodge` (`rootOffset`), `ko`, `victory`. It has no `bark` or `beg`; every id the rat has is here but the rat's own `filthShake` and `callPack` (the rat's `pounce` and `scratch` are attacks with a `hit`; the cat's are play and an itch). Steps are checked as the dog's are |
+| `game` | `rig` (`cat`) and the dog's keys; `sizeClass` `small`, `medium`, `large` for a cat |
+
+**A dog's or cat's fit markers** (extras `fitMarkers.moves`, the same form
+as Fit markers below: `profile`, `version`, `blocks: false`): `clips`, by
+move id, each with its `marker` and its `conflicts`. A build with very
+short legs under a deep body can bring a paw into its own side when it
+scratches, swipes or washes; the marker says which move and how far, and
+nothing is refused. The one `code` is `pawInBody`, with `level`, `part` (the
+paw's joint, `pawHL`), `into` (`body`), `mm` (how deep, at the file's own
+size), `share` (the same as a share of the `size` slider) and `at` (seconds
+into the clip). `yellow` from 0.04 of the size, `red` from 0.08; `green` has
+no conflicts. A game can leave out a yellow or red move for that animal, or
+play it anyway. Measured on the exported moves; read back by
+`packages/monster_kit/test/dog_export_test.dart` and `cat_export_test.dart`.
 
 **A slime** differs from the spider where this says (the rest is the same):
 
@@ -3733,7 +3775,7 @@ look the `.glb` is in (`apps/character_creator/test/monster_pictures_test.dart`)
 | File | Pixels | What |
 |------|--------|------|
 | `<name>.picture_ps1.png`, `<name>.picture_clean.png` | 256 x 256 | its face and upper body, or all of it where that shows as big. Only the bottom edge ever cuts it, so set it on the bottom of a box or frame |
-| `<name>.icon_ps1.png`, `<name>.icon_clean.png` | 128 x 128 | a close icon framed on what tells it apart: a bat's head, ears and shoulders, a spider's body, eyes and fangs, a scorpion's or crab's shell and claws, a slime's body and face, a whole rat, a mushroom's cap and face, a junkyard ape's face, a junkyard snake's head and hood, a junkyard bird's hooked head, a junkyard cat's face and ears. Wings, legs and tails may run off any edge |
+| `<name>.icon_ps1.png`, `<name>.icon_clean.png` | 128 x 128 | a close icon framed on what tells it apart: a bat's head, ears and shoulders, a spider's body, eyes and fangs, a scorpion's or crab's shell and claws, a slime's body and face, a whole rat, a dog's or cat's head and ears (a cat's whiskers run off the edges), a mushroom's cap and face, a junkyard ape's face, a junkyard snake's head and hood, a junkyard bird's hooked head, a junkyard cat's face and ears. Wings, legs and tails may run off any edge |
 | `<name>.icon32_ps1.png`, `<name>.icon32_clean.png` | 32 x 32 | that icon made small, every pixel the average of all it covers. For 32 pixels use this file: shrinking the 128 one with ordinary (bilinear) filtering skips pixels and looks rough |
 
 The framing is worked out from the model itself, so it holds for every
@@ -3754,7 +3796,7 @@ and its clips' own extras, so it always agrees with them
 |-----|------|
 | `family`, `familyLabel` | its kind (`bat`) and that kind's name to show (`Bat`) |
 | `sizeClass` | `tiny` to `huge`, the same as `game.sizeClass` |
-| `moves` | every move with `events`, by clip name: `{label, does, hits, range, advances}`. `does` is its event words, each once, in order: `hit`, `cast`, `power` (makes itself stronger), `call` (helpers come), `spores`, `emerge`, a junkyard animal's `shock` (a shock wave along the ground), `roar`, `buff` (its own strength built up), `jump` (it leaves the ground), `land` (a heavy landing), `break` (parts of it come off) and `throw` (scrap leaves its hand), and the statuses `poison`, `sleep`, `confusion`, `web`; `hits` how many `hit`s (left out when none); `range` and `advances` as in the clip |
+| `moves` | every move with `events`, by clip name: `{label, does, hits, range, advances}`. `does` is its event words, each once, in order: `hit`, `cast`, `power` (makes itself stronger), `call` (helpers come), `spores`, `emerge`, a junkyard animal's `shock` (a shock wave along the ground), `roar`, `buff` (its own strength built up), `jump` (it leaves the ground), `land` (a heavy landing), `break` (parts of it come off) and `throw` (scrap leaves its hand), a dog's `bark` and a cat's `meow` (a cat's pounce ends in `land` too), and the statuses `poison`, `sleep`, `confusion`, `web`; `hits` how many `hit`s (left out when none); `range` and `advances` as in the clip |
 | `suggests` | ideas only, which a game may ignore: `gives` (`{<status>: [the moves that put it on]}`) and `resists` (the statuses it gives itself: a poisonous one is not easily poisoned) |
 
 It has no health, strength or odds: those are the game's.

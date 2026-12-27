@@ -131,6 +131,20 @@ List<MonsterView> monsterViews(MonsterDesign d, String kind) {
               : ('body', (rig.bind['chest']! - rig.bind['body']!) * 0.9),
         ),
       ];
+    case 'dog' || 'cat':
+      // Sat up, facing the viewer; the icon its head and ears (a cat's
+      // whiskers run out of it: their reach would make the cat small).
+      return [
+        MonsterView(
+          yaw: icon ? 0.35 : 0.5,
+          pitch: icon ? -0.05 : -0.08,
+          fov: icon ? 45 : 35,
+          move: const ('sit', 0),
+          core: icon
+              ? const {'head', 'jaw', 'lidL', 'lidR', 'earL', 'earR'}
+              : null,
+        ),
+      ];
     case 'slime':
       // (Seen from a little above, more so the higher up it its face is.)
       final s = SlimeSpec(d);

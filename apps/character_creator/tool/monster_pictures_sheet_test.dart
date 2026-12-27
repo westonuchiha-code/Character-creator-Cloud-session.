@@ -3,7 +3,7 @@
 // at its real size, and its 32-pixel icon (real size, and enlarged without
 // smoothing), on a dark and a light backdrop; and how much of the 32-pixel
 // icon is solid.
-//   MODE=review    ready-made ones of every kind
+//   MODE=review    ready-made ones of every kind (with TYPE, all of its)
 //   MODE=extremes  every slider at its ends and random mixes
 //   TYPE=<kind>    that kind only
 //
@@ -29,7 +29,8 @@ List<(String, MonsterDesign)> _designs(MonsterType t) {
   if (_mode == 'review') {
     final p = t.presets;
     return [
-      for (final d in {p.first, p[p.length ~/ 2], p.last}) (d.name, d),
+      for (final d in _type.isEmpty ? {p.first, p[p.length ~/ 2], p.last} : p)
+        (d.name, d),
     ];
   }
   MonsterDesign ends(double Function(MonsterSlider s) at) {

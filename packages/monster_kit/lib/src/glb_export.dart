@@ -17,6 +17,7 @@ import 'package:engine3d/engine3d.dart'
     show Matrix4, Quaternion, Vector3, renderLookJson;
 
 import 'design.dart';
+import 'dog/fit.dart';
 import 'model.dart';
 import 'registry.dart';
 
@@ -67,11 +68,13 @@ const monsterStatuses = ['poison', 'sleep', 'confusion', 'web'];
 /// The other event words: a blow, a spell or spray going off, itself made
 /// stronger, helpers called, a puff of spores, and coming out of the
 /// ground; and a junkyard animal's: a shock wave along the ground, a roar,
-/// its own strength built up, a heavy landing, parts of it breaking off,
-/// and scrap let go of in a throw.
+/// its own strength built up, a landing (a cat's pounce has it too), parts
+/// of it breaking off, and scrap let go of in a throw; and a dog's bark and
+/// a cat's meow.
 const monsterEffects = [
   'hit', 'cast', 'power', 'call', 'spores', 'emerge', //
-  'shock', 'roar', 'buff', 'jump', 'land', 'break', 'throw',
+  'shock', 'roar', 'buff', 'jump', 'land', 'break', 'throw', //
+  'bark', 'meow',
 ];
 
 /// [m]'s page for a game's monster book, all of it worked out from the
@@ -470,6 +473,8 @@ Uint8List exportMonsterGlb(
         'idle': {'battle': 'battleIdle', 'field': 'idle'},
       },
       'game': m.facts,
+      if (m.design.type == 'dog' || m.design.type == 'cat')
+        'fitMarkers': petFitMarkers(m),
       'pictures': monsterPictureList(),
       'book': _book(m, clipData),
       'design': m.design.toJson(),
