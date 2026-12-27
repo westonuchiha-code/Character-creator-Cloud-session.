@@ -344,7 +344,8 @@ class _Pipes {
         final (from, way, _) = inlet;
         final reach = (zc - from.z.abs()) / math.max(way.z.abs(), 0.2);
         if (reach > 0.02) {
-          _pipe([from, from + way * reach], 0.018, mouth: false);
+          // (Wide enough to stand clear of the run's end inside it.)
+          _pipe([from, from + way * reach], 0.02, mouth: false);
         }
       }
     }

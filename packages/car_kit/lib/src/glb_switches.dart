@@ -17,6 +17,7 @@ import 'paint/blood.dart'
     show
         BloodLevel,
         CarLayer,
+        LayerWays,
         bloodLayer,
         bloodLifted,
         bloodNodeSuffix,
@@ -476,7 +477,13 @@ class CarGlbSwitches {
       final over = Node(
         name: '${node.name}$bloodNodeSuffix',
         mesh: Mesh(
-          positions: bloodLifted(m.positions, m.normals),
+          positions: bloodLifted(
+            m.positions,
+            m.normals,
+            m.indices,
+            ways: _overWays.$1,
+            at: _overWays.$2[node],
+          ),
           normals: m.normals,
           uvs: uv,
           indices: Uint32List.fromList(keep),
@@ -490,6 +497,26 @@ class CarGlbSwitches {
       _overNodes.add((node, over));
     }
   }
+
+  /// The ways the faces round each place look, over every piece layers
+  /// lie on, and where each stands.
+  late final (LayerWays, Map<Node, Vector3>) _overWays = () {
+    final ways = LayerWays(), at = <Node, Vector3>{};
+    // (The hidden ones too: a shown stage may be another by then.)
+    void walk(Node n, Matrix4 parent) {
+      final world = parent * n.local;
+      at[n] = world.getTranslation();
+      for (final c in n.children) {
+        walk(c, world);
+      }
+    }
+
+    walk(root, Matrix4.identity());
+    for (final (n, _) in _overCoords) {
+      ways.add(n.mesh!.positions, n.mesh!.indices, at[n] ??= Vector3.zero());
+    }
+    return (ways, at);
+  }();
 
   /// Every node whose mesh has second coordinates in the file.
   List<(Node, Float32List)> _readOverCoords() {

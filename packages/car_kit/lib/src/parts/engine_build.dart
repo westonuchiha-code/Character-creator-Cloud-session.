@@ -1190,8 +1190,9 @@ class _Build {
     if (inlet == null) return;
     final (at, way, into) = inlet;
     final e = plan.side, fy = plan.floorY;
-    // (Four sides: a pipe is seen from far off, if at all.)
-    const r = 0.024;
+    // (Four sides: a pipe is seen from far off, if at all. Slim enough
+    // that mud or blood lying on it is clear of the tip it goes into.)
+    const r = 0.0215;
     final z = e * 0.14;
     // (Under a beam axle: lower.)
     final y = fy - (liveR ? 0.064 : 0.035);
