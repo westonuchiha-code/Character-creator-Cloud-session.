@@ -21,6 +21,8 @@ is built here. References come from the Photo World repo
 - Not everything is tested against everything. A test that is red only for something that small gets its limit set to what is there, with a note; no work is started to make it green.
 - A helper session does its own job only. A change it thinks is needed outside that job goes to the main session in one line; the main session decides and makes it.
 
+**APPROVED THINGS DON'T CHANGE WITHOUT THE OWNER'S OK (owner, 2026-12-27, verbatim):** "I approved the post the pose that was already there I had approved it initially and then you're changing it to make it fit something else that I didn't even have a problem with. So if there's a problem and you want to change something to fix that problem and I have already previously approved the thing you want to change you need to get approval from me to change it. At least when it comes to stuff like this where your judgment isn't very good because you're looking at things as like numbers on a sheet and I'm looking at it as if I'm playing a video game." So: before changing how anything approved looks or moves, show the owner the problem in a picture and ask; until they say yes it stays as it is. A test number is never a reason on its own. If it isn't known whether something was approved, treat it as approved.
+
 ## Steps
 Character Creator
 1. ✅ DONE (owner OK 2026-12-17; 337cbef..befcbb0) **Every face in the export**: exported characters carry only the neutral face;
