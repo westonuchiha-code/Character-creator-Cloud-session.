@@ -51,8 +51,13 @@ void main() {
     final all = ExportBench(carAllStages), one = ExportBench(carOneStage);
     addTearDown(all.close);
     addTearDown(one.close);
-    // (A car per option: each option's own meshes and pictures.)
-    final designs = cars.covering;
+    // (A car per option: each option's own meshes and pictures. Without
+    // blood: the one-stage file holds only the level it shows, painted for
+    // it alone; car_kit's blood_test checks both.)
+    final designs = [
+      for (final d in cars.covering)
+        d.copyWith(parts: {...d.parts, 'blood': 'none'}),
+    ];
     await Future.wait([
       for (final d in designs)
         () async {
