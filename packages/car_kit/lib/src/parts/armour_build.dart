@@ -22,6 +22,7 @@ import 'armour.dart';
 import 'extras_build.dart' show ShellProbe;
 import 'wheels.dart' show coverRim, coverTile;
 
+part 'armour_remade.dart';
 part 'armour_shields.dart';
 part 'armour_whole.dart';
 
@@ -42,6 +43,9 @@ const _stud = Fitted(_studTile, density: 200);
 /// Two old shields' faded paint, and the welds between them.
 const _paintATile = Tex(64, 96, 32, 32), _paintBTile = Tex(96, 96, 32, 32);
 const _weldTile = Tex(0, 112, 64, 16);
+
+/// A few rings of chainmail, one patch of it.
+const _mail = Fitted(Tex(112, 80, 16, 16), density: 170);
 const _paintA = Fitted(_paintATile, density: 50);
 const _paintB = Fitted(_paintBTile, density: 50);
 const _weld = Fitted(_weldTile, density: 120);
@@ -202,6 +206,14 @@ Uint32List _paintPage(ArmourMetal m, int paint) {
     }
     return y < 3 ? mix(c, rimWorn, 0.35) : (y > 12 ? shade(c, 0.74) : c);
   });
+  // Chainmail: rings in rows, each row half a ring along, dark between.
+  fill(_mail.tex, (x, y) {
+    final row = y ~/ 4;
+    final dx = (x + (row.isOdd ? 4 : 0)) % 8 - 3.5, dy = y % 4 - 1.5;
+    final d = math.sqrt(dx * dx + dy * dy * 3.2);
+    if (d < 1.9 || d > 4.1) return metal.tint(shade(two, 0.62), x, y, 0.16);
+    return metal.tint(dy < 0 ? three : two, x, y, 0.12);
+  });
   fill(_bossTile, (x, y) => bright.tint(mix(rim, rimWorn, 0.3), x, y, 0.16));
   return px;
 }
@@ -325,8 +337,13 @@ class _Armour {
             _wholeDoor(p);
           case DoorArmour.shields:
             _shieldDoor(p);
-          default:
+          case DoorArmour.none ||
+              DoorArmour.bolted ||
+              DoorArmour.scrap ||
+              DoorArmour.spiked:
             _door(p);
+          default:
+            _remadeDoor(p);
         }
       }
     }
@@ -335,6 +352,8 @@ class _Armour {
       _wholeBonnet();
     } else if (a.bonnet == BonnetArmour.shields) {
       _shieldBonnet();
+    } else if (a.bonnet.whole) {
+      _remadeBonnet();
     } else if (a.bonnet != BonnetArmour.none) {
       _bonnet();
     }

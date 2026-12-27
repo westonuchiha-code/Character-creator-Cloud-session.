@@ -840,7 +840,11 @@ class _Wheel {
         bare();
     }
     rim();
-    final z = w.cover == WheelArmour.none ? w.zFace : cover(state);
+    final z = w.cover == WheelArmour.none
+        ? w.zFace
+        : w.cover.index > WheelArmour.shields.index
+        ? madeCover(state)
+        : cover(state);
     if (w.armour.spiked) hubSpike(z);
     return f.build();
   }
@@ -1219,6 +1223,160 @@ class _Wheel {
       );
     }
     return zi + high;
+  }
+
+  /// The covers of the made sets: each a few rings of points, every one
+  /// with its own radius and height, on the same foot as [cover].
+  double madeCover(TyreState state) {
+    final kind = w.cover;
+    final n = kind == WheelArmour.samurai || kind == WheelArmour.mail ? 12 : 16;
+    final r = w.rimRadius * (state == TyreState.rim ? 0.98 : 1.0);
+    final z0 = math.max(math.max(w.zLip, w.zFace + 0.02), w.treadH - 0.01);
+    // (Its radius, its height off the foot, how far round it is turned.)
+    (double, double, double) c(double r, double z, [double turn = 0]) =>
+        (r, z, turn);
+    bool odd(int i) => i.isOdd;
+    // From the edge in: the points of each ring, and what lies between it
+    // and the next.
+    final rings = <((double, double, double) Function(int i), Cover)>[
+      ...switch (kind) {
+        WheelArmour.junkyard => [
+          ((i) => c(odd(i) ? 0.84 : 1.0, 0.004, odd(i) ? 0.3 : 0), coverTrim),
+          ((i) => c(odd(i) ? 0.84 : 1.0, 0.012, odd(i) ? 0.3 : 0), coverMetal),
+          ((i) => c(0.46, 0.014), coverTrim),
+          ((i) => c(0.42, 0.024), coverMetal),
+          ((i) => c(0.2, 0.026), coverTrim),
+        ],
+        WheelArmour.mail => [
+          ((i) => c(1, 0.004), coverTrim),
+          ((i) => c(1, 0.016), coverTrim),
+          ((i) => c(0.88, 0.02), coverMetal),
+          ((i) => c(0.55, 0.036), coverMetal),
+          ((i) => c(0.26, 0.044), coverTrim),
+        ],
+        WheelArmour.knight => [
+          ((i) => c(1, 0.004), coverTrim),
+          ((i) => c(1, 0.016), coverTrim),
+          ((i) => c(0.9, 0.018), coverMetal),
+          ((i) => c(0.82, odd(i) ? 0.012 : 0.034), coverMetal),
+          ((i) => c(0.3, odd(i) ? 0.034 : 0.044), coverTrim),
+          ((i) => c(0.26, 0.052), coverTrim),
+        ],
+        WheelArmour.samurai => [
+          ((i) => c(odd(i) ? 0.84 : 1, 0.004), coverTrim),
+          ((i) => c(odd(i) ? 0.84 : 1, 0.016), coverTrim),
+          ((i) => c(odd(i) ? 0.74 : 0.9, 0.02), coverMetal),
+          ((i) => c(0.44, odd(i) ? 0.014 : 0.036), coverTrim),
+          ((i) => c(odd(i) ? 0.3 : 0.38, 0.044), coverTrim),
+        ],
+        WheelArmour.dragon => [
+          ((i) => c(odd(i) ? 0.8 : 1, 0.004, odd(i) ? 1.1 : 0), coverTrim),
+          ((i) => c(odd(i) ? 0.8 : 1, 0.014, odd(i) ? 1.1 : 0), coverTrim),
+          ((i) => c(0.72, odd(i) ? 0.012 : 0.04, odd(i) ? 1.4 : 1), coverMetal),
+          ((i) => c(0.34, odd(i) ? 0.024 : 0.05, 2.2), coverTrim),
+          ((i) => c(0.2, 0.056, 2.4), coverTrim),
+        ],
+        _ => [
+          ((i) => c(1, 0.004), coverTrim),
+          ((i) => c(1, 0.018), coverTrim),
+          ((i) => c(0.9, 0.02), coverMetal),
+          ((i) => c(odd(i) ? 0.62 : 0.88, 0.022), coverTrim),
+          ((i) => c(0.34, odd(i) ? 0.034 : 0.044), coverTrim),
+          ((i) => c(0.3, 0.05), coverMetal),
+        ],
+      },
+    ];
+    Vector3 point(int k, int i) {
+      final (x, z, turn) = rings[k].$1(i % n);
+      final a = 2 * math.pi * (i + turn) / n;
+      return p(r * x * math.cos(a), r * x * math.sin(a), z0 + z);
+    }
+
+    for (var k = 0; k + 1 < rings.length; k++) {
+      for (var i = 0; i < n; i++) {
+        final q = [
+          point(k, i),
+          point(k, i + 1),
+          point(k + 1, i + 1),
+          point(k + 1, i),
+        ];
+        final m = (q[0] + q[1]) / 2.0;
+        final o = Vector3(m.x, m.y, 0);
+        final way = k == 0 ? o : p(0, 0, 1);
+        // (Two faces: its corners are not all in one plane.)
+        final split = i.isOdd
+            ? const [0, 1, 3, 1, 2, 3]
+            : const [0, 1, 2, 0, 2, 3];
+        f
+          ..face(
+            [for (var j = 0; j < 3; j++) q[split[j]]],
+            rings[k].$2,
+            toward: way,
+          )
+          ..face(
+            [for (var j = 3; j < 6; j++) q[split[j]]],
+            rings[k].$2,
+            toward: way,
+          );
+      }
+    }
+    // Its middle: a cap up to a point (the royal one's, a cut jewel).
+    final k = rings.length - 1;
+    final top = z0 + rings[k].$1(0).$2;
+    final high = kind == WheelArmour.junkyard ? 0.01 : 0.022;
+    for (var i = 0; i < n; i++) {
+      f.face(
+        [point(k, i), point(k, i + 1), p(0, 0, top + high)],
+        rings[k].$2,
+        toward: p(0, 0, 1),
+      );
+    }
+    if (kind == WheelArmour.mail) {
+      // Straps from the rim to the boss.
+      for (var i = 0; i < 6; i++) {
+        final a = 2 * math.pi * (i + 0.5) / 6;
+        final o = p(math.cos(a), math.sin(a), 0);
+        final s = p(-math.sin(a), math.cos(a), 0) * 0.014;
+        final up = p(0, 0, 1);
+        final line = [
+          o * (r * 0.92) + up * (z0 + 0.026),
+          o * (r * 0.55) + up * (z0 + 0.043),
+          o * (r * 0.24) + up * (z0 + 0.052),
+        ];
+        for (var j = 0; j < 2; j++) {
+          f.face(
+            [line[j] - s, line[j] + s, line[j + 1] + s, line[j + 1] - s],
+            coverTrim,
+            toward: up,
+          );
+          for (final e in [-1.0, 1.0]) {
+            f.face(
+              [
+                line[j] + s * e,
+                line[j + 1] + s * e,
+                line[j + 1] + s * e - up * 0.012,
+                line[j] + s * e - up * 0.012,
+              ],
+              coverTrim,
+              toward: s * e,
+            );
+          }
+        }
+        stud(line[0] + (line[1] - line[0]) * 0.2, up, 0.008, 0.009);
+      }
+    }
+    if (kind == WheelArmour.junkyard) {
+      for (var i = 0; i < 4; i++) {
+        final a = 2 * math.pi * (i + 0.5) / 4;
+        stud(
+          p(r * 0.31 * math.cos(a), r * 0.31 * math.sin(a), z0 + 0.0255),
+          p(0, 0, 1),
+          0.012,
+          0.014,
+        );
+      }
+    }
+    return top + high;
   }
 
   /// A long spike out of the hub, on a collar.

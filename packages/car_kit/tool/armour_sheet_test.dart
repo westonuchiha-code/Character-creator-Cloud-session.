@@ -204,7 +204,7 @@ Vector3 _on(CarModel m, bool door, bool open) {
       Vector3(0, open ? 0.25 : 0, 0);
 }
 
-Map<String, String> _sets(int i) => armourSets[i].parts;
+final _wall = armourSets.firstWhere((v) => v.id == 'shieldWall').parts;
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -212,6 +212,11 @@ void main() {
   final kit = Platform.environment['KIT'] == 'true';
   final file = Platform.environment['FILE'] == 'true';
   final only = Platform.environment['BODIES'] ?? '';
+  // The sets to show (SETS=knight,samurai; none: all of them).
+  final sets = [
+    for (final v in (Platform.environment['SETS'] ?? '').split(','))
+      if (v.isNotEmpty) v,
+  ];
   final big = int.parse(Platform.environment['BIG'] ?? '1');
   const front = 2.4, back = -0.62, side = 0.0;
 
@@ -238,8 +243,9 @@ void main() {
       'tyres' => of('armourTyres', [0.35, 1.25]),
       'sets' => [
         for (final v in armourSets)
-          for (final y in [front, side, back])
-            (v.label, v.parts, y, false, null),
+          if (sets.isEmpty || sets.contains(v.id))
+            for (final y in [if (sets.isEmpty) front else 1.9, side, back])
+              (v.label, v.parts, y, false, null),
       ],
       'new' => [
         ('Riveted doors', {'armourDoors': 'riveted'}, side, false, null),
@@ -257,25 +263,26 @@ void main() {
       ],
       'shields' => [
         for (final y in [1.6, front, side])
-          ('Shield wall', armourSets[1].parts, y, false, null),
+          ('Shield wall', _wall, y, false, null),
       ],
       'close' => [
-        for (final (l, y, open) in [
-          ('Bonnet', 1.5, false),
-          ('Door', side, false),
-          ('Bonnet open', 1.9, true),
-        ])
-          (l, armourSets[1].parts, y, open, null),
+        for (final id in sets.isEmpty ? ['shieldWall'] : sets)
+          for (final (l, y, open) in [
+            ('Bonnet', 1.5, false),
+            ('Door', side, false),
+            if (sets.length < 2) ('Bonnet open', 1.9, true),
+          ])
+            (l, armourSets.firstWhere((v) => v.id == id).parts, y, open, null),
       ],
       'arms' => [
         for (final v in CoatOfArms.values)
-          (v.label, {..._sets(1), 'armourArms': v.name}, 1.75, false, null),
+          (v.label, {..._wall, 'armourArms': v.name}, 1.75, false, null),
       ],
       'materials' => [
         for (final v in ArmourFinish.values)
           (
             v.label,
-            {..._sets(1), 'armourFinish': v.name, 'armourTrim': 'match'},
+            {..._wall, 'armourFinish': v.name, 'armourTrim': 'match'},
             front,
             false,
             null,
@@ -342,8 +349,8 @@ void main() {
           b.height,
           file: file,
           span: mode == 'close' ? (open ? 2.0 : 1.35) : (open ? 3.8 : 2.9),
-          pitch: mode == 'close' && !open && j == 0 ? -0.62 : -0.3,
-          target: mode == 'close' ? _on(m, j == 1, open) : null,
+          pitch: mode == 'close' && !open && j % 2 == 0 ? -0.62 : -0.3,
+          target: mode == 'close' ? _on(m, j % 2 == 1, open) : null,
         );
       }
     }

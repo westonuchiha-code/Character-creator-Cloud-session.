@@ -356,12 +356,15 @@ extension _Whole on _Armour {
     final f = Facets(page: _page)..sortBy = Vector3(way * 0.04, 0, 0);
     final moved = way > 0 && a.ram != RamArmour.none
         ? null
-        : _girder(f, way, w, y0, y1);
+        : a.bumpers == BumperArmour.riveted
+        ? _girder(f, way, w, y0, y1)
+        : _remadeBumper(f, way, w, y0, y1);
     add('armour.whole.bumper.$end', _joined([...skins, f.build()]), null);
     return moved;
   }
 
-  CarPiece? _girder(Facets f, double way, double w, double y0, double y1) {
+  /// The way round the bumper, before everything there (null: no room).
+  _Rail? _railOf(double way, double w, double y0, double y1) {
     final plate = shell
         .where((p) => p.name == (way > 0 ? 'plate.front' : 'plate.rear'))
         .firstOrNull;
@@ -456,8 +459,14 @@ extension _Whole on _Armour {
       final o = n / math.max(0.6, n.dot(a));
       outs.add(way > 0 ? o : -o);
     }
-    Vector3 at(int i, double y, double d) =>
-        line[i] + outs[i] * (d + 0.006) + Vector3(0, y, 0);
+    return _Rail(way, w, lo, hi, line, outs, plate);
+  }
+
+  CarPiece? _girder(Facets f, double way, double w, double y0, double y1) {
+    final rail = _railOf(way, w, y0, y1);
+    if (rail == null) return null;
+    final _Rail(:lo, :hi, :line, :outs, :at, :on) = rail;
+    final tall = hi - lo;
     // Two flanges and the web between them.
     const web = 0.02, flange = 0.05;
     final lip = math.min(0.03, tall * 0.24);
@@ -498,16 +507,6 @@ extension _Whole on _Armour {
     }
     // Big rivets along the web; two blocks upright on it, clear of the
     // plate.
-    Vector3 on(double z, double y, double d) {
-      for (var i = 1; i + 2 < line.length; i++) {
-        final a = line[i], b = line[i + 1];
-        if (z < a.z - 1e-9 || z > b.z + 1e-9) continue;
-        final t = (z - a.z) / math.max(1e-6, b.z - a.z);
-        return at(i, y, d) + (at(i + 1, y, d) - at(i, y, d)) * t;
-      }
-      return at(1, y, d);
-    }
-
     final ym = (lo + hi) / 2;
     if (tall - lip * 2 > 0.05) {
       for (var z = -w + 0.06; z < w - 0.05; z += (w * 2 - 0.12) / 10) {
@@ -534,6 +533,14 @@ extension _Whole on _Armour {
       ];
       f.loft([ring(0.004, 0), ring(0.028, 0), ring(0.045, 0.014)], _plate);
     }
+    return _plateOn(rail, flange);
+  }
+
+  /// The number plate stood on [rail], what is on it [flange] deep (null:
+  /// it stays where it is).
+  CarPiece? _plateOn(_Rail rail, double flange) {
+    final _Rail(:way, :lo, :hi, :plate, :on) = rail;
+    final ym = (lo + hi) / 2;
     if (plate == null) return null;
     final b = plate.mesh.bounds, o = plate.position;
     if (b[1] + o.y > hi || b[4] + o.y < lo) return null;
@@ -549,5 +556,63 @@ extension _Whole on _Armour {
       Vector3(way * (x + 0.006 - face), 0, 0),
       'bumper.${way > 0 ? 'front' : 'rear'}',
     );
+  }
+}
+
+/// A bumper's girder's way across the car: its line's points, which way
+/// is out at each, its foot and its top.
+class _Rail {
+  _Rail(this.way, this.w, this.lo, this.hi, this.line, this.outs, this.plate);
+  final double way, w, lo, hi;
+  final List<Vector3> line, outs;
+  final CarPiece? plate;
+
+  Vector3 at(int i, double y, double d) =>
+      line[i] + outs[i] * (d + 0.006) + Vector3(0, y, 0);
+
+  /// The point [z] across the car, [y] up, [d] out.
+  Vector3 on(double z, double y, double d) {
+    for (var i = 1; i + 2 < line.length; i++) {
+      final a = line[i], b = line[i + 1];
+      if (z < a.z - 1e-9 || z > b.z + 1e-9) continue;
+      final t = (z - a.z) / math.max(1e-6, b.z - a.z);
+      return at(i, y, d) + (at(i + 1, y, d) - at(i, y, d)) * t;
+    }
+    return at(1, y, d);
+  }
+
+  /// A bar all along it: its outline from its foot to its top (how far
+  /// up, 0 to 1, and how far out), each length in its own metal.
+  void run(Facets f, List<(double, double)> line0, List<Fitted> covers) {
+    double y(double t) => lo + (hi - lo) * t;
+    for (var k = 0; k + 1 < line0.length; k++) {
+      final (ta, da) = line0[k];
+      final (tb, db) = line0[k + 1];
+      for (var i = 0; i + 1 < line.length; i++) {
+        f.quad(
+          at(i, y(ta), da),
+          at(i + 1, y(ta), da),
+          at(i + 1, y(tb), db),
+          at(i, y(tb), db),
+          covers[k % covers.length],
+          toward:
+              (outs[i] + outs[i + 1]) * (y(tb) - y(ta)) +
+              Vector3(0, (da - db) * 2, 0),
+          slab: 0.3,
+        );
+      }
+      for (final i in [0, line.length - 1]) {
+        f.face(
+          [
+            at(i, y(ta), 0),
+            at(i, y(ta), da),
+            at(i, y(tb), db),
+            at(i, y(tb), 0),
+          ],
+          _other,
+          toward: Vector3(-way, 0, 0),
+        );
+      }
+    }
   }
 }

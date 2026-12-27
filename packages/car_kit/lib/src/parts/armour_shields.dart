@@ -388,6 +388,9 @@ class _Shape {
 
   bool has(double u, double v) => _sides.any((s) => _inOf(s, u, v));
 
+  /// Which of its flat pieces ([u], [v]) is on (-1: none).
+  int flatAt(double u, double v) => _sides.indexWhere((s) => _inOf(s, u, v));
+
   /// Whether a lamp is there.
   bool lit(double u, double v) =>
       panel.lampsAt.any((l) => u > l.$1 && u < l.$2 && v > l.$3 && v < l.$4);
@@ -605,24 +608,7 @@ extension _Shields on _Armour {
         }
       }
     }
-    // The panel's edge, all round.
-    for (final (a, b, (nu, nv)) in on.edge) {
-      final p = on.panel;
-      // (Below the skin just inside the panel's own sides.)
-      for (final (d, h0, h1) in const [
-        (0.0, _Cut.edge, 0.0),
-        (0.002, 0.0, -0.016),
-      ]) {
-        f.face(
-          [
-            for (final (q, h) in [(a, h0), (b, h0), (b, h1), (a, h1)])
-              p.at(q.$1 - nu * d, q.$2 - nv * d, q.$3 + h),
-          ],
-          _other,
-          toward: p.at(nu, nv, 0) - p.at(0, 0, 0),
-        );
-      }
-    }
+    _skirt(f, on);
     double high(double u, double v) {
       for (final c in cuts) {
         if (c.has(u, v)) return on.low(u, v, c.high(u, v));
@@ -863,6 +849,27 @@ extension _Shields on _Armour {
     }
   }
 
+  /// The panel's edge, all round: from its faces down past the skin.
+  void _skirt(Facets f, _Shape on) {
+    for (final (a, b, (nu, nv)) in on.edge) {
+      final p = on.panel;
+      // (Below the skin just inside the panel's own sides.)
+      for (final (d, h0, h1) in const [
+        (0.0, _Cut.edge, 0.0),
+        (0.002, 0.0, -0.016),
+      ]) {
+        f.face(
+          [
+            for (final (q, h) in [(a, h0), (b, h0), (b, h1), (a, h1)])
+              p.at(q.$1 - nu * d, q.$2 - nv * d, q.$3 + h),
+          ],
+          _other,
+          toward: p.at(nu, nv, 0) - p.at(0, 0, 0),
+        );
+      }
+    }
+  }
+
   /// A door of three shields: a heater, a round one cut to it, and what
   /// a kite fills in round them.
   void _shieldDoor(CarPiece door) {
@@ -939,7 +946,12 @@ extension _Shields on _Armour {
         turn: 0.8,
       ),
     ], beaten: 1);
-    // Its lever, clear of everything under it.
+    _leverOver(f, panel, handleY, k);
+    add('armour.whole.${door.name}', f.build(), door.mover);
+  }
+
+  /// A door's lever, clear of everything under it.
+  void _leverOver(Facets f, _Panel panel, double handleY, double k) {
     _sorts.add((f.triangleCount, panel.out * 0.2));
     final u0 = panel.span(handleY, 0.03).$1 + 0.02, u1 = u0 + 0.17;
     var h = -double.infinity;
@@ -954,7 +966,6 @@ extension _Shields on _Armour {
       h = math.max(h, k > 0 ? hi.z : -lo.z);
     }
     if (h.isFinite) _leverAt(f, panel, u0, u1, handleY, h + 0.002);
-    add('armour.whole.${door.name}', f.build(), door.mover);
   }
 
   /// The bonnet (a cab-over's nose) of five shields: the biggest, with
