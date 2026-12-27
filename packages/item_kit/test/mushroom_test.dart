@@ -128,8 +128,8 @@ void main() {
       expect(_of('morel').part('mushUnder'), 'smooth');
       final ink = _of('convex', {'mushDrips': 'ink'});
       final both = ink.withPart('mushVeil', 'net');
-    expect(ItemKit.validate(both), isNotEmpty);
-    expect(ItemKit.repair(both).part('mushVeil'), isNot('net'));
+      expect(ItemKit.validate(both), isNotEmpty);
+      expect(ItemKit.repair(both).part('mushVeil'), isNot('net'));
       expect(followMain['mushroom'], isNotEmpty);
       int count(GameItemDesign d) =>
           buildItemModel(d).info.game['count']! as int;

@@ -257,7 +257,12 @@ Clear? liquidClear(String clarity, {bool glow = false}) {
   return switch (clarity) {
     'clear' => Clear(tint: 0.55, cover: 0.04 + g, edge: 0.3, shine: 0.4),
     'translucent' => Clear(tint: 0.85, cover: 0.22 + g, edge: 0.3, shine: 0.35),
-    'cloudy' => Clear(tint: 0.35, cover: 0.62 + g * 0.5, edge: 0.2, shine: 0.25),
+    'cloudy' => Clear(
+      tint: 0.35,
+      cover: 0.62 + g * 0.5,
+      edge: 0.2,
+      shine: 0.25,
+    ),
     _ => null,
   };
 }
@@ -281,7 +286,9 @@ Vector3 floatieAt(ItemPiece p, FloatRoom? room, double time, double? shake) {
       final a0 = math.atan2(base.x, base.z);
       final d0 = math.sqrt(base.x * base.x + base.z * base.z);
       final span = (room.hi - room.lo) * 0.18;
-      var y = base.y + span * math.sin(time * 0.35 * speed + phase) -
+      var y =
+          base.y +
+          span * math.sin(time * 0.35 * speed + phase) -
           span * math.sin(phase);
       y = y.clamp(room.lo, room.hi);
       final lim = room.at(y);
@@ -290,10 +297,16 @@ Vector3 floatieAt(ItemPiece p, FloatRoom? room, double time, double? shake) {
       return Vector3(d * math.sin(a), y, d * math.cos(a));
     case Motion.boba:
       // Sits on the bottom; bounces when shaken.
-      final hop = kick * room.ball * 4 * (0.5 + r.nextDouble()) *
+      final hop =
+          kick *
+          room.ball *
+          4 *
+          (0.5 + r.nextDouble()) *
           (math.sin((shake ?? 0) * 11 * speed)).abs();
-      final y = math.min(base.y + hop + room.ball * 0.05 * math.sin(time * speed + phase),
-          room.hi);
+      final y = math.min(
+        base.y + hop + room.ball * 0.05 * math.sin(time * speed + phase),
+        room.hi,
+      );
       return Vector3(base.x, math.max(room.lo, y), base.z);
     case Motion.marble:
       final j = kick * room.ball * 0.3;
@@ -342,7 +355,9 @@ class Item {
       n.position = pl.apply(at);
     }
     for (final n in _smoke) {
-      n.rotation = pl.rotation * Quaternion.axisAngle(Vector3(0, 1, 0), time * smokeSpin);
+      n.rotation =
+          pl.rotation *
+          Quaternion.axisAngle(Vector3(0, 1, 0), time * smokeSpin);
     }
   }
 

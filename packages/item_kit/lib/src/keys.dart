@@ -48,7 +48,10 @@ double Function(double) _rrect(double a, double b, [double p = 4]) => (t) {
 final double Function(double) heartR = () {
   final r = polarOf((t) {
     final x = 16 * math.pow(math.sin(t), 3).toDouble();
-    final y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) -
+    final y =
+        13 * math.cos(t) -
+        5 * math.cos(2 * t) -
+        2 * math.cos(3 * t) -
         math.cos(4 * t);
     return (x / 17, y / 17);
   }, cy: 0.1);
@@ -88,18 +91,26 @@ double Function(double) polyR(List<(double, double)> poly) => (t) {
 BowShape _polyBow(List<(double, double)> right, double hole) {
   final poly = [
     ...right,
-    for (final (x, y) in right.reversed.skip(1)) if (x != 0) (-x, y),
+    for (final (x, y) in right.reversed.skip(1))
+      if (x != 0) (-x, y),
   ];
   final r = polyR(poly);
-  final a = withAngles(evenAngles(24, phase: -math.pi / 2),
-      [for (final (x, y) in poly) math.atan2(y, x)]);
+  final a = withAngles(evenAngles(24, phase: -math.pi / 2), [
+    for (final (x, y) in poly) math.atan2(y, x),
+  ]);
   return BowShape(polar(a, r), polar(a, (_) => hole), -right.first.$2, 0.27);
 }
 
 /// A bow's outline, its hole's outline (same angles), how far down its
 /// outline reaches under the middle, and its thickness (by bow size).
 class BowShape {
-  BowShape(this.outer, this.hole, this.bottom, this.thick, {this.chamfer = 0.3});
+  BowShape(
+    this.outer,
+    this.hole,
+    this.bottom,
+    this.thick, {
+    this.chamfer = 0.3,
+  });
   final Loop outer, hole;
   final double bottom, thick, chamfer;
 }
@@ -113,13 +124,20 @@ BowShape bowShape(String bow) {
       return BowShape(circle(a, 1), circle(a, 0.62), 1, 0.27);
     case 'oval':
       final a = ev(24);
-      double f(double t) => 1 / math.sqrt(math.pow(math.cos(t) / 1.15, 2) +
-          math.pow(math.sin(t) / 0.78, 2));
+      double f(double t) =>
+          1 /
+          math.sqrt(
+            math.pow(math.cos(t) / 1.15, 2) + math.pow(math.sin(t) / 0.78, 2),
+          );
       return BowShape(polar(a, f), polar(a, (t) => f(t) * 0.6), 0.78, 0.27);
     case 'heart':
       final a = ev(32);
-      return BowShape(polar(a, heartR), polar(a, (t) => heartR(t) * 0.52),
-          heartR(-math.pi / 2), 0.27);
+      return BowShape(
+        polar(a, heartR),
+        polar(a, (t) => heartR(t) * 0.52),
+        heartR(-math.pi / 2),
+        0.27,
+      );
     case 'clover':
       final a = ev(32);
       double f(double t) =>
@@ -127,28 +145,61 @@ BowShape bowShape(String bow) {
       return BowShape(polar(a, f), circle(a, 0.34), 1, 0.27);
     case 'crown':
       return _polyBow(const [
-        (0, -0.6), (0.95, -0.6), (0.95, 0.2), (0.78, 0.95), (0.3, 0.5), (0, 1.1),
+        (0, -0.6),
+        (0.95, -0.6),
+        (0.95, 0.2),
+        (0.78, 0.95),
+        (0.3, 0.5),
+        (0, 1.1),
       ], 0.3);
     case 'fleur':
       return _polyBow(const [
-        (0, -0.55), (0.35, -0.6), (0.3, -0.3), (0.7, -0.3), (0.75, -0.1),
-        (0.6, 0.05), (0.95, 0.25), (1.05, 0.6), (0.85, 0.9), (0.5, 0.55),
-        (0.22, 0.32), (0.3, 0.6), (0.22, 0.95), (0, 1.3),
+        (0, -0.55),
+        (0.35, -0.6),
+        (0.3, -0.3),
+        (0.7, -0.3),
+        (0.75, -0.1),
+        (0.6, 0.05),
+        (0.95, 0.25),
+        (1.05, 0.6),
+        (0.85, 0.9),
+        (0.5, 0.55),
+        (0.22, 0.32),
+        (0.3, 0.6),
+        (0.22, 0.95),
+        (0, 1.3),
       ], 0.2);
     case 'wings':
       return _polyBow(const [
-        (0, -0.45), (0.3, -0.5), (0.55, -0.62), (0.75, -0.42), (0.95, -0.5),
-        (1.12, -0.3), (1.32, -0.33), (1.45, 0), (1.55, 0.35), (1.4, 0.8),
-        (1.0, 0.6), (0.5, 0.45), (0, 0.42),
+        (0, -0.45),
+        (0.3, -0.5),
+        (0.55, -0.62),
+        (0.75, -0.42),
+        (0.95, -0.5),
+        (1.12, -0.3),
+        (1.32, -0.33),
+        (1.45, 0),
+        (1.55, 0.35),
+        (1.4, 0.8),
+        (1.0, 0.6),
+        (0.5, 0.45),
+        (0, 0.42),
       ], 0.28);
     case 'flower':
       double f(double t) =>
-          0.62 + 0.38 * math.pow(math.cos(3 * (t - math.pi / 2)).abs(), 0.7).toDouble();
+          0.62 +
+          0.38 *
+              math.pow(math.cos(3 * (t - math.pi / 2)).abs(), 0.7).toDouble();
       final a = ev(36);
       return BowShape(polar(a, f), circle(a, 0.3), 1, 0.27);
     case 'wheel':
       final a = evenAngles(24, phase: 7.5 * math.pi / 180);
-      return BowShape(circle(a, 1), circle(a, 0.74), math.cos(7.5 * math.pi / 180), 0.27);
+      return BowShape(
+        circle(a, 1),
+        circle(a, 0.74),
+        math.cos(7.5 * math.pi / 180),
+        0.27,
+      );
     case 'hexagon':
       final a = withAngles(evenAngles(6, phase: math.pi / 6), evenAngles(6));
       double f(double t) => _hexR(t, math.pi / 6) / math.cos(math.pi / 6);
@@ -162,12 +213,23 @@ BowShape bowShape(String bow) {
       return BowShape(polar(a, f), circle(a, 0.26), 0.9, 0.38, chamfer: 0.35);
     case 'house':
       final a = ev(24);
-      return BowShape(circle(a, 0.85), circle(a, 0.25), 0.85, 0.2, chamfer: 0.2);
+      return BowShape(
+        circle(a, 0.85),
+        circle(a, 0.25),
+        0.85,
+        0.2,
+        chamfer: 0.2,
+      );
     case 'househex':
       final a = withAngles(evenAngles(6), ev(12));
       double f(double t) => 0.9 * _hexR(t, 0) / math.cos(math.pi / 6);
-      return BowShape(polar(a, f), circle(a, 0.25), f(-math.pi / 2), 0.2,
-          chamfer: 0.2);
+      return BowShape(
+        polar(a, f),
+        circle(a, 0.25),
+        f(-math.pi / 2),
+        0.2,
+        chamfer: 0.2,
+      );
     case 'housenotch':
       final rr = _rrect(0.95, 0.8);
       double f(double t) =>
@@ -229,7 +291,9 @@ KeyDims buildKeyInto(
   final rings = <Ring>[];
   final blade = k.shaft == 'blade';
   final r = k.r;
-  final base = blade ? oct(r * 1.05, r * 0.42, 0.8) : k.shaft == 'twisted'
+  final base = blade
+      ? oct(r * 1.05, r * 0.42, 0.8)
+      : k.shaft == 'twisted'
       ? oct(r * 1.04, r * 1.04, 0.62)
       : oct(r, r);
   final round = oct(r, r);
@@ -265,7 +329,11 @@ KeyDims buildKeyInto(
     z = 0.0006 * s;
   }
   // The bit's height on the shaft (a twist keeps clear of it).
-  final bitY0 = blade ? 0.0032 * s : tubular ? 0.0 : 0.0025 * s;
+  final bitY0 = blade
+      ? 0.0032 * s
+      : tubular
+      ? 0.0
+      : 0.0025 * s;
   final bitTop = k.bit == 'teeth'
       ? bitY0 + 0.62 * L
       : k.bit == 'comb'
@@ -330,7 +398,12 @@ KeyDims buildKeyInto(
   add(apex(8), at);
   k.top = at;
   stem.transform = chain((q) => Vector3(q.x, q.z, -q.y));
-  sweep(stem, rings, (_, _) => (q) => metalUv(Vector3(q.x, q.z, 0)));
+  sweep(
+    stem,
+    rings,
+    (_, _) =>
+        (q) => metalUv(Vector3(q.x, q.z, 0)),
+  );
 
   // ---- the bow.
   final cover = k.cover;
@@ -346,13 +419,23 @@ KeyDims buildKeyInto(
     k.bowY = yc;
     final t = shape.thick * rb, ch = t * shape.chamfer;
     final cs = ch / rb;
-    final art = carrier ||
+    final art =
+        carrier ||
             (cover == 'metal' && k.bow != 'coin' && !modernBows.contains(k.bow))
         ? metalUv
-        : planarXY(KAtlas.bowArt, -rb * 1.15, rb * 1.15, yc - rb * 1.15, yc + rb * 1.15);
+        : planarXY(
+            KAtlas.bowArt,
+            -rb * 1.15,
+            rb * 1.15,
+            yc - rb * 1.15,
+            yc + rb * 1.15,
+          );
     bowF.transform = chain((q) => Vector3(q.x, q.y + yc, q.z));
     final o = shape.outer, h = shape.hole;
-    final holeMin = h.fold(9.0, (m, p) => math.min(m, math.sqrt(p.$1 * p.$1 + p.$2 * p.$2)));
+    final holeMin = h.fold(
+      9.0,
+      (m, p) => math.min(m, math.sqrt(p.$1 * p.$1 + p.$2 * p.$2)),
+    );
     final ci = ch / (rb * holeMin);
     final rs = <Ring>[
       Ring(scaled(o, rb), -t / 2 + ch),
@@ -370,29 +453,48 @@ KeyDims buildKeyInto(
   }
 
   // ---- the bit.
-  _bit(k, parts.of('${prefix}bit', Surf.solid, carrier: carrier), chain,
-      metalUv, bitY0);
+  _bit(
+    k,
+    parts.of('${prefix}bit', Surf.solid, carrier: carrier),
+    chain,
+    metalUv,
+    bitY0,
+  );
   return k;
 }
 
-void _wheel(KeyDims k, Facets f, BowShape shape, double t, double ch, double yc,
-    UvMap uv, bool lamp) {
+void _wheel(
+  KeyDims k,
+  Facets f,
+  BowShape shape,
+  double t,
+  double ch,
+  double yc,
+  UvMap uv,
+  bool lamp,
+) {
   final rb = k.rb;
   final a = evenAngles(24, phase: 7.5 * math.pi / 180);
   Loop circle(double r) => polar(a, (_) => r);
   // The hub (pierced for the ring) and six spokes.
   final ht = t * 0.92, hc = ch * 0.8;
   const hubR = 0.36, holeR = 0.22;
-  sweep(f, [
-    Ring(circle(rb * hubR), -ht / 2 + hc),
-    Ring(circle(rb * hubR), ht / 2 - hc),
-    Ring(circle(rb * (hubR - hc / rb)), ht / 2),
-    Ring(circle(rb * (holeR + hc / rb)), ht / 2),
-    Ring(circle(rb * holeR), ht / 2 - hc),
-    Ring(circle(rb * holeR), -ht / 2 + hc),
-    Ring(circle(rb * (holeR + hc / rb)), -ht / 2),
-    Ring(circle(rb * (hubR - hc / rb)), -ht / 2),
-  ], (_, _) => uv, closed: true, lamp: lamp);
+  sweep(
+    f,
+    [
+      Ring(circle(rb * hubR), -ht / 2 + hc),
+      Ring(circle(rb * hubR), ht / 2 - hc),
+      Ring(circle(rb * (hubR - hc / rb)), ht / 2),
+      Ring(circle(rb * (holeR + hc / rb)), ht / 2),
+      Ring(circle(rb * holeR), ht / 2 - hc),
+      Ring(circle(rb * holeR), -ht / 2 + hc),
+      Ring(circle(rb * (holeR + hc / rb)), -ht / 2),
+      Ring(circle(rb * (hubR - hc / rb)), -ht / 2),
+    ],
+    (_, _) => uv,
+    closed: true,
+    lamp: lamp,
+  );
   final apo = math.cos(7.5 * math.pi / 180);
   final r0 = rb * hubR * apo, r1 = rb * 0.74 * apo;
   final st = math.min(ht / 2 - hc, t / 2 - ch) - 0.0002 * k.S;
@@ -400,13 +502,27 @@ void _wheel(KeyDims k, Facets f, BowShape shape, double t, double ch, double yc,
   for (var i = 0; i < 6; i++) {
     final ang = math.pi / 6 + i * math.pi / 3;
     final c = math.cos(ang), s = math.sin(ang);
-    (double, double) p(double r, double side) => (r * c - side * s, r * s + side * c);
-    prism(f, [p(r0, -w), p(r1, -w), p(r1, w), p(r0, w)], -st, st, uv, lamp: lamp);
+    (double, double) p(double r, double side) =>
+        (r * c - side * s, r * s + side * c);
+    prism(
+      f,
+      [p(r0, -w), p(r1, -w), p(r1, w), p(r0, w)],
+      -st,
+      st,
+      uv,
+      lamp: lamp,
+    );
   }
 }
 
-void _twistBow(KeyDims k, Facets f, Vector3 Function(Vector3) Function(Vector3 Function(Vector3)) chain,
-    UvMap metalUv, String cover, bool lamp) {
+void _twistBow(
+  KeyDims k,
+  Facets f,
+  Vector3 Function(Vector3) Function(Vector3 Function(Vector3)) chain,
+  UvMap metalUv,
+  String cover,
+  bool lamp,
+) {
   final rb = k.rb * 0.95;
   final tr = 0.0012 * k.S;
   final amp = tr * 1.45;
@@ -414,7 +530,13 @@ void _twistBow(KeyDims k, Facets f, Vector3 Function(Vector3) Function(Vector3 F
   k.bowY = yc;
   final uv = cover == 'metal'
       ? metalUv
-      : planarXY(KAtlas.bowArt, -rb * 1.15, rb * 1.15, yc - rb * 1.15, yc + rb * 1.15);
+      : planarXY(
+          KAtlas.bowArt,
+          -rb * 1.15,
+          rb * 1.15,
+          yc - rb * 1.15,
+          yc + rb * 1.15,
+        );
   f.transform = chain((q) => q);
   for (final sign in [1.0, -1.0]) {
     final path = <Vector3>[];
@@ -422,25 +544,47 @@ void _twistBow(KeyDims k, Facets f, Vector3 Function(Vector3) Function(Vector3 F
       final t = 2 * math.pi * i / 48;
       final w = 3 * t + 3 * math.pi / 2;
       final rho = rb * (0.72 + sign * 0.28 * math.cos(w));
-      path.add(Vector3(rho * math.cos(t), yc + rho * math.sin(t), sign * amp * math.sin(w)));
+      path.add(
+        Vector3(
+          rho * math.cos(t),
+          yc + rho * math.sin(t),
+          sign * amp * math.sin(w),
+        ),
+      );
     }
     ringTube(f, path, tr, uv, sides: 6, lamp: lamp);
   }
 }
 
-void _bit(KeyDims k, Facets f, Vector3 Function(Vector3) Function(Vector3 Function(Vector3)) chain,
-    UvMap uv, double y0) {
+void _bit(
+  KeyDims k,
+  Facets f,
+  Vector3 Function(Vector3) Function(Vector3 Function(Vector3)) chain,
+  UvMap uv,
+  double y0,
+) {
   if (k.bit == 'tubular') return;
   final s = k.S;
   final blade = k.shaft == 'blade';
-  final xs = blade ? k.r * 1.05 : k.shaft == 'twisted' ? k.r * 1.04 : k.r;
-  final tz = blade ? k.r * 0.42 * 0.8 * 0.9 : k.r * (k.shaft == 'twisted' ? 0.62 : _c8) * 0.92;
+  final xs = blade
+      ? k.r * 1.05
+      : k.shaft == 'twisted'
+      ? k.r * 1.04
+      : k.r;
+  final tz = blade
+      ? k.r * 0.42 * 0.8 * 0.9
+      : k.r * (k.shaft == 'twisted' ? 0.62 : _c8) * 0.92;
   final h = 0.0095 * s, w = 0.0075 * s;
   final rnd = math.Random(k.seed);
   f.transform = chain((q) => q);
   void box(double x0, double x1, double ya, double yb, [double inset = 0]) =>
-      prism(f, [(xs + x0, ya), (xs + x1, ya), (xs + x1, yb), (xs + x0, yb)],
-          -tz + inset, tz - inset, uv);
+      prism(
+        f,
+        [(xs + x0, ya), (xs + x1, ya), (xs + x1, yb), (xs + x0, yb)],
+        -tz + inset,
+        tz - inset,
+        uv,
+      );
   final cuts = <double>[];
   switch (k.bit) {
     case 'flagL':
@@ -466,21 +610,28 @@ void _bit(KeyDims k, Facets f, Vector3 Function(Vector3) Function(Vector3 Functi
       final hw = w / 2, hh = h / 2;
       final cx = xs + hw, cy = y0 + hh;
       final corner = math.atan2(hh, hw);
-      final a = withAngles(evenAngles(28),
-          [corner, math.pi - corner, math.pi + corner, -corner]);
+      final a = withAngles(evenAngles(28), [
+        corner,
+        math.pi - corner,
+        math.pi + corner,
+        -corner,
+      ]);
       double rect(double t) => math.min(
-          hw / math.max(1e-6, math.cos(t).abs()), hh / math.max(1e-6, math.sin(t).abs()));
+        hw / math.max(1e-6, math.cos(t).abs()),
+        hh / math.max(1e-6, math.sin(t).abs()),
+      );
       final o = polar(a, rect);
       final scale = math.min(hw, hh) * 0.62;
       final i = polar(a, (t) => heartR(t) * scale);
       final f0 = f.transform;
       f.transform = (q) => f0!(Vector3(q.x + cx, q.y + cy, q.z));
-      sweep(f, [
-        Ring(o, -tz),
-        Ring(o, tz),
-        Ring(i, tz),
-        Ring(i, -tz),
-      ], (_, _) => (q) => uv(Vector3(q.x + cx, q.y + cy, q.z)), closed: true);
+      sweep(
+        f,
+        [Ring(o, -tz), Ring(o, tz), Ring(i, tz), Ring(i, -tz)],
+        (_, _) =>
+            (q) => uv(Vector3(q.x + cx, q.y + cy, q.z)),
+        closed: true,
+      );
       f.transform = f0;
       cuts.add(1);
     case 'teeth':
@@ -495,9 +646,18 @@ void _bit(KeyDims k, Facets f, Vector3 Function(Vector3) Function(Vector3 Functi
         if (peak) cuts.add((d / w * 100).roundToDouble() / 100);
       }
       for (var i = 0; i + 1 < ys.length; i++) {
-        prism(f, [
-          (xs, ys[i]), (xs + ds[i], ys[i]), (xs + ds[i + 1], ys[i + 1]), (xs, ys[i + 1]), //
-        ], -tz + 0.00005 * s, tz - 0.00005 * s, uv);
+        prism(
+          f,
+          [
+            (xs, ys[i]),
+            (xs + ds[i], ys[i]),
+            (xs + ds[i + 1], ys[i + 1]),
+            (xs, ys[i + 1]), //
+          ],
+          -tz + 0.00005 * s,
+          tz - 0.00005 * s,
+          uv,
+        );
       }
     case 'comb':
       final hh = 1.3 * h;
@@ -505,8 +665,13 @@ void _bit(KeyDims k, Facets f, Vector3 Function(Vector3) Function(Vector3 Functi
       for (var i = 0; i < 4; i++) {
         final ww = 0.55 + 0.45 * rnd.nextDouble();
         cuts.add((ww * 100).roundToDouble() / 100);
-        box(0.38 * w, 0.38 * w + 0.62 * w * ww, y0 + hh * (2 * i) / 7,
-            y0 + hh * (2 * i + 1) / 7, 0.0001 * s);
+        box(
+          0.38 * w,
+          0.38 * w + 0.62 * w * ww,
+          y0 + hh * (2 * i) / 7,
+          y0 + hh * (2 * i + 1) / 7,
+          0.0001 * s,
+        );
       }
   }
   k.cuts = cuts;
@@ -546,18 +711,37 @@ void _ring(Parts parts, KeyDims k, GameItemDesign d) {
   const phi = 68 * math.pi / 180;
   if (extra == 'ring') {
     // A house key and a small skeleton key beside it.
-    final a = ItemKit.repair(GameItemDesign(family: 'key', parts: {
-      'bow': 'househex', 'keyFinish': d.part('keyFinish'),
-    }, sliders: {'keyCut': -0.6}));
-    final b = ItemKit.repair(const GameItemDesign(family: 'key', parts: {
-      'bow': 'ring', 'shaft': 'round', 'bit': 'flagL', 'collar': 'none',
-    }, sliders: {'shaftLen': -0.6}));
+    final a = ItemKit.repair(
+      GameItemDesign(
+        family: 'key',
+        parts: {'bow': 'househex', 'keyFinish': d.part('keyFinish')},
+        sliders: {'keyCut': -0.6},
+      ),
+    );
+    final b = ItemKit.repair(
+      const GameItemDesign(
+        family: 'key',
+        parts: {
+          'bow': 'ring',
+          'shaft': 'round',
+          'bit': 'flagL',
+          'collar': 'none',
+        },
+        sliders: {'shaftLen': -0.6},
+      ),
+    );
     for (final (i, (kd, sign)) in [(a, 1.0), (b, -1.0)].indexed) {
       final dims = buildKeyInto(Parts(), kd, 'p', sizeK: 0.72 * k.S);
       final hang = _hangAt(cy, rk, sign * phi);
-      buildKeyInto(parts, kd, 'ringKey${i}_',
-          place: (q) => hang(Vector3(q.x, q.y - dims.bowY, q.z)),
-          carrier: true, alt: i == 1, sizeK: 0.72 * k.S);
+      buildKeyInto(
+        parts,
+        kd,
+        'ringKey${i}_',
+        place: (q) => hang(Vector3(q.x, q.y - dims.bowY, q.z)),
+        carrier: true,
+        alt: i == 1,
+        sizeK: 0.72 * k.S,
+      );
     }
     return;
   }
@@ -565,18 +749,28 @@ void _ring(Parts parts, KeyDims k, GameItemDesign d) {
 }
 
 /// A tag, star charm, fob or keycard on its own little eyelet.
-void _hanger(Parts parts, String kind, double s, Vector3 Function(Vector3) place) {
+void _hanger(
+  Parts parts,
+  String kind,
+  double s,
+  Vector3 Function(Vector3) place,
+) {
   final f = parts.of('keyCharm', Surf.solid, carrier: true);
   f.transform = place;
   final eo = 0.0034 * s, ei = 0.0023 * s, et = 0.0012 * s;
   final ea = evenAngles(12, phase: -math.pi / 2);
   Loop c(double r) => polar(ea, (_) => r);
-  sweep(f, [
-    Ring(c(eo), -et / 2),
-    Ring(c(eo), et / 2),
-    Ring(c(ei), et / 2),
-    Ring(c(ei), -et / 2),
-  ], (_, _) => flat(KAtlas.charmDark), closed: true);
+  sweep(
+    f,
+    [
+      Ring(c(eo), -et / 2),
+      Ring(c(eo), et / 2),
+      Ring(c(ei), et / 2),
+      Ring(c(ei), -et / 2),
+    ],
+    (_, _) => flat(KAtlas.charmDark),
+    closed: true,
+  );
   final top = -eo;
   switch (kind) {
     case 'tag' || 'card':
@@ -586,20 +780,29 @@ void _hanger(Parts parts, String kind, double s, Vector3 Function(Vector3) place
       final tex = kind == 'tag' ? KAtlas.tag : KAtlas.card;
       // Lying with its long side down from the eyelet.
       final a = withAngles(evenAngles(16), [
-        math.atan2(w / 2, h / 2), math.pi - math.atan2(w / 2, h / 2),
-        math.pi + math.atan2(w / 2, h / 2), -math.atan2(w / 2, h / 2),
+        math.atan2(w / 2, h / 2),
+        math.pi - math.atan2(w / 2, h / 2),
+        math.pi + math.atan2(w / 2, h / 2),
+        -math.atan2(w / 2, h / 2),
       ]);
       double rr(double t) => math.min(
-          h / 2 / math.max(1e-6, math.cos(t).abs()), w / 2 / math.max(1e-6, math.sin(t).abs()));
+        h / 2 / math.max(1e-6, math.cos(t).abs()),
+        w / 2 / math.max(1e-6, math.sin(t).abs()),
+      );
       final o = polar(a, rr);
       final cyy = top - w / 2;
       f.transform = (q) => place(Vector3(q.x, q.y + cyy, q.z));
-      sweep(f, [
-        Ring(apex(o.length), -th / 2),
-        Ring(o, -th / 2),
-        Ring(o, th / 2),
-        Ring(apex(o.length), th / 2),
-      ], (_, _) => (q) => tex.at((q.y + w / 2) / w, (q.x + h / 2) / h));
+      sweep(
+        f,
+        [
+          Ring(apex(o.length), -th / 2),
+          Ring(o, -th / 2),
+          Ring(o, th / 2),
+          Ring(apex(o.length), th / 2),
+        ],
+        (_, _) =>
+            (q) => tex.at((q.y + w / 2) / w, (q.x + h / 2) / h),
+      );
     case 'charm':
       final r = 0.0075 * s, th = 0.0022 * s;
       final a = evenAngles(10, phase: math.pi / 2);
@@ -609,13 +812,18 @@ void _hanger(Parts parts, String kind, double s, Vector3 Function(Vector3) place
       });
       final cyy = top - r;
       f.transform = (q) => place(Vector3(q.x, q.y + cyy, q.z));
-      sweep(f, [
-        Ring(apex(10), -th / 2),
-        Ring(scaled(o, r * 0.85), -th / 2),
-        Ring(scaled(o, r), 0),
-        Ring(scaled(o, r * 0.85), th / 2),
-        Ring(apex(10), th / 2),
-      ], (_, _) => flat(KAtlas.charm), split: true);
+      sweep(
+        f,
+        [
+          Ring(apex(10), -th / 2),
+          Ring(scaled(o, r * 0.85), -th / 2),
+          Ring(scaled(o, r), 0),
+          Ring(scaled(o, r * 0.85), th / 2),
+          Ring(apex(10), th / 2),
+        ],
+        (_, _) => flat(KAtlas.charm),
+        split: true,
+      );
     case 'fob':
       final w = 0.014 * s, h = 0.024 * s, th = 0.005 * s;
       final a = evenAngles(24, phase: -math.pi / 2);
@@ -681,9 +889,14 @@ ItemModel buildKey(GameItemDesign d, FacetLook look) {
     pieces: pieces,
     page: premultiplied(paintKeyPage(d, look.textureScale)),
     info: info,
-    shots: shotsOf(lo, hi, allLo, allHi,
-        detail: (Vector3(0, k.bowY, 0), bowSpan),
-        end: (Vector3(k.r * 2, 0.006 * k.S, 0), 0.03 * k.S)),
+    shots: shotsOf(
+      lo,
+      hi,
+      allLo,
+      allHi,
+      detail: (Vector3(0, k.bowY, 0), bowSpan),
+      end: (Vector3(k.r * 2, 0.006 * k.S, 0), 0.03 * k.S),
+    ),
     clearBody: k.cover == 'clear' ? Clear.plastic : null,
   );
 }

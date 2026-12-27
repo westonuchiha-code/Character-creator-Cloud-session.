@@ -21,27 +21,45 @@ import 'sweep.dart';
 
 /// A coin's outline: its angles and radius by angle (unit: the art's
 /// square is -1..1), and a hole's radius (0: none).
-(List<double>, double Function(double), double) coinOutline(String shape, bool milled) {
+(List<double>, double Function(double), double) coinOutline(
+  String shape,
+  bool milled,
+) {
   final n = milled ? 48 : 32;
   List<double> ev(int k) => evenAngles(k, phase: -math.pi / 2);
   switch (shape) {
     case 'scallop':
       return (ev(48), (t) => 0.9 + 0.1 * math.sqrt(math.cos(6 * t).abs()), 0.0);
     case 'square':
-      return (ev(n), (t) {
-        final c = math.cos(t).abs(), s = math.sin(t).abs();
-        return 0.82 / math.pow(math.pow(c, 5) + math.pow(s, 5), 0.2);
-      }, 0.0);
+      return (
+        ev(n),
+        (t) {
+          final c = math.cos(t).abs(), s = math.sin(t).abs();
+          return 0.82 / math.pow(math.pow(c, 5) + math.pow(s, 5), 0.2);
+        },
+        0.0,
+      );
     case 'hex':
       final r = polyR([
         for (var k = 0; k < 6; k++)
-          (math.cos(math.pi / 6 + k * math.pi / 3), math.sin(math.pi / 6 + k * math.pi / 3)),
+          (
+            math.cos(math.pi / 6 + k * math.pi / 3),
+            math.sin(math.pi / 6 + k * math.pi / 3),
+          ),
       ]);
-      return (withAngles(ev(milled ? 48 : 24), evenAngles(6, phase: math.pi / 6)), r, 0.0);
+      return (
+        withAngles(ev(milled ? 48 : 24), evenAngles(6, phase: math.pi / 6)),
+        r,
+        0.0,
+      );
     case 'holed':
       return (ev(n), (_) => 1.0, 0.27);
     default:
-      return (ev(shape == 'pog' || shape == 'slammer' ? (milled ? 48 : 40) : n), (_) => 1.0, 0.0);
+      return (
+        ev(shape == 'pog' || shape == 'slammer' ? (milled ? 48 : 40) : n),
+        (_) => 1.0,
+        0.0,
+      );
   }
 }
 
@@ -53,7 +71,8 @@ class _Coin {
     final th = ItemKit.slider('coinThick')!.valueIn(d);
     final big = shape == 'pog' || shape == 'slammer';
     r = big ? 0.021 * (1 + 0.3 * size) : 0.013 * (1 + 0.45 * size);
-    t = switch (shape) {
+    t =
+        switch (shape) {
           'pog' => 0.0011 * (1 + 0.4 * th),
           'slammer' => 0.0042 * (1 + 0.4 * th),
           _ => 0.0019 * (1 + 0.5 * th),
@@ -100,11 +119,14 @@ class _Coin {
       if (rim == 'stepped') {
         back.addAll([o(1 - w * 0.78, -tm), o(1 - w * 0.5, -tm)]);
       }
-      back.addAll([o(1 - w * 0.4, -t), o(0.985, -t), o(1, -t * 0.75, reeds: true)]);
+      back.addAll([
+        o(1 - w * 0.4, -t),
+        o(0.985, -t),
+        o(1, -t * 0.75, reeds: true),
+      ]);
     }
     final front = [
-      for (final ring in back.reversed)
-        Ring(ring.pts, -(ring.z - z0) + z0),
+      for (final ring in back.reversed) Ring(ring.pts, -(ring.z - z0) + z0),
     ];
     if (holed) {
       out.add(Ring(holeLoop(1.0), -tf * 0.7 + z0));
@@ -135,12 +157,21 @@ ItemModel buildCoin(GameItemDesign d, FacetLook look) {
   final rings = c.rings();
   BandUv uvOf(Tex front, Tex back, Tex edge) => (seg, _) {
     final z = (rings[seg].z + rings[(seg + 1) % rings.length].z) / 2;
-    if (z > t * 0.7) return (q) => front.at(0.5 + q.x / (2 * r), 0.5 - q.y / (2 * r));
-    if (z < -t * 0.7) return (q) => back.at(0.5 - q.x / (2 * r), 0.5 - q.y / (2 * r));
+    if (z > t * 0.7)
+      return (q) => front.at(0.5 + q.x / (2 * r), 0.5 - q.y / (2 * r));
+    if (z < -t * 0.7)
+      return (q) => back.at(0.5 - q.x / (2 * r), 0.5 - q.y / (2 * r));
     return (q) => edge.at(
-        (math.atan2(q.y, q.x) / (2 * math.pi)) % 1, (q.z + t) / (2 * t));
+      (math.atan2(q.y, q.x) / (2 * math.pi)) % 1,
+      (q.z + t) / (2 * t),
+    );
   };
-  sweep(coin, rings, uvOf(KAtlas.face, KAtlas.back, KAtlas.edge), closed: c.hole > 0);
+  sweep(
+    coin,
+    rings,
+    uvOf(KAtlas.face, KAtlas.back, KAtlas.edge),
+    closed: c.hole > 0,
+  );
 
   // What is beside it.
   final extra = ItemKit.slot('coinExtra')!.valueIn(d);
@@ -157,10 +188,16 @@ ItemModel buildCoin(GameItemDesign d, FacetLook look) {
       rs.add(Ring(c.loop(0.96), (i + 1) * th));
     }
     rs.add(Ring(apex(n), count * th));
-    sweep(f, rs, (seg, _) => seg == rs.length - 2
-        ? (q) => KAtlas.face.at(0.5 + q.x / (2 * r), 0.5 - q.y / (2 * r))
-        : (q) => KAtlas.stackSide.at(
-            (math.atan2(q.y, q.x) / (2 * math.pi)) % 1, 0.5));
+    sweep(
+      f,
+      rs,
+      (seg, _) => seg == rs.length - 2
+          ? (q) => KAtlas.face.at(0.5 + q.x / (2 * r), 0.5 - q.y / (2 * r))
+          : (q) => KAtlas.stackSide.at(
+              (math.atan2(q.y, q.x) / (2 * math.pi)) % 1,
+              0.5,
+            ),
+    );
   } else if (extra == 'token') {
     final f = parts.of('token', Surf.solid, carrier: true);
     final tr = 0.012, tt = 0.0012;
@@ -182,13 +219,18 @@ ItemModel buildCoin(GameItemDesign d, FacetLook look) {
       if (seg == 3) return flat(KAtlas.tokenEdge);
       final front = seg > 3;
       return (q) => KAtlas.token.at(
-          0.5 + (front ? q.x : -q.x) / (2 * tr), 0.5 - q.y / (2 * tr));
+        0.5 + (front ? q.x : -q.x) / (2 * tr),
+        0.5 - q.y / (2 * tr),
+      );
     });
   } else if (extra == 'ticket') {
     final f = parts.of('tickets', Surf.solid, carrier: true);
     final z0 = t + 0.006;
-    f.box(Vector3(-0.033, 0, z0), Vector3(0.033, 0.0006, z0 + 0.024),
-        (q) => KAtlas.ticket.at((q.x + 0.033) / 0.066, (q.z - z0) / 0.024));
+    f.box(
+      Vector3(-0.033, 0, z0),
+      Vector3(0.033, 0.0006, z0 + 0.024),
+      (q) => KAtlas.ticket.at((q.x + 0.033) / 0.066, (q.z - z0) / 0.024),
+    );
   }
 
   final pieces = parts.pieces();
@@ -229,10 +271,21 @@ ItemModel buildCoin(GameItemDesign d, FacetLook look) {
     look: look,
     pieces: pieces,
     page: premultiplied(
-        paintCoinPage(d, look.textureScale, plan, stack: extra == 'stack' ? count : 0)),
+      paintCoinPage(
+        d,
+        look.textureScale,
+        plan,
+        stack: extra == 'stack' ? count : 0,
+      ),
+    ),
     info: info,
-    shots: shotsOf(lo, hi, allLo, allHi,
-        detail: (Vector3(0, cy, 0), r * 2.6),
-        end: (Vector3(0, cy * 1.6, 0), r * 1.6)),
+    shots: shotsOf(
+      lo,
+      hi,
+      allLo,
+      allHi,
+      detail: (Vector3(0, cy, 0), r * 2.6),
+      end: (Vector3(0, cy * 1.6, 0), r * 1.6),
+    ),
   );
 }

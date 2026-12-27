@@ -77,18 +77,36 @@ const itemFamilies = <ItemFamily>[
     main: 'deskToy',
     noun: 'Desk toy',
   ),
+  ItemFamily('chest', 'Chests', ready: true, main: 'chestType', noun: 'Chest'),
   ItemFamily(
-    'chest',
-    'Chests',
+    'cure',
+    'Healing & cures',
     ready: true,
-    main: 'chestType',
-    noun: 'Chest',
+    main: 'cureKind',
+    noun: 'Cure',
   ),
-  ItemFamily('cure', 'Healing & cures', ready: true, main: 'cureKind', noun: 'Cure'),
-  ItemFamily('supply', 'Repairs & supplies', ready: true, main: 'supplyKind', noun: 'Supply'),
-  ItemFamily('keyitem', 'Key items', ready: true, main: 'keyitemKind', noun: 'Key item'),
+  ItemFamily(
+    'supply',
+    'Repairs & supplies',
+    ready: true,
+    main: 'supplyKind',
+    noun: 'Supply',
+  ),
+  ItemFamily(
+    'keyitem',
+    'Key items',
+    ready: true,
+    main: 'keyitemKind',
+    noun: 'Key item',
+  ),
   ItemFamily('scrap', 'Scrap', ready: true, main: 'scrapKind', noun: 'Scrap'),
-  ItemFamily('drop', 'Monster drops', ready: true, main: 'dropKind', noun: 'Drop'),
+  ItemFamily(
+    'drop',
+    'Monster drops',
+    ready: true,
+    main: 'dropKind',
+    noun: 'Drop',
+  ),
   ItemFamily(
     'material',
     'Materials & valuables',
@@ -109,8 +127,10 @@ const itemFamilies = <ItemFamily>[
 ];
 
 /// The family [id] (potions if unknown).
-ItemFamily familyOf(String id) =>
-    itemFamilies.firstWhere((f) => f.id == id, orElse: () => itemFamilies.first);
+ItemFamily familyOf(String id) => itemFamilies.firstWhere(
+  (f) => f.id == id,
+  orElse: () => itemFamilies.first,
+);
 
 /// One choice in a slot.
 class ItemOption {
@@ -141,7 +161,12 @@ class ItemSlot {
 
   List<ItemOption> optionsFor(GameItemDesign d) {
     final a = allowed?.call(d);
-    return a == null ? options : [for (final o in options) if (a.contains(o.id)) o];
+    return a == null
+        ? options
+        : [
+            for (final o in options)
+              if (a.contains(o.id)) o,
+          ];
   }
 
   bool has(String id) => options.any((o) => o.id == id);
@@ -161,7 +186,8 @@ class ItemSlot {
     return _defaultFor(this, d) ?? ok.first.id;
   }
 
-  GameItemDesign setIn(GameItemDesign d, String option) => d.withPart(id, option);
+  GameItemDesign setIn(GameItemDesign d, String option) =>
+      d.withPart(id, option);
 }
 
 String? _defaultFor(ItemSlot s, GameItemDesign d) {
@@ -251,9 +277,20 @@ const itemPalette = <int>[
 
 /// Glass and clear plastic tints.
 const glassTints = <int>[
-  0xFFF0FAFF, 0xFFD8F0E0, 0xFF6FCF8E, 0xFF2CB868, 0xFF3460F4, 0xFF59B8FF,
-  0xFFF4A420, 0xFFB8732A, 0xFFE8304E, 0xFFA060F0, 0xFFFF5C9C, 0xFF6C6878,
-  0xFFE8F4FF, 0xFFEFE6CF,
+  0xFFF0FAFF,
+  0xFFD8F0E0,
+  0xFF6FCF8E,
+  0xFF2CB868,
+  0xFF3460F4,
+  0xFF59B8FF,
+  0xFFF4A420,
+  0xFFB8732A,
+  0xFFE8304E,
+  0xFFA060F0,
+  0xFFFF5C9C,
+  0xFF6C6878,
+  0xFFE8F4FF,
+  0xFFEFE6CF,
 ];
 
 // ------------------------------------------------------------ slots
@@ -262,7 +299,8 @@ const _none = ItemOption('none', 'None');
 
 final containerIds = [for (final c in containerSpecs) c.id];
 
-bool _boreOpen(GameItemDesign d) => containerOf(d.container).mouth == Mouth.bore;
+bool _boreOpen(GameItemDesign d) =>
+    containerOf(d.container).mouth == Mouth.bore;
 
 /// [d]'s container is a flat bag, box or pouch: no neck for a label, no
 /// room inside for smoke, bubbles or floaties.
@@ -318,33 +356,23 @@ final List<ItemSlot> _potionSlots = [
   ItemSlot('container', 'Container', [
     for (final c in containerSpecs) ItemOption(c.id, c.label, note: c.note),
   ], area: 'container'),
-  ItemSlot(
-    'material',
-    'Material',
-    const [
-      ItemOption('glass', 'Glass'),
-      ItemOption('plastic', 'Clear plastic'),
-      ItemOption('frosted', 'Frosted plastic'),
-      ItemOption('opaque', 'Solid plastic'),
-      ItemOption('metal', 'Aluminium'),
-      ItemOption('ceramic', 'Stoneware'),
-      ItemOption('paper', 'Carton board'),
-    ],
-    area: 'container',
-  ),
-  ItemSlot(
-    'emboss',
-    'Emboss',
-    const [
-      _none,
-      ItemOption('scales', 'Scales'),
-      ItemOption('diamond', 'Diamonds'),
-      ItemOption('swirl', 'Swirl'),
-      ItemOption('creature', 'Lizard on the shoulder'),
-      ItemOption('ribs', 'Ribs'),
-    ],
-    area: 'container',
-  ),
+  ItemSlot('material', 'Material', const [
+    ItemOption('glass', 'Glass'),
+    ItemOption('plastic', 'Clear plastic'),
+    ItemOption('frosted', 'Frosted plastic'),
+    ItemOption('opaque', 'Solid plastic'),
+    ItemOption('metal', 'Aluminium'),
+    ItemOption('ceramic', 'Stoneware'),
+    ItemOption('paper', 'Carton board'),
+  ], area: 'container'),
+  ItemSlot('emboss', 'Emboss', const [
+    _none,
+    ItemOption('scales', 'Scales'),
+    ItemOption('diamond', 'Diamonds'),
+    ItemOption('swirl', 'Swirl'),
+    ItemOption('creature', 'Lizard on the shoulder'),
+    ItemOption('ribs', 'Ribs'),
+  ], area: 'container'),
   ItemSlot(
     'cap',
     'Cap',
@@ -362,41 +390,50 @@ final List<ItemSlot> _potionSlots = [
     ItemOption('off', 'Off'),
     ItemOption('on', 'Glowing'),
   ], area: 'liquid'),
-  ItemSlot('fizz', 'Fizz', const [
-    ItemOption('off', 'Flat'),
-    ItemOption('on', 'Fizzy bubbles'),
-  ], area: 'liquid', when: _notLying),
-  ItemSlot('smoke', 'Vape smoke', const [
-    ItemOption('off', 'None'),
-    ItemOption('on', 'Swirling smoke'),
-  ], area: 'liquid', when: _notLying),
+  ItemSlot(
+    'fizz',
+    'Fizz',
+    const [ItemOption('off', 'Flat'), ItemOption('on', 'Fizzy bubbles')],
+    area: 'liquid',
+    when: _notLying,
+  ),
+  ItemSlot(
+    'smoke',
+    'Vape smoke',
+    const [ItemOption('off', 'None'), ItemOption('on', 'Swirling smoke')],
+    area: 'liquid',
+    when: _notLying,
+  ),
   ItemSlot(
     'floaties',
     'Floaties',
     const [
       _none,
-      ItemOption('orbitz', 'Orbitz balls', note: 'Hang and drift, never settle'),
+      ItemOption(
+        'orbitz',
+        'Orbitz balls',
+        note: 'Hang and drift, never settle',
+      ),
       ItemOption('boba', 'Boba pearls', note: 'Sink, bounce when shaken'),
     ],
     area: 'floaties',
     when: _notLying,
   ),
-  ItemSlot(
-    'label',
-    'Label',
-    const [
-      _none,
-      ItemOption('wrap', 'Wraparound'),
-      ItemOption('sleeve', 'Full sleeve'),
-      ItemOption('printed', 'Printed on'),
-      ItemOption('sticker', 'Sticker'),
-    ],
-    area: 'label',
-  ),
+  ItemSlot('label', 'Label', const [
+    _none,
+    ItemOption('wrap', 'Wraparound'),
+    ItemOption('sleeve', 'Full sleeve'),
+    ItemOption('printed', 'Printed on'),
+    ItemOption('sticker', 'Sticker'),
+  ], area: 'label'),
   ItemSlot(
     'neckLabel',
     'Neck',
-    const [_none, ItemOption('band', 'Neck label'), ItemOption('tag', 'Hanging tag')],
+    const [
+      _none,
+      ItemOption('band', 'Neck label'),
+      ItemOption('tag', 'Hanging tag'),
+    ],
     area: 'label',
     when: (d) =>
         _boreOpen(d) && !flatContainer(d) && !containerOf(d.container).lying,
@@ -528,7 +565,14 @@ final List<ItemSlider> _potionSliders = [
   const ItemSlider('neckLen', 'Neck length', area: 'shape'),
   const ItemSlider('neckWidth', 'Neck width', area: 'shape'),
   const ItemSlider('shoulder', 'Shoulder roundness', area: 'shape'),
-  const ItemSlider('fill', 'Fill level', area: 'liquid', min: 0.05, max: 1, rest: 0.8),
+  const ItemSlider(
+    'fill',
+    'Fill level',
+    area: 'liquid',
+    min: 0.05,
+    max: 1,
+    rest: 0.8,
+  ),
   ItemSlider(
     'count',
     'How many',
@@ -578,15 +622,15 @@ GameItemDesign _p(
   Map<String, String> parts, {
   Map<String, int> colors = const {},
   Map<String, double> sliders = const {},
-}) => itemColorways[colorway].applyTo(
-  GameItemDesign(
-    name: name,
-    parts: {'container': container, ...parts},
-    sliders: sliders,
-  ),
-).copyWith(
-  colors: {...itemColorways[colorway].colors, ...colors},
-);
+}) => itemColorways[colorway]
+    .applyTo(
+      GameItemDesign(
+        name: name,
+        parts: {'container': container, ...parts},
+        sliders: sliders,
+      ),
+    )
+    .copyWith(colors: {...itemColorways[colorway].colors, ...colors});
 
 /// The ready-made items of every family (potions first).
 final List<GameItemDesign> gameItemPresets = [
@@ -605,82 +649,234 @@ final List<GameItemDesign> gameItemPresets = [
 ];
 
 final List<GameItemDesign> _potionPresets = [
-  _p('Health Potion', 'flask', 0, {
-    'cap': 'cork', 'label': 'none', 'neckLabel': 'tag', 'glow': 'on', //
-    'clarity': 'translucent', 'brand': 'HEXADE', 'pattern': 'plain',
-  }, colors: {'liquid': 0xFFE8304E, 'body': 0xFFF0FAFF}, sliders: {'fill': 0.75}),
-  _p('Mana Vial', 'vial', 4, {
-    'cap': 'wax', 'clarity': 'translucent', 'glow': 'on', 'smoke': 'on', //
-    'label': 'sticker', 'brand': 'NEBBO', 'pattern': 'stars',
-  }, colors: {'liquid': 0xFF2D6BFF, 'smoke': 0xFF19D3F0, 'cap2': 0xFF2E3A6E}),
-  _p('Blood Bag', 'ivbag', 0, {
-    'cap': 'spout', 'clarity': 'translucent', 'label': 'sticker', //
-    'brand': 'VOIDJUICE', 'pattern': 'plain',
-  }, colors: {'liquid': 0xFF8B0F1E, 'body': 0xFFE8F4FF, 'cap': 0xFFE9E6DD,
-    'labelBg': 0xFFF4EFE2, 'labelInk': 0xFF8B0F1E}, sliders: {'fill': 0.85}),
-  _p('Volt Energy', 'can16', 2, {
-    'cap': 'tab', 'label': 'printed', 'brand': 'ZAPPO', 'pattern': 'lightning', //
-    'chill': 'drops', 'fizz': 'on',
-  }, colors: {'liquid': 0xFFA8E61D, 'body': 0xFFC8CDD6}),
-  _p('Marble Soda', 'ramune', 6, {
-    'cap': 'ramune', 'clarity': 'clear', 'fizz': 'on', 'label': 'printed', //
-    'brand': 'PIXIPOP', 'pattern': 'dots',
-  }, colors: {'liquid': 0xFFA9E6C9, 'body': 0xFFD8F0E0, 'cap': 0xFF19D3F0}),
-  _p('Boba Milk Tea', 'milk', 5, {
-    'cap': 'boba', 'clarity': 'cloudy', 'floaties': 'boba', 'label': 'sticker', //
-    'brand': 'BUBBO', 'pattern': 'dots',
-  }, colors: {'liquid': 0xFFD8CDB4, 'floaty': 0xFF26262B, 'cap': 0xFFFF3EA5},
-      sliders: {'count': 14, 'fill': 0.85}),
-  _p('Orbit Drift', 'orbitz', 1, {
-    'cap': 'screw', 'clarity': 'clear', 'floaties': 'orbitz', 'label': 'none', //
-    'neckLabel': 'band', 'brand': 'GLOOP', 'pattern': 'waves',
-  }, colors: {'liquid': 0xFFFFA030, 'floaty': 0xFFF4EFE2, 'cap': 0xFF2AA39A},
-      sliders: {'count': 16, 'fill': 0.9}),
-  _p('Milk Bottle', 'milk', 6, {
-    'cap': 'paper', 'clarity': 'opaque', 'label': 'printed', 'brand': 'MOONMILK', //
-    'pattern': 'plain',
-  }, colors: {'liquid': 0xFFF4EFE2, 'cap': 0xFFF4EFE2, 'cap2': 0xFF3D7BD9}),
-  _p('Sake Bottle', 'sake', 0, {
-    'cap': 'screw', 'clarity': 'clear', 'neckLabel': 'tag', 'label': 'none', //
-    'brand': 'KRAKK', 'pattern': 'script',
-  }, colors: {'liquid': 0xFFF0FAFF, 'body': 0xFF2CB868, 'cap': 0xFF26262B}),
-  _p('Stoneware Grog', 'jug', 7, {
-    'cap': 'wax', 'label': 'printed', 'brand': 'GRUMBO', 'pattern': 'script', //
-  }, colors: {'body': 0xFFD8CDB4, 'liquid': 0xFF7A4E2D, 'cap': 0xFF7A1F33}),
-  _p('Cola Longneck', 'longneck', 7, {
-    'cap': 'crown', 'clarity': 'opaque', 'fizz': 'on', 'label': 'wrap', //
-    'brand': 'FIZZLET', 'pattern': 'stripes', 'carrier': 'opener',
-  }, colors: {'liquid': 0xFF3B1A12, 'body': 0xFFB8732A, 'cap': 0xFFD23A2E}),
-  _p('Sports Squash', 'sports', 3, {
-    'cap': 'sports', 'clarity': 'translucent', 'label': 'wrap', 'brand': 'SPLORT', //
-    'pattern': 'lightning', 'chill': 'drops',
-  }, colors: {'liquid': 0xFFFF8A1F, 'cap': 0xFFFF8A1F}),
-  _p('Fish Soy', 'fish', 0, {
-    'cap': 'screw', 'clarity': 'translucent', 'label': 'none', //
-  }, colors: {'liquid': 0xFF3B1A12, 'body': 0xFFE8F4FF, 'cap': 0xFFD23A2E}),
-  _p('Juice Box', 'juicebox', 3, {
-    'cap': 'straw', 'label': 'sleeve', 'brand': 'YUMBA', 'pattern': 'fruit', //
-  }, colors: {'liquid': 0xFFFF8A1F, 'cap': 0xFFF4EFE2}),
-  _p('Pouch Punch', 'pouch', 2, {
-    'cap': 'straw', 'label': 'sleeve', 'brand': 'DRIPZ', 'pattern': 'dots', //
-  }, colors: {'liquid': 0xFFFF3EA5, 'body': 0xFFC8CDD6, 'cap': 0xFFF2E26B}),
-  _p('Elixir of Swirl', 'elixir', 4, {
-    'cap': 'crystal', 'clarity': 'cloudy', 'smoke': 'on', 'glow': 'on', //
-    'label': 'sleeve', 'brand': 'NEBBO', 'pattern': 'waves', 'emboss': 'none',
-  }, colors: {'liquid': 0xFFC7B3F0, 'body': 0xFFE8F4FF, 'smoke': 0xFFFF3EA5,
-    'cap': 0xFF59B8FF}),
-  _p('Lizard Tonic', 'embossed', 1, {
-    'cap': 'crown', 'clarity': 'translucent', 'emboss': 'creature', //
-    'label': 'none', 'neckLabel': 'band', 'brand': 'HEXADE', 'pattern': 'fruit',
-  }, colors: {'liquid': 0xFF5FE07A, 'body': 0xFF6FCF8E, 'cap': 0xFF2AA39A}),
-  _p('Gallon Juice', 'gallon', 3, {
-    'cap': 'screw', 'clarity': 'translucent', 'label': 'wrap', //
-    'brand': 'YUMBA', 'pattern': 'fruit',
-  }, colors: {'liquid': 0xFFFF8A1F, 'body': 0xFFF4EFE2, 'cap': 0xFFFF8A1F}),
-  _p('Party 12-Pack', 'can12', 4, {
-    'cap': 'tab', 'label': 'printed', 'brand': 'BUBBO', 'pattern': 'stars', //
-    'carrier': 'carton',
-  }, colors: {'body': 0xFFFF3EA5}),
+  _p(
+    'Health Potion',
+    'flask',
+    0,
+    {
+      'cap': 'cork', 'label': 'none', 'neckLabel': 'tag', 'glow': 'on', //
+      'clarity': 'translucent', 'brand': 'HEXADE', 'pattern': 'plain',
+    },
+    colors: {'liquid': 0xFFE8304E, 'body': 0xFFF0FAFF},
+    sliders: {'fill': 0.75},
+  ),
+  _p(
+    'Mana Vial',
+    'vial',
+    4,
+    {
+      'cap': 'wax', 'clarity': 'translucent', 'glow': 'on', 'smoke': 'on', //
+      'label': 'sticker', 'brand': 'NEBBO', 'pattern': 'stars',
+    },
+    colors: {'liquid': 0xFF2D6BFF, 'smoke': 0xFF19D3F0, 'cap2': 0xFF2E3A6E},
+  ),
+  _p(
+    'Blood Bag',
+    'ivbag',
+    0,
+    {
+      'cap': 'spout', 'clarity': 'translucent', 'label': 'sticker', //
+      'brand': 'VOIDJUICE', 'pattern': 'plain',
+    },
+    colors: {
+      'liquid': 0xFF8B0F1E,
+      'body': 0xFFE8F4FF,
+      'cap': 0xFFE9E6DD,
+      'labelBg': 0xFFF4EFE2,
+      'labelInk': 0xFF8B0F1E,
+    },
+    sliders: {'fill': 0.85},
+  ),
+  _p(
+    'Volt Energy',
+    'can16',
+    2,
+    {
+      'cap': 'tab',
+      'label': 'printed',
+      'brand': 'ZAPPO',
+      'pattern': 'lightning', //
+      'chill': 'drops', 'fizz': 'on',
+    },
+    colors: {'liquid': 0xFFA8E61D, 'body': 0xFFC8CDD6},
+  ),
+  _p(
+    'Marble Soda',
+    'ramune',
+    6,
+    {
+      'cap': 'ramune', 'clarity': 'clear', 'fizz': 'on', 'label': 'printed', //
+      'brand': 'PIXIPOP', 'pattern': 'dots',
+    },
+    colors: {'liquid': 0xFFA9E6C9, 'body': 0xFFD8F0E0, 'cap': 0xFF19D3F0},
+  ),
+  _p(
+    'Boba Milk Tea',
+    'milk',
+    5,
+    {
+      'cap': 'boba',
+      'clarity': 'cloudy',
+      'floaties': 'boba',
+      'label': 'sticker', //
+      'brand': 'BUBBO', 'pattern': 'dots',
+    },
+    colors: {'liquid': 0xFFD8CDB4, 'floaty': 0xFF26262B, 'cap': 0xFFFF3EA5},
+    sliders: {'count': 14, 'fill': 0.85},
+  ),
+  _p(
+    'Orbit Drift',
+    'orbitz',
+    1,
+    {
+      'cap': 'screw',
+      'clarity': 'clear',
+      'floaties': 'orbitz',
+      'label': 'none', //
+      'neckLabel': 'band', 'brand': 'GLOOP', 'pattern': 'waves',
+    },
+    colors: {'liquid': 0xFFFFA030, 'floaty': 0xFFF4EFE2, 'cap': 0xFF2AA39A},
+    sliders: {'count': 16, 'fill': 0.9},
+  ),
+  _p(
+    'Milk Bottle',
+    'milk',
+    6,
+    {
+      'cap': 'paper',
+      'clarity': 'opaque',
+      'label': 'printed',
+      'brand': 'MOONMILK', //
+      'pattern': 'plain',
+    },
+    colors: {'liquid': 0xFFF4EFE2, 'cap': 0xFFF4EFE2, 'cap2': 0xFF3D7BD9},
+  ),
+  _p(
+    'Sake Bottle',
+    'sake',
+    0,
+    {
+      'cap': 'screw',
+      'clarity': 'clear',
+      'neckLabel': 'tag',
+      'label': 'none', //
+      'brand': 'KRAKK', 'pattern': 'script',
+    },
+    colors: {'liquid': 0xFFF0FAFF, 'body': 0xFF2CB868, 'cap': 0xFF26262B},
+  ),
+  _p(
+    'Stoneware Grog',
+    'jug',
+    7,
+    {
+      'cap': 'wax',
+      'label': 'printed',
+      'brand': 'GRUMBO',
+      'pattern': 'script', //
+    },
+    colors: {'body': 0xFFD8CDB4, 'liquid': 0xFF7A4E2D, 'cap': 0xFF7A1F33},
+  ),
+  _p(
+    'Cola Longneck',
+    'longneck',
+    7,
+    {
+      'cap': 'crown', 'clarity': 'opaque', 'fizz': 'on', 'label': 'wrap', //
+      'brand': 'FIZZLET', 'pattern': 'stripes', 'carrier': 'opener',
+    },
+    colors: {'liquid': 0xFF3B1A12, 'body': 0xFFB8732A, 'cap': 0xFFD23A2E},
+  ),
+  _p(
+    'Sports Squash',
+    'sports',
+    3,
+    {
+      'cap': 'sports',
+      'clarity': 'translucent',
+      'label': 'wrap',
+      'brand': 'SPLORT', //
+      'pattern': 'lightning', 'chill': 'drops',
+    },
+    colors: {'liquid': 0xFFFF8A1F, 'cap': 0xFFFF8A1F},
+  ),
+  _p(
+    'Fish Soy',
+    'fish',
+    0,
+    {
+      'cap': 'screw', 'clarity': 'translucent', 'label': 'none', //
+    },
+    colors: {'liquid': 0xFF3B1A12, 'body': 0xFFE8F4FF, 'cap': 0xFFD23A2E},
+  ),
+  _p(
+    'Juice Box',
+    'juicebox',
+    3,
+    {
+      'cap': 'straw',
+      'label': 'sleeve',
+      'brand': 'YUMBA',
+      'pattern': 'fruit', //
+    },
+    colors: {'liquid': 0xFFFF8A1F, 'cap': 0xFFF4EFE2},
+  ),
+  _p(
+    'Pouch Punch',
+    'pouch',
+    2,
+    {
+      'cap': 'straw', 'label': 'sleeve', 'brand': 'DRIPZ', 'pattern': 'dots', //
+    },
+    colors: {'liquid': 0xFFFF3EA5, 'body': 0xFFC8CDD6, 'cap': 0xFFF2E26B},
+  ),
+  _p(
+    'Elixir of Swirl',
+    'elixir',
+    4,
+    {
+      'cap': 'crystal', 'clarity': 'cloudy', 'smoke': 'on', 'glow': 'on', //
+      'label': 'sleeve', 'brand': 'NEBBO', 'pattern': 'waves', 'emboss': 'none',
+    },
+    colors: {
+      'liquid': 0xFFC7B3F0,
+      'body': 0xFFE8F4FF,
+      'smoke': 0xFFFF3EA5,
+      'cap': 0xFF59B8FF,
+    },
+  ),
+  _p(
+    'Lizard Tonic',
+    'embossed',
+    1,
+    {
+      'cap': 'crown', 'clarity': 'translucent', 'emboss': 'creature', //
+      'label': 'none',
+      'neckLabel': 'band',
+      'brand': 'HEXADE',
+      'pattern': 'fruit',
+    },
+    colors: {'liquid': 0xFF5FE07A, 'body': 0xFF6FCF8E, 'cap': 0xFF2AA39A},
+  ),
+  _p(
+    'Gallon Juice',
+    'gallon',
+    3,
+    {
+      'cap': 'screw', 'clarity': 'translucent', 'label': 'wrap', //
+      'brand': 'YUMBA', 'pattern': 'fruit',
+    },
+    colors: {'liquid': 0xFFFF8A1F, 'body': 0xFFF4EFE2, 'cap': 0xFFFF8A1F},
+  ),
+  _p(
+    'Party 12-Pack',
+    'can12',
+    4,
+    {
+      'cap': 'tab', 'label': 'printed', 'brand': 'BUBBO', 'pattern': 'stars', //
+      'carrier': 'carton',
+    },
+    colors: {'body': 0xFFFF3EA5},
+  ),
 ];
 
 // ------------------------------------------------------------ rules
@@ -691,14 +887,22 @@ abstract final class ItemKit {
   static List<ItemChannel> get channels => itemChannels;
 
   /// A family's slots, colours, sliders and ready-made items.
-  static List<ItemSlot> slotsOf(String family) =>
-      [for (final s in itemSlots) if (s.family == family) s];
-  static List<ItemChannel> channelsOf(String family) =>
-      [for (final c in itemChannels) if (c.family == family) c];
-  static List<ItemSlider> slidersOf(String family) =>
-      [for (final s in itemSliders) if (s.family == family) s];
-  static List<GameItemDesign> presetsOf(String family) =>
-      [for (final d in gameItemPresets) if (d.family == family) d];
+  static List<ItemSlot> slotsOf(String family) => [
+    for (final s in itemSlots)
+      if (s.family == family) s,
+  ];
+  static List<ItemChannel> channelsOf(String family) => [
+    for (final c in itemChannels)
+      if (c.family == family) c,
+  ];
+  static List<ItemSlider> slidersOf(String family) => [
+    for (final s in itemSliders)
+      if (s.family == family) s,
+  ];
+  static List<GameItemDesign> presetsOf(String family) => [
+    for (final d in gameItemPresets)
+      if (d.family == family) d,
+  ];
 
   static GameItemDesign get start => repair(gameItemPresets.first);
 
@@ -768,8 +972,10 @@ abstract final class ItemKit {
       } else if (!s.has(e.value)) {
         out.add('Unknown ${s.label.toLowerCase()}: ${e.value}');
       } else if (!s.optionsFor(d).any((o) => o.id == e.value)) {
-        out.add('${s.option(e.value)!.label} does not fit this '
-            '${d.family == 'potion' ? 'container' : familyOf(d.family).noun.toLowerCase()}');
+        out.add(
+          '${s.option(e.value)!.label} does not fit this '
+          '${d.family == 'potion' ? 'container' : familyOf(d.family).noun.toLowerCase()}',
+        );
       }
     }
     for (final e in d.colors.entries) {
