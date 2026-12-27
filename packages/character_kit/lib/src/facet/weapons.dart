@@ -38,6 +38,7 @@ import 'spec.dart';
 import 'weapon_tiles.g.dart';
 
 part 'weapons_brush.dart';
+part 'weapons_stick.dart';
 part 'weapons_colours.dart';
 part 'weapons_finish.dart';
 part 'weapons_hilts.dart';
@@ -56,7 +57,7 @@ enum WeaponCarry { rightHand, leftForearm }
 /// arm), or a vape wand (held in the fist like a sword: weapons_vape.dart).
 /// (A club like the glass paddle is held as a sword.) A paintbrush is
 /// held in the fist too, from a hand brush to a staff (weapons_brush.dart).
-enum WeaponKind { sword, shield, vape, brush }
+enum WeaponKind { sword, shield, vape, brush, stick }
 
 /// One colourway: [main] and [second] are the blade's edge and core, or
 /// a shield's two fields; [metal] the guard, pommel, rim and boss; [wrap]
@@ -92,6 +93,7 @@ class WeaponType {
     this.settles = false,
     this.vape = false,
     this.brush = false,
+    this.stick = false,
   });
   final String id, label;
   final WeaponCarry carry;
@@ -103,6 +105,9 @@ class WeaponType {
   /// A paintbrush (held like a sword, made of its own parts).
   final bool brush;
 
+  /// A walking stick (held by its handle, made of its own parts).
+  final bool stick;
+
   /// The first is the default.
   final List<WeaponColors> colourways;
 
@@ -110,6 +115,8 @@ class WeaponType {
       ? WeaponKind.vape
       : brush
       ? WeaponKind.brush
+      : stick
+      ? WeaponKind.stick
       : carry == WeaponCarry.rightHand
       ? WeaponKind.sword
       : WeaponKind.shield;
@@ -127,6 +134,7 @@ const weaponTypes = <WeaponType>[
   ..._shieldDesigns,
   ..._vapeDesigns,
   ..._brushDesigns,
+  ..._stickDesigns,
 ];
 
 WeaponType? weaponType(String? id) {
@@ -485,6 +493,8 @@ WeaponModel _buildModel(WeaponType type, WeaponDesign n) {
   final mesh = b.build();
   // (A paintbrush: what it paints with, for whoever holds this mesh.)
   if (type.kind == WeaponKind.brush) _brushMeshes[mesh] = brushInfo(n)!;
+  // (A walking stick: where its foot is.)
+  if (type.kind == WeaponKind.stick) _stickMeshes[mesh] = stickInfo(n)!;
   return WeaponModel._(
     type,
     colors,
@@ -515,6 +525,7 @@ WeaponModel _buildModel(WeaponType type, WeaponDesign n) {
   WeaponKind.shield => _buildShield(b, d, colors),
   WeaponKind.vape => _buildVape(b, d, colors),
   WeaponKind.brush => _buildBrush(b, d, colors),
+  WeaponKind.stick => _buildStick(b, d, colors),
 };
 
 /// The part whose zones' colours the painted face is painted in.
@@ -523,6 +534,7 @@ String _paintKey(WeaponKind kind) => switch (kind) {
   WeaponKind.shield => 'face',
   WeaponKind.vape => 'body',
   WeaponKind.brush => 'paint',
+  WeaponKind.stick => 'shaft',
 };
 
 /// A weapon in a scene: [node] goes on a figure with [attachWeapon] (or
@@ -645,6 +657,19 @@ double foreArmRadius(FacetSpec s) {
   return best.rx;
 }
 
+/// The size a [kind] of thing is held at in [s]'s fist: as big as the hand
+/// ([weaponScale]); a walking stick is cut to its owner's height besides
+/// (its length runs along y).
+Vector3 heldScale(FacetSpec s, WeaponKind kind) {
+  final k = weaponScale(s);
+  if (kind != WeaponKind.stick) return Vector3.all(k);
+  return Vector3(
+    k,
+    (s.hipsY / FacetCharacter.liftRef).clamp(k * 0.45, k * 1.4),
+    k,
+  );
+}
+
 /// How far a sword's grip leans in the fist, towards the finger tips
 /// (radians, about the hand's x): a real fist closes on a grip across the
 /// palm at a slant, so the blade stands forward of square to the fore
@@ -746,7 +771,6 @@ Vector3 shieldStrapOffset(FacetSpec s) {
 void attachWeapon(FacetCharacter c, Weapon w, {bool left = false}) {
   w.detach();
   final s = c.model.spec;
-  final k = weaponScale(s);
   final String joint;
   switch (w.model.type.carry) {
     case WeaponCarry.rightHand:
@@ -759,7 +783,7 @@ void attachWeapon(FacetCharacter c, Weapon w, {bool left = false}) {
   host.children.add(w.node);
   w._host = host;
   if (w.model.type.carry == WeaponCarry.rightHand) {
-    w.node.scale = Vector3.all(k);
+    w.node.scale = heldScale(s, w.model.type.kind);
     w.node.rotation = Quaternion.axisAngle(Vector3(1, 0, 0), swordSeat);
   } else {
     // Strapped half way down the fore arm, sized to it.

@@ -11,11 +11,14 @@ import 'package:engine3d/engine3d.dart';
 import 'brush_clips.dart';
 import 'energy_clips.dart';
 import 'held_props.dart' show clipProps, glbPropSet;
+import 'move_fit.dart';
+import 'move_fit_base.dart';
 import 'moves/gear_moves.dart';
 import 'moves/gear_state.dart';
 
 export 'moves/gear_moves.dart' show Loadout, designLoadout, loadoutOf;
 import 'moves/moves.dart';
+import 'moves/moves_stick.dart' show stickDown, stickMoveIds;
 import 'moves/moves_brush.dart'
     show brushMoveIds, brushPaint, brushPlays, brushSolved;
 import 'moves/moves_jrpg.dart' show jrpgLimit;
@@ -147,6 +150,12 @@ final Map<String, ClipUse> gameClips = {
   'walk': _f('locomotion'),
   'run': _f('locomotion'),
   'walkBack': _f('locomotion'),
+  // ---- older people (moves_elder.dart)
+  'elderIdle': _f('idle'),
+  'elderWalk': _f('locomotion'),
+  // (with a walking stick in the hand only: moves_stick.dart)
+  'stickLean': _f('idle'),
+  'stickWalk': _f('locomotion'),
   'runStop': _f('locomotion'),
   'push': _f('locomotion'),
   'pull': _f('locomotion'),
@@ -233,11 +242,12 @@ ClipUse? clipUse(String id) =>
 /// The move ids an export carries ([all]: every human move, dances too);
 /// vape magic only for a vape wand's [loadout]; the paintbrush moves only
 /// with a brush in the right hand ([brush]: its size class), those for
-/// its size.
+/// its size; the walking stick's only with one there ([stick]).
 List<String> glbMoveIds({
   bool all = false,
   Loadout? loadout,
   BrushSize? brush,
+  bool stick = false,
 }) => [
   for (final id in [
     ...gameClips.keys.where((id) => moveById(id) != null),
@@ -246,7 +256,8 @@ List<String> glbMoveIds({
         if (!gameClips.containsKey(m.id)) m.id,
   ])
     if ((!vapeTiming.containsKey(id) || loadout == Loadout.vape) &&
-        (!brushPaint.containsKey(id) || brushPlays(id, brush)))
+        (!brushPaint.containsKey(id) || brushPlays(id, brush)) &&
+        (stick || !stickMoveIds.contains(id)))
       id,
 ];
 
@@ -322,7 +333,7 @@ Character facetRig(
         name: 'weapon ${rightHand.type.id}',
         mesh: rightHand.mesh,
         position: swordGripOffset(model.spec),
-        scale: Vector3.all(weaponScale(model.spec)),
+        scale: heldScale(model.spec, rightHand.type.kind),
         rotation: Quaternion.axisAngle(Vector3(1, 0, 0), swordSeat),
       ),
     );
@@ -347,6 +358,22 @@ Map<String, Quaternion> glbStand(FacetModel model, WeaponModel? rightHand) =>
     rightHand?.type.kind != WeaponKind.vape
     ? const {}
     : standingArms(facetRig(model, skinned: true, rightHand: rightHand));
+
+final _fitBodies = Expando<MoveFitBody>();
+
+/// What measures how the moves fit [rig] (move_fit.dart), standing as
+/// the idle starts; null for a rig without its skins.
+MoveFitBody? _fitBody(Character rig) {
+  final had = _fitBodies[rig];
+  if (had != null) return had;
+  if (!rig.root.children.any((n) => n.skin != null)) return null;
+  restPose(rig);
+  buildClip(moveById('idle')!, rig).apply(0);
+  final body = MoveFitBody(rig.root, size: rig.hipsY / rig.liftRef, step: 0.03);
+  body.rest = body.measure();
+  restPose(rig);
+  return _fitBodies[rig] = body;
+}
 
 /// Move [id] baked for [rig] as the stage plays it with a [sword] in the
 /// right hand and a [shield] on the left fore arm, for [loadout] (by
@@ -488,6 +515,21 @@ FacetClip bakeGlbClip(
       paint?.events ??
       vapeEvents(m.id) ??
       limitEvents(id, loadout ?? loadoutOf(sword: sword, shield: shield));
+  // How it fits this body (EXPORTS.md, Fit markers: `fitMarkers.moves`):
+  // measured on the stage's own skins, against the base bodies.
+  final fitBody = _fitBody(rig);
+  final lo = loadout ?? loadoutOf(sword: sword, shield: shield);
+  final fit = fitBody == null
+      ? null
+      : moveFitExtras(
+          measureClipFit(fitBody, d, (t) {
+            restPose(rig);
+            clip.apply(math.min(t, d - 1e-7));
+          }),
+          rig.hipsY / rig.liftRef,
+          moveFitBase['$id@${lo.name}'] ?? moveFitBase[id],
+        );
+  restPose(rig);
   return FacetClip(
     name: clipName(id, named ? loadout : null),
     times: Float32List.fromList(times),
@@ -502,6 +544,7 @@ FacetClip bakeGlbClip(
       if (energy != null) facetEnergyOriginNode: energy.translations,
     },
     extras: {
+      'fit': ?fit,
       // An energy attack's clip (EXPORTS.md "Energy attacks"): its
       // origin, its times and whether it fits this character.
       if (energy != null) 'energy': energy.extras,
@@ -769,6 +812,7 @@ List<FacetClip> glbClips(
   final l = loadout ?? loadoutOf(sword: sword, shield: shield);
   // (A brush in the right hand: the brush moves for its size.)
   final brush = rightHand == null ? null : brushOfMesh(rightHand.mesh)?.size;
+  final stick = rightHand != null && stickOfMesh(rightHand.mesh) != null;
   // (The character's own clips use the hands it is built with.)
   final own = {'L': model.handL.name, 'R': model.handR.name};
   // (Other loadouts are posed on the figure with nothing in its hands:
@@ -776,7 +820,12 @@ List<FacetClip> glbClips(
   // is not this file's.)
   final bare = allLoadouts ? facetRig(model, skinned: true) : null;
   final bakes = <FacetClip Function()>[
-    for (final id in glbMoveIds(all: all, loadout: l, brush: brush)) ...[
+    for (final id in glbMoveIds(
+      all: all,
+      loadout: l,
+      brush: brush,
+      stick: stick,
+    )) ...[
       () => bakeGlbClip(
         id,
         rig,
@@ -847,6 +896,7 @@ bool hasLoadoutVariant(String id, Loadout l) =>
     weaponClass(id) != WeaponClass.unarmed &&
     !vapeTiming.containsKey(id) &&
     !brushPaint.containsKey(id) &&
+    !stickMoveIds.contains(id) &&
     gearSafe(id, l);
 
 /// The file extras that say how the clips are named.
@@ -857,6 +907,7 @@ Map<String, Object?> glbClipSet({
   Loadout? loadout,
   bool allLoadouts = false,
   BrushSize? brush,
+  List<double>? stick,
 }) => {
   'clipSet': {
     'set': all ? 'all' : 'game',
@@ -884,6 +935,17 @@ Map<String, Object?> glbClipSet({
     // The paintbrush clips, with a brush in the right hand
     // (brush_clips.dart).
     if (brush != null) 'paint': brushClipSet(brush),
+    // The walking stick's clips, with one in the right hand: the stick
+    // stands on the floor from the start of the walk to `down` of its
+    // cycle (and all through the lean). `scale`: the stick cut to this
+    // character, in place of the attach node's `gearScale`.
+    if (stick != null)
+      'stick': {
+        'lean': 'stickLean',
+        'walk': 'stickWalk',
+        'down': stickDown,
+        'scale': stick,
+      },
     'loadouts': [for (final l in Loadout.values) l.name],
     // The clips to play by role: the plain looping battle idle (its
     // variant for this loadout beside it), the field idle, and the Gear
@@ -907,6 +969,7 @@ Map<String, Object?> glbClipSet({
         all: all,
         loadout: loadout ?? loadoutOf(sword: sword, shield: shield),
         brush: brush,
+        stick: stick != null,
       ),
       loadout ?? loadoutOf(sword: sword, shield: shield),
     ),

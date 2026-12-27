@@ -6,6 +6,7 @@ import 'clear.dart';
 import 'jewel.dart';
 import 'necklace.dart';
 import 'wardrobe/necklaces.dart';
+import 'face_age.dart';
 import 'face_parts.dart';
 import 'fit.dart';
 import 'lashes.dart';
@@ -294,6 +295,7 @@ class FaceDesign {
     this.blushStyle,
     this.beard,
     this.beardColor,
+    this.age = 0,
     this.browColor,
     this.marks = const [],
     this.markColor,
@@ -357,6 +359,11 @@ class FaceDesign {
   /// The beard's own colour (one of [beardColors], or any; null: the
   /// hair's).
   final int? beardColor;
+
+  /// How old the face is painted (an index into [faceAges]; 0: no age,
+  /// what every old save has): lines at the eyes, mouth and forehead,
+  /// heavier lids, a softer jaw and age spots, more of each a step.
+  final int age;
   final List<String> marks;
 
   final String eyes;
@@ -411,6 +418,7 @@ class FaceDesign {
     blushStyle: h.blushStyle,
     beard: h.beard,
     beardColor: h.beardColor,
+    age: h.age,
     browColor: h.browColor,
     marks: h.marks,
     markColor: h.markColor,
@@ -480,6 +488,7 @@ class FaceDesign {
     if (blushStyle != null) 'blushStyle': blushStyle,
     if (beard != null) 'beard': beard,
     if (beardColor != null) 'beardColor': beardColor,
+    if (age != 0) 'age': age,
     if (browColor != null) 'browColor': browColor,
     if (marks.isNotEmpty) 'marks': marks,
     if (markColor != null) 'markColor': markColor,
@@ -540,6 +549,9 @@ class FaceDesign {
       blushStyle: j['blushStyle'] is String ? j['blushStyle'] as String : null,
       beard: j['beard'] is String ? j['beard'] as String : null,
       beardColor: j['beardColor'] is int ? j['beardColor'] as int : null,
+      age: j['age'] is num
+          ? (j['age'] as num).round().clamp(0, faceAges.length - 1)
+          : 0,
       browColor: j['browColor'] is int ? j['browColor'] as int : null,
       marks: [
         if (j['marks'] is List)
@@ -1287,6 +1299,9 @@ class CharacterDesign {
     if (face.beard != null && beardStyle(face.beard) == null) {
       out.add('No facial hair "${face.beard}"');
     }
+    if (face.age < 0 || face.age >= faceAges.length) {
+      out.add('No face age ${face.age}');
+    }
     for (final m in face.marks) {
       if (faceMark(m) == null) out.add('No face mark "$m"');
     }
@@ -1641,6 +1656,7 @@ class CharacterDesign {
         blushStyle: face.blushStyle,
         beard: face.beard,
         beardColor: face.beardColor,
+        age: face.age,
         browColor: face.browColor,
         marks: face.marks,
         markColor: face.markColor,
@@ -2000,6 +2016,7 @@ FacetSpec _proportioned(FacetSpec s, Proportions p, BodyTweaks t) {
       blushStyle: h.blushStyle,
       beard: h.beard,
       beardColor: h.beardColor,
+      age: h.age,
       browColor: h.browColor,
       marks: h.marks,
       markColor: h.markColor,

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 
 import 'ankle_limits.dart';
+import 'floor_rest.dart';
 import 'gear_moves.dart';
 import 'wrist_limits.dart';
 import 'rig.dart';
@@ -19,6 +20,7 @@ import 'moves_dance.dart';
 import 'moves_emotion.dart';
 import 'moves_energy.dart';
 import 'moves_everyday.dart';
+import 'moves_elder.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
@@ -26,6 +28,7 @@ import 'moves_manners.dart';
 import 'moves_more.dart';
 import 'moves_remix.dart';
 import 'leg_spacing.dart';
+import 'moves_stick.dart';
 import 'spacing.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
@@ -1857,6 +1860,8 @@ final moves = <Move>[
   ...energyMoves,
   ...brushMoves,
   ...everydayMoves,
+  ...elderMoves,
+  ...stickMoves,
 ];
 
 /// Moves for a skeleton kind.
@@ -1918,12 +1923,14 @@ AnimationClip buildClip(Move m, Character c) {
   const special = {'lift', 'rise', 'sit', 'slide', 'fistL', 'fistR'};
   final names = <String>{for (final k in keys) ...k.$2.keys}
     ..removeAll(special);
-  // (a hand that is placed needs its whole arm keyed, not only what the
-  // move's own keys name: the low squat names just the upper arms, and its
-  // arms were never laid on the knees)
-  for (final hand in placedHands(m.id)) {
+  // (a hand that is placed has its whole arm placed: without a track for
+  // the elbow the slav squat's arms were left hanging behind the hips)
+  for (final hand in [
+    ...placedHands(m.id),
+    if (stickMoveIds.contains(m.id)) 'handR',
+  ]) {
     final side = hand.substring(hand.length - 1);
-    names.addAll(['upperArm$side', 'lowerArm$side', hand]);
+    names.addAll([hand, 'lowerArm$side', 'upperArm$side']);
   }
   final hips = c.joints['hips']!;
   final restHips = Vector3(0, c.hipsY, 0);
@@ -1986,6 +1993,15 @@ AnimationClip buildClip(Move m, Character c) {
   );
   _floorFeet(c, clip, own, keys);
   if (c.rig == 'human') _legsAfterFeet(c, clip);
+  // (a dance, or a foot on its toes: on this figure's own shoes)
+  if (c.rig == 'human' && footed(m.id)) {
+    restPose(c);
+    feetOnFloor(c.root, c.joints, clip);
+    // (the rest of it too: a knee stepping back, a thick body's belly)
+    if (m.id == 'pushUp') {
+      restOnFloor(c.root, c.joints, clip, eased: true);
+    }
+  }
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
   // (an emotion pose's toes, knees and shoes kept on the floor as made)
   if (c.rig == 'human' && photoStand[m.id] != null) {
@@ -1998,8 +2014,24 @@ AnimationClip buildClip(Move m, Character c) {
       () => restPose(c),
       photoStand[m.id]!,
     );
-  } else if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
-    keepOnFloor(c.root, c.joints, clip, keys.length);
+  } else if (c.rig == 'human' &&
+      (emotionPoseIds.contains(m.id) || floorKept.contains(m.id))) {
+    // (and the moves of [floorKept])
+    keepOnFloor(
+      c.root,
+      c.joints,
+      clip,
+      floorKept.contains(m.id) ? denseHips(c.joints, clip) : keys.length,
+    );
+  }
+  // (coming down on the knees: their own round too, not only the shins)
+  if (c.rig == 'human' && floorKept.contains(m.id)) {
+    restOnFloor(c.root, c.joints, clip, legs: true);
+  }
+  // (lying down: the body's own thickness kept out of the floor)
+  if (c.rig == 'human' && floorRested.contains(m.id)) {
+    denseHips(c.joints, clip);
+    restOnFloor(c.root, c.joints, clip);
   }
   // (the low-poly realistic bodies' trousers are their legs: given room)
   if (c.rig == 'human' && measuredClosely(c.root) && !_legsPosed(m.id)) {
@@ -2088,6 +2120,9 @@ AnimationClip buildClip(Move m, Character c) {
   if (free != null && !_asPosed.contains(m.id)) {
     spaceFreeArm(c, clip, free, () => _dense(c, clip, keys.length));
   }
+  if (stickMoveIds.contains(m.id)) {
+    leanOnStick(m.id, c.root, c.joints, clip, size, () => restPose(c));
+  }
   fitClimb(m.id, c, clip);
   fitRide(m.id, c, clip);
   // (the low-poly bodies: riding, the legs are put on the board last, so
@@ -2100,6 +2135,14 @@ AnimationClip buildClip(Move m, Character c) {
   }
   return clip;
 }
+
+/// Moves whose legs are kept out of the floor by the figure's own skin,
+/// key by key (hand_place.dart's [keepOnFloor]: the hips go up as far as
+/// a dipping toe, shoe or shin needs, on every body and shoe). The big
+/// jumps push off and land on their toes, which went a hand's width
+/// under the floor; the grief kneel fell to its knees through it and
+/// then knelt with its shins in it.
+const floorKept = {'jumpBig', 'jumpBigForward', 'sadKneel'};
 
 /// Moves whose arms are left exactly as posed (no room made for them):
 /// a robot moves like one, and on the floor the arms carry the body
@@ -2514,6 +2557,15 @@ void _ground(Character c, AnimationClip clip, int count, double slack) {
   }
   hips.position = at;
 }
+
+/// The moves whose feet are set on the floor by the figure's own shoes
+/// (feetOnFloor): the dances, tracked on one pair of shoes, and the
+/// moves posed with a foot tipped on its toes or heel.
+bool footed(String id) => _footed.contains(id) || danceOrder.contains(id);
+const _footed = {
+  'pushUp', 'fidget', 'angryFists', 'joyHop', 'startled', //
+  'energyFire', 'energyChest',
+};
 
 /// Every move for [c].
 Map<String, AnimationClip> clipsFor(Character c) => {

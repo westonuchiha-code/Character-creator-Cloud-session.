@@ -279,8 +279,14 @@ The **Origins** page is where you begin.
 - **Origin**: start from a ready-made character: Juno, Kei, Bo, or one of
   nine random "Rookies". Then change anything.
 - **Cast**: ready-made characters, each styled after a soda, a sweet or a
-  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 74
-  at the time of writing). Comet and Nova are on the Mini frame.
+  big supermarket chain (Cola, Lima, Root, Ginger, Grape and many more; 80
+  at the time of writing). Comet and Nova are on the Mini frame. The last
+  six are **elders** with aged faces, grey or white hair and their own
+  style: Butterscotch (gold-chain track-top grandad), Peppermint (white
+  curls and a mint windbreaker), Seltzer (bucket hat, white beard, skater
+  shorts), Toffee (a small great-gran in a gold sequin tracksuit), Malt
+  (long coat, grey goatee) and Rosehip (silver locs, long red skirt). Play
+  the Older people moves on them to see them stand and walk.
   Pick one, then change anything.
 - **Randomise everything**.
 
@@ -318,6 +324,20 @@ Pages: **Faces, Eyes, Brows, Nose, Mouth, Beard, Marks, Shape, Mood.**
 - **Nose**: style, width, and position.
 - **Mouth**: style, lips and lip colour, and position.
 - **Beard**: style and beard colour.
+- **Older heads**: three hair styles for them (Hair page): **Thinning on
+  top** (bare crown, short hair round the sides, a few strands combed
+  over), **Bun at the back** and **Short set curls**; and hair colours
+  **Steel grey, Salt and pepper, Snow white** and **Blue rinse** (the brow
+  colour list has them too; beards have Steel grey, Salt and pepper and
+  White). Any character can wear them, at any age.
+- **Age** (first row of Marks): No age, Middle-aged, Older, Old, Very old.
+  Each step paints more years on the face in the same drawn style: lines
+  from the nose round the mouth, crow's feet, a crease and bags under the
+  eyes, forehead lines (a fringe hides them; thin or swept-back hair shows
+  them), heavier upper lids, hollow cheeks, a softer jaw and age spots. It
+  works on every body, skin tone, mood and talking mouth, under any beard,
+  make-up or mark. Brow thickness and grey brow, beard and hair colours
+  are their own options. Old saves have no age.
 - **Marks**: freckles, blush and face paint (up to 6 marks at once: A puts
   one on or takes it off), with paint and accent colours. Face paint
   includes **white all over** and **dark eyes and hollow cheeks** (the
@@ -600,7 +620,8 @@ character: they only change how it is shown.*
 - **Moves**: a row per group. Left and right play the next move at once; A
   opens the group as a list. Groups: Standing, Actions, the Everyday groups
   (bar and rest, work, shops, with
-  things), Japanese manners,
+  things), Japanese manners, Older people (a stooped
+  stand and a slow, short-stepped walk: any character can play them),
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
@@ -614,6 +635,24 @@ character: they only change how it is shown.*
   gear is put away while they play. The exported .glb says the same in
   each clip (`gear: held` or `stowed`), so a game or Clip Studio hides
   the gear for exactly those moves.
+- **Which moves fit which body**: every move plays on every character,
+  but some bodies can't do some moves cleanly (a short, wide body's arms
+  don't get round its head; a padded vest or a long coat is thicker than
+  the arms' room; long hair lies through a raised shoulder). Nothing is
+  locked: the exported .glb marks each move for that character,
+  **green** (as clean as on the base bodies), **yellow** (something goes
+  a little into the body, 25 to 60 mm deeper than on the base bodies) or
+  **red** (clearly into it), with what goes into what, how far and when
+  (EXPORTS.md, Fit markers: Moves). A game reads the marks and picks.
+  The turns on the spot end with both feet square, the big jumps push
+  off and land on their toes on the floor, and lying down, sleeping,
+  knocked out and the grief kneel rest on the floor on every body,
+  however thick it is. The stomp dance's (and its arm mix's) lifted foot
+  passes beside the standing leg.
+  The dances and push-ups stand on the character's own shoes, big or
+  small, and the slav squat rests its fore arms over the knees. A pose
+  with a hand behind the head puts it at the side of the head on a body
+  whose arms are too short to reach round.
 - **Climbing and ledges**: grab a ledge from a jump, hang from it (loop),
   shimmy left or right along it (loops: the character really moves
   sideways), let go and drop, climb a rope (loop) and climb a wall or vines
@@ -721,7 +760,10 @@ character: they only change how it is shown.*
   left fist back), *beam off the finger tips* (a thin beam from the
   right hand), *out of the chest* (gathered in a crouch) and *out of the
   mouth* (a breath drawn in, then out). The hands are put where they
-  belong on every body and size. The stage shows the body's move only;
+  belong on every body and size, and go from the hip to the thrust round
+  the front of the body, clear of the face and the thighs. The body winds
+  towards the ball at its right hip. (On a small thick figure the left
+  arm still sinks a little into the chest there: marked in the file.) The stage shows the body's move only;
   the glowing effects themselves are separate files a game plays with
   it: the gathering glow, a ball, a flaming ball, three beams (thin,
   medium, the big wave) and three bursts for where it lands, in seven
@@ -749,6 +791,17 @@ character: they only change how it is shown.*
   exported `.glb` carries the moves for the brush the character holds,
   each saying what it paints, when, and where the tip is (EXPORTS.md,
   "Paintbrush moves"). The portrait poses do not include them.
+- **Walking stick** (with a walking stick held): *lean on a stick* and
+  *walk with a stick*, slow and stooped. The stick is cut to the
+  character's height and its foot stays put on the floor while they step
+  past it, on every body. Make one in the Weapon Creator (type **Walking
+  sticks**): six ready-made ones (Crook, Bamboo, Duck, Candy, Clear,
+  Four-foot), each in four colourways, or mix your own from five handles,
+  five shafts (length and thickness too), five feet (rubber, metal cap,
+  spike, four feet, tennis ball) and a charm (wrist strap, bell, tassel),
+  every part in any material, clear plastic included. The exported `.glb`
+  carries both moves for the stick the character holds (EXPORTS.md,
+  "Walking stick").
 - **Emotions** (happy; surprise and wonder; thinking and doubt; tired;
   shy; sad; fear and pain; disgust and anger; will; mischief; deadpan): a
   body pose for every one of the 84 moods, a starting point for a game's

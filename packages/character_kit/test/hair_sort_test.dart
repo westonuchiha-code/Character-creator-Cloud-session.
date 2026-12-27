@@ -20,6 +20,10 @@ import 'package:flutter_test/flutter_test.dart';
 const _limits = <String, (int, int)>{
   'afro': (16, 15),
   'baldShadow': (37, 35),
+  // (Older heads, measured 2026-12-26.)
+  'thinningTop': (24, 22),
+  'lowBun': (21, 17),
+  'setCurls': (19, 14),
   'bigPerm': (28, 7),
   'bluntBob': (385, 16),
   'bob': (112, 17),

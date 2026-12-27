@@ -73,6 +73,7 @@ List<WeaponCategory> weaponCategoriesFor(WeaponKind kind) => switch (kind) {
   WeaponKind.shield => _shieldCategories,
   WeaponKind.vape => _vapeCategories,
   WeaponKind.brush => _brushCategories,
+  WeaponKind.stick => _stickCategories,
 };
 
 final _swordCategories = <WeaponCategory>[
@@ -92,6 +93,11 @@ final _brushCategories = <WeaponCategory>[
   for (final s in weaponSlotsOf(WeaponKind.brush)) _slotCategory(s),
 ];
 
+final _stickCategories = <WeaponCategory>[
+  _typeCategory,
+  for (final s in weaponSlotsOf(WeaponKind.stick)) _slotCategory(s),
+];
+
 /// The kinds of weapon the TYPE tab offers, in order: a new kind of
 /// weapon is a new entry here (and its types and parts).
 const weaponKindNames = <(WeaponKind, String)>[
@@ -99,6 +105,7 @@ const weaponKindNames = <(WeaponKind, String)>[
   (WeaponKind.shield, 'Shields'),
   (WeaponKind.vape, 'Wands'),
   (WeaponKind.brush, 'Brushes'),
+  (WeaponKind.stick, 'Walking sticks'),
 ];
 
 /// The first tab for every kind: which kind of weapon this is. Picking
@@ -150,6 +157,10 @@ const _icons = <WeaponSlot, IconData>{
   WeaponSlot.handleEnd: Icons.arrow_downward,
   WeaponSlot.brushFace: Icons.sentiment_satisfied_outlined,
   WeaponSlot.charm: Icons.auto_awesome_outlined,
+  WeaponSlot.stickHandle: Icons.back_hand_outlined,
+  WeaponSlot.shaft: Icons.straighten,
+  WeaponSlot.stickTip: Icons.arrow_downward,
+  WeaponSlot.stickCharm: Icons.auto_awesome_outlined,
 };
 
 /// Whether option [o] is about colour (what a part is made of, or a

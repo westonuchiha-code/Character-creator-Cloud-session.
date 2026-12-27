@@ -231,10 +231,10 @@ Pose _legs({
 Pose _coil(double k, {double sink = 0}) => mixPose(
   _legs(lift: -0.045 - (0.085 + sink) * k, z: -0.045 * k, out: 5 + 8 * k),
   {
-    'spine': (5 * k, 18 * k, 0),
-    'chest': (5 * k, 28 * k, 0),
-    'neck': (-2 * k, -14 * k, 0),
-    'head': (-4 * k, -28 * k, 0),
+    'spine': (5 * k, -18 * k, 0),
+    'chest': (5 * k, -28 * k, 0),
+    'neck': (-2 * k, 14 * k, 0),
+    'head': (-4 * k, 28 * k, 0),
     'upperArmR': (28 * k, 0, -18 * k),
     'lowerArmR': (-95 * k, 0, 0),
     'upperArmL': (-30 * k, 0, -30 * k),

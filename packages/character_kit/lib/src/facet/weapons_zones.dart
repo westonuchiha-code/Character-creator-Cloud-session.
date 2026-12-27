@@ -158,6 +158,10 @@ List<(WeaponChannel, WeaponOption)> weaponMaterialOptions(WeaponPart p) {
     WeaponSlot.handleEnd ||
     WeaponSlot.brushFace ||
     WeaponSlot.charm => _brushOwn(p),
+    WeaponSlot.stickHandle ||
+    WeaponSlot.shaft ||
+    WeaponSlot.stickTip ||
+    WeaponSlot.stickCharm => _stickOwn(p),
   };
   final ownId = make is _ExtraDef ? make.material : 'material';
   final out = <(WeaponChannel, WeaponOption)>[];

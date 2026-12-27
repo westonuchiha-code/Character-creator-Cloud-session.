@@ -142,6 +142,7 @@ final List<Category> categories = [
         loadout: designLoadout(ctx.d),
         controller: ctx.controller,
         brush: brushSizeOf(ctx.d),
+        stick: holdsStick(ctx.d),
       ),
     ),
     SubTab('Pose', Framing.full, (ctx) => poseRows(ctx.d, ctx.look)),

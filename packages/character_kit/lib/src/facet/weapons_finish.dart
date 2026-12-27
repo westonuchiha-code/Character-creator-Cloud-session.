@@ -296,6 +296,19 @@ _Finish _wanted(
       return _Finish.gem;
     case WeaponSlot.charm:
       return own == _second ? _Finish.cord : _Finish.metal;
+    case WeaponSlot.stickHandle:
+    case WeaponSlot.shaft:
+    case WeaponSlot.stickTip:
+    case WeaponSlot.stickCharm:
+      if (own == _metal) return _Finish.metal;
+      if (part == WeaponSlot.stickCharm) return _Finish.cord;
+      return own == _gem
+          ? _Finish.leather
+          : const {'candy', 'twist', 'folding'}.contains(id)
+          ? _Finish.core
+          : id == 'soft'
+          ? _Finish.leather
+          : _Finish.wood;
     case null:
       // (The back: plain leather straps, wooden battens, metal fittings.)
       return own == _wrap ? _Finish.hide : _Finish.metal;

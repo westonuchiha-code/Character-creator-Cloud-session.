@@ -30,6 +30,7 @@ import 'package:character_kit/facet.dart' show WeaponKind, cupRest, weaponType;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show visibleForTesting;
 
+import 'energy_clear.dart';
 import 'moves_brush.dart'
     show BrushFigure, BrushHold, BrushSolve, brushHolds, brushSolved, heldBrush;
 import 'moves_energy.dart' show energyHands;
@@ -1875,8 +1876,74 @@ double _rightSideAt(
   return side;
 }
 
+/// The skin that follows [joint] (nearly) alone, in the joint's own
+/// frame by the skin's own bind: a realistic body is bound with its arms
+/// out, where [_skinOf] would have them hang.
+List<Vector3> _ownSkin(Node root, Node joint) {
+  final out = <Vector3>[];
+  for (final child in root.children) {
+    child.visit(Matrix4.identity(), (n, _) {
+      final mesh = n.mesh, skin = n.skin;
+      if (mesh == null || skin == null) return;
+      final at = skin.joints.indexOf(joint);
+      if (at < 0) return;
+      final per = skin.jointIndices.length ~/ mesh.vertexCount;
+      for (var v = 0; v < mesh.vertexCount; v++) {
+        var w = 0.0;
+        for (var k = 0; k < per; k++) {
+          if (skin.jointIndices[v * per + k] == at) {
+            w += skin.weights[v * per + k];
+          }
+        }
+        if (w < 0.9) continue;
+        out.add(
+          skin.inverseBind[at].transformed3(
+            Vector3(
+              skin.bindPositions[v * 3],
+              skin.bindPositions[v * 3 + 1],
+              skin.bindPositions[v * 3 + 2],
+            ),
+          ),
+        );
+      }
+    });
+  }
+  return out;
+}
+
 /// The radius (metres, Juno's size) of the ball the cupped hands hold.
 const energyCupRadius = 0.085;
+
+/// Gives [arm]'s joints a key at every sixtieth of a second of [clip]
+/// besides their own, reading as they did. An energy move's body has a
+/// handful of keys (the coil, the thrust a seventh of a second on), and
+/// the way the hands go from one to the next is placed too: with no key
+/// between them the arms' turns were blended straight across, and the
+/// hand went up over the head and down through the face.
+void _energyKeys(AnimationClip clip, Iterable<Node> arm) {
+  final n = (clip.duration * 60).round();
+  for (final (i, c) in clip.channels.indexed.toList()) {
+    if (c.path != AnimPath.rotation || !arm.contains(c.target)) continue;
+    final times = <double>[...c.times];
+    for (var k = 0; k <= n; k++) {
+      final t = clip.duration * k / n;
+      if (times.every((o) => (o - t).abs() > 1e-3)) times.add(t);
+    }
+    times.sort();
+    final values = Float32List(times.length * 4);
+    for (final (k, t) in times.indexed) {
+      clip.apply(t);
+      final q = c.target.rotation;
+      values.setAll(k * 4, [q.x, q.y, q.z, q.w]);
+    }
+    clip.channels[i] = Channel(
+      c.target,
+      AnimPath.rotation,
+      Float32List.fromList(times),
+      values,
+    );
+  }
+}
 
 /// The hands of an energy move ([mode], [keys]: moves_energy.dart's
 /// energyHands). Cupped: the palms on either side of a ball at the
@@ -1897,6 +1964,11 @@ void _energy(
   List<(double, double, double)> keys,
 ) {
   final hips = joints['hips'], chest = joints['chest'];
+  _energyKeys(clip, [
+    for (final s in mode == 'both' ? const ['L', 'R'] : const ['R'])
+      for (final part in const ['upperArm', 'lowerArm', 'hand'])
+        ?joints['$part$s'],
+  ]);
   final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
   if (hips == null || chest == null || left == null || right == null) return;
   toRest();
@@ -1905,7 +1977,17 @@ void _energy(
   right.measure(rest);
   final reach = left.l1 + left.l2;
   final size = left.l2 / 0.235;
-  final (long, thick, _) = _handShape(root, left, rest, size);
+  // The hand as made: how long, and how far its palm stands in from the
+  // wrist's middle ([_handShape]'s sizes, in the hand's own frame).
+  final palm = _ownSkin(root, left.hand);
+  final long = palm.length < 8
+      ? 0.17 * size
+      : -palm.map((p) => p.y).reduce(math.min);
+  final inner = [
+    for (final p in palm)
+      if (-p.y > 0.3 * long && -p.y < 0.75 * long) -p.x * left.sign,
+  ].fold(0.0, math.max);
+  final thick = inner > 0 ? inner : 0.02 * size;
   final arms = {
     for (final a in [left, right]) ...[a.upper, a.lower, a.hand],
   };
@@ -2015,64 +2097,453 @@ void _energy(
     }
     cup.add(shift(ahead));
   }
-  for (var i = 0; i < count; i++) {
-    final t = left.cu.times[i];
-    final e = _eased(placed, t);
-    if (e <= 0) continue;
-    final u = _eased(thrust, t);
-    clip.apply(t);
-    final w = _worlds(root);
+  final used = mode == 'both' ? [left, right] : [right];
+  final times = right.cu.times;
+
+  // Where [arm] goes in the pose [w] at the time [t], the hand moved by
+  // [off] at the hip and before the chest and by [way] on the way there,
+  // the elbow swung [swing] round the line from the shoulder to the wrist
+  // (radians): the wrist, the hand's turn, the elbow's way and how far
+  // it is placed.
+  ({Vector3 wrist, Quaternion turn, Vector3 pole, double by}) plan(
+    _Arm arm,
+    Map<String, Matrix4> w,
+    double t,
+    Vector3 off,
+    Vector3 way,
+    double swing,
+  ) {
+    final e = _eased(placed, t), u = _eased(thrust, t);
     final at = w[hips.name]!.getTranslation() + cup;
     final sl = w[left.upper.name]!.getTranslation();
     final sr = w[right.upper.name]!.getTranslation();
     final before =
         (sl + sr) * 0.5 + Vector3(0, -0.04 * reach, 0.92 * reach + thick);
-    for (final arm in mode == 'both' ? [left, right] : [right]) {
-      final s = arm.sign;
-      // Cupped.
-      final nc = mode == 'both'
-          ? across * -s
-          : Vector3(0.25, 0.75, 0.6).normalized();
-      final pc = mode == 'both' ? at + across * (s * ball) : at - nc * ball;
-      final poleC = poleOf(arm, ahead);
-      // (the fingers run on from the fore arm, as near as the palm lets)
-      arm.solve(w, pc - nc * thick, poleC, null);
-      final fc = square(arm.foreWay, nc);
-      // Thrust.
-      final Vector3 np, fp, pp;
-      if (mode == 'both') {
-        np = Vector3(-s * 0.14, 0, 1).normalized();
-        fp = square(Vector3(s * 0.6, 0.8, 0), np);
-        pp = before + Vector3(s * 0.3 * long, 0, 0);
-      } else if (mode == 'right') {
-        np = Vector3(0, 0, 1);
-        fp = Vector3(-0.2, 0.98, 0).normalized();
-        pp =
-            sr +
-            Vector3(0.3 * (sl.x - sr.x), -0.03 * reach, 0.94 * reach + thick);
-      } else {
-        np = Vector3(0, -1, 0);
-        fp = Vector3(0, 0, 1);
-        pp = sr + Vector3(0.22 * (sl.x - sr.x), 0.0, 0.96 * reach + 0.5 * long);
+    final s = arm.sign;
+    // Cupped.
+    final nc = mode == 'both'
+        ? across * -s
+        : Vector3(0.25, 0.75, 0.6).normalized();
+    final pc = mode == 'both' ? at + across * (s * ball) : at - nc * ball;
+    final poleC = poleOf(arm, ahead);
+    // (the fingers run on from the fore arm, as near as the palm lets)
+    arm.solve(w, pc + off - nc * thick, poleC, null);
+    final fc = square(arm.foreWay, nc);
+    // Thrust.
+    final Vector3 np, fp, pp;
+    if (mode == 'both') {
+      np = Vector3(-s * 0.14, 0, 1).normalized();
+      fp = square(Vector3(s * 0.6, 0.8, 0), np);
+      pp = before + Vector3(s * 0.3 * long, 0, 0);
+    } else if (mode == 'right') {
+      np = Vector3(0, 0, 1);
+      fp = Vector3(-0.2, 0.98, 0).normalized();
+      pp =
+          sr +
+          Vector3(0.3 * (sl.x - sr.x), -0.03 * reach, 0.94 * reach + thick);
+    } else {
+      np = Vector3(0, -1, 0);
+      fp = Vector3(0, 0, 1);
+      pp = sr + Vector3(0.22 * (sl.x - sr.x), 0.0, 0.96 * reach + 0.5 * long);
+    }
+    final poleP = Vector3(s * 0.75, -0.65, 0);
+    // Between: round the front, not through the body.
+    final n = (nc * (1 - u) + np * u).normalized();
+    final f = square(fc * (1 - u) + fp * u, n);
+    final p =
+        pc * (1 - u) +
+        pp * u +
+        Vector3(-0.1, 0, 0.14) * (size * math.sin(math.pi * u)) +
+        off +
+        // (while the arm comes in from its keys only a part of this is
+        // felt: that much more of it)
+        way / math.max(e, 0.05);
+    final wrist = p - f * (0.5 * long) - n * thick;
+    final along = (wrist - w[arm.upper.name]!.getTranslation()).normalized();
+    return (
+      wrist: wrist,
+      turn: _frame(n * -s, -f, n.cross(f) * s),
+      pole: Quaternion.axisAngle(
+        along,
+        -s * swing,
+      ).asRotationMatrix().transformed(poleC * (1 - u) + poleP * u),
+      by: e,
+    );
+  }
+
+  // Every pose first, the arms as keyed.
+  final poses = [
+    for (final t in times)
+      () {
+        clip.apply(t);
+        return _worlds(root);
+      }(),
+  ];
+  final body = EnergyBody(root, size);
+  final posed = [for (final w in poses) body.posed(w)];
+  // (each fore arm's radius: what six points in ten are within)
+  final foreR = {
+    for (final a in used)
+      a: () {
+        final d = [
+          for (final p in _ownSkin(root, a.lower))
+            math.sqrt(p.x * p.x + p.z * p.z),
+        ]..sort();
+        return d.length < 6 ? 0.035 * size : d[(d.length * 0.6).floor()];
+      }(),
+  };
+  const gap = 0.008;
+
+  // Half a hand's breadth: a hand is far broader than it is thick, and
+  // it is its edge that goes into a thigh or the other arm.
+  final broad = palm.length < 8
+      ? thick
+      : math.max(
+          thick,
+          0.5 *
+              (palm.map((p) => p.z).reduce(math.max) -
+                  palm.map((p) => p.z).reduce(math.min)),
+        );
+
+  // The arm's bones as the figure hangs at rest: not quite straight, so
+  // the elbow and wrist are read off them, as [_placeBy] lands them.
+  final bone = {
+    for (final a in used)
+      a: (
+        rest[a.lower.name]!.getTranslation() -
+            rest[a.upper.name]!.getTranslation(),
+        rest[a.hand.name]!.getTranslation() -
+            rest[a.lower.name]!.getTranslation(),
+      ),
+  };
+  (Vector3, Vector3, double) reached(
+    _Arm arm,
+    Map<String, Matrix4> w,
+    Vector3 wrist,
+    Vector3 pole,
+    Quaternion turn,
+  ) {
+    final (upper, fore) = bone[arm]!;
+    final shoulder = w[arm.upper.name]!.getTranslation();
+    var aim = wrist;
+    for (var k = 0; ; k++) {
+      final got = arm.solve(w, aim, pole, turn);
+      final elbow = shoulder + _rot(got.$1, upper);
+      final at = elbow + _rot(got.$2, fore);
+      if (k == 3) return (elbow, at, got.$4);
+      aim = aim + (wrist - at);
+    }
+  }
+
+  /// How the arms sit in the pose of key [i], each moved and swung as
+  /// [by] says: how deep they are in the head, the trunk, the thighs and
+  /// each other (metres of Juno's, with a little to spare; 0 clear), then
+  /// how far short of its place each wrist falls, how far it bends and how
+  /// far ahead it is.
+  List<double> sits(int i, List<(Vector3, Vector3, double)> by) {
+    final w = poses[i];
+    final deep = List.filled(4, 0.0);
+    final rest = <double>[];
+    void crossed(double d) => deep[3] = math.max(deep[3], d / size + 2.5 * gap);
+    final bones = <(Vector3, Vector3, Vector3)>[];
+    for (final (k, arm) in used.indexed) {
+      final p = plan(arm, w, times[i], by[k].$1, by[k].$2, by[k].$3);
+      final kw = w[arm.hand.name]!;
+      final kept = kw.getTranslation();
+      final shoulder = w[arm.upper.name]!.getTranslation();
+      final keyed =
+          w[arm.lower.name]!.getTranslation() - (shoulder + kept) * 0.5;
+      final wrist = kept + (p.wrist - kept) * p.by;
+      final pole = p.by >= 1
+          ? p.pole
+          : keyed.normalized() * (1 - p.by) + p.pole.normalized() * p.by;
+      final turn = p.by >= 1
+          ? p.turn
+          : _nlerpQ(_turn(kw) * arm.rh.conjugated(), p.turn, p.by);
+      final (elbow, at, bend) = reached(arm, w, wrist, pole, turn);
+      final tips = at + _rot(turn, Vector3(0, -long, 0));
+      bones.add((elbow, at, tips));
+      rest
+        ..add((wrist - at).length / size)
+        ..add(bend)
+        ..add(at.z / size);
+      final r = foreR[arm]!;
+      for (final (a, b, thick, all) in [
+        (elbow, at, r, const [0.0, 0.17, 0.34, 0.5, 0.67, 0.84]),
+        (at, tips, broad, const [0.1, 0.4, 0.7, 0.95]),
+      ]) {
+        for (final q in all) {
+          final d = EnergyBody.depths(
+            posed[i],
+            a + (b - a) * q,
+            b - a,
+            thick + gap * size,
+          );
+          for (var c = 0; c < 3; c++) {
+            deep[c] = math.max(deep[c], d[c] / size);
+          }
+        }
       }
-      final poleP = Vector3(s * 0.75, -0.65, 0);
-      // Between: round the front, not through the body.
-      final n = (nc * (1 - u) + np * u).normalized();
-      final f = square(fc * (1 - u) + fp * u, n);
-      final p =
-          pc * (1 - u) +
-          pp * u +
-          Vector3(-0.1, 0, 0.14) * (size * math.sin(math.pi * u));
-      final pole = poleC * (1 - u) + poleP * u;
-      final turn = _frame(n * -s, -f, n.cross(f) * s);
+    }
+    if (bones.length == 2) {
+      final (ae, aw, at) = bones[0];
+      final (be, bw, bt) = bones[1];
+      final ra = foreR[left]!, rb = foreR[right]!;
+      crossed(ra + rb - stretchGap(ae, aw, be, bw));
+      crossed(ra + broad - stretchGap(ae, aw, bw, bt));
+      crossed(rb + broad - stretchGap(be, bw, aw, at));
+    }
+    return [...deep, ...rest];
+  }
+
+  // The same just as the move has it, nothing moved.
+  final plain = [
+    for (var i = 0; i < times.length; i++)
+      sits(i, [for (final _ in used) (Vector3.zero(), Vector3.zero(), 0.0)]),
+  ];
+
+  /// How badly they sit so: every contact, and far more for one made
+  /// deeper than the move has it to get another clear.
+  double wrong(int i, List<(Vector3, Vector3, double)> by) {
+    final got = sits(i, by), had = plain[i];
+    var sum = 0.0;
+    for (var k = 0; k < 4; k++) {
+      // (an arm in the face shows most)
+      final more = got[k] - had[k], heavy = k == 0 ? 4 : 1;
+      sum += heavy * (got[k] * got[k] + (more > 0 ? 400 * more * more : 0));
+    }
+    for (var k = 4; k < got.length; k += 3) {
+      // (a palm thrust right out is a little past the arm's reach, and
+      // bent back: what counts is making that worse)
+      final short = got[k] - had[k];
+      if (short > 0) sum += short * short;
+      final bend = got[k + 1] - math.max(1.3, had[k + 1]);
+      if (bend > 0) sum += bend * bend * 0.02;
+    }
+    return sum;
+  }
+
+  /// Whether a hand so moved reaches less far ahead than the move has it.
+  bool back(int i, List<(Vector3, Vector3, double)> by) {
+    final got = sits(i, by), had = plain[i];
+    for (var k = 6; k < got.length; k += 3) {
+      if (got[k] < had[k] - 0.004) return true;
+    }
+    return false;
+  }
+
+  /// The least of [cost] near [from], a step at a time, each value moved
+  /// by itself: always the same answer for the same pose.
+  /// No value goes past [most]: the gesture stays the move's own.
+  List<double> least(
+    List<double> from,
+    double Function(List<double>) cost,
+    List<double> most,
+  ) {
+    var best = [...from];
+    var now = cost(best);
+    for (final step in const [0.12, 0.06, 0.03, 0.015, 0.008]) {
+      for (var turn = 0; turn < 4; turn++) {
+        var moved = false;
+        for (var k = 0; k < best.length; k++) {
+          // (a swing goes in radians, a move in metres of Juno's)
+          final by = from.length == 1 || k % 4 == 3 ? step * 4 : step;
+          for (final way in [by, -by]) {
+            final tried = [...best]..[k] += way;
+            if (tried[k].abs() > most[k % 4]) continue;
+            final got = cost(tried);
+            if (got < now - 1e-9) {
+              best = tried;
+              now = got;
+              moved = true;
+              break;
+            }
+          }
+        }
+        if (!moved) break;
+      }
+    }
+    return best;
+  }
+
+  // (x, y, z moved and the elbow's swing, an arm)
+  double effort(List<double> v) {
+    var sum = 0.0;
+    for (final (k, x) in v.indexed) {
+      // (up or down most of all: the ball is at the hip, the thrust is
+      // from the shoulders)
+      sum += x * x * const [0.006, 0.06, 0.006, 0.0002][k % 4];
+    }
+    return sum;
+  }
+
+  Vector3 moved(List<double> v, int k) =>
+      Vector3(v[k * 4], v[k * 4 + 1], v[k * 4 + 2]) * size;
+  final none = List<double>.filled(used.length * 4, 0);
+  int keyAt(double t) {
+    var best = 0;
+    for (var i = 0; i < times.length; i++) {
+      if ((times[i] - t).abs() < (times[best] - t).abs()) best = i;
+    }
+    return best;
+  }
+
+  // How far the hands may be from where the move has them: at the hip and
+  // before the chest (a ball held up at the face is another move), and on
+  // the way between.
+  const stay = [0.12, 0.04, 0.12, 0.8], pass = [0.2, 0.15, 0.2, 1.2];
+
+  // At each of the hold's own times (both hands move as one there, the
+  // ball between them), from that pose alone: a move that goes on from
+  // another's last pose finds the same place for its first.
+  final held = [
+    for (final (t, e, out) in keys)
+      if (e < 1)
+        none
+      else
+        () {
+          final i = keyAt(t);
+          List<double> spread(List<double> v) => [
+            for (var k = 0; k < used.length; k++) ...[
+              v[0],
+              v[1],
+              v[2],
+              v[k * 4 + 3],
+            ],
+          ];
+          double cost(List<double> v) {
+            final s = spread(v);
+            final by = [
+              for (var k = 0; k < used.length; k++)
+                (moved(s, k), Vector3.zero(), s[k * 4 + 3]),
+            ];
+            // (a thrust goes aside if it must, never back: it reaches
+            // for the enemy)
+            if (out > 0.5 && back(i, by)) return double.infinity;
+            return wrong(i, by) + effort(v);
+          }
+
+          // (from where the move has it, and from further out before the
+          // body: the way round it is not always downhill)
+          var best = least(none, cost, stay);
+          for (final (x, z) in const [(0.0, 0.1), (-0.08, 0.08)]) {
+            final from = [...none]
+              ..[0] = x
+              ..[2] = z;
+            final other = least(from, cost, stay);
+            if (cost(other) < cost(best) - 1e-6) best = other;
+          }
+          // (moved only where that clearly helps, not for a hair's breadth
+          // of one contact against another; and two hands round one ball
+          // go together, so what frees one arm can push the other in:
+          // they move only to a place that is clear, or as good as at the
+          // hip; the palms of a thrust stay together)
+          final to = spread(best);
+          final left = sits(i, [
+            for (var k = 0; k < used.length; k++)
+              (moved(to, k), Vector3.zero(), to[k * 4 + 3]),
+          ]).take(4).reduce(math.max);
+          if (cost(best) > 0.75 * cost(none)) return none;
+          return mode == 'both' && left > (out > 0.5 ? 0 : 0.03) ? none : to;
+        }(),
+  ];
+  (int, double) spanAt(double t) {
+    for (var k = 1; k < keys.length; k++) {
+      if (t <= keys[k].$1) {
+        final a = keys[k - 1].$1, b = keys[k].$1;
+        return (k - 1, b > a ? ((t - a) / (b - a)).clamp(0.0, 1.0) : 1.0);
+      }
+    }
+    return (keys.length - 2, 1);
+  }
+
+  List<(Vector3, Vector3, double)> along(double t, List<double> way) {
+    final (k, x) = spanAt(t);
+    final s = x * x * (3 - 2 * x), hump = 16 * x * x * (1 - x) * (1 - x);
+    // (coming in from the keys or going back to them it is all the
+    // hold's own: how far the arm is placed does the rest)
+    final a = keys[k].$2 < 1 ? held[k + 1] : held[k];
+    final b = keys[k + 1].$2 < 1 ? held[k] : held[k + 1];
+    double mix(int c) => a[c] + (b[c] - a[c]) * s;
+    return [
+      for (var q = 0; q < used.length; q++)
+        (
+          Vector3(mix(q * 4), mix(q * 4 + 1), mix(q * 4 + 2)) * size,
+          moved(way, q) * hump,
+          mix(q * 4 + 3) + way[q * 4 + 3] * hump,
+        ),
+    ];
+  }
+
+  // Then the way from each to the next, by all the poses along it.
+  final ways = <List<double>>[];
+  for (var k = 0; k + 1 < keys.length; k++) {
+    final all = [
+      for (var i = 0; i < times.length; i++)
+        if (times[i] > keys[k].$1 && times[i] < keys[k + 1].$1) i,
+    ];
+    // (held in the thrust all through)
+    final thrusting =
+        math.min(keys[k].$2, keys[k + 1].$2) >= 1 &&
+        math.min(keys[k].$3, keys[k + 1].$3) > 0.5;
+    final skip = math.max(1, (all.length / 10).ceil());
+    final some = [for (var i = 0; i < all.length; i += skip) all[i]];
+    ways.add(
+      // (a hold left where the move has it is left so all through)
+      keys[k].$2 == 0 && keys[k + 1].$2 == 0 ||
+              some.isEmpty ||
+              mode == 'both' &&
+                  keys[k].$3 == keys[k + 1].$3 &&
+                  (keys[k].$2 < 1 || held[k] == none) &&
+                  (keys[k + 1].$2 < 1 || held[k + 1] == none)
+          ? none
+          : () {
+              double cost(List<double> v) {
+                var sum = 0.0, worst = 0.0;
+                for (final i in some) {
+                  final by = along(times[i], v);
+                  if (thrusting && back(i, by)) return double.infinity;
+                  final bad = wrong(i, by);
+                  sum += bad;
+                  worst = math.max(worst, bad);
+                }
+                return effort(v) + sum / some.length * 3 + worst * 3;
+              }
+
+              // (and from the elbows swung out or in, as above)
+              var best = least(none, cost, pass);
+              for (final swing in const [0.7, -0.7]) {
+                final other = least(
+                  [
+                    for (var c = 0; c < none.length; c++)
+                      c % 4 == 3 ? swing : 0.0,
+                  ],
+                  cost,
+                  pass,
+                );
+                if (cost(other) < cost(best) - 1e-6) best = other;
+              }
+              return best;
+            }(),
+    );
+  }
+
+  for (var i = 0; i < times.length; i++) {
+    final t = times[i];
+    if (_eased(placed, t) <= 0) continue;
+    clip.apply(t);
+    final w = _worlds(root);
+    final by = along(t, ways[spanAt(t).$1]);
+    for (final (k, arm) in used.indexed) {
+      final p = plan(arm, w, t, by[k].$1, by[k].$2, by[k].$3);
       _placeBy(
         arm,
         i,
         w,
-        p - f * (0.5 * long) - n * thick,
-        turn,
-        pole,
-        e,
+        p.wrist,
+        p.turn,
+        p.pole,
+        p.by,
         clip: clip,
         root: root,
       );
@@ -3798,7 +4269,22 @@ void _touch(
   for (final t in touches) {
     final arm = t.side == 'L' ? left : right;
     final (long, thick, skin) = _handShape(root, arm, rest, size);
-    final spot = _spot(root, joints, rest, left, right, arm, t);
+    final spot = t.spot.index <= Spot.nape.index
+        ? _reachedSpot(
+            root,
+            joints,
+            clip,
+            count,
+            toRest,
+            rest,
+            left,
+            right,
+            arm,
+            t, //
+            long: long,
+            thick: thick,
+          )
+        : _spot(root, joints, rest, left, right, arm, t);
     if (spot == null) continue;
     var (joint, at, back, f, pole0) = spot;
     final pole = switch (t.pole) {
@@ -4053,6 +4539,106 @@ double? _meets(
   return best;
 }
 
+/// [_spot] for a hand at the head, where [arm] gets to it on this figure:
+/// a short arm does not reach round a big head (it went through it), so
+/// the hand then lies nearer its own side of the head, the first place on
+/// the way there that the arm reaches in every key with the fore arm
+/// outside the head.
+(String, Vector3, Vector3, Vector3, Vector3)? _reachedSpot(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  int count,
+  void Function() toRest,
+  Map<String, Matrix4> rest,
+  _Arm left,
+  _Arm right,
+  _Arm arm,
+  EmotionTouch t, {
+  required double long,
+  required double thick,
+}) {
+  final first = _spot(root, joints, rest, left, right, arm, t);
+  final head = joints['head'];
+  if (first == null || head == null) return first;
+  // (already on the arm's own side: nowhere nearer to go)
+  if (t.spot == Spot.temple || t.spot == Spot.cheek) return first;
+  final size = left.l2 / 0.235;
+  final skull = _skinOf(root, head, only: 'head');
+  final middle = Vector3.zero();
+  for (final p in skull) {
+    middle.add(p / skull.length.toDouble());
+  }
+  // (how far out the head is, each way from its middle)
+  final ways = [for (final p in skull) (p - middle).normalized()];
+  double deep(Vector3 q) {
+    final o = q - middle, d = o.length;
+    if (d < 1e-6) return 0.1 * size;
+    var out = 0.0, near = 0.9;
+    for (final (i, w) in ways.indexed) {
+      final along = w.dot(o) / d;
+      if (along < near) continue;
+      if (along > 0.98) near = 0.98;
+      out = math.max(out, (skull[i] - middle).length * along);
+    }
+    return math.max(0, out - d);
+  }
+
+  final inv = Matrix4.inverted(rest['head']!);
+  final turnBack = rest['head']!.getRotation()..transpose();
+  final worlds = [
+    for (var i = 0; i < count; i++)
+      () {
+        clip.apply(left.cu.times[i]);
+        return _worlds(root);
+      }(),
+  ];
+  toRest();
+  // How far short the arm falls, or how deep it goes into the head.
+  double miss((String, Vector3, Vector3, Vector3, Vector3) spot) {
+    final (_, at, back, f, pole) = spot;
+    final fingers = (f - back * f.dot(back))..normalize();
+    final wrist =
+        at +
+        Vector3(0, t.lift * size, 0) +
+        back * (thick + 0.004 * size + t.out * size) -
+        fingers * (0.5 * long);
+    var worst = 0.0;
+    for (final w in worlds) {
+      final m = w['head']!;
+      final want = m.transformed3(inv.transformed3(wrist.clone()));
+      final p = m.rotated3(turnBack.transformed(pole.clone()));
+      arm.solve(w, want, p, null);
+      final elbow = arm.elbowAt, got = elbow + arm.foreWay * arm.l2;
+      worst = math.max(worst, (got - want).length);
+      final toRestPose = rest['head']! * Matrix4.inverted(m) as Matrix4;
+      // (the fore arm's near side, and the middle of the hand)
+      final f = m.rotated3(turnBack.transformed(fingers.clone()));
+      for (var k = 0; k <= 8; k++) {
+        final p = elbow + (got - elbow) * (k / 8);
+        worst = math.max(
+          worst,
+          deep(toRestPose.transformed3(p)) + (k < 7 ? 0.6 * thick : 0),
+        );
+      }
+      for (final k in [0.4, 0.8]) {
+        final p = got + f * (long * k);
+        worst = math.max(worst, deep(toRestPose.transformed3(p)) * 1.5);
+      }
+    }
+    return worst;
+  }
+
+  var best = first, least = miss(first);
+  for (var near = 0.1; least > 0.03 * size && near < 1.01; near += 0.1) {
+    final spot = _spot(root, joints, rest, left, right, arm, t, near: near);
+    if (spot == null) continue;
+    final d = miss(spot);
+    if (d < least - 1e-4) (best, least) = (spot, d);
+  }
+  return best;
+}
+
 /// Where touch [t] lays [arm]'s hand on the figure standing at rest: the
 /// joint it rides with, the point on the surface, the way out of it (the
 /// back of the hand), the way the fingers point and the way the elbow
@@ -4064,8 +4650,9 @@ double? _meets(
   _Arm left,
   _Arm right,
   _Arm arm,
-  EmotionTouch t,
-) {
+  EmotionTouch t, {
+  double near = 0,
+}) {
   final s = arm.sign;
   final size = left.l2 / 0.235;
   final reach = left.l1 + left.l2;
@@ -4091,7 +4678,7 @@ double? _meets(
       c.add(p);
     }
     c.scale(1 / face.length);
-    final (dir, fingers, pole) = switch (t.spot) {
+    var (dir, fingers, pole) = switch (t.spot) {
       Spot.eyes => (
         v(s * 0.33, 0.12, 1),
         v(-s * 0.3, 1, 0),
@@ -4135,6 +4722,21 @@ double? _meets(
       ),
       _ => (v(s * 0.15, -0.55, -0.85), v(-s, 0, 0), v(s, -0.2, 0.2)),
     };
+    if (near > 0) {
+      // (nearer the arm: round to the side of the head, then down it to
+      // the cheek)
+      final to = near <= 0.5
+          ? (v(s, 0.3, 0.2), v(0, 1, 0.2), v(s, -0.2, 0.3))
+          : (v(s * 0.8, -0.35, 0.5), v(0, 1, 0.1), v(s * 0.7, -0.7, 0.2));
+      final from = near <= 0.5
+          ? (dir, fingers, pole)
+          : (v(s, 0.3, 0.2), v(0, 1, 0.2), v(s, -0.2, 0.3));
+      final k = near <= 0.5 ? near * 2 : near * 2 - 1;
+      Vector3 mix(Vector3 a, Vector3 b) => (a * (1 - k) + b * k)..normalize();
+      dir = mix(from.$1, to.$1);
+      fingers = mix(from.$2, to.$2);
+      pole = mix(from.$3, to.$3);
+    }
     // The farthest point of the head (over the hair at the back) that
     // way, within a narrow cone of it.
     final pts =

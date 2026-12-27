@@ -69,6 +69,16 @@ final _polish = <String, Polish>{};
 /// on either side. Only keys where neither foot is planted.
 const _trackerSlips = <String, List<int>>{};
 
+/// Keys (first to last) where the tracker lost one leg's turn: those
+/// joints go evenly from the key before to the key after. The stomp's
+/// knee lift had its thigh twisted 76 degrees inwards for two keys, the
+/// lifted foot through the standing thigh; the lift and the bend of the
+/// knee stay as measured. By the measured step (a mix over it has the
+/// same legs).
+const _twistSlips = <String, (int, int, List<String>)>{
+  'fieldStomp': (10, 11, ['upperLegR', 'footR']),
+};
+
 const _legJoints = [
   'upperLegL', 'lowerLegL', 'footL', 'upperLegR', 'lowerLegR', 'footR', //
 ];
@@ -305,6 +315,19 @@ Move _decode(String id) {
       pose[j] = halfway(before[j]!, after[j]!);
     }
     keys[i] = (keys[i].$1, pose);
+  }
+  if (_twistSlips[base] case (final first, final last, final joints)) {
+    final before = keys[first - 1].$2, after = keys[last + 1].$2;
+    for (var i = first; i <= last; i++) {
+      final t = (i - first + 1) / (last - first + 2);
+      keys[i] = (
+        keys[i].$1,
+        {
+          ...keys[i].$2,
+          for (final j in joints) j: _slerp(before[j]!, after[j]!, t),
+        },
+      );
+    }
   }
   // The loop closes on its first key.
   keys.add((duration, keys.first.$2));

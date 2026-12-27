@@ -579,6 +579,20 @@ mouth and no eyes, picture by picture against the painted faces
 drawn from the Creator's own export:
 `apps/character_creator/tool/face_export_sheet_test.dart`.
 
+**Age.** A face's age (`design.face.age`, 0 none to 4 very old; absent in
+old files, read as 0; the steps' names are character_kit's `faceAges`) is
+painted into every face picture in the file (neutral, blink, the lip-sync
+mouths, every named face and mood), so a game does nothing for it: it
+swaps face pictures as for any character. A game that wants to know a
+character is old reads `extras.design.face.age`. Read back from the file
+on every base, picture by picture
+(`packages/character_kit/test/face_age_test.dart`); sheets:
+`packages/character_kit/tool/age_sheet_test.dart`. The older heads' hair
+(`thinningTop`, `lowBun`, `setCurls`) and the grey, salt-and-pepper, white
+and blue-rinse colours are ordinary hair parts and colours: in the file as
+any hair (`packages/character_kit/test/elder_hair_test.dart`).
+
+
 ### Animations
 
 Each clip is a Creator move played on this very character as the stage
@@ -704,7 +718,7 @@ treat as `held`.) Test: `test/gear_flag_test.dart`.
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
 the game moves the root along +Z (negative: backwards), measured off a
 planted foot for this character, so the feet do not slide (`walk`,
-`run`, `walkBack`, `push`, `pull`). A turn, the run's skid stop
+`run`, `walkBack`, `elderWalk`, `push`, `pull`). A turn, the run's skid stop
 and the startled jump back move the body inside the clip; at the clip's
 end the game adds `rootTurnDegrees` to the root's yaw (+ turns to the
 left) and moves the root by `rootOffset` (`[x, z]` metres in the clip's
@@ -845,8 +859,8 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | limit | `limitOverdrive`, `limitSteelRush`, `limitStarfall`, `limitWildWings` |
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
-| field | idle | `selectIdle`, `idle`, `idleLong`, `fidget` |
-| field | locomotion | `walk`, `run`, `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
+| field | idle | `selectIdle`, `idle`, `idleLong`, `fidget`, `elderIdle` (older: stooped, loop) |
+| field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
 | field | talk | `talk`, `nod`, `shake`, `shrug`, `think`, `point` |
@@ -955,10 +969,48 @@ same way: `joyHop` (joy), `shrug` (confusion), `shyTwist` (shyness),
 clip they are baked on the character: hands laid on the figure (cheeks,
 mouth, temples, heart, a hip, the knees) land on it on every build and
 size, folded arms lie across the chest, and kneeling and squatting keep
-to the floor. `emoGrief` and `emoLoneliness` kneel (as
+to the floor. Where a short arm does not reach round a big head to
+the back of it (or across to its forehead or mouth), the hand lies nearer
+its own side of the head, the first place it reaches in every key without
+going through the head. `emoGrief` and `emoLoneliness` kneel (as
 `kneel` ends, up off the heels: play it before them and `standUp` after); `emoSulk`
 squats. Test: `test/emotion_moves_test.dart` (every mood's pose in the
 export with its mood; feet, arms and hands on every base).
+
+**Older people** (`moves/moves_elder.dart`). `elderIdle` and `elderWalk`
+are an older way to stand and walk, in every character's file like any
+field clip (they are moves, not a body: a game plays them in place of
+`idle` and `walk` for whoever it wants old, with or without an aged
+face). Stooped from the hips up, the head carried ahead, knees a little
+bent; the walk takes short low steps at about a third of `walk`'s
+`rootSpeed` (its own `rootSpeed` is in the clip, measured off the planted
+foot for this character). Test: `test/elder_moves_test.dart` (all eleven
+bases, and read back from the file); sheets:
+`tool/elder_moves_sheet_test.dart`.
+
+**Walking stick** (`moves/moves_stick.dart`). A character exported
+**with a walking stick in its right hand** (Weapon Creator, type
+*Walking sticks*) also carries `stickLean` (idle, looping) and
+`stickWalk` (locomotion, looping, with its own `rootSpeed`): the older
+stand and walk, leaning on it. Without a stick there are none, and they
+have no `@<loadout>` variants. The file's `clipSet.stick` says how to use
+them: `{"lean": "stickLean", "walk": "stickWalk", "down": 0.55, "scale":
+[x, y, z]}`.
+
+- **Set the stick's own `.glb` on `grip_R` with `scale`**, not with the
+  attach node's `gearScale`: a stick is cut to its owner's height (y), so
+  its foot meets the floor. Any stick fits any character this way if both
+  files are exported for each other; a stick of another length needs the
+  character exported again with it.
+- The stick's `stick_tip` node is its foot. It stands on the floor all
+  through `stickLean`, and in `stickWalk` from the start of the clip to
+  `down` of its length, with the left foot, going back exactly as fast as
+  `rootSpeed` moves the character (so it does not slide); then it is
+  lifted and set down ahead.
+- The right hand is a fist round the handle in both clips.
+
+Test: `test/stick_moves_test.dart` (all eleven bases, read back from both
+files at 60 frames a second); sheets: `tool/stick_sheet_test.dart`.
 
 `seizaBow` and `dogeza` start and end kneeling (play `kneel`
 before them and `standUp` after). Like every clip, the manners clips
@@ -7795,6 +7847,81 @@ squatting and kneeling; and the fattest legs over the smallest feet are
 marked in every shoe with a collar but the puffy skate shoes and the grind
 shoes.
 
+### Moves (a body running into itself): `fitMarkers.moves`
+
+Every move plays on every character, but not every body can do every
+move cleanly: a short, wide body's arms cannot get round its big head, a
+padded vest is thicker than the arms' room, long hair lies through a
+raised shoulder. Each move's clip in a character's .glb says how well it
+fits **that** character, and the file's `extras.fitMarkers.moves` gathers
+them:
+
+```json
+"fitMarkers": {"moves": {
+  "profile": "moves", "version": "fit-profile/1", "blocks": false,
+  "marker": "red",
+  "cutoffs": {"yellowClipMm": 25, "redClipMm": 60},
+  "counts": {"green": 273, "yellow": 121, "red": 16},
+  "clips": {"ledgeDrop": {"marker": "red", "conflicts": [
+    {"code": "armInHead", "level": "red", "part": "right fore arm",
+     "into": "head", "node": "lowerArmR", "mm": 150, "time": 0.325,
+     "says": "the right fore arm goes 150 mm into the head"}]}}
+}}
+```
+
+- Each clip's own extras have `fit`: `marker` (`green`, `yellow`, `red`)
+  and, unless green, its `conflicts`. `fitMarkers.moves.clips` lists every
+  yellow and red clip again (a clip not listed there is green); `counts`
+  counts them all and `marker` is the worst. The seat and driver clips
+  (`carSeat_`, `carDrive_`) are not in it: `fitMarkers.racing` judges
+  those.
+- What is measured: the character's own skinned triangles (body,
+  clothes, hair, hat, a bag on the trunk) at eight moments of the clip.
+  Codes: `armInTrunk` (a fore arm or hand in the hips, spine or chest),
+  `armInHead`, `armInLeg` (in a thigh or shin), `legInLeg` (a shin or
+  foot in the other leg), `handInHand` (a hand or fore arm in the other),
+  `underFloor` (anything of the body under the floor), `hairInBody` (the
+  hair, or what is worn on the head, in the trunk or an arm) and
+  `bagInBody` (a bag in the trunk, or an arm in the bag).
+- **Set on the character's own shoes.** The dances, the push-ups and the
+  moves on tiptoe or heel are baked with this character's shoes on the
+  floor (a dipping foot tips at the ankle, the hips take the rest, eased
+  in and out), so a game needs no foot fix of its own on flat ground. The
+  slav squat (`squatLow`) rests the fore arms over the knees. A shoe passing
+  the other leg is not tipped into it, and a move played once starts and
+  ends as made, so it follows on from the one before.
+- **Against the base bodies.** Hands on the thighs when kneeling, crossed
+  arms and a fist at the mouth are deep in the body on purpose. So a
+  conflict is how much deeper this character goes than the same move does
+  on the base bodies (Juno and Kei, the worst of the two, scaled to the
+  character's size): `mm` is that difference, `says` gives the whole
+  depth and the base bodies'. More than 25 mm deeper is yellow, more than
+  60 mm red (`cutoffs`); every conflict has its `mm`, so a game can draw
+  its own line. The base bodies themselves are green throughout.
+- `part` is what goes in, `into` what it goes into (`floor` for
+  `underFloor`), `node` the joint to look at in the file, `time` the
+  moment of the clip (seconds) it is worst at.
+- Nothing is refused or changed: a red clip is in the file as made. A
+  game (or the AI writing it) reads the marker and offers the move,
+  swaps it for another of the same group (`clips.<name>.group`), or
+  plays it anyway.
+- A loadout's variant (`<move>@<loadout>`) is measured against the same
+  variant on the base bodies.
+
+Made where the clips are baked (`apps/character_creator/lib/src/move_fit.dart`,
+`glb_moves.dart`'s `bakeGlbClip`; the base bodies' numbers:
+`lib/src/move_fit_base.dart`, written by `tool/move_fit_test.dart`
+`PART=base`, to be written again when a move, a base body or the
+measuring changes) and gathered by character_kit's
+`move_fit_markers.dart`. Read back from the files by
+`apps/character_creator/test/move_fit_export_test.dart` (a base body:
+every move marked, none red; the short wide body: red where its arms
+meet its head, checked against the file's own triangles at that moment).
+To see them: `tool/move_fit_test.dart` measures every move of fourteen
+hard cases from their exported files (`worst.md`), and
+`tool/move_fit_sheet_test.dart` pictures any of them from the front,
+the side and the back with close-ups.
+
 ## Effects: `<name>.png` + `<name>.vfx.json`
 
 Game effects (JRPG style) made entirely in code by `packages/vfx_kit`: no
@@ -9093,7 +9220,7 @@ from the battle stance and back to it.
 
 | Clip | Origin | Role | Seconds | Loop | What |
 |------|--------|------|---------|------|------|
-| `energyCharge` | `palms` | `charge` | 1.6 | no | into the coil: the knees sink, the body turns away, both hands cup a growing ball at the hip |
+| `energyCharge` | `palms` | `charge` | 1.6 | no | into the coil: the knees sink, the body winds to its right, both hands cup a growing ball at the hip |
 | `energyFire` | `palms` | `fire` | 0.5 | no | out of the coil: both palms thrust at the enemy; ends braced in the thrust |
 | `energyHold` | `palms` | `hold` | 0.4 | yes | braced in the thrust while the beam runs |
 | `energyRecoil` | `palms` | `recoil` | 0.9 | no | the beam cuts out: kicked back, then to the stance |
@@ -9102,6 +9229,13 @@ from the battle stance and back to it.
 | `energyFinger` | `fingertip_R` | `attack` | 1.25 | no | a thin beam off the right hand's finger tips |
 | `energyChest` | `chest_core` | `attack` | 1.6 | no | gathered in a crouch, then out of the chest |
 | `energyMouth` | `mouth` | `attack` | 1.6 | no | a breath drawn in, then out of the mouth |
+
+The arms of the seven hand clips are placed for this character's own
+body, its clothes, head and size, and have a key every 1/60 s: between
+the hip and the thrust the hands go round the front of the body, so play
+the keys as they are (a few of them picked out and blended would swing a
+hand through the face). Each clip of the chain starts where the one
+before it ends, on every character, cartoon or realistic.
 
 The file's **`clipSet.energy`** lists them by origin and role, so a game
 never hard-codes a clip name (`energy_attacks.json`'s `poses` is the
