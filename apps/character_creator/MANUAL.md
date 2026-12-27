@@ -2573,7 +2573,9 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   under), **Shipping container** (things can stand on it), **Scrap heap,
   big**, **Scrap heap**, **Piles of car panels** and **Stacks of old
   tyres** (a junkyard's, made of the Car Creator's own parts; their three
-  paints are colourways: grape, cobalt, rusted through), **Yard
+  paints are colourways: grape, cobalt, rusted through; the tyres come
+  plain, dusty, or painted: red and white for a track, turquoise, pink and
+  lemon, or grape and lime on black), **Yard
   floodlight** (a strong light on a mast, its beam's pool on the ground
   at night), **Gantry crane** (a car drives under it; a light),
   **Loading dock** (a car drives up its ramp), **Yard wall**, **Concrete

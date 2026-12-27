@@ -11,12 +11,16 @@ part of 'street_objects.dart';
 //   spTyres     stacks of old tyres, the tallest over a person's head
 //
 // Three paints a model (body, trim, accent), bare steel (metal) and
-// rubber. A heap is a dark mound with parts lying all over it, so there
+// rubber; the tyres are all bare rubber until a colourway paints them. A heap is a dark mound with parts lying all over it, so there
 // is no hole to see through and nothing hangs in the air.
 
 const _spA = 0xFFE0A81E, _spB = 0xFF2A8C86, _spC = 0xFFB8443A;
 const _spSteel = 0xFF8E9298, _spPale = 0xFFD8D4C8;
 const _spRubber = 0xFF26262A, _spCore = 0xFF3E3632;
+
+/// The stacks' tyres that a colourway can paint: rubber like the rest (a
+/// hair off, so that each is a colour of its own to change).
+const _spRubberB = 0xFF26262B, _spRubberC = 0xFF27262A;
 
 /// Loose triangles by colour, made into one mesh a colour.
 class _Scrap {
@@ -57,6 +61,7 @@ class _Scrap {
     double r = 0.31,
     double w = 0.2,
     bool under = false,
+    int c = _spRubber,
   }) {
     const n = 10;
     final m = Matrix4.compose(at, q, Vector3.all(1));
@@ -79,9 +84,9 @@ class _Scrap {
         final (r0, y0) = ring[k];
         final (r1, y1) = ring[(k + 1) % 6];
         final a = p(i, r0, y0), b = p(i, r1, y1);
-        final c = p(i + 1, r1, y1), d = p(i + 1, r0, y0);
-        tri(_spRubber, a, b, c);
-        tri(_spRubber, a, c, d);
+        final e = p(i + 1, r1, y1), d = p(i + 1, r0, y0);
+        tri(c, a, b, e);
+        tri(c, a, e, d);
       }
     }
   }
@@ -119,7 +124,7 @@ class _Scrap {
         ),
         e.key,
         tex: _tex(
-          e.key == _spRubber
+          const {_spRubber, _spRubberB, _spRubberC}.contains(e.key)
               ? 'rubber'
               : e.key == _spSteel || e.key == _spCore
               ? 'gunmetal'
@@ -326,6 +331,9 @@ void _spPanels(ShapeKit k) {
 void _spTyres(ShapeKit k) {
   final rnd = math.Random(8);
   final out = _Scrap();
+  // (Painted in no strict order, as they were thrown on.)
+  const paints = [_spRubber, _spRubberB, _spRubber, _spRubberC, _spRubberB];
+  var on = 0;
   for (final (x, z, n) in const [
     (-0.62, -0.33, 11),
     (0.04, -0.36, 9),
@@ -341,6 +349,7 @@ void _spTyres(ShapeKit k) {
         ),
         Quaternion.axisAngle(Vector3(0, 1, 0), rnd.nextDouble()),
         under: i < n - 1,
+        c: paints[on++ % paints.length],
       );
     }
     // (Dark down the hole: the one below the top is shut.)
@@ -358,6 +367,7 @@ void _spTyres(ShapeKit k) {
   out.tyre(
     Vector3(0.56, 0.31, 0.22),
     Quaternion.axisAngle(Vector3(1, 0, 0), math.pi / 2 - 0.22),
+    c: _spRubberC,
   );
   out.into(k);
 }
@@ -407,6 +417,8 @@ const _scrapSlots = <String, List<ColourSlot>>{
   'spPanels': _spSlots,
   'spTyres': [
     ColourSlot('body', [_spRubber]),
+    ColourSlot('trim', [_spRubberB]),
+    ColourSlot('accent', [_spRubberC]),
   ],
 };
 
@@ -442,5 +454,35 @@ final _scrapWays = <String, List<RoomColourway>>{
   'spHeapBig': _spWays,
   'spHeap': _spWays,
   'spPanels': _spWays,
-  'spTyres': [_way('dusty', 'Dusty', body: 0xFF4A4642, muted: true)],
+  'spTyres': [
+    _way(
+      'trackside',
+      'Painted for the track: red and white',
+      body: _spRubber,
+      trim: 0xFFF2EEE2,
+      accent: 0xFFE0342E,
+    ),
+    _way(
+      'playground',
+      'Turquoise, hot pink and lemon',
+      body: 0xFF1FA8A4,
+      trim: 0xFFF05A9C,
+      accent: 0xFFF6D83C,
+    ),
+    _way(
+      'grape',
+      'Grape and lime on black',
+      body: _spRubber,
+      trim: 0xFF7A4CC0,
+      accent: 0xFF9ADA34,
+    ),
+    _way(
+      'dusty',
+      'Dusty',
+      body: 0xFF4A4642,
+      trim: 0xFF4A4642,
+      accent: 0xFF4A4642,
+      muted: true,
+    ),
+  ],
 };

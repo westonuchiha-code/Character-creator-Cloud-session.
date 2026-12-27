@@ -26,6 +26,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 
 import 'catalogue.dart';
+import 'colourways.dart';
 import 'design.dart';
 import 'rules.dart';
 import 'yard_wrecks.g.dart';
@@ -175,6 +176,11 @@ RoomDesign _scrapyard() {
     }
     d = next;
     if (colourway != null) {
+      // (One it does not have would quietly show as its plain look.)
+      final ways = colourwaysOf(roomObjectType(type)!);
+      if (!ways.any((w) => w.id == colourway)) {
+        _missed[type] = '${_missed[type] ?? ''} no colourway $colourway';
+      }
       d = d.withObject(d.objects.last.copyWith(colourway: () => colourway));
     }
     return true;
@@ -344,7 +350,7 @@ RoomDesign _scrapyard() {
     ('tkBarrel', ['rusty', 'yellow', 'blue', 'toxic']),
     ('tkCrate', ['old', 'painted', 'pale']),
     ('dgPallet', ['mustardPanel', 'cyanNavy']),
-    ('dgRubble', ['rustSky', 'mustardPanel']),
+    ('dgRubble', ['original', 'mustardPanel']),
     ('dgGirder', ['rustSky']),
     ('dgFallenBlocks', ['mustardPanel']),
     ('rpTrestle', ['rustSky']),

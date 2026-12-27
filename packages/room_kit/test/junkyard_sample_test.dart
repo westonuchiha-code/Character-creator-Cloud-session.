@@ -145,6 +145,41 @@ void main() {
     }
   });
 
+  test('each colourway of the tyre stacks comes out of the .glb', () async {
+    final looks = <String>{};
+    final ways = colourwaysOf(roomObjectType('spTyres')!);
+    for (final w in ways) {
+      final (placed, why) = placeObject(
+        const RoomDesign(name: 'Tyres', width: 12, depth: 12),
+        'spTyres',
+        4,
+        4,
+        0,
+      );
+      expect(why, isNull);
+      final room = placed!.withObject(
+        placed.objects.single.copyWith(colourway: () => w.id),
+      );
+      final glb = exportRoomGlb(room);
+      final design = (glbJson(glb)['extras']! as Map)['design'];
+      expect(RoomDesign.fromJson(design), room);
+      // (Every colour on its corners, as a game reads them.)
+      final seen = <int>{};
+      void walk(Node n, bool inside) {
+        final on = inside || n.name == 'obj_${room.objects.single.id}';
+        if (on) seen.addAll(n.mesh?.colors ?? const []);
+        for (final c in n.children) {
+          walk(c, on);
+        }
+      }
+
+      walk(await loadGltf(glb), false);
+      expect(seen, isNotEmpty, reason: w.id);
+      looks.add((seen.toList()..sort()).join(','));
+    }
+    expect(looks, hasLength(ways.length));
+  });
+
   test('its .glb loads back and matches the design', () async {
     final glb = exportRoomGlb(d);
     final x = glbJson(glb)['extras']! as Map;

@@ -4786,7 +4786,7 @@ object states).
 | `spHeapBig` | a heap of scrapped car parts (the Car Creator's doors, bonnets, wings, bumpers, wheels) | 18 x 12, 4.9 m |
 | `spHeap` | a smaller one | 8 x 8, 2.2 m |
 | `spPanels` | doors and bonnets in piles, two doors leaning on them | 7 x 3, 1.15 m |
-| `spTyres` | four stacks of old tyres | 4 x 3, 2.3 m |
+| `spTyres` | four stacks of old tyres; bare rubber, or a colourway paints them (`trackside`, `playground`, `grape`, `dusty`) | 4 x 3, 2.3 m |
 | `inContainer` | a shipping container, 6.06 m, its doors +z (a surface, top 2.59 m) | 5 x 13, 2.59 m |
 | `inYardLight` | a floodlight mast, three heads; a light: `range` 6, `power` 6, `beam` 50 (Light pools) | 1 x 1, 8.7 m |
 | `inCrane` | a gantry crane on its rails: two A-frames 12 m apart, a girder 6.5 m up, a cab, a trolley and a hook; a light (`range` 16) | 27 x 10, 7.75 m |
