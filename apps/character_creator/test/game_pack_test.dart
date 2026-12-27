@@ -431,9 +431,10 @@ void main() {
     expect((set['slots'] as Map)['top'], greaterThan(1));
     expect((set['slots'] as Map)['held'], 0);
     expect(set['skipped'], index['skipped']);
+    // (Her skate shoes fit every body: Juno wears them, not a stand-in.)
     expect(
       [for (final k in set['skipped'] as List) (k as Map)['part']],
-      ['layeredTee', 'baggyPants', 'skate'],
+      ['layeredTee', 'baggyPants'],
     );
     final body = index['body'] as Map;
     expect(body['clips'] as List, contains('battleIdle'));

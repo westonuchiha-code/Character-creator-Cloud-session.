@@ -205,10 +205,12 @@ Future<List<(String, List<(String, Uint8List, Uint8List)>)>> _check(
       rows.add((t.id, shots));
     }
     expect(lights, greaterThan(5));
-    // (Outdoors has no ceiling or wall to hang these three on.)
+    // (Outdoors has no ceiling or wall to hang these on.)
     expect(
       skipped,
-      room.outdoor ? ['skPendant', 'grLights', 'lgSwitch'] : isEmpty,
+      room.outdoor
+          ? ['skPendant', 'grLights', 'lgSwitch', 'dwWallLever', 'dwTorch']
+          : isEmpty,
     );
   }
   return rows;

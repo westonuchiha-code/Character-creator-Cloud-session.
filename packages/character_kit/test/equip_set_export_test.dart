@@ -172,21 +172,20 @@ void main() {
         for (final i in (index['items']! as List).cast<Map>()) i['id']: i,
       };
       for (final o in (index['outfits']! as List).cast<Map>()) {
-        final slots = {
-          for (final id in o['items'] as List) items[id]!['slot'],
-        };
+        final slots = {for (final id in o['items'] as List) items[id]!['slot']};
         expect(
           slots,
           containsAll([pieceTop, pieceBottoms, pieceFeet]),
           reason: '${player.name} as ${o['name']}',
         );
-        expect(
-          [for (final id in o['items'] as List) items[id]!['part']],
-          isNot(anyElement(startsWith('under_'))),
-        );
+        expect([
+          for (final id in o['items'] as List) items[id]!['part'],
+        ], isNot(anyElement(startsWith('under_'))));
       }
       final skipped = (index['skipped']! as List).cast<Map>();
-      expect(skipped, hasLength(6), reason: player.name);
+      // (A top and a bottom from each: their shoes fit every body.)
+      expect(skipped, hasLength(4), reason: player.name);
+      expect({for (final s in skipped) s['slot']}, {pieceTop, pieceBottoms});
       for (final s in skipped) {
         final worn = (index['outfits']! as List).cast<Map>().firstWhere(
           (o) => o['name'] == s['from'],
