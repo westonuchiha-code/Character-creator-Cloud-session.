@@ -50,7 +50,13 @@ import 'moves_emotion.dart'
         photoSeat;
 
 import 'moves_manners.dart'
-    show floorHands, foldedHands, foreheadDown, palmHands, thighHands;
+    show
+        fallOnHands,
+        floorHands,
+        foldedHands,
+        foreheadDown,
+        palmHands,
+        thighHands;
 import 'moves_vape.dart' show wandAtLips;
 import 'potion_prop.dart' show potionAxis, potionBody, potionHand, potionMouth;
 import 'skin_bones.dart';
@@ -100,6 +106,7 @@ Set<String> placedHands(String id) =>
           emotionFolded.contains(id) ||
           palmHands.containsKey(id) ||
           floorHands.containsKey(id) ||
+          fallOnHands.containsKey(id) ||
           thighHands.containsKey(id) ||
           emotionLap.containsKey(id) ||
           _foldMoves.contains(id) ||
@@ -575,15 +582,34 @@ class _Arm {
     c.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
   }
 
-  /// Writes what [solve] found into key [i].
+  /// How far the keys turn the upper arm and the fore arm from where
+  /// [solve] puts them for the very same wrist and elbow ([got]: solved for
+  /// the keyed pose [w]). A nearly straight arm has no clear way for its
+  /// elbow to point, so the two can be half a turn round the arm apart.
+  (Quaternion, Quaternion) keyedTurn(
+    Map<String, Matrix4> w,
+    (Quaternion, Quaternion, Quaternion, double) got,
+  ) => (
+    (got.$1 * ru).conjugated() * _turn(w[upper.name]!),
+    (got.$2 * rl).conjugated() * _turn(w[lower.name]!),
+  );
+
+  /// Writes what [solve] found into key [i], the upper and the fore arm
+  /// turned on by [own] (in their own axes).
   void put(
     int i,
     Map<String, Matrix4> w,
-    (Quaternion, Quaternion, Quaternion, double) got,
-  ) {
+    (Quaternion, Quaternion, Quaternion, double) got, {
+    (Quaternion, Quaternion)? own,
+  }) {
     // What the shoulder hangs from, as it is turned in this key.
     final above = _turn(w[upper.name]!) * upper.rotation.conjugated();
-    final uw = got.$1 * ru, lw = got.$2 * rl, hw = got.$3 * rh;
+    var uw = got.$1 * ru, lw = got.$2 * rl;
+    final hw = got.$3 * rh;
+    if (own != null) {
+      uw = uw * own.$1;
+      lw = lw * own.$2;
+    }
     _put(cu, i, (above.conjugated() * uw)..normalize());
     _put(cl, i, (uw.conjugated() * lw)..normalize());
     _put(ch, i, (lw.conjugated() * hw)..normalize());
@@ -667,6 +693,10 @@ void placeHands(
     _folded(root, joints, clip, count, toRest, k);
   } else if (palmHands[id] ?? emotionPalms[id] case final k?) {
     _palms(root, joints, clip, count, toRest, k, up: emotionPalmsUp[id] ?? 0);
+  } else if (fallOnHands[id] case final k?) {
+    _sinkBack(root, joints, clip, toRest, k);
+    _onFloor(root, joints, clip, count, toRest, k, underShoulders: true);
+    _headClear(root, joints, clip, count, toRest, faceUp: true);
   } else if (floorHands[id] case final k?) {
     _kneelOnFloor(
       root,
@@ -2663,20 +2693,37 @@ void _placeBy(
   if (kq.x * turn.x + kq.y * turn.y + kq.z * turn.z + kq.w * turn.w < 0) {
     kq = Quaternion(-kq.x, -kq.y, -kq.z, -kq.w);
   }
-  final keyedPole = elbow - (shoulder + at) * 0.5;
+  // Which way the keyed elbow points: off the line from the shoulder to
+  // the wrist, and where the arm is all but straight (no way to speak of)
+  // the way the upper arm is turned to bend.
+  final line = (at - shoulder).normalized();
+  final off = elbow - shoulder;
+  final keyedPole =
+      off -
+      line * off.dot(line) +
+      _rot(_turn(w[arm.upper.name]!) * arm.ru.conjugated(), Vector3(0, 0, -1)) *
+          (0.01 * (arm.l1 + arm.l2));
   final p = by >= 1
       ? pole
       : keyedPole.normalized() * (1 - by) + pole.normalized() * by;
   final want = at + (wrist - at) * by;
   if (round != null) want.add(round * math.sin(math.pi * by.clamp(0.0, 1.0)));
   final hand = by >= 1 ? turn : _nlerpQ(kq, turn, by);
+  // (The arm leaves its keys turned as they have it, and comes round to
+  // the placed arm's own turn on the way, not in the first frame.)
+  (Quaternion, Quaternion)? own;
+  if (by < 1) {
+    final (u, l) = arm.keyedTurn(w, arm.solve(w, at, keyedPole, kq));
+    final none = Quaternion.identity();
+    own = (_nlerpQ(u, none, by), _nlerpQ(l, none, by));
+  }
   // (The bones of a figure do not hang quite straight at rest: the wrist
   // lands a little off where it is sent; sent again that much further,
   // it lands where it should.)
   var aim = want.clone();
   var now = w;
   for (var k = 0; k < 6; k++) {
-    arm.put(i, now, arm.solve(now, aim, p, hand));
+    arm.put(i, now, arm.solve(now, aim, p, hand), own: own);
     clip.apply(arm.cu.times[i]);
     now = _worlds(root);
     final off = want - now[arm.hand.name]!.getTranslation();
@@ -2982,6 +3029,7 @@ void _foreheadDown(
 
 /// The hands flat on the floor in front of the knees (a kneeling bow),
 /// or beside the forehead ([byHead]: dogeza), the fingers slanting in;
+/// under the shoulders with [underShoulders] (on all fours);
 /// they slide there from the thighs, [weight] (time, 0 to 1) of the way,
 /// and stay put while the body bows over them.
 void _onFloor(
@@ -2992,6 +3040,7 @@ void _onFloor(
   void Function() toRest,
   List<(double, double)> weight, {
   double? byHead,
+  bool underShoulders = false,
 }) {
   final left = _Arm.of('L', joints, clip), right = _Arm.of('R', joints, clip);
   final head = joints['head'];
@@ -3016,7 +3065,7 @@ void _onFloor(
     for (final k in weight)
       if (k.$2 >= 1) k.$1,
   ];
-  clip.apply(byHead ?? (down.first + down.last) / 2);
+  clip.apply(byHead ?? (down.first + math.min(down.last, clip.duration)) / 2);
   var w = _worlds(root);
   final slant = byHead == null ? 22 * math.pi / 180 : _triangle;
   final plan = <(_Arm, Vector3, Quaternion)>[];
@@ -3045,11 +3094,15 @@ void _onFloor(
       final ahead = r * r - dx * dx - dy * dy;
       final most = shoulder.z + math.sqrt(math.max(0.0, ahead)) - long * 0.5;
       final near = knee + 0.03 * size + long * 0.5;
-      centre = Vector3(
-        x,
-        0,
-        math.max(near, math.min(knee + 0.1 * size + long * 0.5, most)),
-      );
+      centre = underShoulders
+          // (as wide as the shoulders: outside the knees, so beside them
+          // at the nearest)
+          ? Vector3(shoulder.x, 0, math.max(knee + 0.25 * long, shoulder.z))
+          : Vector3(
+              x,
+              0,
+              math.max(near, math.min(knee + 0.1 * size + long * 0.5, most)),
+            );
     } else {
       final hw = w[head.name]!;
       var at = hw.getTranslation();
@@ -3094,12 +3147,19 @@ void _onFloor(
   // (Not in dogeza: there the forehead is down and the hands go where
   // the arms reach.)
   if (spine != null && bend != null && byHead == null) {
+    // (on all fours one bend for the whole time, so the back still rises
+    // and falls as the move has it)
+    double? once;
     for (var i = 0; i < count && i < bend.times.length; i++) {
       final t = bend.times[i];
       final e = _eased(weight, t);
       if (e <= 0) continue;
-      clip.apply(t);
-      final q0 = spine.rotation.clone();
+      clip.apply(
+        underShoulders && once == null
+            ? (down.first + math.min(down.last, clip.duration)) / 2
+            : t,
+      );
+      var q0 = spine.rotation.clone();
       double far(double deg) {
         spine.rotation =
             q0 * Quaternion.axisAngle(Vector3(1, 0, 0), deg * math.pi / 180);
@@ -3114,11 +3174,13 @@ void _onFloor(
         return most;
       }
 
-      const reach = 0.95;
-      if (far(0) <= reach) continue;
-      final down = far(10) < far(-10) ? 1.0 : -1.0;
-      var lo = 0.0, hi = 45.0 * down;
-      if (far(hi) > reach) {
+      final reach = underShoulders ? 0.88 : 0.95;
+      if (once == null && far(0) <= reach) continue;
+      final way = far(10) < far(-10) ? 1.0 : -1.0;
+      var lo = 0.0, hi = 45.0 * way;
+      if (once != null) {
+        lo = once;
+      } else if (far(hi) > reach) {
         lo = hi;
       } else {
         for (var k = 0; k < 24; k++) {
@@ -3130,6 +3192,11 @@ void _onFloor(
           }
         }
         lo = hi;
+      }
+      if (underShoulders && once == null) {
+        once = lo;
+        clip.apply(t);
+        q0 = spine.rotation.clone();
       }
       final q =
           q0 * Quaternion.axisAngle(Vector3(1, 0, 0), lo * e * math.pi / 180)
@@ -3162,6 +3229,112 @@ void _onFloor(
       );
     }
   }
+}
+
+/// Kneeling and falling forward onto the hands: the hips sink back towards
+/// the heels, the knees and shins staying where they are, as far as lets
+/// the arms reach the floor under the shoulders ([weight]: when; short
+/// arms would otherwise fold the back in two to get there).
+void _sinkBack(
+  Node root,
+  Map<String, Node> joints,
+  AnimationClip clip,
+  void Function() toRest,
+  List<(double, double)> weight,
+) {
+  final hips = joints['hips'], arm = _Arm.of('L', joints, clip);
+  if (hips == null || arm == null) return;
+  Channel? of(Node? n, AnimPath path) {
+    for (final c in clip.channels) {
+      if (c.target == n && c.path == path) return c;
+    }
+    return null;
+  }
+
+  final travel = of(hips, AnimPath.translation);
+  if (travel == null) return;
+  toRest();
+  final rest = _worlds(root);
+  arm.measure(rest);
+  final from = weight.firstWhere((k) => k.$2 >= 1).$1;
+  final until = math.min(weight.last.$1, clip.duration);
+  toRest();
+  clip.apply((from + until) / 2);
+  final w = _worlds(root);
+  final hip = w['upperLegL']?.getTranslation();
+  final knee = w['lowerLegL']?.getTranslation();
+  if (hip == null || knee == null) return;
+  final thigh = hip - knee;
+  if (thigh.y <= 0) return;
+  // (over the knee: how far the thigh leans back until the arms reach the
+  // floor under the shoulders, or beside the knees, with some bend
+  // left in them for the back to rise and fall with a sob)
+  final size = arm.l2 / 0.235;
+  final shoulder = w[arm.upper.name]!.getTranslation();
+  final (hand, _, _) = _handShape(root, arm, rest, size);
+  final near = knee.z + 0.25 * hand;
+  bool reaches(double lean) {
+    final at =
+        shoulder +
+        _rot(Quaternion.axisAngle(Vector3(1, 0, 0), -lean), thigh) -
+        thigh;
+    final dz = math.max(near, at.z) - hand * 0.5 - at.z;
+    final dy = at.y - 0.04 * size;
+    return math.sqrt(dy * dy + dz * dz) <= 0.86 * (arm.l1 + arm.l2);
+  }
+
+  final most = 68 * math.pi / 180 - math.atan2(-thigh.z, thigh.y);
+  var lean = 0.0;
+  while (lean < most && !reaches(lean)) {
+    lean += 0.01;
+  }
+  if (lean <= 0) return;
+
+  final times = travel.times;
+  final legs = [
+    for (final side in ['L', 'R'])
+      for (final part in ['upperLeg', 'lowerLeg']) ?joints['$part$side'],
+  ];
+  final turned = {for (final j in legs) j: Float32List(times.length * 4)};
+  final moved = Float32List(times.length * 3);
+  for (var i = 0; i < times.length; i++) {
+    toRest();
+    clip.apply(times[i]);
+    final e = _eased(weight, times[i]);
+    if (e > 0) {
+      final at = _worlds(root);
+      final a = Quaternion.axisAngle(Vector3(1, 0, 0), -lean * e);
+      final k = at['lowerLegL']!.getTranslation();
+      final d = at['upperLegL']!.getTranslation() - k;
+      hips.position = hips.position + _rot(a, d) - d;
+      for (final j in legs) {
+        // (the thigh about its hip, the knee back again: the shin stays)
+        final upper = j.name.startsWith('upperLeg');
+        final above = _turn(at[j.name]!) * j.rotation.conjugated()
+          ..normalize();
+        j.rotation = upper
+            ? ((above.conjugated() * a * above * j.rotation)..normalize())
+            : ((above.conjugated() * a.conjugated() * above * j.rotation)
+                ..normalize());
+      }
+    }
+    for (final j in legs) {
+      final q = j.rotation;
+      turned[j]!.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+    }
+    moved.setAll(i * 3, [hips.position.x, hips.position.y, hips.position.z]);
+  }
+  clip.channels
+    ..removeWhere(
+      (c) =>
+          c == travel ||
+          c.path == AnimPath.rotation && turned.containsKey(c.target),
+    )
+    ..add(Channel(hips, AnimPath.translation, times, moved))
+    ..addAll([
+      for (final e in turned.entries)
+        Channel(e.key, AnimPath.rotation, times, e.value),
+    ]);
 }
 
 /// Keeps the legs of the figure under [root] on the floor in every one of
@@ -3853,6 +4026,7 @@ void _headClear(
   int count,
   void Function() toRest, {
   double above = 0.01,
+  bool faceUp = false,
 }) {
   final neck = joints['neck'], head = joints['head'];
   if (neck == null || head == null) return;
@@ -3918,8 +4092,9 @@ void _headClear(
         return lowest();
       }
 
-      // (which way of turning lifts the head)
-      final up = at(10) > at(-10) ? 1.0 : -1.0;
+      // (which way of turning lifts the head; [faceUp]: always the face up,
+      // for bent far down over the hands either way may seem to at first)
+      final up = !faceUp && at(10) > at(-10) ? 1.0 : -1.0;
       var a = 0.0, b = most * up;
       if (at(b) >= clear) {
         for (var k = 0; k < 16; k++) {
@@ -3936,7 +4111,8 @@ void _headClear(
       to.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
     }
 
-    lift(neck, cn, 40);
+    // (a head hung as low as grief's has further to come up)
+    lift(neck, cn, faceUp ? 60 : 40);
     if (ch != null && i < ch.times.length && lowest() < clear - 1e-4) {
       lift(head, ch, 35);
     }

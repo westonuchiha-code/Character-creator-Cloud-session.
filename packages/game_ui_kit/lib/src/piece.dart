@@ -386,7 +386,8 @@ Map<String, Uint8List> pieceFiles(UiPiece p) => {
     '${p.name}.pixelforge.json': utf8.encode(jsonEncode(p.sprite.toJson())),
 };
 
-/// The racing HUD's index file (it goes with any of its pieces).
+/// The racing HUD's index file (it goes with any of its pieces): its
+/// styles, which piece is which kind in each, and each style's layout.
 const racingHudIndexFile = 'racing_hud.json';
 
 /// The racing HUD's index, as its file holds it.

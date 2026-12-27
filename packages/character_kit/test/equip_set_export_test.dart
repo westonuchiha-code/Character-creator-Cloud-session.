@@ -160,6 +160,60 @@ void main() {
     ),
   ];
 
+  test('no outfit comes out bare: clothes cut for one build have a stand-in '
+      'every build can wear, and the set names it', () {
+    for (final player in facetBaseDesigns) {
+      final others = [
+        for (final d in facetBaseDesigns)
+          if (d.name != player.name) d,
+      ];
+      final index = exportEquipSet(player, outfits: others).index;
+      final items = {
+        for (final i in (index['items']! as List).cast<Map>()) i['id']: i,
+      };
+      for (final o in (index['outfits']! as List).cast<Map>()) {
+        final slots = {
+          for (final id in o['items'] as List) items[id]!['slot'],
+        };
+        expect(
+          slots,
+          containsAll([pieceTop, pieceBottoms, pieceFeet]),
+          reason: '${player.name} as ${o['name']}',
+        );
+        expect(
+          [for (final id in o['items'] as List) items[id]!['part']],
+          isNot(anyElement(startsWith('under_'))),
+        );
+      }
+      final skipped = (index['skipped']! as List).cast<Map>();
+      expect(skipped, hasLength(6), reason: player.name);
+      for (final s in skipped) {
+        final worn = (index['outfits']! as List).cast<Map>().firstWhere(
+          (o) => o['name'] == s['from'],
+        )['items'];
+        expect(s['instead'], isNotEmpty, reason: '${player.name} $s');
+        expect(worn, containsAll(s['instead'] as List));
+      }
+    }
+    // A stand-in fits every build, and is the colour of what it replaces.
+    for (final e in equipStandIns.entries) {
+      for (final w in e.value.wear.entries) {
+        final part = switch (w.key) {
+          'bottom' => FacetParts.bottom(w.value),
+          'shoes' => FacetParts.shoes(w.value),
+          _ => FacetParts.top(w.value),
+        };
+        expect(part?.fits, isEmpty, reason: '${e.key} ${w.value}');
+      }
+    }
+    final juno = equipFitted(junoDesign, keiDesign);
+    expect(juno.top, 'sweat_crewneck_raglan');
+    expect(juno.colors[ColorChannel.top], keiDesign.colors[ColorChannel.top]);
+    // The outfit's own jacket stays, in its own colours.
+    final jacket = keiDesign.copyWith(outer: 'coat_long', top: 'pufferVest');
+    expect(equipFitted(junoDesign, jacket).outer, 'coat_long');
+  });
+
   test('an equip set on every body: listed, skinned, in place', () async {
     for (final (base, player) in bareBases()) {
       final set = exportEquipSet(player, outfits: outfits);

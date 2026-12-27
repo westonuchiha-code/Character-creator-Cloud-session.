@@ -28,6 +28,8 @@
 // was and the loop stays as long.
 import 'dart:math' as math;
 
+import 'turns.dart';
+
 /// Euler angles (degrees), as the moves keep them.
 typedef Euler = (double, double, double);
 
@@ -56,18 +58,7 @@ Quat quatOfEuler(Euler e) {
   );
 }
 
-Euler eulerOfQuat(Quat q) {
-  final (w, x, y, z) = q;
-  const d = 180 / math.pi;
-  final m12 = 2 * (y * z - w * x);
-  final m02 = 2 * (x * z + w * y), m22 = 1 - 2 * (x * x + y * y);
-  final m10 = 2 * (x * y + w * z), m11 = 1 - 2 * (x * x + z * z);
-  return (
-    math.asin((-m12).clamp(-1.0, 1.0)) * d,
-    math.atan2(m02, m22) * d,
-    math.atan2(m10, m11) * d,
-  );
-}
+Euler eulerOfQuat(Quat q) => anglesOfTurn(q);
 
 Quat qMul(Quat a, Quat b) => (
   a.$1 * b.$1 - a.$2 * b.$2 - a.$3 * b.$3 - a.$4 * b.$4,

@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 
 import 'ankle_limits.dart';
+import 'floor_lift.dart';
 import 'floor_rest.dart';
 import 'gear_moves.dart';
 import 'wrist_limits.dart';
@@ -1999,7 +2000,7 @@ AnimationClip buildClip(Move m, Character c) {
     feetOnFloor(c.root, c.joints, clip);
     // (the rest of it too: a knee stepping back, a thick body's belly)
     if (m.id == 'pushUp') {
-      restOnFloor(c.root, c.joints, clip, eased: true);
+      liftOffFloor(c.root, c.joints, clip, eased: true);
     }
   }
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
@@ -2014,24 +2015,8 @@ AnimationClip buildClip(Move m, Character c) {
       () => restPose(c),
       photoStand[m.id]!,
     );
-  } else if (c.rig == 'human' &&
-      (emotionPoseIds.contains(m.id) || floorKept.contains(m.id))) {
-    // (and the moves of [floorKept])
-    keepOnFloor(
-      c.root,
-      c.joints,
-      clip,
-      floorKept.contains(m.id) ? denseHips(c.joints, clip) : keys.length,
-    );
-  }
-  // (coming down on the knees: their own round too, not only the shins)
-  if (c.rig == 'human' && floorKept.contains(m.id)) {
-    restOnFloor(c.root, c.joints, clip, legs: true);
-  }
-  // (lying down: the body's own thickness kept out of the floor)
-  if (c.rig == 'human' && floorRested.contains(m.id)) {
-    denseHips(c.joints, clip);
-    restOnFloor(c.root, c.joints, clip);
+  } else if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
+    keepOnFloor(c.root, c.joints, clip, keys.length);
   }
   // (the low-poly realistic bodies' trousers are their legs: given room)
   if (c.rig == 'human' && measuredClosely(c.root) && !_legsPosed(m.id)) {
@@ -2051,7 +2036,12 @@ AnimationClip buildClip(Move m, Character c) {
   }
   // (an emotion pose with one hand laid on the figure: the other arm is
   // given room, then the hand is laid)
-  if (c.rig == 'human' && (armsSpaced(m.id) || emotionSpaced.contains(m.id))) {
+  // (a fall onto the hands: the body on the floor first, the arms given
+  // room on the way down, then the hands planted)
+  final falls = c.rig == 'human' && fallOnHands.containsKey(m.id);
+  if (falls) restOnFloor(c, clip, () => restPose(c));
+  if (c.rig == 'human' &&
+      (armsSpaced(m.id) || emotionSpaced.contains(m.id) || falls)) {
     // (a clip whose arms are clear everywhere keeps its own keys)
     final own = List.of(clip.channels);
     final moved = spaceArms(
@@ -2090,7 +2080,19 @@ AnimationClip buildClip(Move m, Character c) {
         ..addAll(own);
     }
   }
-  placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+  placeHands(
+    m.id,
+    c.root,
+    c.joints,
+    clip,
+    falls
+        ? _dense(c, clip, keys.length, const [
+            'upperArmL', 'lowerArmL', 'handL', //
+            'upperArmR', 'lowerArmR', 'handR',
+          ])
+        : keys.length,
+    () => restPose(c),
+  );
   // (the low-poly bodies: a placed hand keeps its touch, but on its way
   // there or back, or by its fore arm, it does not cut into the body)
   if (c.rig == 'human' &&
@@ -2133,16 +2135,25 @@ AnimationClip buildClip(Move m, Character c) {
       placedHands(m.id).isEmpty) {
     spaceArms(c.root, c.joints, clip, keys.length, () => restPose(c));
   }
+  // (lying, falling and kneeling down: on the floor by the figure's own
+  // skin)
+  if (c.rig == 'human' && floorRestMoves.contains(m.id) && !falls) {
+    restOnFloor(c, clip, () => restPose(c));
+  }
+  // (a big jump: pushing off and landing on the toes)
+  if (jumpTimings[m.id] case final jump? when c.rig == 'human') {
+    jumpOverFloor(
+      c,
+      clip,
+      () => restPose(c),
+      push: jump.takeOff - 0.17,
+      off: jump.takeOff,
+      apex: jump.apex,
+      down: jump.land,
+    );
+  }
   return clip;
 }
-
-/// Moves whose legs are kept out of the floor by the figure's own skin,
-/// key by key (hand_place.dart's [keepOnFloor]: the hips go up as far as
-/// a dipping toe, shoe or shin needs, on every body and shoe). The big
-/// jumps push off and land on their toes, which went a hand's width
-/// under the floor; the grief kneel fell to its knees through it and
-/// then knelt with its shins in it.
-const floorKept = {'jumpBig', 'jumpBigForward', 'sadKneel'};
 
 /// Moves whose arms are left exactly as posed (no room made for them):
 /// a robot moves like one, and on the floor the arms carry the body
@@ -2424,19 +2435,36 @@ void _floorFeet(
     bool beside(int k) =>
         (loop || k > 0) && back((k + m - 1) % m) ||
         (loop || k + 1 < m) && back((k + 1) % m);
+    // Between two given back close together (a leg drawn up under the body)
+    // the foot stays near them too: let go for a key or two and taken back,
+    // it fluttered.
+    double near(int k) {
+      var a = k, b = k;
+      while (a >= 0 && !given[a]) {
+        a--;
+      }
+      while (b < n && !given[b]) {
+        b++;
+      }
+      if (a < 0 || b >= n || keys[b].$1 - keys[a].$1 > 0.25) return 0;
+      final away = math.min(keys[k].$1 - keys[a].$1, keys[b].$1 - keys[k].$1);
+      return math.max(0, 1 - away / 0.134);
+    }
+
     for (var k = 0; k < m; k++) {
       final v = ch.values;
+      final hold = math.max(beside(k) ? 0.5 : 0.0, near(k));
       if (back(k)) {
         final w = wanted[k];
         v.setAll(k * 4, [w.x, w.y, w.z, w.w]);
-      } else if (eased[k] && beside(k)) {
+      } else if (eased[k] && hold > 0) {
         final now = Quaternion(
           v[k * 4],
           v[k * 4 + 1],
           v[k * 4 + 2],
           v[k * 4 + 3],
         );
-        final h = _nlerp(now, wanted[k], 0.5);
+        final h = _nlerp(now, wanted[k], hold);
         v.setAll(k * 4, [h.x, h.y, h.z, h.w]);
       }
     }

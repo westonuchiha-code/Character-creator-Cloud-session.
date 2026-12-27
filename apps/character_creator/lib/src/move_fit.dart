@@ -139,6 +139,11 @@ int? _partOf(String joint) {
   if (joint.contains('upperLegR')) return _thR;
   if (joint.contains('lowerLegL')) return _shL;
   if (joint.contains('lowerLegR')) return _shR;
+  // (the bends of a shoulder and an elbow, as the legs' above)
+  if (joint.contains('upperArmL')) return _uaL;
+  if (joint.contains('upperArmR')) return _uaR;
+  if (joint.contains('lowerArmL')) return _faL;
+  if (joint.contains('lowerArmR')) return _faR;
   return null;
 }
 

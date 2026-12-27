@@ -6,6 +6,7 @@
 import 'package:character_creator/src/move_fit.dart';
 import 'package:character_creator/src/moves/floor_rest.dart';
 import 'package:character_creator/src/moves/moves.dart';
+import 'package:character_creator/src/moves/moves_more.dart' show jumpTimings;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -84,7 +85,7 @@ void _checkBlock(Map<String, Object?> json) {
 void _checkFloor(MoveFitExport x) {
   final floor = moveFitKinds.indexOf('floor');
   const danced = {'riverBow', 'riverSweep', 'roboCop', 'pushUp', 'fidget'};
-  for (final id in {...floorKept, ...floorRested, ...danced}) {
+  for (final id in {...floorRestMoves, ...jumpTimings.keys, ...danced}) {
     final d = moveById(id)!.duration;
     for (var i = 0; i / 30 < d; i++) {
       x.pose(id, i / 30);

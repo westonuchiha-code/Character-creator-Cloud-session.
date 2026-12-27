@@ -177,6 +177,11 @@ class GamePackPageState extends State<GamePackPage> {
     _done = null;
   });
 
+  void _tick(List<String> ids, bool on) => setState(() {
+    on ? picked.addAll(ids) : picked.removeAll(ids);
+    _done = null;
+  });
+
   /// Writes the pack: each picked thing's files, then the list file.
   Future<void> make() async {
     final all = things;
@@ -457,6 +462,30 @@ class GamePackPageState extends State<GamePackPage> {
           style: Cc.label(12, color: Cc.dim),
         ),
       ),
+      // (All the themes, all the styles, at one tick each.)
+      for (final (key, label, ids) in [
+        (
+          'rpg',
+          'RPG menus and battle screens, every theme',
+          [for (final t in uiThemes) uiThemeId(t.id)],
+        ),
+        (
+          'racing',
+          'Racing HUD, every style (about 25 MB)',
+          [for (final h in racingStyles) uiStyleId(h.id)],
+        ),
+      ])
+        CheckboxListTile(
+          key: ValueKey('pack ui $key'),
+          dense: true,
+          value: picked.containsAll(ids),
+          onChanged: busy ? null : (on) => _tick(ids, on!),
+          secondary: const SizedBox.square(
+            dimension: 40,
+            child: Icon(Icons.done_all),
+          ),
+          title: Text(label),
+        ),
       for (final t in uiThemes)
         CheckboxListTile(
           key: ValueKey('pack ui ${t.id}'),

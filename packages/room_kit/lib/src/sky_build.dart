@@ -157,6 +157,51 @@ Vector3 skyDirection(double turn, double height) {
   );
 }
 
+/// The light a game puts on what it adds to [d] (cars, people, items:
+/// their files are lit as by day, so as they are they glow at night):
+/// worked out from the light the area is drawn and baked with
+/// ([outdoorLight]) over the day's.
+///
+/// `multiply`: what to multiply their colours by; the same split in
+/// `tint` (its brightest channel full) and `strength` (0..1). `from`
+/// (`sun` or `moon`: whichever is the brighter in the sky then, [SkyLook]),
+/// `turn` and `height` (where it stands, degrees), `direction` (the way
+/// its light goes, as `light.sunDirection`) and `colour` (the light's
+/// own), for a game that lights them itself.
+Map<String, Object?> thingLightJson(RoomDesign d) {
+  final (ambient, sun) = outdoorLight(d);
+  // (A side turned half to the light: between one in the shade and one
+  // full in it.)
+  double part(int s) {
+    double at(int a, int b) => (a >> s & 255) + (b >> s & 255) / 2;
+    return (at(ambient, sun) / at(roomAmbient, roomSunColour)).clamp(0.0, 1.0);
+  }
+
+  final by = [part(16), part(8), part(0)];
+  final strength = by.reduce(math.max);
+  int colour(double k) {
+    final c = [for (final v in by) (v * k * 255).round().clamp(0, 255)];
+    return 0xFF000000 | c[0] << 16 | c[1] << 8 | c[2];
+  }
+
+  final sky = SkyLook.of(d);
+  int bright(int c) => (c >> 16 & 255) * 3 + (c >> 8 & 255) * 6 + (c & 255);
+  final moon = bright(sky.moon) > bright(sky.sun);
+  final turn = moon ? sky.moonTurn : sky.sunTurn;
+  final height = moon ? sky.moonHeight : sky.sunHeight;
+  final way = -skyDirection(turn, height);
+  return {
+    'multiply': colourHex(colour(1)),
+    'tint': colourHex(colour(1 / strength)),
+    'strength': round4(strength),
+    'from': moon ? 'moon' : 'sun',
+    'turn': turn,
+    'height': height,
+    'direction': [round4(way.x), round4(way.y), round4(way.z)],
+    'colour': colourHex(sun),
+  };
+}
+
 /// The turn of a node whose own -z points to (0, 0): to [turn], [height].
 Quaternion _skyTurn(double turn, double height) =>
     Quaternion.axisAngle(Vector3(0, 1, 0), -turn * math.pi / 180) *

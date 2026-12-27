@@ -78,7 +78,7 @@ ItemModel buildOrb(GameItemDesign d, FacetLook look) {
       ...b.points,
     },
     game: {
-      'kind': plan.kind.id,
+      'itemKind': plan.kind.id,
       'use': plan.kind.use,
       'shape': plan.shape,
       'pattern': plan.pattern,

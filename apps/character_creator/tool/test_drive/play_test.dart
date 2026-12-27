@@ -23,9 +23,7 @@ void _say(Object o) {
 final _pack = asJson(jsonDecode(File('$_dir/pack.json').readAsStringSync()));
 final _things = [for (final t in _pack['things']! as List) asJson(t)];
 Json _thing(String kind, String name) => _things.firstWhere(
-  (t) =>
-      t['name'] == name &&
-      (t['kind'] == kind || (t['file'] as String).startsWith('${kind}s/')),
+  (t) => t['kind'] == kind && t['name'] == name,
   orElse: () => throw StateError('no $kind "$name" in pack.json'),
 );
 

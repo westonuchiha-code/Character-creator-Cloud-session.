@@ -36,7 +36,7 @@ scenes).
 | put a person on the ground and move them | **Character: `<name>.glb`** (`capsuleRadius`, `capsuleHeight`; `walk` and `run` carry `rootSpeed`), then **Animations** in it for the clip names |
 | pick the clip for what they hold | `<moveId>@<loadout>`, else `<moveId>`; the loadout they were exported with is `clipSet.carried` |
 | put gear in their hands | **Attach points**; each character's `carried` in `pack.json` names the files |
-| change clothes | **Equip set**. An item made for another build is not refitted: it is in the set's `skipped`, with the reason, and an outfit can be left with an empty `items` list. Do not offer that one |
+| change clothes | **Equip set**. Every outfit has clothes to wear: something cut for one build only is in the set's `skipped` with what is worn `instead` |
 | faces and talking | Faces, moods and `moodTalk` in the character section; menu pictures: **Portraits** |
 | walk about a town or room | **Room: `<name>.glb`**: `marks` (start, exit, npc, chest), doors (`extras.door`), each object's `footprint`, a building's `doors` with the `room` behind each |
 | a fight's places and camera | **Battle set-up**: `battle_party_<i>`, `battle_enemy_<i>`, `battle_camera` (use its own `yfov`) |
@@ -44,18 +44,72 @@ scenes).
 | energy balls and beams | **Energy attacks**: the events `energyGather`, `energyRelease` and `energyEnd` at `energy_origin` are cues for these pieces, not names of flipbooks |
 | monsters | **Monsters**: the same battle clip names as people |
 | chests, potions, keys, books, bombs | the four **Items** sections |
-| menus | **Game UI** (exported from its own screen, not in the game pack) |
-| words | **Game UI**'s `<style>_text` glyph sets: capitals, digits and `: . ' / + - %` only. There is no lowercase, comma, `!` or `?`, so dialogue needs a font of the game's own |
+| menus | **Game UI**: `ui/ui.json` first: it lists every piece (tick a theme, or "RPG menus and battle screens" for all of them, when making the pack; `pack.json`'s `ui`) |
+| words | **Game UI**'s `<style>_text` glyph sets: capitals, digits and `: . ' / + - %` only. There is no lowercase, comma, `!` or `?`, so dialogue needs a real font: **Fonts** (tick "Our fonts" when making the pack), or the game's own |
 
 Things that catch people out:
 
-- Effects named by a character's clips are in the pack only if they were
-  ticked. A vape user's magic and limit breaks name `smoke_jet`,
-  `smoke_puff`, `smoke_cloud_big`, `smoke_trick`, `smoke_rings`,
-  `smoke_wisps` and `smoke_haze`, and the summons `summon_fog` and
-  `summon_ring`: tick "Every effect" when such a character is packed.
+- The flipbooks a character's clips name (a vape user's smoke and
+  summons) are always in the pack with it. Hits, elements and status
+  effects are the game's to choose, so they are there only when "Every
+  effect" is ticked.
 - Exporting a pack again never writes over the first: the new folder is
   `<pack> 2`. Point the game at the newest.
+
+## Start here for a racing game
+
+A working example that loads a pack and puts a full grid on a track, by
+day, dusk and night, breaks a car, blows it up, lifts one in a garage and
+fills a road with traffic, from the files alone, is in `tool/test_drive/`
+(`race_game.dart` is the loader, `race_play_test.dart` the scenes).
+
+| To do this | Read |
+|------------|------|
+| find every file | **Game pack**: load `pack.json` first. A pack with a car in it also has every racing and fire effect and the rigs that lay them on a car, unticked |
+| stand a car on the road and drive it | **Cars: `<name>.glb`**: the wheels (`extras.wheel`, `radius`, `steer`, `drive`) roll about their X and the front ones turn about Y; how far a wheel may rise is its `room` (Cars: Tyres); weight, power and drive in `gameData` |
+| sit a driver in it | **Car seats** in the character section: put the character under the car at the seat's `root`, play its `clip`, swap to its `hairMesh`, move the seat by `cushionMove`. Then **Driver moves** (leaning, looking back, throwing, spinning out) |
+| open doors, the bonnet, the boot | every node with `extras.opens`: turn it about `axis` by `openAngle` (or move it by `slide`); show `bay.node` while `bay.shownWhenOpen` is open |
+| lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights`, with the light it throws (`beam`, `highBeam`: Cars: Lamp beams) |
+| dents, broken glass, popped tyres | **Cars: Damage**, **Cars: Tyres**: show the nodes of the stage wanted, hide the part's others |
+| throw parts off in a crash | **Cars: Parts that come off** |
+| tyre smoke, spray, sparks, nitro, engine smoke, a wreck | **Cars: Racing seats** says where, **Racing rigs** (in Effects) what and how to draw the cards |
+| fire on a car | **Cars: Fire seats** and the `fire_rig_*` files |
+| tyre marks | **Skid marks**: by the ground's material and the tyre's `tread` |
+| a race track | **Track kit**: start grid, checkpoints, laps, a racing line for AI cars, respawns, ramps, jumps, boosts, barriers. The road to drive on is every node whose `trackPart` is `surface`: the flat stretches and the raised ones are separate nodes |
+| roads with traffic | **Roads and traffic**: each lane's `points` in the order its traffic drives |
+| day, dusk and night | the area's file for each time (Picking between the versions a file ships), then the rule below for the cars |
+| a sky | **The sky**: keep `area_sky` round the camera, scaled to fit inside its draw distance |
+| speedo, map, laps, position | **Racing HUD**: `ui/racing_hud.json` first, then a style's `layout` (tick a style, or "Racing HUD, every style", when making the pack; `pack.json`'s `ui`) |
+| a garage or a repair shop | **The garage set and the auto shop**: the lift's `pads` and `slide`, each bay's shut, open and lit door |
+| which people suit which car | **Fit markers** and `fit_profiles/racing.json` |
+
+**Cars, people and items at night.** An area's light is baked into each
+time's own file, but a car, a person or an item is exported once, in
+daylight. Put into a night area as it is, it glows. So every outdoor
+area's file says what light to put on them: `onThings`, in the file
+extras' `light` (the file's own light) and in every time's entry of
+`timeOfDay.looks`. Multiply their materials' colour by its `multiply`
+(#363A4B or so by night, #9A8176 at dusk, #FFFFFF by day), or light them
+yourself from its `direction` and `colour` (see **Light on added
+things**). Leave what shines as it is: lit lamps (`car lit`, `cabin
+lit`), glows, effects. Glass keeps its colour, and its `clear` numbers
+`cover`, `edge` and `shine` are multiplied by `strength`. Near a street
+lamp or in a lit bay add that light on top (an object's `logic.light`;
+the file's `lightPools.lights` lists the ones that are on).
+
+Things that catch people out:
+
+- A lamp's `litNode` makes the lamp shine; it throws no light on the
+  road. A game that wants the beam puts a spotlight at the lamp's
+  `position`, aimed along `beam.direction`, with the beam's `colour`,
+  `range` and cone (`gameData.lights`; Cars: Lamp beams), under the car's
+  node. Not along the lamp's own `direction`: that is the way its glass
+  faces, and raked glass faces up (19 degrees on the Gullwing Coupe).
+- `door.right` is the door on its hinge with everything on it;
+  `door.right.panel` is only its good panel, one of the damage stages.
+  Turn the first, never hide it.
+- The rigs move with the car, but what they leave behind (`trails`) stays
+  where it was dropped.
 
 ## Picking between the versions a file ships
 
@@ -69,7 +123,7 @@ where each is written; every row's section has the details.
 
 | The choice | What the file ships | How a game picks |
 |------------|--------------------|------------------|
-| **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
+| **Time of day** (an outdoor area set to one) | one .glb a time, beside each other: `<name>.glb` as exported plus `.dawn.glb`, `.day.glb`, `.dusk.glb`, `.night.glb`; the file extras `timeOfDay`: `now` and `looks` (each time's `name`, suggested `hour`, sky, fog, light colours, `onThings` (the light to put on cars, people and items a game adds), `night`, `lightsOn`, `file`) | load the time's file by its `file` suffix; or, since every time's file has the same nodes and meshes vertex for vertex, load two and mix their `COLOR_0` per vertex and their sky, fog and light numbers by its own clock. The hours are suggestions. (Room: `<name>.glb`, file extras) |
 | **Lamps on or off at dawn** | dawn both ways (`lightsEitherWay: true`): `file` with the lamps on and their pools baked, `fileLightsOff` (`.dawn.lightsoff.glb`) with them off; top-level `lightsOn` says which this file is | use the one it wants, or crossfade from one to the other at the hour it switches them off |
 | **A lamp, sign, screen or window on or off** | both: each glow part is two nodes, `<id>_glow` (lit) and `<id>_glow_off` (dark); a building's `<pid>_windows` / `<pid>_windows_lit`; the object's `extras.switch.glowIn`; a light's halo `<id>_halo` inside its `<id>_glow` node | show one node, hide the other (Room object states); the halo goes with its glow node (Night lighting). The pools baked into the ground do not switch: a game that switches lamps lights them itself and uses the day or lights-off file (`lightPools` names the lamps whose pools are baked) |
 | **Ground under a strong light** | `<name>_lit` nodes in `~lit` materials | nothing to pick: draw them; keep them in step with dry / wet (Light pools) |
@@ -713,6 +767,19 @@ nothing has nothing to hide. The file extras `clipSet.gear` lists the
 same by move id (`held`, `stowed`), and a variant `<move>@<loadout>`
 has the flag of its loadout. (A file from before this has no `gear`:
 treat as `held`.) Test: `test/gear_flag_test.dart`.
+
+**On the floor.** `ko`, `koLying`, `dead`, `revive`, `sleep`, `lie`,
+`getUp` and `sadKneel` are put on the floor by the character's own skin,
+frame by frame, for its size and clothes: lying, the back or chest, the
+arms and the legs touch y = 0 (thick hair and a hat give up to about
+12 cm), and `ko` ends in the pose `koLying` and `revive` start in. A game
+needs no lift of its own for them. Test: `test/floor_rest_test.dart`; no
+joint jumps between two frames of any clip: `test/clip_smooth_test.dart`.
+
+A big jump (`jumpBig`, `jumpBigForward`) is on it too, whatever the size
+and the shoes: crouching and after the landing the feet stand on it, and
+pushing off and landing on the toes nothing goes under it. Checked, with
+the others, on every base size in `test/floor_rest_test.dart`.
 
 **Root motion** (field moves, `moves/moves_remix.dart`). A looping
 locomotion clip stays on the spot and has `rootSpeed`: metres a second
@@ -1575,7 +1642,7 @@ A hood-over file has `hoodFor` (the top's id) and `over` (the jacket's).
 | `clashBody` | `body`: in a piece's `clashes`, the bare body still shows through it in some move |
 | `items` | every item (below), outfit by outfit |
 | `outfits` | each outfit (`name`: the player's own first, then the characters ticked) and the `items` it wears, by id: put them all on to dress the player as that character |
-| `skipped` | (if any) what an outfit wears that is not made for the player's body type: `from`, `slot`, `part`, `reason` |
+| `skipped` | (if any) what an outfit wears that is cut for another body type only: `from`, `slot`, `part`, `reason`, and `instead`: the ids of the items worn in its place, the closest that every body type has, in the outfit's own colours (already in the outfit's `items`; `equipStandIns`). Empty: nothing like it (an accessory) |
 | `iconSize` | the items' inventory icons' size in pixels (128) |
 
 Each item:
@@ -1889,7 +1956,7 @@ it takes (`packages/car_kit/test/glb_export_test.dart`; review sheet:
 | Units / up / facing | metres, +Y up, the car points along **+Z** like every export (its right side is -X); built nose +X in car_kit and turned on the way out |
 | Ground | the wheels stand on Y = 0; the length is centred on Z = 0 |
 | Nodes | one node per piece under a root named after the car, each named as in car_kit (`body`, `glass`, `wheel.front.right`...) |
-| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it; `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A part with `opensWith: '<id>'` in its extras opens by the same amount as that part, each by its own `openAngle` (a pop-up top's canvas wedges with `top.lid`, Cars: Shell cuts). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
+| Parts that open | each its own node at its hinge (`door.right`, `door.left`, `bonnet`, `hatch`..., as the body has them; `lamps` with pop-up headlights, Cars: Whole fronts), its pieces under it (its own panel is `<part>.panel`, so every node in the file has a name of its own); `extras: {opens: true, axis, openAngle}` (turn about `axis` through the node by `openAngle` radians), or `slide` (how far a sliding door moves, metres). A part with `opensWith: '<id>'` in its extras opens by the same amount as that part, each by its own `openAngle` (a pop-up top's canvas wedges with `top.lid`, Cars: Shell cuts). A side window is a part on its door, `window.<door>`, under the door's node (Cars: Windows). What stands on a part that opens is under its node and moves with it: a rear wing (`rearWing`, `rearWing.legs`) is under `hatch` on the hatchbacks and vans and under `engineCover` on the Retro Coupe (its wing stands on the rear engine's lid); on the Roadster and the Gullwing Coupe it stands on the fixed tail behind the engine cover, under no part; on the Kei Truck (the cab roof's back edge), the Micro Van and the Kei 4x4 (the roof's back edge, over their side-hung doors) it stands on the roof, under no part. On every body the wing's damage stages are the `boot` part's (Cars: Damage). Pop-up headlights are lamp boxes under the node `lamps`: each box's lid (`lid.head.*`), its dark inside (`lid.head.*.under`), its lamp (`light.head.right`, `light.head.left`) and the lamp's glass (`lens.head.*`). With the node as saved the boxes are down: the lids lie flush in the bonnet and the lamps are inside the body. Turn `lamps` by its `openAngle` and each box rises out of the bonnet with its lamp upright on its front face (on the Kei Truck and the Kei Van, which have no bonnet, the box swings out of the nose instead; their `openAngle` is larger). In `gameData.lights` a pop-up's `head` lamp is listed as it is with the boxes up (`position`, `direction` straight ahead) and carries `behind: 'lamps'`: raise the node before lighting it. The box's pieces that are inside the body while it is down (`lid.head.*.under`, `lid.head.*.box`, `light.head.*`, `lens.head.*`) carry `extras.showsWith: 'lamps'`: a renderer with no depth buffer should not draw them until `lamps` is turned (the creator does not). The indicators (`light.head.*.ind`) stay on the nose, in sight boxes down or up, and have no `behind`. Whether the lamps go up with the lights, at night or on a switch is the game's choice. Checked on every body by `packages/car_kit/test/lids_test.dart` |
 | Measured box | `CarModel.bounds` (in code) is the box round the car as built and shut, bumper to bumper, without door mirrors or bolted-on parts (a bull bar, a wing); every body is the same kei class, so every stock car is 3.395 m long and only the heights differ, and a longer bumper makes it longer. The file's own `bounds` (see Size) is the box round every triangle in it |
 | Wheels | at their hubs, `extras: {wheel: true, axis: 'X', steer, radius, width, drive, tyre, tread}` (front wheels steer; `radius`: the tyre's, `width`: its width along the axle, metres; `drive`: the engine drives it; `tyre`: the Car Creator's tyre, `tread`: its tread id, which skid marks it leaves, see Skid marks); each wheel also has its flat and bare-rim states, hidden unless the design shows them (Cars: Tyres); a steered calliper `extras: {steer: true}` |
 | Seats | an empty node a seat, `seat_<id>` (`seat_front.right`...), at the hip spot; extras: `attach: 'seat'`, `seat`, `driver`, `row`, `halfWidth`, `cushionY`, `recline`, `maxRecline`, `maxDrop`, `slideForward` / `slideBack` (the driver's seat only), `cushion` / `back` (the seat's piece nodes), `reclineAxis` (the backrest turns about it), `tallestFits`, `shortestDrives` (the driver's) |
@@ -1918,8 +1985,9 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   `intake`, `powerClass`, `powerKw`, `soundClass`, `exhaust`, the bay's
   box `bay: {min, max}`), `mass` (estimates: `kerbKg`, `centre`,
   `frontShare`), `lights` (each lamp: `kind`, its `node` and `litNode`,
-  `side`, `position`, `direction`, `color`; a tail lamp is listed as
-  `tail` and `brake`; a pop-up head lamp also `behind:
+  `side`, `position`, `direction` (the way its glass faces), `color`,
+  `beam` and a headlamp's `highBeam` (the light it throws: Lamp beams,
+  below); a tail lamp is listed as `tail` and `brake`; a pop-up head lamp also `behind:
   "lamps"`, Cars: Whole fronts), `glow` (`underglow`, `dash`, `color`),
   `livery` (its kind, colours, race number, plates, wear, dirt),
   `tyres` (`kind`, `tread`: its tread id (see Skid marks), `widthMm`,
@@ -2017,6 +2085,43 @@ alone). The Locker gets the model tagged `car` and its body. Also:
   can draw darker than the same lamp switched off; a game that wants
   tails never darker than off draws the brighter of the two (the lit
   node over the sunlit lens) — its choice.
+- **Lamp beams.** Every entry of `gameData.lights` whose lamp shines out
+  of the car has `beam`, the spotlight a game puts at its `position`; a
+  headlamp has `highBeam` too, used instead while its high beam is on.
+  The dials, the dash glow and a taxi's meter have none; a wrecked lamp's
+  is `null`. The entries stand on the lamp's own `node`: a game that
+  opens or breaks a part finds the lamp again by it. Suggestions: a game
+  turns them up or down, or lights only the head lamps.
+
+  | Key | What |
+  |-----|------|
+  | `colour` | `#RRGGBB`, the lamp's (yellow under yellow covers) |
+  | `range` | how far it reaches, metres |
+  | `inner`, `cone` | degrees from the beam's middle: full to `inner`, faded to nothing at `cone`; 180 is all round (a roof sign, a beacon): a point light |
+  | `strength` | how strong, as engine3d's `SpotLight.intensity` (a headlamp 0.6 of it under smoked covers). Another engine scales them all by one number of its own. An area's night is baked dark into its colours and a lamp multiplies those, so in a night area divide by the area's `light.onThings.strength`: a road fully lit then has its day's colours |
+  | `direction` | where it is aimed, in the car's axes: along the road and dipped, however the glass is raked |
+  | `width` | how wide the lamp is, metres: a bar across the car looks better as two or three lights along it, each a share of the strength |
+
+  | Lamp | range | inner, cone | strength |
+  |------|-------|-------------|----------|
+  | headlamp, low / high beam | 28 / 55 | 14, 24 / 12, 20 | 1.6 / 2.8 |
+  | `high` (its own high-beam lamp) | 60 | 9, 16 | 2.8 |
+  | halo rings, daytime strips, a nose strip | 5 | 45, 75 | 0.35 |
+  | fog lamps / rally pods | 14 / 50 | 28, 42 / 10, 18 | 1.6 / 3 |
+  | roof lamps | 55 | 12, 22 | 3 |
+  | indicators | 4 | 45, 75 | 0.6 |
+  | tail / brake | 3 / 6 | 40, 70 | 0.3 / 0.8 |
+  | reverse | 8 | 30, 50 | 0.8 |
+  | underglow (straight down) | 1.6 | 60, 80 | 0.8 |
+  | roof sign / beacon (all round) | 3 / 14 | 180 | 0.4 / 1 |
+
+  Light a road's beams by the pixel: its triangles are long, and lit at
+  their corners alone a beam falls between them. A spotlight without
+  shadows shines through the car in front, so on a full grid light the
+  beams of the player's car and of those with an open road ahead.
+
+  Read back from the files on every body with every lamp option:
+  `packages/car_kit/test/lamp_beam_test.dart`.
 - `fire`: where fires sit on the car (`seats`: the engine, the dash, the
   front, the tank's leaks, the cabin floor, every window, every wheel
   arch), in fire-rig seat space (Cars: Fire seats).
@@ -3217,9 +3322,9 @@ data read back from the `.glb`). Review sheet:
 
 ### Cars: Parts that come off
 
-`extras.racing.breakOff` lists the pieces a wreck can throw off the car,
+`extras.racing.breakOff.pieces` lists the pieces a wreck can throw off the car,
 each its own nodes in the file, so a game tears them off and throws them
-as bodies of their own (master list 10l):
+as bodies of their own (master list 10l; `breakOff.how` says it in short):
 
 | key | meaning |
 |---|---|
@@ -4029,7 +4134,7 @@ A game opens it by turning that node from `0` (shut) to `openAngleDeg`.
 
 | Key | What |
 |-----|------|
-| `kind` | `treasure`, `trunk`, `coffer`, `crate`, `barrel` |
+| `itemKind` | `treasure`, `trunk`, `coffer`, `crate`, `barrel` |
 | `use` | `container` |
 | `lidShape`, `body`, `trim`, `metal`, `wear` | `dome`/`flat`; `wood`, `oldWood`, `painted`, `steel`; `none`, `bands`, `corners`, `both`; `iron`, `polished`, `rusty`; 0..1 |
 | `state` | `closed`, `ajar`, `open` (as exported) |
@@ -4321,9 +4426,10 @@ and each named point as `[x, y, z]`, also an empty node of that name.
 Sizes are real ones. The values below are those the ready-made items
 have; a design can use the Item Creator's other options.
 
-In the families marked *, and in chests, the game data's own `kind` takes
-the place of the file's (`item`, and `item.game` in the sidecar): tell an
-item by its `family`.
+Every item's file has `kind` `item` (its sidecar `item.game`); what sort
+it is, is its `family`, and in chests, spike balls, orbs and desk toys its
+`itemKind`. (Files exported before 2026-12-26 have that word in `kind`:
+export them again.)
 
 **Books** (`family: book`) stand upright, front cover toward +Z. Nodes:
 `cover`, `pages`, and when it has them `spine`, `ribbon`, `bands`,
@@ -4355,13 +4461,13 @@ shelf.
 | `label`, `handlingIcons`, `marker`, `wear` | what is on it; `marker` is a word or null; 0..1 |
 | `widthMm`, `heightMm`, `depthMm` | the box, flaps not counted |
 
-**Spike balls and bombs*** (`family: spikeball`). Nodes: `ball`,
+**Spike balls and bombs** (`family: spikeball`). Nodes: `ball`,
 `spikes`, `fitting`. Points: `top`, `bottom`, `middle`, and by its
 fitting `fuseTip`, `pinRing`, `chainEnd`, `grip`, `haftEnd`.
 
 | Key | What |
 |-----|------|
-| `kind` | `toy`, `sensory`, `bomb`, `grenade`, `mine`, `mace` |
+| `itemKind` | `toy`, `sensory`, `bomb`, `grenade`, `mine`, `mace` |
 | `use` | `toy`, `bomb`, `grenade`, `mine`, `mace` |
 | `throwable`, `explosive`, `contactFuse`, `lit`, `bounces`, `sharp`, `soft` | true or false. `lit`: it has a fuse, burning at `fuseTip` |
 | `spikes`, `spikeType` | how many; `cup`, `ribbed`, `peg`, `horn`, `prong` (null: none) |
@@ -4369,7 +4475,7 @@ fitting `fuseTip`, `pinRing`, `chainEnd`, `grip`, `haftEnd`.
 | `body`, `finish`, `wear` | how it looks; 0..1 |
 | `diameterMm`, `sizeMm`, `weightKg` | the ball; the whole of it; a hint |
 
-**Orbs*** (`family: orb`): marbles, bouncy balls, XP orbs, crystal balls,
+**Orbs** (`family: orb`): marbles, bouncy balls, XP orbs, crystal balls,
 pearls, shots and beads. Nodes, as it has them: `glass`, `body`, `core`,
 `vane`, `ribbons`, `coat`, `halo`, `stand`, `jar`, `bowl`, `lid`, `pile`.
 Points: `top`, `bottom`, `middle`, and `seat` (on a stand) or `opening`
@@ -4377,7 +4483,7 @@ Points: `top`, `bottom`, `middle`, and `seat` (on a stand) or `opening`
 
 | Key | What |
 |-----|------|
-| `kind` | `marble`, `shooter`, `bouncy`, `xp`, `gem`, `crystal`, `eye`, `pearl`, `shot`, `bead` |
+| `itemKind` | `marble`, `shooter`, `bouncy`, `xp`, `gem`, `crystal`, `eye`, `pearl`, `shot`, `bead` |
 | `use` | `marble`, `toy`, `xp`, `gem`, `decor`, `eye`, `treasure`, `projectile`, `bead` |
 | `throwable`, `rolls`, `bounces` | true or false |
 | `glow`, `glowColor` | whether it glows, and its colour (`#rrggbb` or null) |
@@ -4398,7 +4504,7 @@ Points: `top`, `bottom`, `middle`, and `seat` (on a stand) or `opening`
 | `underside`, `stem`, `ring`, `pattern`, `drips`, `veil` | how it looks |
 | `heightMm`, `capMm` | the group's height; the first cap's width |
 
-**Desk toys*** (`family: desk`): `kind` `rayGun`, `use` `decor`,
+**Desk toys** (`family: desk`): `itemKind` `rayGun`, `use` `decor`,
 `usable` false, `restsOn` `side` (it lies on its side), `colourway`,
 `lengthMm`. Nodes: `rayGun`, `glass`. Points: `top`, `bottom`, `middle`.
 
@@ -6124,7 +6230,7 @@ How a game uses it:
 The room on screen goes out as changed in the creator when it still has
 every door and deck the place goes through (room_kit's
 `RoomBuilding.withRoom`); the others as made. Sizes: a dungeon about
-3 MB, Sunny Court (30 rooms) about 35 MB. Checked by
+3 MB, Sunny Court (30 rooms) about 26 MB. Checked by
 `apps/character_creator/test/place_export_test.dart`: a dungeon exported
 and read back from its files alone (the join file, every room's design
 and model loaded, both ends of every link a door or deck that exists,
@@ -6142,6 +6248,7 @@ with a controller.
 | Decks | `deck_<id>` (its `_top` in the floor material, `_slab` (a solid ledge: `_rock`, its sides down to the floor and its lip in the `walls` material, or `ledge:<finish>` when it has a `finish` of its own: that picture is in the file under the same name), `_build`: columns, parapet, stairs and ramps), `extras`: `deck`, `level` (1), `cells` (x, z, width, depth), `height`, `top` (two corners [x, y, z]), `slab`, `solid` (a solid ledge only), `parapet` (its height: a solid ledge's `lip`), `columns` (cells), `stairs` (each `id`, `kind`, `side`, `cells` (floor cells it covers), `width`, `length`, `height`, `steps`, `stepRise`, `stepRun` (stairs) or `slope` (ramp), `down` (the way down, [x, y, z]), `bottom` and `top` (where its middle meets the floor and the deck: walk between them)) |
 | Objects | one node each (`obj_<id>`) placed and turned, `extras`: `object` (type), `id`, `label`, `cell`, `footprint`, `turn`, `standsOn`, `tags`, `logic` (each tag in full, object space: a light's `glow` point, `colour`, `range`; a seat's `spots` with `at` and `facing`; a surface's `top`; a container's moving `part`; a trigger's `kind` and `when: use`; a readable's `kind`; what breaks: `breaks` `{kind, speed, blast}`, see Track kit), `state` (its value), `states` (the values it can take), `flags`, `links` (each `{target, action, node}`: `node` is the target's node name, `obj_<id>` or `door_<id>`), `contents` (on everything that holds things, `[]` when empty), `text` |
 | Items | an Item Creator item in the room: `obj_<id>` as above, `extras`: `object: 'item'`, `id`, `label` (the item's name), `family`, `cell`, `footprint`, `turn`, `standsOn`, `tags` (`[]`), `item` (its whole design: the Item Creator loads it back), `game` (what a game needs of it, as in the item's own `.item.json`: a chest's `lid` node, pivot, axis and angles, its `lock`, `loot` spot and room, `points`...; points in the item's own space) and `itemOrigin` ([x, y, z]: where the item's own origin sits in this node, so `game` points + `itemOrigin` = node space); its pieces (a chest's lid turned as its state shows) are child nodes named as in the item's own .glb, standing on the object's feet, the middle of their box over the node, facing +Z before its `turn`; materials `item.<how>:<id>` (`how`: `solid`, `body`, `liquid`, `smoke`, `gem`; see-through ones blended as in the item's .glb, frosted plastic at 0.7, with the same `extras.clear`: `tint`, `cover`, `edge`, `shine`, and `glow` when it glows) on one picture `item:<id>` (256 px × the look's scale, its light already in `COLOR_0`) |
+| Shared lists | meshes that are copies of each other (every tyre of a stack) point at the same `accessors`: a list equal byte for byte is in the file once. Each mesh and node is still its own; a game that changes a mesh's vertices or colours in place copies that list first (`packages/room_kit/test/shared_lists_test.dart`) |
 | Moving parts | child nodes on their pivots (`<id>_lid`, `_doors`, `_drawer`), `extras`: `moves`, and `openAngle` + `axis` or `slide`; a ride's parts nest in the part they ride on (see Rides) |
 | Doors | `door_<id>` on its hinge, `extras`: `opening`, `tags: ['door']`, `state` (`closed`, `open`, `locked`; a shutter `half` too), `states`, `flags` (`{open}`; a shutter `{lift}`), `door: {width, height, swing, hinge, openAngle, axis}` |
 | Tracks | `track_<id>` (a group) holding `track_<id>_surface_<material>` (flat, layer -1) and `track_<id>_surface_raised_<material>` (ramps, banks, jumps: layer 0), `track_<id>_paint...` (kerbs, edge lines: laid in the surface, `inRoad: true`, see Streets), `track_<id>_lines` (start/finish line and grid boxes, layer -1), `track_<id>_boost_<piece>` (the pads, unlit `glow`), `track_<id>_barriers_<material>` (a guardrail's and a concrete wall's lengths mitred where they meet: no gap on a curve; the rail's steel tile runs on along it, a quarter metre a repeat) and `track_<id>_gantry`; each `extras`: `track`, `trackPart`. The game data is in the file extras `tracks` (see Track kit) |
@@ -6215,7 +6322,7 @@ the time it was exported at, and every time in order of its hour, each
 `{name: dawn|day|dusk|night, hour (6, 12, 18.5, 22: a suggestion; the
 game's clock decides), sky, horizon, glow, glowTurn, glowHeight,
 fadeHeight (as skyFade), fog, ambient, sun (the light's colours, as
-baked), night (0..1: how much night, the pools' strength), lightsOn
+baked), onThings (the light for what a game adds: Light on added things), night (0..1: how much night, the pools' strength), lightsOn
 (lamps, lights and lit windows on), file}` where `file` is the suffix of
 that time's .glb beside this one (`.dusk.glb`; empty for this file).
 Whether the lamps are still on at dawn is the game's choice, so dawn
@@ -6357,7 +6464,7 @@ difference you can see in it).
 | `blend`, `filter` | straight alpha laid over the ground; nearest |
 | `types`, `treads` | as above |
 | `grounds` | each ground finish in the room → its set (or `null`) |
-| `materials` | each ground material in the file → its set: `floor`, `ground:<finish>`, `street:*` (road paint: `rubber`, under snow `slush`) |
+| `materials` | each ground material in the file → its set: `floor`, `ground:<finish>`, `street:*` (road paint: `rubber`, under snow `slush`). A ground's wet and lamp-lit looks (`~wet`, `~lit`) take the same set as the ground dry |
 | `terrain` | (an outdoor terrain) `grounds` (base first, then the painted ones), `sets` (each one's set), `grid` (one string a row of points, back to front, one digit a point left to right: the index in `grounds` of the ground painted heaviest there; points as the file's `extras.terrain`: `spacing`, `origin`) |
 | `sets` | each set used: `label`, `note`, `suffix` (`.skid_<set>.png`: the picture beside the file), `size` [w, h], `strip` (px across a mark: the tyre plus what it pushes aside), `tyre` [from, to] (where the tyre itself runs in the strip), `widthPerTyreWidth` (strip / tyre), `marks`, `rects` (tread → type → `start`, `middle`, `end`: [x, y, w, h] in the picture) |
 
@@ -7336,6 +7443,34 @@ node with `extras.shadow`; nothing else depends on them.
 
 Checked by `packages/room_kit/test/shadow_test.dart`.
 
+### Light on added things: `onThings`
+
+What a game puts on the cars, people and items it adds to an outdoor
+area, so they are lit as the area is. It is worked out from the very
+light the area is baked with at that time (snow on the ground included),
+over the day's. In the file extras `light.onThings` for the file's own
+light (with or without a time of day set; `light` also has `ambient`,
+`sun` and `sunDirection`, the light baked into the area), and in every
+`timeOfDay.looks[]` entry for that time.
+
+| Key | Value |
+|-----|-------|
+| `multiply` | #RRGGBB: multiply a thing's own colours by it, and it stands in the area's light. By day #FFFFFF |
+| `tint`, `strength` | the same in two parts: the colour with its brightest channel full, and how strong (0..1): `multiply` = `tint` x `strength`. For a game that wants the night's colour but its own brightness, or the other way round |
+| `from` | `sun` or `moon`: whichever is the brighter in that time's sky |
+| `turn`, `height` | where it stands, degrees (as `skyThings`: round from the area's back, clockwise from above; over the horizon) |
+| `direction` | the way its light goes, `[x, y, z]`, from it down to the area: a directional light's direction |
+| `colour` | the directional light's colour |
+
+Two ways to use it, the game picks: **multiply** (flat, as the area's own
+look is: nothing else to do), or **light** things with a directional light
+(`direction`, `colour`) and the time's `ambient`, on lit materials.
+Between two times, mix the numbers as the sky and fog. The area's own
+shading is baked from `light.sunDirection` at every time, so that its
+files blend; `direction` follows the sun or moon seen in the sky. Checked
+by `packages/room_kit/test/thing_light_test.dart` (every ready-made
+outdoor area, read back from the file).
+
 ### The sky: `area_sky`
 
 Every outdoor area has a sky over it (`packages/room_kit/lib/src/sky_build.dart`):
@@ -7590,7 +7725,7 @@ is added to the folder's name rather than writing into another).
   weapons/<name> icon.png, items/<name> icon.png   (when "Inventory icons" is ticked: on as made)
   characters/<name> - carried <slot> icon.png      (the same, for each weapon a character carries)
   portraits/<name>/<emotion>.png                (when "Portraits" is ticked)
-  effects/<effect>.png, <effect>.vfx.json       (when "Every effect" is ticked)
+  effects/<effect>.png, <effect>.vfx.json       (those its characters' clips and its cars name; all when "Every effect" is ticked)
   fit_profiles/racing.json                      (when it holds a character or a car: Fit markers)
   paint_marks/paint_marks.json and its pictures (when it holds a paintbrush: Paint marks)
   energy/energy_attacks.json and the pieces     (when it holds a character, or "Every effect" is ticked: Energy attacks)
@@ -7627,7 +7762,7 @@ Each entry of `things`:
 | Key | Value |
 |-----|-------|
 | `name` | its name in the Locker |
-| `kind` | the file's `extras.kind` (`character`, `monster`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`), or `equip_set` or `effect` (below). For chests, spike balls and bombs, orbs and desk toys it is the item's own `kind` instead (`treasure`, `bomb`, `marble`, `rayGun`...): find items by `file` starting with `items/`, and what sort by `family` |
+| `kind` | the file's `extras.kind` (`character`, `monster`, `weapon`, `ride`, `room`, `item`, `vehicle`, `car`), or `equip_set` or `effect` (below). |
 | `file` | the .glb, relative to the pack (`/`-separated) |
 | `bytes` | the .glb's size in bytes |
 | `icon` | (weapons and items, when "Inventory icons" is ticked) `{file, size, bytes}`: its inventory icon beside it (`<name> icon.png`), a square PNG `size` pixels a side (128), transparent background: the picture the Weapon and Item Creators' "Make inventory icon" draws (the thing alone, filling 90% of the square, in the pack's look; halves cleanly to 64, 32 and 16). The same key as an equip set's items carry. `iconError` instead if it could not be drawn |
@@ -7636,8 +7771,6 @@ Each entry of `things`:
 | `props` | (characters, when its clips hold a prop) `[{file, bytes}]`: each held prop's own .glb beside the character, the files "Export 3D model with props" writes (the potion bottle...) |
 | `carried` | (characters carrying gear) `[{slot, file, bytes}]`, `slot` = `rightHand`, `leftArm` (shield) or `leftHand`: each weapon's own .glb, the weapon creator's file, so a game that does not read the character's `design` has the gear to attach at the character's attach points; with "Inventory icons" ticked each also has `icon` (`{file, size, bytes}`: `<name> - carried <slot> icon.png`) |
 | `skidMarks` | (rooms) `[{slot, file, bytes}]`, `slot` = the set (`rubber`, `turf`...): each skid marks picture its grounds take (see Skid marks) |
-| `timesOfDay` | (rooms with other times of day) their .glb files (see `timesOfDay`, Room) |
-
 | `timesOfDay` | (outdoor areas set to a time of day) `[{slot, file, bytes}]`, `slot` = the time's id (`dawn`, `day`, `dusk`, `night`, and `dawn.lightsoff`: dawn with its lamps off, when the area has lights): the area's own .glb at each other time, beside the room's (its .glb's `extras.timeOfDay` says what each one is) |
 | `cars` | (rooms with a car standing in them) `[{slot, file, bytes}]`, `slot` = the object's id: each car's own .glb beside the room's (see Cars standing in a room) |
 | `portraits` | (characters, when ticked) `[{emotion, file, bytes}]`: the face pictures, one PNG (256 px, transparent) for each basic emotion |
@@ -7647,8 +7780,10 @@ Each entry of `things`:
 An equip set (the Game pack's "Equip sets": a character ticked there,
 its outfits every character in the pack; see Equip set) is listed after
 the things: `name`, `kind` (`equip_set`), `file` (its `equip.json`),
-`bytes`, `look`, `body` (its bare body's .glb), `items` (how many) and
-`files` (every file of the set, path: bytes).
+`bytes`, `look`, `body` (its bare body's .glb), `items` (how many),
+`slots` (how many in each slot: 0 says the set has nothing for it),
+`outfits` (`[{name, items}]`: how many each outfit wears), `skipped` (as
+in its `equip.json`) and `files` (every file of the set, path: bytes).
 
 A whole place (the Game pack's "Whole places": Sunny Court or a dungeon
 ticked; see Whole places) is listed after the effects as a thing of
@@ -7659,7 +7794,11 @@ ticked; see Whole places) is listed after the effects as a thing of
 thing has them) and `files` (every file of the place, path: bytes). The
 ready places need nothing saved to the Locker.
 
-Effects (every library effect and emote, when ticked) are listed as things
+Effects (every library effect and emote, when ticked; always the ones the
+`events` of a packed character's clips name, and those a summon goes on
+to: `summon_rise`, `summon_portal`, `summon_gather`, `summon_swirl`,
+`summon_materialise`; and with a car every racing and fire effect, with
+the rigs its seats take) are listed as things
 of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
 `sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
 as the Effects page writes them, as authored (untinted, not voxel), and

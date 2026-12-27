@@ -5,6 +5,10 @@
 /// light changes.
 library;
 
+import 'dart:math' as math;
+
+import 'package:engine3d/engine3d.dart' show Vector3;
+
 import 'design.dart';
 
 /// T of [values] named [name] ([values]' first if none is).
@@ -162,6 +166,100 @@ class CarLamp {
 
   @override
   String toString() => 'CarLamp(${kind.name}, $side)';
+}
+
+/// The light a lamp throws on the world round it, for a game's spotlight
+/// (or its point light, all round): how far, how wide, how strong and
+/// how far it dips under level. Suggestions, on the scale of engine3d's
+/// `SpotLight` and a room's lights: a game turns them up or down.
+class LampBeam {
+  const LampBeam(
+    this.range,
+    this.inner,
+    this.cone, {
+    this.strength = 1,
+    this.dip = 0,
+  });
+
+  /// Metres it reaches.
+  final double range;
+
+  /// Degrees from its middle: whole to [inner], fading to nothing at
+  /// [cone] (180: all round).
+  final double inner, cone;
+  final double strength;
+
+  /// Degrees under level it is aimed.
+  final double dip;
+
+  /// The beam of the lamp piece [name], a [kind] lamp ([brake]: a tail
+  /// lamp on the brakes; [main]: a headlamp on high beam). Null: it
+  /// lights nothing outside the car (its dials, its meter).
+  static LampBeam? of(
+    LampKind kind,
+    String name, {
+    bool brake = false,
+    bool main = false,
+  }) {
+    final part = name.split('.').elementAtOrNull(1);
+    return switch (kind) {
+      // (Diodes, a halo ring, a strip across the nose: a soft glow.)
+      LampKind.head when part != 'head' => const LampBeam(
+        5,
+        45,
+        75,
+        strength: 0.35,
+        dip: 10,
+      ),
+      LampKind.head when main => const LampBeam(
+        55,
+        12,
+        20,
+        strength: 2.8,
+        dip: 2,
+      ),
+      // (Strong: it meets a flat road at a graze, where little shows.)
+      LampKind.head => const LampBeam(28, 14, 24, strength: 1.6, dip: 5),
+      LampKind.high => const LampBeam(60, 9, 16, strength: 2.8, dip: 1.5),
+      LampKind.indicator => const LampBeam(4, 45, 75, strength: 0.6, dip: 10),
+      LampKind.tail when brake => const LampBeam(
+        6,
+        40,
+        70,
+        strength: 0.8,
+        dip: 10,
+      ),
+      LampKind.tail => const LampBeam(3, 40, 70, strength: 0.3, dip: 10),
+      LampKind.reverse => const LampBeam(8, 30, 50, strength: 0.8, dip: 15),
+      // (Rally pods are driving lamps: far and narrow.)
+      LampKind.fog when part == 'pods' => const LampBeam(
+        50,
+        10,
+        18,
+        strength: 3,
+        dip: 3,
+      ),
+      LampKind.fog => const LampBeam(14, 28, 42, strength: 1.6, dip: 9),
+      LampKind.roof => const LampBeam(55, 12, 22, strength: 3, dip: 6),
+      LampKind.glow => const LampBeam(1.6, 60, 80, strength: 0.8, dip: 90),
+      LampKind.sign => const LampBeam(3, 180, 180, strength: 0.4),
+      LampKind.beacon => const LampBeam(14, 180, 180),
+      LampKind.dash || LampKind.dashGlow || LampKind.meter => null,
+    };
+  }
+
+  /// Which way it is aimed, for a lamp whose face looks along [face]: a
+  /// lamp is set level in its housing however its glass is raked, so
+  /// straight out the way it faces along the ground, [dip] degrees down;
+  /// [ahead]: along the car (the model's x), not off to a side.
+  Vector3 aim(Vector3 face, {bool ahead = false}) {
+    if (dip >= 90) return Vector3(0, -1, 0);
+    var flat = Vector3(face.x, 0, ahead ? 0 : face.z);
+    if (flat.length < 1e-3) flat = Vector3(face.x < 0 ? -1 : 1, 0, 0);
+    flat.normalize();
+    final a = dip * math.pi / 180;
+    return flat * math.cos(a) + Vector3(0, -math.sin(a), 0);
+  }
 }
 
 /// How bright a lamp is: off (its unlit look), or lit at a level (the

@@ -1434,7 +1434,9 @@ Categories and pages:
 - **Lights**: Lamps (headlights, covers, fog lamps, taillights) and Glow
   (underglow, dash glow, glow colour). Lit, a tail lamp is a deeper,
   brighter red than unlit (never pink), on every taillight style; an LED
-  bar's points are a deep red until lit.
+  bar's points are a deep red until lit. The exported car says what light
+  every lamp throws (colour, how far, how wide, where it is aimed), so in
+  a game the headlamps light the road, on low and high beam.
   Six headlights are whole new corners of the nose rather than lamps in
   the stock holes, on every body: **Round eyes** (one big round lamp in
   a deep chrome bezel, a round amber indicator by it), **Frog eyes**
@@ -2157,7 +2159,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
     `.night.glb`), the same meshes in each so a game can blend between
     them while its own clock runs (see EXPORTS.md). Whether lamps are
     still on at dawn is left to the game: dawn comes both ways, with
-    them on and with them off (`.dawn.lightsoff.glb`).
+    them on and with them off (`.dawn.lightsoff.glb`). Each file also says
+    what light a game puts on the cars, people and items it adds, so
+    nothing glows at night (its tint, its strength, and where the sun or
+    moon shines from).
 - **Race tracks** (outdoors, up to 4; the Track kit): **Add a track** lays
   a small oval in the middle of the area. A track is pieces laid end to
   end from its start line; each piece starts where the last one ends.
@@ -3294,7 +3299,7 @@ Ruin, Old Drain or Rust Works. You get one folder named after it with:
 
 If you changed the room on screen (and kept its doors), it goes out as
 you changed it; the other rooms go out as made. A dungeon is about 3 MB,
-Sunny Court about 35 MB. Where it goes: Windows and Linux:
+Sunny Court about 26 MB. Where it goes: Windows and Linux:
 `Documents/Character Creator/<place>`; Android: `Asset Locker/Places/<place>`.
 The Game pack (section 15) can take whole places too.
 
@@ -4166,11 +4171,15 @@ things into one folder a game can load.
    buttons, prompts, numbers, icons, windows, bars: under 1 MB), and tick
    a **Racing HUD** style to get that style (about 2.5 MB each). They go in
    `ui/` with `ui.json` listing them (section 22). The racing HUD is a
-   style at a time because all ten together are 25 MB.
+   style at a time because all ten together are 25 MB; **RPG menus and
+   battle screens, every theme** and **Racing HUD, every style** tick the
+   lot at once.
    **Our fonts** puts all eight pixel fonts in `fonts/` (section 24; about
    1 MB).
    Also above the lists: **Every effect and emote** (the flipbook sheets and
-   their descriptions, and the energy attacks' pieces) and **Portraits of each character packed** (a face
+   their descriptions, and the energy attacks' pieces; the smoke and
+   summons a packed character's own moves use always come with it, and the
+   tyre smoke, sparks, boosts, fires and wrecks with a car) and **Portraits of each character packed** (a face
    picture for every basic emotion).
 2. Name the pack.
 3. **Make game pack**.
@@ -4396,8 +4405,9 @@ What you get, in a folder `<name> equip`:
   outfit wears.
 
 The same garment in the same colours from two characters is one item. A
-garment not made for the player's body type is left out (listed in
-`equip.json`). A top with a hood comes with its hood over each jacket
+garment cut for another body type only (Juno's, Kei's and Bo's first
+clothes) is replaced by the closest one that fits, in the same colours,
+and `equip.json` says which. A top with a hood comes with its hood over each jacket
 of the set, as a file of its own: under a jacket the game shows that in
 place of the top's own hood, over the jacket's collar. A jacket worn
 zipped is worn as the top, as in the creator: the game takes the top

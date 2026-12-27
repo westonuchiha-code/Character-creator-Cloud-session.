@@ -22,6 +22,7 @@ import 'dance_spacing_data.dart';
 import 'moves.dart';
 import 'moves_dance_data.dart';
 import 'moves_more.dart';
+import 'turns.dart' show anglesOfTurn;
 
 const danceBpm = 100.0;
 const danceBeat = 60 / danceBpm;
@@ -112,18 +113,7 @@ _Quat _quat((double, double, double) e) {
 }
 
 /// Euler angles in degrees (as [_quat] takes them) of a rotation.
-(double, double, double) _euler(_Quat q) {
-  final (w, x, y, z) = q;
-  const d = 180 / math.pi;
-  final m12 = 2 * (y * z - w * x);
-  final m02 = 2 * (x * z + w * y), m22 = 1 - 2 * (x * x + y * y);
-  final m10 = 2 * (x * y + w * z), m11 = 1 - 2 * (x * x + z * z);
-  return (
-    math.asin((-m12).clamp(-1.0, 1.0)) * d,
-    math.atan2(m02, m22) * d,
-    math.atan2(m10, m11) * d,
-  );
-}
+(double, double, double) _euler(_Quat q) => anglesOfTurn(q);
 
 /// The rotation halfway between [a] and [b] (Euler angles in degrees).
 (double, double, double) halfway(

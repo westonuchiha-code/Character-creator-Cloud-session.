@@ -658,7 +658,7 @@ Uint8List exportCarGlb(
     final lamp = carExports(p) ? p.lamp : null;
     final b = mesh.bounds;
     nodes.add({
-      'name': p.name,
+      'name': _nodeName(m, p),
       'mesh': meshes.length - 1,
       'translation': _v3(
         parent == null ? p.position : p.position - parent.$2.pivot,
@@ -1288,6 +1288,7 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
             ...l,
             'position': at(l['position']),
             'direction': at(l['direction']),
+            ..._beams(l, at),
             'litNode': '${l['node']}.lit',
             // (The part whose damage breaks it: at a stage, its node is
             // `<node>.<stage>`; wrecked, it is dark.)
@@ -1298,11 +1299,30 @@ Map<String, Object?> carGameDataFile(CarModel m, {bool damage = true}) {
             ...l,
             'position': at(l['position']),
             'direction': at(l['direction']),
+            // (A wrecked lamp is dark: it throws nothing.)
+            ..._beams(
+              l,
+              at,
+              dark:
+                  _lampAtStage(m, l['node'] as String, partOf)['litNode'] ==
+                  null,
+            ),
             ..._lampAtStage(m, l['node'] as String, partOf),
           },
     ],
   };
 }
+
+/// Lamp [l]'s beams in the file's space ([at]); [dark]: none.
+Map<String, Object?> _beams(
+  Map<String, Object?> l,
+  Object? Function(Object?) at, {
+  bool dark = false,
+}) => {
+  for (final k in ['beam', 'highBeam'])
+    if (l[k] case final Map<String, Object?> b)
+      k: dark ? null : {...b, 'direction': at(b['direction'])},
+};
 
 /// The node and lit node of the lamp piece [node] as [m]'s design shows
 /// it: at its part's stage (`<node>.<stage>`; wrecked: dark, no lit node).
@@ -1321,6 +1341,12 @@ Map<String, Object?> _lampAtStage(
   };
 }
 
+/// Piece [p]'s node in the file: its own name, or `<name>.panel` when a
+/// part that opens has that name (the panel of `door.right` stands under
+/// the node `door.right` at its hinge), so no two nodes share one.
+String _nodeName(CarModel m, CarPiece p) =>
+    m.movers.any((mv) => mv.id == p.name) ? '${p.name}.panel' : p.name;
+
 /// What the .glb carries of [m]'s damage (EXPORTS.md, Cars: Damage):
 /// every stage of every part, the stages the design does not show hidden;
 /// each stage's page.
@@ -1338,7 +1364,7 @@ class _DamageExport {
         final list = names[DamageStage.values[s].name] = <String>[];
         for (final p in pieces) {
           if (p.mesh.vertexCount == 0 || p.mesh.indices.isEmpty) continue;
-          list.add(p.name);
+          list.add(_nodeName(m, p));
           _of[p.name] = (part, s);
           if (s != now) {
             hidden.add(p);

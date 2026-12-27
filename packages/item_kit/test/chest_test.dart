@@ -134,7 +134,7 @@ void main() {
       final side = jsonDecode(itemSidecar(m)) as Map;
       for (final j in [extras, itemGameJson(m), side]) {
         expect(j['family'], 'chest', reason: d.name);
-        expect(j['kind'], d.part('chestType'));
+        expect(j['itemKind'], d.part('chestType'));
         expect(j['use'], 'container');
         expect(j['state'], d.part('chestState'));
         expect(j['contents'], d.part('chestLoot'));

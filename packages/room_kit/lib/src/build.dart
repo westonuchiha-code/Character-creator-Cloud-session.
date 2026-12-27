@@ -363,6 +363,8 @@ RoomModel buildRoomModel(
             ])
               round4(v),
           ],
+          // (What a game puts on the things it adds.)
+          'onThings': thingLightJson(d),
         },
     },
   );
