@@ -846,7 +846,7 @@ VfxEffect _scrape(
 /// Sparks off a body or a skid plate dragged along the road, from the
 /// side, light to heavy: a long low sheet from a glowing line. Additive,
 /// aimed (180: thrown back), the pivot on the middle of the dragging
-/// edge, the road the frame's foot.
+/// edge, the road the drawing's foot.
 final scrapeSparks = [
   _scrape(
     'scrape_sparks_light',

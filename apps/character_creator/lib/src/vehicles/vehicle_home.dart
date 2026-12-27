@@ -20,7 +20,8 @@ class VehicleSession {
   bool lookRead = false;
 
   /// The id of the save the vehicle was loaded from (or last saved as).
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   VehicleLibrary? library;
   VehicleFactory? factory;
   VehicleThumbs? thumbs;
@@ -166,7 +167,7 @@ class VehicleHomeState extends State<VehicleHome>
 
   void _randomise({bool all = false}) {
     ctl.randomise(all ? null : category.area);
-    if (all) s.savedId = null;
+    if (all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -275,7 +276,7 @@ class VehicleHomeState extends State<VehicleHome>
     return bytes?.buffer.asUint8List();
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final was = ctl.design.name.trim();
     final name = await askSaveName(
@@ -310,7 +311,7 @@ class VehicleHomeState extends State<VehicleHome>
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -320,13 +321,15 @@ class VehicleHomeState extends State<VehicleHome>
       context,
       locker,
       pad: inputMode == InputMode.pad ? padKind : null,
+      kinds: const {VehicleDesign.kind},
     );
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
-    if (isVehicleBytes(bytes)) {
-      ctl.load(vehicleFromBytes(bytes));
-      s.savedId = null;
+    final d = readDesign(bytes, vehicleFromBytes);
+    if (d != null) {
+      ctl.load(d);
+      ctl.startSlot();
       sfx.play(Blip.select);
     } else {
       _snack('"${info.name}" is not a vehicle');
@@ -352,16 +355,22 @@ class VehicleHomeState extends State<VehicleHome>
           selected: on,
         ),
     ], empty: 'No ready-made vehicles.');
-    final own = LoadTab('My vehicles ${saved.length}', [
-      for (final r in saved)
-        LoadTile(
-          r.name,
-          (r, true),
-          icon: Icons.directions_car,
-          art: () => art(r),
-          selected: sameVehicle(d, r),
-        ),
-    ], empty: 'No vehicles saved yet: Save is in this menu.');
+    final own = LoadTab(
+      'My vehicles',
+      [
+        for (final r in saved)
+          LoadTile(
+            r.name,
+            (r, true),
+            icon: Icons.directions_car,
+            art: () => art(r),
+            selected: sameVehicle(d, r),
+            delete: () => s.library!.delete(r),
+          ),
+      ],
+      empty: 'No vehicles saved yet: Save is in this menu.',
+      counted: true,
+    );
     final pick = await showLoad<(VehicleDesign, bool)>(
       context,
       title: mine ? 'MY SAVES' : 'LOAD',
@@ -371,14 +380,14 @@ class VehicleHomeState extends State<VehicleHome>
     if (pick == null || !mounted) return;
     final (r, isSaved) = pick;
     ctl.set(r);
-    s.savedId = isSaved ? s.library?.savedIdOf(r) : null;
+    ctl.startSlot(isSaved ? s.library?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 
   /// The vehicle as a 3D model with its game data beside it
   /// (`<name>.glb` and `<name>.vehicle.json`); the model is kept in the
   /// Locker's Models too.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final job = (d.toJson(), s.look.index);
@@ -392,13 +401,7 @@ class VehicleHomeState extends State<VehicleHome>
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
-    );
-    await Exports.save(
-      services.exporter,
-      '$base.vehicle.json',
-      utf8.encode(side),
-      pad: inputMode == InputMode.pad,
-      mimeType: 'application/json',
+      companions: {'.vehicle.json': utf8.encode(side)},
     );
     final locker = services.locker;
     if (locker.ready) {
@@ -412,9 +415,9 @@ class VehicleHomeState extends State<VehicleHome>
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -438,7 +441,7 @@ class VehicleHomeState extends State<VehicleHome>
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(
@@ -533,6 +536,23 @@ class VehicleHomeState extends State<VehicleHome>
       case 'effects':
         await openEffects(
           context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      // (The suite's own tools: the same in every creator.)
+      case 'gameui':
+        await openGameUi(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'fonts':
+        await openFonts(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'gamepack':
+        await openGamePack(
+          context,
+          look: s.look,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
       case 'settings':

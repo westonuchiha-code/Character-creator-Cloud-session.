@@ -30,6 +30,7 @@ part 'cover_ornaments.dart';
 part 'cover_studio.dart';
 part 'mushroom_paint.dart';
 part 'orb_paint.dart';
+part 'plain_paint.dart';
 part 'spikeball_paint.dart';
 part 'treasure_paint.dart';
 
@@ -125,19 +126,44 @@ bool _dither(int x, int y, double t) =>
 
 /// A 3 by 5 pixel font (our own).
 const _font = <String, String>{
-  'A': '010101111101101', 'B': '110101110101110', 'C': '011100100100011',
-  'D': '110101101101110', 'E': '111100110100111', 'F': '111100110100100',
-  'G': '011100101101011', 'H': '101101111101101', 'I': '111010010010111',
-  'J': '001001001101010', 'K': '101101110101101', 'L': '100100100100111',
-  'M': '101111111101101', 'N': '110101101101101', 'O': '010101101101010',
-  'P': '110101110100100', 'Q': '010101101110011', 'R': '110101110101101',
-  'S': '011100010001110', 'T': '111010010010010', 'U': '101101101101111',
-  'V': '101101101101010', 'W': '101101111111101', 'X': '101101010101101',
-  'Y': '101101010010010', 'Z': '111001010100111', '1': '010110010010111',
-  '2': '110001010100111', '!': '010010010000010', ' ': '000000000000000',
-  '0': '111101101101111', '3': '111001011001111', '4': '101101111001001',
-  '5': '111100111001111', '6': '111100111101111', '7': '111001001010010',
-  '8': '111101111101111', '9': '111101111001111',
+  'A': '010101111101101',
+  'B': '110101110101110',
+  'C': '011100100100011',
+  'D': '110101101101110',
+  'E': '111100110100111',
+  'F': '111100110100100',
+  'G': '011100101101011',
+  'H': '101101111101101',
+  'I': '111010010010111',
+  'J': '001001001101010',
+  'K': '101101110101101',
+  'L': '100100100100111',
+  'M': '101111111101101',
+  'N': '110101101101101',
+  'O': '010101101101010',
+  'P': '110101110100100',
+  'Q': '010101101110011',
+  'R': '110101110101101',
+  'S': '011100010001110',
+  'T': '111010010010010',
+  'U': '101101101101111',
+  'V': '101101101101010',
+  'W': '101101111111101',
+  'X': '101101010101101',
+  'Y': '101101010010010',
+  'Z': '111001010100111',
+  '1': '010110010010111',
+  '2': '110001010100111',
+  '!': '010010010000010',
+  ' ': '000000000000000',
+  '0': '111101101101111',
+  '3': '111001011001111',
+  '4': '101101111001001',
+  '5': '111100111001111',
+  '6': '111100111101111',
+  '7': '111001001010010',
+  '8': '111101111101111',
+  '9': '111101111001111',
 };
 
 /// A page being painted, [w] texels square.
@@ -195,7 +221,10 @@ class _Page {
           var near = false;
           for (final (dx, dy) in const [(-1, 0), (1, 0), (0, -1), (0, 1)]) {
             final xx = x + dx, yy = y + dy;
-            if (xx >= 0 && yy >= 0 && xx < tw && yy < th &&
+            if (xx >= 0 &&
+                yy >= 0 &&
+                xx < tw &&
+                yy < th &&
                 on(xx ~/ pw, yy ~/ ph)) {
               near = true;
             }
@@ -211,8 +240,15 @@ class _Page {
 
 /// Paints [pattern] in [accent] over region [t] (already its ground);
 /// [aspect]: a texel's world width over its height.
-void _pattern(_Page p, Tex t, String pattern, int accent, double aspect,
-    {int seed = 1, int? accent2}) {
+void _pattern(
+  _Page p,
+  Tex t,
+  String pattern,
+  int accent,
+  double aspect, {
+  int seed = 1,
+  int? accent2,
+}) {
   final x0 = t.x.toInt(), y0 = t.y.toInt();
   final w = t.w.toInt(), h = t.h.toInt();
   // Texels across for a square of [s] texels tall.
@@ -242,9 +278,17 @@ void _pattern(_Page p, Tex t, String pattern, int accent, double aspect,
         for (var i = 0; i * sx < w + sx; i++) {
           final cx = i * sx + (j.isOdd ? sx / 2 : 0), cy = j * step + step / 2;
           for (var y = (cy - rr).floor(); y <= (cy + rr).ceil(); y++) {
-            for (var x = (cx - rr / aspect).floor(); x <= (cx + rr / aspect).ceil(); x++) {
+            for (
+              var x = (cx - rr / aspect).floor();
+              x <= (cx + rr / aspect).ceil();
+              x++
+            ) {
               final dx = (x - cx) * aspect, dy = y - cy;
-              if (dx * dx + dy * dy <= rr * rr && x >= 0 && x < w && y >= 0 && y < h) {
+              if (dx * dx + dy * dy <= rr * rr &&
+                  x >= 0 &&
+                  x < w &&
+                  y >= 0 &&
+                  y < h) {
                 p.set(x0 + x, y0 + y, accent);
               }
             }
@@ -275,12 +319,21 @@ void _pattern(_Page p, Tex t, String pattern, int accent, double aspect,
       final rr = step * 0.28;
       for (var j = 0; j * step < h; j++) {
         for (var i = 0; i * sx < w; i++) {
-          final cx = i * sx + (j.isOdd ? sx / 2 : sx / 4), cy = j * step + step / 2;
+          final cx = i * sx + (j.isOdd ? sx / 2 : sx / 4),
+              cy = j * step + step / 2;
           final c = (i + j).isEven ? accent : a2;
           for (var y = (cy - rr).floor(); y <= (cy + rr).ceil(); y++) {
-            for (var x = (cx - rr / aspect).floor(); x <= (cx + rr / aspect).ceil(); x++) {
+            for (
+              var x = (cx - rr / aspect).floor();
+              x <= (cx + rr / aspect).ceil();
+              x++
+            ) {
               final dx = (x - cx) * aspect, dy = y - cy;
-              if (dx * dx + dy * dy <= rr * rr && x >= 0 && x < w && y >= 0 && y < h) {
+              if (dx * dx + dy * dy <= rr * rr &&
+                  x >= 0 &&
+                  x < w &&
+                  y >= 0 &&
+                  y < h) {
                 final hl = dx < -rr * 0.2 && dy < -rr * 0.2;
                 p.set(x0 + x, y0 + y, hl ? mix(c, 0xFFFFFFFF, 0.5) : c);
               }
@@ -288,8 +341,16 @@ void _pattern(_Page p, Tex t, String pattern, int accent, double aspect,
           }
           // A leaf on top.
           for (var k = 0; k < across(rr * 0.8); k++) {
-            p.set(x0 + (cx + k).round(), y0 + (cy - rr - 1).round(), 0xFF48A040);
-            p.set(x0 + (cx + k).round(), y0 + (cy - rr - 2).round(), 0xFF48A040);
+            p.set(
+              x0 + (cx + k).round(),
+              y0 + (cy - rr - 1).round(),
+              0xFF48A040,
+            );
+            p.set(
+              x0 + (cx + k).round(),
+              y0 + (cy - rr - 2).round(),
+              0xFF48A040,
+            );
           }
         }
       }
@@ -338,7 +399,8 @@ void _pattern(_Page p, Tex t, String pattern, int accent, double aspect,
         final base = h * row / 4;
         final c = row.isOdd ? accent : a2;
         for (var x = 0; x < w; x++) {
-          final yy = base + math.sin(x * aspect / h * 2 * math.pi * 2.5) * h * 0.06;
+          final yy =
+              base + math.sin(x * aspect / h * 2 * math.pi * 2.5) * h * 0.06;
           for (var k = 0; k < band; k++) {
             final y = (yy + k).round();
             if (y >= 0 && y < h) p.set(x0 + x, y0 + y, c);
@@ -364,8 +426,15 @@ void _label(
   final pattern = d.part('pattern', 'plain');
   if (ground) p.fill(t, bg);
   final w = t.w, h = t.h;
-  _pattern(p, t, pattern, accent, aspect,
-      seed: brand.hashCode & 0xFFFF, accent2: ground ? null : ink);
+  _pattern(
+    p,
+    t,
+    pattern,
+    accent,
+    aspect,
+    seed: brand.hashCode & 0xFFFF,
+    accent2: ground ? null : ink,
+  );
   // Letter size: as tall as fits, no wider than [textShare] of the band.
   final n = brand.length;
   var ph = math.max(1, (h * 0.42 / 5).floor());
@@ -383,7 +452,8 @@ void _label(
     final py1 = (t.y + h / 2 + th / 2 + 2 * ph).round();
     for (var y = py0; y <= py1; y++) {
       for (var x = px0; x <= px1; x++) {
-        final edge = y == py0 || y == py1 || x <= px0 + pw - 1 || x >= px1 - pw + 1;
+        final edge =
+            y == py0 || y == py1 || x <= px0 + pw - 1 || x >= px1 - pw + 1;
         p.set(x, y, edge ? accent : bg);
       }
     }
@@ -404,8 +474,10 @@ Uint32List paintItem(PaintPlan plan, int scale) {
   // Swatches.
   // (Cloudy drinks are milky.)
   final clarity = d.part('clarity', 'clear');
-  p.fill(Atlas.liquid,
-      clarity == 'cloudy' ? mix(liquid, 0xFFF4EFE2, 0.35) : liquid);
+  p.fill(
+    Atlas.liquid,
+    clarity == 'cloudy' ? mix(liquid, 0xFFF4EFE2, 0.35) : liquid,
+  );
   p.fill(Atlas.liquidDeep, shade(liquid, 0.7));
   p.fill(Atlas.cap, cap);
   p.fill(Atlas.cap2, cap2);
@@ -535,10 +607,19 @@ void _tag(_Page p, GameItemDesign d) {
     p.set(x0 + x, y0 + t.h.toInt() - 3, _col(d, 'labelAccent'));
   }
   final brand = d.part('brand', brands.first);
-  final pw = math.max(1, math.min(2, (t.w * 0.85 / (brand.length * 4 - 1)).floor()));
+  final pw = math.max(
+    1,
+    math.min(2, (t.w * 0.85 / (brand.length * 4 - 1)).floor()),
+  );
   p.text(t, brand, t.w / 2, t.h * 0.38, pw, 2, ink, null);
-  _pattern(p, Tex(t.x + 4, t.y + t.h * 0.6, t.w - 8, t.h * 0.3), 'script', ink, 1,
-      seed: 7);
+  _pattern(
+    p,
+    Tex(t.x + 4, t.y + t.h * 0.6, t.w - 8, t.h * 0.3),
+    'script',
+    ink,
+    1,
+    seed: 7,
+  );
 }
 
 void _capTop(_Page p, GameItemDesign d) {
@@ -549,7 +630,8 @@ void _capTop(_Page p, GameItemDesign d) {
   final cx = t.x + t.w / 2, cy = t.y + t.h / 2;
   for (var y = t.y.toInt(); y < t.y + t.h; y++) {
     for (var x = t.x.toInt(); x < t.x + t.w; x++) {
-      final r = math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (t.w / 2);
+      final r =
+          math.sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy)) / (t.w / 2);
       if (r > 0.62 && r < 0.72) p.set(x, y, cap2);
       if (kind == 'paper' && r < 0.55 && ((x + y) % 7 == 0)) {
         p.set(x, y, _col(d, 'labelInk'));
@@ -557,14 +639,31 @@ void _capTop(_Page p, GameItemDesign d) {
     }
   }
   final brand = d.part('brand', brands.first);
-  p.text(t, brand.substring(0, 1), t.w / 2, t.h / 2, 3, 3, cap2, shade(cap, 0.6));
+  p.text(
+    t,
+    brand.substring(0, 1),
+    t.w / 2,
+    t.h / 2,
+    3,
+    3,
+    cap2,
+    shade(cap, 0.6),
+  );
 }
 
 void _carton(_Page p, GameItemDesign d) {
   final t = Atlas.carton;
   _label(p, t, d, 1, textShare: 0.7);
-  p.text(t, '12', t.w * 0.85, t.h * 0.2, 2, 2, _col(d, 'labelInk'),
-      _col(d, 'labelBg'));
+  p.text(
+    t,
+    '12',
+    t.w * 0.85,
+    t.h * 0.2,
+    2,
+    2,
+    _col(d, 'labelInk'),
+    _col(d, 'labelBg'),
+  );
 }
 
 /// [px] premultiplied in place (for engine3d).

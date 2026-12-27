@@ -1,8 +1,8 @@
 // Inventory icons: a small picture of a weapon or an item, the kind a
 // JRPG shows beside each line of its item list. The thing alone on a
 // transparent background, in the creator's look, turned to a clear angle
-// (a sword diagonal, tip to the top right; a shield or an item from the
-// front three-quarter) and framed to fill the icon. Rendered like the
+// (a sword diagonal, tip to the top right; a shield from the front
+// three-quarter; an item by its own icon view) and framed to fill the icon. Rendered like the
 // portraits (renderPicture).
 import 'dart:math' as math;
 import 'dart:typed_data';
@@ -163,7 +163,7 @@ Future<Uint8List> weaponIconPng(
 });
 
 /// [m]'s inventory icon in [render], as a PNG: the item alone (no carton
-/// or opener), from its family's own whole-item angle.
+/// or opener), turned as its own [IconView] says.
 Future<Uint8List> itemIconPng(
   ItemModel m,
   RenderOptions render, {
@@ -175,8 +175,8 @@ Future<Uint8List> itemIconPng(
     for (var i = 0; i < m.pieces.length && i < nodes.length; i++) {
       if (m.pieces[i].carrier) nodes[i].visible = false;
     }
-    final shot = v.shot('item');
-    final turn = iconTurn(yaw: shot.yaw, pitch: shot.pitch);
+    final i = m.iconView;
+    final turn = iconTurn(yaw: i.yaw, pitch: i.pitch, roll: i.roll);
     return await iconPng(v.root, turn, render, size: size);
   } finally {
     v.dispose();

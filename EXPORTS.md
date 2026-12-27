@@ -361,6 +361,15 @@ L = stretch x min(h / tan(max(height, 12)), 1.5 h): L longer along the
 sun's line on the ground, its middle moved L / 2 that way. A game with
 real shadows of its own leaves it out.
 
+A monster's file says its own shadow (`game.shadow`): a blot `width` by
+`depth` metres (as laid: no soft factor to add), its middle `dx`, `dz`
+from the joint `under`, at the ground, `strength` of the way, the picture
+`blot`. The junkyard ape (hands and feet) and bird (feet) have `contacts` too: a second
+blot (`contactBlot`, `contactStrength`) under each `joint`, whole while
+the joint is `rest` metres up and shrinking to nothing by `gone` metres
+over that, so a raised fist takes its shadow with it. The suite's own
+helper is monster_kit's `MonsterShadow`.
+
 **Grade.** `{saturation, contrast, brightness, tint, tintAmount,
 vignette}`: per channel, saturation toward the grey
 0.2126 R + 0.7152 G + 0.0722 B, times (1 + (tint - 1) x tintAmount),
@@ -488,6 +497,71 @@ as written and shown as no look. Read back from the files in
 
 Review sheets: `packages/lighting_kit/tool/look_sheet_test.dart`; small
 copies in `packages/lighting_kit/doc/sheets/`.
+
+## Sound effects (`sfx.json` + WAV files)
+
+The sound effects library (`packages/sfx_kit`): every sound is a recipe
+in code (no sampled or downloaded sound), rendered on export.
+
+    cd packages/sfx_kit
+    dart run sfx_kit:export <folder> [group or name ...] [--seed=N]
+
+| Rule | Value |
+|------|-------|
+| Files | `<group>/<name>_NN.wav`, one a take (`ui/ui_confirm_01.wav`); `sfx.json` beside the group folders |
+| Audio | WAV, 16 bit PCM, 44.1 kHz, mono; stereo only for place loops (`place_*`) |
+| Loops | `loop: true` in the manifest; the whole file is the loop (`loopStart` 0, `loopEnd` = its samples; also a `smpl` chunk in the WAV). It joins itself: play it end to start with no crossfade |
+| Levels | no sample above -1 dB; each group at its own loudness (`groups.<id>.usualLoudness`), and each sound where it belongs in it (`usualLoudness` on the sound: a page turn sits far under a siren, all versions of one thing sit together), so the files can be played as they are and swapped for each other; each take states its own `loudness` and `peakDb` |
+| Takes | a sound heard often has several (`variations`): pick one at random each time, never the same twice running |
+| What fits what | each sound's `fits`: `{kind, name, when?}`, the names our other exports already use: `move` (a character clip: `walk`), `effect` (a vfx_kit effect: `hit_spark`), `monster`, `monsterClip`, `roomSound` (a room object's `sound.clip`: `arcade`), `roomObject`, `roomState`, `ground`, `item`, `ui` (a Game UI piece: `button`), `ride`, `car` (an engine's `soundClass`, a body, a part), `weapon`, `place` (a dungeon theme or kind of area: `cave`, `street`), `look` (a lighting look: `rain`, `moonlight`), `light` (a fixture: `campfire`) |
+| Menu sets | the menu sounds come in eleven sets (`sets` in the manifest: `clean`, `gameboy`, `nes`, `c64`, `fm`, `amiga`, `snes`, `analog`, `glass`, `wood`, `turntable`), each with the same events (`setEvents`: `move`, `confirm`, `cancel`, `error`, `open`, `close`, `text`, `save`, `buy`, `item`, `level_up`). A sound in a set carries `set` and `event`; files are `ui/ui_<set>_<event>_NN.wav` (the `clean` set keeps its plain names). The game picks a set, or mixes them |
+| Designs | the sounds a game plays most come in five more designs beside the plain sound: `dry`, `heavy`, `cartoon`, `adlib`, `mouth` (described in `sets`). `designEvents` in the manifest maps each event to its plain sound; a design's sound is `<group>/<group>_<event>_<design>_NN.wav` and carries `set` (the design) and `event`. The game picks one design, or mixes them |
+| Game kits | `kit/kit_<set>_<event>_NN.wav`: sixteen battle, magic, door, chest and monster events on seven of the same sources as the menu sets (`gameboy`, `nes`, `c64`, `fm`, `amiga`, `snes`, `analog`), with `set` and `event` like the menu sets; each fits what the full sound for that event fits |
+| Engine loops | `car_engine_<soundClass>_<rpm>_loop`, four for each engine `soundClass` (`triple`, `tripleTurbo`, `fourTurbo`, `electric`), with `tags.engine` and `tags.rpm`. Each holds a whole number of engine turns. The game plays the loop nearest the car's revs at rate = revs / `tags.rpm`, and fades to the next loop as the revs pass half way between the two; throttle is the game's volume |
+| People and things | `voice/voice_<what>_<version>` (laugh, sob, gasp, effort...) and `thing/thing_<what>_<version>` (telephone, tap, washer, hammer, siren...): `set` is the version (`human` or `real`, `cartoon`, `lab`, `adlib`, `mouth`, or a chip), `event` the what. A loop's name still ends in `_loop` |
+| Junkyard machine monsters | `scrap/scrap_<what>_<version>`: creak, step_big, step_small, growl, roar, engine_dies, jaw, panel_hit; single parts coming off (bolt, door_drop, bumper_drop, tyre_drop, hubcap, lamp_break, spring, chain); the whole machine in one sound (collapse_small, collapse_middle, collapse_big, 2 to 3 seconds). Two animals have voices of their own, tagged `animal`: the dog (dog_bark, dog_growl, dog_howl, dog_run; its bite is any `jaw`, its walk any `step_small`) and the snake (snake_hiss, snake_rattle, snake_strike, and the loop snake_slither). `event` is the what, `version` how that one is made; `fits` names the monster clips. For a falling-apart clip, play one `collapse` sound, or time the single parts to the pieces landing |
+| Game choices | the game decides when to play what; nothing is wired in. A clip's `events` (`hit`, an effect cue) and the effect sidecars give the moments |
+| Knobs | not in the files: a game that wants a higher, bigger or longer version renders it itself with `render(sfx, pitch:, size:, length:, variation:, seed:)`, or just plays the WAV faster or slower |
+
+### Which sounds suit what (`creator_sounds.json`)
+
+Written beside `sfx.json` on every export. It goes from an id in any of
+our exports to the sounds that suit it:
+
+    {"format": "sfx-for-creators/1",
+     "kinds": {"move": "...where a game finds this id..."},
+     "sounds": {"move": {"jumpBig": {"seconds": 2.45, "loop": false,
+       "moments": [
+         {"when": "takeOff", "at": [0.55], "sounds": ["body_jump", "voice_effort_human", ...]},
+         {"when": "land", "at": [1.55], "sounds": ["body_land", "body_land_heavy"]}]}}},
+     "silent": {"opening": {"archway": "an open way through: nothing moves"}}}
+
+| Field | Meaning |
+|-------|---------|
+| kinds | `move`, `monster:<type>` (its clips), `effect`, `energy`, `weapon` (its type), `itemFamily`, `itemType` (`family:shape`), `roomObject`, `opening` (doors and windows), `ground`, `dungeon`, `room` (a ready-made room or area, by its name), `backdrop`, `battleBackdrop`, `timeOfDay`, `look` (a lighting look), `weather` (the `weather` a look carries), `ride`, `carBody`, `carPart` (`slot:option`), `vehicle` |
+| `when` | the moment in plain words, or the clip's own cue name (`hit`, `takeOff`, an effect's name) |
+| `at` | seconds from the clip's start, only where the clip already marks the moment. Taken on the standard figure: a clip's own `events` win over it |
+| `sounds` | names in `sfx.json`, always more than one. **The game picks**; the file never does |
+| `silent` | ids with no sound of their own, and why |
+
+A place (`room`, `dungeon`, `backdrop`, `look`, `weather`, `timeOfDay`)
+has `all the time`: two or more background loops, each complete by
+itself, so a game picks one or lays several over each other (a yard's
+`place_garden_loop` with `place_rain_light_loop`); `now and then`: single
+sounds to drop in at random; and, for rooms and rain, what it sounds like
+`when it rains` or `under a roof`.
+
+A walk or a run lists every surface's steps: the `ground` kind says
+which of them go with the floor being walked on. The table always covers
+the whole library, even when only some groups were exported.
+`packages/sfx_kit/test/creator_table_test.dart` checks that every id and
+every sound exists, and `packages/sfx_kit/tool/creator_check`
+(`flutter test`) checks the ids against the creators themselves.
+
+The manifest's fields, the list of sounds and the plan are in
+`packages/sfx_kit/README.md`. Read back by
+`packages/sfx_kit/test/library_test.dart` (every WAV against the
+manifest; every `fits` name looked up in the package that exports it).
 
 ## Still open (the owner decides)
 

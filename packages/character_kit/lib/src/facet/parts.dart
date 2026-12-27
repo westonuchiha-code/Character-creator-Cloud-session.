@@ -867,6 +867,7 @@ abstract final class FacetParts {
 
   /// How many triangles [s] comes to (its meshes, without painting).
   static int triangleCount(FacetSpec s) {
+    s = s.jointed();
     final b = FacetBuilder(Tex.page.toDouble());
     final hat = FacetBuilder(Tex.page.toDouble());
     // (With a tail piece, as the model builds it: a hinged tail has a
@@ -902,6 +903,7 @@ abstract final class FacetParts {
 
   /// What each budgeted slot spends on [s] (triangles).
   static Map<PartSlot, int> spent(FacetSpec s) {
+    s = s.jointed();
     int count(void Function(FacetBuilder b, FacetBuilder hat) build) {
       final b = FacetBuilder(Tex.page.toDouble());
       final hat = FacetBuilder(Tex.page.toDouble());

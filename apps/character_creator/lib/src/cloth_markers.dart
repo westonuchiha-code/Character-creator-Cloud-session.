@@ -1,5 +1,5 @@
-// Cloth markers: how well a character's hanging clothes (a long skirt, a
-// long coat's skirts, tassets) work in each move, written into its .glb
+// Cloth markers: how well a character's hanging clothes (a long skirt,
+// tassets) work in each move, written into its .glb
 // (extras `clothMarkers`; EXPORTS.md, Cloth markers) so a game can choose.
 // Nothing is refused: a move where a leg shows through the cloth, or
 // where the cloth stands off the floor kneeling, is marked.
@@ -14,6 +14,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'glb_moves.dart' show facetRig;
 import 'moves/moves.dart';
+import 'moves/skin_bones.dart';
 
 /// The legs' bones: (joint, the joint it runs to).
 const _bones = [
@@ -61,7 +62,7 @@ class ClothCheck {
         for (var k = 1; k < 4; k++) {
           if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
         }
-        main[v] = skin.joints[skin.jointIndices[v * 4 + best]].name;
+        main[v] = boneAt(skin, v * 4 + best).name;
       }
       final marks = model.parts[part]?.hangs;
       // (hanging, as the floor check counts it, and as the legs check
@@ -520,7 +521,7 @@ Map<String, Object?> clothMarkers(
       'version': 'cloth-markers/1',
       'blocks': false,
       'about':
-          'How the hanging clothes (a long skirt, a long coat, tassets) '
+          'How the hanging clothes (a long skirt, tassets) '
           'work in each move: green, nothing shows; yellow, something '
           'small; red, a leg clearly shows through the cloth. Moves not '
           'listed are green. Nothing is refused.',

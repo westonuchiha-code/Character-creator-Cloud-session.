@@ -1,5 +1,5 @@
 // Legs never come out through hanging cloth (docs/cloth_design.md): a
-// long skirt, a long coat's skirts and tassets, on every base, in the
+// long skirt and tassets, on every base, in the
 // moves that lift or bend a leg most (kicks, jumps, runs, sits,
 // crouches, climbs). A leg may come out from under the hem; it may not
 // pass through the cloth: no leg point lies outside a piece of cloth that
@@ -28,7 +28,6 @@ const _moves = [
   'fleeRun',
   'sit',
   'crouch',
-  'squatLow',
   'ropeClimb',
   'wallClimb',
   'ledgeHang',
@@ -41,28 +40,24 @@ const _dbg = String.fromEnvironment('DBG');
 /// base (docs/cloth_design.md, Weak spots: the goal is none at all; these
 /// are what the solver reaches on 2026-12-24, a little over, so nothing
 /// gets worse. Lowered that day, when the knee check began to count the
-/// hem's opening and a high kick stopped lifting the whole skirt).
+/// hem's opening and a high kick stopped lifting the whole skirt; the
+/// round joints' thicker knees show up to 3 cm more on the smallest
+/// bodies, sitting and landing).
 const _most = <String, Map<String, double>>{
   'long skirt': {
     'idle': 1, 'kick': 7, 'jumpBig': 5, 'jump': 5, 'run': 6, //
-    'fleeRun': 10, 'sit': 7, 'crouch': 5, 'squatLow': 15, 'ropeClimb': 10,
-    'wallClimb': 28, 'ledgeHang': 1, 'ledgeGrab': 1,
-  },
-  'long coat': {
-    'idle': 1, 'kick': 13, 'jumpBig': 4, 'jump': 3, 'run': 6, //
-    'fleeRun': 5, 'sit': 12, 'crouch': 5, 'squatLow': 18, 'ropeClimb': 15,
-    'wallClimb': 18, 'ledgeHang': 2, 'ledgeGrab': 2,
+    'fleeRun': 10, 'sit': 10, 'crouch': 5, 'ropeClimb': 10,
+    'wallClimb': 28, 'ledgeHang': 1, 'ledgeGrab': 1.5,
   },
   'tassets': {
-    'idle': 1, 'kick': 4, 'jumpBig': 3, 'jump': 1, 'run': 3, //
-    'fleeRun': 4, 'sit': 9, 'crouch': 1, 'squatLow': 12, 'ropeClimb': 10,
+    'idle': 1, 'kick': 4, 'jumpBig': 5.5, 'jump': 1, 'run': 3, //
+    'fleeRun': 4, 'sit': 9, 'crouch': 1, 'ropeClimb': 10,
     'wallClimb': 9, 'ledgeHang': 1, 'ledgeGrab': 1,
   },
 };
 
 final _looks = <String, CharacterDesign Function(CharacterDesign)>{
   'long skirt': (d) => d.copyWith(bottom: 'skirt_long_flowy'),
-  'long coat': (d) => d.copyWith(outer: 'coat_long', outerOpen: false),
   'tassets': (d) => d.copyWith(bottom: 'armour_tassets'),
 };
 

@@ -125,12 +125,17 @@ Decal _fit(
     if (d.w <= maxW) return d;
   }
   // (Too long for one line even in the smallest: on two or three.)
-  return d.w <= maxW ? d : _wrapped(text, style.color, maxW);
+  return d.w <= maxW ? d : _wrapped(text, style.copyWith(scale: 1), maxW);
 }
 
-/// [text] in the Small font in [ink], on as many lines as keep it no
+/// [text] in the Small font in [style] (its shadow or outline too), on as many lines as keep it no
 /// wider than [maxW] ([maxLines] at most), each line centred.
-Decal _wrapped(String text, int ink, int maxW, {int maxLines = 3}) {
+Decal _wrapped(
+  String text,
+  PixelTextStyle style,
+  int maxW, {
+  int maxLines = 3,
+}) {
   final lines = <String>[];
   var line = '';
   for (final word in text.split(' ')) {
@@ -144,15 +149,14 @@ Decal _wrapped(String text, int ink, int maxW, {int maxLines = 3}) {
     }
   }
   if (line.isNotEmpty) lines.add(line);
-  final rows = [
-    for (final l in lines.take(maxLines))
-      _typed(_small, l, PixelTextStyle(color: ink)),
-  ];
+  final rows = [for (final l in lines.take(maxLines)) _typed(_small, l, style)];
   if (rows.isEmpty) return Decal(1, 1);
   final w = math.min(maxW, rows.map((r) => r.w).reduce(math.max));
-  final d = Decal(w, rows.length * 8 - 1);
+  // (Plain letters 8 apart, those with a shadow or an outline further.)
+  final step = math.max(8, rows.map((r) => r.h).reduce(math.max) + 1);
+  final d = Decal(w, (rows.length - 1) * step + math.max(7, rows.last.h));
   for (final (i, r) in rows.indexed) {
-    d.stamp(r, (w - r.w) ~/ 2, i * 8);
+    d.stamp(r, (w - r.w) ~/ 2, i * step);
   }
   return d;
 }
@@ -230,7 +234,9 @@ Decal? signArt(
   // frame): as many lines as the height leaves, null for none.
   Decal? small(String t, int c, int w, int used) {
     final lines = ((maxH - used + 1) ~/ 8).clamp(0, 3);
-    return t.isEmpty || lines == 0 ? null : _wrapped(t, c, w, maxLines: lines);
+    return t.isEmpty || lines == 0
+        ? null
+        : _wrapped(t, PixelTextStyle(color: c), w, maxLines: lines);
   }
 
   switch (style) {

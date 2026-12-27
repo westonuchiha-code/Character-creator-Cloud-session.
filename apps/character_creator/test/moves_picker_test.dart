@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
+import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/moves/gear_moves.dart';
@@ -146,6 +147,26 @@ void main() {
     expect(stagePlay.pose, isNull);
     stagePlay.move = 'nothing';
     expect(stagePlay.move, StagePlay.rest);
+  });
+
+  test('the low squats taken out are not offered or exported, and what names '
+      'them falls back', () {
+    for (final id in ['squatLow', 'vapePuffSquat']) {
+      expect(moveById(id), isNull);
+      expect(gameClips, isNot(contains(id)));
+      for (final l in <Loadout?>[null, ...Loadout.values]) {
+        expect(glbMoveIds(all: true, loadout: l), isNot(contains(id)));
+      }
+      for (final (name, ms) in moveGroups) {
+        expect([for (final m in ms) m.id], isNot(contains(id)), reason: name);
+      }
+      stagePlay.move = id;
+      expect(stagePlay.move, StagePlay.rest);
+    }
+    expect(portraitPoseById('squat'), isNull);
+    stagePlay.pose = 'cheer';
+    stagePlay.pose = 'squat';
+    expect(stagePlay.pose, isNull);
   });
 
   testWidgets('a move is picked by touch or the pad and plays on the stage', (

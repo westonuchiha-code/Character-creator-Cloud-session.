@@ -11,8 +11,46 @@ export 'src/bat/moves.dart'
 export 'src/bat/parts.dart';
 export 'src/bat/rig.dart';
 export 'src/bat/spec.dart';
+export 'src/cat/parts.dart';
 export 'src/design.dart';
+export 'src/dog/fit.dart';
+export 'src/dog/moves.dart'
+    show
+        DogGait,
+        DogMove,
+        catGait,
+        catMove,
+        catMoves,
+        dogCreep,
+        dogGait,
+        dogMove,
+        dogMoves,
+        dogRoot,
+        dogRun,
+        dogTrot,
+        dogWalk;
+export 'src/dog/parts.dart';
+export 'src/dog/rig.dart';
+export 'src/dog/spec.dart';
 export 'src/glb_export.dart';
+export 'src/junk_ape/build.dart' show buildJunkApeModel, junkApeSlotStarts;
+export 'src/junk_ape/moves.dart' show ApeMove, junkApeMove, junkApeMoves;
+export 'src/junk_ape/parts.dart';
+export 'src/junk_ape/rig.dart';
+export 'src/junk/assemble.dart' show JunkFrame, JunkMove;
+export 'src/junk_bird/build.dart' show buildJunkBirdModel, junkBirdSlotStarts;
+export 'src/junk_bird/moves.dart' show junkBirdMove, junkBirdMoves;
+export 'src/junk_bird/parts.dart';
+export 'src/junk_bird/rig.dart';
+export 'src/junk_snake/build.dart'
+    show buildJunkSnakeModel, junkSnakeSlotStarts;
+export 'src/junk_snake/moves.dart'
+    show SnakeMove, junkSnakeMove, junkSnakeMoves;
+export 'src/junk_snake/parts.dart';
+export 'src/junk_snake/rig.dart' hide quatFromAxes, quatSlerp, quatTurn;
+export 'src/junk_cat/build.dart' show buildJunkCatModel, junkCatSlotStarts;
+export 'src/junk_cat/moves.dart' show JunkCatMove, junkCatMove, junkCatMoves;
+export 'src/junk_cat/parts.dart';
 export 'src/model.dart';
 export 'src/mushroom/build.dart' show buildMushroomModel;
 export 'src/mushroom/moves.dart'
@@ -28,11 +66,13 @@ export 'src/mushroom/paint.dart' show MushTex, mushroomPageTexels;
 export 'src/mushroom/parts.dart';
 export 'src/mushroom/rig.dart';
 export 'src/mushroom/spec.dart';
-export 'src/rat/moves.dart' show RatMove, ratMoves, ratMove, ratRoot;
+export 'src/rat/moves.dart'
+    show RatFooting, RatMove, ratMoves, ratMove, ratOwnMoves, ratRoot;
 export 'src/rat/parts.dart';
 export 'src/rat/rig.dart';
 export 'src/rat/spec.dart';
 export 'src/registry.dart';
+export 'src/shadow.dart';
 export 'src/scorpion_crab/build.dart' show buildScorpionCrabModel;
 export 'src/scorpion_crab/moves.dart'
     show ScMove, scorpionCrabMoves, scorpionCrabMove, scorpionCrabRoot;

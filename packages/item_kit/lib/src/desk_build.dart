@@ -68,7 +68,7 @@ ItemModel buildDeskToy(GameItemDesign d, FacetLook look) {
       'middle': mid,
     },
     game: {
-      'kind': d.part('deskToy', 'rayGun'),
+      'itemKind': d.part('deskToy', 'rayGun'),
       'use': 'decor',
       // (For show: not a weapon, not a vape wand a figure draws on.)
       'usable': false,

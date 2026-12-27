@@ -72,6 +72,7 @@ class _Glb {
 void main() {
   for (final sex in RealisticSex.values) {
     final design = RealisticDesign.dressed(name: sex.label, sex: sex);
+    final bare = design.outfit != ROutfit.hoodie;
 
     test('${sex.label}: one low-poly figure, mitten hands, one picture', () {
       expect(design.outfit, ROutfit.of(sex));
@@ -103,6 +104,7 @@ void main() {
       ]);
       final pos = <num>[], uv = <num>[], joints = <num>[], weights = <num>[];
       final idx = <num>[];
+      var bodyCorners = 0;
       for (final node in shown) {
         expect(node['skin'], 0);
         final mesh = g.meshes[node['mesh'] as int];
@@ -122,6 +124,7 @@ void main() {
         ]);
         joints.addAll(g.read(at['JOINTS_0'] as int));
         weights.addAll(g.read(at['WEIGHTS_0'] as int));
+        if (node['name'] == 'body') bodyCorners = pos.length ~/ 3;
         idx.addAll([for (final i in g.read(prim['indices'] as int)) i + from]);
       }
       final n = pos.length ~/ 3;
@@ -139,7 +142,10 @@ void main() {
         var sum = 0.0;
         for (var k = 0; k < 4; k++) {
           sum += weights[i * 4 + k];
-          expect(joints[i * 4 + k], lessThan(facetJoints.length));
+          expect(
+            joints[i * 4 + k],
+            lessThan(facetJoints.length + legBends.length),
+          );
         }
         expect(sum, closeTo(1, 1e-4));
       }
@@ -185,7 +191,8 @@ void main() {
       );
 
       // The hand set, as on every character: every shape a mesh of its
-      // own on each side, wholly on that hand's joint, in the hand's
+      // own on each side, on that hand's joint (but for its first ring,
+      // which goes with the arm it joins), in the hand's
       // piece of the one picture; the open ones shown, the rest hidden
       // and on the hidden hands' skin; the file says which is which.
       final hands = x['hands'] as Map;
@@ -217,6 +224,28 @@ void main() {
       expect(skins, hasLength(2));
       expect(skins[1]['name'], '${design.name}_hiddenHands');
       final handPieces = (x['texture'] as Map)['pieces'] as Map;
+      double share(int v, int joint) => [
+        for (var k = 0; k < 4; k++)
+          if (joints[v * 4 + k] == joint) weights[v * 4 + k].toDouble(),
+      ].fold(0, (a, b) => a + b);
+      // The edges round each arm's end: along its rings (corners that go
+      // with the hand by one share).
+      final armEnd = <String, List<(int, int)>>{};
+      for (final side in ['L', 'R']) {
+        final j = facetJoints.indexOf('hand$side');
+        bool ring(int a, int b) =>
+            a < bodyCorners &&
+            b < bodyCorners &&
+            share(a, j) > 0.1 &&
+            (share(a, j) - share(b, j)).abs() < 1e-4;
+        armEnd[side] = [
+          for (var t = 0; t < idx.length; t += 3)
+            for (final (a, b) in const [(0, 1), (1, 2), (2, 0)])
+              if (ring(idx[t + a] as int, idx[t + b] as int))
+                (idx[t + a] as int, idx[t + b] as int),
+        ];
+        if (bare) expect(armEnd[side], hasLength(greaterThan(5)));
+      }
       for (final side in ['L', 'R']) {
         final j = facetJoints.indexOf('hand$side');
         // (The hidden skin: the figure's own joints, but for this hand's
@@ -255,10 +284,41 @@ void main() {
           final huv = g.read(at['TEXCOORD_0'] as int);
           final hp = g.read(at['POSITION'] as int);
           expect(hp.every((v) => v.isFinite), isTrue);
+          // (Its first ring bends with the wrist just as the arm's end
+          // does, so the two never come apart: on a bare arm each corner
+          // of it lies on one of the arm's, turning by the same share.)
+          final arm = facetJoints.indexOf('lowerArm$side');
+          var shared = 0;
           for (var i = 0; i < hj.length; i += 4) {
-            expect(hj[i], j, reason: name);
-            expect(hw[i], closeTo(1, 1e-6), reason: name);
+            double on(int joint) => [
+              for (var k = 0; k < 4; k++)
+                if (hj[i + k] == joint) hw[i + k].toDouble(),
+            ].fold(0, (a, b) => a + b);
+            expect(on(j) + on(arm), closeTo(1, 1e-4), reason: name);
+            if (on(arm) < 1e-4) continue;
+            shared++;
+            if (!bare) continue;
+            final p = [for (var k = 0; k < 3; k++) hp[i ~/ 4 * 3 + k]];
+            var near = double.infinity, turn = 1.0;
+            for (final (a, b) in armEnd[side]!) {
+              var ab = 0.0, ap = 0.0;
+              for (var k = 0; k < 3; k++) {
+                final e = pos[b * 3 + k] - pos[a * 3 + k];
+                ab += e * e;
+                ap += e * (p[k] - pos[a * 3 + k]);
+              }
+              final t = ab == 0 ? 0.0 : (ap / ab).clamp(0.0, 1.0);
+              var d = 0.0;
+              for (var k = 0; k < 3; k++) {
+                final q = pos[a * 3 + k] * (1 - t) + pos[b * 3 + k] * t;
+                d += (q - p[k]) * (q - p[k]);
+              }
+              if (d < near) (near, turn) = (d, (share(a, arm) - on(arm)).abs());
+            }
+            expect(math.sqrt(near), lessThan(0.002), reason: '$name joins');
+            expect(turn, lessThan(0.01), reason: '$name bends with the arm');
           }
+          expect(shared, greaterThan(3), reason: '$name first ring');
           // (pieces: x, y, width, height in the picture's pixels. The open
           // hand is in its own; every other shape's triangles are each
           // wholly in one of the pieces hands are made of.)

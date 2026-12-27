@@ -33,4 +33,38 @@ void main() {
       }
     }
   });
+
+  test('the elders: six aged characters, men and women, exported aged', () {
+    const elders = [
+      'Butterscotch',
+      'Peppermint',
+      'Seltzer',
+      'Toffee',
+      'Malt',
+      'Rosehip',
+    ];
+    final all = {for (final d in castDesigns) d.name: d};
+    for (final n in elders) {
+      final d = all[n];
+      expect(d, isNotNull, reason: n);
+      expect(d!.face.age, greaterThanOrEqualTo(2), reason: n);
+      expect(d.validate(), isEmpty, reason: n);
+      // In the exported file: the design with its age and hair.
+      final glb = exportFacetGlbInfo(
+        FacetModel.build(d.toSpec(), FacetLook.ps1),
+        design: d.toJson(),
+      ).bytes;
+      final back = CharacterDesign.fromJson(glbDesign(glb));
+      expect(back.face.age, d.face.age, reason: n);
+      expect(back.hair, d.hair, reason: n);
+      expect(jsonEncode(back.toJson()), jsonEncode(d.toJson()), reason: n);
+    }
+    // Nobody else in the cast is aged, and no two elders dress alike.
+    expect([
+      for (final d in castDesigns)
+        if (d.face.age > 0) d.name,
+    ], elders);
+    expect({for (final n in elders) all[n]!.outer ?? all[n]!.top}.length, 6);
+    expect({for (final n in elders) all[n]!.hair}.length, 6);
+  }, timeout: const Timeout(Duration(minutes: 10)));
 }

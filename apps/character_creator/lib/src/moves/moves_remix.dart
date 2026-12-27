@@ -40,6 +40,7 @@ import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
 import 'rig.dart';
+import 'skin_bones.dart';
 
 part 'moves_climb.dart';
 part 'moves_ride.dart';
@@ -930,9 +931,23 @@ const _hipHalf = 0.09;
 /// A turn on the spot of [total] degrees (+ to the left) in [steps] pivot
 /// steps over [d] seconds: each step the body turns about one hip joint,
 /// that foot planted (its leg twisting under the turning pelvis), while
-/// the other foot lifts and is set down under its own hip.
+/// the other foot lifts and is set down under its own hip. The planted
+/// foot swivels on the spot after the pelvis once it is left far enough
+/// behind ([_toeOut], [_toeIn] degrees: left a whole step behind, its
+/// toes or its heel went across the other shoe), and on the last step
+/// all the way to the new heading, so the turn ends standing square.
+const _toeOut = 35.0, _toeIn = 10.0;
+
 Move _turn(String id, String label, double total, int steps, double d) {
   final per = total / steps;
+  // Where a foot set down at [from] has swivelled to when the pelvis
+  // reaches [yaw] on step [i].
+  double planted(double from, double yaw, bool leftFoot, int i) {
+    if (i == steps - 1) return total;
+    final most = (per > 0) == leftFoot ? _toeIn : _toeOut;
+    return (yaw - from).abs() <= most ? from : yaw - per.sign * most;
+  }
+
   const lead = 0.06;
   final stepLen = (d - 2 * lead) / steps;
   // The state at the start of each step: hip joints (x, z), yaw, and the
@@ -954,9 +969,11 @@ Move _turn(String id, String label, double total, int steps, double d) {
     if (swingLeft) {
       l = about(l);
       footL = yaw + per;
+      footR = planted(footR, yaw + per, false, i);
     } else {
       r = about(r);
       footR = yaw + per;
+      footL = planted(footL, yaw + per, true, i);
     }
     yaw += per;
     swingLeft = !swingLeft;
@@ -979,6 +996,9 @@ Move _turn(String id, String label, double total, int steps, double d) {
     // The swinging foot: up and over, turning to the new heading.
     final up = math.sin(math.pi * u);
     final swingYaw = (left ? fl : fr) + (y0 + per - (left ? fl : fr)) * e;
+    // (the planted foot's own heading: swivelling after the pelvis)
+    final plantL = fl + (planted(fl, y0 + per, true, i) - fl) * e;
+    final plantR = fr + (planted(fr, y0 + per, false, i) - fr) * e;
     Pose leg(String s, bool swing, double footYaw) => {
       'upperLeg$s': (swing ? -22 * up : 0, footYaw - y, 0),
       'lowerLeg$s': (swing ? 40 * up : 0, 0, 0),
@@ -992,8 +1012,8 @@ Move _turn(String id, String label, double total, int steps, double d) {
         'hips': (0, y, 0),
         'slide': (mid.$1, mid.$2, 0),
         'lift': (-0.012 * up, 0, 0),
-        ...leg('L', left, left ? swingYaw : fl),
-        ...leg('R', !left, left ? fr : swingYaw),
+        ...leg('L', left, left ? swingYaw : plantL),
+        ...leg('R', !left, left ? plantR : swingYaw),
       },
       {'head': (0, look, 0), 'neck': (0, look * 0.5, 0)},
     );
@@ -1938,9 +1958,10 @@ final _ledge = () {
         'chest': (cp, 0, 0),
         'head': (look(t), 0, 0),
         ..._legsTo(hips, l, r, toeL: pointL, toeR: pointR),
-        // (the knee out to the side and up as the foot comes over the
-        // edge, ahead again once the left one stands beside it)
-        ..._legKnee(hips, -1, r, (-1.7 * out, 0.5 * out, 1), toe: pointR),
+        // (the knee up, a little out to the side, as the foot comes over the
+        // edge, ahead again once the left one stands beside it. Aimed out
+        // to the side, along the leg itself there, it flipped over)
+        ..._legKnee(hips, -1, r, (-0.3 * out, 1.4 * out, 1), toe: pointR),
         ..._fists(1 - _rise(t, 1.6, 1.8), 1 - _rise(t, 1.65, 1.85)),
       };
     },
@@ -2238,6 +2259,9 @@ const fieldRoot = <String, String>{
   'walk': 'speed',
   'run': 'speed',
   'walkBack': 'speed',
+  'boxWalk': 'speed',
+  'elderWalk': 'speed',
+  'stickWalk': 'speed',
   'push': 'speed',
   'pull': 'speed',
   'turnLeft': 'end',

@@ -488,6 +488,10 @@ List<(String, ItemDesign, bool)> readyRides(ItemDesign d, RideType type) => [
     if (RideKit.repair(r) case final ready) (r.name, ready, sameRide(d, ready)),
 ];
 
+/// Whether colour [id] is seen on [d].
+bool _shows(RideType type, String id, ItemDesign d) =>
+    type.channels.any((c) => c.id == id && (c.when?.call(d) ?? true));
+
 List<PageRow> _graphic(RideCtx ctx) {
   final d = ctx.d;
   final slot = ctx.type.slot(_part, 'graphic')!;
@@ -509,8 +513,11 @@ List<PageRow> _graphic(RideCtx ctx) {
           for (final w in ways)
             Choice(
               w.label,
+              // (By the colours that show: one the graphic hides may be
+              // any.)
               selected: w.colors.entries.every(
-                (e) => d.colors[e.key] == e.value,
+                (e) =>
+                    d.colors[e.key] == e.value || !_shows(ctx.type, e.key, d),
               ),
               swatch: w.colors.values.firstOrNull,
               pick: () => ctx.set(

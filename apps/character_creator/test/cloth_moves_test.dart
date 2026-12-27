@@ -1,5 +1,5 @@
 // Long clothes in every move, on every base, on the stage and in the
-// exported file (EXPORTS.md, Cloth): the long coat (buttoned and open),
+// exported file (EXPORTS.md, Cloth):
 // the long skirt and the tassets hang on cloth bones the solver
 // (character_kit cloth.dart) places. Sampled through every move the
 // creator offers:
@@ -55,8 +55,6 @@ const _report = bool.fromEnvironment('REPORT');
 const _onlyMoves = String.fromEnvironment('MOVES');
 
 final _wear = <String, CharacterDesign Function(CharacterDesign)>{
-  'long coat': (d) => d.copyWith(outer: 'coat_long', outerOpen: false),
-  'open long coat': (d) => d.copyWith(outer: 'coat_long', outerOpen: true),
   'long skirt': (d) => d.copyWith(bottom: 'skirt_long_flowy'),
   'tassets': (d) => d.copyWith(bottom: 'armour_tassets'),
   'baggy jeans': (d) => d.copyWith(bottom: 'jeans_baggy_wide'),

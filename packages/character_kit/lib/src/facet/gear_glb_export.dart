@@ -200,6 +200,13 @@ GearGlbInfo? exportGearGlbInfo(
         'translation': [0, 0, z],
         'extras': {'attach': 'grip_L', 'role': 'secondHand'},
       },
+    // A walking stick: where it stands on the floor.
+    if (stickInfo(design) case final s?)
+      {
+        'name': 'stick_tip',
+        'translation': [s.tip.x, s.tip.y, s.tip.z],
+        'extras': {'role': 'stickTip', 'along': '-Y'},
+      },
   ];
 
   final json = <String, Object?>{

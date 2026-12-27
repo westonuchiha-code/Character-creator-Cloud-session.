@@ -4,6 +4,7 @@
 // freezes the character's clip at that time.
 import 'moves/gear_moves.dart' show Loadout;
 import 'glb_moves.dart' show clipName, glbMoveIds, hasLoadoutVariant;
+import 'moves/moves_emotion.dart' show photoTwin;
 import 'moves_picker.dart' show portraitPoses;
 
 /// The poses for `clipSet.poses` of a file with [all] (or the game's)
@@ -11,7 +12,8 @@ import 'moves_picker.dart' show portraitPoses;
 /// the move's clip, `at` the seconds into it, `inFile` whether that clip
 /// is in this file (the game's set holds the common moves; "all" holds
 /// them all); `clipVariant` is its `<move>@<loadout>` clip when the file
-/// has one for this loadout.
+/// has one for this loadout; `twin` is a one-sided model pose's mirrored
+/// pose (its `inFile` says whether this file has it).
 List<Map<String, Object?>> glbPoses({required bool all, Loadout? loadout}) {
   final ids = glbMoveIds(all: all, loadout: loadout).toSet();
   return [
@@ -26,6 +28,7 @@ List<Map<String, Object?>> glbPoses({required bool all, Loadout? loadout}) {
             loadout != null &&
             hasLoadoutVariant(p.move, loadout))
           'clipVariant': clipName(p.move, loadout),
+        'twin': ?photoTwin[p.id],
       },
   ];
 }

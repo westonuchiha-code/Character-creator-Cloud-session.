@@ -1,5 +1,5 @@
-// Seated in a car, a long skirt or a long coat hangs to the cabin floor and
-// lies on it: none of it falls on through the floor to the road. The
+// Seated in a car, a long skirt or tassets hang to the cabin floor
+// and lie on it: none of it falls on through the floor to the road. The
 // cloth's floor is set to the cabin floor (character_kit setClothFloor)
 // for every seat of every body, the three base bodies; the seated clips
 // in the export carry the same floor (their clothFloor).
@@ -39,7 +39,7 @@ void main() {
     ]) {
       for (final (what, worn) in [
         ('long skirt', d.copyWith(bottom: 'skirt_long_flowy')),
-        ('long coat', d.copyWith(outer: 'coat_long', outerOpen: false)),
+        ('tassets', d.copyWith(bottom: 'armour_tassets')),
       ]) {
         people.add((
           '$n $what',

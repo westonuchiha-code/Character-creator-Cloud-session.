@@ -1146,9 +1146,17 @@ double _area(WeaponModel m, bool Function(WeaponPiece p) mine) {
 
 /// A plain design with [part] in its slot.
 WeaponDesign _withPart(WeaponPart part, [Map<String, double> opts = const {}]) {
-  final sword = part.slot.kind == WeaponKind.sword;
+  final kind = part.slot.kind;
+  final sword = kind == WeaponKind.sword, stick = kind == WeaponKind.stick;
   final parts = sword
       ? {'blade': 'long', 'guard': 'cross', 'grip': 'banded', 'pommel': 'ball'}
+      : stick
+      ? {
+          'stickHandle': 'crook',
+          'shaft': 'plain',
+          'stickTip': 'rubber',
+          'stickCharm': 'none',
+        }
       : {
           'shape': 'disc',
           'face': 'quarters',
@@ -1158,7 +1166,11 @@ WeaponDesign _withPart(WeaponPart part, [Map<String, double> opts = const {}]) {
         };
   parts[part.slot.name] = part.id;
   return WeaponDesign(
-    sword ? 'shortSword' : 'roundShield',
+    sword
+        ? 'shortSword'
+        : stick
+        ? 'crookStick'
+        : 'roundShield',
     '',
     '',
     parts,

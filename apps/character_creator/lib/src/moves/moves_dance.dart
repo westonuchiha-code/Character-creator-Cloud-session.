@@ -22,6 +22,7 @@ import 'dance_spacing_data.dart';
 import 'moves.dart';
 import 'moves_dance_data.dart';
 import 'moves_more.dart';
+import 'turns.dart' show anglesOfTurn;
 
 const danceBpm = 100.0;
 const danceBeat = 60 / danceBpm;
@@ -70,6 +71,25 @@ final _polish = <String, Polish>{};
 /// on either side. Only keys where neither foot is planted.
 const _trackerSlips = <String, List<int>>{};
 
+/// Stretches of the measured keys where the tracker lost a lifted leg (it
+/// jumps to the other side of the standing one and back): the side, and
+/// the last good key before and the first one after. The leg is swung
+/// evenly from the one to the other. (The Character Creator's own: not in
+/// Puppet Stage.)
+const _lostLegs = <String, List<(String, int, int)>>{
+  'fieldStomp': [('R', 9, 12)],
+};
+
+/// Keys (first to last) where the tracker lost one leg's turn: those
+/// joints go evenly from the key before to the key after. The stomp's
+/// knee lift had its thigh twisted 76 degrees inwards for two keys, the
+/// lifted foot through the standing thigh; the lift and the bend of the
+/// knee stay as measured. By the measured step (a mix over it has the
+/// same legs).
+const _twistSlips = <String, (int, int, List<String>)>{
+  'fieldStomp': (10, 11, ['upperLegR', 'footR']),
+};
+
 const _legJoints = [
   'upperLegL', 'lowerLegL', 'footL', 'upperLegR', 'lowerLegR', 'footR', //
 ];
@@ -93,18 +113,7 @@ _Quat _quat((double, double, double) e) {
 }
 
 /// Euler angles in degrees (as [_quat] takes them) of a rotation.
-(double, double, double) _euler(_Quat q) {
-  final (w, x, y, z) = q;
-  const d = 180 / math.pi;
-  final m12 = 2 * (y * z - w * x);
-  final m02 = 2 * (x * z + w * y), m22 = 1 - 2 * (x * x + y * y);
-  final m10 = 2 * (x * y + w * z), m11 = 1 - 2 * (x * x + z * z);
-  return (
-    math.asin((-m12).clamp(-1.0, 1.0)) * d,
-    math.atan2(m02, m22) * d,
-    math.atan2(m10, m11) * d,
-  );
-}
+(double, double, double) _euler(_Quat q) => anglesOfTurn(q);
 
 /// The rotation halfway between [a] and [b] (Euler angles in degrees).
 (double, double, double) halfway(
@@ -163,6 +172,18 @@ const _cleanups = <String, CleanCfg>{
     });
     plants.add((l.last[0] == '1', l.last[1] == '1'));
   }
+  for (final (side, from, to)
+      in _lostLegs[id] ?? const <(String, int, int)>[]) {
+    for (var i = from + 1; i < to; i++) {
+      for (final j in ['upperLeg$side', 'lowerLeg$side', 'foot$side']) {
+        poses[i][j] = _slerp(
+          poses[from][j]!,
+          poses[to][j]!,
+          (i - from) / (to - from),
+        );
+      }
+    }
+  }
   return (poses, plants);
 }
 
@@ -190,6 +211,19 @@ Move _decode(String id) {
       pose[j] = halfway(before[j]!, after[j]!);
     }
     keys[i] = (keys[i].$1, pose);
+  }
+  if (_twistSlips[base] case (final first, final last, final joints)) {
+    final before = keys[first - 1].$2, after = keys[last + 1].$2;
+    for (var i = first; i <= last; i++) {
+      final t = (i - first + 1) / (last - first + 2);
+      keys[i] = (
+        keys[i].$1,
+        {
+          ...keys[i].$2,
+          for (final j in joints) j: _slerp(before[j]!, after[j]!, t),
+        },
+      );
+    }
   }
   // The loop closes on its first key.
   keys.add((duration, keys.first.$2));

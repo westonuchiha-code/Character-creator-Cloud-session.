@@ -75,6 +75,7 @@ class SpeechSettings {
     this.speed = 1,
     this.contour = Contour.statement,
     this.whisper = false,
+    this.clock = 1,
   });
 
   final SpeechChip chip;
@@ -88,18 +89,25 @@ class SpeechSettings {
   final Contour contour;
   final bool whisper;
 
+  /// The chip's clock against its normal one (0.5 .. 2): pitch, voice size
+  /// and pace together, as when the real chips' clock was turned. The one
+  /// thing that moves a whisper or a hiss, which have no pitch.
+  final double clock;
+
   SpeechSettings copyWith({
     SpeechChip? chip,
     double? pitch,
     double? speed,
     Contour? contour,
     bool? whisper,
+    double? clock,
   }) => SpeechSettings(
     chip: chip ?? this.chip,
     pitch: pitch ?? this.pitch,
     speed: speed ?? this.speed,
     contour: contour ?? this.contour,
     whisper: whisper ?? this.whisper,
+    clock: clock ?? this.clock,
   );
 
   Map<String, Object?> toJson() => {
@@ -108,6 +116,7 @@ class SpeechSettings {
     'speed': speed,
     'contour': contour.name,
     'whisper': whisper,
+    if (clock != 1) 'clock': clock,
   };
 
   factory SpeechSettings.fromJson(Object? j) {
@@ -121,6 +130,7 @@ class SpeechSettings {
         orElse: () => Contour.statement,
       ),
       whisper: j['whisper'] == true,
+      clock: ((j['clock'] as num?) ?? 1).toDouble().clamp(0.5, 2),
     );
   }
 }
@@ -596,7 +606,7 @@ class SpeechSynth {
 
   /// Fills [out] (mono, at [outRate]).
   void render(Float32List out, int frames, {int offset = 0}) {
-    final ratio = settings.chip.rate / outRate;
+    final ratio = settings.chip.rate * settings.clock / outRate;
     for (var i = 0; i < frames; i++) {
       _clock += ratio;
       while (_clock >= 1) {

@@ -11,6 +11,7 @@
 //
 //   OUT=/some/dir writes glow_off_sheet.png (Creator | file, per state).
 import 'dart:io';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
@@ -27,7 +28,8 @@ const _bg = 0xFF808080;
 void _onlyGlow(Node root, bool Function(Node n) keep) {
   void walk(Node n, bool inside) {
     final k = inside || keep(n);
-    if (!k && n.mesh != null) n.visible = false;
+    // (Its own shape only: lights can hang under it, a ride's arms.)
+    if (!k) n.mesh = null;
     for (final c in n.children) {
       walk(c, k);
     }
@@ -75,12 +77,24 @@ Future<List<(String, List<(String, Uint8List, Uint8List)>)>> _check(
   final light = outdoorLight(room);
   final rows = <(String, List<(String, Uint8List, Uint8List)>)>[];
   var lights = 0;
+  final skipped = <String>[];
   {
     for (final t in roomObjects) {
       final states = t.tags.states;
       if (!states.any(PlacedObject.glows)) continue;
-      final placed = placeObject(room, t.id, 3, 3, 0, id: 'o').$1;
-      if (placed == null) continue;
+      // (Every light, a big one in a room it fits, a wall one on the back
+      // wall: none is left out.)
+      final fits = room.copyWith(
+        width: math.max(room.width, t.w + 6),
+        depth: math.max(room.depth, t.d + 6),
+      );
+      final placed =
+          placeObject(fits, t.id, 3, 3, 0, id: 'o').$1 ??
+          placeObject(fits, t.id, 3, 0, 0, id: 'o').$1;
+      if (placed == null) {
+        skipped.add(t.id);
+        continue;
+      }
       // The file, exported once as the object starts.
       final glb = exportRoomGlb(placed);
       final json = glbJson(glb);
@@ -95,6 +109,18 @@ Future<List<(String, List<(String, Uint8List, Uint8List)>)>> _check(
       final names = {
         for (final n in (json['nodes'] as List).cast<Map>())
           if ((n['extras'] as Map?)?['glow'] == true) n['name'] as String,
+      };
+      // (Parts of one state only, a fire's flames: `shownIn` names the
+      // states their node is shown in.)
+      final shownIn = {
+        for (final n in (json['nodes'] as List).cast<Map>())
+          if ((n['extras'] as Map?)?['shownIn'] case final List l)
+            n['name'] as String: l.cast<String>(),
+      };
+      // (Its halo is drawn only while it glows.)
+      final halos = {
+        for (final n in (json['nodes'] as List).cast<Map>())
+          if ((n['extras'] as Map?)?['halo'] == true) n['name'] as String,
       };
       if (names.isEmpty) continue;
       lights++;
@@ -111,14 +137,28 @@ Future<List<(String, List<(String, Uint8List, Uint8List)>)>> _check(
         // glow in, their `_off` copies in the others.
         final file = (await loadGltfModel(glb, name: 'f')).node;
         final copies = <String>{};
-        void flip(Node n) {
-          if (names.contains(n.name)) n.visible = lit;
+        // (A ride's marquee bulb is lit as the pattern its extras carry
+        // has it, here as the ride starts.)
+        final marquee = t.tags.ride?.lights;
+        void flip(Node n, [bool on = true]) {
+          final bulb = RegExp(r'^o_bulb(\d+)_(\d+)$').firstMatch(n.name);
+          if (marquee != null && bulb != null) {
+            on = marquee.on(int.parse(bulb[1]!), int.parse(bulb[2]!), 0);
+          }
+          if (shownIn[n.name] case final only?) {
+            n.visible = only.contains(state);
+          }
+          if (names.contains(n.name) || halos.contains(n.name)) {
+            n.visible = lit && on;
+          }
           if (n.name.endsWith('_off') &&
               names.contains(n.name.substring(0, n.name.length - 4))) {
-            n.visible = !lit;
+            n.visible = !(lit && on);
             copies.add(n.name);
           }
-          n.children.forEach(flip);
+          for (final c in n.children) {
+            flip(c, on);
+          }
         }
 
         flip(file);
@@ -165,6 +205,13 @@ Future<List<(String, List<(String, Uint8List, Uint8List)>)>> _check(
       rows.add((t.id, shots));
     }
     expect(lights, greaterThan(5));
+    // (Outdoors has no ceiling or wall to hang these on.)
+    expect(
+      skipped,
+      room.outdoor
+          ? ['skPendant', 'grLights', 'lgSwitch', 'dwWallLever', 'dwTorch']
+          : isEmpty,
+    );
   }
   return rows;
 }

@@ -20,6 +20,17 @@ import 'graphics_safety.dart';
 import 'shoe_markers.dart';
 import 'weapons/weapon_render.dart';
 
+/// Whether [d] has a walking stick in its right hand.
+bool holdsStick(CharacterDesign d) =>
+    d.rightHand != null && stickInfo(d.rightHand!) != null;
+
+/// The size the walking stick in [d]'s right hand is held at (null: none).
+List<double>? stickScaleOf(CharacterDesign d) {
+  if (!holdsStick(d)) return null;
+  final k = heldScale(d.toSpec(), WeaponKind.stick);
+  return [k.x, k.y, k.z];
+}
+
 /// A model to build off the UI thread: the design (as JSON, so it can be
 /// sent) and the look's index.
 typedef ModelJob = (Map<String, Object?>, int);
@@ -238,7 +249,12 @@ Map<String, Object?> _markersShare(
   final d = CharacterDesign.fromJson(job.$1);
   return clothMarkerMoves(
     buildModelJob((job.$1, job.$2)),
-    glbMoveIds(all: job.$3, loadout: designLoadout(d), brush: brushSizeOf(d)),
+    glbMoveIds(
+      all: job.$3,
+      loadout: designLoadout(d),
+      brush: brushSizeOf(d),
+      stick: holdsStick(d),
+    ),
     mini: d.body == 'kid',
     part: job.$4,
     parts: job.$5,
@@ -311,6 +327,7 @@ _glbParts(
         loadout: loadout,
         allLoadouts: allLoadouts,
         brush: brushSizeOf(d),
+        stick: stickScaleOf(d),
       ),
       ...seats.extras,
       // (Where the shins stand out of the shoes: shoe_markers.dart.)
@@ -318,7 +335,12 @@ _glbParts(
       // (How the hanging clothes work in each move: cloth_markers.dart.)
       ...clothMarkers(
         model,
-        glbMoveIds(all: all, loadout: loadout, brush: brushSizeOf(d)),
+        glbMoveIds(
+          all: all,
+          loadout: loadout,
+          brush: brushSizeOf(d),
+          stick: holdsStick(d),
+        ),
         mini: d.body == 'kid',
         measured: markers,
       ),
@@ -363,13 +385,18 @@ _glbParts(
         loadout: loadout,
         allLoadouts: job.allLoadouts,
         brush: brushSizeOf(d),
+        stick: stickScaleOf(d),
       ),
       // (Where the shins stand out of the shoes: shoe_markers.dart.)
       ...shoeMarkers(d),
       // (How the hanging clothes work in each move: cloth_markers.dart.)
       ...clothMarkers(
         model,
-        glbMoveIds(loadout: loadout, brush: brushSizeOf(d)),
+        glbMoveIds(
+          loadout: loadout,
+          brush: brushSizeOf(d),
+          stick: holdsStick(d),
+        ),
         mini: d.body == 'kid',
       ),
     },

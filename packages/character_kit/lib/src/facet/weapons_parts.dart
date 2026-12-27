@@ -28,7 +28,11 @@ enum WeaponSlot {
   handle('Handle', WeaponKind.brush),
   handleEnd('End', WeaponKind.brush),
   brushFace('Face', WeaponKind.brush),
-  charm('Charm', WeaponKind.brush);
+  charm('Charm', WeaponKind.brush),
+  stickHandle('Handle', WeaponKind.stick),
+  shaft('Shaft', WeaponKind.stick),
+  stickTip('Foot', WeaponKind.stick),
+  stickCharm('Charm', WeaponKind.stick);
 
   const WeaponSlot(this.label, this.kind);
   final String label;
@@ -230,6 +234,10 @@ final Map<WeaponSlot, List<WeaponPart>> _partLists = {
   WeaponSlot.handleEnd: _brushEnds,
   WeaponSlot.brushFace: _brushFaces,
   WeaponSlot.charm: _brushCharms,
+  WeaponSlot.stickHandle: _stickHandles,
+  WeaponSlot.shaft: _stickShafts,
+  WeaponSlot.stickTip: _stickTips,
+  WeaponSlot.stickCharm: _stickCharms,
 };
 
 /// Every part for [slot], in order.
@@ -450,6 +458,7 @@ const _presets = <String, _Preset>{
   ),
   ..._vapePresets,
   ..._brushPresets,
+  ..._stickPresets,
 };
 
 // ---- reading a part's options while it is built
@@ -854,7 +863,6 @@ class _ShieldCtx {
   _ShieldCtx({
     required this.face,
     required this.paint,
-    required this.swap,
     required this.rimSlot,
     required this.studSlot,
     required this.rim,
@@ -869,7 +877,6 @@ class _ShieldCtx {
   /// The face's id (the first two shapes draw theirs in facets).
   final String face;
   final _Paint? paint;
-  final bool swap;
   final int rimSlot, studSlot;
 
   /// How far in the rim reaches (1: none), its studs and how pointed
@@ -978,7 +985,6 @@ class _ShieldOn {
   final ctx = _ShieldCtx(
     face: face.id,
     paint: fd.paint,
-    swap: swap,
     rimSlot: ro.material() ?? rd.slot,
     studSlot: rd.studSlot ?? (rd.slot == _metal ? _gem : _metal),
     rim: 1 - ro['band'],

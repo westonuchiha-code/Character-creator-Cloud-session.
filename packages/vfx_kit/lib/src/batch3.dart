@@ -3,11 +3,27 @@ import 'effect.dart';
 import 'elements.dart';
 
 const _steel = [Key(0, 0xFFFFFFFF), Key(0.4, 0xFFD8F0FF), Key(1, 0x0080B8F0)];
-const _warmFlash = [Key(0, 0xFFFFFFFF), Key(0.4, 0xFFFFE090), Key(1, 0x00FF8030)];
+const _warmFlash = [
+  Key(0, 0xFFFFFFFF),
+  Key(0.4, 0xFFFFE090),
+  Key(1, 0x00FF8030),
+];
 const _dustTan = [Key(0, 0xE0E8DCC8), Key(0.5, 0xB0B8A488), Key(1, 0x00908468)];
-const _stormDark = [Key(0, 0xFF7C84A4), Key(0.6, 0xF044506C), Key(1, 0x00242C40)];
-const _boltColour = [Key(0, 0xFFFFFFFF), Key(0.7, 0xFFFFF080), Key(1, 0x00FFE040)];
-const _vapourBlue = [Key(0, 0xF0F4FCFF), Key(0.5, 0xC0A8D8FF), Key(1, 0x0088B8F0)];
+const _stormDark = [
+  Key(0, 0xFF7C84A4),
+  Key(0.6, 0xF044506C),
+  Key(1, 0x00242C40),
+];
+const _boltColour = [
+  Key(0, 0xFFFFFFFF),
+  Key(0.7, 0xFFFFF080),
+  Key(1, 0x00FFE040),
+];
+const _vapourBlue = [
+  Key(0, 0xF0F4FCFF),
+  Key(0.5, 0xC0A8D8FF),
+  Key(1, 0x0088B8F0),
+];
 
 /// A sword arc: a thick bright head cuts up and over in about an eighth of a
 /// second, then the arc hangs in the air fading from its oldest end (about
@@ -463,79 +479,89 @@ const kickImpact = VfxEffect(
 
 // ---- bigger element impacts ------------------------------------------------
 
-Emitter _grow(Emitter e, {double size = 1.4, double burst = 1.7, double life = 1.25, double speed = 1.3}) =>
-    Emitter(
-      shape: e.shape,
-      radius: e.radius * size,
-      width: e.width * size,
-      height: e.height * size,
-      burst: (e.burst * burst).round(),
-      burstAt: e.burstAt * 1.15,
-      rate: e.rate * burst,
-      lifeMin: e.lifeMin * life,
-      lifeMax: e.lifeMax * life,
-      speedMin: e.speedMin * speed,
-      speedMax: e.speedMax * speed,
-      direction: e.direction,
-      spread: e.spread,
-      outward: e.outward,
-      gravity: e.gravity,
-      drag: e.drag,
-      sprite: e.sprite,
-      size: [for (final k in e.size) Key(k.t, k.value * size)],
-      sizeJitter: e.sizeJitter,
-      colour: e.colour,
-      spinMin: e.spinMin,
-      spinMax: e.spinMax,
-      twinkle: e.twinkle,
-      twinkleHz: e.twinkleHz,
-      stretch: e.stretch,
-      curl: e.curl * size,
-      curlHz: e.curlHz,
-      trail: e.trail,
-      trailGap: e.trailGap,
-      emitFor: e.emitFor * life,
-      orbit: e.orbit * size,
-      orbitHz: e.orbitHz,
-      drift: e.drift,
-      offsetX: e.offsetX * size,
-      offsetY: e.offsetY * size,
-      flatten: e.flatten,
-    );
+Emitter _grow(
+  Emitter e, {
+  double size = 1.4,
+  double burst = 1.7,
+  double life = 1.25,
+  double speed = 1.3,
+}) => Emitter(
+  shape: e.shape,
+  radius: e.radius * size,
+  width: e.width * size,
+  height: e.height * size,
+  burst: (e.burst * burst).round(),
+  burstAt: e.burstAt * 1.15,
+  rate: e.rate * burst,
+  lifeMin: e.lifeMin * life,
+  lifeMax: e.lifeMax * life,
+  speedMin: e.speedMin * speed,
+  speedMax: e.speedMax * speed,
+  direction: e.direction,
+  spread: e.spread,
+  outward: e.outward,
+  gravity: e.gravity,
+  drag: e.drag,
+  sprite: e.sprite,
+  size: [for (final k in e.size) Key(k.t, k.value * size)],
+  sizeJitter: e.sizeJitter,
+  colour: e.colour,
+  spinMin: e.spinMin,
+  spinMax: e.spinMax,
+  twinkle: e.twinkle,
+  twinkleHz: e.twinkleHz,
+  ownColour: e.ownColour,
+  homeTint: e.homeTint,
+  stretch: e.stretch,
+  curl: e.curl * size,
+  curlHz: e.curlHz,
+  trail: e.trail,
+  trailGap: e.trailGap,
+  emitFor: e.emitFor * life,
+  orbit: e.orbit * size,
+  orbitHz: e.orbitHz,
+  drift: e.drift,
+  offsetX: e.offsetX * size,
+  offsetY: e.offsetY * size,
+  flatten: e.flatten,
+);
 
 Emitter _later(Emitter e, double dt) => Emitter(
-      shape: e.shape,
-      radius: e.radius,
-      width: e.width,
-      height: e.height,
-      burst: e.burst,
-      burstAt: e.burstAt + dt,
-      lifeMin: e.lifeMin,
-      lifeMax: e.lifeMax,
-      speedMin: e.speedMin,
-      speedMax: e.speedMax,
-      direction: e.direction,
-      spread: e.spread,
-      outward: e.outward,
-      gravity: e.gravity,
-      drag: e.drag,
-      sprite: e.sprite,
-      size: e.size,
-      sizeJitter: e.sizeJitter,
-      colour: e.colour,
-      spinMin: e.spinMin,
-      spinMax: e.spinMax,
-      twinkle: e.twinkle,
-      twinkleHz: e.twinkleHz,
-      offsetX: e.offsetX,
-      offsetY: e.offsetY,
-    );
+  shape: e.shape,
+  radius: e.radius,
+  width: e.width,
+  height: e.height,
+  burst: e.burst,
+  burstAt: e.burstAt + dt,
+  lifeMin: e.lifeMin,
+  lifeMax: e.lifeMax,
+  speedMin: e.speedMin,
+  speedMax: e.speedMax,
+  direction: e.direction,
+  spread: e.spread,
+  outward: e.outward,
+  gravity: e.gravity,
+  drag: e.drag,
+  sprite: e.sprite,
+  size: e.size,
+  sizeJitter: e.sizeJitter,
+  colour: e.colour,
+  spinMin: e.spinMin,
+  spinMax: e.spinMax,
+  twinkle: e.twinkle,
+  twinkleHz: e.twinkleHz,
+  ownColour: e.ownColour,
+  homeTint: e.homeTint,
+  offsetX: e.offsetX,
+  offsetY: e.offsetY,
+);
 
 /// A stronger version of an element impact: more and bigger lobes, a wider
 /// frame, a longer run, plus a second wave of the same shapes a beat later.
-VfxEffect _big(VfxEffect fx, String name, int seed, {double size = 1.4}) => VfxEffect(
+VfxEffect _big(VfxEffect fx, String name, int seed, {double size = 1.4}) =>
+    VfxEffect(
       name: name,
-      frames: (fx.frames * 1.15).round(),
+      frames: (fx.ownFrames * 1.15).round(),
       fps: fx.fps,
       loop: fx.loop,
       blend: fx.blend,
@@ -545,13 +571,15 @@ VfxEffect _big(VfxEffect fx, String name, int seed, {double size = 1.4}) => VfxE
       pixelScale: fx.pixelScale,
       dither: fx.dither,
       ditherLevels: fx.ditherLevels,
+      edge: fx.edge,
       seed: seed,
       tint: fx.tint,
       aimDegrees: fx.aimDegrees,
       emitters: [
         for (final e in fx.emitters) _grow(e, size: size),
         for (final e in fx.emitters)
-          if (e.burst > 0 && e.burstAt > 0) _later(_grow(e, size: size * 0.8, burst: 1.2), 0.18),
+          if (e.burst > 0 && e.burstAt > 0)
+            _later(_grow(e, size: size * 0.8, burst: 1.2), 0.18),
       ],
     );
 
@@ -568,6 +596,7 @@ final vapeWaterBig = _big(vapeWater, 'vape_water_big', 84);
 /// straight onto them, so they stay in view.
 final vapeLightningBig = VfxEffect(
   name: 'vape_lightning_big',
+  edge: magicEdge,
   frames: 21,
   fps: 18,
   blend: BlendMode.alpha,
@@ -1135,10 +1164,29 @@ const doorDust = VfxEffect(
 );
 
 final batch3Effects = [
-  swordSlash, heavySlash, pierce, bluntHit, shieldBlock, parryClang, punchImpact, kickImpact,
+  swordSlash,
+  heavySlash,
+  pierce,
+  bluntHit,
+  shieldBlock,
+  parryClang,
+  punchImpact,
+  kickImpact,
 ];
-final batch3Spells = [vapeFireBig, vapeIceBig, vapeLightningBig, vapeWaterBig, vapeEarthBig];
+final batch3Spells = [
+  vapeFireBig,
+  vapeIceBig,
+  vapeLightningBig,
+  vapeWaterBig,
+  vapeEarthBig,
+];
 final batch3Field = [
-  footstepDust, landingDust, splashSmall, savePointGlow, teleportIn, teleportOut,
-  chestOpenSparkle, doorDust,
+  footstepDust,
+  landingDust,
+  splashSmall,
+  savePointGlow,
+  teleportIn,
+  teleportOut,
+  chestOpenSparkle,
+  doorDust,
 ];

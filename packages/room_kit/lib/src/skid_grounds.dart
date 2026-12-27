@@ -27,6 +27,7 @@ const groundSkidSets = <String, String?>{
   'terracotta': 'rubber',
   'concrete': 'rubber',
   'marble': 'rubber',
+  'palaceChecker': 'rubber',
   'skaterOak': 'rubber',
   'pkBathroom': 'rubber',
   'pkCarpet': null,
@@ -78,6 +79,12 @@ const groundSkidSets = <String, String?>{
   'snowIce': null,
   'snowIcyBrick': 'slush',
   'snowCobbles': 'slush',
+  // Dry country.
+  'wlHardpan': 'mud',
+  'wlPebbleSand': 'sand',
+  'wlCracked': 'mud',
+  'wlDryRock': 'gravel',
+  'wlCobbles': 'rubber',
 };
 
 /// Roads: under snow they go to slush (snow_ground.dart), the rest to
@@ -97,6 +104,10 @@ String? roomGroundSkidSet(RoomDesign d, String finish) {
 /// name with this in place of `.glb`.
 String skidSuffix(String id) => '.skid_$id.png';
 
+/// The file beside a room's .glb holding set [id]'s marks in blood
+/// (skid_kit's blood.dart: every mark as a bloody tyre leaves it).
+String skidBloodSuffix(String id) => '.skid_${id}_blood.png';
+
 /// Room [d]'s `skidMarks` extras, for the materials it is drawn with
 /// ([materials], the file's): the set on each of its grounds and ground
 /// materials, its terrain's set at every point, each set's layout and
@@ -110,7 +121,9 @@ Map<String, Object?> roomSkidMarks(RoomDesign d, Iterable<String> materials) {
     if (n == 'floor') {
       byMaterial[n] = ground(d.floor);
     } else if (n.startsWith('ground:') && !n.endsWith('~side')) {
-      byMaterial[n] = ground(n.substring(7));
+      // (Wet, or in a lamp's pool, `<id>~wet`, `<id>~lit`: the same
+      // ground, the same marks.)
+      byMaterial[n] = ground(n.substring(7).split('~').first);
     } else if (n.startsWith('street:')) {
       // (Road paint and a slushy road: drawn over the road.)
       byMaterial[n] = d.snowy ? 'slush' : 'rubber';
@@ -150,7 +163,15 @@ Map<String, Object?> roomSkidMarks(RoomDesign d, Iterable<String> materials) {
     'terrain': ?terrain,
     'sets': {
       for (final id in used)
-        id: {...skidSetById(id)!.toJson(), 'suffix': skidSuffix(id)},
+        id: {
+          ...skidSetById(id)!.toJson(),
+          'suffix': skidSuffix(id),
+          // (The same marks in blood, a picture of their own.)
+          'blood': {
+            ...bloodJson(skidSetById(id)!),
+            'suffix': skidBloodSuffix(id),
+          },
+        },
     },
   };
 }
@@ -172,5 +193,19 @@ Map<String, Uint8List> roomSkidCompanions(Uint8List glb) {
   final json = jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map;
   final skid = (json['extras'] as Map?)?['skidMarks'] as Map?;
   final sets = (skid?['sets'] as Map?)?.keys.cast<String>() ?? const [];
-  return {for (final id in sets) skidSuffix(id): skidAtlasPng(id)};
+  return {
+    for (final id in sets) ...{
+      skidSuffix(id): skidAtlasPng(id),
+      skidBloodSuffix(id): skidBloodAtlasPng(id),
+    },
+  };
 }
+
+final _bloodPngs = <String, Uint8List>{};
+
+/// Set [id]'s marks in blood as a PNG ([bloodWidth] × [bloodHeight],
+/// straight alpha), made once and kept.
+Uint8List skidBloodAtlasPng(String id) => _bloodPngs[id] ??= () {
+  final set = skidSetById(id)!;
+  return argbToPng(paintSkidBloodAtlas(set), bloodWidth(set), bloodHeight(set));
+}();

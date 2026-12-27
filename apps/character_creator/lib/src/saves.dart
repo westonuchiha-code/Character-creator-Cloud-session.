@@ -1,3 +1,4 @@
+import 'dart:io' show FileSystemException;
 import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart';
@@ -10,7 +11,7 @@ import 'package:room_kit/room_kit.dart' show RoomDesign;
 
 import 'library.dart';
 
-export 'saved_library.dart' show newSaveId;
+export 'saved_library.dart' show newSaveId, readDesign;
 import 'pad_core.dart';
 import 'rides/ride_controller.dart';
 import 'weapons/weapon_controller.dart';
@@ -41,6 +42,30 @@ String freeName(String name, Iterable<String> taken) {
 /// A question's title.
 Widget questionTitle(BuildContext context, String text) =>
     Text(text, style: Cc.head(compactUi(context) ? 20 : 24, color: Cc.amber));
+
+/// Runs [job] (a save or an export), telling with [tell] when it could not
+/// be finished (the disk full, a folder gone or not allowed, a file open
+/// elsewhere): nothing said would look like it worked. The error itself
+/// goes on, to the error log.
+Future<void> tellTrouble(
+  void Function(String) tell,
+  Future<void> Function() job,
+) async {
+  try {
+    await job();
+  } on Object catch (e) {
+    final why = switch (e) {
+      FileSystemException(:final osError, :final message) =>
+        osError?.message ?? message,
+      _ => '',
+    };
+    tell(
+      'Could not finish saving'
+      '${why.isEmpty ? '. About › Error log says more' : ': $why'}',
+    );
+    rethrow;
+  }
+}
 
 /// One of a question's answers: an icon and a line of text, with the
 /// controller's cursor drawn round it.
@@ -239,28 +264,7 @@ class SavesDialogState extends State<SavesDialog> {
   }
 
   Future<void> _delete(String name, Future<void> Function() remove) async {
-    final yes = await showDialog<bool>(
-      context: context,
-      builder: (context) => Theme(
-        data: Cc.theme(),
-        // (A controller: the cursor on "Keep it".)
-        child: PadScope(
-          focusFirst: true,
-          child: SimpleDialog(
-            title: questionTitle(context, 'DELETE "$name"?'),
-            children: [
-              for (final (v, label) in [(false, 'Keep it'), (true, 'Delete')])
-                QuestionOption(
-                  label: label,
-                  color: v ? Cc.pink : Cc.text,
-                  onPressed: () => Navigator.pop(context, v),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    if (yes != true) return;
+    if (!await _askDelete(context, name)) return;
     await remove();
     if (!mounted) return;
     setState(() => _at = null);
@@ -535,12 +539,16 @@ class PickFrame extends StatelessWidget {
                         child: Row(
                           children: [
                             for (final (i, t) in tabs.indexed)
-                              _PickTab(
-                                key: ValueKey('pickTab$i'),
+                              _InSight(
+                                on: i == tab,
                                 label: t,
-                                selected: i == tab,
-                                big: big,
-                                onTap: () => onTab?.call(i),
+                                child: _PickTab(
+                                  key: ValueKey('pickTab$i'),
+                                  label: t,
+                                  selected: i == tab,
+                                  big: big,
+                                  onTap: () => onTab?.call(i),
+                                ),
                               ),
                           ],
                         ),
@@ -592,6 +600,48 @@ class PickFrame extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Scrolls [child] into sight when it is first shown and whenever it
+/// comes [on] (or its [label], its width, changes while it is).
+class _InSight extends StatefulWidget {
+  const _InSight({required this.on, required this.label, required this.child});
+  final bool on;
+  final String label;
+  final Widget child;
+
+  @override
+  State<_InSight> createState() => _InSightState();
+}
+
+class _InSightState extends State<_InSight> {
+  @override
+  void initState() {
+    super.initState();
+    if (widget.on) _show(Duration.zero);
+  }
+
+  @override
+  void didUpdateWidget(_InSight old) {
+    super.didUpdateWidget(old);
+    if (widget.on && (!old.on || old.label != widget.label)) {
+      _show(const Duration(milliseconds: 160));
+    }
+  }
+
+  void _show(Duration time) =>
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Scrollable.ensureVisible(
+          context,
+          alignment: 0.5,
+          duration: time,
+          curve: Curves.easeOut,
+        );
+      });
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
 
 class _PickTab extends StatelessWidget {
@@ -713,6 +763,13 @@ class _SaveTileState extends State<_SaveTile> {
     widget.picture?.then((p) {
       if (mounted && p != null) setState(() => _png = p);
     });
+    // (The cursor that was on a tab's first tile is on this one already
+    // when the tab is flipped: no change is told, so look.)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _focused || widget.focusNode?.hasFocus != true) return;
+      setState(() => _focused = true);
+      widget.onFocus?.call();
+    });
   }
 
   @override
@@ -833,8 +890,33 @@ class _SaveTileState extends State<_SaveTile> {
   }
 }
 
+/// Asks whether to delete the save called [name].
+Future<bool> _askDelete(BuildContext context, String name) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => Theme(
+        data: Cc.theme(),
+        // (A controller: the cursor on "Keep it".)
+        child: PadScope(
+          focusFirst: true,
+          child: SimpleDialog(
+            title: questionTitle(context, 'DELETE "$name"?'),
+            children: [
+              for (final (v, label) in [(false, 'Keep it'), (true, 'Delete')])
+                QuestionOption(
+                  label: label,
+                  color: v ? Cc.pink : Cc.text,
+                  onPressed: () => Navigator.pop(context, v),
+                ),
+            ],
+          ),
+        ),
+      ),
+    ) ??
+    false;
+
 /// A thing to pick on the Load screen: its name, what picking it gives,
-/// and its picture.
+/// and its picture; a save can be deleted there ([delete]).
 class LoadTile<T> {
   const LoadTile(
     this.name,
@@ -843,6 +925,7 @@ class LoadTile<T> {
     this.art,
     this.picture,
     this.selected = false,
+    this.delete,
   });
   final String name;
   final T value;
@@ -850,13 +933,22 @@ class LoadTile<T> {
   final Widget Function()? art;
   final Future<Uint8List?>? picture;
   final bool selected;
+  final Future<void> Function()? delete;
 }
 
 /// A tab of the Load screen: what is on it, a line about it ([note]),
-/// and what it says when it is empty.
+/// and what it says when it is empty. [counted]: how many it has is said
+/// after its name.
 class LoadTab<T> {
-  const LoadTab(this.label, this.tiles, {this.note, required this.empty});
+  const LoadTab(
+    this.label,
+    this.tiles, {
+    this.note,
+    required this.empty,
+    this.counted = false,
+  });
   final String label;
+  final bool counted;
   final List<LoadTile<T>> tiles;
   final String? note;
   final String empty;
@@ -865,7 +957,7 @@ class LoadTab<T> {
 /// The Load screen of the Weapon and Ride Creators: ready-made designs
 /// and saved ones as pictures, a tab each ([first] on show). Answers the
 /// value of the one picked (null: closed). A controller: the bumpers
-/// flip the tabs, the d-pad moves, A loads and B closes.
+/// flip the tabs, the d-pad moves, A loads, X deletes a save and B closes.
 Future<T?> showLoad<T>(
   BuildContext context, {
   required String title,
@@ -904,6 +996,28 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
   // (The cursor goes on the one being made, or the tab's first.)
   final _first = FocusNode(debugLabel: 'first to load');
 
+  /// The saves deleted since it opened.
+  final _gone = Set<LoadTile<T>>.identity();
+
+  /// The one the cursor is on, for X.
+  LoadTile<T>? _at;
+
+  List<LoadTile<T>> _tilesOf(LoadTab<T> t) => [
+    for (final x in t.tiles)
+      if (!_gone.contains(x)) x,
+  ];
+
+  Future<void> _delete(LoadTile<T> x) async {
+    if (!await _askDelete(context, x.name)) return;
+    await x.delete!();
+    if (!mounted) return;
+    setState(() {
+      _gone.add(x);
+      _at = null;
+    });
+    _focus();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -922,7 +1036,10 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
 
   void goTab(int t) {
     final n = widget.tabs.length;
-    setState(() => tab = (t % n + n) % n);
+    setState(() {
+      tab = (t % n + n) % n;
+      _at = null;
+    });
     _focus();
   }
 
@@ -932,6 +1049,8 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
         goTab(tab - 1);
       case PadButton.r1:
         goTab(tab + 1);
+      case PadButton.west:
+        if (_at case final x? when x.delete != null) _delete(x);
       default:
         return false;
     }
@@ -942,16 +1061,17 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
   Widget build(BuildContext context) {
     final big = !compactUi(context);
     final t = widget.tabs[tab];
-    final at = t.tiles.indexWhere((x) => x.selected);
+    final tiles = _tilesOf(t);
+    final at = tiles.indexWhere((x) => x.selected);
     final firstAt = at < 0 ? 0 : at;
-    final Widget grid = t.tiles.isEmpty
+    final Widget grid = tiles.isEmpty
         ? Padding(
             padding: const EdgeInsets.all(14),
             child: Text(t.empty, style: Cc.label(big ? 20 : 15, color: Cc.dim)),
           )
         : SaveGrid(
             tiles: (size) => [
-              for (final (i, x) in t.tiles.indexed)
+              for (final (i, x) in tiles.indexed)
                 _SaveTile(
                   key: ValueKey('load $tab ${x.name} $i'),
                   size: size,
@@ -962,6 +1082,10 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
                   selected: x.selected,
                   focusNode: i == firstAt ? _first : null,
                   onPick: () => Navigator.pop(context, x.value),
+                  onFocus: () => _at = x,
+                  onDelete: widget.pad != null || x.delete == null
+                      ? null
+                      : () => _delete(x),
                 ),
             ],
           );
@@ -971,11 +1095,15 @@ class LoadDialogState<T> extends State<LoadDialog<T>> {
       child: PickFrame(
         title: widget.title,
         pad: widget.pad,
-        tabs: [for (final x in widget.tabs) x.label],
+        tabs: [
+          for (final x in widget.tabs)
+            x.counted ? '${x.label} ${_tilesOf(x).length}' : x.label,
+        ],
         tab: tab,
         onTab: goTab,
         prompts: [
-          if (t.tiles.isNotEmpty) (PadButton.south, 'Load'),
+          if (tiles.isNotEmpty) (PadButton.south, 'Load'),
+          if (tiles.any((x) => x.delete != null)) (PadButton.west, 'Delete'),
           (PadButton.east, 'Close'),
         ],
         child: Column(
@@ -1048,7 +1176,8 @@ class LockerPickDialog extends StatefulWidget {
   final AssetLocker locker;
   final PadKind? pad;
 
-  /// Only these kinds (null: all the creator's).
+  /// Only these kinds (null: what the character's, ride's and weapon's
+  /// screens load: [isCreation]).
   final Set<String>? kinds;
 
   @override
@@ -1090,9 +1219,9 @@ class _LockerPickDialogState extends State<LockerPickDialog> {
       final mine =
           all
               .where(
-                (a) =>
-                    isCreation(a) &&
-                    (kinds == null || kinds.contains(a.extra['kind'])),
+                (a) => kinds == null
+                    ? isCreation(a)
+                    : kinds.contains(a.extra['kind']),
               )
               .toList()
             ..sort((a, b) => b.created.compareTo(a.created));

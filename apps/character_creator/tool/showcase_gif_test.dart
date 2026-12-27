@@ -78,7 +78,7 @@ Future<List<ui.Image>> _flipbook(VfxEffect fx) async {
   final have = _frames[fx.name];
   if (have != null) return have;
   final list = <ui.Image>[
-    for (final f in renderFrames(fx, size: 128))
+    for (final f in renderFrames(fx, size: 128, room: true))
       await _image(f.width, f.height, f.rgba),
   ];
   return _frames[fx.name] = list;
@@ -260,7 +260,7 @@ Future<void> _drawFx(ui.Canvas canvas, _Cam cam, _Fx e, double t) async {
   final p = cam.project(at);
   if (p == null) return;
   final (o, k) = p;
-  final size = fx.billboardMetres * e.scale * k;
+  final size = fx.frameMetres * e.scale * k;
   var angle = 0.0;
   if (e.aim != null && fx.aimDegrees != null) {
     final q = cam.project(at + e.aim!().normalized() * 0.5);
@@ -282,8 +282,8 @@ Future<void> _drawFx(ui.Canvas canvas, _Cam cam, _Fx e, double t) async {
   canvas.rotate(angle);
   if (flip) canvas.scale(-1, 1);
   final dst = ui.Rect.fromLTWH(
-    -fx.pivotX * size,
-    -fx.pivotY * size,
+    -fx.framePivotX * size,
+    -fx.framePivotY * size,
     size,
     size,
   );

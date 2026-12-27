@@ -19,6 +19,8 @@ import 'package:character_creator/src/monsters/monster_controller.dart';
 import 'package:character_creator/src/items/item_controller.dart';
 import 'package:character_creator/src/items/item_render.dart';
 import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/monsters/monster_pictures.dart'
+    show monsterPictures;
 import 'package:character_creator/src/monsters/monster_render.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/rides/ride_controller.dart';
@@ -32,18 +34,25 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:game_ui_kit/game_ui_kit.dart'
+    show allUiPieces, racingStyles, uiThemes;
 import 'package:item_kit/item_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:ride_kit/ride_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart'
     show
+        fireRigs,
         RacingRig,
         emoteGlyphs,
+        encodePng,
         energyFiles,
         energyPieces,
         racingRigEffects,
         racingRigs,
+        spatterDataFile,
+        spatterFiles,
+        spatterLibrary,
         vfxLibrary;
 import 'package:room_kit/room_kit.dart' hide glbJson;
 import 'package:vehicle_kit/vehicle_kit.dart';
@@ -151,9 +160,9 @@ void main() {
       onProgress: (d, _) => steps.add(d),
     );
     expect(r.failed, isEmpty);
-    expect(r.packed, 8);
     expect(r.folder, 'Test pack');
-    expect(steps, [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    // (Each thing, then each effect the car names, a step.)
+    expect(steps, [for (var i = 0; i <= r.packed; i++) i]);
 
     final root = Directory('${out.path}/Test pack');
     final list = jsonDecode(
@@ -166,10 +175,22 @@ void main() {
     expect(list['units'], 'metres');
     expect(list['up'], '+Y');
     final things = (list['things'] as List).cast<Map>();
-    expect(things, hasLength(8));
-    // (In the kinds' order.)
+    expect(r.packed, things.length);
+    final fx = [
+      for (final t in things)
+        if (t['kind'] == 'effect') t['name'] as String,
+    ];
+    final car = things.singleWhere((t) => t['kind'] == 'car');
     expect(
-      [for (final t in things) t['kind']],
+      fx.toSet(),
+      carEffects(
+        glbJson(File('${root.path}/${car['file']}').readAsBytesSync())!,
+      ),
+    );
+    expect(fx.toSet(), hasLength(fx.length));
+    // (In the kinds' order, the effects after them.)
+    expect(
+      [for (final t in things.take(things.length - fx.length)) t['kind']],
       [
         'character',
         'character',
@@ -196,7 +217,7 @@ void main() {
       for (final s in ((t['sidecars'] as Map?) ?? const {}).values) {
         listed[(s as Map)['file'] as String] = s['bytes'] as int;
       }
-      for (final k in ['props', 'carried', 'portraits', 'skidMarks']) {
+      for (final k in ['props', 'carried', 'portraits', 'skidMarks', 'rigs']) {
         for (final s in ((t[k] as List?) ?? const []).cast<Map>()) {
           listed[s['file'] as String] = s['bytes'] as int;
         }
@@ -263,7 +284,7 @@ void main() {
       expect(bytes, skidFiles[skidSuffix(s['slot'] as String)]);
     }
 
-    for (final (i, t) in things.indexed) {
+    for (final (i, t) in things.take(sources.length).indexed) {
       final kind = t['kind'] as String;
       final why = '${t['name']} ($kind)';
       final glb = File('${root.path}/${t['file']}').readAsBytesSync();
@@ -396,6 +417,25 @@ void main() {
       [for (final o in index['outfits'] as List) (o as Map)['name']],
       ['Juno', 'Kei'],
     );
+    // None is empty: what is cut for Kei's build only has something Juno
+    // can wear in its place, and the pack says so, and which slots hold
+    // nothing.
+    expect(set['outfits'], [
+      for (final o in (index['outfits'] as List).cast<Map>())
+        {'name': o['name'], 'items': (o['items'] as List).length},
+    ]);
+    for (final o in (set['outfits'] as List).cast<Map>()) {
+      expect(o['items'], greaterThanOrEqualTo(3), reason: '${o['name']}');
+    }
+    expect((set['slots'] as Map).keys, equipSetSlots);
+    expect((set['slots'] as Map)['top'], greaterThan(1));
+    expect((set['slots'] as Map)['held'], 0);
+    expect(set['skipped'], index['skipped']);
+    // (Her skate shoes fit every body: Juno wears them, not a stand-in.)
+    expect(
+      [for (final k in set['skipped'] as List) (k as Map)['part']],
+      ['layeredTee', 'baggyPants'],
+    );
     final body = index['body'] as Map;
     expect(body['clips'] as List, contains('battleIdle'));
     expect(set['body'], 'equip/Juno equip/${body['file']}');
@@ -450,6 +490,28 @@ void main() {
     expect(
       read(beast['file'] as String),
       monsterGlbJob((monster.toJson(), look.index)),
+    );
+    // Its pictures and icons beside it, listed; the files its creator's
+    // own export writes.
+    final shots = (beast['pictures'] as List).cast<Map>();
+    final drawn = await monsterPictures(monster);
+    expect(shots.length, drawn.length);
+    for (final (i, p) in monsterPictureList().indexed) {
+      final s = shots[i];
+      expect(s['file'], 'monsters/Beast${p['suffix']}');
+      expect(
+        (s['kind'], s['look'], s['size']),
+        (p['kind'], p['look'], p['size']),
+      );
+      expect(read(s['file'] as String), drawn[p['suffix']]);
+      expect(s['bytes'], drawn[p['suffix']]!.length);
+    }
+    expect(
+      {
+        for (final f in Directory('$root/monsters').listSync())
+          f.uri.pathSegments.last,
+      },
+      {'Beast.glb', for (final k in drawn.keys) 'Beast$k'},
     );
 
     // The character: its props and the weapons it carries, beside it.
@@ -762,6 +824,68 @@ void main() {
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
+  test('the effects a packed character\'s clips name come with it, '
+      'unticked', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final vape = junoDesign.withWeapon(
+      WeaponCarry.rightHand,
+      WeaponDesign(weaponTypesOf(WeaponKind.vape).first.id),
+    );
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Smoke',
+      things: [
+        (
+          name: 'Juno',
+          kind: 'character',
+          design: Uint8List.fromList(characterBytes(vape)),
+        ),
+      ],
+      // (one of them picked too: written once)
+      effects: ['smoke_jet'],
+      look: FacetLook.ps1,
+      build: (j) async => packThingJob(j),
+      buildEffect: (n) async => packEffectJob(n),
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/Smoke';
+    final list =
+        jsonDecode(File('$root/$packListFile').readAsStringSync()) as Map;
+    final things = (list['things'] as List).cast<Map>();
+    final fx = [
+      for (final t in things)
+        if (t['kind'] == 'effect') t['name'] as String,
+    ];
+    expect(fx.toSet().length, fx.length);
+    expect(r.packed, things.length);
+
+    // Every cue in the file is a sheet in the pack, or an energy cue.
+    final glb = File('$root/characters/Juno.glb').readAsBytesSync();
+    final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
+    final json = jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map;
+    final cues = {
+      for (final a in (json['animations'] as List).cast<Map>())
+        for (final e
+            in (((a['extras'] as Map?)?['events'] as List?) ?? const [])
+                .cast<Map>())
+          ?e['effect'] as String?,
+    };
+    expect(cues, containsAll(['smoke_jet', 'smoke_puff', 'summon_fog']));
+    for (final c in cues) {
+      if (c.startsWith('energy')) continue;
+      expect(fx, contains(c));
+      expect(File('$root/effects/$c.png').existsSync(), isTrue, reason: c);
+      expect(File('$root/effects/$c.vfx.json').existsSync(), isTrue);
+    }
+    // And what the summoned monster comes out of.
+    expect(
+      fx,
+      containsAll(['summon_rise', 'summon_portal', 'summon_materialise']),
+    );
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
   test('every effect picked: the energy pieces come too, with no '
       'character in the pack', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');
@@ -791,12 +915,78 @@ void main() {
     }
   });
 
+  test('a bloody effect packed: its flipbook names the spatters it '
+      'leaves, and the spatter textures come with it', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    const name = 'blood_slash_green';
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Gore',
+      things: const [],
+      effects: [name],
+      look: FacetLook.ps1,
+      buildEffect: (n) async => packEffectJob(n),
+      buildSpatter: () async => packSpatterJob(null),
+    );
+    expect(r.failed, isEmpty);
+    final list = jsonDecode(
+      File('${tmp.path}/Gore/$packListFile').readAsStringSync(),
+    ) as Map;
+    final spatter = list['bloodSpatter'] as Map;
+    expect(spatter['file'], '$packSpatterFolder/$spatterDataFile');
+    final data = jsonDecode(
+      File('${tmp.path}/Gore/${spatter['file']}').readAsStringSync(),
+    ) as Map;
+    expect(data['format'], 'blood-spatter/1');
+    final spatters = (data['spatters'] as List).cast<Map>();
+    expect(spatters, hasLength(spatterLibrary.length));
+    expect(spatter['pictures'], spatterFiles(encodePng).length - 1);
+    // What the effect leaves is there, in its own colour, wet and dried.
+    final side = jsonDecode(
+      File('${tmp.path}/Gore/effects/$name.vfx.json').readAsStringSync(),
+    ) as Map;
+    expect(side['colour'], 'green');
+    for (final id in (side['leaves'] as List).cast<String>()) {
+      final files =
+          (spatters.firstWhere((s) => s['id'] == id)['files'] as Map)['green']
+              as Map;
+      for (final f in files.values) {
+        expect(
+          File('${tmp.path}/Gore/$packSpatterFolder/$f').existsSync(),
+          isTrue,
+          reason: '$id $f',
+        );
+      }
+    }
+    // (A pack with no bloody effect carries none of it.)
+    final plain = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      name: 'Plain',
+      things: const [],
+      effects: [vfxLibrary.first.name],
+      look: FacetLook.ps1,
+      buildEffect: (n) async => packEffectJob(n),
+    );
+    expect(plain.failed, isEmpty);
+    final other = jsonDecode(
+      File('${tmp.path}/Plain/$packListFile').readAsStringSync(),
+    ) as Map;
+    expect(other.containsKey('bloodSpatter'), isFalse);
+    expect(
+      Directory('${tmp.path}/Plain/$packSpatterFolder').existsSync(),
+      isFalse,
+    );
+  });
+
   test('a car and its racing effects packed: every rig the car names, '
       'beside the flipbooks it draws', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');
     addTearDown(() => tmp.delete(recursive: true));
-    // The car names its rigs (extras.racing.rigs); the pack writes each
-    // with the racing effects that are picked.
+    // The car names its rigs (extras.racing.rigs) and where fires sit on
+    // it (extras.fire): the pack writes them all, no effect ticked.
     final car = CarKit.presets.first;
     final glb = carGlbJob((car.toJson(), FacetLook.ps1.index));
     final extras = glbJson(glb)!['extras']! as Map;
@@ -808,10 +998,6 @@ void main() {
     };
     expect(named.length, racingRigs.length);
     expect(named, isNotEmpty);
-    final effects = {
-      for (final r in racingRigs)
-        if (named.contains(r.name)) ...racingRigEffects(r),
-    }.toList()..sort();
     final r = await writeGamePack(
       IoLockerFs(tmp),
       parent: '',
@@ -819,7 +1005,6 @@ void main() {
       things: [
         (name: 'Car', kind: 'car', design: Uint8List.fromList(carBytes(car))),
       ],
-      effects: effects,
       look: FacetLook.ps1,
       build: (j) async => packThingJob(j),
       buildEffect: (n) async => packEffectJob(n),
@@ -860,6 +1045,20 @@ void main() {
         (rigFiles[file]!['effects'] as List).toSet(),
         racingRigEffects(rig),
       );
+    }
+    for (final rig in fireRigs) {
+      expect(
+        rigFiles,
+        contains('$packEffectsFolder/${rig.name}.firerig.json'),
+        reason: rig.name,
+      );
+      for (final c in rig.cards) {
+        expect(
+          File('$root/$packEffectsFolder/${c.effect}.png').existsSync(),
+          isTrue,
+          reason: '${rig.name} draws ${c.effect}',
+        );
+      }
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
@@ -931,6 +1130,80 @@ void main() {
     expect(plain.containsKey('lighting'), isFalse);
   });
 
+  test('all the Game UI ticked: every piece, the racing HUD\'s index, '
+      'all listed; none unless ticked', () async {
+    Future<(IoLockerFs, String, Map)> pack({required bool all}) async {
+      final tmp = await Directory.systemTemp.createTemp('pack_ui');
+      addTearDown(() => tmp.delete(recursive: true));
+      final fs = IoLockerFs(tmp);
+      final steps = <int>[];
+      final r = await writeGamePack(
+        fs,
+        parent: '',
+        name: 'UI',
+        things: const [],
+        uiThemes: [
+          if (all)
+            for (final t in uiThemes) t.id,
+        ],
+        uiStyles: [
+          if (all)
+            for (final h in racingStyles) h.id,
+        ],
+        look: FacetLook.ps1,
+        onProgress: (d, _) => steps.add(d),
+      );
+      expect(r.failed, isEmpty);
+      expect(r.packed, all ? 1 : 0);
+      expect(steps, [0, if (all) 1]);
+      final list = jsonDecode(
+        utf8.decode((await fs.read('${r.folder}/$packListFile'))!),
+      );
+      return (fs, r.folder, list as Map);
+    }
+
+    final (_, _, none) = await pack(all: false);
+    expect(none.containsKey('ui'), isFalse);
+    final (fs, folder, list) = await pack(all: true);
+    final ui = list['ui'] as Map;
+    final files = (ui['files'] as Map).cast<String, int>();
+    for (final e in files.entries) {
+      expect(e.key, startsWith('$packUiFolder/'));
+      expect((await fs.read('$folder/${e.key}'))?.length, e.value);
+    }
+    Future<Map> json(String path) async =>
+        jsonDecode(utf8.decode((await fs.read('$folder/$path'))!)) as Map;
+    final kit = await json(ui['file'] as String);
+    final pieces = (kit['pieces'] as List).cast<Map>();
+    // Every piece there is, each once.
+    expect(pieces.map((p) => p['name']).toSet(), {
+      for (final p in allUiPieces()) p.name,
+    });
+    expect(pieces, hasLength(pieces.map((p) => p['name']).toSet().length));
+    for (final p in pieces) {
+      final car = await json('$packUiFolder/${p['sidecar']}');
+      expect(files, contains('$packUiFolder/${car['image']}'));
+      expect(car['group'], p['group']);
+      expect(car['theme'], p['theme']);
+      if (car['palette'] case final String pal) {
+        expect(files, contains('$packUiFolder/$pal'));
+      }
+    }
+    // Every piece a racing style's layout places is there.
+    final index = await json('$packUiFolder/${kit['racingHud']}');
+    final ids = {for (final p in pieces) p['id']};
+    for (final style in (index['styles'] as List).cast<Map>()) {
+      final own = (style['pieces'] as Map).values.cast<Map>();
+      expect(own, isNotEmpty);
+      expect(ids, containsAll({for (final p in own) p['id']}));
+    }
+    // An RPG's screens: windows, bars, cursors, numbers, icons.
+    expect(
+      {for (final p in pieces) p['group']},
+      containsAll(['Windows', 'Bars', 'Cursors', 'Numbers', 'Icons', 'Status']),
+    );
+  }, timeout: const Timeout.factor(6));
+
   test('a design that will not build is listed as not made', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');
     addTearDown(() => tmp.delete(recursive: true));
@@ -978,8 +1251,44 @@ void main() {
       expect(t.takeException(), isNull);
       expect(find.text('Game pack'), findsOneWidget);
       expect(find.text('Characters (2)'), findsOneWidget);
+      // (Below the tick boxes above the lists: scrolled to on a small
+      // screen.)
+      await t.scrollUntilVisible(
+        find.text('All').first,
+        80,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await t.ensureVisible(find.text('All').first);
+      await t.pump();
       await t.tap(find.text('All').first);
       await t.pump();
+      expect(state.picked, hasLength(2));
+      // The Game UI's "every" tick boxes: off to start, as the others;
+      // each ticks all its themes or styles, and clears them.
+      for (final (key, ids) in [
+        ('rpg', [for (final u in uiThemes) GamePackPageState.uiThemeId(u.id)]),
+        (
+          'racing',
+          [for (final h in racingStyles) GamePackPageState.uiStyleId(h.id)],
+        ),
+      ]) {
+        final box = find.byKey(ValueKey('pack ui $key'));
+        await t.scrollUntilVisible(
+          box,
+          80,
+          scrollable: find.byType(Scrollable).last,
+        );
+        await t.ensureVisible(box);
+        await t.pump();
+        expect(t.widget<CheckboxListTile>(box).value, isFalse);
+        await t.tap(box);
+        await t.pump();
+        expect(t.widget<CheckboxListTile>(box).value, isTrue);
+        expect(state.picked, containsAll(ids));
+        await t.tap(box);
+        await t.pump();
+        expect(state.picked.intersection({...ids}), isEmpty);
+      }
       expect(state.picked, hasLength(2));
       await t.runAsync(() => tmp!.delete(recursive: true));
     });

@@ -22,7 +22,6 @@ const shoeMarkerPoses = <(String?, double)>[
   ('walk', 0.75),
   ('run', 0.3),
   ('run', 0.8),
-  ('squatLow', 0.5),
   ('kneel', 0.5),
   ('kneel', 0.98),
 ];
@@ -370,7 +369,7 @@ Map<String, Object?> shoeMarkers(CharacterDesign d) {
     final mm = math.max(1, w.$1.round());
     return {
       'code': wear ? 'legwearThroughShoe' : 'shinOutOfShoe',
-      'level': w.$1 > shoeYellowMm && !covered ? 'red' : 'yellow',
+      'level': mm > shoeYellowMm && !covered ? 'red' : 'yellow',
       'part': wear ? 'socks' : 'shins',
       'into': 'shoes',
       'mm': mm,

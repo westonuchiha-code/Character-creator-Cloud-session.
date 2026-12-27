@@ -127,18 +127,18 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | All creators: Saves could not be deleted, though the manual says so; X did nothing after flipping tabs (cause: never wired per creator; focus not reported) | Bug check no. 13 | fixed 2e06fff6, rooms a5112ab8 | shared save test; checking the manual against the app |
 | 12-26 | All creators: Load screen's chosen tab off screen (cause: strip never scrolled) | Bug check no. 14 | fixed 7fab9a96 | 4 tabs at phone width |
 | 12-26 | All creators: Car, item, vehicle, monster .glb can't be loaded back (cause: feature never made (manual says characters only)) | Bug check no. 15 | OPEN, feature |  |
-| 12-26 | All creators: car/vehicle/item fromJson throw on wrong types (caught in the app) (cause: casts, not type checks) | Bug check no. 16 | OPEN, small | damaged-file runs |
+| 12-26 | All creators: car/vehicle/item fromJson throw on wrong types (caught in the app) (cause: casts, not type checks) | Bug check no. 16 | Fixed 48f4f78 | damaged-file runs |
 | 12-26 | Character: Outfits page lagged over half a second a press (cause: looks worked out at every redraw) | Bug check no. 17 | fixed 4c077cd2 | timing a press |
-| 12-26 | Character: Long coats clip in manners moves and over wide trousers/skirts (cause: not traced, character_kit/moves) | Bug check no. 18 | OPEN | these two tests being run before merging |
+| 12-26 | Character: Long coats clip in manners moves and over wide trousers/skirts (cause: not traced, character_kit/moves) | Bug check no. 18 | Closed 12-27: the coat is as long as the other jackets (cbc5fcc) | these two tests being run before merging |
 | 12-26 | Effects / game ui: Left did not go back one tint; an export could change tint; pictures released too early (cause: step logic; tint read late; early dispose) | Bug check no. 19 | fixed 4e6f4e87 | step both ways; change during export |
 | 12-26 | Effects / game ui: Last three tints off the phone screen, overflow on Retroid (cause: ) | Bug check no. 20 | fixed-height layout | fixed c97324ea pictures at all sizes |
 | 12-26 | Item: Book reader: blank pages when turned fast (cause: a late drawing released the new pages' pictures) | Bug check no. 21 | fixed 683545bb | fast page turns |
-| 12-26 | Item: Rows that change nothing: lettering colour on gilt covers; lettering font on School Notebook, Magazine, Paperback; marker colour with no marker; Neck on Juice Box and Pouch; cap colour on a cork (cause: no "when" on those item_kit slots) | Bug check no. 22 | OPEN, item_kit | "every offered row changes the model" test |
+| 12-26 | Item: Rows that change nothing: lettering colour on gilt covers; lettering font on School Notebook, Magazine, Paperback; marker colour with no marker; Neck on Juice Box and Pouch; cap colour on a cork (cause: no "when" on those item_kit slots) | Bug check no. 22 | Fixed 7a235b9 | "every offered row changes the model" test |
 | 12-26 | Item: Hardcover Novel Border: first few choices changed nothing (cause: not traced) | Bug check no. 23 | OPEN, item_kit | same test |
-| 12-26 | Weapon: All-in-one wands show Cartridge rows (Inside, Fittings finish, Length, Material, Slots) that do nothing (cause: not hidden for those bodies, weapons_vape.dart) | Bug check no. 24 | OPEN | same test as 22 |
+| 12-26 | Weapon: All-in-one wands show Cartridge rows (Inside, Fittings finish, Length, Material, Slots) that do nothing (cause: not hidden for those bodies, weapons_vape.dart) | Bug check no. 24 | Fixed 9e8c443 | same test as 22 |
 | 12-26 | Ride / vehicle / monster / car: Ride, Vehicle: rows that did nothing (wheel colours on steel wheels, shields, deck bolts on snow, roof rack on a dome, check flag colour) (cause: no "when") | Bug check no. 25 | fixed 5fba057d | same test as 22 |
 | 12-26 | Ride / vehicle / monster / car: Monster: tail, tendril and glow rows on monsters without them (cause: no "when") | Bug check no. 26 | fixed b0dc6c00 | same |
-| 12-26 | Ride / vehicle / monster / car: Monster: Back size did nothing on Coconut Crab (cause: not traced) | Bug check no. 27 | OPEN | same |
+| 12-26 | Ride / vehicle / monster / car: Monster: Back size did nothing on Coconut Crab (cause: not traced) | Bug check no. 27 | Fixed 4c64fc2 | same |
 | 12-26 | Ride / vehicle / monster / car: Car: livery, wrap, pattern, number, lettering, sign, beacon, glow and shift colours offered with nothing wearing them (cause: no condition) | Bug check no. 28 | fixed 1f951421 | same |
 | 12-26 | Room: Undo or Randomise, then Save, wrote over the saved room (cause: save id kept) | Bug check no. 29 | fixed 263cdf3a | randomise, save |
 | 12-26 | Room: Picking up a thing bigger than the room: error (cause: clamp with min over max) | Bug check no. 30 | fixed 572323b1 | small room, big thing |
@@ -162,13 +162,13 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | Room: A room opened as a file could take the old one's save slot (cause: id cleared on the old slot) | Bug check no. 48 | fixed a5112ab8 | open file, undo, save |
 | 12-26 | Room: A failed room save or export said nothing (cause: not handled) | Bug check no. 49 | fixed a5112ab8 | unwritable folder |
 | 12-26 | Room: Damaged file with a very far street point never finished loading (cause: points not limited) | Bug check no. 50 | fixed 03c4a76e | damaged files |
-| 12-26 | Room: room_kit fromJson throws on wrong types (caught in the app) (cause: casts) | Bug check no. 51 | OPEN; use "is num" checks | damaged files |
-| 12-26 | Room: 6 of about 2,900 damaged rooms changed again on a second repair (e.g. Meadow hollow, seed 1718) (cause: not traced) | Bug check no. 52 | OPEN | repair twice, compare |
+| 12-26 | Room: room_kit fromJson throws on wrong types (caught in the app) (cause: casts) | Bug check no. 51 | Fixed 39eb8ec | damaged files |
+| 12-26 | Room: 6 of about 2,900 damaged rooms changed again on a second repair (e.g. Meadow hollow, seed 1718) (cause: not traced) | Bug check no. 52 | Fixed 39eb8ec | repair twice, compare |
 | 12-26 | Room: No walking by touch, only turning the camera and acting (cause: never made) | Bug check no. 53 | OPEN, feature |  |
-| 12-26 | Room: Going outdoors removes windows without saying so (cause: not reported) | Bug check no. 54 | OPEN, looks/feature |  |
+| 12-26 | Room: Going outdoors removes windows without saying so (cause: not reported) | Bug check no. 54 | Fixed db2c3fd |  |
 | 12-26 | Room: "Crumbled, open to the sky" and "Arched ceiling" names cut with "..." at some sizes (cause: long labels) | Bug check no. 55 | OPEN, small |  |
 | 12-26 | Building: "Terraced houses" did nothing on a narrow building (cause: limit not reported) | Bug check no. 56 | fixed 58fcd078 | expect a change or a message |
-| 12-26 | Building: "Set up a battle" can put enemies inside a building (cause: RoomBattle.standard ignores buildings) | Bug check no. 57 | OPEN | battle in a town area |
+| 12-26 | Building: "Set up a battle" can put enemies inside a building (cause: RoomBattle.standard ignores buildings) | Bug check no. 57 | Fixed c264560 | battle in a town area |
 
 
 ## More from the sessions, evening of 12-26
@@ -179,8 +179,8 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | A hand laid on the chest or belly was measured at one point, standing straight, so it sank into a bust or a bent body | Main | Fixed on nonanime-ps2 | Measuring the whole hand in the pose |
 | 12-26 | Everyday moves: big heads break distance checks; short arms can't reach the face or hold two-handed tools; Mini's hat goes through the car in underCarWork | Everyday moves | Worked round or fixed | One shared helper for the mouth, chin and brow points on every body |
 | 12-26 | Everyday moves: turning the hips makes the feet drift; a stepping foot lands before it stops; arms from overhead pass through the chest | Everyday moves | Fixed in its moves | A foot-stays-put check on every move |
-| 12-26 | manners_moves_test fails nine cases on main: long coat, long skirt, tassets on Small, Large and Mini | Four sessions | Open | |
-| 12-26 | equip_fit_test: the long coat pokes through baggy trousers, skirts and tassets | Test drive, Bug check | Open | |
+| 12-26 | manners_moves_test fails nine cases on main: long coat, long skirt, tassets on Small, Large and Mini | Four sessions | Closed 12-27: the kneel is the one the owner chose, the test measures that one | |
+| 12-26 | equip_fit_test: the long coat pokes through baggy trousers, skirts and tassets | Test drive, Bug check | Closed 12-27: the coat is as long as the other jackets (cbc5fcc) | |
 | 12-26 | Confused's arm jumped up to 130 cm: an angle formula copied into several files | Test drive | Fixed 20d8ae15 | One copy of the formula |
 | 12-26 | Knocked-out bodies floated or sank: one fixed lift for every size | Test drive | Fixed 3e4bc2af | |
 | 12-26 | Forearms snap 45 to 76 degrees in some moves (spacing) | Test drive | Open | |
@@ -248,3 +248,23 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-27 | Cloth search picks settings that only just work (problem 32 in its list): a small change of pose breaks them | Skirt and cloth physics | Open there | Score the settings next to the best one as well |
 | 12-27 | Non-anime man: the chest was measured as wide as the ribs all the way up to the hood, so hands placed on his face were pushed off it | Main | Fixed on nonanime-ps2, tests running | Read the hands' place on the face back from the file |
 | 12-27 | Non-anime fists poked through the man's cuff and did not sit on the arm's end | Main | Fixed on nonanime-ps2, tests running | Every hand shape's first ring held against the arm's end |
+| 12-27 | Climbing up a ledge: the right knee jumped half a metre in one frame (its aim lay along the leg, so it flipped) | Main | Fixed on merge-next | The smoothness test, which found it |
+| 12-27 | Every plain item (pill bottle, ticket...) wrote its own `kind` over the file's `kind: item` | Main | Fixed on merge-next: it is `thing` | An export's data never spread over the file's own keys |
+| 12-27 | At the sliders' shortest end a push-up folds the shins thin (25% as thick), kneeling down does for a moment (34%), a fore arm 13 mm under the floor | Main, Old men and women | Open, only that body | A fit marker |
+| 12-27 | `_handShape` misreads the game-style hands in moves that are not energy moves | Old men and women | Open | |
+| 12-27 | Club wave: a hand 14 mm into the body on the tallest; victoryMic, rapMic and emoAdoration put the arms into a thick vest | Old men and women | Open | A fit marker |
+| 12-27 | The mop staff's strands are drawn in the wrong order from some sides | Old men and women | Open | |
+| 12-27 | Skateboard ollie (rideOllie_b51): a shin 68 mm under the floor on the shortest | Old men and women | Open, only that body | A fit marker |
+| 12-27 | One arm snaps in a frame or two: energyHand and energyFinger on the Mini frame, throwWindup on its small and big sizes, hammer and sweep at the sliders' ends (clip_smooth_test stays red for them) | Main | Open | Smooth single thrown-out keys in one place, after the arms are spaced |
+| 12-27 | Throwing something from the roadster, a tall Kei's arm goes 40 mm through the roof (one size, one car) | Main | Open | `driver_moves_export_test` stays red for it |
+| 12-27 | Kneeling in baggy jeans on the small and middle Small frame stretches one edge of the cloth over 4 times for a frame | Main | Open, small | `cloth_moves_test` stays red for it |
+| 12-27 | A long skirt stands a little further off a seat on the heels than the limit (Small frame, seizaBow); the owner chose that pose | Main | Left as it is | `manners_moves_test` |
+| 12-27 | Greaves come out of the knees of baggy trousers, and a few tops through a deep bend | Main | Marked: the clash list is written again from all eleven bodies (against main: about 800 body-and-outfit clashes gone, 660 new, since shoulders and knees are rounder; four outfits drawn on both, no difference seen on a whole character) | `equip_fit_test` with OUT writes the list |
+| 12-27 | The scrapyard's six wrecks were older than the cars they are made from | Main | Fixed on merge-next: written again | `room_car_test` says when to run `yard_wrecks_test` |
+| 12-27 | Blood read back from a car file was missing on the doors, bonnet and hatch: their panels' nodes had been renamed on another branch | Main | Fixed on merge-next | `blood_test` checks every bloody piece by name |
+| 12-27 | With the ankle bent hard, seven trouser and shoe pairs' hems measure 4 to 6 cm off the shoe (nothing seen in pictures) | Main | Held in `neck_ankle_fit_test` | |
+| 12-27 | Game-style bodies: a kneeling knee came to a point along the floor on the rounder joints (owner: it looked better before) | Owner | Fixed on merge-next: the legs keep plain skinning, the arms the rounder joints | Drawn from the exported files |
+| 12-27 | Indoor rooms' files said they had an outdoor sky (`extras.skyThings`), a slip when two branches were joined | Main | Fixed on merge-next | `sky_test` |
+| 12-27 | Battle page: with every spot of every kind asked for, a parked vehicle or the huge enemy can overlap a thing or a person in seven ready-made places (likely: a vehicle turns when enemies are added after it) | Main | Open: only when the place is filled up; `battle_space_test` fails for them | |
+| 12-27 | Drawing order in the Classic renderer: the vape window box, clear tubes and stand, and the junk heaps, are over the check's limit | Main | Open: `flush_test` | |
+| 12-27 | Kneeling to a child: the shortest extreme body's hand stands a little off its knee, and the biggest body's knee goes 2.5 mm deeper into the floor than the usual limit | Main | Open: `everyday_moves_test` fails for the hand | |

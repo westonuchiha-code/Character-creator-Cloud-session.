@@ -16,6 +16,7 @@ import 'moves/gear_moves.dart' show gearMove;
 import 'moves/moves.dart' show Move, moveById;
 import 'moves/moves_remix.dart' show climbIds, rigSpecs;
 import 'moves/rig.dart';
+import 'moves/skin_bones.dart';
 import 'moves/spacing.dart' show measureClosely;
 import 'realistic_arms.dart';
 
@@ -52,7 +53,11 @@ Character realisticRig(
   final down = [
     for (final j in facetJoints)
       Matrix4.translation(at[j]!)..multiply(Matrix4.fromList(bind[j]!.inverse)),
+    for (final b in legBends)
+      Matrix4.translation(realisticBendAt(body.spec, b))
+        ..multiply(realisticBendInverse(body.spec, b)),
   ];
+  final bent = realisticBentSkin(skin.joints, skin.weights);
   final pos = Float32List(skin.pos.length);
   final nor = Float32List(skin.nor.length);
   for (var v = 0; v < pos.length ~/ 3; v++) {
@@ -68,9 +73,9 @@ Character realisticRig(
     );
     final q = Vector3.zero(), m = Vector3.zero();
     for (var k = v * 4; k < v * 4 + 4; k++) {
-      final w = skin.weights[k];
+      final w = bent.weights[k];
       if (w == 0) continue;
-      final turn = down[skin.joints[k]];
+      final turn = down[bent.joints[k]];
       q.add(turn.transformed3(p.clone()) * w);
       m.add(turn.rotated3(n.clone()) * w);
     }
@@ -87,12 +92,17 @@ Character realisticRig(
   root.add(
     Node(name: 'skin:body', mesh: mesh)
       ..skin = Skin(
-        joints: [for (final j in facetJoints) joints[j]!],
+        joints: [
+          for (final j in facetJoints) joints[j]!,
+          ...addRealisticBends(joints),
+        ],
         inverseBind: [
           for (final j in facetJoints) Matrix4.translation(-at[j]!),
+          for (final b in legBends)
+            Matrix4.translation(-realisticBendAt(body.spec, b)),
         ],
-        jointIndices: skin.joints,
-        weights: skin.weights,
+        jointIndices: bent.joints,
+        weights: bent.weights,
         mesh: mesh,
       ),
   );
@@ -214,7 +224,11 @@ FacetClip bakeRealisticClip(String id, Character rig) {
         climbIds.contains(id) || id.startsWith('ledge') || id.startsWith('ride')
         ? null
         : (clip) => keptOnFloor(
-            armsPassIn.contains(id) ? armsApart(clip, on) : clip,
+            // (The low-poly body's arms are folded against the wall, lying
+            // on each other: hand_place.dart.)
+            armsPassIn.contains(id) && !(id == 'leanWall' && body?.ps2 != null)
+                ? armsApart(clip, on)
+                : clip,
             on,
           ),
   );
@@ -250,7 +264,7 @@ AnimationClip keptOnFloor(AnimationClip clip, Character rig) {
     for (var k = 1; k < per; k++) {
       if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
     }
-    final j = skin.joints[skin.jointIndices[v * per + best]].name;
+    final j = boneAt(skin, v * per + best).name;
     end[v] = upper.contains(j) ? 1 : (lower.contains(j) ? 2 : 0);
   }
   final was = {

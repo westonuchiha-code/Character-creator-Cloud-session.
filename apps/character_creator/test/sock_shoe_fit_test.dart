@@ -2,8 +2,8 @@
 // slot with a mesh of its own) goes down into the shoe and bends at the
 // ankle with it, just as the leg inside it does. All measured on the
 // exported .glb, read back and played:
-//  * every shoe with a collar on every base, standing and in a walk, run,
-//    squat and kneel: how far a point under the shoe's rim lies outside
+//  * every shoe with a collar on every base, standing and in a walk, run
+//    and kneel: how far a point under the shoe's rim lies outside
 //    the shoe (lib/src/shoe_markers.dart). A sock is out only where the
 //    leg in it is; what is out (the leg, or greaves over it) is in the
 //    file's shoe marker;

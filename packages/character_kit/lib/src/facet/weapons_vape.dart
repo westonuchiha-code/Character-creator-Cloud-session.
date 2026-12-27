@@ -1350,10 +1350,10 @@ WeaponDesign _leaner(WeaponDesign d) => _lean < 4
       if (dry.indices.length ~/ 3 <= vapeTriangleBudget) break;
     }
     late (_Paint?, bool, WeaponColors) out;
-    b.with_(
-      () => out = _buildVapeAt(b, _leaner(d), colors),
-      warp: _cupSeat(dry),
-    );
+    final (seat, slid) = _cupSeat(dry);
+    b
+      ..slid = slid
+      ..with_(() => out = _buildVapeAt(b, _leaner(d), colors), warp: seat);
     return out;
   } finally {
     _lean = 0;
@@ -1390,8 +1390,9 @@ double _armSide(double y) => y < 0.08
 /// the fingers, the tips: [cupInside]) and stands through none of them,
 /// whatever its body's thickness; one longer than [_tipMost] is slid along
 /// it. So on a figure's `grip_R` a slim pen and a big box both sit in the
-/// cup, in the creator, in every clip and in a game.
-Vector3 Function(Vector3) _cupSeat(Mesh m) {
+/// cup, in the creator, in every clip and in a game. With it, how far it
+/// was slid along itself ([WeaponModel.slid]).
+(Vector3 Function(Vector3), double) _cupSeat(Mesh m) {
   Vector3 turned(Vector3 p, double a) {
     final c = math.cos(a), s = math.sin(a);
     return Vector3(p.x, p.y * c - p.z * s, p.y * s + p.z * c);
@@ -1450,13 +1451,16 @@ Vector3 Function(Vector3) _cupSeat(Mesh m) {
     if (out == 0) break;
   }
   final c = math.cos(best.lean), s = math.sin(best.lean);
-  return (p) {
-    final q = turned(p, swordSeat - _cupTurn)..z -= up;
-    return turned(
-      Vector3(q.x * c + q.y * s + best.x, q.y * c - q.x * s + best.y, q.z),
-      -swordSeat,
-    );
-  };
+  return (
+    (p) {
+      final q = turned(p, swordSeat - _cupTurn)..z -= up;
+      return turned(
+        Vector3(q.x * c + q.y * s + best.x, q.y * c - q.x * s + best.y, q.z),
+        -swordSeat,
+      );
+    },
+    up,
+  );
 }
 
 /// How a body sits in the fist (the fist closes round z at the origin,
@@ -4835,6 +4839,32 @@ int _vapeDisplay(double x, double y, WeaponColors c, int show) {
   }
   return on ? glow : _rgb(bg);
 }
+
+/// Whether [d]'s body is an all-in-one's: it holds its own oil, and no
+/// cartridge hangs on it.
+bool vapeOwnTank(WeaponDesign d) => const {
+  'pill',
+  'tallSquare',
+  'slimFlat',
+  'pod',
+}.contains(d.partAt(WeaponSlot.body)?.id);
+
+/// Whether [slot]'s part (or its option [option]) makes a difference on
+/// [d]: an all-in-one's own tank takes only the oil's glass and fill, the
+/// mouthpiece's width and the slots (a game's), and a cup's straw stands
+/// where the mouthpiece would.
+bool vapeOptionShows(WeaponDesign d, WeaponSlot slot, [String? option]) =>
+    switch (slot) {
+      WeaponSlot.cart when vapeOwnTank(d) => const {
+        'count',
+        'fill',
+        'glass',
+        'width',
+      }.contains(option),
+      WeaponSlot.tip when d.partAt(WeaponSlot.body)?.id == 'cup' =>
+        option != null && option != 'finish',
+      _ => true,
+    };
 
 /// How many cartridge slots [d] has (a game's materia slots; 0: not a
 /// vape wand).

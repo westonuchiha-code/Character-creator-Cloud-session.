@@ -7,15 +7,21 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 
 import 'ankle_limits.dart';
+import 'floor_lift.dart';
+import 'floor_rest.dart';
 import 'gear_moves.dart';
 import 'wrist_limits.dart';
 import 'rig.dart';
+import 'dance_legs.dart';
+import 'free_arm.dart';
 import 'hand_place.dart';
 import 'moves_body.dart';
 import 'moves_brush.dart';
 import 'moves_dance.dart';
 import 'moves_emotion.dart';
 import 'moves_energy.dart';
+import 'moves_everyday.dart';
+import 'moves_elder.dart';
 import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
@@ -23,6 +29,7 @@ import 'moves_manners.dart';
 import 'moves_more.dart';
 import 'moves_remix.dart';
 import 'leg_spacing.dart';
+import 'moves_stick.dart';
 import 'spacing.dart';
 
 /// Joint angles in degrees (x: bend, y: twist, z: side), any size (no joint
@@ -801,11 +808,6 @@ const _keyedMoves = <Move>[
     ),
   ]),
   // ---- Music video moves (loops timed for ~86 BPM: one beat 0.7 s) ----
-  // (played from its score in moves_body.dart; the arms by hand_place.dart)
-  Move('squatLow', 'Slav squat', 4.0, [
-    (0, {..._arms}),
-    (4.0, {..._arms}),
-  ]),
   Move('rap', 'Rap', 1.4, [
     (
       0.0,
@@ -1849,9 +1851,13 @@ final moves = <Move>[
   ...mannerMoves,
   ...climbMoves,
   ...emotionPoses,
+  ...photoPoses,
   ...rideMoves,
   ...energyMoves,
   ...brushMoves,
+  ...everydayMoves,
+  ...elderMoves,
+  ...stickMoves,
 ];
 
 /// Moves for a skeleton kind.
@@ -1913,12 +1919,14 @@ AnimationClip buildClip(Move m, Character c) {
   const special = {'lift', 'rise', 'sit', 'slide', 'fistL', 'fistR'};
   final names = <String>{for (final k in keys) ...k.$2.keys}
     ..removeAll(special);
-  // (a hand that is placed needs its whole arm keyed, not only what the
-  // move's own keys name: the low squat names just the upper arms, and its
-  // arms were never laid on the knees)
-  for (final hand in placedHands(m.id)) {
+  // (a hand that is placed has its whole arm placed: without a track for
+  // the elbow a low squat's arms were left hanging behind the hips)
+  for (final hand in [
+    ...placedHands(m.id),
+    if (stickMoveIds.contains(m.id)) 'handR',
+  ]) {
     final side = hand.substring(hand.length - 1);
-    names.addAll(['upperArm$side', 'lowerArm$side', hand]);
+    names.addAll([hand, 'lowerArm$side', 'upperArm$side']);
   }
   final hips = c.joints['hips']!;
   final restHips = Vector3(0, c.hipsY, 0);
@@ -1980,9 +1988,29 @@ AnimationClip buildClip(Move m, Character c) {
     loop: m.loop,
   );
   _floorFeet(c, clip, own, keys);
+  if (c.rig == 'human') _legsAfterFeet(c, clip);
+  // (a dance, or a foot on its toes: on this figure's own shoes)
+  if (c.rig == 'human' && footed(m.id)) {
+    restPose(c);
+    feetOnFloor(c.root, c.joints, clip);
+    // (the rest of it too: a knee stepping back, a thick body's belly)
+    if (m.id == 'pushUp') {
+      liftOffFloor(c.root, c.joints, clip, eased: true);
+    }
+  }
   if (m.grounded) _ground(c, clip, keys.length, m.floorSlack);
   // (an emotion pose's toes, knees and shoes kept on the floor as made)
-  if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
+  if (c.rig == 'human' && photoStand[m.id] != null) {
+    // (a model pose's standing feet, each set on the floor)
+    standFeet(
+      c.root,
+      c.joints,
+      clip,
+      keys.length,
+      () => restPose(c),
+      photoStand[m.id]!,
+    );
+  } else if (c.rig == 'human' && emotionPoseIds.contains(m.id)) {
     keepOnFloor(c.root, c.joints, clip, keys.length);
   }
   // (the low-poly realistic bodies' trousers are their legs: given room)
@@ -1996,10 +2024,19 @@ AnimationClip buildClip(Move m, Character c) {
         ..clear()
         ..addAll(own);
     }
+  } else if (c.rig == 'human' && dancePlants.containsKey(m.id)) {
+    // (a dance's legs clear of each other on this figure: before the arms,
+    // which keep clear of the legs)
+    spaceDanceLegs(c.root, c.joints, clip, keys.length, () => restPose(c));
   }
   // (an emotion pose with one hand laid on the figure: the other arm is
   // given room, then the hand is laid)
-  if (c.rig == 'human' && (armsSpaced(m.id) || emotionSpaced.contains(m.id))) {
+  // (a fall onto the hands: the body on the floor first, the arms given
+  // room on the way down, then the hands planted)
+  final falls = c.rig == 'human' && fallOnHands.containsKey(m.id);
+  if (falls) restOnFloor(c, clip, () => restPose(c));
+  if (c.rig == 'human' &&
+      (armsSpaced(m.id) || emotionSpaced.contains(m.id) || falls)) {
     // (a clip whose arms are clear everywhere keeps its own keys)
     final own = List.of(clip.channels);
     final moved = spaceArms(
@@ -2012,6 +2049,7 @@ AnimationClip buildClip(Move m, Character c) {
       legs: !handOnLegs.contains(m.id),
       evenLegs: _evenLegs.contains(m.id),
       held: m.id.startsWith('ledge'),
+      dance: dancePlants.containsKey(m.id) && !measuredClosely(c.root),
     );
     if (!moved) {
       clip.channels
@@ -2029,6 +2067,7 @@ AnimationClip buildClip(Move m, Character c) {
       clip,
       _dense(c, clip, keys.length, const ['upperArmR', 'lowerArmR', 'handR']),
       () => restPose(c),
+      keepArm: armKept.contains(m.id),
     );
     if (!moved) {
       clip.channels
@@ -2036,7 +2075,19 @@ AnimationClip buildClip(Move m, Character c) {
         ..addAll(own);
     }
   }
-  placeHands(m.id, c.root, c.joints, clip, keys.length, () => restPose(c));
+  placeHands(
+    m.id,
+    c.root,
+    c.joints,
+    clip,
+    falls
+        ? _dense(c, clip, keys.length, const [
+            'upperArmL', 'lowerArmL', 'handL', //
+            'upperArmR', 'lowerArmR', 'handR',
+          ])
+        : keys.length,
+    () => restPose(c),
+  );
   // (the low-poly bodies: a placed hand keeps its touch, but on its way
   // there or back, or by its fore arm, it does not cut into the body)
   if (c.rig == 'human' &&
@@ -2061,6 +2112,14 @@ AnimationClip buildClip(Move m, Character c) {
         ..addAll(own);
     }
   }
+  // (the arm a placed hand leaves free is given room too)
+  final free = c.rig == 'human' ? freeArm(m.id) : null;
+  if (free != null && !_asPosed.contains(m.id)) {
+    spaceFreeArm(c, clip, free, () => _dense(c, clip, keys.length));
+  }
+  if (stickMoveIds.contains(m.id)) {
+    leanOnStick(m.id, c.root, c.joints, clip, size, () => restPose(c));
+  }
   fitClimb(m.id, c, clip);
   fitRide(m.id, c, clip);
   // (the low-poly bodies: riding, the legs are put on the board last, so
@@ -2070,6 +2129,23 @@ AnimationClip buildClip(Move m, Character c) {
       m.id.startsWith('ride') &&
       placedHands(m.id).isEmpty) {
     spaceArms(c.root, c.joints, clip, keys.length, () => restPose(c));
+  }
+  // (lying, falling and kneeling down: on the floor by the figure's own
+  // skin)
+  if (c.rig == 'human' && floorRestMoves.contains(m.id) && !falls) {
+    restOnFloor(c, clip, () => restPose(c));
+  }
+  // (a big jump: pushing off and landing on the toes)
+  if (jumpTimings[m.id] case final jump? when c.rig == 'human') {
+    jumpOverFloor(
+      c,
+      clip,
+      () => restPose(c),
+      push: jump.takeOff - 0.17,
+      off: jump.takeOff,
+      apex: jump.apex,
+      down: jump.land,
+    );
   }
   return clip;
 }
@@ -2100,6 +2176,11 @@ const handAtHead = {'think', 'salute', 'facepalm', 'headbang', 'inspect'};
 const handOnLegs = {
   'kneel', 'sit', 'crouch', 'bowDeep', 'sadKneel', 'saikeirei', //
 };
+
+/// The moves whose arms are held as they are keyed whatever wand is in the
+/// hand: the battle stance, seen the whole fight long. The wrist gives the
+/// wand room there ([clearWand]).
+const armKept = {'gearStance'};
 
 /// Between keys far apart an arm can swing through the body though it
 /// is clear of it in both: the arms of such a clip get a key every 60th
@@ -2132,10 +2213,19 @@ int _dense(
   };
   final at = c.joints['hips']?.position.clone();
   final values = {for (final a in arms) a: Float32List((n + 1) * 4)};
+  restPose(c);
+  final own = AnimationClip(
+    clip.name,
+    [
+      for (final ch in clip.channels)
+        if (ch.path == AnimPath.rotation && arms.contains(ch.target)) ch,
+    ],
+    duration: clip.duration,
+    loop: clip.loop,
+  );
   for (var i = 0; i <= n; i++) {
-    restPose(c);
     // (the last key of a loop is its first)
-    clip.apply(clip.loop && i == n ? 0 : times[i]);
+    own.apply(clip.loop && i == n ? 0 : times[i]);
     for (final a in arms) {
       final q = a.rotation;
       values[a]!.setAll(i * 4, [q.x, q.y, q.z, q.w]);
@@ -2168,6 +2258,85 @@ Map<String, Matrix4> _jointWorlds(Character c) {
     });
   }
   return out;
+}
+
+/// How far (degrees) a foot turns round its shin: eased from [_toeEase],
+/// never past [_toeMost].
+const _toeEase = 40.0, _toeMost = 60.0;
+
+/// Legs that follow their feet. A foot turned further out (or in) than an
+/// ankle and a shin go was turned by the hip: the leg is swung round the
+/// line from its hip to its ankle, the knee going the way the toes point,
+/// till the ankle has a turn it can make. The hip, the ankle and the foot
+/// stay where they are. (Left at the ankle, a foot half way round wrung
+/// the bottom of the leg thin.)
+void _legsAfterFeet(Character c, AnimationClip clip) {
+  for (final side in ['L', 'R']) {
+    final joints = [
+      for (final n in ['upperLeg', 'lowerLeg', 'foot']) c.joints['$n$side'],
+    ];
+    final channels = [
+      for (final j in joints)
+        clip.channels
+            .where((x) => x.target == j && x.path == AnimPath.rotation)
+            .firstOrNull,
+    ];
+    if (joints.contains(null) || channels.contains(null)) continue;
+    final [upper, lower, foot] = joints.cast<Node>();
+    final times = channels[2]!.times;
+    for (var i = 0; i < times.length; i++) {
+      clip.apply(times[i]);
+      var moved = false;
+      for (var pass = 0; pass < 4; pass++) {
+        final f = foot.rotation;
+        var turn = 2 * math.atan2(f.y, f.w) * 180 / math.pi;
+        turn = (turn + 180) % 360 - 180;
+        final most = turn.abs() <= _toeEase
+            ? turn.abs()
+            : _toeMost -
+                  (_toeMost - _toeEase) *
+                      math.exp(
+                        -(turn.abs() - _toeEase) / (_toeMost - _toeEase),
+                      );
+        final over = pass == 0 ? turn.abs() - most : turn.abs() - _toeMost;
+        if (over < 0.5) break;
+        final w = _jointWorlds(c);
+        final hip = w['upperLeg$side']!.getTranslation();
+        final knee = w['lowerLeg$side']!.getTranslation();
+        final ankle = w['foot$side']!.getTranslation();
+        final down = ankle - hip;
+        // (a leg folded right up has no line to swing round)
+        if (down.length <
+            0.45 * ((knee - hip).length + (ankle - knee).length)) {
+          break;
+        }
+        Quaternion world(String n) =>
+            Quaternion.fromRotation(w[n]!.getRotation())..normalize();
+        final qu = world('upperLeg$side'), qf = world('foot$side');
+        final above = qu * upper.rotation.conjugated();
+        final by = Quaternion.fromRotation(
+          Matrix4.compose(
+            Vector3.zero(),
+            Quaternion.axisAngle(
+              down.normalized(),
+              -turn.sign * over * math.pi / 180,
+            ),
+            Vector3.all(1),
+          ).getRotation(),
+        );
+        final nu = (by * qu)..normalize();
+        upper.rotation = (above.conjugated() * nu)..normalize();
+        final nl = (nu * lower.rotation)..normalize();
+        foot.rotation = (nl.conjugated() * qf)..normalize();
+        moved = true;
+      }
+      if (!moved) continue;
+      for (final (ch, j) in [(channels[0]!, upper), (channels[2]!, foot)]) {
+        final q = j.rotation;
+        ch.values.setAll(i * 4, [q.x, q.y, q.z, q.w]);
+      }
+    }
+  }
 }
 
 /// A foot that ankle_limits.dart eased and that would then go into the
@@ -2261,19 +2430,36 @@ void _floorFeet(
     bool beside(int k) =>
         (loop || k > 0) && back((k + m - 1) % m) ||
         (loop || k + 1 < m) && back((k + 1) % m);
+    // Between two given back close together (a leg drawn up under the body)
+    // the foot stays near them too: let go for a key or two and taken back,
+    // it fluttered.
+    double near(int k) {
+      var a = k, b = k;
+      while (a >= 0 && !given[a]) {
+        a--;
+      }
+      while (b < n && !given[b]) {
+        b++;
+      }
+      if (a < 0 || b >= n || keys[b].$1 - keys[a].$1 > 0.25) return 0;
+      final away = math.min(keys[k].$1 - keys[a].$1, keys[b].$1 - keys[k].$1);
+      return math.max(0, 1 - away / 0.134);
+    }
+
     for (var k = 0; k < m; k++) {
       final v = ch.values;
+      final hold = math.max(beside(k) ? 0.5 : 0.0, near(k));
       if (back(k)) {
         final w = wanted[k];
         v.setAll(k * 4, [w.x, w.y, w.z, w.w]);
-      } else if (eased[k] && beside(k)) {
+      } else if (eased[k] && hold > 0) {
         final now = Quaternion(
           v[k * 4],
           v[k * 4 + 1],
           v[k * 4 + 2],
           v[k * 4 + 3],
         );
-        final h = _nlerp(now, wanted[k], 0.5);
+        final h = _nlerp(now, wanted[k], hold);
         v.setAll(k * 4, [h.x, h.y, h.z, h.w]);
       }
     }
@@ -2394,6 +2580,15 @@ void _ground(Character c, AnimationClip clip, int count, double slack) {
   }
   hips.position = at;
 }
+
+/// The moves whose feet are set on the floor by the figure's own shoes
+/// (feetOnFloor): the dances, tracked on one pair of shoes, and the
+/// moves posed with a foot tipped on its toes or heel.
+bool footed(String id) => _footed.contains(id) || danceOrder.contains(id);
+const _footed = {
+  'pushUp', 'fidget', 'angryFists', 'joyHop', 'startled', //
+  'energyFire', 'energyChest',
+};
 
 /// Every move for [c].
 Map<String, AnimationClip> clipsFor(Character c) => {

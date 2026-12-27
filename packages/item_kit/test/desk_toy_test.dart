@@ -42,7 +42,7 @@ void main() {
     final extras = json['extras'] as Map;
     for (final j in [extras, itemGameJson(m)]) {
       expect(j['family'], 'desk');
-      expect(j['kind'], 'rayGun');
+      expect(j['itemKind'], 'rayGun');
       expect(j['use'], 'decor');
       expect(j['usable'], isFalse);
       expect(j['colourway'], d.part('deskColourway'));
@@ -54,8 +54,8 @@ void main() {
     final box = glbMeshBox(glb);
     expect(box.min[1], closeTo(0, 1e-3));
     final side = jsonDecode(itemSidecar(m)) as Map;
-    // (As every family's sidecar: its game data's own kind.)
-    expect(side['kind'], 'rayGun');
+    expect(side['kind'], 'item.game');
+    expect(side['itemKind'], 'rayGun');
     expect((side['design'] as Map)['family'], 'desk');
     final back = GameItemDesign.fromJson(side['design']);
     expect(back.part('deskColourway'), d.part('deskColourway'));

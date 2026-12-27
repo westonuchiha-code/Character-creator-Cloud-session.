@@ -191,7 +191,9 @@ String bareLegZoneAt(FacetSpec spec, double y) {
 /// the underclothes and bare feet (`wardrobe/underclothes.dart`), so on a
 /// bare body ([bareBodyDesign]) no triangle crosses a zone's edge. A zone
 /// with nothing in it is left out.
-Map<String, FacetMesh> bareBodyZones(FacetSpec spec) {
+Map<String, FacetMesh> bareBodyZones(FacetSpec bare) {
+  // (With the limb rings the whole body is built with.)
+  final spec = bare.jointed();
   final page = Tex.page.toDouble();
   FacetBuilder fresh() => FacetBuilder(page);
   final torso = fresh();

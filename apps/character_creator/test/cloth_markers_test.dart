@@ -1,5 +1,5 @@
 // Cloth markers (EXPORTS.md, Cloth markers; lib/src/cloth_markers.dart):
-// a character in a long skirt, a long coat or tassets carries, in its
+// a character in a long skirt or tassets carries, in its
 // exported .glb, how well the cloth works in each move: every move where
 // a leg shows through it, or where it stands off the floor kneeling, with
 // why and by how much. Read back from the file a game gets.
@@ -17,7 +17,6 @@ import 'equip_fit_common.dart' show equipBases;
 
 final _looks = <String, CharacterDesign Function(CharacterDesign)>{
   'long skirt': (d) => d.copyWith(bottom: 'skirt_long_flowy'),
-  'long coat': (d) => d.copyWith(outer: 'coat_long', outerOpen: false),
   'tassets': (d) => d.copyWith(bottom: 'armour_tassets'),
 };
 
@@ -105,8 +104,8 @@ void main() {
 
   // What a game gets: the block in the exported .glb is that of the
   // character's own moves.
-  test('long coat: the markers are in the exported .glb', () {
-    final d = junoDesign.copyWith(outer: 'coat_long', outerOpen: false);
+  test('long skirt: the markers are in the exported .glb', () {
+    final d = junoDesign.copyWith(bottom: 'skirt_long_flowy');
     final glb = facetGlbJob((d.toJson(), FacetLook.ps1.index));
     final extras = _json(glb)['extras']! as Map;
     final block = extras['clothMarkers'] as Map?;

@@ -214,11 +214,13 @@ void main() {
     expect(group.$2.map((m) => m.id), climbIds);
   });
 
-  test('exported: a long-coat character on every base carries the climbing '
+  test('exported: a character on every base (one in a long skirt) carries the climbing '
       'moves in its .glb', () {
-    for (final (name, design) in equipBases) {
-      final coat = design.copyWith(outer: 'coat_long', outerOpen: false);
-      final json = _glbJson(facetGlbJob((coat.toJson(), FacetLook.ps1.index)));
+    for (final (i, (name, base)) in equipBases.indexed) {
+      final design = i == 1 ? base.copyWith(bottom: 'skirt_long_flowy') : base;
+      final json = _glbJson(
+        facetGlbJob((design.toJson(), FacetLook.ps1.index)),
+      );
       final nodes = json['nodes'] as List;
       final clips = (json['extras'] as Map)['clips'] as Map;
       final anims = {

@@ -9,8 +9,14 @@ import 'package:character_kit/facet.dart' show FacetLook, facetSortGroup;
 import 'package:engine3d/engine3d.dart';
 
 import 'bat/build.dart';
+import 'dog/build.dart';
 import 'rat/build.dart';
 import 'design.dart';
+import 'shadow.dart';
+import 'junk_ape/build.dart';
+import 'junk_bird/build.dart';
+import 'junk_snake/build.dart';
+import 'junk_cat/build.dart';
 import 'mushroom/build.dart';
 import 'scorpion_crab/build.dart';
 import 'slime/build.dart';
@@ -177,12 +183,23 @@ class MonsterModel {
 MonsterModel buildMonsterModel(
   MonsterDesign d, [
   FacetLook look = FacetLook.ps1,
-]) => switch (d.type) {
+]) {
+  final m = _buildMonster(d, look);
+  m.facts['shadow'] = monsterShadowFacts(m);
+  return m;
+}
+
+MonsterModel _buildMonster(MonsterDesign d, FacetLook look) => switch (d.type) {
   'bat' => buildBatModel(d, look),
   'rat' => buildRatModel(d, look),
+  'dog' || 'cat' => buildDogModel(d, look),
   'slime' => buildSlimeModel(d, look),
   'scorpionCrab' => buildScorpionCrabModel(d, look),
   'mushroom' => buildMushroomModel(d, look),
+  'junkApe' => buildJunkApeModel(d, look),
+  'junkSnake' => buildJunkSnakeModel(d, look),
+  'junkBird' => buildJunkBirdModel(d, look),
+  'junkCat' => buildJunkCatModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 
@@ -220,6 +237,31 @@ class Monster {
   }
 }
 
+/// How [model]'s see-through pieces are drawn, on the stage and by its
+/// .glb's `extras.clear`. (A bat's sheer wings are thin skin, not glass:
+/// more of their own colour, soft glints. A slime is jelly: clear, milky
+/// or glowing.)
+Clear monsterClear(MonsterModel model) => switch ((
+  model.facts['rig'],
+  model.facts['finish'],
+)) {
+  ('bat', _) => const Clear(tint: 0.75, cover: 0.4, edge: 0.3, shine: 0.2),
+  ('slime', 'cloudy') => const Clear(
+    tint: 0.8,
+    cover: 0.45,
+    edge: 0.45,
+    shine: 0.55,
+  ),
+  ('slime', 'glow') => const Clear(
+    tint: 0.6,
+    cover: 0.38,
+    edge: 0.2,
+    shine: 0.4,
+  ),
+  ('slime', _) => const Clear(tint: 0.62, cover: 0.1, edge: 0.45, shine: 0.7),
+  _ => Clear.glass,
+};
+
 /// Puts [model] in a scene. It carries its own light (painted, and baked
 /// into its facets) unless [lit].
 Future<Monster> instantiateMonster(
@@ -240,30 +282,7 @@ Future<Monster> instantiateMonster(
     color: legsColor,
     lit: lit,
     doubleSided: true,
-    // (A bat's sheer wings are thin skin, not glass: more of their own
-    // colour, soft glints. A slime is jelly: clear, milky or glowing.)
-    clear: switch ((model.facts['rig'], model.facts['finish'])) {
-      ('bat', _) => const Clear(tint: 0.75, cover: 0.4, edge: 0.3, shine: 0.2),
-      ('slime', 'cloudy') => const Clear(
-        tint: 0.8,
-        cover: 0.45,
-        edge: 0.45,
-        shine: 0.55,
-      ),
-      ('slime', 'glow') => const Clear(
-        tint: 0.6,
-        cover: 0.38,
-        edge: 0.2,
-        shine: 0.4,
-      ),
-      ('slime', _) => const Clear(
-        tint: 0.62,
-        cover: 0.1,
-        edge: 0.45,
-        shine: 0.7,
-      ),
-      _ => Clear.glass,
-    },
+    clear: monsterClear(model),
     name: 'monster_clear',
   );
   final root = Node(name: model.design.name);

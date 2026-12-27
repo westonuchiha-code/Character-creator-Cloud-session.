@@ -73,6 +73,7 @@ List<WeaponCategory> weaponCategoriesFor(WeaponKind kind) => switch (kind) {
   WeaponKind.shield => _shieldCategories,
   WeaponKind.vape => _vapeCategories,
   WeaponKind.brush => _brushCategories,
+  WeaponKind.stick => _stickCategories,
 };
 
 final _swordCategories = <WeaponCategory>[
@@ -92,6 +93,11 @@ final _brushCategories = <WeaponCategory>[
   for (final s in weaponSlotsOf(WeaponKind.brush)) _slotCategory(s),
 ];
 
+final _stickCategories = <WeaponCategory>[
+  _typeCategory,
+  for (final s in weaponSlotsOf(WeaponKind.stick)) _slotCategory(s),
+];
+
 /// The kinds of weapon the TYPE tab offers, in order: a new kind of
 /// weapon is a new entry here (and its types and parts).
 const weaponKindNames = <(WeaponKind, String)>[
@@ -99,6 +105,7 @@ const weaponKindNames = <(WeaponKind, String)>[
   (WeaponKind.shield, 'Shields'),
   (WeaponKind.vape, 'Wands'),
   (WeaponKind.brush, 'Brushes'),
+  (WeaponKind.stick, 'Walking sticks'),
 ];
 
 /// The first tab for every kind: which kind of weapon this is. Picking
@@ -150,6 +157,10 @@ const _icons = <WeaponSlot, IconData>{
   WeaponSlot.handleEnd: Icons.arrow_downward,
   WeaponSlot.brushFace: Icons.sentiment_satisfied_outlined,
   WeaponSlot.charm: Icons.auto_awesome_outlined,
+  WeaponSlot.stickHandle: Icons.back_hand_outlined,
+  WeaponSlot.shaft: Icons.straighten,
+  WeaponSlot.stickTip: Icons.arrow_downward,
+  WeaponSlot.stickCharm: Icons.auto_awesome_outlined,
 };
 
 /// Whether option [o] is about colour (what a part is made of, or a
@@ -181,7 +192,10 @@ WeaponCategory _slotCategory(WeaponSlot slot) {
       WeaponPage(
         'Adjust',
         shot,
-        (ctx) => _optionRows(ctx, slot, isSizeOption, 'adjust'),
+        (ctx) => [
+          ..._optionRows(ctx, slot, isSizeOption, 'adjust'),
+          ?_whyNot(ctx.d, slot),
+        ],
         shuffle: WeaponShuffle.sizes,
         slot: slot,
       ),
@@ -285,7 +299,7 @@ List<PageRow> _styleRows(WeaponCtx ctx, WeaponSlot slot) {
         help: 'Switch extras on and off; any number go together.',
         endPreview: ctx.controller.endPreview,
       )
-    else
+    else if (vapeOptionShows(d, slot))
       _row(
         ctx,
         slot.label,
@@ -294,8 +308,21 @@ List<PageRow> _styleRows(WeaponCtx ctx, WeaponSlot slot) {
         help: _help[slot],
       ),
     ..._optionRows(ctx, slot, _isStyleOption, 'style', note: false),
+    ?_whyNot(d, slot),
   ];
 }
+
+/// Why [slot]'s part cannot be changed on [d]'s body (null: it can).
+NoteRow? _whyNot(WeaponDesign d, WeaponSlot slot) => vapeOptionShows(d, slot)
+    ? null
+    : NoteRow(
+        slot == WeaponSlot.cart
+            ? 'An all-in-one holds its own oil, so no cartridge hangs on it: '
+                  'its glass, its fill and the mouthpiece\'s width are its '
+                  'own. Its slots go with the export for a game.'
+            : 'The cup\'s straw is its mouthpiece: it takes a length, a '
+                  'width and a material.',
+      );
 
 /// The options of the part(s) in [slot] that [which] picks, and a way
 /// back to how they were made once any is changed ([page]: the page's
@@ -314,7 +341,7 @@ List<PageRow> _optionRows(
   final keys = <String>{};
   for (final part in extras ? d.extras : [?d.partAt(slot)]) {
     for (final o in part.options) {
-      if (!which(o)) continue;
+      if (!which(o) || !vapeOptionShows(d, slot, o.id)) continue;
       final key = '${slot.name}.${o.id}';
       keys.add(key);
       final v = d.option(slot, o);
@@ -463,6 +490,10 @@ List<PageRow> _colourRows(WeaponCtx ctx, WeaponSlot slot) {
         ? d.partAt(slot)
         : d.extras.where((e) => e.id == z.extra).firstOrNull;
     if (part == null) continue;
+    if (!vapeOptionShows(d, slot, 'material') &&
+        weaponMaterialOptions(part).any((m) => m.$1 == z.channel)) {
+      continue;
+    }
     if (z.extra != null && z.extra != extra) {
       extra = z.extra;
       rows.add(HeadingRow(part.label));

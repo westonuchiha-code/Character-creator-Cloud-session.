@@ -37,6 +37,7 @@ import 'nature_photos.dart'
         streetPaint,
         waterFinish;
 import 'puddles.dart';
+import 'room_cars.dart';
 import 'room_items.dart';
 import 'rules.dart';
 import 'skater_art.dart';
@@ -362,6 +363,8 @@ RoomModel buildRoomModel(
             ])
               round4(v),
           ],
+          // (What a game puts on the things it adds.)
+          'onThings': thingLightJson(d),
         },
     },
   );
@@ -499,7 +502,8 @@ RoomModel buildRoomModel(
           o.level == 0 &&
           o.on == null &&
           hasGround(d)) {
-        if (_objectShadow(d, o.id, part) case final s?) part.children.add(s);
+        if (_objectShadow(d, o.id, o.type, part) case final s?)
+          part.children.add(s);
       }
     }
     final l = t.tags.light;
@@ -509,7 +513,12 @@ RoomModel buildRoomModel(
       // and hides with the glow, as a game switches a light already.)
       if (d.outdoor) {
         RoomPart? glow;
-        for (final c in part.children) {
+        // (Or under one that shows in some states only: a torch's flame.)
+        for (final c in [
+          ...part.children,
+          for (final c in part.children)
+            if (c.extras['shownIn'] != null) ...c.children,
+        ]) {
           if (c.extras['glow'] == true &&
               c.position.length2 == 0 &&
               (c.rotation.w - 1).abs() < 1e-9) {
@@ -2074,8 +2083,8 @@ RoomPart _object(
 
   // Whether part [p] looks different from one look to another (it comes
   // and goes, or its picture changes).
-  bool varies(ShapePart p) {
-    if (!every || stated(p)) return false;
+  bool differs(ShapePart p) {
+    if (!every) return false;
     if (!always(p)) return true;
     if (p.map == null) return false;
     final t0 = texIn(p, 0);
@@ -2084,6 +2093,10 @@ RoomPart _object(
     }
     return false;
   }
+
+  // (One that comes and goes with the state too is in its state's node,
+  // by look inside it.)
+  bool varies(ShapePart p) => !stated(p) && differs(p);
 
   Map<String?, List<ShapePart>> byTex(List<ShapePart> ps, [int? l]) {
     final out = <String?, List<ShapePart>>{};
@@ -2136,14 +2149,44 @@ RoomPart _object(
     for (final p in ps) {
       if (stated(p)) (byStates[stateKey(p.inStates!)] ??= []).add(p);
     }
+    // (A node per look of those of [some] that differ by look, those of
+    // the states [shownIn] only, if any.)
+    List<RoomPart> lookNodes(List<ShapePart> some, [Set<String>? shownIn]) => [
+      if (every)
+        for (var l = 0; l < looks; l++)
+          if ([
+                for (final p in some)
+                  if (inLook(p, l)) p,
+              ]
+              case final mine when mine.isNotEmpty)
+            RoomPart(
+              '${o.id}_look_$l',
+              children: [
+                for (final e in byTex(mine, l).entries)
+                  make(e.key, e.value, cullFor(g, l, shownIn)),
+              ],
+              extras: {
+                'look': l,
+                'shownWhen': lookFlags(l),
+                if (l != current) 'visible': false,
+              },
+            ),
+    ];
     for (final e in byStates.entries) {
       final shownIn = e.key.split('+');
       out.add(
         RoomPart(
           '${o.id}_state_${e.key}',
           children: [
-            for (final b in byTex(e.value).entries)
+            for (final b in byTex([
+              for (final p in e.value)
+                if (!differs(p)) p,
+            ]).entries)
               make(b.key, b.value, cullFor(g, null, shownIn.toSet())),
+            ...lookNodes([
+              for (final p in e.value)
+                if (differs(p)) p,
+            ], shownIn.toSet()),
           ],
           extras: {
             'shownIn': shownIn,
@@ -2152,28 +2195,12 @@ RoomPart _object(
         ),
       );
     }
-    if (!every) return out;
-    for (var l = 0; l < looks; l++) {
-      final mine = [
+    out.addAll(
+      lookNodes([
         for (final p in ps)
-          if (varies(p) && inLook(p, l)) p,
-      ];
-      if (mine.isEmpty) continue;
-      out.add(
-        RoomPart(
-          '${o.id}_look_$l',
-          children: [
-            for (final e in byTex(mine, l).entries)
-              make(e.key, e.value, cullFor(g, l)),
-          ],
-          extras: {
-            'look': l,
-            'shownWhen': lookFlags(l),
-            if (l != current) 'visible': false,
-          },
-        ),
-      );
-    }
+          if (varies(p)) p,
+      ]),
+    );
     return out;
   }
 
@@ -2351,6 +2378,8 @@ RoomPart _object(
       ],
       'turn': o.turn,
       if (o.colourway != null) 'colourway': o.colourway,
+      // (A Car Creator car as scenery: which car goes on this node.)
+      if (isCarType(o.type) && o.car != null) 'car': roomCarExtras(o),
       'standsOn': o.on,
       'tags': t.tags.names,
       'logic': t.tags.toJson(),
@@ -2590,6 +2619,13 @@ class _Push {
   final double d, by;
 }
 
+/// Whether [a] and [b] are parts of different looks, with no look that
+/// shows both ([ShapePart.inLooks]).
+bool _apartLooks(ShapePart a, ShapePart b) {
+  final la = a.inLooks, lb = b.inLooks;
+  return la != null && lb != null && !la.any(lb.contains);
+}
+
 /// For each part of [bySize] (biggest first), its faces that lie on a
 /// face of a bigger part facing the same way (within [flushGap], with
 /// some area in common), moved out to [flushGap] in front of where that
@@ -2637,6 +2673,9 @@ Map<ShapePart, List<_Push>> _flushPush(List<ShapePart> bySize) {
       var want = d;
       for (final (qk, qc, qn, qd) in tris) {
         if (qk >= k || qn.dot(n) < 0.9999) continue;
+        // (Never shown together: a part of one look does not lie on a
+        // part of another.)
+        if (_apartLooks(bySize[k], bySize[qk])) continue;
         // (Lying on it as built, within the gap either way.)
         if ((d - qd).abs() >= flushGap - 1e-6) continue;
         final q = finalD(qk, qn, qd);
@@ -2817,8 +2856,8 @@ class RoomView {
   /// its dome [far] of the way to the view's [drawDistance]: what a game
   /// does with it, so its clouds and stars are never cut off by how far
   /// the view draws, wherever the camera stands. No sky: nothing.
-  /// ([skyDomeFar]: its stars, a little past its dome and set back as
-  /// its layer is, still inside the view.)
+  /// ([skyDomeFar]: its stars, sun and moon, a little past its dome,
+  /// still inside the view.)
   void skyAt(Vector3 eye, double drawDistance, {double far = skyDomeFar}) {
     final r = skyRadius(model.design);
     for (final n in _named[skyNode] ?? const <Node>[]) {

@@ -1,6 +1,6 @@
 // The Effects screen: browse, watch and export the effects library of
 // packages/vfx_kit (effects, smoke, vape spells, status loops, magic,
-// field effects, emotes).
+// field effects, emotes, shooting, wasteland).
 // Opens from the Start menu. A controller: LB/RB flip the groups, the
 // d-pad picks (up/down) and tints (left/right), Select flips 2D / Voxel
 // (effects with a voxel version), A exports this one, X the group, Y all,
@@ -16,6 +16,7 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
+import 'package:engine3d/engine3d.dart' show releaseImage;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,14 +44,18 @@ Future<void> openEffects(BuildContext context, {PadKind? pad}) =>
     );
 
 /// The groups, in tab order.
-const effectGroups = [
+final effectGroups = [
   'Effects',
   'Smoke',
   'Vape spells',
   'Status',
   'Magic',
   'Field',
+  'Blood',
   'Emotes',
+  'Shooting',
+  'Wasteland',
+  ...moreEffectGroups.keys,
 ];
 
 /// One thing in the list: an effect of the library or an emote.
@@ -65,11 +70,22 @@ class FxItem {
   bool get tintable =>
       group == 'Smoke' ||
       magicTintable.contains(name) ||
+      shootingTintable.contains(name) ||
+      wastelandTintable.contains(name) ||
+      moreTintable.contains(name) ||
+      tyreSmokeNames.contains(name) ||
       fieldTintable.contains(name);
 
   /// The tints it can be given (null: as authored or as made).
-  Map<String, int?> get tints =>
-      group == 'Smoke' ? effectTints : magicTintChoices;
+  Map<String, int?> get tints => tyreSmokeNames.contains(name)
+      ? tyreSmokeChoices
+      : group == 'Smoke'
+      ? effectTints
+      : group == 'Shooting' ||
+            group == 'Wasteland' ||
+            moreTintable.contains(name)
+      ? shootingTintChoices
+      : magicTintChoices;
 }
 
 /// Every library effect and emote, grouped.
@@ -81,27 +97,46 @@ List<FxItem> effectItems() {
   final status = {for (final f in statusEffects) f.name};
   final magic = {for (final f in magicEffects) f.name};
   final field = {for (final f in fieldVoxelEffects) f.name};
+  final shooting = {for (final f in shootingEffects) f.name};
+  final wasteland = {for (final f in wastelandEffects) f.name};
   return [
     for (final f in vfxLibrary)
       FxItem(
         f.name,
-        field.contains(f.name)
-            ? 'Field'
-            : smoke.contains(f.name)
-            ? 'Smoke'
-            : magic.contains(f.name)
-            ? 'Magic'
-            : spells.contains(f.name) || f.name.startsWith('vape_')
-            ? 'Vape spells'
-            : status.contains(f.name) ||
-                  (f.name.endsWith('_hit') && f.name != 'blunt_hit')
-            ? 'Status'
-            : 'Effects',
+        moreGroupOf(f.name) ??
+            (bloodEffectBase(f.name) != null
+                ? 'Blood'
+                : shooting.contains(f.name)
+                ? 'Shooting'
+                : wasteland.contains(f.name)
+                ? 'Wasteland'
+                : field.contains(f.name)
+                ? 'Field'
+                : smoke.contains(f.name)
+                ? 'Smoke'
+                : magic.contains(f.name)
+                ? 'Magic'
+                : spells.contains(f.name) || f.name.startsWith('vape_')
+                ? 'Vape spells'
+                : status.contains(f.name) ||
+                      (f.name.endsWith('_hit') && f.name != 'blunt_hit')
+                ? 'Status'
+                : 'Effects'),
         fx: f,
       ),
     for (final n in emoteGlyphs.keys) FxItem('emote_$n', 'Emotes'),
   ];
 }
+
+/// The folder, in Effects, the blood spatter textures are written to.
+const spatterFolder = 'blood_spatter';
+
+/// Every blood spatter file by name (vfx_kit's [spatterFiles]), for the
+/// background.
+Map<String, Uint8List> spatterFilesJob(Object? _) => {
+  for (final e in spatterFiles(encodePng, text: utf8.encode).entries)
+    e.key: Uint8List.fromList(e.value),
+};
 
 /// The folder, in Effects, the energy attacks' pieces are written to.
 const energyFolder = 'energy';
@@ -116,28 +151,54 @@ final effectTints = <String, int?>{'white': null, ...smokeTints};
 /// The tints a tintable magic effect can be given (null: as made).
 final magicTintChoices = <String, int?>{'as made': null, ...magicTints};
 
+/// The colours the tyre smoke can be given (null: white).
+final tyreSmokeChoices = <String, int?>{'white': null, ...tyreSmokeTints};
+
+/// The tints a tintable shooting effect can be given (null: as made).
+final shootingTintChoices = <String, int?>{'as made': null, ...shootingTints};
+
 class _Sheet {
-  _Sheet(this.image, this.frames, this.fps, this.loop, this.size)
-    : pictures = null;
+  _Sheet(
+    this.image,
+    this.frames,
+    this.fps,
+    this.loop,
+    this.size, {
+    this.stays = false,
+    this.ending = 0,
+  }) : pictures = null;
 
   /// The voxel version: one picture a frame.
-  _Sheet.voxel(List<ui.Image> this.pictures, this.fps, this.loop)
-    : image = null,
-      frames = pictures.length,
-      size = voxelPreviewSize;
+  _Sheet.voxel(
+    List<ui.Image> this.pictures,
+    this.fps,
+    this.loop, {
+    this.ending = 0,
+  }) : image = null,
+       frames = pictures.length,
+       stays = false,
+       size = voxelPreviewSize;
 
   final ui.Image? image;
   final List<ui.Image>? pictures;
   final int frames, size;
   final double fps;
   final bool loop;
+
+  /// Whether its last picture stays up once it has played (an emote's
+  /// bubble, a single picture); any other effect is gone, as in a game.
+  final bool stays;
   double get duration => frames / fps;
 
+  /// Frames at the end in which it only finishes: what follows it starts
+  /// when they do, over them.
+  final int ending;
+  double get next => (frames - ending) / fps;
+
   void dispose() {
-    image?.dispose();
-    for (final p in pictures ?? const <ui.Image>[]) {
-      p.dispose();
-    }
+    // (Late: the last frame drawn may still be with the driver.)
+    releaseImage(image);
+    pictures?.forEach(releaseImage);
   }
 }
 
@@ -190,6 +251,14 @@ class EffectsPageState extends State<EffectsPage>
   void setVoxel(bool on) {
     setState(() => voxel = on);
     _want();
+  }
+
+  /// Picks the effect called [name] (tests).
+  @visibleForTesting
+  void pick(String name) {
+    final i = items.firstWhere((i) => i.name == name);
+    final g = effectGroups.indexOf(i.group);
+    _select(g, items.where((e) => e.group == i.group).toList().indexOf(i));
   }
 
   /// Whether the picture of the one picked is made (tests).
@@ -262,7 +331,14 @@ class EffectsPageState extends State<EffectsPage>
               }
               return;
             }
-            setState(() => _sheets[key] = _Sheet.voxel(pics, fx.fps, fx.loop));
+            setState(
+              () => _sheets[key] = _Sheet.voxel(
+                pics,
+                fx.fps,
+                fx.loop,
+                ending: fx.ending,
+              ),
+            );
           },
           onError: (Object e) {
             _loading.remove(key);
@@ -277,7 +353,12 @@ class EffectsPageState extends State<EffectsPage>
       final bool loop;
       if (fx != null) {
         sheet = renderSheet(fx);
-        (frames, size, fps, loop) = (fx.frames, 64, fx.fps, fx.loop);
+        (frames, size, fps, loop) = (
+          fx.frames,
+          exportFrameSize(fx),
+          fx.fps,
+          fx.loop,
+        );
       } else {
         final s = emoteSprite(i.name.substring(6));
         sheet = emoteSheet(s);
@@ -291,7 +372,17 @@ class EffectsPageState extends State<EffectsPage>
         (img) {
           _loading.remove(key);
           if (!mounted) return img.dispose();
-          setState(() => _sheets[key] = _Sheet(img, frames, fps, loop, size));
+          setState(
+            () => _sheets[key] = _Sheet(
+              img,
+              frames,
+              fps,
+              loop,
+              size,
+              stays: fx == null || frames == 1,
+              ending: fx?.ending ?? 0,
+            ),
+          );
         },
       );
     }
@@ -339,7 +430,7 @@ class EffectsPageState extends State<EffectsPage>
       case PadButton.down:
         _select(group, at + 1);
       case PadButton.left:
-        setTint(effectTints.length - 1);
+        setTint(-1);
       case PadButton.right:
         setTint(1);
       case PadButton.select:
@@ -365,9 +456,11 @@ class EffectsPageState extends State<EffectsPage>
   /// Writes [list] (tinted by [tint] where they can be) into [folder];
   /// how many effects were written.
   Future<int> exportList(List<FxItem> list, {Directory? into}) async {
+    // (As picked now: the screen can be used, or left, meanwhile.)
+    final locker = into == null ? Shell.of(context).locker : null;
+    final tint = this.tint, voxel = this.voxel;
     final dir = into ?? await folder();
     await dir.create(recursive: true);
-    final locker = into == null ? Shell.of(context).locker : null;
     final kept = locker != null && locker.ready
         ? {
             for (final a in await locker.list(type: AssetType.sprite))
@@ -385,7 +478,7 @@ class EffectsPageState extends State<EffectsPage>
     final parts = <String>{};
     for (final i in list) {
       final fx = _tinted(i, i.tintable ? tint : null);
-      if (fx != null && inVoxels(i)) {
+      if (fx != null && voxel && hasVoxels(i)) {
         // The voxel version: built in the background, then written.
         final (frames, meshes) = await runInBackground(bakeVoxels, fx);
         exportVoxelEffect(fx, dir.path, frames: frames, meshes: meshes);
@@ -488,6 +581,21 @@ class EffectsPageState extends State<EffectsPage>
     return files.keys.where((n) => n.endsWith('.glb')).length;
   }
 
+  /// Writes the blood spatter textures (every spatter's pictures in
+  /// every colour, wet and dried, the ones to tint, and
+  /// `blood_spatter.json`: what the Blood effects name as what they
+  /// leave) into `blood_spatter` in [into] (default: [folder]); how many
+  /// spatters.
+  Future<int> exportSpatterTextures({Directory? into}) async {
+    final dir = Directory(p.join((into ?? await folder()).path, spatterFolder));
+    await dir.create(recursive: true);
+    final files = await runInBackground(spatterFilesJob, null);
+    for (final e in files.entries) {
+      File(p.join(dir.path, e.key)).writeAsBytesSync(e.value);
+    }
+    return spatterLibrary.length;
+  }
+
   void _exportEmote(String name, String dir) {
     final s = emoteSprite(name);
     File(p.join(dir, 'emote_$name.png'))
@@ -512,6 +620,10 @@ class EffectsPageState extends State<EffectsPage>
     try {
       var n = await exportList(list);
       if (energy) n += await exportEnergyPieces();
+      // (With any Blood effect: the spatter textures they leave.)
+      if (list.any((i) => i.group == 'Blood')) {
+        n += await exportSpatterTextures();
+      }
       msg =
           'Saved $what ($n) in Documents/${Exports.folderName}/Effects'
           '${lockerSaved > 0 ? ' and the Asset Locker' : ''}';
@@ -594,117 +706,138 @@ class EffectsPageState extends State<EffectsPage>
               '${cubes ? 'voxels (self-lit cubes)' : fx.blend.name}'
               '${panels.length > 1 ? '. Cast, then impact.' : ''}';
     final backdrop = savedBackdrop(Shell.of(context).settings);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Expanded(
-          child: ClipRect(
-            child: CustomPaint(
-              key: const Key('fxStage'),
-              painter: _StagePainter(
-                backdrop: backdrop,
-                time: _time,
-                sheets: [for (final i in panels) _sheets[_key(i)]],
-                repaint: Listenable.merge([
-                  _time,
-                  BackdropCache.instance.changed,
-                ]),
+    return LayoutBuilder(
+      builder: (context, box) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: ClipRect(
+              child: CustomPaint(
+                key: const Key('fxStage'),
+                painter: _StagePainter(
+                  backdrop: backdrop,
+                  time: _time,
+                  sheets: [for (final i in panels) _sheets[_key(i)]],
+                  repaint: Listenable.merge([
+                    _time,
+                    BackdropCache.instance.changed,
+                  ]),
+                ),
               ),
             ),
           ),
-        ),
-        const SizedBox(height: 6),
-        Text(s.name, style: Cc.head(big ? 22 : 16, color: Cc.amber)),
-        Text(info, style: Cc.label(big ? 17 : 13, color: Cc.dim)),
-        if (hasVoxels(s))
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                ChoiceChip(
-                  key: const Key('view2d'),
-                  label: const Text('2D'),
-                  selected: !voxel,
-                  onSelected: (_) => setVoxel(false),
-                ),
-                ChoiceChip(
-                  key: const Key('viewVoxel'),
-                  label: const Text('Voxel'),
-                  selected: voxel,
-                  onSelected: (_) => setVoxel(true),
-                ),
-              ],
-            ),
-          ),
-        if (tinted)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Row(
-              children: [
-                Text('Tint', style: Cc.label(big ? 17 : 13, color: Cc.dim)),
-                const SizedBox(width: 8),
-                for (final (i, e) in s.tints.entries.indexed)
-                  GestureDetector(
-                    key: ValueKey('tint ${e.key}'),
-                    onTap: () {
-                      setState(() => tintAt = i);
-                      _want();
-                    },
-                    child: Container(
-                      width: big ? 34 : 28,
-                      height: big ? 34 : 28,
-                      margin: const EdgeInsets.only(right: 6),
-                      decoration: BoxDecoration(
-                        color: Color(e.value ?? fx?.tint ?? 0xFFFFFFFF),
-                        border: Border.all(
-                          color: i == tintAt ? Cc.amber : Cc.line,
-                          width: i == tintAt ? 3 : 1,
-                        ),
+          // (What is said and picked takes the room it needs, up to nearly
+          // all of a small screen: past that it scrolls.)
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: box.maxHeight * 0.85),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SizedBox(height: 6),
+                  Text(s.name, style: Cc.head(big ? 22 : 16, color: Cc.amber)),
+                  Text(info, style: Cc.label(big ? 17 : 13, color: Cc.dim)),
+                  if (hasVoxels(s))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          ChoiceChip(
+                            key: const Key('view2d'),
+                            label: const Text('2D'),
+                            selected: !voxel,
+                            onSelected: (_) => setVoxel(false),
+                          ),
+                          ChoiceChip(
+                            key: const Key('viewVoxel'),
+                            label: const Text('Voxel'),
+                            selected: voxel,
+                            onSelected: (_) => setVoxel(true),
+                          ),
+                        ],
                       ),
                     ),
+                  if (tinted)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        runSpacing: 4,
+                        children: [
+                          Text(
+                            'Tint',
+                            style: Cc.label(big ? 17 : 13, color: Cc.dim),
+                          ),
+                          const SizedBox(width: 8),
+                          for (final (i, e) in s.tints.entries.indexed)
+                            GestureDetector(
+                              key: ValueKey('tint ${e.key}'),
+                              onTap: () {
+                                setState(() => tintAt = i);
+                                _want();
+                              },
+                              child: Container(
+                                width: big ? 34 : 28,
+                                height: big ? 34 : 28,
+                                margin: const EdgeInsets.only(right: 6),
+                                decoration: BoxDecoration(
+                                  color: Color(
+                                    e.value ?? fx?.tint ?? 0xFFFFFFFF,
+                                  ),
+                                  border: Border.all(
+                                    color: i == tintAt ? Cc.amber : Cc.line,
+                                    width: i == tintAt ? 3 : 1,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  if (buttons)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          FilledButton(
+                            key: const Key('exportOne'),
+                            onPressed: busy ? null : exportSelected,
+                            child: const Text('Export this'),
+                          ),
+                          OutlinedButton(
+                            key: const Key('exportGroup'),
+                            onPressed: busy ? null : exportGroup,
+                            child: Text('Export ${effectGroups[group]}'),
+                          ),
+                          OutlinedButton(
+                            key: const Key('exportAll'),
+                            onPressed: busy ? null : exportAll,
+                            child: const Text('Export all'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      message.isEmpty
+                          ? 'Saves to Documents/${Exports.folderName}/Effects'
+                                '${cubes ? ' as .voxel.glb + .vox' : ''}'
+                          : message,
+                      key: const Key('fxMessage'),
+                      style: Cc.label(big ? 17 : 13, color: Cc.dim),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-              ],
+                ],
+              ),
             ),
           ),
-        if (buttons)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Wrap(
-              spacing: 8,
-              children: [
-                FilledButton(
-                  key: const Key('exportOne'),
-                  onPressed: busy ? null : exportSelected,
-                  child: const Text('Export this'),
-                ),
-                OutlinedButton(
-                  key: const Key('exportGroup'),
-                  onPressed: busy ? null : exportGroup,
-                  child: Text('Export ${effectGroups[group]}'),
-                ),
-                OutlinedButton(
-                  key: const Key('exportAll'),
-                  onPressed: busy ? null : exportAll,
-                  child: const Text('Export all'),
-                ),
-              ],
-            ),
-          ),
-        Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(
-            message.isEmpty
-                ? 'Saves to Documents/${Exports.folderName}/Effects'
-                      '${cubes ? ' as .voxel.glb + .vox' : ''}'
-                : message,
-            key: const Key('fxMessage'),
-            style: Cc.label(big ? 17 : 13, color: Cc.dim),
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -771,7 +904,12 @@ class _StagePainter extends CustomPainter {
     final cell = math.min(size.height, size.width / n);
     // One-shots play in turn, then rest; loops just go.
     final done = sheets.whereType<_Sheet>().toList();
-    final total = done.fold(0.0, (a, s) => a + (s.loop ? 0 : s.duration));
+    var total = 0.0, at = 0.0;
+    for (final s in done) {
+      if (s.loop) continue;
+      total = math.max(total, at + s.duration);
+      at += s.next;
+    }
     final u = total > 0 ? time.value % (total + 0.8) : time.value;
     var start = 0.0;
     for (final (i, s) in sheets.indexed) {
@@ -781,9 +919,9 @@ class _StagePainter extends CustomPainter {
         f = (time.value * s.fps).floor() % s.frames;
       } else {
         final k = ((u - start) * s.fps).floor();
-        start += s.duration;
-        // (Not yet, or over: only the last one holds its end.)
-        if (k < 0 || (k >= s.frames && i < n - 1)) continue;
+        start += s.next;
+        // (Not yet, or over.)
+        if (k < 0 || (k >= s.frames && !(s.stays && i == n - 1))) continue;
         f = math.min(s.frames - 1, k);
       }
       final rect = Rect.fromLTWH(

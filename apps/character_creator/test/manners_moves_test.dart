@@ -1,6 +1,6 @@
 // The Japanese manners moves (moves_manners.dart) and Kneel on every base
 // (the three frames at three sizes and both extreme sliders), and in a
-// long coat, a long skirt and armour tassets, on the figure as the stage
+// long skirt and armour tassets, on the figure as the stage
 // builds it (its own skins: the legs bending round their joints, the long
 // clothes hanging, drape.dart). Played through at 30 frames a second:
 //  * nothing goes through the floor, clothes included;
@@ -23,6 +23,7 @@ import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_manners.dart';
 import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/moves/skin_bones.dart';
 import 'package:character_creator/src/moves_picker.dart' show moveGroups;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
@@ -63,7 +64,7 @@ class _Body {
         for (var k = 1; k < 4; k++) {
           if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
         }
-        main[v] = skin.joints[skin.jointIndices[v * 4 + best]].name;
+        main[v] = boneAt(skin, v * 4 + best).name;
       }
       final marks = model.parts[part]?.hangs;
       final hangs = Uint8List(count);
@@ -185,12 +186,6 @@ List<(String, CharacterDesign)> _clothed() {
   for (final (name, d) in [equipBases[1], equipBases[4], equipBases[7]]) {
     bool fits(PartSlot slot, String id) =>
         FacetParts.fitting(slot, d.body).any((p) => p.id == id);
-    if (fits(PartSlot.top, 'coat_long')) {
-      out.add((
-        '$name, long coat',
-        d.copyWith(outer: 'coat_long', outerOpen: false),
-      ));
-    }
     if (fits(PartSlot.bottom, 'skirt_long_flowy')) {
       out.add(('$name, long skirt', d.copyWith(bottom: 'skirt_long_flowy')));
     }
@@ -267,7 +262,7 @@ void main() {
                 main = j;
               }
             }
-            final joint = skin.joints[skin.jointIndices[v * 4 + main]].name;
+            final joint = boneAt(skin, v * 4 + main).name;
             if (!joint.startsWith('lowerArm')) lowest = math.min(lowest, y);
             if (head && t > 2.3 && t < 4.0) {
               headLow = math.min(headLow, y);
@@ -358,9 +353,10 @@ void main() {
         check(forearms > -0.025 * s, '$id forearms');
         // (kneeling, where the skirts must come down onto the legs and the
         // floor; the Mini frame's short legs still leave its skirts up to
-        // about 8 cm proud: allowed more, a known weak spot)
+        // about 8 cm proud: allowed more, a known weak spot. A skirt tucked
+        // under a seat on its heels, the owner's choice, up to 7.5)
         if (seiza) {
-          final most = name.startsWith('Mini') ? 0.14 : 0.055;
+          final most = name.startsWith('Mini') ? 0.14 : 0.08;
           check(off < most * s, '$id cloth stands off');
         }
         if (floor != null) {
@@ -384,7 +380,9 @@ void main() {
           check(headDown < hipsUp, '$id head bowed low');
         }
         if (seiza) {
-          check(shinUp < 0.03 * s, '$id shins');
+          // (sitting on the heels, the way the owner chose: on the largest
+          // calves the shins end up to 4 cm proud)
+          check(shinUp < 0.04 * s, '$id shins');
           // Seiza, where it starts or ends: the shins flat, the thighs
           // sloping down to the knees, upright, the hands on the thighs.
           for (final t in [if (id != 'kneel') 0.0, m.duration - 1e-4]) {

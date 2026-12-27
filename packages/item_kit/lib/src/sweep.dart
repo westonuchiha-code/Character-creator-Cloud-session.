@@ -82,7 +82,8 @@ double Function(double) polarOf(
   // (Fill any empty bins from their neighbours.)
   for (var pass = 0; pass < 4; pass++) {
     for (var b = 0; b < bins; b++) {
-      if (r[b] == 0) r[b] = math.max(r[(b + 1) % bins], r[(b + bins - 1) % bins]);
+      if (r[b] == 0)
+        r[b] = math.max(r[(b + 1) % bins], r[(b + bins - 1) % bins]);
     }
   }
   return (a) {
@@ -169,7 +170,8 @@ void sweep(
       }
       final pts = _dedupe(q);
       if (pts.length < 3) continue;
-      final mid = pts.fold(Vector3.zero(), (s, p) => s + p) / pts.length.toDouble();
+      final mid =
+          pts.fold(Vector3.zero(), (s, p) => s + p) / pts.length.toDouble();
       f.face(pts, map, inside: mid - out * 1e-4, lamp: lamp);
     }
   }
@@ -186,11 +188,22 @@ List<Vector3> _dedupe(List<Vector3> q) {
 
 /// A straight prism of the convex outline [poly] (x, y) from [z0] to
 /// [z1] (a bit's flag, a tooth).
-void prism(Facets f, Loop poly, double z0, double z1, UvMap uv, {bool lamp = false}) {
-  f.loft([
-    [for (final (x, y) in poly) Vector3(x, y, z0)],
-    [for (final (x, y) in poly) Vector3(x, y, z1)],
-  ], uv, lamp: lamp);
+void prism(
+  Facets f,
+  Loop poly,
+  double z0,
+  double z1,
+  UvMap uv, {
+  bool lamp = false,
+}) {
+  f.loft(
+    [
+      [for (final (x, y) in poly) Vector3(x, y, z0)],
+      [for (final (x, y) in poly) Vector3(x, y, z1)],
+    ],
+    uv,
+    lamp: lamp,
+  );
 }
 
 /// A closed tube of radius [r] round [path] (a loop: a key ring, twisted

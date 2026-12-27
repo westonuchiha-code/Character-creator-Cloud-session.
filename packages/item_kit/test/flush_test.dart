@@ -12,6 +12,9 @@
 // two triangles may lie flat on each other (docs/MODEL_RULES.md).
 // FLUSH_OUT=<file> writes the numbers (name, per 10000, worst view,
 // coplanar cm²) there too.
+// FLUSH_ONLY=<part of a name> checks only those; FLUSH_PART=2/4 the second
+// quarter of what is picked (run the four side by side: the whole takes
+// long). All three are environment variables, not --dart-define.
 import 'dart:io';
 
 import 'package:engine3d/engine3d.dart';
@@ -55,7 +58,9 @@ Iterable<GameItemDesign> everyCombo() sync* {
 Iterable<GameItemDesign> bookCombos() sync* {
   var i = 0;
   for (final t in ItemKit.slot('bookType')!.options) {
-    final probe = ItemKit.repair(GameItemDesign(family: 'book', parts: {'bookType': t.id}));
+    final probe = ItemKit.repair(
+      GameItemDesign(family: 'book', parts: {'bookType': t.id}),
+    );
     final mats = ItemKit.slot('bookMaterial')!.optionsFor(probe);
     final edges = ItemKit.slot('bookEdges')!.optionsFor(probe);
     final layouts = ItemKit.slot('bookLayout')!.optionsFor(probe);
@@ -63,19 +68,25 @@ Iterable<GameItemDesign> bookCombos() sync* {
     for (final s in ItemKit.slot('bookSpine')!.optionsFor(probe)) {
       for (final v in const [-1.0, 0.0, 1.0]) {
         i++;
-        yield ItemKit.repair(GameItemDesign(
-          name: 'book:${t.id}+${s.id}+$v',
-          family: 'book',
-          parts: {
-            'bookType': t.id,
-            'bookSpine': s.id,
-            'bookMaterial': mats[i % mats.length].id,
-            'bookEdges': edges[i % edges.length].id,
-            'bookLayout': layouts[i % layouts.length].id,
-            'bookEmblem': emblems[i % emblems.length].id,
-          },
-          sliders: {'bookThick': v, 'bookHeight': -v * 0.5, 'bookWidth': v * 0.7},
-        ));
+        yield ItemKit.repair(
+          GameItemDesign(
+            name: 'book:${t.id}+${s.id}+$v',
+            family: 'book',
+            parts: {
+              'bookType': t.id,
+              'bookSpine': s.id,
+              'bookMaterial': mats[i % mats.length].id,
+              'bookEdges': edges[i % edges.length].id,
+              'bookLayout': layouts[i % layouts.length].id,
+              'bookEmblem': emblems[i % emblems.length].id,
+            },
+            sliders: {
+              'bookThick': v,
+              'bookHeight': -v * 0.5,
+              'bookWidth': v * 0.7,
+            },
+          ),
+        );
       }
     }
     // The new parts: each corner, closure and ribbon the type takes, on
@@ -86,19 +97,24 @@ Iterable<GameItemDesign> bookCombos() sync* {
           if (c.id == 'plain' && cl.id == 'none' && r.id == 'none') continue;
           i++;
           final spines = ItemKit.slot('bookSpine')!.optionsFor(probe);
-          yield ItemKit.repair(GameItemDesign(
-            name: 'book:${t.id}+${c.id}+${cl.id}+${r.id}',
-            family: 'book',
-            parts: {
-              'bookType': t.id,
-              'bookCorners': c.id,
-              'bookClosure': cl.id,
-              'bookRibbon': r.id,
-              'bookSpine': spines[i % spines.length].id,
-              'bookBorder': i.isEven ? 'double' : 'line',
-            },
-            sliders: {'bookThick': (i % 3 - 1).toDouble(), 'bookWidth': (i % 2) * 0.8 - 0.4},
-          ));
+          yield ItemKit.repair(
+            GameItemDesign(
+              name: 'book:${t.id}+${c.id}+${cl.id}+${r.id}',
+              family: 'book',
+              parts: {
+                'bookType': t.id,
+                'bookCorners': c.id,
+                'bookClosure': cl.id,
+                'bookRibbon': r.id,
+                'bookSpine': spines[i % spines.length].id,
+                'bookBorder': i.isEven ? 'double' : 'line',
+              },
+              sliders: {
+                'bookThick': (i % 3 - 1).toDouble(),
+                'bookWidth': (i % 2) * 0.8 - 0.4,
+              },
+            ),
+          );
         }
       }
     }
@@ -151,44 +167,84 @@ Iterable<GameItemDesign> bookCombos() sync* {
 /// coin shape with every rim it takes (extras rotating), every gem cut
 /// with every setting it takes.
 Iterable<GameItemDesign> familyCombos() sync* {
-  List<String> ids(String slot) => [for (final o in ItemKit.slot(slot)!.options) o.id];
+  List<String> ids(String slot) => [
+    for (final o in ItemKit.slot(slot)!.options) o.id,
+  ];
   final bows = ids('bow'), shafts = ids('shaft'), bits = ids('bit');
-  final collars = ids('collar'), covers = ids('bowCover'), extras = ids('keyExtra');
+  final collars = ids('collar'),
+      covers = ids('bowCover'),
+      extras = ids('keyExtra');
   var i = 0;
-  GameItemDesign key(Map<String, String> parts) => ItemKit.repair(GameItemDesign(
-      name: 'key:${parts.values.join('+')}', family: 'key', parts: parts,
-      sliders: {'keyCut': (i % 9) / 4 - 1}));
+  GameItemDesign key(Map<String, String> parts) => ItemKit.repair(
+    GameItemDesign(
+      name: 'key:${parts.values.join('+')}',
+      family: 'key',
+      parts: parts,
+      sliders: {'keyCut': (i % 9) / 4 - 1},
+    ),
+  );
   for (final b in bows) {
     for (final s in shafts) {
       i++;
-      yield key({'bow': b, 'shaft': s, 'bit': bits[i % bits.length],
-        'collar': collars[i % collars.length], 'bowCover': covers[i % covers.length],
-        'keyExtra': extras[i % extras.length]});
+      yield key({
+        'bow': b,
+        'shaft': s,
+        'bit': bits[i % bits.length],
+        'collar': collars[i % collars.length],
+        'bowCover': covers[i % covers.length],
+        'keyExtra': extras[i % extras.length],
+      });
     }
   }
   for (final s in shafts) {
     for (final b in bits) {
       i++;
-      yield key({'bow': bows[i % bows.length], 'shaft': s, 'bit': b,
-        'collar': collars[i % collars.length]});
+      yield key({
+        'bow': bows[i % bows.length],
+        'shaft': s,
+        'bit': b,
+        'collar': collars[i % collars.length],
+      });
     }
   }
   final coinExtras = ids('coinExtra');
   for (final sh in ids('coinShape')) {
-    final probe = ItemKit.repair(GameItemDesign(family: 'coin', parts: {'coinShape': sh}));
+    final probe = ItemKit.repair(
+      GameItemDesign(family: 'coin', parts: {'coinShape': sh}),
+    );
     for (final r in ItemKit.slot('rim')!.optionsFor(probe)) {
       i++;
-      yield ItemKit.repair(GameItemDesign(name: 'coin:$sh+${r.id}', family: 'coin',
-          parts: {'coinShape': sh, 'rim': r.id, 'coinExtra': coinExtras[i % coinExtras.length]},
-          sliders: {'stackCount': 4.0 + i % 8}));
+      yield ItemKit.repair(
+        GameItemDesign(
+          name: 'coin:$sh+${r.id}',
+          family: 'coin',
+          parts: {
+            'coinShape': sh,
+            'rim': r.id,
+            'coinExtra': coinExtras[i % coinExtras.length],
+          },
+          sliders: {'stackCount': 4.0 + i % 8},
+        ),
+      );
     }
   }
   for (final c in ids('cut')) {
-    final probe = ItemKit.repair(GameItemDesign(family: 'gem', parts: {'cut': c}));
+    final probe = ItemKit.repair(
+      GameItemDesign(family: 'gem', parts: {'cut': c}),
+    );
     for (final s in ItemKit.slot('setting')!.optionsFor(probe)) {
       i++;
-      yield ItemKit.repair(GameItemDesign(name: 'gem:$c+${s.id}', family: 'gem',
-          parts: {'cut': c, 'setting': s.id, 'gemGlow': i.isEven ? 'on' : 'off'}));
+      yield ItemKit.repair(
+        GameItemDesign(
+          name: 'gem:$c+${s.id}',
+          family: 'gem',
+          parts: {
+            'cut': c,
+            'setting': s.id,
+            'gemGlow': i.isEven ? 'on' : 'off',
+          },
+        ),
+      );
     }
   }
 }
@@ -394,7 +450,9 @@ Iterable<GameItemDesign> orbCombos() sync* {
           'orbShape': shapes[i % shapes.length].id,
           'orbPattern': patterns[i % patterns.length].id,
         },
-        {'orbSize': const [-1.0, 0.0, 1.0][i % 3]},
+        {
+          'orbSize': const [-1.0, 0.0, 1.0][i % 3],
+        },
       );
     }
   }
@@ -435,30 +493,128 @@ Iterable<GameItemDesign> chestCombos() sync* {
   }
 }
 
+/// Every plain item (healing and cures, repairs and supplies, key
+/// items, scrap) in every colourway, new and worn in turn.
+Iterable<GameItemDesign> plainCombos() sync* {
+  var i = 0;
+  for (final k in plainKinds) {
+    for (final w in k.ways) {
+      i++;
+      yield ItemKit.repair(
+        GameItemDesign(
+          name: 'plain:${k.id}+${w.id}',
+          family: k.family,
+          parts: {'${k.family}Kind': k.id, '${k.family}Way': '${k.id}.${w.id}'},
+          sliders: {'${k.family}Wear': i.isEven ? 0 : 1},
+        ),
+      );
+    }
+  }
+}
+
+/// The designs to check: those whose name holds [only] (null: all), and of
+/// those part [part] ("2/4": the second quarter, every fourth one; null:
+/// all). Throws when that leaves nothing to check, so a mistyped filter
+/// can't pass for a clean run.
+List<GameItemDesign> flushPick(
+  List<GameItemDesign> all, {
+  String? only,
+  String? part,
+}) {
+  var picked = [
+    for (final d in all)
+      if (only == null || d.name.contains(only)) d,
+  ];
+  if (picked.isEmpty) {
+    throw ArgumentError('FLUSH_ONLY="$only" matches no item');
+  }
+  if (part != null) {
+    final m = RegExp(r'^(\d+)/(\d+)$').firstMatch(part);
+    final i = int.parse(m?.group(1) ?? '0'), n = int.parse(m?.group(2) ?? '0');
+    if (i < 1 || i > n) {
+      throw ArgumentError('FLUSH_PART="$part" is not a part such as 2/4');
+    }
+    picked = [for (var k = i - 1; k < picked.length; k += n) picked[k]];
+    if (picked.isEmpty) throw ArgumentError('FLUSH_PART="$part" is empty');
+  }
+  return picked;
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
-  test('every container and cap, and the ready-made items, draw in order', () async {
-    final out = StringBuffer();
-    final bad = <String>[];
-    final only = Platform.environment['FLUSH_ONLY'];
-    for (final d in [...everyCombo(), ...familyCombos(), ...bookCombos(), ...boxCombos(), ...spikeCombos(), ...orbCombos(), ...chestCombos(), ...gameItemPresets]) {
-      if (only != null && !d.name.contains(only)) continue;
-      final v = await buildItemNode(d);
-      final scene = Scene(sky: 0xFF000000)..root.add(v.root);
-      final r = flushCheck(d.name, scene, subject: v.root);
-      r.coplanar = coplanarLayers(v.root).values.fold(0.0, (a, b) => a + b);
-      out.writeln(
-        '${d.name}\t${r.per10k.toStringAsFixed(1)}\t'
-        '${r.worst.toStringAsFixed(0)}\t'
-        '${(r.coplanar * 1e4).toStringAsFixed(2)}',
+  test('a filter that would check nothing, or is not read, says so', () {
+    GameItemDesign named(String n) =>
+        GameItemDesign(name: n, family: 'scrap', parts: const {});
+    final all = [
+      for (final n in ['a1', 'a2', 'a3', 'b1']) named(n),
+    ];
+    List<String> pick({String? only, String? part}) => [
+      for (final d in flushPick(all, only: only, part: part)) d.name,
+    ];
+    expect(pick(), ['a1', 'a2', 'a3', 'b1']);
+    expect(pick(only: 'a'), ['a1', 'a2', 'a3']);
+    expect(pick(only: 'a', part: '1/2'), ['a1', 'a3']);
+    expect(pick(only: 'a', part: '2/2'), ['a2']);
+    expect(() => pick(only: 'nothing'), throwsArgumentError);
+    for (final bad in ['3/2', '0/2', '2', 'x', '4/4']) {
+      expect(
+        () => pick(only: 'a', part: bad),
+        throwsArgumentError,
+        reason: bad,
       );
-      if (r.per10k > _limit || r.coplanar * 1e4 > 0) {
-        bad.add('$r ${coplanarLayers(v.root)}');
-      }
-      v.dispose();
     }
-    final path = Platform.environment['FLUSH_OUT'];
-    if (path != null) File(path).writeAsStringSync(out.toString());
-    expect(bad, isEmpty);
-  }, timeout: const Timeout(Duration(minutes: 30)));
+    // (These are read from the environment: FLUSH_ONLY=... flutter test.)
+    expect(
+      const bool.hasEnvironment('FLUSH_ONLY') ||
+          const bool.hasEnvironment('FLUSH_PART') ||
+          const bool.hasEnvironment('FLUSH_OUT'),
+      isFalse,
+      reason:
+          'FLUSH_ONLY, FLUSH_PART and FLUSH_OUT are environment '
+          'variables: put them before "flutter test", not in --dart-define',
+    );
+  });
+  test(
+    'every container and cap, and the ready-made items, draw in order',
+    () async {
+      final out = StringBuffer();
+      final bad = <String>[];
+      final picked = flushPick(
+        [
+          ...everyCombo(),
+          ...familyCombos(),
+          ...bookCombos(),
+          ...boxCombos(),
+          ...spikeCombos(),
+          ...orbCombos(),
+          ...chestCombos(),
+          ...plainCombos(),
+          ...gameItemPresets,
+        ],
+        only: Platform.environment['FLUSH_ONLY'],
+        part: Platform.environment['FLUSH_PART'],
+      );
+      // ignore: avoid_print
+      print('Checking ${picked.length} items');
+      for (final d in picked) {
+        final v = await buildItemNode(d);
+        final scene = Scene(sky: 0xFF000000)..root.add(v.root);
+        final r = flushCheck(d.name, scene, subject: v.root);
+        r.coplanar = coplanarLayers(v.root).values.fold(0.0, (a, b) => a + b);
+        out.writeln(
+          '${d.name}\t${r.per10k.toStringAsFixed(1)}\t'
+          '${r.worst.toStringAsFixed(0)}\t'
+          '${(r.coplanar * 1e4).toStringAsFixed(2)}',
+        );
+        if (r.per10k > _limit || r.coplanar * 1e4 > 0) {
+          bad.add('$r ${coplanarLayers(v.root)}');
+        }
+        v.dispose();
+      }
+      final path = Platform.environment['FLUSH_OUT'];
+      if (path != null) File(path).writeAsStringSync(out.toString());
+      expect(bad, isEmpty);
+    },
+    timeout: const Timeout(Duration(minutes: 30)),
+  );
 }

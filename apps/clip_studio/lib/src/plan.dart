@@ -13,7 +13,7 @@ import 'recipe.dart';
 /// Puppet Stage's own grooves (made at 86 BPM).
 const grooves = [
   'twoStep', 'headbang', 'robot', 'armWave', 'fistPump', 'sway', 'stomp', //
-  'shimmy', 'lean', 'clapHigh', 'bounce', 'squatLow', 'stance', 'rap', 'rap2',
+  'shimmy', 'lean', 'clapHigh', 'bounce', 'stance', 'rap', 'rap2',
 ];
 
 /// The hip hop steps (made at 100 BPM, on the beat).

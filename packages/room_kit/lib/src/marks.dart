@@ -1,19 +1,24 @@
 /// Marked spots: named points in a room or an outdoor area that a game
 /// puts things at: where the player starts, the exits (to another room
-/// or area), where people (NPCs) stand and where chests go. Only the
+/// or area), where people (NPCs) stand, where chests go, where a shop's
+/// counter is, where a bed is and where a vehicle is parked. Only the
 /// places and which way they face: what happens there is the game's.
 library;
 
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'read.dart';
 
 /// What a marked spot is for.
 enum MarkKind {
   start('Start', 'Where the player starts (or arrives)'),
   exit('Exit', 'A way out: a door, a gap, a stair, the area\'s edge'),
   npc('Person', 'Where someone (an NPC) stands'),
-  chest('Chest', 'Where a chest (or other pick-up) goes');
+  chest('Chest', 'Where a chest (or other pick-up) goes'),
+  shop('Shop counter', 'Where a shop is served: the keeper faces this way'),
+  bed('Bed', 'Where someone sleeps or rests: an inn bed, a camp, a bench'),
+  vehicle('Parked vehicle', 'Where a vehicle is parked, nose this way');
 
   const MarkKind(this.label, this.help);
   final String label, help;
@@ -61,13 +66,14 @@ class RoomMark {
   static RoomMark? fromJson(Object? j) {
     if (j is! Map) return null;
     final k = MarkKind.byName(j['kind']);
-    final x = j['x'], z = j['z'], f = j['facing'], to = j['to'];
-    if (k == null || x is! num || z is! num) return null;
+    final x = numOf(j['x']), z = numOf(j['z']), f = numOf(j['facing']);
+    final to = j['to'];
+    if (k == null || x == null || z == null) return null;
     return RoomMark(
       k,
       x.toDouble(),
       z.toDouble(),
-      facing: f is num ? _snap(f.round()) : 0,
+      facing: f != null ? _snap(f.round()) : 0,
       to: k == MarkKind.exit && to is String ? to.trim() : '',
     );
   }

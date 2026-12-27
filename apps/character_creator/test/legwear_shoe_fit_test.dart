@@ -1,6 +1,6 @@
 // A leg goes down inside a shoe's shaft (the work boot, the high tops):
 // in tights, in socks and bare, on every base, standing and with the
-// ankles bent (walking, running, squatting, kneeling):
+// ankles bent (walking, running, kneeling):
 //  * the shoe is one closed shell that faces outward all round. (The
 //    front of the work boot's shaft once faced into the boot on the
 //    narrower bases: its collar and tongue were not drawn from outside,
@@ -11,7 +11,8 @@
 // measure is the export's own: lib/src/shoe_markers.dart.)
 //
 //   flutter test test/legwear_shoe_fit_test.dart
-//     --dart-define=REPORT=true: every measure instead of the limits
+//     --dart-define=REPORT=true: prints every measure too (the limits
+//     still apply)
 import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/shoe_markers.dart';
 import 'package:character_kit/facet.dart';
@@ -124,6 +125,7 @@ void main() {
 
   test('legs stay inside the shaft, on every base, ankles bent too', () {
     final rows = <String>[];
+    final all = <String>[];
     for (final (name, d) in equipBases) {
       for (final shoe in _shafts) {
         for (final socks in ['tights_opaque', 'plain', 'socks_crew_white']) {
@@ -146,11 +148,12 @@ void main() {
               expect(f.leg, isNotEmpty, reason: pair);
               final mm = f.outside * 1000;
               final most = _most(pair, rest: move == null);
-              if (mm > (_report ? 0 : most)) {
-                rows.add(
+              final row =
                   '$pair · $socks, ${move ?? 'standing'} $at: '
-                  '${mm.toStringAsFixed(1)} mm',
-                );
+                  '${mm.toStringAsFixed(1)} mm';
+              if (_report && mm > 0) all.add(row);
+              if (mm > most) {
+                rows.add(row);
               }
             }
           }
@@ -158,12 +161,13 @@ void main() {
       }
     }
     // ignore: avoid_print
-    if (_report) print(rows.join('\n'));
-    if (!_report) expect(rows, isEmpty, reason: rows.join('\n'));
+    if (_report) print(all.join('\n'));
+    expect(rows, isEmpty, reason: rows.join('\n'));
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('the exported .glb has the same shoe round the same legs', () async {
     final rows = <String>[];
+    final all = <String>[];
     for (final (name, d) in equipBases) {
       for (final shoe in _shafts) {
         final pair = '$name · $shoe';
@@ -198,19 +202,20 @@ void main() {
               if (edges > 0 || holds <= 0) rows.add('$pair: $edges edges');
             }
             final mm = f.outside * 1000;
-            if (mm > (_report ? 0 : _most(pair, rest: move == null))) {
-              rows.add(
+            final row =
                 '$pair, ${move ?? 'standing'} $at: '
-                '${mm.toStringAsFixed(1)} mm',
-              );
+                '${mm.toStringAsFixed(1)} mm';
+            if (_report && mm > 0) all.add(row);
+            if (mm > _most(pair, rest: move == null)) {
+              rows.add(row);
             }
           }
         }
       }
     }
     // ignore: avoid_print
-    if (_report) print(rows.join('\n'));
-    if (!_report) expect(rows, isEmpty, reason: rows.join('\n'));
+    if (_report) print(all.join('\n'));
+    expect(rows, isEmpty, reason: rows.join('\n'));
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   // Those held to a limit of their own say so in their files.

@@ -18,8 +18,9 @@ import 'paint.dart' show pageTexels, premultiply;
 class Parts {
   final _f = <String, (Facets, Surf, bool)>{};
 
-  Facets of(String name, Surf s, {bool carrier = false}) =>
-      _f.putIfAbsent(name, () => (Facets(pageTexels.toDouble()), s, carrier)).$1;
+  Facets of(String name, Surf s, {bool carrier = false}) => _f
+      .putIfAbsent(name, () => (Facets(pageTexels.toDouble()), s, carrier))
+      .$1;
 
   List<ItemPiece> pieces() => [
     for (final e in _f.entries)
@@ -29,7 +30,10 @@ class Parts {
 }
 
 /// The min and max corners of [pieces] ([carrier]: those too).
-(Vector3, Vector3) piecesBounds(List<ItemPiece> pieces, {bool carrier = false}) {
+(Vector3, Vector3) piecesBounds(
+  List<ItemPiece> pieces, {
+  bool carrier = false,
+}) {
   final lo = Vector3.all(double.infinity), hi = Vector3.all(-double.infinity);
   for (final p in pieces) {
     if (p.carrier && !carrier) continue;

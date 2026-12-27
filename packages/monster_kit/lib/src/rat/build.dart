@@ -580,7 +580,10 @@ MonsterModel buildRatModel(MonsterDesign d, FacetLook look) {
 
   // Moves, baked.
   final low = _lowPoints(pieces, rig);
-  final clips = <MonsterClip>[for (final mv in ratMoves) _bake(rig, mv, low)];
+  final stance = _Stance(rig, low);
+  final clips = <MonsterClip>[
+    for (final mv in ratMoves) _bake(rig, mv, low, stance),
+  ];
 
   // Attach points.
   final mouthAt =
@@ -599,6 +602,8 @@ MonsterModel buildRatModel(MonsterDesign d, FacetLook look) {
       s.torso.point(0, 0) + Vector3(0, 0.02 * u, 0),
     ),
     MonsterAttach('tail_tip', 'tail5', s.tailPoints.last - s.tailPoints[4]),
+    MonsterAttach('hand_L', 'handL', s.front.toe - s.front.low),
+    MonsterAttach('hand_R', 'handR', RatSpec.mirror(s.front.toe - s.front.low)),
   ];
 
   final scale = look.textureScale;
@@ -737,7 +742,262 @@ double _lowest(RatRig rig, Map<String, Matrix4> world, _Low l) {
   return lo;
 }
 
-MonsterClip _bake(RatRig rig, RatMove mv, _Low low) {
+/// The lowest corner of [parts] only (rigid pieces) in [world].
+double _lowestOf(Map<String, Matrix4> world, _Low l, Iterable<String> parts) {
+  var lo = double.infinity;
+  for (final j in parts) {
+    for (final v in l.rigid[j] ?? const <Vector3>[]) {
+      lo = math.min(lo, world[j]!.transformed3(v).y);
+    }
+  }
+  return lo;
+}
+
+/// The points of [l] on the tail past its root (raising the tail clears
+/// them), or all the others.
+_Low _tailPart(_Low l, RatRig rig, {required bool tail}) {
+  final root = rig.bind['tail1']!, r = rig.spec.tailRadii.first * 3;
+  bool past(String joint, Vector3 at) =>
+      RatRig.tailJoints.contains(joint) && at.distanceTo(root) > r;
+  final out = _Low();
+  l.rigid.forEach((j, points) {
+    final own = [
+      for (final v in points)
+        if (past(j, v + rig.bind[j]!) == tail) v,
+    ];
+    if (own.isNotEmpty) out.rigid[j] = own;
+  });
+  for (final v in l.skinned) {
+    if (v.$2.any((w) => past(w.$1, v.$1)) == tail) out.skinned.add(v);
+  }
+  return out;
+}
+
+/// The battle idle's first key, on the ground: where the moves that
+/// stand on their paws ([RatMove.stand]) start and end, and where each
+/// paw is planted then.
+class _Stance {
+  _Stance(RatRig rig, this.low)
+    : body = _tailPart(low, rig, tail: false),
+      tail = _tailPart(low, rig, tail: true) {
+    final idle = ratMove('battleIdle')!;
+    final pose = idle.pose(rig, 0, idle.duration(rig.spec));
+    final ground = 0.002 * rig.spec.u;
+    final world = _set(rig, pose, low, ground);
+    this.pose = pose;
+    gap = _lowest(rig, world, body) - ground;
+    for (final j in paws) {
+      final at = world[j]!.getTranslation();
+      final down = _lowestOf(world, low, [j]) - ground;
+      final way = Quaternion.fromRotation(world[j]!.getRotation());
+      place[j] = (at, down, way);
+    }
+  }
+  static const paws = ['handL', 'handR', 'footL', 'footR'];
+  final _Low low, body, tail;
+  late final RatPose pose;
+  double get height => pose.offset.y;
+
+  /// How far all of it but its tail is off the ground.
+  late final double gap;
+
+  /// Each paw's joint, how far its sole is off the ground, and how it
+  /// lies.
+  final place = <String, (Vector3, double, Quaternion)>{};
+}
+
+/// Sets [pose] down (or up) so its lowest point in [low] is at [target];
+/// its joints then.
+Map<String, Matrix4> _set(RatRig rig, RatPose pose, _Low low, double target) {
+  var world = rig.world(pose);
+  for (var k = 0; k < 4; k++) {
+    final lo = _lowest(rig, world, low);
+    if ((lo - target).abs() < 1e-5 * rig.spec.u) break;
+    pose.offset.y -= lo - target;
+    world = rig.world(pose);
+  }
+  return world;
+}
+
+/// One key of a move that stands on its paws: [pose] (its offset from
+/// where the battle idle stands), the paws [f] plants, how high it hops,
+/// and how far it has settled onto its paws (0 at the move's ends).
+class _Standing {
+  _Standing(this.rig, this.pose, this.f, this.st, this.lift, this.settled);
+  final RatRig rig;
+  final RatPose pose;
+  final RatFooting f;
+  final _Stance st;
+  final double lift, settled;
+
+  late final u = rig.spec.u, ground = 0.002 * u;
+  late final weight = {
+    'handL': f.handL,
+    'handR': f.handR,
+    'footL': f.footL,
+    'footR': f.footR,
+  };
+  late final most = weight.values.reduce(math.max);
+
+  /// The pose with [q] of its lean and crouch, its planted paws reaching
+  /// for their spots, raised off the ground if a knee would go through
+  /// it; and how far that leaves a paw off its spot.
+  (RatPose, double) _at(double q) {
+    // (Its idle can rest on its tail, the paws just off the ground: they
+    // come down, the hind ones further as they take all its weight.)
+    final sink = settled * st.gap;
+    final alone = settled * (1 - math.min(f.handL, f.handR));
+    final from = st.pose;
+    final want = pose.offset + Vector3(0, st.height - sink, 0);
+    final rest = from.offset + Vector3(0, -sink, f.along);
+    final p = pose.copyWith(
+      offset: rest + (want - rest) * q,
+      yaw: from.yaw + (pose.yaw - from.yaw) * q,
+      pitch: from.pitch + (pose.pitch - from.pitch) * q,
+      roll: from.roll + (pose.roll - from.roll) * q,
+      spine: from.spine + (pose.spine - from.spine) * q,
+      spineYaw: from.spineYaw + (pose.spineYaw - from.spineYaw) * q,
+      spineRoll: from.spineRoll + (pose.spineRoll - from.spineRoll) * q,
+      headPitch: from.headPitch + (pose.headPitch - from.headPitch) * q,
+      headYaw: from.headYaw + (pose.headYaw - from.headYaw) * q,
+      headRoll: from.headRoll + (pose.headRoll - from.headRoll) * q,
+    );
+    if (most < 1) {
+      // In the air, or on its way up or down.
+      final air = p.copyWith();
+      _set(rig, air, st.body, ground + lift);
+      if (most <= 0) return (air, 0);
+      p.offset.y += (air.offset.y - p.offset.y) * (1 - most);
+    }
+    var best = (p, double.infinity);
+    for (var k = 0; k < 6; k++) {
+      final world = rig.world(p);
+      final legs = <String, RatLegPose>{};
+      var off = 0.0;
+      for (final j in _Stance.paws) {
+        final hind = j.startsWith('foot'), left = j.endsWith('L');
+        final own = hind
+            ? (left ? p.hindL : p.hindR)
+            : (left ? p.frontL : p.frontR);
+        final w = weight[j]!;
+        if (w <= 0) {
+          legs[j] = own;
+          continue;
+        }
+        final (spot, down, lie) = st.place[j]!;
+        final (l, miss) = rig.reach(
+          world[hind ? 'body' : 'chest']!,
+          spot +
+              Vector3(
+                0,
+                hind ? -sink - (down - st.gap) * alone : -sink,
+                f.along,
+              ),
+          lie,
+          hind: hind,
+          left: left,
+        );
+        legs[j] = own.lerp(l, w);
+        if (w >= 1) off = math.max(off, miss.length);
+      }
+      final stood = p.copyWith(
+        frontL: legs['handL'],
+        frontR: legs['handR'],
+        hindL: legs['footL'],
+        hindR: legs['footR'],
+      );
+      final under = ground - _lowest(rig, rig.world(stood), st.body);
+      best = (stood, math.max(off, under));
+      if (under < 1e-4 * u) break;
+      p.offset.y += under * (k < 3 ? 1.05 : 2);
+    }
+    return best;
+  }
+
+  /// How much of its crouch or lean these legs can make (0..1).
+  double able() {
+    if (most < 1 || _at(1).$2 <= 1e-3 * u) return 1;
+    var a = 0.0, b = 1.0;
+    for (var k = 0; k < 8; k++) {
+      final mid = (a + b) / 2;
+      if (_at(mid).$2 > 1e-3 * u) {
+        b = mid;
+      } else {
+        a = mid;
+      }
+    }
+    return a;
+  }
+
+  /// The pose with [q] of its crouch or lean, set on the ground (or above
+  /// it), its tail clear of it.
+  RatPose at(double q) {
+    // (Now and then a little less of it reaches where more did not.)
+    var (out, off) = _at(q);
+    for (
+      var k = q - 0.03;
+      most >= 1 && off > 1e-3 * u && k > -0.03;
+      k -= 0.03
+    ) {
+      final (p, o) = _at(math.max(0, k));
+      if (o < off) (out, off) = (p, o);
+    }
+    final high = most < 1 ? lift : st.gap * (1 - settled);
+    final low = _lowest(rig, rig.world(out), st.body) - ground - high;
+    if (most < 1 || low > 1e-3 * u || low < -1e-4 * u) {
+      _set(rig, out, st.body, ground + high);
+    }
+    double tailLow(RatPose p) => _lowest(rig, rig.world(p), st.tail);
+    final clear = ground + lift - 1e-5 * u;
+    if (tailLow(out) < clear) {
+      var a = out.tailLift, b = a + 1.2;
+      for (var k = 0; k < 14; k++) {
+        final mid = (a + b) / 2;
+        if (tailLow(out.copyWith(tailLift: mid)) < clear) {
+          a = mid;
+        } else {
+          b = mid;
+        }
+      }
+      out = out.copyWith(tailLift: b);
+    }
+    return out;
+  }
+}
+
+/// The poses of a move that stands on its paws, at [shares] of it: each
+/// with as much of its lean as its legs can make, easing in and out of
+/// where they cannot make it all.
+List<RatPose> _standAll(
+  RatRig rig,
+  RatMove mv,
+  _Stance st,
+  List<double> shares,
+) {
+  final s = rig.spec, duration = mv.duration(s);
+  final keys = [
+    for (final k in shares)
+      _Standing(
+        rig,
+        mv.pose(rig, k * duration, duration),
+        mv.stand!(s, k),
+        st,
+        mv.lift?.call(s, k) ?? 0,
+        math.min(1.0, math.min(k, 1 - k) / 0.1),
+      ),
+  ];
+  final q = [for (final k in keys) k.able()];
+  const step = 0.12;
+  for (var i = 1; i < q.length; i++) {
+    q[i] = math.min(q[i], q[i - 1] + step);
+  }
+  for (var i = q.length - 2; i >= 0; i--) {
+    q[i] = math.min(q[i], q[i + 1] + step);
+  }
+  return [for (final (i, k) in keys.indexed) k.at(q[i])];
+}
+
+MonsterClip _bake(RatRig rig, RatMove mv, _Low low, _Stance stance) {
   final s = rig.spec;
   final duration = mv.duration(s);
   final n = (duration * monsterClipFps).ceil();
@@ -747,15 +1007,21 @@ MonsterClip _bake(RatRig rig, RatMove mv, _Low low) {
   };
   final place = Float32List((n + 1) * 3);
   final prev = <String, Quaternion>{};
+  final stood = mv.stand == null
+      ? null
+      : _standAll(rig, mv, stance, [
+          for (var i = 0; i <= n; i++)
+            math.min(1.0, i / monsterClipFps / duration),
+        ]);
   for (var i = 0; i <= n; i++) {
     final t = math.min(duration, i / monsterClipFps);
     times[i] = t;
     // (A loop's last key is its first.)
     final at = mv.loop && i == n ? 0.0 : t;
-    final pose = mv.pose(rig, at, duration);
+    final pose = stood?[i] ?? mv.pose(rig, at, duration);
     // On the ground (its lowest point just on it), or hopping above it.
     final target = 0.002 * s.u + (mv.lift?.call(s, at / duration) ?? 0);
-    for (var k = 0; k < 3; k++) {
+    for (var k = 0; stood == null && k < 3; k++) {
       final lo = _lowest(rig, rig.world(pose), low);
       if ((lo - target).abs() < 1e-4 * s.u) break;
       pose.offset.y -= lo - target;

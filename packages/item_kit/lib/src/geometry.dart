@@ -177,7 +177,8 @@ class Facets {
     final ref = plane ?? Vector3(0, 0, 1);
     final rings = <List<Vector3>>[];
     for (var i = 0; i < path.length; i++) {
-      final a = path[math.max(0, i - 1)], b = path[math.min(path.length - 1, i + 1)];
+      final a = path[math.max(0, i - 1)],
+          b = path[math.min(path.length - 1, i + 1)];
       final d = (b - a).normalized();
       final side = d.cross(ref).normalized();
       final up = side.cross(d).normalized();
@@ -212,7 +213,12 @@ class Facets {
 
     for (var b = 0; b < bands; b++) {
       for (var k = 0; k < sides; k++) {
-        final pts = _dedupe([at(b, k), at(b, k + 1), at(b + 1, k + 1), at(b + 1, k)]);
+        final pts = _dedupe([
+          at(b, k),
+          at(b, k + 1),
+          at(b + 1, k + 1),
+          at(b + 1, k),
+        ]);
         if (pts.length >= 3) face(pts, uv, inside: c, lamp: lamp);
       }
     }
@@ -226,7 +232,9 @@ class Facets {
       final ax = _p[a], ay = _p[a + 1], az = _p[a + 2];
       final bx = _p[b], by = _p[b + 1], bz = _p[b + 2];
       final cx = _p[c], cy = _p[c + 1], cz = _p[c + 2];
-      v += ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) +
+      v +=
+          ax * (by * cz - bz * cy) -
+          ay * (bx * cz - bz * cx) +
           az * (bx * cy - by * cx);
     }
     return v.abs() / 6;
@@ -375,7 +383,8 @@ void lathe(
         uvs.removeLast();
       }
       if (pts.length < 3) continue;
-      final mid = pts.fold(Vector3.zero(), (a, b) => a + b) / pts.length.toDouble();
+      final mid =
+          pts.fold(Vector3.zero(), (a, b) => a + b) / pts.length.toDouble();
       final rad = Vector3(mid.x, 0, mid.z);
       final radial = rad.length < 1e-9 ? Vector3.zero() : rad.normalized();
       final out = radial * nr + Vector3(0, ny, 0);

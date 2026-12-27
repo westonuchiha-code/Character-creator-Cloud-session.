@@ -48,6 +48,15 @@ const _gapStanding = 2.5, _gapBent = 4.0;
 const Map<String, double> _knownBent = {
   'Bo · overalls_denim_baggy · shoe_skate_suede_low': 6.0,
   'Bo · overalls_denim_strap_down · shoe_skate_suede_low': 6.0,
+  // (Since a bent ankle stays round, 2026-12-27: looked at in a dance, a
+  // run and a kneel, the hem still comes down onto the shoe.)
+  'Kei · overalls_denim_baggy · shoe_skate_mid': 5.0,
+  'Kei · overalls_denim_strap_down · shoe_skate_mid': 5.0,
+  'Bic-like · overalls_denim_baggy · shoe_skate_mid': 5.3,
+  'Bic-like · overalls_denim_strap_down · shoe_skate_mid': 5.3,
+  'Bo · pants_track_sidestripe · shoe_heel_low': 4.5,
+  'Bo · pants_track_sidestripe · shoe_platform_hi_quilted': 5.8,
+  'Bo · pants_cargo_baggy · shoe_heel_wheel': 6.0,
 };
 
 /// The look the characters are built in: every look has the same model

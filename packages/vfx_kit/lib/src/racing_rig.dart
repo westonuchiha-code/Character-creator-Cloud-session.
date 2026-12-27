@@ -698,7 +698,7 @@ RacingRig backfireRig(String size) {
   return RacingRig(
     name: 'racing_rig_pipe_backfire_$size',
     seat: 'pipe',
-    duration: 8 / 24,
+    duration: 13 / 24,
     cards: [
       RacingCard('backfire_pop_$size', facing: RacingFacing.axis, dir: _back),
       RacingCard(
@@ -831,7 +831,7 @@ RacingRig debrisRig(String kind) {
   return RacingRig(
     name: 'racing_rig_impact_debris_$kind',
     seat: 'impact',
-    duration: 1,
+    duration: 1.125,
     cards: [
       RacingCard('debris_$kind', x: -0.12, z: 0.05),
       RacingCard('debris_$kind', x: 0.14, z: 0.22, scale: 0.72, delay: 0.04),
@@ -853,7 +853,7 @@ RacingRig debrisRig(String kind) {
 }
 
 /// A car [length] long, [width] across and [height] high blowing up
-/// (plays once, 1.75 s, then the smoke column stays): the flash; three
+/// (plays once, till its last card is over, then the smoke column stays): the flash; three
 /// fireballs one after another (the engine, the cabin, the tank) and
 /// more to both sides; the shockwave and the dust on the ground; burning
 /// bits flung out; the smoke column coming in over the top; its light,
@@ -866,14 +866,15 @@ RacingRig wreckExplosionRig({
   final l = length, w = width, h = height;
   // (The light: a hard spike, then the fireball's glow dying to the
   // fire's.)
+  const seconds = 2.1875;
   final flicker = [
-    for (var i = 0; i < 28; i++)
+    for (var i = 0; i < seconds * 16; i++)
       i < 2 ? 3.0 : 0.45 + 2.3 * math.exp(-(i - 2) / 5.5),
   ];
   return RacingRig(
     name: 'racing_rig_wreck_explosion',
     seat: 'wreck',
-    duration: 1.75,
+    duration: seconds,
     cards: [
       const RacingCard('wreck_shockwave', facing: RacingFacing.ground),
       RacingCard(

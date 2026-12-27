@@ -32,11 +32,13 @@ import 'package:engine3d/engine3d.dart';
 
 import 'moves.dart';
 import 'moves_brush.dart' show brushPaint;
+import 'moves_stick.dart' show stickMoveIds;
 import 'moves_jrpg.dart';
 import 'moves_limit.dart';
 import 'moves_more.dart' show mirrorPose, lerpPose;
 import 'moves_remix.dart';
 import 'moves_vape.dart';
+import 'turns.dart';
 
 /// What a move's hands are posed to hold.
 enum WeaponClass {
@@ -167,7 +169,6 @@ const weaponClassOf = <String, WeaponClass>{
   'vapeSummonRing': WeaponClass.staff,
   'vapePuffLean': WeaponClass.staff,
   'vapePuffStance': WeaponClass.staff,
-  'vapePuffSquat': WeaponClass.staff,
   'vapePuffNod': WeaponClass.staff,
   'vapePuffHip': WeaponClass.staff,
   'vapePuffRock': WeaponClass.staff,
@@ -179,7 +180,9 @@ const weaponClassOf = <String, WeaponClass>{
 /// move, moves_brush.dart, holds its brush as a sword is held).
 WeaponClass weaponClass(String id) =>
     weaponClassOf[id] ??
-    (brushPaint.containsKey(id) ? WeaponClass.sword : WeaponClass.unarmed);
+    (brushPaint.containsKey(id) || stickMoveIds.contains(id)
+        ? WeaponClass.sword
+        : WeaponClass.unarmed);
 
 /// Moves that swing or hold a blade: a vape wand does not play them.
 const bladeWork = {
@@ -234,7 +237,8 @@ bool gearPlays(String id, Loadout l) {
   if (vapeTiming.containsKey(id)) return l == Loadout.vape;
   // (a paintbrush move: with a brush in the right fist, which the moves
   // see as a sword there; offered and exported only for a brush)
-  if (brushPaint.containsKey(id)) {
+  // (and a walking stick's, with one)
+  if (brushPaint.containsKey(id) || stickMoveIds.contains(id)) {
     return l != Loadout.unarmed && l != Loadout.vape;
   }
   if (l == Loadout.unarmed) return true;
@@ -297,8 +301,9 @@ Move gearMove(
   // (a wand lies straight along the cup hand, not at a grip's slant)
   final seatR = sword && l != Loadout.vape;
   if (m.id == gearStanceId && _ownStance.contains(l)) {
+    final held = _heldOut(_stanceFor(l), l, bigRight, bigLeft);
     return _seated(
-      _heldOut(_stanceFor(l), l, bigRight, bigLeft),
+      l == Loadout.vape ? _wandsUp(held, bigRight) : held,
       right: seatR,
       left: seatL,
     );
@@ -311,14 +316,19 @@ Move gearMove(
 /// How far past ordinary size [w] is, 0 to 1: 0 up to a default long
 /// sword, kite shield or ray gun (and anything smaller), 1 at the Weapon
 /// Creator's largest (the longest blade, the biggest kite shield, the
-/// biggest ray gun), by how far the weapon reaches from its grip.
+/// biggest ray gun), by how far the weapon reaches from its grip (a very
+/// long vape wand, held further up its body: from where it would be held if
+/// it were not, for it is no smaller).
 double gearBigness(WeaponModel w) {
   final p = w.mesh.positions;
+  final y = w.slid * math.sin(swordSeat), z = w.slid * math.cos(swordSeat);
   var reach = 0.0;
   for (var i = 0; i + 2 < p.length; i += 3) {
     reach = math.max(
       reach,
-      p[i] * p[i] + p[i + 1] * p[i + 1] + p[i + 2] * p[i + 2],
+      p[i] * p[i] +
+          (p[i + 1] + y) * (p[i + 1] + y) +
+          (p[i + 2] + z) * (p[i + 2] + z),
     );
   }
   reach = math.sqrt(reach);
@@ -372,9 +382,10 @@ const _outFor = <String, (double, double, double, double)>{
   'useItem@swordShield': (10, 10, 30, 0),
   // Running away: the shield out and forward, clear of the knee.
   'fleeRun@swordShield': (10, 10, 40, 30),
+  'gearStance@vape': (75, -45, 0, 0),
   // The nod before the draw, the fist by the chin: out and back, clear of
   // the nodding head.
-  'vapePuffNod@vape': (45, -45, 0, 0),
+  'vapePuffNod@vape': (28, -28, 0, 0),
 };
 
 /// [m] with oversized gear held out from the body: the arm that carries
@@ -588,6 +599,139 @@ Move _wandWall(Move m) => Move(
   grounded: m.grounded,
   floorSlack: m.floorSlack,
 );
+
+/// The furthest (degrees) the wrist is bent to stand a wand up.
+const _uprightBend = 50.0;
+
+/// The battle stance with a wand: the arm goes where the stance has it, and
+/// the wrist stands the wand up where the hand is raised, so it does not
+/// lie across the neck or point back past the head: through the wall, and
+/// with a wand [big] enough to be held out from the lips through the draw
+/// too (an ordinary one is drawn on). The wrist turns while the arm is
+/// quiet, before it goes up and after it is down, and stays as it is while
+/// the arm is quick: it never turns faster than the stance's own.
+Move _wandsUp(Move m, double big) {
+  final stood = [
+    for (final (from, up, down, to, at, wall) in _stanceWand)
+      () {
+        final k = m.keys.firstWhere((k) => k.$1 >= at - 1e-6).$2;
+        final (twist, hand) = _uprightWand(
+          k,
+          wall ? 1 : _ease((big - 0.2) / 0.3),
+        );
+        return (from, up, down, to, twist, hand);
+      }(),
+  ];
+  Pose turned(double t, Pose k) {
+    for (final (from, up, down, to, twist, hand) in stood) {
+      if (t <= from || t >= to) continue;
+      final part = math.min(
+        _ramp((t - from) / (up - from)),
+        _ramp((to - t) / (to - down)),
+      );
+      return {
+        ...k,
+        'lowerArmR': _euler(
+          _turnOf(k['lowerArmR'] ?? (0, 0, 0))
+            ..multiply(Matrix4.rotationY(twist * part)),
+        ),
+        'handR': _euler(_between(_turnOf(k['handR'] ?? (0, 0, 0)), hand, part)),
+      };
+    }
+    return k;
+  }
+
+  return Move(
+    m.id,
+    m.label,
+    m.duration,
+    [for (final (t, k) in m.keys) (t, turned(t, k))],
+    loop: m.loop,
+    rig: m.rig,
+    levelFeet: m.levelFeet,
+    grounded: m.grounded,
+    floorSlack: m.floorSlack,
+  );
+}
+
+/// 0 to 1 as [x] goes from 0 to 1, evenly but for a soft start and end.
+double _ramp(double x) {
+  final c = x.clamp(0.0, 1.0);
+  const soft = 0.15, pace = 1 / (1 - soft);
+  if (c < soft) return pace * c * c / (2 * soft);
+  if (c > 1 - soft) return 1 - pace * (1 - c) * (1 - c) / (2 * soft);
+  return pace * (c - soft / 2);
+}
+
+/// 0 to 1 as [x] goes from 0 to 1, slow at both ends.
+double _ease(double x) {
+  final c = x.clamp(0.0, 1.0);
+  return c * c * (3 - 2 * c);
+}
+
+/// How the wand in the right hand in [k] is stood up, [part] (0 to 1) of
+/// the way, as far as the wrist goes ([_uprightBend]): the elbow and the
+/// wrist stay where they are; how far the fore arm turns on itself
+/// (radians), and the hand's turn on it.
+(double, Matrix4) _uprightWand(Pose k, double part) {
+  final upper = _turnOf(k['upperArmR'] ?? (0, 0, 0));
+  final fore = upper.multiplied(_turnOf(k['lowerArmR'] ?? (0, 0, 0)));
+  final hand = fore.multiplied(_turnOf(k['handR'] ?? (0, 0, 0)));
+  final along = -Vector3(fore.entry(0, 1), fore.entry(1, 1), fore.entry(2, 1));
+  final up = Vector3(-0.1, 1, -0.1).normalized();
+  var level = along - up * along.dot(up);
+  if (level.length < 0.05) level = Vector3(0, 0, 1);
+  level.normalize();
+  final bent = math.acos(along.dot(level).clamp(-1.0, 1.0));
+  const most = _uprightBend * math.pi / 180;
+  if (bent > most) {
+    final aside = (level - along * along.dot(level)).normalized();
+    level = along * math.cos(most) + aside * math.sin(most);
+  }
+  final stood = (up - level * up.dot(level)).normalized();
+  final front = (stood - along * stood.dot(along)).normalized();
+  final f = _between(fore, _frame((-along).cross(front), -along, front), part);
+  final h = _between(hand, _frame((-level).cross(stood), -level, stood), part);
+  final on = fore.transposed()..multiply(f);
+  return (
+    math.atan2(on.entry(0, 2), on.entry(0, 0)),
+    f.transposed()..multiply(h),
+  );
+}
+
+/// [part] of the way from the turn [a] to [b], the short way.
+Matrix4 _between(Matrix4 a, Matrix4 b, double part) {
+  final p = Quaternion.fromRotation(a.getRotation());
+  var q = Quaternion.fromRotation(b.getRotation());
+  if (p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w < 0) {
+    q = Quaternion(-q.x, -q.y, -q.z, -q.w);
+  }
+  var c = p.x * q.x + p.y * q.y + p.z * q.z + p.w * q.w;
+  c = c.clamp(-1.0, 1.0);
+  final angle = math.acos(c);
+  // (evenly: the same turn for the same part)
+  final (u, v) = angle < 1e-4
+      ? (1 - part, part)
+      : (
+          math.sin((1 - part) * angle) / math.sin(angle),
+          math.sin(part * angle) / math.sin(angle),
+        );
+  final r = Quaternion(
+    p.x * u + q.x * v,
+    p.y * u + q.y * v,
+    p.z * u + q.z * v,
+    p.w * u + q.w * v,
+  )..normalize();
+  return Matrix4.compose(Vector3.zero(), r, Vector3.all(1));
+}
+
+/// The turn of a joint's degrees [e] ([_euler] back).
+Matrix4 _turnOf((double, double, double) e) {
+  const r = math.pi / 180;
+  return Matrix4.rotationY(e.$2 * r)
+    ..multiply(Matrix4.rotationX(e.$1 * r))
+    ..multiply(Matrix4.rotationZ(e.$3 * r));
+}
 
 /// The wand arm in [k] at [t] seconds into the wall ([_wandWall]).
 Pose _wallArm(double t, Pose k) {
@@ -878,13 +1022,15 @@ Matrix4 _frame(Vector3 x, Vector3 y, Vector3 z) => Matrix4(
 );
 
 /// Degrees (x, y, z) of [r] = Ry · Rx · Rz (rig.dart's euler).
-(double, double, double) _euler(Matrix4 r) {
-  const d = 180 / math.pi;
-  final x = math.asin((-r.entry(1, 2)).clamp(-1.0, 1.0));
-  final y = math.atan2(r.entry(0, 2), r.entry(2, 2));
-  final z = math.atan2(r.entry(1, 0), r.entry(1, 1));
-  return (x * d, y * d, z * d);
-}
+(double, double, double) _euler(Matrix4 r) => anglesOfRows(
+  m00: r.entry(0, 0),
+  m02: r.entry(0, 2),
+  m10: r.entry(1, 0),
+  m11: r.entry(1, 1),
+  m12: r.entry(1, 2),
+  m20: r.entry(2, 0),
+  m22: r.entry(2, 2),
+);
 
 // ------------------------------------------------------- the Gear stance
 
@@ -892,6 +1038,10 @@ const gearStanceId = 'gearStance';
 
 /// When (seconds into [gearStance]) its shield arm is aside or blocking.
 final List<(double, double, Pose)> _stanceArms = [];
+
+/// When (seconds into the stance with a wand) the wand is drawn on, and
+/// when it raises the wall (true).
+final List<(double, double, double, double, double, bool)> _stanceWand = [];
 
 Move _played(String id) => jrpgMoves.firstWhere((m) => m.id == id);
 
@@ -977,18 +1127,49 @@ Move _stanceFor(Loadout l) => _stances[l] ??= () {
     ),
     _ => v('attack'),
   };
-  final keys = _chain([
-    (idle, gap: 0, from: 0, to: null),
-    (idle, gap: 0, from: 0, to: null),
-    (act, gap: l == Loadout.unarmed ? 0.25 : 0, from: 0, to: null),
-    (idle, gap: 0, from: 0, to: null),
-    (idle, gap: 0, from: 0, to: null),
-    if (wand)
-      (v('defendMagic'), gap: 0.2, from: 0, to: null)
-    else
-      (v('guard'), gap: 0.3, from: 0, to: 1.5),
-    (idle, gap: 0.4, from: 0, to: null),
-  ]);
+  final keys = _chain(
+    [
+      (idle, gap: 0, from: 0, to: null),
+      (idle, gap: 0, from: 0, to: null),
+      (act, gap: l == Loadout.unarmed ? 0.25 : 0, from: 0, to: null),
+      (idle, gap: 0, from: 0, to: null),
+      (idle, gap: 0, from: 0, to: null),
+      if (wand)
+        // (the arm as the empty hand goes in it: [_wandsUp])
+        (
+          _keyed(_played('defendMagic'), _wandCasts),
+          gap: 0.2,
+          from: 0,
+          to: null,
+        )
+      else
+        (v('guard'), gap: 0.3, from: 0, to: 1.5),
+      (idle, gap: 0.4, from: 0, to: null),
+    ],
+    (i, from, to) {
+      if (!wand) return;
+      if (i == 2) {
+        _stanceWand.add((
+          from - 0.55,
+          from + 0.2,
+          from + 1.6,
+          from + 2.3,
+          from + 0.7,
+          false,
+        ));
+      }
+      if (i == 5) {
+        _stanceWand.add((
+          from - 0.75,
+          from + 0.05,
+          to,
+          to + 0.8,
+          from + 0.85,
+          true,
+        ));
+      }
+    },
+  );
   return Move(
     gearStanceId,
     'Battle stance (loop; ${l.label}; '

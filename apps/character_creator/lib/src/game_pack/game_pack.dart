@@ -10,18 +10,31 @@ import 'dart:typed_data';
 import 'package:app_shell/app_shell.dart';
 import 'package:car_kit/car_kit.dart' show racingFitProfileJson, racingProfile;
 import 'package:character_kit/facet.dart';
+import 'package:game_ui_kit/game_ui_kit.dart' show uiKitFiles, uiKitListFile;
 import 'package:item_kit/item_kit.dart' show exportItemGlb, itemSidecar;
 import 'package:lighting_kit/lighting_kit.dart'
     show lightingSetBytes, lightingSetFile, shadowBlotsFile, shadowBlotsPng;
+import 'package:monster_kit/monster_kit.dart' show monsterPictureList;
 import 'package:room_kit/room_kit.dart'
-    show roomSkidCompanions, roomTimeOfDayFiles;
+    show RoomBuilding, roomSkidCompanions, roomTimeOfDayFiles;
 import 'package:vehicle_kit/vehicle_kit.dart'
     show exportVehicleGlb, vehicleSidecar;
-import 'package:vfx_kit/vfx_kit.dart' show energyFiles;
+import 'package:vfx_kit/vfx_kit.dart'
+    show
+        bloodEffectBase,
+        encodePng,
+        energyFiles,
+        fireRigsOf,
+        racingRigEffects,
+        racingRigs,
+        spatterDataFile,
+        spatterFiles;
 
 import '../cars/car_controller.dart' show carFromBytes;
 import '../cars/car_render.dart' show carGlbJob;
 import '../exports.dart';
+import '../fonts/font_export.dart';
+import '../icons.dart' show inventoryIconSize;
 import '../items/item_controller.dart' show itemFromBytes;
 import '../items/item_render.dart' show buildItemJob;
 import '../library.dart' show characterFromBytes;
@@ -30,12 +43,14 @@ import '../monsters/monster_render.dart' show monsterGlbJob;
 import '../render.dart' show facetGlbJob, gearGlbJob;
 import '../rides/ride_controller.dart' show rideFromBytes;
 import '../rides/ride_render.dart' show rideGlbJob;
-import '../rooms/room_controller.dart' show roomFromBytes, roomGlbJob;
+import '../rooms/room_controller.dart'
+    show roomCarsJob, roomFromBytes, roomGlbJob;
 import '../vehicles/vehicle_controller.dart' show vehicleFromBytes;
 import '../vehicles/vehicle_render.dart' show buildVehicleJob;
 import '../weapons/weapon_controller.dart' show weaponFromBytes;
 import 'equip_set.dart';
 import 'pack_extras.dart';
+import 'place_export.dart';
 
 /// The list file at the top of every pack.
 const packListFile = 'pack.json';
@@ -115,7 +130,8 @@ PackFiles packThingJob(PackJob job) {
         companions: const [],
       );
     case 'room':
-      final glb = roomGlbJob((roomFromBytes(bytes).toJson(), look));
+      final roomJson = roomFromBytes(bytes).toJson();
+      final glb = roomGlbJob((roomJson, look));
       return (
         glb: glb,
         sidecars: const {},
@@ -126,6 +142,14 @@ PackFiles packThingJob(PackJob job) {
               suffix: e.key,
               role: 'skid',
               slot: e.key.substring(6, e.key.length - 4),
+              bytes: e.value,
+            ),
+          // (The cars standing in it: room_cars.dart.)
+          for (final e in roomCarsJob((roomJson, look)).entries)
+            (
+              suffix: e.key,
+              role: 'car',
+              slot: e.key.substring(5, e.key.length - 4),
               bytes: e.value,
             ),
           // (Its other times of day: time_of_day.dart.)
@@ -257,6 +281,42 @@ Map<String, Uint8List> packEnergyJob(Object? _) => energyFiles();
 Future<Map<String, Uint8List>> packEnergyInBackground() =>
     runInBackground(packEnergyJob, null);
 
+/// The pack's folder for the Game UI pieces (EXPORTS.md, Game UI).
+const packUiFolder = 'ui';
+
+/// The Game UI pieces a pack carries: the menu and battle pieces in the
+/// themes [job] names first, the racing HUD in the styles it names
+/// second (game_ui_kit's [uiKitFiles]: each piece's files as the Game UI
+/// page writes them, and `ui.json`), by file name, run in the
+/// background.
+Map<String, Uint8List> packUiJob((List<String>, List<String>) job) =>
+    uiKitFiles(themes: job.$1, styles: job.$2);
+
+/// [packUiJob] in the background.
+Future<Map<String, Uint8List>> packUiInBackground(
+  (List<String>, List<String>) job,
+) => runInBackground(packUiJob, job);
+
+/// The pack's folder for our fonts (EXPORTS.md, Fonts).
+const packFontsFolder = 'fonts';
+
+/// The pack's folder for the blood spatter textures (EXPORTS.md,
+/// Effects: Blood spatter).
+const packSpatterFolder = 'blood_spatter';
+
+/// The blood spatter textures a pack holding a bloody effect, or every
+/// effect, carries (every spatter's pictures in every colour, wet and
+/// dried, the ones to tint, and `blood_spatter.json`), by file name, run
+/// in the background.
+Map<String, Uint8List> packSpatterJob(Object? _) => {
+  for (final e in spatterFiles(encodePng, text: utf8.encode).entries)
+    e.key: Uint8List.fromList(e.value),
+};
+
+/// [packSpatterJob] in the background.
+Future<Map<String, Uint8List>> packSpatterInBackground() =>
+    runInBackground(packSpatterJob, null);
+
 /// The pack's folder for the lighting set (EXPORTS.md, Lighting).
 const packLightingFolder = 'lighting';
 
@@ -273,6 +333,59 @@ Map<String, Uint8List> packLightingFiles() => {
 bool _isBrush(Uint8List glb) =>
     (_glbJson(glb)['extras'] as Map?)?['weaponKind'] == WeaponKind.brush.name;
 
+/// What a game plays after an effect a clip names, where the summoned
+/// thing comes out of it (EXPORTS.md, Effects: the Summon family).
+const _effectsAfter = {
+  'summon_fog': ['summon_rise'],
+  'summon_ring': ['summon_portal'],
+};
+
+/// The library effects the clips of a file ([json]: its glTF) name in
+/// their `events`, and what is played after them. (An energy attack's
+/// cues are not flipbooks: its pieces are in `energy/`.)
+Set<String> clipEffects(Map<String, Object?> json) {
+  final library = {for (final (n, _) in allPackEffects()) n};
+  final out = <String>{};
+  for (final a in (json['animations'] as List?) ?? const []) {
+    final clip = a as Map;
+    for (final e
+        in (((clip['extras'] as Map?)?['events'] as List?) ?? const [])
+            .cast<Map>()) {
+      final name = e['effect'];
+      if (!library.contains(name)) continue;
+      out.add(name as String);
+      out.addAll(_effectsAfter[name] ?? const []);
+    }
+    // (the summon blown straight up: the cloud gathers into the monster)
+    if (const {'vapeSummon', 'summon@vape'}.contains(clip['name'])) {
+      out.addAll(const ['summon_gather', 'summon_swirl', 'summon_materialise']);
+    }
+  }
+  return out;
+}
+
+/// The library effects a car's file ([json]: its glTF) names: those of
+/// every racing rig laid out for its seats (`racing.rigs`: tyre smoke,
+/// spray, sparks, boost, damage smoke, debris, the wreck) and, where it
+/// says where fires sit (`fire`), every fire with its rigs' parts.
+Set<String> carEffects(Map<String, Object?> json) {
+  final extras = (json['extras'] as Map?) ?? const {};
+  final prefixes = [
+    ...?((extras['racing'] as Map?)?['rigs'] as Map?)?.values.cast<String>(),
+  ];
+  return {
+    for (final r in racingRigs)
+      if (prefixes.any(r.name.startsWith)) ...racingRigEffects(r),
+    if (extras['fire'] != null)
+      for (final (name, _) in allPackEffects())
+        if (fireRigsOf(name) case final rigs when rigs.isNotEmpty) ...[
+          name,
+          for (final r in rigs)
+            for (final c in r.cards) c.effect,
+        ],
+  };
+}
+
 /// What [writeGamePack] did: the folder it wrote (under the [LockerFs]'s
 /// root), how many things went in, and those that could not be made.
 typedef PackResult = ({String folder, int packed, List<String> failed});
@@ -287,6 +400,9 @@ Future<String> _freeFolder(LockerFs fs, String parent, String name) async {
   return parent.isEmpty ? n : '$parent/$n';
 }
 
+/// The pack's folder for whole places (EXPORTS.md, Whole places).
+const packPlacesFolder = 'places';
+
 /// The pack's folders for equip sets, effects and portraits.
 const packEquipFolder = 'equip';
 const packEffectsFolder = 'effects';
@@ -295,6 +411,16 @@ const packPortraitsFolder = 'portraits';
 /// Draws a character's portraits: PNGs by emotion id (null: none made).
 typedef PackPortraits = Future<Map<String, Uint8List>> Function(
   PackSource character,
+);
+
+/// Draws the inventory icon of a thing of [kind] from its design: a PNG
+/// (null: that kind has none).
+typedef PackIcon = Future<Uint8List?> Function(String kind, Uint8List design);
+
+/// Draws a monster's pictures: PNGs by what replaces `.glb` in their names
+/// (`monsterPictureSuffix`).
+typedef PackMonsterPictures = Future<Map<String, Uint8List>> Function(
+  Uint8List design,
 );
 
 /// Builds one effect's files from its name (the background job).
@@ -306,14 +432,28 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// every character in [things] as its outfits: equip_set.dart) in
 /// `equip/<name> equip/`, then each of [effects] (library effect and
 /// emote names: its flipbook sheet and description in `effects/`, and
-/// the racing and fire rigs that use it beside them), then
-/// the list file. Each character also gets its held props and carried
+/// the racing and fire rigs that use it beside them) and of those the
+/// packed characters' clips ([clipEffects]) and cars ([carEffects]) name,
+/// then the list file. Each character also gets its held props and carried
 /// weapons as .glbs beside it, and, if [portraits] is given, its
-/// portraits in `portraits/<name>/`. A pack with a paintbrush in it (on
+/// portraits in `portraits/<name>/`. If [icons] is given, each weapon
+/// and item gets its inventory icon beside it (`<name> icon.png`), and
+/// so does each weapon a character carries. Each monster also gets its
+/// pictures and icons beside it. A pack with a paintbrush in it (on
 /// its own or carried) also gets the paint marks, once, in
 /// `paint_marks/`. A pack with a character in it (every character's
 /// file has the energy clips), or made with [energy] (every effect
 /// picked), also gets the energy attacks' effects, once, in `energy/`.
+/// With [uiThemes] or [uiStyles] (ids of game_ui_kit's themes and racing
+/// HUD styles), those Game UI pieces go in `ui/`, with `ui.json`.
+/// With [fonts], our own pixel fonts go in `fonts/` (each a .ttf and a
+/// glyph sheet with its metrics, and `fonts.json`: font_export.dart).
+/// Each of [places] (whole buildings and dungeons: place_export.dart)
+/// goes in a folder of its own, `places/<name>/`: its join file, every
+/// room's design and every room's model.
+/// A pack with a bloody effect in it (or made with [energy]) also gets
+/// the blood spatter textures those effects leave, once, in
+/// `blood_spatter/`.
 /// [onProgress] hears each
 /// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
@@ -324,8 +464,14 @@ Future<PackResult> writeGamePack(
   required FacetLook look,
   List<PackSource> equipSets = const [],
   List<String> effects = const [],
+  List<RoomBuilding> places = const [],
   bool energy = false,
+  bool fonts = false,
+  List<String> uiThemes = const [],
+  List<String> uiStyles = const [],
   PackPortraits? portraits,
+  PackIcon? icons,
+  PackMonsterPictures monsterPictures = packMonsterPicturesOf,
   PackEffectBuilder buildEffect = packEffectInBackground,
   PackBuilder build = packInBackground,
   Future<Map<String, Uint8List>> Function(EquipSetJob job) buildEquip =
@@ -336,6 +482,15 @@ Future<PackResult> writeGamePack(
       packPaintMarksInBackground,
   Future<Map<String, Uint8List>> Function() buildEnergy =
       packEnergyInBackground,
+  Future<PlaceRoomFiles> Function((Map<String, Object?>, int) job) buildRoom =
+      placeRoomInBackground,
+  Future<Map<String, Uint8List>> Function(List<String>? ids) buildFonts =
+      fontSetInBackground,
+  Future<Map<String, Uint8List>> Function((List<String>, List<String>) job)
+      buildUi =
+      packUiInBackground,
+  Future<Map<String, Uint8List>> Function() buildSpatter =
+      packSpatterInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -353,7 +508,13 @@ Future<PackResult> writeGamePack(
     for (final (kind, _, _) in packKinds)
       ...things.where((t) => t.kind == kind),
   ];
-  final steps = order.length + equipSets.length + effects.length;
+  // (The effects picked, then those the packed clips name. The Game UI
+  // is one step, however many themes and styles.)
+  final fx = <String>{...effects};
+  final uiSteps = uiThemes.isEmpty && uiStyles.isEmpty ? 0 : 1;
+  int allSteps() =>
+      order.length + equipSets.length + fx.length + places.length + uiSteps;
+  var steps = allSteps();
   for (final (i, t) in order.indexed) {
     onProgress?.call(i, steps);
     final dir = packKinds.firstWhere((k) => k.$1 == t.kind).$3;
@@ -388,6 +549,32 @@ Future<PackResult> writeGamePack(
     // and its portraits.
     final props = <Map<String, Object?>>[], carried = <Map<String, Object?>>[];
     final skids = <Map<String, Object?>>[], times = <Map<String, Object?>>[];
+    final roomCars = <Map<String, Object?>>[];
+    // Its inventory icon (a weapon's, an item's), and each carried
+    // weapon's: `<its file's name> icon.png` beside it.
+    String? iconError;
+    Future<Map<String, Object?>?> icon(
+      String kind,
+      Uint8List design,
+      String glb,
+    ) async {
+      if (icons == null) return null;
+      try {
+        final png = await icons(kind, design);
+        if (png == null) return null;
+        final path = '${glb.substring(0, glb.length - 4)}$packIconSuffix';
+        await fs.write('$folder/$path', png);
+        return {'file': path, 'size': inventoryIconSize, 'bytes': png.length};
+      } catch (err) {
+        iconError = '$err';
+        return null;
+      }
+    }
+
+    final ownIcon = await icon(t.kind, t.design, glbPath);
+    final carriedDesigns = icons != null && t.kind == 'character'
+        ? carriedWeaponDesigns(t.design)
+        : const <String, Uint8List>{};
     for (final c in files.companions) {
       final path = '$dir/$stem${c.suffix}';
       await fs.write('$folder/$path', c.bytes);
@@ -396,11 +583,15 @@ Future<PackResult> writeGamePack(
         'prop' => props,
         'skid' => skids,
         'time' => times,
+        'car' => roomCars,
         _ => carried,
       }).add({
         if (c.slot != null) 'slot': c.slot,
         'file': path,
         'bytes': c.bytes.length,
+        if (c.role == 'weapon')
+          if (carriedDesigns[c.slot] case final w?)
+            'icon': ?await icon('weapon', w, path),
       });
     }
     final pics = <Map<String, Object?>>[];
@@ -416,8 +607,32 @@ Future<PackResult> writeGamePack(
         picsError = '$err';
       }
     }
+    // A monster: its pictures and icons, as its creator's export writes
+    // them.
+    final shots = <Map<String, Object?>>[];
+    if (t.kind == 'monster') {
+      try {
+        final made = await monsterPictures(t.design);
+        for (final p in monsterPictureList()) {
+          final bytes = made[p['suffix']];
+          if (bytes == null) continue;
+          final path = '$dir/$stem${p['suffix']}';
+          await fs.write('$folder/$path', bytes);
+          shots.add({
+            for (final k in const ['kind', 'look', 'size']) k: p[k],
+            'file': path,
+            'bytes': bytes.length,
+          });
+        }
+      } catch (err) {
+        picsError = '$err';
+      }
+    }
     final json = _glbJson(files.glb);
     final extras = (json['extras'] as Map?)?.cast<String, Object?>() ?? {};
+    fx
+      ..addAll(clipEffects(json))
+      ..addAll(carEffects(json));
     listed.add({
       'name': t.name,
       'kind': extras['kind'] ?? t.kind,
@@ -427,13 +642,17 @@ Future<PackResult> writeGamePack(
         'clips': [for (final c in clips) (c as Map)['name']],
       'file': glbPath,
       'bytes': files.glb.length,
+      'icon': ?ownIcon,
+      'iconError': ?iconError,
       if (sidecars.isNotEmpty) 'sidecars': sidecars,
       if (props.isNotEmpty) 'props': props,
       if (carried.isNotEmpty) 'carried': carried,
       if (skids.isNotEmpty) 'skidMarks': skids,
       if (times.isNotEmpty) 'timesOfDay': times,
+      if (roomCars.isNotEmpty) 'cars': roomCars,
       if (pics.isNotEmpty) 'portraits': pics,
-      'portraitsError': ?picsError,
+      if (shots.isNotEmpty) 'pictures': shots,
+      (t.kind == 'monster' ? 'picturesError' : 'portraitsError'): ?picsError,
     });
   }
   // Equip sets: each picked character's, its outfits every character
@@ -482,6 +701,8 @@ Future<PackResult> writeGamePack(
     await fs.write('$folder/$dir/$equipSetFile', files[equipSetFile]!);
     final index = (jsonDecode(utf8.decode(files[equipSetFile]!)) as Map)
         .cast<String, Object?>();
+    fx.addAll(clipEffects(_glbJson(files[(index['body']! as Map)['file']]!)));
+    final items = (index['items']! as List).cast<Map>();
     listed.add({
       'name': e.name,
       'kind': 'equip_set',
@@ -489,17 +710,27 @@ Future<PackResult> writeGamePack(
       'bytes': files[equipSetFile]!.length,
       'look': index['look'],
       'body': '$dir/${(index['body']! as Map)['file']}',
-      'items': (index['items']! as List).length,
+      'items': items.length,
+      'slots': {
+        for (final s in index['slots']! as List)
+          s as String: items.where((i) => i['slot'] == s).length,
+      },
+      'outfits': [
+        for (final o in (index['outfits']! as List).cast<Map>())
+          {'name': o['name'], 'items': (o['items'] as List).length},
+      ],
+      'skipped': ?index['skipped'],
       'files': {for (final f in files.entries) '$dir/${f.key}': f.value.length},
     });
   }
   // Effects: the flipbook sheet and its description each.
   final rigsWritten = <String>{};
-  for (final (i, name) in effects.indexed) {
+  steps = allSteps();
+  for (final (i, name) in fx.indexed) {
     onProgress?.call(order.length + equipSets.length + i, steps);
-    final PackEffect fx;
+    final PackEffect sheet;
     try {
-      fx = await buildEffect(name);
+      sheet = await buildEffect(name);
     } catch (err) {
       failed.add('$name (effect)');
       listed.add({'name': name, 'kind': 'effect', 'error': '$err'});
@@ -507,11 +738,11 @@ Future<PackResult> writeGamePack(
     }
     final png = '$packEffectsFolder/$name.png';
     final json = '$packEffectsFolder/$name.vfx.json';
-    await fs.write('$folder/$png', fx.png);
-    await fs.write('$folder/$json', fx.json);
+    await fs.write('$folder/$png', sheet.png);
+    await fs.write('$folder/$json', sheet.json);
     // The racing and fire rigs that use it (a car's extras.racing.rigs
     // and extras.fire.rigs name them), each written once.
-    for (final r in fx.rigs.entries) {
+    for (final r in sheet.rigs.entries) {
       if (rigsWritten.add(r.key)) {
         await fs.write('$folder/$packEffectsFolder/${r.key}', r.value.bytes);
       }
@@ -520,13 +751,13 @@ Future<PackResult> writeGamePack(
       'name': name,
       'kind': 'effect',
       'file': png,
-      'bytes': fx.png.length,
+      'bytes': sheet.png.length,
       'sidecars': {
-        'vfx': {'file': json, 'bytes': fx.json.length},
+        'vfx': {'file': json, 'bytes': sheet.json.length},
       },
-      if (fx.rigs.isNotEmpty)
+      if (sheet.rigs.isNotEmpty)
         'rigs': [
-          for (final r in fx.rigs.entries)
+          for (final r in sheet.rigs.entries)
             {
               'file': '$packEffectsFolder/${r.key}',
               'bytes': r.value.bytes.length,
@@ -535,7 +766,57 @@ Future<PackResult> writeGamePack(
         ],
     });
   }
-  onProgress?.call(steps, steps);
+  // Whole places: each in its own folder, its join file naming every
+  // room's design and model.
+  for (final (i, b) in places.indexed) {
+    onProgress?.call(steps - uiSteps - places.length + i, steps);
+    final base = Exports.fileName(b.name, 'Place');
+    var stem = base;
+    for (
+      var n = 2;
+      used.contains('$packPlacesFolder/$stem'.toLowerCase());
+      n++
+    ) {
+      stem = '$base $n';
+    }
+    used.add('$packPlacesFolder/$stem'.toLowerCase());
+    final dir = '$packPlacesFolder/$stem';
+    final PlaceWritten w;
+    try {
+      w = await writePlace(fs, '$folder/$dir', b, look: look, build: buildRoom);
+    } catch (err) {
+      failed.add('${b.name} (place)');
+      listed.add({'name': b.name, 'kind': RoomBuilding.kind, 'error': '$err'});
+      continue;
+    }
+    Map<String, Object?> at(Map<String, Object?> f) => {
+      ...f,
+      'file': '$dir/${f['file']}',
+    };
+    listed.add({
+      'name': b.name,
+      'kind': RoomBuilding.kind,
+      'dungeon': ?b.dungeon,
+      'look': look.name,
+      'file': '$dir/${w.file}',
+      'bytes': w.files[w.file],
+      'rooms': [
+        for (final r in w.rooms)
+          {
+            ...r,
+            'room': '$dir/${r['room']}',
+            'file': '$dir/${r['file']}',
+            if (r['skidMarks'] case final List<Map<String, Object?>> l)
+              'skidMarks': [for (final f in l) at(f)],
+            if (r['timesOfDay'] case final List<Map<String, Object?>> l)
+              'timesOfDay': [for (final f in l) at(f)],
+            if (r['cars'] case final List<Map<String, Object?>> l)
+              'cars': [for (final f in l) at(f)],
+          },
+      ],
+      'files': {for (final f in w.files.entries) '$dir/${f.key}': f.value},
+    });
+  }
   // The fit profiles, where a thing made carries fit markers (characters
   // and cars: EXPORTS.md, Fit markers).
   final fitProfiles = <Map<String, Object?>>[];
@@ -587,6 +868,56 @@ Future<PackResult> writeGamePack(
       },
     };
   }
+  // The Game UI pieces, in the themes and racing styles asked for.
+  Map<String, Object?>? ui;
+  if (uiThemes.isNotEmpty || uiStyles.isNotEmpty) {
+    onProgress?.call(steps - uiSteps, steps);
+    final files = await buildUi((uiThemes, uiStyles));
+    for (final e in files.entries) {
+      await fs.write('$folder/$packUiFolder/${e.key}', e.value);
+    }
+    ui = {
+      'file': '$packUiFolder/$uiKitListFile',
+      'bytes': files[uiKitListFile]!.length,
+      'themes': uiThemes,
+      'racingStyles': uiStyles,
+      'files': {
+        for (final e in files.entries) '$packUiFolder/${e.key}': e.value.length,
+      },
+    };
+  }
+  // Our fonts, when asked for.
+  Map<String, Object?>? fontSet;
+  if (fonts) {
+    final files = await buildFonts(null);
+    for (final e in files.entries) {
+      await fs.write('$folder/$packFontsFolder/${e.key}', e.value);
+    }
+    fontSet = {
+      'file': '$packFontsFolder/$fontsListFile',
+      'bytes': files[fontsListFile]!.length,
+      'files': {
+        for (final e in files.entries)
+          '$packFontsFolder/${e.key}': e.value.length,
+      },
+    };
+  }
+  // The blood spatter textures, where a bloody effect was packed (each
+  // names the ones it leaves) or every effect was asked for.
+  Map<String, Object?>? spatter;
+  if (energy || fx.any((e) => bloodEffectBase(e) != null)) {
+    final files = await buildSpatter();
+    for (final e in files.entries) {
+      await fs.write('$folder/$packSpatterFolder/${e.key}', e.value);
+    }
+    spatter = {
+      'file': '$packSpatterFolder/$spatterDataFile',
+      'bytes': files[spatterDataFile]!.length,
+      'pictures': files.length - 1,
+      'totalBytes': files.values.fold<int>(0, (n, f) => n + f.length),
+    };
+  }
+  onProgress?.call(steps, steps);
   // The lighting set: in every pack.
   final lightingFiles = packLightingFiles();
   for (final e in lightingFiles.entries) {
@@ -612,6 +943,9 @@ Future<PackResult> writeGamePack(
     if (fitProfiles.isNotEmpty) 'fitProfiles': fitProfiles,
     'paintMarks': ?paintMarks,
     'energy': ?energyFx,
+    'ui': ?ui,
+    'fonts': ?fontSet,
+    'bloodSpatter': ?spatter,
     'lighting': lighting,
   };
   await fs.write(

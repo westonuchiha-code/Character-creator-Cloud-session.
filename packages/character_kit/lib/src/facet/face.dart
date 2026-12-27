@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'body.dart';
 import 'emotion.dart';
 import 'eyelid.dart';
+import 'face_age.dart';
 import 'face_gags.dart';
 import 'face_mouths.dart';
 import 'face_parts.dart';
@@ -457,6 +458,32 @@ void paintFaceOn(Painter p, FacetSpec s, FaceState look) {
   // The face's half width (texels) at row [y]: where its outline is.
   double halfAt(double y) =>
       headOutline(s, (_page - y) / _page).$1 / h.height * _page;
+  if (h.age > 0) {
+    paintAge(
+      p,
+      s,
+      cx: cx,
+      cheekY: blushY,
+      eyeY: row(h.eyeY),
+      noseY: row(h.noseY),
+      mouthY: row(h.mouthY),
+      hairline: hairline,
+      browY:
+          row(h.eyeY) -
+          h.eyeH * _page * (h.eyes == EyeStyle.sharp ? 0.92 : 0.8) -
+          h.browY * _page,
+      gap: h.eyeGap * _page,
+      ew: h.eyeW * _page,
+      eh: h.eyeH * _page,
+      mouthHalf:
+          3.6 *
+          (h.eyes == EyeStyle.round ? 1.3 : 1.0) *
+          mouthScale(s) *
+          h.mouthSize,
+      half: halfAt,
+      oneEye: h.eyeLayout == EyeLayout.one,
+    );
+  }
   // Shade over the eyes and a cel's hard shadow, on the skin: painted
   // under the eyes and brows, then again over the plain skin painted
   // after it (lids coming down, lower lids pushed up), so the eyes sit in
@@ -514,6 +541,7 @@ void paintFaceOn(Painter p, FacetSpec s, FaceState look) {
     bool tears = true,
   }) {
     final c = s.palette, h = s.head;
+    eye = agedEye(h.age, eye);
     final mode = eye.open < 0.15
         ? EyeMode.shut
         : (eye.smile >= 0.5 ? EyeMode.cheeks : EyeMode.open);
@@ -608,6 +636,7 @@ void paintFaceOn(Painter p, FacetSpec s, FaceState look) {
       }
       paintEyeMakeup(p, s, eye, ex, ey, ew, eh, d, under: false);
       paintUnderEye(p, s, h.underEye, ex, ey, ew, eh, d);
+      paintAgedEye(p, s, eye, ex, ey, ew, eh, d);
     }
     if (tilt != 0) p.place();
     if (tears && !eyesOff(h)) {

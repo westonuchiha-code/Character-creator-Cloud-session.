@@ -15,8 +15,10 @@ import 'catalogue.dart';
 import 'design.dart';
 import 'finishes.dart' show FinishUse, roomFinish;
 import 'logic.dart' show statesOf;
+import 'room_cars.dart' show isCarType;
 import 'room_items.dart' show isItemType, roomItemDesign;
 import 'vault.dart';
+import 'read.dart';
 
 /// The cells [o] covers.
 Set<(int, int)> objectCells(PlacedObject o) {
@@ -468,12 +470,12 @@ PlaceCheck _crowned(
   for (final o in others) {
     final ot = roomObjectType(o.type);
     if (ot == null || ot.mount == RoomMount.ceiling || ot.cover) continue;
-    final theirs = objectCells(o);
-    // (A wall thing hangs high on its wall: always in a crown's way.)
-    final theirTop = ot.mount == RoomMount.wall
-        ? double.infinity
-        : standHeight(d, o) + ot.height;
-    if (mine.isNotEmpty && theirs.any(mine.contains) && theirTop > under) {
+    // (A wall thing hangs high on its wall: always in a crown's way.
+    // How high the others stand is worked out only where they meet: it
+    // reads the land, and a wood has hundreds.)
+    if (mine.isNotEmpty &&
+        objectCells(o).any(mine.contains) &&
+        (ot.mount == RoomMount.wall || standHeight(d, o) + ot.height > under)) {
       return const PlaceCheck.no('Something tall is under its crown');
     }
     final c = ot.crown;
@@ -737,6 +739,7 @@ String? _wallClash(
     level: level,
     colourway: from?.colourway,
     item: from?.item,
+    car: from?.car,
   );
   if (states.isNotEmpty) {
     o = o.withValue(
@@ -817,7 +820,7 @@ RoomDesign repairRoom(RoomDesign d) {
     // (A sky's fade and streets are outdoors only.)
     skyFade: () => d.outdoor ? d.skyFade : null,
     streets: d.outdoor
-        ? [for (final s in d.streets.take(maxStreets)) s.fitted]
+        ? [for (final s in d.streets.take(maxStreets)) _near(s, w, dp).fitted]
         : const [],
     // (Race tracks: outdoors only, each starting inside the area.)
     tracks: d.outdoor
@@ -945,6 +948,8 @@ RoomDesign repairRoom(RoomDesign d) {
     if (t == null || ids.contains(o.id)) continue;
     // (An item needs a design it can be built from.)
     if (isItemType(o.type) && roomItemDesign(o.item) == null) continue;
+    // (A placed car carries its design.)
+    if (isCarType(o.type) && o.car == null) continue;
     final c = checkPlace(out, o.type, o.x, o.z, o.turn, level: o.level);
     if (!c.fits) continue;
     ids.add(o.id);
@@ -954,7 +959,7 @@ RoomDesign repairRoom(RoomDesign d) {
     }
     // (Its more looks past the swap: which one, kept while the type has it.)
     final more = t.tags.swap == null ? 0 : t.tags.looks?.length ?? 0;
-    final look = (o.state['look'] as num?)?.toInt() ?? 0;
+    final look = numOf(o.state['look'])?.toInt() ?? 0;
     if (look > 0 && look <= more) state['look'] = look;
     // (Its state one of its type's, or what a version 1 file's flags
     // meant; the flags follow it.)
@@ -967,6 +972,7 @@ RoomDesign repairRoom(RoomDesign d) {
       value: () => null,
       contents: t.tags.holds ? _items(o.contents) : const [],
       item: () => isItemType(o.type) ? o.item : null,
+      car: () => isCarType(o.type) ? o.car : null,
       text: () => t.tags.readable == null ? null : cleanText(o.text),
     );
     if (states.isNotEmpty) {
@@ -989,6 +995,17 @@ RoomDesign repairRoom(RoomDesign d) {
         o.links.isEmpty ? o : o.copyWith(links: _links(out, o)),
     ],
   );
+}
+
+/// [s] with no point further off a [w] by [d] area than an area's
+/// biggest size (a damaged file: a street a million metres long is never
+/// done being worked out); a street may run on past the edge.
+RoomStreet _near(RoomStreet s, int w, int d) {
+  const far = RoomDesign.maxOutdoorSize;
+  (int, int) near((int, int) p) =>
+      (p.$1.clamp(-far, w + far), p.$2.clamp(-far, d + far));
+  if (s.points.every((p) => near(p) == p)) return s;
+  return s.copyWith(points: [for (final p in s.points) near(p)]);
 }
 
 /// Ground patches made whole: inside the grid, at least a cell, heights

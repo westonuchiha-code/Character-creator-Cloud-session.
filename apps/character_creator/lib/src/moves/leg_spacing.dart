@@ -16,6 +16,8 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'skin_bones.dart';
+
 /// A ball of a leg or of the seat, in its joint's own space.
 class _Ball {
   _Ball(this.at, this.r);
@@ -28,8 +30,11 @@ class _Legs {
   /// by joint name.
   final balls = <String, List<_Ball>>{};
 
-  /// The seat's two cheeks, in the hips' space.
+  /// The seat's two cheeks, behind and below, in the hips' space.
   final seat = <_Ball>[];
+
+  /// Of those, the hindmost of each cheek.
+  final behind = <_Ball>[];
 
   /// How deep two balls are in each other as the figure simply stands.
   final resting = <(String, int, String, int), double>{};
@@ -69,7 +74,7 @@ _Legs _measure(Node root, Map<String, Matrix4> rest) {
       for (var k = 1; k < 4; k++) {
         if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
       }
-      final joint = skin.joints[skin.jointIndices[v * 4 + best]].name;
+      final joint = boneAt(skin, v * 4 + best).name;
       (of[joint] ??= []).add(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]));
     }
   }
@@ -111,20 +116,43 @@ _Legs _measure(Node root, Map<String, Matrix4> rest) {
       0.05, 0.25, 0.45, 0.65, 0.85, //
     ]);
   }
-  // The seat: from its hindmost corner on each side in, round.
+  // The seat: from its outmost corners behind and below on each side in,
+  // round.
   final behind = of['hips'];
   if (behind != null) {
     final back = Matrix4.inverted(hips);
     final q = [for (final v in behind) back.transformed3(v)];
     for (final side in const [1.0, -1.0]) {
-      final cheek = [
+      final cheeks = [
         for (final v in q)
           if (v.x * side > 0.03 * out.size && v.z < 0) v,
       ];
-      if (cheek.length < 4) continue;
-      final far = cheek.reduce((a, b) => a.z < b.z ? a : b);
+      if (cheeks.length < 4) continue;
       final r = 0.088 * out.size;
-      out.seat.add(_Ball(Vector3(far.x, far.y, far.z + r), r));
+      final hind = cheeks.reduce((a, b) => a.z < b.z ? a : b);
+      out.behind.add(_Ball(Vector3(hind.x, hind.y, hind.z + r), r));
+      out.seat.add(out.behind.last);
+      // (and across it: a wide seat sits on the calves with all of it)
+      for (final (from, to) in const [
+        (0.03, 0.08),
+        (0.08, 0.13),
+        (0.13, 1.0),
+      ]) {
+        final cheek = [
+          for (final v in q)
+            if (v.x * side > from * out.size &&
+                v.x * side <= to * out.size &&
+                v.z < 0)
+              v,
+        ];
+        if (cheek.length < 4) continue;
+        // (and on round under it, which is what sits on the heels)
+        for (final down in const [0.0, 0.45, 0.9, 1.3]) {
+          final way = Vector3(0, -math.sin(down), -math.cos(down));
+          final far = cheek.reduce((a, b) => a.dot(way) > b.dot(way) ? a : b);
+          out.seat.add(_Ball(far - way * r, r));
+        }
+      }
     }
   }
   // What already touches standing is no fault of a move's.
@@ -297,11 +325,14 @@ bool spaceLegs(
         );
         if (fold < 0.35) continue;
         final share = ((fold - 0.35) / 0.25).clamp(0.0, 1.0);
+        final other = pose[s == 'L' ? 'R' : 'L']!.ankle;
+        final held = l.ankle.y > other.y + 0.12 * legs.size;
         for (final part in ['lowerLeg$s', 'foot$s']) {
           for (var k = 0; k < legs.balls[part]!.length; k++) {
             if (part.startsWith('lower') && k > 3) continue; // near the knee
             final p = ballAt(pose, part, k), r = legs.balls[part]![k].r;
-            for (final b in legs.seat) {
+            // (a leg held up is not sat on: only from behind)
+            for (final b in held ? legs.behind : legs.seat) {
               final c = hipsWorld[i].transformed3(b.at.clone()) + up * by;
               // (Lying on its side the seat is not over the heel.)
               if (c.y < p.y) continue;

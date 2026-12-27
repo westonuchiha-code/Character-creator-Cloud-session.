@@ -6,6 +6,7 @@ library;
 
 import 'dart:math' as math;
 
+import 'body.dart' show Cabin, bodySpecs;
 import 'design.dart';
 
 /// One choice in a slot.
@@ -61,11 +62,15 @@ class VehicleChannel {
     this.start, {
     required this.area,
     this.swatches = worldPalette,
+    this.when,
   });
   final String id, label;
   final int start;
   final String area;
   final List<int> swatches;
+
+  /// Whether it shows on a vehicle (null: always).
+  final bool Function(VehicleDesign d)? when;
 
   int valueIn(VehicleDesign d) => 0xFF000000 | (d.colors[id] ?? start);
 }
@@ -126,7 +131,13 @@ bool _wheeled(VehicleDesign d) => d.chassis != 'boat';
 bool openTop(VehicleDesign d) =>
     const {'kart', 'sports', 'speedboat', 'hover'}.contains(d.body);
 
-bool _hasRoof(VehicleDesign d) => !openTop(d);
+/// A roof a rack can stand on (not a dome).
+bool _hasFlatRoof(VehicleDesign d) => bodySpecs[d.body]?.cabin == Cabin.roof;
+
+/// An antenna with the flag's colour on it (the flag itself is a black and
+/// white check).
+bool _colouredAntenna(VehicleDesign d) =>
+    const {'pennant', 'ball'}.contains(d.part('antenna'));
 
 final List<VehicleSlot> vehicleSlots = [
   VehicleSlot('chassis', 'Chassis', const [
@@ -250,7 +261,7 @@ final List<VehicleSlot> vehicleSlots = [
       VehicleOption('basket', 'Basket'),
     ],
     area: 'top',
-    when: _hasRoof,
+    when: _hasFlatRoof,
   ),
   VehicleSlot('antenna', 'Antenna', const [
     _none,
@@ -300,7 +311,13 @@ final List<VehicleChannel> vehicleChannels = [
   const VehicleChannel('rim', 'Rims', 0xFFC8CDD6, area: 'chassis'),
   const VehicleChannel('tyre', 'Tyres', 0xFF26262B, area: 'chassis'),
   const VehicleChannel('seat', 'Seats', 0xFFE6D9A8, area: 'cockpit'),
-  const VehicleChannel('flag', 'Flag', 0xFFFF3EA5, area: 'top'),
+  const VehicleChannel(
+    'flag',
+    'Flag',
+    0xFFFF3EA5,
+    area: 'top',
+    when: _colouredAntenna,
+  ),
 ];
 
 /// Ready-made colours from the world palette.

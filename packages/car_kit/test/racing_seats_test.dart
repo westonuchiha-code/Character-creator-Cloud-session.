@@ -205,7 +205,12 @@ void _body(String id) {
         expect(s['width'], greaterThan(0.05), reason: why);
       }
       expect(_v(scrape['frontLip']!['origin']).z, greaterThan(hi.z - 0.4));
-      expect(_v(scrape['rearValance']!['origin']).z, lessThan(lo.z + 0.4));
+      // (The bumper's own low edge at the back, not the car's end: a Long
+      // tail's deck stands out behind, higher up.)
+      final rear = _box(root, {'bumper.rear', 'bumper.rear.tail'})!;
+      final valance = scrape['rearValance']!;
+      expect(_v(valance['origin']).z, lessThan(rear.$1.z + 0.4), reason: why);
+      expect(valance['clearance'], closeTo(rear.$1.y, 0.01), reason: why);
       expect(_v(scrape['sill.right']!['origin']).x, lessThan(0), reason: why);
       expect(_v(scrape['sill.right']!['x']).x, -1, reason: why);
       expect(_v(scrape['sill.left']!['origin']).x, greaterThan(0));

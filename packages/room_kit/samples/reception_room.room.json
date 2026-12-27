@@ -1,0 +1,441 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Reception room",
+  "width": 22,
+  "depth": 16,
+  "cell": 0.5,
+  "height": 3.2,
+  "floor": "marble",
+  "walls": "phLeatherWall",
+  "ceiling": "whitePlaster",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "at": 4,
+      "width": 3,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "door2",
+      "kind": "door",
+      "wall": "back",
+      "at": 6,
+      "width": 3,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "hlRunner1",
+      "type": "hlRunner",
+      "x": 13,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "jade"
+    },
+    {
+      "id": "ofMeetingTable1",
+      "type": "ofMeetingTable",
+      "x": 13,
+      "z": 7,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktWoodChair1",
+      "type": "ktWoodChair",
+      "x": 12,
+      "z": 7,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "ktWoodChair2",
+      "type": "ktWoodChair",
+      "x": 16,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "ktWoodChair3",
+      "type": "ktWoodChair",
+      "x": 12,
+      "z": 9,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "ktWoodChair4",
+      "type": "ktWoodChair",
+      "x": 16,
+      "z": 9,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "ktWoodChair5",
+      "type": "ktWoodChair",
+      "x": 12,
+      "z": 11,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "ktWoodChair6",
+      "type": "ktWoodChair",
+      "x": 16,
+      "z": 11,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "mustardPanel"
+    },
+    {
+      "id": "bkBasket1",
+      "type": "bkBasket",
+      "x": 14,
+      "z": 9,
+      "turn": 0,
+      "on": "ofMeetingTable1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "rug1",
+      "type": "rug",
+      "x": 3,
+      "z": 7,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "inSofa1",
+      "type": "inSofa",
+      "x": 0,
+      "z": 6,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "inSofa2",
+      "type": "inSofa",
+      "x": 0,
+      "z": 11,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "hmCoffeeGlass1",
+      "type": "hmCoffeeGlass",
+      "x": 3,
+      "z": 8,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "armchair1",
+      "type": "armchair",
+      "x": 7,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "armchair2",
+      "type": "armchair",
+      "x": 7,
+      "z": 10,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "inGlassCabinet1",
+      "type": "inGlassCabinet",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlUrn1",
+      "type": "hlUrn",
+      "x": 5,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlUrn2",
+      "type": "hlUrn",
+      "x": 9,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "inGlassCabinet2",
+      "type": "inGlassCabinet",
+      "x": 11,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "inGlassCabinet3",
+      "type": "inGlassCabinet",
+      "x": 15,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant2",
+      "type": "plant",
+      "x": 19,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp1",
+      "type": "floorLamp",
+      "x": 10,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "floorLamp2",
+      "type": "floorLamp",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "hmDresser1",
+      "type": "hmDresser",
+      "x": 21,
+      "z": 4,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "tableLamp1",
+      "type": "tableLamp",
+      "x": 21,
+      "z": 4,
+      "turn": 0,
+      "on": "hmDresser1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "hmMirrorTall1",
+      "type": "hmMirrorTall",
+      "x": 21,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "floorLamp3",
+      "type": "floorLamp",
+      "x": 21,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "plant3",
+      "type": "plant",
+      "x": 21,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant4",
+      "type": "plant",
+      "x": 0,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "inGlassCabinet4",
+      "type": "inGlassCabinet",
+      "x": 21,
+      "z": 10,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": -2.7,
+      "z": 2.9,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": -2.7,
+      "z": 3.7,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -1.7,
+      "z": -3.7,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": 2.6,
+      "z": -2.2,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -4.0,
+      "z": 0.6,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": -0.2,
+      "z": -3.2,
+      "facing": 0
+    }
+  ]
+}

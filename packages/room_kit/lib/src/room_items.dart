@@ -210,31 +210,26 @@ Map<Surf, Surface> itemSurfaces(ItemModel m, ui.Image page) {
     fogged: fogged,
     name: 'item',
   );
-  final lc = liquidClear(m.clarity, glow: m.info.glow);
+  final body = itemClear(m, Surf.body), lc = itemClear(m, Surf.liquid);
   return {
     Surf.solid: solid,
-    Surf.body: m.clearBody == null
+    Surf.body: body == null
         ? solid
-        : Surface(
-            texture: page,
-            lit: false,
-            clear: m.clearBody,
-            name: 'item body',
-          ),
+        : Surface(texture: page, lit: false, clear: body, name: 'item body'),
     Surf.liquid: lc == null
         ? solid
         : Surface(texture: page, lit: false, clear: lc, name: 'item liquid'),
     Surf.smoke: Surface(
       texture: page,
       lit: false,
-      clear: smokeClear,
+      clear: itemClear(m, Surf.smoke),
       doubleSided: true,
       name: 'item smoke',
     ),
     Surf.gem: Surface(
       texture: page,
       lit: false,
-      clear: Clear.glass,
+      clear: itemClear(m, Surf.gem),
       name: 'item gem',
     ),
   };
@@ -282,18 +277,3 @@ Uint32List straightPage(ItemModel m) {
   }
   return page;
 }
-
-/// How see-through each [Surf] of [m] is in a file (1: solid), as the
-/// item's own .glb has it.
-double itemAlpha(ItemModel m, Surf s) => switch (s) {
-  Surf.solid => 1,
-  Surf.body => m.clearBody == null ? 1 : (m.frosted ? 0.7 : 0.35),
-  Surf.liquid => switch (m.clarity) {
-    'clear' => 0.45,
-    'translucent' => 0.62,
-    'cloudy' => 0.88,
-    _ => 1.0,
-  },
-  Surf.smoke => 0.4,
-  Surf.gem => 0.35,
-};

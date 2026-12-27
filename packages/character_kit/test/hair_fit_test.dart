@@ -108,7 +108,14 @@ const Map<String, double> _totalLimits = {
   'clip': 5.31,
   'clipPairs': 251.31,
   'holes': 914.0,
-  'inside': 11396.4,
+  // (11396.4 before the three older heads' styles were added to the sum,
+  // which is over every style. Their own: thinningTop 237.6, lowBun
+  // 193.8, setCurls 0.0; together 143.8 a style. The 68 styles before
+  // them: 163.1 a style, the middle one 208.4, the worst 391.1
+  // (bucketHat), the target 400. thinningTop is a close crop on the bare
+  // head's own shell and measures as its kin do: baldShadow 235.5,
+  // buzzCut 223.2. None of the three is flagged.)
+  'inside': 11525.3,
   'skin': 116.8,
   'skinFrames': 140.71,
   'over': 3235.91,

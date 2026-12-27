@@ -82,11 +82,13 @@ void _metal(_Page p, Tex t, String finish, int seed) {
       switch (finish) {
         case 'rusty':
           final r = _noise(x, y, seed + 5, cell: 6);
-          if (r > 0.56) c = mix(c, 0xFFB8532A, ((r - 0.56) * 4).clamp(0.3, 0.8));
+          if (r > 0.56)
+            c = mix(c, 0xFFB8532A, ((r - 0.56) * 4).clamp(0.3, 0.8));
           if (r > 0.8 && _dither(x, y, 0.5)) c = 0xFF7A3418;
         case 'worn':
           final r = _noise(x, y, seed + 9, cell: 7);
-          if (r > 0.58) c = mix(c, 0xFF5FB89A, ((r - 0.58) * 4).clamp(0.3, 0.8));
+          if (r > 0.58)
+            c = mix(c, 0xFF5FB89A, ((r - 0.58) * 4).clamp(0.3, 0.8));
         case 'chrome' || 'silver':
           final band = (x - t.x + y - t.y) % 24;
           if (band < 3) c = mix(c, 0xFFFFFFFF, 0.55);
@@ -102,71 +104,186 @@ void _metal(_Page p, Tex t, String finish, int seed) {
 /// Our own 12 by 12 pixel icons ('#' on, 'o' the accent colour).
 const coinIconArt = <String, List<String>>{
   'star': [
-    '.....##.....', '.....##.....', '....####....', '....####....',
-    '############', '.##########.', '..########..', '...######...',
-    '...######...', '..###..###..', '..##....##..', '.#........#.',
+    '.....##.....',
+    '.....##.....',
+    '....####....',
+    '....####....',
+    '############',
+    '.##########.',
+    '..########..',
+    '...######...',
+    '...######...',
+    '..###..###..',
+    '..##....##..',
+    '.#........#.',
   ],
   'heart': [
-    '............', '.###....###.', '#####..#####', '############',
-    '############', '############', '.##########.', '..########..',
-    '...######...', '....####....', '.....##.....', '............',
+    '............',
+    '.###....###.',
+    '#####..#####',
+    '############',
+    '############',
+    '############',
+    '.##########.',
+    '..########..',
+    '...######...',
+    '....####....',
+    '.....##.....',
+    '............',
   ],
   'crown': [
-    '............', '#....##....#', '##..####..##', '###.####.###',
-    '############', '############', '#o##o##o##o#', '############',
-    '############', '............', '............', '............',
+    '............',
+    '#....##....#',
+    '##..####..##',
+    '###.####.###',
+    '############',
+    '############',
+    '#o##o##o##o#',
+    '############',
+    '############',
+    '............',
+    '............',
+    '............',
   ],
   'moon': [
-    '...#####....', '..####......', '.####.......', '.###........',
-    '####........', '####........', '####........', '####........',
-    '.###........', '.####.......', '..####......', '...#####....',
+    '...#####....',
+    '..####......',
+    '.####.......',
+    '.###........',
+    '####........',
+    '####........',
+    '####........',
+    '####........',
+    '.###........',
+    '.####.......',
+    '..####......',
+    '...#####....',
   ],
   'bolt': [
-    '.......###..', '......###...', '.....###....', '....###.....',
-    '...########.', '..########..', '.....###....', '....###.....',
-    '...###......', '..###.......', '.###........', '.##.........',
+    '.......###..',
+    '......###...',
+    '.....###....',
+    '....###.....',
+    '...########.',
+    '..########..',
+    '.....###....',
+    '....###.....',
+    '...###......',
+    '..###.......',
+    '.###........',
+    '.##.........',
   ],
   'skull': [
-    '...######...', '..########..', '.##########.', '.##########.',
-    '.##..##..##.', '.##..##..##.', '.##########.', '..###..###..',
-    '...######...', '...#.##.#...', '...######...', '............',
+    '...######...',
+    '..########..',
+    '.##########.',
+    '.##########.',
+    '.##..##..##.',
+    '.##..##..##.',
+    '.##########.',
+    '..###..###..',
+    '...######...',
+    '...#.##.#...',
+    '...######...',
+    '............',
   ],
   'cat': [
-    '.#........#.', '.##......##.', '.###....###.', '.##########.',
-    '############', '###..##..###', '###..##..###', '############',
-    '#####..#####', '.####oo####.', '..########..', '...######...',
+    '.#........#.',
+    '.##......##.',
+    '.###....###.',
+    '.##########.',
+    '############',
+    '###..##..###',
+    '###..##..###',
+    '############',
+    '#####..#####',
+    '.####oo####.',
+    '..########..',
+    '...######...',
   ],
   'ghost': [
-    '....####....', '..########..', '.##########.', '.##..##..###',
-    '.##..##..###', '############', '############', '############',
-    '############', '############', '##.##..##.##', '#...#..#...#',
+    '....####....',
+    '..########..',
+    '.##########.',
+    '.##..##..###',
+    '.##..##..###',
+    '############',
+    '############',
+    '############',
+    '############',
+    '############',
+    '##.##..##.##',
+    '#...#..#...#',
   ],
   'flame': [
-    '.....#......', '....##......', '....###.....', '...####..#..',
-    '...#####.##.', '..#########.', '.###oo#####.', '.##oooo####.',
-    '.##oooo###..', '..##oo####..', '...######...', '....####....',
+    '.....#......',
+    '....##......',
+    '....###.....',
+    '...####..#..',
+    '...#####.##.',
+    '..#########.',
+    '.###oo#####.',
+    '.##oooo####.',
+    '.##oooo###..',
+    '..##oo####..',
+    '...######...',
+    '....####....',
   ],
   'gem': [
-    '............', '..########..', '.##o#..#o##.', '############',
-    '.##########.', '..########..', '...######...', '....####....',
-    '.....##.....', '............', '............', '............',
+    '............',
+    '..########..',
+    '.##o#..#o##.',
+    '############',
+    '.##########.',
+    '..########..',
+    '...######...',
+    '....####....',
+    '.....##.....',
+    '............',
+    '............',
+    '............',
   ],
   'key': [
-    '............', '............', '.####.......', '##..##......',
-    '#....#######', '#....#######', '##..##..#.##', '.####...#.#.',
-    '............', '............', '............', '............',
+    '............',
+    '............',
+    '.####.......',
+    '##..##......',
+    '#....#######',
+    '#....#######',
+    '##..##..#.##',
+    '.####...#.#.',
+    '............',
+    '............',
+    '............',
+    '............',
   ],
   'sun': [
-    '.....##.....', '.#...##...#.', '..#......#..', '....####....',
-    '...######...', '##.######.##', '##.######.##', '...######...',
-    '....####....', '..#......#..', '.#...##...#.', '.....##.....',
+    '.....##.....',
+    '.#...##...#.',
+    '..#......#..',
+    '....####....',
+    '...######...',
+    '##.######.##',
+    '##.######.##',
+    '...######...',
+    '....####....',
+    '..#......#..',
+    '.#...##...#.',
+    '.....##.....',
   ],
 };
 
 /// A mask (0 off, 1 on, 2 accent) [w] by [h] texels: [art] (an icon id,
 /// "value" or "plain") [size] texels tall centred at ([cx], [cy]).
-Uint8List _artMask(String art, String value, int w, int h, double size,
-    double cx, double cy) {
+Uint8List _artMask(
+  String art,
+  String value,
+  int w,
+  int h,
+  double size,
+  double cx,
+  double cy,
+) {
   final m = Uint8List(w * h);
   if (art == 'plain') return m;
   if (art == 'value' || art == 'text') {
@@ -191,7 +308,8 @@ Uint8List _artMask(String art, String value, int w, int h, double size,
   final cell = size / 12;
   for (var y = 0; y < h; y++) {
     for (var x = 0; x < w; x++) {
-      final gx = ((x - cx) / cell + 6).floor(), gy = ((y - cy) / cell + 6).floor();
+      final gx = ((x - cx) / cell + 6).floor(),
+          gy = ((y - cy) / cell + 6).floor();
       if (gx < 0 || gy < 0 || gx >= 12 || gy >= 12) continue;
       final ch = rows[gy][gx];
       if (ch == '#') m[y * w + x] = 1;
@@ -220,13 +338,21 @@ int _rainbow(double t) {
 int _printBg(String bg, double x, double y, int ground, int ink, int ink2) {
   final a = math.atan2(y, x), r = math.sqrt(x * x + y * y);
   return switch (bg) {
-    'burst' => ((a / (2 * math.pi) * 16).floor()).isEven ? ground : mix(ground, ink2, 0.35),
-    'spiral' => (((a / (2 * math.pi)) + r * 2.2) * 6).floor().isEven ? ground : mix(ground, ink, 0.45),
-    'checker' => (((x + 1) * 4).floor() + ((y + 1) * 4).floor()).isEven ? ground : ink2,
+    'burst' =>
+      ((a / (2 * math.pi) * 16).floor()).isEven
+          ? ground
+          : mix(ground, ink2, 0.35),
+    'spiral' =>
+      (((a / (2 * math.pi)) + r * 2.2) * 6).floor().isEven
+          ? ground
+          : mix(ground, ink, 0.45),
+    'checker' =>
+      (((x + 1) * 4).floor() + ((y + 1) * 4).floor()).isEven ? ground : ink2,
     'rings' => ((r * 7).floor()).isEven ? ground : mix(ground, ink2, 0.4),
-    'stars' => _hash((x * 40).floor(), (y * 40).floor(), 17) > 0.93
-        ? 0xFFF4EFE2
-        : mix(ink2, ground, 0.15),
+    'stars' =>
+      _hash((x * 40).floor(), (y * 40).floor(), 17) > 0.93
+          ? 0xFFF4EFE2
+          : mix(ink2, ground, 0.15),
     _ => ground,
   };
 }
@@ -239,8 +365,16 @@ class CoinFacePlan {
   final double rim, hole;
 }
 
-void _coinFace(_Page p, Tex t, GameItemDesign d, String art, CoinFacePlan plan,
-    {required int base, required int rimC, String? finish}) {
+void _coinFace(
+  _Page p,
+  Tex t,
+  GameItemDesign d,
+  String art,
+  CoinFacePlan plan, {
+  required int base,
+  required int rimC,
+  String? finish,
+}) {
   final style = d.part('faceStyle', 'stamped');
   final bg = d.part('faceBg', 'plain');
   final ink = _col(d, 'coinInk'), ink2 = _col(d, 'coinInk2');
@@ -265,16 +399,23 @@ void _coinFace(_Page p, Tex t, GameItemDesign d, String art, CoinFacePlan plan,
         if (rimStyle == 'beaded') {
           final mid = 1 - plan.rim / 2;
           final ang = (a / (2 * math.pi) * 36) % 1;
-          final dist = math.sqrt(math.pow((ang - 0.5) * 0.17, 2) +
-              math.pow(rr - mid, 2));
-          if (dist < plan.rim * 0.33) c = printed ? ink : mix(rimC, 0xFFFFFFFF, 0.3);
+          final dist = math.sqrt(
+            math.pow((ang - 0.5) * 0.17, 2) + math.pow(rr - mid, 2),
+          );
+          if (dist < plan.rim * 0.33)
+            c = printed ? ink : mix(rimC, 0xFFFFFFFF, 0.3);
         }
       } else if (printed) {
         c = _printBg(bg, ux, uy, base, ink, ink2);
       } else {
         c = base;
         if (finish == 'bimetal' && rr > 0.62) c = 0xFFC9CED8;
-        if (bg != 'plain') c = mix(c, _printBg(bg, ux, uy, c, shade(c, 0.8), shade(c, 0.8)), 0.5);
+        if (bg != 'plain')
+          c = mix(
+            c,
+            _printBg(bg, ux, uy, c, shade(c, 0.8), shade(c, 0.8)),
+            0.5,
+          );
       }
       final m = on(x, y) ? mask[y * w + x] : 0;
       if (!rim) {
@@ -283,8 +424,14 @@ void _coinFace(_Page p, Tex t, GameItemDesign d, String art, CoinFacePlan plan,
             c = ink;
           } else if (m == 2) {
             c = ink2;
-          } else if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 1) ||
-              on(x - 2, y) || on(x + 2, y) || on(x, y - 2) || on(x, y + 2)) {
+          } else if (on(x - 1, y) ||
+              on(x + 1, y) ||
+              on(x, y - 1) ||
+              on(x, y + 1) ||
+              on(x - 2, y) ||
+              on(x + 2, y) ||
+              on(x, y - 2) ||
+              on(x, y + 2)) {
             c = ink2;
           }
         } else {
@@ -367,10 +514,13 @@ Uint32List paintKeyPage(GameItemDesign d, int scale) {
           final a = math.atan2(uy, ux);
           if (r > 0.66 && r < 0.72) p.set(bx + x, by + y, shade(c, 0.7));
           final dot = ((a / (2 * math.pi) * 10) % 1 - 0.5).abs() < 0.12;
-          if (dot && r > 0.45 && r < 0.56) p.set(bx + x, by + y, mix(c, 0xFFFFFFFF, 0.35));
+          if (dot && r > 0.45 && r < 0.56)
+            p.set(bx + x, by + y, mix(c, 0xFFFFFFFF, 0.35));
         } else if (bow == 'plastic') {
           // Grip dots.
-          if ((x % 8 == 3 || x % 8 == 4) && (y % 8 == 3 || y % 8 == 4) && r > 0.5) {
+          if ((x % 8 == 3 || x % 8 == 4) &&
+              (y % 8 == 3 || y % 8 == 4) &&
+              r > 0.5) {
             p.set(bx + x, by + y, shade(c, 0.72));
           }
         } else if (r > 0.82 && r < 0.88) {
@@ -400,7 +550,16 @@ Uint32List paintKeyPage(GameItemDesign d, int scale) {
   p.fill(cd, charm);
   p.fill(Tex(cd.x, cd.y + 6, cd.w, 6), 0xFF26262B);
   p.fill(Tex(cd.x + 6, cd.y + 17, 9, 8), 0xFFD4A21F);
-  p.text(cd, 'PASS', cd.w * 0.62, cd.h * 0.68, 2, 2, 0xFFF4EFE2, shade(charm, 0.6));
+  p.text(
+    cd,
+    'PASS',
+    cd.w * 0.62,
+    cd.h * 0.68,
+    2,
+    2,
+    0xFFF4EFE2,
+    shade(charm, 0.6),
+  );
   return _scaled(p, scale);
 }
 
@@ -413,17 +572,37 @@ int _coinBase(GameItemDesign d) {
 
 /// A coin's page: both faces (stamped or printed art), its edge, the
 /// side of a stack, an arcade token and tickets.
-Uint32List paintCoinPage(GameItemDesign d, int scale, CoinFacePlan plan,
-    {int stack = 0}) {
+Uint32List paintCoinPage(
+  GameItemDesign d,
+  int scale,
+  CoinFacePlan plan, {
+  int stack = 0,
+}) {
   final p = _blank();
   final finish = d.part('coinFinish', 'gold');
   final base = _coinBase(d);
   final metalLike = finish != 'plastic' && finish != 'card';
   final rimC = metalLike ? mix(base, 0xFFFFFFFF, 0.12) : shade(base, 0.85);
-  _coinFace(p, KAtlas.face, d, d.part('faceFront', 'star'), plan,
-      base: metalLike ? shade(base, 0.94) : base, rimC: rimC, finish: finish);
-  _coinFace(p, KAtlas.back, d, d.part('faceBack', 'value'), plan,
-      base: metalLike ? shade(base, 0.94) : base, rimC: rimC, finish: finish);
+  _coinFace(
+    p,
+    KAtlas.face,
+    d,
+    d.part('faceFront', 'star'),
+    plan,
+    base: metalLike ? shade(base, 0.94) : base,
+    rimC: rimC,
+    finish: finish,
+  );
+  _coinFace(
+    p,
+    KAtlas.back,
+    d,
+    d.part('faceBack', 'value'),
+    plan,
+    base: metalLike ? shade(base, 0.94) : base,
+    rimC: rimC,
+    finish: finish,
+  );
   // The edge: reeds when milled.
   final e = KAtlas.edge;
   final milled = d.part('rim', 'plain') == 'milled';
@@ -433,7 +612,13 @@ Uint32List paintCoinPage(GameItemDesign d, int scale, CoinFacePlan plan,
       p.set(x, y, milled && x.isOdd ? shade(c, 0.7) : shade(c, 0.88));
     }
   }
-  if (metalLike && !milled) _metal(p, Tex(e.x, e.y, e.w, e.h), finish == 'bimetal' ? 'gold' : finish, 4);
+  if (metalLike && !milled)
+    _metal(
+      p,
+      Tex(e.x, e.y, e.w, e.h),
+      finish == 'bimetal' ? 'gold' : finish,
+      4,
+    );
   // A stack's side: a groove between each coin.
   final s = KAtlas.stackSide;
   for (var y = s.y.toInt(); y < s.y + s.h; y++) {
@@ -454,7 +639,8 @@ Uint32List paintCoinPage(GameItemDesign d, int scale, CoinFacePlan plan,
   }
   final star = _artMask('star', '', 64, 64, 26, 32, 26);
   for (var i = 0; i < star.length; i++) {
-    if (star[i] != 0) p.set(tk.x.toInt() + i % 64, tk.y.toInt() + i ~/ 64, 0xFFF4D870);
+    if (star[i] != 0)
+      p.set(tk.x.toInt() + i % 64, tk.y.toInt() + i ~/ 64, 0xFFF4D870);
   }
   p.text(Tex(tk.x, tk.y, 64, 64), 'TOKEN', 32, 46, 1, 2, 0xFF5A3E10, null);
   p.fill(KAtlas.tokenEdge, 0xFFB0822A);
@@ -463,12 +649,23 @@ Uint32List paintCoinPage(GameItemDesign d, int scale, CoinFacePlan plan,
   p.fill(ti, 0xFFF58BB4);
   for (var y = 0; y < ti.h; y++) {
     for (var x = 0; x < ti.w; x++) {
-      if (x % 21 == 0 && y % 3 == 0) p.set(ti.x.toInt() + x, ti.y.toInt() + y, 0xFFB8532A);
-      if (y == 3 || y == ti.h - 4) p.set(ti.x.toInt() + x, ti.y.toInt() + y, 0xFFF4EFE2);
+      if (x % 21 == 0 && y % 3 == 0)
+        p.set(ti.x.toInt() + x, ti.y.toInt() + y, 0xFFB8532A);
+      if (y == 3 || y == ti.h - 4)
+        p.set(ti.x.toInt() + x, ti.y.toInt() + y, 0xFFF4EFE2);
     }
   }
   p.text(Tex(ti.x, ti.y, 21, ti.h), 'TIX', 10.5, 16, 1, 2, 0xFF7A1F33, null);
-  p.text(Tex(ti.x + 21, ti.y, 21, ti.h), 'TIX', 10.5, 16, 1, 2, 0xFF7A1F33, null);
+  p.text(
+    Tex(ti.x + 21, ti.y, 21, ti.h),
+    'TIX',
+    10.5,
+    16,
+    1,
+    2,
+    0xFF7A1F33,
+    null,
+  );
   p.text(Tex(ti.x + 42, ti.y, 22, ti.h), 'TIX', 11, 16, 1, 2, 0xFF7A1F33, null);
   p.fill(KAtlas.ink, _col(d, 'coinInk'));
   p.fill(KAtlas.ink2, _col(d, 'coinInk2'));

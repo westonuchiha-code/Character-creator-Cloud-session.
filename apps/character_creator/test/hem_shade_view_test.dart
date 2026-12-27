@@ -29,8 +29,6 @@ const _most = 0.002;
 
 final _wear = <String, CharacterDesign Function(CharacterDesign)>{
   'plain': (d) => d,
-  'long coat': (d) => d.copyWith(outer: 'coat_long', outerOpen: false),
-  'open long coat': (d) => d.copyWith(outer: 'coat_long', outerOpen: true),
   'long skirt': (d) => d.copyWith(bottom: 'skirt_long_flowy'),
   'tassets': (d) => d.copyWith(bottom: 'armour_tassets'),
 };

@@ -47,16 +47,22 @@ class LegBend {
   String get name => 'bend_${facetJoints[child]}_${(fraction * 100).round()}';
 }
 
-/// The leg bends: three helpers at the hips and the knees. (None at the
-/// ankles: a turned helper there keeps the shoe's collar round, and a
-/// pointed foot, kneeling, pushes it through the floor; the trouser hem
-/// over the shoe is ankle.dart's.)
+/// The limb bends: three helpers at the hips, the knees and the ankles
+/// (the shoe's collar and the leg in it stay round), one at the elbows
+/// (`jointRings` puts a ring of the arm right on it) and two at the
+/// shoulders, whose skin never follows the chest by more than half.
 final List<LegBend> legBends = [
   for (final (p, c, fs) in const [
     (FJ.hips, 11, [0.25, 0.5, 0.75]),
     (11, 12, [0.25, 0.5, 0.75]),
     (FJ.hips, 14, [0.25, 0.5, 0.75]),
     (14, 15, [0.25, 0.5, 0.75]),
+    (12, 13, [0.25, 0.5, 0.75]),
+    (15, 16, [0.25, 0.5, 0.75]),
+    (FJ.chest, 5, [0.5, 0.75]),
+    (FJ.chest, 8, [0.5, 0.75]),
+    (5, 6, [0.5]),
+    (8, 9, [0.5]),
   ])
     for (final f in fs) LegBend(p, c, f),
 ];
@@ -65,7 +71,7 @@ final List<LegBend> legBends = [
 /// a point that follows a leg joint and its parent put onto the leg bends
 /// between them ([legBends]: joint 17 + its index), by how far along it
 /// is; other points as they are.
-List<(int, double)> legBendWeights(List<(int, double)> w) {
+List<(int, double)> legBendWeights(List<(int, double)> w, {bool hips = true}) {
   if (w.length < 2) return w;
   final s = [...w]..sort((a, b) => b.$2.compareTo(a.$2));
   final (a, wa) = s[0];
@@ -80,6 +86,7 @@ List<(int, double)> legBendWeights(List<(int, double)> w) {
   } else {
     return w;
   }
+  if (!hips && parent == FJ.hips) return w;
   final total = wa + wb;
   final f = wc / total;
   // The stops between them: the parent, its helpers, the child.
@@ -90,34 +97,31 @@ List<(int, double)> legBendWeights(List<(int, double)> w) {
     }
   }
   stops.add((child, 1.0));
-  // (a knee only half on its bends, half blended as before: wholly on
-  // them, a knee folded right down keeps all its round, and a chunky
-  // figure's knee then reaches further down than its shin, through the
-  // floor when it kneels)
-  final rigid = _bendShare[child] ?? 1.0;
   final out = <(int, double)>[...s.skip(2)];
-  if (rigid < 1) {
-    out
-      ..add((a, wa * (1 - rigid)))
-      ..add((b, wb * (1 - rigid)));
-  }
   for (var i = 0; i + 1 < stops.length; i++) {
     final (j0, f0) = stops[i];
     final (j1, f1) = stops[i + 1];
     if (f < f0 - 1e-9 || f > f1 + 1e-9) continue;
     final t = ((f - f0) / (f1 - f0)).clamp(0.0, 1.0);
-    if (1 - t > 1e-6) out.add((j0, total * (1 - t) * rigid));
-    if (t > 1e-6) out.add((j1, total * t * rigid));
+    if (1 - t > 1e-6) out.add((j0, total * (1 - t)));
+    if (t > 1e-6) out.add((j1, total * t));
     break;
   }
   return out;
 }
 
-const _legParent = {11: 0, 12: 11, 14: 0, 15: 14};
-
-/// How much of a point between a joint and its parent the leg bends
-/// carry, by the joint (the rest blends the two as plain skinning does).
-const _bendShare = {12: 0.25, 15: 0.25};
+const _legParent = {
+  11: 0,
+  12: 11,
+  13: 12,
+  14: 0,
+  15: 14,
+  16: 15,
+  5: 2,
+  6: 5,
+  8: 2,
+  9: 8,
+};
 
 /// How a [ClothPanel]'s grid becomes bones: columns per chain, rows per
 /// bone, whether it goes all the way round, and its swing settings for a
@@ -787,8 +791,10 @@ class ClothRig {
           : grids.where((g) => g.panel.index == cl[i * 4]).firstOrNull;
       if (g != null && cl![i * 4 + 2] > 0) {
         w = _clothWeights(g, cl[i * 4 + 1], cl[i * 4 + 2]);
-      } else if (bendLegs) {
-        w = legBendWeights(w);
+      } else {
+        // (what is worn on an elbow or knee bends as the limb does; the
+        // hips' bends are the legs' own)
+        w = legBendWeights(w, hips: bendLegs);
       }
       w.sort((a, b) => b.$2.compareTo(a.$2));
       final use = w.take(4).toList();
@@ -970,6 +976,30 @@ class ClothRig {
     return most;
   }
 
+  /// The figure's own seat under a coat, in the hips' frame: (its height,
+  /// half as wide as its middle line is, its z, how round). Bent far
+  /// forward or down on its heels, a figure's seat is behind and under
+  /// where its coat's skirt starts, and the cloth hung down through it.
+  /// (A skirt is its own seat: nothing under it to show.)
+  late final (double, double, double, double)? _behind = () {
+    if (!grids.any((g) => g.panel == ClothPanel.coat)) return null;
+    final rings = spec.torso;
+    // (up to where the top's hem steps out over it)
+    var seat = rings.first;
+    for (final (i, r) in rings.indexed) {
+      if (i > 0 && r.y < rings[i - 1].y) break;
+      if (r.y > spec.hipsY + 0.02) break;
+      if (r.back >= seat.back) seat = r;
+    }
+    final r = math.max(seat.front, seat.back);
+    return (
+      seat.y - bindJoints['hips']!.y,
+      math.max(0.0, seat.w - r),
+      seat.z,
+      r,
+    );
+  }();
+
   /// The shapes cloth stays out of, for the pose [j].
   _Shapes _shapes(List<Matrix4> j, [double? floorY]) {
     final legs = <_Capsule>[];
@@ -987,6 +1017,10 @@ class ClothRig {
       final heel = j[foot].transformed3(Vector3(h[0], h[1], h[2]));
       final toe = j[foot].transformed3(Vector3(t[0], t[1], t[2]));
       legs.add(_Capsule(heel, toe, [(0, r), (1, r)], foot, foot));
+    }
+    if (_behind case (final y, final x, final z, final r)) {
+      Vector3 at(double x) => j[FJ.hips].transformed3(Vector3(x, y, z));
+      legs.add(_Capsule(at(-x), at(x), [(0, r), (1, r)], FJ.hips, FJ.hips));
     }
     return _Shapes(legs, j[FJ.hips], j, _seatOf(j, floorY), floorY);
   }
@@ -1580,6 +1614,8 @@ class ClothRig {
         }
       }
     }
+    // 5. Sitting back on the heels, its back is tucked in.
+    _tuckIn(g, p, j, shapes, floorY);
     return p;
   }
 
@@ -1695,6 +1731,86 @@ class ClothRig {
     }
     a.add(pa * (1 - share) + fa * (share * l / den));
     b.add(pb * (1 - share) - fb * (share * l / den));
+  }
+
+  /// How far each leg is folded under the figure (0-1: left, right): its
+  /// knee down by the floor and its shin folded back under its thigh, the
+  /// heel up by the seat. Kneeling upright (a square knee) is none of it.
+  List<double> _folded(List<Matrix4> j, double floorY) {
+    final stand = bindJoints['hips']!.y;
+    return [
+      for (final (hip, knee, foot) in const [(11, 12, 13), (14, 15, 16)])
+        () {
+          final a = j[hip].getTranslation(),
+              b = j[knee].getTranslation(),
+              c = j[foot].getTranslation();
+          final bend = -(b - a).normalized().dot((c - b).normalized());
+          final up = (b.y - floorY) / stand;
+          return _smooth((bend - _foldFrom) / _foldOver) *
+              (1 - _smooth((up - _kneeFrom) / (_kneeTo - _kneeFrom)));
+        }(),
+    ];
+  }
+
+  /// Tucks the back of the cloth [p] in under a figure sat back on its
+  /// heels, the way anyone smooths a skirt under them as they kneel: it
+  /// goes round the seat and along the underside of the thighs, between
+  /// them and the heels, instead of hanging out over the shoes.
+  void _tuckIn(
+    ClothGrid g,
+    List<List<Vector3>> p,
+    List<Matrix4> j,
+    _Shapes shapes,
+    double floorY,
+  ) {
+    final folded = _folded(j, floorY);
+    if (folded.every((f) => f <= 0)) return;
+    final hips = j[FJ.hips].getRotation();
+    final middle = bindJoints['hips']!.z;
+    for (var c = 0; c < g.chains; c++) {
+      for (var k = 1; k <= g.rows; k++) {
+        final b = g.bind[c][k];
+        final wide = math.sqrt(b.x * b.x + (b.z - middle) * (b.z - middle));
+        if (wide < 1e-6) continue;
+        // (the back of it, all of that to its corners; the sides hang)
+        final back = _smooth(((middle - b.z) / wide - 0.1) / 0.5);
+        if (back <= 0) continue;
+        final at = Vector3.zero();
+        var share = 0.0;
+        for (final (i, thigh) in [
+          shapes.capsules[0],
+          shapes.capsules[3],
+        ].indexed) {
+          final hip = bindJoints[facetJoints[thigh.from]]!;
+          final bone = bindJoints[facetJoints[thigh.to]]! - hip;
+          // (between the legs, half each)
+          final own = (0.5 + b.x / (2 * hip.x)).clamp(0.0, 1.0);
+          if (own <= 0) continue;
+          final t = ((b - hip).dot(bone) / bone.length2).clamp(0.0, 1.0);
+          final off = b - (hip + bone * t);
+          final r = thigh.radius(t) + _pointRoom;
+          // (drawn in to the leg: its flare goes in the fold)
+          final out = hip.x.sign;
+          if (off.x * out > r) off.x = r * out;
+          off.z = math.max(off.z, -r);
+          // (round the seat: from where the hips carry it to where the
+          // thigh does, further down the more, always as far from the hip)
+          final still = hips.transformed(bone * t + off);
+          final with_ = thigh.ab * t + shapes.turned(thigh, off);
+          final f = _smooth(t / _roundSeat);
+          final way = still * (1 - f) + with_ * f;
+          final far = still.length * (1 - f) + with_.length * f;
+          if (way.length2 < 1e-12) continue;
+          at.add((thigh.a + way.normalized() * far) * own);
+          share += own * folded[i];
+        }
+        final w = share * back;
+        if (w <= 0) continue;
+        final low = floorY + _floorRoom + g.lift[k];
+        if (at.y < low) at.y = low;
+        p[c][k] = p[c][k] * (1 - w) + at * w;
+      }
+    }
   }
 
   /// How a link's two ends share a pull ([ha], [hb]: how much a leg holds
@@ -2416,3 +2532,12 @@ List<Matrix4> facetJointWorlds(
   }
   return [for (final n in facetJoints) out[n]!];
 }
+
+/// How folded a knee is (minus the cosine between thigh and shin: 0 a
+/// square knee, 1 folded flat) before the cloth behind it is tucked in
+/// ([ClothRig._tuckIn]), and over how much more it all is.
+const _foldFrom = 0.05, _foldOver = 0.35;
+
+/// How far down the thigh (a share of it) tucked cloth is wholly on the
+/// thigh; above, it goes round the seat.
+const _roundSeat = 0.35;

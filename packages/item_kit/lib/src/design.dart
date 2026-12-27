@@ -94,8 +94,8 @@ class GameItemDesign {
       throw const FormatException('Not an item');
     }
     return GameItemDesign(
-      name: j['name'] as String? ?? 'Potion',
-      family: j['family'] as String? ?? 'potion',
+      name: j['name'] is String ? j['name'] as String : 'Potion',
+      family: j['family'] is String ? j['family'] as String : 'potion',
       parts: {
         if (j['parts'] case final Map m)
           for (final e in m.entries)
@@ -105,13 +105,14 @@ class GameItemDesign {
       colors: {
         if (j['colors'] case final Map m)
           for (final e in m.entries)
-            if (e.key is String && e.value is num)
+            // (A number past counting is no colour.)
+            if (e.key is String && e.value is num && (e.value as num).isFinite)
               e.key as String: (e.value as num).toInt(),
       },
       sliders: {
         if (j['sliders'] case final Map m)
           for (final e in m.entries)
-            if (e.key is String && e.value is num)
+            if (e.key is String && e.value is num && (e.value as num).isFinite)
               e.key as String: (e.value as num).toDouble(),
       },
       text: j['text'] is String ? j['text'] as String : '',

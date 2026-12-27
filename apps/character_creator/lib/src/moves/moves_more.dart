@@ -438,7 +438,10 @@ Pose _getDown(double t) {
         );
     pose['upperLeg$side'] = ((to - inside) * _deg, 0, 0);
     pose['lowerLeg$side'] = (knee * _deg, 0, 0);
-    pose['foot$side'] = (pitch - pelvis, 0, 0);
+    // (A foot in the air on its way back hangs with its shin: no ankle
+    // folds the toes up further than they are tucked on the floor.)
+    final shin = pelvis + (to - inside + knee) * _deg;
+    pose['foot$side'] = (math.max(pitch, shin - _tucked) - pelvis, 0, 0);
   }
   // The arms hang, reach down and then stand on the floor.
   final tr = trunk * _rad;
@@ -467,6 +470,9 @@ Pose _getDown(double t) {
     ),
   };
 }
+
+/// How far (degrees) the toes are tucked towards the shin in a push-up.
+const _tucked = 42.0;
 
 double _ease(double x) => x * x * (3 - 2 * x);
 
@@ -581,10 +587,12 @@ final _angry = Move('angryFists', 'Angry fists', 2.4, levelFeet: true, [
 /// Upright on the knees: thighs vertical, shins flat behind, insteps down.
 Pose _knees(double lift) => {
   'lift': (lift, 0, 0),
-  'lowerLegL': (90, 0, 0),
-  'lowerLegR': (90, 0, 0),
-  'footL': (90, 0, 0),
-  'footR': (90, 0, 0),
+  'lowerLegL': (95, 0, 0),
+  'lowerLegR': (95, 0, 0),
+  // (The ankles a little up and the toes down: no foot points straight
+  // back along its shin.)
+  'footL': (70, 0, 0),
+  'footR': (70, 0, 0),
   'upperLegL': (0, 0, -4),
   'upperLegR': (0, 0, 4),
 };
@@ -678,25 +686,29 @@ Move _sadKneel() {
       'footR': (-28, 0, 0),
     }),
   );
-  // Feet pointed back as the knees come down.
-  at(
-    1.75,
-    mixPose(standPose, {
-      'lift': (-0.36, 0, 0),
-      'upperLegL': (-6, 0, 0),
-      'upperLegR': (-6, 0, 0),
-      'lowerLegL': (82, 0, 0),
-      'lowerLegR': (82, 0, 0),
-      'footL': (75, 0, 0),
-      'footR': (75, 0, 0),
-      'spine': (16, 0, 0),
-      'chest': (10, 0, 0),
-      'head': (24, 0, 0),
-      'neck': (10, 0, 0),
-      'upperArmL': (12, 0, 6),
-      'upperArmR': (12, 0, -6),
-    }),
-  );
+  // The knees come down in front, the heels up and the toes still on the
+  // floor; the feet swing over to point back only as the knees land, the
+  // shins still up behind (swung over with the shins low, the feet went
+  // through the floor).
+  Pose falling(double lift, double thigh, double knee, double foot) =>
+      mixPose(standPose, {
+        'lift': (lift, 0, 0),
+        for (final s in ['L', 'R']) ...{
+          'upperLeg$s': (thigh, 0, 0),
+          'lowerLeg$s': (knee, 0, 0),
+          'foot$s': (foot, 0, 0),
+        },
+        'spine': (16, 0, 0),
+        'chest': (10, 0, 0),
+        'head': (24, 0, 0),
+        'neck': (10, 0, 0),
+        'upperArmL': (12, 0, 6),
+        'upperArmR': (12, 0, -6),
+      });
+  at(1.48, falling(-0.24, -38, 82, -34));
+  at(1.58, falling(-0.27, -42, 106, 2));
+  at(1.74, falling(-0.34, -16, 114, 34));
+  at(1.88, falling(-0.38, -4, 112, 66));
   // Lands on the knees hard; the arms and head swing on with the fall.
   at(
     2.05,
@@ -883,19 +895,21 @@ Move _bigJump(String id, String label, {required bool forward}) {
     [
       (jt.takeOff - 0.17, -78, 118, wound),
       (
-        jt.takeOff - 0.06,
+        // (right up to leaving the floor: no hanging still before it)
+        jt.takeOff - 0.04,
         0,
         0,
         {
           ...driven,
           'footL': (30, 0, 0),
           'footR': (30, 0, 0),
-          'lift': (0.05, 0, 0),
+          // (a little under the first of the air's: still going up)
+          'lift': (0.035, 0, 0),
         },
       ),
     ],
     (t, p) {
-      final k = (t - (jt.takeOff - 0.17)) / 0.11;
+      final k = (t - (jt.takeOff - 0.17)) / 0.13;
       at(t, mixPose(p, {'footL': (30 * k, 0, 0), 'footR': (30 * k, 0, 0)}));
     },
   );
@@ -909,14 +923,18 @@ Move _bigJump(String id, String label, {required bool forward}) {
     final tuck = _smoothstep(0.12, 0.42, a) * (1 - _smoothstep(0.62, 0.9, a));
     final reach = _smoothstep(0.55, 1.0, a);
     final h = 0.05 + jt.height * up;
+    // (the stride closes on the way down and the feet level out: landing
+    // with a leg still trailing, its toes swung through the floor)
+    final apart = stride * (1 - _smoothstep(0.6, 0.98, a));
+    final point = 30 * (1 - tuck) * (1 - (stride * 0.5) * reach) + 8 * tuck;
     at(jt.takeOff + a * jt.airTime, {
       'lift': (h, 0, 0),
-      'upperLegL': (-88 * tuck - 8 - 38 * stride * (1 - tuck * 0.4), 0, 0),
-      'upperLegR': (-88 * tuck + 6 + 20 * stride * (1 - tuck * 0.5), 0, 0),
-      'lowerLegL': (100 * tuck + 12 * stride * (1 - tuck), 0, 0),
-      'lowerLegR': (104 * tuck + 40 * stride * (1 - tuck), 0, 0),
-      'footL': (30 * (1 - tuck) + 8 * tuck, 0, 0),
-      'footR': (30 * (1 - tuck) + 8 * tuck, 0, 0),
+      'upperLegL': (-88 * tuck - 8 - 38 * apart * (1 - tuck * 0.4), 0, 0),
+      'upperLegR': (-88 * tuck + 6 + 20 * apart * (1 - tuck * 0.5), 0, 0),
+      'lowerLegL': (100 * tuck + 12 * apart * (1 - tuck), 0, 0),
+      'lowerLegR': (104 * tuck + 40 * apart * (1 - tuck), 0, 0),
+      'footL': (point, 0, 0),
+      'footR': (point, 0, 0),
       'spine': (-4 + (14 + lean) * tuck - 6 * reach, 0, 0),
       'chest': (-6 + 10 * tuck, 0, 0),
       'head': (-12 + 14 * reach, 0, 0),

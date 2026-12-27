@@ -461,6 +461,49 @@ void paintShadowHair(Painter p, FacetSpec s) {
   p.rect(0, h * 0.46, w, h, mixColor(skin, c.skinShade, 0.5));
 }
 
+/// Thinning on top: bare scalp over the crown and the forehead (its
+/// shine as a bald head's), short hair round the sides and back from the
+/// temples down, and a few thin strands combed over the top.
+void paintThinningHair(Painter p, FacetSpec s) {
+  final c = s.palette;
+  final w = p.w, h = p.h;
+  final skin = mixColor(c.skin, c.skinShade, 0.12);
+  p.fill(skin);
+  // (Round the head the picture runs back, side, front, side, back; the
+  // cap ends 0.42 down. Bare to the edge over the forehead, the hair's
+  // top edge climbing from the temples round to the back.)
+  double line(double x) {
+    final f = ((x / w) * 12 - 6).abs();
+    if (f < 1.7) return h;
+    if (f < 3.0) return h * (0.42 - (f - 1.7) / 1.3 * 0.27);
+    return h * 0.15;
+  }
+
+  p.shape(0, 0, w, h * 0.46, (x, y) => y >= line(x) - 1.5, c.hair, dither: 0.5);
+  p.shape(0, 0, w, h * 0.46, (x, y) => y >= line(x), c.hair);
+  p.shape(0, 0, w, h * 0.46, (x, y) => y >= line(x) + h * 0.13, c.hairShade);
+  // Combed down: strands of light and shade.
+  for (var x = 1.5; x < w; x += 3) {
+    final y0 = line(x);
+    if (y0 >= h * 0.42) continue;
+    final light = (x / 3).round().isEven;
+    p.rect(
+      x,
+      y0 + 1,
+      x + 1,
+      y0 + h * (light ? 0.1 : 0.16),
+      light ? mixColor(c.hair, c.hairLight, 0.6) : c.hairShade,
+    );
+  }
+  // The crown's shine, and the strands combed over it.
+  final light = mixColor(c.skin, _white, 0.4);
+  p.rect(w * 0.4, h * 0.05, w * 0.6, h * 0.08, light);
+  for (final (x0, x1, y) in [(0.3, 0.7, 0.025), (0.36, 0.66, 0.1)]) {
+    p.rect(w * x0, h * y, w * x1, h * y + 1, c.hair, dither: 0.5);
+  }
+  p.rect(0, h * 0.46, w, h, c.hairShade);
+}
+
 /// The hair pictures that are ropes (locs, braids, twists): what hair
 /// jewellery can go on.
 const _roped = <PartPaint>{

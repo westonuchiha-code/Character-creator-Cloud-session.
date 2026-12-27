@@ -1,17 +1,21 @@
 // The low-poly (PS2 look) figures' legs in the .glb a game gets: kneeling
-// back on the heels the seat rests on the calves and is not sunk in them,
+// back on the heels the seat rests on the calves and is not sunk in them
+// (its underside too, not only its back),
 // and one shin is not inside the other where a step brings them together
 // (`spaceLegs`; without it the kneeling hips are 9 cm from the heels and
 // the man's shins 10 to 11 cm apart, bone to bone, in wide jeans).
 import 'dart:math' as math;
 
 import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 const _kneeling = ['kneel', 'dogeza', 'seizaBow', 'emoGrief'];
 const _stepping = ['emoStrainPucker', 'brooklynB', 'riverBow', 'nodPoint'];
+
+const _hanging = ['idle', 'talk', 'nod', 'eshaku', 'keirei', 'shrug'];
 
 void main() {
   for (final sex in RealisticSex.values) {
@@ -54,7 +58,11 @@ void main() {
             final heel = (at(w, 'footL') + at(w, 'footR')) / 2;
             return (hip - heel).length;
           });
-          expect(gap, greaterThan(0.14), reason: '$id: the seat in the calves');
+          expect(
+            gap,
+            greaterThan(sex == RealisticSex.male ? 0.175 : 0.15),
+            reason: '$id: the seat in the calves',
+          );
         }
         for (final id in _stepping) {
           final gap = least(id, (w) {
@@ -77,4 +85,38 @@ void main() {
       },
     );
   }
+
+  test('a heavy body: the hands hang beside its hips, not in them', () async {
+    final glb = realisticGlbJob((
+      RealisticDesign.dressed(sex: RealisticSex.female)
+          .copyWith(
+            tweaks: BodyTweaks.fromJson(const {
+              'hips': 0.6,
+              'thighs': 0.7,
+              'belly': 1.0,
+              'waist': 0.9,
+              'armWidth': 0.8,
+            }),
+          )
+          .toJson(),
+      _hanging,
+      false,
+      64,
+    ));
+    final file = await loadGltfModel(glb, name: 'heavy');
+    for (final id in _hanging) {
+      file.animations[id]!.apply(0);
+      final w = <String, Matrix4>{};
+      file.node.visit(Matrix4.identity(), (n, m) => w[n.name] = m.clone());
+      final hips = w['hips']!.getTranslation();
+      for (final s in ['L', 'R']) {
+        // (0.24 with the overlap at rest forgiven: the palm in the hip)
+        expect(
+          (w['hand$s']!.getTranslation().x - hips.x).abs(),
+          greaterThan(0.252),
+          reason: '$id: hand$s in the hip',
+        );
+      }
+    }
+  });
 }

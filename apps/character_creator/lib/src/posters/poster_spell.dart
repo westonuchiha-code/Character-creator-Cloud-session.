@@ -165,9 +165,11 @@ class SpellShot {
   }
 }
 
-/// [fx] at [t] seconds, [size] pixels square, cut to its drawn pixels.
+/// [fx] at [t] seconds, its drawing [size] pixels square, cut to its drawn pixels.
 Future<SpellCut> _cut(VfxEffect fx, double t, int size) async {
-  final f = renderFrame(fx, t, size: size);
+  final f = renderFrame(fx, t, size: size, room: true);
+  // (The whole frame: the drawing and the room round it.)
+  size = f.width;
   var x0 = size, y0 = size, x1 = -1, y1 = -1;
   for (var y = 0; y < size; y++) {
     for (var x = 0; x < size; x++) {
@@ -196,8 +198,8 @@ Future<SpellCut> _cut(VfxEffect fx, double t, int size) async {
   }
   return SpellCut(
     await imageFromArgb(px, w, h),
-    ui.Offset(fx.pivotX * size - x0, fx.pivotY * size - y0),
-    fx.billboardMetres * w / size,
+    ui.Offset(fx.framePivotX * size - x0, fx.framePivotY * size - y0),
+    fx.frameMetres * w / size,
   );
 }
 

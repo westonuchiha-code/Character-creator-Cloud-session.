@@ -11,14 +11,22 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const which = String.fromEnvironment('ITEM', defaultValue: 'twolitre+none');
   test('blame', () async {
-    final d = [...everyCombo(), ...gameItemPresets].firstWhere((d) => d.name == which);
+    final d = [
+      ...everyCombo(),
+      ...gameItemPresets,
+    ].firstWhere((d) => d.name == which);
     final v = await buildItemNode(d);
     final scene = Scene(sky: 0xFF000000)..root.add(v.root);
     final pairs = <String, int>{};
-    final r = flushCheck(d.name, scene, subject: v.root, blame: (s, n) {
-      final k = '${s.node.name} over ${n.node.name}';
-      pairs[k] = (pairs[k] ?? 0) + 1;
-    });
+    final r = flushCheck(
+      d.name,
+      scene,
+      subject: v.root,
+      blame: (s, n) {
+        final k = '${s.node.name} over ${n.node.name}';
+        pairs[k] = (pairs[k] ?? 0) + 1;
+      },
+    );
     // ignore: avoid_print
     print('$r');
     // ignore: avoid_print

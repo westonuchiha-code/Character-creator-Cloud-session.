@@ -774,11 +774,14 @@ class _RowPanelState extends State<RowPanel> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                title.toUpperCase(),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Cc.head(widget.compact ? 16 : 22, color: Cc.amber),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  title.toUpperCase(),
+                  maxLines: 1,
+                  style: Cc.head(widget.compact ? 16 : 22, color: Cc.amber),
+                ),
               ),
               if (under != null)
                 Text(under, maxLines: 1, style: Cc.small(13, color: Cc.text)),
@@ -873,9 +876,30 @@ class _RowPanelState extends State<RowPanel> {
             },
           ),
         ),
+        if (r is ChoiceRow && at < n)
+          if (_saidOf(r.choices[at]) case final said?)
+            Container(
+              key: const Key('gridNote'),
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 2),
+              decoration: const BoxDecoration(
+                border: Border(top: BorderSide(color: Cc.line)),
+              ),
+              child: Text(
+                said,
+                style: Cc.small(widget.compact ? 14 : 16, color: Cc.text),
+              ),
+            ),
       ],
     );
   }
+
+  /// What a small tile has no room for, said under the grid (a finger or
+  /// a controller has no tooltip): why a choice is greyed out, or a long
+  /// name (null: the tile says it all).
+  String? _saidOf(Choice c) => switch (c.note) {
+    final note? => '${c.label}: $note',
+    null => c.label.length > (widget.compact ? 22 : 40) ? c.label : null,
+  };
 
   Widget _picker(PickerLayer l, ColourRow r) {
     final rows = nav.pickerRows(l, r);
@@ -1112,11 +1136,15 @@ class RowTile extends StatelessWidget {
       builder: (context, box) {
         // A narrow panel (the Retroid's): the name over the controls.
         final stacked = box.maxWidth < 330;
+        // (Beside the controls a long name has three smaller lines.)
+        final long = !stacked && r.label.length > 24;
         final label = Text(
           r.label,
-          maxLines: stacked ? 1 : 2,
+          maxLines: stacked ? 1 : (long ? 3 : 2),
           overflow: TextOverflow.ellipsis,
-          style: labelStyle,
+          style: long
+              ? labelStyle.copyWith(fontSize: compact ? 13 : 16, height: 1.1)
+              : labelStyle,
         );
         if (stacked) {
           return Padding(
@@ -1124,7 +1152,15 @@ class RowTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                GestureDetector(onTap: onPoint, child: label),
+                GestureDetector(
+                  onTap: onPoint,
+                  // (A long name a little smaller, not cut off.)
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: label,
+                  ),
+                ),
                 const SizedBox(height: 1),
                 // (Finger sized for fingers; with a controller the rows
                 // are shorter, so more of them show.)
@@ -1485,19 +1521,27 @@ class _ChoiceTile extends StatelessWidget {
         : Cc.line;
     final small = width < 110;
     final note = choice.note;
+    final words = note == null ? choice.label : '${choice.label}\n$note';
+    final ink = sel
+        ? Cc.ink
+        : note != null
+        ? Cc.dim
+        : Cc.text;
+    // (Under a picture there is one height for the name: a long one is set
+    // smaller, so two things never read as the same "Handheld game...".
+    // A card without a picture grows with its name.)
+    final (points, lines) = picture
+        ? cardNameSize(context, words, width - 2 * 3 - 2 * 3, small)
+        : (small ? 13.0 : 16.0, 4);
     final label = Text(
-      note == null ? choice.label : '${choice.label}\n$note',
-      maxLines: 2,
+      words,
+      maxLines: lines,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
       style: Cc.label(
-        small ? 13 : 16,
-        color: sel
-            ? Cc.ink
-            : note != null
-            ? Cc.dim
-            : Cc.text,
-      ).copyWith(height: 1.05),
+        points,
+        color: ink,
+      ).copyWith(height: cardNameSpacing(lines)),
     );
     final tile = SizedBox(
       width: width,
@@ -1733,3 +1777,40 @@ class PadHelp extends StatelessWidget {
     );
   }
 }
+
+/// The size of letters, and the lines, that show [words] whole in
+/// [room] under a card's picture: as big as they can be.
+(double, int) cardNameSize(
+  BuildContext context,
+  String words,
+  double room,
+  bool small,
+) {
+  final sizes = small
+      ? const [(13.0, 2), (12.0, 2), (11.0, 2), (10.0, 3), (9.0, 3)]
+      : const [(16.0, 2), (14.0, 2), (12.0, 3)];
+  final painter = TextPainter(
+    textDirection: TextDirection.ltr,
+    textScaler: MediaQuery.textScalerOf(context),
+  );
+  var best = sizes.last;
+  for (final (points, lines) in sizes) {
+    painter
+      ..text = TextSpan(
+        text: words,
+        style: DefaultTextStyle.of(context).style
+            .merge(Cc.label(points).copyWith(height: 1.05)),
+      )
+      ..maxLines = lines
+      ..layout(maxWidth: room);
+    if (!painter.didExceedMaxLines) {
+      best = (points, lines);
+      break;
+    }
+  }
+  painter.dispose();
+  return best;
+}
+
+/// How far apart a card's lines are set (three stand closer).
+double cardNameSpacing(int lines) => lines == 3 ? 1.0 : 1.05;

@@ -14,21 +14,28 @@ void main() {
   const given = bool.hasEnvironment('FRAME');
   test('fx export', () {
     for (final fx in vfxLibrary) {
-      final png = exportEffect(fx, out, frameSize: given ? frame : null);
+      final png = exportEffect(fx, out, drawnSize: given ? frame : null);
       expect(png.lengthSync(), greaterThan(0));
     }
     for (final fx in smokeVariants().where((f) => f.tint != 0xFFFFFFFF)) {
-      expect(exportEffect(fx, out, frameSize: frame).lengthSync(), greaterThan(0));
+      expect(
+        exportEffect(fx, out, drawnSize: frame).lengthSync(),
+        greaterThan(0),
+      );
     }
     File('$out/smoke.png').writeAsBytesSync(
-        encodePng(contactSheet(smokeVariants(), frameSize: frame)));
+      encodePng(contactSheet(smokeVariants(), frameSize: frame)),
+    );
     exportEmotes(out);
-    File('$out/fx.png').writeAsBytesSync(
-        encodePng(contactSheet(vfxLibrary, frameSize: frame)));
-    File('$out/spells.png').writeAsBytesSync(
-        encodePng(contactSheet(spellEffects, frameSize: frame)));
+    File(
+      '$out/fx.png',
+    ).writeAsBytesSync(encodePng(contactSheet(vfxLibrary, frameSize: frame)));
+    File(
+      '$out/spells.png',
+    ).writeAsBytesSync(encodePng(contactSheet(spellEffects, frameSize: frame)));
     File('$out/status.png').writeAsBytesSync(
-        encodePng(contactSheet(statusEffects, frameSize: frame)));
+      encodePng(contactSheet(statusEffects, frameSize: frame)),
+    );
     File('$out/emotes.png').writeAsBytesSync(encodePng(emoteContactSheet()));
   });
 }

@@ -1248,6 +1248,61 @@ final List<FacetPart> builtinParts = [
       }),
     ],
   ),
+  // Older heads.
+  const HairPart(
+    id: 'thinningTop',
+    label: 'Thinning on top',
+    build: buildThinningHair,
+    paintHair: paintThinningHair,
+    hairline: 1.1,
+    fringeShadow: 1.1,
+    sideHair: 0.56,
+    colorways: [
+      Colorway('Steel grey', {ColorChannel.hair: 0xFF8E9098}),
+      Colorway('Snow white', {
+        ColorChannel.hair: 0xFFEEECE6,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+      }),
+      Colorway('Boot polish', {ColorChannel.hair: 0xFF2A2226}),
+    ],
+  ),
+  const HairPart(
+    id: 'lowBun',
+    label: 'Bun at the back',
+    build: buildLowBunHair,
+    hairline: 0.86,
+    fringeShadow: 0.84,
+    sideHair: 0.46,
+    colorways: [
+      Colorway('Snow white', {
+        ColorChannel.hair: 0xFFEEECE6,
+        ColorChannel.hairLight: 0xFFFFFFFF,
+      }),
+      Colorway('Salt and pepper', {
+        ColorChannel.hair: 0xFF5C5C66,
+        ColorChannel.hairLight: 0xFFE6E6EA,
+      }),
+      Colorway('Cherry cola', {ColorChannel.hair: 0xFF8C1430}),
+    ],
+  ),
+  const HairPart(
+    id: 'setCurls',
+    label: 'Short set curls',
+    build: buildSetCurlsHair,
+    paintHair: paintCoilHair,
+    hairline: 0.85,
+    fringeShadow: 0.8,
+    sideHair: 0.4,
+    sidePaint: false,
+    colorways: [
+      Colorway('Blue rinse', {
+        ColorChannel.hair: 0xFFB4C0EC,
+        ColorChannel.hairLight: 0xFFF0F4FF,
+      }),
+      Colorway('Steel grey', {ColorChannel.hair: 0xFF8E9098}),
+      Colorway('Bubblegum', {ColorChannel.hair: 0xFFFF6EB4}),
+    ],
+  ),
   // Worn in the hair.
   const AccessoryPart(
     id: 'jewels_cuffs',
