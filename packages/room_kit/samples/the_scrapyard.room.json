@@ -1295,7 +1295,7 @@
       "on": null,
       "tags": [],
       "flags": {},
-      "colourway": "rustSky"
+      "colourway": "original"
     },
     {
       "id": "dgGirder1",
@@ -3035,6 +3035,19 @@
         -4.0
       ],
       "fov": 52.0
+    },
+    "closeCamera": {
+      "position": [
+        8.5,
+        3.0,
+        8.0
+      ],
+      "aim": [
+        -1.0,
+        4.6,
+        -9.0
+      ],
+      "fov": 44.0
     },
     "backdrop": "none"
   },

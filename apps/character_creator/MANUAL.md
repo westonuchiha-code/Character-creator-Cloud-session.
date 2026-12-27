@@ -2354,7 +2354,9 @@ gantry crane, tanks and a chimney behind, a press and its conveyor, an
 engine hoist, floodlights at the pad's corners, barricades and cones at the way in, the city behind.
 Its battle set-up has the party's four spots inside the way in and one
 enemy spot across the pad, with 9 m clear round it and a camera that has
-a nine-metre boss whole (the Monster Creator's junkyard ape fits). Wet
+a nine-metre boss whole (the Monster Creator's junkyard ape fits). A second,
+closer camera, low and near the boss, goes out in the export beside it; the
+Battle page looks through the first one and leaves the second as it is. Wet
 after rain; the export carries its dry look too.
 
 **Ready-made battle places: The desert road, The town street, The great
@@ -2762,7 +2764,9 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   under), **Shipping container** (things can stand on it), **Scrap heap,
   big**, **Scrap heap**, **Piles of car panels** and **Stacks of old
   tyres** (a junkyard's, made of the Car Creator's own parts; their three
-  paints are colourways: grape, cobalt, rusted through), **Yard
+  paints are colourways: grape, cobalt, rusted through; the tyres come
+  plain, dusty, or painted: red and white for a track, turquoise, pink and
+  lemon, or grape and lime on black), **Yard
   floodlight** (a strong light on a mast, its beam's pool on the ground
   at night), **Gantry crane** (a car drives under it; a light),
   **Loading dock** (a car drives up its ramp), **Yard wall**, **Concrete

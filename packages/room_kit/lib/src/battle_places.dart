@@ -25,6 +25,7 @@ library;
 import 'dart:math' as math;
 
 import 'catalogue.dart';
+import 'colourways.dart';
 import 'design.dart';
 import 'road_furniture.dart';
 import 'rules.dart';
@@ -93,6 +94,12 @@ class _Setter {
     }
     d = next;
     if (colourway != null) {
+      // (One it does not have would quietly show as its plain look.)
+      final ways = colourwaysOf(roomObjectType(type)!);
+      if (!ways.any((w) => w.id == colourway)) {
+        final m = battlePlacesMissed[d.name] ??= {};
+        m['$type at $x, $z'] = 'no colourway $colourway';
+      }
       d = d.withObject(d.objects.last.copyWith(colourway: () => colourway));
     }
     return true;
@@ -262,7 +269,7 @@ RoomDesign _desertRoad() {
     s.put('sfUtilityPole', -6.5, z, 0, colourway: 'bleached');
   }
   // The stop's yard: a water tank on legs, barrels, tyres, a pallet.
-  s.put('inTank', -13.5, -5.0, 0, colourway: 'rusty');
+  s.put('inTank', -13.5, -5.0, 0, colourway: 'mint');
   for (final (type, x, z, turn) in const [
     ('tkBarrel', -11.0, -14.5, 0),
     ('tkBarrel', -9.4, -13.2, 0),

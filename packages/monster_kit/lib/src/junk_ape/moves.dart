@@ -60,12 +60,19 @@ double junkApeFall(double t) => _ramp(t, 0.7, 2.3);
 /// How long its death is.
 const junkApeKoSeconds = 3.8;
 
-/// One limb of its walk at [u] (0 to 1 round a stride): planted and
-/// sliding back for six tenths, then lifted and swung forward.
-(double, double) _step(double u, double stride, double lift) {
+/// One limb of its walk at [u] (0 to 1 round a stride): planted for
+/// [down] of it (going back under the body as the body goes forward over
+/// it), then lifted and swung forward. It holds the ground at the walk's
+/// speed when [stride] / [down] is the same for every limb.
+(double, double) _step(
+  double u,
+  double stride,
+  double lift, [
+  double down = 0.6,
+]) {
   final x = u - u.floorToDouble();
-  if (x < 0.6) return (stride / 2 - stride * x / 0.6, 0);
-  final k = (x - 0.6) / 0.4;
+  if (x < down) return (stride / 2 - stride * x / down, 0);
+  final k = (x - down) / (1 - down);
   return (-stride / 2 + stride * _ease(k), lift * math.sin(math.pi * k));
 }
 
@@ -492,8 +499,9 @@ final junkApeMoves = <ApeMove>[
       final u = t / _walkSeconds, w = _tau * u;
       final (zl, yl) = _step(u, _walkStride, 0.7);
       final (zr, yr) = _step(u + 0.5, _walkStride, 0.7);
-      final (fzl, fyl) = _step(u + 0.55, _walkStride * 0.8, 0.4);
-      final (fzr, fyr) = _step(u + 0.05, _walkStride * 0.8, 0.4);
+      // (Its feet step shorter than its fists, so they are down for less.)
+      final (fzl, fyl) = _step(u + 0.55, _walkStride * 0.8, 0.4, 0.48);
+      final (fzr, fyr) = _step(u + 0.05, _walkStride * 0.8, 0.4, 0.48);
       return ApePose()
         ..body.setValues(0.14 * math.sin(w), 0.1 * math.cos(2 * w), 0)
         ..bodyRoll = 0.06 * math.sin(w)
@@ -668,7 +676,8 @@ final junkApeMoves = <ApeMove>[
         ..chestRoll = 0.03 * shake
         ..headPitch = 0.6 * fall
         ..headRoll = 0.25 * fall
-        ..jaw = 0.2 + 0.5 * fall
+        // (Shut as a hit leaves it, then loose.)
+        ..jaw = 0.2 * _ramp(t, 0, 0.3) + 0.5 * fall
         ..fistL.setValues(1.3 * fall, 0, -0.6 * fall)
         ..fistR.setValues(-1.3 * fall, 0, -0.2 * fall)
         ..fistYawL = 0.5 * fall
