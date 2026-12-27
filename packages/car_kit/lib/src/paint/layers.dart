@@ -64,6 +64,36 @@ const mudLayer = CarLayer('mud', 'Mud', [
   ),
 ]);
 
+/// Frost, ice and snow, lying where the weather leaves them. (The
+/// windscreen: rimed from its edges in, iced right over, then wiped by the
+/// blades in the snow.)
+const snowLayer = CarLayer('snow', 'Frost and snow', [
+  CarLayerLevel(
+    'frost',
+    'Frosted',
+    'A cold morning: rime on the bonnet and the roof, frost creeping in '
+        'from the edges of the glass',
+  ),
+  CarLayerLevel(
+    'ice',
+    'Iced over',
+    'Ice right across the windscreen and the windows, the panels glazed '
+        'and streaked with it',
+  ),
+  CarLayerLevel(
+    'snow',
+    'Snowed on',
+    'Snow lying on everything that faces up, the windscreen wiped, spray '
+        'frozen on the sills',
+  ),
+  CarLayerLevel(
+    'deep',
+    'Deep snow',
+    'Snow thick on the top and blown up the sides, the windows packed, '
+        'only the wipers\' sweep clear',
+  ),
+]);
+
 /// Bullet holes: patterns, not strengths, each as its gun leaves them.
 /// (Buckshot: nine pellets a shell, spread about an inch a yard. A burst:
 /// an oval, thickest at its middle. A glancing shot: a long hole with a
@@ -112,12 +142,14 @@ final bloodLayer = CarLayer('blood', 'Blood', [
 ]);
 
 /// Every layer, the undermost first: mud, the blood on it (each the
-/// outside's and the inside's), the holes shot through. (The order they are drawn in where two are on at once.)
+/// outside's and the inside's), the snow over them, the holes shot
+/// through. (The order they are drawn in where two are on at once.)
 final carLayers = <CarLayer>[
   mudLayer,
   mudInsideLayer,
   bloodLayer,
   bloodInsideLayer,
+  snowLayer,
   bulletLayer,
 ];
 
@@ -144,6 +176,15 @@ const _mudTones = [
   0xFF4A3424,
   0xFF5E4531,
   0xFF7A5E44, // dried, thin
+];
+
+const _snowTones = [
+  0,
+  0xFF8FA9BC, // clear ice, in shade
+  0xFFB4CAD8, // ice
+  0xFFD2E0E8, // rime, packed snow
+  0xFFEAF1F4, // snow
+  0xFFFCFEFF, // its lit crest, a crystal
 ];
 
 const _hole = 0xFF0C0B0B, _bare = 0xFFC3C6CA, _dent = 0xFF53565A;
@@ -246,6 +287,157 @@ extension on BloodSource {
           tone[l] = _n(arc * 55, 0.5, z * 1.5, 1, 91) > 0.74 ? 4 : 0;
         } else if (ridge) {
           tone[l] = 2;
+        }
+      }
+    }
+    return tone;
+  }
+
+  /// The snow's tone at a point, a level each (0: none). [kind]: what the
+  /// face is, as [_seen] tells it.
+  List<int> _snow(
+    double x,
+    double y,
+    double z,
+    double nx,
+    double ny,
+    double nz,
+    int kind,
+  ) {
+    final up = ((y - _y0) / (_y1 - _y0)).clamp(0.0, 1.0);
+    final glass = kind == 2 || kind == 3, wheel = kind == 4;
+    final tone = [0, 0, 0, 0];
+    // (Nothing falls on the underside; spray only.)
+    final under = ny < -0.5;
+    final broad = _n(x, y, z, 2.3, 131), lump = _n(x, y, z, 7, 132);
+    final grain = _n(x, y, z, 42, 133);
+    // (A texel's own chance: rime is a scatter of crystals.)
+    final spark = _h(
+      (x * 130).floor(),
+      (y * 130).floor(),
+      (z * 130).floor(),
+      134,
+    );
+    // Needles: thin ridges, each patch of them lying its own way.
+    double needle(double f, int k) {
+      final way = 2 * math.pi * _n(x, y, z, 5, k);
+      final a = nz.abs() > 0.55 ? x : z;
+      final b = ny.abs() > 0.8 ? x : y;
+      final t = a * math.cos(way) + b * math.sin(way);
+      final l = b * math.cos(way) - a * math.sin(way);
+      return 1 - 2 * (_n(t * f, l * f * 0.16, 0.5, 1, k + 1) - 0.5).abs();
+    }
+
+    final fern = math.max(needle(60, 135), needle(95, 138));
+
+    // Frost: how much of it, 0..1.
+    double rime;
+    if (kind == 2 && _screen != null) {
+      final (sx0, sx1, sy0, sy1, sz0, sz1) = _screen!;
+      final h = ((y - sy0) / math.max(sy1 - sy0, 1e-3)).clamp(0.0, 1.0);
+      final w = ((z - sz0) / math.max(sz1 - sz0, 1e-3)).clamp(0.0, 1.0);
+      final edge = math.min(math.min(h, 1 - h) * 0.6, math.min(w, 1 - w));
+      rime = 1.05 - edge * 5.5 + 0.5 * (lump - 0.5);
+    } else if (glass) {
+      rime = 0.45 + 1.1 * (broad - 0.5) + 0.5 * (lump - 0.5);
+    } else if (under || wheel) {
+      rime = wheel ? 0.12 : 0;
+    } else {
+      rime = (ny > 0.55 ? 0.62 : 0.10 + 0.22 * up) + 0.5 * (broad - 0.5);
+    }
+    if (glass) {
+      if (rime > 0.85 || (rime > 0.1 && fern > 1.18 - 0.42 * rime)) {
+        tone[0] = fern > 0.93 ? 5 : (grain > 0.5 ? 4 : 3);
+      }
+    } else {
+      // (In clusters, a few crystals loose between them.)
+      final fine = 0.62 * grain + 0.38 * spark;
+      if (fine < 0.12 + 0.52 * rime) {
+        tone[0] = spark < 0.12 ? 5 : (fine < 0.26 ? 4 : 3);
+      }
+    }
+
+    // Ice: over the glass altogether, in sheets and runs on the panels.
+    if (glass) {
+      tone[1] = fern > 0.95
+          ? 5
+          : lump + 0.4 * grain > 0.86
+          ? 4
+          : lump + 0.4 * grain > 0.52
+          ? 3
+          : 2;
+      // (Clearer patches, never a hole through.)
+      if (broad < 0.33 && fern < 0.8) tone[1] = 1;
+    } else if (!under) {
+      final double sheet;
+      if (wheel) {
+        sheet = 0.45 * lump + 0.25 * grain;
+      } else if (ny > 0.55) {
+        sheet = 0.55 * broad + 0.45 * lump + 0.22;
+      } else {
+        // (Run down an upright panel from its top edge.)
+        final run = _n(x, y * 0.07, z, 26, 141);
+        sheet = 0.34 * broad + 0.66 * run + 0.10 * up;
+      }
+      if (sheet > 0.5) {
+        tone[1] = fern > 0.95
+            ? 5
+            : sheet > 0.74
+            ? 3
+            : sheet > 0.6
+            ? 2
+            : 1;
+      } else if (spark < rime * 0.6) {
+        tone[1] = 3;
+      }
+    }
+
+    // Snow: on what faces up, drifted up the rest, thrown up round the
+    // wheels and along the sills and frozen there.
+    var spray = 0.0;
+    if (!glass) {
+      spray = math.pow(1 - up, 2.2).toDouble() * 0.55;
+      for (final (wx, wy, wz, r, _) in _wheels) {
+        if (z * wz < 0) continue;
+        final dx = x - wx, dy = y - wy;
+        final d = math.sqrt(dx * dx + dy * dy);
+        spray = math.max(spray, 0.75 * (1 - (d - r) / (r * 2.2)).clamp(0, 1));
+      }
+      if (under) spray *= 0.55;
+      // (Packed into a wheel here and there; it turns, so no way is up.)
+      if (wheel) spray = 0.52;
+    }
+    // (Lying: a slope sheds it, a flat holds it.)
+    final lie = wheel ? 0.0 : ((ny - 0.28) / 0.45).clamp(0.0, 1.0).toDouble();
+    final soft = 0.5 * broad + 0.35 * lump + 0.15 * grain;
+    for (final (l, much, drift) in const [(2, 0.72, 0.10), (3, 1.15, 0.46)]) {
+      var e = math.max(lie * much, spray * (l == 2 ? 0.8 : 1.05));
+      if (!wheel && !under) {
+        e = math.max(e, drift * (0.55 + 0.75 * up));
+        if (glass) e = math.max(e, l == 2 ? 0.34 : 0.72);
+      }
+      final over = e - soft;
+      if (over > 0) {
+        tone[l] = over < 0.035
+            ? 2
+            : over < 0.09
+            ? 3
+            : grain > 0.72 || (lie > 0.5 && lump > 0.62)
+            ? 5
+            : lump < 0.3
+            ? 3
+            : 4;
+      } else if (glass && fern > 0.9 && over > -0.3) {
+        tone[l] = 3;
+      }
+    }
+    if (kind == 2) {
+      final (wiped, ridge, arc) = _sweep(x, y, z);
+      for (var l = 2; l < 4; l++) {
+        if (wiped) {
+          tone[l] = _n(arc * 55, 0.5, z * 1.5, 1, 142) > 0.78 ? 2 : 0;
+        } else if (ridge) {
+          tone[l] = 5;
         }
       }
     }

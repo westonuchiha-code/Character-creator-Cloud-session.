@@ -576,14 +576,15 @@ final List<CarCategory> carCategories = [
         'wheel',
         (c) => [_allTyres(c), for (final w in tyreWheels) _tyre(c, w)],
       ),
-      // (On the outside, over everything: blood, mud, bullet holes. One of
+      // (On the outside, over everything: blood, mud, snow, bullet holes. One of
       // each can be on at once.)
       CarPage(
-        'Blood, mud & bullets',
+        'Blood, mud & snow',
         'full',
         (c) => [
           ?_slot(c, 'blood', 'full'),
           ?_slot(c, 'mud', 'full'),
+          ?_slot(c, 'snow', 'full'),
           ?_slot(c, 'bullets', 'full'),
         ],
       ),

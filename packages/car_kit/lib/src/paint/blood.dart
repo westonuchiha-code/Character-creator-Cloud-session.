@@ -372,25 +372,23 @@ class BloodSource {
   /// (one behind the other as seen from under the car) the outer one's is
   /// kept; a piece as built always before a damaged or worn version of
   /// one, so a file that carries every stage is painted just as the car
-  /// alone is.
-  (Float64List, Uint8List) _seen(Iterable<CarPiece> pieces, int n, int half) {
+  /// alone is. [outward]: before either of those, a face that looks away
+  /// from the car's middle is kept over one that looks in (a roof over the
+  /// lining under it), for what lies by the way a face looks.
+  (Float64List, Uint8List) _seen(
+    Iterable<CarPiece> pieces,
+    int n,
+    int half, {
+    bool outward = false,
+  }) {
     final far = Float32List(n * n);
     final won = Float64List(n * n * 6);
     final kind = Uint8List(n * n);
+    final rank = Uint8List(n * n);
     final cx = (_x0 + _x1) / 2, cy = _y0 - 0.4 * (_y1 - _y0);
+    final shelf = _y0 + 0.4 * (_y1 - _y0);
     bool built(CarPiece p) => p.stage == 0 && p.wear == 0 && p.base == null;
-    final byBuilt = [
-      ...pieces.where(built),
-      null,
-      ...pieces.where((p) => !built(p)),
-    ];
-    for (final p in byBuilt) {
-      if (p == null) {
-        for (var i = 0; i < n * n; i++) {
-          if (kind[i] != 0) far[i] = double.infinity;
-        }
-        continue;
-      }
+    for (final p in pieces) {
       if (!takesLayers(p)) continue;
       final is_ = p.name.startsWith('glass.windscreen')
           ? 2
@@ -403,6 +401,7 @@ class BloodSource {
           : 1;
       final m = p.mesh;
       final uv = uvs(p);
+      final asBuilt = built(p) ? 1 : 0;
       for (var t = 0; t + 2 < m.indices.length; t += 3) {
         final ia = m.indices[t], ib = m.indices[t + 1], ic = m.indices[t + 2];
         // (A face is all in one half: its corners are its own.)
@@ -454,7 +453,16 @@ class BloodSource {
             final dx = qx - cx, dy = qy - cy;
             final dist = dx * dx + dy * dy + qz * qz;
             final i = y * n + x;
-            if (dist <= far[i]) continue;
+            // (And a top before the upright panel past its edge: snow
+            // lies on the one, not the other.)
+            final int k;
+            if (outward && nx * dx + ny * dy + nz * qz > 0) {
+              k = 3 + 2 * asBuilt + (ny > 0.5 && qy > shelf ? 1 : 0);
+            } else {
+              k = 1 + asBuilt;
+            }
+            if (k < rank[i] || (k == rank[i] && dist <= far[i])) continue;
+            rank[i] = k;
             far[i] = dist;
             won[i * 6] = qx;
             won[i * 6 + 1] = qy;
@@ -481,7 +489,7 @@ class BloodSource {
       _insidePages(pieces, of, out);
       return out;
     }
-    final (won, kind) = _seen(pieces, n, 0);
+    final (won, kind) = _seen(pieces, n, 0, outward: of == snowLayer);
     final shots = of == bulletLayer ? _allShots() : null;
     for (var i = 0; i < n * n; i++) {
       if (kind[i] == 0) continue;
@@ -500,6 +508,11 @@ class BloodSource {
         final got = _mud(x, y, z, nx, ny, nz, screen);
         for (var l = 0; l < out.length; l++) {
           out[l][at] = _mudTones[got[l]];
+        }
+      } else if (of == snowLayer) {
+        final got = _snow(x, y, z, nx, ny, nz, kind[i]);
+        for (var l = 0; l < out.length; l++) {
+          out[l][at] = _snowTones[got[l]];
         }
       } else {
         final got = _blood(x, y, z, nx, ny, nz, screen);

@@ -309,6 +309,7 @@ abstract final class CarKit {
     bedTopSlot,
     ...shellSlots,
     mudSlot,
+    snowSlot,
     bloodSlot,
     bulletSlot,
     ...insideSlots,
@@ -834,6 +835,18 @@ abstract final class CarKit {
     [
       const CarOption('none', 'None', note: 'Clean'),
       for (final l in mudLayer.levels) CarOption(l.id, l.label, note: l.note),
+    ],
+    area: 'livery',
+    keep: true,
+  );
+
+  /// Frost, ice and snow (paint/layers.dart). A shuffle leaves it off.
+  static final snowSlot = CarSlot(
+    snowLayer.id,
+    snowLayer.label,
+    [
+      const CarOption('none', 'None', note: 'Clean'),
+      for (final l in snowLayer.levels) CarOption(l.id, l.label, note: l.note),
     ],
     area: 'livery',
     keep: true,

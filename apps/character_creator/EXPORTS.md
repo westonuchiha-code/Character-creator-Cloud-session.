@@ -2885,12 +2885,12 @@ back or side; KIT=true; FILE=true for the file read back).
 
 The ground's side of it, bloody tyre marks, is under Skid marks.
 
-### Cars: Mud and bullet holes
+### Cars: Mud, snow and bullet holes
 
 Laid exactly as the blood is (above): pictures over the outside of the
 car by the same `TEXCOORD_1`, on every body, every part and every damage
 stage (`packages/car_kit/lib/src/paint/layers.dart`). **Every file
-carries every level of both**, whatever the design shows.
+carries every level of each**, whatever the design shows.
 
 | `extras` | Levels | Pictures |
 |---|---|---|
@@ -2898,20 +2898,34 @@ carries every level of both**, whatever the design shows.
 | `mudInside` | `boots`, `tracked` (Cars: Blood and mud inside) | 1024x512 |
 | `blood` | see above | 1024x512 |
 | `bloodInside` | `spots`, `splattered`, `soaked` (Cars: Blood and mud inside) | 1024x512 |
+| `snow` | `frost`, `ice`, `snow`, `deep` | 1024x512 |
 | `bullets` | `stray`, `bursts`, `raked`, `buckshot`, `cannon`, `riddled` | 2048x1024 |
 
 Each has the fields `extras.blood` has (`level`, `levels` with each one's
 `label`, `note`, `image`, `texture`, `material`, then `switchable`,
 `texCoord`, `size`, `filter`, `blend`, `clearUv`) and `order`: where two are
-on at once, draw them in that order (mud, blood on it, holes through
-both), and `inside` (true: it is on the inside of the car). A picture is named `<layer> <level>` (`mud caked`,
+on at once, draw them in that order (mud, blood on it, snow over both, holes
+through all), and `inside` (true: it is on the inside of the car). A picture is named `<layer> <level>` (`mud caked`,
 `bullets raked`), and so is its material. The design keeps its choices in
-its `mud` and `bullets` parts; a shuffle of everything leaves them alone.
+its `mud`, `snow` and `bullets` parts; a shuffle of everything leaves them alone.
 
 - **Mud** comes off the wheels: behind them, along the sills, up the
   tail, thinning with height, the windscreen wiped from `medium`. Caked
   reaches every part that takes damage. Another mud (red clay, grey
   silt): tint the picture (it is plain browns); drier mud: tint it paler.
+- **Snow** lies where the weather leaves it. `frost`: rime on what faces
+  up and in from the edges of the glass. `ice`: ice right across the
+  windscreen and every window, runs of it down the panels. `snow`: snow on
+  the bonnet, the roof and the bed, packed round the wheel arches, the
+  windscreen wiped. `deep`: thick on top, blown up the sides, the side
+  windows packed. Any order works: a car left out goes `frost`, `ice`,
+  `snow`, `deep`; a driver who clears the glass gets it by leaving the
+  picture off the `glass.*` meshes. The texels are cut out, so to fade it
+  as it melts, step the level down or raise the alpha cut over a blurred
+  copy; tinted grey it is slush. It is a picture, 1 mm off the panel: it
+  adds no thickness. The car's underside shares the roof's place in every
+  layer's picture, so it shows the roof's snow: leave the layer off the
+  `chassis.*` meshes if a car lands on its roof.
 - **Bullet holes** are patterns, not strengths: `stray` (a few single
   shots), `bursts` (ovals, thickest at the middle), `raked` (a line of
   long glancing holes, each with the crease leading into it), `buckshot`
@@ -2931,9 +2945,10 @@ stacked into one picture and drawn once).
 Checked by `packages/car_kit/test/layers_test.dart` on every body, plain
 and kitted: the file read back has every level's picture at its size,
 mud caked is on every damage part at every stage, every pattern of holes
-is on both sides, the nose and the tail, none on the wheels, and the
-three together are drawn as the creator draws them. Review sheets:
-`packages/car_kit/tool/blood_sheet_test.dart` (LAYER=mud or bullets).
+is on both sides, the nose and the tail, none on the wheels, the ice
+covers the windscreen and the snow the tops far more than the sides, and
+several together are drawn as the creator draws them. Review sheets:
+`packages/car_kit/tool/blood_sheet_test.dart` (LAYER=mud, snow or bullets).
 
 ### Cars: Blood and mud inside
 
@@ -3502,6 +3517,15 @@ as bodies of their own (master list 10l; `breakOff.how` says it in short):
 | `out` | a unit vector, out from the car's middle and up: the way it flies when torn off (how fast and its spin are the game's) |
 | `debris` | `glass` (lamps, mirrors), `plastic` (bumpers) or `metal`: vfx_kit's `debrisRig(debris)` |
 | `impact` | where it tears off: a racing seat (its centre, `z` out of the car) for that debris rig |
+
+**Fading a broken piece away** takes one number, not several versions in
+the file: when a piece has lain long enough, copy its materials, set them
+to blend (`alphaMode` BLEND in glTF words) and run the alpha of
+`baseColorFactor` from 1 to 0, then delete the piece. Fade what lies over
+it (blood, mud, snow, bullet holes) by the same number. Copy the materials
+first: the car still wears the same ones. The same goes for weapons and
+armour knocked off, and for any other thing in these files. How long a
+piece lies, and how fast it goes, is the game's.
 
 The pieces come from the damage stages in the file: with **Damage stages
 in .glb** off, a car has only its wheels to throw (the parts' wrecked
