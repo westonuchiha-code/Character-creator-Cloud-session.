@@ -2838,7 +2838,7 @@ alpha as its mask). One level for the whole car is the plain case; a
 game that wants a bloody bonnet or roof on a clean car sets the picture
 on that part's meshes alone (`allOver` or `drenched`: they have blood on
 whichever part it picks). In this repo: `CarGlbSwitches.loadLayers()` once,
-then `setBlood(BloodLevel.heavy)` (it draws the bloody faces again 1.2 mm
+then `setBlood(BloodLevel.heavy)` (it draws the bloody faces again 1 mm
 off each mesh along its normals, under the mesh's own node, so they open,
 hide and come off with it; an engine with a depth buffer can lay them
 flush with a depth offset instead).

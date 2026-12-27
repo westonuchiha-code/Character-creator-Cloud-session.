@@ -1132,6 +1132,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   final wheels = <Node>[];
   final axles = <Vector3>[];
   final steered = <(Node, Vector3, Vector3)>[];
+  final ways = blood == null ? null : LayerWays.of(model.pieces);
   for (final p in model.pieces) {
     final mover = model.movers.where((m) => m.id == p.mover).firstOrNull;
     final n = (movers[p.mover] ?? root).add(
@@ -1167,7 +1168,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     named[p.name] = n;
     if (blood != null) {
       final (page, side) = model.overPage!;
-      if (model.bloodSource?.overlay(p, page, side) case final over?) {
+      if (model.bloodSource?.overlay(p, page, side, ways) case final over?) {
         // (Its blood: the same faces again just over it, under its node,
         // so it moves, turns and hides with it.)
         n.add(
