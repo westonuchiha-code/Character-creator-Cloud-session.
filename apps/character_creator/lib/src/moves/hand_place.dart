@@ -2222,14 +2222,15 @@ void _energy(
           // (moved only where that clearly helps, not for a hair's breadth
           // of one contact against another; and two hands round one ball
           // go together, so what frees one arm can push the other in:
-          // they move only to a place that is clear)
+          // they move only to a place that is clear, or as good as at the
+          // hip; the palms of a thrust stay together)
           final to = spread(best);
           final left = sits(i, [
             for (var k = 0; k < used.length; k++)
               (moved(to, k), Vector3.zero(), to[k * 4 + 3]),
           ]).take(4).reduce(math.max);
           if (cost(best) > 0.75 * cost(none)) return none;
-          return mode == 'both' && left > 0 ? none : to;
+          return mode == 'both' && left > (out > 0.5 ? 0 : 0.03) ? none : to;
         }(),
   ];
   (int, double) spanAt(double t) {

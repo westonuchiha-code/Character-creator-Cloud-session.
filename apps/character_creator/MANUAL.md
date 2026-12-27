@@ -648,9 +648,9 @@ character: they only change how it is shown.*
   right hand), *out of the chest* (gathered in a crouch) and *out of the
   mouth* (a breath drawn in, then out). The hands are put where they
   belong on every body and size, and go from the hip to the thrust round
-  the front of the body, clear of the face and the thighs. (In a thick
-  coat or jacket the left arm still sinks into the chest at the hip:
-  marked in the file.) The stage shows the body's move only;
+  the front of the body, clear of the face and the thighs. The body winds
+  towards the ball at its right hip. (On a small thick figure the left
+  arm still sinks a little into the chest there: marked in the file.) The stage shows the body's move only;
   the glowing effects themselves are separate files a game plays with
   it: the gathering glow, a ball, a flaming ball, three beams (thin,
   medium, the big wave) and three bursts for where it lands, in seven

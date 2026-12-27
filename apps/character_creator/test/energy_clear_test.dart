@@ -5,6 +5,9 @@
 //    body, never up over the head and down through the face (they did,
 //    50 to 164 mm deep, while the arms had no key on the way between);
 //  * a hand cupped at the hip stays out of the thigh;
+//  * the body winds towards the ball at its right hip, so the left arm
+//    gets there in front of the chest: clear of it on the realistic
+//    bodies (it went 12 to 16 cm through it, wound the other way);
 //  * what a move leaves off in, the next takes up: the charge, the
 //    thrust, the hold and the recoil run on from each other.
 import 'dart:typed_data';
@@ -90,12 +93,15 @@ void main() {
         final c = back.animations[id]!;
         final frames = (c.duration * 60).round();
         var head = 0.0, leg = 0.0, headAt = 0.0, legAt = 0.0;
+        var chest = 0.0, chestAt = 0.0;
         for (var i = 0; i <= frames; i++) {
           final t = c.duration * i / frames - (i == frames ? 1e-5 : 0);
           c.apply(t);
           final hits = body.measure();
           final h = hits[kinds.indexOf('armHead')].depth;
           final l = hits[kinds.indexOf('armLeg')].depth;
+          final b = hits[kinds.indexOf('armTrunk')].depth;
+          if (b > chest) (chest, chestAt) = (b, t);
           if (h > head) (head, headAt) = (h, t);
           if (l > leg) (leg, legAt) = (l, t);
         }
@@ -103,6 +109,12 @@ void main() {
         // its head is wide)
         expect(head, lessThan(0.032), reason: '$id: in the head at $headAt');
         expect(leg, lessThan(0.018), reason: '$id: in a thigh at $legAt');
+        // (the base set's thick clothes and big hands leave some)
+        expect(
+          chest,
+          lessThan(name.startsWith('realistic') ? 0.005 : 0.095),
+          reason: '$id: in the trunk at $chestAt',
+        );
       }
       for (final (a, b) in const [
         ('energyCharge', 'energyFire'),
