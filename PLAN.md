@@ -759,6 +759,13 @@ Hot Hatch and Kei Truck; springs, wheels, lights and effects only, nothing bends
 
 **Owner, verbatim (2026-12-27, about the six):** "All of the gifs look good I would like more of them like for every emotion and every status effect"
 
+**Owner, verbatim (about all of them):** "Most of these feel really good I just have a few notes."
+- **Blinded:** "The blinding one or blinded one the fog should be more like on the windshield and less on the hood, like the fog is blocking the windshield so you're blinded kind of thing."
+- **Hastened:** "The hastened animation is all right I like the personality but the arrows are a little Annoying and I feel like it should be like doing a burnout or a donut or something you know we even have like tire skid marks and stuff we could use I just feel like you know if you think of like a hyperactive car like I like the personality you have it have already keep that but just also have it kind of like you know doing a burnout in place or doing a little mini donut or something like it's hyperactive and it can't stay still."
+- **Stronger:** "Be stronger animation is good but I feel like for stronger in relation to cars it should feel more like it's like hyper revving up the engine like it's like shaking and you know like it's revving up for like a race like it's overpowered overcharged using turbo or something you know what I mean?"
+- **Healing:** "For the healing animation I'm wondering if we could like I know we have windshield wipers so I'm wondering if we could have like a little water spray up from the hood and then the windshield wipers wipe it away like it's cleaning its windshield, like if you if you do what you already have but then add that in somewhere as like a flourish to the animation I think that could be really cool."
+- **Burning:** "I also think it would be cool for the burning animation to have a little bit of fire on the interior as well like it's burning on the inside maybe with a tiny bit of smoke thrown in I wouldn't overdo it but I think that there's something there."
+
 **Made 2026-12-27, sent to the owner:** a GIF for each of the characters' other moods and each status effect the suite has (`packages/car_kit/tool/car_moods_more.dart`, spread over all nine cars, pop-up lamps for eyes). Only GIFs so far: nothing is in the Car Creator or its files. For step 4 the cars need: each pop-up lamp on its own lid (a wink; now both share one), the body moving on its springs with each wheel stopped at its arch, and emote bubbles, tears, blush and colour as effects a game switches on.
 
 ## Lift or lower a vehicle (owner, 2026-12-27; goes with Cars with feelings)
