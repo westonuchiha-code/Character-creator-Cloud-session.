@@ -256,3 +256,8 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-27 | The mop staff's strands are drawn in the wrong order from some sides | Old men and women | Open | |
 | 12-27 | Skateboard ollie (rideOllie_b51): a shin 68 mm under the floor on the shortest | Old men and women | Open, only that body | A fit marker |
 | 12-27 | One arm snaps in a frame or two: energyHand and energyFinger on the Mini frame, throwWindup on its small and big sizes, hammer and sweep at the sliders' ends (clip_smooth_test stays red for them) | Main | Open | Smooth single thrown-out keys in one place, after the arms are spaced |
+| 12-27 | Throwing something from the roadster, a tall Kei's arm goes 40 mm through the roof (one size, one car) | Main | Open | `driver_moves_export_test` stays red for it |
+| 12-27 | Kneeling in baggy jeans on the small and middle Small frame stretches one edge of the cloth over 4 times for a frame | Main | Open, small | `cloth_moves_test` stays red for it |
+| 12-27 | A long skirt stands a little further off a seat on the heels than the limit (Small frame, seizaBow); the owner chose that pose | Main | Left as it is | `manners_moves_test` |
+| 12-27 | Greaves come out of the knees of baggy trousers, and a few tops through a deep bend | Main | Marked: the clash list is written again from all eleven bodies | `equip_fit_test` with OUT writes the list |
+| 12-27 | The scrapyard's six wrecks were older than the cars they are made from | Main | Fixed on merge-next: written again | `room_car_test` says when to run `yard_wrecks_test` |

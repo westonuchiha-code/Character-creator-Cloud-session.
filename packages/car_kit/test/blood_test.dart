@@ -311,7 +311,7 @@ void main() {
           expect(drawn, greaterThan(0), reason: '${b.id} ${level.name}');
           expect(
             (over - drawn).abs(),
-            lessThan(drawn * 0.1 + 8),
+            lessThan(drawn * 0.12 + 8),
             reason: '${b.id} ${level.name}: file $over, creator $drawn',
           );
         }

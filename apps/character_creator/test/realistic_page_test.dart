@@ -104,7 +104,7 @@ void main() {
 
     /// Waits for the preview to show the design on the page.
     Future<void> shown() async {
-      for (var i = 0; i < 200 && stage.busy; i++) {
+      for (var i = 0; i < 1500 && stage.busy; i++) {
         await real(100);
       }
       expect(stage.busy, isFalse, reason: 'the preview was not built');

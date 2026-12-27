@@ -102,16 +102,8 @@ class _Vehicles extends EveryOption<VehicleDesign> {
   Map<String, (String, bool Function(Map<String, Object?>))> get previews =>
       const {};
 
-  // (Not lost on the way out: the creator does not draw one there either.
-  // The row is shown on every closed body, vehicle_kit's `_hasRoof`; the
-  // model only takes one on a flat roof, `takesRoofRack`.)
   @override
-  Map<String, String> get dataOnly => {
-    if (slot.id == 'body' && const {'bug', 'pod'}.contains(base.id))
-      'part:rack':
-          '`markers`: a round roof carries no rack, `rackNeedsFlatRoof` '
-          'says so and names the one chosen',
-  };
+  Map<String, String> get dataOnly => const {};
 
   @override
   Map<String, String> get missing => const {};

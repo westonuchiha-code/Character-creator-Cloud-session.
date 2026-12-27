@@ -263,11 +263,12 @@ void main() {
           // red front lamps (two lamps and their lit looks, about 14 kB,
           // their lenses' hidden backs left out), air horns on the dash,
           // the long tail and the teardrop windows: 1080000 to 1105000.
+          // Its lamps each say what light they throw: to 1115000.
           // What is checked is that the damage data stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 425000 : 1105000),
+              lessThan(kind == 'plain' ? 425000 : 1115000),
               reason: '$w size',
             );
           }

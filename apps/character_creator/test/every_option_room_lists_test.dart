@@ -40,10 +40,11 @@ void main() {
 
   test('every object, colour and state is offered', () {
     final room = thingBases().first;
-    expect(
-      choices(things, 'objects', 'Add', room),
-      containsAll([for (final t in roomObjects) t.label]),
-    );
+    final add = choices(things, 'objects', 'Add', room);
+    expect([
+      for (final t in roomObjects)
+        if (!add.contains(t.label)) '${t.id}: ${t.label}',
+    ], isEmpty);
     expect(
       choices(things, 'objects', 'items', room),
       containsAll([for (final i in savedItems) i.name]),
@@ -155,7 +156,7 @@ void main() {
 
       expect(
         drawn('open') == drawn('closed'),
-        stillBoxes.contains(t.id),
+        stillBoxes.contains(t.id) || drivenByGame.contains(t.id),
         reason: t.id,
       );
     }

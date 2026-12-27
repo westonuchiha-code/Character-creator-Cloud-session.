@@ -817,6 +817,16 @@ List<RoomAt> thingBases() {
   ];
 }
 
+/// Things whose moving part stands as built in the file whatever their
+/// state: its node says how it moves and where each state is
+/// (`Movable`, `at`; EXPORTS.md, "Dungeon workings"), and a game drives
+/// it.
+final drivenByGame = [
+  'shWindmill',
+  for (final t in roomObjects)
+    if (t.id.startsWith('dw')) t.id,
+];
+
 /// Things that open and close with nothing on them that moves.
 const stillBoxes = [
   'skBox',
