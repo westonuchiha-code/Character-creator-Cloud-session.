@@ -204,7 +204,14 @@ void _body(String id) {
         expect(s['clearance'], inInclusiveRange(0.05, 0.5), reason: why);
         expect(s['width'], greaterThan(0.05), reason: why);
       }
-      expect(_v(scrape['frontLip']!['origin']).z, greaterThan(hi.z - 0.4));
+      // (From the front bumper, not the car's end: a gun on a short nose
+      // stands out over it.)
+      final nose = _box(root, {'bumper.front'})!;
+      expect(
+        _v(scrape['frontLip']!['origin']).z,
+        greaterThan(nose.$2.z - 0.4),
+        reason: why,
+      );
       // (The bumper's own low edge at the back, not the car's end: a Long
       // tail's deck stands out behind, higher up.)
       final rear = _box(root, {'bumper.rear', 'bumper.rear.tail'})!;
@@ -313,7 +320,14 @@ void _body(String id) {
           expect(wrecked, containsAll(nodes), reason: '$why $id');
           expect(p['stage'], 'wrecked', reason: why);
         }
-        expect(p['massKg'], inInclusiveRange(0.5, 40), reason: '$why $id');
+        // (A gun with its mount weighs more than any panel.)
+        expect(
+          p['massKg'],
+          id.startsWith('weapon.')
+              ? inInclusiveRange(15, 70)
+              : inInclusiveRange(0.5, 40),
+          reason: '$why $id',
+        );
         expect(['glass', 'plastic', 'metal'], contains(p['debris']));
         final out = _v(p['out']);
         expect(out.length, closeTo(1, 3e-4), reason: why);
