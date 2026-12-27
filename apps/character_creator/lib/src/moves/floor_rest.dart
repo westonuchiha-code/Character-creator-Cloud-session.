@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart' show FacetCharacter;
 import 'package:engine3d/engine3d.dart';
 
 /// The moves that lie on the floor, or get up from it.
@@ -166,7 +167,8 @@ Map<String, List<Vector3>> _soles(Node root) {
 
 /// [need] (a correction at each of [times]) eased in before it is needed
 /// and out after, over [over] seconds, round a loop's seam too: never less
-/// than [need], and no twitch where it starts or ends.
+/// than [need], and no twitch where it starts or ends; at a one-shot
+/// move's own ends only what is needed there.
 List<double> _eased(
   Float32List times,
   List<double> need,
@@ -198,7 +200,12 @@ List<double> _eased(
           sum += most[j] * w;
           all += w;
         }
-        return sum / all;
+        // (a move played once starts and ends as made, so the one before
+        // or after it goes on from there: nothing early at its ends)
+        if (clip.loop) return sum / all;
+        final edge = math.min(times[i], clip.duration - times[i]) / over;
+        final x = edge.clamp(0.0, 1.0);
+        return need[i] + (sum / all - need[i]) * x * x * (3 - 2 * x);
       }(),
   ];
 }
@@ -225,9 +232,41 @@ void feetOnFloor(
 
   final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
   final at = hips.position.clone();
+  final size = at.y / FacetCharacter.liftRef;
   Vector3 lowest(Matrix4 w, List<Vector3> pts) => pts
       .map((p) => w.transformed3(p.clone()))
       .reduce((a, b) => a.y <= b.y ? a : b);
+  // How crowded the shoe [e] is by the other leg (knee to ankle to
+  // toes), tipped by [tip]: 0 clear of it.
+  double crowd(
+    Map<String, Matrix4> w,
+    MapEntry<String, List<Vector3>> e,
+    double tip,
+  ) {
+    final other = e.key == 'footL' ? 'R' : 'L';
+    final knee = w['lowerLeg$other']?.getTranslation();
+    final foot = w['foot$other'], own = soles['foot$other'];
+    if (knee == null || foot == null || own == null) return 0;
+    final ankle = foot.getTranslation();
+    final toes = foot.transformed3(
+      own.reduce((a, b) => a.z >= b.z ? a : b).clone(),
+    );
+    double off(Vector3 p, Vector3 a, Vector3 b) {
+      final ab = b - a;
+      final x = ((p - a).dot(ab) / math.max(ab.length2, 1e-9)).clamp(0.0, 1.0);
+      return (p - a - ab * x).length;
+    }
+
+    final at = w[e.key]! * Matrix4.rotationX(-tip);
+    var sum = 0.0;
+    for (final p in e.value) {
+      final q = at.transformed3(p.clone());
+      final d = math.min(off(q, knee, ankle), off(q, ankle, toes)) / size;
+      if (d < 0.22) sum += (0.22 - d) * (0.22 - d);
+    }
+    return sum;
+  }
+
   for (final e in soles.entries) {
     final ch = of(joints[e.key], AnimPath.rotation);
     if (ch == null) continue;
@@ -255,7 +294,35 @@ void feetOnFloor(
       }
       best > 0 ? up[i] = best : down[i] = -best;
     }
-    final u = _eased(ch.times, up, clip), d = _eased(ch.times, down, clip);
+    // (a shoe passing the other leg is not tipped into it, on the way in
+    // and out of the tip either: eased round those moments too, and the
+    // hips take what that leaves)
+    final full = most * math.pi / 180;
+    List<double> clear(List<double> tip, double way) {
+      final eased = _eased(ch.times, tip, clip);
+      final held = List.filled(n, 0.0);
+      for (var i = 0; i < n; i++) {
+        if (eased[i] <= 1e-6) continue;
+        clip.apply(math.min(ch.times[i], clip.duration - 1e-6));
+        final all = _worlds(root);
+        final beside = crowd(all, e, 0);
+        const steps = 12;
+        for (var k = 1; k <= steps; k++) {
+          final by = crowd(all, e, way * eased[i] * k / steps);
+          if (by > beside + 1e-6) {
+            held[i] = full - eased[i] * (k - 1) / steps;
+            break;
+          }
+        }
+      }
+      final less = _eased(ch.times, held, clip);
+      return [
+        for (var i = 0; i < n; i++)
+          math.max(0, math.min(eased[i], full - less[i])),
+      ];
+    }
+
+    final u = clear(up, 1), d = clear(down, -1);
     for (var i = 0; i < n; i++) {
       final j = i * 4;
       final q =
@@ -269,14 +336,24 @@ void feetOnFloor(
       ch.values.setAll(j, [q.x, q.y, q.z, q.w]);
     }
   }
+  // (what the feet leave to the hips is taken up between their keys too)
+  denseHips(joints, clip);
   final travel = of(hips, AnimPath.translation);
   if (travel != null) {
     final need = List.filled(travel.times.length, 0.0);
     for (var i = 0; i < need.length; i++) {
-      clip.apply(math.min(travel.times[i], clip.duration - 1e-6));
-      final w = _worlds(root);
-      for (final e in soles.entries) {
-        need[i] = math.max(need[i], -lowest(w[e.key]!, e.value).y);
+      // (at the key, and on the way to the next: the feet have keys of
+      // their own, and dip between these)
+      final next = math.min(i + 1, need.length - 1);
+      final from = travel.times[i], over = travel.times[next] - from;
+      for (final part in i == next ? const [0.0] : const [0.0, 0.33, 0.67]) {
+        clip.apply(math.min(from + over * part, clip.duration - 1e-6));
+        final w = _worlds(root);
+        for (final e in soles.entries) {
+          final low = -lowest(w[e.key]!, e.value).y;
+          need[i] = math.max(need[i], low);
+          if (part > 0) need[next] = math.max(need[next], low);
+        }
       }
     }
     final up = _eased(travel.times, need, clip);

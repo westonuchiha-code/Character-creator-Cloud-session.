@@ -6248,7 +6248,9 @@ them:
   moves on tiptoe or heel are baked with this character's shoes on the
   floor (a dipping foot tips at the ankle, the hips take the rest, eased
   in and out), so a game needs no foot fix of its own on flat ground. The
-  slav squat (`squatLow`) rests the fore arms over the knees.
+  slav squat (`squatLow`) rests the fore arms over the knees. A shoe passing
+  the other leg is not tipped into it, and a move played once starts and
+  ends as made, so it follows on from the one before.
 - **Against the base bodies.** Hands on the thighs when kneeling, crossed
   arms and a fist at the mouth are deep in the body on purpose. So a
   conflict is how much deeper this character goes than the same move does
