@@ -32,6 +32,7 @@ LiveryFrame shellLiveryFrame(Shape s) => LiveryFrame(
   crease: s.crease,
   stripTop: s.crease + 0.036,
   sill: s.sillY,
+  lamp: s.head,
 );
 
 /// Distance from ([px], [py]) to the segment a-b.
@@ -385,7 +386,6 @@ Uint32List paintShell(Shape S, CarDesign d) {
     if (pdeck != null) {
       if (s > cabEnd) {
         // The deck: the lid's cut, two banks of slots over the engine.
-        c = coat.at(x, y, 0.85);
         final (l0, l1, lz) = pdeck.lid;
         final lid = [(l0, -lz), (l0, lz), (l1, lz), (l1, -lz)];
         if (_outline(s, z, lid) < texel * 0.55) return line(c);

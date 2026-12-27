@@ -1659,7 +1659,14 @@ Categories and pages:
   car's Paint colour is the paper, Livery colour the ink, Livery second
   colour the tone or spot colour: set black on white for the classic
   look, or any three colours. They fit every body's own lines, and
-  wear, rust and dirt go over them like any paint; the race number
+  wear, rust and dirt go over them like any paint; nineteen **show paint jobs**, on every car, with or without a body
+  kit: Monster face (the lamps are its eyes, the bumper its teeth),
+  Flowing hair, Lowrider panels, Web fans, Show scrolls, Torn open (the
+  body ripped back to its works), Folk flowers, Colour grid, Serape
+  stripes, Comic sunset, Skeleton driver, Koi and waves, Pixels, Line
+  scallops, Street shapes, Flame licks, Colour bands, Neon geometry and
+  Galaxy. **Paint jobs** below the livery puts one on ready dressed, with
+  its own colours, finish and rims; change any of the colours after; the race number
   also comes also comes as a **Colour disc**, a **Number
   board** and **Shadowed numerals** in two colours of your own, **Number
   colour** and **Number second colour**, and **Number on top** puts it

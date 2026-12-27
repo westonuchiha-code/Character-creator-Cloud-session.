@@ -24,6 +24,12 @@ const hatchLiveryFrame = LiveryFrame(
   crease: _S.crease,
   stripTop: _S.crease + 0.036,
   sill: _S.sillY,
+  lamp: (
+    z0: _S.headZ0 * _S.kz,
+    z1: _S.headZ1 * _S.kz,
+    y0: _S.headY0,
+    y1: _S.headY1,
+  ),
 );
 
 /// Where the Hot Hatch takes its stickers: the number high on the door,

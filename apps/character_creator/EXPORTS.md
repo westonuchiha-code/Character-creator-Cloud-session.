@@ -2791,7 +2791,7 @@ alpha as its mask). One level for the whole car is the plain case; a
 game that wants a bloody bonnet or roof on a clean car sets the picture
 on that part's meshes alone (`allOver` or `drenched`: they have blood on
 whichever part it picks). In this repo: `CarGlbSwitches.loadLayers()` once,
-then `setBlood(BloodLevel.heavy)` (it draws the bloody faces again 1.2 mm
+then `setBlood(BloodLevel.heavy)` (it draws the bloody faces again 1 mm
 off each mesh along its normals, under the mesh's own node, so they open,
 hide and come off with it; an engine with a depth buffer can lay them
 flush with a depth offset instead).
@@ -3479,6 +3479,31 @@ know is in `gameData`:
   the ink, then the tone or spot colour (`mangaInk`: the ink alone), and
   the paper is the car's `paint` colour). Both are already painted in the picture; the ids are for
   a game that wants to name or sort cars by their paintwork.
+- The show paint jobs are liveries too, on every body, with or without a
+  body kit. `livery.livery` is the id and `livery.colors` its colours in
+  this order (the ground between them is the car's `paint` colour):
+
+  | id | `livery.colors` |
+  |---|---|
+  | `monsterFace` | skin, mouth, teeth and eyes |
+  | `flowingHair` | three hair colours (the others are mixed from them) |
+  | `candyPanels` | panels, borders, second borders |
+  | `webFans` | panels, web and borders |
+  | `showScrolls` | spears, scrolls and lines |
+  | `tornOpen` | bare metal, works inside |
+  | `folkFlowers` | petals, leaves and outline, middles |
+  | `colourGrid`, `serape`, `pixels`, `colourBands` | the three the rest are mixed from |
+  | `comicSunset` | the two colours of the fade, ink |
+  | `boneDriver` | bones, seat, ink |
+  | `koiWaves` | fish, waves, foam |
+  | `lineScallops` | borders, second lines |
+  | `streetShapes`, `neonGeometry` | three shape colours |
+  | `flameLicks` | flames, their edge |
+  | `galaxy` | deep cloud, bright cloud, glow |
+
+  They are painted in the same `car` picture as any livery: nothing for a
+  game to switch on. Bolt-on parts (box arches, skirts, a wing) are
+  painted in the car's plain `paint` colour, as with every livery.
 - `livery.number` (the numerals, or null), `livery.numberStyle`
   (`plain`, `panel`, `roundel`, `disc`, `board`, `shadowed`),
   `livery.numberTop` (`none`, `bonnet`, `roof`, `both`: where it is

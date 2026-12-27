@@ -74,58 +74,114 @@ enum BloodLevel {
 }
 
 /// How far the blood's faces stand off the faces they lie on (a layer
-/// on a surface is never in its plane: docs/MODEL_RULES.md). Not a
-/// height the cars' own layers stand at (trim, glass and badges stand
-/// whole millimetres off their panels), so the blood on a panel is never
-/// in the plane of what is fixed to it.
-const bloodLift = 0.0012;
+/// on a surface is never in its plane: docs/MODEL_RULES.md). Half way to
+/// what is fixed to a panel (trim, glass and badges stand 2 mm or more
+/// off it), so the blood on the panel is in neither's plane.
+const bloodLift = 0.001;
 
-/// [positions] moved [bloodLift] out along [normals]. Corners at one
-/// place that face much the same way move as one (along their normals'
-/// mean), so faces that meet still meet and none comes to lie over its
-/// neighbour; a sheet's two sides each go their own way.
-Float32List bloodLifted(Float32List positions, Float32List normals) {
-  final n = positions.length ~/ 3;
-  final groups = <(int, int, int), List<int>>{};
-  for (var i = 0; i < n; i++) {
-    (groups[(
-              (positions[i * 3] * 20000).round(),
-              (positions[i * 3 + 1] * 20000).round(),
-              (positions[i * 3 + 2] * 20000).round(),
-            )] ??=
-            [])
-        .add(i);
-  }
-  final out = Float32List(positions.length);
-  for (final g in groups.values) {
-    for (final i in g) {
-      final nx = normals[i * 3],
-          ny = normals[i * 3 + 1],
-          nz = normals[i * 3 + 2];
-      var x = 0.0, y = 0.0, z = 0.0;
-      for (final j in g) {
-        final mx = normals[j * 3],
-            my = normals[j * 3 + 1],
-            mz = normals[j * 3 + 2];
-        if (nx * mx + ny * my + nz * mz < 0.3) continue;
-        x += mx;
-        y += my;
-        z += mz;
-      }
-      final l = math.sqrt(x * x + y * y + z * z);
-      if (l < 1e-6) {
-        x = nx;
-        y = ny;
-        z = nz;
-      } else {
-        x /= l;
-        y /= l;
-        z /= l;
-      }
-      out[i * 3] = positions[i * 3] + x * bloodLift;
-      out[i * 3 + 1] = positions[i * 3 + 1] + y * bloodLift;
-      out[i * 3 + 2] = positions[i * 3 + 2] + z * bloodLift;
+/// The ways the faces of a car look round each place on it, piece by
+/// piece: panels that run on into each other in one flat face lift what
+/// lies on them alike where they meet ([bloodLifted]).
+class LayerWays {
+  final _ways = <(int, int, int), List<List<Vector3>>>{};
+
+  static (int, int, int) _at(Vector3 p) =>
+      ((p.x * 20000).round(), (p.y * 20000).round(), (p.z * 20000).round());
+
+  /// The ways of all [pieces] layers lie on.
+  static LayerWays of(Iterable<CarPiece> pieces) {
+    final w = LayerWays();
+    for (final p in pieces) {
+      if (!takesLayers(p)) continue;
+      w.add(p.mesh.positions, p.mesh.indices, p.position);
     }
+    return w;
+  }
+
+  /// The ways round [p] for a piece with the ways [own] there: its own,
+  /// and those of the pieces with a face in one plane with one of them.
+  List<Vector3> _round(Vector3 p, List<Vector3> own) {
+    final out = [...own];
+    for (final l in _ways[_at(p)] ?? const <List<Vector3>>[]) {
+      if (!l.any((w) => own.any((o) => o.dot(w) > 0.99999))) continue;
+      for (final w in l) {
+        if (out.every((o) => o.dot(w) < 0.99999)) out.add(w);
+      }
+    }
+    return out;
+  }
+
+  /// Adds a piece's faces, standing at [at].
+  void add(Float32List positions, List<int> indices, Vector3 at) {
+    Vector3 p(int i) => Vector3(
+      positions[i * 3] + at.x,
+      positions[i * 3 + 1] + at.y,
+      positions[i * 3 + 2] + at.z,
+    );
+    final mine = <(int, int, int), List<Vector3>>{};
+    for (var t = 0; t + 2 < indices.length; t += 3) {
+      final a = p(indices[t]), b = p(indices[t + 1]), c = p(indices[t + 2]);
+      final f = (b - a).cross(c - a);
+      if (f.length < 1e-10) continue;
+      f.normalize();
+      for (final k in {_at(a), _at(b), _at(c)}) {
+        final l = mine[k] ??= [];
+        if (l.every((w) => w.dot(f) < 0.99999)) l.add(f);
+      }
+    }
+    mine.forEach((k, l) => (_ways[k] ??= []).add(l));
+  }
+}
+
+/// [positions] moved out so that every face of [indices] stands
+/// [bloodLift] off where it was. Corners at one place whose faces look
+/// much the same way move as one, so faces that meet still meet and none
+/// comes to lie over its neighbour; a sheet's two sides each go their own
+/// way ([normals]: the corners'). [ways]: the whole car's, with the piece
+/// standing [at] there (else the piece's own).
+Float32List bloodLifted(
+  Float32List positions,
+  Float32List normals,
+  List<int> indices, {
+  LayerWays? ways,
+  Vector3? at,
+}) {
+  final n = positions.length ~/ 3;
+  final o = ways == null ? Vector3.zero() : at ?? Vector3.zero();
+  final self = LayerWays()..add(positions, indices, o);
+  final out = Float32List(positions.length);
+  for (var i = 0; i < n; i++) {
+    final own = Vector3(normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
+    final p = Vector3(
+      positions[i * 3] + o.x,
+      positions[i * 3 + 1] + o.y,
+      positions[i * 3 + 2] + o.z,
+    );
+    final mine = self._ways[LayerWays._at(p)]?.single ?? const <Vector3>[];
+    final round = [
+      for (final w in ways?._round(p, mine) ?? mine)
+        if (w.dot(own) >= 0.3) w,
+    ];
+    final d = Vector3.zero();
+    if (round.isEmpty) {
+      d.setFrom(own);
+    } else {
+      // Out until it is one lift off each of them (a few rounds of
+      // stepping to each face in turn), a sharp point no more than two.
+      for (final w in round) {
+        d.add(w);
+      }
+      d.normalize();
+      for (var k = 0; k < 12; k++) {
+        for (final w in round) {
+          d.addScaled(w, 1 - w.dot(d));
+        }
+      }
+      if (d.length > 2) d.scale(2 / d.length);
+    }
+    out[i * 3] = positions[i * 3] + d.x * bloodLift;
+    out[i * 3 + 1] = positions[i * 3 + 1] + d.y * bloodLift;
+    out[i * 3 + 2] = positions[i * 3 + 2] + d.z * bloodLift;
   }
   return out;
 }
@@ -516,7 +572,13 @@ class BloodSource {
   /// level's picture) has blood on, skinned from that picture, its
   /// corners and their light the piece's own. Null if none of it shows
   /// any.
-  Mesh? overlay(CarPiece p, Uint32List page, [int n = bloodTexels]) {
+  /// [ways]: the car's, all its pieces together.
+  Mesh? overlay(
+    CarPiece p,
+    Uint32List page, [
+    int n = bloodTexels,
+    LayerWays? ways,
+  ]) {
     if (!takesLayers(p)) return null;
     final w = 2 * n;
     final m = p.mesh, uv = uvs(p);
@@ -544,7 +606,13 @@ class BloodSource {
     }
     if (keep.isEmpty) return null;
     return Mesh(
-      positions: bloodLifted(m.positions, m.normals),
+      positions: bloodLifted(
+        m.positions,
+        m.normals,
+        m.indices,
+        ways: ways,
+        at: p.position,
+      ),
       normals: m.normals,
       uvs: uv,
       indices: Uint32List.fromList(keep),

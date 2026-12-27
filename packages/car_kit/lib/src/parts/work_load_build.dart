@@ -332,11 +332,12 @@ List<CarPiece> buildCabGuard(CabGuard g, CarMounts m) {
   void bar(Vector3 a, Vector3 b, [double w = t]) => f.bar(a, b, w, _tube);
   for (final k in [1.0, -1.0]) {
     bar(Vector3(x, y0, k * half), Vector3(x, y1, k * half));
-    // (A middle stile each side: a ladder's look.)
+    // (A middle stile each side: a ladder's look; slim enough to stand
+    // clear of the rails' faces.)
     bar(
       Vector3(x, y0 + (y1 - y0) * 0.45, k * half * 0.34),
       Vector3(x, y1 - t / 2, k * half * 0.34),
-      t * 0.7,
+      t * 0.6,
     );
   }
   final n = bed != null ? 4 : 3;
