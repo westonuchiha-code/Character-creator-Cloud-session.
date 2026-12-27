@@ -173,7 +173,22 @@ class _Armour {
         p,
   ];
 
+  /// Where the piece being built has its rivets (never two in one place),
+  /// and from which triangle on its faces sort by an offset of their own.
+  final _heads = <Vector3>[];
+  final _sorts = <(int, Vector3)>[];
+
   void add(String name, Mesh mesh, String? mover) {
+    _heads.clear();
+    if (mesh.sortOffsets case final o?) {
+      for (final (i, (from, by)) in _sorts.indexed) {
+        final to = i + 1 < _sorts.length ? _sorts[i + 1].$1 : o.length ~/ 3;
+        for (var t = from; t < to; t++) {
+          o.setAll(t * 3, [by.x, by.y, by.z]);
+        }
+      }
+    }
+    _sorts.clear();
     if (mesh.vertexCount == 0) return;
     out.add(CarPiece(name, mesh, mover: mover, extra: true, room: room));
   }
@@ -224,6 +239,8 @@ class _Armour {
 
   /// A rivet's head at [c], standing out along [n]: a low pyramid.
   void rivet(Facets f, Vector3 c, Vector3 n, [double r = 0.014]) {
+    if (_heads.any((h) => (h - c).length < r * 2.2)) return;
+    _heads.add(c);
     final s = (n.y.abs() > 0.8 ? Vector3(1, 0, 0) : Vector3(0, 1, 0))
         .cross(n)
         .normalized();
@@ -381,16 +398,17 @@ class _Armour {
     String name,
   ) {
     const plates = [
-      (0.30, 0.34, 0.52, 0.56, -0.05, 0, 0),
-      (0.76, 0.40, 0.42, 0.62, 0.04, 0, 1),
-      (0.50, 0.66, 0.44, 0.34, 0.09, 1, 2),
-      (0.34, 0.20, 0.36, 0.26, -0.12, 1, 1),
-      (0.80, 0.22, 0.26, 0.28, 0.14, 1, 0),
-      (0.70, 0.88, 0.40, 0.20, -0.03, 1, 0),
+      (0.30, 0.34, 0.52, 0.56, -0.05, 0),
+      (0.76, 0.40, 0.42, 0.62, 0.04, 1),
+      (0.50, 0.66, 0.44, 0.34, 0.09, 2),
+      (0.34, 0.20, 0.36, 0.26, -0.12, 1),
+      (0.80, 0.22, 0.26, 0.28, 0.14, 0),
+      (0.70, 0.88, 0.40, 0.20, -0.03, 0),
     ];
     final r = damageHash(name) % 2 == 0 ? 1.0 : -1.0;
     final v0 = low, h = top - low;
-    for (final (cu, cv, su, sv, turn, layer, tile) in plates) {
+    final laid = <(List<_P2>, List<double>)>[];
+    for (final (i, (cu, cv, su, sv, turn, tile)) in plates.indexed) {
       final v = v0 + cv * h;
       final (a, b) = panel.span(v, 0.045);
       final w = b - a;
@@ -408,17 +426,46 @@ class _Armour {
           pu.clamp(l, rr) < panel.u0 + 0.19 ? math.min(pv, mid) : pv,
         ));
       }
-      final lift = _off + _thick + layer * (_thick + 0.004) + tile * 0.0015;
-      final flat = panel.flat(q, lift);
+      final flat = panel.flat(q, _off + _thick);
       if (flat == null) continue;
+      // (Each laid clear over those before it, and drawn after them.)
+      var up = 0.0;
+      for (var a = 0; a <= 12; a++) {
+        for (var b = 0; b <= 12; b++) {
+          final s = a / 12, t = b / 12;
+          double mix(double p, double q, double r, double o) =>
+              (p + (q - p) * s) * (1 - t) + (o + (r - o) * s) * t;
+          final at = (
+            mix(q[0].$1, q[1].$1, q[2].$1, q[3].$1),
+            mix(q[0].$2, q[1].$2, q[2].$2, q[3].$2),
+          );
+          final mine = mix(flat[0], flat[1], flat[2], flat[3]);
+          for (final (under, h) in laid) {
+            final o = _onPlate(under, h, at);
+            if (o != null) up = math.max(up, o + 0.009 - mine);
+          }
+        }
+      }
+      for (var k = 0; k < 4; k++) {
+        flat[k] += up;
+      }
+      laid.add((q, flat));
+      _sorts.add((f.triangleCount, panel.out * (0.03 + i * 0.06)));
       final cover = const [_plate, _other, _patch][tile];
       final pts = [
         for (final (i, (x, y)) in q.indexed) panel.at(x, y, flat[i]),
       ];
-      f.face(pts, cover, toward: panel.out);
+      f.quad(
+        pts[0],
+        pts[1],
+        pts[2],
+        pts[3],
+        cover,
+        toward: panel.out,
+        slab: 0.13,
+      );
       final foot = [
-        for (final (i, (x, y)) in q.indexed)
-          panel.at(x, y, math.min(flat[i] - 0.006, panel.skin(x, y) + _off)),
+        for (final (i, (x, y)) in q.indexed) panel.at(x, y, flat[i] - 0.006),
       ];
       final m = (pts[0] + pts[1] + pts[2] + pts[3]) / 4.0;
       for (var i = 0; i < 4; i++) {
@@ -433,6 +480,23 @@ class _Armour {
         rivet(f, p + (m - p).normalized() * 0.034, panel.out);
       }
     }
+  }
+
+  /// How high the flat plate [q], its corners [h] high, stands at [p]
+  /// (null: beside it, by more than a rivet's head).
+  static double? _onPlate(List<_P2> q, List<double> h, _P2 p) {
+    double side(_P2 a, _P2 b, _P2 c) =>
+        (b.$1 - a.$1) * (c.$2 - a.$2) - (b.$2 - a.$2) * (c.$1 - a.$1);
+    for (final (a, b, c) in const [(0, 1, 2), (0, 2, 3)]) {
+      final all = side(q[a], q[b], q[c]);
+      if (all.abs() < 1e-5) continue;
+      final x = side(q[b], q[c], p) / all;
+      final y = side(q[c], q[a], p) / all;
+      final z = 1 - x - y;
+      if (x < -0.05 || y < -0.05 || z < -0.05) continue;
+      return x * h[a] + y * h[b] + z * h[c];
+    }
+    return null;
   }
 
   void _bonnet() {
@@ -458,7 +522,7 @@ class _Armour {
         tall: 0.03,
       );
     } else {
-      f.sortBy = Vector3(0.03, 0, 0);
+      f.sortBy = Vector3(0.08, 0, 0);
       panel = _Panel(
         [under],
         others,
@@ -558,7 +622,7 @@ class _Armour {
             final x = -0.9 + 1.8 * i / 6;
             f.bar(
               p(x, mouth + (inn - mouth) * 0.4, 0.002),
-              p(x, mouth + (inn - mouth) * 0.4, up + tall * 0.94),
+              p(x, mouth + (inn - mouth) * 0.4, up + tall * 0.8),
               0.009,
               _rod,
             );
@@ -743,14 +807,27 @@ class _Armour {
             if (_far(p, q) < 0.02) continue;
             final w = wire / 2 / math.sqrt2;
             final e = (-k * w, w);
-            final quad = [
-              (p.$1 + e.$1, p.$2 + e.$2),
-              (q.$1 + e.$1, q.$2 + e.$2),
-              (q.$1 - e.$1, q.$2 - e.$2),
-              (p.$1 - e.$1, p.$2 - e.$2),
-            ];
-            for (final way in [1.0, -1.0]) {
-              f.face([for (final v in quad) g.at(v, h)], _rod, toward: n * way);
+            // (In short lengths: they draw in order with what is near.)
+            final cuts = (_far(p, q) / 0.22).ceil();
+            _P2 on(int j) => (
+              p.$1 + (q.$1 - p.$1) * j / cuts,
+              p.$2 + (q.$2 - p.$2) * j / cuts,
+            );
+            for (var j = 0; j < cuts; j++) {
+              final a = on(j), b = on(j + 1);
+              final quad = [
+                (a.$1 + e.$1, a.$2 + e.$2),
+                (b.$1 + e.$1, b.$2 + e.$2),
+                (b.$1 - e.$1, b.$2 - e.$2),
+                (a.$1 - e.$1, a.$2 - e.$2),
+              ];
+              for (final way in [1.0, -1.0]) {
+                f.face(
+                  [for (final v in quad) g.at(v, h)],
+                  _rod,
+                  toward: n * way,
+                );
+              }
             }
           }
         }
@@ -958,7 +1035,21 @@ class _Armour {
     if (plate == null) return null;
     final b = plate.mesh.bounds, o = plate.position;
     final (px, py) = x;
+    // (It draws after the ram it is on, wherever their middles are.)
+    final m = plate.mesh;
     return plate
+        .withMesh(
+          Mesh(
+            positions: m.positions,
+            normals: m.normals,
+            uvs: m.uvs,
+            indices: m.indices,
+            colors: m.colors,
+            sortOffsets: Float32List.fromList([
+              for (var t = 0; t < m.triangleCount; t++) ...[0.09, 0, 0],
+            ]),
+          ),
+        )
         .moved(
           Vector3(px - (b[3] + o.x), py == null ? 0 : py - (b[1] + o.y), 0),
         )
@@ -993,14 +1084,14 @@ class _Armour {
     final fold = top - 0.2;
     // Its section, foot to top: how far ahead of [x], how high.
     final cut = [
-      (0.3, road),
-      (0.2, road + (fold - road) * 0.34),
-      (0.1, road + (fold - road) * 0.72),
+      (0.21, road),
+      (0.145, road + (fold - road) * 0.34),
+      (0.085, road + (fold - road) * 0.72),
       (0.045, fold),
       (0.03, top),
     ];
     // (Bowed: its middle further out.)
-    double bow(double z) => 0.07 * (1 - (z / half).abs());
+    double bow(double z) => 0.05 * (1 - (z / half).abs());
     const cols = 8;
     double col(int i) => -half + 2 * half * i / cols;
     Vector3 p(int row, double z, [double out = 0]) =>
@@ -1043,7 +1134,7 @@ class _Armour {
       const t = 0.008;
       final edge = [for (var r = 0; r < 4; r++) p(r, z)];
       final proud = [
-        p(0, z, 0.085)..y = math.max(road - 0.015, 0.045 - ride),
+        p(0, z, 0.06)..y = math.max(road - 0.015, 0.045 - ride),
         p(1, z, 0.045)..y += 0.03,
         p(2, z, 0.035)..y += 0.025,
         p(3, z, 0.004),
@@ -1146,8 +1237,7 @@ class _Armour {
         v(back(-1), -half),
         v(-c, -half),
         v(-c * 0.3, -half + c * 0.3),
-        v(0, -half + c),
-        v(0, half - c),
+        for (var i = 0; i <= 9; i++) v(0, (half - c) * (i / 4.5 - 1)),
         v(-c * 0.3, half - c * 0.3),
         v(-c, half),
         v(back(1), half),
@@ -1158,24 +1248,29 @@ class _Armour {
     hoop(y1 - r, r);
     hoop(ym, r * 0.8);
     // Uprights, clear of the number plate's middle.
+    _sorts.add((f.triangleCount, Vector3(0.09, 0, 0)));
     for (final z in [-0.8, -0.46, 0.46, 0.8]) {
       final path = [
-        Vector3(xAt(y0) + 0.002, y0 + r, z * half),
-        Vector3(xAt(ym) + 0.002, ym, z * half),
+        Vector3(xAt(y0) + 0.037, y0 + r, z * half),
+        Vector3(xAt(y0) + 0.037, (y0 + r + ym) / 2, z * half),
+        Vector3(xAt(ym) + 0.037, ym, z * half),
         if (x1 < x0 - 0.02)
-          Vector3(xAt(ym + 0.08) + 0.002, ym + 0.08, z * half),
-        Vector3(xAt(y1) + 0.002, y1 - r, z * half),
+          Vector3(xAt(ym + 0.08) + 0.037, ym + 0.08, z * half),
+        Vector3(xAt(y1) + 0.037, y1 - r, z * half),
       ];
       tube(f, path, r * 0.85);
     }
     // A slatted plate low across its middle, over the bumper.
     final z = half * 0.46 - 0.03;
     final px = xAt(y0);
-    f.box(
-      Vector3(px - 0.004, y0 + r * 2 + 0.004, -z),
-      Vector3(px + 0.008, ym - r - 0.004, z),
-      _plate,
-    );
+    _sorts.add((f.triangleCount, Vector3(0.05, 0, 0)));
+    for (var i = 0; i < 4; i++) {
+      f.box(
+        Vector3(px - 0.004, y0 + r * 2 + 0.004, z * (i / 2 - 1)),
+        Vector3(px + 0.008, ym - r - 0.004, z * ((i + 1) / 2 - 1)),
+        _plate,
+      );
+    }
     for (final k in [-1.0, 1.0]) {
       for (final y in [y0 + r * 2 + 0.028, ym - r - 0.028]) {
         rivet(f, Vector3(px + 0.009, y, k * (z - 0.026)), Vector3(1, 0, 0));
@@ -1185,16 +1280,23 @@ class _Armour {
     final ya = (by0 + by1) / 2;
     for (final k in [-1.0, 1.0]) {
       final at = nose.at(ya, k * half * 0.46) ?? lines.length / 2 - 0.1;
-      f.bar(
-        Vector3(at - 0.01, ya, k * half * 0.46),
-        Vector3(px, ya, k * half * 0.46),
-        0.045,
-        _rod,
-      );
+      // (Off the bumper by a hair, in two lengths: it draws in order.)
+      final long = px - 0.006 - at;
+      for (var i = 0; i < 2; i++) {
+        f.bar(
+          Vector3(at + 0.002 + long * i / 2, ya, k * half * 0.46),
+          Vector3(at + 0.002 + long * (i + 1) / 2, ya, k * half * 0.46),
+          0.045,
+          _rod,
+        );
+      }
     }
     // (The number plate: on that plate, or over its foot if it is low.)
     final mid = (y0 + r * 2 + ym - r) / 2;
-    return (px + 0.013, math.max(y0 + r, mid - 0.0825));
+    // (Where it is taller than the room between the hoops it stands
+    // before them.)
+    final tight = ym - y0 - r * 3 < 0.175;
+    return (px + (tight ? r + 0.005 : 0.013), math.max(y0 + r, mid - 0.0825));
   }
 }
 
@@ -1312,6 +1414,13 @@ class _Panel {
       final t = i / 20;
       if (high(u + (m - u) * t, v + (n - v) * t) case final h?) return h;
     }
+    // (Its middle is cut out, for a grille say: what is nearest.)
+    for (var i = 1; i < 40; i++) {
+      final d = i * 0.02;
+      for (final (x, y) in const [(1, 0), (-1, 0), (0, 1), (0, -1)]) {
+        if (high(u + x * d, v + y * d) case final h?) return h;
+      }
+    }
     return 0;
   }
 
@@ -1324,17 +1433,13 @@ class _Panel {
       double u(int i) => u0 + (u1 - u0) * i / n;
       var best = (0, -1), from = -1;
       for (var i = 0; i <= n + 1; i++) {
-        final on =
-            i <= n &&
-            _skinAt(
-                  i == 0
-                      ? u0 + 1e-4
-                      : i == n
-                      ? u1 - 1e-4
-                      : u(i),
-                  v,
-                ) !=
-                null;
+        final x = i == 0
+            ? u0 + 1e-4
+            : i == n
+            ? u1 - 1e-4
+            : u(i);
+        // (Over a grille in a hole of its own too; never over a lamp.)
+        final on = i <= n && (_skinAt(x, v) ?? _probe(_over, x, v)) != null;
         if (on) {
           if (from < 0) from = i;
           if (i - from > best.$2 - best.$1) best = (from, i);
@@ -1433,7 +1538,7 @@ class _Panel {
         for (var j = 1; j < 8; j++) {
           final t = j / 8, u = c[i] + (c[i + 1] - c[i]) * t;
           if (_holed(u, v)) continue;
-          if (high(u, v) case final x?) {
+          if (high(u, v) ?? _probe(_over, u, v) case final x?) {
             up = math.max(up, x - (h[i] + (h[i + 1] - h[i]) * t));
           }
         }
