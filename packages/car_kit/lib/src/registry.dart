@@ -38,6 +38,7 @@ import 'parts/work_load.dart';
 import 'parts/lights_build.dart';
 import 'parts/service.dart';
 import 'parts/shell_cuts.dart';
+import 'parts/weapons.dart';
 import 'bodies/shell_lines.dart';
 import 'parts/wheels.dart';
 
@@ -265,6 +266,8 @@ abstract final class CarKit {
     CarArea('under', 'Underside', 'under'),
     CarArea('paint', 'Paint', 'full'),
     CarArea('livery', 'Livery and wear', 'full'),
+    // (An area of their own: only a shuffle of the weapons fits one.)
+    CarArea('weapons', 'Weapons', 'full'),
   ];
 
   static final List<CarSlot> slots = [
@@ -309,6 +312,7 @@ abstract final class CarKit {
     bloodSlot,
     bulletSlot,
     ...insideSlots,
+    ...weaponSlots,
   ];
 
   /// What cuts into the shell (parts/shell_cuts.dart): on every body,
@@ -849,6 +853,51 @@ abstract final class CarKit {
         area: 'livery',
         keep: true,
       ),
+  ];
+
+  /// Weapons (parts/weapons.dart): on every body, kept by a shuffle of
+  /// everything.
+  static final weaponSlots = [
+    CarSlot(
+      RoofWeapon.slot,
+      'Roof weapon',
+      [
+        for (final v in RoofWeapon.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'weapons',
+      keep: true,
+    ),
+    CarSlot(
+      BonnetWeapon.slot,
+      'Bonnet weapon',
+      [
+        for (final v in BonnetWeapon.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'weapons',
+      keep: true,
+    ),
+    CarSlot(
+      SideWeapon.slot,
+      'Side weapons',
+      [
+        for (final v in SideWeapon.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'weapons',
+      keep: true,
+    ),
+    CarSlot(
+      WeaponFinish.slot,
+      'Weapon finish',
+      [
+        for (final v in WeaponFinish.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'weapons',
+      keep: true,
+    ),
   ];
 
   /// Bullet holes (paint/layers.dart). A shuffle leaves them off.
@@ -2093,6 +2142,10 @@ abstract final class CarKit {
       0xFF6FD070,
       0xFFB8A2E0,
     ], area: 'engine'),
+    CarChannel(WeaponFinish.channel, 'Weapon paint', 0xFFE8742A, [
+      0xFFE8742A, 0xFFF2C230, 0xFFD8306C, 0xFF7A4AD8, 0xFF2AA8A0, //
+      0xFF3C6EE0, 0xFF8CCB3C, 0xFFC8302C, 0xFFF2EEE4, 0xFF2E3036,
+    ], area: 'weapons'),
   ];
 
   static const _beaconSwatches = [
@@ -2750,7 +2803,8 @@ abstract final class CarKit {
     if (area == null || channels.any((c) => c.area == area)) {
       final colors = {...out.colors};
       for (final c in channels) {
-        if (area != null && c.area != area) continue;
+        // (Everything: not the weapons', which it leaves alone.)
+        if (area == null ? c.area == 'weapons' : c.area != area) continue;
         colors[c.id] = c.swatches[r.nextInt(c.swatches.length)];
       }
       out = out.copyWith(colors: colors);

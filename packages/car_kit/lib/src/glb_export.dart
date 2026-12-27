@@ -66,6 +66,8 @@ import 'parts/theatre.dart';
 import 'parts/work_load.dart';
 import 'parts/tyre_sparks.dart';
 import 'parts/tyres.dart';
+import 'parts/weapons.dart';
+import 'parts/weapons_build.dart' show weaponInto, weaponLimits;
 import 'parts/wheels.dart';
 import 'seating.dart';
 import 'wheel_room.dart';
@@ -488,11 +490,12 @@ Uint8List exportCarGlb(
       // (radians), or slid by 'slide' (metres) when fully open; a part
       // on another ('on'), in that part's space, may do both.
       'extras': {
-        'opens': true,
+        // (A weapon's joint: a game turns it, 'extras.weapons'.)
+        if (mv.joint case final j?) 'joint': j else 'opens': true,
         if (mv.slide case final s?) 'slide': _v3(s),
         if (mv.slide == null || (mv.on != null && mv.angle != 0)) ...{
           'axis': _v3(mv.axis),
-          'openAngle': _round(mv.angle),
+          if (mv.joint == null) 'openAngle': _round(mv.angle),
         },
         'on': ?mv.on,
         // (Opened by the same amount as that part: a pop-up top's
@@ -1007,6 +1010,17 @@ Uint8List exportCarGlb(
       // nodes (EXPORTS.md, Cars: Side parts).
       'sideParts': ?_sideParts(m),
       'roofParts': ?_roofParts(m),
+      // The weapons on it: each one's joints, pivots, how far it turns
+      // and tilts clear of the car, its muzzles, where its cases come out
+      // and its rockets (EXPORTS.md, Cars: Weapons).
+      if (m.weapons.isNotEmpty)
+        'weapons': weaponsGameData(
+          m.weapons,
+          WeaponFinish.of(m.design),
+          at: _v3,
+          limits: (w) => weaponLimits(m, w),
+          into: (w) => weaponInto(m, w),
+        ),
       'lampParts': ?_lampParts(m),
       // What stands on the bed, or a car's boot or roof's back: which,
       // where, its nodes, the work box's sides that open (EXPORTS.md,
