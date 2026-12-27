@@ -2406,19 +2406,21 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   behind it: hills (Back yard, Lakeside edge of town, Beach town, Road
   network), wooded hills (Meadow hollow, Track kit circuit), a city
   skyline (Interchange, Town streets), mountains (Cedar pass, Snowy
-  mountain town) or a harbour (The works). Far peaks stand as high in
+  mountain town), a harbour (The works) or desert rocks: low dunes with
+  flat-topped red rocks behind (Railway yard, Desert ruins). Far peaks stand as high in
   the sky round a small area as round a big one, and under snow the
-  land past the area's edge is white too. A skyline's city stands small and far behind the town's own
-  roofs, not over the streets. Far buildings have a shaded side, ridges have lit and shaded
-  slopes, and far things fade toward blue. The mountains' peaks are
-  shaped mountains: a lit face and a shaded face meeting at a ridge,
-  snow over the tops down to a ragged line (further down, and the rock
-  dusted white, when the area is under snow). The rows always draw in
-  the right order, far ones behind near ones and windows on their
-  walls, from the ground and from high up. At night the
-  windows of the skyline and the harbour light up, and so do far houses
-  on the hills: two or three windows each, big enough to see as points
-  of light, some in every view. It is the
+  land past the area's edge is white too. A skyline's city stands small
+  and far behind the town's own roofs, not over the streets. Far
+  buildings have a shaded side, ridges have lit and shaded slopes, and
+  far things fade toward blue. The mountains' peaks are shaped
+  mountains: a lit face and a shaded face meeting at a ridge, snow over
+  the tops down to a ragged line (further down, and the rock dusted
+  white, when the area is under snow). The rows always draw in the
+  right order, far ones behind near ones and windows on their walls,
+  from the ground and from high up. At night the windows of the skyline
+  and the harbour light up, and so do far houses on the hills: two or
+  three windows each, big enough to see as points of light, some in
+  every view. It is the
   same shape at every time of day, only its colours change, so a game
   blends it with the rest (EXPORTS.md, "Forest and industrial areas").
 
@@ -2810,6 +2812,147 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   **Icy brick paving** and **Frosted cobbles** are in the ground list
   (near the top), for a snowy area's floor, patches and paths, with or
   without the area's **Snow** level.
+- **Dry-country grounds**: **Hard-pan dirt** (packed red-brown dirt),
+  **Pebbled sand** (pale sand strewn with small stones), **Cracked
+  earth**, **Dry rock** and plain **Cobbles** (for a town square) are in
+  the ground list after the snow grounds, for an area's floor, patches
+  and paths. The first four bend with the land; cobbles are laid flat.
+- **Wasteland pieces** (group **Wasteland**), each with five or six
+  colourways and a **Photo** look like the plants and rocks:
+  - **Rock mound** (a long humped outcrop, 3.4 m), **Butte rock** (a
+    flat-topped rock in red and pale bands, 3 m tall; the pale bands are
+    their own colour), **Scattered stones**.
+  - **Desert shrub** (a rosette of stiff blades with a dry flower
+    spike) and **Dry bush** (a tangle of dead twigs).
+  - **Ruin wall**, **Ruin frame** (two posts of a lost doorway, the beam
+    fallen) and **Fallen slab**: broken concrete half sunk in the
+    ground, with a band of old paint (its own colour) and sand drifted
+    against it (its own colour too).
+- **Camp and yard pieces** (group **Camp**), each with four more
+  colourways: **Steel drum**, **Drum table** (a drum with a round board
+  top), **Crate table** (two crates under a striped cloth), **Heap of
+  sacks**, **Sandbag wall** (2 m; set several end to end), **Stack of
+  tyres** (the top one painted) and **Ridge tent** (3 m, its front
+  flaps tied open).
+- **Village and market pieces** (group **Village**), each with four
+  more colourways: **Wooden barrel**, **Crossroads signpost** (three
+  arrow boards), **Hanging sign**, **Notice board**, **Market stall**
+  (a striped awning over a counter with three crates of goods; the two
+  stripes are their own colours), **Stone arch** (to walk through),
+  **Headstone** and **Broken gravestone**. Every board is blank: a game
+  puts its own picture or words on it.
+- **Adventure pieces** (group **Adventure**), each with four more
+  colourways: **Treasure chest** (its lid opens on a heap of gold; it
+  can also be locked or empty), **Standing brazier** and **Campfire**
+  (both are lights: flames and a glow while on, cold coals and logs
+  while off), **Stone well** (a tiled roof and a bucket on its rope),
+  **Hay heap**, **Hand cart** and **Banner** (a long blank cloth on a
+  pole, its field and its border their own colours).
+- **Dungeon, shop and farm pieces**, each with four more colourways.
+  In group **Dungeon**: **Wall torch** (a light; set it with its back
+  to a wall), **Lantern** (a light, to stand on the floor or a table),
+  **Wooden scaffold** (a deck 1.5 m up with a ladder) and **Warning
+  posts** (two banded posts and a rope). In group **Shop**: **Crystal
+  ball** (a light, on a tall stand) and **Round counter** (a ring of
+  counter round a painted pillar; things can stand on it). In group
+  **Village**: **Thatched hut** (round, 4 m across). A glowing part (a
+  lantern's glass, the ball) keeps its own colour in every colourway.
+- **Bar pieces** (group **Bar**), each with four more colourways: **Bar
+  counter** (3 m long, a brass foot rail; things can stand on it),
+  **Bar stool**, **Back-bar shelf** (2 m wide, three rows of bottles),
+  **Music box** (a light: its window and side tubes glow) and **Huddle
+  of bottles** (a small thing: put it on the counter, a drum, a drum
+  table, a crate table or a barrel, which now all take small things on
+  top).
+- **Town square pieces** (group **Town square**), each with four more
+  colourways: **Octagonal fountain** (3 m across), **Twin-arm street
+  lamp** (a light), **Low iron railing** (a 2 m run, to set end to
+  end), **Stone bench**, **Flower planter**, **Stone steps** and
+  **Standing column** (3 m, ivy on it).
+- **Bunker, lab and railway pieces** (group **Bunker**), each with four
+  more colourways: **Glass tube** (a light: a see-through tube of
+  glowing liquid on a floor pad), **Lit floor panel** (a light),
+  **Round floor hatch**, **Steel bunk**, **Locker row**, **Railway
+  track** (a 2 m length, to set end to end), **Buffer stop** and
+  **Signal post** (a light).
+- **Shop and hall pieces**, each with four more colourways: **Crate of
+  fruit** and **Map board** (a made-up coast in squares) in group
+  **Shop**; **Carpet runner** (1.9 x 4 m, lies under things) in
+  **Floor**; **Throne** in **Seats**; **Flower gate** (a light: six
+  glowing petals) and **Tall urn** in **Adventure**.
+- **Inn pieces** (group **Inn**), each with four more colourways:
+  **Quilted sofa**, **Inn bed** (a flowered cover), **Bedside table**
+  and **Round table with a cloth** (things can stand on both),
+  **Glass-front cabinet** (see-through panes) and **Folding screen**.
+- **Workshop pieces** (group **Workshop**): **Vehicle bay marking**
+  (floor paint for a 4 x 7 m bay, lies under things), **Bay plate** (a
+  blank plate on a stand for a game's own number), **Fuel pump** (a
+  light), **Trolley jack** and **Engine hoist**. **Clinic pieces**
+  (group **Clinic**): **Clinic bed**, **Medicine cabinet** and **Bed
+  curtain**. Each with four more colourways.
+- **Ready-made rooms from the JRPG pictures** (Load > Ready-made), each
+  full and with its marked spots already set (the way in, the way out,
+  where people stand):
+  - **Bunker bar**: the counter and bottle shelves along the back,
+    drums, barrels and crates for tables all over the floor, a music
+    box, a notice board by the steel door.
+  - **Inn**: two beds, a clothed table and a cabinet at the back, two
+    sofas over a glass table in front, the keeper's desk by the door.
+  - **Travel shop**: the round counter in the middle, bookshelves down
+    one wall, fruit crates down the other, map boards, a crystal ball.
+  - **Palace hall**: a checker floor, a carpet runner to the throne
+    between pillars and braziers, a glowing flower gate.
+  - **Vehicle workshop**: ten empty bays for big vehicles each side of
+    a walkway, a blank plate at each, pumps, a hoist, tools.
+  - **Clinic**: two beds with curtains, medicine cabinets, a desk.
+  - **Underground lab**: a great chamber of light at the back with a
+    lit ramp and walkway up into it, a yellow tank machine, two banks of
+    generators, glass tubes, a control desk; dim, lit by its machines.
+  - **Town square** (outdoors): the fountain inside a ring of railing,
+    benches, planters, lamps, steps between columns, a market stall.
+  - **Railway yard** (outdoors): a line through with an engine and two
+    vans, a station house, a siding with an ore wagon and a tank wagon,
+    signals, a small camp.
+  - **Market village** (outdoors): one long run of eight striped
+    stalls, fruit crates and barrels along its foot, windmills and a
+    hut behind, an open green with a well in front.
+  - **Graveyard** (outdoors): a path of cracked slabs from an arch,
+    leaning stones, open graves, glowing flowers and grass gone wild;
+    try it at night (time of day).
+  - **Roadside camp** (outdoors): army tents in a clearing, trees close
+    behind them, a campfire with tables and stools round it, sandbags
+    and braziers at the way in, a lookout scaffold.
+  - **Desert ruins** (outdoors): buttes and mounds round the walls and
+    fallen slabs of a lost building, a chest inside.
+  - **Windmill farm** (outdoors): the windmill, a hut and a well, a
+    fenced plot of sunflowers, hay heaps and a hand cart.
+  - **Farmhouse kitchen**: a table laid for a meal, glass cupboards, a
+    fridge, the range, sink and jar shelves, sacks and fruit crates.
+  - **Reception room**: marble floor, padded dark red walls, a long
+    table with chairs, sofas round a glass table, cabinets and urns.
+  - **Loading yard** (outdoors): a corrugated workshop and a bare
+    concrete shed with an open bay, crates, drums, tyres and cones.
+  - **Dockside** (outdoors): two green sheds with iron roofs by open
+    water, boats pulled up, mooring posts, nets, containers, floodlights.
+- **Palace checker**: a floor finish of cream and rose marble squares
+  with gilt lines (the Palace hall's floor).
+- **Railway** (the picker's Railway group): a **goods van**, a **tank
+  wagon**, an **ore wagon** and a **yard engine** (lamps on and off),
+  and a **station house**. Lay **Railway track** first and put the
+  wagons over it, lengthways: their wheels sit on the rails. Four more
+  colourways each.
+- **Laboratory** (the picker's Laboratory group): a **light chamber**,
+  the **walkway** and **ramp** that lead up into it, a **tank machine**,
+  a **generator bank** and a **control desk**; all light up. Small
+  things can stand on the walkway. Four more colourways each.
+- **Graveyard** (the picker's Graveyard group): **cracked slabs** (2 m
+  square, grass in the gaps), an **open grave** with its lid pushed
+  off, a **leaning stone** (1.7 m, blank) and **glowing flowers** (a
+  light); four more colourways each.
+- **Shore** (the picker's Shore group): a **windmill** (6.3 m, four
+  cloth sails that can turn), a **sailing boat** (hull, mast and two sails), a
+  **mooring post** with its rope and a **net rack** with floats; four
+  more colourways each. The jetty and rowboat are in the Beach group.
 - **More arcade machines** (group **Arcade**), each with blank art
   slots for a game's own artwork, five colourways (four bold, one plain)
   and a switch (off, on, broken):
@@ -4601,10 +4744,42 @@ Groups (LB/RB flip them):
 - **Icons**: menu commands (attack, magic, skills, items, defend, run,
   equip, status, save, map, settings, party, back, close, confirm, talk,
   look, use, get in, get out), a mail envelope (closed, open), and buy,
-  sell and money for a shop.
+  sell and money for a shop; and for games with vehicles and guns: drive,
+  weapon, ammo, repair, tow, wanted poster, and a second letter (mail, new
+  mail) and money (one coin).
+- **Item kinds**: a small picture for each kind of goods in a list:
+  medicine, food, armour, machine part, key item, scrap.
 - **Status**: poison, sleep, stun, burn, freeze, silence, blind, regen,
   haste, slow, attack up/down, defense up/down, paralysis, confusion,
-  acid, part broken, out of shells.
+  acid, part broken, out of shells; down, and paralysis, confusion and
+  acid drawn a second way.
+- **Battle**: a row of **trouble lamps** (fire, acid, poison, stun,
+  down; each dark or lit), a **weapon slot** for a vehicle's guns
+  (empty, loaded, picked, broken; a window on it for the shells left),
+  an **on foot / driving** tag, and **turn faces** for enemies in the
+  turn order (person, beast, machine, vehicle, boss), an **item slot**
+  for a row of items or skills (empty, picked, cooling down, locked)
+  and a **party panel** (a place for a face and three bars; idle, its
+  turn, down).
+- **Targets**: **lock-on brackets** that close in and turn red, an
+  **arrow with a bar** to hang over a fighter, a **ground ring** to lay
+  under one and a see-through **range circle**, each in foe red, friend
+  green, yellow and picked blue.
+- **Maps**: **map tiles** for a map built room by room (room, the room
+  you are in, a room not seen yet, halls, doors, stairs, chest, exit),
+  **map markers** (you, friend, foe, boss, goal, shop, save, rest), a
+  round **radar**, a **compass** (eight directions) and a **time
+  badge** (morning, day, evening, night), a **floor badge** (plain, way
+  up, way down) and a **bubble** to hang over a parked ride (tank, car,
+  animal, blank).
+- **Talk**: a pointed **name tag** for a speech box (point right or
+  left), a **two-choice box** and a **place-name plate**. More for
+  battles (group Battle): an **enemy tag** with a bar, a **command
+  row** with a socket for a button, a **timing gauge** and its marker,
+  a **hit-count burst** and **order tags**; and with the icons, a
+  **money counter** and a **pause badge**; a round **face badge** and
+  a small **head frame** for a row of party heads. Every plate is blank: a
+  game writes its own words and numbers on it.
 - **Windows**: windows, border-only windows, sunk panels, title plates, a
   speech tail, portrait frames, turn-order slots (ally, current, enemy).
 - **Bars**: bar frames and fills (HP, low HP, MP, time, EXP).

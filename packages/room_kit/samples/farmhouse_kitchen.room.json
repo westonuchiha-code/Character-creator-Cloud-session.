@@ -1,0 +1,401 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Farmhouse kitchen",
+  "width": 14,
+  "depth": 11,
+  "cell": 0.5,
+  "height": 2.7,
+  "floor": "phBoardFloor",
+  "walls": "cream",
+  "ceiling": "beams",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "at": 3,
+      "width": 2,
+      "style": "plank",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "left",
+      "at": 4,
+      "width": 3
+    }
+  ],
+  "objects": [
+    {
+      "id": "rug1",
+      "type": "rug",
+      "x": 5,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "inGlassCabinet1",
+      "type": "inGlassCabinet",
+      "x": 1,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "inGlassCabinet2",
+      "type": "inGlassCabinet",
+      "x": 4,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktFridge1",
+      "type": "ktFridge",
+      "x": 7,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "wcSacks1",
+      "type": "wcSacks",
+      "x": 9,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktRange1",
+      "type": "ktRange",
+      "x": 12,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktKettle1",
+      "type": "ktKettle",
+      "x": 12,
+      "z": 2,
+      "turn": 0,
+      "on": "ktRange1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktSink1",
+      "type": "ktSink",
+      "x": 12,
+      "z": 4,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "counter1",
+      "type": "counter",
+      "x": 12,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bkBasket1",
+      "type": "bkBasket",
+      "x": 12,
+      "z": 7,
+      "turn": 0,
+      "on": "counter1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktJarShelves1",
+      "type": "ktJarShelves",
+      "x": 13,
+      "z": 6,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "table1",
+      "type": "table",
+      "x": 5,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "fdDonburi1",
+      "type": "fdDonburi",
+      "x": 5,
+      "z": 5,
+      "turn": 0,
+      "on": "table1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "fdSetTray1",
+      "type": "fdSetTray",
+      "x": 6,
+      "z": 4,
+      "turn": 0,
+      "on": "table1",
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "mug1",
+      "type": "mug",
+      "x": 7,
+      "z": 5,
+      "turn": 0,
+      "on": "table1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ktWoodChair1",
+      "type": "ktWoodChair",
+      "x": 5,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktWoodChair2",
+      "type": "ktWoodChair",
+      "x": 7,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktWoodChair3",
+      "type": "ktWoodChair",
+      "x": 4,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "ktWoodChair4",
+      "type": "ktWoodChair",
+      "x": 8,
+      "z": 4,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 6,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "inBedside1",
+      "type": "inBedside",
+      "x": 0,
+      "z": 2,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tableLamp1",
+      "type": "tableLamp",
+      "x": 0,
+      "z": 2,
+      "turn": 0,
+      "on": "inBedside1",
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "vgBarrel1",
+      "type": "vgBarrel",
+      "x": 0,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "hlFruitCrate1",
+      "type": "hlFruitCrate",
+      "x": 8,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlFruitCrate2",
+      "type": "hlFruitCrate",
+      "x": 10,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "crate1",
+      "type": "crate",
+      "x": 13,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "hmWallClock1",
+      "type": "hmWallClock",
+      "x": 10,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "hlUrn1",
+      "type": "hlUrn",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "jade"
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": -1.5,
+      "z": 1.8,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": -1.5,
+      "z": 2.45,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 1.9,
+      "z": -0.9,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": -0.2,
+      "z": 1.3,
+      "facing": 180
+    }
+  ]
+}

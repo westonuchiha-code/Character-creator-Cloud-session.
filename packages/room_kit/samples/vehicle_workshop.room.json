@@ -1,0 +1,657 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Vehicle workshop",
+  "width": 38,
+  "depth": 46,
+  "cell": 0.5,
+  "height": 5.0,
+  "floor": "phConcrete",
+  "walls": "pkCorrugated",
+  "ceiling": "pkCorrugated",
+  "openings": [
+    {
+      "id": "shutter1",
+      "kind": "door",
+      "wall": "front",
+      "at": 16,
+      "width": 6,
+      "style": "shutter",
+      "lift": 0.0
+    }
+  ],
+  "objects": [
+    {
+      "id": "wkBay1",
+      "type": "wkBay",
+      "x": 1,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkBay2",
+      "type": "wkBay",
+      "x": 23,
+      "z": 3,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "aqua"
+    },
+    {
+      "id": "wkBayPlate1",
+      "type": "wkBayPlate",
+      "x": 15,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "orange"
+    },
+    {
+      "id": "wkBayPlate2",
+      "type": "wkBayPlate",
+      "x": 22,
+      "z": 3,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkBay3",
+      "type": "wkBay",
+      "x": 1,
+      "z": 11,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "aqua"
+    },
+    {
+      "id": "wkBay4",
+      "type": "wkBay",
+      "x": 23,
+      "z": 11,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkBayPlate3",
+      "type": "wkBayPlate",
+      "x": 15,
+      "z": 11,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkBayPlate4",
+      "type": "wkBayPlate",
+      "x": 22,
+      "z": 11,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "orange"
+    },
+    {
+      "id": "wkBay5",
+      "type": "wkBay",
+      "x": 1,
+      "z": 19,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkBay6",
+      "type": "wkBay",
+      "x": 23,
+      "z": 19,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "aqua"
+    },
+    {
+      "id": "wkBayPlate5",
+      "type": "wkBayPlate",
+      "x": 15,
+      "z": 19,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "orange"
+    },
+    {
+      "id": "wkBayPlate6",
+      "type": "wkBayPlate",
+      "x": 22,
+      "z": 19,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkBay7",
+      "type": "wkBay",
+      "x": 1,
+      "z": 27,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "aqua"
+    },
+    {
+      "id": "wkBay8",
+      "type": "wkBay",
+      "x": 23,
+      "z": 27,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkBayPlate7",
+      "type": "wkBayPlate",
+      "x": 15,
+      "z": 27,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkBayPlate8",
+      "type": "wkBayPlate",
+      "x": 22,
+      "z": 27,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "orange"
+    },
+    {
+      "id": "wkBay9",
+      "type": "wkBay",
+      "x": 1,
+      "z": 35,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkBay10",
+      "type": "wkBay",
+      "x": 23,
+      "z": 35,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "aqua"
+    },
+    {
+      "id": "wkBayPlate9",
+      "type": "wkBayPlate",
+      "x": 15,
+      "z": 35,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "orange"
+    },
+    {
+      "id": "wkBayPlate10",
+      "type": "wkBayPlate",
+      "x": 22,
+      "z": 35,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gtPegboard1",
+      "type": "gtPegboard",
+      "x": 2,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "grWorkbench1",
+      "type": "grWorkbench",
+      "x": 7,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "gtChest1",
+      "type": "gtChest",
+      "x": 13,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "gtToolBox1",
+      "type": "gtToolBox",
+      "x": 17,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "gtChest2",
+      "type": "gtChest",
+      "x": 20,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface",
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "grLockers1",
+      "type": "grLockers",
+      "x": 25,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "storage"
+      ],
+      "state": "closed",
+      "flags": {}
+    },
+    {
+      "id": "wcDrum1",
+      "type": "wcDrum",
+      "x": 30,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres1",
+      "type": "wcTyres",
+      "x": 33,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate1",
+      "type": "tkCrate",
+      "x": 35,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres2",
+      "type": "wcTyres",
+      "x": 1,
+      "z": 43,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres3",
+      "type": "wcTyres",
+      "x": 3,
+      "z": 44,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkHoist1",
+      "type": "wkHoist",
+      "x": 6,
+      "z": 43,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wkFuelPump1",
+      "type": "wkFuelPump",
+      "x": 11,
+      "z": 44,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "wkFuelPump2",
+      "type": "wkFuelPump",
+      "x": 25,
+      "z": 44,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mint"
+    },
+    {
+      "id": "wkJack1",
+      "type": "wkJack",
+      "x": 28,
+      "z": 43,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum2",
+      "type": "wcDrum",
+      "x": 31,
+      "z": 43,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate2",
+      "type": "tkCrate",
+      "x": 34,
+      "z": 43,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wkJack2",
+      "type": "wkJack",
+      "x": 17,
+      "z": 20,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "teal"
+    },
+    {
+      "id": "wcTyres4",
+      "type": "wcTyres",
+      "x": 1,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gtToolBox2",
+      "type": "gtToolBox",
+      "x": 1,
+      "z": 19,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "wcDrum3",
+      "type": "wcDrum",
+      "x": 1,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcTyres5",
+      "type": "wcTyres",
+      "x": 35,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum4",
+      "type": "wcDrum",
+      "x": 35,
+      "z": 33,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "gtToolBox3",
+      "type": "gtToolBox",
+      "x": 36,
+      "z": 11,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "container"
+      ],
+      "state": "closed",
+      "flags": {
+        "open": false
+      }
+    },
+    {
+      "id": "dc_spill1",
+      "type": "dc_spill",
+      "x": 19,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_splat1",
+      "type": "dc_splat",
+      "x": 17,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 18,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 18,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPendant3",
+      "type": "skPendant",
+      "x": 18,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPendant4",
+      "type": "skPendant",
+      "x": 18,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPendant5",
+      "type": "skPendant",
+      "x": 18,
+      "z": 38,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 10.2,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 11.25,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -4.5,
+      "z": -10.2,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": 1.2,
+      "z": -2.0,
+      "facing": 270
+    }
+  ]
+}

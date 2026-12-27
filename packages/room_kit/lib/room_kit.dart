@@ -77,3 +77,25 @@ export 'src/skid_grounds.dart';
 export 'src/snow_ground.dart'
     show snowGroundIds, snowFinishes, snowyGround, slushRoadFinish, iceFinish;
 export 'src/walk.dart';
+export 'src/adventure_props.dart'
+    show adventureObjects, adventureSlots, adventureColourways;
+export 'src/tavern_props.dart'
+    show tavernObjects, tavernSlots, tavernColourways;
+export 'src/grave_props.dart' show graveObjects, graveSlots, graveColourways;
+export 'src/rail_props.dart' show railObjects, railSlots, railColourways;
+export 'src/lab_props.dart' show labObjects, labSlots, labColourways;
+export 'src/hall_props.dart' show hallObjects, hallSlots, hallColourways;
+export 'src/shore_props.dart' show shoreObjects, shoreSlots, shoreColourways;
+export 'src/workshop_props.dart'
+    show workshopObjects, workshopSlots, workshopColourways;
+export 'src/inn_props.dart' show innObjects, innSlots, innColourways;
+export 'src/town_square_props.dart'
+    show townSquareObjects, townSquareSlots, townSquareColourways;
+export 'src/bunker_props.dart'
+    show bunkerObjects, bunkerSlots, bunkerColourways;
+export 'src/village_props.dart'
+    show villageObjects, villageSlots, villageColourways;
+export 'src/wasteland_camp.dart' show campObjects, campSlots, campColourways;
+export 'src/wasteland_ground.dart' show wastelandFinishes;
+export 'src/wasteland_props.dart'
+    show wastelandObjects, wastelandSlots, wastelandColourways;

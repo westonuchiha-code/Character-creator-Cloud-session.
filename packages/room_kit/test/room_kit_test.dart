@@ -343,7 +343,21 @@ void main() {
             forestMassObjects.length -
             industrialObjects.length -
             scrapObjects.length -
-            garageToolObjects.length,
+            garageToolObjects.length -
+            wastelandObjects.length -
+            campObjects.length -
+            villageObjects.length -
+            adventureObjects.length -
+            tavernObjects.length -
+            townSquareObjects.length -
+            bunkerObjects.length -
+            hallObjects.length -
+            innObjects.length -
+            workshopObjects.length -
+            shoreObjects.length -
+            graveObjects.length -
+            railObjects.length -
+            labObjects.length,
         inInclusiveRange(15, 20),
       );
       expect(roomObjects.toSet().containsAll(skaterObjects), isTrue);

@@ -214,12 +214,18 @@ void main() {
         Vector3 v(int i) => Vector3(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]);
         var windows = 0;
         final walls = <int>[];
+        // (Half a floor tall, at each row's own size: the far rows' are
+        // smaller, and so is every row round an area under 100 m.)
+        final near = math.sqrt(d.widthM * d.widthM + d.depthM * d.depthM) / 2;
+        final sizes = [
+          for (final (out, k) in const [(0, 1.0), (28, 0.6), (60, 0.45)])
+            k * math.min(1, (near + 10 + out) / (50 * math.sqrt2 + 10 + out)),
+        ];
         for (var q = 0; q + 5 < m.indices.length; q += 6) {
           final a = m.indices[q], b = m.indices[q + 1], c = m.indices[q + 2];
           final h = v(c).y - v(a).y;
-          // (Half a floor tall; the far rows' at their rows' size.)
-          if ([1.0, 0.6, 0.45].every((k) => (h - 1.8 * k).abs() > 1e-3)) {
-            if (h > 3) walls.add(a);
+          if (sizes.every((k) => (h - 1.8 * k).abs() > 1e-3)) {
+            if (h > 3 * sizes.first) walls.add(a);
             continue;
           }
           // Its wall: the last one standing across the way it is seen.

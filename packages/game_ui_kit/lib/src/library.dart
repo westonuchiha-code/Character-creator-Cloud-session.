@@ -3,14 +3,18 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'arrows.dart';
+import 'battle_pieces.dart';
 import 'buttons.dart';
+import 'explore_pieces.dart';
 import 'icons.dart';
 import 'numbers.dart';
 import 'piece.dart';
 import 'prompts.dart';
 import 'racing_hud.dart';
 import 'racing_styles.dart';
+import 'party_pieces.dart';
 import 'screens.dart';
+import 'talk_pieces.dart';
 import 'theme.dart';
 import 'windows.dart';
 
@@ -23,6 +27,10 @@ const uiGroups = [
   'Numbers',
   'Icons',
   'Status',
+  'Battle',
+  'Targets',
+  'Maps',
+  'Talk',
   'Windows',
   'Bars',
   'Animations',
@@ -40,6 +48,10 @@ List<UiPiece> plainPieces() => _plain ??= [
   ...promptPieces(),
   ...numberPieces(),
   ...iconPieces(),
+  ...battlePieces(),
+  ...explorePieces(),
+  ...talkPieces(),
+  ...partyPieces(),
   barFillPiece(),
   pressBlinkPiece(),
   ...racingPlainPieces(),

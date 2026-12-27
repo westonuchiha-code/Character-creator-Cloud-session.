@@ -17,7 +17,21 @@ import 'food_objects.dart';
 import 'candy_objects.dart';
 import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
+import 'adventure_props.dart';
+import 'bunker_props.dart';
+import 'grave_props.dart';
+import 'hall_props.dart';
+import 'lab_props.dart';
+import 'rail_props.dart';
+import 'shore_props.dart';
+import 'inn_props.dart';
+import 'tavern_props.dart';
+import 'town_square_props.dart';
+import 'workshop_props.dart';
 import 'nature_objects.dart';
+import 'village_props.dart';
+import 'wasteland_props.dart';
+import 'wasteland_camp.dart';
 import 'dungeon_objects.dart';
 import 'dungeon_workings.dart';
 import 'tobacco_objects.dart';
@@ -1307,6 +1321,24 @@ final roomObjects = <RoomObjectType>[
   ...apartmentObjects,
   // The outdoors' trees, bushes, rocks, grass and flowers.
   ...natureObjects,
+  // Dry country (mounds, a butte, stones, scrub, ruins).
+  ...wastelandObjects,
+  // Camp and yard dressing (drums, sacks, sandbags, tyres, a tent).
+  ...campObjects,
+  // Village and market pieces (barrel, signs, a stall, an arch, graves).
+  ...villageObjects,
+  // Adventure dressing (a chest, fires, a well, hay, a cart, a banner).
+  ...adventureObjects,
+  ...tavernObjects,
+  ...hallObjects,
+  ...shoreObjects,
+  ...graveObjects,
+  ...railObjects,
+  ...labObjects,
+  ...innObjects,
+  ...workshopObjects,
+  ...townSquareObjects,
+  ...bunkerObjects,
   ...dungeonObjects,
   ...dungeonWorkings,
   // Along the streets: lamps, signs, bins, the bus stop and the rest.

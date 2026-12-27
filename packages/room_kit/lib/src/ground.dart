@@ -402,6 +402,8 @@ String groundBank(String id) => switch (id) {
   // (Snow under snow; slush over dirt.)
   'snowFresh' || 'snowPacked' => 'snowFresh',
   'snowSlush' => 'phDirt',
+  // (Dry country: each loose ground banks in itself.)
+  'wlHardpan' || 'wlPebbleSand' || 'wlCracked' || 'wlDryRock' => id,
   _ => 'concrete',
 };
 
@@ -435,4 +437,9 @@ const groundFirst = [
   'snowIce',
   'snowIcyBrick',
   'snowCobbles',
+  'wlHardpan',
+  'wlPebbleSand',
+  'wlCracked',
+  'wlDryRock',
+  'wlCobbles',
 ];

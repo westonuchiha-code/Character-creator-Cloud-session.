@@ -1,0 +1,825 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Graveyard",
+  "width": 36,
+  "depth": 28,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "phGrass",
+  "walls": "hedge",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#8CC8F0",
+  "openings": [],
+  "objects": [
+    {
+      "id": "vgArch1",
+      "type": "vgArch",
+      "x": 15,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvSlabs1",
+      "type": "gvSlabs",
+      "x": 16,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvSlabs2",
+      "type": "gvSlabs",
+      "x": 15,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvSlabs3",
+      "type": "gvSlabs",
+      "x": 16,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvSlabs4",
+      "type": "gvSlabs",
+      "x": 17,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvSlabs5",
+      "type": "gvSlabs",
+      "x": 10,
+      "z": 13,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvOpenGrave1",
+      "type": "gvOpenGrave",
+      "x": 9,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvOpenGrave2",
+      "type": "gvOpenGrave",
+      "x": 26,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvOpenGrave3",
+      "type": "gvOpenGrave",
+      "x": 4,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvTallStone1",
+      "type": "gvTallStone",
+      "x": 3,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvTallStone2",
+      "type": "gvTallStone",
+      "x": 9,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "night"
+    },
+    {
+      "id": "gvTallStone3",
+      "type": "gvTallStone",
+      "x": 13,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvTallStone4",
+      "type": "gvTallStone",
+      "x": 5,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "night"
+    },
+    {
+      "id": "gvTallStone5",
+      "type": "gvTallStone",
+      "x": 22,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvTallStone6",
+      "type": "gvTallStone",
+      "x": 30,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "night"
+    },
+    {
+      "id": "gvTallStone7",
+      "type": "gvTallStone",
+      "x": 24,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "gvTallStone8",
+      "type": "gvTallStone",
+      "x": 29,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone1",
+      "type": "vgHeadstone",
+      "x": 7,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "slate"
+    },
+    {
+      "id": "vgHeadstone2",
+      "type": "vgHeadstone",
+      "x": 3,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone3",
+      "type": "vgHeadstone",
+      "x": 22,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "slate"
+    },
+    {
+      "id": "vgHeadstone4",
+      "type": "vgHeadstone",
+      "x": 31,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone5",
+      "type": "vgHeadstone",
+      "x": 27,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "slate"
+    },
+    {
+      "id": "vgHeadstone6",
+      "type": "vgHeadstone",
+      "x": 6,
+      "z": 21,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgHeadstone7",
+      "type": "vgHeadstone",
+      "x": 23,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "slate"
+    },
+    {
+      "id": "vgBrokenStone1",
+      "type": "vgBrokenStone",
+      "x": 16,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgBrokenStone2",
+      "type": "vgBrokenStone",
+      "x": 30,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "slate"
+    },
+    {
+      "id": "vgBrokenStone3",
+      "type": "vgBrokenStone",
+      "x": 9,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "slate"
+    },
+    {
+      "id": "gvGlowFlowers1",
+      "type": "gvGlowFlowers",
+      "x": 14,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "gvGlowFlowers2",
+      "type": "gvGlowFlowers",
+      "x": 21,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "gvGlowFlowers3",
+      "type": "gvGlowFlowers",
+      "x": 12,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "gvGlowFlowers4",
+      "type": "gvGlowFlowers",
+      "x": 25,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "gvGlowFlowers5",
+      "type": "gvGlowFlowers",
+      "x": 2,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "gvGlowFlowers6",
+      "type": "gvGlowFlowers",
+      "x": 32,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "gvGlowFlowers7",
+      "type": "gvGlowFlowers",
+      "x": 21,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "gvGlowFlowers8",
+      "type": "gvGlowFlowers",
+      "x": 7,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avLantern1",
+      "type": "avLantern",
+      "x": 14,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avLantern2",
+      "type": "avLantern",
+      "x": 21,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "tsColumn1",
+      "type": "tsColumn",
+      "x": 14,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsColumn2",
+      "type": "tsColumn",
+      "x": 20,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avBrazier1",
+      "type": "avBrazier",
+      "x": 17,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "ntGrassTall1",
+      "type": "ntGrassTall",
+      "x": 1,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall2",
+      "type": "ntGrassTall",
+      "x": 5,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall3",
+      "type": "ntGrassTall",
+      "x": 14,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall4",
+      "type": "ntGrassTall",
+      "x": 20,
+      "z": 18,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall5",
+      "type": "ntGrassTall",
+      "x": 28,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall6",
+      "type": "ntGrassTall",
+      "x": 33,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall7",
+      "type": "ntGrassTall",
+      "x": 24,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassTall8",
+      "type": "ntGrassTall",
+      "x": 14,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch1",
+      "type": "ntGrassPatch",
+      "x": 2,
+      "z": 21,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch2",
+      "type": "ntGrassPatch",
+      "x": 22,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch3",
+      "type": "ntGrassPatch",
+      "x": 32,
+      "z": 19,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntGrassPatch4",
+      "type": "ntGrassPatch",
+      "x": 10,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntFern1",
+      "type": "ntFern",
+      "x": 25,
+      "z": 25,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlDryBush1",
+      "type": "wlDryBush",
+      "x": 32,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "wlDryBush2",
+      "type": "wlDryBush",
+      "x": 1,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeCypress1",
+      "type": "ntTreeCypress",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeCypress2",
+      "type": "ntTreeCypress",
+      "x": 24,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeCypress3",
+      "type": "ntTreeCypress",
+      "x": 32,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntRockMossy1",
+      "type": "ntRockMossy",
+      "x": 28,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "tsRailing1",
+      "type": "tsRailing",
+      "x": 0,
+      "z": 5,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing2",
+      "type": "tsRailing",
+      "x": 0,
+      "z": 14,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing3",
+      "type": "tsRailing",
+      "x": 35,
+      "z": 9,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "tsRailing4",
+      "type": "tsRailing",
+      "x": 35,
+      "z": 15,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 5.4,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 6.6,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -1.2,
+      "z": -1.2,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": 5.2,
+      "z": 0.6,
+      "facing": 270
+    },
+    {
+      "kind": "chest",
+      "x": 0.0,
+      "z": -5.0,
+      "facing": 0
+    }
+  ],
+  "backdrop": "woodedHills"
+}

@@ -157,13 +157,16 @@ void main() {
       expect(page.group, 0);
 
       // A picture of a window, an animation and the icons.
-      for (var i = 0; i < 7; i++) {
+      final windows = uiGroups.indexOf('Windows');
+      final back = windows - uiGroups.indexOf('Icons');
+      for (var i = 0; i < windows; i++) {
         await press(PadButton.r1);
       }
       expect(uiGroups[page.group], 'Windows');
       await shot('windows');
-      await press(PadButton.l1);
-      await press(PadButton.l1);
+      for (var i = 0; i < back; i++) {
+        await press(PadButton.l1);
+      }
       expect(uiGroups[page.group], 'Icons');
       await shot('icons');
 
@@ -186,8 +189,9 @@ void main() {
       expect(page.lockerSaved, 1);
 
       // The group goes out in the theme picked (files only).
-      await press(PadButton.r1);
-      await press(PadButton.r1);
+      for (var i = 0; i < back; i++) {
+        await press(PadButton.r1);
+      }
       expect(uiGroups[page.group], 'Windows');
       await tester.runAsync(page.exportGroup);
       await tester.pump();

@@ -27,6 +27,7 @@ const groundSkidSets = <String, String?>{
   'terracotta': 'rubber',
   'concrete': 'rubber',
   'marble': 'rubber',
+  'palaceChecker': 'rubber',
   'skaterOak': 'rubber',
   'pkBathroom': 'rubber',
   'pkCarpet': null,
@@ -78,6 +79,12 @@ const groundSkidSets = <String, String?>{
   'snowIce': null,
   'snowIcyBrick': 'slush',
   'snowCobbles': 'slush',
+  // Dry country.
+  'wlHardpan': 'mud',
+  'wlPebbleSand': 'sand',
+  'wlCracked': 'mud',
+  'wlDryRock': 'gravel',
+  'wlCobbles': 'rubber',
 };
 
 /// Roads: under snow they go to slush (snow_ground.dart), the rest to

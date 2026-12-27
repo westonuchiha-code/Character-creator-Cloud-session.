@@ -25,7 +25,11 @@ enum AreaBackdrop {
 
   /// Water out to a harbour: sheds, tanks, ships, dock cranes and
   /// chimneys, a city behind; beacons and windows lit at night.
-  harbour('Harbour');
+  harbour('Harbour'),
+
+  /// Low dunes, flat-topped rocks standing far behind them in banded
+  /// red stone, higher ones hazy behind those.
+  mesas('Desert rocks');
 
   const AreaBackdrop(this.label);
   final String label;

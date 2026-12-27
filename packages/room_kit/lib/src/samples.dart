@@ -16,6 +16,7 @@ import 'road_sample.dart';
 import 'town_edge_sample.dart';
 import 'track_sample.dart';
 import 'rules.dart';
+import 'jrpg_rooms.dart';
 import 'showcase_rooms.dart';
 
 export 'battle_places.dart'
@@ -36,6 +37,7 @@ export 'beach_snow_samples.dart' show beachTownSample, snowTownSample;
 export 'town_edge_sample.dart' show townEdgeSample;
 export 'road_sample.dart' show interchangeSample, roadSample, townStreetsSample;
 export 'track_sample.dart' show trackSample, sampleCircuit;
+export 'jrpg_rooms.dart';
 export 'showcase_rooms.dart';
 
 /// Places each of [items] (type, x, z, turn, state) in turn: a sample
@@ -793,6 +795,7 @@ List<RoomDesign> get roomSamples => [
   junkyardSample,
   ...battlePlaces,
   ...showcaseRooms,
+  ...jrpgRooms,
 ];
 
 /// What a new room starts as.

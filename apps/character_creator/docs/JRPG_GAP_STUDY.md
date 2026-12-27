@@ -9,13 +9,16 @@ such a game shows. Nothing of its characters, monsters, names or art is to be co
 
 ## How to read this
 
-- **Size**: small (a day or less), medium (a few days), big (most of a week or more).
+- **Size**, compared with things we have already made: small = one item or prop;
+  medium = one monster kind, or a set of about ten props; big = a whole new kind
+  in a creator (like adding the scorpion from nothing, or a new car body).
 - **Priority**: *demo needs it* / *much better with it* / *later*.
 - **Missing** means a search of the creators found nothing.
   **Too thin** means we have something, but not enough for this kind of game.
   **Stuck inside** means it is built, but a game can't get it out yet.
 - Every "missing" below was checked by searching the creators' own lists on today's
-  main, plus the five branches not merged yet. Where an old decision of yours touches a
+  main, plus the five branches not merged yet. The ten strongest were then checked
+  a second time by reading the lists themselves. Where an old decision of yours touches a
   gap, it is said next to it.
 
 **How sure the game facts are.** The fan guides and wikis are blocked from this
@@ -26,6 +29,19 @@ wanted monsters, every town, every item). More screenshots fill that best. The l
 section says which ones would help most.
 
 ---
+
+## Four decisions that are yours
+
+1. **How the tank is made.** My pick: a new kind in the Vehicle Creator (tracked
+   shell, turning turret, gun slots), and the same guns offered as parts on the nine
+   cars. That keeps "no new car bodies" as you wrote it and gives the demo both a
+   tank and an armed buggy.
+2. **Which weapons.** My pick for the demo: one handgun, one long gun, one heavy
+   weapon, and one dog gun. The designs are yours to send or describe; the rest wait.
+3. **World map or not.** My pick: not for the demo. One town, one stretch of
+   wasteland and one dungeon show the game; the map is a big job on its own.
+4. **Portrait style.** My pick: keep the pictures of the 3D model for the demo and
+   add them for monsters, the dog and vehicles. A painted style can come later.
 
 ## The 10 gaps that matter most for a two-week demo
 
@@ -56,8 +72,8 @@ section says which ones would help most.
    only: no desert, road or great hall. *Small to medium. Demo needs it.*
 7. **The town's working rooms.** No ready bar, weapon shop, armour shop, vehicle parts
    shop, bounty office, clinic, trade post or inn room. The pieces are missing too:
-   bar counter, bar stools, shelves of bottles, gun racks, armour stands, glass
-   display case, safe, jukebox, framed pictures. *Medium. Demo needs two or three of
+   bar counter, tall bar stools (a plain stool exists), shelves of bottles, gun racks,
+   armour stands, glass display case, safe, jukebox, framed pictures. *Medium. Demo needs two or three of
    these rooms.*
 8. **Wasteland clothes.** The wardrobe is streetwear plus knight's armour. Missing:
    goggles, army and tank-crew helmets, headset, gas mask, tactical vest, bandolier,
@@ -74,7 +90,45 @@ section says which ones would help most.
     and the realistic style's older faces can't be chosen. *Small each. Demo needs
     them.*
 
-**One decision sits above the list: the world map.** This game is played on a big
+## Suggested build order for the demo
+
+Eight bundles. Each stays in its own part of the suite, so several sessions can run
+at once without touching the same files. Where two share a part it is said.
+
+1. **Unstick what is built.** Dungeon and building join-files written by the app,
+   item icons and screen pieces and fonts into the game pack, the hidden backdrop
+   choices given a page. Touches the creator app only. *Can start now.*
+2. **Wasteland outdoors.** Desert and wasteland pieces, plain cobbles, tents,
+   sandbags, scrap walls, a sandstorm, and one ready wasteland area. Touches the
+   Room Creator's outdoor side and one weather effect. *Needs your photos for the
+   unique pieces (ruins, wrecks, signs); plain ground comes from Photo World.*
+3. **Town rooms.** Bar, shop, workshop, bounty office and inn pieces, then the ready
+   rooms, the new marked spots, and vehicle places in battle settings. Touches the
+   Room Creator's indoor side. Shares the Room Creator with bundle 2, so the two
+   agree on who adds to the shared object list first. *Needs your photos of a bar
+   and a shop or two.*
+4. **Fighting vehicle.** Tank shell, turret, gun parts, marked gun points, army
+   paint. Touches the Vehicle Creator, and the Car Creator for guns as parts.
+   *Waits on decision 1, and car weapons coming off the back burner.*
+5. **Guns on foot.** The gun family in the Weapon Creator, the firing and reloading
+   moves, gun battle idles. Touches the Weapon Creator and the moves. *Waits on
+   decision 2, and on the hands from the cloth branch being merged.*
+6. **Shooting effects and screen pieces.** Muzzle flashes, tracers, cannon shots,
+   hits; wanted poster, vehicle panel, item-kind icons, new command icons, mail.
+   Touches Effects and Game UI only. *Can start now if muzzle flashes come off hold.*
+7. **Dog and machine enemies.** A four-legged body with dog builds and gear; a gun
+   turret, a drone, one giant insect; a small portrait for every monster. Touches
+   the Monster Creator. *Waits on your pick of kinds; the master list says you
+   choose each monster type.*
+8. **Wasteland clothes and people.** Goggles, helmets, vest, bandolier, tool belt,
+   gloves, cloak, apron, older faces, and the repair, radio and bar moves. Touches
+   the Character Creator's wardrobe. Shares the moves with bundle 5, so 5 goes
+   first there. *Cloak waits on the cloth work; the rest can start with photos.*
+
+Bundles 1, 2, 3 and 6 need nothing decided first. With two sessions at a time, a
+sensible pairing is 1 with 2, then 3 with 6, then 4 with 7, then 5 with 8.
+
+**The world map sits outside the ten.** This game is played on a big
 open map with towns and dungeons on it. We have no world-map kit, and the master list
 has it as "not now". A demo can do without one (a town, a stretch of wasteland, a
 dungeon), so it is not in the ten. If you want one, it is *big*.
@@ -297,9 +351,10 @@ apartment building.
 | Gap | Kind | Size | Priority |
 |---|---|---|---|
 | Ready bar | Missing | Medium with its pieces | Demo needs it |
-| Bar pieces: counter, tall stools, shelves of bottles, glasses, beer taps, drums and crates as tables | Missing or too thin | Small each | Demo needs it |
+| Bar pieces: counter, shelves of bottles, beer taps | Missing | Small each | Demo needs it |
+| Tall bar stools, glasses, drums and crates as tables | Too thin: a plain stool, a table, a crate, a beer glass and an explosive barrel exist | Small each | Much better |
 | Ready weapon shop, armour shop, item shop | Missing (one corner-shop stock room) | Small each once the pieces exist | Demo needs one |
-| Shop pieces: gun rack, armour stand, clothes rail, glass display case, separate till, price board | Missing | Small each | Demo needs it |
+| Shop pieces: gun rack, armour stand, clothes rail, glass display case, separate till, price board | Missing (shop shelving, a wire display rack and a checkout counter exist) | Small each | Demo needs it |
 | Ready vehicle workshop and parts shop | Too thin: two garage hangouts and an auto-shop building; none sized and dressed for a tank | Medium | Demo needs it |
 | Workshop pieces: welding gear, fuel pump, engine on a stand, loose tyre stacks, oil drums, parts shelves, painted bays, a vehicle wash | Missing or too thin | Small each | Much better |
 | Ready bounty office: desk, wall of wanted posters, radio set, safe | Missing (an office lobby exists) | Small | Demo needs it |
@@ -486,6 +541,45 @@ pictures, models and marked points those need.
 Walking mushroom monster; junkyard scrap boss; blood effects; cloth for skirts and
 coats; the realistic character style with its hands.
 
+## What the owner's 36 new screenshots changed
+
+They confirm the ten and sharpen several. Nothing in the ten drops out.
+
+- **Fighting vehicles** are the centre of nearly every battle picture: three tanks in
+  a row beside the party, painted any colour (pink, red, blue, camouflage), a pink
+  buggy with a small turret, an armoured car, a bus and a fire truck in a garage of
+  ten numbered bays. The garage with numbered bays is a ready room we lack.
+- **The dog** is in most pictures, always wearing a back-mounted gun, in at least
+  three builds. Enemy dogs wear guns too. A dog with a mounted gun moves up from
+  "one piece of gear" to the main look of the animal.
+- **New enemy kinds seen**: a giant hermit crab bigger than a building (our crab
+  kind could grow into it once bosses over 3 m exist), walking machines with rocket
+  boxes on their shoulders, attack aircraft in threes, thugs with clubs and a fat
+  chief, fruit creatures with knives, gun-carrying legs. So: walking robot moves up
+  to *demo needs it*; a "creature holding a weapon" matters more than I had it.
+- **Battle screen pieces to add to the list**: a vehicle weapon picker (main, sub,
+  special, with shells left for four slots), an ammo command, a row of five trouble
+  lamps (fire, acid, poison, stun, down), an enemy information strip, a small tank
+  picture that shows who is driving, skull faces in the turn order for enemies.
+- **Map screens**: a hand-computer menu with twelve buttons round a pixel world map,
+  a corner mini-map, speech-bubble tank marks over parked vehicles, the mail icon.
+- **Places**: a dockside with numbered warehouses, a full-size railway with a
+  station and goods wagons, army tents with drums and crates, a concrete yard with
+  parking lines and tyre stacks, a lab with glass tubes and a floor pad, a market of
+  round cloth tents. Railway and dockside move from *later* to *much better*.
+- **Rooms**: a kitchen with fridge and table (we have these), wood-panelled inn
+  rooms with patterned bed covers, a quilted leather sofa pair with a low metal
+  table, a round table with a cloth. These confirm the inn and lounge rows.
+- **Clothes**: the mechanic's padded helmet with goggles and a headset, a pouch
+  vest, fingerless gloves and cargo shorts are in four pictures; a long coat with a
+  scarf in one. The first clothes batch should be exactly that mechanic set.
+- **Moves**: typing on a laptop while standing, and a party member lying knocked
+  down beside the dog, are both shown.
+
+Some pictures are from other games (a robot game, a fantasy camp, a newer tank
+game). I read those as mood: big wrecked ships in sand, tall scrap towers, bright
+tents.
+
 ## Where the research is thin, and which screenshots would help most
 
 1. A wanted poster and the bounty office wall.
@@ -508,7 +602,7 @@ coats; the realistic character style with its hands.
   enemy and item locations, assembly list), Neoseeker, CheatsGuru, the Metal Max
   wiki, Giant Bomb, NamuWiki and several reviews. The pages themselves could not be
   opened from here.
-- Your first 11 screenshots, as described to me.
+- Your first 11 screenshots as described to me, and 36 more that I looked at myself.
 - My own memory of the series, used only for: bar drinks, fertilizer, dog food,
   wrestler and nurse classes, the motorbike and ambulance in later games, sand
   sharks, giant ants. Treat those as unconfirmed.
