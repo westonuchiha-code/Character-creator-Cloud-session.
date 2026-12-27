@@ -354,7 +354,13 @@ abstract class EveryOption<D> {
           ),
         ];
       case ActionRow():
-        if (!row.enabled) fail('$id is off on ${pages[page]}');
+        if (!row.enabled) {
+          // (Off on this one; [check] fails if it is off on every one.)
+          if (asked(page, d, row) != null) {
+            fail('$id is off on ${pages[page]}');
+          }
+          return [('done', () async => null)];
+        }
         return asked(page, d, row) ??
             [('done', () => made((r) => (r as ActionRow).run(rowContext)))];
       default:
