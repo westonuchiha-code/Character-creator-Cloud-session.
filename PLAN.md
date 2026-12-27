@@ -757,6 +757,8 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 
 Hot Hatch and Kei Truck; springs, wheels, lights and effects only, nothing bends. Waiting on: which feel right?
 
+**Owner, verbatim (2026-12-27, about the six):** "All of the gifs look good I would like more of them like for every emotion and every status effect"
+
 ## Lift or lower a vehicle (owner, 2026-12-27; goes with Cars with feelings)
 
 **Owner, verbatim:** "Since you're working on suspension or whatever for the hydraulic sort of emotion system or whatever maybe we should also add a feature to lift or lower your vehicle"
