@@ -728,3 +728,7 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 **Owner, verbatim:** "I'll just I also just realized snow might be in a racing game so we're going to need like snow tracks and maybe like frost for the windshields and maybe like one or two layers of like frostiness or snowy iciness for the car you know so maybe if we have one that's just like sitting outside it kind of like a layer of snow and maybe like ice over windshields or whatever"
 
 "And obviously all the different types of snow tracks like snow tracks on asphalt snow tracks on concrete snow tracks on dirt Etc" (owner, 2026-12-27). What exists already: tracks in deep snow and in slush, from every tyre tread (skid_kit).
+
+## Road signs (owner, 2026-12-27; after the blood and the snow)
+
+**Owner, verbatim:** "Make sure we have every different type of road sign for North America Europe and also Japan"
