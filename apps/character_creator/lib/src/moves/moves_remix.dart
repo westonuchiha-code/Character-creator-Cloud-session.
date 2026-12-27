@@ -40,6 +40,7 @@ import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
 import 'rig.dart';
+import 'skin_bones.dart';
 
 part 'moves_climb.dart';
 part 'moves_ride.dart';

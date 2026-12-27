@@ -806,7 +806,7 @@ double? _torsoFront(Node root) {
             best = k;
           }
         }
-        final j = skin.joints[skin.jointIndices[v * per + best]].name;
+        final j = boneAt(skin, v * per + best).name;
         if (j != 'chest' && j != 'spine') continue;
         final z = skin.bindPositions[v * 3 + 2];
         front = front == null ? z : math.max(front!, z);

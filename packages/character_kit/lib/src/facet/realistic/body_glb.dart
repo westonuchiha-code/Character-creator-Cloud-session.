@@ -12,15 +12,17 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Vector3;
+import 'package:engine3d/engine3d.dart' show Quaternion, Vector3;
 import 'package:image/image.dart' as img;
 
 import '../attach_points.dart';
 import '../body.dart' show facetBindJoints;
+import '../cloth.dart' show legBends;
 import '../face_sets.dart';
-import '../gltf_export.dart' show FacetClip, facetFacesExtras;
+import '../gltf_export.dart' show FacetClip, facetBendExtras, facetFacesExtras;
 import '../mesh.dart' show facetJoints;
 import '../spec.dart';
+import 'body_bends.dart';
 import 'body_figure.dart';
 import 'face_art.dart';
 import 'body_paint.dart';
@@ -425,8 +427,28 @@ RealisticBodyExport exportRealisticBody(
     if (up == null) continue;
     ((nodes[nodeOf[up]!]['children'] ??= <int>[]) as List<int>).add(nodeOf[j]!);
   }
+  // The bends (`legBends`): each at its limb's joint, turned part of the
+  // way it turns, so a knee or an elbow bends round.
+  final bendNodes = <int>[];
+  for (final b in legBends) {
+    final child = facetJoints[b.child], up = facetJoints[b.parent];
+    final turn = (bind[child]!.turn - bind[up]!.turn) * b.fraction;
+    bendNodes.add(nodes.length);
+    nodes.add({
+      'name': b.name,
+      'translation': v3(at[child]! - at[up]!),
+      if (turn != 0) 'rotation': [0, 0, math.sin(turn / 2), math.cos(turn / 2)],
+      'extras': {'legBend': true},
+    });
+    ((nodes[nodeOf[up]!]['children'] ??= <int>[]) as List<int>).add(
+      bendNodes.last,
+    );
+  }
   final inverse = bin.floats(
-    [for (final j in facetJoints) ...bind[j]!.inverse],
+    [
+      for (final j in facetJoints) ...bind[j]!.inverse,
+      for (final b in legBends) ...realisticBendInverse(s, b).storage,
+    ],
     'MAT4',
     target: null,
   );
@@ -473,6 +495,7 @@ RealisticBodyExport exportRealisticBody(
       );
     }
     final worn = p.page == RPage.under;
+    final skin = realisticBentSkin(p.joints, p.weights);
     meshes.add({
       'name': p.name,
       'primitives': [
@@ -481,8 +504,8 @@ RealisticBodyExport exportRealisticBody(
             'POSITION': bin.floats(p.pos, 'VEC3', bounds: true),
             'NORMAL': bin.floats(p.nor, 'VEC3'),
             'TEXCOORD_0': bin.floats(p.uv, 'VEC2'),
-            'JOINTS_0': bin.shorts(p.joints, 'VEC4', target: 34962),
-            'WEIGHTS_0': bin.floats(p.weights, 'VEC4'),
+            'JOINTS_0': bin.shorts(skin.joints, 'VEC4', target: 34962),
+            'WEIGHTS_0': bin.floats(skin.weights, 'VEC4'),
           },
           'indices': bin.shorts(p.idx, 'SCALAR', target: 34963),
           'material': switch (p.page) {
@@ -643,6 +666,24 @@ RealisticBodyExport exportRealisticBody(
     for (final j in facetJoints) {
       channel(nodeOf[j]!, 'rotation', c.rotations[j]!, 'VEC4');
     }
+    for (final (i, b) in legBends.indexed) {
+      final q = c.rotations[facetJoints[b.child]]!;
+      final v = <double>[];
+      for (var k = 0; k < q.length; k += 4) {
+        final t = realisticBendTurn(
+          Quaternion(q[k], q[k + 1], q[k + 2], q[k + 3]),
+          b.fraction,
+        );
+        // (the shorter way from the key before)
+        final n = v.length;
+        final back =
+            n > 0 &&
+            v[n - 4] * t.x + v[n - 3] * t.y + v[n - 2] * t.z + v[n - 1] * t.w <
+                0;
+        v.addAll(back ? [-t.x, -t.y, -t.z, -t.w] : [t.x, t.y, t.z, t.w]);
+      }
+      channel(bendNodes[i], 'rotation', v, 'VEC4');
+    }
     for (final e in c.scales.entries) {
       channel(nodeOf[e.key]!, 'scale', e.value, 'VEC3');
     }
@@ -678,7 +719,7 @@ RealisticBodyExport exportRealisticBody(
     'skins': [
       {
         'name': design.name,
-        'joints': [for (final j in facetJoints) nodeOf[j]!],
+        'joints': [for (final j in facetJoints) nodeOf[j]!, ...bendNodes],
         'skeleton': nodeOf['hips']!,
         'inverseBindMatrices': inverse,
       },
@@ -746,6 +787,7 @@ RealisticBodyExport exportRealisticBody(
       'vertices': vertices,
       'pieces': triangles,
       'joints': facetJoints,
+      'legBends': facetBendExtras,
       // How the skin is bound: the arms held out from straight down by
       // this many degrees (the joints rest so; a move's rotations are
       // from straight down, as on every character).

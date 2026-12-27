@@ -2108,21 +2108,25 @@ Map<String, Object?> clothExtras(ClothRig rig) => {
           'Sitting (thighs about level, feet down), what is under the '
           'thighs lies on a seat at their underside.',
     },
-  'legBends': {
-    'joints': [
-      for (final l in legBends)
-        {
-          'name': l.name,
-          'parent': facetJoints[l.parent],
-          'follows': facetJoints[l.child],
-          'fraction': l.fraction,
-        },
-    ],
-    'how':
-        'At the followed joint, a child of the parent, turned that '
-        'fraction of the followed joint\'s own turn (slerp from none). '
-        'Keyed in every clip.',
-  },
+  'legBends': facetBendExtras,
+};
+
+/// What the file says of the joints that keep a limb round where it bends
+/// ([legBends]).
+final Map<String, Object?> facetBendExtras = {
+  'joints': [
+    for (final l in legBends)
+      {
+        'name': l.name,
+        'parent': facetJoints[l.parent],
+        'follows': facetJoints[l.child],
+        'fraction': l.fraction,
+      },
+  ],
+  'how':
+      'At the followed joint, a child of the parent, turned that '
+      'fraction of the followed joint\'s own turn (slerp from none). '
+      'Keyed in every clip.',
 };
 
 Uint8List _glb(Map<String, Object?> json, Uint8List bin) {

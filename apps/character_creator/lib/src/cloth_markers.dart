@@ -14,6 +14,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'glb_moves.dart' show facetRig;
 import 'moves/moves.dart';
+import 'moves/skin_bones.dart';
 
 /// The legs' bones: (joint, the joint it runs to).
 const _bones = [
@@ -61,7 +62,7 @@ class ClothCheck {
         for (var k = 1; k < 4; k++) {
           if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
         }
-        main[v] = skin.joints[skin.jointIndices[v * 4 + best]].name;
+        main[v] = boneAt(skin, v * 4 + best).name;
       }
       final marks = model.parts[part]?.hangs;
       // (hanging, as the floor check counts it, and as the legs check

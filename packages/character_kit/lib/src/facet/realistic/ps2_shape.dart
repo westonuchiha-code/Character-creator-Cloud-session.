@@ -890,8 +890,10 @@ class Ps2Model {
       final top = yc - 0.06;
       ring(top, slim(top, 0.016));
       ring((top + kn) / 2 + 0.03, slim((top + kn) / 2 + 0.03, 0.018));
-      ring(kn + 0.065, slim(kn + 0.065, 0.022));
-      ring(kn - 0.03, slim(kn - 0.03, 0.026));
+      // (Above, at and under the knee: three to go round its bend.)
+      ring(kn + 0.055, slim(kn + 0.055, 0.022));
+      ring(kn, slim(kn, 0.0245));
+      ring(kn - 0.055, slim(kn - 0.055, 0.0265));
       ring(kn - 0.15, slim(kn - 0.15, 0.028, 0.1));
       ring(0.2 * s, slim(0.2 * s, 0.03, 0.3));
       ring(0.125 * s, slim(0.125 * s, 0.03, 0.46));
@@ -904,8 +906,10 @@ class Ps2Model {
       ring(yc - 0.026, slim(yc - 0.026, 0.0065));
       ring(top, slim(top, 0.007));
       ring((top + kn) / 2 + 0.03, slim((top + kn) / 2 + 0.03, 0.007));
-      ring(kn + 0.065, slim(kn + 0.065, 0.007));
-      ring(kn - 0.03, slim(kn - 0.03, 0.009));
+      // (Above, at and under the knee: three to go round its bend.)
+      ring(kn + 0.055, slim(kn + 0.055, 0.007));
+      ring(kn, slim(kn, 0.0085));
+      ring(kn - 0.055, slim(kn - 0.055, 0.0095));
       ring(kn - 0.15, slim(kn - 0.15, 0.012, 0.12));
       ring(0.2 * s, slim(0.2 * s, 0.012, 0.5));
       ring(0.1 * s, slim(0.1 * s, 0.012, 0.85), cz: 0.004, rise: 0.014 * s);
