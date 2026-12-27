@@ -47,3 +47,4 @@ Owner: the poster maker was never wanted ("I wanted you to create posters ... I 
 - 2026-12-27 00:51 UTC: joined on merge-next (local, not in main, tests still to run): everyday-moves 8d04611, car-blood e0f4b16, photo-poses 1221cae. The dances keep the rule for the legs from photo-poses (now `dance_legs.dart`); the PS2 bodies keep theirs (`leg_spacing.dart`).
 - 2026-12-27 01:24 UTC: pushed jrpg-items by the Items session, 26 minutes after the last push.
 - 2026-12-27 01:47 UTC: pushed sound-effects by the Sounds session, 23 minutes after the last push. Next push not before 02:08 (Shooting effects).
+- 2026-12-27 pushes, each by its own session, 10 minutes apart from here on (owner): 01:58 shooting-effects; 02:09 unstick-exports (1abe858); 02:21 wasteland (c1ceefe); 02:41 boss-junkyard (3203166); 02:51 dogs-cats (9f8b062). 03:02: bug-check told to push. Next push not before 10 minutes after it (Test drive, export-test-drive).
