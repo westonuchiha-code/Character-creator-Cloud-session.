@@ -15,7 +15,6 @@ import 'package:engine3d/engine3d.dart';
 
 import 'equip_fit_common.dart' show equipBases;
 
-
 /// The bodies the dances are looked at on.
 Map<String, Character Function()> danceBodies() => {
   for (final d in facetBaseDesigns)

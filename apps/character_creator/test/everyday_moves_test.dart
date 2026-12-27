@@ -38,7 +38,6 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'equip_fit_common.dart' show equipBases;
 
-
 /// Only these moves (comma separated), to try one.
 const _only = String.fromEnvironment('MOVES');
 

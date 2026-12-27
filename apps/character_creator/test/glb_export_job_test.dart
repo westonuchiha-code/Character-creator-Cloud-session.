@@ -16,8 +16,8 @@ void main() {
     ('plain', junoDesign, FacetLook.ps1),
     ('plain', junoDesign, FacetLook.clean),
     (
-      'long coat',
-      junoDesign.copyWith(outer: 'coat_long', outerOpen: false),
+      'long skirt',
+      junoDesign.copyWith(bottom: 'skirt_long_flowy'),
       FacetLook.ps1,
     ),
   ]) {

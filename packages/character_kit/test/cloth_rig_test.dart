@@ -2,7 +2,7 @@
 // rest the skins put every corner where it was built (hanging cloth within
 // a hair of it), and that the joint
 // count stays game-friendly (under 128 joints a skin, the worst outfit: a
-// long coat over a long skirt, with long swaying hair).
+// coat over a long skirt, with long swaying hair).
 import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart';
@@ -32,9 +32,9 @@ void main() {
             g.panel.name,
         ],
     };
-    // Juno's own top is a long tee: its tail keeps its bones under a coat.
-    expect(panels['long coat'], contains('coat'));
-    expect(panels['open long coat'], contains('coat'));
+    // (the Long coat ends at the hips like the other jackets: no cloth)
+    expect(panels['long coat'], isNot(contains('coat')));
+    expect(panels['open long coat'], isNot(contains('coat')));
     expect(panels['long skirt'], contains('skirt'));
     expect(panels['tassets'], contains('skirt'));
     expect(panels['long tee'], ['tail']);

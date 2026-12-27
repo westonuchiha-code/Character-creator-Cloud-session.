@@ -471,29 +471,25 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     only with no jacket over it. Leather pieces and the tassets' mail
     and cloth stay as they are. "Its own" under Made of turns the piece
     back into metal.
-- **Hanging clothes** (a coat, buttoned or open, a skirt, tassets,
-  a long tee's tail) hang like cloth in every move, on every body and
+- **Hanging clothes** (a skirt, tassets, a long tee's tail) hang like cloth in every move, on every body and
   size: they fall from the hips, lie over a raised knee and hang from it,
   drape over both knees in a wide squat, slip back down a leg kicked
   straight out (the inside of a lifted skirt shows as its own colour,
   darker, never a black hole), tent over a thigh kicked high while
-  staying down round the leg stood on, part at a coat's front split round the
-  knees, slide off the thighs
+  staying down round the leg stood on, slide off the thighs
   instead of standing out, are sat on when sitting, and spread on the
   floor (or a car's cabin floor) when kneeling, bowing or lying (kneeling,
   a skirt's sides come down onto the legs and floor instead of standing
-  out, as far as they can without going into a leg). Kneeling and bowing,
-  the back of it lies over the seat and falls short of the shoes, never
-  out over them, and a coat covers the seat of what is worn under it (on
-  the smallest body, and at the sliders' ends, a long coat's or the
-  floral skirt's hem may come down on the shoes). They
+  out, as far as they can without going into a leg). Kneeling sits
+  on the heels, with a skirt tucked under. The Long coat ends at the hips
+  like the other jackets, so it never reaches the legs. Hanging clothes
   keep clear of the legs and shoes (only where a thigh folds down onto
   its calf is cloth caught between them) and do not stretch like rubber.
   Hips, knees, ankles, shoulders and elbows bend round and keep their
   thickness instead of pinching flat, in every outfit and every move. Nothing to set: it is worked out from the pose, the same every
   time.
-- **Cloth markers**: long clothes don't suit every move (a deep squat
-  or a wall climb in a buttoned long coat, lying down in a long skirt).
+- **Cloth markers**: long clothes don't suit every move (a deep squat,
+  a wall climb or lying down in a long skirt).
   Nothing is refused; the exported .glb says, move by move, where a leg
   shows through the cloth and by how much: green (not listed), yellow
   (something small), red (a leg clearly shows), so a game can pick
@@ -663,8 +659,8 @@ character: they only change how it is shown.*
   (loop). The hands grip the edge, the rope or the wall's holds on every
   body and size; the feet push on the wall or wrap the rope. All of them go
   in the exported .glb with where the ledge, rope or wall is for that
-  character (EXPORTS.md, Climbing). Long coats and skirts lie over a
-  knee raised high (rope, wall) and hang from it (see Long clothes, under
+  character (EXPORTS.md, Climbing). Long skirts lie over a
+  knee raised high (rope, wall) and hang from it (see Hanging clothes, under
   Clothes).
 - **Everyday**: what the people of a town do, each at its furniture or
   with a thing in the hand. *Bar and rest*: get onto a bar stool at a
@@ -748,9 +744,9 @@ character: they only change how it is shown.*
   knees, the head bowed low and clear of the floor. The export carries
   the same. They fit every build and size: short arms bow a
   little deeper to reach the floor, and a big head or hat is kept off it.
-  Trousers bend round the knee, and a long coat's skirts, a long skirt
+  Trousers bend round the knee, and a long skirt
   and tassets drape over the legs and lie on the floor when kneeling, on
-  the stage and in the exported `.glb` alike (see Long clothes, under
+  the stage and in the exported `.glb` alike (see Hanging clothes, under
   Clothes).
 - **Energy attacks** (their own group, **Energy**, each labelled
   "Energy: …"): nine bare-hand moves for throwing balls of energy and
@@ -4447,9 +4443,7 @@ long it takes, the talking speed: `faces.timing`). **Faces in .glb** on the
 Save menu (also in Settings) chooses which face pictures go in, since
 each costs file size (an equip set's bare body gets the same ones; the
 face pictures and long clothes (with their moves) are worked out on
-several cores at once, so the export takes less time: a long coat about
-half as long on a 4-core machine, and its file is about a third smaller
-than before):
+several cores at once, so the export takes less time):
 
 | Choice | What goes in | Size (PS1 look) |
 |--------|--------------|-----------------|
@@ -4546,7 +4540,7 @@ What you get, in a folder `<name> equip`:
   on its own (a propeller cap's propeller, dangling earrings) is its own
   part in the item's `.glb`, spinning or swinging as in the Creator, and
   see-through things keep their tint, picture and clear look. Long
-  hanging cloth (a long coat's skirt, buttoned or open, a long skirt,
+  hanging cloth (a long skirt,
   tassets, a top's tail) moves as in the Creator: the item's `.glb` has
   its own cloth bones and, for every move of the body, a cloth move of
   the same name that the game plays with it (it lies on the legs when

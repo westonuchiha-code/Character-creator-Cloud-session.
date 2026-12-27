@@ -1,5 +1,5 @@
 // Legs never come out through hanging cloth (docs/cloth_design.md): a
-// long skirt, a long coat's skirts and tassets, on every base, in the
+// long skirt and tassets, on every base, in the
 // moves that lift or bend a leg most (kicks, jumps, runs, sits,
 // crouches, climbs). A leg may come out from under the hem; it may not
 // pass through the cloth: no leg point lies outside a piece of cloth that
@@ -48,11 +48,6 @@ const _most = <String, Map<String, double>>{
     'fleeRun': 10, 'sit': 7, 'crouch': 5, 'squatLow': 15, 'ropeClimb': 10,
     'wallClimb': 28, 'ledgeHang': 1, 'ledgeGrab': 1,
   },
-  'long coat': {
-    'idle': 1, 'kick': 13, 'jumpBig': 4, 'jump': 3, 'run': 6, //
-    'fleeRun': 5, 'sit': 12, 'crouch': 5, 'squatLow': 18, 'ropeClimb': 15,
-    'wallClimb': 18, 'ledgeHang': 2, 'ledgeGrab': 2,
-  },
   'tassets': {
     'idle': 1, 'kick': 4, 'jumpBig': 3, 'jump': 1, 'run': 3, //
     'fleeRun': 4, 'sit': 9, 'crouch': 1, 'squatLow': 12, 'ropeClimb': 10,
@@ -62,7 +57,6 @@ const _most = <String, Map<String, double>>{
 
 final _looks = <String, CharacterDesign Function(CharacterDesign)>{
   'long skirt': (d) => d.copyWith(bottom: 'skirt_long_flowy'),
-  'long coat': (d) => d.copyWith(outer: 'coat_long', outerOpen: false),
   'tassets': (d) => d.copyWith(bottom: 'armour_tassets'),
 };
 

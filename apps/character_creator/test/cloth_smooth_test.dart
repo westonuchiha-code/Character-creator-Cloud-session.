@@ -21,9 +21,6 @@ import 'equip_fit_common.dart' show equipBases;
 /// Metres a cloth point may move for the nudge.
 const _most = 0.0005;
 
-CharacterDesign coat(CharacterDesign d) => d.copyWith(outer: 'coat_long');
-CharacterDesign open(CharacterDesign d) =>
-    d.copyWith(outer: 'coat_long', outerOpen: true);
 CharacterDesign skirt(CharacterDesign d) =>
     d.copyWith(bottom: 'skirt_long_flowy');
 CharacterDesign tassets(CharacterDesign d) =>
@@ -31,12 +28,12 @@ CharacterDesign tassets(CharacterDesign d) =>
 
 void main() {
   final cases = [
-    (8, 'long coat', coat, 'fieldKnees', 2.37),
-    (10, 'open long coat', open, 'squatLow', 3.20),
+    (8, 'long skirt', skirt, 'fieldKnees', 2.37),
+    (10, 'long skirt', skirt, 'squatLow', 3.20),
     (10, 'long skirt', skirt, 'sit', 0.80),
     (0, 'tassets', tassets, 'lie', 0.57),
     (0, 'long skirt', skirt, 'getUp', 1.07),
-    (5, 'long coat', coat, 'sleep', 3.20),
+    (5, 'long skirt', skirt, 'sleep', 3.20),
   ];
   for (final (bi, wear, dress, id, t) in cases) {
     test('${equipBases[bi].$1}, $wear, $id at $t s: nudged, the cloth '

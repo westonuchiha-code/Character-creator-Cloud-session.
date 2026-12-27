@@ -1083,8 +1083,8 @@ files at 60 frames a second); sheets: `tool/stick_sheet_test.dart`.
 before them and `standUp` after). Like every clip, the manners clips
 are baked on the character's own skin, so their hands land flat on the
 floor and the forehead touches it on every build and size, and `kneel`
-ends in the same pose they start from: up on the knees, off the heels. Trousers bend round the knee
-and long coats and skirts lie over the legs and on the floor while
+ends in the same pose they start from: sitting on the heels, a skirt tucked under. Trousers bend round the knee
+and long skirts lie over the legs and on the floor while
 kneeling, in the `.glb` as on the stage (the leg bends and the cloth
 bones, keyed in every clip: see "Cloth bones and leg bends").
 
@@ -1203,7 +1203,7 @@ every body and seat).
 How well each seat works for the character (good, adjusted, poor) is
 in the file extras `fitMarkers.racing` (see Fit markers).
 
-A seated skirt or long coat lies on the cabin floor in the file as on
+A seated long skirt lies on the cabin floor in the file as on
 the stage: each `carSeat_` clip's cloth bones are solved with the cloth's
 floor at the cabin floor (the clip's extras `clothFloor`, metres up in
 the character's own space), and are sat on along the seat
@@ -1437,7 +1437,7 @@ skin, before any swaying bones (`extras.joints` still lists the 17).
 |--------|--------|------|
 | `bend_<child>_<pct>`: `upperLegL/R`, `lowerLegL/R` and `footL/R` at 25, 50, 75; `upperArmL/R` at 50, 75; `lowerArmL/R` at 50 | the child's parent (`hips`, `upperLeg`, `lowerLeg`, `chest`, `upperArm`) | the hips, knees, ankles, shoulders and elbows bend round: each is at the child joint, turned `pct` % of the child's turn. The skin near a joint follows these instead of a mix of the two bones (a mix of two bones far apart in angle pulls the skin flat), so a limb keeps its thickness however far it bends, and so do the sleeves, trousers, socks and greaves on it |
 | `tailHinge` | `hips` | a shirt tail's front flap, swung up by a lifted thigh |
-| `cloth_<panel>_<chain>_<k>` | `k` = 0: `hips`; else `cloth_<panel>_<chain>_<k-1>` | long cloth: panels `skirt` (skirts and tassets, a closed ring of 8 chains), `coat` (a long coat's skirt, 9 chains from the right front edge round the back to the left one) and `tail` (a long top's tail); a bone per ~15 cm of length. Each sits on a point of the cloth and turns only as `hips` does (no chain of turns); the cloth's corners are shared by the up to four points round them |
+| `cloth_<panel>_<chain>_<k>` | `k` = 0: `hips`; else `cloth_<panel>_<chain>_<k-1>` | long cloth: panels `skirt` (skirts and tassets, a closed ring of 8 chains) and `tail` (a long top's tail); a bone per ~15 cm of length. Each sits on a point of the cloth and turns only as `hips` does (no chain of turns); the cloth's corners are shared by the up to four points round them |
 
 File extras `cloth` (when there is long cloth): `baked` (a note),
 `panels` (each `name`, `loop`, its `chains`: `joints` top first,
@@ -1462,15 +1462,13 @@ car seat); on the floor it lies down and spreads. A raised or spread
 knee lifts the cloth in front of it: it lies along the thigh, over the
 knee and falls from there (a squat's skirt drapes over both knees), and
 slips back down a leg kicked straight out. With one leg kicked high
-and the other standing, a skirt or long coat tents over the kicked thigh
+and the other standing, a skirt tents over the kicked thigh
 as far as its knee and stays down round the standing leg (it is not
 dragged up to the kicked leg); the legs do not pass through
 it (checked by `apps/character_creator/test/skirt_legs_test.dart`). All
 of it is in the baked keys, so the file shows it as the stage does.
 
-Bones (worst case, a long coat over a long skirt, a long tee's tail
-under them and a high ponytail): 88 to 122 joints a skin by figure (17 +
-24 bends + the cloth + the hair's sway), under the 128 many engines
+Bones (17 + 24 bends + the cloth + the hair's sway): under the 128 many engines
 skin with. Checked by `apps/character_creator/test/cloth_moves_test.dart`
 (every move, every base: the file's cloth bones where the stage has
 them, cloth in the legs, under the floor, edges stretched),
@@ -1484,11 +1482,10 @@ of keys the file already holds (a clip's times, a joint held still) is
 written once and shared; samplers leave out `interpolation` (glTF's
 default, `LINEAR`). The cloth bones' and leg bends' keys are thinned
 where a straight line between keys gives the same within 0.001
-(quaternion parts, about 0.1 degrees) and 0.3 mm. A long coat's file
-with the game moves: about 14.8 MB (was 23 MB). The Creator's Save menu
+(quaternion parts, about 0.1 degrees) and 0.3 mm. The Creator's Save menu
 solves the cloth and, for a figure with hanging cloth, bakes the clips
-on several cores at once (on 4 cores a long coat takes about half the
-time; without hanging cloth the clips are baked in one go, which is
+on several cores at once (about half the time on
+4 cores; without hanging cloth the clips are baked in one go, which is
 quicker there); the file is the same, byte for byte
 (`apps/character_creator/test/glb_export_job_test.dart`).
 
@@ -1517,7 +1514,7 @@ sliders, face, hair and skin; nothing else worn.
   garment covers and shows them again when it comes off.
 - The `coat_back` and `coat_front` swaying chains (see Swaying bones)
   are always in a bare body's skeleton, hanging from `hips` to half way
-  down the shins, so a long coat put on later can use them.
+  down the shins, for long tops put on later.
 
 A plain export (without `bareZones`) is unchanged: `mesh_body`, no
 `bodyZones`.
@@ -1556,7 +1553,7 @@ into another).
   skeleton (Godot: reparent it under the body's `Skeleton3D`; three.js:
   `mesh.bind(bodySkeleton)`) and it follows every clip. A hat's hair is
   on the `hair_*` swaying bones, as on the character's own export.
-- **Hanging cloth on a piece** (a long coat's skirt, buttoned or open, a
+- **Hanging cloth on a piece** (a
   skirt, tassets, a top's tail: what hangs on cloth bones on the
   character's own export, see Cloth): the piece carries its own cloth
   bones and their keys, solved as the creator solves them on the outfit
@@ -1683,7 +1680,7 @@ func equip(item, hem = "over"):
     var file = item.hemEnds[hem].file if item.has("hemEnds") else item.file
     var p = load(dir + "/" + file).instantiate()
     if item.mount == "skin":
-        # Its cloth bones (a coat's skirt, a skirt) onto the body's skeleton.
+        # Its cloth bones (a skirt, tassets) onto the body's skeleton.
         for b in item.get("clothBones", []):
             var i = skel.add_bone(b.name)
             skel.set_bone_parent(i, skel.find_bone(b.parent))
@@ -4168,7 +4165,7 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 | Key | What |
 |-----|------|
 | `family` | `cure`, `supply`, `keyitem`, `scrap`, `drop`, `material`, `trinket` |
-| `kind` | the model (below) |
+| `thing` | the model (below); the file's own `kind` stays `item` |
 | `use` | a hint for the game, never a rule: `heal`, `cure`; `repair`, `fuel`, `oil`, `power`, `ammo`; `key`; `scrap`; `material`; `craft`; `sell`; `equip` |
 | `colourway` | the colourway's id (below) |
 | `clear` | `true` if this colourway's shell is clear plastic or glass you see into |
@@ -4200,7 +4197,7 @@ building it from the sidecar's `design` with `item_kit`): `parts` holds
 
 **Healing and cures (`cure`)**
 
-| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+| `thing` | What | Size | Colourways (`colourway`) | Its own keys and points |
 |--------|------|------|--------------------------|-------------------------|
 | `pillBottle` | a pill bottle with a push-and-turn cap and a paper label | 86 mm tall | `amber`, `cobalt`, `bubblegum` (clear: the capsules show), `clinic` (solid white) | `holds`: `capsules` |
 | `capsule` | one big capsule | 24 mm long | `redWhite`, `toxic`; `beads`, `sunset` (one half clear, beads inside) | |
@@ -4222,7 +4219,7 @@ these.
 
 **Repairs and supplies (`supply`)**
 
-| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+| `thing` | What | Size | Colourways (`colourway`) | Its own keys and points |
 |--------|------|------|--------------------------|-------------------------|
 | `toolbox` | a steel hand toolbox with a ridged lid, two latches | 42 x 23 x 20 cm | `red`, `blue`, `army`; `plastic`, `grape` (moulded plastic, two colours) | `handle` |
 | `wrench` | a spanner: open jaw one end, ring the other | 196 mm long | `chrome`, `black`, `old` (rusty); `red`, `lime` (a dipped grip) | `jaw`, `ring` |
@@ -4247,7 +4244,7 @@ wrench, tool chests and fuel can as scenery; these are the ones to carry.
 
 **Key items (`keyitem`)**
 
-| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+| `thing` | What | Size | Colourways (`colourway`) | Its own keys and points |
 |--------|------|------|--------------------------|-------------------------|
 | `map` | a folded map, one fold lifted: hills, a river, a dotted way to a cross | 20 x 11 cm | `cream`, `survey`, `tourist`, `night` | `folded`: true |
 | `letter` | a sealed envelope, back up, a wax seal on the flap; stamp and address lines under | 16 x 11 cm | `cream`, `airmail` (striped edge), `pink`, `black` | `sealed`: true; `seal` |
@@ -4274,7 +4271,7 @@ object's own colourways, given what an item has: an icon view, a hand's
 hold, wear and a page of its own. Lay the object in a room and hand out
 the item for the same thing.
 
-| `kind` | What | Size | Colourways (`colourway`) | `roomObject` |
+| `thing` | What | Size | Colourways (`colourway`) | `roomObject` |
 |--------|------|------|--------------------------|--------------|
 | `pager` | a belt pager: screen, buttons, a clip | 64 x 49 x 26 mm | `original`, `hotPink`; `clearGrape`, `clearLime`, `clearSmoke` | `ctPager` |
 | `cassettePlayer` | the player alone, a tape in it (its cord and headphones stay in the room) | 12 x 9 x 3 cm | `original`, `yellowSport`; `clearIce`, `clearMelon` | `ctWalkman` |
@@ -4314,7 +4311,7 @@ texture. The border, back and wear stay as exported.
 
 **Scrap (`scrap`)**
 
-| `kind` | What | Size | Colourways (`colourway`) | Its own keys and points |
+| `thing` | What | Size | Colourways (`colourway`) | Its own keys and points |
 |--------|------|------|--------------------------|-------------------------|
 | `gear` | a gear lying flat: fourteen teeth, a bore, five holes | 90 mm across | `steel`, `brass`, `rusty`, `orange`, `teal` | `teeth`: 14 |
 | `gearPair` | a small gear on a big one, one bore through both | 76 mm across | `steel`, `brass`, `rusty`, `purple` | `teeth`: [12, 7] |
@@ -4342,7 +4339,7 @@ and oil can (`rusty`, `copper`, `green`) by theirs. A colourway with no
 
 **Monster drops (`drop`)**
 
-| `kind` | What | Size | Colourways (`colourway`) | `droppedBy`, rarity; its own keys and points |
+| `thing` | What | Size | Colourways (`colourway`) | `droppedBy`, rarity; its own keys and points |
 |--------|------|------|--------------------------|-----------------------------------------------|
 | `fang` | a long curved tooth, its root still red | 65 mm | `ivory`, `venom`, `black`, `gold` | bat, rat, spider, dog, cat; 2; `tip` |
 | `claw` | a hooked claw with a tuft of fur | 66 mm | `black`, `ivory`, `red`, `teal` | rat, bat, dog, cat, scorpionCrab; 2; `tip` |
@@ -4365,7 +4362,7 @@ and oil can (`rusty`, `copper`, `green`) by theirs. A colourway with no
 The first six are `suggest.role` `material` (`use`: `craft`); the rest
 are `valuable` (`use`: `sell`).
 
-| `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
+| `thing` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
 |--------|------|------|--------------------------|----------------------------------|
 | `ore` | a broken lump of rock, crooked veins of metal running round it and crystals grown from them, two chips beside it | 8 cm | `iron`, `copper`, `silver`, `gold`, `star` | 1 |
 | `ingot` | a poured bar, its mark and fineness sunk in the top | 100 x 46 x 24 mm | `iron`, `copper`, `silver`, `gold`, `star` | 2 |
@@ -4393,7 +4390,7 @@ All are `suggest.role` `equip`. `wornOn` says where one might go
 fitted into gear; `stuck`: stuck on something): a hint, like the rest.
 What it does when equipped is the game's.
 
-| `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
+| `thing` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
 |--------|------|------|--------------------------|----------------------------------|
 | `ring` | a band on its edge, a big cut stone in a clawed setting | 34 mm tall | `ruby`, `sapphire`, `emerald`, `amethyst`, `ice` | 3; `wornOn`: `finger`; `stone` |
 | `amulet` | a rayed medallion with a stone, on its chain | 37 mm across | `sun`, `moon`, `toxic`, `heart` | 4; `wornOn`: `neck`; `stone` |
@@ -8120,14 +8117,14 @@ body's `seats`, as each plainly built body's own file has them).
 
 ### Cloth markers: hanging clothes in each move (`clothMarkers`)
 
-A character in a long skirt, a long coat or armour tassets carries, in
+A character in a long skirt or armour tassets carries, in
 its own .glb (file extras `clothMarkers`; none when it wears no hanging
 cloth), how well the cloth works in each of its moves. The same three
 levels as the fit markers, and never a refusal (`blocks: false`): a game
 (or the AI writing it) can skip a red move for that outfit, pick another
 clip, or use it anyway. Made by `lib/src/cloth_markers.dart` with the
 same measures the cloth tests use; read back from the exported file by
-`test/cloth_markers_test.dart` (every base in each of the three).
+`test/cloth_markers_test.dart` (every base in each of the two).
 
 | Field | What |
 |-------|------|
@@ -8144,8 +8141,7 @@ sentence). Codes:
 - `legThroughCloth`: a thigh, knee or shin shows through the cloth
   (`part`: `left knee`, `right thigh`...). Coming out from under the hem
   is not counted, only passing through the cloth. Mostly deep squats,
-  wall and ladder climbs, lying down, and a closed long coat with the
-  knees wide apart.
+  wall and ladder climbs, and lying down.
 - `clothOffFloor`: on its knees (kneel, the kneeling bows), some
   of the cloth rests off the floor: tucked under the body or against the
   folded legs. The measure cannot tell hidden cloth from cloth that

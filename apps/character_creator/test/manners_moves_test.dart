@@ -1,6 +1,6 @@
 // The Japanese manners moves (moves_manners.dart) and Kneel on every base
 // (the three frames at three sizes and both extreme sliders), and in a
-// long coat, a long skirt and armour tassets, on the figure as the stage
+// long skirt and armour tassets, on the figure as the stage
 // builds it (its own skins: the legs bending round their joints, the long
 // clothes hanging, drape.dart). Played through at 30 frames a second:
 //  * nothing goes through the floor, clothes included;
@@ -186,12 +186,6 @@ List<(String, CharacterDesign)> _clothed() {
   for (final (name, d) in [equipBases[1], equipBases[4], equipBases[7]]) {
     bool fits(PartSlot slot, String id) =>
         FacetParts.fitting(slot, d.body).any((p) => p.id == id);
-    if (fits(PartSlot.top, 'coat_long')) {
-      out.add((
-        '$name, long coat',
-        d.copyWith(outer: 'coat_long', outerOpen: false),
-      ));
-    }
     if (fits(PartSlot.bottom, 'skirt_long_flowy')) {
       out.add(('$name, long skirt', d.copyWith(bottom: 'skirt_long_flowy')));
     }

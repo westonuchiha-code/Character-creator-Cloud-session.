@@ -1,5 +1,5 @@
-// Cloth markers: how well a character's hanging clothes (a long skirt, a
-// long coat's skirts, tassets) work in each move, written into its .glb
+// Cloth markers: how well a character's hanging clothes (a long skirt,
+// tassets) work in each move, written into its .glb
 // (extras `clothMarkers`; EXPORTS.md, Cloth markers) so a game can choose.
 // Nothing is refused: a move where a leg shows through the cloth, or
 // where the cloth stands off the floor kneeling, is marked.
@@ -521,7 +521,7 @@ Map<String, Object?> clothMarkers(
       'version': 'cloth-markers/1',
       'blocks': false,
       'about':
-          'How the hanging clothes (a long skirt, a long coat, tassets) '
+          'How the hanging clothes (a long skirt, tassets) '
           'work in each move: green, nothing shows; yellow, something '
           'small; red, a leg clearly shows through the cloth. Moves not '
           'listed are green. Nothing is refused.',

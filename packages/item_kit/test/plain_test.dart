@@ -173,7 +173,7 @@ void main() {
         final extras = json['extras'] as Map;
         for (final j in [extras, itemGameJson(m)]) {
           expect(j['family'], k.family, reason: why);
-          expect(j['kind'], k.id, reason: why);
+          expect(j['thing'], k.id, reason: why);
           expect(j['use'], k.use, reason: why);
           expect(j['colourway'], w.id, reason: why);
           expect(j['clear'], w.clear, reason: why);
@@ -213,7 +213,8 @@ void main() {
         expect(box.max[1], closeTo(hi.y, 1e-3), reason: why);
         expect(box.min[0], closeTo(lo.x, 1e-3), reason: why);
         final side = jsonDecode(itemSidecar(m)) as Map;
-        expect(side['kind'], k.id, reason: why);
+        expect(side['kind'], 'item.game', reason: why);
+        expect(side['thing'], k.id, reason: why);
         final back = GameItemDesign.fromJson(side['design']);
         expect(back.toJson(), d.toJson(), reason: why);
         expect(

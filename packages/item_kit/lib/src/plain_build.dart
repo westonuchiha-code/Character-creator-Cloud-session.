@@ -145,7 +145,8 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
       ...b.points,
     },
     game: {
-      'kind': kind.id,
+      // (Not `kind`: that is the file's own, 'item'.)
+      'thing': kind.id,
       'use': kind.use,
       'colourway': way.id,
       'clear': way.clear,
