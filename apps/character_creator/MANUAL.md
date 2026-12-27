@@ -591,7 +591,9 @@ The **Moves** category has two pages. *Neither is saved with the
 character: they only change how it is shown.*
 
 - **Moves**: a row per group. Left and right play the next move at once; A
-  opens the group as a list. Groups: Standing, Actions, Japanese manners,
+  opens the group as a list. Groups: Standing, Actions, the Everyday groups
+  (bar and rest, work, shops, with
+  things), Japanese manners,
   the JRPG battle
   groups (idle, attack and magic, enter and flee, damage, knocked back, guard
   and dodge, summon, confused, status, victory), JRPG down, JRPG limit
@@ -614,6 +616,69 @@ character: they only change how it is shown.*
   character (EXPORTS.md, Climbing). Long coats and skirts lie over a
   knee raised high (rope, wall) and hang from it (see Long clothes, under
   Clothes).
+- **Everyday**: what the people of a town do, each at its furniture or
+  with a thing in the hand. *Bar and rest*: get onto a bar stool at a
+  counter, sit there with the fore arms on it (loop), drink from a glass
+  standing by the right hand, get off; drop onto a sofa worn out and
+  slump there (loop); get into bed, sleep on the back (loop), get out.
+  *Work* (all loops, a tool in the hand): pull a wrench round at a bench,
+  repair something low down on one knee, work on the back under a
+  vehicle, weld at a bench behind a hand mask, sweep the floor with a
+  broom, hammer at a bench. *Shops*: stand behind a counter with the
+  hands on it (loop), wave a customer over, hand something across the
+  counter, wipe a glass with a cloth (loop), cook at a stove with a pan
+  and a spoon (loop). *With things*: talk on a hand radio (loop), read a
+  map held in both hands (loop), type standing at a console (loop), look
+  through binoculars (loop), carry a box (stand with it, walk with it,
+  put it down, pick it up), pet an animal at knee height, throw with a
+  pull first.
+  *Standing about* (all loops, for people waiting in a street): stand
+  easy with the weight going from one leg to the other, arms crossed,
+  hands on the hips, hands behind the back, check a wristwatch, tap a
+  foot with a hand on the hip, rock on the heels with the hands in
+  front, scratch the head, stretch with the arms over the head. The
+  hands lie on the character's own hips, chest and back, whatever its
+  build. (Look around and Lean on a wall are in JRPG world.)
+  *Talking* (all loops, cut anywhere, for two people facing each other):
+  talk calmly, talk excitedly, argue, explain with the hands, whisper
+  behind a hand, listen and nod, listen doubtfully with a hand at the
+  chin, laugh along. Two people at the exported talking distance never
+  touch, whatever they are doing.
+  *Scene beats* (short, from standing and back): point the way, beckon
+  (the hand out palm up, drawn in beside the face twice),
+  step back in surprise, look up at something huge, look down over an
+  edge, kneel down to a child (then talk on one knee as a loop, and get
+  up), a hand to the heart, keep a lookout with a hand over the eyes
+  (loop), shiver with cold (loop), wipe the brow in the heat (loop),
+  cough. (Wave, Shake head, Shrug, Turn around and Walk are already in
+  the other groups.)
+  *Sitting and talking*: sit down on a bench (starts standing with the
+  bench behind, like the stool and the sofa), sit there (loop), talk and
+  listen on the bench (loops, turned to someone beside), talk and listen
+  at a table (loops, the fore arms on it: the table is drawn in close, and
+  the exported file says where it stands while sitting down), get up. Every seated loop has
+  the same hips and feet, so they cross-fade into one another.
+  *In a hatch* (a tank's turret, a boat, a roof): climb down into it from
+  the deck behind, stand in it waist-deep with the hands on its rim
+  looking about (loop), climb out again. The opening is sized to this
+  character, and the figure starts and ends up on the deck: on the stage
+  that is as high over the floor as the rim.
+  The stage shows the character alone (no furniture, empty hands); the
+  exported .glb says for each clip where the stool, counter, sofa or bed
+  stands for this character, what the hand holds and when it is taken and
+  put down, where the work is done and when a hammer lands or a weld
+  sparks, so a game puts its own furniture, glass and tools there (EXPORTS.md,
+  Everyday moves). Every body and size sits right on the seat and lies
+  right on the bed: the hips are fitted to it and the feet stay planted.
+  In a move with one hand at work (pointing, petting, a vape puff) the other
+  arm is kept out of this character's body and clothes.
+  A big head on short arms (Mini, the shortest sliders) can be out of reach
+  of its own hands: shading the eyes, wiping the brow, scratching the head
+  and binoculars stop short there. Nothing is locked out; the exported clip
+  says so for that character (`everyday.fit`: `handReachesFace` and how far
+  short), so a game can pick another beat.
+  Working under a vehicle is marked the same way (`headFitsUnder`) when a
+  big head or a tall hat goes through the vehicle's underside.
 - **Japanese manners**: bows from the hips with a straight back and the
   eyes down, a pause at the bottom: eshaku (15°, a greeting), keirei
   (30°, the usual bow) and saikeirei (45°, deepest, held longer), each with

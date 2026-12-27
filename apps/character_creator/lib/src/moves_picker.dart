@@ -17,6 +17,7 @@ import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
 import 'moves/moves_brush.dart' show brushMoveIds, brushPaint, brushPlays;
 import 'moves/moves_energy.dart' show energyUse;
+import 'moves/moves_everyday.dart' show everydayGroups, everydayIds;
 import 'moves/moves_dance.dart';
 import 'moves/moves_emotion.dart'
     show emotionGroups, emotionMoveIds, moodOfMove, photoPoseIds, photoPoses;
@@ -246,6 +247,7 @@ List<(String, List<Move>)> get moveGroups {
               !mannerIds.contains(m.id) &&
               !emotions.contains(m.id) &&
               !photoPoseIds.contains(m.id) &&
+              !everydayIds.contains(m.id) &&
               !climbIds.contains(m.id))
             m,
       ],
@@ -256,6 +258,9 @@ List<(String, List<Move>)> get moveGroups {
     // Model poses (moves_photo.dart): standing, leaning and sitting
     // poses to show a character in, each held with a little life.
     ('Model poses', these(photoPoseIds)),
+    // Everyday life (moves_everyday.dart): at a counter, on a sofa, in
+    // bed, at work, in a shop, with things.
+    for (final (name, ids) in everydayGroups) (name, these(ids)),
     // Japanese manners (moves_manners.dart): bows, kneeling bows, the
     // shrine, prayer hands, nods.
     ('Japanese manners', these(mannerIds)),

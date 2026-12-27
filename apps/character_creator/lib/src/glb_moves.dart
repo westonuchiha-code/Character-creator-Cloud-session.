@@ -30,6 +30,8 @@ import 'moves/moves_emotion.dart'
         photoTwin,
         photoWall;
 import 'moves/moves_energy.dart' show energyUse;
+import 'moves/moves_everyday.dart'
+    show everydayAll, everydayExtras, everydayHandShapes;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
@@ -212,6 +214,9 @@ final Map<String, ClipUse> gameClips = {
   'sleep': _f('rest'),
   'lie': _f('rest'),
   'getUp': _f('rest'),
+  // ---- everyday life (moves_everyday.dart: at a counter, on a sofa, in
+  // bed, at work, with things)
+  for (final e in everydayAll) e.id: _f(e.group),
   // ---- riding a board (moves_ride.dart: a clip set per stance class)
   for (final id in rideIds) id: _f('ride'),
 };
@@ -550,6 +555,8 @@ FacetClip bakeGlbClip(
           handShapes ??
               loadoutHands(loadout ?? loadoutOf(sword: sword, shield: shield)),
         ),
+        // (an everyday move's hand round what it holds)
+        ...everydayHandShapes(id),
         // (the left fist on a staff brush's second grip)
         if (paint != null && paint.two) 'L': HandShape.fist.name,
       },
@@ -607,6 +614,9 @@ FacetClip bakeGlbClip(
       // Riding a board: the stance class, where the soles stand on the
       // deck (`rideFeet`), a push's speed, an ollie's deck track.
       ...?rideExtras(clip, times),
+      // Everyday life: the furniture the move is played at and what the
+      // hands hold (EXPORTS.md "Everyday moves").
+      ...?everydayExtras(id, rig),
       if (rootKind == 'ledge') ...{
         'rootOffset': [_r(hips[(n - 1) * 3]), _r(hips[(n - 1) * 3 + 2])],
         'rootRise': _r(hips[(n - 1) * 3 + 1] - rig.hipsY),
