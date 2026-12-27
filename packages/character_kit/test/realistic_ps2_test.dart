@@ -142,7 +142,10 @@ void main() {
         var sum = 0.0;
         for (var k = 0; k < 4; k++) {
           sum += weights[i * 4 + k];
-          expect(joints[i * 4 + k], lessThan(facetJoints.length));
+          expect(
+            joints[i * 4 + k],
+            lessThan(facetJoints.length + legBends.length),
+          );
         }
         expect(sum, closeTo(1, 1e-4));
       }
