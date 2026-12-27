@@ -1476,17 +1476,34 @@ class _RoomPainter extends CustomPainter {
 ///
 /// In [colourway] (null: its own look): the Place page's Colour grid.
 class ObjectPicture extends StatelessWidget {
-  const ObjectPicture(this.type, {super.key, this.colourway});
+  const ObjectPicture(this.type, {super.key, this.colourway, this.look = 0});
   final RoomObjectType type;
   final String? colourway;
 
+  /// Which of its looks ([lookFlags]).
+  final int look;
+
   @override
   Widget build(BuildContext context) =>
-      TilePicture('object:${type.id}:${colourway ?? ''}', _shot);
+      TilePicture('object:${type.id}:${colourway ?? ''}:$look', _shot);
 
   (Scene, Camera) _shot() {
     final t = type;
-    final node = objectNode(t, colourway: colourway);
+    final node = objectNode(
+      t,
+      colourway: colourway,
+      state: look == 0 ? null : {'on': true, ...lookFlags(look)},
+    );
+    // (A road sign: close on its plate, from the front.)
+    if (t.tags.sign?.signs[look] case final sign?) {
+      final w = sign['width']! as double, h = sign['height']! as double;
+      final cam = Camera(yaw: 0.12, pitch: 0, fov: 30, near: 0.02);
+      cam.position =
+          Vector3(0, t.height - h / 2, 0) -
+          cam.forward *
+              (math.max(w, h) * 1.2 / 2 / math.tan(15 * math.pi / 180));
+      return (roomScene()..root.add(node), cam);
+    }
     // (Framed on what it is: a wall thing hangs high, a ceiling one below
     // y = 0.)
     final b = visibleBounds(node) ?? [0, 0, 0, 1, t.height, 1];

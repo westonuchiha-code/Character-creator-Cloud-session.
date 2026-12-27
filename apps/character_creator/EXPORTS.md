@@ -70,6 +70,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | sit a driver in it | **Car seats** in the character section: put the character under the car at the seat's `root`, play its `clip`, swap to its `hairMesh`, move the seat by `cushionMove`. Then **Driver moves** (leaning, looking back, throwing, spinning out) |
 | open doors, the bonnet, the boot | every node with `extras.opens`: turn it about `axis` by `openAngle` (or move it by `slide`); show `bay.node` while `bay.shownWhenOpen` is open |
 | lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights`, with the light it throws (`beam`, `highBeam`: Cars: Lamp beams) |
+| know what a road sign says, change it, or hang one elsewhere | **Road signs** |
 | dents, broken glass, popped tyres | **Cars: Damage**, **Cars: Tyres**: show the nodes of the stage wanted, hide the part's others |
 | throw parts off in a crash | **Cars: Parts that come off** |
 | tyre smoke, spray, sparks, nitro, engine smoke, a wreck | **Cars: Racing seats** says where, **Racing rigs** (in Effects) what and how to draw the cards |
@@ -5781,6 +5782,36 @@ something. Checked by `packages/room_kit/test/area_export_clean_test.dart`
 (the four game areas read back: no triangle without area, the road whole
 under its lines and once over every point, each street's asphalt to the
 line between them, guardrails, chevrons).
+
+### Road signs
+
+Every road sign of the Room Creator is in the area's .glb, on every sign
+placed (`packages/room_kit/lib/src/road_signs.dart`; read back by
+`packages/room_kit/test/road_signs_test.dart`). A placed sign is one object
+(`rsNaRules`, `rsNaWarning`, `rsNaWork`, `rsNaGuide`, `rsNaBoard`,
+`rsEuWarning`, `rsEuWarningYellow`, `rsEuRules`, `rsEuMust`, `rsEuInfo`,
+`rsEuBoard`, `rsJpRules`, `rsJpWarning`, `rsJpGuide`, `rsJpBoard`) that can
+show any sign of its region and kind:
+
+- **Which sign is it?** `extras.logic.sign`: `region` (`north_america`,
+  `europe`, `japan`), `kind` (`rules`, `warning`, `road_work`,
+  `directions`, `guide`, `board`) and `signs`, a list. The sign shown is
+  `signs[extras.switch.lookNow]`: `sign` (its id, `speed_50`,
+  `no_entry`), `label`, `width` and `height` in metres, and for a sign
+  with a number `value` and `unit`. Europe's speed limits have a `value`
+  and no `unit`: km/h, or mph in the United Kingdom, as the game says.
+- **Turn it into another sign** (a new speed limit, a detour that opens):
+  show `extras.switch.looks[n].node`, hide the other looks. `n` is the
+  sign's place in `signs`.
+- **A plate without its post** (on a wall, a gantry, a barrier, a lamp
+  post): the node `<id>_look_<n>` is the plate alone, front and back; the
+  post is in the object's body. Move or copy that node where it is wanted.
+- **The picture alone**: image `...road_sign_NaRules_stop` (the object's
+  name without its `rs`, then the sign), 80 texels along the plate's shorter side, for a map, a dashboard or a menu.
+- **What it costs**: a kind's pictures are in the file once (40 to 250 KB);
+  each sign placed adds 10 to 60 KB more for its plates.
+- **Hit by a car**: `extras.logic.breaks`: `knocks`, the speed it takes
+  (6 m/s) and its mass (25 kg). What a sign makes traffic do is the game's.
 
 ### Roads and traffic
 

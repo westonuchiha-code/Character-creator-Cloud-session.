@@ -729,9 +729,13 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 
 "And obviously all the different types of snow tracks like snow tracks on asphalt snow tracks on concrete snow tracks on dirt Etc" (owner, 2026-12-27). What exists already: tracks in deep snow and in slush, from every tyre tread (skid_kit).
 
+**Snow tracks built 2026-12-27** (asphalt, concrete, brick, wood, dirt, grass, gravel, sand, packed snow, ice, and snow carried onto bare road). Frost, ice and snow on the car itself: the main session's.
+
 ## Road signs (owner, 2026-12-27; after the blood and the snow)
 
 **Owner, verbatim:** "Make sure we have every different type of road sign for North America Europe and also Japan"
+
+**Built 2026-12-27, waiting on the owner's look:** 539 signs in 15 objects (a region and a kind each), group Road signs in the Room Creator; every sign is a look of its object, in the .glb with what it says (`extras.logic.sign`). Not made: the small extra panels under signs; Ireland's yellow diamonds are North America's; Europe's speeds are bare numbers (km/h, or mph in the UK).
 
 ## Blood on characters and prints: what the owner said (2026-12-27)
 

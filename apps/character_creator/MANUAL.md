@@ -2692,6 +2692,30 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
     with a glass window full of two-tone capsules, a blank label card, the
     knob and the chute. Colourways: the top machine, the bottom machine,
     the knobs.
+- **Road signs** (group **Road signs**, 539 signs): every kind of road sign
+  for North America, Europe and Japan. They are fifteen objects, one a
+  region and a kind; put one down, pick it, and its **Sign** row (Logic)
+  shows every sign of that kind as a picture to choose from. All are
+  drawn by our own code in each region's real shapes and colours; place
+  names and road numbers are made up. Colourways change the post and the
+  plate's back only (plain, white, teal and plum, tangerine and navy,
+  rusty).
+  - **North America**: *rules* (stop, yield, every speed limit in mph,
+    Canada's MAXIMUM and Mexico's ringed ones in km/h, no turns, parking,
+    lanes, one way, railroad cross), *warning* (yellow diamonds, school,
+    railroad, chevrons, object markers), *road work* (orange), *routes and
+    services* (interstate, US and state routes, gas, food, camping) and
+    *big board* (exits, distances, toll, rest area; two posts).
+  - **Europe**: *warning* (red triangles), *warning on yellow* (as Sweden,
+    Finland, Poland, Greece and Iceland paint them), *rules* (red rings,
+    speed limits 10 to 130, priority, zones and the ends of rules), *must
+    do* (blue discs), *information* (motorway in blue or green, town,
+    parking, services) and *direction board* (blue, green, yellow, white,
+    brown and detour pointers and boards; two posts).
+  - **Japan**: *rules* (the red stop triangle, slow, bans, blue discs,
+    speed limits 20 to 120), *warning* (yellow diamonds), *guide*
+    (crossings, parking, national and prefecture routes, expressway) and
+    *big board*.
 - **Street objects** (group **Street**), for outdoor areas and towns: they
   stand on the pavement, flat ground or a slope (on uneven ground they
   sit on the lowest point under them, like every object outdoors). Plain
