@@ -732,3 +732,19 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 ## Road signs (owner, 2026-12-27; after the blood and the snow)
 
 **Owner, verbatim:** "Make sure we have every different type of road sign for North America Europe and also Japan"
+
+## Blood on characters and prints: what the owner said (2026-12-27)
+
+**Owner, verbatim:** "Make sure the foot ones are labeled left foot and right foot so games could easily make like patterns on the ground or whatever"
+**Owner, verbatim:** "The blood on the characters is fine you don't have to get rid of what you currently have but I was thinking of something more light and localized to specific areas. Maybe just a few different damages like getting shot or you know wiping blood on your shirt or whatever"
+**Owner, verbatim:** "And the ones that are just like totally covered head to toe in blood like I don't know that's a little Overkill I don't think we really need that you can keep it in there we might find a use for it you already made it but it's not really what I was looking for"
+
+## Fading marks (owner, 2026-12-27)
+
+**Owner, verbatim:** "As for the blood on the character make sure it's at various levels of transparency so it can slowly fade away"
+**Owner, verbatim:** "As a matter of fact why don't you make all the blood stuff at various levels of transparency so it can fade away. We might do that for the regular skid marks and stuff as well that we would probably have Fade Away in a game after a little while"
+
+## Lift or lower a vehicle (owner, 2026-12-27; goes with Cars with feelings)
+
+**Owner, verbatim:** "Since you're working on suspension or whatever for the hydraulic sort of emotion system or whatever maybe we should also add a feature to lift or lower your vehicle"
+Three photos came with it: a slammed old pickup (tyres tucked up into the arches), a very high pickup (big tyres, long yellow suspension arms and shocks showing underneath), and one pickup side on at lowered, standard and lifted height (only the gap over the wheels changes).
