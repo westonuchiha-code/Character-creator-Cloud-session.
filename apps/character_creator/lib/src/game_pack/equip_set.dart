@@ -13,6 +13,7 @@ import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart' show Quaternion;
 import 'package:material_ui/material_ui.dart';
 
+import '../blood_layer.dart';
 import '../brush_clips.dart' show brushSizeOf;
 import '../exports.dart';
 import '../graphics_safety.dart';
@@ -42,23 +43,26 @@ typedef EquipSetJob = (
 /// has (glb_moves.dart).
 Map<String, Uint8List> equipSetJob(EquipSetJob job) {
   final a = _equipSetArgs(job);
-  return exportEquipSet(
+  return equipSetWithBlood(
+    exportEquipSet(
+      a.player,
+      outfits: a.outfits,
+      under: a.under,
+      look: a.look,
+      faceSets: a.faceSets,
+      clips: a.clips,
+      extras: a.extras,
+      stand: a.stand,
+    ).files,
     a.player,
-    outfits: a.outfits,
-    under: a.under,
-    look: a.look,
-    faceSets: a.faceSets,
-    clips: a.clips,
-    extras: a.extras,
-    stand: a.stand,
-  ).files;
+  );
 }
 
 /// [equipSetJob] with the outfits' hanging cloth (a long coat's skirt, a
 /// skirt) solved on several isolates first: the same files, sooner.
 Future<Map<String, Uint8List>> equipSetSolvedJob(EquipSetJob job) async {
   final a = _equipSetArgs(job);
-  return (await exportEquipSetSolved(
+  final made = await exportEquipSetSolved(
     a.player,
     outfits: a.outfits,
     under: a.under,
@@ -67,7 +71,8 @@ Future<Map<String, Uint8List>> equipSetSolvedJob(EquipSetJob job) async {
     clips: a.clips,
     extras: a.extras,
     stand: a.stand,
-  )).files;
+  );
+  return equipSetWithBlood(made.files, a.player);
 }
 
 /// What [job] asks of character_kit's equip set export.

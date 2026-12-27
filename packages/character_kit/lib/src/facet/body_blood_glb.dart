@@ -7,39 +7,8 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'blood_wear.dart';
 import 'body_blood.dart';
-
-/// Blood worn by a design: which picture ([look], vfx_kit's body blood),
-/// its colour and whether it has dried.
-class BloodWear {
-  const BloodWear(this.look, {this.colour = 'red', this.dried = false});
-  final String look, colour;
-  final bool dried;
-
-  static BloodWear? fromJson(Object? j) => j is Map && j['look'] is String
-      ? BloodWear(
-          j['look'] as String,
-          colour: j['colour'] is String ? j['colour'] as String : 'red',
-          dried: j['dried'] == true,
-        )
-      : null;
-
-  Map<String, Object?> toJson() => {
-    'look': look,
-    'colour': colour,
-    if (dried) 'dried': true,
-  };
-
-  @override
-  bool operator ==(Object other) =>
-      other is BloodWear &&
-      other.look == look &&
-      other.colour == colour &&
-      other.dried == dried;
-
-  @override
-  int get hashCode => Object.hash(look, colour, dried);
-}
 
 /// A blood picture for a file: its id, its name for people, and its PNG
 /// (grey, to be multiplied by a colour).
@@ -50,6 +19,10 @@ typedef BloodColour = ({String id, int wet, int dried});
 
 /// The name a mesh's worn blood has after its own.
 const bloodCoverSuffix = '.blood';
+
+/// The steps the creators' Blood fade row has (a game can use any
+/// opacity).
+const bloodFadeSteps = [1.0, 0.75, 0.5, 0.25];
 
 /// How far worn blood stands off what it is on, metres.
 const bloodCoverLift = 0.0012;
@@ -244,6 +217,55 @@ class _Glb {
   }
 }
 
+/// Where a skeleton's joints are as its meshes are bound (by the names
+/// every character has), the top of its head, and its attach points
+/// (each its joint and its place): what a mesh is laid out by.
+class BloodFrame {
+  const BloodFrame(this.joints, {this.headTop, this.attach = const {}});
+  final Map<String, BodyPoint> joints;
+  final BodyPoint? headTop;
+  final Map<String, (String joint, BodyPoint at)> attach;
+
+  /// A character's .glb's (null: no such skeleton in it).
+  static BloodFrame? of(Uint8List glb) => _of(_Glb(glb));
+
+  static BloodFrame? _of(_Glb g) {
+    final nodes = g.list('nodes'), skins = g.list('skins');
+    if (skins.isEmpty) return null;
+    String nameOf(int node) => nodes[node]['name'] as String? ?? '';
+    final rest = <String, BodyPoint>{};
+    final skin = skins.first;
+    if (skin['inverseBindMatrices'] case final int a) {
+      final m = g.numbers(a);
+      for (final (k, j) in (skin['joints']! as List).cast<int>().indexed) {
+        final n = nameOf(j);
+        if (bodyBloodPart(n) == null) continue;
+        double v(int c, int r) => m[k * 16 + c * 4 + r];
+        double at(int c) =>
+            -(v(c, 0) * v(3, 0) + v(c, 1) * v(3, 1) + v(c, 2) * v(3, 2));
+        rest[n] = (at(0), at(1), at(2));
+      }
+    }
+    if (rest.length < 17) return null;
+    final attach = <String, (String, BodyPoint)>{};
+    for (final n in nodes) {
+      final joint = rest[n['name']];
+      if (joint == null) continue;
+      for (final c in ((n['children'] as List?) ?? const []).cast<int>()) {
+        final point = (nodes[c]['extras'] as Map?)?['attach'];
+        if (point is! String) continue;
+        final t = ((nodes[c]['translation'] as List?) ?? const [0, 0, 0])
+            .cast<num>();
+        attach[point] = (
+          n['name']! as String,
+          (joint.$1 + t[0], joint.$2 + t[1], joint.$3 + t[2]),
+        );
+      }
+    }
+    return BloodFrame(rest, headTop: attach['head_top']?.$2, attach: attach);
+  }
+}
+
 double _linear(int c) {
   final v = c / 255;
   return v <= 0.04045
@@ -263,19 +285,21 @@ List<double> bloodFactor(int rgb) => [
 /// ([pictures] empty: only the coordinates, for a garment that goes on a
 /// character that has them), and [worn] shown on it as meshes of their
 /// own. [footprints]: the picture of the prints it leaves (grey, to tint)
-/// and what is said of them. [headTop]: the top of the head where the file does not say.
-/// A file without the skeleton comes back as it is.
+/// and what is said of them. [frame]: the skeleton a file without one is
+/// worn on (a hat's, which hangs on an attach point); without it such a
+/// file comes back as it is.
 Uint8List withBodyBlood(
   Uint8List file, {
   required List<BloodPicture> pictures,
   required List<BloodColour> colours,
   BloodWear? worn,
-  BodyPoint? headTop,
+  BloodFrame? frame,
   ({Uint8List png, Map<String, Object?> data})? footprints,
 }) {
   final g = _Glb(file);
   final nodes = g.list('nodes'), skins = g.list('skins');
-  if (skins.isEmpty) return file;
+  final on = BloodFrame._of(g) ?? frame;
+  if (on == null) return file;
   final parent = <int, int>{
     for (final (i, n) in nodes.indexed)
       for (final c in (n['children'] as List?) ?? const []) c as int: i,
@@ -290,27 +314,7 @@ Uint8List withBodyBlood(
     return at == null ? 'hips' : nameOf(at);
   }
 
-  // Where the joints are as the meshes are bound.
-  final rest = <String, BodyPoint>{};
-  final skin0 = skins.first;
-  if (skin0['inverseBindMatrices'] case final int a) {
-    final m = g.numbers(a);
-    for (final (k, j) in (skin0['joints']! as List).cast<int>().indexed) {
-      final n = nameOf(j);
-      if (bodyBloodPart(n) == null) continue;
-      double v(int c, int r) => m[k * 16 + c * 4 + r];
-      double at(int c) =>
-          -(v(c, 0) * v(3, 0) + v(c, 1) * v(3, 1) + v(c, 2) * v(3, 2));
-      rest[n] = (at(0), at(1), at(2));
-    }
-  }
-  if (rest.length < 17) return file;
-  for (final n in nodes) {
-    if (n['name'] != 'head_top' || n['translation'] == null) continue;
-    final t = (n['translation']! as List).cast<num>(), h = rest['head']!;
-    headTop = (h.$1 + t[0], h.$2 + t[1], h.$3 + t[2]);
-  }
-  final map = BodyBloodMap(rest, headTop: headTop);
+  final map = BodyBloodMap(on.joints, headTop: on.headTop);
 
   final uses = <int, int>{};
   for (final m in g.list('meshes')) {
@@ -321,10 +325,17 @@ Uint8List withBodyBlood(
     }
   }
   final skinOf = <int, int>{}, shown = <int>{}, nodeOf = <int, List<int>>{};
+  final hungOn = <int, (String, BodyPoint)>{};
   for (final (i, n) in nodes.indexed) {
     final m = n['mesh'];
-    if (m is! int || n['skin'] is! int) continue;
-    skinOf.putIfAbsent(m, () => n['skin']! as int);
+    if (m is! int) continue;
+    if (n['skin'] case final int s) {
+      skinOf.putIfAbsent(m, () => s);
+    } else {
+      final at = on.attach[(n['extras'] as Map?)?['attach']];
+      if (at == null || skins.isNotEmpty) continue;
+      hungOn[m] = at;
+    }
     (nodeOf[m] ??= []).add(i);
     final vis = (n['extensions'] as Map?)?['KHR_node_visibility'] as Map?;
     if (vis?['visible'] != false) shown.add(m);
@@ -338,14 +349,17 @@ Uint8List withBodyBlood(
       : colours.where((c) => c.id == worn.colour).firstOrNull ?? colours.first;
 
   var added = 0;
+  // (The blood takes the light as what it is on does.)
+  var paintedLight = false;
   final covered = <String>[];
   final covers = <(int mesh, List<Map<String, Object?>>)>[];
   final meshes = g.list('meshes');
   for (final (mi, mesh) in meshes.indexed) {
-    final s = skinOf[mi];
-    if (s == null) continue;
+    final s = skinOf[mi], hung = hungOn[mi];
+    if (s == null && hung == null) continue;
     final joints = [
-      for (final j in (skins[s]['joints']! as List).cast<int>()) jointOf(j),
+      if (s != null)
+        for (final j in (skins[s]['joints']! as List).cast<int>()) jointOf(j),
     ];
     var any = false;
     final over = <Map<String, Object?>>[];
@@ -353,11 +367,22 @@ Uint8List withBodyBlood(
         in (mesh['primitives']! as List).cast<Map<String, Object?>>()) {
       final attrs = (p['attributes']! as Map).cast<String, Object?>();
       final ja = attrs['JOINTS_0'], wa = attrs['WEIGHTS_0'];
-      if (ja is! int || wa is! int || p['indices'] is! int) continue;
+      if (p['indices'] is! int) continue;
+      if (hung == null && (ja is! int || wa is! int)) continue;
       final pos = g.numbers(attrs['POSITION']! as int);
-      final jn = g.numbers(ja), wt = g.numbers(wa);
+      if (hung != null) {
+        final (x, y, z) = hung.$2;
+        for (var i = 0; i < pos.length; i += 3) {
+          pos[i] += x;
+          pos[i + 1] += y;
+          pos[i + 2] += z;
+        }
+      }
+      final jn = hung == null ? g.numbers(ja! as int) : const <double>[];
+      final wt = hung == null ? g.numbers(wa! as int) : const <double>[];
       final idx = [for (final v in g.numbers(p['indices']! as int)) v.toInt()];
       String held(int i) {
+        if (hung != null) return hung.$1;
         final sum = <String, double>{};
         for (var k = i * 4; k < i * 4 + 4; k++) {
           if (wt[k] <= 0) continue;
@@ -396,6 +421,10 @@ Uint8List withBodyBlood(
       );
       p['attributes'] = attrs;
       any = true;
+      if (p['material'] case final int m) {
+        final e = g.list('materials')[m]['extensions'] as Map?;
+        if (e?['KHR_materials_unlit'] != null) paintedLight = true;
+      }
       if (wornPicture == null) continue;
       over.add(_cover(g, p, laid));
     }
@@ -406,7 +435,6 @@ Uint8List withBodyBlood(
   if (covered.isEmpty) return file;
 
   // The pictures, and a material each.
-  final unlit = <String, Object?>{'KHR_materials_unlit': <String, Object?>{}};
   void extension(String name) {
     final e = g.raw('extensionsUsed');
     if (!e.contains(name)) e.add(name);
@@ -415,7 +443,7 @@ Uint8List withBodyBlood(
   final looks = <String, Object?>{};
   int? wornMaterial;
   if (pictures.isNotEmpty) {
-    extension('KHR_materials_unlit');
+    if (paintedLight) extension('KHR_materials_unlit');
     final samplers = g.raw('samplers');
     samplers.add({
       'magFilter': 9728,
@@ -428,19 +456,24 @@ Uint8List withBodyBlood(
       String name,
       int texture,
       int colour,
-      int co,
-    ) => {
+      int co, [
+      double opacity = 1,
+    ]) => {
       'name': name,
       'pbrMetallicRoughness': {
         'baseColorTexture': {'index': texture, 'texCoord': co},
-        'baseColorFactor': bloodFactor(colour),
+        'baseColorFactor': [...bloodFactor(colour).take(3), opacity],
         'metallicFactor': 0,
         'roughnessFactor': 1,
       },
-      'alphaMode': 'MASK',
-      'alphaCutoff': 0.5,
+      // (Blended, so its factor's alpha fades it.)
+      'alphaMode': 'BLEND',
       'doubleSided': true,
-      'extensions': unlit,
+      'extras': {
+        'clear': {'tint': 0, 'cover': opacity, 'edge': 0, 'shine': 0},
+      },
+      if (paintedLight)
+        'extensions': {'KHR_materials_unlit': <String, Object?>{}},
     };
     for (final p in pictures) {
       g.raw('images').add({
@@ -474,6 +507,7 @@ Uint8List withBodyBlood(
                 texture,
                 worn!.dried ? wornColour!.dried : wornColour!.wet,
                 0,
+                worn.opacity,
               ),
             );
         wornMaterial = g.raw('materials').length - 1;
@@ -497,7 +531,7 @@ Uint8List withBodyBlood(
       g.raw('nodes').add({
         'name': '${n['name'] ?? meshes[mi]['name']}$bloodCoverSuffix',
         'mesh': cover,
-        'skin': n['skin'],
+        'skin': ?n['skin'],
         'extensions': ?n['extensions'],
         'extras': {
           'blood': worn!.look,
@@ -508,7 +542,9 @@ Uint8List withBodyBlood(
           if ((n['extras'] as Map?)?['visible'] == false) 'visible': false,
         },
       });
-      final up = parent[ni], me = g.raw('nodes').length - 1;
+      final me = g.raw('nodes').length - 1;
+      final up = n['skin'] == null ? ni : parent[ni];
+      if (n['skin'] == null) n['children'] ??= <Object?>[];
       if (up != null) {
         (nodes[up]['children']! as List).add(me);
       } else {
@@ -527,22 +563,25 @@ Uint8List withBodyBlood(
     'texCoord': 1,
     'size': [bodyBloodSize, bodyBloodSize],
     'filter': 'nearest',
-    'blend': 'alpha mask',
+    'blend': 'alpha',
+    'fade': {'by': 'baseColorFactor alpha', 'steps': bloodFadeSteps},
     if (looks.isNotEmpty) 'looks': looks,
     'worn': ?worn?.toJson(),
     // (Each part's place in the pictures: x, y, width, height, and how
     // many texels go once round it.)
-    'parts': {
-      for (final e in bodyBloodCells.entries)
-        e.key: {
-          'rect': [e.value.x, e.value.y, e.value.w, e.value.h],
-          'around': e.value.around,
-        },
-    },
-    'colours': {
-      for (final c in colours)
-        c.id: {'wet': bloodFactor(c.wet), 'dried': bloodFactor(c.dried)},
-    },
+    if (pictures.length > 1)
+      'parts': {
+        for (final e in bodyBloodCells.entries)
+          e.key: {
+            'rect': [e.value.x, e.value.y, e.value.w, e.value.h],
+            'around': e.value.around,
+          },
+      },
+    if (pictures.length > 1)
+      'colours': {
+        for (final c in colours)
+          c.id: {'wet': bloodFactor(c.wet), 'dried': bloodFactor(c.dried)},
+      },
     'meshes': covered,
   };
   if (footprints != null) {
@@ -593,39 +632,68 @@ Map<String, Object?> _cover(
   };
 }
 
-/// [positions] a hair ([bloodCoverLift]) out along their normals: corners
-/// at one place that face much the same way go together, so faces that
-/// meet still meet.
+/// [positions] a hair ([bloodCoverLift]) out along their normals.
 Float32List bloodCoverPlaces(List<double> positions, List<double> normals) {
-  final n = positions.length ~/ 3;
-  final groups = <(int, int, int), List<int>>{};
-  for (var i = 0; i < n; i++) {
-    (groups[(
-              (positions[i * 3] * 20000).round(),
-              (positions[i * 3 + 1] * 20000).round(),
-              (positions[i * 3 + 2] * 20000).round(),
-            )] ??=
-            [])
-        .add(i);
-  }
   final out = Float32List(positions.length);
-  for (final group in groups.values) {
-    for (final i in group) {
-      final a = (normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]);
-      var x = 0.0, y = 0.0, z = 0.0;
-      for (final j in group) {
-        final b = (normals[j * 3], normals[j * 3 + 1], normals[j * 3 + 2]);
-        if (a.$1 * b.$1 + a.$2 * b.$2 + a.$3 * b.$3 < 0.2) continue;
-        x += b.$1;
-        y += b.$2;
-        z += b.$3;
+  BloodLift(positions, normals).apply(positions, normals, out);
+  return out;
+}
+
+/// Lifts a mesh a hair ([bloodCoverLift]) off itself: corners at one
+/// place that face much the same way go together, so faces that meet
+/// still meet. Which go together is worked out once, at rest.
+class BloodLift {
+  BloodLift(List<double> positions, List<double> normals) {
+    final n = positions.length ~/ 3;
+    final groups = <(int, int, int), List<int>>{};
+    for (var i = 0; i < n; i++) {
+      (groups[(
+                (positions[i * 3] * 20000).round(),
+                (positions[i * 3 + 1] * 20000).round(),
+                (positions[i * 3 + 2] * 20000).round(),
+              )] ??=
+              [])
+          .add(i);
+    }
+    _with = List.filled(n, const []);
+    for (final group in groups.values) {
+      for (final i in group) {
+        _with[i] = [
+          for (final j in group)
+            if (normals[i * 3] * normals[j * 3] +
+                    normals[i * 3 + 1] * normals[j * 3 + 1] +
+                    normals[i * 3 + 2] * normals[j * 3 + 2] >=
+                0.2)
+              j,
+        ];
       }
-      final l = x * x + y * y + z * z;
-      final k = l < 1e-12 ? 0.0 : bloodCoverLift / math.sqrt(l);
-      out[i * 3] = positions[i * 3] + x * k;
-      out[i * 3 + 1] = positions[i * 3 + 1] + y * k;
-      out[i * 3 + 2] = positions[i * 3 + 2] + z * k;
     }
   }
-  return out;
+
+  late final List<List<int>> _with;
+
+  /// Writes the lifted [positions] into [out]; [from] says which corner
+  /// each of [out]'s is (null: the same ones).
+  void apply(
+    List<double> positions,
+    List<double> normals,
+    Float32List out, [
+    List<int>? from,
+  ]) {
+    final n = out.length ~/ 3;
+    for (var k = 0; k < n; k++) {
+      final i = from == null ? k : from[k];
+      var x = 0.0, y = 0.0, z = 0.0;
+      for (final j in _with[i]) {
+        x += normals[j * 3];
+        y += normals[j * 3 + 1];
+        z += normals[j * 3 + 2];
+      }
+      final l = x * x + y * y + z * z;
+      final s = l < 1e-12 ? 0.0 : bloodCoverLift / math.sqrt(l);
+      out[k * 3] = positions[i * 3] + x * s;
+      out[k * 3 + 1] = positions[i * 3 + 1] + y * s;
+      out[k * 3 + 2] = positions[i * 3 + 2] + z * s;
+    }
+  }
 }

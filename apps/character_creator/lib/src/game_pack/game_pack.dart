@@ -34,6 +34,7 @@ import 'package:vfx_kit/vfx_kit.dart'
         paintFiles,
         spatterFiles;
 
+import '../blood_files.dart';
 import '../cars/car_controller.dart' show carFromBytes;
 import '../cars/car_render.dart' show carGlbJob;
 import '../exports.dart';
@@ -322,6 +323,20 @@ Map<String, Uint8List> packSpatterJob(Object? _) => {
 Future<Map<String, Uint8List>> packSpatterInBackground() =>
     runInBackground(packSpatterJob, null);
 
+/// The blood for characters and the prints of their feet a pack with the
+/// blood spatters carries too (EXPORTS.md, Blood on characters; Shoe
+/// prints), by path in the pack.
+Map<String, Uint8List> packBodyBloodJob(Object? _) => {
+  for (final e in bodyBloodFilesJob(null).entries)
+    '$bodyBloodFolder/${e.key}': e.value,
+  for (final e in footprintFilesJob(null).entries)
+    '$footprintsFolder/${e.key}': e.value,
+};
+
+/// [packBodyBloodJob] in the background.
+Future<Map<String, Uint8List>> packBodyBloodInBackground() =>
+    runInBackground(packBodyBloodJob, null);
+
 /// The pack's folder for the paint splatter textures (EXPORTS.md,
 /// Effects: Paint splatter).
 const packPaintFolder = 'paint_splatter';
@@ -537,6 +552,8 @@ Future<PackResult> writeGamePack(
       packUiInBackground,
   Future<Map<String, Uint8List>> Function() buildSpatter =
       packSpatterInBackground,
+  Future<Map<String, Uint8List>> Function() buildBodyBlood =
+      packBodyBloodInBackground,
   Future<Map<String, Uint8List>> Function() buildPaint = packPaintInBackground,
   Future<Map<String, Uint8List>> Function() buildMud = packMudInBackground,
   Future<Map<String, Uint8List>> Function() buildTracks =
@@ -954,7 +971,7 @@ Future<PackResult> writeGamePack(
   }
   // The blood spatter textures, where a bloody effect was packed (each
   // names the ones it leaves) or every effect was asked for.
-  Map<String, Object?>? spatter;
+  Map<String, Object?>? spatter, bodyBlood, footprints;
   if (energy || fx.any((e) => bloodEffectBase(e) != null)) {
     final files = await buildSpatter();
     for (final e in files.entries) {
@@ -966,6 +983,27 @@ Future<PackResult> writeGamePack(
       'pictures': files.length - 1,
       'totalBytes': files.values.fold<int>(0, (n, f) => n + f.length),
     };
+  }
+  if (spatter != null) {
+    final files = await buildBodyBlood();
+    for (final e in files.entries) {
+      await fs.write('$folder/${e.key}', e.value);
+    }
+    Map<String, Object?> said(String dir, String data) {
+      final own = {
+        for (final e in files.entries)
+          if (e.key.startsWith('$dir/')) e.key: e.value.length,
+      };
+      return {
+        'file': '$dir/$data',
+        'bytes': own['$dir/$data'],
+        'pictures': own.length - 1,
+        'totalBytes': own.values.fold<int>(0, (n, b) => n + b),
+      };
+    }
+
+    bodyBlood = said(bodyBloodFolder, bodyBloodFile);
+    footprints = said(footprintsFolder, footprintsFile);
   }
   // The paint and mud splatter textures and the tyre tracks, with every effect.
   Map<String, Object?>? paint, mud, tracks;
@@ -1030,6 +1068,8 @@ Future<PackResult> writeGamePack(
     'ui': ?ui,
     'fonts': ?fontSet,
     'bloodSpatter': ?spatter,
+    'bodyBlood': ?bodyBlood,
+    'footprints': ?footprints,
     'paintSplatter': ?paint,
     'mudSplatter': ?mud,
     'tyreTracks': ?tracks,

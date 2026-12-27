@@ -4,9 +4,10 @@
 // that very file read back, so what the screen shows is what exports.
 import 'dart:typed_data';
 
-import 'package:character_kit/facet.dart' show FacetClip;
+import 'package:character_kit/facet.dart' show FacetClip, realisticSole;
 import 'package:character_kit/realistic.dart';
 
+import '../blood_layer.dart';
 import '../glb_moves.dart' show glbMoveIds;
 import '../realistic_moves.dart';
 
@@ -38,12 +39,12 @@ Uint8List realisticGlbJob(RealisticGlbJob job) {
       clips.add(bakeRealisticClip(id, rig));
     }
   }
-  return exportRealisticBody(
-    d,
-    clips: clips,
-    faces: job.$3,
-    picture: job.$4,
-  ).glb;
+  return bloodyGlb(
+    exportRealisticBody(d, clips: clips, faces: job.$3, picture: job.$4).glb,
+    worn: d.blood,
+    sole: realisticSole(body),
+    step: stepOf(d.spec),
+  );
 }
 
 /// The preview's file: the body with its idle, small pictures, the face

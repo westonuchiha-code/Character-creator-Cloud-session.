@@ -35,9 +35,6 @@ class BodyBlood {
   );
 }
 
-/// The levels, each on its own over the whole body, then the places.
-const bodyBloodLevels = ['light', 'medium', 'heavy', 'drenched'];
-
 class _Body {
   _Body(this.to, this.cells);
   final _Pad to;
@@ -185,8 +182,138 @@ void _faceBloody(_Body b) {
   f.runs(0.44, 0.54, 0.05, 3, 0.24);
 }
 
-/// Every one of them.
-const bodyBloods = <BodyBlood>[
+/// What a small damage leaves, one place each: what a fight in a game
+/// usually wants.
+const bodyDamages = <BodyBlood>[
+  BodyBlood._(
+    'shot_chest',
+    'Shot, chest',
+    'A bullet hole and a run or two',
+    _shotChest,
+  ),
+  BodyBlood._(
+    'shot_belly',
+    'Shot, belly',
+    'A bullet hole low in the front',
+    _shotBelly,
+  ),
+  BodyBlood._(
+    'shot_shoulder',
+    'Shot, shoulder',
+    'A bullet hole by the right shoulder',
+    _shotShoulder,
+  ),
+  BodyBlood._(
+    'shot_back',
+    'Shot, back',
+    'A bullet hole in the back',
+    _shotBack,
+  ),
+  BodyBlood._(
+    'shot_arm',
+    'Shot, arm',
+    'A bullet hole in the right upper arm',
+    _shotArm,
+  ),
+  BodyBlood._(
+    'shot_leg',
+    'Shot, leg',
+    'A bullet hole in the left thigh',
+    _shotLeg,
+  ),
+  BodyBlood._(
+    'shots',
+    'Shot three times',
+    'Three bullet holes across the front',
+    _shots,
+  ),
+  BodyBlood._(
+    'wiped_shirt',
+    'Wiped on shirt',
+    'Bloody fingers dragged down the shirt',
+    _wipedShirt,
+  ),
+  BodyBlood._(
+    'wiped_legs',
+    'Wiped on trousers',
+    'Both palms wiped down the thighs',
+    _wipedLegs,
+  ),
+  BodyBlood._(
+    'hand_print',
+    'Hand print',
+    'One hand pressed on the chest',
+    _handPrint,
+  ),
+  BodyBlood._(
+    'slash_chest',
+    'Slashed chest',
+    'One thin cut across the front',
+    _slashChest,
+  ),
+  BodyBlood._(
+    'stab_side',
+    'Stabbed side',
+    'A short cut in the side, running a little',
+    _stabSide,
+  ),
+  BodyBlood._(
+    'claw_chest',
+    'Clawed chest',
+    'Three cuts side by side',
+    _clawChest,
+  ),
+  BodyBlood._('cut_arm', 'Cut arm', 'One cut on the left fore arm', _cutArm),
+  BodyBlood._('cut_cheek', 'Cut cheek', 'A nick on the cheek', _cutCheek),
+  BodyBlood._(
+    'cut_brow',
+    'Cut brow',
+    'Split over one eye, one thin run',
+    _cutBrow,
+  ),
+  BodyBlood._(
+    'split_lip',
+    'Split lip',
+    'At the corner of the mouth',
+    _splitLip,
+  ),
+  BodyBlood._(
+    'cough',
+    'Coughed up',
+    'On the chin, a few drops on the shirt',
+    _cough,
+  ),
+  BodyBlood._('knuckles', 'Knuckles', 'Skinned from punching', _knuckles),
+  BodyBlood._('knees', 'Skinned knees', 'Both knees grazed', _knees),
+  BodyBlood._(
+    'specks',
+    'Specks',
+    'Stood by when someone was hit: fine spots up one side',
+    _specks,
+  ),
+];
+
+/// Bigger ones, a place each.
+const bodyPlaces = <BodyBlood>[
+  BodyBlood._('hands', 'Hands', 'Both hands red, up to the wrists', _hands),
+  BodyBlood._('face', 'Face', 'Splashed across the face', _faceBloody),
+  BodyBlood._(
+    'head_wound',
+    'Head wound',
+    'Running down one side of the face from the hair, onto the shoulder',
+    _headWound,
+  ),
+  BodyBlood._('nose', 'Bloody nose', 'From the nose, over the mouth', _nose),
+  BodyBlood._('chest', 'Chest wound', 'Spreading from the chest', _chest),
+  BodyBlood._('belly', 'Belly wound', 'Spreading from the belly', _belly),
+  BodyBlood._('back', 'Back wound', 'Spreading from the back', _back),
+  BodyBlood._('arms', 'Arms', 'Cut arms, running to the hands', _arms),
+  BodyBlood._('legs', 'Legs', 'Cut legs, running to the shoes', _legs),
+  BodyBlood._('feet', 'Feet', 'Walked through a pool', _feet),
+];
+
+/// Over the whole body, more and more of it.
+const bodyCovers = <BodyBlood>[
   BodyBlood._('light', 'Light', 'A few drops and a small splat or two', _light),
   BodyBlood._(
     'medium',
@@ -206,22 +333,10 @@ const bodyBloods = <BodyBlood>[
     'Head to foot, running off everything',
     _drenched,
   ),
-  BodyBlood._('hands', 'Hands', 'Both hands red, up to the wrists', _hands),
-  BodyBlood._('face', 'Face', 'Splashed across the face', _faceBloody),
-  BodyBlood._(
-    'head_wound',
-    'Head wound',
-    'Running down one side of the face from the hair, onto the shoulder',
-    _headWound,
-  ),
-  BodyBlood._('nose', 'Bloody nose', 'From the nose, over the mouth', _nose),
-  BodyBlood._('chest', 'Chest wound', 'Spreading from the chest', _chest),
-  BodyBlood._('belly', 'Belly wound', 'Spreading from the belly', _belly),
-  BodyBlood._('back', 'Back wound', 'Spreading from the back', _back),
-  BodyBlood._('arms', 'Arms', 'Cut arms, running to the hands', _arms),
-  BodyBlood._('legs', 'Legs', 'Cut legs, running to the shoes', _legs),
-  BodyBlood._('feet', 'Feet', 'Walked through a pool', _feet),
 ];
+
+/// Every one of them, the smallest first.
+const bodyBloods = [...bodyDamages, ...bodyPlaces, ...bodyCovers];
 
 void _light(_Body b) {
   final t = b.part('torso');
@@ -409,4 +524,169 @@ void _feet(_Body b) {
   for (final l in b.both('leg')) {
     l.drops(0.5, 0.95, 0.24, 26);
   }
+}
+
+/// A bullet's hole: dark in the middle, a ragged ring soaked in round it,
+/// [n] thin runs and a few spots.
+void _shot(_Part t, double u, double v, {double r = 5, int n = 2}) {
+  final x = t.x(u), y = t.y(v);
+  t.p.blob(x, y, r, k: 1.1, lump: 0.3, lobes: 7, shine: false);
+  t.p.blob(x, y, r * 0.55, k: 2, lump: 0.2, shine: false);
+  for (var i = 0; i < n; i++) {
+    t.p.run(
+      x + (i - (n - 1) / 2) * r * 0.9,
+      y + r * 0.4,
+      t.p.rnd(12, 30),
+      1.3,
+      wander: 0.8,
+    );
+  }
+  t.p.scatter(x, y, r * 3, 9, r0: 0.6, r1: 1.4);
+}
+
+void _shotChest(_Body b) => _shot(b.part('torso'), 0.57, 0.24);
+void _shotBelly(_Body b) => _shot(b.part('torso'), 0.46, 0.41);
+void _shotShoulder(_Body b) => _shot(b.part('torso'), 0.615, 0.14);
+void _shotBack(_Body b) => _shot(b.part('torso'), 1.05, 0.26);
+void _shotArm(_Body b) => _shot(b.part('armR'), 0.5, 0.34, r: 4);
+void _shotLeg(_Body b) => _shot(b.part('legL'), 0.5, 0.26, r: 4.5);
+void _shots(_Body b) {
+  final t = b.part('torso');
+  _shot(t, 0.41, 0.23, r: 4.5);
+  _shot(t, 0.56, 0.33);
+  _shot(t, 0.47, 0.48, r: 4, n: 1);
+}
+
+/// Four fingers dragged from ([u], [v]) down [long] texels, leaning
+/// [lean]: thick where they start, dry and broken where they leave.
+void _wipe(_Part t, double u, double v, double long, double lean) {
+  final p = t.p;
+  for (var f = 0; f < 4; f++) {
+    final x = t.x(u) + (f - 1.5) * 5.4, y = t.y(v) + const [4, 0, 1, 6][f];
+    final l = long * p.rnd(0.75, 1);
+    p.blob(x, y, 2.6, k: 1.3, lump: 0.15, sy: 1.3, shine: false);
+    // (Bristly: several thin strands that stop one after another.)
+    for (var s = 0; s < 5; s++) {
+      final off = (s - 2) * 0.95, end = l * p.rnd(0.35, 1);
+      p.line(x + off, y, x + off + lean * end, y + end, 0.75, 0.4, 0.8);
+    }
+  }
+}
+
+void _wipedShirt(_Body b) {
+  final t = b.part('torso');
+  _wipe(t, 0.41, 0.27, 52, 0.16);
+  _wipe(t, 0.6, 0.35, 40, -0.12);
+  b.part('handR').drops(0.5, 0.6, 0.3, 14);
+  b.part('handL').drops(0.5, 0.6, 0.3, 14);
+}
+
+void _wipedLegs(_Body b) {
+  for (final l in b.both('leg')) {
+    _wipe(l, 0.52, 0.2, 46, 0.04);
+  }
+}
+
+void _handPrint(_Body b) {
+  final t = b.part('torso'), p = t.p;
+  final x = t.x(0.45), y = t.y(0.36);
+  p.blob(x, y, 7.6, k: 1.1, lump: 0.16, sy: 1.25, shine: false);
+  for (var f = 0; f < 4; f++) {
+    final a = -_pi / 2 + (f - 1.5) * 0.24;
+    final long = const [20.0, 24.0, 23.0, 18.0][f];
+    double fx(double d) => x + (f - 1.5) * 3.6 + math.cos(a) * d;
+    double fy(double d) => y + math.sin(a) * d * 1.25;
+    p.line(fx(8), fy(8), fx(long * 0.6), fy(long * 0.6), 1.9, 1.8, 1.1);
+    p.blob(fx(long * 0.86), fy(long * 0.86), 2.1, sy: 1.3, shine: false);
+  }
+  p.line(x + 7, y + 1, x + 14, y - 8, 2.3, 1.9, 1.1);
+  t.runs(0.45, 0.4, 0.06, 2, 0.1);
+}
+
+/// A thin cut from one place to another, [n] short runs off it.
+void _slit(
+  _Part t,
+  double u0,
+  double v0,
+  double u1,
+  double v1, {
+  double r = 1.6,
+  int n = 3,
+  double long = 16,
+}) {
+  final p = t.p;
+  double x(double f) => t.x(u0 + (u1 - u0) * f);
+  double y(double f) => t.y(v0 + (v1 - v0) * f) + 3 * math.sin(f * _pi);
+  p.path([
+    for (var i = 0; i <= 8; i++)
+      (x(i / 8), y(i / 8), math.max(0.4, r * math.sin((i + 0.6) / 9.2 * _pi))),
+  ], k: 1.7);
+  for (var i = 0; i < n; i++) {
+    final f = (i + p.rnd(0.3, 0.8)) / n;
+    p.run(x(f), y(f), long * p.rnd(0.4, 1), 1, wander: 0.6);
+  }
+  p.scatter(x(0.5), y(0.5), (x(1) - x(0)).abs() * 0.7, 7, r0: 0.6, r1: 1.2);
+}
+
+void _slashChest(_Body b) =>
+    _slit(b.part('torso'), 0.35, 0.18, 0.64, 0.36, r: 2.2, n: 6);
+void _stabSide(_Body b) =>
+    _slit(b.part('torso'), 0.655, 0.4, 0.7, 0.42, r: 2.6, n: 3, long: 34);
+void _clawChest(_Body b) {
+  for (var i = 0; i < 3; i++) {
+    final o = i * 0.055;
+    _slit(b.part('torso'), 0.4 + o, 0.17 + o / 3, 0.5 + o, 0.36 + o / 3, n: 1);
+  }
+}
+
+void _cutArm(_Body b) =>
+    _slit(b.part('armL'), 0.4, 0.68, 0.62, 0.76, r: 1.8, n: 3);
+void _cutCheek(_Body b) =>
+    _slit(b.part('head'), 0.55, 0.665, 0.6, 0.635, r: 1.3, n: 1, long: 9);
+void _cutBrow(_Body b) {
+  final f = b.part('head');
+  _slit(f, 0.43, 0.44, 0.47, 0.455, r: 1.6, n: 0);
+  f.p.run(f.x(0.435), f.y(0.45), 34, 1.4, wander: 1.4);
+}
+
+void _splitLip(_Body b) {
+  final f = b.part('head');
+  f.p.blob(f.x(0.527), f.y(0.735), 1.8, k: 1.6, shine: false);
+  f.p.run(f.x(0.53), f.y(0.74), 11, 1.1, wander: 0.5);
+}
+
+void _cough(_Body b) {
+  final f = b.part('head');
+  f.p.blob(f.x(0.5), f.y(0.75), 3.2, k: 1.2, lump: 0.3, sy: 0.7, shine: false);
+  for (final (u, l) in [(0.485, 12.0), (0.505, 17.0), (0.52, 9.0)]) {
+    f.p.run(f.x(u), f.y(0.75), l, 1.2, wander: 0.5);
+  }
+  f.p.scatter(f.x(0.5), f.y(0.8), 9, 9, r0: 0.6, r1: 1.2);
+  b.part('torso').drops(0.5, 0.17, 0.09, 13);
+}
+
+void _knuckles(_Body b) {
+  for (final h in b.both('hand')) {
+    for (var i = 0; i < 4; i++) {
+      h.p.blob(h.x(0.35 + i * 0.1), h.y(0.45), 4.4, k: 1.3, shine: false);
+    }
+    h.drops(0.5, 0.56, 0.2, 14);
+  }
+}
+
+void _knees(_Body b) {
+  for (final (i, l) in b.both('leg').indexed) {
+    for (var k = 0; k < 9; k++) {
+      final x = l.x(0.5) + l.p.rnd(-8, 8), y = l.y(0.5) + l.p.rnd(-7, 7);
+      l.p.line(x, y, x + l.p.rnd(-1, 1), y + l.p.rnd(4, 9), 0.9, 0.5, 1.1);
+    }
+    l.p.scatter(l.x(0.5), l.y(0.5), 10, 12, r0: 0.6, r1: 1.7);
+    if (i == 0) l.p.run(l.x(0.52), l.y(0.52), 22, 1.1);
+  }
+}
+
+void _specks(_Body b) {
+  b.part('torso').drops(0.6, 0.26, 0.24, 70, r: 2);
+  b.part('head').drops(0.6, 0.6, 0.2, 24, r: 1.3);
+  b.part('armR').drops(0.5, 0.5, 0.45, 40, r: 1.8);
 }

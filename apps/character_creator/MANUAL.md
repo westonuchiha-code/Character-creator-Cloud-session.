@@ -260,6 +260,16 @@ right change a setting on the spot; B or Start closes.
 - **Lighting** (characters, cars, rooms and outdoor areas): the lighting
   look the design is shown in: None, every look, every shot set-up
   (section 23). Kept with the design and named in its .glb.
+- **Blood** (characters): blood on the character: None, 21 small ones
+  (shot in the chest, belly, shoulder, back, arm or leg, three shots,
+  blood wiped on the shirt or the trousers, a hand print, slashed,
+  stabbed, clawed, cut arm, cheek or brow, split lip, coughed up,
+  knuckles, knees, specks), 10 bigger ones (hands, face, head wound,
+  bloody nose...) and four over the whole body. It goes on any body and
+  any clothes. **Blood colour**: red, green, blue or yellow, wet or dried.
+  **Blood fade**: how much of it is left. Kept with the design; its .glb
+  wears it. Every character's .glb can be given any of them in a game,
+  whatever is chosen here, and carries the prints of its own shoes.
 - **Text size**: Normal, Large, Larger, Largest.
 - **Moves and poses** (characters): jumps to the Moves category.
 
@@ -4021,13 +4031,20 @@ Magic sizes, Weather.**
   cartoon set (a comic splat, big round drops, an ink blot, a silly
   fountain). Each comes in red, green, blue and yellow blood
   (`blood_slash_green`). Exporting any of them also writes the **blood
-  spatter textures** into `Effects/blood_spatter`: 129 numbered marks
+  spatter textures** into `Effects/blood_spatter`: 154 numbered marks
   (mist, drops, cast-off arcs, impact bursts, sprays, splats, pools, runs
   down a wall, smears, drag marks, hand, foot and shoe prints, wipes,
-  dried and flaking, corners and edges, and 16 cartoon ones), each in the
+  dried and flaking, corners and edges, 25 big ones for pavements and the
+  sides of buildings, and 16 cartoon ones), each in the
   four colours wet and dried, plus a grey one a game can tint to any
   colour. Each effect's file names the spatters that suit what it leaves
   behind, so a game can lay one on the floor or wall after the hit.
+  Two more folders come with them: `Effects/body_blood`, the blood that
+  goes on characters (see **Blood**, page 3 of the Start menu), and
+  `Effects/footprints`, the bloody prints of every shoe and bare foot on
+  every body of both creators, each marked left foot or right foot, from
+  soaked to faint. A game can fade any mark away by turning its
+  transparency down.
 - Paint: 61 paint splatter pictures for a game to lay on floors, walls,
   things, cars and people: heavy blobs, long strings and webs, thick
   drips that stop in a bead, bursts from a barrel, paint driven through
@@ -5111,7 +5128,9 @@ A chooses, B closes):
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
 - **Accessories**: for a low-poly character this page shows its **Outfit**
-  (the whole look, head to foot; each body has its own so far). The rest
+  (the whole look, head to foot; each body has its own so far), and at its
+  foot **Blood, Blood colour** and **Blood fade**, as in the Character
+  Creator's Start menu (section 4). The rest
   of this entry is the earlier detailed body only (a character saved
   before the low-poly look loads as it was, with these): one row per place, each stepping through None and the
   realistic style's own pieces, painted in its look and made on the body's own

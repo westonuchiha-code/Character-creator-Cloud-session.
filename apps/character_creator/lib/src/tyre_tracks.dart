@@ -75,6 +75,7 @@ String trackTintFile(TrackStuff s) => 'tyre_track_${s.name}_tint.png';
 Map<String, Object?> tyreTracksJson() => {
   'format': 'tyre-tracks/1',
   'filter': 'nearest',
+  'fade': 'opacity',
   'premultipliedAlpha': false,
   ...trackLayoutJson(),
   'colours': {

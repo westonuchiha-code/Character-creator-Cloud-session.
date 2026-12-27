@@ -11,6 +11,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:ride_kit/ride_kit.dart';
 
+import '../blood_layer.dart';
 import '../frame_cap.dart';
 import '../graphics_safety.dart';
 import '../moves/moves.dart';
@@ -309,6 +310,7 @@ class RideStageState extends State<RideStage>
           final model = await Studio.of(context).factory.build(d, look);
           if (!mounted) return;
           c = await GraphicsSafety.gpuWork(() => instantiateFacet(model));
+          await putBloodOn(c, d.blood);
           if (!mounted) {
             c.dispose();
             return;

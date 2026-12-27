@@ -744,7 +744,17 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 **Owner, verbatim:** "As for the blood on the character make sure it's at various levels of transparency so it can slowly fade away"
 **Owner, verbatim:** "As a matter of fact why don't you make all the blood stuff at various levels of transparency so it can fade away. We might do that for the regular skid marks and stuff as well that we would probably have Fade Away in a game after a little while"
 
+**Owner, verbatim:** "Any breakable parts that come off the cars should also have various levels of transparency so they can fade away if we need to have them disappear for performance reasons in a derby game."
+
+**Owner, verbatim:** "If there's an easier way to do that besides giving every single thing its own fade or if it's something that a game could do easier without us making the assets for it then let me know"
+**So:** no faded pictures. A game fades any mark or part by turning its transparency down (one number); the files say how, and blood materials are already blended so it works as they are. Still to do: the same words for skid marks and for the parts that come off cars (car_kit).
+
+### First test GIFs sent 2026-12-27 (happy, attack, hurt, poisoned, asleep, knocked out)
+
+Hot Hatch and Kei Truck; springs, wheels, lights and effects only, nothing bends. Waiting on: which feel right?
+
 ## Lift or lower a vehicle (owner, 2026-12-27; goes with Cars with feelings)
 
 **Owner, verbatim:** "Since you're working on suspension or whatever for the hydraulic sort of emotion system or whatever maybe we should also add a feature to lift or lower your vehicle"
 Three photos came with it: a slammed old pickup (tyres tucked up into the arches), a very high pickup (big tyres, long yellow suspension arms and shocks showing underneath), and one pickup side on at lowered, standard and lifted height (only the gap over the wheels changes).
+What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock, Raised +35, Lifted +70. Missing: anything as high as the second photo, and the suspension that shows under it.

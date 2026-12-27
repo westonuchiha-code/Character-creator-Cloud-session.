@@ -83,6 +83,27 @@ class ShoePrints {
     across: tileWidth * PrintLevel.values.length * cell,
   );
 
+  /// One print by itself, a [tileWidth] by [tileHeight] picture.
+  Spatter single(PrintLevel level, {required bool left}) {
+    final x0 = level.index * tileWidth, y0 = left ? 0 : tileHeight;
+    final all = picture.tones, w = picture.width;
+    return Spatter._(
+        'shoe_${id}_${left ? 'left' : 'right'}_foot_${level.name}',
+        SpatterGroup.print,
+        '${left ? 'Left' : 'Right'} foot, ${level.label.toLowerCase()}',
+        _floor,
+        (_) {},
+        width: tileWidth,
+        height: tileHeight,
+        lay: 'toes up',
+        across: tileWidth * cell,
+      )
+      .._map = Uint8List.fromList([
+        for (var y = 0; y < tileHeight; y++)
+          ...all.sublist((y0 + y) * w + x0, (y0 + y) * w + x0 + tileWidth),
+      ]);
+  }
+
   /// Where each print is: `[x, y, width, height]` texels, and one
   /// print's size in the world.
   Map<String, Object?> layoutJson() => {
@@ -97,8 +118,13 @@ class ShoePrints {
     'prints': {
       for (final l in PrintLevel.values)
         l.name: {
-          'left': [l.index * tileWidth, 0, tileWidth, tileHeight],
-          'right': [l.index * tileWidth, tileHeight, tileWidth, tileHeight],
+          'left_foot': [l.index * tileWidth, 0, tileWidth, tileHeight],
+          'right_foot': [
+            l.index * tileWidth,
+            tileHeight,
+            tileWidth,
+            tileHeight,
+          ],
         },
     },
   };

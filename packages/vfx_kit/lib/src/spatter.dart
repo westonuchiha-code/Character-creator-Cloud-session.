@@ -1025,6 +1025,8 @@ Map<String, Object?> spatterJson({List<BloodTones> colours = bloodColours}) => {
   'format': 'blood-spatter/1',
   'count': spatterLibrary.length,
   'filter': 'nearest',
+  // (Turn its opacity down to fade a mark away: blended, not cut out.)
+  'fade': 'opacity',
   'premultipliedAlpha': false,
   'groups': {
     for (final g in SpatterGroup.values)

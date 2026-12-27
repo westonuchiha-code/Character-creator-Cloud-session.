@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
@@ -11,6 +12,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:lighting_kit/lighting_kit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'blood_layer.dart';
 import 'backdrops/backdrop.dart';
 import 'frame_cap.dart';
 import 'controller.dart';
@@ -312,10 +314,9 @@ class CharacterStageState extends State<CharacterStage>
   /// The look's picture grade (null: none), for the live picture.
   final _grade = ValueNotifier<LookGrade?>(null);
 
-  /// [d] without its look, as text: what the model is built from.
+  /// [d] without its look and its blood, as text: what the model is built from.
   String? _builtBody;
-  static String _bodyOf(CharacterDesign d) =>
-      jsonEncode(d.withLighting(null).toJson());
+  static String _bodyOf(CharacterDesign d) => jsonEncode(d.plain.toJson());
 
   /// True if [d] names a look this set knows: the character takes the
   /// scene's light then.
@@ -513,10 +514,11 @@ class CharacterStageState extends State<CharacterStage>
         !_building &&
         was != null &&
         widget.look == _builtLook &&
-        d.lighting != was.lighting &&
+        (d.lighting != was.lighting || d.blood != was.blood) &&
         _litFor(d) == _litFor(was) &&
         _bodyOf(d) == _builtBody) {
       _built = d;
+      if (d.blood != was.blood) unawaited(_bleed());
       _lookOn();
     }
     if (_stale) {
@@ -528,6 +530,14 @@ class CharacterStageState extends State<CharacterStage>
       }
     }
     _applyFace();
+  }
+
+  /// Puts the design's blood on the character on show.
+  Future<void> _bleed() async {
+    final c = _char, d = _built;
+    if (c == null || d == null) return;
+    await GraphicsSafety.gpuWork(() => putBloodOn(c, d.blood));
+    if (mounted) _renderer.clearCache();
   }
 
   Future<void> _rebuild() async {
@@ -561,6 +571,7 @@ class CharacterStageState extends State<CharacterStage>
               () => instantiateWeapon(m, lit: _litFor(d)),
             ),
         ];
+        await putBloodOn(c, d.blood);
         if (!mounted) {
           for (final w in ws) {
             w.dispose();

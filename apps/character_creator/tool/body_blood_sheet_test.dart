@@ -17,15 +17,21 @@ import 'package:character_kit/src/facet/wardrobe/pixel_font.dart'
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/painting.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:vfx_kit/vfx_kit.dart' show bloodColour, renderSpatter;
+import 'package:vfx_kit/vfx_kit.dart'
+    show bloodColour, bodyDamages, renderSpatter;
 
 const _out = String.fromEnvironment('OUT', defaultValue: '.');
 const _what = String.fromEnvironment('WHAT', defaultValue: 'levels');
 const _colour = String.fromEnvironment('COLOUR', defaultValue: 'red');
 const _dried = bool.fromEnvironment('DRIED');
 
-Uint8List _file(Object who, String look) {
-  final worn = BloodWear(look, colour: _colour, dried: _dried);
+Uint8List _file(Object who, String look, [double opacity = 1]) {
+  final worn = BloodWear(
+    look,
+    colour: _colour,
+    dried: _dried,
+    opacity: opacity,
+  );
   if (who is RealisticDesign) {
     return bloodyGlb(
       exportRealisticBody(who, faces: false, picture: 512).glb,
@@ -147,6 +153,10 @@ void main() {
         );
         final x = 10.0 + k % 3 * 620, y = 10.0 + k ~/ 3 * 400;
         canvas.drawImage(done, Offset(x, y + 34), Paint());
+        if (k < 3) {
+          label('left foot', x + 440, y + 80, 2);
+          label('right foot', x + 440, y + 220, 2);
+        }
         label(
           '${k + 1}  ${sole.label}  ${(sole.length * 100).toStringAsFixed(0)} cm',
           x,
@@ -157,7 +167,14 @@ void main() {
         k++;
       }
     } else {
-      final looks = _what == 'levels'
+      final small = [for (final b in bodyDamages) b.id];
+      final looks = _what == 'fade'
+          ? [
+              for (final l in ['shots', 'wiped_shirt']) ...List.filled(4, l),
+            ]
+          : _what == 'damage'
+          ? small
+          : _what == 'levels'
           ? const ['light', 'medium', 'heavy', 'drenched']
           : const [
               'hands', 'face', 'head_wound', 'nose', 'chest', 'belly', //
@@ -168,17 +185,34 @@ void main() {
       final back = _what == 'levels';
       for (final (r, d) in who.indexed) {
         for (final (c, look) in looks.indexed) {
-          final glb = _file(d, look);
+          final glb = _file(
+            d,
+            look,
+            _what == 'fade' ? bloodFadeSteps[c % 4] : 1,
+          );
           for (final (t, turn) in [
-            if (look == 'back') math.pi - 0.4 else 0.35,
+            if (look == 'back' || look == 'shot_back')
+              math.pi - 0.4
+            else if (const {
+              'shot_arm', 'specks', 'stab_side', 'knuckles', //
+            }.contains(look))
+              -0.9
+            else if (look == 'cut_arm')
+              0.9
+            else
+              0.35,
             if (back) math.pi + 0.35,
           ].indexed) {
-            final face = const {'face', 'head_wound', 'nose'}.contains(look);
+            final face = const {
+              'face', 'head_wound', 'nose', 'cut_cheek', 'cut_brow', //
+              'split_lip', 'cough',
+            }.contains(look);
             final img = await _shot(glb, turn, w, h, face);
-            final x = (c * (back ? 2 : 1) + t) * (w + 6.0) + 6;
-            final y = r * (h + 6.0) + 40;
+            final x = (c % 11 * (back ? 2 : 1) + t) * (w + 6.0) + 6;
+            final y = (r + c ~/ 11 * who.length) * (h + 40.0) + 40;
             canvas.drawImage(img, Offset(x, y), Paint());
-            if (r == 0 && t == 0) label(look.replaceAll('_', ' '), x, 6);
+            if (t == 0)
+              label('${c + 1} ${look.replaceAll('_', ' ')}', x, y - 30);
             wide = math.max(wide, x + w + 6);
             high = math.max(high, y + h + 6);
           }

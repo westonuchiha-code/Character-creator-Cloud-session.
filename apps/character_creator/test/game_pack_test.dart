@@ -1002,6 +1002,12 @@ void main() {
     final list = jsonDecode(
       File('${tmp.path}/Paint/$packListFile').readAsStringSync(),
     ) as Map;
+    for (final key in ['bodyBlood', 'footprints']) {
+      final said = list[key] as Map,
+          file = File('${tmp.path}/Paint/${said['file']}');
+      expect(file.lengthSync(), said['bytes']);
+      expect(file.parent.listSync(), hasLength((said['pictures'] as int) + 1));
+    }
     final paint = list['paintSplatter'] as Map;
     expect(paint['file'], '$packPaintFolder/$paintDataFile');
     final data = jsonDecode(

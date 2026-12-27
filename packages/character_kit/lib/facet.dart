@@ -181,5 +181,6 @@ export 'src/facet/wardrobe/street_jp.dart';
 export 'src/facet/wardrobe/wardrobe.dart';
 export 'src/facet/wardrobe/underclothes.dart' show underclothes, bareParts;
 export 'src/facet/footprint.dart';
+export 'src/facet/blood_wear.dart';
 export 'src/facet/body_blood.dart';
 export 'src/facet/body_blood_glb.dart';

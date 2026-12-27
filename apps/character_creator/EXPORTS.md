@@ -9261,10 +9261,10 @@ its `leaves` on the ground or the wall behind.
 
 **The spatter textures** (written to `Effects/blood_spatter/` with any
 Blood effect, the Blood group or Export all; in a game pack, to
-`blood_spatter/` when it holds a Blood effect or every effect): 129
-small transparent pictures, every one a different mark, numbered as on
+`blood_spatter/` when it holds a Blood effect or every effect): 154
+transparent pictures, every one a different mark, numbered as on
 the review sheets (`number`; a number once given never changes, new
-ones are added at the end). 113 gory ones in 14 groups and a cartoon
+ones are added at the end). 138 gory ones in 15 groups and a cartoon
 set of 16:
 
 | group | what |
@@ -9283,6 +9283,7 @@ set of 16:
 | `wipe` | wipes |
 | `dried` | dried and flaking blood |
 | `edge` | at a wall's foot, a corner or an edge |
+| `scene` | big ones for a pavement or the side of a building (someone shot against a wall, a body dragged off, a pool finding the joints between slabs); each says how wide it is in the world (`metres`) |
 | `toon` | the cartoon set: bold shapes with an outline |
 
 Files, per spatter `<id>`:
@@ -9292,8 +9293,8 @@ Files, per spatter `<id>`:
   rim, no shine); the cartoon set has no dried ones;
 - `<id>_tint.png`: greys to colour yourself.
 
-The pictures are 64 x 64, or 128 on a side for long and big marks
-(`size`), straight alpha, sampled nearest. A **hard** one (`edge:
+The pictures are 64 x 64, 128 on a side for long and big marks, up to
+256 for the `scene` ones (`size`), straight alpha, sampled nearest. A **hard** one (`edge:
 "hard"`) is solid or clear at every texel (a cutout: PS1 style); a
 **soft** one also has a faint see-through haze round it (alpha 110).
 
@@ -9324,6 +9325,107 @@ and `bloodEffect(name, tones)` makes any of the effects in it.
 Checked by `packages/vfx_kit/test/spatter_test.dart` (every spatter
 different from every other, every file read back) and
 `packages/vfx_kit/test/blood_fx_test.dart`.
+
+**Fading away.** No faded copies are shipped: turn a mark's opacity down
+over time (its material's or sprite's alpha, 1 to 0) and take it away at
+0. Blend it (alpha blending) while it fades; an alpha-tested (cut-out)
+material cannot be half there. The data files say it as `fade:
+"opacity"`: the blood, paint, mud, prints and tyre tracks, and the skid
+marks. The same goes for any part of a model (a car's broken-off bumper):
+give that part's node a copy of its material set to blend, and fade it.
+
+### Blood on characters: `extras.blood`
+
+Any blood goes on any character, whatever its body and clothes, without
+a bloody copy of a garment. Every character's .glb (both creators') has a
+second set of texture coordinates (`TEXCOORD_1`) laid out by the parts
+of a body, and one set of grey pictures that fits them all.
+
+A character's .glb carries every picture and a ready material for each
+(`blood_<id>`). `extras.blood`:
+
+| key | meaning |
+|---|---|
+| `texCoord` | which coordinates the pictures use (1) |
+| `size`, `filter`, `blend` | 512 x 512, sampled nearest, alpha blended |
+| `fade` | how to fade it: the alpha of the material's `baseColorFactor` |
+| `looks` | every blood by id: `label`, `note`, and its `image`, `texture` and `material` (indexes in the file) |
+| `colours` | what to multiply a picture by (`baseColorFactor`, linear) for red, green, blue and yellow blood, `wet` and `dried`; any other colour works |
+| `meshes` | the meshes that have the coordinates |
+| `parts` | each body part's place in the pictures (`rect` x, y, w, h in texels) and how many texels go once round it (`around`; the first quarter or so comes again after that, so paint both) |
+| `worn` | the blood the design wears, if any (`look`, `colour`, `dried`, `opacity`) |
+
+**To put blood on in a game:** draw each mesh in `meshes` a second time
+with the look's material (Godot: `material_overlay` with a small shader that
+reads `UV2`, its own materials take colour from the first set only;
+three.js: a second mesh on the same skeleton), its
+`baseColorFactor` set to the colour. Several can be on at once: a shot,
+then a cut lip. Offset it toward the camera a little (depth bias) if it
+flickers. To fade it, lower the alpha.
+
+**Worn blood** (a design's own) is already in the file as meshes
+`<mesh>.blood`, 1.2 mm off what they are on, on the same skeleton, on
+nodes `<node>.blood` (`extras.of` names the node each is on: hide them
+together, e.g. a hand shape and its blood). They share the material
+`blood_worn`: hide them, or lower its alpha, and the character is clean.
+
+The looks, smallest first: `shot_chest`, `shot_belly`, `shot_shoulder`,
+`shot_back`, `shot_arm`, `shot_leg`, `shots` (three), `wiped_shirt`,
+`wiped_legs`, `hand_print`, `slash_chest`, `stab_side`, `claw_chest`,
+`cut_arm`, `cut_cheek`, `cut_brow`, `split_lip`, `cough`, `knuckles`,
+`knees`, `specks`; bigger, a place each: `hands`, `face`, `head_wound`,
+`nose`, `chest`, `belly`, `back`, `arms`, `legs`, `feet`; the whole body:
+`light`, `medium`, `heavy`, `drenched`.
+
+**Garments and equipment** (an equip set's pieces, equipment .glbs)
+have the same coordinates, laid out on the character they were made for,
+and `extras.blood` (`texCoord`, `meshes`, `worn`); the pictures are in the
+body's file, or in `body_blood/`. So a jacket put on in the game takes
+the blood the body has. Pieces that move by themselves (a propeller,
+dangling earrings), and weapons, have none.
+
+**`body_blood/`** (written with any Blood effect; in a game pack that has
+the blood spatters): every picture by itself, `<id>_tint.png` (grey, to
+multiply by a colour) and `<id>_<colour>.png`, `<id>_<colour>_dried.png`;
+`body_blood.json` (`format: "body-blood/1"`) has `parts`, `colours` and
+`looks` as above, each look with its `group` (`damage`, `place`, `cover`)
+and `files`. Paint your own by the `parts`.
+
+Checked by `test/body_blood_test.dart`.
+
+### Shoe prints: `extras.footprints`, `footprints/`
+
+The bloody prints a character's own feet leave, at the size of its own
+shoe (measured on the model with its sliders), with that shoe's tread,
+at five levels: `soaked`, `heavy`, `medium`, `light`, `faint`. Grey, to
+multiply by a blood's colour (or mud's, or paint's).
+
+Every character's .glb has its own shoes' prints in one picture, and
+`extras.footprints` says where each is:
+
+| key | meaning |
+|---|---|
+| `image` | the picture (index in the file) |
+| `shoe`, `label`, `tread` | whose sole |
+| `length`, `width` | the sole, metres |
+| `prints` | by level: `left_foot` and `right_foot`, each `[x, y, w, h]` in texels |
+| `tileMetres` | how big one print's rectangle is on the ground |
+| `metresPerTexel`, `size`, `toes` | 0.0025; the picture; the toes point `up` it |
+| `out`, `ahead` | the print's middle from under the character's middle: this far out to its own side, this far forward |
+| `step` | how long its steps are, left print to the next right print |
+
+**A trail:** walk along the path; every `step` metres lay the next
+print, `left_foot` then `right_foot` in turn, `out` metres to that side,
+its top along the way it walks. Start at `soaked` or `heavy` where the
+blood is and go down a level every few steps.
+
+**`footprints/`** (written with `body_blood/`): every shoe and the bare
+feet on every body of both creators, each foot a picture of its own:
+`<body>_<shoe>_left_foot_<level>.png` and `..._right_foot_...`, and all of
+them in one, `<body>_<shoe>_all_tint.png`. `footprints.json` (`format:
+"footprints/1"`): `levels`, `colours` and `soles` (each with `body`, `creator`,
+the numbers above, `all` and `files` by level and foot). A character with
+its own body sliders has its own size in its .glb.
 
 ### Paint splatter
 

@@ -617,6 +617,7 @@ Map<String, Object?> _splatJson(
   'format': format,
   'count': library.length,
   'filter': 'nearest',
+  'fade': 'opacity',
   'premultipliedAlpha': false,
   'groups': {
     for (final g in PaintGroup.values)

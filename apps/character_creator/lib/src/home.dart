@@ -31,6 +31,7 @@ import 'package:car_kit/car_kit.dart'
 import 'package:monster_kit/monster_kit.dart'
     show DogSpec, MonsterDesign, SlimeSpec;
 
+import 'blood_layer.dart';
 import 'backdrops/backdrop.dart';
 import 'catalog.dart';
 import 'cars/car_controller.dart';
@@ -991,6 +992,8 @@ class CreatorHomeState extends State<CreatorHome>
           ctl.design.withLighting(stepLighting(ctl.design.lighting, d)),
           group: 'lighting',
         ),
+        blood: ctl.design.blood,
+        onBlood: (b) => ctl.set(ctl.design.withBlood(b), group: 'blood'),
       ),
     );
     if (!mounted) return;
@@ -1253,6 +1256,8 @@ List<MenuPage> creatorMenuPages(
   WeaponDesign? heldWeapon,
   WeaponDesign? heldShield,
   String? lighting,
+  BloodWear? blood,
+  ValueChanged<BloodWear?>? onBlood,
   ValueChanged<int>? onLighting,
 }) {
   final settings = Shell.of(context).settings;
@@ -1545,6 +1550,31 @@ List<MenuPage> creatorMenuPages(
           value: () => lightingLabel(lighting),
           onStep: onLighting,
         ),
+      // (Kept with the design; its .glb wears it. EXPORTS.md, Blood on
+      // characters.)
+      if (onBlood != null) ...[
+        MenuEntry(
+          'blood',
+          Icons.water_drop_outlined,
+          'Blood',
+          value: () => bloodLabel(blood),
+          onStep: (d) => onBlood(stepBlood(blood, d)),
+        ),
+        MenuEntry(
+          'bloodColour',
+          Icons.palette_outlined,
+          'Blood colour',
+          value: () => bloodColourLabel(blood),
+          onStep: (d) => onBlood(stepBloodColour(blood, d)),
+        ),
+        MenuEntry(
+          'bloodFade',
+          Icons.opacity,
+          'Blood fade',
+          value: () => bloodFadeLabel(blood),
+          onStep: (d) => onBlood(stepBloodFade(blood, d)),
+        ),
+      ],
       MenuEntry(
         'textSize',
         Icons.format_size,

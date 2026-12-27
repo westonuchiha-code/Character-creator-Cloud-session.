@@ -27,6 +27,7 @@ import 'package:path/path.dart' as p;
 import 'package:skid_kit/skid_kit.dart' show TreadPattern, treadPatterns;
 import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
 
+import 'blood_files.dart';
 import 'backdrops/backdrop.dart';
 import 'effects_voxel.dart';
 import 'exports.dart';
@@ -674,6 +675,27 @@ class EffectsPageState extends State<EffectsPage>
     return spatterLibrary.length;
   }
 
+  /// Writes the blood for characters into `body_blood` and the prints of
+  /// every shoe on every body into `footprints` in [into] (default:
+  /// [folder]); how many bloods and soles.
+  Future<int> exportBodyBlood({Directory? into}) async {
+    final root = (into ?? await folder()).path;
+    var n = 0;
+    for (final (name, job) in [
+      (bodyBloodFolder, bodyBloodFilesJob),
+      (footprintsFolder, footprintFilesJob),
+    ]) {
+      final dir = Directory(p.join(root, name));
+      await dir.create(recursive: true);
+      final files = await runInBackground(job, null);
+      for (final e in files.entries) {
+        File(p.join(dir.path, e.key)).writeAsBytesSync(e.value);
+      }
+      n += files.keys.where((f) => f.endsWith('_tint.png')).length;
+    }
+    return n;
+  }
+
   /// Writes the paint splatter textures (every splatter's pictures in
   /// every colour, wet and dried, the ones to tint, and
   /// `paint_splatter.json`) into `paint_splatter` in [into] (default:
@@ -742,6 +764,7 @@ class EffectsPageState extends State<EffectsPage>
       // (With any Blood effect: the spatter textures they leave.)
       if (list.any((i) => i.group == 'Blood')) {
         n += await exportSpatterTextures();
+        n += await exportBodyBlood();
       }
       if (list.any((i) => i.splat?.mud == false)) {
         n += await exportPaintTextures();

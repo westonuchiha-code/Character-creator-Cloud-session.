@@ -216,6 +216,8 @@ Map<String, Object?> skidMarksInfo() => {
   'along': '+X (left to right: start, middle, end)',
   'blend': 'alpha (straight), over the ground',
   'filter': 'nearest',
+  // (Turn its opacity down to fade a mark away.)
+  'fade': 'opacity',
   'types': {for (final m in SkidMark.values) m.name: m.note},
   'treads': [for (final t in treadPatterns) t.toJson()],
 };
