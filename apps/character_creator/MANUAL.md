@@ -4040,11 +4040,19 @@ Magic sizes, Weather.**
   colour, and a file that says how each is laid, how big it is, and how
   paint runs, strings and streaks. A game pack with every effect in it
   has them too. Below them are the **tyre tracks**: what each of the 12
-  tyre treads leaves after a puddle, in mud (the first Colour square) or
+  tyre treads leaves after a puddle, in mud (the first four Colour
+  squares: brown, black, red clay, grey clay) or
   in any of the eight paints: rolling, braking, sliding, scuffing, a
   burnout, ABS dashes, a flat and a bare rim, each from the puddle until
   it runs out. Exporting one writes them all into `Effects/tyre_tracks`,
   fresh and dried.
+- Mud: the same 61 splatters in mud, by the same numbers: clods, crumbs,
+  muddy runs, splashes, mud thrown up a car's side or off a wheel,
+  puddles, cartoon ones. The **Colour** squares show brown mud, black
+  earth, red clay and grey clay. Exporting any of them writes the whole
+  set into `Effects/mud_splatter`: wet, dried (pale and cracked), greys a
+  game can tint to any other mud, and a file with how mud sticks, runs
+  and flies off a wheel. A game pack with every effect in it has them too.
 - Emotes: small emote bubbles (5 frames, holding the last): surprise,
   question, sad, love, anger, sweat drop, music, silence, sleep, idea,
   gloom.

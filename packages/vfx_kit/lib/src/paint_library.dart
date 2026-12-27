@@ -40,9 +40,49 @@ void _dab(_Pad p, double x, double y, double r, {double k = 1}) => p.blob(
   shine: false,
 );
 
+/// A line of mud through [pts]: lumpy where it is thick, broken into
+/// crumbs where it is thin.
+void _crumbled(_Pad p, List<(double, double, double)> pts, {double k = 1}) {
+  for (var i = 0; i + 1 < pts.length; i++) {
+    final (x0, y0, r0) = pts[i];
+    final (x1, y1, r1) = pts[i + 1];
+    final l = math.sqrt(math.pow(x1 - x0, 2) + math.pow(y1 - y0, 2));
+    var d = 0.0;
+    while (d < l) {
+      final f = d / l, r = r0 + (r1 - r0) * f;
+      final x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f;
+      if (r > 2.2) {
+        p._seg(x, y, r * p.rnd(0.72, 1.12), x, y, r, k);
+        d += r * 0.5;
+      } else {
+        // (Mud holds no string: bits of it, with gaps.)
+        final off = r * 1.2 + 0.6;
+        final c = math.max(0.7, r * p.rnd(0.5, 1.5));
+        if (p.rnd() < 0.72) {
+          p._seg(
+            x + p.rnd(-off, off),
+            y + p.rnd(-off, off),
+            c,
+            x + (x1 - x0) / l * c,
+            y + (y1 - y0) / l * c,
+            c * 0.6,
+            k,
+          );
+        }
+        d += c * p.rnd(1.4, 3.2);
+      }
+    }
+  }
+  p._commit();
+}
+
 /// A smooth line of paint through [pts] (x, y, half-width).
 void _strand(_Pad p, List<(double, double, double)> pts, {double k = 1}) {
   if (pts.length < 2) return;
+  if (p.mud && !p.flat) {
+    _crumbled(p, pts, k: k);
+    return;
+  }
   final out = <(double, double, double)>[];
   for (var i = 0; i + 1 < pts.length; i++) {
     final a = pts[math.max(0, i - 1)], b = pts[i], c = pts[i + 1];
@@ -198,6 +238,24 @@ void _drip(
 }) {
   final ph = p.turn;
   double at(double f) => x + wander * math.sin(f * 3 + ph) * f;
+  if (p.mud && !p.flat) {
+    // Mud slumps a little, then only its water runs on: a thin trail
+    // that narrows, grit left along it.
+    p.line(x, y, at(0.25), y + len * 0.25, r * 1.5, r * 0.7);
+    p.path([
+      for (var i = 0; i <= 10; i++)
+        (
+          at(i / 10) + 0.5 * math.sin(i * 1.9 + ph),
+          y + len * i / 10,
+          math.max(0.8, r * (0.72 - 0.4 * i / 10)),
+        ),
+    ], k: 0.42);
+    for (var i = 0; i < len / 9; i++) {
+      final f = p.rnd(0.3, 1);
+      _dab(p, at(f) + p.rnd(-0.8, 0.8), y + len * f, p.rnd(0.6, 1.3));
+    }
+    return;
+  }
   _strand(p, [
     (x, y, r * 2.1),
     (at(0.12), y + math.min(r * 2.6, len * 0.2), r * 1.1),

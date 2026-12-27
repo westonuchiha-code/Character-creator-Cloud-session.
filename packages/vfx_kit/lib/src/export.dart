@@ -168,3 +168,15 @@ File exportPaint(String dir, {List<PaintTones>? colours}) {
   }
   return File('$dir/$paintDataFile');
 }
+
+/// Writes the mud splatter textures into [dir]: every picture and
+/// `mud_splatter.json` (EXPORTS.md, Effects: Mud splatter). Returns the
+/// data file.
+File exportMud(String dir, {List<PaintTones>? colours}) {
+  Directory(dir).createSync(recursive: true);
+  final files = mudFiles(encodePng, colours: colours, text: utf8.encode);
+  for (final e in files.entries) {
+    File('$dir/${e.key}').writeAsBytesSync(e.value);
+  }
+  return File('$dir/$mudDataFile');
+}

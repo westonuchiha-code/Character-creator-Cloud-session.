@@ -42,6 +42,7 @@ import 'package:monster_kit/monster_kit.dart';
 import 'package:ride_kit/ride_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart'
     show
+        mudLibrary,
         fireRigs,
         RacingRig,
         emoteGlyphs,
@@ -1012,6 +1013,16 @@ void main() {
       Directory('${tmp.path}/Paint/$packPaintFolder').listSync(),
       hasLength((paint['pictures'] as int) + 1),
     );
+    final mud = list['mudSplatter'] as Map;
+    final muds = jsonDecode(
+      File('${tmp.path}/Paint/${mud['file']}').readAsStringSync(),
+    ) as Map;
+    expect(muds['format'], 'mud-splatter/1');
+    expect(muds['splatters'], hasLength(mudLibrary.length));
+    expect(
+      Directory('${tmp.path}/Paint/$packMudFolder').listSync(),
+      hasLength((mud['pictures'] as int) + 1),
+    );
     final tracks = list['tyreTracks'] as Map;
     expect(File('${tmp.path}/Paint/${tracks['file']}').existsSync(), isTrue);
     expect(
@@ -1019,7 +1030,10 @@ void main() {
       hasLength((tracks['pictures'] as int) + 1),
     );
     // (Never among the flipbooks: they are pictures, not effects.)
-    expect(allPackEffects().where((e) => e.$2 == 'Paint'), isEmpty);
+    expect(
+      allPackEffects().where((e) => e.$2 == 'Paint' || e.$2 == 'Mud'),
+      isEmpty,
+    );
   });
 
   test('a car and its racing effects packed: every rig the car names, '

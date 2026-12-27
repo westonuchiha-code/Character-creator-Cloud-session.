@@ -97,6 +97,12 @@ class PaintTones {
   final int thin, light, body, shade, shine, outline;
   final int driedThin, driedLight, driedBody, driedShade;
 
+  /// Down in the cracks, where it dries cracked (mud).
+  int get driedCrack =>
+      ((driedShade >> 16 & 0xFF) * 6 ~/ 10) << 16 |
+      ((driedShade >> 8 & 0xFF) * 6 ~/ 10) << 8 |
+      (driedShade & 0xFF) * 6 ~/ 10;
+
   Map<String, Object?> toJson() => {
     'body': _hex(body),
     'fresh': {
@@ -113,7 +119,7 @@ class PaintTones {
       'body': _hex(driedBody),
       'shade': _hex(driedShade),
       'shine': _hex(driedLight),
-      'outline': _hex(outline),
+      'outline': _hex(driedCrack),
     },
   };
 }
@@ -136,7 +142,7 @@ PaintTones paintColour(String name) => paintColours.firstWhere(
   orElse: () => paintColours.first,
 );
 
-/// One paint splatter texture.
+/// One paint splatter texture, or one of mud (mud_splat.dart).
 class PaintSplat {
   PaintSplat._(
     this.id,
@@ -148,10 +154,14 @@ class PaintSplat {
     required this.height,
     required this.across,
     required this.lay,
+    this.mud = false,
   });
 
   /// Its number in the library (1 up), for sheets and talk.
-  int get number => paintLibrary.indexOf(this) + 1;
+  int get number => (mud ? mudLibrary : paintLibrary).indexOf(this) + 1;
+
+  /// Whether it is mud.
+  final bool mud;
 
   /// `paint_blob_fat`, `paint_run_long`...
   final String id;
@@ -183,6 +193,12 @@ class PaintSplat {
 
   /// Its tones ([PaintTone]), [width] x [height], row by row.
   Uint8List get tones => _map ??= _paintTonesOf(this);
+
+  Uint8List? _dry;
+
+  /// Its tones dried: mud cracks where it is thick, paint keeps its own.
+  Uint8List get driedTones =>
+      mud && !toon ? _dry ??= _cracked(this, tones) : tones;
 
   /// How much of it is paint, 0..1.
   double get cover {
@@ -221,7 +237,11 @@ class PaintSplat {
     'surfaces': surfaces,
     'size': [width, height],
     'metres': metres,
-    'style': toon ? 'cartoon' : 'paint',
+    'style': toon
+        ? 'cartoon'
+        : mud
+        ? 'mud'
+        : 'paint',
     'lay': lay,
     'runsOff': runsOff,
     'cover': double.parse(cover.toStringAsFixed(3)),
@@ -233,8 +253,17 @@ PaintSplat paintSplatNamed(String id) =>
     paintLibrary.firstWhere((s) => s.id == id);
 
 Uint8List _paintTonesOf(PaintSplat s) {
-  final p = _Pad(s.width, s.height, _seedOf(s.id), false, even: true);
+  final p = _Pad(
+    s.width,
+    s.height,
+    _seedOf(s.id),
+    false,
+    even: true,
+    mud: s.mud,
+    flat: s.toon,
+  );
   s._paint(p);
+  if (s.mud) p.muddy();
   return s.toon ? p.toonTones() : _lit(p);
 }
 
@@ -306,6 +335,13 @@ Uint8List _lit(_Pad p) {
     z[i] = p.t[i] < 0.5
         ? 0.25
         : round * 0.75 * math.sqrt(1 - e * e) + 1.4 * (deep[i] - 1);
+    // (Mud is lumps and grit all through.)
+    if (p.mud) {
+      final x = i % w, y = i ~/ w;
+      z[i] +=
+          3.6 * _noise(x / 6.5, y / 4.6, p.seed + 51) +
+          1.5 * _noise(x / 2.9, y / 2.3, p.seed + 52);
+    }
   }
   double at(int x, int y) =>
       z[y.clamp(0, h - 1) * w + x.clamp(0, w - 1)].toDouble();
@@ -332,7 +368,7 @@ Uint8List _lit(_Pad p) {
           0.36;
       final wet = _noise(x / 6, y / 6, p.seed + 31);
       out[i] = lit > 0.5
-          ? (d[i] >= 2 && d[i] < 3.9 && wet > 0.52
+          ? (d[i] >= 2 && (p.mud ? wet > 0.68 : d[i] < 3.9 && wet > 0.52)
                 ? PaintTone.shine
                 : PaintTone.light)
           : lit < -0.5
@@ -354,11 +390,11 @@ FxImage renderPaint(PaintSplat s, PaintTones c, {bool dried = false}) {
           c.driedBody,
           c.driedShade,
           c.driedLight,
-          c.outline,
+          c.driedCrack,
         ]
       : [0, c.thin, c.light, c.body, c.shade, c.shine, c.outline];
   final img = FxImage(s.width, s.height);
-  final t = s.tones;
+  final t = dry ? s.driedTones : s.tones;
   for (var i = 0; i < t.length; i++) {
     if (t[i] == 0) continue;
     final v = rgb[t[i]];
@@ -373,9 +409,9 @@ FxImage renderPaint(PaintSplat s, PaintTones c, {bool dried = false}) {
 
 /// [s] as a grey picture to tint: multiply it by a colour, or swap each
 /// grey ([PaintTone.grey]) for a tone of the colour.
-FxImage paintTint(PaintSplat s) {
+FxImage paintTint(PaintSplat s, {bool dried = false}) {
   final img = FxImage(s.width, s.height);
-  final t = s.tones;
+  final t = dried ? s.driedTones : s.tones;
   for (var i = 0; i < t.length; i++) {
     if (t[i] == 0) continue;
     final g = PaintTone.grey[t[i]];
@@ -556,57 +592,88 @@ abstract final class PaintFlow {
 const paintDataFile = 'paint_splatter.json';
 
 /// A splatter's picture file: `<id>_<colour>.png`, `<id>_<colour>_dried.png`
-/// or, to tint, `<id>_tint.png`.
+/// or, to tint, `<id>_tint.png` (and mud's cracked `<id>_tint_dried.png`).
 String paintFile(PaintSplat s, {PaintTones? colour, bool dried = false}) =>
     colour == null
-    ? '${s.id}_tint.png'
+    ? '${s.id}_tint${dried && s.mud && !s.toon ? '_dried' : ''}.png'
     : '${s.id}_${colour.name}${dried && !s.toon ? '_dried' : ''}.png';
 
 /// What the data file says (EXPORTS.md, Effects: Paint splatter).
-Map<String, Object?> paintJson({List<PaintTones>? colours}) {
-  final cs = colours ?? paintColours;
-  return {
-    'format': 'paint-splatter/1',
-    'count': paintLibrary.length,
-    'filter': 'nearest',
-    'premultipliedAlpha': false,
-    'groups': {
-      for (final g in PaintGroup.values)
-        g.name: {
-          'label': g.label,
-          'splatters': [
-            for (final s in paintLibrary)
-              if (s.group == g) s.id,
-          ],
-        },
-    },
-    'colours': {for (final c in cs) c.name: c.toJson()},
-    'tint': {
-      'how':
-          'multiply <id>_tint.png by any colour, or swap each grey for a '
-          'tone of the colour (colours.<name>.fresh / dried)',
-      'greys': {
-        for (var i = 1; i < PaintTone.names.length; i++)
-          PaintTone.names[i]: PaintTone.grey[i],
+Map<String, Object?> paintJson({List<PaintTones>? colours}) => _splatJson(
+  'paint-splatter/1',
+  paintLibrary,
+  colours ?? paintColours,
+  (g) => g.label,
+  PaintFlow.toJson(),
+);
+
+Map<String, Object?> _splatJson(
+  String format,
+  List<PaintSplat> library,
+  List<PaintTones> cs,
+  String Function(PaintGroup g) label,
+  Map<String, Object?> flow,
+) => {
+  'format': format,
+  'count': library.length,
+  'filter': 'nearest',
+  'premultipliedAlpha': false,
+  'groups': {
+    for (final g in PaintGroup.values)
+      g.name: {
+        'label': label(g),
+        'splatters': [
+          for (final s in library)
+            if (s.group == g) s.id,
+        ],
       },
+  },
+  'colours': {for (final c in cs) c.name: c.toJson()},
+  'tint': {
+    'how':
+        'multiply <id>_tint.png by any colour, or swap each grey for a '
+        'tone of the colour (colours.<name>.fresh / dried)',
+    'greys': {
+      for (var i = 1; i < PaintTone.names.length; i++)
+        PaintTone.names[i]: PaintTone.grey[i],
     },
-    'flow': PaintFlow.toJson(),
-    'splatters': [
-      for (final s in paintLibrary)
-        {
-          ...s.toJson(),
-          'files': {
-            'tint': paintFile(s),
-            for (final c in cs)
-              c.name: {
-                'fresh': paintFile(s, colour: c),
-                if (!s.toon) 'dried': paintFile(s, colour: c, dried: true),
-              },
-          },
+  },
+  'flow': flow,
+  'splatters': [
+    for (final s in library)
+      {
+        ...s.toJson(),
+        'files': {
+          'tint': paintFile(s),
+          if (s.mud && !s.toon) 'tintDried': paintFile(s, dried: true),
+          for (final c in cs)
+            c.name: {
+              'fresh': paintFile(s, colour: c),
+              if (!s.toon) 'dried': paintFile(s, colour: c, dried: true),
+            },
         },
-    ],
-  };
-}
+      },
+  ],
+};
+
+Map<String, List<int>> _splatFiles(
+  List<PaintSplat> library,
+  List<PaintTones> colours,
+  List<int> Function(FxImage) png,
+) => {
+  for (final s in library) ...{
+    paintFile(s): png(paintTint(s)),
+    if (s.mud && !s.toon)
+      paintFile(s, dried: true): png(paintTint(s, dried: true)),
+    for (final c in colours) ...{
+      paintFile(s, colour: c): png(renderPaint(s, c)),
+      if (!s.toon)
+        paintFile(s, colour: c, dried: true): png(
+          renderPaint(s, c, dried: true),
+        ),
+    },
+  },
+};
 
 /// Every file of the paint set, by name: each splatter's pictures (to
 /// tint, and in every colour of [colours] wet and dried) and the data
@@ -616,16 +683,7 @@ Map<String, List<int>> paintFiles(
   List<PaintTones>? colours,
   List<int> Function(String json)? text,
 }) => {
-  for (final s in paintLibrary) ...{
-    paintFile(s): png(paintTint(s)),
-    for (final c in colours ?? paintColours) ...{
-      paintFile(s, colour: c): png(renderPaint(s, c)),
-      if (!s.toon)
-        paintFile(s, colour: c, dried: true): png(
-          renderPaint(s, c, dried: true),
-        ),
-    },
-  },
+  ..._splatFiles(paintLibrary, colours ?? paintColours, png),
   paintDataFile: (text ?? (String j) => j.codeUnits)(
     _encode(paintJson(colours: colours)),
   ),

@@ -28,6 +28,8 @@ import 'package:vfx_kit/vfx_kit.dart'
         racingRigEffects,
         racingRigs,
         spatterDataFile,
+        mudDataFile,
+        mudFiles,
         paintDataFile,
         paintFiles,
         spatterFiles;
@@ -335,6 +337,21 @@ Map<String, Uint8List> packPaintJob(Object? _) => {
 Future<Map<String, Uint8List>> packPaintInBackground() =>
     runInBackground(packPaintJob, null);
 
+/// The pack's folder for the mud splatter textures (EXPORTS.md, Effects:
+/// Mud splatter).
+const packMudFolder = 'mud_splatter';
+
+/// The mud splatter textures a pack holding every effect carries, by file
+/// name.
+Map<String, Uint8List> packMudJob(Object? _) => {
+  for (final e in mudFiles(encodePng, text: utf8.encode).entries)
+    e.key: Uint8List.fromList(e.value),
+};
+
+/// [packMudJob] in the background.
+Future<Map<String, Uint8List>> packMudInBackground() =>
+    runInBackground(packMudJob, null);
+
 /// The pack's folder for the tyre tracks in paint and mud (EXPORTS.md,
 /// Tyre tracks in paint and mud).
 const packTracksFolder = 'tyre_tracks';
@@ -480,7 +497,8 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// A pack with a bloody effect in it (or made with [energy]) also gets
 /// the blood spatter textures those effects leave, once, in
 /// `blood_spatter/`; one with every effect ([energy]) the paint
-/// splatter textures, in `paint_splatter/`, and the tyre tracks in paint
+/// splatter textures, in `paint_splatter/`, the mud ones, in
+/// `mud_splatter/`, and the tyre tracks in paint
 /// and mud, in `tyre_tracks/`.
 /// [onProgress] hears each
 /// thing as it starts (done, of all).
@@ -520,6 +538,7 @@ Future<PackResult> writeGamePack(
   Future<Map<String, Uint8List>> Function() buildSpatter =
       packSpatterInBackground,
   Future<Map<String, Uint8List>> Function() buildPaint = packPaintInBackground,
+  Future<Map<String, Uint8List>> Function() buildMud = packMudInBackground,
   Future<Map<String, Uint8List>> Function() buildTracks =
       packTracksInBackground,
   void Function(int done, int of)? onProgress,
@@ -948,8 +967,8 @@ Future<PackResult> writeGamePack(
       'totalBytes': files.values.fold<int>(0, (n, f) => n + f.length),
     };
   }
-  // The paint splatter textures and the tyre tracks, with every effect.
-  Map<String, Object?>? paint, tracks;
+  // The paint and mud splatter textures and the tyre tracks, with every effect.
+  Map<String, Object?>? paint, mud, tracks;
   if (energy) {
     final made = await buildTracks();
     for (final e in made.entries) {
@@ -960,6 +979,16 @@ Future<PackResult> writeGamePack(
       'bytes': made[tyreTracksFile]!.length,
       'pictures': made.length - 1,
       'totalBytes': made.values.fold<int>(0, (n, f) => n + f.length),
+    };
+    final muds = await buildMud();
+    for (final e in muds.entries) {
+      await fs.write('$folder/$packMudFolder/${e.key}', e.value);
+    }
+    mud = {
+      'file': '$packMudFolder/$mudDataFile',
+      'bytes': muds[mudDataFile]!.length,
+      'pictures': muds.length - 1,
+      'totalBytes': muds.values.fold<int>(0, (n, f) => n + f.length),
     };
     final files = await buildPaint();
     for (final e in files.entries) {
@@ -1002,6 +1031,7 @@ Future<PackResult> writeGamePack(
     'fonts': ?fontSet,
     'bloodSpatter': ?spatter,
     'paintSplatter': ?paint,
+    'mudSplatter': ?mud,
     'tyreTracks': ?tracks,
     'lighting': lighting,
   };

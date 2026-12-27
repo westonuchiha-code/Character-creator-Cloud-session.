@@ -122,7 +122,7 @@ Future<PackEffect> packEffectInBackground(String name) =>
 /// the shooting and wasteland effects' colour versions (`<name>_<tint>`: a pack holds
 /// every colour, the game picks).
 List<(String name, String group)> allPackEffects() => [
-  // (The paint splatters and tyre tracks are folders of their own.)
+  // (The paint and mud splatters and tyre tracks are folders of their own.)
   for (final i in effectItems())
     if (i.splat == null && i.tread == null) (i.name, i.group),
   for (final fx in shootingVariants()) (fx.name, 'Shooting'),

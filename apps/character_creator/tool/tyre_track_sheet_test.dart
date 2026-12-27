@@ -21,7 +21,7 @@ void main() {
     const row = trackStrip * sc + gap;
     void sheet(
       String name,
-      List<List<(TreadPattern, SkidMark, PaintTones)>> r,
+      List<List<(TreadPattern, SkidMark, TrackColour)>> r,
     ) {
       final w = r.first.length * (wide + gap) + gap, h = r.length * row + gap;
       final img = FxImage(w, h);
@@ -32,9 +32,9 @@ void main() {
         for (final (i, (t, m, c)) in cells.indexed) {
           for (final (k, piece) in _order.indexed) {
             final pic = colourTrack(
-              Uint8List.fromList(trackStripTones(trackStuffOf(c), t, m, piece)),
+              Uint8List.fromList(trackStripTones(c.stuff, t, m, piece)),
               skidPiece,
-              c,
+              c.tones,
             );
             for (var y = 0; y < trackStrip * sc; y++) {
               for (var x = 0; x < skidPiece * sc; x++) {
@@ -61,15 +61,15 @@ void main() {
     sheet('tyre_tracks', [
       for (final (i, t) in treadPatterns.indexed)
         [
-          (t, SkidMark.print, mudTones),
-          (t, SkidMark.print, paintColours[(i * 3 + 2) % paintColours.length]),
+          (t, SkidMark.print, trackColours[i % 4]),
+          (t, SkidMark.print, trackColours[4 + (i * 3 + 2) % 8]),
         ],
     ]);
     sheet('tyre_track_marks', [
       for (final (i, m) in trackMarks.indexed)
         [
-          (treadById('allTerrain'), m, mudTones),
-          (treadById('allTerrain'), m, paintColours[(i * 3) % 8]),
+          (treadById('allTerrain'), m, trackColours[i % 4]),
+          (treadById('allTerrain'), m, trackColours[4 + (i * 3) % 8]),
         ],
     ]);
   });

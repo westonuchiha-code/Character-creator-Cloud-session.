@@ -11,6 +11,7 @@ import 'dart:typed_data';
 
 import 'render.dart';
 
+part 'mud_splat.dart';
 part 'paint_library.dart';
 part 'paint_splat.dart';
 part 'spatter_library.dart';
@@ -362,11 +363,18 @@ double _noise(double x, double y, int seed) {
 /// The canvas a recipe paints on: how thick the blood lies on each
 /// texel, added up as shapes are laid over each other.
 class _Pad {
-  _Pad(this.w, this.h, this.seed, this.soft, {this.even = false})
-    : t = Float32List(w * h),
-      _tmp = Float32List(w * h),
-      hi = Uint8List(w * h),
-      _state = seed | 1;
+  _Pad(
+    this.w,
+    this.h,
+    this.seed,
+    this.soft, {
+    this.even = false,
+    this.mud = false,
+    this.flat = false,
+  }) : t = Float32List(w * h),
+       _tmp = Float32List(w * h),
+       hi = Uint8List(w * h),
+       _state = seed | 1;
 
   final int w, h, seed;
   final bool soft;
@@ -374,6 +382,9 @@ class _Pad {
   /// Draws its random numbers from a better mixed row (the paint set; the
   /// blood set keeps the row its pictures were made with).
   final bool even;
+
+  /// Lays mud: lumpy, gritty, no strings ([flat]: a cartoon's).
+  final bool mud, flat;
   final Float32List t, _tmp;
   final Uint8List hi;
   int _state;
@@ -464,6 +475,10 @@ class _Pad {
     double hollow = 0,
     bool shine = true,
   }) {
+    if (mud && r > 1.4) {
+      lump = math.min(0.36, lump * 1.5 + 0.08);
+      lobes += 3;
+    }
     // (Its edge: bumps of no two sizes, [lobes] of them and as many
     // again of smaller ones on those.)
     final n1 = math.max(3, lobes), n2 = lobes * 2 + 1;
@@ -781,6 +796,60 @@ class _Pad {
           hi[i] = 0;
         }
       }
+    }
+  }
+
+  /// Makes what is laid here mud: its edges ragged, muddy water soaking
+  /// out from under it, specks thrown all round it. (A cartoon's: only
+  /// its edges, wobbling.)
+  void muddy() {
+    final from = Float32List.fromList(t);
+    double at(double x, double y) =>
+        from[y.round().clamp(0, h - 1) * w + x.round().clamp(0, w - 1)];
+    final by = flat
+        ? 2.4
+        : s < 100
+        ? 1.3
+        : 1.9;
+    final wide = flat ? 8.0 : 5.0, fine = flat ? 0.0 : 1.8;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final dx =
+            (_noise(x / wide, y / wide, seed + 41) - 0.5) * 2 * by +
+            (_noise(x / 2.1, y / 2.1, seed + 42) - 0.5) * fine;
+        final dy =
+            (_noise(x / wide, y / wide, seed + 43) - 0.5) * 2 * by +
+            (_noise(x / 2.1, y / 2.1, seed + 44) - 0.5) * fine;
+        t[y * w + x] = at(x + dx, y + dy);
+      }
+    }
+    if (flat) return;
+    // (The thick mud there is, before any water or specks.)
+    final thick = Float32List.fromList(t);
+    bool on(int x, int y) =>
+        x >= 0 && y >= 0 && x < w && y < h && thick[y * w + x] >= 0.5;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        final i = y * w + x;
+        if (t[i] >= 0.14 || _noise(x / 6, y / 6, seed + 45) < 0.56) continue;
+        if (on(x - 1, y) || on(x + 1, y) || on(x, y - 1) || on(x, y + 2)) {
+          t[i] = 0.3;
+        }
+      }
+    }
+    // Specks, thick round the mud and fewer further off.
+    var left = w * h ~/ 190;
+    for (var tries = 0; tries < w * h ~/ 12 && left > 0; tries++) {
+      final x = rnd(2, w - 2.0), y = rnd(2, h - 2.0);
+      final a = turn, d = 3 + 15 * rnd() * rnd();
+      if (on(x.toInt(), y.toInt())) continue;
+      if (!on((x + math.cos(a) * d).toInt(), (y + math.sin(a) * d).toInt())) {
+        continue;
+      }
+      left--;
+      final r = 0.6 + 1.1 * math.pow(rnd(), 3);
+      _seg(x, y, r, x + rnd(-0.6, 0.6), y, r, 1);
+      _commit();
     }
   }
 

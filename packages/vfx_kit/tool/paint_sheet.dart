@@ -1,6 +1,6 @@
 // One numbered sheet of the paint splatter textures (paint_library.dart),
-// the colours taking turns.
-//   dart run tool/paint_sheet.dart <out dir> [dried] [cols] [from] [to]
+// or of the mud ones (mud_splat.dart), the colours taking turns.
+//   dart run tool/paint_sheet.dart <out dir> [mud] [dried] [cols] [from] [to]
 import 'dart:io';
 
 import 'package:vfx_kit/vfx_kit.dart';
@@ -50,11 +50,13 @@ void _number(FxImage img, int x, int y, int n, int px) {
 void main(List<String> args) {
   final out = args.isNotEmpty ? args[0] : '.';
   final dried = args.contains('dried');
+  final library = args.contains('mud') ? mudLibrary : paintLibrary;
+  final colours = args.contains('mud') ? mudColours : paintColours;
   final nums = [for (final a in args.skip(1)) ?int.tryParse(a)];
   final cols = nums.isNotEmpty ? nums[0] : 8;
   final from = nums.length > 1 ? nums[1] : 1;
-  final to = nums.length > 2 ? nums[2] : paintLibrary.length;
-  final list = paintLibrary.sublist(from - 1, to);
+  final to = nums.length > 2 ? nums[2] : library.length;
+  final list = library.sublist(from - 1, to);
   const side = 256, pad = 10;
   const cell = side + pad;
   // (A wide picture takes two cells, twice the size.)
@@ -78,7 +80,7 @@ void main(List<String> args) {
     _rect(img, cx, cy, cw, side, 0x8A8A84);
     final pic = renderPaint(
       s,
-      paintColours[(s.number * 3) % paintColours.length],
+      colours[(s.number * 3) % colours.length],
       dried: dried,
     );
     final sc = wide ? 2 : side ~/ (s.width > s.height ? s.width : s.height);
@@ -95,7 +97,8 @@ void main(List<String> args) {
     _number(img, cx + 7, cy + 7, s.number, 4);
   }
   Directory(out).createSync(recursive: true);
-  final name = 'paint_${from}_$to${dried ? '_dried' : ''}.png';
+  final name =
+      '${args.contains('mud') ? 'mud' : 'paint'}_${from}_$to${dried ? '_dried' : ''}.png';
   File('$out/$name').writeAsBytesSync(encodePng(img));
   stdout.writeln('$name ${img.width} x ${img.height}');
 }

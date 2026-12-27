@@ -12,26 +12,21 @@ import 'package:vfx_kit/vfx_kit.dart';
 /// The data file's name.
 const tyreTracksFile = 'tyre_tracks.json';
 
-/// Mud's tones: wet, dark with a little shine; dried, pale and dusty.
-const mudTones = PaintTones(
-  name: 'mud',
-  thin: 0x5A432F,
-  light: 0x6E5239,
-  body: 0x4E3826,
-  shade: 0x30211A,
-  shine: 0xA08C74,
-  outline: 0x1C130E,
-  driedThin: 0x9A8260,
-  driedLight: 0xB89E78,
-  driedBody: 0x967C5A,
-  driedShade: 0x6C563C,
-);
+/// A colour a track comes in: its name in the files (`mud` the brown one,
+/// `mud_red`..., `blue`...), what it is and its tones.
+class TrackColour {
+  const TrackColour(this.name, this.stuff, this.tones);
+  final String name;
+  final TrackStuff stuff;
+  final PaintTones tones;
+}
 
-/// Every colour a track comes in: mud, then the paints.
-final trackColours = [mudTones, ...paintColours];
-
-TrackStuff trackStuffOf(PaintTones c) =>
-    c.name == 'mud' ? TrackStuff.mud : TrackStuff.paint;
+/// Every colour a track comes in: the muds, then the paints.
+final trackColours = [
+  for (final c in mudColours)
+    TrackColour(c.name == 'brown' ? 'mud' : 'mud_${c.name}', TrackStuff.mud, c),
+  for (final c in paintColours) TrackColour(c.name, TrackStuff.paint, c),
+];
 
 final _atlases = <TrackStuff, Uint8List>{};
 Uint8List _atlas(TrackStuff s) => _atlases[s] ??= trackAtlas(s);
@@ -72,7 +67,7 @@ FxImage colourTrack(
 }
 
 /// A track picture's file name.
-String trackFile(PaintTones c, {bool dried = false}) =>
+String trackFile(TrackColour c, {bool dried = false}) =>
     'tyre_track_${c.name}${dried ? '_dried' : ''}.png';
 String trackTintFile(TrackStuff s) => 'tyre_track_${s.name}_tint.png';
 
@@ -85,11 +80,12 @@ Map<String, Object?> tyreTracksJson() => {
   'colours': {
     for (final c in trackColours)
       c.name: {
-        ...c.toJson(),
+        'stuff': c.stuff.name,
+        ...c.tones.toJson(),
         'files': {
           'fresh': trackFile(c),
           'dried': trackFile(c, dried: true),
-          'tint': trackTintFile(trackStuffOf(c)),
+          'tint': trackTintFile(c.stuff),
         },
       },
   },
@@ -112,7 +108,7 @@ Map<String, Uint8List> tyreTrackFilesJob(Object? _) => {
     for (final dried in [false, true])
       trackFile(c, dried: dried): Uint8List.fromList(
         encodePng(
-          colourTrack(_atlas(trackStuffOf(c)), trackWidth, c, dried: dried),
+          colourTrack(_atlas(c.stuff), trackWidth, c.tones, dried: dried),
         ),
       ),
   tyreTracksFile: utf8.encode(
@@ -123,7 +119,7 @@ Map<String, Uint8List> tyreTrackFilesJob(Object? _) => {
 /// A look at [tread]'s tracks in [c], 256 across: a rolling print, a
 /// braking skid, a slide, a burnout and a flat, each from the puddle to
 /// its end.
-FxImage trackPreview(TreadPattern tread, PaintTones c) {
+FxImage trackPreview(TreadPattern tread, TrackColour c) {
   final tones = Uint8List(256 * 256);
   const marks = [
     SkidMark.print,
@@ -134,7 +130,7 @@ FxImage trackPreview(TreadPattern tread, PaintTones c) {
   ];
   for (final (row, m) in marks.indexed) {
     for (final (i, piece) in const [0, 1, 3, 5].indexed) {
-      final s = trackStripTones(trackStuffOf(c), tread, m, piece);
+      final s = trackStripTones(c.stuff, tread, m, piece);
       for (var y = 0; y < trackStrip; y++) {
         tones.setRange(
           (8 + row * trackStrip + y) * 256 + i * skidPiece,
@@ -145,5 +141,5 @@ FxImage trackPreview(TreadPattern tread, PaintTones c) {
       }
     }
   }
-  return colourTrack(tones, 256, c);
+  return colourTrack(tones, 256, c.tones);
 }

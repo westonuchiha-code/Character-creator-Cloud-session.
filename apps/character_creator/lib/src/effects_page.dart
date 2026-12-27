@@ -1,6 +1,6 @@
 // The Effects screen: browse, watch and export the effects library of
 // packages/vfx_kit (effects, smoke, vape spells, status loops, magic,
-// field effects, emotes, shooting, wasteland) and its paint splatters.
+// field effects, emotes, shooting, wasteland) and its paint and mud splatters.
 // Opens from the Start menu. A controller: LB/RB flip the groups, the
 // d-pad picks (up/down) and tints (left/right), Select flips 2D / Voxel
 // (effects with a voxel version), A exports this one, X the group, Y all,
@@ -57,13 +57,14 @@ final effectGroups = [
   'Field',
   'Blood',
   'Paint',
+  'Mud',
   'Emotes',
   'Shooting',
   'Wasteland',
   ...moreEffectGroups.keys,
 ];
 
-/// One thing in the list: an effect of the library, a paint splatter or
+/// One thing in the list: an effect of the library, a paint or mud splatter or
 /// an emote.
 class FxItem {
   const FxItem(this.name, this.group, {this.fx, this.splat, this.tread});
@@ -73,7 +74,7 @@ class FxItem {
   /// Null for an emote or a paint splatter.
   final VfxEffect? fx;
 
-  /// The paint splatter it is, if it is one.
+  /// The paint or mud splatter it is, if it is one.
   final PaintSplat? splat;
 
   /// The tread whose tracks in paint and mud it is, if it is one.
@@ -92,9 +93,9 @@ class FxItem {
 
   /// The tints it can be given (null: as authored or as made).
   Map<String, int?> get tints => splat != null
-      ? {for (final c in paintColours) c.name: 0xFF000000 | c.body}
+      ? {for (final c in _tonesFor(splat!)) c.name: 0xFF000000 | c.body}
       : tread != null
-      ? {for (final c in trackColours) c.name: 0xFF000000 | c.body}
+      ? {for (final c in trackColours) c.name: 0xFF000000 | c.tones.body}
       : tyreSmokeNames.contains(name)
       ? tyreSmokeChoices
       : group == 'Smoke'
@@ -106,7 +107,10 @@ class FxItem {
       : magicTintChoices;
 }
 
-/// Every library effect, paint splatter and emote, grouped.
+/// The colours [s] comes in.
+List<PaintTones> _tonesFor(PaintSplat s) => s.mud ? mudColours : paintColours;
+
+/// Every library effect, paint and mud splatter and emote, grouped.
 List<FxItem> effectItems() {
   final smoke = {
     for (final f in [...smokeEffects, ...summonEffects]) f.name,
@@ -145,6 +149,7 @@ List<FxItem> effectItems() {
     for (final s in paintLibrary) FxItem(s.id, 'Paint', splat: s),
     for (final t in treadPatterns)
       FxItem('tyre_track_${t.id}', 'Paint', tread: t),
+    for (final s in mudLibrary) FxItem(s.id, 'Mud', splat: s),
     for (final n in emoteGlyphs.keys) FxItem('emote_$n', 'Emotes'),
   ];
 }
@@ -162,6 +167,9 @@ Map<String, Uint8List> spatterFilesJob(Object? _) => {
 /// The folder, in Effects, the paint splatter textures are written to.
 const paintFolder = 'paint_splatter';
 
+/// The folder, in Effects, the mud splatter textures are written to.
+const mudFolder = 'mud_splatter';
+
 /// The folder, in Effects, the tyre tracks in paint and mud are written
 /// to.
 const tyreTracksFolder = 'tyre_tracks';
@@ -170,6 +178,13 @@ const tyreTracksFolder = 'tyre_tracks';
 /// background.
 Map<String, Uint8List> paintFilesJob(Object? _) => {
   for (final e in paintFiles(encodePng, text: utf8.encode).entries)
+    e.key: Uint8List.fromList(e.value),
+};
+
+/// Every mud splatter file by name (vfx_kit's [mudFiles]), for the
+/// background.
+Map<String, Uint8List> mudFilesJob(Object? _) => {
+  for (final e in mudFiles(encodePng, text: utf8.encode).entries)
     e.key: Uint8List.fromList(e.value),
 };
 
@@ -412,7 +427,7 @@ class EffectsPageState extends State<EffectsPage>
       } else if (i.splat case final splat?) {
         sheet = _paintPicture(
           splat,
-          paintColours[tintAt % paintColours.length],
+          _tonesFor(splat)[tintAt % _tonesFor(splat).length],
           256,
         );
         (frames, size, fps, loop) = (1, 256, 1.0, true);
@@ -537,8 +552,8 @@ class EffectsPageState extends State<EffectsPage>
     // (The flipbooks written for the rigs so far.)
     final parts = <String>{};
     for (final i in list) {
-      // (Paint splatters and tyre tracks go all together:
-      // [exportPaintTextures], [exportTyreTracks].)
+      // (Paint and mud splatters and tyre tracks go all together:
+      // [exportPaintTextures], [exportMudTextures], [exportTyreTracks].)
       if (i.splat != null || i.tread != null) continue;
       final fx = _tinted(i, i.tintable ? tint : null);
       if (fx != null && voxel && hasVoxels(i)) {
@@ -673,6 +688,18 @@ class EffectsPageState extends State<EffectsPage>
     return paintLibrary.length;
   }
 
+  /// Writes the mud splatter textures, as [exportPaintTextures] does the
+  /// paint's, into `mud_splatter`; how many splatters.
+  Future<int> exportMudTextures({Directory? into}) async {
+    final dir = Directory(p.join((into ?? await folder()).path, mudFolder));
+    await dir.create(recursive: true);
+    final files = await runInBackground(mudFilesJob, null);
+    for (final e in files.entries) {
+      File(p.join(dir.path, e.key)).writeAsBytesSync(e.value);
+    }
+    return mudLibrary.length;
+  }
+
   /// Writes the tyre tracks (every tread's every mark in mud and in each
   /// paint, wet and dried, the ones to tint, and `tyre_tracks.json`) into
   /// `tyre_tracks` in [into] (default: [folder]); how many treads.
@@ -716,7 +743,10 @@ class EffectsPageState extends State<EffectsPage>
       if (list.any((i) => i.group == 'Blood')) {
         n += await exportSpatterTextures();
       }
-      if (list.any((i) => i.splat != null)) n += await exportPaintTextures();
+      if (list.any((i) => i.splat?.mud == false)) {
+        n += await exportPaintTextures();
+      }
+      if (list.any((i) => i.splat?.mud == true)) n += await exportMudTextures();
       if (list.any((i) => i.tread != null)) n += await exportTyreTracks();
       msg =
           'Saved $what ($n) in Documents/${Exports.folderName}/Effects'
@@ -734,7 +764,7 @@ class EffectsPageState extends State<EffectsPage>
   Future<void> exportSelected() => _export(
     [selected],
     selected.splat != null
-        ? 'the paint splatters'
+        ? 'the ${selected.splat!.mud ? 'mud' : 'paint'} splatters'
         : selected.tread != null
         ? 'the tyre tracks'
         : selected.name,
@@ -803,7 +833,7 @@ class EffectsPageState extends State<EffectsPage>
     final splat = s.splat;
     final info = splat != null
         ? '${splat.number}. ${splat.label}, about ${splat.metres[0]} m wide '
-              '(exports with the whole paint set)'
+              '(exports with the whole ${splat.mud ? 'mud' : 'paint'} set)'
         : s.tread != null
         ? '${s.tread!.label} tyre out of a puddle: rolling, braking, '
               'sliding, a burnout, a flat (exports with every tread)'

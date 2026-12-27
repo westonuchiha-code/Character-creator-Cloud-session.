@@ -471,12 +471,43 @@ void main() {
     }
   });
 
+  testWidgets('Mud: every splatter is in its tab, in the four muds, and '
+      'exported', (tester) async {
+    final page = (await _openStage(tester)).page;
+    expect(page.items.where((i) => i.group == 'Mud').map((i) => i.name), [
+      for (final s in mudLibrary) s.id,
+    ]);
+    page.pick('mud_burst_splat');
+    expect(page.selected.tints.keys, [for (final c in mudColours) c.name]);
+    final dir = Directory.systemTemp.createTempSync('fx_mud');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final n = await tester.runAsync(() => page.exportMudTextures(into: dir));
+    expect(n, mudLibrary.length);
+    final data = jsonDecode(
+      File('${dir.path}/$mudFolder/$mudDataFile').readAsStringSync(),
+    ) as Map;
+    expect(data['format'], 'mud-splatter/1');
+    var files = 1;
+    for (final s in (data['splatters'] as List).cast<Map>()) {
+      for (final f in (s['files'] as Map).values) {
+        for (final name in f is Map ? f.values : [f]) {
+          files++;
+          expect(File('${dir.path}/$mudFolder/$name').existsSync(), isTrue);
+        }
+      }
+    }
+    expect(Directory('${dir.path}/$mudFolder').listSync(), hasLength(files));
+  });
+
   testWidgets('Tyre tracks: every tread in mud and in every paint, exported '
       'and read back', (tester) async {
     final page = (await _openStage(tester)).page;
     page.pick('tyre_track_mudLug');
     expect(page.selected.tints.keys, [
       'mud',
+      'mud_black',
+      'mud_red',
+      'mud_grey',
       for (final c in paintColours) c.name,
     ]);
     final dir = Directory.systemTemp.createTempSync('fx_tracks');

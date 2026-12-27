@@ -195,4 +195,117 @@ void main() {
     printOnFailure('$files pictures, $bytes bytes');
     expect(bytes, lessThan(3 * 1024 * 1024));
   });
+
+  test('mud: every paint splatter again in mud, none like its paint or '
+      'another, lit and shaded, cracked where it dried thick', () {
+    expect(mudLibrary, hasLength(paintLibrary.length));
+    for (final (i, m) in mudLibrary.indexed) {
+      final a = paintLibrary[i];
+      expect(m.id, a.id.replaceFirst('paint_', 'mud_'));
+      expect((m.number, m.across, m.lay), (a.number, a.across, a.lay));
+      expect(m.cover, inInclusiveRange(0.008, 0.8), reason: m.id);
+      double alike(PaintSplat x, PaintSplat y) {
+        var same = 0, either = 0;
+        for (var k = 0; k < x.tones.length; k++) {
+          if (x.tones[k] == 0 && y.tones[k] == 0) continue;
+          either++;
+          if (x.tones[k] == y.tones[k]) same++;
+        }
+        return same / either;
+      }
+
+      expect(alike(a, m), lessThan(0.85), reason: m.id);
+      for (final o in mudLibrary.skip(i + 1)) {
+        if (o.width != m.width || o.height != m.height) continue;
+        expect(alike(m, o), lessThan(0.6), reason: '${m.id} and ${o.id}');
+      }
+      if (m.toon) continue;
+      expect(
+        m.tones,
+        containsAll([PaintTone.light, PaintTone.body, PaintTone.shade]),
+        reason: m.id,
+      );
+      expect(m.tones, isNot(contains(PaintTone.outline)), reason: m.id);
+      for (var k = 0; k < m.tones.length; k++) {
+        expect(m.driedTones[k] == 0, m.tones[k] == 0);
+      }
+    }
+    for (final id in ['mud_pool_round', 'mud_burst_barrel', 'mud_blob_fat']) {
+      expect(mudSplatNamed(id).driedTones, contains(PaintTone.outline));
+    }
+  });
+
+  test('how mud moves: thicker coats stay than paint, its water runs, it '
+      'thins up a side, and faster wheels throw smaller clods', () {
+    expect(MudFlow.stays(), closeTo(3.6, 0.2));
+    expect(MudFlow.stays(), greaterThan(PaintFlow.stays()));
+    expect(MudFlow.stays(90, true), lessThan(MudFlow.stays()));
+    expect(MudFlow.spreads(20), greaterThan(MudFlow.spreads(5)));
+    expect(MudFlow.offTyre(30), lessThan(MudFlow.offTyre(5)));
+    var last = MudFlow.layAt(0);
+    for (var m = 0.1; m <= 2; m += 0.1) {
+      final now = MudFlow.layAt(m);
+      expect(now.cover, lessThanOrEqualTo(last.cover));
+      expect(now.thick, lessThanOrEqualTo(last.thick));
+      last = now;
+    }
+    expect(last.cover, 0);
+  });
+
+  test('the exported mud files: every picture and the data file, read '
+      'back', () {
+    final dir = Directory.systemTemp.createTempSync('mud');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final json = jsonDecode(exportMud(dir.path).readAsStringSync()) as Map;
+    expect(json['format'], 'mud-splatter/1');
+    expect(json['count'], mudLibrary.length);
+    expect((json['groups'] as Map).keys, [
+      for (final g in PaintGroup.values) g.name,
+    ]);
+    expect(
+      (json['flow'] as Map).keys,
+      containsAll(['staysThick', 'wateryStaysThick', 'offTyre', 'upASide']),
+    );
+    int hex(Object? v) => int.parse((v! as String).substring(1), radix: 16);
+    var files = 0, bytes = 0;
+    List<int> read(String name, PaintSplat s) {
+      files++;
+      final b = File('${dir.path}/$name').readAsBytesSync();
+      bytes += b.length;
+      final img = pk.decodePicture(b)!;
+      expect((img.width, img.height), (s.width, s.height), reason: name);
+      return img.pixels;
+    }
+
+    for (final (i, e) in (json['splatters'] as List).cast<Map>().indexed) {
+      final s = mudLibrary[i];
+      expect((e['id'], e['number'], e['label']), (s.id, i + 1, s.label));
+      final f = (e['files'] as Map).cast<String, Object?>();
+      expect(f.containsKey('tintDried'), !s.toon);
+      final tint = read(f['tint']! as String, s);
+      if (!s.toon) read(f['tintDried']! as String, s);
+      for (final c in mudColours) {
+        final names = (f[c.name]! as Map).cast<String, String>();
+        expect(names.keys, ['fresh', if (!s.toon) 'dried']);
+        for (final n in names.entries) {
+          final px = read(n.value, s);
+          final tones = {
+            for (final v
+                in (((json['colours'] as Map)[c.name] as Map)[n.key] as Map)
+                    .values)
+              hex(v),
+          };
+          for (var k = 0; k < px.length; k++) {
+            final a = px[k] >>> 24;
+            if (a != tint[k] >>> 24 ||
+                (a != 0 && (a != 255 || !tones.contains(px[k] & 0xFFFFFF)))) {
+              fail('${n.value} at $k');
+            }
+          }
+        }
+      }
+    }
+    expect(dir.listSync(), hasLength(files + 1));
+    expect(bytes, lessThan(3 * 1024 * 1024));
+  });
 }
