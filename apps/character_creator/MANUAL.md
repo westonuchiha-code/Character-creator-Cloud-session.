@@ -3721,7 +3721,7 @@ effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
 Field, Blood, Emotes, Shooting, Wasteland, Driving,
-Walking, Battle, Hits, Monster attacks,
+Walking, Battle, Hits, Monster attacks, Junkyard,
 Magic sizes, Weather.**
 
 - Effects: hits, sparkles, magic rings, puffs and more, and the rim
@@ -3861,6 +3861,15 @@ Magic sizes, Weather.**
   rings**; a **stomp** that throws stones; a **life drain** (looping,
   drops fly from the target to the monster); the **dust of a dive**. All
   can be **coloured** with left/right. Flat effects only.
+- Junkyard: what comes out of a monster built of car parts when it is hit
+  and when it falls to pieces. **Sparks** off its plates (a hit, a heavy
+  hit), dirty **exhaust** (a cough, a belch, a loop while it runs),
+  **steam** from a split hose (a burst, a leak that loops, a blowout),
+  black **oil** (a spurt, a gush) and three **oil splats** for the floor
+  (round, thrown one way, drips; still pictures that stay), **bolts** and
+  washers (a burst, a shower, a few dropping) and **rust dust** (a puff
+  for one part, a cloud for the whole heap, a fall from above). Flat
+  effects only.
 - Magic sizes: the **small** spell of each element (fire, ice,
   lightning, wind, earth, water, light, dark). The medium and the big of
   each are in Vape spells (`vape_fire`, `vape_fire_big` and so on), so
@@ -3894,7 +3903,12 @@ descriptions and the attack table) into `Effects/energy`: what a
 character's Energy moves are played with (EXPORTS.md, "Energy attacks").
 
 Exports go to `Documents/Character Creator/Effects` as `<name>.png` (a
-flipbook sheet) and `<name>.vfx.json` (its timing and pivot). They are also
+flipbook sheet) and `<name>.vfx.json` (its timing, frame size and pivot).
+Frames differ in size: one whose stones, spray or smoke fly wide has a
+bigger frame, so nothing is cut off at its side; the file says how big.
+An effect that plays once also finishes by itself: smoke thins out, sparks
+go out, coins shrink away, instead of all vanishing at once (in the preview
+the hit after a cast starts while the cast's last smoke clears). They are also
 saved to the Asset Locker's Sprites. In **Voxel** the export follows the
 view: `<name>.voxel.glb` (a 3D model for game engines, one piece per frame
 played by its animation), `<name>.vox` (for MagicaVoxel, every frame side by

@@ -2720,22 +2720,25 @@ corner. Two ways, both in the file:
   (`tyreLean`). The creator shows the car this way.
 
 **Sparks** (vfx_kit's road effects). Each strength twice: seen from the
-side (`effects`: `rim_sparks_light`, a few sparks, 0.75 m frame;
-`rim_sparks`, a steady stream, 1.5 m; `rim_sparks_shower`, a shower,
-2.75 m) and the same spray seen end on, from behind or ahead
-(`endEffects`: `rim_sparks_light_end` 0.625 m, `rim_sparks_end` 1.25 m,
-`rim_sparks_shower_end` 2 m). Each is in the file as an image named
+side (`effects`: `rim_sparks_light`, a few sparks, 1 m frame;
+`rim_sparks`, a steady stream, 1.75 m; `rim_sparks_shower`, a shower,
+3 m) and the same spray seen end on, from behind or ahead
+(`endEffects`: `rim_sparks_light_end` 0.75 m, `rim_sparks_end` 1.5 m,
+`rim_sparks_shower_end` 2.25 m). Each is in the file as an image named
 `sparks:<name>`, 4 frames a row (`columns`, `rows`), listed in
 `textureSizes`, with its sidecar in `extras.tyres.sparks.effects` or
 `.endEffects`; the same effects export on their own from the Effects
 screen. **Frame sizes differ per effect**: every picture is as fine as
 the others, 64 px a metre (`place.pixelsPerMetre`), so a frame is
-`billboardMetres` x 64 px square (48, 96, 176; end on 40, 80, 128): read
+`billboardMetres` x 64 px square (64, 112, 192; end on 48, 96, 144): read
 each sidecar's `frameWidth`, never assume one size. All loop (16 frames
-at 24 fps), additive, anchor `rimContact`. **Pivot y = 1**: the pivot is
-on the frame's bottom edge, which is the road; the side pictures' pivot x
-is 0.9 (`aimDegrees` 180: the picture's +x is the way the car goes, the
-sparks fly out backwards along -x and fall), the end-on ones' 0.5. Each
+at 24 fps), additive, anchor `rimContact`. **The pivot is on the road**,
+a little up from the frame's bottom edge (4 to 16 px: the contact's glow
+and the sparks' lower halves are drawn whole): place the picture by its
+`pivot`, never by the frame's edge. The side pictures point backwards
+(`aimDegrees` 180: the picture's +x is the way the car goes, the
+sparks fly out backwards along -x and fall), the end-on ones' pivot x is
+0.5. Each
 sidecar's `effect` lists the particles (colours white to yellow to
 orange, lifetime, speed, spread, gravity) for a game that emits its own
 (`place.sideSpreadDegrees`: how far apart they fly to the sides of the
@@ -7801,9 +7804,9 @@ JSON sidecar. Made headless by `tool/fx_export_test.dart`:
     cd apps/character_creator
     flutter test tool/fx_export_test.dart --dart-define=OUT=/some/dir
 
-Options: `OUT=` folder (default `build/fx`); `FRAME=` frame size in pixels
-(default: each effect's own, 64, or as drawn for the racing effects and
-the rim sparks). Also writes `fx.png`, `smoke.png` and `emotes.png`, preview
+Options: `OUT=` folder (default `build/fx`); `FRAME=` the size in pixels
+the drawings are drawn at (default: each effect's own; an effect with
+room round its drawing has a frame that much bigger, see Sidecar). Also writes `fx.png`, `smoke.png` and `emotes.png`, preview
 sheets for people (dark/grey background, not for games).
 
 Effects now: `heal_sparkles` (looping rising green/gold twinkles, stand it
@@ -8025,12 +8028,13 @@ and `drag`/`gravity` are not used), `strip` (with `tile`: only x wraps).
 
 **Road** (`road.dart` in vfx_kit): the rim-scrape sparks a bare rim
 throws on the road, `rim_sparks_light`, `rim_sparks`, `rim_sparks_shower`
-seen from the side (`aimDegrees` 180, thrown backwards, pivot x 0.9) and
+seen from the side (`aimDegrees` 180, thrown backwards) and
 `rim_sparks_light_end`, `rim_sparks_end`, `rim_sparks_shower_end` seen
 end on (pivot x 0.5); looping, additive, anchor `rimContact`: where a rim
-touches the road, the car's `tyres.wheels.<wheel>.rimContacts`; pivot y 1,
-the frame's bottom edge on the road; each frame `billboardMetres` x 64 px
-square, so their frame sizes differ (see Cars: Tyres, which also says how
+touches the road, the car's `tyres.wheels.<wheel>.rimContacts`; the pivot
+on the road, 4 to 16 px up from the frame's bottom edge (go by `pivot`);
+each frame `billboardMetres` x 64 px square, so their frame sizes differ
+(see Cars: Tyres, which also says how
 to stand the three pictures). A car's .glb carries them too.
 
 **Fire** (`fire.dart`, `fire_rig.dart` in vfx_kit; master list 10j7):
@@ -8104,7 +8108,7 @@ effect:
 - the wreck: `wreck_flash`, `wreck_fireball`, `wreck_shockwave`,
   `wreck_dust`, `wreck_debris`, `wreck_smoke_column`.
 As authored the car goes right: what is thrown back goes left
-(`aimDegrees` 180). Their frames are drawn 64 pixels a metre (64 to 192
+(`aimDegrees` 180). Their frames are drawn 64 pixels a metre (64 to 272
 pixels square; the sidecar's `frameWidth` says), like the rim sparks.
 Each sidecar's `anchor` names the car seat it belongs on: `bonnet` (the
 damage smoke: the `panel` seat), `exhaust` (boost, nitro, backfire: a
@@ -8141,7 +8145,7 @@ trail's clumps fall). The same seat sizes always give the same rig.
 | `name`, `seat` | its name; the seat it was laid out for: `panel`, `pipe`, `under`, `tyre`, `scrape`, `impact`, `wreck` (Cars: Racing seats) |
 | `space`, `draw` | seat space and how to draw (as below), written in the file |
 | `cards` | each: `effect`, `at` `[x, y, z]` (its pivot, seat space), `scale` (times the effect's `billboardMetres`), `frame` (frames a loop starts ahead), `facing`, `dir` (the way it points, seat space; not always unit length: normalise it), `tint` (`#AARRGGBB` multiplied in), `delay` (seconds after the rig starts that it starts), `fadeIn` (seconds), `opacity` |
-| `duration`, `loop` | a rig with a `duration` plays once (its light's flicker too); without, it loops while its cause lasts |
+| `duration`, `loop` | a rig with a `duration` plays once, till its last card is over (its light's flicker too: a flicker shorter than that is out after it, or stays at its last value where the rig has a `handOver`); without, it loops while its cause lasts |
 | `trails`, `trailsHow` | what it leaves along the car's path: each `effect` (a one-shot), `every` (metres travelled between drops), `at` (the point of the seat it is dropped at), `scale`, `jitter` (each drop up to this many metres off its point any way along the ground, mirrored or not, at random), `facing` (`upright`, or `ground`: flat, a wake). Dropped in the world and left there |
 | `light`, `lightLoops` | the glow it throws (a fire rig's: `at`, `colour`, `range`, `intensity`, `flicker`) |
 | `scorch` | the burn it leaves (the wreck) |
@@ -8173,6 +8177,7 @@ nearest filtering.
 | `image` | the sheet's file name |
 | `frameWidth`, `frameHeight`, `frameCount`, `columns`, `rows` | layout (rows is 1) |
 | `fps`, `loop` | playback; one-shots start empty and should be removed after the last frame |
+| `endingFrames` | on many one-shots: how many of the last frames only let the effect finish (see Endings) |
 | `seamless` | on loops: true when the last frame runs into the first like any other frame (play it round and round) |
 | `tile` | only on weather tiles: `metres` `[w, h]` of one tile and `wraps` (which ways frames meet without seams: `x and y` for rain and snow, `x` for the `rain_splashes` ground strip) |
 | `blend` | `additive` (glows: use additive blending; alpha holds brightness, so plain alpha over dark scenes also works) or `alpha` |
@@ -8184,9 +8189,70 @@ nearest filtering.
 | `aimDegrees` | only on aimed effects (jets, rings, tricks): the direction the effect points in the sheet, degrees, 0 = right, 90 = up |
 | `effect` | the full effect description, so a game can rebuild it as real particles |
 
+**Endings.** A one-shot does not vanish: by its last frame it is empty or
+nearly so (3% at most of its fullest frame): smoke has thinned, sparks
+have gone out, coins and shards have shrunk away. `endingFrames` says how
+many of `frameCount` were added for that at the end. The frames before
+them, and so every time in this file (`travelSeconds`, `reveal`), are
+unchanged. Play all of them; nothing has to wait for them: whatever
+follows (the hit after a cast, the next turn) can start
+`(frameCount - endingFrames) / fps` seconds in and overlap them. The
+sheet is `frameCount` frames wide: read it, do not write down a number.
+Some stay on purpose: `summon_gather` (its cloud is taken over by
+`summon_swirl`: start that on its last frame), and the still pictures
+`skid_mark`, `skid_mark_strip` and the `oil_splat_*` (marks on the
+ground). In `effect`, `frames` counts the
+ending too and `endingFrames` is repeated: particles are given off only
+before it, and one still showing when its life is over goes out in 3
+frames (hard ones shrink, clouds and rings thin); the car's broken
+pieces (`debris_*`, `wreck_debris`) start to go out as it begins.
+
+**Room round the drawing.** Every effect is drawn in a square of its own.
+Where something in it flies out of that square (stones, spray, smoke),
+its exported frame is bigger than the drawing, so nothing is cut off at
+the side: `frameWidth`, `billboardMetres` and `pivot` are the whole
+frame's, so a game that reads them has nothing else to do. The drawing is
+as big on screen as without the room (the same pixels a metre) and its
+pivot is on the same drawn point. In `effect`, `billboardMetres` and
+`pivot` are the drawing's own and `room` says what is round it: `[of,
+left, top, right, bottom]`, in pixels of a drawing `of` pixels square.
+**Never assume 64**: read `frameWidth`. The frames that are bigger than
+their drawing (pixels square):
+
+- 48: `rim_sparks_light_end`;
+- 64: `rim_sparks_light`;
+- 80: `hit_spark`, `smoke_jet`, `smoke_haze`, `summon_materialise`,
+  `summon_fog`, `summon_portal`, `vape_lightning`, `vape_water`,
+  `vape_fire`, `vape_holy`, `vape_dark`, `vape_revive`, `level_up`,
+  `vape_fire_big`, `vape_lightning_big`, `confuse_swirl`, `teleport_in`,
+  `teleport_out`, `vape_holy_big`, `miss_whiff`, `vape_blizzard`,
+  `vape_radiant`, `vape_ring_shot_cast`, `vape_jellyfish_cast`, `ko_spiral`,
+  `revive_beam`, `level_up_column`, `save_crystal_glow`, `fire_stream`,
+  `energy_slash`, `energy_pillar`, `exit_column`, `fire_wood_ablaze`,
+  `car_steam_puff`, `scrape_sparks_light`, `scrape_sparks_light_end`,
+  `muzzle_flash_small`, `muzzle_flash_rapid`, `bullet_hit_metal`,
+  `bullet_hit_flesh`, `acid_splash`, `casings_burst`, `casings_stream`,
+  `vape_holy_small`, `vape_dark_small`;
+- 96: `vape_earth`, `vape_ice`, `vape_dark_big`, `rim_sparks_end`,
+  `scrape_sparks_medium_end`;
+- 112: `oil_spurt`, `vape_ice_big`, `vape_water_big`, `rim_sparks`,
+  `muzzle_flash_shotgun`, `blast_small`, `wall_sparks`;
+- 128: `vape_earth_big`, `junk_sparks`, `scrape_sparks_medium`, `scrape_sparks_heavy_end`, `spray_dirt_end`,
+  `spray_gravel_end`, `machine_die`;
+- 144: `rust_puff`, `rim_sparks_shower_end`, `spray_grass_end`, `blast_medium`,
+  `dust_devil`;
+- 160: `spray_dirt`;
+- 176: `spray_grass`, `boss_end`;
+- 192: `rim_sparks_shower`;
+- 208: `scrape_sparks_heavy`, `debris_glass`, `wreck_flash`, `wreck_dust`,
+  `blast_large`;
+- 224: `junk_sparks_heavy`, `spray_gravel`, `sky_strike`, `wreck_fireball`;
+- 272: `debris_metal`, `wreck_debris`;
+- 288: `debris_plastic`.
+
 `effect` holds `frames`, `fps`, `loop`, `blend`, `billboardMetres`,
-`pivot`, `pixelScale`, `dither`, `seed`, optional `tint`, `aimDegrees` and
-`edge` (0..1: how solid the one-pixel dark outline is, round the whole shape
+`pivot`, `pixelScale`, `dither`, `seed`, optional `room` (below), `tint`,
+`aimDegrees` and `edge` (0..1: how solid the one-pixel dark outline is, round the whole shape
 and round each hard sprite in it; already baked into the PNG),
 and `emitters`. Each emitter:
 `shape` (`point`, `circle`, `ring`, `box`) with `radius`/`width`/`height`;
@@ -8273,10 +8339,11 @@ long as the trigger is held (with `tracer_burst` every 0.25 s);
 
 **Frame size.** About 40 pixels a metre in steps of 32, from 64 to 192
 (`frameWidth` says which), so a pistol flash and a big blast on screen
-together have pixels of much the same size: 64 for most, 96 for the
-shotgun, the small blast and `rocket_fly`, 128 for the medium blast, 160
-for the cannon flash and the travelling shots, 192 for the large blast
-and `strafe_burst`.
+together have pixels of much the same size: 64 for most, 96 for
+`rocket_fly`, 160 for the cannon flash and the travelling shots, 192 for
+`strafe_burst`. Those with room round their drawing (see Sidecar) are 16
+to 32 bigger: 80 for the small and the rapid flash, 112 for the shotgun
+and the small blast, 144 for the medium blast, 208 for the large blast.
 
 **Blend.** Every shooting effect is `alpha` with solid bright colours,
 so it shows on a bright scene as well as a dark one. The energy flash
@@ -8508,6 +8575,51 @@ shines and highlights keep their own. A game pack holds `fire_breath`,
 Tests as Hits above. Review sheet: `dart run tool/shooting_sheet.dart
 <dir> fire_breath,ice_breath,poison_breath,spit_,web_,spore_cloud,roar_ring,stomp_stones,drain_life,dive_dust`.
 
+### Junkyard monsters
+
+Nineteen effects for monsters built of car parts (`monster_kit`'s
+junkyard ape and any like it), the Effects screen's **Junkyard** group,
+made and exported like the shooting effects (same files, about 40 pixels
+a metre, all `alpha` in solid colours). Already in the library and not
+made again: small sparks (`bullet_hit_metal`, `debris_sparks`), metal
+grinding on something (`wall_sparks`, a loop), a machine shorting out
+(`machine_sparks`, a loop) and blowing up (`machine_die`), oil sprayed at
+someone (`oil_spray`), broken car plastic, glass and metal (`debris_*`),
+the stones of a stomp (`stomp_stones`).
+
+| effect | what | anchor and placing |
+|---|---|---|
+| `junk_sparks` | a white snap, sparks thrown back in a fan, embers falling | the point hit (`impact`); `aimDegrees` 180: thrown back at the hitter, turn or mirror it |
+| `junk_sparks_heavy` | the same from a blow that dents: twice as big, blue crackles, scraps of plate | as above |
+| `exhaust_puff` | one cough of black smoke with a lick of flame | the end of a stack (`exhaust`), up (`aimDegrees` 90) |
+| `exhaust_belch` | three coughs, the last the biggest: starting up, a roar | as above |
+| `exhaust_chug` | **loop**: the stack running, for as long as it lives | as above |
+| `steam_burst` | a hose splits: one hard jet that opens into a cloud and dies | the split (`impact`); `aimDegrees` 0, turn it the way it points |
+| `steam_leak` | **loop**: it goes on hissing | as above |
+| `steam_blowout` | three splits at once, up and to both sides | the middle of them (`impact`) |
+| `oil_spurt` | a spurt of black oil, up and over to the right | the wound (`impact`); `aimDegrees` 58: mirror it for the left, do not turn it (the oil falls) |
+| `oil_gush` | oil pumping out in three beats, each weaker | as above |
+| `oil_splat_round`, `oil_splat_streak`, `oil_splat_drips` | **one still picture each**, decals seen from above: a pool with a ragged rim, one thrown to the right, a few small pools and drops (2, 2.8 and 2 m) | lay it flat on the floor (`feet` is the point under it), turned any way; it stays until the game takes it away |
+| `bolts_burst` | a handful of nuts, washers and bolts knocked out | the point hit (`impact`) |
+| `bolts_shower` | a bucketful in two goes: a joint letting go | the joint (`impact`) |
+| `bolts_drop` | a few shaken loose, dropping | under the part they fall from (`impact`) |
+| `rust_puff` | rust dust pushed out to both sides: one part landing | the ground under it (`feet`) |
+| `rust_cloud` | the whole heap landing: a wide bank, a second lot coming up in it | the ground under the middle of it (`feet`) |
+| `rust_fall` | a veil of dust and flakes shaken down | what it falls from (`impact`), the pivot at its top |
+
+They are drawn for a monster 3 to 4 m tall. For a bigger one scale
+`billboardMetres` up with it (the ape is about 9 m: 2 to 2.5 times), or
+play several at different points. A game turns none of this on by itself:
+it picks what to play when. For the ape's `ko` (it lets go of its parts
+and is down at 2.3 s) one way is `bolts_shower` at the shoulders and
+`steam_blowout` at the chest as it starts to fall, `rust_puff` where
+parts land, `rust_cloud` under it when it is down and an oil splat left
+there.
+
+Tests: `packages/vfx_kit/test/junkyard_test.dart` and `more_test.dart`.
+Review sheet: `dart run tool/shooting_sheet.dart <dir>
+junk_,exhaust_,steam_,oil_,bolts_,rust_` in `packages/vfx_kit`.
+
 ### Magic in three sizes
 
 Every element has a small, a medium and a big spell. The medium and the
@@ -8587,7 +8699,8 @@ axis, so jets become cones; `planar`: paths stay in the picture's plane;
 laid on the ground, its up turned away from the camera, as the exit arrows;
 `scatter`: weather, each particle at its own depth through the tile's
 cube), and each sprite is stamped as
-cubes. One cube is one pixel of the flipbook (`billboardMetres` / 32), so
+cubes. One cube is one pixel of the flipbook (its
+`effect.billboardMetres` / 32), so
 about 4-9 cm. Colours are 15-bit; see-through is an ordered 3D dither, as
 the flipbook's. The .glb also goes to the Asset Locker as a model (tags
 `effect`, `voxel`; the sidecar in `extra.voxel`).
@@ -8608,7 +8721,7 @@ the flipbook's. The .glb also goes to the Asset Locker as a model (tags
   side by side along x in the scene; up to 255 colours (the most used kept,
   the rest to the nearest). MagicaVoxel's z is up.
 - **Sidecar** (`format: "vfx-voxel/1"`): `name`, `glb`, `vox`,
-  `frameCount`, `fps`, `loop`, `cellMetres` (cube size), `anchor` (as the
+  `frameCount`, `endingFrames` (as the flipbook's), `fps`, `loop`, `cellMetres` (cube size), `anchor` (as the
   flipbook's), `reachMetres` / `travelSeconds` / `aim: "+x"` on casts,
   `axes`, `material`, and `frames` (`voxels`, `triangles` per frame).
   Loops add `seamless` (as the flipbook's). Weather adds `tile`: `cells`

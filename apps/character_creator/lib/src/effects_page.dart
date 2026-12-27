@@ -164,14 +164,19 @@ class _Sheet {
     this.loop,
     this.size, {
     this.stays = false,
+    this.ending = 0,
   }) : pictures = null;
 
   /// The voxel version: one picture a frame.
-  _Sheet.voxel(List<ui.Image> this.pictures, this.fps, this.loop)
-    : image = null,
-      frames = pictures.length,
-      stays = false,
-      size = voxelPreviewSize;
+  _Sheet.voxel(
+    List<ui.Image> this.pictures,
+    this.fps,
+    this.loop, {
+    this.ending = 0,
+  }) : image = null,
+       frames = pictures.length,
+       stays = false,
+       size = voxelPreviewSize;
 
   final ui.Image? image;
   final List<ui.Image>? pictures;
@@ -183,6 +188,11 @@ class _Sheet {
   /// bubble, a single picture); any other effect is gone, as in a game.
   final bool stays;
   double get duration => frames / fps;
+
+  /// Frames at the end in which it only finishes: what follows it starts
+  /// when they do, over them.
+  final int ending;
+  double get next => (frames - ending) / fps;
 
   void dispose() {
     image?.dispose();
@@ -321,7 +331,14 @@ class EffectsPageState extends State<EffectsPage>
               }
               return;
             }
-            setState(() => _sheets[key] = _Sheet.voxel(pics, fx.fps, fx.loop));
+            setState(
+              () => _sheets[key] = _Sheet.voxel(
+                pics,
+                fx.fps,
+                fx.loop,
+                ending: fx.ending,
+              ),
+            );
           },
           onError: (Object e) {
             _loading.remove(key);
@@ -363,6 +380,7 @@ class EffectsPageState extends State<EffectsPage>
               loop,
               size,
               stays: fx == null || frames == 1,
+              ending: fx?.ending ?? 0,
             ),
           );
         },
@@ -863,7 +881,12 @@ class _StagePainter extends CustomPainter {
     final cell = math.min(size.height, size.width / n);
     // One-shots play in turn, then rest; loops just go.
     final done = sheets.whereType<_Sheet>().toList();
-    final total = done.fold(0.0, (a, s) => a + (s.loop ? 0 : s.duration));
+    var total = 0.0, at = 0.0;
+    for (final s in done) {
+      if (s.loop) continue;
+      total = math.max(total, at + s.duration);
+      at += s.next;
+    }
     final u = total > 0 ? time.value % (total + 0.8) : time.value;
     var start = 0.0;
     for (final (i, s) in sheets.indexed) {
@@ -873,7 +896,7 @@ class _StagePainter extends CustomPainter {
         f = (time.value * s.fps).floor() % s.frames;
       } else {
         final k = ((u - start) * s.fps).floor();
-        start += s.duration;
+        start += s.next;
         // (Not yet, or over.)
         if (k < 0 || (k >= s.frames && !(s.stays && i == n - 1))) continue;
         f = math.min(s.frames - 1, k);

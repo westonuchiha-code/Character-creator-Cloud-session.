@@ -11,13 +11,17 @@ import 'road.dart' show roadEffects, rimSparkFrame;
 import 'shooting.dart' show isShooting, isWasteland, moreFrame, shootingFrame;
 import 'spatter.dart';
 
-/// The frame size (pixels, square) [fx] is exported at: the size it
-/// was drawn and approved at. The racing effects (racing.dart:
+/// The frame size (pixels, square) [fx] is exported at: its drawing's
+/// ([drawnFrameSize]) and the room round it ([VfxEffect.frameRoom]).
+int exportFrameSize(VfxEffect fx) => fx.frameSizeAt(drawnFrameSize(fx));
+
+/// The size (pixels, square) [fx]'s drawing itself is exported at: the
+/// size it was drawn and approved at. The racing effects (racing.dart:
 /// [racingFrame]) and the rim sparks (road.dart: [rimSparkFrame]) are
 /// drawn 64 pixels a metre, so their frames are as big as they need;
 /// the shooting effects (shooting.dart: [shootingFrame]) about 40 a
 /// metre; every other effect 64.
-int exportFrameSize(VfxEffect fx) {
+int drawnFrameSize(VfxEffect fx) {
   if (racingEffects.contains(fx)) return racingFrame(fx);
   if (roadEffects.contains(fx)) return rimSparkFrame(fx);
   if (isShooting(fx) || isWasteland(fx)) return shootingFrame(fx);
@@ -26,10 +30,12 @@ int exportFrameSize(VfxEffect fx) {
 }
 
 /// All frames of an effect side by side in one row, transparent, at
-/// [frameSize] (default: [exportFrameSize]).
-FxImage renderSheet(VfxEffect fx, {int? frameSize}) {
-  frameSize ??= exportFrameSize(fx);
-  final frames = renderFrames(fx, size: frameSize);
+/// [exportFrameSize]; or, with the drawing [drawnSize] pixels square, as
+/// big a frame as that makes ([VfxEffect.frameSizeAt]).
+FxImage renderSheet(VfxEffect fx, {int? drawnSize}) {
+  drawnSize ??= drawnFrameSize(fx);
+  final frames = renderFrames(fx, size: drawnSize, room: true);
+  final frameSize = frames.first.width;
   final sheet = FxImage(frameSize * frames.length, frameSize);
   for (final (k, f) in frames.indexed) {
     for (var y = 0; y < frameSize; y++) {
@@ -45,8 +51,8 @@ FxImage renderSheet(VfxEffect fx, {int? frameSize}) {
 }
 
 /// The JSON sidecar describing a sheet (see EXPORTS.md, "Effects").
-Map<String, Object?> sidecar(VfxEffect fx, {int? frameSize}) =>
-    _sidecar(fx, frameSize ?? exportFrameSize(fx));
+Map<String, Object?> sidecar(VfxEffect fx, {int? drawnSize}) =>
+    _sidecar(fx, fx.frameSizeAt(drawnSize ?? drawnFrameSize(fx)));
 
 Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
   'format': 'vfx-flipbook/1',
@@ -57,6 +63,7 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
   'frameCount': fx.frames,
   'columns': fx.frames,
   'rows': 1,
+  if (fx.ending > 0) 'endingFrames': fx.ending,
   'fps': fx.fps,
   'loop': fx.loop,
   if (fx.loop) 'seamless': fx.seamless,
@@ -70,8 +77,8 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
     },
   'blend': fx.blend.name,
   'premultipliedAlpha': false,
-  'billboardMetres': fx.billboardMetres,
-  'pivot': [fx.pivotX, fx.pivotY],
+  'billboardMetres': fx.frameMetres,
+  'pivot': [fx.framePivotX, fx.framePivotY],
   'anchor': fx.anchorName,
   if (fx.reachMetres != null) 'reachMetres': fx.reachMetres,
   if (fx.travelSeconds != null) 'travelSeconds': fx.travelSeconds,
@@ -87,14 +94,13 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
 };
 
 /// Writes `<name>.png` and `<name>.vfx.json` into [dir]; returns the PNG.
-File exportEffect(VfxEffect fx, String dir, {int? frameSize}) {
-  frameSize ??= exportFrameSize(fx);
+File exportEffect(VfxEffect fx, String dir, {int? drawnSize}) {
   Directory(dir).createSync(recursive: true);
   final png = File('$dir/${fx.name}.png')
-    ..writeAsBytesSync(encodePng(renderSheet(fx, frameSize: frameSize)));
+    ..writeAsBytesSync(encodePng(renderSheet(fx, drawnSize: drawnSize)));
   File('$dir/${fx.name}.vfx.json').writeAsStringSync(
     const JsonEncoder.withIndent('  ')
-        .convert(sidecar(fx, frameSize: frameSize)),
+        .convert(sidecar(fx, drawnSize: drawnSize)),
   );
   return png;
 }

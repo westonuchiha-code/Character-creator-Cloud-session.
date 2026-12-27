@@ -22,6 +22,7 @@ Map<String, Object?> voxelSidecar(
   'glb': '${fx.name}.voxel.glb',
   'vox': '${fx.name}.vox',
   'frameCount': frames.length,
+  if (fx.ending > 0) 'endingFrames': fx.ending,
   'fps': fx.fps,
   'loop': fx.loop,
   if (fx.loop) 'seamless': fx.seamless,
@@ -171,6 +172,7 @@ Uint8List encodeVoxelGlb(VfxEffect fx, List<VoxelMesh> meshes) {
       'children': [for (var i = 0; i < meshes.length; i++) i + 1],
       'extras': {
         'fps': fx.fps,
+        if (fx.ending > 0) 'endingFrames': fx.ending,
         'loop': fx.loop,
         if (fx.loop) 'seamless': fx.seamless,
         if (fx.tile) 'tile': _tile(fx),

@@ -15,7 +15,7 @@ double _hash(int x, int y) {
 }
 
 void _sheet(String file, List<VfxEffect> effects, {bool night = false}) {
-  final cell = effects.map(racingFrame).reduce(math.max);
+  final cell = effects.map(exportFrameSize).reduce(math.max);
   final c = cell + _gap;
   final out = FxImage(_shown * c + _gap, effects.length * c + _gap);
   for (var y = 0; y < out.height; y++) {
@@ -31,8 +31,8 @@ void _sheet(String file, List<VfxEffect> effects, {bool night = false}) {
     }
   }
   for (final (row, fx) in effects.indexed) {
-    final size = racingFrame(fx);
-    final frames = renderFrames(fx, size: size);
+    final frames = renderFrames(fx, size: racingFrame(fx), room: true);
+    final size = frames.first.width;
     final add = fx.blend == BlendMode.additive;
     for (var k = 0; k < _shown; k++) {
       final f = frames[k * fx.frames ~/ _shown];

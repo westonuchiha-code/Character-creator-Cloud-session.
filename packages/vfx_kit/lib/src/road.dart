@@ -21,8 +21,9 @@
 //    contact and a burst opening up and out of it. An upright picture
 //    turned to face the camera, its pivot on the road, faded as the
 //    camera comes round to the side ([rimSparkEndOpacity]).
-// The road is the frame's bottom edge (pivot y 1): nothing is drawn
-// under it.
+// The road is the drawing's bottom edge (pivot y 1); the exported frame
+// has a little room under it (room.dart), so what lies on the road is
+// drawn whole.
 
 import 'dart:math' as math;
 

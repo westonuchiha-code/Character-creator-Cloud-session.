@@ -438,6 +438,7 @@ vfx.FxImage _frame(vfx.VfxEffect fx, int k) =>
     (_frames[fx.name] ??= vfx.renderFrames(
       fx,
       size: _racing.contains(fx.name) ? vfx.racingFrame(fx) : 64,
+      room: true,
     ))[k % fx.frames];
 
 Camera _camera(Vector3 from, Vector3 target, double fov, {double near = 0.2}) {
@@ -677,7 +678,7 @@ Future<void> _draw(
   Future<void> quad(_Card f, Vector3 at, Vector3 right, Vector3 up) async {
     final img = _frame(f.fx, f.frame);
     final n = img.width;
-    final size = f.fx.billboardMetres * f.scale;
+    final size = f.fx.frameMetres * f.scale;
     final ground = f.face == _Face.ground;
     final fade = f.opacity * (night ? f.glowNight : f.glowDay);
     final normal = right.cross(up).normalized();
@@ -693,8 +694,8 @@ Future<void> _draw(
     ]) {
       final p =
           at +
-          right * ((cu - f.fx.pivotX) * size) +
-          up * ((f.fx.pivotY - cv) * size);
+          right * ((cu - f.fx.framePivotX) * size) +
+          up * ((f.fx.framePivotY - cv) * size);
       final (px, py, pz) = project(p);
       if (pz < 0.3) whole_ = true;
       x0 = math.min(x0, px);
@@ -730,8 +731,8 @@ Future<void> _draw(
         final g = from + d * t - at;
         var u = g.dot(right) / size;
         if (f.mirror) u = -u;
-        u += f.fx.pivotX;
-        final v = f.fx.pivotY - g.dot(up) / size;
+        u += f.fx.framePivotX;
+        final v = f.fx.framePivotY - g.dot(up) / size;
         if (u < 0 || v < 0 || u >= 1 || v >= 1) continue;
         final sI = ((v * n).floor() * n + (u * n).floor()) * 4;
         if (img.rgba[sI + 3] == 0) continue;
@@ -800,7 +801,7 @@ Future<void> _draw(
     final img = _frame(f.fx, f.frame);
     final n = img.width;
     // Screen pixels a frame texel covers.
-    final px = f.fx.billboardMetres * f.scale * focal / depth / n;
+    final px = f.fx.frameMetres * f.scale * focal / depth / n;
     var turn = 0.0, squash = 1.0;
     if (f.face == _Face.axis) {
       final dir = f.dir!.normalized();
@@ -843,8 +844,8 @@ Future<void> _draw(
           fx = al * ca - ac * sa;
           fy = al * sa + ac * ca;
         }
-        final u = fx / px + f.fx.pivotX * n;
-        final v = f.fx.pivotY * n - fy / px;
+        final u = fx / px + f.fx.framePivotX * n;
+        final v = f.fx.framePivotY * n - fy / px;
         if (u < 0 || v < 0 || u >= n || v >= n) continue;
         final s = (v.floor() * n + u.floor()) * 4;
         if (img.rgba[s + 3] == 0) continue;
