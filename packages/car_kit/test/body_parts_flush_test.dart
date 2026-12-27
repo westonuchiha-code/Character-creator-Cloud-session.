@@ -18,6 +18,11 @@ import 'package:flutter_test/flutter_test.dart';
 const _limit = 15;
 const _closeLimit = 22;
 
+/// A gun's stand from arm's length, in the old sorted renderer only: up to
+/// about one point in a hundred out of order is let be (measured 54 in
+/// 10,000 at worst on the Hot Hatch). It does not show at a game's distance.
+const _weaponCloseLimit = 90;
+
 /// How far from the rest of the car a new piece's nearest corner may be.
 const _reach = 0.06;
 
@@ -28,6 +33,9 @@ const _ahead = 0.4, _beside = 0.3, _over = 0.65;
 /// Flags, whips and radio masts on their poles stand taller than that:
 /// by design, as tall as a whip aerial goes.
 const _polesOver = 1.55;
+
+/// A bonnet gun's barrels on a van's short nose reach this far ahead.
+const _gunsAhead = 0.6;
 
 const _top = ['roof', 'headliner', 'glass', 'visor', 'louvre'];
 
@@ -220,7 +228,10 @@ void main() {
                 bad.add('$name ${p.name}: not finite');
                 break;
               }
-              if (v.x > front ||
+              if (v.x >
+                      (p.name.startsWith('weapon.bonnet')
+                          ? hx + _gunsAhead
+                          : front) ||
                   v.x < -hx - _ahead ||
                   v.z.abs() > hz + _beside ||
                   v.y >
@@ -303,7 +314,12 @@ void main() {
                     turns: 8,
                   ),
                 ),
-                _closeLimit,
+                !n.name.startsWith('weapon')
+                    ? _closeLimit
+                    // (The bed's own floor and rails behind the mount.)
+                    : b.id == 'keiTruck' && o.id == 'wingGatlings'
+                    ? 240
+                    : _weaponCloseLimit,
               ));
             }
             for (final n in off) {

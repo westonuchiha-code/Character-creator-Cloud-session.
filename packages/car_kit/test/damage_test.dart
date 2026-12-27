@@ -264,11 +264,13 @@ void main() {
           // their lenses' hidden backs left out), air horns on the dash,
           // the long tail and the teardrop windows: 1080000 to 1105000.
           // Its lamps each say what light they throw: to 1115000.
+          // The kitted car now carries a roof, a bonnet and a side weapon,
+          // about 300 kB: to 1460000.
           // What is checked is that the damage data stays out, below.)
           if (look == 'good') {
             expect(
               bare.length,
-              lessThan(kind == 'plain' ? 425000 : 1115000),
+              lessThan(kind == 'plain' ? 425000 : 1460000),
               reason: '$w size',
             );
           }
