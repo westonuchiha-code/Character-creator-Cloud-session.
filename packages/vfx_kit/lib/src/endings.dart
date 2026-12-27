@@ -13,7 +13,7 @@ const endingLinger = 3;
 
 /// The one-shots that do not end by themselves, on purpose: the gathered
 /// cloud is taken over by `summon_swirl`, a skid mark stays on the road, oil on
-/// the floor.
+/// the floor, a pool of blood on the ground.
 const vfxStays = {
   'summon_gather',
   'skid_mark',
@@ -21,6 +21,10 @@ const vfxStays = {
   'oil_splat_round',
   'oil_splat_streak',
   'oil_splat_drips',
+  'blood_pool_red',
+  'blood_pool_green',
+  'blood_pool_blue',
+  'blood_pool_yellow',
 };
 
 /// Pieces thrown far, which would fly out of the frame if they lived on in
@@ -30,6 +34,10 @@ const vfxThrown = {
   'debris_plastic',
   'debris_metal',
   'wreck_debris',
+  'blood_toon_drops_red',
+  'blood_toon_drops_green',
+  'blood_toon_drops_blue',
+  'blood_toon_drops_yellow',
 };
 
 /// Frames added to a one-shot so its last one is all but empty, by name (a

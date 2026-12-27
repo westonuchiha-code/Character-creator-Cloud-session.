@@ -13,6 +13,7 @@
 // dithered. Nothing here glows: blood is not a light.
 
 import 'effect.dart';
+import 'room.dart';
 import 'spatter.dart';
 
 /// The bloody effects, by their name without the colour.
@@ -350,6 +351,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 12,
+        endingFrames: 6,
+        room: const FrameRoom(64, 0, 8, 32, 24),
         fps: 20,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -383,6 +386,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 12,
+        endingFrames: 5,
+        room: const FrameRoom(64, 8, 16, 48, 40),
         fps: 20,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -417,6 +422,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 10,
+        endingFrames: 4,
+        room: const FrameRoom(64, 16, 0, 16, 32),
         fps: 20,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -438,6 +445,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 14,
+        endingFrames: 7,
+        room: const FrameRoom(64, 24, 0, 16, 40),
         fps: 18,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -517,6 +526,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 12,
+        endingFrames: 4,
+        room: const FrameRoom(64, 8, 0, 16, 24),
         fps: 20,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -566,6 +577,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 12,
+        endingFrames: 6,
+        room: const FrameRoom(64, 8, 8, 24, 24),
         fps: 24,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -601,6 +614,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 14,
+        endingFrames: 4,
+        room: const FrameRoom(64, 32, 24, 40, 48),
         fps: 20,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -621,6 +636,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 18,
+        endingFrames: 4,
+        room: const FrameRoom(64, 56, 16, 56, 96),
         fps: 18,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -663,6 +680,7 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 12,
+        room: const FrameRoom(64, 8, 0, 8, 16),
         fps: 12,
         loop: true,
         blend: BlendMode.alpha,
@@ -749,6 +767,7 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 18,
+        endingFrames: 6,
         fps: 12,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -806,6 +825,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 12,
+        endingFrames: 3,
+        room: const FrameRoom(64, 72, 8, 88, 152),
         fps: 16,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -844,6 +865,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 14,
+        endingFrames: 3,
+        room: const FrameRoom(64, 16, 8, 16, 24),
         fps: 16,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -889,6 +912,8 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 12,
+        endingFrames: 3,
+        room: const FrameRoom(64, 8, 8, 8, 8),
         fps: 16,
         blend: BlendMode.alpha,
         pixelScale: 1,
@@ -920,6 +945,7 @@ VfxEffect bloodEffect(String name, BloodTones c) {
       return VfxEffect(
         name: id,
         frames: 12,
+        room: const FrameRoom(64, 8, 0, 8, 16),
         fps: 12,
         loop: true,
         blend: BlendMode.alpha,

@@ -104,14 +104,17 @@ void main() {
       final pic = decodePicture(
         File('${dir.path}/${fx.name}.png').readAsBytesSync(),
       )!;
-      expect(pic.width, 64 * fx.frames, reason: fx.name);
-      expect(pic.height, 64);
-      // Every frame of the sheet has blood in it.
-      for (var f = 0; f < fx.frames; f++) {
+      final size = exportFrameSize(fx);
+      expect(size, 64 + fx.frameRoom.across, reason: fx.name);
+      expect(pic.width, size * fx.frames, reason: fx.name);
+      expect(pic.height, size);
+      // Every frame of the sheet has blood in it (but an ending's last,
+      // which may be empty).
+      for (var f = 0; f < fx.frames - (fx.ending > 0 ? 1 : 0); f++) {
         var lit = 0;
-        for (var y = 0; y < 64; y++) {
-          for (var x = 0; x < 64; x++) {
-            if (pic.pixels[y * pic.width + f * 64 + x] >>> 24 != 0) lit++;
+        for (var y = 0; y < size; y++) {
+          for (var x = 0; x < size; x++) {
+            if (pic.pixels[y * pic.width + f * size + x] >>> 24 != 0) lit++;
           }
         }
         expect(lit, greaterThan(0), reason: '${fx.name} frame $f');

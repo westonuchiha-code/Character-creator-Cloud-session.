@@ -8687,7 +8687,7 @@ sheet is `frameCount` frames wide: read it, do not write down a number.
 Some stay on purpose: `summon_gather` (its cloud is taken over by
 `summon_swirl`: start that on its last frame), and the still pictures
 `skid_mark`, `skid_mark_strip` and the `oil_splat_*` (marks on the
-ground). In `effect`, `frames` counts the
+ground), and `blood_pool_*` (it stays on the ground). In `effect`, `frames` counts the
 ending too and `endingFrames` is repeated: particles are given off only
 before it, and one still showing when its life is over goes out in 3
 frames (hard ones shrink, clouds and rings thin); the car's broken
