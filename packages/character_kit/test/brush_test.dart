@@ -529,6 +529,70 @@ void main() {
     timeout: const Timeout(Duration(minutes: 10)),
   );
 
+  test(
+    'nothing of the ferrule stands in front of an eye, read back from its .glb',
+    () async {
+      // (A small head's ferrule is fattest at the handle: seated by what is
+      // under its middle alone, an eye went into it there, and the ferrule
+      // was seen as a bite out of the eye.)
+      final bad = <String>[];
+      var eyes = 0;
+      for (final e in _everyFace()) {
+        final face = e.partAt(WeaponSlot.brushFace)!.option('size')!;
+        final head = e.partAt(WeaponSlot.bristles)!.option('size')!;
+        for (final eye in [face.min, 1.0, face.max]) {
+          for (final size in [head.min, 0.6, 0.8, 1.0, 2.0, head.max]) {
+            final d = e
+                .withOption(WeaponSlot.brushFace, face, eye)
+                .withOption(WeaponSlot.bristles, head, size);
+            final model = buildWeaponModel(d)!;
+            final of = <String, WeaponSlot?>{
+              for (var t = 0; t < model.triangleCount; t++)
+                _triangleKey(model.mesh.positions, model.mesh.indices, t):
+                    model.pieces[model.trianglePieces[t]].slot,
+            };
+            final mine = <List<Vector3>>[], others = <List<Vector3>>[];
+            void read(Node node) {
+              node.children.forEach(read);
+              final m = node.mesh;
+              if (m == null) return;
+              for (var t = 0; t < m.triangleCount; t++) {
+                final to = switch (of[_triangleKey(
+                  m.positions,
+                  m.indices,
+                  t,
+                )]) {
+                  WeaponSlot.brushFace => mine,
+                  WeaponSlot.ferrule || WeaponSlot.handle => others,
+                  _ => null,
+                };
+                to?.add([
+                  for (var k = 0; k < 3; k++)
+                    Vector3.array(m.positions, m.indices[t * 3 + k] * 3),
+                ]);
+              }
+            }
+
+            read((await loadGltfModel(exportGearGlb(d)!, name: d.type)).node);
+            for (final side in const [-1, 1]) {
+              final hidden = _hiddenOfEye([
+                for (final t in mine)
+                  if ((t[0].y + t[1].y + t[2].y) * side > 0) t,
+              ], others);
+              eyes++;
+              if (hidden == null || hidden > 0) {
+                bad.add('${_faceLabel(d)} eyes $eye head $size: $hidden');
+              }
+            }
+          }
+        }
+      }
+      expect(eyes, 120 * 3 * 6 * 2);
+      expect(bad, isEmpty, reason: '${bad.length}: ${bad.take(40).join('\n')}');
+    },
+    timeout: const Timeout(Duration(minutes: 20)),
+  );
+
   test('a brush .glb, read back, has no two faces in one plane', () async {
     final bad = <String>[];
     for (final t in types) {
@@ -804,20 +868,21 @@ const _maxStep = 0.2;
 double? _worstStep(List<List<Vector3>> triangles) {
   Vector3 turn(List<Vector3> t) => (t[1] - t[0]).cross(t[2] - t[0]);
   // Its top: the widest of its planes.
-  final planes = <String, List<List<Vector3>>>{};
+  // (By how near they are, not by rounded numbers: one top came out as two
+  // where its triangles rounded either way.)
+  final planes = <(Vector3, double, List<List<Vector3>>)>[];
   for (final t in triangles) {
     final c = turn(t);
     if (c.length < 1e-9) continue;
-    final n = c.normalized();
-    planes
-        .putIfAbsent(
-          [
-            for (final v in [n.x, n.y, n.z]) (v * 50).round(),
-            (n.dot(t[0]) * 5000).round(),
-          ].join(' '),
-          () => [],
-        )
-        .add(t);
+    final n = c.normalized(), d = n.dot(t[0]);
+    final same = planes.where(
+      (p) => (p.$1 - n).length < 0.01 && (p.$2 - d).abs() < 0.0001,
+    );
+    if (same.isEmpty) {
+      planes.add((n, d, [t]));
+    } else {
+      same.first.$3.add(t);
+    }
   }
   // (Its two corners furthest apart.)
   (Vector3, Vector3) across(List<List<Vector3>> l) {
@@ -833,7 +898,7 @@ double? _worstStep(List<List<Vector3>> triangles) {
 
   List<List<Vector3>>? top;
   var wide = 0.0;
-  for (final l in planes.values) {
+  for (final (_, _, l) in planes) {
     final (a, b) = across(l);
     // (Looking out from the brush: not its underside.)
     if (turn(l.first).dot(Vector3(a.x, a.y, 0)) <= 0) continue;
@@ -903,4 +968,63 @@ double? _worstStep(List<List<Vector3>> triangles) {
     worst = math.max(worst, (depths[i + 1] - depths[i]).abs() / r);
   }
   return worst;
+}
+
+/// How many places on the faces of the eye made of [triangles] that look the
+/// way it looks have some of [others] in front of them; null if it has no
+/// such face.
+int? _hiddenOfEye(List<List<Vector3>> triangles, List<List<Vector3>> others) {
+  Vector3 turn(List<Vector3> t) => (t[1] - t[0]).cross(t[2] - t[0]);
+  // Which way it looks: straight out from the brush, the most of it.
+  final ways = <String, (Vector3, double)>{};
+  for (final t in triangles) {
+    final c = turn(t);
+    if (c.length < 1e-9) continue;
+    final n = c.normalized();
+    if (n.z.abs() > 0.9 || n.x <= 0) continue;
+    final key = [
+      for (final v in [n.x, n.y, n.z]) (v * 50).round(),
+    ].join(' ');
+    ways[key] = (n, (ways[key]?.$2 ?? 0) + c.length);
+  }
+  if (ways.isEmpty) return null;
+  final n = ways.values.reduce((a, b) => a.$2 >= b.$2 ? a : b).$1;
+  // (Only what is as far up the eye's face as the eye is.)
+  final up = Vector3(0, 0, 1) - n * n.z;
+  double high(Vector3 p) => p.dot(up);
+  final all = [for (final t in triangles) ...t.map(high)];
+  final lo = all.reduce(math.min), hi = all.reduce(math.max);
+  final near = [
+    for (final t in others)
+      if (t.any((p) => high(p) >= lo) && t.any((p) => high(p) <= hi)) t,
+  ];
+  bool behind(Vector3 q) {
+    for (final t in near) {
+      final e1 = t[1] - t[0], e2 = t[2] - t[0];
+      final h = n.cross(e2), det = e1.dot(h);
+      if (det.abs() < 1e-14) continue;
+      final o = q - t[0];
+      final v = o.dot(h) / det;
+      if (v < 0 || v > 1) continue;
+      final g = o.cross(e1), w = n.dot(g) / det;
+      if (w < 0 || v + w > 1) continue;
+      if (e2.dot(g) / det > 1e-5) return true;
+    }
+    return false;
+  }
+
+  const steps = 6;
+  var hidden = 0, faces = 0;
+  for (final t in triangles) {
+    final c = turn(t);
+    if (c.length < 1e-9 || c.normalized().dot(n) < 0.9995) continue;
+    faces++;
+    for (var i = 0; i < steps; i++) {
+      for (var j = 0; i + j < steps; j++) {
+        final a = (i + 0.02) / (steps - 0.94), b = (j + 0.02) / (steps - 0.94);
+        if (behind(t[0] * (1 - a - b) + t[1] * a + t[2] * b)) hidden++;
+      }
+    }
+  }
+  return faces == 0 ? null : hidden;
 }
