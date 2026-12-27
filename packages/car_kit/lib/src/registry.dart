@@ -309,6 +309,7 @@ abstract final class CarKit {
     bedTopSlot,
     ...shellSlots,
     mudSlot,
+    splashSlot,
     snowSlot,
     bloodSlot,
     bulletSlot,
@@ -835,6 +836,20 @@ abstract final class CarKit {
     [
       const CarOption('none', 'None', note: 'Clean'),
       for (final l in mudLayer.levels) CarOption(l.id, l.label, note: l.note),
+    ],
+    area: 'livery',
+    keep: true,
+  );
+
+  /// Paint thrown over the car (paint/layers.dart). A shuffle leaves it
+  /// off.
+  static final splashSlot = CarSlot(
+    splashLayer.id,
+    splashLayer.label,
+    [
+      const CarOption('none', 'None', note: 'Clean'),
+      for (final l in splashLayer.levels)
+        CarOption(l.id, l.label, note: l.note),
     ],
     area: 'livery',
     keep: true,
@@ -2159,6 +2174,10 @@ abstract final class CarKit {
       0xFFE8742A, 0xFFF2C230, 0xFFD8306C, 0xFF7A4AD8, 0xFF2AA8A0, //
       0xFF3C6EE0, 0xFF8CCB3C, 0xFFC8302C, 0xFFF2EEE4, 0xFF2E3036,
     ], area: 'weapons'),
+    CarChannel('paintSplash', 'Splattered paint', 0xFFFF4FA0, [
+      0xFFFF4FA0, 0xFFFFD42A, 0xFF2AD0C8, 0xFFFF7A1E, 0xFF7ADC3C, //
+      0xFF8A5CF0, 0xFF3C7CF4, 0xFFE8322C, 0xFFFFFFFF, 0xFF33343A,
+    ], area: 'livery'),
   ];
 
   static const _beaconSwatches = [

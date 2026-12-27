@@ -93,7 +93,7 @@ void main() {
 
   test('the options: on every body, saved with the design, kept out of a '
       'shuffle of everything', () {
-    for (final layer in [mudLayer, snowLayer, bulletLayer]) {
+    for (final layer in [mudLayer, splashLayer, snowLayer, bulletLayer]) {
       final slot = CarKit.slot(layer.id)!;
       expect(
         [for (final o in slot.options) o.id],
@@ -241,6 +241,8 @@ void main() {
         {'snow': 'ice'},
         {'mud': 'medium', 'blood': 'heavy', 'bullets': 'riddled'},
         {'mud': 'medium', 'snow': 'snow', 'bullets': 'stray'},
+        {'paintSplash': 'barrel'},
+        {'mud': 'light', 'paintSplash': 'colours', 'blood': 'light'},
       ]) {
         await sw.showLayers(levels);
         expect(sw.layers, levels);
@@ -265,6 +267,68 @@ void main() {
       await sw.showLayers(const {});
       expect(_drawn(root), clean, reason: b.id);
       expect(sw.overNodes, 0);
+    });
+  }
+
+  for (final b in carBodies) {
+    test('${b.id}: the file carries the paint, in any colour, on the side it '
+        'was thrown at', () {
+      const teal = 0xFF2AD0C8;
+      final d = plainCar(b.id).withPart('paintSplash', 'barrel');
+      final m = buildCarModel(
+        d.copyWith(colors: {...d.colors, 'paintSplash': teal}),
+      );
+      final f = _File(exportCarGlb(m));
+      final x = f.extras['paintSplash'] as Map;
+      expect(x['level'], 'barrel');
+      expect(x['colour'], '#2AD0C8');
+      final levels = (x['levels'] as Map).cast<String, Map>();
+      expect(levels.keys, [for (final l in splashLayer.levels) l.id]);
+      final source = m.bloodSource!;
+      for (final (i, l) in splashLayer.levels.indexed) {
+        final e = levels[l.id]!;
+        expect(e['tinted'] ?? false, l.tinted);
+        final mat = f.list('materials')[e['material'] as int];
+        final factor =
+            (mat['pbrMetallicRoughness'] as Map)['baseColorFactor'] as List?;
+        expect(factor == null, !l.tinted, reason: l.id);
+        if (factor != null) expect(factor[0], lessThan(factor[1] as num));
+        final px = img.decodePng(
+          f.view(f.list('images')[e['image'] as int]['bufferView'] as int),
+        )!;
+        // How much of the front, the back and each side is painted.
+        double on(bool Function(double nx, double nz) which) {
+          var hit = 0, all = 0;
+          for (final p in m.undamaged.where(bloodLandsOn)) {
+            if (p.wheel || p.name.startsWith('glass')) continue;
+            final uv = source.uvs(p), g = p.mesh;
+            for (var v = 0; v < g.vertexCount; v++) {
+              if (!which(g.normals[v * 3], g.normals[v * 3 + 2])) continue;
+              all++;
+              final c = px.getPixel(
+                (uv[v * 2] * px.width).floor().clamp(0, px.width - 1),
+                (uv[v * 2 + 1] * px.height).floor().clamp(0, px.height - 1),
+              );
+              if (c.a > 0) hit++;
+            }
+          }
+          return all == 0 ? 0 : hit / all;
+        }
+
+        final nose = on((nx, nz) => nx > 0.8), tail = on((nx, _) => nx < -0.8);
+        final left = on((_, nz) => nz < -0.8), right = on((_, nz) => nz > 0.8);
+        final why = '${b.id} ${l.id}: $nose $tail $left $right';
+        switch (i) {
+          case 1 || 4:
+            expect(nose, greaterThan(tail * 2), reason: why);
+          case 2:
+            expect(left, greaterThan(right * 3 + 0.05), reason: why);
+          case 3:
+            expect(right, greaterThan(left * 3 + 0.05), reason: why);
+          case 5:
+            expect(math.min(nose, tail), greaterThan(0.4), reason: why);
+        }
+      }
     });
   }
 

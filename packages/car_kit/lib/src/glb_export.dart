@@ -34,6 +34,7 @@ import 'package:room_kit/room_kit.dart' show roomTextures;
 
 import 'damage/damage.dart';
 import 'damage/damage_paint.dart';
+import 'design.dart' show CarDesign;
 import 'fire_seats.dart';
 import 'fit_markers.dart';
 import 'racing_seats.dart';
@@ -44,6 +45,7 @@ import 'parts/shell_cuts.dart';
 import 'parts/shell_cuts_build.dart' show isShellCutPiece;
 import 'parts/aero.dart' show AeroSpec, showWingOn;
 import 'model.dart';
+import 'registry.dart' show CarKit;
 import 'paint/blood.dart';
 import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
@@ -87,6 +89,18 @@ final _linear = Uint16List.fromList([
                 : math.pow((v / 255 + 0.055) / 1.055, 2.4)))
         .round(),
 ]);
+
+/// The colour [d] gives [layer]'s tinted levels.
+int layerColour(CarDesign d, CarLayer layer) =>
+    CarKit.channel(layer.colour!)!.valueIn(d);
+
+String _hex(int c) =>
+    '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+List<double> _tintFactor(int c) => [
+  for (final s in const [16, 8, 0]) _round(linearChannel((c >> s) & 255)),
+  1,
+];
 
 double _round(double v) => (v * 10000).round() / 10000;
 
@@ -839,6 +853,9 @@ Uint8List exportCarGlb(
         'name': name,
         'pbrMetallicRoughness': {
           'baseColorTexture': {'index': textures.length - 1, 'texCoord': 1},
+          // (Whites and greys, in the design's colour.)
+          if (level.tinted)
+            'baseColorFactor': _tintFactor(layerColour(m.design, layer)),
           'metallicFactor': 0,
           'roughnessFactor': 1,
         },
@@ -849,6 +866,7 @@ Uint8List exportCarGlb(
       levels[level.id] = {
         'label': level.label,
         'note': level.note,
+        if (level.tinted) 'tinted': true,
         'image': images.length - 1,
         'texture': textures.length - 1,
         'material': materials.length - 1,
@@ -906,6 +924,9 @@ Uint8List exportCarGlb(
           'texCoord': 1,
           'size': [layer.texels * 2, layer.texels],
           'inside': layer.inside,
+          // (What its `tinted` levels are multiplied by: any colour.)
+          if (layer.colour != null)
+            'colour': _hex(layerColour(m.design, layer)),
           'filter': 'nearest',
           'blend': 'cutout (alpha 0 or 1), drawn over the part',
           'clearUv': [bloodClearUv, bloodClearUv],

@@ -518,7 +518,12 @@ CarModel _build(CarDesign d, bool fit) {
   final over = [
     for (final l in carLayers)
       if (l.of(r) case final at when at >= 0)
-        (bloodSource.pages(worn, l)[at], l.texels),
+        (
+          l.levels[at].tinted
+              ? tintLayer(bloodSource.pages(worn, l)[at], col(l.colour!))
+              : bloodSource.pages(worn, l)[at],
+          l.texels,
+        ),
   ];
   return CarModel(
     design: r,

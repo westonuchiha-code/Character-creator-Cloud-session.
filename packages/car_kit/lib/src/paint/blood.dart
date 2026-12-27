@@ -504,6 +504,11 @@ class BloodSource {
         for (var l = 0; l < shots.length; l++) {
           out[l][at] = _bullet(shots[l], x, y, z, nx, ny, nz, glass);
         }
+      } else if (of == splashLayer) {
+        final got = _splash(x, y, z, nx, ny, nz, screen);
+        for (var l = 0; l < out.length; l++) {
+          out[l][at] = got[l];
+        }
       } else if (of == mudLayer) {
         final got = _mud(x, y, z, nx, ny, nz, screen);
         for (var l = 0; l < out.length; l++) {

@@ -22,6 +22,7 @@ import 'paint/blood.dart'
         bloodLifted,
         bloodNodeSuffix,
         carLayers,
+        tintLayer,
         stackLayers;
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'lights.dart';
@@ -384,6 +385,14 @@ class CarGlbSwitches {
   String fileLayer(CarLayer layer) =>
       (_extras[layer.id] as Map?)?['level'] as String? ?? 'none';
 
+  /// The colour of [layer]'s tinted levels in the file (null: it has
+  /// none).
+  int? fileColour(CarLayer layer) =>
+      switch ((_extras[layer.id] as Map?)?['colour']) {
+        final String hex => 0xFF000000 | int.parse(hex.substring(1), radix: 16),
+        _ => null,
+      };
+
   /// The levels of [layer] in the file.
   List<String> layerLevels(CarLayer layer) => [
     for (final k
@@ -411,10 +420,21 @@ class CarGlbSwitches {
   /// from the pictures stacked into one by the mesh's second coordinates,
   /// under the mesh's own node (so it moves, opens and hides with it: a
   /// hidden damage stage's is hidden too). [loadLayers] must have run.
-  Future<void> showLayers(Map<String, String> levels) async {
+  /// [colours]: a layer's own colour by its id (`{'paintSplash':
+  /// 0xFF2AD0C8}`), for the levels that take one; else the file's.
+  Future<void> showLayers(
+    Map<String, String> levels, {
+    Map<String, int> colours = const {},
+  }) async {
     final turn = ++_turn;
     final pages = [
-      for (final l in carLayers) ?_layerPages[l.id]?[levels[l.id]],
+      for (final l in carLayers)
+        if (_layerPages[l.id]?[levels[l.id]] case final page?)
+          if (colours[l.id] ?? fileColour(l) case final c?
+              when l.levels.any((x) => x.id == levels[l.id] && x.tinted))
+            (tintLayer(page.$1, c), page.$2)
+          else
+            page,
     ];
     final (px, size) = pages.isEmpty ? (null, 1) : stackLayers(pages);
     final image = px == null ? null : await imageFromArgb(px, size * 2, size);

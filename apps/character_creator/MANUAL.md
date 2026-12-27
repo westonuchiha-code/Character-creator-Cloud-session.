@@ -1796,15 +1796,20 @@ Categories and pages:
   **Buckshot** (nine small holes a shot, close up or spread out), **Heavy
   gun** (a few great torn holes) or **Riddled** (all over). Paint and
   metal tear back round a hole; glass crushes white and cracks.
+  **Paint splatter**: **None**, **A few splats**, **Through a barrel** (the
+  front drenched and blown back, the windscreen wiped), **Down the left
+  side** or **right side** (a bucketful, dripping), **A row of barrels**
+  (four colours run together) or **Covered**. **Splattered paint** picks its
+  colour (not for the row of barrels, which has its own).
   **Frost and snow**: **None**, **Frosted** (rime on the roof and bonnet,
   frost creeping in from the edges of the glass), **Iced over** (ice right
   across the windscreen and windows, streaks down the panels), **Snowed
   on** (snow on everything that faces up, the windscreen wiped) or **Deep
   snow** (thick on top, blown up the sides, the windows packed).
-  Blood, mud, snow and bullet holes are four rows on the page **Blood, mud
-  & snow** and can all be on at once, with any damage. All of them are in
+  Blood, mud, paint, snow and bullet holes are rows on the page **Blood,
+  mud, paint & snow** and can all be on at once, with any damage. All of them are in
   every exported car, for a game to switch or to put on one part only
-  (EXPORTS.md, Cars: Mud, snow and bullet holes).
+  (EXPORTS.md, Cars: Mud, paint, snow and bullet holes).
 - **Blood inside** and **Mud inside** (the interior's condition page, under
   the condition): the inside's own, whatever the outside is like, so a
   clean car can have a bloody cabin. Blood inside: **None**, **Spots**,
