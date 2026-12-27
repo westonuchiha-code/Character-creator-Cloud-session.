@@ -15,6 +15,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:vfx_kit/vfx_kit.dart' show PrintLevel, bodyBloods, bodyDamages;
 
+import 'every_option_walk.dart' show glbBinOf, glbHeadOf;
+
 Map<String, Object?> _json(Uint8List glb) {
   final d = ByteData.sublistView(glb);
   expect(d.getUint32(8, Endian.little), glb.length);
@@ -64,6 +66,52 @@ void _check(Uint8List glb, BloodWear worn, {required String shoe}) {
   }
 }
 
+/// Each mesh's drawn corners, in order: where each is and its first
+/// texture coordinates (its number in the mesh's list left out).
+Map<String, List<double>> _faces(Uint8List glb) {
+  final j = glbHeadOf(glb), bin = ByteData.sublistView(glbBinOf(glb));
+  final views = (j['bufferViews']! as List).cast<Map>();
+  final accessors = (j['accessors']! as List).cast<Map>();
+  num at(int accessor, int i, int part, int parts) {
+    final a = accessors[accessor], v = views[a['bufferView']! as int];
+    final small = a['componentType'] == 5123;
+    final size = small ? 2 : 4;
+    final stride = (v['byteStride'] as int?) ?? size * parts;
+    final o =
+        ((v['byteOffset'] as int?) ?? 0) +
+        ((a['byteOffset'] as int?) ?? 0) +
+        i * stride +
+        part * size;
+    return small
+        ? bin.getUint16(o, Endian.little)
+        : a['componentType'] == 5125
+        ? bin.getUint32(o, Endian.little)
+        : bin.getFloat32(o, Endian.little);
+  }
+
+  return {
+    for (final m in (j['meshes']! as List).cast<Map>())
+      for (final (n, p) in (m['primitives']! as List).cast<Map>().indexed)
+        '${m['name']} $n': [
+          for (
+            var i = 0;
+            i < (accessors[p['indices']! as int]['count']! as int);
+            i++
+          )
+            ...() {
+              final c = at(p['indices']! as int, i, 0, 1).toInt();
+              final a = p['attributes']! as Map;
+              return [
+                for (var k = 0; k < 3; k++)
+                  at(a['POSITION']! as int, c, k, 3).toDouble(),
+                if (a['TEXCOORD_0'] case final int uv)
+                  for (var k = 0; k < 2; k++) at(uv, c, k, 2).toDouble(),
+              ];
+            }(),
+        ],
+  };
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   const worn = BloodWear(
@@ -105,6 +153,21 @@ void main() {
       expect((await loadGltfModel(glb)).animations, isNotEmpty);
     });
   }
+
+  test('the blood layer moves nothing: every face where it was', () {
+    for (final d in [junoDesign, boDesign]) {
+      final plain = exportFacetGlb(
+        FacetModel.build(d.toSpec()),
+        design: d.toJson(),
+        faces: false,
+      );
+      final was = _faces(plain), now = _faces(characterBloodGlb(plain, d));
+      expect(was, isNotEmpty);
+      for (final e in was.entries) {
+        expect(now[e.key], e.value, reason: '${d.name}: ${e.key}');
+      }
+    }
+  });
 
   test('an equip set: the body and every piece, sizes as listed', () {
     final glasses = FacetParts.fitting(PartSlot.face, 'lean').first.id;

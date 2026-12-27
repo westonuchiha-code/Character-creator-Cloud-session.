@@ -67,13 +67,28 @@ void main() {
     final plain = json(facetGlbJob((d.toJson(), FacetLook.ps1.index)));
     // (the file's own colours as without variants: the same materials
     // first, the same clips)
+    bool blood(Object? m) => '${(m! as Map)['name']}'.startsWith('blood_');
+    final own = [
+      for (final m in plain['materials']! as List)
+        if (!blood(m)) m,
+    ];
+    final made = j['materials']! as List;
+    expect(made.sublist(0, own.length), own);
+    // (After them the variants', and every blood it can be given, each
+    // where its `extras.blood` says it is.)
     expect(
-      (j['materials']! as List).sublist(
-        0,
-        (plain['materials']! as List).length,
-      ),
-      plain['materials'],
+      [for (final m in made.where(blood)) (m as Map)['name']],
+      [
+        for (final m in (plain['materials']! as List).where(blood))
+          (m as Map)['name'],
+      ],
     );
+    final looks = ((j['extras']! as Map)['blood']! as Map)['looks']! as Map;
+    expect(looks, isNotEmpty);
+    for (final e in looks.entries) {
+      final at = (e.value as Map)['material'] as int;
+      expect((made[at] as Map)['name'], 'blood_${e.key}');
+    }
     expect(
       [for (final a in j['animations']! as List) (a as Map)['name']],
       [for (final a in plain['animations']! as List) (a as Map)['name']],
