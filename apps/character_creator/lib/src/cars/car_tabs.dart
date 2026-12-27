@@ -297,6 +297,35 @@ final List<CarCategory> carCategories = [
     ],
     const ['special'],
   ),
+  // Plates, mesh, bars, a ram, studs (EXPORTS.md, Cars: Armour).
+  CarCategory(
+    'armour',
+    'Armour',
+    Icons.shield_outlined,
+    [
+      CarPage(
+        'Plates',
+        'full',
+        (c) => [
+          ?_slot(c, 'armourDoors', 'side'),
+          ?_slot(c, 'armourBonnet', 'front'),
+          ?_slot(c, 'armourRam', 'front'),
+          ?_slot(c, 'armourTyres', 'side'),
+          ?_slot(c, 'armourFinish', 'full'),
+        ],
+      ),
+      CarPage(
+        'Windows',
+        'full',
+        (c) => [
+          ?_slot(c, 'armourScreen', 'front'),
+          ?_slot(c, 'armourSides', 'side'),
+          ?_slot(c, 'armourRear', 'back'),
+        ],
+      ),
+    ],
+    const ['armour'],
+  ),
   // A taxi's sign and meter, a patrol car's lights; the doors' crest
   // (EXPORTS.md, Cars: Taxi and patrol parts).
   CarCategory(

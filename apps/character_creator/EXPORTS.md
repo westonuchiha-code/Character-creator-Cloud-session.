@@ -2170,6 +2170,7 @@ own, as the body has them:
 | `sill.right`, `sill.left` | each sill and the skirt on it |
 | `panel.front`, `panel.rear` | the panel under the lamps at the front and round the plate at the back |
 | `bed` | a truck's bed: its floor, headboard and rails |
+| `guard.windscreen`, `guard.rear`, `guard.side.right` / `.left`, `ram` | window armour and the front ram, on a car that has them (Cars: Armour) |
 | `roofGear` | everything on the roof: rack, ladder, lamps and beacons, signs, boards, scoops, fins, decorations (Cars: Roof parts) |
 
 `damagePartsFor(design)` lists exactly the ids a design's file has: an
@@ -2665,6 +2666,52 @@ Checked on every body (`packages/car_kit/test/wheel_mods_test.dart`,
 `wheels_test.dart`, `aero_test.dart`, `face_extras_test.dart`, `wheel_flush_test.dart`,
 `kit_flush_test.dart`, `body_parts_flush_test.dart`); review sheets:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=wheels,guard.
+
+### Cars: Armour
+
+Design slots (the creator's Armour category; all `none` to start, and a
+shuffle of everything leaves them as they are). Every option is on all
+nine bodies, shaped to each:
+
+| Slot | Options | Nodes |
+|---|---|---|
+| `armourDoors` | `bolted`, `scrap`, `spiked` | `armour.door.<door>`, one a door |
+| `armourBonnet` | `plate`, `slotted` | `armour.bonnet` (Kei Truck, Kei Van: on the nose panel) |
+| `armourScreen` | `mesh`, `bars`, `slats`, `slit` | `armour.windscreen` |
+| `armourSides` | the same | `armour.window.door.<door>`, and `armour.side.right` / `.left` over the windows behind the doors |
+| `armourRear` | the same | `armour.rear` (twin rear doors: `armour.rear.right` and `.left`) |
+| `armourRam` | `scoop`, `cage` | `armour.ram` |
+| `armourTyres` | `studs`, `spikes`, `both` | in the wheel's own nodes, at every tyre state (Cars: Tyres) |
+| `armourFinish` | `steel`, `rust`, `black`, `olive`, `paint` | the picture on all of it but the wheels' |
+
+- **Hinges.** A door's plates and its window's guard are children of the
+  door's hinge node and the bonnet's plate of the bonnet's, so they open
+  with them; a rear guard goes with the hatch when its glass does. A door
+  window that winds down leaves its guard up.
+- **`extras.armour`** (absent without armour): `{finish, pieces}`. Each
+  piece: `id`, `slot`, `option`, `label`, `covers` (the damage parts it
+  lies in front of, Cars: Damage), `nodes` (its good nodes), `damagePart`
+  (the part whose stages it follows) and `opensWith` (the moving part it is
+  on; absent when fixed). A wheel's (`armour.wheel.<wheel>`) has `wheel`,
+  the wheel's nodes, and covers nothing. There are no armour values: how
+  much a plate stops, and whether it must go before what it covers can be
+  hurt, is the game's.
+- **Damage.** Door and bonnet armour is in its door's or the bonnet's part
+  and has a node at each of its stages; when that part comes off, so does
+  the armour. The rest are parts of their own in `extras.damage.parts`:
+  `guard.windscreen`, `guard.rear`, `guard.side.right`, `guard.side.left` and
+  `ram`, so a game can bend a guard and leave the glass behind it whole.
+- **The front plate** moves onto the ram (`plate.front`, its place only).
+- **The wheels.** Studs stay within the tyre's own radius, so
+  `gameData`'s wheel radius and width are the bare wheel's; a hub spike
+  reaches about 8 cm out past the tyre. A flat tyre keeps its studs, a
+  bare rim has the spike only.
+- **Picture**: one 128 x 128 image, `room:car_armour_<finish>` (as the car:
+  `room:car_armour_paint_<rrggbb>`).
+
+Checked on every body (`packages/car_kit/test/armour_test.dart`); review
+sheets: `packages/car_kit/tool/armour_sheet_test.dart` (MODE=doors, bonnet,
+screen, sides, rear, ram, tyres, finish, damage, open, full).
 
 ### Cars: Interior condition
 

@@ -13,6 +13,7 @@ import 'package:room_kit/room_kit.dart' show RoomTexture, roomTextures;
 import '../bodies/shell_lines.dart';
 import '../damage/damage_shape.dart' show damageHash, damageNoise;
 import '../geometry.dart';
+import '../lights.dart';
 import '../model.dart';
 import '../paint/finish.dart' show Coat;
 import '../paint/tiles.dart';
@@ -964,6 +965,12 @@ class _Armour {
         .inPart(armourRamPart);
   }
 
+  /// The foot of the head lamps: the rams' own faces stay under it.
+  late final _lampFoot = [
+    for (final p in all)
+      if (p.lamp?.kind == LampKind.head) p.mesh.bounds[1] + p.position.y,
+  ].fold(double.infinity, math.min);
+
   /// The scoop: a folded blade the width of the bumper, its edge low and
   /// well before the nose, ribs down it, a slotted plate over it. Returns
   /// where the number plate goes: its face, its foot.
@@ -977,7 +984,11 @@ class _Armour {
     double Function(double, double, double) front,
   ) {
     final half = w - 0.01;
-    final top = math.max(0.47, math.min(by1 + 0.04, 0.56));
+    // (Its top under the head lamps, on a low nose.)
+    final top = math.max(
+      0.42,
+      math.min(_lampFoot + 0.01, math.max(0.47, math.min(by1 + 0.04, 0.56))),
+    );
     final x = front(road, top + 0.03, half) + 0.05;
     final fold = top - 0.2;
     // Its section, foot to top: how far ahead of [x], how high.
@@ -1112,7 +1123,7 @@ class _Armour {
     // (Its face leans back with the nose: where it stands at its foot,
     // its middle and its top.)
     const r = 0.021;
-    final ym = by1 + 0.03;
+    final ym = math.min(by1 + 0.03, _lampFoot - 0.02);
     final x0 = front(y0 - 0.05, ym + 0.02, half + 0.03) + 0.05 + r;
     final xt = front(ym - 0.02, y1 + 0.05, half + 0.03) + 0.05 + r;
     final x1 = math.max(xt, x0 - 0.12);
@@ -1639,13 +1650,31 @@ class _Pane {
     // Which way it faces: by its faces' sizes.
     var n = Vector3.zero();
     final c = Vector3.zero();
-    final pts = [for (var i = 0; i < m.vertexCount; i++) v(pane, i)];
+    final every = [for (var i = 0; i < m.vertexCount; i++) v(pane, i)];
+    final faces = <(int, Vector3)>[];
     for (var t = 0; t + 2 < m.indices.length; t += 3) {
-      final a = pts[m.indices[t]];
-      final x = (pts[m.indices[t + 1]] - a).cross(pts[m.indices[t + 2]] - a);
+      final a = every[m.indices[t]];
+      final x = (every[m.indices[t + 1]] - a).cross(
+        every[m.indices[t + 2]] - a,
+      );
       final i = m.indices[t] * 3;
       final was = Vector3(m.normals[i], m.normals[i + 1], m.normals[i + 2]);
-      n += x.dot(was) < 0 ? -x : x;
+      faces.add((t, x.dot(was) < 0 ? -x : x));
+    }
+    if (faces.isEmpty) return null;
+    // (A gull-wing door's glass is its window and its roof light in one:
+    // the window is the biggest pane of it.)
+    final big = faces.reduce((a, b) => a.$2.length >= b.$2.length ? a : b).$2;
+    if (pane.name.startsWith('glass.door.')) {
+      faces.removeWhere((f) => f.$2.normalized().dot(big.normalized()) < 0.8);
+    }
+    final used = {
+      for (final (t, _) in faces)
+        for (var k = 0; k < 3; k++) m.indices[t + k],
+    };
+    final pts = [for (final i in used) every[i]];
+    for (final (_, x) in faces) {
+      n += x;
     }
     if (n.length < 1e-9) return null;
     n = n.normalized();
@@ -1673,8 +1702,8 @@ class _Pane {
       near = math.max(near, (p - c).dot(n));
     }
     // What lies on it (a banner, a wiper, louvres, a dome): the guard
-    // stands over it; what hangs over it from above (a peak, a wing) or
-    // rises before its foot: it stops short of that.
+    // stands over it. What stands far off it: over what hangs over it from
+    // above (a peak, a wing) or rises before its foot it stops short.
     var t0 = double.infinity, t1 = -double.infinity;
     for (final (_, t) in poly) {
       t0 = math.min(t0, t);
@@ -1685,6 +1714,7 @@ class _Pane {
     final s1 = poly.fold(-double.infinity, (a, p) => math.max(a, p.$1));
     var upTo = t1, from = t0;
     final corners = <double Function(_P2 p)>[];
+    final low = <(_P2, double)>[];
     for (final p in all) {
       if (identical(p, pane)) continue;
       var most = 0.0, lo = double.infinity, hi = -double.infinity;
@@ -1694,6 +1724,10 @@ class _Pane {
         if (h < 0.002 || h > 0.4) return;
         final f = flat(q);
         if (!_inside(poly, f)) return;
+        if (h <= 0.045) {
+          low.add((f, h));
+          return;
+        }
         most = math.max(most, h);
         lo = math.min(lo, f.$2);
         hi = math.max(hi, f.$2);
@@ -1711,16 +1745,15 @@ class _Pane {
         }
       }
       if (most == 0) continue;
-      if (most > 0.045 && lo > t0 + high * 0.45) {
+      if (lo > t0 + high * 0.45) {
         upTo = math.min(upTo, lo - 0.012);
-      } else if (most > 0.045 &&
-          hi < t0 + high * 0.4 &&
+      } else if (hi < t0 + high * 0.8 &&
           (l > s0 + (s1 - s0) * 0.55 || r < s0 + (s1 - s0) * 0.45)) {
         // (A mirror in one of its lower corners: that corner cut off.)
         final k = l > s0 + (s1 - s0) * 0.55 ? 1.0 : -1.0;
         final s = (k > 0 ? l : r) - k * 0.01, t = hi + 0.01;
         corners.add((p) => k * (p.$1 - s) - (p.$2 - t));
-      } else if (most > 0.045 && hi < t0 + high * 0.4) {
+      } else if (hi < t0 + high * 0.4) {
         from = math.max(from, hi + 0.012);
       } else {
         near = math.max(near, math.min(most, 0.2));
@@ -1730,6 +1763,9 @@ class _Pane {
     if (from > t0) poly = _clip(poly, (p) => from - p.$2);
     for (final c in corners) {
       poly = _clip(poly, c);
+    }
+    for (final (f, h) in low) {
+      if (_inside(poly, f)) near = math.max(near, h);
     }
     poly = _tidy(poly);
     if (poly.length < 3) return null;

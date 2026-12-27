@@ -121,11 +121,21 @@ void main() {
           expect((lit['extras'] as Map)['visible'], false, reason: why);
         }
 
-        // Wheels: their radius and width (the tyre's), which are driven.
+        // Wheels: their radius and width (the tyre's: measured on the same
+        // car's wheels without studs or a hub spike), which are driven.
+        final tyres = {
+          for (final p
+              in d.parts[TyreArmour.slot] == TyreArmour.none.name
+                  ? m.pieces
+                  : buildCarModel(
+                      d.withPart(TyreArmour.slot, TyreArmour.none.name),
+                    ).pieces)
+            if (p.wheel) p.name: p.mesh.bounds,
+        };
         final driven = (m.gameData['drivetrain'] as Map)['driven'];
         for (final p in m.pieces.where((p) => p.wheel)) {
           final e = node(p.name)['extras'] as Map;
-          final bb = p.mesh.bounds;
+          final bb = tyres[p.name]!;
           expect(e['radius'], closeTo((bb[4] - bb[1]) / 2, 1e-3));
           expect(
             e['width'],

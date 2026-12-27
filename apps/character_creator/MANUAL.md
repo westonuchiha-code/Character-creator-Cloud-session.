@@ -1398,6 +1398,39 @@ Categories and pages:
   windows** on the Damage page. The open top greys out both (no roof,
   no side windows to dome); the pop-up top and the high roof grey out
   the roof windows (they cover the roof).
+- **Armour**: plates, mesh, bars, a ram and studs for a car that has to
+  take hits, on every body, each shaped to it. A Randomise of everything
+  leaves armour as it is; Randomise on the Armour page itself mixes it.
+  **Plates** has:
+  - **Door armour**: **Bolted plates** (a steel plate riveted over each
+    door, with a strip above it that stops before the handle), **Scrap
+    plates** (odd sheets lapped over each other, none quite straight),
+    **Spiked plates** (the bolted plates with a row of spikes along the
+    foot). Every door gets it, and it opens with the door.
+  - **Bonnet armour**: **Bolted plate**, or **Plate with a slot** (the
+    same with a raised hood over a barred slot). It lifts with the
+    bonnet and is cut round whatever stands on it. The Kei Truck and Kei
+    Van have no bonnet: theirs covers the nose panel, round the lamps
+    and the grille.
+  - **Front ram**: **Scoop ram** (a ribbed blade low before the nose) or
+    **Bar cage** (tubes round the whole nose, before the lamps). The
+    number plate moves onto it.
+  - **Tyre armour**: **Metal studs** in the tread and the tyre's
+    shoulder, **Hub spikes**, or both. A flat tyre keeps its studs; a
+    bare rim keeps only the spike.
+  - **Armour finish**: one for all of it: Bare steel, Rusty, Black, Olive
+    or As the car (the body's own colour). Studs and hub spikes stay
+    steel.
+
+  **Windows** has one row each for the **Windscreen**, the **Side
+  windows** and the **Rear window**: **Wire mesh** (crossed wire in a
+  frame), **Bars**, **Slats** (level steel slats, open between them) or
+  **Plate with a slit**. A door window's guard opens with its door and
+  stays up when the window winds down. A window the car does not have
+  (the Micro Van's rear sides) gets none. The armour has the same damage
+  stages as the rest: what is on a door or the bonnet goes with that
+  part, and the Damage page lists the windscreen, side and rear window
+  armour and the front ram as parts of their own.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's
