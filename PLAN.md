@@ -707,3 +707,4 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
    F. Final touches the owner picks, then the first demo.
    Not started without the owner's word: game-style bodies' remaining faults (138), garage decorations (photos), new weapon families (owner's ideas), the fighting vehicle, guns on foot, more junkyard animals, kart battle damage (10m), car combat (10k).
    Local-only branches equip-fit-root and cloth-kneel (skirt session) are left out: both belong to the closed coat and kneeling work.
+149. Owner, 2026-12-27, on the game-style hands (halfway size, bottom row of hands_three.png): "Yeah the bottom row is the right size for the default size". Approved; closed.
