@@ -6,6 +6,7 @@ export 'src/analysis.dart';
 export 'src/dsp.dart';
 export 'src/export.dart';
 export 'src/library.dart';
+export 'src/loudness.dart';
 export 'src/sound.dart';
 export 'src/sounds/common.dart';
 export 'src/sounds/designs.dart' show designAbout, designEvents;

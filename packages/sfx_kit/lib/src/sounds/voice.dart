@@ -13,6 +13,7 @@ import 'package:fx_kit/fx_kit.dart' show EffectSpec;
 
 import '../dsp.dart';
 import '../sound.dart';
+import '../loudness.dart';
 import 'common.dart';
 import 'creature.dart' show throat;
 import 'designs.dart';
@@ -676,6 +677,7 @@ final List<Sfx> voiceSounds = [
         '${e.value.about}. ${versionAbout[version] ?? designAbout[version] ?? setAbout[version]}',
         mono(make),
         variations: version == 'human' ? 3 : 1,
+        level: voiceLevel[e.key]!,
         maxSeconds: 2.5,
         fits: [for (final m in e.value.moves) Fit('move', m)],
         tags: {

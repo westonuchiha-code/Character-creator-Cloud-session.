@@ -494,6 +494,11 @@ final List<Sfx> kitSounds = [
         }),
         variations: 1,
         maxSeconds: 3,
+        // As loud as the plain sound it stands in for.
+        level:
+            groupLoudness[_full(kitEvents[e]!).group]! +
+            _full(kitEvents[e]!).level -
+            groupLoudness['kit']!,
         fits: _full(kitEvents[e]!).fits,
         tags: {'set': c.id, 'event': e, if (c.chip != null) 'chip': c.chip!},
       ),

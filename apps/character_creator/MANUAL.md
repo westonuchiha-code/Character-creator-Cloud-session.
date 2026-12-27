@@ -4865,9 +4865,23 @@ as WAV files a game can use.
   part) it lists the sounds that suit it, moment by moment, several for
   each, so a game or the AI writing it can choose. Things that make no
   sound are listed too, with the reason.
+- **Loudness**: every sound already sits where it belongs beside the
+  others (a page turn is quiet, a siren loud), and all versions of one
+  sound are about as loud, so a game can swap them freely.
 - **Loops**: sounds that go on (rain, wind, a crowd, a skateboard
   rolling, an engine) are loops that join themselves with no bump.
   Weather and place loops are in stereo; everything else is mono.
+- **Places**: every ready-made room and area, dungeon, time of day and
+  weather has at least two background loops to choose from (a harbour, a
+  main road, a garden, an office, an arcade hall, a tin garage, a house
+  at night, snow falling, a storm...). They are sounds only, never music.
+- **Junkyard monsters**: 93 sounds for machines made of scrap: creaking
+  panels, heavy and light steps, growls, roars, an engine dying, metal
+  jaws, dented panels, single parts coming off (bolts, doors, bumpers,
+  tyres, hubcaps, lamps, springs, chains) and a small, a middle-sized and
+  a huge machine falling to pieces. Each comes in different versions, so
+  two monsters need not sound the same. The scrap dog barks, growls,
+  howls and runs; the scrap snake hisses, rattles, strikes and slides.
 - **Engines**: each kind of engine a car can have (three-cylinder,
   turbo three, turbo four, electric) has four loops at different revs.
   A game plays the nearest one, faster or slower to match the car's

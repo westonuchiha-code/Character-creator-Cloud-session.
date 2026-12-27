@@ -777,7 +777,7 @@ final List<Sfx> bodySounds = [
     variations: 1,
     loop: true,
     tags: {'rhythm': true},
-    level: 4,
+    level: -3.5,
     fits: [Fit('move', 'lowHealth')],
   ),
   Sfx(

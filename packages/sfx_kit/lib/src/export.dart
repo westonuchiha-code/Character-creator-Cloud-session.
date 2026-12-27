@@ -93,6 +93,9 @@ Map<String, Object?> manifestEntry(Sfx s, List<Rendered> takes) => {
   'about': s.about,
   'channels': s.stereo ? 2 : 1,
   'loop': s.loop,
+  // What it is meant to sit at beside the rest; each take says what it
+  // measures.
+  'usualLoudness': _round(groupLoudness[s.group]! + s.level, 1),
   if (s.tags.isNotEmpty) ...s.tags,
   'fits': [for (final f in s.fits) f.toJson()],
   'variations': [

@@ -1360,7 +1360,7 @@ final Map<String, Map<String, _Make>> _more = {
     ]),
   },
   'mouth': {
-    'fire': (k) => say(k, 'fwoosh', hz: 90, rate: 1.1),
+    'fire': (k) => say(k, 'bwaafff', hz: 80, rate: 1.0),
     'ice': (k) => say(k, 'krish', hz: 260, rate: 1.3),
     'lightning': (k) => say(k, 'zzzap', hz: 150, rate: 1.4),
     'water': (k) => say(k, 'sploosh', hz: 130, rate: 1.2),

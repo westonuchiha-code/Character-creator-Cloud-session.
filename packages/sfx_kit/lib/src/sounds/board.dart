@@ -149,7 +149,7 @@ final List<Sfx> boardSounds = [
     'A skateboard along a pavement (loop): rolling, with the wheels clacking over each gap between the slabs.',
     (k) {
       final len = k.d(2.4);
-      final x = _joined(len, (n) => roll(k, n, hz: 900, rough: 0.4));
+      final x = _joined(len, (n) => roll(k, n, hz: 760, rough: 0.6));
       for (var i = 0; i < 3; i++) {
         _into(x, db(crackPair(k), -15), (i + 0.2) * len / 3);
       }

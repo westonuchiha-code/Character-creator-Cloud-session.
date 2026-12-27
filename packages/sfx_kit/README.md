@@ -59,13 +59,19 @@ is on; the effect `hit_spark` goes with a `battle_hit_*`).
 Loudness is in dB like a loudness meter's LUFS (the loudest 200 ms of a
 one-shot, the whole of a loop). Groups sit at different levels on
 purpose (menus under battle, place loops under everything), so a game
-can play the files as they are. No sample goes above -1 dB.
+can play the files as they are. Inside a group each sound sits where it
+belongs (`usualLoudness` on the sound): `lib/src/loudness.dart` lists
+every thing and voice (a page turn 6 dB under its group, a siren 4 over
+it), all versions of one thing share a number, and a game kit's sound is
+as loud as the plain sound it stands in for. No sample goes above -1 dB.
 
 ## Checks
 
 `dart test` renders every sound and checks what numbers can check: no
 clipping, loudness at its group's level, no click at the start or end,
-silence trimmed, a fitting length, loops joining without a bump or a
+no silence in front over 10 ms, versions of one thing equally loud,
+quiet things under loud ones, no two sounds of a group nearly the same,
+a fitting length, loops joining without a bump or a
 level step, takes that really differ, the same seed giving the same
 sound, the knobs doing what they say, every WAV reading back as the
 manifest says, and every name in `fits` really existing in the export
@@ -460,6 +466,30 @@ The loops are stereo; the single sounds are mono.
 | `place_owl` | 3 | An owl at night: soft hollow hoots. |
 | `place_crow` | 3 | A crow: two or three hoarse caws. |
 | `place_wolf_howl` | 3 | A wolf howling far away: the note climbing, holding and falling. |
+| `place_storm_loop` | 1 | A storm: hard rain, wind howling through it and thunder rolling far off. |
+| `place_rain_leaves_loop` | 1 | Rain among trees: it lands on the leaves first, then drips off them in big slow drops. |
+| `place_snow_loop` | 1 | Snow falling: everything hushed, soft air and flakes just touching down. |
+| `place_blizzard_loop` | 1 | A blizzard: a hard cold wind that never lets go, hissing with driven snow. |
+| `place_mist_loop` | 1 | Fog or mist: thick still air, water dripping off things and a far-off bird, all dulled. |
+| `place_sandstorm_loop` | 1 | A sandstorm: a roaring dry wind and sand rattling against everything. |
+| `place_bubbles_loop` | 1 | Bubbles going up past you under water, some small, some fat. |
+| `place_harbour_loop` | 1 | A harbour: water slapping at the wall, gulls, a rope creaking and a ship's horn far out. |
+| `place_lapping_loop` | 1 | Still water by a bank: small waves lapping and something plopping in. |
+| `place_highway_loop` | 1 | A main road close by: car after car going past, near and far, and a lorry now and then. |
+| `place_garden_loop` | 1 | A garden on a warm day: leaves stirring, a few birds and a bee going past. |
+| `place_fairground_loop` | 1 | A fun park in the open air: people everywhere, whoops from the rides and their wheels clacking. |
+| `place_race_day_loop` | 1 | A race track between the races: engines going round far off and people waiting. |
+| `place_yard_loop` | 1 | A works yard: a crane's motor, metal set down far away, and air let go. |
+| `place_arcade_loop` | 1 | An arcade: machines zapping and blipping all round the hall over its hum. No tune. |
+| `place_office_loop` | 1 | An office: the air conditioning, keys being typed and a phone two rooms off. |
+| `place_home_loop` | 1 | At home by day: the street outside the window, a pipe, and someone moving about upstairs. |
+| `place_home_night_loop` | 1 | At home at night: the fridge humming, a clock in the next room and the house creaking. |
+| `place_hallway_loop` | 1 | A long hall or a stairwell: bare walls ringing with a door and steps on another floor. |
+| `place_shop_loop` | 1 | A small shop: the coolers humming, the till beeping and a trolley or a box being moved. |
+| `place_tin_shed_loop` | 1 | Inside a tin garage: the roof ticking and booming in the wind, a strip light and a drip. |
+| `place_computers_loop` | 1 | A room full of computers: fans, a hard disk chattering and a modem's relay. |
+| `place_control_room_loop` | 1 | A control room or a ship's deck: a wide electric hum that slowly turns, with soft pings. |
+| `place_ruins_loop` | 1 | Old ruins: wind through gaps in the stone, grit trickling down and a stone settling. |
 
 ### Skateboards and small rides (`board_*`)
 
@@ -765,6 +795,109 @@ the AdLib chip (`adlib`), a speech chip (`mouth`) or an old sound chip.
 | `thing_spray_*_loop` | Water thrown up by tyres (loop) | real, snes |
 | `step_ice_*` | A step on ice: a hard tap, a skid and a tiny crack | real, gameboy |
 | `step_slush_*` | A step in slush: wet, with a crunch under it | real, mouth |
+
+### Junkyard machine monsters (`scrap_<what>_<version>`)
+
+Monsters built from car parts and scrap. The versions of one thing are
+made in different ways, so each monster can have its own. `event` is the
+what, `version` the version; the levels are in `scrapLevel`
+(`lib/src/loudness.dart`). Heavier or lighter machine: the `size` knob.
+
+| name | takes | what |
+|---|---|---|
+| `scrap_creak_hinge` | 3 | Metal panels creaking and flexing as a scrap monster moves: a dry door hinge turning. |
+| `scrap_creak_sheet` | 2 | Metal panels creaking and flexing as a scrap monster moves: a big thin panel bending: its note bows down and back. |
+| `scrap_creak_groan` | 2 | Metal panels creaking and flexing as a scrap monster moves: a rusted frame taking the weight: a long low groan. |
+| `scrap_creak_ticking` | 3 | Metal panels creaking and flexing as a scrap monster moves: panels clicking past each other, tin popping in and out. |
+| `scrap_creak_bowed` | 1 | Metal panels creaking and flexing as a scrap monster moves: a wavetable of metal overtones sliding, like a bowed saw blade. |
+| `scrap_step_big_plate` | 3 | A heavy scrap monster's footstep (an ape of car parts): steel plate slapped down flat. |
+| `scrap_step_big_engine_block` | 3 | A heavy scrap monster's footstep (an ape of car parts): solid cast iron: a dead heavy knock and loose parts shaking on it. |
+| `scrap_step_big_tyre` | 3 | A heavy scrap monster's footstep (an ape of car parts): a foot shod in tyres: rubber thud, gravel, a squeak of tread. |
+| `scrap_step_big_girder` | 2 | A heavy scrap monster's footstep (an ape of car parts): a long steel beam set down: it rings right up the leg. |
+| `scrap_step_small_tin` | 4 | A light scrap monster's footstep (a dog of car parts): tin cans for paws: a light hollow tap. |
+| `scrap_step_small_spring` | 3 | A light scrap monster's footstep (a dog of car parts): spring legs: a tap and a small twang as it lifts. |
+| `scrap_step_small_claws` | 3 | A light scrap monster's footstep (a dog of car parts): bolt-ends for claws: three quick clicks and a scratch. |
+| `scrap_step_small_hubcap` | 3 | A light scrap monster's footstep (a dog of car parts): hubcaps for feet: a dish set down with a quick wobble. |
+| `scrap_growl_idle` | 2 | A machine monster growling low: a big worn engine idling rough, then leaning on it. |
+| `scrap_growl_gearbox` | 2 | A machine monster growling low: dry gears grinding against each other. |
+| `scrap_growl_fm` | 1 | A machine monster growling low: AdLib brass held far too low, so it snarls. |
+| `scrap_growl_motor` | 1 | A machine monster growling low: a wavetable motor straining in its casing. |
+| `scrap_roar_revs` | 2 | A machine monster roaring: the engine flung wide open, metal shaking with it. |
+| `scrap_roar_horns` | 1 | A machine monster roaring: car horns jammed on, bending down, with the engine under them. |
+| `scrap_roar_mower` | 2 | A machine monster roaring: a small two-stroke screaming: the little one's roar. |
+| `scrap_roar_steel` | 1 | A machine monster roaring: sheet steel torn open: a shriek over a deep body. |
+| `scrap_roar_c64` | 1 | A machine monster roaring: a Commodore 64 sync roar. |
+| `scrap_engine_dies_cough` | 2 | A machine monster's engine coughing and dying: it catches, coughs three times, and shudders still. |
+| `scrap_engine_dies_backfire` | 1 | A machine monster's engine coughing and dying: it races, backfires twice and drops dead. |
+| `scrap_engine_dies_steam` | 1 | A machine monster's engine coughing and dying: the pressure goes: a hiss sinking under a slowing knock. |
+| `scrap_engine_dies_power_down` | 1 | A machine monster's engine coughing and dying: a wavetable motor running down until it can't turn. |
+| `scrap_jaw_bonnet` | 2 | A jaw of metal snapping shut: a bonnet slammed on its catch. |
+| `scrap_jaw_trap` | 2 | A jaw of metal snapping shut: a spring trap: the twang, then teeth meeting. |
+| `scrap_jaw_press` | 2 | A jaw of metal snapping shut: a crusher's jaw: air, a crunch of tin and a dead stop. |
+| `scrap_jaw_shears` | 2 | A jaw of metal snapping shut: two blades scissoring shut: a rising scrape and a snick. |
+| `scrap_panel_hit_door` | 3 | A body panel hit: a car door punched: a dull boom with the window rattling in it. |
+| `scrap_panel_hit_bonnet` | 3 | A body panel hit: a wide thin panel: it booms, buckles and pops back. |
+| `scrap_panel_hit_barrel` | 3 | A body panel hit: an oil drum: hollow and round. |
+| `scrap_panel_hit_dent` | 3 | A body panel hit: a soft crunch: the panel gives and stays bent. |
+| `scrap_bolt_ping` | 3 | A bolt letting go: it shears with a ping that hangs in the air. |
+| `scrap_bolt_skitter` | 3 | A bolt letting go: it drops and skips away across the ground. |
+| `scrap_bolt_ricochet` | 2 | A bolt letting go: it flies off past your ear, whining down. |
+| `scrap_bolt_rivets` | 2 | A bolt letting go: a row of rivets popping one after another. |
+| `scrap_door_drop_flat` | 2 | A car door dropping off: it lands flat: one great slap and the handle rattling. |
+| `scrap_door_drop_corner` | 2 | A car door dropping off: it lands on a corner, stands a moment and falls over. |
+| `scrap_door_drop_window` | 2 | A car door dropping off: it lands and its window goes. |
+| `scrap_bumper_drop_chrome` | 2 | A bumper falling off and clattering: an old steel one: it rings end to end as each end lands. |
+| `scrap_bumper_drop_plastic` | 2 | A bumper falling off and clattering: a plastic one: dull slaps, flapping flat. |
+| `scrap_bumper_drop_dragged` | 1 | A bumper falling off and clattering: one end still on, it scrapes along and lets go. |
+| `scrap_tyre_drop_bounce` | 2 | A tyre coming off, bouncing and rolling to a stop: bouncing high, then rolling off and flopping over. |
+| `scrap_tyre_drop_wheel` | 2 | A tyre coming off, bouncing and rolling to a stop: a whole wheel with its steel rim: heavy, ringing, few bounces. |
+| `scrap_tyre_drop_wobble` | 1 | A tyre coming off, bouncing and rolling to a stop: a bare tyre wobbling round on its side until it lies flat. |
+| `scrap_hubcap_chrome` | 2 | A hubcap spinning down on the ground: a bright steel one, faster and faster, then still. |
+| `scrap_hubcap_tin` | 2 | A hubcap spinning down on the ground: a thin cheap one: tinny and quick. |
+| `scrap_hubcap_heavy` | 1 | A hubcap spinning down on the ground: a lorry's: slow, deep, a long time settling. |
+| `scrap_hubcap_rolling` | 1 | A hubcap spinning down on the ground: it rolls away on its edge first, hits a stone and falls. |
+| `scrap_lamp_break_headlamp` | 2 | A glass lamp breaking: thick glass: a crack, a pop and heavy pieces. |
+| `scrap_lamp_break_bulb` | 2 | A glass lamp breaking: a bulb: a tiny vacuum pop and thin dust of glass. |
+| `scrap_lamp_break_spark` | 2 | A glass lamp breaking: it breaks still lit: glass, then the wires spitting. |
+| `scrap_spring_coil` | 2 | A spring letting go: a suspension coil: a deep wobbling boing. |
+| `scrap_spring_seat` | 2 | A spring letting go: a seat spring: small, bright, jittering. |
+| `scrap_spring_reverb` | 1 | A spring letting go: a long thin spring shaken: the zap runs up and down it. |
+| `scrap_spring_cartoon` | 1 | A spring letting go: a chip's boing, silly on purpose. |
+| `scrap_chain_shaken` | 3 | A chain rattling: shaken hard: a quick bright jangle. |
+| `scrap_chain_dropped` | 2 | A chain rattling: running out over an edge and piling up. |
+| `scrap_chain_heavy` | 2 | A chain rattling: a tow chain swinging: big slow links and its hook knocking. |
+| `scrap_dog_bark_cough` | 3 | The junkyard dog barking: its engine coughing once, hard. |
+| `scrap_dog_bark_horn` | 3 | The junkyard dog barking: a small car horn cut short: "bap!". |
+| `scrap_dog_bark_backfire` | 2 | The junkyard dog barking: a bang out of its exhaust tail, ringing down the pipe. |
+| `scrap_dog_bark_yap` | 2 | The junkyard dog barking: two quick high yaps off a mower's engine. |
+| `scrap_dog_bark_c64` | 1 | The junkyard dog barking: a Commodore 64 woof. |
+| `scrap_dog_growl_idle` | 2 | The junkyard dog growling low: a small engine idling so rough it nearly stalls. |
+| `scrap_dog_growl_exhaust` | 2 | The junkyard dog growling low: a loose exhaust pipe buzzing against its bracket. |
+| `scrap_dog_howl_revs` | 2 | The junkyard dog howling: its engine wound up and held, then let fall. |
+| `scrap_dog_howl_siren` | 2 | The junkyard dog howling: an old hand-cranked siren winding up and running down. |
+| `scrap_dog_howl_pipe` | 1 | The junkyard dog howling: wind drawn through its exhaust tail: hollow and lonely. |
+| `scrap_dog_howl_saw` | 1 | The junkyard dog howling: a wavetable of metal overtones bending up and away. |
+| `scrap_dog_run_spring` | 4 | The junkyard dog's paw at a run on concrete: spring legs landing hard and throwing it on. |
+| `scrap_dog_run_claws` | 4 | The junkyard dog's paw at a run on concrete: bolt-ends digging in and flicking grit. |
+| `scrap_dog_run_tyre` | 4 | The junkyard dog's paw at a run on concrete: pads cut from tyre: a quick thud and a scuff. |
+| `scrap_snake_hiss_valve` | 2 | The scrap snake hissing: air let out of a tyre by its valve: a thin hard jet. |
+| `scrap_snake_hiss_puncture` | 2 | The scrap snake hissing: a slit in the rubber: it flaps as the air rushes out. |
+| `scrap_snake_hiss_brakes` | 2 | The scrap snake hissing: a lorry's air brakes: a burst, then a long spit. |
+| `scrap_snake_hiss_nes` | 1 | The scrap snake hissing: an NES noise hiss. |
+| `scrap_snake_rattle_can` | 2 | The scrap snake shaking its rattle: nuts shaken in a tin can. |
+| `scrap_snake_rattle_spray` | 2 | The scrap snake shaking its rattle: the ball in a spray can: one hard bead, side to side. |
+| `scrap_snake_rattle_bolts` | 2 | The scrap snake shaking its rattle: big bolts in an oil can: slower, deeper. |
+| `scrap_snake_rattle_keys` | 2 | The scrap snake shaking its rattle: loose washers on a rod, fast as a real rattlesnake. |
+| `scrap_snake_strike_whip` | 2 | The scrap snake striking: the body whips out and tin jaws clap shut. |
+| `scrap_snake_strike_chain` | 2 | The scrap snake striking: its chain pulled dead tight, then the bite. |
+| `scrap_snake_strike_air` | 2 | The scrap snake striking: a shot of air throws it, rubber slaps home. |
+| `scrap_snake_strike_spring` | 2 | The scrap snake striking: a coil lets go and fangs of bolt meet. |
+| `scrap_snake_slither_rubber_loop` | 1 | The scrap snake sliding along (loop): tyre after tyre dragged over concrete. |
+| `scrap_snake_slither_chain_loop` | 1 | The scrap snake sliding along (loop): the chain through its middle, link by link over the ground. |
+| `scrap_snake_slither_plates_loop` | 1 | The scrap snake sliding along (loop): belly plates of number-plate tin ticking down one after another. |
+| `scrap_collapse_small_dog` | 2 | A small scrap monster falling to pieces: light tin parts: a clatter, a spring and a hubcap spinning down. |
+| `scrap_collapse_middle_machine` | 2 | A middle-sized scrap monster falling to pieces: the engine coughs out, a door and a bumper go, a wheel rolls away. |
+| `scrap_collapse_big_giant` | 2 | A huge scrap monster falling to pieces: a groan through the whole frame, then tons of it coming down in waves. |
 
 ## What fits our creators (`creator_sounds.json`)
 

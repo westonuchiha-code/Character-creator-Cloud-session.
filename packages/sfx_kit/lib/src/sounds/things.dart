@@ -10,6 +10,7 @@ import 'dart:typed_data';
 import '../album/drums.dart' as drums;
 import '../dsp.dart';
 import '../sound.dart';
+import '../loudness.dart';
 import 'common.dart';
 import 'designs.dart';
 import 'lab.dart';
@@ -33,7 +34,6 @@ class _Thing {
     this.chips = const {},
     this.loop = false,
     this.takes = 1,
-    this.level = 0,
     this.group = 'thing',
     this.broad = false,
   });
@@ -43,7 +43,7 @@ class _Thing {
   final List<N>? cartoon, adlib;
   final String patch;
   final String? word;
-  final double glide, hz, rate, level;
+  final double glide, hz, rate;
 
   /// Further versions by set name.
   final Map<String, _Make> chips;
@@ -542,8 +542,8 @@ final Map<String, _Thing> _things = {
       ),
     ]),
     chips: {'turntable': (k) => speed(Sig.fromList(drums.shaker()), k.f(0.6))},
-    word: 'pff kshh',
-    hz: 120,
+    word: 'tup hhhhh',
+    hz: 90,
     rate: 1.3,
   ),
   'clock_tick_loop': _Thing(
@@ -565,7 +565,6 @@ final Map<String, _Thing> _things = {
       ),
     ),
     loop: true,
-    level: -8,
     chips: {
       'nes': (k) => _round(
         k,
@@ -993,7 +992,6 @@ final Map<String, _Thing> _things = {
       ]),
     ),
     loop: true,
-    level: -5,
     chips: {'nes': _chipLoop('nes', 'noise', 2)},
   ),
   'water_cooler': _Thing(
@@ -1094,7 +1092,7 @@ final Map<String, _Thing> _things = {
         ], to: 0.1),
       ),
     },
-    word: 'tik psshh',
+    word: 'tik fsss',
     hz: 190,
     rate: 1.5,
   ),
@@ -1435,7 +1433,7 @@ final Map<String, _Thing> _things = {
     ]),
     cartoon: const [(0, 0, 0.04), (17, 0.04, 0.3)],
     glide: 220,
-    word: 'shhhunk',
+    word: 'eeeshunk',
     hz: 110,
     rate: 1.1,
   ),
@@ -2038,7 +2036,7 @@ final Map<String, _Thing> _things = {
         ),
       ),
     },
-    word: 'shush shush',
+    word: 'huff shuh huff',
     hz: 150,
     rate: 1.7,
   ),
@@ -2108,7 +2106,6 @@ final Map<String, _Thing> _things = {
       ]),
     ),
     loop: true,
-    level: -3,
     chips: {
       'nes': (k) => _round(
         k,
@@ -2161,7 +2158,7 @@ final Map<String, _Thing> _things = {
     cartoon: const [(-3, 0, 0.03), (12, 0.03, 0.16)],
     glide: 130,
     adlib: const [(3, 0, 0.05), (10, 0.05, 0.05), (15, 0.1, 0.16)],
-    word: 'swoosh',
+    word: 'fwoop',
     hz: 170,
     rate: 1.4,
   ),
@@ -2235,8 +2232,8 @@ final Map<String, _Thing> _things = {
     glide: 70,
     adlib: const [(-19, 0, 0.15), (-7, 0.16, 0.05), (-2, 0.23, 0.12)],
     patch: 'bass',
-    word: 'splat',
-    hz: 100,
+    word: 'bwak',
+    hz: 70,
     rate: 1.5,
   ),
 
@@ -2359,7 +2356,7 @@ final Map<String, _Thing> _things = {
       ]),
     ),
     loop: true,
-    chips: {'snes': _chipLoop('snes', 'noise', 16)},
+    chips: {'snes': _chipLoop('snes', 'noise', 4)},
   ),
 
   // ---------------------------------------------------------------- steps
@@ -2783,7 +2780,7 @@ final List<Sfx> thingSounds = [
         mono(make),
         variations: version == 'real' ? e.value.takes : 1,
         loop: e.value.loop,
-        level: e.value.level,
+        level: e.value.group == 'thing' ? thingLevel[e.key]! : 0,
         maxSeconds: 2.6,
         fits: e.value.fits,
         tags: {
