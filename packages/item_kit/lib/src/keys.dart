@@ -655,6 +655,8 @@ ItemModel buildKey(GameItemDesign d, FacetLook look) {
     hold: Vector3(0, k.bowY, 0),
     holdRadius: bowShape(k.bow).thick * k.rb / 2,
     bounds: (lo, hi),
+    // (Long and thin: corner to corner, its bow to the top right.)
+    icon: const IconView(yaw: 0.35, pitch: -0.1, roll: -math.pi / 4),
     carrier: d.part('keyExtra'),
     points: {'tip': Vector3.zero(), 'ring': Vector3(0, k.bowY, 0)},
     game: {

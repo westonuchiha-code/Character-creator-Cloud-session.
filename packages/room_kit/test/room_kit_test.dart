@@ -331,6 +331,7 @@ void main() {
             pondObjects.length -
             natureObjects.length -
             dungeonObjects.length -
+            dungeonWorkings.length -
             apartmentObjects.length -
             streetObjects.length -
             beachObjects.length -

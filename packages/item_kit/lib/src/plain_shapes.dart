@@ -385,8 +385,9 @@ void turned(
   // (Across and "front": for an upright axis X and Z; lying, Z or X and up.)
   final Vector3 e1, e2;
   if (d.y.abs() > 0.9) {
-    e1 = Vector3(1, 0, 0);
-    e2 = Vector3(0, 0, 1) * d.y.sign;
+    // (Square to the axis, however little it leans.)
+    e1 = (Vector3(1, 0, 0) - d * d.x).normalized();
+    e2 = e1.cross(d);
   } else {
     e2 = (Vector3(0, 1, 0) - d * d.y).normalized();
     e1 = e2.cross(d).normalized();
@@ -550,4 +551,68 @@ void orb(
     tex,
     sides: sides,
   );
+}
+
+/// The lump left when a block is cut by [planes] (each a direction out of
+/// it and how far from [middle] it lies): a closed solid of big flat
+/// broken faces, as rock breaks. [paint] gives each face its place on the
+/// page: asked for one [w] by [h] texels, told where each texel lies on
+/// the lump, so what is drawn runs on from face to face.
+void cutLump(
+  Facets f,
+  Vector3 middle,
+  List<(Vector3, double)> planes, {
+  required double texel,
+  required Tex Function(int w, int h, Vector3 Function(double u, double v) at)
+  paint,
+}) {
+  final ps = [for (final (n, d) in planes) (n.normalized(), d)];
+  for (var i = 0; i < ps.length; i++) {
+    final (n, d) = ps[i];
+    final a = (n.y.abs() > 0.9 ? v3(1, 0, 0) : v3(0, 1, 0))
+        .cross(n)
+        .normalized();
+    final b = n.cross(a);
+    const far = 10.0;
+    var poly = [
+      n * d - a * far - b * far,
+      n * d + a * far - b * far,
+      n * d + a * far + b * far,
+      n * d - a * far + b * far,
+    ];
+    for (var j = 0; j < ps.length && poly.length > 2; j++) {
+      if (j == i) continue;
+      final (m, e) = ps[j];
+      final out = <Vector3>[];
+      for (var k = 0; k < poly.length; k++) {
+        final p = poly[k], q = poly[(k + 1) % poly.length];
+        final sp = p.dot(m) - e, sq = q.dot(m) - e;
+        if (sp <= 0) out.add(p);
+        if ((sp < 0 && sq > 0) || (sp > 0 && sq < 0)) {
+          out.add(p + (q - p) * (sp / (sp - sq)));
+        }
+      }
+      poly = out;
+    }
+    if (poly.length < 3) continue;
+    var u0 = double.infinity, u1 = -double.infinity;
+    var w0 = double.infinity, w1 = -double.infinity;
+    for (final p in poly) {
+      u0 = math.min(u0, p.dot(a));
+      u1 = math.max(u1, p.dot(a));
+      w0 = math.min(w0, p.dot(b));
+      w1 = math.max(w1, p.dot(b));
+    }
+    if (u1 - u0 < 1e-5 || w1 - w0 < 1e-5) continue;
+    final tex = paint(
+      ((u1 - u0) / texel).ceil().clamp(4, 64),
+      ((w1 - w0) / texel).ceil().clamp(4, 64),
+      (u, v) =>
+          middle + n * d + a * (u0 + (u1 - u0) * u) + b * (w0 + (w1 - w0) * v),
+    );
+    f.face([for (final p in poly) middle + p], (p) {
+      final q = p - middle;
+      return tex.at((q.dot(a) - u0) / (u1 - u0), (q.dot(b) - w0) / (w1 - w0));
+    }, inside: middle);
+  }
 }

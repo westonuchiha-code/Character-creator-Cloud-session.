@@ -1801,9 +1801,17 @@ Each family has its own categories:
   - **Repairs & supplies:** Toolbox, Wrench, Repair kit (clear lids show
     the patches, glue and tool inside), Fuel can, Oil bottle, Oil can,
     Car battery, Battery cell, Box of bullets, Shotgun shell, Rifle round,
-    Ammo belt, Rocket. Brass and copper tarnish instead of rusting.
+    Ammo belt, Rocket, Flashlight (clear ones show the cells), Spray can
+    (its label is blank, for a game to print on). Brass and copper tarnish instead of rusting.
   - **Key items:** Folded map, Sealed letter, Photograph, ID card,
-    Keycard, Hand radio, Hand-held computer. The Photograph has one more
+    Keycard, Hand radio, Hand-held computer, Opened letter, Tied parcel,
+    Wanted notice, Rolled notice, Train ticket, Bus ticket, Mobile phone,
+    Flip phone (both with clear colourways), and five
+    things the Room Creator has too, the same models: Pager, Cassette
+    player, Disposable camera, Handheld game, Tall handheld game (each
+    with clear colourways). Both notices
+    have a **Picture** row for the face on them (Bandit, Punk, Long hair,
+    Beast, Robot, Nobody knows). The Photograph has one more
     row, **Picture** (City at dusk, Beach, Desert road, Two friends,
     House, Not developed); its colourways tone the picture (yellowed,
     sepia, cool). A game can put its own picture on an exported photo.
@@ -1811,8 +1819,10 @@ Each family has its own categories:
     inside.
   - **Scrap** (to collect or sell): Gear, Double gear, Pipe piece, Wire
     coil, Circuit board, Bent metal plate, Screws and bolts, Old piston,
-    Spark plug. Colourways are the metal or its paint (steel, brass,
-    rusty iron, machine colours); Wear adds rust, tarnish and chips.
+    Spark plug, Headlamp, Hubcap, Coil spring, Fan belt, Carburettor,
+    Dented blank plate. Colourways are the metal or its paint (steel,
+    brass, rusty iron, machine colours); the car parts come rusty,
+    cleaned and tuned. Wear adds rust, tarnish and chips.
   - **Monster drops** (what monsters leave behind): Fang, Claw, Bone,
     Rolled pelt, Bat wing, Slime in a jar, Slime jelly (a see-through
     blob), Spider silk, Venom sac, Shell plate, Stinger, Spore pouch,
@@ -1839,7 +1849,10 @@ again to write, swipe to turn. Each change can be undone.
 
 Saving: Asset Locker Presets (kind `item`). Export: `.glb` plus
 `<name>.item.json` (game data). **Make inventory icon** saves a small menu
-picture to the Locker's Pictures.
+picture to the Locker's Pictures. Every item has its own icon angle: long
+thin things (a wrench, a syringe, a key) lie corner to corner, flat ones
+(cards, maps, records) are seen face on, so they still read when a game
+draws them 32 pixels wide. The angle is in the exported game data too.
 
 Saved items can be placed in rooms (section 11).
 
@@ -3137,6 +3150,38 @@ pool for any floor or walkway) and a sewer channel (sewage between stone
 lips, a sill at each end: laid end to end down a tunnel). The metal,
 wood, cardboard and water on them are the owner's photo textures, not
 flat colours.
+
+Dungeon workings (Objects, **Dungeon** group too): 24 things a player uses
+or avoids in a dungeon. Each has its states (on Logic, **State**), given
+here in brackets:
+- **Switches**: a **Wall lever** and a **Floor lever** (off, on), a
+  **Pressure plate** (up, down) and a **Crystal switch** (off, on: its
+  crystal glows). Link them to what they work, like any switch.
+- **To push**: a **Push block** of stone and a **Push crate**, a metre each
+  way (no states).
+- **Ways through**: a **Portcullis** and a **Sliding stone door** (closed,
+  open), a **Cell door** (closed, open, locked), a **Floor hatch** with the
+  top of its ladder under the lid (closed, open), a **Wall ladder** (no
+  states), a **Moving platform** (low, high) and a **Cracked wall** (whole,
+  broken).
+- **Traps**: a **Spike floor** (up, down), a **Swinging blade** (still,
+  swinging), a **Dart slot** for a wall (ready, fired), a **Flame jet**
+  (off, on) and a **Crumbling tile** (whole, shaking, fallen).
+- **Fixtures**: a **Warp plate** (off, on: it glows), a **Wall torch** and a
+  **Brazier** (off, on, broken: the fire shows while on), a **Hanging cage**
+  for the ceiling (up, down), a **Chain winch** (stopped, turning) and an
+  **Item altar** (empty, holding; a small thing can stand on it).
+
+Each comes in four finishes, one for each kind of dungeon. Its **Look** (on
+Logic) swaps between **Original** (the cave's purple-grey rock and rusted
+iron), **Ruin finish** (sandstone and brass), **Sewer finish** (stained
+concrete and green painted iron) and **Factory finish** (concrete, scratched
+steel and hazard yellow). The export carries all four.
+
+The Room Creator shows a flame or a glow as the state has it, but not
+movement: a portcullis set to **Open** still stands shut in the picture and
+in the `.glb`. Its state is saved, and its gate is a part of its own with how
+far it moves, so the game opens it (EXPORTS.md, Dungeon workings).
 
 Rooms join by open passages; a ledge's stairs lead to the next level. In
 walk mode **Go in to ...**, **Go down to level 2** and **Go up to level 1**

@@ -10,6 +10,7 @@ import 'dart:math' as math;
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:engine3d/engine3d.dart';
 
+import 'carried.dart';
 import 'design.dart';
 import 'geometry.dart';
 import 'kit_build.dart';
@@ -17,10 +18,14 @@ import 'model.dart';
 import 'paint.dart';
 import 'plain_cures.dart';
 import 'plain_drops.dart';
+import 'plain_icons.dart';
 import 'plain_items.dart';
 import 'plain_materials.dart';
 import 'plain_keyitems.dart';
+import 'plain_junk.dart';
+import 'plain_papers.dart';
 import 'plain_scrap.dart';
+import 'plain_street.dart';
 import 'plain_supplies.dart';
 import 'plain_trinkets.dart';
 
@@ -90,7 +95,11 @@ final Map<String, PlainBuilder> _builders = {
   ...cureBuilders,
   ...supplyBuilders,
   ...keyItemBuilders,
+  ...paperBuilders,
+  ...carriedBuilders,
   ...scrapBuilders,
+  ...junkBuilders,
+  ...streetBuilders,
   ...dropBuilders,
   ...materialBuilders,
   ...trinketBuilders,
@@ -128,6 +137,7 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
     hold: b.hold ?? mid,
     holdRadius: b.holdRadius ?? math.min(size.x, size.z) / 2,
     bounds: (lo, hi),
+    icon: plainIcons[kind.id],
     points: {
       'top': Vector3(mid.x, hi.y, mid.z),
       'bottom': Vector3(mid.x, lo.y, mid.z),
@@ -141,6 +151,7 @@ ItemModel buildPlain(GameItemDesign d, FacetLook look) {
       'clear': way.clear,
       'wear': (wear * 100).round() / 100,
       'restsOn': kind.rests,
+      'quality': ?plainQuality[kind.id]?[way.id],
       // (Suggestions a game may ignore: prices and effects are its own.)
       'suggest': {
         'role': plainRoleOf(kind),

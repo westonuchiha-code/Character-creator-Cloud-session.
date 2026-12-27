@@ -108,6 +108,10 @@ ItemModel buildBox(GameItemDesign d, FacetLook look) {
     hold: Vector3(0, plan.h / 2, 0),
     holdRadius: math.min(plan.w, plan.d) / 2,
     bounds: (lo, hi),
+    // (A shut flat box is seen from above, not by its edge.)
+    icon: shut && hi.y - lo.y < 0.3 * math.max(hi.x - lo.x, hi.z - lo.z)
+        ? const IconView(yaw: 0.4, pitch: -0.85)
+        : null,
     points: {'front': front, 'top': topAt},
     game: {
       'type': plan.spec.id,

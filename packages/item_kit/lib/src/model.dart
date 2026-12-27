@@ -141,7 +141,11 @@ class ItemInfo {
     this.carrier = 'none',
     this.game = const {},
     this.points = const {},
+    this.icon,
   }) : spout = spout ?? hold;
+
+  /// Its own icon view (null: its whole-item shot's angle).
+  final IconView? icon;
 
   /// The family's own game data (JSON values).
   final Map<String, Object?> game;
@@ -183,6 +187,17 @@ class ItemShot {
   }
 }
 
+/// How an item is turned for its inventory icon, the angle it is told
+/// apart from at a glance: seen from [yaw] and [pitch] (0, 0: its front;
+/// a pitch of -pi/2: straight down on it), then turned [roll] on the
+/// picture, anticlockwise. A long thin thing lies corner to corner, so it
+/// is drawn as big as the square lets it; a flat one is seen face on.
+/// Radians.
+class IconView {
+  const IconView({this.yaw = 0, this.pitch = 0, this.roll = 0});
+  final double yaw, pitch, roll;
+}
+
 /// An item as plain data: pieces and one texture page.
 class ItemModel {
   ItemModel({
@@ -208,6 +223,13 @@ class ItemModel {
   final int pageSize;
   final ItemInfo info;
   final Map<String, ItemShot> shots;
+
+  /// How it is turned for its inventory icon: its own ([ItemInfo.icon]),
+  /// or its whole-item shot's angle.
+  IconView get iconView {
+    final s = shots['item'] ?? shots['full']!;
+    return info.icon ?? IconView(yaw: s.yaw, pitch: s.pitch);
+  }
 
   /// Where floaties may drift (null: none).
   final FloatRoom? room;

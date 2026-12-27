@@ -8,6 +8,7 @@ import 'dart:convert';
 import 'package:character_kit/facet.dart' show glbJson, glbMeshBox;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart';
+import 'package:item_kit/src/plain_icons.dart';
 
 GameItemDesign _of(PlainKind k, PlainWay w, [double? wear]) => ItemKit.repair(
   GameItemDesign(
@@ -91,6 +92,39 @@ void main() {
     }
   });
 
+  test('every kind has its own icon view, told to games; every other item '
+      'has one too', () {
+    expect(plainIcons.keys.toSet(), {for (final k in plainKinds) k.id});
+    void told(ItemModel m, String why) {
+      final v = m.iconView, j = itemGameJson(m)['iconView'] as Map;
+      for (final (key, x) in [
+        ('yaw', v.yaw),
+        ('pitch', v.pitch),
+        ('roll', v.roll),
+      ]) {
+        expect(j[key], closeTo(x, 1e-4), reason: '$why $key');
+        expect(x.abs(), lessThan(3.2), reason: '$why $key');
+      }
+      final extras = glbJson(exportItemGlb(m))!['extras'] as Map;
+      expect(extras['iconView'], j, reason: '$why: in the .glb');
+    }
+
+    for (final k in plainKinds) {
+      final m = buildItemModel(_of(k, k.ways.first));
+      expect(m.iconView, same(plainIcons[k.id]), reason: k.id);
+      told(m, k.id);
+      // (A flat thing is seen on its face, never by its edge.)
+      final (lo, hi) = m.info.bounds;
+      final size = hi - lo;
+      if (size.y < 0.2 * size.x && size.y < 0.2 * size.z) {
+        expect(m.iconView.pitch, lessThan(-0.75), reason: '${k.id} face on');
+      }
+    }
+    for (final f in itemFamilies.where((f) => f.ready)) {
+      told(buildItemModel(ItemKit.presetsOf(f.id).first), f.id);
+    }
+  });
+
   test('wear changes the picture, never the shape', () {
     for (final k in plainKinds) {
       final a = buildItemModel(_of(k, k.ways.first, 0));
@@ -145,6 +179,7 @@ void main() {
           expect(j['clear'], w.clear, reason: why);
           expect(j['wear'], 0.6, reason: why);
           expect(j['restsOn'], k.rests, reason: why);
+          expect(j['quality'], plainQuality[k.id]?[w.id], reason: why);
           expect(j['material'], k.material, reason: why);
           expect((j['hold'] as Map)['point'], hasLength(3), reason: why);
           expect(j['size'], hasLength(3), reason: why);
@@ -190,44 +225,127 @@ void main() {
     }
   });
 
-  test("the photograph's picture is chosen, exported and can be swapped", () {
-    final k = plainKind('photo')!;
-    final slot = ItemKit.slot('keyitemPicture')!;
-    final pages = <String>{};
-    for (final o in slot.options) {
-      final d = _of(
-        k,
-        k.ways.first,
-      ).copyWith(parts: {..._of(k, k.ways.first).parts, slot.id: o.id});
-      expect(ItemKit.validate(d), isEmpty, reason: o.id);
-      final m = buildItemModel(d);
-      pages.add(base64Encode(m.page.buffer.asUint8List()));
-      final glb = exportItemGlb(m);
-      final json = glbJson(glb)!;
-      final extras = json['extras'] as Map;
-      expect(extras['picture'], o.id);
-      // (Where the picture is on the texture, for a game's own picture:
-      // a square inside the page.)
-      final r = [for (final v in extras['pictureRect'] as List) v as num];
-      expect(r, hasLength(4));
-      expect(r.every((v) => v >= 0 && v <= 1), isTrue, reason: '$r');
-      expect(r[2] - r[0], closeTo(r[3] - r[1], 1e-6));
-      expect(r[2] - r[0], greaterThan(0.2));
-      expect(extras['pictureSize'], hasLength(2));
-      // (And the picture is a piece of its own in the file.)
-      final meshes = {
-        for (final n in json['meshes'] as List) (n as Map)['name'],
-      };
-      expect(meshes, containsAll(['item', 'picture']));
-      final side = jsonDecode(itemSidecar(m)) as Map;
-      final back = GameItemDesign.fromJson(side['design']);
-      expect(back.part(slot.id), o.id);
+  test('the flashlight, phones and spray can export their grip, points and '
+      'own pieces', () {
+    const want = {
+      'flashlight': ({'lens', 'switch'}, {'lens'}),
+      'sprayCan': ({'nozzle'}, {'label'}),
+      'barPhone': ({'ear', 'mouth', 'screen'}, <String>{}),
+      'flipPhone': ({'ear', 'mouth', 'screen', 'hinge'}, <String>{}),
+    };
+    for (final MapEntry(key: id, value: (points, meshes)) in want.entries) {
+      final k = plainKind(id)!;
+      for (final w in k.ways) {
+        final why = '$id ${w.id}';
+        final m = buildItemModel(_of(k, w));
+        final json = glbJson(exportItemGlb(m))!;
+        final nodes = {
+          for (final n in json['nodes'] as List) (n as Map)['name']: n,
+        };
+        expect(nodes.keys, containsAll({'grip', ...points}), reason: why);
+        final grip = nodes['grip']!['translation'] as List;
+        for (var a = 0; a < 3; a++) {
+          expect(grip[a], closeTo(m.info.hold[a], 1e-4), reason: why);
+        }
+        // (What a fist closes round: no thicker than a drinks can.)
+        final radius = (nodes['grip']!['extras'] as Map)['radius'] as num;
+        expect(radius, inInclusiveRange(0.015, 0.035), reason: why);
+        expect(
+          {for (final n in json['meshes'] as List) (n as Map)['name']},
+          containsAll(meshes),
+          reason: why,
+        );
+        // (Clear plastic shows what is modelled inside it.)
+        expect(m.pieces.any((p) => p.name == 'inside'), w.clear, reason: why);
+        final extras = json['extras'] as Map;
+        if (id == 'flashlight') {
+          expect((extras['beam'] as Map)['from'], 'lens', reason: why);
+        }
+        if (id == 'sprayCan') {
+          expect(extras['label'], 'blank', reason: why);
+          expect(extras['paint'], matches(RegExp(r'^#[0-9A-F]{6}$')));
+          final r = [for (final v in extras['labelRect'] as List) v as num];
+          expect(r, hasLength(4));
+          expect(r.every((v) => v >= 0 && v <= 1), isTrue, reason: why);
+          expect(r[2], greaterThan(r[0]));
+          expect(r[3], greaterThan(r[1]));
+          expect(extras['labelSize'], hasLength(2));
+        }
+      }
     }
-    expect(pages, hasLength(slot.options.length));
-    // (Only the photograph has a picture to pick.)
+  });
+
+  test('a junkyard part comes rusty, cleaned and tuned', () {
+    for (final MapEntry(key: id, value: ways) in plainQuality.entries) {
+      final k = plainKind(id)!;
+      expect(ways.values.toSet(), {'rusty', 'cleaned', 'tuned'}, reason: id);
+      expect({for (final w in k.ways) w.id}, containsAll(ways.keys));
+      expect(k.from, contains('machine'), reason: id);
+    }
+  });
+
+  test("a photograph's picture and a wanted notice's face are chosen, "
+      'exported and can be swapped', () {
+    final slot = ItemKit.slot('keyitemPicture')!;
+    // (Each kind with a picture: its choices, and the least of the page's
+    // width its picture takes.)
+    const kinds = {'photo': 0.2, 'wanted': 0.2, 'wantedRoll': 0.1};
+    final offered = <String>{};
+    for (final MapEntry(key: id, value: least) in kinds.entries) {
+      final k = plainKind(id)!, base = _of(k, k.ways.first);
+      final options = slot.optionsFor(base);
+      expect(options, hasLength(6), reason: id);
+      offered.addAll([for (final o in options) o.id]);
+      final pages = <String>{};
+      for (final o in options) {
+        final why = '$id ${o.id}';
+        final d = base.copyWith(parts: {...base.parts, slot.id: o.id});
+        expect(ItemKit.validate(d), isEmpty, reason: why);
+        final m = buildItemModel(d);
+        pages.add(base64Encode(m.page.buffer.asUint8List()));
+        final glb = exportItemGlb(m);
+        final json = glbJson(glb)!;
+        final extras = json['extras'] as Map;
+        expect(extras['picture'], o.id);
+        // (Where the picture is on the texture, for a game's own picture:
+        // a square inside the page.)
+        final r = [for (final v in extras['pictureRect'] as List) v as num];
+        expect(r, hasLength(4));
+        expect(r.every((v) => v >= 0 && v <= 1), isTrue, reason: '$why $r');
+        expect(r[2] - r[0], closeTo(r[3] - r[1], 1e-6));
+        expect(r[2] - r[0], greaterThan(least), reason: why);
+        // (And on a flat one the picture is a piece of its own in the file.)
+        final meshes = {
+          for (final n in json['meshes'] as List) (n as Map)['name'],
+        };
+        if (id == 'wantedRoll') {
+          expect(meshes, {'item'});
+        } else {
+          expect(extras['pictureSize'], hasLength(2));
+          expect(meshes, containsAll(['item', 'picture']));
+        }
+        final side = jsonDecode(itemSidecar(m)) as Map;
+        final back = GameItemDesign.fromJson(side['design']);
+        expect(back.part(slot.id), o.id);
+      }
+      expect(pages, hasLength(options.length), reason: id);
+    }
+    expect(offered, {for (final o in slot.options) o.id});
+    // (Another kind's picture is put right; only these have one to pick.)
+    final photo = _of(plainKind('photo')!, plainKind('photo')!.ways.first);
+    final turned = ItemKit.repair(
+      photo.copyWith(
+        parts: {
+          ...photo.parts,
+          'keyitemKind': 'wanted',
+          'keyitemPicture': 'beach',
+        },
+      ),
+    );
+    expect(turned.part(slot.id), 'bandit');
     for (final other in plainKindsOf('keyitem')) {
       final d = _of(other, other.ways.first);
-      expect(slot.when!(d), other.id == 'photo', reason: other.id);
+      expect(slot.when!(d), kinds.containsKey(other.id), reason: other.id);
     }
   });
 }

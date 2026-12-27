@@ -4018,6 +4018,7 @@ with `BLEND`), `inside` (what shows through it) and `liquid`.
 | `suggest` | suggestions a game may ignore (below): `role`, `rarity`, `rarityName`, `droppedBy` |
 | `hold`, `top`, `bottom`, `middle` | where a hand grips it (`point`, `radius`) and three points |
 | `bounds`, `size` | the item's real box, metres |
+| `iconView` | the angle its inventory icon is seen from (every item of every family has it): `{yaw, pitch, roll}` in radians. `yaw` 0 and `pitch` 0 look at its front (+Z), `pitch` -1.57 straight down on it; `roll` then turns the picture anticlockwise. Long thin things lie corner to corner and flat ones are seen face on, so they read at 32 pixels. To draw your own picture of the item the same way, put the camera there and fit the item to the square |
 
 **Suggestions (`suggest`).** Every plain item carries a plain hint for a
 game's item table; prices, effects and drop rates are the game's own.
@@ -4029,7 +4030,8 @@ kind), `rarityName` the same in words (`common`, `uncommon`, `rare`,
 leave it behind, by the `type` monsters export with (`bat`, `rat`,
 `slime`, `spider`, `scorpionCrab`, `mushroom`), and `dog`, `cat`, `bird`,
 `reptile`, `machine` for kinds still to come; empty for things no monster
-drops. Scrap is `droppedBy` `machine`.
+drops. Scrap is `droppedBy` `machine`, and so are the car battery and
+the oil can.
 
 A game picks the colourway and wear it wants by exporting that item (or
 building it from the sidecar's `design` with `item_kit`): `parts` holds
@@ -4067,8 +4069,10 @@ these.
 | `repairKit` | a flat case of patches, glue and a small tool | 15 x 9.5 x 3.6 cm | `orange`, `blue`; `clear`, `lime` (clear lid: the contents show) | |
 | `fuelCan` | a 20 litre can: pressed sides, three carry bars | 34 x 45 x 15 cm | `red`, `olive`, `yellow`, `blue` | `holds`: `fuel`, `litres`: 20; `spout`, `handle` |
 | `oilBottle` | a litre of motor oil, its neck to one side | 236 mm tall | `gold`, `red`, `teal`, `silver` | `holds`: `oil`, `litres`: 1; `spout` |
-| `oiler` | a thumb-pump oil can with a long spout | 181 mm tall | `copper`, `red`, `green`, `brass` | `holds`: `oil`; `spout` |
-| `carBattery` | a twelve-volt battery: two posts, six cell caps | 24 x 20 x 17 cm | `black`, `white`, `green`, `grape` | `volts`: 12; `plus`, `minus` (the posts) |
+| `oiler` | a thumb-pump oil can with a long spout | 181 mm tall | `copper`, `red`, `green`, `brass`, `rusty` | `holds`: `oil`; `spout` |
+| `flashlight` | a chunky flashlight, lying, its lens to +X | 178 mm long | `yellow`, `teal`, `clearIce`, `clearLime` (clear: its two cells and spring show) | `beam`: `from` (`lens`), `along`, `degrees`; `lens`, `switch`; the glass is a mesh of its own, `lens`, to light up |
+| `sprayCan` | a spray can, its cap off, the nozzle's hole to the front | 164 mm tall | `pink`, `lime`, `cyan`, `orange`, `violet` | `holds`: `paint`, `paint` (its colour, `#RRGGBB`); `nozzle`; `label`: `blank`, `labelRect`, `labelSize` (below) |
+| `carBattery` | a twelve-volt battery: two posts, six cell caps | 24 x 20 x 17 cm | `black`, `white`, `green`, `grape`, `rusty` | `volts`: 12; `plus`, `minus` (the posts) |
 | `cell` | a fat torch battery | 61 mm tall | `copper`, `volt`, `lime`, `pink` | `volts`: 1.5; `plus` |
 | `bulletBox` | a card box of rounds, its tray pulled out a little | 10 x 5 x 3.6 cm | `buff`, `green`, `black`, `blue` | `rounds`: 20 |
 | `shell` | one shotgun shell, standing | 61 mm tall | `red`, `green`, `blue`, `black` | `rounds`: 1; `primer` |
@@ -4092,6 +4096,52 @@ wrench, tool chests and fuel can as scenery; these are the ones to carry.
 | `keycard` | a chip card with a stripe and arrows | 86 x 54 mm | `white`, `black`, `red`; `ice`, `pink` (clear: aerial coil and chip inside) | `chip` |
 | `radio` | a hand radio: screen, speaker, talk key, knob, aerial | 21 cm tall with its aerial | `black`, `olive`, `rescue`; `ice`, `grape` (clear: board, speaker, cells inside) | `aerial`, `speaker`, `talkKey` |
 | `handheld` | a hand-held computer: screen, little keyboard, a pen down its side | 13 x 9 x 1.6 cm | `graphite`, `silver`; `atomic`, `lime` (clear: board and cells inside) | `screen`, `pen` |
+| `barPhone` | a mobile phone on its back, a stub of an aerial | 50 x 138 x 21 mm | `navy`, `mustard`, `clearGrape`, `clearAqua` (clear: board and battery) | `ear`, `mouth`, `screen` |
+| `flipPhone` | a flip phone, open: its keys flat, its lid leaning back | 48 mm wide, 82 mm tall | `silver`, `cherry`, `clearPink`, `clearIce` (clear: boards and battery) | `ear`, `mouth`, `screen`, `hinge` |
+| `letterOpen` | the envelope opened: its flap folded back with half the broken seal, the page drawn half out | 16 x 18 cm | `cream`, `airmail`, `pink`, `black` (the sealed `letter`'s own, so one can turn into the other) | `sealed`: false; `page` |
+| `parcel` | a parcel in paper, string both ways, a bow, a label and stamp | 16 x 12 x 9 cm | `kraft`, `gift` (stripes), `dots`, `red` | `wrapped`: true; `knot`, `label` |
+| `wanted` | a wanted notice pulled off a wall, its foot curling up: a face, WANTED and REWARD | 16 x 21 cm | `old`, `punk` (hot pink), `lime`, `blue` | `picture`, `pictureRect`, `pictureSize`; `pictureCentre` |
+| `wantedRoll` | the same notice rolled print side out, tied near each end | 16 x 5 cm | the same four | `rolled`: true; `picture`, `pictureRect` |
+| `trainTicket` | a stiff card with a bite clipped out of it, a train, a date stamp | 85 x 54 mm | `buff`, `pink`, `sky`, `night` | `ride`: `train`; `punched`: true |
+| `busTicket` | a strip torn off a roll, a bus, zones, a stub | 98 x 40 mm | `red`, `teal`, `violet`, `mustard` | `ride`: `bus` |
+
+There is no price, name or amount on any of them: those are the game's to
+say.
+
+**The Room Creator's pocket things.** Five of its objects are key items
+too, each the room object's own model (`roomObject` names it) in the
+object's own colourways, given what an item has: an icon view, a hand's
+hold, wear and a page of its own. Lay the object in a room and hand out
+the item for the same thing.
+
+| `kind` | What | Size | Colourways (`colourway`) | `roomObject` |
+|--------|------|------|--------------------------|--------------|
+| `pager` | a belt pager: screen, buttons, a clip | 64 x 49 x 26 mm | `original`, `hotPink`; `clearGrape`, `clearLime`, `clearSmoke` | `ctPager` |
+| `cassettePlayer` | the player alone, a tape in it (its cord and headphones stay in the room) | 12 x 9 x 3 cm | `original`, `yellowSport`; `clearIce`, `clearMelon` | `ctWalkman` |
+| `disposableCamera` | a card wrapper, a winding wheel, a flash | 11 x 6 x 4 cm | `original`, `tealPink`; `clearIce`, `clearMelon` | `ctDisposable` |
+| `handheldGame` | a wide handheld game, face up | 14 x 12 x 3 cm | `original`, `grapeTangerine`, `lagoonCoral`, `smokeRed`; `clearGrape` | `hhClassic` |
+| `tallHandheld` | an upright handheld game, face up | 10 x 15 x 3 cm | `original`, `tangerinePlum`, `limeNavy`, `cherryAqua`; `clearLime` | `hhTall` |
+
+**In the hand.** Put the item's `grip` on the character's `grip_R` or
+`grip_L`, scaled by that node's `gearScale`, the hand in its `claw` shape.
+Turns that suit the flashlight, phones and spray can (`grip_R`, whose +Z is
+the way a held blade points): the flashlight a quarter turn so its +X goes
+to +Z; the spray can so its +Y goes to +Z and its front to -Y; a phone so
+its top (-Z) goes to +Z and its keys (+Y) to +X, its back on the palm.
+
+**The spray can's label** is blank, for a game to print its own on: a mesh
+of its own (`label`) round the can. Draw over `labelRect` of the texture
+(`[left, top, right, bottom]`, 0..1), or give that mesh another material;
+`labelSize` is its width round the can and its height in metres. Its middle
+is at the front.
+
+**A wanted notice's face.** `parts.keyitemPicture` picks one of `bandit`,
+`punk`, `longHair`, `beast`, `robot`, `unknown` (a question mark), printed
+in the notice's own two inks. A game puts in its own face as it does its
+own photograph (next paragraph): `wanted` has the mesh `picture`, and both
+give `pictureRect`, the square to paint over on the texture. On
+`wantedRoll` the face goes round the roll, so there the texture is the
+only way.
 
 **The photograph's picture.** The design's `parts.keyitemPicture` picks
 one of `skyline`, `beach`, `road`, `friends`, `house`, `blank` (exported
@@ -4115,6 +4165,20 @@ texture. The border, back and wear stay as exported.
 | `bolts` | two bolts, a screw, a nut and a washer | 9 x 8 cm together | `zinc`, `brass`, `black`, `rusty` | `pieces`: 5 |
 | `piston` | an old piston, crown down, its rod up | 165 mm tall | `alu`, `oily`, `rusty`, `race` | `crown`, `bigEnd` |
 | `sparkPlug` | a spark plug, lying | 66 mm long | `white`, `rusty`, `pink`, `teal` | `tip`, `terminal` |
+| `headlamp` | a round headlamp, its wires cut; the rusty one cracked, the tuned one taped | 18 cm across | `rusty`, `cleaned`, `tuned` | `lens` |
+| `hubcap` | a domed hubcap lying face up, slots round it | 34 cm across | `rusty`, `cleaned`, `tuned` | |
+| `coilSpring` | a car's coil spring, standing: five turns, a painted stripe | 15 cm tall | `rusty`, `cleaned`, `tuned` | |
+| `fanBelt` | a toothed belt, lying as it hung on its three pulleys | 24 x 16 cm | `rusty` (cracked), `cleaned`, `tuned` | |
+| `carburettor` | its throat and flap in front, the fuel bowl under it, a lever and a fuel pipe | 12 cm tall | `rusty`, `cleaned`, `tuned` | `throat` |
+| `blankPlate` | a dented car plate with nothing on it: a border, bolt holes, bands of colour | 30 x 15 cm | `rusty`, `cleaned`, `tuned` | `blank`: true |
+
+**A car part's quality.** Eleven of these come `rusty`, `cleaned` and
+`tuned`, exported as `quality`, for a game that lets a player clean a
+drop up or tune it: the six car parts above by those colourways, and the
+gear (`rusty`, `steel`, `teal`), piston (`rusty`, `alu`, `race`), spark
+plug (`rusty`, `white`, `pink`), car battery (`rusty`, `white`, `grape`)
+and oil can (`rusty`, `copper`, `green`) by theirs. A colourway with no
+`quality` is only a colour.
 
 **Monster drops (`drop`)**
 
@@ -4129,10 +4193,10 @@ texture. The border, back and wear stay as exported.
 | `slimeBlob` | a see-through blob of jelly, its core and bubbles inside | 9 cm across | `green`, `blue`, `pink`, `gold` (all clear) | slime; 1; `core` |
 | `silk` | spider silk wound on a spool, an end let down | 46 mm tall | `white`, `moon`, `gold`, `widow` | spider; 2; `metres`: 30 |
 | `venom` | a full venom sac with its duct | 60 mm | `green`, `purple`, `amber`, `red` | spider, scorpionCrab, bat; 3; `holds`: `venom`; `duct` |
-| `shellPlate` | a domed plate of shell, a broken spike each side | 14 x 8 cm | `red`, `blue`, `sand`, `purple` | scorpionCrab; 2 |
+| `shellPlate` | a piece torn off a crab's or turtle's back: ribs fanning to a toothed rim, a rough thick break | 14 x 11 cm | `red`, `blue`, `sand`, `purple` | scorpionCrab; 2 |
 | `stinger` | a tail tip: a bulb and its hooked sting | 76 mm | `amber`, `black`, `red`, `toxic` | scorpionCrab; 3; `tip` |
 | `spore` | a tied spotted pouch, spores heaped in its mouth | 60 mm tall | `red`, `purple`, `teal`, `yellow` | mushroom; 2; `holds`: `spores` |
-| `feather` | a flight feather with its quill | 15 cm | `white`, `crow`, `fire`, `teal` | bird; 1; `quill` |
+| `feather` | a broad flight feather, split here and there, with its curved quill | 16 cm | `white`, `crow`, `fire`, `teal` | bird; 1; `quill` |
 | `scale` | one big scale, a keel down it | 54 x 68 mm | `green`, `blue`, `gold`, `holo` | reptile; 3 |
 | `eyeLens` | a machine's eye: a lens under glass in its housing, a cut cable | 53 mm across | `red`, `blue`, `green`, `amber` | machine; 3; `lens` |
 
@@ -4143,13 +4207,13 @@ are `valuable` (`use`: `sell`).
 
 | `kind` | What | Size | Colourways (`colourway`) | Rarity; its own keys and points |
 |--------|------|------|--------------------------|----------------------------------|
-| `ore` | a broken lump of rock, seams of metal in it, a chip beside it | 10 cm | `iron`, `copper`, `silver`, `gold`, `star` | 1 |
+| `ore` | a broken lump of rock, crooked veins of metal running round it and crystals grown from them, two chips beside it | 8 cm | `iron`, `copper`, `silver`, `gold`, `star` | 1 |
 | `ingot` | a poured bar, its mark and fineness sunk in the top | 100 x 46 x 24 mm | `iron`, `copper`, `silver`, `gold`, `star` | 2 |
 | `cloth` | a flat bolt of cloth in a paper band, its end pulled out | 17 x 11 cm | `stripe`, `check`, `denim`, `dots` | 1; `metres`: 5 |
 | `leather` | a hide rolled up and strapped, on its end | 12 cm tall | `tan`, `black`, `red`, `blue` | 2 |
 | `wood` | three logs bound with two ropes | 16 x 9 cm | `oak`, `birch`, `cherry`, `blue` | 1; `logs`: 3 |
 | `rope` | a rope coiled in a stack, its whipped end let down | 12 cm across | `hemp`, `climb`, `hazard`, `sea` | 1; `metres`: 20 |
-| `statuette` | a little idol with a big round head, on a plinth | 12 cm tall | `gold`, `jade`, `rose`, `onyx` | 4 |
+| `statuette` | a little idol sat cross-legged, hands on its knees, long ears and a rayed headdress, on a plinth | 11 cm tall | `gold`, `jade`, `rose`, `onyx` | 4 |
 | `goblet` | a stemmed cup, a band of gems, filled to the brim | 10 cm tall | `gold`, `silver`, `copper`, `black` | 3 |
 | `crown` | a band with five points, a gem under each | 11 cm across | `gold`, `silver`, `rose`, `black` | 5; `wornOn`: `head` |
 | `coinPouch` | a tied pouch, coins in its mouth, three fallen out | 11 cm | `brown`, `red`, `purple`, `green` | 2; `holds`: `coins` |
@@ -5916,6 +5980,9 @@ links both ways, walking, marks, the `.glb`) and
 `packages/room_kit/test/dungeon_objects_test.dart` (the dressing; rough and
 crumbled rooms: saved, closed, clear to walk, in the export).
 
+The things a player uses or avoids in a dungeon (levers, plates, gates,
+traps, torches; the same group) are in "Dungeon workings", below.
+
 ### A new dungeon from a number
 
 `seed` is the number the dungeon was made from. Each kind's own number
@@ -6430,6 +6497,181 @@ In Godot:
     func set_look(obj: Node3D, look: int) -> void:
         for n in obj.find_children("*_look_*", "", true, false):
             n.visible = n.get_meta("extras", {}).get("look", -1) == look
+
+### Dungeon workings
+
+The things a player uses or avoids in a dungeon: 24 objects, ids `dw...`,
+group `Dungeon` (room_kit's `dungeonWorkings`,
+`packages/room_kit/lib/src/dungeon_workings.dart`; checked by
+`packages/room_kit/test/dungeon_workings_test.dart`, which exports each one
+and reads its finishes, states and moving parts back). Each is an ordinary
+object in the room's `.glb`: `obj_<id>`, its type in `extras.object`, its
+`state` and `states`, its tags in `extras.logic`, everything in "Room object
+states" above. They can stand in any room, not only a dungeon.
+
+Mount `floor`: y = 0 is the floor, the object's middle over its node. `wall`:
+the node is at the foot of the wall, on its face, +Z out into the room.
+`ceiling`: the node is on the ceiling, the thing hangs down from it.
+Footprint is width x depth in cells of 0.5 m, before its `turn`.
+
+**The pieces.** The first state is the one a new one starts in, but for the
+flame jet, torch and brazier, which start `on`.
+
+| `object` | What it is | Mount | Cells | `states` | Moving node |
+|----------|------------|-------|-------|----------|-------------|
+| `dwWallLever` | Wall lever | wall | 1 x 1 | `off`, `on` | `<id>_lever` |
+| `dwFloorLever` | Floor lever | floor | 1 x 1 | `off`, `on` | `<id>_lever` |
+| `dwPlate` | Pressure plate | floor | 2 x 2 | `up`, `down` | `<id>_plate` |
+| `dwCrystalSwitch` | Crystal switch: its crystal glows while `on` | floor | 1 x 1 | `off`, `on` | none |
+| `dwPushBlock` | Push block, a metre cube of stone | floor | 2 x 2 | none | `<id>_block` |
+| `dwPushCrate` | Push crate, the same size | floor | 2 x 2 | none | `<id>_block` |
+| `dwPortcullis` | Portcullis in its stone frame | floor | 3 x 1 | `closed`, `open` | `<id>_gate` |
+| `dwCellDoor` | Barred cell door in its metal frame | floor | 3 x 1 | `closed`, `open`, `locked` | `<id>_door` |
+| `dwStoneDoor` | Sliding stone door in its frame | floor | 3 x 1 | `closed`, `open` | `<id>_slab` |
+| `dwHatch` | Floor hatch, a ladder's top under its lid | floor | 2 x 2 | `closed`, `open` | `<id>_lid` |
+| `dwLadder` | Wall ladder, 2.5 m | wall | 1 x 1 | none | none |
+| `dwPlatform` | Moving platform over its base | floor | 2 x 2 | `low`, `high` | `<id>_platform` |
+| `dwCrackedWall` | Cracked wall between two piers; `broken`, a gap with a low heap in it | floor | 3 x 1 | `whole`, `broken` | none: parts by state |
+| `dwSpikes` | Spike floor | floor | 2 x 2 | `up`, `down` | `<id>_spikes` |
+| `dwBlade` | Swinging blade on its frame | floor | 4 x 2 | `still`, `swinging` | `<id>_blade` |
+| `dwDartSlot` | Dart slot, three darts | wall | 1 x 1 | `ready`, `fired` | `<id>_darts` |
+| `dwFlameJet` | Flame jet: its flame shows while `on` | floor | 1 x 1 | `off`, `on` | none |
+| `dwCrumbleTile` | Crumbling tile in its rim | floor | 2 x 2 | `whole`, `shaking`, `fallen` | `<id>_tile` |
+| `dwWarpPlate` | Warp plate: its core and posts glow while `on` | floor | 2 x 2 | `off`, `on` | none |
+| `dwTorch` | Wall torch: its flame shows while `on` | wall | 1 x 1 | `off`, `on`, `broken` | none |
+| `dwBrazier` | Brazier: its fire shows while `on` | floor | 2 x 2 | `off`, `on`, `broken` | none |
+| `dwCage` | Hanging cage on its chain | ceiling | 2 x 2 | `up`, `down` | `<id>_cage` |
+| `dwWinch` | Chain winch | floor | 2 x 1 | `stopped`, `turning` | `<id>_drum` |
+| `dwAltar` | Item altar | floor | 2 x 2 | `empty`, `holding` | none |
+
+The ways through are 2.1 m high, as every door is, and 1 m wide (the broken
+wall 0.76 m at its narrowest). Every body fits as it comes (the tallest,
+`lean`, stands 1.86 m); one with height, legs and head all at their most is
+2.36 m and does not.
+
+**What moves, and how far.** A moving node is a child of `obj_<id>`, standing
+on its `pivot` (object space, metres). Its `extras`: `moves` (its name
+without the id), `pivot`, then `axis` and `openAngle` (radians) if it turns
+or `slide` (`[x, y, z]` metres) if it slides, each the whole travel, and
+`at`: where along that travel each state is (0 as built, 1 the whole
+travel).
+
+| `object` | `pivot` | Whole travel | `at` | Other keys |
+|----------|---------|--------------|------|------------|
+| `dwWallLever` | `[0, 1.2, 0.13]` | `openAngle` 1.9, `axis` x: the arm swings down | `off` 0, `on` 1 | |
+| `dwFloorLever` | `[0, 0.27, 0]` | `openAngle` 0.7, `axis` x: from leaning back to leaning forward (+Z) | `off` 0, `on` 1 | |
+| `dwPlate` | `[0, 0.016, 0]` | `slide` `[0, -0.04, 0]` | `up` 0, `down` 1 | |
+| `dwPushBlock`, `dwPushCrate` | `[0, 0, 0]` | `slide` `[0, 0, 1]`: one push | none | `pushed: true`, `step: 1` (metres a push), `any: 'x or z, either way'` |
+| `dwPortcullis` | `[0, 0, 0]` | `slide` `[0, 2.1, 0]`: up through its lintel, clear of the way | `closed` 0, `open` 1 | |
+| `dwCellDoor` | `[-0.5, 0, 0]` | `openAngle` -1.6, `axis` y: out toward +Z on its left hinges | `closed` 0, `open` 1, `locked` 0 | |
+| `dwStoneDoor` | `[0, 0, 0]` | `slide` `[0, -2.06, 0]`: down into the floor | `closed` 0, `open` 1 | |
+| `dwHatch` | `[0, 0.07, -0.36]` | `openAngle` -1.75, `axis` x: the lid's front edge lifts, up and over its back hinge | `closed` 0, `open` 1 | `climb: 'down'` |
+| `dwPlatform` | `[0, 0.2, 0]` | `slide` `[0, 2, 0]` | `low` 0, `high` 1 | `carries: true`, `any: 'a game may slide it any way'` |
+| `dwSpikes` | `[0, 0, 0]` | `slide` `[0, -0.5, 0]` | `up` 0, `down` 1 | `hazard: 'spikes'` |
+| `dwBlade` | `[0, 2.38, 0.22]` | `openAngle` 0.95, `axis` z: from hanging straight to one end of its swing | `still` 0, `swinging` 1 | `hazard: 'blade'`, `swings: 'both ways from the middle'` |
+| `dwDartSlot` | `[0, 1.2, 0.1]` | `slide` `[0, 0, 6]`: how far the darts fly, straight out | `ready` 0, `fired` 1 | `hazard: 'darts'` |
+| `dwCrumbleTile` | `[0, 0, 0]` | `slide` `[0, -3, 0]` | `whole` 0, `shaking` 0, `fallen` 1 | `hazard: 'fall'` |
+| `dwCage` | `[0, -0.04, 0]` | `slide` `[0, -0.9, 0]`: let down on its chain | `up` 0, `down` 1 | `holds: 'a prisoner or a prize'` |
+| `dwWinch` | `[0, 0.55, 0]` | `openAngle` 6.2832, `axis` x: one whole turn | `stopped` 0, `turning` 1 | `turns: 'on and on'` |
+
+**A moving part is in the file as built, whatever `state` the object is in.**
+The Room Creator does not move it either: a portcullis set to `open` says
+`state: 'open'` and its gate still stands shut. The game poses it, on
+loading the room too.
+
+**To drive one**: with `t` = `at[state]` (or anything from 0 to 1 on the way),
+the node turns by `openAngle` x `t` about `axis`, or stands at `pivot` +
+`slide` x `t`; both in the object's own space, about the pivot it already
+stands on. In Godot, beside `set_state` above:
+
+    func pose_part(part: Node3D, t: float) -> void:
+        var x: Dictionary = part.get_meta("extras", {})
+        if x.has("axis"):
+            var a: Array = x["axis"]
+            part.quaternion = Quaternion(Vector3(a[0], a[1], a[2]), x["openAngle"] * t)
+        if x.has("slide"):
+            var p: Array = x["pivot"]
+            var s: Array = x["slide"]
+            part.position = Vector3(p[0], p[1], p[2]) + Vector3(s[0], s[1], s[2]) * t
+
+    func pose_state(obj: Node3D, state: String) -> void:
+        for n in obj.find_children("*", "Node3D", true, false):
+            var at: Dictionary = n.get_meta("extras", {}).get("at", {})
+            if at.has(state):
+                pose_part(n, at[state])
+
+Those that are not simply 0 to 1:
+
+- The blade swings both ways: `t` goes from 1 to -1 and back while it is
+  `swinging`.
+- The winch's drum turns on and on: `t` keeps growing while it is `turning`.
+- A push block or crate goes `step` metres a push along x or z, either way,
+  from where it now is; it has no states and no `at`. Its `slide` is one of
+  the four pushes. Nothing of it stays behind: a game may move `obj_<id>`
+  itself instead.
+- The platform's `slide` is a lift of 2 m; a game may send it along any path.
+  Its base stays on the floor.
+- The dart slot's three darts are one node; pose it back to 0 to load it
+  again.
+- What slides down (the stone door, the spikes, the
+  tile) goes under y = 0: the floor hides it, but in a room above another
+  it shows below, so there hide the node once it is down.
+- The cracked wall does not move: its stretch is under `<id>_state_whole`, the
+  heap it leaves under `<id>_state_broken` (`shownIn`, as above), each with
+  its four finishes inside. The piers and the bits at its foot stay. The file
+  has no flying pieces, no `logic.breaks`, and it is not in
+  `extras.breakables` (those are what a car knocks down).
+- The hatch's shaft is a dark square at floor level, not a hole. `climb:
+  'down'` says that it leads down. The wall ladder has no extras of its own
+  for climbing: know it by its `object`.
+
+**The four finishes** are the object's looks: one shape, each in the stone,
+metal, trim and wood of one dungeon kind. All four are in every file, the
+ones not shown hidden.
+
+| Look | For | `switch.looks` name | `flags` | Nodes |
+|------|-----|---------------------|---------|-------|
+| 0 | `cave` | `original` | `{alt: false, look: 0}` | `<id>_look_0` |
+| 1 | `ruin` | `Ruin finish` | `{alt: true, look: 0}` | `<id>_look_1` |
+| 2 | `sewer` | `Sewer finish` | `{alt: false, look: 1}` | `<id>_look_2` |
+| 3 | `factory` | `Factory finish` | `{alt: false, look: 2}` | `<id>_look_3` |
+
+`switch.lookNow` is the one shown. There is more than one node of a name (the
+body's, one inside the moving part, one inside each state's node, one for what
+glows): show every
+`<id>_look_<n>` of the look wanted and hide the rest, as `set_look` above
+does. A flame is the same in all four, so it is under no look node.
+
+**Light and glow** follow the state rules above.
+
+- The flame jet, torch and brazier are lights (`logic.light`, points in object
+  space): the jet `glow` `[0, 0.9, 0]`, `colour` `#FF9A40`, `range` 5; the torch
+  `[0, 1.95, 0.3]`, `#FFA850`, 6; the brazier `[0, 1.3, 0]`, `#FFA850`, 7. Their
+  flame is under `<id>_state_on` (`shownIn: ['on']`), a still shape: a flicker
+  is the game's. `off` and `broken` look the same: no flame.
+- The crystal switch and the warp plate glow while `on` (`glowIn: ['on']`,
+  `<id>_glow` and `<id>_glow_off`). They are not lights: no `logic.light`.
+- The altar's square, the platform's two cores and the stone door's gem are
+  bright paint, not lights: they look the same in every state.
+
+**The rest of what they say**
+
+- Triggers (`logic.trigger`, `when: 'use'`): the two levers `kind: 'lever'`,
+  the pressure plate `'button'`, the crystal switch and the warp plate
+  `'switch'`. They work what they are linked to (`links`, see Room logic).
+  `toggle` steps a target between the first two of its `states`: `closed` and
+  `open` on a gate, `up` and `down` on the spikes, `whole` and `shaking` on
+  the tile.
+- The altar's `logic.surface.top` is 1.0: the thing it holds stands 1 m up, over
+  the object's middle. `empty` and `holding` change nothing in how it looks.
+- `shaking` on the crumbling tile has no pose of its own (`at` 0): the shake is
+  the game's.
+
+**The game decides** how fast anything moves, what a trap hurts and how much,
+what a switch opens, what may push a block and where it stops, when a tile
+shakes and falls and whether it comes back, what breaks the cracked wall, where
+a hatch, a ladder or a warp plate leads, and what blocks the way in each
+state.
 
 ### Fences that break
 

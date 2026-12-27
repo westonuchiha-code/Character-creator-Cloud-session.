@@ -111,7 +111,15 @@ Future<List<(String, List<(String, Uint8List, Uint8List)>)>> _check(
         // glow in, their `_off` copies in the others.
         final file = (await loadGltfModel(glb, name: 'f')).node;
         final copies = <String>{};
+        // (And the parts that show in some states only, by their
+        // `shownIn`: a torch's flame is not there while it is out.)
+        final stateParts = {
+          for (final n in (json['nodes'] as List).cast<Map>())
+            if ((n['extras'] as Map?)?['shownIn'] case final List shownIn)
+              n['name'] as String: shownIn.contains(state),
+        };
         void flip(Node n) {
+          if (stateParts[n.name] case final bool shows) n.visible = shows;
           if (names.contains(n.name)) n.visible = lit;
           if (n.name.endsWith('_off') &&
               names.contains(n.name.substring(0, n.name.length - 4))) {

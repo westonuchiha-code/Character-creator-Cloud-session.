@@ -766,7 +766,7 @@ void main() {
       ('mushroom', ['Eyeball Mushrooms', 'Turkey Tail']),
       ('cure', ['Pill bottle', 'First-aid kit']),
       ('supply', ['Toolbox', 'Repair kit (clear lid)']),
-      ('keyitem', ['Photograph', 'Hand radio (clear ice)']),
+      ('keyitem', ['Photograph', 'Wanted notice', 'Hand radio (clear ice)']),
       ('scrap', ['Gear', 'Old piston']),
       ('drop', ['Fang', 'Slime jelly']),
       ('material', ['Ore lump', 'Camera (clear grape)']),

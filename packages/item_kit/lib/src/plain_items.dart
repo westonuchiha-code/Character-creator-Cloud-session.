@@ -10,6 +10,7 @@ library;
 
 import 'design.dart';
 import 'plain_keyitems.dart' show photoPictures;
+import 'plain_papers.dart' show wantedPictures;
 import 'registry.dart';
 
 /// A colourway of a plain item: its colours in the kind's own order
@@ -506,39 +507,121 @@ const plainKinds = <PlainKind>[
     ]),
   ], note: 'A litre of motor oil, its neck to one side'),
   // c: can, spout and lever.
-  PlainKind('oiler', 'Oil can', 'supply', 'oil', 'metal', [
-    PlainWay('copper', 'Copper', [0xFFC8703A, 0xFFD9A93D]),
-    PlainWay('red', 'Red', [0xFFC8342E, _steel]),
-    PlainWay('green', 'Green', [0xFF2CA05A, 0xFFD9A93D]),
-    PlainWay('brass', 'Brass', [0xFFD9A93D, _steel]),
-  ], note: 'A thumb-pump oiler with a long spout'),
+  PlainKind(
+    'flashlight',
+    'Flashlight',
+    'supply',
+    'light',
+    'plastic',
+    [
+      PlainWay('yellow', 'Yellow and black', [
+        0xFFF2C81E,
+        0xFF2A2B31,
+        0xFFE0422E,
+        0xFFC8703A,
+      ]),
+      PlainWay('teal', 'Teal and orange', [
+        0xFF1FA39A,
+        0xFFFF7A1A,
+        0xFFF4EFE2,
+        0xFFC8703A,
+      ]),
+      PlainWay('clearIce', 'Clear ice', [
+        0xFF4FC3F7,
+        0xFF26345C,
+        0xFFFF5FA8,
+        0xFFC8703A,
+      ], clear: true),
+      PlainWay('clearLime', 'Clear lime', [
+        0xFFA8E61D,
+        0xFF5B2A8C,
+        0xFFFF7A1A,
+        0xFFD9486E,
+      ], clear: true),
+    ],
+    note: 'A chunky torch, lying: rubber ends, a thumb switch',
+    rests: 'side',
+  ),
+  PlainKind('sprayCan', 'Spray can', 'supply', 'paint', 'metal', [
+    PlainWay('pink', 'Hot pink', [
+      0xFFFF4FA0,
+      0xFFF4EFE2,
+      0xFF2A2B31,
+      0xFFC2C6CE,
+    ]),
+    PlainWay('lime', 'Lime', [0xFFA8E61D, 0xFFEDE6FA, 0xFF5B2A8C, 0xFFC2C6CE]),
+    PlainWay('cyan', 'Cyan', [0xFF28C4E8, 0xFFFFF3D0, 0xFFFF7A1A, 0xFFC2C6CE]),
+    PlainWay('orange', 'Orange', [
+      0xFFFF7A1A,
+      0xFFE4F7F2,
+      0xFF14756E,
+      0xFFC2C6CE,
+    ]),
+    PlainWay('violet', 'Violet', [
+      0xFF7A4FE0,
+      0xFFFDF6B8,
+      0xFFE0422E,
+      0xFFC2C6CE,
+    ]),
+  ], note: 'Its cap off; a blank label a game can print on'),
+  PlainKind(
+    'oiler',
+    'Oil can',
+    'supply',
+    'oil',
+    'metal',
+    [
+      PlainWay('copper', 'Copper', [0xFFC8703A, 0xFFD9A93D]),
+      PlainWay('red', 'Red', [0xFFC8342E, _steel]),
+      PlainWay('green', 'Green', [0xFF2CA05A, 0xFFD9A93D]),
+      PlainWay('brass', 'Brass', [0xFFD9A93D, _steel]),
+      PlainWay('rusty', 'Rusty, old lilac', [0xFF8E7AA8, 0xFF8A4A2C]),
+    ],
+    note: 'A thumb-pump oiler with a long spout',
+    from: ['machine'],
+  ),
   // c: case, top, label, print and cell caps.
-  PlainKind('carBattery', 'Car battery', 'supply', 'power', 'plastic', [
-    PlainWay('black', 'Black and red', [
-      0xFF2D2A33,
-      0xFFC8342E,
-      0xFFF2E26B,
-      0xFF2D2A33,
-    ]),
-    PlainWay('white', 'White and blue', [
-      0xFFE8E6DD,
-      0xFF2D5FA8,
-      0xFF2D5FA8,
-      _white,
-    ]),
-    PlainWay('green', 'Green and yellow', [
-      0xFF1E6E40,
-      0xFFF2C81E,
-      _white,
-      0xFF1E6E40,
-    ]),
-    PlainWay('grape', 'Grape and orange', [
-      0xFF4A2E8A,
-      0xFFFF7A1A,
-      0xFF2D2A33,
-      0xFFFF7A1A,
-    ]),
-  ], note: 'Twelve volts: two posts, six cell caps'),
+  PlainKind(
+    'carBattery',
+    'Car battery',
+    'supply',
+    'power',
+    'plastic',
+    [
+      PlainWay('black', 'Black and red', [
+        0xFF2D2A33,
+        0xFFC8342E,
+        0xFFF2E26B,
+        0xFF2D2A33,
+      ]),
+      PlainWay('white', 'White and blue', [
+        0xFFE8E6DD,
+        0xFF2D5FA8,
+        0xFF2D5FA8,
+        _white,
+      ]),
+      PlainWay('green', 'Green and yellow', [
+        0xFF1E6E40,
+        0xFFF2C81E,
+        _white,
+        0xFF1E6E40,
+      ]),
+      PlainWay('grape', 'Grape and orange', [
+        0xFF4A2E8A,
+        0xFFFF7A1A,
+        0xFF2D2A33,
+        0xFFFF7A1A,
+      ]),
+      PlainWay('rusty', 'Old, pink and rust', [
+        0xFFB87A84,
+        0xFF8A4A2C,
+        0xFFD8C8A0,
+        0xFF5A3426,
+      ]),
+    ],
+    note: 'Twelve volts: two posts, six cell caps',
+    from: ['machine'],
+  ),
   // c: wrap, top band, print.
   PlainKind('cell', 'Battery cell', 'supply', 'power', 'metal', [
     PlainWay('copper', 'Black and copper', [
@@ -854,6 +937,76 @@ const plainKinds = <PlainKind>[
   ], note: 'A walkie-talkie: talk key, knob, aerial'),
   // c: body, keys, dark, screen.
   PlainKind(
+    'barPhone',
+    'Mobile phone',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('navy', 'Navy and silver', [
+        0xFF2B3F7A,
+        0xFFC2C6CE,
+        0xFFF4EFE2,
+        0xFFA9D46A,
+      ]),
+      PlainWay('mustard', 'Mustard and plum', [
+        0xFFE0A62B,
+        0xFF4A2450,
+        0xFFF4EFE2,
+        0xFFFFB45A,
+      ]),
+      PlainWay('clearGrape', 'Clear grape', [
+        0xFF9A6CF0,
+        0xFF2A1F44,
+        0xFFA8E61D,
+        0xFFBFF2C8,
+      ], clear: true),
+      PlainWay('clearAqua', 'Clear aqua', [
+        0xFF39D0C8,
+        0xFF14424E,
+        0xFFFF7A5C,
+        0xFFBFF2C8,
+      ], clear: true),
+    ],
+    note: 'A bar phone on its back, a stub of an aerial',
+    rests: 'side',
+  ),
+  PlainKind(
+    'flipPhone',
+    'Flip phone',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('silver', 'Silver and blue', [
+        0xFFC6CBD6,
+        0xFF2C4A9A,
+        0xFFE8ECF4,
+        0xFF8FD8F0,
+      ]),
+      PlainWay('cherry', 'Cherry and cream', [
+        0xFFC8243E,
+        0xFFF4E6CC,
+        0xFFC8243E,
+        0xFFFFD27A,
+      ]),
+      PlainWay('clearPink', 'Clear pink', [
+        0xFFFF7AB8,
+        0xFF6A2350,
+        0xFFF4EFE2,
+        0xFFBFE8F2,
+      ], clear: true),
+      PlainWay('clearIce', 'Clear ice', [
+        0xFF6FCDF7,
+        0xFF26345C,
+        0xFFF2C81E,
+        0xFFBFF2C8,
+      ], clear: true),
+    ],
+    note: 'Open: its keys flat, its lid leaning back',
+    rests: 'side',
+  ),
+  PlainKind(
     'handheld',
     'Hand-held computer',
     'keyitem',
@@ -886,6 +1039,355 @@ const plainKinds = <PlainKind>[
       ], clear: true),
     ],
     note: 'Screen, little keyboard, a pen down its side',
+    rests: 'side',
+  ),
+  // c: paper, wax, ink, stripe.
+  PlainKind(
+    'letterOpen',
+    'Opened letter',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('cream', 'Cream, red wax', [
+        0xFFEFE4C4,
+        0xFFB3202E,
+        0xFF3A3340,
+        0xFF2D6BD9,
+      ]),
+      PlainWay('airmail', 'Airmail', [
+        0xFFF4F1E8,
+        0xFFE8304E,
+        0xFF26262B,
+        0xFF2D6BD9,
+      ]),
+      PlainWay('pink', 'Pink, gold wax', [
+        0xFFFFC6DC,
+        0xFFD9A93D,
+        0xFF8A2D6B,
+        0xFF7A5CFF,
+      ]),
+      PlainWay('black', 'Black, silver wax', [
+        0xFF24242C,
+        0xFFB9BEC6,
+        0xFFB9BEC6,
+        0xFFA8E61D,
+      ]),
+    ],
+    note: 'Its flap up, the seal broken, the page half out',
+    rests: 'side',
+  ),
+  // c: paper, string, label, pattern.
+  PlainKind(
+    'parcel',
+    'Tied parcel',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('kraft', 'Brown paper', [
+        0xFFC79A62,
+        0xFFF4EFE2,
+        0xFFF4EFE2,
+        0xFFE8304E,
+      ]),
+      PlainWay('gift', 'Teal stripes', [
+        0xFF1FA89A,
+        0xFFFFD23A,
+        0xFFF4EFE2,
+        0xFFF4EFE2,
+      ]),
+      PlainWay('dots', 'Purple dots', [
+        0xFF6A4BD0,
+        0xFFA8E61D,
+        0xFFF4EFE2,
+        0xFFFF8AC4,
+      ]),
+      PlainWay('red', 'Red, white string', [
+        0xFFD9432F,
+        0xFFF4EFE2,
+        0xFFFFF1C2,
+        0xFF2D6BD9,
+      ]),
+    ],
+    note: 'Wrapped in paper, string both ways, a bow and a label',
+    rests: 'side',
+  ),
+  // c: paper, ink, second colour, pin.
+  PlainKind(
+    'wanted',
+    'Wanted notice',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('old', 'Old paper, red', [
+        0xFFE6CF9A,
+        0xFF3A2418,
+        0xFFC8302A,
+        0xFF8A2A22,
+      ]),
+      PlainWay('punk', 'Hot pink', [
+        0xFFFF7CC0,
+        0xFF26182E,
+        0xFFFFF04A,
+        0xFF26262B,
+      ]),
+      PlainWay('lime', 'Lime and violet', [
+        0xFFCDEB5A,
+        0xFF2A1F5A,
+        0xFFE8304E,
+        0xFF2A1F5A,
+      ]),
+      PlainWay('blue', 'Blueprint', [
+        0xFF23408A,
+        0xFFEAF4FF,
+        0xFFFFC83A,
+        0xFFEAF4FF,
+      ]),
+    ],
+    note: 'Pulled off a wall; pick its face',
+    rests: 'side',
+  ),
+  // c: paper, ink, second colour, ribbon.
+  PlainKind(
+    'wantedRoll',
+    'Rolled notice',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('old', 'Old paper, red', [
+        0xFFE6CF9A,
+        0xFF3A2418,
+        0xFFC8302A,
+        0xFFC8302A,
+      ]),
+      PlainWay('punk', 'Hot pink', [
+        0xFFFF7CC0,
+        0xFF26182E,
+        0xFFFFF04A,
+        0xFF26262B,
+      ]),
+      PlainWay('lime', 'Lime and violet', [
+        0xFFCDEB5A,
+        0xFF2A1F5A,
+        0xFFE8304E,
+        0xFF5A3FC0,
+      ]),
+      PlainWay('blue', 'Blueprint', [
+        0xFF23408A,
+        0xFFEAF4FF,
+        0xFFFFC83A,
+        0xFFFFC83A,
+      ]),
+    ],
+    note: 'A wanted notice rolled print side out and tied',
+    rests: 'side',
+  ),
+  // c: card, ink, stripe, stamp.
+  PlainKind(
+    'trainTicket',
+    'Train ticket',
+    'keyitem',
+    'key',
+    'card',
+    [
+      PlainWay('buff', 'Buff and green', [
+        0xFFF2DFA8,
+        0xFF2A2A36,
+        0xFF1F9A6A,
+        0xFFC8302A,
+      ]),
+      PlainWay('pink', 'Pink and blue', [
+        0xFFFFC0D8,
+        0xFF2A2350,
+        0xFF2D6BD9,
+        0xFF7A2AC0,
+      ]),
+      PlainWay('sky', 'Sky and orange', [
+        0xFFBFE8F8,
+        0xFF1D2A4A,
+        0xFFFF7A1A,
+        0xFFC8302A,
+      ]),
+      PlainWay('night', 'Night and lime', [
+        0xFF2A2D48,
+        0xFFF4EFE2,
+        0xFF7AA81A,
+        0xFFFF7CC0,
+      ]),
+    ],
+    note: 'A stiff card, clipped by the guard',
+    rests: 'side',
+  ),
+  // c: paper, ink, stripe, second stripe.
+  PlainKind(
+    'busTicket',
+    'Bus ticket',
+    'keyitem',
+    'key',
+    'paper',
+    [
+      PlainWay('red', 'Red and yellow', [
+        0xFFF8F2E2,
+        0xFF26262B,
+        0xFFE8304E,
+        0xFFFFC83A,
+      ]),
+      PlainWay('teal', 'Teal and coral', [
+        0xFFF8F2E2,
+        0xFF1D2A4A,
+        0xFF1FA89A,
+        0xFFFF8A6A,
+      ]),
+      PlainWay('violet', 'Violet and lime', [
+        0xFFF0E8FF,
+        0xFF2A1F5A,
+        0xFF6A4BD0,
+        0xFFB4E61D,
+      ]),
+      PlainWay('mustard', 'Mustard and navy', [
+        0xFFFFF1C2,
+        0xFF1D2340,
+        0xFFE0A020,
+        0xFF6FB8FF,
+      ]),
+    ],
+    note: 'Torn off the roll, a stub at its end',
+    rests: 'side',
+  ),
+  // The Room Creator's own objects as items (carried.dart). c: body, trim,
+  // accent.
+  PlainKind('pager', 'Pager', 'keyitem', 'key', 'plastic', [
+    PlainWay('original', 'Original', [0xFF22A49C, 0xFF2E2C36, 0xFFF4C430]),
+    PlainWay('clearGrape', 'Clear grape', [
+      0xFFB48CF4,
+      0xFF2E2C36,
+      0xFF8CEC5C,
+    ], clear: true),
+    PlainWay('clearLime', 'Clear lime', [
+      0xFFB4EC6C,
+      0xFF26306E,
+      0xFFF04C92,
+    ], clear: true),
+    PlainWay('clearSmoke', 'Clear smoke', [
+      0xFF9A98A6,
+      0xFF1E1C24,
+      0xFFF4C430,
+    ], clear: true),
+    PlainWay('hotPink', 'Hot pink and black', [
+      0xFFF04C9C,
+      0xFF1E1C24,
+      0xFF40E0D0,
+    ]),
+  ], note: 'A belt pager: screen, buttons, a clip'),
+  PlainKind('cassettePlayer', 'Cassette player', 'keyitem', 'key', 'plastic', [
+    PlainWay('original', 'Original', [0xFF6C90C8, 0xFF2C2A34, 0xFFF07A1C]),
+    PlainWay('clearIce', 'Clear ice', [
+      0xFFD8E8F4,
+      0xFF2C2A34,
+      0xFFF07A1C,
+    ], clear: true),
+    PlainWay('clearMelon', 'Clear watermelon', [
+      0xFFF4889C,
+      0xFF2A8C44,
+      0xFF40D8C8,
+    ], clear: true),
+    PlainWay('yellowSport', 'Yellow and black', [
+      0xFFF4D020,
+      0xFF1E1C24,
+      0xFFE83C3C,
+    ]),
+  ], note: 'A tape behind its window, keys on top'),
+  PlainKind(
+    'disposableCamera',
+    'Disposable camera',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('original', 'Original', [0xFF2A2830, 0xFFF4C838, 0xFFC0C4CC]),
+      PlainWay('clearIce', 'Clear ice', [
+        0xFFD8E8F4,
+        0xFFF4C838,
+        0xFFC0C4CC,
+      ], clear: true),
+      PlainWay('clearMelon', 'Clear watermelon', [
+        0xFFF4889C,
+        0xFF5CC468,
+        0xFFC0C4CC,
+      ], clear: true),
+      PlainWay('tealPink', 'Teal and pink', [
+        0xFF1E9CA8,
+        0xFFF04C9C,
+        0xFFF4F0E4,
+      ]),
+    ],
+    note: 'A card wrapper, a winding wheel, a flash',
+  ),
+  PlainKind(
+    'handheldGame',
+    'Handheld game',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('original', 'Original', [0xFFD8303C, 0xFFF4C82C, 0xFFF0A81C]),
+      PlainWay('grapeTangerine', 'Grape and tangerine', [
+        0xFF5A3CC0,
+        0xFFF08A1E,
+        0xFF9CE03A,
+      ]),
+      PlainWay('lagoonCoral', 'Lagoon and coral', [
+        0xFF1EAEC8,
+        0xFFF0705A,
+        0xFFF4D838,
+      ]),
+      PlainWay('clearGrape', 'Clear grape, magenta buttons', [
+        0xFFB890F8,
+        0xFF6A2AA8,
+        0xFFF03C9C,
+      ], clear: true),
+      PlainWay('smokeRed', 'Smoke grey, red buttons', [
+        0xFF8E8C94,
+        0xFF3E3C46,
+        0xFFD8303A,
+      ]),
+    ],
+    note: 'A wide game, lying face up',
+    rests: 'side',
+  ),
+  PlainKind(
+    'tallHandheld',
+    'Tall handheld game',
+    'keyitem',
+    'key',
+    'plastic',
+    [
+      PlainWay('original', 'Original', [0xFF6CB4E8, 0xFFF0D440, 0xFFF04C92]),
+      PlainWay('tangerinePlum', 'Tangerine and plum', [
+        0xFFF0802C,
+        0xFF6A2A90,
+        0xFF38D0E8,
+      ]),
+      PlainWay('limeNavy', 'Lime and navy', [
+        0xFFA8E040,
+        0xFF26306E,
+        0xFFF04C4C,
+      ]),
+      PlainWay('cherryAqua', 'Cherry and aqua', [
+        0xFFD82A44,
+        0xFF3ED8D0,
+        0xFFF4E040,
+      ]),
+      PlainWay('clearLime', 'Clear lime, pink buttons', [
+        0xFFC4F084,
+        0xFF26306E,
+        0xFFF04C92,
+      ], clear: true),
+    ],
+    note: 'An upright game, lying face up',
     rests: 'side',
   ),
   // ----------------------------------------------------------- scrap
@@ -1063,6 +1565,181 @@ const plainKinds = <PlainKind>[
       PlainWay('teal', 'Teal', [0xFF2BB3A3, 0xFFF2C81E, 0xFF8A8D93]),
     ],
     note: 'An engine part, lying',
+    from: ['machine'],
+    rests: 'side',
+  ),
+  // Car parts, each rusty, cleaned and tuned (plain_junk.dart).
+  // c: bucket, rim, lens, bulb and tape.
+  PlainKind(
+    'headlamp',
+    'Headlamp',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, teal bucket', [
+        0xFF3E8E86,
+        0xFF8A4A2C,
+        0xFFD8C27A,
+        0xFFC8783A,
+      ]),
+      PlainWay('cleaned', 'Cleaned, coral bucket', [
+        0xFFF0705A,
+        0xFFD4D8E0,
+        0xFFBFE8F4,
+        0xFFFFE27A,
+      ]),
+      PlainWay('tuned', 'Tuned, taped yellow', [
+        0xFF5A2FB0,
+        0xFFFF4FA0,
+        0xFFFFD23A,
+        0xFFFFF6D0,
+      ]),
+    ],
+    note: 'Round, its wires cut; the rusty one cracked',
+    from: ['machine'],
+  ),
+  // c: metal, ring, middle.
+  PlainKind(
+    'hubcap',
+    'Hubcap',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, mint ring', [
+        0xFF8A5A44,
+        0xFF7CC8A8,
+        0xFF4E7E70,
+      ]),
+      PlainWay('cleaned', 'Cleaned, sky ring', [
+        0xFFC9CED6,
+        0xFF2FA8E0,
+        0xFFF4EFE2,
+      ]),
+      PlainWay('tuned', 'Tuned gold, violet ring', [
+        0xFFE2B33C,
+        0xFF7A35D0,
+        0xFF2A1F44,
+      ]),
+    ],
+    note: 'A domed cap, slots round it',
+    from: ['machine'],
+    rests: 'side',
+  ),
+  // c: paint, stripe, bare ends.
+  PlainKind(
+    'coilSpring',
+    'Coil spring',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, old blue', [
+        0xFF4A6E9C,
+        0xFFB8683A,
+        0xFF7A4A34,
+      ]),
+      PlainWay('cleaned', 'Cleaned, lemon', [
+        0xFFF2D838,
+        0xFF2A2A34,
+        0xFFB9BEC6,
+      ]),
+      PlainWay('tuned', 'Tuned, hot magenta', [
+        0xFFF0308C,
+        0xFF3AE0D0,
+        0xFFE2B33C,
+      ]),
+    ],
+    note: 'From under a car, five turns',
+    from: ['machine'],
+  ),
+  // c: rubber, print, inside.
+  PlainKind(
+    'fanBelt',
+    'Fan belt',
+    'scrap',
+    'scrap',
+    'rubber',
+    [
+      PlainWay('rusty', 'Cracked, faded green', [
+        0xFF4A5A48,
+        0xFFA8B88A,
+        0xFF2E3A2E,
+      ]),
+      PlainWay('cleaned', 'Cleaned, plum', [
+        0xFF4A2A5A,
+        0xFFF2C81E,
+        0xFF3A2048,
+      ]),
+      PlainWay('tuned', 'Tuned, electric blue', [
+        0xFF1E50E0,
+        0xFFFF8A1A,
+        0xFF14308A,
+      ]),
+    ],
+    note: 'As it hung on its three pulleys',
+    from: ['machine'],
+    rests: 'side',
+  ),
+  // c: body, bowl, brass, gasket.
+  PlainKind(
+    'carburettor',
+    'Carburettor',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, jade bowl', [
+        0xFF8A6A54,
+        0xFF4E9A7A,
+        0xFFB08A4A,
+        0xFF3A2A24,
+      ]),
+      PlainWay('cleaned', 'Cleaned, tangerine bowl', [
+        0xFFC4C8D4,
+        0xFFF5822A,
+        0xFFE0B048,
+        0xFF2A2A34,
+      ]),
+      PlainWay('tuned', 'Tuned, violet and lime', [
+        0xFF8A5AE0,
+        0xFFB4E61D,
+        0xFFF0C848,
+        0xFF26182E,
+      ]),
+    ],
+    note: 'Its throat in front, the fuel bowl under it',
+    from: ['machine'],
+  ),
+  // c: plate, border, stripe, second stripe.
+  PlainKind(
+    'blankPlate',
+    'Dented blank plate',
+    'scrap',
+    'scrap',
+    'metal',
+    [
+      PlainWay('rusty', 'Rusty, faded aqua', [
+        0xFF9CCFC4,
+        0xFF6A4030,
+        0xFFA8503A,
+        0xFF6E9A96,
+      ]),
+      PlainWay('cleaned', 'Cleaned, white and sunset', [
+        0xFFF4EFE2,
+        0xFF2A3A7A,
+        0xFFFF6A3A,
+        0xFFFFC83A,
+      ]),
+      PlainWay('tuned', 'Tuned, black and neon', [
+        0xFF26222E,
+        0xFFB4FF3A,
+        0xFFFF3EA5,
+        0xFF19D3F0,
+      ]),
+    ],
+    note: 'A car plate with nothing on it',
     from: ['machine'],
     rests: 'side',
   ),
@@ -1295,7 +1972,7 @@ const plainKinds = <PlainKind>[
         0xFFE8E0F4,
       ]),
     ],
-    note: 'A domed plate, a spike each side',
+    note: 'Torn off a big shell: ribs, a toothed rim, a rough break',
     rests: 'side',
     from: ['scorpionCrab'],
   ),
@@ -1370,7 +2047,7 @@ const plainKinds = <PlainKind>[
       PlainWay('fire', 'Red and yellow', [0xFFE8304E, 0xFFF2C81E, 0xFFFFF1B0]),
       PlainWay('teal', 'Teal and pink', [0xFF1FA89A, 0xFFFF5FB0, 0xFFF4EFE2]),
     ],
-    note: 'A flight feather with its quill',
+    note: 'A broad flight feather, split here and there, with its quill',
     rests: 'side',
     rarity: 1,
     from: ['bird'],
@@ -1446,7 +2123,7 @@ const plainKinds = <PlainKind>[
       PlainWay('gold', 'Gold ore', [0xFF5A4A6B, 0xFFF2C81E, 0xFFFFF6B0]),
       PlainWay('star', 'Star ore', [0xFF1E2238, 0xFF3FE0D0, 0xFFE8FFFF]),
     ],
-    note: 'A broken lump of rock, seams of metal in it',
+    note: 'A broken lump of rock, crooked veins and crystals of metal',
     role: 'material',
     rarity: 1,
   ),
@@ -1606,7 +2283,7 @@ const plainKinds = <PlainKind>[
       PlainWay('rose', 'Rose gold', [0xFFF0A088, 0xFF3FE0D0, 0xFFF4EFE2]),
       PlainWay('onyx', 'Onyx', [0xFF2A2A38, 0xFFB05CFF, 0xFFE8B830]),
     ],
-    note: 'A little seated idol with a big round head, on a plinth',
+    note: 'A little idol sat cross-legged, long ears, a rayed headdress',
     role: 'valuable',
     rarity: 4,
   ),
@@ -1887,7 +2564,7 @@ const plainKinds = <PlainKind>[
       PlainWay('rose', 'Rose gold', [0xFFF0A088, 0xFF26262B, 0xFFF2C81E]),
       PlainWay('ice', 'Diamond', [0xFFA8E8FF, 0xFF6A3FB8, 0xFFF4EFE2]),
     ],
-    note: 'An award disc: grooves, a light across them, its label',
+    note: 'An award disc: fine grooves, a wedge of light, its label',
     rests: 'side',
     role: 'valuable',
     rarity: 4,
@@ -2162,6 +2839,23 @@ PlainKind plainKindIn(GameItemDesign d) {
   return k != null && k.family == d.family ? k : plainKindsOf(d.family).first;
 }
 
+/// How good a car part is in a colourway: 'rusty', 'cleaned' or 'tuned'
+/// (exported as `quality`; the other colourways are only colours).
+const _qualities = {'rusty': 'rusty', 'cleaned': 'cleaned', 'tuned': 'tuned'};
+const Map<String, Map<String, String>> plainQuality = {
+  'headlamp': _qualities,
+  'hubcap': _qualities,
+  'coilSpring': _qualities,
+  'fanBelt': _qualities,
+  'carburettor': _qualities,
+  'blankPlate': _qualities,
+  'gear': {'rusty': 'rusty', 'steel': 'cleaned', 'teal': 'tuned'},
+  'piston': {'rusty': 'rusty', 'alu': 'cleaned', 'race': 'tuned'},
+  'sparkPlug': {'rusty': 'rusty', 'white': 'cleaned', 'pink': 'tuned'},
+  'carBattery': {'rusty': 'rusty', 'white': 'cleaned', 'grape': 'tuned'},
+  'oiler': {'rusty': 'rusty', 'copper': 'cleaned', 'green': 'tuned'},
+};
+
 /// [d]'s colourway (its kind's first if it names none).
 PlainWay plainWayIn(GameItemDesign d) {
   final k = plainKindIn(d);
@@ -2177,6 +2871,16 @@ double plainWearIn(GameItemDesign d) =>
     (d.sliders['${d.family}Wear'] ?? plainWearRest).clamp(0.0, 1.0);
 
 const plainWearRest = 0.35;
+
+/// The pictures of each kind that has one to pick.
+const _pictures = {
+  'photo': photoPictures,
+  'wanted': wantedPictures,
+  'wantedRoll': wantedPictures,
+};
+
+List<(String, String, String)> _picturesOf(String? kind) =>
+    _pictures[kind] ?? photoPictures;
 
 final List<ItemSlot> plainSlots = [
   for (final (fam, _, _) in plainFamilies) ...[
@@ -2210,17 +2914,19 @@ final List<ItemSlot> plainSlots = [
       },
     ),
   ],
-  // (The photograph's picture: a game can also put in its own.)
+  // (The photograph's picture and a wanted notice's face: a game can also
+  // put in its own.)
   ItemSlot(
     'keyitemPicture',
     'Picture',
     [
-      for (final (id, label, note) in photoPictures)
+      for (final (id, label, note) in [...photoPictures, ...wantedPictures])
         ItemOption(id, label, note: note),
     ],
     area: 'colour',
     family: 'keyitem',
-    when: (d) => d.parts['keyitemKind'] == 'photo',
+    when: (d) => _pictures.containsKey(d.parts['keyitemKind']),
+    allowed: (d) => [for (final p in _picturesOf(d.parts['keyitemKind'])) p.$1],
   ),
 ];
 
@@ -2247,7 +2953,7 @@ final List<GameItemDesign> plainPresets = [
       parts: {
         '${k.family}Kind': k.id,
         '${k.family}Way': '${k.id}.${k.ways.first.id}',
-        if (k.family == 'keyitem') 'keyitemPicture': photoPictures.first.$1,
+        if (k.family == 'keyitem') 'keyitemPicture': _picturesOf(k.id).first.$1,
       },
       sliders: {'${k.family}Wear': plainWearRest},
     ),
@@ -2259,7 +2965,8 @@ final List<GameItemDesign> plainPresets = [
           parts: {
             '${k.family}Kind': k.id,
             '${k.family}Way': '${k.id}.${w.id}',
-            if (k.family == 'keyitem') 'keyitemPicture': photoPictures.first.$1,
+            if (k.family == 'keyitem')
+              'keyitemPicture': _picturesOf(k.id).first.$1,
           },
           sliders: {'${k.family}Wear': plainWearRest},
         ),
