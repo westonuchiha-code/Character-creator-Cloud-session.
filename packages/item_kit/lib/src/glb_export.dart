@@ -35,6 +35,41 @@ final _linear = Uint16List.fromList([
 double _round(double v) => (v * 10000).round() / 10000;
 List<double> _v3(Vector3 v) => [_round(v.x), _round(v.y), _round(v.z)];
 
+/// How see-through [m]'s pieces of [surf] are in a file (1: solid): its
+/// own .glb's, and a room's that it stands in.
+double itemAlpha(ItemModel m, Surf surf) => switch (surf) {
+  Surf.solid => 1,
+  // (Frosted: by the cold, or the plastic itself.)
+  Surf.body =>
+    m.clearBody == null
+        ? 1
+        : (m.frosted || m.design.part('material') == 'frosted' ? 0.7 : 0.35),
+  Surf.liquid => switch (m.clarity) {
+    'clear' => 0.45,
+    'translucent' => 0.62,
+    'cloudy' => 0.88,
+    _ => 1,
+  },
+  Surf.smoke => 0.4,
+  Surf.gem => 0.35,
+};
+
+/// How the stage draws [m]'s see-through pieces of [surf] (engine3d's
+/// Clear), as their material's `extras.clear` says it (null: solid in a
+/// file).
+Map<String, Object?>? itemClearJson(ItemModel m, Surf surf) {
+  final look = itemAlpha(m, surf) < 1 ? itemClear(m, surf) : null;
+  return look == null
+      ? null
+      : {
+          'tint': look.tint,
+          'cover': look.cover,
+          'edge': look.edge,
+          'shine': look.shine,
+          if (look.glow) 'glow': true,
+        };
+}
+
 /// [m] as a .glb (pure: run it with `runInBackground`).
 Uint8List exportItemGlb(ItemModel m) {
   final data = BytesBuilder(copy: false);
@@ -85,20 +120,7 @@ Uint8List exportItemGlb(ItemModel m) {
   );
 
   // Materials by how a piece is drawn.
-  // (Frosted: by the cold, or the plastic itself.)
-  final frosted = m.frosted || m.design.part('material') == 'frosted';
-  final alphaOf = <Surf, double>{
-    Surf.solid: 1,
-    Surf.body: m.clearBody == null ? 1 : (frosted ? 0.7 : 0.35),
-    Surf.liquid: switch (m.clarity) {
-      'clear' => 0.45,
-      'translucent' => 0.62,
-      'cloudy' => 0.88,
-      _ => 1.0,
-    },
-    Surf.smoke: 0.4,
-    Surf.gem: 0.35,
-  };
+  final alphaOf = {for (final s in Surf.values) s: itemAlpha(m, s)};
   final cutout = m.seeThrough;
   final materials = [
     for (final s in Surf.values)
@@ -118,18 +140,8 @@ Uint8List exportItemGlb(ItemModel m) {
           'alphaCutoff': 0.5,
         },
         'doubleSided': s == Surf.smoke,
-        // (How the stage draws it: engine3d's Clear.)
-        if (alphaOf[s]! < 1 && m.pieces.any((p) => p.surf == s))
-          if (itemClear(m, s) case final look?)
-            'extras': {
-              'clear': {
-                'tint': look.tint,
-                'cover': look.cover,
-                'edge': look.edge,
-                'shine': look.shine,
-                if (look.glow) 'glow': true,
-              },
-            },
+        if (m.pieces.any((p) => p.surf == s))
+          if (itemClearJson(m, s) case final look?) 'extras': {'clear': look},
       },
   ];
 

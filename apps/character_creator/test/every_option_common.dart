@@ -90,13 +90,28 @@ GlbPrint printOfGlb(Uint8List glb, {bool pieces = false}) {
   );
 }
 
+/// What an export of several files is: each file's own print, by its name
+/// ([files]: a .glb's or a picture's bytes, by the name's ending).
+GlbPrint printOfFiles(Map<String, Uint8List> files) {
+  var drawn = 0, data = 0;
+  for (final MapEntry(key: name, value: bytes) in files.entries) {
+    final p = name.endsWith('.glb')
+        ? printOfGlb(bytes)
+        : (drawn: _hash(bytes), data: 0, pieces: const <int>[]);
+    drawn = _hash(utf8.encode('$name ${p.drawn}'), drawn);
+    data = _hash(utf8.encode('$name ${p.data}'), data);
+  }
+  return (drawn: drawn, data: data, pieces: const []);
+}
+
 /// Exports designs on a few isolates and keeps each file's [GlbPrint].
-/// [job]: a top-level function, a design's JSON to its .glb.
+/// [job]: a top-level function, a design's JSON to its .glb, or to all
+/// its files by name.
 class ExportBench {
   ExportBench(this.job, {int? workers})
     : workers =
           workers ?? math.max(1, math.min(4, Platform.numberOfProcessors));
-  final Uint8List Function(Map<String, Object?>) job;
+  final Object Function(Map<String, Object?>) job;
   final int workers;
   final _done = <String, Future<GlbPrint>>{};
   final _idle = <SendPort>[];
@@ -107,14 +122,19 @@ class ExportBench {
   /// How many files were written.
   int get files => _done.length;
 
-  static void _work((SendPort, Uint8List Function(Map<String, Object?>)) a) {
+  static void _work((SendPort, Object Function(Map<String, Object?>)) a) {
     final jobs = ReceivePort();
     a.$1.send(jobs.sendPort);
     jobs.listen((m) {
       final (Map<String, Object?> design, bool pieces, SendPort back) =
           m as (Map<String, Object?>, bool, SendPort);
       try {
-        back.send(printOfGlb(a.$2(design), pieces: pieces));
+        final made = a.$2(design);
+        back.send(
+          made is Map<String, Uint8List>
+              ? printOfFiles(made)
+              : printOfGlb(made as Uint8List, pieces: pieces),
+        );
       } catch (e, s) {
         back.send('$e\n$s');
       }
@@ -247,22 +267,31 @@ abstract class EveryOption<D> {
 
   /// The choices [row] offers on [d]: a name, and the design each makes
   /// (null: it cannot be made here).
-  List<(String, FutureOr<D?> Function())> _variants(
+  List<(String, FutureOr<D?> Function())> variants(
     int page,
     D d,
     PageRow row,
     String id,
   ) {
     // (Each on a page opened afresh: a row's closures change its page.)
-    D? made(void Function(PageRow row) change, {String? choice}) {
+    // ([already]: it is what the design has now.)
+    D? made(
+      void Function(PageRow row) change, {
+      String? choice,
+      bool? already,
+    }) {
       final p = open(page, d);
       PageRow? of(List<PageRow> rows) =>
           uniqueRows(rows).where((r) => rowKey(r) == id).firstOrNull;
       change(of(p.rows)!);
       final now = p.design();
       if (_key(now) == _key(d)) {
-        if (p.showed()) _views.add('$page/$id');
-        return now;
+        if (p.showed()) {
+          _views.add('$page/$id');
+          return now;
+        }
+        // (Turned down: not made here either.)
+        return already == false ? null : now;
       }
       // (Put right to something else: not made here.)
       if (choice != null) {
@@ -288,6 +317,7 @@ abstract class EveryOption<D> {
                   : made(
                       (r) => (r as ChoiceRow).choices[i].pick(),
                       choice: c.label,
+                      already: row.kind == ChoiceKind.one ? c.selected : null,
                     ),
             ),
         ];
@@ -308,7 +338,13 @@ abstract class EveryOption<D> {
       case NumberRow():
         return [
           for (final (name, v) in [('low', row.min), ('high', row.max)])
-            (name, () => made((r) => (r as NumberRow).onChanged(v))),
+            (
+              name,
+              () => made(
+                (r) => (r as NumberRow).onChanged(v),
+                already: row.value == v,
+              ),
+            ),
         ];
       case SwitchRow():
         return [
@@ -326,7 +362,20 @@ abstract class EveryOption<D> {
     }
   }
 
-  String? _rule(Iterable<String> rules, String id, [String? choice]) {
+  /// The rule of [rules] for the row [id] (what it is [within] can stand
+  /// after it: 'colourway [sofa] = Mint'), or for its [choice].
+  String? _rule(
+    Iterable<String> rules,
+    String id, [
+    String? choice,
+    String within = '',
+  ]) {
+    if (within != '') {
+      final own = '$id [$within]';
+      for (final r in rules) {
+        if (r == own || (choice != null && r == '$own = $choice')) return r;
+      }
+    }
     for (final r in rules) {
       final hit = r.endsWith('*')
           ? id.startsWith(r.substring(0, r.length - 1))
@@ -372,6 +421,7 @@ abstract class EveryOption<D> {
     // (The rows side by side: the exports run on several isolates.)
     Future<void> row(String id, List<int> where) async {
       final first = states[where.first];
+      final kind = within(first, id);
       // (One choice only, and it is on wherever the row is shown so:
       // nothing to choose there.)
       if (where.every((i) {
@@ -386,7 +436,7 @@ abstract class EveryOption<D> {
         return;
       }
       final names = {
-        for (final (n, _) in _variants(
+        for (final (n, _) in variants(
           page,
           first,
           uniqueRows(open(page, first).rows).firstWhere((r) => rowKey(r) == id),
@@ -399,8 +449,12 @@ abstract class EveryOption<D> {
       final said = <String>{}; // (Different in the extras.)
       final made = <String>{}; // (Exported at least once.)
       final tied = <String, Set<String>>{};
-      final listed = {for (final n in names) n: ?_rule(dataOnly.keys, id, n)};
-      final lost = {for (final n in names) n: ?_rule(missing.keys, id, n)};
+      final listed = {
+        for (final n in names) n: ?_rule(dataOnly.keys, id, n, kind),
+      };
+      final lost = {
+        for (final n in names) n: ?_rule(missing.keys, id, n, kind),
+      };
       bool settled(String n) =>
           !undrawn.contains(n) || (listed.containsKey(n) && said.contains(n));
       var tries = 0;
@@ -418,7 +472,7 @@ abstract class EveryOption<D> {
         final at = uniqueRows(open(page, d).rows)
             .firstWhere((r) => rowKey(r) == id);
         final can = <String, D>{};
-        for (final (n, make) in _variants(page, d, at, id)) {
+        for (final (n, make) in variants(page, d, at, id)) {
           final fresh = left.any((x) => !made.contains(x));
           // (Those alike before: only against each other.)
           if (!fresh &&
@@ -480,7 +534,8 @@ abstract class EveryOption<D> {
         wrong.add('`previews` is out of date: $r changes the design');
       }
       for (final r in [...dataOnly.keys, ...missing.keys]) {
-        if (r.startsWith('$id = ') && !names.contains(r.split(' = ').last)) {
+        if ((r.startsWith('$id = ') || r.startsWith('$id [$kind] = ')) &&
+            !names.contains(r.split(' = ').last)) {
           outOfDate(
             r,
             'out of date: "$r" is listed, but there is no such choice',
@@ -488,7 +543,7 @@ abstract class EveryOption<D> {
         }
       }
       for (final n in names) {
-        final name = '$id = $n';
+        final name = '$id${kind == '' ? '' : ' [$kind]'} = $n';
         if (!made.contains(n)) {
           wrong.add('$name: no design found it can be chosen on');
         } else if (!undrawn.contains(n)) {
@@ -540,10 +595,12 @@ abstract class EveryOption<D> {
     for (final r in [...previews.keys, ...dataOnly.keys, ...missing.keys])
       if (![
         for (var p = 0; p < pages.length; p++)
-          for (final id in rowsOf(p))
+          for (final (id, offers) in shown[p].keys)
             r.endsWith('*')
                 ? id.startsWith(r.substring(0, r.length - 1))
-                : r == id || r.startsWith('$id = '),
+                : r == id ||
+                      r.startsWith('$id = ') ||
+                      r.startsWith('$id [${offers.split('|').first}]'),
       ].contains(true))
         r,
   ];

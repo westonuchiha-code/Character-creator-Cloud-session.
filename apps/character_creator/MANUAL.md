@@ -2172,7 +2172,9 @@ the road.
 has a second look, **Photo**: its leaves, needles, bark and stone use
 grain from the owner's own photos instead of the painted pattern (pick
 it with the look switch, like any object with two looks). The painted
-look stays the default. The ground list also has five photo grounds:
+look stays the default. Grass, reeds, ferns, tulips, daisies, sunflowers
+and flower spikes look the same in both. The ground list also has five
+photo grounds:
 **Park grass**, **Bare earth**, **Leaf litter**, **Stony gravel** and
 **Pavement slabs**, laid without a visible repeat like the others. Both
 are in the export.
