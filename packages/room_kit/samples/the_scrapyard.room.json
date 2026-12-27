@@ -1885,7 +1885,8 @@
           "top": "stock",
           "bubbles": "none",
           "rearDoors": "none",
-          "roofWindows": "none"
+          "roofWindows": "none",
+          "blood": "none"
         },
         "colors": {
           "paint": 4293424170,
@@ -2083,7 +2084,8 @@
           "top": "stock",
           "bubbles": "none",
           "rearDoors": "none",
-          "roofWindows": "none"
+          "roofWindows": "none",
+          "blood": "none"
         },
         "colors": {
           "paint": 4282034330,
@@ -2281,7 +2283,8 @@
           "top": "stock",
           "bubbles": "none",
           "rearDoors": "none",
-          "roofWindows": "none"
+          "roofWindows": "none",
+          "blood": "none"
         },
         "colors": {
           "paint": 4292890764,
@@ -2475,7 +2478,8 @@
           "top": "stock",
           "bubbles": "none",
           "rearDoors": "none",
-          "roofWindows": "none"
+          "roofWindows": "none",
+          "blood": "none"
         },
         "colors": {
           "paint": 4293977284,
@@ -2667,7 +2671,8 @@
           "top": "stock",
           "bubbles": "none",
           "rearDoors": "none",
-          "roofWindows": "none"
+          "roofWindows": "none",
+          "blood": "none"
         },
         "colors": {
           "paint": 4287286318,
@@ -2861,7 +2866,8 @@
           "top": "stock",
           "bubbles": "none",
           "rearDoors": "none",
-          "roofWindows": "none"
+          "roofWindows": "none",
+          "blood": "none"
         },
         "colors": {
           "paint": 4285155496,

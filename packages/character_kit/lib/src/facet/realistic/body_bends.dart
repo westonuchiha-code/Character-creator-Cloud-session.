@@ -1,7 +1,9 @@
 // The bending joints of a realistic body, the same as every character's
 // (`legBends`: at the hips, knees, ankles, shoulders and elbows, each
-// turned part of the way its limb turns): a bent knee or elbow stays
-// round, where plain skinning between two joints folds it flat. The body
+// turned part of the way its limb turns): a bent elbow or shoulder stays
+// round, where plain skinning between two joints folds it flat. The legs
+// keep plain skinning: on the bends a kneeling knee came to a point along
+// the floor, where the plain fold leaves it blunt. The body
 // is built on the 17 joints (body_shape.dart, ps2_shape.dart); its skin
 // is put onto these as it goes on the stage and into the file.
 import 'dart:math' as math;
@@ -14,6 +16,9 @@ import '../cloth.dart' show LegBend, legBendWeights, legBends;
 import '../mesh.dart' show facetJoints;
 import '../spec.dart';
 import 'body_glb.dart' show realisticBind;
+
+/// The legs' joints (thigh, shin and foot, both sides).
+const _legs = {11, 12, 13, 14, 15, 16};
 
 /// A skin's [joints] and [weights] (four of each to a point, numbers of
 /// the 17 joints) with the points that follow two joints of a limb put
@@ -28,6 +33,7 @@ import 'body_glb.dart' show realisticBind;
       for (var k = i; k < i + 4; k++)
         if (weights[k] > 0) (joints[k], weights[k]),
     ];
+    if (was.any((e) => _legs.contains(e.$1))) continue;
     final now = legBendWeights(was);
     if (identical(now, was)) continue;
     for (var k = 0; k < 4; k++) {

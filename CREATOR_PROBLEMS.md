@@ -263,3 +263,7 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-27 | The scrapyard's six wrecks were older than the cars they are made from | Main | Fixed on merge-next: written again | `room_car_test` says when to run `yard_wrecks_test` |
 | 12-27 | Blood read back from a car file was missing on the doors, bonnet and hatch: their panels' nodes had been renamed on another branch | Main | Fixed on merge-next | `blood_test` checks every bloody piece by name |
 | 12-27 | With the ankle bent hard, seven trouser and shoe pairs' hems measure 4 to 6 cm off the shoe (nothing seen in pictures) | Main | Held in `neck_ankle_fit_test` | |
+| 12-27 | Game-style bodies: a kneeling knee came to a point along the floor on the rounder joints (owner: it looked better before) | Owner | Fixed on merge-next: the legs keep plain skinning, the arms the rounder joints | Drawn from the exported files |
+| 12-27 | Indoor rooms' files said they had an outdoor sky (`extras.skyThings`), a slip when two branches were joined | Main | Fixed on merge-next | `sky_test` |
+| 12-27 | Battle page: with every spot of every kind asked for, a parked vehicle or the huge enemy can overlap a thing or a person in seven ready-made places (likely: a vehicle turns when enemies are added after it) | Main | Open: only when the place is filled up; `battle_space_test` fails for them | |
+| 12-27 | Drawing order in the Classic renderer: the vape window box, clear tubes and stand, and the junk heaps, are over the check's limit | Main | Open: `flush_test` | |
