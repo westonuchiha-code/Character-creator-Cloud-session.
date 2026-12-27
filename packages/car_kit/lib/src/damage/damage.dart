@@ -37,6 +37,7 @@ import '../parts/shell_cuts_build.dart' show isShellTopGear;
 import '../parts/service.dart' show RoofSign;
 import '../parts/theatre.dart' show Decor, SignTopper;
 import '../parts/shop_box.dart' show hasShopBox, isShopBoxPiece, shopBoxPart;
+import '../parts/derby.dart' show NumberBoard, isDerby;
 import '../parts/weapons.dart' show isWeapon, weaponDamageParts, weaponPartOf;
 import 'damage_shape.dart';
 
@@ -547,6 +548,7 @@ bool _onRoof(String name) =>
 /// Whether [d] has anything standing on its roof to damage.
 bool hasRoofParts(CarDesign d) =>
     hasRoofGear(d) ||
+    NumberBoard.of(d) != NumberBoard.none ||
     RoofRack.of(d) != RoofRack.none ||
     RoofSign.of(d) != RoofSign.none ||
     SignTopper.of(d) != SignTopper.none ||
@@ -2325,7 +2327,8 @@ class DamagePlan {
       n.startsWith('art.') ||
       n.startsWith('sign.') ||
       n.startsWith('decor.') ||
-      isWeapon(n);
+      isWeapon(n) ||
+      isDerby(n);
 
   /// Dirt and scorch in patches over [m]'s colours, more at each stage.
   void _grime(Mesh m, Vector3 at) {

@@ -1374,6 +1374,22 @@ Categories and pages:
   turns, tilts and spins, every rocket is its own piece, and the file
   says how far each can turn without hitting the car and where its shots
   come out.
+- **Derby**: parts for a banger race, on every body. A random car never
+  gets them; shuffle this page to get some.
+  **Bonnet stacks**: exhaust pipes standing up through the bonnet: **Two
+  stacks** (thick, bright), **Four pipes** in a row or **Eight pipes** in
+  two rows. Cars with the engine at the back have them on the lid over it;
+  on the Kei Truck and the Kei Van they come out of the nose and turn up.
+  They lift with the lid. The exported file says where each pipe ends, so
+  a game can put flames there.
+  **Roof number board**: the race number on a **Flat board**, an
+  **A-frame** or an **Octagon**, readable from both sides. The number and
+  its two colours are on the same page (the ones the painted number uses).
+  It needs the roof: take off what is in its place first.
+  **Bonnet chains**: heavy chain over the bonnet's two front **Corners**,
+  or **Corners and middle**. The exported file says they hold it shut.
+  A **Sprayed on** race number (rough, runny numerals done by hand) is
+  with the other race numbers.
 - **Body, Top & back**: what cuts into the car's shell, on every body.
   **Open top** takes the roof off above the windows behind the
   windscreen: the windscreen and its frame stay, the door windows

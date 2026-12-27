@@ -270,6 +270,11 @@ enum RaceNumber {
   shadowed(
     'Shadowed',
     'Big numerals in the number\'s colour, a drop shadow in the second',
+  ),
+  sprayed(
+    'Sprayed on',
+    'Big rough numerals sprayed on by hand in the number\'s colour over a '
+        'loose pass of the second, running where it is thick',
   );
 
   const RaceNumber(this.label, this.note);
@@ -1011,6 +1016,7 @@ Decal numberArt(
   RaceNumber style,
   String text, {
   List<int> colors = const [0xFFF2D640, 0xFF141418],
+  int tall = 27,
 }) {
   final black = arcadeNumerals(text);
   final w = black.w, h = black.h;
@@ -1054,6 +1060,8 @@ Decal numberArt(
       d.stamp(inked(ink), 1, 1);
       d.stamp(inked(ground), 0, 0);
       return d;
+    case RaceNumber.sprayed:
+      return sprayedNumerals(text, ground, ink, tall: tall);
     case RaceNumber.none:
       return Decal(1, 1);
     case RaceNumber.plain:
@@ -1079,6 +1087,145 @@ Decal numberArt(
       d.stamp(digits, (d.w - w) ~/ 2, (23 - h) ~/ 2);
       return d;
   }
+}
+
+/// Each numeral as a hand draws it with a can: strokes through points on
+/// a 10 by 18 field.
+const _sprayStrokes = {
+  '0': [
+    [
+      (5, 0),
+      (1, 3),
+      (0, 9),
+      (1, 15),
+      (5, 18),
+      (9, 15),
+      (10, 8),
+      (9, 3),
+      (4, 0),
+    ],
+  ],
+  '1': [
+    [(1, 4), (5, 0), (5, 18)],
+  ],
+  '2': [
+    [(0, 4), (3, 0), (8, 1), (9, 5), (6, 10), (0, 18), (10, 17)],
+  ],
+  '3': [
+    [
+      (0, 2),
+      (5, 0),
+      (9, 3),
+      (8, 7),
+      (4, 9),
+      (9, 11),
+      (9, 15),
+      (5, 18),
+      (0, 16),
+    ],
+  ],
+  '4': [
+    [(6, 0), (0, 11), (10, 11)],
+    [(7, 6), (7, 18)],
+  ],
+  '5': [
+    [(9, 0), (1, 0), (1, 8), (6, 7), (10, 11), (8, 16), (4, 18), (0, 16)],
+  ],
+  '6': [
+    [(8, 0), (2, 5), (0, 12), (3, 18), (8, 17), (10, 13), (7, 9), (1, 11)],
+  ],
+  '7': [
+    [(0, 1), (10, 0), (6, 8), (3, 18)],
+  ],
+  '8': [
+    [
+      (8, 2),
+      (4, 0),
+      (1, 3),
+      (3, 8),
+      (8, 11),
+      (9, 16),
+      (5, 18),
+      (1, 15),
+      (3, 10),
+      (8, 6),
+      (8, 2),
+    ],
+  ],
+  '9': [
+    [(9, 7), (4, 9), (0, 5), (3, 0), (8, 1), (9, 7), (7, 18)],
+  ],
+};
+
+/// [text]'s numerals sprayed on by hand: [paint] over a loose pass of
+/// [under], the can's mist as single texels round the edge, a few runs.
+Decal sprayedNumerals(String text, int paint, int under, {int tall = 27}) {
+  const m = 4;
+  final big = tall / 18, step = (15.5 * big).round(), thick = 1.25 * big;
+  final glyphs = [for (final c in text.split('')) ?_sprayStrokes[c]];
+  if (glyphs.isEmpty) return arcadeNumerals(text);
+  final d = Decal(
+    step * glyphs.length + 2 * m - (5 * big).round(),
+    tall + 2 * m + 5,
+  );
+  int hash(int x, int y) {
+    var h = (x * 73856093) ^ (y * 19349663) ^ 0x5bd1;
+    h = (h ^ (h >> 13)) * 1274126177;
+    return (h >> 16) & 255;
+  }
+
+  /// How far (texels) each texel is from the strokes.
+  double near(double x, double y) {
+    var best = 99.0;
+    for (final (g, strokes) in glyphs.indexed) {
+      // (No two alike: each a little higher, bigger or leant.)
+      final dy = const [0.0, 1.0, -0.6][g % 3], lean = g.isEven ? 0.06 : -0.05;
+      for (final s in strokes) {
+        for (var i = 0; i + 1 < s.length; i++) {
+          double px(int k) =>
+              m + g * step + big * (s[k].$1 - lean * (s[k].$2 - 9));
+          double py(int k) => m - 1 + dy + big * s[k].$2;
+          final ax = px(i),
+              ay = py(i),
+              bx = px(i + 1) - ax,
+              by = py(i + 1) - ay;
+          final t = (((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by))
+              .clamp(0.0, 1.0);
+          final ex = x - ax - bx * t, ey = y - ay - by * t;
+          best = math.min(best, math.sqrt(ex * ex + ey * ey));
+        }
+      }
+    }
+    return best;
+  }
+
+  void pass(int c, double ox, double oy, double r, double mist) {
+    for (var y = 0; y < d.h; y++) {
+      for (var x = 0; x < d.w; x++) {
+        final e = near(x - ox, y - oy) - r;
+        if (e <= 0 || (e < mist && hash(x, y) / 255 > 0.35 + 0.6 * e / mist)) {
+          d.px[y * d.w + x] = c;
+        }
+      }
+    }
+  }
+
+  pass(under, 1.8, 1.6, thick, 1.2);
+  pass(paint, 0, 0, thick, 2.2);
+  // Runs: from under a stroke's low edge, thinning to a bead.
+  for (final (g, _) in glyphs.indexed) {
+    for (final (dx, long) in const [(0.35, 8), (0.7, 5)]) {
+      final x = m + g * step + (10 * big * dx).round() + (g.isOdd ? 1 : 0);
+      var y = d.h - 1;
+      while (y > 0 && d.px[y * d.w + x] != paint) {
+        y--;
+      }
+      for (var i = 1; i <= long && y + i < d.h; i++) {
+        d.px[(y + i) * d.w + x] = paint;
+      }
+    }
+  }
+  return d;
 }
 
 /// Paints [spec]'s number and panel stickers on [page] at [spots].
@@ -1167,7 +1314,24 @@ void paintStickers(
       spec.numberText,
       colors: spec.numberColors,
     );
-    sides(art, spots.number);
+    if (spec.number == RaceNumber.sprayed) {
+      // (As big as the panel under the window takes, whatever the body.)
+      final (at, h) = spots.number;
+      final top = f.belt(at) - 0.02;
+      // (Over the front wheel, a cab-over's: down to its arch.)
+      final low = (at - fa).abs() < arch + 0.2
+          ? math.max(f.sill, arch * 1.9)
+          : f.sill;
+      final big = numberArt(
+        spec.number,
+        spec.numberText,
+        colors: spec.numberColors,
+        tall: ((top - low) * 0.78 / ty).floor().clamp(16, 30),
+      );
+      sides(big, (at, math.min(h, top - big.h * ty / 2)));
+    } else {
+      sides(art, spots.number);
+    }
     // On the top too: the bonnet (a body with none: the roof's front),
     // the roof.
     final roof = b.roofSpan;

@@ -69,7 +69,8 @@ import 'parts/work_load.dart';
 import 'parts/tyre_sparks.dart';
 import 'parts/tyres.dart';
 import 'parts/weapons.dart';
-import 'parts/weapons_build.dart' show weaponInto, weaponLimits;
+import 'parts/derby.dart';
+import 'parts/weapons_build.dart' show derbyInto, weaponInto, weaponLimits;
 import 'parts/wheels.dart';
 import 'seating.dart';
 import 'wheel_room.dart';
@@ -1031,6 +1032,20 @@ Uint8List exportCarGlb(
       // nodes (EXPORTS.md, Cars: Side parts).
       'sideParts': ?_sideParts(m),
       'roofParts': ?_roofParts(m),
+      // Derby parts: the stacks' mouths, the board, what the chains hold
+      // shut (EXPORTS.md, Cars: Derby parts).
+      if (!DerbySpec.of(m.design).isEmpty)
+        'derby': derbyGameData(
+          m.design,
+          m.derby,
+          nodes: [
+            for (final p in m.pieces)
+              if (isDerby(p.name)) p.name,
+          ],
+          at: _v3,
+          pivot: (id) => m.movers.firstWhere((v) => v.id == id).pivot,
+          into: (stem) => derbyInto(m, stem),
+        ),
       // The weapons on it: each one's joints, pivots, how far it turns
       // and tilts clear of the car, its muzzles, where its cases come out
       // and its rockets (EXPORTS.md, Cars: Weapons).

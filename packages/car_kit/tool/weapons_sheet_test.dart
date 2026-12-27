@@ -1,6 +1,8 @@
 // Review sheets of the weapons (parts/weapons.dart): every body a row, a
 // column each option.
 //   SLOT=roofWeapon (default) | bonnetWeapon | sideWeapon | weaponFinish.
+//     derby: every derby part (parts/derby.dart), a column each (CHAINS=three:
+//     the third chain on the damage sheet).
 //   VIEW=front (default) | back | side | top | close (nearer the weapon).
 //   DAMAGE=true: a column each stage, one weapon of each slot fitted.
 //   OPEN=true: every door and lid open.
@@ -169,8 +171,10 @@ void main() {
   const damage = bool.fromEnvironment('DAMAGE');
   const aim = int.fromEnvironment('AIM');
   const view = String.fromEnvironment('VIEW', defaultValue: 'front');
+  const text = String.fromEnvironment('NUMBER', defaultValue: '35');
   const only = String.fromEnvironment('BODIES');
   const slot = String.fromEnvironment('SLOT', defaultValue: RoofWeapon.slot);
+  const isDerbySheet = slot == 'derby';
   const topId = String.fromEnvironment('TOP');
   const finish = String.fromEnvironment('FINISH');
   CarDesign design(String b) {
@@ -180,6 +184,12 @@ void main() {
     var out = ways[i % ways.length].applyTo(d);
     for (final s in CarKit.weaponSlots) {
       out = out.withPart(s.id, s.start);
+    }
+    out = out.copyWith(texts: {...out.texts, 'number': text});
+    if (isDerbySheet) {
+      out = out.copyWith(
+        colors: {...out.colors, 'number1': 0xFFF2F0E8, 'number2': 0xFFB82A2A},
+      );
     }
     if (topId.isNotEmpty) out = out.withPart(CarTop.slot, topId);
     if (finish.isNotEmpty) out = out.withPart(WeaponFinish.slot, finish);
@@ -196,16 +206,41 @@ void main() {
       for (final b in carBodies)
         if (only.isEmpty || only.split(',').contains(b.id)) b,
     ];
-    final s = CarKit.weaponSlots.firstWhere((s) => s.id == slot);
+    final s = CarKit.slots.firstWhere(
+      (s) => s.id == (isDerbySheet ? BonnetStacks.slot : slot),
+    );
     // (Each column: what is fitted, the stage, its name.)
     const one = {
       RoofWeapon.slot: 'heavyGun',
       BonnetWeapon.slot: 'minigun',
       SideWeapon.slot: 'doorGuns',
     };
+    const derby = {
+      BonnetStacks.slot: 'two',
+      NumberBoard.slot: 'flat',
+      BonnetChains.slot: String.fromEnvironment(
+        'CHAINS',
+        defaultValue: 'corners',
+      ),
+      RaceNumber.slot: 'sprayed',
+    };
+    const rough = [
+      (BonnetStacks.slot, 'two'),
+      (BonnetStacks.slot, 'four'),
+      (BonnetStacks.slot, 'eight'),
+      (NumberBoard.slot, 'flat'),
+      (NumberBoard.slot, 'frame'),
+      (NumberBoard.slot, 'octagon'),
+      (BonnetChains.slot, 'corners'),
+      (BonnetChains.slot, 'three'),
+      (RaceNumber.slot, 'sprayed'),
+    ];
     final cols = <(Map<String, String>, DamageStage, String)>[
       if (damage)
-        for (final st in DamageStage.values) (one, st, st.label)
+        for (final st in DamageStage.values)
+          (isDerbySheet ? derby : one, st, st.label)
+      else if (isDerbySheet)
+        for (final (k, v) in rough) ({k: v}, DamageStage.good, v)
       else
         for (final o in s.options)
           if (o.id != 'none')
@@ -273,9 +308,22 @@ void main() {
                 '${lim[g]!.yaw.$1.toStringAsFixed(2)}..${lim[g]!.yaw.$2.toStringAsFixed(2)} '
                 'pitch ${lim[g]!.pitch.$1.toStringAsFixed(2)}..'
                 '${lim[g]!.pitch.$2.toStringAsFixed(2)} into ${weaponInto(m, g)}'].join('; ')} '
-          'built in $ms ms, triangles ${m.pieces.where((p) => isWeapon(p.name)).fold(0, (a, p) => a + p.mesh.triangleCount)}',
+          'built in $ms ms, triangles ${m.pieces.where((p) => isWeapon(p.name) || isDerby(p.name)).fold(0, (a, p) => a + p.mesh.triangleCount)}',
         );
-        final at = m.weapons.isEmpty
+        final part = [
+          for (final p in m.pieces)
+            if (isDerby(p.name)) p,
+        ];
+        final at = part.isNotEmpty
+            ? part.fold(Vector3.zero(), (a, p) {
+                    final q = p.mesh.bounds;
+                    return a +
+                        Vector3(q[0] + q[3], q[1] + q[4], q[2] + q[5]) / 2.0;
+                  }) /
+                  part.length.toDouble()
+            : isDerbySheet
+            ? Vector3(0.1, b.height * 0.35, b.width / 2)
+            : m.weapons.isEmpty
             ? Vector3(0, b.height * 0.45, 0)
             : m.weapons.fold(Vector3.zero(), (a, g) => a + g.pivots['yaw']!) /
                   m.weapons.length.toDouble();

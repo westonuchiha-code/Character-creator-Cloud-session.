@@ -25,6 +25,7 @@ import 'parts/kit.dart' show lampLidsId;
 import 'parts/service.dart';
 import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
+import 'parts/derby.dart' show DerbyFit;
 import 'parts/weapons.dart' show MountedWeapon;
 import 'parts/wheels.dart' show WheelSpec, tyreDrops, tyrePieceOf;
 import 'pose.dart';
@@ -290,6 +291,7 @@ class CarModel {
     required this.mounts,
     this.movers = const [],
     this.weapons = const [],
+    this.derby = DerbyFit.none,
     this.windows = const [],
     this.shownWith = const {},
     this.page,
@@ -371,6 +373,10 @@ class CarModel {
   /// The weapons on it (parts/weapons.dart), each with its joints,
   /// muzzles and limits.
   final List<MountedWeapon> weapons;
+
+  /// The derby parts on it (parts/derby.dart): pipe mouths, what is held
+  /// shut.
+  final DerbyFit derby;
 
   /// What opens (empty for a grey box).
   final List<CarMover> movers;

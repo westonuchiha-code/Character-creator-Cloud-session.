@@ -38,6 +38,7 @@ import 'parts/work_load.dart';
 import 'parts/lights_build.dart';
 import 'parts/service.dart';
 import 'parts/shell_cuts.dart';
+import 'parts/derby.dart';
 import 'parts/weapons.dart';
 import 'bodies/shell_lines.dart';
 import 'parts/wheels.dart';
@@ -268,6 +269,7 @@ abstract final class CarKit {
     CarArea('livery', 'Livery and wear', 'full'),
     // (An area of their own: only a shuffle of the weapons fits one.)
     CarArea('weapons', 'Weapons', 'full'),
+    CarArea('derby', 'Derby', 'full'),
   ];
 
   static final List<CarSlot> slots = [
@@ -315,6 +317,7 @@ abstract final class CarKit {
     bulletSlot,
     ...insideSlots,
     ...weaponSlots,
+    ...derbySlots,
   ];
 
   /// What cuts into the shell (parts/shell_cuts.dart): on every body,
@@ -881,6 +884,55 @@ abstract final class CarKit {
         area: 'livery',
         keep: true,
       ),
+  ];
+
+  /// Derby parts (parts/derby.dart): on every body, kept by a shuffle of
+  /// everything.
+  static final derbySlots = [
+    CarSlot(
+      BonnetStacks.slot,
+      'Bonnet stacks',
+      [
+        for (final v in BonnetStacks.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            combo: v == BonnetStacks.none ? null : stacksCombo,
+          ),
+      ],
+      area: 'derby',
+      keep: true,
+    ),
+    CarSlot(
+      NumberBoard.slot,
+      'Roof number board',
+      [
+        for (final v in NumberBoard.values)
+          CarOption(
+            v.name,
+            v.label,
+            note: v.note,
+            combo: v == NumberBoard.none
+                ? null
+                : (d) =>
+                      numberBoardCombo(d, scoopOnRoof: _scoopOnRoof(d)) ??
+                      _bedOnRoof(d),
+          ),
+      ],
+      area: 'derby',
+      keep: true,
+    ),
+    CarSlot(
+      BonnetChains.slot,
+      'Bonnet chains',
+      [
+        for (final v in BonnetChains.values)
+          CarOption(v.name, v.label, note: v.note),
+      ],
+      area: 'derby',
+      keep: true,
+    ),
   ];
 
   /// Weapons (parts/weapons.dart): on every body, kept by a shuffle of
