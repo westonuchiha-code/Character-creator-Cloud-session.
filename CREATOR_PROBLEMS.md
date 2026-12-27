@@ -241,3 +241,10 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-26 | The arm goes 62 to 237 mm into the head in the fire move (energyFire) | Old men and women | Being fixed there | Measure every energy move on every body |
 | 12-26 | Raised collars cut into the eyes on small heads | Skirt and cloth physics | Next there | Look at every collar on the smallest head |
 | 12-26 | Photo poses on the non-anime bodies: folded arms stand off the chest, the hand in the hair sits on top of the head, hands on hips tip off at the wrist | Main | Open, step 4 | Every new pose drawn on both kinds of body |
+| 12-27 | Room Creator: moving the cursor with an object bigger than the room crashed (`clampCursor`) | Exports session | Given to Bug check, 1eb7a61c on bug-check | Place every object in the smallest room |
+| 12-27 | Frosted plastic lost its see-through value in exported items (`itemAlpha`) | Exports session | Fixed on unstick-exports, not pushed yet | Read every see-through finish back from the file |
+| 12-27 | The Photo look does nothing on nine small plants (`nature_objects.dart`) | Exports session | Open | The every-option room test |
+| 12-27 | EXPORTS.md gave out-of-date limits for object and grid sizes | Exports session | Given to Bug check | Check the numbers in the guide against the code |
+| 12-27 | Cloth search picks settings that only just work (problem 32 in its list): a small change of pose breaks them | Skirt and cloth physics | Open there | Score the settings next to the best one as well |
+| 12-27 | Non-anime man: the chest was measured as wide as the ribs all the way up to the hood, so hands placed on his face were pushed off it | Main | Fixed on nonanime-ps2, tests running | Read the hands' place on the face back from the file |
+| 12-27 | Non-anime fists poked through the man's cuff and did not sit on the arm's end | Main | Fixed on nonanime-ps2, tests running | Every hand shape's first ring held against the arm's end |
