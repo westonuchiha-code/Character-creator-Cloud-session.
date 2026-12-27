@@ -295,7 +295,8 @@ void main() {
         expect(spec.outer.length, cut.torso.length);
         // The torso under it is still the tee's; the arms are the jacket's.
         expect(spec.topPart, teeBoxyOversized.id);
-        expect(spec.arm.map((r) => r.rx), cut.arm.map((r) => r.rx));
+        // (With the rings that keep the elbow round.)
+        expect(spec.arm.map((r) => r.rx), jointRings(cut.arm).map((r) => r.rx));
         // Everywhere the shell stands off the top (never inside it).
         final gap = 0.03 * form.unit;
         for (final r in spec.outer) {
