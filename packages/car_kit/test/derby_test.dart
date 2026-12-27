@@ -180,4 +180,28 @@ void main() {
       }
     }, timeout: Timeout.none);
   }
+
+  testWidgets('the chains come off while the bonnet is open', (tester) async {
+    await tester.runAsync(() async {
+      for (final body in ['hotHatch', 'keiTruck']) {
+        final car = await buildCar(
+          _with(body, {BonnetChains.slot: BonnetChains.corners.name}),
+        );
+        final chains = <Node>[];
+        void find(Node n) {
+          if (n.name.startsWith('derby.chains')) chains.add(n);
+          n.children.forEach(find);
+        }
+
+        find(car.root);
+        expect(chains, isNotEmpty, reason: body);
+        bool on() => chains.every((n) => n.visible);
+        expect(on(), isTrue, reason: body);
+        car.pose = const CarPose({'bonnet': 1});
+        expect(on(), body == 'keiTruck', reason: body);
+        car.pose = CarPose.shut;
+        expect(on(), isTrue, reason: body);
+      }
+    });
+  });
 }
