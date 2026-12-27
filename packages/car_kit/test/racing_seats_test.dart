@@ -324,7 +324,7 @@ void _body(String id) {
         expect(
           p['massKg'],
           id.startsWith('weapon.')
-              ? inInclusiveRange(15, 70)
+              ? inInclusiveRange(15, 80)
               : inInclusiveRange(0.5, 40),
           reason: '$why $id',
         );

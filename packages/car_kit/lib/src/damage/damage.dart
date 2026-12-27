@@ -732,10 +732,19 @@ class DamageSource {
           damagePartOf(p, body) != part &&
           !p.cabin)
         _box(p, 0.05),
-    // (A weapon's foot is bolted down: the panel under it holds.)
-    for (final p in pieces)
-      if (isWeapon(p.name) && p.name.endsWith('.base') && !isWeapon(part))
-        _box(p, 0.14),
+    // (A weapon's foot is bolted down: the panel under it holds. Only
+    // the car's own panels: what else is on a roof, under a gun's stand,
+    // is hit like any other.)
+    if (const {
+      'bonnet',
+      'panel',
+      'roof',
+      'shell',
+      'wing',
+      'door',
+    }.contains(part.split('.').first))
+      for (final p in pieces)
+        if (isWeapon(p.name) && p.name.endsWith('.base')) _box(p, 0.14),
   ];
 
   final _plans = <(String, int), DamagePlan>{};
