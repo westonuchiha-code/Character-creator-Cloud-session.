@@ -2022,6 +2022,101 @@ double _proudOf(
   return out;
 }
 
+/// How far the skin over [rings] stands out along [n] past [c] anywhere
+/// under the outline [poly] round it (a convex one: across along [t], up
+/// along [up]; less than nothing where it lies behind [c]).
+double _skinPast(
+  List<List<Vector3>> rings,
+  Vector3 c,
+  Vector3 t,
+  Vector3 up,
+  Vector3 n,
+  List<(double, double)> poly,
+) {
+  var out = double.negativeInfinity;
+  // (Flat faces: the furthest out is at an edge of the skin, where it is
+  // under the outline, or under one of the outline's corners.)
+  void edge(Vector3 p, Vector3 q) {
+    final a = p - c, e = q - c;
+    final a0 = a.dot(t), b0 = a.dot(up), a1 = e.dot(t), b1 = e.dot(up);
+    var from = 0.0, to = 1.0;
+    for (var i = 0; i < poly.length; i++) {
+      final (pa, pb) = poly[i];
+      final (qa, qb) = poly[(i + 1) % poly.length];
+      double inside(double x, double y) =>
+          (qa - pa) * (y - pb) - (qb - pb) * (x - pa);
+      final d0 = inside(a0, b0), d1 = inside(a1, b1);
+      if (d0 < 0 && d1 < 0) return;
+      if (d0 < 0) from = math.max(from, d0 / (d0 - d1));
+      if (d1 < 0) to = math.min(to, d0 / (d0 - d1));
+      if (from > to) return;
+    }
+    final n0 = a.dot(n), n1 = e.dot(n);
+    out = math.max(out, n0 + (n1 - n0) * from);
+    out = math.max(out, n0 + (n1 - n0) * to);
+  }
+
+  for (var j = 0; j < rings.length; j++) {
+    final a = rings[j];
+    for (var k = 0; k < a.length; k++) {
+      final m = (k + 1) % a.length;
+      edge(a[k], a[m]);
+      if (j + 1 == rings.length) continue;
+      edge(a[k], rings[j + 1][k]);
+      edge(a[k], rings[j + 1][m]);
+    }
+  }
+  for (final (a, b) in poly) {
+    final d = _skinAt(rings, c + t * a + up * b, n);
+    if (d != null) out = math.max(out, d);
+  }
+  return out;
+}
+
+/// Whether a side of the eye with the outline [poly] round [c] (across
+/// along [t], up along [up], its face [top] out along [n]) lies in one plane
+/// with a face of the skin over [rings] there, or as good as.
+bool _alongSkin(
+  List<List<Vector3>> rings,
+  Vector3 c,
+  Vector3 t,
+  Vector3 up,
+  Vector3 n,
+  List<(double, double)> poly,
+  double top,
+) {
+  bool lies(List<Vector3> tri) {
+    final m = (tri[1] - tri[0]).cross(tri[2] - tri[0]);
+    if (m.length < 1e-10) return false;
+    m.normalize();
+    for (var i = 0; i < poly.length; i++) {
+      final (a0, b0) = poly[i];
+      final (a1, b1) = poly[(i + 1) % poly.length];
+      final from = c + t * a0 + up * b0, to = c + t * a1 + up * b1;
+      final along = (to - from)..normalize();
+      if (along.cross(n).dot(m).abs() < 0.9985) continue;
+      final q = [from, to, from + n * top, to + n * top];
+      if (q.every((p) => (p - tri[0]).dot(m).abs() > 0.002)) continue;
+      // (Somewhere beside each other, not only in line.)
+      final wide = [for (final p in tri) (p - from).dot(along)];
+      if (wide.reduce(math.max) > 0 &&
+          wide.reduce(math.min) < (to - from).length) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  for (var j = 0; j + 1 < rings.length; j++) {
+    final a = rings[j], e = rings[j + 1];
+    for (var k = 0; k < a.length; k++) {
+      final m = (k + 1) % a.length;
+      if (lies([a[k], a[m], e[m]]) || lies([a[k], e[m], e[k]])) return true;
+    }
+  }
+  return false;
+}
+
 /// The part of the convex outline [poly] below [top] (its second
 /// coordinate), and which of its edges is the cut.
 (List<(double, double)>, Set<int>) _below(
@@ -2196,21 +2291,76 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
     },
   );
   for (final s in const [-1.0, 1.0]) {
-    final (x, n) = on(s * ey);
-    final t = Vector3(-n.y, n.x, 0);
+    final (x, level) = on(s * ey);
+    final t = Vector3(-level.y, level.x, 0);
     final c = Vector3(x, s * ey, z);
-    Vector3 at(double a, double bb, double dd) =>
-        c + t * a + Vector3(0, 0, bb) + n * dd;
     // (Each layer stands at least [_faceStep] off the one under it,
     // however small the eye.)
     final low =
         _faceStep +
-        [for (final section in under) _proudOf(section, c, n, t, r * 1.2)]
+        [for (final section in under) _proudOf(section, c, level, t, r * 1.2)]
             .reduce(math.max);
-    final rim = math.max(r * 0.14, low);
-    final h = id == 'googly'
-        ? math.max(r * 0.28, rim + _faceStep)
+    final rim0 = math.max(r * 0.14, low);
+    final h0 = id == 'googly'
+        ? math.max(r * 0.28, rim0 + _faceStep)
         : math.max(r * 0.28, low);
+    // (That is what is under its middle: a small head's ferrule is fattest
+    // at the handle, a big one's at the root, and rose through the eye at
+    // that side, a bite out of it. Where the skin comes past the eye's face
+    // anywhere under it, the eye leans with the slope, no more than it has
+    // to; what is still past it then, it stands out over.)
+    final face = id == 'googly' ? rim0 : h0;
+    final outline = disc(id == 'googly' ? r * 1.2 : r);
+    if (id == 'sleepy') {
+      outline
+        ..insert(4, (-r, 0))
+        ..insert(0, (r, 0));
+    }
+    (Vector3, Vector3) leaning(double a) {
+      final z = Vector3(0, 0, 1);
+      return (
+        level * math.cos(a) + z * math.sin(a),
+        z * math.cos(a) - level * math.sin(a),
+      );
+    }
+
+    double past(double a) {
+      final (n, up) = leaning(a);
+      return [
+        for (final rings in [skin, ...wires])
+          _skinPast(rings, c, t, up, n, outline),
+      ].reduce(math.max);
+    }
+
+    // (Leaning, a side of the eye may come to lie along a face of the
+    // ferrule, or of a wire: two layers in one plane, which flicker.)
+    bool along(double a) {
+      final (n, up) = leaning(a);
+      return [skin, ...wires].any(
+        (rings) => [
+          r,
+          if (id == 'googly') r * 1.2,
+        ].any((r) => _alongSkin(rings, c, t, up, n, disc(r), face + r * 0.14)),
+      );
+    }
+
+    var lean = 0.0, lift = 0.0;
+    if (past(0) > face) {
+      const step = math.pi / 180;
+      final way = past(step) < past(-step) ? step : -step;
+      var least = past(0);
+      for (var i = 1; i <= 50 && least + _faceStep > face; i++) {
+        final p = past(way * i);
+        if (p >= least || along(way * i)) continue;
+        least = p;
+        lean = way * i;
+      }
+      lift = math.max(0, least + _faceStep - face);
+    }
+    final (n, upward) = lean == 0 ? (level, Vector3(0, 0, 1)) : leaning(lean);
+    Vector3 at(double a, double bb, double dd) =>
+        c + t * a + upward * bb + n * dd;
+    final rim = rim0 + lift, h = h0 + lift;
     // An eye's own body: its sides down to the ferrule's skin and no
     // deeper (what ran on inside the ferrule would sort through it), closed
     // underneath where it reaches out past the ferrule.
@@ -2316,7 +2466,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
           at(0, 0, under) +
           out +
           n * (0.0176 * steps) +
-          Vector3(0, 0, 0.0005 * side);
+          upward * (0.0005 * side);
       b.tagged(
         WeaponSlot.brushFace,
         role: role,
