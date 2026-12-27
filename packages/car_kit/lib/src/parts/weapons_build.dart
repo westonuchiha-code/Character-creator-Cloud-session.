@@ -250,12 +250,20 @@ class _Build {
     for (final s in const [1.0, -1.0]) s: _Skin(car, 2, s),
   };
 
-  /// The highest of the car under a rectangle.
-  double _over(double x0, double x1, double z0, double z1, double or) {
+  /// The highest of the car under a rectangle, looked at every [n]th of
+  /// it.
+  double _over(
+    double x0,
+    double x1,
+    double z0,
+    double z1,
+    double or, {
+    int n = 6,
+  }) {
     double? best;
-    for (var i = 0; i <= 6; i++) {
-      for (var j = 0; j <= 6; j++) {
-        final y = top.at(x0 + (x1 - x0) * i / 6, z0 + (z1 - z0) * j / 6);
+    for (var i = 0; i <= n; i++) {
+      for (var j = 0; j <= n; j++) {
+        final y = top.at(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * j / n);
         if (y != null && (best == null || y > best)) best = y;
       }
     }
@@ -334,7 +342,16 @@ class _Build {
     final fx = math.min(long - 0.03, (xf - xr) / 2 - 0.05);
     final deckY = open
         ? skinY + 0.02
-        : _over(cx - fx - 0.02, cx + fx + 0.02, -fz, fz, skinY) + 0.03;
+        // (Closely: thin things stand on some roofs.)
+        : _over(
+                cx - fx - 0.04,
+                cx + fx + 0.04,
+                -fz - 0.02,
+                fz + 0.02,
+                skinY,
+                n: 18,
+              ) +
+              0.03;
     final on = open ? null : _lid(cx, 0);
 
     _Rig rig(double yawUp, Vector3 pitch, {double tilt = 50}) {

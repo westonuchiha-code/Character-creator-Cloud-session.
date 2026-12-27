@@ -732,6 +732,10 @@ class DamageSource {
           damagePartOf(p, body) != part &&
           !p.cabin)
         _box(p, 0.05),
+    // (A weapon's foot is bolted down: the panel under it holds.)
+    for (final p in pieces)
+      if (isWeapon(p.name) && p.name.endsWith('.base') && !isWeapon(part))
+        _box(p, 0.14),
   ];
 
   final _plans = <(String, int), DamagePlan>{};
@@ -2316,6 +2320,10 @@ class DamagePlan {
 
   /// Dirt and scorch in patches over [m]'s colours, more at each stage.
   void _grime(Mesh m, Vector3 at) {
+    // (A weapon is dark as it is: burnt less, or its shape is lost.)
+    final burnt = kind == DamageKind.weapon
+        ? const [1.0, 0.85, 0.74, 0.62][stage]
+        : const [1.0, 0.78, 0.6, 0.42][stage];
     final cols = m.colors!, from = const [9.0, 0.45, 0.15, -0.15][stage];
     for (var t = 0; t + 2 < m.vertexCount; t += 3) {
       final c = at.clone();
@@ -2327,9 +2335,7 @@ class DamagePlan {
       }
       final n = damageNoise(c.x * 4.5, c.y * 4.5, c.z * 4.5, _seed + 60);
       final f = damageNoise(c.x * 17, c.y * 17, c.z * 17, _seed + 61);
-      final dark = n + 0.35 * f > from
-          ? const [1.0, 0.78, 0.6, 0.42][stage] * (1 + 0.15 * f)
-          : 1 - 0.05 * _k;
+      final dark = n + 0.35 * f > from ? burnt * (1 + 0.15 * f) : 1 - 0.05 * _k;
       for (var k = 0; k < 3; k++) {
         final was = cols[t + k];
         int ch(int sh) => (((was >> sh) & 255) * dark).round().clamp(0, 255);
