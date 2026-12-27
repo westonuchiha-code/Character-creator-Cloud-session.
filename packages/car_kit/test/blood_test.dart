@@ -18,6 +18,17 @@ int _drawn(Node n) => !n.visible
     : (n.mesh?.triangleCount ?? 0) +
           n.children.fold(0, (s, c) => s + _drawn(c));
 
+/// The nodes that draw blood under [n], each with its faces.
+List<(String, int)> _bloody(Node n) => !n.visible
+    ? const []
+    : [
+        if (n.mesh != null && n.name.endsWith(bloodNodeSuffix))
+          (n.name, n.mesh!.triangleCount),
+        for (final c in n.children) ..._bloody(c),
+      ];
+
+Set<String> _bloodyNames(Node n) => {for (final (name, _) in _bloody(n)) name};
+
 class _File {
   _File(this.glb) {
     final bd = ByteData.sublistView(glb);
@@ -307,11 +318,18 @@ void main() {
           );
           final car = await instantiateCar(m);
           final drawn = _drawn(car.root) - carExportTriangles(m);
+          // (Each piece with more than a splash of it, by name: a door's
+          // panel once went without, its node being `door.right.panel`.)
+          final inFile = _bloodyNames(root);
+          for (final (name, faces) in _bloody(car.root)) {
+            if (faces < 12) continue;
+            expect(inFile, contains(name), reason: '${b.id} ${level.name}');
+          }
           car.dispose();
           expect(drawn, greaterThan(0), reason: '${b.id} ${level.name}');
           expect(
             (over - drawn).abs(),
-            lessThan(drawn * 0.12 + 8),
+            lessThan(drawn * 0.1 + 8),
             reason: '${b.id} ${level.name}: file $over, creator $drawn',
           );
         }

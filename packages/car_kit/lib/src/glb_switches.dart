@@ -439,10 +439,12 @@ class CarGlbSwitches {
       final prims = (meshes[mesh] as Map)['primitives'] as List;
       final a = ((prims.first as Map)['attributes'] as Map)['TEXCOORD_1'];
       if (a is! int) continue;
-      // (The loader may hold a node's mesh in a child of its name.)
+      // (The loader may hold a node's mesh in a child of its name, or of
+      // the mesh's: `door.right.panel` holds the mesh `door.right`.)
+      final names = {n['name'], (meshes[mesh] as Map)['name']};
       var node = _meshNamed[n['name']] ?? _named[n['name']];
       while (node != null && node.mesh == null) {
-        node = node.children.where((c) => c.name == n['name']).firstOrNull;
+        node = node.children.where((c) => names.contains(c.name)).firstOrNull;
       }
       final m = node?.mesh;
       if (node == null || m == null || !seen.add(node)) continue;

@@ -50,7 +50,13 @@ void main() {
         for (final c in ['Cream', 'Mint', 'Mustard', 'Pink']) 'rdKart$c',
       ])
         'state [$t]': _state,
-      for (final t in drivenByGame) 'state [$t]': _state,
+      for (final t in drivenByGame)
+        // (These are drawn anew: what is lit or not, a wall whole or not.)
+        if (!const {
+          'dwCrystalSwitch', 'dwCrackedWall', 'dwFlameJet', 'dwWarpPlate', //
+          'dwTorch', 'dwBrazier',
+        }.contains(t))
+          'state [$t]': _state,
       // (Small plants with no leaf, bark or stone the photo goes on:
       // their second look is drawn as their first, in the creator too.)
       for (final t in [
