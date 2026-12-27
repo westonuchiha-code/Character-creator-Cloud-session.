@@ -1,9 +1,10 @@
 // Blood on the cars (paint/blood.dart; EXPORTS.md, Cars: Blood): on every
-// body, plain and kitted, the .glb read back carries all three levels'
+// body, plain and kitted, the .glb read back carries every level's
 // pictures, every outside mesh at every damage stage has its places in
 // them, the blood is where it should be (the front, not the back; more
 // at each level), and a level is switched as a game would switch it.
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:car_kit/car_kit.dart';
@@ -129,9 +130,11 @@ void main() {
           reason: why,
         );
         expect(blood['texCoord'], 1);
-        expect(blood['size'], [bloodTexels, bloodTexels]);
+        expect(blood['size'], [bloodTexels * 2, bloodTexels]);
         final levels = (blood['levels'] as Map).cast<String, Map>();
-        expect(levels.keys, ['light', 'medium', 'heavy'], reason: why);
+        expect(levels.keys, [
+          for (final l in BloodLevel.values.skip(1)) l.name,
+        ], reason: why);
         // Each level's picture: its size, a texel solid or clear, its
         // first texel clear, more blood at each level.
         final pictures = <String, img.Image>{};
@@ -152,9 +155,9 @@ void main() {
           expect(base['texCoord'], 1);
           expect(material['alphaMode'], 'MASK');
           final px = img.decodePng(f.view(image['bufferView'] as int))!;
-          expect((px.width, px.height), (bloodTexels, bloodTexels));
+          expect((px.width, px.height), (bloodTexels * 2, bloodTexels));
           expect((f.extras['textureSizes'] as Map)['blood ${e.key}'], [
-            bloodTexels,
+            bloodTexels * 2,
             bloodTexels,
           ]);
           var n = 0;
@@ -173,19 +176,34 @@ void main() {
         expect(amount[0], greaterThan(40), reason: '$why light');
         expect(amount[1], greaterThan(amount[0] * 2), reason: '$why medium');
         expect(amount[2], greaterThan(amount[1] * 1.5), reason: '$why heavy');
+        expect(amount[3], greaterThan(amount[2]), reason: '$why all over');
+        expect(
+          amount[4],
+          greaterThan(amount[3] * 1.5),
+          reason: '$why drenched',
+        );
+
+        // (Nothing of the outside's in the inside's half.)
+        for (final e in pictures.entries) {
+          for (final q in e.value) {
+            if (q.a != 0 && q.x >= bloodTexels) {
+              fail('$why ${e.key}: blood on the inside at $q');
+            }
+          }
+        }
 
         bool bloody(String level, double u, double v) =>
             pictures[level]!
                 .getPixel(
-                  (u * bloodTexels).floor().clamp(0, bloodTexels - 1),
+                  (u * bloodTexels * 2).floor().clamp(0, bloodTexels * 2 - 1),
                   (v * bloodTexels).floor().clamp(0, bloodTexels - 1),
                 )
                 .a !=
             0;
 
         // Every mesh skinned from the body's pages, and every pane of
-        // glass, lens and plastic, has its places in the pictures; one
-        // skinned from the cabin's page has none.
+        // glass, lens and plastic, has its places in the pictures' left
+        // half.
         final pieceNamed = {
           for (final p in [...m.undamaged, ...m.pieces]) p.name: p,
         };
@@ -214,7 +232,16 @@ void main() {
             }
             withCoords.add(name);
           } else if (!bloodLandsOn(piece)) {
-            expect(uv, isNull, reason: '$why $name ($material)');
+            // (The inside's are in the pictures' right half, where the
+            // outside's blood never is; the engine bay has none.)
+            if (isInsidePiece(piece)) {
+              expect(uv, isNotNull, reason: '$why $name ($material)');
+              for (var i = 0; i < uv!.length ~/ 2; i++) {
+                expect(uv[i * 2], greaterThanOrEqualTo(0.5), reason: name);
+              }
+            } else {
+              expect(uv, isNull, reason: '$why $name ($material)');
+            }
             continue;
           }
           if (uv == null) {
@@ -233,6 +260,8 @@ void main() {
             // (The file's nose is +Z. Wheels and parts that open are
             // placed by their nodes: near enough for front and back.)
             final z = positions[i * 3 + 2] + at[2];
+            // (A door's inner side is of the inside.)
+            if (uv[i * 2] >= 0.5) continue;
             final hit = bloody('heavy', uv[i * 2], uv[i * 2 + 1]);
             if (z > 0.6) {
               frontAll++;
@@ -263,7 +292,8 @@ void main() {
         for (final e in parts.entries) {
           final nodes = (e.value['nodes'] as Map).cast<String, List>();
           for (final s in DamageStage.values) {
-            var hits = 0, corners = 0;
+            var hits = 0, corners = 0, all = 0, faces = 0;
+            var u0 = 1.0, u1 = 0.0, v0 = 1.0, v1 = 0.0;
             for (final name in nodes[s.name] ?? const []) {
               final n = byName[name]!;
               if (n['mesh'] is! int) continue;
@@ -276,6 +306,19 @@ void main() {
                 corners++;
                 if (bloody('heavy', uv[i * 2], uv[i * 2 + 1])) hits++;
               }
+              // (Drenched all over: at its faces' middles.)
+              for (var i = 0; i + 5 < uv.length; i += 6) {
+                final u = (uv[i] + uv[i + 2] + uv[i + 4]) / 3;
+                final v = (uv[i + 1] + uv[i + 3] + uv[i + 5]) / 3;
+                faces++;
+                if (bloody('drenched', u, v)) all++;
+              }
+              for (var i = 0; i < uv.length; i += 2) {
+                u0 = math.min(u0, uv[i]);
+                u1 = math.max(u1, uv[i]);
+                v0 = math.min(v0, uv[i + 1]);
+                v1 = math.max(v1, uv[i + 1]);
+              }
             }
             if ((e.key == 'bumper.front' || e.key == 'bonnet') && corners > 0) {
               expect(
@@ -284,29 +327,44 @@ void main() {
                 reason: '$why ${e.key} ${s.name}: no blood on it',
               );
             }
+            // Drenched all over reaches every part (owner, 2026-12-27:
+            // the roof, the sides and the sills too).
+            if (faces > 0 && all == 0) {
+              var any = false;
+              for (var v = v0; v <= v1 && !any; v += 1 / bloodTexels) {
+                for (var u = u0; u <= u1 && !any; u += 1 / bloodTexels) {
+                  any = bloody('drenched', u, v);
+                }
+              }
+              expect(
+                any,
+                isTrue,
+                reason: '$why ${e.key} ${s.name}: none when drenched',
+              );
+            }
           }
         }
       });
     }
   }
 
-  test('a level is switched on the file read back, as the creator draws '
-      'it, on every body at every damage stage', () async {
-    for (final b in carBodies) {
+  for (final b in carBodies) {
+    test('${b.id}: a level is switched on the file read back, as the '
+        'creator draws it, at every damage stage', () async {
       final glb = exportCarGlb(buildCarModel(plainCar(b.id)));
       final root = (await loadGltfModel(glb, name: b.id)).node;
       final sw = CarGlbSwitches(root, glb);
       expect(sw.fileBlood, BloodLevel.none);
-      await sw.loadBlood();
+      await sw.loadLayers();
       final clean = _drawn(root);
       var last = 0;
       for (final level in BloodLevel.values) {
-        sw.blood = level;
+        await sw.setBlood(level);
         expect(sw.blood, level);
         final over = _drawn(root) - clean;
         if (level == BloodLevel.none) {
           expect(over, 0, reason: b.id);
-          expect(sw.bloodNodes, 0);
+          expect(sw.overNodes, 0);
         } else {
           // (More faces bloody at each level.)
           expect(over, greaterThan(last), reason: '${b.id} ${level.name}');
@@ -337,21 +395,21 @@ void main() {
       }
       // Every stage of damage keeps its blood: with every part at a
       // stage, blood is still drawn, on the nodes that are shown.
-      sw.blood = BloodLevel.heavy;
+      await sw.setBlood(BloodLevel.heavy);
       for (final s in DamageStage.values) {
         sw.damage = {for (final p in damagePartsOf(b.id)) p.id: s};
         final withBlood = _drawn(root);
-        sw.blood = BloodLevel.none;
+        await sw.setBlood(BloodLevel.none);
         final without = _drawn(root);
-        sw.blood = BloodLevel.heavy;
+        await sw.setBlood(BloodLevel.heavy);
         expect(
           withBlood - without,
           greaterThan(20),
           reason: '${b.id} ${s.name}',
         );
       }
-    }
-  });
+    });
+  }
 
   test('a file made without the damage stages holds only the design\'s '
       'own blood: none of it on a clean car, one level on a bloody one', () {

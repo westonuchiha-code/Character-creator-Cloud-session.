@@ -38,7 +38,7 @@ import 'fire_seats.dart';
 import 'fit_markers.dart';
 import 'racing_seats.dart';
 import 'lights.dart';
-import 'mounts.dart' show ArchMount, CarSide;
+import 'mounts.dart' show ArchMount;
 import 'parts/bed_gear.dart';
 import 'parts/shell_cuts.dart';
 import 'parts/shell_cuts_build.dart' show isShellCutPiece;
@@ -49,7 +49,6 @@ import 'parts/interior.dart' show CarSeat, RearCabin, RollCage, rearRow;
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart' show KitSpec, PipeFinish, RearBumper, longTailKeepsShut;
 import 'parts/kit_build.dart' show longTailFin, longTailReach;
-import 'parts/layout.dart';
 import 'parts/extras.dart'
     show
         DayLights,
@@ -277,18 +276,22 @@ Uint8List exportCarGlb(
       if (p.mesh.vertexCount > 0 && p.mesh.indices.isNotEmpty) p,
   ];
   // (The blood: where every piece's corners are in its pictures, and
-  // the three levels' pictures over everything the file holds, every
+  // every level's picture over everything the file holds, every
   // damage stage and tyre state with it: EXPORTS.md, Cars: Blood.)
   final bloodSource = m.bloodSource ?? BloodSource(m.undamaged);
-  // (A piece of the cabin, the engine bay, a picture or a room's
-  // texture never takes any: it carries no second coordinates.)
+  // (A piece of the cabin, the engine bay or a picture
+  // never takes any: it carries no second coordinates.)
   // (Without the damage stages the file holds only what the design
   // shows: its own level of blood, or none of it.)
-  final bloodKept = [
-    for (final level in BloodLevel.values.skip(1))
-      if (damage || level == m.blood) level,
-  ];
-  bool bloodCoords(CarPiece p) => bloodKept.isNotEmpty && bloodLandsOn(p);
+  final layersKept = {
+    for (final layer in carLayers)
+      layer: [
+        for (final (i, l) in layer.levels.indexed)
+          if (damage || l.id == m.layers[layer.id]) i,
+      ],
+  };
+  final anyLayer = layersKept.values.any((l) => l.isNotEmpty);
+  bool bloodCoords(CarPiece p) => anyLayer && takesLayers(p);
   // (Each damage stage's page, by stage.)
   final stageMats = <int, int>{};
   // (Each interior condition's page, by stage.)
@@ -803,29 +806,29 @@ Uint8List exportCarGlb(
       textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
     }
   }
-  // ---- the blood's pictures, a level each, and a material that lays
-  // each over a part by its second coordinates (EXPORTS.md, Cars: Blood).
-  final bloodLevels = <String, Object?>{};
-  if (bloodKept.isNotEmpty) {
+  // ---- the mud's, the blood's and the bullet holes' pictures, a level
+  // each, and a material that lays each over a part by its second
+  // coordinates (EXPORTS.md, Cars: Blood; Cars: Mud and bullet holes).
+  final layerLevels = <CarLayer, Map<String, Object?>>{};
+  for (final MapEntry(key: layer, value: kept) in layersKept.entries) {
+    final levels = layerLevels[layer] = <String, Object?>{};
+    if (kept.isEmpty) continue;
+    final side = layer.texels;
     final pages = bloodSource.pages([
       for (final p in shown)
         if (bloodCoords(p)) p,
-    ]);
-    for (final level in bloodKept) {
-      final name = 'blood ${level.name}';
-      sizes[name] = [bloodTexels, bloodTexels];
+    ], layer);
+    for (final at in kept) {
+      final level = layer.levels[at];
+      final name = '${layer.id} ${level.id}';
+      sizes[name] = [side * 2, side];
       images.add({
         'name': name,
         'mimeType': 'image/png',
         'bufferView': view(
           // (A few flat colours: a palette's byte a texel.)
-          argbToPalettePng(pages[level.index - 1], bloodTexels, bloodTexels) ??
-              argbToPng(
-                pages[level.index - 1],
-                bloodTexels,
-                bloodTexels,
-                smallest: true,
-              ),
+          argbToPalettePng(pages[at], side * 2, side) ??
+              argbToPng(pages[at], side * 2, side, smallest: true),
         ),
       });
       textures.add({'sampler': 0, 'source': images.length - 1, 'name': name});
@@ -840,7 +843,7 @@ Uint8List exportCarGlb(
         'alphaCutoff': 0.5,
         'extensions': unlit,
       });
-      bloodLevels[level.name] = {
+      levels[level.id] = {
         'label': level.label,
         'note': level.note,
         'image': images.length - 1,
@@ -889,18 +892,23 @@ Uint8List exportCarGlb(
       // (`none`, or one of `levels`), each level's picture, and how it
       // is laid: over any mesh that has `TEXCOORD_1`, by those
       // coordinates, a texel solid blood or clear.
-      'blood': {
-        'level': m.blood.name,
-        'levels': bloodLevels,
-        // (False in a file made without the damage stages: it holds
-        // only the design's own level, if any.)
-        'switchable': damage,
-        'texCoord': 1,
-        'size': [bloodTexels, bloodTexels],
-        'filter': 'nearest',
-        'blend': 'cutout (alpha 0 or 1), drawn over the part',
-        'clearUv': [bloodClearUv, bloodClearUv],
-      },
+      // Mud and bullet holes the same way (Cars: Mud and bullet holes).
+      for (final MapEntry(key: layer, value: levels) in layerLevels.entries)
+        layer.id: {
+          'level': m.layers[layer.id] ?? 'none',
+          'levels': levels,
+          // (False in a file made without the damage stages: it holds
+          // only the design's own level, if any.)
+          'switchable': damage,
+          'texCoord': 1,
+          'size': [layer.texels * 2, layer.texels],
+          'inside': layer.inside,
+          'filter': 'nearest',
+          'blend': 'cutout (alpha 0 or 1), drawn over the part',
+          'clearUv': [bloodClearUv, bloodClearUv],
+          // (Drawn over the layers of a lower number.)
+          'order': carLayers.indexOf(layer),
+        },
       'textureFilter': nearest ? 'nearest' : 'linear',
       'render': renderLookJson(nearest: nearest),
       'vertexColors': 'COLOR_0 = baked light, sRGB shade decoded to linear',
@@ -1046,29 +1054,6 @@ Uint8List exportCarGlb(
             if (isShellCutPiece(mv.id)) mv.id,
         ],
       ),
-      // A three-wheeler's nose: which wheels it has, what turns with
-      // its front wheel, and what it changes (EXPORTS.md, Cars:
-      // Three-wheeler nose).
-      if (Nose.of(m.design).isCowl)
-        'wheelLayout': {
-          'id': 'three',
-          'nose': Nose.of(m.design).name,
-          'wheels': WheelLayout.three.wheels,
-          'front': threeWheelFront,
-          // (Steers with the front wheel, about its own node, as the
-          // wheel does; let down with it on a flat.)
-          'fork': 'fork.$threeWheelFront',
-          'cowl': 'nose.cowl',
-          'blanks': [
-            for (final p in m.pieces)
-              if (p.name.startsWith('blank.front.')) p.name,
-          ],
-          'frontPlate': false,
-          // (Nothing opens on the cowl: the bonnet-open pose does
-          // nothing on this car.)
-          'bonnet': false,
-          'markers': threeWheelMarkers(m.design, m.mounts),
-        },
     },
     'extensionsUsed': [
       'KHR_materials_unlit',
@@ -1414,7 +1399,7 @@ class _DamageExport {
     wheels: [
       for (final p in buildWheels(
         WheelSpec.of(m.design, m.body),
-        m.wheelArches,
+        m.mounts.arches,
       ))
         if (p.wheel) p,
     ],
@@ -1605,7 +1590,7 @@ class _WearExport {
 /// contacts and marks.
 class _TyreExport {
   _TyreExport(this.m, {required this.every}) {
-    for (final a in m.wheelArches) {
+    for (final a in m.mounts.arches) {
       final id = wheelIdOf(a);
       final now = tyreOf(m.design, id);
       final names = <String, List<String>>{};
@@ -1623,12 +1608,9 @@ class _TyreExport {
           _hidden.addAll(pieces);
         }
       }
-      // (A wheel on the centre line stands upright: its own drops.)
-      final on = wheelOn(w, a);
-      final drops = on == w ? this.drops : tyreDrops(on);
-      _reach[id] = on.reach;
+      _reach[id] = w.reach;
       _drops[id] = drops;
-      double rolling(TyreState s) => on.reach - drops[s]!;
+      double rolling(TyreState s) => w.reach - drops[s]!;
       final drop = drops[now]!;
       // (Measured on the tyre whole, whatever state it is in now.)
       final whole = [
@@ -1638,11 +1620,7 @@ class _TyreExport {
                 : wheelStatePieces(w, a, TyreState.good))
           if (p.wheel) p,
       ];
-      // (A three-wheeler's front wheel stands under the nose extension:
-      // its room is what that is built with.)
-      final room = a.side == CarSide.centre
-          ? (outer: threeWheelRoom, inside: threeWheelRoom)
-          : wheelRoom(whole, m.pieces);
+      final room = wheelRoom(whole, m.pieces);
       wheels[id] = {
         'label': tyreWheelLabel(id),
         'state': now.name,

@@ -2165,6 +2165,20 @@ own, as the body has them:
 | `headlight.right` / `.left`, `taillight.right` / `.left` | the lamps (lenses, covers, brows) |
 | `exhaust` | the exhaust: the stock pipe, the plain tips, quad tips, side pipes and the six tall takeyari forms, in every pipe finish. On every car that burns fuel; an electric car has none (`damagePartsFor(design)` lists a design's parts; `hasExhaustPart`) |
 | `bedTop` | the bed parts (side tool boxes, a bed rack, a hard cover, a gull-wing work box), on a car that has one fitted (Cars: Bed parts) |
+| `roof` | the roof, with a soft or folded top, the windscreen's header and pillars, the aerial and a cab's guard and louvres |
+| `shell` | the body's sides and pillars |
+| `sill.right`, `sill.left` | each sill and the skirt on it |
+| `panel.front`, `panel.rear` | the panel under the lamps at the front and round the plate at the back |
+| `bed` | a truck's bed: its floor, headboard and rails |
+| `roofGear` | everything on the roof: rack, ladder, lamps and beacons, signs, boards, scoops, fins, decorations (Cars: Roof parts) |
+
+`damagePartsFor(design)` lists exactly the ids a design's file has: an
+open top has no roof glass, a shop box replaces the bed and what it
+covers. Left out on purpose: the inside (its own setting, Cars: Interior
+condition), the wheels (Cars: Tyres), the engine bay, the underside and
+loose cargo. Art panels, louvres, wind deflectors and a snorkel go with
+the door or wing they are fixed to. Checked on every option of every body
+by `packages/car_kit/test/damage_every_piece_test.dart`.
 
 A design keeps each part's stage in `damage` (`{"bonnet": "wrecked"}`; a
 part in good condition is left out, so an undamaged car's design is as
@@ -2355,8 +2369,6 @@ They take battle damage with the front bumper they hang from
 (`damagePart: bumper.front`): each has that part's beatUp, damaged and
 wrecked nodes (`chin.wrecked`...), switched with it by `setDamage`.
 
-On a three-wheeler's cowl they do not show (the cowl takes the front
-bumper away): `wheelLayout.markers` says so in `frontPartsGiveWay`.
 Checked on every body (`packages/car_kit/test/nose_mods_test.dart`, the
 six nose cars of `show_truck_flush_test.dart`); review sheet:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=nose.
@@ -2731,34 +2743,41 @@ roof lining (part of its body piece) does not age; the gear knob stays on.
 ### Cars: Blood
 
 Blood on the outside of the car (`packages/car_kit/lib/src/paint/blood.dart`):
-**none, light, medium, heavy**, on every body. Light is a few drops and a
+**none, light, medium, heavy, allOver, drenched**, on every body. Light is a few drops and a
 splat or two on the nose and the bonnet; medium adds an impact splat on
 the nose, runs down the front and the wipers' sweep smeared on the
 windscreen; heavy drenches the front, runs down every upright panel,
 streaks the bonnet and roof backward and sprays the sills and arches. It
 is thickest on the nose, the front bumper, the bonnet, the windscreen
-and the front wheels and arches, and thins toward the back. A design
+and the front wheels and arches, and thins toward the back. `allOver`
+and `drenched` lie on **every side**: the roof, the flanks, the sills,
+the tail and the underside too, as after a roll or a fight between cars
+(drenched reaches every part that takes damage, checked). A design
 keeps its level in its `blood` part (a shuffle of everything leaves it
 alone).
 
-It is a layer, not new shapes: **every file carries all three levels**,
+It is a layer, not new shapes: **every file carries every level**,
 whatever the design shows, so a game switches it mid-race without
 loading anything.
 
-- Three pictures, `blood light`, `blood medium`, `blood heavy`, each
-  512x512: a texel is solid blood or clear (alpha 0 or 255), nearest
+- A picture a level (`blood light`, `blood medium`, `blood heavy`,
+  `blood allOver`, `blood drenched`), each
+  1024x512: a texel is solid blood or clear (alpha 0 or 255), nearest
   filter. One picture covers the whole car.
 - Every outside mesh has a second set of coordinates, `TEXCOORD_1`
-  (16-bit, 0..1): where each of its corners is in those pictures. That
+  (16-bit, 0..1): where each of its corners is in those pictures. The
+  pictures' left half is the outside of the car, the right half the inside
+  (Cars: Blood and mud inside); a face is all in one half. It
   includes every damage stage's meshes, every tyre state's, the glass,
   the lamps, kit parts, soft tops and loads, so blood stays on a part
-  as it dents, breaks or comes off. Meshes of the cabin, the engine bay
-  and a light's glow have none and take no blood.
+  as it dents, breaks or comes off. The cabin's meshes have them too, for
+  the inside's layers. Meshes of the engine bay and a light's glow have
+  none and take no blood.
 - `extras.blood`: `level` (the design's: `none` or a level), `levels`
-  (`light`, `medium`, `heavy`: each with its `label`, `note`, `image`,
+  (`light`, `medium`, `heavy`, `allOver`, `drenched`: each with its `label`, `note`, `image`,
   `texture` and `material` index), `texCoord` (1), `size`, `filter`,
   `blend` and `clearUv` (a place in every picture that is always clear).
-- Three materials, `blood light/medium/heavy`: the level's picture on
+- A material a level, `blood light` and so on: the level's picture on
   `texCoord` 1, alpha mask, unlit. No mesh uses them; they are there to
   be put over one.
 
@@ -2769,9 +2788,10 @@ each mesh's **next pass** (`material.next_pass`), or give the car's
 materials a **detail texture** on UV2 (`detail_enabled`, `detail_uv_layer
 = UV2`, `detail_albedo` = the level's picture, blend mix, the picture's
 alpha as its mask). One level for the whole car is the plain case; a
-game that wants a bloody bonnet on a clean car sets the picture on that
-part's meshes alone. In this repo: `CarGlbSwitches.loadBlood()` once,
-then `blood = BloodLevel.heavy` (it draws the bloody faces again 1.2 mm
+game that wants a bloody bonnet or roof on a clean car sets the picture
+on that part's meshes alone (`allOver` or `drenched`: they have blood on
+whichever part it picks). In this repo: `CarGlbSwitches.loadLayers()` once,
+then `setBlood(BloodLevel.heavy)` (it draws the bloody faces again 1.2 mm
 off each mesh along its normals, under the mesh's own node, so they open,
 hide and come off with it; an engine with a depth buffer can lay them
 flush with a depth offset instead).
@@ -2779,24 +2799,104 @@ flush with a depth offset instead).
 A file made **without the damage stages** (the lean one) holds only what
 its design shows: no blood pictures and no `TEXCOORD_1` on a clean car,
 and only the design's own level on a bloody one. `extras.blood.switchable`
-says which file it is (true: all three levels are in it).
+says which file it is (true: every level is in it).
 
 No wipers are modelled, so the wipers' sweep is part of the medium and
 heavy pictures, not something a game turns on. The blood does not dry or
 wash off by itself: a game that wants that steps the level down.
 
 Checked by `packages/car_kit/test/blood_test.dart` on every body, plain
-and kitted: the file read back carries the three pictures (their size,
+and kitted: the file read back carries the pictures (their size,
 solid-or-clear texels, more blood at each level), every outside mesh at
 every damage stage has its coordinates, far more of the front is bloody
 than the back, the front bumper and bonnet are bloody at every stage,
 and a level switched on the file draws what the creator draws. The blood
 adds about 0.13 MB to a plain car's file and 0.3-0.4 MB to a kitted
-one's (the coordinates; the three pictures are about 16 KB together).
+one's (the coordinates; the pictures are small).
 Review sheets: `packages/car_kit/tool/blood_sheet_test.dart` (VIEW=front,
 back or side; KIT=true; FILE=true for the file read back).
 
 The ground's side of it, bloody tyre marks, is under Skid marks.
+
+### Cars: Mud and bullet holes
+
+Laid exactly as the blood is (above): pictures over the outside of the
+car by the same `TEXCOORD_1`, on every body, every part and every damage
+stage (`packages/car_kit/lib/src/paint/layers.dart`). **Every file
+carries every level of both**, whatever the design shows.
+
+| `extras` | Levels | Pictures |
+|---|---|---|
+| `mud` | `light`, `medium`, `heavy`, `caked` | 1024x512 |
+| `mudInside` | `boots`, `tracked` (Cars: Blood and mud inside) | 1024x512 |
+| `blood` | see above | 1024x512 |
+| `bloodInside` | `spots`, `splattered`, `soaked` (Cars: Blood and mud inside) | 1024x512 |
+| `bullets` | `stray`, `bursts`, `raked`, `buckshot`, `cannon`, `riddled` | 2048x1024 |
+
+Each has the fields `extras.blood` has (`level`, `levels` with each one's
+`label`, `note`, `image`, `texture`, `material`, then `switchable`,
+`texCoord`, `size`, `filter`, `blend`, `clearUv`) and `order`: where two are
+on at once, draw them in that order (mud, blood on it, holes through
+both), and `inside` (true: it is on the inside of the car). A picture is named `<layer> <level>` (`mud caked`,
+`bullets raked`), and so is its material. The design keeps its choices in
+its `mud` and `bullets` parts; a shuffle of everything leaves them alone.
+
+- **Mud** comes off the wheels: behind them, along the sills, up the
+  tail, thinning with height, the windscreen wiped from `medium`. Caked
+  reaches every part that takes damage. Another mud (red clay, grey
+  silt): tint the picture (it is plain browns); drier mud: tint it paler.
+- **Bullet holes** are patterns, not strengths: `stray` (a few single
+  shots), `bursts` (ovals, thickest at the middle), `raked` (a line of
+  long glancing holes, each with the crease leading into it), `buckshot`
+  (nine pellets a shell, from a hand across to a forearm), `cannon` (great
+  torn holes), `riddled`. On glass a hole is crushed white with cracks out
+  from it. None on the tyres (a shot tyre is Cars: Tyres).
+- **On one part only**: put the picture on that part's meshes alone, so a
+  door that was hit shows holes and the rest of the car none. Different
+  parts can show different patterns, and a part goes from `stray` to
+  `riddled` as it takes more. The holes are in the picture, not in the
+  mesh: nothing shows through them.
+
+In this repo: `CarGlbSwitches.loadLayers()` once, then
+`showLayers({'mud': 'heavy', 'bullets': 'raked'})` (blood too: they are
+stacked into one picture and drawn once).
+
+Checked by `packages/car_kit/test/layers_test.dart` on every body, plain
+and kitted: the file read back has every level's picture at its size,
+mud caked is on every damage part at every stage, every pattern of holes
+is on both sides, the nose and the tail, none on the wheels, and the
+three together are drawn as the creator draws them. Review sheets:
+`packages/car_kit/tool/blood_sheet_test.dart` (LAYER=mud or bullets).
+
+### Cars: Blood and mud inside
+
+The inside has its own blood and mud, apart from the outside's: a clean
+car with a bloody cabin, or the other way round, or both
+(`packages/car_kit/lib/src/paint/inside.dart`). **Every file carries every
+level**, whatever the design shows, in `extras.bloodInside` and
+`extras.mudInside`, laid and switched exactly as the layers above.
+
+| `extras` | Levels |
+|---|---|
+| `bloodInside` | `spots` (drops and a splat or two round the driver's seat), `splattered` (splats and runs on the seats, dash, doors and roof lining, a hand print on the driver's window), `soaked` (the seats soaked, pools on the floor, runs down everything, hand prints dragged down the glass) |
+| `mudInside` | `boots` (boot prints and crumbs on the floor and mats), `tracked` (the floor muddy, smears on the seat edges by the doors and low on what is upright) |
+
+- They lie on every piece of the cabin (seats, dash, floor, lining, cage,
+  curtains, what fills the back), on the inner side of the doors and the
+  hatch and their door cards, and at **every interior condition** (like
+  new to wrecked) and every damage stage: a worn, bloody seat is both.
+- The blood is thickest at the driver's seat (`steering`'s side) and thins
+  away from it. It is also on the inner side of the windows, so it is seen
+  from outside through clean paintwork: draw it on `glass.*` **two-sided**.
+- The mud is only where feet and legs go: never on a seat's middle, the
+  dash's top, the lining or the glass.
+- The two are independent slots of a design, `bloodInside` and
+  `mudInside`; a shuffle of everything leaves them alone.
+
+In this repo: `showLayers({'bloodInside': 'soaked'})`. Checked by
+`packages/car_kit/test/inside_layers_test.dart` on every body, plain and
+kitted. Review sheets: `packages/car_kit/tool/blood_sheet_test.dart`
+(LAYER=bloodInside or mudInside, VIEW=top or in).
 
 ### Cars: Tyres
 

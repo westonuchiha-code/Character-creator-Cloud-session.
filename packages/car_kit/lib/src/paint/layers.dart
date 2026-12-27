@@ -1,0 +1,446 @@
+part of 'blood.dart';
+
+/// One strength or pattern of a [CarLayer].
+class CarLayerLevel {
+  const CarLayerLevel(this.id, this.label, this.note);
+  final String id, label, note;
+}
+
+/// Something that lies on or is shot into the outside of the car, on any
+/// part and at any damage stage: a picture a level, all of them laid by
+/// the one set of coordinates [BloodSource.uvs] gives.
+class CarLayer {
+  const CarLayer(
+    this.id,
+    this.label,
+    this.levels, {
+    this.texels = bloodTexels,
+    this.inside = false,
+  });
+
+  /// Its slot in a design (`CarDesign.parts`) and its name in the file
+  /// (`extras.<id>`).
+  final String id;
+  final String label;
+
+  /// Its levels, 'none' left out.
+  final List<CarLayerLevel> levels;
+
+  /// Its pictures' height (twice as wide: [bloodTexels]).
+  final int texels;
+
+  /// It is on the inside of the car (its windows' inner side too), not the
+  /// outside.
+  final bool inside;
+
+  /// Which level [d] asks for (-1: none).
+  int of(CarDesign d) => levels.indexWhere((l) => l.id == d.parts[id]);
+}
+
+/// Mud thrown up by the wheels.
+const mudLayer = CarLayer('mud', 'Mud', [
+  CarLayerLevel(
+    'light',
+    'Light',
+    'Spray behind the wheels and along the sills',
+  ),
+  CarLayerLevel(
+    'medium',
+    'Medium',
+    'Splatter halfway up the sides, the nose and the tail, the '
+        'windscreen wiped',
+  ),
+  CarLayerLevel(
+    'heavy',
+    'Heavy',
+    'The sides thick with it up to the windows, splats on the bonnet '
+        'and the roof',
+  ),
+  CarLayerLevel(
+    'caked',
+    'Caked',
+    'Mud over the whole car, the paint showing in patches, a wiped '
+        'windscreen to see through',
+  ),
+]);
+
+/// Bullet holes: patterns, not strengths, each as its gun leaves them.
+/// (Buckshot: nine pellets a shell, spread about an inch a yard. A burst:
+/// an oval, thickest at its middle. A glancing shot: a long hole with a
+/// crease leading into it.)
+const bulletLayer = CarLayer('bullets', 'Bullet holes', [
+  CarLayerLevel(
+    'stray',
+    'Stray shots',
+    'A few single holes on each side, the nose and the tail',
+  ),
+  CarLayerLevel(
+    'bursts',
+    'Bursts',
+    'Short bursts from an automatic: ovals of holes, thick at the '
+        'middle where they run together',
+  ),
+  CarLayerLevel(
+    'raked',
+    'Raked',
+    'A line of long, glancing holes along each side and across the nose '
+        'and the tail',
+  ),
+  CarLayerLevel(
+    'buckshot',
+    'Buckshot',
+    'Shotgun blasts: nine small holes each, from a tight ragged one '
+        'close up to a wide spread',
+  ),
+  CarLayerLevel(
+    'cannon',
+    'Heavy gun',
+    'A few great torn holes, the metal peeled back round them',
+  ),
+  CarLayerLevel(
+    'riddled',
+    'Riddled',
+    'Holes all over: the sides, the glass, the bonnet, the roof, the '
+        'nose and the tail',
+  ),
+], texels: 1024);
+
+/// The blood as a layer like the others.
+final bloodLayer = CarLayer('blood', 'Blood', [
+  for (final l in BloodLevel.values.skip(1))
+    CarLayerLevel(l.name, l.label, l.note),
+]);
+
+/// Every layer, the undermost first: mud, the blood on it (each the
+/// outside's and the inside's), the holes shot through. (The order they are drawn in where two are on at once.)
+final carLayers = <CarLayer>[
+  mudLayer,
+  mudInsideLayer,
+  bloodLayer,
+  bloodInsideLayer,
+  bulletLayer,
+];
+
+/// [pages] (each a picture and its height) as one, the later over the
+/// earlier: its texels and its height, the biggest one's.
+(Uint32List, int) stackLayers(List<(Uint32List, int)> pages) {
+  final n = pages.fold(1, (a, p) => math.max(a, p.$2));
+  final out = Uint32List(2 * n * n);
+  for (final (px, side) in pages) {
+    final k = n ~/ side;
+    for (var y = 0; y < n; y++) {
+      for (var x = 0; x < 2 * n; x++) {
+        final c = px[y ~/ k * 2 * side + x ~/ k];
+        if (c != 0) out[y * 2 * n + x] = c;
+      }
+    }
+  }
+  return (out, n);
+}
+
+const _mudTones = [
+  0,
+  0xFF33241A, // wet, thick
+  0xFF4A3424,
+  0xFF5E4531,
+  0xFF7A5E44, // dried, thin
+];
+
+const _hole = 0xFF0C0B0B, _bare = 0xFFC3C6CA, _dent = 0xFF53565A;
+const _primer = 0xFF8D9095, _torn = 0xFF5F6267;
+const _glassHole = 0xFF14181B, _crushed = 0xFFE6F0F4, _crack = 0xFFC4D3DA;
+
+/// A shot: where it lands on the side it is fired at (metres, the side's
+/// two ways), how big its hole is and how many times longer than high (a
+/// glancing one).
+typedef _Shot = (double, double, double, double);
+
+extension on BloodSource {
+  /// Mud's tone at a point, a level each (0: none).
+  List<int> _mud(
+    double x,
+    double y,
+    double z,
+    double nx,
+    double ny,
+    double nz,
+    bool screen,
+  ) {
+    final up = ((y - _y0) / (_y1 - _y0)).clamp(0.0, 1.0);
+    final fx = ((x - _x0) / (_x1 - _x0)).clamp(0.0, 1.0);
+    // Low on the car, thinning with height.
+    var e = math.pow(1 - up, 1.6).toDouble() * 0.8;
+    // Thrown back and up behind each wheel.
+    for (final (wx, wy, wz, r, much) in _wheels) {
+      if (z * wz < 0) continue;
+      final dx = x - wx, dy = y - wy;
+      final d = math.sqrt(dx * dx + dy * dy);
+      final back = 0.72 - 0.28 * (dx / (r * 1.6)).clamp(-1.0, 1.0);
+      final w = (1.0 - (d - r) / (r * 4.5)).clamp(0.0, 1.0) * back;
+      e = math.max(e, w * (0.75 + 0.25 * much));
+    }
+    // Up the tail, in the car's own wake.
+    if (nx < -0.35) e = math.max(e, 0.95 - 0.7 * up);
+    if (ny < -0.5) e = math.max(e, 0.95);
+    if (ny > 0.55) e *= 0.55 + 0.25 * fx;
+    if (screen) e = math.max(e, 0.42);
+    // (Running down an upright face: the edge drawn into strings.)
+    final upright = ny.abs() < 0.55;
+    final run = upright ? 0.10 * _n(x, 0.5, z, 34, 71) : 0.0;
+    final yy = y + run;
+    // (Drawn out along the car: it is thrown backward.)
+    final lump =
+        0.5 * _n(x * 0.6, yy, z, 4.5, 72) +
+        0.3 * _n(x * 0.7, yy, z, 13, 73) +
+        0.2 * _n(x, yy, z, 38, 74);
+    final grain = _n(x, y, z, 60, 75);
+    // (Where it has dried paler, in broad patches and along their edges.)
+    final dry = _n(x, y, z, 3.1, 76) + 0.35 * (_n(x, yy, z, 17, 77) - 0.5);
+    final tone = [0, 0, 0, 0];
+    const gain = [0.5, 0.78, 1.12];
+    for (var l = 0; l < 4; l++) {
+      final g = l < 3 ? e * gain[l] : math.max(e * 1.2, 0.74);
+      final over = g * 0.8 + 0.06 - lump;
+      if (over <= 0) continue;
+      tone[l] = over < 0.03
+          ? 4
+          : over < 0.10
+          ? 3
+          : dry > 0.6
+          ? (grain > 0.55 ? 4 : 3)
+          : dry < 0.36
+          ? (grain > 0.6 ? 2 : 1)
+          : grain > 0.66
+          ? 3
+          : 2;
+    }
+    // Flecks and clots past its edge.
+    for (final (cell, r0, r1, much, k) in const [
+      (0.045, 0.006, 0.013, 0.8, 81),
+      (0.15, 0.02, 0.05, 0.8, 86),
+    ]) {
+      final bx = (x / cell - 0.5).floor(),
+          by = (y / cell - 0.5).floor(),
+          bz = (z / cell - 0.5).floor();
+      for (var i = 0; i < 8; i++) {
+        final cx = bx + (i & 1), cy = by + (i >> 1 & 1), cz = bz + (i >> 2);
+        final h = _h(cx, cy, cz, k);
+        if (h >= math.max(e * 1.2, 0.3) * much) continue;
+        final r = r0 + (r1 - r0) * _h(cx, cy, cz, k + 1);
+        final ox = (cx + 0.3 + 0.4 * _h(cx, cy, cz, k + 2)) * cell - x,
+            oy = (cy + 0.3 + 0.4 * _h(cx, cy, cz, k + 3)) * cell - y,
+            oz = (cz + 0.3 + 0.4 * _h(cx, cy, cz, k + 4)) * cell - z;
+        final d = math.sqrt(ox * ox + oy * oy + oz * oz);
+        if (d > r * (0.7 + 0.6 * grain)) continue;
+        for (var l = 0; l < 4; l++) {
+          final g = l < 3 ? e * gain[l] : math.max(e * 1.2, 0.5);
+          if (tone[l] == 0 && h < g * much) tone[l] = d < r * 0.6 ? 2 : 3;
+        }
+      }
+    }
+    // The wipers' sweep, from the medium level.
+    if (screen) {
+      final (wiped, ridge, arc) = _sweep(x, y, z);
+      for (var l = 1; l < 4; l++) {
+        if (wiped) {
+          tone[l] = _n(arc * 55, 0.5, z * 1.5, 1, 91) > 0.74 ? 4 : 0;
+        } else if (ridge) {
+          tone[l] = 2;
+        }
+      }
+    }
+    return tone;
+  }
+
+  /// A pattern's shots at a side [long] and [high] metres across ([k]
+  /// sets the sides apart; [flank]: one of the car's long sides).
+  List<_Shot> _shots(int level, int k, double long, double high, bool flank) {
+    double h(int i, int j) => _h(i, k, j, 101 + level);
+    // (Thick at the middle, thinning out: about -1..1.)
+    double mid(int i, int j) =>
+        (h(i, j) + h(i, j + 1) + h(i, j + 2)) * 2 / 3 - 1;
+    const r = 0.013, pellet = 0.0075;
+    final some = flank ? 3 : 2;
+    return switch (level) {
+      // (A few, well apart: a share of the side each.)
+      0 => [
+        for (var i = 0; i < some + 2; i++)
+          (
+            long * (i + 0.15 + 0.7 * h(i, 1)) / (some + 2),
+            high * (0.3 + 0.55 * h(i, 2)),
+            r,
+            1,
+          ),
+      ],
+      1 => [
+        for (var c = 0; c < some; c++)
+          for (var i = 0; i < 9; i++)
+            (
+              long * (c + 0.25 + 0.5 * h(c, 5)) / some +
+                  0.17 * mid(i, 10 + 6 * c),
+              high * (0.4 + 0.35 * h(c, 6)) + 0.24 * mid(i, 13 + 6 * c),
+              r,
+              1,
+            ),
+      ],
+      2 => () {
+        final n = (long / 0.19).round();
+        final from = 0.42 + 0.12 * h(0, 3), climb = 0.22 * (h(0, 4) - 0.3);
+        return [
+          for (var i = 0; i < n; i++)
+            (
+              long * (i + 0.3 + 0.4 * h(i, 1)) / n,
+              high * (from + climb * i / n) + 0.06 * (h(i, 2) - 0.5),
+              r,
+              1.5 + h(i, 7),
+            ),
+        ];
+      }(),
+      3 => [
+        for (var c = 0; c < some; c++)
+          for (var i = 0; i < 9; i++)
+            () {
+              // (Even over the round it spreads to: close up a hand
+              // across, further off a forearm.)
+              final a = 2 * math.pi * (i + h(i, 10 + c)) / 9;
+              final d =
+                  const [0.035, 0.19, 0.11][(c + k) % 3] *
+                  math.sqrt(0.08 + 0.92 * h(i, 20 + c));
+              return (
+                long * (c + 0.3 + 0.4 * h(c, 5)) / some + d * math.cos(a),
+                high * (0.4 + 0.35 * h(c, 6)) + d * math.sin(a),
+                pellet,
+                1.0,
+              );
+            }(),
+      ],
+      4 => [
+        for (var i = 0; i < some; i++)
+          (
+            long * (i + 0.25 + 0.5 * h(i, 1)) / some,
+            high * (0.4 + 0.35 * h(i, 2)),
+            0.032,
+            1,
+          ),
+      ],
+      _ => [
+        for (var i = 0; i < (long * high * 12).round(); i++)
+          (
+            long * h(i, 1),
+            high * (0.15 + 0.85 * h(i, 2)),
+            r * (0.8 + 0.4 * h(i, 3)),
+            h(i, 4) > 0.8 ? 1.8 : 1,
+          ),
+      ],
+    };
+  }
+
+  /// Every side's shots, a pattern each: the two flanks, the nose, the
+  /// tail, the top.
+  List<List<List<_Shot>>> _allShots() {
+    final long = _x1 - _x0, high = _y1 - _y0, wide = 2 * _z1;
+    return [
+      for (var l = 0; l < bulletLayer.levels.length; l++)
+        [
+          _shots(l, 1, long, high, true),
+          _shots(l, 2, long, high, true),
+          _shots(l, 3, wide, high, false),
+          _shots(l, 4, wide, high, false),
+          _shots(l, 5, long, wide, true),
+        ],
+    ];
+  }
+
+  /// The hole's colour at a point for one pattern's [shots] (0: none).
+  int _bullet(
+    List<List<_Shot>> shots,
+    double x,
+    double y,
+    double z,
+    double nx,
+    double ny,
+    double nz,
+    bool glass,
+  ) {
+    // (The side a face is hit from, and the way across it: lengths are
+    // the face's own, so a hole is round on a sloped one.)
+    final int side;
+    final double u, v, su, sv;
+    if (nz.abs() > 0.55) {
+      side = nz > 0 ? 0 : 1;
+      (u, v, su, sv) = (x - _x0, y - _y0, 1, 1 / nz.abs());
+    } else if (nx.abs() > 0.35) {
+      side = nx > 0 ? 2 : 3;
+      (u, v, su, sv) = (z + _z1, y - _y0, 1, 1 / nx.abs());
+    } else if (ny > 0.55) {
+      side = 4;
+      (u, v, su, sv) = (x - _x0, z + _z1, 1 / ny, 1);
+    } else {
+      return 0;
+    }
+    // (Where holes run together the deepest shows: the hole itself, then
+    // its lip, then the torn metal or the crushed glass, then cracks.)
+    var got = 0, deep = 0;
+    void put(int c, int d) {
+      if (d > deep) {
+        deep = d;
+        got = c;
+      }
+    }
+
+    for (final (i, (a, b, r, long)) in shots[side].indexed) {
+      final dx = (u - a) * su / long, dy = (v - b) * sv;
+      if (dx.abs() > r * 13 || dy.abs() > r * 13) continue;
+      final d = math.sqrt(dx * dx + dy * dy);
+      final turn = math.atan2(dy, dx) / (2 * math.pi) + 0.5;
+      // (A ragged edge.)
+      final edge = r * (0.88 + 0.3 * _n(turn * 9, 0.5, i * 1.0, 1, 110));
+      if (d < edge) {
+        put(glass ? _glassHole : _hole, 5);
+        continue;
+      }
+      if (glass) {
+        if (d < r * (1.7 + 0.8 * _n(turn * 14, 0.5, i * 1.0, 1, 111))) {
+          put(_crushed, 3);
+          continue;
+        }
+        // (Cracks out from it, each its own length, and rings between.)
+        const spokes = 9;
+        final s = (turn * spokes).floor();
+        final off =
+            (turn * spokes - s - 0.3 - 0.4 * _h(i, s, side, 112)) *
+            2 *
+            math.pi /
+            spokes *
+            d;
+        final reach = r * (4 + 8 * _h(i, s, side, 113));
+        if (off.abs() < 0.0032 && d < reach) put(_crack, 1);
+        final ring = r * (3.2 + 1.2 * _h(i, s, side, 114));
+        if ((d - ring).abs() < 0.0028 && _h(i, s, side, 115) > 0.4) {
+          put(_crack, 1);
+        }
+        continue;
+      }
+      // Metal: the lip pressed in, lit from above on its far side; the
+      // paint and metal torn back round it in points.
+      if (d < edge + math.max(0.006, r * 0.45)) {
+        put(dy < r * 0.25 ? _bare : _dent, 4);
+        continue;
+      }
+      final points = 7 + (4 * _h(i, side, 0, 116)).floor();
+      final at = turn * points, p = at.floor();
+      final tip = 1 - 2 * (at - p - 0.5).abs();
+      // (Some torn far, some hardly.)
+      final far = r * (1.6 + 0.35 + 1.9 * _h(i, p, side, 117) * tip);
+      if (d < far) {
+        put(d > far - 0.005 ? _torn : _primer, 2);
+        continue;
+      }
+      // (The crease a glancing one makes on its way in.)
+      if (long > 1.3 && dx < 0 && dx > -r * 4 && dy.abs() < r * 0.28) {
+        put(_primer, 1);
+      }
+    }
+    return got;
+  }
+}

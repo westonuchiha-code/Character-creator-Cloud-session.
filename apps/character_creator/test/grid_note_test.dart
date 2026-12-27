@@ -81,7 +81,7 @@ void main() {
   }
 
   testWidgets('long names are whole on a narrow panel', (tester) async {
-    const long = 'Three-wheeler nose, one lamp';
+    const long = 'Ladder rack over the cab roof';
     final nav = PanelNav()..page = 'p';
     addTearDown(nav.dispose);
     List<PageRow> rows() => [

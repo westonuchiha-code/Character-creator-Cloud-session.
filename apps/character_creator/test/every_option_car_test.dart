@@ -52,11 +52,14 @@ void main() {
     addTearDown(all.close);
     addTearDown(one.close);
     // (A car per option: each option's own meshes and pictures. Without
-    // blood: the one-stage file holds only the level it shows, painted for
-    // it alone; car_kit's blood_test checks both.)
+    // blood, mud and bullet holes: the one-stage file holds only the level
+    // it shows, painted for it alone; car_kit's blood_test, layers_test and
+    // inside_layers_test check both.)
     final designs = [
       for (final d in cars.covering)
-        d.copyWith(parts: {...d.parts, 'blood': 'none'}),
+        d.copyWith(
+          parts: {...d.parts, for (final l in carLayers) l.id: 'none'},
+        ),
     ];
     await Future.wait([
       for (final d in designs)

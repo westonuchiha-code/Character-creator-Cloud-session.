@@ -1,17 +1,19 @@
 /// Blood on a car: a layer of its own over everything outside (the
-/// body, the kit, the glass, the lamps, the wheels), at three strengths
+/// body, the kit, the glass, the lamps, the wheels), at five strengths
 /// ([BloodLevel]), on every body and every damage stage.
 ///
 /// It lands where it would on a car that has run something over: most
 /// on the nose, the front bumper, the bonnet and the windscreen (smeared
 /// in the wipers' sweep), round the front wheels and along the sills
-/// behind them, thinning to the back. Droplets, splats, runs dripping
+/// behind them, thinning to the back; the two levels over those three lie
+/// on every side, roof, tail and underside too (a car that rolled, or
+/// was fought over). Droplets, splats, runs dripping
 /// down the upright panels, streaks blown back along the top.
 ///
 /// The layer is a picture of its own a level ([bloodTexels] square,
 /// each texel blood or clear), laid over the car by a second set of
 /// texture coordinates ([BloodSource.uvs]) worked out from where each
-/// corner is on the car, not from its own picture: so the same three
+/// corner is on the car, not from its own picture: so the same
 /// pictures go on every part, whichever page it is skinned from and
 /// whatever stage it is at, and a part's blood stays on it when it is
 /// dented. Pure.
@@ -20,10 +22,13 @@ library;
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Mesh;
+import 'package:engine3d/engine3d.dart' show Mesh, Vector3;
 
 import '../design.dart';
 import '../model.dart' show CarPiece;
+
+part 'inside.dart';
+part 'layers.dart';
 
 /// How much blood is on the car.
 enum BloodLevel {
@@ -42,7 +47,19 @@ enum BloodLevel {
     'Heavy',
     'The front drenched: a great smear on the nose, runs down every '
         'panel, streaks back over the roof, the sills and arches sprayed',
+  ),
+  allOver(
+    'All over',
+    'Splats and runs on every side: the roof, the flanks, the tail and '
+        'the underside too, as after a roll or a fight between cars',
+  ),
+  drenched(
+    'Drenched all over',
+    'Every part of the car covered, front to back, roof and underside',
   );
+
+  /// It lies on every side of the car, not thickest at the front.
+  bool get everywhere => this == allOver || this == drenched;
 
   const BloodLevel(this.label, this.note);
   final String label, note;
@@ -113,10 +130,12 @@ Float32List bloodLifted(Float32List positions, Float32List normals) {
   return out;
 }
 
-/// What the node drawing a piece's blood is called after the piece.
-const bloodNodeSuffix = '.blood';
+/// What the node drawing what lies on a piece (its blood, mud and bullet
+/// holes, one picture: [stackLayers]) is called after the piece.
+const bloodNodeSuffix = '.over';
 
-/// A blood picture's side, in texels.
+/// A blood picture's height, in texels: it is twice as wide, its left half
+/// the outside of the car, its right half the inside.
 const bloodTexels = 512;
 
 /// Where a corner that takes no blood (the inside, the engine) points:
@@ -127,10 +146,11 @@ const _deep = 0xFF4A0508, _body = 0xFF70090E, _thin = 0xFF8C1418;
 const _glint = 0xFFB23A36;
 
 /// Whether [p] is outside, where blood lands (a soft top, a seal or a
-/// load skinned from a room's texture too; not a light's glow).
+/// load skinned from a room's texture, a sign board and what hangs under
+/// the floor skinned from the engine's too; not a light's glow).
 bool bloodLandsOn(CarPiece p) =>
     !p.cabin &&
-    !p.engine &&
+    !_bodyInside.contains(p.base ?? p.name) &&
     !p.bay &&
     !p.ground &&
     !p.picture &&
@@ -190,6 +210,43 @@ class BloodSource {
     _y1 = y1;
     _z1 = math.max(z1, 0.1);
     if (sx0.isFinite) _screen = (sx0, sx1, sy0, sy1, sz0, sz1);
+    _inside = _InsideMap(undamaged, _z1, x0, x1);
+    // (The driver's seat, by the wheel; the floor, by the mats.)
+    Vector3 middle(CarPiece p) {
+      final m = p.mesh.positions;
+      final lo = Vector3.all(double.infinity), hi = -lo;
+      for (var i = 0; i + 2 < m.length; i += 3) {
+        final v = Vector3(m[i], m[i + 1], m[i + 2]);
+        Vector3.min(lo, v, lo);
+        Vector3.max(hi, v, hi);
+      }
+      return (lo + hi) * 0.5 + p.position;
+    }
+
+    CarPiece? named(String n) =>
+        undamaged.where((p) => p.name.startsWith(n)).firstOrNull;
+    final side = switch (named('steering')) {
+      final p? => middle(p).z,
+      null => 0.35 * _z1,
+    };
+    final backs = [
+      for (final p in undamaged)
+        if (p.name.startsWith('seatback.front')) middle(p),
+    ]..sort((a, b) => (a.z - side).abs().compareTo((b.z - side).abs()));
+    _seat = backs.isEmpty
+        ? ((x0 + x1) / 2, (y0 + y1) / 2, side)
+        : (backs.first.x, backs.first.y, backs.first.z);
+    _floorY = switch (named('mats') ?? named('cabin')) {
+      final p? => () {
+        var y = double.infinity;
+        final m = p.mesh.positions;
+        for (var i = 1; i < m.length; i += 3) {
+          y = math.min(y, m[i] + p.position.y);
+        }
+        return y;
+      }(),
+      null => y0,
+    };
     _wheels = [
       for (final e in hubs.entries)
         (
@@ -207,12 +264,14 @@ class BloodSource {
   /// 0).
   final int seed;
 
-  late final double _x0, _x1, _y0, _y1, _z1;
+  late final double _x0, _x1, _y0, _y1, _z1, _floorY;
+  late final (double, double, double) _seat;
+  late final _InsideMap _inside;
   (double, double, double, double, double, double)? _screen;
   late final List<(double, double, double, double, double)> _wheels;
 
-  /// Where the point ([x], [y], [z]: car space, nose +X) is in the
-  /// pictures (0..1 each way). Every point of the car has its own place:
+  /// Where the point ([x], [y], [z]: car space, nose +X) of the outside is
+  /// in the pictures' left half (0..1 each way of it). Every point of the car has its own place:
   /// it is seen from a point under the car's middle, and the half
   /// sphere of ways out from there is laid flat (an octahedron's top
   /// half, turned to fill the square), so no part is cut by a seam.
@@ -230,46 +289,71 @@ class BloodSource {
   Float32List uvs(CarPiece p) {
     final m = p.mesh.positions;
     final out = Float32List(m.length ~/ 3 * 2);
-    if (!bloodLandsOn(p)) {
+    if (!takesLayers(p)) {
       out.fillRange(0, out.length, bloodClearUv);
       return out;
     }
+    final inside = _inside.places(p);
     for (var i = 0, o = 0; i + 2 < m.length; i += 3, o += 2) {
-      final (u, v) = at(
-        m[i] + p.position.x,
-        m[i + 1] + p.position.y,
-        m[i + 2] + p.position.z,
-      );
-      out[o] = u;
+      final within = inside[i ~/ 3];
+      final (u, v) =
+          within ??
+          at(
+            m[i] + p.position.x,
+            m[i + 1] + p.position.y,
+            m[i + 2] + p.position.z,
+          );
+      out[o] = (within == null ? 0 : 0.5) + u / 2;
       out[o + 1] = v;
     }
     return out;
   }
 
-  /// The three pictures (light, medium, heavy; ARGB, each texel solid
-  /// blood or clear) for [pieces]: every texel a piece's face covers
-  /// gets the blood at that point of the face. Where two faces share a
-  /// texel (one behind the other as seen from under the car) the outer
-  /// one's is kept.
-  List<Uint32List> pages(Iterable<CarPiece> pieces) {
-    const n = bloodTexels;
-    final out = [for (var l = 0; l < 3; l++) Uint32List(n * n)];
+  /// What shows at each texel of the outside's half of a picture ([half]
+  /// 0) or the inside's (1), [n] across: the point (3) and the way it
+  /// faces (3), and what it is (0 nothing, 1 a panel, 2 the windscreen, 3
+  /// other glass, 4 a wheel, 5 a seat). Where two faces share a texel
+  /// (one behind the other as seen from under the car) the outer one's is
+  /// kept; a piece as built always before a damaged or worn version of
+  /// one, so a file that carries every stage is painted just as the car
+  /// alone is.
+  (Float64List, Uint8List) _seen(Iterable<CarPiece> pieces, int n, int half) {
     final far = Float32List(n * n);
-    // (What shows at each texel, found first: the blood is worked out
-    // once a texel, for the face that wins it.)
     final won = Float64List(n * n * 6);
-    final wonScreen = Uint8List(n * n);
+    final kind = Uint8List(n * n);
     final cx = (_x0 + _x1) / 2, cy = _y0 - 0.4 * (_y1 - _y0);
-    for (final p in pieces) {
-      if (!bloodLandsOn(p)) continue;
-      final screen = p.name.startsWith('glass.windscreen');
+    bool built(CarPiece p) => p.stage == 0 && p.wear == 0 && p.base == null;
+    final byBuilt = [
+      ...pieces.where(built),
+      null,
+      ...pieces.where((p) => !built(p)),
+    ];
+    for (final p in byBuilt) {
+      if (p == null) {
+        for (var i = 0; i < n * n; i++) {
+          if (kind[i] != 0) far[i] = double.infinity;
+        }
+        continue;
+      }
+      if (!takesLayers(p)) continue;
+      final is_ = p.name.startsWith('glass.windscreen')
+          ? 2
+          : p.name.startsWith('glass')
+          ? 3
+          : p.wheel
+          ? 4
+          : (p.base ?? p.name).startsWith('seat')
+          ? 5
+          : 1;
       final m = p.mesh;
       final uv = uvs(p);
       for (var t = 0; t + 2 < m.indices.length; t += 3) {
         final ia = m.indices[t], ib = m.indices[t + 1], ic = m.indices[t + 2];
-        final ua = uv[ia * 2] * n, va = uv[ia * 2 + 1] * n;
-        final ub = uv[ib * 2] * n, vb = uv[ib * 2 + 1] * n;
-        final uc = uv[ic * 2] * n, vc = uv[ic * 2 + 1] * n;
+        // (A face is all in one half: its corners are its own.)
+        if ((uv[ia * 2] >= 0.5 ? 1 : 0) != half) continue;
+        final ua = (uv[ia * 2] * 2 - half) * n, va = uv[ia * 2 + 1] * n;
+        final ub = (uv[ib * 2] * 2 - half) * n, vb = uv[ib * 2 + 1] * n;
+        final uc = (uv[ic * 2] * 2 - half) * n, vc = uv[ic * 2 + 1] * n;
         final d = (vb - vc) * (ua - uc) + (uc - ub) * (va - vc);
         if (d.abs() < 1e-9) continue;
         double pos(int i, int a) => m.positions[i * 3 + a] + p.position[a];
@@ -322,29 +406,108 @@ class BloodSource {
             won[i * 6 + 3] = nx;
             won[i * 6 + 4] = ny;
             won[i * 6 + 5] = nz;
-            wonScreen[i] = screen ? 2 : 1;
+            kind[i] = is_;
           }
         }
       }
     }
+    return (won, kind);
+  }
+
+  /// [layer]'s pictures (a level each, in its order; ARGB, each texel
+  /// solid or clear) for [pieces]: every texel a piece's face covers
+  /// gets what lies at that point of the face.
+  List<Uint32List> pages(Iterable<CarPiece> pieces, [CarLayer? layer]) {
+    final of = layer ?? bloodLayer;
+    final n = of.texels;
+    final out = [for (final _ in of.levels) Uint32List(2 * n * n)];
+    if (of.inside) {
+      _insidePages(pieces, of, out);
+      return out;
+    }
+    final (won, kind) = _seen(pieces, n, 0);
+    final shots = of == bulletLayer ? _allShots() : null;
     for (var i = 0; i < n * n; i++) {
-      if (wonScreen[i] == 0) continue;
-      final got = _blood(
-        won[i * 6],
-        won[i * 6 + 1],
-        won[i * 6 + 2],
-        won[i * 6 + 3],
-        won[i * 6 + 4],
-        won[i * 6 + 5],
-        wonScreen[i] == 2,
-      );
-      for (var l = 0; l < 3; l++) {
-        out[l][i] = got >> (8 * l) & 0xFF == 0
-            ? 0
-            : _tones[got >> (8 * l) & 0xFF];
+      if (kind[i] == 0) continue;
+      final x = won[i * 6], y = won[i * 6 + 1], z = won[i * 6 + 2];
+      final nx = won[i * 6 + 3], ny = won[i * 6 + 4], nz = won[i * 6 + 5];
+      final screen = kind[i] == 2;
+      final at = i ~/ n * 2 * n + i % n;
+      if (shots != null) {
+        // (A tyre that is shot goes flat: Cars: Tyres.)
+        if (kind[i] == 4) continue;
+        final glass = kind[i] != 1;
+        for (var l = 0; l < shots.length; l++) {
+          out[l][at] = _bullet(shots[l], x, y, z, nx, ny, nz, glass);
+        }
+      } else if (of == mudLayer) {
+        final got = _mud(x, y, z, nx, ny, nz, screen);
+        for (var l = 0; l < out.length; l++) {
+          out[l][at] = _mudTones[got[l]];
+        }
+      } else {
+        final got = _blood(x, y, z, nx, ny, nz, screen);
+        for (var l = 0; l < 3; l++) {
+          out[l][at] = _tones[got >> (8 * l) & 0xFF];
+        }
+        // (All over: the heavy one and as much again on every other side,
+        // at the medium and the heavy rate.)
+        final all = _blood(x, y, z, nx, ny, nz, screen, everywhere: true);
+        // (And sheets of it between the splats, run down an upright panel,
+        // blown back along a top; fine underneath, so it reaches the small
+        // parts hung there. Not in the wipers' sweep.)
+        final double wash;
+        if (screen) {
+          wash = 1;
+        } else if (ny < -0.5) {
+          wash = 0.35 * _n(x, y, z, 7, 65) + 0.65 * _n(x, y, z, 24, 66);
+        } else if (ny > 0.55) {
+          wash =
+              0.55 * _n(x, y, z, 2.6, 65) + 0.45 * _n(x * 0.12, y, z, 26, 66);
+        } else {
+          wash =
+              0.5 * _n(x, y, z, 2.6, 65) +
+              0.5 * _n(x, y * 0.09, z, 30, 66) +
+              // (More at the top of a panel than at its foot.)
+              0.10 * (0.5 - (y - _y0) / (_y1 - _y0));
+        }
+        int over(int tone, double much, int under) => tone != 0
+            ? _tones[tone]
+            : wash < much
+            ? _tones[wash < much - 0.07 ? 2 : 1]
+            : under;
+        out[3][at] = over(all >> 8 & 0xFF, 0.36, out[2][at]);
+        out[4][at] = over(all >> 16 & 0xFF, 0.5, out[3][at]);
       }
     }
     return out;
+  }
+
+  /// The inside's pictures of [of] into [out]: the cabin in their right
+  /// half, the windows' inner sides in their left.
+  void _insidePages(
+    Iterable<CarPiece> pieces,
+    CarLayer of,
+    List<Uint32List> out,
+  ) {
+    final n = of.texels;
+    final mud = of == mudInsideLayer;
+    for (final half in [if (!mud) 0, 1]) {
+      final (won, kind) = _seen(pieces, n, half);
+      for (var i = 0; i < n * n; i++) {
+        final glass = half == 0;
+        if (kind[i] == 0 || (glass && kind[i] != 2 && kind[i] != 3)) continue;
+        final x = won[i * 6], y = won[i * 6 + 1], z = won[i * 6 + 2];
+        final nx = won[i * 6 + 3], ny = won[i * 6 + 4], nz = won[i * 6 + 5];
+        final got = mud
+            ? _mudInside(x, y, z, nx, ny, nz, seat: kind[i] == 5)
+            : _bloodInside(x, y, z, nx, ny, nz, glass: glass);
+        final at = i ~/ n * 2 * n + half * n + i % n;
+        for (var l = 0; l < out.length; l++) {
+          out[l][at] = (mud ? _mudTones : _tones)[got[l]];
+        }
+      }
+    }
   }
 
   static const _tones = [0, _thin, _body, _deep, _glint];
@@ -353,16 +516,16 @@ class BloodSource {
   /// level's picture) has blood on, skinned from that picture, its
   /// corners and their light the piece's own. Null if none of it shows
   /// any.
-  Mesh? overlay(CarPiece p, Uint32List page) {
-    if (!bloodLandsOn(p)) return null;
-    const n = bloodTexels;
+  Mesh? overlay(CarPiece p, Uint32List page, [int n = bloodTexels]) {
+    if (!takesLayers(p)) return null;
+    final w = 2 * n;
     final m = p.mesh, uv = uvs(p);
     final keep = <int>[];
     for (var t = 0; t + 2 < m.indices.length; t += 3) {
-      var x0 = n, x1 = 0, y0 = n, y1 = 0;
+      var x0 = w, x1 = 0, y0 = n, y1 = 0;
       for (var k = 0; k < 3; k++) {
         final i = m.indices[t + k];
-        final x = (uv[i * 2] * n).floor(), y = (uv[i * 2 + 1] * n).floor();
+        final x = (uv[i * 2] * w).floor(), y = (uv[i * 2 + 1] * n).floor();
         x0 = math.min(x0, x);
         x1 = math.max(x1, x);
         y0 = math.min(y0, y);
@@ -370,8 +533,8 @@ class BloodSource {
       }
       var any = false;
       for (var y = math.max(0, y0); y <= math.min(n - 1, y1) && !any; y++) {
-        for (var x = math.max(0, x0); x <= math.min(n - 1, x1); x++) {
-          if (page[y * n + x] != 0) {
+        for (var x = math.max(0, x0); x <= math.min(w - 1, x1); x++) {
+          if (page[y * w + x] != 0) {
             any = true;
             break;
           }
@@ -462,6 +625,36 @@ class BloodSource {
     return e;
   }
 
+  /// The wipers' sweep at a point of the windscreen: whether it is
+  /// wiped, whether it is on the sweep's edge, and how far from the
+  /// blade's foot.
+  (bool, bool, double) _sweep(double x, double y, double z) {
+    if (_screen == null) return (false, false, 0);
+    final (sx0, sx1, sy0, sy1, sz0, sz1) = _screen!;
+    // (Up the glass's slope from its foot.)
+    final rise = math.sqrt((y - sy0) * (y - sy0) + (sx1 - x) * (sx1 - x));
+    final slope = math.sqrt(
+      (sy1 - sy0) * (sy1 - sy0) + (sx1 - sx0) * (sx1 - sx0),
+    );
+    final wide = sz1 - sz0;
+    var wiped = false, ridge = false;
+    var arc = 0.0;
+    for (final pz in [sz0 + wide * 0.08, sz0 + wide * 0.52]) {
+      final reach = math.min(slope * 0.92, wide * 0.46);
+      final dz = z - pz;
+      final rr = math.sqrt(dz * dz + rise * rise);
+      // (Each blade sweeps from lying along the foot to near upright.)
+      if (dz < -reach * 0.15 || rr < reach * 0.18) continue;
+      if (rr < reach) {
+        wiped = true;
+        arc = rr;
+      } else if (rr < reach + 0.022) {
+        ridge = true;
+      }
+    }
+    return (wiped, ridge, arc);
+  }
+
   /// The blood at a point: for each level (light in the low byte, then
   /// medium, heavy) 0 for none or a tone (1 thin, 2 body, 3 deep, 4 a
   /// glint).
@@ -472,9 +665,20 @@ class BloodSource {
     double nx,
     double ny,
     double nz,
-    bool screen,
-  ) {
-    final e = _exposure(x, y, z, nx, ny, nz, screen);
+    bool screen, {
+    bool everywhere = false,
+    double? given,
+  }) {
+    var e = given ?? _exposure(x, y, z, nx, ny, nz, screen);
+    if (everywhere) {
+      // (In patches, a little less on the flat top and underneath.)
+      final facing = ny > 0.55
+          ? 0.8
+          : ny < -0.5
+          ? 0.6
+          : 1.0;
+      e = math.max(e, facing * (0.25 + 0.75 * _n(x, y, z, 1.7, 61)));
+    }
     if (e < 0.004) return 0;
     final tone = [0, 0, 0];
     void put(int level, int t) {
@@ -555,7 +759,7 @@ class BloodSource {
     }
     // The blow itself: a smear on the nose, low and a little to one
     // side, broken into streaks at its edge.
-    if (nx > 0.2 || (top && x > _x1 - 0.5)) {
+    if (given == null && (nx > 0.2 || (top && x > _x1 - 0.5))) {
       final iy = _y0 + 0.42 * (_y1 - _y0);
       final iz = (_h(7, 7, 7, 31) - 0.5) * _z1 * 0.7;
       final dy = (y - iy) * 1.25, dz = z - iz, dx = (x - _x1) * 0.6;
@@ -573,28 +777,7 @@ class BloodSource {
     // Inside their sweep it is wiped to thin arcs of smear; a ridge of
     // it is left along the sweep's edge.
     if (screen && _screen != null) {
-      final (sx0, sx1, sy0, sy1, sz0, sz1) = _screen!;
-      // (Up the glass's slope from its foot.)
-      final rise = math.sqrt((y - sy0) * (y - sy0) + (sx1 - x) * (sx1 - x));
-      final slope = math.sqrt(
-        (sy1 - sy0) * (sy1 - sy0) + (sx1 - sx0) * (sx1 - sx0),
-      );
-      final wide = sz1 - sz0;
-      var wiped = false, ridge = false;
-      var arc = 0.0;
-      for (final pz in [sz0 + wide * 0.08, sz0 + wide * 0.52]) {
-        final reach = math.min(slope * 0.92, wide * 0.46);
-        final dz = z - pz;
-        final rr = math.sqrt(dz * dz + rise * rise);
-        // (Each blade sweeps from lying along the foot to near upright.)
-        if (dz < -reach * 0.15 || rr < reach * 0.18) continue;
-        if (rr < reach) {
-          wiped = true;
-          arc = rr;
-        } else if (rr < reach + 0.022) {
-          ridge = true;
-        }
-      }
+      final (wiped, ridge, arc) = _sweep(x, y, z);
       if (wiped) {
         final smear =
             _n(arc * 60, 0.5, z * 1.5, 1, 41) > 0.66 &&

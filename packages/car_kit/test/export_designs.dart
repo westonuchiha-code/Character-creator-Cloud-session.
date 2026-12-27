@@ -19,14 +19,11 @@ CarDesign kittedCar(String body) {
     if (s.id == 'body' ||
         s.id == 'drive' ||
         s == CarKit.bayViewSlot ||
-        // (A three-wheeler's nose takes the whole front kit's place: the
-        // kitted car keeps its own nose and its kit; the cowl is checked
-        // on every body in test/show_truck_test.dart.)
-        s == CarKit.noseSlot ||
-        // (Blood is not a part fitted either: the same faces drawn
-        // again with its picture. Checked at every level on every body
-        // in test/blood_test.dart.)
-        s == CarKit.bloodSlot ||
+        // (Blood, mud and bullet holes are not parts fitted either: the
+        // same faces drawn again with their pictures. Checked at every
+        // level on every body in test/blood_test.dart, layers_test.dart
+        // and inside_layers_test.dart.)
+        carLayers.any((l) => l.id == s.id) ||
         s.id == InteriorWear.slot) {
       continue;
     }
