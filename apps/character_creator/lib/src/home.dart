@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
@@ -11,9 +12,15 @@ import 'package:pad_input/pad_input.dart' show PadButton, PadInput;
 import 'package:room_kit/room_kit.dart'
     show
         OpeningKind,
+        RoomBuilding,
         RoomDesign,
         apartmentBuilding,
+        buildingRoomOf,
         dungeonBuildings,
+        dungeonKindWords,
+        dungeonKinds,
+        freshDungeon,
+        freshDungeons,
         colourwaysOf,
         roomObjectType,
         roomSamples,
@@ -21,7 +28,7 @@ import 'package:room_kit/room_kit.dart'
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
 import 'package:car_kit/car_kit.dart'
-    show CarDesign, CarKit, CarPicture, CarText, Drive;
+    show CarDesign, CarKit, CarPicture, CarText, DamageStage, Drive, sceneryCar;
 import 'package:monster_kit/monster_kit.dart'
     show DogSpec, MonsterDesign, SlimeSpec;
 
@@ -35,6 +42,7 @@ import 'cars/car_wrap_picture.dart';
 import 'chrome.dart';
 import 'controller.dart';
 import 'exports.dart';
+import 'fonts/fonts_page.dart' show openFonts;
 import 'glb_files.dart';
 import 'graphics_safety.dart';
 import 'icons.dart';
@@ -44,6 +52,7 @@ import 'effects_page.dart';
 import 'game_ui_page.dart';
 import 'menu.dart';
 import 'monsters/monster_controller.dart';
+import 'monsters/monster_pictures.dart' show monsterPictures;
 import 'monsters/monster_render.dart';
 import 'monsters/monster_stage.dart';
 import 'monsters/monster_tabs.dart';
@@ -53,6 +62,8 @@ import 'pad_core.dart';
 import 'portraits.dart';
 import 'game_pack/equip_set.dart' show openEquipSet;
 import 'game_pack/game_pack_page.dart';
+import 'game_pack/place_export.dart' as place_export;
+import 'game_pack/place_export.dart' show readyPlaces;
 import 'posters/poster_page.dart';
 import 'render.dart';
 import 'rides/ride_controller.dart';
@@ -1050,6 +1061,11 @@ class CreatorHomeState extends State<CreatorHome>
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      case 'fonts':
+        await openFonts(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'posters':
         await openPosters(
           context,
@@ -1294,6 +1310,10 @@ List<MenuPage> creatorMenuPages(
         ),
       const MenuEntry('effects', Icons.auto_awesome, 'Effects'),
       const MenuEntry('gameui', Icons.grid_view, 'Game UI'),
+      // (Our own pixel fonts, as .ttf and glyph sheets for a game. Like
+      // Effects, Game UI and the Game pack: the suite's own tools, the
+      // same in every creator, each creator's menu opening them.)
+      const MenuEntry('fonts', Icons.font_download_outlined, 'Fonts'),
       // (Posters of characters and cars, to the Locker's Pictures. Hidden
       // (owner, 2026-12-24): shown only in a build made with
       // --dart-define=POSTERS=true.)
@@ -1305,8 +1325,7 @@ List<MenuPage> creatorMenuPages(
           'Poster maker',
         ),
       // (What the creators saved, written into one folder a game loads.)
-      if (subject == SubjectKind.character)
-        const MenuEntry('gamepack', Icons.inventory_2_outlined, 'Game pack'),
+      const MenuEntry('gamepack', Icons.inventory_2_outlined, 'Game pack'),
     ]),
     MenuPage('Save', [
       MenuEntry('save', Icons.save_outlined, 'Save ${label.toLowerCase()}'),
@@ -1324,6 +1343,10 @@ List<MenuPage> creatorMenuPages(
         Icons.view_in_ar_outlined,
         'Export 3D model (.glb)',
       ),
+      // (A building or a dungeon whole: every room and the file that
+      // joins them. EXPORTS.md, Whole places.)
+      if (subject == SubjectKind.rooms)
+        const MenuEntry('place', Icons.apartment, 'Export whole place'),
       // (The plain export has the game's moves; this one every dance too.)
       if (subject == SubjectKind.character)
         const MenuEntry(

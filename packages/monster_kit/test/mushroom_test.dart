@@ -662,6 +662,7 @@ void main() {
         'back',
         'hand_L',
         'hand_R',
+        'cap_front',
       ]);
       final (lo, _) = readExportBounds(extras['bounds'])!;
       expect(lo[1], closeTo(m.bounds.$1.y, 1e-3));

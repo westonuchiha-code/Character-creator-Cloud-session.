@@ -31,6 +31,9 @@ class BattleSpot {
   const BattleSpot(this.x, this.z);
   final double x, z;
 
+  /// The same spot standing at ([x], [z]).
+  BattleSpot movedTo(double x, double z) => BattleSpot(x, z);
+
   Map<String, Object?> toJson() => {'x': x, 'z': z};
 
   static BattleSpot? fromJson(Object? j) {
@@ -42,7 +45,10 @@ class BattleSpot {
 
   @override
   bool operator ==(Object other) =>
-      other is BattleSpot && other.x == x && other.z == z;
+      other is BattleSpot &&
+      other.runtimeType == runtimeType &&
+      other.x == x &&
+      other.z == z;
 
   @override
   int get hashCode => Object.hash(x, z);
@@ -102,20 +108,161 @@ class BattleCamera {
   int get hashCode => Object.hash(position, aim, fov);
 }
 
+/// Where a vehicle stands parked at a battle, when the place was made
+/// for it: a spot with a way of its own to face ([turn]: degrees about
+/// y, 0 faces +z) and the clear ground it has ([width] across, [length]
+/// along the way it faces, metres). A plain [BattleSpot] faces the
+/// enemies.
+class BattleParking extends BattleSpot {
+  const BattleParking(
+    super.x,
+    super.z, {
+    this.turn = 0,
+    this.width = 2.6,
+    this.length = 5.5,
+  });
+  final double width, length;
+  final int turn;
+
+  @override
+  BattleParking movedTo(double x, double z) =>
+      BattleParking(x, z, turn: turn, width: width, length: length);
+
+  @override
+  Map<String, Object?> toJson() => {
+    'x': x,
+    'z': z,
+    'turn': turn,
+    'width': width,
+    'length': length,
+  };
+
+  /// A parked vehicle's spot: with its own way to face where [j] has
+  /// one.
+  static BattleSpot? fromJson(Object? j) {
+    if (j is! Map) return null;
+    final x = j['x'], z = j['z'], t = j['turn'];
+    final w = j['width'], l = j['length'];
+    if (x is! num || z is! num) return null;
+    if (t is! num) return BattleSpot.fromJson(j);
+    return BattleParking(
+      x.toDouble(),
+      z.toDouble(),
+      turn: t.round(),
+      width: w is num ? w.toDouble() : 2.6,
+      length: l is num ? l.toDouble() : 5.5,
+    );
+  }
+
+  @override
+  bool operator ==(Object other) =>
+      other is BattleParking &&
+      other.x == x &&
+      other.z == z &&
+      other.turn == turn &&
+      other.width == width &&
+      other.length == length;
+
+  @override
+  int get hashCode => Object.hash(x, z, turn, width, length);
+}
+
+/// Whose spots: the party's, the enemies', the one huge enemy's (a boss
+/// standing alone in the group's place) or the parked vehicles'
+/// (a game's tanks, cars or mounts beside the party; none unless asked
+/// for). [min] to [max] spots of each.
+enum BattleSide {
+  party('Party', 1, RoomBattle.maxParty),
+  enemies('Enemies', 1, RoomBattle.maxEnemies),
+  huge('Huge enemy', 0, 1),
+  vehicles('Parked vehicles', 0, RoomBattle.maxVehicles);
+
+  const BattleSide(this.label, this.min, this.max);
+  final String label;
+  final int min, max;
+}
+
 /// A room's battle set-up: the [party]'s spots (1 to [maxParty]), the
-/// [enemies]' (1 to [maxEnemies]), the [camera] (null: framed to see
-/// both sides, [battleFraming]) and, outdoors, the [backdrop].
+/// [enemies]' (1 to [maxEnemies]), the parked [vehicles]' (0 to
+/// [maxVehicles]), the one [huge] enemy's in the group's place (or
+/// none), the [camera] (null: framed to see both sides,
+/// [battleFraming]) and, outdoors, the [backdrop].
 class RoomBattle {
   const RoomBattle({
     required this.party,
     required this.enemies,
     this.camera,
     this.backdrop = BattleBackdrop.hillsAndTrees,
+    this.huge,
+    this.vehicles = const [],
   });
 
-  static const maxParty = 4, maxEnemies = 6;
+  static const maxParty = 4, maxEnemies = 6, maxVehicles = 4;
 
   final List<BattleSpot> party, enemies;
+
+  /// Where one huge enemy stands (a boss the size of a house), in place
+  /// of the group (null: this place has no such spot).
+  final BattleSpot? huge;
+
+  /// Where vehicles stand parked in the battle (empty: none, as every
+  /// set-up before them); a [BattleParking] has its own way to face.
+  final List<BattleSpot> vehicles;
+
+  /// [side]'s spots.
+  List<BattleSpot> spotsOf(BattleSide side) => switch (side) {
+    BattleSide.party => party,
+    BattleSide.enemies => enemies,
+    BattleSide.huge => [?huge],
+    BattleSide.vehicles => vehicles,
+  };
+
+  /// With [side]'s spots [list].
+  RoomBattle withSpots(BattleSide side, List<BattleSpot> list) =>
+      switch (side) {
+        BattleSide.party => copyWith(party: list),
+        BattleSide.enemies => copyWith(enemies: list),
+        BattleSide.huge => copyWith(huge: () => list.firstOrNull),
+        BattleSide.vehicles => copyWith(vehicles: list),
+      };
+
+  /// The next spot for one more of [side]: along its row from the last
+  /// one; the first parked vehicle stands behind the party, away from
+  /// the enemies; the huge enemy behind the group (null: that side is
+  /// full).
+  BattleSpot? nextSpotOf(RoomDesign d, BattleSide side) {
+    if (side == BattleSide.huge) {
+      if (huge != null) return null;
+      final (ex, ez) = _middle(enemies);
+      final (_, pz) = _middle(party);
+      final w = d.widthM / 2 - 0.4, dp = d.depthM / 2 - 0.4;
+      return BattleSpot(
+        _cm(ex.clamp(-w, w)),
+        _cm((ez + (pz >= ez ? -3 : 3)).clamp(-dp, dp)),
+      );
+    }
+    if (side != BattleSide.vehicles) {
+      return nextSpot(d, party: side == BattleSide.party);
+    }
+    if (vehicles.length >= maxVehicles) return null;
+    final w = d.widthM / 2 - 0.4, dp = d.depthM / 2 - 0.4;
+    const step = 2.4;
+    if (vehicles.isEmpty) {
+      final (px, pz) = _middle(party);
+      final (_, ez) = _middle(enemies);
+      final away = pz >= ez ? 1.0 : -1.0;
+      final x = party.map((s) => s.x).reduce(math.min);
+      return BattleSpot(
+        _cm(x.clamp(-w, w)),
+        _cm((pz + away * 3).clamp(-dp, dp)),
+      );
+    }
+    final last = vehicles.last;
+    var x = last.x + step;
+    if (x > w) x = vehicles.map((s) => s.x).reduce(math.min) - step;
+    return BattleSpot(_cm(x.clamp(-w, w)), last.z);
+  }
+
   final BattleCamera? camera;
   final BattleBackdrop backdrop;
 
@@ -155,13 +302,17 @@ class RoomBattle {
   RoomBattle copyWith({
     List<BattleSpot>? party,
     List<BattleSpot>? enemies,
+    List<BattleSpot>? vehicles,
     BattleCamera? Function()? camera,
     BattleBackdrop? backdrop,
+    BattleSpot? Function()? huge,
   }) => RoomBattle(
     party: party ?? this.party,
     enemies: enemies ?? this.enemies,
     camera: camera == null ? this.camera : camera(),
     backdrop: backdrop ?? this.backdrop,
+    huge: huge == null ? this.huge : huge(),
+    vehicles: vehicles ?? this.vehicles,
   );
 
   /// Kept inside a [width] × [depth] metre area (half a metre from its
@@ -169,12 +320,16 @@ class RoomBattle {
   RoomBattle fittedTo(RoomDesign d) {
     final w = d.widthM / 2 - 0.25, dp = d.depthM / 2 - 0.25;
     BattleSpot fit(BattleSpot s) =>
-        BattleSpot(_cm(s.x.clamp(-w, w)), _cm(s.z.clamp(-dp, dp)));
+        s.movedTo(_cm(s.x.clamp(-w, w)), _cm(s.z.clamp(-dp, dp)));
     final p = [for (final s in party.take(maxParty)) fit(s)];
     final e = [for (final s in enemies.take(maxEnemies)) fit(s)];
+    final h = huge == null ? null : fit(huge!);
+    final v = [for (final s in vehicles.take(maxVehicles)) fit(s)];
     final same =
         _listEq(p, party) &&
         _listEq(e, enemies) &&
+        h == huge &&
+        _listEq(v, vehicles) &&
         p.isNotEmpty &&
         e.isNotEmpty;
     if (same) return this;
@@ -182,6 +337,8 @@ class RoomBattle {
     return copyWith(
       party: p.isEmpty ? std.party : p,
       enemies: e.isEmpty ? std.enemies : e,
+      huge: () => h,
+      vehicles: v,
     );
   }
 
@@ -190,6 +347,8 @@ class RoomBattle {
     'enemies': [for (final s in enemies) s.toJson()],
     if (camera != null) 'camera': camera!.toJson(),
     'backdrop': backdrop.name,
+    if (huge != null) 'huge': huge!.toJson(),
+    if (vehicles.isNotEmpty) 'vehicles': [for (final v in vehicles) v.toJson()],
   };
 
   static RoomBattle? fromJson(Object? j) {
@@ -205,6 +364,11 @@ class RoomBattle {
       enemies: e,
       camera: BattleCamera.fromJson(j['camera']),
       backdrop: BattleBackdrop.byName(j['backdrop']),
+      huge: BattleSpot.fromJson(j['huge']),
+      vehicles: [
+        if (j['vehicles'] case final List l)
+          for (final v in l.take(maxVehicles)) ?BattleParking.fromJson(v),
+      ],
     );
   }
 
@@ -214,7 +378,9 @@ class RoomBattle {
       _listEq(other.party, party) &&
       _listEq(other.enemies, enemies) &&
       other.camera == camera &&
-      other.backdrop == backdrop;
+      other.backdrop == backdrop &&
+      other.huge == huge &&
+      _listEq(other.vehicles, vehicles);
 
   @override
   int get hashCode => Object.hash(
@@ -222,6 +388,8 @@ class RoomBattle {
     Object.hashAll(enemies),
     camera,
     backdrop,
+    huge,
+    Object.hashAll(vehicles),
   );
 }
 
@@ -256,6 +424,17 @@ double battleFacing(RoomBattle b, BattleSpot s, {required bool party}) {
   return math.atan2(dx, dz);
 }
 
+/// The way spot [s] of [side] faces: the party and the parked vehicles
+/// toward the enemies' middle, the enemies toward the party's.
+double battleSideFacing(RoomBattle b, BattleSpot s, BattleSide side) =>
+    s is BattleParking
+    ? s.turn * math.pi / 180
+    : battleFacing(
+        b,
+        s,
+        party: side == BattleSide.party || side == BattleSide.vehicles,
+      );
+
 /// [b]'s camera: its own, or framed to see both sides: from behind the
 /// party and off to one side, a little above, looking at the middle of
 /// the field (indoors kept inside the walls and under the ceiling).
@@ -280,7 +459,7 @@ BattleCamera battleFraming(RoomDesign d, RoomBattle b) {
   final sx = -az, sz = ax;
   // (Far enough back to have every spot, with room round them.)
   var reach = 0.0;
-  for (final s in [...b.party, ...b.enemies]) {
+  for (final s in [...b.party, ...b.enemies, ?b.huge, ...b.vehicles]) {
     final dx = s.x - cx, dz = s.z - cz;
     reach = math.max(reach, math.sqrt(dx * dx + dz * dz));
   }

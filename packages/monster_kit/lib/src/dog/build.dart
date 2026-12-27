@@ -314,16 +314,17 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     _lid(lm, c, n, eyeR * 1.09, turn);
     piece(name, name, lm);
   }
+  // Whiskers: a fan from each side of the muzzle, and two over each eye
+  // (their own piece, so a picture can be framed on the head itself).
+  final wm = Mesher(rig.bind['head']!);
   if (s.cat) {
-    // Whiskers: a fan from each side of the muzzle, and two over each
-    // eye.
     for (final side in DogRig.sides) {
       final sx = side == 'L' ? 1.0 : -1.0;
       for (var i = 0; i < 4; i++) {
         final sv = s.stop + (1 - s.stop) * (0.6 + 0.07 * i);
         final at = s.head.point(sv, 1.75 + 0.12 * i);
         spikeAt(
-          hm,
+          wm,
           sideOf(at, side) + body,
           Vector3(sx, 0.22 - 0.16 * i, 0.12 - 0.1 * i).normalized(),
           Vector3(0, 0, 1),
@@ -334,7 +335,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
       }
       for (var i = 0; i < 2; i++) {
         spikeAt(
-          hm,
+          wm,
           sideOf(eyeAt + Vector3(-0.1 * hu * i, eyeR * 0.9, 0), side) + body,
           Vector3(sx * (0.35 + 0.25 * i), 1, 0.25).normalized(),
           Vector3(0, 0, 1),
@@ -360,6 +361,7 @@ MonsterModel buildDogModel(MonsterDesign d, FacetLook look) {
     );
   }
   piece('head', 'head', hm);
+  piece('whiskers', 'head', wm);
 
   // ---- The jaw, its fangs; the tongue on its own joint.
   final jm = Mesher(rig.bind['jaw']!);

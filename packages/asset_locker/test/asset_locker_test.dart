@@ -46,7 +46,18 @@ void main() {
     await locker.update(samples.single.copyWith(name: 'Kick', tags: ['a']));
     expect((await locker.list(type: AssetType.sample)).single.name, 'Kick');
 
+    // What was written beside it goes with it; another asset stays.
+    final other = await locker.save(
+      type: AssetType.sample,
+      name: 'Snare',
+      bytes: [5],
+      extension: 'wav',
+    );
+    await locker.fs.write('Samples/${a.id}.icon_ps1.png', [7]);
     await locker.delete(samples.single);
+    expect((await locker.list(type: AssetType.sample)).single.id, other.id);
+    expect(await locker.read(other), [5]);
+    await locker.delete(other);
     expect(await locker.list(type: AssetType.sample), isEmpty);
     expect(Directory('${dir.path}/Samples').listSync(), isEmpty);
   });

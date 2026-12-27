@@ -509,6 +509,144 @@ void main() {
     }
   });
 
+  testWidgets(
+    'the Monster row makes the junkyard bird (a boss): its pages, moves and undo',
+    (tester) async {
+      await _pump(tester);
+      final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+      final rows = mon.panelNav.rows();
+      expect(rowKey(rows.first), 'kind');
+      final kind = rows.first as ChoiceRow;
+      kind.choices.firstWhere((c) => c.label == junkBirdType.label).pick();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'junkBird');
+      expect(mon.widget.session.move, junkBirdType.showMove);
+      for (final (ci, c) in junkBirdCategories.indexed) {
+        for (var pi = 0; pi < c.pages.length; pi++) {
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+          expect(mon.cam.shot, c.pages[pi].view);
+          expect(tester.takeException(), isNull);
+        }
+      }
+      // Every move plays; X on Moves plays another.
+      mon.goCategory(junkBirdCategories.indexWhere((c) => c.id == 'moves'));
+      await tester.pump(const Duration(milliseconds: 30));
+      for (final m in junkBirdType.moves) {
+        mon.setMove(m.id);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.takeException(), isNull, reason: m.id);
+      }
+      // Randomising the bird keeps it the bird; undo brings the spider back.
+      mon.goCategory(0);
+      for (var i = 0; i < 5; i++) {
+        mon.shuffleHere();
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.ctl.design.type, 'junkBird');
+        expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+      }
+      while (mon.ctl.canUndo) {
+        mon.ctl.undo();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'spider');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'the Monster row makes the junkyard snake (a boss): its pages, moves and undo',
+    (tester) async {
+      await _pump(tester);
+      final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+      final rows = mon.panelNav.rows();
+      expect(rowKey(rows.first), 'kind');
+      final kind = rows.first as ChoiceRow;
+      kind.choices.firstWhere((c) => c.label == junkSnakeType.label).pick();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'junkSnake');
+      expect(mon.widget.session.move, junkSnakeType.showMove);
+      for (final (ci, c) in junkSnakeCategories.indexed) {
+        for (var pi = 0; pi < c.pages.length; pi++) {
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+          expect(mon.cam.shot, c.pages[pi].view);
+          expect(tester.takeException(), isNull);
+        }
+      }
+      // Every move plays; X on Moves plays another.
+      mon.goCategory(junkSnakeCategories.indexWhere((c) => c.id == 'moves'));
+      await tester.pump(const Duration(milliseconds: 30));
+      for (final m in junkSnakeType.moves) {
+        mon.setMove(m.id);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.takeException(), isNull, reason: m.id);
+      }
+      // Randomising the snake keeps it the snake; undo brings the spider back.
+      mon.goCategory(0);
+      for (var i = 0; i < 5; i++) {
+        mon.shuffleHere();
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.ctl.design.type, 'junkSnake');
+        expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+      }
+      while (mon.ctl.canUndo) {
+        mon.ctl.undo();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'spider');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'the Monster row makes the junkyard ape (a boss): its pages, moves and undo',
+    (tester) async {
+      await _pump(tester);
+      final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+      final rows = mon.panelNav.rows();
+      expect(rowKey(rows.first), 'kind');
+      final kind = rows.first as ChoiceRow;
+      kind.choices.firstWhere((c) => c.label == junkApeType.label).pick();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'junkApe');
+      expect(mon.widget.session.move, junkApeType.showMove);
+      for (final (ci, c) in junkApeCategories.indexed) {
+        for (var pi = 0; pi < c.pages.length; pi++) {
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+          expect(mon.cam.shot, c.pages[pi].view);
+          expect(tester.takeException(), isNull);
+        }
+      }
+      // Every move plays; X on Moves plays another.
+      mon.goCategory(junkApeCategories.indexWhere((c) => c.id == 'moves'));
+      await tester.pump(const Duration(milliseconds: 30));
+      for (final m in junkApeType.moves) {
+        mon.setMove(m.id);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.takeException(), isNull, reason: m.id);
+      }
+      // Randomising the ape keeps it the ape; undo brings the spider back.
+      mon.goCategory(0);
+      for (var i = 0; i < 5; i++) {
+        mon.shuffleHere();
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.ctl.design.type, 'junkApe');
+        expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+      }
+      while (mon.ctl.canUndo) {
+        mon.ctl.undo();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'spider');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
   test('every slot, size and colour of the slime is on a page; shots', () {
     final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
     for (final s in slimeType.slots) {
