@@ -6723,6 +6723,11 @@ piece by piece, the pieces join) and
 back: the picture beside it and its layout). Review sheet:
 `packages/room_kit/tool/blood_marks_sheet_test.dart`.
 
+**Paint and mud** (a tyre that has run through a puddle of paint, or
+through mud, and is back on hard ground): Effects, Tyre tracks in paint
+and mud. (The `mud` set here is the other thing: the rut a tyre cuts in
+muddy ground.)
+
 In Godot:
 
     var skid: Dictionary = room.get_meta("extras", {})["skidMarks"]
@@ -7968,6 +7973,8 @@ one name in a kind get `<name> 2`, `<name> 3`...
 | `things` | one entry per thing, in the order above (characters first), each kind in the order picked |
 | `paintMarks` | (when it holds a paintbrush, on its own or carried) `{file, bytes, files}`: `paint_marks/paint_marks.json` and every file of `paint_marks/` (path: bytes); see Paint marks |
 | `energy` | (when it holds a character, or "Every effect" is ticked) `{file, bytes, files}`: `energy/energy_attacks.json` and every file of `energy/` (path: bytes); see Energy attacks |
+| `tyreTracks` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `tyre_tracks/tyre_tracks.json` and how many pictures lie beside it; see Effects: Tyre tracks in paint and mud |
+| `paintSplatter` | (when "Every effect" is ticked) `{file, bytes, pictures, totalBytes}`: `paint_splatter/paint_splatter.json` and how many pictures lie beside it; see Effects: Paint splatter |
 | `ui` | (when a Game UI theme or racing HUD style is ticked) `{file, bytes, themes, racingStyles, files}`: `ui/ui.json` (the list of the pieces), the theme and style ids packed, and every file of `ui/` (path: bytes); see Game UI |
 | `fonts` | (when "Our fonts" is ticked) `{file, bytes, files}`: `fonts/fonts.json` (the list of the eight fonts) and every file of `fonts/` (path: bytes); see Fonts |
 | `lighting` | (every pack) `{file, bytes, files}`: `lighting/lighting.json` (every lighting look, shot set-up and light fixture) and `lighting/shadow_blots.png` (path: bytes); see the suite's `EXPORTS.md`, Lighting |
@@ -9316,6 +9323,122 @@ and `bloodEffect(name, tones)` makes any of the effects in it.
 Checked by `packages/vfx_kit/test/spatter_test.dart` (every spatter
 different from every other, every file read back) and
 `packages/vfx_kit/test/blood_fx_test.dart`.
+
+### Paint splatter
+
+Still textures of thrown, dripped, driven-through and wind-blown paint,
+the sister set of the blood spatters: for a barrel of paint a car drives
+through, a paint fight, a spilled tin, a dribbled wall. 61 pictures,
+numbered as on the review sheet (a number once given never changes). In
+eight paint colours (**white, black, red, orange, yellow, green, blue,
+pink**), wet and dried, plus a grey one to tint to **any** colour.
+
+Written to `Effects/paint_splatter/` when any splatter of the Effects
+screen's **Paint** tab is exported, or the group, or everything; in a game pack, to
+`paint_splatter/` when it holds every effect (`paintSplatter` in the
+pack's list: `file`, `bytes`, `pictures`, `totalBytes`).
+
+| group | what |
+|---|---|
+| `blob` | heavy blobs and drops |
+| `string` | long strings, loops, strings broken into beads |
+| `web` | webs of strings, a torn sheet |
+| `run` | thick runs down a wall, each stopped in a bead |
+| `burst` | bursts from a barrel, all round or to one side |
+| `drive` | driven through: hit head on, thrown up a side, a torn sheet, a puddle with wheel tracks |
+| `wheel` | off a wheel: a fan, round an arch, streaks, tyre tracks, a skid |
+| `wind` | blown back by the wind: tails, rivulets, a combed coat, creeping drops |
+| `pool` | puddles |
+| `toon` | a cartoon set with an outline |
+
+Files, per splatter `<id>`: `<id>_<colour>.png` (wet),
+`<id>_<colour>_dried.png` (the same mark dried: matt, no shine; the
+cartoon ones have none) and `<id>_tint.png` (greys to colour yourself).
+64, 128 or 256 pixels a side, straight alpha, every texel solid or clear
+(a cutout), sampled nearest.
+
+`paint_splatter.json` (`format: "paint-splatter/1"`):
+
+| key | meaning |
+|---|---|
+| `count` | how many splatters |
+| `groups` | each group's `label` and its `splatters` (ids) |
+| `colours` | each colour's `body` (its plain colour) and its tones `fresh` and `dried` (`thin`, `light`, `body`, `shade`, `shine`, `outline`), `#RRGGBB` |
+| `tint` | `greys`: the grey each tone is painted in in a `_tint.png` |
+| `splatters` | every splatter: `id`, `number`, `group`, `label`, `surfaces` (`floor`, `wall`, `object`, `vehicle`, `character`), `size` `[w, h]` in pixels, `metres` `[w, h]` (how big the whole picture is in life; scale it as you like), `style` (`paint`, `cartoon`), `lay`, `runsOff`, `cover`, `files` |
+| `flow` | how paint moves, in numbers (below) |
+
+`lay`: `anywhere` (turn it any way), `upright` (its top is up) or `along
+x` (the way it was thrown, driven or blown runs left to right; for the
+other side of a car mirror the picture). `runsOff` lists the sides of the
+picture the paint runs off, cut straight: lay that side against an edge
+or over more paint.
+
+The paint is drawn lit from the upper left, as a raised, rounded skin.
+
+**Any other colour.** Multiply `<id>_tint.png` by it, or swap each grey
+for a tone of your own (`tint.greys`; better for dark and very pale
+paint, whose shine a multiply cannot show). In this repo:
+`PaintTones.from(0xRRGGBB)` and `renderPaint(splat, tones, dried: ...)`.
+
+**How paint moves** (`flow`; in this repo `PaintFlow`, which has the
+formulas). For a game that lays paint itself, or lets it run. Worked out
+for ordinary wall paint with the usual drop and film formulas and judged
+by eye, not measured. Millimetres unless it says `metres`; `speed` in
+m/s:
+
+| key | meaning |
+|---|---|
+| `staysThick` | the thickest coat that stays put on a face leaning 90 (upright), 60, 30 and 10 degrees; thicker runs |
+| `marks` | a `drop` across landing at a `speed`: how far `across` its mark is, how `thick` it lies, how wide a run off it is (`runWide`, the same top to bottom), the `bead` it stops in, and how far it runs down an upright wall (`runsUpright`) |
+| `strings` | how long strings get, as times the blob they hang from, and how wide |
+| `offTyre` | the biggest drops off a tyre, by its speed |
+| `wind` | the speed wet paint starts to streak back at (`from`), and how far, as times the blob |
+| `fromBurst` | by distance from a burst 200 litre barrel: the share of the surface covered (`cover`), how `thick`, the blobs' size and the strings' length (smallest, biggest) |
+
+Checked by `packages/vfx_kit/test/paint_test.dart` (every splatter
+different from every other, every file read back) and, in the app,
+`test/effects_page_test.dart` and `test/game_pack_test.dart`.
+
+### Tyre tracks in paint and mud
+
+What a tyre that has just run through paint, or mud, leaves on whatever
+it rolls over next: all 12 treads the cars and vehicles have, each with
+all eight marks (`print`, `brake`, `yaw`, `scuff`, `burnout`, `abs`,
+`flat`, `rimScrape`: Skid marks), in **mud** and in the eight paint
+colours, fresh and dried. Written to `Effects/tyre_tracks/` when anything
+of the Effects screen's **Paint** tab is exported (a splatter: the
+splatters; a track: the tracks; the group: both), or everything is; in a
+game pack, to `tyre_tracks/` when it holds every effect (`tyreTracks` in
+the pack's list).
+
+- `tyre_track_<colour>.png`, `tyre_track_<colour>_dried.png` (`mud`,
+  `white`, `black`, `red`, `orange`, `yellow`, `green`, `blue`, `pink`):
+  one picture a colour with every tread and mark in it, all laid out
+  alike, solid or clear at every texel;
+- `tyre_track_paint_tint.png`, `tyre_track_mud_tint.png`: greys, for a
+  paint or a mud of any other colour;
+- `tyre_tracks.json` (`format: "tyre-tracks/1"`):
+
+| key | meaning |
+|---|---|
+| `size` | a picture's width and height |
+| `rects` | tread → mark → piece → `[x, y, w, h]` in the picture; the tread is the wheel's own `tread` |
+| `pieces` | `start` (the puddle it went through), `wet`, `tacky`, `drying`, `faint` (each tiles along the track with itself), `end` (running out to nothing); lay them in that order, left to right the way the tyre rolls away |
+| `wetness`, `suggestedRepeats` | how much is still on the tyre in each piece; how many of each tiling piece to lay (or as many as the game likes) |
+| `strip`, `tyre`, `widthPerTyreWidth`, `lengthPerTyreWidth` | a strip's height in pixels and where the tyre is in it (the rest is what is thrown beside it); how wide and long a piece is laid, as times the tyre's width |
+| `colours` | each colour's tones and its `files` (`fresh`, `dried`, `tint`) |
+| `tint` | the `greys` and the two `files` |
+| `marks`, `treads` | each mark in words; each tread's map and which tyres have it |
+
+A track is the paint or mud alone: lay it over any ground, and on soft
+ground over that ground's own mark. `start`'s right edge meets `wet`'s
+left, and `faint`'s right `end`'s left, pixel for pixel.
+
+Drawn by skid_kit's `tracks.dart`; checked by
+`packages/skid_kit/test/marks_test.dart` and, the files read back,
+`test/effects_page_test.dart`. Review sheet:
+`tool/tyre_track_sheet_test.dart`.
 
 ### Emote bubbles: `emote_<name>.png` + `.vfx.json` + `.pixelforge.json`
 

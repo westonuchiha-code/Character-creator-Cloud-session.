@@ -3951,7 +3951,7 @@ Start menu → **Effects**. Browse, watch and export the effects library. All
 effects are made in code (no bought art).
 
 Groups (LB/RB flip them): **Effects, Smoke, Vape spells, Status, Magic,
-Field, Blood, Emotes, Shooting, Wasteland, Driving,
+Field, Blood, Paint, Emotes, Shooting, Wasteland, Driving,
 Walking, Battle, Hits, Monster attacks, Junkyard,
 Magic sizes, Weather.**
 
@@ -4028,6 +4028,23 @@ Magic sizes, Weather.**
   four colours wet and dried, plus a grey one a game can tint to any
   colour. Each effect's file names the spatters that suit what it leaves
   behind, so a game can lay one on the floor or wall after the hit.
+- Paint: 61 paint splatter pictures for a game to lay on floors, walls,
+  things, cars and people: heavy blobs, long strings and webs, thick
+  drips that stop in a bead, bursts from a barrel, paint driven through
+  and thrown up a car's side, spray and tracks off a wheel, paint blown
+  back by the wind, puddles, and a few cartoon ones. Pick one to see it;
+  the **Colour** squares (left and right on the d-pad) show it in white,
+  black, red, orange, yellow, green, blue or pink. Exporting any of them
+  writes the whole set into `Effects/paint_splatter`: every one in all
+  eight colours, wet and dried, a grey one a game can tint to any other
+  colour, and a file that says how each is laid, how big it is, and how
+  paint runs, strings and streaks. A game pack with every effect in it
+  has them too. Below them are the **tyre tracks**: what each of the 12
+  tyre treads leaves after a puddle, in mud (the first Colour square) or
+  in any of the eight paints: rolling, braking, sliding, scuffing, a
+  burnout, ABS dashes, a flat and a bare rim, each from the puddle until
+  it runs out. Exporting one writes them all into `Effects/tyre_tracks`,
+  fresh and dried.
 - Emotes: small emote bubbles (5 frames, holding the last): surprise,
   question, sad, love, anger, sweat drop, music, silence, sleep, idea,
   gloom.

@@ -28,6 +28,8 @@ import 'package:vfx_kit/vfx_kit.dart'
         racingRigEffects,
         racingRigs,
         spatterDataFile,
+        paintDataFile,
+        paintFiles,
         spatterFiles;
 
 import '../cars/car_controller.dart' show carFromBytes;
@@ -48,6 +50,7 @@ import '../rooms/room_controller.dart'
 import '../vehicles/vehicle_controller.dart' show vehicleFromBytes;
 import '../vehicles/vehicle_render.dart' show buildVehicleJob;
 import '../weapons/weapon_controller.dart' show weaponFromBytes;
+import '../tyre_tracks.dart' show tyreTrackFilesJob, tyreTracksFile;
 import 'equip_set.dart';
 import 'pack_extras.dart';
 import 'place_export.dart';
@@ -317,6 +320,29 @@ Map<String, Uint8List> packSpatterJob(Object? _) => {
 Future<Map<String, Uint8List>> packSpatterInBackground() =>
     runInBackground(packSpatterJob, null);
 
+/// The pack's folder for the paint splatter textures (EXPORTS.md,
+/// Effects: Paint splatter).
+const packPaintFolder = 'paint_splatter';
+
+/// The paint splatter textures a pack holding every effect carries, by
+/// file name.
+Map<String, Uint8List> packPaintJob(Object? _) => {
+  for (final e in paintFiles(encodePng, text: utf8.encode).entries)
+    e.key: Uint8List.fromList(e.value),
+};
+
+/// [packPaintJob] in the background.
+Future<Map<String, Uint8List>> packPaintInBackground() =>
+    runInBackground(packPaintJob, null);
+
+/// The pack's folder for the tyre tracks in paint and mud (EXPORTS.md,
+/// Tyre tracks in paint and mud).
+const packTracksFolder = 'tyre_tracks';
+
+/// The tyre tracks a pack holding every effect carries, by file name.
+Future<Map<String, Uint8List>> packTracksInBackground() =>
+    runInBackground(tyreTrackFilesJob, null);
+
 /// The pack's folder for the lighting set (EXPORTS.md, Lighting).
 const packLightingFolder = 'lighting';
 
@@ -453,7 +479,9 @@ typedef PackEffectBuilder = Future<PackEffect> Function(String name);
 /// room's design and every room's model.
 /// A pack with a bloody effect in it (or made with [energy]) also gets
 /// the blood spatter textures those effects leave, once, in
-/// `blood_spatter/`.
+/// `blood_spatter/`; one with every effect ([energy]) the paint
+/// splatter textures, in `paint_splatter/`, and the tyre tracks in paint
+/// and mud, in `tyre_tracks/`.
 /// [onProgress] hears each
 /// thing as it starts (done, of all).
 Future<PackResult> writeGamePack(
@@ -491,6 +519,9 @@ Future<PackResult> writeGamePack(
       packUiInBackground,
   Future<Map<String, Uint8List>> Function() buildSpatter =
       packSpatterInBackground,
+  Future<Map<String, Uint8List>> Function() buildPaint = packPaintInBackground,
+  Future<Map<String, Uint8List>> Function() buildTracks =
+      packTracksInBackground,
   void Function(int done, int of)? onProgress,
   DateTime? made,
 }) async {
@@ -917,6 +948,30 @@ Future<PackResult> writeGamePack(
       'totalBytes': files.values.fold<int>(0, (n, f) => n + f.length),
     };
   }
+  // The paint splatter textures and the tyre tracks, with every effect.
+  Map<String, Object?>? paint, tracks;
+  if (energy) {
+    final made = await buildTracks();
+    for (final e in made.entries) {
+      await fs.write('$folder/$packTracksFolder/${e.key}', e.value);
+    }
+    tracks = {
+      'file': '$packTracksFolder/$tyreTracksFile',
+      'bytes': made[tyreTracksFile]!.length,
+      'pictures': made.length - 1,
+      'totalBytes': made.values.fold<int>(0, (n, f) => n + f.length),
+    };
+    final files = await buildPaint();
+    for (final e in files.entries) {
+      await fs.write('$folder/$packPaintFolder/${e.key}', e.value);
+    }
+    paint = {
+      'file': '$packPaintFolder/$paintDataFile',
+      'bytes': files[paintDataFile]!.length,
+      'pictures': files.length - 1,
+      'totalBytes': files.values.fold<int>(0, (n, f) => n + f.length),
+    };
+  }
   onProgress?.call(steps, steps);
   // The lighting set: in every pack.
   final lightingFiles = packLightingFiles();
@@ -946,6 +1001,8 @@ Future<PackResult> writeGamePack(
     'ui': ?ui,
     'fonts': ?fontSet,
     'bloodSpatter': ?spatter,
+    'paintSplatter': ?paint,
+    'tyreTracks': ?tracks,
     'lighting': lighting,
   };
   await fs.write(

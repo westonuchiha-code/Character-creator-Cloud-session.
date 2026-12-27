@@ -80,6 +80,7 @@ void main() {
 
   blood();
   popped();
+  tracks();
 }
 
 // The marks' blood versions (blood.dart).
@@ -250,5 +251,59 @@ void popped() {
     // of the strip than a tyre's.)
     expect(rimLum, greaterThan(brakeLum + 0.1));
     expect(rimN, lessThan(flatN));
+  });
+}
+
+// The tracks in paint and mud (tracks.dart).
+void tracks() {
+  test('every tread leaves every mark in paint and in mud: laid out as the '
+      'layout says, a puddle first, running out to nothing, joined', () {
+    final layout = trackLayoutJson();
+    expect(layout['size'], [trackWidth, trackHeight]);
+    final rects = (layout['rects']! as Map).cast<String, Map>();
+    expect(rects.keys, [for (final t in treadPatterns) t.id]);
+    int count(Uint8List s, [int from = 0, int to = skidPiece]) {
+      var n = 0;
+      for (var i = 0; i < s.length; i++) {
+        if (s[i] != 0 && i % skidPiece >= from && i % skidPiece < to) n++;
+      }
+      return n;
+    }
+
+    for (final stuff in TrackStuff.values) {
+      final px = trackAtlas(stuff);
+      expect(px, hasLength(trackWidth * trackHeight));
+      expect(px.toSet(), {for (var i = 0; i < trackTones.length; i++) i});
+      for (final t in treadPatterns) {
+        expect(rects[t.id]!.keys, [for (final m in trackMarks) m.name]);
+        for (final m in trackMarks) {
+          final why = '${stuff.name} ${t.id} ${m.name}';
+          final s = [
+            for (var i = 0; i < bloodPieces.length; i++)
+              trackStripTones(stuff, t, m, i),
+          ];
+          final r = ((rects[t.id]![m.name] as Map)['wet'] as List).cast<int>();
+          for (var y = 0; y < r[3]; y++) {
+            for (var x = 0; x < r[2]; x++) {
+              if (px[(r[1] + y) * trackWidth + r[0] + x] !=
+                  s[1][y * skidPiece + x]) {
+                fail('$why at $x,$y');
+              }
+            }
+          }
+          expect(count(s[0], 10, 30), greaterThan(20 * skidTyre * 0.6));
+          expect(count(s[1]), greaterThan(skidPiece * 2), reason: why);
+          for (var i = 2; i <= 5; i++) {
+            expect(count(s[i]), lessThan(count(s[i - 1])), reason: '$why $i');
+          }
+          expect(count(s[5], 48), 0, reason: '$why: the end');
+          for (var y = 0; y < trackStrip; y++) {
+            final row = y * skidPiece;
+            expect(s[0][row + 63], s[1][row + 63], reason: '$why row $y');
+            expect(s[5][row], s[4][row], reason: '$why row $y');
+          }
+        }
+      }
+    }
   });
 }

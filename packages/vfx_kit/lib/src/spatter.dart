@@ -11,6 +11,8 @@ import 'dart:typed_data';
 
 import 'render.dart';
 
+part 'paint_library.dart';
+part 'paint_splat.dart';
 part 'spatter_library.dart';
 
 /// The kinds of spatter.
@@ -360,7 +362,7 @@ double _noise(double x, double y, int seed) {
 /// The canvas a recipe paints on: how thick the blood lies on each
 /// texel, added up as shapes are laid over each other.
 class _Pad {
-  _Pad(this.w, this.h, this.seed, this.soft)
+  _Pad(this.w, this.h, this.seed, this.soft, {this.even = false})
     : t = Float32List(w * h),
       _tmp = Float32List(w * h),
       hi = Uint8List(w * h),
@@ -368,6 +370,10 @@ class _Pad {
 
   final int w, h, seed;
   final bool soft;
+
+  /// Draws its random numbers from a better mixed row (the paint set; the
+  /// blood set keeps the row its pictures were made with).
+  final bool even;
   final Float32List t, _tmp;
   final Uint8List hi;
   int _state;
@@ -378,6 +384,13 @@ class _Pad {
 
   /// A random number a..b (the same every time for the same picture).
   double rnd([double a = 0, double b = 1]) {
+    if (even) {
+      _state = (_state + 0x6D2B79F5) & 0xFFFFFFFF;
+      var z = _state;
+      z = ((z ^ (z >> 15)) * (z | 1)) & 0xFFFFFFFF;
+      z ^= (z + (((z ^ (z >> 7)) * (z | 61)) & 0xFFFFFFFF)) & 0xFFFFFFFF;
+      return a + (b - a) * (((z ^ (z >> 14)) & 0xFFFFFF) / 0x1000000);
+    }
     _state ^= (_state << 13) & 0x7FFFFFFF;
     _state ^= _state >> 17;
     _state ^= (_state << 5) & 0x7FFFFFFF;

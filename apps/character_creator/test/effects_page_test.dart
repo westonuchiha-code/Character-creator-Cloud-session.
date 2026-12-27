@@ -13,11 +13,13 @@ import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/sfx.dart';
+import 'package:character_creator/src/tyre_tracks.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
+import 'package:skid_kit/skid_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
 
 /// The Effects page alone, and its stage painted at a moment.
@@ -414,6 +416,115 @@ void main() {
     expect(
       files.values.fold<int>(0, (n, f) => n + f.length),
       lessThan(2 * 1024 * 1024),
+    );
+  });
+
+  testWidgets('Paint: every splatter is in its tab, shown in the colour '
+      'picked, and exported with the whole set', (tester) async {
+    final it = await _openStage(tester);
+    final page = it.page;
+    final paint = page.items.where((i) => i.group == 'Paint').toList();
+    expect(paint.map((i) => i.name), [
+      for (final s in paintLibrary) s.id,
+      for (final t in treadPatterns) 'tyre_track_${t.id}',
+    ]);
+    page.pick('paint_burst_splat');
+    final seen = <int>{};
+    for (var c = 0; c < 2; c++) {
+      for (var i = 0; i < 40 && !page.loaded; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(page.loaded, isTrue);
+      final img = await it.stage(0.5);
+      final px = (await tester.runAsync(
+        () => img.toByteData(format: ui.ImageByteFormat.rawRgba),
+      ))!;
+      // (The middle of the splat: that colour of paint, and it stays up.)
+      final o = (96 * 192 + 96) * 4;
+      final got = px.getUint32(o) >>> 8;
+      final want = paintColours[page.tintAt];
+      expect([want.body, want.light, want.shade, want.shine], contains(got));
+      seen.add(got);
+      page.setTint(1);
+      await tester.pump();
+    }
+    expect(seen, hasLength(2));
+    final dir = Directory.systemTemp.createTempSync('fx_paint');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final n = await tester.runAsync(() => page.exportPaintTextures(into: dir));
+    expect(n, paintLibrary.length);
+    final data = jsonDecode(
+      File('${dir.path}/$paintFolder/$paintDataFile').readAsStringSync(),
+    ) as Map;
+    for (final s in (data['splatters'] as List).cast<Map>()) {
+      final files = s['files'] as Map;
+      for (final name in [
+        files['tint'],
+        for (final c in files.values.whereType<Map>()) ...c.values,
+      ]) {
+        final f = File('${dir.path}/$paintFolder/$name');
+        expect(f.existsSync(), isTrue, reason: '$name');
+      }
+    }
+  });
+
+  testWidgets('Tyre tracks: every tread in mud and in every paint, exported '
+      'and read back', (tester) async {
+    final page = (await _openStage(tester)).page;
+    page.pick('tyre_track_mudLug');
+    expect(page.selected.tints.keys, [
+      'mud',
+      for (final c in paintColours) c.name,
+    ]);
+    final dir = Directory.systemTemp.createTempSync('fx_tracks');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final n = await tester.runAsync(() => page.exportTyreTracks(into: dir));
+    expect(n, treadPatterns.length);
+    final root = Directory('${dir.path}/$tyreTracksFolder');
+    final data = jsonDecode(
+      File('${root.path}/$tyreTracksFile').readAsStringSync(),
+    ) as Map;
+    expect(data['format'], 'tyre-tracks/1');
+    expect((data['rects'] as Map).keys, [for (final t in treadPatterns) t.id]);
+    int hex(Object? v) => int.parse((v! as String).substring(1), radix: 16);
+    for (final c in trackColours) {
+      final e = (data['colours'] as Map)[c.name] as Map;
+      final files = e['files'] as Map;
+      for (final kind in ['fresh', 'dried']) {
+        final px = await tester.runAsync(() async {
+          final img = await decodeImageFromList(
+            File('${root.path}/${files[kind]}').readAsBytesSync(),
+          );
+          expect([img.width, img.height], data['size']);
+          return img.toByteData(format: ui.ImageByteFormat.rawRgba);
+        });
+        final tones = {for (final v in (e[kind] as Map).values) hex(v)};
+        // (Each tread's fresh print is there, in this colour alone.)
+        for (final t in treadPatterns) {
+          final r =
+              (((data['rects'] as Map)[t.id] as Map)['print'] as Map)['wet']
+                  as List;
+          var on = 0;
+          for (var y = r[1] as int; y < r[1] + r[3]; y++) {
+            for (var x = r[0] as int; x < r[0] + r[2]; x++) {
+              final v = px!.getUint32((y * trackWidth + x) * 4);
+              if (v & 0xFF == 0) continue;
+              on++;
+              if (!tones.contains(v >>> 8)) fail('${files[kind]} $x,$y');
+            }
+          }
+          expect(on, greaterThan(300), reason: '${c.name} ${t.id}');
+        }
+      }
+      expect(File('${root.path}/${files['tint']}').existsSync(), isTrue);
+    }
+    expect(root.listSync(), hasLength(trackColours.length * 2 + 3));
+    expect(
+      root.listSync().fold<int>(0, (n, f) => n + (f as File).lengthSync()),
+      lessThan(4 * 1024 * 1024),
     );
   });
 

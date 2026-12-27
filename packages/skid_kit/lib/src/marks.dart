@@ -23,6 +23,7 @@ import 'dart:typed_data';
 import 'treads.dart';
 
 part 'blood.dart';
+part 'tracks.dart';
 
 /// A piece's length along the track, in pixels.
 const skidPiece = 64;

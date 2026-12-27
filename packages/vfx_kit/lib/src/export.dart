@@ -156,3 +156,15 @@ File exportSpatters(String dir, {List<BloodTones> colours = bloodColours}) {
   }
   return File('$dir/$spatterDataFile');
 }
+
+/// Writes the paint splatter textures into [dir]: every picture and
+/// `paint_splatter.json` (EXPORTS.md, Effects: Paint splatter). Returns
+/// the data file.
+File exportPaint(String dir, {List<PaintTones>? colours}) {
+  Directory(dir).createSync(recursive: true);
+  final files = paintFiles(encodePng, colours: colours, text: utf8.encode);
+  for (final e in files.entries) {
+    File('$dir/${e.key}').writeAsBytesSync(e.value);
+  }
+  return File('$dir/$paintDataFile');
+}
