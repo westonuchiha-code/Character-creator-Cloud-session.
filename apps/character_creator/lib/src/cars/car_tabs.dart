@@ -654,19 +654,43 @@ final List<CarCategory> carCategories = [
         'wheel',
         (c) => [_allTyres(c), for (final w in tyreWheels) _tyre(c, w)],
       ),
-      // (On the outside, over everything: blood, mud, bullet holes. One of
+      // (On the outside, over everything: blood, mud, paint, snow, bullet holes. One of
       // each can be on at once.)
       CarPage(
-        'Blood, mud & bullets',
+        'Blood, mud, paint & snow',
         'full',
         (c) => [
           ?_slot(c, 'blood', 'full'),
           ?_slot(c, 'mud', 'full'),
+          ?_slot(c, 'paintSplash', 'full'),
+          ..._colours(c, const ['paintSplash']),
+          ?_slot(c, 'snow', 'full'),
           ?_slot(c, 'bullets', 'full'),
         ],
       ),
     ],
     const [carDamageArea],
+  ),
+  CarCategory(
+    'weapons',
+    'Weapons',
+    Icons.gps_fixed,
+    [
+      CarPage(
+        'Weapons',
+        'full',
+        (c) => [
+          ?_slot(c, RoofWeapon.slot, 'full'),
+          ?_slot(c, BonnetWeapon.slot, 'full'),
+          ?_slot(c, SideWeapon.slot, 'full'),
+          if (!WeaponSpec.of(c.d).isEmpty) ...[
+            ?_slot(c, WeaponFinish.slot, 'full'),
+            ..._colours(c, const [WeaponFinish.channel]),
+          ],
+        ],
+      ),
+    ],
+    const ['weapons'],
   ),
 ];
 
@@ -830,6 +854,15 @@ ColourRow _channel(CarCtx ctx, CarChannel ch) {
 /// offered once there is a livery, the shift colour on a colour shift.
 bool carColourShows(CarDesign d, String id) => switch (id) {
   'curtain' => Curtains.of(d) != Curtains.none,
+  'paintSplash' => const {
+    'splats',
+    'barrel',
+    'left',
+    'right',
+    'covered',
+  }.contains(d.parts['paintSplash']),
+  WeaponFinish.channel =>
+    WeaponFinish.of(d) == WeaponFinish.painted && !WeaponSpec.of(d).isEmpty,
   'seat3' => const {
     SeatCover.boucle,
     SeatCover.sportCloth,

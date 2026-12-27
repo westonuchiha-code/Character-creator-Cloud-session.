@@ -61,6 +61,8 @@ import 'parts/work_load_build.dart';
 import 'parts/theatre_build.dart';
 import 'parts/theatre_paint.dart';
 import 'parts/tyres.dart';
+import 'parts/weapons.dart';
+import 'parts/weapons_build.dart';
 import 'parts/wheel_paint.dart';
 import 'parts/wheels.dart';
 import 'registry.dart';
@@ -462,7 +464,27 @@ CarModel _build(CarDesign d, bool fit) {
     for (final m in lidMovers)
       if (!taken.contains(m.id)) m.moved(lift),
   ]);
-  final (pieces, windows) = fitWindows(doored, shellMovers);
+  final (car, windows) = fitWindows(doored, shellMovers);
+  // The weapons stand on the car as it is with everything else on it.
+  final weapons = buildWeapons(
+    WeaponSpec.of(r),
+    mounts,
+    car: car,
+    movers: [
+      for (final m in [
+        ...shellMovers,
+        for (final m in back.movers) m.moved(lift),
+        for (final m in kitMovers(kit, mounts)) m.moved(lift),
+        for (final m in bedMovers) m.moved(lift),
+      ])
+        // (What a box back stands over no longer opens.)
+        if (!taken.contains(m.id)) m,
+      for (final w in windows) w.mover,
+    ],
+    lift: wheels.ride,
+    paint: col(WeaponFinish.channel),
+  );
+  final pieces = [...car, ...weapons.pieces];
   final glowColor = col('glow');
   // The damage the design asks for: each part damaged swapped for its
   // stage's pieces, skinned from its stage's page (damage/damage.dart).
@@ -529,7 +551,12 @@ CarModel _build(CarDesign d, bool fit) {
   final over = [
     for (final l in carLayers)
       if (l.of(r) case final at when at >= 0)
-        (bloodSource.pages(worn, l)[at], l.texels),
+        (
+          l.levels[at].tinted
+              ? tintLayer(bloodSource.pages(worn, l)[at], col(l.colour!))
+              : bloodSource.pages(worn, l)[at],
+          l.texels,
+        ),
   ];
   return CarModel(
     design: r,
@@ -548,17 +575,8 @@ CarModel _build(CarDesign d, bool fit) {
     wearSource: wear,
     damagePages: {for (final s in stages) s: damagePage(page.px, damage, s)},
     mounts: mounts,
-    movers: [
-      for (final m in [
-        ...shellMovers,
-        for (final m in back.movers) m.moved(lift),
-        for (final m in kitMovers(kit, mounts)) m.moved(lift),
-        for (final m in bedMovers) m.moved(lift),
-      ])
-        // (What a box back stands over no longer opens.)
-        if (!taken.contains(m.id)) m,
-      for (final w in windows) w.mover,
-    ],
+    movers: weapons.movers,
+    weapons: weapons.weapons,
     windows: windows,
     shownWith: {...kitShownWith(kit), ...shellShownWith(pieces)},
     page: page.px,

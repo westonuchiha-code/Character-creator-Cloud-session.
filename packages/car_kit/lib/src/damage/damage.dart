@@ -47,6 +47,7 @@ import '../parts/shell_cuts_build.dart' show isShellTopGear;
 import '../parts/service.dart' show RoofSign;
 import '../parts/theatre.dart' show Decor, SignTopper;
 import '../parts/shop_box.dart' show hasShopBox, isShopBoxPiece, shopBoxPart;
+import '../parts/weapons.dart' show isWeapon, weaponDamageParts, weaponPartOf;
 import 'damage_shape.dart';
 
 /// How damaged a part is.
@@ -83,6 +84,9 @@ enum DamageKind {
 
   /// What stands on the bed, or a car's back (parts/bed_gear.dart).
   bedGear,
+
+  /// A weapon (parts/weapons.dart).
+  weapon,
 
   /// The roof's own skin, its scoop and what is let into the pillars.
   roof,
@@ -208,6 +212,17 @@ class DamagePart {
         return DamagePart(id, 'Shop box', DamageKind.bedGear, 'back');
       case shellTopPart when p.length == 1:
         return DamagePart(id, 'Top', DamageKind.bedGear, 'full');
+      case 'weapon' when p.length == 2:
+        return p[1] == 'roof'
+            ? DamagePart(id, 'Roof weapon', DamageKind.weapon, 'full')
+            : DamagePart(id, 'Bonnet weapon', DamageKind.weapon, 'front');
+      case 'weapon' when p.length == 3:
+        return DamagePart(
+          id,
+          '${_cap(p[2])} side weapon',
+          DamageKind.weapon,
+          sideView(p[2]),
+        );
       case armourRamPart when p.length == 1:
         return DamagePart(id, 'Front ram', DamageKind.armour, 'front');
       case 'guard':
@@ -278,6 +293,9 @@ int _rank(String id) {
     'bedTop',
     shopBoxPart,
     shellTopPart,
+    'weapon.roof',
+    'weapon.bonnet',
+    'weapon.side',
     'windscreen',
     'window.door',
     'window.quarter',
@@ -317,6 +335,8 @@ String? damagePartOf(CarPiece p, String body) {
   // (A billboard nose's words: drawn from the cabin's page, moved with
   // the board they are on.)
   if (p.name == 'chin.words') return 'bumper.front';
+  // (A weapon, whatever it stands on.)
+  if (isWeapon(p.name)) return weaponPartOf(p.name);
   // (A door's wind deflector: with its door.)
   if (p.name.startsWith('visor.') && (p.mover?.startsWith('door.') ?? false)) {
     return p.mover;
@@ -674,6 +694,7 @@ List<DamagePart> damagePartsFor(CarDesign d) {
     if (box) shopBoxPart,
     if (hasShellTop(d)) shellTopPart,
     if (hasRoofWindows(d)) roofWindowsPart,
+    ...weaponDamageParts(d),
   ];
   ids
     ..addAll(armourPartsFor(d, ids))
@@ -760,6 +781,19 @@ class DamageSource {
           damagePartOf(p, body) != part &&
           !p.cabin)
         _box(p, 0.05),
+    // (A weapon's foot is bolted down: the panel under it holds. Only
+    // the car's own panels: what else is on a roof, under a gun's stand,
+    // is hit like any other.)
+    if (const {
+      'bonnet',
+      'panel',
+      'roof',
+      'shell',
+      'wing',
+      'door',
+    }.contains(part.split('.').first))
+      for (final p in pieces)
+        if (isWeapon(p.name) && p.name.endsWith('.base')) _box(p, 0.14),
   ];
 
   final _plans = <(String, int), DamagePlan>{};
@@ -1021,6 +1055,8 @@ class DamagePlan {
         _roofGear(s, size, mid);
       case DamageKind.bedGear:
         _bedGear(s, size, mid);
+      case DamageKind.weapon:
+        _weapon(s, size);
       case DamageKind.roof:
         _roofSkin(s);
       case DamageKind.shell:
@@ -1453,6 +1489,56 @@ class DamagePlan {
       crumple = stage == 2 ? 0.014 : 0.034;
       crumpleReach = 0.5;
     }
+  }
+
+  // ---- A weapon: knocked askew, then leaning with its barrel bent, then
+  // crushed down on its mount, the barrel drooped as far as the car under
+  // it lets it. (Its foot stays where it is bolted.)
+  void _weapon(double s, Vector3 size) {
+    final lean = const [0.0, 0.05, 0.14, 0.26][stage];
+    final squash = const [0.0, 0.0, 0.1, 0.34][stage];
+    final side = part.startsWith('weapon.side');
+    final k = part.endsWith('.left') ? -1.0 : 1.0;
+    final foot = side ? (k > 0 ? lo.z : -hi.z) : lo.y;
+    final tip = hi.x, from = lo.x + 0.45 * size.x;
+    final reach = math.max(0.05, tip - from);
+    // (The room under the barrel, all along it.)
+    var room = 1.0;
+    for (var i = 0; i <= 8; i++) {
+      final at = Vector3(from + reach * i / 8, hi.y, 0);
+      for (final z in [lo.z, (lo.z + hi.z) / 2, hi.z]) {
+        room = math.min(room, _roomUnder(Vector3(at.x, at.y, z)));
+      }
+    }
+    final droop = side
+        ? const [0.0, 0.01, 0.04, 0.09][stage]
+        : math.min(
+            const [0.0, 0.012, 0.05, 0.12][stage],
+            0.3 * math.max(0.0, room - 0.08),
+          );
+    _shapes.add((p) {
+      final h = side ? p.z * k - foot : p.y - foot;
+      final n = damageNoise(p.x * 2.3, 0, p.z * 2.3, _seed + 3);
+      final t = math.max(0.0, (p.x - from) / reach);
+      final bend = t * t;
+      if (side) {
+        return Vector3(
+          -0.4 * lean * h,
+          -1.1 * lean * h - droop * bend,
+          k * (0.35 * droop * bend),
+        );
+      }
+      return Vector3(
+        -lean * h * (0.6 + 0.3 * n),
+        -squash * h * (0.8 + 0.3 * n) - droop * bend * math.min(1, h / 0.1),
+        s * (lean * 0.7 * h + 0.6 * droop * bend),
+      );
+    });
+    crumpleAt
+      ..add(Vector3(lo.x + size.x * 0.25, hi.y, hi.z))
+      ..add(Vector3(lo.x + size.x * 0.45, hi.y, lo.z));
+    crumple = const [0.0, 0.004, 0.01, 0.022][stage];
+    crumpleReach = 0.35;
   }
 
   // ---- What stands on the bed or the back: knocked askew and dented,
@@ -2389,10 +2475,15 @@ class DamagePlan {
       n.startsWith('art.') ||
       n.startsWith('sign.') ||
       n.startsWith('decor.') ||
+      isWeapon(n) ||
       isArmour(n);
 
   /// Dirt and scorch in patches over [m]'s colours, more at each stage.
   void _grime(Mesh m, Vector3 at) {
+    // (A weapon is dark as it is: burnt less, or its shape is lost.)
+    final burnt = kind == DamageKind.weapon
+        ? const [1.0, 0.85, 0.74, 0.62][stage]
+        : const [1.0, 0.78, 0.6, 0.42][stage];
     final cols = m.colors!, from = const [9.0, 0.45, 0.15, -0.15][stage];
     for (var t = 0; t + 2 < m.vertexCount; t += 3) {
       final c = at.clone();
@@ -2404,9 +2495,7 @@ class DamagePlan {
       }
       final n = damageNoise(c.x * 4.5, c.y * 4.5, c.z * 4.5, _seed + 60);
       final f = damageNoise(c.x * 17, c.y * 17, c.z * 17, _seed + 61);
-      final dark = n + 0.35 * f > from
-          ? const [1.0, 0.78, 0.6, 0.42][stage] * (1 + 0.15 * f)
-          : 1 - 0.05 * _k;
+      final dark = n + 0.35 * f > from ? burnt * (1 + 0.15 * f) : 1 - 0.05 * _k;
       for (var k = 0; k < 3; k++) {
         final was = cols[t + k];
         int ch(int sh) => (((was >> sh) & 255) * dark).round().clamp(0, 255);

@@ -1346,6 +1346,34 @@ Categories and pages:
   bed (the cover and the work box take the whole bed), a wing, or what
   stands on the roof. They get damaged together (Damage page, **Bed
   parts**): knocked askew, then sagging, then caved in.
+- **Weapons**: guns on the car, one choice for each place, on every body.
+  A random car never gets them; shuffle this page to get some.
+  **Roof weapon**: a **Heavy machine gun** on a post in a ring; **Twin
+  machine guns** side by side; a **Cannon turret**, low and armoured with
+  a short thick cannon; a **Rocket rack**, two boxes of four rockets (on
+  a narrow roof one box of six); or a **Double cannon**, two big barrels
+  on a pile of machinery. With the open top it stands on a post through
+  the cabin.
+  **Bonnet weapon**: a **Minigun** (six barrels, on four feet) in the
+  middle, **Twin miniguns** one each side, or **Missiles**, four finned
+  ones each side. They lift with the bonnet, which then opens only as far
+  as the gun clears the windscreen. The Kei Truck and the Kei Van have no
+  bonnet: theirs stand on a shelf on the nose.
+  **Side weapons** (always both sides): **Door machine guns** hang under
+  the front windows and swing out with the doors; **Wing gatlings** stand
+  out from the front wings on arms (on the Kei Truck and the Kei Van,
+  from the roof's front corners).
+  **Weapon finish** is for all of them: **Gunmetal** (dark, rubbed
+  bright), **Olive drab** (army green), **Rusty scrap** or **Painted**,
+  which gives a **Weapon paint** colour to pick.
+  They fit round whatever else is on the car. If one still stands
+  through something (a tall load on the roof), it is allowed, and the
+  exported file says so for a game. They get damaged on the Damage page
+  (**Roof weapon**, **Bonnet weapon**, **Right / Left side weapon**), and
+  blood, mud and bullet holes land on them. In the exported car every gun
+  turns, tilts and spins, every rocket is its own piece, and the file
+  says how far each can turn without hitting the car and where its shots
+  come out.
 - **Body, Top & back**: what cuts into the car's shell, on every body.
   **Open top** takes the roof off above the windows behind the
   windscreen: the windscreen and its frame stay, the door windows
@@ -1836,10 +1864,20 @@ Categories and pages:
   **Buckshot** (nine small holes a shot, close up or spread out), **Heavy
   gun** (a few great torn holes) or **Riddled** (all over). Paint and
   metal tear back round a hole; glass crushes white and cracks.
-  Blood, mud and bullet holes are three rows on the page **Blood, mud &
-  bullets** and can all be on at once, with any damage. All of them are in
+  **Paint splatter**: **None**, **A few splats**, **Through a barrel** (the
+  front drenched and blown back, the windscreen wiped), **Down the left
+  side** or **right side** (a bucketful, dripping), **A row of barrels**
+  (four colours run together) or **Covered**. **Splattered paint** picks its
+  colour (not for the row of barrels, which has its own).
+  **Frost and snow**: **None**, **Frosted** (rime on the roof and bonnet,
+  frost creeping in from the edges of the glass), **Iced over** (ice right
+  across the windscreen and windows, streaks down the panels), **Snowed
+  on** (snow on everything that faces up, the windscreen wiped) or **Deep
+  snow** (thick on top, blown up the sides, the windows packed).
+  Blood, mud, paint, snow and bullet holes are rows on the page **Blood,
+  mud, paint & snow** and can all be on at once, with any damage. All of them are in
   every exported car, for a game to switch or to put on one part only
-  (EXPORTS.md, Cars: Mud and bullet holes).
+  (EXPORTS.md, Cars: Mud, paint, snow and bullet holes).
 - **Blood inside** and **Mud inside** (the interior's condition page, under
   the condition): the inside's own, whatever the outside is like, so a
   clean car can have a bloody cabin. Blood inside: **None**, **Spots**,

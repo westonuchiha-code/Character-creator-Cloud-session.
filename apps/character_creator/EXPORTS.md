@@ -71,6 +71,7 @@ fills a road with traffic, from the files alone, is in `tool/test_drive/`
 | open doors, the bonnet, the boot | every node with `extras.opens`: turn it about `axis` by `openAngle` (or move it by `slide`); show `bay.node` while `bay.shownWhenOpen` is open |
 | lamps, brake lights, indicators | each lamp's `litNode` and `lampLevels` (Cars), and which lamp is where in `gameData.lights`, with the light it throws (`beam`, `highBeam`: Cars: Lamp beams) |
 | dents, broken glass, popped tyres | **Cars: Damage**, **Cars: Tyres**: show the nodes of the stage wanted, hide the part's others |
+| aim and fire a car's guns, launch its rockets | **Cars: Weapons**: `extras.weapons` names the nodes to turn, how far, and where each shot leaves |
 | throw parts off in a crash | **Cars: Parts that come off** |
 | tyre smoke, spray, sparks, nitro, engine smoke, a wreck | **Cars: Racing seats** says where, **Racing rigs** (in Effects) what and how to draw the cards |
 | fire on a car | **Cars: Fire seats** and the `fire_rig_*` files |
@@ -2165,6 +2166,7 @@ own, as the body has them:
 | `headlight.right` / `.left`, `taillight.right` / `.left` | the lamps (lenses, covers, brows) |
 | `exhaust` | the exhaust: the stock pipe, the plain tips, quad tips, side pipes and the six tall takeyari forms, in every pipe finish. On every car that burns fuel; an electric car has none (`damagePartsFor(design)` lists a design's parts; `hasExhaustPart`) |
 | `bedTop` | the bed parts (side tool boxes, a bed rack, a hard cover, a gull-wing work box), on a car that has one fitted (Cars: Bed parts) |
+| `weapon.roof`, `weapon.bonnet`, `weapon.side.right`, `weapon.side.left` | the weapon on the roof, the bonnet and each side, on a car that has one fitted (Cars: Weapons) |
 | `roof` | the roof, with a soft or folded top, the windscreen's header and pillars, the aerial and a cab's guard and louvres |
 | `shell` | the body's sides and pillars |
 | `sill.right`, `sill.left` | each sill and the skirt on it |
@@ -2582,6 +2584,71 @@ Checked on every body, read back from the .glb
 `bed_parts_flush_test.dart`); review sheets:
 `packages/car_kit/tool/japan_sheet_test.dart` SHEETS=bed.
 
+### Cars: Weapons
+
+Three slots and a finish, on every body (Weapons;
+`packages/car_kit/lib/src/parts/weapons.dart`, built by
+`weapons_build.dart`). A shuffle of everything leaves them off.
+
+| Slot | Option | What |
+|------|--------|------|
+| `roofWeapon` | `heavyGun` | a heavy machine gun on a post in a ring, a belt from its ammunition box |
+| | `twinGuns` | two belt-fed machine guns on one crossbar, turning as one |
+| | `turret` | a low armoured turret, a short thick cannon |
+| | `rocketRack` | two boxes of four rockets either side of a post; on a narrow roof (Gullwing Coupe, Micro Van, Retro Coupe) one box of six |
+| | `doubleCannon` | two big-bore cannons on a cluttered breech |
+| `bonnetWeapon` | `minigun` | a six-barrel gun on four feet in the middle |
+| | `twinMiniguns` | one on each side |
+| | `missiles` | four finned missiles on a rail at each side |
+| `sideWeapon` | `doorGuns` | a machine gun under each front window, on the door |
+| | `wingGatlings` | a six-barrel gun on an arm out from each front wing |
+| `weaponFinish` | `gunmetal`, `olive`, `scrap`, `painted` | what they are finished in; `painted` takes the colour `weaponPaint` |
+
+Each is stood on the finished car as it is, whatever else is on it. A
+cab over its wheels (Kei Truck, Kei Van) has no bonnet: the bonnet's
+stand on a shelf on its nose under the windscreen, and the wing gatlings
+hang off its roof's front corners, over the doors. With the open top the
+roof's stand on a post through the cabin.
+
+`extras.weapons` is a list, one entry a gun (a pair is two entries),
+only on a car that has any. All places are in the file's axes, metres:
+
+| key | meaning |
+|---|---|
+| `id`, `label`, `slot`, `finish` | the option it is, its name, its slot, its finish |
+| `mount` | its nodes' stem: `weapon.roof`, `weapon.bonnet` (a pair: `weapon.bonnet.right` / `.left`), `weapon.side.right` / `.left` |
+| `nodes` | its joints' nodes: `yaw` (turns), `pitch` (tilts, under `yaw`), `spin` (a six-barrel gun's barrels, under `pitch`). At rest none is turned and it points straight ahead |
+| `pivots`, `axes` | where each joint is on the car, everything shut, and the axis to turn its node about: positive turns to the car's left, tilts up |
+| `limits` | `yaw` and `pitch`, each `[least, most]` in radians: anywhere in both at once, the gun and its line of fire clear the car as it is with everything shut. `[-3.14, 3.14]`: all the way round. Suggestions: a game may turn it less, or more |
+| `muzzles` | where each shot leaves: `node` (the joint it moves with), `at` and `direction` in that node's space, `bore` (across), and `onCar`, the point on the car at rest. A rack's or a rail's: one a rocket, in the rockets' order |
+| `ejects` | where empty cases come out: `node`, `at`, `direction` |
+| `rockets` | each rocket as its own `node` (its origin its middle), `at`, `direction`, `length`, `onCar`: hide the node and launch a copy from there, or move the node itself |
+| `pieces` | every node of it with a mesh |
+| `ridesOn` | the part that opens it is on (`door.right`, `bonnet`, `top.lid`): its `yaw` node is under that part's node and goes with it. A bonnet with a gun on it opens only as far as the gun clears the windscreen: its `openAngle` in the file is that angle |
+| `damagePart` | its damage part (Cars: Damage) |
+| `markers` | something else fitted that it stands through here: `code` `weaponInto`, `level` `yellow`, the `node`, a `text`. Empty: nothing does. Nothing is refused |
+
+To aim one: rotate the `yaw` node about `axes.yaw` and the `pitch` node
+about `axes.pitch`, each from no rotation; spin `spin` about `axes.spin`
+while it fires; the world transform of a muzzle's `node` times `at` is
+where the shot starts. A joint's node has `extras: {joint: 'yaw' |
+'pitch' | 'spin', axis}` and no `opens`.
+
+How it fires, how much it carries and what it does are the game's: the
+file has none of it. Sounds and muzzle flashes are not here either.
+
+They take damage a gun or a pair at a time: beat up knocked askew,
+damaged leaning with the barrel bent, wrecked crushed down on the mount
+with the barrel drooped, scorched; every stage hangs from the same joint
+as the piece it is of. They come off in a wreck (Cars: Parts that come
+off). Blood, mud and bullet holes land on them as on the rest of the
+outside. They are drawn from one more picture, the image
+`room:car_weapons_<finish>`.
+
+Checked on every body, every option, read back from the .glb
+(`packages/car_kit/test/weapons_test.dart`); review sheets:
+`packages/car_kit/tool/weapons_sheet_test.dart`.
+
 ### Cars: Show lamps
 
 Three slots, on every body (Parts, Lamps):
@@ -2893,12 +2960,12 @@ back or side; KIT=true; FILE=true for the file read back).
 
 The ground's side of it, bloody tyre marks, is under Skid marks.
 
-### Cars: Mud and bullet holes
+### Cars: Mud, paint, snow and bullet holes
 
 Laid exactly as the blood is (above): pictures over the outside of the
 car by the same `TEXCOORD_1`, on every body, every part and every damage
 stage (`packages/car_kit/lib/src/paint/layers.dart`). **Every file
-carries every level of both**, whatever the design shows.
+carries every level of each**, whatever the design shows.
 
 | `extras` | Levels | Pictures |
 |---|---|---|
@@ -2906,20 +2973,46 @@ carries every level of both**, whatever the design shows.
 | `mudInside` | `boots`, `tracked` (Cars: Blood and mud inside) | 1024x512 |
 | `blood` | see above | 1024x512 |
 | `bloodInside` | `spots`, `splattered`, `soaked` (Cars: Blood and mud inside) | 1024x512 |
+| `paintSplash` | `splats`, `barrel`, `left`, `right`, `colours`, `covered` | 1024x512 |
+| `snow` | `frost`, `ice`, `snow`, `deep` | 1024x512 |
 | `bullets` | `stray`, `bursts`, `raked`, `buckshot`, `cannon`, `riddled` | 2048x1024 |
 
 Each has the fields `extras.blood` has (`level`, `levels` with each one's
 `label`, `note`, `image`, `texture`, `material`, then `switchable`,
 `texCoord`, `size`, `filter`, `blend`, `clearUv`) and `order`: where two are
-on at once, draw them in that order (mud, blood on it, holes through
-both), and `inside` (true: it is on the inside of the car). A picture is named `<layer> <level>` (`mud caked`,
+on at once, draw them in that order (mud, paint, blood, snow over them, holes
+through all), and `inside` (true: it is on the inside of the car). A picture is named `<layer> <level>` (`mud caked`,
 `bullets raked`), and so is its material. The design keeps its choices in
-its `mud` and `bullets` parts; a shuffle of everything leaves them alone.
+its `mud`, `paintSplash`, `snow` and `bullets` parts; a shuffle of everything leaves them alone.
 
 - **Mud** comes off the wheels: behind them, along the sills, up the
   tail, thinning with height, the windscreen wiped from `medium`. Caked
   reaches every part that takes damage. Another mud (red clay, grey
   silt): tint the picture (it is plain browns); drier mud: tint it paler.
+- **Paint** is thrown over the car. `splats`: a few on every side.
+  `barrel`: driven through a barrel of it, the nose, bonnet and windscreen
+  drenched and blown back, the screen wiped. `left`, `right`: a bucketful
+  down that side. `colours`: a row of barrels, four colours run together.
+  `covered`: nearly all of it. **Any colour**: every level marked
+  `tinted: true` (all but `colours`) is a picture of whites and greys,
+  multiplied by the material's `baseColorFactor`, which is the design's
+  colour (`extras.paintSplash.colour`, its `paintSplash` colour): set the
+  factor to the barrel's paint and it is that colour. For one part only,
+  put it on that part's meshes alone. For two hits in two colours, draw two
+  levels, each with its own factor.
+- **Snow** lies where the weather leaves it. `frost`: rime on what faces
+  up and in from the edges of the glass. `ice`: ice right across the
+  windscreen and every window, runs of it down the panels. `snow`: snow on
+  the bonnet, the roof and the bed, packed round the wheel arches, the
+  windscreen wiped. `deep`: thick on top, blown up the sides, the side
+  windows packed. Any order works: a car left out goes `frost`, `ice`,
+  `snow`, `deep`; a driver who clears the glass gets it by leaving the
+  picture off the `glass.*` meshes. The texels are cut out, so to fade it
+  as it melts, step the level down or raise the alpha cut over a blurred
+  copy; tinted grey it is slush. It is a picture, 1 mm off the panel: it
+  adds no thickness. The car's underside shares the roof's place in every
+  layer's picture, so it shows the roof's snow: leave the layer off the
+  `chassis.*` meshes if a car lands on its roof.
 - **Bullet holes** are patterns, not strengths: `stray` (a few single
   shots), `bursts` (ovals, thickest at the middle), `raked` (a line of
   long glancing holes, each with the crease leading into it), `buckshot`
@@ -2934,14 +3027,16 @@ its `mud` and `bullets` parts; a shuffle of everything leaves them alone.
 
 In this repo: `CarGlbSwitches.loadLayers()` once, then
 `showLayers({'mud': 'heavy', 'bullets': 'raked'})` (blood too: they are
-stacked into one picture and drawn once).
+stacked into one picture and drawn once); `colours: {'paintSplash':
+0xFF2AD0C8}` for another paint.
 
 Checked by `packages/car_kit/test/layers_test.dart` on every body, plain
 and kitted: the file read back has every level's picture at its size,
 mud caked is on every damage part at every stage, every pattern of holes
-is on both sides, the nose and the tail, none on the wheels, and the
-three together are drawn as the creator draws them. Review sheets:
-`packages/car_kit/tool/blood_sheet_test.dart` (LAYER=mud or bullets).
+is on both sides, the nose and the tail, none on the wheels, the ice
+covers the windscreen and the snow the tops far more than the sides, and
+several together are drawn as the creator draws them. Review sheets:
+`packages/car_kit/tool/blood_sheet_test.dart` (LAYER=mud, paintSplash, snow or bullets).
 
 ### Cars: Blood and mud inside
 
@@ -3500,16 +3595,25 @@ as bodies of their own (master list 10l; `breakOff.how` says it in short):
 
 | key | meaning |
 |---|---|
-| `id` | `mirror.right`, `mirror.left`, `headlight.right`, ..., `taillight.*`, `bumper.front`, `bumper.rear`, `bonnet`, `boot`, `door.right`, `door.left` (the damage part's ids, Cars: Damage), `exhaust` (or `exhaust.right`, `exhaust.left`: a fitted exhaust's broken-off pipes), `wheel.<wheel>` |
+| `id` | `mirror.right`, `mirror.left`, `headlight.right`, ..., `taillight.*`, `bumper.front`, `bumper.rear`, `bonnet`, `boot`, `door.right`, `door.left` (the damage part's ids, Cars: Damage), `exhaust` (or `exhaust.right`, `exhaust.left`: a fitted exhaust's broken-off pipes), `weapon.roof`, `weapon.bonnet`, `weapon.side.right` / `.left` (a weapon that is fitted), `wheel.<wheel>` |
 | `looseOf` | only on an exhaust's pipes: the damage part they broke off (`exhaust`). Their `nodes` are the hidden loose nodes (Cars: Damage), not nodes of a stage: set that part to `stage` (the stub is left on the car), then show these nodes and throw them |
 | `part`, `stage` | the damage part (Cars: Damage) it is a piece of, and the stage it comes off at (`wrecked`): show the part at that stage, then take off its `nodes` (a mirror is the mirror nodes of its door's wrecked stage; the door keeps the rest) |
 | `nodes` | the nodes to take off together (keep each one's place in the world when taking it off). A wheel: every tyre-state node of it (only the one shown is seen) |
-| `order` | which go first: 1 mirrors, 2 lamps, 3 bumpers and exhaust pipes, 4 bonnet and boot, 5 doors, 6 wheels. A game may throw any of them, in any order, or none |
+| `order` | which go first: 1 mirrors, 2 lamps, 3 bumpers, exhaust pipes and weapons (before the panel they are on), 4 bonnet and boot, 5 doors, 6 wheels. A game may throw any of them, in any order, or none |
 | `massKg` | an estimate from its size and what it is (a game's physics may use its own) |
 | `centre`, `size` | its box's middle and size, file axes: the body's centre of mass and its collision box |
 | `out` | a unit vector, out from the car's middle and up: the way it flies when torn off (how fast and its spin are the game's) |
 | `debris` | `glass` (lamps, mirrors), `plastic` (bumpers) or `metal`: vfx_kit's `debrisRig(debris)` |
 | `impact` | where it tears off: a racing seat (its centre, `z` out of the car) for that debris rig |
+
+**Fading a broken piece away** takes one number, not several versions in
+the file: when a piece has lain long enough, copy its materials, set them
+to blend (`alphaMode` BLEND in glTF words) and run the alpha of
+`baseColorFactor` from 1 to 0, then delete the piece. Fade what lies over
+it (blood, mud, snow, bullet holes) by the same number. Copy the materials
+first: the car still wears the same ones. The same goes for weapons and
+armour knocked off, and for any other thing in these files. How long a
+piece lies, and how fast it goes, is the game's.
 
 The pieces come from the damage stages in the file: with **Damage stages
 in .glb** off, a car has only its wheels to throw (the parts' wrecked

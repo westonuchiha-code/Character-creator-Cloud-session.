@@ -26,6 +26,7 @@ import 'parts/kit.dart' show lampLidsId;
 import 'parts/service.dart';
 import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
+import 'parts/weapons.dart' show MountedWeapon;
 import 'parts/wheels.dart' show WheelSpec, tyreDrops, tyrePieceOf;
 import 'pose.dart';
 import 'registry.dart' show CarKit;
@@ -218,6 +219,7 @@ class CarMover {
     this.on,
     this.sill,
     this.opensWith,
+    this.joint,
   });
 
   /// Its mount's id: 'door.right', 'door.left', 'bonnet', 'hatch'.
@@ -242,6 +244,10 @@ class CarMover {
   /// its lid). Null: it opens as the pose says for [id].
   final String? opensWith;
 
+  /// Not a part that opens but a joint a game turns (a weapon's 'yaw',
+  /// 'pitch' or 'spin'). Null: it opens.
+  final String? joint;
+
   /// This part moved by [by].
   CarMover moved(Vector3 by) => CarMover(
     id,
@@ -252,6 +258,7 @@ class CarMover {
     on: on,
     sill: sill,
     opensWith: opensWith,
+    joint: joint,
   );
 }
 
@@ -283,6 +290,7 @@ class CarModel {
     required this.pieces,
     required this.mounts,
     this.movers = const [],
+    this.weapons = const [],
     this.windows = const [],
     this.shownWith = const {},
     this.page,
@@ -385,6 +393,10 @@ class CarModel {
 
   /// How much higher the body stands than stock (lowered: below 0).
   final double lift;
+
+  /// The weapons on it (parts/weapons.dart), each with its joints,
+  /// muzzles and limits.
+  final List<MountedWeapon> weapons;
 
   /// What opens (empty for a grey box).
   final List<CarMover> movers;

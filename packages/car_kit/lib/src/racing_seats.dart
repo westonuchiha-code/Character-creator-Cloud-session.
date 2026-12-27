@@ -193,11 +193,11 @@ String _debrisOf(String part) => switch (part.split('.').first) {
 };
 
 /// The order pieces come off in, first to go first: mirrors, lamps,
-/// bumpers, the bonnet and the boot, the doors, the wheels.
+/// bumpers and weapons, the bonnet and the boot, the doors, the wheels.
 int _orderOf(String part) => switch (part.split('.').first) {
   'mirror' => 1,
   'headlight' || 'taillight' => 2,
-  'bumper' || 'exhaust' => 3,
+  'bumper' || 'exhaust' || 'weapon' => 3,
   'bonnet' || 'boot' => 4,
   'door' => 5,
   _ => 6,
@@ -214,6 +214,10 @@ double _massOf(String part, Vector3 s, {double radius = 0}) {
     'door' => 14 * s.z * s.y,
     'headlight' || 'taillight' => 0.8 + 3 * s.x * s.y,
     'mirror' => 0.8,
+    // (A gun and its mount: mostly air in its bounds. What is higher is
+    // the thin stand that carries it over what is on a roof.)
+    'weapon' =>
+      18 + 160 * s.x * math.min(s.y, 0.6) * s.z + 12 * math.max(0.0, s.y - 0.6),
     // (A wheel: its rim and tyre, by size.)
     _ => 120 * radius * radius * (0.6 + 2.5 * s.x),
   });
@@ -296,6 +300,7 @@ Map<String, Object?> _breakOff(
       }
     }
     if (!const {
+      'weapon',
       'bumper',
       'bonnet',
       'boot',

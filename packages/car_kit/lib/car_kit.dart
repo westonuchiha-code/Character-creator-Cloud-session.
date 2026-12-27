@@ -183,6 +183,9 @@ export 'src/parts/shop_box.dart'
         shopHatchId,
         shopHatchOpen;
 export 'src/parts/tyres.dart';
+export 'src/parts/weapons.dart';
+export 'src/parts/weapons_build.dart'
+    show WeaponBuild, buildWeapons, weaponInto, weaponLimits;
 export 'src/pose.dart';
 export 'src/window_fit.dart';
 export 'src/windows.dart';
