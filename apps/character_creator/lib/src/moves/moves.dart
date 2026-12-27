@@ -1251,7 +1251,7 @@ const _keyedMoves = <Move>[
       },
     ),
   ]),
-  Move('kneel', 'Kneel', 1.2, loop: false, [
+  Move('kneel', 'Kneel (seiza)', 1.2, loop: false, [
     (0.0, {..._arms}),
     (
       1.2,

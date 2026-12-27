@@ -1614,6 +1614,8 @@ class ClothRig {
         }
       }
     }
+    // 5. Sitting back on the heels, its back is tucked in.
+    _tuckIn(g, p, j, shapes, floorY);
     return p;
   }
 
@@ -1729,6 +1731,86 @@ class ClothRig {
     }
     a.add(pa * (1 - share) + fa * (share * l / den));
     b.add(pb * (1 - share) - fb * (share * l / den));
+  }
+
+  /// How far each leg is folded under the figure (0-1: left, right): its
+  /// knee down by the floor and its shin folded back under its thigh, the
+  /// heel up by the seat. Kneeling upright (a square knee) is none of it.
+  List<double> _folded(List<Matrix4> j, double floorY) {
+    final stand = bindJoints['hips']!.y;
+    return [
+      for (final (hip, knee, foot) in const [(11, 12, 13), (14, 15, 16)])
+        () {
+          final a = j[hip].getTranslation(),
+              b = j[knee].getTranslation(),
+              c = j[foot].getTranslation();
+          final bend = -(b - a).normalized().dot((c - b).normalized());
+          final up = (b.y - floorY) / stand;
+          return _smooth((bend - _foldFrom) / _foldOver) *
+              (1 - _smooth((up - _kneeFrom) / (_kneeTo - _kneeFrom)));
+        }(),
+    ];
+  }
+
+  /// Tucks the back of the cloth [p] in under a figure sat back on its
+  /// heels, the way anyone smooths a skirt under them as they kneel: it
+  /// goes round the seat and along the underside of the thighs, between
+  /// them and the heels, instead of hanging out over the shoes.
+  void _tuckIn(
+    ClothGrid g,
+    List<List<Vector3>> p,
+    List<Matrix4> j,
+    _Shapes shapes,
+    double floorY,
+  ) {
+    final folded = _folded(j, floorY);
+    if (folded.every((f) => f <= 0)) return;
+    final hips = j[FJ.hips].getRotation();
+    final middle = bindJoints['hips']!.z;
+    for (var c = 0; c < g.chains; c++) {
+      for (var k = 1; k <= g.rows; k++) {
+        final b = g.bind[c][k];
+        final wide = math.sqrt(b.x * b.x + (b.z - middle) * (b.z - middle));
+        if (wide < 1e-6) continue;
+        // (the back of it, all of that to its corners; the sides hang)
+        final back = _smooth(((middle - b.z) / wide - 0.1) / 0.5);
+        if (back <= 0) continue;
+        final at = Vector3.zero();
+        var share = 0.0;
+        for (final (i, thigh) in [
+          shapes.capsules[0],
+          shapes.capsules[3],
+        ].indexed) {
+          final hip = bindJoints[facetJoints[thigh.from]]!;
+          final bone = bindJoints[facetJoints[thigh.to]]! - hip;
+          // (between the legs, half each)
+          final own = (0.5 + b.x / (2 * hip.x)).clamp(0.0, 1.0);
+          if (own <= 0) continue;
+          final t = ((b - hip).dot(bone) / bone.length2).clamp(0.0, 1.0);
+          final off = b - (hip + bone * t);
+          final r = thigh.radius(t) + _pointRoom;
+          // (drawn in to the leg: its flare goes in the fold)
+          final out = hip.x.sign;
+          if (off.x * out > r) off.x = r * out;
+          off.z = math.max(off.z, -r);
+          // (round the seat: from where the hips carry it to where the
+          // thigh does, further down the more, always as far from the hip)
+          final still = hips.transformed(bone * t + off);
+          final with_ = thigh.ab * t + shapes.turned(thigh, off);
+          final f = _smooth(t / _roundSeat);
+          final way = still * (1 - f) + with_ * f;
+          final far = still.length * (1 - f) + with_.length * f;
+          if (way.length2 < 1e-12) continue;
+          at.add((thigh.a + way.normalized() * far) * own);
+          share += own * folded[i];
+        }
+        final w = share * back;
+        if (w <= 0) continue;
+        final low = floorY + _floorRoom + g.lift[k];
+        if (at.y < low) at.y = low;
+        p[c][k] = p[c][k] * (1 - w) + at * w;
+      }
+    }
   }
 
   /// How a link's two ends share a pull ([ha], [hb]: how much a leg holds
@@ -2450,3 +2532,12 @@ List<Matrix4> facetJointWorlds(
   }
   return [for (final n in facetJoints) out[n]!];
 }
+
+/// How folded a knee is (minus the cosine between thigh and shin: 0 a
+/// square knee, 1 folded flat) before the cloth behind it is tucked in
+/// ([ClothRig._tuckIn]), and over how much more it all is.
+const _foldFrom = 0.05, _foldOver = 0.35;
+
+/// How far down the thigh (a share of it) tucked cloth is wholly on the
+/// thigh; above, it goes round the seat.
+const _roundSeat = 0.35;

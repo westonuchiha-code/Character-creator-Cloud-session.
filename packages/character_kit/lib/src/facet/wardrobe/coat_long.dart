@@ -16,11 +16,9 @@ import 'legwear.dart';
 
 const _white = 0xFFFFFFFF;
 
-/// `coat_long`: a coat to just above the knee. Its body is cut like a jacket
-/// (an open collar with lapels, set-in sleeves to the wrist), and below
-/// the hips its skirt hangs on its own, split up the front and following
-/// the legs a little as they move. Worn open it is a shell over another
-/// top, its skirt two-sided; buttoned, the front edges meet.
+/// `coat_long`: a wool coat to the hips, as long as the other jackets: an
+/// open collar with lapels, set-in sleeves to the wrist. Worn open it is a
+/// shell over another top; buttoned, the front edges meet.
 TopFit _fit(BodyForm f) {
   final b = f.base, u = f.unit;
   final hemY = b.hipsY - 0.02 * u;
@@ -82,14 +80,6 @@ TopFit _fit(BodyForm f) {
 /// Where the sleeve ends along the arm (2: the wrist).
 const _cuff = 1.9;
 
-/// Where the skirt's hem is along the leg (1: the knee, 2: the ankle):
-/// just above the knee, so it never has to fold over a bent one.
-const _hemT = 0.62;
-
-/// Where along the body, from the chest (0) to the hem (1), the skirt's
-/// cloth is taken from: plain cloth below the lapels, above the hem.
-const _skirtFrom = 0.6, _skirtTo = 0.95;
-
 /// The cloth, collar to hem, on either picture.
 void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
   final c = s.palette, p = l.p;
@@ -146,8 +136,7 @@ void _body(JacketLay l, FacetSpec s, List<TorsoRing> rings) {
   p.rect(0, top, p.w, top + 0.8, deep);
 }
 
-/// Buttoned: the whole coat on the torso picture (it closes to the waist,
-/// the skirt below meeting edge to edge).
+/// Buttoned: the whole coat on the torso picture.
 void _torso(Painter p, FacetSpec s) {
   final c = s.palette;
   p.region(Tex.torso);
@@ -232,142 +221,14 @@ void _arm(Painter p, FacetSpec s) {
   p.rect(0, cuff, w, h, mixColor(c.outerShade, c.line, 0.6));
 }
 
-/// The joints a point of the skirt follows: the hips at the top, toward
-/// the leg on its side further down.
-Wt _weight(double f, double xn) {
-  final k = 0.65 * f * f;
-  if (k <= 0.01 || xn.abs() < 0.05) return const Wt(FJ.hips);
-  final leg = xn > 0 ? FJ.upperLegL : FJ.mirror(FJ.upperLegL);
-  return Wt(FJ.hips, leg, (k * xn.abs()).clamp(0.0, 1.0));
-}
-
-/// Points per side of the coat's skirt, from the middle of the back to
-/// its front edge: the cloth grid's columns ([ClothPanel.coat]: 17 round,
-/// the right front edge first).
-const _perSide = 9;
-
-/// The skirt, from the coat's hem at the hips down to just above the knee, round
-/// from one front edge by the back to the other: two rings to every cloth
-/// bone's length (`cloth.dart`), each the middle of the back, the
-/// corners and the points between them, and the front edge.
-void _skirt(FacetBuilder b, FacetSpec s) {
-  final rings = jacketRings(s);
-  if (rings.length < 2) return;
-  final open = s.outer.isNotEmpty;
-  final hem = rings.first;
-  final u = s.neckY - s.hipsY;
-  final legR = s.leg.map((r) => math.max(r.rx, r.rz)).reduce(math.max);
-  final bottomY = legY(s, _hemT);
-  final rows = 2 * skirtBoneRows(hem.y - bottomY);
-  final fs = [for (var r = 0; r <= rows; r++) r / rows];
-  // Per level: the columns, right front edge to left front edge.
-  final pts = <List<int>>[];
-  for (final (r, f) in fs.indexed) {
-    final y = hem.y + (bottomY - hem.y) * f;
-    final t = (s.legTopY - y) / (s.legTopY - s.kneeY);
-    final cx = s.legX + s.stance * (t / 2).clamp(0.0, 1.0);
-    final grow = 1 + 0.07 * f;
-    final w = math.max(hem.w * grow, cx + legR + 0.03 * u);
-    final front = math.max(hem.front * grow, legR + 0.03 * u);
-    final back = math.max(hem.back * (1 + 0.1 * f), legR + 0.04 * u);
-    final ring = ringPoints(
-      Vector3(0, y, hem.z),
-      Tex.torsoSides,
-      w,
-      front,
-      back,
-      square: hem.square,
-    );
-    var edge = ring[3];
-    // Buttoned, the front edges meet at the middle.
-    if (!open) edge = Vector3(0.004, edge.y, edge.z + front * 0.25);
-    final backMid = (ring[0] + ring[7]) / 2.0;
-    final key = [backMid, ring[0], ring[1], ring[2], edge];
-    // (and half way between each two)
-    final half = [
-      for (var j = 0; j < _perSide; j++)
-        j.isEven ? key[j ~/ 2] : (key[j ~/ 2] + key[j ~/ 2 + 1]) / 2.0,
-    ];
-    final row = List<int>.filled(2 * _perSide - 1, 0);
-    for (final side in [1.0, -1.0]) {
-      for (var j = 0; j < _perSide; j++) {
-        if (side < 0 && j == 0) continue;
-        final q = half[j];
-        final col = _perSide - 1 + (side > 0 ? j : -j);
-        row[col] = b.vert(
-          Vector3(q.x * side, q.y, q.z),
-          _weight(f, q.x * side / w),
-          // (it hangs: cloth.dart)
-          hang: f > 0,
-          cloth: ClothAt(ClothPanel.coat, col, r),
-        );
-      }
-    }
-    pts.add(row);
-  }
-  // Its cloth: the plain rows of the body's picture, round the same way.
-  // (The rows of the picture it is on: the shell's, or the torso's with
-  // the seat under the coat.)
-  final page = open ? s.outer : s.torso;
-  final pTop = page.last.y, pBottom = page.first.y;
-  final chestY = s.chestY;
-  double row(double k) {
-    final y = chestY + (hem.y - chestY) * k;
-    return (pTop - y) / (pTop - pBottom);
-  }
-
-  final v0 = row(_skirtFrom), v1 = row(_skirtTo);
-  // Column [col]'s texel at [f] of the way down: [k] (0 the back's
-  // middle, 4 the front edge, halves between) on its side's picture.
-  (double, double) tex(int col, double f) {
-    final k = (col - (_perSide - 1)).abs() / 2;
-    final v = v0 + (v1 - v0) * f;
-    double lerp(List<double> xs) {
-      final i = k.floor().clamp(0, xs.length - 2);
-      return xs[i] + (xs[i + 1] - xs[i]) * (k - i);
-    }
-
-    if (open) {
-      return Tex.outer.at(
-        lerp(const [0.0, 0.5 / 4, 1.5 / 4, 2.5 / 4, shellEdgeU]),
-        v,
-      );
-    }
-    final a = lerp(const [0.5, 0.4375, 0.3125, 0.1875, 0.02]);
-    return Tex.torso.at((Tex.torsoFront + a) % 1, v);
-  }
-
-  for (var j = 0; j + 1 < fs.length; j++) {
-    final mid = Vector3(
-      0,
-      hem.y + (bottomY - hem.y) * (fs[j] + fs[j + 1]) / 2,
-      hem.z,
-    );
-    final lo = pts[j], up = pts[j + 1];
-    for (var c = 0; c + 1 < lo.length; c++) {
-      b.polyFacing(
-        [lo[c], lo[c + 1], up[c + 1], up[c]],
-        [
-          tex(c, fs[j]),
-          tex(c + 1, fs[j]),
-          tex(c + 1, fs[j + 1]),
-          tex(c, fs[j + 1]),
-        ],
-        mid,
-      );
-    }
-  }
-}
-
 const coatLong = TopPart(
   defaultFinish: FabricFinish.redraw,
   id: 'coat_long',
-  label: 'Knee-length coat',
+  label: 'Wool coat',
   fit: _fit,
   paintTorso: _torso,
   paintArm: _arm,
   paintShell: _shell,
-  buildExtra: _skirt,
   channels: [ColorChannel.outer, ColorChannel.trim],
   colorways: [
     Colorway('Black', {

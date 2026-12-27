@@ -351,24 +351,21 @@ const _scores = <String, _Score>{
       ],
     },
   ),
-  // Kneeling down: the knees go forward to the floor under the hips, the
-  // toes turn under and back, and the body stays up over its knees, off
-  // its heels. (No knee past about 125 degrees: a leg this simple cannot
-  // fold its thigh flat onto its calf and keep its shape.)
+  // Kneeling down (seiza): a squat onto the toes, the knees go forward to
+  // the floor, the toes turn under and back, and the body sits back on its
+  // heels.
   'kneel': _Score(
     s: {
-      'pz': [
-        0, 0, 0.12, -0.01, 0.55, 0.52, 0.8, 0.52, 1.05, 0.462, 1.2, 0.47, //
-      ],
-      'py': [0, 0, 0.12, -0.025, 0.6, -0.39],
+      'pz': [0, 0, 0.12, -0.01, 0.6, 0.3, 0.86, 0.335, 1.08, 0.272, 1.2, 0.285],
+      'py': [0, 0, 0.12, -0.025, 0.6, -0.5],
       'kf': [0.4, 0, 0.6, 1],
-      'pp': [0, 0, 0.36, 8, 0.6, 2, 0.9, 0, 1.2, 0],
-      'lp': [0, 0, 0.14, 0, 0.6, 62, 0.68, 72, 0.86, 150, 0.98, 165],
-      'rp': [0, 0, 0.14, 0, 0.6, 62, 0.68, 72, 0.86, 150, 0.98, 165],
-      'ly': [0.66, 0, 0.78, 0.06, 0.86, 0.115, 0.98, 0.135],
-      'ry': [0.66, 0, 0.78, 0.06, 0.86, 0.115, 0.98, 0.135],
-      'lz': [0.66, 0, 0.92, -0.28],
-      'rz': [0.66, 0, 0.92, -0.28],
+      'pp': [0, 0, 0.36, 15, 0.62, 10, 0.9, 5, 1.1, -3, 1.2, 0],
+      'lp': [0, 0, 0.14, 0, 0.6, 68, 0.72, 75, 0.9, 150, 1.0, 165],
+      'rp': [0, 0, 0.14, 0, 0.6, 68, 0.72, 75, 0.9, 150, 1.0, 165],
+      'ly': [0.7, 0, 0.82, 0.075, 0.9, 0.115, 1.0, 0.135],
+      'ry': [0.7, 0, 0.82, 0.075, 0.9, 0.115, 1.0, 0.135],
+      'lz': [0.72, 0, 0.95, -0.21],
+      'rz': [0.72, 0, 0.95, -0.21],
       'lk': [0, 0, 0.6, 7],
       'rk': [0, 0, 0.6, 7],
     },
