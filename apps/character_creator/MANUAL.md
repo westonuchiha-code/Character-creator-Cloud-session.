@@ -5106,7 +5106,8 @@ A chooses, B closes):
   (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
   and **Bra** (12) are always on under the rest, on either body, each with
   its own colours. To see them, set **Top** or **Bottoms** to None. They lie
-  on the body's own skin, so every body slider resizes them. A man's bra can
+  on the body's own skin, so every body slider resizes them. **Bust** goes from nearly flat to
+  very full under a bra, the middle a medium chest. A man's bra can
   be None (a bare chest); a woman always has one on. **Outfit as it
   comes** puts everything back. The rest
   of this entry is the earlier detailed body only (a character saved

@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 // The non-anime (low-poly) figures' own clothes: worn through the base
 // set's slots, colours and registry, on both bodies, and all of it in
 // the exported file.
@@ -202,6 +203,38 @@ void main() {
       }
     },
   );
+
+  test('her chest under a bra: small, medium and big, round over a fold', () {
+    final out = <double>[];
+    for (final v in const [-1.0, 0.0, 1.0]) {
+      final d = RealisticDesign(
+        sex: RealisticSex.female,
+        outfit: ROutfit.of(RealisticSex.female),
+        tweaks: BodyTweaks(bust: v),
+        clothes: const {'top': LowWear.bare, 'bra': 'low_bra_smooth'},
+      );
+      final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+      expect(realisticGlbDesign(glb)!.tweaks.bust, v);
+      final part = RealisticBody.build(d).parts.first;
+      // The furthest forward of a band of heights, off the chest's joint.
+      double ahead(double from, double to) {
+        var z = 0.0;
+        for (var i = 0; i < part.count; i++) {
+          final y = part.pos[i * 3 + 1] - d.spec.chestY;
+          final x = part.pos[i * 3].abs();
+          if (y > from && y < to && x > 0.03 && x < 0.11) {
+            z = math.max(z, part.pos[i * 3 + 2]);
+          }
+        }
+        return z;
+      }
+
+      out.add(ahead(-0.05, 0.06) - ahead(-0.11, -0.066));
+    }
+    expect(out[0], lessThan(0.035));
+    expect(out[1], inInclusiveRange(0.055, 0.09));
+    expect(out[2], greaterThan(out[1] + 0.03));
+  });
 
   test('files saved before there were parts load as they were', () {
     for (final sex in RealisticSex.values) {

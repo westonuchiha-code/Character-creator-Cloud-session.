@@ -7,7 +7,7 @@
 import 'dart:math' as math;
 
 import '../design.dart' show BodyTweaks;
-import 'body_figure.dart' show RFigure, V3, rBell, rSmooth;
+import 'body_figure.dart' show RFigure, V3, rBell, rSmooth, rTab;
 import 'body_shape.dart' show RCorner;
 
 /// The sliders only the low-poly figure has: each -1 to 1, 0 as modelled.
@@ -104,6 +104,33 @@ BodyTweaks ps2Reach(BodyTweaks t) => t.isIdentity
 /// Where the seat's cheeks are (`Ps2Model.cheek`).
 typedef PCheek = ({double x, double y, double wide, double up, double down});
 
+/// How much of her bare chest's round form is at [p] (0-1): full over the
+/// crown, less above, gone at the fold under it.
+///
+/// [slight]: what is left of it is the figure's own small chest, higher up.
+double ps2BareBust(V3 p, RFigure f, {bool slight = false}) {
+  if (p.$3 <= 0) return 0;
+  final s = f.height / 1.66;
+  final dx = (p.$1.abs() / s - 0.073) / 0.066;
+  final up = rTab(
+    slight
+        ? const [
+            -0.054, 0.0, -0.036, 0.08, -0.008, 0.7, 0.024, 1.0, 0.056, 0.95, //
+            0.095, 0.0,
+          ]
+        : const [
+            -0.054, 0.0, -0.036, 0.92, -0.008, 1.0, 0.024, 0.82, 0.056, 0.4, //
+            0.095, 0.0,
+          ],
+    (p.$2 - f.chestY) / s,
+  );
+  return up * math.pow(math.max(0, 1 - dx * dx), 0.6) * rSmooth(0, 0.04, p.$3);
+}
+
+/// How far that form stands out over the figure's own chest with the
+/// slider in the middle (metres).
+const ps2BustFull = 0.026;
+
 /// The corner [c] of the figure [f] as [shape] and the [tweaks] with a
 /// form of their own on it make it, still at the figure's own size (the
 /// shared sliders then fit it).
@@ -112,8 +139,9 @@ V3 ps2Shaped(
   RFigure f,
   PCheek cheek,
   RBodyShape shape,
-  BodyTweaks tweaks,
-) {
+  BodyTweaks tweaks, {
+  bool bare = false,
+}) {
   if (shape.isIdentity && tweaks.isIdentity) return c.at;
   final trunk = (1 - c.head) * (1 - c.arm);
   if (trunk <= 0 || c.foot) return c.at;
@@ -136,7 +164,26 @@ V3 ps2Shaped(
 
   // The bust: two round forms, fuller below than above, a little apart.
   final bust = tweaks.bust;
-  if (bust != 0 && c.leg == 0 && z > 0) {
+  if (bare && bust != 0 && c.leg == 0 && z > 0) {
+    final on = ps2BareBust(c.at, f) * trunk;
+    if (bust > 0) {
+      z += on * 0.043 * bust * s;
+      x += side * on * 0.009 * bust * s;
+    } else {
+      final own = ps2BareBust(c.at, f, slight: true) * trunk;
+      z += (on * ps2BustFull + own * 0.03) * bust * s;
+    }
+    // (A big one hangs: its fold comes lower with it.)
+    final dy = y - f.chestY;
+    y -=
+        math.max(0, bust) *
+        rBell(x.abs() - 0.073 * s, 0.05 * s) *
+        rSmooth(0.07 * s, 0, dy) *
+        rSmooth(-0.072 * s, -0.05 * s, dy) *
+        0.016 *
+        s *
+        trunk;
+  } else if (bust != 0 && c.leg == 0 && z > 0) {
     final dx = (x.abs() - 0.066 * s) / (0.072 * s);
     final dy = y - (f.chestY + 0.002 * s);
     // (Round, not a point: full over most of its height, and a big one

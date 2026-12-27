@@ -6,7 +6,8 @@
 //     --dart-define=SLOT=bottom --dart-define=ONLY=jeans_star,capri
 //
 // WITH: other clothes for both, `slot:id,slot:id`. WAYS=true: each part's
-// colourways instead. SIZE=small|large: the body sliders at that end. ZOOM=true: only that part of the body, larger.
+// colourways instead. BUST=true: her with the chest at its smallest, middle
+// and biggest (COLS=3). SIZE=small|large: the body sliders at that end. ZOOM=true: only that part of the body, larger.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -29,7 +30,12 @@ const _zoom = bool.fromEnvironment('ZOOM');
 const _cols = int.fromEnvironment('COLS', defaultValue: 4);
 // The body sliders at one end, for both bodies: small or large.
 const _size = String.fromEnvironment('SIZE');
+const _bustAt = [-1.0, 0.0, 1.0];
 const _bg = 0xFF9A9CA2;
+
+// Her alone, a row of views for the chest slider at each end and the
+// middle.
+const _bust = bool.fromEnvironment('BUST');
 
 RealisticDesign _sized(RealisticDesign d) {
   if (_size.isEmpty) return d;
@@ -68,7 +74,8 @@ void main() {
     final want = _only.split(',').where((s) => s.isNotEmpty);
     final parts = [
       for (final p in lowParts)
-        if (p.slot == slot && (want.isEmpty || want.any(p.id.contains))) p,
+        if (p.slot == slot && (want.isEmpty || want.any(p.id.contains)))
+          for (var i = 0; i < (_bust ? 3 : 1); i++) p,
     ];
     final others = {
       for (final e in _with.split(',').where((s) => s.contains(':')))
@@ -111,8 +118,9 @@ void main() {
             : const <String, int>{};
         final d = _sized(
           RealisticDesign(
-            sex: sex,
-            outfit: ROutfit.of(sex),
+            sex: _bust ? RealisticSex.female : sex,
+            outfit: ROutfit.of(_bust ? RealisticSex.female : sex),
+            tweaks: BodyTweaks(bust: _bust ? _bustAt[n % 3] : 0),
             clothes: {...others, p.slot.name: p.id},
             colors: way,
           ),
@@ -139,7 +147,11 @@ void main() {
           );
         }
         const fov = 22.0;
-        final yaw = _ways || i.isEven ? 0.42 : math.pi + 0.42;
+        final yaw = _bust
+            ? const [0.0, 0.5, 1.0, math.pi / 2][i]
+            : _ways || i.isEven
+            ? 0.42
+            : math.pi + 0.42;
         final cam = Camera(yaw: yaw, pitch: -0.05, fov: fov, near: 0.02);
         cam.position =
             Vector3(0, d.spec.height * at, 0) -
@@ -163,7 +175,8 @@ void main() {
       }
       TextPainter(
           text: TextSpan(
-            text: '${p.label}  (${notes.reduce(math.max)})',
+            text:
+                '${p.label}${_bust ? ', chest ${const ['smallest', 'medium', 'biggest'][n % 3]}' : ''}  (${notes.reduce(math.max)})',
             style: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 17,

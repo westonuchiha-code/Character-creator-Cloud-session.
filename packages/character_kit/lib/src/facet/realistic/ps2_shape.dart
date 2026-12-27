@@ -383,6 +383,18 @@ class Ps2Model {
     return (p.$1, p.$2, p.$3 - out * rSmooth(0, -0.05, p.$3));
   }
 
+  // The same over her bare chest: two corners to each side's crown, one
+  // at its outer edge.
+  static double _bustDeg(double deg) {
+    var d = deg;
+    while (d > 180) {
+      d -= 360;
+    }
+    const at = [0.0, 0.0, 22.5, 16.0, 45.0, 36.0, 67.5, 61.0, 90.0, 90.0];
+    if (d.abs() >= 90) return d;
+    return d < 0 ? -rTab(at, -d) : rTab(at, d);
+  }
+
   // A trunk column's degrees over the seat: the ones behind drawn in, so
   // each cheek has corners of its own on both sides of its middle.
   static double _seatDeg(double deg) {
@@ -1357,7 +1369,17 @@ class Ps2Model {
     final fit = RFit(f, realisticBase(sex), spec);
     final at = <V3>[];
     for (final c in corners) {
-      var p = fit.place(c, ps2Shaped(c, f, cheek, shape, tweaks));
+      var p = fit.place(
+        c,
+        ps2Shaped(
+          c,
+          f,
+          cheek,
+          shape,
+          tweaks,
+          bare: f.female && identical(top, LowTopCut.bare),
+        ),
+      );
       // (However thick the legs are made, each stays on its own side.)
       if (c.leg > 0 && c.side != 0 && !c.foot && p.$1 * c.side < 0.0006) {
         p = (0.0006 * c.side, p.$2, p.$3);

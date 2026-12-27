@@ -22,8 +22,8 @@ class LowUnder {
     this.waist = LowEdge.plain,
     this.edge = LowEdge.plain,
     this.side = -0.05,
-    this.front = 1.0,
-    this.back = 2.2,
+    this.front = 0.72,
+    this.back = 1.3,
     this.leg,
     this.sides = false,
     this.fly = false,
@@ -37,8 +37,9 @@ class LowUnder {
   final LowEdge waist, edge;
 
   /// The leg opening: how high it is at the side (off the hips' joint),
-  /// and how it runs up to there in front and behind (1 straight; more
-  /// stays low for longer, covering more).
+  /// and how it runs up to there in front and behind (1 straight; less
+  /// climbs steeply by the thigh and levels off to the side; more stays
+  /// low for longer, covering more).
   final double side, front, back;
 
   /// Cut straight round the thigh instead, this far down it.
@@ -258,11 +259,15 @@ extension _UnderPaint on _Ps2Painter {
     final k = ((t - inner) / (1 - inner)).clamp(0.0, 1.0);
     final side = f.hipsY + w.side * s;
     double run(double from, double q) =>
-        yc - from * s + (side - yc + from * s) * math.pow(k, q);
+        yc -
+        from * s +
+        (side - yc + from * s) *
+            (math.pow(k + 0.02, q) - math.pow(0.02, q)) /
+            (math.pow(1.02, q) - math.pow(0.02, q));
     final y =
         run(0.03, w.back) + (run(0.012, w.front) - run(0.03, w.back)) * fore;
     // (Between the legs it goes right round.)
-    return y - 0.012 * s * rSmooth(inner, inner * 0.5, t);
+    return y - 0.012 * s * rSmooth(inner * 1.25, inner * 0.2, t);
   }
 
   // The pair [w] there, or null where the skin is bare; [l] the light.
@@ -316,8 +321,14 @@ extension _UnderPaint on _Ps2Painter {
     if (w.waist != LowEdge.lace) {
       l += _Ps2Painter.crease((down - w.band).abs(), 0.003, 0.16);
     }
+    // (Its trim follows the thigh and goes under with it: none across the
+    // bottom, where the cloth turns in between the legs.)
+    final under = w.leg == null
+        ? rSmooth(0.034 * s, 0.022 * s, ax) *
+              rSmooth(0.03 * s, 0.012 * s, p.y - yc)
+        : 0.0;
     if (w.edge == LowEdge.plain) {
-      l += _Ps2Painter.crease((up - 0.008).abs(), 0.0028, 0.13);
+      l += _Ps2Painter.crease((up - 0.008).abs(), 0.0028, 0.13) * (1 - under);
     }
 
     if (w.bow && fore > 0.5) {
@@ -333,7 +344,8 @@ extension _UnderPaint on _Ps2Painter {
     }
     final a = _edging(w.waist, down, u, cloth, trim, l);
     if (a != null) return (a, 0);
-    final b = _edging(w.edge, up, u, cloth, trim, l);
+    l -= 0.1 * under * rSmooth(0.02 * s, -0.012 * s, p.y - yc);
+    final b = _edging(w.edge, up + 0.02 * under, u, cloth, trim, l);
     if (b != null) return (b, 0);
     if (w.sides && ax > 0.066 * s && fore > 0.4) {
       final seam = rSmooth(0.004, 0.0, ax - 0.066 * s);
@@ -402,6 +414,15 @@ extension _UnderPaint on _Ps2Painter {
       l -= 0.03 * fit * rBell(ax, 0.011) * above;
       l -= 0.022 * fit * rBell(ax - 0.62 * wide, 0.022) * above;
       l += 0.045 * rBell(ax, 0.05) * rBell(p.y - (ny - 0.026), 0.024);
+      if (f.female) {
+        // The shade of the valley between the two and under each.
+        final dy = p.y - ch;
+        l -= 0.1 * rBell(ax, 0.013 * s) * rBell(dy - 0.012 * s, 0.045 * s);
+        l -=
+            0.1 *
+            rBell(ax - 0.073 * s, 0.045 * s) *
+            rBell(dy + 0.064 * s, 0.01 * s);
+      }
       if (!f.female) {
         // The chest: two broad flat plates, a soft shade under them; two
         // faint rows down the stomach.
@@ -506,19 +527,23 @@ extension _UnderPaint on _Ps2Painter {
     if (front) {
       // Each side round in the light from above, the shade between them
       // and under them.
-      final ex = (ax - 0.068 * s) / (0.062 * s);
+      final ex = (ax - 0.072 * s) / (0.062 * s);
       final ey = (p.y - (ch + 0.002)) / (0.058 * s);
       final r = math.sqrt(ex * ex + ey * ey);
       final k = f.female ? 1.0 : 0.35;
       l +=
-          0.11 *
+          (f.female ? 0.16 : 0.11) *
           k *
           rBell(math.sqrt(ex * ex * 1.1 + (ey - 0.4) * (ey - 0.4)), 0.8);
-      l -= 0.09 * k * rBell(ax, 0.016 * s) * rBell(ey, 0.9);
+      l -= 0.17 * k * rBell(ax, 0.02 * s) * rBell(ey, 0.9);
       if (ey < 0) {
-        l -= 0.12 * k * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
+        // (Fading out to the side, where the band runs round flat.)
+        final side = rSmooth(0.85, 0.35, ex);
+        l -= 0.2 * k * side * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
         if (w.wire) {
-          l += _Ps2Painter.crease((r - 0.93).abs() * 0.058, 0.0032, 0.2);
+          l +=
+              _Ps2Painter.crease((r - 0.93).abs() * 0.058, 0.0032, 0.2) *
+              (0.25 + 0.75 * side);
         }
       }
       if (w.cup == LowCup.full && w.stuff == LowStuff.lace) {

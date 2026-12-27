@@ -231,10 +231,23 @@ extension _Ps2Garments on Ps2Model {
       final at = rBell(p.$1.abs() - 0.07, 0.05);
       return (p.$1, p.$2, p.$3 > 0 ? p.$3 + by * at : p.$3);
     };
-    row(ch + 0.052, over(ch + 0.052, 0.005));
-    row(ch + 0.022, over(ch + 0.022, 0.007));
-    row(ch - 0.01, over(ch - 0.01, 0.009));
-    row(ch - 0.04, over(ch - 0.04, 0.014));
+    if (!tank && f.female) {
+      // Her chest with no top on: two round forms, a valley between them
+      // and a fold under each, two columns to each one's crown.
+      for (final d in const [0.056, 0.024, -0.008, -0.036, -0.054]) {
+        final y = ch + d * _size;
+        row(y, (deg) {
+          final p = over(y, 0)(Ps2Model._bustDeg(deg));
+          final on = ps2BareBust(p, f);
+          return (p.$1, p.$2, p.$3 + on * ps2BustFull * _size);
+        });
+      }
+    } else {
+      row(ch + 0.052, over(ch + 0.052, 0.005));
+      row(ch + 0.022, over(ch + 0.022, 0.007));
+      row(ch - 0.01, over(ch - 0.01, 0.009));
+      row(ch - 0.04, over(ch - 0.04, 0.014));
+    }
     if (tank) {
       row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0.013), mark: 'hem');
       row(ch - 0.064, (deg) => _skin(deg, ch - 0.064, 0), mark: 'under');
