@@ -653,52 +653,6 @@ void main() {
           ch: 380,
         );
       }
-      if (want('trike')) {
-        const three = {'nose': 'cowlTwin'};
-        await _sheet(
-          'japan_three_wheel.png',
-          'The three-wheeler nose on every body (each car read back from '
-              'its exported .glb)',
-          presets,
-          [
-            ('Three-wheeler', (p, _) => _with(p, three), const {}, _View.wide),
-            (
-              'Low, front corner',
-              (p, _) => _with(p, three),
-              const {},
-              _View.low,
-            ),
-            (
-              'One lamp, front',
-              (p, _) => _with(p, {'nose': 'cowlSingle'}),
-              const {},
-              _View.front,
-            ),
-            ('Side', (p, _) => _with(p, three), const {}, _View.side),
-            (
-              'Bonnet-open pose (nothing opens)',
-              (p, _) => _with(p, {...three, 'engineView': 'model'}),
-              const {'bonnet'},
-              _View.wide,
-            ),
-            (
-              'Lifted, off-road tyres',
-              (p, _) =>
-                  _with(p, {...three, 'ride': 'lifted', 'tyre': 'offroad'}),
-              const {},
-              _View.low,
-            ),
-            (
-              'Slammed',
-              (p, _) => _with(p, {...three, 'ride': 'slammed'}),
-              const {},
-              _View.low,
-            ),
-          ],
-          cw: 400,
-          ch: 300,
-        );
-      }
       if (want('extras')) {
         // The seven small parts of the kei faces, each on every body.
         const all = {
@@ -1491,12 +1445,7 @@ void main() {
               'car read back from its exported .glb)',
           presets,
           [
-            (
-              'All of them, a three-wheeler',
-              (p, i) => _with(p, {...show(i), 'nose': 'cowlTwin'}),
-              const {},
-              _View.wide,
-            ),
+            ('All of them', (p, i) => _with(p, show(i)), const {}, _View.wide),
             ('Side', (p, i) => _with(p, show(i)), const {}, _View.side),
             ('Rear', (p, i) => _with(p, show(i + 2)), const {}, _View.rear),
             ('From above', (p, i) => _with(p, show(i)), const {}, _View.top),
@@ -1529,7 +1478,6 @@ void main() {
                   (p, _) => _with(shopLooks[i % shopLooks.length].applyTo(p), {
                     ...show(i),
                     'artPanel': a,
-                    'nose': 'cowlTwin',
                   }),
                   i == 4 ? const {'box.hatch'} : const <String>{},
                   i.isOdd || i == 4 ? _View.hatch : _View.wide,

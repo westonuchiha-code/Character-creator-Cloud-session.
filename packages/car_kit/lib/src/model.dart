@@ -307,14 +307,13 @@ class CarModel {
     List<CarPiece>? undamaged,
     this.damagePages = const {},
     this.blood = BloodLevel.none,
-    this.bloodPage,
+    this.overPage,
+    this.layers = const {},
     this.bloodSource,
     this.wearStage = 0,
     this.wearPage,
     this.wearSource,
-    List<ArchMount>? wheelArches,
-  }) : undamaged = undamaged ?? pieces,
-       wheelArches = wheelArches ?? mounts.arches;
+  }) : undamaged = undamaged ?? pieces;
   final CarDesign design;
   final CarBody body;
 
@@ -345,17 +344,18 @@ class CarModel {
   /// ([bloodTexels] square; null: none) and where every piece's corners
   /// are in it. The .glb carries all three levels' pictures.
   final BloodLevel blood;
-  final Uint32List? bloodPage;
+
+  /// Which level of each layer (paint/layers.dart: 'mud', 'bullets',
+  /// 'blood') it shows, by the layer's id; none: left out.
+  final Map<String, String> layers;
+
+  /// The layers it shows as one picture and its side (null: none).
+  final (Uint32List, int)? overPage;
   final BloodSource? bloodSource;
 
   /// The body's mounts, where they are on the body: the body stands
   /// [lift] higher in the car than they say (its ride height).
   final CarMounts mounts;
-
-  /// Where its wheels stand: the body's arches, or a three-wheeler's (its
-  /// rear arches and the single front wheel's place on the centre line;
-  /// parts/layout.dart).
-  final List<ArchMount> wheelArches;
 
   /// How much higher the body stands than stock (lowered: below 0).
   final double lift;
@@ -547,9 +547,7 @@ class CarModel {
     'widthMm': (w.width * 1000).round(),
     // (Each wheel's tyre as the design has it, and how far each state
     // lets its corner down: EXPORTS.md, Cars: Tyres.)
-    'states': {
-      for (final id in tyreWheelsOf(design)) id: tyreOf(design, id).name,
-    },
+    'states': {for (final id in tyreWheels) id: tyreOf(design, id).name},
     'drops': {
       for (final e in tyreDrops(w).entries)
         e.key.name: (e.value * 10000).round() / 10000,
@@ -561,7 +559,7 @@ class CarModel {
   late final TyreLean tyreLean = tyres.tyreLean(
     design,
     WheelSpec.of(design, body),
-    wheelArches,
+    mounts.arches,
   );
 
   /// The body's size: length (x), height (y), width (z).
@@ -611,11 +609,7 @@ class CarModel {
     final hub = pieces
         .firstWhere(
           (p) => p.name == 'wheel.front.right',
-          // (A three-wheeler's: its one front wheel.)
-          orElse: () => pieces.firstWhere(
-            (p) => p.wheel && p.name.startsWith('wheel.front'),
-            orElse: () => pieces.first,
-          ),
+          orElse: () => pieces.first,
         )
         .position;
     // In at the driver's door, from a little ahead and above.
@@ -1057,12 +1051,20 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       name: 'room $m',
     );
   }();
-  // The blood: its level's picture, drawn over every piece it lands on.
-  Surface? blood;
-  if (model.bloodPage case final b?) {
-    final img = await imageFromArgb(b, bloodTexels, bloodTexels);
+  // The mud, blood and bullet holes: one picture, drawn over every piece
+  // they land on.
+  Surface? blood, bloodGlass;
+  if (model.overPage case (final b, final side)?) {
+    final img = await imageFromArgb(b, side * 2, side);
     damageImages.add(img);
-    blood = Surface(texture: img, lit: lit, name: 'car blood');
+    blood = Surface(texture: img, lit: lit, name: 'car over');
+    // (On a window it is seen from both sides.)
+    bloodGlass = Surface(
+      texture: img,
+      lit: lit,
+      doubleSided: true,
+      name: 'car over glass',
+    );
   }
   final named = <String, Node>{};
   final top = Node(name: 'car');
@@ -1082,10 +1084,8 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     final n = p.name.split('.');
     final id =
         tyrePieceOf(p.name)?.$1 ??
-        // (What stands on a wheel: its calliper, a three-wheeler's fork.)
-        (n.length == 3 && (n[0] == 'caliper' || n[0] == 'fork')
-            ? '${n[1]}.${n[2]}'
-            : null);
+        // (What stands on a wheel: its calliper.)
+        (n.length == 3 && n[0] == 'caliper' ? '${n[1]}.${n[2]}' : null);
     return Vector3(0, -(lean.wheel[id] ?? 0), 0);
   }
 
@@ -1139,14 +1139,15 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     );
     named[p.name] = n;
     if (blood != null) {
-      if (model.bloodSource?.overlay(p, model.bloodPage!) case final over?) {
+      final (page, side) = model.overPage!;
+      if (model.bloodSource?.overlay(p, page, side) case final over?) {
         // (Its blood: the same faces again just over it, under its node,
         // so it moves, turns and hides with it.)
         n.add(
           Node(
             name: '${p.name}$bloodNodeSuffix',
             mesh: over,
-            material: blood,
+            material: p.glass ? bloodGlass : blood,
             sortGroup: carSortGroup,
             sortSlack: carSortSlack,
           ),

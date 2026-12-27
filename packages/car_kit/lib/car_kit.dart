@@ -82,7 +82,6 @@ export 'src/parts/interior_paint.dart'
     show CabinColors, coverAt, paintCabin, upholsteryGameData;
 export 'src/parts/japan_looks.dart';
 export 'src/parts/kit.dart';
-export 'src/parts/layout.dart';
 export 'src/parts/theatre.dart';
 export 'src/parts/extras.dart';
 export 'src/parts/extras_build.dart'
@@ -95,7 +94,6 @@ export 'src/parts/work_load_build.dart'
 export 'src/parts/theatre_build.dart' show buildTheatre;
 export 'src/parts/theatre_paint.dart'
     show ivyTexture, muralH, muralW, paintSign, signTile;
-export 'src/parts/three_wheel_build.dart' show buildThreeWheel;
 export 'src/parts/kit_build.dart'
     show
         KitSkin,
@@ -153,11 +151,9 @@ export 'src/parts/wheels.dart'
         tyrePieceOf,
         tyreWidths,
         wheelCambers,
-        wheelFace,
         wheelIdOf,
         wheelMesh,
         wheelOffsets,
-        wheelOn,
         wheelPieceName,
         wheelProblems,
         wheelStatePieces;

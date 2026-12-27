@@ -271,14 +271,13 @@ final List<CarCategory> carCategories = [
     ],
     const ['sides', 'aero', 'roof'],
   ),
-  // A three-wheeler's nose, a show truck's add-ons, a working truck's
+  // A show truck's add-ons, a working truck's
   // guard frame, the bed parts (EXPORTS.md, Cars).
   CarCategory(
     'special',
     'Special',
     Icons.auto_awesome_outlined,
     [
-      CarPage('Three-wheeler', 'front', (c) => [?_slot(c, 'nose', 'front')]),
       CarPage(
         'Show and work',
         'full',
@@ -408,7 +407,11 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Condition',
         'cabin@doors',
-        (c) => [?_slot(c, 'interiorWear', 'cabin@doors')],
+        (c) => [
+          ?_slot(c, 'interiorWear', 'cabin@doors'),
+          ?_slot(c, 'bloodInside', 'cabin@doors'),
+          ?_slot(c, 'mudInside', 'cabin@doors'),
+        ],
       ),
       CarPage(
         'Back',
@@ -570,10 +573,19 @@ final List<CarCategory> carCategories = [
       CarPage(
         'Tyres',
         'wheel',
-        (c) => [_allTyres(c), for (final w in tyreWheelsOf(c.d)) _tyre(c, w)],
+        (c) => [_allTyres(c), for (final w in tyreWheels) _tyre(c, w)],
       ),
-      // (Blood on the outside: none, light, medium, heavy.)
-      CarPage('Blood', 'full', (c) => [?_slot(c, 'blood', 'full')]),
+      // (On the outside, over everything: blood, mud, bullet holes. One of
+      // each can be on at once.)
+      CarPage(
+        'Blood, mud & bullets',
+        'full',
+        (c) => [
+          ?_slot(c, 'blood', 'full'),
+          ?_slot(c, 'mud', 'full'),
+          ?_slot(c, 'bullets', 'full'),
+        ],
+      ),
     ],
     const [carDamageArea],
   ),
@@ -629,7 +641,7 @@ ChoiceRow _allTyres(CarCtx ctx) => _row(
       (
         s.label,
         withAllTyres(ctx.d, s),
-        tyreWheelsOf(ctx.d).every((w) => tyreOf(ctx.d, w) == s),
+        tyreWheels.every((w) => tyreOf(ctx.d, w) == s),
         null,
       ),
   ],
@@ -645,7 +657,7 @@ ChoiceRow _tyre(CarCtx ctx, String wheel) => _row(
     for (final s in TyreState.values)
       (s.label, withTyre(ctx.d, wheel, s), tyreOf(ctx.d, wheel) == s, null),
   ],
-  view: wheel == 'front.right' || wheel == threeWheelFront
+  view: wheel == 'front.right'
       ? 'wheel'
       : wheel.endsWith('.right')
       ? 'side'

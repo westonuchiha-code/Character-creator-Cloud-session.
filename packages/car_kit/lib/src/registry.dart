@@ -29,10 +29,9 @@ import 'parts/bed_gear.dart';
 import 'parts/engine.dart';
 import 'parts/engine_picture.dart';
 import 'parts/interior.dart';
-import 'paint/blood.dart' show BloodLevel;
+import 'paint/blood.dart';
 import 'parts/interior_wear.dart' show InteriorWear;
 import 'parts/kit.dart';
-import 'parts/layout.dart';
 import 'parts/extras.dart';
 import 'parts/theatre.dart';
 import 'parts/work_load.dart';
@@ -256,10 +255,10 @@ abstract final class CarKit {
     CarArea('aero', 'Aero', 'full'),
     CarArea('roof', 'Roof and off-road', 'full'),
     CarArea('service', 'Taxi and patrol', 'full'),
-    // (A three-wheeler's nose, a show truck's and a work truck's parts:
+    // (A show truck's and a work truck's parts:
     // an area of their own, so that shuffling the front, the sides or
     // the roof never turns a car into one.)
-    CarArea('special', 'Three-wheeler, show and work parts', 'full'),
+    CarArea('special', 'Show and work parts', 'full'),
     CarArea('wheels', 'Wheels', 'wheel'),
     CarArea('interior', 'Interior', 'cabin'),
     CarArea('engine', 'Engine', 'engine'),
@@ -301,13 +300,15 @@ abstract final class CarKit {
     ...liverySlots,
     // (After the rest: a shuffle picks the others as it did before
     // these were added.)
-    noseSlot,
     cabGuardSlot,
     ...theatreSlots,
     ...extraSlots,
     bedTopSlot,
     ...shellSlots,
+    mudSlot,
     bloodSlot,
+    bulletSlot,
+    ...insideSlots,
   ];
 
   /// What cuts into the shell (parts/shell_cuts.dart): on every body,
@@ -822,8 +823,49 @@ abstract final class CarKit {
     ),
   ];
 
+  /// Mud on the outside (paint/layers.dart). A shuffle leaves it off.
+  static final mudSlot = CarSlot(
+    mudLayer.id,
+    mudLayer.label,
+    [
+      const CarOption('none', 'None', note: 'Clean'),
+      for (final l in mudLayer.levels) CarOption(l.id, l.label, note: l.note),
+    ],
+    area: 'livery',
+    keep: true,
+  );
+
+  /// Blood and mud inside (paint/inside.dart), whatever the outside is
+  /// like. A shuffle leaves them off.
+  static final insideSlots = [
+    for (final layer in [bloodInsideLayer, mudInsideLayer])
+      CarSlot(
+        layer.id,
+        layer.label,
+        [
+          const CarOption('none', 'None', note: 'Clean'),
+          for (final l in layer.levels) CarOption(l.id, l.label, note: l.note),
+        ],
+        area: 'livery',
+        keep: true,
+      ),
+  ];
+
+  /// Bullet holes (paint/layers.dart). A shuffle leaves them off.
+  static final bulletSlot = CarSlot(
+    bulletLayer.id,
+    bulletLayer.label,
+    [
+      const CarOption('none', 'None', note: 'Clean'),
+      for (final l in bulletLayer.levels)
+        CarOption(l.id, l.label, note: l.note),
+    ],
+    area: 'livery',
+    keep: true,
+  );
+
   /// Blood on the outside (paint/blood.dart): none, light, medium or
-  /// heavy, on every body. A shuffle leaves it off.
+  /// heavy at the front, or on every side; on every body. A shuffle leaves it off.
   static const bloodSlot = CarSlot(
     BloodLevel.slot,
     'Blood',
@@ -843,6 +885,18 @@ abstract final class CarKit {
         'heavy',
         'Heavy',
         note: 'The front drenched, runs down every panel, the sills sprayed',
+      ),
+      CarOption(
+        'allOver',
+        'All over',
+        note:
+            'Splats and runs on every side, the roof, the back and '
+            'underneath too',
+      ),
+      CarOption(
+        'drenched',
+        'Drenched all over',
+        note: 'Every part covered, front to back, roof and underside',
       ),
     ],
     area: 'livery',
@@ -1356,28 +1410,6 @@ abstract final class CarKit {
       for (final b in Brakes.values) CarOption(b.name, b.label),
     ], area: 'wheels'),
   ];
-
-  /// The nose's slot (parts/layout.dart): the body's own, or a
-  /// three-wheeler's cowl (one front wheel under it) on any body. Kept
-  /// by a shuffle of everything.
-  static final CarSlot noseSlot = CarSlot(
-    Nose.slot,
-    'Nose',
-    [
-      for (final n in Nose.values)
-        CarOption(
-          n.name,
-          n.label,
-          note: n.note,
-          needs: n.isCowl
-              ? const {MountKind.arch, MountKind.bumperF}
-              : const {},
-        ),
-    ],
-    area: 'special',
-    keep: true,
-    sparse: true,
-  );
 
   /// What stands on the bed, or a car's boot or roof's back
   /// (parts/bed_gear.dart): one at a time, on every body. Kept by a
@@ -2581,7 +2613,7 @@ abstract final class CarKit {
     final w = wheelsOf(d);
     return wheelProblems(
       w,
-      wheelArches(mountsOf(bodyOf(d)), WheelLayout.of(d), w.radius),
+      mountsOf(bodyOf(d)).arches,
       widen: flares.widen,
       widest: Overfenders.values.every((o) => o.widen <= flares.widen),
     );

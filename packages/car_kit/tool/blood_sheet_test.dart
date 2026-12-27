@@ -1,10 +1,14 @@
-// Review sheets of the cars' blood (paint/blood.dart): every body a
-// row: clean, light, medium, heavy, and heavy on the car wrecked.
-//   VIEW=front (default) | back | side: where it is seen from.
+// Review sheets of what lies on the cars (paint/layers.dart): every body
+// a row: clean, each level, and the last one on the car wrecked.
+//   LAYER=blood (default) | mud | bullets | bloodInside | mudInside.
+//   VIEW=front (default) | back | side: where it is seen from; top: down
+//     into the cabin (the roof and the glass left out); in: through the
+//     driver's side at window height (that side's doors left out).
 //   KIT=true: the bodies kitted (test/export_designs.dart's kittedCar).
 //   FILE=true: read back from the exported .glb and switched there as a
-//     game would (CarGlbSwitches.blood), not as the creator draws it.
+//     game would (CarGlbSwitches.showLayers), not as the creator draws it.
 //   BODIES=hotHatch,keiTruck: only those.
+//   BIG=2: cells twice the size.
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/blood_sheet_test.dart --dart-define=OUT=/some/dir
@@ -97,6 +101,7 @@ Future<void> _draw(
   double span = 2.5,
   Vector3? target,
   bool file = true,
+  double pitch = -0.3,
 }) async {
   final scene =
       Scene(
@@ -112,7 +117,7 @@ Future<void> _draw(
   // (The file's nose is +Z: a quarter turn from the creator's.)
   final cam = Camera(
     yaw: file ? yaw - math.pi / 2 : yaw,
-    pitch: -0.3,
+    pitch: pitch,
     fov: fov,
     near: 0.4,
   );
@@ -162,6 +167,7 @@ void main() {
   const file = bool.fromEnvironment('FILE');
   const view = String.fromEnvironment('VIEW', defaultValue: 'front');
   const only = String.fromEnvironment('BODIES');
+  const layerId = String.fromEnvironment('LAYER', defaultValue: 'blood');
   CarDesign design(String b) {
     final d = kit ? kittedCar(b) : plainCar(b);
     final ways = CarKit.colorwaysFor(b);
@@ -173,17 +179,20 @@ void main() {
 
   test('blood sheet', () async {
     await _fonts();
-    const cw = 420.0, ch = 280.0, head = 70.0, left = 130.0;
+    const big = int.fromEnvironment('BIG', defaultValue: 1);
+    const cw = 420.0 * big, ch = 280.0 * big, head = 70.0, left = 130.0;
     final bodies = [
       for (final b in carBodies)
         if (only.isEmpty || only.split(',').contains(b.id)) b,
     ];
-    final cols = [
-      (BloodLevel.none, DamageStage.good, 'Clean'),
-      (BloodLevel.light, DamageStage.good, 'Light'),
-      (BloodLevel.medium, DamageStage.good, 'Medium'),
-      (BloodLevel.heavy, DamageStage.good, 'Heavy'),
-      (BloodLevel.heavy, DamageStage.wrecked, 'Heavy, wrecked'),
+    // (Each column: its levels by layer, the stage of damage, its name.)
+    final layer = carLayers.firstWhere((l) => l.id == layerId);
+    final top = layer.levels.last;
+    final cols = <(Map<String, String>, DamageStage, String)>[
+      ({}, DamageStage.good, 'Clean'),
+      for (final l in layer.levels)
+        ({layerId: l.id}, DamageStage.good, l.label),
+      ({layerId: top.id}, DamageStage.wrecked, '${top.label}, wrecked'),
     ];
     final w = left + cw * cols.length, h = head + bodies.length * ch;
     final rec = ui.PictureRecorder();
@@ -194,7 +203,7 @@ void main() {
     );
     _text(
       canvas,
-      'Cars: blood, every body${kit ? ' (kitted)' : ''}, from the $view'
+      'Cars: $layerId, every body${kit ? ' (kitted)' : ''}, from the $view'
       '${file ? ': the .glb read back and switched' : ''}',
       12,
       8,
@@ -203,32 +212,59 @@ void main() {
     for (final (col, c) in cols.indexed) {
       _text(canvas, c.$3, left + col * cw + 8, head - 18);
     }
+    final side0 = buildCarModel(plainCar(bodies.first.id))
+        .mounts
+        .cabin
+        .driverSide
+        .sign;
     final yaw = switch (view) {
       'back' => -3 * math.pi / 4,
-      'side' => math.pi / 2,
+      'side' => 0.0,
+      'roof' => math.pi / 4,
+      'top' => -math.pi / 2 - 0.35,
+      'in' => side0 > 0 ? 0.5 : math.pi - 0.5,
       _ => math.pi / 4,
     };
     for (final (row, b) in bodies.indexed) {
       final y = head + row * ch;
       _text(canvas, b.label, 10, y + ch / 2 - 8);
       final read = file ? await _read(design(b.id)) : null;
-      if (read != null) await read.sw.loadBlood();
+      if (read != null) await read.sw.loadLayers();
       for (final (col, (level, stage, _)) in cols.indexed) {
         Car? car;
         if (read != null) {
           read.sw.damage = {for (final p in damagePartsOf(b.id)) p.id: stage};
-          read.sw.blood = level;
+          await read.sw.showLayers(level);
         } else {
           final d = damageAll(design(b.id), stage);
           car = await instantiateCar(
-            buildCarModel(
-              d.copyWith(parts: {...d.parts, BloodLevel.slot: level.name}),
-            ),
+            buildCarModel(d.copyWith(parts: {...d.parts, ...level})),
           );
         }
+        final root = car?.root ?? read!.root;
+        final cabin = view == 'top' || view == 'in';
+        final c = buildCarModel(design(b.id)).mounts.cabin;
+        final side = c.driverSide.sign;
+        if (cabin) {
+          bool out(String n) => view == 'top'
+              ? n.startsWith('roof') ||
+                    n.startsWith('headliner') ||
+                    n.startsWith('glass') ||
+                    n.startsWith('top.') ||
+                    n.startsWith('softTop')
+              : n.startsWith('door.') &&
+                    n.contains(side > 0 ? 'right' : 'left');
+          void walk(Node n) {
+            if (out(n.name)) n.visible = false;
+            n.children.forEach(walk);
+          }
+
+          walk(root);
+        }
+        final mid = (c.driverSeat.hip.x + c.rearX) / 2 + 0.25;
         await _draw(
           canvas,
-          car?.root ?? read!.root,
+          root,
           left + col * cw,
           y,
           cw - 2,
@@ -236,6 +272,13 @@ void main() {
           yaw,
           b.height,
           file: file,
+          pitch: view == 'top'
+              ? -1.1
+              : view == 'in'
+              ? -0.25
+              : -0.3,
+          span: cabin ? 1.9 : 2.5,
+          target: cabin ? Vector3(mid, c.driverSeat.hip.y + 0.35, 0) : null,
         );
         car?.dispose();
       }
@@ -244,7 +287,7 @@ void main() {
       rec,
       w,
       h,
-      'blood_$view${kit ? '_kitted' : ''}${file ? '_glb' : ''}.png',
+      '${layerId}_$view${kit ? '_kitted' : ''}${file ? '_glb' : ''}.png',
     );
   });
 }

@@ -1217,8 +1217,7 @@ Categories and pages:
   an **Oil cooler pipe**, a short bright pipe sticking out of the bumper
   beside the plate (photo 29).
   **Nose spare**: a spare wheel on the nose. They fit every body with
-  any front bumper, get damaged with the front bumper, and give way to
-  a three-wheeler nose.
+  any front bumper, and get damaged with the front bumper.
   New whole fronts, on every body: front bumpers **Chrome blade** (a
   slim chromed blade on brackets, two upright overriders on it) and
   **Wide mouth** (a deep jaw, its mouth open right across, an
@@ -1740,16 +1739,39 @@ Categories and pages:
   it meets the interior (`room`, `roomInside`), so a game keeps its
   suspension inside the car (the Kei Truck's rear wheels have 12 cm under
   its flat bed).
-  **Blood**: **None**, **Light**, **Medium** or **Heavy** blood on the
+  **Blood**: **None**, **Light**, **Medium**, **Heavy**, **All over** or
+  **Drenched all over** blood on the
   outside of the car, on every body and every part, kit parts and
   damaged parts too. Light is a few drops and a splat or two on the nose
   and bonnet; medium adds a splat on the nose, runs down the front and a
   windscreen smeared by the wipers; heavy drenches the front, with runs
   down every panel and spray along the sills. It is thickest at the
-  front and thins toward the back. Randomising the car leaves it as it
-  is. Every exported car carries all three levels, so a game can switch
+  front and thins toward the back in those three; All over and Drenched
+  put it on every side, the roof, the flanks, the back and underneath
+  (a car that rolled, or a fight between cars). Randomising the car leaves it as it
+  is. Every exported car carries every level, so a game can switch
   it during play, on a clean car too (EXPORTS.md, Cars: Blood). Bloody
   tyre marks for the ground are under Skid marks.
+  **Mud**: **None**, **Light** (spray behind the wheels), **Medium**
+  (halfway up the sides, the nose and the tail), **Heavy** (thick up to
+  the windows) or **Caked** (over the whole car, the paint showing in
+  patches). From Medium the windscreen is wiped so the driver can see.
+  **Bullet holes**: **None**, **Stray shots**, **Bursts** (short ones from
+  an automatic, thick in the middle), **Raked** (a line along the car),
+  **Buckshot** (nine small holes a shot, close up or spread out), **Heavy
+  gun** (a few great torn holes) or **Riddled** (all over). Paint and
+  metal tear back round a hole; glass crushes white and cracks.
+  Blood, mud and bullet holes are three rows on the page **Blood, mud &
+  bullets** and can all be on at once, with any damage. All of them are in
+  every exported car, for a game to switch or to put on one part only
+  (EXPORTS.md, Cars: Mud and bullet holes).
+- **Blood inside** and **Mud inside** (the interior's condition page, under
+  the condition): the inside's own, whatever the outside is like, so a
+  clean car can have a bloody cabin. Blood inside: **None**, **Spots**,
+  **Splattered** or **Soaked**, with hand prints on the glass. Mud inside:
+  **None**, **Muddy boots** or **Tracked in**. Both go on any interior at
+  any condition, and every exported car carries every level (EXPORTS.md,
+  Cars: Blood and mud inside).
 
 **Night preview** (an on/off row): the scene goes dark and the lamps and
 glow light up.

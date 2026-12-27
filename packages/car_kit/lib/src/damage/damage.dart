@@ -20,18 +20,22 @@ import '../design.dart';
 import '../model.dart';
 import '../paint/page.dart' show Atlas, pageTexels;
 import '../parts/engine.dart' show EngineSpec;
+import '../parts/aero.dart' show RoofRack;
 import '../parts/bed_gear.dart' show hasBedTop;
 import '../parts/extras.dart' show hasRoofGear;
 import '../parts/kit.dart' show KitSpec;
 import '../parts/shell_cuts.dart'
     show
         BubblePlace,
+        CarTop,
         bubblePlaceOf,
         hasRoofWindows,
         hasShellTop,
         roofWindowsPart,
         shellTopPart;
 import '../parts/shell_cuts_build.dart' show isShellTopGear;
+import '../parts/service.dart' show RoofSign;
+import '../parts/theatre.dart' show Decor, SignTopper;
 import '../parts/shop_box.dart' show hasShopBox, isShopBoxPiece, shopBoxPart;
 import 'damage_shape.dart';
 
@@ -69,6 +73,22 @@ enum DamageKind {
 
   /// What stands on the bed, or a car's back (parts/bed_gear.dart).
   bedGear,
+
+  /// The roof's own skin, its scoop and what is let into the pillars.
+  roof,
+
+  /// The body's sides and pillars (what is not a door, a wing or a lid).
+  shell,
+
+  /// The sill under a door, with its skirt.
+  sill,
+
+  /// The panels behind the bumpers.
+  panelFront,
+  panelRear,
+
+  /// A pickup's bed floor, its guard and the lid in it.
+  bed,
 }
 
 /// A part that takes damage: its id (the .glb's and the design's), its
@@ -142,6 +162,28 @@ class DamagePart {
             sideView(p[2]),
           );
         }
+      case 'roof' when p.length == 1:
+        return DamagePart(id, 'Roof', DamageKind.roof, 'full');
+      case 'shell' when p.length == 1:
+        return DamagePart(
+          id,
+          'Body sides and pillars',
+          DamageKind.shell,
+          'full',
+        );
+      case 'sill' when p.length == 2:
+        return DamagePart(
+          id,
+          '${_cap(p[1])} sill and skirt',
+          DamageKind.sill,
+          sideView(p[1]),
+        );
+      case 'panel' when p.length == 2:
+        return p[1] == 'front'
+            ? DamagePart(id, 'Front panel', DamageKind.panelFront, 'front')
+            : DamagePart(id, 'Rear panel', DamageKind.panelRear, 'back');
+      case 'bed' when p.length == 1:
+        return DamagePart(id, 'Truck bed', DamageKind.bed, 'back');
       case 'exhaust' when p.length == 1:
         return DamagePart(id, 'Exhaust', DamageKind.exhaust, 'back');
       case 'roofGear' when p.length == 1:
@@ -178,11 +220,17 @@ String _cap(String s) => s.isEmpty ? s : s[0].toUpperCase() + s.substring(1);
 int _rank(String id) {
   const order = [
     'bumper.front',
+    'panel.front',
     'bonnet',
     'wing.front',
     'door',
+    'sill',
     'wing.rear',
+    'shell',
+    'roof',
+    'bed',
     'boot',
+    'panel.rear',
     'bumper.rear',
     'exhaust',
     'roofGear',
@@ -217,15 +265,19 @@ int _byRank(String a, String b) {
 const _cabOvers = {'keiTruck', 'keiVan'};
 
 /// The damage part [p] belongs to on the body [body] (null: none: the
-/// roof, the sills, the floor, the wheels, the cabin...).
+/// underside, the wheels, the cabin...).
 String? damagePartOf(CarPiece p, String body) {
   // (A piece that says its own: half of one cut in two, a stage's copy.)
   if (p.damagePart case final part?) return part;
   // (A billboard nose's words: drawn from the cabin's page, moved with
   // the board they are on.)
   if (p.name == 'chin.words') return 'bumper.front';
+  // (A door's wind deflector: with its door.)
+  if (p.name.startsWith('visor.') && (p.mover?.startsWith('door.') ?? false)) {
+    return p.mover;
+  }
   // (What stands on the roof for show, whatever it is drawn from.)
-  if (isRoofGear(p.name)) return 'roofGear';
+  if (isRoofGear(p.name) || _onRoof(p.name)) return 'roofGear';
   // (What stands on the bed or the back, whatever it is drawn from.)
   if (isBedGear(p.name)) return 'bedTop';
   // (The shop box: its walls, hatch, awning and doors.)
@@ -245,12 +297,18 @@ String? damagePartOf(CarPiece p, String body) {
       BubblePlace.quarter => 'window.quarter.$s',
     };
   }
+  // (A painted panel on the side: with the door or the side it hangs on,
+  // moved as a board of its own.)
+  if (p.name.startsWith('art.')) {
+    final mover = p.mover;
+    if (mover != null && mover.startsWith('door.')) return mover;
+    return 'wing.rear.${_sideOf(p)}';
+  }
   if (p.wheel || p.cabin || p.engine || p.bay || p.ground || p.picture) {
     return null;
   }
-  // (A part drawn from a picture of its own, a painted art panel on a
-  // door: it stays as it is on the damaged panel under it; the damage
-  // pages hold only the body's own paint.)
+  // (Any other part drawn from a picture of its own: the load, the top's
+  // lining.)
   if (p.room != null) return null;
   final n = p.name;
   for (final s in const ['right', 'left']) {
@@ -317,8 +375,35 @@ String? damagePartOf(CarPiece p, String body) {
   if (n == 'hatch' || n == 'tailgate' || n == 'bootLid' || n == 'deck') {
     return 'boot';
   }
-  // (Louvres over a cab's back window, not on a lid: no panel's.)
-  if (n == 'louvres' && mover == null) return null;
+  // (Louvres over a cab's back window, not on a lid, a guard frame behind
+  // the cab, an aerial on its pillar: with the roof over them.)
+  if ((n == 'louvres' && mover == null) ||
+      n.startsWith('guard.cab') ||
+      n == 'aerial') {
+    return 'roof';
+  }
+  if (n == 'roof' ||
+      n == 'roof.scoop' ||
+      n == 'top.header' ||
+      n == 'top.folded' ||
+      n.startsWith('top.pillar.') ||
+      n.startsWith('top.roof.')) {
+    return 'roof';
+  }
+  if (n == 'body') return 'shell';
+  if (n == 'snorkel') return 'wing.front.${_sideOf(p)}';
+  if (n.startsWith('louvres.side.')) return 'wing.rear.${_sideOf(p)}';
+  if (n == 'bed' || n == 'bed.guard' || n == 'engineCover') return 'bed';
+  // (A light bar's or a beacon's lamps on the nose: with the panel they
+  // are on.)
+  if (n == 'panel.front' ||
+      n == 'grille' ||
+      n.startsWith('grille.') ||
+      ((n.startsWith('light.beacon') || n.startsWith('lamp.beacon')) &&
+          n.endsWith('.front'))) {
+    return _cabOvers.contains(body) ? 'bonnet' : 'panel.front';
+  }
+  if (n == 'panel.rear') return 'panel.rear';
   // (A wing on a bed's rails: with the tailgate under it.)
   if (n.startsWith('rearWing.show')) return 'boot';
   if (n.startsWith('rearWing') || n == 'louvres') {
@@ -385,6 +470,9 @@ String? damagePartOf(CarPiece p, String body) {
     return 'bumper.rear';
   }
   for (final s in const ['right', 'left']) {
+    if (n == 'sill.$s' || n == 'skirt.$s' || n.startsWith('skirt.$s.')) {
+      return 'sill.$s';
+    }
     if (n == 'wing.$s' ||
         // (A mirror standing on the wing, not on a door: with the wing.)
         n == 'mirror.$s' ||
@@ -392,7 +480,6 @@ String? damagePartOf(CarPiece p, String body) {
         n == 'flap.front.$s' ||
         n == 'moulding.front.$s' ||
         n == 'ribs.front.$s' ||
-        n == 'blank.front.$s' ||
         n == 'apron.$s') {
       return 'wing.front.$s';
     }
@@ -422,6 +509,52 @@ bool isRoofGear(String name) =>
     name.startsWith('roof.load') ||
     name.startsWith('visor.') ||
     name == 'light.sign.visor';
+
+/// Whether the piece [name] is anything else that stands on the roof: a
+/// rack and its lamps, a ladder, a sign, a light bar, a sign board, the
+/// decorations.
+bool _onRoof(String name) =>
+    name.startsWith('roof.rack') ||
+    name.startsWith('roof.ladder') ||
+    name.startsWith('roof.sign') ||
+    name == 'light.roof' ||
+    name == 'light.sign' ||
+    name.startsWith('sign.') ||
+    name.startsWith('decor.') ||
+    ((name.startsWith('light.beacon') || name.startsWith('lamp.beacon')) &&
+        !name.endsWith('.front'));
+
+/// Whether [d] has anything standing on its roof to damage.
+bool hasRoofParts(CarDesign d) =>
+    hasRoofGear(d) ||
+    RoofRack.of(d) != RoofRack.none ||
+    RoofSign.of(d) != RoofSign.none ||
+    SignTopper.of(d) != SignTopper.none ||
+    Decor.of(d) != Decor.none;
+
+/// The side a piece is on, by where it is.
+String _sideOf(CarPiece p) {
+  final b = p.mesh.bounds;
+  return b[2] + b[5] + 2 * p.position.z >= 0 ? 'right' : 'left';
+}
+
+/// Whether the piece [name] hangs on its part as a thing of its own (a
+/// mirror, an aerial, a painted board): it is knocked its own way
+/// ([DamagePlan._loose]), not bent with the panel under it.
+bool _hangs(String name) =>
+    name.startsWith('mirror.') ||
+    name.startsWith('art.') ||
+    name.startsWith('flap.') ||
+    name.startsWith('visor.') ||
+    name == 'light.sign.visor' ||
+    name.startsWith('rearWing') ||
+    name == 'louvres' ||
+    name.startsWith('louvres.') ||
+    _stem(name);
+
+/// What stands up from its foot.
+bool _stem(String name) =>
+    name == 'snorkel' || name == 'aerial' || name.startsWith('guard.cab');
 
 /// Whether the piece [name] is one of the bed parts
 /// (parts/bed_gear_build.dart).
@@ -460,24 +593,41 @@ List<DamagePart> damagePartsOf(String body) => _partsOf[body] ??= () {
 /// burns (the stock pipe too); a motor has none.
 bool hasExhaustPart(CarDesign d) => !EngineSpec.of(d).engine.isElectric;
 
+/// What a shop box stands in place of, by body, and the bodies it brings
+/// a bed floor to.
+const _boxTakes = {
+  'roadster': {'window.rear'},
+  'gullwingCoupe': {'window.rear', 'boot'},
+  'microVan': {'window.rear'},
+};
+const _boxBeds = {'roadster', 'gullwingCoupe'};
+
 /// The parts of [d] that take damage, in order: its body's
 /// ([damagePartsOf]) and its exhaust if it has one.
 List<DamagePart> damagePartsFor(CarDesign d) {
   final parts = damagePartsOf(d.body);
-  final pipe = hasExhaustPart(d), roof = hasRoofGear(d), bed = hasBedTop(d);
-  final top = hasShellTop(d), windows = hasRoofWindows(d);
+  if (parts.isEmpty) return parts;
   final box = hasShopBox(d);
-  if (parts.isEmpty || !(pipe || roof || bed || top || windows || box)) {
-    return parts;
-  }
+  // (What a cut shell has not got: an open top's back and side windows; a
+  // car's back window and lid where a box stands, over a bed of its own.)
+  final gone = {
+    if (CarTop.of(d).roofless) ...const {
+      'window.quarter.right',
+      'window.quarter.left',
+      'window.rear',
+    },
+    if (box) ...?_boxTakes[d.body],
+  };
   final ids = [
-    for (final p in parts) p.id,
-    if (pipe) 'exhaust',
-    if (roof) 'roofGear',
-    if (bed) 'bedTop',
+    for (final p in parts)
+      if (!gone.contains(p.id)) p.id,
+    if (box && _boxBeds.contains(d.body)) 'bed',
+    if (hasExhaustPart(d)) 'exhaust',
+    if (hasRoofParts(d)) 'roofGear',
+    if (hasBedTop(d)) 'bedTop',
     if (box) shopBoxPart,
-    if (top) shellTopPart,
-    if (windows) roofWindowsPart,
+    if (hasShellTop(d)) shellTopPart,
+    if (hasRoofWindows(d)) roofWindowsPart,
   ]..sort(_byRank);
   return [for (final id in ids) DamagePart.of(id)!];
 }
@@ -639,7 +789,12 @@ class DamagePlan {
   late final List<CarPiece> _group = source.groups[part] ?? const [];
   late final _verts = <(Vector3, Vector3)>[
     for (final p in _group)
-      if (!p.glass)
+      // (Not what was added to the part and hangs on it its own way.)
+      if (!p.glass &&
+          !_stem(p.name) &&
+          !p.name.startsWith('art.') &&
+          !p.name.startsWith('louvres.side.') &&
+          !(kind == DamageKind.roof && p.name == 'louvres'))
         for (var i = 0; i < p.mesh.vertexCount; i++)
           (
             Vector3(
@@ -712,6 +867,65 @@ class DamagePlan {
     return best;
   }
 
+  /// The point of the part's outside faces nearest [target]: anywhere on
+  /// a face, not only at its corners (a big plain panel has no others).
+  Vector3 _onFace(Vector3 target, Vector3 facing) {
+    Vector3? best;
+    var bd = double.infinity;
+    for (final p in _group) {
+      if (p.glass || p.mesh.vertexCount == 0 || _hangs(p.name)) continue;
+      final m = p.mesh;
+      Vector3 at(int i) => Vector3(
+        m.positions[i * 3],
+        m.positions[i * 3 + 1],
+        m.positions[i * 3 + 2],
+      )..add(p.position);
+      for (var t = 0; t + 2 < m.indices.length; t += 3) {
+        final i = m.indices[t];
+        final n = Vector3(
+          m.normals[i * 3],
+          m.normals[i * 3 + 1],
+          m.normals[i * 3 + 2],
+        );
+        if (n.dot(facing) < 0.5) continue;
+        final q = _nearestOn(
+          target,
+          at(i),
+          at(m.indices[t + 1]),
+          at(m.indices[t + 2]),
+        );
+        final d = (q - target).length2;
+        if (d < bd) {
+          bd = d;
+          best = q;
+        }
+      }
+    }
+    return best ?? _on(target, facing);
+  }
+
+  /// The point of the triangle [a] [b] [c] nearest [p].
+  static Vector3 _nearestOn(Vector3 p, Vector3 a, Vector3 b, Vector3 c) {
+    final ab = b - a, ac = c - a, n = ab.cross(ac);
+    final l = n.length2;
+    if (l > 1e-14) {
+      final ap = p - a;
+      final v = ap.cross(ac).dot(n) / l, w = ab.cross(ap).dot(n) / l;
+      if (v >= 0 && w >= 0 && v + w <= 1) return a + ab * v + ac * w;
+    }
+    Vector3 onEdge(Vector3 s, Vector3 e) {
+      final d = e - s;
+      final l2 = d.length2;
+      return l2 < 1e-14
+          ? s.clone()
+          : s + d * ((p - s).dot(d) / l2).clamp(0.0, 1.0);
+    }
+
+    final q = [onEdge(a, b), onEdge(b, c), onEdge(c, a)];
+    q.sort((x, y) => (x - p).length2.compareTo((y - p).length2));
+    return q.first;
+  }
+
   double _side() {
     if (part.endsWith('.right')) return 1;
     if (part.endsWith('.left')) return -1;
@@ -755,10 +969,307 @@ class DamagePlan {
         _roofGear(s, size, mid);
       case DamageKind.bedGear:
         _bedGear(s, size, mid);
+      case DamageKind.roof:
+        _roofSkin(s);
+      case DamageKind.shell:
+        _shellSides(size, mid);
+      case DamageKind.sill:
+        _sill(size, mid);
+      case DamageKind.panelFront:
+        _hatch(s, size, mid, f: 1);
+      case DamageKind.panelRear:
+        _hatch(s, size, mid, f: -1);
+      case DamageKind.bed:
+        _bedFloor(s, size, mid);
       case DamageKind.glass || DamageKind.headlight || DamageKind.taillight:
         break;
     }
   }
+
+  // ---- The roof: scraped and dented, then its crown pressed in, then
+  // caved in flat and ridged. (Only as far as its own edge: never down
+  // through the lining under it; a gutted roof's frame is only dented.)
+  void _roofSkin(double s) {
+    final up = Vector3(0, 1, 0);
+    var a = Vector3.all(double.infinity), b = Vector3.all(-double.infinity);
+    for (final g in _group) {
+      if (g.name != 'roof' && !g.name.startsWith('top.roof.')) continue;
+      final m = g.mesh.bounds;
+      if (g.mesh.vertexCount == 0) continue;
+      a = Vector3(
+        math.min(a.x, m[0] + g.position.x),
+        math.min(a.y, m[1] + g.position.y),
+        math.min(a.z, m[2] + g.position.z),
+      );
+      b = Vector3(
+        math.max(b.x, m[3] + g.position.x),
+        math.max(b.y, m[4] + g.position.y),
+        math.max(b.z, m[5] + g.position.z),
+      );
+    }
+    final skin = a.x.isFinite;
+    if (!skin) {
+      a = lo;
+      b = hi;
+    }
+    final size = b - a, mid = (a + b) * 0.5;
+    for (final (i, (fx, fz)) in const [
+      (0.22, 0.24),
+      (-0.24, -0.2),
+      (0.02, 0.3),
+      (0.3, -0.3),
+    ].indexed) {
+      if (i > stage) break;
+      hits.add(
+        DamageHit(
+          _onFace(Vector3(mid.x + fx * size.x, b.y, s * fz * size.z), up),
+          0.17 + 0.04 * _k,
+          skin ? const [0.0, 0.012, 0.018, 0.024][stage] : 0.012,
+          -up,
+          stretch: Vector3(1.5, 1, 1),
+        ),
+      );
+    }
+    if (!skin) return;
+    final press = const [0.0, 0.12, 0.45, 0.85][stage];
+    final ridge = const [0.0, 0.0, 0.006, 0.014][stage];
+    _shapes.add((p) {
+      final h = p.y - a.y;
+      if (h <= 0 || h > size.y + 0.02) return Vector3.zero();
+      final u = ((p.x - mid.x) / size.x - 0.08) * 2;
+      final v = (p.z - s * 0.12 * size.z) / size.z * 2;
+      final w = math.max(0.0, 1 - 0.75 * (u * u + v * v));
+      final n = damageNoise(p.x * 5, 0, p.z * 5, _seed + 9);
+      // (Ridges only where it has room to fold.)
+      return Vector3(0, -press * h * w * (0.85 + 0.15 * n) + ridge * n * w, 0);
+    });
+  }
+
+  // ---- The body's sides: each side struck behind its doors and along
+  // it, high and low, wherever it has skin; scraped, dented, then
+  // crumpled at the blows.
+  void _shellSides(Vector3 size, Vector3 mid) {
+    for (final k in const [1.0, -1.0]) {
+      final face = Vector3(0, 0, k);
+      for (final (i, (fx, fy)) in const [
+        (-0.3, 0.66),
+        (0.0, 0.8),
+        (-0.42, 0.85),
+        (0.32, 0.6),
+        (-0.14, 0.55),
+      ].indexed) {
+        if (i > stage + 1) break;
+        final at = _onFace(
+          Vector3(
+            mid.x + (fx + (k < 0 ? 0.05 : 0)) * size.x,
+            lo.y + fy * size.y,
+            k * size.z,
+          ),
+          face,
+        );
+        hits.add(
+          DamageHit(
+            at,
+            0.17 + 0.05 * _k,
+            const [0.0, 0.02, 0.045, 0.07][stage] * (i.isEven ? 1 : 0.7),
+            -face,
+            stretch: i.isOdd ? Vector3(1.8, 0.6, 1) : null,
+          ),
+        );
+        if (stage >= 3) crumpleAt.add(at);
+      }
+    }
+    crumple = stage >= 3 ? 0.02 : 0;
+    crumpleReach = 0.3;
+  }
+
+  // ---- A sill: scraped and dented along it, its skirt hanging at the
+  // front, then torn further down (kept off the ground).
+  void _sill(Vector3 size, Vector3 mid) {
+    final k = part.endsWith('.left') ? -1.0 : 1.0;
+    final face = Vector3(0, 0, k);
+    for (final (i, fx) in const [0.2, -0.25, 0.42, -0.02].indexed) {
+      if (i > stage) break;
+      hits.add(
+        DamageHit(
+          _onFace(Vector3(mid.x + fx * size.x, mid.y, k * 2), face),
+          0.12 + 0.03 * _k,
+          const [0.0, 0.012, 0.025, 0.04][stage],
+          -face,
+          stretch: Vector3(1.8, 1, 1),
+        ),
+      );
+    }
+    final drop = math.min(
+      const [0.0, 0.015, 0.05, 0.1][stage],
+      math.max(0.0, lo.y - 0.04),
+    );
+    _shapes.add((p) {
+      if (!(_now?.name.startsWith('skirt.') ?? false)) return Vector3.zero();
+      final t = ((p.x - lo.x) / size.x).clamp(0.0, 1.0);
+      return Vector3(0, -drop * t * t, k * 0.35 * drop * t);
+    });
+  }
+
+  // ---- A pickup's bed: its floor beaten down between its ribs, its
+  // guard bent back over it.
+  void _bedFloor(double s, Vector3 size, Vector3 mid) {
+    final up = Vector3(0, 1, 0);
+    var floor = hi.y;
+    for (final g in _group) {
+      if (g.name == 'bed') {
+        floor = math.min(floor, g.mesh.bounds[4] + g.position.y);
+      }
+    }
+    for (final (i, (fx, fz)) in const [
+      (-0.2, 0.2),
+      (0.15, -0.24),
+      (-0.36, -0.1),
+      (0.3, 0.28),
+    ].indexed) {
+      if (i > stage) break;
+      hits.add(
+        DamageHit(
+          _onFace(Vector3(mid.x + fx * size.x, floor, s * fz * size.z), up),
+          0.15 + 0.04 * _k,
+          const [0.0, 0.012, 0.022, 0.032][stage],
+          -up,
+        ),
+      );
+    }
+    final lean = const [0.0, 0.03, 0.12, 0.26][stage];
+    _shapes.add((p) {
+      if (_now?.name != 'bed.guard') return Vector3.zero();
+      final h = math.max(0.0, p.y - floor);
+      final n = damageNoise(0, p.y * 3, p.z * 3, _seed + 11);
+      return Vector3(-lean * h * (0.8 + 0.4 * n), -0.15 * lean * h, 0);
+    });
+  }
+
+  // ---- What hangs on a part as a thing of its own.
+
+  /// The piece being bent now ([pieces]).
+  CarPiece? _now;
+
+  /// How the hanging piece [p] is knocked at this stage: folded, bent
+  /// over or hanging by one end. Not kept clear of the glass it lies on
+  /// (it moves along it, or away from it).
+  Vector3 Function(Vector3) _loose(CarPiece p) {
+    final n = p.name;
+    // (A frame and its picture, a wing and its legs: as one.)
+    final family = n.startsWith('rearWing')
+        ? 'rearWing'
+        : n.startsWith('art.')
+        ? n.replaceAll('.frame', '')
+        : n == 'light.sign.visor'
+        ? 'visor.sign'
+        : n;
+    var a = Vector3.all(double.infinity), b = Vector3.all(-double.infinity);
+    for (final g in _group) {
+      if (g.mesh.vertexCount == 0) continue;
+      if (!(g.name == family || g.name.startsWith('$family.'))) continue;
+      final m = g.mesh.bounds, o = g.position;
+      a = Vector3(
+        math.min(a.x, m[0] + o.x),
+        math.min(a.y, m[1] + o.y),
+        math.min(a.z, m[2] + o.z),
+      );
+      b = Vector3(
+        math.max(b.x, m[3] + o.x),
+        math.max(b.y, m[4] + o.y),
+        math.max(b.z, m[5] + o.z),
+      );
+    }
+    if (!a.x.isFinite) return (q) => q;
+    final size = b - a, mid = (a + b) * 0.5;
+    final k = mid.z.abs() > 0.05 ? mid.z.sign : _hangSide;
+    double wave(Vector3 q, int i) =>
+        damageNoise(q.x * 6, q.y * 6, q.z * 6, _seed + 40 + i);
+    double part(double v, double from, double to) => (to - from).abs() < 1e-6
+        ? 0
+        : ((v - from) / (to - from)).clamp(0.0, 1.0);
+    if (n.startsWith('mirror.')) {
+      // Folded back and drooping from its foot, on the car's side.
+      final fold = const [0.0, 0.03, 0.07, 0.11][stage];
+      return (q) {
+        final t = part(q.z, k > 0 ? a.z : b.z, k > 0 ? b.z : a.z);
+        return q +
+            Vector3(
+              -fold * t + 0.01 * _k / 3 * wave(q, 0) * t,
+              -fold * 0.8 * t * t,
+              -k * fold * 0.45 * t,
+            );
+      };
+    }
+    if (_stem(n) || family == 'rearWing') {
+      final wing = family == 'rearWing';
+      final lean = n.startsWith('guard')
+          ? const [0.0, 0.02, 0.06, 0.12][stage]
+          : const [0.0, 0.06, 0.16, 0.32][stage];
+      // (A wing: down at one end on its bent legs, too.)
+      final squash = wing ? const [0.0, 0.06, 0.25, 0.6][stage] : 0.0;
+      return (q) {
+        final h = math.max(0.0, q.y - a.y);
+        final t = math.min(0.72, h);
+        final end = part(q.z * k, a.z * k, b.z * k);
+        final u = wing ? end : 1.0;
+        return q +
+            Vector3(
+              -lean * t * (0.8 + 0.4 * wave(q, 1)),
+              -squash * h * u -
+                  (wing ? 0 : 0.2 * lean * t) +
+                  (wing ? 0.05 * lean * wave(q, 3) * (h > 0.02 ? 1 : 0) : 0),
+              (wing ? 0 : k * 0.12 * lean * t),
+            );
+      };
+    }
+    if (n.startsWith('flap.')) {
+      // Bent under, more at its foot, a corner torn up.
+      final bend = const [0.0, 0.02, 0.06, 0.1][stage];
+      return (q) {
+        final t = part(q.y, b.y, a.y);
+        final c = part(q.z * k, a.z * k, b.z * k);
+        return q +
+            Vector3(
+              -bend * t * (0.5 + 0.7 * c),
+              0.45 * bend * t * c,
+              -k * 0.25 * bend * t,
+            );
+      };
+    }
+    if (n.startsWith('art.')) {
+      // The board hangs by its rear top corner, buckled out.
+      final turn = const [0.0, 0.012, 0.045, 0.09][stage];
+      final out = const [0.0, 0.006, 0.022, 0.045][stage];
+      return (q) {
+        final x = q.x - a.x, down = b.y - q.y;
+        final u = part(q.x, a.x, b.x);
+        return q +
+            Vector3(
+              -turn * down * 0.6,
+              -turn * x * (0.75 + 0.25 * u),
+              k * out * (0.6 + 0.6 * wave(q, 2)) * math.max(u, down / size.y),
+            );
+      };
+    }
+    // A visor, a sign over the screen, louvres: hanging by one end, off
+    // the glass.
+    final along = size.x > size.z;
+    final drop = math.min(
+      const [0.0, 0.012, 0.045, 0.09][stage],
+      0.8 * math.max(size.x, size.z),
+    );
+    final ahead = mid.x > 0 ? 1.0 : -1.0;
+    return (q) {
+      final t = along ? part(q.x, a.x, b.x) : part(q.z * k, a.z * k, b.z * k);
+      final off = drop * 0.3 * t * (1 + 0.6 * wave(q, 2));
+      return q +
+          Vector3(along ? 0 : ahead * off, -drop * t * t, along ? k * off : 0);
+    };
+  }
+
+  /// The end what lies across the car hangs down at.
+  late final double _hangSide = damageHash(part).isEven ? 1 : -1;
 
   // ---- What stands on the roof: knocked askew, then bent over and
   // battered, then crushed down on the roof.
@@ -770,7 +1281,7 @@ class DamagePlan {
     // below it.)
     var floor = double.infinity;
     for (final g in _group) {
-      if (g.glass || g.name.endsWith('.stays')) continue;
+      if (g.glass || g.name.endsWith('.stays') || _hangs(g.name)) continue;
       for (var i = 0; i < g.mesh.vertexCount; i++) {
         floor = math.min(floor, g.mesh.positions[i * 3 + 1] + g.position.y);
       }
@@ -1570,6 +2081,28 @@ class DamagePlan {
         inward,
       ),
     );
+    // (A long side, a van's or a truck's: struck along it too.)
+    if (size.x > 0.9) {
+      for (final (i, (fx, fy)) in const [
+        (-0.08, 0.5),
+        (-0.32, 0.35),
+        (0.18, 0.72),
+      ].indexed) {
+        if (i > stage - 1) break;
+        hits.add(
+          DamageHit(
+            _onFace(
+              Vector3(mid.x + f * fx * size.x, lo.y + fy * size.y, skin),
+              face,
+            ),
+            0.16 + 0.05 * _k,
+            const [0.0, 0.022, 0.05, 0.08][stage],
+            Vector3(0, 0, -s),
+            stretch: i == 1 ? Vector3(2.2, 0.45, 1) : null,
+          ),
+        );
+      }
+    }
     if (stage >= 2) {
       // The corner pushed back and in.
       final back = stage == 2 ? 0.04 : 0.1;
@@ -1674,18 +2207,59 @@ class DamagePlan {
       default:
         for (final p in group) {
           final lamp = p.lamp != null || p.name.startsWith('lens.');
+          final hangs = _hangs(p.name);
+          _now = p;
           final mesh = bentMesh(
             p.mesh,
             p.position,
-            move,
-            maxEdge: p.glass || lamp || p.plastic ? null : _cutTo,
-            bends: bends,
+            hangs ? _loose(p) : move,
+            // (What hangs is small, or leans whole: cut only where it is
+            // long.)
+            maxEdge: p.glass || lamp || p.plastic
+                ? null
+                : _grimes(p.name)
+                ? 0.16
+                : hangs
+                ? 0.5
+                : _cutTo,
+            bends: hangs ? (_) => true : bends,
             darken: stage >= 3 && p.lamp != null ? 0.35 : 1,
           );
+          if (_grimes(p.name) && !lamp) _grime(mesh, p.position);
           out.add(_variant(p, named(p.name), mesh, dark: stage >= 3));
         }
+        _now = null;
     }
     return out;
+  }
+
+  /// What is drawn from a picture of its own (the scrapes of the body's
+  /// pages do not show on it): painted boards, signs, decorations.
+  static bool _grimes(String n) =>
+      n.startsWith('art.') || n.startsWith('sign.') || n.startsWith('decor.');
+
+  /// Dirt and scorch in patches over [m]'s colours, more at each stage.
+  void _grime(Mesh m, Vector3 at) {
+    final cols = m.colors!, from = const [9.0, 0.45, 0.15, -0.15][stage];
+    for (var t = 0; t + 2 < m.vertexCount; t += 3) {
+      final c = at.clone();
+      for (var k = 0; k < 3; k++) {
+        final i = (t + k) * 3;
+        c.add(
+          Vector3(m.positions[i], m.positions[i + 1], m.positions[i + 2]) / 3.0,
+        );
+      }
+      final n = damageNoise(c.x * 4.5, c.y * 4.5, c.z * 4.5, _seed + 60);
+      final f = damageNoise(c.x * 17, c.y * 17, c.z * 17, _seed + 61);
+      final dark = n + 0.35 * f > from
+          ? const [1.0, 0.78, 0.6, 0.42][stage] * (1 + 0.15 * f)
+          : 1 - 0.05 * _k;
+      for (var k = 0; k < 3; k++) {
+        final was = cols[t + k];
+        int ch(int sh) => (((was >> sh) & 255) * dark).round().clamp(0, 255);
+        cols[t + k] = (was & 0xFF000000) | ch(16) << 16 | ch(8) << 8 | ch(0);
+      }
+    }
   }
 
   CarPiece _variant(

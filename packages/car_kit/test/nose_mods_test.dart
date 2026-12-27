@@ -169,32 +169,4 @@ void main() {
     expect(words.engine, isTrue);
     expect(words.mesh.triangleCount, 2);
   });
-
-  test('a three-wheeler\'s cowl takes them away whole, and says so', () {
-    for (final b in carBodies) {
-      final d = _car(b.id, {
-        'nose': 'cowlTwin',
-        'chin': 'deppa',
-        'canards': 'twin',
-        'oilCooler': 'front',
-        'noseSpare': 'nose',
-      });
-      if (!Nose.of(d).isCowl) continue;
-      final m = buildCarModel(d);
-      for (final p in m.pieces) {
-        for (final s in ['chin', 'canard', 'cooler', 'spare.nose']) {
-          expect(p.name.startsWith(s), isFalse, reason: '${b.id} ${p.name}');
-        }
-      }
-      final gives = threeWheelMarkers(
-        d,
-        m.mounts,
-      ).firstWhere((x) => x['code'] == 'frontPartsGiveWay');
-      expect(gives['text'], contains('chin'));
-      expect(
-        glbJson(exportCarGlb(m))!.toString(),
-        isNot(contains('noseParts')),
-      );
-    }
-  });
 }
