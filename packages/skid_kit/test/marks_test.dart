@@ -68,6 +68,17 @@ void main() {
     }
   });
 
+  test('snow over each ground shows that ground: no two alike', () {
+    final seen = <String>{};
+    for (final set in snowSets) {
+      seen.add(
+        paintSkidStrip(set, treadById('street'), SkidMark.brake, 1).join(','),
+      );
+      expect(skidSetById(set.id), set);
+    }
+    expect(seen, hasLength(snowSets.length));
+  });
+
   test('the shared facts a game reads', () {
     final info = skidMarksInfo();
     expect(info['piece'], skidPiece);

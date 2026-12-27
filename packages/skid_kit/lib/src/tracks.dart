@@ -1,4 +1,4 @@
-/// Tyre tracks in paint and in mud: what a tyre that has just run
+/// Tyre tracks in paint, in mud and in snow: what a tyre that has just run
 /// through a puddle of paint, or mud, leaves on whatever it rolls over
 /// next: every mark of every tread, as the blood versions are
 /// ([bloodPieces], blood.dart), in the same six pieces.
@@ -11,7 +11,8 @@
 part of 'marks.dart';
 
 /// What the tyre ran through.
-enum TrackStuff { paint, mud }
+/// (Snow: carried on the tyre onto bare ground.)
+enum TrackStuff { paint, mud, snow }
 
 /// The tones of a track's map, in order.
 const trackTones = ['clear', 'thin', 'light', 'body', 'shade', 'shine'];
@@ -133,7 +134,7 @@ Uint8List trackStripTones(
       final up = at(x, y - 1) < 2 || at(x - 1, y) < 2;
       final down = at(x, y + 1) < 2 || at(x + 1, y) < 2;
       final wet = _vnoise(x, y, 8, 4, 131);
-      if (stuff == TrackStuff.mud) {
+      if (stuff != TrackStuff.paint) {
         // (Lumpy all over, not only at its edges.)
         final lump =
             _vnoise(x, y, 4, 3, 137) - _vnoise(x + 1, y + 1, 4, 3, 137);
@@ -163,7 +164,7 @@ Uint8List _trackCover(
   int piece,
 ) {
   const w = skidPiece, h = trackStrip;
-  final mud = stuff == TrackStuff.mud;
+  final mud = stuff != TrackStuff.paint;
   final last = piece == bloodPieces.length - 1;
   final f = _Field(tread, mark, last ? 2 : 1, trackMargin);
   final out = Uint8List(w * h);

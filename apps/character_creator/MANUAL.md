@@ -4061,8 +4061,11 @@ Magic sizes, Weather.**
   squares: brown, black, red clay, grey clay) or
   in any of the eight paints: rolling, braking, sliding, scuffing, a
   burnout, ABS dashes, a flat and a bare rim, each from the puddle until
-  it runs out. Exporting one writes them all into `Effects/tyre_tracks`,
-  fresh and dried.
+  it runs out. The last two Colour squares are snow and dirty slush
+  carried out onto a bare road. Exporting one writes them all into
+  `Effects/tyre_tracks`, fresh and dried, and with them the tracks a tyre
+  cuts in snow: snow on asphalt, concrete, brick, wood, dirt, grass,
+  gravel and sand, deep snow, packed snow, slush and ice.
 - Mud: the same 61 splatters in mud, by the same numbers: clods, crumbs,
   muddy runs, splashes, mud thrown up a car's side or off a wheel,
   puddles, cartoon ones. The **Colour** squares show brown mud, black

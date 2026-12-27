@@ -21,11 +21,43 @@ class TrackColour {
   final PaintTones tones;
 }
 
-/// Every colour a track comes in: the muds, then the paints.
+/// Snow carried onto bare ground, clean and as dirty slush (`dried`: half
+/// melted).
+const _snowTracks = [
+  PaintTones(
+    name: 'snow',
+    thin: 0xC2CEE2,
+    light: 0xFFFFFF,
+    body: 0xEAF0F8,
+    shade: 0xA8B6D2,
+    shine: 0xFFFFFF,
+    outline: 0x7C8AA8,
+    driedThin: 0x7C8696,
+    driedLight: 0xD8E0EA,
+    driedBody: 0xAEB8C6,
+    driedShade: 0x7A8494,
+  ),
+  PaintTones(
+    name: 'slush',
+    thin: 0x6A6E78,
+    light: 0xC8CED8,
+    body: 0x9EA2AC,
+    shade: 0x64666E,
+    shine: 0xE4E8EC,
+    outline: 0x3C3E46,
+    driedThin: 0x4A4E58,
+    driedLight: 0x8C9098,
+    driedBody: 0x6C7078,
+    driedShade: 0x484C54,
+  ),
+];
+
+/// Every colour a track comes in: the muds, the paints, then snow.
 final trackColours = [
   for (final c in mudColours)
     TrackColour(c.name == 'brown' ? 'mud' : 'mud_${c.name}', TrackStuff.mud, c),
   for (final c in paintColours) TrackColour(c.name, TrackStuff.paint, c),
+  for (final c in _snowTracks) TrackColour(c.name, TrackStuff.snow, c),
 ];
 
 final _atlases = <TrackStuff, Uint8List>{};
@@ -71,6 +103,18 @@ String trackFile(TrackColour c, {bool dried = false}) =>
     'tyre_track_${c.name}${dried ? '_dried' : ''}.png';
 String trackTintFile(TrackStuff s) => 'tyre_track_${s.name}_tint.png';
 
+/// The tracks a tyre cuts in snow, by the ground under it: every winter
+/// set (skid_kit's snow.dart, and its deep snow and slush), here for a
+/// game whose ground is its own (a room's file brings those it needs).
+final snowTrackSets = [
+  skidSetById('snow')!,
+  skidSetById('slush')!,
+  ...snowSets,
+];
+
+/// The picture of snow set [s]'s tracks.
+String snowTrackFile(SkidSet s) => 'snow_track_${s.id}.png';
+
 /// What `tyre_tracks.json` says.
 Map<String, Object?> tyreTracksJson() => {
   'format': 'tyre-tracks/1',
@@ -89,6 +133,13 @@ Map<String, Object?> tyreTracksJson() => {
           'tint': trackTintFile(c.stuff),
         },
       },
+  },
+  // (Laid out as a room's skid marks: start, middle, end.)
+  'inSnow': {
+    ...skidMarksInfo()..remove('treads'),
+    'sets': {
+      for (final s in snowTrackSets) s.id: s.toJson(file: snowTrackFile(s)),
+    },
   },
   'tint': {
     'greys': {
@@ -112,10 +163,25 @@ Map<String, Uint8List> tyreTrackFilesJob(Object? _) => {
           colourTrack(_atlas(c.stuff), trackWidth, c.tones, dried: dried),
         ),
       ),
+  for (final s in snowTrackSets)
+    snowTrackFile(s): Uint8List.fromList(encodePng(_snowPicture(s))),
   tyreTracksFile: utf8.encode(
     const JsonEncoder.withIndent('  ').convert(tyreTracksJson()),
   ),
 };
+
+FxImage _snowPicture(SkidSet s) {
+  final img = FxImage(s.width, s.height);
+  final px = paintSkidAtlas(s);
+  for (var i = 0; i < px.length; i++) {
+    img.rgba
+      ..[i * 4] = (px[i] >> 16) & 0xFF
+      ..[i * 4 + 1] = (px[i] >> 8) & 0xFF
+      ..[i * 4 + 2] = px[i] & 0xFF
+      ..[i * 4 + 3] = px[i] >>> 24;
+  }
+  return img;
+}
 
 /// A look at [tread]'s tracks in [c], 256 across: a rolling print, a
 /// braking skid, a slide, a burnout and a flat, each from the puddle to

@@ -12,6 +12,7 @@ import 'package:character_creator/src/theme.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:vfx_kit/vfx_kit.dart' show bodyBloods;
 
 int _images(Uint8List glb) {
   final len = ByteData.sublistView(glb).getUint32(12, Endian.little);
@@ -41,12 +42,17 @@ void main() {
         Underclothes.worn(junoDesign) ?? Underclothes.boxerShorts,
       ).toSpec(),
     );
-    // (the same pictures as the bare body's own export with that set)
+    // (the same pictures as the bare body's own export with that set, and
+    // the blood it can be given with its shoe prints: body_blood_test.dart)
+    final blood = bodyBloods.length + 1;
     expect(
       small,
-      _images(exportFacetGlb(model, faceSets: FaceSets.small, bareZones: true)),
+      _images(
+            exportFacetGlb(model, faceSets: FaceSets.small, bareZones: true),
+          ) +
+          blood,
     );
-    expect(standard, _images(exportFacetGlb(model, bareZones: true)));
+    expect(standard, _images(exportFacetGlb(model, bareZones: true)) + blood);
     expect(small, lessThan(standard));
   }, timeout: const Timeout(Duration(minutes: 6)));
 

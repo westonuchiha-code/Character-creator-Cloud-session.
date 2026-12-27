@@ -23,6 +23,7 @@ import 'dart:typed_data';
 import 'treads.dart';
 
 part 'blood.dart';
+part 'snow.dart';
 part 'tracks.dart';
 
 /// A piece's length along the track, in pixels.
@@ -196,10 +197,11 @@ const skidSets = <SkidSet>[
   SkidSet(
     'snow',
     'Snow',
-    'Snow packed down in the tracks, heaped beside them',
+    'Deep snow, packed down in the tracks, heaped beside them',
     _softMarks,
     margin: 8,
   ),
+  ...snowSets,
 ];
 
 /// The set called [id] (null: none, or no marks).
@@ -486,6 +488,7 @@ int _pick(double v, int levels, int x, int y) {
 typedef _Tones = int Function(_Mark f, int x, int y, SkidMark mark);
 
 final _tones = <String, _Tones>{
+  ..._snowTones,
   'rubber': (f, x, y, mark) {
     if (mark == SkidMark.rimScrape) {
       // Scratched road, lighter than the road: the gouges' bottoms a

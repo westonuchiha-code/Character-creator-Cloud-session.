@@ -499,7 +499,7 @@ void main() {
     expect(Directory('${dir.path}/$mudFolder').listSync(), hasLength(files));
   });
 
-  testWidgets('Tyre tracks: every tread in mud and in every paint, exported '
+  testWidgets('Tyre tracks: every tread in mud, paint and snow, exported '
       'and read back', (tester) async {
     final page = (await _openStage(tester)).page;
     page.pick('tyre_track_mudLug');
@@ -509,6 +509,8 @@ void main() {
       'mud_red',
       'mud_grey',
       for (final c in paintColours) c.name,
+      'snow',
+      'slush',
     ]);
     final dir = Directory.systemTemp.createTempSync('fx_tracks');
     addTearDown(() => dir.deleteSync(recursive: true));
@@ -552,11 +554,67 @@ void main() {
       }
       expect(File('${root.path}/${files['tint']}').existsSync(), isTrue);
     }
-    expect(root.listSync(), hasLength(trackColours.length * 2 + 3));
+    // (The tracks cut in snow, by the ground under it: every set's picture
+    // is its layout's size, and holds every tread's marks.)
+    final snow = ((data['inSnow'] as Map)['sets'] as Map).cast<String, Map>();
+    expect(snow.keys, [
+      'snow',
+      'slush',
+      for (final g in [
+        'Asphalt',
+        'Concrete',
+        'Brick',
+        'Wood',
+        'Dirt',
+        'Grass',
+        'Gravel',
+        'Sand',
+        'Packed',
+      ])
+        'snow$g',
+      'ice',
+    ]);
+    for (final e in snow.entries) {
+      final (size, px) = (await tester.runAsync(() async {
+        final img = await decodeImageFromList(
+          File('${root.path}/${e.value['file']}').readAsBytesSync(),
+        );
+        final bytes = await img.toByteData(
+          format: ui.ImageByteFormat.rawStraightRgba,
+        );
+        return ([img.width, img.height], bytes!);
+      }))!;
+      expect(size, e.value['size'], reason: e.key);
+      final rects = (e.value['rects'] as Map).cast<String, Map>();
+      expect(rects.keys, [for (final t in treadPatterns) t.id]);
+      for (final marks in rects.values) {
+        for (final m in marks.values.cast<Map>()) {
+          final r = (m['middle'] as List).cast<int>();
+          var lit = 0;
+          for (var y = r[1]; y < r[1] + r[3]; y++) {
+            for (var x = r[0]; x < r[0] + r[2]; x++) {
+              if (px.getUint8((y * size[0] + x) * 4 + 3) > 0) lit++;
+            }
+          }
+          expect(lit, greaterThan(200), reason: e.key);
+        }
+      }
+    }
+    expect(
+      root.listSync(),
+      hasLength(
+        trackColours.length * 2 + TrackStuff.values.length + snow.length + 1,
+      ),
+    );
     expect(
       root.listSync().fold<int>(0, (n, f) => n + (f as File).lengthSync()),
-      lessThan(4 * 1024 * 1024),
+      lessThan(7 * 1024 * 1024),
     );
+    // (Many pictures: none of them heavy by itself.)
+    for (final f in root.listSync().whereType<File>()) {
+      if (!f.path.endsWith('.png')) continue;
+      expect(f.lengthSync(), lessThan(250 * 1024), reason: f.path);
+    }
   });
 
   test('Field: the field effects, each with a voxel version; exits tint', () {
