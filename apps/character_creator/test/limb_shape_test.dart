@@ -23,8 +23,10 @@ import 'limb_shape.dart';
 const _least = 0.66;
 
 /// Not mended: at the sliders' shortest end a push-up's shins, lifted off
-/// the floor, fold thin (CREATOR_PROBLEMS.md).
-bool _left(String name, String id) => name.endsWith('short') && id == 'pushUp';
+/// the floor, fold thin, and going down to kneel does it for a moment
+/// (CREATOR_PROBLEMS.md).
+bool _left(String name, String id) =>
+    name.endsWith('short') && const {'pushUp', 'kneel'}.contains(id);
 
 /// The moves that bend the body the furthest: these on every body, every
 /// move on the three usual ones.

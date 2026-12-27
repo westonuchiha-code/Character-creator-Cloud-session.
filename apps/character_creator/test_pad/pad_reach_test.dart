@@ -949,7 +949,7 @@ Future<void> _menuPages(
   expect(row().first, 'Resume', reason: 'the cursor starts on Resume');
   // Down from the first row to the last, over every page.
   final seen = <String>[];
-  for (var i = 0; i < 40; i++) {
+  for (var i = 0; i < 60; i++) {
     final name = row().first;
     if (seen.isNotEmpty && seen.last == name) break;
     seen.add(name);

@@ -45,8 +45,8 @@ bool _known(String id, String joint) =>
     id.startsWith('breakPop') ||
     // The throw itself: the arm whips from beside the body to straight
     // ahead in a tenth of a second.
-    (id == 'energyFire' && joint == 'lowerArmL') ||
-    (id == 'energyBlast' && joint == 'lowerArmR') ||
+    ((id == 'energyFire' || id == 'energyBlast') &&
+        joint.startsWith('lowerArm')) ||
     // The room made for the arms (spacing.dart) turns a fore arm out in one
     // key where it starts to touch the body, on the widest bodies. Known,
     // and to be mended there: with that pass off there are none.

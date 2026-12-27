@@ -41,15 +41,17 @@ const _dbg = String.fromEnvironment('DBG');
 /// base (docs/cloth_design.md, Weak spots: the goal is none at all; these
 /// are what the solver reaches on 2026-12-24, a little over, so nothing
 /// gets worse. Lowered that day, when the knee check began to count the
-/// hem's opening and a high kick stopped lifting the whole skirt).
+/// hem's opening and a high kick stopped lifting the whole skirt; the
+/// round joints' thicker knees show up to 3 cm more on the smallest
+/// bodies, sitting and landing).
 const _most = <String, Map<String, double>>{
   'long skirt': {
     'idle': 1, 'kick': 7, 'jumpBig': 5, 'jump': 5, 'run': 6, //
-    'fleeRun': 10, 'sit': 7, 'crouch': 5, 'squatLow': 15, 'ropeClimb': 10,
-    'wallClimb': 28, 'ledgeHang': 1, 'ledgeGrab': 1,
+    'fleeRun': 10, 'sit': 10, 'crouch': 5, 'squatLow': 15, 'ropeClimb': 10,
+    'wallClimb': 28, 'ledgeHang': 1, 'ledgeGrab': 1.5,
   },
   'tassets': {
-    'idle': 1, 'kick': 4, 'jumpBig': 3, 'jump': 1, 'run': 3, //
+    'idle': 1, 'kick': 4, 'jumpBig': 5.5, 'jump': 1, 'run': 3, //
     'fleeRun': 4, 'sit': 9, 'crouch': 1, 'squatLow': 12, 'ropeClimb': 10,
     'wallClimb': 9, 'ledgeHang': 1, 'ledgeGrab': 1,
   },

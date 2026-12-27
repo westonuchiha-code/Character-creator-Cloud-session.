@@ -250,8 +250,9 @@ yet. **Open** = nobody has fixed it. **Being fixed** = a session is on it now.
 | 12-27 | Non-anime fists poked through the man's cuff and did not sit on the arm's end | Main | Fixed on nonanime-ps2, tests running | Every hand shape's first ring held against the arm's end |
 | 12-27 | Climbing up a ledge: the right knee jumped half a metre in one frame (its aim lay along the leg, so it flipped) | Main | Fixed on merge-next | The smoothness test, which found it |
 | 12-27 | Every plain item (pill bottle, ticket...) wrote its own `kind` over the file's `kind: item` | Main | Fixed on merge-next: it is `thing` | An export's data never spread over the file's own keys |
-| 12-27 | At the sliders' shortest end a push-up folds the shins thin (25% as thick), a fore arm 13 mm under the floor | Main, Old men and women | Open, only that body | A fit marker |
+| 12-27 | At the sliders' shortest end a push-up folds the shins thin (25% as thick), kneeling down does for a moment (34%), a fore arm 13 mm under the floor | Main, Old men and women | Open, only that body | A fit marker |
 | 12-27 | `_handShape` misreads the game-style hands in moves that are not energy moves | Old men and women | Open | |
 | 12-27 | Club wave: a hand 14 mm into the body on the tallest; victoryMic, rapMic and emoAdoration put the arms into a thick vest | Old men and women | Open | A fit marker |
 | 12-27 | The mop staff's strands are drawn in the wrong order from some sides | Old men and women | Open | |
 | 12-27 | Skateboard ollie (rideOllie_b51): a shin 68 mm under the floor on the shortest | Old men and women | Open, only that body | A fit marker |
+| 12-27 | One arm snaps in a frame or two: energyHand and energyFinger on the Mini frame, throwWindup on its small and big sizes, hammer and sweep at the sliders' ends (clip_smooth_test stays red for them) | Main | Open | Smooth single thrown-out keys in one place, after the arms are spaced |
