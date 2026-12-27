@@ -279,6 +279,40 @@ void main() {
     }
   });
 
+  test('a sound with its knobs turned goes out beside the plain one', () {
+    for (final s in allSfx.where((s) => !s.loop)) {
+      for (final (pitch, size, length) in [(2.0, 0.5, 0.5), (0.5, 2.0, 2.0)]) {
+        final made = exportSound(s, pitch: pitch, size: size, length: length);
+        final name = made.entry['name']! as String;
+        expect(
+          name,
+          '${s.name}_p${(pitch * 100).round()}_s${(size * 100).round()}'
+          '_l${(length * 100).round()}',
+        );
+        expect(made.entry['of'], s.name);
+        expect(made.entry['knobs'], {
+          'pitch': pitch,
+          'size': size,
+          'length': length,
+        });
+        expect(made.files.length, s.variations, reason: name);
+        final takes = (made.entry['variations']! as List).cast<Map>();
+        expect(made.files.keys, [for (final t in takes) t['file']]);
+        for (final (i, f) in made.files.entries.indexed) {
+          expect(f.key, '${s.group}/${name}_0${i + 1}.wav');
+          final w = decodeWav(f.value);
+          expect(w.channels[0].length, takes[i]['samples'], reason: f.key);
+          expect(peakOf(w.channels[0]), inExclusiveRange(0.02, 0.9));
+        }
+      }
+    }
+    // As made: the plain name, and no word of knobs.
+    final plain = exportSound(sfxByName('ui_confirm')!);
+    expect(plain.files.keys, ['ui/ui_confirm_01.wav']);
+    expect(plain.entry.containsKey('of'), isFalse);
+    expect(plain.entry.containsKey('knobs'), isFalse);
+  });
+
   test('a set name means one thing', () {
     final names = [...setAbout.keys, ...designAbout.keys, ...versionAbout.keys];
     expect(names.toSet().length, names.length);

@@ -34,6 +34,11 @@ r.channels; // Float64List per channel, 44.1 kHz, -1..1
 
 ## Export
 
+In the Character Creator app: Start menu, **Sound effects** (find a
+sound, hear it, export it, its group or all; `exportSound` and
+`libraryManifest` in `lib/src/export.dart` write the files). Or by
+command:
+
     cd packages/sfx_kit
     dart run sfx_kit:export <folder>            # everything
     dart run sfx_kit:export <folder> ui battle  # some groups or names
@@ -49,6 +54,7 @@ sounds suit what our creators make, below) and `sfx.json`:
 | `groups` | each group's `about` and `usualLoudness` |
 | `fitKinds` | for each kind of fit, where in the repo its names are defined |
 | `sounds[]` | `name`, `group`, `about` (what it is and is for), `channels`, `loop`, `fits`, `variations`, and extra facts (`chip`: which chip; engine loops: `rpm`, `engine`) |
+| `sounds[].of`, `sounds[].knobs` | only on a sound exported with its knobs turned (from the app): the sound it was made of, and `{pitch, size, length}` (1 = as made). Its `name` and files say it too, in percent: `ui_confirm_p125_l50` |
 | `sounds[].fits[]` | `{kind, name, when?}`: something we already export that the sound goes with, by the name it has there: `move` (a character clip), `effect` (a vfx_kit effect), `monster` / `monsterClip`, `roomSound` (a room object's `sound.clip`), `roomObject`, `roomState`, `ground`, `item`, `ui` (a Game UI piece), `ride`, `car`, `weapon`, `place` (a dungeon theme or kind of area), `look` (a lighting look: weather, time of day, mood), `light` (a light fixture) |
 | `sounds[].variations[]` | `file`, `seconds`, `samples`, `loudness`, `peakDb`, `centreHz`; loops: `loopStart`, `loopEnd` (samples; the whole file) |
 
