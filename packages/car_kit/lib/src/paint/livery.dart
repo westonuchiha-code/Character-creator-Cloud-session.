@@ -15,6 +15,7 @@ import 'finish.dart';
 import 'lettering.dart';
 import 'manga.dart';
 import 'page.dart';
+import 'paint_jobs.dart';
 import 'patterns.dart';
 import 'service_crests.dart';
 import 'stickers.dart';
@@ -119,10 +120,127 @@ enum Livery {
     'Ink outlines and hatching, the tail in one spot colour that breaks '
         'up into dots toward the nose',
     2,
+  ),
+  // The show paint jobs (paint_jobs.dart): whole-car custom paintwork,
+  // every shade mixed from the livery's three colours.
+  monsterFace(
+    'Monster face',
+    'A roaring mouth of crooked teeth across the bumper, staring eyes '
+        'round the lamps, a furrowed brow over the bonnet. Skin, mouth, teeth',
+    3,
+  ),
+  flowingHair(
+    'Flowing hair',
+    'A face drawn in line behind the front wheel, its hair streaming back '
+        'along the side in coloured locks',
+    3,
+  ),
+  candyPanels(
+    'Lowrider panels',
+    'Borders within borders on every panel, the middles fading from deep '
+        'to bright under fine lines. Made for candy or metal flake',
+    3,
+  ),
+  webFans(
+    'Web fans',
+    'Spider-web fans in the bonnet and the roof, fish scales along the '
+        'sides, broad borders round them',
+    2,
+  ),
+  showScrolls(
+    'Show scrolls',
+    'Lined spears on the bonnet and the roof, a vine of scrolls curling '
+        'along each side',
+    2,
+  ),
+  tornOpen(
+    'Torn open',
+    'The paint torn away at the back: riveted plate under it, and in its '
+        'openings gears, pipes and coils',
+    2,
+  ),
+  folkFlowers(
+    'Folk flowers',
+    'Big daisies, leaves growing up from the sills, a dragonfly on the '
+        'nose, outlined by hand',
+    3,
+  ),
+  colourGrid(
+    'Colour grid',
+    'Blocks of white and three plain colours in a grid of black bars',
+    3,
+  ),
+  serape(
+    'Serape stripes',
+    'A striped blanket\'s colours nose to tail over the car, ending in a '
+        'sweep down the sides',
+    3,
+  ),
+  comicSunset(
+    'Comic sunset',
+    'Streaks of two colours fading into each other, the panels outlined '
+        'and ticked in brushed ink, the third colour',
+    3,
+  ),
+  boneDriver(
+    'Skeleton driver',
+    'A skeleton at the wheel painted on each door, as if the door were '
+        'clear. Bones, seat, ink',
+    3,
+  ),
+  koiWaves(
+    'Koi and waves',
+    'Koi leaping through clawed waves that climb to the tail. Fish, sea, '
+        'foam',
+    3,
+  ),
+  pixels(
+    'Pixels',
+    'The whole car in squares drifting from colour to colour',
+    3,
+  ),
+  lineScallops(
+    'Line scallops',
+    'Bold lines laid inside each panel, a deep U within them, long thin '
+        'darts between',
+    2,
+  ),
+  streetShapes(
+    'Street shapes',
+    'Clouds, drips, blocks, arrows and checks crowded together in one '
+        'thick black line. No words',
+    3,
+  ),
+  flameLicks(
+    'Flame licks',
+    'Long licks of flame curling back from the nose, the wheels and the '
+        'screen, lined in the second colour',
+    2,
+  ),
+  colourBands(
+    'Colour bands',
+    'Broad bands right round the car from nose to tail, each its own '
+        'colour',
+    3,
+  ),
+  neonGeometry(
+    'Neon geometry',
+    'Leaning bars, frames, triangles, dots and checks in bright colours. '
+        'Boldest on a black car',
+    3,
+  ),
+  galaxy(
+    'Galaxy',
+    'Clouds of coloured gas and light from end to end, thick with stars. '
+        'Deep, bright, light',
+    3,
   );
 
   /// One of the manga liveries (manga.dart).
   bool get manga => index >= mangaInk.index && index <= mangaSpot.index;
+
+  /// One of the show paint jobs (paint_jobs.dart).
+  bool get job => index >= monsterFace.index;
 
   const Livery(this.label, this.note, this.colours);
   final String label, note;
@@ -433,6 +551,7 @@ class LiveryFrame {
     required this.crease,
     required this.stripTop,
     required this.sill,
+    this.lamp,
   });
   final CarBody body;
   final PaintFrame frame;
@@ -440,6 +559,10 @@ class LiveryFrame {
   /// The line along the side at the bumpers' tops; the top of the strip
   /// (or the line) that runs along it; the sill's top under the doors.
   final double crease, stripTop, sill;
+
+  /// The headlamp's socket on the right: out from the middle, up from
+  /// the ground.
+  final ({double z0, double z1, double y0, double y1})? lamp;
 
   double get length => frame.length;
   double get w2 => frame.halfWidth;
@@ -501,7 +624,8 @@ class LiveryPaint {
   LiveryPaint(this.spec, this.f)
     : _coats = [for (final c in spec.colors) Coat(spec.finish, c)],
       pattern = PatternPaint(spec.pattern, f, spec.patternColors, spec.finish),
-      wrap = WrapPaint(spec.wrap, f, spec.wrapColors);
+      wrap = WrapPaint(spec.wrap, f, spec.wrapColors),
+      job = spec.livery.job ? PaintJob(spec.livery, f, spec.colors) : null;
   final LiverySpec spec;
   final LiveryFrame f;
   final List<Coat> _coats;
@@ -512,6 +636,10 @@ class LiveryPaint {
   /// The itasha wrap's backdrop: vinyl over the livery and the paint.
   final WrapPaint wrap;
 
+  /// The show paint job, when the livery is one, and its shades' coats.
+  final PaintJob? job;
+  final _shades = <int, Coat>{};
+
   bool get isNone => spec.livery == Livery.none;
 
   /// The coat over the point [s] back, [h] up, [z] out on [face]
@@ -519,7 +647,11 @@ class LiveryPaint {
   /// fade's dither.)
   Coat? coat(PanelFace face, double s, double h, double z, int x, int y) {
     if (wrap.coat(face, s, h, z, x, y) case final c?) return c;
-    if (!isNone) {
+    if (job != null) {
+      if (job!.at(face, s, h, z) case (_, final c)) {
+        return _shades[c] ??= Coat(spec.finish, c);
+      }
+    } else if (!isNone) {
       final k = channel(face, s, h, z, x, y);
       if (k != 0) return _coats[k - 1];
     }
@@ -536,6 +668,7 @@ class LiveryPaint {
     final clear = f.stripTop;
     final fa = f.body.frontAxleS, ra = f.body.rearAxleS;
     final arch = f.body.archRadius;
+    if (job != null) return job!.at(face, s, h, z)?.$1 ?? 0;
     if (spec.livery.manga) return mangaChannel(spec.livery, f, face, s, h, z);
     switch (spec.livery) {
       case Livery.none:
@@ -544,6 +677,26 @@ class LiveryPaint {
       case Livery.mangaSpeed:
       case Livery.mangaBurst:
       case Livery.mangaSpot:
+      // (Painted by [job].)
+      case Livery.monsterFace:
+      case Livery.flowingHair:
+      case Livery.candyPanels:
+      case Livery.webFans:
+      case Livery.showScrolls:
+      case Livery.tornOpen:
+      case Livery.folkFlowers:
+      case Livery.colourGrid:
+      case Livery.serape:
+      case Livery.comicSunset:
+      case Livery.boneDriver:
+      case Livery.koiWaves:
+      case Livery.pixels:
+      case Livery.lineScallops:
+      case Livery.streetShapes:
+      case Livery.flameLicks:
+      case Livery.colourBands:
+      case Livery.neonGeometry:
+      case Livery.galaxy:
         return 0;
       case Livery.twinStripes:
         if (side) return 0;
