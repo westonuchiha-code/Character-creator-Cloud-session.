@@ -5393,6 +5393,12 @@ Nothing stands within 7.5 m of the middle of the huge enemy's spot
 (buildings 6.5 m), nor on the vehicle's ground. Checked by
 `packages/room_kit/test/battle_places_test.dart`, the .glb read back.
 
+The ready-made **Beach town** (`beachTownSample`: the Lakeside edge of
+town, its lake a beach: `shore: phSandWhite`, `beach: 5`, `wet: 1`,
+`foam: true`) and **Snowy mountain town** (`snowTownSample`: `snow:
+0.7`, a frozen pond, `backdrop: mountains`) are in `roomSamples` and
+`packages/room_kit/samples/` like the rest, and export the same way.
+
 The ready-made **Lakeside edge of town** (`townEdgeSample`,
 `samples/lakeside_edge_of_town.room.json`) puts the outdoor pieces together:
 a sculpted, painted terrain, a town street, five buildings of different
@@ -5856,10 +5862,15 @@ a curve. In the .glb they are one node, **`pole_wires`** (`extras`:
 collision. A room without `wires` has neither.
 
 **`backdrop`**: a far backdrop round the area, so a road never runs out
-into empty sky: `hills` (two rows of low green hills), `woodedHills`
-(wooded ridges, their tops jagged with trees), `mountains` (wooded
-foothills under far rocky peaks), `skyline` (a town's roofs and a city's
-towers, windows lit at night) or `harbour` (water out to sheds, tanks,
+into empty sky: `hills` (two rows of low green hills, eighteen far
+houses round them: two or three windows each, lit at night, each about
+half a degree across from the area's middle, the hill's own colour by
+day), `woodedHills` (wooded ridges, their tops jagged with trees,
+twelve far houses), `mountains` (wooded
+foothills under far rocky peaks), `skyline` (a town's roofs at their own size just
+past the area's edge, and behind them a far city drawn small, as far
+things are: its tallest towers about 17 degrees over the horizon from
+the area's middle; windows lit at night) or `harbour` (water out to sheds, tanks,
 ships, cranes and chimneys, a city behind; beacons and windows lit at
 night). In the .glb: one node **`area_backdrop`** (material `backdrop`:
 unlit, double-sided, its haze in its vertex colours, darker under a dark
@@ -7515,10 +7526,15 @@ cloudBase (#RRGGBB), stars (0..1), sun: {turn, height, colour}, moon:
 
 - **Keeps the dome round its camera.** Each frame it puts `area_sky`
   at the camera and scales it so its dome stands inside the camera's
-  far plane: about 0.74 of the draw distance (scale = draw distance x
-  0.74 / `radius`), so the stars, sun and moon, a little past the dome,
-  still draw. The Room Creator does exactly that: `RoomView.skyAt(eye,
-  drawDistance)` (`skyDomeFar` = 0.74). It draws the sky first.
+  far plane: 0.9 of the draw distance (scale = draw distance x 0.9 /
+  `radius`), so the stars, sun and moon, a little past the dome (up to
+  1.053 of it), still draw, and the sky stands behind everything else
+  the view draws. The Room Creator does exactly that:
+  `RoomView.skyAt(eye, drawDistance)` (`skyDomeFar` = 0.9), at any draw
+  distance. It draws the sky first. Each sky part's node carries
+  `extras.layer` -4 and `extras.depthBias` 0.04: engine3d's loader
+  gives both to the mesh it draws, so the part is drawn under
+  everything but at its own distance.
 - **Blends times** like the rest of the area: mix two times' files'
   `COLOR_0`, and turn `sky_sun` and `sky_moon` between the times'
   `turn` and `height` (`skyThings.times`).

@@ -37,8 +37,10 @@ double skyRadius(RoomDesign d) => areaBackdropRadii(d).$2 + 40;
 
 /// How far out a view keeps the sky's dome, of how far it draws: the
 /// stars, the sun and the moon stand a little past it (behind the
-/// clouds), their glow's rim farther still.
-const skyDomeFar = 0.74;
+/// clouds), their glow's rim farthest (1.053 of the dome), all still
+/// inside the view. As far out as that allows, so the sky stands
+/// behind everything the view draws.
+const skyDomeFar = 0.9;
 
 /// The sun's and the moon's size (degrees across, half), and how far
 /// their glow reaches.

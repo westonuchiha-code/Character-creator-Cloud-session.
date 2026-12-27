@@ -2403,18 +2403,22 @@ its `.glb` (see EXPORTS.md, "Outdoor terrain").
   moon stand change), so a game can blend times and hide the clouds,
   sun, moon or stars for its weather (EXPORTS.md, "The sky").
 - **Far backdrops.** Every ready-made outdoor area has a far backdrop
-  behind it: hills (Back yard, Lakeside edge of town, Road network),
-  wooded hills (Meadow hollow, Track kit circuit), a city skyline
-  (Interchange, Town streets), mountains (Cedar pass) or a harbour (The
-  works). Far buildings have a shaded side, ridges have lit and shaded
+  behind it: hills (Back yard, Lakeside edge of town, Beach town, Road
+  network), wooded hills (Meadow hollow, Track kit circuit), a city
+  skyline (Interchange, Town streets), mountains (Cedar pass, Snowy
+  mountain town) or a harbour (The works). Far peaks stand as high in
+  the sky round a small area as round a big one, and under snow the
+  land past the area's edge is white too. A skyline's city stands small and far behind the town's own
+  roofs, not over the streets. Far buildings have a shaded side, ridges have lit and shaded
   slopes, and far things fade toward blue. The mountains' peaks are
   shaped mountains: a lit face and a shaded face meeting at a ridge,
   snow over the tops down to a ragged line (further down, and the rock
   dusted white, when the area is under snow). The rows always draw in
   the right order, far ones behind near ones and windows on their
   walls, from the ground and from high up. At night the
-  windows of the skyline and the harbour and a few houses on the hills
-  light up. It is the
+  windows of the skyline and the harbour light up, and so do far houses
+  on the hills: two or three windows each, big enough to see as points
+  of light, some in every view. It is the
   same shape at every time of day, only its colours change, so a game
   blends it with the rest (EXPORTS.md, "Forest and industrial areas").
 
@@ -2459,6 +2463,14 @@ room for a parked vehicle, and its own camera.
 The huge enemy's spot and the vehicle's place come with these set-ups and
 are saved and exported with them; the Battle page moves only the party,
 the enemies and the camera.
+
+**Ready-made outdoor areas: Beach town and Snowy mountain town.** Also
+in Load > Ready-made. Beach town is the Lakeside edge of town with its
+lake made a beach: a flat white sand shore 5 m wide, wet sand at the
+waterline and surf foam. Snowy mountain town is a 35 m × 35 m town under
+snow: a slushy street, a log cabin, a house and an inn, pine hills
+behind under far peaks, a frozen pond, snowmen, a sled, firewood and
+string lights. Both export like every area, with every time of day.
 
 **Ready-made outdoor area: Lakeside edge of town.** Also in Load >
 Ready-made: 50 m × 50 m where a small town meets the wild. A town street
