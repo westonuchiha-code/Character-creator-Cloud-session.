@@ -5097,7 +5097,13 @@ A chooses, B closes):
   can be None), and under each piece its **colours**: ready-made sets
   first (Lime and violet, Tangerine and teal, Night bus...), then a row for
   every colour of its own (the tee: main, stripes, long sleeves, sleeve
-  print). **Outfit as it comes** puts everything back. The rest
+  print). **Bottoms** has 43 more pairs beside the first ones: jeans
+  (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
+  pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
+  flares, cargos, track trousers, capris, leggings and shorts, each with its
+  own colours, stitching, buttons or metal to change. The low ones show the
+  waist under a cropped top; the high ones come up over it. **Outfit as it
+  comes** puts everything back. The rest
   of this entry is the earlier detailed body only (a character saved
   before the low-poly look loads as it was, with these): one row per place, each stepping through None and the
   realistic style's own pieces, painted in its look and made on the body's own

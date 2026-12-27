@@ -7,6 +7,7 @@
 // `ps2_wear_paint.dart`). A new garment is one of each and a line here.
 import '../parts.dart';
 import 'body_spec.dart';
+import 'low_trousers.dart';
 import 'ps2_paint.dart';
 import 'ps2_shape.dart';
 
@@ -307,6 +308,7 @@ final lowParts = <LowPart>[
     names: const {ColorChannel.bottomTrim: 'Cuffs'},
     colorways: _denims,
   ),
+  ...lowTrousers,
   // ------------------------------------------------------------ shoes
   LowPart(
     id: 'low_shoe_skate',

@@ -25,6 +25,7 @@ import 'low_parts.dart';
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
 part 'ps2_hands.dart';
+part 'ps2_trousers.dart';
 
 /// A piece of the picture (texels of a [PAtlas.size] picture).
 class PRect {

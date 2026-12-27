@@ -14,6 +14,7 @@ import 'face_paint.dart';
 import 'body_shape.dart' show RForm;
 import 'ps2_shape.dart';
 
+part 'ps2_trouser_paint.dart';
 part 'ps2_wear_paint.dart';
 
 typedef _Rgb = (double, double, double);
@@ -271,7 +272,9 @@ class _Ps2Painter {
 
   // The jeans' top: the waistband, belt, fly, pockets ([top]: the
   // waistband's upper edge).
-  _Rgb jeansHips(_At p, double top, {required bool belt}) {
+  _Rgb jeansHips(_At p, double under, {required bool belt}) {
+    final top = under + m.bottom.rise;
+    if (jeans._look case final look?) return trouserHips(look, p, top);
     final d = top - p.y;
     final front = p.nz > 0;
     final ax = p.x.abs();
@@ -541,7 +544,7 @@ class _Ps2Painter {
     final front = p.nz > 0;
     final ax = p.x.abs();
     var l = lit(p);
-    final top = hp - 0.012;
+    final top = hp - 0.012; // (of low jeans: `jeansHips`)
     final hemRow = m.marks['hem']! + 0.0, jeans = m.marks['jeans']! + 0.0;
     if (p.row >= jeans) return jeansHips(p, top, belt: true);
     if (p.row >= jeans - 0.5) return _mul(skinLit(l), 0.6);

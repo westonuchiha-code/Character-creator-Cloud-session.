@@ -241,27 +241,39 @@ extension _Ps2Garments on Ps2Model {
               ? 0.007 * rBell(p.$2 - hp - 0.045, 0.07) * rBell(p.$1, 0.09)
               : 0),
     );
+    // (High-waisted trousers come up over it, the rows above them closer.)
+    final rise = bottom.rise, belt = hp - 0.004 + rise;
+    double lift(double y) =>
+        belt + (y - hp + 0.004) * (sp + 0.052 - belt) / (sp + 0.056 - hp);
     for (final y in [
       sp + 0.052,
       sp + 0.01,
       sp - 0.022,
       (sp + hp) / 2 - 0.005,
       hp + 0.022,
-    ]) {
+    ].map((y) => rise == 0 ? y : lift(y))) {
       row(y, (deg) => hip(_seat(_skin(deg, y, 0))));
     }
     row(
-      hp - 0.004,
-      (deg) => hip(_seat(_skin(Ps2Model._seatDeg(deg), hp - 0.004, 0))),
+      belt,
+      (deg) => hip(_seat(_skin(Ps2Model._seatDeg(deg), belt, 0))),
       mark: 'waist',
     );
     // (The jeans' top stands a little off the hip.)
     row(
-      hp - 0.012,
-      (deg) => hip(_seat(_skin(Ps2Model._seatDeg(deg), hp - 0.012, 0.01))),
-      weight: (_) => {FJ.hips: 1},
+      belt - 0.008,
+      (deg) => hip(_seat(_skin(Ps2Model._seatDeg(deg), belt - 0.008, 0.01))),
+      weight: rise == 0 ? (_) => {FJ.hips: 1} : null,
       mark: 'jeans',
     );
+    if (rise > 0) {
+      row(
+        hp - 0.004 + rise * 0.3,
+        (deg) => hip(
+          _seat(_skin(Ps2Model._seatDeg(deg), hp - 0.004 + rise * 0.3, 0.009)),
+        ),
+      );
+    }
     // (Towards the thighs the hips fill out at their corners, front and
     // back, to where the two thighs are: an oval there is thinner than
     // the legs under it and leaves a step in the outline.)
@@ -937,7 +949,15 @@ class LowTopCut extends LowCut {
 }
 
 class LowBottomCut extends LowCut {
-  const LowBottomCut._(this.legs, {this.loose = true});
+  const LowBottomCut._(this.legs, {this.loose = true}) : rise = 0, shape = null;
+
+  /// A pair of `ps2_trousers.dart`'s: its [shape], and how much higher
+  /// than low jeans its waist is ([rise], metres).
+  LowBottomCut(LowLegs cut, {this.loose = true, this.rise = 0})
+    : shape = cut,
+      legs = ((m, ring) => m._cutLegs(ring, cut));
+  final double rise;
+  final LowLegs? shape;
   final void Function(Ps2Model m, _LegRing ring) legs;
   final bool loose;
 

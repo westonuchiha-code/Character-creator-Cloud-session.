@@ -102,7 +102,11 @@ void main() {
     for (final p in lowParts) {
       final base = RealisticDesign(
         outfit: ROutfit.stripedTee,
-        clothes: {p.slot.name: p.id},
+        // (A bottom's button and cord are seen under a cropped top.)
+        clothes: {
+          if (p.slot == PartSlot.bottom) 'top': 'low_tank_crop',
+          p.slot.name: p.id,
+        },
       );
       Uint8List painted(RealisticDesign d) =>
           Ps2Picture.of(RealisticBody.build(d).ps2!, d.face, size: 128).rgba;

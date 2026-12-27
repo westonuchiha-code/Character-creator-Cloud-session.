@@ -31,14 +31,19 @@ double _lowest(Node model) {
 }
 
 void main() {
-  for (final (sex, wears) in [
+  for (final (sex, wears, bottom) in [
     for (final sex in RealisticSex.values) ...[
-      (sex, ROutfit.of(sex)),
-      (sex, ROutfit.stripedTee),
+      (sex, ROutfit.of(sex), null),
+      (sex, ROutfit.stripedTee, null),
+      // (The hems that lie lowest and widest, and a gathered one.)
+      (sex, ROutfit.stripedTee, 'low_jeans_puddle'),
+      (sex, ROutfit.stripedTee, 'low_jeans_barrel'),
+      (sex, ROutfit.stripedTee, 'low_jeans_seventies'),
+      (sex, ROutfit.stripedTee, 'low_jeans_balloon'),
     ],
   ]) {
     test(
-      '${sex.label}, ${wears.label}: no move goes through the floor',
+      '${sex.label}, ${bottom ?? wears.label}: no move goes through the floor',
       timeout: const Timeout(Duration(minutes: 5)),
       () async {
         final all = realisticMoveIds(all: true);
@@ -46,7 +51,11 @@ void main() {
           expect(all, contains(id));
         }
         final glb = realisticGlbJob((
-          RealisticDesign(sex: sex, outfit: wears).toJson(),
+          RealisticDesign(
+            sex: sex,
+            outfit: wears,
+            clothes: {'bottom': ?bottom},
+          ).toJson(),
           _moves,
           false,
           64,
