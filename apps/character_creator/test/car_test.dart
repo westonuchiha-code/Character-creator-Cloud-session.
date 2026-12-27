@@ -427,6 +427,28 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the Livery page puts a paint job on ready dressed', (
+    tester,
+  ) async {
+    TextureCache.instance.enabled = false;
+    addTearDown(() => TextureCache.instance.enabled = true);
+    await _pump(tester, cat: _cat('livery'));
+    final car = tester.state<CarHomeState>(find.byType(CarHome));
+    car.setInputMode(InputMode.pad);
+    ChoiceRow row() =>
+        car.panelNav.rows().firstWhere((r) => rowKey(r) == 'looks:paint')
+            as ChoiceRow;
+    expect(row().choices.length, paintJobLooks.length);
+    row().choices.last.pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(Livery.of(car.ctl.design), Livery.galaxy);
+    expect(
+      car.ctl.design.colors['livery1'],
+      paintJobLooks.last.colors['livery1'],
+    );
+    expect(row().at, paintJobLooks.length - 1);
+  });
+
   testWidgets('the Taxi & patrol pages: looks, lamps, the flash preview', (
     tester,
   ) async {

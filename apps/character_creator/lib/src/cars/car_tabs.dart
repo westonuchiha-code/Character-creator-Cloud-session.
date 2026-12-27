@@ -468,6 +468,7 @@ final List<CarCategory> carCategories = [
         'side',
         (c) => [
           ?_slot(c, 'livery', 'full'),
+          _looks(c, 'Paint jobs', paintJobLooks, 'looks:paint'),
           ..._colours(c, const ['livery1', 'livery2', 'livery3']),
           ?_slot(c, 'number', 'side'),
           _text(c, CarTexts.number),
@@ -853,7 +854,8 @@ List<PageRow> _colourway(CarCtx ctx) => [
   ..._colours(ctx, const ['paint', 'paint2']),
 ];
 
-/// Ready-made looks ([taxiLooks], [patrolLooks]): each a colourway with
+/// Ready-made looks ([taxiLooks], [patrolLooks], [paintJobLooks]): each a
+/// colourway with
 /// the parts that make it, repaired for the body (a part that does not
 /// fit it is left off).
 ChoiceRow _looks(
