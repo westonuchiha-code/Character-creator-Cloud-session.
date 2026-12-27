@@ -568,7 +568,10 @@ straight, the fist below the mouth, the arm and the wand kept out of the
 body and the face on every body size; the hand comes up to the lips and
 away again along the wand's own length. A big wand leans out of the hand,
 clear of the sleeve, a very long one is held further up its body, and in
-every move the wrist and the arm give it the room it needs. An exported
+every move the wrist and the arm give it the room it needs. In the battle
+stance the arm keeps its pose (a big wand is held further out), and the
+wrist stands the wand up, clear of the neck and the sleeve, turning
+slowly before the arm goes up and after it is down. An exported
 character with a wand stands with that arm out just far enough for the
 wand to hang clear of the hip and the leg, before any move is played. For
 the summon the wand comes down after the draw and the cloud is blown straight
@@ -830,6 +833,12 @@ Then one category per part:
   - **End**: Plain tip, Hanging loop, Spike, Cap, Tassel.
   - **Face** (on the ferrule): None, Googly eyes, Sleepy eyes, Button
     eyes and nose. **Charm**: None, Bead charm, Wrist cord, Flower.
+    An eye is a whole disc on every ferrule and at every head size. With a
+    face on, the preview can take up to about half a second longer to
+    appear: with **Graphics: Gentle** (Settings), or on the **Clear quill**
+    ferrule with either setting, the Creator first works out which piece
+    shows in front of which. It does so in the background; exporting never
+    waits for it.
   - Colours: Main is the bristles' hair, Jewel the paint, Second the
     second paint and the accents (tape, cord, tassel), Metal the ferrule
     and fittings, Wrap the handle.
@@ -3974,7 +3983,9 @@ which hands it is posed for: a fist while it holds a potion bottle, the
 cup in a vape wand's clips. A wand lies right inside the cup, from a slim
 pen to a big box, in the Creator, in every clip and in a game. The small ball the stage puts at each wrist
 (so a bent wrist has no hard kink) is in the `.glb` too, on the fore arm,
-in the skin or sleeve colour, exactly where the stage draws it.
+in the skin or sleeve colour, exactly where the stage draws it. On small
+hands in thick sleeves it is no thicker than the hand, so a wand in the
+palm does not touch it.
 
 **All loadouts in .glb** on the Save menu (also in Settings, off by
 default) adds, besides the clips for what the character carries, every

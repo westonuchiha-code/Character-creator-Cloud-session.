@@ -1172,6 +1172,9 @@ const wristDepthBias = -0.01;
 /// what the end of the fore arm wears (skin, or the sleeve that reaches
 /// the wrist): its colour is that of the arm's last ring, and it is a
 /// little thinner than that ring, so a cuff or a sleeve sits over it.
+/// Past the end of an arm much thicker than its hand (a child's sleeve) it
+/// is no thicker than the hand, so what lies in the palm lies clear of it
+/// ([wristBallFit]).
 /// It turns with the fore arm (the hand bends about its middle).
 class FacetWristBall {
   const FacetWristBall(this.side, this.mesh, this.part);
@@ -1186,6 +1189,15 @@ class FacetWristBall {
 
   /// The part whose look it wears: 'body' (skin), 'outer' or 'under'.
   final String part;
+}
+
+/// How far (0 to 1) a wrist ball is made for the hand past the end of the
+/// arm, for an arm [arm] thick there (its radius) and a hand [handW] wide:
+/// 0 up to an arm a quarter wider than the wrist of the hand (the ball is
+/// round), 1 from half as wide again.
+double wristBallFit(double arm, double handW) {
+  final x = ((arm / (handW * 0.31) - 1.25) / 0.25).clamp(0.0, 1.0);
+  return x * x * (3 - 2 * x);
 }
 
 /// [FacetModel.wristBalls]' ball at [side]; null when the arm has no
@@ -1227,21 +1239,25 @@ FacetWristBall? _wristBall(FacetModel model, String side) {
   }
   if (part == null || radius <= 0) return null;
   // Six round, three rings: a ball of 24 facets, a touch flattened
-  // front to back as a wrist is.
+  // front to back as a wrist is. Below the end of the arm, a hand much
+  // smaller than the arm has a small ball: as thick as the hand is.
   final r = radius * 0.86;
+  final fit = wristBallFit(radius, model.spec.handW);
+  final low = r + (math.min(r, model.spec.handW * 0.216) - r) * fit;
   final b = MeshBuilder();
   final colours = <int>[];
   const around = 6;
+  final wide = math.sqrt(3) / 2;
   final rows = [
-    (1.0, 0.0),
-    (0.5, math.sqrt(3) / 2),
-    (-0.5, math.sqrt(3) / 2),
-    (-1.0, 0.0),
+    (r, 0.0),
+    (r * (0.5 + 0.25 * fit), wide * r),
+    (low * -0.5, wide * low),
+    (-low, 0.0),
   ];
   Vector3 point(int row, int k) {
     final (y, w) = rows[row];
     final a = (k + (row.isOdd ? 0.5 : 0)) * 2 * math.pi / around;
-    return Vector3(math.cos(a) * w * r, y * r, math.sin(a) * w * r * 0.85);
+    return Vector3(math.cos(a) * w, y, math.sin(a) * w * 0.85);
   }
 
   void face(Vector3 p0, Vector3 p1, Vector3 p2) {

@@ -413,6 +413,7 @@ class WeaponModel {
     required this.settles,
     this.clear = const [],
     this.pieces = const [],
+    this.slid = 0,
     Uint16List? trianglePieces,
   }) : trianglePieces = trianglePieces ?? Uint16List(0);
   final WeaponType type;
@@ -439,6 +440,10 @@ class WeaponModel {
   /// triangles: what the fit checks measure.
   final List<WeaponPiece> pieces;
   final Uint16List trianglePieces;
+
+  /// How much further up its body a very long vape wand is held (metres):
+  /// its mouthpiece is that much nearer the hand than the wand is long.
+  final double slid;
 }
 
 /// One piece of a built weapon ([WeaponModel.pieces]): the slot of the
@@ -495,6 +500,7 @@ WeaponModel _buildModel(WeaponType type, WeaponDesign n) {
     clear: b.clearRanges,
     pieces: List.unmodifiable(b.pieces),
     trianglePieces: b.trianglePieces,
+    slid: b.slid,
   );
 }
 

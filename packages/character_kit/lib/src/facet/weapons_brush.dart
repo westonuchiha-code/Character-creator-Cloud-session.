@@ -1329,6 +1329,9 @@ final _brQuill =
     );
   }
 
+  if (p.face.id != 'none') {
+    b.settle({WeaponSlot.brushFace, WeaponSlot.ferrule}, WeaponSlot.brushFace);
+  }
   final teeth = p.def.teeth;
   return (
     (x, y, c) => y > (_brHeadLo + _brCarveHi) / 2
@@ -1757,6 +1760,28 @@ List<_BrRing> _ferruleRings(_BrushPlan p, double rTop) {
   return rings;
 }
 
+/// A clear ferrule's wires, each its rings.
+List<List<_BrRing>> _wireRings(_BrushPlan p, double rTop) {
+  final n = p.fo.i('bands').clamp(1, 4);
+  return [
+    for (var i = 0; i < n; i++)
+      [
+        for (final (du, k) in const [
+          (-0.035, 1.14),
+          (-0.02, _quillWire),
+          (0.02, _quillWire),
+          (0.035, 1.14),
+        ])
+          _ferruleRing(
+            p,
+            rTop,
+            0.25 + 0.5 * (n == 1 ? 0.5 : i / (n - 1)) + du,
+            k,
+          ),
+      ],
+  ];
+}
+
 /// The ferrule: from the handle's last ring to the bristles' root, round
 /// to the root's own section.
 void _brushFerrule(
@@ -1767,9 +1792,7 @@ void _brushFerrule(
   bool clear,
 ) {
   final id = p.ferrule.id;
-  final bands = p.fo.i('bands');
   final prof = _ferruleProfile(p);
-  _BrRing at(double u, double k) => _ferruleRing(p, rTop, u, k);
   final rings = _ferruleRings(p, rTop);
   _brLoft(
     b,
@@ -1805,25 +1828,12 @@ void _brushFerrule(
         paintV: const [_brHeadLo + 0.02, _brHeadLo + 0.05, _brHeadLo + 0.08],
       );
     });
-    final n = bands.clamp(1, 4);
-    for (var i = 0; i < n; i++) {
-      final u = 0.25 + 0.5 * (n == 1 ? 0.5 : i / (n - 1));
+    for (final wire in _wireRings(p, rTop)) {
       b.tagged(
         WeaponSlot.ferrule,
         role: 'wire',
         lift: (null, 0.012),
-        () => _brLoft(
-          b,
-          [
-            at(u - 0.035, 1.14),
-            at(u - 0.02, _quillWire),
-            at(u + 0.02, _quillWire),
-            at(u + 0.035, 1.14),
-          ],
-          _second,
-          sides: sides,
-          tone: 0.25,
-        ),
+        () => _brLoft(b, wire, _second, sides: sides, tone: 0.25),
       );
     }
   }
@@ -2074,8 +2084,11 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
   final fat = _ferruleFat(p, u, r / p.ferruleLen);
   final wx = mx * (fat + 0.02), wy = my * (fat + 0.02);
   // (On a fatter ferrule an eye's sides go as deep as on a crimped one:
-  // where the ferrule narrows under it, no gap shows.)
-  final foot = -math.min(mx, my) * (fat - 1.14);
+  // where the ferrule narrows under it, no gap shows. A hair further on a
+  // solid one, so that no line of light shows under the eye.)
+  final foot =
+      -math.min(mx, my) * (fat - 1.14) -
+      (p.ferrule.id == 'clear' ? 0 : r * 0.08);
   // What an eye stands over: the ferrule, whose corners reach out past
   // that round section (a flat head's most), and the handle's end under a
   // big eye.
@@ -2104,7 +2117,84 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
         rr * math.sin((i + 0.5) * 2 * math.pi / n),
       ),
   ];
+  final glass =
+      p.ferrule.id == 'clear' && b.pieces.any((q) => q.role == 'core');
+  // The ferrule's skin, and a clear one's wires round it.
   final skin = [for (final ring in _ferruleRings(p, rTop)) ring.points(8)];
+  final wires = [
+    if (glass)
+      for (final wire in _wireRings(p, rTop))
+        [for (final ring in wire) ring.points(8)],
+  ];
+  double? skinAt(Vector3 q, Vector3 n, {bool wired = false}) {
+    double? best;
+    for (final skin in [skin, if (wired) ...wires]) {
+      final d = _skinAt(skin, q, n);
+      if (d != null && (best == null || d > best)) best = d;
+    }
+    return best;
+  }
+
+  // The foot of a wall standing on the ferrule from [from] to [to], along
+  // [n]: it follows the skin, a corner more wherever that leaves the line
+  // between two (not a wire, which runs in at one side and out at the
+  // other). Where the skin is below [deepest], or there is none, the wall
+  // ends at [foot] (and true): the two the same, or it would jump from one
+  // to the other, a notch in an eye's side. A bump of the skin past the
+  // wall's [top] leaves it next to no height there.
+  List<(Vector3, bool)> feetOf(
+    Vector3 from,
+    Vector3 to,
+    Vector3 n,
+    double deepest,
+    double foot,
+    double top,
+  ) {
+    const steps = 16;
+    Vector3 along(int q) => from + (to - from) * (q / steps);
+    final depth = [
+      for (var q = 0; q <= steps; q++)
+        switch (skinAt(along(q), n)) {
+          final d? when d > deepest => math.min(d, top - 0.0002),
+          _ => foot,
+        },
+    ];
+    final cuts = [0, steps];
+    while (cuts.length < 5) {
+      var worst = 0.0008, where = -1;
+      for (var c = 0; c + 1 < cuts.length; c++) {
+        final f0 = cuts[c], f1 = cuts[c + 1];
+        for (var q = f0 + 1; q < f1; q++) {
+          final line =
+              depth[f0] + (depth[f1] - depth[f0]) * (q - f0) / (f1 - f0);
+          final off = (depth[q] - line).abs();
+          if (off > worst) {
+            worst = off;
+            where = q;
+          }
+        }
+      }
+      if (where < 0) break;
+      cuts
+        ..add(where)
+        ..sort();
+    }
+    return [for (final q in cuts) (along(q) + n * depth[q], depth[q] == foot)];
+  }
+
+  b.cutNear(
+    WeaponSlot.ferrule,
+    [
+      for (final s in const [-1.0, 1.0]) Vector3(on(s * ey).$1, s * ey, z),
+    ],
+    r * (glass ? 1.6 : 1.4),
+    r * (glass ? 1.3 : 1.4),
+    lift: (role) => switch (role) {
+      'core' => null,
+      'wire' => 0.012,
+      _ => 0,
+    },
+  );
   for (final s in const [-1.0, 1.0]) {
     final (x, n) = on(s * ey);
     final t = Vector3(-n.y, n.x, 0);
@@ -2124,82 +2214,76 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
     // An eye's own body: its sides down to the ferrule's skin and no
     // deeper (what ran on inside the ferrule would sort through it), closed
     // underneath where it reaches out past the ferrule.
-    void body(List<(double, double)> poly, double top, int slot, double tone) {
-      final deep = [
-        for (final (a, bb) in poly) _skinAt(skin, at(a, bb, 0), n) ?? foot - 1,
-      ];
-      final low = [...deep];
-      for (var i = 0; i < poly.length; i++) {
-        final j = (i + 1) % poly.length;
-        final (a0, b0) = poly[i];
-        final (a1, b1) = poly[j];
-        // (Between two corners the skin may dip below the line from one to
-        // the other: both go that much deeper.)
-        var dip = 0.0;
-        for (var q = 1; q < 6; q++) {
-          final f = q / 6;
-          final d = _skinAt(
-            skin,
-            at(a0 + (a1 - a0) * f, b0 + (b1 - b0) * f, 0),
-            n,
-          );
-          if (d == null) continue;
-          dip = math.max(dip, deep[i] + (deep[j] - deep[i]) * f - d);
-        }
-        low[i] = math.min(low[i], deep[i] - dip);
-        low[j] = math.min(low[j], deep[j] - dip);
-      }
-      // (Where the skin is far below, or none, the eye reaches out past the
-      // ferrule: it ends at its foot there.)
-      var past = false;
-      for (var i = 0; i < low.length; i++) {
-        low[i] -= 0.0003;
-        if (low[i] < foot - 0.002) {
-          low[i] = foot;
-          past = true;
-        }
-      }
+    // ([open]: how much of its top another layer hides: left out, so what is
+    // seen of it is a ring of small faces, each sorting where it is.)
+    void body(
+      List<(double, double)> poly,
+      double top,
+      int slot,
+      double tone, {
+      double open = 0,
+    }) {
+      final hangs = <Vector3>[];
       b.piece('prism', () {
         final inside = at(0, 0, top / 2);
         for (var i = 0; i < poly.length; i++) {
-          final j = (i + 1) % poly.length;
           final (a0, b0) = poly[i];
-          final (a1, b1) = poly[j];
-          // (All round it the sides sort alike, however deep each goes.)
-          b.sortAt = at((a0 + a1) / 2, (b0 + b1) / 2, (top + foot) / 2);
+          final (a1, b1) = poly[(i + 1) % poly.length];
+          final walk = feetOf(at(a0, b0, 0), at(a1, b1, 0), n, foot, foot, top);
+          final feet = [for (final (p, _) in walk) p];
+          for (final (p, free) in walk) {
+            if (free && (hangs.isEmpty || (p - hangs.last).length > 1e-6)) {
+              hangs.add(p);
+            }
+          }
+          // (One face, its top edge whole: a corner in it that the cap has
+          // not would leave a crack along the two.)
           b.face(
-            [
-              at(a0, b0, top),
-              at(a1, b1, top),
-              at(a1, b1, math.min(top, low[j])),
-              at(a0, b0, math.min(top, low[i])),
-            ],
+            [at(a0, b0, top), at(a1, b1, top), ...feet.reversed],
             slot,
+            dented: true,
+            inside: inside,
+            tone: tone,
+          );
+          if (glass || walk.any((p) => p.$2)) continue;
+          // (And its root on into the ferrule.)
+          // (Its lower edge under every corner of the foot.)
+          var down = r * 0.4;
+          final l = feet.last - feet.first;
+          final side = l - n * l.dot(n);
+          for (final p in feet) {
+            final o = p - feet.first;
+            final u = o.dot(side) / side.length2;
+            down = math.max(down, (l * u - o).dot(n) + r * 0.1);
+          }
+          b.face(
+            [...feet, feet.last - n * down, feet.first - n * down],
+            slot,
+            dented: true,
             inside: inside,
             tone: tone,
           );
         }
-        b.sortAt = null;
-        b.face(
-          [for (final (a, bb) in poly) at(a, bb, top)],
-          slot,
-          inside: inside,
-          tone: tone,
-        );
-        if (past) {
-          // (Flat, inside the ferrule but where the eye reaches past it: laid
-          // along the skin it would lie in the skin's own plane. Seen only
-          // from behind, so it sorts well back.)
+        final inner = [for (final (a, bb) in poly) (a * open, bb * open)];
+        for (var i = 0; i < (open > 0 ? poly.length : 1); i++) {
+          final j = (i + 1) % poly.length;
+          b.face(
+            [
+              for (final (a, bb)
+                  in open > 0 ? [poly[i], poly[j], inner[j], inner[i]] : poly)
+                at(a, bb, top),
+            ],
+            slot,
+            inside: at(0, 0, 0),
+            tone: tone,
+          );
+        }
+        // Underneath, only what hangs out past the ferrule: a floor under
+        // all of the eye would run through the skin.
+        if (hangs.length > 2) {
           final seat = b._seatedOn;
           b._seatedOn = null;
-          b.sortAt = at(0, 0, foot - 0.02);
-          b.face(
-            [for (final (a, bb) in poly) at(a, bb, foot)],
-            slot,
-            inside: inside,
-            tone: 0.8,
-          );
-          b.sortAt = null;
+          b.face(hangs, slot, inside: inside, tone: 0.8);
           b._seatedOn = seat;
         }
       });
@@ -2207,7 +2291,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
 
     // What the eye sorts out by, off the ferrule: the bigger the eye, the
     // further.
-    final out = Vector3(0.01, 0, 0) + n * (r * 0.82);
+    final out = n * (r * 1.5);
     void base(void Function() f) =>
         b.tagged(WeaponSlot.brushFace, lift: (out, out.length), seatedOn: n, f);
     // A layer on the eye's face [under] out along it: sorted at that
@@ -2221,6 +2305,12 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
       int steps,
       void Function() f, {
       int side = 0,
+      List<(double, double)> on = const [],
+      Set<int> open = const {},
+      int slot = 0,
+      double root = 0,
+      double drawn = 1,
+      double tone = 0.5,
     }) {
       b.sortAt =
           at(0, 0, under) +
@@ -2232,7 +2322,31 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
         role: role,
         lift: (n, 1e-9),
         seatedOn: n,
-        f,
+        () => b.piece('prism', () {
+          f();
+          b.sortAt = b.sortAt! - n * (0.0186 + root / 0.6);
+          final inside = at(
+            on.fold(0.0, (v, q) => v + q.$1) / on.length,
+            on.fold(0.0, (v, q) => v + q.$2) / on.length,
+            under,
+          );
+          for (var i = 0; i < on.length; i++) {
+            if (open.contains(i)) continue;
+            final (a0, b0) = on[i];
+            final (a1, b1) = on[(i + 1) % on.length];
+            b.face(
+              [
+                at(a0, b0, under),
+                at(a1, b1, under),
+                at(a1 * drawn, b1 * drawn, under - root),
+                at(a0 * drawn, b0 * drawn, under - root),
+              ],
+              slot,
+              inside: inside,
+              tone: tone,
+            );
+          }
+        }),
       );
       b.sortAt = null;
     }
@@ -2242,15 +2356,27 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
     if (id == 'googly') {
       // (A googly eye's rim, in the brush's accent colour; the white
       // stands on it.)
-      base(() => body(disc(r * 1.2), rim, _second, 0.4));
+      base(() => body(disc(r * 1.2), rim, _second, 0.4, open: 0.82));
       layer(
         'white',
         rim,
         1,
+        on: disc(r),
+        root: rim * 0.6,
+        // (On a tiny eye it would lie against the rim's own side: drawn in.)
+        drawn: r * 0.18 < 0.001 ? 0.7 : 1,
+        slot: 6,
+        tone: 0.2,
         () => b.prism(disc(r), rim, h, at, 6, tone: 0.2, capLo: false),
       );
     } else {
-      base(() => body(disc(r), h, 6, 0.2));
+      // (A sleepy eye has a corner at each end of its lid: the lid's own lie
+      // on them, and no crack shows between the two.)
+      final round = disc(r);
+      final eye = id == 'sleepy'
+          ? [(r, 0.0), ...round.take(4), (-r, 0.0), ...round.skip(4)]
+          : round;
+      base(() => body(eye, h, 6, 0.2));
     }
     final (pr, pa, pb) = switch (id) {
       'sleepy' => (r * 0.5, 0.0, -r * 0.2),
@@ -2267,6 +2393,10 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
       h,
       id == 'googly' ? 2 : 1,
       side: id == 'sleepy' ? -1 : 0,
+      on: seen,
+      open: cut,
+      slot: _black,
+      root: id == 'googly' ? (h - rim) * 0.2 : h * 0.6,
       () => b.prism(
         seen,
         h,
@@ -2279,13 +2409,23 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
       ),
     );
     if (id == 'sleepy') {
+      final lid = [
+        (-r, 0.0),
+        (r, 0.0),
+        (r * 0.7, r * 0.72),
+        (-r * 0.7, r * 0.72),
+      ];
       layer(
         'lid',
         h,
         1,
         side: 1,
+        on: lid,
+        slot: _metal,
+        tone: 0.45,
+        root: h * 0.2,
         () => b.prism(
-          [(-r, 0), (r, 0), (r * 0.7, r * 0.72), (-r * 0.7, r * 0.72)],
+          lid,
           h,
           h + proud * 1.4,
           at,
@@ -2302,7 +2442,42 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
       WeaponSlot.brushFace,
       role: 'nose',
       lift: (Vector3(1, 0, 0), 0.024),
-      () => b.ball(Vector3(x, 0, z - r * 1.25) + n * (r * 0.2), r * 0.36, _gem),
+      () {
+        final q = Vector3(x, 0, z - r * 1.25);
+        final d = math.max(skinAt(q, n, wired: true) ?? rTop - x, -mx * 0.8);
+        // (A cut gem to the front; from its girdle straight down to the
+        // skin, each corner to where the skin is: a ball's own back would
+        // leave a slit between the two.)
+        b._seatedOn = null;
+        final c = q + n * (d + r * 0.2), g = r * 0.36;
+        final ring = [
+          Vector3(0, g, 0),
+          Vector3(0, 0, g),
+          Vector3(0, -g, 0),
+          Vector3(0, 0, -g),
+        ];
+        b.piece('jewel', () {
+          for (var k = 0; k < 4; k++) {
+            final a = ring[k], e = ring[(k + 1) % 4];
+            final feet = [
+              for (final (p, _) in feetOf(c + a, c + e, n, -g * 2, -g, 0)) p,
+            ];
+            b.face(
+              [c + a, c + e, c + n * g],
+              _gem,
+              inside: c,
+              tone: k.isEven ? 0.1 : 0.45,
+            );
+            b.face(
+              [c + a, c + e, ...feet.reversed],
+              _gem,
+              dented: true,
+              inside: c,
+              tone: k.isEven ? 0.55 : 0.9,
+            );
+          }
+        });
+      },
     );
   }
 }
