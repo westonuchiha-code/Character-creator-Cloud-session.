@@ -116,6 +116,9 @@ void main() {
           final wrecked = src.stagePieces(part, DamageStage.wrecked.index);
           for (final p in src.groups[part]!) {
             if (p.mesh.vertexCount == 0) continue;
+            // (Under a nose of armour only the lining of the lamps' openings
+            // is left of the car's own: it stays as it is, out of sight.)
+            if (p.name == 'panel.front' && BonnetArmour.of(d).whole) continue;
             if (_moved(p, wrecked) == 0) bad.add('$why $part ${p.name}');
           }
         }
