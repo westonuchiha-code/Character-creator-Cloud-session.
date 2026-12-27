@@ -320,11 +320,17 @@ void main() {
               id,
               clip.loop ? t % clip.duration : math.min(t, clip.duration),
             );
+            // (A leap that carries it along: the camera goes with it.)
+            final cam = whole(m, yaw: moveYaw, pitch: -0.14, k: 1.3);
+            if (clip.rootOffset != null) {
+              cam.position.z +=
+                  m.joints['body']!.position.z - clip.rootPlace[2];
+            }
             s.cell(
               m,
               c,
               0,
-              whole(m, yaw: moveYaw, pitch: -0.14, k: 1.3),
+              cam,
               label: '${m.model.design.name}: ${clip.label}',
               along: (clip.rootSpeed ?? 0) * t,
             );

@@ -936,6 +936,11 @@ RatFooting _callStand(RatSpec s, double k) {
   return RatFooting(handL: front, handR: front);
 }
 
+/// The rat's own moves. Every other move it has, every four-legged monster
+/// has too (a dog, a cat), so a battle that runs one runs them all: a move
+/// added to [ratMoves] is asked of them as well, unless it is named here.
+const ratOwnMoves = {'pounce', 'scratch', 'filthShake', 'callPack'};
+
 final ratMoves = <RatMove>[
   RatMove('idle', 'Idle, sniffing (loop)', (s) => 4.0, _idle, group: 'field'),
   RatMove(

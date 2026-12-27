@@ -64,7 +64,7 @@ export 'src/mushroom/parts.dart';
 export 'src/mushroom/rig.dart';
 export 'src/mushroom/spec.dart';
 export 'src/rat/moves.dart'
-    show RatFooting, RatMove, ratMoves, ratMove, ratRoot;
+    show RatFooting, RatMove, ratMoves, ratMove, ratOwnMoves, ratRoot;
 export 'src/rat/parts.dart';
 export 'src/rat/rig.dart';
 export 'src/rat/spec.dart';

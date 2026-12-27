@@ -558,8 +558,10 @@ void petBuildChecks(Pet pet, String build) {
       for (final id in const ['walk', 'trot', 'run', 'creep']) {
         expect(m.clip(id)!.rootSpeed, greaterThan(0));
       }
-      // Every move the rat has, so a battle game runs it unchanged.
+      // Every move the rat has but its own few, so a battle game that uses
+      // the shared ones runs it unchanged.
       for (final mv in ratMoves) {
+        if (ratOwnMoves.contains(mv.id)) continue;
         expect(m.clip(mv.id), isNotNull, reason: mv.id);
       }
     }
