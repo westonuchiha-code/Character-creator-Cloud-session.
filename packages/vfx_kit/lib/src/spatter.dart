@@ -14,6 +14,8 @@ import 'render.dart';
 part 'mud_splat.dart';
 part 'paint_library.dart';
 part 'paint_splat.dart';
+part 'body_blood.dart';
+part 'shoe_print.dart';
 part 'spatter_library.dart';
 part 'spatter_scenes.dart';
 
