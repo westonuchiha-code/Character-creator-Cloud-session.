@@ -7009,6 +7009,13 @@ from the battle stance and back to it.
 | `energyChest` | `chest_core` | `attack` | 1.6 | no | gathered in a crouch, then out of the chest |
 | `energyMouth` | `mouth` | `attack` | 1.6 | no | a breath drawn in, then out of the mouth |
 
+The arms of the seven hand clips are placed for this character's own
+body, its clothes, head and size, and have a key every 1/60 s: between
+the hip and the thrust the hands go round the front of the body, so play
+the keys as they are (a few of them picked out and blended would swing a
+hand through the face). Each clip of the chain starts where the one
+before it ends, on every character, cartoon or realistic.
+
 The file's **`clipSet.energy`** lists them by origin and role, so a game
 never hard-codes a clip name (`energy_attacks.json`'s `poses` is the
 same table):
