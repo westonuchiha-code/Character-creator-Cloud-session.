@@ -145,6 +145,11 @@ behind, shoes from low down, and so on.
 - **Randomise everything** is in the Start menu (and Shift+R).
 - **Undo / Redo** are in the Start menu (and Ctrl+Z / Ctrl+Y). On a touch
   screen there is also an Undo button.
+- **Trying things on a car costs nothing** (Car Creator): when an option
+  pushes another one out (an open top takes the bubble windows with it), the
+  car remembers what you had picked. As soon as it fits again it comes back
+  by itself, unless you changed it yourself in the meantime. Loading a car or
+  shuffling the whole car starts afresh.
 
 ---
 
@@ -3189,7 +3194,13 @@ All three are saved with the area and are in its `.glb` (EXPORTS.md,
 
 ### Place
 
-The d-pad moves the cursor over the floor.
+**By touch (or mouse)**: choose a thing on the Objects or Openings page; it
+is in your hand here. Tap the floor to move it there, then **Put down**.
+**Turn** turns it, **Put away** lets go of it. With nothing in hand, tap a
+thing in the room, then **Pick up**, **Turn** or **Copy** it. Dragging still
+turns the camera. Red means it does not fit there, and a note says why.
+
+With a controller or keys, the d-pad moves the cursor over the floor.
 
 | Button | Key | What it does |
 |---|---|---|
@@ -5019,6 +5030,10 @@ off the trunk, the legs off each other and the seat on the heels, not in
 them), and it is kept separate from the Character Creator: its
 characters are saved, loaded and exported here. (In files and code it is
 still called `realistic`.)
+
+Changes show on the body as you make them; **Updating…** in the corner of the
+picture means one is on its way. The camera keeps its distance, so a taller
+body looks taller.
 
 What a character is:
 
