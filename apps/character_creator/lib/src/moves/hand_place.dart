@@ -2057,7 +2057,10 @@ void _energy(
   );
   var ahead = 0.0;
   final spine = joints['spine'];
-  if (mode == 'both' && spine != null) {
+  // (only the low-poly realistic bodies need it: on the others the arms
+  // are led round the body below, and the ball so far out would put that
+  // way through the thigh and the other hand)
+  if (mode == 'both' && spine != null && measuredClosely(root)) {
     // (each row in the frame of the joint that carries it: the chest turns
     // on the waist as the arms swing round to the hip)
     final spineRest = rest[spine.name]!.getTranslation();

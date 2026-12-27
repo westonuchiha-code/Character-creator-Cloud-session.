@@ -8,6 +8,7 @@ import 'package:character_creator/src/moves/floor_rest.dart';
 import 'package:character_creator/src/moves/moves.dart' show restPose;
 import 'package:character_creator/src/moves/moves_more.dart' show jumpTimings;
 import 'package:character_creator/src/moves/rig.dart' show Character;
+import 'package:character_creator/src/moves/skin_bones.dart' show boneAt;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -64,9 +65,10 @@ void _pose(Character rig, FacetClip clip, int i) {
       for (var k = 1; k < per; k++) {
         if (skin.weights[v * per + k] > skin.weights[v * per + best]) best = k;
       }
-      final j = skin.joints[skin.jointIndices[v * per + best]].name;
+      // (a bend's helper bone counts as the joint it helps)
+      final j = boneAt(skin, v * per + best).name;
       // (loose cloth lies down by itself)
-      if (!facetJoints.contains(j) && !j.startsWith('bend_')) continue;
+      if (!facetJoints.contains(j)) continue;
       body = math.min(body, y);
       if (const {'hips', 'spine', 'chest'}.contains(j)) {
         trunk = math.min(trunk, y);
