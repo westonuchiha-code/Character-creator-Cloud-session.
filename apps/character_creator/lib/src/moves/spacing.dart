@@ -280,6 +280,7 @@ _Room _measure(Node root, Map<String, Matrix4> rest, {bool dance = false}) {
       }
     }
   }
+  if (close) _taperChest(room, rest, byJoint['chest']);
   if (close) {
     // Each part meets the next: no gap between two an arm could go in.
     for (var i = 0; i + 1 < room.slabs.length; i++) {
@@ -309,6 +310,68 @@ _Room _measure(Node root, Map<String, Matrix4> rest, {bool dance = false}) {
       ..headR = _part([for (final v in local) (v - c).length], 0.75);
   }
   return room;
+}
+
+/// Over the shoulders a closely measured chest narrows to its collar, in
+/// four lengths. (As one box it was as wide and as deep at the top of a
+/// raised hood as at the ribs: a hand laid on the cheek, its fore arm in
+/// front of the throat, counted as deep in the chest and was pushed off
+/// the face.)
+void _taperChest(
+  _Room room,
+  Map<String, Matrix4> rest,
+  List<Vector3>? corners,
+) {
+  const parts = 4;
+  final w = rest['chest'], shoulder = rest['upperArmL'];
+  final at = room.slabs.indexWhere((s) => s.joint == 'chest' && !s.bust);
+  if (w == null || shoulder == null || corners == null || at < 0) return;
+  final box = room.slabs[at];
+  final back = Matrix4.inverted(w);
+  final joint = back.transformed3(shoulder.getTranslation());
+  final from = math.max(joint.y, box.y0 + (box.y1 - box.y0) * 0.3);
+  final all = [
+    for (final v in corners)
+      if (back.transformed3(v) case final p
+          when p.x.abs() < joint.x.abs() * 0.9)
+        p,
+  ];
+  if (all.length < 8) return;
+  final top = all.map((v) => v.y).reduce(math.max);
+  if (top - from < 0.02 * room.size) return;
+  // How far out it is at a height, at most: over the line between any two
+  // of its corners, one below and one above.
+  double reach(double y, double Function(Vector3) out) {
+    var most = 0.0;
+    for (final a in all) {
+      if (a.y > y) continue;
+      for (final b in all) {
+        if (b.y < y) continue;
+        final t = b.y - a.y < 1e-6 ? 0.0 : (y - a.y) / (b.y - a.y);
+        most = math.max(most, out(a) * (1 - t) + out(b) * t);
+      }
+    }
+    return most;
+  }
+
+  final tall = (top - from) / parts;
+  for (var k = 0; k < parts; k++) {
+    // (each as wide as the middle of its length)
+    final y = from + (k + 0.5) * tall;
+    room.slabs.add(
+      _Slab(
+          'chest',
+          math.min(box.rx, reach(y, (v) => v.x.abs())),
+          math.min(box.front, reach(y, (v) => v.z)),
+          math.min(box.back, reach(y, (v) => -v.z)),
+          from + k * tall,
+          from + (k + 1) * tall,
+        )
+        ..square = box.square
+        ..length = k,
+    );
+  }
+  box.y1 = from;
 }
 
 /// The legs of a closely measured figure: each thigh and shin in four
@@ -516,16 +579,19 @@ List<(String, double, Vector3)> _depths(
 /// elbow, along the fore arm, the wrist and the middle of the hand; with
 /// [open] (the way the hand points and the way it is wide, for a figure
 /// measured closely) the edges of the knuckles and
-/// the finger tips too, wherever the wrist turns them.
+/// the finger tips too, wherever the wrist turns them. [way]: the way the
+/// hand points, where it is laid on something (else as good as straight on
+/// from the fore arm).
 List<(Vector3, double)> _points(
   _Room room,
   Vector3 elbow,
   Vector3 wrist,
   double gap, [
   _Open? open,
+  Vector3? way,
 ]) {
   final along = wrist - elbow;
-  final dir = along.normalized();
+  final dir = way ?? along.normalized();
   return [
     (elbow, room.arm * 1.1 + gap),
     (elbow + along * 0.4, room.arm + gap),
@@ -634,6 +700,48 @@ void _standing(_Room room, Map<String, Matrix4> rest) {
   return (worst, where);
 }
 
+/// Measures the figure under [root], standing at rest now, for [armInBody]
+/// (once: [spaceArms] uses the same measure).
+void measureRoom(Node root) {
+  final rest = _worlds(root);
+  final room = _rooms[root] ??= _measure(root, rest);
+  if (room.slabs.isNotEmpty) _standing(room, rest);
+}
+
+/// How far (metres) the elbow and fore arm of one [side] ('L' or 'R') are
+/// in the body (not the head) as the figure is posed now, measured as
+/// [spaceArms] does for a placed hand ([measureRoom] first).
+double armInBody(Node root, String side) {
+  final room = _rooms[root];
+  if (room == null || room.slabs.isEmpty) return 0;
+  final w = _worlds(root);
+  final e = w['lowerArm$side']?.getTranslation();
+  final h = w['hand$side']?.getTranslation();
+  if (e == null || h == null) return 0;
+  var worst = 0.0;
+  final gap = 0.012 * room.size;
+  for (final (k, (p, r)) in _points(
+    room,
+    e,
+    h,
+    gap,
+    null,
+    _openOf(w['hand$side']!, side).along,
+  ).indexed) {
+    for (final (part, depth, out) in _depths(
+      room,
+      w,
+      p,
+      r,
+      head: false,
+      bust: true,
+    )) {
+      worst = math.max(worst, room.over('$side$k$part', depth, out));
+    }
+  }
+  return worst;
+}
+
 Quaternion _rotationOf(Matrix4 m) {
   final r = m.getRotation();
   final k = r.getColumn(0).length;
@@ -705,8 +813,16 @@ bool spaceArms(
     return false;
   }
   final gap = 0.012 * room.size;
-  List<(Vector3, double)> points(Vector3 elbow, Vector3 wrist, [_Open? f]) =>
-      _points(room!, elbow, wrist, gap, f);
+  List<(Vector3, double)> points(
+    Vector3 elbow,
+    Vector3 wrist, [
+    _Open? f,
+    Vector3? way,
+  ]) => _points(room!, elbow, wrist, gap, f, way);
+  // (A hand laid on a cheek is bent up from its fore arm: straight on from
+  // it would be in the throat.)
+  Vector3? wayOf(Map<String, Matrix4> w, String side) =>
+      slack > 0 ? _openOf(w['hand$side']!, side).along : null;
   // (Where a hand is placed, or [held] by a ledge, it is where it belongs.)
   final tips = !held && slack == 0 && room.legs.isNotEmpty;
   _standing(room, rest);
@@ -739,7 +855,7 @@ bool spaceArms(
         final oh = w['hand$other']!.getTranslation();
         final tip = oh + (oh - oe).normalized() * room.hand;
         touching[(side, i)] = [
-          for (final (p, r) in points(e, h))
+          for (final (p, r) in points(e, h, null, wayOf(w, side)))
             math.max(0.0, inArm(p, r, oe, tip).$1),
         ];
       }
@@ -783,6 +899,7 @@ bool spaceArms(
       var elbow = w['lowerArm$side']!.getTranslation();
       var wrist = w['hand$side']!.getTranslation();
       var open = tips ? _openOf(w['hand$side']!, side) : null;
+      var way = wayOf(w, side);
       var cs = Quaternion.identity(), cf = Quaternion.identity();
       var bestCs = cs, bestCf = cf, best = double.infinity;
       // The other fore arm and hand: an arm given room from the body is
@@ -801,7 +918,7 @@ bool spaceArms(
       final posed =
           touching[(side, i)] ??
           [
-            for (final (p, r) in points(elbow, wrist, open))
+            for (final (p, r) in points(elbow, wrist, open, way))
               math.max(0.0, inOther(p, r).$1),
           ];
       // (folded arms: one near enough to be pushed into the other)
@@ -824,7 +941,7 @@ bool spaceArms(
         var worst = 0.003 * room.size;
         Vector3? out, where;
         var which = 0;
-        for (final (k, (p, r)) in points(elbow, wrist, open).indexed) {
+        for (final (k, (p, r)) in points(elbow, wrist, open, way).indexed) {
           for (final (part, depth, normal) in _depths(
             room,
             w,
@@ -869,6 +986,7 @@ bool spaceArms(
           wrist = _about(wrist, shoulder, s);
           where = _about(where, shoulder, s);
           if (open != null) open = _turned(open, s);
+          if (way != null) way = _about(way, Vector3.zero(), s);
           cs = s * cs;
           cf = s * cf;
         }
@@ -877,6 +995,7 @@ bool spaceArms(
           if (e != null) {
             wrist = _about(wrist, elbow, e);
             if (open != null) open = _turned(open, e);
+            if (way != null) way = _about(way, Vector3.zero(), e);
             cf = e * cf;
           }
         }

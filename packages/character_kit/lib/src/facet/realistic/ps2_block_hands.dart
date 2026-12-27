@@ -246,15 +246,20 @@ extension _Ps2BlockHands on Ps2Model {
   }
 
   // A corner of a block hand.
-  int _blockCorner(double x, double y, double z) {
+  int _blockCorner(
+    double x,
+    double y,
+    double z, [
+    Map<int, double> weight = const {FJ.handL: 1.0},
+  ]) {
     final wrist = _add(_shoulder, _mul(RForm.armAlong, f.upperArm + f.foreArm));
     final k = handScale;
     return _c(
       _add(
         _add(wrist, _mul(RForm.armAlong, x * k)),
-        _add(_mul(RForm.armOut, y * k), (0.0, 0.0, z * k)),
+        _add(_mul(RForm.armOut, y * k), (0.0, 0.0, z * k * handSlim)),
       ),
-      const {FJ.handL: 1.0},
+      weight,
       arm: 1,
       side: 1,
       hand: true,
@@ -286,30 +291,32 @@ extension _Ps2BlockHands on Ps2Model {
   PSheet _handBlock(String name, PRect rect, Set<int> folded) {
     // (x, y, how wide it is there)
     const closed = <(double, double, double)>[
-      (-0.008, 0.015, 0.024), // the wrist
-      (0.028, 0.027, 0.040),
+      (-0.008, 0.015, 0.024), // the wrist (`_wristSize`)
+      (0.028, 0.0235, 0.034),
       (0.084, 0.029, 0.045), // the knuckles
       (0.103, 0.014, 0.044),
       (0.104, -0.024, 0.042), // the fingers' flat front
       (0.092, -0.041, 0.040),
       (0.058, -0.043, 0.039), // the fingertips
-      (0.048, -0.028, 0.041), // the heel of the palm
-      (0.018, -0.025, 0.037),
+      (0.048, -0.027, 0.041), // the heel of the palm
+      (0.020, -0.022, 0.033),
       (-0.008, -0.015, 0.024),
     ];
     const open = <(double, double, double)>[
       (-0.008, 0.015, 0.024),
-      (0.028, 0.027, 0.040),
+      (0.028, 0.0235, 0.034),
       (0.082, 0.026, 0.045),
       (0.092, 0.012, 0.044),
       (0.092, 0.012, 0.044),
       (0.076, -0.004, 0.042),
       (0.076, -0.004, 0.042),
       (0.046, -0.020, 0.041),
-      (0.018, -0.025, 0.037),
+      (0.020, -0.022, 0.033),
       (-0.008, -0.015, 0.024),
     ];
     const mid = (0.050, 0.002);
+    final cuff = _wristSize, k = handScale;
+    final atWrist = _armWeight(_handFrom);
     final grid = <List<int>>[];
     final vs = <double>[], rowP = <double>[];
     // (Down the picture for each place across the hand.)
@@ -334,6 +341,17 @@ extension _Ps2BlockHands on Ps2Model {
           r.add(grid.last[j]);
         } else if (j > 0 && side[j] == side[j - 1]) {
           r.add(r.last);
+        } else if (j == 0 || j == side.length - 1) {
+          // (On the arm's own last corners, its sides one corner each.)
+          final up = z.abs() == 1 ? 0.0 : (j == 0 ? 1.01 : -1.01);
+          r.add(
+            _blockCorner(
+              _handStart / k,
+              up * cuff.out / k,
+              (z * 1.01 * cuff.z + cuff.zc) / k / handSlim,
+              atWrist,
+            ),
+          );
         } else {
           r.add(
             _blockCorner(
@@ -423,7 +441,7 @@ extension _Ps2BlockHands on Ps2Model {
     int corner(double x, double y, double z, double leans) {
       final dx = x - x0, dz = z - zc;
       return _blockCorner(
-        x0 + dx * cy - dz * sy + z * slant * leans,
+        x0 + dx * cy - dz * sy + z * handSlim * slant * leans,
         y,
         zc + dx * sy + dz * cy,
       );

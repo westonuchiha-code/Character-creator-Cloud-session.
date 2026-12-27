@@ -23,6 +23,14 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/ps2_moves');
 const _moves = String.fromEnvironment('MOVES', defaultValue: 'idle@0');
 const _name = String.fromEnvironment('NAME', defaultValue: 'moves');
 const _sexes = String.fromEnvironment('SEX', defaultValue: 'female,male');
+
+/// Close pictures: SPAN (centimetres seen, 200 the whole body), LIFT
+/// (centimetres over the hips the middle is), TILE (a picture's size) and
+/// VIEWS (degrees, 0 the front).
+const _span = int.fromEnvironment('SPAN', defaultValue: 200);
+const _lift = int.fromEnvironment('LIFT');
+const _tile = int.fromEnvironment('TILE', defaultValue: 230);
+const _views = String.fromEnvironment('VIEWS', defaultValue: '0,90,143');
 const _bg = 0xFF55626A;
 
 void _text(ui.Canvas c, String t, double x, double y, double w, double size) {
@@ -66,8 +74,11 @@ void main() {
       for (final m in _moves.split(','))
         (m.split('@').first, double.parse(m.split('@').last)),
     ];
-    const tile = 230.0, gap = 4.0, label = 20.0, across = 2;
-    const views = [0.0, 1.5708, 2.5];
+    final tile = _tile.toDouble();
+    const gap = 4.0, label = 20.0, across = 2;
+    final views = [
+      for (final v in _views.split(',')) double.parse(v) * math.pi / 180,
+    ];
     for (final sex in _sexes.split(',')) {
       final glb = File('$_out/ps2_moves_$sex.glb').readAsBytesSync();
       final models = <String, GltfModel>{};
@@ -94,9 +105,13 @@ void main() {
         final hips = _find(model.node, 'hips')!.position;
         for (final (v, yaw) in views.indexed) {
           final cam = Camera(yaw: yaw, pitch: -0.08, fov: 24, near: 0.05);
-          const span = 2.0;
+          const span = _span / 100;
           cam.position =
-              Vector3(hips.x, math.max(0.55, hips.y * 0.95), hips.z) -
+              Vector3(
+                hips.x,
+                math.max(0.55, hips.y * 0.95) + _lift / 100,
+                hips.z,
+              ) -
               cam.forward * (span / 2 / math.tan(12 * math.pi / 180));
           final scene = Scene(sky: _bg, fogNear: 50, fogFar: 90)
             ..root.add(model.node);

@@ -171,6 +171,26 @@ class _Ps2Painter {
   double shoulderLight(_At p) =>
       lit(p) - 0.16 * rSmooth(f.shoulderY - 0.02, f.shoulderY - 0.085, p.y);
 
+  // Where the arm's skin and the hand's meet (2 cm above the wrist): how
+  // near it, and the light there, by the same rule on both.
+  double _pastWrist(_At p) {
+    final n = f.upperArm + f.foreArm - 0.02;
+    return (p.x - f.shoulderX - RForm.armAlong.$1 * n) * RForm.armAlong.$1 +
+        (p.y - f.shoulderY - RForm.armAlong.$2 * n) * RForm.armAlong.$2;
+  }
+
+  double atWrist(double l, _At p) {
+    final d = _pastWrist(p);
+    final near = d >= 0 ? rSmooth(0.05, 0.004, d) : rSmooth(-0.06, -0.004, d);
+    if (near <= 0) return l;
+    final n = f.upperArm + f.foreArm - 0.02 + d;
+    final out =
+        (p.x - f.shoulderX - RForm.armAlong.$1 * n) * RForm.armOut.$1 +
+        (p.y - f.shoulderY - RForm.armAlong.$2 * n) * RForm.armOut.$2;
+    final there = 0.81 + 0.05 * (out / 0.02).clamp(-1.0, 1.0);
+    return l + (there - l) * near;
+  }
+
   // How near the legs' tops, on either side.
   double atCrotch(double y) {
     final d = y - m.crotchTop;
@@ -775,9 +795,8 @@ class _Ps2Painter {
     l -= 0.06 * rBell(psi - 180, 30) * rBell(t - 1.02, 0.06);
     l += crease((t - 0.97).abs() * 0.25, 0.006, 0.05) * rBell(psi % 360, 50);
     l += 0.03 * rBell(psi - 60, 40) * rBell(t - 0.45, 0.25);
-    l -= 0.05 * rSmooth(1.9, 2.0, t);
     l += (shoulderLight(p) - l) * atShoulder(p);
-    return skinLit(l);
+    return skinLit(atWrist(l, p));
   }
 
   // A mitten: the back of the hand and the palm, the fingers only
@@ -829,10 +848,9 @@ class _Ps2Painter {
       l -= 0.42 * side * rBell(e - 1.1, 0.1) * rSmooth(0.1, 0.2, sAt);
       l -= 0.1 * side * rBell(e - 1.3, 0.22) * rSmooth(0.2, 0.4, sAt);
     }
-    // The wrist's crease, the fingertips turning under.
-    l += crease((sAt - 0.03).abs() * 0.1, 0.004, 0.06);
+    // The fingertips turning under.
     l -= 0.1 * rSmooth(0.86, 1.02, sAt);
-    return _mix(skinLit(l), (0.9, 0.76, 0.7), 0.55 * nail);
+    return _mix(skinLit(atWrist(l, p)), (0.9, 0.76, 0.7), 0.55 * nail);
   }
 
   // The closed fist: the back of the hand plain, light on the knuckles;
@@ -864,7 +882,7 @@ class _Ps2Painter {
     // The fingertips pressed into the palm.
     l -= 0.3 * rBell(c - 6.6, 0.4);
     l -= 0.1 * rSmooth(6.5, 7.2, c) * rSmooth(9.4, 8.6, c);
-    return skinLit(l);
+    return skinLit(atWrist(l, p));
   }
 
   // The light where the fingers join the back of the hand: one light for
@@ -895,7 +913,7 @@ class _Ps2Painter {
       l -= 0.1 * rBell(c - 5.7 - 0.25 * z, 0.13);
       l -= 0.1 * rBell(c - 7.1 + 0.4 * z, 0.14);
     }
-    return skinLit(l);
+    return skinLit(atWrist(l, p));
   }
 
   // Fingers: soft dark lines between them, light on their joints from
