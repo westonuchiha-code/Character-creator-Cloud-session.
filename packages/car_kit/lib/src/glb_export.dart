@@ -808,7 +808,7 @@ Uint8List exportCarGlb(
   }
   // ---- the mud's, the blood's and the bullet holes' pictures, a level
   // each, and a material that lays each over a part by its second
-  // coordinates (EXPORTS.md, Cars: Blood; Cars: Mud and bullet holes).
+  // coordinates (EXPORTS.md, Cars: Blood; Cars: Mud, snow and bullet holes).
   final layerLevels = <CarLayer, Map<String, Object?>>{};
   for (final MapEntry(key: layer, value: kept) in layersKept.entries) {
     final levels = layerLevels[layer] = <String, Object?>{};
@@ -892,7 +892,7 @@ Uint8List exportCarGlb(
       // (`none`, or one of `levels`), each level's picture, and how it
       // is laid: over any mesh that has `TEXCOORD_1`, by those
       // coordinates, a texel solid blood or clear.
-      // Mud and bullet holes the same way (Cars: Mud and bullet holes).
+      // Mud and bullet holes the same way (Cars: Mud, snow and bullet holes).
       for (final MapEntry(key: layer, value: levels) in layerLevels.entries)
         layer.id: {
           'level': m.layers[layer.id] ?? 'none',

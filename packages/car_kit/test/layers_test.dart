@@ -1,5 +1,5 @@
-// Mud and bullet holes on the cars (paint/layers.dart; EXPORTS.md, Cars:
-// Mud and bullet holes): on every body, plain and kitted, the .glb read
+// Mud, snow and bullet holes on the cars (paint/layers.dart; EXPORTS.md,
+// Cars: Mud, snow and bullet holes): on every body, plain and kitted, the .glb read
 // back carries every level's picture, the mud reaches every part, the
 // holes are on every side and off the tyres, and all three layers at once
 // are drawn from the file as the creator draws them.
@@ -93,7 +93,7 @@ void main() {
 
   test('the options: on every body, saved with the design, kept out of a '
       'shuffle of everything', () {
-    for (final layer in [mudLayer, bulletLayer]) {
+    for (final layer in [mudLayer, snowLayer, bulletLayer]) {
       final slot = CarKit.slot(layer.id)!;
       expect(
         [for (final o in slot.options) o.id],
@@ -238,7 +238,9 @@ void main() {
       for (final levels in [
         {'mud': 'heavy'},
         {'bullets': 'bursts'},
+        {'snow': 'ice'},
         {'mud': 'medium', 'blood': 'heavy', 'bullets': 'riddled'},
+        {'mud': 'medium', 'snow': 'snow', 'bullets': 'stray'},
       ]) {
         await sw.showLayers(levels);
         expect(sw.layers, levels);
@@ -263,6 +265,98 @@ void main() {
       await sw.showLayers(const {});
       expect(_drawn(root), clean, reason: b.id);
       expect(sw.overNodes, 0);
+    });
+  }
+
+  for (final b in carBodies) {
+    test('${b.id}: the file carries frost, ice and snow, where the weather '
+        'leaves them', () {
+      for (final (kind, base) in [
+        ('plain', plainCar(b.id)),
+        ('kitted', kittedCar(b.id)),
+      ]) {
+        final m = buildCarModel(base.withPart('snow', 'snow'));
+        final f = _File(exportCarGlb(m));
+        final x = f.extras['snow'] as Map;
+        expect(x['level'], 'snow');
+        expect(x['switchable'], isTrue);
+        final levels = (x['levels'] as Map).cast<String, Map>();
+        expect(levels.keys, [for (final l in snowLayer.levels) l.id]);
+        final px = {
+          for (final e in levels.entries)
+            e.key: img.decodePng(
+              f.view(
+                f.list('images')[e.value['image'] as int]['bufferView'] as int,
+              ),
+            )!,
+        };
+        // How much of the faces [which] picks is covered, by their size.
+        final source = m.bloodSource!;
+        double covered(String level, bool Function(CarPiece, double) which) {
+          final page = px[level]!;
+          var on = 0.0, all = 0.0;
+          for (final p in m.undamaged.where(bloodLandsOn)) {
+            if (p.wheel) continue;
+            final uv = source.uvs(p), g = p.mesh;
+            for (var t = 0; t + 2 < g.indices.length; t += 3) {
+              final c = [for (var k = 0; k < 3; k++) g.indices[t + k]];
+              final ny = c.fold(0.0, (s, i) => s + g.normals[i * 3 + 1]) / 3;
+              if (!which(p, ny)) continue;
+              Vector3 at(int i) => Vector3(
+                g.positions[i * 3],
+                g.positions[i * 3 + 1],
+                g.positions[i * 3 + 2],
+              );
+              final area =
+                  (at(c[1]) - at(c[0])).cross(at(c[2]) - at(c[0])).length / 2;
+              for (var j = 0; j < 45; j++) {
+                // (Even over the face: nine rows, one more point a row.)
+                final row = ((math.sqrt(8 * j + 1) - 1) / 2).floor();
+                final a = (j - row * (row + 1) / 2 + 0.33) / 9;
+                final b = 1 - (row + 0.67) / 9;
+                final w = [a, b, 1 - a - b];
+                var u = 0.0, v = 0.0;
+                for (var k = 0; k < 3; k++) {
+                  u += uv[c[k] * 2] * w[k];
+                  v += uv[c[k] * 2 + 1] * w[k];
+                }
+                all += area;
+                if (page
+                        .getPixel(
+                          (u * page.width).floor(),
+                          (v * page.height).floor(),
+                        )
+                        .a !=
+                    0) {
+                  on += area;
+                }
+              }
+            }
+          }
+          return on / all;
+        }
+
+        final why = '${b.id} $kind';
+        bool top(CarPiece p, double ny) =>
+            ny > 0.8 && (p.name == 'roof' || p.name == 'bonnet');
+        bool screen(CarPiece p, double ny) =>
+            p.name.startsWith('glass.windscreen') && ny > 0;
+        bool side(CarPiece p, double ny) =>
+            ny.abs() < 0.3 && p.name.startsWith('panel');
+        // (Ice over the whole windscreen; the snow wiped off it.)
+        expect(covered('ice', screen), greaterThan(0.95), reason: why);
+        expect(covered('snow', screen), lessThan(0.75), reason: why);
+        expect(covered('deep', screen), lessThan(0.85), reason: why);
+        expect(covered('frost', screen), inInclusiveRange(0.05, 0.8));
+        expect(covered('frost', top), greaterThan(0.1), reason: why);
+        expect(covered('snow', top), greaterThan(0.6), reason: why);
+        expect(covered('deep', top), greaterThan(0.8), reason: why);
+        expect(
+          covered('snow', side),
+          lessThan(covered('snow', top) / 2),
+          reason: why,
+        );
+      }
     });
   }
 
