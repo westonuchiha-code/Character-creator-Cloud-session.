@@ -51,3 +51,4 @@ Owner: the poster maker was never wanted ("I wanted you to create posters ... I 
 - 2026-12-27 pushes, each by its own session, 10 minutes apart from here on (owner): 01:58 shooting-effects; 02:09 unstick-exports (1abe858); 02:21 wasteland (c1ceefe); 02:41 boss-junkyard (3203166); 02:51 dogs-cats (9f8b062). 03:02: bug-check told to push. Next push not before 10 minutes after it (Test drive, export-test-drive).
 - 2026-12-27 ~12:00 UTC: merge-next joined to main and pushed once (owner's yes of 09:25 UTC); starts the Windows and Android builds.
 - 2026-12-27 15:50 UTC: pushed main with the sound effects page (owner's yes); starts the Windows and Android builds.
+- 2026-12-27 ~18:25 UTC: the owner had been giving the Dogs session new jobs; work divided between main (everything on or bolted to a car), Dogs (blood on characters, tracks, road signs, cars with feelings, ride height) and another session (non-anime clothes, not started).
