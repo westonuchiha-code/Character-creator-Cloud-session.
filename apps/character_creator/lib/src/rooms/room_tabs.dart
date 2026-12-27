@@ -35,11 +35,13 @@ class RoomCtx {
     this.ask,
     this.items = const [],
     this.cars = const [],
-    this.rooms = const [],
+    List<String> rooms = const [],
+    List<String> Function()? roomsOf,
     ValueChanged<Map<String, Object?>>? onHoldItem,
     ValueChanged<Map<String, Object?>>? onHoldCar,
   }) : onHoldOpening = onHoldOpening ?? ((_) {}),
        onHoldItem = onHoldItem ?? ((_) {}),
+       _roomsOf = roomsOf ?? (() => rooms),
        onHoldCar = onHoldCar ?? ((_) {});
 
   /// The Car Creator's cars to stand as wrecks (saved, then ready-made).
@@ -50,8 +52,9 @@ class RoomCtx {
   final List<SavedRoomItem> items;
 
   /// The rooms a building's door can lead to (saved and ready-made
-  /// rooms' names).
-  final List<String> rooms;
+  /// rooms' names): made only for the pages that list them.
+  List<String> get rooms => _roomsOf();
+  final List<String> Function() _roomsOf;
   final ValueChanged<Map<String, Object?>> onHoldItem;
   final ValueChanged<String> onHoldOpening;
   final bool inside;
@@ -232,35 +235,19 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         'Indoors',
         selected: !d.outdoor,
         pick: () => ctx.controller.setKeeping(
-          // (Indoors has no outdoor ground: patches and paths go.)
-          d.copyWith(
-            outdoor: false,
-            fence: 0,
-            areas: const [],
-            paths: const [],
-            streets: const [],
-          ),
+          // (Indoors has no outdoor ground: patches, paths and streets
+          // go, and the screen says so.)
+          d.copyWith(outdoor: false, fence: 0),
           'Something would no longer fit',
         ),
       ),
       Choice(
         'Outdoors',
         selected: d.outdoor,
-        // (Outdoors has no windows and no ceiling: they go; undo brings
-        // them back.)
+        // (Outdoors has no windows and no ceiling: they go, the screen
+        // says so and undo brings them back.)
         pick: () => ctx.set(
-          d.copyWith(
-            outdoor: true,
-            fence: d.outdoor ? d.fence : 1.0,
-            openings: [
-              for (final o in d.openings)
-                if (o.kind == OpeningKind.door) o,
-            ],
-            objects: [
-              for (final o in d.objects)
-                if (roomObjectType(o.type)?.mount != RoomMount.ceiling) o,
-            ],
-          ),
+          d.copyWith(outdoor: true, fence: d.outdoor ? d.fence : 1.0),
         ),
       ),
     ], id: 'space'),
@@ -276,20 +263,10 @@ List<PageRow> _roomRows(RoomCtx ctx) {
           Choice(
             name,
             selected: d.fence == v,
-            // (No fence: its gateways and wall things go; undo brings
-            // them back.)
+            // (No fence: its gateways and wall things go, the screen says
+            // so and undo brings them back.)
             pick: () => v == 0
-                ? ctx.set(
-                    d.copyWith(
-                      fence: 0,
-                      openings: const [],
-                      objects: [
-                        for (final o in d.objects)
-                          if (roomObjectType(o.type)?.mount != RoomMount.wall)
-                            o,
-                      ],
-                    ),
-                  )
+                ? ctx.set(d.copyWith(fence: 0))
                 : ctx.controller.setKeeping(
                     d.copyWith(fence: v),
                     'Something would no longer fit',
@@ -437,13 +414,19 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         'Rough rock walls (a cave)',
         id: 'rough',
         value: d.rough,
-        onChanged: (v) => ctx.set(d.copyWith(rough: v)),
+        onChanged: (v) => ctx.controller.setKeeping(
+          d.copyWith(rough: v),
+          'Something on the walls would no longer fit',
+        ),
       ),
       SwitchRow(
         'Crumbled, open to the sky (a ruin)',
         id: 'crumbled',
         value: d.crumbled,
-        onChanged: (v) => ctx.set(d.copyWith(crumbled: v)),
+        onChanged: (v) => ctx.controller.setKeeping(
+          d.copyWith(crumbled: v),
+          'Something on the walls would no longer fit',
+        ),
       ),
       // (An arch along the room: a sewer's tunnel, a cellar, a crypt.)
       if (!d.rough && !d.crumbled)
@@ -451,7 +434,10 @@ List<PageRow> _roomRows(RoomCtx ctx) {
           'Arched ceiling (a tunnel, a vault)',
           id: 'vaulted',
           value: d.vaulted,
-          onChanged: (v) => ctx.set(d.copyWith(vaulted: v)),
+          onChanged: (v) => ctx.controller.setKeeping(
+            d.copyWith(vaulted: v),
+            'Something on the walls would no longer fit',
+          ),
         ),
     ],
     HeadingRow('Floor plan'),
@@ -1168,13 +1154,14 @@ List<PageRow> _trackRows(RoomCtx ctx) {
                 : '${v > 0 ? '+' : '−'}${_metres(v.abs())}',
             onChanged: (v) => setPiece(k, p.copyWith(rise: v)),
           ),
+        // (One step under the narrowest: as before.)
         NumberRow(
           'Width at its end',
           id: 'trackPieceW:${t.id}:$k',
-          value: p.width ?? 0,
-          min: 0,
+          value: p.width ?? RoomTrack.minWidth - 0.5,
+          min: RoomTrack.minWidth - 0.5,
           max: RoomTrack.maxWidth,
-          steps: (RoomTrack.maxWidth * 2).round(),
+          steps: ((RoomTrack.maxWidth - RoomTrack.minWidth) * 2).round() + 1,
           format: (v) => v < RoomTrack.minWidth ? 'as before' : _metres(v),
           onChanged: (v) => setPiece(
             k,
@@ -1590,7 +1577,7 @@ List<PageRow> _lineRows(RoomCtx ctx, RoomStreet s) {
         icon: Icons.more_horiz,
         run: (_) {
           final (next, n) = lineStreet(ctx.d, s.id, type, gap: gap);
-          if (n > 0) c.set(next);
+          n > 0 ? c.set(next) : c.refuse('There is no room for $name along it');
         },
       ),
   ];
@@ -1614,7 +1601,10 @@ List<PageRow> fenceRows(RoomCtx ctx, {String? street, String? building}) {
     } else if (i >= 0) {
       runs[i] = n;
     } else {
-      if (runs.length >= maxFenceRuns) return;
+      if (runs.length >= maxFenceRuns) {
+        ctx.controller.refuse('The area has all the fences it can');
+        return;
+      }
       runs.add(n);
     }
     ctx.controller.set(d.copyWith(fenceRuns: runs));
@@ -1700,7 +1690,10 @@ List<PageRow> closureRows(RoomCtx ctx, String street) {
     } else if (i >= 0) {
       all[i] = n;
     } else {
-      if (all.length >= maxClosures) return;
+      if (all.length >= maxClosures) {
+        ctx.controller.refuse('The area has all the closed roads it can');
+        return;
+      }
       all.add(n);
     }
     ctx.controller.set(d.copyWith(closures: all));
@@ -3611,7 +3604,7 @@ List<PageRow> _markRows(RoomCtx ctx) {
     ),
     for (final k in MarkKind.values)
       ActionRow(
-        'Add a ${k.label.toLowerCase()} spot',
+        'Add ${k == MarkKind.exit ? 'an' : 'a'} ${k.label.toLowerCase()} spot',
         id: 'addMark_${k.name}',
         icon: switch (k) {
           MarkKind.start => Icons.flag_outlined,

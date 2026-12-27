@@ -42,7 +42,7 @@ class StreetPuddle {
 final _cache = Expando<List<StreetPuddle>>();
 
 /// [d]'s puddles (none indoors or without streets).
-List<StreetPuddle> streetPuddles(RoomDesign d) => _cache[d] ??= _place(d);
+List<StreetPuddle> streetPuddles(RoomDesign d) => _cache[d.land] ??= _place(d);
 
 int _hash(int a, int b, int c) {
   var h = (a * 374761393 + b * 668265263 + c * 1274126177) & 0x7FFFFFFF;

@@ -368,10 +368,11 @@ class RoomStageState extends State<RoomStage>
   /// The look's picture grade (null: none), for the live picture.
   final _grade = ValueNotifier<LookGrade?>(null);
 
-  /// [d] without its look, as text: what the room is built from.
+  /// [d] without its look and name, as text: what the room is built
+  /// from.
   String? _builtBody;
   static String _bodyOf(RoomDesign d) =>
-      jsonEncode(d.copyWith(lighting: () => null).toJson());
+      jsonEncode(d.copyWith(name: '', lighting: () => null).toJson());
 
   /// The middle of the room, at a person's chest: what a look's own
   /// lights stand round.
@@ -410,6 +411,16 @@ class RoomStageState extends State<RoomStage>
 
   RoomDesign? _built;
   bool _building = false;
+  Future<void> _work = Future.value();
+
+  /// Done when the room on show is the controller's as it is now (or
+  /// could not be built).
+  Future<void> get settled async {
+    while (_building) {
+      await _work;
+    }
+  }
+
   Node? _cursor;
   String _cursorKey = '';
   Node? _logic;
@@ -551,17 +562,21 @@ class RoomStageState extends State<RoomStage>
     _scene.root.add(_buildingBox!);
   }
 
-  Future<void> _rebuild() async {
-    if (_building) return;
+  void _rebuild() {
+    if (!_building) _work = _buildNow();
+  }
+
+  Future<void> _buildNow() async {
     _building = true;
     try {
       while (mounted && widget.controller.shownDesign != _built) {
         final d = widget.controller.shownDesign;
-        // (Only its lighting look changed: the look alone is changed.)
+        // (Only its lighting look or its name changed: the look alone is
+        // changed.)
         final was = _built;
         if (_view != null &&
             was != null &&
-            d.lighting != was.lighting &&
+            (d.lighting != was.lighting || d.name != was.name) &&
             _bodyOf(d) == _builtBody) {
           _built = d;
           _lookOn();
@@ -787,19 +802,31 @@ class RoomStageState extends State<RoomStage>
     if (key == _ghostKey) return _ghost?.$1;
     if (_ghostBuilding) return null;
     _ghostBuilding = true;
-    itemObjectNode(h).then((g) {
-      _ghostBuilding = false;
-      if (!mounted) {
-        if (g != null) releaseImage(g.$2);
-        return;
-      }
-      final old = _ghost;
-      _ghost = g;
-      _ghostKey = key;
-      if (old != null) releaseImage(old.$2);
-      _cursorKey = '-';
-      _syncCursor();
-    });
+    itemObjectNode(h).then(
+      (g) {
+        _ghostBuilding = false;
+        if (!mounted) {
+          if (g != null) releaseImage(g.$2);
+          return;
+        }
+        final old = _ghost;
+        _ghost = g;
+        _ghostKey = key;
+        if (old != null) releaseImage(old.$2);
+        _cursorKey = '-';
+        _syncCursor();
+      },
+      onError: (Object e, StackTrace st) {
+        // (No ghost: the frame alone shows where it goes, and the next
+        // item in hand is built as ever.)
+        FlutterError.reportError(FlutterErrorDetails(exception: e, stack: st));
+        _ghostBuilding = false;
+        final old = _ghost;
+        _ghost = null;
+        _ghostKey = key;
+        if (old != null) releaseImage(old.$2);
+      },
+    );
     return null;
   }
 
@@ -1243,13 +1270,16 @@ class RoomStageState extends State<RoomStage>
     return cam;
   }
 
-  /// The current frame as a picture ([size] in pixels), no cursor.
+  /// The current frame as a picture ([size] in pixels): the room alone,
+  /// none of the editor's marks (the cursor, the links, the battle's and
+  /// the marked spots' rings, the box round a building).
   Future<ui.Image> snapshot(ui.Size size) async {
     final lines = Backdrop.linesFor(widget.look);
     await BackdropCache.instance.ensure(widget.backdrop, size, lines);
-    final cursor = _cursor, logic = _logic;
-    cursor?.visible = false;
-    logic?.visible = false;
+    final marks = [_cursor, _logic, _battle, _marks, _buildingBox];
+    for (final n in marks) {
+      n?.visible = false;
+    }
     try {
       final was = widget.cam.aspect;
       widget.cam.aspect = size.width / size.height;
@@ -1272,8 +1302,9 @@ class RoomStageState extends State<RoomStage>
       _renderer.clearCache();
       return await gradedImage(img, _preview.grade);
     } finally {
-      cursor?.visible = true;
-      logic?.visible = true;
+      for (final n in marks) {
+        n?.visible = true;
+      }
     }
   }
 

@@ -14,7 +14,8 @@ class RoomSession {
 
   /// The id of the save the room was loaded from (or last saved as):
   /// saving replaces just that one. Null: saved as a new one.
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   RoomLibrary? library;
 
   /// The Item Creator's saved items (read only: the Objects page's Items).
@@ -98,11 +99,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
   /// hand down, B is done; a click or tap does what A does there.
   bool spotting = false;
 
+  bool get _hasSpots =>
+      marking ? ctl.design.marks.isNotEmpty : ctl.design.battle != null;
+
   void startSpotting() {
-    if (spotting) return;
-    if (marking ? ctl.design.marks.isEmpty : ctl.design.battle == null) {
-      return;
-    }
+    if (spotting || !_hasSpots) return;
     spotting = true;
     padScopes.add(_spotPad);
     sfx.play(Blip.select);
@@ -316,6 +317,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     stopPointing();
     stopShaping();
     stopSculpting();
+    stopSpotting();
     nav.closeLayers();
     final w = RoomWalk(ctl.design, who);
     s.walker = who;
@@ -382,7 +384,12 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     final w = walk;
     if (w == null) return;
     final d = w.design;
-    if (d != ctl.design) ctl.set(d);
+    if (d != ctl.design) {
+      ctl.set(d);
+      // (They ended in another of the building's rooms: that one is not
+      // the save this one was.)
+      if (w.wentOn) ctl.startSlot();
+    }
     w.dispose();
     setState(() => walk = null);
     _dpadAt.clear();
@@ -530,6 +537,18 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                   hint: (b, k) => hint(b, k),
                   look: s.look,
                   backdrop: _backdrop,
+                  // (By touch there are no buttons: the prompt is
+                  // tapped, and a corner button goes back.)
+                  onAct: inputMode == InputMode.touch
+                      ? (i) =>
+                            _walkPad(i == 0 ? PadButton.south : PadButton.west)
+                      : null,
+                  onExit: inputMode == InputMode.touch
+                      ? () {
+                          sfx.play(Blip.back);
+                          stopWalk();
+                        }
+                      : null,
                 ),
               ),
               legendBar(big: true),
@@ -642,6 +661,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     cam.battlePose = () => ctl.battleCamera;
     cam.go(category.shot);
     startInput();
+    // (Made ahead, for Load and for where the doors lead. One that fails
+    // is told when Load is opened.)
+    if (!ReadyRooms.inline) {
+      ReadyRooms.load().then((_) => _redraw(), onError: (Object _) {});
+    }
   }
 
   @override
@@ -711,6 +735,18 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       sfx.play(Blip.error);
       _snack(p);
     }
+    // (Something went with the change: said, not a mistake.)
+    if (ctl.notice case final gone?) {
+      ctl.notice = null;
+      _snack(gone);
+    }
+    // (What was being worked on is gone, undone or another room loaded:
+    // its mode ends, or the buttons would do nothing until B.)
+    if (sculpting && ctl.design.terrain == null) stopSculpting();
+    if (spotting && !_hasSpots) stopSpotting();
+    if (pointing && ctl.design.object(ctl.picked ?? '') == null) {
+      stopPointing();
+    }
     setState(() {});
   }
 
@@ -753,9 +789,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         (name: c.name, item: _wreckOf(c), picture: null),
     ],
     onHoldCar: holdCar,
-    rooms: {
+    roomsOf: () => {
       for (final r in s.library?.items ?? const <RoomDesign>[]) r.name,
-      for (final r in roomSamples) r.name,
+      for (final r in ReadyRooms.now) r.name,
     }.toList(),
   );
 
@@ -945,8 +981,14 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         }
         return true;
       case PadButton.west:
+        // (Nothing here to copy, or something in hand: up on the deck, or
+        // down to the floor again. The d-pad moves the cursor, so the
+        // Level row is out of a controller's reach.)
         if (!_holding && ctl.duplicate()) {
           sfx.play(Blip.select);
+        } else if (_canChangeLevel) {
+          ctl.setLevel(1 - ctl.level);
+          sfx.play(Blip.tab);
         } else {
           sfx.play(Blip.error);
         }
@@ -970,6 +1012,11 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     sfx.play(Blip.move);
     return true;
   }
+
+  /// X changes the cursor's level: there is a deck, and nothing X would
+  /// copy.
+  bool get _canChangeLevel =>
+      ctl.design.decks.isNotEmpty && (_holding || !_somethingHere);
 
   /// What is in hand, or under the cursor, has colourways to pick.
   bool get _colourable {
@@ -1084,6 +1131,12 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
         ),
       if (!holding && under)
         (buttons: const [PadButton.west], keys: 'C', label: 'Copy'),
+      if (_canChangeLevel)
+        (
+          buttons: const [PadButton.west],
+          keys: 'C',
+          label: ctl.level == 0 ? 'To the deck' : 'To the floor',
+        ),
       if (holding || under)
         (
           buttons: const [PadButton.l1, PadButton.r1],
@@ -1162,7 +1215,10 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
 
   Future<Uint8List?> picture(int size) async {
     final st = _stageKey.currentState;
-    if (st == null || st.shown == null) return null;
+    // (A room just loaded or changed is still being built: its picture,
+    // not the one's before it.)
+    await st?.settled;
+    if (st == null || !st.mounted || st.shown == null) return null;
     final img = await st.snapshot(ui.Size(size + 0.0, size + 0.0));
     final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
     return bytes?.buffer.asUint8List();
@@ -1186,15 +1242,16 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     );
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final name = await askRoomName();
-    if (name == null) return;
+    if (name == null || !mounted) return;
     ctl.rename(name);
     final d = ctl.design;
+    final id = s.savedId ??= newSaveId();
     final services = Shell.of(context);
     final thumb = await picture(256);
-    await lib.save(d, id: s.savedId ??= newSaveId(), thumb: thumb);
+    await lib.save(d, id: id, thumb: thumb);
     final locker = services.locker;
     if (!locker.ready && !await locker.connect()) {
       sfx.play(Blip.save);
@@ -1222,7 +1279,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets, and the .glb in Models)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -1239,7 +1296,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     if (bytes == null) return;
     try {
       ctl.load(roomFromBytes(bytes));
-      s.savedId = null; // (From the Locker: saving adds a new save.)
+      ctl.startSlot(); // (From the Locker: saving adds a new save.)
       sfx.play(Blip.select);
     } on FormatException {
       _snack('"${info.name}" is not a room');
@@ -1248,17 +1305,19 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
 
   /// The Load screen: the ready-made rooms and the ones saved here.
   Future<void> openLoad() async {
+    final ready = await ReadyRooms.load();
+    if (!mounted) return;
     final d = ctl.design;
     final lib = s.library;
     final mine = lib?.items ?? const <RoomDesign>[];
     final pick = await showLoad<(RoomDesign?, bool, String?)>(
       context,
       title: 'LOAD',
-      first: mine.isEmpty ? 0 : 2,
+      first: mine.isEmpty ? 0 : 3,
       pad: inputMode == InputMode.pad ? padKind : null,
       tabs: [
         LoadTab('Ready-made', [
-          for (final r in roomSamples)
+          for (final r in ready)
             LoadTile(
               r.name,
               (r, false, null),
@@ -1298,23 +1357,29 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
                 selected: r.design == d,
               ),
         ], empty: 'No rooms.'),
-        LoadTab('My rooms ${mine.length}', [
-          for (final r in mine)
-            LoadTile(
-              r.name,
-              (r, true, null),
-              icon: Icons.meeting_room_outlined,
-              picture: lib!.thumb(r),
-              selected: r == d,
-            ),
-        ], empty: 'No rooms saved yet: Save is in this menu.'),
+        LoadTab(
+          'My rooms',
+          [
+            for (final r in mine)
+              LoadTile(
+                r.name,
+                (r, true, null),
+                icon: Icons.meeting_room_outlined,
+                picture: lib!.thumb(r),
+                selected: r == d,
+                delete: () => lib.delete(r),
+              ),
+          ],
+          empty: 'No rooms saved yet: Save is in this menu.',
+          counted: true,
+        ),
       ],
     );
     if (pick == null || !mounted) return;
     final (r, saved, kind) = pick;
     if (kind != null) return newDungeon(kind);
     ctl.load(r!);
-    s.savedId = saved ? lib?.savedIdOf(r) : null;
+    ctl.startSlot(saved ? lib?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 
@@ -1349,8 +1414,9 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       _snack('No $word comes of $n: try another number');
       return;
     }
-    ctl.load(b.room(b.outside.first.room)!.design);
-    s.savedId = null;
+    ctl
+      ..load(b.room(b.outside.first.room)!.design)
+      ..startSlot();
     sfx.play(Blip.select);
     _snack(
       '${b.name}: ${b.rooms.length} rooms on ${b.floors} levels. '
@@ -1358,7 +1424,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     );
   }
 
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final glb = await runInBackground(roomGlbJob, (d.toJson(), s.look.index));
@@ -1381,7 +1447,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       companions: {...skids, ...times, ...cars},
     );
     if (msg != null) _snack(msg);
-  }
+  });
 
   /// Where whole places are written (tests: a folder of their own).
   @visibleForTesting
@@ -1444,7 +1510,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
     }
   }
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -1457,7 +1523,7 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       mimeType: 'image/png',
     );
     if (msg != null) _snack(msg);
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(
@@ -1524,8 +1590,13 @@ class RoomHomeState extends State<RoomHome> with CreatorInput<RoomHome> {
       case 'place':
         await exportPlace();
       case 'random':
-        // (A ready-made room, one step to undo.)
-        ctl.set(roomSamples[DateTime.now().microsecond % roomSamples.length]);
+        final ready = await ReadyRooms.load();
+        if (!mounted) return;
+        // (A ready-made room, one step to undo: a new one, never the save
+        // it was.)
+        ctl
+          ..set(ready[DateTime.now().microsecond % ready.length])
+          ..startSlot();
         sfx.play(Blip.random);
       case 'subject:character':
         widget.onSubject(SubjectKind.character);

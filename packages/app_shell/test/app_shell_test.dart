@@ -35,6 +35,22 @@ void main() {
       expect(await storage.readJson('a.json'), {'v': 1});
     });
 
+    test(
+      'changes to one file at once take turns, the last one stays',
+      () async {
+        await Future.wait([
+          for (var i = 0; i < 10; i++)
+            AppStorage(dir).writeJson('a.json', {'v': i}),
+        ]);
+        expect(await storage.readJson('a.json'), {'v': 9});
+        await Future.wait([
+          storage.writeJson('a.json', {'v': 10}),
+          storage.delete('a.json'),
+        ]);
+        expect(await storage.exists('a.json'), isFalse);
+      },
+    );
+
     test('missing file reads as null', () async {
       expect(await storage.readJson('nope.json'), isNull);
       expect(await storage.readBytes('nope.bin'), isNull);

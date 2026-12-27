@@ -13,6 +13,7 @@ import 'dart:math' as math;
 
 import 'design.dart';
 import 'street_objects.dart' show chainLength, gateLength, hoardingLength;
+import 'read.dart';
 
 /// The most closed roads an area has.
 const maxClosures = 32;
@@ -86,7 +87,7 @@ class RoomClosure {
       id: id,
       street: street,
       kind: ClosureKind.byName(j['kind']),
-      at: ((j['at'] as num?)?.toDouble() ?? 0.5).clamp(0.0, 1.0),
+      at: (numOf(j['at'])?.toDouble() ?? 0.5).clamp(0.0, 1.0),
       gate: j['gate'] == true,
       colourway: j['colourway'] is String ? j['colourway'] as String : null,
     );

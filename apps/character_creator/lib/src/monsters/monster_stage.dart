@@ -278,10 +278,9 @@ class MonsterStageState extends State<MonsterStage>
         final d = widget.controller.shown, look = widget.look;
         final model = await widget.factory.build(d, look);
         if (!mounted) return;
-        // (Something newer was asked for while this was built: skip it.)
+        // (Something newer was asked for while this was built: skip it.
+        // What is on show is still what it was built from.)
         if (!identical(widget.controller.shown, d) && _monster != null) {
-          _built = d;
-          _builtLook = look;
           continue;
         }
         final m = await GraphicsSafety.gpuWork(() => instantiateMonster(model));

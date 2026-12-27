@@ -1409,7 +1409,7 @@ _ShieldOn _roundShape(_Builder b, _ShieldCtx c, _Opts o) {
         final (slot, tone) = switch (j) {
           0 => (c.rimSlot, 0.75),
           1 => (c.rimSlot, 0.3),
-          _ when field => (k.isEven != c.swap ? _main : _second, 0.5),
+          _ when field => (k.isEven ? _main : _second, 0.5),
           3 => (metal, 0.55),
           _ => (tip, 0.3),
         };
@@ -1540,7 +1540,7 @@ _ShieldOn _kiteShape(_Builder b, _ShieldCtx c, _Opts o) {
               toward(c1, f1),
               if (f0 > 0) ...[toward(c1, f0), toward(a, f0)] else top,
             ],
-            quarters ? (quarter != c.swap ? _second : _main) : _main,
+            quarters && quarter ? _second : _main,
             inside: inside,
             tone: y0 + y1 > 0 ? 0.35 : 0.6,
             paint: quarters ? null : project,

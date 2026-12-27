@@ -15,6 +15,7 @@ library;
 import 'dart:math' as math;
 
 import 'design.dart';
+import 'read.dart';
 
 /// A patch of ground: cells [x], [z] to [x] + [width], [z] + [depth] of
 /// [ground] (a floor finish's id), its top [height] metres up (below 0:
@@ -102,16 +103,16 @@ class GroundArea {
     final s = j['slope'];
     return GroundArea(
       id: id,
-      x: (j['x'] as num?)?.toInt() ?? 0,
-      z: (j['z'] as num?)?.toInt() ?? 0,
-      width: (j['width'] as num?)?.toInt() ?? 8,
-      depth: (j['depth'] as num?)?.toInt() ?? 8,
+      x: numOf(j['x'])?.toInt() ?? 0,
+      z: numOf(j['z'])?.toInt() ?? 0,
+      width: numOf(j['width'])?.toInt() ?? 8,
+      depth: numOf(j['depth'])?.toInt() ?? 8,
       ground: j['ground'] is String ? j['ground'] as String : 'phDirt',
-      height: (j['height'] as num?)?.toDouble() ?? 0,
+      height: numOf(j['height'])?.toDouble() ?? 0,
       slope: s is String && RoomWall.values.any((w) => w.name == s)
           ? RoomWall.byName(s)
           : null,
-      rise: (j['rise'] as num?)?.toDouble() ?? 1,
+      rise: numOf(j['rise'])?.toDouble() ?? 1,
     );
   }
 
@@ -194,12 +195,15 @@ class RoomPath {
     return RoomPath(
       id: id,
       ground: j['ground'] is String ? j['ground'] as String : 'phGravel',
-      width: (j['width'] as num?)?.toInt() ?? 3,
+      width: numOf(j['width'])?.toInt() ?? 3,
       shortcut: j['shortcut'] == true,
       points: [
         if (j['points'] is List)
           for (final p in j['points'] as List)
-            if (p is List && p.length == 2 && p[0] is num && p[1] is num)
+            if (p is List &&
+                p.length == 2 &&
+                numOf(p[0]) != null &&
+                numOf(p[1]) != null)
               ((p[0] as num).toInt(), (p[1] as num).toInt()),
       ],
     );

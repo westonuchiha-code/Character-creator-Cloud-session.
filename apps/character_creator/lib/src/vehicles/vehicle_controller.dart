@@ -8,13 +8,13 @@ import '../saved_library.dart';
 /// The vehicle being made, with undo and redo. Every change is checked
 /// ([VehicleKit.validate]) and repaired; one that still cannot be built is
 /// refused (the reason goes to [problem]).
-class VehicleController extends ChangeNotifier {
+class VehicleController extends ChangeNotifier with SaveSlots {
   VehicleController([VehicleDesign? start])
     : _design = VehicleKit.repair(start ?? VehicleKit.start);
 
   VehicleDesign _design;
-  final _undo = <VehicleDesign>[];
-  final _redo = <VehicleDesign>[];
+  final _undo = <(VehicleDesign, SaveSlot)>[];
+  final _redo = <(VehicleDesign, SaveSlot)>[];
   String? _group;
   DateTime _groupAt = DateTime(0);
 
@@ -57,13 +57,18 @@ class VehicleController extends ChangeNotifier {
       return false;
     }
     problem = null;
+    if (sameVehicle(d, _design)) {
+      preview = null;
+      notifyListeners();
+      return true;
+    }
     final now = DateTime.now();
     final merge =
         group != null &&
         group == _group &&
         now.difference(_groupAt) < const Duration(milliseconds: 900);
     if (!merge) {
-      _undo.add(_design);
+      _undo.add((_design, slot));
       if (_undo.length > history) _undo.removeAt(0);
     }
     _group = group;
@@ -86,10 +91,15 @@ class VehicleController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _step(List<VehicleDesign> from, List<VehicleDesign> to) {
+  void _step(
+    List<(VehicleDesign, SaveSlot)> from,
+    List<(VehicleDesign, SaveSlot)> to,
+  ) {
     if (from.isEmpty) return;
-    to.add(_design);
-    _design = from.removeLast();
+    to.add((_design, slot));
+    final (d, s) = from.removeLast();
+    _design = d;
+    slot = s;
     _group = null;
     preview = null;
     notifyListeners();
@@ -107,8 +117,16 @@ class VehicleController extends ChangeNotifier {
   int _seed = DateTime.now().microsecondsSinceEpoch & 0xFFFFF;
 
   /// Randomises [area] (a slot area, or null: everything).
-  void randomise(String? area) =>
-      set(VehicleKit.shuffle(_design, area, ++_seed));
+  ///
+  /// (A page with few choices often lands on the ones it has: tried again,
+  /// so a shuffle is always seen.)
+  void randomise(String? area) {
+    var d = _design;
+    for (var tries = 0; tries < 8 && sameVehicle(d, _design); tries++) {
+      d = VehicleKit.shuffle(_design, area, ++_seed);
+    }
+    set(d);
+  }
 }
 
 bool sameVehicle(VehicleDesign a, VehicleDesign b) =>

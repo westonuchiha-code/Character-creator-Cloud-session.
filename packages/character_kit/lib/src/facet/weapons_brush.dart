@@ -2577,7 +2577,7 @@ void _brushFace(_Builder b, _BrushPlan p, double rTop) {
         () => b.prism(
           lid,
           h,
-          h + proud * 1.4,
+          h + proud + math.max(proud * 0.4, _faceStep),
           at,
           _metal,
           tone: 0.45,

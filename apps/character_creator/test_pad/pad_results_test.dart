@@ -128,6 +128,8 @@ final _rideCams = [
   Camera(position: Vector3(0, -1.2, 0.01), pitch: math.pi / 2 - 0.01, fov: 50),
   Camera(position: Vector3(1.4, 0.3, 0), yaw: math.pi / 2, fov: 50),
   Camera(position: Vector3(0, 0.3, 1.4), pitch: -0.1, fov: 50),
+  // (Close to a truck: a thin riser is under a pixel from further off.)
+  Camera(position: Vector3(0.2, 0.07, 0.4), fov: 50),
 ];
 
 /// A hash of [root] drawn from [cams] (the clean look, no fog).

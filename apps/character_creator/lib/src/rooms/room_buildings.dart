@@ -164,7 +164,9 @@ List<PageRow> buildingRows(RoomCtx ctx) {
         max: maxUnits.toDouble(),
         steps: maxUnits - 1,
         format: (v) => v.round() == 1 ? 'off' : '${v.round()}',
-        onChanged: (v) => setB(b.copyWith(units: v.round())),
+        onChanged: (v) => v.round() * AreaBuilding.minSize > b.width
+            ? c.refuse('Not wide enough for ${v.round()} houses')
+            : setB(b.copyWith(units: v.round())),
       ),
     NumberRow(
       'Pavement round its lot',

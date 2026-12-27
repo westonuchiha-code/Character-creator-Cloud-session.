@@ -23,7 +23,6 @@ import 'package:room_kit/room_kit.dart'
         freshDungeons,
         colourwaysOf,
         roomObjectType,
-        roomSamples,
         roomSkidCompanions;
 import 'package:vehicle_kit/vehicle_kit.dart' show VehicleDesign, VehicleKit;
 import 'package:item_kit/item_kit.dart' show GameItemDesign, ItemKit, familyOf;
@@ -326,7 +325,7 @@ class CreatorHomeState extends State<CreatorHome>
     look,
     library: _library,
     onBackView: (_) => cam.go(Framing.back),
-    onLoaded: (d) => savedId = d == null ? null : _library?.savedIdOf(d),
+    onLoaded: (d) => ctl.startSlot(d == null ? null : _library?.savedIdOf(d)),
     onRename: rename,
     onRandomAll: () => _randomise(Shuffle.all),
     weapons: weapons.library,
@@ -352,7 +351,7 @@ class CreatorHomeState extends State<CreatorHome>
       final w = weaponFromBytes(bytes);
       ctl.set(ctl.design.withWeapon(w.carry!, w));
       sfx.play(Blip.select);
-    } on FormatException {
+    } on Object {
       _snack('"${info.name}" is not a weapon');
     }
   }
@@ -417,7 +416,7 @@ class CreatorHomeState extends State<CreatorHome>
     if (what == null && !canShuffle) return;
     ctl.randomise(what ?? category.shuffle);
     // (Everything new: a new character, not the save it came from.)
-    if (what == Shuffle.all) savedId = null;
+    if (what == Shuffle.all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -558,9 +557,10 @@ class CreatorHomeState extends State<CreatorHome>
   /// The id of the save the character was loaded from (or last saved
   /// as): saving replaces just that one. Null: a new character, saved as
   /// a new one (names can repeat).
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = _library!;
     final d = ctl.design;
     final services = Shell.of(context);
@@ -585,7 +585,7 @@ class CreatorHomeState extends State<CreatorHome>
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -677,27 +677,29 @@ class CreatorHomeState extends State<CreatorHome>
       if (isRideBytes(bytes)) {
         // (A ride: the creator goes over to it.)
         rides.ctl.load(rideFromBytes(bytes));
-        rides.savedId = null;
+        rides.ctl.startSlot();
         setSubject(SubjectKind.rides);
         return;
       }
       if (isWeaponBytes(bytes)) {
         weapons.ctl.load(weaponFromBytes(bytes));
-        weapons.savedId = null;
+        weapons.ctl.startSlot();
         setSubject(SubjectKind.weapons);
         return;
       }
       if (isRoomBytes(bytes)) {
         rooms.ctl.load(roomFromBytes(bytes));
-        rooms.savedId = null;
+        rooms.ctl.startSlot();
         setSubject(SubjectKind.rooms);
         return;
       }
       ctl.load(characterFromBytes(bytes));
-      savedId = null;
+      ctl.startSlot();
       sfx.play(Blip.select);
     } on FormatException catch (e) {
       _snack('Not a character, a ride or a weapon: ${e.message}');
+    } on Object {
+      _snack('It is broken: there is nothing to load in it');
     }
   }
 
@@ -715,15 +717,15 @@ class CreatorHomeState extends State<CreatorHome>
     switch (pick) {
       case PickCharacter(:final design):
         ctl.load(design);
-        savedId = _library?.savedIdOf(design);
+        ctl.startSlot(_library?.savedIdOf(design));
         sfx.play(Blip.select);
       case PickRide(:final design):
         rides.ctl.load(design);
-        rides.savedId = rides.library?.savedIdOf(design);
+        rides.ctl.startSlot(rides.library?.savedIdOf(design));
         setSubject(SubjectKind.rides);
       case PickWeapon(:final design):
         weapons.ctl.load(design);
-        weapons.savedId = weapons.library?.savedIdOf(design);
+        weapons.ctl.startSlot(weapons.library?.savedIdOf(design));
         setSubject(SubjectKind.weapons);
       case PickLocker():
         await loadFromLocker();
@@ -734,76 +736,77 @@ class CreatorHomeState extends State<CreatorHome>
 
   /// The character as a .glb with the moves a game needs as clips ([all]:
   /// every move, the dances too).
-  Future<void> exportGlb({bool all = false, bool props = false}) async {
-    final services = Shell.of(context);
-    final d = ctl.design;
-    // (Built, its moves baked, and exported off the UI thread, as a
-    // ride's is.)
-    // (With the face pictures the Save menu's "Faces in .glb" asks for.)
-    final glb = await runInBackground(facetGlbExportJob, (
-      d.toJson(),
-      look.index,
-      all,
-      chosenFaceSets(services.settings),
-      services.settings.get(allLoadoutsSetting),
-      int.parse(services.settings.get(colourVariantsSetting)),
-    ));
-    if (!mounted) return;
-    // Each clip's loop flag and group beside the .glb, for engines that
-    // drop glTF extras (Godot): `<name>.clips.json` (EXPORTS.md).
-    final clips = glbClipsSidecarBytes(glb);
-    final name = Exports.fileName(d.name, 'character');
-    // ([props]: the held props its clips show, each its own .glb beside
-    // it, in a folder of their own: EXPORTS.md, Props.)
-    final propFiles = props
-        ? await runInBackground(facetPropsJob, (d.toJson(), all))
-        : const <(String, Uint8List)>[];
-    if (!mounted) return;
-    final msg = props
-        ? await Exports.saveSet(
-            services.exporter,
-            '$name.glb',
-            glb,
-            pad: inputMode == InputMode.pad,
-            folderLabel: '$name props',
-            mimeType: 'model/gltf-binary',
-            companions: {
-              clipsSidecarSuffix: ?clips,
-              for (final (suffix, bytes) in propFiles) suffix: bytes,
-            },
-          )
-        : await Exports.save(
-            services.exporter,
-            '$name.glb',
-            glb,
-            pad: inputMode == InputMode.pad,
-            mimeType: 'model/gltf-binary',
-            companions: {clipsSidecarSuffix: ?clips},
+  Future<void> exportGlb({bool all = false, bool props = false}) =>
+      tellTrouble(_snack, () async {
+        final services = Shell.of(context);
+        final d = ctl.design;
+        // (Built, its moves baked, and exported off the UI thread, as a
+        // ride's is.)
+        // (With the face pictures the Save menu's "Faces in .glb" asks for.)
+        final glb = await runInBackground(facetGlbExportJob, (
+          d.toJson(),
+          look.index,
+          all,
+          chosenFaceSets(services.settings),
+          services.settings.get(allLoadoutsSetting),
+          int.parse(services.settings.get(colourVariantsSetting)),
+        ));
+        if (!mounted) return;
+        // Each clip's loop flag and group beside the .glb, for engines that
+        // drop glTF extras (Godot): `<name>.clips.json` (EXPORTS.md).
+        final clips = glbClipsSidecarBytes(glb);
+        final name = Exports.fileName(d.name, 'character');
+        // ([props]: the held props its clips show, each its own .glb beside
+        // it, in a folder of their own: EXPORTS.md, Props.)
+        final propFiles = props
+            ? await runInBackground(facetPropsJob, (d.toJson(), all))
+            : const <(String, Uint8List)>[];
+        if (!mounted) return;
+        final msg = props
+            ? await Exports.saveSet(
+                services.exporter,
+                '$name.glb',
+                glb,
+                pad: inputMode == InputMode.pad,
+                folderLabel: '$name props',
+                mimeType: 'model/gltf-binary',
+                companions: {
+                  clipsSidecarSuffix: ?clips,
+                  for (final (suffix, bytes) in propFiles) suffix: bytes,
+                },
+              )
+            : await Exports.save(
+                services.exporter,
+                '$name.glb',
+                glb,
+                pad: inputMode == InputMode.pad,
+                mimeType: 'model/gltf-binary',
+                companions: {clipsSidecarSuffix: ?clips},
+              );
+        final locker = services.locker;
+        if (locker.ready) {
+          final info = await locker.save(
+            type: AssetType.model,
+            name: d.name,
+            bytes: glb,
+            extension: 'glb',
+            tags: const ['character', 'character creator'],
+            thumbnail: await picture(256),
           );
-    final locker = services.locker;
-    if (locker.ready) {
-      final info = await locker.save(
-        type: AssetType.model,
-        name: d.name,
-        bytes: glb,
-        extension: 'glb',
-        tags: const ['character', 'character creator'],
-        thumbnail: await picture(256),
-      );
-      if (clips != null) {
-        await locker.fs.write(
-          '${info.type.folder}/${info.id}$clipsSidecarSuffix',
-          clips,
-        );
-      }
-    }
-    if (msg != null) _snack(msg);
-  }
+          if (clips != null) {
+            await locker.fs.write(
+              '${info.type.folder}/${info.id}$clipsSidecarSuffix',
+              clips,
+            );
+          }
+        }
+        if (msg != null) _snack(msg);
+      });
 
   /// The character as a .glb without what it wears that moves with one
   /// joint, and each of those as its own .glb beside it (EXPORTS.md,
   /// Equipment): a game takes them off and puts them back on.
-  Future<void> exportEquipment() async {
+  Future<void> exportEquipment() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final (glb, items) = await runInBackground(facetEquipmentJob, (
@@ -827,10 +830,10 @@ class CreatorHomeState extends State<CreatorHome>
       },
     );
     if (msg != null && mounted) _snack(msg);
-  }
+  });
 
   /// What the character carries ([d]), as its own .glb.
-  Future<void> exportGear(WeaponDesign? d) async {
+  Future<void> exportGear(WeaponDesign? d) => tellTrouble(_snack, () async {
     if (d == null) return;
     final msg = await Exports.saveGear(
       Shell.of(context),
@@ -839,9 +842,9 @@ class CreatorHomeState extends State<CreatorHome>
       look: look,
     );
     if (msg != null && mounted) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -866,7 +869,7 @@ class CreatorHomeState extends State<CreatorHome>
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   bool _portraitsBusy = false;
 
@@ -1101,7 +1104,7 @@ class CreatorHomeState extends State<CreatorHome>
   Widget build(BuildContext context) {
     void loadCharacter(CharacterDesign d) {
       ctl.load(d);
-      savedId = _library?.savedIdOf(d);
+      ctl.startSlot(_library?.savedIdOf(d));
       setSubject(SubjectKind.character);
     }
 
@@ -1116,7 +1119,7 @@ class CreatorHomeState extends State<CreatorHome>
         onLoadCharacter: loadCharacter,
         onLoadWeapon: (d) {
           weapons.ctl.load(d);
-          weapons.savedId = weapons.library?.savedIdOf(d);
+          weapons.ctl.startSlot(weapons.library?.savedIdOf(d));
           setSubject(SubjectKind.weapons);
         },
       );
@@ -1152,7 +1155,7 @@ class CreatorHomeState extends State<CreatorHome>
         onLoadCharacter: loadCharacter,
         onLoadRide: (d) {
           rides.ctl.load(d);
-          rides.savedId = rides.library?.savedIdOf(d);
+          rides.ctl.startSlot(rides.library?.savedIdOf(d));
           setSubject(SubjectKind.rides);
         },
       );

@@ -116,7 +116,11 @@ A page is a list of rows, like a console menu.
 
 A choice that would not fit is greyed out with a short reason (for example
 "Too bulky with this jacket"). Left and right step over it, so a row never
-gets stuck.
+gets stuck. In the grid the reason is written in full under the pictures.
+
+A row that would change nothing is not listed: a livery's, a wrap's or a
+tail's own colours and sizes come up once there is a livery, a wrap or a
+tail.
 
 Each page remembers which row you were on.
 
@@ -1924,7 +1928,10 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
 - **Width, Depth**: from 3 m up to 40 m indoors, up to 100 m outdoors
   (half-metre steps).
 - **Height** (indoors): 2.2 m to 8 m.
-- **Space**: Indoors or Outdoors.
+- **Space**: Indoors or Outdoors. What the other one has no place for
+  goes (windows and ceiling lamps outdoors; streets, buildings and the
+  terrain indoors). Whenever a choice takes something of yours away, the
+  screen names it, and undo brings it all back.
   - Outdoors has no ceiling or windows. It has a **Fence** (None, 0.6 m,
     1 m, 1.5 m, 2 m; doors in a fence are gateways), a **Sky** (Clear day,
     Overcast, Sunset, Dusk, Night) and **Ground**.
@@ -2863,7 +2870,7 @@ locks. A small room takes 8 doors and windows; a big one up to 32.
   hills, mountains, a city skyline or a harbour). EXPORTS.md, "Forest
   and industrial areas".
 - A note shows how many objects are in the room against the limit: 60 for a
-  room up to 12 m square, more for bigger spaces (up to 200).
+  room up to 12 m square, one more for every 12 m² over that (up to 200).
 
 ### Buildings (outdoor areas)
 
@@ -3028,7 +3035,7 @@ The d-pad moves the cursor over the floor.
 |---|---|---|
 | A | Enter | Put down what is in hand / pick up what is here |
 | B | Esc | Put away what is in hand / pick up |
-| X | C | Copy the thing here |
+| X | C | Copy the thing here; with nothing to copy, or something in hand, up on the deck and down again |
 | LB / RB | Q / E | Turn it (for a door: its way of opening) |
 | Y | K | Colour: the thing's colourway grid (or camera mode) |
 
@@ -3064,7 +3071,9 @@ outdoor area. Only the places go in; what happens in a battle is up to
 the game.
 
 - **Set up a battle**: four party spots in a row facing three enemy
-  spots across the middle, and a battle camera.
+  spots across the middle, and a battle camera. Where a building, a big
+  thing, water or a steep slope is in the way, both sides go on the
+  nearest clear ground instead, never in it or off the edge.
 - The page looks through the **battle camera**. Turning or zooming the
   camera leaves it; **Look through the battle camera** goes back.
 - On the ground: blue rings are the party's spots, red rings the
@@ -3080,19 +3089,26 @@ the game.
   along their row.
 - **Huge enemy**: None or One: the spot of a boss that stands alone in the
   group's place. The set-up can hold both; the game uses one or the other.
+  It goes behind the group, where there is the most clear ground round it
+  (up to 7.5 m each way).
 - **Parked vehicles**: None to 4 spots, for a game where the party's
   cars, tanks or mounts stand in the fight. The first goes behind the
-  party, the rest along a row; move them like any spot. What stands on
+  party, the rest along a row, each with a vehicle's whole length clear
+  where the place has the room; move them like any spot. What stands on
   them is the game's choice. They point at the enemies; one that came with
   a ready-made battle place keeps its own way when moved.
 - **Battle camera from this view**: the camera as you have turned it
   becomes the battle camera. **Frame both sides** goes back to the camera
-  that frames every spot by itself (it moves with the spots).
+  that frames every spot by itself (it moves with the spots, and goes
+  round or over whatever stands in its way).
 - **Backdrop** (outdoors): None, Far hills, Treeline, or Hills and trees.
   These are silhouettes past the area's edge, hazed into the sky, with
   ground running out to them, so the edges of the battle don't look
   empty. The sky's colour (time of day) is the Room page's **Sky**.
-- A note warns when something in the room stands on a spot.
+- A note warns when something (a thing, a building, water) is on a spot:
+  for a parked vehicle anywhere under its body, someone's spot or another
+  vehicle too; for the huge enemy anywhere under its feet. A small room
+  often has no such place, and the note says so.
 - **Take the battle set-up away** (undo brings it back).
 - In **Walk around** the backdrop is left out.
 
@@ -3140,6 +3156,8 @@ characters (they are only read, never changed).
   a ride). B stands up, or goes back to editing.
 - Keyboard: WASD or arrows walk, Shift runs, Q/E turn the camera, Enter is
   A, R is X, Esc is B.
+- By touch: a finger turns the camera, the prompt is tapped, and the X in
+  the corner goes back to editing.
 - Walkers stay on the floor, go round furniture, and climb stairs and ramps.
 - Back in the editor, the room keeps the states the walk left (one undo
   step).
@@ -4192,6 +4210,7 @@ note says so.
 
 - **My saves**: what you saved on this device (characters, rides and
   weapons have tabs; each other creator shows its own). Load or delete.
+  Delete is under each picture, or X on a controller; it asks first.
 - **Load ...** (page 1 of the menu, in the other creators): the
   **Ready-made** designs and **My ...** saves.
 - **Load from Asset Locker**: anything that kind of creator saved there.

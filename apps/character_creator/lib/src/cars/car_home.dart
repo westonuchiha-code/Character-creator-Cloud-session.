@@ -32,7 +32,8 @@ class CarSession {
   Map<String, double> windows = const {};
 
   /// The id of the save the car was loaded from (or last saved as).
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   CarLibrary? library;
   CarFactory? factory;
   CarThumbs? thumbs;
@@ -266,7 +267,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
 
   void _randomise({bool all = false}) {
     ctl.randomise(all ? null : category.areas);
-    if (all) s.savedId = null;
+    if (all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -384,7 +385,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
     return bytes?.buffer.asUint8List();
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final was = ctl.design.name.trim();
     final name = await askSaveName(
@@ -419,7 +420,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -429,13 +430,15 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       context,
       locker,
       pad: inputMode == InputMode.pad ? padKind : null,
+      kinds: const {CarDesign.kind},
     );
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
-    if (isCarBytes(bytes)) {
-      ctl.load(carFromBytes(bytes));
-      s.savedId = null;
+    final d = readDesign(bytes, carFromBytes);
+    if (d != null) {
+      ctl.load(d);
+      ctl.startSlot();
       sfx.play(Blip.select);
     } else {
       _snack('"${info.name}" is not a car');
@@ -461,16 +464,22 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
           selected: on,
         ),
     ], empty: 'No ready-made cars.');
-    final own = LoadTab('My cars ${saved.length}', [
-      for (final r in saved)
-        LoadTile(
-          r.name,
-          (r, true),
-          icon: Icons.directions_car_filled,
-          art: () => art(r),
-          selected: sameCar(d, r),
-        ),
-    ], empty: 'No cars saved yet: Save is in this menu.');
+    final own = LoadTab(
+      'My cars',
+      [
+        for (final r in saved)
+          LoadTile(
+            r.name,
+            (r, true),
+            icon: Icons.directions_car_filled,
+            art: () => art(r),
+            selected: sameCar(d, r),
+            delete: () => s.library!.delete(r),
+          ),
+      ],
+      empty: 'No cars saved yet: Save is in this menu.',
+      counted: true,
+    );
     final pick = await showLoad<(CarDesign, bool)>(
       context,
       title: mine ? 'MY SAVES' : 'LOAD',
@@ -480,14 +489,14 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
     if (pick == null || !mounted) return;
     final (r, isSaved) = pick;
     ctl.set(r);
-    s.savedId = isSaved ? s.library?.savedIdOf(r) : null;
+    ctl.startSlot(isSaved ? s.library?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 
   /// The car as a .glb (car_kit's `exportCarGlb`: nose +Z, everything
   /// shut; EXPORTS.md, "Cars"; every damage stage in it as
   /// [carDamageSetting] says), to the exports folder and the Locker.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final glb = await runInBackground(carGlbDamageJob, (
@@ -515,9 +524,9 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -541,7 +550,7 @@ class CarHomeState extends State<CarHome> with CreatorInput<CarHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(

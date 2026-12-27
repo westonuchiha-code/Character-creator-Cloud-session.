@@ -117,6 +117,12 @@ class RoomWalk {
     );
   }
 
+  bool _disposed = false;
+
+  /// Whether they went through to another of a building's rooms: the one
+  /// they are in ([design]) is not the one the walk began in.
+  bool wentOn = false;
+
   /// Ready to walk: the room and the character are built.
   bool get ready => _view != null && char != null;
 
@@ -165,11 +171,19 @@ class RoomWalk {
   /// Builds the room and puts [model] in it, at the room's start.
   Future<void> load(FacetModel model) async {
     await _rebuild();
+    if (_disposed) return;
     // (Under a look the walker takes the scene's light.)
     final c = await GraphicsSafety.gpuWork(
       () => instantiateFacet(model, lit: _lightLook != null),
     );
-    if (_lightLook != null) _blots ??= await shadowImage();
+    final blots = _lightLook == null ? null : await shadowImage();
+    // (Left while they were being built: let go of.)
+    if (_disposed) {
+      c.dispose();
+      if (blots != null) releaseImage(blots);
+      return;
+    }
+    _blots = blots;
     joinRoomSort(c.root);
     scene.root.add(c.root);
     char = c;
@@ -251,15 +265,24 @@ class RoomWalk {
     if (_building) return;
     _building = true;
     try {
-      while (_built != design) {
+      while (!_disposed && _built != design) {
         final d = design;
         final v = await GraphicsSafety.gpuWork(
           // (Without the battle set-up: its far backdrop stands past the
           // walk's fog.)
           () => instantiateRoom(buildRoomModel(d.copyWith(battle: () => null))),
         );
+        if (_disposed) {
+          v.dispose();
+          return;
+        }
         // (The cars standing in it as scenery, on their nodes.)
         final cars = await GraphicsSafety.gpuWork(() => attachRoomCars(v, d));
+        if (_disposed) {
+          cars.dispose();
+          v.dispose();
+          return;
+        }
         final old = _view;
         // (The look comes off before the room's own light is set and
         // goes back on over it.)
@@ -425,6 +448,7 @@ class RoomWalk {
     final trip = buildingTrip(design, thing);
     if (trip == null) return;
     design = trip.to.design;
+    wentOn = true;
     map = WalkMap(design);
     final (ax, az, ay, af) = arrivalSpot(map, trip.arrive);
     x = ax;
@@ -473,6 +497,8 @@ class RoomWalk {
     final before = design;
     design = u.design;
     final v = _view;
+    final relook = u.changed.isNotEmpty && _preview.look != null;
+    if (relook) _preview.clear();
     var rebuild = v == null;
     for (final id in u.changed) {
       final was = valueOf(before, id), now = valueOf(design, id);
@@ -506,6 +532,9 @@ class RoomWalk {
       }
     }
     _swingT = 0;
+    // (The look holds the lamps' own light while it is on: taken off
+    // while one is switched, or it would put the old light back.)
+    if (relook) _lookOn();
     if (rebuild) _rebuild();
   }
 
@@ -741,6 +770,7 @@ class RoomWalk {
   }
 
   void dispose() {
+    _disposed = true;
     _preview.clear();
     if (_blots case final i?) releaseImage(i);
     _blots = null;
@@ -764,8 +794,17 @@ class RoomWalkStage extends StatefulWidget {
     required this.hint,
     required this.look,
     this.backdrop = Backdrop.dark,
+    this.onAct,
+    this.onExit,
   });
   final RoomWalk walk;
+
+  /// The prompt's first or second thing, tapped (null: not by touch).
+  final void Function(int i)? onAct;
+
+  /// Back to the editor: a button in the corner, for a hand on the
+  /// screen (null: the pad's or keyboard's B does it).
+  final VoidCallback? onExit;
 
   /// The walk stick (x right, y away), run held, the camera's turn and
   /// tilt rates: asked each frame.
@@ -847,6 +886,7 @@ class RoomWalkStageState extends State<RoomWalkStage>
         ),
     ];
     if (items.isEmpty) return const SizedBox.shrink();
+    final act = widget.onAct;
     return Container(
       key: const Key('walkPrompt'),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -858,10 +898,19 @@ class RoomWalkStageState extends State<RoomWalkStage>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          for (final (b, k, label) in items) ...[
-            widget.hint(b, k),
-            const SizedBox(width: 6),
-            Text(label, style: Cc.label(18, color: Cc.text)),
+          for (final (i, (b, k, label)) in items.indexed) ...[
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: act == null ? null : () => act(i),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  widget.hint(b, k),
+                  const SizedBox(width: 6),
+                  Text(label, style: Cc.label(18, color: Cc.text)),
+                ],
+              ),
+            ),
             const SizedBox(width: 14),
           ],
         ],
@@ -918,12 +967,34 @@ class RoomWalkStageState extends State<RoomWalkStage>
             ),
           Positioned(
             left: 16,
+            right: widget.onExit == null ? 16 : 72,
             top: 12,
             child: Text(
               'WALK · ${w.who.name} · ${w.design.name}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Cc.head(16, color: Cc.cyan),
             ),
           ),
+          if (widget.onExit case final exit?)
+            Positioned(
+              right: 12,
+              top: 12,
+              child: GestureDetector(
+                key: const Key('walkExit'),
+                onTap: exit,
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: Cc.night.withValues(alpha: 0.88),
+                    border: Border.all(color: Cc.bevelHi, width: 2),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: const Icon(Icons.close, color: Cc.text),
+                ),
+              ),
+            ),
           Positioned(
             left: 0,
             right: 0,
@@ -934,7 +1005,7 @@ class RoomWalkStageState extends State<RoomWalkStage>
             Positioned(
               left: 40,
               right: 40,
-              top: 48,
+              top: widget.onExit == null ? 48 : 72,
               child: Center(
                 child: Container(
                   key: const Key('walkSay'),

@@ -32,13 +32,13 @@ WeaponDesign repairWeapon(WeaponDesign d) {
 }
 
 /// The weapon being made, with undo and redo.
-class WeaponController extends ChangeNotifier {
+class WeaponController extends ChangeNotifier with SaveSlots {
   WeaponController([WeaponDesign? start])
     : _design = repairWeapon(start ?? startWeapon);
 
   WeaponDesign _design;
-  final _undo = <WeaponDesign>[];
-  final _redo = <WeaponDesign>[];
+  final _undo = <(WeaponDesign, SaveSlot)>[];
+  final _redo = <(WeaponDesign, SaveSlot)>[];
 
   /// How many steps are kept.
   static const history = 100;
@@ -81,7 +81,7 @@ class WeaponController extends ChangeNotifier {
       notifyListeners();
       return;
     }
-    _undo.add(_design);
+    _undo.add((_design, slot));
     if (_undo.length > history) _undo.removeAt(0);
     _redo.clear();
     _design = d;
@@ -97,10 +97,15 @@ class WeaponController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _step(List<WeaponDesign> from, List<WeaponDesign> to) {
+  void _step(
+    List<(WeaponDesign, SaveSlot)> from,
+    List<(WeaponDesign, SaveSlot)> to,
+  ) {
     if (from.isEmpty) return;
-    to.add(_design);
-    _design = from.removeLast();
+    to.add((_design, slot));
+    final (d, s) = from.removeLast();
+    _design = d;
+    slot = s;
     preview = null;
     notifyListeners();
   }

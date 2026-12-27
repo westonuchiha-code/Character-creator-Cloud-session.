@@ -4851,7 +4851,7 @@ Room Creator's Load screen). `packages/room_kit/samples/` has ten
 |-----|-------|
 | `kind`, `version` | `room`, 5 (older versions still load: see below) |
 | `name` | the room's name |
-| `width`, `depth` | the grid's size in cells (6-80: up to 40 m; outdoors 6-200: up to 100 m) |
+| `width`, `depth` | the grid's size in cells (indoors 6-80: up to 40 m; outdoors 6-200: up to 100 m) |
 | `cell` | metres a cell (0.5) |
 | `height` | wall height in metres (2.2-8.0) |
 | `floor`, `walls`, `ceiling` | finish ids (room_kit's `roomFinishes`; outdoors `walls` is the fence's look) |
@@ -4890,7 +4890,8 @@ most.
   reaches on over the corner's square, at an inside corner it stops
   short of it, so walls never overlap. Openings and wall things go on
   any run.
-- **Big spaces.** Up to 80 × 80 cells (40 m), outdoors 200 × 200 (100 m). Floors, ceilings and
+- **Big spaces.** Up to 80 × 80 cells (40 m) indoors, 200 × 200 (100 m)
+  outdoors. Floors, ceilings and
   walls are cut in coarser triangles over 12 m (1 m, then 2 m) so a hall
   costs about what a room does; the object budget grows with the floor.
   A frame (1280 × 1080, the exact sort order): a full 12 m room of 40

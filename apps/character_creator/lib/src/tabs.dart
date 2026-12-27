@@ -263,6 +263,7 @@ ColourRow channelRow(
   bool allowNone = false,
   String noneLabel = 'Auto',
   String? scope,
+  String? help,
 }) => colourRow(
   ctx,
   label ?? channelLabel(ch),
@@ -287,6 +288,7 @@ ColourRow channelRow(
   allowNone: allowNone,
   noneLabel: noneLabel,
   id: 'colour:$ch',
+  help: help,
 );
 
 /// A row of ready-made colourings of [part] (null if it has none).
@@ -340,7 +342,21 @@ List<PageRow> _partColours(TabCtx ctx, FacetPart? part, String scope) {
   return [
     ?colourwayRow(ctx, part, scope: scope),
     for (final ch in part.channels)
-      if (ch != ColorChannel.skin) channelRow(ctx, ch, scope: scope),
+      if (ch != ColorChannel.skin)
+        channelRow(
+          ctx,
+          ch,
+          scope: scope,
+          help: switch (ch) {
+            ColorChannel.bottomMetal =>
+              'Buttons, rivets and buckles: some tops cover those at the '
+                  'waist and on a bib.',
+            ColorChannel.bottomTrim =>
+              'Stitching, bands and drawstrings: some tops cover those at '
+                  'the waist.',
+            _ => null,
+          },
+        ),
   ];
 }
 
@@ -776,20 +792,22 @@ List<PageRow> _hairColour(TabCtx ctx) {
       format: (x) => '${(x * 100).round()}%',
       onChanged: (x) => ctx.set(mix(h, s, x), group: 'hair.v'),
     ),
-    channelRow(
-      ctx,
-      ColorChannel.hairLight,
-      palette: const [
-        ('White', 0xFFFFFFFF),
-        ('Lime', 0xFFF2FF8A),
-        ('Pink', 0xFFFF9CF0),
-        ('Mint', 0xFFD8FFF0),
-        ('Sky', 0xFF7CD8FF),
-        ('Gold', 0xFFFFD84A),
-      ],
-      allowNone: true,
-      noneLabel: 'None',
-    ),
+    // (A shaved head's shadow has no light in it.)
+    if (d.hair != 'baldShadow')
+      channelRow(
+        ctx,
+        ColorChannel.hairLight,
+        palette: const [
+          ('White', 0xFFFFFFFF),
+          ('Lime', 0xFFF2FF8A),
+          ('Pink', 0xFFFF9CF0),
+          ('Mint', 0xFFD8FFF0),
+          ('Sky', 0xFF7CD8FF),
+          ('Gold', 0xFFFFD84A),
+        ],
+        allowNone: true,
+        noneLabel: 'None',
+      ),
     channelRow(
       ctx,
       ColorChannel.hairRoots,
@@ -885,6 +903,11 @@ List<PageRow> _socks(TabCtx ctx) {
   ];
   return [
     optRow(ctx, 'Socks', opts, framing: Framing.feet),
+    if (!socksShow(d.toSpec()))
+      NoteRow(
+        'The legs of these bottoms cover the socks: pick shorts, a skirt or '
+        'something slim to see them.',
+      ),
     // (Socks "as the bottom wears them" are painted with the bottom, and
     // have no colour to change where it covers them.)
     if ((FacetParts.find(PartSlot.socks, d.socks) as SockPart?)?.paint !=
@@ -907,8 +930,27 @@ List<PageRow> _socks(TabCtx ctx) {
 
 // ------------------------------------------------------------ outfits
 
+/// The looks worked out last for each list, and for whom: checking them
+/// all takes too long to do at every redraw and press.
+final _outfitOpts = <List<Outfit>, (CharacterDesign, List<Opt>)>{};
+
 PageRow _outfitRow(TabCtx ctx, String label, List<Outfit> list) {
-  final d = ctx.d;
+  var known = _outfitOpts[list];
+  if (known == null || !identical(known.$1, ctx.d)) {
+    known = _outfitOpts[list] = (ctx.d, _outfitsFor(ctx.d, list));
+  }
+  return optRow(
+    ctx,
+    label,
+    known.$2,
+    tile: 1.1,
+    none: 'Your own',
+    help: 'A whole outfit in one go: top, bottoms, shoes and colours.',
+  );
+}
+
+/// The looks of [list] that [d] can wear.
+List<Opt> _outfitsFor(CharacterDesign d, List<Outfit> list) {
   bool wears(Outfit o) =>
       d.top == o.top &&
       d.bottom == o.bottom &&
@@ -938,14 +980,7 @@ PageRow _outfitRow(TabCtx ctx, String label, List<Outfit> list) {
       ),
     );
   }
-  return optRow(
-    ctx,
-    label,
-    opts,
-    tile: 1.1,
-    none: 'Your own',
-    help: 'A whole outfit in one go: top, bottoms, shoes and colours.',
-  );
+  return opts;
 }
 
 List<PageRow> _outfits(TabCtx ctx) => [
