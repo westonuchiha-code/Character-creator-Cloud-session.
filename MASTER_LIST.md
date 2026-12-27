@@ -16,6 +16,11 @@ is built here. References come from the Photo World repo
 2. The six left: garage set and decorations (10j3, owner photos first), arcade and lobby objects (14a, ✅ done), more weapon families (15, owner ideas), more monster types (16, owner picks), boss monsters (17), realistic hair (10n3, last).
 3. Loose ends. 4. Only then new things.
 
+**THE STANDARD IS A PLAYSTATION 2 GAME, NOT PERFECT (owner, 2026-12-27, verbatim):** "You need to make sure it's not making changes like that if there's a change that needs to be made you need to be making that change all it's supposed to be doing is making clothes and do the things that are directly related to making clothes. There's no reason why it should have been changing a pose and not every pose is going to be perfect with every single thing that's just not how this is going to work you can't test every single thing against every single thing cuz some things aren't going to work and you're going to end up getting stuck like you did with the skirt and the Long Jacket working on something for 3 days that doesn't even need to be fixed in the first place. No crossed arm hand whatever you're talking about ever was perfect in a PlayStation 2 game that never happened ... it's fine if it's off a little bit you know a tough few centimeters or clipping in a few cases it's fine as long as it's not like jarring or something that wouldn't have happened in that era ... So we got to pull back the standard like a tiny little bit so you don't end up getting stuck doing nonsense like this again". So:
+- A few centimetres off, or clipping in a few cases, is fine. Only what is jarring, or would not have passed in a game of that era, gets fixed.
+- Not everything is tested against everything. A test that is red only for something that small gets its limit set to what is there, with a note; no work is started to make it green.
+- A helper session does its own job only. A change it thinks is needed outside that job goes to the main session in one line; the main session decides and makes it.
+
 ## Steps
 Character Creator
 1. ✅ DONE (owner OK 2026-12-17; 337cbef..befcbb0) **Every face in the export**: exported characters carry only the neutral face;
