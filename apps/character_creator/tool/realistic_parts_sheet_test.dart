@@ -6,7 +6,7 @@
 //     --dart-define=SLOT=bottom --dart-define=ONLY=jeans_star,capri
 //
 // WITH: other clothes for both, `slot:id,slot:id`. WAYS=true: each part's
-// colourways instead. ZOOM=true: only that part of the body, larger.
+// colourways instead. SIZE=small|large: the body sliders at that end. ZOOM=true: only that part of the body, larger.
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -27,7 +27,20 @@ const _name = String.fromEnvironment('NAME', defaultValue: 'parts');
 const _ways = bool.fromEnvironment('WAYS');
 const _zoom = bool.fromEnvironment('ZOOM');
 const _cols = int.fromEnvironment('COLS', defaultValue: 4);
+// The body sliders at one end, for both bodies: small or large.
+const _size = String.fromEnvironment('SIZE');
 const _bg = 0xFF9A9CA2;
+
+RealisticDesign _sized(RealisticDesign d) {
+  if (_size.isEmpty) return d;
+  final v = _size == 'large' ? 1.0 : -1.0;
+  return d.copyWith(
+    tweaks: BodyTweaks.fromJson({
+      for (final k in const ['bust', 'belly', 'muscle', 'legWidth']) k: v,
+    }),
+    shape: RBodyShape(waist: v, seat: v, thighs: v, calves: v),
+  );
+}
 
 Node? _find(Node n, String name) {
   if (n.name == name) return n;
@@ -67,8 +80,9 @@ void main() {
         ? (0.5, 1.98)
         : switch (slot) {
             PartSlot.bottom || PartSlot.waist => (0.3, 1.16),
+            PartSlot.underpants => (0.5, 0.72),
             PartSlot.shoes || PartSlot.socks => (0.07, 0.42),
-            PartSlot.top || PartSlot.neck => (0.7, 0.86),
+            PartSlot.top || PartSlot.neck || PartSlot.bra => (0.7, 0.86),
             PartSlot.hair || PartSlot.head || PartSlot.face => (0.88, 0.56),
             _ => (0.5, 1.98),
           };
@@ -95,11 +109,13 @@ void main() {
         final way = _ways && i > 0 && i <= p.colorways.length
             ? p.colorways[i - 1].colors
             : const <String, int>{};
-        final d = RealisticDesign(
-          sex: sex,
-          outfit: ROutfit.of(sex),
-          clothes: {...others, p.slot.name: p.id},
-          colors: way,
+        final d = _sized(
+          RealisticDesign(
+            sex: sex,
+            outfit: ROutfit.of(sex),
+            clothes: {...others, p.slot.name: p.id},
+            colors: way,
+          ),
         );
         final e = exportRealisticBody(d, picture: 512, faces: false);
         notes.add((e.json['extras']! as Map)['triangles'] as int);
@@ -110,7 +126,16 @@ void main() {
         ]) {
           _find(model.node, j)!.rotation = Quaternion.axisAngle(
             Vector3(0, 0, 1),
-            side * (slot == PartSlot.bottom && _zoom ? 30 : 8) * math.pi / 180,
+            side *
+                (_zoom &&
+                        const {
+                          PartSlot.bottom,
+                          PartSlot.underpants,
+                        }.contains(slot)
+                    ? 30
+                    : 8) *
+                math.pi /
+                180,
           );
         }
         const fov = 22.0;

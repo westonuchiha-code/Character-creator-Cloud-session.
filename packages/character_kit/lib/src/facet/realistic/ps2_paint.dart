@@ -15,6 +15,7 @@ import 'body_shape.dart' show RForm;
 import 'ps2_shape.dart';
 
 part 'ps2_trouser_paint.dart';
+part 'ps2_under_paint.dart';
 part 'ps2_wear_paint.dart';
 
 typedef _Rgb = (double, double, double);
@@ -275,6 +276,7 @@ class _Ps2Painter {
   _Rgb jeansHips(_At p, double under, {required bool belt}) {
     final top = under + m.bottom.rise;
     if (jeans._look case final look?) return trouserHips(look, p, top);
+    if (jeans._under case final under?) return underHips(under, p);
     final d = top - p.y;
     final front = p.nz > 0;
     final ax = p.x.abs();
@@ -546,9 +548,13 @@ class _Ps2Painter {
     var l = lit(p);
     final top = hp - 0.012; // (of low jeans: `jeansHips`)
     final hemRow = m.marks['hem']! + 0.0, jeans = m.marks['jeans']! + 0.0;
+    if (p.row > hemRow && p.row < hemRow + 1) return (0.05, 0.05, 0.06);
+    if (this.jeans._under case final under? when p.row > hemRow) {
+      final shade = 0.2 * rSmooth(hemRow + 1.5, hemRow + 1, p.row);
+      return _wearing(under, p, bareLight(p) - shade);
+    }
     if (p.row >= jeans) return jeansHips(p, top, belt: true);
     if (p.row >= jeans - 0.5) return _mul(skinLit(l), 0.6);
-    if (p.row > hemRow && p.row < hemRow + 1) return (0.05, 0.05, 0.06);
     // Is this the tank? Under its scooped neck, inside its armholes,
     // its straps over the shoulders.
     final hem = p.row <= hemRow;

@@ -186,10 +186,12 @@ extension _Ps2Garments on Ps2Model {
 
   // ------------------------------------------------ the crop tank
 
+  // ([tank]: false, the trunk as it is with no top on.)
   void _tankTrunk(
     _Row row,
-    V3 Function(double) Function(double, double) lower,
-  ) {
+    V3 Function(double) Function(double, double) lower, {
+    bool tank = true,
+  }) {
     final nk = f.neckY, sh = f.shoulderY, ch = f.chestY;
     final sp = f.spineY, hp = f.hipsY, cr = f.crotchY;
     // The crop tank: the skin itself, a little off it, its hem
@@ -208,15 +210,20 @@ extension _Ps2Garments on Ps2Model {
       weight: (_) => {FJ.chest: 1},
     );
     // (The three rows an arm leaves the trunk between.)
-    row(sh + 0.014, (deg) => _skin(deg, sh + 0.014, 0.002), mark: 'arm');
-    row(sh - 0.018, (deg) => _skin(deg, sh - 0.018, 0.004));
-    row(sh - 0.052, (deg) => _skin(deg, sh - 0.052, 0.005));
+    row(
+      sh + 0.014,
+      (deg) => _skin(deg, sh + 0.014, tank ? 0.002 : 0),
+      mark: 'arm',
+    );
+    row(sh - 0.018, (deg) => _skin(deg, sh - 0.018, tank ? 0.004 : 0));
+    row(sh - 0.052, (deg) => _skin(deg, sh - 0.052, tank ? 0.005 : 0));
     // (The cloth over the chest: smoother than the skin under it.)
     V3 Function(double) over(double y, double off) => (deg) {
       var p = (0.0, 0.0, 0.0);
       for (final d in const [-0.024, -0.012, 0.0, 0.012, 0.024]) {
-        p = _add(p, _mul(_skin(deg, y + d, off), 0.2));
+        p = _add(p, _mul(_skin(deg, y + d, tank ? off : 0.001), 0.2));
       }
+      if (!tank && !f.female) return p;
       // (Round in front, not a point at its one fullest row.)
       final by =
           rBell(y - ch + 0.012, 0.018) * 0.007 -
@@ -228,8 +235,12 @@ extension _Ps2Garments on Ps2Model {
     row(ch + 0.022, over(ch + 0.022, 0.007));
     row(ch - 0.01, over(ch - 0.01, 0.009));
     row(ch - 0.04, over(ch - 0.04, 0.014));
-    row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0.013), mark: 'hem');
-    row(ch - 0.064, (deg) => _skin(deg, ch - 0.064, 0), mark: 'under');
+    if (tank) {
+      row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0.013), mark: 'hem');
+      row(ch - 0.064, (deg) => _skin(deg, ch - 0.064, 0), mark: 'under');
+    } else {
+      row(ch - 0.072, (deg) => _skin(deg, ch - 0.072, 0));
+    }
     // (The hip bones round the waist out into the hips, not a cone, and
     // she is widest at the top of her thighs, not at her belt.)
     // (Her belly is a little round, not hollow under the ribs.)
@@ -262,7 +273,11 @@ extension _Ps2Garments on Ps2Model {
     // (The jeans' top stands a little off the hip.)
     row(
       belt - 0.008,
-      (deg) => hip(_seat(_skin(Ps2Model._seatDeg(deg), belt - 0.008, 0.01))),
+      (deg) => hip(
+        _seat(
+          _skin(Ps2Model._seatDeg(deg), belt - 0.008, bottom.bare ? 0 : 0.01),
+        ),
+      ),
       weight: rise == 0 ? (_) => {FJ.hips: 1} : null,
       mark: 'jeans',
     );
@@ -296,7 +311,11 @@ extension _Ps2Garments on Ps2Model {
               _skin(
                 Ps2Model._seatDeg(deg),
                 y,
-                loose ? _lerp(0.012, 0.024, (hp - 0.03 - y) / 0.08) : 0.008,
+                bottom.bare
+                    ? 0.001
+                    : loose
+                    ? _lerp(0.012, 0.024, (hp - 0.03 - y) / 0.08)
+                    : 0.008,
               ),
             ),
           ),
@@ -306,6 +325,7 @@ extension _Ps2Garments on Ps2Model {
         weight: (p) => _hipWeight(p.$2, p.$1),
       );
     }
+    final skin = bottom.bare ? 0.004 : 0.0;
     final b = _body(cr);
     row(
       _crotchY,
@@ -315,9 +335,9 @@ extension _Ps2Garments on Ps2Model {
             Ps2Model._ring(
               Ps2Model._seatDeg(deg),
               _crotchY,
-              b.w + (loose ? 0.024 : 0.006),
-              b.zf + (loose ? 0.022 : 0.004),
-              b.zb - (loose ? 0.024 : 0.011),
+              b.w + (loose ? 0.024 : 0.006) - skin,
+              b.zf + (loose ? 0.022 : 0.004) - skin,
+              b.zb - (loose ? 0.024 : 0.011) + skin,
               b.zm,
               2.5,
             ),
@@ -381,6 +401,32 @@ extension _Ps2Garments on Ps2Model {
           (f.female ? 0.014 : 0.009) * s * rBell(y - yc + 0.05 * s, 0.1 * s),
       inn: b.inn + ease + side * 0.7 + flare * 0.03 * s,
     );
+  }
+
+  // The bare legs.
+  void _skinLegs(_LegRing ring) {
+    final kn = f.kneeY, s = _size, top = _crotchY - 0.05 * s;
+    for (final y in [
+      top,
+      top - 0.07 * s,
+      (top + kn) / 2,
+      kn + 0.055,
+      kn,
+      kn - 0.055,
+      kn - 0.14 * s,
+      kn - 0.24 * s,
+      0.14 * s,
+      0.05 * s,
+    ]) {
+      final b = _legBody(math.max(y, 0.085 * s)), a = _slim(math.max(y, kn), 0);
+      final k = rSmooth(kn + 0.04, kn + 0.18 * s, y);
+      ring(y, (
+        front: _lerp(b.front, a.front, k),
+        out: _lerp(b.out, a.out, k),
+        back: _lerp(b.back, a.back, k),
+        inn: _lerp(b.inn, a.inn, k),
+      ));
+    }
   }
 
   void _relaxedLegs(_LegRing ring) {
@@ -937,6 +983,16 @@ class LowTopCut extends LowCut {
     armEase: -0.002,
     covered: false,
   );
+
+  /// No top on.
+  static final bare = LowTopCut._(
+    (m) => m.f.crotchY - (m.loose ? 0.026 : 0.014),
+    (m, row, lower) => m._tankTrunk(row, lower, tank: false),
+    (m, ring, hem) => m._bareArms(ring, hem),
+    (m) => m.f.armRoot,
+    armEase: -0.002,
+    covered: false,
+  );
   static final layeredTee = LowTopCut._(
     (m) => m.f.crotchY - 0.052,
     (m, row, lower) => m._teeTrunk(row, lower),
@@ -949,18 +1005,29 @@ class LowTopCut extends LowCut {
 }
 
 class LowBottomCut extends LowCut {
-  const LowBottomCut._(this.legs, {this.loose = true}) : rise = 0, shape = null;
+  const LowBottomCut._(this.legs, {this.loose = true, this.bare = false})
+    : rise = 0,
+      shape = null;
 
   /// A pair of `ps2_trousers.dart`'s: its [shape], and how much higher
   /// than low jeans its waist is ([rise], metres).
   LowBottomCut(LowLegs cut, {this.loose = true, this.rise = 0})
     : shape = cut,
+      bare = false,
       legs = ((m, ring) => m._cutLegs(ring, cut));
   final double rise;
   final LowLegs? shape;
   final void Function(Ps2Model m, _LegRing ring) legs;
   final bool loose;
 
+  /// Nothing on the legs but the skin (and underwear painted on it).
+  final bool bare;
+
+  static final skin = LowBottomCut._(
+    (m, ring) => m._skinLegs(ring),
+    loose: false,
+    bare: true,
+  );
   static final relaxed = LowBottomCut._((m, ring) => m._relaxedLegs(ring));
   static final flared = LowBottomCut._(
     (m, ring) => m._flaredLegs(ring),

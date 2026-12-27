@@ -5102,7 +5102,12 @@ A chooses, B closes):
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
   own colours, stitching, buttons or metal to change. The low ones show the
-  waist under a cropped top; the high ones come up over it. **Outfit as it
+  waist under a cropped top; the high ones come up over it. **Underwear**
+  (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
+  and **Bra** (12) are always on under the rest, on either body, each with
+  its own colours. To see them, set **Top** or **Bottoms** to None. They lie
+  on the body's own skin, so every body slider resizes them. A man's bra can
+  be None (a bare chest); a woman always has one on. **Outfit as it
   comes** puts everything back. The rest
   of this entry is the earlier detailed body only (a character saved
   before the low-poly look loads as it was, with these): one row per place, each stepping through None and the

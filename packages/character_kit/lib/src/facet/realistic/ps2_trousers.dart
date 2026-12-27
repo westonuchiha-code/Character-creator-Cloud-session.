@@ -226,6 +226,10 @@ abstract final class LowLegCuts {
     -1.0, 0.03, 0.112, 0.0, 0.0, 0.03, 0.104, 0.0, 1.0, 0.016, 0.081, 0.0, //
   ];
 
+  static const _boxers = [
+    -1.0, 0.02, 0.0, 0.0, 0.0, 0.022, 0.094, 0.0, 1.0, 0.012, 0.079, 0.0, //
+  ];
+
   static const skinny = LowLegs(_skinny, hem: LowHem.open, end: 0.088);
   static const leggings = LowLegs(_skinny, hem: LowHem.open, end: 0.105);
   static const flare = LowLegs(_flare);
@@ -266,5 +270,6 @@ abstract final class LowLegCuts {
     hem: LowHem.cropped,
     end: 0.37,
   );
+  static const boxers = LowLegs(_boxers, hem: LowHem.cropped, end: 0.66);
   static const cutoffs = LowLegs(_shorts, hem: LowHem.cropped, end: 0.655);
 }

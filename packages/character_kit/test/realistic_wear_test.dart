@@ -83,7 +83,7 @@ void main() {
         final clothes = (extras['clothes'] as List).cast<Map>();
         expect(
           {for (final c in clothes) c['slot']: c['id']},
-          {...lowOutfits[o]!, 'neck': 'low_neck_two_chains'},
+          {...LowWear.outfitParts(o, sex), 'neck': 'low_neck_two_chains'},
         );
         for (final c in clothes) {
           final p = FacetParts.lowPart(
@@ -105,6 +105,10 @@ void main() {
         // (A bottom's button and cord are seen under a cropped top.)
         clothes: {
           if (p.slot == PartSlot.bottom) 'top': 'low_tank_crop',
+          if (p.slot == PartSlot.underpants || p.slot == PartSlot.bra) ...{
+            'top': LowWear.bare,
+            'bottom': LowWear.bare,
+          },
           p.slot.name: p.id,
         },
       );
@@ -128,13 +132,76 @@ void main() {
       },
     );
     expect(d.wear!.at(PartSlot.neck), isNull);
-    expect(d.wear!.top.id, 'low_tee_layered');
+    expect(d.wear!.at(PartSlot.top), isNull);
+    // (Underwear always stays on: his trunks, her bra and briefs.)
+    for (final sex in RealisticSex.values) {
+      final w = RealisticDesign(
+        sex: sex,
+        outfit: ROutfit.of(sex),
+        clothes: {for (final s in LowWear.slots) s.name: LowWear.bare},
+      ).wear!;
+      expect(w.at(PartSlot.underpants), isNotNull);
+      expect(w.at(PartSlot.bra) != null, sex == RealisticSex.female);
+    }
     expect(d.wear!.shoes.id, 'low_shoe_canvas');
     final back = RealisticDesign.fromJson(
       jsonDecode(jsonEncode(d.toJson())) as Map<String, Object?>,
     );
     expect(back.wear!.key, d.wear!.key);
   });
+
+  test(
+    'in underwear alone: exported, read back, at both ends of the sliders',
+    () {
+      for (final sex in RealisticSex.values) {
+        final sizes = <double>[];
+        for (final v in const [-1.0, 1.0]) {
+          final d = RealisticDesign(
+            sex: sex,
+            outfit: ROutfit.of(sex),
+            tweaks: BodyTweaks.fromJson({'bust': v, 'belly': v, 'legWidth': v}),
+            shape: RBodyShape(waist: v, seat: v, thighs: v, calves: v),
+            clothes: const {
+              'top': LowWear.bare,
+              'bottom': LowWear.bare,
+              'underpants': 'low_under_striped',
+              'bra': 'low_bra_sports',
+            },
+            colors: const {ColorChannel.underpantsPrint: 0xFF14A0A0},
+          );
+          final glb = exportRealisticBody(d, faces: false, picture: 256).glb;
+          expect(realisticGlbDesign(glb)!.wear!.paintKey, d.wear!.paintKey);
+          final clothes = ((_json(glb)['extras']! as Map)['clothes'] as List)
+              .cast<Map>();
+          final worn = {for (final c in clothes) c['slot']: c};
+          expect(worn.keys, isNot(contains('top')));
+          expect(worn.keys, isNot(contains('bottom')));
+          expect(worn['bra']!['id'], 'low_bra_sports');
+          expect(
+            (worn['underpants']!['colors']
+                as Map)[ColorChannel.underpantsPrint],
+            '#14A0A0',
+          );
+          // It is the body's own skin: as wide as the hips are.
+          final part = RealisticBody.build(d).parts.first;
+          var wide = 0.0;
+          for (var i = 0; i < part.count; i++) {
+            final y = part.pos[i * 3 + 1] - d.spec.hipsY;
+            if (y.abs() < 0.12 && part.pos[i * 3].abs() < 0.3) {
+              final arm = [
+                for (var k = 0; k < 4; k++)
+                  if (part.weights[i * 4 + k] > 0)
+                    facetJoints[part.joints[i * 4 + k]],
+              ].any((j) => j.contains('Arm') || j.contains('hand'));
+              if (!arm && part.pos[i * 3] > wide) wide = part.pos[i * 3];
+            }
+          }
+          sizes.add(wide);
+        }
+        expect(sizes.last, greaterThan(sizes.first * 1.05), reason: sex.name);
+      }
+    },
+  );
 
   test('files saved before there were parts load as they were', () {
     for (final sex in RealisticSex.values) {
@@ -147,7 +214,7 @@ void main() {
         'outfit': ROutfit.of(sex).name,
       });
       expect(d.clothes, isEmpty);
-      expect(d.wear!.key, LowWear.of(ROutfit.of(sex)).key);
+      expect(d.wear!.key, LowWear.of(ROutfit.of(sex), sex).key);
       expect(d.toJson().keys, isNot(contains('colors')));
     }
   });

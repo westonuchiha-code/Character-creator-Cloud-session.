@@ -393,17 +393,21 @@ class RealisticHomeState extends State<RealisticHome> {
         (PartSlot.shoes, 'Shoes', Icons.directions_walk_outlined),
         (PartSlot.neck, 'Neck', Icons.diamond_outlined),
         (PartSlot.wrists, 'Wrist', Icons.watch_outlined),
+        (PartSlot.underpants, 'Underwear', Icons.checkroom_outlined),
+        (PartSlot.bra, 'Bra', Icons.checkroom_outlined),
       ]) ...[
         row(name, () => wear.at(slot)?.label ?? 'None', (d) {
           final ids = [
-            if (!LowWear.needed.contains(slot.name)) LowWear.bare,
+            if (!LowWear.neededOn(design.sex).contains(slot.name))
+              LowWear.bare,
             for (final p in FacetParts.lowIn(slot)) p.id,
           ];
           final now = ids.indexOf(wear.at(slot)?.id ?? LowWear.bare);
           final next = ids[(now + d + ids.length) % ids.length];
           final clothes = {...design.clothes, slot.name: next};
           // (Back to the outfit's own: nothing to keep.)
-          if (next == (lowOutfits[design.outfit]![slot.name] ?? LowWear.bare)) {
+          final own = LowWear.outfitParts(design.outfit!, design.sex);
+          if (next == (own[slot.name] ?? LowWear.bare)) {
             clothes.remove(slot.name);
           }
           set(design.copyWith(clothes: clothes));

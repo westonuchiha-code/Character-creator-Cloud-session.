@@ -217,7 +217,8 @@ class RealisticDesign {
   final Map<String, String> accessories;
 
   /// The low-poly figure's clothes where they are not its [outfit]'s own:
-  /// a slot's name (`PartSlot`: hair, top, bottom, shoes, neck, wrists) to
+  /// a slot's name (`PartSlot`: hair, top, bottom, shoes, neck, wrists,
+  /// underpants, bra) to
   /// a [LowPart]'s id, or [LowWear.bare]. Saved under the names the base
   /// set's characters save theirs.
   final Map<String, String> clothes;
@@ -228,7 +229,7 @@ class RealisticDesign {
 
   /// Everything the low-poly figure has on (null: the detailed body).
   LowWear? get wear =>
-      outfit == null ? null : LowWear.of(outfit!, clothes, colors);
+      outfit == null ? null : LowWear.of(outfit!, sex, clothes, colors);
 
   /// The low-poly look: the whole figure dressed in this outfit, one
   /// mesh with mitten hands and one small painted picture

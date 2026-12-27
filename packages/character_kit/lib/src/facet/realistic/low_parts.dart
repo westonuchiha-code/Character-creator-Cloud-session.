@@ -8,6 +8,7 @@
 import '../parts.dart';
 import 'body_spec.dart';
 import 'low_trousers.dart';
+import 'low_under.dart';
 import 'ps2_paint.dart';
 import 'ps2_shape.dart';
 
@@ -50,18 +51,20 @@ class LowWear {
           slot: ?FacetParts.lowPart(slot, worn[slot.name]),
       };
 
-  /// [outfit] with other parts [worn] in some slots (a slot's name to a
-  /// part's id; [bare]: nothing there) and the colours [colors].
+  /// [outfit] on the body [sex], with other parts [worn] in some slots (a
+  /// slot's name to a part's id; [bare]: nothing there) and the colours
+  /// [colors].
   factory LowWear.of(
-    ROutfit outfit, [
+    ROutfit outfit,
+    RealisticSex sex, [
     Map<String, String> worn = const {},
     Map<String, int> colors = const {},
   ]) => LowWear({
-    ...lowOutfits[outfit]!,
+    ...outfitParts(outfit, sex),
     for (final e in worn.entries)
       // (An id it does not know, a later version's or the detailed
       // body's, leaves the outfit's own there.)
-      if (e.value == bare && !needed.contains(e.key) ||
+      if (e.value == bare && !neededOn(sex).contains(e.key) ||
           slots.any(
             (s) => s.name == e.key && FacetParts.lowPart(s, e.value) != null,
           ))
@@ -76,10 +79,27 @@ class LowWear {
     PartSlot.shoes,
     PartSlot.neck,
     PartSlot.wrists,
+    PartSlot.underpants,
+    PartSlot.bra,
   ];
 
-  /// The slots that always have something in them.
-  static const needed = {'hair', 'top', 'bottom', 'shoes'};
+  /// The slots that always have something in them on the body [sex] (with
+  /// no top or bottoms on, the underwear is what is seen).
+  static Set<String> neededOn(RealisticSex sex) => {
+    'hair',
+    'shoes',
+    'underpants',
+    if (sex == RealisticSex.female) 'bra',
+  };
+
+  /// What [outfit] is made of on the body [sex], a part's id to a slot's
+  /// name: the clothes ([lowOutfits]) over plain underwear.
+  static Map<String, String> outfitParts(ROutfit outfit, RealisticSex sex) => {
+    ...lowOutfits[outfit]!,
+    ...sex == RealisticSex.female
+        ? const {'underpants': 'low_under_full', 'bra': 'low_bra_seamless'}
+        : const {'underpants': 'low_under_trunks'},
+  };
 
   /// The id of nothing worn in a slot.
   static const bare = 'none';
@@ -88,8 +108,11 @@ class LowWear {
   final Map<String, int> colors;
 
   LowPart? at(PartSlot slot) => parts[slot];
-  LowPart get top => parts[PartSlot.top]!;
-  LowPart get bottom => parts[PartSlot.bottom]!;
+
+  /// What shapes the trunk and the legs: the top and the bottoms, or with
+  /// none on, the underwear.
+  LowPart get top => parts[PartSlot.top] ?? parts[PartSlot.bra] ?? _noTop;
+  LowPart get bottom => parts[PartSlot.bottom] ?? parts[PartSlot.underpants]!;
   LowPart get shoes => parts[PartSlot.shoes]!;
   LowPart get hair => parts[PartSlot.hair]!;
 
@@ -104,6 +127,16 @@ class LowWear {
   String get key => [for (final p in parts.values) p.id].join(' ');
   String get paintKey => '$key $used';
 }
+
+// A bare chest.
+final _noTop = LowPart(
+  id: LowWear.bare,
+  slot: PartSlot.top,
+  label: 'None',
+  cut: LowTopCut.bare,
+  paint: LowTopPaint.bare(),
+  own: const {},
+);
 
 /// The ready-made looks: a part to a slot.
 const lowOutfits = <ROutfit, Map<String, String>>{
@@ -309,6 +342,7 @@ final lowParts = <LowPart>[
     colorways: _denims,
   ),
   ...lowTrousers,
+  ...lowUnderwear,
   // ------------------------------------------------------------ shoes
   LowPart(
     id: 'low_shoe_skate',

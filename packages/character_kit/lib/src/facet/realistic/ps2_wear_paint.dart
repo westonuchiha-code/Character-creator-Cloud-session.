@@ -20,6 +20,10 @@ class LowTopPaint extends LowPaint {
   /// How dark its hem's shade lies on the trousers' legs.
   final double hoodShade;
 
+  /// No top on: a [bra], or the bare chest.
+  LowTopPaint.bare([LowBra? bra])
+    : this._((o, p) => o.trunkBare(p, bra), (o, p) => o.armBare(p));
+
   static final hoodie = LowTopPaint._(
     (o, p) => o.trunkHoodie(p),
     (o, p) => o.armHoodie(p),
@@ -37,17 +41,29 @@ class LowTopPaint extends LowPaint {
 
 class LowBottomPaint extends LowPaint {
   const LowBottomPaint._(this._leg, this._denim, this._light, this._dark)
-    : _look = null;
+    : _look = null,
+      _under = null;
 
   /// A pair of `ps2_trouser_paint.dart`'s.
   LowBottomPaint(LowTrousers look)
     : _look = look,
+      _under = null,
       _leg = ((o, p) => o.trouserLeg(look, p)),
+      _denim = (0, 0, 0),
+      _light = (0, 0, 0),
+      _dark = (0, 0, 0);
+
+  /// Nothing over the underwear [pair], painted on the skin.
+  LowBottomPaint.under(LowUnder pair)
+    : _look = null,
+      _under = pair,
+      _leg = ((o, p) => o.underLeg(pair, p)),
       _denim = (0, 0, 0),
       _light = (0, 0, 0),
       _dark = (0, 0, 0);
   final _Paint _leg;
   final LowTrousers? _look;
+  final LowUnder? _under;
   final _Rgb _denim, _light, _dark;
 
   static final relaxed = LowBottomPaint._(

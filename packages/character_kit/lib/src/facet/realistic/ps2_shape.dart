@@ -133,7 +133,7 @@ class Ps2Model {
     int? head,
     LowWear? wear,
   ]) {
-    final on = wear ?? LowWear.of(outfit);
+    final on = wear ?? LowWear.of(outfit, sex);
     final key = (sex, '${outfit.name} ${on.paintKey}', head);
     if (_made.length > 40) _made.clear();
     return _made[key] ??= Ps2Model._(sex, on, outfit, RForm.of(sex, head));
@@ -464,7 +464,8 @@ class Ps2Model {
     _crotchY = top.crotch(this);
 
     // The trousers' own top, [ease] off the body.
-    V3 Function(double) lower(double y, double ease) {
+    V3 Function(double) lower(double y, double off) {
+      final ease = bottom.bare ? off * 0.25 : off;
       final b = _body(math.max(y, cr));
       return (deg) => _seat(
         _ring(
@@ -617,7 +618,9 @@ class Ps2Model {
           _c(
             p,
             weight ?? _legWeight(y),
-            leg: rSmooth(yc, yc - 0.08, y),
+            // (A bare leg thins or fills out over a longer way: under
+            // no cloth, a step there shows.)
+            leg: rSmooth(yc, yc - (bottom.bare ? 0.17 : 0.08), y),
             side: 1,
           ),
         );

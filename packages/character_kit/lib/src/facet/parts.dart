@@ -42,7 +42,12 @@ enum PartSlot {
   hands,
 
   /// Belts, wallet chains and leg straps (on the gear page).
-  waist;
+  waist,
+
+  /// Worn under everything: seen under a skirt, or with nothing over it
+  /// (the low-poly figures': `realistic/low_under.dart`).
+  underpants,
+  bra;
 
   static const accessories = [
     head,
@@ -127,6 +132,14 @@ abstract final class ColorChannel {
   /// Belts and straps: two colours and their metal.
   static const belt = 'belt', belt2 = 'belt2', beltMetal = 'beltMetal';
 
+  /// Underwear: its cloth, its edges and bands, its print.
+  static const underpants = 'underpants', bra = 'bra';
+  static const underpantsTrim = 'underpantsTrim', braTrim = 'braTrim';
+  static const underpantsPrint = 'underpantsPrint', braPrint = 'braPrint';
+  static const underwear = [
+    underpants, underpantsTrim, underpantsPrint, bra, braTrim, braPrint, //
+  ];
+
   /// The small accessories' own channels (kept in `FacetPalette.gear`).
   static const gear = [
     frame, frame2, lens, lens2, frameMetal, necklace, pendant, //
@@ -143,6 +156,7 @@ abstract final class ColorChannel {
     ...gear,
     ...shoeTrim,
     ...bottomGear,
+    ...underwear,
   ];
 }
 

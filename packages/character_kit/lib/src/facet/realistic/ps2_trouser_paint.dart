@@ -75,6 +75,7 @@ enum LowSewn {
   hearts, // hearts down the leg
   hoops, // broad stripes round it
   strings, // long cords hanging from the pocket
+  band, // an elastic waistband in the second colour
 }
 
 /// A pair as it is painted.
@@ -105,9 +106,15 @@ class LowTrousers {
 }
 
 extension _TrouserPaint on _Ps2Painter {
-  _Rgb get _cloth => own(PartSlot.bottom, ColorChannel.bottom);
-  _Rgb get _second => own(PartSlot.bottom, ColorChannel.bottomTrim);
-  _Rgb get _third => own(PartSlot.bottom, ColorChannel.bottomMetal);
+  // (Loose boxers with nothing over them are painted as shorts, from
+  // their own colours.)
+  _Rgb _of(String ch, String under) => m.wear.at(PartSlot.bottom) != null
+      ? own(PartSlot.bottom, ch)
+      : own(PartSlot.underpants, under);
+  _Rgb get _cloth => _of(ColorChannel.bottom, ColorChannel.underpants);
+  _Rgb get _second => _of(ColorChannel.bottomTrim, ColorChannel.underpantsTrim);
+  _Rgb get _third =>
+      _of(ColorChannel.bottomMetal, ColorChannel.underpantsPrint);
 
   // Metres across the cloth, running on round a side: along the front (or
   // the back) as it is seen, and on over the turn.
@@ -1061,7 +1068,7 @@ extension _TrouserPaint on _Ps2Painter {
         final gather =
             math.sin(deg * 0.9 + 2 * _noise(deg * 0.2, 2)) *
             (soft && w.cloth != LowCloth.jersey ? 0.0 : 0.13);
-        final base = has(LowSewn.stripes) ? _second : null;
+        final base = has(LowSewn.stripes) || has(LowSewn.band) ? _second : null;
         final ll = (l + gather).clamp(0.35, 1.12);
         c = base != null ? _mul(base, ll) : _woven(w, p, 0.15, ll);
       } else {
