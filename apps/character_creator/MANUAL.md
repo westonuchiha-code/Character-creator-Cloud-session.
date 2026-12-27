@@ -5109,7 +5109,12 @@ A chooses, B closes):
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),
   flares, cargos, track trousers, capris, leggings and shorts, each with its
   own colours, stitching, buttons or metal to change. The low ones show the
-  waist under a cropped top; the high ones come up over it. **Underwear**
+  waist under a cropped top; the high ones come up over it. **Skirts** are
+  on the same page (pleated tennis, denim with snaps, ruffled tiers with a
+  heart belt and chains): real hanging cloth on either body, cut to its
+  sliders, that swings with the legs and flies out in a fast turn, the bare
+  legs and the underwear under it; a longer top hangs over its waist.
+  **Underwear**
   (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)
   and **Bra** (12) are always on under the rest, on either body, each with
   its own colours. They lie

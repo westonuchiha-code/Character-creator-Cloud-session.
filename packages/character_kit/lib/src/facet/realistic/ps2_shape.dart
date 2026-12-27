@@ -21,6 +21,7 @@ import 'body_shape.dart';
 import 'body_spec.dart';
 import 'ps2_reach.dart';
 import 'low_parts.dart';
+import 'low_skirt.dart' show LowSkirt;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';

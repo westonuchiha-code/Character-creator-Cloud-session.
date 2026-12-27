@@ -25,3 +25,4 @@ export 'face_glb.dart';
 export 'ps2_paint.dart';
 export 'ps2_shape.dart';
 export 'low_parts.dart';
+export 'low_skirt.dart' show LowSkirt, LowSkirtBody, skirtClothKeys;

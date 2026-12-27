@@ -7,6 +7,7 @@
 // `ps2_wear_paint.dart`). A new garment is one of each and a line here.
 import '../parts.dart';
 import 'body_spec.dart';
+import 'low_skirts.dart';
 import 'low_trousers.dart';
 import 'low_under.dart';
 import 'ps2_paint.dart';
@@ -112,7 +113,18 @@ class LowWear {
   /// What shapes the trunk and the legs: the top and the bottoms, or with
   /// none on, the underwear.
   LowPart get top => parts[PartSlot.top] ?? parts[PartSlot.bra] ?? _noTop;
-  LowPart get bottom => parts[PartSlot.bottom] ?? parts[PartSlot.underpants]!;
+
+  /// (Under a skirt the legs are bare.)
+  LowPart get bottom => skirt == null && parts[PartSlot.bottom] != null
+      ? parts[PartSlot.bottom]!
+      : parts[PartSlot.underpants]!;
+
+  /// The skirt it has on, if its bottoms are one: a piece of its own
+  /// (`low_skirt.dart`).
+  LowPart? get skirt => switch (parts[PartSlot.bottom]) {
+    final LowPart p when (p.cut as LowBottomCut).skirt != null => p,
+    _ => null,
+  };
   LowPart get shoes => parts[PartSlot.shoes]!;
   LowPart get hair => parts[PartSlot.hair]!;
 
@@ -342,6 +354,7 @@ final lowParts = <LowPart>[
     colorways: _denims,
   ),
   ...lowTrousers,
+  ...lowSkirts,
   ...lowUnderwear,
   // ------------------------------------------------------------ shoes
   LowPart(

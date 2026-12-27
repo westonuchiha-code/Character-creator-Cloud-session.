@@ -99,6 +99,97 @@ void main() {
     });
   }
 
+  test('a skirt is in the file: its mesh, picture, bones and clips', () {
+    for (final sex in RealisticSex.values) {
+      for (final p in lowParts) {
+        if (p.slot != PartSlot.bottom) continue;
+        if ((p.cut as LowBottomCut).skirt == null) continue;
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {'bottom': p.id, 'top': 'low_tank_crop'},
+        );
+        // (A stand, then a quick turn: a whole one in 0.6 s.)
+        const n = 31;
+        final turn = Float32List(n * 4), rest = Float32List(n * 4);
+        final hips = Float32List(n * 3);
+        for (var k = 0; k < n; k++) {
+          final a = 2 * math.pi * ((k / 30 - 0.2) / 0.6).clamp(0.0, 1.0);
+          turn.setAll(k * 4, [0, math.sin(a / 2), 0, math.cos(a / 2)]);
+          rest[k * 4 + 3] = 1;
+          hips[k * 3 + 1] = d.spec.hipsY;
+        }
+        final e = exportRealisticBody(
+          d,
+          faces: false,
+          picture: 256,
+          clips: [
+            FacetClip(
+              name: 'turn',
+              times: Float32List.fromList([for (var k = 0; k < n; k++) k / 30]),
+              rotations: {
+                for (final j in facetJoints) j: j == 'hips' ? turn : rest,
+              },
+              hips: hips,
+            ),
+          ],
+        );
+        final j = _json(e.glb);
+        final nodes = (j['nodes']! as List).cast<Map>();
+        final extras = j['extras']! as Map;
+        expect(realisticGlbDesign(e.glb)!.wear!.skirt, same(p));
+        expect(extras['triangles'], inInclusiveRange(1500, 3000));
+        final node = nodes.singleWhere((x) => x['name'] == 'wear_${p.id}');
+        expect((node['extras'] as Map)['slot'], 'bottom');
+        final mesh = (j['meshes']! as List)[node['mesh'] as int] as Map;
+        final prim = (mesh['primitives'] as List).single as Map;
+        final mat = (j['materials']! as List)[prim['material'] as int] as Map;
+        expect(mat['name'], 'skirt');
+        // Every bone of its chains is a joint of the skin, keyed in the clip.
+        final joints = ((j['skins']! as List)[0] as Map)['joints'] as List;
+        final chains =
+            ((extras['cloth'] as Map)['panels'] as List).single['chains']
+                as List;
+        final clip = (j['animations']! as List).single as Map;
+        final keyed = {
+          for (final c in (clip['channels'] as List).cast<Map>())
+            (c['target'] as Map)['node'],
+        };
+        for (final c in chains.cast<Map>()) {
+          for (final b in c['joints'] as List) {
+            final at = nodes.indexWhere((x) => x['name'] == b);
+            expect(joints, contains(at), reason: '$b');
+            expect(keyed, contains(at), reason: '$b');
+          }
+        }
+        // The turn carries its hem out, as far as its cloth lets it.
+        final skirt = RealisticBody.build(d).skirt!;
+        final fan = (p.cut as LowBottomCut).skirt!.fan;
+        double out(int k) {
+          final (_, pos) = skirtClothKeys(
+            skirt,
+            FacetClip(
+              name: 'turn',
+              times: Float32List.fromList([for (var k = 0; k < n; k++) k / 30]),
+              rotations: {
+                for (final j in facetJoints) j: j == 'hips' ? turn : rest,
+              },
+              hips: hips,
+            ),
+          );
+          var sum = 0.0;
+          for (final v in pos) {
+            sum += math.sqrt(v[k * 3] * v[k * 3] + v[k * 3 + 2] * v[k * 3 + 2]);
+          }
+          return sum;
+        }
+
+        if (fan > 0.4) expect(out(18), greaterThan(out(0) * 1.15));
+        expect(out(n - 1), lessThan(out(18)));
+      }
+    }
+  });
+
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {
       final base = RealisticDesign(
@@ -113,8 +204,18 @@ void main() {
           p.slot.name: p.id,
         },
       );
-      Uint8List painted(RealisticDesign d) =>
-          Ps2Picture.of(RealisticBody.build(d).ps2!, d.face, size: 128).rgba;
+      Uint8List painted(RealisticDesign d) {
+        final body = RealisticBody.build(d);
+        return body.skirt == null || p.slot != PartSlot.bottom
+            ? Ps2Picture.of(body.ps2!, d.face, size: 128).rgba
+            : LowSkirtPicture.of(
+                body.ps2!,
+                body.skirt!,
+                d.face,
+                size: 256,
+              ).rgba;
+      }
+
       final own = Uint8List.fromList(painted(base));
       for (final ch in p.channels) {
         final other = painted(base.copyWith(colors: {ch: 0xFF00FF40}));

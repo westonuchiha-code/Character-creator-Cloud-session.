@@ -12,7 +12,7 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
-import 'package:engine3d/engine3d.dart' show Quaternion, Vector3;
+import 'package:engine3d/engine3d.dart' show Matrix4, Quaternion, Vector3;
 import 'package:image/image.dart' as img;
 
 import '../attach_points.dart';
@@ -27,6 +27,7 @@ import 'body_figure.dart';
 import 'face_art.dart';
 import 'body_paint.dart';
 import 'body_shape.dart';
+import 'low_skirt.dart';
 import 'body_spec.dart';
 import 'face_glb.dart';
 import 'face_paint.dart';
@@ -398,6 +399,24 @@ RealisticBodyExport exportRealisticBody(
     });
   }
 
+  // The skirt: a picture and a material of its own.
+  final skirt = body.skirt;
+  final skirtMaterial = materials.length;
+  if (skirt != null) {
+    final p = LowSkirtPicture.of(
+      low!,
+      skirt,
+      design.face,
+      size: lowPicture!.size,
+    );
+    images.add({
+      'name': 'skirt',
+      'mimeType': 'image/png',
+      'bufferView': bin.image(_pngRgb(p.rgba, p.width, p.height)),
+    });
+    materials.add(material('skirt', images.length - 1));
+  }
+
   // ---- the skeleton: node 0 the figure, then the 17 joints in the
   // skeleton's order.
   final at = facetBindJoints(s);
@@ -444,10 +463,33 @@ RealisticBodyExport exportRealisticBody(
       bendNodes.last,
     );
   }
+  // The skirt's cloth bones, after the bends (`cloth.dart`).
+  final clothNodes = <int>[];
+  if (skirt != null) {
+    final names = skirt.rig.extraNames, rest = skirt.rig.extraBind;
+    final here = {...nodeOf};
+    for (var i = legBends.length; i < names.length; i++) {
+      final up = skirt.rig.extraParents[i];
+      final k = names.indexOf(up);
+      here[names[i]] = nodes.length;
+      clothNodes.add(nodes.length);
+      nodes.add({
+        'name': names[i],
+        'translation': v3(rest[i] - (k < 0 ? at[up]! : rest[k])),
+        'extras': {'cloth': true},
+      });
+      ((nodes[here[up]!]['children'] ??= <int>[]) as List<int>).add(
+        clothNodes.last,
+      );
+    }
+  }
   final inverse = bin.floats(
     [
       for (final j in facetJoints) ...bind[j]!.inverse,
       for (final b in legBends) ...realisticBendInverse(s, b).storage,
+      if (skirt != null)
+        for (final v in skirt.rig.extraBind.skip(legBends.length))
+          ...Matrix4.translation(-v).storage,
     ],
     'MAT4',
     target: null,
@@ -476,6 +518,7 @@ RealisticBodyExport exportRealisticBody(
       low.facePart(s, shape: design.shape, tweaks: design.tweaks),
     ] else
       ...body.parts,
+    ?skirt?.mesh,
     for (final h in hands) h.part,
   ]) {
     if (p.triangles == 0) continue;
@@ -495,7 +538,12 @@ RealisticBodyExport exportRealisticBody(
       );
     }
     final worn = p.page == RPage.under;
-    final skin = realisticBentSkin(p.joints, p.weights);
+    final skin = p.page == RPage.skirt
+        ? (
+            joints: Uint16List.fromList(p.joints),
+            weights: Float32List.fromList(p.weights),
+          )
+        : realisticBentSkin(p.joints, p.weights);
     meshes.add({
       'name': p.name,
       'primitives': [
@@ -513,6 +561,7 @@ RealisticBodyExport exportRealisticBody(
             RPage.glasses => gearMaterial[p.page]!,
             RPage.accessory => accessoryMaterial[p]!,
             RPage.under => 1,
+            RPage.skirt => skirtMaterial,
             RPage.skin => 0,
           },
         },
@@ -546,6 +595,13 @@ RealisticBodyExport exportRealisticBody(
         },
         // (The glasses: a piece of their own, to hide or swap.)
         if (gear) ...{'gear': p.page.name, 'slot': p.slot, 'depthBias': 0.03},
+        // (A skirt: a piece of its own, to hide or swap.)
+        if (p.page == RPage.skirt) ...{
+          'wear': skirt!.part.id,
+          'slot': p.slot,
+          'label': skirt.part.label,
+          'hangs': true,
+        },
         // (An accessory: a piece of its own, to hide or swap.)
         if (acc != null) ...{
           'accessory': acc.id,
@@ -684,6 +740,13 @@ RealisticBodyExport exportRealisticBody(
       }
       channel(bendNodes[i], 'rotation', v, 'VEC4');
     }
+    if (skirt != null) {
+      final (turns, places) = skirtClothKeys(skirt, c);
+      for (final (i, node) in clothNodes.indexed) {
+        channel(node, 'rotation', turns[i], 'VEC4');
+        channel(node, 'translation', places[i], 'VEC3');
+      }
+    }
     for (final e in c.scales.entries) {
       channel(nodeOf[e.key]!, 'scale', e.value, 'VEC3');
     }
@@ -719,7 +782,11 @@ RealisticBodyExport exportRealisticBody(
     'skins': [
       {
         'name': design.name,
-        'joints': [for (final j in facetJoints) nodeOf[j]!, ...bendNodes],
+        'joints': [
+          for (final j in facetJoints) nodeOf[j]!,
+          ...bendNodes,
+          ...clothNodes,
+        ],
         'skeleton': nodeOf['hips']!,
         'inverseBindMatrices': inverse,
       },
@@ -802,6 +869,8 @@ RealisticBodyExport exportRealisticBody(
       'pieces': triangles,
       'joints': facetJoints,
       'legBends': facetBendExtras,
+      // The skirt's chains, what they keep out of, how a turn lifts them.
+      if (skirt != null) 'cloth': skirt.extras,
       // How the skin is bound: the arms held out from straight down by
       // this many degrees (the joints rest so; a move's rotations are
       // from straight down, as on every character).

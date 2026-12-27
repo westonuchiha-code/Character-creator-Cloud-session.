@@ -22,12 +22,14 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../body.dart' show facetBindJoints;
 import '../mesh.dart' show facetJoints;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'body_pelvis.dart';
 import 'body_spec.dart';
 import 'body_wear.dart';
+import 'low_skirt.dart' show LowSkirtBody;
 import 'face_light.dart';
 import 'face_heads_shape.g.dart';
 import 'face_art.dart';
@@ -39,7 +41,7 @@ import 'ps2_shape.dart';
 /// underwear is painted on (laid out exactly as the skin's, see-through
 /// where there is no cloth), and the face's (the front of the head seen
 /// from in front: the picture a game swaps for another expression).
-enum RPage { skin, under, face, glasses, accessory }
+enum RPage { skin, under, face, glasses, accessory, skirt }
 
 /// One piece of a body: a mesh of its own in the file.
 class RPart {
@@ -1654,7 +1656,37 @@ class RealisticBody {
   List<RWornAccessory> accessories = const [];
 
   RealisticSex get sex => design.sex;
-  int get triangles => parts.fold(0, (a, p) => a + p.triangles);
+  int get triangles =>
+      parts.fold(skirt?.mesh.triangles ?? 0, (a, p) => a + p.triangles);
+
+  /// The skirt it wears, if any, cut to this very body: a piece of its own
+  /// on cloth bones of its own (`low_skirt.dart`), not one of [parts].
+  late final LowSkirtBody? skirt = () {
+    final low = ps2, part = low?.wear.skirt;
+    if (low == null || part == null) return null;
+    // (A top that hangs over trousers hangs over a skirt too.)
+    double? under;
+    if (low.covered) {
+      final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
+      final (at, _) = low.place(
+        spec,
+        shape: design.shape,
+        tweaks: design.tweaks,
+      );
+      final row = low.marks['hem']!;
+      under = [for (var j = 0; j < trunk.cols; j++) at[trunk.at(row, j)].$2]
+          .reduce(math.min);
+    }
+    return LowSkirtBody.build(
+      part,
+      (part.cut as LowBottomCut).skirt!,
+      parts.first,
+      spec,
+      facetBindJoints(spec),
+      size: spec.height / (sex == RealisticSex.female ? 1.66 : 1.78),
+      under: under,
+    );
+  }();
 
   /// The skin zones, in the order they are written.
   List<String> get zones => [

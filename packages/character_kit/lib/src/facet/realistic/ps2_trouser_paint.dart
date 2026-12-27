@@ -108,7 +108,8 @@ class LowTrousers {
 extension _TrouserPaint on _Ps2Painter {
   // (Loose boxers with nothing over them are painted as shorts, from
   // their own colours.)
-  _Rgb _of(String ch, String under) => m.wear.at(PartSlot.bottom) != null
+  _Rgb _of(String ch, String under) =>
+      m.wear.at(PartSlot.bottom) != null && (m.wear.skirt == null || onSkirt)
       ? own(PartSlot.bottom, ch)
       : own(PartSlot.underpants, under);
   _Rgb get _cloth => _of(ColorChannel.bottom, ColorChannel.underpants);

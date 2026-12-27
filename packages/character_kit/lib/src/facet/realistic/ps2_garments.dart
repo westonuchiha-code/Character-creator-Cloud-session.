@@ -1020,16 +1020,27 @@ class LowTopCut extends LowCut {
 class LowBottomCut extends LowCut {
   const LowBottomCut._(this.legs, {this.loose = true, this.bare = false})
     : rise = 0,
-      shape = null;
+      shape = null,
+      skirt = null;
+
+  /// A skirt (`low_skirt.dart`): a piece of its own over the bare legs.
+  LowBottomCut.skirt(LowSkirt this.skirt)
+    : shape = null,
+      rise = 0,
+      loose = false,
+      bare = true,
+      legs = ((m, ring) => m._skinLegs(ring));
 
   /// A pair of `ps2_trousers.dart`'s: its [shape], and how much higher
   /// than low jeans its waist is ([rise], metres).
   LowBottomCut(LowLegs cut, {this.loose = true, this.rise = 0})
     : shape = cut,
+      skirt = null,
       bare = false,
       legs = ((m, ring) => m._cutLegs(ring, cut));
   final double rise;
   final LowLegs? shape;
+  final LowSkirt? skirt;
   final void Function(Ps2Model m, _LegRing ring) legs;
   final bool loose;
 

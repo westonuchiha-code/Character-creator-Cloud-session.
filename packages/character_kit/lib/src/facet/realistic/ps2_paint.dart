@@ -12,8 +12,10 @@ import 'body_figure.dart';
 import 'face_look.dart';
 import 'face_paint.dart';
 import 'body_shape.dart' show RForm;
+import 'low_skirt.dart' show LowSkirtBody;
 import 'ps2_shape.dart';
 
+part 'ps2_skirt_paint.dart';
 part 'ps2_trouser_paint.dart';
 part 'ps2_under_paint.dart';
 part 'ps2_wear_paint.dart';
@@ -137,6 +139,9 @@ class _Ps2Painter {
   final RFaceLook look;
   final RFigure f;
   final RFacePainter face;
+
+  /// Whether it is the skirt's own picture that is painted.
+  bool onSkirt = false;
   late final _Rgb skin;
   late final Uint8List front;
 
