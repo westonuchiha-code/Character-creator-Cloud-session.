@@ -545,6 +545,9 @@ class RoomController extends ChangeNotifier with SaveSlots {
   /// would go (when it fits there).
   RoomDesign get shownDesign => openingCheck?.$1 ?? _design;
 
+  /// Whether the door or window in hand can go where the cursor is.
+  bool get shownFits => openingCheck?.$1 != null;
+
   bool _placeOpening() {
     final (d, why) = openingCheck!;
     if (d == null) {

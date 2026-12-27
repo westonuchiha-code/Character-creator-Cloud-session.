@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart' show PadButton;
 import 'package:room_kit/room_kit.dart';
 
 import '../rows.dart';
@@ -30,6 +31,7 @@ class RoomCtx {
     this.onShape,
     this.onSculpt,
     this.onSpots,
+    this.onPlace,
     this.onBattleView,
     this.onBattleCameraHere,
     this.ask,
@@ -43,6 +45,10 @@ class RoomCtx {
        onHoldItem = onHoldItem ?? ((_) {}),
        _roomsOf = roomsOf ?? (() => rooms),
        onHoldCar = onHoldCar ?? ((_) {});
+
+  /// By touch: Place's controller buttons, as rows to tap (null: there
+  /// are buttons or keys for them).
+  final void Function(PadButton b)? onPlace;
 
   /// The Car Creator's cars to stand as wrecks (saved, then ready-made).
   final List<SavedRoomItem> cars;
@@ -2606,7 +2612,54 @@ List<PageRow> _placeRows(RoomCtx ctx) {
     if (check != null && check.on != null)
       NoteRow('Goes on: ${name(c.design.object(check.on!)!)}'),
     if (check != null && !check.fits) NoteRow(check.problem!, warn: true),
+    ..._placeTouchRows(ctx),
     ?_colourRow(ctx),
+  ];
+}
+
+/// Place by touch: a tap on the floor moves what is in hand (or points at
+/// what stands there), and these do what the controller's buttons do.
+List<PageRow> _placeTouchRows(RoomCtx ctx) {
+  final press = ctx.onPlace;
+  if (press == null) return const [];
+  final c = ctx.controller;
+  final holding = c.held != null || c.heldOpening != null;
+  final here = c.under != null || c.openingHere != null;
+  final fits =
+      (c.check?.fits ?? true) && (c.openingCheck == null || c.shownFits);
+  // (A door or window turns only if it has hinges.)
+  final opening = c.heldOpening ?? (c.under == null ? c.openingHere : null);
+  final turns = opening?.hinged ?? true;
+  ActionRow row(
+    String label,
+    IconData icon,
+    PadButton b, {
+    bool enabled = true,
+  }) => ActionRow(
+    label,
+    id: 'place:$label',
+    icon: icon,
+    enabled: enabled,
+    run: (_) => press(b),
+  );
+  return [
+    NoteRow(
+      holding
+          ? 'Tap the floor to move it there. Red: it does not fit there.'
+          : here
+          ? 'Tap the floor to point at something else.'
+          : 'Tap something in the room to pick it, or choose a new thing on '
+                'the Objects or Openings page.',
+    ),
+    if (holding) ...[
+      row('Put down', Icons.check, PadButton.south, enabled: fits),
+      if (turns) row('Turn', Icons.rotate_left, PadButton.l1),
+      row('Put away', Icons.close, PadButton.east),
+    ] else if (here) ...[
+      row('Pick up', Icons.pan_tool_outlined, PadButton.south),
+      if (turns) row('Turn', Icons.rotate_left, PadButton.l1),
+      row('Copy', Icons.copy, PadButton.west),
+    ],
   ];
 }
 
