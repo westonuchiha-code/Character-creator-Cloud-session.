@@ -190,6 +190,68 @@ void main() {
     }
   });
 
+  test('sat down, a skirt is tucked under her, its hem level', () {
+    for (final sex in RealisticSex.values) {
+      for (final p in lowParts) {
+        if (p.slot != PartSlot.bottom) continue;
+        if ((p.cut as LowBottomCut).skirt == null) continue;
+        final d = RealisticDesign(
+          sex: sex,
+          outfit: ROutfit.of(sex),
+          clothes: {'bottom': p.id, 'top': 'low_tank_crop'},
+        );
+        final skirt = RealisticBody.build(d).skirt!;
+        final g = skirt.rig.grids.single;
+        // (Both thighs level in front of her, the shins hanging.)
+        const up = 0.70710678;
+        skirtClothKeys(
+          skirt,
+          FacetClip(
+            name: 'sit',
+            times: Float32List.fromList([0]),
+            rotations: {
+              for (final j in facetJoints)
+                j: Float32List.fromList(
+                  j.startsWith('upperLeg')
+                      ? [-up, 0, 0, up]
+                      : j.startsWith('lowerLeg')
+                      ? [up, 0, 0, up]
+                      : [0, 0, 0, 1],
+                ),
+            },
+            hips: Float32List.fromList([0, d.spec.hipsY, 0]),
+          ),
+        );
+        final hem = skirt.rig.lastPoints.single;
+        final hip = skirt.rig.bindJoints['upperLegL']!;
+        var front = 0, back = 0;
+        for (var c = 1; c < g.chains; c++) {
+          if (g.bind[c].last.z > g.bind[front].last.z) front = c;
+          if (g.bind[c].last.z < g.bind[back].last.z) back = c;
+        }
+        final a = hem[front].last, b = hem[back].last;
+        expect(a.z, greaterThan(hip.z), reason: '${sex.name} ${p.id}');
+        expect(
+          (a.z - b.z).abs(),
+          lessThan(0.11),
+          reason: '${sex.name} ${p.id}',
+        );
+        expect(b.y, lessThan(hip.y - 0.04), reason: '${sex.name} ${p.id}');
+        // (And it lies on her seat: nothing sticks out behind.)
+        final seat = g.bind[back].map((q) => q.z).reduce(math.min);
+        for (final chain in hem) {
+          for (final q in chain) {
+            expect(
+              q.z,
+              greaterThan(seat - 0.09),
+              reason: '${sex.name} ${p.id}',
+            );
+          }
+        }
+      }
+    }
+  });
+
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {
       final base = RealisticDesign(

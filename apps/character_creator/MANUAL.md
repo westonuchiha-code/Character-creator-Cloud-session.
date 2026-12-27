@@ -5114,7 +5114,8 @@ A chooses, B closes):
   denim, leather with fringe or lacing, satin, metallic, sequins, plaid,
   dots, stripes, herringbone, flowers, one long on one side), each with
   its own colours and trims to change: real hanging cloth on either body, cut to its
-  sliders, that swings with the legs and flies out in a fast turn, the bare
+  sliders, that swings with the legs and flies out in a fast turn, and tucks in
+  under them with its hem level when they sit or kneel, the bare
   legs and the underwear under it; a longer top hangs over its waist.
   **Underwear**
   (20: trunks, boxer briefs, loose boxers, briefs, boyshorts, lace, prints)

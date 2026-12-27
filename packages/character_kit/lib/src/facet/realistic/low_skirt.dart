@@ -404,7 +404,8 @@ class LowSkirtBody {
       round(strips.first.first.at),
       round(strips.last.last.at),
       waist - top,
-      _Seat.of(body, spec, zMid, top, hemY),
+      _Seat.of(body, spec, zMid, top, hemY)
+        .._lay(rig, mesh, slices, zMid, size),
     );
   }
 
@@ -573,8 +574,14 @@ class _Slices {
 // push out as they swing back or it sits down. The cloth's rig keeps the
 // cloth out of the legs only; this keeps it over the seat.
 class _Seat {
-  _Seat(this.at, this.joints, this.weights);
+  _Seat(this.at, this.joints, this.weights, this.behind, this.edges);
   final List<Vector3> at;
+
+  /// Which of [at] are behind.
+  final List<bool> behind;
+
+  /// The skin's own edges, as pairs of [at].
+  final List<(int, int)> edges;
   final Uint16List joints;
   final Float32List weights;
 
@@ -588,24 +595,412 @@ class _Seat {
     final bent = realisticBentSkin(body.joints, body.weights);
     const arms = {5, 6, 7, 8, 9, 10};
     final at = <Vector3>[], ji = <int>[], jw = <double>[];
+    final behind = <bool>[];
+    final index = <int, int>{};
     for (var v = 0; v < body.count; v++) {
       final p = Vector3(
         body.pos[v * 3],
         body.pos[v * 3 + 1],
         body.pos[v * 3 + 2],
       );
-      if (p.z > zMid || p.y > top || p.y < hem) continue;
+      if (p.y > top || p.y < hem - 0.05) continue;
       if ([
         for (var k = v * 4; k < v * 4 + 4; k++)
           if (body.weights[k] > 0) body.joints[k],
       ].any(arms.contains)) {
         continue;
       }
+      index[v] = at.length;
       at.add(p);
+      behind.add(p.z <= zMid && p.y >= hem);
       ji.addAll(bent.joints.sublist(v * 4, v * 4 + 4));
       jw.addAll(bent.weights.sublist(v * 4, v * 4 + 4));
     }
-    return _Seat(at, Uint16List.fromList(ji), Float32List.fromList(jw));
+    return _Seat(
+      at,
+      Uint16List.fromList(ji),
+      Float32List.fromList(jw),
+      behind,
+      {
+        for (var t = 0; t < body.idx.length; t += 3)
+          for (var e = 0; e < 3; e++)
+            if (index[body.idx[t + e]] case final a?)
+              if (index[body.idx[t + (e + 1) % 3]] case final b?)
+                (math.min(a, b), math.max(a, b)),
+      }.toList(),
+    );
+  }
+
+  // What carries the skin in [pose] (and the leg bends in [worlds]): a
+  // matrix a joint, seen from [from].
+  static List<Matrix4> _skin(
+    ClothRig rig,
+    List<Matrix4> pose,
+    List<Matrix4> worlds,
+    Matrix4 from,
+  ) => [
+    for (var j = 0; j < pose.length; j++)
+      from * pose[j] * Matrix4.translation(-rig.bindJoints[facetJoints[j]]!)
+          as Matrix4,
+    for (var b = 0; b < legBends.length; b++)
+      from * worlds[b] * Matrix4.translation(-rig.extraBind[b]) as Matrix4,
+  ];
+
+  /// Where each of the cloth's points lies on the body when it is sat on
+  /// (drawn in to it, a little of its flare left at the sides), and the
+  /// skin it goes with there. By chain and row.
+  late final List<List<(Vector3, Map<int, double>)>> _laid;
+
+  // Places on the skin (two of [at], halfway between them) and the four
+  // corners of the lining's panel over each, with how much each counts.
+  // Last, which way is out there.
+  final _under = <(int, int, List<(int, double)>, Vector3)>[];
+
+  // How far in front each chain is (0 to 1).
+  late final List<double> _front;
+
+  // The lining's corners: where each is and what carries it.
+  late final List<(Vector3, List<(int, double)>)> _lining;
+
+  void _lay(
+    ClothRig rig,
+    RPart mesh,
+    _Slices slices,
+    double zMid,
+    double size,
+  ) {
+    final g = rig.grids.single;
+    const cols = LowSkirtBody.cols, rows = LowSkirtBody.rows;
+    const count = (rows + 1) * (cols + 1);
+    _lining = [
+      for (var v = mesh.count - count; v < mesh.count; v++)
+        (
+          Vector3(mesh.pos[v * 3], mesh.pos[v * 3 + 1], mesh.pos[v * 3 + 2]),
+          [
+            for (var k = v * 4; k < v * 4 + 4; k++)
+              if (mesh.weights[k] > 0) (mesh.joints[k], mesh.weights[k] + 0.0),
+          ],
+        ),
+    ];
+    _front = [
+      for (var c = 0; c < g.chains; c++)
+        () {
+          final b = g.bind[c][1];
+          return rSmooth(0.1, 0.6, math.cos(math.atan2(b.x, b.z - zMid)));
+        }(),
+    ];
+    const n = 360;
+    final reach = <int, List<double>>{};
+    for (final (a, b) in [
+      for (var v = 0; v < at.length; v++) (v, v),
+      ...edges,
+    ]) {
+      final q = (at[a] + at[b]) * 0.5;
+      // (Not the inside of a thigh: no cloth lies on that.)
+      final all = reach[(q.y * 200).round()] ??= slices.reach(q.y, zMid, n);
+      final way = (math.atan2(q.x, q.z - zMid) + math.pi) / (2 * math.pi);
+      final far = math.sqrt(q.x * q.x + (q.z - zMid) * (q.z - zMid));
+      if (far < all[(way * n).round() % n] - 0.03 * size) continue;
+      final c = math.min((way * cols).floor(), cols - 1), u = way * cols - c;
+      double row(int r) =>
+          _lining[r * (cols + 1) + c].$1.y * (1 - u) +
+          _lining[r * (cols + 1) + c + 1].$1.y * u;
+      for (var r = 0; r < rows; r++) {
+        if (q.y > row(r) || q.y <= row(r + 1)) continue;
+        final v = (row(r) - q.y) / (row(r) - row(r + 1));
+        final o = r * (cols + 1) + c;
+        _under.add((
+          a,
+          b,
+          [
+            (o, (1 - u) * (1 - v)),
+            (o + 1, u * (1 - v)),
+            (o + cols + 1, (1 - u) * v),
+            (o + cols + 2, u * v),
+          ],
+          Vector3(q.x / far, 0, (q.z - zMid) / far),
+        ));
+      }
+    }
+    _laid = [
+      for (var c = 0; c < g.chains; c++)
+        [
+          for (final b in g.bind[c])
+            () {
+              final a = math.atan2(b.x, b.z - zMid);
+              final far = math.sqrt(b.x * b.x + (b.z - zMid) * (b.z - zMid));
+              final way = ((a + math.pi) / (2 * math.pi) * n).round() % n;
+              final snug = slices.reach(b.y, zMid, n)[way] + 0.01 * size;
+              final r =
+                  snug +
+                  math.max(0.0, far - snug) * 0.3 * math.pow(math.sin(a), 2);
+              final spot = Vector3(
+                math.sin(a) * r,
+                b.y,
+                zMid + math.cos(a) * r,
+              );
+              final near = [
+                for (var v = 0; v < at.length; v++) ((at[v] - spot).length2, v),
+              ]..sort((a, b) => a.$1.compareTo(b.$1));
+              final w = <int, double>{};
+              var sum = 0.0;
+              for (final (d, v) in near.take(10)) {
+                final share = 1 / (d + 1e-4);
+                sum += share;
+                for (var k = v * 4; k < v * 4 + 4; k++) {
+                  if (weights[k] > 0) {
+                    w.update(
+                      joints[k],
+                      (x) => x + weights[k] * share,
+                      ifAbsent: () => weights[k] * share,
+                    );
+                  }
+                }
+              }
+              return (spot, {for (final e in w.entries) e.key: e.value / sum});
+            }(),
+        ],
+    ];
+  }
+
+  /// Sat down (both thighs up in front), the cloth goes with the skin it
+  /// lies on, all the way round: in under the seat and the thighs behind,
+  /// as anyone smooths a skirt under them, and no further along them on
+  /// top than beneath, so its hem stays level. (`cloth.dart` tucks a skirt
+  /// in for a figure sat on its heels; this is for every other seat.)
+  void sit(
+    ClothRig rig,
+    ClothGrid g,
+    List<Matrix4> pose,
+    List<Matrix4> worlds,
+    double floorY,
+  ) {
+    final bind = rig.bindJoints;
+    // (How far up each thigh is, from how the hips sit: 1 hanging, 0 level.)
+    final hang = [
+      for (final (a, b) in const [
+        ('upperLegL', 'lowerLegL'),
+        ('upperLegR', 'lowerLegR'),
+      ])
+        () {
+          final bone = (bind[b]! - bind[a]!).normalized();
+          return pose[FJ.hips]
+              .rotated3(bone.clone())
+              .dot(pose[facetJoints.indexOf(a)].rotated3(bone.clone()));
+        }(),
+    ].reduce(math.max);
+    final sat = rSmooth(0.88, 0.62, hang);
+    if (sat <= 0) return;
+    final skin = _skin(rig, pose, worlds, Matrix4.identity());
+    final turns = [
+      for (final m in skin)
+        Quaternion.fromRotation(m.getRotation())..normalize(),
+    ];
+    final p = rig.lastPoints[rig.grids.indexOf(g)];
+    final lies = [
+      for (final chain in p) [for (final q in chain) q.clone()],
+    ];
+    final ways = [
+      for (final _ in p) <Quaternion>[Quaternion.identity()],
+    ];
+    for (var c = 0; c < g.chains; c++) {
+      for (var k = 1; k <= g.rows; k++) {
+        final (spot, w) = _laid[c][k];
+        final to = Vector3.zero();
+        Quaternion? way;
+        var sum = 0.0;
+        for (final e in w.entries) {
+          to.add(skin[e.key].transformed3(spot.clone()) * e.value);
+          sum += e.value;
+          way = way == null
+              ? turns[e.key]
+              : _between(way, turns[e.key], e.value / sum);
+        }
+        lies[c][k] = to;
+        ways[c].add(way!);
+      }
+    }
+    final along = <int, Vector3>{};
+    // (Its hem as far along the thighs as it is down them standing, over
+    // and under: level.)
+    for (var c = 0; c < g.chains; c++) {
+      final b = g.bind[c].last;
+      final left = rSmooth(-0.1, 0.1, b.x);
+      var by = Vector3.zero(), leg = Vector3.zero();
+      for (final (a, e, own) in [
+        ('upperLegL', 'lowerLegL', left),
+        ('upperLegR', 'lowerLegR', 1 - left),
+      ]) {
+        final m = pose[facetJoints.indexOf(a)];
+        final bone = bind[e]! - bind[a]!, len = bone.length;
+        final way = m.rotated3(bone / len);
+        final want = (b - bind[a]!).dot(bone / len);
+        final have = (lies[c][g.rows] - m.getTranslation()).dot(way);
+        by += way * ((want - have) * own);
+        leg += way * own;
+      }
+      along[pose.length + g.bone(c, g.rows - 1)] = leg.normalized();
+      for (var k = 1; k <= g.rows; k++) {
+        lies[c][k] += by * math.pow(k / g.rows, 1.5).toDouble();
+      }
+    }
+    // (In front the lap folds: cloth goes straight over that, from the
+    // waist to where its hem lies on the thighs.)
+    for (var c = 0; c < g.chains; c++) {
+      final front = _front[c];
+      if (front <= 0) continue;
+      for (var k = 1; k < g.rows; k++) {
+        final f = k / g.rows;
+        final to = lies[c][0] * (1 - f) + lies[c][g.rows] * f;
+        lies[c][k] += (to - lies[c][k]) * front;
+      }
+    }
+    for (var c = 0; c < g.chains; c++) {
+      for (var k = 1; k <= g.rows; k++) {
+        final to = lies[c][k];
+        to.y = math.max(to.y, floorY + 0.004);
+        final m = worlds[g.bone(c, k - 1)];
+        final now = Quaternion.fromRotation(m.getRotation())..normalize();
+        final by = (to - p[c][k]) * sat;
+        p[c][k].add(by);
+        m.setFrom(
+          Matrix4.compose(
+            m.getTranslation() + by,
+            _between(now, ways[c][k], sat),
+            Vector3.all(1),
+          ),
+        );
+      }
+    }
+    _clear(rig, g, p, pose, worlds, skin, sat, along);
+  }
+
+  // Moves the cloth's bones out till each panel of the lining is clear of
+  // the skin under it.
+  void _clear(
+    ClothRig rig,
+    ClothGrid g,
+    List<List<Vector3>> p,
+    List<Matrix4> pose,
+    List<Matrix4> worlds,
+    List<Matrix4> skin,
+    double sat,
+    Map<int, Vector3> along,
+  ) {
+    const room = 0.009, most = 0.13, slip = 0.05;
+    final body = [
+      for (var v = 0; v < at.length; v++)
+        () {
+          final q = Vector3.zero();
+          for (var k = v * 4; k < v * 4 + 4; k++) {
+            if (weights[k] > 0) {
+              q.add(skin[joints[k]].transformed3(at[v].clone()) * weights[k]);
+            }
+          }
+          return q;
+        }(),
+    ];
+    // (Its cloth bones' places among the joints, and how far each is moved.)
+    final moved = <int, Vector3>{
+      for (var c = 0; c < g.chains; c++)
+        for (var k = 0; k < g.rows; k++)
+          pose.length + g.bone(c, k): Vector3.zero(),
+    };
+    final carry = [
+      ...skin.take(pose.length),
+      for (var b = 0; b < worlds.length; b++)
+        worlds[b] * Matrix4.translation(-rig.extraBind[b]) as Matrix4,
+    ];
+    final still = [
+      for (final (at, w) in _lining)
+        () {
+          final q = Vector3.zero();
+          for (final (j, x) in w) {
+            q.add(carry[j].transformed3(at.clone()) * x);
+          }
+          return q;
+        }(),
+    ];
+    final ways = [
+      for (final (a, _, _, way) in _under)
+        () {
+          final q = Vector3.zero();
+          for (var k = a * 4; k < a * 4 + 4; k++) {
+            if (weights[k] > 0) {
+              q.add(skin[joints[k]].rotated3(way.clone()) * weights[k]);
+            }
+          }
+          return q..normalize();
+        }(),
+    ];
+    Vector3 now(int i) {
+      final q = still[i].clone();
+      for (final (j, x) in _lining[i].$2) {
+        if (moved[j] case final m?) q.add(m * x);
+      }
+      return q;
+    }
+
+    for (var pass = 0; pass < 24; pass++) {
+      for (final (i, (a, b, corners, _)) in _under.indexed) {
+        final q = [for (final (i, _) in corners) now(i)];
+        final on = Vector3.zero();
+        for (var i = 0; i < 4; i++) {
+          on.add(q[i] * corners[i].$2);
+        }
+        // (Out of the cloth: across it, from her right to her left in front,
+        // by up it.)
+        final n = (q[1] + q[3] - q[0] - q[2]).cross(q[0] + q[1] - q[2] - q[3]);
+        if (n.length2 < 1e-12) continue;
+        n.normalize();
+        // (A panel folded over on itself says nothing of which way out is:
+        // the skin's own does.)
+        if (n.dot(ways[i]) < 0.3) n.setFrom(ways[i]);
+        final need = ((body[a] + body[b]) * 0.5 - on).dot(n) + room;
+        if (need <= 0 || need > 0.1) continue;
+        final share = <int, double>{};
+        for (final (i, x) in corners) {
+          for (final (j, y) in _lining[i].$2) {
+            if (moved.containsKey(j)) {
+              share[j] = (share[j] ?? 0) + x * y;
+            }
+          }
+        }
+        final sum = share.values.fold(0.0, (s, x) => s + x * x);
+        if (sum < 0.05) continue;
+        for (final e in share.entries) {
+          final m = moved[e.key]!
+            ..add(n * math.min(0.02, need * e.value / sum));
+          // (The hem only a little along the leg, so it stays level; and no
+          // part far, whatever is asked of it: the cloth never sticks out
+          // where no body is.)
+          if (along[e.key] case final leg?) {
+            final d = m.dot(leg);
+            m.add(leg * (d.clamp(-slip, slip) - d));
+          }
+          if (m.length > most) m.scale(most / m.length);
+        }
+      }
+    }
+    for (var c = 0; c < g.chains; c++) {
+      for (var k = 0; k < g.rows; k++) {
+        final b = g.bone(c, k), by = moved[pose.length + b]! * sat;
+        worlds[b].setTranslation(worlds[b].getTranslation() + by);
+        p[c][k + 1].add(by);
+      }
+    }
+  }
+
+  // Part of the way ([t]) from one turn to another.
+  static Quaternion _between(Quaternion a, Quaternion b, double t) {
+    final s = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w < 0 ? -t : t;
+    final u = 1 - t;
+    return Quaternion(
+      a.x * u + b.x * s,
+      a.y * u + b.y * s,
+      a.z * u + b.z * s,
+      a.w * u + b.w * s,
+    )..normalize();
   }
 
   /// Moves [g]'s points (and its bones in [worlds]) out over it.
@@ -616,16 +1011,11 @@ class _Seat {
     List<Matrix4> worlds,
   ) {
     final toHips = Matrix4.inverted(pose[FJ.hips]);
-    final skin = [
-      for (var j = 0; j < pose.length; j++)
-        toHips * pose[j] * Matrix4.translation(-rig.bindJoints[facetJoints[j]]!)
-            as Matrix4,
-      for (var b = 0; b < legBends.length; b++)
-        toHips * worlds[b] * Matrix4.translation(-rig.extraBind[b]) as Matrix4,
-    ];
+    final skin = _skin(rig, pose, worlds, toHips);
     // (each as: which way it is, how far out, how high)
     final seat = <(double, double, double)>[];
     for (var v = 0; v < at.length; v++) {
+      if (!behind[v]) continue;
       final q = Vector3.zero();
       for (var k = v * 4; k < v * 4 + 4; k++) {
         if (weights[k] > 0) {
@@ -704,6 +1094,7 @@ const _rise = 0.08, _settle = 0.17;
     final joints = poses[k];
     final worlds = rig.solve(joints, floorY: c.clothFloor);
     skirt._seat.push(rig, g, joints, worlds);
+    skirt._seat.sit(rig, g, joints, worlds, c.clothFloor);
     final w = turn[k];
     if (skirt.cut.fan > 0 && w.abs() > 0.5) {
       _carry(rig, g, joints[FJ.hips], worlds, w, skirt.cut.fan);

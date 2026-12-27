@@ -26,9 +26,7 @@ const _bg = 0xFF9A9CA2;
 /// [c] (a stand) with one whole turn of the hips in it, from 0.3 to 0.95 s.
 FacetClip _turned(FacetClip c) {
   const n = 46;
-  final rot = {
-    for (final e in c.rotations.entries) e.key: Float32List(n * 4),
-  };
+  final rot = {for (final e in c.rotations.entries) e.key: Float32List(n * 4)};
   final hips = Float32List(n * 3);
   for (var k = 0; k < n; k++) {
     for (final e in c.rotations.entries) {
@@ -70,6 +68,9 @@ void main() {
       ('run', 0.38, 205.0),
       ('sit', 0.95, 45.0),
       ('sit', 0.95, 90.0),
+      ('sit', 0.95, 215.0),
+      ('kneel', 0.95, 90.0),
+      ('kneel', 0.95, 215.0),
       ('turn', 0.5, 0.0),
       ('turn', 0.7, 0.0),
       ('turn', 1.1, 0.0),
@@ -98,7 +99,7 @@ void main() {
         faces: false,
         clips: [
           idle,
-          for (final m in const ['walk', 'run', 'sit'])
+          for (final m in const ['walk', 'run', 'sit', 'kneel'])
             bakeRealisticClip(m, rig),
           _turned(idle),
         ],
@@ -142,8 +143,7 @@ void main() {
       rows.length * h * k,
     );
     final png = await img.toByteData(format: ui.ImageByteFormat.png);
-    File('$_out/moves_${_only}_$_sexes.png').writeAsBytesSync(
-      png!.buffer.asUint8List(),
-    );
+    File('$_out/moves_${_only}_$_sexes.png')
+        .writeAsBytesSync(png!.buffer.asUint8List());
   }, timeout: const Timeout(Duration(minutes: 10)));
 }
