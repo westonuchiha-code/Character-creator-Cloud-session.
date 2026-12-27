@@ -18,6 +18,7 @@ import 'dart:typed_data';
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_emotion.dart';
 import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/moves/skin_bones.dart';
 import 'package:character_creator/src/moves_picker.dart'
     show moveGroups, portraitPoses;
 import 'package:character_creator/src/realistic_moves.dart';
@@ -70,7 +71,7 @@ _Skins _skinsOf(Node root) => [
                   best = k;
                 }
               }
-              return skin.joints[skin.jointIndices[v * 4 + best]].name;
+              return boneAt(skin, v * 4 + best).name;
             }(),
         ],
       ),

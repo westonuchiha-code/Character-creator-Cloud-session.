@@ -266,9 +266,7 @@ double? restUnder(Node root, {bool lying = false, double? edge}) {
       for (var q = 1; q < per; q++) {
         if (skin.weights[v * per + q] > skin.weights[v * per + best]) best = q;
       }
-      final j = skin.jointIndices[v * per + best];
-      if (j >= skin.joints.length) continue;
-      final n = skin.joints[j].name;
+      final n = boneAt(skin, v * per + best).name;
       if (n != 'hips' &&
           !(edge != null && n.contains('upperLeg')) &&
           !(lying && (n == 'spine' || n == 'chest'))) {
@@ -538,9 +536,7 @@ void _everyday(
             best = q;
           }
         }
-        final j = skin.jointIndices[v * per + best];
-        if (j >= skin.joints.length) continue;
-        if (which(skin.joints[j].name)) keep.add(v);
+        if (which(boneAt(skin, v * per + best).name)) keep.add(v);
       }
       final ix = mesh.indices, faces = <int>[];
       for (var t = 0; t + 2 < ix.length; t += 3) {

@@ -18,6 +18,8 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'skin_bones.dart';
+
 /// One leg part: a ball swept from [a] to [b] in its joint's frame.
 class _Limb {
   _Limb(this.joint, this.a, this.b, this.r);
@@ -72,7 +74,7 @@ _Legs? _measure(Node root, Map<String, Matrix4> rest) {
         if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
       }
       if (skin.weights[v * 4 + best] < 0.5) continue;
-      (by[skin.joints[skin.jointIndices[v * 4 + best]].name] ??= []).add(
+      (by[boneAt(skin, v * 4 + best).name] ??= []).add(
         Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]),
       );
     }

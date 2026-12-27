@@ -7,12 +7,14 @@ import 'dart:typed_data';
 import 'package:character_creator/src/glb_moves.dart' show facetRig;
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/moves/skin_bones.dart';
 import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:engine3d/engine3d.dart';
 
 import 'equip_fit_common.dart' show equipBases;
+
 
 /// The bodies the dances are looked at on.
 Map<String, Character Function()> danceBodies() => {
@@ -56,7 +58,7 @@ class DanceBody {
         for (var k = 1; k < 4; k++) {
           if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
         }
-        return _group[skin.joints[skin.jointIndices[v * 4 + best]].name];
+        return _group[boneAt(skin, v * 4 + best).name];
       }
 
       final seen = <String>{};

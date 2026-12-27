@@ -235,9 +235,11 @@ void main() {
           if (skin != null && mesh != null) {
             for (var v = 0; v < mesh.vertexCount; v++) {
               for (var k = 0; k < 4; k++) {
+                // (the collar turns on the ankle's own bend joints)
+                final joint = skin.joints[skin.jointIndices[v * 4 + k]].name;
                 if (skin.weights[v * 4 + k] > 0.3 &&
-                    skin.joints[skin.jointIndices[v * 4 + k]].name ==
-                        facetJoints[FJ.footL]) {
+                    (joint == facetJoints[FJ.footL] ||
+                        joint.startsWith('bend_footL_'))) {
                   onFoot.add(key(mesh.positions, v));
                 }
               }

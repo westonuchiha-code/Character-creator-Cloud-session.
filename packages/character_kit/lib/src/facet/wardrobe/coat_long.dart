@@ -16,7 +16,7 @@ import 'legwear.dart';
 
 const _white = 0xFFFFFFFF;
 
-/// `coat_long`: a long coat to the shins. Its body is cut like a jacket
+/// `coat_long`: a coat to just above the knee. Its body is cut like a jacket
 /// (an open collar with lapels, set-in sleeves to the wrist), and below
 /// the hips its skirt hangs on its own, split up the front and following
 /// the legs a little as they move. Worn open it is a shell over another
@@ -82,8 +82,9 @@ TopFit _fit(BodyForm f) {
 /// Where the sleeve ends along the arm (2: the wrist).
 const _cuff = 1.9;
 
-/// Where the skirt's hem is along the leg (1: the knee, 2: the ankle).
-const _hemT = 1.55;
+/// Where the skirt's hem is along the leg (1: the knee, 2: the ankle):
+/// just above the knee, so it never has to fold over a bent one.
+const _hemT = 0.62;
 
 /// Where along the body, from the chest (0) to the hem (1), the skirt's
 /// cloth is taken from: plain cloth below the lapels, above the hem.
@@ -245,7 +246,7 @@ Wt _weight(double f, double xn) {
 /// the right front edge first).
 const _perSide = 9;
 
-/// The skirt, from the coat's hem at the hips down to the shins, round
+/// The skirt, from the coat's hem at the hips down to just above the knee, round
 /// from one front edge by the back to the other: two rings to every cloth
 /// bone's length (`cloth.dart`), each the middle of the back, the
 /// corners and the points between them, and the front edge.
@@ -361,7 +362,7 @@ void _skirt(FacetBuilder b, FacetSpec s) {
 const coatLong = TopPart(
   defaultFinish: FabricFinish.redraw,
   id: 'coat_long',
-  label: 'Long coat',
+  label: 'Knee-length coat',
   fit: _fit,
   paintTorso: _torso,
   paintArm: _arm,

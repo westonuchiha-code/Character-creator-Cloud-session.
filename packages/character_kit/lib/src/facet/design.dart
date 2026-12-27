@@ -1591,7 +1591,7 @@ class CharacterDesign {
       clearLayer = ClearLayer(
         clearP.id,
         clearShell(cut.torso, topFit.torso, 0.03 * form.unit),
-        sleeveOver(cut.arm, topFit.arm, 0.022 * form.unit),
+        jointRings(sleeveOver(cut.arm, topFit.arm, 0.022 * form.unit)),
         open: seeThrough && outerOpen && !clearP.glass,
       );
     }
@@ -1728,8 +1728,13 @@ class CharacterDesign {
       handLen: b.handLen,
       handW: b.handW,
       torso: topFit.torso,
-      arm: topFit.arm,
-      leg: leg,
+      arm: jointRings(topFit.arm),
+      leg: legRings(
+        leg,
+        kneeY: b.kneeY,
+        ankleY: b.ankleY,
+        shoeH: shoe.height,
+      ),
       footLen: shoe.len,
       footW: shoe.width,
       soleH: shoe.sole,

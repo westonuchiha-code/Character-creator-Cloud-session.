@@ -19,7 +19,10 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:character_kit/facet.dart' show jointBand;
 import 'package:engine3d/engine3d.dart';
+
+import 'skin_bones.dart';
 
 /// A part of the trunk as wide as its skin: half widths to the side, to
 /// the front and to the back, between two heights, all in its joint's
@@ -150,29 +153,36 @@ _Room _measure(Node root, Map<String, Matrix4> rest, {bool dance = false}) {
         if (all < 0.495) continue;
         best = most;
       }
-      final joint = skin.joints[skin.jointIndices[v * 4 + best]].name;
+      final joint = boneAt(skin, v * 4 + best).name;
       (byJoint[joint] ??= []).add(
         Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]),
       );
     }
   }
-  double toAxis(Vector3 p, Vector3 a, Vector3 b) {
-    final ab = b - a, t = ((p - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
-    return (p - (a + ab * t)).length;
-  }
+  double along(Vector3 p, Vector3 a, Vector3 b) =>
+      (p - a).dot(b - a) / (b - a).length2;
+  double toAxis(Vector3 p, Vector3 a, Vector3 b) =>
+      (p - (a + (b - a) * along(p, a, b).clamp(0.0, 1.0))).length;
 
-  double limb(String from, String to, double share, double or) {
+  // How thick a limb is between its joints ([bend]: the end its elbow or
+  // knee is at, 0 or 1; the rings round the bend are the widest and would
+  // count for most of its points).
+  double limb(String from, String to, int bend, double share, double or) {
     final a = rest[from]?.getTranslation(), b = rest[to]?.getTranslation();
-    final verts = byJoint[from];
-    if (a == null || b == null || verts == null || verts.length < 6) return or;
+    if (a == null || b == null) return or;
+    final verts = [
+      for (final v in byJoint[from] ?? const <Vector3>[])
+        if ((along(v, a, b) - bend).abs() > 1.2 * jointBand) v,
+    ];
+    if (verts.length < 6) return or;
     return _part([for (final v in verts) toAxis(v, a, b)], share);
   }
 
   final s = room.size;
   room
-    ..arm = limb('lowerArmL', 'handL', 0.6, 0.035 * s)
-    ..thigh = limb('upperLegL', 'lowerLegL', 0.6, 0.07 * s)
-    ..shin = limb('lowerLegL', 'footL', 0.6, 0.05 * s);
+    ..arm = limb('lowerArmL', 'handL', 0, 0.6, 0.035 * s)
+    ..thigh = limb('upperLegL', 'lowerLegL', 1, 0.6, 0.07 * s)
+    ..shin = limb('lowerLegL', 'footL', 0, 0.6, 0.05 * s);
   if (dance) {
     final a = rest['upperLegL']?.getTranslation();
     final b = rest['lowerLegL']?.getTranslation();

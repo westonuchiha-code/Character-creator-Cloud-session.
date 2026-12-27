@@ -16,6 +16,8 @@ import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
 
+import 'skin_bones.dart';
+
 /// A ball of a leg or of the seat, in its joint's own space.
 class _Ball {
   _Ball(this.at, this.r);
@@ -72,7 +74,7 @@ _Legs _measure(Node root, Map<String, Matrix4> rest) {
       for (var k = 1; k < 4; k++) {
         if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
       }
-      final joint = skin.joints[skin.jointIndices[v * 4 + best]].name;
+      final joint = boneAt(skin, v * 4 + best).name;
       (of[joint] ??= []).add(Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]));
     }
   }

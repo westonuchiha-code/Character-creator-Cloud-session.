@@ -212,9 +212,27 @@ const hemOnShoe = 0.3;
 /// what is well in front of it (the toe, the other foot).
 const hemBias = 0.05;
 
-/// How much the top of a shoe's collar goes with the shin instead of the
-/// foot.
-const collarGive = 0.5;
+/// How much the rim of a low shoe's collar goes with the shin instead of
+/// the foot, and of a tall one's (a high-top, a boot: its shaft is laced
+/// round the shin).
+const _lowGive = 0.5, _tallGive = 0.92;
+
+/// How much of a shoe's collar at the height [y], and of the leg in it,
+/// goes with the shin instead of the foot: none at the ankle, most at the
+/// rim. A tall collar gives nearly all the way and soon above the ankle:
+/// swung with the foot, a rim that high would carry the shin with it, a
+/// second knee half way down the leg. Above the rim the leg is out of the
+/// shoe and soon all the shin's.
+double collarGiveAt(FacetSpec s, double y) {
+  final high = math.max(0.02, s.shoeH - s.ankleY);
+  final up = ((y - s.ankleY) / high).clamp(0.0, 1.0);
+  final t = ((high / (s.kneeY - s.ankleY) - 0.12) / 0.2).clamp(0.0, 1.0);
+  final tall = t * t * (3 - 2 * t);
+  final soon = 1 - (1 - up) * (1 - up);
+  final give = _lowGive * up * (1 - tall) + _tallGive * soon * tall;
+  final out = ((y - s.shoeH) / (collarOut * high)).clamp(0.0, 1.0);
+  return give + (1 - give) * out * out * (3 - 2 * out);
+}
 
 /// The widest ring that still goes into a collar (a cuff, a sock), as a
 /// part of half the foot's width; wider is a hem.
@@ -432,10 +450,7 @@ List<List<double>> drapeOverShoe(
   for (var i = 0; i < rings.length; i++) {
     if (!collar[i]) continue;
     for (var k = 0; k < n; k++) {
-      final up =
-          ((rings[i][k].y - s.ankleY) / math.max(0.02, s.shoeH - s.ankleY))
-              .clamp(0.0, 1.0);
-      shares[i][k] = 1 - collarGive * up;
+      shares[i][k] = 1 - collarGiveAt(s, rings[i][k].y);
     }
   }
   if (inCollar != null) {

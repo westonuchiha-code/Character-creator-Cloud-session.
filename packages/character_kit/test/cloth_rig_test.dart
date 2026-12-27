@@ -39,8 +39,10 @@ void main() {
     expect(panels['tassets'], contains('skirt'));
     expect(panels['long tee'], ['tail']);
     expect(panels['plain'], isEmpty);
-    // Every figure gets the leg bends.
-    expect(ClothRig.of(FacetModel.build(boDesign.toSpec())).extraCount, 12);
+    // Every figure gets the limb bends: three at each hip, knee and ankle,
+    // two at each shoulder, one at each elbow.
+    expect(legBends, hasLength(24));
+    expect(ClothRig.of(FacetModel.build(boDesign.toSpec())).extraCount, 24);
   });
 
   test('at rest the skins put every corner where it was built', () async {

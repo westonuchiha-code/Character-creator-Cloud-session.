@@ -27,6 +27,7 @@ import 'package:character_creator/src/moves/hand_place.dart' show restUnder;
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_everyday.dart';
 import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/moves/skin_bones.dart';
 import 'package:character_creator/src/moves_picker.dart' show moveGroups;
 import 'package:character_creator/src/realistic_moves.dart';
 import 'package:character_creator/src/render.dart';
@@ -36,6 +37,7 @@ import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'equip_fit_common.dart' show equipBases;
+
 
 /// Only these moves (comma separated), to try one.
 const _only = String.fromEnvironment('MOVES');
@@ -105,7 +107,7 @@ double _frontAt(Character c, double from, double to) {
       for (var q = 1; q < per; q++) {
         if (skin.weights[v * per + q] > skin.weights[v * per + b]) b = q;
       }
-      final j = skin.joints[skin.jointIndices[v * per + b]].name;
+      final j = boneAt(skin, v * per + b).name;
       return const {'hips', 'spine', 'chest'}.contains(j) ||
           j.startsWith('upperLeg');
     }

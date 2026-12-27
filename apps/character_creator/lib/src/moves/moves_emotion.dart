@@ -176,7 +176,7 @@ final emotionLowHands = <String, List<(double, double)>>{
     if (e.hands == _Hands.low) e.id: [(0, 1), (e.d, 1)],
 };
 
-/// Moves kneeling in seiza with the hands on the thighs (as
+/// Moves kneeling with the hands on the thighs (as
 /// moves_manners.dart's thighHands: time, 0 to 1).
 final emotionLap = <String, List<(double, double)>>{
   for (final e in _every)
@@ -1271,16 +1271,16 @@ final _all = <_E>[
     'Loneliness (held, loop: kneeling alone, hands in the lap, head bowed away)',
     4.4,
     p: {
-      'pz': 0.285,
-      'py': -0.5,
+      'pz': 0.47,
+      'py': -0.38,
       'kf': 1,
       'pp': 0,
       'lp': 165,
       'rp': 165,
       'ly': 0.135,
       'ry': 0.135,
-      'lz': -0.21,
-      'rz': -0.21,
+      'lz': -0.28,
+      'rz': -0.28,
       'lk': 7,
       'rk': 7,
     },
@@ -1303,16 +1303,16 @@ final _all = <_E>[
     'Grief (held, loop: on the knees, the face in the hands)',
     3.6,
     p: {
-      'pz': 0.285,
-      'py': -0.5,
+      'pz': 0.44,
+      'py': -0.38,
       'kf': 1,
       'pp': 22,
       'lp': 165,
       'rp': 165,
       'ly': 0.135,
       'ry': 0.135,
-      'lz': -0.21,
-      'rz': -0.21,
+      'lz': -0.28,
+      'rz': -0.28,
       'lk': 7,
       'rk': 7,
     },
@@ -2020,7 +2020,7 @@ final _all = <_E>[
 /// own are not here).
 final emotionPoses = <Move>[
   for (final e in _all)
-    // (kneeling, timed as the manners moves' seiza is: the hips settle on
-    // the heels as there)
+    // (kneeling, timed as the manners moves' is: the hips settle over the
+    // knees as there)
     (e.p['kf'] ?? 0) > 0 ? humanMove(_held(e)) : _held(e),
 ];

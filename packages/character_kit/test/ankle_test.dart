@@ -197,8 +197,9 @@ void main() {
     expect(inCollar, contains(true));
     for (final (i, ring) in shares.indexed) {
       if (!inCollar[i]) continue;
-      for (final share in ring) {
-        expect(share, greaterThanOrEqualTo(1 - collarGive - 1e-9));
+      // (As much with the foot as the collar is, at each height.)
+      for (final (k, share) in ring.indexed) {
+        expect(share, closeTo(1 - collarGiveAt(s, rings[i][k].y), 1e-9));
       }
     }
     // (Inside the shoe, not drawn over it.)

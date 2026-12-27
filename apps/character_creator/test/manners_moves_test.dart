@@ -23,6 +23,7 @@ import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_manners.dart';
 import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/moves/skin_bones.dart';
 import 'package:character_creator/src/moves_picker.dart' show moveGroups;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
@@ -63,7 +64,7 @@ class _Body {
         for (var k = 1; k < 4; k++) {
           if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
         }
-        main[v] = skin.joints[skin.jointIndices[v * 4 + best]].name;
+        main[v] = boneAt(skin, v * 4 + best).name;
       }
       final marks = model.parts[part]?.hangs;
       final hangs = Uint8List(count);
@@ -267,7 +268,7 @@ void main() {
                 main = j;
               }
             }
-            final joint = skin.joints[skin.jointIndices[v * 4 + main]].name;
+            final joint = boneAt(skin, v * 4 + main).name;
             if (!joint.startsWith('lowerArm')) lowest = math.min(lowest, y);
             if (head && t > 2.3 && t < 4.0) {
               headLow = math.min(headLow, y);
