@@ -70,6 +70,15 @@ final _polish = <String, Polish>{};
 /// on either side. Only keys where neither foot is planted.
 const _trackerSlips = <String, List<int>>{};
 
+/// Stretches of the measured keys where the tracker lost a lifted leg (it
+/// jumps to the other side of the standing one and back): the side, and
+/// the last good key before and the first one after. The leg is swung
+/// evenly from the one to the other. (The Character Creator's own: not in
+/// Puppet Stage.)
+const _lostLegs = <String, List<(String, int, int)>>{
+  'fieldStomp': [('R', 9, 12)],
+};
+
 const _legJoints = [
   'upperLegL', 'lowerLegL', 'footL', 'upperLegR', 'lowerLegR', 'footR', //
 ];
@@ -162,6 +171,18 @@ const _cleanups = <String, CleanCfg>{
         name: (v[3 + j * 3], v[4 + j * 3], v[5 + j * 3]),
     });
     plants.add((l.last[0] == '1', l.last[1] == '1'));
+  }
+  for (final (side, from, to)
+      in _lostLegs[id] ?? const <(String, int, int)>[]) {
+    for (var i = from + 1; i < to; i++) {
+      for (final j in ['upperLeg$side', 'lowerLeg$side', 'foot$side']) {
+        poses[i][j] = _slerp(
+          poses[from][j]!,
+          poses[to][j]!,
+          (i - from) / (to - from),
+        );
+      }
+    }
   }
   return (poses, plants);
 }

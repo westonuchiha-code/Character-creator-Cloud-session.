@@ -10,6 +10,7 @@ import 'ankle_limits.dart';
 import 'gear_moves.dart';
 import 'wrist_limits.dart';
 import 'rig.dart';
+import 'dance_legs.dart';
 import 'free_arm.dart';
 import 'hand_place.dart';
 import 'moves_body.dart';
@@ -2010,6 +2011,10 @@ AnimationClip buildClip(Move m, Character c) {
         ..clear()
         ..addAll(own);
     }
+  } else if (c.rig == 'human' && dancePlants.containsKey(m.id)) {
+    // (a dance's legs clear of each other on this figure: before the arms,
+    // which keep clear of the legs)
+    spaceDanceLegs(c.root, c.joints, clip, keys.length, () => restPose(c));
   }
   // (an emotion pose with one hand laid on the figure: the other arm is
   // given room, then the hand is laid)
@@ -2026,6 +2031,7 @@ AnimationClip buildClip(Move m, Character c) {
       legs: !handOnLegs.contains(m.id),
       evenLegs: _evenLegs.contains(m.id),
       held: m.id.startsWith('ledge'),
+      dance: dancePlants.containsKey(m.id) && !measuredClosely(c.root),
     );
     if (!moved) {
       clip.channels

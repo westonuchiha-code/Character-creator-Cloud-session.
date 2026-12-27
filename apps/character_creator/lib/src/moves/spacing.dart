@@ -58,6 +58,18 @@ class _Room {
       curl = 0.0,
       thigh = 0.07,
       shin = 0.05;
+
+  /// Measured closely (the dances): the thigh's width at the hip, the
+  /// middle and the knee, as far out as its cloth goes ([thigh] is one
+  /// width for all of it), and the fingertips looked at too.
+  List<double>? thighs;
+  double thighAt(double t) {
+    final l = thighs;
+    if (l == null) return thigh;
+    final x = t * (l.length - 1), i = math.min(l.length - 2, x.floor());
+    return l[i] + (l[i + 1] - l[i]) * (x - i);
+  }
+
   double size = 1;
 
   /// What each point already overlaps standing (side, point, obstacle):
@@ -77,6 +89,7 @@ class _Room {
 }
 
 final _rooms = Expando<_Room>();
+final _closeRooms = Expando<_Room>();
 final _close = Expando<bool>();
 
 /// The body under [root] is measured closely before its arms are given
@@ -106,7 +119,7 @@ double _part(List<double> v, double share) {
 }
 
 /// Measures [root]'s body (standing at rest) from its skinned meshes.
-_Room _measure(Node root, Map<String, Matrix4> rest) {
+_Room _measure(Node root, Map<String, Matrix4> rest, {bool dance = false}) {
   final room = _Room();
   final hips = rest['hips'];
   if (hips == null) return room;
@@ -160,6 +173,23 @@ _Room _measure(Node root, Map<String, Matrix4> rest) {
     ..arm = limb('lowerArmL', 'handL', 0.6, 0.035 * s)
     ..thigh = limb('upperLegL', 'lowerLegL', 0.6, 0.07 * s)
     ..shin = limb('lowerLegL', 'footL', 0.6, 0.05 * s);
+  if (dance) {
+    final a = rest['upperLegL']?.getTranslation();
+    final b = rest['lowerLegL']?.getTranslation();
+    final verts = byJoint['upperLegL'];
+    if (a != null && b != null && verts != null && verts.length > 5) {
+      final ab = b - a;
+      final at = [<double>[], <double>[], <double>[]];
+      for (final v in verts) {
+        final t = ((v - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
+        at[(t * 2).round()].add((v - (a + ab * t)).length);
+      }
+      room.thighs = [
+        for (final l in at)
+          l.length < 3 ? room.thigh : math.max(room.thigh, _part(l, 0.85)),
+      ];
+    }
+  }
   final hand = rest['handL']?.getTranslation();
   final handVerts = byJoint['handL'];
   if (hand != null && handVerts != null && handVerts.length > 5) {
@@ -377,12 +407,20 @@ List<(String, double, Vector3)> _depths(
     final inY = math.min(q.y - (slab.y0 - rl), slab.y1 + rl - q.y);
     if (inY <= 0) continue;
     final a = slab.rx + rl, b = (q.z >= 0 ? slab.front : slab.back) + rl;
-    final g = _round(slab, q, rl);
+    // (Looked at closely in a dance the trunk is a rounded box, as a
+    // jacket is: an oval leaves its corners out.)
+    final box = room.thighs != null;
+    final u = q.x.abs() / a, v = q.z.abs() / b;
+    final g = box
+        ? math.pow(u * u * u + v * v * v, 1 / 3).toDouble()
+        : _round(slab, q, rl);
     if (g >= 1) continue;
     final flat = math.sqrt(q.x * q.x + q.z * q.z);
     final n1 = slab.square - 1;
     final dir = g < 1e-6
         ? Vector3(1, 0, 0)
+        : box
+        ? (Vector3(u * u / a * q.x.sign, 0, v * v / b * q.z.sign)..normalize())
         : (n1 == 1
               ? (Vector3(q.x / (a * a), 0, q.z / (b * b))..normalize())
               : (Vector3(
@@ -436,9 +474,9 @@ List<(String, double, Vector3)> _depths(
     }
   }
   for (final side in legs && !close ? ['L', 'R'] : const <String>[]) {
-    for (final (from, to, rad) in [
-      ('upperLeg$side', 'lowerLeg$side', room.thigh),
-      ('lowerLeg$side', 'foot$side', room.shin),
+    for (final (from, to, shin) in [
+      ('upperLeg$side', 'lowerLeg$side', false),
+      ('lowerLeg$side', 'foot$side', true),
     ]) {
       final a = w[from]?.getTranslation(), b = w[to]?.getTranslation();
       if (a == null || b == null) continue;
@@ -446,6 +484,7 @@ List<(String, double, Vector3)> _depths(
       final t = ((p - a).dot(ab) / ab.length2).clamp(0.0, 1.0);
       final c = a + ab * t;
       final d = (p - c).length;
+      final rad = shin ? room.shin : room.thighAt(t);
       final depth = rad + r - d;
       if (depth <= 0) continue;
       // The way out of a leg is to its outside: straight from the bone a
@@ -505,6 +544,7 @@ List<(Vector3, double)> _points(
         room.arm * 0.4 + gap,
       ),
     ],
+    if (room.thighs != null) (wrist + dir * room.hand, room.arm * 0.8 + gap),
   ];
 }
 
@@ -537,8 +577,12 @@ void _standing(_Room room, Map<String, Matrix4> rest) {
     for (final (i, (p, r)) in _points(room, e, w, gap, f).indexed) {
       for (final (part, depth, out) in _depths(room, rest, p, r, head: true)) {
         // (a body measured close is as thick as it is: only the gap the arm
-        // keeps is forgiven, not its way into a leg or a wide hip)
-        final own = room.legs.isNotEmpty;
+        // keeps is forgiven, not its way into a leg or a wide hip; and in a
+        // dance a hand hanging beside a flared hem is not in it, though the
+        // hem's width all round says so)
+        final own =
+            room.legs.isNotEmpty ||
+            (room.thighs != null && part.contains('Leg'));
         room.resting['$side$i$part'] = (
           own ? math.min(depth, gap) : depth,
           out,
@@ -599,7 +643,9 @@ Vector3 _about(Vector3 p, Vector3 pivot, Quaternion q) =>
 /// legs. [slack]: this much (metres) of overlap is left as it is: for
 /// arms whose hands were placed to touch, so only what cuts in is moved.
 /// [evenLegs]: the legs as even tubes even where they were measured in
-/// lengths. Returns whether any key was changed.
+/// lengths. [dance]: the thighs measured along their length and the
+/// fingertips looked at too (the dances; the Character Creator's own, not
+/// in Puppet Stage). Returns whether any key was changed.
 bool spaceArms(
   Node root,
   Map<String, Node> joints,
@@ -611,6 +657,7 @@ bool spaceArms(
   double slack = 0,
   bool evenLegs = false,
   bool held = false,
+  bool dance = false,
 }) {
   if (count < 1 || joints['hips'] == null) return false;
   Channel? turning(Node? n) {
@@ -632,12 +679,13 @@ bool spaceArms(
   if (arms.isEmpty) return false;
   final was = {for (final e in joints.entries) e.key: e.value.rotation.clone()};
   final at = joints['hips']!.position.clone();
-  var room = _rooms[root];
+  final known = dance ? _closeRooms : _rooms;
+  var room = known[root];
   toRest();
   final rest = _worlds(root);
   if (room == null) {
-    room = _measure(root, rest);
-    _rooms[root] = room;
+    room = _measure(root, rest, dance: dance);
+    known[root] = room;
   }
   if (room.slabs.isEmpty) {
     for (final e in was.entries) {
@@ -695,13 +743,32 @@ bool spaceArms(
     final upperWas = <Quaternion>[], lowerWas = <Quaternion>[];
     final upperWorld = <Quaternion>[], lowerWorld = <Quaternion>[];
     var any = false;
-    for (var i = 0; i < count; i++) {
+    // Looked at closely, a key starts from the room the one before it was
+    // given (fading), so an arm that could go either way round the body
+    // does not jump from the one to the other; a loop starts with that of
+    // its last keys.
+    var lastCs = Quaternion.identity(), lastCf = Quaternion.identity();
+    Quaternion fading(Quaternion q) {
+      const k = 0.75;
+      final s = q.w < 0 ? -1.0 : 1.0;
+      return Quaternion(
+        q.x * s * k,
+        q.y * s * k,
+        q.z * s * k,
+        1 - k + q.w * s * k,
+      )..normalize();
+    }
+
+    for (var j = dance && loop ? -8 : 0; j < count; j++) {
+      final i = j < 0 ? (j % n + n) % n : j;
       clip.apply(upperTurn.times[i]);
       final w = _worlds(root);
-      upperWas.add(upper.rotation.clone());
-      lowerWas.add(lower.rotation.clone());
-      upperWorld.add(_rotationOf(w['upperArm$side']!));
-      lowerWorld.add(_rotationOf(w['lowerArm$side']!));
+      if (j >= 0) {
+        upperWas.add(upper.rotation.clone());
+        lowerWas.add(lower.rotation.clone());
+        upperWorld.add(_rotationOf(w['upperArm$side']!));
+        lowerWorld.add(_rotationOf(w['lowerArm$side']!));
+      }
       final shoulder = w['upperArm$side']!.getTranslation();
       var elbow = w['lowerArm$side']!.getTranslation();
       var wrist = w['hand$side']!.getTranslation();
@@ -732,6 +799,17 @@ bool spaceArms(
         elbow,
         wrist,
       ).any((at) => inOther(at.$1, at.$2 + 0.04 * room!.size).$1 > 0);
+      if (dance) {
+        final s = fading(lastCs), f = fading(lastCf);
+        if (s.w < 0.999998 || f.w < 0.999998) {
+          // (the fore arm's turn is the whole of it, the shoulder's too)
+          final e = _about(elbow, shoulder, s);
+          wrist = e + f.asRotationMatrix().transformed(wrist - elbow);
+          elbow = e;
+          (cs, cf) = (s, f);
+          any = true;
+        }
+      }
       for (var step = 0; step < 24; step++) {
         var worst = 0.003 * room.size;
         Vector3? out, where;
@@ -794,6 +872,7 @@ bool spaceArms(
         }
         any = true;
       }
+      (lastCs, lastCf) = (bestCs, bestCf);
       shoulderFix[i] = bestCs;
       foreFix[i] = bestCf;
     }
