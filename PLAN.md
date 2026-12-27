@@ -722,3 +722,7 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 **What a car acts with:** each corner up and down on its own (hydraulics: hop, squat, lean, one wheel in the air), front wheels turned (where it looks), headlights and pop-up lamps (its eyes: blink, wink, half shut, wide), wipers (wiping tears, waving; not modelled yet), doors (arms, ears), bonnet (mouth), boot (tail), brake lights and indicators (blush, panic), exhaust smoke (breath: puff, sigh, steam), tyres (going flat), the aerial, the horn's shake, and the emote and status effects we have.
 
 **Steps:** 1. A few test GIFs, thrown away if wrong, to find the feel with the owner. 2. The owner says what is right and wrong. 3. The full list, matched to the characters' (battle, status, feelings, dances, poses). 4. Built once for all nine bodies, exported as named clips in the car's file with light, smoke and effect cues, read back by a test.
+
+## Snow and ice for cars (owner, 2026-12-27; after the blood work)
+
+**Owner, verbatim:** "I'll just I also just realized snow might be in a racing game so we're going to need like snow tracks and maybe like frost for the windshields and maybe like one or two layers of like frostiness or snowy iciness for the car you know so maybe if we have one that's just like sitting outside it kind of like a layer of snow and maybe like ice over windshields or whatever"
