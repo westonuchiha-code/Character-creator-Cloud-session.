@@ -2885,7 +2885,7 @@ back or side; KIT=true; FILE=true for the file read back).
 
 The ground's side of it, bloody tyre marks, is under Skid marks.
 
-### Cars: Mud, snow and bullet holes
+### Cars: Mud, paint, snow and bullet holes
 
 Laid exactly as the blood is (above): pictures over the outside of the
 car by the same `TEXCOORD_1`, on every body, every part and every damage
@@ -2898,21 +2898,33 @@ carries every level of each**, whatever the design shows.
 | `mudInside` | `boots`, `tracked` (Cars: Blood and mud inside) | 1024x512 |
 | `blood` | see above | 1024x512 |
 | `bloodInside` | `spots`, `splattered`, `soaked` (Cars: Blood and mud inside) | 1024x512 |
+| `paintSplash` | `splats`, `barrel`, `left`, `right`, `colours`, `covered` | 1024x512 |
 | `snow` | `frost`, `ice`, `snow`, `deep` | 1024x512 |
 | `bullets` | `stray`, `bursts`, `raked`, `buckshot`, `cannon`, `riddled` | 2048x1024 |
 
 Each has the fields `extras.blood` has (`level`, `levels` with each one's
 `label`, `note`, `image`, `texture`, `material`, then `switchable`,
 `texCoord`, `size`, `filter`, `blend`, `clearUv`) and `order`: where two are
-on at once, draw them in that order (mud, blood on it, snow over both, holes
+on at once, draw them in that order (mud, paint, blood, snow over them, holes
 through all), and `inside` (true: it is on the inside of the car). A picture is named `<layer> <level>` (`mud caked`,
 `bullets raked`), and so is its material. The design keeps its choices in
-its `mud`, `snow` and `bullets` parts; a shuffle of everything leaves them alone.
+its `mud`, `paintSplash`, `snow` and `bullets` parts; a shuffle of everything leaves them alone.
 
 - **Mud** comes off the wheels: behind them, along the sills, up the
   tail, thinning with height, the windscreen wiped from `medium`. Caked
   reaches every part that takes damage. Another mud (red clay, grey
   silt): tint the picture (it is plain browns); drier mud: tint it paler.
+- **Paint** is thrown over the car. `splats`: a few on every side.
+  `barrel`: driven through a barrel of it, the nose, bonnet and windscreen
+  drenched and blown back, the screen wiped. `left`, `right`: a bucketful
+  down that side. `colours`: a row of barrels, four colours run together.
+  `covered`: nearly all of it. **Any colour**: every level marked
+  `tinted: true` (all but `colours`) is a picture of whites and greys,
+  multiplied by the material's `baseColorFactor`, which is the design's
+  colour (`extras.paintSplash.colour`, its `paintSplash` colour): set the
+  factor to the barrel's paint and it is that colour. For one part only,
+  put it on that part's meshes alone. For two hits in two colours, draw two
+  levels, each with its own factor.
 - **Snow** lies where the weather leaves it. `frost`: rime on what faces
   up and in from the edges of the glass. `ice`: ice right across the
   windscreen and every window, runs of it down the panels. `snow`: snow on
@@ -2940,7 +2952,8 @@ its `mud`, `snow` and `bullets` parts; a shuffle of everything leaves them alone
 
 In this repo: `CarGlbSwitches.loadLayers()` once, then
 `showLayers({'mud': 'heavy', 'bullets': 'raked'})` (blood too: they are
-stacked into one picture and drawn once).
+stacked into one picture and drawn once); `colours: {'paintSplash':
+0xFF2AD0C8}` for another paint.
 
 Checked by `packages/car_kit/test/layers_test.dart` on every body, plain
 and kitted: the file read back has every level's picture at its size,
@@ -2948,7 +2961,7 @@ mud caked is on every damage part at every stage, every pattern of holes
 is on both sides, the nose and the tail, none on the wheels, the ice
 covers the windscreen and the snow the tops far more than the sides, and
 several together are drawn as the creator draws them. Review sheets:
-`packages/car_kit/tool/blood_sheet_test.dart` (LAYER=mud, snow or bullets).
+`packages/car_kit/tool/blood_sheet_test.dart` (LAYER=mud, paintSplash, snow or bullets).
 
 ### Cars: Blood and mud inside
 
