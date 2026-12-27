@@ -182,6 +182,36 @@ void main() {
       jsonEncode(made.toJson()),
     );
 
+    // The clothes: every row changes what is worn and comes back; an
+    // outfit goes on whole and stays on through a change of body.
+    page.selectPage(realisticPages.indexOf('Clothes'));
+    await tester.pump();
+    final before = page.shown;
+    for (var i = 1; i < page.rows.length - 1; i++) {
+      page.moveTo(i);
+      final label = page.rows[i].label;
+      final was = page.shown.wear!.paintKey;
+      final value = page.rows[i].value!();
+      await pad(PadButton.right);
+      expect(page.shown.wear!.paintKey, isNot(was), reason: label);
+      expect(page.rows[i].label, label);
+      await pad(PadButton.left);
+      expect(page.rows[i].value!(), value, reason: label);
+      page.set(before);
+      await tester.pump();
+    }
+    page.moveTo(0);
+    for (var i = 0; i < 4 && page.shown.outfit != ROutfit.stripedTee; i++) {
+      await pad(PadButton.right);
+    }
+    expect(page.shown.wear!.top.id, 'low_tee_layered');
+    page.selectPage(0);
+    await pad(PadButton.right);
+    expect(page.shown.sex, isNot(before.sex));
+    expect(page.shown.outfit, ROutfit.stripedTee);
+    page.set(before);
+    await tester.pump();
+
     // X looks at the face and back; Y turns the view.
     await pad(PadButton.west);
     expect(page.cam.shot, RealisticShot.face);

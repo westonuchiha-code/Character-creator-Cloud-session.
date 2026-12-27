@@ -757,6 +757,20 @@ RealisticBodyExport exportRealisticBody(
       if (low != null && lowPicture != null) ...{
         'look': 'lowPoly',
         'outfit': low.outfit.name,
+        // What it has on: a part to a slot (the base set's slot names),
+        // each with its colours by channel ('#RRGGBB').
+        'clothes': [
+          for (final p in low.wear.parts.values)
+            {
+              'slot': p.slot.name,
+              'id': p.id,
+              'label': p.label,
+              'colors': {
+                for (final ch in p.channels)
+                  ch: _hex(low.wear.colors[ch] ?? p.own[ch]!),
+              },
+            },
+        ],
         'handStyle': 'mitten',
         'hands': _lowHandsExtras(),
         'texture': {
@@ -897,3 +911,6 @@ RealisticDesign? realisticGlbDesign(Uint8List glb) {
   if (!RealisticDesign.isRealistic(design)) return null;
   return RealisticDesign.fromJson((design as Map).cast<String, Object?>());
 }
+
+String _hex(int c) =>
+    '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';

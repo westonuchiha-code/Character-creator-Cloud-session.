@@ -154,7 +154,7 @@ void main() {
       1,
       pad: PadKind.xbox,
       design: man.copyWith(accessories: worn),
-      page: realisticPages.indexOf('Accessories'),
+      page: realisticPages.indexOf('Clothes'),
     );
     await shot(
       'realistic_retroid_accessories',
@@ -162,7 +162,7 @@ void main() {
       2.75,
       pad: PadKind.xbox,
       design: woman.copyWith(accessories: {...worn, 'head': 'r_beanie_rust'}),
-      page: realisticPages.indexOf('Accessories'),
+      page: realisticPages.indexOf('Clothes'),
       row: 3,
     );
     await shot(

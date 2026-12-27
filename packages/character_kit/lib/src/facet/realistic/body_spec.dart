@@ -4,10 +4,12 @@
 // (`Proportions`, `BodyTweaks`) reshape them and what is worn can be cut
 // from the same rings.
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
+import '../parts.dart' show FacetParts;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'face_look.dart';
 import 'ps2_reach.dart';
+import 'low_parts.dart';
 
 /// The two bodies.
 enum RealisticSex {
@@ -129,9 +131,10 @@ final FacetSpec realisticFemale = _measured(RFigure.woman);
 FacetSpec realisticBase(RealisticSex sex) =>
     sex == RealisticSex.female ? realisticFemale : realisticMale;
 
-/// What a low-poly character wears: its clothes are its own skin (one
-/// mesh, one small picture: `ps2_shape.dart`), so an outfit is a whole
-/// look, head to foot.
+/// What a low-poly character starts from: its clothes are its own skin
+/// (one mesh, one small picture: `ps2_shape.dart`), and an outfit is a
+/// whole look, head to foot. Each piece of it can be another
+/// (`low_parts.dart`), and either body can wear any.
 enum ROutfit {
   /// A pullover hoodie with raglan sleeves, baggy faded jeans stacking
   /// over skate sneakers, a beanie.
@@ -139,7 +142,11 @@ enum ROutfit {
 
   /// A fitted crop tank, low flared jeans with a belt, a wristband,
   /// sneakers; the hair drawn back in a ponytail.
-  cropTank('Crop tank and flared jeans');
+  cropTank('Crop tank and flared jeans'),
+
+  /// A striped tee over long white sleeves, baggy cuffed jeans, canvas
+  /// low tops, shaggy hair, two chains, a watch and beads.
+  stripedTee('Striped tee and baggy jeans');
 
   const ROutfit(this.label);
   final String label;
@@ -170,6 +177,8 @@ class RealisticDesign {
     this.stubble = 0,
     this.underwear = true,
     this.accessories = const {},
+    this.clothes = const {},
+    this.colors = const {},
     this.outfit,
     RFaceLook? face,
   }) : _face = face; // ignore: prefer_initializing_formals
@@ -207,6 +216,20 @@ class RealisticDesign {
   /// slot's name to the id of one of the base set's accessory parts.
   final Map<String, String> accessories;
 
+  /// The low-poly figure's clothes where they are not its [outfit]'s own:
+  /// a slot's name (`PartSlot`: hair, top, bottom, shoes, neck, wrists) to
+  /// a [LowPart]'s id, or [LowWear.bare]. Saved under the names the base
+  /// set's characters save theirs.
+  final Map<String, String> clothes;
+
+  /// Its clothes' and hair's changed colours, by `ColorChannel` (ARGB),
+  /// as the base set's.
+  final Map<String, int> colors;
+
+  /// Everything the low-poly figure has on (null: the detailed body).
+  LowWear? get wear =>
+      outfit == null ? null : LowWear.of(outfit!, clothes, colors);
+
   /// The low-poly look: the whole figure dressed in this outfit, one
   /// mesh with mitten hands and one small painted picture
   /// (`ps2_shape.dart`). Null: the detailed body of the earlier passes
@@ -237,6 +260,8 @@ class RealisticDesign {
     double? stubble,
     bool? underwear,
     Map<String, String>? accessories,
+    Map<String, String>? clothes,
+    Map<String, int>? colors,
     ROutfit? Function()? outfit,
     RFaceLook? face,
   }) => RealisticDesign(
@@ -249,6 +274,8 @@ class RealisticDesign {
     stubble: stubble ?? this.stubble,
     underwear: underwear ?? this.underwear,
     accessories: accessories ?? this.accessories,
+    clothes: clothes ?? this.clothes,
+    colors: colors ?? this.colors,
     face: face ?? _face,
   );
 
@@ -263,7 +290,15 @@ class RealisticDesign {
     if (!shape.isIdentity) 'shape': shape.toJson(),
     if (stubble != 0) 'stubble': stubble,
     if (!underwear) 'underwear': false,
-    if (accessories.isNotEmpty) 'accessories': accessories,
+    for (final e in clothes.entries)
+      if (!_onTop.contains(e.key)) e.key: e.value,
+    if (accessories.isNotEmpty || clothes.keys.any(_onTop.contains))
+      'accessories': {
+        ...accessories,
+        for (final e in clothes.entries)
+          if (_onTop.contains(e.key)) e.key: e.value,
+      },
+    if (colors.isNotEmpty) 'colors': colors,
     if (outfit != null) 'outfit': outfit!.name,
     if (_face != null) 'face': _face.toJson(),
   };
@@ -282,12 +317,38 @@ class RealisticDesign {
     accessories: {
       if (j['accessories'] case final Map m)
         for (final e in m.entries)
-          if (e.value is String) '${e.key}': e.value as String,
+          if (e.value case final String id)
+            if (ROutfit.named(j['outfit']) == null || !_low(e.key, id))
+              '${e.key}': id,
+    },
+    clothes: {
+      if (ROutfit.named(j['outfit']) != null) ...{
+        for (final slot in LowWear.slots)
+          if (!_onTop.contains(slot.name))
+            if (j[slot.name] case final String id) slot.name: id,
+        if (j['accessories'] case final Map m)
+          for (final slot in _onTop)
+            if (m[slot] case final String id when _low(slot, id)) slot: id,
+      },
+    },
+    colors: {
+      if (j['colors'] case final Map m)
+        for (final e in m.entries)
+          if (e.value case final num c) '${e.key}': c.toInt(),
     },
     outfit: ROutfit.named(j['outfit']),
     face: j['face'] is Map ? RFaceLook.fromJson(j['face']) : null,
   );
 }
+
+// The clothes slots kept under `accessories`, as the base set's are.
+const _onTop = ['neck', 'wrists'];
+
+bool _low(Object? slot, String id) =>
+    id == LowWear.bare ||
+    LowWear.slots.any(
+      (s) => s.name == slot && FacetParts.lowPart(s, id) != null,
+    );
 
 /// The body [s] wearing [accessories] (slot name: an accessory's id) and
 /// nothing else: what the base set's accessory parts are built on for a

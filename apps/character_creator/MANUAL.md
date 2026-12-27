@@ -5053,13 +5053,20 @@ What a character is:
   the Character Creator's people have, under the same names, each a small
   picture (128 px) a game swaps on the front of the head. All of them are
   in the exported file.
-- **Two outfits so far, one for each body.** The man: a light grey
+- **Three outfits so far, and every piece mixes with every other, on
+  either body.** *Hoodie and baggy jeans* (the man starts in it): a light grey
   pullover hoodie with darker raglan sleeves, a big blocky print on the
   chest, its hood on the back and drawstrings; relaxed faded jeans stacking a little
-  over chunky skate sneakers; a dark beanie with a pale band. The woman: a
+  over chunky skate sneakers; a dark beanie with a pale band. *Crop tank and
+  flared jeans* (the woman starts in it): a
   black fitted crop tank with wide straps, a bare waist; low faded jeans,
   slim at the hip and flared at the ankle, a dark belt with a silver
-  buckle; a black wristband; sneakers; her hair in a ponytail.
+  buckle; a black wristband; sneakers; her hair in a ponytail. *Striped tee and baggy
+  jeans*: a striped tee over a white long-sleeved shirt with a line print
+  down the sleeve, wide jeans with turned-up cuffs, black canvas low tops
+  with white toes, shaggy hair over the ears, two silver chains, a steel
+  watch and black beads. They are this creator's own clothes, not the
+  Character Creator's.
 
 The preview on the right is the exported file itself, read back and
 playing its idle, so what you see is what a game gets. Drag it (or **Y**)
@@ -5085,8 +5092,12 @@ A chooses, B closes):
   beard, Soul patch) and **Moustache** (Off / On). They are short,
   trimmed hair painted on the face, and they mix: a circle beard with the
   moustache joins round the mouth. Any head can have them.
-- **Accessories**: for a low-poly character this page shows its **Outfit**
-  (the whole look, head to foot; each body has its own so far). The rest
+- **Clothes**: **Outfit** puts on a whole ready-made look. Under it, a row
+  each for **Hair, Top, Bottoms, Shoes, Neck** and **Wrist** (the last two
+  can be None), and under each piece its **colours**: ready-made sets
+  first (Lime and violet, Tangerine and teal, Night bus...), then a row for
+  every colour of its own (the tee: main, stripes, long sleeves, sleeve
+  print). **Outfit as it comes** puts everything back. The rest
   of this entry is the earlier detailed body only (a character saved
   before the low-poly look loads as it was, with these): one row per place, each stepping through None and the
   realistic style's own pieces, painted in its look and made on the body's own

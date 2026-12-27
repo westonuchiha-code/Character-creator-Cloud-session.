@@ -1748,7 +1748,12 @@ class RealisticBody {
     final model = RModel.of(design.sex, design.face.outline);
     final spec = design.spec;
     if (design.outfit != null) {
-      final low = Ps2Model.of(design.sex, design.outfit!, design.face.outline);
+      final low = Ps2Model.of(
+        design.sex,
+        design.outfit!,
+        design.face.outline,
+        design.wear,
+      );
       return RealisticBody._(design, model, spec, [
         low.part(spec, face: false, shape: design.shape, tweaks: design.tweaks),
         low.facePart(spec, shape: design.shape, tweaks: design.tweaks),

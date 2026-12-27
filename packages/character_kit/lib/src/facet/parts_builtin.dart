@@ -1,3 +1,4 @@
+import 'realistic/low_parts.dart';
 import 'face_parts.dart';
 import 'hair_paint.dart';
 import 'fit.dart';
@@ -1421,6 +1422,8 @@ final List<FacetPart> builtinParts = [
   ),
   const SockPart(id: 'plain', label: 'As the bottom wears them'),
   ...wardrobeParts,
+  // (The non-anime figures' own.)
+  ...lowParts,
   ...bareParts,
   ...glassesParts,
   ...earringParts,

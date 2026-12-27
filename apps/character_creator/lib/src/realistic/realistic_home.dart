@@ -17,16 +17,25 @@ import 'dart:convert';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart'
-    show BodyTweaks, Proportions, clipsSidecarSuffix, glbClipsSidecarBytes;
+    show
+        BodyTweaks,
+        FacetParts,
+        PartSlot,
+        Proportions,
+        clipsSidecarSuffix,
+        glbClipsSidecarBytes;
 import 'package:character_kit/realistic.dart';
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
 
 import '../backdrops/backdrop.dart';
+import '../catalog.dart' show clothPalette;
+import '../catalog_wear.dart' show partChannelLabel, partChannels;
 import '../exports.dart';
 import '../look_setting.dart';
 import '../pad_core.dart';
+import '../rows.dart' show ColourRow, colourWords;
 import '../saves.dart' show PickFrame, pickCreation;
 import '../text_entry.dart';
 import '../theme.dart';
@@ -81,7 +90,7 @@ const realisticLockerExtra = {
 };
 
 /// The pages, in tab order.
-const realisticPages = ['Body', 'Part by part', 'Face', 'Accessories', 'Save'];
+const realisticPages = ['Body', 'Part by part', 'Face', 'Clothes', 'Save'];
 
 /// A row of a page: a choice or slider changed with left and right, or
 /// an action run with A.
@@ -157,11 +166,17 @@ class RealisticHomeState extends State<RealisticHome> {
       final other = design.sex == RealisticSex.male
           ? RealisticSex.female
           : RealisticSex.male;
-      // (Each body has its own outfit.)
+      // (Each body starts in its own outfit; one that was picked or
+      // changed stays on.)
+      final as = design.outfit;
+      final started =
+          as == ROutfit.of(design.sex) &&
+          design.clothes.isEmpty &&
+          design.colors.isEmpty;
       set(
         design.copyWith(
           sex: other,
-          outfit: () => design.outfit == null ? null : ROutfit.of(other),
+          outfit: () => started ? ROutfit.of(other) : as,
         ),
       );
     }
@@ -288,19 +303,11 @@ class RealisticHomeState extends State<RealisticHome> {
   }
 
   // What is worn in each accessory slot: none, or one of the realistic
-  // style's own pieces for it. (The low-poly figure's clothes are its
-  // own skin: its outfit is the whole look, and the slots are for the
-  // earlier detailed body only, as a file saved with it loads.)
+  // style's own pieces for it. (The low-poly figure has its own clothes:
+  // [_clothesRows]; these slots are for the earlier detailed body only,
+  // as a file saved with it loads.)
   List<RealisticRow> _accessoryRows() {
-    if (design.outfit != null) {
-      return [
-        RealisticRow(
-          'Outfit',
-          value: () => design.outfit!.label,
-          icon: Icons.checkroom_outlined,
-        ),
-      ];
-    }
+    if (design.outfit != null) return _clothesRows();
     const slots = [
       ('hair', 'Hair', Icons.face_outlined),
       ('head', 'Hat', Icons.checkroom_outlined),
@@ -335,6 +342,143 @@ class RealisticHomeState extends State<RealisticHome> {
             onStep: step,
             run: () async => step(1),
             icon: icon,
+          );
+        }(),
+    ];
+  }
+
+  // The low-poly figure's clothes: a ready-made outfit, then each slot's
+  // part, its colourways and its colours, all read from the registry
+  // (`FacetParts`), so a part added there shows here by itself.
+  List<RealisticRow> _clothesRows() {
+    final wear = design.wear!;
+    void outfit(int d) {
+      const all = ROutfit.values;
+      final n = (design.outfit!.index + d + all.length) % all.length;
+      set(
+        design.copyWith(
+          outfit: () => all[n],
+          clothes: const {},
+          colors: const {},
+        ),
+      );
+    }
+
+    RealisticRow row(
+      String label,
+      String Function() value,
+      void Function(int) step, [
+      IconData? icon,
+    ]) => RealisticRow(
+      label,
+      value: value,
+      onStep: step,
+      run: () async => step(1),
+      icon: icon,
+    );
+
+    return [
+      row(
+        'Outfit',
+        () => design.clothes.isEmpty && design.colors.isEmpty
+            ? design.outfit!.label
+            : 'Your mix (${design.outfit!.label})',
+        outfit,
+        Icons.checkroom_outlined,
+      ),
+      for (final (slot, name, icon) in const [
+        (PartSlot.hair, 'Hair', Icons.face_outlined),
+        (PartSlot.top, 'Top', Icons.checkroom_outlined),
+        (PartSlot.bottom, 'Bottoms', Icons.checkroom_outlined),
+        (PartSlot.shoes, 'Shoes', Icons.directions_walk_outlined),
+        (PartSlot.neck, 'Neck', Icons.diamond_outlined),
+        (PartSlot.wrists, 'Wrist', Icons.watch_outlined),
+      ]) ...[
+        row(name, () => wear.at(slot)?.label ?? 'None', (d) {
+          final ids = [
+            if (!LowWear.needed.contains(slot.name)) LowWear.bare,
+            for (final p in FacetParts.lowIn(slot)) p.id,
+          ];
+          final now = ids.indexOf(wear.at(slot)?.id ?? LowWear.bare);
+          final next = ids[(now + d + ids.length) % ids.length];
+          final clothes = {...design.clothes, slot.name: next};
+          // (Back to the outfit's own: nothing to keep.)
+          if (next == (lowOutfits[design.outfit]![slot.name] ?? LowWear.bare)) {
+            clothes.remove(slot.name);
+          }
+          set(design.copyWith(clothes: clothes));
+        }, icon),
+        if (wear.at(slot) case final LowPart part) ..._colourRows(part, name),
+      ],
+      RealisticRow(
+        'Outfit as it comes',
+        icon: Icons.restart_alt,
+        run: () async =>
+            set(design.copyWith(clothes: const {}, colors: const {})),
+      ),
+    ];
+  }
+
+  // The colourways of [part], and a row for each of its colours.
+  List<RealisticRow> _colourRows(LowPart part, String name) {
+    final chs = partChannels(part);
+    int shown(String ch) => design.colors[ch] ?? part.own[ch]!;
+    // (The first is as it comes.)
+    final ways = [
+      ('As it comes', part.own),
+      for (final w in part.colorways)
+        if (!chs.every((c) => (w.colors[c] ?? part.own[c]) == part.own[c]))
+          (w.name, {...part.own, ...w.colors}),
+    ];
+    final now = ways.indexWhere((w) => chs.every((c) => shown(c) == w.$2[c]));
+    void way(int d) {
+      final next = now < 0 ? 0 : (now + d + ways.length) % ways.length;
+      set(
+        design.copyWith(
+          colors: {
+            for (final e in design.colors.entries)
+              if (!chs.contains(e.key)) e.key: e.value,
+            if (next > 0) ...ways[next].$2,
+          },
+        ),
+      );
+    }
+
+    return [
+      if (ways.length > 1)
+        RealisticRow(
+          '$name colours',
+          value: () => now < 0 ? 'Your mix' : ways[now].$1,
+          onStep: way,
+          run: () async => way(1),
+          icon: Icons.palette_outlined,
+        ),
+      for (final ch in chs)
+        () {
+          // (The other creator's colour row does the stepping.)
+          final cells = ColourRow(
+            ch,
+            value: design.colors[ch],
+            palette: clothPalette,
+            allowNone: true,
+            noneShows: part.own[ch],
+            onPick: (c) => set(
+              design.copyWith(
+                colors: {
+                  for (final e in design.colors.entries)
+                    if (e.key != ch) e.key: e.value,
+                  ch: ?c,
+                },
+              ),
+            ),
+          );
+          return RealisticRow(
+            '$name: ${(part.names[ch] ?? partChannelLabel(part, ch)).toLowerCase()}',
+            value: () => design.colors[ch] == null
+                ? 'Its own (${colourWords(part.own[ch]!).toLowerCase()})'
+                : cells.valueName,
+            onStep: cells.step,
+            run: () async => cells.step(1),
           );
         }(),
     ];

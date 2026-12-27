@@ -18,13 +18,18 @@ const _stepping = ['emoStrainPucker', 'brooklynB', 'riverBow', 'nodPoint'];
 const _hanging = ['idle', 'talk', 'nod', 'eshaku', 'keirei', 'shrug'];
 
 void main() {
-  for (final sex in RealisticSex.values) {
+  for (final (sex, wears) in [
+    for (final sex in RealisticSex.values) ...[
+      (sex, ROutfit.of(sex)),
+      (sex, ROutfit.stripedTee),
+    ],
+  ]) {
     test(
-      '${sex.label}: legs keep off each other and off the seat',
+      '${sex.label}, ${wears.label}: legs keep off each other and off the seat',
       timeout: const Timeout(Duration(minutes: 5)),
       () async {
         final glb = realisticGlbJob((
-          RealisticDesign.dressed(sex: sex).toJson(),
+          RealisticDesign(sex: sex, outfit: wears).toJson(),
           const [..._kneeling, ..._stepping],
           false,
           64,

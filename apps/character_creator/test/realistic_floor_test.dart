@@ -31,9 +31,14 @@ double _lowest(Node model) {
 }
 
 void main() {
-  for (final sex in RealisticSex.values) {
+  for (final (sex, wears) in [
+    for (final sex in RealisticSex.values) ...[
+      (sex, ROutfit.of(sex)),
+      (sex, ROutfit.stripedTee),
+    ],
+  ]) {
     test(
-      '${sex.label}: no move goes through the floor',
+      '${sex.label}, ${wears.label}: no move goes through the floor',
       timeout: const Timeout(Duration(minutes: 5)),
       () async {
         final all = realisticMoveIds(all: true);
@@ -41,7 +46,7 @@ void main() {
           expect(all, contains(id));
         }
         final glb = realisticGlbJob((
-          RealisticDesign.dressed(sex: sex).toJson(),
+          RealisticDesign(sex: sex, outfit: wears).toJson(),
           _moves,
           false,
           64,
