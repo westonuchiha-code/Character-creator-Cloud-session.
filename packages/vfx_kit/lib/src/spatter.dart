@@ -15,6 +15,7 @@ part 'mud_splat.dart';
 part 'paint_library.dart';
 part 'paint_splat.dart';
 part 'spatter_library.dart';
+part 'spatter_scenes.dart';
 
 /// The kinds of spatter.
 enum SpatterGroup {
@@ -32,7 +33,8 @@ enum SpatterGroup {
   wipe('Wipes'),
   dried('Dried and flaking'),
   edge('Corners and edges'),
-  toon('Cartoon');
+  toon('Cartoon'),
+  scene('On buildings and pavements');
 
   const SpatterGroup(this.label);
   final String label;
@@ -226,6 +228,7 @@ class Spatter {
     this.soft = false,
     this.toon = false,
     this.lay = 'anywhere',
+    this.across,
   });
 
   /// Its number in the library (1 up), for sheets and talk.
@@ -240,6 +243,10 @@ class Spatter {
   /// `character`.
   final List<String> surfaces;
   final int width, height;
+
+  /// How wide the whole picture is in the world, in metres (the `scene`
+  /// ones; null: a game sizes it).
+  final double? across;
 
   /// Soft edged (a faint see-through haze round it; otherwise every
   /// texel is solid or clear).
@@ -276,6 +283,8 @@ class Spatter {
     'label': label,
     'surfaces': surfaces,
     'size': [width, height],
+    if (across case final a?)
+      'metres': [a, double.parse((a * height / width).toStringAsFixed(3))],
     'edge': soft ? 'soft' : 'hard',
     'style': toon ? 'cartoon' : 'gory',
     'lay': lay,

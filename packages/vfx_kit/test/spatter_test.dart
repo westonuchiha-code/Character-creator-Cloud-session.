@@ -37,8 +37,8 @@ void main() {
       );
     }
     for (final s in spatterLibrary) {
-      expect([64, 128], contains(s.width), reason: s.id);
-      expect([64, 128], contains(s.height), reason: s.id);
+      expect([64, 128, 256], contains(s.width), reason: s.id);
+      expect([64, 128, 256], contains(s.height), reason: s.id);
       expect(s.number, greaterThan(0));
     }
   });

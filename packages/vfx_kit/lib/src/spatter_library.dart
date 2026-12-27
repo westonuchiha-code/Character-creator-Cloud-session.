@@ -2219,6 +2219,7 @@ final List<Spatter> spatterLibrary = [
       p.matt();
     },
   ),
+  ...sceneSpatters,
 ];
 
 /// The spatter called [id].
