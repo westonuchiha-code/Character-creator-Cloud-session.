@@ -840,7 +840,7 @@ class _Wheel {
         bare();
     }
     rim();
-    final z = w.cover == WheelArmour.none ? w.zFace : cover();
+    final z = w.cover == WheelArmour.none ? w.zFace : cover(state);
     if (w.armour.spiked) hubSpike(z);
     return f.build();
   }
@@ -1137,10 +1137,12 @@ class _Wheel {
   /// A disc bolted over the rim, or a round shield with its boss: just
   /// off the rim's lip, inside the tyre's bead. Returns how far out its
   /// middle is.
-  double cover() {
+  double cover(TyreState state) {
     const s = 12;
     final shield = w.cover == WheelArmour.shields;
-    final r = w.rimRadius * (shield ? 1.02 : 0.97);
+    // (A bare rim meets the road on its flanges, not on the shield.)
+    final over = state == TyreState.rim ? 0.99 : 1.02;
+    final r = w.rimRadius * (shield ? over : 0.97);
     final z0 = math.max(math.max(w.zLip, w.zFace + 0.02), w.treadH - 0.01);
     // Its rings: (radius, how far out), from the edge in.
     final rings = shield

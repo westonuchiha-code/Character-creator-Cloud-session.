@@ -75,6 +75,15 @@ final _slots = [
     if (s.area == 'armour') s,
 ];
 
+/// The slots that change the look of what is fitted, not what is.
+final _dressing = {
+  ArmourFinish.slot,
+  CoatOfArms.slot,
+  armourTrimSlot,
+  armourColourSlot,
+  ...armourMetalSlots.keys,
+};
+
 const _all = {
   'armourDoors': 'spiked',
   'armourBonnet': 'slotted',
@@ -133,7 +142,7 @@ void main() {
         for (final o in s.options.skip(1)) {
           // (The finish needs something to be on.)
           final d = _with(plain, {
-            if (s.id == ArmourFinish.slot) 'armourDoors': 'bolted',
+            if (_dressing.contains(s.id)) 'armourDoors': 'bolted',
             s.id: o.id,
           });
           final why = '${b.id} ${s.id} ${o.id}';
@@ -146,11 +155,20 @@ void main() {
           ];
           final names = {for (final p in armour) p.name};
           final want = switch (s.id) {
-            'armourDoors' || ArmourFinish.slot => {
+            _ when s.id == 'armourDoors' || _dressing.contains(s.id) => {
               for (final x in parts)
-                if (x.startsWith('door.')) 'armour.$x',
+                if (x.startsWith('door.'))
+                  DoorArmour.of(d).whole ? 'armour.whole.$x' : 'armour.$x',
             },
-            'armourBonnet' => {'armour.bonnet'},
+            'armourBonnet' => {
+              BonnetArmour.of(d).whole
+                  ? 'armour.whole.bonnet'
+                  : 'armour.bonnet',
+            },
+            'armourBumpers' => {
+              'armour.whole.bumper.front',
+              'armour.whole.bumper.rear',
+            },
             'armourScreen' => {'armour.windscreen'},
             'armourSides' => {
               for (final x in parts)
@@ -166,7 +184,7 @@ void main() {
           expect(names, want, reason: why);
           for (final p in armour) {
             expect(p.room, startsWith('tex:car_armour_'), reason: why);
-            if (p.name == 'armour.ram') continue;
+            if (p.name == 'armour.ram' || isWholeArmour(p.name)) continue;
             final (host, out) = _host(p.name, m.pieces);
             final g = _gaps(p, _tris(host), out);
             if (g.length < p.mesh.vertexCount * 0.6) {
@@ -185,6 +203,132 @@ void main() {
                 '$why ${p.name}: ${lo.toStringAsFixed(4)} to '
                 '${hi.toStringAsFixed(4)}, near ${near.toStringAsFixed(2)}',
               );
+            }
+          }
+        }
+      }
+      expect(bad, isEmpty, reason: bad.join('\n'));
+    }, timeout: Timeout.none);
+
+    test('${b.id}: a whole panel is the panel, edge to edge', () {
+      final plain = buildCarModel(plainCar(b.id));
+      final bad = <String>[];
+      for (final (slot, option) in const [
+        ('armourDoors', 'riveted'),
+        ('armourDoors', 'shields'),
+        ('armourBonnet', 'riveted'),
+        ('armourBonnet', 'shields'),
+        ('armourBumpers', 'riveted'),
+      ]) {
+        final m = buildCarModel(_with(plainCar(b.id), {slot: option}));
+        for (final p in m.pieces.where((p) => isWholeArmour(p.name))) {
+          final id = p.name.substring('armour.whole.'.length);
+          final why = '${b.id} $option $id';
+          // (A bumper is of a few pieces.)
+          bool mine(CarPiece q) => switch (id) {
+            'bonnet' =>
+              q.name ==
+                  (plain.pieces.any((q) => q.name == 'bonnet')
+                      ? 'bonnet'
+                      : 'panel.front'),
+            _ when id.startsWith('bumper.') =>
+              q.name == id || q.name.startsWith('$id.'),
+            _ => q.name == id,
+          };
+          final olds = plain.pieces.where(mine).toList(), old = olds.first;
+          expect(p.mover, old.mover, reason: why);
+          final way = switch (id) {
+            'bonnet' =>
+              old.name == 'bonnet' ? Vector3(0, 1, 0) : Vector3(1, 0, 0),
+            'bumper.front' => Vector3(1, 0, 0),
+            'bumper.rear' => Vector3(-1, 0, 0),
+            _ => Vector3(0, 0, id.endsWith('left') ? -1 : 1),
+          };
+          final skin = _tris(olds), now = _tris([p]);
+          final rest = _tris([
+            for (final q in m.pieces)
+              if (mine(q)) q,
+          ]);
+          // At points all over the old panel's outermost side: metal, from
+          // just under it to not far out; and none of the paint left.
+          final box = [
+            for (var k = 0; k < 6; k++)
+              olds
+                  .map(
+                    (q) =>
+                        q.mesh.bounds[k] +
+                        [q.position.x, q.position.y, q.position.z][k % 3],
+                  )
+                  .reduce(k < 3 ? math.min : math.max),
+          ];
+          var over = 0, gaps = 0, paint = 0;
+          final belt = id.startsWith('door.')
+              ? ShellLines.of(b.id)!.beltY(box[3]) - 0.05
+              : 9.0;
+          for (var i = 0; i < 23; i++) {
+            for (var j = 0; j < 17; j++) {
+              double at(int k, double t) => box[k] + (box[k + 3] - box[k]) * t;
+              final s = (i + 0.53) / 23, t = (j + 0.47) / 17;
+              final v = way.y != 0
+                  ? Vector3(at(0, t), 9, at(2, s))
+                  : way.x != 0
+                  ? Vector3(way.x * 9, at(1, t), at(2, s))
+                  : Vector3(at(0, s), at(1, t), way.z * 9);
+              if (v.y > belt && way.y == 0) continue;
+              double? first(List<_Tri> tris) => _hits(
+                v,
+                way * -1.0,
+                tris,
+              ).fold<double?>(null, (a, h) => a == null || h < a ? h : a);
+              final was = first(skin);
+              if (was == null) continue;
+              over++;
+              final h = first(now);
+              // (A bumper's undercut and its ends keep the car's own.)
+              if (h == null &&
+                  id.startsWith('bumper.') &&
+                  first(rest) != null) {
+                continue;
+              }
+              if (h == null || h > was + 0.012 || h < was - 0.24) {
+                // (A nose's lamps keep their openings.)
+                final open = m.pieces.any((q) {
+                  if (q.lamp == null) return false;
+                  final lb = q.mesh.bounds, lo = q.position;
+                  return v.z > lb[2] + lo.z - 0.03 &&
+                      v.z < lb[5] + lo.z + 0.03 &&
+                      v.y > lb[1] + lo.y - 0.03 &&
+                      v.y < lb[4] + lo.y + 0.03;
+                });
+                final grille = old.name == 'panel.front' && option == 'riveted';
+                if (!open && !grille) gaps++;
+              } else if (first(rest) case final r? when r < h) {
+                paint++;
+              }
+            }
+          }
+          if (over < 40) bad.add('$why: only $over points');
+          if (gaps > over * 0.01) bad.add('$why: $gaps of $over bare');
+          if (paint > 0) bad.add('$why: paint over it at $paint of $over');
+          // Every lamp still in sight.
+          for (final l in m.pieces.where((q) => q.name.startsWith('light.'))) {
+            final lb = l.mesh.bounds, lo = l.position;
+            final front = (lb[0] + lb[3]) / 2 + lo.x > 0 ? 1.0 : -1.0;
+            if (way.x != 0 && front != way.x) continue;
+            if (way.z != 0) continue;
+            var hid = 0;
+            for (var i = 0; i < 25; i++) {
+              final v = Vector3(
+                (front > 0 ? lb[3] : lb[0]) + lo.x + front * 0.001,
+                lb[1] + (lb[4] - lb[1]) * (0.1 + 0.2 * (i ~/ 5)) + lo.y,
+                lb[2] + (lb[5] - lb[2]) * (0.1 + 0.2 * (i % 5)) + lo.z,
+              );
+              bool shut(List<_Tri> by) =>
+                  _hits(v, Vector3(front, 0, 0), by).any((h) => h > 0);
+              if (shut(now) && !shut(skin)) hid++;
+            }
+            if (hid > 1) {
+              bad.add('$why: ${l.name} hidden at $hid of 25');
             }
           }
         }
@@ -254,7 +398,8 @@ void main() {
 
     test('${b.id}: clear of the car with the doors open', () {
       final bad = <String>[];
-      for (final doors in ['bolted', 'scrap', 'spiked']) {
+      final whole = buildCarModel(plainCar(b.id));
+      for (final doors in ['bolted', 'scrap', 'spiked', 'riveted', 'shields']) {
         for (final glass in ['slats', 'slit']) {
           final m = buildCarModel(
             _with(plainCar(b.id), {
@@ -284,7 +429,16 @@ void main() {
               final q = Quaternion.axisAngle(mv.axis, -mv.angle * t);
               for (final p in m.pieces) {
                 if (p.mover != mv.id || !isArmour(p.name)) continue;
-                final (host, out) = _host(p.name, m.pieces);
+                // (A whole door: where the car's own was.)
+                final (host, out) = isWholeArmour(p.name)
+                    ? (
+                        [
+                          for (final q in whole.pieces)
+                            if (q.name == mv.id) q,
+                        ],
+                        Vector3(0, 0, side),
+                      )
+                    : _host(p.name, m.pieces);
                 final skin = _tris(host);
                 Vector3 open(Vector3 v) => switch (mv.slide) {
                   final s? => v + s * t,
@@ -328,6 +482,7 @@ void main() {
       for (final (kind, d) in [
         ('plain', _with(plainCar(b.id), _all)),
         ('kitted', kittedCar(b.id)),
+        for (final v in armourSets) (v.id, v.applyTo(kittedCar(b.id))),
       ]) {
         final why = '${b.id} $kind';
         final m = buildCarModel(d);
@@ -347,8 +502,13 @@ void main() {
         expect(armour['finish'], d.parts['armourFinish'], reason: why);
         final pieces = (armour['pieces'] as List).cast<Map>();
         // Every armour piece of the model is listed, once.
+        final a = ArmourSpec.of(d);
         final listed = [
-          for (final p in pieces) ...(p['nodes'] as List).cast<String>(),
+          // (A wheel's studs and its cover are both in its nodes.)
+          for (final p in pieces)
+            if (a.tyres == TyreArmour.none ||
+                !'${p['id']}'.startsWith('armour.cover.'))
+              ...(p['nodes'] as List).cast<String>(),
         ];
         expect(listed.toSet().length, listed.length, reason: why);
         expect(
@@ -366,6 +526,26 @@ void main() {
           expect(p['label'], option.label, reason: says);
           expect(d.parts[slot.id], option.id, reason: says);
           expect(p['nodes'] as List, isNotEmpty, reason: says);
+          final (set, grade) = armourSetOf(slot.id, option.id);
+          expect(p['set'], set, reason: says);
+          expect(p['grade'], grade, reason: says);
+          expect(p['grade'], inInclusiveRange(1, 8), reason: says);
+          expect(
+            [for (final f in ArmourFinish.values) f.name],
+            contains(p['material']),
+            reason: says,
+          );
+          expect(p['kg'], isA<num>(), reason: says);
+          expect(p['kg'], greaterThan(0), reason: says);
+          expect(p['kg'], lessThan(400), reason: says);
+          expect(p['replaces'], isWholeArmour(id) ? true : null, reason: says);
+          expect(
+            p['arms'],
+            option.id == 'shields' && slot.id == 'armourBonnet'
+                ? CoatOfArms.of(d).name
+                : null,
+            reason: says,
+          );
           for (final n in p['nodes'] as List) {
             final at = byName[n];
             expect(at, isNotNull, reason: '$says: no node $n');
@@ -375,7 +555,10 @@ void main() {
               reason: '$says: $n has no mesh',
             );
             // On its hinge.
-            if (id.startsWith('armour.wheel.')) continue;
+            if (id.startsWith('armour.wheel.') ||
+                id.startsWith('armour.cover.')) {
+              continue;
+            }
             final on = parent[at.single];
             final hinge = on != null && nodes[on]['extras'] is Map
                 ? (nodes[on]['extras'] as Map)['opens'] == true
@@ -390,6 +573,10 @@ void main() {
             expect(p['wheel'], id.substring('armour.wheel.'.length));
             continue;
           }
+          if (id.startsWith('armour.cover.')) {
+            expect(p['wheel'], id.substring('armour.cover.'.length));
+            continue;
+          }
           expect(p['covers'] as List, isNotEmpty, reason: says);
           for (final c in p['covers'] as List) {
             expect(damage.keys, contains(c), reason: says);
@@ -397,6 +584,9 @@ void main() {
           if (id.startsWith('armour.door.')) {
             expect(p['opensWith'], id.substring('armour.'.length));
             expect(p['covers'], [p['opensWith']], reason: says);
+          }
+          if (id.startsWith('armour.whole.')) {
+            expect(p['covers'], [id.substring('armour.whole.'.length)]);
           }
           if (id.startsWith('armour.window.')) {
             expect('window.${p['opensWith']}', (p['covers'] as List).single);
@@ -469,6 +659,121 @@ void main() {
     }, timeout: Timeout.none);
   }
 
+  for (final b in carBodies) {
+    test('${b.id}: wheel covers turn with every wheel', () {
+      int count(Map<String, String> parts, TyreState s) =>
+          buildCarModel(
+                _with(
+                  plainCar(b.id),
+                  parts,
+                ).copyWith(tyres: {for (final w in tyreWheels) w: s.name}),
+              ).pieces
+              .where((p) => p.wheel)
+              .fold(0, (n, p) => n + p.mesh.triangleCount);
+      for (final o in WheelArmour.values.skip(1)) {
+        for (final s in TyreState.values) {
+          expect(
+            count({'armourWheels': o.name}, s),
+            greaterThan(count(const {}, s) + 4 * 50),
+            reason: '${b.id} ${o.name} ${s.name}',
+          );
+        }
+      }
+      // In the file: the wheels' own sizes the bare wheels', the covers'
+      // weight on each.
+      Map json(Map<String, String> parts) =>
+          glbJson(exportCarGlb(buildCarModel(_with(plainCar(b.id), parts))))!;
+      List<Object?> sizes(Map j) => [
+        for (final n in (j['nodes'] as List).cast<Map>())
+          if (n['extras'] case {'radius': final r, 'width': final w}) ...[r, w],
+      ];
+      final covered = json({'armourWheels': 'shields'});
+      expect(sizes(covered), sizes(json(const {})), reason: b.id);
+      final pieces =
+          (((covered['extras'] as Map)['armour'] as Map)['pieces'] as List)
+              .cast<Map>();
+      expect(
+        {for (final p in pieces) p['id']},
+        {for (final w in tyreWheels) 'armour.cover.$w'},
+      );
+      for (final p in pieces) {
+        expect(p['kg'], inInclusiveRange(0.5, 30), reason: '${p['id']}');
+      }
+    }, timeout: Timeout.none);
+  }
+
+  test('each group its own material, rims, a dye: in the picture and file', () {
+    Map json(Map<String, String> parts, [int? dye]) {
+      final d = _with(plainCar('hotHatch'), {
+        ...armourSets.last.parts,
+        ...parts,
+      });
+      return glbJson(
+        exportCarGlb(
+          buildCarModel(
+            dye == null
+                ? d
+                : d.copyWith(colors: {...d.colors, armourColourChannel: dye}),
+          ),
+        ),
+      )!;
+    }
+
+    Set<String> images(Map j) => {
+      for (final i in j['images'] as List)
+        if ('${(i as Map)['name']}'.startsWith('room:car_armour_'))
+          '${i['name']}',
+    };
+    Map<String, Map> pieces(Map j) => {
+      for (final p in ((j['extras'] as Map)['armour'] as Map)['pieces'] as List)
+        '${(p as Map)['id']}': p,
+    };
+    expect(images(json(const {})), hasLength(1));
+    final mixed = json(const {
+      'armourDoorsMetal': 'gold',
+      'armourBonnetMetal': 'crystal',
+      'armourWheelsMetal': 'silver',
+    });
+    expect(images(mixed), hasLength(3));
+    final p = pieces(mixed);
+    expect(p['armour.whole.door.right']!['material'], 'gold');
+    expect(p['armour.whole.bonnet']!['material'], 'crystal');
+    expect(p['armour.windscreen']!['material'], 'steel');
+    expect(p['armour.cover.front.left']!['material'], 'silver');
+    expect(p['armour.whole.bonnet']!['trim'], 'bronze');
+    // (Gold is heavier than steel.)
+    expect(
+      p['armour.whole.door.right']!['kg'] as num,
+      greaterThan(
+        pieces(json(const {}))['armour.whole.door.right']!['kg'] as num,
+      ),
+    );
+    final red = json(const {'armourColour': 'dyed'}, 0xFFC02020);
+    final blue = json(const {'armourColour': 'dyed'}, 0xFF2040C0);
+    expect(images(red), isNot(images(blue)));
+    expect(pieces(red)['armour.whole.bonnet']!['colour'], '#C02020');
+    expect(pieces(json(const {}))['armour.whole.bonnet']!['colour'], isNull);
+  });
+
+  test('every piece is of a set, its grade the set\'s', () {
+    final grades = {for (final v in armourSets) v.id: v.grade};
+    for (final s in _slots) {
+      if (_dressing.contains(s.id)) continue;
+      for (final o in s.options.skip(1)) {
+        final (set, grade) = armourSetOf(s.id, o.id);
+        expect(grade, inInclusiveRange(1, 8));
+        if (grades[set] case final g?) expect(grade, g, reason: o.id);
+      }
+    }
+    for (final v in armourSets) {
+      final d = v.applyTo(_with(plainCar('hotHatch'), _all));
+      expect(CarKit.validate(d), isEmpty, reason: v.id);
+      for (final s in _slots) {
+        expect(d.parts[s.id], v.parts[s.id] ?? s.start, reason: v.id);
+      }
+    }
+  });
+
   test('a car starts without armour, a shuffle of everything leaves it', () {
     for (final b in carBodies) {
       final plain = plainCar(b.id);
@@ -484,6 +789,13 @@ void main() {
           isTrue,
         );
       }
+      final dyed = plain.copyWith(
+        colors: {...plain.colors, armourColourChannel: 0xFF123456},
+      );
+      expect(
+        CarKit.shuffle(dyed, null, 3).colors[armourColourChannel],
+        0xFF123456,
+      );
       final some = {
         for (var seed = 0; seed < 12; seed++)
           '${CarKit.shuffle(plain, 'armour', seed).parts}',

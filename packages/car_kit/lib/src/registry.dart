@@ -10,7 +10,8 @@ import 'package:character_kit/facet.dart' show clearTint, clearTints;
 import 'bodies/bodies.dart';
 import 'body_mounts.dart';
 import 'damage/damage.dart' show damageProblems, repairDamage;
-import 'parts/armour.dart' show armourSlots;
+import 'parts/armour.dart'
+    show armourColourChannel, armourColourStart, armourSlots;
 import 'parts/tyres.dart' show repairTyres, tyreProblems;
 import 'design.dart';
 import 'lights.dart';
@@ -2096,6 +2097,13 @@ abstract final class CarKit {
       0xFF6FD070,
       0xFFB8A2E0,
     ], area: 'engine'),
+    CarChannel(
+      armourColourChannel,
+      'Armour colour',
+      armourColourStart,
+      _patternSwatches,
+      area: 'armour',
+    ),
   ];
 
   static const _beaconSwatches = [
@@ -2753,7 +2761,8 @@ abstract final class CarKit {
     if (area == null || channels.any((c) => c.area == area)) {
       final colors = {...out.colors};
       for (final c in channels) {
-        if (area != null && c.area != area) continue;
+        // (Armour is left as it is, as its slots are.)
+        if (area == null ? c.area == 'armour' : c.area != area) continue;
         colors[c.id] = c.swatches[r.nextInt(c.swatches.length)];
       }
       out = out.copyWith(colors: colors);

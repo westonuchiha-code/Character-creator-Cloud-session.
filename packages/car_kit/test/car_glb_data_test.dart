@@ -122,14 +122,17 @@ void main() {
         }
 
         // Wheels: their radius and width (the tyre's: measured on the same
-        // car's wheels without studs or a hub spike), which are driven.
+        // car's wheels without studs, a hub spike or covers), which are driven.
         final tyres = {
-          for (final p
-              in d.parts[TyreArmour.slot] == TyreArmour.none.name
-                  ? m.pieces
-                  : buildCarModel(
-                      d.withPart(TyreArmour.slot, TyreArmour.none.name),
-                    ).pieces)
+          for (final p in buildCarModel(
+            d.copyWith(
+              parts: {
+                ...d.parts,
+                TyreArmour.slot: TyreArmour.none.name,
+                WheelArmour.slot: WheelArmour.none.name,
+              },
+            ),
+          ).pieces)
             if (p.wheel) p.name: p.mesh.bounds,
         };
         final driven = (m.gameData['drivetrain'] as Map)['driven'];

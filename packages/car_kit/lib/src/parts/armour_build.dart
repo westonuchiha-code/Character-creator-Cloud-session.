@@ -1846,8 +1846,10 @@ class _Sheet {
   }
 
   /// Whether nothing stands through it from [u0] to [u1], [v0] to [v1].
-  bool clear(double u0, double u1, double v0, double v1) =>
-      !p.tallAt.any((b) => u1 > b.$1 && u0 < b.$2 && v1 > b.$3 && v0 < b.$4);
+  bool clear(double u0, double u1, double v0, double v1) => ![
+    ...p.tallAt,
+    ...p.lampsAt,
+  ].any((b) => u1 > b.$1 && u0 < b.$2 && v1 > b.$3 && v0 < b.$4);
 
   /// Whether it lies all the way from [u0] to [u1], [v0] to [v1].
   bool covers(double u0, double u1, double v0, double v1) {

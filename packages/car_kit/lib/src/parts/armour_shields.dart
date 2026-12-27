@@ -189,9 +189,17 @@ class _Cut {
 
     final mid = _insetOf(flat, rim * 0.35), ring = _insetOf(flat, rim);
     final out = <(List<_P3>, Fitted)>[];
-    void quad(_P3 a, _P3 b, _P3 c, _P3 d, Fitted cover) => out
-      ..add(([a, b, c], cover))
-      ..add(([a, c, d], cover));
+    void quad(_P3 a, _P3 b, _P3 c, _P3 d, Fitted cover) {
+      final (u, v, h) = d;
+      if ((_Shape._planeOf([a, b, c], u, v) - h).abs() < 0.0008) {
+        out.add(([a, b, c, d], cover));
+        return;
+      }
+      out
+        ..add(([a, b, c], cover))
+        ..add(([a, c, d], cover));
+    }
+
     for (var i = 0; i < n; i++) {
       final j = (i + 1) % n;
       quad(
@@ -342,7 +350,7 @@ class _Shape {
       (a.$3 - b.$3).abs() < 2e-3;
 
   /// [a] and [b] as one flat convex piece (null: they are not).
-  static List<_P3>? _one(List<_P3> a, List<_P3> b) {
+  static List<_P3>? _one(List<_P3> a, List<_P3> b, [double slack = 2e-5]) {
     final shared = a.where((p) => b.any((q) => _same(p, q))).length;
     if (shared < 2) return null;
     for (final p in b) {
@@ -353,7 +361,7 @@ class _Shape {
     };
     final line = _hullOf([...h.keys]);
     if (line.length < 3) return null;
-    if ((_areaOf(line).abs() - _sizeOf(a) - _sizeOf(b)).abs() > 2e-5) {
+    if ((_areaOf(line).abs() - _sizeOf(a) - _sizeOf(b)).abs() > slack) {
       return null;
     }
     return [for (final p in line) (p.$1, p.$2, h[p]!)];
@@ -379,6 +387,10 @@ class _Shape {
   late List<List<(double, double, double, double)>> _sides;
 
   bool has(double u, double v) => _sides.any((s) => _inOf(s, u, v));
+
+  /// Whether a lamp is there.
+  bool lit(double u, double v) =>
+      panel.lampsAt.any((l) => u > l.$1 && u < l.$2 && v > l.$3 && v < l.$4);
 
   void _findEdge() {
     _sides = [
@@ -479,6 +491,17 @@ class _Shape {
         for (final (u, v, h) in p)
           panel.at(u, v, _planeOf(flat, u, v) + (free ? h : low(u, v, h))),
       ];
+      // (Points along a straight side are none of its corners.)
+      for (var k = 0; k < pts.length && pts.length > 3; k++) {
+        final a = pts[(k + pts.length - 1) % pts.length];
+        final b = pts[(k + 1) % pts.length];
+        final way = b - a, off = pts[k] - a;
+        if (way.length < 1e-6) continue;
+        if (way.cross(off).length / way.length < 1e-4) {
+          pts.removeAt(k);
+          k--;
+        }
+      }
       // (Bent down to the edge it may no longer be flat.)
       var even = true;
       if (pts.length > 3) {
@@ -516,7 +539,17 @@ extension _Shields on _Armour {
       final off = _cutOff(left, au, av, -nu, -nv);
       if (_sizeOf(off) > 2e-6) out.add(off);
       left = _cutOff(left, au, av, nu, nv);
-      if (_sizeOf(left) < 2e-6) return out;
+      if (_sizeOf(left) < 2e-6) break;
+    }
+    // (What the cuts split for nothing, in one piece again.)
+    for (var i = 0; i < out.length; i++) {
+      for (var j = i + 1; j < out.length; j++) {
+        if (_Shape._one(out[i], out[j], 5e-7) case final q?) {
+          out[i] = q;
+          out.removeAt(j);
+          j = i;
+        }
+      }
     }
     return out;
   }
@@ -533,12 +566,19 @@ extension _Shields on _Armour {
     int beaten = 2,
   }) {
     final low = cuts.sublist(cuts.length - beaten);
-    for (var i = 0; i < 40; i++) {
+    for (var i = 0; i < 60; i++) {
       final short = <_Cut>{};
       for (var a = 0; a <= 24; a++) {
         for (var b = 0; b <= 16; b++) {
-          final u = on.u0 + (on.u1 - on.u0) * a / 24;
-          final v = on.v0 + (on.v1 - on.v0) * b / 16;
+          // (Near its edges too: a corner is easily missed.)
+          final u = (on.u0 + (on.u1 - on.u0) * a / 24).clamp(
+            on.u0 + 0.025,
+            on.u1 - 0.025,
+          );
+          final v = (on.v0 + (on.v1 - on.v0) * b / 16).clamp(
+            on.v0 + 0.025,
+            on.v1 - 0.025,
+          );
           if (!on.has(u, v) || cuts.any((c) => c.has(u, v))) continue;
           double far(_Cut c) =>
               (c.cu - u) * (c.cu - u) + (c.cv - v) * (c.cv - v);
@@ -568,16 +608,20 @@ extension _Shields on _Armour {
     // The panel's edge, all round.
     for (final (a, b, (nu, nv)) in on.edge) {
       final p = on.panel;
-      f.face(
-        [
-          p.at(a.$1, a.$2, a.$3 + _Cut.edge),
-          p.at(b.$1, b.$2, b.$3 + _Cut.edge),
-          p.at(b.$1, b.$2, b.$3 - 0.016),
-          p.at(a.$1, a.$2, a.$3 - 0.016),
-        ],
-        _other,
-        toward: p.at(nu, nv, 0) - p.at(0, 0, 0),
-      );
+      // (Below the skin just inside the panel's own sides.)
+      for (final (d, h0, h1) in const [
+        (0.0, _Cut.edge, 0.0),
+        (0.002, 0.0, -0.016),
+      ]) {
+        f.face(
+          [
+            for (final (q, h) in [(a, h0), (b, h0), (b, h1), (a, h1)])
+              p.at(q.$1 - nu * d, q.$2 - nv * d, q.$3 + h),
+          ],
+          _other,
+          toward: p.at(nu, nv, 0) - p.at(0, 0, 0),
+        );
+      }
     }
     double high(double u, double v) {
       for (final c in cuts) {
@@ -622,15 +666,23 @@ extension _Shields on _Armour {
           List<Vector3> ring(int j) {
             final (u, v) = at(t0 + (t1 - t0) * j / beads);
             final x = damageNoise(u * 21, v * 21, i * 3.0, 4800);
-            final w = 0.016 + 0.014 * x;
+            var w = 0.016 + 0.014 * x;
+            // (Thinner beside a lamp's opening.)
+            while (w > 0.002 &&
+                (on.lit(u - nu * w, v - nv * w) ||
+                    on.lit(u + nu * w, v + nv * w))) {
+              w -= 0.002;
+            }
             final (iu, iv) = (u - nu * w, v - nv * w);
             final (ou, ov) = (u + nu * w, v + nv * w);
             final hi = high(iu, iv), ho = high(ou, ov);
+            // (Where two runs cross, one a hair over the other.)
+            final over = 0.002 + (i * 2 + e % 2) * 0.001;
             final top = math.max(math.max(hi, ho), high(u, v)) + 0.01;
             return [
-              on.at(iu, iv, hi + 0.002),
+              on.at(iu, iv, hi + over),
               on.at(u, v, math.min(top + 0.01 * x, on.low(u, v, 1) + 0.012)),
-              on.at(ou, ov, ho + 0.002),
+              on.at(ou, ov, ho + over),
             ];
           }
 
@@ -718,9 +770,27 @@ extension _Shields on _Armour {
       final c = cuts.indexWhere((c) => c.has(mu - nu * 0.004, mv - nv * 0.004));
       if (c < cuts.length - beaten) continue;
       _P3 at(_P3 p, double d, double h) => (p.$1 - nu * d, p.$2 - nv * d, h);
-      for (final (d0, h0, d1, h1) in const [
+      // (Narrower where a lamp's opening is nearer than its width.)
+      bool lit(double d) {
+        for (var k = 0; k <= 8; k++) {
+          final t = k / 8;
+          final (u, v, _) = at(
+            (a.$1 + (b.$1 - a.$1) * t, a.$2 + (b.$2 - a.$2) * t, 0),
+            d,
+            0,
+          );
+          if (on.lit(u, v)) return true;
+        }
+        return false;
+      }
+
+      var wide = 0.042;
+      while (wide > 0.02 && lit(wide)) {
+        wide -= 0.002;
+      }
+      for (final (d0, h0, d1, h1) in [
         (0.0, 0.012, 0.014, 0.036),
-        (0.014, 0.036, 0.042, 0.034),
+        (0.014, 0.036, wide, 0.034),
       ]) {
         f.face(
           [
@@ -771,7 +841,10 @@ extension _Shields on _Armour {
         final (au, av) = line[e];
         final (bu, bv) = line[(e + 1) % line.length];
         final (_, _, nu, nv) = c.sides[e];
-        const w = 0.016, h = -0.015;
+        // (No two that cross at one height.)
+        const w = 0.016;
+        final step = e == line.length - 1 ? 2 : e % 2;
+        final h = -0.0145 - 0.001 * (i * 3 + step);
         var left = <List<_P3>>[
           [
             (au - nu * w, av - nv * w, h),
@@ -996,7 +1069,7 @@ extension _Shields on _Armour {
   void _arms(Facets f, _Shape on, _Cut s, CoatOfArms c) {
     // (Drawn about a middle a little above the shield's own.)
     const k = 0.86, dy = 0.02;
-    void piece(int level, List<_P2> q, Fitted cover) {
+    void piece(num level, List<_P2> q, Fitted cover) {
       final h0 = _Cut.foot + 0.003 + level * 0.0125, h1 = h0 + 0.01;
       _P3 at(_P2 p, double h) {
         final (u, v) = s.uv(p.$1 * k, p.$2 * k + dy);
@@ -1033,12 +1106,12 @@ extension _Shields on _Armour {
       }
     }
 
-    void both(int level, List<_P2> q, Fitted cover) {
+    void both(num level, List<_P2> q, Fitted cover) {
       piece(level, q, cover);
       piece(level, [for (final (x, y) in q) (-x, y)], cover);
     }
 
-    void bar(int level, _P2 a, _P2 b, double w, Fitted cover) {
+    void bar(num level, _P2 a, _P2 b, double w, Fitted cover) {
       final dx = b.$1 - a.$1, dy = b.$2 - a.$2;
       final l = math.sqrt(dx * dx + dy * dy);
       final (nx, ny) = (-dy / l * w / 2, dx / l * w / 2);
@@ -1050,7 +1123,7 @@ extension _Shields on _Armour {
       ], cover);
     }
 
-    void disc(int level, _P2 c, double r, int n, Fitted cover) => piece(level, [
+    void disc(num level, _P2 c, double r, int n, Fitted cover) => piece(level, [
       for (var i = 0; i < n; i++)
         (
           c.$1 + r * math.cos((i + 0.5) * 2 * math.pi / n),
@@ -1074,7 +1147,8 @@ extension _Shields on _Armour {
         for (var i = 0; i < 4; i++) {
           final a = i * math.pi / 4;
           final (x, y) = (math.cos(a) * 0.42, math.sin(a) * 0.42);
-          bar(3, (-x, -y), (x, y), 0.16, _boss);
+          // (Each a hair over the last, where they cross under the hub.)
+          bar(3 + i * 0.08, (-x, -y), (x, y), 0.16, _boss);
         }
         disc(4, (0, 0), 0.31, 8, _boss);
         disc(5, (0, 0), 0.12, 6, _dark);
@@ -1124,7 +1198,7 @@ extension _Shields on _Armour {
         for (var i = 0; i < 3; i++) {
           final a = math.pi / 6 + i * math.pi / 3;
           final (x, y) = (math.cos(a) * 0.34, math.sin(a) * 0.34);
-          bar(5, (-x, -y - 0.1), (x, y - 0.1), 0.09, _trim);
+          bar(5 + i * 0.08, (-x, -y - 0.1), (x, y - 0.1), 0.09, _trim);
         }
         disc(6, (0, -0.1), 0.13, 6, _trim);
       case CoatOfArms.ram:

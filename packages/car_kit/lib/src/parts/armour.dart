@@ -8,12 +8,15 @@ library;
 
 import 'dart:math' as math;
 
+import 'package:engine3d/engine3d.dart' show Mesh;
+
 import '../damage/damage.dart' show damagePartOf, damagePartsFor;
 import '../design.dart';
 import '../model.dart';
 import '../registry.dart' show CarOption, CarSlot;
 import 'extras.dart' show hasBonnetPanel;
 import 'tyres.dart' show tyreWheels;
+import 'wheels.dart' show WheelSpec, wheelMesh;
 
 /// Plates on every side door.
 enum DoorArmour {
@@ -674,9 +677,11 @@ Map<String, Object?>? armourGameData(CarModel m) {
       'set': set,
       'grade': grade,
       'material': metal.finish.name,
+      if (metal.trim case final t?) 'trim': t.name,
+      if (metal.colour case final c?) 'colour': _hex(c),
       'kg': _kilos([
         for (final q in m.pieces)
-          if (nodes.contains(q.name)) q,
+          if (nodes.contains(q.name)) q.mesh,
       ], metal.finish),
       if (isWholeArmour(id)) 'replaces': true,
       if (id.endsWith('.bonnet') && a.bonnet == BonnetArmour.shields)
@@ -694,6 +699,16 @@ Map<String, Object?>? armourGameData(CarModel m) {
   ]) {
     final cover = slot == WheelArmour.slot;
     final (set, grade) = armourSetOf(slot, option);
+    final metal = cover
+        ? a.metals['armourWheelsMetal']!
+        : const ArmourMetal(ArmourFinish.steel);
+    // (What a wheel weighs more with it than without.)
+    double heavy(CarDesign d) =>
+        _kilos([wheelMesh(WheelSpec.of(d, m.body), 1)], metal.finish);
+    final kg =
+        ((heavy(m.design) - heavy(m.design.withPart(slot, 'none'))) * 10)
+            .roundToDouble() /
+        10;
     for (final w in tyreWheels) {
       pieces.add({
         'id': cover ? 'armour.cover.$w' : 'armour.wheel.$w',
@@ -703,9 +718,10 @@ Map<String, Object?>? armourGameData(CarModel m) {
         'covers': const <String>[],
         'set': set,
         'grade': grade,
-        'material': cover
-            ? a.metals['armourWheelsMetal']!.finish.name
-            : ArmourFinish.steel.name,
+        'material': metal.finish.name,
+        if (metal.trim case final t?) 'trim': t.name,
+        if (metal.colour case final c?) 'colour': _hex(c),
+        'kg': kg,
         'wheel': w,
         'nodes': [
           for (final p in m.pieces)
@@ -718,12 +734,15 @@ Map<String, Object?>? armourGameData(CarModel m) {
   return {'finish': ArmourFinish.of(m.design).name, 'pieces': pieces};
 }
 
-/// Roughly what [pieces] weigh in [f]: their faces, 5 mm thick between
+String _hex(int c) =>
+    '#${(c & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}';
+
+/// Roughly what [meshes] weigh in [f]: their faces, 5 mm thick between
 /// front and back.
-double _kilos(List<CarPiece> pieces, ArmourFinish f) {
+double _kilos(List<Mesh> meshes, ArmourFinish f) {
   var area = 0.0;
-  for (final p in pieces) {
-    final v = p.mesh.positions, ix = p.mesh.indices;
+  for (final m in meshes) {
+    final v = m.positions, ix = m.indices;
     for (var t = 0; t + 2 < ix.length; t += 3) {
       final a = ix[t] * 3, b = ix[t + 1] * 3, c = ix[t + 2] * 3;
       final ux = v[b] - v[a],

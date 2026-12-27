@@ -1401,14 +1401,25 @@ Categories and pages:
 - **Armour**: plates, mesh, bars, a ram and studs for a car that has to
   take hits, on every body, each shaped to it. A Randomise of everything
   leaves armour as it is; Randomise on the Armour page itself mixes it.
-  **Plates** has:
+
+  **Sets** fills every row at once: **Riveted** (grade 2: heavy plates,
+  rows of rivets) or **Shield wall** (grade 4: doors and bonnet made of
+  old shields cut, beaten to shape and welded together, a coat of arms on
+  the bonnet, round shields on the wheels). Change any row after, or
+  **Take all armour off**.
+
+  **Panels** has:
   - **Door armour**: **Bolted plates** (a steel plate riveted over each
     door, with a strip above it that stops before the handle), **Scrap
     plates** (odd sheets lapped over each other, none quite straight),
     **Spiked plates** (the bolted plates with a row of spikes along the
-    foot). Every door gets it, and it opens with the door.
+    foot), or a whole door made of armour in the painted one's place:
+    riveted plates, or shields. Every door gets it, and it opens with the
+    door.
   - **Bonnet armour**: **Bolted plate**, or **Plate with a slot** (the
-    same with a raised hood over a barred slot). It lifts with the
+    same with a raised hood over a barred slot), or a whole bonnet of
+    riveted plates or of shields (then **Coat of arms** picks what is on
+    its middle shield). It lifts with the
     bonnet and is cut round whatever stands on it. The Kei Truck and Kei
     Van have no bonnet: theirs covers the nose panel, round the lamps
     and the grille.
@@ -1418,9 +1429,10 @@ Categories and pages:
   - **Tyre armour**: **Metal studs** in the tread and the tyre's
     shoulder, **Hub spikes**, or both. A flat tyre keeps its studs; a
     bare rim keeps only the spike.
-  - **Armour finish**: one for all of it: Bare steel, Rusty, Black, Olive
-    or As the car (the body's own colour). Studs and hub spikes stay
-    steel.
+  - **Bumper armour**: riveted bumpers front and rear, a girder bolted
+    across each.
+  - **Wheel armour**: riveted discs or round shields over the rims. They
+    turn with the wheels and stay on a flat or a bare rim.
 
   **Windows** has one row each for the **Windscreen**, the **Side
   windows** and the **Rear window**: **Wire mesh** (crossed wire in a
@@ -1431,6 +1443,12 @@ Categories and pages:
   stages as the rest: what is on a door or the bonnet goes with that
   part, and the Damage page lists the windscreen, side and rear window
   armour and the front ram as parts of their own.
+
+  **Materials**: one for all of it (Bare steel, Rusty, Blackened steel,
+  Olive, As the car, Dark iron, Bronze, Lacquer, Silver, Gold or Crystal
+  metal), another for the rims and rivets, a dye in the **Armour
+  colour**, and a material of its own for the doors, bonnet, windows,
+  ram, bumpers and wheels if you like. Studs and hub spikes stay steel.
 - **Taxi & patrol**: a taxi's or a patrol car's parts, on every body
   with a roof (the meter: every body with a cabin). **Parts**: the
   **Taxi and patrol** row is what stands on the roof, in the roof rack's
