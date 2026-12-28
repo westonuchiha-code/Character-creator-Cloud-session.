@@ -736,7 +736,8 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 
 **Mud and paint tyre tracks** (12 treads, 8 other marks): owner, 2026-12-28, asked whether they look good: "Yes".
 **Paint splatters** (1-61): owner, 2026-12-28: "Looks good".
-**Still to ask the owner, one at a time:** mud splatters (the same 61, wet and dried), blood for walls and pavements (130-154), small blood on characters (21 kinds), blood in one place (any place missing?), bloody shoe prints, the cat and dog move GIFs.
+**Mud splatters** (the same 61, wet and dried): owner, 2026-12-28: "No, the mud splatters are fine" (nothing to change).
+**Still to ask the owner, one at a time:** blood for walls and pavements (130-154), small blood on characters (21 kinds), blood in one place (any place missing?), bloody shoe prints, the cat and dog move GIFs.
 
 ## Road signs (owner, 2026-12-27; after the blood and the snow)
 
