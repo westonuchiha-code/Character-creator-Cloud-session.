@@ -4044,7 +4044,9 @@ Magic sizes, Weather.**
 - Magic: plain battle magic with no smoke: a lightning strike, a lightning
   dome, a fire stream, a frost bolt, a glowing cast circle on the ground, a
   ring of fire, an ice slash, an energy slash, an energy pillar, a spiky fire
-  burst and a spiral beam. The cast circle, energy slash, energy pillar and
+  burst and a spiral beam. For round a car or a boss there is a cast circle
+  that lies flat on the ground, and its sparks to stand round it, so what
+  is in the circle hides its far side. The cast circles, energy slash, energy pillar and
   spiral beam can be **tinted** (as made, gold, red, teal, violet, blue,
   white).
 - Field: effects for walking around a world, all looping without a

@@ -412,18 +412,22 @@ CarModel _build(CarDesign d, bool fit) {
   }
   // In the bay: the modelled engine, or a picture of one in its place.
   final view = BayView.of(r);
-  final under = [
-    for (final p in buildEngine(
-      engine,
-      mounts,
-      wheels: wheels,
-      kit: kit,
-      modelled: modelled != null,
-      frontArms: !nose.isCowl,
-    ))
-      if (!view.isPicture || !p.bay) p,
-    if (view.isPicture) ...buildBayPicture(mounts),
-  ];
+  final over = bayCover([...shell, ...kitPieces], mounts);
+  final parts = buildEngine(
+    engine,
+    mounts,
+    wheels: wheels,
+    kit: kit,
+    modelled: modelled != null,
+    frontArms: !nose.isCowl,
+  );
+  final under = view.isPicture
+      ? [
+          for (final p in parts)
+            if (!p.bay) p,
+          ...buildBayPicture(mounts, under: over),
+        ]
+      : seatInBay(parts, mounts, over);
   final bayPicture = bayPicturePage(
     view,
     paint: modelled == null ? null : _coat(r).base,

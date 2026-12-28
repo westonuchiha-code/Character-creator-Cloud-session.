@@ -453,6 +453,12 @@ class VfxEffect {
   /// Weather that covers a volume: [tile] and not [strip].
   bool get tileVolume => tile && !strip;
 
+  /// It lies on the ground, not upright facing the camera: the frame is
+  /// seen from straight above (its right along +x, its up away along -z)
+  /// and is laid down flat at the pivot. What stands on the ground hides
+  /// it, as it hides the ground.
+  final bool flat;
+
   const VfxEffect({
     required this.name,
     required this.emitters,
@@ -478,6 +484,7 @@ class VfxEffect {
     this.room,
     this.tile = false,
     this.strip = false,
+    this.flat = false,
   }) : ownFrames = frames;
 
   /// [room], or the one listed for this effect's name (most: none).
@@ -537,6 +544,7 @@ class VfxEffect {
     room: frameRoom.isNone ? null : frameRoom,
     tile: tile,
     strip: strip,
+    flat: flat,
   );
 
   double get duration => frames / fps;
@@ -574,6 +582,7 @@ class VfxEffect {
     if (!frameRoom.isNone) 'room': frameRoom.toJson(),
     if (tile) 'tile': true,
     if (strip) 'strip': true,
+    if (flat) 'flat': true,
     'emitters': [for (final e in emitters) e.toJson()],
   };
 
@@ -607,6 +616,7 @@ class VfxEffect {
       room: j['room'] == null ? null : FrameRoom.fromJson(j['room'] as List),
       tile: j['tile'] as bool? ?? false,
       strip: j['strip'] as bool? ?? false,
+      flat: j['flat'] as bool? ?? false,
       emitters: [
         for (final e in (j['emitters'] as List).cast<Map<String, Object?>>())
           Emitter.fromJson(e),

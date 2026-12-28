@@ -80,6 +80,10 @@ Map<String, Object?> _sidecar(VfxEffect fx, int frameSize) => {
   'billboardMetres': fx.frameMetres,
   'pivot': [fx.framePivotX, fx.framePivotY],
   'anchor': fx.anchorName,
+  if (fx.flat)
+    'flat':
+        'lay it flat on the ground at the pivot, not facing the camera: '
+        'right in the frame along +x, up along -z',
   if (fx.reachMetres != null) 'reachMetres': fx.reachMetres,
   if (fx.travelSeconds != null) 'travelSeconds': fx.travelSeconds,
   if (fx.tint != 0xFFFFFFFF) 'tint': argbHex(fx.tint),

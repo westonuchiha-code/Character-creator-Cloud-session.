@@ -59,6 +59,42 @@ List<Fx> _stomp(double at, {double scale = 1.2}) => [
     ),
 ];
 
+/// The circle it casts in, lying on the ground right round it, and the
+/// sparks that rise off it: they stand where they are, so the car hides
+/// the ones on its far side.
+List<Fx> _circle(
+  double at, {
+  double until = double.infinity,
+  double sparks = 1,
+}) {
+  const scale = 3.1, radius = 0.7 * scale, n = 12;
+  return [
+    Fx(
+      vfx.castCircleFlat,
+      at,
+      on: 'ground',
+      off: Vector3(0, 0.01, 0),
+      scale: scale,
+      stay: true,
+      until: until,
+    ),
+    for (var i = 0; i < n; i++)
+      Fx(
+        vfx.castCircleRise,
+        at + (i * 5 % n) / 12,
+        on: 'ground',
+        off: Vector3(
+          radius * math.cos(i * 2 * math.pi / n),
+          0.01,
+          radius * math.sin(i * 2 * math.pi / n),
+        ),
+        scale: sparks,
+        stay: true,
+        until: until,
+      ),
+  ];
+}
+
 /// The white of a hit at [at].
 double _flash(double t, double at, [double k = 0.5]) =>
     key(t, [(at - 0.001, 0, E.step), (at, k, E.step), (at + 0.1, 0, E.lin)]);
@@ -442,16 +478,7 @@ final battleActs = <Act>[
       p.tintK = 0.14 + 0.08 * _s(t, 2);
       _eyes(p, 0.35 + 0.12 * _s(t, 2));
     },
-    fx: [
-      Fx(
-        vfx.castCircle,
-        0,
-        on: 'ground',
-        off: Vector3(0, 0.05, 0),
-        scale: 2.2,
-        stay: true,
-      ),
-    ],
+    fx: [..._circle(0)],
     span: 3.7,
   ),
   _act(
@@ -490,15 +517,7 @@ final battleActs = <Act>[
       p.flash = _flash(t, go + 0.06, 0.4);
     },
     fx: [
-      Fx(
-        vfx.castCircle,
-        0.15,
-        on: 'ground',
-        off: Vector3(0, 0.05, 0),
-        scale: 2.2,
-        stay: true,
-        until: 1.25,
-      ),
+      ..._circle(0.15, until: 1.25),
       // (Out of the lid, and what it does to whoever it was for.)
       Fx(
         vfx.fireStream,
@@ -960,22 +979,8 @@ final battleActs = <Act>[
       );
     },
     fx: [
-      Fx(
-        vfx.levelUpColumn,
-        0.35,
-        on: 'ground',
-        off: Vector3(0, 0.05, 0),
-        scale: 2.8,
-        behind: true,
-      ),
-      Fx(
-        vfx.levelUp,
-        1.6,
-        on: 'ground',
-        off: Vector3(0, 0.1, 0),
-        scale: 2.8,
-        behind: true,
-      ),
+      // (Light all round it, off a ring on the ground.)
+      ..._circle(0.3, until: 2.6, sparks: 2),
       Fx(
         vfx.critStarBurst,
         1.7,

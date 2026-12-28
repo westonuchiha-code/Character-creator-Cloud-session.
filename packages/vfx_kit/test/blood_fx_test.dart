@@ -482,6 +482,8 @@ void main() {
       'fog_drift': 1497460404,
       'washer_jet': 1003059258,
       'washer_splash': 639581731,
+      'cast_circle_flat': 142648516,
+      'cast_circle_rise': 1887204396,
     };
     final seen = <String, int>{};
     for (final fx in vfxLibrary) {

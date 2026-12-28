@@ -429,6 +429,7 @@ Map<String, Object?> _cues(
           'aim': ?(f.aim == null ? null : _v(f.aim!)),
           'drift': ?(f.drift == null ? null : _v(f.drift!)),
           if (f.stay) 'follows': true,
+          if (f.fx.flat) 'flat': true,
           if (f.behind) 'behind': true,
           if (f.inside) 'inside': true,
         },

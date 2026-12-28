@@ -53,6 +53,70 @@ const _fov = 14.0;
 
 // ------------------------------------------------------------------- rig
 
+/// An effect that lies on the ground ([vfx.VfxEffect.flat]): its picture
+/// laid down round [at], in perspective.
+void _drawFlat(
+  ui.Canvas canvas,
+  Fx f,
+  ui.Image card,
+  Vector3 at,
+  (double, double, double) Function(Vector3) project,
+) {
+  const n = 12;
+  final side = f.fx.frameMetres * f.scale;
+  final on = <ui.Offset>[], of = <ui.Offset>[];
+  for (var j = 0; j <= n; j++) {
+    for (var i = 0; i <= n; i++) {
+      final (x, y, _) = project(
+        at +
+            Vector3(
+              (i / n - f.fx.framePivotX) * side,
+              0,
+              (j / n - f.fx.framePivotY) * side,
+            ),
+      );
+      on.add(ui.Offset(x, y));
+      of.add(ui.Offset(i / n * card.width, j / n * card.height));
+    }
+  }
+  canvas.drawVertices(
+    ui.Vertices(
+      ui.VertexMode.triangles,
+      on,
+      textureCoordinates: of,
+      indices: [
+        for (var j = 0; j < n; j++)
+          for (var i = 0; i < n; i++)
+            for (final (a, b) in const [
+              (0, 0),
+              (1, 0),
+              (1, 1),
+              (0, 0),
+              (1, 1),
+              (0, 1),
+            ])
+              (j + b) * (n + 1) + i + a,
+      ],
+    ),
+    ui.BlendMode.srcOver,
+    ui.Paint()
+      ..shader = ui.ImageShader(
+        card,
+        ui.TileMode.clamp,
+        ui.TileMode.clamp,
+        Matrix4.identity().storage,
+        filterQuality: ui.FilterQuality.none,
+      )
+      ..blendMode = f.fx.blend == vfx.BlendMode.additive
+          ? ui.BlendMode.plus
+          : ui.BlendMode.srcOver
+      ..colorFilter = ui.ColorFilter.mode(
+        ui.Color(f.tint),
+        ui.BlendMode.modulate,
+      ),
+  );
+}
+
 Mesh _flat(List<(double, double)> pts, {double y = 0}) {
   // A fan round the middle of [pts] (x, z), facing up.
   final n = pts.length;
@@ -573,9 +637,20 @@ void main() {
         }
         showing.sort((a, b) => project(b.$3).$3.compareTo(project(a.$3).$3));
         ui.Image? mask;
-        if (showing.any((s) => s.$1.behind) ||
-            pose.grey > 0 ||
-            pose.tintK > 0) {
+        // (Hidden by the car: what lies on the ground, wherever the car is
+        // over it, and what stands on the ground beyond it.)
+        bool hidden((Fx, ui.Image, Vector3) s) {
+          final f = s.$1;
+          if (f.behind || f.fx.flat) return true;
+          final off = f.off;
+          return f.on == 'ground' &&
+              f.stay &&
+              off != null &&
+              off.x * off.x + off.z * off.z > 1 &&
+              project(s.$3).$3 > project(rig.at('ground')).$3;
+        }
+
+        if (showing.any(hidden) || pose.grey > 0 || pose.tintK > 0) {
           // (The car alone on a colour no car has: where it is, it hides
           // what is behind it.)
           final alone = await _shot([rig.stage], cam, sky: _key);
@@ -603,6 +678,7 @@ void main() {
         canvas.drawImage(await _toImage(base), ui.Offset.zero, ui.Paint());
         void draw((Fx, ui.Image, Vector3) s) {
           final (f, card, at) = s;
+          if (f.fx.flat) return _drawFlat(canvas, f, card, at, project);
           final (sx, sy, depth) = project(at);
           final side = f.fx.frameMetres * f.scale * focal / depth;
           final dst = ui.Rect.fromLTWH(
@@ -612,6 +688,17 @@ void main() {
             side,
           );
           canvas.save();
+          if (f.behind && f.on == 'ground') {
+            // (The ground hides what of it would be under it.)
+            canvas.clipRect(
+              ui.Rect.fromLTRB(
+                0,
+                0,
+                _w.toDouble(),
+                project(Vector3(at.x, 0, at.z)).$2,
+              ),
+            );
+          }
           if (f.aim case final aim?) {
             final (tx, ty, _) = project(at + _turn(rig.turned, aim) * 0.3);
             canvas
@@ -646,7 +733,7 @@ void main() {
 
         if (mask != null) {
           canvas.saveLayer(whole, ui.Paint());
-          showing.where((s) => s.$1.behind).forEach(draw);
+          showing.where(hidden).forEach(draw);
           canvas.drawImage(
             mask,
             ui.Offset.zero,
@@ -666,7 +753,7 @@ void main() {
           });
           _drawJets(canvas, rig, project, a);
         }
-        showing.where((s) => !s.$1.behind && !s.$1.inside).forEach(draw);
+        showing.where((s) => !hidden(s) && !s.$1.inside).forEach(draw);
         if (pose.flameArrows case final a?) {
           _drawFlameArrows(canvas, rig, project, a);
         }
