@@ -257,21 +257,32 @@ Map<String, Object?> emoteSidecar(String name, Sprite s) => {
   'editable': 'emote_$name.pixelforge.json',
 };
 
-/// Writes `emote_<name>.png`, `.vfx.json` and `.pixelforge.json` (open it
-/// in Pixel Forge to edit) for every emote, plus the palette.
+/// The palette's file, beside any emote.
+const emotePaletteFile = 'genesis_emotes.palette.json';
+
+/// The files of the emote [name], by name: `emote_<name>.png`,
+/// `.vfx.json`, `.pixelforge.json` (open it in Pixel Forge to edit) and
+/// the palette.
+Map<String, Uint8List> emoteFiles(String name) {
+  final s = emoteSprite(name);
+  return {
+    'emote_$name.png': encodePng(emoteSheet(s)),
+    'emote_$name.vfx.json': utf8.encode(
+      const JsonEncoder.withIndent('  ').convert(emoteSidecar(name, s)),
+    ),
+    'emote_$name.pixelforge.json': utf8.encode(jsonEncode(s.toJson())),
+    emotePaletteFile: utf8.encode(jsonEncode(emotePalette.toJson())),
+  };
+}
+
+/// Writes every emote's files ([emoteFiles]).
 void exportEmotes(String dir) {
   Directory(dir).createSync(recursive: true);
-  const enc = JsonEncoder.withIndent('  ');
   for (final name in emoteGlyphs.keys) {
-    final s = emoteSprite(name);
-    File('$dir/emote_$name.png').writeAsBytesSync(encodePng(emoteSheet(s)));
-    File('$dir/emote_$name.vfx.json')
-        .writeAsStringSync(enc.convert(emoteSidecar(name, s)));
-    File('$dir/emote_$name.pixelforge.json')
-        .writeAsStringSync(jsonEncode(s.toJson()));
+    for (final e in emoteFiles(name).entries) {
+      File('$dir/${e.key}').writeAsBytesSync(e.value);
+    }
   }
-  File('$dir/genesis_emotes.palette.json')
-      .writeAsStringSync(jsonEncode(emotePalette.toJson()));
 }
 
 /// Preview for people: one row per emote, scaled up, on grey.

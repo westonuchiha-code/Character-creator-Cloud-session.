@@ -39,6 +39,7 @@ import 'package:game_ui_kit/game_ui_kit.dart'
 import 'package:item_kit/item_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
+import 'package:pixel_kit/pixel_kit.dart' show Sprite;
 import 'package:ride_kit/ride_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart'
     show
@@ -555,6 +556,15 @@ void main() {
       expect(json['format'], 'vfx-flipbook/1');
       expect(json['frameCount'], greaterThan(0));
       expect(read(f['file'] as String).sublist(1, 4), [0x50, 0x4E, 0x47]);
+      // (An emote's file to edit, as its description names it.)
+      if (json['editable'] case final String edit) {
+        final own = ((f['sidecars'] as Map)['pixelforge'] as Map)['file'];
+        expect(own, '$packEffectsFolder/$edit');
+        final sprite = Sprite.fromJson(
+          jsonDecode(utf8.decode(read(own as String))) as Map<String, Object?>,
+        );
+        expect(sprite.frames.length, json['frameCount']);
+      }
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 

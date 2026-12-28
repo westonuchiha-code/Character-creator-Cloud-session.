@@ -8549,7 +8549,9 @@ to: `summon_rise`, `summon_portal`, `summon_gather`, `summon_swirl`,
 `summon_materialise`; and with a car every racing and fire effect, with
 the rigs its seats take) are listed as things
 of `kind` `effect`: `name`, `file` (the flipbook sheet PNG), `bytes`,
-`sidecars.vfx` (the `.vfx.json` beside it: the Effects section below),
+`sidecars.vfx` (the `.vfx.json` beside it: the Effects section below; an
+emote also `sidecars.pixelforge`, its sprite to edit, and
+`sidecars.palette`),
 as the Effects page writes them, as authored (untinted, not voxel), and
 `rigs` when it uses any: `[{file, bytes, effects}]`, each rig's file and
 the effects it is for.
@@ -10151,9 +10153,13 @@ Same sidecar format, with `kind: "emote"`, `blend: "alpha"`, `loop: false`,
 `offsetAboveHeadMetres` (put the pivot that far above the head top).
 `emote_<name>.pixelforge.json` is the same emote as a Pixel Forge sprite
 (open it there to edit); `genesis_emotes.palette.json` is the palette.
+The Effects page and a game pack write all four.
 
-Next step: an "Effects" page in the Creator to preview, tune and export
-these (and more effects: flames, lightning, ice).
+Every effect in every colour, flat and in voxels, every emote and every
+paint and mud splatter is exported and read back by
+`apps/character_creator/test/every_option_effects_test.dart`: a new option
+that does not reach its files fails there. A colour named after what an
+effect is made in is the same picture as "as made".
 
 ## Energy attacks
 
@@ -10582,7 +10588,8 @@ Checked by `apps/character_creator/test/font_export_test.dart`: every
 font read back from `fonts.json` alone (the .ttf parses with whole
 checksums and maps every character; every `chars` box lies in the sheet
 and holds exactly the font's dots; the `.fnt` has the same glyphs), the
-Fonts page driven with a controller, and the fonts in a game pack.
+Fonts page driven with a controller, and the fonts in a game pack. Every
+font picked by itself on the page: `every_option_fonts_test.dart`.
 
 ## Game UI: `<name>.png` + `<name>.ui.json` + `<name>.pixelforge.json`
 
@@ -10639,7 +10646,8 @@ with their own colours about 500 KB once, a racing HUD style about 2.5 MB
 together is the whole kit; the files are the ones the Game UI page
 writes) and `apps/character_creator/test/pack_ui_test.dart` (a theme and
 a style packed and read back from `pack.json`: every picture the size its
-description says).
+description says). Every piece in every theme and style, exported from
+the page and read back dot for dot: `every_option_game_ui_test.dart`.
 
 Fitting pieces together: a bar fill (`bar_fill`, frames `hp`, `hp_low`,
 `mp`, `time`, `exp`) goes 2 dots inside a `bar_frame`, 4 dots high,
