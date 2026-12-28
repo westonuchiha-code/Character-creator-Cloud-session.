@@ -427,7 +427,8 @@ class Limiter {
   /// How far down it had to go (1 is not at all).
   double lowest = 1;
 
-  void process(Float32List b, int n) {
+  /// [gains], if given, is told what each sample was turned to.
+  void process(Float32List b, int n, [Float32List? gains]) {
     final up = 1 - math.exp(-1 / (0.12 * rate));
     for (var i = 0; i < n; i++) {
       final l = b[i * 2] * 1.0, r = b[i * 2 + 1] * 1.0;
@@ -446,6 +447,7 @@ class Limiter {
       _box[_i] = _hold;
       final g = _sum / ahead;
       if (g < lowest) lowest = g;
+      if (gains != null) gains[i] = g;
       final ol = _l[_i], or = _r[_i];
       _l[_i] = l;
       _r[_i] = r;

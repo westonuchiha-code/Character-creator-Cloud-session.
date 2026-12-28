@@ -7,6 +7,7 @@ import 'package:synth_engine/synth_engine.dart';
 
 import '../controller.dart';
 import 'look.dart';
+import 'tunes_page.dart';
 
 /// The sounds that come with the instrument, by file name.
 const readySounds = {
@@ -266,23 +267,28 @@ class SoundActions {
   Future<void> rename() async {
     final name = await showDialog<String>(
       context: context,
-      builder: (_) => _NameDialog(name: c.patch.name),
+      builder: (_) => NameDialog(name: c.patch.name),
     );
     final n = name?.trim() ?? '';
     if (n.isNotEmpty) c.rename(n);
   }
 }
 
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.name});
+/// Asks for a name.
+class NameDialog extends StatefulWidget {
+  const NameDialog({
+    super.key,
+    required this.name,
+    this.title = 'Name this sound',
+  });
 
-  final String name;
+  final String name, title;
 
   @override
-  State<_NameDialog> createState() => _NameDialogState();
+  State<NameDialog> createState() => _NameDialogState();
 }
 
-class _NameDialogState extends State<_NameDialog> {
+class _NameDialogState extends State<NameDialog> {
   late final _text = TextEditingController(text: widget.name);
 
   @override
@@ -294,7 +300,7 @@ class _NameDialogState extends State<_NameDialog> {
   @override
   Widget build(BuildContext context) => AlertDialog(
     scrollable: true,
-    title: const Text('Name this sound'),
+    title: Text(widget.title),
     content: TextField(
       key: const ValueKey('name'),
       controller: _text,
@@ -370,6 +376,16 @@ Future<void> showSoundMenu(BuildContext context, SynthController c) {
                 () => act.ready(s.key),
                 color: Look.gold,
               ),
+            heading('Whole tunes'),
+            item(
+              'tunes',
+              Icons.queue_music_rounded,
+              'Old music, played by this instrument',
+              () async {
+                c.silence();
+                await showTunes(context);
+              },
+            ),
             heading('Your sounds'),
             item(
               'open',
