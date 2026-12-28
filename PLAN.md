@@ -739,8 +739,10 @@ Not tonight (new stuff for the morning): 10n3 realistic accessories/shoes/clothe
 **Mud splatters** (the same 61, wet and dried): owner, 2026-12-28: "No, the mud splatters are fine" (nothing to change).
 **Blood for walls and pavements** (130-154): owner, 2026-12-28: "the wall and pavement blood is good".
 **Small blood on characters** (21 kinds): owner, 2026-12-28: "Looks good".
-**Blood in one place** (ten places): owner, 2026-12-28: "The stuff on the face doesn't look good". And: "I also just totally cover stuff up and just it looks too much like a pattern over a face and less like there is actually Blood on the face". Redoing Face, Head wound and Bloody nose.
-**Still to ask the owner, one at a time:** the redone face blood, bloody shoe prints, the cat and dog move GIFs.
+**Blood in one place** (ten places): owner, 2026-12-28: "The stuff on the face doesn't look good". And: "I also just totally cover stuff up and just it looks too much like a pattern over a face and less like there is actually Blood on the face". Redone the same day: Face, Head wound and Bloody nose are thin, see-through trickles from a cut, off the eyes; every head's blood is lined up with its own brows, eyes and mouth (both creators, in the .glb).
+**Owner, verbatim, on the redone ones:** "It looks okay but the cut brow you have going across his hat on the non-anime version."
+**Owner, verbatim:** "Honestly it doesn't work spending that much time on like just fix that thing and let's move on it's probably not something we're going to use very often it just I thought it would be a good thing to add since we had the time. I guess yeah fixed fixed finish and polish up what you already have and then let's move on from the blood stuff on the characters". Then: "Just forget the cut bro it sucks it doesn't work and let's move on from the blood stuff": the cut brow is taken out (its own look, and the one in Face). So: blood on characters is closed, nothing more to ask about it (shoe prints included).
+**Still to ask the owner, one at a time:** the cat and dog move GIFs.
 
 ## Road signs (owner, 2026-12-27; after the blood and the snow)
 

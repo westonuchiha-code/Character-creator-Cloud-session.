@@ -265,10 +265,10 @@ right change a setting on the spot; B or Start closes.
 - **Lighting** (characters, cars, rooms and outdoor areas): the lighting
   look the design is shown in: None, every look, every shot set-up
   (section 23). Kept with the design and named in its .glb.
-- **Blood** (characters): blood on the character: None, 21 small ones
+- **Blood** (characters): blood on the character: None, 20 small ones
   (shot in the chest, belly, shoulder, back, arm or leg, three shots,
   blood wiped on the shirt or the trousers, a hand print, slashed,
-  stabbed, clawed, cut arm, cheek or brow, split lip, coughed up,
+  stabbed, clawed, cut arm or cheek, split lip, coughed up,
   knuckles, knees, specks), 10 bigger ones (hands, face, head wound,
   bloody nose...) and four over the whole body. It goes on any body and
   any clothes. **Blood colour**: red, green, blue or yellow, wet or dried.

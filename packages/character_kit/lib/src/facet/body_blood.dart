@@ -37,6 +37,15 @@ const bodyBloodCells = <String, ({int x, int y, int w, int h, int around})>{
   'handR': (x: 376, y: 400, w: 136, h: 112, around: 108),
 };
 
+/// How far down the head's place the brows, the eyes and the mouth are,
+/// on every character.
+const bodyBloodFace = (brows: 0.48, eyes: 0.6, mouth: 0.739);
+final _faceRows = [
+  bodyBloodFace.brows,
+  bodyBloodFace.eyes,
+  bodyBloodFace.mouth,
+];
+
 /// The part a joint's corners are on.
 String? bodyBloodPart(String joint) {
   final side = joint.endsWith('L') ? 'L' : 'R';
@@ -109,9 +118,17 @@ class BodyBloodMesh {
 
 /// Lays meshes out on one skeleton: [at] gives each joint's place at
 /// rest (as the meshes are bound), by the names every character has;
-/// [headTop] the top of the head.
+/// [headTop] the top of the head; [eyes] the front of the face between
+/// the eyes and [mouth] how far under that the mouth is, [brows] how far
+/// over it the brows are (null: where a base character has them).
 class BodyBloodMap {
-  BodyBloodMap(Map<String, BodyPoint> at, {BodyPoint? headTop}) {
+  BodyBloodMap(
+    Map<String, BodyPoint> at, {
+    BodyPoint? headTop,
+    BodyPoint? eyes,
+    double? mouth,
+    double? brows,
+  }) {
     final hips = at['hips']!, neck = at['neck']!, head = at['head']!;
     final foot = at['footL']!;
     final leg = hips.$2 - foot.$2;
@@ -126,6 +143,14 @@ class BodyBloodMap {
       0,
       1,
     ), ball: true);
+    if (eyes != null && mouth != null) {
+      final head = _axes['head']!;
+      double row(double up) => head.at((eyes.$1, eyes.$2 + up, eyes.$3)).$2;
+      final e = row(0), m = row(-mouth), b = row(brows ?? 0.3 * mouth);
+      if (b > 0.1 && e > b + 0.02 && m > e + 0.02 && m < 0.95) {
+        _face = [b, e, m];
+      }
+    }
     for (final s in const ['L', 'R']) {
       final out = (s == 'L' ? 1.0 : -1.0, 0.0, 0.0);
       final shoulder = at['upperArm$s']!, wrist = at['hand$s']!;
@@ -148,6 +173,23 @@ class BodyBloodMap {
   }
 
   final _axes = <String, _Axis>{};
+
+  /// How far down this head its brows, eyes and mouth are.
+  List<double>? _face;
+
+  /// How far down the pictures a place [down] this head goes: every
+  /// face's brows, eyes and mouth at the same rows.
+  double _onFace(double down) {
+    final f = _face;
+    if (f == null) return down;
+    var a = 0.0, ta = 0.0;
+    for (final (i, b) in [...f, 1.0].indexed) {
+      final tb = i < 3 ? _faceRows[i] : 1.0;
+      if (down <= b || i == 3) return ta + (down - a) / (b - a) * (tb - ta);
+      (a, ta) = (b, tb);
+    }
+    return down;
+  }
 
   /// Where a corner on [part] is in the pictures (0..1), [turns] round
   /// already unwrapped.
@@ -189,6 +231,11 @@ class BodyBloodMap {
             positions[i * 3 + 2],
           )),
       ];
+      if (part == 'head') {
+        for (var k = 0; k < 3; k++) {
+          at[k] = (at[k].$1, _onFace(at[k].$2));
+        }
+      }
       final hi = at.map((a) => a.$1).reduce(math.max);
       for (var k = 0; k < 3; k++) {
         // (Over the join at the back: on past the end of the turn.)

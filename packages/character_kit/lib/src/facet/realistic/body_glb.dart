@@ -133,6 +133,9 @@ List<AttachPoint> realisticAttachPoints(
               own[a.name]!,
               a.rotation,
               gearScale: a.gearScale,
+              mouthBelow: a.mouthBelow,
+              // (Its painted brows, a share of its head.)
+              browAbove: a.browAbove == null ? null : s.head.height * 0.06,
             ),
   ];
 }
@@ -698,7 +701,12 @@ RealisticBodyExport exportRealisticBody(
       'name': a.name,
       'translation': v3(a.offset),
       if (q.w < 1 - 1e-9) 'rotation': [q.x, q.y, q.z, q.w],
-      'extras': {'attach': a.name, 'gearScale': ?a.gearScale},
+      'extras': {
+        'attach': a.name,
+        'gearScale': ?a.gearScale,
+        'mouthBelow': ?a.mouthBelow,
+        'browAbove': ?a.browAbove,
+      },
     });
     ((nodes[nodeOf[a.joint]!]['children'] ??= <int>[]) as List<int>).add(
       nodes.length - 1,

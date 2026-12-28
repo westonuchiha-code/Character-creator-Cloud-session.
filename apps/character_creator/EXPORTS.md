@@ -9929,6 +9929,15 @@ A character's .glb carries every picture and a ready material for each
 | `parts` | each body part's place in the pictures (`rect` x, y, w, h in texels) and how many texels go once round it (`around`; the first quarter or so comes again after that, so paint both) |
 | `worn` | the blood the design wears, if any (`look`, `colour`, `dried`, `opacity`) |
 
+**On faces** (`face`, `head_wound`, `nose`) the blood is thin: many texels
+are partly see-through, so blend the picture, never cut it out at half
+alpha. The pictures' head rows are lined up with each character's own
+brows, eyes and mouth (0.48, 0.6 and 0.739 of the way down the head's
+`rect`), so a cut lip is on the lip on every head. The `face` attach node
+says where those are for anything else a game puts there: it is between
+the eyes, `extras.mouthBelow` metres straight above the mouth and
+`extras.browAbove` metres under the brows.
+
 **To put blood on in a game:** draw each mesh in `meshes` a second time
 with the look's material (Godot: `material_overlay` with a small shader that
 reads `UV2`, its own materials take colour from the first set only;
@@ -9946,7 +9955,7 @@ together, e.g. a hand shape and its blood). They share the material
 The looks, smallest first: `shot_chest`, `shot_belly`, `shot_shoulder`,
 `shot_back`, `shot_arm`, `shot_leg`, `shots` (three), `wiped_shirt`,
 `wiped_legs`, `hand_print`, `slash_chest`, `stab_side`, `claw_chest`,
-`cut_arm`, `cut_cheek`, `cut_brow`, `split_lip`, `cough`, `knuckles`,
+`cut_arm`, `cut_cheek`, `split_lip`, `cough`, `knuckles`,
 `knees`, `specks`; bigger, a place each: `hands`, `face`, `head_wound`,
 `nose`, `chest`, `belly`, `back`, `arms`, `legs`, `feet`; the whole body:
 `light`, `medium`, `heavy`, `drenched`.
