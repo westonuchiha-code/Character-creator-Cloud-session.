@@ -82,11 +82,13 @@ void walkCars(int from, int to) =>
             ..._dressed(i, 2),
           ],
         ],
-        // (Lamps, windows and doors to look at: no part of the car.)
+        // (Lamps, windows and doors to look at, feelings and battle moves to
+        // play (car_act_test plays them): no part of the car.)
         preview: (r, _) =>
             r.id == 'night' ||
             r.id.startsWith('lamp:') ||
-            r.id.startsWith('window'),
+            r.id.startsWith('window') ||
+            r.id.startsWith('act:'),
         said: carSaid,
         everyChoice: false,
         load: c.load,
@@ -117,6 +119,13 @@ final carSaid = <Said>[
   ('colour:livery1', 'may hide it'),
   ('colour:livery2', 'may hide it'),
   ('colour:livery3', 'may hide it'),
+  ('part:rimRear', 'front rims\' colour'),
+  ('colour:rimRear', 'front rims\' colour'),
+  ('part:finish2', 'over the second colour and may hide it'),
+  ('colour:paint2', 'over the second colour and may hide it'),
+  ('part:pattern', 'over the pattern and may hide it'),
+  ('colour:pattern1', 'over the pattern and may hide it'),
+  ('colour:pattern2', 'over the pattern and may hide it'),
   ('part:doorCrest', 'has the crest'),
   ('part:stickerBonnet', 'has the sticker'),
   ('part:cornerLamps', 'they are left off'),

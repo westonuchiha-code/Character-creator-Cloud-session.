@@ -1257,7 +1257,10 @@ Categories and pages:
   Waves, Sunset bands (five bands graded from one colour to the other),
   Swoosh two-tone and V front. Each is measured from the body's own
   lines, so all fit all nine bodies, and a pattern and a livery can be
-  worn together (the livery on top). Also on Colours:
+  worn together (the livery on top; a show paint job is painted over the
+  whole car and may hide the pattern or the second colour, and the page
+  says so). Also on
+  Colours:
   **Window
   tint**: Stock, or any of the suite's clear colours (the same list as
   glasses lenses and weapon parts). It tints all the window glass; lamp
