@@ -196,15 +196,15 @@ void main() {
     final top = layer.levels.last;
     final cols = <(Map<String, String>, DamageStage, String)>[
       ({}, DamageStage.good, 'Clean'),
-      if (sets)
+      if (sets) ...[
         for (final l in carLayers)
           if (!l.id.endsWith('Inside'))
-            ({l.id: l.levels.last.id}, DamageStage.good, l.levels.last.label)
-          else ...[
-            for (final l in layer.levels)
-              ({layerId: l.id}, DamageStage.good, l.label),
-            ({layerId: top.id}, DamageStage.wrecked, '${top.label}, wrecked'),
-          ],
+            ({l.id: l.levels.last.id}, DamageStage.good, l.levels.last.label),
+      ] else ...[
+        for (final l in layer.levels)
+          ({layerId: l.id}, DamageStage.good, l.label),
+        ({layerId: top.id}, DamageStage.wrecked, '${top.label}, wrecked'),
+      ],
     ];
     final w = left + cw * cols.length, h = head + bodies.length * ch;
     final rec = ui.PictureRecorder();
