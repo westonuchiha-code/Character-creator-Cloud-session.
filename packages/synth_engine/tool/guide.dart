@@ -10,7 +10,10 @@ String _n(double v) => v == v.roundToDouble()
 
 String guide() {
   final b = StringBuffer(
-    File('tool/guide_intro.md').readAsStringSync().trimRight(),
+    File('tool/guide_intro.md')
+        .readAsStringSync()
+        .trimRight()
+        .replaceFirst('WIRINGS', _wirings()),
   )..writeln('\n\n## Every control\n');
   b.writeln(
     'Leave out what you don\'t need: a control that isn\'t in the file has its '
@@ -36,6 +39,14 @@ String guide() {
   }
   return '${b.toString().trimRight()}\n';
 }
+
+String _wirings() => [
+  for (final (i, w) in fmWiring.indexed)
+    '  | `${fmWirings[i]}` | ${w.heard.map((o) => o + 1).join(', ')} | '
+        '${[for (var o = 5; o >= 0; o--)
+          for (var t = 0; t < 6; t++)
+            if (w.into[t].contains(o)) '${o + 1} > ${t + 1}'].join(', ')} |',
+].join('\n');
 
 const _units = {
   'st': 'semitones',

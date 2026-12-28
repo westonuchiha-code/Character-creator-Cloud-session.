@@ -11,6 +11,7 @@ import 'oscillator.dart';
 import 'params.dart';
 import 'patch.dart';
 import 'recording.dart';
+import 'sources.dart';
 import 'space.dart';
 
 /// Output samples between two looks at the envelopes and controls.
@@ -18,8 +19,7 @@ const step = 16;
 const _over = step * 2;
 const _most = 8; // unison
 
-/// A sound source inside a voice. New kinds (FM, morphing waves, sampled
-/// instruments) are added as another of these in [sourceKinds]:
+/// A sound source inside a voice. New kinds (sampled instruments, say) are added as another of these in [sourceKinds]:
 /// everything after it, the filter, envelopes and effects, stays the
 /// same. A source reads its controls from [Voice.now], never from the
 /// sound itself, so whatever moves a control moves it for every source.
@@ -39,6 +39,8 @@ abstract class Source {
 final List<Source Function(Dice)> sourceKinds = [
   AnalogSource.new,
   (_) => RecordingSource(),
+  (_) => FmSource(),
+  (_) => MorphSource(),
 ];
 
 /// A sound's controls as numbers in the order of [params], and its

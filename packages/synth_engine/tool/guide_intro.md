@@ -56,8 +56,9 @@ app are in the Asset Locker: `Presets/<name>.json`, the WAV it uses in
 
 ## How a sound goes through it
 
-Each note: oscillators 1 to 3, sub, noise and the recording are mixed
-(`osc1` to `osc3`, `mix`, `rec`), go through the `filter`, then through
+Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing
+wave and the recording are mixed (`osc1` to `osc3`, `mix`, `fm` with
+`op1` to `op6`, `morph`, `rec`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `eq`, `phaser`, `echo`, `ensemble` and `room`, and a
@@ -70,6 +71,20 @@ limiter that never lets it clip.
   oscillator a few cents off, `mix.sub`, `filter.drive`.
 - **A hit**: `amp.sustain` 0, a short `amp.decay`, `menv.pitch` 12 to 36
   with a short `menv.decay` for the drop, `menv.noise` for the crack.
+- **FM**: `fm.level` up and `osc1.level` 0. In `three_pairs` you hear
+  operators 1, 3 and 5; 2, 4 and 6 shake them. The shaker's level is the
+  brightness and its envelope is how the brightness changes: a short
+  decay is a struck string or bell, a slow attack is a brassy swell.
+  Whole ratios sound like notes, ones between (`fine`) like bells and
+  metal. The wirings, `>` meaning "shakes":
+
+  | wiring | heard | shaking |
+  |---|---|---|
+WIRINGS
+- **A wave that moves**: `morph.level` up, `morph.place` for where it
+  starts, then `morph.menv` (envelope 3) or `morph.lfo` (wobble 1) to
+  travel. `vowels` and `choir` talk, `growl` and `metal` are for beasts
+  and machines, `sync` and `fold` bite.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
   1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
   `menv.pitch` a few semitones for the snarl, a little `room`.

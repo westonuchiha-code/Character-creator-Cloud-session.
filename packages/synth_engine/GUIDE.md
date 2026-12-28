@@ -56,8 +56,9 @@ app are in the Asset Locker: `Presets/<name>.json`, the WAV it uses in
 
 ## How a sound goes through it
 
-Each note: oscillators 1 to 3, sub, noise and the recording are mixed
-(`osc1` to `osc3`, `mix`, `rec`), go through the `filter`, then through
+Each note: oscillators 1 to 3, sub, noise, the FM part, the morphing
+wave and the recording are mixed (`osc1` to `osc3`, `mix`, `fm` with
+`op1` to `op6`, `morph`, `rec`), go through the `filter`, then through
 the loudness envelope (`amp`). `fenv` moves the filter, `menv` the pitch
 and more, `lfo1` and `lfo2` make things wobble. All notes together then
 go through `dirt`, `eq`, `phaser`, `echo`, `ensemble` and `room`, and a
@@ -70,6 +71,29 @@ limiter that never lets it clip.
   oscillator a few cents off, `mix.sub`, `filter.drive`.
 - **A hit**: `amp.sustain` 0, a short `amp.decay`, `menv.pitch` 12 to 36
   with a short `menv.decay` for the drop, `menv.noise` for the crack.
+- **FM**: `fm.level` up and `osc1.level` 0. In `three_pairs` you hear
+  operators 1, 3 and 5; 2, 4 and 6 shake them. The shaker's level is the
+  brightness and its envelope is how the brightness changes: a short
+  decay is a struck string or bell, a slow attack is a brassy swell.
+  Whole ratios sound like notes, ones between (`fine`) like bells and
+  metal. The wirings, `>` meaning "shakes":
+
+  | wiring | heard | shaking |
+  |---|---|---|
+  | `three_pairs` | 1, 3, 5 | 6 > 5, 4 > 3, 2 > 1 |
+  | `two_stacks` | 1, 4 | 6 > 5, 5 > 4, 3 > 2, 2 > 1 |
+  | `one_stack` | 1 | 6 > 5, 5 > 4, 4 > 3, 3 > 2, 2 > 1 |
+  | `stack_and_pair` | 1, 5 | 6 > 5, 4 > 3, 3 > 2, 2 > 1 |
+  | `three_into_one` | 1, 5 | 6 > 5, 4 > 1, 3 > 1, 2 > 1 |
+  | `five_into_one` | 1 | 6 > 1, 5 > 1, 4 > 1, 3 > 1, 2 > 1 |
+  | `one_into_three` | 1, 2, 3 | 6 > 5, 5 > 4, 4 > 1, 4 > 2, 4 > 3 |
+  | `fork_and_pair` | 1, 5 | 6 > 5, 4 > 2, 3 > 2, 2 > 1 |
+  | `pair_and_tones` | 1, 3, 4, 5, 6 | 2 > 1 |
+  | `six_tones` | 1, 2, 3, 4, 5, 6 |  |
+- **A wave that moves**: `morph.level` up, `morph.place` for where it
+  starts, then `morph.menv` (envelope 3) or `morph.lfo` (wobble 1) to
+  travel. `vowels` and `choir` talk, `growl` and `metal` are for beasts
+  and machines, `sync` and `fold` bite.
 - **A creature from a recording**: `rec.semis` down 5 to 12, `rec.stretch`
   1.5 to 3, `rec.copies` 2 or 3 with `rec.apart` 12, `filter.drive`,
   `menv.pitch` a few semitones for the snarl, a little `room`.
@@ -137,6 +161,124 @@ Leave out what you don't need: a control that isn't in the file has its default.
 | `colour` | 0 to 1 | 0.7 | The noise: 0 a dark rumble, 1 bright white. |
 | `ring` | 0 to 1 | 0 | Oscillators 1 and 2 multiplied: clangs and bells. |
 | `cross` | 0 to 1 | 0 | Oscillator 3 shakes oscillator 1's pitch at full speed: growls and metal. |
+
+### `fm`: FM: six operators that shake each other
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | How loud the FM part is: six operators, sine waves that shake each other. Bells, electric pianos, metal, growls. |
+| `wiring` | `"three_pairs"` `"two_stacks"` `"one_stack"` `"stack_and_pair"` `"three_into_one"` `"five_into_one"` `"one_into_three"` `"fork_and_pair"` `"pair_and_tones"` `"six_tones"` | `"three_pairs"` | Which operators you hear and which shake them. |
+| `depth` | 0 to 2 | 1 | How hard they shake each other, all at once: dull to bright. |
+| `feedback` | 0 to 1 | 0 | Operator 6 shakes itself: from a sine to a buzz. |
+| `keys` | 0 to 1 | 0.3 | Higher keys are less bright, as on most real instruments. |
+| `lfo` | 0 to 1 | 0 | Wobble 2 (LFO 2) moves the depth. |
+| `semis` | -36 to 36 semitones, whole | 0 | All six up or down, in semitones. |
+| `cents` | -100 to 100 cents | 0 | Fine tuning. |
+| `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
+
+### `op1`: FM operator 1
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 1 | On an operator you hear: how loud it is. On one that shakes another: how bright it makes it. |
+| `ratio` | 0 to 24, whole | 1 | Its pitch as a multiple of the key played: 1 the same, 2 an octave up; 0 is half, an octave down. |
+| `fine` | 0 to 0.99 | 0 | Added to the ratio: 3 and 0.5 make 3.5. Between whole numbers it rings like a bell or metal. |
+| `cents` | -50 to 50 cents | 0 | A little off, so that it moves against the others. |
+| `fixed` | `"off"` `"on"` | `"off"` | It keeps one pitch whatever key is played: its ratio times 100 Hz. For knocks, breath and clanks. |
+| `velocity` | 0 to 1 | 0 | How much less of it a soft key press gives. |
+| `attack` | 0.001 to 10 seconds | 0.001 | This operator: time to rise when a key goes down. |
+| `decay` | 0.005 to 20 seconds | 1 | This operator: time to fall to the sustain level. |
+| `sustain` | 0 to 1 | 1 | This operator: the level held while the key is down. |
+| `release` | 0.005 to 20 seconds | 1 | This operator: time to fall once the key is let go. |
+
+### `op2`: FM operator 2
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0.4 | On an operator you hear: how loud it is. On one that shakes another: how bright it makes it. |
+| `ratio` | 0 to 24, whole | 1 | Its pitch as a multiple of the key played: 1 the same, 2 an octave up; 0 is half, an octave down. |
+| `fine` | 0 to 0.99 | 0 | Added to the ratio: 3 and 0.5 make 3.5. Between whole numbers it rings like a bell or metal. |
+| `cents` | -50 to 50 cents | 0 | A little off, so that it moves against the others. |
+| `fixed` | `"off"` `"on"` | `"off"` | It keeps one pitch whatever key is played: its ratio times 100 Hz. For knocks, breath and clanks. |
+| `velocity` | 0 to 1 | 0 | How much less of it a soft key press gives. |
+| `attack` | 0.001 to 10 seconds | 0.001 | This operator: time to rise when a key goes down. |
+| `decay` | 0.005 to 20 seconds | 1 | This operator: time to fall to the sustain level. |
+| `sustain` | 0 to 1 | 1 | This operator: the level held while the key is down. |
+| `release` | 0.005 to 20 seconds | 1 | This operator: time to fall once the key is let go. |
+
+### `op3`: FM operator 3
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | On an operator you hear: how loud it is. On one that shakes another: how bright it makes it. |
+| `ratio` | 0 to 24, whole | 1 | Its pitch as a multiple of the key played: 1 the same, 2 an octave up; 0 is half, an octave down. |
+| `fine` | 0 to 0.99 | 0 | Added to the ratio: 3 and 0.5 make 3.5. Between whole numbers it rings like a bell or metal. |
+| `cents` | -50 to 50 cents | 0 | A little off, so that it moves against the others. |
+| `fixed` | `"off"` `"on"` | `"off"` | It keeps one pitch whatever key is played: its ratio times 100 Hz. For knocks, breath and clanks. |
+| `velocity` | 0 to 1 | 0 | How much less of it a soft key press gives. |
+| `attack` | 0.001 to 10 seconds | 0.001 | This operator: time to rise when a key goes down. |
+| `decay` | 0.005 to 20 seconds | 1 | This operator: time to fall to the sustain level. |
+| `sustain` | 0 to 1 | 1 | This operator: the level held while the key is down. |
+| `release` | 0.005 to 20 seconds | 1 | This operator: time to fall once the key is let go. |
+
+### `op4`: FM operator 4
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | On an operator you hear: how loud it is. On one that shakes another: how bright it makes it. |
+| `ratio` | 0 to 24, whole | 1 | Its pitch as a multiple of the key played: 1 the same, 2 an octave up; 0 is half, an octave down. |
+| `fine` | 0 to 0.99 | 0 | Added to the ratio: 3 and 0.5 make 3.5. Between whole numbers it rings like a bell or metal. |
+| `cents` | -50 to 50 cents | 0 | A little off, so that it moves against the others. |
+| `fixed` | `"off"` `"on"` | `"off"` | It keeps one pitch whatever key is played: its ratio times 100 Hz. For knocks, breath and clanks. |
+| `velocity` | 0 to 1 | 0 | How much less of it a soft key press gives. |
+| `attack` | 0.001 to 10 seconds | 0.001 | This operator: time to rise when a key goes down. |
+| `decay` | 0.005 to 20 seconds | 1 | This operator: time to fall to the sustain level. |
+| `sustain` | 0 to 1 | 1 | This operator: the level held while the key is down. |
+| `release` | 0.005 to 20 seconds | 1 | This operator: time to fall once the key is let go. |
+
+### `op5`: FM operator 5
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | On an operator you hear: how loud it is. On one that shakes another: how bright it makes it. |
+| `ratio` | 0 to 24, whole | 1 | Its pitch as a multiple of the key played: 1 the same, 2 an octave up; 0 is half, an octave down. |
+| `fine` | 0 to 0.99 | 0 | Added to the ratio: 3 and 0.5 make 3.5. Between whole numbers it rings like a bell or metal. |
+| `cents` | -50 to 50 cents | 0 | A little off, so that it moves against the others. |
+| `fixed` | `"off"` `"on"` | `"off"` | It keeps one pitch whatever key is played: its ratio times 100 Hz. For knocks, breath and clanks. |
+| `velocity` | 0 to 1 | 0 | How much less of it a soft key press gives. |
+| `attack` | 0.001 to 10 seconds | 0.001 | This operator: time to rise when a key goes down. |
+| `decay` | 0.005 to 20 seconds | 1 | This operator: time to fall to the sustain level. |
+| `sustain` | 0 to 1 | 1 | This operator: the level held while the key is down. |
+| `release` | 0.005 to 20 seconds | 1 | This operator: time to fall once the key is let go. |
+
+### `op6`: FM operator 6
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | On an operator you hear: how loud it is. On one that shakes another: how bright it makes it. |
+| `ratio` | 0 to 24, whole | 1 | Its pitch as a multiple of the key played: 1 the same, 2 an octave up; 0 is half, an octave down. |
+| `fine` | 0 to 0.99 | 0 | Added to the ratio: 3 and 0.5 make 3.5. Between whole numbers it rings like a bell or metal. |
+| `cents` | -50 to 50 cents | 0 | A little off, so that it moves against the others. |
+| `fixed` | `"off"` `"on"` | `"off"` | It keeps one pitch whatever key is played: its ratio times 100 Hz. For knocks, breath and clanks. |
+| `velocity` | 0 to 1 | 0 | How much less of it a soft key press gives. |
+| `attack` | 0.001 to 10 seconds | 0.001 | This operator: time to rise when a key goes down. |
+| `decay` | 0.005 to 20 seconds | 1 | This operator: time to fall to the sustain level. |
+| `sustain` | 0 to 1 | 1 | This operator: the level held while the key is down. |
+| `release` | 0.005 to 20 seconds | 1 | This operator: time to fall once the key is let go. |
+
+### `morph`: A wave that changes shape
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `level` | 0 to 1 | 0 | How loud the morphing wave is. |
+| `wave` | `"classic"` `"fold"` `"sync"` `"vowels"` `"choir"` `"growl"` `"organ"` `"glass"` `"metal"` `"digital"` | `"classic"` | Which set of waves. |
+| `place` | 0 to 1 | 0 | Where in the set it is: each end is a different sound, with everything between. |
+| `menv` | -1 to 1 | 0 | The third envelope moves the place. |
+| `lfo` | -1 to 1 | 0 | Wobble 1 (LFO 1) moves the place. |
+| `velocity` | -1 to 1 | 0 | A hard key press moves the place. |
+| `semis` | -36 to 36 semitones, whole | 0 | Tuned up or down, in semitones. |
+| `cents` | -100 to 100 cents | 0 | Fine tuning. |
+| `pan` | -1 to 1 | 0 | Left (-1) to right (1). |
 
 ### `filter`: The filter every source goes through
 
