@@ -124,19 +124,27 @@ class Ps2Picture {
 
   /// The picture of [model] with the face [look], [size] texels a side
   /// (512, or 256 for a console of the time). Kept: it is the same
-  /// however the body's sliders stand, but for [abs] (`RBodyShape.abs`).
+  /// however the body's sliders stand, but for the muscles painted
+  /// on it: [abs] and [tone] (`RBodyShape`).
   static Ps2Picture of(
     Ps2Model model,
     RFaceLook look, {
     int size = 512,
     double abs = 0,
+    double tone = 0,
   }) {
     final key =
-        '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs';
+        '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs $tone';
     if (_made.length > 6) _made.clear();
     return _made.putIfAbsent(
       key,
-      () => Ps2Picture(size, (_Ps2Painter(model, look)..abs = abs).paint(size)),
+      () => Ps2Picture(
+        size,
+        (_Ps2Painter(model, look)
+              ..abs = abs
+              ..tone = tone)
+            .paint(size),
+      ),
     );
   }
 }
@@ -156,6 +164,9 @@ class _Ps2Painter {
 
   /// How much the stomach's muscles show (`RBodyShape.abs`).
   double abs = 0;
+
+  /// How much the others do (`RBodyShape.tone`).
+  double tone = 0;
 
   /// Whether it is the skirt's own picture that is painted.
   bool onSkirt = false;
@@ -237,8 +248,8 @@ class _Ps2Painter {
   // each cheek round in the light, a soft dark line between them, the
   // shade of each one's fold where it meets the thigh.
   double seatLight(_At p) {
+    if (p.nz > 0.12) return groinLight(p);
     final back = rSmooth(0.12, -0.3, p.nz);
-    if (back <= 0) return 0;
     final c = m.cheek;
     final ax = p.x.abs(), dy = p.y - c.y;
     final ex = (ax - c.x - 0.006) / 0.076;
@@ -261,11 +272,41 @@ class _Ps2Painter {
     return l * back * (m.loose ? 0.5 : 1);
   }
 
-  // How faded the jeans are there.
-  double crotchFade(_At p) =>
-      0.34 * p.nz.abs() * rBell(p.x.abs() - 0.09 * s, 0.055) -
-      0.22 * rSmooth(0.62, 1, p.nx.abs()) -
-      0.2 * rBell(p.x, 0.02);
+  // The front of the pelvis: one soft light over its middle, a shallow
+  // shade running in from each hip bone to where the legs part.
+  double groinLight(_At p) {
+    final on = rSmooth(0.12, 0.45, p.nz) * (m.loose ? 0.6 : 1);
+    final ax = p.x.abs(), dy = p.y - m.crotchTop;
+    final fold = _seg(ax, dy, 0.018 * s, -0.004, 0.125 * s, 0.115 * s);
+    return on *
+        (0.05 * rBell2(ax, dy - 0.055, 0.055, 0.055) -
+            0.085 *
+                rBell(fold, 0.014) *
+                rSmooth(-0.03, 0.01, dy) *
+                rSmooth(0.13, 0.07, dy));
+  }
+
+  // A front pocket's mouth: from the waistband, well out from the fly,
+  // round down to the side seam. How far in from that seam a place is
+  // (under 0 past it), and how far out along the curve (1 on it).
+  double pocketOut(_At p) =>
+      m.form.trunkOutline(90, p.y).$1 + 0.004 - p.x.abs();
+  double pocketRound(double px, double py) => math
+      .pow(
+        math.pow(px / 0.07, 2.4) + math.pow(math.max(0, py) / 0.078, 2.4),
+        1 / 2.4,
+      )
+      .toDouble();
+
+  // How faded the jeans are there: worn on each cheek behind; in front
+  // evenly, no lighter on two sides of a dark line.
+  double crotchFade(_At p) {
+    final back = rSmooth(0.15, -0.15, p.nz);
+    return 0.34 * p.nz.abs() * rBell(p.x.abs() - 0.09 * s, 0.055) * back +
+        0.14 * p.nz.abs() * rBell(p.x, 0.15) * (1 - back) -
+        0.22 * rSmooth(0.62, 1, p.nx.abs()) -
+        0.2 * rBell(p.x, 0.02) * back;
+  }
 
   // A crease: a dark line [w] wide at distance [d], a lighter edge
   // beside it.
@@ -304,22 +345,26 @@ class _Ps2Painter {
     final ax = p.x.abs();
     final deg = _wrap(p.col);
     var fade =
-        0.5 * rBell(deg.abs() - (front ? 35 : 150), 30) -
-        0.25 * rBell(ax, 0.02);
+        (front ? 0.2 * rBell(deg, 60) : 0.5 * rBell(deg.abs() - 150, 30)) -
+        (front ? 0 : 0.25) * rBell(ax, 0.02);
     var l = lit(p);
     // The side seams.
     l += crease((deg.abs() - 90).abs() * 0.0028, 0.0035, 0.2);
     if (front) {
       // The fly: a stitched line down the middle and its curve.
-      l += crease((p.x - 0.004).abs(), 0.003, 0.2);
-      if (d > 0.03 && d < 0.15) {
-        final cx = 0.03 - 0.03 * rSmooth(0.1, 0.15, d);
-        l += crease((p.x - cx).abs(), 0.0025, 0.12);
+      l += crease(
+        (p.x - 0.004).abs(),
+        0.003,
+        0.05 + 0.13 * rSmooth(0.115, 0.095, d),
+      );
+      if (d > 0.03 && d < 0.125) {
+        final cx = 0.034 * math.sqrt(1 - math.pow((d - 0.03) / 0.095, 4));
+        l += crease((p.x - 0.004 - cx).abs(), 0.0025, 0.13);
       }
       // The front pockets: a curve from the waistband out to the seam.
-      final px = ax - 0.055, py = d - 0.03;
+      final px = pocketOut(p), py = d - 0.03;
       if (px > 0 && py > -0.005) {
-        final r = math.sqrt(px * px / (0.1 * 0.1) + py * py / (0.07 * 0.07));
+        final r = pocketRound(px, py);
         l += crease((r - 1).abs() * 0.07, 0.004, 0.22);
         if (r < 1) fade -= 0.12;
       }

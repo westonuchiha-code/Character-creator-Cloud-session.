@@ -18,6 +18,8 @@ class RBodyShape {
     this.thighs = 0,
     this.calves = 0,
     this.abs = 0,
+    this.tone = 0,
+    this.shoulderHeight = 0,
   });
 
   /// The waist (-1: a fifth narrower), the seat (how far the cheeks stand
@@ -28,6 +30,14 @@ class RBodyShape {
   /// stomach, 1: cut hard). Painted, so it moves no corner.
   final double abs;
 
+  /// How much the other muscles show on bare skin: chest, back, arms and
+  /// legs (painted too).
+  final double tone;
+
+  /// How high the shoulders sit (-1: sloping down from the neck, 1:
+  /// square); the arms go with them.
+  final double shoulderHeight;
+
   /// The sliders' ids, in the order to show them, and their names.
   static const labels = {
     'waist': 'Waist',
@@ -35,6 +45,8 @@ class RBodyShape {
     'thighs': 'Thighs',
     'calves': 'Calves',
     'abs': 'Abs',
+    'tone': 'Muscle tone',
+    'shoulderHeight': 'Shoulder height',
   };
   static const min = -1.0, max = 1.0;
 
@@ -44,6 +56,8 @@ class RBodyShape {
     'thighs': thighs,
     'calves': calves,
     'abs': abs,
+    'tone': tone,
+    'shoulderHeight': shoulderHeight,
   };
 
   double operator [](String id) => values[id] ?? 0;
@@ -71,6 +85,8 @@ class RBodyShape {
       thighs: v('thighs'),
       calves: v('calves'),
       abs: v('abs'),
+      tone: v('tone'),
+      shoulderHeight: v('shoulderHeight'),
     );
   }
 
@@ -81,10 +97,13 @@ class RBodyShape {
       other.seat == seat &&
       other.thighs == thighs &&
       other.calves == calves &&
-      other.abs == abs;
+      other.abs == abs &&
+      other.tone == tone &&
+      other.shoulderHeight == shoulderHeight;
 
   @override
-  int get hashCode => Object.hash(waist, seat, thighs, calves, abs);
+  int get hashCode =>
+      Object.hash(waist, seat, thighs, calves, abs, tone, shoulderHeight);
 }
 
 /// How far the shared sliders reach on the low-poly figure: the base
@@ -277,8 +296,8 @@ V3 ps2Shaped(
   if (belly > 0) {
     final dy = y - (f.hipsY + 0.07 * s);
     final on = rBell(dy, (dy > 0 ? 0.16 : 0.13) * s) * trunk * (1 - c.leg);
-    x *= 1 + (f.female ? 0.05 : 0.15) * belly * on;
-    if (z > 0) z *= 1 + (f.female ? 0.05 : 0.14) * belly * on;
+    x *= 1 + (f.female ? 0.08 : 0.15) * belly * on;
+    if (z > 0) z *= 1 + (f.female ? 0.22 : 0.26) * belly * on;
   }
 
   // The thighs' own slider, and what the shared ones for the legs miss:

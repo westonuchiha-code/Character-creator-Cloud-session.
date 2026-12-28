@@ -245,6 +245,7 @@ RealisticBodyExport exportRealisticBody(
           design.face,
           size: picture >= 512 ? 512 : 256,
           abs: design.shape.abs,
+          tone: design.shape.tone,
         );
   final pics = low != null
       ? null

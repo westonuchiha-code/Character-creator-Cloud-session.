@@ -1784,13 +1784,15 @@ Character Creator file:
 The body sliders reshape it as they do every character; they are baked
 into the mesh, the joints and every move. On this figure they reach
 further than on the base set (its clothes are its skin, so nothing can
-break), and it has five of its own: `extras.design.shape` holds `waist`,
-`seat`, `thighs`, `calves` and `abs` (-1 to 1; only the moved ones), beside
+break), and it has seven of its own: `extras.design.shape` holds `waist`,
+`seat`, `thighs`, `calves`, `abs`, `tone` and `shoulderHeight` (-1 to 1;
+only the moved ones), beside
 `extras.design.proportions` and `extras.design.tweaks`. The bust is two
 forms of its own, not a wider chest. Every body has the same mesh
 layout, picture and joints, so one picture, one hand set and every move
-work on all of them. (`abs` moves nothing: it is how much the stomach's
-muscles show, painted into that file's own picture. A full `belly` also
+work on all of them. (`abs` and `tone` move nothing: they are how much the
+stomach's and the other muscles show, painted into that file's own picture.
+`shoulderHeight` moves the shoulders' joints, so every move has it. A full `belly` also
 rounds the sides, not only the front.) Every move in the file is fitted to the body it is
 in: what is near the floor is kept on it, not under it (climbs, ledges
 and rides excepted: their floor is the game's), and the arms are kept

@@ -7,7 +7,7 @@ part of 'ps2_paint.dart';
 // before the limb's end.
 extension _SkinPaint on _Ps2Painter {
   /// How strongly a muscle shows: his well, hers softly.
-  double get _fit => f.female ? 0.5 : 1.0;
+  double get _fit => (f.female ? 0.5 : 1.0) * (1 + (tone > 0 ? 0.9 : 1) * tone);
 
   // (Degrees round a limb from [at].)
   static double _from(_At p, double at) => _Ps2Painter._wrap(p.col - at);
@@ -92,6 +92,7 @@ extension _SkinPaint on _Ps2Painter {
     final d = (y - edge) / s;
     final side = rSmooth(0.158, 0.118, ax) * rSmooth(0.004, 0.028, ax);
     l +=
+        (1 + 0.5 * tone) *
         side *
         (0.05 * rSmooth(0.0, 0.03, d) * rSmooth(0.13, 0.08, d) +
             0.1 * rBell2(ax - 0.066, d - 0.064, 0.044, 0.036) -
