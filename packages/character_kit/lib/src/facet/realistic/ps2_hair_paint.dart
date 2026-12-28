@@ -274,14 +274,19 @@ extension _HairPaint on _Ps2Painter {
     var base = hairBrown;
     if (look.streaks > 0) {
       // (Thin ones, never one broad patch.)
-      final s =
-          0.6 * _strand(col * 1.9 + 131, y * 0.4) +
-          0.4 * _strand(col * 0.8 + 57, y * 0.4);
+      // (Of braids, whole ones.)
+      final s = look.strands == LowStrands.braids
+          ? _hash((col / look.lock).floor(), 21)
+          : 0.6 * _strand(col * 1.9 + 131, y * 0.4) +
+                0.4 * _strand(col * 0.8 + 57, y * 0.4);
       final at = 1 - look.streaks;
       base = _mix(
         base,
         own(PartSlot.hair, ColorChannel.hairLight),
-        rSmooth(at - 0.2, at + 0.2, s) * rSmooth(0.0, 0.3, along + 0.12),
+        (look.strands == LowStrands.braids
+                ? (s > at ? 0.85 : 0.0)
+                : rSmooth(at - 0.2, at + 0.2, s)) *
+            rSmooth(0.0, 0.3, along + 0.12),
       );
     }
     var c = _mix(
@@ -345,7 +350,7 @@ extension _HairPaint on _Ps2Painter {
     final deep =
         look.cut *
         (0.35 + 0.65 * _hash(u.floor(), 2)) *
-        (1 - 0.85 * rSmooth(0.15, 0.5, climb));
+        (1 - rSmooth(0.08, 0.3, climb));
     return along < 1 - deep * (1 - tooth);
   }
 
