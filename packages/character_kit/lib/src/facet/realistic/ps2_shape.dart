@@ -26,6 +26,7 @@ import 'low_skirt.dart' show LowSkirt;
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
 part 'ps2_hands.dart';
+part 'ps2_shoes.dart';
 part 'ps2_tops.dart';
 part 'ps2_trousers.dart';
 
@@ -59,6 +60,7 @@ abstract final class PAtlas {
   static const thumb = PRect(400, 320, 48, 64);
   static const palm = PRect(400, 384, 112, 112);
   static const fingers = PRect(272, 432, 128, 80);
+  static const heel = PRect(224, 416, 48, 48);
 }
 
 /// A grid of corners, [rows] by [cols]: a tube (or a tube closed to a
@@ -459,6 +461,10 @@ class Ps2Model {
   /// side and the jeans' top are.
   final marks = <String, int>{};
 
+  /// What is worn round the legs ('sock', 'boot', 'over'), innermost first
+  /// (`ps2_shoes.dart`).
+  final legLayers = <String, LegLayer>{};
+
   /// The hoodie's hem.
   double get hoodieHem => f.hipsY - 0.075;
 
@@ -664,7 +670,7 @@ class Ps2Model {
       rowP.add(y);
     }
 
-    bottom.legs(this, ring);
+    _footedLegs(ring);
     _sheet(
       'leg',
       PAtlas.leg,

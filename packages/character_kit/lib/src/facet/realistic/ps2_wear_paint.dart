@@ -91,8 +91,13 @@ class LowBottomPaint extends LowPaint {
 }
 
 class LowShoePaint extends LowPaint {
-  const LowShoePaint._(this._shoe);
+  const LowShoePaint._(this._shoe) : look = null;
   final _Paint _shoe;
+
+  /// One of `low_shoes.dart`'s.
+  LowShoePaint(LowShoe cut, LowShoeLook this.look)
+    : _shoe = ((o, p) => o.cutShoe(cut, look, p));
+  final LowShoeLook? look;
 
   static final skate = LowShoePaint._((o, p) => o.shoe(p, chunky: true));
   static final sneaker = LowShoePaint._((o, p) => o.shoe(p, chunky: false));

@@ -8,6 +8,7 @@
 import '../parts.dart';
 import 'body_spec.dart';
 import 'low_jackets.dart';
+import 'low_shoes.dart';
 import 'low_skirts.dart';
 import 'low_strap_tops.dart';
 import 'low_tops.dart';
@@ -81,6 +82,7 @@ class LowWear {
     PartSlot.top,
     PartSlot.bottom,
     PartSlot.shoes,
+    PartSlot.socks,
     PartSlot.neck,
     PartSlot.wrists,
     PartSlot.underpants,
@@ -421,6 +423,8 @@ final lowParts = <LowPart>[
       }),
     ],
   ),
+  ...lowShoes,
+  ...lowSocks,
   // ------------------------------------------------------------ on it
   LowPart(
     id: 'low_neck_two_chains',
