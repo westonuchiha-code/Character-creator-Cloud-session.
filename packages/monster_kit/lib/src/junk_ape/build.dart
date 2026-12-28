@@ -16,6 +16,7 @@ import 'package:engine3d/engine3d.dart';
 
 import '../design.dart';
 import '../model.dart';
+import 'doors.dart';
 import 'moves.dart';
 import 'rig.dart';
 
@@ -1076,6 +1077,17 @@ class _Loose {
   final Vector3 rest;
   final List<Vector3> corners;
   final Vector3 thin;
+
+  /// Its hinges, where it is a forearm door.
+  ApeDoor? door;
+}
+
+/// The part of the dark frame on body joint [parent], on its own joint
+/// [joint], [across] metres from corner to corner.
+class _Bone {
+  const _Bone(this.joint, this.parent, this.across);
+  final String joint, parent;
+  final double across;
 }
 
 /// [d] as plain data (pure: run it with `runInBackground`). [moves]
@@ -1158,6 +1170,39 @@ MonsterModel buildJunkApeModel(
     );
   }
 
+  // The dark frame under its plates: what is on each body joint gets a
+  // joint of its own in its middle, so that its death can take it away
+  // (`f_<body joint>`), and its heart one it falls by.
+  String own(_Item it) => it.name.startsWith('heart') ? 'heart' : it.joint;
+  final boxes = <String, (Vector3, Vector3)>{};
+  for (final it in items) {
+    if (it.loose) continue;
+    final (lo, hi) = it.geo.box;
+    final b = boxes[own(it)] ??= (
+      Vector3.all(double.infinity),
+      Vector3.all(-double.infinity),
+    );
+    for (final x in [lo.x, hi.x]) {
+      for (final y in [lo.y, hi.y]) {
+        for (final z in [lo.z, hi.z]) {
+          final p = it.at.point(_v(x, y, z));
+          Vector3.min(b.$1, p, b.$1);
+          Vector3.max(b.$2, p, b.$2);
+        }
+      }
+    }
+  }
+  final bones = <_Bone>[];
+  final middle = <String, Vector3>{};
+  for (final MapEntry(key: id, value: (lo, hi)) in boxes.entries) {
+    middle[id] = (lo + hi) / 2.0;
+    joints.add(
+      MonsterJoint('f_$id', id == 'heart' ? 'chest' : id, middle[id]!),
+    );
+    if (id != 'heart') bones.add(_Bone('f_$id', id, (hi - lo).length));
+  }
+  _Loose? heart;
+
   for (final it in items) {
     final (lo, hi) = it.geo.box;
     final corners = [
@@ -1170,7 +1215,20 @@ MonsterModel buildJunkApeModel(
     ]);
     var joint = it.joint;
     var origin = rig.bind[joint]!;
-    if (it.loose) {
+    if (!it.loose) {
+      final id = own(it);
+      joint = 'f_$id';
+      origin = middle[id]!;
+      if (it.name == 'heart') {
+        heart = _Loose(joint, it.joint, origin, [
+          for (final c in corners) c - origin,
+        ], it.at.ez);
+      }
+      // (Its grate stands proud of it: that may not sink in either.)
+      if (it.name == 'heart_glow') {
+        heart!.corners.addAll([for (final c in corners) c - origin]);
+      }
+    } else {
       joint = 'p_${it.name}';
       origin = it.at.point((lo + hi) / 2.0);
       joints.add(MonsterJoint(joint, it.joint, origin));
@@ -1191,6 +1249,20 @@ MonsterModel buildJunkApeModel(
           slide: it.slide,
         ),
       );
+      if (it.slide case (final way, _, final byWrist)? when byWrist != 0) {
+        final side = it.joint.substring(it.joint.length - 1);
+        loose.last.door = ApeDoor(
+          [
+            for (var i = 0; i + 2 < it.geo.p.length; i += 3)
+              it.at.point(_v(it.geo.p[i], it.geo.p[i + 1], it.geo.p[i + 2])) -
+                  origin,
+          ],
+          origin,
+          rig.bind['elbow_$side']!,
+          rig.bind['fist_$side']!,
+          way,
+        );
+      }
     }
     pieces.add(
       MonsterPiece(
@@ -1213,7 +1285,8 @@ MonsterModel buildJunkApeModel(
 
   final clips = <MonsterClip>[
     if (moves)
-      for (final mv in junkApeMoves) _bake(rig, mv, low, loose),
+      for (final mv in junkApeMoves)
+        _bake(rig, mv, low, [...loose, ?heart], bones, opt('knuckles')),
   ];
 
   Vector3 from(String joint, double x, double y, double z) =>
@@ -1509,6 +1582,8 @@ MonsterClip _bake(
   ApeMove mv,
   Map<String, List<Vector3>> low,
   List<_Loose> loose,
+  List<_Bone> bones,
+  String knuckles,
 ) {
   // (Each hand's box as it rests: what the forearm's plates keep out of.)
   final hands = <String, (Vector3, Vector3)>{};
@@ -1524,6 +1599,21 @@ MonsterClip _bake(
     }
     hands[side] = (lo, hi);
   }
+  // (A piece where it is held at [key]; a forearm door goes its own way.)
+  (Vector3, Quaternion) held(_Loose l, ApeFrame f, double key) {
+    final door = l.door;
+    if (door != null) {
+      final place = apeDoorPlace(knuckles, mv.id, l.joint, key);
+      if (place != null) {
+        final elbow = 'elbow_${l.joint.substring(l.joint.length - 1)}';
+        final (at, turn) = door.placed(place);
+        final arm = f.turn[elbow]!;
+        return (f.at[elbow]! + quatTurn(arm, at), arm * turn);
+      }
+    }
+    return _held(rig, l, f, hands);
+  }
+
   final n = (mv.duration * monsterClipFps).ceil();
   final times = Float32List(n + 1);
   final rot = <String, Float32List>{
@@ -1564,7 +1654,9 @@ MonsterClip _bake(
         (falls && going.contains(j)) ||
         // (The lump it throws has its place in every clip, so that it
         // is back inside its chest whatever plays after the throw.)
-        j.joint == 'p_scrap_lump') {
+        j.joint == 'p_scrap_lump' ||
+        // (So has its heart, which its death lets go.)
+        j.joint == 'f_heart') {
       rot[j.joint] = Float32List((n + 1) * 4);
       places[j.joint] = Float32List((n + 1) * 3);
     }
@@ -1574,7 +1666,7 @@ MonsterClip _bake(
       final go = burst ? 0.62 + 0.3 * _hash(k, 1) : 0.55 + 1.55 * _hash(k, 1);
       final fly = 0.55 + 0.35 * _hash(k, 2);
       final f = _aboveGround(rig, mv.pose(go), low);
-      final (p0, t0) = _held(rig, l, f, hands);
+      final (p0, t0) = held(l, f, go * monsterClipFps);
       // (Out from the middle of the heap, a little to one side.)
       final out = Vector3(p0.x, 0, p0.z + 0.6);
       if (out.length < 0.2) out.setValues(_hash(k, 3) - 0.5, 0, -1);
@@ -1600,6 +1692,36 @@ MonsterClip _bake(
     }
   }
 
+  // Its frame: whole in every move; in its death each part of it goes
+  // away into a dark mist as the last of what it carried lets go.
+  final scales = <String, Float32List>{};
+  final effects = <MonsterClipEffect>[];
+  for (final b in bones) {
+    if (mv.id != 'ko') {
+      scales[b.joint] = Float32List.fromList(const [1, 1, 1]);
+      continue;
+    }
+    var last = 1.3;
+    for (final MapEntry(key: l, value: d) in drop.entries) {
+      if (l.parent == b.parent) last = math.max(last, d.$1);
+    }
+    final from = last - 0.45, to = last + 0.35;
+    final by = scales[b.joint] = Float32List((n + 1) * 3);
+    for (var i = 0; i <= n; i++) {
+      final s = ((i / monsterClipFps - from) / (to - from)).clamp(0.0, 1.0);
+      by.fillRange(i * 3, i * 3 + 3, 1 - s * s * (3 - 2 * s));
+    }
+    if (b.across > 1.2) {
+      effects.add((
+        effect: 'shadow_mist',
+        at: b.joint,
+        time: from - 0.2,
+        metres: 1.5 * b.across + 1.5,
+      ));
+    }
+  }
+  effects.sort((a, b) => a.time.compareTo(b.time));
+
   for (var i = 0; i <= n; i++) {
     final t = math.min(mv.duration, i / monsterClipFps);
     times[i] = t;
@@ -1622,7 +1744,7 @@ MonsterClip _bake(
       final o = places[l.joint];
       if (o == null) continue;
       final up = f.at[l.parent]!, upTurn = f.turn[l.parent]!;
-      var (at, turn) = _held(rig, l, f, hands);
+      var (at, turn) = held(l, f, i.toDouble());
       if (drop[l]
           case (final go, final fly, final p0, final t0, final p1, final t1)
           when t > go) {
@@ -1687,5 +1809,7 @@ MonsterClip _bake(
     rootOffset: mv.rootOffset,
     rootSpeed: mv.rootSpeed,
     places: places,
+    scales: scales,
+    effects: effects,
   );
 }

@@ -19,10 +19,12 @@ import 'body_shape.dart' show RForm;
 import 'body_shape.dart' show RPage;
 import 'hair_pictures.g.dart';
 import 'low_skirt.dart' show LowSkirtBody;
+import 'ps2_reach.dart' show ps2BustLift;
 import 'ps2_shape.dart';
 
 part 'ps2_coat_paint.dart';
 part 'ps2_shoe_paint.dart';
+part 'ps2_gear_paint.dart';
 part 'ps2_glasses_paint.dart';
 part 'ps2_hair_paint.dart';
 part 'ps2_plain_paint.dart';
@@ -404,7 +406,7 @@ class _Ps2Painter {
     const band = 0.034;
     if (d < band) {
       c = denimAt(0.1, l * (0.92 + 0.1 * rBell(d - band / 2, 0.012)), p.x, p.y);
-      if (belt) {
+      if (belt && !m.beltWorn) {
         // A dark belt in its loops, a silver buckle.
         if (d > 0.005 && d < band - 0.004) {
           final sheen = 0.5 + 0.5 * rBell(d - 0.012, 0.007);
@@ -654,20 +656,25 @@ class _Ps2Painter {
     if (tank) {
       // Black, its form in a soft sheen.
       if (front) {
-        // The chest: each side round in the light from above, the shade
-        // between them and under them, the cloth drawn in to the ribs.
-        final ex = (ax - 0.068 * s) / (0.062 * s);
-        final ey = (p.y - (ch + 0.004)) / (0.06 * s);
-        final r = math.sqrt(ex * ex + ey * ey);
-        l +=
-            0.13 *
-            rBell(math.sqrt(ex * ex * 1.1 + (ey - 0.4) * (ey - 0.4)), 0.8);
-        l -= 0.1 * rBell(ax, 0.017 * s) * rBell(ey, 0.9);
-        if (ey < 0) {
-          l -= 0.17 * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
+        if (f.female) {
+          l += 1.35 * _herChest(p, 1);
+        } else {
+          // The chest: each side round in the light from above, the shade
+          // between them and under them, the cloth drawn in to the ribs.
+          final ex = (ax - 0.068 * s) / (0.062 * s);
+          final ey = (p.y - (ch + 0.004)) / (0.06 * s);
+          final r = math.sqrt(ex * ex + ey * ey);
+          l +=
+              0.13 *
+              rBell(math.sqrt(ex * ex * 1.1 + (ey - 0.4) * (ey - 0.4)), 0.8);
+          l -= 0.1 * rBell(ax, 0.017 * s) * rBell(ey, 0.9);
+          if (ey < 0) {
+            l -= 0.17 * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
+          }
         }
         // (Soft folds from between them out under each.)
-        final f1 = _seg(ax, p.y, 0.012, ch - 0.012, 0.085, ch - 0.052);
+        final at = f.female ? ch + ps2BustLift * s : ch;
+        final f1 = _seg(ax, p.y, 0.012, at - 0.012, 0.085, at - 0.052);
         l += crease(f1, 0.005, 0.05);
       }
       final sheen = ((l - 0.66) / 0.4).clamp(0.0, 1.0);
@@ -1589,6 +1596,7 @@ class _Ps2Painter {
       ...m.hatSheets,
       ...m.glassSheets,
       ...m.lensSheets,
+      ...m.allGear,
     ]) {
       if (s.flip || s.face < 0) continue;
       final t = m.triangles(s, corners);

@@ -387,6 +387,7 @@ class RoomTags {
     this.surfaceTop,
     this.container,
     this.swap,
+    this.swapAlike = false,
     this.looks,
     this.sound,
     this.stateList,
@@ -427,6 +428,11 @@ class RoomTags {
   /// A look that can be swapped (its name: "patchwork pillow"): state
   /// `alt` picks each part's [ShapePart.altTex].
   final String? swap;
+
+  /// The swapped look is drawn as the first (a fern has no leaf, bark or
+  /// stone for the photo grain to go on): the page says so instead of
+  /// offering it, and the file marks it `alike`.
+  final bool swapAlike;
 
   /// More looks after the swap (their names): state `look` (1, 2...)
   /// picks each part's [ShapePart.lookTex]; 0 or none: `alt` as above.
@@ -535,7 +541,8 @@ class RoomTags {
       },
     if (surfaceTop != null) 'surface': {'top': surfaceTop},
     if (container != null) 'container': {'part': container},
-    if (swap != null) 'swap': {'alt': swap, 'looks': ?looks},
+    if (swap != null)
+      'swap': {'alt': swap, if (swapAlike) 'alike': true, 'looks': ?looks},
     if (sound != null) 'sound': {'clip': sound, 'when': 'use'},
     if (trigger != null) 'trigger': {'kind': trigger, 'when': 'use'},
     if (readable != null) 'readable': {'kind': readable},

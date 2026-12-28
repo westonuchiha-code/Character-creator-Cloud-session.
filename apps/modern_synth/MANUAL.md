@@ -1,0 +1,187 @@
+# Modern Synth: how to use it
+
+A synthesizer you play and shape by hand. It makes its own sounds, and
+it can use your own recordings as a sound source.
+
+## Playing
+
+- **Keys**: press as many as you like. Near the front edge is louder,
+  further up is softer. Slide a finger to run over the keys. On a
+  computer, the letters A to K play too.
+- **Octave − / +**: moves the keys lower or higher.
+- **Hold**: keeps the notes sounding after you let go, until you play
+  the next ones or turn it off.
+- **Bend**: slides the pitch and springs back.
+- **Mod**: adds wobble, and stays where you leave it.
+
+## Knobs
+
+Drag up or right for more, down or left for less. Tap twice to put a
+knob back to normal. Hold a finger on it to read what it does and type an
+exact number. The arrow at the top undoes your last changes.
+
+## The pages
+
+- **Main**: the controls you reach for most. **Cutoff** makes a sound
+  darker or brighter; **Attack** and **Release** make it start and end
+  fast or slowly.
+- **Oscillators**: what the sound is made of. Three oscillators, a sub
+  an octave down, and noise.
+- **FM**: bells, electric pianos, metal and growls. Turn **Level** up.
+  The picture shows how the six operators are joined: the filled ones
+  are heard, the others shake them, and the shaking makes the
+  brightness. Turn up the level of one that shakes for a brighter, harder
+  sound; shorten its **Decay** for a pluck or a bell.
+- **Morphing wave**: a wave that changes shape while it plays. Turn
+  **Level** up, choose a **Wave set**, and turn **Place** to travel
+  through it. **By envelope 3** and **By wobble 1** make it travel by
+  itself.
+- **Filter**: takes away highs or lows. **Resonance** makes the edge
+  sing, **Drive** makes it growl.
+- **Envelopes**: how loudness, the filter and pitch change during a
+  note.
+- **Motion**: two slow or fast wobbles for pitch, filter, loudness and
+  more.
+- **Connections**: lets anything move anything (below).
+- **Layers**: several sounds at once, or a split keyboard (below).
+- **Two sounds**: turns one sound into another (below).
+- **Recording**: your own sounds, and real instruments (below).
+- **Effects**: the row of names on top shows which are on; tap one to go to
+  it. Overdrive, crush (an old console's grit), vowel (it talks), shift
+  (robots and metal), flanger, tone, phaser, echo, ensemble, rotary speaker,
+  reverb (with shimmer: it climbs in octaves), chop (tremolo, side to side or
+  a hard gate) and squeeze (punchier and fuller). Each is off at 0.
+- **Voice**: volume, how many notes sound at once, unison (several
+  copies stacked for a big sound), glide, drift.
+
+## Connections
+
+A connection lets one thing turn a knob for you while you play. How hard
+you press a key can change the echo; a wobble can sweep the reverb; the
+mod wheel can open anything you like.
+
+- On **Connections**, press **Add a connection**, choose what does the
+  moving, then what it should move. Or hold a finger on any knob and
+  choose **Let something move it**.
+- The slider says how far, and which way: right turns the knob up, left
+  turns it down. Under it you read from where to where it goes.
+- **Always** can be changed to something else that decides how much. With
+  the mod wheel there, nothing happens until you push the wheel up.
+- A thin violet line on a knob shows that something moves it, and how far.
+- **Touch** is how hard a key is pressed. On the screen's keys, press
+  near the bottom of a key for hard and near the top for soft.
+
+What can do the moving: the three envelopes, both wobbles, touch, which
+key it is, the mod wheel, the bender, a slow wander, and chance (another
+value on every note). Echo, reverb, the other effects and the volume are
+shared by all the notes, so they follow the last note you played.
+
+**Voice** has **Wheel vibrato** (turn it to 0 to keep the wheel for other
+things) and **Tune**, which moves the whole sound up or down.
+
+## Layers
+
+Up to four whole sounds can play from the same keys, each with its own
+knobs, volume and effects.
+
+- On **Layers**, press **Add a layer** and choose a ready sound or one of
+  yours. Both now play on every key.
+- **Volume** balances them.
+- To split the keyboard, press the box at the left or right of a layer's
+  key slider and then the key it should start or end on. Or drag the
+  slider.
+- **Touch** is how hard a key has to be pressed for that layer. Give one
+  the soft half and another the hard half, or let one join in only on
+  hard presses.
+- Press a layer's name to turn its knobs. On every other page the button
+  at the top right with the layer's number does the same.
+- Many layers and many keys at once are a lot of work. When a phone can't
+  keep up, the quietest dying notes are let go first instead of the sound
+  crackling. A WAV you save always has every note.
+- The cross takes a layer away. Undo brings it back.
+
+A layer is a copy: changing it here doesn't change the sound you chose.
+They are saved together as one sound, with their recordings.
+
+## Two sounds
+
+One sound can turn into another while you play, and everything in between
+is a sound too.
+
+- On **Two sounds**, press **Choose a second sound**: a ready one, or one
+  of yours from the Locker. Then drag the slider.
+- **Let something move it** moves the slider for you: the mod wheel, how
+  hard you press, which key it is, a wobble, or an envelope to change
+  during each note.
+- With two sounds there is a **1 2** switch at the top (with layers, both
+  are in the layer button's list). It chooses which
+  of the two the knobs, connections and recording on every page belong to.
+- **Take it away** goes back to one sound. Undo brings it back.
+
+The second sound is a copy: changing it here doesn't change the one you
+chose. Both are saved together as one sound, with both recordings.
+
+## Your own recordings
+
+On **Recording**, choose **Record** (the microphone), **Open a WAV
+file** or **From the Locker**. The keys then play it at any pitch.
+
+- Drag the tabs at the top of the picture to cut the start and end.
+- Turn **Loop** on and drag the bottom tabs to choose what repeats.
+- Make it longer or shorter without changing its pitch, lower or higher
+  without changing its length, play it backwards, or stack copies of it.
+- **Hear only the recording** turns the other sources off. Leave them
+  on to mix them.
+
+Everything on the other pages works on the recording as well: filter,
+envelopes, motion and effects.
+
+Only WAV files can be opened.
+
+### Real instruments
+
+An instrument file is a real piano, violin or drum kit, recorded note by
+note, soft and hard. It opens the same way as your own recordings: put it on
+your phone, then **Open a WAV file**. The page says who recorded it.
+
+- **Play it as recorded** turns everything else off, so you hear the real
+  thing. Then change it like any other sound: filter, effects, layers, or
+  turn it into another sound.
+- **Who made it and its terms** shows the maker's licence, which stays inside
+  the file.
+- Bowed and blown notes end when the recording does. Turn **Loop** on to hold
+  them for as long as you like.
+
+## Tunes
+
+**Menu > Old music, played by this instrument** has six short pieces of old
+printed music, played by sounds made with this instrument. Tap one to open it.
+
+- **Play** and stop, and drag the bar to move to another place. The first time,
+  the instruments play the tune in before you hear it; after that it starts
+  at once until you change something.
+- **Speed** makes it slower or faster without changing how high it sounds.
+- **Instruments**: switch each one on or off, and set how loud it is beside the
+  others.
+- **The pencil** gives it another name.
+- **Save as a WAV** makes one file for a game, and tells you its length, its
+  loudness and whether it clipped.
+- **Each instrument as its own WAV**: they are all the same length, and together
+  they are the whole tune, so a game can start with one and bring in the rest.
+- **The tune itself** keeps your version in the Locker. **Open a tune from the
+  Locker** opens it again. It holds its notes and its sounds, so it needs
+  nothing else.
+- **Where it is from**, at the bottom, says who wrote it, where the notes come
+  from and why it is free to use.
+
+## Saving
+
+From the menu (top left):
+
+- **Save this sound to the Locker** keeps it in the Asset Locker so you can open and
+  change it later. Its recording is saved with it.
+- **Save it as a WAV sample** makes a file for a game. Choose the note and how
+  long it is held; afterwards it tells you the length, the loudness and
+  whether it clipped.
+
+What you were making is still there when you open the app again.

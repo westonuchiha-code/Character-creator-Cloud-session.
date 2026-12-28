@@ -134,6 +134,9 @@ List<AttachPoint> realisticAttachPoints(
               own[a.name]!,
               a.rotation,
               gearScale: a.gearScale,
+              mouthBelow: a.mouthBelow,
+              // (Its painted brows, a share of its head.)
+              browAbove: a.browAbove == null ? null : s.head.height * 0.06,
             ),
   ];
 }
@@ -432,14 +435,23 @@ RealisticBodyExport exportRealisticBody(
   // The hair and the hat: each a picture and a material of its own.
   final headMaterial = <RPart, int>{};
   for (final p in body.headgear) {
+    if (p.page == RPage.gear) {
+      // (All of it on one.)
+      final first = headMaterial.keys.where((o) => o.page == p.page);
+      if (first.isNotEmpty) {
+        headMaterial[p] = headMaterial[first.first]!;
+        continue;
+      }
+    }
     final pic = LowHeadPicture.of(low!, p.page, design.face);
+    final called = p.page == RPage.gear ? 'gear' : p.name;
     final glass = p.page == RPage.frame || p.page == RPage.lens;
     // (Glasses: small, a quarter of the figure's picture.)
     final size = lowPicture!.size ~/ (glass ? 2 : 1);
     headMaterial[p] = materials.length;
     if (p.page != RPage.lens) {
       images.add({
-        'name': p.name,
+        'name': called,
         'mimeType': 'image/png',
         'bufferView': bin.image(
           pic.open
@@ -448,8 +460,8 @@ RealisticBodyExport exportRealisticBody(
         ),
       });
     }
-    final made = material(p.name, images.length - 1, cut: pic.open);
-    if (glass) made['doubleSided'] = true;
+    final made = material(called, images.length - 1, cut: pic.open);
+    if (glass || p.page == RPage.gear) made['doubleSided'] = true;
     if (pic.cover < 1) {
       (made['pbrMetallicRoughness']! as Map)['baseColorFactor'] = [
         1, 1, 1, pic.cover, //
@@ -619,7 +631,8 @@ RealisticBodyExport exportRealisticBody(
             RPage.hair ||
             RPage.hat ||
             RPage.frame ||
-            RPage.lens => headMaterial[p]!,
+            RPage.lens ||
+            RPage.gear => headMaterial[p]!,
             RPage.skin => 0,
           },
         },
@@ -764,7 +777,12 @@ RealisticBodyExport exportRealisticBody(
       'name': a.name,
       'translation': v3(a.offset),
       if (q.w < 1 - 1e-9) 'rotation': [q.x, q.y, q.z, q.w],
-      'extras': {'attach': a.name, 'gearScale': ?a.gearScale},
+      'extras': {
+        'attach': a.name,
+        'gearScale': ?a.gearScale,
+        'mouthBelow': ?a.mouthBelow,
+        'browAbove': ?a.browAbove,
+      },
     });
     ((nodes[nodeOf[a.joint]!]['children'] ??= <int>[]) as List<int>).add(
       nodes.length - 1,
@@ -903,6 +921,11 @@ RealisticBodyExport exportRealisticBody(
               'slot': p.slot.name,
               'id': p.id,
               'label': p.label,
+              // (Under a loose sleeve or a long top: worn, but not in
+              // the file.)
+              if (p.slot == PartSlot.wrists && low.top.coversWrists ||
+                  p.slot == PartSlot.waist && !low.gear.containsKey(p.slot))
+                'covered': true,
               'colors': {
                 for (final ch in p.channels)
                   ch: _hex(low.wear.colors[ch] ?? p.own[ch]!),

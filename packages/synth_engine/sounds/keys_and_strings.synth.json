@@ -1,0 +1,52 @@
+{
+  "format": "synth-sound/1",
+  "name": "Keys and strings",
+  "voice": {"volume": -3, "drift": 0.12, "velocity": 0.55},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.9, "wiring": "three_pairs", "keys": 0.3},
+  "op1": {"level": 1, "decay": 4.5, "sustain": 0, "release": 0.35},
+  "op2": {"level": 0.54, "ratio": 1, "velocity": 0.75, "decay": 2.2, "sustain": 0.12, "release": 0.4},
+  "op3": {"level": 0.62, "ratio": 1, "cents": 4, "velocity": 0.2, "decay": 1.6, "sustain": 0, "release": 0.3},
+  "op4": {"level": 0.5, "ratio": 14, "velocity": 0.55, "decay": 0.55, "sustain": 0, "release": 0.2},
+  "op5": {"level": 0.5, "ratio": 1, "cents": -4, "decay": 6, "sustain": 0, "release": 0.4},
+  "op6": {"level": 0.46, "ratio": 3, "velocity": 0.7, "decay": 1.1, "sustain": 0, "release": 0.3},
+  "filter": {"type": "smooth_low", "cutoff": 14000, "resonance": 0, "drive": 0.12},
+  "amp": {"attack": 0.001, "decay": 9, "sustain": 0, "release": 0.4},
+  "lfo1": {"rate": 1.1, "pan": 0.35},
+  "eq": {"low": 1.5, "high": 5, "mid": 1.5, "midFreq": 1800},
+  "ensemble": {"mix": 0.25, "rate": 0.5, "depth": 0.35},
+  "room": {"mix": 0.16, "time": 1.8, "size": 0.45, "dark": 0.5},
+  "about": "An electric piano with strings that swell up behind it",
+  "layers": [
+    {
+      "name": "Strings",
+      "voice": {"volume": -9, "unison": 3, "detune": 15, "spread": 0.9, "drift": 0.55, "velocity": 0.3},
+      "osc1": {"wave": "saw", "level": 0.6},
+      "osc2": {"wave": "saw", "level": 0.5, "cents": 7},
+      "osc3": {"wave": "pulse", "level": 0.28, "semis": -12, "width": 0.42},
+      "mix": {"noise": 0.03, "colour": 0.9},
+      "filter": {"type": "ladder_low24", "cutoff": 1700, "resonance": 0.16, "drive": 0.28, "envelope": 1.9, "keys": 0.45},
+      "amp": {"attack": 1.1, "decay": 2, "sustain": 0.9, "release": 1.6},
+      "fenv": {"attack": 2.2, "decay": 5, "sustain": 0.45, "release": 3},
+      "lfo1": {"rate": 0.23, "filter": 0.22, "shape": "wander"},
+      "lfo2": {"rate": 0.41, "width": 0.16},
+      "eq": {"low": 0, "mid": -3, "midFreq": 420, "high": 5},
+      "ensemble": {"mix": 0.65, "rate": 0.45, "depth": 0.6},
+      "room": {"mix": 0.34, "time": 4.5, "size": 0.8, "dark": 0.35, "wait": 0.03}
+    }
+  ],
+  "play": [
+    {"note": "C4", "at": 0, "for": 2.3, "velocity": 0.7},
+    {"note": "E4", "at": 0, "for": 2.3, "velocity": 0.6},
+    {"note": "G4", "at": 0, "for": 2.3, "velocity": 0.6},
+    {"note": "B4", "at": 0.3, "for": 2, "velocity": 0.7},
+    {"note": "A3", "at": 2.4, "for": 2.3, "velocity": 0.7},
+    {"note": "E4", "at": 2.4, "for": 2.3, "velocity": 0.6},
+    {"note": "G4", "at": 2.4, "for": 2.3, "velocity": 0.6},
+    {"note": "C5", "at": 2.7, "for": 2, "velocity": 0.75},
+    {"note": "F3", "at": 4.8, "for": 2.6, "velocity": 0.75},
+    {"note": "C4", "at": 4.8, "for": 2.6, "velocity": 0.6},
+    {"note": "E4", "at": 4.8, "for": 2.6, "velocity": 0.6},
+    {"note": "A4", "at": 5.1, "for": 2.3, "velocity": 0.8}
+  ]
+}

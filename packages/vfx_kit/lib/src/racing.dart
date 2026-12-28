@@ -37,6 +37,7 @@
 import 'dart:math' as math;
 
 import 'effect.dart';
+import 'acting.dart';
 import 'washer.dart';
 
 /// The frame size (pixels, square) [fx] is drawn for on a car: 64 pixels
@@ -54,7 +55,9 @@ int racingFrame(VfxEffect fx) =>
 /// under a dragging edge), `impact` (where a piece tears off: debris)
 /// and `wreck` (the ground under the car's middle). `washer` is the one
 /// that is no racing seat: a windscreen washer's nozzle, or where its jet
-/// lands (`extras.gameData.wipers.washers`; Cars: Wipers).
+/// lands (`extras.gameData.wipers.washers`; Cars: Wipers); `headLamp`,
+/// where a car's tears come from (its `lampLeft` and `lampRight`; Cars:
+/// Feelings and moves).
 const racingAnchors = [
   'bonnet',
   'exhaust',
@@ -63,12 +66,14 @@ const racingAnchors = [
   'impact',
   'wreck',
   'washer',
+  'headLamp',
 ];
 
 /// The car anchor of the racing effect called [name] ([racingAnchors]).
 String racingAnchorOf(String name) {
   if (name.startsWith('car_')) return 'bonnet';
   if (name.startsWith('washer_')) return 'washer';
+  if (name.startsWith('tears_')) return 'headLamp';
   if (name.startsWith('boost_') ||
       name.startsWith('nitro_') ||
       name.startsWith('backfire_')) {
@@ -2511,4 +2516,5 @@ final racingEffects = [
   ...debrisEffects,
   ...wreckEffects,
   ...washerEffects,
+  ...actingEffects,
 ];

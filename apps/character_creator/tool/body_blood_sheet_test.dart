@@ -197,6 +197,10 @@ void main() {
               'shot_arm', 'specks', 'stab_side', 'knuckles', //
             }.contains(look))
               -0.9
+            else if (look == 'head_wound')
+              -0.5
+            else if (look == 'face')
+              0.0
             else if (look == 'cut_arm')
               0.9
             else
@@ -204,7 +208,7 @@ void main() {
             if (back) math.pi + 0.35,
           ].indexed) {
             final face = const {
-              'face', 'head_wound', 'nose', 'cut_cheek', 'cut_brow', //
+              'face', 'head_wound', 'nose', 'cut_cheek', //
               'split_lip', 'cough',
             }.contains(look);
             final img = await _shot(glb, turn, w, h, face);

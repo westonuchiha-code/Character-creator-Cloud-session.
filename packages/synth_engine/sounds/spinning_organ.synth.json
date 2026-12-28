@@ -1,0 +1,42 @@
+{
+  "format": "synth-sound/1",
+  "name": "Spinning organ",
+  "about": "An organ whose speaker spins up while you hold the keys",
+  "voice": {"volume": -11, "notes": 12, "velocity": 0},
+  "osc1": {"level": 0},
+  "fm": {"level": 0.9, "wiring": "six_tones"},
+  "op1": {"level": 0.8, "ratio": 0.5, "sustain": 1},
+  "op2": {"level": 0.9, "ratio": 1, "sustain": 1},
+  "op3": {"level": 0.7, "ratio": 1.5, "sustain": 1},
+  "op4": {"level": 0.55, "ratio": 2, "sustain": 1},
+  "op5": {"level": 0.4, "ratio": 4, "sustain": 1},
+  "op6": {"level": 0.3, "ratio": 6, "sustain": 0, "decay": 0.2},
+  "filter": {"type": "smooth_low", "cutoff": 9000, "resonance": 0},
+  "amp": {"attack": 0.004, "decay": 0.1, "sustain": 1, "release": 0.05},
+  "menv": {"attack": 2, "decay": 1, "sustain": 1, "release": 0.3},
+  "dirt": {"drive": 7, "tone": 6000},
+  "rotor": {"mix": 1, "rate": 0.9, "depth": 1},
+  "room": {"mix": 0.16, "time": 1.4, "size": 0.4},
+  "links": [
+    {"from": "menv", "to": "rotor.rate", "by": 0.5}
+  ],
+  "play": [
+    {"note": "C3", "at": 0, "for": 1.1, "velocity": 0.75},
+    {"note": "G3", "at": 0, "for": 1.1, "velocity": 0.75},
+    {"note": "C4", "at": 0, "for": 1.1, "velocity": 0.75},
+    {"note": "E4", "at": 0, "for": 1.1, "velocity": 0.75},
+    {"note": "F3", "at": 1.2, "for": 0.9, "velocity": 0.75},
+    {"note": "C4", "at": 1.2, "for": 0.9, "velocity": 0.75},
+    {"note": "F4", "at": 1.2, "for": 0.9, "velocity": 0.75},
+    {"note": "A4", "at": 1.2, "for": 0.9, "velocity": 0.75},
+    {"note": "G3", "at": 2.2, "for": 0.9, "velocity": 0.75},
+    {"note": "D4", "at": 2.2, "for": 0.9, "velocity": 0.75},
+    {"note": "G4", "at": 2.2, "for": 0.9, "velocity": 0.75},
+    {"note": "B4", "at": 2.2, "for": 0.9, "velocity": 0.75},
+    {"note": "C3", "at": 3.2, "for": 3.6, "velocity": 0.75},
+    {"note": "G3", "at": 3.2, "for": 3.6, "velocity": 0.75},
+    {"note": "C4", "at": 3.2, "for": 3.6, "velocity": 0.75},
+    {"note": "E4", "at": 3.2, "for": 3.6, "velocity": 0.75},
+    {"note": "A#4", "at": 3.2, "for": 3.6, "velocity": 0.75}
+  ]
+}

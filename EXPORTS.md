@@ -570,6 +570,53 @@ The manifest's fields, the list of sounds and the plan are in
 export) and `packages/sfx_kit/test/library_test.dart` (every WAV against the
 manifest; every `fits` name looked up in the package that exports it).
 
+## Synthesizer sounds (`.json` + WAV)
+
+Modern Synth (`apps/modern_synth`) saves to the Asset Locker:
+
+| what | where | what it is |
+|---|---|---|
+| the sound as a WAV | `Samples/` | 48 kHz, 16 bit, stereo: any engine plays it |
+| the sound itself | `Presets/<id>.json`, tag `synth sound` | a readable text file, `"format": "synth-sound/1"` |
+| the recording it uses | `Recordings/<id>.wav` | named in the sound by its path from the sound file |
+| an instrument it uses | `Recordings/<id>.wav` | the same, with the map of its notes, its maker and its licence inside (`synI` chunk, JSON); other programs see an ordinary WAV of all its notes in a row |
+
+A game only needs the WAV. To change a sound or make versions of it
+(higher, longer, other notes) without the app:
+
+    cd packages/synth_engine
+    dart run synth_engine:synth <sound.json> --notes "C3" --out <file.wav>
+
+It uses the app's own engine and prints the length, loudness, peak,
+clipping, pitch and brightness. Every control and its range is in
+`packages/synth_engine/GUIDE.md`. What moves what in a sound (touch the
+echo, a wobble the filter) is its `links` list, a sound it turns into is its
+`second` (with a recording of its own), the sounds that play along are its `layers`;
+all are heard in the WAV. Read back by
+`apps/modern_synth/test/controller_test.dart` (the saved files, opened as
+another program would, give the same WAV as the app).
+
+### Old sheet music, played by the synthesizer
+
+`packages/synth_engine/music/` holds public domain pieces as notes, and tunes
+that play them with our sounds. The recordings are ours to use; where each
+piece is from and why it is free is in its score file and in the folder's
+`README.md`.
+
+    cd packages/synth_engine
+    dart run synth_engine:score music/tunes/<name>.tune.json --out <file.wav> --parts <folder>
+
+The WAV is 44.1 kHz, stereo. `--parts` also writes each part on its own, all
+the same length: played together they are the whole (tested in
+`test/score_test.dart`), so a game can bring in the drums when a fight starts.
+How a tune loops or changes is the game's choice.
+
+The Modern Synth app makes the same files from its own screen (Menu > Old
+music, played by this instrument): the WAV, each instrument's WAV, and the
+tune as one file with its notes and sounds in it. All go to the Asset Locker,
+and the command above plays that file too. `apps/modern_synth/test/tunes_test.dart`
+saves all six and reads them back.
+
 ## Still open (the owner decides)
 
 1. **No turn on `back` and `hip_*`.** They carry the character's axes

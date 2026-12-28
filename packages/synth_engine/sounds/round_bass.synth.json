@@ -1,0 +1,23 @@
+{
+  "format": "synth-sound/1",
+  "name": "Round bass",
+  "about": "Fat and close: a snap at the front, a driven filter closing under it",
+  "voice": {"volume": -2.5, "notes": 1, "glide": 0.05, "drift": 0.25, "velocity": 0.4},
+  "osc1": {"wave": "saw", "level": 0.75},
+  "osc2": {"wave": "pulse", "level": 0.5, "cents": -8, "width": 0.36},
+  "mix": {"sub": 0.32},
+  "filter": {"type": "ladder_low24", "cutoff": 620, "resonance": 0.3, "drive": 0.6, "envelope": 3.6, "velocity": 0.6, "keys": 0.1},
+  "amp": {"attack": 0.002, "decay": 1.4, "sustain": 0.6, "release": 0.14},
+  "fenv": {"attack": 0.001, "decay": 2, "sustain": 0.16, "release": 0.2},
+  "eq": {"low": -1.5, "mid": 3, "midFreq": 900, "high": 6},
+  "ensemble": {"mix": 0.1, "rate": 0.3, "depth": 0.3},
+  "room": {"mix": 0.07, "time": 0.6, "size": 0.2},
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.5, "velocity": 0.95},
+    {"note": "E2", "at": 0.6, "for": 0.16, "velocity": 0.7},
+    {"note": "E1", "at": 0.9, "for": 0.25, "velocity": 0.8},
+    {"note": "G1", "at": 1.2, "for": 0.4, "velocity": 0.9},
+    {"note": "A1", "at": 1.55, "for": 1.2, "velocity": 1}
+  ],
+  "dirt": {"drive": 8, "tone": 9000}
+}

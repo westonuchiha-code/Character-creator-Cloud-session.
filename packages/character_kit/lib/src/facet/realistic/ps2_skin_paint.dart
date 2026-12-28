@@ -149,10 +149,11 @@ extension _SkinPaint on _Ps2Painter {
     var l = _collar(p.x.abs(), y);
     // The valley between the two, the soft light over each, the shade
     // under it.
-    final dy = (y - ch) / s;
+    // (They are on the top of the chest: `ps2BustLift`.)
+    final dy = (y - ch) / s - ps2BustLift;
     l -= 0.1 * rBell(ax, 0.013) * rBell(dy - 0.012, 0.045);
-    l += 0.06 * rBell2(ax - 0.07, dy - 0.055, 0.045, 0.035);
-    l -= 0.12 * rBell(ax - 0.073, 0.045) * rBell(dy + 0.064, 0.012);
+    l += 0.06 * rBell2(ax - 0.066, dy - 0.04, 0.045, 0.035);
+    l -= 0.12 * rBell(ax - 0.066, 0.045) * rBell(dy + 0.079, 0.012);
     // The stomach, soft: a broad light down it, the line above the navel
     // you only just see, the flanks turning away; no rows of muscle.
     final ny = hp + 0.056 * s;

@@ -110,9 +110,12 @@ class LowHeadPicture {
   final _Ps2Painter _o;
   final RPage page;
   bool get _hair => page == RPage.hair;
+  bool get _gear => page == RPage.gear;
   bool get _glass => page == RPage.frame || page == RPage.lens;
 
-  PartSlot get _slot => _hair
+  PartSlot get _slot => _gear
+      ? _o.m.gear.keys.first
+      : _hair
       ? PartSlot.hair
       : _glass
       ? PartSlot.face
@@ -128,7 +131,7 @@ class LowHeadPicture {
   }
 
   /// Whether some of it is cut away (its picture has holes).
-  bool get open => _hair && (_plain || _o.hairPaint.look!.cut > 0);
+  bool get open => _gear || _hair && (_plain || _o.hairPaint.look!.cut > 0);
   bool get _plain => _hair && _o.m.hair.shape?.plain != null;
 
   static final _made = <String, Uint8List>{};
@@ -138,7 +141,7 @@ class LowHeadPicture {
     final m = _o.m;
     final key =
         '${m.sex.name} ${m.form.hashCode} ${m.wear.paintKey} '
-        '${_slot.name} $size '
+        '${_gear ? 'gear' : _slot.name} $size '
         '${_o.look.key}${_plain ? ' ${LowHairPictures._turn}' : ''}';
     if (_made.length > 8) _made.clear();
     return _made.putIfAbsent(key, () => _paint(size));
@@ -150,6 +153,8 @@ class LowHeadPicture {
     const n = _Ps2Painter.sub * _Ps2Painter.sub;
     final all = _hair
         ? _o.m.hairSheets
+        : _gear
+        ? _o.m.allGear
         : _glass
         ? [..._o.m.glassSheets, ..._o.m.lensSheets]
         : _o.m.hatSheets;
@@ -161,7 +166,10 @@ class LowHeadPicture {
     ];
     final hit = Uint8List(size * size);
     _o.samples(size, sheets, (s, tx, ty, p) {
-      final c = _hair
+      final (_Rgb, bool)? cut = _gear ? _o.gearAt(p) : null;
+      final c = cut != null
+          ? cut.$1
+          : _hair
           ? _o.locksAt(p)
           : _glass
           ? _o.glassAt(p)
@@ -171,7 +179,7 @@ class LowHeadPicture {
       px[o] += c.$1 / n;
       px[o + 1] += c.$2 / n;
       px[o + 2] += c.$3 / n;
-      px[o + 3] += (!open || _o.lockSolid(p) ? 1 : 0) / n;
+      px[o + 3] += ((cut?.$2 ?? (!open || _o.lockSolid(p))) ? 1 : 0) / n;
     });
     final k = size / HAtlas.size;
     for (final s in sheets) {

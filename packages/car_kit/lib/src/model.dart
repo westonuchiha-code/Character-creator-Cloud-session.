@@ -1153,8 +1153,10 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     final n = p.name.split('.');
     final id =
         tyrePieceOf(p.name)?.$1 ??
-        // (What stands on a wheel: its calliper.)
-        (n.length == 3 && n[0] == 'caliper' ? '${n[1]}.${n[2]}' : null);
+        // (What stands on a wheel: its calliper, its half of an axle.)
+        (n.length == 3 && (n[0] == 'caliper' || n[0] == 'axle')
+            ? '${n[1]}.${n[2]}'
+            : null);
     return Vector3(0, -(lean.wheel[id] ?? 0), 0);
   }
 

@@ -1,0 +1,29 @@
+{
+  "format": "synth-sound/1",
+  "name": "Growl bass",
+  "about": "A bass that opens its throat on every note and snarls on the long one",
+  "voice": {"volume": -3.5, "notes": 1, "unison": 2, "detune": 9, "spread": 0.6, "glide": 0.05, "drift": 0.25, "velocity": 0.3},
+  "osc1": {"level": 0},
+  "mix": {"sub": 0.3},
+  "morph": {"level": 0.85, "wave": "growl", "place": 0.12, "menv": 0.65, "lfo": 0.3, "velocity": 0.1},
+  "fm": {"level": 0.35, "wiring": "one_stack", "depth": 1.1, "feedback": 0.5, "lfo": 0.7, "keys": 0},
+  "op1": {"level": 1},
+  "op2": {"level": 0.42, "ratio": 1},
+  "op3": {"level": 0.3, "ratio": 3, "decay": 0.5, "sustain": 0.5},
+  "filter": {"type": "ladder_low24", "cutoff": 2300, "resonance": 0.22, "drive": 0.6, "envelope": 2.1, "velocity": 0.8},
+  "amp": {"attack": 0.003, "decay": 1, "sustain": 0.9, "release": 0.12},
+  "fenv": {"attack": 0.02, "decay": 0.5, "sustain": 0.55, "release": 0.15},
+  "menv": {"attack": 0.09, "decay": 0.45, "sustain": 0.35, "release": 0.2},
+  "lfo1": {"shape": "triangle", "rate": 5.6, "fade": 0.8, "restart": "on"},
+  "lfo2": {"shape": "sine", "rate": 5.6, "fade": 0.5, "restart": "on"},
+  "dirt": {"drive": 9, "tone": 11000},
+  "eq": {"low": 1, "mid": 2.5, "midFreq": 1300, "high": 5},
+  "room": {"mix": 0.07, "time": 0.7, "size": 0.25},
+  "play": [
+    {"note": "E1", "at": 0, "for": 0.35, "velocity": 0.8},
+    {"note": "E1", "at": 0.5, "for": 0.2, "velocity": 0.9},
+    {"note": "G1", "at": 0.75, "for": 0.35, "velocity": 0.8},
+    {"note": "D1", "at": 1.25, "for": 0.35, "velocity": 1},
+    {"note": "E1", "at": 1.75, "for": 1.7, "velocity": 1}
+  ]
+}

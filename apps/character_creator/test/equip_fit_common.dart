@@ -7,7 +7,23 @@ import 'package:character_creator/src/glb_moves.dart' show facetRig;
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/rig.dart' show Character;
 import 'package:character_kit/facet.dart';
+import 'package:flutter_test/flutter_test.dart';
 import 'package:engine3d/engine3d.dart';
+
+/// Whether [row] (it starts with a base's name) is about a body at the ends
+/// of the sliders. Those are for characters nobody plays (the owner,
+/// 2026-12-28): what does not work on them is noted, not held.
+bool onExtremeBody(String row) => row.startsWith('Extreme sliders');
+
+/// Holds [rows] (what is wrong, each starting with its base's name) to be
+/// none on every regular body, and prints those of [onExtremeBody].
+void expectNoneOnRegular(List<String> rows) {
+  final noted = rows.where(onExtremeBody);
+  // ignore: avoid_print
+  if (noted.isNotEmpty) print('NOTE, extreme bodies:\n${noted.join('\n')}');
+  final held = [...rows.where((r) => !onExtremeBody(r))];
+  expect(held, isEmpty, reason: held.join('\n'));
+}
 
 /// Every body at small, its own and big size, and one with every slider
 /// at either end.

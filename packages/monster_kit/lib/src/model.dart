@@ -17,6 +17,7 @@ import 'junk_ape/build.dart';
 import 'junk_bird/build.dart';
 import 'junk_snake/build.dart';
 import 'junk_cat/build.dart';
+import 'junk_dog/build.dart';
 import 'mushroom/build.dart';
 import 'scorpion_crab/build.dart';
 import 'slime/build.dart';
@@ -84,6 +85,8 @@ class MonsterClip {
     this.rootSpeed,
     this.rootOffset,
     this.places = const {},
+    this.scales = const {},
+    this.effects = const [],
   });
   final String id, label, group;
   final double duration;
@@ -105,7 +108,24 @@ class MonsterClip {
   /// key (x, y, z): a slime's body squashing and spreading. Most kinds
   /// only turn their joints (empty).
   final Map<String, Float32List> places;
+
+  /// Joints that grow or shrink, per key (x, y, z), or one key (three
+  /// numbers) held all through the move.
+  final Map<String, Float32List> scales;
+
+  /// The effects (vfx_kit) that belong to the move.
+  final List<MonsterClipEffect> effects;
 }
+
+/// Effect [effect] played once where joint or attach point [at] is at
+/// [time] (seconds into the move), its drawing [metres] across, in place
+/// of the effect's own `billboardMetres`. It stays where it started.
+typedef MonsterClipEffect = ({
+  String effect,
+  String at,
+  double time,
+  double metres,
+});
 
 const monsterClipFps = 30;
 
@@ -200,6 +220,7 @@ MonsterModel _buildMonster(MonsterDesign d, FacetLook look) => switch (d.type) {
   'junkSnake' => buildJunkSnakeModel(d, look),
   'junkBird' => buildJunkBirdModel(d, look),
   'junkCat' => buildJunkCatModel(d, look),
+  'junkDog' => buildJunkDogModel(d, look),
   _ => buildSpiderModel(d, look),
 };
 
@@ -361,6 +382,14 @@ Future<Monster> instantiateMonster(
       for (final e in c.places.entries)
         if (nodes[e.key] != null)
           Channel(nodes[e.key]!, AnimPath.translation, c.times, e.value),
+      for (final e in c.scales.entries)
+        if (nodes[e.key] != null)
+          Channel(
+            nodes[e.key]!,
+            AnimPath.scale,
+            e.value.length == 3 ? Float32List(1) : c.times,
+            e.value,
+          ),
     ];
     clips[c.id] = AnimationClip(c.id, ch, duration: c.duration, loop: c.loop);
   }

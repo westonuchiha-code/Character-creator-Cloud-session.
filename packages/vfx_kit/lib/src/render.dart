@@ -621,6 +621,7 @@ double _coverage(SpriteShape s, double u, double v, double r, double lump) {
     case SpriteShape.hex:
     case SpriteShape.crest:
     case SpriteShape.letterZ:
+    case SpriteShape.drop:
     case SpriteShape.zap:
       final th = math.max(1.0, 0.3 * r);
       if (u.abs() > r || v.abs() > r + th * 0.5) return 0;
@@ -656,6 +657,7 @@ const _aimed = {
   SpriteShape.bigArrow,
   SpriteShape.crest,
   SpriteShape.zap,
+  SpriteShape.drop,
 };
 const _glow = {
   SpriteShape.flame,
@@ -675,6 +677,7 @@ const _facets = {
   SpriteShape.crest,
   SpriteShape.bigArrow,
   SpriteShape.zap,
+  SpriteShape.drop,
 };
 
 /// Coverage and lighting (0 dark .. 1 lit) of the shaped sprites. (dx, dy)
@@ -794,6 +797,17 @@ const _facets = {
       final rim =
           !inside(a, av + 1.2) || !inside(a - 1.2, av) || !inside(a + 1.2, av);
       return (1, rim ? 0.45 : 0.95);
+    case SpriteShape.drop:
+      // Round front at +0.8r, its tail to a point at -1.9r.
+      double wide(double u) => u >= 0
+          ? 0.8 * r * math.sqrt(math.max(0, 1 - u * u / (0.64 * r * r)))
+          : 0.8 * r * math.pow(math.max(0, 1 + u / (1.9 * r)), 0.9).toDouble();
+      final w = wide(u);
+      if (u > 0.8 * r || u < -1.9 * r || v.abs() >= math.max(w, 0.4)) {
+        return (0, 0);
+      }
+      final glint = v > 0.05 * r && v < 0.45 * r && u.abs() < 0.3 * r;
+      return (1, glint ? 1.0 : (w - v.abs() < 0.9 ? 0.85 : 0.5));
     case SpriteShape.zap:
       // u runs -r..r; a jagged line across it, pinned at both ends.
       if (u.abs() > r) return (0, 0);

@@ -136,6 +136,69 @@ void main() {
     expect(r.copyWith(blood: () => null).toJson(), isNot(contains('blood')));
   });
 
+  test('blood on a face: thin, off the eyes, at its own brows and mouth', () {
+    final c = bodyBloodCells['head']!;
+    for (final id in ['face', 'head_wound', 'nose']) {
+      final pic = img.decodePng(
+        bodyBloodPictures.firstWhere((p) => p.id == id).png,
+      )!;
+      var thin = 0, eyes = 0, all = 0;
+      for (var y = 0; y < c.h; y++) {
+        for (var x = 0; x < c.around; x++) {
+          final a = pic.getPixel(c.x + x, c.y + y).a;
+          if (a == 0) continue;
+          all++;
+          if (a < 255) thin++;
+          final u = x / c.around, v = y / c.h;
+          if ((v - bodyBloodFace.eyes).abs() < 0.045 &&
+              (u - 0.5).abs() > 0.02 &&
+              (u - 0.5).abs() < 0.095) {
+            eyes++;
+          }
+        }
+      }
+      expect(eyes, 0, reason: id);
+      expect(all, greaterThan(80), reason: id);
+      expect(thin / all, greaterThan(0.35), reason: id);
+    }
+    final files = {
+      for (final d in facetBaseDesigns) d.body: facetGlbJob((d.toJson(), 0)),
+      for (final sex in RealisticSex.values)
+        sex.name: exportRealisticBody(
+          RealisticDesign.dressed(sex: sex),
+          faces: false,
+          picture: 256,
+        ).glb,
+    };
+    for (final e in files.entries) {
+      final f = BloodFrame.of(e.value)!, face = f.attach['face']!.$2;
+      final map = BodyBloodMap(
+        f.joints,
+        headTop: f.headTop,
+        eyes: face,
+        mouth: f.mouth,
+        brows: f.brows,
+      );
+      final rows = map.lay(
+        [
+          for (final up in [f.brows!, 0.0, -f.mouth!]) ...[
+            face.$1, face.$2 + up, face.$3, //
+          ],
+        ],
+        const [0, 1, 2],
+        (_) => 'head',
+      );
+      for (final (i, want) in [
+        bodyBloodFace.brows,
+        bodyBloodFace.eyes,
+        bodyBloodFace.mouth,
+      ].indexed) {
+        final v = (rows.uvs[i * 2 + 1] * bodyBloodSize - c.y) / c.h;
+        expect(v, closeTo(want, 0.005), reason: '${e.key} $i');
+      }
+    }
+  });
+
   for (final d in facetBaseDesigns) {
     test('${d.body}: its .glb carries every blood and wears its own', () async {
       final glb = facetGlbJob((d.withBlood(worn).toJson(), 0));

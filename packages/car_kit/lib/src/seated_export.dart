@@ -378,7 +378,9 @@ Map<String, Object?>? seatGlbCharacter({
   // The character where the creator sits them, in their seated pose.
   final root = v(e['root']);
   character.node.position = Vector3(root[0], root[1], root[2]);
-  if (!car.children.contains(character.node)) car.add(character.node);
+  // (On the body where the car has its feelings: they rock with it.)
+  final on = named['act.body'] ?? car;
+  if (!on.children.contains(character.node)) on.add(character.node);
   character.animations[e['clip']]?.apply(0);
   // Their hair as it is for this seat.
   final shown = e['hairMesh'] as String?;
@@ -389,14 +391,14 @@ Map<String, Object?>? seatGlbCharacter({
   });
   // Their hat: on, or taken off and put on the empty seat.
   final hatName = 'hatOff:${character.node.name}';
-  car.children.removeWhere((n) => n.name == hatName);
+  on.children.removeWhere((n) => n.name == hatName);
   final off = e['hatOff'] as Map<String, Object?>?;
   _walk(character.node, (n) {
     if (n.name != 'mesh_hat' || n.mesh == null) return;
     n.visible = off == null;
     if (off == null) return;
     final at = v(off['at']);
-    car.add(hatOffNode(n, Vector3(at[0], at[1], at[2]), name: hatName));
+    on.add(hatOffNode(n, Vector3(at[0], at[1], at[2]), name: hatName));
   });
   return e;
 }

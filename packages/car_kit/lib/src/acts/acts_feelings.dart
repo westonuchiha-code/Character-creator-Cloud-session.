@@ -218,6 +218,12 @@ Fx _stay(
   double scale = 1.3,
 }) => Fx(fx, 0, on: on, off: Vector3(x, y, z), scale: scale, stay: true);
 
+/// Tears from both head lamps all through the act.
+List<Fx> _tears(vfx.VfxEffect fx) => [
+  for (final on in const ['lampLeft', 'lampRight'])
+    Fx(fx, 0, on: on, stay: true),
+];
+
 final _moreActs = <Act>[
   // ------------------------------------------------------ the happy ones
   _act('contentment', 1, (p, t, r) {
@@ -459,9 +465,8 @@ final _moreActs = <Act>[
     p.roll += 0.03 * _wave(t, 0.8);
     _tail(p, 0.2 * _s(t, 5).abs());
     _eyes(p, 0.35);
-    p.tears = 0.7;
     p.blush = 0.8;
-  }),
+  }, fx: _tears(vfx.tearsHeavy)),
   _act('catCheer', 8, (p, t, r) {
     _idle(p, t);
     // (Paws up in turn: one front corner, then the other.)
@@ -868,9 +873,8 @@ final _moreActs = <Act>[
     _nose(p, -1 + 0.12 * _s(t, 1));
     p.roll += 0.02;
     _eyes(p, 0.3 * _blink(t, [1.4, 3.2]) + 0.02);
-    p.tears = 0.25;
     _bubbleUp(p, 'sad', _on(t, 0.6, 3.4, 0.15));
-  }),
+  }, fx: _tears(vfx.tearsLight)),
   _act('grief', 4, (p, t, r) {
     // (Down on the ground; sobs run through it.)
     _low(p, 0.95);
@@ -879,18 +883,16 @@ final _moreActs = <Act>[
     p.front += 0.03 * g * _wave(t, 0.4).abs();
     p.roll += 0.02 * g * _wave(t, 0.2);
     _eyes(p, 0.05);
-    p.tears = 0.5;
     p.grey = 0.35;
     _bubbleUp(p, 'gloom', 1);
-  }),
+  }, fx: _tears(vfx.tearsHeavy)),
   _act('crying', 0, (p, t, r) {
     _idle(p, t);
     _nose(p, -0.6);
     p.front += 0.03 * _wave(t, 0.4).abs();
     p.roll += 0.015 * _wave(t, 0.2);
     _eyes(p, 0.25);
-    p.tears = 0.85;
-  }),
+  }, fx: _tears(vfx.tearsHeavy)),
   _act('bawling', 5, (p, t, r) {
     _idle(p, t);
     _nose(p, 0.9);
@@ -898,9 +900,7 @@ final _moreActs = <Act>[
     p.roll += 0.05 * _s(t, 6);
     _mouth(p, 0.5 + 0.15 * _s(t, 6));
     _eyes(p, 0.15);
-    p.tears = 1;
-    p.fountain = true;
-  }),
+  }, fx: _tears(vfx.tearsFountain)),
 
   // ------------------------------------------------------ worry and fear
   _act('worry', 8, (p, t, r) {
@@ -1076,9 +1076,9 @@ final _moreActs = <Act>[
       p.steer = -0.3;
       _shiver(p, t, 0.4);
       _eyes(p, 0.1, r: 0.35);
-      p.tears = 0.2;
     },
     fx: [
+      ..._tears(vfx.tearsLight),
       for (final a in [0.4, 1.4, 2.4])
         Fx(
           vfx.stunHit,
@@ -1716,11 +1716,19 @@ final _moreActs = <Act>[
       p.yaw += 0.012 * held * _wave(t, 0.1, 0.15);
       p.spinR = -2 * math.pi * 14 * held * (t - 1.5) / 2;
       _eyes(p, 1, high: g > 0.4, fogs: held > 0.5);
-      p.flameArrows = t - 1.9;
       p.tint = 0xFFFFC020;
       p.tintK = 0.12 * g + 0.14 * held * (0.5 + 0.5 * _wave(t, 0.2));
     },
     fx: [
+      // (Little arrows of fire off the flame, one after another.)
+      for (final (i, back) in const [0.8, 1.15, 0.95].indexed)
+        Fx(
+          vfx.boostArrow,
+          1.9 + i * 0.28,
+          on: 'exhaust',
+          off: Vector3(-back, 0.08, 0),
+          stay: true,
+        ),
       for (final (a, i) in const [(0.24, 0), (0.69, 1), (1.14, 1)])
         Fx(
           vfx.boostFlames[i],

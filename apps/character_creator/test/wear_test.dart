@@ -5,6 +5,8 @@ import 'package:character_creator/src/tabs.dart';
 import 'package:character_kit/facet.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'every_option_walk.dart' show printOf;
+
 void main() {
   test('every colour a part takes has a name', () {
     for (final slot in PartSlot.values) {
@@ -101,10 +103,14 @@ void main() {
       expect(d.top, start.top);
       expect(d.accessories[PartSlot.head], 'hat_bucket_soft');
       slots.addAll(d.accessories.keys);
-      if (!takesHairJewels(d)) {
-        expect(d.accessories[PartSlot.locks], isNull);
-      }
+      expect(d.accessories[PartSlot.locks], isNull);
     }
+    // (On hair that takes them, hair jewels come up too.)
+    final locs = start.copyWith(hair: 'locsLong');
+    expect([
+      for (var seed = 1; seed <= 30; seed++)
+        ?shuffle(locs, Shuffle.jewels, seed).accessories[PartSlot.locks],
+    ], isNotEmpty);
     expect(
       slots,
       containsAll([PartSlot.ears, PartSlot.wrists, PartSlot.hands]),
@@ -114,8 +120,38 @@ void main() {
   test('no hair style has trim colours of its own: its bows, clips and '
       'bands are accessories now', () {
     final hairs = FacetParts.inSlot(PartSlot.hair);
-    bool takes(FacetPart h) => takesHairJewels(junoDesign.copyWith(hair: h.id));
-    expect(hairs.where(takes), isEmpty);
+    expect(
+      hairs.where((h) => h.channels.contains(ColorChannel.jewel)),
+      isEmpty,
+    );
+  });
+
+  test('locs, box braids and twists take hair jewels, and every one is in '
+      'the exported file', () {
+    final takes = [
+      for (final h in FacetParts.inSlot(PartSlot.hair))
+        if (takesHairJewels(junoDesign.copyWith(hair: h.id))) h.id,
+    ];
+    expect(takes, [
+      'locsLong',
+      'locsShort',
+      'locsGoddess',
+      'locsHighTop',
+      'boxBraids',
+      'twistsFade',
+      'twistsSpiky',
+    ]);
+    int file(CharacterDesign d) =>
+        printOf(exportFacetGlb(FacetModel.build(d.toSpec())));
+    for (final id in takes) {
+      final bare = repair(junoDesign.copyWith(hair: id));
+      final seen = {file(bare)};
+      for (final j in FacetParts.inSlot(PartSlot.locks)) {
+        final d = wearing(bare, PartSlot.locks, j.id);
+        expect(d.validate(), isEmpty, reason: '${j.id} on $id');
+        expect(seen.add(file(d)), isTrue, reason: '${j.id} on $id');
+      }
+    }
   });
 
   test('the Extras and Jewels categories are in the bar, once', () {

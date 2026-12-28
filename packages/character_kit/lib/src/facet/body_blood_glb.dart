@@ -221,9 +221,18 @@ class _Glb {
 /// every character has), the top of its head, and its attach points
 /// (each its joint and its place): what a mesh is laid out by.
 class BloodFrame {
-  const BloodFrame(this.joints, {this.headTop, this.attach = const {}});
+  const BloodFrame(
+    this.joints, {
+    this.headTop,
+    this.mouth,
+    this.brows,
+    this.attach = const {},
+  });
   final Map<String, BodyPoint> joints;
   final BodyPoint? headTop;
+
+  /// How far under its `face` point the mouth is, and over it the brows.
+  final double? mouth, brows;
   final Map<String, (String joint, BodyPoint at)> attach;
 
   /// A character's .glb's (null: no such skeleton in it).
@@ -248,12 +257,19 @@ class BloodFrame {
     }
     if (rest.length < 17) return null;
     final attach = <String, (String, BodyPoint)>{};
+    double? mouth, brows;
     for (final n in nodes) {
       final joint = rest[n['name']];
       if (joint == null) continue;
       for (final c in ((n['children'] as List?) ?? const []).cast<int>()) {
         final point = (nodes[c]['extras'] as Map?)?['attach'];
         if (point is! String) continue;
+        if ((nodes[c]['extras']! as Map)['mouthBelow'] case final num m) {
+          mouth = m.toDouble();
+        }
+        if ((nodes[c]['extras']! as Map)['browAbove'] case final num m) {
+          brows = m.toDouble();
+        }
         final t = ((nodes[c]['translation'] as List?) ?? const [0, 0, 0])
             .cast<num>();
         attach[point] = (
@@ -262,7 +278,13 @@ class BloodFrame {
         );
       }
     }
-    return BloodFrame(rest, headTop: attach['head_top']?.$2, attach: attach);
+    return BloodFrame(
+      rest,
+      headTop: attach['head_top']?.$2,
+      mouth: mouth,
+      brows: brows,
+      attach: attach,
+    );
   }
 }
 
@@ -314,7 +336,13 @@ Uint8List withBodyBlood(
     return at == null ? 'hips' : nameOf(at);
   }
 
-  final map = BodyBloodMap(on.joints, headTop: on.headTop);
+  final map = BodyBloodMap(
+    on.joints,
+    headTop: on.headTop,
+    eyes: on.attach['face']?.$2,
+    mouth: on.mouth,
+    brows: on.brows,
+  );
 
   final uses = <int, int>{};
   for (final m in g.list('meshes')) {

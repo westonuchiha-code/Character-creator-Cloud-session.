@@ -1,0 +1,180 @@
+// The synthesizer without the app: a sound file in, a WAV out.
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:synth_engine/synth_engine.dart';
+
+const _help = '''
+dart run synth_engine:synth <sound.json> [more.json ...] [options]
+  --out FILE|FOLDER    where the WAV goes (default: beside the sound file)
+  --notes "C3 E3@0.5:2:0.9"  note, @start s, :length s, :velocity (0 to 1)
+  --set filter.cutoff=900    change a control (as often as you like)
+  --link "velocity>echo.mix=0.4"  let something move a control (also
+                       "lfo1*wheel>filter.cutoff=0.3": as far as the wheel lets it)
+  --second FILE.json   another sound it turns into; how far: --set
+                       blend.place=0.5, or --link "wheel>blend.place=1"
+  --layer FILE.json    another sound that plays along; up to three
+  --recording FILE     use this WAV as its recording
+  --bits 24            24 bit instead of 16
+dart run synth_engine:synth --measure <file.wav>   measure any WAV
+Prints one line of JSON for each file: length, loudness, peak, clipping,
+pitch, brightness. Leaves with an error if a sound file has a mistake.''';
+
+void main(List<String> args) {
+  final files = <String>[], change = <String, String>{};
+  final links = <Map<String, Object?>>[];
+  String? out, notes, recording, second;
+  final layers = <String>[];
+  var bits = 16, measure = false;
+  for (var i = 0; i < args.length; i++) {
+    String next() =>
+        ++i < args.length ? args[i] : _stop('${args[i - 1]} what?');
+    switch (args[i]) {
+      case '--help' || '-h':
+        stdout.writeln(_help);
+        return;
+      case '--out':
+        out = next();
+      case '--notes':
+        notes = next();
+      case '--second':
+        second = next();
+      case '--layer':
+        layers.add(next());
+      case '--recording':
+        recording = next();
+      case '--bits':
+        bits = next() == '24' ? 24 : 16;
+      case '--measure':
+        measure = true;
+      case '--set':
+        final kv = next().split('=');
+        if (kv.length != 2) _stop('--set control=value');
+        change[kv[0]] = kv[1];
+      case '--link':
+        final m = RegExp(r'^(\w+)(?:\*(\w+))?>([\w.]+)=(-?[\d.]+)$')
+            .firstMatch(next());
+        if (m == null) _stop('--link "from>control=amount"');
+        links.add({
+          'from': m[1],
+          'to': m[3],
+          'by': num.tryParse(m[4]!) ?? _stop('--link: ${m[4]} is no number'),
+          'through': ?m[2],
+        });
+      default:
+        if (args[i].startsWith('--')) _stop('no option ${args[i]}\n$_help');
+        files.add(args[i]);
+    }
+  }
+  if (files.isEmpty) _stop(_help);
+  try {
+    for (final f in files) {
+      final file = File(f);
+      if (!file.existsSync()) _stop('no file $f');
+      if (measure) {
+        final r = Report.of(readWav(file.readAsBytesSync()));
+        stdout.writeln(jsonEncode({'file': f, ...r.toJson()}));
+        continue;
+      }
+      final j = jsonDecode(file.readAsStringSync()) as Map<String, Object?>;
+      for (final e in change.entries) {
+        final p = paramById[e.key] ?? _stop('no control ${e.key}');
+        final part = (j[p.section] ??= <String, Object?>{}) as Map;
+        part[p.name] = p.choices != null
+            ? e.value
+            : num.tryParse(e.value) ??
+                  _stop('${e.key}: ${e.value} is no number');
+      }
+      if (links.isNotEmpty) j['links'] = [...?j['links'] as List?, ...links];
+      if (second != null) j['second'] = _part(second)..remove('second');
+      if (layers.isNotEmpty) {
+        j['layers'] = [
+          ...j['layers'] as List? ?? const [],
+          for (final l in layers) _part(l),
+        ];
+      }
+      final p = Patch.fromText(jsonEncode(j));
+      final own = recording;
+      final sounds = [
+        for (final (i, l) in p.sounds.indexed)
+          (
+            i == 0 && own != null
+                ? readWav(File(own).readAsBytesSync())
+                : _wav(f, file, l),
+            _wav(f, file, l.second),
+          ),
+      ];
+      final a = render(
+        p,
+        second: sounds.first.$2,
+        layers: sounds.sublist(1),
+        recording: sounds.first.$1,
+        notes: notes == null ? null : _notes(notes),
+      );
+      final base = file.uri.pathSegments.last.replaceFirst(
+        RegExp(r'(\.synth)?\.json$'),
+        '',
+      );
+      final to = out == null
+          ? '${file.parent.path}/$base.wav'
+          : out.endsWith('.wav')
+          ? out
+          : '$out/$base.wav';
+      File(to)
+        ..parent.createSync(recursive: true)
+        ..writeAsBytesSync(writeWav(a, bits: bits));
+      stdout.writeln(jsonEncode({'file': to, ...Report.of(a).toJson()}));
+    }
+  } on FormatException catch (e) {
+    _stop(e.message);
+  }
+}
+
+/// A sound file to go inside another one.
+Map<Object?, Object?> _part(String name) {
+  if (!File(name).existsSync()) _stop('no file $name');
+  final o = jsonDecode(File(name).readAsStringSync()) as Map;
+  for (final x in [o, o['second'], ...o['layers'] as List? ?? const []]) {
+    if (x is Map && x['recording'] is String) {
+      x['recording'] = _beside(File(name).absolute, x['recording'] as String);
+    }
+  }
+  if (o['layers'] != null) {
+    stderr.writeln('$name has layers of its own: only its first sound is used');
+  }
+  return o
+    ..remove('format')
+    ..remove('play')
+    ..remove('layers');
+}
+
+Audio? _wav(String name, File file, Patch? p) {
+  if (p?.recording == null) return null;
+  final w = File(_beside(file, p!.recording!));
+  if (!w.existsSync()) _stop('$name: the recording ${w.path} is not there');
+  return readWav(w.readAsBytesSync());
+}
+
+/// A recording's file, named by its path from the sound file.
+String _beside(File sound, String recording) =>
+    File(recording).isAbsolute ? recording : '${sound.parent.path}/$recording';
+
+List<PlayedNote> _notes(String s) => [
+  for (final n in s.trim().split(RegExp(r'\s+')))
+    () {
+      final m = RegExp(r'^([^@:]+)(?:@([\d.]+))?(?::([\d.]+))?(?::([\d.]+))?$')
+          .firstMatch(n);
+      if (m == null) throw FormatException('"$n" is not a note to play');
+      return PlayedNote(
+        parseNote(num.tryParse(m[1]!) ?? m[1]),
+        double.parse(m[2] ?? '0'),
+        double.parse(m[3] ?? '1'),
+        double.parse(m[4] ?? '0.8'),
+      );
+    }(),
+];
+
+Never _stop(String s) {
+  stderr.writeln(s);
+  exit(2);
+}

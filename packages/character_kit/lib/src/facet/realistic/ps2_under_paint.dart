@@ -28,6 +28,7 @@ class LowUnder {
     this.sides = false,
     this.fly = false,
     this.bow = false,
+    this.curved = false,
   });
   final LowStuff stuff;
 
@@ -47,9 +48,13 @@ class LowUnder {
 
   /// Lace at the sides; the seams of a fly; a small bow.
   final bool sides, fly, bow;
+
+  /// Its waist's dip in front is one gentle curve, not a point, and its
+  /// edges are laid soft on the skin.
+  final bool curved;
 }
 
-enum LowCup { plunge, full, demi, triangle, scoop, racer }
+enum LowCup { plunge, full, demi, triangle, scoop, racer, tshirt }
 
 class LowBra {
   const LowBra(
@@ -95,6 +100,7 @@ class LowBra {
       0, 0.014, 0.04, 0.02, 0.068, 0.044, 0.08, 0.064, 0.1, 0.062, //
       0.13, 0.03, 0.16, 0.008,
     ],
+    LowCup.tshirt => _tshirtTop,
     LowCup.racer => const [
       0, 0.03, 0.035, 0.036, 0.058, 0.066, 0.066, 0.09, 0.1, 0.09, //
       0.125, 0.045, 0.16, 0.015,
@@ -102,7 +108,60 @@ class LowBra {
   };
 }
 
+// A T-shirt bra's upper edge: from the bridge low in the middle up and out
+// to the strap, down to the thin band at the side.
+const _tshirtTop = [
+  0.0, -0.036, 0.007, -0.034, 0.055, 0.008, 0.1, 0.046, 0.11, 0.04, //
+  0.128, 0.002, 0.14, -0.02, 0.16, -0.024,
+];
+
 extension _UnderPaint on _Ps2Painter {
+  // A T-shirt bra: two smooth cups, each round under and rising to a
+  // small bridge between them, a thin band round the sides and the back,
+  // thin straps. The ribs are bare between and under the cups.
+  (_Rgb?, double) _tshirtBraAt(LowBra w, _At p, double l) {
+    final cloth = own(PartSlot.bra, ColorChannel.bra);
+    // (On her the cups are where her chest is: `ps2BustLift`.)
+    final ch = f.chestY + (f.female ? ps2BustLift * s : 0), sh = f.shoulderY;
+    final ax = p.x.abs(), q = ax / s;
+    final front = p.nz > 0;
+    final over = 0.092 * s;
+    final foot = front ? (0.1 * s, ch + 0.046 * s) : (0.07 * s, ch - 0.026 * s);
+    final ds = p.y > sh + 0.012
+        ? (ax - over).abs()
+        : _seg(ax, p.y, foot.$1, foot.$2, over, sh + 0.012);
+    final strap = w.strap / 2 * s - ds;
+    final strapOn = strap > 0 && p.y > foot.$2 - 0.004;
+    final ex = (q - 0.063) / 0.058;
+    final top = ch + (front ? rTab(_tshirtTop, q) : -0.024) * s;
+    final low =
+        ch + (front ? math.min(-0.05, -0.08 + 0.03 * ex * ex) : -0.05) * s;
+    final slope = front
+        ? (rTab(_tshirtTop, q + 0.003) - rTab(_tshirtTop, q)) / 0.003
+        : 0.0;
+    final down = (top - p.y) / math.sqrt(1 + slope * slope);
+    final up = p.y - low;
+    final body = down > 0 && up > 0;
+    if (!body && !strapOn) {
+      return (null, math.min(math.max(-down, -up).abs(), -strap));
+    }
+    if (!body) return (_mul(cloth, l + 0.04), strap);
+    if (front) {
+      final ey = (p.y - ch + 0.018 * s) / (0.06 * s);
+      final cup = rSmooth(1.25, 0.9, ex.abs());
+      // Lit on its upper outer part, turning darker round under; the
+      // bridge and the band flat and a little in shade.
+      l += 0.1 * cup * rBell2(ex - 0.25, ey - 0.35, 0.7, 0.6);
+      l -= 0.3 * cup * rSmooth(-0.05, -1.0, ey);
+      l -= 0.1 * cup * rSmooth(-0.3, -0.95, ex);
+      l -= 0.06 * (1 - cup);
+    } else {
+      l += _Ps2Painter.crease((ax - 0.012).abs(), 0.0025, 0.1);
+    }
+    // (How far inside its edge: the edge is laid soft on the skin.)
+    return (_stuff(w.stuff, p, cloth, cloth, cloth, l), math.min(down, up));
+  }
+
   _Rgb _stuff(LowStuff w, _At p, _Rgb cloth, _Rgb trim, _Rgb print, double l) {
     // (On the trunk the two sides are not each other's mirror.)
     final u =
@@ -271,7 +330,8 @@ extension _UnderPaint on _Ps2Painter {
   }
 
   // The pair [w] there, or null where the skin is bare; [l] the light.
-  // Second: how close outside its edge, for its shade on the skin.
+  // Second: how close outside its edge, for its shade on the skin; on it,
+  // how far inside.
   (_Rgb?, double) _pair(LowUnder w, _At p, double l) {
     final cloth = own(PartSlot.underpants, ColorChannel.underpants);
     final has = m.wear.at(PartSlot.underpants)!.own;
@@ -291,9 +351,15 @@ extension _UnderPaint on _Ps2Painter {
         f.hipsY +
         w.high * s +
         0.006 * (1 - fore) -
-        w.dip * s * fore * math.pow(1 - (ax / half).clamp(0.0, 1.0), 1.3);
+        w.dip *
+            s *
+            fore *
+            (w.curved
+                ? 1 - math.pow((ax / half).clamp(0.0, 1.0), 2.0)
+                : math.pow(1 - (ax / half).clamp(0.0, 1.0), 1.3));
     final down = top - p.y - _scallop(w.waist, u);
     if (up < 0 || down < 0) return (null, math.max(-up, -down));
+    final inside = math.min(up, down);
 
     // Seams and the folds of cloth pulled round a body.
     final yc = f.crotchY - 0.014;
@@ -334,33 +400,43 @@ extension _UnderPaint on _Ps2Painter {
     if (w.bow && fore > 0.5) {
       final x = ax / 0.013, y = (down - 0.012) / 0.0075;
       if (x < 1 && y.abs() < 0.3 + 0.7 * x) {
-        return (_mul(_mix(trim, (1, 1, 1), 0.18), 0.75 + 0.3 * x), 0);
+        return (_mul(_mix(trim, (1, 1, 1), 0.18), 0.75 + 0.3 * x), inside);
       }
     }
     if (down < w.band) {
       final edge = math.min(down, w.band - down);
       final rib = 0.04 * math.sin(down * 2 * math.pi / 0.009);
-      return (_mul(trim, l * (0.98 + rib) - (edge < 0.003 ? 0.1 : 0)), 0);
+      return (_mul(trim, l * (0.98 + rib) - (edge < 0.003 ? 0.1 : 0)), inside);
     }
     final a = _edging(w.waist, down, u, cloth, trim, l);
-    if (a != null) return (a, 0);
+    if (a != null) return (a, inside);
     l -= 0.1 * under * rSmooth(0.02 * s, -0.012 * s, p.y - yc);
     final b = _edging(w.edge, up + 0.02 * under, u, cloth, trim, l);
-    if (b != null) return (b, 0);
+    if (b != null) return (b, inside);
     if (w.sides && ax > 0.066 * s && fore > 0.4) {
       final seam = rSmooth(0.004, 0.0, ax - 0.066 * s);
-      return (_mul(_lace(u, p.y, trim), 0.08 + 0.93 * l - 0.16 * seam), 0);
+      return (_mul(_lace(u, p.y, trim), 0.08 + 0.93 * l - 0.16 * seam), inside);
     }
-    return (_stuff(w.stuff, p, cloth, trim, print, l), 0);
+    return (_stuff(w.stuff, p, cloth, trim, print, l), inside);
   }
 
   // Skin or the pair on it.
   _Rgb _wearing(LowUnder w, _At p, double l) {
-    final (c, off) = _pair(w, p, l);
-    return c ??
-        skinLit(
-          l + skinOver(p) - _skinMarks(p) - 0.13 * rSmooth(0.007, 0.0, off),
-        );
+    // (No cloth is darker than her skin beside it is ever painted, and
+    // between the legs, facing down, it is only in a soft shade: the seat's
+    // deep shades add up there to a black patch under a raised thigh.)
+    final (c, off) = _pair(
+      w,
+      p,
+      f.female ? math.max(l, 0.55 + 0.21 * rSmooth(-0.2, -0.7, p.ny)) : l,
+    );
+    _Rgb skin(double off) => skinLit(
+      l + skinOver(p) - _skinMarks(p) - 0.13 * rSmooth(0.007, 0.0, off),
+    );
+    if (c == null) return skin(off);
+    // (Its edge soft on the skin, not a stair of the picture's squares.)
+    final t = w.curved ? rSmooth(0.0, 0.0045, off) : 1.0;
+    return t < 1 ? _mix(skin(0), c, t) : c;
   }
 
   _Rgb underHips(LowUnder w, _At p) => _wearing(w, p, bareLight(p));
@@ -482,16 +558,34 @@ extension _UnderPaint on _Ps2Painter {
       return _mix(skin, _mul(skin, 0.74), 0.7 * rSmooth(0.0095, 0.005, d));
     }
     final (c, off) = _braAt(bra, p, l);
-    if (c == null) l -= 0.12 * rSmooth(0.007, 0.0, off);
+    if (c == null) {
+      // (The shade it throws on the skin; in cups, the short soft line
+      // between the two above the bridge.)
+      final cups = bra.cup == LowCup.tshirt;
+      l -= (cups ? 0.16 : 0.12) * rSmooth(cups ? 0.011 : 0.007, 0.0, off);
+      if (cups && p.nz > 0) {
+        l -=
+            0.07 *
+            rBell(p.x, 0.008 * s) *
+            rSmooth(0.012, -0.012, (p.y - f.chestY) / s - ps2BustLift) *
+            rSmooth(-0.045, -0.03, (p.y - f.chestY) / s - ps2BustLift);
+      }
+    } else if (bra.cup == LowCup.tshirt) {
+      // (Its edge soft on the skin, not a stair of the picture's squares.)
+      final t = rSmooth(0.0, 0.0045, off);
+      if (t < 1) return _mix(skinLit(l - 0.16 + bare), c, t);
+    }
     return c ?? skinLit(l + bare);
   }
 
   (_Rgb?, double) _braAt(LowBra w, _At p, double l) {
+    if (w.cup == LowCup.tshirt) return _tshirtBraAt(w, p, l);
     final cloth = own(PartSlot.bra, ColorChannel.bra);
     final has = m.wear.at(PartSlot.bra)!.own;
     _Rgb or(String ch) => has.containsKey(ch) ? own(PartSlot.bra, ch) : cloth;
     final trim = or(ColorChannel.braTrim), print = or(ColorChannel.braPrint);
-    final ch = f.chestY, sh = f.shoulderY;
+    // (On her the cups are where her chest is: `ps2BustLift`.)
+    final ch = f.chestY + (f.female ? ps2BustLift * s : 0), sh = f.shoulderY;
     final ax = p.x.abs(), q = ax / s, u = _TrouserPaint._across(p);
     final front = p.nz > 0;
     final racer = w.cup == LowCup.racer;
