@@ -33,9 +33,10 @@ import 'moves/moves_emotion.dart'
         photoTwin,
         photoWall;
 import 'moves/moves_energy.dart' show energyUse;
-import 'moves/moves_goofy.dart' show goofyFists;
+import 'moves/fists.dart';
 import 'moves/moves_everyday.dart'
     show everydayAll, everydayExtras, everydayHandShapes;
+import 'moves/moves_kicks.dart' show kickEvents;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
@@ -89,6 +90,18 @@ final Map<String, ClipUse> gameClips = {
   'swordCut': _b('attack'),
   'punch': _b('attack'),
   'kick': _b('attack'),
+  // (moves_kicks.dart)
+  'kickSnap': _b('attack'),
+  'kickFront': _b('attack'),
+  'kickHighRound': _b('attack'),
+  'kickSpinBack': _b('attack'),
+  'kickSpinHigh': _b('attack'),
+  'kickSideDouble': _b('attack'),
+  'kickLowFlurry': _b('attack'),
+  'kickJump': _b('attack'),
+  'kickKungFu': _b('attack'),
+  'kickHandstand': _b('attack'),
+  'kickPunt': _b('attack'),
   'castMagic': _b('magic'),
   'defendMagic': _b('magic'),
   'heal': _b('magic'),
@@ -162,6 +175,36 @@ final Map<String, ClipUse> gameClips = {
   'walkPunch': _f('locomotion'),
   'walkBouncy': _f('locomotion'),
   'walkFling': _f('locomotion'),
+  // ---- falls (moves_falls.dart)
+  'fallBackSplash': _f('fall'),
+  'fallKneesHands': _f('fall'),
+  'fallBuckle': _f('fall'),
+  'fallDiveOver': _f('fall'),
+  'fallCurlUp': _f('fall'),
+  'fallWornOut': _f('fall'),
+  'fallTripReach': _f('fall'),
+  'fallBellySlide': _f('fall'),
+  'fallFaceFirst': _f('fall'),
+  'fallSlipGetUp': _f('fall'),
+  'fallSlipFeetUp': _f('fall'),
+  'fallCollapse': _f('fall'),
+  'fallDespair': _f('fall'),
+  'fallThrownBack': _f('fall'),
+  'offBalance': _f('fall'),
+  'skyDive': _f('fall'),
+  // ---- celebration jumps (moves_cheers.dart)
+  'cheerWideJump': _f('cheer'),
+  'cheerWaveHop': _f('cheer'),
+  'cheerClaspHop': _f('cheer'),
+  'cheerHeelJump': _f('cheer'),
+  'cheerFists': _f('cheer'),
+  'cheerOneArm': _f('cheer'),
+  'cheerFloatHop': _f('cheer'),
+  'cheerFlip': _f('cheer'),
+  'cheerPrance': _f('cheer'),
+  'cheerBunnyHop': _f('cheer'),
+  'cheerBigLeap': _f('cheer'),
+  'cheerTwirl': _f('cheer'),
   // (with a walking stick in the hand only: moves_stick.dart)
   'stickLean': _f('idle'),
   'stickWalk': _f('locomotion'),
@@ -522,6 +565,7 @@ FacetClip bakeGlbClip(
       energy?.events ??
       paint?.events ??
       vapeEvents(m.id) ??
+      kickEvents(id) ??
       limitEvents(id, loadout ?? loadoutOf(sword: sword, shield: shield));
   // How it fits this body (EXPORTS.md, Fit markers: `fitMarkers.moves`):
   // measured on the stage's own skins, against the base bodies.
@@ -760,7 +804,7 @@ Map<String, String> clipHands(String id, Map<String, String> hands) => {
     e.key: switch (HandShape.named(e.value)) {
       // (a walk with its fists closed)
       HandShape.open ||
-      HandShape.relaxed when goofyFists.contains(id) => HandShape.fist.name,
+      HandShape.relaxed when fistMoves.contains(id) => HandShape.fist.name,
       final shape => shape.name,
     },
   for (final p in clipProps(id) ?? const <Map<String, Object?>>[])

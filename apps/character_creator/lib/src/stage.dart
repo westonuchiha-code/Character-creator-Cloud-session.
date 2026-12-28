@@ -21,7 +21,7 @@ import 'mood_preview.dart';
 import 'moves/gear_moves.dart';
 import 'moves/gear_state.dart';
 import 'moves/moves.dart';
-import 'moves/moves_goofy.dart' show goofyFists;
+import 'moves/fists.dart';
 import 'moves/potion_prop.dart';
 import 'moves/rig.dart';
 import 'pad_core.dart';
@@ -684,7 +684,7 @@ class CharacterStageState extends State<CharacterStage>
       potionMoves.contains(base.id) || potionLeftMoves.contains(base.id),
       left: potionLeftMoves.contains(base.id),
     );
-    _closeHands(goofyFists.contains(base.id));
+    _closeHands(fistMoves.contains(base.id));
     final m = _stowed ? base : _withGear(base);
     final clip = buildClip(m, rig);
     final anim = _anim ?? (_anim = Animator({}));

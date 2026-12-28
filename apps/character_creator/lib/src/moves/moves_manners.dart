@@ -51,6 +51,8 @@ const floorHands = <String, List<(double, double)>>{
 /// under the shoulders and stay there.
 const fallOnHands = <String, List<(double, double)>>{
   'sadKneel': [(6.4, 0), (7.3, 1), (60, 1)],
+  'fallKneesHands': [(0.7, 0), (0.95, 1), (60, 1)],
+  'fallBuckle': [(1.05, 0), (1.35, 1), (60, 1)],
 };
 
 /// When the hands rest on the thighs in seiza (palms down, fingers

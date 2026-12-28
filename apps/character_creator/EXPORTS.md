@@ -942,6 +942,7 @@ The game set (`glb_moves.dart`, `gameClips`), by scene and group:
 | battle | down | `ko`, `koLying`, `dead`, `revive` |
 | battle | flee | `flee` (turning tail), `fleeRun` (loop: running away) |
 | field | idle | `selectIdle`, `idle`, `idleLong`, `fidget`, `elderIdle` (older: stooped, loop) |
+| field | cheer | the celebration jumps: `cheerWideJump`, `cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`, `cheerOneArm`, `cheerFloatHop`, `cheerFlip`, `cheerPrance`, `cheerBunnyHop`, `cheerBigLeap`, `cheerTwirl` |
 | field | locomotion | `walk`, `run`, `elderWalk` (older: slow and stooped), `walkLoose`, `walkHeadBack`, `walkStomp`, `walkCool`, `walkPunch`, `walkBouncy`, `walkFling` (goofy walks), `walkBack`, `runStop` (skid), `push`, `pull` (a block), `strafeLeft`, `strafeRight`, `ladderClimb`, `ladderClimbTop`, `ropeClimb`, `wallClimb` |
 | field | turn | `turnLeft`, `turnRight`, `turnAround` (on the spot) |
 | field | jump | `jump` (the small hop), `jumpBig`, `jumpBigForward`, `joyHop`, `jumpBack` (startled, "!"), `fall` (loop), `land` |
@@ -1080,6 +1081,26 @@ steps, arms pumping) and `walkFling` (long steps, the arms flung about).
 `walkPunch` and `walkBouncy` are posed for closed fists (the clip's
 `hands`: `L` and `R` `fist`). They are for empty hands: a character with a
 weapon puts it away (`gear`). Test: `test/goofy_walks_test.dart`.
+
+**Celebration jumps** (`moves/moves_cheers.dart`, scene `field`, group
+`cheer`). Twelve, in every character's file: `cheerWideJump`,
+`cheerWaveHop`, `cheerClaspHop`, `cheerHeelJump`, `cheerFists`,
+`cheerOneArm`, `cheerFloatHop`, `cheerPrance`, `cheerBunnyHop` and
+`cheerTwirl` loop; `cheerFlip` (a front flip) and `cheerBigLeap` play once,
+standing at both ends. `cheerPrance` and `cheerTwirl` go once round and end
+facing as they began. All stay on the spot (the flip lands about 0.3 m
+ahead inside the clip). `hands` says which are posed for fists.
+
+**Short dances** (`moves/moves_short_dances.dart`, scene `dance`, in the
+all-moves file). Thirteen loops of a step or two (`shortKickSpin`,
+`shortLeanBack`, `shortHipsLow`, `shortHipSway`, `shortWideRock`,
+`shortSpinDrop`, `shortKissKick`, `shortElbowFrame`, `shortHipHitch`,
+`shortLeanStep`, `shortKneeTurn`, `shortDropBounce`, `shortCrossKick`),
+1.6 to 4 seconds, to play alone or one after another.
+
+Both are written by where the feet stand (`moves/moves_planted.dart`), so a
+standing foot keeps its spot on every body. Test:
+`test/planted_moves_test.dart`.
 
 **Walking stick** (`moves/moves_stick.dart`). A character exported
 **with a walking stick in its right hand** (Weapon Creator, type

@@ -20,7 +20,11 @@ import 'moves/moves_energy.dart' show energyUse;
 import 'moves/moves_everyday.dart' show everydayGroups, everydayIds;
 import 'moves/moves_dance.dart';
 import 'moves/moves_elder.dart' show elderIds;
+import 'moves/moves_cheers.dart' show cheerIds;
+import 'moves/moves_falls.dart' show tumbleIds;
 import 'moves/moves_goofy.dart' show goofyIds;
+import 'moves/moves_kicks.dart' show kickIds;
+import 'moves/moves_short_dances.dart' show shortDanceIds;
 import 'moves/moves_stick.dart' show stickMoveIds;
 import 'moves/moves_emotion.dart'
     show emotionGroups, emotionMoveIds, moodOfMove, photoPoseIds, photoPoses;
@@ -249,6 +253,10 @@ List<(String, List<Move>)> get moveGroups {
               !mannerIds.contains(m.id) &&
               !elderIds.contains(m.id) &&
               !goofyIds.contains(m.id) &&
+              !shortDanceIds.contains(m.id) &&
+              !cheerIds.contains(m.id) &&
+              !tumbleIds.contains(m.id) &&
+              !kickIds.contains(m.id) &&
               !stickMoveIds.contains(m.id) &&
               !emotions.contains(m.id) &&
               !photoPoseIds.contains(m.id) &&
@@ -271,6 +279,14 @@ List<(String, List<Move>)> get moveGroups {
     ('Japanese manners', these(mannerIds)),
     // Older people (moves_elder.dart): a stooped stand and a slow walk.
     ('Older people', these(elderIds)),
+    // Little loops of a step or two (moves_short_dances.dart).
+    ('Short dances', these(shortDanceIds)),
+    // Jumps for joy (moves_cheers.dart).
+    ('Celebration jumps', these(cheerIds)),
+    // Kicks (moves_kicks.dart).
+    ('Kicks', these(kickIds)),
+    // Falling down and being off balance (moves_falls.dart).
+    ('Falls', these(tumbleIds)),
     // Silly ways to walk (moves_goofy.dart).
     ('Goofy walks', these(goofyIds)),
     // With a walking stick held (moves_stick.dart).

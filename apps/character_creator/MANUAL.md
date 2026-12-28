@@ -645,6 +645,8 @@ character: they only change how it is shown.*
   (bar and rest, work, shops, with
   things), Japanese manners, Older people (a stooped
   stand and a slow, short-stepped walk: any character can play them),
+  Short dances (thirteen little loops), Celebration jumps (twelve, from
+  small happy hops to a front flip),
   Goofy walks (seven silly ways to walk: long and loose, head back, big
   lunges, too cool, high knees and punches, bouncy, flinging the arms),
   the JRPG battle

@@ -23,6 +23,10 @@ import 'moves_energy.dart';
 import 'moves_everyday.dart';
 import 'moves_elder.dart';
 import 'moves_gait.dart';
+import 'moves_cheers.dart' show cheerIds, cheers;
+import 'moves_falls.dart' show tumbles;
+import 'moves_kicks.dart' show kickIds, kicks;
+import 'moves_short_dances.dart' show shortDanceIds, shortDances;
 import 'moves_goofy.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
@@ -1857,6 +1861,10 @@ final moves = <Move>[
   ...everydayMoves,
   ...elderMoves,
   ...goofyMoves,
+  ...shortDances,
+  ...cheers,
+  ...tumbles,
+  ...kicks,
   ...stickMoves,
 ];
 
@@ -2171,7 +2179,9 @@ AnimationClip buildClip(Move m, Character c) {
   }
   // (lying, falling and kneeling down: on the floor by the figure's own
   // skin)
-  if (c.rig == 'human' && floorRestMoves.contains(m.id) && !falls) {
+  if (c.rig == 'human' &&
+      (floorRestMoves.contains(m.id) || plantedRest.containsKey(m.id)) &&
+      !falls) {
     restOnFloor(c, clip, () => restPose(c));
   }
   // (a big jump: pushing off and landing on the toes)
@@ -2623,7 +2633,12 @@ void _ground(Character c, AnimationClip clip, int count, double slack) {
 /// The moves whose feet are set on the floor by the figure's own shoes
 /// (feetOnFloor): the dances, tracked on one pair of shoes, and the
 /// moves posed with a foot tipped on its toes or heel.
-bool footed(String id) => _footed.contains(id) || danceOrder.contains(id);
+bool footed(String id) =>
+    _footed.contains(id) ||
+    danceOrder.contains(id) ||
+    shortDanceIds.contains(id) ||
+    cheerIds.contains(id) ||
+    kickIds.contains(id);
 const _footed = {
   'pushUp', 'fidget', 'angryFists', 'joyHop', 'startled', //
   'energyFire', 'energyChest',

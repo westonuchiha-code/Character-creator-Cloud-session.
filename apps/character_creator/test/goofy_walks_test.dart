@@ -105,8 +105,8 @@ void main() {
             reason: '$id $side',
           );
         }
-        // What fits these bodies has no marker.
-        expect(clip['fit'], isNull, reason: id);
+        // It fits these bodies.
+        expect((clip['fit'] as Map)['marker'], 'green', reason: id);
       }
     }, timeout: const Timeout(Duration(minutes: 5)));
   }
