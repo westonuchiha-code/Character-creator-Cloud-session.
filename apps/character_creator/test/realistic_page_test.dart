@@ -301,6 +301,7 @@ void main() {
     await tester.pump();
 
     // An outfit goes on whole and stays on through a change of body.
+    page.nav.setCursor(page.wearRows(), 0);
     for (var i = 0; i < 4 && page.shown.outfit != ROutfit.stripedTee; i++) {
       await pad(PadButton.right);
     }
