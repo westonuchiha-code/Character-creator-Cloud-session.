@@ -13,15 +13,23 @@ import 'dart:typed_data';
 import 'package:app_shell/app_shell.dart' show runInBackground;
 import 'package:character_creator/exports_api.dart';
 import 'package:character_kit/facet.dart' as ck;
+import 'package:character_kit/realistic.dart' show RealisticDesign;
 import 'package:path/path.dart' as p;
 
 import 'export_figure.dart';
+
+/// Whether a character's [design] is a non-anime one (its own creator
+/// page's, `model: realistic`).
+bool isNonAnime(Map<Object?, Object?> design) =>
+    design['model'] == RealisticDesign.model;
 
 /// The gear a character export carries, as the Creator exports each
 /// piece (its own .glb, EXPORTS.md Weapon / shield), from the design in
 /// the file's extras: the right hand's on `grip_R`, a second sword on
 /// `grip_L`, a shield on `shield_L`.
 List<GearFile> carriedGear(Map<String, Object?> design, ck.FacetLook look) {
+  // (A non-anime character's design has no gear slots.)
+  if (isNonAnime(design)) return const [];
   final d = ck.CharacterDesign.fromJson(design);
   return [
     for (final (w, on) in [
@@ -59,12 +67,20 @@ List<GearFile> clipProps(Uint8List glb, {String? file}) {
   }
   final design = extras['design'];
   if (missing.isEmpty || design is! Map) return out;
-  final d = ck.CharacterDesign.fromJson(design.cast<String, Object?>());
+  final (spec, own) = () {
+    final j = design.cast<String, Object?>();
+    if (isNonAnime(design)) {
+      final d = RealisticDesign.fromJson(j);
+      return (d.spec, d.name);
+    }
+    final d = ck.CharacterDesign.fromJson(j);
+    return (d.toSpec(), d.name);
+  }();
   final moves = {
     for (final c in ((extras['clips'] as Map?) ?? const {}).values)
       if (c is Map && c['moveId'] is String) c['moveId'] as String,
   };
-  for (final (suffix, bytes) in propFiles(d.toSpec(), moves, name: d.name)) {
+  for (final (suffix, bytes) in propFiles(spec, moves, name: own)) {
     final id = suffix.split(' - prop - ').last.replaceAll('.glb', '');
     if (props is! Map || missing.contains(id)) {
       out.add((glb: bytes, on: null));
@@ -93,7 +109,12 @@ Future<Uint8List> exportCharacter(
   final have = _made.remove(key);
   if (have != null) return _made[key] = have;
   final job = (design, look.index);
-  final f = inline
+  final theirs = (design, true);
+  final f = isNonAnime(design)
+      ? inline
+            ? Future.sync(() => realisticExportJob(theirs))
+            : runInBackground(realisticExportJob, theirs)
+      : inline
       ? Future.sync(() => facetGlbAllMovesJob(job))
       : runInBackground(facetGlbAllMovesJob, job);
   _made[key] = f;

@@ -232,8 +232,13 @@ void main() {
         reason: n,
       );
     }
-    // A woman has no halfway pictures of her own yet.
-    expect(_export(_woman()).faces['halfway'], isNull);
+    // A woman's file has hers too.
+    final w = _export(_woman());
+    final at = (w.faces['textures'] as Map).cast<String, int>();
+    expect(
+      base64.encode(w.imageBytes(at['mouth_laugh@50']!)),
+      isNot(base64.encode(w.imageBytes(at['mouth_laugh']!))),
+    );
   });
 
   test('a look round trips, and is in the file with its beard and glasses', () {
