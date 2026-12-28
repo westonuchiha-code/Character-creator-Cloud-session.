@@ -20,10 +20,6 @@ const _roundFrom = 0.009, _roundMost = 0.05, _roundSide = 0.7;
 /// all over, by the way their faces turn.
 const _softThings = {'wcSacks'};
 
-/// How much less light everything takes than in the normal look, whose
-/// colours are bright paint.
-const _dimmer = 0.88;
-
 /// Faces meeting flatter than this are one round surface.
 final _creaseCos = math.cos(50 * math.pi / 180);
 
@@ -108,15 +104,14 @@ RoomModel _realisticModel(RoomModel m) {
                 ? naturalColour(mesh.colors?[i] ?? 0xFFFFFFFF)
                 : mesh.colors?[i] ?? 0xFFFFFFFF,
             shellTree.t.isEmpty
-                ? _dimmer
-                : _dimmer *
-                      _open(
-                        shellTree,
-                        at.transformed3(_v3(mesh.positions, i)),
-                        _turned(at, _v3(mesh.normals, i)),
-                        _shellReach,
-                        0.5,
-                      ),
+                ? 1
+                : _open(
+                    shellTree,
+                    at.transformed3(_v3(mesh.positions, i)),
+                    _turned(at, _v3(mesh.normals, i)),
+                    _shellReach,
+                    0.5,
+                  ),
           ),
       ]);
       return _as(
@@ -683,7 +678,7 @@ class _RealMesh {
       pos.addAll([p.x, p.y, p.z]);
       nor.addAll([n.x, n.y, n.z]);
       uv.addAll([u.$1, u.$2]);
-      col.add(realTimes(c, k * _dimmer));
+      col.add(realTimes(c, k));
       return col.length - 1;
     }();
   }

@@ -3,6 +3,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:room_kit/room_kit.dart';
 
@@ -88,6 +89,28 @@ void main() {
       // (Never cut finer for its shade.)
       expect(_triangles(b), lessThan(_triangles(a) * 1.35), reason: d.name);
     }
+  });
+
+  test('an indoor shadow never leaves the floor', () {
+    final d = _real(farmKitchenRoom);
+    final m = buildRoomModel(d);
+    var seen = 0;
+    for (final o in m.root.all) {
+      if (!o.name.startsWith('obj_')) continue;
+      for (final s in o.children) {
+        if (s.extras['shadow'] != true) continue;
+        seen++;
+        final at = Matrix4.compose(o.position, o.rotation, Vector3.all(1));
+        final p = s.mesh!.positions;
+        for (var i = 0; i < p.length; i += 3) {
+          final v = at.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
+          expect(v.x.abs(), lessThan(d.width * RoomDesign.cell / 2 + 1e-3));
+          expect(v.z.abs(), lessThan(d.depth * RoomDesign.cell / 2 + 1e-3));
+          expect(v.y, inInclusiveRange(0.01, 0.03));
+        }
+      }
+    }
+    expect(seen, greaterThan(8));
   });
 
   test('its file carries it: its name, photo pictures, blending, colours', () {

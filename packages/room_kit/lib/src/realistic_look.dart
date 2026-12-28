@@ -142,7 +142,7 @@ int naturalColour(int c, {bool strong = false}) {
   if (!strong) l *= 1 - 0.18 * (s - 0.3).clamp(0.0, 0.7);
   s = strong
       ? math.min(s * 0.78, 0.72)
-      : math.min(s * 0.45, h > 65 && h < 150 ? 0.4 : 0.3);
+      : math.min(s * (0.75 - 0.3 * paint), h > 65 && h < 150 ? 0.4 : 0.3);
   l = strong ? 0.09 + l * 0.7 : 0.09 + l * (0.8 - 0.2 * paint);
   return (c & 0xFF000000) |
       (_mix(
@@ -435,11 +435,13 @@ RoomTexture? realisticTexture(String id) {
   ].any(id.contains);
   final stone = f.uses.contains(FinishUse.floor) && !wood;
   final g = _tileAt(wood ? 'propWood' : (stone ? 'earth' : 'stucco'));
+  // (A wall's plaster only just shows; boards and stone more.)
+  final grain = wood ? 0.3 : (stone ? 0.35 : 0.13);
   final memo = <int, int>{};
   final muted = [
     for (final c in px)
       memo[c] ??= wood
-          ? _mix(naturalColour(c), _woodColour(c), 0.6)
+          ? _mix(naturalColour(c), _woodColour(c), 0.35)
           : naturalColour(c),
   ];
   final out = Uint32List(n * n);
@@ -459,7 +461,7 @@ RoomTexture? realisticTexture(String id) {
             );
       final u = x / n, v = y / n;
       final fine = realNoise(u * 32, v * 32, 32, 7) - 0.5;
-      out[y * n + x] = realTimes(c, 1 + g(u, v) * 0.45 + fine * 0.07);
+      out[y * n + x] = realTimes(c, 1 + g(u, v) * grain + fine * 0.06);
     }
   }
   return (f.sized(n), out);

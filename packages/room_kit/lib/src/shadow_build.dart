@@ -72,6 +72,64 @@ class _ShadowMesh {
     }
   }
 
+  /// As [patch], flat and only where one of [on] (room space x and z:
+  /// least x, least z, most x, most z) is under it.
+  void cut(
+    List<(double, double)> c,
+    List<(double, double)> uv,
+    List<(double, double, double, double)> on,
+    double Function(double x, double z) y,
+    Vector3 Function(Vector3 world) local,
+  ) {
+    // (The picture's place at a spot: its corners' sides are straight.)
+    final (ox, oz) = c[0];
+    final sx = c[1].$1 - ox, sz = c[1].$2 - oz;
+    final tx = c[3].$1 - ox, tz = c[3].$2 - oz;
+    final det = sx * tz - sz * tx;
+    if (det.abs() < 1e-9) return;
+    for (final (x0, z0, x1, z1) in on) {
+      var poly = c;
+      for (final (nx, nz, d) in [
+        (1.0, 0.0, -x0),
+        (-1.0, 0.0, x1),
+        (0.0, 1.0, -z0),
+        (0.0, -1.0, z1),
+      ]) {
+        double far((double, double) p) => p.$1 * nx + p.$2 * nz + d;
+        poly = [
+          for (var i = 0; i < poly.length; i++)
+            ...() {
+              final a = poly[i], b = poly[(i + 1) % poly.length];
+              final fa = far(a), fb = far(b);
+              return [
+                if (fa >= 0) a,
+                if ((fa > 0 && fb < 0) || (fa < 0 && fb > 0))
+                  (
+                    a.$1 + (b.$1 - a.$1) * fa / (fa - fb),
+                    a.$2 + (b.$2 - a.$2) * fa / (fa - fb),
+                  ),
+              ];
+            }(),
+        ];
+      }
+      if (poly.length < 3) continue;
+      final base = pos.length ~/ 3;
+      for (final (x, z) in poly) {
+        final v = local(Vector3(x, y(x, z), z));
+        pos.addAll([v.x, v.y, v.z]);
+        final s = ((x - ox) * tz - (z - oz) * tx) / det;
+        final t = ((z - oz) * sx - (x - ox) * sz) / det;
+        uvs.addAll([
+          uv[0].$1 + (uv[1].$1 - uv[0].$1) * s,
+          uv[0].$2 + (uv[3].$2 - uv[0].$2) * t,
+        ]);
+      }
+      for (var i = 1; i + 1 < poly.length; i++) {
+        idx.addAll([base, base + i, base + i + 1]);
+      }
+    }
+  }
+
   Mesh build() {
     final n = pos.length ~/ 3;
     final mesh = Mesh(
@@ -97,6 +155,35 @@ class _ShadowMesh {
     }
     return mesh;
   }
+}
+
+/// An indoor room's floor in as few boxes as its rows make (room space x
+/// and z: least x, least z, most x, most z): its shadows end with it.
+List<(double, double, double, double)> _floorBoxes(RoomDesign d) {
+  const c = RoomDesign.cell;
+  final out = <(double, double, double, double)>[];
+  var open = <(int, int), int>{};
+  for (var z = 0; z <= d.depth; z++) {
+    final now = <(int, int), int>{};
+    for (var x = 0; z < d.depth && x < d.width; x++) {
+      if (!d.isFloor(x, z)) continue;
+      final from = x;
+      while (x < d.width && d.isFloor(x, z)) {
+        x++;
+      }
+      now[(from, x)] = open.remove((from, x)) ?? z;
+    }
+    for (final MapEntry(key: (a, b), value: from) in open.entries) {
+      out.add((
+        (a - d.width / 2) * c,
+        (from - d.depth / 2) * c,
+        (b - d.width / 2) * c,
+        (z - d.depth / 2) * c,
+      ));
+    }
+    open = now;
+  }
+  return out;
 }
 
 /// A blot's corners of the picture ([row]: [shadowRowContact] or
@@ -180,6 +267,10 @@ RoomPart? _objectShadow(
         }(),
     ];
     final size = math.max(x1 - x0, z1 - z0);
+    if (!d.outdoor) {
+      out.cut(c, _shadowUv(row), _floorBoxes(d), y, local);
+      return;
+    }
     out.patch(c, _shadowUv(row), size > 5 ? 4 : (size > 2 ? 2 : 1), y, local);
   }
 
