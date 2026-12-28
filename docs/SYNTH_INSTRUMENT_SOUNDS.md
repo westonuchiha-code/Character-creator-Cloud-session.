@@ -263,3 +263,21 @@ These are "CC BY": free, also in sold games, but the maker's name must be shown 
 - Download sizes for Meta's instruments, and the makers' own size figures for VSCO 2 and VCSL.
 - Whether each set is mono or stereo, and exact note counts for most instruments.
 - Whether any free bass set includes slap or fretless playing. No page I read says so.
+
+---
+
+## Getting them in (28 December 2026)
+
+- The synthesizer can now play such sets. `dart run synth_engine:instrument`
+  turns a folder of notes or an SFZ file into one instrument file with the
+  maker's licence inside (`packages/synth_engine/GUIDE.md`, Real instruments).
+  Aim for 25 MB or less each: a phone holds one in memory at several times
+  its size. FLAC sets have to be turned into WAV first.
+- archive.org holds an item, `sangeet-bank-v21-cc0`, that says it has copies
+  of VSCO 2 Community Edition, VCSL, the steel drum and the erhu (about
+  1.6 GB of zips). Not downloaded yet. The person who put it there is not the
+  maker, so before anything is used: find the makers' own licence files in
+  it, and check that the files are named as the makers name them.
+- Passed over on archive.org: sets marked CC0 by whoever uploaded them that
+  come from commercial keyboards and sample CDs (Kurzweil K2000, ILIO and
+  others). The mark isn't the maker's.

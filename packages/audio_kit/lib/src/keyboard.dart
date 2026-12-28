@@ -14,12 +14,17 @@ class PianoKeyboard extends StatefulWidget {
     required this.onNoteOff,
     this.repaint,
     this.octaves = 2,
+    this.onNoteOnAt,
   });
 
   final int baseNote;
   final bool Function(int note) isDown;
   final void Function(int note) onNoteOn;
   final void Function(int note) onNoteOff;
+
+  /// Used instead of [onNoteOn] when given: also says how far down the
+  /// key it was touched (0 the top, 1 the front edge).
+  final void Function(int note, double down)? onNoteOnAt;
 
   /// Repaints the keys when this changes (e.g. the synth controller).
   final Listenable? repaint;
@@ -61,7 +66,12 @@ class _PianoKeyboardState extends State<PianoKeyboard> {
     if (old != null) widget.onNoteOff(old);
     if (n != null) {
       _pointerNote[pointer] = n;
-      widget.onNoteOn(n);
+      final at = widget.onNoteOnAt;
+      if (at == null) {
+        widget.onNoteOn(n);
+      } else {
+        at(n, (p.dy / s.height).clamp(0.0, 1.0));
+      }
     }
   }
 

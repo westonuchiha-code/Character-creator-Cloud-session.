@@ -4137,7 +4137,7 @@ acts themselves are `packages/car_kit/lib/src/acts/`.
 ## Monsters: `<name>.glb`
 
 The Monster Creator (Start menu) exports the monster (package
-`monster_kit`: a spider, a bat, a rat, a dog, a cat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape, a junkyard snake, a junkyard bird or a junkyard cat (bosses), each on its own skeleton; the Monster
+`monster_kit`: a spider, a bat, a rat, a dog, a cat, a slime, a scorpion / crab, a walking mushroom, a junkyard ape, a junkyard snake, a junkyard bird, a junkyard cat (bosses) or a junkyard dog, each on its own skeleton; the Monster
 row on the first page picks which) as one skinned .glb with every move. Written by monster_kit's `exportMonsterGlb`;
 checked on every ready-made spider and every leg count, PS1 and Clean
 (`packages/monster_kit/test/glb_export_test.dart`: size and bounds
@@ -4443,12 +4443,42 @@ Ready-made: Flamingo Buzzard, Motel Condor, Plum Vulture.
 | Colours | three paints (`paint`: feathers and back; `paint2`: bands and tail; `paint3`: head, beak and belly) and `lamps` (its eyes and radiator, lit); three colourways (Flamingo scrap, Motel pool, Plum soda) |
 
 
+**A junkyard dog** (a big guard dog: about 1.0 m at the shoulder, 1.5 m to
+the tips of its ears, 2.1 m from nose to tail, 4,700 to 5,500 triangles), built like the ape out
+of the Car Creator's own parts in three paints, round an engine: doors for
+ribs, a wing over a wheel for each shoulder, a quarter panel over a wheel
+for each haunch, coil-over shocks in its legs, bonnets down its back and on
+its chest, a tyre for a collar, headlamps for eyes, door mirrors for ears,
+an exhaust for a tail. Checked by `packages/monster_kit/test/junk_dog_test.dart`:
+every move of every option keeps every corner on or above the ground, loops
+close, planted paws slide back at exactly the walk's and run's `rootSpeed`,
+the death lays every part on the ground, and all of it is read back from the
+`.glb`.
+
+Its swappable parts (`parts` in the design the file carries): `ears`
+(`mirrors`, `cones`), `collar` (`tyre`, `spiked`: seven traffic cones on
+it), `tail` (`exhaust`, `aerial`, `spring`) and `wear` (`scratched`,
+`showroom`, `weathered`, `rusty`). Ready-made: Scrap Hound, Sour Mutt, Rust
+Biter.
+
+| What | In the file |
+|---|---|
+| Nodes | joints `root`, `body` (the hips), `chest`, `neck`, `head`, `jaw`, `ear_L`, `ear_R`, `tail_1` to `tail_3`, and a side (`_L`, `_R`) `shoulder`, `elbow`, `wrist`, `paw_front`, `hip`, `knee`, `hock`, `paw_back`. **Every part of it** is a piece of its own on a joint of its own, named `p_<piece>` (`p_door_L`, `p_engine`, `p_collar`, `p_hip_wheel_R`...), a child of the body joint it is bolted to: there is no frame left standing |
+| Attach points | the ones every monster has, `core` (on `chest`: the engine), `head_top`, `mouth` (on `head`), `back` (on `chest`), `feet` (on `root`, the ground under it, where a game puts its shadow); the ones the status and buff effects ask for, `hips` (on `body`), `chest`, `head`, `castPoint` (in front of its mouth); `claw_L`, `claw_R` (the front claws, where a pounce lands) and `tail_tip` |
+| Clips | `idle` (panting, looking about, tail wagging), `battleIdle` (head low, growling), `idleWeak` (low on health: head hanging, one front paw held up), `walk`, `run` (a gallop; both on the spot with a `rootSpeed`), `attack` (a bite: it lunges, snaps shut and shakes; `hit` on `mouth`), `attackPounce` (leaps 1.3 m forward, lands front claws first and springs back to where it began: its root moves; `jump` on `feet`, `hit` on `claw_L`), `castMagic` (barks twice: `cast` then `roar` on `mouth`), `hit`, `knockback` (shoved back 0.9 m: `rootOffset`), `guard` (hunkered down, a loop), `victory` (howls, a loop), `ko` (its death, 5 s: it shudders, its tail, ears, eyes and jaw drop off, its front legs go, then its back; every part falls, bounces and rattles flat, and the wheels, hubs and collar roll off, slow down and tip over; `break` on `core` at 0.45 s, `land` on `core` at 1.5 s). In `ko` each `p_` joint has a translation track of its own; in every clip `body` has one, and so have the parts at the waist (`p_prop_shaft`, `p_waist_spring`, `p_silencer`, `p_back_waist`) and the haunch panels, which take half of the bend beside them |
+| `game` | `rig` (`junkDog`), `boss` (false), `height`, `width`, `length` (metres), `sizeClass` (`large`), `loosePieces` (the `p_` joints: every part of it), `parts` (what a game can knock off it: `head`, `body`, `tail`, `leg_front_L`, `leg_front_R`, `leg_back_L`, `leg_back_R`, each `{id, label, at, pieces}`, as the ape's; a part is broken off by setting its joints to scale 0) |
+| Colours | three paints (`paint`: head, back, leg guards and springs; `paint2`: doors, haunches and nose; `paint3`: shoulders, cheeks and tail panel); four colourways |
+
+After `ko` a game can leave the parts where they lie: the wheels reach up
+to about 3.6 m from where it stood.
+
+
 Game choices left to the game: which attack it uses (`attack` or
 `capSpin`), whether it waits in `rest` and enters with `sprout`, what the
 `spores` cue does (poison, sleep, a cloud effect) and whether a glowing
 one gives light.
 
-File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom`, `junkApe`, `junkSnake`, `junkBird` or `junkCat`), `rig`,
+File extras: `monster`, `kind` (`monster`), `type` (`spider`, `bat`, `rat`, `slime`, `scorpionCrab`, `mushroom`, `junkApe`, `junkSnake`, `junkBird`, `junkCat` or `junkDog`), `rig`,
 `look`, `units`, `up`, `forward`, `triangles`, `vertices`, `size`,
 `bounds` (see Size), `textureSize`, `textureSizes` (`monster`),
 `textureFilter`, `vertexColors`, `joints`, `jointParents`,
