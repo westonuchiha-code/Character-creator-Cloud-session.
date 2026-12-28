@@ -4043,7 +4043,9 @@ drop them all.
   paints (feathers and back; bands and tail; head, beak and belly) and the
   colour its eyes and radiator glow.
 - **Moves**: idle (hunched, wings shut), battle idle (wings raised), a hop,
-  flying, a peck, a leaping claw rake, a screech, hit, and its death: the
+  flying, a peck, a leaping claw rake, a screech, hit, guard (hunched under
+  its wings), stagger (goes down, stays dazed, gets back up), victory
+  (crowing, wings beating), and its death: the
   feathers go from the wing tips in, the legs give way and the body bursts
   as it lands.
 
@@ -4065,7 +4067,9 @@ them all.
   paints (head and scales; hood, lips and bands; pale bands and belly) and
   the colour its eyes shine.
 - **Moves**: idle (swaying, hood folded), battle idle (hood spread), a
-  slither, a striking bite, a tail sweep, a hiss, hit, and its death: the
+  slither, a striking bite, a tail sweep, a hiss, hit, guard (its head
+  tucked down, hood wide), stagger (goes down, stays dazed, gets back up),
+  victory (reared up and weaving), and its death: the
   neck gives way, the head bursts, the tyres roll off and fall over, and
   all of it stays lying there.
 

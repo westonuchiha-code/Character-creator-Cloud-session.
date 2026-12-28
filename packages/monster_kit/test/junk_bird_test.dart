@@ -136,7 +136,8 @@ void main() {
       ids,
       containsAll([
         'idle', 'battleIdle', 'walk', 'fly', 'castMagic', 'attack', //
-        'attackClaw', 'hit', 'ko',
+        'attackClaw', 'hit', 'ko', //
+        'guard', 'stagger', 'staggered', 'staggerUp', 'victory',
       ]),
     );
     final at = {for (final a in model.attach) a.name};
@@ -337,6 +338,37 @@ void main() {
       }
     }
     expect(clash, isEmpty);
+  });
+
+  test('staggered, it is down: its head on the ground or nearly', () {
+    final c = model.clip('staggered')!;
+    for (var i = 0; i < c.times.length; i += 6) {
+      final world = clipWorld(model, c, i);
+      final y = [
+        for (final p in model.pieces)
+          if (const {'beak', 'beak_low'}.contains(p.name))
+            lowest(p, world[p.joint]!),
+      ].reduce(math.min);
+      expect(y, lessThan(0.5), reason: '${c.times[i]} s');
+    }
+    // It goes down into that, and gets up out of it.
+    for (final (a, i, b, k) in [
+      ('stagger', -1, 'staggered', 0),
+      ('staggerUp', 0, 'staggered', 0),
+      ('staggerUp', -1, 'battleIdle', 0),
+    ]) {
+      final x = model.clip(a)!, y = model.clip(b)!;
+      final from = clipWorld(model, x, i < 0 ? x.times.length - 1 : i);
+      final to = clipWorld(model, y, k);
+      for (final j in model.joints) {
+        expect(
+          (from[j.name]!.getTranslation() - to[j.name]!.getTranslation())
+              .length,
+          lessThan(0.02),
+          reason: '$a to $b: ${j.name}',
+        );
+      }
+    }
   });
 
   test('its wings shut to its sides and spread wide', () {
