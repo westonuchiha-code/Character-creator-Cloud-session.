@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../controller.dart';
+import '../midi/midi.dart';
 import '../output.dart';
 import 'look.dart';
 import 'blend_panel.dart';
@@ -21,11 +22,14 @@ import 'steps_panel.dart';
 import 'watch.dart';
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key, this.controller, this.recorder});
+  const HomePage({super.key, this.controller, this.recorder, this.midi});
 
   /// The instrument (tests pass one with a silent output).
   final SynthController? controller;
   final MicRecorder? recorder;
+
+  /// Where keyboards are plugged in, when not this device itself.
+  final MidiSource? midi;
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -35,6 +39,7 @@ class _HomePageState extends State<HomePage> {
   static final _theme = Look.theme();
 
   SynthController? _made;
+  MidiKeyboards? _midi;
   String _page = 'main';
   final _typing = <LogicalKeyboardKey, int>{};
 
@@ -50,6 +55,32 @@ class _HomePageState extends State<HomePage> {
       );
       unawaited(_start(_made!));
     }
+    if (_midi != null) return;
+    final midi =
+        widget.midi ?? (widget.controller == null ? MidiSource.here() : null);
+    if (midi == null) return;
+    // Once this frame is done: it may find one at once.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _midi != null) return;
+      try {
+        _midi = MidiKeyboards(_c, midi);
+        _c.addListener(_plugged);
+        _plugged();
+      } catch (e) {
+        Breadcrumbs.note('no keyboards: $e');
+      }
+    });
+  }
+
+  int _keyboards = 0;
+
+  /// Says so when a keyboard is plugged in.
+  void _plugged() {
+    final all = _c.keyboards, more = all.length > _keyboards;
+    _keyboards = all.length;
+    if (!more || !mounted) return;
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text('${all.last} is ready to play')));
   }
 
   Future<void> _start(SynthController c) async {
@@ -66,6 +97,8 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    if (_midi != null) _c.removeListener(_plugged);
+    _midi?.dispose();
     _made?.dispose();
     super.dispose();
   }

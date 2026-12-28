@@ -14,6 +14,15 @@ it can use your own recordings as a sound source.
 - **Bend**: slides the pitch and springs back.
 - **Mod**: adds wobble, and stays where you leave it.
 
+### A real keyboard
+
+Plug a MIDI keyboard into the phone or computer (on a phone, with a USB adapter)
+and play: the app says when it is ready. Its bender and mod wheel move the ones
+on the screen, how hard you press is the touch, the foot pedal keeps notes
+sounding, and leaning on the keys does what **Finger on the key** does (see
+Connections). What you play on it can be saved like anything else, under **What
+you just played**.
+
 ## Knobs
 
 Drag up or right for more, down or left for less. Tap twice to put a

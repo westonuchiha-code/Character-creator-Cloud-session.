@@ -633,6 +633,7 @@ class SynthController extends ChangeNotifier {
         ..clear();
     }
     _down.add(key);
+    _under.remove(key);
     if (_hold) _latched.add(key);
     _noteOn(key, velocity);
     final next = _next;
@@ -643,7 +644,32 @@ class SynthController extends ChangeNotifier {
 
   void release(int key) {
     if (!_down.remove(key)) return;
-    if (!_latched.contains(key)) _noteOff(key);
+    if (!_latched.contains(key)) {
+      _pedal ? _under.add(key) : _noteOff(key);
+    }
+    notifyListeners();
+  }
+
+  /// The foot pedal of a real keyboard: while it is down, notes go on after
+  /// their keys are let go.
+  void setPedal(bool down) {
+    if (_pedal == down) return;
+    _pedal = down;
+    if (down) return;
+    final all = _under.where((k) => !_latched.contains(k)).toList();
+    _under.clear();
+    all.forEach(_noteOff);
+  }
+
+  bool _pedal = false;
+  final _under = <int>{};
+
+  /// The real keyboards plugged in, by name.
+  List<String> keyboards = const [];
+
+  void setKeyboards(List<String> names) {
+    if (_closed) return;
+    keyboards = names;
     notifyListeners();
   }
 
@@ -700,6 +726,7 @@ class SynthController extends ChangeNotifier {
   void silence() {
     stopDemo();
     _down.clear();
+    _under.clear();
     _latched.clear();
     final now = _now();
     _open.keys.toList().forEach((k) => _close(k, now));
