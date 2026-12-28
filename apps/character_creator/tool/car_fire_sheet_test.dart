@@ -234,7 +234,7 @@ final _effects = {
 };
 final _frames = <String, List<vfx.FxImage>>{};
 vfx.FxImage _frame(vfx.VfxEffect fx, int k) =>
-    (_frames[fx.name] ??= vfx.renderFrames(fx))[k % fx.frames];
+    (_frames[fx.name] ??= vfx.renderFrames(fx, room: true))[k % fx.frames];
 
 Camera _camera(Vector3 from, Vector3 target, double fov, {double near = 0.2}) {
   final dd = target - from;
@@ -454,7 +454,7 @@ Future<void> _draw(
   for (final f in order.where((f) => f.ground)) {
     final img = _frame(f.fx, f.frame);
     final n = img.width;
-    final half = f.fx.billboardMetres * f.scale / 2;
+    final half = f.fx.frameMetres * f.scale / 2;
     // (By day the pool is all but drowned out: the rig's strengths.)
     final day = night ? f.glowNight : f.glowDay;
     final tr = (f.tint >> 16 & 0xFF) / 255 * day;
@@ -511,7 +511,7 @@ Future<void> _draw(
     final img = _frame(f.fx, f.frame);
     final n = img.width;
     // Screen pixels a frame texel covers.
-    final px = f.fx.billboardMetres * f.scale * focal / depth / n;
+    final px = f.fx.frameMetres * f.scale * focal / depth / n;
     var turn = 0.0, squash = 1.0;
     if (f.dir case final dir?) {
       final (ax, ay, _) = project(f.at + dir.normalized() * 0.5);
@@ -537,8 +537,8 @@ Future<void> _draw(
       ) {
         // (Back through the turn, into the frame: y up from the pivot.)
         final dx = xx + 0.5 - sx, dy = -(yy + 0.5 - sy);
-        final u = (dx * ct + dy * st) / px + f.fx.pivotX * n;
-        final v = f.fx.pivotY * n - (-dx * st + dy * ct) / px / squash;
+        final u = (dx * ct + dy * st) / px + f.fx.framePivotX * n;
+        final v = f.fx.framePivotY * n - (-dx * st + dy * ct) / px / squash;
         if (u < 0 || v < 0 || u >= n || v >= n) continue;
         final s = (v.floor() * n + u.floor()) * 4;
         final a = img.rgba[s + 3] / 255;

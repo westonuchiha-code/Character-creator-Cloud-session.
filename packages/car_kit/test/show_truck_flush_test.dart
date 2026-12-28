@@ -1,8 +1,7 @@
-// Flush check for the three-wheel layout and the show truck's add-ons
-// (package:engine3d/flush_check.dart): on every body, the three-wheeler
-// alone, with the painted panels, the sign board, the ivy and the
-// gears, the add-ons on four wheels, and on a shop box where the body
-// takes one; shut and open. Each car is judged whole (every wrong pixel
+// Flush check for the show truck's add-ons
+// (package:engine3d/flush_check.dart): on every body, the painted
+// panels, the sign board, the ivy and the gears, and on a shop box where
+// the body takes one; shut and open. Each car is judged whole (every wrong pixel
 // counts); close round these parts, the wrong pixels they are in (the
 // first number; the second is every wrong pixel of those views); no
 // two triangles may lie flat on each other.
@@ -17,14 +16,10 @@ import 'package:flutter_test/flutter_test.dart';
 /// Wrong pixels per 10000, at most.
 const _limit = 15;
 
-const _three = {'nose': 'cowlTwin'};
-
 final _cars = <String, Map<String, String>>{
-  'three': _three,
-  'show': {..._three, 'artPanel': 'waves', 'topper': 'crest', 'decor': 'both'},
+  'show': {'artPanel': 'waves', 'topper': 'crest', 'decor': 'both'},
   'showFour': {'artPanel': 'desert', 'topper': 'board', 'decor': 'both'},
   'box': {
-    ..._three,
     'backFit': 'shopBox',
     'artPanel': 'gears',
     'topper': 'crest',
@@ -200,9 +195,6 @@ final _cars = <String, Map<String, String>>{
 };
 
 const _own = [
-  'nose.',
-  'fork.',
-  'blank.',
   'art.',
   'sign.',
   'decor.',
@@ -252,7 +244,7 @@ bool _isOwn(Node n) => _own.any(n.name.startsWith);
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('every three-wheeler and show truck draws in order', () async {
+  test('every show truck draws in order', () async {
     final out = StringBuffer();
     final bad = <String>[];
     final only = Platform.environment['SHOW_FLUSH_ONLY'];
@@ -300,9 +292,6 @@ void main() {
           final whole = flushCheck(name, scene, subject: car.root);
           final close = <String>[];
           for (final part in [
-            'nose.cowl',
-            'fork.front.centre',
-            'blank.front.right',
             'art.right',
             'art.left',
             'art.right.0',

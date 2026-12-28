@@ -141,7 +141,11 @@ class ItemInfo {
     this.carrier = 'none',
     this.game = const {},
     this.points = const {},
+    this.icon,
   }) : spout = spout ?? hold;
+
+  /// Its own icon view (null: its whole-item shot's angle).
+  final IconView? icon;
 
   /// The family's own game data (JSON values).
   final Map<String, Object?> game;
@@ -183,6 +187,17 @@ class ItemShot {
   }
 }
 
+/// How an item is turned for its inventory icon, the angle it is told
+/// apart from at a glance: seen from [yaw] and [pitch] (0, 0: its front;
+/// a pitch of -pi/2: straight down on it), then turned [roll] on the
+/// picture, anticlockwise. A long thin thing lies corner to corner, so it
+/// is drawn as big as the square lets it; a flat one is seen face on.
+/// Radians.
+class IconView {
+  const IconView({this.yaw = 0, this.pitch = 0, this.roll = 0});
+  final double yaw, pitch, roll;
+}
+
 /// An item as plain data: pieces and one texture page.
 class ItemModel {
   ItemModel({
@@ -208,6 +223,13 @@ class ItemModel {
   final int pageSize;
   final ItemInfo info;
   final Map<String, ItemShot> shots;
+
+  /// How it is turned for its inventory icon: its own ([ItemInfo.icon]),
+  /// or its whole-item shot's angle.
+  IconView get iconView {
+    final s = shots['item'] ?? shots['full']!;
+    return info.icon ?? IconView(yaw: s.yaw, pitch: s.pitch);
+  }
 
   /// Where floaties may drift (null: none).
   final FloatRoom? room;
@@ -235,7 +257,12 @@ Clear? liquidClear(String clarity, {bool glow = false}) {
   return switch (clarity) {
     'clear' => Clear(tint: 0.55, cover: 0.04 + g, edge: 0.3, shine: 0.4),
     'translucent' => Clear(tint: 0.85, cover: 0.22 + g, edge: 0.3, shine: 0.35),
-    'cloudy' => Clear(tint: 0.35, cover: 0.62 + g * 0.5, edge: 0.2, shine: 0.25),
+    'cloudy' => Clear(
+      tint: 0.35,
+      cover: 0.62 + g * 0.5,
+      edge: 0.2,
+      shine: 0.25,
+    ),
     _ => null,
   };
 }
@@ -259,7 +286,9 @@ Vector3 floatieAt(ItemPiece p, FloatRoom? room, double time, double? shake) {
       final a0 = math.atan2(base.x, base.z);
       final d0 = math.sqrt(base.x * base.x + base.z * base.z);
       final span = (room.hi - room.lo) * 0.18;
-      var y = base.y + span * math.sin(time * 0.35 * speed + phase) -
+      var y =
+          base.y +
+          span * math.sin(time * 0.35 * speed + phase) -
           span * math.sin(phase);
       y = y.clamp(room.lo, room.hi);
       final lim = room.at(y);
@@ -268,10 +297,16 @@ Vector3 floatieAt(ItemPiece p, FloatRoom? room, double time, double? shake) {
       return Vector3(d * math.sin(a), y, d * math.cos(a));
     case Motion.boba:
       // Sits on the bottom; bounces when shaken.
-      final hop = kick * room.ball * 4 * (0.5 + r.nextDouble()) *
+      final hop =
+          kick *
+          room.ball *
+          4 *
+          (0.5 + r.nextDouble()) *
           (math.sin((shake ?? 0) * 11 * speed)).abs();
-      final y = math.min(base.y + hop + room.ball * 0.05 * math.sin(time * speed + phase),
-          room.hi);
+      final y = math.min(
+        base.y + hop + room.ball * 0.05 * math.sin(time * speed + phase),
+        room.hi,
+      );
       return Vector3(base.x, math.max(room.lo, y), base.z);
     case Motion.marble:
       final j = kick * room.ball * 0.3;
@@ -320,12 +355,24 @@ class Item {
       n.position = pl.apply(at);
     }
     for (final n in _smoke) {
-      n.rotation = pl.rotation * Quaternion.axisAngle(Vector3(0, 1, 0), time * smokeSpin);
+      n.rotation =
+          pl.rotation *
+          Quaternion.axisAngle(Vector3(0, 1, 0), time * smokeSpin);
     }
   }
 
   void dispose() => releaseImage(_page);
 }
+
+/// How [model]'s pieces of [surf] are seen through, on the stage and by
+/// its .glb's `extras.clear` (null: solid).
+Clear? itemClear(ItemModel model, Surf surf) => switch (surf) {
+  Surf.solid => null,
+  Surf.body => model.clearBody,
+  Surf.liquid => liquidClear(model.clarity, glow: model.info.glow),
+  Surf.smoke => smokeClear,
+  Surf.gem => Clear.glass,
+};
 
 /// Makes [model]'s texture and nodes (drawn in the characters' sort
 /// group: a hand holds it).
@@ -333,23 +380,27 @@ Future<Item> instantiateItem(ItemModel model, {bool lit = false}) async {
   final page = await imageFromArgb(model.page, model.pageSize, model.pageSize);
   final fogged = !model.seeThrough;
   final solid = Surface(texture: page, lit: lit, fogged: fogged, name: 'item');
-  final bodyClear = model.clearBody;
+  final bodyClear = itemClear(model, Surf.body);
   final body = bodyClear == null
       ? solid
       : Surface(texture: page, lit: lit, clear: bodyClear, name: 'item body');
-  final glow = model.info.glow;
-  final lc = liquidClear(model.clarity, glow: glow);
+  final lc = itemClear(model, Surf.liquid);
   final liquid = lc == null
       ? solid
       : Surface(texture: page, lit: lit, clear: lc, name: 'item liquid');
   final smoke = Surface(
     texture: page,
     lit: lit,
-    clear: smokeClear,
+    clear: itemClear(model, Surf.smoke),
     doubleSided: true,
     name: 'item smoke',
   );
-  final gem = Surface(texture: page, lit: lit, clear: Clear.glass, name: 'item gem');
+  final gem = Surface(
+    texture: page,
+    lit: lit,
+    clear: itemClear(model, Surf.gem),
+    name: 'item gem',
+  );
   final root = Node(name: 'item');
   final moving = <(Node, ItemPiece)>[];
   final smokes = <Node>[];

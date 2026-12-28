@@ -963,6 +963,11 @@ MonsterModel buildMushroomModel(
       attach.add(MonsterAttach('hand_$x', 'hand$x', hand - wrist));
     }
   }
+  // The cap's furthest point straight ahead (its rim, or a ball's
+  // front): what lands in a swat or a quake.
+  final front = [for (var i = 0; i <= 20; i++) s.capAt(i / 20, 0)]
+      .reduce((a, b) => b.z > a.z ? b : a);
+  attach.add(MonsterAttach('cap_front', 'cap', front - capAt));
 
   final scale = look.textureScale;
   final page = paintMushroomPage(s, scale);

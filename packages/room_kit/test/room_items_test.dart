@@ -150,6 +150,62 @@ void main() {
     );
   });
 
+  test('see-through in a room as in its own .glb: every surface', () {
+    // (Every ready-made item, and every option that changes how one is
+    // seen through.)
+    final all = <String, GameItemDesign>{
+      for (final f in itemFamilies)
+        if (f.ready) ...{
+          for (final p in ItemKit.presetsOf(f.id)) p.name: ItemKit.repair(p),
+          for (final s in ItemKit.slotsOf(f.id))
+            for (final o in s.options)
+              for (final p in ItemKit.presetsOf(f.id).take(1))
+                '${p.name} ${s.id} ${o.id}': ItemKit.repair(s.setIn(p, o.id)),
+        },
+    };
+    final seen = <Surf>{}, alphas = <num>{};
+    for (final MapEntry(key: name, value: item) in all.entries) {
+      final own = glbJson(exportItemGlb(buildItemModel(item)));
+      final room = glbJson(
+        exportRoomGlb(
+          put(const RoomDesign(name: 'One', width: 10, depth: 10), item, 2, 2),
+        ),
+      );
+      Set<int> used(Map j) => {
+        for (final m in j['meshes'] as List)
+          for (final p in (m as Map)['primitives'] as List)
+            (p as Map)['material'] as int,
+      };
+      final mine = {
+        for (final (i, m) in (own['materials'] as List).indexed)
+          if (used(own).contains(i)) (m as Map)['name'] as String: m,
+      };
+      final there = {
+        for (final m in room['materials'] as List)
+          if (((m as Map)['name'] as String).startsWith('item.'))
+            'item ${(m['name'] as String).substring(5).split(':').first}': m,
+      };
+      expect(there.keys.toSet(), mine.keys.toSet(), reason: name);
+      for (final MapEntry(key: k, value: m) in mine.entries) {
+        final r = there[k]!;
+        num alpha(Map m) =>
+            ((m['pbrMetallicRoughness'] as Map)['baseColorFactor'] as List)[3]
+                as num;
+        expect(alpha(r), alpha(m), reason: '$name: $k');
+        for (final f in ['alphaMode', 'alphaCutoff', 'extras']) {
+          expect(r[f], m[f], reason: '$name: $k: $f');
+        }
+        expect(r['doubleSided'] ?? false, m['doubleSided'], reason: '$name $k');
+        if (m['alphaMode'] == 'BLEND') {
+          seen.add(Surf.values.firstWhere((s) => 'item ${s.name}' == k));
+          alphas.add(alpha(m));
+        }
+      }
+    }
+    expect(seen, {Surf.body, Surf.liquid, Surf.smoke, Surf.gem});
+    expect(alphas, containsAll([0.35, 0.7]), reason: 'clear and frosted');
+  });
+
   test('a picked-up item keeps its design; a bad one is dropped', () {
     var d = const RoomDesign(name: 'Items', width: 8, depth: 8);
     d = put(d, ItemKit.startOf('key'), 2, 2);

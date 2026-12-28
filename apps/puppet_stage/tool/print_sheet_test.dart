@@ -438,8 +438,9 @@ void main() {
           in e.value.indexed) {
         var d = wardrobeOutfit(outfit)!.on(people[who]!);
         d = d.copyWith(
-          print: print,
-          backPrint: back,
+          // (None given: the outfit's own.)
+          print: print ?? d.print,
+          backPrint: back ?? d.backPrint,
           colors: cloth == 0
               ? d.colors
               : ({
@@ -449,10 +450,10 @@ void main() {
                 }..remove(ColorChannel.topShade)),
           backName: extra.startsWith('name:')
               ? extra.substring(5, extra.lastIndexOf(' '))
-              : null,
+              : d.backName,
           number: extra.startsWith('name:')
               ? extra.substring(extra.lastIndexOf(' ') + 1)
-              : null,
+              : d.number,
           socks: extra == 'socks' ? 'socks_crew_white' : null,
         );
         expect(d.validate(), isEmpty, reason: '$who $print');

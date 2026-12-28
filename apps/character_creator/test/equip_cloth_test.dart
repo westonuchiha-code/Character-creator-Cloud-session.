@@ -1,4 +1,4 @@
-// An equip set's hanging cloth (EXPORTS.md, Equip set): a long coat's,
+// An equip set's hanging cloth (EXPORTS.md, Equip set):
 // a skirt's and tassets' pieces carry their own cloth bones and, per clip
 // of the body, a cloth-only clip of the same name. Read back from the
 // exported files as a game puts them together (the piece's mesh on the
@@ -33,14 +33,6 @@ const _frames = 5;
 const _moves = ['kick', 'battleIdle', 'seizaBow', 'dogeza', 'kneel', 'run'];
 
 final _wear = <String, (String, CharacterDesign Function(CharacterDesign))>{
-  'long coat': (
-    pieceOuter,
-    (d) => d.copyWith(outer: 'coat_long', outerOpen: false),
-  ),
-  'open long coat': (
-    pieceOuter,
-    (d) => d.copyWith(outer: 'coat_long', outerOpen: true),
-  ),
   'long skirt': (pieceBottoms, (d) => d.copyWith(bottom: 'skirt_long_flowy')),
   'tassets': (pieceBottoms, (d) => d.copyWith(bottom: 'armour_tassets')),
 };
@@ -144,8 +136,8 @@ void main() {
     () async {
       final base = facetBaseDesigns.first;
       final job = (
-        base.copyWith(outer: 'coat_long', outerOpen: false).toJson(),
-        [base.copyWith(bottom: 'skirt_long_flowy', outer: null).toJson()],
+        base.copyWith(bottom: 'armour_tassets').toJson(),
+        [base.copyWith(bottom: 'skirt_long_flowy').toJson()],
         null,
         FacetLook.ps1.index,
         null,

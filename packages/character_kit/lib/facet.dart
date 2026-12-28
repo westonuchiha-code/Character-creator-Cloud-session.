@@ -11,20 +11,25 @@
 library;
 
 export 'src/facet/attach_points.dart';
-export 'src/facet/ankle.dart' show ShoeForm;
+export 'src/facet/ankle.dart' show ShoeForm, narrowLeg, shortHemFrom;
 export 'src/facet/bare_body.dart';
 export 'src/facet/body.dart'
     show
         HandShape,
         TailHinge,
         Tex,
+        cupInside,
         faceCorners,
         faceSurface,
         facetBindJoints,
         fistGrip,
+        gripBar,
         headOutline,
         headSection,
         headSurfaceToward,
+        palmPlane,
+        pinchGap,
+        pinchHold,
         tailSwing;
 export 'src/facet/cast.dart';
 export 'src/facet/character.dart';
@@ -151,6 +156,7 @@ export 'src/facet/wardrobe/materials.dart'
 export 'src/facet/wardrobe/bags.dart' show bagParts, waistParts;
 export 'src/facet/wardrobe/earrings.dart' show earLobe, earringParts;
 export 'src/facet/wardrobe/clips.dart' show hairClipParts;
+export 'src/facet/wardrobe/socks.dart' show socksShow;
 export 'src/facet/wardrobe/wrists.dart' show ringParts, wristParts;
 export 'src/facet/wardrobe/armour_helmets.dart' show glassHats;
 export 'src/facet/wardrobe/armour_tops.dart' show armourGlassOf;
@@ -174,3 +180,7 @@ export 'src/facet/wardrobe/treatments.dart' show Treatment;
 export 'src/facet/wardrobe/street_jp.dart';
 export 'src/facet/wardrobe/wardrobe.dart';
 export 'src/facet/wardrobe/underclothes.dart' show underclothes, bareParts;
+export 'src/facet/footprint.dart';
+export 'src/facet/blood_wear.dart';
+export 'src/facet/body_blood.dart';
+export 'src/facet/body_blood_glb.dart';

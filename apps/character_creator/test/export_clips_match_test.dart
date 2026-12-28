@@ -188,8 +188,15 @@ Future<List<String>> _check(
     }
   }
 
-  // (standing, the two match: the same figure, the same place)
+  // (standing, the two match: the same figure, the same place; a wand held
+  // out as far as it needs to hang clear)
+  final standing = standingArms(stage);
+  if (loadout != Loadout.vape) expect(standing, isEmpty);
+  if (loadout == Loadout.vape) expect(standing, isNotEmpty);
   restPose(stage);
+  for (final e in standing.entries) {
+    c.joints[e.key]!.rotation = e.value;
+  }
   toRest();
   final s0 = _worlds(c.root), e0 = _worlds(loaded.node);
   for (final j in _joints) {

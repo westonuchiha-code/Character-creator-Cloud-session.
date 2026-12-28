@@ -9,6 +9,7 @@ import 'package:car_kit/car_kit.dart';
 import 'package:character_kit/facet.dart' show glbJson;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:vfx_kit/vfx_kit.dart' show rimSparkPixelsPerMetre, roadEffects;
 
 import 'export_designs.dart';
 
@@ -232,13 +233,16 @@ void main() {
     );
     expect(behind[2].opacity, closeTo(1, 1e-9));
     expect(behind[2].right.dot(Vector3(0, 0, 1)).abs(), lessThan(1e-9));
-    // (The pivot of every picture is on its frame's bottom edge: pivot
-    // y = 1, the road.)
+    // (The pivot of every picture is on the road, its drawing's foot: up
+    // from the frame's bottom edge by the room under the drawing.)
     for (final c in behind) {
       final corners = c.corners;
       final bm = (c.effect['billboardMetres'] as num).toDouble();
       expect((corners[0] - corners[3]).length, closeTo(bm, 1e-9));
-      expect((corners[3] - c.pivot).dot(c.up).abs(), lessThan(1e-9));
+      final fx = roadEffects.firstWhere((f) => f.name == c.effect['name']);
+      final under = fx.frameRoom.bottom / rimSparkPixelsPerMetre;
+      expect((c.pivot - corners[3]).dot(c.up), closeTo(under, 1e-9));
+      expect(under, inExclusiveRange(0, 0.3));
     }
   });
 }

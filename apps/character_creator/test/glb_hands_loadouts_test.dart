@@ -76,7 +76,7 @@ void main() {
     // A vape wand's spells, posed for the wand, with their cues.
     for (final id in vapeTiming.keys) {
       final c = byName['$id@vape']!;
-      expect(c.extras['hands'], {'L': 'open', 'R': 'claw'});
+      expect(c.extras['hands'], {'L': 'open', 'R': 'cup'});
       expect(c.extras['carry'], {'grip_R': 'vapeWand'});
       expect(c.extras['events'], isNotNull);
     }
@@ -110,7 +110,7 @@ void main() {
             as Map;
     final other = set['allLoadouts']! as Map;
     expect(other.keys, isNot(contains('unarmed')));
-    expect((other['vape']! as Map)['hands'], {'L': 'open', 'R': 'claw'});
+    expect((other['vape']! as Map)['hands'], {'L': 'open', 'R': 'cup'});
     expect(
       ((other['vape']! as Map)['clips']! as List),
       containsAll(vapeTiming.keys),

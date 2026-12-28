@@ -15,7 +15,7 @@ import 'package:character_creator/src/row_panel.dart';
 import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
-import 'package:character_kit/facet.dart' show glbJson;
+import 'package:character_kit/facet.dart' show FacetLook, glbJson;
 import 'package:engine3d/engine3d.dart' show TextureCache;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart' show Size;
@@ -62,11 +62,32 @@ int _cat(String id) => carCategories.indexWhere((c) => c.id == id);
 void main() {
   test('every slot, colour and text of the kit is on a page', () {
     final src = File('lib/src/cars/car_tabs.dart').readAsStringSync();
+    // (By name in the source, or among the rows the pages show.)
+    final ctx = CarCtx(
+      CarController(
+        armourSets
+            .firstWhere((v) => v.id == 'shieldWall')
+            .applyTo(CarKit.presets.first)
+            .withPart(armourColourSlot, 'dyed')
+            .withPart(RamArmour.slot, RamArmour.values.last.name)
+            .withPart(BumperArmour.slot, BumperArmour.values.last.name)
+            .withPart(RoofWeapon.slot, RoofWeapon.values.last.name)
+            .withPart(WeaponFinish.slot, WeaponFinish.painted.name),
+      ),
+      FacetLook.values.first,
+      CarThumbs(CarFactory(), enabled: false),
+    );
+    final shown = {
+      for (final c in carCategories)
+        for (final p in c.pages)
+          for (final r in p.rows(ctx)) r.id.split(':').last,
+    };
+    bool on(String id) => src.contains("'$id'") || shown.contains(id);
     for (final s in CarKit.slots) {
-      expect(src.contains("'${s.id}'"), isTrue, reason: 'slot ${s.id}');
+      expect(on(s.id), isTrue, reason: 'slot ${s.id}');
     }
     for (final c in CarKit.channels) {
-      expect(src.contains("'${c.id}'"), isTrue, reason: 'colour ${c.id}');
+      expect(on(c.id), isTrue, reason: 'colour ${c.id}');
     }
     expect(src.contains('CarTexts.plate'), isTrue);
     expect(src.contains('CarTexts.number'), isTrue);
@@ -316,6 +337,17 @@ void main() {
     expect(carGlbDamageJob((d, 0, true)), full);
   });
 
+  test('a car exports with its feelings as clips, or without', () {
+    expect(carActsSetting.defaultValue, isTrue);
+    final d = CarKit.start.toJson();
+    expect(carGlbActsJob((d, 0, true, false)), carGlbJob((d, 0)));
+    final json = glbJson(carGlbActsJob((d, 0, false, true)))!;
+    final clips = [for (final a in json['animations'] as List) a['name']];
+    expect(clips, containsAll(['happy', 'status_healing', 'knocked_out']));
+    final acts = (json['extras'] as Map)['acts'] as Map;
+    expect([for (final a in acts['list'] as List) a['clip']], clips);
+  });
+
   testWidgets('a blocked option is greyed with its reason in the grid', (
     tester,
   ) async {
@@ -425,6 +457,28 @@ void main() {
     await tester.pump(const Duration(milliseconds: 50));
     expect(car.s.windows, isEmpty);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the Livery page puts a paint job on ready dressed', (
+    tester,
+  ) async {
+    TextureCache.instance.enabled = false;
+    addTearDown(() => TextureCache.instance.enabled = true);
+    await _pump(tester, cat: _cat('livery'));
+    final car = tester.state<CarHomeState>(find.byType(CarHome));
+    car.setInputMode(InputMode.pad);
+    ChoiceRow row() =>
+        car.panelNav.rows().firstWhere((r) => rowKey(r) == 'looks:paint')
+            as ChoiceRow;
+    expect(row().choices.length, paintJobLooks.length);
+    row().choices.last.pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(Livery.of(car.ctl.design), Livery.galaxy);
+    expect(
+      car.ctl.design.colors['livery1'],
+      paintJobLooks.last.colors['livery1'],
+    );
+    expect(row().at, paintJobLooks.length - 1);
   });
 
   testWidgets('the Taxi & patrol pages: looks, lamps, the flash preview', (

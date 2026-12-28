@@ -204,7 +204,8 @@ Profile bottle(
   if (ribs > 0) {
     final span = neckTop - ns;
     for (var i = 0; i < ribs; i++) {
-      final y0 = ns + span * (i + 0.2) / ribs, y1 = ns + span * (i + 0.8) / ribs;
+      final y0 = ns + span * (i + 0.2) / ribs,
+          y1 = ns + span * (i + 0.8) / ribs;
       k.add((y0, nr));
       k.add(((y0 + y1) / 2, nr * 1.12));
       k.add((y1, nr));
@@ -229,19 +230,17 @@ Profile _flask(Shape s) {
   final an = math.acos(nr / r);
   for (var i = 0; i <= 8; i++) {
     final a = -math.pi / 2 + (an + math.pi / 2) * i / 8;
-    k.add((rv + rv * math.sin(a), math.max(r * math.cos(a), i == 0 ? 0.25 * r : 0)));
+    k.add((
+      rv + rv * math.sin(a),
+      math.max(r * math.cos(a), i == 0 ? 0.25 * r : 0),
+    ));
   }
   final top = k.last.$1;
   final neck = 0.07 * s.hK * s.neckLen;
   k.add((top + neck, nr));
   k.add((top + neck, lr));
   k.add((top + neck + 0.006, lr));
-  return Profile(
-    k,
-    bodyLo: rv * 0.55,
-    bodyHi: rv * 1.35,
-    neckLo: top,
-  );
+  return Profile(k, bodyLo: rv * 0.55, bodyHi: rv * 1.35, neckLo: top);
 }
 
 Profile _vial(Shape s) {
@@ -249,7 +248,10 @@ Profile _vial(Shape s) {
   final k = <Knot>[];
   for (var i = 0; i <= 4; i++) {
     final a = -math.pi / 2 + math.pi / 2 * i / 4;
-    k.add((r + r * math.sin(a), math.max(r * math.cos(a), i == 0 ? 0.3 * r : 0)));
+    k.add((
+      r + r * math.sin(a),
+      math.max(r * math.cos(a), i == 0 ? 0.3 * r : 0),
+    ));
   }
   final lr = r * 1.18;
   k.add((h - 0.006, r));
@@ -361,7 +363,10 @@ Profile _jug(Shape s) {
   final k = <Knot>[(0, r * 0.7), (h * 0.04, r * 0.86)];
   for (var i = 1; i <= 6; i++) {
     final a = -0.6 + 1.9 * i / 6;
-    k.add((h * 0.42 + h * 0.34 * math.sin(a), r * math.cos(a) * (i == 1 ? 1 : 1)));
+    k.add((
+      h * 0.42 + h * 0.34 * math.sin(a),
+      r * math.cos(a) * (i == 1 ? 1 : 1),
+    ));
   }
   final ns = h * 0.88 - (s.neckLen - 1) * h * 0.08;
   k.add((ns, nr));
@@ -810,5 +815,7 @@ final List<ContainerSpec> containerSpecs = [
   ),
 ];
 
-ContainerSpec containerOf(String id) =>
-    containerSpecs.firstWhere((c) => c.id == id, orElse: () => containerSpecs.first);
+ContainerSpec containerOf(String id) => containerSpecs.firstWhere(
+  (c) => c.id == id,
+  orElse: () => containerSpecs.first,
+);

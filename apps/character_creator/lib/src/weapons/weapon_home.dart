@@ -21,7 +21,8 @@ class WeaponSession {
 
   /// The id of the save the weapon was loaded from (or last saved as):
   /// saving replaces just that one. Null: saved as a new one.
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   WeaponLibrary? library;
   WeaponThumbs? thumbs;
 }
@@ -174,7 +175,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
       case WeaponShuffle.all:
         ctl.randomise(all: true);
         // (Everything new: a new weapon, not the save it came from.)
-        s.savedId = null;
+        ctl.startSlot();
       case WeaponShuffle.part:
         slot == null ? ctl.randomiseParts() : ctl.randomiseSlot(slot);
       case WeaponShuffle.sizes:
@@ -346,7 +347,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     );
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final name = await askWeaponName();
     if (name == null) return;
@@ -372,7 +373,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -389,14 +390,14 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     try {
       if (isWeaponBytes(bytes)) {
         ctl.load(weaponFromBytes(bytes));
-        s.savedId = null;
+        ctl.startSlot();
         sfx.play(Blip.select);
       } else if (isRideBytes(bytes)) {
         widget.onLoadRide(rideFromBytes(bytes));
       } else {
         widget.onLoadCharacter(characterFromBytes(bytes));
       }
-    } on FormatException {
+    } on Object {
       _snack('"${info.name}" is not a weapon, a ride or a character');
     }
   }
@@ -414,7 +415,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     switch (pick) {
       case PickWeapon(:final design):
         ctl.load(design);
-        s.savedId = s.library?.savedIdOf(design);
+        ctl.startSlot(s.library?.savedIdOf(design));
         sfx.play(Blip.select);
       case PickRide(:final design):
         widget.onLoadRide(design);
@@ -469,16 +470,22 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
           note: weaponCarryNote,
           empty: 'No shields.',
         ),
-        LoadTab('My weapons ${mine.length}', [
-          for (final w in mine)
-            LoadTile(
-              w.name,
-              (w, true),
-              icon: weaponIcon(w),
-              art: () => art(w),
-              selected: w == d,
-            ),
-        ], empty: 'No weapons saved yet: Save is in this menu.'),
+        LoadTab(
+          'My weapons',
+          [
+            for (final w in mine)
+              LoadTile(
+                w.name,
+                (w, true),
+                icon: weaponIcon(w),
+                art: () => art(w),
+                selected: w == d,
+                delete: () => s.library!.delete(w),
+              ),
+          ],
+          empty: 'No weapons saved yet: Save is in this menu.',
+          counted: true,
+        ),
         // (After My weapons: the tabs before it keep their places.)
         LoadTab(
           'Vape wands',
@@ -504,14 +511,14 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     final (w, saved) = pick;
     final kind = ctl.type.kind;
     ctl.set(w);
-    s.savedId = saved ? s.library?.savedIdOf(w) : null;
+    ctl.startSlot(saved ? s.library?.savedIdOf(w) : null);
     sfx.play(Blip.select);
     if (ctl.type.kind != kind) goCategory(1, pageIndex: 0);
   }
 
   /// The weapon or shield as its own .glb (EXPORTS.md), also kept in the
   /// Locker's 3D models.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final thumb = await picture(256);
     if (!mounted) return;
@@ -523,10 +530,10 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
       thumbnail: thumb,
     );
     if (msg != null && mounted) _snack(msg);
-  }
+  });
 
   /// The weapon as a picture, also kept in the Locker's Pictures.
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -550,13 +557,13 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   bool _iconBusy = false;
 
   /// A small menu picture of the weapon (icons.dart), saved to the
   /// Locker's Pictures under its name.
-  Future<void> makeIcon() async {
+  Future<void> makeIcon() => tellTrouble(_snack, () async {
     if (_iconBusy) return;
     final locker = Shell.of(context).locker;
     if (!locker.ready && !await locker.connect()) {
@@ -587,7 +594,7 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
     } finally {
       _iconBusy = false;
     }
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(
@@ -668,6 +675,29 @@ class WeaponHomeState extends State<WeaponHome> with CreatorInput<WeaponHome> {
       case 'effects':
         await openEffects(
           context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      // (The suite's own tools: the same in every creator.)
+      case 'gameui':
+        await openGameUi(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'sounds':
+        await openSounds(
+          context,
+          sfx: sfx,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'fonts':
+        await openFonts(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'gamepack':
+        await openGamePack(
+          context,
+          look: s.look,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
       case 'settings':

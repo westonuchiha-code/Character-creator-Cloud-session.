@@ -7,11 +7,17 @@ library;
 import 'dart:math' as math;
 
 import 'bat/parts.dart';
+import 'cat/parts.dart';
+import 'dog/parts.dart';
 import 'mushroom/parts.dart';
 import 'rat/parts.dart';
 import 'scorpion_crab/parts.dart';
 import 'slime/parts.dart';
 import 'design.dart';
+import 'junk_ape/parts.dart';
+import 'junk_bird/parts.dart';
+import 'junk_snake/parts.dart';
+import 'junk_cat/parts.dart';
 import 'spider/parts.dart';
 
 /// One choice in a slot.
@@ -200,9 +206,15 @@ abstract final class MonsterKit {
     spiderType.id: spiderType,
     batType.id: batType,
     ratType.id: ratType,
+    dogType.id: dogType,
+    catType.id: catType,
     slimeType.id: slimeType,
     scorpionCrabType.id: scorpionCrabType,
     mushroomType.id: mushroomType,
+    junkApeType.id: junkApeType,
+    junkSnakeType.id: junkSnakeType,
+    junkBirdType.id: junkBirdType,
+    junkCatType.id: junkCatType,
   };
 
   static MonsterType? of(String type) => types[type];

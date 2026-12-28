@@ -10,6 +10,7 @@ import 'layer.dart';
 import 'mesh.dart';
 import 'painter.dart';
 import 'parts_builtin.dart';
+import 'realistic/low_parts.dart';
 import 'spec.dart';
 import 'wardrobe/fabric.dart';
 import 'wardrobe/print_panel.dart' show PrintPlacement;
@@ -41,7 +42,12 @@ enum PartSlot {
   hands,
 
   /// Belts, wallet chains and leg straps (on the gear page).
-  waist;
+  waist,
+
+  /// Worn under everything: seen under a skirt, or with nothing over it
+  /// (the low-poly figures': `realistic/low_under.dart`).
+  underpants,
+  bra;
 
   static const accessories = [
     head,
@@ -126,6 +132,14 @@ abstract final class ColorChannel {
   /// Belts and straps: two colours and their metal.
   static const belt = 'belt', belt2 = 'belt2', beltMetal = 'beltMetal';
 
+  /// Underwear: its cloth, its edges and bands, its print.
+  static const underpants = 'underpants', bra = 'bra';
+  static const underpantsTrim = 'underpantsTrim', braTrim = 'braTrim';
+  static const underpantsPrint = 'underpantsPrint', braPrint = 'braPrint';
+  static const underwear = [
+    underpants, underpantsTrim, underpantsPrint, bra, braTrim, braPrint, //
+  ];
+
   /// The small accessories' own channels (kept in `FacetPalette.gear`).
   static const gear = [
     frame, frame2, lens, lens2, frameMetal, necklace, pendant, //
@@ -142,6 +156,7 @@ abstract final class ColorChannel {
     ...gear,
     ...shoeTrim,
     ...bottomGear,
+    ...underwear,
   ];
 }
 
@@ -287,6 +302,11 @@ abstract class FacetPart {
         ? FacetBudget.perSlot[slot]
         : own * FacetBudget.partScale;
   }
+
+  /// Whether it is made for the low-poly (non-anime) figures
+  /// (`realistic/low_parts.dart`): they and the base set share the slots,
+  /// the colours and this registry, never the clothes.
+  bool get lowPoly => false;
 
   bool fitsBody(String body) => fits.isEmpty || fits.contains(body);
 }
@@ -578,7 +598,7 @@ class ShoePart extends FacetPart {
   final ShoeStyle style;
   final Map<String, ShoeFit> shapes;
 
-  /// Sizes for any body's form (in place of [shapes]).
+  /// Sizes for any body's form (where there are no [shapes] of it).
   final ShoeFit Function(BodyForm f)? fit;
 
   /// Builds one shoe ([side] 1: the left) in place of the built-in shape.
@@ -597,6 +617,7 @@ class SockPart extends FacetPart {
     required super.id,
     required super.label,
     this.build,
+    this.linesFrom,
     this.paint,
     super.channels = const [ColorChannel.sock],
     super.triangles = 96,
@@ -605,6 +626,11 @@ class SockPart extends FacetPart {
     this.overBottoms = false,
   }) : super(slot: PartSlot.socks);
   final void Function(FacetBuilder b, FacetSpec s, double side)? build;
+
+  /// How far down the leg (1 the knee, 2 the ankle) it takes the leg's
+  /// place from, down into the shoe (`shinLining`), or null if it does not:
+  /// the leg ends there, so there is no more in the shoe than a bare leg.
+  final double? Function(FacetSpec s)? linesFrom;
   final PartPaint? paint;
 
   /// Worn over the bottoms' legs, not under them (greaves): as a piece it
@@ -770,10 +796,24 @@ abstract final class FacetParts {
     (_parts[part.slot] ??= {})[part.id] = part;
   }
 
-  /// The parts of [slot], in the order they were registered.
+  /// The base set's parts of [slot], in the order they were registered.
   static List<FacetPart> inSlot(PartSlot slot) {
     _ensure();
-    return [...?_parts[slot]?.values];
+    return [
+      for (final p in _parts[slot]?.values ?? const <FacetPart>[])
+        if (!p.lowPoly) p,
+    ];
+  }
+
+  /// The low-poly (non-anime) figures' parts of [slot].
+  static List<LowPart> lowIn(PartSlot slot) {
+    _ensure();
+    return [...?_parts[slot]?.values.whereType<LowPart>()];
+  }
+
+  static LowPart? lowPart(PartSlot slot, String? id) {
+    final p = find(slot, id);
+    return p is LowPart ? p : null;
   }
 
   /// The parts of [slot] that can be worn on the body type [body].
@@ -861,6 +901,7 @@ abstract final class FacetParts {
 
   /// How many triangles [s] comes to (its meshes, without painting).
   static int triangleCount(FacetSpec s) {
+    s = s.jointed();
     final b = FacetBuilder(Tex.page.toDouble());
     final hat = FacetBuilder(Tex.page.toDouble());
     // (With a tail piece, as the model builds it: a hinged tail has a
@@ -896,11 +937,17 @@ abstract final class FacetParts {
 
   /// What each budgeted slot spends on [s] (triangles).
   static Map<PartSlot, int> spent(FacetSpec s) {
+    s = s.jointed();
     int count(void Function(FacetBuilder b, FacetBuilder hat) build) {
       final b = FacetBuilder(Tex.page.toDouble());
       final hat = FacetBuilder(Tex.page.toDouble());
       build(b, hat);
       return b.triangleCount + hat.triangleCount;
+    }
+
+    void legs(FacetBuilder b) {
+      buildLeg(b, s, 1);
+      buildLeg(b, s, -1);
     }
 
     return {
@@ -924,18 +971,21 @@ abstract final class FacetParts {
         buildArm(b, s, -1);
       }),
       PartSlot.bottom: count((b, _) {
-        buildLeg(b, s, 1);
-        buildLeg(b, s, -1);
+        legs(b..apart = true);
         bottomOf(s)?.buildExtra?.call(b, b, s);
       }),
       PartSlot.shoes: count((b, _) {
         buildShoe(b, s, 1);
         buildShoe(b, s, -1);
       }),
-      PartSlot.socks: count((b, _) {
-        sockOf(s)?.build?.call(b, s, 1);
-        sockOf(s)?.build?.call(b, s, -1);
-      }),
+      // (What they add: less the leg they take the place of in the shoe.)
+      PartSlot.socks:
+          count((b, _) {
+            sockOf(s)?.build?.call(b, s, 1);
+            sockOf(s)?.build?.call(b, s, -1);
+          }) +
+          count((b, _) => legs(b)) -
+          count((b, _) => legs(b..apart = true)),
     };
   }
 }

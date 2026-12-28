@@ -1,0 +1,487 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Bunker bar",
+  "width": 14,
+  "depth": 11,
+  "cell": 0.5,
+  "height": 2.8,
+  "floor": "dgTreadPlate",
+  "walls": "pkCorrugated",
+  "ceiling": "pkCorrugated",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "right",
+      "at": 8,
+      "width": 2,
+      "style": "steel",
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    }
+  ],
+  "objects": [
+    {
+      "id": "tvShelf1",
+      "type": "tvShelf",
+      "x": 3,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tvShelf2",
+      "type": "tvShelf",
+      "x": 7,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "steel"
+    },
+    {
+      "id": "tvCounter1",
+      "type": "tvCounter",
+      "x": 4,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles1",
+      "type": "tvBottles",
+      "x": 5,
+      "z": 2,
+      "turn": 0,
+      "on": "tvCounter1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles2",
+      "type": "tvBottles",
+      "x": 8,
+      "z": 3,
+      "turn": 2,
+      "on": "tvCounter1",
+      "tags": [],
+      "flags": {},
+      "colourway": "gold"
+    },
+    {
+      "id": "tvStool1",
+      "type": "tvStool",
+      "x": 4,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tvStool2",
+      "type": "tvStool",
+      "x": 6,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "mustard"
+    },
+    {
+      "id": "tvStool3",
+      "type": "tvStool",
+      "x": 7,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tvStool4",
+      "type": "tvStool",
+      "x": 9,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "teal"
+    },
+    {
+      "id": "wcDrum1",
+      "type": "wcDrum",
+      "x": 11,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate1",
+      "type": "tkCrate",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvMusicBox1",
+      "type": "tvMusicBox",
+      "x": 0,
+      "z": 3,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "vgBarrel1",
+      "type": "vgBarrel",
+      "x": 2,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles3",
+      "type": "tvBottles",
+      "x": 2,
+      "z": 5,
+      "turn": 0,
+      "on": "vgBarrel1",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tvStool5",
+      "type": "tvStool",
+      "x": 1,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "grape"
+    },
+    {
+      "id": "tvStool6",
+      "type": "tvStool",
+      "x": 4,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcDrumTable1",
+      "type": "wcDrumTable",
+      "x": 1,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles4",
+      "type": "tvBottles",
+      "x": 1,
+      "z": 9,
+      "turn": 1,
+      "on": "wcDrumTable1",
+      "tags": [],
+      "flags": {},
+      "colourway": "red"
+    },
+    {
+      "id": "tvStool7",
+      "type": "tvStool",
+      "x": 3,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "mustard"
+    },
+    {
+      "id": "wcCrateTable1",
+      "type": "wcCrateTable",
+      "x": 6,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles5",
+      "type": "tvBottles",
+      "x": 7,
+      "z": 7,
+      "turn": 3,
+      "on": "wcCrateTable1",
+      "tags": [],
+      "flags": {},
+      "colourway": "blue"
+    },
+    {
+      "id": "tvStool8",
+      "type": "tvStool",
+      "x": 6,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "teal"
+    },
+    {
+      "id": "tvStool9",
+      "type": "tvStool",
+      "x": 8,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tvStool10",
+      "type": "tvStool",
+      "x": 5,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "black"
+    },
+    {
+      "id": "wcDrumTable2",
+      "type": "wcDrumTable",
+      "x": 10,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tvBottles6",
+      "type": "tvBottles",
+      "x": 10,
+      "z": 6,
+      "turn": 0,
+      "on": "wcDrumTable2",
+      "tags": [],
+      "flags": {},
+      "colourway": "lime"
+    },
+    {
+      "id": "tvStool11",
+      "type": "tvStool",
+      "x": 12,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "grape"
+    },
+    {
+      "id": "tvStool12",
+      "type": "tvStool",
+      "x": 10,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgBarrel2",
+      "type": "vgBarrel",
+      "x": 10,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "tar"
+    },
+    {
+      "id": "tvBottles7",
+      "type": "tvBottles",
+      "x": 10,
+      "z": 9,
+      "turn": 0,
+      "on": "vgBarrel2",
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgNotice1",
+      "type": "vgNotice",
+      "x": 13,
+      "z": 2,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "skPendant1",
+      "type": "skPendant",
+      "x": 5,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPendant2",
+      "type": "skPendant",
+      "x": 8,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPendant3",
+      "type": "skPendant",
+      "x": 2,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "skPendant4",
+      "type": "skPendant",
+      "x": 10,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      },
+      "colourway": "mallTeal"
+    },
+    {
+      "id": "dc_spill1",
+      "type": "dc_spill",
+      "x": 8,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_splat1",
+      "type": "dc_splat",
+      "x": 3,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 2.6,
+      "z": 1.5,
+      "facing": 270
+    },
+    {
+      "kind": "exit",
+      "x": 3.25,
+      "z": 1.5,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": 0.5,
+      "z": -2.1,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -2.4,
+      "z": 0.4,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": 0.2,
+      "z": 2.0,
+      "facing": 315
+    }
+  ]
+}

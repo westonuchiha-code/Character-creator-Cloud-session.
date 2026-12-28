@@ -3,9 +3,12 @@ import 'dart:math' as math;
 
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter/foundation.dart';
+import 'package:car_kit/car_kit.dart' show carTypeFor, roomCarCompanions;
 import 'package:room_kit/room_kit.dart';
 
 import '../saved_library.dart';
+
+export 'ready_rooms.dart';
 
 /// The room being made, with undo and redo, and what the hand holds in
 /// Place: an object or a door or window, picked from a grid or picked up
@@ -13,13 +16,13 @@ import '../saved_library.dart';
 /// nearest wall; the room on show has it cut in where it would go. In
 /// Logic: the thing picked ([logicPick]), its state, its links (made by
 /// pointing the cursor at their targets), its contents and its text.
-class RoomController extends ChangeNotifier {
+class RoomController extends ChangeNotifier with SaveSlots {
   RoomController([RoomDesign? start])
     : _design = repairRoom(start ?? startRoom);
 
   RoomDesign _design;
-  final _undo = <RoomDesign>[];
-  final _redo = <RoomDesign>[];
+  final _undo = <(RoomDesign, SaveSlot)>[];
+  final _redo = <(RoomDesign, SaveSlot)>[];
   static const history = 100;
 
   RoomDesign get design => _design;
@@ -36,21 +39,114 @@ class RoomController extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// The tree or cliff wall the Surroundings page is changing (an id;
+  /// null: the first).
+  String? lining;
+
+  /// Makes [id] the wall being changed.
+  void pickLining(String id) {
+    lining = id;
+    notifyListeners();
+  }
+
   /// What a change could not do, in words (shown once, then cleared).
   String? problem;
 
+  /// What a change took away with it, in words (windows of a room going
+  /// outdoors...; shown once, then cleared).
+  String? notice;
+
   /// Changes the room to [next] (made whole first).
-  void set(RoomDesign next) {
-    final d = repairRoom(next);
+  void set(RoomDesign next) => _setTo(next, repairRoom(next));
+
+  /// The room becomes [d]: [next] made whole.
+  void _setTo(RoomDesign next, RoomDesign d) {
     if (d == _design) {
       notifyListeners();
       return;
     }
-    _undo.add(_design);
+    final gone = _gone(_design, next, d);
+    if (gone.isNotEmpty) {
+      notice = 'Taken away: ${gone.join(', ')}. Undo brings it all back';
+    }
+    _undo.add((_design, slot));
     if (_undo.length > history) _undo.removeAt(0);
     _redo.clear();
     _design = d;
+    // (A smaller room: the cursor stays in it.)
+    clampCursor();
     notifyListeners();
+  }
+
+  /// What of [had] a change took away that nobody asked to go: still in
+  /// [next] as it was asked for, but not in [now], the room it came to
+  /// (windows of a room going outdoors, a closed road's street). Named,
+  /// the first few.
+  static List<String> _gone(RoomDesign had, RoomDesign next, RoomDesign now) {
+    final out = <String, int>{};
+    void lost(String name) => out[name] = (out[name] ?? 0) + 1;
+    void ids<T>(
+      List<T> Function(RoomDesign d) of,
+      String Function(T v) id,
+      String Function(T v) name,
+    ) {
+      final mine = {for (final v in of(had)) id(v)};
+      final left = {for (final v in of(now)) id(v)};
+      for (final v in of(next)) {
+        if (mine.contains(id(v)) && !left.contains(id(v))) lost(name(v));
+      }
+    }
+
+    ids((d) => d.openings, (o) => o.id, (o) {
+      if (o.kind == OpeningKind.window) return 'window';
+      return had.outdoor ? 'gateway' : 'door';
+    });
+    ids(
+      (d) => d.objects,
+      (o) => o.id,
+      (o) => (roomObjectType(o.type)?.label ?? 'thing').toLowerCase(),
+    );
+    ids((d) => d.decks, (k) => k.id, (_) => 'deck');
+    // (A deck's stairs, of a deck still there.)
+    ids(
+      (d) => [
+        for (final k in d.decks)
+          if (now.decks.any((n) => n.id == k.id))
+            for (final s in k.stairs) '${k.id} ${s.id}',
+      ],
+      (s) => s,
+      (_) => 'stairs',
+    );
+    ids((d) => d.areas, (a) => a.id, (_) => 'ground patch');
+    ids((d) => d.paths, (p) => p.id, (_) => 'path');
+    ids((d) => d.streets, (s) => s.id, (_) => 'street');
+    ids((d) => d.tracks, (t) => t.id, (_) => 'race track');
+    ids((d) => d.buildings, (b) => b.id, (_) => 'building');
+    ids((d) => d.fenceRuns, (f) => f.id, (_) => 'fence');
+    ids((d) => d.closures, (c) => c.id, (_) => 'road closure');
+    ids((d) => d.linings, (l) => l.id, (l) => l.kind.label.toLowerCase());
+    ids((d) => d.landforms, (f) => f.id, (_) => 'level or ramp');
+    ids((d) => d.waters, (w) => w.id, (_) => 'lake or river');
+    for (var i = now.marks.length; i < next.marks.length; i++) {
+      if (i < had.marks.length) lost('marked spot');
+    }
+    void flag(bool Function(RoomDesign d) on, String name) {
+      if (on(had) && on(next) && !on(now)) lost(name);
+    }
+
+    flag((d) => d.terrain != null, 'terrain');
+    flag((d) => d.cut.isNotEmpty, 'floor plan');
+    flag((d) => d.rough, 'rough rock walls');
+    flag((d) => d.crumbled, 'crumbled walls');
+    flag((d) => d.vaulted && !d.rough && !d.crumbled, 'arched ceiling');
+    flag((d) => d.wires, 'wires');
+    final all = [
+      for (final e in out.entries)
+        e.value == 1 ? e.key : '${e.key} \u00d7${e.value}',
+    ];
+    return all.length <= 5
+        ? all
+        : [...all.take(4), '${all.length - 4} more kinds of things'];
   }
 
   /// [next] only if nothing in it is lost or moved on the way (an object,
@@ -65,7 +161,7 @@ class RoomController extends ChangeNotifier {
       refuse(why);
       return false;
     }
-    set(d);
+    _setTo(next, d);
     return true;
   }
 
@@ -80,23 +176,38 @@ class RoomController extends ChangeNotifier {
     _undo.clear();
     _redo.clear();
     _design = repairRoom(d);
-    held = null;
-    heldOpening = null;
-    heldSpot = null;
-    _incoming = const [];
+    notice = null;
+    _letGo();
+    chosenMark = null;
+    building = null;
     logicPick = null;
     cursorLevel = 0;
+    clampCursor();
     notifyListeners();
   }
 
-  void _step(List<RoomDesign> from, List<RoomDesign> to) {
-    if (from.isEmpty) return;
-    to.add(_design);
-    _design = from.removeLast();
+  /// The room under the hand is another one (loaded, undone, redone):
+  /// nothing of the one before stays in hand, and a brush stroke ends.
+  void _letGo() {
     held = null;
     heldOpening = null;
     heldSpot = null;
+    heldMark = null;
     _incoming = const [];
+    endStroke();
+  }
+
+  void _step(
+    List<(RoomDesign, SaveSlot)> from,
+    List<(RoomDesign, SaveSlot)> to,
+  ) {
+    if (from.isEmpty) return;
+    to.add((_design, slot));
+    final (d, s) = from.removeLast();
+    _design = d;
+    slot = s;
+    _letGo();
+    clampCursor();
     notifyListeners();
   }
 
@@ -165,6 +276,19 @@ class RoomController extends ChangeNotifier {
     return true;
   }
 
+  /// Puts a Car Creator car in hand as scenery (its design's JSON, its
+  /// damage in it): false if it cannot be built.
+  bool holdCar(Map<String, Object?> car) {
+    final type = carTypeFor(car);
+    if (type == null) return false;
+    heldOpening = null;
+    _incoming = const [];
+    held = PlacedObject(id: '', type: type, x: cursorX, z: cursorZ, car: car);
+    clampCursor();
+    notifyListeners();
+    return true;
+  }
+
   /// The cells the cursor covers: what is in hand, or one.
   (int, int) get cursorSize {
     final h = held;
@@ -174,8 +298,10 @@ class RoomController extends ChangeNotifier {
 
   void clampCursor() {
     final (w, d) = cursorSize;
-    cursorX = cursorX.clamp(0, _design.width - w);
-    cursorZ = cursorZ.clamp(0, _design.depth - d);
+    // (A thing bigger than the room keeps to its back left corner: it
+    // shows that it does not fit.)
+    cursorX = cursorX.clamp(0, math.max(0, _design.width - w));
+    cursorZ = cursorZ.clamp(0, math.max(0, _design.depth - d));
   }
 
   void moveCursor(int dx, int dz) {
@@ -419,6 +545,9 @@ class RoomController extends ChangeNotifier {
   /// would go (when it fits there).
   RoomDesign get shownDesign => openingCheck?.$1 ?? _design;
 
+  /// Whether the door or window in hand can go where the cursor is.
+  bool get shownFits => openingCheck?.$1 != null;
+
   bool _placeOpening() {
     final (d, why) = openingCheck!;
     if (d == null) {
@@ -650,23 +779,12 @@ class RoomController extends ChangeNotifier {
 
   /// Gives the area a terrain, keeping its ground as it is (the patches'
   /// heights and grounds; an indoor room goes outdoors, as the Room
-  /// page's Outdoors does).
+  /// page's Outdoors does, saying what goes).
   void makeTerrain() {
     var d = _design;
     if (d.terrain != null) return;
     if (!d.outdoor) {
-      d = d.copyWith(
-        outdoor: true,
-        fence: 1.0,
-        openings: [
-          for (final o in d.openings)
-            if (o.kind == OpeningKind.door) o,
-        ],
-        objects: [
-          for (final o in d.objects)
-            if (roomObjectType(o.type)?.mount != RoomMount.ceiling) o,
-        ],
-      );
+      d = d.copyWith(outdoor: true, fence: 1.0);
     }
     final base = d;
     final t = terrainFrom(
@@ -762,9 +880,8 @@ class RoomController extends ChangeNotifier {
 
   // ---- Battle
 
-  /// The battle spot being moved (party or enemies, which one; null:
-  /// none).
-  (bool, int)? heldSpot;
+  /// The battle spot being moved (whose, which one; null: none).
+  (BattleSide, int)? heldSpot;
 
   /// Sets up a battle (the standard one).
   void setUpBattle() {
@@ -786,21 +903,24 @@ class RoomController extends ChangeNotifier {
 
   /// [n] spots for the party ([party]) or the enemies: new ones go on
   /// along their row, the last ones go.
-  void setSpots(int n, {required bool party}) {
+  void setSpots(int n, {required bool party}) =>
+      setSideSpots(n, party ? BattleSide.party : BattleSide.enemies);
+
+  /// [n] spots for [side] (the huge enemy and the parked vehicles may
+  /// have none): new ones
+  /// go on along their row, the last ones go.
+  void setSideSpots(int n, BattleSide side) {
     heldSpot = null;
     _battle((b) {
-      var list = [...(party ? b.party : b.enemies)];
-      final max = party ? RoomBattle.maxParty : RoomBattle.maxEnemies;
-      n = n.clamp(1, max);
+      var list = [...b.spotsOf(side)];
+      n = n.clamp(side.min, side.max);
       if (n < list.length) list = list.sublist(0, n);
       while (list.length < n) {
-        final next =
-            (party ? b.copyWith(party: list) : b.copyWith(enemies: list))
-                .nextSpot(_design, party: party);
+        final next = b.withSpots(side, list).nextSpotOf(_design, side);
         if (next == null) break;
         list.add(next);
       }
-      return party ? b.copyWith(party: list) : b.copyWith(enemies: list);
+      return b.withSpots(side, list);
     });
   }
 
@@ -810,18 +930,17 @@ class RoomController extends ChangeNotifier {
   void setBattleCamera(BattleCamera? c) =>
       _battle((b) => b.copyWith(camera: () => c));
 
-  /// How many battle spots have something standing on them (a game's
-  /// fighter would stand in it): the Battle page warns.
+  /// How many battle spots have something standing on them (a thing, a
+  /// building, water; a game's fighter would stand in it): the Battle
+  /// page warns.
   int get blockedSpots {
     final b = _design.battle;
     if (b == null) return 0;
-    var n = 0;
-    for (final s in [...b.party, ...b.enemies]) {
-      final x = ((s.x + _design.widthM / 2) / RoomDesign.cell).floor();
-      final z = ((s.z + _design.depthM / 2) / RoomDesign.cell).floor();
-      if (objectsAt(_design, x, z, level: 0).isNotEmpty) n++;
-    }
-    return n;
+    return [
+      for (final side in BattleSide.values)
+        for (final s in b.spotsOf(side))
+          if (battleSideSpotTaken(_design, b, s, side)) s,
+    ].length;
   }
 
   /// The battle camera as it is (its own or framed; null: no battle).
@@ -850,20 +969,20 @@ class RoomController extends ChangeNotifier {
     );
   }
 
-  /// The spot nearest the cursor's cell (within 0.6 m): party or
-  /// enemies, which one.
-  (bool, int)? get spotHere {
+  /// The spot nearest the cursor's cell (within 0.6 m): whose, which
+  /// one.
+  (BattleSide, int)? get spotHere {
     final b = _design.battle;
     if (b == null) return null;
     final (x, z) = _design.cellCentre(cursorX, cursorZ);
-    (bool, int)? best;
+    (BattleSide, int)? best;
     var bestD = 0.6 * 0.6;
-    for (final (party, list) in [(true, b.party), (false, b.enemies)]) {
-      for (final (i, s) in list.indexed) {
+    for (final side in BattleSide.values) {
+      for (final (i, s) in b.spotsOf(side).indexed) {
         final d = (s.x - x) * (s.x - x) + (s.z - z) * (s.z - z);
         if (d <= bestD) {
           bestD = d;
-          best = (party, i);
+          best = (side, i);
         }
       }
     }
@@ -892,16 +1011,11 @@ class RoomController extends ChangeNotifier {
       refuse('Another spot is there');
       return false;
     }
-    final (party, i) = h;
-    final list = [...(party ? b.party : b.enemies)];
-    list[i] = BattleSpot(x, z);
+    final (side, i) = h;
+    final list = [...b.spotsOf(side)];
+    list[i] = list[i].movedTo(x, z);
     heldSpot = null;
-    set(
-      _design.copyWith(
-        battle: () =>
-            party ? b.copyWith(party: list) : b.copyWith(enemies: list),
-      ),
-    );
+    set(_design.copyWith(battle: () => b.withSpots(side, list)));
     return true;
   }
 
@@ -1096,9 +1210,16 @@ List<int> roomBytes(RoomDesign d) =>
 /// Reads a room back from the Asset Locker's bytes (a [FormatException]
 /// if it is something else).
 RoomDesign roomFromBytes(List<int> bytes) {
-  final d = RoomDesign.fromJson(jsonDecode(utf8.decode(bytes)));
-  if (d == null) throw const FormatException('Not a room');
-  return repairRoom(d);
+  final json = jsonDecode(utf8.decode(bytes));
+  try {
+    final d = RoomDesign.fromJson(json);
+    if (d != null) return repairRoom(d);
+  } on Object {
+    // (Broken inside: a word where a number goes, a number past any
+    // room's.)
+    throw const FormatException('The room is broken');
+  }
+  throw const FormatException('Not a room');
 }
 
 /// Whether the Asset Locker's [bytes] are a room.
@@ -1115,6 +1236,12 @@ bool isRoomBytes(List<int> bytes) {
 /// index (its textures' filter).
 Uint8List roomGlbJob((Map<String, Object?>, int) job) =>
     exportRoomGlb(RoomDesign.fromJson(job.$1)!, look: FacetLook.values[job.$2]);
+
+/// The room's placed cars' .glb files, by their suffixes (car_kit's
+/// [roomCarCompanions]; none when it has no car), built off the UI
+/// thread: the design and the look's index.
+Map<String, Uint8List> roomCarsJob((Map<String, Object?>, int) job) =>
+    roomCarCompanions(job.$1, look: FacetLook.values[job.$2]);
 
 /// The room's other times of day's .glb files, by their suffixes
 /// (room_kit's [roomTimeOfDayFiles]; none when no time is set), built

@@ -81,6 +81,7 @@ Future<EquipSetExport> exportEquipSetSolved(
   FaceSets faceSets = FaceSets.standard,
   void Function(int done, int of)? onProgress,
   int? workers,
+  Map<String, Quaternion> stand = const {},
 }) async {
   final wear = under ?? Underclothes.worn(player) ?? Underclothes.boxerShorts;
   final model = FacetModel.build(bareBodyDesign(player, wear).toSpec(), look);
@@ -106,8 +107,79 @@ Future<EquipSetExport> exportEquipSetSolved(
     faceSets: faceSets,
     onProgress: onProgress,
     clothKeys: keys,
+    stand: stand,
   );
 }
+
+/// What to wear instead of a garment cut for one build only: the closest
+/// one every build has, by the slot's key in a design ([wear]), painted
+/// in the outfit's own colours ([colors]: the stand-in's channel from the
+/// garment's).
+typedef EquipStandIn = ({Map<String, String> wear, Map<String, String> colors});
+
+/// The stand-ins ([EquipStandIn]) by the garment's id: the first three
+/// characters' own clothes, each measured on one build.
+const equipStandIns = <String, EquipStandIn>{
+  'cropJacket': (
+    wear: {'top': 'tee_boxy_oversized', 'outer': 'jacket_crop_track'},
+    colors: {
+      ColorChannel.outer: ColorChannel.top,
+      ColorChannel.trim: ColorChannel.accent,
+      ColorChannel.top: ColorChannel.under,
+    },
+  ),
+  'layeredTee': (
+    wear: {'top': 'sweat_crewneck_raglan'},
+    colors: {
+      ColorChannel.top: ColorChannel.top,
+      ColorChannel.accent: ColorChannel.accent,
+    },
+  ),
+  'pufferVest': (
+    wear: {'top': 'tee_long_pocket', 'outer': 'jacket_crop_puffer'},
+    colors: {
+      ColorChannel.outer: ColorChannel.top,
+      ColorChannel.trim: ColorChannel.accent,
+      ColorChannel.top: ColorChannel.under,
+    },
+  ),
+  'shortsAndSlouchSocks': (
+    wear: {'bottom': 'shorts_skater_baggy'},
+    colors: {ColorChannel.bottomTrim: ColorChannel.bottom},
+  ),
+  'baggyPants': (
+    wear: {'bottom': 'pants_cargo_baggy'},
+    colors: {ColorChannel.bottomTrim: ColorChannel.bottom},
+  ),
+  'longShorts': (
+    wear: {'bottom': 'shorts_skater_baggy'},
+    colors: {ColorChannel.bottomTrim: ColorChannel.accent},
+  ),
+  'platform': (
+    wear: {'shoes': 'shoe_platform_hi_quilted'},
+    colors: {
+      ColorChannel.shoePanel: ColorChannel.shoe,
+      ColorChannel.shoeHeel: ColorChannel.accent,
+      ColorChannel.lace: ColorChannel.accent,
+    },
+  ),
+  'skate': (
+    wear: {'shoes': 'shoe_skate_suede_low'},
+    colors: {
+      ColorChannel.shoePanel: ColorChannel.shoe,
+      ColorChannel.shoeHeel: ColorChannel.shoe,
+      ColorChannel.lace: ColorChannel.sole,
+    },
+  ),
+  'highTop': (
+    wear: {'shoes': 'shoe_skate_mid'},
+    colors: {
+      ColorChannel.shoePanel: ColorChannel.shoe,
+      ColorChannel.shoeHeel: ColorChannel.top,
+      ColorChannel.lace: ColorChannel.shoe,
+    },
+  ),
+};
 
 /// [outfit]'s clothes on [player]: the outfit's design with the player's
 /// name, body, sliders, face, hair (and what is worn in it) and body
@@ -144,8 +216,9 @@ CharacterDesign equipFitted(CharacterDesign player, CharacterDesign outfit) {
     locks: ?(p['accessories']! as Map)[locks],
   };
   o.remove('weapons');
-  // What is not made for the player's body: the bare body's own in its
-  // place (listed as skipped in the set).
+  // What is not made for the player's body: the closest garment that is
+  // ([equipStandIns]), else the bare body's own in its place (listed as
+  // skipped in the set).
   final body = player.body;
   bool fits(FacetPart? part) =>
       part != null &&
@@ -156,6 +229,40 @@ CharacterDesign equipFitted(CharacterDesign player, CharacterDesign outfit) {
         ShoePart s => s.hasShape(body),
         _ => true,
       };
+  final own = (o['colors']! as Map).cast<String, Object?>();
+  final colors = Map<String, Object?>.of(own);
+  o['colors'] = colors;
+  for (final slot in const ['top', 'bottom', 'shoes']) {
+    final part = switch (slot) {
+      'top' => FacetParts.top(o[slot] as String?),
+      'bottom' => FacetParts.bottom(o[slot] as String?),
+      _ => FacetParts.shoes(o[slot] as String?),
+    };
+    final standIn = equipStandIns[o[slot]];
+    if (fits(part) || standIn == null) continue;
+    // (A jacket of the outfit's own stays, over the stand-in's top.)
+    final jacket = standIn.wear.containsKey('outer') && o['outer'] != null;
+    for (final w in standIn.wear.entries) {
+      if (w.key == 'outer') {
+        if (jacket) continue;
+        o['outerOpen'] = true;
+      }
+      o[w.key] = w.value;
+    }
+    for (final c in standIn.colors.entries) {
+      if (jacket &&
+          const {ColorChannel.outer, ColorChannel.trim}.contains(c.key)) {
+        continue;
+      }
+      if (own[c.value] case final v?) colors[c.key] = v;
+      final shade = own['${c.value}Shade'];
+      if (shade != null && ColorChannel.all.contains('${c.key}Shade')) {
+        colors['${c.key}Shade'] = shade;
+      } else {
+        colors.remove('${c.key}Shade');
+      }
+    }
+  }
   if (!fits(FacetParts.top(o['top'] as String?))) {
     o['top'] = Underclothes.boxerShorts.top;
   }
@@ -192,7 +299,13 @@ class EquipSetExport {
 }
 
 /// One thing an outfit wears that could not go into the set.
-typedef _Skipped = ({String from, String slot, String part, String reason});
+typedef _Skipped = ({
+  String from,
+  String slot,
+  String part,
+  String reason,
+  List<String> insteadSlots,
+});
 
 /// The equip set of [player]: its bare body in [under] (the set it wears,
 /// if it wears one; boxer shorts if not) and every garment worn by
@@ -205,7 +318,8 @@ typedef _Skipped = ({String from, String slot, String part, String reason});
 /// ([exportFacetGlb]). [onProgress] hears each outfit as it starts (done,
 /// of all). [clothKeys]: each outfit's hanging cloth's keys solved ahead
 /// for [clips] (the player's first; [exportEquipSetSolved]), else solved
-/// here.
+/// here. [stand]: how the bare body's joints are turned when no clip plays
+/// ([exportFacetGlbInfo]).
 EquipSetExport exportEquipSet(
   CharacterDesign player, {
   List<CharacterDesign> outfits = const [],
@@ -216,6 +330,7 @@ EquipSetExport exportEquipSet(
   FaceSets faceSets = FaceSets.standard,
   void Function(int done, int of)? onProgress,
   List<ClothKeys?>? clothKeys,
+  Map<String, Quaternion> stand = const {},
 }) {
   final wear = under ?? Underclothes.worn(player) ?? Underclothes.boxerShorts;
   final files = <String, Uint8List>{};
@@ -232,6 +347,7 @@ EquipSetExport exportEquipSet(
     design: bare.toJson(),
     bareZones: true,
     faceSets: faceSets,
+    stand: stand,
     extras: {...?extras?.call(model), 'equipSet': equipSetFile},
   );
   final bodyFile = '$stem.glb';
@@ -255,7 +371,7 @@ EquipSetExport exportEquipSet(
   final byDigest = <String, Map<String, Object?>>{};
   final usedIds = <String>{};
   final outfitList = <Map<String, Object?>>[];
-  final skipped = <_Skipped>[];
+  final skippedList = <Map<String, Object?>>[];
   // (Each item's design as it is made, for the hoods over jackets.)
   final fittedOf = <String, CharacterDesign>{};
   for (final (n, o) in wearers.indexed) {
@@ -284,6 +400,8 @@ EquipSetExport exportEquipSet(
     }
 
     final worn = <String>[];
+    final wornIn = <String, String>{};
+    final skipped = <_Skipped>[];
     for (final slot in equipSetSlots) {
       final partId = _wornIn(fitted, slot);
       if (_wornIn(o, slot) case final want? when want != partId) {
@@ -292,6 +410,12 @@ EquipSetExport exportEquipSet(
           slot: slot,
           part: want,
           reason: 'not made for this body',
+          insteadSlots: [
+            for (final key
+                in equipStandIns[want]?.wear.keys ?? const <String>[])
+              // (a jacket of the outfit's own is not the stand-in's)
+              if (key != 'outer' || o.outer == null) _designSlot[key]!,
+          ],
         ));
       }
       if (partId == null) continue;
@@ -315,7 +439,7 @@ EquipSetExport exportEquipSet(
       ].join(' ');
       if (byDigest[digest] case final same?) {
         (same['from']! as List<String>).add(from);
-        worn.add(same['id']! as String);
+        worn.add(wornIn[slot] = same['id']! as String);
         continue;
       }
       final folder = slot;
@@ -452,9 +576,18 @@ EquipSetExport exportEquipSet(
       if (piece.depthBias > 0) entry['depthBias'] = _round(piece.depthBias);
       byDigest[digest] = entry;
       items.add(entry);
-      worn.add(id);
+      worn.add(wornIn[slot] = id);
     }
     outfitList.add({'name': from, 'items': worn});
+    for (final s in skipped) {
+      skippedList.add({
+        'from': s.from,
+        'slot': s.slot,
+        'part': s.part,
+        'reason': s.reason,
+        'instead': [for (final i in s.insteadSlots) ?wornIn[i]],
+      });
+    }
   }
   onProgress?.call(wearers.length, wearers.length);
 
@@ -544,11 +677,7 @@ EquipSetExport exportEquipSet(
     'clashBody': clashBody,
     'items': items,
     'outfits': outfitList,
-    if (skipped.isNotEmpty)
-      'skipped': [
-        for (final s in skipped)
-          {'from': s.from, 'slot': s.slot, 'part': s.part, 'reason': s.reason},
-      ],
+    if (skippedList.isNotEmpty) 'skipped': skippedList,
   };
   files[equipSetFile] = utf8.encode(
     const JsonEncoder.withIndent('  ').convert(index),
@@ -562,6 +691,14 @@ String _fileStem(String name, String fallback) {
   final f = name.replaceAll(RegExp(r'[^A-Za-z0-9 _-]'), '').trim();
   return f.isEmpty ? fallback : f;
 }
+
+/// The set's slot of a stand-in's key ([EquipStandIn.wear]).
+const _designSlot = {
+  'top': pieceTop,
+  'outer': pieceOuter,
+  'bottom': pieceBottoms,
+  'shoes': pieceFeet,
+};
 
 /// The part [d] wears in [slot] (null: nothing a piece is made of).
 String? _wornIn(CharacterDesign d, String slot) => switch (slot) {

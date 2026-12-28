@@ -45,6 +45,8 @@ Emitter _retune(
   spinMax: e.spinMax,
   twinkle: e.twinkle,
   twinkleHz: e.twinkleHz,
+  ownColour: e.ownColour,
+  homeTint: e.homeTint,
   stretch: e.stretch,
   curl: e.curl,
   curlHz: e.curlHz,
@@ -102,7 +104,10 @@ VfxEffect jet(
   ];
   var secs = 0.0;
   for (final e in emitters.where(_flies)) {
-    secs = math.max(secs, (e.emitFor > 0 ? e.emitFor : e.burstAt) + e.lifeMax * 0.8);
+    secs = math.max(
+      secs,
+      (e.emitFor > 0 ? e.emitFor : e.burstAt) + e.lifeMax * 0.8,
+    );
   }
   const px = 0.06;
   final board = (((reach + 0.6) / (1 - px)) * 10).ceil() / 10;
@@ -119,6 +124,7 @@ VfxEffect jet(
     pixelScale: fx.pixelScale,
     dither: fx.dither,
     ditherLevels: fx.ditherLevels,
+    edge: fx.edge,
     seed: fx.seed,
     tint: fx.tint,
     aimDegrees: fx.aimDegrees,

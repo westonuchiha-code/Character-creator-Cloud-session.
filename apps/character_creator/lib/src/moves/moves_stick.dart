@@ -17,6 +17,7 @@ import 'package:engine3d/engine3d.dart';
 
 import 'moves.dart';
 import 'moves_elder.dart';
+import 'skin_bones.dart';
 
 const stickMoveIds = ['stickLean', 'stickWalk'];
 
@@ -91,7 +92,7 @@ double Function(double y0, double y1) _outside(
       for (var v = 0; v < mesh.vertexCount; v++) {
         var own = 0.0;
         for (var k = 0; k < per; k++) {
-          if (arm.contains(skin.joints[skin.jointIndices[v * per + k]])) {
+          if (arm.contains(boneAt(skin, v * per + k))) {
             own += skin.weights[v * per + k];
           }
         }

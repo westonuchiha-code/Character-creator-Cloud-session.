@@ -202,6 +202,32 @@ int _burst(_Car c, double s, double h) {
   return off < math.max(wide, least) ? 1 : 0;
 }
 
+/// The top's own outlines: the edges all round, and the lines across at
+/// the windscreen's and the back glass's feet.
+bool _topOutline(_Car c, double s, double a) {
+  if (a > c.f.w2 - 0.05) return true;
+  if (s < 0.04 || s > c.l - 0.04) return true;
+  final cab = c.f.body.cabin;
+  final wob = (_wave(a / 0.19, 4) - 0.5) * 0.008;
+  return (s - cab.first.$1 - wob).abs() < 0.02 ||
+      (s - cab.last.$1 - wob).abs() < 0.02;
+}
+
+/// The nose's and the tail's.
+bool _endOutline(_Car c, double a, double h) =>
+    a > c.f.w2 - 0.05 || (h - c.f.crease).abs() < 0.022 || h < c.base + 0.045;
+
+/// Whether the point [s] back, [h] up, [z] out on [face] is on one of
+/// the ink outlines a drawn car has (paint_jobs.dart's comic car).
+bool inkOutline(LiveryFrame f, PanelFace face, double s, double h, double z) {
+  final c = _Car(f);
+  return switch (face) {
+    PanelFace.sideR || PanelFace.sideL => _outline(c, s, h),
+    PanelFace.top => _topOutline(c, s, z.abs()),
+    _ => _endOutline(c, z.abs(), h),
+  };
+}
+
 /// The channel (0: the paper; 1: the ink; 2: the tone or spot colour)
 /// of a manga [livery] at the point [s] back, [h] up, [z] out on
 /// [face].
@@ -218,19 +244,8 @@ int mangaChannel(
   final top = face == PanelFace.top;
   final a = z.abs();
   final w2 = f.w2;
-  // The top's and the ends' own outlines: the edges all round, and on
-  // top the lines across at the windscreen's and the back glass's feet.
-  bool topOutline() {
-    if (a > w2 - 0.05) return true;
-    if (s < 0.04 || s > c.l - 0.04) return true;
-    final cab = f.body.cabin;
-    final wob = (_wave(a / 0.19, 4) - 0.5) * 0.008;
-    return (s - cab.first.$1 - wob).abs() < 0.02 ||
-        (s - cab.last.$1 - wob).abs() < 0.02;
-  }
-
-  bool endOutline() =>
-      a > w2 - 0.05 || (h - f.crease).abs() < 0.022 || h < c.base + 0.045;
+  bool topOutline() => _topOutline(c, s, a);
+  bool endOutline() => _endOutline(c, a, h);
   // (How far in from the top's edge, 0 at the edge to 1 at the middle;
   // an end's shading by its height.)
   final inTop = 1 - a / w2;

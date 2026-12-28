@@ -61,6 +61,8 @@ void main() {
           'core',
           'head_top',
           'spinnerets',
+          'leg_L',
+          'leg_R',
         ]);
         final names = [for (final c in m.clips) c.id];
         expect(names, [for (final mv in spiderMoves) mv.id]);

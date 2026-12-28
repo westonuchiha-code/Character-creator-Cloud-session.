@@ -575,6 +575,13 @@ const opl2Instruments = {
     Opl2Operator(0x01, 0x00, 0xF1, 0x31),
     0x00,
   ),
+  // The bell's 7x modulator rings as loud 6 and 8 times above its note;
+  // this one is a 4x modulator turned down, so the note itself leads.
+  'chime': Opl2Instrument(
+    Opl2Operator(0x04, 0x20, 0xF4, 0x45),
+    Opl2Operator(0x01, 0x00, 0xF1, 0x31),
+    0x00,
+  ),
 };
 
 enum Opl2Drum { bass, snare, tom, cymbal, hihat }

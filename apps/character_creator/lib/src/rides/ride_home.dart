@@ -21,7 +21,8 @@ class RideSession {
 
   /// The id of the save the ride was loaded from (or last saved as):
   /// saving replaces just that one. Null: saved as a new one.
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   RideLibrary? library;
   RideFactory? factory;
   RideThumbs? thumbs;
@@ -210,7 +211,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
   void _randomise({bool all = false}) {
     ctl.randomise(all ? null : category.area);
     // (Everything new: a new ride, not the save it came from.)
-    if (all) s.savedId = null;
+    if (all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -342,7 +343,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     );
   }
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final name = await askRideName();
     if (name == null) return;
@@ -368,7 +369,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -385,7 +386,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     try {
       if (isRideBytes(bytes)) {
         ctl.load(rideFromBytes(bytes));
-        s.savedId = null;
+        ctl.startSlot();
         sfx.play(Blip.select);
       } else if (isWeaponBytes(bytes)) {
         widget.onLoadWeapon?.call(weaponFromBytes(bytes));
@@ -393,7 +394,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
         // (A character: the creator goes back to it.)
         widget.onLoadCharacter(characterFromBytes(bytes));
       }
-    } on FormatException {
+    } on Object {
       _snack('"${info.name}" is not a ride, a weapon or a character');
     }
   }
@@ -411,7 +412,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
     switch (pick) {
       case PickRide(:final design):
         ctl.load(design);
-        s.savedId = s.library?.savedIdOf(design);
+        ctl.startSlot(s.library?.savedIdOf(design));
         sfx.play(Blip.select);
       case PickCharacter(:final design):
         widget.onLoadCharacter(design);
@@ -453,27 +454,33 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
               selected: on,
             ),
         ], empty: 'No ready-made ${kind}s.'),
-        LoadTab('My ${kind}s ${mine.length}', [
-          for (final r in mine)
-            LoadTile(
-              r.name,
-              (r, true),
-              icon: Icons.skateboarding,
-              art: () => art(r),
-              selected: sameRide(d, r),
-            ),
-        ], empty: 'No ${kind}s saved yet: Save is in this menu.'),
+        LoadTab(
+          'My ${kind}s',
+          [
+            for (final r in mine)
+              LoadTile(
+                r.name,
+                (r, true),
+                icon: Icons.skateboarding,
+                art: () => art(r),
+                selected: sameRide(d, r),
+                delete: () => s.library!.delete(r),
+              ),
+          ],
+          empty: 'No ${kind}s saved yet: Save is in this menu.',
+          counted: true,
+        ),
       ],
     );
     if (pick == null || !mounted) return;
     final (r, saved) = pick;
     ctl.set(r);
-    s.savedId = saved ? s.library?.savedIdOf(r) : null;
+    ctl.startSlot(saved ? s.library?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 
   /// The ride as a 3D model file, also kept in the Locker's Models.
-  Future<void> exportGlb() async {
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     // (A rider riding a snowboard: its bindings fitted to the rider's
@@ -504,9 +511,9 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -531,7 +538,7 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   /// Asks for the ride's name (a controller: on the on-screen keyboard).
   Future<void> rename() async {
@@ -624,6 +631,29 @@ class RideHomeState extends State<RideHome> with CreatorInput<RideHome> {
       case 'effects':
         await openEffects(
           context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      // (The suite's own tools: the same in every creator.)
+      case 'gameui':
+        await openGameUi(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'sounds':
+        await openSounds(
+          context,
+          sfx: sfx,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'fonts':
+        await openFonts(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'gamepack':
+        await openGamePack(
+          context,
+          look: s.look,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
       case 'settings':

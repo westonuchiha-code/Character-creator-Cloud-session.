@@ -68,6 +68,33 @@ void main() {
     });
   }
 
+  test('plain item icons still read at 32 pixels: enough of the square '
+      'is the thing itself', () async {
+    for (final k in plainKinds) {
+      final f = k.family;
+      final m = buildItemModel(
+        GameItemDesign(
+          name: k.label,
+          family: f,
+          parts: {'${f}Kind': k.id, '${f}Way': '${k.id}.${k.ways.first.id}'},
+        ),
+      );
+      final codec = await ui.instantiateImageCodec(
+        await itemIconPng(m, render),
+      );
+      final img = (await codec.getNextFrame()).image;
+      final px = (await img.toByteData())!;
+      img.dispose();
+      var on = 0;
+      for (var i = 3; i < px.lengthInBytes; i += 4) {
+        if (px.getUint8(i) > 0) on++;
+      }
+      final share = on / (inventoryIconSize * inventoryIconSize);
+      // (Seen from the usual angle a wrench had 0.08, a syringe 0.06.)
+      expect(share, greaterThan(0.1), reason: k.id);
+    }
+  });
+
   test('the clean look too, and the icon is named after the thing', () async {
     final m = buildWeaponModel(const WeaponDesign('longSword'))!;
     await checkIcon(

@@ -12,7 +12,7 @@ import 'dart:typed_data';
 
 import 'package:character_kit/facet.dart' show ExportBox, FacetLook, argbToPng;
 import 'package:engine3d/engine3d.dart';
-import 'package:item_kit/item_kit.dart' show Surf;
+import 'package:item_kit/item_kit.dart' show Surf, itemAlpha, itemClearJson;
 
 import 'build.dart';
 import 'catalogue.dart';
@@ -101,15 +101,45 @@ Map<String, Uint8List> roomTimeOfDayFiles(
   return out;
 }
 
-/// [m] as a .glb; [look] sets its textures' filter.
-Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
+/// [m] as a .glb; [look] sets its textures' filter. [shareLists] false:
+/// every mesh's lists written out again, equal or not (what the tests
+/// hold the shared file against).
+Uint8List exportRoomModelGlb(
+  RoomModel m, {
+  FacetLook look = FacetLook.ps1,
+  bool shareLists = true,
+}) {
   final nearest = look.nearest;
   final data = BytesBuilder(copy: false);
   final views = <Map<String, Object?>>[];
   final accessors = <Map<String, Object?>>[];
   var length = 0;
 
-  int view(Uint8List bytes, {int? target}) {
+  // (The lists written so far, by their use, length and hash, and the
+  // accessor of each: a list equal byte for byte to one written for the
+  // same use is that one again. Every tyre of a stack builds its own
+  // equal lists; the file holds them once.)
+  final written = <(String, int, int), List<(int, Uint8List)>>{};
+  final accessorOf = <int, int>{};
+
+  // [use]: what the list is (`POSITION`, `indices16`...); only lists of
+  // one use are shared. Null: never shared.
+  int view(Uint8List bytes, {int? target, String? use}) {
+    if (use != null && shareLists) {
+      var hash = 0;
+      for (final b in bytes) {
+        hash = (hash * 31 + b) & 0xFFFFFFFFFFFF;
+      }
+      final alike = written[(use, bytes.length, hash)] ??= [];
+      for (final (i, had) in alike) {
+        var k = 0;
+        while (k < bytes.length && had[k] == bytes[k]) {
+          k++;
+        }
+        if (k == bytes.length) return i;
+      }
+      alike.add((views.length, bytes));
+    }
     final pad = (4 - length % 4) % 4;
     if (pad > 0) {
       data.add(Uint8List(pad));
@@ -135,6 +165,11 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     List<double>? max,
     bool normalized = false,
   }) {
+    // (One accessor a view, as glTF asks of a view with no stride. A
+    // view given out again is of the same use and length, so its
+    // accessor says the same.)
+    if (accessorOf[view] case final had?) return had;
+    accessorOf[view] = accessors.length;
     accessors.add({
       'bufferView': view,
       'componentType': type,
@@ -394,7 +429,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
     // (Two meshes of the very same lists, as a street and its wet film:
     // the file holds each list once.)
     final position = sharedLists[mesh.positions] ??= accessor(
-      view(bytesOf(mesh.positions), target: _arrayBuffer),
+      view(bytesOf(mesh.positions), target: _arrayBuffer, use: 'POSITION'),
       _float,
       n,
       'VEC3',
@@ -402,13 +437,13 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       max: [for (final v in Float32List.fromList(b.sublist(3, 6))) v],
     );
     final normal = sharedLists[mesh.normals] ??= accessor(
-      view(bytesOf(mesh.normals), target: _arrayBuffer),
+      view(bytesOf(mesh.normals), target: _arrayBuffer, use: 'NORMAL'),
       _float,
       n,
       'VEC3',
     );
     final uv = sharedLists[mesh.uvs] ??= accessor(
-      view(bytesOf(mesh.uvs), target: _arrayBuffer),
+      view(bytesOf(mesh.uvs), target: _arrayBuffer, use: 'TEXCOORD_0'),
       _float,
       n,
       'VEC2',
@@ -419,7 +454,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
         'NORMAL': normal,
         'TEXCOORD_0': uv,
         'COLOR_0': accessor(
-          view(bytesOf(cols), target: _arrayBuffer),
+          view(bytesOf(cols), target: _arrayBuffer, use: 'COLOR_0'),
           _ushort,
           n,
           'VEC4',
@@ -432,6 +467,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
               ? bytesOf(Uint32List.fromList(ix))
               : bytesOf(Uint16List.fromList(ix)),
           target: _elementBuffer,
+          use: big ? 'indices32' : 'indices16',
         ),
         big ? _uint : _ushort,
         ix.length,
@@ -600,11 +636,11 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       };
     }
     final q = p.rotation;
-    // (The battle camera: a glTF camera, looking down the node's -z.)
+    // (The battle cameras: glTF cameras, looking down the node's -z.)
     int? camera;
-    if (p.name == 'battle_camera') {
+    if (p.name == 'battle_camera' || p.name == 'battle_camera_close') {
       cameras.add({
-        'name': 'battle_camera',
+        'name': p.name,
         'type': 'perspective',
         'perspective': {
           'yfov': (p.extras['fov'] as num? ?? 45) * math.pi / 180,
@@ -779,6 +815,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
           'alphaCutoff': 0.5,
         },
         if (how == Surf.smoke) 'doubleSided': true,
+        if (itemClearJson(im, how) case final look?) 'extras': {'clear': look},
       };
     }
     var tex = ['floor', 'walls', 'ceiling'].indexOf(name);
@@ -908,7 +945,10 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
       // and draws it first), its parts, and each time of day's look of
       // them: the clouds' colours, the stars' strength, where the sun
       // and the moon stand and their colours.)
-      if (d.outdoor)
+      if (d.outdoor) ...{
+        // (The light it is baked with, as on its root node, and what a
+        // game puts on the things it adds.)
+        'light': ?m.root.extras['light'],
         'skyThings': {
           'node': skyNode,
           'radius': round4(skyRadius(d)),
@@ -918,6 +958,7 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
             for (final t in DayTime.values) t.name: SkyLook.at(t).toJson(),
           },
         },
+      },
       if (d.terrain case final t?)
         'terrain': {
           'grid': [t.nx, t.nz],
@@ -937,7 +978,18 @@ Uint8List exportRoomModelGlb(RoomModel m, {FacetLook look = FacetLook.ps1}) {
           'enemies': [
             for (var i = 0; i < b.enemies.length; i++) 'battle_enemy_$i',
           ],
+          // (Where vehicles stand parked, when the set-up has any.)
+          if (b.vehicles.isNotEmpty)
+            'vehicles': [
+              for (var i = 0; i < b.vehicles.length; i++) 'battle_vehicle_$i',
+            ],
           'camera': 'battle_camera',
+          if (b.closeCamera != null) 'closeCamera': 'battle_camera_close',
+          if (b.huge != null) 'huge': 'battle_huge',
+          if (b.vehicles.isNotEmpty)
+            'vehicles': [
+              for (var i = 0; i < b.vehicles.length; i++) 'battle_vehicle_$i',
+            ],
           if (d.outdoor && b.backdrop != BattleBackdrop.none) ...{
             'backdrop': b.backdrop.name,
             'backdropNode': 'battle_backdrop',

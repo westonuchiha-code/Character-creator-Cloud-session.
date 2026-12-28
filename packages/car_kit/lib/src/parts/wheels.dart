@@ -14,6 +14,7 @@ import 'dart:typed_data';
 import 'package:engine3d/engine3d.dart';
 import 'package:skid_kit/skid_kit.dart' show TreadPattern, treadOfCarTyre;
 
+import 'armour.dart' show TyreArmour, WheelArmour;
 import '../bodies/body.dart';
 import '../design.dart';
 import '../geometry.dart';
@@ -275,6 +276,8 @@ class WheelSpec {
     required this.radius,
     this.rimFront,
     this.rimRear,
+    this.armour = TyreArmour.none,
+    this.cover = WheelArmour.none,
   });
 
   /// [d]'s wheels on [b].
@@ -320,28 +323,10 @@ class WheelSpec {
       // (Rear rims in a colour of their own: paint/rim_split.dart.)
       rimFront: split ? d.colors['rim'] ?? 0xFFC4C8CC : null,
       rimRear: split ? d.colors[RimSplit.channel] ?? 0xFFE8742A : null,
+      armour: TyreArmour.of(d),
+      cover: WheelArmour.of(d),
     );
   }
-
-  /// These wheels standing upright where their hubs are (no camber, no
-  /// offset): a three-wheeler's single front wheel on the car's centre
-  /// line, the same size as the others.
-  late final WheelSpec upright = camber == 0 && offset == 0
-      ? this
-      : WheelSpec(
-          rim: rim,
-          finish: finish,
-          tyre: tyre,
-          inch: inch,
-          width: width,
-          offset: 0,
-          camber: 0,
-          ride: ride,
-          brakes: brakes,
-          radius: radius,
-          rimFront: rimFront,
-          rimRear: rimRear,
-        );
 
   /// The front and the rear rims' colours when the rear have their own
   /// (painted rims, not rusted away; null: all four the rims' colour).
@@ -352,6 +337,12 @@ class WheelSpec {
       finish == RimFinish.polishedLip ||
       (finish == RimFinish.painted &&
           (rim == RimStyle.deepDish || rim == RimStyle.mesh));
+
+  /// Studs in its tyre, a spike at its hub (parts/armour.dart).
+  final TyreArmour armour;
+
+  /// What covers its rim (the same).
+  final WheelArmour cover;
 
   final RimStyle rim;
   final RimFinish finish;
@@ -517,11 +508,6 @@ List<WheelProblem> wheelProblems(
   var tall = 0.0, poke = 0.0, inner = 0.0;
   var lock = 0.0;
   for (final a in arches) {
-    if (a.side == CarSide.centre) {
-      // (Before the nose, on a fork of its own: nothing of the body's
-      // to rub on.)
-      continue;
-    }
     if (a.steers) lock = math.max(lock, lockRub(w, a));
     final hz = a.hub.z.abs();
     final skin = hz + a.maxWheelWidth / 2, wall = skin - a.archWidth;
@@ -582,18 +568,8 @@ List<WheelProblem> wheelProblems(
   ];
 }
 
-/// A wheel's id: its arch's axle and side ('front.right', 'rear.left';
-/// a three-wheeler's single front wheel: 'front.centre').
+/// A wheel's id: its arch's axle and side ('front.right', 'rear.left').
 String wheelIdOf(ArchMount a) => '${a.axle.name}.${a.side.name}';
-
-/// [w] as it is fitted on [a]: a wheel on the centre line stands upright
-/// at its hub ([WheelSpec.upright]).
-WheelSpec wheelOn(WheelSpec w, ArchMount a) =>
-    a.side == CarSide.centre ? w.upright : w;
-
-/// The side [a]'s wheel shows its outer face to (-1 left, 1 right): its
-/// arch's; a wheel on the centre line shows it to the right.
-double wheelFace(ArchMount a) => a.side == CarSide.centre ? 1 : a.side.sign;
 
 /// The four wheels (and the callipers behind open rims) of [w] on
 /// [arches], standing on the ground, each at its tyre state in [states]
@@ -606,9 +582,7 @@ List<CarPiece> buildWheels(
   Map<String, TyreState> states = const {},
 }) {
   final out = <CarPiece>[];
-  final all = w;
   for (final a in arches) {
-    final w = wheelOn(all, a);
     final id = wheelIdOf(a);
     final (at, kingpin, tilt) = _hubOf(w, a);
     out.addAll(_statePieces(w, a, states[id] ?? TyreState.good, at, kingpin));
@@ -616,7 +590,7 @@ List<CarPiece> buildWheels(
       out.add(
         CarPiece(
           'caliper.$id',
-          _tilted(caliperMesh(w, wheelFace(a)), tilt),
+          _tilted(caliperMesh(w, a.side.sign), tilt),
           position: at.clone(),
           unsprung: true,
           kingpin: kingpin?.clone(),
@@ -636,7 +610,6 @@ List<CarPiece> buildWheels(
 /// tyre or a bare rim stands [tyreDrops] off the ground there, and the
 /// car's corner sinks that much to put it on the road.
 List<CarPiece> wheelStatePieces(WheelSpec w, ArchMount a, TyreState state) {
-  w = wheelOn(w, a);
   final (at, kingpin, _) = _hubOf(w, a);
   return _statePieces(w, a, state, at, kingpin);
 }
@@ -669,7 +642,7 @@ String flatTyreName(String wheel) => 'tyre.$wheel.flat';
   // (A wheel on the centre line stands upright, where its hub is.)
   final sign = a.side.sign;
   final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), sign * w.camber);
-  final low = _lowest(w, TyreState.good, wheelFace(a), tilt);
+  final low = _lowest(w, TyreState.good, a.side.sign, tilt);
   final at = Vector3(a.hub.x, low, a.hub.z + sign * w.offset);
   // (A steering wheel turns about the upright line through its stock
   // hub: set out, it swings on that arm.)
@@ -709,7 +682,7 @@ List<CarPiece> _statePieces(
   Vector3 at,
   Vector3? kingpin,
 ) {
-  final sign = wheelFace(a);
+  final sign = a.side.sign;
   final id = wheelIdOf(a);
   final tilt = Quaternion.axisAngle(Vector3(1, 0, 0), a.side.sign * w.camber);
   final mesh = _tilted(wheelMesh(w, sign, state), tilt);
@@ -792,6 +765,11 @@ const flatTyreSides = 24;
 Mesh flatTyreMesh(WheelSpec w, double sign) =>
     (_Wheel(w, sign)..flat()).f.build();
 
+/// Where the page has the wheel covers' two metals, on a car with them
+/// (room that is free on any other).
+final coverTile = Tex(Atlas.free[0].x, Atlas.free[0].y, 38, 6);
+final coverRim = Tex(Atlas.free[0].x + 38, Atlas.free[0].y, 26, 6);
+
 class _Wheel {
   _Wheel(this.w, this.sign) : polar = Mapped(wheelPolar(w.radius));
   final WheelSpec w;
@@ -862,6 +840,12 @@ class _Wheel {
         bare();
     }
     rim();
+    final z = w.cover == WheelArmour.none
+        ? w.zFace
+        : w.cover.index > WheelArmour.shields.index
+        ? madeCover(state)
+        : cover(state);
+    if (w.armour.spiked) hubSpike(z);
     return f.build();
   }
 
@@ -1008,6 +992,24 @@ class _Wheel {
         }
       }
     }
+    // Its studs, but where it lies on the road.
+    if (!w.armour.studded) return;
+    for (var i = 0; i < nf; i += 2) {
+      final m = 2 * math.pi * (i + 0.5) / nf;
+      if (math.sin(m) < -0.62) continue;
+      final o = p(math.cos(m), math.sin(m), 0);
+      for (final t in const [0.15, 0.5, 0.85]) {
+        final a = (point(i, 0, -1) + point(i + 1, 0, -1)) / 2.0;
+        final b = (point(i, 0, 1) + point(i + 1, 0, 1)) / 2.0;
+        stud(a + (b - a) * t, o, 0.009, 0.012);
+      }
+      final c = (point(i, 1, 1) + point(i + 1, 1, 1)) / 2.0;
+      final d = (point(i, 2, 1) + point(i + 1, 2, 1)) / 2.0;
+      final u = point(i + 1, 1, 1) - point(i, 1, 1);
+      var out = u.cross(d - c).normalized();
+      if (out.dot(p(0, 0, 1)) < 0) out = -out;
+      stud(c + (d - c) * 0.35, out, 0.014, 0.015);
+    }
   }
 
   void tyre() {
@@ -1088,6 +1090,321 @@ class _Wheel {
     band(r - wall, th, w.rimRadius, w.zLip, polar, 0, 1);
     band(r - wall, -th, w.rimRadius, -w.zLip, polar, 0, -1);
     fan(w.rimRadius, -w.zLip, -w.zLip, hidden, -1);
+    if (w.armour.studded) studs();
+  }
+
+  static final steel = Fitted(Atlas.chrome, density: 200);
+
+  /// A stud at [c], out along [o]: a four-sided point, [r] at its foot.
+  void stud(Vector3 c, Vector3 o, double high, double r) {
+    var s = o.cross(p(0, 0, 1));
+    if (s.length < 0.1) s = o.cross(Vector3(1, 0, 0));
+    s.normalize();
+    final t = o.cross(s).normalized();
+    final q = [c + s * r, c + t * r, c - s * r, c - t * r];
+    for (var i = 0; i < 4; i++) {
+      final a = q[i], b = q[(i + 1) % 4];
+      f.face([a, b, c + o * high], steel, toward: (a + b) / 2.0 - c + o * r);
+    }
+  }
+
+  /// Studs all round the tyre: across the middle of each of its flat
+  /// treads and on its outer shoulder. None reaches past the tread's
+  /// corners: the wheel stands and turns as it did.
+  void studs() {
+    final r = w.radius, th = w.treadH, edge = w.shoulder;
+    final mid = math.cos(math.pi / n);
+    for (var i = 0; i < n; i++) {
+      final a = 2 * math.pi * (i + 0.5) / n;
+      final low = w.tyre.chunky && i.isOdd ? 0.009 : 0.0;
+      final o = p(math.cos(a), math.sin(a), 0);
+      final across = p(-math.sin(a), math.cos(a), 0);
+      final foot = (r - low) * mid;
+      final high = math.min(0.012, r * (1 - mid) - 0.0005);
+      for (final (z, x) in const [(-0.72, 0.0), (0.0, 0.4), (0.72, 0.0)]) {
+        final side = across * (x * r * 0.26);
+        stud(o * foot + side + p(0, 0, z * (th - edge)), o, high, 0.012);
+      }
+      // (On the sidewall under the shoulder, looking out.)
+      const wall = WheelSpec.shoulderDrop;
+      final zr = (r - wall) * 0.82 + w.rimRadius * 0.18;
+      final z = th + (w.zLip - th) * 0.18;
+      stud(o * (zr * mid) + p(0, 0, z), p(0, 0, 1), 0.014, 0.015);
+    }
+  }
+
+  /// The armour's two metals on the wheels' part of the page (painted
+  /// there by `paintWheelArmour`, only on a car with covers).
+  static final coverMetal = Fitted(coverTile, density: 110);
+  static final coverTrim = Fitted(coverRim, density: 110);
+
+  /// A disc bolted over the rim, or a round shield with its boss: just
+  /// off the rim's lip, inside the tyre's bead. Returns how far out its
+  /// middle is.
+  double cover(TyreState state) {
+    const s = 12;
+    final shield = w.cover == WheelArmour.shields;
+    // (A bare rim meets the road on its flanges, not on the shield.)
+    final over = state == TyreState.rim ? 0.99 : 1.02;
+    final r = w.rimRadius * (shield ? over : 0.97);
+    final z0 = math.max(math.max(w.zLip, w.zFace + 0.02), w.treadH - 0.01);
+    // Its rings: (radius, how far out), from the edge in.
+    final rings = shield
+        ? [
+            (r, z0 + 0.004),
+            (r, z0 + 0.016),
+            (r * 0.9, z0 + 0.021),
+            (r * 0.84, z0 + 0.014),
+            (r * 0.55, z0 + 0.034),
+            (r * 0.3, z0 + 0.042),
+          ]
+        : [
+            (r, z0 + 0.004),
+            (r, z0 + 0.016),
+            (r * 0.7, z0 + 0.018),
+            (r * 0.66, z0 + 0.028),
+            (r * 0.34, z0 + 0.03),
+          ];
+    for (var k = 0; k + 1 < rings.length; k++) {
+      final (ra, za) = rings[k];
+      final (rb, zb) = rings[k + 1];
+      for (var i = 0; i < s; i++) {
+        final a = 2 * math.pi * (i + 0.5) / s;
+        final o = p(math.cos(a), math.sin(a), 0);
+        final trim = shield ? k < 3 : k == 0 || k == 2;
+        f.face(
+          [
+            at(i, ra, za, s),
+            at(i + 1, ra, za, s),
+            at(i + 1, rb, zb, s),
+            at(i, rb, zb, s),
+          ],
+          trim ? coverTrim : coverMetal,
+          toward: k == 0 ? o : p(0, 0, 1) + o * 0.05,
+        );
+      }
+    }
+    // The boss, or a cap; bolts round it.
+    final (ri, zi) = rings.last;
+    final high = shield ? 0.03 : 0.012;
+    for (var i = 0; i < s; i++) {
+      final a = 2 * math.pi * (i + 0.5) / s;
+      final o = p(math.cos(a), math.sin(a), 0);
+      f
+        ..face(
+          [
+            at(i, ri, zi, s),
+            at(i + 1, ri, zi, s),
+            at(i + 1, ri * 0.7, zi + high * 0.75, s),
+            at(i, ri * 0.7, zi + high * 0.75, s),
+          ],
+          coverTrim,
+          toward: o + p(0, 0, 0.3),
+        )
+        ..face(
+          [
+            at(i, ri * 0.7, zi + high * 0.75, s),
+            at(i + 1, ri * 0.7, zi + high * 0.75, s),
+            p(0, 0, zi + high),
+          ],
+          coverTrim,
+          toward: p(0, 0, 1),
+        );
+    }
+    final bolts = shield ? 6 : 8;
+    final (rb, zb) = shield ? (r * 0.95, z0 + 0.019) : (r * 0.85, z0 + 0.0175);
+    for (var i = 0; i < bolts; i++) {
+      final a = 2 * math.pi * (i + 0.25) / bolts;
+      stud(
+        p(rb * math.cos(a), rb * math.sin(a), zb),
+        p(0, 0, 1),
+        shield ? 0.008 : 0.014,
+        shield ? 0.009 : 0.017,
+      );
+    }
+    return zi + high;
+  }
+
+  /// The covers of the made sets: each a few rings of points, every one
+  /// with its own radius and height, on the same foot as [cover].
+  double madeCover(TyreState state) {
+    final kind = w.cover;
+    final n = kind == WheelArmour.samurai || kind == WheelArmour.mail ? 12 : 16;
+    final r = w.rimRadius * (state == TyreState.rim ? 0.98 : 1.0);
+    final z0 = math.max(math.max(w.zLip, w.zFace + 0.02), w.treadH - 0.01);
+    // (Its radius, its height off the foot, how far round it is turned.)
+    (double, double, double) c(double r, double z, [double turn = 0]) =>
+        (r, z, turn);
+    bool odd(int i) => i.isOdd;
+    // From the edge in: the points of each ring, and what lies between it
+    // and the next.
+    final rings = <((double, double, double) Function(int i), Cover)>[
+      ...switch (kind) {
+        WheelArmour.junkyard => [
+          ((i) => c(odd(i) ? 0.84 : 1.0, 0.004, odd(i) ? 0.3 : 0), coverTrim),
+          ((i) => c(odd(i) ? 0.84 : 1.0, 0.012, odd(i) ? 0.3 : 0), coverMetal),
+          ((i) => c(0.46, 0.014), coverTrim),
+          ((i) => c(0.42, 0.024), coverMetal),
+          ((i) => c(0.2, 0.026), coverTrim),
+        ],
+        WheelArmour.mail => [
+          ((i) => c(1, 0.004), coverTrim),
+          ((i) => c(1, 0.016), coverTrim),
+          ((i) => c(0.88, 0.02), coverMetal),
+          ((i) => c(0.55, 0.036), coverMetal),
+          ((i) => c(0.26, 0.044), coverTrim),
+        ],
+        WheelArmour.knight => [
+          ((i) => c(1, 0.004), coverTrim),
+          ((i) => c(1, 0.016), coverTrim),
+          ((i) => c(0.9, 0.018), coverMetal),
+          ((i) => c(0.82, odd(i) ? 0.012 : 0.034), coverMetal),
+          ((i) => c(0.3, odd(i) ? 0.034 : 0.044), coverTrim),
+          ((i) => c(0.26, 0.052), coverTrim),
+        ],
+        WheelArmour.samurai => [
+          ((i) => c(odd(i) ? 0.84 : 1, 0.004), coverTrim),
+          ((i) => c(odd(i) ? 0.84 : 1, 0.016), coverTrim),
+          ((i) => c(odd(i) ? 0.74 : 0.9, 0.02), coverMetal),
+          ((i) => c(0.44, odd(i) ? 0.014 : 0.036), coverTrim),
+          ((i) => c(odd(i) ? 0.3 : 0.38, 0.044), coverTrim),
+        ],
+        WheelArmour.dragon => [
+          ((i) => c(odd(i) ? 0.8 : 1, 0.004, odd(i) ? 1.1 : 0), coverTrim),
+          ((i) => c(odd(i) ? 0.8 : 1, 0.014, odd(i) ? 1.1 : 0), coverTrim),
+          ((i) => c(0.72, odd(i) ? 0.012 : 0.04, odd(i) ? 1.4 : 1), coverMetal),
+          ((i) => c(0.34, odd(i) ? 0.024 : 0.05, 2.2), coverTrim),
+          ((i) => c(0.2, 0.056, 2.4), coverTrim),
+        ],
+        _ => [
+          ((i) => c(1, 0.004), coverTrim),
+          ((i) => c(1, 0.018), coverTrim),
+          ((i) => c(0.9, 0.02), coverMetal),
+          ((i) => c(odd(i) ? 0.62 : 0.88, 0.022), coverTrim),
+          ((i) => c(0.34, odd(i) ? 0.034 : 0.044), coverTrim),
+          ((i) => c(0.3, 0.05), coverMetal),
+        ],
+      },
+    ];
+    Vector3 point(int k, int i) {
+      final (x, z, turn) = rings[k].$1(i % n);
+      final a = 2 * math.pi * (i + turn) / n;
+      return p(r * x * math.cos(a), r * x * math.sin(a), z0 + z);
+    }
+
+    for (var k = 0; k + 1 < rings.length; k++) {
+      for (var i = 0; i < n; i++) {
+        final q = [
+          point(k, i),
+          point(k, i + 1),
+          point(k + 1, i + 1),
+          point(k + 1, i),
+        ];
+        final m = (q[0] + q[1]) / 2.0;
+        final o = Vector3(m.x, m.y, 0);
+        final way = k == 0 ? o : p(0, 0, 1);
+        // (Two faces: its corners are not all in one plane.)
+        final split = i.isOdd
+            ? const [0, 1, 3, 1, 2, 3]
+            : const [0, 1, 2, 0, 2, 3];
+        f
+          ..face(
+            [for (var j = 0; j < 3; j++) q[split[j]]],
+            rings[k].$2,
+            toward: way,
+          )
+          ..face(
+            [for (var j = 3; j < 6; j++) q[split[j]]],
+            rings[k].$2,
+            toward: way,
+          );
+      }
+    }
+    // Its middle: a cap up to a point (the royal one's, a cut jewel).
+    final k = rings.length - 1;
+    final top = z0 + rings[k].$1(0).$2;
+    final high = kind == WheelArmour.junkyard ? 0.01 : 0.022;
+    for (var i = 0; i < n; i++) {
+      f.face(
+        [point(k, i), point(k, i + 1), p(0, 0, top + high)],
+        rings[k].$2,
+        toward: p(0, 0, 1),
+      );
+    }
+    if (kind == WheelArmour.mail) {
+      // Straps from the rim to the boss.
+      for (var i = 0; i < 6; i++) {
+        final a = 2 * math.pi * (i + 0.5) / 6;
+        final o = p(math.cos(a), math.sin(a), 0);
+        final s = p(-math.sin(a), math.cos(a), 0) * 0.014;
+        final up = p(0, 0, 1);
+        final line = [
+          o * (r * 0.92) + up * (z0 + 0.026),
+          o * (r * 0.55) + up * (z0 + 0.043),
+          o * (r * 0.24) + up * (z0 + 0.052),
+        ];
+        for (var j = 0; j < 2; j++) {
+          f.face(
+            [line[j] - s, line[j] + s, line[j + 1] + s, line[j + 1] - s],
+            coverTrim,
+            toward: up,
+          );
+          for (final e in [-1.0, 1.0]) {
+            f.face(
+              [
+                line[j] + s * e,
+                line[j + 1] + s * e,
+                line[j + 1] + s * e - up * 0.012,
+                line[j] + s * e - up * 0.012,
+              ],
+              coverTrim,
+              toward: s * e,
+            );
+          }
+        }
+        stud(line[0] + (line[1] - line[0]) * 0.2, up, 0.008, 0.009);
+      }
+    }
+    if (kind == WheelArmour.junkyard) {
+      for (var i = 0; i < 4; i++) {
+        final a = 2 * math.pi * (i + 0.5) / 4;
+        stud(
+          p(r * 0.31 * math.cos(a), r * 0.31 * math.sin(a), z0 + 0.0255),
+          p(0, 0, 1),
+          0.012,
+          0.014,
+        );
+      }
+    }
+    return top + high;
+  }
+
+  /// A long spike out of the hub, on a collar.
+  void hubSpike(double from) {
+    const s = 8;
+    final z0 = from + 0.002;
+    final tip = math.max(math.max(w.treadH, w.zLip), from) + 0.085;
+    const foot = 0.05, neck = 0.032;
+    final zn = z0 + 0.022;
+    for (var i = 0; i < s; i++) {
+      final a = 2 * math.pi * (i + 0.5) / s;
+      final o = p(math.cos(a), math.sin(a), 0);
+      f.face(
+        [
+          at(i, foot, z0, s),
+          at(i + 1, foot, z0, s),
+          at(i + 1, neck, zn, s),
+          at(i, neck, zn, s),
+        ],
+        steel,
+        toward: o + p(0, 0, 1),
+      );
+      f.face(
+        [at(i, neck, zn, s), at(i + 1, neck, zn, s), p(0, 0, tip)],
+        steel,
+        toward: o,
+      );
+    }
   }
 
   void rim() {

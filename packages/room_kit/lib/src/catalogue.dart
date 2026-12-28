@@ -17,8 +17,24 @@ import 'food_objects.dart';
 import 'candy_objects.dart';
 import 'vape_pack_objects.dart';
 import 'bakery_objects.dart';
+import 'adventure_props.dart';
+import 'bunker_props.dart';
+import 'grave_props.dart';
+import 'hall_props.dart';
+import 'lab_props.dart';
+import 'rail_props.dart';
+import 'road_signs.dart';
+import 'shore_props.dart';
+import 'inn_props.dart';
+import 'tavern_props.dart';
+import 'town_square_props.dart';
+import 'workshop_props.dart';
 import 'nature_objects.dart';
+import 'village_props.dart';
+import 'wasteland_props.dart';
+import 'wasteland_camp.dart';
 import 'dungeon_objects.dart';
+import 'dungeon_workings.dart';
 import 'tobacco_objects.dart';
 import 'soda_objects.dart';
 import 'tape_objects.dart';
@@ -40,6 +56,7 @@ import 'kitchen_objects.dart';
 import 'logic_objects.dart';
 import 'ob_boombox_object.dart';
 import 'pond_objects.dart';
+import 'room_cars.dart' show carObjectType, isCarType;
 import 'room_items.dart' show isItemType, itemObjectType;
 import 'ride_objects.dart';
 import 'skater_objects.dart';
@@ -380,7 +397,11 @@ class RoomTags {
     this.water,
     this.afloat,
     this.breaks,
+    this.sign,
   });
+
+  /// The road signs it can show, one a look ([RoadSignTag]).
+  final RoadSignTag? sign;
 
   /// What happens when something runs into it hard (a car, a blast):
   /// it is knocked over, smashes or explodes ([BreakTag]; null: it
@@ -491,6 +512,7 @@ class RoomTags {
     if (water != null) 'water',
     if (afloat != null) 'afloat',
     if (breaks != null) 'breaks',
+    if (sign != null) 'sign',
   ];
 
   /// The flags it is drawn by and what a new one starts with: `on`
@@ -522,6 +544,23 @@ class RoomTags {
     if (water != null) 'water': water!.toJson(),
     if (afloat != null) 'afloat': {'draft': afloat},
     if (breaks != null) 'breaks': breaks!.toJson(),
+    if (sign != null) 'sign': sign!.toJson(),
+  };
+}
+
+/// The road signs an object can show: whose they are ([region]), their
+/// [kind] and each look's sign ([signs], in the looks' order: its name,
+/// what it says, its size and its number, if it has one). What a sign
+/// makes a driver do is the game's.
+class RoadSignTag {
+  const RoadSignTag(this.region, this.kind, this.signs);
+  final String region, kind;
+  final List<Map<String, Object?>> signs;
+
+  Map<String, Object?> toJson() => {
+    'region': region,
+    'kind': kind,
+    'signs': signs,
   };
 }
 
@@ -1305,9 +1344,30 @@ final roomObjects = <RoomObjectType>[
   ...apartmentObjects,
   // The outdoors' trees, bushes, rocks, grass and flowers.
   ...natureObjects,
+  // Dry country (mounds, a butte, stones, scrub, ruins).
+  ...wastelandObjects,
+  // Camp and yard dressing (drums, sacks, sandbags, tyres, a tent).
+  ...campObjects,
+  // Village and market pieces (barrel, signs, a stall, an arch, graves).
+  ...villageObjects,
+  // Adventure dressing (a chest, fires, a well, hay, a cart, a banner).
+  ...adventureObjects,
+  ...tavernObjects,
+  ...hallObjects,
+  ...shoreObjects,
+  ...graveObjects,
+  ...railObjects,
+  ...labObjects,
+  ...innObjects,
+  ...workshopObjects,
+  ...townSquareObjects,
+  ...bunkerObjects,
   ...dungeonObjects,
+  ...dungeonWorkings,
   // Along the streets: lamps, signs, bins, the bus stop and the rest.
   ...streetObjects,
+  // North America's, Europe's and Japan's road signs (road_signs.dart).
+  ...roadSignObjects,
   ...trackObjects,
   // Fences that break (picket, farm, steel bars and a gate) and the
   // pieces that fly off them.
@@ -1326,12 +1386,15 @@ final roomObjects = <RoomObjectType>[
   ...forestObjects,
   ...forestMassObjects,
   ...industrialObjects,
+  // The scrapyard's heaps, made of the Car Creator's parts.
+  ...scrapObjects,
 ];
 
 /// The object type with [id] (null: none); an Item Creator item's
 /// ([itemObjectType]) too.
 RoomObjectType? roomObjectType(String id) {
   if (isItemType(id)) return itemObjectType(id);
+  if (isCarType(id)) return carObjectType(id);
   for (final t in roomObjects) {
     if (t.id == id) return t;
   }

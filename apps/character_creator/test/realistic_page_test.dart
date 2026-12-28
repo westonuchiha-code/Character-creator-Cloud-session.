@@ -1,0 +1,403 @@
+// The Character Creator (non-anime)'s page: opens from the Start menu,
+// shows the body it will export, its sliders change the design, and the
+// design is saved, loaded and exported as a .glb that reads back.
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:app_shell/app_shell.dart';
+import 'package:character_creator/main.dart';
+import 'package:character_creator/src/exports.dart';
+import 'package:character_creator/src/home.dart';
+import 'package:character_creator/src/library.dart';
+import 'package:character_creator/src/realistic/realistic_home.dart';
+import 'package:character_creator/src/realistic/realistic_jobs.dart';
+import 'package:character_creator/src/realistic/realistic_stage.dart';
+import 'package:character_creator/src/realistic/realistic_wear.dart';
+import 'package:character_creator/src/render.dart';
+import 'package:character_creator/src/row_panel.dart';
+import 'package:character_creator/src/rows.dart';
+import 'package:character_creator/src/sfx.dart';
+import 'package:character_kit/facet.dart';
+import 'package:character_kit/realistic.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart';
+
+Map<String, Object?> _glbJson(List<int> glb) {
+  final b = ByteData.sublistView(Uint8List.fromList(glb));
+  final len = b.getUint32(12, Endian.little);
+  return jsonDecode(utf8.decode(glb.sublist(20, 20 + len)))
+      as Map<String, Object?>;
+}
+
+void main() {
+  testWidgets('Character Creator (non-anime): from the Start menu, sliders, '
+      'saved, loaded and exported', (tester) async {
+    tester.view.physicalSize = const Size(1280, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final dir = Directory.systemTemp.createTempSync('realistic_page');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    Exports.folderOverride = Directory('${dir.path}/exports');
+    addTearDown(() => Exports.folderOverride = null);
+    final services = (await tester.runAsync(
+      () => ShellServices.create(appConfig, root: dir),
+    ))!;
+    final factory = ModelFactory(inline: true);
+    await tester.pumpWidget(
+      ShellApp(
+        services: services,
+        home: (_) => CreatorApp(
+          factory: factory,
+          thumbs: ThumbCache(factory, enabled: false),
+          home: CreatorHome(
+            sfx: Sfx(enabled: false),
+            library: CharacterLibrary(services.storage)..loaded = true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    final home = tester.state<CreatorHomeState>(find.byType(CreatorHome));
+
+    Future<void> press(PadButton b) async {
+      home.handlePad(b);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+
+    Future<void> real([int ms = 300]) async {
+      await tester.runAsync(
+        () => Future<void>.delayed(Duration(milliseconds: ms)),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    // Start, down to its row, A.
+    await press(PadButton.start);
+    for (
+      var i = 0;
+      i < 30 && find.byType(RealisticHome).evaluate().isEmpty;
+      i++
+    ) {
+      final c = FocusManager.instance.primaryFocus?.context;
+      String? t;
+      void look(Element e) {
+        if (t == null && e.widget is Text) t = (e.widget as Text).data;
+        e.visitChildren(look);
+      }
+
+      (c as Element?)?.visitChildren(look);
+      if (t == realisticCreatorName) {
+        await press(PadButton.south);
+        break;
+      }
+      await press(PadButton.down);
+    }
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(RealisticHome), findsOneWidget);
+    final page = tester.state<RealisticHomeState>(find.byType(RealisticHome));
+    final stage = page.stageKey.currentState!;
+
+    Future<void> pad(PadButton b) async {
+      expect(page.onPad(b), isTrue);
+      await tester.pump();
+    }
+
+    /// Waits for the preview to show the design on the page.
+    Future<void> shown() async {
+      for (var i = 0; i < 1500 && stage.busy; i++) {
+        await real(100);
+      }
+      expect(stage.busy, isFalse, reason: 'the preview was not built');
+      expect(identical(stage.built, page.seen), isTrue);
+    }
+
+    // The preview is the exported file read back: it carries the design.
+    await shown();
+    expect(
+      jsonEncode(realisticGlbDesign(stage.shownGlb!)!.toJson()),
+      jsonEncode(page.shown.toJson()),
+    );
+    expect(find.text('LOADING…'), findsNothing);
+
+    // Blood: on the clothes' first page, on the figure and in its file.
+    ChoiceRow blood(String l) =>
+        page.wearRows().whereType<ChoiceRow>().firstWhere((r) => r.label == l);
+    expect(page.wearPage, 0);
+    expect(page.wearRows().map((r) => r.label), isNot(contains('Blood fade')));
+    expect(blood('Blood').step(1), isTrue);
+    await tester.pump();
+    expect(blood('Blood colour').step(1), isTrue);
+    await tester.pump();
+    expect(blood('Blood fade').step(1), isTrue);
+    await tester.pump();
+    await shown();
+    final bled = realisticGlbDesign(stage.shownGlb!)!.blood!;
+    expect(bled.toJson(), page.design.blood!.toJson());
+    expect(bled.opacity, 0.75);
+    expect(blood('Blood').step(-1), isTrue);
+    await tester.pump();
+    await shown();
+    expect(page.design.blood, isNull);
+
+    // Every page has rows; every slider row moves its value both ways
+    // and comes back.
+    for (var p = 0; p < realisticPages.length; p++) {
+      if (realisticPages[p] == 'Clothes') continue;
+      expect(page.rowsOf(p), isNotEmpty, reason: realisticPages[p]);
+    }
+    expect(page.shown.sex, RealisticSex.male);
+    await pad(PadButton.right);
+    expect(page.shown.sex, RealisticSex.female);
+    for (var p = 0; p < 2; p++) {
+      page.selectPage(p);
+      await tester.pump();
+      for (var i = 0; i < page.rows.length; i++) {
+        if (page.rows[i].slider == null) continue;
+        page.moveTo(i);
+        final label = page.rows[i].label;
+        final was = page.rows[i].slider!.value;
+        await pad(PadButton.right);
+        final up = page.rows[i].slider!.value;
+        expect(up, greaterThan(was), reason: label);
+        await pad(PadButton.left);
+        await pad(PadButton.left);
+        expect(page.rows[i].slider!.value, lessThan(was), reason: label);
+        await pad(PadButton.right);
+        expect(page.rows[i].slider!.value, closeTo(was, 1e-9), reason: label);
+      }
+    }
+
+    // A taller woman with a changed part: the preview follows.
+    page.selectPage(0);
+    page.moveTo(1);
+    await pad(PadButton.right);
+    await pad(PadButton.right);
+    await pad(PadButton.r1);
+    expect(page.page, 1);
+    await pad(PadButton.right);
+    // The face's page: a beard style and the moustache, looking at the
+    // face; back on another page the view is the body's again.
+    await pad(PadButton.r1);
+    expect(realisticPages[page.page], 'Face');
+    expect(page.cam.shot, RealisticShot.face);
+    expect(page.shown.face.beard, RBeard.none);
+    for (final b in [...RBeard.values.skip(1), RBeard.none]) {
+      await pad(PadButton.right);
+      expect(page.shown.face.beard, b);
+    }
+    await pad(PadButton.left);
+    await pad(PadButton.left);
+    expect(page.shown.face.beard, RBeard.circle);
+    await pad(PadButton.down);
+    await pad(PadButton.south);
+    expect(page.shown.face.moustache, isTrue);
+    await pad(PadButton.l1);
+    expect(page.cam.shot, RealisticShot.body);
+    final made = page.shown;
+    expect(made.face.beard, RBeard.circle);
+    expect(made.proportions.height, greaterThan(1));
+    expect(made.tweaks[BodyTweaks.ids.first], greaterThan(0));
+    await shown();
+    expect(
+      jsonEncode(realisticGlbDesign(stage.shownGlb!)!.toJson()),
+      jsonEncode(made.toJson()),
+    );
+
+    // The clothes: the Character Creator's own pages. On each, every row
+    // changes what is worn and comes back, every part there is can be
+    // picked, and the triggers go to the next.
+    page.selectPage(realisticPages.indexOf('Clothes'));
+    await tester.pump();
+    expect(
+      find.descendant(
+        of: find.byType(RealisticHome),
+        matching: find.byType(RowPanel),
+      ),
+      findsOneWidget,
+    );
+    final before = page.shown;
+    for (final (n, wear) in realisticWearPages.indexed) {
+      expect(page.wearPage, n);
+      final slot = wear.slot;
+      final rows = page.wearRows();
+      if (slot != null) {
+        final names = [
+          for (final c in (rows.first as ChoiceRow).choices) c.label,
+        ];
+        for (final p in FacetParts.lowIn(slot)) {
+          expect(names, contains(p.label), reason: wear.label);
+        }
+        expect(
+          names.contains('None'),
+          !LowWear.neededOn(before.sex).contains(slot.name),
+          reason: wear.label,
+        );
+      }
+      // (What is worn, and the blood on it.)
+      String worn() =>
+          '${page.shown.wear!.paintKey} '
+          '${jsonEncode(page.shown.blood?.toJson())}';
+      for (var i = 0; i < rows.length; i++) {
+        if (!rows[i].steps) continue;
+        final label = '${wear.label}: ${rows[i].label}';
+        final was = worn();
+        page.nav.stepRow(page.wearRows(), i, 1);
+        await tester.pump();
+        expect(worn(), isNot(was), reason: label);
+        page.set(before);
+        await tester.pump();
+        page.nav.stepRow(page.wearRows(), i, -1);
+        await tester.pump();
+        expect(worn(), isNot(was), reason: label);
+        page.set(before);
+        await tester.pump();
+      }
+      await pad(PadButton.r2);
+    }
+    expect(page.wearPage, 0);
+
+    // A opens the grid of pictures; the cursor on one shows it on the big
+    // model alone, B puts the model back, A chooses.
+    page.selectWear(realisticWearPages.indexWhere((p) => p.label == 'Bottoms'));
+    await tester.pump();
+    page.nav.setCursor(page.wearRows(), 0);
+    await pad(PadButton.south);
+    expect(page.nav.layer, isA<GridLayer>());
+    expect(find.byType(KeptPicture), findsWidgets);
+    await pad(PadButton.right);
+    expect(page.shown, same(before));
+    final looked = page.seen.wear!.at(PartSlot.bottom)!.id;
+    expect(looked, isNot(before.wear!.at(PartSlot.bottom)!.id));
+    await pad(PadButton.east);
+    expect(page.nav.layer, isNull);
+    expect(page.seen, same(before));
+    await pad(PadButton.south);
+    await pad(PadButton.right);
+    await pad(PadButton.south);
+    expect(page.nav.layer, isNull);
+    expect(page.shown.wear!.at(PartSlot.bottom)!.id, looked);
+    // Its colour, changed and reset.
+    final own = page.shown.wear!.paintKey;
+    final ch = page.shown.wear!.at(PartSlot.bottom)!.channels.first;
+    int rowOf(String id) => page.wearRows().indexWhere((r) => r.id == id);
+    page.nav.stepRow(page.wearRows(), rowOf('colour:$ch'), 1);
+    expect(page.shown.wear!.paintKey, isNot(own));
+    await tester.pump();
+    page.nav.setCursor(page.wearRows(), rowOf('Reset colours'));
+    await pad(PadButton.south);
+    expect(page.shown.wear!.paintKey, own);
+    // Underwear is seen without the clothes over it; they stay on.
+    page.selectWear(
+      realisticWearPages.indexWhere((p) => p.label == 'Underwear'),
+    );
+    await tester.pump();
+    expect(page.seen.wear!.at(PartSlot.bottom), isNull);
+    expect(page.shown.wear!.at(PartSlot.bottom)!.id, looked);
+    page.set(before);
+    page.selectWear(0);
+    await tester.pump();
+
+    // An outfit goes on whole and stays on through a change of body.
+    page.nav.setCursor(page.wearRows(), 0);
+    for (var i = 0; i < 4 && page.shown.outfit != ROutfit.stripedTee; i++) {
+      await pad(PadButton.right);
+    }
+    expect(page.shown.wear!.top.id, 'low_tee_layered');
+    page.selectPage(0);
+    await pad(PadButton.right);
+    expect(page.shown.sex, isNot(before.sex));
+    expect(page.shown.outfit, ROutfit.stripedTee);
+    page.set(before);
+    await tester.pump();
+
+    // X looks at the face and back; Y turns the view.
+    await pad(PadButton.west);
+    expect(page.cam.shot, RealisticShot.face);
+    await pad(PadButton.west);
+    expect(page.cam.shot, RealisticShot.body);
+    await pad(PadButton.north);
+
+    // Export (a controller: straight into the exports folder): the
+    // .glb reads back as this design, with every game move and the
+    // clips' sidecar beside it.
+    await tester.runAsync(page.exportGlb);
+    await tester.pump();
+    final files = Exports.folderOverride!.listSync().whereType<File>().toList();
+    final glbFile = files.singleWhere((f) => f.path.endsWith('.glb'));
+    final glb = glbFile.readAsBytesSync();
+    expect(
+      jsonEncode(realisticGlbDesign(glb)!.toJson()),
+      jsonEncode(made.toJson()),
+    );
+    final images = [
+      for (final i in (_glbJson(glb)['images'] as List).cast<Map>()) i['name'],
+    ];
+    // (A new character is the low-poly figure: one picture, the face at
+    // rest in it, the moustache with it, and the face's own pictures to
+    // swap.)
+    expect(images.first, 'body');
+    expect(images, containsAll(['face_neutral', 'face_blink', 'mouth_laugh']));
+    final low = RealisticBody.build(made).ps2!;
+    expect(
+      Ps2Picture.of(low, made.face, size: 256).rgba,
+      isNot(
+        equals(
+          Ps2Picture.of(
+            low,
+            made.face.copyWith(moustache: false),
+            size: 256,
+          ).rgba,
+        ),
+      ),
+      reason: 'the moustache',
+    );
+    final anims = [
+      for (final a in (_glbJson(glb)['animations'] as List).cast<Map>())
+        a['name'],
+    ];
+    expect(anims.toSet(), realisticMoveIds().toSet());
+    expect(
+      files.where((f) => f.path.endsWith(clipsSidecarSuffix)),
+      hasLength(1),
+    );
+    expect(find.textContaining('Something went wrong'), findsNothing);
+
+    // Saved to the Asset Locker as a realistic character, with a
+    // picture; a new character; loaded back the same.
+    await tester.runAsync(page.save);
+    await tester.pump();
+    final kept = (await tester.runAsync(
+      () => services.locker.list(type: AssetType.preset),
+    ))!;
+    expect(kept, hasLength(1));
+    expect(kept.single.extra['kind'], RealisticDesign.kind);
+    expect(kept.single.extra['model'], RealisticDesign.model);
+    expect(kept.single.tags, contains('realistic'));
+    final bytes = (await tester.runAsync(
+      () => services.locker.read(kept.single),
+    ))!;
+    expect(isRealisticBytes(bytes), isTrue);
+    page.selectPage(realisticPages.indexOf('Save'));
+    page.moveTo(page.rows.indexWhere((r) => r.label == 'New character'));
+    await pad(PadButton.south);
+    await tester.pump();
+    expect(page.shown.proportions.height, 1);
+    expect(page.shown.sex, made.sex);
+    page.loadBytes(bytes);
+    await tester.pump();
+    expect(jsonEncode(page.shown.toJson()), jsonEncode(made.toJson()));
+
+    // A base-set character is not loaded here.
+    page.loadBytes(characterBytes(junoDesign));
+    await tester.pump();
+    expect(jsonEncode(page.shown.toJson()), jsonEncode(made.toJson()));
+    expect(find.textContaining('base set'), findsOneWidget);
+
+    await shown();
+    await tester.pumpWidget(const SizedBox());
+    await real(100);
+  }, timeout: const Timeout(Duration(minutes: 10)));
+}

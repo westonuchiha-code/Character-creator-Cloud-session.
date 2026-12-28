@@ -14,6 +14,7 @@
 //   tails.png          every tail x look
 //   colourways_<n>.png every colourway, clean and PS1
 //   moves_<n>.png      strips of every move on a spread of builds
+//   attacks.png        strips of its attacks (ATTACKS) on BUILDS, FRAMES each
 //   shuffle.png        random rats
 //
 //   flutter test tool/rat_sheet_test.dart --dart-define=OUT=/some/dir \
@@ -94,6 +95,17 @@ class Sheet {
         headerH + row * ch + ch - 18,
         size: 11,
       );
+    }
+  }
+
+  /// A line round every cell.
+  void frames() {
+    final line = ui.Paint()..color = const ui.Color(0xFF9C9CA2);
+    for (var c = 1; c < cols; c++) {
+      canvas.drawRect(ui.Rect.fromLTWH(c * cw, headerH, 1, ch * rows), line);
+    }
+    for (var r = 1; r < rows; r++) {
+      canvas.drawRect(ui.Rect.fromLTWH(0, headerH + r * ch, w, 1), line);
     }
   }
 
@@ -528,6 +540,80 @@ void main() {
         }
         await s.save('$out/moves_$bi.png');
       }
+    }
+
+    if (want('attacks')) {
+      const names = String.fromEnvironment(
+        'BUILDS',
+        defaultValue: 'Brown Rat,Kangaroo Rat,Dumbo Rat',
+      );
+      const ids = String.fromEnvironment(
+        'ATTACKS',
+        defaultValue: 'pounce,scratch,filthShake,callPack',
+      );
+      const frames = int.fromEnvironment('FRAMES', defaultValue: 10);
+      const around = String.fromEnvironment('YAW', defaultValue: '0.7');
+      final builds = names.split(','), moves = ids.split(',');
+      final s = Sheet(
+        frames,
+        builds.length * moves.length,
+        240,
+        170,
+        'Rat attacks: each row one move, the hit marked *',
+      );
+      for (final (mi, id) in moves.indexed) {
+        for (final (bi, name) in builds.indexed) {
+          final m = await make(
+            ratType.presets.firstWhere((p) => p.name == name),
+          );
+          final spec = RatSpec(m.model.design);
+          final c = m.model.clip(id)!;
+          final cues = [for (final e in c.events) e.$1];
+          final times = [
+            for (var f = 0; f < frames; f++) c.duration * f / (frames - 1),
+          ];
+          // (The shake is judged on its twists, not between them.)
+          if (id == 'filthShake' && frames == 9) {
+            for (final (f, k) in const [
+              0.0, 0.26, 0.326, 0.38, 0.435, 0.489, 0.77, 0.9, 1.0, //
+            ].indexed) {
+              times[f] = c.duration * k;
+            }
+          }
+          // (A strip shows each cue's own moment: the nearest frame moves
+          // to it.)
+          for (final e in cues) {
+            var near = 1;
+            for (var f = 1; f < frames - 1; f++) {
+              if ((times[f] - e).abs() < (times[near] - e).abs()) near = f;
+            }
+            times[near] = e;
+          }
+          for (final (f, t) in times.indexed) {
+            m.pose(id, t);
+            s.cell(
+              m,
+              f,
+              mi * builds.length + bi,
+              shot(
+                id == 'pounce'
+                    ? Vector3(0, spec.standHeight * 1.3, 0.36 * spec.u)
+                    : Vector3(0, spec.standHeight * 1.2, 0.04 * spec.u),
+                spec.u * (id == 'pounce' ? 1.75 : 1.12),
+                -0.25,
+                double.parse(around),
+                // (A long lens: the same size near and far.)
+                fov: 6,
+              ),
+              label:
+                  '${f == 0 ? '$name: $id ' : ''}'
+                  '${t.toStringAsFixed(2)}${cues.contains(t) ? ' *' : ''}',
+            );
+          }
+        }
+      }
+      s.frames();
+      await s.save('$out/attacks.png');
     }
 
     if (want('shuffle')) {

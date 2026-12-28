@@ -6,8 +6,12 @@
 library;
 
 export 'src/arrows.dart';
+export 'src/battle_pieces.dart';
 export 'src/buttons.dart';
 export 'src/draw.dart';
+export 'src/explore_pieces.dart';
+export 'src/party_pieces.dart';
+export 'src/talk_pieces.dart';
 export 'src/icons.dart';
 export 'src/library.dart';
 export 'src/numbers.dart';
@@ -26,5 +30,6 @@ export 'src/hud_smooth.dart'
         hudRacers;
 export 'src/racing_styles.dart';
 export 'src/review.dart';
+export 'src/screens.dart';
 export 'src/theme.dart';
 export 'src/windows.dart';

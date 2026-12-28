@@ -12,9 +12,10 @@ import 'dart:typed_data';
 import 'package:vfx_kit/vfx_kit.dart'
     show
         VfxEffect,
+        drawnFrameSize,
+        exportFrameSize,
         renderFrames,
         rimSparkEnds,
-        rimSparkFrame,
         rimSparkPixelsPerMetre,
         rimSparkSideSpread,
         rimSparkSides,
@@ -23,8 +24,9 @@ import 'package:vfx_kit/vfx_kit.dart'
 
 /// [fx]'s frame size in the car's file (pixels, square): every spark
 /// picture as fine as the others ([rimSparkPixelsPerMetre]), so a big
-/// shower is a bigger frame, not coarser sparks.
-int sparkFrameOf(VfxEffect fx) => rimSparkFrame(fx);
+/// shower is a bigger frame, not coarser sparks; with the room round its
+/// drawing, as it exports on its own.
+int sparkFrameOf(VfxEffect fx) => exportFrameSize(fx);
 
 /// How far out from the wheel's middle the upright side picture stands
 /// from the contact (m), so the rim does not cut it.
@@ -45,7 +47,7 @@ final _sheets = <String, (Uint32List, int, int)>{};
 /// [sparkFrameOf] square each, left to right, top to bottom.
 (Uint32List, int, int) sparkSheet(VfxEffect fx) => _sheets[fx.name] ??= () {
   final sparkFrame = sparkFrameOf(fx);
-  final frames = renderFrames(fx, size: sparkFrame);
+  final frames = renderFrames(fx, size: drawnFrameSize(fx), room: true);
   final rows = (frames.length + sparkColumns - 1) ~/ sparkColumns;
   final w = sparkColumns * sparkFrame, h = rows * sparkFrame;
   final out = Uint32List(w * h);
@@ -70,7 +72,7 @@ final _sheets = <String, (Uint32List, int, int)>{};
 Map<String, Object?> sparkSidecar(VfxEffect fx) {
   final frames = fx.frames;
   return {
-    ...sidecar(fx, frameSize: sparkFrameOf(fx)),
+    ...sidecar(fx),
     'image': sparkImageName(fx.name),
     'columns': sparkColumns,
     'rows': (frames + sparkColumns - 1) ~/ sparkColumns,

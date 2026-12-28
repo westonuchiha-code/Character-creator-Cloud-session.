@@ -1,0 +1,485 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Palace hall",
+  "width": 16,
+  "depth": 24,
+  "cell": 0.5,
+  "height": 4.0,
+  "floor": "palaceChecker",
+  "walls": "marble",
+  "ceiling": "whitePlaster",
+  "openings": [
+    {
+      "id": "door1",
+      "kind": "door",
+      "wall": "front",
+      "at": 7,
+      "width": 2,
+      "open": false,
+      "swing": "in",
+      "hinge": "left"
+    },
+    {
+      "id": "window1",
+      "kind": "window",
+      "wall": "left",
+      "at": 8,
+      "width": 2
+    },
+    {
+      "id": "window2",
+      "kind": "window",
+      "wall": "left",
+      "at": 17,
+      "width": 2
+    },
+    {
+      "id": "window3",
+      "kind": "window",
+      "wall": "right",
+      "at": 12,
+      "width": 2
+    },
+    {
+      "id": "window4",
+      "kind": "window",
+      "wall": "right",
+      "at": 19,
+      "width": 2
+    }
+  ],
+  "objects": [
+    {
+      "id": "hlRunner1",
+      "type": "hlRunner",
+      "x": 6,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlRunner2",
+      "type": "hlRunner",
+      "x": 6,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlRunner3",
+      "type": "hlRunner",
+      "x": 6,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlThrone1",
+      "type": "hlThrone",
+      "x": 7,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlUrn1",
+      "type": "hlUrn",
+      "x": 5,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "ruby"
+    },
+    {
+      "id": "hlUrn2",
+      "type": "hlUrn",
+      "x": 10,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "ruby"
+    },
+    {
+      "id": "avBanner1",
+      "type": "avBanner",
+      "x": 3,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlFlowerGate1",
+      "type": "hlFlowerGate",
+      "x": 10,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "dgPillar1",
+      "type": "dgPillar",
+      "x": 3,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar2",
+      "type": "dgPillar",
+      "x": 11,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar3",
+      "type": "dgPillar",
+      "x": 3,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar4",
+      "type": "dgPillar",
+      "x": 11,
+      "z": 9,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar5",
+      "type": "dgPillar",
+      "x": 3,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar6",
+      "type": "dgPillar",
+      "x": 11,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar7",
+      "type": "dgPillar",
+      "x": 3,
+      "z": 19,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dgPillar8",
+      "type": "dgPillar",
+      "x": 11,
+      "z": 19,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avBrazier1",
+      "type": "avBrazier",
+      "x": 3,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avBrazier2",
+      "type": "avBrazier",
+      "x": 11,
+      "z": 7,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avBrazier3",
+      "type": "avBrazier",
+      "x": 3,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avBrazier4",
+      "type": "avBrazier",
+      "x": 11,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avBrazier5",
+      "type": "avBrazier",
+      "x": 3,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avBrazier6",
+      "type": "avBrazier",
+      "x": 11,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "tsBench1",
+      "type": "tsBench",
+      "x": 0,
+      "z": 4,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "plum"
+    },
+    {
+      "id": "tsBench2",
+      "type": "tsBench",
+      "x": 0,
+      "z": 12,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "plum"
+    },
+    {
+      "id": "tsBench3",
+      "type": "tsBench",
+      "x": 15,
+      "z": 7,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "plum"
+    },
+    {
+      "id": "tsBench4",
+      "type": "tsBench",
+      "x": 15,
+      "z": 15,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {},
+      "colourway": "plum"
+    },
+    {
+      "id": "tsPlanter1",
+      "type": "tsPlanter",
+      "x": 0,
+      "z": 21,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsPlanter2",
+      "type": "tsPlanter",
+      "x": 14,
+      "z": 20,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlUrn3",
+      "type": "hlUrn",
+      "x": 0,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "white"
+    },
+    {
+      "id": "hlUrn4",
+      "type": "hlUrn",
+      "x": 15,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "white"
+    },
+    {
+      "id": "hlUrn5",
+      "type": "hlUrn",
+      "x": 0,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "violet"
+    },
+    {
+      "id": "hlUrn6",
+      "type": "hlUrn",
+      "x": 15,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "violet"
+    },
+    {
+      "id": "plant1",
+      "type": "plant",
+      "x": 5,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "plant2",
+      "type": "plant",
+      "x": 10,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 5.2,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 5.75,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": 2.25,
+      "z": -5.2,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 0.0,
+      "z": -4.6,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -1.6,
+      "z": -3.9,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": 1.6,
+      "z": -3.9,
+      "facing": 0
+    }
+  ]
+}

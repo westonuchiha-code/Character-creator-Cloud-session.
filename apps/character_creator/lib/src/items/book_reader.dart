@@ -58,6 +58,11 @@ class BookReaderState extends State<BookReader> {
   /// drawn from.
   final _images = <int, (String, ui.Image)>{};
   final _cut = <int, bool>{};
+
+  /// How many times the pages were drawn: a drawing overtaken by a later
+  /// one (pages turned fast) stops, or it would let go of the later
+  /// one's pictures.
+  int _drawn = 0;
   final _focus = FocusNode(debugLabel: 'book reader');
 
   int get count => bookPageCount(d);
@@ -106,13 +111,14 @@ class BookReaderState extends State<BookReader> {
   ]);
 
   Future<void> _draw() async {
+    final turn = ++_drawn;
     final (l, r) = bookSpreadOf(d, page);
     for (final i in [l, r]) {
       final key = _key(i);
       if (_images[i]?.$1 == key) continue;
       final art = paintBookReaderPage(d, i, left: i == l);
       final img = await imageFromArgb(art.argb, art.width, art.height);
-      if (!mounted) {
+      if (!mounted || turn != _drawn) {
         releaseImage(img);
         return;
       }

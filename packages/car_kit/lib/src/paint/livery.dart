@@ -15,6 +15,7 @@ import 'finish.dart';
 import 'lettering.dart';
 import 'manga.dart';
 import 'page.dart';
+import 'paint_jobs.dart';
 import 'patterns.dart';
 import 'service_crests.dart';
 import 'stickers.dart';
@@ -119,10 +120,127 @@ enum Livery {
     'Ink outlines and hatching, the tail in one spot colour that breaks '
         'up into dots toward the nose',
     2,
+  ),
+  // The show paint jobs (paint_jobs.dart): whole-car custom paintwork,
+  // every shade mixed from the livery's three colours.
+  monsterFace(
+    'Monster face',
+    'A roaring mouth of crooked teeth across the bumper, staring eyes '
+        'round the lamps, a furrowed brow over the bonnet. Skin, mouth, teeth',
+    3,
+  ),
+  flowingHair(
+    'Flowing hair',
+    'A face drawn in line behind the front wheel, its hair streaming back '
+        'along the side in coloured locks',
+    3,
+  ),
+  candyPanels(
+    'Lowrider panels',
+    'Borders within borders on every panel, the middles fading from deep '
+        'to bright under fine lines. Made for candy or metal flake',
+    3,
+  ),
+  webFans(
+    'Web fans',
+    'Spider-web fans in the bonnet and the roof, fish scales along the '
+        'sides, broad borders round them',
+    2,
+  ),
+  showScrolls(
+    'Show scrolls',
+    'Lined spears on the bonnet and the roof, a vine of scrolls curling '
+        'along each side',
+    2,
+  ),
+  tornOpen(
+    'Torn open',
+    'The paint torn away at the back: riveted plate under it, and in its '
+        'openings gears, pipes and coils',
+    2,
+  ),
+  folkFlowers(
+    'Folk flowers',
+    'Big daisies, leaves growing up from the sills, a dragonfly on the '
+        'nose, outlined by hand',
+    3,
+  ),
+  colourGrid(
+    'Colour grid',
+    'Blocks of white and three plain colours in a grid of black bars',
+    3,
+  ),
+  serape(
+    'Serape stripes',
+    'A striped blanket\'s colours nose to tail over the car, ending in a '
+        'sweep down the sides',
+    3,
+  ),
+  comicSunset(
+    'Comic sunset',
+    'Streaks of two colours fading into each other, the panels outlined '
+        'and ticked in brushed ink, the third colour',
+    3,
+  ),
+  boneDriver(
+    'Skeleton driver',
+    'A skeleton at the wheel painted on each door, as if the door were '
+        'clear. Bones, seat, ink',
+    3,
+  ),
+  koiWaves(
+    'Koi and waves',
+    'Koi leaping through clawed waves that climb to the tail. Fish, sea, '
+        'foam',
+    3,
+  ),
+  pixels(
+    'Pixels',
+    'The whole car in squares drifting from colour to colour',
+    3,
+  ),
+  lineScallops(
+    'Line scallops',
+    'Bold lines laid inside each panel, a deep U within them, long thin '
+        'darts between',
+    2,
+  ),
+  streetShapes(
+    'Street shapes',
+    'Clouds, drips, blocks, arrows and checks crowded together in one '
+        'thick black line. No words',
+    3,
+  ),
+  flameLicks(
+    'Flame licks',
+    'Long licks of flame curling back from the nose, the wheels and the '
+        'screen, lined in the second colour',
+    2,
+  ),
+  colourBands(
+    'Colour bands',
+    'Broad bands right round the car from nose to tail, each its own '
+        'colour',
+    3,
+  ),
+  neonGeometry(
+    'Neon geometry',
+    'Leaning bars, frames, triangles, dots and checks in bright colours. '
+        'Boldest on a black car',
+    3,
+  ),
+  galaxy(
+    'Galaxy',
+    'Clouds of coloured gas and light from end to end, thick with stars. '
+        'Deep, bright, light',
+    3,
   );
 
   /// One of the manga liveries (manga.dart).
   bool get manga => index >= mangaInk.index && index <= mangaSpot.index;
+
+  /// One of the show paint jobs (paint_jobs.dart).
+  bool get job => index >= monsterFace.index;
 
   const Livery(this.label, this.note, this.colours);
   final String label, note;
@@ -152,6 +270,11 @@ enum RaceNumber {
   shadowed(
     'Shadowed',
     'Big numerals in the number\'s colour, a drop shadow in the second',
+  ),
+  sprayed(
+    'Sprayed on',
+    'Big rough numerals sprayed on by hand in the number\'s colour over a '
+        'loose pass of the second, running where it is thick',
   );
 
   const RaceNumber(this.label, this.note);
@@ -433,6 +556,7 @@ class LiveryFrame {
     required this.crease,
     required this.stripTop,
     required this.sill,
+    this.lamp,
   });
   final CarBody body;
   final PaintFrame frame;
@@ -440,6 +564,10 @@ class LiveryFrame {
   /// The line along the side at the bumpers' tops; the top of the strip
   /// (or the line) that runs along it; the sill's top under the doors.
   final double crease, stripTop, sill;
+
+  /// The headlamp's socket on the right: out from the middle, up from
+  /// the ground.
+  final ({double z0, double z1, double y0, double y1})? lamp;
 
   double get length => frame.length;
   double get w2 => frame.halfWidth;
@@ -501,7 +629,8 @@ class LiveryPaint {
   LiveryPaint(this.spec, this.f)
     : _coats = [for (final c in spec.colors) Coat(spec.finish, c)],
       pattern = PatternPaint(spec.pattern, f, spec.patternColors, spec.finish),
-      wrap = WrapPaint(spec.wrap, f, spec.wrapColors);
+      wrap = WrapPaint(spec.wrap, f, spec.wrapColors),
+      job = spec.livery.job ? PaintJob(spec.livery, f, spec.colors) : null;
   final LiverySpec spec;
   final LiveryFrame f;
   final List<Coat> _coats;
@@ -512,6 +641,10 @@ class LiveryPaint {
   /// The itasha wrap's backdrop: vinyl over the livery and the paint.
   final WrapPaint wrap;
 
+  /// The show paint job, when the livery is one, and its shades' coats.
+  final PaintJob? job;
+  final _shades = <int, Coat>{};
+
   bool get isNone => spec.livery == Livery.none;
 
   /// The coat over the point [s] back, [h] up, [z] out on [face]
@@ -519,7 +652,11 @@ class LiveryPaint {
   /// fade's dither.)
   Coat? coat(PanelFace face, double s, double h, double z, int x, int y) {
     if (wrap.coat(face, s, h, z, x, y) case final c?) return c;
-    if (!isNone) {
+    if (job != null) {
+      if (job!.at(face, s, h, z) case (_, final c)) {
+        return _shades[c] ??= Coat(spec.finish, c);
+      }
+    } else if (!isNone) {
       final k = channel(face, s, h, z, x, y);
       if (k != 0) return _coats[k - 1];
     }
@@ -536,6 +673,7 @@ class LiveryPaint {
     final clear = f.stripTop;
     final fa = f.body.frontAxleS, ra = f.body.rearAxleS;
     final arch = f.body.archRadius;
+    if (job != null) return job!.at(face, s, h, z)?.$1 ?? 0;
     if (spec.livery.manga) return mangaChannel(spec.livery, f, face, s, h, z);
     switch (spec.livery) {
       case Livery.none:
@@ -544,6 +682,26 @@ class LiveryPaint {
       case Livery.mangaSpeed:
       case Livery.mangaBurst:
       case Livery.mangaSpot:
+      // (Painted by [job].)
+      case Livery.monsterFace:
+      case Livery.flowingHair:
+      case Livery.candyPanels:
+      case Livery.webFans:
+      case Livery.showScrolls:
+      case Livery.tornOpen:
+      case Livery.folkFlowers:
+      case Livery.colourGrid:
+      case Livery.serape:
+      case Livery.comicSunset:
+      case Livery.boneDriver:
+      case Livery.koiWaves:
+      case Livery.pixels:
+      case Livery.lineScallops:
+      case Livery.streetShapes:
+      case Livery.flameLicks:
+      case Livery.colourBands:
+      case Livery.neonGeometry:
+      case Livery.galaxy:
         return 0;
       case Livery.twinStripes:
         if (side) return 0;
@@ -858,6 +1016,7 @@ Decal numberArt(
   RaceNumber style,
   String text, {
   List<int> colors = const [0xFFF2D640, 0xFF141418],
+  int tall = 27,
 }) {
   final black = arcadeNumerals(text);
   final w = black.w, h = black.h;
@@ -901,6 +1060,8 @@ Decal numberArt(
       d.stamp(inked(ink), 1, 1);
       d.stamp(inked(ground), 0, 0);
       return d;
+    case RaceNumber.sprayed:
+      return sprayedNumerals(text, ground, ink, tall: tall);
     case RaceNumber.none:
       return Decal(1, 1);
     case RaceNumber.plain:
@@ -926,6 +1087,145 @@ Decal numberArt(
       d.stamp(digits, (d.w - w) ~/ 2, (23 - h) ~/ 2);
       return d;
   }
+}
+
+/// Each numeral as a hand draws it with a can: strokes through points on
+/// a 10 by 18 field.
+const _sprayStrokes = {
+  '0': [
+    [
+      (5, 0),
+      (1, 3),
+      (0, 9),
+      (1, 15),
+      (5, 18),
+      (9, 15),
+      (10, 8),
+      (9, 3),
+      (4, 0),
+    ],
+  ],
+  '1': [
+    [(1, 4), (5, 0), (5, 18)],
+  ],
+  '2': [
+    [(0, 4), (3, 0), (8, 1), (9, 5), (6, 10), (0, 18), (10, 17)],
+  ],
+  '3': [
+    [
+      (0, 2),
+      (5, 0),
+      (9, 3),
+      (8, 7),
+      (4, 9),
+      (9, 11),
+      (9, 15),
+      (5, 18),
+      (0, 16),
+    ],
+  ],
+  '4': [
+    [(6, 0), (0, 11), (10, 11)],
+    [(7, 6), (7, 18)],
+  ],
+  '5': [
+    [(9, 0), (1, 0), (1, 8), (6, 7), (10, 11), (8, 16), (4, 18), (0, 16)],
+  ],
+  '6': [
+    [(8, 0), (2, 5), (0, 12), (3, 18), (8, 17), (10, 13), (7, 9), (1, 11)],
+  ],
+  '7': [
+    [(0, 1), (10, 0), (6, 8), (3, 18)],
+  ],
+  '8': [
+    [
+      (8, 2),
+      (4, 0),
+      (1, 3),
+      (3, 8),
+      (8, 11),
+      (9, 16),
+      (5, 18),
+      (1, 15),
+      (3, 10),
+      (8, 6),
+      (8, 2),
+    ],
+  ],
+  '9': [
+    [(9, 7), (4, 9), (0, 5), (3, 0), (8, 1), (9, 7), (7, 18)],
+  ],
+};
+
+/// [text]'s numerals sprayed on by hand: [paint] over a loose pass of
+/// [under], the can's mist as single texels round the edge, a few runs.
+Decal sprayedNumerals(String text, int paint, int under, {int tall = 27}) {
+  const m = 4;
+  final big = tall / 18, step = (15.5 * big).round(), thick = 1.25 * big;
+  final glyphs = [for (final c in text.split('')) ?_sprayStrokes[c]];
+  if (glyphs.isEmpty) return arcadeNumerals(text);
+  final d = Decal(
+    step * glyphs.length + 2 * m - (5 * big).round(),
+    tall + 2 * m + 5,
+  );
+  int hash(int x, int y) {
+    var h = (x * 73856093) ^ (y * 19349663) ^ 0x5bd1;
+    h = (h ^ (h >> 13)) * 1274126177;
+    return (h >> 16) & 255;
+  }
+
+  /// How far (texels) each texel is from the strokes.
+  double near(double x, double y) {
+    var best = 99.0;
+    for (final (g, strokes) in glyphs.indexed) {
+      // (No two alike: each a little higher, bigger or leant.)
+      final dy = const [0.0, 1.0, -0.6][g % 3], lean = g.isEven ? 0.06 : -0.05;
+      for (final s in strokes) {
+        for (var i = 0; i + 1 < s.length; i++) {
+          double px(int k) =>
+              m + g * step + big * (s[k].$1 - lean * (s[k].$2 - 9));
+          double py(int k) => m - 1 + dy + big * s[k].$2;
+          final ax = px(i),
+              ay = py(i),
+              bx = px(i + 1) - ax,
+              by = py(i + 1) - ay;
+          final t = (((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by))
+              .clamp(0.0, 1.0);
+          final ex = x - ax - bx * t, ey = y - ay - by * t;
+          best = math.min(best, math.sqrt(ex * ex + ey * ey));
+        }
+      }
+    }
+    return best;
+  }
+
+  void pass(int c, double ox, double oy, double r, double mist) {
+    for (var y = 0; y < d.h; y++) {
+      for (var x = 0; x < d.w; x++) {
+        final e = near(x - ox, y - oy) - r;
+        if (e <= 0 || (e < mist && hash(x, y) / 255 > 0.35 + 0.6 * e / mist)) {
+          d.px[y * d.w + x] = c;
+        }
+      }
+    }
+  }
+
+  pass(under, 1.8, 1.6, thick, 1.2);
+  pass(paint, 0, 0, thick, 2.2);
+  // Runs: from under a stroke's low edge, thinning to a bead.
+  for (final (g, _) in glyphs.indexed) {
+    for (final (dx, long) in const [(0.35, 8), (0.7, 5)]) {
+      final x = m + g * step + (10 * big * dx).round() + (g.isOdd ? 1 : 0);
+      var y = d.h - 1;
+      while (y > 0 && d.px[y * d.w + x] != paint) {
+        y--;
+      }
+      for (var i = 1; i <= long && y + i < d.h; i++) {
+        d.px[(y + i) * d.w + x] = paint;
+      }
+    }
+  }
+  return d;
 }
 
 /// Paints [spec]'s number and panel stickers on [page] at [spots].
@@ -1014,7 +1314,24 @@ void paintStickers(
       spec.numberText,
       colors: spec.numberColors,
     );
-    sides(art, spots.number);
+    if (spec.number == RaceNumber.sprayed) {
+      // (As big as the panel under the window takes, whatever the body.)
+      final (at, h) = spots.number;
+      final top = f.belt(at) - 0.02;
+      // (Over the front wheel, a cab-over's: down to its arch.)
+      final low = (at - fa).abs() < arch + 0.2
+          ? math.max(f.sill, arch * 1.9)
+          : f.sill;
+      final big = numberArt(
+        spec.number,
+        spec.numberText,
+        colors: spec.numberColors,
+        tall: ((top - low) * 0.78 / ty).floor().clamp(16, 30),
+      );
+      sides(big, (at, math.min(h, top - big.h * ty / 2)));
+    } else {
+      sides(art, spots.number);
+    }
     // On the top too: the bonnet (a body with none: the roof's front),
     // the roof.
     final roof = b.roofSpan;

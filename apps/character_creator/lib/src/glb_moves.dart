@@ -22,8 +22,19 @@ import 'moves/moves_stick.dart' show stickDown, stickMoveIds;
 import 'moves/moves_brush.dart'
     show brushMoveIds, brushPaint, brushPlays, brushSolved;
 import 'moves/moves_jrpg.dart' show jrpgLimit;
-import 'moves/moves_emotion.dart' show emotionPoses, moodOfMove;
+import 'moves/hand_place.dart' show wallContact;
+import 'moves/moves_emotion.dart'
+    show
+        emotionPoses,
+        moodOfMove,
+        photoMirrorIds,
+        photoPoseIds,
+        photoSeat,
+        photoTwin,
+        photoWall;
 import 'moves/moves_energy.dart' show energyUse;
+import 'moves/moves_everyday.dart'
+    show everydayAll, everydayExtras, everydayHandShapes;
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_limit.dart' show limitEvents;
 import 'moves/moves_more.dart' show jumpTimings;
@@ -91,7 +102,6 @@ final Map<String, ClipUse> gameClips = {
   'vapeSummonRing': _b('summon'),
   'vapePuffLean': _b('idle'),
   'vapePuffStance': _b('idle'),
-  'vapePuffSquat': _b('idle'),
   'vapePuffNod': _b('idle'),
   'vapePuffHip': _b('idle'),
   'vapePuffRock': _b('idle'),
@@ -179,6 +189,10 @@ final Map<String, ClipUse> gameClips = {
   for (final id in mannerIds) id: _f('manners'),
   // ---- a body pose for every mood (moves_emotion.dart)
   for (final m in emotionPoses) m.id: _f('emotion'),
+  // ---- model poses (moves_photo.dart); their mirrored twins go in
+  // with "all moves" (clip extras `twin`)
+  for (final id in photoPoseIds)
+    if (!photoMirrorIds.contains(id)) id: _f('pose'),
   'taunt': _f('emote'),
   'angryFists': _f('emote'),
   'startled': _f('emote'),
@@ -204,10 +218,12 @@ final Map<String, ClipUse> gameClips = {
   'standFromChair': _f('rest'),
   'kneel': _f('rest'),
   'crouch': _f('rest'),
-  'squatLow': _f('rest'),
   'sleep': _f('rest'),
   'lie': _f('rest'),
   'getUp': _f('rest'),
+  // ---- everyday life (moves_everyday.dart: at a counter, on a sofa, in
+  // bed, at work, with things)
+  for (final e in everydayAll) e.id: _f(e.group),
   // ---- riding a board (moves_ride.dart: a clip set per stance class)
   for (final id in rideIds) id: _f('ride'),
 };
@@ -215,6 +231,11 @@ final Map<String, ClipUse> gameClips = {
 /// The clip name of move [moveId] posed for [loadout] (none: as carried).
 String clipName(String moveId, [Loadout? loadout]) =>
     loadout == null ? moveId : '$moveId@${loadout.name}';
+
+/// What [id] is for: the game set's own entry; a model pose's mirrored
+/// twin (only in the "all moves" file) is a pose like the one it mirrors.
+ClipUse? clipUse(String id) =>
+    gameClips[id] ?? (photoMirrorIds.contains(id) ? _f('pose') : null);
 
 /// The move ids an export carries ([all]: every human move, dances too);
 /// vape magic only for a vape wand's [loadout]; the paintbrush moves only
@@ -237,6 +258,20 @@ List<String> glbMoveIds({
         (stick || !stickMoveIds.contains(id)))
       id,
 ];
+
+/// Where the wall of a leaning pose stands for [rig]: the side of the
+/// body it is on, the plane `x = <x>` in the character's own space (+x
+/// is its left; it faces +z, so the wall runs along the way it faces),
+/// and how high up the body touches it.
+Map<String, Object?> _wall(Character rig, AnimationClip clip, String side) {
+  final at = wallContact(rig.root, rig.joints, clip, side);
+  restPose(rig);
+  return {
+    'side': side == 'L' ? 'left' : 'right',
+    'x': _r(at.x),
+    'touchHeight': _r(at.y),
+  };
+}
 
 /// A skeleton of [model]'s joints (as instantiateFacet builds them,
 /// without the meshes and pages) for the moves to be played on;
@@ -313,6 +348,15 @@ Character facetRig(
   return rig;
 }
 
+/// How [model]'s joints are turned in an export when no clip plays: as it is
+/// made, but with a vape wand in its right hand ([rightHand]) the arm out as
+/// far as the wand needs to hang clear of the hip and the leg
+/// ([standingArms]). For `exportFacetGlb`'s `stand`.
+Map<String, Quaternion> glbStand(FacetModel model, WeaponModel? rightHand) =>
+    rightHand?.type.kind != WeaponKind.vape
+    ? const {}
+    : standingArms(facetRig(model, skinned: true, rightHand: rightHand));
+
 final _fitBodies = Expando<MoveFitBody>();
 
 /// What measures how the moves fit [rig] (move_fit.dart), standing as
@@ -334,7 +378,12 @@ MoveFitBody? _fitBody(Character rig) {
 /// default that of the sword and the shield) ([use]: its group). [named]:
 /// the clip is the loadout's variant, named `<id>@<loadout>`. [bigRight]
 /// and [bigLeft]: how oversized the carried gear is ([carriedBigness]):
-/// held that much further out, as the stage holds it.
+/// held that much further out, as the stage holds it. [settle]: a last
+/// word on the clip as built for this figure, before anything is read off
+/// it (the realistic bodies' [keptOnFloor]). [ready]: the move as this
+/// figure plays it, before it is built; [handChanges]: when a hand takes
+/// another shape as it plays (both for figures whose hands close by
+/// swapping shapes, not by being squashed: realistic_moves.dart).
 FacetClip bakeGlbClip(
   String id,
   Character rig, {
@@ -346,8 +395,11 @@ FacetClip bakeGlbClip(
   double bigRight = 0,
   double bigLeft = 0,
   Map<String, String>? handShapes,
+  AnimationClip Function(AnimationClip clip)? settle,
+  Move Function(Move move)? ready,
+  List<HandChange> handChanges = const [],
 }) {
-  final m = gearMove(
+  final geared = gearMove(
     moveById(id)!,
     sword: sword,
     shield: shield,
@@ -355,7 +407,9 @@ FacetClip bakeGlbClip(
     bigRight: bigRight,
     bigLeft: bigLeft,
   );
-  final clip = buildClip(m, rig);
+  final m = ready?.call(geared) ?? geared;
+  final built = buildClip(m, rig);
+  final clip = settle?.call(built) ?? built;
   final d = m.duration;
   final times = <double>[
     for (var k = 0; k / glbClipFps < d - 1e-6; k++) k / glbClipFps,
@@ -391,7 +445,7 @@ FacetClip bakeGlbClip(
     rig,
     times,
     loadout ?? loadoutOf(sword: sword, shield: shield),
-    brushSolved[clip],
+    brushSolved[built],
   );
   for (var k = 0; k < n; k++) {
     restPose(rig);
@@ -510,6 +564,13 @@ FacetClip bakeGlbClip(
       // Held props (held_props.dart, EXPORTS.md "Props"): which, on which
       // attach node, and when it is in the hand.
       'props': ?clipProps(id),
+      // A pose that leans on a wall (moves_photo.dart): where the wall
+      // stands for this character (EXPORTS.md "Model poses").
+      if (photoWall[id] case final side?) 'wall': _wall(rig, clip, side),
+      // A one-sided model pose's mirrored twin (in the "all moves" file).
+      'twin': ?photoTwin[id],
+      // A pose that sits on the floor.
+      if (photoSeat.containsKey(id)) 'onFloor': true,
       // Cues (a vape spell's cloud at the exhale; a limit break's hits
       // and smoke): EXPORTS.md.
       if (events != null)
@@ -535,9 +596,17 @@ FacetClip bakeGlbClip(
           handShapes ??
               loadoutHands(loadout ?? loadoutOf(sword: sword, shield: shield)),
         ),
+        // (an everyday move's hand round what it holds)
+        ...everydayHandShapes(id),
         // (the left fist on a staff brush's second grip)
         if (paint != null && paint.two) 'L': HandShape.fist.name,
       },
+      // (A hand that opens or closes on the way: when, and to what.)
+      if (handChanges.isNotEmpty)
+        'handChanges': [
+          for (final h in handChanges)
+            {'at': _r(h.at), 'hand': h.hand, 'shape': h.shape},
+        ],
       // What it expects on which attach node (a game attaches the gear's
       // own .glb there; none: bare hands).
       'carry': loadoutCarry(
@@ -586,6 +655,9 @@ FacetClip bakeGlbClip(
       // Riding a board: the stance class, where the soles stand on the
       // deck (`rideFeet`), a push's speed, an ollie's deck track.
       ...?rideExtras(clip, times),
+      // Everyday life: the furniture the move is played at and what the
+      // hands hold (EXPORTS.md "Everyday moves").
+      ...?everydayExtras(id, rig),
       if (rootKind == 'ledge') ...{
         'rootOffset': [_r(hips[(n - 1) * 3]), _r(hips[(n - 1) * 3 + 2])],
         'rootRise': _r(hips[(n - 1) * 3 + 1] - rig.hipsY),
@@ -655,23 +727,28 @@ const shieldArmChain = ['hips', 'spine', 'chest', 'upperArmL', 'lowerArmL'];
 
 double _r(double v) => (v * 10000).round() / 10000;
 
+/// A hand (`L`, `R`) taking another shape [at] seconds into a clip.
+typedef HandChange = ({double at, String hand, String shape});
+
 /// The hand shapes (`L`, `R`: [HandShape] names) loadout [l] holds its
-/// gear with: a sword in a fist, a vape wand in the claw, the rest open.
+/// gear with: a sword in a fist, a vape wand in the cup hand, the rest open.
 Map<String, String> loadoutHands(Loadout l) => {
   'L': (l == Loadout.dualSword ? HandShape.fist : HandShape.open).name,
   'R': switch (l) {
     Loadout.unarmed => HandShape.open,
-    Loadout.vape => HandShape.claw,
+    Loadout.vape => HandShape.cup,
     _ => HandShape.fist,
   }.name,
 };
 
-/// [hands] for move [id]: a hand that holds one of its props a fist.
+/// [hands] for move [id]: a hand that holds one of its props a fist. (A
+/// shape's old name comes out as what it is now: [HandShape.named].)
 Map<String, String> clipHands(String id, Map<String, String> hands) => {
-  ...hands,
+  for (final e in hands.entries) e.key: HandShape.named(e.value).name,
   for (final p in clipProps(id) ?? const <Map<String, Object?>>[])
-    (p['hand'] == 'left' ? 'L' : 'R'):
-        (p['handShape'] as String?) ?? HandShape.fist.name,
+    (p['hand'] == 'left' ? 'L' : 'R'): HandShape.named(
+      (p['handShape'] as String?) ?? 'fist',
+    ).name,
 };
 
 /// What loadout [l] carries on which attach node (with a [sword] and a
@@ -753,7 +830,7 @@ List<FacetClip> glbClips(
         sword: sword,
         shield: shield,
         loadout: l,
-        use: gameClips[id],
+        use: clipUse(id),
         bigRight: bigRight,
         bigLeft: bigLeft,
         handShapes: own,
@@ -765,7 +842,7 @@ List<FacetClip> glbClips(
           sword: sword,
           shield: shield,
           loadout: l,
-          use: gameClips[id],
+          use: clipUse(id),
           named: true,
           bigRight: bigRight,
           bigLeft: bigLeft,
@@ -782,7 +859,7 @@ List<FacetClip> glbClips(
               sword: o != Loadout.unarmed && o != Loadout.vape,
               shield: o == Loadout.swordShield,
               loadout: o,
-              use: gameClips[id],
+              use: clipUse(id),
               named: true,
             ),
   ];

@@ -24,6 +24,7 @@ import 'landforms.dart';
 import 'streets.dart';
 import 'tracks.dart';
 import 'terrain.dart';
+import 'read.dart';
 
 export 'area_backdrop.dart';
 export 'ground.dart';
@@ -328,15 +329,15 @@ class RoomOpening {
           s?.kind ??
           (j['kind'] == 'window' ? OpeningKind.window : OpeningKind.door),
       wall: RoomWall.byName(j['wall']),
-      at: (j['at'] as num?)?.toInt() ?? 0,
-      width: s?.cells ?? (j['width'] as num?)?.toInt() ?? 2,
+      at: numOf(j['at'])?.toInt() ?? 0,
+      width: s?.cells ?? numOf(j['width'])?.toInt() ?? 2,
       open: j['open'] == true,
       swingIn: j['swing'] != 'out',
       hingeLeft: j['hinge'] != 'right',
       style: s?.id,
-      lift: ((j['lift'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
+      lift: (numOf(j['lift'])?.toDouble() ?? 0).clamp(0.0, 1.0),
       locked: j['locked'] == true,
-      line: (j['line'] as num?)?.toInt(),
+      line: numOf(j['line'])?.toInt(),
     );
   }
 
@@ -461,7 +462,7 @@ class RoomItem {
     return RoomItem(
       id is String && id.isNotEmpty ? id : itemId(name),
       name.trim(),
-      ((j['count'] as num?)?.toInt() ?? 1).clamp(1, maxCount),
+      (numOf(j['count'])?.toInt() ?? 1).clamp(1, maxCount),
     );
   }
 
@@ -504,8 +505,13 @@ class PlacedObject {
     this.level = 0,
     this.colourway,
     this.item,
+    this.car,
   });
   final String id, type;
+
+  /// A Car Creator car's design (its JSON, kind `car`, its damage in
+  /// it; null: not a placed car, room_cars.dart).
+  final Map<String, Object?>? car;
 
   /// An Item Creator item's design (its JSON, kind `item`; null: one of
   /// the catalogue's objects).
@@ -574,6 +580,7 @@ class PlacedObject {
     int? level,
     String? Function()? colourway,
     Map<String, Object?>? Function()? item,
+    Map<String, Object?>? Function()? car,
   }) => PlacedObject(
     id: id ?? this.id,
     type: type ?? this.type,
@@ -590,6 +597,7 @@ class PlacedObject {
     level: level ?? this.level,
     colourway: colourway == null ? this.colourway : colourway(),
     item: item == null ? this.item : item(),
+    car: car == null ? this.car : car(),
   );
 
   PlacedObject withState(String key, Object? value) =>
@@ -611,6 +619,7 @@ class PlacedObject {
     if (level != 0) 'level': level,
     if (colourway != null) 'colourway': colourway,
     if (item != null) 'item': item,
+    if (car != null) 'car': car,
   };
 
   /// Reads an object back: version 2 (`state` its value, `flags`) or
@@ -625,9 +634,9 @@ class PlacedObject {
     return PlacedObject(
       id: id,
       type: type,
-      x: (j['x'] as num?)?.toInt() ?? 0,
-      z: (j['z'] as num?)?.toInt() ?? 0,
-      turn: ((j['turn'] as num?)?.toInt() ?? 0) % 4,
+      x: numOf(j['x'])?.toInt() ?? 0,
+      z: numOf(j['z'])?.toInt() ?? 0,
+      turn: (numOf(j['turn'])?.toInt() ?? 0) % 4,
       on: j['on'] is String ? j['on'] as String : null,
       tags: [
         if (j['tags'] is List)
@@ -652,6 +661,9 @@ class PlacedObject {
       item: j['item'] is Map
           ? {for (final e in (j['item'] as Map).entries) '${e.key}': e.value}
           : null,
+      car: j['car'] is Map
+          ? {for (final e in (j['car'] as Map).entries) '${e.key}': e.value}
+          : null,
     );
   }
 
@@ -672,7 +684,8 @@ class PlacedObject {
       other.text == text &&
       other.level == level &&
       other.colourway == colourway &&
-      _itemEq(other.item, item);
+      _itemEq(other.item, item) &&
+      _itemEq(other.car, car);
 
   @override
   int get hashCode => Object.hash(
@@ -1132,45 +1145,85 @@ class RoomDesign {
     double? snow,
     double? wet,
     AreaBackdrop? backdrop,
-  }) => RoomDesign(
-    name: name ?? this.name,
-    width: width ?? this.width,
-    depth: depth ?? this.depth,
-    height: height ?? this.height,
-    floor: floor ?? this.floor,
-    walls: walls ?? this.walls,
-    ceiling: ceiling ?? this.ceiling,
-    openings: openings ?? this.openings,
-    objects: objects ?? this.objects,
-    cut: cut ?? this.cut,
-    outdoor: outdoor ?? this.outdoor,
-    fence: fence ?? this.fence,
-    sky: sky ?? this.sky,
-    skyFade: skyFade == null ? this.skyFade : skyFade(),
-    time: time == null ? this.time : time(),
-    lighting: lighting == null ? this.lighting : lighting(),
-    decks: decks ?? this.decks,
-    areas: areas ?? this.areas,
-    paths: paths ?? this.paths,
-    streets: streets ?? this.streets,
-    tracks: tracks ?? this.tracks,
-    landforms: landforms ?? this.landforms,
-    buildings: buildings ?? this.buildings,
-    fenceRuns: fenceRuns ?? this.fenceRuns,
-    closures: closures ?? this.closures,
-    linings: linings ?? this.linings,
-    wires: wires ?? this.wires,
-    terrain: terrain == null ? this.terrain : terrain(),
-    battle: battle == null ? this.battle : battle(),
-    marks: marks ?? this.marks,
-    waters: waters ?? this.waters,
-    rough: rough ?? this.rough,
-    crumbled: crumbled ?? this.crumbled,
-    vaulted: vaulted ?? this.vaulted,
-    snow: snow ?? this.snow,
-    wet: wet ?? this.wet,
-    backdrop: backdrop ?? this.backdrop,
+  }) => _onLandOf(
+    RoomDesign(
+      name: name ?? this.name,
+      width: width ?? this.width,
+      depth: depth ?? this.depth,
+      height: height ?? this.height,
+      floor: floor ?? this.floor,
+      walls: walls ?? this.walls,
+      ceiling: ceiling ?? this.ceiling,
+      openings: openings ?? this.openings,
+      objects: objects ?? this.objects,
+      cut: cut ?? this.cut,
+      outdoor: outdoor ?? this.outdoor,
+      fence: fence ?? this.fence,
+      sky: sky ?? this.sky,
+      skyFade: skyFade == null ? this.skyFade : skyFade(),
+      time: time == null ? this.time : time(),
+      lighting: lighting == null ? this.lighting : lighting(),
+      decks: decks ?? this.decks,
+      areas: areas ?? this.areas,
+      paths: paths ?? this.paths,
+      streets: streets ?? this.streets,
+      tracks: tracks ?? this.tracks,
+      landforms: landforms ?? this.landforms,
+      buildings: buildings ?? this.buildings,
+      fenceRuns: fenceRuns ?? this.fenceRuns,
+      closures: closures ?? this.closures,
+      linings: linings ?? this.linings,
+      wires: wires ?? this.wires,
+      terrain: terrain == null ? this.terrain : terrain(),
+      battle: battle == null ? this.battle : battle(),
+      marks: marks ?? this.marks,
+      waters: waters ?? this.waters,
+      rough: rough ?? this.rough,
+      crumbled: crumbled ?? this.crumbled,
+      vaulted: vaulted ?? this.vaulted,
+      snow: snow ?? this.snow,
+      wet: wet ?? this.wet,
+      backdrop: backdrop ?? this.backdrop,
+    ),
   );
+
+  /// What the ground's shape is worked out for (its streets, water,
+  /// levels, linings: caches are kept by this): the design itself, or,
+  /// where it is a copy with only other things, doors, marks or another
+  /// name, the design it was copied from. A room filled a thing at a
+  /// time has its land worked out once, not once a thing.
+  RoomDesign get land => _land[this] ?? this;
+  static final _land = Expando<RoomDesign>('land');
+
+  /// [c], a copy of this one, on this one's land if it is the same.
+  RoomDesign _onLandOf(RoomDesign c) {
+    if (outdoor &&
+        c.outdoor &&
+        c.width == width &&
+        c.depth == depth &&
+        c.height == height &&
+        c.floor == floor &&
+        c.fence == fence &&
+        c.wires == wires &&
+        c.snow == snow &&
+        c.wet == wet &&
+        identical(c.cut, cut) &&
+        identical(c.decks, decks) &&
+        identical(c.areas, areas) &&
+        identical(c.paths, paths) &&
+        identical(c.streets, streets) &&
+        identical(c.tracks, tracks) &&
+        identical(c.landforms, landforms) &&
+        identical(c.buildings, buildings) &&
+        identical(c.fenceRuns, fenceRuns) &&
+        identical(c.closures, closures) &&
+        identical(c.linings, linings) &&
+        identical(c.terrain, terrain) &&
+        identical(c.waters, waters)) {
+      _land[c] = land;
+    }
+    return c;
+  }
 
   /// [o] in place of the object with its id.
   RoomDesign withObject(PlacedObject o) =>
@@ -1251,7 +1304,7 @@ class RoomDesign {
     if (j is! Map || j['kind'] != kind) return null;
     final outdoor = j['outdoor'] == true;
     int size(Object? v, int fallback) =>
-        ((v as num?)?.toInt() ?? fallback).clamp(minSize, maxSizeFor(outdoor));
+        (numOf(v)?.toInt() ?? fallback).clamp(minSize, maxSizeFor(outdoor));
     final w = size(j['width'], 10), dp = size(j['depth'], 8);
     final cut = <(int, int)>{};
     if (j['plan'] is List) {
@@ -1269,7 +1322,7 @@ class RoomDesign {
       name: j['name'] is String ? j['name'] as String : 'Room',
       width: w,
       depth: dp,
-      height: ((j['height'] as num?)?.toDouble() ?? 2.6).clamp(
+      height: (numOf(j['height'])?.toDouble() ?? 2.6).clamp(
         minHeight,
         maxHeight,
       ),
@@ -1287,9 +1340,10 @@ class RoomDesign {
       cut: cut,
       outdoor: outdoor,
       fence: outdoor
-          ? ((j['fence'] as num?)?.toDouble() ?? 0).clamp(0.0, maxFence)
+          ? (numOf(j['fence'])?.toDouble() ?? 0).clamp(0.0, maxFence)
           : 0,
-      sky: colourFromHex(j['sky']) ?? defaultSky,
+      // (As it is saved: a sky is an outdoor area's.)
+      sky: outdoor ? colourFromHex(j['sky']) ?? defaultSky : defaultSky,
       skyFade: outdoor ? SkyFade.fromJson(j['skyFade']) : null,
       time: outdoor
           ? DayTime.values.where((t) => t.name == j['time']).firstOrNull
@@ -1349,10 +1403,8 @@ class RoomDesign {
       rough: !outdoor && j['rough'] == true,
       crumbled: !outdoor && j['crumbled'] == true,
       vaulted: !outdoor && j['vaulted'] == true,
-      snow: outdoor
-          ? ((j['snow'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0)
-          : 0,
-      wet: outdoor ? ((j['wet'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
+      snow: outdoor ? (numOf(j['snow'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
+      wet: outdoor ? (numOf(j['wet'])?.toDouble() ?? 0).clamp(0.0, 1.0) : 0,
       backdrop: outdoor
           ? AreaBackdrop.byName(j['backdrop'])
           : AreaBackdrop.none,
@@ -1707,11 +1759,11 @@ class RoomDeck {
     if (id is! String || id.isEmpty) return null;
     return RoomDeck(
       id: id,
-      x: (j['x'] as num?)?.toInt() ?? 0,
-      z: (j['z'] as num?)?.toInt() ?? 0,
-      width: (j['width'] as num?)?.toInt() ?? 6,
-      depth: (j['depth'] as num?)?.toInt() ?? 4,
-      height: (j['height'] as num?)?.toDouble() ?? 2.4,
+      x: numOf(j['x'])?.toInt() ?? 0,
+      z: numOf(j['z'])?.toInt() ?? 0,
+      width: numOf(j['width'])?.toInt() ?? 6,
+      depth: numOf(j['depth'])?.toInt() ?? 4,
+      height: numOf(j['height'])?.toDouble() ?? 2.4,
       stairs: [
         if (j['stairs'] is List)
           for (final s in j['stairs'] as List) ?RoomStair.fromJson(s),
@@ -1720,7 +1772,7 @@ class RoomDeck {
       finish: j['solid'] == true && j['finish'] is String
           ? j['finish'] as String
           : null,
-      lip: j['solid'] == true && j['lip'] is num
+      lip: j['solid'] == true && numOf(j['lip']) != null
           ? (j['lip'] as num).toDouble()
           : null,
     );
@@ -1837,8 +1889,8 @@ class RoomStair {
       id: id,
       ramp: j['kind'] == 'ramp',
       side: RoomWall.byName(j['side']),
-      at: (j['at'] as num?)?.toInt() ?? 0,
-      width: (j['width'] as num?)?.toInt() ?? 2,
+      at: numOf(j['at'])?.toInt() ?? 0,
+      width: numOf(j['width'])?.toInt() ?? 2,
     );
   }
 

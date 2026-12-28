@@ -6,6 +6,7 @@
 /// runs the clock.
 library;
 
+import 'build.dart' show thingLightJson;
 import 'catalogue.dart';
 import 'design.dart';
 
@@ -84,6 +85,8 @@ Map<String, Object?>? timeOfDayJson(RoomDesign d) {
             'fog': colourHex(t.horizon),
             'ambient': colourHex(ambient),
             'sun': colourHex(sun),
+            // (What a game puts on the cars, people and items it adds.)
+            'onThings': thingLightJson(at),
             'night': t.darkness,
             'lightsOn': t.lightsOn,
             // (The lights the game's choice: both files, on and off.)

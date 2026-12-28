@@ -868,7 +868,7 @@ final vapePackObjects = <RoomObjectType>[
   _type('vpPouch', 'Vape foil pouch', _pHb + _pStrip, _pouch, vapePouchNames),
   _type('vpTube', 'Vape tube', _tTop, _tube, vapeTubeNames),
   _type('vpTallBox', 'Tall vape box', _tbH + 0.022, _tallBox, vapeTallNames),
-  _type('vpStand', 'Cartridge stand', 0.1145, _stand, vapeStandNames),
+  _type('vpStand', 'Cartridge stand', 0.1124, _stand, vapeStandNames),
 ];
 
 /// The stand's height as built (the test holds the catalogue's to it).

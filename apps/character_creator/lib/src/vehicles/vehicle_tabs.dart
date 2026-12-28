@@ -121,7 +121,7 @@ final List<VehicleCategory> vehicleCategories = [
       (c) => [
         ..._optional(c, 'rack', 'full', 'A roof rack needs a flat roof.'),
         ?_slot(c, 'antenna', 'full'),
-        if (c.d.part('antenna') != 'none') ..._colours(c, const ['flag']),
+        ..._colours(c, const ['flag']),
       ],
     ),
   ], area: 'top'),
@@ -227,7 +227,8 @@ ColourRow _channel(VehicleCtx ctx, VehicleChannel ch) {
 
 List<PageRow> _colours(VehicleCtx ctx, List<String> ids) => [
   for (final id in ids)
-    if (VehicleKit.channel(id) case final ch?) _channel(ctx, ch),
+    if (VehicleKit.channel(id) case final ch?)
+      if (ch.when?.call(ctx.d) ?? true) _channel(ctx, ch),
 ];
 
 List<PageRow> _colourway(VehicleCtx ctx) => [

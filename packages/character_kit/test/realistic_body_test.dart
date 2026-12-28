@@ -89,7 +89,9 @@ void main() {
         final joints = [
           for (final n in skin['joints'] as List) g.nodes[n as int]['name'],
         ];
-        expect(joints, facetJoints);
+        // (Then the bends that keep a limb round, as every character's.)
+        expect(joints.take(17), facetJoints);
+        expect(joints.skip(17), [for (final b in legBends) b.name]);
         // The joints stand where the body sliders' own skeleton does,
         // parent under parent.
         final at = facetBindJoints(design.spec);
@@ -106,7 +108,10 @@ void main() {
           }
         }
         expect((skin['inverseBindMatrices']), isNotNull);
-        expect(g.read(skin['inverseBindMatrices'] as int).length, 17 * 16);
+        expect(
+          g.read(skin['inverseBindMatrices'] as int).length,
+          (17 + legBends.length) * 16,
+        );
       });
 
       test('is bound with the arms out in an A, and says so', () {
@@ -170,7 +175,7 @@ void main() {
           for (var i = 0; i < w.length; i += 4) {
             expect(w[i] + w[i + 1] + w[i + 2] + w[i + 3], closeTo(1, 1e-4));
           }
-          expect(j.every((k) => k >= 0 && k < 17), isTrue);
+          expect(j.every((k) => k >= 0 && k < 17 + legBends.length), isTrue);
           final uv = g.read(a['TEXCOORD_0'] as int);
           expect(
             uv.every((v) => v >= 0 && v <= 1),
@@ -402,8 +407,8 @@ void main() {
           },
         };
         for (final MapEntry(key: name, value: d) in cases.entries) {
-          final f = _Glb(_export(d).glb);
-          final now = places(f);
+          final file = _export(d).glb;
+          final now = places(_Glb(file));
           expect(now.keys, base.keys, reason: name);
           var moved = 0.0;
           for (final k in base.keys) {
@@ -415,7 +420,7 @@ void main() {
             }
           }
           expect(moved, greaterThan(0.002), reason: name);
-          expect(realisticGlbDesign(_export(d).glb)!.toJson(), d.toJson());
+          expect(realisticGlbDesign(file)!.toJson(), d.toJson());
         }
         // Taller is taller, in the file.
         final tall = _Glb(

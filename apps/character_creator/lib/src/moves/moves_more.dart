@@ -438,7 +438,10 @@ Pose _getDown(double t) {
         );
     pose['upperLeg$side'] = ((to - inside) * _deg, 0, 0);
     pose['lowerLeg$side'] = (knee * _deg, 0, 0);
-    pose['foot$side'] = (pitch - pelvis, 0, 0);
+    // (A foot in the air on its way back hangs with its shin: no ankle
+    // folds the toes up further than they are tucked on the floor.)
+    final shin = pelvis + (to - inside + knee) * _deg;
+    pose['foot$side'] = (math.max(pitch, shin - _tucked) - pelvis, 0, 0);
   }
   // The arms hang, reach down and then stand on the floor.
   final tr = trunk * _rad;
@@ -467,6 +470,9 @@ Pose _getDown(double t) {
     ),
   };
 }
+
+/// How far (degrees) the toes are tucked towards the shin in a push-up.
+const _tucked = 42.0;
 
 double _ease(double x) => x * x * (3 - 2 * x);
 
@@ -581,10 +587,12 @@ final _angry = Move('angryFists', 'Angry fists', 2.4, levelFeet: true, [
 /// Upright on the knees: thighs vertical, shins flat behind, insteps down.
 Pose _knees(double lift) => {
   'lift': (lift, 0, 0),
-  'lowerLegL': (90, 0, 0),
-  'lowerLegR': (90, 0, 0),
-  'footL': (90, 0, 0),
-  'footR': (90, 0, 0),
+  'lowerLegL': (95, 0, 0),
+  'lowerLegR': (95, 0, 0),
+  // (The ankles a little up and the toes down: no foot points straight
+  // back along its shin.)
+  'footL': (70, 0, 0),
+  'footR': (70, 0, 0),
   'upperLegL': (0, 0, -4),
   'upperLegR': (0, 0, 4),
 };
@@ -887,19 +895,21 @@ Move _bigJump(String id, String label, {required bool forward}) {
     [
       (jt.takeOff - 0.17, -78, 118, wound),
       (
-        jt.takeOff - 0.06,
+        // (right up to leaving the floor: no hanging still before it)
+        jt.takeOff - 0.04,
         0,
         0,
         {
           ...driven,
           'footL': (30, 0, 0),
           'footR': (30, 0, 0),
-          'lift': (0.05, 0, 0),
+          // (a little under the first of the air's: still going up)
+          'lift': (0.035, 0, 0),
         },
       ),
     ],
     (t, p) {
-      final k = (t - (jt.takeOff - 0.17)) / 0.11;
+      final k = (t - (jt.takeOff - 0.17)) / 0.13;
       at(t, mixPose(p, {'footL': (30 * k, 0, 0), 'footR': (30 * k, 0, 0)}));
     },
   );

@@ -17,11 +17,12 @@ import 'moves/gear_moves.dart';
 import 'moves/moves.dart';
 import 'moves/moves_brush.dart' show brushMoveIds, brushPaint, brushPlays;
 import 'moves/moves_energy.dart' show energyUse;
+import 'moves/moves_everyday.dart' show everydayGroups, everydayIds;
 import 'moves/moves_dance.dart';
 import 'moves/moves_elder.dart' show elderIds;
 import 'moves/moves_stick.dart' show stickMoveIds;
 import 'moves/moves_emotion.dart'
-    show emotionGroups, emotionMoveIds, moodOfMove;
+    show emotionGroups, emotionMoveIds, moodOfMove, photoPoseIds, photoPoses;
 import 'moves/moves_jrpg.dart';
 import 'moves/moves_manners.dart' show mannerIds;
 import 'moves/moves_remix.dart';
@@ -39,7 +40,26 @@ class PortraitPose {
 }
 
 /// The poses a portrait can be taken in.
-const portraitPoses = <PortraitPose>[
+final portraitPoses = <PortraitPose>[
+  ..._basicPoses,
+  // The model poses (moves_photo.dart), each as its move starts; the
+  // mirrored twins too.
+  for (final m in photoPoses) PortraitPose(m.id, poseName(m.label), m.id, 0),
+];
+
+/// A model pose's short name from its move's label.
+String poseName(String label) {
+  final mirrored = label.contains(', mirrored');
+  final s = label
+      .replaceFirst('Pose: ', '')
+      .replaceFirst(RegExp(r'(, mirrored)? \(held, loop\)'), '')
+      .split(',')
+      .first;
+  return '${s[0].toUpperCase()}${s.substring(1)}'
+      '${mirrored ? ' (mirrored)' : ''}';
+}
+
+const _basicPoses = <PortraitPose>[
   PortraitPose('stand', 'Stand', 'idle', 0),
   PortraitPose('wave', 'Wave', 'wave', 0.6),
   PortraitPose('cheer', 'Cheer', 'cheer', 0.4),
@@ -54,7 +74,6 @@ const portraitPoses = <PortraitPose>[
   PortraitPose('run', 'Run', 'run', 0.16),
   PortraitPose('walk', 'Walk', 'walk', 0.25),
   PortraitPose('crouch', 'Crouch', 'crouch', 0.4),
-  PortraitPose('squat', 'Slav squat', 'squatLow', 1.0),
   PortraitPose('kneel', 'Kneel', 'kneel', 1.2),
   PortraitPose('sit', 'Sit', 'sit', 1.0),
   PortraitPose('bowSmall', 'Small bow', 'bowSmall', 0.5),
@@ -230,6 +249,8 @@ List<(String, List<Move>)> get moveGroups {
               !elderIds.contains(m.id) &&
               !stickMoveIds.contains(m.id) &&
               !emotions.contains(m.id) &&
+              !photoPoseIds.contains(m.id) &&
+              !everydayIds.contains(m.id) &&
               !climbIds.contains(m.id))
             m,
       ],
@@ -237,6 +258,12 @@ List<(String, List<Move>)> get moveGroups {
     // A body pose for every mood (moves_emotion.dart): picked, the stage
     // shows the mood's face with it.
     for (final (name, ids) in emotionGroups) (name, these(ids)),
+    // Model poses (moves_photo.dart): standing, leaning and sitting
+    // poses to show a character in, each held with a little life.
+    ('Model poses', these(photoPoseIds)),
+    // Everyday life (moves_everyday.dart): at a counter, on a sofa, in
+    // bed, at work, in a shop, with things.
+    for (final (name, ids) in everydayGroups) (name, these(ids)),
     // Japanese manners (moves_manners.dart): bows, kneeling bows, the
     // shrine, prayer hands, nods.
     ('Japanese manners', these(mannerIds)),

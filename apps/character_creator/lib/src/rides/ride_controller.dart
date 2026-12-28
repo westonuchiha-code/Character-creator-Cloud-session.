@@ -8,13 +8,13 @@ import '../saved_library.dart';
 /// The ride being made, with undo and redo. Every change is checked
 /// ([RideKit.validate]); one that cannot be built is repaired or, failing
 /// that, refused (the reason goes to [problem]).
-class RideController extends ChangeNotifier {
+class RideController extends ChangeNotifier with SaveSlots {
   RideController([ItemDesign? start])
     : _design = RideKit.repair(start ?? skateboardType.start);
 
   ItemDesign _design;
-  final _undo = <ItemDesign>[];
-  final _redo = <ItemDesign>[];
+  final _undo = <(ItemDesign, SaveSlot)>[];
+  final _redo = <(ItemDesign, SaveSlot)>[];
   String? _group;
   DateTime _groupAt = DateTime(0);
 
@@ -72,13 +72,18 @@ class RideController extends ChangeNotifier {
       return false;
     }
     problem = null;
+    if (sameRide(d, _design)) {
+      preview = null;
+      notifyListeners();
+      return true;
+    }
     final now = DateTime.now();
     final merge =
         group != null &&
         group == _group &&
         now.difference(_groupAt) < const Duration(milliseconds: 900);
     if (!merge) {
-      _undo.add(_design);
+      _undo.add((_design, slot));
       if (_undo.length > history) _undo.removeAt(0);
     }
     _group = group;
@@ -103,10 +108,15 @@ class RideController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _step(List<ItemDesign> from, List<ItemDesign> to) {
+  void _step(
+    List<(ItemDesign, SaveSlot)> from,
+    List<(ItemDesign, SaveSlot)> to,
+  ) {
     if (from.isEmpty) return;
-    to.add(_design);
-    _design = from.removeLast();
+    to.add((_design, slot));
+    final (d, s) = from.removeLast();
+    _design = d;
+    slot = s;
     _group = null;
     preview = null;
     if (decal >= _design.decals.length) decal = _design.decals.length - 1;
@@ -133,7 +143,16 @@ class RideController extends ChangeNotifier {
 
   /// Randomises [area] (a `RideArea.id`, or null: everything), with a
   /// fresh seed each time.
-  void randomise(String? area) => set(RideKit.shuffle(_design, area, ++_seed));
+  ///
+  /// (A page with few choices often lands on the ones it has: tried again,
+  /// so a shuffle is always seen.)
+  void randomise(String? area) {
+    var d = _design;
+    for (var tries = 0; tries < 8 && sameRide(d, _design); tries++) {
+      d = RideKit.shuffle(_design, area, ++_seed);
+    }
+    set(d);
+  }
 }
 
 /// Whether [a] and [b] are the same design.

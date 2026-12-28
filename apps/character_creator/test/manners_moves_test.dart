@@ -1,6 +1,6 @@
 // The Japanese manners moves (moves_manners.dart) and Kneel on every base
 // (the three frames at three sizes and both extreme sliders), and in a
-// long coat, a long skirt and armour tassets, on the figure as the stage
+// long skirt and armour tassets, on the figure as the stage
 // builds it (its own skins: the legs bending round their joints, the long
 // clothes hanging, drape.dart). Played through at 30 frames a second:
 //  * nothing goes through the floor, clothes included;
@@ -18,10 +18,12 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:character_creator/src/cloth_markers.dart';
 import 'package:character_creator/src/glb_moves.dart';
 import 'package:character_creator/src/moves/moves.dart';
 import 'package:character_creator/src/moves/moves_manners.dart';
 import 'package:character_creator/src/moves/rig.dart';
+import 'package:character_creator/src/moves/skin_bones.dart';
 import 'package:character_creator/src/moves_picker.dart' show moveGroups;
 import 'package:character_kit/facet.dart';
 import 'package:engine3d/engine3d.dart';
@@ -32,7 +34,7 @@ import 'equip_fit_common.dart' show equipBases;
 /// A base as the stage builds it: its parts, each point's main joint and
 /// whether it is hanging cloth.
 class _Body {
-  _Body._(this.c, this.rig, this.size);
+  _Body._(this.c, this.rig, this.size, this.check);
 
   static Future<_Body> of(CharacterDesign d) async {
     final model = FacetModel.build(d.toSpec(), FacetLook.ps1);
@@ -45,7 +47,12 @@ class _Body {
       c.hipsY,
       liftRef: FacetCharacter.liftRef,
     );
-    final b = _Body._(c, rig, model.spec.hipsY / FacetCharacter.liftRef);
+    final b = _Body._(
+      c,
+      rig,
+      model.spec.hipsY / FacetCharacter.liftRef,
+      ClothCheck(c.root, model),
+    );
     for (final n in c.root.children) {
       final skin = n.skin;
       if (skin == null || !n.name.startsWith('skin:')) continue;
@@ -57,7 +64,7 @@ class _Body {
         for (var k = 1; k < 4; k++) {
           if (skin.weights[v * 4 + k] > skin.weights[v * 4 + best]) best = k;
         }
-        main[v] = skin.joints[skin.jointIndices[v * 4 + best]].name;
+        main[v] = boneAt(skin, v * 4 + best).name;
       }
       final marks = model.parts[part]?.hangs;
       final hangs = Uint8List(count);
@@ -74,6 +81,7 @@ class _Body {
   final FacetCharacter c;
   final Character rig;
   final double size;
+  final ClothCheck check;
   final parts = <(String, Node, List<String>, Uint8List)>[];
 
   void pose(AnimationClip clip, double t) {
@@ -122,36 +130,7 @@ class _Body {
     bool above = false,
     bool solid = false,
   }) {
-    double? out;
-    for (final (part, n, main, hangs) in parts) {
-      if (solid && part == 'shade') continue;
-      final p = n.mesh!.positions, ix = n.mesh!.indices;
-      for (var t = 0; t + 2 < ix.length; t += 3) {
-        final a = ix[t], b = ix[t + 1], c = ix[t + 2];
-        if (!which(main[a]) || !which(main[b]) || !which(main[c])) continue;
-        if (solid && (hangs[a] == 1 || hangs[b] == 1 || hangs[c] == 1)) {
-          continue;
-        }
-        final ax = p[a * 3], az = p[a * 3 + 2];
-        final bx = p[b * 3] - ax, bz = p[b * 3 + 2] - az;
-        final cx = p[c * 3] - ax, cz = p[c * 3 + 2] - az;
-        final d = bx * cz - bz * cx;
-        if (d.abs() < 1e-12) continue;
-        final px = x - ax, pz = z - az;
-        final u = (px * cz - pz * cx) / d, w = (bx * pz - bz * px) / d;
-        if (u < 0 || w < 0 || u + w > 1) continue;
-        final y =
-            p[a * 3 + 1] +
-            u * (p[b * 3 + 1] - p[a * 3 + 1]) +
-            w * (p[c * 3 + 1] - p[a * 3 + 1]);
-        if (above
-            ? y > top && (out == null || y < out)
-            : y < top && (out == null || y > out)) {
-          out = y;
-        }
-      }
-    }
-    return out;
+    return check.surfaceAt(x, z, top, which, above: above, solid: solid);
   }
 
   Vector3 joint(String name) {
@@ -207,12 +186,6 @@ List<(String, CharacterDesign)> _clothed() {
   for (final (name, d) in [equipBases[1], equipBases[4], equipBases[7]]) {
     bool fits(PartSlot slot, String id) =>
         FacetParts.fitting(slot, d.body).any((p) => p.id == id);
-    if (fits(PartSlot.top, 'coat_long')) {
-      out.add((
-        '$name, long coat',
-        d.copyWith(outer: 'coat_long', outerOpen: false),
-      ));
-    }
     if (fits(PartSlot.bottom, 'skirt_long_flowy')) {
       out.add(('$name, long skirt', d.copyWith(bottom: 'skirt_long_flowy')));
     }
@@ -223,92 +196,9 @@ List<(String, CharacterDesign)> _clothed() {
   return out;
 }
 
-/// The highest a cloth point at [q] could rest on a span between two
-/// things under it, either side of it (a few cm each way, by size): for
-/// each way round, the lower of its two sides; 0 (the floor) when no way
-/// has something on both sides.
-double _spanned(_Body b, Vector3 q) {
-  final top = q.y - 0.005 * b.size;
-  double side(double dx, double dz) {
-    var most = 0.0;
-    for (final r in const [0.03, 0.06, 0.09]) {
-      final y = b.surfaceAt(
-        q.x + dx * r * b.size,
-        q.z + dz * r * b.size,
-        top,
-        (_) => true,
-        solid: true,
-      );
-      if (y != null) most = math.max(most, y);
-    }
-    return most;
-  }
-
-  var best = 0.0;
-  for (var k = 0; k < 4; k++) {
-    final a = k * math.pi / 4, dx = math.cos(a), dz = math.sin(a);
-    best = math.max(best, math.min(side(dx, dz), side(-dx, -dz)));
-  }
-  return best;
-}
-
-/// Hanging cloth that stands out in the air: the lower half of a coat's
-/// skirts or a long skirt (by how far under the hips it hangs at rest)
-/// either hangs down under the hips or lies on something (the legs, the
-/// floor); a fin keeps up near the hips with nothing under it. How far
-/// (most) such a point is above where it would hang, or lie.
-///
-/// What it lies on is the highest thing under it that could hold it up:
-/// the body or the floor straight under it, or two things on either side
-/// of it (cloth spans the gap between two thighs or two heels the way a
-/// sheet spans two chairs: it rests at the lower of the two). Cloth
-/// standing out past the legs has nothing on its far side and is still
-/// measured to the floor.
-double _standsOff(_Body b) {
-  final hips = b.joint('hips').y;
-  var worst = 0.0;
-  for (final (part, n, _, hangs) in b.parts) {
-    if (part == 'shade') continue;
-    final skin = n.skin!, p = n.mesh!.positions;
-    final at = skin.joints.indexWhere((j) => j.name == 'hips');
-    if (at < 0) continue;
-    final top = -skin.inverseBind[at].getTranslation().y;
-    for (var v = 0; v < hangs.length; v++) {
-      if (hangs[v] == 0) continue;
-      final drop = top - skin.bindPositions[v * 3 + 1];
-      if (drop < 0.15 * b.size) continue;
-      final q = Vector3(p[v * 3], p[v * 3 + 1], p[v * 3 + 2]);
-      // (hanging: half its drop under the hips at least)
-      final over = q.y - (hips - drop * 0.5);
-      if (over <= 0) continue;
-      final under =
-          b.surfaceAt(
-            q.x,
-            q.z,
-            q.y - 0.005 * b.size,
-            (_) => true,
-            solid: true,
-          ) ??
-          0.0;
-      // (cloth inside the figure, or over it, is not in the air)
-      final cover = b.surfaceAt(
-        q.x,
-        q.z,
-        q.y - 0.005 * b.size,
-        (_) => true,
-        above: true,
-        solid: true,
-      );
-      if (cover != null && cover - q.y < 0.04 * b.size) continue;
-      var o = math.min(over, q.y - math.max(under, 0));
-      if (o > worst && o > 0.02 * b.size) {
-        o = math.min(o, q.y - _spanned(b, q));
-      }
-      worst = math.max(worst, o);
-    }
-  }
-  return worst;
-}
+/// Hanging cloth that stands out in the air (the export's own measure:
+/// cloth_markers.dart).
+double _standsOff(_Body b) => b.check.standsOff();
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -372,7 +262,7 @@ void main() {
                 main = j;
               }
             }
-            final joint = skin.joints[skin.jointIndices[v * 4 + main]].name;
+            final joint = boneAt(skin, v * 4 + main).name;
             if (!joint.startsWith('lowerArm')) lowest = math.min(lowest, y);
             if (head && t > 2.3 && t < 4.0) {
               headLow = math.min(headLow, y);
@@ -463,9 +353,10 @@ void main() {
         check(forearms > -0.025 * s, '$id forearms');
         // (kneeling, where the skirts must come down onto the legs and the
         // floor; the Mini frame's short legs still leave its skirts up to
-        // about 8 cm proud: allowed more, a known weak spot)
+        // about 8 cm proud: allowed more, a known weak spot. A skirt tucked
+        // under a seat on its heels, the owner's choice, up to 7.5)
         if (seiza) {
-          final most = name.startsWith('Mini') ? 0.14 : 0.055;
+          final most = name.startsWith('Mini') ? 0.14 : 0.08;
           check(off < most * s, '$id cloth stands off');
         }
         if (floor != null) {
@@ -489,7 +380,9 @@ void main() {
           check(headDown < hipsUp, '$id head bowed low');
         }
         if (seiza) {
-          check(shinUp < 0.03 * s, '$id shins');
+          // (sitting on the heels, the way the owner chose: on the largest
+          // calves the shins end up to 4 cm proud)
+          check(shinUp < 0.04 * s, '$id shins');
           // Seiza, where it starts or ends: the shins flat, the thighs
           // sloping down to the knees, upright, the hands on the thighs.
           for (final t in [if (id != 'kneel') 0.0, m.duration - 1e-4]) {

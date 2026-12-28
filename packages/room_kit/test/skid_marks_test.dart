@@ -86,14 +86,44 @@ void main() {
       final glb = exportRoomGlb(d);
       final skid = (_extras(glb)['skidMarks']! as Map).cast<String, Object?>();
       final mats = skid['materials']! as Map;
-      expect(mats['floor'], groundSkidSets[d.floor], reason: d.name);
+      // (Under snow the ground's marks are snow's: the kit's own rule.)
+      expect(mats['floor'], roomGroundSkidSet(d, d.floor), reason: d.name);
+      if (!d.snowy) {
+        expect(mats['floor'], groundSkidSets[d.floor], reason: d.name);
+      }
       expect(skid['treads'], hasLength(treadPatterns.length));
       final sets = (skid['sets']! as Map).cast<String, Map>();
       for (final v in mats.values) {
         if (v != null) expect(sets, contains(v), reason: d.name);
       }
       final files = roomSkidCompanions(glb);
-      expect(files.keys.toSet(), {for (final s in sets.keys) skidSuffix(s)});
+      expect(files.keys.toSet(), {
+        for (final s in sets.keys) ...[skidSuffix(s), skidBloodSuffix(s)],
+      });
+      // (Each set's marks in blood: its own picture beside the file, laid
+      // out as the file says, every mark of every tread in six pieces.)
+      for (final e in sets.entries) {
+        final set = skidSetById(e.key)!;
+        final blood = (e.value['blood']! as Map).cast<String, Object?>();
+        expect(blood['suffix'], skidBloodSuffix(e.key));
+        expect(blood['pieces'], bloodPieces);
+        expect(blood['wetness'], bloodWetness);
+        final size = (blood['size']! as List).cast<int>();
+        expect(_pngSize(files[skidBloodSuffix(e.key)]!), (size[0], size[1]));
+        expect(size, [bloodWidth(set), bloodHeight(set)]);
+        final rects = (blood['rects']! as Map).cast<String, Map>();
+        expect(rects.keys.toSet(), {for (final t in treadPatterns) t.id});
+        for (final byMark in rects.values) {
+          expect(byMark.keys.toSet(), {for (final m in set.marks) m.name});
+          for (final pieces in byMark.values.cast<Map>()) {
+            expect(pieces.keys, bloodPieces);
+            for (final r in pieces.values.cast<List>()) {
+              expect(r[0] + r[2] <= size[0], isTrue);
+              expect(r[1] + r[3] <= size[1], isTrue);
+            }
+          }
+        }
+      }
       for (final e in sets.entries) {
         final set = skidSetById(e.key)!;
         expect(e.value['suffix'], skidSuffix(e.key));
@@ -151,10 +181,66 @@ void main() {
     final grounds = (skid['grounds']! as Map).cast<String, Object?>();
     expect(grounds['grass'], 'snow');
     expect(roomGroundSkidSet(d, 'phAsphalt'), 'slush');
-    expect(roomGroundSkidSet(d, 'snowIce'), isNull);
+    expect(roomGroundSkidSet(d, 'snowIce'), 'ice');
+    // (Thin snow: the ground under it shows in the tracks, and the file
+    // brings that ground's own set.)
+    final thin = _area(snow: 0.3);
+    for (final (ground, set) in [
+      ('grass', 'snowGrass'),
+      ('phDirt', 'snowDirt'),
+      ('phSand', 'snowSand'),
+      ('phGravel', 'snowGravel'),
+      ('phPavement', 'snowConcrete'),
+      ('terracotta', 'snowBrick'),
+      ('oak', 'snowWood'),
+      ('phAsphalt', 'slush'),
+      ('snowPacked', 'snowPacked'),
+      ('greyCarpet', null),
+    ]) {
+      expect(roomGroundSkidSet(thin, ground), set, reason: ground);
+    }
+    final thinGlb = exportRoomGlb(thin);
+    final files = roomSkidCompanions(thinGlb);
+    for (final id in ['snowGrass', 'snowDirt', 'slush']) {
+      expect(files, contains(skidSuffix(id)));
+      expect(files, contains(skidBloodSuffix(id)));
+    }
     final mats = (skid['materials']! as Map).cast<String, Object?>();
     for (final e in mats.entries) {
       if (e.key.startsWith('street:')) expect(e.value, 'slush');
     }
+  });
+
+  test('a ground\'s wet and lamp-lit looks take the marks it takes dry', () {
+    // (A wet road, a lamp's pool on it: `ground:<id>~wet`, `~lit`,
+    // `~wet~lit`. They are the same ground: none may lose its marks.)
+    final seen = <String>{};
+    for (final d in [
+      for (final n in ['Track kit circuit', 'Road network', 'Town streets'])
+        roomSamples
+            .firstWhere((s) => s.name == n)
+            .copyWith(time: () => DayTime.night),
+    ]) {
+      final skid = _extras(exportRoomGlb(d))['skidMarks']! as Map;
+      final mats = (skid['materials']! as Map).cast<String, Object?>();
+      for (final e in mats.entries) {
+        if (!e.key.startsWith('ground:') || !e.key.contains('~')) continue;
+        final id = e.key.substring(7).split('~').first;
+        expect(groundSkidSets, contains(id), reason: e.key);
+        expect(
+          e.value,
+          roomGroundSkidSet(d, id),
+          reason: '${d.name}: ${e.key}',
+        );
+        seen.add(e.key.substring(e.key.indexOf('~')));
+      }
+      // (No look is listed as a ground of its own.)
+      expect(
+        (skid['grounds']! as Map).keys.where((k) => '$k'.contains('~')),
+        isEmpty,
+        reason: d.name,
+      );
+    }
+    expect(seen, containsAll(['~wet', '~lit']));
   });
 }

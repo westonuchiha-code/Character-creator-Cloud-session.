@@ -236,7 +236,7 @@ ItemModel buildSpikeBall(GameItemDesign d, FacetLook look) {
     bounds: (lo, hi),
     points: points,
     game: {
-      'kind': kind.id,
+      'itemKind': kind.id,
       'use': kind.use,
       'body': plan.body,
       'finish': plan.finish,

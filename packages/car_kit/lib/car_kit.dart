@@ -4,6 +4,7 @@
 /// [CarKit], and built off the UI thread by [buildCarModel].
 library;
 
+export 'src/acts/acts_export.dart' show actBodyNode, actMoveNode, withCarActs;
 export 'src/bodies/bodies.dart';
 export 'src/body_mounts.dart';
 export 'src/build.dart';
@@ -38,15 +39,18 @@ export 'src/paint/finish.dart'
 export 'src/paint/cabin_page.dart' show BackAtlas, EngineAtlas, cabinTexels;
 export 'src/paint/lettering.dart';
 export 'src/paint/livery.dart';
+export 'src/paint/paint_job_looks.dart';
 export 'src/paint/patterns.dart';
 export 'src/paint/rim_split.dart';
 export 'src/paint/wrap.dart';
+export 'src/paint/blood.dart';
 export 'src/paint/page.dart' show pageTexels;
 export 'src/paint/service_crests.dart';
 export 'src/paint/stickers.dart';
 export 'src/parts/aero.dart';
 export 'src/parts/aero_build.dart' show buildAero, smokeVisor;
 export 'src/parts/aero_paint.dart' show paintAero;
+export 'src/parts/armour.dart';
 export 'src/parts/back_fit.dart';
 export 'src/parts/back_fit_build.dart' show BackBuild, buildBack;
 export 'src/parts/back_fit_paint.dart' show paintBack;
@@ -81,7 +85,6 @@ export 'src/parts/interior_paint.dart'
     show CabinColors, coverAt, paintCabin, upholsteryGameData;
 export 'src/parts/japan_looks.dart';
 export 'src/parts/kit.dart';
-export 'src/parts/layout.dart';
 export 'src/parts/theatre.dart';
 export 'src/parts/extras.dart';
 export 'src/parts/extras_build.dart'
@@ -94,7 +97,6 @@ export 'src/parts/work_load_build.dart'
 export 'src/parts/theatre_build.dart' show buildTheatre;
 export 'src/parts/theatre_paint.dart'
     show ivyTexture, muralH, muralW, paintSign, signTile;
-export 'src/parts/three_wheel_build.dart' show buildThreeWheel;
 export 'src/parts/kit_build.dart'
     show
         KitSkin,
@@ -152,14 +154,13 @@ export 'src/parts/wheels.dart'
         tyrePieceOf,
         tyreWidths,
         wheelCambers,
-        wheelFace,
         wheelIdOf,
         wheelMesh,
         wheelOffsets,
-        wheelOn,
         wheelPieceName,
         wheelProblems,
         wheelStatePieces;
+export 'src/parts/wipers.dart';
 export 'src/parts/service.dart';
 export 'src/parts/service_looks.dart';
 export 'src/parts/service_build.dart'
@@ -184,10 +185,15 @@ export 'src/parts/shop_box.dart'
         shopHatchId,
         shopHatchOpen;
 export 'src/parts/tyres.dart';
+export 'src/parts/derby.dart';
+export 'src/parts/weapons.dart';
+export 'src/parts/weapons_build.dart'
+    show WeaponBuild, buildWeapons, derbyInto, weaponInto, weaponLimits;
 export 'src/pose.dart';
 export 'src/window_fit.dart';
 export 'src/windows.dart';
 export 'src/racing_seats.dart' show carRacingSeats;
 export 'src/registry.dart';
+export 'src/room_car.dart';
 export 'src/seated_export.dart';
 export 'src/seating.dart';

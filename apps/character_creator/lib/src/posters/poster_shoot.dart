@@ -17,6 +17,7 @@ import 'package:room_kit/room_kit.dart'
     show RoomObjectType, foodObjects, objectNode;
 import 'package:video_kit/video_kit.dart';
 
+import '../blood_layer.dart';
 import 'poster_design.dart' show PosterDish;
 
 import '../backdrops/backdrop.dart';
@@ -222,6 +223,7 @@ Future<Cutout> shootCharacter(
 }) async {
   final model = await models.character(d, look);
   final c = await instantiateFacet(model);
+  await putBloodOn(c, d.blood);
   final held = <Weapon>[];
   try {
     for (final w in [d.rightHand, d.leftArm, d.leftHand]) {
@@ -493,6 +495,7 @@ Future<Cutout> shootRider(
 }) async {
   final model = await models.character(d, look);
   final c = await instantiateFacet(model);
+  await putBloodOn(c, d.blood);
   final ride = await instantiateRide(buildRideModel(board, look));
   try {
     final pose = portraitPoseById(poseId) ?? portraitPoseById('crouch')!;

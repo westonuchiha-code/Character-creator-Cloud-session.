@@ -239,8 +239,8 @@ Future<Node> _flatNode(
   double t,
   Camera cam,
 ) async {
-  final f = renderFrame(fx, t, size: 64);
-  final px = Uint32List(64 * 64);
+  final f = renderFrame(fx, t, size: 64, room: true);
+  final px = Uint32List(f.width * f.height);
   for (var i = 0; i < px.length; i++) {
     final a = f.rgba[i * 4 + 3];
     int pm(int c) => c * a ~/ 255;
@@ -250,12 +250,14 @@ Future<Node> _flatNode(
         (pm(f.rgba[i * 4 + 1]) << 8) |
         pm(f.rgba[i * 4 + 2]);
   }
-  final tex = await imageFromArgb(px, 64, 64);
+  final tex = await imageFromArgb(px, f.width, f.height);
   final (right, up) = _axes(cam);
-  final b = fx.billboardMetres;
+  final b = fx.frameMetres;
   List<double> at(double u, double v) {
     final w =
-        anchor + right * ((u - fx.pivotX) * b) + up * ((fx.pivotY - v) * b);
+        anchor +
+        right * ((u - fx.framePivotX) * b) +
+        up * ((fx.framePivotY - v) * b);
     return [w.x, w.y, w.z];
   }
 

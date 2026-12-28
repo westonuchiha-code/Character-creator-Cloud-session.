@@ -22,22 +22,26 @@
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import '../body.dart' show facetBindJoints;
 import '../mesh.dart' show facetJoints;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'body_pelvis.dart';
 import 'body_spec.dart';
 import 'body_wear.dart';
+import 'low_skirt.dart' show LowSkirtBody;
 import 'face_light.dart';
 import 'face_heads_shape.g.dart';
 import 'face_art.dart';
-import 'face_paint.dart' show RFaceMap, RFacePainter;
+import 'body_accessories.dart';
+import 'face_paint.dart' show RFaceMap;
+import 'ps2_shape.dart';
 
 /// The pictures a body's pieces are drawn with: its skin, and what its
 /// underwear is painted on (laid out exactly as the skin's, see-through
 /// where there is no cloth), and the face's (the front of the head seen
 /// from in front: the picture a game swaps for another expression).
-enum RPage { skin, under, face, glasses, beard }
+enum RPage { skin, under, face, glasses, accessory, skirt }
 
 /// One piece of a body: a mesh of its own in the file.
 class RPart {
@@ -1489,18 +1493,21 @@ class RFit {
     for (var i = 0; i < base.torso.length; i++) {
       final a = base.torso[i], b = spec.torso[i];
       _wide.addAll([a.y, b.w / a.w]);
-      _deep.addAll([a.y, (b.front + b.back) / (a.front + a.back)]);
+      _deep.addAll([a.y, b.front / a.front]);
+      _back.addAll([a.y, b.back / a.back]);
     }
     // (Above the shoulders, the neck's own thickness.)
     final nk = spec.neckR / base.neckR;
     _wide.addAll([base.neckY + 0.02, nk]);
     _deep.addAll([base.neckY + 0.02, nk]);
+    _back.addAll([base.neckY + 0.02, nk]);
     identity = identical(spec, base);
   }
 
   final RFigure fig;
   final FacetSpec base, spec;
-  final _wide = <double>[], _deep = <double>[];
+  // (By height: the width, the front's depth and the back's.)
+  final _wide = <double>[], _deep = <double>[], _back = <double>[];
   final _armK = <double>[], _legK = <double>[];
   late final bool identity;
 
@@ -1530,8 +1537,13 @@ class RFit {
     return y;
   }
 
-  V3 _trunk(V3 p) =>
-      (p.$1 * rTab(_wide, p.$2), height(p.$2), p.$3 * rTab(_deep, p.$2));
+  V3 _trunk(V3 p) {
+    // (The front and the back each by its own rule, eased across the
+    // body's middle.)
+    final f = rTab(_deep, p.$2), b = rTab(_back, p.$2);
+    final k = f == b ? f : b + (f - b) * rSmooth(-0.02, 0.03, p.$3);
+    return (p.$1 * rTab(_wide, p.$2), height(p.$2), p.$3 * k);
+  }
 
   V3 _head(V3 p) {
     final k = spec.head.height / base.head.height;
@@ -1595,9 +1607,10 @@ class RFit {
   }
 
   /// Where the corner [c] is on the body.
-  V3 place(RCorner c) {
-    if (identity) return c.at;
-    final p = c.at;
+  /// ([from]: from there instead of where it was modelled.)
+  V3 place(RCorner c, [V3? from]) {
+    final p = from ?? c.at;
+    if (identity) return p;
     final side = c.side != 0 ? c.side : (p.$1 >= 0 ? 1 : -1);
     var out = _trunk(p);
     if (c.head > 0) out = _lerp(out, _head(p), c.head);
@@ -1609,10 +1622,25 @@ class RFit {
 
 // ----------------------------------------------------------- a body
 
+/// A body's skin: its corners' places, normals and picture places, its
+/// triangles, and each corner's joints and weights (four a corner).
+typedef RealisticSkin = ({
+  Float32List pos,
+  Float32List nor,
+  Float32List uv,
+  Uint32List idx,
+  Uint16List joints,
+  Float32List weights,
+});
+
 /// A realistic body, built: its pieces, each skinned to the skeleton's
 /// joints (`facetJoints`' numbers), bound with the arms in an A.
 class RealisticBody {
   RealisticBody._(this.design, this.model, this.spec, this.parts, this.worn);
+
+  /// The low-poly figure, when the design is one ([RealisticDesign
+  /// .outfit]): the one piece it is, is [parts]' only one.
+  Ps2Model? ps2;
 
   final RealisticDesign design;
   final RModel model;
@@ -1624,8 +1652,43 @@ class RealisticBody {
   /// What it wears, in the order of its pieces.
   final List<RWear> worn;
 
+  /// What it wears in its accessory slots, each a part of [parts].
+  List<RWornAccessory> accessories = const [];
+
   RealisticSex get sex => design.sex;
-  int get triangles => parts.fold(0, (a, p) => a + p.triangles);
+  int get triangles =>
+      parts.fold(skirt?.mesh.triangles ?? 0, (a, p) => a + p.triangles);
+
+  /// The skirt it wears, if any, cut to this very body: a piece of its own
+  /// on cloth bones of its own (`low_skirt.dart`), not one of [parts].
+  late final LowSkirtBody? skirt = () {
+    final low = ps2, part = low?.wear.skirt;
+    if (low == null || part == null) return null;
+    // (A top that hangs over trousers hangs over a skirt too.)
+    double? under;
+    if (low.overHips) {
+      final trunk = low.sheets.firstWhere((s) => s.name == 'trunk');
+      final (at, _) = low.place(
+        spec,
+        shape: design.shape,
+        tweaks: design.tweaks,
+      );
+      // (And so does the tail of a shirt under it.)
+      final tail = low.top.shape?.tail ?? false;
+      final row = low.marks[tail ? 'low' : 'hem']!;
+      under = [for (var j = 0; j < trunk.cols; j++) at[trunk.at(row, j)].$2]
+          .reduce(math.min);
+    }
+    return LowSkirtBody.build(
+      part,
+      (part.cut as LowBottomCut).skirt!,
+      parts.first,
+      spec,
+      facetBindJoints(spec),
+      size: spec.height / (sex == RealisticSex.female ? 1.66 : 1.78),
+      under: under,
+    );
+  }();
 
   /// The skin zones, in the order they are written.
   List<String> get zones => [
@@ -1718,6 +1781,18 @@ class RealisticBody {
   factory RealisticBody.build(RealisticDesign design) {
     final model = RModel.of(design.sex, design.face.outline);
     final spec = design.spec;
+    if (design.outfit != null) {
+      final low = Ps2Model.of(
+        design.sex,
+        design.outfit!,
+        design.face.outline,
+        design.wear,
+      );
+      return RealisticBody._(design, model, spec, [
+        low.part(spec, face: false, shape: design.shape, tweaks: design.tweaks),
+        low.facePart(spec, shape: design.shape, tweaks: design.tweaks),
+      ], const [])..ps2 = low;
+    }
     final (at, nor) = place(model, spec);
     final parts = <RPart>[];
     final byZone = <String, RPart>{};
@@ -1792,80 +1867,26 @@ class RealisticBody {
       }
     }
     parts.addAll(wear.values);
-    if (design.face.beard) parts.add(_beard(model, spec));
     if (design.face.glasses) parts.add(_glasses(model, spec));
-    return RealisticBody._(design, model, spec, parts, worn);
-  }
-
-  // The beard's mass: a shell standing off the jaw from behind one ear
-  // round the chin to the other and hanging under it (its picture:
-  // `RFacePainter.beardPicture`, see-through round it and at the
-  // mouth). The skin under it has the beard painted on too.
-  static RPart _beard(RModel model, FacetSpec spec) {
-    final f = model.f;
-    final fit = RFit(f, realisticBase(model.sex), spec);
-    final part = RPart('gear_beard', RPage.beard, slot: 'face');
-    final head = {_j('head'): 1.0};
-    const degs = <double>[0, 12, 25, 38, 52, 68, 86, 106, 128];
-    const rows = <double>[0, 0.13, 0.26, 0.39, 0.52, 0.64, 0.76, 0.88, 1];
-    const turn = RFacePainter.beardTurn;
-    const top = RFacePainter.beardTop, bottom = RFacePainter.beardBottom;
-    final grid = <List<int>>[];
-    for (final t in rows) {
-      final row = <int>[];
-      for (var j = -(degs.length - 1); j < degs.length; j++) {
-        final ad = degs[j.abs()], deg = j < 0 ? -ad : ad;
-        // (It begins under the nose in front, by the ear at the sides.)
-        final from = rTab(const [
-          0, 0.27, 12, 0.28, 25, 0.37, 38, 0.44, 52, 0.48, 128, 0.5, //
-        ], ad);
-        final h = from + (RFacePainter.beardHang(ad) - from) * t;
-        final (p, _) = model.form.headPoint(deg, math.max(h, 0.045));
-        final th = deg * math.pi / 180;
-        // (Thin at its upper edge and behind the jaw, full at the chin.)
-        final off =
-            0.004 +
-            (0.011 + 0.017 * math.cos(th).clamp(0.0, 1.0)) *
-                rSmooth(from, from - 0.14, h) *
-                (0.3 + 0.7 * rSmooth(128, 85, ad));
-        // (Under the chin it hangs, drawing in and back.)
-        final drop = math.max(0.045 - h, 0.0);
-        final k = 1 - 0.3 * rSmooth(0.02, 0.13, drop);
-        final at = fit.place(
-          RCorner((
-            (p.$1 + math.sin(th) * off * f.headH) * k,
-            p.$2 - drop * f.headH,
-            f.headZ +
-                (p.$3 - f.headZ + math.cos(th) * off * f.headH) *
-                    (0.4 + 0.6 * k) -
-                0.2 * drop * f.headH,
-          ), head)..head = 1,
-        );
-        row.add(
-          part.add(
-            at,
-            (math.sin(th), 0, math.cos(th)),
-            (deg + turn) / (2 * turn),
-            (top - h) / (top - bottom),
-            head,
-          ),
-        );
-      }
-      grid.add(row);
-    }
-    for (var i = 0; i + 1 < grid.length; i++) {
-      for (var j = 0; j + 1 < grid[i].length; j++) {
-        final a = grid[i][j], b = grid[i + 1][j];
-        final c = grid[i + 1][j + 1], d = grid[i][j + 1];
-        part.idx.addAll([a, b, c, a, c, d]);
-      }
-    }
-    return part;
+    final accessories = buildRealisticAccessories(design, model, spec, [
+      ...parts,
+    ]);
+    parts.addAll([for (final a in accessories) a.part]);
+    return RealisticBody._(design, model, spec, parts, worn)
+      ..accessories = accessories;
   }
 
   // The glasses: the frame as a card standing before the eyes (its
-  // picture the glasses' own tile, see-through round the wire), and an
-  // arm back to each ear.
+  // picture the glasses' own tile, see-through round the wire), bent
+  // back a little at each lens as a real frame wraps the face, and an
+  // arm from each end back along the temple, over the ear and down
+  // behind it. The arms follow the head's own skin, so they neither
+  // cut through a wide head nor stand off a narrow one.
+  /// The glasses' frame and arms on a head (what sunglasses are made
+  /// on too).
+  static RPart glassesFrame(RModel model, FacetSpec spec) =>
+      _glasses(model, spec);
+
   static RPart _glasses(RModel model, FacetSpec spec) {
     final f = model.f;
     final fit = RFit(f, realisticBase(model.sex), spec);
@@ -1877,32 +1898,99 @@ class RealisticBody {
     double hx(double tx) => (tx - RFaceMap.midX) / RFaceMap.scale;
     double hy(double ty) => (RFaceMap.chinY - ty) / RFaceMap.scale;
     const n = RFaceArt.tile;
+    // (It rests on the nose between the eyes.)
     final z = model.form.headPoint(0, 0.545).$1.$3 + 0.007;
-    // The frame.
+    // The frame: the bridge flat, each lens turned back from its inner
+    // edge.
     const x0 = 31.0, x1 = 129.0, y0 = 60.0, y1 = 98.0;
-    final a = part.add(at(hx(x0), hy(y0), z), (0, 0, 1), x0 / n, y0 / n, head);
-    final b = part.add(at(hx(x0), hy(y1), z), (0, 0, 1), x0 / n, y1 / n, head);
-    final c = part.add(at(hx(x1), hy(y1), z), (0, 0, 1), x1 / n, y1 / n, head);
-    final d = part.add(at(hx(x1), hy(y0), z), (0, 0, 1), x1 / n, y0 / n, head);
-    part.idx.addAll([a, b, c, a, c, d]);
-    // The arms: from the frame's ends back over the ears (their picture
-    // a texel of the wire).
+    const in0 = 68.0, in1 = 92.0;
+    const wrap = 6 * math.pi / 180;
+    final cw = math.cos(wrap), sw = math.sin(wrap);
+    // (A place on the frame: across by the tile's x, turned back past
+    // the lens's inner edge.)
+    (double, double) across(double tx) {
+      final past = tx < in0 ? tx - in0 : (tx > in1 ? tx - in1 : 0.0);
+      final edge = tx < in0 ? in0 : (tx > in1 ? in1 : tx);
+      final d = past / RFaceMap.scale;
+      return (hx(edge) + d * cw, z - d.abs() * sw * f.headH);
+    }
+
+    final cols = <(int, int)>[];
+    for (final tx in const [x0, in0, in1, x1]) {
+      final (ax, az) = across(tx);
+      final nx = tx < in0 ? -sw : (tx > in1 ? sw : 0.0);
+      final nz = tx < in0 || tx > in1 ? cw : 1.0;
+      cols.add((
+        part.add(at(ax, hy(y0), az), (nx, 0, nz), tx / n, y0 / n, head),
+        part.add(at(ax, hy(y1), az), (nx, 0, nz), tx / n, y1 / n, head),
+      ));
+    }
+    for (var i = 0; i + 1 < cols.length; i++) {
+      final (a, b) = cols[i];
+      final (d, c) = cols[i + 1];
+      part.idx.addAll([a, b, c, a, c, d]);
+    }
+    // The arms (their picture a texel of the wire).
     const wire = (55.5 / n, 67.5 / n);
+    // (The head's skin, a share of its height out from the middle, at
+    // [zs] of its height before its upright line and [h] above the
+    // chin.)
+    double skin(double zs, double h) {
+      var lo = 0.0, hi = 150.0;
+      for (var i = 0; i < 18; i++) {
+        final mid = (lo + hi) / 2;
+        if (model.form.headShare(mid, h).$2 > zs) {
+          lo = mid;
+        } else {
+          hi = mid;
+        }
+      }
+      return model.form.headShare((lo + hi) / 2, h).$1;
+    }
+
+    const t = 0.0045, clear = 0.012;
+    final (endX, endZ) = across(124.5);
+    final z0 = (endZ - f.headZ) / f.headH;
+    // (Over the ear: where its rim leaves the head at the top.)
+    const earZ = RModel.earFront - 0.045, earH = 0.566;
+    const hookZ = RModel.earFront - 0.105, hookH = 0.5;
+    final h0 = hy(76);
+    final path = <(double, double, double)>[];
+    const steps = 7;
+    for (var i = 0; i <= steps; i++) {
+      final u = i / steps;
+      final zs = z0 + (earZ - z0) * u, h = h0 + (earH - h0) * u;
+      // (Straight back from the frame's end, pushed out where the
+      // temple is wider than that.)
+      final x = math.max(endX, skin(zs, h) + clear * rSmooth(0, 0.35, u));
+      path.add((x, h, zs));
+    }
+    path.add((skin(hookZ, hookH) + clear, hookH, hookZ));
     for (final side in const [1.0, -1.0]) {
-      final ear = model.form.headPoint(90, 0.6).$1;
-      final ex = (ear.$1 + 0.003) / f.headH, ez = f.headZ - 0.05 * f.headH;
-      final fx = hx(side > 0 ? 124.5 : 35.5).abs();
-      const t = 0.0045;
-      final p = [
-        at(side * fx, hy(76) + t, z),
-        at(side * fx, hy(76) - t, z),
-        at(side * ex, 0.6 - t, ez),
-        at(side * ex, 0.6 + t, ez),
+      final rows = <(int, int)>[
+        for (final (x, h, zs) in path)
+          (
+            part.add(
+              at(side * x, h + t, f.headZ + zs * f.headH),
+              (side, 0, 0),
+              wire.$1,
+              wire.$2,
+              head,
+            ),
+            part.add(
+              at(side * x, h - t, f.headZ + zs * f.headH),
+              (side, 0, 0),
+              wire.$1,
+              wire.$2,
+              head,
+            ),
+          ),
       ];
-      final i = [
-        for (final q in p) part.add(q, (side, 0, 0), wire.$1, wire.$2, head),
-      ];
-      part.idx.addAll([i[0], i[1], i[2], i[0], i[2], i[3]]);
+      for (var i = 0; i + 1 < rows.length; i++) {
+        final (a, b) = rows[i];
+        final (d, c) = rows[i + 1];
+        part.idx.addAll([a, b, c, a, c, d]);
+      }
     }
     return part;
   }
@@ -1942,15 +2030,30 @@ class RealisticBody {
 
   /// The skin's corners as one list (for the moves to be measured on):
   /// places, normals, joints and weights, and the triangles.
-  ({
-    Float32List pos,
-    Float32List nor,
-    Float32List uv,
-    Uint32List idx,
-    Uint16List joints,
-    Float32List weights,
-  })
-  get skin {
+  RealisticSkin get skin => skinWith(const {});
+
+  /// [skin] with other hands: on side `L` or `R` the shape of that name
+  /// (`ps2HandShapes`) in place of the straight one it is built with (a
+  /// low-poly figure only; the earlier bodies have the one).
+  RealisticSkin skinWith(Map<String, String> hands) {
+    final low = ps2;
+    final parts = low == null || hands.values.every((h) => h == 'open')
+        ? this.parts
+        : [
+            for (final p in this.parts)
+              if (p.zone == 'body')
+                low.part(
+                  spec,
+                  hands: false,
+                  face: false,
+                  shape: design.shape,
+                  tweaks: design.tweaks,
+                )
+              else
+                p,
+            for (final h in low.handParts(spec))
+              if (h.shape.name == (hands[h.side] ?? 'open')) h.part,
+          ];
     final pos = <double>[], nor = <double>[], uv = <double>[];
     final idx = <int>[], ji = <int>[], jw = <double>[];
     for (final p in parts) {

@@ -51,17 +51,7 @@ const _pop = [(0.45, 0, 60), (0.8, 0, 60), (1.0, -1, 80), (1.0, 0, 120)];
 
 /// name -> glyph rows ('.' = leave the bubble as is).
 const emoteGlyphs = <String, List<String>>{
-  'exclaim': [
-    'rrr',
-    'rrR',
-    'rrR',
-    'rrR',
-    'rrR',
-    '.R.',
-    '...',
-    'rrr',
-    'rRR',
-  ],
+  'exclaim': ['rrr', 'rrR', 'rrR', 'rrR', 'rrR', '.R.', '...', 'rrr', 'rRR'],
   'question': [
     '.bbbbb.',
     'bb...bb',
@@ -122,10 +112,7 @@ const emoteGlyphs = <String, List<String>>{
     'bbbb.bbbb',
     '.bb...bb.',
   ],
-  'dots': [
-    '##..##..##',
-    '##..##..##',
-  ],
+  'dots': ['##..##..##', '##..##..##'],
   'zzz': [
     '.......bbbb',
     '..........b',
@@ -149,6 +136,17 @@ const emoteGlyphs = <String, List<String>>{
     '....###....',
     '....###....',
     '.....#.....',
+  ],
+  // Gloom: dark lines hanging down, longest at the sides, over a frown.
+  'gloom': [
+    'b.b.b.b.b',
+    'b.b.b.b.b',
+    'b.b.b.b.b',
+    'b.b.c.b.b',
+    'b.c...c.b',
+    'c.......c',
+    '..#####..',
+    '.#.....#.',
   ],
 };
 
@@ -174,7 +172,8 @@ Uint32List emoteBase(String name) {
   for (var y = 0; y < n; y++) {
     for (var x = 0; x < n; x++) {
       if (!_inBubble(x, y)) continue;
-      final edge = !_inBubble(x - 1, y) ||
+      final edge =
+          !_inBubble(x - 1, y) ||
           !_inBubble(x + 1, y) ||
           !_inBubble(x, y - 1) ||
           !_inBubble(x, y + 1);
@@ -206,8 +205,11 @@ Sprite emoteSprite(String name) {
     s.frames[k].durationMs = ms;
     for (var y = 0; y < n; y++) {
       for (var x = 0; x < n; x++) {
-        final sx = (emoteAnchorX + 0.5 + (x + 0.5 - emoteAnchorX - 0.5) / scale).floor();
-        final sy = (emoteAnchorY + 0.5 + (y - dy + 0.5 - emoteAnchorY - 0.5) / scale).floor();
+        final sx = (emoteAnchorX + 0.5 + (x + 0.5 - emoteAnchorX - 0.5) / scale)
+            .floor();
+        final sy =
+            (emoteAnchorY + 0.5 + (y - dy + 0.5 - emoteAnchorY - 0.5) / scale)
+                .floor();
         if (sx < 0 || sy < 0 || sx >= n || sy >= n) continue;
         cel[y * n + x] = base[sy * n + sx];
       }
@@ -232,28 +234,28 @@ FxImage emoteSheet(Sprite s) {
 }
 
 Map<String, Object?> emoteSidecar(String name, Sprite s) => {
-      'format': 'vfx-flipbook/1',
-      'kind': 'emote',
-      'name': 'emote_$name',
-      'image': 'emote_$name.png',
-      'frameWidth': emoteSize,
-      'frameHeight': emoteSize,
-      'frameCount': s.frames.length,
-      'columns': s.frames.length,
-      'rows': 1,
-      'fps': 12,
-      'frameDurationsMs': [for (final f in s.frames) f.durationMs],
-      'loop': false,
-      'holdLastFrame': true,
-      'blend': 'alpha',
-      'premultipliedAlpha': false,
-      'filter': 'nearest',
-      'billboardMetres': 0.45,
-      'pivot': [(emoteAnchorX + 0.5) / emoteSize, (emoteAnchorY + 1) / emoteSize],
-      'offsetAboveHeadMetres': 0.12,
-      'palette': 'sega-genesis-9bit',
-      'editable': 'emote_$name.pixelforge.json',
-    };
+  'format': 'vfx-flipbook/1',
+  'kind': 'emote',
+  'name': 'emote_$name',
+  'image': 'emote_$name.png',
+  'frameWidth': emoteSize,
+  'frameHeight': emoteSize,
+  'frameCount': s.frames.length,
+  'columns': s.frames.length,
+  'rows': 1,
+  'fps': 12,
+  'frameDurationsMs': [for (final f in s.frames) f.durationMs],
+  'loop': false,
+  'holdLastFrame': true,
+  'blend': 'alpha',
+  'premultipliedAlpha': false,
+  'filter': 'nearest',
+  'billboardMetres': 0.45,
+  'pivot': [(emoteAnchorX + 0.5) / emoteSize, (emoteAnchorY + 1) / emoteSize],
+  'offsetAboveHeadMetres': 0.12,
+  'palette': 'sega-genesis-9bit',
+  'editable': 'emote_$name.pixelforge.json',
+};
 
 /// Writes `emote_<name>.png`, `.vfx.json` and `.pixelforge.json` (open it
 /// in Pixel Forge to edit) for every emote, plus the palette.

@@ -14,7 +14,7 @@ void main() {
       expect(vfxLibrary, contains(fx), reason: fx.name);
       // The sheet and its data, as every other effect's.
       final size = racingFrame(fx);
-      final file = exportEffect(fx, dir.path, frameSize: size);
+      final file = exportEffect(fx, dir.path, drawnSize: size);
       expect(file.existsSync(), isTrue, reason: fx.name);
       expect(file.lengthSync(), greaterThan(100), reason: fx.name);
       final j = jsonDecode(
@@ -77,6 +77,7 @@ void main() {
     expect(racingAnchorOf('backfire_pop_end'), 'exhaust');
     expect(racingAnchorOf('spray_snow_end'), 'tyreContact');
     expect(racingAnchorOf('scrape_sparks_light_end'), 'scrape');
+    expect(racingAnchorOf('washer_jet'), 'washer');
     expect(debrisSparks.anchorName, 'impact');
     expect(wreckFlash.anchorName, 'wreck');
   });
@@ -147,7 +148,20 @@ void main() {
       );
     }
     expect(wreckExplosionRig().handOver, isNotNull);
-    expect(wreckExplosionRig().duration, 1.75);
+    // A rig that plays once is not over before its last card is.
+    for (final r in racingRigs) {
+      final d = r.duration;
+      if (d == null) continue;
+      for (final c in r.cards) {
+        final fx = byName[c.effect]!;
+        if (fx.loop) continue;
+        expect(
+          d,
+          greaterThanOrEqualTo(c.delay + fx.duration - 1e-9),
+          reason: '${r.name} ${c.effect}',
+        );
+      }
+    }
   });
 
   test('racing rigs: every kind at every strength', () {

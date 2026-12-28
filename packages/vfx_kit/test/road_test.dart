@@ -44,7 +44,7 @@ void main() {
           closeTo(fx.billboardMetres * rimSparkPixelsPerMetre, 1e-9),
           reason: fx.name,
         );
-        // The road is the frame's bottom edge: nothing drawn under it.
+        // The road is the drawing's bottom edge.
         expect(fx.pivotY, 1, reason: fx.name);
         // Each stronger than the last: more lit pixels over the loop.
         // And they come from the contact: every frame is lit at the

@@ -19,7 +19,7 @@ import 'package:image/image.dart' as img;
 import 'accessories.dart' show buildHairAndAccessories;
 import 'attach_points.dart';
 import 'bare_body.dart';
-import 'body.dart' show Tex;
+import 'body.dart' show HandShape, Tex;
 import 'character.dart';
 import 'clear.dart';
 import 'cloth.dart';
@@ -38,6 +38,7 @@ import 'layer.dart' show torsoOutlineAt;
 import 'mesh.dart';
 import 'move_fit_markers.dart';
 import 'parts.dart';
+import 'png_write.dart';
 import 'spec.dart';
 import 'weapons.dart';
 
@@ -173,6 +174,7 @@ Uint8List exportFacetGlb(
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
   List<FacetColourVariant> colourVariants = const [],
+  Map<String, Quaternion> stand = const {},
 }) => exportFacetGlbInfo(
   model,
   clips: clips,
@@ -187,6 +189,7 @@ Uint8List exportFacetGlb(
   hairVariants: hairVariants,
   hands: hands,
   colourVariants: colourVariants,
+  stand: stand,
 ).bytes;
 
 /// With [hairVariants] (name: the hair part's corners, standing, as
@@ -212,6 +215,10 @@ Uint8List exportFacetGlb(
 /// several isolates); used when they were solved for this model's spec,
 /// the same numbers as solving them here.
 ///
+/// [stand]: how joints are turned when no clip plays (an arm held out for
+/// the vape wand in its hand), by name; the skin is bound as ever, every
+/// joint unturned, and every clip keys every joint.
+///
 /// Like [exportFacetGlb], also giving the JSON.
 FacetGlbInfo exportFacetGlbInfo(
   FacetModel model, {
@@ -227,6 +234,7 @@ FacetGlbInfo exportFacetGlbInfo(
   Map<String, Float32List> hairVariants = const {},
   bool hands = true,
   List<FacetColourVariant> colourVariants = const [],
+  Map<String, Quaternion> stand = const {},
 }) {
   final b = _Buffers();
   final name = model.spec.name;
@@ -266,6 +274,7 @@ FacetGlbInfo exportFacetGlbInfo(
     nodes.add({
       'name': j,
       'translation': _f32([p.x, p.y, p.z]),
+      if (stand[j] case final q?) 'rotation': _f32([q.x, q.y, q.z, q.w]),
     });
     (up == null ? rootKids : kidsOf[up]!).add(nodeOf[j]!);
   }
@@ -682,6 +691,7 @@ FacetGlbInfo exportFacetGlbInfo(
               'part': 'hand',
               'hand': hand.side,
               'handShape': hand.shape.name,
+              if (hand.shape.optional) 'optional': true,
               'visible': hand.shown,
             }
           : wrist != null
@@ -710,6 +720,30 @@ FacetGlbInfo exportFacetGlbInfo(
       },
     });
     rootKids.add(nodes.length - 1);
+  }
+  // (a hand shape's old name: a hidden node of its own on the same mesh)
+  for (final hand in handOuts) {
+    for (final old in _oldHandNames.entries) {
+      if (hand.shape != old.value) continue;
+      final i = meshes.indexWhere((m) => m['name'] == hand.meshName);
+      nodes.add({
+        'name': 'mesh_hand_${hand.side}_${old.key}',
+        'mesh': i,
+        'skin': 1,
+        'extensions': {
+          'KHR_node_visibility': {'visible': false},
+        },
+        'extras': {
+          'part': 'hand',
+          'hand': hand.side,
+          'handShape': old.key,
+          'oldNameOf': old.value.name,
+          'visible': false,
+          'depthBias': _round(biasOf[i]!),
+        },
+      });
+      rootKids.add(nodes.length - 1);
+    }
   }
 
   // ---- attach points: empty nodes on the joints, after everything else
@@ -1285,6 +1319,42 @@ Uint8List argbToPng(
   bool smallest = false,
 }) => _png(argb, width, height, smallest: smallest);
 
+/// [argb] (not premultiplied) as a PNG with a palette: for a picture of
+/// a few flat colours (up to 256, clear ones too), a byte a pixel, so it
+/// is written quickly and small. Null if it has more colours than that.
+Uint8List? argbToPalettePng(Uint32List argb, int width, int height) {
+  final index = <int, int>{};
+  final image = img.Image(
+    width: width,
+    height: height,
+    numChannels: 4,
+    withPalette: true,
+    paletteFormat: img.Format.uint8,
+  );
+  final data = image.toUint8List();
+  for (var i = 0; i < argb.length; i++) {
+    final c = argb[i];
+    var k = index[c];
+    if (k == null) {
+      if (index.length == 256) return null;
+      k = index[c] = index.length;
+    }
+    data[i] = k;
+  }
+  final palette = image.palette!;
+  for (final e in index.entries) {
+    final c = e.key;
+    palette.setRgba(
+      e.value,
+      (c >> 16) & 0xFF,
+      (c >> 8) & 0xFF,
+      c & 0xFF,
+      c >>> 24,
+    );
+  }
+  return img.encodePng(image, level: 9, filter: img.PngFilter.none);
+}
+
 /// The lip-sync mouths, from shut to wide open, with the sounds each is
 /// for (the eyes and brows at rest). The same five the Creator's Mood
 /// page shows and talks with.
@@ -1513,7 +1583,37 @@ bool _hasTransparency(Uint32List argb) {
   return false;
 }
 
+/// Pictures already packed, by what is in them: the same picture (a
+/// shared texture in file after file, a stage's picture in each of its
+/// states) is packed once. Packing is most of an export's time, and the
+/// same pixels always pack to the same bytes. The oldest go once the
+/// packed bytes kept pass [_pngKeptMost].
+final _pngKept = <(int, int, int, int, bool), Uint8List>{};
+var _pngKeptBytes = 0;
+const _pngKeptMost = 48 * 1024 * 1024;
+
 Uint8List _png(Uint32List argb, int w, int h, {bool smallest = false}) {
+  // (Two sums of every pixel, each its own way, with the size.)
+  var a = 0x9E3779B97F4A7C15, b = 0x51ED270B0B5F3A4D;
+  for (final v in argb) {
+    a = (a ^ v) * 0x100000001B3;
+    b = (b + v) * 0x9FB21C651E98DF25;
+    b ^= b >>> 29;
+  }
+  final key = (w, h, a, b, smallest);
+  final kept = _pngKept[key];
+  if (kept != null) return kept;
+  final png = _pngOf(argb, w, h, smallest: smallest);
+  _pngKept[key] = png;
+  _pngKeptBytes += png.length;
+  while (_pngKeptBytes > _pngKeptMost && _pngKept.length > 1) {
+    _pngKeptBytes -= _pngKept.remove(_pngKept.keys.first)!.length;
+  }
+  return png;
+}
+
+Uint8List _pngOf(Uint32List argb, int w, int h, {bool smallest = false}) {
+  if (smallest) return pngSmallest(argb, w, h);
   final opaque = !_hasTransparency(argb);
   final image = img.Image(width: w, height: h, numChannels: opaque ? 3 : 4);
   for (var y = 0; y < h; y++) {
@@ -1533,12 +1633,7 @@ Uint8List _png(Uint32List argb, int w, int h, {bool smallest = false}) {
       }
     }
   }
-  final png = img.encodePng(image, level: 9);
-  if (!smallest) return png;
-  // (Rows as they are: flat colours and repeated patterns then pack
-  // smaller than each pixel's difference from its neighbours does.)
-  final plain = img.encodePng(image, level: 9, filter: img.PngFilter.none);
-  return plain.length < png.length ? plain : png;
+  return img.encodePng(image, level: 9);
 }
 
 class _Buffers {
@@ -2021,21 +2116,25 @@ Map<String, Object?> clothExtras(ClothRig rig) => {
           'Sitting (thighs about level, feet down), what is under the '
           'thighs lies on a seat at their underside.',
     },
-  'legBends': {
-    'joints': [
-      for (final l in legBends)
-        {
-          'name': l.name,
-          'parent': facetJoints[l.parent],
-          'follows': facetJoints[l.child],
-          'fraction': l.fraction,
-        },
-    ],
-    'how':
-        'At the followed joint, a child of the parent, turned that '
-        'fraction of the followed joint\'s own turn (slerp from none). '
-        'Keyed in every clip.',
-  },
+  'legBends': facetBendExtras,
+};
+
+/// What the file says of the joints that keep a limb round where it bends
+/// ([legBends]).
+final Map<String, Object?> facetBendExtras = {
+  'joints': [
+    for (final l in legBends)
+      {
+        'name': l.name,
+        'parent': facetJoints[l.parent],
+        'follows': facetJoints[l.child],
+        'fraction': l.fraction,
+      },
+  ],
+  'how':
+      'At the followed joint, a child of the parent, turned that '
+      'fraction of the followed joint\'s own turn (slerp from none). '
+      'Keyed in every clip.',
 };
 
 Uint8List _glb(Map<String, Object?> json, Uint8List bin) {

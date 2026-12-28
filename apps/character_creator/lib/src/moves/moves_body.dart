@@ -85,6 +85,19 @@ _solve(Matrix4 pelvis, Vector3 hips, double side, _Foot f) {
   final u = v.normalized();
   final k = (f.kneeOut + f.yaw) * _rad;
   var hint = Vector3(side * math.sin(k), 0, math.cos(k));
+  // Forward for a leg that hangs; the knee goes up as the leg comes up in
+  // front, and back over the body as it goes on past level. (Still aimed
+  // forward there, the knee was let down under the leg: the whole leg
+  // rolled over, and the foot turned half round on its ankle to match.)
+  final ahead = u.dot(hint);
+  if (ahead > 0 && u.y > -0.35) {
+    final by = ((u.y + 0.35) / 0.25).clamp(0.0, 1.0);
+    final up = hint * -u.y + Vector3(0, ahead, 0);
+    final was = hint - u * ahead;
+    hint =
+        (was.length < 1e-4 ? up : was.normalized()) * (1 - by) +
+        up.normalized() * by;
+  }
   var n = hint - u * hint.dot(u);
   if (n.length < 1e-4) {
     hint = Vector3(0, 1, 0);
@@ -1515,30 +1528,6 @@ const _scores = <String, _Score>{
         (0.47, 0, 0, 8),
         (0.645, 0, 0, -10),
       ],
-    },
-  ),
-  // A low squat on flat heels: the feet wide and turned out, the knees
-  // out over them, the seat down between the heels, the back long and a
-  // little forward. It breathes and sways a little from foot to foot.
-  'squatLow': _Score(
-    s: {
-      'lx': [0, 0.11],
-      'rx': [0, -0.11],
-      'lyaw': [0, 34],
-      'ryaw': [0, 34],
-      'lk': [0, 10],
-      'rk': [0, 10],
-      'px': [0, 0.014, 2.0, -0.014],
-      'py': [0, -0.595, 1.0, -0.588, 2.0, -0.595, 3.0, -0.588],
-      'pz': [0, -0.16],
-      'pp': [0, 16, 1.0, 14.5, 2.0, 16, 3.0, 14.5],
-      'pr': [0.1, 1.2, 2.1, -1.2],
-    },
-    j: {
-      'spine': [(0, 12, 0, -1), (2.0, 12, 0, 1)],
-      'chest': [(0.3, 7, 0, 0), (1.3, 5, 0, 0), (2.3, 7, 0, 0), (3.3, 5, 0, 0)],
-      'neck': [(0, -10, 0, 0)],
-      'head': [(0.4, -16, 3, 0), (2.4, -16, -3, 0)],
     },
   ),
 };

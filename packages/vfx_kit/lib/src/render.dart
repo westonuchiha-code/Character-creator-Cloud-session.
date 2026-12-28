@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'effect.dart';
+import 'endings.dart';
 
 /// A straight-alpha RGBA8 image.
 class FxImage {
@@ -52,8 +53,8 @@ List<_Spawn> _spawns(VfxEffect fx) {
     double r(double a, double b) => a + (b - a) * rnd.nextDouble();
     final times = <double>[for (var k = 0; k < em.burst; k++) em.burstAt];
     final span = em.emitFor > 0
-        ? math.min(em.emitFor, fx.duration)
-        : fx.duration;
+        ? math.min(em.emitFor, fx.ownDuration)
+        : fx.ownDuration;
     final n = (em.rate * span).round();
     for (var k = 0; k < n; k++) {
       times.add((k + 0.6 * rnd.nextDouble()) / n * span);
@@ -179,46 +180,135 @@ double _hz(VfxEffect fx, double hz) => fx.tileVolume && hz != 0
 }
 
 /// Draws the effect at time [t] seconds into a [size] x [size] frame.
-FxImage renderFrame(VfxEffect fx, double t, {int size = 64}) =>
-    _render(fx, _spawns(fx), t, size);
+/// With [room]: its whole exported frame, the same drawing with its
+/// [VfxEffect.frameRoom] round it ([VfxEffect.frameSizeAt] pixels square;
+/// place it by [VfxEffect.frameMetres], `framePivotX` and `framePivotY`).
+FxImage renderFrame(
+  VfxEffect fx,
+  double t, {
+  int size = 64,
+  bool room = false,
+}) => _render(fx, _spawns(fx), t, size, room);
 
-/// Draws every flipbook frame of the effect.
-List<FxImage> renderFrames(VfxEffect fx, {int size = 64}) {
+/// Draws every flipbook frame of the effect ([room]: see [renderFrame]).
+List<FxImage> renderFrames(VfxEffect fx, {int size = 64, bool room = false}) {
   final sp = _spawns(fx);
   return [
-    for (var i = 0; i < fx.frames; i++) _render(fx, sp, i / fx.fps, size),
+    for (var i = 0; i < fx.frames; i++) _render(fx, sp, i / fx.fps, size, room),
   ];
 }
 
+/// How [s] still shows at [age] seconds: how far through its life (1 when
+/// past it), where on its way (seconds), and what is left of its size and
+/// its opacity. Null: not there. Only in an effect's ending
+/// ([VfxEffect.ending]) does one that would vanish while it still shows go
+/// out over [endingLinger] frames.
+({double life, double at, double size, double alpha})? _shows(
+  VfxEffect fx,
+  _Spawn s,
+  double age,
+) {
+  if (age < 0) return null;
+  final natural = age < s.life
+      ? (life: age / s.life, at: age, size: 1.0, alpha: 1.0)
+      : null;
+  final lastOwn = (fx.ownFrames - 1) / fx.fps + 1e-9;
+  // (The authored frames, and what is gone in them: as they were.)
+  if (fx.ending == 0 || s.born + age <= lastOwn || s.born + s.life <= lastOwn) {
+    return natural;
+  }
+  final em = s.em;
+  // Where it starts to go out: the end of its life, or, if its own fade is
+  // too quick to be seen, where that starts (unless it is in it already).
+  var from = 1.0;
+  final fade = _fadeFrom(em);
+  if (vfxThrown.contains(fx.name)) {
+    from = (lastOwn - s.born) / s.life;
+  } else if ((1 - fade) * s.life * fx.fps < endingLinger &&
+      s.born + fade * s.life > lastOwn) {
+    from = fade;
+  }
+  if (age < from * s.life) return natural;
+  final k = (age - from * s.life) * fx.fps / endingLinger;
+  if (k >= 1) return null;
+  final left = 1 - k;
+  // (A shot that has got to its target stays there, a coin on the floor.)
+  final at = fx.reachMetres != null
+      ? math.min(age, s.life)
+      : em.sprite == SpriteShape.coin
+      ? from * s.life
+      : age;
+  if (_soft.contains(em.sprite)) {
+    final last = em.sizeAt(from);
+    final grows = last > 0 ? (last - em.sizeAt(from - 0.1)) / last * 10 : 0.0;
+    final size = 1 + math.max(0.0, grows) * (age / s.life - from);
+    return (life: from, at: at, size: size, alpha: left);
+  }
+  return (life: from, at: at, size: left, alpha: 1);
+}
+
+/// How far through its life a particle of [em] starts its last fade to
+/// nothing (1: it has none).
+double _fadeFrom(Emitter em) {
+  final keys = em.colour;
+  if (keys.length < 2 || (keys.last.value >> 24) & 0xFF != 0) return 1;
+  for (final k in keys.reversed) {
+    if ((k.value >> 24) & 0xFF != 0) return k.t;
+  }
+  return 1;
+}
+
+/// The sprites that thin out at the end; the others shrink.
+const _soft = {
+  SpriteShape.puff,
+  SpriteShape.billow,
+  SpriteShape.torus,
+  SpriteShape.ring,
+};
+
 const _bayer4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
+FxImage _render(
+  VfxEffect fx,
+  List<_Spawn> spawns,
+  double t,
+  int size,
+  bool room,
+) {
   final ps = fx.pixelScale.clamp(1, 16);
-  final n = (size / ps).ceil();
+  // The drawing's side, and the frame's: with the room round it.
+  final own = (size / ps).ceil();
+  final (left, top, across) = room ? fx.frameRoom.cells(own) : (0, 0, 0);
+  final n = own + across;
+  if (across > 0) size = n * ps;
   final pr = Float64List(n * n), pg = Float64List(n * n);
   final pb = Float64List(n * n), pa = Float64List(n * n);
-  final ppm = n / fx.billboardMetres;
-  final ox = fx.pivotX * n, oy = fx.pivotY * n;
+  final ppm = own / fx.billboardMetres;
+  final ox = fx.pivotX * own, oy = fx.pivotY * own;
   final additive = fx.blend == BlendMode.additive;
+  // The outline: pixels a hard sprite covers already get none (one line
+  // round a bunch of them, not one round each).
+  final edge = additive ? 0.0 : fx.edge;
+  final hard = edge > 0 ? Uint8List(n * n) : null;
   final cycles = fx.loop ? [0.0, -fx.duration, -2 * fx.duration] : [0.0];
 
   // Oldest first, so newer particles draw on top with alpha blending.
-  final live = <(_Spawn, double)>[];
+  final live =
+      <(_Spawn, ({double life, double at, double size, double alpha}))>[];
   for (final c in cycles.reversed) {
     for (final s in spawns) {
-      final age = t - (s.born + c);
-      if (age >= 0 && age < s.life) live.add((s, age));
+      final shows = _shows(fx, s, t - (s.born + c));
+      if (shows != null) live.add((s, shows));
     }
   }
 
-  final tr = ((fx.tint >> 16) & 0xFF) / 255, tg = ((fx.tint >> 8) & 0xFF) / 255;
-  final tb = (fx.tint & 0xFF) / 255, ta = ((fx.tint >> 24) & 0xFF) / 255;
+  final ta = ((fx.tint >> 24) & 0xFF) / 255;
 
-  for (final (s, age) in live) {
+  for (final (s, shows) in live) {
     final em = s.em;
-    final life = age / s.life;
+    final life = shows.life, age = shows.at;
     final c = em.colourAt(life);
-    var alpha = ((c >> 24) & 0xFF) / 255 * ta;
+    var alpha = ((c >> 24) & 0xFF) / 255 * ta * shows.alpha;
     if (em.twinkle > 0) {
       final w =
           0.5 +
@@ -228,7 +318,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
     if (alpha <= 0.004) continue;
     final cr = ((c >> 16) & 0xFF) / 255, cg = ((c >> 8) & 0xFF) / 255;
     final cb = (c & 0xFF) / 255;
-    final rad0 = em.sizeAt(life) * s.scale * ppm;
+    final (tintR, tintG, tintB) = tinted(em, c, fx.tint);
+    final rad0 = em.sizeAt(life) * s.scale * shows.size * ppm;
     if (rad0 <= 0) continue;
     final shaded =
         em.sprite == SpriteShape.billow || em.sprite == SpriteShape.torus;
@@ -244,8 +335,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
       final fa = alpha * fade;
 
       // Snap to the pixel grid: chunky, no sub-pixel shimmer.
-      final px0 = (ox + wx * ppm).floorToDouble() + 0.5;
-      final py0 = (oy - wy * ppm).floorToDouble() + 0.5;
+      final px0 = (ox + wx * ppm).floorToDouble() + 0.5 + left;
+      final py0 = (oy - wy * ppm).floorToDouble() + 0.5 + top;
       double ang;
       if (_aimed.contains(em.sprite)) {
         ang = math.atan2(-vy, vx);
@@ -289,6 +380,44 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
             x1 = math.min(n - 1, (px + reach).ceil());
         final y0 = math.max(0, (py - reach).floor()),
             y1 = math.min(n - 1, (py + reach).ceil());
+        if (hard != null && _outlined.contains(em.sprite)) {
+          bool on(int x, int y) {
+            var dx = x + 0.5 - px, dy = y + 0.5 - py;
+            if (el != 1) {
+              final pu = (dx * eca + dy * esa) / el, pv = -dx * esa + dy * eca;
+              dx = pu * eca - pv * esa;
+              dy = pu * esa + pv * eca;
+            }
+            final u = dx * ca + dy * sa, v = -dx * sa + dy * ca;
+            return (facet
+                    ? _facet(em.sprite, dx, dy, u, v, rad, s.lump, ang).$1
+                    : _coverage(em.sprite, u, v, rad, s.lump)) >
+                0.25;
+          }
+
+          final (er, eg, eb) = _edgeOf(tintR, tintG, tintB);
+          for (var y = y0; y <= y1; y++) {
+            for (var x = x0; x <= x1; x++) {
+              final i = y * n + x;
+              if (on(x, y)) {
+                if (fa > 0.3) hard[i] = 1;
+                continue;
+              }
+              if (hard[i] != 0 ||
+                  !(on(x - 1, y) ||
+                      on(x + 1, y) ||
+                      on(x, y - 1) ||
+                      on(x, y + 1))) {
+                continue;
+              }
+              final a = fa * edge;
+              pr[i] = er * a + pr[i] * (1 - a);
+              pg[i] = eg * a + pg[i] * (1 - a);
+              pb[i] = eb * a + pb[i] * (1 - a);
+              pa[i] = a + pa[i] * (1 - a);
+            }
+          }
+        }
         for (var y = y0; y <= y1; y++) {
           for (var x = x0; x <= x1; x++) {
             var dx = x + 0.5 - px, dy = y + 0.5 - py;
@@ -311,7 +440,7 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
               cov = _coverage(em.sprite, u, v, rad, s.lump);
             }
             if (cov <= 0) continue;
-            var r = cr * tr, g = cg * tg, b = cb * tb;
+            var r = tintR, g = tintG, b = tintB;
             if (facet) {
               // Core/lit parts go whiter; shaded facets darker.
               final wht = _glow.contains(em.sprite)
@@ -323,7 +452,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
               b = (b + (1 - b) * wht) * sh;
             } else if (shaded) {
               // Lit tops keep a whiter core; shadows go cool grey.
-              final wht = ((lit - 0.78) / 0.22).clamp(0.0, 1.0) * 0.6;
+              var wht = ((lit - 0.78) / 0.22).clamp(0.0, 1.0) * 0.6;
+              if (em.homeTint != null) wht = 0;
               r = (r + (cr - r) * wht) * (0.44 + 0.56 * lit);
               g = (g + (cg - g) * wht) * (0.47 + 0.53 * lit);
               b = (b + (cb - b) * wht) * (0.56 + 0.44 * lit);
@@ -345,6 +475,8 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
       }
     }
   }
+
+  if (edge > 0) _outline(pr, pg, pb, pa, n, edge, wrap: fx.tile);
 
   // Resolve to straight alpha, 15-bit colour (5 bits per channel, like the
   // PS1), then scale up with hard pixels.
@@ -381,6 +513,70 @@ FxImage _render(VfxEffect fx, List<_Spawn> spawns, double t, int size) {
     }
   }
   return img;
+}
+
+/// The hard sprites [VfxEffect.edge] draws a line round, each group of
+/// them; soft ones (clouds, puffs, fading streaks) only get the line round
+/// the whole shape.
+const _outlined = {
+  SpriteShape.dot,
+  SpriteShape.star,
+  SpriteShape.flame,
+  SpriteShape.shard,
+  SpriteShape.bolt,
+  SpriteShape.rock,
+};
+
+/// The outline's colour round a part coloured (r, g, b).
+(double, double, double) _edgeOf(double r, double g, double b) =>
+    (r * 0.3, g * 0.28, b * 0.36);
+
+/// Lays a dark line under the edge of everything drawn: a pixel shows as
+/// much of it as its fullest neighbour is fuller than itself, so it fades
+/// with the shape and never darkens the inside.
+void _outline(
+  Float64List pr,
+  Float64List pg,
+  Float64List pb,
+  Float64List pa,
+  int n,
+  double edge, {
+  required bool wrap,
+}) {
+  final r0 = Float64List.fromList(pr), g0 = Float64List.fromList(pg);
+  final b0 = Float64List.fromList(pb), a0 = Float64List.fromList(pa);
+  for (var y = 0; y < n; y++) {
+    for (var x = 0; x < n; x++) {
+      final i = y * n + x;
+      var best = -1, most = a0[i];
+      for (final (dx, dy) in const [(-1, 0), (1, 0), (0, -1), (0, 1)]) {
+        var xx = x + dx, yy = y + dy;
+        if (wrap) {
+          xx %= n;
+          yy %= n;
+        }
+        if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+        final k = yy * n + xx;
+        if (a0[k] > most) {
+          most = a0[k];
+          best = k;
+        }
+      }
+      if (best < 0) continue;
+      final a = (most - a0[i]) * edge, room = 1 - a0[i];
+      if (a <= 0 || room <= 0) continue;
+      final (er, eg, eb) = _edgeOf(
+        r0[best] / most,
+        g0[best] / most,
+        b0[best] / most,
+      );
+      final add = math.min(a, room);
+      pr[i] = r0[i] + er * add;
+      pg[i] = g0[i] + eg * add;
+      pb[i] = b0[i] + eb * add;
+      pa[i] = a0[i] + add;
+    }
+  }
 }
 
 int _q5(double c) {
@@ -735,17 +931,17 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
   final spawns = _spawns(fx);
   final order = {for (final (i, s) in spawns.indexed) s: i};
   final cycles = fx.loop ? [0.0, -fx.duration, -2 * fx.duration] : [0.0];
-  final tr = ((fx.tint >> 16) & 0xFF) / 255, tg = ((fx.tint >> 8) & 0xFF) / 255;
-  final tb = (fx.tint & 0xFF) / 255, ta = ((fx.tint >> 24) & 0xFF) / 255;
+  final ta = ((fx.tint >> 24) & 0xFF) / 255;
   final out = <FxParticle>[];
   for (final c in cycles.reversed) {
     for (final s in spawns) {
-      final age = t - (s.born + c);
-      if (age < 0 || age >= s.life) continue;
+      final shows = _shows(fx, s, t - (s.born + c));
+      if (shows == null) continue;
       final em = s.em;
-      final life = age / s.life;
+      final life = shows.life, age = shows.at;
       final col = em.colourAt(life);
-      var alpha = ((col >> 24) & 0xFF) / 255 * ta;
+      final (tintR, tintG, tintB) = tinted(em, col, fx.tint);
+      var alpha = ((col >> 24) & 0xFF) / 255 * ta * shows.alpha;
       if (em.twinkle > 0) {
         final w =
             0.5 +
@@ -753,7 +949,7 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
         alpha *= 1 - em.twinkle * w;
       }
       if (alpha <= 0.004) continue;
-      final rad0 = em.sizeAt(life) * s.scale;
+      final rad0 = em.sizeAt(life) * s.scale * shows.size;
       if (rad0 <= 0) continue;
       final turn = s.lump > math.pi ? 1.0 : -1.0;
       for (var j = em.trail; j >= 0; j--) {
@@ -782,9 +978,9 @@ List<FxParticle> particlesAt(VfxEffect fx, double t) {
             vx: vx,
             vy: vy,
             radius: rad0 * (0.55 + 0.45 * fade),
-            r: ((col >> 16) & 0xFF) / 255 * tr,
-            g: ((col >> 8) & 0xFF) / 255 * tg,
-            b: (col & 0xFF) / 255 * tb,
+            r: tintR,
+            g: tintG,
+            b: tintB,
             alpha: alpha * fade,
             angle: ang,
             lump: s.lump,

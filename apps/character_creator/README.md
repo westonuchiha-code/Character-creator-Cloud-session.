@@ -119,7 +119,8 @@ apps, and later for the music video maker.
   every page of the character and the ride on the TV and the Retroid
   (`--dart-define=ONLY=page_`).
 - `test_pad/`: every page of the character and the ride driven by the pad
-  alone (rows, values, grids, cells, B); `integration_test/chaos_test.dart`:
+  alone (rows, values, grids, cells, B); `tool/pad_reach.sh` runs it in
+  parts (about an hour in one go); `integration_test/chaos_test.dart`:
   the real app mashed with buttons, `outfits_test.dart`: every outfit picked
   fast, by right and from the grid (all run by `chaos.yml`).
 

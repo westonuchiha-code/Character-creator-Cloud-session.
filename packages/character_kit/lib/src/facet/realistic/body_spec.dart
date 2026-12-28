@@ -3,10 +3,14 @@
 // joints, the trunk's rings, the limbs' rings), so the same body sliders
 // (`Proportions`, `BodyTweaks`) reshape them and what is worn can be cut
 // from the same rings.
+import '../blood_wear.dart';
 import '../design.dart' show BodyTweaks, Proportions, proportionedSpec;
+import '../parts.dart' show FacetParts;
 import '../spec.dart';
 import 'body_figure.dart';
 import 'face_look.dart';
+import 'ps2_reach.dart';
+import 'low_parts.dart';
 
 /// The two bodies.
 enum RealisticSex {
@@ -128,6 +132,38 @@ final FacetSpec realisticFemale = _measured(RFigure.woman);
 FacetSpec realisticBase(RealisticSex sex) =>
     sex == RealisticSex.female ? realisticFemale : realisticMale;
 
+/// What a low-poly character starts from: its clothes are its own skin
+/// (one mesh, one small picture: `ps2_shape.dart`), and an outfit is a
+/// whole look, head to foot. Each piece of it can be another
+/// (`low_parts.dart`), and either body can wear any.
+enum ROutfit {
+  /// A pullover hoodie with raglan sleeves, baggy faded jeans stacking
+  /// over skate sneakers, a beanie.
+  hoodie('Hoodie and baggy jeans'),
+
+  /// A fitted crop tank, low flared jeans with a belt, a wristband,
+  /// sneakers; the hair drawn back in a ponytail.
+  cropTank('Crop tank and flared jeans'),
+
+  /// A striped tee over long white sleeves, baggy cuffed jeans, canvas
+  /// low tops, shaggy hair, two chains, a watch and beads.
+  stripedTee('Striped tee and baggy jeans');
+
+  const ROutfit(this.label);
+  final String label;
+
+  /// The outfit a body starts in.
+  static ROutfit of(RealisticSex sex) =>
+      sex == RealisticSex.female ? cropTank : hoodie;
+
+  static ROutfit? named(Object? name) {
+    for (final o in values) {
+      if (o.name == name) return o;
+    }
+    return null;
+  }
+}
+
 /// A realistic character as it is saved: which body, and the same body
 /// sliders every character has. (Clothes, hair and the face's own
 /// choices are later layers; the file says `model: realistic`, where the
@@ -138,10 +174,23 @@ class RealisticDesign {
     this.sex = RealisticSex.male,
     this.proportions = const Proportions(),
     this.tweaks = const BodyTweaks(),
+    this.shape = const RBodyShape(),
     this.stubble = 0,
     this.underwear = true,
+    this.accessories = const {},
+    this.clothes = const {},
+    this.colors = const {},
+    this.outfit,
+    this.blood,
     RFaceLook? face,
   }) : _face = face; // ignore: prefer_initializing_formals
+
+  /// A new character as the creator starts one: the low-poly figure in
+  /// its body's own outfit.
+  RealisticDesign.dressed({
+    String name = 'Character',
+    RealisticSex sex = RealisticSex.male,
+  }) : this(name: name, sex: sex, outfit: ROutfit.of(sex));
 
   static const kind = 'character';
   static const model = 'realistic';
@@ -154,12 +203,44 @@ class RealisticDesign {
   final Proportions proportions;
   final BodyTweaks tweaks;
 
+  /// The low-poly figure's own sliders beside them (its waist, seat,
+  /// thighs and calves).
+  final RBodyShape shape;
+
   /// The man's beard: 0 a clean shave, up to 1 a few days' growth.
   final double stubble;
 
   /// Whether it wears its underwear (the template's own; off: the bare
   /// figure a game dresses, smooth as a doll).
   final bool underwear;
+
+  /// What it wears in the accessory slots (`PartSlot.accessories`): a
+  /// slot's name to the id of one of the base set's accessory parts.
+  final Map<String, String> accessories;
+
+  /// The low-poly figure's clothes where they are not its [outfit]'s own:
+  /// a slot's name (`PartSlot`: hair, top, bottom, shoes, neck, wrists,
+  /// underpants, bra) to
+  /// a [LowPart]'s id, or [LowWear.bare]. Saved under the names the base
+  /// set's characters save theirs.
+  final Map<String, String> clothes;
+
+  /// Its clothes' and hair's changed colours, by `ColorChannel` (ARGB),
+  /// as the base set's.
+  final Map<String, int> colors;
+
+  /// Everything the low-poly figure has on (null: the detailed body).
+  LowWear? get wear =>
+      outfit == null ? null : LowWear.of(outfit!, sex, clothes, colors);
+
+  /// The low-poly look: the whole figure dressed in this outfit, one
+  /// mesh with mitten hands and one small painted picture
+  /// (`ps2_shape.dart`). Null: the detailed body of the earlier passes
+  /// (underwear and accessory slots), kept for files saved with it.
+  final ROutfit? outfit;
+
+  /// The blood on it, as a base-set character's (null: none).
+  final BloodWear? blood;
 
   final RFaceLook? _face;
 
@@ -170,23 +251,39 @@ class RealisticDesign {
       _face ?? (sex == RealisticSex.female ? RFaceLook.woman : RFaceLook.man);
 
   /// Its measurements, with the sliders applied.
-  FacetSpec get spec => realisticSpec(sex, proportions, tweaks);
+  FacetSpec get spec {
+    if (outfit == null) return realisticSpec(sex, proportions, tweaks);
+    final s = realisticSpec(sex, proportions, ps2Reach(tweaks));
+    return _with(s, s.torso, s.shoulderX, hands: realisticHands(sex));
+  }
 
   RealisticDesign copyWith({
     String? name,
     RealisticSex? sex,
     Proportions? proportions,
     BodyTweaks? tweaks,
+    RBodyShape? shape,
     double? stubble,
     bool? underwear,
+    Map<String, String>? accessories,
+    Map<String, String>? clothes,
+    Map<String, int>? colors,
+    ROutfit? Function()? outfit,
     RFaceLook? face,
+    BloodWear? Function()? blood,
   }) => RealisticDesign(
+    blood: blood == null ? this.blood : blood(),
+    outfit: outfit == null ? this.outfit : outfit(),
     name: name ?? this.name,
     sex: sex ?? this.sex,
     proportions: proportions ?? this.proportions,
     tweaks: tweaks ?? this.tweaks,
+    shape: shape ?? this.shape,
     stubble: stubble ?? this.stubble,
     underwear: underwear ?? this.underwear,
+    accessories: accessories ?? this.accessories,
+    clothes: clothes ?? this.clothes,
+    colors: colors ?? this.colors,
     face: face ?? _face,
   );
 
@@ -198,9 +295,21 @@ class RealisticDesign {
     'body': sex.name,
     if (!proportions.isIdentity) 'proportions': proportions.toJson(),
     if (!tweaks.isIdentity) 'tweaks': tweaks.toJson(),
+    if (!shape.isIdentity) 'shape': shape.toJson(),
     if (stubble != 0) 'stubble': stubble,
     if (!underwear) 'underwear': false,
+    for (final e in clothes.entries)
+      if (!_onTop.contains(e.key)) e.key: e.value,
+    if (accessories.isNotEmpty || clothes.keys.any(_onTop.contains))
+      'accessories': {
+        ...accessories,
+        for (final e in clothes.entries)
+          if (_onTop.contains(e.key)) e.key: e.value,
+      },
+    if (colors.isNotEmpty) 'colors': colors,
+    if (outfit != null) 'outfit': outfit!.name,
     if (_face != null) 'face': _face.toJson(),
+    'blood': ?blood?.toJson(),
   };
 
   /// Whether [j] is a realistic character's file.
@@ -211,54 +320,124 @@ class RealisticDesign {
     sex: RealisticSex.named(j['body']),
     proportions: Proportions.fromJson(j['proportions']),
     tweaks: BodyTweaks.fromJson(j['tweaks']),
+    shape: RBodyShape.fromJson(j['shape']),
     stubble: ((j['stubble'] as num?)?.toDouble() ?? 0).clamp(0.0, 1.0),
     underwear: j['underwear'] != false,
+    accessories: {
+      if (j['accessories'] case final Map m)
+        for (final e in m.entries)
+          if (e.value case final String id)
+            if (ROutfit.named(j['outfit']) == null || !_low(e.key, id))
+              '${e.key}': id,
+    },
+    clothes: {
+      if (ROutfit.named(j['outfit']) != null) ...{
+        for (final slot in LowWear.slots)
+          if (!_onTop.contains(slot.name))
+            if (j[slot.name] case final String id) slot.name: id,
+        if (j['accessories'] case final Map m)
+          for (final slot in _onTop)
+            if (m[slot] case final String id when _low(slot, id)) slot: id,
+      },
+    },
+    colors: {
+      if (j['colors'] case final Map m)
+        for (final e in m.entries)
+          if (e.value case final num c) '${e.key}': c.toInt(),
+    },
+    outfit: ROutfit.named(j['outfit']),
+    blood: BloodWear.fromJson(j['blood']),
     face: j['face'] is Map ? RFaceLook.fromJson(j['face']) : null,
   );
 }
 
-FacetSpec _with(FacetSpec s, List<TorsoRing> torso, double shoulderX) =>
-    FacetSpec(
-      name: s.name,
-      height: s.height,
-      head: s.head,
-      palette: s.palette,
-      hair: s.hair,
-      top: s.top,
-      legs: s.legs,
-      shoes: s.shoes,
-      neckY: s.neckY,
-      neckR: s.neckR,
-      shoulderY: s.shoulderY,
-      shoulderX: shoulderX,
-      chestY: s.chestY,
-      spineY: s.spineY,
-      hipsY: s.hipsY,
-      legTopY: s.legTopY,
-      legX: s.legX,
-      kneeY: s.kneeY,
-      ankleY: s.ankleY,
-      upperArm: s.upperArm,
-      foreArm: s.foreArm,
-      handLen: s.handLen,
-      handW: s.handW,
-      torso: torso,
-      arm: s.arm,
-      leg: s.leg,
-      footLen: s.footLen,
-      footW: s.footW,
-      soleH: s.soleH,
-      shoeH: s.shoeH < 0 ? 0 : s.shoeH,
-      headZ: s.headZ,
-      stance: s.stance,
+// The clothes slots kept under `accessories`, as the base set's are.
+const _onTop = ['neck', 'wrists'];
+
+bool _low(Object? slot, String id) =>
+    id == LowWear.bare ||
+    LowWear.slots.any(
+      (s) => s.name == slot && FacetParts.lowPart(s, id) != null,
     );
+
+/// The body [s] wearing [accessories] (slot name: an accessory's id) and
+/// nothing else: what the base set's accessory parts are built on for a
+/// realistic body.
+FacetSpec realisticWearSpec(FacetSpec s, Map<String, String> accessories) =>
+    _with(s, s.torso, s.shoulderX, accessories: accessories);
+
+FacetSpec _with(
+  FacetSpec s,
+  List<TorsoRing> torso,
+  double shoulderX, {
+  Map<String, String>? accessories,
+  double hands = 1,
+}) => FacetSpec(
+  accessories: accessories ?? s.accessories,
+  name: s.name,
+  height: s.height,
+  head: s.head,
+  palette: s.palette,
+  hair: s.hair,
+  top: s.top,
+  legs: s.legs,
+  shoes: s.shoes,
+  neckY: s.neckY,
+  neckR: s.neckR,
+  shoulderY: s.shoulderY,
+  shoulderX: shoulderX,
+  chestY: s.chestY,
+  spineY: s.spineY,
+  hipsY: s.hipsY,
+  legTopY: s.legTopY,
+  legX: s.legX,
+  kneeY: s.kneeY,
+  ankleY: s.ankleY,
+  upperArm: s.upperArm,
+  foreArm: s.foreArm,
+  handLen: s.handLen * hands,
+  handW: s.handW * hands,
+  torso: torso,
+  arm: s.arm,
+  leg: s.leg,
+  footLen: s.footLen,
+  footW: s.footW,
+  soleH: s.soleH,
+  shoeH: s.shoeH < 0 ? 0 : s.shoeH,
+  headZ: s.headZ,
+  stance: s.stance,
+);
+
+/// How big the low-poly figure's hands start against the ones it was
+/// modelled with (they were too big for it: owner, 2026-12-26): exactly
+/// the hand size slider at that size, so the grip points, the bars and
+/// the moves' hold on things all follow. The slider still reaches either
+/// side of it.
+double realisticHands(RealisticSex sex) =>
+    sex == RealisticSex.female ? 0.785 : 0.83;
 
 /// The body of [sex] with the sliders applied: the base set's own rule
 /// for every joint and limb (`proportionedSpec`), and for the trunk the
 /// same rule without its collar (the base set's top rings are a
 /// garment's collar and widen with the neck; these are the shoulders).
+/// How big the woman's head starts against the figure it was measured
+/// from: as drawn it was wide for her shoulders (owner, 2026-12-25). The
+/// head slider still reaches either side of it.
+const realisticWomanHead = 0.91;
+
 FacetSpec realisticSpec(RealisticSex sex, Proportions p, BodyTweaks t) {
   final base = realisticBase(sex);
+  if (sex == RealisticSex.female) {
+    // (Exactly the head slider at that size: her body is untouched, so
+    // she stands the head's difference shorter, 163.9 cm for 166.)
+    p = Proportions(
+      height: p.height,
+      head: p.head * realisticWomanHead,
+      legs: p.legs,
+      shoulders: p.shoulders,
+      build: p.build,
+    );
+  }
   if (p.isIdentity && t.isIdentity) return base;
   final s = proportionedSpec(base, p, t);
   final w = p.build * p.height;
@@ -279,11 +458,12 @@ FacetSpec realisticSpec(RealisticSex sex, Proportions p, BodyTweaks t) {
                   0.0,
                   1.0,
                 );
+        final m = t.trunkAt(base, r.y);
         return TorsoRing(
           s.torso[i].y,
-          r.w * w * sh * wide,
-          r.front * w * deep,
-          r.back * w * deep,
+          r.w * w * sh * wide * m.wide,
+          r.front * w * deep * m.front,
+          r.back * w * deep * m.back,
           square: r.square,
           z: s.torso[i].z,
         );

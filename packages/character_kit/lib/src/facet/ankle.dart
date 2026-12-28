@@ -130,6 +130,41 @@ class ShoeForm {
     return best;
   }
 
+  /// The edge of the shoe's opening, round its middle: (which way, how
+  /// high). Empty: a shoe without a collar.
+  late final List<(double, double)> _rim = () {
+    final edge = [
+      for (var t = 0; t < _dark.length; t++)
+        if (_dark[t] && _at(t * 3).y >= _top - 0.002)
+          for (var k = 0; k < 3; k++) _at(t * 3 + k),
+    ];
+    final c = Vector3.zero();
+    for (final p in edge) {
+      c.add(p / edge.length.toDouble());
+    }
+    _middle = c;
+    return [for (final p in edge) (math.atan2(p.x - c.x, p.z - c.z), p.y)]
+      ..sort((a, b) => a.$1.compareTo(b.$1));
+  }();
+  Vector3 _middle = Vector3.zero();
+
+  /// The highest the rim of the shoe's collar is, or null without one.
+  double? get rimTop =>
+      _rim.isEmpty ? null : _rim.map((r) => r.$2).reduce(math.max);
+
+  /// How high the rim of the shoe's collar is on the side of [v] (a tongue
+  /// stands higher than its sides), or null without one.
+  double? rimAt(Vector3 v) {
+    if (_rim.isEmpty) return null;
+    final a = math.atan2(v.x - _middle.x, v.z - _middle.z);
+    final after = _rim.indexWhere((r) => r.$1 >= a);
+    final (a0, h0) = after > 0 ? _rim[after - 1] : _rim.last;
+    final (a1, h1) = after < 0 ? _rim.first : _rim[after];
+    final span = (a1 - a0) % (2 * math.pi);
+    if (span < 1e-9) return h1;
+    return h0 + (h1 - h0) * ((a - a0) % (2 * math.pi)) / span;
+  }
+
   /// How far the shoe goes on from [v] along [dir] (level, a unit long),
   /// or null if nothing of it is that way.
   double? beyond(Vector3 v, Vector3 dir) {
@@ -177,9 +212,27 @@ const hemOnShoe = 0.3;
 /// what is well in front of it (the toe, the other foot).
 const hemBias = 0.05;
 
-/// How much the top of a shoe's collar goes with the shin instead of the
-/// foot.
-const collarGive = 0.5;
+/// How much the rim of a low shoe's collar goes with the shin instead of
+/// the foot, and of a tall one's (a high-top, a boot: its shaft is laced
+/// round the shin).
+const _lowGive = 0.5, _tallGive = 0.92;
+
+/// How much of a shoe's collar at the height [y], and of the leg in it,
+/// goes with the shin instead of the foot: none at the ankle, most at the
+/// rim. A tall collar gives nearly all the way and soon above the ankle:
+/// swung with the foot, a rim that high would carry the shin with it, a
+/// second knee half way down the leg. Above the rim the leg is out of the
+/// shoe and soon all the shin's.
+double collarGiveAt(FacetSpec s, double y) {
+  final high = math.max(0.02, s.shoeH - s.ankleY);
+  final up = ((y - s.ankleY) / high).clamp(0.0, 1.0);
+  final t = ((high / (s.kneeY - s.ankleY) - 0.12) / 0.2).clamp(0.0, 1.0);
+  final tall = t * t * (3 - 2 * t);
+  final soon = 1 - (1 - up) * (1 - up);
+  final give = _lowGive * up * (1 - tall) + _tallGive * soon * tall;
+  final out = ((y - s.shoeH) / (collarOut * high)).clamp(0.0, 1.0);
+  return give + (1 - give) * out * out * (3 - 2 * out);
+}
 
 /// The widest ring that still goes into a collar (a cuff, a sock), as a
 /// part of half the foot's width; wider is a hem.
@@ -255,6 +308,34 @@ void _lowerShortHem(
   }
 }
 
+/// The widest the end of a leg deep in a shaft is, as a part of half the
+/// foot's width: a thicker one came out through the shoe's sides under
+/// the shaft's waist (a kid's thick shin, standing or kneeling).
+const _footInShaft = 0.47;
+
+/// How far up the shin (1: the knee, 2: the ankle) a shoe reaches for a
+/// leg to be drawn in inside it: to the thick of the shin.
+const _tallShaft = 1.5;
+
+/// The end of the body's own leg (bare, or in tights) deep inside a tall
+/// shaft, out of sight: drawn in to fit the foot ([_footInShaft]).
+void _drawInFoot(FacetSpec s, List<double> ts, List<List<Vector3>> rings) {
+  if (!s.bareShin) return;
+  final top = 2 - (s.shoeH - s.ankleY) / (s.kneeY - s.ankleY);
+  if (top > _tallShaft) return;
+  final deep = (s.soleH + s.shoeH) / 2;
+  final most = _footInShaft * s.footW / 2;
+  for (final (i, ring) in rings.indexed) {
+    if (ts[i] < drapeFrom || ring.any((p) => p.y > deep)) continue;
+    final wide = (ring[0] - ring[ring.length ~/ 2]).length / 2;
+    if (wide <= most) continue;
+    final c = ring.reduce((a, b) => a + b) / ring.length.toDouble();
+    for (var k = 0; k < ring.length; k++) {
+      ring[k] = c + (ring[k] - c) * (most / wide);
+    }
+  }
+}
+
 /// Lays the rings of a left leg of [s] (their points, at [ts] along the
 /// leg) over its shoe, moving the points that would be inside it. Gives
 /// how much each point follows the foot (0..1; the rest the shin).
@@ -288,12 +369,15 @@ List<List<double>> drapeOverShoe(
     }
   }
   _lowerShortHem(s, form, ts, rings, across);
+  _drawInFoot(s, ts, rings);
   for (var i = 0; i < rings.length; i++) {
     if (ts[i] < drapeFrom) continue;
     // (Into the collar, or filling it: a sock, a cuff, a narrow leg. All
     // of the ring, and no wider than a cuff: a wide hem that would only
-    // just go into a big collar lies on the shoe instead.)
-    if (math.sqrt(across(i)) / 2 <= narrowLeg * s.footW / 2 &&
+    // just go into a big collar lies on the shoe instead. The body's own
+    // leg, however thick, is in a shaft built round it.)
+    if ((math.sqrt(across(i)) / 2 <= narrowLeg * s.footW / 2 ||
+            (s.bareShin && rings[i].every((v) => v.y < s.shoeH))) &&
         rings[i].every((v) => form.fills(v, axisX))) {
       tucked[i].fillRange(0, n, true);
       collar[i] = true;
@@ -366,10 +450,7 @@ List<List<double>> drapeOverShoe(
   for (var i = 0; i < rings.length; i++) {
     if (!collar[i]) continue;
     for (var k = 0; k < n; k++) {
-      final up =
-          ((rings[i][k].y - s.ankleY) / math.max(0.02, s.shoeH - s.ankleY))
-              .clamp(0.0, 1.0);
-      shares[i][k] = 1 - collarGive * up;
+      shares[i][k] = 1 - collarGiveAt(s, rings[i][k].y);
     }
   }
   if (inCollar != null) {

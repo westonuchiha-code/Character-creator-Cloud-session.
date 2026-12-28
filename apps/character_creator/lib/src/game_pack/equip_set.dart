@@ -10,14 +10,17 @@ import 'dart:typed_data';
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_kit/facet.dart';
+import 'package:engine3d/engine3d.dart' show Quaternion;
 import 'package:material_ui/material_ui.dart';
 
+import '../blood_layer.dart';
 import '../brush_clips.dart' show brushSizeOf;
 import '../exports.dart';
 import '../graphics_safety.dart';
 import '../glb_moves.dart';
 import '../library.dart' show characterFromBytes;
 import '../pad_core.dart' show PadScope;
+import '../render.dart' show buildModelJob;
 import '../theme.dart';
 import '../worn_icons.dart';
 import 'game_pack.dart' show packKindOf;
@@ -40,22 +43,26 @@ typedef EquipSetJob = (
 /// has (glb_moves.dart).
 Map<String, Uint8List> equipSetJob(EquipSetJob job) {
   final a = _equipSetArgs(job);
-  return exportEquipSet(
+  return equipSetWithBlood(
+    exportEquipSet(
+      a.player,
+      outfits: a.outfits,
+      under: a.under,
+      look: a.look,
+      faceSets: a.faceSets,
+      clips: a.clips,
+      extras: a.extras,
+      stand: a.stand,
+    ).files,
     a.player,
-    outfits: a.outfits,
-    under: a.under,
-    look: a.look,
-    faceSets: a.faceSets,
-    clips: a.clips,
-    extras: a.extras,
-  ).files;
+  );
 }
 
 /// [equipSetJob] with the outfits' hanging cloth (a long coat's skirt, a
 /// skirt) solved on several isolates first: the same files, sooner.
 Future<Map<String, Uint8List>> equipSetSolvedJob(EquipSetJob job) async {
   final a = _equipSetArgs(job);
-  return (await exportEquipSetSolved(
+  final made = await exportEquipSetSolved(
     a.player,
     outfits: a.outfits,
     under: a.under,
@@ -63,7 +70,9 @@ Future<Map<String, Uint8List>> equipSetSolvedJob(EquipSetJob job) async {
     faceSets: a.faceSets,
     clips: a.clips,
     extras: a.extras,
-  )).files;
+    stand: a.stand,
+  );
+  return equipSetWithBlood(made.files, a.player);
 }
 
 /// What [job] asks of character_kit's equip set export.
@@ -75,6 +84,7 @@ Future<Map<String, Uint8List>> equipSetSolvedJob(EquipSetJob job) async {
   FaceSets faceSets,
   List<FacetClip> Function(FacetModel) clips,
   Map<String, Object?> Function(FacetModel) extras,
+  Map<String, Quaternion> stand,
 })
 _equipSetArgs(EquipSetJob job) {
   final player = CharacterDesign.fromJson(job.$1);
@@ -103,6 +113,10 @@ _equipSetArgs(EquipSetJob job) {
       loadout: loadout,
       brush: brushSizeOf(player),
     ),
+    // (in its own clothes: they are thicker than the bare body)
+    stand: loadout != Loadout.vape
+        ? const {}
+        : glbStand(buildModelJob((job.$1, job.$4)), rightHandGear(player)),
   );
 }
 

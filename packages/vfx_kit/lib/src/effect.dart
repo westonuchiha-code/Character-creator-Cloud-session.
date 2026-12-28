@@ -5,8 +5,12 @@
 // +x is right, +y is up, the origin is the effect's pivot. Angles are in
 // degrees, 0 = right, 90 = up. Times are in seconds.
 
+import 'dart:math' as math;
+
 import 'anchors.dart';
+import 'endings.dart';
 import 'reveal.dart';
+import 'room.dart';
 
 /// Where new particles appear, relative to the effect origin.
 enum EmitterShape {
@@ -150,6 +154,20 @@ class Emitter {
   /// Brightness flicker: [twinkle] 0..1 depth at [twinkleHz].
   final double twinkle, twinkleHz;
 
+  /// Keeps its own colours when the effect is recoloured
+  /// ([VfxEffect.tint] leaves it alone, but for its opacity): a white-hot
+  /// core inside a coloured glow.
+  final bool ownColour;
+
+  /// The tint this emitter's colours were chosen for: a flame's yellow
+  /// heart inside an orange tint, a red cloud. Under that very tint they
+  /// show as they are; under any other each is turned to the new colour,
+  /// keeping its own light and how strong it was, so a blue fire is blue
+  /// all through and its hottest part stays the palest. Null = the
+  /// colours are white and grey, simply multiplied by the tint. Not used
+  /// with [ownColour].
+  final int? homeTint;
+
   /// Stretch along the motion: the sprite is (1 + stretch * speed m/s)
   /// times longer along its velocity (fast streams, jets).
   final double stretch;
@@ -215,6 +233,8 @@ class Emitter {
     this.spinMax = 0,
     this.twinkle = 0,
     this.twinkleHz = 0,
+    this.ownColour = false,
+    this.homeTint,
     this.stretch = 0,
     this.curl = 0,
     this.curlHz = 0,
@@ -262,6 +282,8 @@ class Emitter {
     'spin': [spinMin, spinMax],
     'twinkle': twinkle,
     'twinkleHz': twinkleHz,
+    if (ownColour) 'ownColour': true,
+    if (homeTint != null) 'homeTint': argbHex(homeTint!),
     if (stretch != 0) 'stretch': stretch,
     if (curl != 0) 'curl': [curl, curlHz],
     if (trail != 0) 'trail': [trail, trailGap],
@@ -306,6 +328,10 @@ class Emitter {
       spinMax: pair('spin')[1].toDouble(),
       twinkle: d('twinkle'),
       twinkleHz: d('twinkleHz'),
+      ownColour: j['ownColour'] as bool? ?? false,
+      homeTint: j['homeTint'] == null
+          ? null
+          : parseArgbHex(j['homeTint'] as String),
       stretch: d('stretch'),
       curl: j['curl'] == null ? 0 : pair('curl')[0].toDouble(),
       curlHz: j['curl'] == null ? 0 : pair('curl')[1].toDouble(),
@@ -332,8 +358,21 @@ class VfxEffect {
   final String name;
 
   /// Flipbook length and speed. The effect lasts [frames] / [fps] seconds.
-  final int frames;
+  /// [frames] is the authored length ([ownFrames]) and the [ending].
+  int get frames => ownFrames + ending;
+
+  /// The authored frames, the ones particles are given off in.
+  final int ownFrames;
   final double fps;
+
+  /// Frames added to a one-shot after its [ownFrames] so that what is
+  /// still on screen finishes instead of vanishing (endings.dart). Null =
+  /// looked up by name in [vfxEndings].
+  final int? endingFrames;
+
+  /// [endingFrames], or the ones listed for this effect's name (most
+  /// need none; loops have none).
+  int get ending => loop ? 0 : endingFrames ?? vfxEndings[name] ?? 0;
 
   /// Looping effects repeat seamlessly (particles from the previous cycle
   /// are still alive at the start); one-shots start empty.
@@ -357,6 +396,13 @@ class VfxEffect {
 
   /// Alpha steps the dither works between (more = smoother haze).
   final int ditherLevels;
+
+  /// A dark outline, 0 (none) .. 1 (solid), one low-res pixel wide: round
+  /// the whole shape, and round each hard sprite (flame, shard, bolt,
+  /// rock, dot, star) where it stands in front of its own cloud. It is
+  /// each part's own colour darkened, so a pale effect still reads on a
+  /// bright scene. Only [BlendMode.alpha]; voxels have no outline.
+  final double edge;
 
   /// Random seed: the same seed always gives the same frames.
   final int seed;
@@ -394,6 +440,10 @@ class VfxEffect {
   /// has no seam either. Drag and gravity are not used.
   final bool tile;
 
+  /// The room its exported frame leaves round the drawing (room.dart).
+  /// Null = looked up by name in [vfxRooms].
+  final FrameRoom? room;
+
   /// With [tile]: a strip lying on the ground (splashes under rain), not
   /// a volume. Only the sideways wraps hold (x; x and z in voxels): it is
   /// laid once at ground level, not stacked. Its particles move and live
@@ -403,10 +453,17 @@ class VfxEffect {
   /// Weather that covers a volume: [tile] and not [strip].
   bool get tileVolume => tile && !strip;
 
+  /// It lies on the ground, not upright facing the camera: the frame is
+  /// seen from straight above (its right along +x, its up away along -z)
+  /// and is laid down flat at the pivot. What stands on the ground hides
+  /// it, as it hides the ground.
+  final bool flat;
+
   const VfxEffect({
     required this.name,
     required this.emitters,
-    this.frames = 12,
+    int frames = 12,
+    this.endingFrames,
     this.fps = 12,
     this.loop = false,
     this.blend = BlendMode.additive,
@@ -416,6 +473,7 @@ class VfxEffect {
     this.pixelScale = 2,
     this.dither = false,
     this.ditherLevels = 4,
+    this.edge = 0,
     this.seed = 1,
     this.tint = 0xFFFFFFFF,
     this.aimDegrees,
@@ -423,18 +481,49 @@ class VfxEffect {
     this.reachMetres,
     this.travelSeconds,
     this.reveal,
+    this.room,
     this.tile = false,
     this.strip = false,
-  });
+    this.flat = false,
+  }) : ownFrames = frames;
+
+  /// [room], or the one listed for this effect's name (most: none).
+  FrameRoom get frameRoom => room ?? vfxRooms[name] ?? FrameRoom.none;
+
+  /// Metres the exported frame covers (a billboard's size in a game).
+  double get frameMetres =>
+      billboardMetres * (frameRoom.of + frameRoom.across) / frameRoom.of;
+
+  /// Where the origin sits in the exported frame, 0..1.
+  double get framePivotX => _in(pivotX, frameRoom.left);
+  double get framePivotY => _in(pivotY, frameRoom.top);
+
+  double _in(double pivot, int before) => frameRoom.isNone
+      ? pivot
+      : (pivot * frameRoom.of + before) / (frameRoom.of + frameRoom.across);
+
+  /// The frame's side in pixels when the drawing is [size] pixels square.
+  int frameSizeAt(int size) {
+    if (frameRoom.isNone) return size;
+    final n = (size / pixelScale).ceil();
+    return (n + frameRoom.cells(n).$3) * pixelScale;
+  }
 
   /// [anchor], or the one listed for this effect's name.
   String get anchorName => anchor ?? vfxAnchors[name] ?? 'feet';
 
   /// The same effect recoloured; the name becomes `<name>_<suffix>`.
-  VfxEffect withTint(int colour, {String? suffix}) => VfxEffect(
-    name: suffix == null ? name : '${name}_$suffix',
+  VfxEffect withTint(int colour, {String? suffix}) =>
+      _copy(suffix == null ? name : '${name}_$suffix', colour, edge);
+
+  /// The same effect with this much [edge].
+  VfxEffect withEdge(double edge) => _copy(name, tint, edge);
+
+  VfxEffect _copy(String name, int colour, double edge) => VfxEffect(
+    name: name,
     emitters: emitters,
-    frames: frames,
+    frames: ownFrames,
+    endingFrames: ending,
     fps: fps,
     loop: loop,
     blend: blend,
@@ -444,6 +533,7 @@ class VfxEffect {
     pixelScale: pixelScale,
     dither: dither,
     ditherLevels: ditherLevels,
+    edge: edge,
     seed: seed,
     tint: colour,
     aimDegrees: aimDegrees,
@@ -451,11 +541,17 @@ class VfxEffect {
     reachMetres: reachMetres,
     travelSeconds: travelSeconds,
     reveal: reveal,
+    room: frameRoom.isNone ? null : frameRoom,
     tile: tile,
     strip: strip,
+    flat: flat,
   );
 
   double get duration => frames / fps;
+
+  /// Seconds of its [ownFrames]: particles are given off in these, and
+  /// after them a one-shot only ends.
+  double get ownDuration => ownFrames / fps;
 
   /// A loop that plays on without a seam: the last frame runs into the
   /// first as any frame into the next (every particle lives at most two
@@ -466,6 +562,7 @@ class VfxEffect {
   Map<String, Object?> toJson() => {
     'name': name,
     'frames': frames,
+    if (ending > 0) 'endingFrames': ending,
     'fps': fps,
     'loop': loop,
     'blend': blend.name,
@@ -477,12 +574,15 @@ class VfxEffect {
     'pixelScale': pixelScale,
     'dither': dither,
     if (ditherLevels != 4) 'ditherLevels': ditherLevels,
+    if (edge != 0) 'edge': edge,
     'seed': seed,
     if (tint != 0xFFFFFFFF) 'tint': argbHex(tint),
     if (aimDegrees != null) 'aimDegrees': aimDegrees,
     if (reveal != null) 'reveal': reveal!.toJson(),
+    if (!frameRoom.isNone) 'room': frameRoom.toJson(),
     if (tile) 'tile': true,
     if (strip) 'strip': true,
+    if (flat) 'flat': true,
     'emitters': [for (final e in emitters) e.toJson()],
   };
 
@@ -490,7 +590,10 @@ class VfxEffect {
     final pivot = (j['pivot'] as List).cast<num>();
     return VfxEffect(
       name: j['name'] as String,
-      frames: (j['frames'] as num).toInt(),
+      frames:
+          (j['frames'] as num).toInt() -
+          (j['endingFrames'] as num? ?? 0).toInt(),
+      endingFrames: (j['endingFrames'] as num? ?? 0).toInt(),
       fps: (j['fps'] as num).toDouble(),
       loop: j['loop'] as bool,
       blend: BlendMode.values.byName(j['blend'] as String),
@@ -500,6 +603,7 @@ class VfxEffect {
       pixelScale: (j['pixelScale'] as num? ?? 2).toInt(),
       dither: j['dither'] as bool? ?? false,
       ditherLevels: (j['ditherLevels'] as num? ?? 4).toInt(),
+      edge: (j['edge'] as num? ?? 0).toDouble(),
       seed: (j['seed'] as num? ?? 1).toInt(),
       tint: j['tint'] == null ? 0xFFFFFFFF : parseArgbHex(j['tint'] as String),
       aimDegrees: (j['aimDegrees'] as num?)?.toDouble(),
@@ -509,14 +613,51 @@ class VfxEffect {
       reveal: j['reveal'] == null
           ? null
           : Reveal.fromJson((j['reveal'] as Map).cast<String, Object?>()),
+      room: j['room'] == null ? null : FrameRoom.fromJson(j['room'] as List),
       tile: j['tile'] as bool? ?? false,
       strip: j['strip'] as bool? ?? false,
+      flat: j['flat'] as bool? ?? false,
       emitters: [
         for (final e in (j['emitters'] as List).cast<Map<String, Object?>>())
           Emitter.fromJson(e),
       ],
     );
   }
+}
+
+/// The colour (0..1) an emitter's [c] shows as under an effect's [tint]
+/// (its red, green and blue; the opacities are not touched): see
+/// [Emitter.ownColour] and [Emitter.homeTint].
+(double, double, double) tinted(Emitter em, int c, int tint) {
+  final r = ((c >> 16) & 0xFF) / 255, g = ((c >> 8) & 0xFF) / 255;
+  final b = (c & 0xFF) / 255;
+  final home = em.homeTint;
+  if (em.ownColour ||
+      (home != null && (home & 0xFFFFFF) == (tint & 0xFFFFFF))) {
+    return (r, g, b);
+  }
+  final tr = ((tint >> 16) & 0xFF) / 255, tg = ((tint >> 8) & 0xFF) / 255;
+  final tb = (tint & 0xFF) / 255;
+  if (home == null) return (r * tr, g * tg, b * tb);
+  double strength(double r, double g, double b) {
+    final hi = math.max(r, math.max(g, b)), lo = math.min(r, math.min(g, b));
+    return hi <= 0 ? 0 : (hi - lo) / hi;
+  }
+
+  final full = strength(
+    ((home >> 16) & 0xFF) / 255,
+    ((home >> 8) & 0xFF) / 255,
+    (home & 0xFF) / 255,
+  );
+  final k = full <= 0
+      ? 1.0
+      : (strength(r, g, b) / full).clamp(0.0, 1.0).toDouble();
+  final v = math.max(r, math.max(g, b));
+  return (
+    v * (1 + (tr - 1) * k),
+    v * (1 + (tg - 1) * k),
+    v * (1 + (tb - 1) * k),
+  );
 }
 
 String argbHex(int c) =>

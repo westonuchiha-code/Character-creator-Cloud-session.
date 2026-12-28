@@ -399,23 +399,6 @@ class ExtrasSpec {
     grilleCore: Grille.of(d) == Grille.intercooler,
   );
 
-  /// This on a three-wheeler's cowl: what hangs on the front bumper
-  /// gives way with it (layout.dart's `frontPartsGiveWay`).
-  ExtrasSpec get onCowl => ExtrasSpec(
-    sideLouvres: sideLouvres,
-    aerial: aerial,
-    cornerLamps: cornerLamps,
-    mudFlaps: mudFlaps,
-    sideMoulding: sideMoulding,
-    sidePanels: sidePanels,
-    roofShow: roofShow,
-    roofPoles: roofPoles,
-    roofLoad: roofLoad,
-    sunVisor: sunVisor,
-    dayLights: dayLights,
-    noseStrip: noseStrip,
-    rearBar: rearBar,
-  );
   final SideLouvres sideLouvres;
   final Aerial aerial;
   final CornerLamps cornerLamps;

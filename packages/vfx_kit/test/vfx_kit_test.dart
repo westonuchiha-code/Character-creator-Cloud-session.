@@ -6,6 +6,19 @@ import 'package:pixel_kit/pixel_kit.dart';
 import 'package:test/test.dart';
 import 'package:vfx_kit/vfx_kit.dart';
 
+/// The bytes of [fx]'s drawings side by side, without the room round
+/// them (room.dart) and the ending after them (endings.dart): what the
+/// sheets were before some got those.
+Iterable<int> _drawnSheet(VfxEffect fx) sync* {
+  final n = drawnFrameSize(fx);
+  final frames = renderFrames(fx, size: n).take(fx.ownFrames);
+  for (var y = 0; y < n; y++) {
+    for (final f in frames) {
+      yield* f.rgba.getRange(y * n * 4, (y + 1) * n * 4);
+    }
+  }
+}
+
 void main() {
   for (final fx in vfxLibrary) {
     test('${fx.name}: ${fx.frames} frames, 64x64, none empty', () {
@@ -20,14 +33,16 @@ void main() {
                 batch4Effects.contains(fx) ||
                 batch5Effects.contains(fx) ||
                 magicEffects.contains(fx)) &&
-            (i == 0 || i == fx.frames - 1))
+            (i == 0 || i == fx.ownFrames - 1))
           continue;
+        // (Its ending: test/endings_test.dart, at the size it is exported.)
+        if (i >= fx.ownFrames) continue;
         expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
       }
       // (At the size it is exported at: 64, the racing effects and the
-      // rim sparks as big as they were drawn.)
+      // rim sparks as big as they were drawn, and any room round it.)
       final n = exportFrameSize(fx);
-      final sheet = renderSheet(fx, frameSize: n);
+      final sheet = renderSheet(fx);
       expect((sheet.width, sheet.height), (n * fx.frames, n));
       expect(sidecar(fx)['frameWidth'], n);
     });
@@ -39,6 +54,8 @@ void main() {
       expect(frames, hasLength(fx.frames));
       for (final (i, f) in frames.indexed) {
         expect((f.width, f.height), (64, 64));
+        // (Its ending: test/endings_test.dart, at the size it is exported.)
+        if (i >= fx.ownFrames) continue;
         expect(f.litPixels, greaterThan(0), reason: 'frame $i is empty');
       }
     });
@@ -112,13 +129,15 @@ void main() {
       magicRing,
       ...smokeEffects.where((e) => e != smokeJet && e != smokeHaze),
     ]) {
-      for (final b in renderSheet(fx).rgba) {
+      for (final b in _drawnSheet(fx)) {
         h = (h * 31 + b) & 0x7fffffff;
       }
     }
     expect(h, 1514307856); // smoke_jet and smoke_haze left out (reworked)
   });
 
+  // Without their outline ([VfxEffect.edge], added later to the elements'
+  // medium and big spells): what it goes round has not changed.
   test('batch 2: untouched spell effects render exactly as before', () {
     const before = {
       'vape_lightning': 744085492,
@@ -138,7 +157,7 @@ void main() {
     for (final e in before.entries) {
       final fx = spellEffects.firstWhere((f) => f.name == e.key);
       var h = 0;
-      for (final b in renderSheet(fx).rgba) {
+      for (final b in _drawnSheet(fx.withEdge(0))) {
         h = (h * 31 + b) & 0x7fffffff;
       }
       expect(h, e.value, reason: e.key);
@@ -175,7 +194,7 @@ void main() {
       final sheet = renderSheet(fx);
       expect(
         (sheet.width, sheet.height),
-        (64 * fx.frames, 64),
+        (exportFrameSize(fx) * fx.frames, exportFrameSize(fx)),
         reason: fx.name,
       );
       final mid = renderFrame(fx, fx.duration / 2);
@@ -219,7 +238,7 @@ void main() {
       final sheet = renderSheet(fx);
       expect(
         (sheet.width, sheet.height),
-        (64 * fx.frames, 64),
+        (exportFrameSize(fx) * fx.frames, exportFrameSize(fx)),
         reason: fx.name,
       );
       final mid = renderFrame(fx, fx.duration / 2);
@@ -268,7 +287,7 @@ void main() {
       final sheet = renderSheet(fx);
       expect(
         (sheet.width, sheet.height),
-        (64 * fx.frames, 64),
+        (exportFrameSize(fx) * fx.frames, exportFrameSize(fx)),
         reason: fx.name,
       );
       final mid = renderFrame(fx, fx.duration / 2);
@@ -290,7 +309,7 @@ void main() {
     // Earlier batches are untouched by this one.
     int h(VfxEffect fx) {
       var v = 0;
-      for (final b in renderSheet(fx).rgba) {
+      for (final b in _drawnSheet(fx)) {
         v = (v * 31 + b) & 0x7fffffff;
       }
       return v;
@@ -312,7 +331,7 @@ void main() {
       final sheet = renderSheet(fx);
       expect(
         (sheet.width, sheet.height),
-        (64 * fx.frames, 64),
+        (exportFrameSize(fx) * fx.frames, exportFrameSize(fx)),
         reason: fx.name,
       );
       final mid = renderFrame(fx, fx.duration / 2);
@@ -336,7 +355,7 @@ void main() {
     // Earlier effects render exactly as before.
     int h(VfxEffect fx) {
       var v = 0;
-      for (final b in renderSheet(fx).rgba) {
+      for (final b in _drawnSheet(fx.withEdge(0))) {
         v = (v * 31 + b) & 0x7fffffff;
       }
       return v;
@@ -375,6 +394,8 @@ void main() {
       'fire_stream',
       'frost_bolt',
       'cast_circle',
+      'cast_circle_flat',
+      'cast_circle_rise',
       'fire_ring',
       'ice_slash',
       'energy_slash',
@@ -404,6 +425,24 @@ void main() {
       renderFrame(red, 0.3).litPixels,
       renderFrame(castCircle, 0.3).litPixels,
     );
+    // The one laid on the ground is round, seen from above, and says so.
+    expect(castCircleFlat.flat, isTrue);
+    expect(sidecar(castCircleFlat)['flat'], isNotNull);
+    expect(sidecar(castCircle).containsKey('flat'), isFalse);
+    expect(VfxEffect.fromJson(castCircleFlat.toJson()).flat, isTrue);
+    expect(castCircleFlat.withTint(magicTints['red']!).flat, isTrue);
+    final round = renderFrame(castCircleFlat, 0.4);
+    var rx0 = 64, rx1 = 0, ry0 = 64, ry1 = 0;
+    for (var y = 0; y < 64; y++) {
+      for (var x = 0; x < 64; x++) {
+        if (round.rgba[(y * 64 + x) * 4 + 3] < 128) continue;
+        rx0 = math.min(rx0, x);
+        rx1 = math.max(rx1, x);
+        ry0 = math.min(ry0, y);
+        ry1 = math.max(ry1, y);
+      }
+    }
+    expect((rx1 - rx0 - (ry1 - ry0)).abs(), lessThan(4));
     // flatten squashes the ring: the cast circle is much wider than tall.
     final f = renderFrame(castCircle, 0.4);
     var x0 = 64, x1 = 0, y0 = 64, y1 = 0;
@@ -462,6 +501,8 @@ void main() {
       'head',
       'hand',
       'rimContact',
+      // (The whole screen: speed lines, blood_fx.dart's splash.)
+      'screen',
       // (A car's: racing.dart's effects, its file's racing seats.)
       ...racingAnchors,
     };
@@ -476,7 +517,7 @@ void main() {
       );
       expect(ok, contains(fx.anchorName), reason: fx.name);
       expect(sidecar(fx)['anchor'], fx.anchorName);
-      expect(sidecar(fx)['pivot'], [fx.pivotX, fx.pivotY]);
+      expect(sidecar(fx)['pivot'], [fx.framePivotX, fx.framePivotY]);
     }
     expect(vapeFire.anchorName, 'hips');
     expect(vapeHeal.anchorName, 'chest');
@@ -773,7 +814,8 @@ void main() {
       final png = exportEffect(hitSpark, dir.path).readAsBytesSync();
       expect(png.sublist(1, 4), 'PNG'.codeUnits);
       final pic = decodePicture(png)!;
-      expect((pic.width, pic.height), (64 * hitSpark.frames, 64));
+      final n = exportFrameSize(hitSpark);
+      expect((pic.width, pic.height), (n * hitSpark.frames, n));
       final j = jsonDecode(
         File('${dir.path}/hit_spark.vfx.json').readAsStringSync(),
       );
@@ -832,7 +874,7 @@ void main() {
       final want = expected[fx.name];
       if (want == null) continue;
       var h = 0;
-      for (final f in renderFrames(fx)) {
+      for (final f in renderFrames(fx.withEdge(0)).take(fx.ownFrames)) {
         for (final b in f.rgba) {
           h = (h * 31 + b) & 0x7fffffff;
         }

@@ -21,8 +21,9 @@ void main() {
         final png = exportEffect(fx, dir.path).readAsBytesSync();
         // PNG header: width and height, big-endian, at bytes 16 and 20.
         final head = ByteData.sublistView(png, 16, 24);
-        expect(head.getUint32(0), 64 * fx.frames, reason: fx.name);
-        expect(head.getUint32(4), 64, reason: fx.name);
+        final n = exportFrameSize(fx);
+        expect(head.getUint32(0), n * fx.frames, reason: fx.name);
+        expect(head.getUint32(4), n, reason: fx.name);
 
         final json = jsonDecode(
           File('${dir.path}/${fx.name}.vfx.json').readAsStringSync(),

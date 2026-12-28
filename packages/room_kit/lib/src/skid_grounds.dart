@@ -15,7 +15,7 @@ import 'design.dart';
 import 'snow_ground.dart' show snowGroundIds;
 
 /// The set of marks on each floor finish (null: none: soft floors a tyre
-/// leaves nothing on, and ice). Every finish a floor or ground can have
+/// leaves nothing on). Every finish a floor or ground can have
 /// is here (a test checks).
 const groundSkidSets = <String, String?>{
   // Indoor floors: rubber on hard ones, nothing on soft ones.
@@ -27,6 +27,7 @@ const groundSkidSets = <String, String?>{
   'terracotta': 'rubber',
   'concrete': 'rubber',
   'marble': 'rubber',
+  'palaceChecker': 'rubber',
   'skaterOak': 'rubber',
   'pkBathroom': 'rubber',
   'pkCarpet': null,
@@ -73,29 +74,58 @@ const groundSkidSets = <String, String?>{
   'dgTreadPlate': 'rubber',
   // Winter.
   'snowFresh': 'snow',
-  'snowPacked': 'snow',
+  'snowPacked': 'snowPacked',
   'snowSlush': 'slush',
-  'snowIce': null,
-  'snowIcyBrick': 'slush',
-  'snowCobbles': 'slush',
+  'snowIce': 'ice',
+  'snowIcyBrick': 'snowBrick',
+  'snowCobbles': 'snowConcrete',
+  // Dry country.
+  'wlHardpan': 'mud',
+  'wlPebbleSand': 'sand',
+  'wlCracked': 'mud',
+  'wlDryRock': 'gravel',
+  'wlCobbles': 'rubber',
 };
 
 /// Roads: under snow they go to slush (snow_ground.dart), the rest to
 /// snow.
 const _roads = {'asphalt', 'phAsphalt', 'phAsphaltGrey'};
 
+/// Red ground and wood, whose colour shows through thin snow.
+const _reds = {'terracotta'};
+const _woods = {'oak', 'walnut', 'skaterOak', 'phBoardFloor'};
+
+/// How deep ([RoomDesign.snow]) snow lies before a tyre no longer reaches
+/// the ground under it.
+const deepSnow = 0.6;
+
 /// The set of marks on ground [finish] in [d] (null: none): under snow
-/// ([RoomDesign.snowy]) a road takes slush and other ground snow, as
-/// snow_ground.dart lays it; the winter grounds keep their own.
+/// ([RoomDesign.snowy]) a road takes slush, as snow_ground.dart lays it;
+/// other ground takes snow over what it is (skid_kit's snow.dart) or,
+/// under deep snow, snow alone. The winter grounds keep their own.
 String? roomGroundSkidSet(RoomDesign d, String finish) {
   final set = groundSkidSets[finish];
   if (set == null || !d.snowy || snowGroundIds.contains(finish)) return set;
-  return _roads.contains(finish) ? 'slush' : 'snow';
+  if (_roads.contains(finish)) return 'slush';
+  if (d.snow >= deepSnow) return 'snow';
+  return switch (set) {
+    'turf' => 'snowGrass',
+    'mud' => 'snowDirt',
+    'sand' || 'wetSand' => 'snowSand',
+    'gravel' => 'snowGravel',
+    _ when _reds.contains(finish) => 'snowBrick',
+    _ when _woods.contains(finish) => 'snowWood',
+    _ => 'snowConcrete',
+  };
 }
 
 /// The file beside a room's .glb holding set [id]'s marks: the .glb's
 /// name with this in place of `.glb`.
 String skidSuffix(String id) => '.skid_$id.png';
+
+/// The file beside a room's .glb holding set [id]'s marks in blood
+/// (skid_kit's blood.dart: every mark as a bloody tyre leaves it).
+String skidBloodSuffix(String id) => '.skid_${id}_blood.png';
 
 /// Room [d]'s `skidMarks` extras, for the materials it is drawn with
 /// ([materials], the file's): the set on each of its grounds and ground
@@ -110,7 +140,9 @@ Map<String, Object?> roomSkidMarks(RoomDesign d, Iterable<String> materials) {
     if (n == 'floor') {
       byMaterial[n] = ground(d.floor);
     } else if (n.startsWith('ground:') && !n.endsWith('~side')) {
-      byMaterial[n] = ground(n.substring(7));
+      // (Wet, or in a lamp's pool, `<id>~wet`, `<id>~lit`: the same
+      // ground, the same marks.)
+      byMaterial[n] = ground(n.substring(7).split('~').first);
     } else if (n.startsWith('street:')) {
       // (Road paint and a slushy road: drawn over the road.)
       byMaterial[n] = d.snowy ? 'slush' : 'rubber';
@@ -150,7 +182,15 @@ Map<String, Object?> roomSkidMarks(RoomDesign d, Iterable<String> materials) {
     'terrain': ?terrain,
     'sets': {
       for (final id in used)
-        id: {...skidSetById(id)!.toJson(), 'suffix': skidSuffix(id)},
+        id: {
+          ...skidSetById(id)!.toJson(),
+          'suffix': skidSuffix(id),
+          // (The same marks in blood, a picture of their own.)
+          'blood': {
+            ...bloodJson(skidSetById(id)!),
+            'suffix': skidBloodSuffix(id),
+          },
+        },
     },
   };
 }
@@ -172,5 +212,19 @@ Map<String, Uint8List> roomSkidCompanions(Uint8List glb) {
   final json = jsonDecode(utf8.decode(glb.sublist(20, 20 + len))) as Map;
   final skid = (json['extras'] as Map?)?['skidMarks'] as Map?;
   final sets = (skid?['sets'] as Map?)?.keys.cast<String>() ?? const [];
-  return {for (final id in sets) skidSuffix(id): skidAtlasPng(id)};
+  return {
+    for (final id in sets) ...{
+      skidSuffix(id): skidAtlasPng(id),
+      skidBloodSuffix(id): skidBloodAtlasPng(id),
+    },
+  };
 }
+
+final _bloodPngs = <String, Uint8List>{};
+
+/// Set [id]'s marks in blood as a PNG ([bloodWidth] × [bloodHeight],
+/// straight alpha), made once and kept.
+Uint8List skidBloodAtlasPng(String id) => _bloodPngs[id] ??= () {
+  final set = skidSetById(id)!;
+  return argbToPng(paintSkidBloodAtlas(set), bloodWidth(set), bloodHeight(set));
+}();

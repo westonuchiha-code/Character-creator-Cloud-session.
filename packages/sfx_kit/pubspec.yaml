@@ -1,0 +1,19 @@
+name: sfx_kit
+description: "Pure-Dart sound effects library: every sound is a named recipe (layers of noise, tones, struck resonators, envelopes, effects) rendered on export to WAV with a manifest."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  chip_synth:
+    path: ../chip_synth
+  fx_kit:
+    path: ../fx_kit
+  mp3_kit:
+    path: ../mp3_kit
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

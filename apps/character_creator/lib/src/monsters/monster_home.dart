@@ -24,7 +24,8 @@ class MonsterSession {
   String move = 'idle';
 
   /// The id of the save the monster was loaded from (or last saved as).
-  String? savedId;
+  String? get savedId => ctl.savedId;
+  set savedId(String? id) => ctl.savedId = id;
   MonsterLibrary? library;
   MonsterFactory? factory;
   MonsterThumbs? thumbs;
@@ -201,7 +202,7 @@ class MonsterHomeState extends State<MonsterHome>
       return;
     }
     ctl.randomise(all ? null : category.areas);
-    if (all) s.savedId = null;
+    if (all) ctl.startSlot();
     sfx.play(Blip.random);
   }
 
@@ -316,7 +317,7 @@ class MonsterHomeState extends State<MonsterHome>
     'character creator',
   ];
 
-  Future<void> save() async {
+  Future<void> save() => tellTrouble(_snack, () async {
     final lib = s.library!;
     final was = ctl.design.name.trim();
     final name = await askSaveName(
@@ -351,7 +352,7 @@ class MonsterHomeState extends State<MonsterHome>
     );
     sfx.play(Blip.save);
     _snack('Saved "${d.name}" (Asset Locker: Presets)');
-  }
+  });
 
   Future<void> loadFromLocker() async {
     final locker = Shell.of(context).locker;
@@ -361,14 +362,15 @@ class MonsterHomeState extends State<MonsterHome>
       context,
       locker,
       pad: inputMode == InputMode.pad ? padKind : null,
+      kinds: const {MonsterDesign.kind},
     );
     if (info == null) return;
     final bytes = await locker.read(info);
     if (bytes == null) return;
-    final d = monsterFromBytes(bytes);
+    final d = readDesign(bytes, monsterFromBytes);
     if (d != null) {
       ctl.load(d);
-      s.savedId = null;
+      ctl.startSlot();
       sfx.play(Blip.select);
     } else {
       _snack('"${info.name}" is not a monster');
@@ -394,16 +396,22 @@ class MonsterHomeState extends State<MonsterHome>
           selected: on,
         ),
     ], empty: 'No ready-made monsters.');
-    final own = LoadTab('My monsters ${saved.length}', [
-      for (final r in saved)
-        LoadTile(
-          r.name,
-          (r, true),
-          icon: Icons.pest_control_outlined,
-          art: () => art(r),
-          selected: sameMonster(d, r),
-        ),
-    ], empty: 'No monsters saved yet: Save is in this menu.');
+    final own = LoadTab(
+      'My monsters',
+      [
+        for (final r in saved)
+          LoadTile(
+            r.name,
+            (r, true),
+            icon: Icons.pest_control_outlined,
+            art: () => art(r),
+            selected: sameMonster(d, r),
+            delete: () => s.library!.delete(r),
+          ),
+      ],
+      empty: 'No monsters saved yet: Save is in this menu.',
+      counted: true,
+    );
     final pick = await showLoad<(MonsterDesign, bool)>(
       context,
       title: mine ? 'MY SAVES' : 'LOAD',
@@ -413,14 +421,14 @@ class MonsterHomeState extends State<MonsterHome>
     if (pick == null || !mounted) return;
     final (r, isSaved) = pick;
     ctl.set(r);
-    s.savedId = isSaved ? s.library?.savedIdOf(r) : null;
+    ctl.startSlot(isSaved ? s.library?.savedIdOf(r) : null);
     sfx.play(Blip.select);
   }
 
   /// The monster as a .glb (monster_kit's `exportMonsterGlb`: facing +Z,
   /// skinned, every move a named clip; EXPORTS.md), to the exports folder
-  /// and the Locker.
-  Future<void> exportGlb() async {
+  /// and the Locker, its pictures beside it ([monsterPictures]).
+  Future<void> exportGlb() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final d = ctl.design;
     final glb = await runInBackground(monsterGlbVariantsJob, (
@@ -428,6 +436,14 @@ class MonsterHomeState extends State<MonsterHome>
       s.look.index,
       services.settings.get(monsterColourwaysSetting),
     ));
+    // (A graphics card that will not draw them must not cost the .glb.)
+    var pictures = const <String, Uint8List>{};
+    Object? noPictures;
+    try {
+      pictures = await monsterPictures(d);
+    } catch (e) {
+      noPictures = e;
+    }
     if (!mounted) return;
     final msg = await Exports.save(
       services.exporter,
@@ -435,10 +451,11 @@ class MonsterHomeState extends State<MonsterHome>
       glb,
       pad: inputMode == InputMode.pad,
       mimeType: 'model/gltf-binary',
+      companions: pictures,
     );
     final locker = services.locker;
     if (locker.ready) {
-      await locker.save(
+      final info = await locker.save(
         type: AssetType.model,
         name: d.name,
         bytes: glb,
@@ -446,11 +463,21 @@ class MonsterHomeState extends State<MonsterHome>
         tags: _tags(d),
         thumbnail: await picture(256),
       );
+      for (final e in pictures.entries) {
+        await locker.fs.write(
+          '${info.type.folder}/${info.id}${e.key}',
+          e.value,
+        );
+      }
     }
-    if (msg != null) _snack(msg);
-  }
+    if (msg != null) {
+      _snack(
+        noPictures == null ? msg : '$msg, without its pictures ($noPictures)',
+      );
+    }
+  });
 
-  Future<void> exportPng() async {
+  Future<void> exportPng() => tellTrouble(_snack, () async {
     final services = Shell.of(context);
     final png = await picture(1024);
     if (png == null) return;
@@ -474,7 +501,7 @@ class MonsterHomeState extends State<MonsterHome>
       );
     }
     if (msg != null) _snack(msg);
-  }
+  });
 
   Future<void> rename() async {
     final name = await askText(
@@ -510,6 +537,14 @@ class MonsterHomeState extends State<MonsterHome>
     'moves': 'Moving room',
   };
 
+  static const _dogViewNames = <String, String>{
+    'face': 'Face',
+    'side': 'Side, legs',
+    'top': 'From above',
+    'back': 'Tail',
+    'moves': 'Moving room',
+  };
+
   static const _slimeViewNames = <String, String>{
     'face': 'Face',
     'back': 'Back',
@@ -526,6 +561,40 @@ class MonsterHomeState extends State<MonsterHome>
     'body': 'Shell and back',
     'claws': 'Claws',
     'tail': 'Tail',
+    'moves': 'Moving room',
+  };
+
+  static const _junkBirdViewNames = <String, String>{
+    'face': 'Face',
+    'side': 'Side',
+    'back': 'From behind',
+    'top': 'From above',
+    'moves': 'Moving room',
+  };
+
+  static const _junkSnakeViewNames = <String, String>{
+    'face': 'Face',
+    'side': 'Side',
+    'back': 'From behind',
+    'top': 'From above',
+    'moves': 'Moving room',
+  };
+
+  static const _junkApeViewNames = <String, String>{
+    'face': 'Face',
+    'fists': 'Fists',
+    'side': 'Side',
+    'back': 'Spine from behind',
+    'top': 'From above',
+    'moves': 'Moving room',
+  };
+
+  static const _junkCatViewNames = <String, String>{
+    'face': 'Face',
+    'paws': 'Paws',
+    'side': 'Side',
+    'back': 'Tail from behind',
+    'top': 'From above',
     'moves': 'Moving room',
   };
 
@@ -546,9 +615,14 @@ class MonsterHomeState extends State<MonsterHome>
     return switch (ctl.type.id) {
           'bat' => _batViewNames[v],
           'rat' => _ratViewNames[v],
+          'dog' || 'cat' => _dogViewNames[v],
           'slime' => _slimeViewNames[v],
           'scorpionCrab' => _scorpionCrabViewNames[v],
           'mushroom' => _mushroomViewNames[v],
+          'junkApe' => _junkApeViewNames[v],
+          'junkSnake' => _junkSnakeViewNames[v],
+          'junkBird' => _junkBirdViewNames[v],
+          'junkCat' => _junkCatViewNames[v],
           _ => null,
         } ??
         _viewNames[v] ??
@@ -622,6 +696,29 @@ class MonsterHomeState extends State<MonsterHome>
           context,
           pad: inputMode == InputMode.pad ? padKind : null,
         );
+      // (The suite's own tools: the same in every creator.)
+      case 'gameui':
+        await openGameUi(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'sounds':
+        await openSounds(
+          context,
+          sfx: sfx,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'fonts':
+        await openFonts(
+          context,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
+      case 'gamepack':
+        await openGamePack(
+          context,
+          look: s.look,
+          pad: inputMode == InputMode.pad ? padKind : null,
+        );
       case 'settings':
         await openShellPage(context, const SettingsPage());
       case 'about':
@@ -642,6 +739,12 @@ class MonsterHomeState extends State<MonsterHome>
     return h;
   }
 
+  /// A dog's or cat's height at the shoulder, in metres.
+  double _dogHeight(MonsterDesign d) {
+    final s = DogSpec(d);
+    return s.standHeight + s.trunk.point(0.62, 0).y;
+  }
+
   @override
   Widget build(BuildContext context) {
     _syncNav();
@@ -652,9 +755,17 @@ class MonsterHomeState extends State<MonsterHome>
         ? '$legs legs'
         : ctl.type.id == 'rat'
         ? '${wings?.valueIn(d).toStringAsFixed(2)} m long'
+        : ctl.type.id == 'dog' || ctl.type.id == 'cat'
+        ? '${_dogHeight(d).toStringAsFixed(2)} m at the shoulder'
         : ctl.type.id == 'slime'
         ? '${_slimeHeight(d).toStringAsFixed(2)} m tall'
-        : '${wings?.valueIn(d).toStringAsFixed(2)} m wings';
+        : wings == null
+        ? null
+        : '${wings.valueIn(d).toStringAsFixed(2)} m${switch (ctl.type.id) {
+            'bat' => ' wings',
+            'mushroom' => ' tall',
+            _ => '',
+          }}';
     return inputScope(
       child: Focus(
         focusNode: _root,
@@ -673,7 +784,7 @@ class MonsterHomeState extends State<MonsterHome>
               onPage: goPage,
               name: d.name,
               caption:
-                  '${ctl.type.label} · $what · '
+                  '${ctl.type.label} · ${what == null ? '' : '$what · '}'
                   '${category.label} › ${page.label}',
               shot: _shotName,
               onMenu: _menu,

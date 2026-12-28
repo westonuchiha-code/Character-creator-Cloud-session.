@@ -362,7 +362,7 @@ List<PageRow> _facesPage(TabCtx ctx) {
   ];
   final rest = const FaceDesign().toJson();
   final now = jsonEncode(ctx.d.toJson());
-  final presets = <Opt>[
+  final presets = <Opt<CharacterDesign>>[
     for (final (label, eye, own) in _facePresets)
       () {
         // (A style that is pierced keeps its piercing only if the
@@ -375,7 +375,7 @@ List<PageRow> _facesPage(TabCtx ctx) {
         return Opt(label, r, jsonEncode(r.toJson()) == now);
       }(),
   ];
-  Opt eyeOpt(FacetPart e) =>
+  Opt<CharacterDesign> eyeOpt(FacetPart e) =>
       Opt(e.label, _withFace(ctx.d, {'eyes': e.id}), f.eyes == e.id);
   return [
     optRow(

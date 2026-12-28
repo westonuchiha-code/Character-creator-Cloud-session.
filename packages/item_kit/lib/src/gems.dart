@@ -39,7 +39,10 @@ class Cut {
 
   /// The crown's height at scale [s] (by girdle radius).
   double crownZ(double s) {
-    final up = [for (final c in rings) if (c.$2 >= girdleHi - 1e-9) c];
+    final up = [
+      for (final c in rings)
+        if (c.$2 >= girdleHi - 1e-9) c,
+    ];
     for (var i = 0; i + 1 < up.length; i++) {
       final (s0, z0, _) = up[i];
       final (s1, z1, _) = up[i + 1];
@@ -61,7 +64,10 @@ const List<CutRing> _step = [
 ];
 const List<CutRing> _dome = [
   (0, 0, false), (1, 0, false), (1, 0.12, false), (0.94, 0.45, false), //
-  (0.78, 0.72, false), (0.52, 0.9, false), (0.24, 0.99, false), (0, 1.02, false),
+  (0.78, 0.72, false),
+  (0.52, 0.9, false),
+  (0.24, 0.99, false),
+  (0, 1.02, false),
 ];
 
 double _deg(double d) => d * math.pi / 180;
@@ -70,48 +76,83 @@ Cut cutOf(String id) {
   switch (id) {
     case 'oval':
       double f(double t) =>
-          1 / math.sqrt(math.pow(math.cos(t), 2) + math.pow(math.sin(t) / 0.72, 2));
-      return Cut(f, evenAngles(16), _brilliant, [_deg(45), _deg(135), _deg(225), _deg(315)]);
+          1 /
+          math.sqrt(math.pow(math.cos(t), 2) + math.pow(math.sin(t) / 0.72, 2));
+      return Cut(f, evenAngles(16), _brilliant, [
+        _deg(45),
+        _deg(135),
+        _deg(225),
+        _deg(315),
+      ]);
     case 'pear':
-      double f(double t) => (0.78 + 0.42 * math.pow(math.max(0, math.cos(t)), 2.5)) / 1.2;
+      double f(double t) =>
+          (0.78 + 0.42 * math.pow(math.max(0, math.cos(t)), 2.5)) / 1.2;
       return Cut(f, evenAngles(16), _brilliant, [0, _deg(140), _deg(220)]);
     case 'marquise':
       const rho = 1.184, dd = 0.634;
-      double f(double t) => -dd * math.sin(t).abs() +
+      double f(double t) =>
+          -dd * math.sin(t).abs() +
           math.sqrt(rho * rho - dd * dd * math.cos(t) * math.cos(t));
-      return Cut(f, evenAngles(16), _brilliant, [0, _deg(90), math.pi, _deg(270)]);
+      return Cut(f, evenAngles(16), _brilliant, [
+        0,
+        _deg(90),
+        math.pi,
+        _deg(270),
+      ]);
     case 'heart':
-      return Cut(heartR, evenAngles(20, phase: -math.pi / 2), _brilliant,
-          [-math.pi / 2, _deg(35), _deg(145)]);
+      return Cut(heartR, evenAngles(20, phase: -math.pi / 2), _brilliant, [
+        -math.pi / 2,
+        _deg(35),
+        _deg(145),
+      ]);
     case 'trillion':
       final tri = polyR([
         for (var k = 0; k < 3; k++)
-          (math.cos(math.pi / 2 + k * 2 * math.pi / 3), math.sin(math.pi / 2 + k * 2 * math.pi / 3)),
+          (
+            math.cos(math.pi / 2 + k * 2 * math.pi / 3),
+            math.sin(math.pi / 2 + k * 2 * math.pi / 3),
+          ),
       ]);
       double f(double t) => 0.72 * tri(t) + 0.28;
-      return Cut(f, evenAngles(12, phase: math.pi / 2), _brilliant,
-          [math.pi / 2, _deg(210), _deg(330)]);
+      return Cut(f, evenAngles(12, phase: math.pi / 2), _brilliant, [
+        math.pi / 2,
+        _deg(210),
+        _deg(330),
+      ]);
     case 'princess':
       double f(double t) =>
           0.7071 / math.max(math.cos(t).abs(), math.sin(t).abs());
-      return Cut(f, evenAngles(8, phase: math.pi / 4), _brilliant,
-          [_deg(45), _deg(135), _deg(225), _deg(315)]);
+      return Cut(f, evenAngles(8, phase: math.pi / 4), _brilliant, [
+        _deg(45),
+        _deg(135),
+        _deg(225),
+        _deg(315),
+      ]);
     case 'emerald':
       const pts = [
         (1.0, 0.42), (0.78, 0.66), (-0.78, 0.66), (-1.0, 0.42), //
         (-1.0, -0.42), (-0.78, -0.66), (0.78, -0.66), (1.0, -0.42),
       ];
       final f = polyR(pts);
-      final a = withAngles(evenAngles(4), [for (final (x, y) in pts) math.atan2(y, x)]);
+      final a = withAngles(evenAngles(4), [
+        for (final (x, y) in pts) math.atan2(y, x),
+      ]);
       final corner = math.atan2(0.54, 0.89);
-      return Cut(f, a, _step, [corner, math.pi - corner, math.pi + corner, -corner]);
+      return Cut(f, a, _step, [
+        corner,
+        math.pi - corner,
+        math.pi + corner,
+        -corner,
+      ]);
     case 'cabochon':
       double f(double t) =>
-          1 / math.sqrt(math.pow(math.cos(t), 2) + math.pow(math.sin(t) / 0.8, 2));
+          1 /
+          math.sqrt(math.pow(math.cos(t), 2) + math.pow(math.sin(t) / 0.8, 2));
       return Cut(f, evenAngles(20), _dome, [0, _deg(90), math.pi, _deg(270)]);
     default:
-      return Cut((_) => 1.0, evenAngles(16), _brilliant,
-          [for (var k = 0; k < 6; k++) k * math.pi / 3]);
+      return Cut((_) => 1.0, evenAngles(16), _brilliant, [
+        for (var k = 0; k < 6; k++) k * math.pi / 3,
+      ]);
   }
 }
 
@@ -145,26 +186,36 @@ ItemModel buildGem(GameItemDesign d, FacetLook look) {
     };
     final n = cut.angles.length;
     final half = math.pi / n;
-    Loop loopAt(double s, bool off) =>
-        polar([for (final a in cut.angles) a + (off ? half : 0)], (t) => cut.r(t) * s * rr);
+    Loop loopAt(double s, bool off) => polar([
+      for (final a in cut.angles) a + (off ? half : 0),
+    ], (t) => cut.r(t) * s * rr);
     final rings = [
       for (final (s, z, off) in cut.rings)
         Ring(s == 0 ? apex(n) : loopAt(s, off), z * rr),
     ];
     gemF.transform = (q) => Vector3(q.x, q.z + lift, -q.y);
     final girdleTop = cut.girdleHi * rr, girdleLo = cut.girdleLo * rr;
-    sweep(gemF, rings, (seg, k) {
-      final z = (rings[seg].z + rings[seg + 1].z) / 2;
-      final crown = z > girdleTop;
-      final t = seg == rings.length - 2 && cut.rings.last.$1 == 0 && cutId != 'cabochon'
-          ? KAtlas.gemTable
-          : crown
-          ? ((k + seg).isEven ? KAtlas.gemLight : KAtlas.gemMid)
-          : z < girdleLo
-          ? ((k + seg).isEven ? KAtlas.gemMid : KAtlas.gemDark)
-          : KAtlas.gemMid;
-      return flat(t);
-    }, split: cutId != 'cabochon', lamp: glow);
+    sweep(
+      gemF,
+      rings,
+      (seg, k) {
+        final z = (rings[seg].z + rings[seg + 1].z) / 2;
+        final crown = z > girdleTop;
+        final t =
+            seg == rings.length - 2 &&
+                cut.rings.last.$1 == 0 &&
+                cutId != 'cabochon'
+            ? KAtlas.gemTable
+            : crown
+            ? ((k + seg).isEven ? KAtlas.gemLight : KAtlas.gemMid)
+            : z < girdleLo
+            ? ((k + seg).isEven ? KAtlas.gemMid : KAtlas.gemDark)
+            : KAtlas.gemMid;
+        return flat(t);
+      },
+      split: cutId != 'cabochon',
+      lamp: glow,
+    );
     volume = gemF.volume;
     final xs = [for (final a in cut.angles) cut.r(a) * math.cos(a)];
     sizeMm = (xs.reduce(math.max) - xs.reduce(math.min)) * rr * 1000;
@@ -172,10 +223,15 @@ ItemModel buildGem(GameItemDesign d, FacetLook look) {
       final core = parts.of('core', Surf.solid);
       final zc = cut.top * rr / 2;
       core.transform = (q) => Vector3(q.x, q.z + lift, -q.y);
-      sweep(core, [
-        for (final ring in rings)
-          Ring(scaled(ring.pts, 0.42), zc + (ring.z - zc) * 0.42),
-      ], (_, _) => flat(KAtlas.gemCore), lamp: true);
+      sweep(
+        core,
+        [
+          for (final ring in rings)
+            Ring(scaled(ring.pts, 0.42), zc + (ring.z - zc) * 0.42),
+        ],
+        (_, _) => flat(KAtlas.gemCore),
+        lamp: true,
+      );
     }
     if (setting == 'prong') _prongs(parts, cut, rr, lift, gp);
     if (setting == 'bezel') _bezel(parts, cut, rr, lift, gp, loopAt);
@@ -199,11 +255,14 @@ ItemModel buildGem(GameItemDesign d, FacetLook look) {
       'cut': cutId,
       'carats': (carats * 100).round() / 100,
       'sizeMm': (sizeMm * 10).round() / 10,
-      'color': '#${(ItemKit.channel('gem')!.valueIn(d) & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}',
+      'color':
+          '#${(ItemKit.channel('gem')!.valueIn(d) & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}',
       'clarity': clarity,
       'glow': glow,
       'setting': setting,
-      'settingMetal': setting == 'none' ? null : ItemKit.slot('setFinish')!.valueIn(d),
+      'settingMetal': setting == 'none'
+          ? null
+          : ItemKit.slot('setFinish')!.valueIn(d),
     },
   );
   return assemble(
@@ -214,9 +273,14 @@ ItemModel buildGem(GameItemDesign d, FacetLook look) {
     info: info,
     shots: () {
       // (From higher up than other items: a cut shows by its outline.)
-      final s = shotsOf(lo, hi, lo, hi,
-          detail: (Vector3(0, hold, 0), rr * 3.4),
-          end: (Vector3(0, top, 0), rr * 3));
+      final s = shotsOf(
+        lo,
+        hi,
+        lo,
+        hi,
+        detail: (Vector3(0, hold, 0), rr * 3.4),
+        end: (Vector3(0, top, 0), rr * 3),
+      );
       final mid = (lo + hi) / 2;
       final big = math.max(hi.y - lo.y, math.max(hi.x - lo.x, hi.z - lo.z));
       s['item'] = ItemShot(mid, big * 1.2, -0.62, 0.5);
@@ -258,12 +322,24 @@ void _prongs(Parts parts, Cut cut, double rr, double lift, double gp) {
       p(rg * 0.95, lift + cut.crownZ(0.95) * rr + pr + gp * 1.5),
       p(rg * 0.86, lift + cut.crownZ(0.86) * rr + pr + gp * 1.5),
     ];
-    f.tube(path, pr * 2, flat(KAtlas.setMetal), sides: 4, plane: Vector3(-dy, dx, 0));
+    f.tube(
+      path,
+      pr * 2,
+      flat(KAtlas.setMetal),
+      sides: 4,
+      plane: Vector3(-dy, dx, 0),
+    );
   }
 }
 
-void _bezel(Parts parts, Cut cut, double rr, double lift, double gp,
-    Loop Function(double, bool) loopAt) {
+void _bezel(
+  Parts parts,
+  Cut cut,
+  double rr,
+  double lift,
+  double gp,
+  Loop Function(double, bool) loopAt,
+) {
   final f = parts.of('setting', Surf.solid);
   f.transform = (q) => Vector3(q.x, q.z, -q.y);
   final n = cut.angles.length;
@@ -300,34 +376,52 @@ void _bezel(Parts parts, Cut cut, double rr, double lift, double gp,
   // (Drop a repeated ring where the pavilion list already ends at the floor.)
   final clean = <Ring>[];
   for (final r in rings) {
-    if (clean.isNotEmpty && (clean.last.z - r.z).abs() < 1e-9 &&
+    if (clean.isNotEmpty &&
+        (clean.last.z - r.z).abs() < 1e-9 &&
         (clean.last.size - r.size).abs() < 1e-9) {
       continue;
     }
     clean.add(r);
   }
-  sweep(f, clean, (seg, _) => flat(seg.isEven ? KAtlas.setMetal : KAtlas.setDark));
+  sweep(
+    f,
+    clean,
+    (seg, _) => flat(seg.isEven ? KAtlas.setMetal : KAtlas.setDark),
+  );
 }
 
 /// A raw crystal cluster on a rock: returns (hold height, top, volume).
-(double, double, double) _cluster(Parts parts, Facets gemF, double rr, bool glow) {
+(double, double, double) _cluster(
+  Parts parts,
+  Facets gemF,
+  double rr,
+  bool glow,
+) {
   final rock = parts.of('rock', Surf.solid);
   rock.transform = (q) => Vector3(q.x, q.z, -q.y);
   final a = evenAngles(10);
   final lump = [for (var k = 0; k < 10; k++) 1 + 0.15 * math.sin(k * 2.7 + 1)];
   Loop l(double s) => [
     for (final (k, t) in a.indexed)
-      (math.cos(t) * s * 1.1 * rr * lump[k], math.sin(t) * s * 1.1 * rr * lump[k]),
+      (
+        math.cos(t) * s * 1.1 * rr * lump[k],
+        math.sin(t) * s * 1.1 * rr * lump[k],
+      ),
   ];
   final zt = 0.38 * rr;
-  sweep(rock, [
-    Ring(apex(10), 0),
-    Ring(l(0.95), 0),
-    Ring(l(1), 0.12 * rr),
-    Ring(l(0.9), 0.3 * rr),
-    Ring(l(0.8), zt),
-    Ring(apex(10), zt),
-  ], (seg, k) => flat((seg + k).isEven ? KAtlas.rock : KAtlas.rockDark), split: true);
+  sweep(
+    rock,
+    [
+      Ring(apex(10), 0),
+      Ring(l(0.95), 0),
+      Ring(l(1), 0.12 * rr),
+      Ring(l(0.9), 0.3 * rr),
+      Ring(l(0.8), zt),
+      Ring(apex(10), zt),
+    ],
+    (seg, k) => flat((seg + k).isEven ? KAtlas.rock : KAtlas.rockDark),
+    split: true,
+  );
   gemF.transform = (q) => Vector3(q.x, q.z, -q.y);
   final crystals = <(double, double, double, double, double, double)>[
     (0, 0, 0.26, 1.9, 0, 0),
@@ -335,23 +429,39 @@ void _bezel(Parts parts, Cut cut, double rr, double lift, double gp,
       () {
         final t = _deg(deg);
         final h = [1.25, 0.9, 1.1, 0.8, 1.0][i];
-        return (math.cos(t) * 0.47, math.sin(t) * 0.47, 0.15, h, math.cos(t) * 0.32,
-            math.sin(t) * 0.32);
+        return (
+          math.cos(t) * 0.47,
+          math.sin(t) * 0.47,
+          0.15,
+          h,
+          math.cos(t) * 0.32,
+          math.sin(t) * 0.32,
+        );
       }(),
   ];
   var top = 0.0;
   for (final (x, y, rc, h, tx, ty) in crystals) {
     final hex = evenAngles(6, phase: x * 3 + y);
-    Loop at(double s, double z) =>
-        polar(hex, (_) => rc * rr * s).map((p) => (p.$1 + (x + tx * z) * rr, p.$2 + (y + ty * z) * rr)).toList();
-    sweep(gemF, [
-      Ring(at(0, 0), zt),
-      Ring(at(1, 0), zt),
-      Ring(at(1, h * 0.75), zt + h * 0.75 * rr),
-      Ring(at(0, h), zt + h * rr),
-    ], (seg, k) => flat(seg == 2
-        ? KAtlas.gemLight
-        : (k.isEven ? KAtlas.gemMid : KAtlas.gemDark)), split: true, lamp: glow);
+    Loop at(double s, double z) => polar(
+      hex,
+      (_) => rc * rr * s,
+    ).map((p) => (p.$1 + (x + tx * z) * rr, p.$2 + (y + ty * z) * rr)).toList();
+    sweep(
+      gemF,
+      [
+        Ring(at(0, 0), zt),
+        Ring(at(1, 0), zt),
+        Ring(at(1, h * 0.75), zt + h * 0.75 * rr),
+        Ring(at(0, h), zt + h * rr),
+      ],
+      (seg, k) => flat(
+        seg == 2
+            ? KAtlas.gemLight
+            : (k.isEven ? KAtlas.gemMid : KAtlas.gemDark),
+      ),
+      split: true,
+      lamp: glow,
+    );
     top = math.max(top, zt + h * rr);
   }
   return (zt + 0.6 * rr, top, gemF.volume);

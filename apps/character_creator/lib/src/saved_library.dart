@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 
 import 'package:app_shell/app_shell.dart';
@@ -12,6 +13,51 @@ String newSaveId() =>
 
 final _rng = Random();
 final _idShape = RegExp(r'^[a-z0-9]{1,40}$');
+
+/// The design in a file's [bytes], [read] by the creator's own reader
+/// (null: something else, or broken).
+T? readDesign<T extends Object>(
+  List<int> bytes,
+  T? Function(List<int> bytes) read,
+) {
+  try {
+    return read(bytes);
+  } on Object {
+    return null; // (Broken anywhere inside.)
+  }
+}
+
+/// The design in a saved file's [bytes], for a kind that reads past a wrong
+/// value: one with nothing of a design in it throws, so that a broken file
+/// says so instead of opening as a blank one over what is being made.
+Object? designJson(List<int> bytes) {
+  final j = jsonDecode(utf8.decode(bytes));
+  if (j is Map && j['parts'] is! Map && j['colors'] is! Map) {
+    throw const FormatException('Nothing of a design in it');
+  }
+  return j;
+}
+
+/// Which save a design is (null: none yet). One is shared by every step
+/// of a design's making, so saving it names them all.
+class SaveSlot {
+  SaveSlot([this.id]);
+  String? id;
+}
+
+/// What keeps the design being made: undo and redo keep each step's
+/// [slot] with it, so stepping back past a load (or Randomise
+/// everything) is that earlier save again, never the later one.
+mixin SaveSlots {
+  SaveSlot slot = SaveSlot();
+
+  /// The id of the save the design was loaded from (or last saved as).
+  String? get savedId => slot.id;
+  set savedId(String? id) => slot.id = id;
+
+  /// The design is another thing from now on: save [id], or a new one.
+  void startSlot([String? id]) => slot = SaveSlot(id);
+}
 
 /// Things of one kind saved on this device, newest first, with a picture
 /// each. Every save has its own id (kept in the file beside the design):
@@ -43,18 +89,44 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
   /// [d]'s id if it is one of [items] (picked from the saves), else null.
   String? savedIdOf(T d) => items.any((x) => identical(x, d)) ? idOf(d) : null;
 
+  /// What the file holds that can't be read (a broken entry, one from a
+  /// later version): kept in it as it is, never dropped.
+  final _unread = <Object?>[];
+  Future<void>? _loading;
+
   int _indexOf(String id) => items.indexWhere((x) => idOf(x) == id);
 
   String _thumbFile(String id) => 'thumb_${thumbKind}_id_$id.png';
 
-  Future<void> load() async {
+  T? _decode(Object? json) {
+    try {
+      return decode(json);
+    } on Object {
+      return null; // (Broken inside: kept in the file, not shown.)
+    }
+  }
+
+  /// Reads the file.
+  Future<void> load() => _loading = _load();
+
+  /// The file read before it is written again: a save made first would
+  /// put the list back without what is in it.
+  Future<void> _read() async {
+    if (!loaded) await (_loading ?? load());
+  }
+
+  Future<void> _load() async {
     final j = await storage.readJson(file);
     items.clear();
+    _unread.clear();
     final fresh = <T>[];
     if (j is Map && j[listKey] is List) {
       for (final e in j[listKey] as List) {
-        final d = decode(e);
-        if (d == null) continue;
+        final d = _decode(e);
+        if (d == null) {
+          _unread.add(e);
+          continue;
+        }
         final id = e is Map ? e['id'] : null;
         if (id is String && _idShape.hasMatch(id) && _indexOf(id) < 0) {
           _ids[d] = id;
@@ -73,8 +145,8 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
       await storage.writeBytes(_thumbFile(idOf(d)), bytes);
       await storage.delete(old);
     }
-    if (fresh.isNotEmpty) await _write();
     loaded = true;
+    if (fresh.isNotEmpty) await _write();
     notifyListeners();
   }
 
@@ -82,6 +154,7 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
     'version': 1,
     listKey: [
       for (final d in items) {...encode(d), 'id': idOf(d)},
+      ..._unread,
     ],
   });
 
@@ -90,6 +163,7 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
   /// replaced; with no id, or one not saved yet, it is a new save.
   /// Returns the id it is saved under.
   Future<String> save(T d, {String? id, List<int>? thumb}) async {
+    if (!loaded) await _read();
     // (A copy of its own, so no two saves are ever one object.)
     final kept = decode(encode(d)) ?? d;
     final key = id != null && _idShape.hasMatch(id) ? id : newSaveId();
@@ -118,6 +192,7 @@ abstract class SavedLibrary<T extends Object> extends ChangeNotifier {
 
   /// Deletes [d] (one of [items]) and its picture.
   Future<void> delete(T d) async {
+    if (!loaded) await _read();
     final id = idOf(d);
     items.removeWhere((x) => idOf(x) == id);
     notifyListeners();

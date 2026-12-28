@@ -12,16 +12,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'move_fit_common.dart' show moveFitSpread;
 
 /// Who, the move, and how deep (mm) one leg may be in the other: what
-/// the move itself has.
+/// the move itself has (knees that brush each other, the round knees
+/// thicker than the flat ones they were first measured on).
 const _legs = {
   'tallest': {
     'fila': 92,
-    'riverKnees': 55,
+    'riverKnees': 65,
     'mixWings': 68,
     'breakPop': 52,
     'energyFire': 2,
   },
-  'shortest': {'clubCall': 45, 'fieldKnees': 34},
+  'shortest': {'clubCall': 45, 'fieldKnees': 35},
   'juno': {'riverSweep': 20, 'energyFire': 2, 'breakPop': 2},
   'belly': {'riverSweep': 2, 'energyFire': 2, 'breakPop': 2},
 };

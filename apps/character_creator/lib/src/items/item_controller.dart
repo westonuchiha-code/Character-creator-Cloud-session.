@@ -8,13 +8,13 @@ import '../saved_library.dart';
 /// The item being made, with undo and redo. Every change is checked
 /// ([ItemKit.validate]) and repaired; one that still cannot be built is
 /// refused (the reason goes to [problem]).
-class ItemController extends ChangeNotifier {
+class ItemController extends ChangeNotifier with SaveSlots {
   ItemController([GameItemDesign? start])
     : _design = ItemKit.repair(start ?? ItemKit.start);
 
   GameItemDesign _design;
-  final _undo = <GameItemDesign>[];
-  final _redo = <GameItemDesign>[];
+  final _undo = <(GameItemDesign, SaveSlot)>[];
+  final _redo = <(GameItemDesign, SaveSlot)>[];
   String? _group;
   DateTime _groupAt = DateTime(0);
 
@@ -57,13 +57,18 @@ class ItemController extends ChangeNotifier {
       return false;
     }
     problem = null;
+    if (sameItem(d, _design)) {
+      preview = null;
+      notifyListeners();
+      return true;
+    }
     final now = DateTime.now();
     final merge =
         group != null &&
         group == _group &&
         now.difference(_groupAt) < const Duration(milliseconds: 900);
     if (!merge) {
-      _undo.add(_design);
+      _undo.add((_design, slot));
       if (_undo.length > history) _undo.removeAt(0);
     }
     _group = group;
@@ -86,10 +91,15 @@ class ItemController extends ChangeNotifier {
     notifyListeners();
   }
 
-  void _step(List<GameItemDesign> from, List<GameItemDesign> to) {
+  void _step(
+    List<(GameItemDesign, SaveSlot)> from,
+    List<(GameItemDesign, SaveSlot)> to,
+  ) {
     if (from.isEmpty) return;
-    to.add(_design);
-    _design = from.removeLast();
+    to.add((_design, slot));
+    final (d, s) = from.removeLast();
+    _design = d;
+    slot = s;
     _group = null;
     preview = null;
     notifyListeners();
@@ -107,7 +117,16 @@ class ItemController extends ChangeNotifier {
   int _seed = DateTime.now().microsecondsSinceEpoch & 0xFFFFF;
 
   /// Randomises [area] (a slot area, or null: everything).
-  void randomise(String? area) => set(ItemKit.shuffle(_design, area, ++_seed));
+  ///
+  /// (A page with few choices often lands on the ones it has: tried again,
+  /// so a shuffle is always seen.)
+  void randomise(String? area) {
+    var d = _design;
+    for (var tries = 0; tries < 8 && sameItem(d, _design); tries++) {
+      d = ItemKit.shuffle(_design, area, ++_seed);
+    }
+    set(d);
+  }
 }
 
 bool sameItem(GameItemDesign a, GameItemDesign b) =>
@@ -144,7 +163,7 @@ List<int> itemBytes(GameItemDesign d) =>
     utf8.encode(const JsonEncoder.withIndent(' ').convert(d.toJson()));
 
 GameItemDesign itemFromBytes(List<int> bytes) =>
-    ItemKit.repair(GameItemDesign.fromJson(jsonDecode(utf8.decode(bytes))));
+    ItemKit.repair(GameItemDesign.fromJson(designJson(bytes)));
 
 bool isItemBytes(List<int> bytes) {
   try {

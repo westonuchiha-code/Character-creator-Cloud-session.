@@ -331,9 +331,13 @@ void main() {
       await tester.pump();
       expect(home.sub, categories[2].subs[1]);
       expect(find.text(second), findsWidgets);
-      expect(home.look, FacetLook.ps1);
+      // (Clean is the one it starts in.)
+      expect(home.look, FacetLook.clean);
       // (Select is the screenshot now: the looks are the menu's.)
       home.handlePad(PadButton.select);
+      await tester.pump();
+      expect(home.look, FacetLook.clean);
+      home.toggleLook();
       await tester.pump();
       expect(home.look, FacetLook.ps1);
       home.toggleLook();

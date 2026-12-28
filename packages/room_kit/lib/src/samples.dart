@@ -4,24 +4,40 @@
 /// written out by test/samples_test.dart.)
 library;
 
+import 'battle_places.dart';
+import 'beach_snow_samples.dart';
 import 'design.dart';
 import 'forest_sample.dart';
 import 'industrial_sample.dart';
+import 'junkyard_sample.dart';
 import 'outdoor_sample.dart';
 import 'pond_sample.dart';
 import 'road_sample.dart';
 import 'town_edge_sample.dart';
 import 'track_sample.dart';
 import 'rules.dart';
+import 'jrpg_rooms.dart';
 import 'showcase_rooms.dart';
 
+export 'battle_places.dart'
+    show
+        battlePlaces,
+        battlePlaceHugeClear,
+        battlePlacesMissed,
+        desertRoadBattle,
+        greatHallBattle,
+        townStreetBattle;
 export 'forest_sample.dart' show forestSample;
 export 'industrial_sample.dart' show industrialSample;
+export 'junkyard_sample.dart'
+    show junkyardSample, junkyardSampleMissed, junkyardWreckSpots;
 export 'outdoor_sample.dart' show meadowHollowSample;
 export 'pond_sample.dart' show boatPondSample;
+export 'beach_snow_samples.dart' show beachTownSample, snowTownSample;
 export 'town_edge_sample.dart' show townEdgeSample;
 export 'road_sample.dart' show interchangeSample, roadSample, townStreetsSample;
 export 'track_sample.dart' show trackSample, sampleCircuit;
+export 'jrpg_rooms.dart';
 export 'showcase_rooms.dart';
 
 /// Places each of [items] (type, x, z, turn, state) in turn: a sample
@@ -768,13 +784,18 @@ List<RoomDesign> get roomSamples => [
   boatPondSample,
   meadowHollowSample,
   townEdgeSample,
+  beachTownSample,
+  snowTownSample,
   trackSample,
   roadSample,
   interchangeSample,
   townStreetsSample,
   forestSample,
   industrialSample,
+  junkyardSample,
+  ...battlePlaces,
   ...showcaseRooms,
+  ...jrpgRooms,
 ];
 
 /// What a new room starts as.

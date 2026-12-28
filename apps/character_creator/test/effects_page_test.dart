@@ -6,18 +6,72 @@ import 'dart:ui' as ui;
 
 import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
+import 'package:character_creator/src/backdrops/backdrop.dart';
 import 'package:character_creator/src/effects_page.dart';
 import 'package:character_creator/src/exports.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/sfx.dart';
+import 'package:character_creator/src/tyre_tracks.dart';
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:pad_input/pad_input.dart';
+import 'package:skid_kit/skid_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart' hide BlendMode, Key;
+
+/// The Effects page alone, and its stage painted at a moment.
+Future<
+  ({
+    EffectsPageState page,
+    Future<ui.Image> Function(double t) stage,
+    Future<ui.Image> Function(double t) backdrop,
+  })
+>
+_openStage(WidgetTester tester) async {
+  tester.view.physicalSize = const Size(1280, 800);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  final dir = Directory.systemTemp.createTempSync('fx_stage');
+  addTearDown(() => dir.deleteSync(recursive: true));
+  final services = (await tester.runAsync(
+    () => ShellServices.create(appConfig, root: dir),
+  ))!;
+  await tester.pumpWidget(
+    ShellApp(
+      services: services,
+      home: (_) => const Scaffold(body: EffectsPage()),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 50));
+  final page = tester.state<EffectsPageState>(find.byType(EffectsPage));
+  const size = Size(192, 192);
+  Future<ui.Image> picture(void Function(Canvas) draw) async {
+    final rec = ui.PictureRecorder();
+    draw(Canvas(rec));
+    return (await tester.runAsync(
+      () => rec.endRecording().toImage(size.width ~/ 1, size.height ~/ 1),
+    ))!;
+  }
+
+  return (
+    page: page,
+    stage: (double t) async {
+      page.freezeAt(t);
+      await tester.pump();
+      final paint = tester.widget<CustomPaint>(
+        find.byKey(const Key('fxStage')),
+      );
+      return picture((c) => paint.painter!.paint(c, size));
+    },
+    // (It drifts: the same moment is asked of both.)
+    backdrop: (double t) => picture(
+      (c) => paintBackdrop(c, size, savedBackdrop(services.settings), t: t),
+    ),
+  );
+}
 
 void main() {
   testWidgets('Effects: from the Start menu, listed, played, exported', (
@@ -309,6 +363,258 @@ void main() {
     await press(PadButton.east);
     await tester.pump(const Duration(milliseconds: 200));
     expect(find.byType(EffectsPage), findsNothing);
+  });
+
+  testWidgets('Effects: a one-shot that has played is gone, not hanging', (
+    tester,
+  ) async {
+    final (:page, :stage, :backdrop) = await _openStage(tester);
+    Future<List<int>> bytes(ui.Image i) async =>
+        (await tester.runAsync(() => i.toByteData()))!.buffer.asUint8List();
+    for (final (name, stays) in [
+      ('roar_ring', false),
+      ('vape_holy_small', false),
+      ('skid_mark', true),
+    ]) {
+      page.pick(name);
+      for (var i = 0; i < 40 && !page.loaded; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
+      }
+      expect(page.loaded, isTrue, reason: name);
+      final fx = page.selected.fx!;
+      final secs = fx.frames / fx.fps;
+      for (final (t, there) in [(secs * 0.5, true), (secs + 0.4, stays)]) {
+        final empty = await bytes(await backdrop(t));
+        expect(
+          await bytes(await stage(t)),
+          there ? isNot(empty) : empty,
+          reason: '$name at $t',
+        );
+      }
+    }
+  });
+
+  test('Blood: every bloody effect in every colour, and the spatter '
+      'textures written with them', () {
+    final blood = effectItems().where((i) => i.group == 'Blood').toList();
+    expect(blood.map((i) => i.name), [for (final fx in bloodEffects) fx.name]);
+    expect(effectGroups, contains('Blood'));
+    final files = spatterFilesJob(null);
+    expect(files.keys, contains(spatterDataFile));
+    for (final s in spatterLibrary) {
+      expect(files.keys, contains(spatterFile(s)), reason: s.id);
+      expect(
+        files.keys,
+        contains(spatterFile(s, colour: bloodGreen)),
+        reason: s.id,
+      );
+    }
+    // (Small: the whole set of pictures under 2 MB.)
+    expect(
+      files.values.fold<int>(0, (n, f) => n + f.length),
+      lessThan(2 * 1024 * 1024),
+    );
+  });
+
+  testWidgets('Paint: every splatter is in its tab, shown in the colour '
+      'picked, and exported with the whole set', (tester) async {
+    final it = await _openStage(tester);
+    final page = it.page;
+    final paint = page.items.where((i) => i.group == 'Paint').toList();
+    expect(paint.map((i) => i.name), [
+      for (final s in paintLibrary) s.id,
+      for (final t in treadPatterns) 'tyre_track_${t.id}',
+    ]);
+    page.pick('paint_burst_splat');
+    final seen = <int>{};
+    for (var c = 0; c < 2; c++) {
+      for (var i = 0; i < 40 && !page.loaded; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 20)),
+        );
+        await tester.pump();
+      }
+      expect(page.loaded, isTrue);
+      final img = await it.stage(0.5);
+      final px = (await tester.runAsync(
+        () => img.toByteData(format: ui.ImageByteFormat.rawRgba),
+      ))!;
+      // (The middle of the splat: that colour of paint, and it stays up.)
+      final o = (96 * 192 + 96) * 4;
+      final got = px.getUint32(o) >>> 8;
+      final want = paintColours[page.tintAt];
+      expect([want.body, want.light, want.shade, want.shine], contains(got));
+      seen.add(got);
+      page.setTint(1);
+      await tester.pump();
+    }
+    expect(seen, hasLength(2));
+    final dir = Directory.systemTemp.createTempSync('fx_paint');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final n = await tester.runAsync(() => page.exportPaintTextures(into: dir));
+    expect(n, paintLibrary.length);
+    final data = jsonDecode(
+      File('${dir.path}/$paintFolder/$paintDataFile').readAsStringSync(),
+    ) as Map;
+    for (final s in (data['splatters'] as List).cast<Map>()) {
+      final files = s['files'] as Map;
+      for (final name in [
+        files['tint'],
+        for (final c in files.values.whereType<Map>()) ...c.values,
+      ]) {
+        final f = File('${dir.path}/$paintFolder/$name');
+        expect(f.existsSync(), isTrue, reason: '$name');
+      }
+    }
+  });
+
+  testWidgets('Mud: every splatter is in its tab, in the four muds, and '
+      'exported', (tester) async {
+    final page = (await _openStage(tester)).page;
+    expect(page.items.where((i) => i.group == 'Mud').map((i) => i.name), [
+      for (final s in mudLibrary) s.id,
+    ]);
+    page.pick('mud_burst_splat');
+    expect(page.selected.tints.keys, [for (final c in mudColours) c.name]);
+    final dir = Directory.systemTemp.createTempSync('fx_mud');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final n = await tester.runAsync(() => page.exportMudTextures(into: dir));
+    expect(n, mudLibrary.length);
+    final data = jsonDecode(
+      File('${dir.path}/$mudFolder/$mudDataFile').readAsStringSync(),
+    ) as Map;
+    expect(data['format'], 'mud-splatter/1');
+    var files = 1;
+    for (final s in (data['splatters'] as List).cast<Map>()) {
+      for (final f in (s['files'] as Map).values) {
+        for (final name in f is Map ? f.values : [f]) {
+          files++;
+          expect(File('${dir.path}/$mudFolder/$name').existsSync(), isTrue);
+        }
+      }
+    }
+    expect(Directory('${dir.path}/$mudFolder').listSync(), hasLength(files));
+  });
+
+  testWidgets('Tyre tracks: every tread in mud, paint and snow, exported '
+      'and read back', (tester) async {
+    final page = (await _openStage(tester)).page;
+    page.pick('tyre_track_mudLug');
+    expect(page.selected.tints.keys, [
+      'mud',
+      'mud_black',
+      'mud_red',
+      'mud_grey',
+      for (final c in paintColours) c.name,
+      'snow',
+      'slush',
+    ]);
+    final dir = Directory.systemTemp.createTempSync('fx_tracks');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final n = await tester.runAsync(() => page.exportTyreTracks(into: dir));
+    expect(n, treadPatterns.length);
+    final root = Directory('${dir.path}/$tyreTracksFolder');
+    final data = jsonDecode(
+      File('${root.path}/$tyreTracksFile').readAsStringSync(),
+    ) as Map;
+    expect(data['format'], 'tyre-tracks/1');
+    expect((data['rects'] as Map).keys, [for (final t in treadPatterns) t.id]);
+    int hex(Object? v) => int.parse((v! as String).substring(1), radix: 16);
+    for (final c in trackColours) {
+      final e = (data['colours'] as Map)[c.name] as Map;
+      final files = e['files'] as Map;
+      for (final kind in ['fresh', 'dried']) {
+        final px = await tester.runAsync(() async {
+          final img = await decodeImageFromList(
+            File('${root.path}/${files[kind]}').readAsBytesSync(),
+          );
+          expect([img.width, img.height], data['size']);
+          return img.toByteData(format: ui.ImageByteFormat.rawRgba);
+        });
+        final tones = {for (final v in (e[kind] as Map).values) hex(v)};
+        // (Each tread's fresh print is there, in this colour alone.)
+        for (final t in treadPatterns) {
+          final r =
+              (((data['rects'] as Map)[t.id] as Map)['print'] as Map)['wet']
+                  as List;
+          var on = 0;
+          for (var y = r[1] as int; y < r[1] + r[3]; y++) {
+            for (var x = r[0] as int; x < r[0] + r[2]; x++) {
+              final v = px!.getUint32((y * trackWidth + x) * 4);
+              if (v & 0xFF == 0) continue;
+              on++;
+              if (!tones.contains(v >>> 8)) fail('${files[kind]} $x,$y');
+            }
+          }
+          expect(on, greaterThan(300), reason: '${c.name} ${t.id}');
+        }
+      }
+      expect(File('${root.path}/${files['tint']}').existsSync(), isTrue);
+    }
+    // (The tracks cut in snow, by the ground under it: every set's picture
+    // is its layout's size, and holds every tread's marks.)
+    final snow = ((data['inSnow'] as Map)['sets'] as Map).cast<String, Map>();
+    expect(snow.keys, [
+      'snow',
+      'slush',
+      for (final g in [
+        'Asphalt',
+        'Concrete',
+        'Brick',
+        'Wood',
+        'Dirt',
+        'Grass',
+        'Gravel',
+        'Sand',
+        'Packed',
+      ])
+        'snow$g',
+      'ice',
+    ]);
+    for (final e in snow.entries) {
+      final (size, px) = (await tester.runAsync(() async {
+        final img = await decodeImageFromList(
+          File('${root.path}/${e.value['file']}').readAsBytesSync(),
+        );
+        final bytes = await img.toByteData(
+          format: ui.ImageByteFormat.rawStraightRgba,
+        );
+        return ([img.width, img.height], bytes!);
+      }))!;
+      expect(size, e.value['size'], reason: e.key);
+      final rects = (e.value['rects'] as Map).cast<String, Map>();
+      expect(rects.keys, [for (final t in treadPatterns) t.id]);
+      for (final marks in rects.values) {
+        for (final m in marks.values.cast<Map>()) {
+          final r = (m['middle'] as List).cast<int>();
+          var lit = 0;
+          for (var y = r[1]; y < r[1] + r[3]; y++) {
+            for (var x = r[0]; x < r[0] + r[2]; x++) {
+              if (px.getUint8((y * size[0] + x) * 4 + 3) > 0) lit++;
+            }
+          }
+          expect(lit, greaterThan(200), reason: e.key);
+        }
+      }
+    }
+    expect(
+      root.listSync(),
+      hasLength(
+        trackColours.length * 2 + TrackStuff.values.length + snow.length + 1,
+      ),
+    );
+    expect(
+      root.listSync().fold<int>(0, (n, f) => n + (f as File).lengthSync()),
+      lessThan(7 * 1024 * 1024),
+    );
+    // (Many pictures: none of them heavy by itself.)
+    for (final f in root.listSync().whereType<File>()) {
+      if (!f.path.endsWith('.png')) continue;
+      expect(f.lengthSync(), lessThan(250 * 1024), reason: f.path);
+    }
   });
 
   test('Field: the field effects, each with a voxel version; exits tint', () {

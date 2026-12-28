@@ -499,6 +499,85 @@ const _castCircle = VfxEffect(
   ],
 );
 
+/// The cast circle for round something big (a car, a boss): the ring
+/// alone, as seen from above, to be laid flat on the ground
+/// ([VfxEffect.flat]), so what stands in it hides its far side. Its
+/// sparks are [castCircleRise]. 1.4 m across; scale it to go round.
+const _castCircleFlat = VfxEffect(
+  name: 'cast_circle_flat',
+  frames: 12,
+  fps: 12,
+  loop: true,
+  billboardMetres: 1.8,
+  flat: true,
+  seed: 137,
+  emitters: [
+    Emitter(
+      shape: EmitterShape.circle,
+      radius: 0.62,
+      rate: 130,
+      lifeMin: 0.4,
+      lifeMax: 0.6,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.22)],
+      colour: [Key(0, 0x00FFFFFF), Key(0.5, 0x0CFFFFFF), Key(1, 0x00FFFFFF)],
+    ),
+    Emitter(
+      shape: EmitterShape.ring,
+      radius: 0.7,
+      rate: 1500,
+      lifeMin: 0.2,
+      lifeMax: 0.3,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.036)],
+      colour: _hot,
+      twinkle: 0.25,
+      twinkleHz: 10,
+    ),
+    Emitter(
+      shape: EmitterShape.ring,
+      radius: 0.56,
+      rate: 700,
+      lifeMin: 0.2,
+      lifeMax: 0.3,
+      sprite: SpriteShape.dot,
+      size: [Key(0, 0.02)],
+      colour: [Key(0, 0xC0FFFFFF), Key(1, 0x00A0A0A0)],
+    ),
+  ],
+);
+
+/// The sparks rising off a cast circle's ring: a few, over one short
+/// stretch of it. Stand several round [castCircleFlat], upright, so each
+/// is in front of or behind what is in the circle.
+const _castCircleRise = VfxEffect(
+  name: 'cast_circle_rise',
+  frames: 12,
+  fps: 12,
+  loop: true,
+  billboardMetres: 0.9,
+  pivotY: 0.9,
+  seed: 138,
+  emitters: [
+    Emitter(
+      shape: EmitterShape.box,
+      width: 0.5,
+      rate: 5,
+      lifeMin: 0.6,
+      lifeMax: 0.9,
+      speedMin: 0.4,
+      speedMax: 0.8,
+      direction: 90,
+      spread: 6,
+      sprite: SpriteShape.star,
+      size: [Key(0, 0.03), Key(0.3, 0.08), Key(1, 0)],
+      colour: _hot,
+      twinkle: 0.5,
+      twinkleHz: 7,
+    ),
+  ],
+);
+
 /// An icy sword cut: a white-blue arc that hangs a moment, ice shards and
 /// glints thrown off it, a breath of frost. Pivot at the middle of the cut.
 const iceSlash = VfxEffect(
@@ -998,6 +1077,8 @@ const fireRing = VfxEffect(
 );
 
 final castCircle = _castCircle.withTint(magicTints['gold']!);
+final castCircleFlat = _castCircleFlat.withTint(magicTints['gold']!);
+final castCircleRise = _castCircleRise.withTint(magicTints['gold']!);
 final energySlash = _energySlash.withTint(magicTints['violet']!);
 final energyPillar = _energyPillar.withTint(0xFFE070FF);
 final spiralBeam = _spiralBeam.withTint(magicTints['teal']!);
@@ -1005,6 +1086,8 @@ final spiralBeam = _spiralBeam.withTint(magicTints['teal']!);
 /// The magic that can be recoloured with [magicTints].
 final magicTintable = {
   'cast_circle',
+  'cast_circle_flat',
+  'cast_circle_rise',
   'energy_slash',
   'energy_pillar',
   'spiral_beam',
@@ -1017,6 +1100,8 @@ final magicEffects = [
   fireStream,
   frostBolt,
   castCircle,
+  castCircleFlat,
+  castCircleRise,
   fireRing,
   iceSlash,
   energySlash,

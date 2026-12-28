@@ -16,6 +16,7 @@
 library;
 
 export 'src/book_pages.dart';
+export 'src/carried.dart' show carriedThing;
 export 'src/containers.dart'
     show ContainerSpec, Mouth, containerSpecs, containerOf, bottleCaps;
 export 'src/design.dart';
@@ -31,5 +32,6 @@ export 'src/paint.dart'
         bookTabColours,
         coverEmblemIds,
         coverPaletteSize,
+        bookFontShows,
         paintCover;
 export 'src/registry.dart';

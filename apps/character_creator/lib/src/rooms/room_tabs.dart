@@ -2,12 +2,14 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:material_ui/material_ui.dart';
+import 'package:pad_input/pad_input.dart' show PadButton;
 import 'package:room_kit/room_kit.dart';
 
 import '../rows.dart';
 import 'room_buildings.dart';
 import 'room_controller.dart';
 import 'room_stage.dart';
+import 'room_surround.dart';
 
 /// What a room page needs: the room, how to change it, what to do when
 /// an object or a door or window is picked from a grid (go and place
@@ -29,21 +31,36 @@ class RoomCtx {
     this.onShape,
     this.onSculpt,
     this.onSpots,
+    this.onPlace,
     this.onBattleView,
     this.onBattleCameraHere,
     this.ask,
     this.items = const [],
-    this.rooms = const [],
+    this.cars = const [],
+    List<String> rooms = const [],
+    List<String> Function()? roomsOf,
     ValueChanged<Map<String, Object?>>? onHoldItem,
+    ValueChanged<Map<String, Object?>>? onHoldCar,
   }) : onHoldOpening = onHoldOpening ?? ((_) {}),
-       onHoldItem = onHoldItem ?? ((_) {});
+       onHoldItem = onHoldItem ?? ((_) {}),
+       _roomsOf = roomsOf ?? (() => rooms),
+       onHoldCar = onHoldCar ?? ((_) {});
+
+  /// By touch: Place's controller buttons, as rows to tap (null: there
+  /// are buttons or keys for them).
+  final void Function(PadButton b)? onPlace;
+
+  /// The Car Creator's cars to stand as wrecks (saved, then ready-made).
+  final List<SavedRoomItem> cars;
+  final ValueChanged<Map<String, Object?>> onHoldCar;
   final RoomController controller;
   final ValueChanged<String> onHold;
   final List<SavedRoomItem> items;
 
   /// The rooms a building's door can lead to (saved and ready-made
-  /// rooms' names).
-  final List<String> rooms;
+  /// rooms' names): made only for the pages that list them.
+  List<String> get rooms => _roomsOf();
+  final List<String> Function() _roomsOf;
   final ValueChanged<Map<String, Object?>> onHoldItem;
   final ValueChanged<String> onHoldOpening;
   final bool inside;
@@ -72,8 +89,13 @@ typedef SavedRoomItem = ({
 
 /// A saved item's picture in the grid (its icon if it has none).
 class SavedItemPicture extends StatelessWidget {
-  const SavedItemPicture(this.picture, {super.key});
+  const SavedItemPicture(
+    this.picture, {
+    super.key,
+    this.icon = Icons.category_outlined,
+  });
   final Future<Uint8List?>? picture;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
@@ -81,15 +103,14 @@ class SavedItemPicture extends StatelessWidget {
     builder: (context, snap) {
       final png = snap.data;
       if (png == null) {
-        return const Center(child: Icon(Icons.category_outlined));
+        return Center(child: Icon(icon));
       }
       return Image.memory(
         png,
         fit: BoxFit.contain,
         filterQuality: FilterQuality.none,
         gaplessPlayback: true,
-        errorBuilder: (_, _, _) =>
-            const Center(child: Icon(Icons.category_outlined)),
+        errorBuilder: (_, _, _) => Center(child: Icon(icon)),
       );
     },
   );
@@ -129,6 +150,13 @@ final roomCategories = <RoomCategory>[
     Icons.location_city,
     'corner',
     buildingRows,
+  ),
+  RoomCategory(
+    'surround',
+    'Surroundings',
+    Icons.landscape_outlined,
+    'corner',
+    surroundRows,
   ),
   RoomCategory('place', 'Place', Icons.open_with, 'corner', _placeRows),
   RoomCategory('logic', 'Logic', Icons.lightbulb_outline, 'corner', _logicRows),
@@ -213,35 +241,19 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         'Indoors',
         selected: !d.outdoor,
         pick: () => ctx.controller.setKeeping(
-          // (Indoors has no outdoor ground: patches and paths go.)
-          d.copyWith(
-            outdoor: false,
-            fence: 0,
-            areas: const [],
-            paths: const [],
-            streets: const [],
-          ),
+          // (Indoors has no outdoor ground: patches, paths and streets
+          // go, and the screen says so.)
+          d.copyWith(outdoor: false, fence: 0),
           'Something would no longer fit',
         ),
       ),
       Choice(
         'Outdoors',
         selected: d.outdoor,
-        // (Outdoors has no windows and no ceiling: they go; undo brings
-        // them back.)
+        // (Outdoors has no windows and no ceiling: they go, the screen
+        // says so and undo brings them back.)
         pick: () => ctx.set(
-          d.copyWith(
-            outdoor: true,
-            fence: d.outdoor ? d.fence : 1.0,
-            openings: [
-              for (final o in d.openings)
-                if (o.kind == OpeningKind.door) o,
-            ],
-            objects: [
-              for (final o in d.objects)
-                if (roomObjectType(o.type)?.mount != RoomMount.ceiling) o,
-            ],
-          ),
+          d.copyWith(outdoor: true, fence: d.outdoor ? d.fence : 1.0),
         ),
       ),
     ], id: 'space'),
@@ -257,20 +269,10 @@ List<PageRow> _roomRows(RoomCtx ctx) {
           Choice(
             name,
             selected: d.fence == v,
-            // (No fence: its gateways and wall things go; undo brings
-            // them back.)
+            // (No fence: its gateways and wall things go, the screen says
+            // so and undo brings them back.)
             pick: () => v == 0
-                ? ctx.set(
-                    d.copyWith(
-                      fence: 0,
-                      openings: const [],
-                      objects: [
-                        for (final o in d.objects)
-                          if (roomObjectType(o.type)?.mount != RoomMount.wall)
-                            o,
-                      ],
-                    ),
-                  )
+                ? ctx.set(d.copyWith(fence: 0))
                 : ctx.controller.setKeeping(
                     d.copyWith(fence: v),
                     'Something would no longer fit',
@@ -418,13 +420,19 @@ List<PageRow> _roomRows(RoomCtx ctx) {
         'Rough rock walls (a cave)',
         id: 'rough',
         value: d.rough,
-        onChanged: (v) => ctx.set(d.copyWith(rough: v)),
+        onChanged: (v) => ctx.controller.setKeeping(
+          d.copyWith(rough: v),
+          'Something on the walls would no longer fit',
+        ),
       ),
       SwitchRow(
         'Crumbled, open to the sky (a ruin)',
         id: 'crumbled',
         value: d.crumbled,
-        onChanged: (v) => ctx.set(d.copyWith(crumbled: v)),
+        onChanged: (v) => ctx.controller.setKeeping(
+          d.copyWith(crumbled: v),
+          'Something on the walls would no longer fit',
+        ),
       ),
       // (An arch along the room: a sewer's tunnel, a cellar, a crypt.)
       if (!d.rough && !d.crumbled)
@@ -432,7 +440,10 @@ List<PageRow> _roomRows(RoomCtx ctx) {
           'Arched ceiling (a tunnel, a vault)',
           id: 'vaulted',
           value: d.vaulted,
-          onChanged: (v) => ctx.set(d.copyWith(vaulted: v)),
+          onChanged: (v) => ctx.controller.setKeeping(
+            d.copyWith(vaulted: v),
+            'Something on the walls would no longer fit',
+          ),
         ),
     ],
     HeadingRow('Floor plan'),
@@ -1149,13 +1160,14 @@ List<PageRow> _trackRows(RoomCtx ctx) {
                 : '${v > 0 ? '+' : '−'}${_metres(v.abs())}',
             onChanged: (v) => setPiece(k, p.copyWith(rise: v)),
           ),
+        // (One step under the narrowest: as before.)
         NumberRow(
           'Width at its end',
           id: 'trackPieceW:${t.id}:$k',
-          value: p.width ?? 0,
-          min: 0,
+          value: p.width ?? RoomTrack.minWidth - 0.5,
+          min: RoomTrack.minWidth - 0.5,
           max: RoomTrack.maxWidth,
-          steps: (RoomTrack.maxWidth * 2).round(),
+          steps: ((RoomTrack.maxWidth - RoomTrack.minWidth) * 2).round() + 1,
           format: (v) => v < RoomTrack.minWidth ? 'as before' : _metres(v),
           onChanged: (v) => setPiece(
             k,
@@ -1571,7 +1583,7 @@ List<PageRow> _lineRows(RoomCtx ctx, RoomStreet s) {
         icon: Icons.more_horiz,
         run: (_) {
           final (next, n) = lineStreet(ctx.d, s.id, type, gap: gap);
-          if (n > 0) c.set(next);
+          n > 0 ? c.set(next) : c.refuse('There is no room for $name along it');
         },
       ),
   ];
@@ -1595,7 +1607,10 @@ List<PageRow> fenceRows(RoomCtx ctx, {String? street, String? building}) {
     } else if (i >= 0) {
       runs[i] = n;
     } else {
-      if (runs.length >= maxFenceRuns) return;
+      if (runs.length >= maxFenceRuns) {
+        ctx.controller.refuse('The area has all the fences it can');
+        return;
+      }
       runs.add(n);
     }
     ctx.controller.set(d.copyWith(fenceRuns: runs));
@@ -1681,7 +1696,10 @@ List<PageRow> closureRows(RoomCtx ctx, String street) {
     } else if (i >= 0) {
       all[i] = n;
     } else {
-      if (all.length >= maxClosures) return;
+      if (all.length >= maxClosures) {
+        ctx.controller.refuse('The area has all the closed roads it can');
+        return;
+      }
       all.add(n);
     }
     ctx.controller.set(d.copyWith(closures: all));
@@ -2526,6 +2544,29 @@ List<PageRow> _objectRows(RoomCtx ctx) {
         gridTitle: 'ITEMS',
         tile: 0.8,
       ),
+    // (The Car Creator's cars as scenery: picked, one is in hand in
+    // Place, every part of it wrecked.)
+    if (ctx.cars.isNotEmpty)
+      ChoiceRow(
+        'Wrecked cars',
+        [
+          for (final i in ctx.cars)
+            Choice(
+              i.name,
+              selected: false,
+              pick: () => ctx.onHoldCar(i.item),
+              picture: () => SavedItemPicture(
+                i.picture,
+                icon: Icons.directions_car_outlined,
+              ),
+            ),
+        ],
+        id: 'wrecks',
+        kind: ChoiceKind.add,
+        none: 'Pick a car',
+        gridTitle: 'WRECKED CARS',
+        tile: 0.8,
+      ),
     NoteRow(
       '${d.objects.length} of ${d.objectCap} objects in the room'
       '${d.objectCap > RoomDesign.maxObjects ? ' (a big space holds more)' : ''}',
@@ -2541,7 +2582,10 @@ List<PageRow> _placeRows(RoomCtx ctx) {
   final w = c.heldOpening, here = c.openingHere;
   final wCheck = c.openingCheck;
   String name(PlacedObject o) =>
-      roomItemDesign(o.item)?.name ?? roomObjectType(o.type)?.label ?? o.type;
+      roomItemDesign(o.item)?.name ??
+      (o.car?['name'] is String ? 'Wrecked ${o.car!['name']}' : null) ??
+      roomObjectType(o.type)?.label ??
+      o.type;
   final d = c.design;
   return [
     if (d.decks.isNotEmpty)
@@ -2568,7 +2612,54 @@ List<PageRow> _placeRows(RoomCtx ctx) {
     if (check != null && check.on != null)
       NoteRow('Goes on: ${name(c.design.object(check.on!)!)}'),
     if (check != null && !check.fits) NoteRow(check.problem!, warn: true),
+    ..._placeTouchRows(ctx),
     ?_colourRow(ctx),
+  ];
+}
+
+/// Place by touch: a tap on the floor moves what is in hand (or points at
+/// what stands there), and these do what the controller's buttons do.
+List<PageRow> _placeTouchRows(RoomCtx ctx) {
+  final press = ctx.onPlace;
+  if (press == null) return const [];
+  final c = ctx.controller;
+  final holding = c.held != null || c.heldOpening != null;
+  final here = c.under != null || c.openingHere != null;
+  final fits =
+      (c.check?.fits ?? true) && (c.openingCheck == null || c.shownFits);
+  // (A door or window turns only if it has hinges.)
+  final opening = c.heldOpening ?? (c.under == null ? c.openingHere : null);
+  final turns = opening?.hinged ?? true;
+  ActionRow row(
+    String label,
+    IconData icon,
+    PadButton b, {
+    bool enabled = true,
+  }) => ActionRow(
+    label,
+    id: 'place:$label',
+    icon: icon,
+    enabled: enabled,
+    run: (_) => press(b),
+  );
+  return [
+    NoteRow(
+      holding
+          ? 'Tap the floor to move it there. Red: it does not fit there.'
+          : here
+          ? 'Tap the floor to point at something else.'
+          : 'Tap something in the room to pick it, or choose a new thing on '
+                'the Objects or Openings page.',
+    ),
+    if (holding) ...[
+      row('Put down', Icons.check, PadButton.south, enabled: fits),
+      if (turns) row('Turn', Icons.rotate_left, PadButton.l1),
+      row('Put away', Icons.close, PadButton.east),
+    ] else if (here) ...[
+      row('Pick up', Icons.pan_tool_outlined, PadButton.south),
+      if (turns) row('Turn', Icons.rotate_left, PadButton.l1),
+      row('Copy', Icons.copy, PadButton.west),
+    ],
   ];
 }
 
@@ -2754,14 +2845,22 @@ PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
   if (tags?.looks case final more?) {
     final look = (o.state['look'] as num?)?.toInt() ?? 0;
     final now = look > 0 ? look + 1 : (o.flag('alt') ? 1 : 0);
-    final names = ['Original', tags!.swap!, ...more];
+    final sign = tags!.sign;
+    final names = [
+      '${sign?.signs.first['label'] ?? 'Original'}',
+      tags.swap!,
+      ...more,
+    ];
     return ChoiceRow(
-      'Look',
+      sign == null ? 'Look' : 'Sign',
       [
         for (final (i, n) in names.indexed)
           Choice(
             n,
             selected: i == now,
+            picture: tags.sign == null
+                ? null
+                : () => ObjectPicture(roomObjectType(o.type)!, look: i),
             pick: () => ctx.set(
               ctx.d.withObject(
                 o.withState('alt', i == 1).withState('look', i > 1 ? i - 1 : 0),
@@ -2770,7 +2869,8 @@ PageRow _swapRow(RoomCtx ctx, String id, String label, String rowId) {
           ),
       ],
       id: rowId,
-      grid: false,
+      grid: sign != null,
+      gridTitle: sign == null ? null : 'SIGNS',
     );
   }
   return SwitchRow(
@@ -3559,19 +3659,23 @@ List<PageRow> _markRows(RoomCtx ctx) {
   return [
     NoteRow(
       'Marked spots for a game: where the player starts, the exits, '
-      'where people stand and where chests go. Each is a named point in '
+      'where people stand, where chests go, a shop\'s counter, a bed and '
+      'where a vehicle is parked. Each is a named point in '
       'the room\'s .glb (start_0, exit_0...), facing its way. New spots go '
       'on the cursor\'s square.',
     ),
     for (final k in MarkKind.values)
       ActionRow(
-        'Add a ${k.label.toLowerCase()} spot',
+        'Add ${k == MarkKind.exit ? 'an' : 'a'} ${k.label.toLowerCase()} spot',
         id: 'addMark_${k.name}',
         icon: switch (k) {
           MarkKind.start => Icons.flag_outlined,
           MarkKind.exit => Icons.logout,
           MarkKind.npc => Icons.person_outline,
           MarkKind.chest => Icons.inventory_2_outlined,
+          MarkKind.shop => Icons.storefront_outlined,
+          MarkKind.bed => Icons.bed_outlined,
+          MarkKind.vehicle => Icons.directions_car_outlined,
         },
         run: (_) => c.addMark(k),
       ),
@@ -3627,7 +3731,8 @@ List<PageRow> _markRows(RoomCtx ctx) {
       ),
     ],
     NoteRow(
-      'Green: start. Amber: exits. Blue: people. Gold: chests. The tick '
+      'Green: start. Amber: exits. Blue: people. Gold: chests. Pink: shop '
+      'counters. Violet: beds. Teal: parked vehicles. The tick '
       'shows the way each faces.',
     ),
   ];
@@ -3681,6 +3786,26 @@ List<PageRow> _battleRows(RoomCtx ctx) {
       format: (v) => '${v.round()}',
       onChanged: (v) => c.setSpots(v.round(), party: false),
     ),
+    NumberRow(
+      'Huge enemy',
+      id: 'hugeSpot',
+      value: b.huge == null ? 0 : 1,
+      min: 0,
+      max: 1,
+      steps: 1,
+      format: (v) => v.round() == 0 ? 'None' : 'One',
+      onChanged: (v) => c.setSideSpots(v.round(), BattleSide.huge),
+    ),
+    NumberRow(
+      'Parked vehicles',
+      id: 'vehicleSpots',
+      value: b.vehicles.length.toDouble(),
+      min: 0,
+      max: RoomBattle.maxVehicles.toDouble(),
+      steps: RoomBattle.maxVehicles,
+      format: (v) => v.round() == 0 ? 'None' : '${v.round()}',
+      onChanged: (v) => c.setSideSpots(v.round(), BattleSide.vehicles),
+    ),
     if (ctx.onBattleView case final go?)
       ActionRow(
         'Look through the battle camera',
@@ -3724,7 +3849,9 @@ List<PageRow> _battleRows(RoomCtx ctx) {
       ),
     NoteRow(
       'Blue spots are the party, red the enemies; each faces the other '
-      'side. The camera ${b.camera == null ? 'frames both sides' : 'was set by hand'}.'
+      'side.${b.huge == null ? '' : ' The purple spot is one huge enemy\'s, in the group\'s place.'}'
+      '${b.vehicles.isEmpty ? '' : ' Teal spots are parked vehicles.'} '
+      'The camera ${b.camera == null ? 'frames both sides' : 'was set by hand'}.'
       '${d.outdoor ? ' The sky is the Room page\'s.' : ''}',
     ),
     ActionRow(

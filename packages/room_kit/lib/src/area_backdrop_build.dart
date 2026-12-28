@@ -53,15 +53,18 @@ RoomPart _areaBackdrop(RoomDesign d) {
     int high, {
     double? y0b,
     double? y1b,
+    double? rb,
+    int? highB,
   }) {
+    final q = rb ?? r;
     final c0 = math.cos(a0), s0 = math.sin(a0);
     final c1 = math.cos(a1), s1 = math.sin(a1);
     final v = m._n;
     m
       .._vert(c0 * r, y0, s0 * r, -c0, 0, -s0, 0, 0, low)
-      .._vert(c1 * r, y0b ?? y0, s1 * r, -c1, 0, -s1, 0, 0, low)
+      .._vert(c1 * q, y0b ?? y0, s1 * q, -c1, 0, -s1, 0, 0, low)
       .._vert(c0 * r, y1, s0 * r, -c0, 0, -s0, 0, 0, high)
-      .._vert(c1 * r, y1b ?? y1, s1 * r, -c1, 0, -s1, 0, 0, high)
+      .._vert(c1 * q, y1b ?? y1, s1 * q, -c1, 0, -s1, 0, 0, highB ?? high)
       .._tri(v, v + 1, v + 2)
       .._tri(v + 1, v + 3, v + 2);
   }
@@ -71,12 +74,17 @@ RoomPart _areaBackdrop(RoomDesign d) {
   final hw = d.widthM / 2, hd = d.depthM / 2;
   const n = 160;
   final outer = rNear + 90;
+  // (Under snow the land past the area's edge is white as the area is.)
+  final land = snowy(ground);
   final skirtNear = water
       ? shade(0xFF3E7C96, 0.9)
-      : shade(_bdMix(ground, sky, 0.12), 0.8);
+      : shade(_bdMix(land, sky, 0.12), 0.8);
   final skirtFar = water
       ? _bdMix(shade(0xFF3E7C96, 0.9), sky, 0.75)
-      : _bdMix(shade(ground, 0.7), sky, 0.7);
+      // (A desert's land runs on to its dunes in their own colour.)
+      : kind == AreaBackdrop.mesas
+      ? far(snowy(_bdMix(ground, 0xFFF0A468, 0.55)), 0.16)
+      : _bdMix(shade(land, 0.7), sky, 0.7);
   for (var i = 0; i < n; i++) {
     final a0 = i / n * 2 * math.pi, a1 = (i + 1) / n * 2 * math.pi;
     (double, double) edge(double a) {
@@ -142,7 +150,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
     int high, {
     double teeth = 0,
     int steps = 200,
-    double lights = 0,
+    int lights = 0,
     double haze = 0.4,
   }) {
     final count = teeth > 0 ? (2 * math.pi * r / (teeth * 1.3)).round() : steps;
@@ -155,34 +163,74 @@ RoomPart _areaBackdrop(RoomDesign d) {
       return lo + height(a) + tooth;
     }
 
+    // (Where its far houses stand: [lights] of them round it, each in
+    // its own stretch and anywhere along that, so every view of the
+    // hills has some and they are not evenly set out.)
+    final houses = {
+      for (var j = 0; j < lights; j++)
+        ((j + 0.1 + 0.8 * chance(j, 3)) * count / lights).floor() % count,
+    };
     // (Its own light: not dimmed with the land at night.)
     final lit = _bdMix(0xFFFFD98A, air, haze * 0.3);
     final step = 2 * math.pi * r / count;
-    for (var i = 0; i < count; i++) {
-      final t0 = top(i), t1 = top((i + 1) % count);
-      // (A smooth ridge's slopes: the ones that rise a little lit, the
-      // ones that fall a little shaded, so it is land with a shape and
-      // not a card.)
-      final k = teeth > 0 ? 0.0 : ((t1 - t0) / step * 2.5).clamp(-1.0, 1.0);
-      final hi = k >= 0
+    // (A smooth ridge's slopes: where it rises a little lit, where it
+    // falls a little shaded, so it is land with a shape and not a
+    // card. Worked out at each corner from the ridge's slope there, so
+    // the two stretches that meet at it share its colour and the shade
+    // runs smoothly along the ridge: a colour a stretch was a stripe a
+    // stretch, with a seam at every corner.)
+    int topColour(int i) {
+      if (teeth > 0) return high;
+      final k =
+          ((top((i + 1) % count) - top((i - 1 + count) % count)) /
+                  (2 * step) *
+                  2.5)
+              .clamp(-1.0, 1.0);
+      return k >= 0
           ? _bdMix(high, 0xFFFFFFFF, 0.12 * k)
           : _bdMix(high, 0xFF000000, -0.16 * k);
+    }
+
+    for (var i = 0; i < count; i++) {
+      final t0 = top(i), t1 = top((i + 1) % count);
+      final hi0 = topColour(i), hi1 = topColour((i + 1) % count);
       final a0 = i / count * 2 * math.pi, a1 = (i + 1) / count * 2 * math.pi;
-      quad(a0, a1, r, base, t0, low, hi, y1b: t1);
-      // (A far light here and there, a house's window: lit at night;
-      // by day the hill's own colour there, unseen. The same mesh at
-      // every time.)
-      if (lights > 0 && chance(i, 3) < lights) {
-        final f = 0.2 + 0.5 * chance(i, 7);
-        final y = base + ((t0 + t1) / 2 - base) * f;
-        // (Big enough to be a point of light from the area: the
-        // ridge is hundreds of metres off.)
-        final am = (a0 + a1) / 2, half = 0.0022, tall = r * 0.0044;
-        final c = night ? lit : _bdMix(low, hi, f);
-        final c1 = night
-            ? lit
-            : _bdMix(low, hi, f + tall / ((t0 + t1) / 2 - base));
-        quad(am - half, am + half, r - 0.3, y, y + tall, c, c1);
+      quad(a0, a1, r, base, t0, low, hi0, y1b: t1, highB: hi1);
+      // (The stretch's own colour [u] of the way along it at height
+      // [y], as its two triangles shade it: what a window there is by
+      // day.)
+      int hillAt(double u, double y) {
+        if (y <= t0 + (base - t0) * u) {
+          return _bdMix(low, hi0, (y - base) / (t0 - base));
+        }
+        final s = ((y - (1 - u) * t0) / u - base) / (t1 - base);
+        return _bdMix(hi0, _bdMix(low, hi1, s.clamp(0.0, 1.0)), u);
+      }
+
+      // (Far houses here and there, each two or three windows lit at
+      // night; by day the hill's own colour there, unseen. The same
+      // mesh at every time.)
+      if (houses.contains(i)) {
+        final mid = (t0 + t1) / 2;
+        final f = 0.22 + 0.42 * chance(i, 7);
+        // (Each window big enough to be a point of light in the PS1
+        // look from anywhere in the area, and no more: the ridge is a
+        // hundred metres off and more. Half a degree wide from the
+        // area's middle, a little less tall.)
+        const half = 0.0042;
+        final tall = r * 0.0066;
+        final am = (a0 + a1) / 2;
+        final windows = 2 + (chance(i, 11) * 2).floor();
+        for (var w = 0; w < windows; w++) {
+          // (Side by side along the house, one a floor up on some.)
+          final at = am + (w - (windows - 1) / 2) * half * 3.2;
+          final up = w == 1 && chance(i, 13) < 0.4 ? tall * 1.7 : 0.0;
+          final y = base + (mid - base) * f + up;
+          final u = (at - a0) / (a1 - a0);
+          final c = night ? lit : hillAt(u, y);
+          final c1 = night ? lit : hillAt(u, y + tall);
+          quad(at - half, at + half, r - 0.3, y, y + tall, c, c1);
+        }
       }
     }
   }
@@ -204,7 +252,8 @@ RoomPart _areaBackdrop(RoomDesign d) {
       _bdMix(mid, 0xFF000000, 0.15),
       _bdMix(mid, sky, 0.1),
       teeth: wooded ? 2.6 : 0,
-      lights: wooded ? 0.03 : 0.05,
+      // (Houses round the hills: fewer in a wood.)
+      lights: wooded ? 12 : 18,
     );
     if (wooded) {
       // (The wood's own edge, close: the trunks' shade, and before it
@@ -267,6 +316,80 @@ RoomPart _areaBackdrop(RoomDesign d) {
     }
   }
 
+  void mesas(double r) {
+    // (Flat-topped rocks standing apart in rows, each a slope of fallen
+    // stone and over it a cliff in bands, its face in flats turned to
+    // the light and away. Then low dunes in the area's own ground, far
+    // houses along them. As high over the horizon from the area's
+    // middle whatever the area's size, as [peaks] are.)
+    void row(double at, double h, int count, double haze, int salt) {
+      final sz = at / 100;
+      final slot = 2 * math.pi / count;
+      for (var i = 0; i < count; i++) {
+        final tall = h * sz * (0.55 + 0.45 * chance(i, salt));
+        final half = slot * (0.2 + 0.2 * chance(i, salt + 1));
+        final mid =
+            (i + 0.5) * slot + slot * 0.08 * (chance(i, salt + 2) - 0.5);
+        // (Its cliff steps in once on its way up; the last band is its
+        // pale cap.)
+        const levels = [0.0, 0.34, 0.52, 0.72, 0.9, 1.0];
+        const widths = [1.0, 0.72, 0.7, 0.6, 0.58, 0.58];
+        const stone = [
+          0xFFB06848, 0xFFC4683C, 0xFFE08850, 0xFFB85C40, 0xFFF0B070, //
+        ];
+        const flats = 6;
+        for (var b = 0; b < stone.length; b++) {
+          final y0 = b == 0 ? base : lo + tall * levels[b];
+          final y1 = lo + tall * levels[b + 1];
+          for (var f = 0; f < flats; f++) {
+            double x(int k, double w) => mid + half * w * (-1 + 2 * k / flats);
+            final turn = const [0.16, 0.05, 0.12, -0.08, -0.03, -0.2][f];
+            final c = far(
+              snowy(
+                turn > 0
+                    ? _bdMix(stone[b], 0xFFFFE8C0, turn * 1.6)
+                    : _bdMix(stone[b], 0xFF402848, -turn * 1.6),
+              ),
+              haze,
+            );
+            final foot = _bdMix(c, sky, b == 0 ? 0.35 : 0.0);
+            final v = m._n;
+            void vert(double a, double y, int c) => m._vert(
+              math.cos(a) * at,
+              y,
+              math.sin(a) * at,
+              -math.cos(a),
+              0,
+              -math.sin(a),
+              0,
+              0,
+              c,
+            );
+            vert(x(f, widths[b]), y0, foot);
+            vert(x(f + 1, widths[b]), y0, foot);
+            vert(x(f, widths[b + 1]), y1, c);
+            vert(x(f + 1, widths[b + 1]), y1, c);
+            m
+              .._tri(v, v + 1, v + 2)
+              .._tri(v + 1, v + 3, v + 2);
+          }
+        }
+      }
+    }
+
+    row(r + 70, 34, 11, 0.55, 31);
+    row(r + 40, 22, 9, 0.28, 47);
+    final sand = far(snowy(_bdMix(ground, 0xFFF0A468, 0.7)), 0.16);
+    ridge(
+      r + 12,
+      (a) => (1.6 + 3.4 * (0.5 + fbm(a, 29, 1.7))) * r / 60,
+      _bdMix(sand, 0xFF000000, 0.12),
+      _bdMix(sand, sky, 0.12),
+      lights: 14,
+      haze: 0.3,
+    );
+  }
+
   void peaks(double r) {
     // (Far rocky peaks: a range of mountains, each its own height and
     // width, with shoulders and a saddle to the next. Each has a lit
@@ -276,6 +399,11 @@ RoomPart _areaBackdrop(RoomDesign d) {
     // toward its foot. Snow lies over the tops down to a ragged line:
     // tongues down the gullies, bare rock between. Under snow the rock
     // is dusted white and the line comes far down.)
+    // (As high over the horizon from the area's middle whatever the
+    // area's size: [sz] is 1 round a 50 m area, where the heights below
+    // are in metres. Set in metres everywhere, they stood over a small
+    // area like a wall.)
+    final sz = r / (50 * math.sqrt2 + 80);
     final deep = d.snow > 0.25;
     final rock = far(
       deep ? _bdMix(0xFF6A7490, 0xFFE6ECF4, 0.5) : 0xFF6A7490,
@@ -288,25 +416,26 @@ RoomPart _areaBackdrop(RoomDesign d) {
       final c = tone >= 0
           ? _bdMix(rock, 0xFFFFFFFF, 0.14 * tone)
           : _bdMix(rock, 0xFF000000, -0.16 * tone);
-      final k = ((y - base) / 60).clamp(0.0, 1.0);
+      final k = ((y - base) / (60 * sz)).clamp(0.0, 1.0);
       return _bdMix(_bdMix(c, air, 0.3), c, k);
     }
 
     int snowAt(double tone) => tone >= 0
         ? _bdMix(snow, 0xFFFFFFFF, 0.12 * tone)
         : _bdMix(snow, rock, -0.36 * tone);
-    // (About seventy metres from one top to the next, however far out
-    // the range stands: the same mountains round a small area and a big
-    // one.)
-    final count = (2 * math.pi * r / 70).round().clamp(8, 40);
+    // (About seventy metres from one top to the next round a 50 m area,
+    // and as many tops round any other: the same mountains in the sky
+    // round a small area and a big one.)
+    final count = (2 * math.pi * r / (70 * sz)).round().clamp(8, 40);
     // (Peak [j]'s top, [j] going on past the last one round to the
     // first again: where, and how high.)
     double topA(int j) =>
         (j + 0.5 + 0.3 * (chance(j % count, 11) - 0.5)) / count * 2 * math.pi;
     double topH(int j) =>
-        44 +
-        44 * (0.5 + fbm(topA(j), 131, 1.1)).clamp(0.0, 1.0) +
-        18 * chance(j % count, 13);
+        sz *
+        (44 +
+            44 * (0.5 + fbm(topA(j), 131, 1.1)).clamp(0.0, 1.0) +
+            18 * chance(j % count, 13));
     // (The saddle between peak [j] and the next.)
     double colA(int j) =>
         topA(j) + (topA(j + 1) - topA(j)) * (0.4 + 0.2 * chance(j % count, 17));
@@ -394,9 +523,10 @@ RoomPart _areaBackdrop(RoomDesign d) {
       rockFan([shR, colR, vR, spurR], -1);
       // (The snow line on this peak; no snow on one that hardly
       // reaches it.)
-      final line = lo + 58 + 10 * (chance(salt, 59) - 0.5) - (deep ? 22 : 0);
+      final line =
+          lo + sz * (58 + 10 * (chance(salt, 59) - 0.5) - (deep ? 22 : 0));
       final drop = top.$2 - line;
-      if (drop < 5) {
+      if (drop < 5 * sz) {
         rockFan([shL, top, ridge, spurL], 1);
         rockFan([top, shR, spurR, ridge], -0.7);
         continue;
@@ -492,7 +622,10 @@ RoomPart _areaBackdrop(RoomDesign d) {
   }
 
   // (A row of buildings round at [r]: [wMin]..[wMax] metres wide,
-  // [hMin]..[hMax] high, [haze] of the way to the sky; windows in rows.)
+  // [hMin]..[hMax] high, [haze] of the way to the sky; windows in rows.
+  // [scale]: a far city's row is drawn this much of its size, floors
+  // and windows with it, since it stands only a block past the area's
+  // edge: at its own size it would loom over the streets.)
   void buildings(
     double r,
     double wMin,
@@ -501,15 +634,20 @@ RoomPart _areaBackdrop(RoomDesign d) {
     double hMax,
     double haze, {
     double gap = 0,
+    double scale = 1,
+    double small = 1,
   }) {
+    // ([small]: the whole row drawn that much smaller, its gaps too.)
+    gap *= small;
+    scale *= small;
     const walls = [0xFF8C9CB4, 0xFFB48C8C, 0xFF8CB4A8, 0xFFB4A88C, 0xFF9C8CB4];
     final lit = _bdMix(0xFFFFE08A, air, 0.15 + haze * 0.3);
     var a = rnd.nextDouble();
     final end = a + 2 * math.pi;
     while (a < end) {
-      final w = wMin + rnd.nextDouble() * (wMax - wMin);
+      final w = (wMin + rnd.nextDouble() * (wMax - wMin)) * scale;
       final tall = rnd.nextDouble();
-      final h = hMin + (hMax - hMin) * tall * tall;
+      final h = (hMin + (hMax - hMin) * tall * tall) * scale;
       final aw = math.min(w / r, end - a);
       final wall = far(walls[rnd.nextInt(walls.length)], haze);
       // (Its front and, down one side, a narrower face in shade: a
@@ -534,7 +672,7 @@ RoomPart _areaBackdrop(RoomDesign d) {
           a + aw * 0.6,
           r,
           lo + h,
-          lo + h + 2 + 4 * tall,
+          lo + h + (2 + 4 * tall) * scale,
           wall,
           wall,
         );
@@ -543,9 +681,24 @@ RoomPart _areaBackdrop(RoomDesign d) {
       // (The same windows at every time of day, so a game blends one
       // time's file into the next: lit or dark glass at night; by day
       // every other one the wall's own colour there, unseen.)
-      final cols = math.max(2, (w * 0.74 / 3.2).floor()),
-          rows = (h / 3.6).floor();
+      final floor = 3.6 * scale;
+      final cols = math.max(2, (w * 0.74 / (3.2 * scale)).floor()),
+          // (A smaller row's last building, cut to the gap left in the ring:
+          // too narrow for a window that can be seen, none.)
+          rows = small < 1 && front / cols / 2 < 0.0045
+              ? 0
+              : (h / floor).floor();
       final glass = _bdMix(wall, night ? 0xFF101828 : 0xFFE8F4FF, 0.35);
+      // (On the wall itself, a flat face from corner to corner: its
+      // middle stands nearer than its corners, so a window set out round
+      // the circle would sink into it.)
+      final flat = r * math.cos(front / 2) - 0.4;
+      void pane(double x0, double x1, double y, int c0, int c1) {
+        final mid = a + front / 2;
+        final r0 = flat / math.cos(x0 - mid), r1 = flat / math.cos(x1 - mid);
+        quad(x0, x1, r0, y, y + floor / 2, c0, c1, rb: r1);
+      }
+
       int wallAt(double y) =>
           _bdMix(low, wall, ((y - base) / (lo + h - base)).clamp(0.0, 1.0));
       for (var j = 1; j < rows; j++) {
@@ -553,16 +706,16 @@ RoomPart _areaBackdrop(RoomDesign d) {
           final on = rnd.nextDouble() < 0.55;
           final x0 = a + front * (i + 0.25) / cols,
               x1 = a + front * (i + 0.75) / cols;
-          final y = lo + j * 3.6;
+          final y = lo + j * floor;
           if (!night && (i + j).isOdd && cols > 3) {
-            quad(x0, x1, r - 0.4, y, y + 1.8, wallAt(y), wallAt(y + 1.8));
+            pane(x0, x1, y, wallAt(y), wallAt(y + floor / 2));
           } else {
             final c = night && on ? lit : glass;
-            quad(x0, x1, r - 0.4, y, y + 1.8, c, c);
+            pane(x0, x1, y, c, c);
           }
         }
       }
-      a += aw + gap / r * rnd.nextDouble();
+      a += aw + gap * scale / r * rnd.nextDouble();
     }
   }
 
@@ -631,10 +784,12 @@ RoomPart _areaBackdrop(RoomDesign d) {
           box(a - 1 / r, 12.6, 14, 15.6, craneC);
           box(a - 1 / r, 12.6, 30, 33, craneC);
           box(a + 2 / r, 6, 33, 36.5, steel);
+          // (The boom reaches back over whatever stands before the
+          // crane: a little nearer than it, so it is drawn over it.)
           quad(
             a - 13 / r,
             a - 1 / r,
-            r,
+            r - 0.3,
             lo + 39,
             lo + 31.4,
             craneC,
@@ -666,13 +821,32 @@ RoomPart _areaBackdrop(RoomDesign d) {
     case AreaBackdrop.mountains:
       peaks(rNear + 70);
       greenHills(rNear, 14, wooded: true);
+    case AreaBackdrop.mesas:
+      mesas(rNear);
     case AreaBackdrop.skyline:
-      buildings(rNear + 60, 12, 26, 30, 95, 0.62);
-      buildings(rNear + 28, 10, 20, 14, 46, 0.42, gap: 4);
-      buildings(rNear, 7, 14, 7, 18, 0.2, gap: 3);
+      // (A city's towers, far off; nearer blocks before them; the
+      // town's own roofs just past the area's edge, at their size. Round
+      // an area under 100 m each row stands nearer, and so is smaller:
+      // as high over the horizon as round a 100 m one, not a wall over
+      // a little square.)
+      double at(double out) =>
+          math.min(1, (rNear + out) / (50 * math.sqrt2 + 10 + out));
+      buildings(rNear + 60, 12, 26, 30, 95, 0.62, scale: 0.45, small: at(60));
+      buildings(
+        rNear + 28,
+        10,
+        20,
+        14,
+        46,
+        0.42,
+        gap: 4,
+        scale: 0.6,
+        small: at(28),
+      );
+      buildings(rNear, 7, 14, 7, 18, 0.2, gap: 3, small: at(0));
     case AreaBackdrop.harbour:
-      buildings(rNear + 70, 12, 26, 26, 90, 0.66);
-      buildings(rNear + 44, 10, 20, 12, 36, 0.5, gap: 6);
+      buildings(rNear + 70, 12, 26, 26, 90, 0.66, scale: 0.45);
+      buildings(rNear + 44, 10, 20, 12, 36, 0.5, gap: 6, scale: 0.6);
       docks(rNear + 22);
   }
   return RoomPart(

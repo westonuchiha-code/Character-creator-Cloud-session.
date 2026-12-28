@@ -136,6 +136,7 @@ VoxelLift voxelLift(VfxEffect fx, int i) {
   if (fx.tile) return VoxelLift.scatter;
   final h = voxelHints[fx.name]?.lifts[i];
   if (h != null) return h;
+  if (fx.flat) return VoxelLift.flat;
   final e = fx.emitters[i];
   if (e.flatten > 0 &&
       (e.shape == EmitterShape.ring || e.shape == EmitterShape.circle)) {

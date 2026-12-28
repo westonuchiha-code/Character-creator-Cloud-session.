@@ -117,8 +117,12 @@ class GpuRenderer extends Renderer {
   /// (only when they moved).
   int get vertexUploads => _frame.uploads;
 
-  /// Pictures for [renderImage] are made one at a time.
-  Future<void> _offscreen = Future.value();
+  /// Pictures for [renderImage] are made one at a time: the one in the
+  /// making, if any. (None: nothing to wait for. Never a ready-made
+  /// finished future: one made on a clock that is not running, as a
+  /// widget test's between its pumps, never answers a picture asked for
+  /// in real time, and that picture waited for ever.)
+  Future<void>? _offscreen;
 
   @override
   void paint(
@@ -246,9 +250,9 @@ class GpuRenderer extends Renderer {
     }
     final before = _offscreen;
     final done = Completer<void>();
-    _offscreen = done.future;
+    final turn = _offscreen = done.future;
     try {
-      await before;
+      if (before != null) await before;
       final core = _core;
       if (core == null || !enabled) {
         _onGpu = false;
@@ -280,6 +284,7 @@ class GpuRenderer extends Renderer {
         );
       }
     } finally {
+      if (identical(_offscreen, turn)) _offscreen = null;
       done.complete();
     }
   }
@@ -1034,7 +1039,9 @@ class _FrameState {
       put('rim_dir', [d?.x ?? 0, d?.y ?? 0, d?.z ?? 0, d == null ? 0 : 1]);
     }
     final eye = camera.position;
-    put('eye_pos', [eye.x, eye.y, eye.z, 1]);
+    // (w: clip z at the camera, the projection's own offset: the vertex
+    // shader makes its depth nudges of it.)
+    put('eye_pos', [eye.x, eye.y, eye.z, n * far / (n - far)]);
     final frameView = host.emplace(ByteData.sublistView(fi));
 
     // The lights again for the fragment shader (lighting per pixel).

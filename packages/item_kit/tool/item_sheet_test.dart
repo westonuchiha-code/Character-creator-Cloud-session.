@@ -19,7 +19,9 @@ const _bg = 0xFF4A4560;
 
 void _text(ui.Canvas c, String s, double x, double y, {double size = 18}) {
   final pb =
-      ui.ParagraphBuilder(ui.ParagraphStyle(fontFamily: 'Inter', fontSize: size))
+      ui.ParagraphBuilder(
+          ui.ParagraphStyle(fontFamily: 'Inter', fontSize: size),
+        )
         ..pushStyle(ui.TextStyle(color: const ui.Color(0xFFF4EFE2)))
         ..addText(s);
   final p = pb.build()..layout(const ui.ParagraphConstraints(width: 3000));
@@ -68,8 +70,12 @@ class _Sheet {
       canvas,
       ui.Size(cw, ch),
       Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)..root.add(v.root),
-      ItemShot(s.target, s.span * 1.05, s.pitch, s.yaw)
-          .camera(fov: 26 * (ch / cw).clamp(0.5, 1.0)),
+      ItemShot(
+        s.target,
+        s.span * 1.05,
+        s.pitch,
+        s.yaw,
+      ).camera(fov: 26 * (ch / cw).clamp(0.5, 1.0)),
       RenderOptions(lowRes: (ch / 1.4).round(), fog: false),
     );
     canvas.restore();
@@ -89,7 +95,10 @@ class _Sheet {
 
 Future<void> _fonts() async {
   final l = FontLoader('Inter');
-  for (final path in ['C:/Windows/Fonts/arial.ttf', 'C:/Windows/Fonts/arialbd.ttf']) {
+  for (final path in [
+    'C:/Windows/Fonts/arial.ttf',
+    'C:/Windows/Fonts/arialbd.ttf',
+  ]) {
     final f = File(path);
     if (f.existsSync()) {
       l.addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
@@ -99,8 +108,15 @@ Future<void> _fonts() async {
 }
 
 const _liquids = [
-  0xFFE8304E, 0xFF2D6BFF, 0xFFA8E61D, 0xFFFF8A1F, 0xFF8A4BFF, 0xFF19D3F0,
-  0xFFFF3EA5, 0xFFF2E26B, 0xFF5FE07A,
+  0xFFE8304E,
+  0xFF2D6BFF,
+  0xFFA8E61D,
+  0xFFFF8A1F,
+  0xFF8A4BFF,
+  0xFF19D3F0,
+  0xFFFF3EA5,
+  0xFFF2E26B,
+  0xFF5FE07A,
 ];
 
 GameItemDesign _d(
@@ -118,7 +134,15 @@ GameItemDesign _d(
         'label': 'wrap',
         'clarity': 'translucent',
         'brand': brands[i % brands.length],
-        'pattern': const ['stripes', 'dots', 'lightning', 'fruit', 'script', 'stars', 'waves'][i % 7],
+        'pattern': const [
+          'stripes',
+          'dots',
+          'lightning',
+          'fruit',
+          'script',
+          'stars',
+          'waves',
+        ][i % 7],
         ...parts,
       },
       colors: {'liquid': _liquids[i % _liquids.length], ...colors},
@@ -142,9 +166,21 @@ void main() {
     final rowsC = (ids.length + per - 1) ~/ per;
 
     if (which == 'progress') {
-      final s = _Sheet(cw * per, 60 + ch * rowsC + 10, 'Potion & drink creator - progress: every container (its usual cap)');
+      final s = _Sheet(
+        cw * per,
+        60 + ch * rowsC + 10,
+        'Potion & drink creator - progress: every container (its usual cap)',
+      );
       for (final (i, c) in ids.indexed) {
-        await s.cell(_d(c, i: i), (i % per) * cw, 60 + (i ~/ per) * ch, cw, ch, shot: 'item', label: containerOf(c).label);
+        await s.cell(
+          _d(c, i: i),
+          (i % per) * cw,
+          60 + (i ~/ per) * ch,
+          cw,
+          ch,
+          shot: 'item',
+          label: containerOf(c).label,
+        );
       }
       await s.save('$out/potions_progress.png');
       return;
@@ -153,34 +189,129 @@ void main() {
     var y = 60.0;
     final caps = capOptions.map((o) => o.id).toList();
     const clar = ['clear', 'translucent', 'cloudy', 'opaque'];
-    final h = which == 'progress2' ? 60 + (40 + ch * rowsC) + (40 + ch * 2) + (40 + ch) + 10 : 60 + 6 * 36 + ch * 12 + 10;
-    final s = _Sheet(cw * per, h, which == 'progress2'
-        ? 'Potion & drink creator - progress 2: containers, caps, liquids, floaties'
-        : 'Potion & drink creator: containers, caps, liquids, floaties, labels, sliders, ready-made');
+    final h = which == 'progress2'
+        ? 60 + (40 + ch * rowsC) + (40 + ch * 2) + (40 + ch) + 10
+        : 60 + 6 * 36 + ch * 12 + 10;
+    final s = _Sheet(
+      cw * per,
+      h,
+      which == 'progress2'
+          ? 'Potion & drink creator - progress 2: containers, caps, liquids, floaties'
+          : 'Potion & drink creator: containers, caps, liquids, floaties, labels, sliders, ready-made',
+    );
     s.heading('Containers', y);
     for (final (i, c) in ids.indexed) {
-      await s.cell(_d(c, i: i), (i % per) * cw, y + 36 + (i ~/ per) * ch, cw, ch, shot: 'item', label: containerOf(c).label);
+      await s.cell(
+        _d(c, i: i),
+        (i % per) * cw,
+        y + 36 + (i ~/ per) * ch,
+        cw,
+        ch,
+        shot: 'item',
+        label: containerOf(c).label,
+      );
     }
     y += 36 + ch * rowsC;
     s.heading('Caps (on a long-neck, a can and a juice box)', y);
     var k = 0;
     for (final cap in caps) {
-      final host = cap == 'tab' ? 'can12' : cap == 'spout' ? 'pouch' : cap == 'ramune' ? 'ramune' : 'longneck';
-      await s.cell(_d(host, i: k, parts: {'cap': cap, 'label': 'none', if (host == 'longneck') 'material': 'glass'}), (k % per) * cw, y + 36 + (k ~/ per) * ch, cw, ch, shot: 'cap', label: _label('cap', cap));
+      final host = cap == 'tab'
+          ? 'can12'
+          : cap == 'spout'
+          ? 'pouch'
+          : cap == 'ramune'
+          ? 'ramune'
+          : 'longneck';
+      await s.cell(
+        _d(
+          host,
+          i: k,
+          parts: {
+            'cap': cap,
+            'label': 'none',
+            if (host == 'longneck') 'material': 'glass',
+          },
+        ),
+        (k % per) * cw,
+        y + 36 + (k ~/ per) * ch,
+        cw,
+        ch,
+        shot: 'cap',
+        label: _label('cap', cap),
+      );
       k++;
     }
     y += 36 + ch * ((k + per - 1) ~/ per);
-    s.heading('Liquids: clear, see-through, cloudy, cola; glow; smoke; fizz; Orbitz vs boba', y);
+    s.heading(
+      'Liquids: clear, see-through, cloudy, cola; glow; smoke; fizz; Orbitz vs boba',
+      y,
+    );
     final liq = [
-      for (final c in clar) (_d('elixir', i: 1, parts: {'clarity': c, 'label': 'none'}), _label('clarity', c)),
-      (_d('flask', i: 0, parts: {'glow': 'on', 'label': 'none', 'cap': 'cork'}), 'Glowing'),
-      (_d('flask', i: 4, parts: {'smoke': 'on', 'label': 'none', 'clarity': 'clear'}, colors: {'smoke': 0xFFFF3EA5}), 'Vape smoke'),
-      (_d('longneck', i: 5, parts: {'fizz': 'on', 'label': 'none', 'clarity': 'clear'}), 'Fizzy'),
-      (_d('orbitz', i: 3, parts: {'floaties': 'orbitz', 'label': 'none', 'clarity': 'clear'}, sliders: {'count': 16}), 'ORBITZ: drift'),
-      (_d('milk', i: 5, parts: {'floaties': 'boba', 'label': 'none', 'clarity': 'cloudy', 'cap': 'boba'}, colors: {'liquid': 0xFFD8CDB4, 'floaty': 0xFF26262B}, sliders: {'count': 16}), 'BOBA: sink'),
+      for (final c in clar)
+        (
+          _d('elixir', i: 1, parts: {'clarity': c, 'label': 'none'}),
+          _label('clarity', c),
+        ),
+      (
+        _d(
+          'flask',
+          i: 0,
+          parts: {'glow': 'on', 'label': 'none', 'cap': 'cork'},
+        ),
+        'Glowing',
+      ),
+      (
+        _d(
+          'flask',
+          i: 4,
+          parts: {'smoke': 'on', 'label': 'none', 'clarity': 'clear'},
+          colors: {'smoke': 0xFFFF3EA5},
+        ),
+        'Vape smoke',
+      ),
+      (
+        _d(
+          'longneck',
+          i: 5,
+          parts: {'fizz': 'on', 'label': 'none', 'clarity': 'clear'},
+        ),
+        'Fizzy',
+      ),
+      (
+        _d(
+          'orbitz',
+          i: 3,
+          parts: {'floaties': 'orbitz', 'label': 'none', 'clarity': 'clear'},
+          sliders: {'count': 16},
+        ),
+        'ORBITZ: drift',
+      ),
+      (
+        _d(
+          'milk',
+          i: 5,
+          parts: {
+            'floaties': 'boba',
+            'label': 'none',
+            'clarity': 'cloudy',
+            'cap': 'boba',
+          },
+          colors: {'liquid': 0xFFD8CDB4, 'floaty': 0xFF26262B},
+          sliders: {'count': 16},
+        ),
+        'BOBA: sink',
+      ),
     ];
     for (final (j, (d, name)) in liq.indexed) {
-      await s.cell(d, (j % per) * cw, y + 36 + (j ~/ per) * ch, cw, ch, shot: 'item', label: name);
+      await s.cell(
+        d,
+        (j % per) * cw,
+        y + 36 + (j ~/ per) * ch,
+        cw,
+        ch,
+        shot: 'item',
+        label: name,
+      );
     }
     y += 36 + ch * ((liq.length + per - 1) ~/ per);
     if (which == 'progress2') {
@@ -192,29 +323,75 @@ void main() {
       for (final l in ['wrap', 'sleeve', 'printed', 'sticker'])
         (_d('pet', i: 2, parts: {'label': l}), _label('label', l)),
       (_d('can16', i: 3, parts: {'label': 'printed'}), 'Printed can'),
-      (_d('sake', i: 6, parts: {'label': 'none', 'neckLabel': 'tag'}), 'Hanging tag'),
-      (_d('longneck', i: 1, parts: {'label': 'wrap', 'neckLabel': 'band', 'chill': 'drops'}), 'Neck label + drops'),
-      (_d('embossed', i: 7, parts: {'label': 'none', 'emboss': 'creature'}), 'Lizard emboss'),
-      (_d('embossed', i: 4, parts: {'label': 'none', 'emboss': 'scales', 'chill': 'frost'}), 'Scales + frost'),
+      (
+        _d('sake', i: 6, parts: {'label': 'none', 'neckLabel': 'tag'}),
+        'Hanging tag',
+      ),
+      (
+        _d(
+          'longneck',
+          i: 1,
+          parts: {'label': 'wrap', 'neckLabel': 'band', 'chill': 'drops'},
+        ),
+        'Neck label + drops',
+      ),
+      (
+        _d('embossed', i: 7, parts: {'label': 'none', 'emboss': 'creature'}),
+        'Lizard emboss',
+      ),
+      (
+        _d(
+          'embossed',
+          i: 4,
+          parts: {'label': 'none', 'emboss': 'scales', 'chill': 'frost'},
+        ),
+        'Scales + frost',
+      ),
     ];
     for (final (j, (d, name)) in labels.indexed) {
-      await s.cell(d, (j % per) * cw, y + 36, cw, ch, shot: 'item', label: name);
+      await s.cell(
+        d,
+        (j % per) * cw,
+        y + 36,
+        cw,
+        ch,
+        shot: 'item',
+        label: name,
+      );
     }
     y += 36 + ch;
-    s.heading('Sliders: height, width, size, neck length, neck width, shoulder (low / high)', y);
+    s.heading(
+      'Sliders: height, width, size, neck length, neck width, shoulder (low / high)',
+      y,
+    );
     final sl = ['height', 'width', 'size', 'neckLen', 'neckWidth', 'shoulder'];
     var j = 0;
     for (final id in sl) {
       for (final v in [-1.0, 1.0]) {
         if (j >= per * 2) break;
-        await s.cell(_d('longneck', i: j, sliders: {id: v}), (j % per) * cw, y + 36 + (j ~/ per) * ch, cw, ch, shot: 'item', label: '$id ${v < 0 ? 'low' : 'high'}');
+        await s.cell(
+          _d('longneck', i: j, sliders: {id: v}),
+          (j % per) * cw,
+          y + 36 + (j ~/ per) * ch,
+          cw,
+          ch,
+          shot: 'item',
+          label: '$id ${v < 0 ? 'low' : 'high'}',
+        );
         j++;
       }
     }
     y += 36 + ch * 2;
     s.heading('Ready-made', y);
     for (final (n, d) in gameItemPresets.indexed) {
-      await s.cell(d, (n % per) * cw, y + 36 + (n ~/ per) * ch, cw, ch, label: d.name);
+      await s.cell(
+        d,
+        (n % per) * cw,
+        y + 36 + (n ~/ per) * ch,
+        cw,
+        ch,
+        label: d.name,
+      );
     }
     y += 36 + ch * ((gameItemPresets.length + per - 1) ~/ per);
     await s.save('$out/potions_items.png');

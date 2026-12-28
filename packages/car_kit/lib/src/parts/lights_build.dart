@@ -430,7 +430,10 @@ List<Map<String, Object?>> lightsGameData(
     var way = glows || n.length < 1e-6 ? Vector3(0, -1, 0) : n.normalized();
     // A lamp that rides on a part that opens (a pop-up lamp's box) is
     // given as it is with the part open: where it shines from.
-    final rides = movers.where((v) => v.id == p.mover).firstOrNull;
+    final own = movers.where((v) => v.id == p.mover).firstOrNull;
+    // (One on a part of its own on that: up as it is with that part open
+    // and its own not.)
+    final rides = movers.where((v) => v.id == own?.on).firstOrNull ?? own;
     if (rides != null && rides.slide == null) {
       // (As the live car's pose turns the part's node.)
       final turn = Quaternion.axisAngle(
@@ -441,6 +444,29 @@ List<Map<String, Object?>> lightsGameData(
       way = turn.transformed(way);
     }
     final head = kit.covers == LightCovers.yellow ? 0xFFFFE07A : headLight;
+    Map<String, Object?>? beam(
+      int color, {
+      bool brake = false,
+      bool main = false,
+    }) {
+      final l = LampBeam.of(lamp.kind, p.name, brake: brake, main: main);
+      if (l == null) return null;
+      final aim = l.aim(way, ahead: lamp.kind != LampKind.indicator);
+      // (Smoked covers over the headlamps let less through.)
+      final smoked =
+          kit.covers == LightCovers.smoked && p.name.startsWith('light.head.');
+      return {
+        'colour':
+            '#${(color & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}',
+        'range': l.range,
+        'inner': l.inner,
+        'cone': l.cone,
+        'strength': r(l.strength * (smoked ? 0.6 : 1)),
+        'direction': [r(aim.x), r(aim.y), r(aim.z)],
+        'width': r(b[5] - b[2]),
+      };
+    }
+
     void add(String kind, int color) => out.add({
       'kind': kind,
       'node': p.name,
@@ -450,6 +476,12 @@ List<Map<String, Object?>> lightsGameData(
       'color': color,
       // (Hidden in the body until the part it rides on is open.)
       if (rides != null) 'behind': rides.id,
+      // (And again when its own lid is shut.)
+      if (own != null && own != rides) 'shutBy': own.id,
+      // (What it throws on the world: [LampBeam].)
+      'beam': ?beam(color, brake: kind == 'brake'),
+      if (kind == 'head' && p.name.startsWith('light.head.'))
+        'highBeam': ?beam(color, main: true),
     });
     switch (lamp.kind) {
       case LampKind.head:

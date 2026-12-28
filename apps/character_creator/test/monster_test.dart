@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:app_shell/app_shell.dart';
+import 'package:character_creator/src/chrome.dart';
 import 'package:character_creator/main.dart';
 import 'package:character_creator/src/home.dart';
 import 'package:character_creator/src/library.dart';
@@ -12,9 +13,10 @@ import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/rows.dart';
 import 'package:character_creator/src/sfx.dart';
 import 'package:character_creator/src/subject.dart';
+import 'package:character_creator/src/theme.dart';
 import 'package:character_kit/facet.dart' show FacetLook;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:material_ui/material_ui.dart' show Size;
+import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
 import 'package:pad_input/pad_input.dart';
 
@@ -309,6 +311,420 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  test('every slot, size and colour of the dog is on a page; shots', () {
+    final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
+    for (final s in dogType.slots) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'slot ${s.id}');
+    }
+    for (final s in dogType.sliders) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'size ${s.id}');
+    }
+    final areas = {for (final c in dogCategories) ...c.areas};
+    for (final a in dogType.areas) {
+      expect(areas, contains(a.id), reason: 'area ${a.id}');
+    }
+    final shots = monsterShots(buildMonsterModel(dogType.start, FacetLook.ps1));
+    for (final c in dogCategories) {
+      for (final p in c.pages) {
+        expect(shots.containsKey(p.view), isTrue, reason: p.label);
+      }
+    }
+    expect(monsterCategoriesOf(dogType), same(dogCategories));
+  });
+
+  testWidgets('the Monster row makes a dog: its pages, moves and undo', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    final rows = mon.panelNav.rows();
+    expect(rowKey(rows.first), 'kind');
+    final kind = rows.first as ChoiceRow;
+    kind.choices.firstWhere((c) => c.label == 'Dog').pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'dog');
+    expect(mon.widget.session.move, dogType.showMove);
+    for (final (ci, c) in dogCategories.indexed) {
+      for (var pi = 0; pi < c.pages.length; pi++) {
+        mon.goCategory(ci, pageIndex: pi);
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+        expect(mon.cam.shot, c.pages[pi].view);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    // Every move plays; X on Moves plays another.
+    mon.goCategory(dogCategories.indexWhere((c) => c.id == 'moves'));
+    await tester.pump(const Duration(milliseconds: 30));
+    for (final m in dogType.moves) {
+      mon.setMove(m.id);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.takeException(), isNull, reason: m.id);
+    }
+    // Randomising a dog keeps it a dog; undo brings the spider back.
+    mon.goCategory(0);
+    for (var i = 0; i < 5; i++) {
+      mon.shuffleHere();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(mon.ctl.design.type, 'dog');
+      expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+    }
+    while (mon.ctl.canUndo) {
+      mon.ctl.undo();
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'spider');
+    expect(mon.category.id, 'body');
+    expect(tester.takeException(), isNull);
+  });
+
+  test('every slot, size and colour of the cat is on a page; shots', () {
+    final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
+    for (final s in catType.slots) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'slot ${s.id}');
+    }
+    for (final s in catType.sliders) {
+      expect(src.contains("'${s.id}'"), isTrue, reason: 'size ${s.id}');
+    }
+    final areas = {for (final c in dogCategories) ...c.areas};
+    for (final a in catType.areas) {
+      expect(areas, contains(a.id), reason: 'area ${a.id}');
+    }
+    final shots = monsterShots(buildMonsterModel(catType.start, FacetLook.ps1));
+    for (final c in dogCategories) {
+      for (final p in c.pages) {
+        expect(shots.containsKey(p.view), isTrue, reason: p.label);
+      }
+    }
+    expect(monsterCategoriesOf(catType), same(dogCategories));
+  });
+
+  testWidgets('the Monster row makes a cat: its pages, moves and undo', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    final rows = mon.panelNav.rows();
+    expect(rowKey(rows.first), 'kind');
+    final kind = rows.first as ChoiceRow;
+    kind.choices.firstWhere((c) => c.label == 'Cat').pick();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'cat');
+    expect(mon.widget.session.move, catType.showMove);
+    for (final (ci, c) in dogCategories.indexed) {
+      for (var pi = 0; pi < c.pages.length; pi++) {
+        mon.goCategory(ci, pageIndex: pi);
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+        expect(mon.cam.shot, c.pages[pi].view);
+        expect(tester.takeException(), isNull);
+      }
+    }
+    // Every move plays; X on Moves plays another.
+    mon.goCategory(dogCategories.indexWhere((c) => c.id == 'moves'));
+    await tester.pump(const Duration(milliseconds: 30));
+    for (final m in catType.moves) {
+      mon.setMove(m.id);
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(tester.takeException(), isNull, reason: m.id);
+    }
+    // Randomising a cat keeps it a cat; undo brings the spider back.
+    mon.goCategory(0);
+    for (var i = 0; i < 5; i++) {
+      mon.shuffleHere();
+      await tester.pump(const Duration(milliseconds: 30));
+      expect(mon.ctl.design.type, 'cat');
+      expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+    }
+    while (mon.ctl.canUndo) {
+      mon.ctl.undo();
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(mon.ctl.design.type, 'spider');
+    expect(mon.category.id, 'body');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('every kind: its caption says its size, or nothing', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    for (final t in MonsterKit.types.values) {
+      mon.ctl.load(MonsterKit.repair(t.start));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining(t.label), findsWidgets, reason: t.id);
+      expect(find.textContaining('null'), findsNothing, reason: t.id);
+      if (t.id != 'bat') {
+        expect(find.textContaining('m wings'), findsNothing, reason: t.id);
+      }
+    }
+  });
+
+  testWidgets('a long category name is not cut off on a small screen', (
+    tester,
+  ) async {
+    for (final label in ['Head', 'Legs & tail', 'Body and markings']) {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Material(
+            child: SizedBox(
+              width: 390,
+              height: 60,
+              child: CategoryStrip(
+                tabs: [(Icons.pets, label), (Icons.face, 'Face')],
+                selected: 0,
+                big: false,
+                onPick: (_) {},
+              ),
+            ),
+          ),
+        ),
+      );
+      final name = tester.getRect(find.text(label.toUpperCase()));
+      final button = tester.getRect(
+        find.ancestor(
+          of: find.text(label.toUpperCase()),
+          matching: find.byType(BevelPanel),
+        ),
+      );
+      expect(name.right, lessThanOrEqualTo(button.right), reason: label);
+      expect(name.left, greaterThan(button.left), reason: label);
+    }
+  });
+
+  test('every kind: no camera stands further off than the stage draws', () {
+    for (final t in MonsterKit.types.values) {
+      final m = buildMonsterModel(MonsterKit.repair(t.start));
+      final (lo, hi) = m.bounds;
+      for (final MapEntry(key: name, value: shot) in monsterShots(m).entries) {
+        // (Zoomed right out, on a tall narrow screen.)
+        final eye = shot.camera(room: 4).position;
+        expect(
+          (eye - shot.target).length + (hi - lo).length,
+          lessThan(monsterDrawDistance),
+          reason: '${t.id}: $name',
+        );
+      }
+    }
+  });
+
+  testWidgets(
+    'the Monster row makes the junkyard bird (a boss): its pages, moves and undo',
+    (tester) async {
+      await _pump(tester);
+      final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+      final rows = mon.panelNav.rows();
+      expect(rowKey(rows.first), 'kind');
+      final kind = rows.first as ChoiceRow;
+      kind.choices.firstWhere((c) => c.label == junkBirdType.label).pick();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'junkBird');
+      expect(mon.widget.session.move, junkBirdType.showMove);
+      for (final (ci, c) in junkBirdCategories.indexed) {
+        for (var pi = 0; pi < c.pages.length; pi++) {
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+          expect(mon.cam.shot, c.pages[pi].view);
+          expect(tester.takeException(), isNull);
+        }
+      }
+      // Every move plays; X on Moves plays another.
+      mon.goCategory(junkBirdCategories.indexWhere((c) => c.id == 'moves'));
+      await tester.pump(const Duration(milliseconds: 30));
+      for (final m in junkBirdType.moves) {
+        mon.setMove(m.id);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.takeException(), isNull, reason: m.id);
+      }
+      // Randomising the bird keeps it the bird; undo brings the spider back.
+      mon.goCategory(0);
+      for (var i = 0; i < 5; i++) {
+        mon.shuffleHere();
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.ctl.design.type, 'junkBird');
+        expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+      }
+      while (mon.ctl.canUndo) {
+        mon.ctl.undo();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'spider');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'the Monster row makes the junkyard snake (a boss): its pages, moves and undo',
+    (tester) async {
+      await _pump(tester);
+      final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+      final rows = mon.panelNav.rows();
+      expect(rowKey(rows.first), 'kind');
+      final kind = rows.first as ChoiceRow;
+      kind.choices.firstWhere((c) => c.label == junkSnakeType.label).pick();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'junkSnake');
+      expect(mon.widget.session.move, junkSnakeType.showMove);
+      for (final (ci, c) in junkSnakeCategories.indexed) {
+        for (var pi = 0; pi < c.pages.length; pi++) {
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+          expect(mon.cam.shot, c.pages[pi].view);
+          expect(tester.takeException(), isNull);
+        }
+      }
+      // Every move plays; X on Moves plays another.
+      mon.goCategory(junkSnakeCategories.indexWhere((c) => c.id == 'moves'));
+      await tester.pump(const Duration(milliseconds: 30));
+      for (final m in junkSnakeType.moves) {
+        mon.setMove(m.id);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.takeException(), isNull, reason: m.id);
+      }
+      // Randomising the snake keeps it the snake; undo brings the spider back.
+      mon.goCategory(0);
+      for (var i = 0; i < 5; i++) {
+        mon.shuffleHere();
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.ctl.design.type, 'junkSnake');
+        expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+      }
+      while (mon.ctl.canUndo) {
+        mon.ctl.undo();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'spider');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'the Monster row makes the junkyard ape (a boss): its pages, moves and undo',
+    (tester) async {
+      await _pump(tester);
+      final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+      final rows = mon.panelNav.rows();
+      expect(rowKey(rows.first), 'kind');
+      final kind = rows.first as ChoiceRow;
+      kind.choices.firstWhere((c) => c.label == junkApeType.label).pick();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'junkApe');
+      expect(mon.widget.session.move, junkApeType.showMove);
+      for (final (ci, c) in junkApeCategories.indexed) {
+        for (var pi = 0; pi < c.pages.length; pi++) {
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+          expect(mon.cam.shot, c.pages[pi].view);
+          expect(tester.takeException(), isNull);
+        }
+      }
+      // Every move plays; X on Moves plays another.
+      mon.goCategory(junkApeCategories.indexWhere((c) => c.id == 'moves'));
+      await tester.pump(const Duration(milliseconds: 30));
+      for (final m in junkApeType.moves) {
+        mon.setMove(m.id);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.takeException(), isNull, reason: m.id);
+      }
+      // Randomising the ape keeps it the ape; undo brings the spider back.
+      mon.goCategory(0);
+      for (var i = 0; i < 5; i++) {
+        mon.shuffleHere();
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.ctl.design.type, 'junkApe');
+        expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+      }
+      while (mon.ctl.canUndo) {
+        mon.ctl.undo();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'spider');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'the Monster row makes the junkyard cat: its pages, moves and undo',
+    (tester) async {
+      await _pump(tester);
+      final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+      final rows = mon.panelNav.rows();
+      expect(rowKey(rows.first), 'kind');
+      final kind = rows.first as ChoiceRow;
+      kind.choices.firstWhere((c) => c.label == junkCatType.label).pick();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'junkCat');
+      expect(mon.widget.session.move, junkCatType.showMove);
+      for (final (ci, c) in junkCatCategories.indexed) {
+        for (var pi = 0; pi < c.pages.length; pi++) {
+          mon.goCategory(ci, pageIndex: pi);
+          await tester.pump(const Duration(milliseconds: 30));
+          expect(mon.panelNav.rows(), isNotEmpty, reason: c.pages[pi].label);
+          expect(mon.cam.shot, c.pages[pi].view);
+          expect(tester.takeException(), isNull);
+        }
+      }
+      // Every move plays; X on Moves plays another.
+      mon.goCategory(junkCatCategories.indexWhere((c) => c.id == 'moves'));
+      await tester.pump(const Duration(milliseconds: 30));
+      for (final m in junkCatType.moves) {
+        mon.setMove(m.id);
+        await tester.pump(const Duration(milliseconds: 60));
+        expect(tester.takeException(), isNull, reason: m.id);
+      }
+      // Randomising the cat keeps it the cat; undo brings the spider back.
+      mon.goCategory(0);
+      for (var i = 0; i < 5; i++) {
+        mon.shuffleHere();
+        await tester.pump(const Duration(milliseconds: 30));
+        expect(mon.ctl.design.type, 'junkCat');
+        expect(MonsterKit.validate(mon.ctl.design), isEmpty);
+      }
+      while (mon.ctl.canUndo) {
+        mon.ctl.undo();
+      }
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(mon.ctl.design.type, 'spider');
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('every kind: its caption says its size, or nothing', (
+    tester,
+  ) async {
+    await _pump(tester);
+    final mon = tester.state<MonsterHomeState>(find.byType(MonsterHome));
+    for (final t in MonsterKit.types.values) {
+      mon.ctl.load(MonsterKit.repair(t.start));
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.textContaining(t.label), findsWidgets, reason: t.id);
+      expect(find.textContaining('null'), findsNothing, reason: t.id);
+      if (t.id != 'bat') {
+        expect(find.textContaining('m wings'), findsNothing, reason: t.id);
+      }
+    }
+  });
+
+  test('every kind: no camera stands further off than the stage draws', () {
+    for (final t in MonsterKit.types.values) {
+      final m = buildMonsterModel(MonsterKit.repair(t.start));
+      final (lo, hi) = m.bounds;
+      for (final MapEntry(key: name, value: shot) in monsterShots(m).entries) {
+        // (Zoomed right out, on a tall narrow screen.)
+        final eye = shot.camera(room: 4).position;
+        expect(
+          (eye - shot.target).length + (hi - lo).length,
+          lessThan(monsterDrawDistance),
+          reason: '${t.id}: $name',
+        );
+      }
+    }
+  });
+
   test('every slot, size and colour of the slime is on a page; shots', () {
     final src = File('lib/src/monsters/monster_tabs.dart').readAsStringSync();
     for (final s in slimeType.slots) {
@@ -509,6 +925,9 @@ void main() {
     kind.choices.firstWhere((c) => c.label == mushroomType.label).pick();
     await tester.pump(const Duration(milliseconds: 50));
     expect(mon.ctl.design.type, 'mushroom');
+    // (One that glows: the glow's colour is offered only on those.)
+    final d = mon.ctl.design;
+    mon.ctl.set(d.copyWith(parts: {...d.parts, 'glow': 'on'}));
     final keys = <String>{};
     for (final (ci, c) in mushroomCategories.indexed) {
       for (var pi = 0; pi < c.pages.length; pi++) {

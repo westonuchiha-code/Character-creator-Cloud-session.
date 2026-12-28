@@ -122,4 +122,30 @@ void main() {
     expect(find.byType(BookReader), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('pages turned fast are all drawn', (tester) async {
+    final c = ItemController(
+      _book('notebook', [for (var i = 0; i < 12; i++) 'page $i']),
+    );
+    final r = await _open(tester, c);
+    // (Each picture is made outside the test's clock.)
+    Future<void> drawn() async {
+      for (var i = 0; i < 30; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump();
+      }
+    }
+
+    await drawn();
+    expect(find.byType(RawImage), findsNWidgets(2));
+    // (On again before the spread before it is drawn.)
+    for (final p in [2, 4, 6, 8]) {
+      r.go(p);
+    }
+    await drawn();
+    expect(r.page, 8);
+    expect(find.byType(RawImage), findsNWidgets(2), reason: 'both pages');
+  });
 }

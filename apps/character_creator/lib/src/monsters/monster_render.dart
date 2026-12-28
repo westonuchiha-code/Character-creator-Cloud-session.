@@ -16,6 +16,10 @@ import '../graphics_safety.dart';
 /// a battle's enemy, a few on screen at once.
 const monsterTriangleBudget = 3200;
 
+/// How far the stage draws (metres): past the furthest camera on the
+/// biggest boss.
+const monsterDrawDistance = 400.0;
+
 /// Builds a monster's model (meshes, painted page and baked moves) from
 /// its design's JSON and the look's index: the slow part, run in the
 /// background.
@@ -83,9 +87,14 @@ class MonsterShot {
 Map<String, MonsterShot> monsterShots(MonsterModel m) {
   if (m.design.type == 'bat') return _batShots(m);
   if (m.design.type == 'rat') return _ratShots(m);
+  if (m.design.type == 'dog' || m.design.type == 'cat') return _dogShots(m);
   if (m.design.type == 'slime') return _slimeShots(m);
   if (m.design.type == 'scorpionCrab') return _scorpionCrabShots(m);
   if (m.design.type == 'mushroom') return _mushroomShots(m);
+  if (m.design.type == 'junkApe') return _junkApeShots(m);
+  if (m.design.type == 'junkSnake') return _junkSnakeShots(m);
+  if (m.design.type == 'junkBird') return _junkBirdShots(m);
+  if (m.design.type == 'junkCat') return _junkCatShots(m);
   final (lo, hi) = m.bounds;
   final mid = Vector3((lo.x + hi.x) / 2, hi.y * 0.35, (lo.z + hi.z) / 2);
   final span = math.max(hi.x - lo.x, math.max(hi.z - lo.z, hi.y)) * 1.05;
@@ -196,6 +205,36 @@ Map<String, MonsterShot> _ratShots(MonsterModel m) {
       Vector3(0, u * 0.3, body.z),
       u * 1.4 + tail * 0.2,
       -0.25,
+      1.0,
+    ),
+  };
+}
+
+/// A dog's or cat's shots: 'full' (front three-quarter), 'side' (its build and
+/// legs), 'top' (from above), 'face', 'back' (the tail, from behind) and
+/// 'moves' (room for it to run, rear up and roll over).
+Map<String, MonsterShot> _dogShots(MonsterModel m) {
+  final s = DogSpec(m.design);
+  final (lo, hi) = m.bounds;
+  final mid = Vector3(0, (lo.y + hi.y) / 2, (lo.z + hi.z) / 2);
+  final long = hi.z - lo.z, tall = hi.y - lo.y;
+  final whole = math.max(long * 1.05, tall * 1.5);
+  final head = m.joint('head').bind;
+  return {
+    'full': MonsterShot(mid, whole, -0.3, 0.7),
+    'side': MonsterShot(mid, whole * 1.05, -0.05, math.pi / 2 - 0.12),
+    'top': MonsterShot(mid, long * 1.1, -1.3, 0.3),
+    'face': MonsterShot(
+      head + Vector3(0, -s.hu * 0.3, s.hu * 0.6),
+      s.hu * 7 + s.ear.height * 1.2,
+      -0.1,
+      0.4,
+    ),
+    'back': MonsterShot(mid, whole, -0.45, math.pi - 0.6),
+    'moves': MonsterShot(
+      Vector3(0, tall * 0.5, mid.z),
+      math.max(long * 1.6, tall * 2.2),
+      -0.2,
       1.0,
     ),
   };
@@ -313,6 +352,94 @@ Map<String, MonsterShot> _scorpionCrabShots(MonsterModel m) {
       -0.35,
       0.7,
     ),
+  };
+}
+
+/// The junkyard bird's shots: 'full' (front three-quarter), 'face' (its
+/// lamps and beak), 'side', 'back', 'top' and 'moves' (room to fly,
+/// leap and fall apart).
+Map<String, MonsterShot> _junkBirdShots(MonsterModel m) {
+  final (lo, hi) = m.bounds;
+  final mid = (lo + hi) / 2;
+  final d = hi - lo;
+  final span = math.max(d.y, math.max(d.x, d.z));
+  final head = m.joint('head').bind;
+  return {
+    'full': MonsterShot(mid, span * 0.95, -0.2, 0.7),
+    'face': MonsterShot(head + Vector3(0, -0.2, 0.9), d.y * 0.6, -0.05, 0.5),
+    'side': MonsterShot(mid, span * 1.05, -0.1, math.pi / 2 - 0.15),
+    'back': MonsterShot(mid, span * 0.95, -0.35, math.pi - 0.7),
+    'top': MonsterShot(mid, span * 1.1, -1.2, 0.3),
+    'moves': MonsterShot(Vector3(0, d.y * 0.55, 0), span * 1.2, -0.25, 0.7),
+  };
+}
+
+/// The junkyard snake's shots: 'full' (front three-quarter), 'face' (its
+/// lamps and fangs), 'side', 'back', 'top' and 'moves' (room to strike,
+/// sweep its tail and fall apart).
+Map<String, MonsterShot> _junkSnakeShots(MonsterModel m) {
+  final (lo, hi) = m.bounds;
+  final mid = (lo + hi) / 2;
+  final d = hi - lo;
+  final span = math.max(d.y, math.max(d.x, d.z));
+  final head = m.joint('head').bind;
+  return {
+    'full': MonsterShot(mid, span * 0.95, -0.2, 0.7),
+    'face': MonsterShot(head + Vector3(0, -0.2, 0.9), d.y * 0.7, -0.05, 0.5),
+    'side': MonsterShot(mid, span * 1.05, -0.1, math.pi / 2 - 0.15),
+    'back': MonsterShot(mid, span * 0.95, -0.35, math.pi - 0.7),
+    'top': MonsterShot(mid, span * 1.1, -1.2, 0.3),
+    'moves': MonsterShot(Vector3(0, d.y * 0.3, mid.z), span * 1.35, -0.3, 0.7),
+  };
+}
+
+/// The junkyard ape's shots: 'full' (front three-quarter), 'face' (its
+/// lamps and teeth), 'fists', 'side', 'back' (the cones down its spine),
+/// 'top' and 'moves' (room to rear up, swing and fall apart).
+Map<String, MonsterShot> _junkApeShots(MonsterModel m) {
+  final (lo, hi) = m.bounds;
+  final mid = (lo + hi) / 2;
+  final d = hi - lo;
+  final span = math.max(d.y, math.max(d.x, d.z)) * 1.1;
+  final head = m.joint('head').bind;
+  final fist = m.joint('fist_L').bind;
+  return {
+    'full': MonsterShot(mid, span, -0.18, 0.6),
+    'face': MonsterShot(head + Vector3(0, -0.1, 0.9), d.y * 0.42, -0.05, 0.35),
+    'fists': MonsterShot(
+      Vector3(0, fist.y, fist.z + 0.4),
+      d.x * 0.95,
+      -0.2,
+      0.3,
+    ),
+    'side': MonsterShot(mid, span, -0.1, math.pi / 2 - 0.15),
+    'back': MonsterShot(mid, span, -0.35, math.pi - 0.6),
+    'top': MonsterShot(mid, span, -1.15, 0.35),
+    'moves': MonsterShot(Vector3(0, d.y * 0.4, 0), span * 1.75, -0.2, 0.7),
+  };
+}
+
+/// The junkyard cat's shots: 'full' (front three-quarter), 'face',
+/// 'paws', 'side', 'back' (its tail), 'top' and 'moves' (room to pounce
+/// and fall apart).
+Map<String, MonsterShot> _junkCatShots(MonsterModel m) {
+  final (lo, hi) = m.bounds;
+  final mid = (lo + hi) / 2;
+  final d = hi - lo;
+  final span = d.z * 0.95;
+  final head = m.joint('head').bind;
+  final paw = m.joint('pawF_L').bind;
+  // (Along the tail.)
+  final tail = (m.joint('tail_1').bind + m.joint('tail_7').bind) / 2;
+  return {
+    'full': MonsterShot(mid, span, -0.18, 0.7),
+    // (Room for the head held high and, stalking, low.)
+    'face': MonsterShot(head + Vector3(0, 0, 0.45), d.y * 0.72, -0.05, 0.4),
+    'paws': MonsterShot(Vector3(0, 0.7, paw.z), d.x * 1.25, -0.25, 0.4),
+    'side': MonsterShot(mid, span, -0.1, math.pi / 2 - 0.15),
+    'back': MonsterShot(tail, d.z * 0.62, -0.3, math.pi - 0.9),
+    'top': MonsterShot(mid, span, -1.15, 0.35),
+    'moves': MonsterShot(Vector3(0, d.y * 0.35, 1.0), span * 1.35, -0.25, 0.9),
   };
 }
 

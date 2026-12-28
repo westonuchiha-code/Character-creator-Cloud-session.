@@ -13,7 +13,10 @@ const _junoGolden = <String, int>{
   'smile': 1167500827,
   'blink': 3255534102,
   'talk': 1073109331,
-  'mesh body': 2867757331,
+  // (2026-12-27: more rings and sides to her arms and legs, so a bent limb
+  // stays round; standing, her shape and picture are the same:
+  // joint_rings_test.dart.)
+  'mesh body': 468064483,
   'mesh head': 4048872348,
   'mesh hair': 244402987,
   // (2026-12-03: the dark shade under her jacket's hem, a piece of its own;
@@ -521,8 +524,11 @@ void main() {
     group(spec.name, () {
       final model = FacetModel.build(spec);
 
-      test('is within the PS1 triangle budget', () {
-        expect(model.triangleCount, inInclusiveRange(500, 900));
+      test('is within its triangle budget', () {
+        // (Between a PS1 figure's and a PS2 one's, the owner's choice:
+        // round arms and legs, and rings enough at every joint that a
+        // bent limb keeps its thickness.)
+        expect(model.triangleCount, inInclusiveRange(500, 2000));
       });
 
       test('meshes are valid', () {

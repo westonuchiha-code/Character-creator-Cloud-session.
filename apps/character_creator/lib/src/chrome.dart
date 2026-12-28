@@ -636,8 +636,19 @@ class _CategoryStripState extends State<CategoryStrip> {
               _chosen = _each;
             } else {
               // The chosen one carries its name; the rest are icons.
+              // (As wide as a long name needs.)
               _each = fingerSize;
-              _chosen = 112;
+              final name = TextPainter(
+                text: TextSpan(
+                  text: widget.tabs[widget.selected].$2.toUpperCase(),
+                  style: Cc.head(14),
+                ),
+                textDirection: TextDirection.ltr,
+                textScaler: MediaQuery.textScalerOf(context),
+                maxLines: 1,
+              )..layout();
+              _chosen = math.max(112, name.width.ceilToDouble() + 48);
+              name.dispose();
             }
             final row = Row(
               mainAxisSize: MainAxisSize.min,
@@ -699,15 +710,21 @@ class _CategoryButtonState extends State<_CategoryButton> {
       size: big ? 30 : 22,
       color: sel ? Cc.ink : Cc.text,
     );
-    final name = Text(
-      widget.label.toUpperCase(),
-      maxLines: 1,
-      overflow: TextOverflow.clip,
-      softWrap: false,
-      style: Cc.head(
-        big ? 17 : 14,
-        color: sel ? Cc.ink : Cc.text,
-      ).copyWith(shadows: const []),
+    // (A long name is made smaller, never cut off.)
+    final name = Padding(
+      padding: EdgeInsets.symmetric(horizontal: big ? 4 : 0),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Text(
+          widget.label.toUpperCase(),
+          maxLines: 1,
+          softWrap: false,
+          style: Cc.head(
+            big ? 17 : 14,
+            color: sel ? Cc.ink : Cc.text,
+          ).copyWith(shadows: const []),
+        ),
+      ),
     );
     return Tooltip(
       message: widget.label,
@@ -726,16 +743,23 @@ class _CategoryButtonState extends State<_CategoryButton> {
               child: big
                   ? Column(
                       mainAxisSize: MainAxisSize.min,
-                      children: [icon, const SizedBox(height: 3), name],
-                    )
-                  : sel
-                  ? Row(
-                      mainAxisSize: MainAxisSize.min,
                       children: [
                         icon,
-                        const SizedBox(width: 5),
-                        Flexible(child: name),
+                        const SizedBox(height: 3),
+                        FittedBox(fit: BoxFit.scaleDown, child: name),
                       ],
+                    )
+                  : sel
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 6),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          icon,
+                          const SizedBox(width: 5),
+                          Flexible(child: name),
+                        ],
+                      ),
                     )
                   : icon,
             ),

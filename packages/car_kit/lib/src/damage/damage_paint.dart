@@ -54,6 +54,8 @@ Uint32List damagePage(Uint32List page, DamageSource source, int stage) {
     final done = <int>{};
     for (final p in e.value) {
       if (p.glass || p.plastic || p.cabin || p.engine || p.picture) continue;
+      // (What is drawn from a picture of its own is not on this page.)
+      if (p.room != null) continue;
       _paintPiece(out, p, (x, y, q, n) {
         final i = y * pageTexels + x;
         // (A texel two faces share is painted once.)

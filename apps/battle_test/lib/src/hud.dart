@@ -447,10 +447,10 @@ class WorldPainter extends CustomPainter {
       if (img == null) continue;
       final fxd = e.book.fx;
       final px =
-          fxd.billboardMetres * e.scale * pixelsPerMetre(camera, size, depth);
+          fxd.frameMetres * e.scale * pixelsPerMetre(camera, size, depth);
       final rect = Rect.fromLTWH(
-        at.dx - px * fxd.pivotX,
-        at.dy - px * fxd.pivotY,
+        at.dx - px * fxd.framePivotX,
+        at.dy - px * fxd.framePivotY,
         px,
         px,
       );

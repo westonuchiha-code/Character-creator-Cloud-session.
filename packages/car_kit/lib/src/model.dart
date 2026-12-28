@@ -6,13 +6,15 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:engine3d/engine3d.dart';
-import 'package:room_kit/room_kit.dart' show roomTextureImage;
+import 'package:room_kit/room_kit.dart'
+    show RoomTexture, roomTextureImage, roomTextures;
 
 import 'bodies/body.dart';
 import 'design.dart';
 import 'geometry.dart';
 import 'lights.dart';
 import 'mounts.dart';
+import 'paint/blood.dart';
 import 'paint/finish.dart';
 import 'paint/patterns.dart' show SecondFinish;
 import 'paint/livery.dart';
@@ -21,9 +23,12 @@ import 'parts/engine.dart';
 import 'parts/interior.dart';
 import 'parts/interior_wear.dart' show InteriorWearSource;
 import 'parts/kit.dart' show lampLidsId;
+import 'parts/wipers.dart' show wipersGameData;
 import 'parts/service.dart';
 import 'parts/tyres.dart' as tyres show tyreLean;
 import 'parts/tyres.dart' hide tyreLean;
+import 'parts/derby.dart' show DerbyFit;
+import 'parts/weapons.dart' show MountedWeapon;
 import 'parts/wheels.dart' show WheelSpec, tyreDrops, tyrePieceOf;
 import 'pose.dart';
 import 'registry.dart' show CarKit;
@@ -216,6 +221,7 @@ class CarMover {
     this.on,
     this.sill,
     this.opensWith,
+    this.joint,
   });
 
   /// Its mount's id: 'door.right', 'door.left', 'bonnet', 'hatch'.
@@ -240,6 +246,10 @@ class CarMover {
   /// its lid). Null: it opens as the pose says for [id].
   final String? opensWith;
 
+  /// Not a part that opens but a joint a game turns (a weapon's 'yaw',
+  /// 'pitch' or 'spin'). Null: it opens.
+  final String? joint;
+
   /// This part moved by [by].
   CarMover moved(Vector3 by) => CarMover(
     id,
@@ -250,6 +260,7 @@ class CarMover {
     on: on,
     sill: sill,
     opensWith: opensWith,
+    joint: joint,
   );
 }
 
@@ -281,6 +292,8 @@ class CarModel {
     required this.pieces,
     required this.mounts,
     this.movers = const [],
+    this.weapons = const [],
+    this.derby = DerbyFit.none,
     this.windows = const [],
     this.shownWith = const {},
     this.page,
@@ -305,12 +318,39 @@ class CarModel {
     this.bayPictureSize = 0,
     List<CarPiece>? undamaged,
     this.damagePages = const {},
+    this.blood = BloodLevel.none,
+    this.overPage,
+    this.layers = const {},
+    this.bloodSource,
     this.wearStage = 0,
     this.wearPage,
     this.wearSource,
-    List<ArchMount>? wheelArches,
   }) : undamaged = undamaged ?? pieces,
-       wheelArches = wheelArches ?? mounts.arches;
+       pictures = _picturesOf(undamaged ?? pieces);
+
+  /// The car's own pictures its pieces are drawn from (`CarPiece.room`
+  /// 'tex:car_...': armour, roof show parts, bed parts, art panels), by
+  /// id: width, height, texels. They are made where the car is built,
+  /// often another isolate, and go with it ([keepPictures]).
+  final Map<String, (int, int, Uint32List)> pictures;
+
+  static Map<String, (int, int, Uint32List)> _picturesOf(
+    List<CarPiece> pieces,
+  ) => {
+    for (final id in {
+      for (final p in pieces)
+        if (p.room?.startsWith('tex:car_') ?? false) p.room!.substring(4),
+    })
+      if (roomTextures[id] case final t?) id: (t.w, t.h, t.pixels),
+  };
+
+  /// Puts [pictures] where this isolate looks for them (its own kept).
+  void keepPictures() {
+    for (final MapEntry(key: id, value: (w, h, px)) in pictures.entries) {
+      roomTextures.putIfAbsent(id, () => RoomTexture.made(id, w, h, () => px));
+    }
+  }
+
   final CarDesign design;
   final CarBody body;
 
@@ -337,17 +377,33 @@ class CarModel {
   /// painted on every part that takes damage.
   final Map<int, Uint32List> damagePages;
 
+  /// How much blood is on it (paint/blood.dart), that level's picture
+  /// ([bloodTexels] square; null: none) and where every piece's corners
+  /// are in it. The .glb carries all three levels' pictures.
+  final BloodLevel blood;
+
+  /// Which level of each layer (paint/layers.dart: 'mud', 'bullets',
+  /// 'blood') it shows, by the layer's id; none: left out.
+  final Map<String, String> layers;
+
+  /// The layers it shows as one picture and its side (null: none).
+  final (Uint32List, int)? overPage;
+  final BloodSource? bloodSource;
+
   /// The body's mounts, where they are on the body: the body stands
   /// [lift] higher in the car than they say (its ride height).
   final CarMounts mounts;
 
-  /// Where its wheels stand: the body's arches, or a three-wheeler's (its
-  /// rear arches and the single front wheel's place on the centre line;
-  /// parts/layout.dart).
-  final List<ArchMount> wheelArches;
-
   /// How much higher the body stands than stock (lowered: below 0).
   final double lift;
+
+  /// The weapons on it (parts/weapons.dart), each with its joints,
+  /// muzzles and limits.
+  final List<MountedWeapon> weapons;
+
+  /// The derby parts on it (parts/derby.dart): pipe mouths, what is held
+  /// shut.
+  final DerbyFit derby;
 
   /// What opens (empty for a grey box).
   final List<CarMover> movers;
@@ -497,6 +553,7 @@ class CarModel {
     'upholstery': upholstery,
     'back': back,
     'windows': windowsGameData(this),
+    'wipers': ?wipersGameData(this),
   };
 
   /// The paint ('paint'): its finish, its colours (opaque ARGB) and where
@@ -536,9 +593,7 @@ class CarModel {
     'widthMm': (w.width * 1000).round(),
     // (Each wheel's tyre as the design has it, and how far each state
     // lets its corner down: EXPORTS.md, Cars: Tyres.)
-    'states': {
-      for (final id in tyreWheelsOf(design)) id: tyreOf(design, id).name,
-    },
+    'states': {for (final id in tyreWheels) id: tyreOf(design, id).name},
     'drops': {
       for (final e in tyreDrops(w).entries)
         e.key.name: (e.value * 10000).round() / 10000,
@@ -550,7 +605,7 @@ class CarModel {
   late final TyreLean tyreLean = tyres.tyreLean(
     design,
     WheelSpec.of(design, body),
-    wheelArches,
+    mounts.arches,
   );
 
   /// The body's size: length (x), height (y), width (z).
@@ -600,11 +655,7 @@ class CarModel {
     final hub = pieces
         .firstWhere(
           (p) => p.name == 'wheel.front.right',
-          // (A three-wheeler's: its one front wheel.)
-          orElse: () => pieces.firstWhere(
-            (p) => p.wheel && p.name.startsWith('wheel.front'),
-            orElse: () => pieces.first,
-          ),
+          orElse: () => pieces.first,
         )
         .position;
     // In at the driver's door, from a little ahead and above.
@@ -734,7 +785,10 @@ class Car {
     for (final n in _ground) {
       n.visible = l.glow;
     }
-    if (_movers.containsKey(lampLidsId)) _setMovers();
+    if (_movers.containsKey(lampLidsId)) {
+      _setMovers();
+      _showBehind();
+    }
   }
 
   /// Where each named node stands as built.
@@ -840,6 +894,14 @@ class Car {
       node.rotation = q;
       // (What is on a part that is on another is lit as both turn it.)
       if (m.on == null) _rebake(node, q);
+      // (One that turns against it, a lamp's own lid, by both.)
+      if (m.on == lampLidsId) {
+        final under = model.movers.firstWhere((o) => o.id == m.on);
+        _rebake(
+          node,
+          Quaternion.axisAngle(under.axis, under.angle * openOf(under.id)) * q,
+        );
+      }
     }
     // A window wound down: what of it is under the belt is inside its
     // door, and not drawn.
@@ -852,6 +914,10 @@ class Car {
         final cut = windowMeshAt(whole, m, open, at: n.position);
         n.mesh = cut ?? whole;
         n.visible = cut != null;
+        // (Its blood goes down with the glass: shown while it is up.)
+        for (final c in n.children) {
+          if (c.name.endsWith(bloodNodeSuffix)) c.visible = open <= 0;
+        }
       }
     }
   }
@@ -865,9 +931,20 @@ class Car {
     final bay = pose.of(model.bayAccess) > 0;
     for (final p in model.pieces) {
       if (p.bay) _named[p.name]?.visible = bay;
-      if (model.shownWith[p.base ?? p.name] case final id?) {
-        _named[p.name]?.visible = pose.of(id) > 0;
-      }
+    }
+    _showBehind();
+  }
+
+  /// What is inside the body until a part opens: drawn while it is open
+  /// (a pop-up lamp also while the lights raise it), unless its own part
+  /// on that has turned it back in (a wink).
+  void _showBehind() {
+    for (final p in model.pieces) {
+      final id = model.shownWith[p.base ?? p.name];
+      if (id == null) continue;
+      final own = model.movers.where((m) => m.id == p.mover).firstOrNull;
+      _named[p.name]?.visible =
+          openOf(id) > 0 && !(own?.on == id && openOf(own!.id) >= 1);
     }
   }
 
@@ -1032,6 +1109,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   // Room Creator objects' materials: their own textures (room_kit's
   // pictures, made once and kept by room_kit), their light baked in as
   // the car's.
+  model.keepPictures();
   final rooms = <String, Surface>{};
   Surface roomSurface(String m) => rooms[m] ??= () {
     final at = m.indexOf(':');
@@ -1042,6 +1120,21 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       name: 'room $m',
     );
   }();
+  // The mud, blood and bullet holes: one picture, drawn over every piece
+  // they land on.
+  Surface? blood, bloodGlass;
+  if (model.overPage case (final b, final side)?) {
+    final img = await imageFromArgb(b, side * 2, side);
+    damageImages.add(img);
+    blood = Surface(texture: img, lit: lit, name: 'car over');
+    // (On a window it is seen from both sides.)
+    bloodGlass = Surface(
+      texture: img,
+      lit: lit,
+      doubleSided: true,
+      name: 'car over glass',
+    );
+  }
   final named = <String, Node>{};
   final top = Node(name: 'car');
   // (On a flat or a bare rim: the body leans on its tyres, under the
@@ -1060,10 +1153,8 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
     final n = p.name.split('.');
     final id =
         tyrePieceOf(p.name)?.$1 ??
-        // (What stands on a wheel: its calliper, a three-wheeler's fork.)
-        (n.length == 3 && (n[0] == 'caliper' || n[0] == 'fork')
-            ? '${n[1]}.${n[2]}'
-            : null);
+        // (What stands on a wheel: its calliper.)
+        (n.length == 3 && n[0] == 'caliper' ? '${n[1]}.${n[2]}' : null);
     return Vector3(0, -(lean.wheel[id] ?? 0), 0);
   }
 
@@ -1083,6 +1174,7 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
   final wheels = <Node>[];
   final axles = <Vector3>[];
   final steered = <(Node, Vector3, Vector3)>[];
+  final ways = blood == null ? null : LayerWays.of(model.pieces);
   for (final p in model.pieces) {
     final mover = model.movers.where((m) => m.id == p.mover).firstOrNull;
     final n = (movers[p.mover] ?? root).add(
@@ -1116,6 +1208,22 @@ Future<Car> instantiateCar(CarModel model, {bool lit = false}) async {
       ),
     );
     named[p.name] = n;
+    if (blood != null) {
+      final (page, side) = model.overPage!;
+      if (model.bloodSource?.overlay(p, page, side, ways) case final over?) {
+        // (Its blood: the same faces again just over it, under its node,
+        // so it moves, turns and hides with it.)
+        n.add(
+          Node(
+            name: '${p.name}$bloodNodeSuffix',
+            mesh: over,
+            material: p.glass ? bloodGlass : blood,
+            sortGroup: carSortGroup,
+            sortSlack: carSortSlack,
+          ),
+        );
+      }
+    }
     // (The engine bay is shut, the glow off.)
     if (p.bay || p.ground) n.visible = false;
     // (Inside the body until its part opens.)

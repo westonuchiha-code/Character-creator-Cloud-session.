@@ -1,4 +1,7 @@
 import 'dart:async';
+
+import 'blood_layer.dart';
+
 import 'dart:convert';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
@@ -13,9 +16,11 @@ import 'package:engine3d/gpu.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'brush_clips.dart' show brushSizeOf;
+import 'cloth_markers.dart';
 import 'glb_moves.dart';
 import 'held_props.dart' show propFiles;
 import 'graphics_safety.dart';
+import 'shoe_markers.dart';
 import 'weapons/weapon_render.dart';
 
 /// Whether [d] has a walking stick in its right hand.
@@ -48,7 +53,7 @@ FacetModel buildModelJob(ModelJob job) {
     rightHand: r == null
         ? HandShape.open
         : r.weaponTypeOf?.kind == WeaponKind.vape
-        ? HandShape.claw
+        ? HandShape.cup
         : HandShape.fist,
   );
 }
@@ -56,10 +61,17 @@ FacetModel buildModelJob(ModelJob job) {
 /// A character's .glb (its model built and exported, its design in the
 /// file's extras, the moves a game needs baked for it as named clips:
 /// glb_moves.dart), run in the background.
-Uint8List facetGlbJob(ModelJob job) => _facetGlb(job, all: false);
+Uint8List facetGlbJob(ModelJob job) =>
+    _withBlood(_facetGlb(job, all: false), job.$1);
 
 /// Like [facetGlbJob], with every move as a clip (the dances too).
-Uint8List facetGlbAllMovesJob(ModelJob job) => _facetGlb(job, all: true);
+Uint8List facetGlbAllMovesJob(ModelJob job) =>
+    _withBlood(_facetGlb(job, all: true), job.$1);
+
+// (The blood layer, the blood it wears and its shoes' prints:
+// blood_layer.dart.)
+Uint8List _withBlood(Uint8List glb, Map<String, Object?> design) =>
+    characterBloodGlb(glb, CharacterDesign.fromJson(design));
 
 /// A character's .glb as the Save menu exports it: the design and the
 /// look's index, [all] moves or the game's, and which face pictures go
@@ -125,7 +137,7 @@ const colourVariantsLabels = {'0': 'None', '2': '2', '4': '4', '8': '8'};
 List<CharacterDesign> glbColourVariants(CharacterDesign d, int n) {
   var h = 0x811C9DC5;
   // (Without the lighting look it is shown in: the same character.)
-  for (final c in jsonEncode(d.withLighting(null).toJson()).codeUnits) {
+  for (final c in jsonEncode(d.plain.toJson()).codeUnits) {
     h = ((h ^ c) * 0x01000193) & 0x7FFFFFFF;
   }
   return [
@@ -159,6 +171,7 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
   // long: they are baked on several isolates, each building the figure.
   // Without, building it again costs more than sharing the baking saves.)
   List<FacetClip>? baked;
+  Map<String, Object?>? markers;
   if (ClothRig.of(model).grids.isNotEmpty) {
     final n = math.max(1, math.min(Platform.numberOfProcessors, 8));
     final shares = await Future.wait([
@@ -169,6 +182,14 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
       for (var i = 0; i < shares.fold(0, (a, s) => a + s.length); i++)
         shares[i % n][i ~/ n],
     ];
+    // (And its cloth markers, measured the same way: cloth_markers.dart.)
+    markers = {
+      for (final share in await Future.wait([
+        for (var w = 0; w < n; w++)
+          runInBackground(_markersShare, (job.$1, job.$2, job.$3, w, n)),
+      ]))
+        ...share,
+    };
   }
   final parts = _glbParts(
     job.$1,
@@ -176,31 +197,36 @@ Future<Uint8List> facetGlbExportJob(GlbExportJob job) async {
     all: job.$3,
     allLoadouts: job.$5,
     baked: baked,
+    markers: markers,
   );
   final (faces, cloth) = await (
     paintFacePngs(model, faceSets),
     solveClothKeys(model, parts.clips),
   ).wait;
-  return exportFacetGlb(
-    model,
-    design: job.$1,
-    clips: parts.clips,
-    extras: parts.extras,
-    hairVariants: parts.hairVariants,
-    faceSets: faceSets,
-    facePngs: faces,
-    clothKeys: cloth,
-    colourVariants: [
-      for (final v in glbColourVariants(
-        CharacterDesign.fromJson(job.$1),
-        job.$6,
-      ))
-        FacetColourVariant(
-          v.name,
-          buildModelJob((v.toJson(), job.$2)),
-          design: v.toJson(),
-        ),
-    ],
+  return _withBlood(
+    exportFacetGlb(
+      model,
+      design: job.$1,
+      clips: parts.clips,
+      extras: parts.extras,
+      hairVariants: parts.hairVariants,
+      stand: glbStand(model, rightHandGear(CharacterDesign.fromJson(job.$1))),
+      faceSets: faceSets,
+      facePngs: faces,
+      clothKeys: cloth,
+      colourVariants: [
+        for (final v in glbColourVariants(
+          CharacterDesign.fromJson(job.$1),
+          job.$6,
+        ))
+          FacetColourVariant(
+            v.name,
+            buildModelJob((v.toJson(), job.$2)),
+            design: v.toJson(),
+          ),
+      ],
+    ),
+    job.$1,
   );
 }
 
@@ -227,6 +253,27 @@ List<FacetClip> _clipsShare(
   );
 }
 
+/// One isolate's share of a character's cloth markers
+/// ([clothMarkerMoves] with `part`, `parts`): (design, look, all moves,
+/// part, parts).
+Map<String, Object?> _markersShare(
+  (Map<String, Object?>, int, bool, int, int) job,
+) {
+  final d = CharacterDesign.fromJson(job.$1);
+  return clothMarkerMoves(
+    buildModelJob((job.$1, job.$2)),
+    glbMoveIds(
+      all: job.$3,
+      loadout: designLoadout(d),
+      brush: brushSizeOf(d),
+      stick: holdsStick(d),
+    ),
+    mini: d.body == 'kid',
+    part: job.$4,
+    parts: job.$5,
+  );
+}
+
 Uint8List _facetGlb(
   ModelJob job, {
   required bool all,
@@ -241,6 +288,7 @@ Uint8List _facetGlb(
     clips: parts.clips,
     extras: parts.extras,
     hairVariants: parts.hairVariants,
+    stand: glbStand(model, rightHandGear(CharacterDesign.fromJson(job.$1))),
     faceSets: faceSets,
   );
 }
@@ -258,6 +306,7 @@ _glbParts(
   required bool all,
   bool allLoadouts = false,
   List<FacetClip>? baked,
+  Map<String, Object?>? markers,
 }) {
   final d = CharacterDesign.fromJson(design);
   final sword = d.rightHand != null, shield = d.leftArm != null;
@@ -294,6 +343,20 @@ _glbParts(
         stick: stickScaleOf(d),
       ),
       ...seats.extras,
+      // (Where the shins stand out of the shoes: shoe_markers.dart.)
+      ...shoeMarkers(d),
+      // (How the hanging clothes work in each move: cloth_markers.dart.)
+      ...clothMarkers(
+        model,
+        glbMoveIds(
+          all: all,
+          loadout: loadout,
+          brush: brushSizeOf(d),
+          stick: holdsStick(d),
+        ),
+        mini: d.body == 'kid',
+        measured: markers,
+      ),
     },
     hairVariants: seats.hairVariants,
   );
@@ -327,23 +390,40 @@ _glbParts(
       rightHand: rightHandGear(d),
       allLoadouts: job.allLoadouts,
     ),
-    extras: glbClipSet(
-      all: false,
-      sword: sword,
-      shield: shield,
-      loadout: loadout,
-      allLoadouts: job.allLoadouts,
-      brush: brushSizeOf(d),
-      stick: stickScaleOf(d),
-    ),
+    extras: {
+      ...glbClipSet(
+        all: false,
+        sword: sword,
+        shield: shield,
+        loadout: loadout,
+        allLoadouts: job.allLoadouts,
+        brush: brushSizeOf(d),
+        stick: stickScaleOf(d),
+      ),
+      // (Where the shins stand out of the shoes: shoe_markers.dart.)
+      ...shoeMarkers(d),
+      // (How the hanging clothes work in each move: cloth_markers.dart.)
+      ...clothMarkers(
+        model,
+        glbMoveIds(
+          loadout: loadout,
+          brush: brushSizeOf(d),
+          stick: holdsStick(d),
+        ),
+        mini: d.body == 'kid',
+      ),
+    },
     // (Sat in every seat of every car body: EXPORTS.md, Car seats.)
     more: seatedGlbParts,
+    stand: glbStand(model, rightHandGear(d)),
     faceSets: FaceSets.fromJson(job.$3),
   );
+  final frame = BloodFrame.of(out.character.bytes);
   return (
-    out.character.bytes,
+    characterBloodGlb(out.character.bytes, d),
     [
-      for (final i in out.items) (' - ${i.fileStem}.glb', i.bytes),
+      for (final i in out.items)
+        (' - ${i.fileStem}.glb', garmentBloodGlb(i.bytes, frame, d.blood)),
       // (The props its clips show: held_props.dart.)
       ...propFiles(model.spec, glbMoveIds(loadout: loadout), name: d.name),
     ],
@@ -381,7 +461,7 @@ class ModelFactory {
 
   Future<FacetModel> build(CharacterDesign d, FacetLook look) {
     // (The model is the same whatever lighting look it is shown in.)
-    final json = d.withLighting(null).toJson();
+    final json = d.plain.toJson();
     final key = '${look.name}|${jsonEncode(json)}';
     final have = _recent.remove(key);
     if (have != null) return _recent[key] = have;
@@ -419,6 +499,9 @@ enum Framing {
 
   /// Face on to the chest (painting a chest print).
   chest,
+
+  /// Waist to mid thigh (underwear).
+  hips,
 }
 
 /// How [f] frames [s]: the height looked at, the height of the view
@@ -446,6 +529,7 @@ enum Framing {
       0.42,
     ),
     Framing.legs => (s.legTopY * 0.5, s.legTopY * 1.25, -0.1, 0.42),
+    Framing.hips => (s.legTopY * 0.97, s.legTopY * 0.8, -0.05, 0.42),
     Framing.feet => (0.12, 0.62, -0.42, 0.65),
     // (Chin to stomach: a choker and a long chain both show.)
     Framing.neck => (
@@ -529,7 +613,7 @@ class ThumbCache {
   final _renderer = GpuRenderer();
 
   static String keyOf(CharacterDesign d, Framing f, FacetLook look) =>
-      '${f.name}|${look.name}|${jsonEncode(d.withLighting(null).toJson())}';
+      '${f.name}|${look.name}|${jsonEncode(d.plain.toJson())}';
 
   ui.Image? peek(String key) {
     final i = _done.remove(key);
@@ -537,17 +621,17 @@ class ThumbCache {
     return i;
   }
 
-  /// The picture of [d] framed as [f], when it is ready.
-  Future<ui.Image>? request(CharacterDesign d, Framing f, FacetLook look) {
+  /// The picture kept as [key], when it is ready ([draw] makes it, with
+  /// this cache's renderer, in its turn).
+  Future<ui.Image>? request(String key, PictureMaker draw) {
     if (!enabled) return null;
-    final key = keyOf(d, f, look);
     final have = peek(key);
     if (have != null) return Future.value(have);
     final w = _waiting[key];
     if (w != null) {
       return w.done.future;
     }
-    final job = _Job(d, f, look);
+    final job = _Job(draw);
     _waiting[key] = job;
     _order.add(key);
     _pump();
@@ -578,7 +662,8 @@ class ThumbCache {
       if (job == null || job.started) continue;
       job.started = true;
       _running++;
-      _render(job)
+      job
+          .draw(this)
           .then(
             (img) {
               _done[key] = img;
@@ -601,42 +686,61 @@ class ThumbCache {
     }
   }
 
-  Future<ui.Image> _render(_Job j) async {
-    final model = await factory.build(j.design, j.look);
-    // (The preview comes first; pictures wait their turn.)
-    await GraphicsSafety.beforeThumb();
-    return GraphicsSafety.gpuWork(() => _draw(j, model));
+  /// The picture of a Character Creator character [d] framed as [f].
+  Future<ui.Image> character(
+    CharacterDesign d,
+    Framing f,
+    FacetLook look,
+  ) async {
+    final model = await factory.build(d, look);
+    return inTurn(() async {
+      final c = await instantiateFacet(model);
+      try {
+        relaxArms(c);
+        return await drawn(c.root, model.spec, f, look);
+      } finally {
+        c.dispose();
+      }
+    });
   }
 
-  Future<ui.Image> _draw(_Job j, FacetModel model) async {
-    final c = await instantiateFacet(model);
-    try {
-      relaxArms(c);
-      final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
-        ..root.add(c.root);
-      final img = await _renderer.renderImage(
-        scene,
-        frameCamera(model.spec, j.framing),
-        j.look.render.copyWith(
-          fog: false,
-          lowRes: GraphicsSafety.thumbLowRes(j.look, 120),
-        ),
-        width: size,
-        height: size,
-      );
-      _renderer.clearCache();
-      return img;
-    } finally {
-      c.dispose();
-    }
+  /// [work] on the graphics card when it is a picture's turn (the preview
+  /// comes first).
+  Future<ui.Image> inTurn(Future<ui.Image> Function() work) async {
+    await GraphicsSafety.beforeThumb();
+    return GraphicsSafety.gpuWork(work);
+  }
+
+  /// [root], a body of [spec], framed as [f] on nothing.
+  Future<ui.Image> drawn(
+    Node root,
+    FacetSpec spec,
+    Framing f,
+    FacetLook look,
+  ) async {
+    final scene = Scene(sky: 0x00000000, fogNear: 50, fogFar: 90)
+      ..root.add(root);
+    final img = await _renderer.renderImage(
+      scene,
+      frameCamera(spec, f),
+      look.render.copyWith(
+        fog: false,
+        lowRes: GraphicsSafety.thumbLowRes(look, 120),
+      ),
+      width: size,
+      height: size,
+    );
+    _renderer.clearCache();
+    return img;
   }
 }
 
+/// Makes one picture for a [ThumbCache].
+typedef PictureMaker = Future<ui.Image> Function(ThumbCache cache);
+
 class _Job {
-  _Job(this.design, this.framing, this.look);
-  final CharacterDesign design;
-  final Framing framing;
-  final FacetLook look;
+  _Job(this.draw);
+  final PictureMaker draw;
   final done = Completer<ui.Image>();
   bool started = false;
 }
@@ -668,7 +772,7 @@ class Studio extends InheritedWidget {
 
 /// A picture of [design] framed as [framing]; the last picture stays up
 /// while a new one is made.
-class CharThumb extends StatefulWidget {
+class CharThumb extends StatelessWidget {
   const CharThumb({
     super.key,
     required this.design,
@@ -680,10 +784,24 @@ class CharThumb extends StatefulWidget {
   final FacetLook look;
 
   @override
-  State<CharThumb> createState() => _ThumbState();
+  Widget build(BuildContext context) => KeptPicture(
+    ThumbCache.keyOf(design, framing, look),
+    (cache) => cache.character(design, framing, look),
+  );
 }
 
-class _ThumbState extends State<CharThumb> {
+/// The picture the shared [ThumbCache] keeps as [name], made by [draw]
+/// when it is first asked for.
+class KeptPicture extends StatefulWidget {
+  const KeptPicture(this.name, this.draw, {super.key});
+  final String name;
+  final PictureMaker draw;
+
+  @override
+  State<KeptPicture> createState() => _ThumbState();
+}
+
+class _ThumbState extends State<KeptPicture> {
   ui.Image? _image;
   String? _key;
   ThumbCache? _cache;
@@ -695,14 +813,14 @@ class _ThumbState extends State<CharThumb> {
   }
 
   @override
-  void didUpdateWidget(CharThumb old) {
+  void didUpdateWidget(KeptPicture old) {
     super.didUpdateWidget(old);
     _ask();
   }
 
   void _ask() {
     final cache = _cache = Studio.of(context).thumbs;
-    final key = ThumbCache.keyOf(widget.design, widget.framing, widget.look);
+    final key = widget.name;
     if (key == _key) return;
     if (_key != null) cache.cancel(_key!);
     _key = key;
@@ -711,7 +829,7 @@ class _ThumbState extends State<CharThumb> {
       _image = have;
       return;
     }
-    cache.request(widget.design, widget.framing, widget.look)?.then((img) {
+    cache.request(key, widget.draw)?.then((img) {
       if (mounted && _key == key) setState(() => _image = img);
     }, onError: (Object _) {});
   }

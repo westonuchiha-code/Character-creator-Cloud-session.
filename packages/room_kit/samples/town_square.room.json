@@ -1,0 +1,521 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Town square",
+  "width": 40,
+  "depth": 32,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "paving",
+  "walls": "hedge",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#8CC8F0",
+  "openings": [],
+  "objects": [
+    {
+      "id": "tsFountain1",
+      "type": "tsFountain",
+      "x": 17,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsRailing1",
+      "type": "tsRailing",
+      "x": 12,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsRailing2",
+      "type": "tsRailing",
+      "x": 12,
+      "z": 21,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsRailing3",
+      "type": "tsRailing",
+      "x": 24,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsRailing4",
+      "type": "tsRailing",
+      "x": 24,
+      "z": 21,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsRailing5",
+      "type": "tsRailing",
+      "x": 11,
+      "z": 11,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsRailing6",
+      "type": "tsRailing",
+      "x": 28,
+      "z": 11,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsRailing7",
+      "type": "tsRailing",
+      "x": 11,
+      "z": 17,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsRailing8",
+      "type": "tsRailing",
+      "x": 28,
+      "z": 17,
+      "turn": 3,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsBench1",
+      "type": "tsBench",
+      "x": 13,
+      "z": 12,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tsBench2",
+      "type": "tsBench",
+      "x": 26,
+      "z": 16,
+      "turn": 3,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tsBench3",
+      "type": "tsBench",
+      "x": 18,
+      "z": 20,
+      "turn": 2,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tsPlanter1",
+      "type": "tsPlanter",
+      "x": 14,
+      "z": 19,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsPlanter2",
+      "type": "tsPlanter",
+      "x": 23,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "flame"
+    },
+    {
+      "id": "tsTwinLamp1",
+      "type": "tsTwinLamp",
+      "x": 8,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "tsTwinLamp2",
+      "type": "tsTwinLamp",
+      "x": 29,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "tsTwinLamp3",
+      "type": "tsTwinLamp",
+      "x": 8,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "tsTwinLamp4",
+      "type": "tsTwinLamp",
+      "x": 29,
+      "z": 23,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "tsSteps1",
+      "type": "tsSteps",
+      "x": 18,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsSteps2",
+      "type": "tsSteps",
+      "x": 14,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsSteps3",
+      "type": "tsSteps",
+      "x": 22,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsColumn1",
+      "type": "tsColumn",
+      "x": 12,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "tsColumn2",
+      "type": "tsColumn",
+      "x": 26,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlUrn1",
+      "type": "hlUrn",
+      "x": 11,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "jade"
+    },
+    {
+      "id": "hlUrn2",
+      "type": "hlUrn",
+      "x": 28,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "jade"
+    },
+    {
+      "id": "avBanner1",
+      "type": "avBanner",
+      "x": 9,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avBanner2",
+      "type": "avBanner",
+      "x": 29,
+      "z": 1,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgStall1",
+      "type": "vgStall",
+      "x": 30,
+      "z": 25,
+      "turn": 2,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlFruitCrate1",
+      "type": "hlFruitCrate",
+      "x": 28,
+      "z": 27,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {},
+      "colourway": "citrus"
+    },
+    {
+      "id": "vgBarrel1",
+      "type": "vgBarrel",
+      "x": 36,
+      "z": 26,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "vgNotice1",
+      "type": "vgNotice",
+      "x": 3,
+      "z": 26,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgSignpost1",
+      "type": "vgSignpost",
+      "x": 2,
+      "z": 14,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avWell1",
+      "type": "avWell",
+      "x": 33,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "ntTreeRound1",
+      "type": "ntTreeRound",
+      "x": 2,
+      "z": 2,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeSpread1",
+      "type": "ntTreeSpread",
+      "x": 33,
+      "z": 12,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntTreeTall1",
+      "type": "ntTreeTall",
+      "x": 2,
+      "z": 20,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntHedge1",
+      "type": "ntHedge",
+      "x": 36,
+      "z": 18,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntHedge2",
+      "type": "ntHedge",
+      "x": 4,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "ntHedge3",
+      "type": "ntHedge",
+      "x": 6,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "swap"
+      ],
+      "flags": {
+        "alt": false
+      }
+    },
+    {
+      "id": "sfBench1",
+      "type": "sfBench",
+      "x": 3,
+      "z": 9,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 7.0,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 7.75,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": -9.75,
+      "z": 0.0,
+      "facing": 270
+    },
+    {
+      "kind": "exit",
+      "x": 9.75,
+      "z": 0.0,
+      "facing": 90
+    },
+    {
+      "kind": "npc",
+      "x": -2.6,
+      "z": 1.2,
+      "facing": 45
+    },
+    {
+      "kind": "npc",
+      "x": 6.2,
+      "z": 4.2,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": 0.8,
+      "z": -5.4,
+      "facing": 0
+    }
+  ],
+  "backdrop": "skyline"
+}

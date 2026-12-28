@@ -91,6 +91,23 @@ cloth (checked: 0.2 mm or less for a pose nudged 2 thousandths of a mm).
    only nudged near that end, never thrown. Each pass moves the cloth
    less than the one before (the last a sixteenth), so it settles instead
    of see-sawing between the legs.
+   **A leg raised high over one that hangs (2026-12-24).** A skirt or a
+   long coat (`ClothCut.tents`; not plates or a shirt's tail) has only so
+   much cloth: with one thigh raised higher than a run's knee (from about
+   68 degrees, fully from 80) and the other thigh upright, drawing every
+   row together dragged the whole ring to the raised thigh and left the
+   standing leg bare to the hip. Then, by how much that is so ("shared";
+   nothing below it, so runs, walks, sits and squats are as before):
+   the rows tented over the raised leg give sideways (up to 3x); cloth
+   round the standing leg is heavy and takes a tenth of any lift; cloth
+   led out past the raised knee goes only as far as the cloth hanging on
+   the far side lets it (a second walk of the chains it lies on; on the
+   thigh it always reaches the knee); cloth beside a level leg is held at
+   the leg's widest so the fold from its top to its side wraps it
+   (`_Shapes.shelf`); the cloth sags three times as much; and in the last
+   passes links across are pushed back out of the legs, so the stretched
+   fold goes round the standing shin, not through it, and cloth a leg
+   holds settles to within 2.5 cm of it.
 4. Last passes: pulled together again (a leg holding cloth holds it a
    little less here, so the cloth either side is drawn back to it and no
    edge is torn across a raised knee), then down each chain no link
@@ -149,13 +166,40 @@ cloth, not a black wedge, on the stage and in the file alike.
   (kicks, jumps, runs, sit, crouch, squat, climbs, ledge): no leg point
   outside a piece of cloth that lies between it and its own bone, and the
   knees and mid-thighs within reach of the cloth inside it (by most level
-  ways out) or come out under the hem (the hem's opening, filled in, lies
-  between the hip and that point). See Weak spots for what it allows.
+  ways out, through the cloth or the hem's opening filled in: since
+  2026-12-24, so a hem lifted in front does not count a leg the cloth
+  still hangs round as out) or come out under the hem (the opening lies
+  between the hip and that point). Its limits were lowered that day to
+  what the solver reaches. See Weak spots for what it allows.
 * `apps/character_creator/test/manners_moves_test.dart`'s "cloth stands
   off": measured to the nearest thing under the cloth that could hold it,
   including cloth spanning a gap between two supports (two thighs, two
   heels: the higher of the two lowest solid surfaces a few cm either way,
   four ways round); cloth with nothing on either side still fails.
+* `apps/character_creator/test/cloth_markers_test.dart`: the cloth
+  markers (below) on every base in a long skirt, a long coat and
+  tassets, and read back from an exported `.glb`. The two measures above
+  live in `apps/character_creator/lib/src/cloth_markers.dart`
+  (`ClothCheck`); the tests and the export use the same code.
+
+## Cloth markers (2026-12-24)
+
+What the solver does not reach is marked, not hidden (the owner's "mark
+what works"): the character's `.glb` lists, per move, a leg through the
+cloth (`legThroughCloth`: yellow over 1 cm, red over 5 cm, by size) and,
+on its knees, cloth resting off the floor (`clothOffFloor`: yellow over
+`manners_moves_test`'s own limit). 12 moments of every exported move
+(about 270), measured on the export's skinned rig, shared over the
+export's background isolates (about a minute of one core's work).
+EXPORTS.md, Cloth markers.
+
+Kneeling, looked at 2026-12-24: in seiza the back of a skirt or coat is
+sat on (its chain runs forward under the body, between the legs) and
+the side hems rest against the folded legs 7-10 cm up; the tucked back
+holds them there. It looks right from every side; the "stands off"
+measure reads 13-24 cm because it cannot tell that cloth from a fin in
+the air. The check is unchanged and still fails those cases; the moves
+carry the yellow marker.
 
 ## Weak spots (2026-12-18, legs 2026-12-19)
 
@@ -187,6 +231,12 @@ Measured on every base, every move (in mm at Juno's size):
   now (a little over), so nothing gets worse; the goal is under a
   centimetre everywhere. More chains (sag between supports, cloth that
   shears) would take bones.
+  **High kick (2026-12-24).** Worst base now, cm: long skirt kick 6
+  (the standing leg stays covered to the ankle on all 11 bases; the hem
+  crosses the kicked knee), long coat kick 12, runs as before. The
+  kicked knee at the hem edge still reads 1-4 cm on a few bases
+  (Large frame skirt 4.4, Extreme short coat's thigh at the front
+  opening): the hem lies on the knee there.
 * **Stretched edges.** Up to about 2-3x in low poses (dogeza, kneeling,
   sitting up), where each bone is lifted off the floor on its own, and
   about 4x on a long skirt's lining on the tallest sliders standing up.
@@ -212,6 +262,43 @@ Measured on every base, every move (in mm at Juno's size):
     along them.
   More chains would let the cloth sag between supports, but cost bones
   (a skirt's 8 chains x 5 rows is 40; Kei is at 122 of 128).
+  Traced since (Small frame, long coat, the middle of seizaBow), stage
+  by stage:
+  - step 1 (each chain walked down) is right on its own: the back goes
+    over the upturned feet and trails behind, the sides hang down beside
+    the legs, the front-side chains lie along the thighs and fall off
+    the knees. Only its hems are too far apart across (up to 55 cm
+    between neighbours whose link is about 20);
+  - step 2 then bunches it: the links across pull the hems together over
+    the legs, the cell and link pushes lift what is over a leg (the back
+    chains end up with all four rows in one spot on top of the foot
+    shapes, which are 10 cm round, about 7 cm over the shoe itself; a
+    front-side chain's first row is pushed 10 cm over the thigh), and
+    nothing lets a collapsed chain out again: links are only ever
+    shortened, the sag only acts on a link held out sideways, a point led
+    by a leg has no sag at all, and step 4 only drops straight down (onto
+    the same shape);
+  - the side rules turn with the legs: folded, "behind the thigh" is
+    under it (into the foot) and "behind the shin" is up into the thigh.
+  Tried, each scaled by how low the figure kneels, and dropped because
+  each trades one measure for another (cloth_moves_test's "in a leg" and
+  "stretch", same frame, base 31-86 mm and x1.5-2.0):
+  - step 2 faded out kneeling: stands off 3-5.6 cm (Large still 6-8.4 in
+    seizaBow), but nothing keeps cells off the feet any more: in a leg
+    105 mm (the middle of a foot shape), stretch x1.7-2.3;
+  - side rules let go where the same leg fills that side: no gain alone
+    (stands off 6.5-16 cm), in a leg 35-96 mm;
+  - the fold between thigh, calf and foot filled with extra shapes: no
+    gain (12-22 cm);
+  - step 2's pulls across faded: worse (stretch x1.9-2.5, in a leg 105);
+  - back to step 1's places after step 3: stands off 0-6 cm, stretch x7;
+  - the same, a point at a time and only as far as no link, cell or edge
+    gets worse (step 4's rules): nothing moves at all, the bunch is
+    locked.
+  What a fix needs: the cloth across (step 2) solved so that it keeps
+  step 1's draping, that is, whole chains moved together along the
+  floor and round the legs rather than points pushed out of shapes one
+  cell at a time.
 * **Knee bends a quarter.** A knee's corners are only a quarter on its
   bend helpers, the rest blended as plain skinning does: wholly on them,
   a chunky figure's knee keeps all its round folded right down and goes

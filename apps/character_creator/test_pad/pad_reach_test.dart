@@ -495,6 +495,33 @@ void main() {
         final r = tester.state<RoomHomeState>(find.byType(RoomHome));
         // (A room with lights, lids and doors to switch.)
         if (c.id == 'logic') r.ctl.load(bedroomSample);
+        // (An outdoor area with a street and a wall of cedars along it:
+        // every row of the page is there.)
+        if (c.id == 'surround') {
+          r.ctl.load(
+            const RoomDesign(
+              name: 'Pass',
+              width: 60,
+              depth: 40,
+              floor: 'phGrass',
+              outdoor: true,
+            ).copyWith(
+              streets: const [
+                RoomStreet(id: 'street1', points: [(0, 20), (59, 20)]),
+                RoomStreet(id: 'street2', points: [(30, 0), (30, 12)]),
+              ],
+              linings: const [
+                RoomLining(id: 'lining1', street: 'street1'),
+                RoomLining(
+                  id: 'lining2',
+                  kind: LiningKind.rock,
+                  street: 'street1',
+                  right: true,
+                ),
+              ],
+            ),
+          );
+        }
         // (An outdoor area with a building and a wing, its door linked.)
         if (c.id == 'buildings') {
           r.ctl.load(
@@ -737,6 +764,13 @@ void main() {
         ["Classic Cat's Eye", 'Crystal Ball on a Stand', 'Jar of Marbles'],
       ),
       ('mushroom', ['Eyeball Mushrooms', 'Turkey Tail']),
+      ('cure', ['Pill bottle', 'First-aid kit']),
+      ('supply', ['Toolbox', 'Repair kit (clear lid)']),
+      ('keyitem', ['Photograph', 'Wanted notice', 'Hand radio (clear ice)']),
+      ('scrap', ['Gear', 'Old piston']),
+      ('drop', ['Fang', 'Slime jelly']),
+      ('material', ['Ore lump', 'Camera (clear grape)']),
+      ('trinket', ['Ring', 'Power chip (clear orange)']),
     ]) {
       for (final (ci, c) in itemCategoriesFor(fam).indexed) {
         for (final (pi, p) in c.pages.indexed) {
@@ -915,7 +949,7 @@ Future<void> _menuPages(
   expect(row().first, 'Resume', reason: 'the cursor starts on Resume');
   // Down from the first row to the last, over every page.
   final seen = <String>[];
-  for (var i = 0; i < 40; i++) {
+  for (var i = 0; i < 60; i++) {
     final name = row().first;
     if (seen.isNotEmpty && seen.last == name) break;
     seen.add(name);
@@ -937,13 +971,19 @@ Future<void> _menuPages(
     if (subject != SubjectKind.items) 'Item Creator',
     if (subject != SubjectKind.cars) 'Car Creator',
     if (subject != SubjectKind.monsters) 'Monster Creator',
+    if (subject == SubjectKind.character) 'Character Creator (non-anime)',
     'Effects',
     'Game UI',
-    if (subject == SubjectKind.character) 'Game pack',
+    'Sound effects',
+    // (Our pixel fonts as game files.)
+    'Fonts',
+    'Game pack',
     'Save $what',
     'My saves', 'Load from Asset Locker',
     if (subject == SubjectKind.character) 'Load .glb file',
     'Export 3D model',
+    // (A building or a dungeon whole: its rooms and the file joining them.)
+    if (subject == SubjectKind.rooms) 'Export whole place',
     if (subject == SubjectKind.character) 'Export 3D model, all moves',
     if (subject == SubjectKind.character) 'Export 3D model with props',
     if (subject == SubjectKind.character) 'Export with separate equipment',
@@ -953,6 +993,7 @@ Future<void> _menuPages(
     if (subject == SubjectKind.character) 'All loadouts in .glb',
     if (subject == SubjectKind.monsters) 'Colourways in .glb',
     if (subject == SubjectKind.cars) 'Damage stages in .glb',
+    if (subject == SubjectKind.cars) 'Feelings in .glb',
     if (subject == SubjectKind.character) 'Colour variants in .glb',
     'Export picture',
     if (subject == SubjectKind.character) 'Make portraits',
@@ -966,6 +1007,12 @@ Future<void> _menuPages(
         subject == SubjectKind.cars ||
         subject == SubjectKind.rooms)
       'Lighting',
+    // (Blood on a character.)
+    if (subject == SubjectKind.character) ...[
+      'Blood',
+      'Blood colour',
+      'Blood fade',
+    ],
     'Text size',
     if (subject == SubjectKind.character) 'Moves and poses',
     'Controls', 'Settings', 'About',
@@ -975,7 +1022,7 @@ Future<void> _menuPages(
     expect(seen[i], startsWith(w), reason: 'row $i of $seen');
   }
   // And back up to the first.
-  for (var i = 0; i < 40; i++) {
+  for (var i = 0; i < seen.length; i++) {
     await press(PadButton.up);
   }
   expect(row().first, 'Resume', reason: 'up reaches the top again');
@@ -1006,6 +1053,11 @@ Future<void> _menuPages(
         subject == SubjectKind.cars ||
         subject == SubjectKind.rooms)
       'Lighting',
+    if (subject == SubjectKind.character) ...[
+      'Blood',
+      'Blood colour',
+      'Blood fade',
+    ],
     'Text size',
   ]) {
     expect(row().first, name);
@@ -1021,6 +1073,8 @@ Future<void> _menuPages(
     await press(PadButton.left);
     expect(row().last, was, reason: name);
     expect(find.text('MENU'), findsOneWidget, reason: name);
+    // (Its colour and fade need some blood on.)
+    if (name == 'Blood') await press(PadButton.right);
     await press(PadButton.down);
   }
   await press(PadButton.east);
@@ -1236,7 +1290,7 @@ Future<void> _roomBattle(
   await tester.pump();
   r.startSpotting();
   await d.press(PadButton.south);
-  expect(c.heldSpot, (true, 0), reason: 'A picks up the spot');
+  expect(c.heldSpot, (BattleSide.party, 0), reason: 'A picks up the spot');
   await d.press(PadButton.up);
   await d.press(PadButton.up);
   await d.press(PadButton.south);

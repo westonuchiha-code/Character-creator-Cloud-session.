@@ -1,0 +1,553 @@
+{
+  "kind": "room",
+  "version": 5,
+  "name": "Dockside",
+  "width": 56,
+  "depth": 40,
+  "cell": 0.5,
+  "height": 2.6,
+  "floor": "phAsphaltGrey",
+  "walls": "hedge",
+  "ceiling": "whitePlaster",
+  "outdoor": true,
+  "fence": 0.0,
+  "sky": "#8CC8F0",
+  "openings": [],
+  "objects": [
+    {
+      "id": "inContainer1",
+      "type": "inContainer",
+      "x": 33,
+      "z": 0,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "inContainer2",
+      "type": "inContainer",
+      "x": 43,
+      "z": 0,
+      "turn": 1,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate1",
+      "type": "tkCrate",
+      "x": 36,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate2",
+      "type": "tkCrate",
+      "x": 34,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "tkCrate3",
+      "type": "tkCrate",
+      "x": 37,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "dgPallet1",
+      "type": "dgPallet",
+      "x": 33,
+      "z": 15,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum1",
+      "type": "wcDrum",
+      "x": 12,
+      "z": 13,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "wcDrum2",
+      "type": "wcDrum",
+      "x": 12,
+      "z": 11,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "rust"
+    },
+    {
+      "id": "shMooring1",
+      "type": "shMooring",
+      "x": 0,
+      "z": 4,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "shMooring2",
+      "type": "shMooring",
+      "x": 0,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "shMooring3",
+      "type": "shMooring",
+      "x": 0,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "shMooring4",
+      "type": "shMooring",
+      "x": 0,
+      "z": 22,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "shMooring5",
+      "type": "shMooring",
+      "x": 0,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "shMooring6",
+      "type": "shMooring",
+      "x": 0,
+      "z": 34,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "shNetRack1",
+      "type": "shNetRack",
+      "x": 5,
+      "z": 3,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "shBoat1",
+      "type": "shBoat",
+      "x": 3,
+      "z": 6,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bcRowboat1",
+      "type": "bcRowboat",
+      "x": 3,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat",
+        "afloat"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "bcLifeRingPost1",
+      "type": "bcLifeRingPost",
+      "x": 3,
+      "z": 18,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "bcLifeRingPost2",
+      "type": "bcLifeRingPost",
+      "x": 3,
+      "z": 33,
+      "turn": 1,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "shNetRack2",
+      "type": "shNetRack",
+      "x": 6,
+      "z": 33,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "hlFruitCrate1",
+      "type": "hlFruitCrate",
+      "x": 8,
+      "z": 5,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "vgBarrel1",
+      "type": "vgBarrel",
+      "x": 8,
+      "z": 8,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "vgBarrel2",
+      "type": "vgBarrel",
+      "x": 8,
+      "z": 10,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "surface"
+      ],
+      "flags": {},
+      "colourway": "tar"
+    },
+    {
+      "id": "inYardLight1",
+      "type": "inYardLight",
+      "x": 10,
+      "z": 16,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "inYardLight2",
+      "type": "inYardLight",
+      "x": 39,
+      "z": 31,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "sfLampTall1",
+      "type": "sfLampTall",
+      "x": 10,
+      "z": 31,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "light"
+      ],
+      "state": "on",
+      "flags": {
+        "on": true
+      }
+    },
+    {
+      "id": "avWarnPosts1",
+      "type": "avWarnPosts",
+      "x": 16,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avWarnPosts2",
+      "type": "avWarnPosts",
+      "x": 27,
+      "z": 17,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "sfCone1",
+      "type": "sfCone",
+      "x": 38,
+      "z": 19,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "sfCone2",
+      "type": "sfCone",
+      "x": 38,
+      "z": 28,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "flags": {}
+    },
+    {
+      "id": "cbBarrier1",
+      "type": "cbBarrier",
+      "x": 44,
+      "z": 33,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "state": "intact",
+      "flags": {}
+    },
+    {
+      "id": "cbBarrier2",
+      "type": "cbBarrier",
+      "x": 48,
+      "z": 33,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "breaks"
+      ],
+      "state": "intact",
+      "flags": {}
+    },
+    {
+      "id": "wcTyres1",
+      "type": "wcTyres",
+      "x": 52,
+      "z": 33,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "wcSacks1",
+      "type": "wcSacks",
+      "x": 15,
+      "z": 33,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "avCart1",
+      "type": "avCart",
+      "x": 20,
+      "z": 30,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "dc_spill1",
+      "type": "dc_spill",
+      "x": 30,
+      "z": 24,
+      "turn": 0,
+      "on": null,
+      "tags": [],
+      "flags": {}
+    },
+    {
+      "id": "sfBench1",
+      "type": "sfBench",
+      "x": 44,
+      "z": 36,
+      "turn": 0,
+      "on": null,
+      "tags": [
+        "seat"
+      ],
+      "flags": {}
+    }
+  ],
+  "buildings": [
+    {
+      "id": "shed1",
+      "x": 14,
+      "z": 2,
+      "facing": "front",
+      "width": 18,
+      "depth": 12,
+      "form": "box",
+      "floors": 1,
+      "storey": 3.8,
+      "ground": "garage",
+      "upper": "plain",
+      "roof": "pitched",
+      "wall": "metal",
+      "wallColour": "#7CA870",
+      "trim": "#F0E8D0",
+      "accent": "#E87850",
+      "roofColour": "#587890",
+      "roofFinish": "metal",
+      "shutter": "closed",
+      "sign": true,
+      "stairs": false,
+      "clutter": true,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    },
+    {
+      "id": "shed2",
+      "x": 42,
+      "z": 12,
+      "facing": "left",
+      "width": 18,
+      "depth": 12,
+      "form": "box",
+      "floors": 1,
+      "storey": 3.8,
+      "ground": "garage",
+      "upper": "plain",
+      "roof": "pitched",
+      "wall": "metal",
+      "wallColour": "#7CA870",
+      "trim": "#F0E8D0",
+      "accent": "#58A8C8",
+      "roofColour": "#587890",
+      "roofFinish": "metal",
+      "shutter": "open",
+      "sign": true,
+      "stairs": false,
+      "clutter": true,
+      "arches": false,
+      "deck": false,
+      "beams": false,
+      "awning": false,
+      "acUnits": false,
+      "fireEscape": false,
+      "screen": false,
+      "timbered": false,
+      "roofStairs": false,
+      "corners": true,
+      "crown": false,
+      "lit": false,
+      "units": 1
+    }
+  ],
+  "marks": [
+    {
+      "kind": "start",
+      "x": 0.0,
+      "z": 8.6,
+      "facing": 180
+    },
+    {
+      "kind": "exit",
+      "x": 0.0,
+      "z": 9.75,
+      "facing": 0
+    },
+    {
+      "kind": "exit",
+      "x": 5.0,
+      "z": -9.75,
+      "facing": 180
+    },
+    {
+      "kind": "npc",
+      "x": 3.4,
+      "z": -1.6,
+      "facing": 0
+    },
+    {
+      "kind": "npc",
+      "x": -10.4,
+      "z": 1.0,
+      "facing": 270
+    },
+    {
+      "kind": "chest",
+      "x": 12.6,
+      "z": -7.6,
+      "facing": 0
+    }
+  ],
+  "backdrop": "harbour"
+}
