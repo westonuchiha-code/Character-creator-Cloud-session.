@@ -15,6 +15,9 @@ recording is in it.
 | `haul_away_joe` | Haul Away, Joe, a sea shanty in R. R. Terry's *The Shanty Book, Part I*, London 1921 (Project Gutenberg 20774) | printed in 1921 |
 | `queen_of_sheba` | Handel, *The Arrival of the Queen of Sheba*, 1748 (Project Gutenberg 30156) | Handel died in 1759; the file is marked public domain in the USA |
 | `beethoven_quartet_4` | Beethoven, String Quartet no. 4 in C minor, first movement, about 1800 (Project Gutenberg 12695) | Beethoven died in 1827; the file is marked public domain in the USA |
+| `johnny_come_down_to_hilo` | Johnny Come Down to Hilo, a shanty of Black American origin, in the same 1921 book (20774) | printed in 1921 |
+| `lowlands` | Lowlands, a shanty from the cotton ports of the American South, in the same 1921 book (20774) | printed in 1921 |
+| `beethoven_hymn` | Beethoven, String Quartet no. 15 in A minor, start of the slow movement, 1825 (Project Gutenberg 13153) | Beethoven died in 1827; the file is marked public domain in the USA |
 
 Play one, from this package's folder:
 

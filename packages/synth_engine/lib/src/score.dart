@@ -325,8 +325,14 @@ class Score {
   }
 }
 
-int _order(ScoreNote a, ScoreNote b) =>
-    a.at != b.at ? a.at.compareTo(b.at) : a.key - b.key;
+/// Two voices may share a note, so the order goes all the way down: a score
+/// is always written the same.
+int _order(ScoreNote a, ScoreNote b) {
+  var c = a.at.compareTo(b.at);
+  if (c == 0) c = a.key - b.key;
+  if (c == 0) c = a.length.compareTo(b.length);
+  return c == 0 ? a.touch.compareTo(b.touch) : c;
+}
 
 Map<String, Object?> _open(String text, String format, String what) {
   final Object? j;
