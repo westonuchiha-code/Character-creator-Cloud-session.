@@ -234,7 +234,8 @@ void main() {
             for (final i in node(id)['children'] as List)
               nodes[i as int]['name'],
           ], contains('$id.${s.name}'));
-          final p = named['$id.${s.name}']!;
+          // (Hidden in the file until a game shows that stage.)
+          final p = named['$id.${s.name}']!..visible = true;
           var most = 0.0;
           loaded.node.visit(Matrix4.identity(), (q, world) {
             if (!identical(q, p) && !p.children.contains(q)) return;
