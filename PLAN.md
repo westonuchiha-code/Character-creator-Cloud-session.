@@ -942,3 +942,4 @@ What exists: ride heights in the Car Creator, Slammed -45 mm, Lowered -20, Stock
 252. **HAIR EDGES: CLEAN (owner, 2026-12-28, asked with block_soft_ends_2):** "Before". The eight block cuts keep the clean cut ends and hairline; no ragged soft ends.
 253. **SKIN MARKS: YES (owner, 2026-12-28):** shown on three skin tones, face, arm and back; "Yes". Iris finishes them as they are.
 254. **WALK CYCLES FROM GIFS (owner, 2026-12-28, verbatim):** "Which session would be the best at making walk Cycles or other animations if I had some gif to make them from" → Eddie (old people: Walter; bird and snake: Penny). Starts when the owner's GIFs arrive.
+255. **SKIN MARKS: HEAVINESS (owner, 2026-12-28, verbatim):** "I'll let them have levels of transparency so you could do different heaviness of them" (they all have). Each mark: a faint-to-heavy slider, saved and exported; the approved strength is the default. Iris.
