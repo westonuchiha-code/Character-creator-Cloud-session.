@@ -1599,7 +1599,7 @@ class _Ps2Painter {
       ...m.lensSheets,
     ]) {
       if (s.flip || s.face < 0) continue;
-      final t = m.triangles(s, corners);
+      final t = m.triangles(s, corners, whole: true);
       for (var i = 0; i < t.length; i += 3) {
         final ia = s.ids[t[i]], ib = s.ids[t[i + 1]], ic = s.ids[t[i + 2]];
         final a = corners[ia], b = corners[ib], c = corners[ic];
@@ -1619,7 +1619,7 @@ class _Ps2Painter {
       if (s.twin) continue;
       // The sheet's corners and their normals (its own, smooth).
       final nor = List<V3>.filled(s.rows * s.cols, (0.0, 0.0, 0.0));
-      final t = m.triangles(s, corners);
+      final t = m.triangles(s, corners, whole: true);
       for (var i = 0; i < t.length; i += 3) {
         final a = corners[s.ids[t[i]]], b = corners[s.ids[t[i + 1]]];
         final c = corners[s.ids[t[i + 2]]];

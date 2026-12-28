@@ -21,7 +21,7 @@ import 'body_shape.dart';
 import 'body_spec.dart';
 import 'ps2_reach.dart';
 import 'low_parts.dart';
-import 'low_skirt.dart' show LowSkirt;
+import 'low_skirt.dart' show LowSkirt, LowSkirtBody;
 
 part 'ps2_block_hands.dart';
 part 'ps2_garments.dart';
@@ -102,6 +102,10 @@ class PSheet {
 
   /// Squares left out (where an arm leaves the trunk).
   bool Function(int i, int j)? hole;
+
+  /// Rows the triangles run straight past, from the row over each to the
+  /// one under it: they are out of sight under a skirt.
+  Set<int> joined = const {};
 
   /// The inner side of another sheet: wound the other way.
   bool flip = false;
@@ -585,15 +589,34 @@ class Ps2Model {
         ..side = -1;
     }
     _sheet(
-      'trunk',
-      PAtlas.trunk,
-      grid,
-      colP: [for (var j = 0; j <= trunkCols; j++) trunkDeg(j)],
-      rowP: rowP,
-    ).hole = (i, j) =>
-        i >= r0 &&
-        i < r0 + 2 &&
-        (j == 7 || j == 8 || j == 0 || j == trunkCols - 1);
+        'trunk',
+        PAtlas.trunk,
+        grid,
+        colP: [for (var j = 0; j <= trunkCols; j++) trunkDeg(j)],
+        rowP: rowP,
+      )
+      ..hole = ((i, j) =>
+          i >= r0 &&
+          i < r0 + 2 &&
+          (j == 7 || j == 8 || j == 0 || j == trunkCols - 1))
+      ..joined = _underSkirt();
+  }
+
+  // Under a skirt every other row of her hips is left out, from just
+  // under its waist (every skirt's is higher) down to where the legs
+  // begin: what is left lies within a few mm of the same shape. (A top
+  // that hangs over the skirt closes in under it: it has no such rows.)
+  Set<int> _underSkirt() {
+    final jeans = marks['jeans'];
+    if (!f.female || wear.skirt == null || overHips || jeans == null) {
+      return const {};
+    }
+    return {
+      if (marks.containsKey('waist')) jeans - 2,
+      jeans - 1,
+      jeans + 1,
+      jeans + 3,
+    };
   }
 
   // ------------------------------------------------------------ the legs
@@ -1414,24 +1437,56 @@ class Ps2Model {
     _head();
 
     _buildHandShapes();
+    _straightWaist();
+  }
+
+  /// The most triangles a figure is, all it wears with it.
+  static const most = 3000;
+
+  // The one top still over [most] on a skirt, its lining thinned: the row
+  // of its waist that lies on the straight line between the two by it (to
+  // a mm) is left out.
+  void _straightWaist() {
+    if (!f.female || wear.skirt == null || !overHips) return;
+    const lining = 2 * LowSkirtBody.cols;
+    if (_count() + LowSkirtBody.most - lining <= most) return;
+    final s = sheets.firstWhere((s) => s.name == 'trunk');
+    var best = 0, off = 0.0015;
+    for (var r = marks['arm']! + 1; r < marks['hem']!; r++) {
+      var far = 0.0;
+      for (var j = 0; j < s.cols; j++) {
+        final a = corners[s.at(r - 1, j)].at, b = corners[s.at(r + 1, j)].at;
+        final way = _sub(b, a), to = _sub(corners[s.at(r, j)].at, a);
+        final k = _dot(to, way) / _dot(way, way);
+        far = math.max(far, _len(_sub(to, _mul(way, k))));
+      }
+      if (far < off) (best, off) = (r, far);
+    }
+    if (best > 0) s.joined = {best};
   }
 
   /// A sheet's triangles, wound facing out, as numbers into [s.ids].
-  List<int> triangles(PSheet s, List<V3> at) {
+  /// [whole]: the rows a skirt hides ([PSheet.joined]) too.
+  List<int> triangles(PSheet s, List<V3> at, {bool whole = false}) {
     // Which way round faces out: by the faces' normals against the way
     // out from each row's middle (a tube is wound one way throughout).
     V3 p(int i, int j) => at[s.at(i, j)];
     var sum = 0.0;
     final tris = <int>[];
     for (var i = 0; i + 1 < s.rows; i++) {
+      if (!whole && s.joined.contains(i)) continue;
+      var next = i + 1;
+      while (!whole && s.joined.contains(next)) {
+        next++;
+      }
       var mid = (0.0, 0.0, 0.0);
       for (var j = 0; j + 1 < s.cols; j++) {
-        mid = _add(mid, _add(p(i, j), p(i + 1, j)));
+        mid = _add(mid, _add(p(i, j), p(next, j)));
       }
       mid = _mul(mid, 1 / (2 * (s.cols - 1)));
       for (var j = 0; j + 1 < s.cols; j++) {
         if (s.hole?.call(i, j) ?? false) continue;
-        final a = i * s.cols + j, b = a + s.cols, c = b + 1, d = a + 1;
+        final a = i * s.cols + j, b = next * s.cols + j, c = b + 1, d = a + 1;
         for (final (x, y, z) in [(a, b, c), (a, c, d)]) {
           final ix = s.ids[x], iy = s.ids[y], iz = s.ids[z];
           if (ix == iy || iy == iz || ix == iz) continue;
@@ -1466,7 +1521,9 @@ class Ps2Model {
   }
 
   /// How many triangles it is.
-  late final int triangleCount = () {
+  late final int triangleCount = _count();
+
+  int _count() {
     final at = [for (final c in corners) c.at];
     return [
       ...sheets,
@@ -1475,7 +1532,7 @@ class Ps2Model {
       ...glassSheets,
       ...lensSheets,
     ].fold(0, (a, s) => a + triangles(s, at).length ~/ 3);
-  }();
+  }
 
   // The sliders move the hips and the legs each by a rule of its own:
   // over the thighs' upper part what they do passes smoothly from the one
@@ -1554,11 +1611,13 @@ class Ps2Model {
   ///
   /// Without [hands] it has none: they are pieces of their own
   /// ([handParts]). Without [face] it has a gap where the face goes, a
-  /// piece of its own too ([facePart]).
+  /// piece of its own too ([facePart]). [whole]: with the rows a skirt
+  /// hides, for the skirt to be cut to.
   RPart part(
     FacetSpec spec, {
     bool hands = true,
     bool face = true,
+    bool whole = false,
     RBodyShape shape = const RBodyShape(),
     BodyTweaks tweaks = const BodyTweaks(),
   }) {
@@ -1572,6 +1631,7 @@ class Ps2Model {
         at,
         nor,
         keep: face || s.name != 'head' ? null : (i, j) => !_inFace(i, j),
+        whole: whole,
       );
     }
     return part;
@@ -1677,15 +1737,18 @@ class Ps2Model {
     List<V3> nor, {
     bool Function(int i, int j)? keep,
     PRect box = const PRect(0, 0, PAtlas.size, PAtlas.size, 0),
+    bool whole = false,
   }) {
-    final tris = triangles(s, at);
+    final tris = triangles(s, at, whole: whole);
     // (A triangle's first corner is its square's.)
     final use = [
       for (var t = 0; t < tris.length; t += 3)
         if (keep?.call(tris[t] ~/ s.cols, tris[t] % s.cols) ?? true)
           for (var k = 0; k < 3; k++) tris[t + k],
     ];
-    final used = keep == null ? null : use.toSet();
+    final used = keep == null && (whole || s.joined.isEmpty)
+        ? null
+        : use.toSet();
     final to = <int, int>{};
     for (var i = 0; i < s.rows; i++) {
       for (var j = 0; j < s.cols; j++) {

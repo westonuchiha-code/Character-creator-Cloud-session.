@@ -109,6 +109,9 @@ class LowSkirtBody {
   /// cloth down it.
   static const cols = 24, rows = 4;
 
+  /// How many triangles it is, its lining whole.
+  static const most = cols * 2 * (2 * rows - 1);
+
   /// The parts of its picture the outside and the lining have (texels of
   /// [pictureW] by [pictureH]).
   static const pictureW = 512, pictureH = 256;
@@ -125,7 +128,8 @@ class LowSkirtBody {
 
   /// The skirt [part] on [body]: the figure's own skin (its arms out of
   /// the way), [hipsY] and [size] the figure's; [under]: the top's hem it
-  /// goes up under, if there is one.
+  /// goes up under, if there is one. [thin]: its lining, only seen from
+  /// below, has a row less.
   static LowSkirtBody build(
     LowPart part,
     LowSkirt k,
@@ -134,6 +138,7 @@ class LowSkirtBody {
     Map<String, Vector3> bind, {
     required double size,
     double? under,
+    bool thin = false,
   }) {
     final slices = _Slices(body);
     final waist = spec.hipsY - 0.004 + k.rise * size;
@@ -333,7 +338,7 @@ class LowSkirtBody {
     }
     // (One lining for all the tiers: along their tops.)
     final inner = <SkirtRow>[
-      for (var r = 0; r <= rows; r++)
+      for (final r in thin ? const [0, 1, 2, rows] : const [0, 1, 2, 3, rows])
         () {
           final all = [
             for (final s in strips)
