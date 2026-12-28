@@ -10,6 +10,8 @@ import 'package:character_kit/facet.dart';
 import 'package:character_kit/realistic.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'shown_bodies.dart';
+
 class _Glb {
   _Glb(Uint8List glb) {
     final d = ByteData.sublistView(glb);
@@ -120,21 +122,29 @@ void main() {
       ('small', -0.5),
       ('average', 0.0),
       ('heavy', 0.5),
+      ('as shown', null),
     ]) {
       test('${sex.label}, $size: the cloth follows the body', () {
-        RealisticDesign on(String bottom) => RealisticDesign(
+        RealisticDesign made(String bottom) => RealisticDesign(
           sex: sex,
           outfit: ROutfit.of(sex),
-          tweaks: v == 0
+          tweaks: v == null || v == 0
               ? const BodyTweaks()
               : BodyTweaks.fromJson({
                   for (final k in const ['belly', 'muscle', 'legWidth']) k: v,
                 }),
-          shape: RBodyShape(waist: v, seat: v, thighs: v, calves: v),
+          shape: RBodyShape(
+            waist: v ?? 0,
+            seat: v ?? 0,
+            thighs: v ?? 0,
+            calves: v ?? 0,
+          ),
           clothes: {'top': LowWear.bare, 'bottom': bottom},
           // (On the figure's one mesh; the same corners in a cloth.)
           pictures: const {'bottom': LowCloths.plain},
         );
+        RealisticDesign on(String bottom) =>
+            v == null ? onShown(made(bottom)) : made(bottom);
         final (skin, tris) = _body(on(LowWear.bare));
         var most = 0.0;
         for (final id in close) {
