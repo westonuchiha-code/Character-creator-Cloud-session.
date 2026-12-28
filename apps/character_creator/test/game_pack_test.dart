@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:lighting_kit/lighting_kit.dart';
 import 'package:app_shell/app_shell.dart';
+import 'package:car_kit/src/acts/acts.dart' show feelingActs;
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
 import 'package:character_creator/src/cars/car_render.dart';
@@ -1121,6 +1122,65 @@ void main() {
         );
       }
     }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('cars packed with their feelings, when asked: the clips, and what '
+      'they play', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final car = Uint8List.fromList(carBytes(CarKit.presets.first));
+    final glbs = <String, Uint8List>{};
+    for (final acts in [false, true]) {
+      final name = acts ? 'Story' : 'Race';
+      final r = await writeGamePack(
+        IoLockerFs(tmp),
+        parent: '',
+        name: name,
+        things: [(name: 'Car', kind: 'car', design: car)],
+        carActs: acts,
+        look: FacetLook.ps1,
+        build: (j) async => packThingJob(j),
+        // (What the effects look like is checked above: here only which.)
+        buildEffect: (n) async =>
+            packEffectJob(n.startsWith('emote_') ? n : 'smoke_puff'),
+      );
+      expect(r.failed, isEmpty);
+      final root = '${tmp.path}/$name';
+      final list =
+          jsonDecode(File('$root/$packListFile').readAsStringSync()) as Map;
+      final things = (list['things'] as List).cast<Map>();
+      final t = things.singleWhere((t) => t['kind'] == 'car');
+      glbs[name] = File('$root/${t['file']}').readAsBytesSync();
+      final fx = {
+        for (final t in things)
+          if (t['kind'] == 'effect') t['name'],
+      };
+      if (acts) {
+        expect(t['clips'], [for (final a in feelingActs) a.name]);
+        for (final a in feelingActs) {
+          for (final f in a.fx) {
+            expect(fx, contains(f.fx.name), reason: a.name);
+          }
+        }
+        expect(fx, containsAll(['emote_heart', 'washer_jet']));
+      } else {
+        expect(t['clips'], isNull);
+        expect(fx, isNot(contains('emote_heart')));
+      }
+    }
+    // The plain one is the car the Export menu writes without them.
+    expect(
+      glbs['Race'],
+      carGlbJob((CarKit.presets.first.toJson(), FacetLook.ps1.index)),
+    );
+    // Either way a game finds each wheel at its hub in the wheel's node.
+    List<Object?> hubs(Uint8List glb) => [
+      for (final n in (glbJson(glb)!['nodes']! as List).cast<Map>())
+        if ((n['extras'] as Map?)?['wheel'] == true)
+          (n['name'], jsonEncode(n['translation'])),
+    ];
+    expect(hubs(glbs['Story']!), hubs(glbs['Race']!));
+    expect(hubs(glbs['Race']!), isNotEmpty);
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('designs shown in a lighting look: the pack names the look for '

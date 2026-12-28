@@ -4070,8 +4070,10 @@ plain one described above). Every mood the characters have (`happy`,
 `laughter`, `sadness`, `rage`...), every status effect (`status_burning`,
 `status_blinded`, `status_healing`..., `poisoned`, `asleep`,
 `knocked_out`), and `attack` and `hurt`. A body without a part an act uses
-(a bonnet, a back door) leaves that part of it out. **Cars in a game pack
-do not have them.**
+(a bonnet, a back door) leaves that part of it out. A game pack's cars
+have them only when **Feelings and moves of each car packed** is ticked,
+with every effect and emote they play in `effects/`: a racing game that
+only drives its cars goes without (about 1 MB less a car).
 
 **The nodes.** The clips move these, all under the car's own node, which
 is left to the game to place and drive:
@@ -4082,10 +4084,11 @@ is left to the game to place and drive:
 | `act.body` | the body on its springs, with everything on it (doors, seats, glass, lamps) |
 | `act.corner.<wheel>` | at each hub (`front.right`...): what steers, and hangs down when the car jumps |
 | `act.roll.<wheel>` | under it: the wheel, rolling, in all its tyre states |
+| `act.hold.*` | under those two; never move: they let each wheel and calliper keep its own place in its node |
 
-So in such a file **a wheel's place is its corner's** and its own
-`translation` is 0: find a hub by the wheel's place in the car, not by its
-node's `translation`. With no clip playing everything stands where it does
+So **a wheel's own node still says where its hub is** in the car, the same
+as in a plain file: what drives a plain car drives this one. A driver sat
+in the car goes under `act.body` to rock with it. With no clip playing everything stands where it does
 in the plain file. Doors, bonnet, back door, wipers and pop-up lamps are
 moved on their own nodes. A clip holds only what it moves: put the rest
 back as saved when you change clips.
@@ -8449,7 +8452,7 @@ is added to the folder's name rather than writing into another).
   rooms/<name>.glb, <name>.skid_<set>.png      (its grounds' skid marks)
   items/<name>.glb, <name>.item.json
   vehicles/<name>.glb, <name>.vehicle.json
-  cars/<name>.glb
+  cars/<name>.glb                               (with their feelings when "Feelings and moves of each car packed" is ticked)
   monsters/<name>.glb, <name>.picture_<look>.png, <name>.icon_<look>.png, <name>.icon32_<look>.png
   characters/<name> - prop - <prop>.glb         (the held props its clips show)
   characters/<name> - carried <slot>.glb        (the weapons and shield it carries)

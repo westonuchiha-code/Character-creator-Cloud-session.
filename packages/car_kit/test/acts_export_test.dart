@@ -145,6 +145,9 @@ void main() {
             f.world(i, const {}).getTranslation() -
             was.world(i, const {}).getTranslation();
         expect(d.length, lessThan(0.0003), reason: '${n['name']}');
+        // (Its own place in its node, as a game reads a hub: untouched.)
+        expect(f.nodes[i]['translation'], n['translation']);
+        expect(f.nodes[i]['extras'], n['extras']);
       }
       expect(f.parent.length, f.nodes.length - 1, reason: 'one tree');
 

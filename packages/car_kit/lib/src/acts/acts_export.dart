@@ -17,7 +17,9 @@ import 'acts.dart';
 /// The nodes the clips move a car by. The car's own node is left to the
 /// game: [actMoveNode] under it carries the whole car, [actBodyNode] the
 /// body on its springs, `act.corner.*` what steers and
-/// `act.roll.*` what rolls at each wheel.
+/// `act.roll.*` what rolls at each wheel. (`act.hold.*`, under those, never
+/// move: they let a wheel keep its own place in the car, so that a game
+/// finds a hub in the wheel's node with or without the clips.)
 const actMoveNode = 'act.move', actBodyNode = 'act.body';
 
 /// How far a key left out may be from where the car then is: metres, and
@@ -113,11 +115,7 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
     final n = nodes[i];
     final corner = CarStance.cornerOf(n['name'] as String);
     final extras = n['extras'] as Map?;
-    if (hubs[corner] case final hub?) {
-      final t = (n['translation'] as List?)?.cast<num>() ?? const [0, 0, 0];
-      n['translation'] = [
-        for (var c = 0; c < 3; c++) _r(t[c].toDouble() - hub[c]),
-      ];
+    if (hubs.containsKey(corner)) {
       final turns = extras?['wheel'] == true && extras?['rolls'] != false;
       ((turns ? rolls : steers)[corner!] ??= []).add(i);
     } else if (extras?['underglow'] == true) {
@@ -129,12 +127,17 @@ Uint8List withCarActs(Uint8List glb, CarModel m, {List<Act>? acts}) {
   final bodyNode = node(actBodyNode, body);
   final cornerNodes = <int>[], rollNodes = <int>[];
   for (final c in stance.corners) {
-    final roll = node('act.roll.${c.wheel}', rolls[c.wheel] ?? const []);
+    final back = [for (final x in hubs[c.wheel]!) -x];
+    int hold(String what, List<int> children) =>
+        node('act.hold.$what.${c.wheel}', children, at: back);
+    final roll = node('act.roll.${c.wheel}', [
+      hold('wheel', rolls[c.wheel] ?? const []),
+    ]);
     rollNodes.add(roll);
     cornerNodes.add(
       node('act.corner.${c.wheel}', [
         roll,
-        ...?steers[c.wheel],
+        if (steers[c.wheel] case final still?) hold('still', still),
       ], at: hubs[c.wheel]),
     );
   }

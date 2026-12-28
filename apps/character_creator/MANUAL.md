@@ -4579,6 +4579,10 @@ things into one folder a game can load.
    style at a time because all ten together are 25 MB; **RPG menus and
    battle screens, every theme** and **Racing HUD, every style** tick the
    lot at once.
+   **Feelings and moves of each car packed** (off to begin with): tick it
+   for a game where the cars act (happy, angry, poisoned, asleep...), and
+   leave it off for a game that only drives them. Ticked, each car's file
+   is about 1 MB bigger and the effects those moves play come with it.
    **Our fonts** puts all eight pixel fonts in `fonts/` (section 24; about
    1 MB).
    Also above the lists: **Every effect and emote** (the flipbook sheets and
