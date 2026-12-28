@@ -8693,6 +8693,11 @@ AI writing it) can pick another shoe, long trousers or another move for
 that character, or use it anyway. It is measured on the shoe and the bare
 leg as built for that body and its sliders, not taken from a list.
 
+**Crew socks are in the file on every body** whose calf is bare or in
+leggings, in every shoe with a collar (the shortest, stoutest body's used
+to be left out), and are left out under trousers. Read back by
+`test/sock_shows_test.dart`.
+
 **Socks and greaves bend with the ankle and the shoe**: crew socks and
 greaves (`armour_greaves`) are skinned to the shin and the foot joints just
 as the leg inside them, in every clip, and go down into the shoe on the

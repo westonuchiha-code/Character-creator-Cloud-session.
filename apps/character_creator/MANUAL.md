@@ -429,6 +429,9 @@ Pages: **Top, Jacket, Bottoms, Shoes, Socks.**
     flowers.
   - **Low heels** (Shoes): glossy shoes with a block heel. Under wide or
     long trousers they sit a little taller so the hem rests on them.
+  - **Crew socks** (Socks): to mid calf, over bare legs or leggings, on
+    every body, the shortest and stoutest too; hidden under trousers, in
+    boots as tall as they are, and on bare feet (but the tallest body's).
   - **Opaque tights** (Socks): colour the whole leg; hidden under long
     trousers.
   - Jerseys and other print tops: a print of only 1 to 3 digits (for
