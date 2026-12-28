@@ -20,20 +20,13 @@ const _who = String.fromEnvironment('WHO');
 /// here (a hand resting on a thigh, a loose seam).
 const _most = {
   'wipeBrow': {'armHead': 22, 'armTrunk': 42},
-  'ropeClimb': {'armHead': 42, 'armTrunk': 35},
-  'wallClimb': {'armHead': 25, 'armTrunk': 30},
+  'ropeClimb': {'armHead': 10, 'armTrunk': 10},
+  'wallClimb': {'armHead': 10, 'armTrunk': 10, 'armLeg': 10},
+  'ladderClimb': {'armHead': 10, 'armTrunk': 10, 'armLeg': 10},
   'emoUnimpressed': {'hands': 35, 'armTrunk': 20},
   'poseArmsFoldedMirror': {'hands': 40, 'armTrunk': 20},
   'leanWall': {'hands': 40, 'armTrunk': 30},
   'talkWhisper': {'armLeg': 20, 'armTrunk': 20},
-};
-
-/// Known and not mended: the skinny woman's fore arm at her cheek on the
-/// rope; the plus body's arms against its front on the wall.
-const _known = {
-  'woman_skinny ropeClimb armHead': 58,
-  'woman_plus ropeClimb armTrunk': 40,
-  'woman_plus wallClimb armTrunk': 55,
 };
 
 const _bodies = r'''
@@ -175,8 +168,7 @@ void main() {
               when[kind] = t;
             }
           }
-          for (final MapEntry(key: kind, value: usual) in _most[id]!.entries) {
-            final most = _known['$name $id $kind'] ?? usual;
+          for (final MapEntry(key: kind, value: most) in _most[id]!.entries) {
             final mm = ((deep[kind] ?? 0) * 1000).round();
             if (mm > most) {
               wrong.add(
