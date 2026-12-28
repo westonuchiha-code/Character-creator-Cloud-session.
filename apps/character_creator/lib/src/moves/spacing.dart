@@ -79,14 +79,23 @@ class _Room {
   /// how deep, and which way out of it.
   final resting = <String, (double, Vector3)>{};
 
+  /// The same ways out in the space of the part itself: they turn with a
+  /// body that turns.
+  final restingOwn = <String, Vector3>{};
+
   /// How much of [depth] (found pushing out along [out]) is more than the
   /// point [key] is in standing: what it rests in is forgiven only where
   /// it meets the body from the same side as at rest (an arm hanging in a
   /// wide jacket's side is not free to lie in its front).
-  double over(String key, double depth, Vector3 out) {
+  ///
+  /// [of]: the part as it stands now, to tell that side by the body's own
+  /// turn. Without it the side is told by the world's, and a body turned
+  /// right round (looking back over its shoulder) is forgiven nothing.
+  double over(String key, double depth, Vector3 out, [Matrix4? of]) {
     final r = resting[key];
     if (r == null) return depth;
-    final same = ((r.$2.dot(out) - 0.6) / 0.3).clamp(0.0, 1.0);
+    final was = of == null ? r.$2 : _facing(of, restingOwn[key]!);
+    final same = ((was.dot(out) - 0.6) / 0.3).clamp(0.0, 1.0);
     return depth - r.$1 * same;
   }
 }
@@ -663,6 +672,10 @@ void _standing(_Room room, Map<String, Matrix4> rest) {
           own ? math.min(depth, gap) : depth,
           out,
         );
+        room.restingOwn['$side$i$part'] = _rotationOf(rest[_jointOf(part)]!)
+            .inverted()
+            .asRotationMatrix()
+            .transformed(out);
       }
     }
   }
@@ -749,6 +762,27 @@ Quaternion _rotationOf(Matrix4 m) {
   return Quaternion.fromRotation(r)..normalize();
 }
 
+/// The joint a part of the body ([_Slab.part]) turns with.
+String _jointOf(String part) =>
+    part == 'bust' ? 'chest' : part.replaceAll(RegExp(r'\d+$'), '');
+
+/// [way], in the space of the joint at [of], as it faces in the world.
+Vector3 _facing(Matrix4 of, Vector3 way) =>
+    _rotationOf(of).asRotationMatrix().transformed(way);
+
+/// How far (radians) [q] turns.
+double _angle(Quaternion q) => 2 * math.acos(math.min(1.0, q.w.abs()));
+
+/// How far (radians, from the shoulder to the wrist) an arm that hangs may
+/// be lifted for room. One lifted further sticks out, and is solved again
+/// as [spaceArms]' `hanging` says. No model pose lifts one past 31 degrees
+/// but on the widest, shortest bodies the sliders make.
+const hangingLift = 33 * math.pi / 180;
+
+/// How far (radians) the elbow of such an arm gives sideways: elbows are
+/// hinges, the rest of the way is the shoulder's.
+const _elbowGive = 10 * math.pi / 180;
+
 // (Quaternion.rotated turns the other way round from the matrix a node
 // builds of the same quaternion)
 Vector3 _about(Vector3 p, Vector3 pivot, Quaternion q) =>
@@ -763,7 +797,10 @@ Vector3 _about(Vector3 p, Vector3 pivot, Quaternion q) =>
 /// [evenLegs]: the legs as even tubes even where they were measured in
 /// lengths. [dance]: the thighs measured along their length and the
 /// fingertips looked at too (the dances; the Character Creator's own, not
-/// in Puppet Stage). Returns whether any key was changed.
+/// in Puppet Stage). [hanging]: the sides whose arm just hangs. Where the
+/// room it was given lifts it by more than [hangingLift] it is solved
+/// again, more closely (what it rests in is told by the body's own turn, and
+/// the elbow gives only a little), and the way that lifts it less is kept. Returns whether any key was changed.
 bool spaceArms(
   Node root,
   Map<String, Node> joints,
@@ -776,6 +813,7 @@ bool spaceArms(
   bool evenLegs = false,
   bool held = false,
   bool dance = false,
+  Set<String> hanging = const {},
 }) {
   if (count < 1 || joints['hips'] == null) return false;
   Channel? turning(Node? n) {
@@ -868,6 +906,8 @@ bool spaceArms(
     final foreFix = List.generate(count, (_) => Quaternion.identity());
     final upperWas = <Quaternion>[], lowerWas = <Quaternion>[];
     final upperWorld = <Quaternion>[], lowerWorld = <Quaternion>[];
+    // How far each key's arm is lifted, shoulder to wrist.
+    final lifts = List.filled(count, 0.0);
     var any = false;
     // Looked at closely, a key starts from the room the one before it was
     // given (fading), so an arm that could go either way round the body
@@ -885,125 +925,165 @@ bool spaceArms(
       )..normalize();
     }
 
-    for (var j = dance && loop ? -8 : 0; j < count; j++) {
-      final i = j < 0 ? (j % n + n) % n : j;
-      clip.apply(upperTurn.times[i]);
-      final w = _worlds(root);
-      if (j >= 0) {
-        upperWas.add(upper.rotation.clone());
-        lowerWas.add(lower.rotation.clone());
-        upperWorld.add(_rotationOf(w['upperArm$side']!));
-        lowerWorld.add(_rotationOf(w['lowerArm$side']!));
-      }
-      final shoulder = w['upperArm$side']!.getTranslation();
-      var elbow = w['lowerArm$side']!.getTranslation();
-      var wrist = w['hand$side']!.getTranslation();
-      var open = tips ? _openOf(w['hand$side']!, side) : null;
-      var way = wayOf(w, side);
-      var cs = Quaternion.identity(), cf = Quaternion.identity();
-      var bestCs = cs, bestCf = cf, best = double.infinity;
-      // The other fore arm and hand: an arm given room from the body is
-      // not sent into them (what the two arms overlap as posed stays).
-      final other = side == 'L' ? 'R' : 'L';
-      final oe = w['lowerArm$other']?.getTranslation();
-      final ow = w['hand$other']?.getTranslation();
-      final ot = oe == null || ow == null
-          ? null
-          : ow + (ow - oe).normalized() * room.hand;
-      (double, Vector3) inOther(Vector3 p, double r) {
-        if (oe == null || ot == null) return (0, Vector3.zero());
-        return inArm(p, r, oe, ot);
-      }
+    // ([hung]: the closer look at an arm that hangs)
+    void solve({required bool hung}) {
+      for (var j = dance && loop ? -8 : 0; j < count; j++) {
+        final i = j < 0 ? (j % n + n) % n : j;
+        clip.apply(upperTurn.times[i]);
+        final w = _worlds(root);
+        if (j >= 0) {
+          upperWas.add(upper.rotation.clone());
+          lowerWas.add(lower.rotation.clone());
+          upperWorld.add(_rotationOf(w['upperArm$side']!));
+          lowerWorld.add(_rotationOf(w['lowerArm$side']!));
+        }
+        final shoulder = w['upperArm$side']!.getTranslation();
+        var elbow = w['lowerArm$side']!.getTranslation();
+        var wrist = w['hand$side']!.getTranslation();
+        var open = tips ? _openOf(w['hand$side']!, side) : null;
+        var way = wayOf(w, side);
+        var cs = Quaternion.identity(), cf = Quaternion.identity();
+        var bestCs = cs, bestCf = cf, best = double.infinity;
+        // The other fore arm and hand: an arm given room from the body is
+        // not sent into them (what the two arms overlap as posed stays).
+        final other = side == 'L' ? 'R' : 'L';
+        final oe = w['lowerArm$other']?.getTranslation();
+        final ow = w['hand$other']?.getTranslation();
+        final ot = oe == null || ow == null
+            ? null
+            : ow + (ow - oe).normalized() * room!.hand;
+        (double, Vector3) inOther(Vector3 p, double r) {
+          if (oe == null || ot == null) return (0, Vector3.zero());
+          return inArm(p, r, oe, ot);
+        }
 
-      final posed =
-          touching[(side, i)] ??
-          [
-            for (final (p, r) in points(elbow, wrist, open, way))
-              math.max(0.0, inOther(p, r).$1),
-          ];
-      // (folded arms: one near enough to be pushed into the other)
-      final crossed = points(
-        elbow,
-        wrist,
-      ).any((at) => inOther(at.$1, at.$2 + 0.04 * room!.size).$1 > 0);
-      if (dance) {
-        final s = fading(lastCs), f = fading(lastCf);
-        if (s.w < 0.999998 || f.w < 0.999998) {
-          // (the fore arm's turn is the whole of it, the shoulder's too)
-          final e = _about(elbow, shoulder, s);
-          wrist = e + f.asRotationMatrix().transformed(wrist - elbow);
-          elbow = e;
-          (cs, cf) = (s, f);
+        final posed =
+            touching[(side, i)] ??
+            [
+              for (final (p, r) in points(elbow, wrist, open, way))
+                math.max(0.0, inOther(p, r).$1),
+            ];
+        // (folded arms: one near enough to be pushed into the other)
+        final crossed = points(
+          elbow,
+          wrist,
+        ).any((at) => inOther(at.$1, at.$2 + 0.04 * room!.size).$1 > 0);
+        if (dance) {
+          final s = fading(lastCs), f = fading(lastCf);
+          if (s.w < 0.999998 || f.w < 0.999998) {
+            // (the fore arm's turn is the whole of it, the shoulder's too)
+            final e = _about(elbow, shoulder, s);
+            wrist = e + f.asRotationMatrix().transformed(wrist - elbow);
+            elbow = e;
+            (cs, cf) = (s, f);
+            any = true;
+          }
+        }
+        for (var step = 0; step < 24; step++) {
+          var worst = 0.003 * room!.size;
+          Vector3? out, where;
+          var which = 0;
+          for (final (k, (p, r)) in points(elbow, wrist, open, way).indexed) {
+            for (final (part, depth, normal) in _depths(
+              room,
+              w,
+              p,
+              r,
+              head: head,
+              legs: legs,
+              evenLegs: evenLegs,
+              // (arms crossed over each other rest on the ribs under it)
+              bust: placed && !crossed,
+            )) {
+              // (a hand that hangs is seen: only a sleeve rests in a jacket)
+              final over =
+                  (hung && k > 2
+                      ? depth - gap
+                      : room.over(
+                          '$side$k$part',
+                          depth,
+                          normal,
+                          hung ? w[_jointOf(part)] : null,
+                        )) -
+                  slack;
+              if (over > worst) {
+                (worst, out, where, which) = (over, normal, p, k);
+              }
+            }
+            if (k > 0 && (step > 0 || placed)) {
+              final (depth, normal) = inOther(p, r);
+              final over = depth - posed[k];
+              if (over > worst) {
+                (worst, out, where, which) = (over, normal, p, k);
+              }
+            }
+          }
+          // (the best of the steps is kept: an arm caught between two
+          // parts can be pushed from one into the other)
+          if (out == null || where == null) {
+            (bestCs, bestCf) = (cs, cf);
+            break;
+          }
+          if (worst < best) (best, bestCs, bestCf) = (worst, cs, cf);
+          if (step == 23) break;
+          Quaternion? turn(Vector3 pivot, double share, double most) {
+            final arm = where! - pivot;
+            final axis = arm.cross(out!);
+            if (axis.length < 1e-6 || arm.length < 1e-4) return null;
+            return Quaternion.axisAngle(
+              axis.normalized(),
+              math.min(worst * share / arm.length, most),
+            );
+          }
+
+          final stiff = hung && _angle(cs.inverted() * cf) >= _elbowGive;
+          final s = turn(shoulder, which == 0 || stiff ? 1.0 : 0.5, 0.07);
+          if (s != null) {
+            elbow = _about(elbow, shoulder, s);
+            wrist = _about(wrist, shoulder, s);
+            where = _about(where, shoulder, s);
+            if (open != null) open = _turned(open, s);
+            if (way != null) way = _about(way, Vector3.zero(), s);
+            cs = s * cs;
+            cf = s * cf;
+          }
+          if (which > 0 && lowerTurn != null && !stiff) {
+            final e = turn(elbow, 0.7, 0.12);
+            if (e != null) {
+              wrist = _about(wrist, elbow, e);
+              if (open != null) open = _turned(open, e);
+              if (way != null) way = _about(way, Vector3.zero(), e);
+              cf = e * cf;
+            }
+          }
           any = true;
         }
+        (lastCs, lastCf) = (bestCs, bestCf);
+        final fore =
+            w['hand$side']!.getTranslation() -
+            w['lowerArm$side']!.getTranslation();
+        final arm = w['hand$side']!.getTranslation() - shoulder;
+        final given =
+            bestCs.asRotationMatrix().transformed(arm - fore) +
+            bestCf.asRotationMatrix().transformed(fore);
+        lifts[i] = arm.angleTo(given);
+        shoulderFix[i] = bestCs;
+        foreFix[i] = bestCf;
       }
-      for (var step = 0; step < 24; step++) {
-        var worst = 0.003 * room.size;
-        Vector3? out, where;
-        var which = 0;
-        for (final (k, (p, r)) in points(elbow, wrist, open, way).indexed) {
-          for (final (part, depth, normal) in _depths(
-            room,
-            w,
-            p,
-            r,
-            head: head,
-            legs: legs,
-            evenLegs: evenLegs,
-            // (arms crossed over each other rest on the ribs under it)
-            bust: placed && !crossed,
-          )) {
-            final over = room.over('$side$k$part', depth, normal) - slack;
-            if (over > worst) (worst, out, where, which) = (over, normal, p, k);
-          }
-          if (k > 0 && (step > 0 || placed)) {
-            final (depth, normal) = inOther(p, r);
-            final over = depth - posed[k];
-            if (over > worst) (worst, out, where, which) = (over, normal, p, k);
-          }
-        }
-        // (the best of the steps is kept: an arm caught between two
-        // parts can be pushed from one into the other)
-        if (out == null || where == null) {
-          (bestCs, bestCf) = (cs, cf);
-          break;
-        }
-        if (worst < best) (best, bestCs, bestCf) = (worst, cs, cf);
-        if (step == 23) break;
-        Quaternion? turn(Vector3 pivot, double share, double most) {
-          final arm = where! - pivot;
-          final axis = arm.cross(out!);
-          if (axis.length < 1e-6 || arm.length < 1e-4) return null;
-          return Quaternion.axisAngle(
-            axis.normalized(),
-            math.min(worst * share / arm.length, most),
-          );
-        }
+    }
 
-        final s = turn(shoulder, which == 0 ? 1.0 : 0.5, 0.07);
-        if (s != null) {
-          elbow = _about(elbow, shoulder, s);
-          wrist = _about(wrist, shoulder, s);
-          where = _about(where, shoulder, s);
-          if (open != null) open = _turned(open, s);
-          if (way != null) way = _about(way, Vector3.zero(), s);
-          cs = s * cs;
-          cf = s * cf;
-        }
-        if (which > 0 && lowerTurn != null) {
-          final e = turn(elbow, 0.7, 0.12);
-          if (e != null) {
-            wrist = _about(wrist, elbow, e);
-            if (open != null) open = _turned(open, e);
-            if (way != null) way = _about(way, Vector3.zero(), e);
-            cf = e * cf;
-          }
-        }
-        any = true;
+    solve(hung: false);
+    if (hanging.contains(side) && lifts.reduce(math.max) > hangingLift) {
+      final cs = List.of(shoulderFix), cf = List.of(foreFix);
+      final most = lifts.reduce(math.max);
+      for (final l in [upperWas, lowerWas, upperWorld, lowerWorld]) {
+        l.clear();
       }
-      (lastCs, lastCf) = (bestCs, bestCf);
-      shoulderFix[i] = bestCs;
-      foreFix[i] = bestCf;
+      solve(hung: true);
+      if (lifts.reduce(math.max) >= most) {
+        shoulderFix.setAll(0, cs);
+        foreFix.setAll(0, cf);
+      }
     }
     if (!any) continue;
     changed = true;

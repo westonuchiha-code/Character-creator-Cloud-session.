@@ -211,6 +211,41 @@ BirdPose _dying(double t) {
     ..jaw = 0.14 + 0.55 * up + 0.2 * limp;
 }
 
+/// Down and dazed: sunk on its legs, its wings hanging, its head lolling
+/// ([w] goes round once a loop).
+BirdPose _dazed(double w) => BirdPose()
+  ..body.setValues(0, 2.36 + 0.03 * math.sin(2 * w), 0.1)
+  ..pitch = 0
+  ..roll = 0.05 * math.sin(w)
+  ..open = 0.95
+  ..lift = 0.06 + 0.03 * math.sin(2 * w)
+  ..curl = -0.08
+  ..fan = 0.3
+  ..tail = -0.1
+  ..neck = -0.06 + 0.02 * math.sin(2 * w)
+  ..neck2 = -0.5
+  ..neckYaw = 0.12 * math.sin(w)
+  ..head = -0.55 + 0.02 * math.sin(2 * w)
+  ..headYaw = 0.12 * math.sin(w - 0.6)
+  ..headRoll = 0.24 * math.sin(w - 0.4)
+  ..jaw = 0.34 + 0.06 * math.sin(2 * w);
+
+BirdPose _stagger(double t) {
+  final reeled = _ready(0)
+    ..body.setValues(0, 3.7, -0.6)
+    ..pitch = 0.78
+    ..roll = 0.12
+    ..open = 1
+    ..lift = 0.85
+    ..neck = 1.3
+    ..neck2 = 0.8
+    ..head = 0.45
+    ..headRoll = -0.3
+    ..jaw = 0.6;
+  final a = _ready(0).mix(reeled, _bump(t, 0, 0.3, 0.8));
+  return a.mix(_dazed(0), _ramp(t, 0.42, 1.05));
+}
+
 JunkMove _move(
   String id,
   String label,
@@ -308,6 +343,60 @@ final junkBirdMoves = <JunkMove>[
       ..head = -0.18 + 0.55 * k
       ..headRoll = -0.3 * k
       ..jaw = 0.14 + 0.45 * k;
+  }),
+  _move('guard', 'Guard, hunched under its wings (loop)', 1.8, (t) {
+    // Low, both wings brought down round it, its head drawn in.
+    final b = math.sin(_tau * t / 1.8);
+    return BirdPose()
+      ..body.setValues(0, 3.0 + 0.04 * b, -0.3)
+      ..pitch = 0.3
+      ..open = 1
+      ..lift = 0.04 + 0.02 * b
+      ..curl = -0.22
+      ..twist = -0.3
+      ..fan = 1
+      ..neck = 0.85
+      ..neck2 = 0.1
+      ..head = -0.72 + 0.02 * b
+      ..jaw = 0.05;
+  }),
+  _move(
+    'stagger',
+    'Stagger: reels and goes down (once)',
+    1.4,
+    _stagger,
+    loop: false,
+    events: const [(0.95, 'land', 'mouth')],
+  ),
+  _move(
+    'staggered',
+    'Staggered: down and dazed (loop)',
+    2.8,
+    (t) => _dazed(_tau * t / 2.8),
+  ),
+  _move('staggerUp', 'Stagger: gets back up (once)', 1.2, loop: false, (t) {
+    final shake = _bump(t, 0.1, 0.4, 0.85) * math.sin(t * 28);
+    return _dazed(0).mix(_ready(0), _ramp(t, 0.3, 1.1))
+      ..headYaw += 0.2 * shake
+      ..headRoll += 0.12 * shake;
+  }),
+  _move('victory', 'Victory: crows, wings beating (loop)', 2.4, (t) {
+    // Drawn up tall, its beak to the sky, two proud beats to a loop.
+    final w = _tau * t / 2.4;
+    return BirdPose()
+      ..body.y = 3.78 + 0.08 * math.sin(2 * w)
+      ..pitch = 0.62
+      ..open = 1
+      ..lift = 0.55 + 0.3 * math.sin(2 * w)
+      ..curl = 0.12 + 0.18 * math.sin(2 * w - 1.1)
+      ..twist = 0.1
+      ..fan = 1
+      ..neck = 1.25
+      ..neck2 = 0.75
+      ..neckYaw = 0.14 * math.sin(w)
+      ..head = 0.42 + 0.08 * math.sin(2 * w)
+      ..headYaw = 0.16 * math.sin(w)
+      ..jaw = 0.45 + 0.2 * math.sin(2 * w);
   }),
   _move(
     'ko',
