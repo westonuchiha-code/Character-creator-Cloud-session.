@@ -200,7 +200,7 @@ class RealisticMarks {
               ),
           ],
           endPreview: () => onPreview(null),
-          tile: 0.7,
+          tile: 0.85,
         ),
         ChoiceRow('Area', [
           for (final a in SkinMarkArea.all)

@@ -1040,7 +1040,7 @@ RealisticBodyExport exportRealisticBody(
         },
       },
       'attachPoints': facetAttachNames,
-      'textureSize': lowPicture?.size ?? pics!.size,
+      'textureSize': lowPicture?.width ?? pics!.size,
       'paintedLight': paintedLight,
       'animationFps': 30,
       if (clips.isNotEmpty) 'clips': {for (final c in clips) c.name: c.extras},

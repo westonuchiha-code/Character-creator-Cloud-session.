@@ -65,9 +65,9 @@ enum SkinMarkKind {
       scab => times((0.45, 0.22, 0.18), (0.5, 0.27, 0.25)),
       scrapes => times((0.86, 0.42, 0.38), (1.2, 0.54, 0.48)),
       fineScar => toward((1.0, 0.86, 0.82), 0.62 - 0.27 * dark),
-      healedCut => times((0.93, 0.68, 0.64), (1.62, 1.36, 1.3)),
-      stitches => times((0.87, 0.6, 0.56), (1.56, 1.28, 1.22)),
-      raisedScar => times((0.93, 0.65, 0.61), (1.56, 1.26, 1.2)),
+      healedCut => times((0.93, 0.68, 0.64), (1.56, 1.42, 1.5)),
+      stitches => times((0.87, 0.6, 0.56), (1.52, 1.36, 1.44)),
+      raisedScar => times((0.93, 0.65, 0.61), (1.52, 1.34, 1.42)),
     };
     // (Never lost on a skin near its own colour: carried on the way it
     // was going until it shows.)
@@ -341,7 +341,7 @@ class SkinMarkArea {
         high: 0.05,
         scale: 1.3,
         under: 'top',
-        view: (y: 0.79, x: 0.16, span: 0.5, yaw: 0.9),
+        view: (y: 0.79, x: 0.16, span: 0.5, yaw: 1.25),
       ),
     ),
     ..._both(
@@ -355,7 +355,7 @@ class SkinMarkArea {
         high: 0.1,
         scale: 1.3,
         under: 'top',
-        view: (y: 0.71, x: 0.2, span: 0.5, yaw: 0.9),
+        view: (y: 0.71, x: 0.2, span: 0.5, yaw: 1.25),
       ),
     ),
     ..._both(
@@ -369,7 +369,7 @@ class SkinMarkArea {
         high: 0.14,
         scale: 1.2,
         under: 'top',
-        view: (y: 0.55, x: 0.24, span: 0.5, yaw: 0.9),
+        view: (y: 0.55, x: 0.24, span: 0.5, yaw: 1.25),
       ),
     ),
     ..._both(
@@ -382,7 +382,7 @@ class SkinMarkArea {
         wide: 0.5,
         high: 0.15,
         scale: 0.9,
-        view: (y: 0.46, x: 0.26, span: 0.4, yaw: 0.9),
+        view: (y: 0.46, x: 0.26, span: 0.4, yaw: 1.25),
       ),
     ),
     ..._both(

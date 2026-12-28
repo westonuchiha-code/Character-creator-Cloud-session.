@@ -6,7 +6,6 @@ import 'dart:io';
 import 'package:app_shell/app_shell.dart';
 import 'package:character_creator/main.dart';
 import 'package:character_creator/src/realistic/realistic_home.dart';
-import 'package:character_creator/src/realistic/realistic_jobs.dart';
 import 'package:character_creator/src/realistic/realistic_marks.dart';
 import 'package:character_creator/src/render.dart';
 import 'package:character_creator/src/row_panel.dart';

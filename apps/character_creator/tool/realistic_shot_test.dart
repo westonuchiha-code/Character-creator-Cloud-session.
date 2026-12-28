@@ -71,6 +71,7 @@ void main() {
       RealisticShot view = RealisticShot.body,
       String? wear,
       bool grid = false,
+      bool marksGrid = false,
     }) async {
       if (_only.isNotEmpty && !name.contains(_only)) return;
       t.view.physicalSize = size * ratio;
@@ -106,6 +107,21 @@ void main() {
         await t.pump();
       } else {
         s.moveTo(row);
+      }
+      if (marksGrid) {
+        await t.pump();
+        final rows = s.nav.rows();
+        s.nav.activate(
+          s.context,
+          rows,
+          rows.indexWhere((r) => r.label == 'Mark'),
+        );
+        await t.pump();
+        // (The marks' pictures are read off the test's clock.)
+        for (final e in find.byType(Image).evaluate()) {
+          await t.runAsync(() => precacheImage((e.widget as Image).image, e));
+        }
+        await t.pump();
       }
       s.cam.shot = view;
       final stage = s.stageKey.currentState!;
@@ -252,6 +268,37 @@ void main() {
       page: 2,
       view: RealisticShot.face,
     );
+    SkinMark mark(SkinMarkKind k, String area) =>
+        SkinMark(k, SkinMarkArea.of(area)!);
+    final marked = RealisticDesign.dressed(sex: RealisticSex.female).copyWith(
+      skinMarks: [
+        mark(SkinMarkKind.wineStain, 'upperArmL'),
+        mark(SkinMarkKind.lightFreckles, 'cheekL'),
+      ],
+    );
+    for (final (name, size, ratio, pad) in const [
+      ('tv', Size(1280, 720), 1.0, PadKind.xbox),
+      ('retroid', Size(451, 393), 2.75, PadKind.xbox),
+      ('phone', Size(390, 844), 2.0, null),
+    ]) {
+      await shot(
+        'marks_$name',
+        size,
+        ratio,
+        pad: pad,
+        design: marked,
+        page: realisticPages.indexOf('Skin marks'),
+      );
+      await shot(
+        'marks_grid_$name',
+        size,
+        ratio,
+        pad: pad,
+        design: marked,
+        page: realisticPages.indexOf('Skin marks'),
+        marksGrid: true,
+      );
+    }
     await shot('realistic_phone_body', const Size(390, 844), 2, design: man);
     await t.pumpWidget(const SizedBox());
     await t.runAsync(() => tmp.delete(recursive: true));
