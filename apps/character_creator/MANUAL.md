@@ -574,8 +574,9 @@ Pages: **Neck, Own chains, Ears, Wrists, Rings, Bags, Belts, Hair.**
   "Take this one off" removes one.
 - **Ears**: earrings. Long hair can cover the ears.
 - **Wrists, Rings, Bags, Belts** (belts and straps).
-- **Hair**: hair jewels (cuffs, beads, shells). They only show on locs and
-  braids.
+- **Hair**: hair jewels (cuffs, rings, beads, cowrie shells), each in its own
+  colours. Offered on locs, box braids and twists; on other hair (cornrows
+  too: their ends are too short) the page says which hair to pick.
 
 ### Prints
 

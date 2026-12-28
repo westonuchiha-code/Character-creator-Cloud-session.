@@ -42,9 +42,6 @@ const _notInTheFile = <String, String>{
   'jewels/Own chains | necklace-which':
       'which of the necklaces worn the page works on: nothing of the '
       'character changes, and all of them are in the file',
-  'jewels/Hair | Hair jewels | None':
-      'no hair is made for jewels now (wear_test.dart), so None is all '
-      'there is to pick',
 };
 
 /// The pages about how the character is shown: checked on their own below.

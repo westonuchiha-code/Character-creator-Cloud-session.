@@ -5032,7 +5032,7 @@ What comes off (character_kit's `equipmentSlots`), and what stays:
 | `back` | bags and backpacks (they lean on the spine and chest or hips; made rigid on the one they follow most: `rigidFrom` lists what they leaned on) | `back`, or `waist` for a bum bag |
 | `wrists` | bracelets, watches, cuffs | `forearm_L` / `forearm_R` |
 | `hands` | rings | `hand_L` / `hand_R` |
-| stays in the character | clothes, shoes and socks (they bend), neck chains and chokers (they lie over the chest and neck as it bends), belts and wallet chains (hips and spine), jewels on locs (painted on the hair) | |
+| stays in the character | clothes, shoes and socks (they bend), neck chains and chokers (they lie over the chest and neck as it bends), belts and wallet chains (hips and spine), jewels on locs, box braids and twists (painted on the hair) | |
 
 The character `<name>.glb` is the plain character export without those
 items (every other mesh exactly as in the plain export). Its extras add
