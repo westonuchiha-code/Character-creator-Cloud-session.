@@ -2118,10 +2118,12 @@ Categories: **Room, Terrain, Openings, Objects, Buildings, Surroundings, Place, 
   out. **Normal** is the bright painted look every room was made in.
   **Realistic** is for the non-anime characters: the very same room and
   things in worn wood, faded paint, dirty metal and concrete, with the
-  photo textures on them, no cartoon stickers on the fridge, and soft
+  photo textures on them and soft
   shade where things meet; drums, plates and stools are rounder. Posters
-  become landscapes, stickers plain printed ones, and packets, cans and
-  signs clean print; food, toys and tools keep their colours. Item
+  become landscapes; stickers, skateboard decks, graffiti and what is
+  painted on lockers and machines keep their own drawings, as real vinyl
+  or paint a little faded and scuffed; packets, cans and signs are clean
+  print; food, toys and tools keep their colours. Item
   Creator items and cars standing in the room follow it too, in calmer
   paint. Nothing moves and nothing is lost: switch back
   at any time and the room is exactly as it was. The Objects pictures and

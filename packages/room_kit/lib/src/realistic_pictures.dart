@@ -1,8 +1,10 @@
 /// The realistic look's pictures: a drawn label, sign or cover as clean
 /// print (its texels' stairs smoothed, its inks a little faded:
-/// [printedPicture]), plain posters and stickers in place of the cartoon
-/// ones ([plainPrint]), and what an Item Creator item or a car standing
-/// in the room gets: its page's colours ([realisticPage]) and the light
+/// [printedPicture]), a sticker as that sticker on worn vinyl
+/// ([vinylPicture]), what is painted on a thing as paint on what the
+/// thing is made of ([paintedPicture]), landscapes on the cartoon posters
+/// ([posterPrint]), and what an Item Creator item or a car standing in
+/// the room gets: its page's colours ([realisticPage]) and the light
 /// in its corners smoothed round ([softLight]).
 library;
 
@@ -99,7 +101,173 @@ Uint32List _softened(Uint32List px, int w, int h) {
   );
 }
 
-// ------------------------------------------------- posters and stickers
+// ------------------------------------------ stickers and painted things
+
+/// How many times finer a sticker or a painted picture of [w] x [h] is:
+/// at least twice, until its longest side has [realTextureSize].
+int drawnTimes(int w, int h) {
+  var k = 2;
+  while (math.max(w, h) * k < realTextureSize) {
+    k *= 2;
+  }
+  return k;
+}
+
+/// [px] ([w] x [h]) [drawnTimes] as fine, its stairs cut straight: each
+/// new texel the colour there is most of round it, so points and edges
+/// stay where they were drawn.
+Uint32List _finer(Uint32List px, int w, int h) {
+  final k = drawnTimes(w, h) ~/ 2, tw = w * 2, th = h * 2;
+  final two = _twice(px, w, h);
+  if (k == 1) return two;
+  final out = Uint32List(tw * k * th * k);
+  final share = <int, double>{};
+  for (var y = 0; y < th * k; y++) {
+    for (var x = 0; x < tw * k; x++) {
+      final sx = (x + 0.5) / k - 0.5, sy = (y + 0.5) / k - 0.5;
+      share.clear();
+      for (var j = sy.round() - 2; j <= sy.round() + 2; j++) {
+        for (var i = sx.round() - 2; i <= sx.round() + 2; i++) {
+          final c = two[j.clamp(0, th - 1) * tw + i.clamp(0, tw - 1)];
+          final d = (i - sx) * (i - sx) + (j - sy) * (j - sy);
+          share[c] = (share[c] ?? 0) + math.exp(-d / 1.7);
+        }
+      }
+      var most = 0.0;
+      for (final MapEntry(key: c, value: n) in share.entries) {
+        if (n > most) {
+          most = n;
+          out[y * tw * k + x] = c;
+        }
+      }
+    }
+  }
+  return out;
+}
+
+Uint8List _finerCut(Uint8List clear, int w, int h) {
+  final k = drawnTimes(w, h);
+  return Uint8List.fromList([
+    for (var y = 0; y < h * k; y++)
+      for (var x = 0; x < w * k; x++) clear[(y ~/ k) * w + x ~/ k],
+  ]);
+}
+
+/// Sticker [px] ([w] x [h], [clear]: 1 where it is cut out) as the same
+/// sticker on real vinyl: its own drawing, each colour as [ink] has it,
+/// the ink thin in places, its edge scuffed, a soft sheen across it.
+(Uint32List, Uint8List) vinylPicture(
+  Uint32List px,
+  Uint8List clear,
+  int w,
+  int h,
+  int Function(int c) ink,
+) {
+  final k = drawnTimes(w, h), tw = w * k, th = h * k;
+  final memo = <int, int>{};
+  final cut = _finerCut(clear, w, h);
+  final out = _softened(
+    Uint32List.fromList([for (final c in _finer(px, w, h)) memo[c] ??= ink(c)]),
+    tw,
+    th,
+  );
+  // (How far each texel is from the edge it was cut to, in texels.)
+  final rim = math.max(2, math.min(tw, th) ~/ 24);
+  double inside(int x, int y) {
+    var near = rim + 1.0;
+    for (var j = -rim - 1; j <= rim + 1; j++) {
+      for (var i = -rim - 1; i <= rim + 1; i++) {
+        final a = x + i, b = y + j;
+        if (a >= 0 && b >= 0 && a < tw && b < th && cut[b * tw + a] == 0) {
+          continue;
+        }
+        near = math.min(near, math.sqrt(i * i + j * j));
+      }
+    }
+    return near;
+  }
+
+  final most = math.max(tw, th);
+  for (var y = 0; y < th; y++) {
+    for (var x = 0; x < tw; x++) {
+      if (cut[y * tw + x] == 1) continue;
+      final u = x / most, v = y / most;
+      final worn = realNoise(u * 6, v * 6, 6, 31);
+      final fine = realNoise(u * 30, v * 30, 30, 32);
+      // (Where sun and hands get at it the ink is thinner.)
+      var c = _mix(out[y * tw + x], 0xFFCFC8B8, 0.03 + worn * 0.11);
+      final edge = 1 - (inside(x, y) - 1).clamp(0.0, rim) / rim;
+      c = _mix(c, 0xFF8F8675, edge * (0.12 + 0.5 * fine));
+      final scratch = ((fine * 0.6 + worn * 0.4 - 0.74) * 9).clamp(0.0, 1.0);
+      c = _mix(c, 0xFFD8D2C4, scratch * 0.5);
+      final sheen = math.max(0.0, 1 - ((u + v * 0.55 - 0.5) / 0.2).abs());
+      c = _mix(c, 0xFFFFFFFF, sheen * sheen * 0.13);
+      out[y * tw + x] = realTimes(c, 0.95 + fine * 0.07);
+    }
+  }
+  return (out, cut);
+}
+
+/// Picture [px] painted on a thing (a flame on a locker, a star on a
+/// door), as paint on what the thing is made of: its ground in the
+/// colours [ground] gives (null: not the ground, part of the drawing),
+/// the drawing in [ink], both under the grain, stains and bare spots of
+/// [stuff] (that stuff's own texture), [across] texels of [px] to one
+/// repeat of it.
+(Uint32List, Uint8List) paintedPicture(
+  Uint32List px,
+  Uint8List clear,
+  int w,
+  int h, {
+  required int? Function(int c) ground,
+  required int Function(int c) ink,
+  required Uint32List stuff,
+  required double across,
+}) {
+  final k = drawnTimes(w, h), tw = w * k, th = h * k;
+  final memo = <int, (int, int)>{};
+  final colour = _finer(px, w, h), drawn = Uint32List(tw * th);
+  for (var i = 0; i < colour.length; i++) {
+    final c = colour[i];
+    final (to, on) = memo[c] ??= switch (ground(c)) {
+      final g? => (g, 0xFF000000),
+      null => (ink(c), 0xFFFFFFFF),
+    };
+    colour[i] = to;
+    drawn[i] = on;
+  }
+  final soft = _softened(colour, tw, th), on = _softened(drawn, tw, th);
+  const n = realTextureSize;
+  // (Between the middles of the stuff's texels.)
+  int at(double x, double y) {
+    final xi = (x - 0.5).floor(), yi = (y - 0.5).floor();
+    final fx = x - 0.5 - xi, fy = y - 0.5 - yi;
+    int one(int a, int b) => stuff[b % n * n + a % n];
+    return _mix(
+      _mix(one(xi, yi), one(xi + 1, yi), fx),
+      _mix(one(xi, yi + 1), one(xi + 1, yi + 1), fx),
+      fy,
+    );
+  }
+
+  final out = Uint32List(tw * th);
+  for (var y = 0; y < th; y++) {
+    for (var x = 0; x < tw; x++) {
+      final i = y * tw + x;
+      final s = at((x + 0.5) / k / across * n, (y + 0.5) / k / across * n);
+      final under = _rgb(
+        (soft[i] >> 16 & 255) * (s >> 16 & 255) / 255,
+        (soft[i] >> 8 & 255) * (s >> 8 & 255) / 255,
+        (soft[i] & 255) * (s & 255) / 255,
+      );
+      // (The drawing went on last: less worn than the ground.)
+      out[i] = _mix(under, soft[i], (on[i] & 255) / 255 * 0.5);
+    }
+  }
+  return (out, _finerCut(clear, w, h));
+}
+
+// ------------------------------------------------------------- posters
 
 /// What a poster shows: far hills, dunes, a wood in mist, a town at
 /// night, the sea, or stars over a ridge; its sky's two colours, its
@@ -164,39 +332,13 @@ const _views = <String, _View>{
   ),
 };
 
-/// Which sticker is what: two printed colours on [_vinyl] and a shape.
-const _badges = <String, (String, int, int)>{
-  'sticker_alien': ('ring', 0xFF5E7550, 0xFF2E3A30),
-  'sticker_bolt': ('bars', 0xFFC08A34, 0xFF33322F),
-  'sticker_star': ('disc', 0xFF9C4038, 0xFFE2D8C2),
-  'sticker_sun': ('half', 0xFFC4743A, 0xFF7E3A2C),
-  'sticker_wave': ('waves', 0xFF3E6480, 0xFF20364A),
-};
-const _vinyl = 0xFFDDD6C4;
-
-/// The plain picture that takes drawn picture [id]'s place in the
-/// realistic look ([w] x [h] texels, [clear]: 1 where it is cut out);
-/// null: it keeps its own.
-Uint32List Function(int w, int h, Uint8List clear)? plainPrint(String id) {
-  if (_views[id] case final v?) return (w, h, _) => _poster(v, w, h);
-  if (_badges[id] case final b?) return (w, h, cut) => _stuck([b], w, h, cut);
-  final all = _badges.values.toList();
-  return switch (id) {
-    'decal_stickers' => (w, h, cut) => _stuck(
-      [all[0], all[3], all[1], all[2]],
-      w,
-      h,
-      cut,
-    ),
-    'decal_stickers_alt' => (w, h, cut) => _stuck(
-      [all[4], all[2], all[0], all[3]],
-      w,
-      h,
-      cut,
-    ),
-    _ => null,
-  };
-}
+/// The landscape on cartoon poster [id] in the realistic look ([w] x [h]
+/// texels); null: [id] is none.
+Uint32List Function(int w, int h)? posterPrint(String id) =>
+    switch (_views[id]) {
+      final v? => (w, h) => _poster(v, w, h),
+      null => null,
+    };
 
 Uint32List _poster(_View v, int w, int h) {
   final out = Uint32List(w * h);
@@ -293,64 +435,6 @@ Uint32List _poster(_View v, int w, int h) {
         c,
         0.97 + realNoise(u * 40, t * 40, 40, 9) * 0.06,
       );
-    }
-  }
-  return out;
-}
-
-/// Stickers of pale vinyl in the shape [clear] leaves, printed to a
-/// little inside their edge: one of [badges], or four, each a quarter's.
-Uint32List _stuck(
-  List<(String, int, int)> badges,
-  int w,
-  int h,
-  Uint8List clear,
-) {
-  // (How far each texel is from the edge it was cut to, in texels.)
-  final rim = math.max(2, math.min(w, h) ~/ 20);
-  double inside(int x, int y) {
-    var near = rim + 1.0;
-    for (var j = -rim - 1; j <= rim + 1; j++) {
-      for (var i = -rim - 1; i <= rim + 1; i++) {
-        final a = x + i, b = y + j;
-        if (a >= 0 && b >= 0 && a < w && b < h && clear[b * w + a] == 0) {
-          continue;
-        }
-        near = math.min(near, math.sqrt(i * i + j * j));
-      }
-    }
-    return near;
-  }
-
-  final out = Uint32List(w * h);
-  final across = badges.length == 1 ? 1 : 2;
-  for (var y = 0; y < h; y++) {
-    for (var x = 0; x < w; x++) {
-      final u = (x + 0.5) / w, v = (y + 0.5) / h;
-      final (kind, ink, dark) =
-          badges[(v * across).floor() * across + (u * across).floor()];
-      final s = w / across;
-      double soft(double d) => (d * s * 0.7 + 0.5).clamp(0.0, 1.0);
-      final second = switch (kind) {
-        'bars' => soft(0.07 - ((u + v * 0.6) * across % 0.3 - 0.15).abs()),
-        'half' => soft(v * across % 1 - 0.55),
-        'waves' => soft(
-          0.05 -
-              ((v * across + math.sin(u * across * 12) * 0.035) % 0.24 - 0.12)
-                  .abs(),
-        ),
-        'ring' => soft(0.06 - (v * across % 1 - 0.62).abs()),
-        _ => soft(0.045 - (v * across % 1 - 0.45).abs()),
-      };
-      final printed = (inside(x, y) - rim + 0.5).clamp(0.0, 1.0);
-      // (Faded where the sun and hands get at it.)
-      final worn = realNoise(u * 6, v * 6, 6, 31);
-      final c = _mix(
-        _vinyl,
-        _mix(_mix(ink, dark, second), _vinyl, 0.08 + worn * 0.14),
-        printed,
-      );
-      out[y * w + x] = realTimes(c, 0.94 + worn * 0.1);
     }
   }
   return out;

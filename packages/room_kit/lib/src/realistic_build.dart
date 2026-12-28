@@ -272,7 +272,6 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
       ? p.material.substring(4)
       : null;
   if (texture == null && p.material != 'objects') return _as(p);
-  final plain = realPlainOf(texture);
 
   // (A picture that has a colour of its own, brown wood: seen in it.)
   final own = realTextureTint(texture);
@@ -299,11 +298,7 @@ RoomPart _realisticOwn(RoomPart p, String type, _Shade? shade) {
       out.triangle(
         t,
         normals,
-        (c) => colourOf[(s, c)] ??= realColourOf(
-          s,
-          plain == null ? seen(c) : pictureColour(texture!),
-          type,
-        ),
+        (c) => colourOf[(s, c)] ??= realColourOf(s, seen(c), type),
       );
     }
     final first = parts.isEmpty;

@@ -7118,9 +7118,10 @@ its own, or renamed); the realistic characters
 What differs in the file: things' pictures are the shared photo ones
 `tex:rl_<stuff>` (128 px, near white, tinted by `COLOR_0`:
 `rl_paintedMetal`, `rl_wood`, `rl_steel`...) and `tex:rp_<id>` (a drawn
-picture as clean print, twice as fine up to 128 px; posters and stickers
-are plain ones of their own; a cartoon painted on a locker, an oven or a
-claw machine is `tex:rl_<stuff>`, plain paint); a part of more than one stuff has the rest of its
+picture as clean print, twice as fine up to 128 px; a sticker, a deck and
+what is painted on a locker, an oven or a claw machine is the same
+drawing, 2 to 16 times as fine, on worn vinyl, wood or metal; the six
+cartoon posters are landscapes); a part of more than one stuff has the rest of its
 triangles in child nodes `<part>_<stuff>`, with no extras of their own
 (they move, show and hide with it); `floor`, `walls`, `ceiling`,
 `ground:` and `building:` pictures are the same names, 128 px or more;

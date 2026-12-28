@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:engine3d/engine3d.dart';
+import 'package:flutter/painting.dart' show Color, HSLColor;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:item_kit/item_kit.dart' show ItemKit;
 import 'package:room_kit/room_kit.dart';
@@ -183,40 +184,123 @@ void main() {
     expect(spread(real), greaterThan(spread(bun) * 0.7));
   });
 
-  test('cartoons painted on things are gone; posters are other pictures', () {
-    for (final id in [
-      'skPoster_cat', 'skSticker_alien', 'dc_stickers', //
-      'grLockers', 'ktRange', 'acClawGlassBlank', 'skDeckRack',
+  test('stickers, decks, tags and painted things keep their own drawing', () {
+    // (Colourful, and of about the same hue.)
+    (double, double) hue(num r, num g, num b) {
+      final hsl = HSLColor.fromColor(
+        Color.fromARGB(255, r.round(), g.round(), b.round()),
+      );
+      return (hsl.hue, hsl.saturation);
+    }
+
+    final ids = [
+      'sticker_alien', 'sticker_bolt', 'sticker_star', 'sticker_sun', //
+      'sticker_wave', 'decal_stickers', 'decal_stickers_alt', 'graffiti',
+      'gr_mural', 'decal_pink_tag', 'decal_cyan_tag', 'decal_teal_drip',
+      'decal_pink_drip', ...realPaintedOn.keys,
+    ];
+    for (final id in ids) {
+      final from = roomTexture(id)!, to = roomTexture('rp_$id')!;
+      final k = to.w ~/ from.w;
+      expect((to.w, to.h), (from.w * k, from.h * k), reason: id);
+      // Each of its colours, and what is where it was.
+      final was = <int, List<num>>{};
+      var seen = 0;
+      for (var y = 0; y < from.h; y++) {
+        for (var x = 0; x < from.w; x++) {
+          expect(
+            to.isClear(x * k + k ~/ 2, y * k + k ~/ 2),
+            from.isClear(x, y),
+            reason: id,
+          );
+          if (from.isClear(x, y)) continue;
+          seen++;
+          final c = to.pixels[(y * k + k ~/ 2) * to.w + x * k + k ~/ 2];
+          final s = was[from.pixels[y * from.w + x]] ??= [0, 0, 0, 0];
+          s[0] += c >> 16 & 255;
+          s[1] += c >> 8 & 255;
+          s[2] += c & 255;
+          s[3]++;
+        }
+      }
+      final ground = pictureColour(id);
+      final (gh, _) = hue(
+        ground >> 16 & 255,
+        ground >> 8 & 255,
+        ground & 255, //
+      );
+      double apart(double a, double b) {
+        final d = (a - b).abs();
+        return d > 180 ? 360 - d : d;
+      }
+
+      for (final MapEntry(key: c, value: s) in was.entries) {
+        if (s[3] < seen * 0.04) continue;
+        final (h, sat) = hue(c >> 16 & 255, c >> 8 & 255, c & 255);
+        // (What a thing itself is painted may fade to another hue.)
+        // (Cream is no colour, though HSL calls it saturated.)
+        final rgb = [c >> 16 & 255, c >> 8 & 255, c & 255]..sort();
+        if (sat < 0.5 ||
+            rgb[2] - rgb[0] < 60 ||
+            realPaintedOn.containsKey(id) && apart(h, gh) < 20) {
+          continue;
+        }
+        final (h2, sat2) = hue(s[0] / s[3], s[1] / s[3], s[2] / s[3]);
+        expect(apart(h, h2), lessThan(25), reason: '$id: $c');
+        expect(sat2, greaterThan(0.18), reason: '$id: $c');
+      }
+    }
+  });
+
+  test('a sticker, a deck and a locker have their drawings in the file', () {
+    for (final (id, picture) in [
+      ('skSticker_alien', 'sticker_alien'),
+      ('skDeck_star', 'deck_star'),
+      ('grLockers', 'gr_locker_teal'),
+      ('dc_pink_tag', 'decal_pink_tag'),
     ]) {
       final t = roomObjectType(id)!;
       for (final way in [null, for (final w in colourwaysOf(t)) w.id]) {
-        final m = buildRoomModel(
-          _real(
-            RoomDesign(
-              name: 'One',
-              width: 16,
-              depth: 16,
-              outdoor: true,
-              objects: [
-                PlacedObject(id: 'a', type: t.id, x: 5, z: 5, colourway: way),
-              ],
+        final (j, bin) = _read(
+          exportRoomGlb(
+            _real(
+              RoomDesign(
+                name: 'One',
+                width: 16,
+                depth: 16,
+                outdoor: true,
+                objects: [
+                  PlacedObject(id: 'a', type: t.id, x: 5, z: 5, colourway: way),
+                ],
+              ),
             ),
           ),
         );
-        for (final p in m.root.all) {
-          if (!p.material.startsWith('tex:')) continue;
-          final own = p.material.substring(4);
-          final tex = roomTexture(own);
-          expect(tex, isNotNull, reason: '$id: $own');
-          expect(tex!.pixels.length, tex.w * tex.h);
-          expect(tex.clear.length, tex.w * tex.h);
+        final im = _list(
+          j,
+          'images',
+        ).where((i) => (i['name']! as String).startsWith('tex:rp_$picture'));
+        expect(im, isNotEmpty, reason: '$id $way');
+        for (final i in im) {
+          final tex = roomTexture((i['name']! as String).substring(4))!;
+          final v = _list(j, 'bufferViews')[i['bufferView']! as int];
+          final at = v['byteOffset']! as int;
+          expect(bin.getUint32(at), 0x89504E47);
           expect(
-            realPlainOf(own.replaceFirst('rp_', '')),
-            isNull,
-            reason: '$id still shows $own',
+            (bin.getUint32(at + 16), bin.getUint32(at + 20)),
+            (tex.w, tex.h),
           );
         }
       }
+    }
+  });
+
+  test('the cartoon posters are landscapes', () {
+    for (final id in ['poster_cat', 'poster_skater', 'poster_star']) {
+      final a = roomTexture(id)!, b = roomTexture('rp_$id')!;
+      expect(b.w, greaterThan(a.w));
+      // (None of the cartoon's own colour left.)
+      expect(b.pixels, isNot(contains(pictureColour(id))));
     }
   });
 

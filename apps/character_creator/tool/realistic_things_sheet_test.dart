@@ -3,7 +3,8 @@
 //
 //   flutter test --enable-impeller --enable-flutter-gpu \
 //     tool/realistic_things_sheet_test.dart --dart-define=OUT=/some/dir \
-//     --dart-define=FROM=0 --dart-define=COUNT=48 (or --dart-define=IDS=a,b)
+//     --dart-define=FROM=0 --dart-define=COUNT=48 (or --dart-define=IDS=a,b;
+//     SIZE=220 YAW=20: bigger, more from the front)
 import 'dart:io';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
@@ -19,6 +20,10 @@ const _out = String.fromEnvironment('OUT', defaultValue: 'build/room_style');
 const _from = int.fromEnvironment('FROM');
 const _count = int.fromEnvironment('COUNT', defaultValue: 48);
 const _ids = String.fromEnvironment('IDS');
+const _size = int.fromEnvironment('SIZE', defaultValue: 150);
+
+/// How far round the camera stands (hundredths of a radian).
+const _yaw = int.fromEnvironment('YAW', defaultValue: 60);
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -35,7 +40,7 @@ void main() {
     final all = _ids.isEmpty
         ? roomObjects.skip(_from).take(_count).toList()
         : [for (final i in _ids.split(',')) ?roomObjectType(i)];
-    const across = 6, s = 150;
+    const across = 6, s = _size;
     final down = (all.length / across).ceil();
     final rec = ui.PictureRecorder();
     final c = ui.Canvas(rec)
@@ -47,7 +52,7 @@ void main() {
         final b = visibleBounds(node) ?? [0, 0, 0, 1, t.height, 1];
         final span =
             math.max(math.max(b[3] - b[0], b[5] - b[2]), b[4] - b[1]) * 1.2;
-        final cam = Camera(yaw: 0.6, pitch: -0.35, fov: 30, near: 0.02);
+        final cam = Camera(yaw: _yaw / 100, pitch: -0.35, fov: 30, near: 0.02);
         cam.position =
             Vector3((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2) -
             cam.forward * (span / 2 / math.tan(15 * math.pi / 180));
