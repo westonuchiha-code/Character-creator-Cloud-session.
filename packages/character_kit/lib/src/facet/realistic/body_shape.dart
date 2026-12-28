@@ -30,6 +30,7 @@ import 'body_figure.dart';
 import 'body_pelvis.dart';
 import 'body_spec.dart';
 import 'body_wear.dart';
+import 'low_cloths.dart';
 import 'low_panels.dart';
 import 'low_skirt.dart' show LowSkirtBody;
 import 'face_light.dart';
@@ -1720,10 +1721,12 @@ class RealisticBody {
       ? null
       : ps2!.trousersPart(spec, shape: design.shape, tweaks: design.tweaks);
 
-  /// The picture on them, as the design keeps it.
-  String? get panelPicture => LowPanels.takes(ps2?.wear.at(PartSlot.bottom))
-      ? design.pictures[PartSlot.bottom.name]
-      : null;
+  /// The picture on them: the design's, or the one they are made of.
+  String? get panelPicture {
+    final part = ps2?.wear.at(PartSlot.bottom);
+    if (!lowTakesPicture(part)) return null;
+    return LowCloths.of(design.pictures[PartSlot.bottom.name] ?? part!.picture);
+  }
 
   /// The skin zones, in the order they are written.
   List<String> get zones => [

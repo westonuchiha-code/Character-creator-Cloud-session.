@@ -232,17 +232,57 @@ List<PageRow> realisticWearRows(RealisticWearCtx ctx, RealisticWearPage page) {
         'Shown under a short top. Long tops cover a belt; long chains hang '
         'out below them. Chains need trousers.',
       ),
-    if (worn != null) ...partColourRows(ctx, worn),
-    if (slot == PartSlot.bottom && LowPanels.takes(worn as LowPart?))
+    if (worn != null)
+      for (final r in partColourRows(ctx, worn))
+        // (A picture's stitching and buttons are painted in it.)
+        if (!_inPicture(ctx, slot) ||
+            r.id != 'colour:${ColorChannel.bottomTrim}' &&
+                r.id != 'colour:${ColorChannel.bottomMetal}')
+          r,
+    if (slot == PartSlot.bottom && lowTakesPicture(worn as LowPart?))
       ..._pictureRows(ctx),
   ];
 }
 
-/// A picture of your own on the trousers (`LowPanels`): from the Asset
+// Whether the trousers worn are in a painted cloth or a picture.
+bool _inPicture(RealisticWearCtx ctx, PartSlot slot) {
+  final worn = ctx._wear.at(slot);
+  return lowTakesPicture(worn) &&
+      LowCloths.of(ctx.d.pictures['bottom'] ?? worn!.picture) != null;
+}
+
+/// The cloth of the trousers (`LowCloths`); or a picture of your own on
+/// them (`LowPanels`): from the Asset
 /// Locker or a file, the template to paint it on, and off again.
 List<PageRow> _pictureRows(RealisticWearCtx ctx) {
-  final on = ctx.d.pictures['bottom'] != null;
+  final now = ctx.d.pictures['bottom'];
+  final on = LowCloths.isOwn(now);
+  final made = ctx._wear.at(PartSlot.bottom)!.picture ?? LowCloths.plain;
+  RealisticDesign cloth(String to) => ctx.d.copyWith(
+    pictures: {
+      for (final e in ctx.d.pictures.entries)
+        if (e.key != 'bottom') e.key: e.value,
+      if (to != made) 'bottom': to,
+    },
+  );
   return [
+    ChoiceRow(
+      'Cloth',
+      [
+        for (final e in {
+          LowCloths.plain: 'Its own paint',
+          ...LowCloths.names,
+        }.entries)
+          Choice(
+            e.value,
+            selected: e.key == (now ?? made),
+            pick: () => ctx.set(cloth(e.key)),
+            preview: () => ctx.startPreview(cloth(e.key)),
+          ),
+      ],
+      endPreview: ctx.endPreview,
+      none: 'Your picture',
+    ),
     ActionRow(
       'Your picture on them',
       icon: Icons.image_outlined,

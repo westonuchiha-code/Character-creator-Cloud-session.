@@ -123,13 +123,37 @@ void main() {
   });
 
   test('every pair takes a picture, in tall boots too', () {
-    for (final part in lowParts.where(LowPanels.takes)) {
+    for (final part in lowParts.where(lowTakesPicture)) {
       for (final shoe in [null, 'low_boot_knee']) {
         final d = design(RealisticSex.female, 0, part.id);
         final b = RealisticBody.build(
           shoe == null ? d : d.copyWith(clothes: {...d.clothes, 'shoes': shoe}),
         );
         expect(b.trousers!.idx.length, greaterThan(300), reason: part.id);
+      }
+    }
+  });
+
+  test('a pair made of a painted cloth exports it, and takes another', () {
+    for (final part in lowParts.where((p) => p.picture != null)) {
+      for (final sex in RealisticSex.values) {
+        final d = design(sex, 0, part.id);
+        Uint8List shown(Map<String, String> pictures) {
+          final back = RealisticDesign.fromJson(
+            jsonDecode(jsonEncode(d.copyWith(pictures: pictures).toJson()))
+                as Map<String, dynamic>,
+          );
+          return _Glb(exportRealisticBody(back, faces: false, picture: 512).glb)
+              .picture('wear_${part.id}')
+              .toUint8List();
+        }
+
+        final own = shown(const {});
+        expect(own, shown({'bottom': part.picture!}));
+        expect(
+          own,
+          isNot(shown({'bottom': part.picture == 'cargo' ? 'track' : 'cargo'})),
+        );
       }
     }
   });
@@ -175,7 +199,7 @@ void main() {
         final g = _Glb(exportRealisticBody(d, faces: false, picture: 512).glb);
         final bare = _Glb(
           exportRealisticBody(
-            d.copyWith(pictures: const {}),
+            d.copyWith(pictures: const {'bottom': LowCloths.plain}),
             faces: false,
             picture: 512,
           ).glb,

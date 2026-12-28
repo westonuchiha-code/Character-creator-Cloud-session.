@@ -34,6 +34,7 @@ class LowPart extends FacetPart {
     required this.own,
     this.names = const {},
     this.listed = true,
+    this.picture,
     super.colorways,
   }) : super(fits: bodies, channels: [...own.keys]);
 
@@ -53,6 +54,9 @@ class LowPart extends FacetPart {
   /// Whether a creator offers it (`FacetParts.lowIn`); one that is not is
   /// still worn by a design that names it.
   final bool listed;
+
+  /// The painted cloth it is made of (`LowCloths`), if one.
+  final String? picture;
 
   @override
   bool get lowPoly => true;
@@ -366,6 +370,7 @@ final lowParts = <LowPart>[
     label: 'Faded relaxed jeans',
     cut: LowBottomCut.relaxed,
     paint: LowBottomPaint.relaxed,
+    picture: 'jeans_mid',
     own: const {ColorChannel.bottom: 0xFF6E8AB0},
     colorways: _plainDenims,
   ),
@@ -375,6 +380,7 @@ final lowParts = <LowPart>[
     label: 'Low flared jeans',
     cut: LowBottomCut.flared,
     paint: LowBottomPaint.flared,
+    picture: 'jeans_dark',
     own: const {ColorChannel.bottom: 0xFF4F7DBF},
     colorways: _plainDenims,
   ),

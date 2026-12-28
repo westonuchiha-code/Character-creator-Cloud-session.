@@ -132,6 +132,8 @@ void main() {
                 }),
           shape: RBodyShape(waist: v, seat: v, thighs: v, calves: v),
           clothes: {'top': LowWear.bare, 'bottom': bottom},
+          // (On the figure's one mesh; the same corners in a cloth.)
+          pictures: const {'bottom': LowCloths.plain},
         );
         final (skin, tris) = _body(on(LowWear.bare));
         var most = 0.0;
@@ -223,6 +225,7 @@ void main() {
         sex: sex,
         outfit: ROutfit.of(sex),
         clothes: {'top': LowWear.bare, 'bottom': id},
+        pictures: const {'bottom': LowCloths.plain},
       );
       final m = RealisticBody.build(d).ps2!;
       final pic = Ps2Picture.of(m, d.face);

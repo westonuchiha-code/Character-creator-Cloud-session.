@@ -238,7 +238,7 @@ void main() {
       }
       // (What is worn, and the blood on it.)
       String worn() =>
-          '${page.shown.wear!.paintKey} '
+          '${page.shown.wear!.paintKey} ${page.shown.pictures} '
           '${jsonEncode(page.shown.blood?.toJson())}';
       for (var i = 0; i < rows.length; i++) {
         if (!rows[i].steps) continue;
@@ -289,6 +289,12 @@ void main() {
     page.nav.setCursor(page.wearRows(), rowOf('Reset colours'));
     await pad(PadButton.south);
     expect(page.shown.wear!.paintKey, own);
+    // Another cloth, and back to the one they are made of.
+    page.nav.stepRow(page.wearRows(), rowOf('Cloth'), 1);
+    expect(LowCloths.isOwn(page.shown.pictures['bottom']), isFalse);
+    expect(page.shown.pictures['bottom'], isNotNull);
+    page.nav.stepRow(page.wearRows(), rowOf('Cloth'), -1);
+    expect(page.shown.pictures, isEmpty);
     // A picture of your own on them, and off again.
     expect(rowOf('Take your picture off'), -1);
     expect(rowOf('Save the template to paint on'), isNonNegative);
