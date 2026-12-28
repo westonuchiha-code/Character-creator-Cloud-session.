@@ -47,6 +47,7 @@ class LowTop {
     this.tail = false,
     this.longUnder = false,
     this.suit = false,
+    this.gap = const [],
   });
   final LowNeck neck;
   final LowTopHem hem;
@@ -71,6 +72,13 @@ class LowTop {
   /// them; into anything else it is tucked.
   final bool suit;
 
+  /// Worn open over another top: how high over the chest (metres on her
+  /// figure, upwards) and half as wide as it is open there (0: shut).
+  final List<double> gap;
+
+  /// Half as wide as it is open at a height [v] over the chest.
+  double open(double v) => gap.isEmpty ? 0 : math.max(0, rTab(gap, v));
+
   bool get long => sleeve >= 1.9 || longUnder;
 }
 
@@ -89,7 +97,7 @@ extension _Ps2Tops on Ps2Model {
       : f.crotchY - (loose ? 0.026 : 0.014);
 
   void _cutTrunk(
-    _Row row,
+    _Row whole,
     V3 Function(double) Function(double, double) lower,
     LowTop cut,
   ) {
@@ -100,6 +108,30 @@ extension _Ps2Tops on Ps2Model {
     final wBox = math.max(_body(hp).w, _body(ch + 0.03).w);
     final zfBox = _body(ch).zf, zbBox = _body(ch).zb;
     double front(double deg) => math.cos(deg * math.pi / 180);
+    // (Worn open, what is between its two sides lies deeper than they do.)
+    void row(
+      double y,
+      V3 Function(double) at, {
+      Map<int, double> Function(V3 p)? weight,
+      String? mark,
+    }) {
+      final v = (y - ch) / (sh - ch) * 0.149;
+      final gap = y > sh ? 0.0 : cut.open(v) * s;
+      whole(
+        y,
+        gap < 0.012 || mark == 'under'
+            ? at
+            : (deg) {
+                final p = at(deg);
+                if (p.$3 <= 0) return p;
+                final k = rSmooth(gap + 0.012, gap - 0.012, p.$1.abs());
+                return (p.$1, p.$2, p.$3 - 0.013 * s * k);
+              },
+        weight: weight,
+        mark: mark,
+      );
+    }
+
     final over = _overHips(cut);
     final hem = cut.hem == LowTopHem.tucked
         ? hp - 0.004 + bottom.rise

@@ -18,6 +18,16 @@ class _Cut {
 const _down = [0.35, 0.045, 0.35, -9.0, -0.05, -9.0];
 
 const _strapCuts = <LowTopLine, _Cut>{
+  LowTopLine.waistcoat: _Cut(
+    [
+      -0.05, 0.128, 0, 0.128, 0.03, 0.135, 0.044, 0.152, 0.05, 0.2, //
+      0.108, 0.2, 0.108, 0.13, 0.116, 0.078, 0.135, 0.045, ..._down,
+    ],
+    [
+      -0.05, 0.2, 0, 0.2, 0.05, 0.2, 0.108, 0.2, 0.11, 0.12, //
+      0.12, 0.072, 0.135, 0.045, ..._down,
+    ],
+  ),
   LowTopLine.cami: _Cut(
     [
       -0.05, 0.056, 0, 0.056, 0.05, 0.062, 0.08, 0.08, 0.091, 0.08, //
@@ -167,7 +177,9 @@ extension _StrapPaint on _Ps2Painter {
     var body = -_poly(front ? cut.front : cut.back, x, h) * s;
     if (v > h) {
       final other = -_poly(front ? cut.back : cut.front, x, h) * s;
-      final k = 0.5 * rSmooth(0.158, 0.19, v);
+      final k = line == LowTopLine.waistcoat
+          ? 0.0
+          : 0.5 * rSmooth(0.158, 0.19, v);
       body = math.min(body + (other - body) * k, (p.row - 0.15) * 0.04);
     }
     var strap = -1.0;

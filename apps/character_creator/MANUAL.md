@@ -5117,6 +5117,12 @@ A chooses, B closes):
   strings, a gym leotard (over leggings it goes on down between the legs;
   into trousers or a skirt it is tucked), a fringed bustier and two corsets.
   Their edges, laces, fringe and studs are colours of their own.
+  Last come 13 **jackets and open shirts**: a varsity jacket, a big diamond
+  cardigan, a long sleeveless one, flannels (open over a print tee, buttoned
+  only at the top, long over a cami, tucked in), a short-sleeved check shirt,
+  a plain open shirt, a marbled jacket, a leather one with lapels, a knit
+  vest over a tee and a zipped colour-block track top. The top worn under one
+  is part of it and has a colour of its own.
   **Bottoms** has 43 more pairs beside the first ones: jeans
   (balloon, panelled, deep-cuffed, fold-over, pinrolled, two-tone, star
   pocket, ripped, bleached, puddling, barrel, skinny, shredded, carpenter),

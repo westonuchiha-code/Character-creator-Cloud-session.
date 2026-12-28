@@ -385,6 +385,44 @@ void main() {
     }
   });
 
+  test('worn open, a jacket stands off the top under it', () {
+    // How much deeper than its two sides the middle of its front lies, in
+    // the figure that is exported, just above the waist.
+    (double, double) deep(RealisticSex sex, String top) {
+      final d = RealisticDesign(
+        sex: sex,
+        outfit: ROutfit.of(sex),
+        clothes: {'top': top},
+      );
+      final body = RealisticBody.build(d), low = body.ps2!;
+      final gap = low.top.shape?.open(-0.1) ?? 0.0;
+      final t = low.sheets.firstWhere((s) => s.name == 'trunk');
+      final mid = t.colP.indexOf(0), side = t.colP.indexOf(22.5);
+      final want = body.spec.chestY - 0.1;
+      var r = low.marks['arm']!;
+      while (low.corners[t.at(r, mid)].at.$2 > want) {
+        r++;
+      }
+      return (
+        gap,
+        low.corners[t.at(r, side)].at.$3 - low.corners[t.at(r, mid)].at.$3,
+      );
+    }
+
+    for (final sex in RealisticSex.values) {
+      final (none, shut) = deep(sex, 'low_track_top');
+      expect(none, 0);
+      var open = 0;
+      for (final p in lowParts.where((p) => p.slot == PartSlot.top)) {
+        final (gap, by) = deep(sex, p.id);
+        if (gap < 0.03) continue;
+        open++;
+        expect(by, greaterThan(shut + 0.005), reason: '${sex.name} ${p.id}');
+      }
+      expect(open, greaterThan(9));
+    }
+  });
+
   test('every colour of every part shows in the picture', () {
     for (final p in lowParts) {
       final base = RealisticDesign(

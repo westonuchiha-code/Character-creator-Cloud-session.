@@ -15,6 +15,7 @@ import 'body_shape.dart' show RForm;
 import 'low_skirt.dart' show LowSkirtBody;
 import 'ps2_shape.dart';
 
+part 'ps2_coat_paint.dart';
 part 'ps2_skirt_paint.dart';
 part 'ps2_strap_paint.dart';
 part 'ps2_top_paint.dart';

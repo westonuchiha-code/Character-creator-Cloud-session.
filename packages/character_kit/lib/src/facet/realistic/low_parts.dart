@@ -7,6 +7,7 @@
 // `ps2_wear_paint.dart`). A new garment is one of each and a line here.
 import '../parts.dart';
 import 'body_spec.dart';
+import 'low_jackets.dart';
 import 'low_skirts.dart';
 import 'low_strap_tops.dart';
 import 'low_tops.dart';
@@ -357,6 +358,7 @@ final lowParts = <LowPart>[
   ),
   ...lowTops,
   ...lowStrapTops,
+  ...lowJackets,
   ...lowTrousers,
   ...lowSkirts,
   ...lowUnderwear,

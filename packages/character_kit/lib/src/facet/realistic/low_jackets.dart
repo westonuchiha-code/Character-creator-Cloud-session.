@@ -1,0 +1,582 @@
+// The low-poly figures' jackets, cardigans and open shirts, from the
+// owner's photos: tops (`low_tops.dart`) with another top seen under them,
+// in the opening `LowTop.gap` cuts and `ps2_coat_paint.dart` paints.
+import '../parts.dart';
+import 'low_parts.dart';
+import 'low_tops.dart';
+import 'ps2_paint.dart';
+import 'ps2_shape.dart';
+
+const _top = ColorChannel.top, _accent = ColorChannel.accent;
+const _trim = ColorChannel.trim, _under = ColorChannel.under;
+const _outer = ColorChannel.outer;
+
+// How they are open: all the way, to a V, shut at the top only, and low at
+// the neck (a height over the chest, half the width there).
+const _wide = <double>[
+  -0.45,
+  0.078,
+  -0.2,
+  0.06,
+  0,
+  0.05,
+  0.12,
+  0.046,
+  0.2,
+  0.05,
+];
+const _vee = <double>[-0.02, 0, 0, 0, 0.12, 0.046, 0.2, 0.052];
+const _tent = <double>[-0.45, 0.13, -0.2, 0.072, 0.03, 0, 0.05, 0];
+const _low = <double>[0.03, 0, 0.05, 0, 0.15, 0.048, 0.2, 0.054];
+
+final lowJackets = <LowPart>[
+  lowTop(
+    'low_jacket_varsity',
+    'Varsity jacket, open',
+    const LowTop(
+      neck: LowNeck.crew,
+      hem: LowTopHem.gathered,
+      end: 0.35,
+      ease: 0.026,
+      box: 0.8,
+      sleeve: 2,
+      wide: 0.027,
+      cuffed: true,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.fleece,
+      sleeves: ColorChannel.accent,
+      ring: ColorChannel.trim,
+      sewn: {
+        LowTopSewn.buttons,
+        LowTopSewn.stripedRibs,
+        LowTopSewn.patch,
+        LowTopSewn.hipPockets,
+      },
+      over: LowInner(neck: 0.07, round: 1.6, end: LowInnerEnd.chest),
+    ),
+    const {
+      _top: 0xFF2A2C38,
+      _accent: 0xFFEFE6D2,
+      _trim: 0xFF1B1C24,
+      _under: 0xFF3A3F9A,
+    },
+    const {
+      _accent: 'Sleeves, star, rib lines',
+      _trim: 'Ribs and snaps',
+      _under: 'Crop top under it',
+    },
+    const [
+      Colorway('Plum and mint', {
+        _top: 0xFF5A2A66,
+        _accent: 0xFFBFEBD0,
+        _trim: 0xFF36174A,
+        _under: 0xFFF2843C,
+      }),
+      Colorway('Tangerine and sky', {
+        _top: 0xFFE8652A,
+        _accent: 0xFFBFE0F4,
+        _trim: 0xFF6A2A1A,
+        _under: 0xFFFFFFFF,
+      }),
+      Colorway('Forest and pink', {
+        _top: 0xFF1F5A40,
+        _accent: 0xFFF7B6CC,
+        _trim: 0xFF123828,
+        _under: 0xFFF3E04A,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_cardigan_diamond',
+    'Big diamond cardigan',
+    const LowTop(
+      neck: LowNeck.crew,
+      hem: LowTopHem.gathered,
+      end: 0.8,
+      ease: 0.028,
+      box: 0.9,
+      sleeve: 2,
+      wide: 0.029,
+      cuffed: true,
+      gap: _vee,
+    ),
+    const LowTopLook(
+      weave: LowTopWeave.diamonds,
+      at: 0.085,
+      cloth: LowTopCloth.fleece,
+      ring: ColorChannel.top,
+      sewn: {LowTopSewn.buttons},
+      over: LowInner(),
+    ),
+    const {
+      _top: 0xFF23263E,
+      _accent: 0xFF1FA79A,
+      _trim: 0xFFE89A22,
+      _outer: 0xFFC42A35,
+      _under: 0xFFB9B9C0,
+    },
+    const {
+      _accent: 'Diamonds, one',
+      _trim: 'Diamonds, two',
+      _outer: 'Diamonds, three',
+      _under: 'Tee and buttons',
+    },
+    const [
+      Colorway('Candy', {
+        _top: 0xFF7A3FA0,
+        _accent: 0xFFF78FB8,
+        _trim: 0xFFF9E27A,
+        _outer: 0xFF5CC8E0,
+        _under: 0xFFFFFFFF,
+      }),
+      Colorway('Sea glass', {
+        _top: 0xFF154A5A,
+        _accent: 0xFF9BE0C8,
+        _trim: 0xFFF2F0E0,
+        _outer: 0xFFF2745C,
+        _under: 0xFF2A2A30,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_flannel_open',
+    'Open flannel over a print tee',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: 0.95,
+      ease: 0.026,
+      box: 0.85,
+      sleeve: 2,
+      wide: 0.027,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      weave: LowTopWeave.plaid,
+      at: 0.075,
+      cloth: LowTopCloth.cotton,
+      ring: ColorChannel.top,
+      sewn: {LowTopSewn.buttons, LowTopSewn.flaps},
+      over: LowInner(print: LowTopPrint.sunset),
+    ),
+    const {
+      _top: 0xFF5E1F26,
+      _accent: 0xFF2A1A20,
+      _trim: 0xFFE09A86,
+      _under: 0xFFF2F1EC,
+    },
+    const {
+      _accent: 'Bands and print',
+      _trim: 'Lines, buttons, print',
+      _under: 'Tee under it',
+    },
+    const [
+      Colorway('Lagoon', {
+        _top: 0xFF1C8C94,
+        _accent: 0xFF123C5C,
+        _trim: 0xFFF7D65A,
+        _under: 0xFFFFFFFF,
+      }),
+      Colorway('Grape soda', {
+        _top: 0xFF8A4CC0,
+        _accent: 0xFF3A1C66,
+        _trim: 0xFF8CF0B4,
+        _under: 0xFFF6E9FF,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_flannel_top_button',
+    'Flannel buttoned at the top',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: 0.75,
+      ease: 0.026,
+      box: 0.85,
+      sleeve: 2,
+      wide: 0.027,
+      gap: _tent,
+    ),
+    const LowTopLook(
+      weave: LowTopWeave.plaid,
+      at: 0.09,
+      cloth: LowTopCloth.cotton,
+      ring: ColorChannel.accent,
+      sewn: {LowTopSewn.buttons, LowTopSewn.flaps},
+      over: LowInner(),
+    ),
+    const {
+      _top: 0xFF35486E,
+      _accent: 0xFF171B2A,
+      _trim: 0xFF7C93BC,
+      _under: 0xFF201F24,
+    },
+    const {
+      _accent: 'Bands and collar',
+      _trim: 'Lines and buttons',
+      _under: 'Tee under it',
+    },
+    const [
+      Colorway('Rust and cream', {
+        _top: 0xFFC4562A,
+        _accent: 0xFF5A2016,
+        _trim: 0xFFF6E4BC,
+        _under: 0xFFF6E4BC,
+      }),
+      Colorway('Moss and lilac', {
+        _top: 0xFF6E8A3C,
+        _accent: 0xFF2E3C1C,
+        _trim: 0xFFD9BDF2,
+        _under: 0xFF4A2A66,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_flannel_long',
+    'Long open flannel over a cami',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: 1,
+      ease: 0.028,
+      box: 0.95,
+      sleeve: 2,
+      wide: 0.03,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      weave: LowTopWeave.plaid,
+      at: 0.11,
+      cloth: LowTopCloth.cotton,
+      ring: ColorChannel.top,
+      sewn: {LowTopSewn.buttons, LowTopSewn.flaps},
+      over: LowInner(neck: 0.055, round: 2.2, end: LowInnerEnd.belt),
+    ),
+    const {
+      _top: 0xFFDB9AAE,
+      _accent: 0xFF2A2530,
+      _trim: 0xFFF6E6EA,
+      _under: 0xFF1E1D22,
+    },
+    const {
+      _accent: 'Bands',
+      _trim: 'Lines and buttons',
+      _under: 'Cami under it',
+    },
+    const [
+      Colorway('Charcoal', {
+        _top: 0xFF6A6A70,
+        _accent: 0xFF1D1D21,
+        _trim: 0xFFDADADF,
+        _under: 0xFF17171A,
+      }),
+      Colorway('Lime night', {
+        _top: 0xFFA8D83C,
+        _accent: 0xFF20243C,
+        _trim: 0xFFFFFFFF,
+        _under: 0xFF20243C,
+      }),
+      Colorway('Peach and teal', {
+        _top: 0xFFF7B08A,
+        _accent: 0xFF14606A,
+        _trim: 0xFFFFF2DC,
+        _under: 0xFFFFFFFF,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_flannel_tucked',
+    'Flannel tucked in, open over a tee',
+    const LowTop(
+      neck: LowNeck.collar,
+      hem: LowTopHem.tucked,
+      ease: 0.024,
+      box: 0.6,
+      sleeve: 2,
+      wide: 0.029,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      weave: LowTopWeave.plaid,
+      at: 0.08,
+      cloth: LowTopCloth.cotton,
+      ring: ColorChannel.top,
+      sewn: {LowTopSewn.buttons, LowTopSewn.flaps},
+      over: LowInner(end: LowInnerEnd.belt),
+    ),
+    const {
+      _top: 0xFFEDE7DA,
+      _accent: 0xFF2B2F55,
+      _trim: 0xFFC9A13C,
+      _under: 0xFFF6F4EE,
+    },
+    const {
+      _accent: 'Bands',
+      _trim: 'Lines and buttons',
+      _under: 'Tee under it',
+    },
+    const [
+      Colorway('Watermelon', {
+        _top: 0xFFF2647A,
+        _accent: 0xFF1F6E4C,
+        _trim: 0xFFFFF2E0,
+        _under: 0xFFFFFFFF,
+      }),
+      Colorway('Sky and brick', {
+        _top: 0xFFA8D4EE,
+        _accent: 0xFFA33A28,
+        _trim: 0xFFFFFFFF,
+        _under: 0xFFF9E9C8,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_track_top',
+    'Colour-block track top',
+    const LowTop(
+      neck: LowNeck.mock,
+      hem: LowTopHem.gathered,
+      end: 0.2,
+      ease: 0.028,
+      box: 0.85,
+      sleeve: 2,
+      wide: 0.03,
+      cuffed: true,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.shiny,
+      ring: ColorChannel.trim,
+      sewn: {LowTopSewn.zip, LowTopSewn.blocks, LowTopSewn.hipPockets},
+    ),
+    const {_top: 0xFF19A0B4, _accent: 0xFF7A44A8, _trim: 0xFFE0318C},
+    const {_accent: 'Shoulders and sleeves', _trim: 'Collar and stripe'},
+    const [
+      Colorway('Sherbet', {
+        _top: 0xFFF9D35A,
+        _accent: 0xFFF2745C,
+        _trim: 0xFF7AD8D0,
+      }),
+      Colorway('Night race', {
+        _top: 0xFF23264A,
+        _accent: 0xFF3CC47A,
+        _trim: 0xFFF4F4F0,
+      }),
+      Colorway('Grape and lime', {
+        _top: 0xFF5A2E8C,
+        _accent: 0xFFB6E03C,
+        _trim: 0xFFF78FC0,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_jacket_marbled',
+    'Marbled jacket, dark collar',
+    const LowTop(
+      neck: LowNeck.collar,
+      hem: LowTopHem.gathered,
+      end: 0.2,
+      ease: 0.022,
+      box: 0.75,
+      sleeve: 2,
+      wide: 0.022,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      weave: LowTopWeave.swirl,
+      cloth: LowTopCloth.cotton,
+      ring: ColorChannel.outer,
+      sewn: {LowTopSewn.buttons, LowTopSewn.flaps},
+      over: LowInner(),
+    ),
+    const {
+      _top: 0xFFB85A92,
+      _accent: 0xFF6A2E60,
+      _trim: 0xFFE8A8CC,
+      _outer: 0xFF1E1B22,
+      _under: 0xFFF4F3F0,
+    },
+    const {
+      _accent: 'Marbling, dark',
+      _trim: 'Marbling, pale; buttons',
+      _outer: 'Collar',
+      _under: 'Tee under it',
+    },
+    const [
+      Colorway('Lava', {
+        _top: 0xFFE8562A,
+        _accent: 0xFF5A1420,
+        _trim: 0xFFF9C24A,
+        _outer: 0xFF2A1018,
+        _under: 0xFFFFFFFF,
+      }),
+      Colorway('Tide pool', {
+        _top: 0xFF2FA6A0,
+        _accent: 0xFF1C3E7A,
+        _trim: 0xFFC8F0DC,
+        _outer: 0xFF14244A,
+        _under: 0xFFF9E27A,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_jacket_leather',
+    'Leather jacket over a tee',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: 0.12,
+      ease: 0.02,
+      box: 0.7,
+      sleeve: 2,
+      wide: 0.02,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.leather,
+      ring: ColorChannel.top,
+      sewn: {LowTopSewn.zip, LowTopSewn.lapels, LowTopSewn.hipPockets},
+      over: LowInner(neck: 0.105),
+    ),
+    const {_top: 0xFF1D1C21, _under: 0xFFEE7FB4},
+    const {_under: 'Tee under it'},
+    const [
+      Colorway('Oxblood', {_top: 0xFF6A1722, _under: 0xFFA8E0E8}),
+      Colorway('Cobalt', {_top: 0xFF2348B8, _under: 0xFFF9E04A}),
+      Colorway('Cream', {_top: 0xFFEADFC4, _under: 0xFF2A2A30}),
+    ],
+  ),
+  lowTop(
+    'low_vest_knit',
+    'Buttoned knit vest over a tee',
+    const LowTop(
+      neck: LowNeck.crew,
+      end: 0.1,
+      ease: 0.017,
+      box: 0.45,
+      sleeve: 0.6,
+      wide: 0.018,
+      tail: true,
+      gap: _low,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.ribbed,
+      sleeves: ColorChannel.under,
+      ring: ColorChannel.under,
+      sewn: {LowTopSewn.buttons},
+      over: LowInner(neck: 0.16, round: 3),
+    ),
+    const {_top: 0xFF4C9A34, _under: 0xFF1E1E24},
+    const {_under: 'Tee and buttons'},
+    const [
+      Colorway('Marigold', {_top: 0xFFEFA022, _under: 0xFF4A2A7A}),
+      Colorway('Lilac', {_top: 0xFFB79AE0, _under: 0xFFF4F2EA}),
+      Colorway('Brick', {_top: 0xFFB8432E, _under: 0xFFBFE6E0}),
+    ],
+  ),
+  lowTop(
+    'low_cardigan_sleeveless',
+    'Long sleeveless cardigan',
+    const LowTop(
+      neck: LowNeck.open,
+      end: 1,
+      ease: 0.014,
+      box: 0.7,
+      sleeve: 0,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      line: LowTopLine.waistcoat,
+      over: LowInner(neck: 0.05, round: 2.2, end: LowInnerEnd.belt),
+    ),
+    const {_top: 0xFFD9A9B4, _under: 0xFF1B1A20},
+    const {_under: 'Top under it'},
+    const [
+      Colorway('Seafoam', {_top: 0xFF8EDCC0, _under: 0xFF5A2A66}),
+      Colorway('Mustard', {_top: 0xFFD9A62A, _under: 0xFFF6F1E4}),
+      Colorway('Cobalt', {_top: 0xFF2E50C8, _under: 0xFFF7A6C4}),
+    ],
+  ),
+  lowTop(
+    'low_shirt_check_short',
+    'Open short-sleeved check shirt',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: 0.95,
+      ease: 0.026,
+      box: 0.9,
+      sleeve: 0.8,
+      wide: 0.029,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      weave: LowTopWeave.plaid,
+      at: 0.1,
+      cloth: LowTopCloth.cotton,
+      ring: ColorChannel.top,
+      sewn: {LowTopSewn.buttons, LowTopSewn.flaps},
+      over: LowInner(print: LowTopPrint.waves),
+    ),
+    const {
+      _top: 0xFFCFE0E0,
+      _accent: 0xFF6E7A5A,
+      _trim: 0xFFE2A63C,
+      _under: 0xFFE9F6D8,
+    },
+    const {
+      _accent: 'Bands and print',
+      _trim: 'Lines, buttons, print',
+      _under: 'Tee under it',
+    },
+    const [
+      Colorway('Flamingo', {
+        _top: 0xFFF9A0A8,
+        _accent: 0xFF1E7A80,
+        _trim: 0xFFFFF4C8,
+        _under: 0xFFFFFFFF,
+      }),
+      Colorway('Blueberry', {
+        _top: 0xFF5A6CD8,
+        _accent: 0xFF20204A,
+        _trim: 0xFFF9D8E8,
+        _under: 0xFFF9E27A,
+      }),
+    ],
+  ),
+  lowTop(
+    'low_shirt_open',
+    'Loose plain shirt, open',
+    const LowTop(
+      neck: LowNeck.collar,
+      end: 0.85,
+      ease: 0.026,
+      box: 0.9,
+      sleeve: 2,
+      wide: 0.028,
+      gap: _wide,
+    ),
+    const LowTopLook(
+      cloth: LowTopCloth.cotton,
+      ring: ColorChannel.top,
+      sewn: {LowTopSewn.buttons, LowTopSewn.flaps},
+      over: LowInner(neck: 0.055, round: 2.2, end: LowInnerEnd.belt),
+    ),
+    const {_top: 0xFFEBE3A4, _trim: 0xFFFFFDF0, _under: 0xFF2A2226},
+    const {_trim: 'Buttons', _under: 'Cami under it'},
+    const [
+      Colorway('Coral', {
+        _top: 0xFFF47C5E,
+        _trim: 0xFFFFF0D8,
+        _under: 0xFF1E5A66,
+      }),
+      Colorway('Violet', {
+        _top: 0xFF8A62D0,
+        _trim: 0xFFF6E27A,
+        _under: 0xFFF4F2F8,
+      }),
+      Colorway('Denim', {
+        _top: 0xFF5E86B4,
+        _trim: 0xFFE9A24A,
+        _under: 0xFFF4F2EC,
+      }),
+    ],
+  ),
+];

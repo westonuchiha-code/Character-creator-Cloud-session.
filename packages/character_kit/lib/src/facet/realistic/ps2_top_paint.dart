@@ -5,7 +5,7 @@ part of 'ps2_paint.dart';
 // sleeves, so nothing breaks at the shoulder.
 
 /// What a top is made of.
-enum LowTopCloth { jersey, fleece, ribbed, chunky, shiny, cotton }
+enum LowTopCloth { jersey, fleece, ribbed, chunky, shiny, cotton, leather }
 
 /// What is woven in or printed all over ([LowTopLook.at] apart).
 enum LowTopWeave {
@@ -23,6 +23,11 @@ enum LowTopWeave {
 
   /// Two colours in slanting flashes out from the middle.
   flashes,
+
+  /// A checked flannel; big diamonds in five colours; a marbled print.
+  plaid,
+  diamonds,
+  swirl,
 }
 
 /// The one big picture on its chest (all our own).
@@ -77,6 +82,17 @@ enum LowTopSewn {
 
   /// Its edge striped in two colours.
   stripedEdge,
+
+  /// A jacket's: a zip up the front, two chest pockets with flaps, two
+  /// slanting ones at the hips, a star sewn on the chest, wide pointed
+  /// lapels, its ribs striped, colours set in blocks.
+  zip,
+  flaps,
+  hipPockets,
+  patch,
+  lapels,
+  stripedRibs,
+  blocks,
 }
 
 /// How a top without a collar is cut away at the neck.
@@ -99,6 +115,9 @@ enum LowTopLine {
   tieFront,
   strings,
   strapless,
+
+  // Up to the neck behind, open in front (a jacket with no sleeves).
+  waistcoat,
 }
 
 class LowTopLook {
@@ -111,6 +130,9 @@ class LowTopLook {
     this.line = LowTopLine.none,
     this.folds = 1,
     this.bound = 0,
+    this.over,
+    this.sleeves,
+    this.ring,
   });
   final LowTopCloth cloth;
   final LowTopWeave weave;
@@ -126,6 +148,12 @@ class LowTopLook {
 
   /// How wide the edge bound in another colour is (metres).
   final double bound;
+
+  /// The top seen where this one is open.
+  final LowInner? over;
+
+  /// Its sleeves and its collar in another of its colours.
+  final String? sleeves, ring;
 }
 
 extension _TopPaint on _Ps2Painter {
@@ -141,6 +169,8 @@ extension _TopPaint on _Ps2Painter {
     final third = _topColour(ColorChannel.trim);
     final at = w.at * s;
     switch (w.weave) {
+      case LowTopWeave.plaid || LowTopWeave.diamonds || LowTopWeave.swirl:
+        return _coatWeave(w.weave, u, v, at);
       case LowTopWeave.plain:
         return main;
       case LowTopWeave.stripes:
@@ -240,6 +270,16 @@ extension _TopPaint on _Ps2Painter {
         final rib = u / 0.03, k = (rib % 1.0 - 0.5).abs() * 2;
         l *= 0.8 + 0.3 * (1 - k * k);
         l += 0.1 * math.sin((v / 0.02 + k * 0.7) * 2 * math.pi);
+      case LowTopCloth.leather:
+        // (Dark, with soft glints lying along its folds.)
+        final glint = _fbm(u * 21 + 3, v * 5 + 2);
+        final t = ((l - 0.5) / 0.5).clamp(0.0, 1.5);
+        final shine = rSmooth(0.5, 0.8, glint) * math.min(1, t * t);
+        return _mix(_mul(c, 0.5 + 0.5 * math.min(1, t)), (
+          0.86,
+          0.89,
+          1,
+        ), (0.05 * t * t + 0.24 * shine).clamp(0.0, 0.5));
       case LowTopCloth.shiny:
         // (Broad soft streaks of light, running with its folds.)
         final streak = _fbm(u * 24 + 3, v * 5) - 0.5;
@@ -430,7 +470,9 @@ extension _TopPaint on _Ps2Painter {
       }
       from = low;
     }
-    final hung = w.sewn.contains(LowTopSewn.fringe);
+    final gap = p.nz > 0 ? _coatGap(p) - p.x.abs() : -1.0;
+    if (gap > 0 && p.row < from + 1) return _behindFringe(p);
+    final hung = w.sewn.contains(LowTopSewn.fringe) || gap > 0;
     if (hung && p.row < from + 1) return _behindFringe(p);
     if (p.row < from + 1) return _mul(edge, 0.35);
     final c = jeansHips(p, f.hipsY + 0.02, belt: false);
@@ -455,11 +497,22 @@ extension _TopPaint on _Ps2Painter {
     return _mix(skin, _topAt(w, p), rSmooth(-soft, soft, down));
   }
 
-  _Rgb _topAt(LowTopLook w, _At p) {
+  // ([coat]: what is worn open, even where it is not.)
+  _Rgb _topAt(LowTopLook w, _At p, {bool coat = false}) {
     final cut = m.top.shape!;
     final hem = m.marks['hem']! + 0.0;
     if (p.row > hem) return _belowTop(w, p, hem);
     if (_hanging(w, p) case final c?) return c;
+    if (w.over != null && p.nz > 0 && !coat) {
+      // (Soft at its edge, only a few of the picture's dots.)
+      const soft = 0.0024;
+      final into = _coatGap(p) - p.x.abs();
+      if (into > -soft && _coatGap(p) > 0) {
+        final open = _coatOpen(w, p, into);
+        if (into > soft) return open;
+        return _mix(_topAt(w, p, coat: true), open, rSmooth(-soft, soft, into));
+      }
+    }
     final nk = f.neckY, sh = f.shoulderY, ch = f.chestY, sp = f.spineY;
     final front = p.nz > 0, ax = p.x.abs();
     final deg = _Ps2Painter._wrap(p.col);
@@ -499,7 +552,9 @@ extension _TopPaint on _Ps2Painter {
         l -= down > 0.0075 && w.line == LowTopLine.scoop ? 0.1 : 0;
       }
     } else if (p.row < 2) {
-      final accent = cut.neck == LowNeck.collar
+      final accent = w.ring != null
+          ? _coatRing(w, p)
+          : cut.neck == LowNeck.collar
           ? _topColour(ColorChannel.accent)
           : _topColour(ColorChannel.top);
       if (p.row < 1) {
@@ -570,7 +625,7 @@ extension _TopPaint on _Ps2Painter {
     }
 
     // What is sewn on.
-    if (cut.neck == LowNeck.collar && front) {
+    if (cut.neck == LowNeck.collar && front && !has(LowTopSewn.lapels)) {
       // The collar's points, turned down over the chest.
       final wing = _poly(
         [
@@ -589,12 +644,16 @@ extension _TopPaint on _Ps2Painter {
       }
       // (The skin in its opening.)
       final throat = nk - 0.05 * s;
-      if (wing > 0 && p.y > throat && ax < (p.y - throat) * 0.55) {
+      if (w.over == null &&
+          wing > 0 &&
+          p.y > throat &&
+          ax < (p.y - throat) * 0.55) {
         return skinLit(0.82);
       }
     }
     final all = has(LowTopSewn.buttons);
-    if (front && (all || has(LowTopSewn.placket))) {
+    if (w.over != null || w.ring != null) (c, l) = _coatSewn(w, p, c, l);
+    if (front && (all || has(LowTopSewn.placket)) && _coatGap(p) == 0) {
       final from = nk - 0.05 * s, to = all ? -1.0 : ch + 0.012 * s;
       if (p.y < from && p.y > to) {
         final x = p.x + 0.004;
@@ -719,7 +778,13 @@ extension _TopPaint on _Ps2Painter {
       if (p.row >= band) {
         l *= 0.93 + 0.07 * math.cos(deg * math.pi / 180 * 56);
         l -= 0.04;
-        if (m.wear.at(PartSlot.top)!.own.containsKey(ColorChannel.trim) &&
+        if (has(LowTopSewn.stripedRibs)) {
+          c = _ribStripe((p.row - band) / (hem - band));
+        } else if (m.wear
+                .at(PartSlot.top)!
+                .own
+                .containsKey(ColorChannel.trim) &&
+            w.ring == null &&
             w.weave == LowTopWeave.plain &&
             w.print == LowTopPrint.none) {
           c = _topColour(ColorChannel.trim);
@@ -799,7 +864,7 @@ extension _TopPaint on _Ps2Painter {
           0.24 * rSmooth(hem + 1.9, hem + 1, p.row);
       return _mul(c, l.clamp(0.35, 1.08));
     }
-    var c = _topWeave(w, turn, v + 0.03 * s);
+    var c = _coatSleeve(w, p, psi, t, _topWeave(w, turn, v + 0.03 * s));
     var l = short
         ? _Ps2Painter.lit(p) + 0.03
         : _sleeveLight(p, psi, t, w.folds);
@@ -820,12 +885,14 @@ extension _TopPaint on _Ps2Painter {
         l += _Ps2Painter.crease((up - 0.2).abs() * 0.06, 0.003, 0.14);
       }
       if (cut.neck == LowNeck.collar &&
+          w.over == null &&
           w.weave != LowTopWeave.leaves &&
           up < 0.35) {
         c = _topColour(ColorChannel.accent);
       }
     } else if (t > 1.885) {
       if (cut.cuffed) {
+        if (has(LowTopSewn.stripedRibs)) c = _ribStripe((t - 1.885) / 0.115);
         l *= 0.92 + 0.08 * math.cos(psi * math.pi / 180 * 22);
         l -= 0.03 + 0.14 * rBell(t - 1.89, 0.02);
       } else {
