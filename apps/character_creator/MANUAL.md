@@ -5391,15 +5391,19 @@ A chooses, B closes):
   or any loose long sleeve covers them: they stay on, and are seen again with
   another top. The Wrist page shows them on a bare wrist. Metals, stones,
   beads, leather, cloth and prints are colours of their own.
-  **Belt** (9, or None): a leather belt with a square buckle, a web belt with a
+  **Belt** (12, or None): a leather belt with a square buckle, a web belt with a
   flat buckle, a belt with two rows of eyelets, a belt of studded plates slung
   low on the hips, a waist chain of ovals on the skin, a wallet chain, a short
   double chain, the web belt with the wallet chain, and the eyelet belt with
   four hip chains. A belt takes the place of one drawn on the trousers. Belts
   go round trousers and skirts; the hanging chains need trousers. A long top
   covers a belt (it stays on), and long chains hang out below it; the Belt
-  page shows them under a short top. Leather, edges, buckles, chains and the
-  ovals' middles are colours of their own.
+  page shows them under a short top. Here too are two shirts tied on by their
+  sleeves (a tartan flannel and a two-colour check) and a shiny bum bag; these
+  go over whatever is worn, long tops and skirts too (a skirt that fans out in
+  a spin comes through the tied shirt). Leather, edges, buckles, chains, the
+  ovals' middles, checks, the bag, its shine, strap and zips are colours of
+  their own.
   **Top** has 24 more beside the first ones: printed tees (star, sunset,
   comet, ball, zigzag), some with long sleeves or a white tee under them,
   polos, a mock-neck and a scoop-neck tee that tuck in, crops (boxy, shiny,

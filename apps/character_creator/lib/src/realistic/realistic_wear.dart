@@ -69,7 +69,9 @@ bool _wristsCovered(RealisticDesign d) => switch (d.wear?.top.cut) {
 };
 
 bool _waistCovered(RealisticDesign d) => switch (d.wear?.top.cut) {
-  final LowTopCut c => c.overHips,
+  // (A bag or a tied shirt goes over it.)
+  final LowTopCut c =>
+    c.overHips && d.wear?.at(PartSlot.waist)?.cut is LowWaistCut,
   _ => false,
 };
 

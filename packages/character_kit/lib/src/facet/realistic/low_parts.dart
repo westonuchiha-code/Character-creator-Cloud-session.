@@ -17,6 +17,7 @@ import 'low_shoes.dart';
 import 'low_skirts.dart';
 import 'low_strap_tops.dart';
 import 'low_tops.dart';
+import 'low_tied.dart';
 import 'low_trousers.dart';
 import 'low_under.dart';
 import 'ps2_paint.dart';
@@ -507,6 +508,7 @@ final lowParts = <LowPart>[
   ),
   ...lowJewellery,
   ...lowBelts,
+  ...lowTied,
 ];
 
 const _teeRed = {
