@@ -8687,7 +8687,8 @@ Thick legs over small feet (both sliders near their ends) can be wider
 than a shoe's collar: the leg then stands out through the shoe. (A shoe's
 collar is skinned to the shin and the foot by the same shares as the leg in
 it, so on every body and in every shoe a leg that is in standing stays in
-moving; read back by `test/legwear_shoe_fit_test.dart`.) Such a
+moving, to within 4 mm; greaves can sink further into the shoe, and are
+marked then; read back by `test/legwear_shoe_fit_test.dart`.) Such a
 character's own .glb says so (file extras `shoeMarkers`; **none when its
 shoes take its shins**, which is nearly everyone). The same three levels
 as the fit markers, and never a refusal (`blocks: false`): a game (or the
