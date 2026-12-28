@@ -286,6 +286,40 @@ List<Param> _lfo(int n) => [
 /// Every control, in the order a panel would show them.
 final List<Param> params = [
   Param(
+    'zone.low',
+    'Lowest key',
+    0,
+    127,
+    0,
+    'The lowest key it answers to (60 is C4). For layers and splits.',
+    whole: true,
+  ),
+  Param(
+    'zone.high',
+    'Highest key',
+    0,
+    127,
+    127,
+    'The highest key it answers to.',
+    whole: true,
+  ),
+  Param(
+    'zone.soft',
+    'Softest touch',
+    0,
+    1,
+    0,
+    'It is silent when a key is pressed softer than this.',
+  ),
+  Param(
+    'zone.hard',
+    'Hardest touch',
+    0,
+    1,
+    1,
+    'It is silent when a key is pressed as hard as this or harder (1: never).',
+  ),
+  Param(
     'blend.place',
     'Between',
     0,
@@ -806,6 +840,7 @@ final Map<String, Param> paramById = {for (final p in params) p.id: p};
 
 /// What each section of a sound file is.
 final sections = <String, String>{
+  'zone': 'Which notes it plays',
   'blend': 'Between two sounds',
   'voice': 'The whole instrument: notes at once, unison, glide, drift',
   'osc1': 'Oscillator 1',

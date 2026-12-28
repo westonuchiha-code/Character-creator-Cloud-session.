@@ -114,7 +114,8 @@ Future<String?> pickTarget(BuildContext context, SynthController c) =>
               const _SheetTitle('What should it move?'),
               for (final s in sections.keys)
                 // Only the first of two sounds moves the slider between.
-                if (s != 'blend' || c.second != null && c.side == 0)
+                if (s != 'zone' &&
+                    (s != 'blend' || c.second != null && c.side == 0))
                   Theme(
                     data: Theme.of(context)
                         .copyWith(dividerColor: Colors.transparent),

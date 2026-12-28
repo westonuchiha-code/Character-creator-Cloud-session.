@@ -98,6 +98,7 @@ void main() {
       'motion',
       'links',
       'blend',
+      'layers',
       'fx',
       'voice',
     ]) {
@@ -112,6 +113,7 @@ void main() {
             'morph' => 'drifting_pad',
             'links' => 'speeding_wobble',
             'blend' => 'cave_to_sky',
+            'layers' => 'bass_and_lead',
             'filter' => 'speeding_wobble',
             _ => 'warm_pad',
           },

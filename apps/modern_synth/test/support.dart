@@ -35,7 +35,7 @@ class SilentOutput implements SynthOutput {
   @override
   void patch(Patch p) => patches++;
   @override
-  void recording(Recording? r, Recording? second) => made = r;
+  void recordings(List<(Recording?, Recording?)> all) => made = all.first.$1;
   @override
   Future<void> dispose() async {}
 }

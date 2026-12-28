@@ -56,6 +56,7 @@ class Patch {
     this.recording,
     this.links = const [],
     this.second,
+    this.layers = const [],
     this.play = const [],
   }) : _values = {
          for (final e in (values ?? const <String, double>{}).entries)
@@ -79,6 +80,27 @@ class Patch {
   /// says. (A second sound of its own is left out.)
   final Patch? second;
 
+  /// Whole sounds that play along with this one, each with its own
+  /// effects and its own `zone` of keys and touch. (They have no layers of
+  /// their own.)
+  final List<Patch> layers;
+
+  /// Layers a sound can have beside itself.
+  static const mostLayers = 3;
+
+  /// This sound by itself and then its layers.
+  List<Patch> get sounds => [
+    if (layers.isEmpty) this else withLayers(const []),
+    ...layers,
+  ];
+
+  /// Whether it answers to [key] pressed this hard.
+  bool answers(int key, double velocity) =>
+      key >= this['zone.low'] &&
+      key <= this['zone.high'] &&
+      velocity >= this['zone.soft'] &&
+      (velocity < this['zone.hard'] || this['zone.hard'] == 1);
+
   double operator [](String id) => _values[id] ?? paramById[id]!.def;
 
   Patch copyWith({
@@ -96,6 +118,7 @@ class Patch {
     recording: recording ?? this.recording,
     links: links ?? this.links,
     second: second ?? this.second,
+    layers: layers,
     play: play ?? this.play,
   );
 
@@ -107,14 +130,32 @@ class Patch {
     recording: recording,
     links: links,
     second: other,
+    layers: layers,
+    play: play,
+  );
+
+  /// This sound with [all] for its layers.
+  Patch withLayers(List<Patch> all) => Patch(
+    name: name,
+    about: about,
+    values: _values,
+    recording: recording,
+    links: links,
+    second: second,
+    layers: all,
     play: play,
   );
 
   Map<String, Object> toJson() => {
     'format': format,
+    ..._both(),
+    if (layers.isNotEmpty) 'layers': [for (final l in layers) l._both()],
+    if (play.isNotEmpty) 'play': [for (final n in play) n.toJson()],
+  };
+
+  Map<String, Object> _both() => {
     ..._body(),
     if (second != null) 'second': second!._body(),
-    if (play.isNotEmpty) 'play': [for (final n in play) n.toJson()],
   };
 
   Map<String, Object> _body() {
@@ -163,6 +204,7 @@ class Patch {
         'recording',
         'links',
         'second',
+        'layers',
         'play',
       }.contains(key)) {
         continue;
@@ -220,6 +262,25 @@ class Patch {
     if (other is Map && other['second'] != null) {
       bad('a second sound has no second sound of its own');
     }
+    if (other is Map && other['layers'] != null) {
+      bad('a second sound has no layers');
+    }
+    final layers = <Patch>[];
+    final along = j['layers'] ?? const [];
+    if (along is! List) bad('"layers" is a list of sounds');
+    for (final (i, l) in (along is List ? along : const []).indexed) {
+      final who = 'layer ${i + 1}';
+      if (i == mostLayers) {
+        bad('a sound has at most $mostLayers layers');
+        break;
+      }
+      if (l is! Map) {
+        bad('$who is a sound: {...}');
+        continue;
+      }
+      if (l['layers'] != null) bad('$who has no layers of its own');
+      layers.add(_read({...l}..remove('layers'), (s) => bad('$who: $s')));
+    }
     final play = <PlayedNote>[];
     for (final n in j['play'] as List? ?? const []) {
       final m = n as Map;
@@ -239,8 +300,14 @@ class Patch {
       recording: j['recording'] as String?,
       links: links,
       second: other is Map
-          ? _read({...other}..remove('second'), (s) => bad('second: $s'))
+          ? _read(
+              {...other}
+                ..remove('second')
+                ..remove('layers'),
+              (s) => bad('second: $s'),
+            )
           : null,
+      layers: layers,
       play: play,
     );
   }

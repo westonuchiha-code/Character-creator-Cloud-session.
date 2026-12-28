@@ -1114,8 +1114,151 @@ class _Halve {
   }
 }
 
+/// The instrument: a sound and its layers, each a [_Part] with its own
+/// notes and effects, mixed under one limiter.
 class Synth {
-  Synth({this.rate = 44100, int seed = 1})
+  Synth({this.rate = 44100, this.seed = 1})
+    : _parts = [_Part(rate: rate, seed: seed)],
+      _limiter = Limiter(rate.toDouble());
+
+  final int rate, seed;
+  final List<_Part> _parts;
+
+  /// How many of [_parts] the sound has now; those after are fading out.
+  int _many = 1;
+  final Limiter _limiter;
+  Patch _patch = Patch(name: 'Init');
+  Float32List _mix = Float32List(0);
+  double _bend = 0, _wheel = 0;
+
+  Patch get patch => _patch;
+
+  /// The pitch bender (-1 to 1) and the modulation wheel (0 to 1).
+  double get bend => _bend;
+  set bend(double v) {
+    _bend = v;
+    for (final p in _parts) {
+      p.bend = v;
+    }
+  }
+
+  double get wheel => _wheel;
+  set wheel(double v) {
+    _wheel = v;
+    for (final p in _parts) {
+      p.wheel = v;
+    }
+  }
+
+  int get sounding => _parts.fold(0, (n, p) => n + p.sounding);
+
+  /// How far the limiter had to pull down since the start (1: not once).
+  double get limited => _limiter.lowest;
+
+  /// Changes the sound; notes already sounding change with it.
+  /// [recording] is the one it plays, made ready with
+  /// [Recording.prepare] (do that off the audio thread: it takes a
+  /// moment), [second] the one its second sound plays, and [layers] the
+  /// same two for each layer.
+  void use(
+    Patch p, {
+    Recording? recording,
+    Recording? second,
+    List<(Recording?, Recording?)> layers = const [],
+  }) {
+    _patch = p;
+    final sounds = p.sounds;
+    for (final (i, s) in sounds.indexed) {
+      if (i == _parts.length) {
+        _parts.add(
+          _Part(rate: rate, seed: seed + i * 6007)
+            ..bend = _bend
+            ..wheel = _wheel,
+        );
+      }
+      final (a, b) = i == 0
+          ? (recording, second)
+          : layers.elementAtOrNull(i - 1) ?? (null, null);
+      _parts[i].use(s, recording: a, second: b);
+    }
+    _many = sounds.length;
+  }
+
+  void noteOn(int key, double velocity) {
+    for (var i = 0; i < _many; i++) {
+      final p = _parts[i];
+      // A key already down is pressed again: the last press may have been
+      // for another layer.
+      p.patch.answers(key, velocity) ? p.noteOn(key, velocity) : p.noteOff(key);
+    }
+  }
+
+  void noteOff(int key) {
+    for (final p in _parts) {
+      p.noteOff(key);
+    }
+  }
+
+  void allOff() {
+    for (final p in _parts) {
+      p.allOff();
+    }
+  }
+
+  /// Lets go of the note that is missed least, for a device that can't
+  /// keep up: the quietest of those dying away, or else the oldest one
+  /// held. False when there is only one left.
+  bool lighten() {
+    Voice? least;
+    var many = 0;
+    for (final p in _parts) {
+      for (final v in p._voices) {
+        // One already being hushed is on its way out.
+        if (v.idle || v._fast == 0) continue;
+        many++;
+        final l = least;
+        if (l == null ||
+            (v.held != l.held
+                ? !v.held
+                : v.held
+                ? v.order < l.order
+                : v.amp.value < l.amp.value)) {
+          least = v;
+        }
+      }
+    }
+    if (many < 2) return false;
+    least!.hush();
+    return true;
+  }
+
+  /// Fills [out] (left, right, left...) with [frames] samples, a multiple
+  /// of [step].
+  void process(Float32List out, int frames) {
+    assert(frames % step == 0);
+    _parts[0].process(out, frames);
+    if (_parts.length > 1) {
+      if (_mix.length < frames * 2) _mix = Float32List(frames * 2);
+      for (var i = _parts.length - 1; i > 0; i--) {
+        final p = _parts[i], going = i >= _many;
+        if (p.asleep) {
+          if (going) _parts.removeAt(i);
+          continue;
+        }
+        p.process(_mix, frames);
+        if (p.fade(_mix, frames, out: going)) _parts.removeAt(i);
+        for (var k = 0; k < frames * 2; k++) {
+          out[k] += _mix[k];
+        }
+      }
+    }
+    _limiter.process(out, frames);
+  }
+}
+
+/// One sound with its notes and effects.
+class _Part {
+  _Part({required this.rate, required int seed})
     : _voices = [
         // Sixteen notes, and as many again dying away under them when a
         // full chord takes over from a full chord.
@@ -1123,7 +1266,6 @@ class Synth {
       ],
       _ensemble = Ensemble(rate.toDouble()),
       _room = Room(rate.toDouble()),
-      _limiter = Limiter(rate.toDouble()),
       _chain = FxChain(rate.toDouble()),
       _glide = 1 - math.exp(-step / (rate * 0.02));
 
@@ -1131,7 +1273,6 @@ class Synth {
   final List<Voice> _voices;
   final Ensemble _ensemble;
   final Room _room;
-  final Limiter _limiter;
   final FxChain _chain;
   final _dirt = Dirt();
   final _tuned = Float64List(_pChain.length)..fillRange(0, _pChain.length, -1);
@@ -1169,14 +1310,28 @@ class Synth {
   Patch get patch => _patch;
   int get sounding => _voices.where((v) => !v.idle).length;
 
-  /// How far the limiter had to pull down since the start (1: not once).
-  double get limited => _limiter.lowest;
+  /// Whether it is silent and will be until its next note. An echo may
+  /// come back after a while, so it waits longer than the longest one.
+  bool get asleep => _still > rate * 4;
+  int _still = 1 << 40;
 
-  /// Changes the sound; notes already sounding change with it.
-  /// [recording] is the one it plays, made ready with
-  /// [Recording.prepare] (do that off the audio thread: it takes a
-  /// moment).
-  /// [second] is the one its second sound plays.
+  double _leaving = 1;
+
+  /// Takes [x] down to nothing in 60 ms when it goes [out] (a layer that
+  /// was taken away), and up again if it is put back meanwhile. True once
+  /// it is gone.
+  bool fade(Float32List x, int frames, {required bool out}) {
+    if (!out && _leaving == 1) return false;
+    final d = (out ? -1 : 1) / (rate * 0.06);
+    for (var i = 0; i < frames; i++) {
+      _leaving = (_leaving + d).clamp(0.0, 1.0);
+      final g = _leaving * _leaving * (3 - 2 * _leaving);
+      x[i * 2] *= g;
+      x[i * 2 + 1] *= g;
+    }
+    return out && _leaving == 0;
+  }
+
   void use(Patch p, {Recording? recording, Recording? second}) {
     _recording = recording;
     _patch = p;
@@ -1310,6 +1465,7 @@ class Synth {
           .round();
 
   void noteOn(int key, double velocity) {
+    _still = 0;
     _held
       ..remove(key)
       ..add(key);
@@ -1381,10 +1537,7 @@ class Synth {
     }
   }
 
-  /// Fills [out] (left, right, left...) with [frames] samples, a multiple
-  /// of [step].
   void process(Float32List out, int frames) {
-    assert(frames % step == 0);
     for (var at = 0; at < frames; at += step) {
       _l.fillRange(0, _over, 0);
       _r.fillRange(0, _over, 0);
@@ -1424,6 +1577,11 @@ class Synth {
       out[i * 2] *= _volume;
       out[i * 2 + 1] *= _volume;
     }
-    _limiter.process(out, frames);
+    var top = 0.0;
+    for (var i = 0; i < frames * 2; i++) {
+      final x = out[i].abs();
+      if (x > top) top = x;
+    }
+    _still = top > 1e-5 || sounding > 0 ? 0 : _still + frames;
   }
 }

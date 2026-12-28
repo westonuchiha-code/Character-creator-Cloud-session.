@@ -7,13 +7,18 @@ import 'recording.dart';
 import 'synth.dart';
 import 'wav.dart';
 
+Recording? _ready(Audio? a, Patch? p) =>
+    a == null || p == null ? null : Recording.prepare(a, p);
+
 /// Plays [notes] (or the sound's own) and lets it ring until it is
 /// silent, at most [tail] seconds past the last note. [recording] is the
-/// one it uses, [second] the one its second sound does.
+/// one it uses, [second] the one its second sound does, [layers] the same
+/// two for each layer.
 Audio render(
   Patch p, {
   Audio? recording,
   Audio? second,
+  List<(Audio?, Audio?)> layers = const [],
   List<PlayedNote>? notes,
   double tail = 12,
   int rate = 44100,
@@ -22,10 +27,15 @@ Audio render(
   final synth = Synth(rate: rate, seed: seed)
     ..use(
       p,
-      recording: recording == null ? null : Recording.prepare(recording, p),
-      second: second == null || p.second == null
-          ? null
-          : Recording.prepare(second, p.second!),
+      recording: _ready(recording, p),
+      second: _ready(second, p.second),
+      layers: [
+        for (final (i, l) in p.layers.indexed)
+          (
+            _ready(layers.elementAtOrNull(i)?.$1, l),
+            _ready(layers.elementAtOrNull(i)?.$2, l.second),
+          ),
+      ],
     );
   final play = notes ?? p.play;
   if (play.isEmpty) throw ArgumentError('no notes to play');

@@ -94,10 +94,11 @@ void main() {
           }
         }
       }
-      // The slider between two sounds has a page and a test of its own.
+      // The slider between two sounds and what layers answer to have pages
+      // and tests of their own.
       expect(worked, {
         for (final p in params)
-          if (p.id != SynthController.place) p.id,
+          if (p.id != SynthController.place && p.section != 'zone') p.id,
       });
       await b.close();
     });
@@ -411,6 +412,85 @@ void main() {
     await b.close();
   });
 
+  testWidgets('layers: added, given keys and volume, chosen, taken away', (
+    tester,
+  ) async {
+    final b = await openScreen(tester, phone);
+    final c = b.c;
+    Future<void> tap(String k) async {
+      await tester.ensureVisible(_key(k));
+      await tester.pumpAndSettle();
+      await tester.tap(_key(k));
+      await tester.pumpAndSettle();
+    }
+
+    expect(_key('which'), findsNothing);
+    await _goTo(tester, 'layers');
+    await tap('layer-add');
+    await tester.ensureVisible(_key('add:glass_bell'));
+    await tester.pumpAndSettle();
+    await tester.tap(_key('add:glass_bell'));
+    for (var i = 0; i < 40 && c.layers == 0; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 25)),
+      );
+      await tester.pump();
+    }
+    await tester.pumpAndSettle();
+    expect(c.shown.name, 'Glass bell');
+
+    // A split: press the box, then the key.
+    await tap('zone.low:1');
+    expect(find.text('Press a key'), findsOneWidget);
+    c
+      ..press(60)
+      ..release(60);
+    await tester.pumpAndSettle();
+    expect(c.patch.layers.single['zone.low'], 60);
+    expect(find.text('C4'), findsOneWidget);
+    // Only that one key was taken.
+    c
+      ..press(72)
+      ..release(72);
+    expect(c.patch.layers.single['zone.low'], 60);
+    await tap('zone.high:0');
+    c
+      ..press(59)
+      ..release(59);
+    await tester.pumpAndSettle();
+    expect(c.patch['zone.high'], 59);
+
+    final loud = c.patch['voice.volume'];
+    await tester.ensureVisible(_key('layer-volume:0'));
+    await tester.pumpAndSettle();
+    await tester.drag(_key('layer-volume:0'), const Offset(-60, 0));
+    await tester.pumpAndSettle();
+    expect(c.patch['voice.volume'], lessThan(loud));
+    expect(c.layer, 1, reason: 'the knobs stay where they were');
+
+    await tester.ensureVisible(_key('zone-touch:1'));
+    await tester.pumpAndSettle();
+    final box = tester.getRect(_key('zone-touch:1'));
+    await tester.dragFrom(
+      box.centerLeft + const Offset(24, 0),
+      Offset(box.width / 2, 0),
+    );
+    await tester.pumpAndSettle();
+    expect(c.patch.layers.single['zone.soft'], greaterThan(0.2));
+
+    // The switch at the top.
+    await tap('which');
+    await tester.tap(_key('which:0:0'));
+    await tester.pumpAndSettle();
+    expect(c.layer, 0);
+    expect(c.shown.name, 'New sound');
+
+    await tap('layer-remove:1');
+    expect(c.layers, 0);
+    expect(_key('which'), findsNothing);
+    await b.close();
+  });
+
   testWidgets('a knob\'s own window lets something move it, and the knob '
       'shows how far', (tester) async {
     final b = await openScreen(tester, phone);
@@ -567,6 +647,8 @@ void main() {
     for (final s in readySounds.entries) {
       await tester.tap(_key('menu'));
       await tester.pumpAndSettle();
+      await tester.ensureVisible(_key('menu:${s.key}'));
+      await tester.pumpAndSettle();
       await tester.tap(_key('menu:${s.key}'));
       for (var i = 0; i < 40 && c.patch.name != s.value; i++) {
         await tester.runAsync(
@@ -694,6 +776,21 @@ void main() {
           ),
         );
         b.c.addLink(const Link('keys', 'blend.place', 0.5));
+        await tester.runAsync(
+          () => b.c.addLayer(
+            Patch(
+              name: 'A layer that has quite a long name too',
+              values: const {
+                'zone.low': 61,
+                'zone.high': 97,
+                'zone.soft': 0.15,
+                'zone.hard': 0.95,
+                'voice.volume': -35.5,
+              },
+            ),
+          ),
+        );
+        b.c.choose(0);
         for (final page in synthPages) {
           await _goTo(tester, page.id);
           expect(tester.takeException(), isNull, reason: page.id);

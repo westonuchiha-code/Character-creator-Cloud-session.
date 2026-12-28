@@ -29,6 +29,7 @@ It prints one line for each file:
     --set filter.cutoff=900   try a change without editing the file; as many as you like
     --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
     --second FILE.json        another sound it turns into (see below)
+    --layer FILE.json         another sound that plays along; up to three (see below)
     --recording door.wav      use this WAV as its recording
     --bits 24                 24 bit instead of 16
     --measure any.wav         only measure a WAV
@@ -95,7 +96,7 @@ control add up; a sound can have 24.
 | `chance` | -1 to 1 | Different on every note. |
 
 Any control in the list below can be `to`, except switches and choices,
-`voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`. The effects and the volume belong to all notes together, so they
+`zone.low`, `zone.high`, `zone.soft`, `zone.hard`, `voice.notes`, `voice.unison`, `rec.root`, `rec.start`, `rec.end`, `rec.stretch`, `rec.loopStart`, `rec.loopEnd`, `rec.loopFade`, `rec.copies`. The effects and the volume belong to all notes together, so they
 follow the last note played. Links can move envelope times and the
 wobbles' own controls too. To use the wheel for something else than
 vibrato, set `voice.wheel` to 0; to bend the whole sound use
@@ -126,6 +127,31 @@ To try two files together:
 
     dart run synth_engine:synth sounds/warm_pad.synth.json \
       --second sounds/glass_bell.synth.json --set blend.place=0.5 --out /tmp/x.wav
+
+## Layers and splits
+
+    "zone": {"high": 59},
+    "layers": [
+      {"name": "Lead", "zone": {"low": 60}, "osc1": {"wave": "saw"}, ...},
+      {"name": "Stab", "zone": {"soft": 0.7}, ...}
+    ]
+
+A layer is a whole sound that plays along, with its own controls,
+effects, links, recording and second sound, written as any other but
+without `format`, `play` and layers of its own. A sound can have three
+beside itself. `voice.volume` balances them and `voice.tune` moves one up
+or down.
+
+`zone` says which notes a sound answers to, the first one's own too:
+`low` to `high` are its keys, both included, and `soft` to `hard` how
+hard a key is pressed (`hard` itself belongs to the next one, so 0.7 and
+0.7 meet without a gap). Nothing in `zone` plays on every note.
+
+Each layer costs about as much work as a sound by itself, but only while
+it is heard.
+
+    dart run synth_engine:synth sounds/electric_piano.synth.json \
+      --layer sounds/warm_pad.synth.json --notes "C4 E4 G4" --out /tmp/x.wav
 
 ## Where to begin
 
@@ -166,6 +192,15 @@ To try two files together:
 ## Every control
 
 Leave out what you don't need: a control that isn't in the file has its default.
+
+### `zone`: Which notes it plays
+
+| control | range | default | what it does |
+|---|---|---|---|
+| `low` | 0 to 127, whole | 0 | The lowest key it answers to (60 is C4). For layers and splits. |
+| `high` | 0 to 127, whole | 127 | The highest key it answers to. |
+| `soft` | 0 to 1 | 0 | It is silent when a key is pressed softer than this. |
+| `hard` | 0 to 1 | 1 | It is silent when a key is pressed as hard as this or harder (1: never). |
 
 ### `blend`: Between two sounds
 

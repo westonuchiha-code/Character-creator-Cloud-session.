@@ -19,15 +19,48 @@ abstract class SynthOutput {
   void bend(double v);
   void wheel(double v);
   void patch(Patch p);
-  void recording(Recording? r, Recording? second);
+
+  /// A recording and that of its second sound for each layer, the sound
+  /// itself first.
+  void recordings(List<(Recording?, Recording?)> all);
   Future<void> dispose();
+}
+
+/// How hard the sound is to keep up with. A device asked for too much
+/// would crackle; [took] says when to let go of a note instead.
+class Load {
+  double _now = 0, _since = 0;
+
+  /// The share of the time there is that is used, over the last tenth of
+  /// a second or so.
+  double get now => _now;
+
+  /// [work] seconds were spent on [sound] seconds of sound. True when a
+  /// note has to go.
+  bool took(double work, double sound) {
+    _now += (work / sound - _now) * (sound / 0.1).clamp(0.0, 1.0);
+    _since += sound;
+    // After each note it takes a moment to see what that saved.
+    if (_now < 0.85 || _since < 0.06) return false;
+    _since = 0;
+    return true;
+  }
 }
 
 /// Lives in the audio isolate.
 class LiveState {
   final synth = Synth(rate: synthRate);
+  final clock = Stopwatch();
+  final load = Load();
   Patch patch = Patch(name: 'Init');
-  Recording? recording, second;
+  List<(Recording?, Recording?)> recordings = const [(null, null)];
+
+  void use() => synth.use(
+    patch,
+    recording: recordings.first.$1,
+    second: recordings.first.$2,
+    layers: recordings.sublist(1),
+  );
 }
 
 typedef _Do = void Function(LiveState s);
@@ -39,7 +72,14 @@ int _feed(
   void Function(Object?) emit,
 ) {
   final n = frames - frames % step;
+  s.clock
+    ..reset()
+    ..start();
   s.synth.process(out, n);
+  s.clock.stop();
+  if (s.load.took(s.clock.elapsedMicroseconds / 1e6, n / synthRate)) {
+    s.synth.lighten();
+  }
   return n;
 }
 
@@ -54,14 +94,14 @@ _Do _bend(double v) =>
 _Do _wheel(double v) =>
     (s) => s.synth.wheel = v;
 _Do _patch(Patch p) => (s) {
-  s.patch = p;
-  s.synth.use(p, recording: s.recording, second: s.second);
-};
-_Do _recording(Recording? r, Recording? second) => (s) {
   s
-    ..recording = r
-    ..second = second;
-  s.synth.use(s.patch, recording: r, second: second);
+    ..patch = p
+    ..use();
+};
+_Do _recordings(List<(Recording?, Recording?)> all) => (s) {
+  s
+    ..recordings = all
+    ..use();
 };
 _Do _waves(List<MorphWaves> all) =>
     (_) => MorphWaves.take(all);
@@ -133,8 +173,8 @@ class LiveOutput implements SynthOutput {
   @override
   void patch(Patch p) => _send(_patch(p));
   @override
-  void recording(Recording? r, Recording? second) =>
-      _send(_recording(r, second));
+  void recordings(List<(Recording?, Recording?)> all) =>
+      _send(_recordings(all));
 
   @override
   Future<void> dispose() async {

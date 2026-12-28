@@ -27,6 +27,7 @@ const synthPages = [
   SynthPage('env', 'Envelopes', Look.mint),
   SynthPage('motion', 'Motion', Look.violet),
   SynthPage('links', 'Connections', Look.violet),
+  SynthPage('layers', 'Layers', Look.sky),
   SynthPage('blend', 'Two sounds', Look.coral),
   SynthPage('rec', 'Recording', Look.sky),
   SynthPage('fx', 'Effects', Look.rose),
@@ -58,6 +59,7 @@ class Module {
 }
 
 final _pageOfSection = {
+  'zone': 'layers',
   'blend': 'blend',
   'osc1': 'osc',
   'osc2': 'osc',
@@ -200,8 +202,8 @@ List<Module> modulesOf(String page) {
       ], where: 'main'),
     ];
   }
-  // Its one control is the slider in its own panel.
-  if (page == 'blend') return const [];
+  // Their controls are in panels of their own.
+  if (page == 'blend' || page == 'layers') return const [];
   if (page == 'rec') {
     final grouped = {for (final g in _recGroups.values) ...g};
     return [

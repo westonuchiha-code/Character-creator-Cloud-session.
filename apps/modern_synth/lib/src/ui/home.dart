@@ -11,6 +11,7 @@ import '../controller.dart';
 import '../output.dart';
 import 'look.dart';
 import 'blend_panel.dart';
+import 'layers_panel.dart';
 import 'links_panel.dart';
 import 'pages.dart';
 import 'play_strip.dart';
@@ -152,7 +153,7 @@ class _HomePageState extends State<HomePage> {
                 ),
               ),
             ),
-            SideSwitch(c: c),
+            SoundSwitch(c: c),
             Watch<bool>(
               on: c,
               pick: () => c.canUndo,
@@ -303,6 +304,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                           'links' => LinksPanel(c: c),
                           'blend' => BlendPanel(c: c),
+                          'layers' => LayersPanel(c: c),
                           _ => null,
                         },
                       ),

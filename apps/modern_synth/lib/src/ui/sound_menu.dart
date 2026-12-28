@@ -26,6 +26,10 @@ const readySounds = {
   'gentle_to_fierce': 'Gentle to fierce',
   'two_faced_engine': 'Two-faced engine',
   'cave_to_sky': 'Cave to sky',
+  'keys_and_strings': 'Keys and strings',
+  'bass_and_lead': 'Bass and lead',
+  'soft_loud_louder': 'Soft, loud, louder',
+  'the_sky_opens': 'The sky opens',
 };
 
 /// Everything the menu does. [context] is the panel's own.
@@ -102,8 +106,15 @@ class SoundActions {
     await c.open(Patch(name: 'New sound'));
   }
 
-  /// Asks for the second sound: a ready one, or one from the Locker.
-  Future<void> chooseSecond() async {
+  Future<void> chooseSecond() =>
+      _choose('Which sound should it turn into?', 'second', Use.second);
+
+  Future<void> chooseLayer() =>
+      _choose('Which sound should play along?', 'add', Use.layer);
+
+  /// Asks for a ready sound or one from the Locker. [front] is the front
+  /// of the rows' keys.
+  Future<void> _choose(String title, String front, Use as) async {
     final file = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true,
@@ -114,22 +125,25 @@ class SoundActions {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 18, 16, 6),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 18, 16, 6),
                 child: Text(
-                  'Which sound should it turn into?',
-                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.w600),
+                  title,
+                  style: const TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
               ListTile(
-                key: const ValueKey('second:locker'),
+                key: ValueKey('$front:locker'),
                 leading: const Icon(Icons.folder_open, color: Look.text),
                 title: const Text('One of yours, from the Locker'),
                 onTap: () => Navigator.pop(context, ''),
               ),
               for (final s in readySounds.entries)
                 ListTile(
-                  key: ValueKey('second:${s.key}'),
+                  key: ValueKey('$front:${s.key}'),
                   dense: true,
                   leading: const Icon(Icons.graphic_eq, color: Look.gold),
                   title: Text(s.value, style: const TextStyle(fontSize: 15)),
@@ -143,26 +157,27 @@ class SoundActions {
     );
     if (file == null || !context.mounted) return;
     if (file.isEmpty) {
-      await openFromLocker(asSecond: true);
+      await openFromLocker(as);
     } else {
-      await ready(file, asSecond: true);
+      await ready(file, as);
     }
   }
 
-  Future<void> ready(String file, {bool asSecond = false}) async {
-    if (!asSecond && !await _mayLeave()) return;
+  Future<void> ready(String file, [Use as = Use.sound]) async {
+    if (as == Use.sound && !await _mayLeave()) return;
     try {
       final text = await rootBundle.loadString(
         'packages/synth_engine/sounds/$file.synth.json',
       );
       final p = Patch.fromText(text, problem: (_) {});
-      await (asSecond ? c.setSecond(p) : c.open(p));
+      final said = await c.use(p, as);
+      if (said.isNotEmpty) _note('Added, but ${said.join(', ')}.');
     } catch (e) {
       await _say('That sound could not be opened', '$e');
     }
   }
 
-  Future<void> openFromLocker({bool asSecond = false}) async {
+  Future<void> openFromLocker([Use as = Use.sound]) async {
     final locker = await _locker();
     if (locker == null || !context.mounted) return;
     final all = await locker.list(type: AssetType.preset);
@@ -203,9 +218,9 @@ class SoundActions {
         ],
       ),
     );
-    if (picked == null || !asSecond && !await _mayLeave()) return;
+    if (picked == null || as == Use.sound && !await _mayLeave()) return;
     try {
-      final said = await c.openFrom(locker, picked, asSecond: asSecond);
+      final said = await c.openFrom(locker, picked, as: as);
       if (said.isNotEmpty) {
         await _say(
           'Opened, with a few things left out',

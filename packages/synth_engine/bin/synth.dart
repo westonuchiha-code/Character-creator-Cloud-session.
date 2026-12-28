@@ -13,6 +13,7 @@ dart run synth_engine:synth <sound.json> [more.json ...] [options]
                        "lfo1*wheel>filter.cutoff=0.3": as far as the wheel lets it)
   --second FILE.json   another sound it turns into; how far: --set
                        blend.place=0.5, or --link "wheel>blend.place=1"
+  --layer FILE.json    another sound that plays along; up to three
   --recording FILE     use this WAV as its recording
   --bits 24            24 bit instead of 16
 dart run synth_engine:synth --measure <file.wav>   measure any WAV
@@ -23,6 +24,7 @@ void main(List<String> args) {
   final files = <String>[], change = <String, String>{};
   final links = <Map<String, Object?>>[];
   String? out, notes, recording, second;
+  final layers = <String>[];
   var bits = 16, measure = false;
   for (var i = 0; i < args.length; i++) {
     String next() =>
@@ -37,6 +39,8 @@ void main(List<String> args) {
         notes = next();
       case '--second':
         second = next();
+      case '--layer':
+        layers.add(next());
       case '--recording':
         recording = next();
       case '--bits':
@@ -82,37 +86,29 @@ void main(List<String> args) {
                   _stop('${e.key}: ${e.value} is no number');
       }
       if (links.isNotEmpty) j['links'] = [...?j['links'] as List?, ...links];
-      if (second != null) {
-        if (!File(second).existsSync()) _stop('no file $second');
-        final o = jsonDecode(File(second).readAsStringSync()) as Map;
-        if (o['recording'] is String) {
-          o['recording'] = _beside(
-            File(second).absolute,
-            o['recording'] as String,
-          );
-        }
-        j['second'] = o
-          ..remove('format')
-          ..remove('play')
-          ..remove('second');
+      if (second != null) j['second'] = _part(second)..remove('second');
+      if (layers.isNotEmpty) {
+        j['layers'] = [
+          ...j['layers'] as List? ?? const [],
+          for (final l in layers) _part(l),
+        ];
       }
       final p = Patch.fromText(jsonEncode(j));
-      final wav =
-          recording ??
-          (p.recording == null ? null : _beside(file, p.recording!));
-      if (wav != null && !File(wav).existsSync()) {
-        _stop('$f: its recording $wav is not there');
-      }
-      final wav2 = p.second?.recording == null
-          ? null
-          : _beside(file, p.second!.recording!);
-      if (wav2 != null && !File(wav2).existsSync()) {
-        _stop('$f: its second sound\'s recording $wav2 is not there');
-      }
+      final own = recording;
+      final sounds = [
+        for (final (i, l) in p.sounds.indexed)
+          (
+            i == 0 && own != null
+                ? readWav(File(own).readAsBytesSync())
+                : _wav(f, file, l),
+            _wav(f, file, l.second),
+          ),
+      ];
       final a = render(
         p,
-        second: wav2 == null ? null : readWav(File(wav2).readAsBytesSync()),
-        recording: wav == null ? null : readWav(File(wav).readAsBytesSync()),
+        second: sounds.first.$2,
+        layers: sounds.sublist(1),
+        recording: sounds.first.$1,
         notes: notes == null ? null : _notes(notes),
       );
       final base = file.uri.pathSegments.last.replaceFirst(
@@ -132,6 +128,31 @@ void main(List<String> args) {
   } on FormatException catch (e) {
     _stop(e.message);
   }
+}
+
+/// A sound file to go inside another one.
+Map<Object?, Object?> _part(String name) {
+  if (!File(name).existsSync()) _stop('no file $name');
+  final o = jsonDecode(File(name).readAsStringSync()) as Map;
+  for (final x in [o, o['second'], ...o['layers'] as List? ?? const []]) {
+    if (x is Map && x['recording'] is String) {
+      x['recording'] = _beside(File(name).absolute, x['recording'] as String);
+    }
+  }
+  if (o['layers'] != null) {
+    stderr.writeln('$name has layers of its own: only its first sound is used');
+  }
+  return o
+    ..remove('format')
+    ..remove('play')
+    ..remove('layers');
+}
+
+Audio? _wav(String name, File file, Patch? p) {
+  if (p?.recording == null) return null;
+  final w = File(_beside(file, p!.recording!));
+  if (!w.existsSync()) _stop('$name: the recording ${w.path} is not there');
+  return readWav(w.readAsBytesSync());
 }
 
 /// A recording's file, named by its path from the sound file.

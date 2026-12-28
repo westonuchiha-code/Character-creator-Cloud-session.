@@ -58,6 +58,7 @@ class Link {
   /// when a note or a recording begins.
   static bool canMove(Param p) =>
       p.choices == null &&
+      p.section != 'zone' &&
       !const {
         'voice.notes',
         'voice.unison',

@@ -29,6 +29,7 @@ It prints one line for each file:
     --set filter.cutoff=900   try a change without editing the file; as many as you like
     --link "wheel>filter.cutoff=0.4"  let something move a control; as many as you like
     --second FILE.json        another sound it turns into (see below)
+    --layer FILE.json         another sound that plays along; up to three (see below)
     --recording door.wav      use this WAV as its recording
     --bits 24                 24 bit instead of 16
     --measure any.wav         only measure a WAV
@@ -116,6 +117,31 @@ To try two files together:
 
     dart run synth_engine:synth sounds/warm_pad.synth.json \
       --second sounds/glass_bell.synth.json --set blend.place=0.5 --out /tmp/x.wav
+
+## Layers and splits
+
+    "zone": {"high": 59},
+    "layers": [
+      {"name": "Lead", "zone": {"low": 60}, "osc1": {"wave": "saw"}, ...},
+      {"name": "Stab", "zone": {"soft": 0.7}, ...}
+    ]
+
+A layer is a whole sound that plays along, with its own controls,
+effects, links, recording and second sound, written as any other but
+without `format`, `play` and layers of its own. A sound can have three
+beside itself. `voice.volume` balances them and `voice.tune` moves one up
+or down.
+
+`zone` says which notes a sound answers to, the first one's own too:
+`low` to `high` are its keys, both included, and `soft` to `hard` how
+hard a key is pressed (`hard` itself belongs to the next one, so 0.7 and
+0.7 meet without a gap). Nothing in `zone` plays on every note.
+
+Each layer costs about as much work as a sound by itself, but only while
+it is heard.
+
+    dart run synth_engine:synth sounds/electric_piano.synth.json \
+      --layer sounds/warm_pad.synth.json --notes "C4 E4 G4" --out /tmp/x.wav
 
 ## Where to begin
 

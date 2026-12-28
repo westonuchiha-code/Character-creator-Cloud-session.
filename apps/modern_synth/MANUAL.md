@@ -43,6 +43,7 @@ exact number. The arrow at the top undoes your last changes.
 - **Motion**: two slow or fast wobbles for pitch, filter, loudness and
   more.
 - **Connections**: lets anything move anything (below).
+- **Layers**: several sounds at once, or a split keyboard (below).
 - **Two sounds**: turns one sound into another (below).
 - **Recording**: your own sounds (below).
 - **Effects**: overdrive, tone, ensemble, phaser, echo, reverb.
@@ -74,6 +75,30 @@ shared by all the notes, so they follow the last note you played.
 **Voice** has **Wheel vibrato** (turn it to 0 to keep the wheel for other
 things) and **Tune**, which moves the whole sound up or down.
 
+## Layers
+
+Up to four whole sounds can play from the same keys, each with its own
+knobs, volume and effects.
+
+- On **Layers**, press **Add a layer** and choose a ready sound or one of
+  yours. Both now play on every key.
+- **Volume** balances them.
+- To split the keyboard, press the box at the left or right of a layer's
+  key slider and then the key it should start or end on. Or drag the
+  slider.
+- **Touch** is how hard a key has to be pressed for that layer. Give one
+  the soft half and another the hard half, or let one join in only on
+  hard presses.
+- Press a layer's name to turn its knobs. On every other page the button
+  at the top right with the layer's number does the same.
+- Many layers and many keys at once are a lot of work. When a phone can't
+  keep up, the quietest dying notes are let go first instead of the sound
+  crackling. A WAV you save always has every note.
+- The cross takes a layer away. Undo brings it back.
+
+A layer is a copy: changing it here doesn't change the sound you chose.
+They are saved together as one sound, with their recordings.
+
 ## Two sounds
 
 One sound can turn into another while you play, and everything in between
@@ -84,7 +109,8 @@ is a sound too.
 - **Let something move it** moves the slider for you: the mod wheel, how
   hard you press, which key it is, a wobble, or an envelope to change
   during each note.
-- With two sounds there is a **1 2** switch at the top. It chooses which
+- With two sounds there is a **1 2** switch at the top (with layers, both
+  are in the layer button's list). It chooses which
   of the two the knobs, connections and recording on every page belong to.
 - **Take it away** goes back to one sound. Undo brings it back.
 

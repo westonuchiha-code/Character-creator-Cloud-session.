@@ -12,7 +12,7 @@ import 'package:synth_engine/synth_engine.dart';
 class Heard implements SynthOutput {
   final on = <int>[], off = <int>[];
   Patch? last;
-  final recordings = <Recording?>[];
+  final made = <Recording?>[];
 
   @override
   Future<void> init() async {}
@@ -29,7 +29,7 @@ class Heard implements SynthOutput {
   @override
   void patch(Patch p) => last = p;
   @override
-  void recording(Recording? r, Recording? second) => recordings.add(r);
+  void recordings(List<(Recording?, Recording?)> all) => made.add(all.first.$1);
   @override
   Future<void> dispose() async {}
 }
@@ -108,7 +108,7 @@ void main() {
     await c.setRecording(await SynthController.read('door.wav', tone()));
     c.turn('rec.stretch', 2);
     await ready();
-    expect(out.recordings.last, isNotNull);
+    expect(out.made.last, isNotNull);
     await c.keepNow();
     final again = SynthController(output: Heard(), storage: c.storage);
     await again.init();
@@ -227,8 +227,123 @@ void main() {
     expect(c.second!.name, 'Other');
     c.setSide(1);
     expect(c.recording, isNotNull);
+    await c.keepNow();
     again.dispose();
   });
+
+  test('layers: the knobs turn the chosen one, and all are kept, saved and '
+      'heard with their recordings', () async {
+    await c.init();
+    final locker = AssetLocker.atDirectory(
+      'modern_synth',
+      Directory('${dir.path}/locker'),
+    );
+    await c.setRecording(await SynthController.read('a.wav', tone(220)));
+    expect(
+      await c.addLayer(Patch(name: 'High', values: const {'zone.low': 60})),
+      0,
+    );
+    expect(c.layer, 1);
+    expect(c.recording, isNull);
+    await c.setRecording(await SynthController.read('b.wav', tone(330)));
+    await c.setSecond(
+      Patch(name: 'Other', values: const {'rec.level': 0.8}),
+      recording: await SynthController.read('c.wav', tone(550)),
+    );
+    c
+      ..turn('blend.place', 0.5)
+      ..turn('filter.cutoff', 900)
+      ..turnIn(0, {'zone.high': 59, 'voice.volume': -9})
+      ..letGo();
+    expect(c.patch['blend.place'], 0);
+    expect(c.patch['zone.high'], 59);
+    expect(c.patch['filter.cutoff'], isNot(900));
+    expect(c.patch.layers.single['filter.cutoff'], 900);
+    expect(c.patch.layers.single['voice.volume'], isNot(-9));
+    c.choose(1, 1);
+    c.turn('filter.cutoff', 1100);
+    expect(c.patch.layers.single.second!['filter.cutoff'], 1100);
+    expect(c.recording!.name, 'c.wav');
+
+    // The files, as another program would read them.
+    const notes = [PlayedNote(50, 0, 0.4), PlayedNote(70, 0.5, 0.4)];
+    final info = await c.saveSound(
+      locker,
+      c.patch.copyWith(name: 'Split', play: notes),
+    );
+    final (wav, _) = await c.toWav(notes);
+    final file = File('${dir.path}/locker/${info.dataPath}');
+    final p = Patch.fromText(file.readAsStringSync());
+    Audio at(Patch p) =>
+        readWav(File('${file.parent.path}/${p.recording}').readAsBytesSync());
+    final l = p.layers.single;
+    expect(
+      writeWav(render(p, recording: at(p), layers: [(at(l), at(l.second!))])),
+      wav,
+    );
+    expect(writeWav(render(p, recording: at(p))), isNot(wav));
+
+    // After a restart, and from the Locker.
+    await c.keepNow();
+    final again = SynthController(output: Heard(), storage: c.storage);
+    await again.init();
+    final (same, _) = await again.toWav(notes);
+    expect(same, wav);
+    again.dispose();
+    await c.open(Patch(name: 'x'));
+    expect(c.layers, 0);
+    expect(await c.openFrom(locker, info), isEmpty);
+    expect((await c.toWav(notes)).$1, wav);
+
+    // Added to another sound, as far as there is room.
+    await c.open(Patch(name: 'y'));
+    expect(await c.openFrom(locker, info, as: Use.layer), isEmpty);
+    expect(c.layers, 2);
+    expect(await c.openFrom(locker, info, as: Use.layer), [
+      contains('did not fit'),
+    ]);
+    expect(c.layers, 3);
+    c.choose(2);
+    expect(c.recording!.asset, isNotNull);
+    c.removeLayer(1);
+    expect(c.layer, 1);
+    expect(c.shown.name, 'High');
+    expect(c.recording!.audio.length, greaterThan(100));
+    c
+      ..removeLayer(2)
+      ..removeLayer(1);
+    expect(c.layer, 0);
+    expect(c.patch.layers, isEmpty);
+    c.undo();
+    expect(c.layers, 1);
+    c.choose(1, 1);
+    expect(c.recording, isNotNull);
+    // What is kept for next time is what was brought back.
+    await c.keepNow();
+    final last = SynthController(output: Heard(), storage: c.storage);
+    await last.init();
+    expect((await last.toWav(notes)).$1, (await c.toWav(notes)).$1);
+    last.dispose();
+  });
+
+  test(
+    'a device that can\'t keep up lets go of notes, one that can doesn\'t',
+    () {
+      const chunk = 192 / 48000;
+      // One slow moment among quick ones is no reason.
+      final well = Load();
+      for (var i = 0; i < 1000; i++) {
+        expect(well.took(chunk * (i % 50 == 49 ? 3 : 0.5), chunk), isFalse);
+      }
+      // Every note costs a tenth: it stops once they fit.
+      final busy = Load();
+      var notes = 14;
+      for (var i = 0; i < 1000; i++) {
+        if (busy.took(chunk * notes * 0.1, chunk)) notes--;
+      }
+      expect(notes, inInclusiveRange(6, 8));
+    },
+  );
 
   test('something that is not a WAV is refused in words', () async {
     await expectLater(
