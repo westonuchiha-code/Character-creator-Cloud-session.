@@ -861,6 +861,10 @@ class Voice {
 
   bool get idle => amp.done;
 
+  /// Whether the key is down for what is heard, which may be later than
+  /// [held].
+  bool get down => held || (_late > 0 && _clock < _let);
+
   /// How hard its key was pressed.
   double get touch => _vel;
 
@@ -1020,7 +1024,7 @@ class Voice {
     twin
       ..set = set
       ..note = note
-      ..held = held
+      ..held = down
       ..steps = steps
       ..finger = finger
       .._vel = _vel

@@ -84,33 +84,54 @@ void main() {
   });
 
   test('a late start is the same note, whole, later', () {
-    // A pluck, let go long before it is heard.
-    final p = _tone(const {
+    // Plucks, let go long before they are heard; one with a second sound of
+    // another kind, which plays beside it.
+    final saw = _tone(const {
       'amp.sustain': 0.3,
       'menv.pitch': 12,
       'filter.cutoff': 900,
       'filter.envelope': 3,
-      'room.mix': 0,
     }, wave: 'saw');
-    final now = _play(p, long: 0.1);
-    final late = _play(p.copyWith(change: {'voice.delay': 0.5}), long: 0.1);
-    // Everything is a whole number of steps later.
-    const steps = 0.5 * 44100 ~/ step;
-    var best = double.infinity;
-    for (var n = steps - 2; n <= steps + 2; n++) {
-      var e = 0.0, all = 0.0;
-      // The file fades its very end out, and in at its start.
-      for (var i = 400; i < now.length - 3000; i++) {
-        final x = now.channels[0][i];
-        final j = i + n * step;
-        final d = x - (j < late.length ? late.channels[0][j] : 0);
-        e += d * d;
-        all += x * x;
+    final fm = _tone(const {
+      'osc1.level': 0,
+      'fm.level': 0.8,
+      'op1.decay': 1,
+      'op1.sustain': 0.5,
+      'op2.level': 0.5,
+      'op2.release': 0.4,
+      'amp.release': 0.5,
+    });
+    for (final (what, p) in [
+      ('saw', saw),
+      ('fm', fm),
+      ('both', saw.copyWith(second: fm, change: {'blend.place': 0.5})),
+    ]) {
+      final now = _play(p, long: 0.1);
+      final late = _play(
+        p.copyWith(
+          change: const {'voice.delay': 0.5},
+          second: p.second?.copyWith(change: const {'voice.delay': 0.5}),
+        ),
+        long: 0.1,
+      );
+      // Everything is a whole number of steps later.
+      const steps = 0.5 * 44100 ~/ step;
+      var best = double.infinity;
+      for (var n = steps - 2; n <= steps + 2; n++) {
+        var e = 0.0, all = 0.0;
+        // The file fades its very end out, and in at its start.
+        for (var i = 400; i < now.length - 3000; i++) {
+          final x = now.channels[0][i];
+          final j = i + n * step;
+          final d = x - (j < late.length ? late.channels[0][j] : 0);
+          e += d * d;
+          all += x * x;
+        }
+        best = math.min(best, e / all);
       }
-      best = math.min(best, e / all);
+      expect(best, lessThan(1e-3), reason: what);
+      expect(_loud(late, 0.45), lessThan(1e-5), reason: what);
     }
-    expect(best, lessThan(1e-3));
-    expect(_loud(late, 0.45), lessThan(1e-5));
   });
 
   test('late notes one after another are all heard, and none hangs', () {
