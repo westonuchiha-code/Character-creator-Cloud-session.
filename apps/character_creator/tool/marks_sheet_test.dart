@@ -176,7 +176,11 @@ void main() {
           'Meadow: the house door\'s exit (to Hall), a person by it',
           await _shot(
             area,
-            _look(door + Vector3(4, 4, 9), door + Vector3(0.5, 0, 0), fov: 50),
+            _look(
+              door + Vector3(4, 4, 9),
+              door + Vector3(0.5, 0, 0),
+              fov: 50,
+            ),
             clean,
           ),
         ),
