@@ -1297,14 +1297,17 @@ void buildShoe(FacetBuilder b, FacetSpec s, double side) {
   // drive its stiff rim through the leg or the trousers): round the
   // ankle, from the joint's height up, it goes more and more with the leg.
   // (All of the collar that is built round a stout leg, the same as that
-  // leg: its sides, further out than the foot's, lagged behind it.)
+  // leg: its sides, further out than the foot's, lagged behind it. A leg
+  // is stout from about a child's on; a grown one's needs none of this.)
   double offOf(Vector3 p) {
     final dx = p.x * side - s.footX;
     return math.sqrt(dx * dx + p.z * p.z);
   }
 
+  final shin = s.kneeY - s.ankleY;
+  final stout = legRoundAt(s, s.ankleY + 0.4 * shin) > 0.18 * shin;
   var wide = 0.0;
-  if (s.bareShin) {
+  if (s.bareShin && stout) {
     for (var i = from; i < b.vertCount; i++) {
       final p = b.pos(i);
       if (p.y > (s.ankleY + s.shoeH) / 2) wide = math.max(wide, offOf(p));

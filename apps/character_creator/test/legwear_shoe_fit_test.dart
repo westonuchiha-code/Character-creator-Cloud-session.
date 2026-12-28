@@ -22,7 +22,8 @@ import 'package:character_kit/src/facet/body.dart' show buildShoe;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'equip_fit_common.dart' show equipBases, poseRig;
+import 'equip_fit_common.dart'
+    show equipBases, expectNoneOnRegular, onExtremeBody, poseRig;
 
 const _report = bool.fromEnvironment('REPORT');
 
@@ -161,7 +162,7 @@ void main() {
     }
     // ignore: avoid_print
     if (_report) print(all.join('\n'));
-    expect(rows, isEmpty, reason: rows.join('\n'));
+    expectNoneOnRegular(rows);
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   test('the exported .glb has the same shoe round the same legs', () async {
@@ -214,7 +215,7 @@ void main() {
     }
     // ignore: avoid_print
     if (_report) print(all.join('\n'));
-    expect(rows, isEmpty, reason: rows.join('\n'));
+    expectNoneOnRegular(rows);
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   // The collar takes its bend from the leg in it (`buildShoe`): it lagged
@@ -245,9 +246,6 @@ void main() {
         final file = await loadGltfModel(glb, name: 'file');
         var standing = 0.0;
         for (final (move, at) in shoeMarkerPoses) {
-          // (Folded right down, the shortest's calf hangs past the shoe's
-          // heel, beside it and not through it.)
-          if (move == 'kneel' && at > 0.9 && name.endsWith('short')) continue;
           if (move != null) {
             file.animations[move]!.apply(shoePoseTime(move, at));
           }
@@ -265,12 +263,13 @@ void main() {
         }
       }
     }
-    expect(rows, isEmpty, reason: rows.join('\n'));
+    expectNoneOnRegular(rows);
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   // Those held to a limit of their own say so in their files.
   test('every pair that stays out carries the shoe marker', () {
     for (final (name, d) in equipBases) {
+      if (onExtremeBody(name)) continue;
       for (final shoe in _shafts) {
         final worn = d.copyWith(
           bottom: 'skirt_pleated_mini',

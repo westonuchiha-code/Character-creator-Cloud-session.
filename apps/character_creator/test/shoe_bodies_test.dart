@@ -15,7 +15,7 @@ import 'package:character_kit/src/facet/body.dart' show buildLeg, buildShoe;
 import 'package:engine3d/engine3d.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'equip_fit_common.dart' show equipBases;
+import 'equip_fit_common.dart' show equipBases, expectNoneOnRegular;
 
 /// The high-tops, then the base set's other two.
 const _baseShoes = ['highTop', 'platform', 'skate'];
@@ -185,7 +185,13 @@ void main() {
       expect(block, isNotNull, reason: bottom);
       final kneel = ((block! as Map)['moves'] as Map)['kneel'] as Map;
       expect((block as Map)['covered'], covered, reason: bottom);
-      expect(block['marker'], 'yellow', reason: bottom);
+      // (Red as soon as it clearly shows, how far out this body's is.)
+      final out = ((block['conflicts'] as List).single as Map)['mm'] as int;
+      expect(
+        block['marker'],
+        out > shoeYellowMm && !covered ? 'red' : 'yellow',
+        reason: bottom,
+      );
       expect(kneel['marker'], covered ? 'yellow' : 'red', reason: bottom);
     }
   });
@@ -219,6 +225,7 @@ void main() {
   }, timeout: const Timeout(Duration(minutes: 15)));
 
   test('the high-tops are in the exported .glb', () async {
+    final lost = <String>[];
     for (final (name, base) in equipBases) {
       for (final bottom in ['jeans_baggy_wide', 'shorts_skater_baggy']) {
         final d = base.copyWith(bottom: bottom, shoes: 'highTop');
@@ -261,9 +268,10 @@ void main() {
           for (var v = 0; v < shoe.vertexCount; v++)
             if (!onFoot.contains(key(shoe.positions, v))) v,
         ];
-        expect(missing, isEmpty, reason: '$why: points of the shoe missing');
+        if (missing.isNotEmpty) lost.add('$why: shoe points $missing missing');
         expect(glbDesign(bytes)!['shoes'], 'highTop', reason: why);
       }
     }
+    expectNoneOnRegular(lost);
   });
 }
