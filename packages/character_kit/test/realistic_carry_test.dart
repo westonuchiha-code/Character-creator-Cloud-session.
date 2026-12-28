@@ -93,6 +93,19 @@ void main() {
     'big': (1.14, 1.0),
   };
 
+  test('its skin marks stay when it takes a thing up or puts it down', () {
+    final marked = RealisticDesign.dressed(sex: RealisticSex.female).copyWith(
+      skinMarks: [SkinMark(SkinMarkKind.values.first, SkinMarkArea.all.first)],
+    );
+    final armed = marked
+        .withWeapon(WeaponCarry.rightHand, gun)
+        .withLeftHand(gun);
+    expect(armed.toJson()['skinMarks'], marked.toJson()['skinMarks']);
+    expect(armed.emptyHanded.toJson(), marked.toJson());
+    final back = realisticGlbDesign(_glb(armed))!;
+    expect(back.toJson(), armed.toJson());
+  });
+
   test('saved with it, read back from the save and the file', () {
     final d = RealisticDesign.dressed(sex: RealisticSex.female)
         .withWeapon(WeaponCarry.rightHand, gun)
