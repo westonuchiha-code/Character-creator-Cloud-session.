@@ -412,13 +412,18 @@ extension Ps2Hair on Ps2Model {
     final peak = 1.105 + s.lift;
     V3 dome(double deg, double h, double off) => _dome(deg, h, off, peak);
 
-    V3 at(int j, int r) {
+    // How high it is [t] of the way down column [j].
+    double high(int j, double t) {
+      final end = s.endAt(deg(j));
+      final from = top + 0.045 * (1 - rSmooth(0.75, 0.5, end));
+      return from + (end - from) * (end < 0 ? math.pow(t, 1.25) : t);
+    }
+
+    V3 at(int j, double t) {
       final d = deg(j), end = s.endAt(d);
       // (Closer rows over the skull, where it curves.)
-      final t = r / last;
       final long = rSmooth(0.75, 0.5, end);
-      final from = top + 0.045 * (1 - long);
-      final h = from + (end - from) * (end < 0 ? math.pow(t, 1.25) : t);
+      final h = high(j, t);
       var off = LowHair._tab(s.full, d) * z;
       // It is thinner to its ends, and nothing at all at the hairline.
       off *= 1 - s.thin * rSmooth(0.55, 1, t) * long;
@@ -480,8 +485,40 @@ extension Ps2Hair on Ps2Model {
       );
     }
 
+    // Each row: how far down each column it is.
+    final downs = [for (var r = 0; r <= last; r++) List.filled(cols, r / last)];
+    if (hat != null && hat!.band == 0) {
+      // Under a hat, hair in few rows bends where the hat's edge holds it:
+      // a row of its own there, or what runs from above the edge to below
+      // it would stand out through the hat.
+      double over(int j, double t) {
+        final d = deg(j);
+        final held = _thick(d)
+            ? hatLine(d) - 0.13 - _droop(d)
+            : hatLine(d) - 0.015;
+        return high(j, t) - held;
+      }
+
+      for (var r = last - 1; r >= 0; r--) {
+        final a = r / last, b = (r + 1) / last;
+        final row = List.filled(cols, (a + b) / 2);
+        var any = false;
+        for (var j = 0; j < cols; j++) {
+          if (over(j, a) <= 0 || over(j, b) > 0) continue;
+          if (high(j, a) - high(j, b) < 0.15) continue;
+          any = true;
+          var (lo, hi) = (a, b);
+          for (var n = 0; n < 20; n++) {
+            final mid = (lo + hi) / 2;
+            over(j, mid) > 0 ? lo = mid : hi = mid;
+          }
+          row[j] = lo.clamp(a + 0.1 / last, b - 0.1 / last);
+        }
+        if (any) downs.insert(r + 1, row);
+      }
+    }
     final rows = [
-      for (var r = 0; r <= last; r++) [for (var j = 0; j < cols; j++) at(j, r)],
+      for (final row in downs) [for (var j = 0; j < cols; j++) at(j, row[j])],
     ];
     final grid = <List<int>>[];
     final tip = _hairCorner((0, f.chinY + peak * k, f.headZ - 0.04 * k));
@@ -515,7 +552,7 @@ extension Ps2Hair on Ps2Model {
       colP: [for (var j = 0; j <= cols; j++) deg(j)],
       rowP: [
         for (var i = 0; i < grid.length; i++)
-          math.max(0, (i - ups.length) / last),
+          i <= ups.length ? 0 : downs[i - ups.length - 1].reduce(math.max),
       ],
       into: hairSheets,
     );
