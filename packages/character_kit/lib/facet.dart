@@ -93,6 +93,7 @@ export 'src/facet/export_size.dart';
 export 'src/facet/glb_design.dart';
 export 'src/facet/hair.dart'
     show HairFit, buildBobHair, buildHatHair, buildSpikesHair;
+export 'src/facet/hair_paint.dart' show hairTakesJewels;
 export 'src/facet/hair_flatten.dart';
 export 'src/facet/hand_shapes.dart';
 export 'src/facet/mesh.dart'

@@ -14,6 +14,7 @@ import 'face_paint.dart';
 import 'body_shape.dart' show RForm;
 import 'body_shape.dart' show RPage;
 import 'low_skirt.dart' show LowSkirtBody;
+import 'ps2_reach.dart' show ps2BustLift;
 import 'ps2_shape.dart';
 
 part 'ps2_coat_paint.dart';
@@ -127,16 +128,20 @@ class Ps2Picture {
   /// The picture of [model] with the face [look], [size] texels a side
   /// (512, or 256 for a console of the time). Kept: it is the same
   /// however the body's sliders stand, but for the muscles painted
-  /// on it: [abs] and [tone] (`RBodyShape`).
+  /// on it: [abs] and [tone] (`RBodyShape`), and how deep the shade is
+  /// between a woman's breasts ([bust], her slider, in tenths).
   static Ps2Picture of(
     Ps2Model model,
     RFaceLook look, {
     int size = 512,
     double abs = 0,
     double tone = 0,
+    double bust = 0,
   }) {
+    final full = model.f.female ? (bust * 10).round() / 10 : 0.0;
     final key =
-        '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs $tone';
+        '${model.sex.name} ${model.wear.paintKey} ${look.key} $size $abs $tone '
+        '$full';
     if (_made.length > 6) _made.clear();
     return _made.putIfAbsent(
       key,
@@ -144,7 +149,8 @@ class Ps2Picture {
         size,
         (_Ps2Painter(model, look)
               ..abs = abs
-              ..tone = tone)
+              ..tone = tone
+              ..bust = full)
             .paint(size),
       ),
     );
@@ -169,6 +175,9 @@ class _Ps2Painter {
 
   /// How much the others do (`RBodyShape.tone`).
   double tone = 0;
+
+  /// How big her chest is (`BodyTweaks.bust`).
+  double bust = 0;
 
   /// Whether it is the skirt's own picture that is painted.
   bool onSkirt = false;
@@ -650,20 +659,25 @@ class _Ps2Painter {
     if (tank) {
       // Black, its form in a soft sheen.
       if (front) {
-        // The chest: each side round in the light from above, the shade
-        // between them and under them, the cloth drawn in to the ribs.
-        final ex = (ax - 0.068 * s) / (0.062 * s);
-        final ey = (p.y - (ch + 0.004)) / (0.06 * s);
-        final r = math.sqrt(ex * ex + ey * ey);
-        l +=
-            0.13 *
-            rBell(math.sqrt(ex * ex * 1.1 + (ey - 0.4) * (ey - 0.4)), 0.8);
-        l -= 0.1 * rBell(ax, 0.017 * s) * rBell(ey, 0.9);
-        if (ey < 0) {
-          l -= 0.17 * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
+        if (f.female) {
+          l += 1.35 * _herChest(p, 1);
+        } else {
+          // The chest: each side round in the light from above, the shade
+          // between them and under them, the cloth drawn in to the ribs.
+          final ex = (ax - 0.068 * s) / (0.062 * s);
+          final ey = (p.y - (ch + 0.004)) / (0.06 * s);
+          final r = math.sqrt(ex * ex + ey * ey);
+          l +=
+              0.13 *
+              rBell(math.sqrt(ex * ex * 1.1 + (ey - 0.4) * (ey - 0.4)), 0.8);
+          l -= 0.1 * rBell(ax, 0.017 * s) * rBell(ey, 0.9);
+          if (ey < 0) {
+            l -= 0.17 * rBell(r - 1.05, 0.28) * rSmooth(-0.2, -0.7, ey);
+          }
         }
         // (Soft folds from between them out under each.)
-        final f1 = _seg(ax, p.y, 0.012, ch - 0.012, 0.085, ch - 0.052);
+        final at = f.female ? ch + ps2BustLift * s : ch;
+        final f1 = _seg(ax, p.y, 0.012, at - 0.012, 0.085, at - 0.052);
         l += crease(f1, 0.005, 0.05);
       }
       final sheen = ((l - 0.66) / 0.4).clamp(0.0, 1.0);

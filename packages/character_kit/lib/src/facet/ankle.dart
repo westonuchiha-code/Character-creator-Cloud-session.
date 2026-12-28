@@ -26,7 +26,7 @@ class ShoeForm {
 
   factory ShoeForm._build(FacetSpec s) {
     final b = FacetBuilder(Tex.page.toDouble());
-    buildShoe(b, s, 1);
+    buildShoeShape(b, s, 1);
     final m = b.build().mesh;
     final p = Float32List(m.indices.length * 3);
     final dark = <bool>[];

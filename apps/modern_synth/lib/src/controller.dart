@@ -673,6 +673,8 @@ class SynthController extends ChangeNotifier {
   void dispose() {
     _keep?.cancel();
     _ready?.cancel();
+    // What is still being made ready is no longer wanted.
+    _asked++;
     unawaited(output.dispose());
     super.dispose();
   }

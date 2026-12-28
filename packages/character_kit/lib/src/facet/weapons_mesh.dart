@@ -50,16 +50,24 @@ ClearTint? _clearOf(int slot) =>
     ? clearTints[slot - _clearBase]
     : null;
 
-/// Where a design's own colours' columns are (texels across; their rows
-/// are the page's lower half), and their swatches' (texels across, on
-/// the lower half too: [_customSwPerRow] a row).
-const _customX = _colsW, _customSwX = _customX + _customCount * _slotW;
+/// Where a design's first [_customNear] own colours' columns are (texels
+/// across; their rows are the page's lower half), and their swatches'
+/// (texels across, on the lower half too: [_customSwPerRow] a row).
+const _customNear = 8;
+const _customX = _colsW, _customSwX = _customX + _customNear * _slotW;
 const _customSwPerRow = (_faceX - _customSwX) ~/ _swW;
+
+/// Where any more of them are: under the painted face, one a strip as
+/// high as a swatch, its column first and its swatches beside it.
+int _customFarY(int k) => _face + (k - _customNear) * _swH;
+const _customFarSwX = _faceX + _swW;
 
 /// Where on the page slot [slot]'s column is: its first texel across,
 /// its first row and how many rows.
 (int, int, int) _column(int slot) => slot < _customBase
     ? (slot * _slotW, 0, WeaponModel.pageH)
+    : slot >= _customBase + _customNear
+    ? (_faceX, _customFarY(slot - _customBase), _swH)
     : (
         _customX + (slot - _customBase) * _slotW,
         WeaponModel.pageH ~/ 2,

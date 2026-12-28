@@ -702,6 +702,9 @@ Uint8List exportCarGlb(
         }
       else if (p.kingpin != null)
         'extras': {'steer': true}
+      else if (p.name.startsWith('axle.'))
+        // (It stays with its wheel, up and down; it does not steer.)
+        'extras': {'axleOf': p.name.substring(5)}
       else if (lamp != null)
         'extras': {
           'lamp': lamp.kind.name,

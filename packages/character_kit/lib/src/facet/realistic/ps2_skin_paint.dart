@@ -147,12 +147,22 @@ extension _SkinPaint on _Ps2Painter {
   double _herFront(_At p) {
     final ax = p.x.abs() / s, y = p.y, ch = f.chestY, hp = f.hipsY;
     var l = _collar(p.x.abs(), y);
-    // The valley between the two, the soft light over each, the shade
-    // under it.
-    final dy = (y - ch) / s;
-    l -= 0.1 * rBell(ax, 0.013) * rBell(dy - 0.012, 0.045);
-    l += 0.06 * rBell2(ax - 0.07, dy - 0.055, 0.045, 0.035);
-    l -= 0.12 * rBell(ax - 0.073, 0.045) * rBell(dy + 0.064, 0.012);
+    // The upper chest is one smooth surface, no line down the breastbone.
+    // Each of the two is lit over its upper curve, softly in to the
+    // middle; between them only a short soft shade low down where they
+    // meet, gone a few centimetres up, more of it the bigger they are.
+    // (They are on the top of the chest: `ps2BustLift`.)
+    final dy = (y - ch) / s - ps2BustLift;
+    l +=
+        0.05 *
+        rBell(math.max(0.0, (ax - 0.066).abs() - 0.01), 0.05) *
+        rBell(dy - 0.012, 0.032);
+    l -=
+        (0.06 + 0.1 * bust).clamp(0.0, 0.16) *
+        rBell(ax, 0.011) *
+        rSmooth(0.024, -0.02, dy) *
+        rSmooth(-0.062, -0.042, dy);
+    l -= 0.12 * rBell(ax - 0.066, 0.045) * rBell(dy + 0.079, 0.012);
     // The stomach, soft: a broad light down it, the line above the navel
     // you only just see, the flanks turning away; no rows of muscle.
     final ny = hp + 0.056 * s;

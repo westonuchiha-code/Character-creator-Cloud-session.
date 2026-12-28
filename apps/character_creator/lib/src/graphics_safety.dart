@@ -423,21 +423,23 @@ T? findState<T extends State>() {
 
 /// [scene] through [camera], drawn by [r] in a picture of its own
 /// ([Renderer.renderImage]) over what [under] paints (a stage's
-/// backdrop): a picture [size] pixels for the stages' snapshots.
+/// backdrop): a picture [size] pixels for the stages' snapshots. [tone]
+/// colours the scene, not what is under it.
 Future<ui.Image> snapshotOver(
   Renderer r,
   ui.Size size,
   void Function(ui.Canvas canvas) under,
   Scene scene,
   Camera camera,
-  RenderOptions o,
-) async {
+  RenderOptions o, {
+  ui.ColorFilter? tone,
+}) async {
   final w = size.width.round(), h = size.height.round();
   final shot = await r.renderImage(scene, camera, o, width: w, height: h);
   final rec = ui.PictureRecorder();
   final canvas = ui.Canvas(rec);
   under(canvas);
-  canvas.drawImage(shot, ui.Offset.zero, ui.Paint());
+  canvas.drawImage(shot, ui.Offset.zero, ui.Paint()..colorFilter = tone);
   final pic = rec.endRecording();
   try {
     return await pic.toImage(w, h);

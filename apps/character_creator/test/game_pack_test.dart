@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:lighting_kit/lighting_kit.dart';
 import 'package:app_shell/app_shell.dart';
+import 'package:car_kit/src/acts/acts.dart' show carActs;
 import 'package:car_kit/car_kit.dart';
 import 'package:character_creator/src/cars/car_controller.dart';
 import 'package:character_creator/src/cars/car_render.dart';
@@ -39,6 +40,7 @@ import 'package:game_ui_kit/game_ui_kit.dart'
 import 'package:item_kit/item_kit.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:monster_kit/monster_kit.dart';
+import 'package:pixel_kit/pixel_kit.dart' show Sprite;
 import 'package:ride_kit/ride_kit.dart';
 import 'package:vfx_kit/vfx_kit.dart'
     show
@@ -555,6 +557,15 @@ void main() {
       expect(json['format'], 'vfx-flipbook/1');
       expect(json['frameCount'], greaterThan(0));
       expect(read(f['file'] as String).sublist(1, 4), [0x50, 0x4E, 0x47]);
+      // (An emote's file to edit, as its description names it.)
+      if (json['editable'] case final String edit) {
+        final own = ((f['sidecars'] as Map)['pixelforge'] as Map)['file'];
+        expect(own, '$packEffectsFolder/$edit');
+        final sprite = Sprite.fromJson(
+          jsonDecode(utf8.decode(read(own as String))) as Map<String, Object?>,
+        );
+        expect(sprite.frames.length, json['frameCount']);
+      }
     }
   }, timeout: const Timeout(Duration(minutes: 5)));
 
@@ -889,6 +900,38 @@ void main() {
     );
   }, timeout: const Timeout(Duration(minutes: 5)));
 
+  test('a junkyard ape in a pack brings the mist its death plays', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final r = await writeGamePack(
+      IoLockerFs(tmp),
+      parent: '',
+      look: FacetLook.ps1,
+      name: 'Ape',
+      things: [
+        (
+          name: 'Ape',
+          kind: 'monster',
+          design: Uint8List.fromList(monsterBytes(junkApeType.start)),
+        ),
+      ],
+    );
+    expect(r.failed, isEmpty);
+    final root = '${tmp.path}/${r.folder}';
+    final glb = File('$root/monsters/Ape.glb').readAsBytesSync();
+    final ko = ((glbJson(glb)!['extras'] as Map)['clips'] as Map)['ko'] as Map;
+    final asked = {
+      for (final e in (ko['effects'] as List).cast<Map>()) e['effect'],
+    };
+    expect(asked, {'shadow_mist'});
+    final json = jsonDecode(
+      File('$root/effects/shadow_mist.vfx.json').readAsStringSync(),
+    ) as Map;
+    expect(json['loop'], isFalse);
+    expect(json['frameCount'], greaterThan(30));
+    expect(File('$root/effects/shadow_mist.png').existsSync(), isTrue);
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
   test('every effect picked: the energy pieces come too, with no '
       'character in the pack', () async {
     final tmp = await Directory.systemTemp.createTemp('game_pack');
@@ -1121,6 +1164,65 @@ void main() {
         );
       }
     }
+  }, timeout: const Timeout(Duration(minutes: 5)));
+
+  test('cars packed with their feelings, when asked: the clips, and what '
+      'they play', () async {
+    final tmp = await Directory.systemTemp.createTemp('game_pack');
+    addTearDown(() => tmp.delete(recursive: true));
+    final car = Uint8List.fromList(carBytes(CarKit.presets.first));
+    final glbs = <String, Uint8List>{};
+    for (final acts in [false, true]) {
+      final name = acts ? 'Story' : 'Race';
+      final r = await writeGamePack(
+        IoLockerFs(tmp),
+        parent: '',
+        name: name,
+        things: [(name: 'Car', kind: 'car', design: car)],
+        carActs: acts,
+        look: FacetLook.ps1,
+        build: (j) async => packThingJob(j),
+        // (What the effects look like is checked above: here only which.)
+        buildEffect: (n) async =>
+            packEffectJob(n.startsWith('emote_') ? n : 'smoke_puff'),
+      );
+      expect(r.failed, isEmpty);
+      final root = '${tmp.path}/$name';
+      final list =
+          jsonDecode(File('$root/$packListFile').readAsStringSync()) as Map;
+      final things = (list['things'] as List).cast<Map>();
+      final t = things.singleWhere((t) => t['kind'] == 'car');
+      glbs[name] = File('$root/${t['file']}').readAsBytesSync();
+      final fx = {
+        for (final t in things)
+          if (t['kind'] == 'effect') t['name'],
+      };
+      if (acts) {
+        expect(t['clips'], [for (final a in carActs) a.name]);
+        for (final a in carActs) {
+          for (final f in a.fx) {
+            expect(fx, contains(f.fx.name), reason: a.name);
+          }
+        }
+        expect(fx, containsAll(['emote_heart', 'washer_jet']));
+      } else {
+        expect(t['clips'], isNull);
+        expect(fx, isNot(contains('emote_heart')));
+      }
+    }
+    // The plain one is the car the Export menu writes without them.
+    expect(
+      glbs['Race'],
+      carGlbJob((CarKit.presets.first.toJson(), FacetLook.ps1.index)),
+    );
+    // Either way a game finds each wheel at its hub in the wheel's node.
+    List<Object?> hubs(Uint8List glb) => [
+      for (final n in (glbJson(glb)!['nodes']! as List).cast<Map>())
+        if ((n['extras'] as Map?)?['wheel'] == true)
+          (n['name'], jsonEncode(n['translation'])),
+    ];
+    expect(hubs(glbs['Story']!), hubs(glbs['Race']!));
+    expect(hubs(glbs['Race']!), isNotEmpty);
   }, timeout: const Timeout(Duration(minutes: 5)));
 
   test('designs shown in a lighting look: the pack names the look for '

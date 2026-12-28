@@ -57,13 +57,6 @@ void main() {
           'dwTorch', 'dwBrazier',
         }.contains(t))
           'state [$t]': _state,
-      // (Small plants with no leaf, bark or stone the photo goes on:
-      // their second look is drawn as their first, in the creator too.)
-      for (final t in [
-        ...['GrassTuft', 'GrassPatch', 'GrassTall', 'Reeds', 'Fern'],
-        ...['Tulips', 'Daisies', 'Sunflower', 'FlowerSpikes'],
-      ])
-        'alt [nt$t]': 'extras.logic: both looks are drawn alike',
       // (Colourways that come out the same on this piece.)
       for (final t in ['cbBarrier', 'cbBarrierBoard'])
         for (final w in ['Original', 'Orange and white'])

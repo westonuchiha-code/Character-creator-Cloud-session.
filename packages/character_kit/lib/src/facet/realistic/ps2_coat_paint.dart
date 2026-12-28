@@ -55,9 +55,7 @@ extension _CoatPaint on _Ps2Painter {
     var l = _Ps2Painter.lit(p) + 0.05 - shade;
     l += 0.16 * (_fbm(p.x * 11 + 3, p.y * 4) - 0.5);
     if (f.female) {
-      final ey = (p.y - ch) / (0.056 * s);
-      l -= 0.1 * rBell(ax, 0.02 * s) * rBell(ey, 0.9);
-      l -= 0.09 * rBell(ey + 1.1, 0.35);
+      l += _herChest(p, 0.5);
     }
     if (inner.print != LowTopPrint.none) {
       final size = 0.052 * s;

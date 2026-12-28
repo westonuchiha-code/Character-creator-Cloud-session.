@@ -32,7 +32,9 @@ void main() {
     );
     final parent = {for (final j in m.joints) j.name: j.parent};
     String body(MonsterPiece p) =>
-        p.joint.startsWith('p_') ? parent[p.joint]! : p.joint;
+        p.joint.startsWith('p_') || p.joint.startsWith('f_')
+        ? parent[p.joint]!
+        : p.joint;
     // (The cuffs are rings round the wrists: they are meant to be
     // crossed by what goes through them.)
     final pieces = [

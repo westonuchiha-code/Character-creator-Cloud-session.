@@ -226,6 +226,23 @@ const rideHeights = <String, (String, int)>{
   'raised': ('Raised', 35),
   'lowered': ('Lowered', -20),
   'slammed': ('Slammed', -45),
+  // (High on suspension of its own: parts/lift_kit.dart.)
+  'high': ('High lift', 300),
+  'sky': ('Sky lift', 370),
+};
+
+/// The least a car is lifted for its suspension to show (metres over
+/// stock): under it, the arms of the underside (parts/engine_build.dart).
+const liftKitFrom = 0.2;
+
+/// The colour of its arms, springs and brackets.
+const suspensionColour = 'suspension';
+
+/// Tyre heights by id: label, mm more rubber all round.
+const tyreHeights = <String, (String, int)>{
+  'stock': ('Stock', 0),
+  'tall': ('Tall', 20),
+  'big': ('Big', 40),
 };
 
 /// The wheel slots' ids, as the registry names them.
@@ -235,6 +252,7 @@ abstract final class WheelSlots {
       tyre = 'tyre',
       size = 'wheelSize',
       width = 'tyreWidth',
+      height = 'tyreHeight',
       offset = 'offset',
       camber = 'camber',
       ride = 'ride',
@@ -319,7 +337,7 @@ class WheelSpec {
       camber: (wheelCambers[p[WheelSlots.camber]]?.$2 ?? 0) * math.pi / 180,
       ride: (rideHeights[p[WheelSlots.ride]]?.$2 ?? 0) / 1000,
       brakes: _enum(Brakes.values, p[WheelSlots.brakes]),
-      radius: bead + wall,
+      radius: bead + wall + (tyreHeights[p[WheelSlots.height]]?.$2 ?? 0) / 1000,
       // (Rear rims in a colour of their own: paint/rim_split.dart.)
       rimFront: split ? d.colors['rim'] ?? 0xFFC4C8CC : null,
       rimRear: split ? d.colors[RimSplit.channel] ?? 0xFFE8742A : null,
@@ -498,12 +516,16 @@ double lockRub(WheelSpec w, ArchMount a) {
 /// either way ([lockRub]); big brakes must fit inside the rim.
 ///
 /// [widen]: how much further out the arches' sides stand (overfenders);
-/// [widest]: no overfender would make them wider still.
+/// [widest]: no overfender would make them wider still. [sill]: how high
+/// the body's lower edge stands at stock ride: a car lifted till its hubs
+/// are under it takes tyres bigger than its arches (only what of them is
+/// up in the arch must clear it).
 List<WheelProblem> wheelProblems(
   WheelSpec w,
   List<ArchMount> arches, {
   double widen = 0,
   bool widest = false,
+  double? sill,
 }) {
   var tall = 0.0, poke = 0.0, inner = 0.0;
   var lock = 0.0;
@@ -514,7 +536,13 @@ List<WheelProblem> wheelProblems(
     // The tyre's round must stay inside the arch's round: its hub sits
     // [WheelSpec.reach] up, the arch's centre at the body's hub height.
     final rise = math.max(0.0, w.reach - (a.hub.y + w.ride));
-    tall = math.max(tall, rise + w.reach - (a.archRadius - archGap));
+    final edge = (sill ?? 0) + w.ride - w.reach;
+    final wide = edge <= 0
+        ? w.reach
+        : edge >= w.reach
+        ? 0.0
+        : math.sqrt(w.reach * w.reach - edge * edge);
+    tall = math.max(tall, rise + wide - (a.archRadius - archGap));
     poke = math.max(poke, hz + w.offset + w.h - (skin + widen + pokeAllowance));
     final innerTop =
         hz +

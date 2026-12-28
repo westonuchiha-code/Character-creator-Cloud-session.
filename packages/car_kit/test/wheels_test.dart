@@ -47,6 +47,7 @@ void main() {
         'tyre',
         'wheelSize',
         'tyreWidth',
+        'tyreHeight',
         'offset',
         'camber',
         'ride',
@@ -89,6 +90,8 @@ void main() {
         'raised',
         'lowered',
         'slammed',
+        'high',
+        'sky',
       });
       for (final s in CarKit.wheelSlots) {
         expect(s.start, anyOf('stock', 'none', isNotEmpty));

@@ -265,6 +265,22 @@ void main() {
     again.dispose();
   });
 
+  test('closed while a recording is still being made ready', () async {
+    final other = SynthController(
+      output: Heard(),
+      storage: AppStorage(Directory('${dir.path}/other')),
+    );
+    await other.init();
+    await other.setRecording(await SynthController.read('a.wav', tone()));
+    // Past the wait, into the work beside the screen.
+    for (var i = 0; i < 400 && !other.preparing; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 122));
+    other.dispose();
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+  });
+
   test('layers: the knobs turn the chosen one, and all are kept, saved and '
       'heard with their recordings', () async {
     await c.init();

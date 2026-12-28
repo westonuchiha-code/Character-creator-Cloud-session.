@@ -210,7 +210,7 @@ bool trousersCoverShoe(FacetSpec s) {
 
 /// How wide the legs of [s] are at height [y] of the shin (0 where they
 /// do not reach).
-double _legRoundAt(FacetSpec s, double y) {
+double legRoundAt(FacetSpec s, double y) {
   final t = 2 - (y - s.ankleY) / (s.kneeY - s.ankleY);
   var widest = 0.0;
   for (var i = 0; i + 1 < s.leg.length; i++) {
@@ -227,7 +227,7 @@ double _legRoundAt(FacetSpec s, double y) {
 /// the boot, so its shaft and collar need not be built. Never the body's
 /// own legs (bare, or in tights): those go into the shaft ([shaftRound]).
 bool trousersOverShaft(FacetSpec s, double shaft) =>
-    !s.bareShin && _legRoundAt(s, s.shoeH) > shaft * 0.95;
+    !s.bareShin && legRoundAt(s, s.shoeH) > shaft * 0.95;
 
 /// The radius of a boot's shaft of [sides] sides at height [y]: its own
 /// ([shaft]), let out where the body's own leg (bare, or in tights) is
@@ -235,6 +235,6 @@ bool trousersOverShaft(FacetSpec s, double shaft) =>
 double shaftRound(FacetSpec s, double y, double shaft, {int sides = 8}) {
   if (!s.bareShin) return shaft;
   // (Between its corners a shaft is nearer the leg.)
-  final leg = _legRoundAt(s, y) / math.cos(math.pi / sides) + 0.002;
+  final leg = legRoundAt(s, y) / math.cos(math.pi / sides) + 0.002;
   return math.max(shaft, leg);
 }
