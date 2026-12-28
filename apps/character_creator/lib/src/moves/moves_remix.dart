@@ -39,7 +39,9 @@ import 'moves_gait.dart';
 import 'moves_human.dart';
 import 'moves_jrpg.dart';
 import 'moves_more.dart';
+import 'hand_place.dart' show roomEased;
 import 'rig.dart';
+import 'spacing.dart' show armOverlap, measureRoom, measuredClosely;
 import 'skin_bones.dart';
 
 part 'moves_climb.dart';

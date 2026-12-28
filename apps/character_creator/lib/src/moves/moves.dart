@@ -2122,6 +2122,17 @@ AnimationClip buildClip(Move m, Character c) {
         ..addAll(own);
     }
   }
+  // (and in the moments an everyday hand hangs, its finger tips too)
+  if (c.rig == 'human' && everydayPlaced[clip] != null) {
+    spaceHangingArms(
+      c,
+      clip,
+      _dense(c, clip, keys.length, const [
+        'upperArmL', 'lowerArmL', 'handL', //
+        'upperArmR', 'lowerArmR', 'handR',
+      ]),
+    );
+  }
   // (the arm a placed hand leaves free is given room too)
   final free = c.rig == 'human' ? freeArm(m.id) : null;
   if (free != null && !_asPosed.contains(m.id)) {
