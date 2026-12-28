@@ -21,12 +21,8 @@ Vector3 _v(Object? l) {
 }
 
 /// The bounds of the loaded nodes called one of [names] (with what is
-/// under them), of what lies below [under] when given.
-(Vector3, Vector3)? _box(
-  Node root,
-  Set<String> names, {
-  double under = double.infinity,
-}) {
+/// under them).
+(Vector3, Vector3)? _box(Node root, Set<String> names) {
   Vector3? lo, hi;
   void walk(Node n, Matrix4 parent, bool inside) {
     final world = parent * n.local;
@@ -35,7 +31,6 @@ Vector3 _v(Object? l) {
     if (take && p != null) {
       for (var i = 0; i + 2 < p.length; i += 3) {
         final v = world.transformed3(Vector3(p[i], p[i + 1], p[i + 2]));
-        if (v.y > under) continue;
         lo ??= v.clone();
         hi ??= v.clone();
         lo!.setValues(
@@ -218,18 +213,42 @@ void _body(String id) {
         reason: why,
       );
       // (The bumper's own low edge at the back, not the car's end: a Long
-      // tail's deck stands out behind, higher up.)
-      // (An armoured bumper is one piece with that deck: its low part.)
-      final back = {
-        'bumper.rear',
-        'bumper.rear.tail',
-        'armour.whole.bumper.rear',
-      };
-      final all = _box(root, back)!;
-      final rear = _box(root, back, under: (all.$1.y * 2 + all.$2.y) / 3)!;
+      // tail's deck stands out behind, higher up. An armoured bumper is
+      // one piece with that deck: it drags where the same car's plain
+      // bumper does.)
       final valance = scrape['rearValance']!;
-      expect(_v(valance['origin']).z, lessThan(rear.$1.z + 0.4), reason: why);
-      expect(valance['clearance'], closeTo(rear.$1.y, 0.01), reason: why);
+      final rear = _box(root, {'bumper.rear', 'bumper.rear.tail'});
+      if (rear != null) {
+        expect(_v(valance['origin']).z, lessThan(rear.$1.z + 0.4), reason: why);
+        expect(valance['clearance'], closeTo(rear.$1.y, 0.01), reason: why);
+      } else {
+        expect(d.parts['armourBumpers'], isNot('none'), reason: why);
+        final plain =
+            glbJson(
+                  sharedCarGlbOf(
+                    sharedCarModel(
+                      d
+                          .withPart('armourBumpers', 'none')
+                          .copyWith(name: '${d.name} plain bumpers'),
+                    ),
+                  ),
+                )!['extras']!
+                as Map;
+        final was =
+            ((((plain['racing'] as Map)['seats'] as Map)['scrape']
+                    as Map)['rearValance'])
+                as Map;
+        expect(
+          (_v(valance['origin']) - _v(was['origin'])).length,
+          lessThan(0.05),
+          reason: why,
+        );
+        expect(
+          valance['clearance'],
+          closeTo((was['clearance'] as num).toDouble(), 0.02),
+          reason: why,
+        );
+      }
       expect(_v(scrape['sill.right']!['origin']).x, lessThan(0), reason: why);
       expect(_v(scrape['sill.right']!['x']).x, -1, reason: why);
       expect(_v(scrape['sill.left']!['origin']).x, greaterThan(0));
