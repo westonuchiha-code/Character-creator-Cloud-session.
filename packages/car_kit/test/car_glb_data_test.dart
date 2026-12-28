@@ -193,7 +193,13 @@ void main() {
         car.pose = CarPose({m.bayAccess: 1}, _allOn);
         sw.bayShown = true;
         final open = _drawn(car.root);
-        expect(open, lit + bayCount, reason: '$why creator bay');
+        // (Chains over the lid are off while it is open.)
+        final chained = m.derby.keepsShut.contains(m.bayAccess)
+            ? m.pieces
+                  .where((p) => p.name.startsWith('derby.chains'))
+                  .fold(0, (n, p) => n + p.mesh.triangleCount)
+            : 0;
+        expect(open, lit + bayCount - chained, reason: '$why creator bay');
         expect(_drawn(loaded.node), open, reason: '$why file bay open');
         // Each lit lamp shows its lit look in the file.
         var lamps = 0;

@@ -4,6 +4,7 @@
 //     sets (each set, front, side and back) | new (its pieces) |
 //     shields (the shield set, closer) | close (its bonnet and door) |
 //     arms (each coat of arms) | materials |
+//     setdamage (a set a body, at each stage) |
 //     damage (all of it, at each stage) | open (all of it, everything
 //     open) | full (one armoured car a body, front and back; default).
 //   KIT=true: on the bodies kitted (test/export_designs.dart).
@@ -291,6 +292,17 @@ void main() {
       'finish' => [
         for (final o in CarKit.slot('armourFinish')!.options)
           (o.label, {..._all, 'armourFinish': o.id}, front, false, null),
+      ],
+      // (Each set on a body of its own, at each stage.)
+      'setdamage' => [
+        for (final s in DamageStage.values)
+          (
+            '${armourSets[i % armourSets.length].label}: ${s.label}',
+            armourSets[i % armourSets.length].parts,
+            front,
+            false,
+            s.name,
+          ),
       ],
       'damage' => [
         for (final s in DamageStage.values)
